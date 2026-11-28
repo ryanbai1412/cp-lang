@@ -140,6 +140,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `positions` | `Domain` | the trait every domain's positions implement, and nothing else does |
 | `order` | `Ordered` | stepping and order, which every core domain also implements (R04.2.31) |
 | `convert` | `Into<T>` | `T(x)` for a core type `T`: `x`'s impl of the trait at `T` (R04.2.28) |
+| `from_int` | `FromInt` | an `Int` where a struct with an impl of the trait is expected, and an `Int` operand of `+`, `-` or `*` beside one: the impl's `from_int` of it (R04.4.28) |
 | `counted` | `Sized` | the trait whose one fn counts the positions of `domain V = xs` (R04.2.29) |
 | `range_bounds` | `RangeEnds<D>` | the trait whose first and second fns give the cuts `[r]T` covers (R04b.1.5) |
 | `endpoint` | `Endpoint` | the trait on a range's end type whose associated type `Range` is the struct `lo..hi` is: `Range<D>` for a domain `D`, `RealRange` for `F64` (decision 456) |

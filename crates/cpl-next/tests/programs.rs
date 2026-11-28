@@ -621,6 +621,13 @@ fn judged(
         None => next(path, &["--check", "--json"], &input, limit),
     };
     let (raw, diags) = diagnosed(raw);
+    // Past the reference interpreter's depth cap (exit 5) no oracle run exists: the engine stands
+    // in for it, compared against the C++ alone, and the case is `too-deep`, never a pass.
+    let deep = raw.status == Some(5);
+    let (raw, diags) = match &forms {
+        Some(forms) if deep => diagnosed(forms.form("engine", &["--engine", "--trace"])),
+        _ => (raw, diags),
+    };
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
     let done = |v: &'static str, d: String| (v, d, String::new(), String::new());
     match raw.status {
@@ -645,7 +652,10 @@ fn judged(
         }
     }
     let printed = format!("{}{}", raw.stdout, raw.stderr);
-    let pass = || ("pass", String::new(), printed.clone(), raw.stdout.clone());
+    let pass = || {
+        let v = if deep { "too-deep" } else { "pass" };
+        (v, String::new(), printed.clone(), raw.stdout.clone())
+    };
     if raw.status == Some(1) {
         return match &expect {
             Expect::Diag { code, line }
@@ -692,36 +702,38 @@ fn judged(
         _ => {}
     }
     let forms = forms.unwrap_or_else(|| Forms::new(path, &input, limit));
-    let canon = forms.form("canonical", &["--canonical", "--trace"]);
-    if let Some((v, d)) = killed("canonical IR", &canon, limit) {
-        return done(v, d);
-    }
     let same =
         |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
-    if !same(&raw, &canon) {
-        return done(
-            "split",
-            format!(
-                "canonical IR: exit {:?}: {}",
-                canon.status,
-                first(&canon.stdout)
-            ),
-        );
-    }
-    let engine = forms.form("engine", &["--engine", "--trace"]);
-    if let Some((v, d)) = killed("engine", &engine, limit) {
-        return done(v, d);
-    }
-    if !same(&canon, &engine) {
-        return done(
-            "split",
-            format!(
-                "engine: exit {:?}: {} {}",
-                engine.status,
-                first(&engine.stdout),
-                first(&engine.stderr)
-            ),
-        );
+    if !deep {
+        let canon = forms.form("canonical", &["--canonical", "--trace"]);
+        if let Some((v, d)) = killed("canonical IR", &canon, limit) {
+            return done(v, d);
+        }
+        if !same(&raw, &canon) {
+            return done(
+                "split",
+                format!(
+                    "canonical IR: exit {:?}: {}",
+                    canon.status,
+                    first(&canon.stdout)
+                ),
+            );
+        }
+        let engine = forms.form("engine", &["--engine", "--trace"]);
+        if let Some((v, d)) = killed("engine", &engine, limit) {
+            return done(v, d);
+        }
+        if !same(&canon, &engine) {
+            return done(
+                "split",
+                format!(
+                    "engine: exit {:?}: {} {}",
+                    engine.status,
+                    first(&engine.stdout),
+                    first(&engine.stderr)
+                ),
+            );
+        }
     }
     let cpp = forms.cpp();
     let bin = match cxx::build(cpp.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
@@ -804,6 +816,18 @@ fn a_form_killed_at_the_limit_is_a_timeout() {
     let want = Some(("timeout", "the engine passed 10 s".to_string()));
     assert_eq!(killed("engine", &ran(None), limit), want);
     assert_eq!(killed("engine", &ran(Some(3)), limit), None);
+}
+
+/// A case past the reference interpreter's depth cap has no oracle run: it is `too-deep`, compared
+/// engine against C++ alone, and never a pass.
+#[test]
+fn a_case_past_the_oracles_depth_is_never_a_pass() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = here.join("../../spec/conformance/core-13/deep-recursion.cp");
+    assert_eq!(
+        verdict_within(&path, Some(TOOL_LIMIT)),
+        ("too-deep", String::new())
+    );
 }
 
 #[test]
@@ -1149,10 +1173,11 @@ fn every_case_is_where_the_lists_say() {
     let verdicts = longest_first(root, &cases);
 
     let (mut passing, mut wrong, mut refused) = (String::new(), String::new(), String::new());
-    let mut masked = String::new();
+    let (mut masked, mut too_deep) = (String::new(), String::new());
     for ((id, _), (verdict, detail, _)) in cases.iter().zip(&verdicts) {
         match *verdict {
             "pass" => passing += &format!("{id}\n"),
+            "too-deep" => too_deep += &format!("{id}\n"),
             "masked" => {
                 masked += &format!("{id}\n");
                 refused += &format!("{id}\t{detail}\n");
@@ -1198,6 +1223,7 @@ fn every_case_is_where_the_lists_say() {
         ("wrong.tsv", &wrong),
         ("refused.tsv", &refused),
         ("masked.txt", &masked),
+        ("too-deep.txt", &too_deep),
         ("lowered.txt", &lowered),
         ("error-typed.txt", &error_typed),
         ("queue.txt", &queue),
@@ -1210,6 +1236,7 @@ fn every_case_is_where_the_lists_say() {
         list(&here.join("tests/wrong.tsv")),
         list(&here.join("tests/masked.txt")),
     );
+    let listed_deep = list(&here.join("tests/too-deep.txt"));
     // One run writes the lists, so a case is in one at most; an id in two is a hand edit or a
     // merge, and the run would answer only one of them.
     let twice: Vec<&str> = (listed_passing.keys())
@@ -1240,7 +1267,14 @@ fn every_case_is_where_the_lists_say() {
             (true, false) => freed += 1,
             _ => {}
         }
-        let verdict = &if *verdict == "masked" {
+        match (listed_deep.contains_key(id), *verdict == "too-deep") {
+            (false, true) => off.push(format!(
+                "{id}: past the reference interpreter's depth cap: add it to tests/too-deep.txt"
+            )),
+            (true, false) => freed += 1,
+            _ => {}
+        }
+        let verdict = &if matches!(*verdict, "masked" | "too-deep") {
             "refused"
         } else {
             *verdict

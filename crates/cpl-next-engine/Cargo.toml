@@ -6,5 +6,4 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-stacker.workspace = true
 cpl-next-ir.workspace = true

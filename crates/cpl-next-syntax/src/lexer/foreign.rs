@@ -131,6 +131,9 @@ impl<'a> Lexer<'a> {
         let line = &self.src[line_start..start];
         let first = (self.out.tokens.iter().rev())
             .take_while(|t| t.span.start as usize >= line_start)
+            .filter(|t| {
+                !t.kind.is_trivia() && !matches!(t.kind, TokenKind::Indent | TokenKind::Dedent)
+            })
             .last();
         let c_for = first.is_some_and(|t| t.kind == TokenKind::For) && line.contains(';');
         let prefix = after.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');

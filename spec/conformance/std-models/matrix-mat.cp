@@ -207,9 +207,9 @@ for k in 0..n:
         let none: ?Int = None
         var id = [List.filled(c, none) for _ in 0..c]
         for i in 0..c: id[i][i] = Some(0)
-        if [[z.get(i, j) for j in 0..s] for i in 0..r] != mp(a, b, s): bad = "op {k}: min-plus {a} * {b}"
+        if [[z.get(i, j) for j in 0..s] for i in 0..r] != mp(a, b, s): bad = "op {k}: min-plus {r}x{c} * {c}x{s}"
         elif [[mono.id.get(i, j) for j in 0..c] for i in 0..c] != id: bad = "op {k}: min-plus product({c}).id"
-        elif s == c and [[(y ** 2).get(i, j) for j in 0..s] for i in 0..c] != mp(ys, ys, s): bad = "op {k}: min-plus {b} ** 2"
+        elif s == c and [[(y ** 2).get(i, j) for j in 0..s] for i in 0..c] != mp(ys, ys, s): bad = "op {k}: min-plus {c}x{s} ** 2"
     if bad != "":
         break
 print(if bad == "": "ok" else: bad)

@@ -1,4 +1,4 @@
-//! Silent unknowns: expressions in std, the corpus and the conformance
+//! Silent unknowns: expressions in the std old cpl checks (its frozen copy), the corpus and the conformance
 //! suite that the checker typed `Unknown` without reporting anything there.
 //! Each is a fact every tool downstream guesses at, so the list only shrinks:
 //! `silent_unknowns.txt` holds each file's count and each cause's
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 const LIST: &str = "crates/cpl-conform/silent_unknowns.txt";
 
 fn sources(root: &Path) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = std::fs::read_dir(root.join("std"))
+    let mut out: Vec<PathBuf> = std::fs::read_dir(root.join("crates/cpl-check/frozen/std"))
         .unwrap()
         .map(|e| e.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "cp"))
@@ -127,4 +127,34 @@ fn silent_unknowns_only_go_down() {
         grew.join("\n"),
         fell.join("\n"),
     );
+}
+
+#[test]
+fn some_of_a_value_is_an_optional_of_it_not_a_silent_unknown() {
+    // `?Int` has no `Show`, so printing it is reported, not silent.
+    for (src, errors) in [
+        ("print(Some(3))\n", 1),
+        ("let o: ?Int = Some(2)\nprint(o ?? 0)\n", 0),
+        ("var o: ?Int = None\no = Some(2)\nprint(o ?? 0)\n", 0),
+    ] {
+        let mut db = cpl_check::Session::new();
+        db.set_file("main.cp", src);
+        let a = db.analysis("main.cp").unwrap();
+        assert_eq!(
+            (a.silent_unknown_causes(), a.diagnostics.len()),
+            (vec![], errors),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn an_optional_of_a_struct_parameter_compares_like_the_parameter() {
+    // `V == V` defers `Eq` to the instance; `?V` and `?(V, V)` have to do the same.
+    let src = "struct Box<V>:\n    at: ?V\n    two: ?(V, V)\n\nimpl<V> Box<V>:\n    fn holds(self, v: V) -> Bool:\n        return self.at == Some(v) or self.two == Some((v, v))\n";
+    let mut db = cpl_check::Session::new();
+    db.set_file("main.cp", src);
+    let a = db.analysis("main.cp").unwrap();
+    let errors: Vec<_> = a.diagnostics.iter().map(|d| d.message.clone()).collect();
+    assert!(errors.is_empty(), "{errors:?}");
 }

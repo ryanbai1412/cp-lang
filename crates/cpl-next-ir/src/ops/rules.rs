@@ -15,6 +15,8 @@ pub const INT_SPAN: f64 = 9223372036854775808.0;
 pub const WIDE_INT_LAST: i128 = i64::MAX as i128;
 pub const WIDE_U64_LAST: i128 = u64::MAX as i128;
 type Unit = ();
+/// An input token, as text.
+type Tok<'a> = &'a str;
 
 macro_rules! kernels {
     ($( $name:ident($($p:ident: $t:ident),*) -> $r:ident $body:block $cpp:literal )*) => {
@@ -171,6 +173,27 @@ kernels! {
     wide_of_u64(u: u64) -> i128 { Ok(i128::from(u)) } "return (__int128)u;"
     int_of_wide(a: i128) -> i64 { Ok(a as i64) } "return (int64_t)a;"
     u64_of_wide(a: i128) -> u64 { Ok(a as u64) } "return (uint64_t)a;"
+    int_token(t: Tok) -> i64 {
+        let digits = t.strip_prefix('-').unwrap_or(t);
+        match t.parse::<i64>().ok().filter(|v| *v != i64::MIN) {
+            Some(i) => Ok(i),
+            None if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) => Err(Fault::IntPastInt),
+            None => Err(Fault::BadIntToken),
+        }
+    }
+        "size_t i = !t.empty() && (t[0] == '-' || t[0] == '+'); \
+         if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN); \
+         uint64_t v = 0; bool past = false; \
+         for (; i < t.size(); i++) { \
+         if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN); \
+         uint64_t d = (uint64_t)(t[i] - '0'); \
+         if (past) continue; \
+         if (v > (INT_LAST - d) / 10) past = true; else v = v * 10 + d; } \
+         if (past && t[0] == '+') cpl_fail(CPL_BAD_INT_TOKEN); \
+         if (past) cpl_trap(cpl_faults[CPL_INT_PAST_INT][0], (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
+         return t[0] == '-' ? -(int64_t)v : (int64_t)v;"
+    stack_words(at: u64, cost: u64, room: u64) -> u64 { let _ = room; Ok(at + cost) }
+        "(void)room; return at + cost;"
 }
 
 rows! {
@@ -260,6 +283,11 @@ rows! {
     /// An `I128` as an `Int`, and as a `U64`.
     int_of_i128(a: i128) -> i64 [a > WIDE_INT_LAST => U64PastInt, a < -WIDE_INT_LAST => U64PastInt] int_of_wide;
     u64_of_i128(a: i128) -> u64 [a < 0 => Overflow, a > WIDE_U64_LAST => Overflow] u64_of_wide;
+    /// The `Int` an input token spells: past `Int` is out of the contract (R10.2.6), not a bad token.
+    int_token(t: Tok) -> i64 [] int_token;
+    /// The stack's words once a call taking `cost` enters at `at`, of the `room` a run has
+    /// (`Limits::stack_words`): past it the stack runs out (R0601).
+    stack_enter(at: u64, cost: u64, room: u64) -> u64 [at + cost > room => StackExhausted] stack_words;
 }
 
 fn cpp_fn(s: &mut String, name: &str, params: &[(&str, &str)], ret: &str, body: &str) {
@@ -276,7 +304,7 @@ fn cpp_fn(s: &mut String, name: &str, params: &[(&str, &str)], ret: &str, body: 
 }
 
 /// Each Rust type a row is written in, with its C++ type.
-const CTYS: [(&str, &str); 8] = [
+const CTYS: [(&str, &str); 9] = [
     ("i64", "int64_t"),
     ("f64", "double"),
     ("i128", "__int128"),
@@ -285,6 +313,7 @@ const CTYS: [(&str, &str); 8] = [
     ("usize", "size_t"),
     ("bool", "bool"),
     ("Unit", "cpl_unit"),
+    ("Tok", "const std::string&"),
 ];
 
 /// The C++ type of a row's Rust type.

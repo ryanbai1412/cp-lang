@@ -4,7 +4,7 @@ use crate::build::Judge;
 use crate::ids::SourceId;
 use crate::ir::{EventKind, Func, FuncKey, Site};
 use crate::layout::Layouts;
-use crate::ops::{Fault, Input};
+use crate::ops::{self, Fault, Input};
 use crate::prog::{CTy, Program};
 use std::collections::HashMap;
 
@@ -54,7 +54,8 @@ impl Io {
 /// two more, the return address and frame link a native call keeps.
 #[derive(Clone, Default)]
 pub struct Stack {
-    limit: u64,
+    /// `Limits::stack_words`.
+    room: u64,
     /// The globals' words, below every frame.
     base: u64,
     cost: Vec<u64>,
@@ -64,32 +65,53 @@ pub struct Stack {
 impl Stack {
     pub fn new(p: &Program, limits: Limits) -> Stack {
         let mut lays = Layouts::default();
-        let cost = (p.insts.iter()).map(|f| lays.frame_words(p, f)).collect();
+        let cost = (p.insts.iter()).map(|f| lays.call_words(p, f)).collect();
         let base = lays.globals_words(p);
         Stack {
-            limit: limits.stack,
+            room: limits.stack_words(),
             base,
             cost,
             at: Vec::new(),
         }
     }
+    /// The words a call of fn `f` takes, as `enter` charges it.
+    pub fn words(&self, f: usize) -> u64 {
+        self.cost[f]
+    }
+    /// The words below the first call.
+    pub fn base(&self) -> u64 {
+        self.base
+    }
     /// This stack, empty, for a run under `limits`.
     pub fn with(&self, limits: Limits) -> Stack {
         Stack {
-            limit: limits.stack,
+            room: limits.stack_words(),
             ..self.clone()
         }
     }
     /// Enters a call of `f` beside `calls` calls running, unless the stack runs out. The calls
     /// past `calls` have returned, so no backend says when a call leaves.
     pub fn enter(&mut self, f: usize, calls: usize) -> Result<(), Fault> {
+        self.enter_past(f, 0, calls)
+    }
+    /// `enter`, from inside calls a backend runs in its caller's frame, which take `inlined`
+    /// words above the innermost call running: an inlined call takes what a call takes.
+    pub fn enter_past(&mut self, f: usize, inlined: u64, calls: usize) -> Result<(), Fault> {
         self.at.truncate(calls);
-        let words = self.at.last().copied().unwrap_or(self.base) + self.cost[f];
-        if (words + 2 * (calls as u64 + 1)).saturating_mul(8) > self.limit {
-            return Err(Fault::StackExhausted);
-        }
+        let at = self.at.last().copied().unwrap_or(self.base);
+        let words = ops::stack_enter(at + inlined, self.cost[f], self.room)?;
         self.at.push(words);
         Ok(())
+    }
+    /// Whether calls run in the frame of the innermost of `calls` calls, `inlined` words in
+    /// all, fit: the check `enter` makes for each of them.
+    pub fn fits(&self, inlined: u64, calls: usize) -> Result<(), Fault> {
+        let at = calls
+            .checked_sub(1)
+            .and_then(|i| self.at.get(i))
+            .copied()
+            .unwrap_or(self.base);
+        ops::stack_enter(at, inlined, self.room).map(drop)
     }
 }
 /// What a run takes against its `Limits`: the stack of its calls, and each storage it makes
@@ -134,14 +156,17 @@ pub struct Storage {
 /// What a run may use (contract 0's `Limits`).
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
-    /// Bytes of stack. A call takes its frame's words (`layout::Layouts::frame_words`) and two
-    /// more, the return address and frame link a native call keeps.
+    /// Bytes of stack. A call takes `layout::Layouts::call_words` of it (`ops::stack_enter`).
     pub stack: u64,
     /// Bytes of memory: one storage of `n` cells takes `n` times its cell's
     /// `Layouts::cell_bytes`, and `ops::storage_size` refuses one past this.
     pub memory: u64,
 }
 impl Limits {
+    /// The words of stack a run has.
+    pub fn stack_words(&self) -> u64 {
+        self.stack / 8
+    }
     /// A run on `judge`: its memory, and a stack as large; with no judge, the generic judge's
     /// 256 MB. The snapshot names the judge (contract 0), so every backend reads it from there.
     pub fn of(judge: Option<&Judge>) -> Limits {

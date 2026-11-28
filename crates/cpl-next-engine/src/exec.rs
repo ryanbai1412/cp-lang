@@ -8,8 +8,6 @@ use cpl_next_ir::ops::{self, Fault};
 use cpl_next_ir::run::{Io, Limits, RunInput, Stack};
 
 /// Host stack a call may still take before [`SEGMENT`] more is mapped for it.
-const RED_ZONE: usize = 1 << 20;
-const SEGMENT: usize = 64 << 20;
 use cpl_next_ir::run::{Outcome, Trap, Written};
 
 struct Obj {
@@ -45,6 +43,27 @@ struct Frame {
     pending: Option<Flow>,
 }
 
+/// What follows when an activation's block ends.
+#[derive(Clone, Copy)]
+enum Then {
+    /// A fn's body: its frame ends, and the call op that ran it resumes.
+    Body,
+    /// A region body a generator's `yield` or a lender's `lend` runs in its caller's frame;
+    /// `was` is the frame that ran it, and the op resumes.
+    Region { was: usize },
+}
+
+/// A block running: the engine's own stack of them holds a CP call, not the host's.
+#[derive(Clone, Copy)]
+struct Act {
+    b: u32,
+    pc: usize,
+    fr: usize,
+    /// The origin outside the block, back when it ends.
+    outside: u32,
+    then: Then,
+}
+
 /// Where a word is: `i` into the stack when `h` is 0, else into storage `h`'s words. Handle 0
 /// is never storage.
 #[derive(Clone, Copy)]
@@ -78,6 +97,7 @@ struct M<'a> {
     heap: Vec<Obj>,
     free: Vec<u32>,
     frames: Vec<Frame>,
+    acts: Vec<Act>,
     out: Written,
     input: ops::Input,
     rand: u64,
@@ -118,6 +138,7 @@ fn start(c: &Code, input: Option<RunInput>, steps: u64) -> M<'_> {
         }],
         free: Vec::new(),
         frames: Vec::new(),
+        acts: Vec::new(),
         out: Written::to(out),
         input: io.input(),
         rand: ops::RAND_SEED,
@@ -155,7 +176,7 @@ pub(crate) fn run_held(c: &Code, input: RunInput) -> (Outcome, usize) {
 fn ran(c: &Code, input: RunInput) -> (M<'_>, Option<Trap>) {
     let mut m = start(c, Some(input), u64::MAX);
     let fp = c.globals as usize;
-    let trap = m.run_fn(c.main, fp, None).err().map(|t| Trap {
+    let trap = m.run_fn(c.main, fp).err().map(|t| Trap {
         origin: m.trail_origins().first().copied().unwrap_or(0),
         calls: m.call_stack(),
         ..t
@@ -167,7 +188,7 @@ fn ran(c: &Code, input: RunInput) -> (M<'_>, Option<Trap>) {
 /// it ends. A read of input stops it.
 pub(crate) fn eval(c: &Code, gs: &[usize], steps: u64) -> Result<Vec<Vec<u64>>, Stop> {
     let mut m = start(c, None, steps);
-    match m.run_fn(c.main, c.globals as usize, None) {
+    match m.run_fn(c.main, c.globals as usize) {
         Ok(_) => Ok((gs.iter())
             .map(|&g| {
                 let at = c.global_at[g] as usize;
@@ -418,14 +439,38 @@ impl M<'_> {
         self.c.lays.size[lay as usize] as usize
     }
 
-    /// Runs fn `f` in a frame at `fp` whose parameters are already in place. Returns how a
-    /// region body left, if it did.
-    fn run_fn(&mut self, f: u32, fp: usize, region: Option<RegionAt>) -> R<Option<Flow>> {
+    /// Runs fn `f` in a frame at `fp` whose parameters are already in place, and every call it
+    /// makes, to its end: one loop over `acts`, so a CP call costs the host stack nothing and
+    /// R0601 (`Stack::enter`) is what runs out.
+    fn run_fn(&mut self, f: u32, fp: usize) -> R<()> {
+        self.enter_fn(f, 0, fp, None)?;
+        while let Some(&Act { b, mut pc, fr, .. }) = self.acts.last() {
+            let i = self.acts.len() - 1;
+            let ran = self.run_block(b, fr, &mut pc);
+            self.acts[i].pc = pc;
+            let mut flow = match ran {
+                Ok(Some(flow)) => flow,
+                Ok(None) => continue,
+                Err(t) => return Err(self.unwind(t)),
+            };
+            loop {
+                match self.finish(flow) {
+                    Ok(Some(up)) => flow = up,
+                    Ok(None) => break,
+                    Err(t) => return Err(self.unwind(t)),
+                }
+            }
+        }
+        Ok(())
+    }
+    /// Fn `f`'s frame at `fp`, its parameters already in place, and its body next to run.
+    fn enter_fn(&mut self, f: u32, inlined: u64, fp: usize, region: Option<RegionAt>) -> R<()> {
         self.step()?;
         let fc = &self.c.funcs[f as usize];
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
         let end = fp + fc.frame as usize;
-        self.room.enter(f as usize, self.frames.len())?;
+        self.room
+            .enter_past(f as usize, inlined, self.frames.len())?;
         if self.stack.len() < end {
             self.stack.resize(end.max(self.stack.len() * 2), 0);
         }
@@ -440,26 +485,114 @@ impl M<'_> {
         });
         let fr = self.frames.len() - 1;
         self.cur = fr;
-        let flow = self.exec(fc.block, fr)?;
+        self.push(fc.block, fr, Then::Body);
+        Ok(())
+    }
+    /// Block `b` next to run, in frame `fr`.
+    fn push(&mut self, b: u32, fr: usize, then: Then) {
+        let outside = std::mem::replace(&mut self.at, INHERIT);
+        self.acts.push(Act {
+            b,
+            pc: 0,
+            fr,
+            outside,
+            then,
+        });
+    }
+    /// The running block ended with `flow`: its frame ends if it was a fn's body, and the op
+    /// that ran it resumes. The flow the block under it ends with, if that ends too.
+    fn finish(&mut self, flow: Flow) -> R<Option<Flow>> {
+        let Some(done) = self.acts.pop() else {
+            return broken("a block ended with none running");
+        };
+        self.at = done.outside;
+        match done.then {
+            Then::Body => {
+                let (exit, top) = self.leave_fn(flow)?;
+                let Some(&Act { b, pc, fr, .. }) = self.acts.last() else {
+                    return Ok(None);
+                };
+                match self.c.blocks[b as usize][pc - 1] {
+                    Op::Call { c } => self.returned(c, fr, top, false).map(|()| None),
+                    Op::Region { c, lend, jumps, .. } => {
+                        self.returned(c, fr, top, true)?;
+                        let to = match exit {
+                            None | Some(Flow::Normal) => return Ok(None),
+                            // A generator's region is a loop body: `break` ends the loop.
+                            Some(Flow::Break) if !lend => return Ok(None),
+                            Some(Flow::Break) => jumps.brk,
+                            Some(Flow::Continue) => jumps.cont,
+                            Some(Flow::Return | Flow::Exit(_)) => jumps.other,
+                        };
+                        if to == LEAVE {
+                            return Ok(exit);
+                        }
+                        if let Some(up) = self.acts.last_mut() {
+                            up.pc = to as usize;
+                        }
+                        Ok(None)
+                    }
+                    _ => broken("a fn returned to an op that calls none"),
+                }
+            }
+            Then::Region { was } => {
+                self.cur = was;
+                let Some(&Act { b, pc, fr, .. }) = self.acts.last() else {
+                    return broken("a region body ended with no generator running");
+                };
+                match self.c.blocks[b as usize][pc - 1] {
+                    Op::Yield { .. } => Ok(match flow {
+                        Flow::Normal | Flow::Continue => None,
+                        other => Some(Flow::Exit(Box::new(other))),
+                    }),
+                    Op::LendOut { p, lay } => {
+                        let Some(rg) = self.frames[fr].region else {
+                            return broken("lend with no caller code");
+                        };
+                        let (v, n) = (self.frames[rg.fr].fp + rg.var as usize, self.size(lay));
+                        let loc = self.loc(self.frames[fr].fp, p)?;
+                        self.write(loc, v, n);
+                        self.stack[v..v + n].fill(0);
+                        // The rest of the lender still runs; the caller leaves after it.
+                        if !matches!(flow, Flow::Normal) {
+                            self.frames[fr].pending = Some(flow);
+                        }
+                        Ok(None)
+                    }
+                    _ => broken("a region body returned to an op that runs none"),
+                }
+            }
+        }
+    }
+    /// The running fn's frame ends, its drops released: how a region body left, if one did,
+    /// and where the frame began.
+    fn leave_fn(&mut self, flow: Flow) -> R<(Option<Flow>, usize)> {
         let Some(frame) = self.frames.pop() else {
             return broken("a call returned with no frame");
         };
         self.cur = frame.parent.unwrap_or(0);
-        for &(at, lay) in &fc.drops {
-            self.release(lay, Loc::stack(fp + at as usize));
+        let c = self.c;
+        for &(at, lay) in &c.funcs[frame.f as usize].drops {
+            self.release(lay, Loc::stack(frame.fp + at as usize));
         }
-        Ok(match flow {
+        let exit = match flow {
             Flow::Exit(f) => Some(*f),
             _ => frame.pending,
-        })
+        };
+        Ok((exit, frame.fp))
     }
-    /// A call from frame `fr`: arguments to the new frame, the run, lent values back.
-    /// A call. Until the engine runs on its own frame stack it recurses natively here, so the
-    /// host stack grows in segments past the thread's and R0601 (`Stack::enter`) runs out first.
-    fn call(&mut self, c: u32, fr: usize, region: Option<RegionAt>) -> R<Option<Flow>> {
-        stacker::maybe_grow(RED_ZONE, SEGMENT, || self.call_here(c, fr, region))
+    /// A trap leaves each block still running on the trail with the op it stopped at,
+    /// innermost first, as `call_stack` reads them.
+    fn unwind(&mut self, t: Trap) -> Trap {
+        while let Some(a) = self.acts.pop() {
+            self.trail
+                .push((a.b, a.pc.saturating_sub(1), a.fr, self.at));
+            self.at = a.outside;
+        }
+        t
     }
-    fn call_here(&mut self, c: u32, fr: usize, region: Option<RegionAt>) -> R<Option<Flow>> {
+    /// A call from frame `fr`: the arguments to a new frame on top, and the callee next to run.
+    fn call(&mut self, c: u32, fr: usize, region: Option<RegionAt>) -> R<()> {
         let cc = &self.c.calls[c as usize];
         let fc = &self.c.funcs[cc.f as usize];
         let fp = self.frames[fr].fp;
@@ -488,7 +621,14 @@ impl M<'_> {
                 }
             }
         }
-        let exit = self.run_fn(cc.f, top, region)?;
+        self.enter_fn(cc.f, cc.inlined, top, region)
+    }
+    /// Call `c` from frame `fr` ended, its frame at `top`: lent values back, and its result
+    /// unless it ran a region.
+    fn returned(&mut self, c: u32, fr: usize, top: usize, region: bool) -> R<()> {
+        let cc = &self.c.calls[c as usize];
+        let fc = &self.c.funcs[cc.f as usize];
+        let fp = self.frames[fr].fp;
         let lent = fc.params.iter().zip(&fc.lent).filter(|(_, l)| **l);
         let lends = cc.args.iter().filter_map(|a| match a {
             ArgCode::Lend { p } => Some(*p),
@@ -498,11 +638,11 @@ impl M<'_> {
             let loc = self.loc(fp, p)?;
             self.write(loc, top + at as usize, n as usize);
         }
-        if region.is_none() && fc.ret > 0 {
+        if !region && fc.ret > 0 {
             let d = fp + cc.d as usize;
             self.stack.copy_within(top..top + fc.ret as usize, d);
         }
-        Ok(exit)
+        Ok(())
     }
     /// The calls a trap left, innermost first: each frame's fn, and each call inlined into
     /// it, from the chain of the op it stopped at, with the origin running in it.
@@ -564,18 +704,10 @@ impl M<'_> {
         self.at
     }
 
-    fn exec(&mut self, b: u32, fr: usize) -> R<Flow> {
-        let mut pc = 0;
-        let outside = std::mem::replace(&mut self.at, INHERIT);
-        let flow = self.run_block(b, fr, &mut pc);
-        if flow.is_err() {
-            self.trail.push((b, pc.saturating_sub(1), fr, self.at));
-        }
-        self.at = outside;
-        flow
-    }
     #[inline(always)]
-    fn run_block(&mut self, b: u32, fr: usize, pc: &mut usize) -> R<Flow> {
+    /// Block `b` from `pc` in frame `fr`: how it ends, or nothing where it starts a block
+    /// (a call, a region body) on `acts` and stops, to resume when that ends.
+    fn run_block(&mut self, b: u32, fr: usize, pc: &mut usize) -> R<Option<Flow>> {
         let c = self.c;
         let ops = &c.blocks[b as usize];
         let fp = self.frames[fr].fp;
@@ -671,31 +803,17 @@ impl M<'_> {
                 }
                 Op::At { origin } => self.at = origin,
                 Op::Enter { origin, save } => self.stack[r(save)] = u64::from(self.enter(origin)),
+                Op::Fits { words } => self.room.fits(words, self.frames.len())?,
                 Op::Call { c: k } => {
                     self.call(k, fr, None)?;
+                    return Ok(None);
                 }
                 Op::Region {
-                    c: k,
-                    body,
-                    var,
-                    lend,
-                    jumps,
+                    c: k, body, var, ..
                 } => {
                     self.enter(c.calls[k as usize].origin);
-                    let exit = self.call(k, fr, Some(RegionAt { fr, body, var }))?;
-                    let to = match exit {
-                        None => continue,
-                        // A generator's region is a loop body: `break` ends the loop.
-                        Some(Flow::Break) if !lend => continue,
-                        Some(Flow::Break) => jumps.brk,
-                        Some(Flow::Continue) => jumps.cont,
-                        Some(Flow::Normal) => continue,
-                        Some(Flow::Return | Flow::Exit(_)) => jumps.other,
-                    };
-                    if to == LEAVE {
-                        return Ok(exit.unwrap_or(Flow::Normal));
-                    }
-                    *pc = to as usize;
+                    self.call(k, fr, Some(RegionAt { fr, body, var }))?;
+                    return Ok(None);
                 }
                 Op::Yield { s, lay } => {
                     let Some(rg) = self.frames[fr].region else {
@@ -705,14 +823,9 @@ impl M<'_> {
                     self.release(lay, Loc::stack(v));
                     let n = self.size(lay);
                     self.stack.copy_within(r(s)..r(s) + n, v);
-                    let was = self.cur;
-                    self.cur = rg.fr;
-                    let flow = self.exec(rg.body, rg.fr)?;
-                    self.cur = was;
-                    match flow {
-                        Flow::Normal | Flow::Continue => {}
-                        other => return Ok(Flow::Exit(Box::new(other))),
-                    }
+                    let was = std::mem::replace(&mut self.cur, rg.fr);
+                    self.push(rg.body, rg.fr, Then::Region { was });
+                    return Ok(None);
                 }
                 Op::LendOut { p, lay } => {
                     let Some(rg) = self.frames[fr].region else {
@@ -721,17 +834,9 @@ impl M<'_> {
                     let (v, n) = (self.frames[rg.fr].fp + rg.var as usize, self.size(lay));
                     let loc = self.loc(fp, p)?;
                     self.read(loc, v, n);
-                    let was = self.cur;
-                    self.cur = rg.fr;
-                    let flow = self.exec(rg.body, rg.fr)?;
-                    self.cur = was;
-                    let loc = self.loc(fp, p)?;
-                    self.write(loc, v, n);
-                    self.stack[v..v + n].fill(0);
-                    // The rest of the lender still runs; the caller leaves after it.
-                    if !matches!(flow, Flow::Normal) {
-                        self.frames[fr].pending = Some(flow);
-                    }
+                    let was = std::mem::replace(&mut self.cur, rg.fr);
+                    self.push(rg.body, rg.fr, Then::Region { was });
+                    return Ok(None);
                 }
                 Op::Jump { t } => {
                     if (t as usize) < *pc {
@@ -762,11 +867,11 @@ impl M<'_> {
                     }
                 }
                 Op::Leave(how) => {
-                    return Ok(match how {
+                    return Ok(Some(match how {
                         Leave::Break => Flow::Break,
                         Leave::Continue => Flow::Continue,
                         Leave::Return => Flow::Return,
-                    })
+                    }))
                 }
                 Op::Check {
                     c: x,
@@ -916,7 +1021,7 @@ impl M<'_> {
                 }
             }
         }
-        Ok(Flow::Normal)
+        Ok(Some(Flow::Normal))
     }
 }
 
@@ -959,6 +1064,7 @@ mod tests {
                 | Op::Text { .. }
                 | Op::At { .. }
                 | Op::Enter { .. }
+                | Op::Fits { .. }
                 | Op::Call { .. }
                 | Op::Region { .. }
                 | Op::Yield { .. }
@@ -1012,7 +1118,7 @@ mod tests {
     #[test]
     fn every_op_that_computes_takes_its_meaning_from_ops() {
         let src = include_str!("exec.rs");
-        let start = src.find("fn exec(").unwrap_or(0);
+        let start = src.find("fn run_block(").unwrap_or(0);
         let end = src.find("\n#[cfg(test)]").unwrap_or(src.len());
         let body = &src[start..end];
         let arm_start = "                Op::";
@@ -1033,7 +1139,7 @@ mod tests {
         }
         let _typed: [fn(&Op) -> bool; 2] = [plumbing, not_an_op];
         let (plumbing, fail) = (named("plumbing"), named("not_an_op"));
-        assert_eq!((plumbing.len(), fail.len()), (33, 1), "read the matches");
+        assert_eq!((plumbing.len(), fail.len()), (34, 1), "read the matches");
         let variants = variants();
         assert!(variants.len() > 30, "found the Op enum: {variants:?}");
         for v in &variants {

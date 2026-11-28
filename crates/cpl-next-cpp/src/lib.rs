@@ -21,7 +21,9 @@ macro_rules! put_line {
     }};
 }
 
-/// The runtime up to `cpl_trap`.
+/// The runtime up to `cpl_trap`. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
+/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
+/// run's host stack is.
 const RUNTIME_HEAD: &str = r#"#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -53,16 +55,29 @@ static int cpl_at = 0;
 static char cpl_tb[1 << 16]; static size_t cpl_tn = 0;
 static void cpl_tflush() { if (cpl_tn && write(2, cpl_tb, cpl_tn)) {} cpl_tn = 0; }
 static void cpl_tput(const char* p, size_t n) { if (cpl_tn + n > sizeof cpl_tb) cpl_tflush(); if (n > sizeof cpl_tb) { if (write(2, p, n)) {} } else { memcpy(cpl_tb + cpl_tn, p, n); cpl_tn += n; } }
-[[noreturn]] static void cpl_trap(const char* code, const char* msg) {
+#ifdef __SANITIZE_ADDRESS__
+#define CPL_NORETURN __attribute__((noipa, no_sanitize_address))
+#else
+#define CPL_NORETURN [[noreturn]]
+#endif
+CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
     fflush(stdout); cpl_tflush();
     fprintf(stderr, "trap: %s: line %d: %s\n", code, cpl_at, msg);
     exit(3);
 }
 "#;
 
+/// How many times `Limits::stack` of host stack the C++ runs on: a C++ frame takes more than
+/// the words `run::Stack` charges it (about 5 times under ASan), and the count must run out first.
+const HOST_STACK: u64 = 16;
+
 /// The rest of the runtime, after the trap table `ops::cpp_trap_table` writes.
 /// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
-const RUNTIME: &str = r#"[[noreturn]] static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
+/// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
+/// call's words back as it leaves.
+const RUNTIME: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
+static uint64_t cpl_sp = 0;
+struct cpl_frame { uint64_t was; ~cpl_frame() { cpl_sp = was; } };
 static char cpl_altstack[1 << 16];
 __attribute__((no_sanitize_address)) static void cpl_segv(int) {
     // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`), by hand.
@@ -90,7 +105,11 @@ static void cpl_guard_stack() {
 /// The runtime's storage and input, after the rows `ops::cpp_runtime` writes.
 fn runtime(limits: &Limits) -> String {
     let (table, rows, rand) = (ops::cpp_trap_table(), ops::cpp_runtime(), ops::cpp_rand());
-    let memory = format!("static const int64_t CPL_MEMORY = {}LL;\n", limits.memory);
+    let memory = format!(
+        "static const int64_t CPL_MEMORY = {}LL;\nstatic const uint64_t CPL_STACK_ROOM = {}ULL;\n",
+        limits.memory,
+        limits.stack_words()
+    );
     format!("{RUNTIME_HEAD}{memory}{table}{rand}{RUNTIME}{rows}{RUNTIME_STORAGE}")
 }
 
@@ -135,23 +154,6 @@ static inline bool cpl_has(size_t j) { return __builtin_expect(cpl_in_at + j < c
 static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && cpl_has((size_t)k) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
 static inline bool cpl_input_left() { int64_t k = 0; while (cpl_is_space((int)cpl_peek_byte(k))) k++; return cpl_peek_byte(k) >= 0; }
 static inline int64_t cpl_read_byte() { return cpl_has(0) ? (int64_t)(unsigned char)cpl_in[cpl_in_at++] : -1; }
-// The `Int` token `t` spells, as `ops::read_int` reads it.
-static inline int64_t cpl_int_token(const std::string& t) {
-    size_t i = !t.empty() && (t[0] == '-' || t[0] == '+');
-    if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN);
-    uint64_t v = 0;
-    bool past = false;
-    for (; i < t.size(); i++) {
-        if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN);
-        uint64_t d = (uint64_t)(t[i] - '0');
-        if (past) continue;
-        if (v > (INT_LAST - d) / 10) past = true;
-        else v = v * 10 + d;
-    }
-    if (past && t[0] == '+') cpl_fail(CPL_BAD_INT_TOKEN);
-    if (past) cpl_trap(cpl_faults[CPL_INT_PAST_INT][0], ("`" + t + "` does not fit in an `Int`").c_str());
-    return t[0] == '-' ? -(int64_t)v : (int64_t)v;
-}
 static inline int64_t cpl_read() {
     size_t n, s, e, k;
     do {
@@ -338,9 +340,12 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "{};", e.sig(i, f));
     }
+    let stack = cpl_next_ir::run::Stack::new(p, *limits);
     for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "// {}", f.name);
         put_line!(s, "{} {{", e.sig(i, f));
+        let words = stack.words(i);
+        put_line!(s, "    cpl_frame cpl_fr{{cpl_sp}}; cpl_sp = cpl_stack_enter(cpl_sp, {words}ULL, CPL_STACK_ROOM);");
         for (l, t) in f.locals.iter().enumerate() {
             if !f.params.iter().any(|(p, _)| *p == l) {
                 put_line!(s, "    {} l{l}{{}};", e.names[t]);
@@ -368,11 +373,15 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         }
         put_line!(s, "}}");
     }
-    // Spec 9.6: `main` runs on a thread with the judge's stack, the run's `Limits::stack`.
-    put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
+    // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a
+    // thread with `HOST_STACK` times as much host stack, halving while the host refuses it, so
+    // the count, not the host, says when.
+    let base = stack.base();
+    put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {base}ULL; f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
     put_line!(
         s,
-        "int main() {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a); pthread_attr_setstacksize(&a, (size_t){}ULL);\n    if (pthread_create(&t, &a, cpl_main, nullptr)) {{ cpl_main(nullptr); return 0; }}\n    pthread_join(t, nullptr); return 0; }}",
+        "int main() {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    for (size_t n = (size_t){}ULL; ; n /= 2) {{\n        pthread_attr_setstacksize(&a, n);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) break;\n        if (n <= (size_t){}ULL) {{ cpl_main(nullptr); return 0; }}\n    }}\n    pthread_join(t, nullptr); return 0; }}",
+        limits.stack.saturating_mul(HOST_STACK),
         limits.stack
     );
     s
@@ -958,6 +967,25 @@ fn recursive_regions(funcs: &[Func<CTy>]) -> Vec<bool> {
         .collect()
 }
 
+/// The runtime's host glue: what a run needs of its host and the engine has no meaning for (the
+/// trace buffer, the trap's exit, the stack's guard and count, a generator's thunk). None of
+/// these computes a value; every other helper is an `ops` row's or on its way to one.
+pub const GLUE: &[&str] = &[
+    "cpl_at",
+    "cpl_tb",
+    "cpl_tput",
+    "cpl_tflush",
+    "CPL_NORETURN",
+    "cpl_trap",
+    "cpl_segv",
+    "cpl_altstack",
+    "__asan_default_options",
+    "cpl_guard_stack",
+    "cpl_sp",
+    "cpl_frame",
+    "cpl_body",
+];
+
 #[cfg(test)]
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
@@ -968,6 +996,21 @@ mod tests {
     use super::*;
     use cpl_next_ir::ops::Fault;
     use std::fmt::Display;
+
+    /// Every `GLUE` name is one the runtime defines.
+    #[test]
+    fn the_glue_is_the_runtimes() {
+        let all = [
+            RUNTIME_HEAD,
+            RUNTIME,
+            RUNTIME_STORAGE,
+            &runtime(&Limits::default()),
+        ]
+        .concat();
+        for g in GLUE {
+            assert!(all.contains(g), "{g}");
+        }
+    }
 
     /// An `F64` as C's `%a` prints it, so a result compares bit for bit.
     fn hex(x: f64) -> String {
