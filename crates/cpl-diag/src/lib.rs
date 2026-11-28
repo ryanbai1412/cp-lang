@@ -104,6 +104,24 @@ impl Severity {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct Code(pub &'static str);
 
+/// `1.6 MB`, `400 KB`, `12 B`: sizes as spec/tools spells them.
+pub fn human_bytes(bytes: u128) -> String {
+    let unit = |n: u128, div: u128, name: &str| {
+        let tenths = n * 10 / div;
+        if tenths.is_multiple_of(10) || tenths >= 1000 {
+            format!("{} {name}", tenths / 10)
+        } else {
+            format!("{}.{} {name}", tenths / 10, tenths % 10)
+        }
+    };
+    match bytes {
+        b if b >= 1_000_000_000 => unit(b, 1_000_000_000, "GB"),
+        b if b >= 1_000_000 => unit(b, 1_000_000, "MB"),
+        b if b >= 1_000 => unit(b, 1_000, "KB"),
+        b => format!("{b} B"),
+    }
+}
+
 /// Every code the front end can report. Syntax is `E00xx`/`E01xx`, names are
 /// `E02xx`, types and domains are `E03xx`, ownership is `E04xx`. The back
 /// ends report `E05xx` for what they can't run, lends, projections and
@@ -651,6 +669,17 @@ fn unresolved_name(diag: &Diagnostic) -> Option<&str> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn human_bytes_rounds_down_to_a_tenth_of_its_decimal_unit() {
+        let got: Vec<_> = [12, 1_000, 400_000, 1_600_000, 8_388_608, 1_500_000_000]
+            .map(crate::human_bytes)
+            .to_vec();
+        assert_eq!(
+            got,
+            ["12 B", "1 KB", "400 KB", "1.6 MB", "8.3 MB", "1.5 GB"]
+        );
+    }
     #[test]
     fn sort_by_key_is_stable_and_matches_std() {
         let mut seed = 7u64;

@@ -1154,23 +1154,7 @@ fn int_width(lo: i128, hi: i128) -> u64 {
     }
 }
 
-/// `1.6 MB`, `400 KB`, `12 B`: sizes as spec/tools spells them.
-pub fn human_bytes(bytes: u128) -> String {
-    let unit = |n: u128, div: u128, name: &str| {
-        let tenths = n * 10 / div;
-        if tenths.is_multiple_of(10) || tenths >= 1000 {
-            format!("{} {name}", tenths / 10)
-        } else {
-            format!("{}.{} {name}", tenths / 10, tenths % 10)
-        }
-    };
-    match bytes {
-        b if b >= 1_000_000_000 => unit(b, 1_000_000_000, "GB"),
-        b if b >= 1_000_000 => unit(b, 1_000_000, "MB"),
-        b if b >= 1_000 => unit(b, 1_000, "KB"),
-        b => format!("{b} B"),
-    }
-}
+pub use cpl_diag::human_bytes;
 
 /// `2e5`, `1e9`, `2000`: a bound the way the user would write it.
 pub fn human_int(n: i128) -> String {
