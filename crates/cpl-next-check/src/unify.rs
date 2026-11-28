@@ -62,25 +62,9 @@ impl<'a> Cx<'a> {
                 None => break,
             }
         }
-        self.listed(t)
-    }
-    /// `[D]T` is `List<T>` once `D` is known to have no count (R04.8.11).
-    pub(super) fn listed(&self, t: Ty) -> Ty {
-        match (&t, self.role_structs.role_struct(Role::List)) {
-            (Ty::Struct(a, ts, _), Some(list))
-                if Some(*a) == self.role_structs.role_struct(Role::Array) && ts.len() == 2 =>
-            {
-                let (walk, dom) = (
-                    self.rows.role_trait(Role::Discrete),
-                    self.rows.role_trait(Role::Positions),
-                );
-                if self.impls().uncounted(&self.shallow(&ts[0]), walk, dom) {
-                    return Ty::Struct(list, vec![ts[1].clone()], Vec::new());
-                }
-                t
-            }
-            _ => t,
-        }
+        listed(t, &self.impls(), self.role_structs, self.rows, &|t| {
+            self.shallow(t)
+        })
     }
     pub(super) fn shallow_set(&self, s: &SetTy) -> SetTy {
         match s {
@@ -1065,7 +1049,13 @@ impl<'a> Cx<'a> {
             if list && array && self.literal_len(&e).is_none() {
                 if let Ty::Var(_) = self.shallow(&ts[0]) {
                     if self.unify(&ts[0], &Ty::Int) {
-                        let as_list = self.listed(want_s.clone());
+                        let as_list = listed(
+                            want_s.clone(),
+                            &self.impls(),
+                            self.role_structs,
+                            self.rows,
+                            &|t| self.shallow(t),
+                        );
                         return self.coerce(e, &as_list);
                     }
                 }
@@ -1736,5 +1726,30 @@ fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
             s.clone(),
         ),
         _ => t.clone(),
+    }
+}
+
+/// `[D]T` is `List<T>` once `D` is known to have no count (R04.8.11).
+pub(super) fn listed(
+    t: Ty,
+    impls: &Impls<'_>,
+    structs: &dyn views::RoleStructs,
+    rows: &dyn views::RoleRows,
+    shallow: &dyn Fn(&Ty) -> Ty,
+) -> Ty {
+    match (&t, structs.role_struct(Role::List)) {
+        (Ty::Struct(a, ts, _), Some(list))
+            if Some(*a) == structs.role_struct(Role::Array) && ts.len() == 2 =>
+        {
+            let (walk, dom) = (
+                rows.role_trait(Role::Discrete),
+                rows.role_trait(Role::Positions),
+            );
+            if impls.uncounted(&shallow(&ts[0]), walk, dom) {
+                return Ty::Struct(list, vec![ts[1].clone()], Vec::new());
+            }
+            t
+        }
+        _ => t,
     }
 }

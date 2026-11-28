@@ -259,13 +259,16 @@ pub enum RoleMember {
     MemoSet,
     /// `Discrete`'s `ord`: a position's place in its walk.
     DiscreteOrd,
+    /// `Indexed`'s `keys`: the run a table over exactly a receiver's keys walks (R04b.4.2).
+    IndexedKeys,
 }
 
 impl RoleMember {
-    pub const ALL: [RoleMember; 3] = [
+    pub const ALL: [RoleMember; 4] = [
         RoleMember::MemoGet,
         RoleMember::MemoSet,
         RoleMember::DiscreteOrd,
+        RoleMember::IndexedKeys,
     ];
 
     /// The `@role(name)` whose trait declares it, and its name there.
@@ -274,6 +277,7 @@ impl RoleMember {
             RoleMember::MemoGet => ("memo_table", "get"),
             RoleMember::MemoSet => ("memo_table", "set"),
             RoleMember::DiscreteOrd => ("discrete", "ord"),
+            RoleMember::IndexedKeys => ("indexed", "keys"),
         }
     }
 }

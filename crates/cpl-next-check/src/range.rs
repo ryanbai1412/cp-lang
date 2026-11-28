@@ -6,6 +6,7 @@ use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_syntax::grammar::RoleMember;
 
 impl Cx<'_> {
     /// A fn of a domain named as a type (`D.nth(k)`), or of an array type written `[e]`, as
@@ -55,23 +56,51 @@ impl Cx<'_> {
         let [index] = &l.elems().collect::<Vec<_>>()[..] else {
             return None;
         };
-        // `[w.keys].filled(x)`: `x` in every cell of a table over exactly `w`'s keys (R04b.4.2).
-        if let (next::Expr::Field(fe), "filled", [arg]) = (index, name.text, args) {
+        // `[w.keys].filled(x)`, `filled` the `@literal("[;]")` trait's fn and `keys` `Indexed`'s:
+        // `x` in every cell of a table over exactly `w`'s keys (R04b.4.2).
+        let fill = (self.syms.get("[;]")).and_then(|op| self.rows.literal_trait(op));
+        let fills =
+            (fill.zip(name.sym)).is_some_and(|(tr, s)| self.items.t(tr).methods.contains_key(&s));
+        if let (next::Expr::Field(fe), true, [arg]) = (index, fills, args) {
+            let keys = self
+                .rows
+                .role_member(RoleMember::IndexedKeys)
+                .map(|(s, _)| s);
             let w = match fe.base() {
-                Some(next::Expr::Name(n)) if fe.name().is_some_and(|k| k.text() == "keys") => {
+                Some(next::Expr::Name(n))
+                    if fe
+                        .name()
+                        .is_some_and(|k| keys.is_some() && self.syms.get(k.text()) == keys) =>
+                {
                     n.ident()
                 }
                 _ => None,
             };
-            let keyed = w.and_then(|w| self.keys_of(w.text(), span));
-            if let (Some((key, keys)), ArgValue::Written(x)) = (keyed, &arg.value) {
-                let cell = match self.keyed_list(want, span) {
-                    Some(Ty::Struct(_, ts, _)) => ts.first().cloned(),
-                    _ => None,
-                };
-                let x = self.expr(x, cell.as_ref());
-                let list = self.fill_with(keys, x, span);
-                return Some(self.keyed_cells(list, key, span));
+            let w = w.filter(|w| {
+                let w = w.text();
+                (self.lookup(w).is_some() || self.self_field(w).is_some())
+                    && self.domain_named(w).is_none()
+            });
+            if let (Some(w), ArgValue::Written(x)) = (w, &arg.value) {
+                let recv = self.name(w.text(), span);
+                let (array, list) = (self.array_id(), self.role_structs.role_struct(Role::List));
+                if let Some(key) = super::runs::keyed_by(&self.shallow(&recv.ty), array, list) {
+                    let k = fe.name();
+                    let text = k.as_ref().map_or("", |k| k.text());
+                    let name = Called {
+                        text,
+                        sym: keys,
+                        span,
+                    };
+                    let keys = self.member_on(recv, name, None, span, None, &[]);
+                    let cell = match keyed_list(want.map(|w| self.shallow(w)), array, list) {
+                        Some(Ty::Struct(_, ts, _)) => ts.first().cloned(),
+                        _ => None,
+                    };
+                    let x = self.expr(x, cell.as_ref());
+                    let fill = super::list::Fill::Held(x);
+                    return Some(self.fill_over(keys, fill, want, Some(key), span));
+                }
             }
         }
         let array = self.role_structs.role_struct(Role::Array)?;
@@ -194,7 +223,30 @@ impl Cx<'_> {
                 ty: dty,
                 span,
             },
-            (DomainOp::TryNth, Some(k)) => self.domain_try_nth(dty, k, span)?,
+            // `D.try_nth(k)`: `Some(D.nth(k))` when `0 <= k < D.count`, else `None` (R04.2.32).
+            // Both go through `D`'s impls, so a product or library domain's own answer.
+            (DomainOp::TryNth, Some(k)) => {
+                let (count, nth) = (
+                    self.domain_method(DomainOp::Count)?,
+                    self.domain_method(DomainOp::Nth)?,
+                );
+                let opt = self.optional_ty(dty.clone());
+                let tmp = self.temp("$k", Ty::Int);
+                let read = TExpr {
+                    kind: TK::Var(tmp),
+                    ty: Ty::Int,
+                    span,
+                };
+                let mut call = |(r, method, m): DomainFn, args, ty| {
+                    self.reach(m);
+                    let ctx = self.trait_ctx(r.tr, &method);
+                    domain_call((r, method), ctx, &dty, args, ty, span)
+                };
+                let len = call(count, Vec::new(), Ty::Int);
+                let pos = call(nth, vec![TArg::Value(read.clone())], dty.clone());
+                let yes = self.some(pos, opt.clone());
+                try_nth((tmp, k), len, yes, opt, dty, span)
+            }
             (DomainOp::At, Some(x)) => self.domain_at(dty, x, span),
             (DomainOp::FromCount, None) => TExpr {
                 kind: TK::DomFromCount(dty),
@@ -231,16 +283,49 @@ impl Cx<'_> {
         let Some(body) = t.body() else {
             return self.refuse(span, Unbuilt::TableOverIndex);
         };
-        if let [next::GenericArg::Type(ix)] = &dims[..] {
-            if let Some((key, keys)) = self.whole_keys(ix) {
-                let want_list = self.keyed_list(want, span);
-                let list = self.fill_over(&pats, keys, &body, want_list.as_ref(), span);
-                let mut cells = self.keyed_cells(list, key, span);
+        // `[r] k => e` for a range `r` of keys other than `Int`s: a table keyed by their type
+        // over just `r`'s keys (R04b.1.5); a run of `Int`s is a domain of its own,
+        // `axis_domain`'s. `[w.keys] k => e`, `keys` `Indexed`'s: over exactly `w`'s keys
+        // (R04b.4.2), keyed by `w`'s key.
+        let keys = self
+            .rows
+            .role_member(RoleMember::IndexedKeys)
+            .map(|(s, _)| s);
+        let run = match &dims[..] {
+            [next::GenericArg::Type(ix)] => super::runs::run_path(ix).filter(|(w, m)| {
+                (self.lookup(w).is_some() || self.self_field(w).is_some())
+                    && self.domain_named(w).is_none()
+                    && m.as_deref()
+                        .is_none_or(|m| keys.is_some() && self.syms.get(m) == keys)
+            }),
+            _ => None,
+        };
+        if let (Some((w, m)), [next::GenericArg::Type(ix)]) = (run, &dims[..]) {
+            let at = self.at(ix);
+            let recv = self.name(&w, at);
+            let (array, list) = (self.array_id(), self.role_structs.role_struct(Role::List));
+            let key = match m {
+                None => super::runs::range_key(&recv.ty, self.range_struct(), &|t| self.shallow(t))
+                    .filter(|k| self.shallow(k) != Ty::Int),
+                Some(_) => super::runs::keyed_by(&self.shallow(&recv.ty), array, list),
+            };
+            if let Some(key) = key {
+                let walk = match &m {
+                    None => recv,
+                    Some(m) => {
+                        let name = Called {
+                            text: m,
+                            sym: self.syms.get(m),
+                            span: at,
+                        };
+                        self.member_on(recv, name, None, at, None, &[])
+                    }
+                };
+                let fill = super::list::Fill::Arm(&pats, &body);
+                let mut cells = self.fill_over(walk, fill, want, Some(key), span);
                 // Over the run the fn's result names, the table is keyed by that run.
-                let own = super::runs::run_path(ix).and_then(|(w, m)| {
-                    let (v, _) = self.lookup(&w)?;
-                    super::runs::own_run_of(&self.b.own_runs, v, m.as_deref())
-                });
+                let own = (self.lookup(&w))
+                    .and_then(|(v, _)| super::runs::own_run_of(&self.b.own_runs, v, m.as_deref()));
                 if let (Some(run), Ty::Struct(a, ts, ss)) = (own, self.shallow(&cells.ty)) {
                     let ts = std::iter::once(run).chain(ts.into_iter().skip(1)).collect();
                     cells.ty = Ty::Struct(a, ts, ss);
@@ -332,7 +417,8 @@ impl Cx<'_> {
                 .map(|l| Ty::Struct(l, vec![c], Vec::new())),
             None => None,
         };
-        let list = self.fill_over(&pats, walk, &body, want_list.as_ref(), span);
+        let fill = super::list::Fill::Arm(&pats, &body);
+        let list = self.fill_over(walk, fill, want_list.as_ref(), None, span);
         let elem = match self.shallow(&list.ty) {
             Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
             _ => Ty::Error,
@@ -348,41 +434,6 @@ impl Cx<'_> {
         let cells = self.coerce(list, &Ty::Struct(array, vec![dty, elem], sets));
         block(pre, cells)
     }
-    /// The list a table over exactly an `[K]T`'s keys fills, when it is written where a table
-    /// (or the list `[Int]T` is) is expected.
-    fn keyed_list(&mut self, want: Option<&Ty>, span: Span) -> Option<Ty> {
-        let (array, list) = (
-            self.role_structs.role_struct(Role::Array),
-            self.list_struct(span),
-        );
-        let cell = match want.map(|w| self.shallow(w)) {
-            Some(Ty::Struct(a, ts, _)) if Some(a) == array && ts.len() == 2 => ts[1].clone(),
-            Some(Ty::Struct(l, ts, _)) if Some(l) == list && ts.len() == 1 => ts[0].clone(),
-            _ => return None,
-        };
-        list.map(|l| Ty::Struct(l, vec![cell], Vec::new()))
-    }
-    /// A fill's cells, one per key of an `[K]T` in walk order, as the table `[K]T` over them
-    /// (R04b.4.2). At a parameter `K` they convert through core's `@coerce` with no `K: Domain`:
-    /// where the instance's `[K]T` is the list, link makes that the list itself (R04.8.11), and
-    /// anywhere else `K` is counted, a `Domain`.
-    fn keyed_cells(&mut self, list: TExpr, key: Ty, span: Span) -> TExpr {
-        let Some(array) = self.role_structs.role_struct(Role::Array) else {
-            return self.refuse(span, Unbuilt::TableOverIndex);
-        };
-        let elem = match self.shallow(&list.ty) {
-            Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
-            _ => Ty::Error,
-        };
-        let sets = (0..self.shapes.n_sets(array))
-            .map(|_| self.new_set())
-            .collect();
-        let table = self.listed(Ty::Struct(array, vec![key.clone(), elem], sets));
-        match (self.shallow(&key), self.coercion(&list.ty, &table)) {
-            (Ty::Param(_), Some(f)) => self.coerce_by(f, list, &table, false),
-            _ => self.coerce(list, &table),
-        }
-    }
     /// Whether an array over the anonymous range `from` converts to one over `to`: both are
     /// anonymous, and two written counts that differ stay a type mismatch (R04.8.10).
     fn converts(&self, from: &Ty, to: &Ty) -> bool {
@@ -396,7 +447,7 @@ impl Cx<'_> {
             _ => false,
         }
     }
-    fn refuse(&mut self, span: Span, why: Unbuilt) -> TExpr {
+    pub(super) fn refuse(&mut self, span: Span, why: Unbuilt) -> TExpr {
         self.err(span, why);
         TExpr {
             kind: TK::Error,
@@ -909,57 +960,6 @@ impl Cx<'_> {
             opt,
         )
     }
-    /// `D.try_nth(k)`: `Some(D.nth(k))` when `0 <= k < D.count`, else `None` (R04.2.32). Both go
-    /// through `D`'s impls, so a product or library domain's own `count` and `nth` answer.
-    fn domain_try_nth(&mut self, d: Ty, k: TExpr, span: Span) -> Option<TExpr> {
-        let (count, nth) = (
-            self.domain_method(DomainOp::Count)?,
-            self.domain_method(DomainOp::Nth)?,
-        );
-        let opt = self.optional_ty(d.clone());
-        let mk = |kind, ty| TExpr { kind, ty, span };
-        let tmp = self.temp("$k", Ty::Int);
-        let read = || mk(TK::Var(tmp), Ty::Int);
-        let call = |cx: &mut Self, (r, method, m): DomainFn, args: Vec<TArg>, ty: Ty| {
-            cx.reach(m);
-            let ctx = cx.trait_ctx(r.tr, &method);
-            mk(
-                TK::CallTrait {
-                    ctx,
-                    tr: r,
-                    method,
-                    recv: None,
-                    self_ty: Box::new(d.clone()),
-                    targs: Box::default(),
-                    sets: Box::default(),
-                    args,
-                },
-                ty,
-            )
-        };
-        let len = call(self, count, Vec::new(), Ty::Int);
-        let pos = call(self, nth, vec![TArg::Value(read())], d.clone());
-        let cmp = |op, a, b| mk(TK::Cmp(op, Box::new(a), Box::new(b)), Ty::Bool);
-        let has = mk(
-            TK::Bin(
-                BinOp::And,
-                Box::new(cmp(CmpOp::Le, mk(TK::Int(0), Ty::Int), read())),
-                Box::new(cmp(CmpOp::Lt, read(), len)),
-            ),
-            Ty::Bool,
-        );
-        let yes = self.some(pos, opt.clone());
-        let none = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, d)];
-        let no = mk(TK::Struct(none), opt.clone());
-        let pick = mk(
-            TK::If(Box::new(has), Box::new(yes), Box::new(no)),
-            opt.clone(),
-        );
-        Some(mk(
-            TK::Block(vec![TStmt::Let(tmp, k)], Some(Box::new(pick))),
-            opt,
-        ))
-    }
     /// `D.count`.
     fn domain_len(&mut self, d: Ty, span: Span) -> TExpr {
         // A type parameter's count is its instance's: a product or library domain has its own.
@@ -1206,4 +1206,67 @@ impl Cx<'_> {
 pub(super) enum Ends {
     Ord(DomainFn),
     Dom,
+}
+
+/// The list a table over exactly an `[K]T`'s keys fills, when it is written where a table (or
+/// the list `[Int]T` is) is expected: `want` as it stands.
+pub(super) fn keyed_list(
+    want: Option<Ty>,
+    array: Option<StructId>,
+    list: Option<StructId>,
+) -> Option<Ty> {
+    let cell = match want {
+        Some(Ty::Struct(a, ts, _)) if Some(a) == array && ts.len() == 2 => ts[1].clone(),
+        Some(Ty::Struct(l, ts, _)) if Some(l) == list && ts.len() == 1 => ts[0].clone(),
+        _ => return None,
+    };
+    list.map(|l| Ty::Struct(l, vec![cell], Vec::new()))
+}
+
+/// `D.m(args)`, `m` one of `Domain`'s fns, through the trait; `ctx` its copy's.
+fn domain_call(
+    (tr, method): (decls::TraitRef, String),
+    ctx: u32,
+    d: &Ty,
+    args: Vec<TArg>,
+    ty: Ty,
+    span: Span,
+) -> TExpr {
+    let kind = TK::CallTrait {
+        ctx,
+        tr,
+        method,
+        recv: None,
+        self_ty: Box::new(d.clone()),
+        targs: Box::default(),
+        sets: Box::default(),
+        args,
+    };
+    TExpr { kind, ty, span }
+}
+
+/// `D.try_nth(k)` from `k` held in `tmp`, `D.count` and `yes`, `Some(D.nth(k))`: `yes` when
+/// `0 <= k < D.count`, else the `None` of `opt`.
+fn try_nth((tmp, k): (VarRef, TExpr), len: TExpr, yes: TExpr, opt: Ty, d: Ty, span: Span) -> TExpr {
+    let mk = |kind, ty| TExpr { kind, ty, span };
+    let read = || mk(TK::Var(tmp), Ty::Int);
+    let cmp = |op, a, b| mk(TK::Cmp(op, Box::new(a), Box::new(b)), Ty::Bool);
+    let has = mk(
+        TK::Bin(
+            BinOp::And,
+            Box::new(cmp(CmpOp::Le, mk(TK::Int(0), Ty::Int), read())),
+            Box::new(cmp(CmpOp::Lt, read(), len)),
+        ),
+        Ty::Bool,
+    );
+    let none = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, d)];
+    let no = mk(TK::Struct(none), opt.clone());
+    let pick = mk(
+        TK::If(Box::new(has), Box::new(yes), Box::new(no)),
+        opt.clone(),
+    );
+    mk(
+        TK::Block(vec![TStmt::Let(tmp, k)], Some(Box::new(pick))),
+        opt,
+    )
 }

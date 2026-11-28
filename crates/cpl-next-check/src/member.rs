@@ -28,6 +28,80 @@ impl<'n> Called<'n> {
     }
 }
 
+/// `[D]T`'s key `D` when it is a parameter with no `Domain` bound (`bounded(i, Domain)`): at
+/// `D = Int` its instance is a `List<T>`, so nothing binds to `Array`'s own fns.
+pub(super) fn open_key(
+    rt: &Ty,
+    array: Option<StructId>,
+    domain: Option<TraitId>,
+    shallow: &dyn Fn(&Ty) -> Ty,
+    bounded: &dyn Fn(usize, TraitId) -> bool,
+) -> Option<usize> {
+    let Ty::Struct(s, ts, _) = rt else {
+        return None;
+    };
+    if Some(*s) != array || ts.len() != 2 {
+        return None;
+    }
+    let Ty::Param(i) = shallow(&ts[0]) else {
+        return None;
+    };
+    (!bounded(i, domain?)).then_some(i)
+}
+
+/// `a.m` on an open `[D]T` where `m` is `Array`'s alone, `d` showing `D`: a `List` has none.
+pub(super) fn open_refusal(d: &str, m: &str) -> (Msg, String) {
+    let text = format!("`[{d}]T` has `{m}` only where `{d}: Domain`");
+    let help = format!("bound `{d}: Domain`");
+    (Msg::verdict(cpl_diag::codes::MISSING_IMPL, text), help)
+}
+
+/// The trait of `Array`'s impl member `m` at `ts`, where `List` implements it at `D = Int` too,
+/// and the obligation that `List<T>` does it: the impl's bounds on `T`.
+pub(super) fn listed_too(
+    impls: &Impls<'_>,
+    list: StructId,
+    rt: &Ty,
+    m: FnId,
+    (ts, ss): (&[Ty], &[SetTy]),
+    key: usize,
+    shallow: &dyn Fn(&Ty) -> Ty,
+) -> Option<(decls::TraitRef, (Ty, decls::TraitRef))> {
+    // A trait's default method, as `Indexed`'s `cut_after`, is `Array`'s through the impl of
+    // that trait it has, at that impl's arguments.
+    let (k, ts) = match impls.items.f(m).owner {
+        Some(decls::Owner::Impl(k)) => (k, ts.to_vec()),
+        Some(decls::Owner::Trait(tr)) => {
+            let any = decls::TraitRef {
+                tr,
+                args: Vec::new(),
+            };
+            match impls.best(rt, &any)[..] {
+                [(decls::ImplIdx::Decl(k), ref binds)] => (k, binds.clone()),
+                _ => return None,
+            }
+        }
+        _ => return None,
+    };
+    let im = impls.items.imp(k);
+    let at = |tys: &[Ty]| {
+        let sub = Subst { tys, sets: ss };
+        decls::TraitRef {
+            tr: im.trait_.tr,
+            args: im.trait_.args.iter().map(|a| sub.ty(a)).collect(),
+        }
+    };
+    let ints: Vec<Ty> = (ts.iter())
+        .map(|t| match shallow(t) {
+            Ty::Param(i) if i == key => Ty::Int,
+            t => t,
+        })
+        .collect();
+    let (tr, listed) = (at(&ts), at(&ints));
+    let lt = Ty::Struct(list, vec![ints.last()?.clone()], Vec::new());
+    impls.holds(&lt, &listed).then_some((tr, (lt, listed)))
+}
+
 /// The fn of `members` that `name` names.
 fn member_of(members: &HashMap<Sym, FnId>, name: Called<'_>) -> Option<FnId> {
     members.get(&name.sym?).copied()
@@ -942,118 +1016,6 @@ impl<'a> Cx<'a> {
         block(pre, call)
     }
 
-    /// `[D]T`'s key `D` when it is a parameter with no `Domain` bound: at `D = Int` its instance
-    /// is a `List<T>`, so nothing binds to `Array`'s own fns.
-    pub(super) fn open_key(&self, rt: &Ty) -> Option<usize> {
-        let Ty::Struct(s, ts, _) = rt else {
-            return None;
-        };
-        if Some(*s) != self.array_id() || ts.len() != 2 {
-            return None;
-        }
-        let Ty::Param(i) = self.shallow(&ts[0]) else {
-            return None;
-        };
-        let dom = self.rows.role_trait(Role::Positions)?;
-        (!self.bounds_of(i, false).iter().any(|r| r.tr == dom)).then_some(i)
-    }
-    /// `a.len` on an open `[D]T` (`open_key`): a member of a trait `List` implements too, called
-    /// through the trait so each instance picks its impl (R04.8.11). A name no member gives is an
-    /// extension fn's, as `max` is `Seq`'s, found as on any receiver.
-    fn open_array_member(
-        &mut self,
-        recv: TExpr,
-        rt: &Ty,
-        key: usize,
-        name: Called<'_>,
-        call: Option<&[CallArg]>,
-        span: Span,
-    ) -> TExpr {
-        let through = match self.member_named(rt, name.sym) {
-            Some(decls::Member::Method(m, ts, ss)) => self.listed_too(rt, m, (&ts, &ss), key, span),
-            Some(decls::Member::Field(..)) | None => None,
-        };
-        let Some(tr) = through else {
-            return self.open_refusal(key, name.text, span);
-        };
-        let Some(m) = member_of(&self.items.t(tr.tr).methods, name) else {
-            self.err(
-                span,
-                Msg::internal("an impl gives a member its trait lacks"),
-            );
-            return Self::error_node(span);
-        };
-        self.b
-            .obligations
-            .push((rt.clone(), tr.clone(), self.b.item.at(span), Origin::Bound));
-        self.bound_trait_call(recv, rt, (&tr, m), name, call, span)
-    }
-    /// `a.m` on an open `[D]T` where `m` is `Array`'s alone: a `List` has none.
-    pub(super) fn open_refusal(&mut self, key: usize, m: &str, span: Span) -> TExpr {
-        let d = self.show(&Ty::Param(key));
-        let text = format!("`[{d}]T` has `{m}` only where `{d}: Domain`");
-        let help = format!("bound `{d}: Domain`");
-        self.err_help(
-            span,
-            Msg::verdict(cpl_diag::codes::MISSING_IMPL, text),
-            Some(help),
-        );
-        Self::error_node(span)
-    }
-    /// The trait of `Array`'s impl member `m` at `ts`, where `List` implements it at `D = Int`
-    /// too: the obligation that `List<T>` does is the impl's bounds on `T`.
-    pub(super) fn listed_too(
-        &mut self,
-        rt: &Ty,
-        m: FnId,
-        (ts, ss): (&[Ty], &[SetTy]),
-        key: usize,
-        span: Span,
-    ) -> Option<decls::TraitRef> {
-        // A trait's default method, as `Indexed`'s `cut_after`, is `Array`'s through the impl
-        // of that trait it has, at that impl's arguments.
-        let (k, ts) = match self.items.f(m).owner {
-            Some(decls::Owner::Impl(k)) => (k, ts.to_vec()),
-            Some(decls::Owner::Trait(tr)) => {
-                let any = decls::TraitRef {
-                    tr,
-                    args: Vec::new(),
-                };
-                match self.impls().best(rt, &any)[..] {
-                    [(decls::ImplIdx::Decl(k), ref binds)] => (k, binds.clone()),
-                    _ => return None,
-                }
-            }
-            _ => return None,
-        };
-        let ts = &ts[..];
-        let (list, im) = (
-            self.role_structs.role_struct(decls::Role::List)?,
-            self.items.imp(k),
-        );
-        let at = |tys: &[Ty]| {
-            let sub = Subst { tys, sets: ss };
-            decls::TraitRef {
-                tr: im.trait_.tr,
-                args: im.trait_.args.iter().map(|a| sub.ty(a)).collect(),
-            }
-        };
-        let ints: Vec<Ty> = (ts.iter())
-            .map(|t| match self.shallow(t) {
-                Ty::Param(i) if i == key => Ty::Int,
-                t => t,
-            })
-            .collect();
-        let (tr, listed) = (at(ts), at(&ints));
-        let elem = ints.last()?.clone();
-        let lt = Ty::Struct(list, vec![elem], Vec::new());
-        if !self.impls().holds(&lt, &listed) {
-            return None;
-        }
-        (self.b.obligations).push((lt, listed, self.b.item.at(span), Origin::Bound));
-        Some(tr)
-    }
-
     pub(super) fn member(
         &mut self,
         base: &next::Expr,
@@ -1303,9 +1265,50 @@ impl<'a> Cx<'a> {
                 }
             }
         }
-        if let Some(k) = self.open_key(&rt) {
-            if self.member_named(&rt, name.sym).is_some() {
-                let e = self.open_array_member(recv, &rt, k, name, call, span);
+        let bounded = |i, d| self.bounds_of(i, false).iter().any(|r| r.tr == d);
+        let open = open_key(
+            &rt,
+            self.array_id(),
+            self.rows.role_trait(Role::Positions),
+            &|t| self.shallow(t),
+            &bounded,
+        );
+        // `a.len` on an open `[D]T`: a member of a trait `List` implements too, called through
+        // the trait so each instance picks its impl (R04.8.11).
+        if let (Some(k), Some(found)) = (open, self.member_named(&rt, name.sym)) {
+            {
+                let list = self.role_structs.role_struct(Role::List);
+                let through = match (found, list) {
+                    (decls::Member::Method(m, ts, ss), Some(l)) => {
+                        let shallow = |t: &Ty| self.shallow(t);
+                        listed_too(&self.impls(), l, &rt, m, (&ts, &ss), k, &shallow)
+                    }
+                    _ => None,
+                };
+                let e = match through {
+                    None => {
+                        let (msg, help) = open_refusal(&self.show(&Ty::Param(k)), name.text);
+                        self.err_help(span, msg, Some(help));
+                        Self::error_node(span)
+                    }
+                    Some((tr, (lt, listed))) => match member_of(&self.items.t(tr.tr).methods, name)
+                    {
+                        None => {
+                            self.err(
+                                span,
+                                Msg::internal("an impl gives a member its trait lacks"),
+                            );
+                            Self::error_node(span)
+                        }
+                        Some(m) => {
+                            let at = self.b.item.at(span);
+                            (self.b.obligations).push((lt, listed, at, Origin::Bound));
+                            let at = self.b.item.at(span);
+                            (self.b.obligations).push((rt.clone(), tr.clone(), at, Origin::Bound));
+                            self.bound_trait_call(recv, &rt, (&tr, m), name, call, span)
+                        }
+                    },
+                };
                 if let Some(w) = want.filter(|_| self.unknown(&e.ty)) {
                     self.unify(&e.ty, w);
                 }

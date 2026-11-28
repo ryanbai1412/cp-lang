@@ -152,3 +152,13 @@ pub(super) fn caller_run(
     };
     Some((j, m))
 }
+
+/// The key `K` of an `[K]T`, and a list's, `Int` (R04.8.11): what a table over exactly its keys
+/// is keyed by (R04b.4.2).
+pub(super) fn keyed_by(t: &Ty, array: Option<StructId>, list: Option<StructId>) -> Option<Ty> {
+    match t {
+        Ty::Struct(a, ts, _) if Some(*a) == array && ts.len() == 2 => Some(ts[0].clone()),
+        Ty::Struct(l, ..) if Some(*l) == list => Some(Ty::Int),
+        _ => None,
+    }
+}

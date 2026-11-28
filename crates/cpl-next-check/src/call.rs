@@ -739,12 +739,16 @@ impl Cx<'_> {
             };
             super::runs::with_arg_ranges(&ty, &find)
         };
+        let listed = |t| {
+            let shallow = |t: &Ty| self.shallow(t);
+            super::unify::listed(t, &self.impls(), self.role_structs, self.rows, &shallow)
+        };
         let (ty, mid, seen) = match ranged.is_empty() {
             true => (ty.clone(), None, None),
             false => (
-                self.listed(over(0)),
-                Some(self.listed(over(1))),
-                Some(self.listed(over(2))),
+                listed(over(0)),
+                Some(listed(over(1))),
+                Some(listed(over(2))),
             ),
         };
         let call = TExpr {

@@ -1,9 +1,17 @@
 //! Lists a program writes, literals and comprehensions (R01.8.1), and map literals (R01.4.5).
 use super::*;
 use cpl_next_decls::decls::Role;
+use cpl_next_ir::unbuilt::Unbuilt;
 
 /// A list being filled: the local holding it, its element type, and the `@literal("[]")`
 /// trait and fn it is pushed onto through.
+/// What a table's fill pushes for each element of its walk: an arm `k => e`, its parts bound by
+/// the patterns, or one value read once, `[w.keys].filled(v)`'s.
+pub(super) enum Fill<'b> {
+    Arm(&'b [next::Pattern], &'b next::ArmBody),
+    Held(TExpr),
+}
+
 #[derive(Clone)]
 pub(super) struct Filling {
     read: TExpr,
@@ -244,46 +252,47 @@ impl Cx<'_> {
         e
     }
     /// A table's fill, `[D] k => e`: a new list, then `body` pushed for each element of the
-    /// checked `walk`, its parts bound by `pats`, as a comprehension's one clause would.
-    /// A list of `v`, read once, for each element `walk` gives: `[w.keys].filled(v)`.
-    pub(super) fn fill_with(&mut self, walk: TExpr, v: TExpr, span: Span) -> TExpr {
+    /// checked `walk`, as a comprehension's one clause would. With `key`, the walk an `[K]T`'s
+    /// keys, the cells are the table `[K]T` over them (R04b.4.2): at a parameter `K` they convert
+    /// through core's `@coerce` with no `K: Domain`, since where the instance's `[K]T` is the list
+    /// link makes that the list itself (R04.8.11), and anywhere else `K` is counted, a `Domain`.
+    pub(super) fn fill_over(
+        &mut self,
+        walk: TExpr,
+        body: Fill<'_>,
+        want: Option<&Ty>,
+        key: Option<Ty>,
+        span: Span,
+    ) -> TExpr {
+        let keyed = key.as_ref().map(|_| {
+            let (array, list) = (self.array_id(), self.list_struct(span));
+            super::range::keyed_list(want.map(|w| self.shallow(w)), array, list)
+        });
+        let want = keyed.as_ref().map_or(want, |k| k.as_ref());
         self.b.scopes.push(HashMap::new());
-        let held = self.bind("$cell", v.ty.clone());
-        let read = TExpr {
-            kind: TK::Var(held),
-            ty: v.ty.clone(),
-            span,
+        let mut stmts = Vec::new();
+        let (pats, arm, held) = match body {
+            Fill::Arm(pats, arm) => (pats, Some(arm), None),
+            Fill::Held(v) => {
+                let held = self.bind("$cell", v.ty.clone());
+                let read = TExpr {
+                    kind: TK::Var(held),
+                    ty: v.ty.clone(),
+                    span,
+                };
+                stmts.push(TStmt::Let(held, v));
+                (&[][..], None, Some(read))
+            }
         };
-        let mut stmts = vec![TStmt::Let(held, v)];
-        let e = match self.new_list("$fill", 0, None, span) {
+        let e = match self.new_list("$fill", 0, want, span) {
             Some((l, init)) => {
                 stmts.push(init);
                 let each = |cx: &mut Self, out: &mut Vec<TStmt>| {
-                    let push = cx.push_value(&l, read.clone(), span);
-                    out.push(TStmt::Expr(push));
-                };
-                self.for_over(&[], walk, each, span, &mut stmts);
-                filled(stmts, l, span)
-            }
-            None => error(span),
-        };
-        self.b.scopes.pop();
-        e
-    }
-    pub(super) fn fill_over(
-        &mut self,
-        pats: &[next::Pattern],
-        walk: TExpr,
-        body: &next::ArmBody,
-        want: Option<&Ty>,
-        span: Span,
-    ) -> TExpr {
-        self.b.scopes.push(HashMap::new());
-        let e = match self.new_list("$fill", 0, want, span) {
-            Some((l, init)) => {
-                let mut stmts = vec![init];
-                let each = |cx: &mut Self, out: &mut Vec<TStmt>| {
-                    let v = cx.arm_body(body, Some(&l.elem));
+                    let v = match (&held, arm) {
+                        (Some(read), _) => read.clone(),
+                        (None, Some(arm)) => cx.arm_body(arm, Some(&l.elem)),
+                        (None, None) => error(span),
+                    };
                     let push = cx.push_value(&l, v, span);
                     out.push(TStmt::Expr(push));
                 };
@@ -293,7 +302,27 @@ impl Cx<'_> {
             None => error(span),
         };
         self.b.scopes.pop();
-        e
+        let Some(key) = key else {
+            return e;
+        };
+        let Some(array) = self.array_id() else {
+            return self.refuse(span, Unbuilt::TableOverIndex);
+        };
+        let elem = match self.shallow(&e.ty) {
+            Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
+            _ => Ty::Error,
+        };
+        let sets = (0..self.shapes.n_sets(array))
+            .map(|_| self.new_set())
+            .collect();
+        let shallow = |t: &Ty| self.shallow(t);
+        let table = Ty::Struct(array, vec![key.clone(), elem], sets);
+        let table =
+            super::unify::listed(table, &self.impls(), self.role_structs, self.rows, &shallow);
+        match (self.shallow(&key), self.coercion(&e.ty, &table)) {
+            (Ty::Param(_), Some(f)) => self.coerce_by(f, e, &table, false),
+            _ => self.coerce(e, &table),
+        }
     }
     /// The loop of `clauses`, outermost first, whose innermost statement pushes `body` onto
     /// the list being filled.
