@@ -9651,3 +9651,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
   every backend shares, so the 8 lines stay in the oracle:
   `next_reference_evaluator_lines` 582 -> 590, signed off by the
   coordinator.
+
+## 700. (reserved, I: a root the new link does not build is refused as Unbuilt::Root)
