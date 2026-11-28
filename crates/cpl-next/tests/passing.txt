@@ -1666,6 +1666,7 @@ next/c_n04_ceil.cp
 next/c_n16_var.cp
 next/c_n21_count.cp
 next/c_n47_reverse.cp
+next/c_static_03_a_types_own_member_shadows_its_traits.cp
 next/d13_self_domain_closure_carried.cp
 next/d14_domain_with_a_start.cp
 next/d15_domain_below_its_start.cp
