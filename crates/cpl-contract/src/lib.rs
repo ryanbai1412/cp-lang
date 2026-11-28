@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 mod job;
 mod snapshot;
-pub use job::{Job, Root};
+pub use job::{Job, Layer, Root};
 pub use snapshot::{CheckName, Checks, Judge, Snapshot, StdTexts};
 
 /// A file's exact text.
