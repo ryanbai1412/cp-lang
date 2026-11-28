@@ -25,6 +25,13 @@ class DomainOf(unittest.TestCase):
         self.assertEqual(domain_of(["plan/domains/perf/worklog.md"], "stdlib"), "stdlib")
         self.assertEqual(domain_of(["plan/domains/perf/worklog.md"], "nonsense"), "perf")
 
+    def test_a_configured_name_that_is_no_domain_is_said_not_dropped(self):
+        env = {**os.environ, "CPL_DOMAIN": "factory"}
+        got = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/domain_of.py"), "std/graph.cp"],
+                             env=env, capture_output=True, text=True)
+        self.assertEqual(got.stdout, "")
+        self.assertIn("CPL_DOMAIN=factory names no domain; one of: infra", got.stderr)
+
     def test_the_hook_adds_a_missing_trailer_and_keeps_one_given(self):
         with tempfile.TemporaryDirectory() as tmp:
             # A commit hook exports GIT_DIR and GIT_INDEX_FILE; inheriting them
