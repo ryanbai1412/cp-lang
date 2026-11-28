@@ -3,4 +3,5 @@
 let os = [Some(3), None, Some(1), Some(4)]
 let evens = List(os.even).rekey(1..3)
 print(evens[1]!, evens[2]!)
-print(List(evens))
+// `?T` is not `Show` (R10.3.7): a list of optionals prints with `none:`.
+print(List(evens), none: "-")

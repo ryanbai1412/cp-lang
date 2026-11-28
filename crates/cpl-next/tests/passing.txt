@@ -3098,3 +3098,4 @@ std-seq/rekey-two-calls-keep-their-keys-apart.cp
 core-04/b1-rekey-list.cp
 std-seq/rekey-takes-a-range-not-stepped-keys.cp
 core-04/b1-rekey-slice.cp
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp
