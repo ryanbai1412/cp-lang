@@ -710,6 +710,24 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 2, got)
             self.assertTrue(all("no `Lane:` trailer" in g for g in got))
 
+    def test_regressed_names_a_cause_that_lands_with_the_change(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            tests = root / dr.NEXT_TESTS
+            tests.mkdir(parents=True)
+            (tests / "passing.txt").write_text("core-01/a.cp\n")
+            git("add", "-A"); commit("base")
+            git("branch", "base")
+            self._write(root, "crates/cpl-next/src/a.rs", "fn a() {}\n")
+            git("add", "-A"); commit("check(next): a\n\nLane: J")
+            lane = head()
+            (tests / "passing.txt").write_text("")
+            git("add", "-A")
+            commit(f"factory(next): lists\n\nRegressed: core-01/a.cp {lane}\n"
+                   f"Regressed: core-01/b.cp 0123456789ab\nLane: G")
+            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/a.cp"})
+
     def test_a_lane_merge_row_admits_only_the_lane_commits_it_names(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

@@ -2703,7 +2703,7 @@ def wrong_to_refused(root: Path, ref: str) -> list[str]:
 
 def regressed_named(root: Path, ref: str) -> set[str]:
     """Case ids a list-regeneration commit since `ref` names in a `Regressed: <case> <sha>`
-    trailer, with `sha` already on `ref`: a run that finds a regression records it, so the
+    trailer, with `sha` on `ref` or in the change itself: a run that finds a regression records it, so the
     lists never hold one back. A commit touching anything but the lists (and plan/END-STATE.md,
     which `scripts/end-state.py` writes from them) names nothing."""
     lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt", "std-unchecked.tsv")}
@@ -2722,8 +2722,10 @@ def regressed_named(root: Path, ref: str) -> set[str]:
     named = set()
     for t in given:
         case, _, cause = t.strip().partition(" ")
-        if case and cause.strip() and subprocess.run(["git", "merge-base", "--is-ancestor", cause.strip(), ref], cwd=root,
-                                                     env=_git_env(), capture_output=True).returncode == 0:
+        # The cause is on `ref`, or lands with this change (a merged lane's commit, coordinator 15:54 11-28).
+        if case and cause.strip() and any(
+                subprocess.run(["git", "merge-base", "--is-ancestor", cause.strip(), tip], cwd=root,
+                               env=_git_env(), capture_output=True).returncode == 0 for tip in (ref, "HEAD")):
             named.add(case if case.endswith(".cp") else case + ".cp")
     return named
 
