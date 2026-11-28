@@ -9636,4 +9636,18 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 697. (reserved, C: an Int where a FromInt struct is expected is its from_int)
 
-## 699. (reserved, F: the engine runs CP calls on its own frame stack; the oracle has a depth cap)
+## 699. The engine runs CP calls on its own frame stack; the oracle has a depth cap (compiler, 2026-11-28)
+
+- **Decision.** `cpl-next-engine` runs one loop over an explicit
+  activation stack: a CP call costs constant host stack, and R0601 is the
+  shared `Stack::enter` word count, so it fires at the same depth on any
+  host thread. `stacker` leaves every manifest (`host_stack_deps` keeps it
+  out). The reference interpreter keeps its native recursion with a depth
+  cap sized to its thread: past it the run is `TooDeep`, and the programs
+  harness compares the engine against the C++ alone and counts the case
+  `too-deep`, never a pass (`next_oracle_too_deep`, shrink-only).
+- **Why.** The audit flagged `stacker` as a host-stack stand-in. Moving
+  the cap into shared `run` would put oracle-only state in the semantics
+  every backend shares, so the 8 lines stay in the oracle:
+  `next_reference_evaluator_lines` 582 -> 590, signed off by the
+  coordinator.

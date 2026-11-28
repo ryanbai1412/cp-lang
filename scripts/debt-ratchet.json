@@ -199,7 +199,7 @@
   "rs_near_cap": [],
   "skip_lists": 0,
   "dead_code_allows": 0,
-  "external_crates": 14,
+  "external_crates": 5,
   "corpus_test_files": 0,
   "corpus_no_max": 0,
   "corpus_no_limits": 0,
@@ -331,7 +331,7 @@
   "next_core_privilege": 16,
   "next_whole_program_inputs": 600,
   "next_handoff_side_fields": 11,
-  "next_reference_evaluator_lines": 582,
+  "next_reference_evaluator_lines": 590,
   "next_oracle_callers": 0,
   "next_layout_outside_table": 0,
   "next_standin_notes": 0,
@@ -403,7 +403,7 @@
   "next_library_gates": 20,
   "next_name_compares": 25,
   "next_error_typed": 34,
-  "next_refused": 687,
+  "next_refused": 688,
   "next_syntax_old_refs": 817,
   "old_parser_lines": 6515,
   "next_old_syntax_analyses": 88,
@@ -433,5 +433,7 @@
   "frozen_std_drift": 0,
   "next_hidden_const_evaluators": 2,
   "old_std_copy_lines": 33106,
-  "std_default_model_gaps": 20
+  "std_default_model_gaps": 20,
+  "host_stack_deps": 0,
+  "next_oracle_too_deep": 0
 }

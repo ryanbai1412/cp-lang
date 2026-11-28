@@ -2470,6 +2470,14 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr._cp_shape(["let a = b + 1"])[1], dr._cp_shape(["let x = y + 2"])[1])
             self.assertNotEqual(dr._cp_shape(["let a = b + 1"])[1], dr._cp_shape(["let a = b - 1"])[1])
 
+    def test_host_stack_deps(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "Cargo.toml", '[workspace.dependencies]\nstacker = "=0.1.25"\nstackerish = "1"\n')
+            self._write(root, "crates/cpl-next-interp/Cargo.toml", '[dependencies]\n  stacker.workspace = true\n# stacker\n')
+            self._write(root, "crates/cpl-next-engine/Cargo.toml", '[dependencies]\ncpl-next-ir.workspace = true\n')
+            self.assertEqual(dr.host_stack_deps(root), ["Cargo.toml:2", "crates/cpl-next-interp/Cargo.toml:2"])
+
     def test_tool_compiler_deps(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

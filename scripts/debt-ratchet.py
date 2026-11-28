@@ -1299,6 +1299,28 @@ def next_cases_removed(root: Path, ref: str = "origin/main") -> list[str]:
     return [g for g in gone if f"`{g}`" not in named]
 
 
+def host_stack_deps(root: Path) -> list[str]:
+    """Manifest lines naming `stacker`, the crate that grows the host stack: the engine runs
+    calls on its own frame stack and the reference interpreter caps its depth, so no run grows
+    the host's (audit 02:16). 0 keeps it from coming back."""
+    out = []
+    for f in [root / "Cargo.toml", *sorted((root / "crates").glob("*/Cargo.toml"))]:
+        if not f.is_file():
+            continue
+        for i, l in enumerate(_lines(f), 1):
+            if re.match(r"\s*stacker\b", l):
+                out.append(f"{_rel(root, f)}:{i}")
+    return out
+
+
+def next_oracle_too_deep(root: Path) -> list[str]:
+    """Cases whose calls go deeper than the reference interpreter's depth cap, so it gives no
+    run to compare: counted, never a pass, while the engine and the C++ are still compared on
+    them. `tests/programs.rs` keeps `too-deep.txt` equal to what it finds."""
+    deep = root / NEXT_TESTS / "too-deep.txt"
+    return [l.strip() for l in _lines(deep) if l.strip()] if deep.is_file() else []
+
+
 def next_masked(root: Path) -> list[str]:
     """Cases the new pipeline refuses although it also gave a coded verdict on the program:
     the refusal hides whether that verdict is right. `tests/programs.rs` keeps `masked.txt`
@@ -2470,7 +2492,7 @@ def regressed_named(root: Path, ref: str) -> set[str]:
     trailer, with `sha` already on `ref`: a run that finds a regression records it, so the
     lists never hold one back. A commit touching anything but the lists (and plan/END-STATE.md,
     which `scripts/end-state.py` writes from them) names nothing."""
-    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "lowered.txt", "std-unchecked.tsv")}
+    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt", "std-unchecked.tsv")}
     lists.add("plan/END-STATE.md")
     base = (_git(root, "merge-base", ref, "HEAD") or [ref])[0]
     given = []
@@ -2544,7 +2566,7 @@ def next_refused(root: Path) -> list[str]:
     def ids(name: str) -> set[str]:
         path = root / NEXT_TESTS / name
         return {l.split("\t")[0].strip() for l in _lines(path) if l.strip()} if path.is_file() else set()
-    answered = ids("wrong.tsv") | ids("masked.txt")
+    answered = ids("wrong.tsv") | ids("masked.txt") | ids("too-deep.txt")
     return [c for c in next_not_passing(root) if c not in answered]
 
 
@@ -4945,6 +4967,7 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "crates/cpl-next/tests/std-unchecked.tsv": ("next_std_unchecked", "core", "deleted: std_modules.rs fails on any std module that does not compile"),
     "crates/cpl-next/tests/wrong.tsv": ("next_wrong", "core", "deleted: programs.rs fails on any wrong case"),
     "crates/cpl-next/tests/masked.txt": ("next_masked", "core", "deleted: no refusal hides a verdict beside it"),
+    "crates/cpl-next/tests/too-deep.txt": ("next_oracle_too_deep", "core", "deleted: the oracle runs every case"),
     "crates/cpl-stress/tests/generate-gaps.txt": ("generate_gaps", "stress", "deleted: readable_shapes.rs fails on any shape stress can't generate"),
     "scripts/public-hosts.txt": (None, "infra", "data: hosts the public-history scan allows"),
     "scripts/std-lint-baseline.txt": ("std_lint_findings", "stdlib", "deleted: std-lint-ratchet.py fails on any hit"),
@@ -5045,7 +5068,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 HARD_ZERO = frozenset({"frozen_std_drift", "decls_const_op_arms", "next_standin_notes", "next_old_parser_accepts_unruled", "next_listed_twice", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
-    "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed",
+    "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "host_stack_deps", "tool_compiler_deps", "end_state_broken", "next_cases_removed",
     "cpp_deep_copies", "conformance_wrong_output", "cpp_sunk_copies",
     "habit_matchers", "corpus_fmt_dirty", "judge_tables", "v02_port_files", "reviews_uncapped", "lint_std_names", "cpl_env_reads", "dead_code_allows",
     "lint_name_matchers", "lint_type_syntax", "domain_member_names",
@@ -5178,6 +5201,7 @@ COUNTERS = {
     "next_not_passing": ("cases the new pipeline (cpl-next) does not pass yet: wrong or refused (Core)", next_not_passing, True),
     "next_refused": ("cases the new pipeline (cpl-next) refuses: on no list (Core)", next_refused, True),
     "next_masked": ("cases the new pipeline (cpl-next) refuses beside a coded verdict on the program (Core)", next_masked, True),
+    "next_oracle_too_deep": ("cases whose calls pass the reference interpreter's depth cap: engine and C++ only (Core)", next_oracle_too_deep, True),
     "next_lowered": ("programs cases whose error only lowering finds (Core)", next_lowered, True),
     "next_old_parser_accepts": ("rejected-form cases cpl-next accepts through the old parser, each ruled (Core; reported)", next_old_parser_accepts, False),
     "next_old_parser_accepts_unruled": ("old-parser accepts citing no decision or not expecting E0503/E0504 (Core)", next_old_parser_accepts_unruled, True),
@@ -5234,6 +5258,7 @@ COUNTERS = {
     "ir_reinfer": ("lowering re-inferring a type the checker's facts give", ir_reinfer, True),
     "next_check_name_keys": ("checker keys built by formatting another name, not an id (Core)", next_check_name_keys, True),
     "next_string_keyed_maps": ("new-pipeline tables keyed by a name's text after resolution, not an id (S4, Core)", next_string_keyed_maps, True),
+    "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
     "stress_hand_json": ("hand-built JSON in cpl-stress and cpl-wasm", stress_hand_json, True),
@@ -5710,7 +5735,7 @@ def unlaned(root: Path, base: str) -> list[str]:
 
 
 # Counters a programs run measures: a raise of one is the run's evidence, never a re-reading.
-RUN_MEASURED = ("next_wrong", "next_not_passing", "next_refused", "next_masked", "next_lowered",
+RUN_MEASURED = ("next_wrong", "next_not_passing", "next_refused", "next_masked", "next_oracle_too_deep", "next_lowered",
                 "next_error_typed", "next_split", "next_wrong_accepts", "next_late_rejects",
                 "next_wrong_outputs")
 # Cases counted off a committed board rather than a run: also case regressions, so never a push's.
