@@ -593,6 +593,11 @@ class DebtRatchetTest(unittest.TestCase):
                                                f'why = "w"\npatch_id = "{whole}"\n')
                 git("add", "-A"); commit("plan: an unsigned row")
                 self.assertIn("lacks signed_by, signed_at", dr.carried(root, base)[1][0])
+                # Once main holds the row, a branch merging main carries it no more.
+                held = dr.tomllib.loads(git("show", f"HEAD~1:{dr.SIGNOFFS}"))
+                held["raise"] += dr.tomllib.loads((root / dr.SIGNOFFS).read_text())["raise"]
+                with mock.patch.object(dr, "signoffs", lambda r: held):
+                    self.assertEqual(dr.carried(root, base), ({}, []))
 
     def test_a_frozen_row_admits_only_a_commit_that_lowers_the_old_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as d:

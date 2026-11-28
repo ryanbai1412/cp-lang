@@ -6331,8 +6331,10 @@ def carried(root: Path, base: str) -> tuple[dict[str, list[dict]], list[str]]:
     when (`SIGNED`), as main's rows say why."""
     rows: dict[str, list[dict]] = {}
     bad = []
+    # Main's rows are main's: a branch that merges main carries none of them.
+    held = signoffs(root)
     for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
-        for kind, row in added_rows(root, sha):
+        for kind, row in ((k, r) for k, r in added_rows(root, sha) if r not in held.get(k, [])):
             missing = [f for f in SIGNED if not str(row.get(f, "")).strip()]
             if missing:
                 bad.append(f"{sha[:9]}: its [[{kind}]] row lacks {', '.join(missing)}; a row that "
