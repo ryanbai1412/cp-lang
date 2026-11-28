@@ -420,11 +420,7 @@ impl<'a> Checker<'a> {
             self.optional_compare(op.text(), (left_expr, left), (right_expr, right));
             return;
         }
-        if !tests_none
-            && !left.is_vague()
-            && !right.is_vague()
-            && !matches!(left, Ty::Param(_) | Ty::TypeName(_))
-        {
+        if !tests_none && !left.is_vague() && !right.is_vague() && !defers_to_instance(left) {
             let req = match op {
                 ast::CmpOp::Eq | ast::CmpOp::Ne => Some("Eq"),
                 ast::CmpOp::Lt | ast::CmpOp::Le | ast::CmpOp::Gt | ast::CmpOp::Ge => Some("Ord"),
@@ -457,6 +453,16 @@ impl<'a> Checker<'a> {
                 &right.with_article(),
             ],
         );
+    }
+}
+
+/// A comparison of a parameter is checked per instance; so is one of an optional or tuple of them.
+fn defers_to_instance(ty: &Ty) -> bool {
+    match ty {
+        Ty::Param(_) | Ty::TypeName(_) => true,
+        Ty::Optional(t) => defers_to_instance(t),
+        Ty::Tuple(items) => items.iter().all(defers_to_instance),
+        _ => false,
     }
 }
 

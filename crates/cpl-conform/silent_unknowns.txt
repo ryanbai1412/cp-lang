@@ -5,7 +5,7 @@
 241 cause:list
 3112 cause:member
 1419 cause:method-call
-6951 cause:name
+6952 cause:name
 1920 cause:operator
 206 cause:other
 438 cause:unwrap
@@ -757,7 +757,7 @@
 326 crates/cpl-check/frozen/std/fenwick.cp
 585 crates/cpl-check/frozen/std/flow.cp
 283 crates/cpl-check/frozen/std/geometry.cp
-941 crates/cpl-check/frozen/std/graph.cp
+942 crates/cpl-check/frozen/std/graph.cp
 36 crates/cpl-check/frozen/std/grid.cp
 26 crates/cpl-check/frozen/std/hashmap.cp
 66 crates/cpl-check/frozen/std/heap.cp
