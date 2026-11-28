@@ -514,6 +514,35 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 5, got)
             self.assertTrue(all("adds 1 lines to the frozen old pipeline" in g for g in got[:1] + got[2:]), got)
 
+    def test_a_frozen_row_admits_only_a_commit_that_lowers_the_old_pipeline(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True)
+            commit = lambda m: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", m)
+            git("init", "-q")
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\nfn c() {}\n")
+            git("add", "-A"); commit("base")
+            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, env=env,
+                                  capture_output=True, text=True).stdout.strip()
+            # A move out: one line re-exports what three defined.
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\n")
+            commit("check: move a out")
+            # A fix: one line in, none out.
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\nfn fixed() {}\n")
+            commit("check: fix")
+            def pid(rev: str) -> str:
+                diff = subprocess.run(["git", "show", rev, "--", "crates/cpl-check"], cwd=root, env=env,
+                                      capture_output=True).stdout
+                return subprocess.run(["git", "patch-id", "--stable"], input=diff,
+                                      capture_output=True).stdout.split()[0].decode()
+            rows = {"frozen": [{"patch_id": pid("HEAD~1")}, {"patch_id": pid("HEAD")}]}
+            with mock.patch.object(dr, "FROZEN_PIN", base), mock.patch.object(dr, "signoffs", lambda r: rows):
+                got = dr.frozen_edits(root, base)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("admits only a commit that lowers the old pipeline's lines", got[0])
+            self.assertIn("adds 1 and deletes 0", got[0])
+
     def test_frozen_edits_freeze_the_old_parser_and_the_facade_not_the_shared_lexer(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

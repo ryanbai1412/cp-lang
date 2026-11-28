@@ -5948,7 +5948,10 @@ def frozen_edits(root: Path, base: str) -> list[str]:
     fixes, no features). `old_pipeline_lines` only sees the net, so a fix that deletes more than
     it adds passes it; this sees each commit. No trailer excuses one: the only commits that may
     add lines put each old-crate file they touch back as it was at `FROZEN_PIN`, or vendor
-    `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case."""
+    `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case.
+    A signed `[[frozen]]` row admits only a commit that lowers the old pipeline's lines (a move
+    or a deletion, as human_bytes's): a frozen-checker gap a spec fix exposes reverts that fix or
+    marks its case for the old pipeline, never adds to the frozen code (13:00 audit, rule 8)."""
     paths = [f"crates/{c}" for c in FROZEN_CRATES]
     def restores(sha: str) -> bool:
         touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *paths)
@@ -5978,9 +5981,16 @@ def frozen_edits(root: Path, base: str) -> list[str]:
             continue
         rows = [l.split("\t") for l in _git(root, "show", "--numstat", "--format=", sha, "--", *paths)]
         added = sum(int(r[0]) for r in rows if r[0].isdigit())
-        if added and not restores(sha) and not admitted(sha):
+        deleted = sum(int(r[1]) for r in rows if len(r) > 1 and r[1].isdigit())
+        if not added or restores(sha):
+            continue
+        if not admitted(sha):
             out.append(f"{sha[:9]}: adds {added} lines to the frozen old pipeline; send the fix to a "
                        f"conformance case the new pipeline must pass")
+        elif deleted <= added:
+            out.append(f"{sha[:9]}: its [[frozen]] row admits only a commit that lowers the old "
+                       f"pipeline's lines, and this adds {added} and deletes {deleted}; revert the "
+                       f"spec fix that exposed the gap, or mark its case for the old pipeline")
     return out
 
 
