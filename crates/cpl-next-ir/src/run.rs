@@ -1,11 +1,11 @@
 //! What a run of a program comes to, the same for every engine: its output, its events and
 //! how it stopped (contract 7).
-use crate::build::Judge;
 use crate::ids::SourceId;
 use crate::ir::{EventKind, Func, FuncKey, Site};
 use crate::layout::Layouts;
 use crate::ops::{Fault, Input};
 use crate::prog::{CTy, Program};
+use cpl_contract::Judge;
 use std::collections::HashMap;
 
 pub struct Trap {

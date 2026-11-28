@@ -328,8 +328,8 @@ pub enum CheckKind {
 
 impl CheckKind {
     /// The check's name in `with checks(..)` (R09.3); `None` for one no build turns off.
-    pub fn name(self) -> Option<crate::build::CheckName> {
-        use crate::build::CheckName as N;
+    pub fn name(self) -> Option<cpl_contract::CheckName> {
+        use cpl_contract::CheckName as N;
         match self {
             CheckKind::Assert => Some(N::Asserts),
             CheckKind::Domain | CheckKind::Key => Some(N::Bounds),

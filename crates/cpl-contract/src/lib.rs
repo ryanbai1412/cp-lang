@@ -6,6 +6,9 @@ use cpl_diag::Span;
 pub use cpl_prim::Prim;
 use std::sync::Arc;
 
+mod snapshot;
+pub use snapshot::{CheckName, Checks, Judge, Snapshot, StdTexts};
+
 /// A file's exact text.
 pub type Text = Arc<str>;
 

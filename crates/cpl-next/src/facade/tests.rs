@@ -17,7 +17,7 @@ fn parsed(s: &Session) -> usize {
 /// session it came from still answers for its own snapshot.
 #[test]
 fn a_session_at_a_new_snapshot_reparses_only_what_changed() {
-    let one = (Snapshot::new(World::Closed))
+    let one = (std_snapshot(World::Closed))
         .with_file("a.cp", "fn f() -> Int:\n    return 1\n")
         .with_file("b.cp", "fn g() -> Int:\n    return 2\n");
     let s1 = Session::open(one.clone());
@@ -56,7 +56,11 @@ fn a_std_edit_is_seen_with_no_rebuild() {
     let probe = dir.join("probe.cp");
     std::fs::write(&probe, "pub fn probe() -> Int = 41\n").unwrap();
     let src = "use std.probe.{probe}\nprint(probe() + 1)\n";
-    let snapshot = || (Snapshot::new(World::Closed).with_std_dir(&dir)).with_file("p.cp", src);
+    let snapshot = || {
+        Snapshot::new(World::Closed)
+            .with_std_texts(modules::std_texts(&dir))
+            .with_file("p.cp", src)
+    };
     let run = |s: &Session| s.program("p.cp").map(|p| p.run("").output);
     let s1 = Session::open(snapshot());
     assert_eq!(run(&s1).ok().as_deref(), Some("42\n"));
@@ -73,7 +77,11 @@ fn said_with_std(name: &str, edit: impl Fn(&Path), src: &str) -> Vec<(Option<Str
     let dir = std::env::temp_dir().join(format!("cpl-{name}-{}", std::process::id()));
     copy_dir(Path::new(modules::STD_DIR), &dir);
     edit(&dir);
-    let s = Session::open((Snapshot::new(World::Closed).with_std_dir(&dir)).with_file("p.cp", src));
+    let s = Session::open(
+        Snapshot::new(World::Closed)
+            .with_std_texts(modules::std_texts(&dir))
+            .with_file("p.cp", src),
+    );
     let said = (s.diagnostics("p.cp", Layer::Typed).into_iter())
         .map(|d| (d.code().map(str::to_string), d.message))
         .collect();

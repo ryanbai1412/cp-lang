@@ -22,11 +22,14 @@ switching landing then puts `cpl_next::facade` behind `cpl-facade`'s
 ## What crosses
 
 ```rust
-struct Snapshot {                       // contract 0; cheap to clone, never changed in place
+struct Snapshot {                       // contract 0, in cpl-contract; cheap to clone, never changed in place
     files: List<(FileId, Text)>,        // cpl-contract's types, the ones cpl-facade's API names
     world: World,                       // Disk: a file's cp.toml names its libraries; Closed: std only
-    std: List<(Module, Text)>,          // std's texts, the core first: read from std/ when the snapshot is made
+    std: List<(Module, Text)>,          // std's texts, read by the tool that makes the snapshot
     events: bool,                       // a run reports semantic events (trace)
+    bodies: bool,
+    judge: Option<Judge>,
+    checks: Checks,
 }
 impl Snapshot {
     fn new(world: World) -> Snapshot
@@ -35,7 +38,9 @@ impl Snapshot {
     fn text(&self, file: &FileId) -> Option<&Text>
     fn files(&self) -> impl Iterator<Item = (&FileId, &Text)>
     fn world(&self) -> World
-    fn with_std_dir(&self, dir: &Path) -> Snapshot      // `cpl-next --std DIR`
+    fn with_std_texts(&self, std: impl Into<StdTexts>) -> Snapshot  // no std until a tool gives one
+    fn with_judge(&self, name: &str, memory_mb: u64) -> Snapshot
+    fn with_checks(&self, checks: Checks) -> Snapshot
     fn traced(&self) -> Snapshot                         // runs report semantic events
     fn with_bodies(&self) -> Snapshot                    // `@fast` fns run their CP bodies
 }

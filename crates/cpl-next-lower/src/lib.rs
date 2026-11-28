@@ -1,10 +1,10 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
+use cpl_contract::{CheckName, Checks};
 use cpl_diag::Span;
 use cpl_next_check::*;
 use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
-use cpl_next_ir::build::{CheckName, Checks};
 use cpl_next_ir::ids::{FileId, ItemId, SourceId};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ty::*;

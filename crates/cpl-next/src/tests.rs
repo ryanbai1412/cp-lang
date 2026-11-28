@@ -1015,8 +1015,9 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
 /// and the old session's answers stay what they were.
 #[test]
 fn a_session_answers_from_its_snapshot() {
-    use crate::facade::{Layer, Session, Snapshot, Verdict};
-    let ok = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", "print(1 + 2)\n");
+    use crate::facade::{Layer, Session, Verdict};
+    let ok = crate::facade::std_snapshot(crate::facade::World::Closed)
+        .with_file("program.cp", "print(1 + 2)\n");
     let bad = ok.with_file("program.cp", "print(nope)\n");
     let (ok, bad) = (Session::open(ok), Session::open(bad));
     assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
@@ -1034,10 +1035,12 @@ fn a_session_answers_from_its_snapshot() {
 
 #[test]
 fn hover_and_definition_read_the_scope_and_signatures() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     use cpl_contract::Typed;
     let src = "/// Doubles `n`.\n///\n/// cost: O(1)\nfn twice(n: Int) -> Int:\n    n * 2\n\nprint(twice(3))\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let call = src.rfind("twice").unwrap() as u32 + 2;
     let h = s.hover("program.cp", call).unwrap();
     assert_eq!(h.text, "fn twice(n: Int) -> Int");
@@ -1198,9 +1201,11 @@ fn a_trait_argument_takes_the_marks_of_its_argument() {
 
 #[test]
 fn type_at_reads_the_typed_tree() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     let src = "fn twice(n: Int) -> Int:\n    n * 2\n\nlet b = 3 < 4\nlet c = twice(3)\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     assert!(s.program("program.cp").is_ok());
     let at = |text: &str| {
         s.type_at("program.cp", src.find(text).unwrap() as u32)
@@ -1224,7 +1229,9 @@ fn type_at_reads_the_typed_tree() {
         .collect();
     assert_eq!(outermost, ["Bool", "Int"]);
     let src = "struct P:\n    a: Int\nlet p = P(a: 1)\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let p = s
         .type_at("program.cp", src.find("P(a").unwrap() as u32)
         .unwrap();
@@ -1243,10 +1250,12 @@ fn type_at_reads_the_typed_tree() {
 
 #[test]
 fn complete_lists_the_scope_names_a_prefix_starts() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     let src =
         "fn twice(n: Int) -> Int:\n    n * 2\n\nfn triple(n: Int) -> Int:\n    n * 3\n\nlet c = twi";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let names = |at: usize| -> Vec<String> {
         s.complete("program.cp", at as u32)
             .iter()
@@ -1268,9 +1277,11 @@ fn complete_lists_the_scope_names_a_prefix_starts() {
 
 #[test]
 fn assigning_a_let_offers_var() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     let src = "let total = 1\nfn bump() -> Int:\n    total = 2\n    total\nprint(bump())\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let diags = s.program("program.cp").err().expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::ASSIGN_TO_LET))
@@ -1286,9 +1297,11 @@ fn assigning_a_let_offers_var() {
 
 #[test]
 fn a_question_in_a_condition_offers_none_as_false() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     let src = "fn first(xs: List<Int>) -> ?Bool:\n    if xs.first()? > 0:\n        return true\n    false\nprint(first([1]))\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let diags = s.program("program.cp").err().expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::QUESTION_IN_CONDITION))
@@ -1303,9 +1316,11 @@ fn a_question_in_a_condition_offers_none_as_false() {
 
 #[test]
 fn an_unknown_std_name_offers_its_use_line() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     let src = "// mo\nprint(mo_order(3))\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let diags = s.program("program.cp").err().expect("refused");
     let d = (diags.iter())
         .find(
@@ -1321,9 +1336,11 @@ fn an_unknown_std_name_offers_its_use_line() {
 
 #[test]
 fn an_unknown_name_offers_the_closest_in_scope() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     let src = "let total = 1\nprint(totl)\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let diags = s.program("program.cp").err().expect("refused");
     let d = (diags.iter())
         .find(
@@ -1345,7 +1362,7 @@ fn an_unknown_name_offers_the_closest_in_scope() {
 fn dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
     let open = |src: &str| {
         facade::Session::open(
-            facade::Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src),
+            facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
         )
     };
     let s = open("fn twice(n: Int) -> Int = n * 2\nprint(twice(3))\n");
@@ -1373,7 +1390,7 @@ fn dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
 fn dump_own_shows_what_each_binding_freezes_and_lends() {
     let open = |src: &str| {
         facade::Session::open(
-            facade::Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src),
+            facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
         )
     };
     let src = "fn f(n: Int) -> Int:\n    var xs = [n, 2]\n    let v = xs.rev\n    fn put(i: Int):\n        xs[i] = i\n    put(0)\n    xs.len\nprint(f(1))\n";
@@ -1392,9 +1409,11 @@ fn dump_own_shows_what_each_binding_freezes_and_lends() {
 
 #[test]
 fn a_lends_without_its_arrow_offers_to_insert_it() {
-    use crate::facade::{Session, Snapshot};
+    use crate::facade::Session;
     let src = "domain V = 1..=4\nvar a: [V]Int = 0\nfn get(xs: [V]Int, l: V) lends Int = xs[l]\nprint(get(a, 1))\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let s = Session::open(
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src),
+    );
     let diags = s.program("program.cp").err().expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::REMOVED_SYNTAX))
@@ -1476,7 +1495,8 @@ fn the_memory_limit_is_the_judge_the_snapshot_is_built_for() {
     use crate::facade::{Session, Snapshot};
     let src =
         "let n: 1..=1e9 = read()\ndomain V = 0..n\nlet a: [V]Int = [V].filled(0)\nprint(a[V(0)])\n";
-    let base = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
+    let base =
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src);
     let over = |s: Snapshot| {
         (Session::open(s).units("program.cp").1.iter()).any(|d| d.json().contains("E0904"))
     };
@@ -1880,7 +1900,8 @@ fn a_lambda_names_the_copy_that_makes_it() {
 fn the_snapshot_says_which_checks_a_build_keeps() {
     use crate::facade::{Session, Snapshot};
     let src = "let z = 0\nprint(7 / z)\nprint(1)\n";
-    let file = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
+    let file =
+        crate::facade::std_snapshot(crate::facade::World::Closed).with_file("program.cp", src);
     let ran = |s: &Snapshot| {
         Session::open(s.clone())
             .program("program.cp")

@@ -12,13 +12,14 @@ pub mod linked;
 pub mod trace;
 
 use cpl_contract::FileId;
+use cpl_contract::{Checks, Judge};
 use cpl_next_check as check;
 use cpl_next_cpp as cpp;
 use cpl_next_db::db::{Db, DbError};
 use cpl_next_db::items::Source;
 use cpl_next_decls::views::Answers;
 use cpl_next_decls::{decls, diag, modules};
-use cpl_next_ir::build::{Build, Checks, Judge};
+use cpl_next_ir::build::Build;
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::run::{Io, Limits, RunInput};
 use cpl_next_ir::{ir, ty};

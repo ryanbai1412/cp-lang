@@ -4,13 +4,13 @@
 //! `target/cpl-next/std-quiet.tsv`; debt-ratchet's `next_std_quiet_errors` sums them, and the
 //! quiet branch goes at 0.
 
-use cpl_next::facade::{Session, Snapshot, World};
+use cpl_next::facade::{std_snapshot, Session, World};
 use std::path::Path;
 
 #[test]
 fn std_quiet_is_what_a_program_hides() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let s = Snapshot::new(World::Closed).with_file("quiet.cp", "print(1)\n");
+    let s = std_snapshot(World::Closed).with_file("quiet.cp", "print(1)\n");
     let found: String = (Session::open(s).quiet_errors("quiet.cp").into_iter())
         .map(|(m, n)| format!("{m}\t{n}\n"))
         .collect();

@@ -2552,12 +2552,13 @@ def next_facade_split(root: Path) -> list[str]:
     """Contract 9 has one API (audit S9): each `Session`/`Snapshot` query of cpl-facade with no
     identical signature on cpl-next's facade, each cpl-next query of the same name with
     another signature, and each second `pub struct Session` or `Snapshot` outside cpl-facade.
+    The new facade's Snapshot is contract 0's, in cpl-contract.
     A cpl-next query with no old-side half is the one facade's own, not a split (coordinator
     ruling on audit #14's S16). Hard zero at the switch, when cpl-next's facade is
     cpl-facade's implementation."""
     old = _facade_queries(sorted((root / "crates/cpl-facade/src").glob("*.rs")))
-    new_file = root / "crates/cpl-next/src/facade.rs"
-    new = _facade_queries([new_file] if new_file.is_file() else [])
+    new_files = [root / "crates/cpl-next/src/facade.rs", root / "crates/cpl-contract/src/snapshot.rs"]
+    new = _facade_queries([f for f in new_files if f.is_file()])
     def named(q: str) -> tuple[str, str] | str:
         m = re.match(r"(\w+::)pub fn (\w+)", q)
         return m.group(1, 2) if m else q
@@ -2599,9 +2600,10 @@ def _members(text: str, kinds: str = "struct|enum") -> dict[str, set[str]]:
 def next_run_api_unbuilt(root: Path) -> list[str]:
     """Audit S10: each field or variant of a type in contracts 0, 7 and 8 (the run input,
     limits, entry roots, I/O, outcome and events) with no member of that name in a
-    same-named cpl-next type. Hard zero at the switch."""
+    same-named cpl-next or cpl-contract type. Hard zero at the switch."""
     built: dict[str, set[str]] = {}
-    for rs in sorted((root / "crates").glob("cpl-next*/src/**/*.rs")):
+    srcs = [*(root / "crates").glob("cpl-next*/src/**/*.rs"), *(root / "crates/cpl-contract/src").glob("**/*.rs")]
+    for rs in sorted(srcs):
         for ty, ms in _members(rs.read_text(encoding="utf-8")).items():
             built.setdefault(ty, set()).update(ms)
     out = []

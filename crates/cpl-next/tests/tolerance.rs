@@ -1,7 +1,7 @@
 //! Contract 3, "total": an error in one unit stops nothing else. Each file in `tolerance/` has
 //! errors injected into the units whose first line says `// injected`; every other unit must
 //! type, lower and say nothing, and every diagnostic must be in an injected unit.
-use cpl_next::facade::{Session, Snapshot};
+use cpl_next::facade::{std_snapshot, Session};
 use std::path::Path;
 
 #[test]
@@ -13,7 +13,7 @@ fn every_unit_an_error_does_not_reach_types_and_lowers() {
         .collect();
     files.sort();
     assert!(!files.is_empty());
-    let std = Snapshot::new(cpl_next::facade::World::Closed);
+    let std = std_snapshot(cpl_next::facade::World::Closed);
     let mut bad = Vec::new();
     for path in &files {
         let src = std::fs::read_to_string(path).unwrap();
