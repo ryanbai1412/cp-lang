@@ -2423,11 +2423,14 @@ class DebtRatchetTest(unittest.TestCase):
     def test_next_std_names_skips_a_variants_own_label(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._write(root, "std/seq.cp", "pub fn check(self) -> Bool = true\npub fn link() = ()\n")
+            self._write(root, "std/seq.cp",
+                        "pub fn check(self) -> Bool = true\npub fn link() = ()\npub fn from_int(n: Int) = ()\n")
             self._write(root, "crates/cpl-next/src/lib.rs",
-                        'Stage::Check => "check",\nStage::Own => "link",\nif name == "check" {}\n')
+                        'Stage::Check => "check",\nStage::Own => "link",\nif name == "check" {}\n'
+                        'Role::FromInt => "from_int",\nRole::Pack => "from_int",\n')
             self.assertEqual(dr.next_std_names(root),
-                             ["crates/cpl-next/src/lib.rs:2: link", "crates/cpl-next/src/lib.rs:3: check"])
+                             ["crates/cpl-next/src/lib.rs:2: link", "crates/cpl-next/src/lib.rs:3: check",
+                              "crates/cpl-next/src/lib.rs:5: from_int"])
 
     def test_next_std_names_skips_a_querys_name(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

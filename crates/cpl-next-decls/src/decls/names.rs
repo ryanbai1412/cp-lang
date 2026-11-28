@@ -153,6 +153,7 @@ pub(super) fn name_trait(
             Some(Role::Positions) => &mut d.roles.domain,
             Some(Role::Order) => &mut d.roles.order,
             Some(Role::Convert) => &mut d.roles.convert,
+            Some(Role::FromInt) => &mut d.roles.from_int,
             Some(Role::Counted) => &mut d.roles.counted,
             Some(Role::RangeBounds) => &mut d.roles.bounds,
             Some(Role::Endpoint) => &mut d.roles.endpoint,

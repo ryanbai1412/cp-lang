@@ -23,6 +23,7 @@ impl<'a> Cx<'a> {
         if self.is_error(&l.ty) || self.is_error(&r.ty) {
             return Self::error_node(span);
         }
+        let (l, r) = self.int_beside(op, l, r);
         let logic = matches!(op, BinOp::And | BinOp::Or);
         let shift = matches!(op, BinOp::Shl | BinOp::Shr);
         // `U64` arithmetic wraps, and a shift's count is an `Int` (R02.1).
@@ -94,6 +95,30 @@ impl<'a> Cx<'a> {
             ty: want,
             span,
         }
+    }
+    /// An `Int` operand of `+`, `-` or `*` beside a struct whose impl of it takes that struct is
+    /// one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28).
+    fn int_beside(&mut self, op: BinOp, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
+        if !matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
+            return (l, r);
+        }
+        let int = |c: &Self, t: &Ty| {
+            let t = c.shallow(t);
+            t == Ty::Int || t.is_int_range()
+        };
+        let takes = |c: &Self, t: &Ty| {
+            c.int_conversion(t).is_some()
+                && (c.op_rhs(op, t)).is_some_and(|rhs| c.shallow(&rhs) == c.shallow(t))
+        };
+        if int(self, &l.ty) && takes(self, &r.ty) {
+            let t = r.ty.clone();
+            return (self.coerce(l, &t), r);
+        }
+        if int(self, &r.ty) && takes(self, &l.ty) {
+            let t = l.ty.clone();
+            return (l, self.coerce(r, &t));
+        }
+        (l, r)
     }
     /// The right side the impl of `op`'s binary trait for `t` takes, as its first trait argument.
     fn op_rhs(&self, op: BinOp, t: &Ty) -> Option<Ty> {

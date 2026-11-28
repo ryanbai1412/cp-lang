@@ -69,6 +69,49 @@ impl Cx<'_> {
             to,
         )
     }
+    /// The `@role(from_int)` trait and its fn, when struct `t` has an impl of it.
+    pub(super) fn int_conversion(&self, t: &Ty) -> Option<(TraitId, String, FnId)> {
+        let t = self.shallow(t);
+        let tr = self.rows.role_trait(Role::FromInt)?;
+        if !matches!(t, Ty::Struct(..)) || !self.has_impl(&t, tr) {
+            return None;
+        }
+        let (m, f) = self.items.t(tr).methods.iter().next()?;
+        Some((tr, self.items.text(*m).to_string(), *f))
+    }
+    /// An `Int` where struct `to` is wanted: `to`'s `from_int` of it (R04.4.28).
+    pub(super) fn int_into(
+        &mut self,
+        (tr, method, f): (TraitId, String, FnId),
+        v: TExpr,
+        to: Ty,
+    ) -> TExpr {
+        let span = v.span;
+        let v = match self.shallow(&v.ty) {
+            t if t.is_int_range() => self.coerce(v, &Ty::Int),
+            _ => v,
+        };
+        self.reach(f);
+        let r = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        (self.b.obligations).push((to.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
+        TExpr {
+            kind: TK::CallTrait {
+                ctx: self.trait_ctx(r.tr, &method),
+                tr: r,
+                method,
+                self_ty: Box::new(to.clone()),
+                targs: Box::default(),
+                sets: Box::default(),
+                recv: None,
+                args: vec![TArg::Value(v)],
+            },
+            ty: to,
+            span,
+        }
+    }
     /// An enum whose variants carry nothing: a value is which variant it is.
     pub(super) fn plain_enum(&self, t: &Ty) -> Option<StructId> {
         match self.shallow(t) {

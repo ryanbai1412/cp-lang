@@ -1049,6 +1049,12 @@ impl<'a> Cx<'a> {
         if let Some(f) = self.coercion(&have, &want_s) {
             return self.coerce_by(f, e, &want_s);
         }
+        // An `Int` where a struct with a `@role(from_int)` impl is wanted is its `from_int`
+        // (R04.4.28).
+        let int = have == Ty::Int || have.is_int_range();
+        if let Some(found) = int.then(|| self.int_conversion(&want_s)).flatten() {
+            return self.int_into(found, e, want_s);
+        }
         match (&have, &want_s) {
             // An anonymous range's position is its `Int` (R04.3.4).
             (Ty::Dom(d), Ty::Int) if self.domains[*d].anonymous => self.position_int(e),

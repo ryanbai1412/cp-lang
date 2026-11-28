@@ -472,6 +472,7 @@ impl RoleRows for Decls {
             Role::Positions => self.roles.domain,
             Role::Order => self.roles.order,
             Role::Convert => self.roles.convert,
+            Role::FromInt => self.roles.from_int,
             Role::Counted => self.roles.counted,
             Role::RangeBounds => self.roles.bounds,
             Role::Endpoint => self.roles.endpoint,

@@ -427,6 +427,9 @@ pub struct Roles {
     pub order: Option<TraitId>,
     /// The `@role(convert)` trait: `T(x)` for a core type `T` is `x`'s impl of it at `T`.
     pub convert: Option<TraitId>,
+    /// The `@role(from_int)` trait: an `Int` where a struct with an impl of it is wanted is that
+    /// impl's one fn of the `Int` (R04.4.28).
+    pub from_int: Option<TraitId>,
     /// The `@role(counted)` trait: the one whose one fn counts `domain V = xs`'s positions (R04.2.29).
     pub counted: Option<TraitId>,
     /// The `@role(range_bounds)` trait: the one whose fns give a range's first and past-the-end cuts (R04b.1.5).
@@ -482,10 +485,11 @@ pub enum Role {
     DeriveFields,
     VariantCheck,
     MemoTable,
+    FromInt,
 }
 
 impl Role {
-    pub const ALL: [Role; 28] = [
+    pub const ALL: [Role; 29] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -514,6 +518,7 @@ impl Role {
         Role::DeriveFields,
         Role::VariantCheck,
         Role::MemoTable,
+        Role::FromInt,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -545,6 +550,7 @@ impl Role {
             Role::Pack => "pack",
             Role::DeriveFields => "derive_fields",
             Role::VariantCheck => "variant_check",
+            Role::FromInt => "from_int",
             // The role is named for the decorator that marks its tables.
             Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
         }

@@ -115,6 +115,7 @@ core-01/match-is-an-expression.cp
 core-01/match-nonexhaustive.cp
 core-01/min-assign-cond.cp
 core-01/min-assign-from-none.cp
+core-01/mod-pow.cp
 core-01/multi-name-read-per-name.cp
 core-01/multitest-divider.cp
 core-01/named-only-positional.cp
@@ -276,6 +277,7 @@ core-02/return-moves-last-use-locals.cp
 core-02/row-bound.cp
 core-02/runtime-range-bound.cp
 core-02/some-and-none-or.cp
+core-02/some-literal-takes-wanted-number.cp
 core-02/source-order-visible.cp
 core-02/spec-block-enums.cp
 core-02/static-fn-binds-struct-type-params.cp
@@ -313,6 +315,7 @@ core-03/local-contract-checked-on-assign.cp
 core-03/locals-wide.cp
 core-03/memory-over-profile.cp
 core-03/memory-within-profile.cp
+core-03/mod-array-fills-from-int-literal.cp
 core-03/multi-payload-enum.cp
 core-03/named-width-fits.cp
 core-03/named-width-traps.cp
@@ -339,6 +342,7 @@ core-03/rb1-q31-range-store-traps-checked.cp
 core-03/read-int-just-above-spare.cp
 core-03/read-rejects-spare.cp
 core-03/runtime-mod-per-case.cp
+core-03/runtime-modulus-read.cp
 core-03/separately-bounded-table-is-not-over.cp
 core-03/spare-value-overflow.cp
 core-03/spec-block-niche-layout.cp
@@ -352,6 +356,7 @@ core-04/a4-zip-offsets.cp
 core-04/after-before-pieces.cp
 core-04/after-before-walk.cp
 core-04/an-array-over-an-anonymous-range-takes-int.cp
+core-04/an-int-becomes-a-struct-by-its-from-int.cp
 core-04/anon-range-array-traps.cp
 core-04/anon-range-array.cp
 core-04/array-axes-plain-ranges.cp
@@ -455,6 +460,7 @@ core-04/half-open-cut-range-piece.cp
 core-04/if-let-at-just-outside.cp
 core-04/if-let-at-other-domain.cp
 core-04/inline-product-domain-is-seq.cp
+core-04/int-to-mod.cp
 core-04/into-int-generic-bound.cp
 core-04/into-int-reads-current-fields.cp
 core-04/keys-of-domain-keyed-array.cp
@@ -471,6 +477,8 @@ core-04/literal-position-in-list-outside.cp
 core-04/literal-position-in-list.cp
 core-04/literal-range-table-int-keys.cp
 core-04/literal-record-compare.cp
+core-04/literal-to-mod.cp
+core-04/mod-int-operand-is-mod.cp
 core-04/named-product-domain-runs.cp
 core-04/nested-slice-below-view-start-traps.cp
 core-04/nth-element-renamed.cp
@@ -953,6 +961,7 @@ core-08/bound-trait-method-yields-the-impl-types.cp
 core-08/bound-unmet.cp
 core-08/bounds-three-ways.cp
 core-08/call-gen-alias.cp
+core-08/const-param.cp
 core-08/extension-hidden-by-trait-default.cp
 core-08/conditional-on-bound.cp
 core-08/default-arg-binds-generic-before-bounds.cp
@@ -1134,6 +1143,10 @@ core-10/multitest-until-eof.cp
 core-10/multitest-zero-cases.cp
 core-10/no-graph-read.cp
 core-10/optional-show-fallback.cp
+core-10/parse-local-runtime-modulus.cp
+core-10/parse-mod-near-2-61.cp
+core-10/parse-none-on-leftover.cp
+core-10/parse-shapes.cp
 core-10/print-a-view.cp
 core-10/print-count-prefixed-row.cp
 core-10/print-counted-domain-in-base.cp
@@ -1290,6 +1303,7 @@ core-13/enum-payloads.cp
 core-13/flagged-optional.cp
 core-13/fresh-slot-reentry.cp
 core-13/growable-buffers.cp
+core-13/mod-constant.cp
 core-13/mod-runtime.cp
 core-13/mutually-recursive-generators-break.cp
 core-13/narrow-storage-wide-locals.cp
@@ -3014,3 +3028,5 @@ next/c_impl_01_head_bounded_param.cp
 std-mod/a-const-names-the-modulus.cp
 std-mod/a-const-expression-modulus-in-a-result.cp
 std-mod/a-constant-expression-is-the-modulus.cp
+std-mod/int-operand-converts.cp
+std-mod/literal-fills-mod-array.cp
