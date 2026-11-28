@@ -84,6 +84,11 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
         Snapshot::new(World::Disk).with_std_lib(Arc::new(std_in_use(args))),
         args,
     );
+    let after = |flag: &str| {
+        let at = args.iter().position(|a| a == flag)?;
+        args.get(at + 1).cloned()
+    };
+    let kept = after("--keep").zip(after("--key"));
     for line in std::io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         let mut fields = line.split('\t');
@@ -114,7 +119,17 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             }
             let session = Session::open(snapshot);
             match session.program(path) {
-                Ok(c) => every_form(&c, dir, limit.saturating_sub(started.elapsed()), &input),
+                Ok(c) => {
+                    let budget = limit.saturating_sub(started.elapsed());
+                    match &kept {
+                        Some((root, key)) => {
+                            let ms = limit.as_millis().to_string();
+                            let given = [key, path, &src, judge.unwrap_or(""), &ms];
+                            kept_forms(&c, dir, budget, &input, Path::new(root), (given, events));
+                        }
+                        None => every_form(&c, dir, budget, &input),
+                    }
+                }
                 Err(ds) => {
                     let out: String = (ds.iter()).map(|d| d.json() + "\n").collect();
                     write(dir, "compiled.out", &out);
@@ -136,6 +151,44 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
     }
 }
 
+/// `--keep ROOT --key KEY`: a case whose code, input and `given` match a kept run's gets that
+/// run's files again, with a `kept` file; any other is run, and kept if it finished. KEY names
+/// the runtime crates, so a change to them misses every kept run.
+fn kept_forms(
+    c: &Program,
+    dir: &Path,
+    budget: Duration,
+    input: &str,
+    root: &Path,
+    given: ([&str; 5], bool),
+) {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (given, input, c.emitted()).hash(&mut h);
+    let name = format!("{:016x}", h.finish());
+    if copied(&root.join(&name), dir) {
+        write(dir, "kept", "");
+        return;
+    }
+    every_form(c, dir, budget, input);
+    let fresh = root.join(format!("{name}.{}", std::process::id()));
+    let stored = std::fs::create_dir_all(&fresh).is_ok()
+        && copied(dir, &fresh)
+        && std::fs::rename(&fresh, root.join(&name)).is_ok();
+    if !stored {
+        let _ = std::fs::remove_dir_all(&fresh);
+    }
+}
+
+/// Every file of `from` copied into `to` (a kept run's input is the case's, since the input is
+/// in its key); false if `from` is not there.
+fn copied(from: &Path, to: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(from) else {
+        return false;
+    };
+    (entries.flatten()).all(|e| std::fs::copy(e.path(), to.join(e.file_name())).is_ok())
+}
+
 fn write(dir: &Path, name: &str, text: &str) {
     if let Err(e) = std::fs::write(dir.join(name), text) {
         eprintln!("cpl-next: {}: {e}", dir.display());
@@ -147,10 +200,16 @@ fn write(dir: &Path, name: &str, text: &str) {
 /// the time a process of its own would have had after compiling.
 fn every_form(c: &Program, dir: &Path, budget: Duration, input: &str) {
     let (done, finished) = std::sync::mpsc::channel::<()>();
+    let stopped = dir.join("timeout");
     std::thread::spawn(move || loop {
         match finished.recv_timeout(budget) {
             Ok(()) => {}
-            Err(RecvTimeoutError::Timeout) => std::process::exit(0),
+            // Says the case passed its limit, so the harness doesn't rerun the forms left
+            // unwritten and judge what they print under a load the limit never allowed for.
+            Err(RecvTimeoutError::Timeout) => {
+                let _ = std::fs::write(&stopped, "");
+                std::process::exit(0)
+            }
             Err(RecvTimeoutError::Disconnected) => return,
         }
     });

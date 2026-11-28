@@ -181,6 +181,11 @@ impl Program {
         self.0.cpp()
     }
 
+    /// Everything that decides how the program runs, as text (`Compiled::emitted`).
+    pub fn emitted(&self) -> String {
+        self.0.emitted()
+    }
+
     /// A run of all of `input` under the judge's limits, for any engine.
     pub fn input(&self, input: &str) -> cpl_next_ir::run::RunInput {
         self.0.input(input)
