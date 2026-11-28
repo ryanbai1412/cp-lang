@@ -5,7 +5,6 @@ use super::variants::{from_int_call, int_conversion};
 use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_next_syntax::grammar::Decorator;
 
 impl<'a> Cx<'a> {
     /// What `f` returns, with the `_`s its body fixed (R02.9.3): a body not checked yet is
@@ -560,16 +559,7 @@ impl<'a> Cx<'a> {
         let (Ty::Struct(h, ..), Ty::Struct(w, ..)) = (have, want) else {
             return None;
         };
-        let kind = |t: Option<&Ty>| match t {
-            Some(Ty::Struct(s, ..)) => Some(*s),
-            _ => None,
-        };
-        (self.marks.marked_fns(Decorator::Coerce).iter().copied()).find(|f| {
-            let fd = self.items.f(*f);
-            h != w
-                && kind(fd.params.first().map(|p| &p.ty)) == Some(*h)
-                && kind(Some(&fd.ret)) == Some(*w)
-        })
+        self.marks.coercion(*h, *w)
     }
     /// The element count of `e` when it is a list literal, as the checker builds one.
     fn literal_len(&self, e: &TExpr) -> Option<usize> {
