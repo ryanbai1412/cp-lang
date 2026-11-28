@@ -1099,6 +1099,7 @@ core-09/user-context-lexical-without-uses.cp
 core-09/uses-not-inferred-top-level.cp
 core-09/uses-through-a-bound.cp
 core-09/with-not-first.cp
+core-10/a-last-token-the-input-ends-in-reads-whole.cp
 core-10/a-read-that-waits-hands-over-the-query-first.cp
 core-10/array-read-short-input.cp
 core-10/array-short-input.cp

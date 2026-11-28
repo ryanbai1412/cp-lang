@@ -17,6 +17,8 @@ pub const WIDE_U64_LAST: i128 = u64::MAX as i128;
 type Unit = ();
 /// An input token, as text.
 type Tok<'a> = &'a str;
+/// The input's bytes not read yet, as far as they have come in.
+type Bytes<'a> = &'a [u8];
 
 macro_rules! kernels {
     ($( $name:ident($($p:ident: $t:ident),*) -> $r:ident $body:block $cpp:literal )*) => {
@@ -194,6 +196,30 @@ kernels! {
          return t[0] == '-' ? -(int64_t)v : (int64_t)v;"
     stack_words(at: u64, cost: u64, room: u64) -> u64 { let _ = room; Ok(at + cost) }
         "(void)room; return at + cost;"
+    f64_bits(x: f64) -> u64 { Ok(x.to_bits()) }
+        "uint64_t b; memcpy(&b, &x, 8); return b;"
+    space(c: i64) -> bool { Ok(c == 32 || (9..=13).contains(&c)) }
+        "return c == 32 || (c >= 9 && c <= 13);"
+    skip_space(b: Bytes, i: usize) -> usize {
+        Ok(i + b[i..].iter().take_while(|c| space(i64::from(**c)) == Ok(true)).count())
+    }
+        "while (i < b.size() && cpl_k_space((unsigned char)b[i])) i++; return i;"
+    skip_word(b: Bytes, i: usize) -> usize {
+        Ok(i + b[i..].iter().take_while(|c| space(i64::from(**c)) == Ok(false)).count())
+    }
+        "while (i < b.size() && !cpl_k_space((unsigned char)b[i])) i++; return i;"
+    skip_blank(b: Bytes, i: usize) -> usize {
+        Ok(i + b[i..].iter().take_while(|c| matches!(c, b' ' | b'\t' | b'\r')).count())
+    }
+        "while (i < b.size() && (b[i] == ' ' || b[i] == '\\t' || b[i] == '\\r')) i++; return i;"
+    after_token(b: Bytes, e: usize, k: usize) -> usize {
+        Ok(match b.get(k) {
+            None => k,
+            Some(b'\n') => k + 1,
+            Some(_) => e,
+        })
+    }
+        "return k == b.size() ? k : b[k] == '\\n' ? k + 1 : e;"
 }
 
 rows! {
@@ -288,6 +314,20 @@ rows! {
     /// The stack's words once a call taking `cost` enters at `at`, of the `room` a run has
     /// (`Limits::stack_words`): past it the stack runs out (R0601).
     stack_enter(at: u64, cost: u64, room: u64) -> u64 [at + cost > room => StackExhausted] stack_words;
+    /// The bits of an `F64`.
+    f64_bits(x: f64) -> u64 [] f64_bits;
+    /// Whether byte `c` (or `-1`, past the end) is whitespace between tokens (R10.2.8).
+    space(c: i64) -> bool [] space;
+    /// Where the first byte at or past `i` that is not whitespace is, or the end.
+    skip_space(b: Bytes, i: usize) -> usize [] skip_space;
+    /// Where the token at `i` ends: its first whitespace byte, or the end.
+    skip_word(b: Bytes, i: usize) -> usize [] skip_word;
+    /// Where the spaces, tabs and `\r` at `i` end.
+    skip_blank(b: Bytes, i: usize) -> usize [] skip_blank;
+    /// How many bytes a token read takes, once the token ends at `e` and its line's blank rest
+    /// at `k`: a line's end after its last token is taken too, so a `read_line()` after it
+    /// reads the next line (R10.2.3).
+    after_token(b: Bytes, e: usize, k: usize) -> usize [] after_token;
 }
 
 fn cpp_fn(s: &mut String, name: &str, params: &[(&str, &str)], ret: &str, body: &str) {
@@ -304,7 +344,7 @@ fn cpp_fn(s: &mut String, name: &str, params: &[(&str, &str)], ret: &str, body: 
 }
 
 /// Each Rust type a row is written in, with its C++ type.
-const CTYS: [(&str, &str); 9] = [
+const CTYS: [(&str, &str); 10] = [
     ("i64", "int64_t"),
     ("f64", "double"),
     ("i128", "__int128"),
@@ -314,6 +354,7 @@ const CTYS: [(&str, &str); 9] = [
     ("bool", "bool"),
     ("Unit", "cpl_unit"),
     ("Tok", "const std::string&"),
+    ("Bytes", "std::string_view"),
 ];
 
 /// The C++ type of a row's Rust type.

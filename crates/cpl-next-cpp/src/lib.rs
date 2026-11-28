@@ -121,7 +121,6 @@ static inline cpl_raw<cpl_char> cpl_raw_text(const char* s, size_t n) {
     for (size_t i = 0; i < n; i++) r[i].code = (uint8_t)s[i];
     return r;
 }
-static inline uint64_t cpl_f64_bits(double x) { uint64_t b; memcpy(&b, &x, 8); return b; }
 template <class T> static inline T cpl_get(const cpl_raw<T>& r, int64_t i) {
     return r[cpl_read_cell(i, (int64_t)r.size())];
 }
@@ -135,7 +134,6 @@ template <class T> static inline cpl_unit cpl_set(cpl_raw<T>& r, int64_t i, cons
     r[cpl_write_cell(i, (int64_t)r.size())] = x;
     return cpl_unit{};
 }
-static inline bool cpl_is_space(int c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
 // The input so far, read as the program asks for it (`ops::Input` keeps the same rules).
 static std::string cpl_in;
 static size_t cpl_in_at = 0; static bool cpl_in_ended = false;
@@ -150,21 +148,15 @@ static __attribute__((noinline)) bool cpl_fill(size_t j) {
     }
     return cpl_in_at + j < cpl_in.size();
 }
-static inline bool cpl_has(size_t j) { return __builtin_expect(cpl_in_at + j < cpl_in.size(), 1) || cpl_fill(j); }
-static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && cpl_has((size_t)k) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
-static inline bool cpl_input_left() { int64_t k = 0; while (cpl_is_space((int)cpl_peek_byte(k))) k++; return cpl_peek_byte(k) >= 0; }
-static inline int64_t cpl_read_byte() { return cpl_has(0) ? (int64_t)(unsigned char)cpl_in[cpl_in_at++] : -1; }
+static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && (__builtin_expect(cpl_in_at + (size_t)k < cpl_in.size(), 1) || cpl_fill((size_t)k)) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
+static inline std::string_view cpl_unread() { return std::string_view(cpl_in).substr(cpl_in_at); }
+static inline bool cpl_input_left() { size_t s; while ((s = cpl_skip_space(cpl_unread(), 0)) == cpl_unread().size() && cpl_fill(s)) {} return s < cpl_unread().size(); }
+static inline int64_t cpl_read_byte() { int64_t c = cpl_peek_byte(0); cpl_in_at += c >= 0; return c; }
 static inline int64_t cpl_read() {
-    size_t n, s, e, k;
-    do {
-        n = cpl_in.size();
-        for (s = cpl_in_at; s < n && cpl_is_space(cpl_in[s]); s++) {}
-        for (e = s; e < n && !cpl_is_space(cpl_in[e]); e++) {}
-        for (k = e; k < n && (cpl_in[k] == ' ' || cpl_in[k] == '\t' || cpl_in[k] == '\r'); k++) {}
-    } while (k == n && !cpl_in_ended && (cpl_fill(n - cpl_in_at), true));
-    cpl_in_at = k == n ? n : cpl_in[k] == '\n' ? k + 1 : e;
-    if (s == e) cpl_fail(CPL_BAD_INT_TOKEN);
-    return cpl_int_token(cpl_in.substr(s, e - s));
+    std::string_view v; size_t s, e, k;
+    do { v = cpl_unread(); s = cpl_skip_space(v, 0); e = cpl_skip_word(v, s); k = cpl_skip_blank(v, e); } while (k == v.size() && !cpl_in_ended && (cpl_fill(k), true));
+    cpl_in_at += cpl_after_token(v, e, k);
+    return cpl_int_token(std::string(v.substr(s, e - s)));
 }
 // The caller's code handed to a generator or lender that calls itself: two words, not owning.
 // Used only there; elsewhere the callee is a template and the code is inlined.
@@ -1295,9 +1287,37 @@ mod tests {
                 want,
             );
         }
+        for t in [
+            "",
+            " ",
+            "12 34",
+            " 7 \t\r\nx",
+            "ab\n",
+            "\t\r \n\n",
+            "x  \r",
+            "-5\r\n",
+        ] {
+            let (b, n) = (t.as_bytes(), t.len());
+            let v = format!("std::string_view({t:?}, {n})");
+            for i in 0..=n {
+                for (f, r) in [
+                    ("skip_space", ops::skip_space(b, i)),
+                    ("skip_word", ops::skip_word(b, i)),
+                    ("skip_blank", ops::skip_blank(b, i)),
+                ] {
+                    case(format!("printf(\"%zu\\n\", cpl_{f}({v}, {i}));"), expect(r));
+                }
+                for k in i..=n {
+                    case(
+                        format!("printf(\"%zu\\n\", cpl_after_token({v}, {i}, {k}));"),
+                        expect(ops::after_token(b, i, k)),
+                    );
+                }
+            }
+        }
         for c in 0..=u8::MAX {
             case(
-                format!("printf(\"%d\\n\", (int)cpl_is_space({c}));"),
+                format!("printf(\"%d\\n\", (int)cpl_space({c}));"),
                 format!("{}\n", i32::from(ops::is_space(c))),
             );
         }

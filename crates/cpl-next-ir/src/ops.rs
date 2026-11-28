@@ -13,8 +13,9 @@ use cpl_prim::Prim;
 
 mod rules;
 pub use rules::{
-    abs, char_of, cpp as cpp_runtime, i128_of, i128_of_u64, int_of_i128, int_of_u64, int_token,
-    neg, stack_enter, storage_size, u64_of_i128, wabs, wneg,
+    abs, after_token, char_of, cpp as cpp_runtime, f64_bits, i128_of, i128_of_u64, int_of_i128,
+    int_of_u64, int_token, neg, skip_blank, skip_space, skip_word, stack_enter, storage_size,
+    u64_of_i128, wabs, wneg,
 };
 
 /// Every way a run can fail, one row each, with the code it carries and its message.
@@ -350,7 +351,7 @@ pub fn code_of(c: u8) -> i64 {
 
 /// Whitespace to a token read: space, `\t`, `\n`, `\v`, `\f` and `\r` (R10.2.8).
 pub fn is_space(c: u8) -> bool {
-    c == b' ' || (b'\t'..=b'\r').contains(&c)
+    rules::space(i64::from(c)) == Ok(true)
 }
 
 /// The input's tokens, split at runs of whitespace (R10.2.8).
@@ -376,7 +377,7 @@ pub fn read_int(t: Option<&str>) -> Result<i64, Fault> {
 
 /// The program's input; token reads and line reads take from it in turn (R10.2.3). A read
 /// that must wait for more of a stream flushes the run's output first (R10.4). The C++
-/// runtime's `cpl_has`, `cpl_read` and `cpl_read_byte` keep the same rules.
+/// runtime reads by the same rows (`skip_space`, `skip_word`, `skip_blank`, `after_token`).
 pub struct Input {
     bytes: Vec<u8>,
     at: usize,
@@ -419,38 +420,33 @@ impl Input {
         true
     }
     /// The next token, past any whitespace. When only spaces, tabs or `\r` follow it on its
-    /// line, the line's end is taken too, so a `read_line()` after a line's last token reads the
-    /// next line.
+    /// line, the line's end is taken too (`rules::after_token`).
     pub fn token(&mut self, out: &mut Written) -> Option<String> {
-        let mut s = self.at;
-        while self.has(out, s) && is_space(self.bytes[s]) {
-            s += 1;
-        }
-        let mut e = s;
-        while self.has(out, e) && !is_space(self.bytes[e]) {
-            e += 1;
-        }
-        let mut k = e;
-        while self.has(out, k) && matches!(self.bytes[k], b' ' | b'\t' | b'\r') {
-            k += 1;
-        }
-        self.at = match self.has(out, k).then(|| self.bytes[k]) {
-            None => k,
-            Some(b'\n') => k + 1,
-            Some(_) => e,
+        let (s, e, k) = loop {
+            let b = &self.bytes[self.at..];
+            let s = rules::skip_space(b, 0).ok()?;
+            let e = rules::skip_word(b, s).ok()?;
+            let (k, n) = (rules::skip_blank(b, e).ok()?, b.len());
+            if k < n || !self.has(out, self.at + k) {
+                break (s, e, k);
+            }
         };
-        (s < e).then(|| String::from_utf8_lossy(&self.bytes[s..e]).into_owned())
+        let b = &self.bytes[self.at..];
+        let token = (s < e).then(|| String::from_utf8_lossy(&b[s..e]).into_owned());
+        self.at += rules::after_token(b, e, k).ok()?;
+        token
     }
     /// Whether a token is left.
     pub fn left(&mut self, out: &mut Written) -> bool {
-        let mut i = self.at;
-        while self.has(out, i) {
-            if !is_space(self.bytes[i]) {
-                return true;
+        loop {
+            let b = &self.bytes[self.at..];
+            let (Ok(s), n) = (rules::skip_space(b, 0), b.len()) else {
+                return false;
+            };
+            if s < n || !self.has(out, self.at + s) {
+                return s < n;
             }
-            i += 1;
         }
-        false
     }
     /// The byte `k` past the next one, or `-1` past the end; nothing is taken.
     pub fn peek(&mut self, out: &mut Written, k: i64) -> i64 {
