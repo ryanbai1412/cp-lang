@@ -34,7 +34,7 @@ pub use layer::Layer;
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
-    takes_values, targ_kinds, BodyScope,
+    takes_values, targ_kinds, BodyScope, Doms,
 };
 pub(crate) use tyconv::{by_arity, fields_of_record, fill_defaults, record_of, unnamed};
 
@@ -789,6 +789,8 @@ pub struct Decls {
     pub index_fns: Vec<FnId>,
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
     pub marks_by: MarkIndex,
+    /// Each top-level domain's name, by the domain: the least, where several name one.
+    pub top_dom_names: HashMap<usize, Sym>,
     /// Each `@free_form` trait method, with its trait and name: `f(x, ..)` is `x.f(..)` in a
     /// module whose view has the trait (R01.10.1).
     pub free_forms: BTreeMap<FnId, (TraitId, Sym)>,
@@ -1443,7 +1445,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         outer: &generics,
         args: None,
         expanding: Vec::new(),
-        doms: &doms,
+        doms: tyconv::Doms::of(&doms),
         scoped: &tyconv::unscoped,
         self_ty: outer_self.clone(),
         rows: Some(&rows),
@@ -1530,7 +1532,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         d.top_doms.insert(k, t.clone());
         ret_doms.insert(d.syms.intern(c), t);
     }
-    cx.doms = &ret_doms;
+    cx.doms = tyconv::Doms::of(&ret_doms);
     let mut region = None;
     let mut lends = None;
     let ret = match (&f.ret, &f.lends) {

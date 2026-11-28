@@ -83,7 +83,7 @@ impl Cx<'_> {
             self.err(def_at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
             let sym = self.b.syms.intern(self.syms, name);
             // A top-level domain decls set aside is declared here, though it has no positions.
-            if let Some(&Ty::Dom(i)) = self.b.doms.get(&sym) {
+            if let Some(&Ty::Dom(i)) = self.b_doms().get(&sym) {
                 self.domains[i].name = name.to_string();
             }
             self.b.doms.insert(sym, Ty::Error);
@@ -665,7 +665,7 @@ impl Cx<'_> {
             &self.b.syms.over(self.syms),
             self.b.module,
             &self.b.generics,
-            &self.b.doms,
+            self.b_doms(),
             re,
         )
     }

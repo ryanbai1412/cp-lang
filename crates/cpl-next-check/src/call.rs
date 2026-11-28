@@ -324,7 +324,7 @@ impl Cx<'_> {
                 syms: &self.b.syms.over(self.syms),
                 m: self.b.module,
                 generics: &self.b.generics,
-                doms: &self.b.doms,
+                doms: self.b_doms(),
                 scoped: &scoped,
                 item: Some(self.b.item.clone()),
             };
@@ -1491,6 +1491,13 @@ impl Cx<'_> {
             CallArg::held(None, test, span),
         ]
     }
+    /// The domains a type this body writes may name: its own, over the top level's.
+    pub(super) fn b_doms(&self) -> decls::Doms<'_> {
+        decls::Doms {
+            own: &self.b.doms,
+            top: Some(self.doms),
+        }
+    }
     /// The declarations' view of this body's names, for a type a body writes.
     pub(super) fn with_body_scope<R>(&self, f: impl FnOnce(&decls::BodyScope) -> R) -> R {
         let scoped = |n: &str| self.owned_named(n);
@@ -1500,7 +1507,7 @@ impl Cx<'_> {
             syms: &self.b.syms.over(self.syms),
             m: self.b.module,
             generics: &self.b.generics,
-            doms: &self.b.doms,
+            doms: self.b_doms(),
             scoped: &scoped,
             item: Some(self.b.item.clone()),
         })

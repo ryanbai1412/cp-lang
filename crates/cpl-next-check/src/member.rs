@@ -531,7 +531,7 @@ impl<'a> Cx<'a> {
                 .b
                 .syms
                 .of(self.syms, n)
-                .and_then(|s| self.b.doms.get(&s).cloned()))
+                .and_then(|s| self.b_doms().get(&s).cloned()))
             .or_else(|| self.owned_named(n))
             .or_else(|| decls::prim_type(n))?,
         };

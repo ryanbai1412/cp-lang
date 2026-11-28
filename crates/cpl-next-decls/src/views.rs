@@ -305,10 +305,27 @@ pub trait FnFacts {
 pub trait DomFacts {
     /// The domain a top-level `domain` line names `name`.
     fn top_dom(&self, name: Sym) -> Option<&Ty>;
+    /// The name a top-level `domain` line gives domain `c`.
+    fn top_dom_name(&self, c: usize) -> Option<Sym>;
     /// Whether domain `c` is one a record's field makes fresh per value.
     fn fresh_dom(&self, c: usize) -> bool;
     /// Whether module `m` is reached by the program.
     fn seen(&self, m: ModId) -> bool;
+}
+
+/// `top(ModId)`: what a module's top level binds under one name, in order; the program's
+/// alone binds any.
+pub trait TopLevel {
+    fn top_values(&self, m: ModId) -> &[crate::decls::TopValue];
+}
+
+impl TopLevel for Decls {
+    fn top_values(&self, m: ModId) -> &[crate::decls::TopValue] {
+        match m == self.program {
+            true => &self.top_values,
+            false => &[],
+        }
+    }
 }
 
 /// `summary(ItemId)`: what a fn's body adds to its set parameters, read without checking it.
@@ -707,6 +724,9 @@ impl FnFacts for Decls {
 impl DomFacts for Decls {
     fn top_dom(&self, name: Sym) -> Option<&Ty> {
         self.top_doms.get(&name)
+    }
+    fn top_dom_name(&self, c: usize) -> Option<Sym> {
+        self.top_dom_names.get(&c).copied()
     }
     fn fresh_dom(&self, c: usize) -> bool {
         self.fresh_doms.iter().any(|f| f.0 == c)

@@ -4,9 +4,7 @@ use crate::diag::Msg;
 use crate::ir::CheckKind;
 use crate::ty::*;
 use cpl_diag::Span;
-use cpl_next_decls::decls::{
-    self, Decls, ImplDecl, Impls, ModId, Named, Owner, SelfMode, TraitRef,
-};
+use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, SelfMode, TraitRef};
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
@@ -321,9 +319,9 @@ fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a
         .map(move |&k| items.imp(k))
 }
 /// The global a top-level value's `let` binds, before its type is known.
-fn top_global(d: &Decls, t: &cpl_next_decls::decls::TopValue) -> Local {
+fn top_global(syms: &Syms, t: &cpl_next_decls::decls::TopValue) -> Local {
     Local {
-        name: d.syms.text(t.name).to_string(),
+        name: syms.text(t.name).to_string(),
         ty: Ty::Error,
         top: true,
         mutable: t.mutable,
@@ -500,8 +498,6 @@ struct Cx<'a> {
     syms: &'a Syms,
     /// The program's module.
     program: ModId,
-    /// The domains top-level `domain` lines declare, by name: each body starts from them.
-    top_doms: HashMap<Sym, Ty>,
     /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
     top_keys: Vec<(ItemId, Sym)>,
     /// Each block's `@memo` fn checked so far.
@@ -579,8 +575,8 @@ struct Cx<'a> {
     /// of: that fn runs only on a value of its type, so what it names is named once that is.
     held: HashMap<StructId, Vec<StructId>>,
     /// Each library `const`'s global, once its initializer is checked.
-    consts: Vec<Option<LocalId>>,
-    const_busy: Vec<bool>,
+    consts: HashMap<decls::ConstId, LocalId>,
+    const_busy: HashSet<decls::ConstId>,
     /// The code that sets them, first reads first, above the program's.
     const_init: Vec<TStmt>,
     /// The checks kept where the code being checked is (R09.4).
@@ -688,7 +684,8 @@ impl Body {
     fn made_type(&self, syms: &Syms, n: &str) -> Option<Ty> {
         self.types.get(&self.syms.of(syms, n)?).cloned()
     }
-    fn new(doms: HashMap<Sym, Ty>, module: ModId) -> Body {
+    fn new(module: ModId) -> Body {
+        let doms = HashMap::new();
         Body {
             tries: Vec::new(),
             assumed: Vec::new(),
@@ -784,41 +781,80 @@ pub struct Checker<'a> {
     top: Vec<ItemId>,
     values: Vec<cpl_next_ir::ids::SourceId>,
     todo: Vec<FnId>,
-    structs: usize,
+    structs: Vec<StructId>,
+}
+
+/// The keyed views a check reads the declarations through.
+pub struct Views<'a> {
+    pub items: &'a dyn Items,
+    pub names: &'a dyn views::Names,
+    pub item_errors: &'a dyn views::ItemErrors,
+    pub facts: &'a dyn views::FnFacts,
+    pub rows: &'a dyn views::RoleRows,
+    pub marks: &'a dyn views::MarkSearches,
+    pub role_structs: &'a dyn views::RoleStructs,
+    pub shapes: &'a dyn views::Shapes,
+    pub methods: &'a dyn views::Methods,
+    pub doms: &'a dyn views::DomFacts,
+    pub tables: &'a dyn TypeTables,
+    pub top: &'a dyn views::TopLevel,
+    pub syms: &'a Syms,
+    /// The program's module.
+    pub program: ModId,
 }
 
 impl<'a> Checker<'a> {
+    /// A check over `v`, with `domains` the domains the declarations make and `top_ranges`
+    /// the ranges ending at top-level `let`s their signatures name.
     pub fn new(
-        d: &'a Decls,
+        v: Views<'a>,
         bodies: &'a dyn views::Bodies,
         consts: &'a dyn Consts,
         build: Build,
         prior: &Ids,
+        domains: usize,
+        top_ranges: usize,
     ) -> Self {
         let Build { judge, checks } = build;
-        let mut cx = Cx {
+        let Views {
+            items,
+            names,
+            item_errors,
+            facts,
+            rows,
+            marks,
+            role_structs,
+            shapes,
+            methods,
+            doms,
+            tables,
+            top,
+            syms,
+            program,
+        } = v;
+        let top_values = top.top_values(program);
+        let cx = Cx {
             values: consts,
             checks_kept: checks,
             checks,
             ctx_made: HashSet::new(),
             ctx_pending: Vec::new(),
             ctx_impls: HashMap::new(),
-            items: d,
-            names: d,
-            item_errors: d,
-            facts: d,
+            items,
+            names,
+            item_errors,
+            facts,
             bodies,
-            rows: d,
-            marks: d,
-            role_structs: d,
-            shapes: d,
-            methods: d,
-            doms: d,
-            tables: d,
-            syms: &d.syms,
-            program: d.program,
-            top_doms: d.top_doms.clone(),
-            top_keys: (d.top_values.iter())
+            rows,
+            marks,
+            role_structs,
+            shapes,
+            methods,
+            doms,
+            tables,
+            syms,
+            program,
+            top_keys: (top_values.iter())
                 .map(|t| (t.item.clone(), t.name))
                 .collect(),
             dom_rows: Vec::new(),
@@ -834,16 +870,16 @@ impl<'a> Checker<'a> {
             ids: prior.clone(),
             made: [0; 4],
             copy: 0,
-            globals: d.top_values.iter().map(|t| top_global(d, t)).collect(),
+            globals: top_values.iter().map(|t| top_global(syms, t)).collect(),
             global_names: HashMap::new(),
-            top_slots: (0..d.top_values.len()).collect(),
+            top_slots: (0..top_values.len()).collect(),
             param_adds: HashMap::new(),
             requires: HashMap::new(),
             generic_calls: Vec::new(),
             global_adds: HashMap::new(),
             added: Default::default(),
             // A top-level domain's place is kept for it until its statement runs.
-            domains: (0..d.dom_ids.len())
+            domains: (0..domains)
                 .map(|_| DomInfo {
                     name: String::new(),
                     len: VarRef::Global(usize::MAX),
@@ -866,7 +902,7 @@ impl<'a> Checker<'a> {
                     hi: None,
                     at: Span::new(0, 0)
                 };
-                d.top_ranges.len()
+                top_ranges
             ],
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),
@@ -879,11 +915,25 @@ impl<'a> Checker<'a> {
             held: HashMap::new(),
             reported: HashSet::new(),
             left_parts: HashSet::new(),
-            consts: vec![None; d.consts.len()],
-            const_busy: vec![false; d.consts.len()],
+            consts: HashMap::new(),
+            const_busy: HashSet::new(),
             const_init: Vec::new(),
-            b: Body::new(d.top_doms.clone(), d.program),
+            b: Body::new(program),
         };
+        let errs = cx.errors.len();
+        Checker {
+            cx,
+            errs,
+            top: Vec::new(),
+            values: Vec::new(),
+            todo: Vec::new(),
+            structs: Vec::new(),
+        }
+    }
+
+    /// Domain `i`, a `domain C` a fn's result binds, shown as `name` (R02.9.3).
+    pub fn fresh_dom(&mut self, i: usize, name: &str) {
+        let cx = &mut self.cx;
         // A result's `domain C` keeps its ends in one static slot per declaration site (R02.9.4).
         let slot = |cx: &mut Cx, role: &str| {
             cx.globals.push(Local {
@@ -897,47 +947,55 @@ impl<'a> Checker<'a> {
             });
             VarRef::Global(cx.globals.len() - 1)
         };
-        for (i, name) in &d.fresh_doms {
-            let (lo, len) = (slot(&mut cx, "$lo"), slot(&mut cx, "$len"));
-            cx.domains[*i] = DomInfo {
-                name: name.clone(),
-                len,
-                lo,
-                within: (None, None),
-                owner: None,
-                count: None,
-                chars: false,
-                counted: false,
-                anonymous: false,
-            };
-        }
-        for (at, code, msg) in &d.misdeclared {
-            cx.errors
-                .push(Msg::at(at.clone(), Msg::verdict(*code, msg.clone())));
-        }
-        for (i, s) in (d.structs.iter().enumerate()).filter(|(_, s)| d.seen(s.module)) {
-            if let Some(f) = decls::field_holding_itself(d, StructId(i)) {
-                cx.errors.push(Msg::at(
-                    s.field_at[f].clone(),
-                    Msg::verdict(
-                        cpl_diag::codes::RECURSIVE_FIELD,
-                        format!(
-                            "a `{}` would hold another `{}` inline, so it has no size; \
-                 keep the others in a list and hold an index",
-                            s.name, s.name
-                        ),
+        let (lo, len) = (slot(cx, "$lo"), slot(cx, "$len"));
+        cx.domains[i] = DomInfo {
+            name: name.to_string(),
+            len,
+            lo,
+            within: (None, None),
+            owner: None,
+            count: None,
+            chars: false,
+            counted: false,
+            anonymous: false,
+        };
+    }
+
+    /// An item decls found misdeclared at `at`, reported with the check's errors.
+    pub fn misdeclared(
+        &mut self,
+        at: cpl_next_ir::ids::SourceId,
+        code: cpl_diag::Code,
+        msg: String,
+    ) {
+        (self.cx.errors).push(Msg::at(at, Msg::verdict(code, msg)));
+        self.errs += 1;
+    }
+
+    /// Struct `s`'s field types, which `finish` answers under its item.
+    pub fn fields(&mut self, s: StructId) {
+        self.structs.push(s);
+    }
+
+    /// Whether struct `s` holds another `s` inline through a field, so it has no size: an error
+    /// at that field. Asked of each struct a loaded module declares, before any body is checked.
+    pub fn sized(&mut self, s: StructId) {
+        let cx = &mut self.cx;
+        let items = cx.items;
+        if let Some(f) = decls::field_holding_itself(items, s) {
+            let s = items.s(s);
+            cx.errors.push(Msg::at(
+                s.field_at[f].clone(),
+                Msg::verdict(
+                    cpl_diag::codes::RECURSIVE_FIELD,
+                    format!(
+                        "a `{}` would hold another `{}` inline, so it has no size; \
+             keep the others in a list and hold an index",
+                        s.name, s.name
                     ),
-                ));
-            }
-        }
-        let errs = cx.errors.len();
-        Checker {
-            cx,
-            errs,
-            top: Vec::new(),
-            values: Vec::new(),
-            todo: Vec::new(),
-            structs: d.structs.len(),
+                ),
+            ));
+            self.errs += 1;
         }
     }
 
@@ -1078,9 +1136,7 @@ impl<'a> Checker<'a> {
             cx.top_item(s, None, into);
             cx.top_ranges_after(off, into);
             if let Some(i) = cx.early.take() {
-                let name = (cx.top_doms.iter())
-                    .find(|(_, t)| matches!(t, Ty::Dom(k) if *k == i))
-                    .map_or("", |(n, _)| items.text(*n));
+                let name = (cx.doms.top_dom_name(i)).map_or("", |n| items.text(n));
                 cx.err(
                     span,
                     Msg::verdict(
@@ -1367,7 +1423,7 @@ impl<'a> Checker<'a> {
             cx.errors.push(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
         }
         let mut answers: HashMap<ItemId, cpl_next_ir::whole::ItemChecked> = HashMap::new();
-        for s in (0..structs).map(StructId) {
+        for s in structs {
             let tys = (items.s(s).fields.iter())
                 .map(|(_, t)| unify::field_ty(cx.values, t, &mut cx.errors))
                 .collect();
@@ -2040,11 +2096,11 @@ impl Cx<'_> {
         }
     }
     fn library_const(&mut self, c: decls::ConstId, span: Span) -> Option<(VarRef, Ty)> {
-        if let Some(g) = self.consts[c.0] {
+        if let Some(&g) = self.consts.get(&c) {
             return Some((VarRef::Global(g), self.globals[g].ty.clone()));
         }
         let k = self.tables.konst(c);
-        if self.const_busy[c.0] {
+        if self.const_busy.contains(&c) {
             let code = cpl_diag::codes::DEFINITION_CYCLE;
             let msg = Msg::verdict(
                 code,
@@ -2053,7 +2109,7 @@ impl Cx<'_> {
             self.err(span, msg);
             return None;
         }
-        self.const_busy[c.0] = true;
+        self.const_busy.insert(c);
         // Checked as top-level code of its module, whatever body first read it.
         let mut ranges = self.b.let_ranges.clone();
         (self.b.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
@@ -2122,8 +2178,8 @@ impl Cx<'_> {
         out.push(TStmt::Let(VarRef::Global(g), e));
         self.name_types(&out);
         self.const_init.extend(out);
-        self.consts[c.0] = Some(g);
-        self.const_busy[c.0] = false;
+        self.consts.insert(c, g);
+        self.const_busy.remove(&c);
         Some((VarRef::Global(g), self.globals[g].ty.clone()))
     }
 }
