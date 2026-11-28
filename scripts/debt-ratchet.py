@@ -1516,6 +1516,72 @@ def _view_traits(files: dict[str, list[str]]) -> dict[str, bool]:
     return {t: passes(t) for t in found}
 
 
+# `impl Trait for Holder`, naming the trait.
+NEXT_TRAIT_IMPL_RE = re.compile(r"^\s*impl\b(?:\s*<[^{]*?>)?\s+(?:\w+::)*(\w+)(?:<[^{]*?>)?\s+for\s+")
+# What a keyed read may do to the value it reaches: look its key up, and adapt the one answer.
+NEXT_KEYED_LOOKUPS = frozenset({"get", "contains", "contains_key"})
+NEXT_KEYED_ADAPTERS = frozenset({"copied", "cloned", "map", "map_or", "as_ref", "as_deref", "as_slice",
+                                 "unwrap_or", "unwrap_or_default", "is_some", "is_none"})
+NEXT_SCAN_RE = re.compile(r"\b(?:for|while|loop)\b|\.(?:iter|iter_mut|into_iter|values|values_mut|keys|drain)\s*\(|\bbatch\s*\(")
+
+
+def _keyed_reads(files: dict[str, list[str]], structs: list, impls: list, types: tuple[str, ...],
+                 holders: set[str]):
+    """The coordinator's 10:41 rule (measurement change) for a view trait's method implemented on a
+    holder: it reads the whole program by its key alone when its body, followed through every
+    self-method and every method of a field's type it calls, only looks its key up: a map or set
+    `get`/`contains` by it, a vector index by its id, or a call to a method this rule passes.
+    A loop, an `iter`/`values`/`keys`, a `batch()`-style fill, a free fn call, a call to a counted
+    method (a holder's own self-method), or an answer naming checker `Msg`s (link's relay of
+    checker output, review-20) is a read of the whole."""
+    fields: dict[str, dict[str, str]] = {}
+    for name, rel, i, j in structs:
+        for line in files[rel][i + 1:j + 1]:
+            if m := re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*(.+?),?\s*$", line.split("//")[0]):
+                ty = re.findall(r"\b[A-Z]\w*", m.group(2))
+                if ty:
+                    fields.setdefault(name, {})[m.group(1)] = ty[0]
+    methods: dict[tuple[str, str], tuple[str, int]] = {}
+    for name, rel, i, j in impls:
+        if re.match(NEXT_TRAIT_IMPL_RE, files[rel][i]):
+            continue
+        for k in range(i + 1, j + 1):
+            if m := re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)", files[rel][k]):
+                methods.setdefault((name, m.group(1)), (rel, k))
+    def keyed(rel: str, k: int, owner: str, seen: frozenset) -> bool:
+        if (rel, k) in seen:
+            return True
+        lines = files[rel]
+        text = " ".join(l.split("//")[0] for l in lines[k:_block(lines, k) + 1])
+        head, _, body = text.partition("{")
+        ret = head.split("->", 1)[1] if "->" in head else ""
+        if re.search(r"\bMsg\b", ret) or NEXT_SCAN_RE.search(body):
+            return False
+        params = set(re.findall(r"(\w+)\s*:(?!:)", head.split("->")[0][head.find("(") + 1:]))
+        for ix in re.findall(r"\[([^\[\]]*)\]", body):
+            if ix.strip() and not re.fullmatch(r"\s*(\w+)(?:\.0)?\s*", ix) or ix.strip().split(".")[0] not in params | {""}:
+                return False
+        for call in re.finditer(r"(\.)?\b([a-z_]\w*)\s*\(", body):
+            name = call.group(2)
+            chain = re.search(r"\bself((?:\.\w+)*)\.$", body[:call.start(2)])
+            if not chain:
+                if call.group(1) and name in NEXT_KEYED_ADAPTERS | NEXT_KEYED_LOOKUPS:
+                    continue
+                return False
+            ty = owner
+            for f in [x for x in chain.group(1).split(".") if x]:
+                ty = fields.get(ty, {}).get(f, "")
+            if (ty, name) in methods:
+                if ty in holders:
+                    return False
+                if not keyed(*methods[(ty, name)], ty, seen | {(rel, k)}):
+                    return False
+            elif name not in NEXT_KEYED_LOOKUPS or ty == owner:
+                return False
+        return True
+    return keyed
+
+
 def next_whole_program_inputs(root: Path) -> list[str]:
     """Each place the new pipeline holds a whole-program value (shortcut audit S2, condition 2
     of the 15:00 review): `Decls`, `Typed`, `Loaded`, `Whole` or `Generic` by reference
@@ -1539,7 +1605,8 @@ def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool 
     files = {}
     for p in _rs_files(root, *_next_srcs(root), tests=False):
         files[_rel(root, p)] = list(_lines(p))
-    failing = tuple(sorted(t for t, ok in _view_traits(files).items() if not ok)) if views else ()
+    passing = _view_traits(files) if views else {}
+    failing = tuple(sorted(t for t, ok in passing.items() if not ok))
     by_ref, owned = _whole_res(types, failing)
     def code(line: str) -> str:
         return "" if line.lstrip().startswith("//") else line.split("->")[0]
@@ -1612,6 +1679,7 @@ def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool 
            if (rel, k) not in own and holds(line, rel)}
     out |= {(rel, i) for name, rel, i, j in structs if name in holders and tuple_holds(files[rel][i], rel)}
     held = sorted(set(types) | set(holders))
+    keyed = _keyed_reads(files, structs, impls, types, set(holders))
     for name, rel, i, j in impls:
         # A builder returning its own struct with one more plain setting reads nothing.
         handed = re.compile(r"\b(?:%s)\b" % "|".join(t for t in held if t != name))
@@ -1632,6 +1700,9 @@ def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool 
                 continue
             ret = head.split("->", 1)[1] if "->" in head else ""
             builds = re.fullmatch(r"\s*(?:Self|%s)(?:<[^>]*>)?\s*" % name, ret)
+            view = re.match(NEXT_TRAIT_IMPL_RE, lines[i])
+            if view and passing.get(view.group(1)) and keyed(rel, k, name, frozenset()):
+                continue
             if any(handed.search(t) for t in _params(head)) or not builds:
                 out.add((rel, k))
     return [f"{rel}:{k + 1}" for rel, k in sorted(out) if rel.startswith(within)]

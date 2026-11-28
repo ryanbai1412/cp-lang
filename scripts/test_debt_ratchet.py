@@ -2873,6 +2873,47 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.next_whole_program_inputs(root),
                              [f"crates/cpl-next-decls/src/lib.rs:{i}" for i in (19, 21)])
 
+    def _view_impl_counted(self, body: str, extra: str = "") -> list[str]:
+        """The holder lines next_whole_program_inputs counts when `View::dom` on `A` has `body`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-decls/src"
+            src.mkdir(parents=True)
+            text = (
+                "pub struct Whole {\n    doms: Vec<Dom>,\n}\n"
+                "impl Whole {\n"
+                "    pub fn dom(&self, d: DomId) -> &Dom {\n        &self.doms[d.0]\n    }\n"
+                "    pub fn scan(&self, d: DomId) -> &Dom {\n        self.doms.iter().find(|x| x.id == d).unwrap()\n    }\n"
+                "}\n"
+                "pub trait View {\n    fn dom(&self, d: DomId) -> &Dom;\n}\n"
+                "struct A<'a> {\n    whole: &'a Whole,\n}\n"
+                + extra +
+                "impl View for A<'_> {\n    fn dom(&self, d: DomId) -> &Dom {\n        " + body + "\n    }\n}\n"
+            )
+            (src / "lib.rs").write_text(text)
+            lines = text.splitlines()
+            def at(needle: str) -> str:
+                return f"crates/cpl-next-decls/src/lib.rs:{[i for i, l in enumerate(lines, 1) if needle in l][-1]}"
+            self.at = at
+            return dr.next_whole_program_inputs(root)
+
+    def test_whole_program_inputs_pass_a_view_impl_reading_its_key_alone(self) -> None:
+        got = self._view_impl_counted("self.whole.dom(d)")
+        self.assertEqual(got, [self.at("whole: &'a Whole")])
+
+    def test_whole_program_inputs_count_a_view_impl_calling_a_counted_method(self) -> None:
+        fill = "impl A<'_> {\n    fn fill(&self) -> &Dom {\n        self.whole.dom(DomId(0))\n    }\n}\n"
+        got = self._view_impl_counted("self.fill()", fill)
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn fill"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_count_a_view_impl_reaching_a_whole_method_that_iterates(self) -> None:
+        got = self._view_impl_counted("self.whole.scan(d)")
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_count_a_view_impl_with_a_loop(self) -> None:
+        got = self._view_impl_counted("for x in &self.whole.doms { if x.id == d { return x; } } self.whole.dom(d)")
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
     def test_decls_const_op_arms_count_operator_arms_not_literal_kinds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
