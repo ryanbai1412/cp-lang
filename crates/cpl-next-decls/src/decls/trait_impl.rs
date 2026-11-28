@@ -83,8 +83,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     for b in &form.bounds {
         if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
             if let Some(Named::Trait(t)) = names(n) {
-                let j = heads.iter().filter(|h| h.0 == b.param).count();
-                heads.push((b.param, j, t, k));
+                super::push_heads(d, &mut heads, b.param, t, k);
             }
         }
     }
@@ -171,8 +170,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         let i = generics.iter().position(|g| *g == b.param).unwrap_or(0);
         if let Some(r) = trait_ref(&mut cx, &b.tr, &mut errors) {
             let j = nth.entry(b.param).or_insert(0);
-            bound_ref(d, r, i, (b.param, *j), &hidden, &mut ibounds);
-            *j += 1;
+            *j += bound_ref(d, r, i, (b.param, *j), &hidden, &mut ibounds);
         }
     }
     // A range type is a domain with an order (R04.2.31), so `Self` in a `_..=_` impl's fns
