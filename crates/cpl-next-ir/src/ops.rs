@@ -13,7 +13,7 @@ use cpl_prim::Prim;
 
 mod rules;
 pub use rules::{
-    abs, char_of, cpp as cpp_runtime, i128_of, i128_of_u64, int_of_i128, int_of_u64, neg,
+    abs, char_of, cpp as cpp_runtime, i128_of, int_token, i128_of_u64, int_of_i128, int_of_u64, neg,
     storage_size, u64_of_i128, wabs, wneg,
 };
 
@@ -360,8 +360,6 @@ pub fn tokens(input: &str) -> impl Iterator<Item = &str> {
         .filter(|t| !t.is_empty())
 }
 
-/// The `Int` an input token spells. A whole number past `Int` is out of the contract, not a
-/// bad token (R10.2.6); the end of the input is a bad token.
 /// The `F64` nearest the number token `t` spells (R10.2.6): Rust's parse and C++'s `strtod`
 /// both round correctly, so every back end gets the same bits. `Read for F64` checks the
 /// token's syntax first, so a token neither accepts is a broken program, not an input error.
@@ -370,16 +368,10 @@ pub fn f64_token(t: &str) -> Result<f64, Fault> {
         .map_err(|_| Fault::Internal("a number token `Read for F64` did not check"))
 }
 
+/// The `Int` an input token spells. A whole number past `Int` is out of the contract, not a
+/// bad token (R10.2.6); the end of the input is a bad token.
 pub fn read_int(t: Option<&str>) -> Result<i64, Fault> {
-    let t = t.unwrap_or("");
-    let digits = t.strip_prefix('-').unwrap_or(t);
-    match t.parse::<i64>().ok().filter(|v| *v != i64::MIN) {
-        Some(i) => Ok(i),
-        None if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) => {
-            Err(Fault::IntPastInt)
-        }
-        None => Err(Fault::BadIntToken),
-    }
+    int_token(t.unwrap_or(""))
 }
 
 /// The program's input; token reads and line reads take from it in turn (R10.2.3). A read

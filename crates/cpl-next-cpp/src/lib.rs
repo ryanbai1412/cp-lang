@@ -135,23 +135,6 @@ static inline bool cpl_has(size_t j) { return __builtin_expect(cpl_in_at + j < c
 static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && cpl_has((size_t)k) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
 static inline bool cpl_input_left() { int64_t k = 0; while (cpl_is_space((int)cpl_peek_byte(k))) k++; return cpl_peek_byte(k) >= 0; }
 static inline int64_t cpl_read_byte() { return cpl_has(0) ? (int64_t)(unsigned char)cpl_in[cpl_in_at++] : -1; }
-// The `Int` token `t` spells, as `ops::read_int` reads it.
-static inline int64_t cpl_int_token(const std::string& t) {
-    size_t i = !t.empty() && (t[0] == '-' || t[0] == '+');
-    if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN);
-    uint64_t v = 0;
-    bool past = false;
-    for (; i < t.size(); i++) {
-        if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN);
-        uint64_t d = (uint64_t)(t[i] - '0');
-        if (past) continue;
-        if (v > (INT_LAST - d) / 10) past = true;
-        else v = v * 10 + d;
-    }
-    if (past && t[0] == '+') cpl_fail(CPL_BAD_INT_TOKEN);
-    if (past) cpl_trap(cpl_faults[CPL_INT_PAST_INT][0], ("`" + t + "` does not fit in an `Int`").c_str());
-    return t[0] == '-' ? -(int64_t)v : (int64_t)v;
-}
 static inline int64_t cpl_read() {
     size_t n, s, e, k;
     do {
