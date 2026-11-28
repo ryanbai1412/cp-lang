@@ -64,6 +64,9 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             unnamed(t, &names, &mut d.syms, &mut generics);
         }
     }
+    // A program's top-level domain names a type (`impl Random for W`), never a parameter.
+    let doms = super::structs::doms(d, mid);
+    generics.retain(|g| form.generics.contains(g) || !doms.contains_key(g));
     // `impl Indexed<Idx, T> for Rebased<S>`: the domain each value owns is a parameter too.
     if let TyForm::Written(cpl_next_syntax::ast::Type::Path(p)) = &form.self_ty {
         let head = d.syms.intern(&tyconv::path_text(p));
@@ -95,7 +98,6 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         generics.push(d.syms.intern("Self"));
         generics.len() - 1
     });
-    let doms = super::structs::doms(d, mid);
     let tables = d.tables();
     let mut errors = Vec::new();
     let mut cx = TyCx {
@@ -269,6 +271,9 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let local = |t: &Ty| match t {
         Ty::Struct(sd, ..) => d.s(*sd).module == mid,
         Ty::Clo(c) => matches!(&**c, CloRef::Item(f) if d.f(f.decl).module == mid),
+        // `domain W = 0..3` is declared by its item, as a struct is (R02.9).
+        Ty::Dom(i) => (d.dom_ids.iter())
+            .any(|((item, _), j)| j == i && *item.module == *d.module_names[mid.0]),
         _ => false,
     };
     if d.traits[tref.tr.0].module != mid && !local(&for_) && !tref.args.iter().any(local) {

@@ -27,7 +27,6 @@ core-02/lift-add.cp	wrong-reject	check: program:5:7: E0303: `..xs` takes positio
 core-02/lowercase-none-local-beside-none-named-arg.cp	wrong-reject	check: program:4:7: E0303: `..xs` takes positional or named arguments, not both
 core-02/min-as-a-value-keeps-none-identity.cp	wrong-reject	check: program:6:43: E0302: this function does not fit `(Optional<Int>, Optional<Int>) -> Optional<Int>`
 core-02/min-assign-none-identity.cp	wrong-reject	check: program:9:11: E0606: `Optional<Int>` does not implement `Add`
-core-02/named-struct-with-impl.cp	wrong-reject	check: program:6:44: E0302: expected `V`, found `V`
 core-02/no-i32.cp	wrong-error	wanted E0901 on line 3, got: check: program:3:1: E0204: unknown type `I32`
 core-02/opaque-struct-field-private.cp	wrong-error	wanted E0203 on line 4, got: check: program:4:1: E0606: `Raw<Int>` does not implement `Show`
 core-02/optional-compare.cp	wrong-error	wanted E0308 on line 4, got: check: program:4:4: E0606: `Optional<Int>` does not implement `Add`
