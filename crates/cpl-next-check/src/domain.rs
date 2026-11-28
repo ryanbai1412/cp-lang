@@ -213,7 +213,13 @@ impl Cx<'_> {
         super::put(&mut self.domains, i, info);
         // An id names one domain however often its body is checked, as `put` keeps one entry.
         if !self.dom_rows.iter().any(|r| r.for_ == Ty::Dom(i)) {
-            let rows = decls::domain_rows(self.rows, i, self.b.item.at(span), self.b.module);
+            let rows = decls::domain_rows(
+                self.rows,
+                self.items,
+                i,
+                self.b.item.at(span),
+                self.b.module,
+            );
             self.dom_rows.extend(rows);
         }
         i

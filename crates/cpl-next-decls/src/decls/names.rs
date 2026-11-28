@@ -172,6 +172,8 @@ pub(super) fn name_trait(
             Some(Role::Endpoint) => &mut d.roles.endpoint,
             Some(Role::DeriveFields) => &mut d.roles.derive_fields,
             Some(Role::MemoTable) => &mut d.roles.memo_table,
+            Some(Role::Random) => &mut d.roles.random,
+            Some(Role::Uniform) => &mut d.roles.uniform,
             _ => {
                 let at = item.at(attr_at(x, t.span));
                 d.errors.push(misplaced_role(item, at, role, "trait"));

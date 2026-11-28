@@ -232,6 +232,7 @@ core-02/enum-comma-form-rejected.cp
 core-02/enum-domain.cp
 core-02/enum-exhaustive-match.cp
 core-02/enum-field-runtime-domain.cp
+core-02/enum-field-runtime-domain.cp
 core-02/enum-level-tags-is-removed.cp
 core-02/enum-method-is-variant.cp
 core-02/enum-niche-roundtrip.cp
@@ -1406,6 +1407,7 @@ core-10/print-sep-past-64k-keeps-order-interp.cp
 core-10/print-sep-past-64k-keeps-order.cp
 core-10/print-str-is-one-word.cp
 core-10/print-view-honours-sep.cp
+core-10/range-field-in-variant-reads-two-ends.cp
 core-10/range-field-in-variant-reads-two-ends.cp
 core-10/rb1-q25-optional-not-print.cp
 core-10/rb1-q39-bool-not-print.cp
@@ -2935,6 +2937,7 @@ std-models/pair.cp
 std-models/persistent-array.cp
 std-models/persistent-lazy.cp
 std-models/print-read.cp
+std-models/rand-uniform-gen.cp
 std-models/range-offset.cp
 std-models/range-saturate.cp
 std-models/ranges.cp
@@ -2997,6 +3000,7 @@ std-search/ternary_min-2.cp
 std-search/ternary_min-3.cp
 std-segtree/of-explicit-args-reject-wrong-fill.cp
 std-segtree/typed-op-after-array.cp
+std-segtree/wavelet-matrix-matches-sort.cp
 std-seq/a-bidir-struct-of-its-own-has-last.cp
 std-seq/a-generic-seq-converts-to-list-beside-str.cp
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp
@@ -3862,6 +3866,3 @@ widths/sub-traps-3.cp
 widths/sub-traps-4.cp
 widths/sub-traps-5.cp
 widths/sub-wraps-when-unchecked.cp
-std-segtree/wavelet-matrix-matches-sort.cp
-core-02/enum-field-runtime-domain.cp
-core-10/range-field-in-variant-reads-two-ends.cp

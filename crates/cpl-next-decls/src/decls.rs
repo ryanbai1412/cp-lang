@@ -27,8 +27,8 @@ pub use collect::{body_of, collect, factor_name, prepare, Prepared};
 use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 pub use impls::{
-    domain_rows, hidden_member, impl_rank, method_for, self_fits, shaped_member, with_defaults,
-    Choice, ImplIdx, Impls,
+    borrowed_default, domain_rows, hidden_member, impl_rank, method_for, self_fits, shaped_member,
+    with_defaults, Choice, ImplIdx, Impls,
 };
 pub use layer::Layer;
 use tyconv::*;
@@ -463,6 +463,11 @@ pub struct Roles {
     /// The `@role(memo_table)` trait: a `@memo_table(word)` struct's impl of it is the table a
     /// `@memo(word)` fn reads with `get` and keeps results in with `set` (R06.4.1).
     pub memo_table: Option<TraitId>,
+    /// The `@role(random)` trait: each declared domain and each enum without payloads has a row
+    /// of it whose `gen` is `uniform`'s default (decision 702).
+    pub random: Option<TraitId>,
+    /// The `@role(uniform)` trait: its default `gen` draws a domain's position uniformly.
+    pub uniform: Option<TraitId>,
 }
 
 /// A language role of R11.6.1.
@@ -497,10 +502,12 @@ pub enum Role {
     VariantCheck,
     MemoTable,
     FromInt,
+    Random,
+    Uniform,
 }
 
 impl Role {
-    pub const ALL: [Role; 29] = [
+    pub const ALL: [Role; 31] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -530,6 +537,8 @@ impl Role {
         Role::VariantCheck,
         Role::MemoTable,
         Role::FromInt,
+        Role::Random,
+        Role::Uniform,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -564,6 +573,8 @@ impl Role {
             Role::FromInt => "from_int",
             // The role is named for the decorator that marks its tables.
             Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
+            Role::Random => "random",
+            Role::Uniform => "uniform",
         }
     }
 }
@@ -743,6 +754,8 @@ pub struct Decls {
     pub top_ranges: Arc<Vec<TopRange>>,
     /// By the item of the top-level `let` each reads last, the `top_ranges` filled after it.
     pub ranges_after: Arc<HashMap<ItemId, Vec<u32>>>,
+    /// The enums without payloads that have their `Uniform` and `Random` rows in `impls`.
+    pub enum_rows: Vec<StructId>,
     /// How many domains each item has made.
     dom_made: HashMap<ItemId, u32>,
     /// The fns whose result's slots are `domain C`s, till those slots are made `Range<C>`s.
