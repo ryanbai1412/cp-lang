@@ -7,7 +7,8 @@
 use std.seq.{IndexedMut, Perm, Positional, swap_idx}
 
 /// A type `gen<T>(..)` draws: `gen<T>(args)` is `T.gen(args)`, so a user type with `impl Random`
-/// is drawn like a std one, and an impl may take named options (R06.4.3).
+/// is drawn like a std one, and an impl may take named options (R06.4.3). A `gen()` with no type
+/// draws the type its value goes to: `let x: 1..=9 = gen()`.
 pub trait Random:
     /// A value of `Self` drawn from the program's `rand` stream, within its contract.
     fn gen() -> Self
@@ -15,6 +16,49 @@ pub trait Random:
 /// `gen<Bool>()`: `true` or `false`, each with chance 1/2.
 impl Random for Bool:
     fn gen() -> Bool = rand(0, 1) == 1
+
+/// `gen<V>()` for a domain: a position drawn uniformly, `V.nth(rand(0, V.count - 1))`, so a range
+/// type `gen<1..=9>()` draws as `rand(1, 9)` does. A type's own `Random` impl beats this one.
+impl<domain D> Random for D:
+    fn gen() -> D = D.nth(rand(0, D.count - 1))
+
+/// `gen<(A, B)>()`: each item drawn by its own type, in order.
+impl<A: Random, B: Random> Random for (A, B):
+    fn gen() -> (A, B):
+        let a = A.gen()
+        (a, B.gen())
+
+impl<A: Random, B: Random, C: Random> Random for (A, B, C):
+    fn gen() -> (A, B, C):
+        let a = A.gen()
+        let b = B.gen()
+        (a, b, C.gen())
+
+impl<A: Random, B: Random, C: Random, E: Random> Random for (A, B, C, E):
+    fn gen() -> (A, B, C, E):
+        let a = A.gen()
+        let b = B.gen()
+        let c = C.gen()
+        (a, b, c, E.gen())
+
+/// `gen<[V]1..=9>()`: one draw of `E` per key, in `D`'s walk order.
+impl<D: Domain, E: Random> Random for [D]E:
+    fn gen() -> [D]E = [D] _ => E.gen()
+
+/// A value a draw is made from: `gen(x)` is `x.gen()` (R06.4.3). `Random` draws a type, `gen<T>()`;
+/// `Gen` draws from a value, `gen(1..=8)`.
+pub trait Gen:
+    /// What one draw gives.
+    type Out
+    /// One value drawn from `self` on the program's `rand` stream.
+    fn gen(self) -> Self.Out
+
+/// `gen(lo..=hi)`, `gen(lo..hi)`, `gen(lo..=hi by k)`: a position of the range drawn uniformly,
+/// `r.nth(rand(0, r.len - 1))`, so `gen(lo..=hi)` draws as `rand(lo, hi)` does. An empty range
+/// traps as `rand` does.
+impl<D: Domain> Gen for Range<D>:
+    type Out = D
+    fn gen(self) -> D = self.nth(rand(0, self.len - 1))
 
 /// Shuffle `a` in place, uniformly (Fisher-Yates), drawing from the program's `rand` stream.
 ///
