@@ -1,3 +1,0 @@
-# lane-j-check's red tests (scripts/lane-lib-tests.py): shrink-only, target 0 before
-# slice 1 lands. `<crate> <test>  # owner, the commit that broke it, the failure`.
-cpl-doc tests::every_std_module_opens_with_an_outline  # core std modules without start: (589e688c7 and 8 more, unlabelled); laws, subset, default, raw

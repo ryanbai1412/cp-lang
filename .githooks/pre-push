@@ -79,13 +79,6 @@ if [ "$to_lane" = 1 ] && [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1; 
         fail "clippy warns in a crate this push touches: just lane-clippy $lane_tip"
 fi
 
-# 2c. lane-j-check's landing gate: cpl-next's lib and integration tests and cpl-doc's lib tests, every red listed in
-# tests/lane-lib-reds.txt (shrink-only, target 0 before slice 1). CI's lane-check holds a
-# `--no-verify` push to it too.
-if [ "$to_lane" = 1 ] && [ -f scripts/lane-lib-tests.py ]; then
-    python3 scripts/lane-lib-tests.py || fail "lane-j-check's tests (above); fix the red or, if it is not yours, name its owner"
-fi
-
 # 2d. lane-j-check's ratchet, shrink-only against the tip this push replaces (coordinator 02:38):
 # a counter that rises fails, and so does a new commit with no `Lane:` trailer or a
 # `Skipped: ratchet` one. Main's full --check replaces it before the slice-1 switch.

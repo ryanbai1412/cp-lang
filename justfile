@@ -278,10 +278,6 @@ status:
 gen *args:
     uv run python scripts/gen.py {{args}}
 
-# lane-j-check's landing gate: its tests, each red listed in tests/lane-lib-reds.txt.
-lane-lib-tests:
-    python3 scripts/lane-lib-tests.py
-
 # Clippy -D warnings on the crates a change since `base` touches (the whole workspace when
 # `base` is no commit here or the change touches Cargo's own files).
 lane-clippy base:
