@@ -3605,7 +3605,7 @@ pub struct Functional<V>:
     /// empty: `domain V = 0..0; let nx: [V]V = []; Functional(nx).next == []`
     /// traps: never
     /// example: `domain V = 0..5; let nx: [V]V = [1, 2, 0, 0, 3]; Functional(nx).cycle_len(4) == 3`
-    pub fn new(next: [V]V) -> Functional<V>:
+    pub fn new<S: Indexed<V, V>>(next: S) -> Functional<V>:
         let n = V.count
         var root: List<Len> = List.filled(n, 0)
         var depth: List<Len> = List.filled(n, 0)
@@ -3647,7 +3647,7 @@ pub struct Functional<V>:
                 state[u] = 2
                 let j = jump[p]
                 jump[u] = if depth[p] - depth[j] == depth[j] - depth[jump[j]]: jump[j] else: p
-        Functional(next.clone(), root, depth, cyc, pos, ring, cstart, jump)
+        Functional([V] v => next[v], root, depth, cyc, pos, ring, cstart, jump)
 
     /// Does `v` lie on a cycle?
     ///

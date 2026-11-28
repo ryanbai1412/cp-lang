@@ -21,3 +21,7 @@ A conformance case or new-pipeline test leaves only with a line here naming it a
   case compares the whole Int cuts, `(8..8).l` and `(4..4).l`, where the old one printed one
   side (8 and 3). It adds the domain `last: true` search. `real-bsearch-is-a-range-method.cp`
   covers the real search in its own right.
+- `spec/conformance/core-06/gen-alias-own-impl.cp`: renamed to `gen-struct-own-impl.cp`.
+  Decision 702 makes a transparent alias no impl head (R02.6.2), since `type Order<W> = [W]W`'s
+  impl would be every `[W]W`'s; the case declares `struct Order<W>(p: [W]W)` and checks the same
+  thing, that a program type's own `Random` impl is the one `gen` and `cpl stress` draw with.
