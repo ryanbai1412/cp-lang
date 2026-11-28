@@ -604,7 +604,8 @@ impl Walk<'_> {
                                         continue;
                                     }
                                 }
-                                out.extend(self.lent_pl(p));
+                                // The value itself moves in unless cut: what it lends, below.
+                                out.extend(self.lent_pl(p).filter(|q| !self.temp(q.root)));
                                 cut.extend(cut_here);
                             }
                         }
@@ -638,10 +639,11 @@ impl Walk<'_> {
             }
             _ => {}
         }
-        // A temp is never a source itself, what it holds already is, unless a view is cut from
-        // the value it holds: that dies at the end of its statement (R07.5.10). A fresh value
-        // passed to any other parameter moves in.
-        out.retain(|p| !self.temp(p.root));
+        // A temp is never a source itself, what it holds already is, unless it holds storage
+        // made in its statement that a view is cut from, however many views deep: that dies
+        // at the end of its statement (R07.5.10). A fresh value passed to any other parameter
+        // moves in.
+        out.retain(|p| !self.temp(p.root) || fresh(&self.made, &self.spilled, &self.lent, p.root));
         out.extend(cut);
         out
     }

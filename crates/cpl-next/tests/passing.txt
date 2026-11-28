@@ -3080,3 +3080,11 @@ std-mod/literal-fills-mod-array.cp
 core-02/a-table-type-argument-keeps-its-range-element.cp
 core-07/a-view-cut-from-a-literal-is-kept.cp
 std-seq/rebase-str-keys-from-zero.cp
+core-07/a-view-of-a-view-of-a-temporary-outlives-it.cp
+core-07/a-view-of-a-temporary-passed-through-a-generic-fn-outlives-it.cp
+core-07/three-views-of-a-temporary-outlive-it.cp
+core-05/closure-arg-not-kept.cp
+core-07/view-of-a-temporary-in-a-var.cp
+core-07/view-of-a-temporary-outlives-it.cp
+ownership/fn-temp-let.cp
+ownership/fn-temp-var.cp
