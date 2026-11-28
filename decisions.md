@@ -9704,3 +9704,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 710. (reserved, B: Counter is indexed by IndexGet and IndexSet, and x[k] op= v writes through set)
 
 ## 711. (reserved, J)
+
+## 712. (reserved, A)
