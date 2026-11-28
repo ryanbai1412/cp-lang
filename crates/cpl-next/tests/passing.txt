@@ -2151,6 +2151,7 @@ std-geometry/reflect-degenerate-line-traps.cp
 std-geometry/reflect-point-on-line.cp
 std-geometry/sign-eps-at-the-boundary.cp
 std-geometry/vec-rot-by-unit-x-is-identity.cp
+std-graph/a-vertex-and-an-arc-record-are-targets.cp
 std-graph/adjacency-is-directed-over-any-walk.cp
 std-graph/edge-domain-as-arc-type-reported-at-spelling.cp
 std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp

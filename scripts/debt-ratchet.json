@@ -433,7 +433,7 @@
   "frozen_std_drift": 0,
   "next_hidden_const_evaluators": 2,
   "old_std_copy_lines": 33106,
-  "std_default_model_gaps": 20,
+  "std_default_model_gaps": 19,
   "host_stack_deps": 0,
   "next_oracle_too_deep": 0
 }

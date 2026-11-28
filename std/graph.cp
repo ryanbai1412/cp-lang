@@ -52,7 +52,7 @@ pub trait Target<V>:
     /// traps: never
     /// example: `domain V = 0..3; V(2).to == 2`
     /// example: `domain V = 0..3; let a: (to: V, w: Int) = (to: 1, w: 7); a.to == 1`
-    @get fn to(self) -> V = self
+    @get fn to(self) -> V
 
 impl<V: Domain> Target<V> for V:
     @get fn to(self) -> V = self
