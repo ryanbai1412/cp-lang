@@ -801,6 +801,21 @@ def facade_reexports(root: Path) -> set[str]:
     return {n for n in names if n.isidentifier() and n != "self"}
 
 
+def lint_old_session_sites(root: Path) -> list[str]:
+    """cpl-lint code lines naming the old facade's own `Session` or `Snapshot`, whose snapshot
+    holds the old checker's std. cpl-lint takes cpl-contract's Snapshot when cpl-facade's
+    Session becomes cpl-next's, at the switch, not before: the old facade is frozen
+    (coordinator, 10:48 11-28). The target is 0 at the switch."""
+    pat = re.compile(r"\bcpl_facade\s*::\s*(?:Session|Snapshot)\b|\buse\s+cpl_facade\s*::[^;]*\b(?:Session|Snapshot)\b")
+    out = []
+    for p in _rs_files(root, "crates/cpl-lint"):
+        rel = _rel(root, p)
+        for i, line in enumerate(_lines(p), 1):
+            if not line.lstrip().startswith("//") and pat.search(line):
+                out.append(f"{rel}:{i}")
+    return out
+
+
 def facade_today_uses(root: Path) -> list[str]:
     """Code lines in a tool crate that read one of the compiler's own forms through the
     facade: a line naming `cpl_facade::today` (the checked file, its types and hovers, a
@@ -5491,6 +5506,7 @@ COUNTERS = {
     "site_spec_snippets": ("site programs the compiler doesn't accept yet (.spec.cp, status=spec)", site_spec_snippets, True),
     "layer_violations": ("forbidden shipped crate edges", layer_violations, True),
     "tool_compiler_deps": ("tool crate edges and code lines that reach a compiler crate past the facade (stage 2; cpl-syntax is stage 8)", tool_compiler_deps, True),
+    "lint_old_session_sites": ("cpl-lint code lines naming the old facade's own Session or Snapshot; cpl-lint takes the contract Snapshot at the switch", lint_old_session_sites, True),
     "facade_today_uses": ("tool code lines reading the compiler's own forms through cpl_facade::today or a root re-export (contract 9)", facade_today_uses, True),
     "tree_walker": ("second interpreter engine", tree_walker, True),
     "v02_port_files": ("corpus ports not yet re-ported in v0.3 style", v02_port_files, True),
