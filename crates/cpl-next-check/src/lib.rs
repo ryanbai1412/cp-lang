@@ -33,6 +33,7 @@ mod lambda;
 mod list;
 mod member;
 mod memo;
+mod memory;
 mod oblige;
 mod pattern;
 mod place;
