@@ -268,3 +268,8 @@ old = 293100
 new = 322992
 restores = "95ffd5bbc"
 why = "reset from a stale budgets file with no measurement (95ffd5bbc touched no cpl-check code; measured 322768); coordinator 13:52 11-28"
+[[frozen]]
+patch_id = "741624e3674da73e30f40836cf260f9d0180825c"
+sha = "1b19da2e3"
+why = "stress-parity main red: methods_in's todo-gives-way rule dropped std.seq's bsearch in the browser index; rule deleted, browser-index test holds methods to the outline's; old_pipeline_lines -9; signed_by coordinator 14:25 PST 11-28"
+
