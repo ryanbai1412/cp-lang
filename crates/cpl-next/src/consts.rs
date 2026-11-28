@@ -3,11 +3,12 @@
 //! `check::Consts`, so it holds no evaluator of its own.
 use crate::{check, diag::Msg, inst, lower, own};
 use check::ConstError;
+use cpl_contract::Checks;
 use cpl_diag::{codes, Code};
 use cpl_next_decls::views::Answers;
 use cpl_next_decls::{decls::Decls, modules::Loaded};
 use cpl_next_engine::Stop;
-use cpl_next_ir::build::{Build, Checks};
+use cpl_next_ir::build::Build;
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::ops::{Fault, Scalar};
 use cpl_next_ir::prog::CTy;

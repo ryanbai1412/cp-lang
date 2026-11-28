@@ -3,6 +3,7 @@
 use crate::diag::Msg;
 use crate::ir::CheckKind;
 use crate::ty::*;
+use cpl_contract::{CheckName, Checks};
 use cpl_diag::Span;
 use cpl_next_decls::decls::{
     self, Decls, ImplDecl, Impls, ModId, Named, Owner, SelfMode, TraitRef,
@@ -10,7 +11,7 @@ use cpl_next_decls::decls::{
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
-use cpl_next_ir::build::{Build, CheckName, Checks};
+use cpl_next_ir::build::Build;
 use cpl_next_ir::ids::ItemId;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::{ir, ops, ty};
@@ -504,7 +505,7 @@ struct Cx<'a> {
     /// The keys of a `let w = s[lo..hi]` with literal ends, which prove a literal `w[k]` (R07.4.5).
     view_keys: HashMap<VarRef, (i128, i128)>,
     /// The judge the build is for, for its memory limit (R03.1.9).
-    judge: Option<cpl_next_ir::build::Judge>,
+    judge: Option<cpl_contract::Judge>,
     errors: Vec<Msg>,
     lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its

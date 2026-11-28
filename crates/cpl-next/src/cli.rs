@@ -1,8 +1,9 @@
 //! What `cpl-next` and the tests' `cpl-next-oracle` read from their arguments alike: the file,
 //! the judge, the std, the compile and what a run writes to stderr.
-use cpl_next::facade::{Program, Session, Snapshot, Verdict, World};
+use cpl_contract::Judge;
+use cpl_next::facade::{std_snapshot, Program, Session, Snapshot, Verdict, World};
 use cpl_next::Form;
-use cpl_next_ir::build::Judge;
+use cpl_next_decls::modules;
 use cpl_next_ir::run::Limits;
 use std::path::Path;
 use std::sync::Arc;
@@ -67,10 +68,7 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
         eprintln!("{path}: {e}");
         std::process::exit(2);
     });
-    let mut snapshot = judged(
-        std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src),
-        args,
-    );
+    let mut snapshot = judged(std_in_use(World::Disk, args).with_file(path, &src), args);
     if has(args, "--trace") {
         snapshot = snapshot.traced();
     }
@@ -142,10 +140,10 @@ pub fn judge_given(j: &str) -> Option<(&str, u64)> {
 }
 
 /// `snapshot` checked against the std `--std DIR` names, or against the one it read.
-pub fn std_in_use(snapshot: Snapshot, args: &[String]) -> Snapshot {
+pub fn std_in_use(world: World, args: &[String]) -> Snapshot {
     let at = args.iter().position(|a| a == "--std");
     match at.and_then(|i| args.get(i + 1)) {
-        Some(dir) => snapshot.with_std_dir(Path::new(dir)),
-        None => snapshot,
+        Some(dir) => Snapshot::new(world).with_std_texts(modules::std_texts(Path::new(dir))),
+        None => std_snapshot(world),
     }
 }

@@ -6,10 +6,10 @@
 use crate::facade::Program;
 use crate::{compile, Diag, Std};
 use cpl_contract::FileId;
+use cpl_contract::{Checks, Judge};
 use cpl_next_db::db::{Db, DbError, Input, Query};
 use cpl_next_db::items::Source;
 use cpl_next_decls::modules;
-use cpl_next_ir::build::{Checks, Judge};
 use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.

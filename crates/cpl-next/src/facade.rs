@@ -2,15 +2,13 @@
 //! checks, builds and runs a program, over an immutable [`Snapshot`]. Each answer is computed
 //! once, on the first query that needs it, and never changes.
 
-pub use cpl_contract::{Definition, FileId, Text, World};
+use cpl_contract::StdTexts;
+pub use cpl_contract::{Checks, Definition, FileId, Snapshot, Text, World};
 use cpl_contract::{Hover, Typed};
 use cpl_next_decls::modules;
-use cpl_next_ir::build::Judge;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-
-pub use cpl_next_ir::build::Checks;
 
 use crate::linked::{Built, Job, Linked, StdLib};
 use crate::{
@@ -20,104 +18,10 @@ use crate::{
 use cpl_next_db::db::{Db, DbError};
 use cpl_next_db::items::{Libraries, ModuleFile, Source};
 
-/// The only input of every query (contract 0): the files, where the libraries they use are
-/// found, and std. Cheap to clone; equal snapshots give equal answers.
-#[derive(Clone)]
-pub struct Snapshot(Arc<Held>);
-
-#[derive(Clone)]
-struct Held {
-    /// In the order of their ids, each once.
-    files: Vec<(FileId, Text)>,
-    world: World,
-    /// Std's texts by module name, the core first.
-    std: StdTexts,
-    events: bool,
-    bodies: bool,
-    judge: Option<Judge>,
-    checks: Checks,
-}
-
-impl Snapshot {
-    /// No files yet; the libraries they use are found in `world`, and std is the one built in.
-    pub fn new(world: World) -> Snapshot {
-        Snapshot(Arc::new(Held {
-            files: Vec::new(),
-            world,
-            std: modules::std_texts(Path::new(modules::STD_DIR)).into(),
-            events: false,
-            bodies: false,
-            judge: None,
-            checks: Checks::CHECKED,
-        }))
-    }
-
-    /// This snapshot with `file` holding `text`.
-    pub fn with_file(&self, file: impl AsRef<str>, text: impl AsRef<str>) -> Snapshot {
-        let (file, text) = (FileId::new(file.as_ref()), Text::from(text.as_ref()));
-        self.changed(|h| match h.files.binary_search_by(|(f, _)| f.cmp(&file)) {
-            Ok(at) => h.files[at].1 = text,
-            Err(at) => h.files.insert(at, (file, text)),
-        })
-    }
-
-    /// This snapshot without `file`.
-    pub fn without_file(&self, file: &FileId) -> Snapshot {
-        self.changed(|h| h.files.retain(|(f, _)| f != file))
-    }
-
-    /// This snapshot checked against the std in the directory `dir`, read now.
-    pub fn with_std_dir(&self, dir: &Path) -> Snapshot {
-        let std: StdTexts = modules::std_texts(dir).into();
-        self.changed(|h| h.std = std)
-    }
-
-    pub fn text(&self, file: &FileId) -> Option<&Text> {
-        let files = &self.0.files;
-        (files.binary_search_by(|(f, _)| f.cmp(file)))
-            .ok()
-            .map(|at| &files[at].1)
-    }
-
-    pub fn files(&self) -> impl Iterator<Item = (&FileId, &Text)> {
-        self.0.files.iter().map(|(f, t)| (f, t))
-    }
-
-    pub fn world(&self) -> World {
-        self.0.world
-    }
-
-    /// Its runs report the semantic events, for trace.
-    pub fn traced(&self) -> Snapshot {
-        self.changed(|h| h.events = true)
-    }
-
-    /// Every `@fast` fn runs its CP body, not its op.
-    pub fn with_bodies(&self) -> Snapshot {
-        self.changed(|h| h.bodies = true)
-    }
-
-    /// Built for the judge `name`, whose memory limit is `memory_mb`. The tool resolves which
-    /// judge that is (a `// judge:` line, a project config, a flag); the compiler only reads it.
-    pub fn with_judge(&self, name: &str, memory_mb: u64) -> Snapshot {
-        let judge = Judge {
-            name: name.into(),
-            memory_mb,
-        };
-        self.changed(|h| h.judge = Some(judge))
-    }
-
-    /// This snapshot built keeping `checks`: a checked build keeps all, release what
-    /// `with checks(..: on)` and the judge's `release_checks:` keep (contract 0).
-    pub fn with_checks(&self, checks: Checks) -> Snapshot {
-        self.changed(|h| h.checks = checks)
-    }
-
-    fn changed(&self, change: impl FnOnce(&mut Held)) -> Snapshot {
-        let mut held = Held::clone(&self.0);
-        change(&mut held);
-        Snapshot(Arc::new(held))
-    }
+/// A snapshot with no files, holding the std of the source tree this binary was built from, as
+/// it is on disk now.
+pub fn std_snapshot(world: World) -> Snapshot {
+    Snapshot::new(world).with_std_texts(modules::std_texts(Path::new(modules::STD_DIR)))
 }
 
 /// How far down the layers a diagnostic query looks.
@@ -232,14 +136,12 @@ struct Work {
     std: Option<StdTexts>,
 }
 
-type StdTexts = Arc<[(String, Arc<str>)]>;
-
 impl Work {
-    /// The std of `h`, set as the database's inputs and read through `std()`.
-    fn std(&mut self, h: &Held) -> Result<Arc<Std>, DbError> {
-        if !self.std.as_ref().is_some_and(|s| Arc::ptr_eq(s, &h.std)) {
-            crate::linked::set_std(&self.db, &h.std)?;
-            self.std = Some(h.std.clone());
+    /// `std`, set as the database's inputs and read through `std()`.
+    fn std(&mut self, std: &StdTexts) -> Result<Arc<Std>, DbError> {
+        if !self.std.as_ref().is_some_and(|s| Arc::ptr_eq(s, std)) {
+            crate::linked::set_std(&self.db, std)?;
+            self.std = Some(std.clone());
         }
         Ok(self.db.get::<StdLib>(&())?.0)
     }
@@ -249,21 +151,22 @@ impl Work {
 /// says nothing.
 pub struct Session {
     snapshot: Snapshot,
-    /// In the order of the snapshot's files.
+    /// The snapshot's files, in the order of their ids.
+    texts: Vec<(FileId, Text)>,
+    /// In the order of `texts`.
     files: Vec<PerFile>,
     work: Arc<Mutex<Work>>,
 }
 
 impl Session {
     pub fn open(snapshot: Snapshot) -> Session {
-        let files = snapshot
-            .0
-            .files
-            .iter()
-            .map(|_| PerFile::default())
+        let texts: Vec<_> = (snapshot.files())
+            .map(|(f, t)| (f.clone(), t.clone()))
             .collect();
+        let files = texts.iter().map(|_| PerFile::default()).collect();
         Session {
             snapshot,
+            texts,
             files,
             work: Arc::default(),
         }
@@ -284,9 +187,9 @@ impl Session {
     /// disk.
     fn work(&self, root: &FileId) -> Result<MutexGuard<'_, Work>, DbError> {
         let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
-        let h = &self.snapshot.0;
-        if w.files != h.files {
-            let held = |f: &FileId| h.files.binary_search_by(|(g, _)| g.cmp(f)).is_ok();
+        let h = &self.snapshot;
+        if w.files != self.texts {
+            let held = |f: &FileId| self.texts.binary_search_by(|(g, _)| g.cmp(f)).is_ok();
             let mut read = Vec::new();
             for f in std::mem::take(&mut w.read).into_iter().filter(|f| !held(f)) {
                 match std::fs::read_to_string(f.path()) {
@@ -299,13 +202,13 @@ impl Session {
                 w.db.remove::<Source>(f)?;
                 w.db.remove::<Libraries>(f)?;
             }
-            for (f, t) in &h.files {
+            for (f, t) in &self.texts {
                 w.db.set::<Source>(f.clone(), t.clone())?;
-                (w.db).set::<Libraries>(f.clone(), roots(h.world, f).libraries())?;
+                (w.db).set::<Libraries>(f.clone(), roots(h.world(), f).libraries())?;
             }
-            (w.files, w.read) = (h.files.clone(), read);
+            (w.files, w.read) = (self.texts.clone(), read);
         }
-        let std = w.std(h)?;
+        let std = w.std(h.std_texts())?;
         let lacks = || {
             modules::load(&w.db, &std, root)
                 .missing
@@ -323,7 +226,7 @@ impl Session {
 
     /// `file`'s id, its text and its answers.
     fn file(&self, file: &str) -> Option<(&FileId, &str, &PerFile)> {
-        let files = &self.snapshot.0.files;
+        let files = &self.texts;
         let at = files.binary_search_by(|(f, _)| f.path().cmp(file)).ok()?;
         Some((&files[at].0, &files[at].1, &self.files[at]))
     }
@@ -333,13 +236,13 @@ impl Session {
         let Some((id, _, _)) = self.file(file) else {
             return Err(Arc::from(Vec::new()));
         };
-        let h = &self.snapshot.0;
+        let h = &self.snapshot;
         let job = Job {
             root: id.clone(),
-            events: h.events,
-            bodies: h.bodies,
-            judge: h.judge.clone(),
-            checks: h.checks,
+            events: h.events(),
+            bodies: h.bodies(),
+            judge: h.judge().cloned(),
+            checks: h.checks(),
         };
         match self.work(id).and_then(|w| w.db.get::<Linked>(&job)) {
             Ok(Built(built)) => built,
@@ -377,9 +280,11 @@ impl Session {
                 let Ok(mut w) = self.work(id) else {
                     return Err(Arc::from(Vec::new()));
                 };
-                let h = &self.snapshot.0;
-                let std = w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
-                let mut f = crate::front(&w.db, &std, id, h.judge.as_ref(), h.checks);
+                let h = &self.snapshot;
+                let std = w
+                    .std(h.std_texts())
+                    .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
+                let mut f = crate::front(&w.db, &std, id, h.judge(), h.checks());
                 match crate::back(&mut f, false) {
                     Some((prog, _, binds)) => {
                         let globals: Vec<String> =
@@ -413,10 +318,10 @@ impl Session {
             return (&[], &[]);
         };
         let (units, diags) = f.units.get_or_init(|| {
-            let h = &self.snapshot.0;
+            let h = &self.snapshot;
             match self.work(id) {
-                Ok(mut w) => match w.std(h) {
-                    Ok(std) => units(&w.db, &std, id, h.judge.as_ref(), h.checks),
+                Ok(mut w) => match w.std(h.std_texts()) {
+                    Ok(std) => units(&w.db, &std, id, h.judge(), h.checks()),
                     Err(e) => (Vec::new(), vec![Diag::internal(&e)]),
                 },
                 Err(e) => (Vec::new(), vec![Diag::internal(&e)]),
@@ -438,11 +343,11 @@ impl Session {
             return Some(front);
         }
         let mut w = self.work(id).ok()?;
-        let h = &self.snapshot.0;
-        let std = w.std(h).ok()?;
+        let h = &self.snapshot;
+        let std = w.std(h.std_texts()).ok()?;
         Some(
             f.front
-                .get_or_init(|| crate::front(&w.db, &std, id, h.judge.as_ref(), h.checks)),
+                .get_or_init(|| crate::front(&w.db, &std, id, h.judge(), h.checks())),
         )
     }
 
@@ -551,10 +456,10 @@ impl Session {
     /// Each std module and the diagnostics checking every one of its fns gives, not only those
     /// a program reaches (suite 4).
     pub fn std_unchecked(&self) -> Vec<(String, Vec<Diag>)> {
-        let h = &self.snapshot.0;
+        let h = &self.snapshot;
         let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
-        match w.std(h) {
-            Ok(std) => std_unchecked(&std, h.judge.as_ref(), h.checks),
+        match w.std(h.std_texts()) {
+            Ok(std) => std_unchecked(&std, h.judge(), h.checks()),
             Err(e) => vec![("std".into(), vec![Diag::internal(&e)])],
         }
     }

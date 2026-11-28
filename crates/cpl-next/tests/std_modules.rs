@@ -4,13 +4,13 @@
 //! written to `target/cpl-next/std-unchecked.tsv`; debt-ratchet's `next_std_unchecked` counts
 //! the modules above 0.
 
-use cpl_next::facade::{Session, Snapshot};
+use cpl_next::facade::{std_snapshot, Session};
 use std::path::Path;
 
 #[test]
 fn std_unchecked_is_what_checking_every_std_fn_finds() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let std = Snapshot::new(cpl_next::facade::World::Closed);
+    let std = std_snapshot(cpl_next::facade::World::Closed);
     let found: String = (Session::open(std).std_unchecked().into_iter())
         .map(|(m, ds)| format!("{m}\t{}\n", ds.len()))
         .collect();

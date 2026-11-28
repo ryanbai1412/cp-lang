@@ -16,7 +16,7 @@
 mod cli;
 
 use cli::{code, has, judge_given, judged, said, std_in_use};
-use cpl_next::facade::{Program, Session, Snapshot, World};
+use cpl_next::facade::{Program, Session, World};
 use cpl_next::Form;
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -67,7 +67,7 @@ fn oracle(c: &Program, form: Form, input: &str) -> cpl_next::Outcome {
 
 /// `--all`: every case on stdin compiled against one read of std.
 fn every_case(limit: Duration, events: bool, args: &[String]) {
-    let std = judged(std_in_use(Snapshot::new(World::Disk), args), args);
+    let std = judged(std_in_use(World::Disk, args), args);
     for line in std::io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         let mut fields = line.split('\t');

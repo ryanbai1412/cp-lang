@@ -1,10 +1,10 @@
 //! A trace is one run over the db's build: calls, places and steps from its event stream.
 use super::*;
 use crate::linked::set_std;
+use cpl_contract::Checks;
 use cpl_contract::FileId;
 use cpl_next_db::items::Source;
 use cpl_next_decls::modules;
-use cpl_next_ir::build::Checks;
 
 const SRC: &str = "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
 total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n";

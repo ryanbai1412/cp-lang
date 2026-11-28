@@ -25,7 +25,7 @@ mod parallel;
 use cpl_conform::conformance::{
     discover, header_input, header_values, parse_header, unquote, Expect,
 };
-use cpl_next::facade::{Session, Snapshot, Verdict, World};
+use cpl_next::facade::{std_snapshot, Session, Verdict, World};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -861,7 +861,7 @@ fn guarded_rejections_stay_rejected() {
         .collect();
     assert!(!cases.is_empty(), "no guarded rejection was found");
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
-    let snapshot = (cases.iter()).fold(Snapshot::new(World::Disk), |s, (_, path)| {
+    let snapshot = (cases.iter()).fold(std_snapshot(World::Disk), |s, (_, path)| {
         let text = std::fs::read_to_string(path).expect("the case is read");
         s.with_file(path.to_string_lossy(), text)
     });
