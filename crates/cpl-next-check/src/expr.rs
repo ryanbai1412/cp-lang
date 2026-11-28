@@ -3,6 +3,7 @@
 use super::call::CallArg;
 use super::lambda::{LamBody, LamParam};
 use super::member::Called;
+use super::variants::int_conversion;
 use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
@@ -23,6 +24,25 @@ impl<'a> Cx<'a> {
         if self.is_error(&l.ty) || self.is_error(&r.ty) {
             return Self::error_node(span);
         }
+        // An `Int` operand of `+`, `-` or `*` beside a struct whose impl of it takes that struct
+        // is one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28).
+        let (l, r) = if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
+            let (lt, rt) = (self.shallow(&l.ty), self.shallow(&r.ty));
+            let int = |t: &Ty| *t == Ty::Int || t.is_int_range();
+            let takes = |t: &Ty| {
+                int_conversion(self.rows, self.impls(), t).is_some()
+                    && (self.op_rhs(op, t)).is_some_and(|rhs| self.shallow(&rhs) == *t)
+            };
+            if int(&lt) && takes(&rt) {
+                (self.coerce(l, &rt), r)
+            } else if int(&rt) && takes(&lt) {
+                (l, self.coerce(r, &lt))
+            } else {
+                (l, r)
+            }
+        } else {
+            (l, r)
+        };
         let logic = matches!(op, BinOp::And | BinOp::Or);
         let shift = matches!(op, BinOp::Shl | BinOp::Shr);
         // `U64` arithmetic wraps, and a shift's count is an `Int` (R02.1).

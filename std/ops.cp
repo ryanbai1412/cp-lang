@@ -96,7 +96,9 @@ impl One for U64:
 impl One for F64:
     @get fn one() -> F64 = 1.0
 /// `T.from_int(n)`: the `Int` `n` as a `T`, so a generic body can lift a count or a constant into
-/// its number type (decision 687).
+/// its number type (decision 687). It is also how an `Int` becomes a struct that implements it
+/// where one is wanted, `let x: Mod<7> = 10` (R04.4.28).
+@role(from_int)
 pub trait FromInt:
     fn from_int(n: Int) -> Self
 impl FromInt for Int:

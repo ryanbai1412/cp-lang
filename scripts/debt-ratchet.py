@@ -2824,8 +2824,10 @@ def next_std_names(root: Path) -> list[str]:
             hits = [n for n in RUST_STR_RE.findall(line) if n in names and not (table and n in bound[rel])]
             if table and line.strip().startswith("];"):
                 table = None
-            # A display arm naming its own variant (`Stage::Check => "check"`) is the compiler's label.
-            if (arm := NEXT_LABEL_ARM_RE.match(line)) and hits == [arm.group(1).lower()]:
+            # A display arm naming its own variant (`Stage::Check => "check"`, `Role::FromInt =>
+            # "from_int"`) is the compiler's label.
+            if (arm := NEXT_LABEL_ARM_RE.match(line)) and len(hits) == 1 and hits[0] in (
+                    arm.group(1).lower(), re.sub(r"(?<!^)(?=[A-Z])", "_", arm.group(1)).lower()):
                 hits = []
             # A query's name (`const NAME: &'static str = "parse";`) labels its recompute count.
             if NEXT_QUERY_NAME_RE.match(line):

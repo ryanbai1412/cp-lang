@@ -534,3 +534,42 @@ impl Cx<'_> {
         mk(TK::Block(stmts, Some(Box::new(tail))), ty)
     }
 }
+
+/// The `@role(from_int)` trait and its fn, when struct `t` has an impl of it.
+pub(super) fn int_conversion(
+    rows: &dyn views::RoleRows,
+    impls: Impls,
+    t: &Ty,
+) -> Option<(TraitId, String, FnId)> {
+    let tr = rows.role_trait(Role::FromInt)?;
+    let own = |im: &decls::ImplDecl| !im.blanket() && impls.fits_impl(im, t).is_some();
+    if !matches!(t, Ty::Struct(..)) || !impls.impls_of(tr).any(own) {
+        return None;
+    }
+    let (m, f) = impls.items.t(tr).methods.iter().next()?;
+    Some((tr, impls.items.text(*m).to_string(), *f))
+}
+
+/// `to`'s `from_int` of `Int` value `v`, the call of trait `r`'s fn `method` in copy `ctx`.
+pub(super) fn from_int_call(
+    r: decls::TraitRef,
+    method: String,
+    ctx: u32,
+    v: TExpr,
+    to: Ty,
+) -> TExpr {
+    TExpr {
+        span: v.span,
+        kind: TK::CallTrait {
+            ctx,
+            tr: r,
+            method,
+            self_ty: Box::new(to.clone()),
+            targs: Box::default(),
+            sets: Box::default(),
+            recv: None,
+            args: vec![TArg::Value(v)],
+        },
+        ty: to,
+    }
+}

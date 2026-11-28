@@ -551,14 +551,14 @@ fn a_diagnostic_is_its_code_place_and_feature() {
 /// text: a refusal re-reported by its text alone was an empty E9999 (core-01/mod-pow).
 #[test]
 fn a_refusal_prints_its_feature_text() {
-    let src = "type Z = Mod<1000000007>\nlet x: Z = 3\nlet f = (y: Z) => y\nprint(x)\n";
+    let src = "type Z = Str of \"01\"\nlet x: Z = \"0\"\nlet f = (y: Z) => y\nprint(x)\n";
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
     assert!(ds.iter().all(|d| !d.contains("E9999")), "{ds:?}");
     let typed = |line: u32| format!("check: program:{line}:");
     for line in [2, 3] {
         let at = ds.iter().find(|d| d.starts_with(&typed(line)));
         assert!(
-            at.is_some_and(|d| d.contains("slice: type Value")),
+            at.is_some_and(|d| d.contains("slice: type Alphabet")),
             "line {line}: {ds:?}"
         );
     }

@@ -1,6 +1,7 @@
 //! Type and function-set variables: unification, coercion, display.
 
 use super::member::Called;
+use super::variants::{from_int_call, int_conversion};
 use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
@@ -998,6 +999,26 @@ impl<'a> Cx<'a> {
         }
         if let Some(f) = self.coercion(&have, &want_s) {
             return self.coerce_by(f, e, &want_s);
+        }
+        // An `Int` where a struct with a `@role(from_int)` impl is wanted is its `from_int`
+        // (R04.4.28).
+        let int = have == Ty::Int || have.is_int_range();
+        let found = int.then(|| int_conversion(self.rows, self.impls(), &want_s));
+        if let Some((tr, method, f)) = found.flatten() {
+            let v = if have.is_int_range() {
+                self.coerce(e, &Ty::Int)
+            } else {
+                e
+            };
+            self.reach(f);
+            let r = decls::TraitRef {
+                tr,
+                args: Vec::new(),
+            };
+            let at = self.b.item.at(span);
+            (self.b.obligations).push((want_s.clone(), r.clone(), at, Origin::Bound));
+            let ctx = self.trait_ctx(tr, &method);
+            return from_int_call(r, method, ctx, v, want_s);
         }
         match (&have, &want_s) {
             // An anonymous range's position is its `Int` (R04.3.4).
