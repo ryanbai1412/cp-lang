@@ -196,8 +196,11 @@ struct Tally:
   List<A>`, or `type A = B` with `type B = A`) is E0323. An alias of a
   range type has that range's `.MIN`, `.MAX` and `.count`: after `type M =
   -10..=10`, `M.MIN == -10`, `M.MAX == 10` and `M.count == 21`, as a generic
-  `T` bound to `M` sees (decision 538). There are no
-  constructor side effects and no destructors. (R02.6.2)
+  `T` bound to `M` sees (decision 538). An alias is never an impl's head:
+  `impl Random for Order<W>` with `type Order<W> = [W]W` would be an impl for
+  every `[W]W`, so it is E0501, and a type with impls of its own is a
+  struct, `struct Order<W>(p: [W]W)`, as std's `Perm<V>` is (decision 702).
+  There are no constructor side effects and no destructors. (R02.6.2)
 - **Two kinds of constructor, one rule each.** A generated constructor
   (`Edge(a, b, 5)`, a struct literal) stores its arguments, so it takes
   them by value: an owned heap argument moves in, a lent one makes the

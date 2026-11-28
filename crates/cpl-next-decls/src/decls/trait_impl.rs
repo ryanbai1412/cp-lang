@@ -253,6 +253,25 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                 .zip(d.traits[tref.tr.0].inputs(&tref.args))
                 .all(|(x, y)| same_shape(x, y))
     };
+    // A transparent alias is the type it names everywhere, so an impl for it would be one for
+    // every value of that type (R02.6.2).
+    let alias = match &form.self_ty {
+        TyForm::Named(n, _) => Some(*n),
+        TyForm::Written(cpl_next_syntax::ast::Type::Path(p)) => d.syms.get(&tyconv::path_text(p)),
+        _ => None,
+    };
+    if let Some(n) = alias.filter(|n| matches!(names(*n), Some(Named::Alias(_)))) {
+        let a = d.text(n);
+        d.misdeclared.push((
+            at,
+            cpl_diag::codes::UNSUPPORTED,
+            format!(
+                "`{a}` is a type alias, the type it names everywhere: declare `struct {a}` \
+                 to give it an impl of its own (R02.6.2)"
+            ),
+        ));
+        return Made::Done;
+    }
     // Every written impl is made before any derived one, so it meets none.
     let written = id.is_none();
     if (d.impls.iter()).any(|im| d.live(im) && !(written && im.derived) && clashes(d, im)) {
