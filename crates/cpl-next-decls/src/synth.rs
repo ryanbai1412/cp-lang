@@ -396,6 +396,21 @@ pub(crate) fn field_getter(
     }
 }
 
+/// `fn name(self) = self` for a trait's `= self` default member `name` (decision 714).
+pub(crate) fn self_value(
+    name: Sym,
+    getter: bool,
+    span: cpl_diag::Span,
+    syms: &mut crate::sym::Syms,
+) -> FnForm {
+    let mut f = field_getter(name, span, syms);
+    f.body = BodyForm::Synth(SynthBody::SelfValue);
+    if !getter {
+        f.attrs.clear();
+    }
+    f
+}
+
 /// An impl's `let count = e`: the self-less getter `@get fn count() = e` that meets its trait's
 /// member of that name (R04.2.26).
 pub(crate) fn value_fn(l: &crate::decls::forms::LetForm) -> Option<FnForm> {
@@ -476,9 +491,11 @@ pub(crate) fn field_trait_impls(
             continue;
         }
         let getter = |f: &FnForm| f.attrs.iter().any(|a| a.attr == Decorator::Get);
-        let member = |f: &FnForm| match (&f.body, &f.ret) {
-            (BodyForm::None, Some(TyForm::Written(ty)))
-                if f.params.len() <= 1 && getter(f) && writable(ty) =>
+        // A `= self` default is no default to a record, which is never its member's type.
+        let bodiless = |f: &FnForm| matches!(f.body, BodyForm::None) || is_self_value(&f.body);
+        let member = |f: &FnForm| match &f.ret {
+            Some(TyForm::Written(ty))
+                if bodiless(f) && f.params.len() <= 1 && getter(f) && writable(ty) =>
             {
                 Some((f.name, ty.clone()))
             }
@@ -891,6 +908,9 @@ pub enum SynthBody {
     /// `@get fn name(self) = self.name`: a bodiless `@get` member met by the field of its name
     /// (R12.11.3, R08.1.7).
     Getter(Sym),
+    /// `fn name(self) = self`: a trait's `= self` default, in an impl whose `Self` is the
+    /// member's type (decision 714).
+    SelfValue,
     /// A `without` form's member on a record it fits: `fn R(self, to: P0) = (to: to, w: self.w)`,
     /// its added fields from its parameters, then the kept ones from `self` (R08.4.1).
     Without { added: Vec<Sym>, kept: Vec<Sym> },
@@ -957,4 +977,12 @@ fn token(v: &crate::decls::forms::VariantForm, syms: &crate::sym::Syms) -> Strin
         }
         _ => syms.text(v.name).to_string(),
     }
+}
+
+/// A body that is its receiver alone: `= self`.
+pub(crate) fn is_self_value(b: &BodyForm) -> bool {
+    use cpl_next_syntax::ast::{Expr, FnBody};
+    use cpl_next_syntax::TokenKind;
+    matches!(b, BodyForm::Written(FnBody::Expr(Expr::Name(n)))
+        if n.ident().is_some_and(|t| t.kind() == TokenKind::SelfKw))
 }

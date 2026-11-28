@@ -3073,3 +3073,7 @@ std-mod/a-runtime-modulus-in-a-field-is-refused.cp
 std-mod/int-operand-converts.cp
 std-mod/literal-fills-mod-array.cp
 core-02/a-table-type-argument-keeps-its-range-element.cp
+core-08/self-default-getter-met-by-its-type.cp
+core-08/self-default-getter-needs-an-impl.cp
+core-08/self-default-getter-impl-for-another-type.cp
+core-08/impl-leaves-out-a-required-member.cp

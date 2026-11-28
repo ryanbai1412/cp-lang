@@ -39,7 +39,13 @@ impl Ord for Frac:
 ```
 
 - A trait declares methods (with optional default bodies), associated
-  types, field requirements and laws. Supertraits go in parentheses. (R08.1.1)
+  types, field requirements and laws. Supertraits go in parentheses. An
+  impl gives each member the trait has no default for that applies to it,
+  else E0606. A default `= self` (`@get fn to(self) -> V = self`) applies
+  only to an impl whose `Self` is the member's type: a bodiless `impl
+  Target<Int> for Int` takes it, and `impl Target<Int> for Str` without
+  `to` is E0606 naming both types. Only an impl, or a record by its fields,
+  meets such a trait; a type with no impl does not (decision 714). (R08.1.1)
 - `impl Trait for T` implements it; `impl A + B for T` is shorthand for
   two impls. One impl per (trait, type), declared with the trait or the
   type. Blanket impls are allowed (`impl<T: Add> Add for ?T`); an impl is

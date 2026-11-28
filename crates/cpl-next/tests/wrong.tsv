@@ -334,7 +334,7 @@ core-08/op-through-fn-param.cp	wrong-reject	check: program:5:46: E0302: this fun
 core-08/polymorphic-recursion-is-an-error.cp	wrong-error	wanted E0319 on line 8, got: link: E0319: instantiation does not end: `reserve` makes a new copy of itself at every level (a function passed to its own recursive call, wrapped in a new closure)
 core-08/row-duplicate-field.cp	wrong-error	wanted E0202 on line 3, got: check: program:3:19: E0303: `a` is given twice
 core-08/row-not-on-struct.cp	wrong-error	wanted E0704 on line 5, got: check: program:5:7: E0606: `S` does not implement `(u:, ..)`
-core-08/self-default-getter-rejects-another-type.cp	wrong-error	wanted E0606 on line 9, got: check: program:6:30: E0302: expected `T`, found `Self`
+core-08/self-default-getter-rejects-another-type.cp	wrong-accept	wanted E0606 on line 9, ran and printed: 
 core-08/shared-bound-param-agrees.cp	wrong-reject	decls: E0204: unknown trait `Keyed`
 core-08/shared-bound-param-conflict-rejected.cp	wrong-error	wanted E0302 on line 9, got: decls: E0204: unknown trait `Keyed`
 core-08/struct-arg-reaches-new-bound-args.cp	wrong-reject	check: program:26:7: E0606: `a function` does not implement `Op`

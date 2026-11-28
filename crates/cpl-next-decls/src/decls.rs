@@ -218,6 +218,9 @@ pub struct TraitDecl {
     pub unimplemented: Unimplemented,
     /// A row bound's trait, `(to:, ..)`: met by every record with those fields (R08.4.1).
     pub row: bool,
+    /// Its members whose default is `= self`: an impl whose `Self` is the member's type takes
+    /// it, and to any other impl the member is required (R08.1.1, decision 714).
+    pub self_defaults: Vec<Sym>,
     /// `@aka(pow)` on an `@operator` trait: other languages' names for its operator, which a
     /// call by that name is told to write as the operator (R12.13.2).
     pub aka: Vec<String>,

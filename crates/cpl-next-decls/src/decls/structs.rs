@@ -279,6 +279,12 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
             sig: None,
         };
         let fid = add_fn(d, mid, item.clone(), m, within);
+        // `= self` types only where `Self` is the member's type, so it is each such impl's own
+        // body, not one the trait checks for every `Self` (decision 714).
+        if !laws && crate::synth::is_self_value(&m.body) {
+            d.fns[fid.0].body = Body::None;
+            d.traits[id.0].self_defaults.push(m.name);
+        }
         // Inside the trait, `Self` has the trait: a default body may call its other fns.
         let own = TraitRef {
             tr: id,

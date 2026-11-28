@@ -239,6 +239,7 @@ pub(super) fn name_trait(
         // A `without` form's trait is compiler-declared too, but met by its impls, not by fields.
         row: t.record
             && (t.methods.iter()).all(|f| f.attrs.iter().any(|a| a.attr == Decorator::Get)),
+        self_defaults: Vec::new(),
         aka: (t.attrs.iter().filter(|x| x.attr == Decorator::Aka))
             .filter_map(|x| x.node.as_ref()?.args())
             .flat_map(|args| args.args().collect::<Vec<_>>())

@@ -555,7 +555,7 @@ fn at(item: Option<&ItemId>, span: cpl_diag::Span, m: Msg) -> Msg {
     }
 }
 
-fn generic_args(p: &next::PathType) -> Vec<GenericArg> {
+pub(super) fn generic_args(p: &next::PathType) -> Vec<GenericArg> {
     p.generic_args()
         .map(|a| a.args().collect())
         .unwrap_or_default()

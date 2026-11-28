@@ -30,7 +30,6 @@ core-08/later-concrete-overload-beats-earlier-generic.cp
 core-08/numbers-char-and-bool-meet-the-constant-traits.cp
 core-08/same-module-concrete-receiver-beats-generic-one.cp
 core-08/same-module-receivers-of-other-arity-overload.cp
-core-08/self-default-getter-met-by-its-type.cp
 core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp
 core-12/intrinsic-math-matches-on-both-engines.cp
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp
