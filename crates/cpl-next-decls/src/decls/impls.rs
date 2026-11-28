@@ -595,7 +595,12 @@ impl<'a> Impls<'a> {
                 };
                 let sub = Subst { tys: &b, sets: &[] };
                 for (p, a) in r.args.iter().zip(&self.imp(k).trait_.args) {
-                    fit(p, &sub.ty(a), &mut binds);
+                    // A part that impl leaves unfixed fixes nothing here: at a type parameter
+                    // the checker solves it from the parameter's own bound.
+                    let a = sub.ty(a);
+                    if !mentions_error(&a) {
+                        fit(p, &a, &mut binds);
+                    }
                 }
             }
             if unbound == 0 || binds.iter().filter(|b| b.is_none()).count() == unbound {
@@ -674,6 +679,19 @@ fn known(t: &Ty) -> bool {
         Ty::Struct(_, ts, _) => ts.iter().all(known),
         Ty::Fn(ps, r, _) => ps.iter().all(known) && known(r),
         _ => true,
+    }
+}
+
+/// Whether some part of `t` is an error: a bound-only parameter its impl left unfixed.
+fn mentions_error(t: &Ty) -> bool {
+    match t {
+        Ty::Error => true,
+        Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) => {
+            mentions_error(t)
+        }
+        Ty::Struct(_, ts, _) => ts.iter().any(mentions_error),
+        Ty::Fn(ps, r, _) => ps.iter().any(mentions_error) || mentions_error(r),
+        _ => false,
     }
 }
 

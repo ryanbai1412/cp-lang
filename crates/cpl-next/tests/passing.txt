@@ -2525,6 +2525,7 @@ traits/Add/Vec3--add.cp
 traits/Bidir/Array--iter_rev.cp
 traits/Bidir/Deque--iter_rev.cp
 traits/Bidir/Filtered--iter_rev.cp
+traits/Bidir/Items--iter_rev.cp
 traits/Bidir/List--iter_rev.cp
 traits/Bidir/Mapped--iter_rev.cp
 traits/Bidir/Range--iter_rev.cp
@@ -2986,6 +2987,10 @@ core-07/rev-does-not-satisfy-indexed.cp
 core-08/chained-bounds-bind-struct-params.cp
 core-08/if-bound-seq-trait-in-generic.cp
 core-08/indexed-bound-types-the-body.cp
+core-08/items-of-a-list-binds-its-keys-and-values.cp
+core-08/items-through-a-generic-binds-its-keys-and-values.cp
+core-08/items-through-a-generic-needs-the-indexed-bound.cp
+core-08/items-through-two-generics-binds-its-keys-and-values.cp
 core-08/method-bound-binds-the-struct-param.cp
 core-08/partial-struct-args-infer-the-rest.cp
 core-08/seq-supertraits-come-from-std.cp

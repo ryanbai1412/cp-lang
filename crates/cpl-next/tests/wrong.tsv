@@ -1232,7 +1232,6 @@ traits/Add/MaxCount--add.cp	wrong-reject	link: std.algebra:598:12: E0606: `T` ha
 traits/Add/MaxSubAt--add.cp	wrong-reject	link: std.algebra:457:51: E0302: expected `Range<Cut<D>>`, found `Range<D>`
 traits/Add/MinCount--add.cp	wrong-reject	link: std.algebra:562:12: E0606: `T` has no `impl Ord`, which `<` needs (R08.1.5)
 traits/Add/Poly--add.cp	wrong-reject	check: std.poly:867:66: E0606: `T` does not implement `Domain`
-traits/Bidir/Items--iter_rev.cp	wrong-reject	link: E9999: no impl provides `keys` for this type
 traits/Bidir/Prefix--iter_rev.cp	wrong-reject	check: program:2:11: E0203: `List<Int>` has no member `scan`
 traits/Bidir/Stepped--iter_rev.cp	wrong-reject	check: std.seq:2144:37: E0606: `S` does not implement `Indexed`
 traits/Div/BigInt--div.cp	wrong-reject	own: std.math:1937:34: E0603: this returns a value that borrows `self`: `self` is lent by the caller; return a `.clone()`
