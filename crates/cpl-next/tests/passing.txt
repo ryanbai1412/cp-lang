@@ -3095,3 +3095,6 @@ core-04/rekey-length-mismatch-traps.cp
 core-04/z-function-of-slice-keyed-like-input-traps.cp
 core-04/b1-rekey-generic-table-names-its-run.cp
 std-seq/rekey-two-calls-keep-their-keys-apart.cp
+core-04/b1-rekey-list.cp
+std-seq/rekey-takes-a-range-not-stepped-keys.cp
+core-04/b1-rekey-slice.cp

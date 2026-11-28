@@ -2249,7 +2249,7 @@ impl<K: Discrete> Contains<K> for StepKeys:
 @lint(query_index_shift, from: "let (i, j, k): (1..=n, T, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 @lint(query_index_shift, from: "let (j, i, k): (T, 1..=n, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 @lint(query_index_shift, from: "let (j, k, i): (T, U, 1..=n) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
-pub fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [keys]T:
+pub fn rekey<S: Indexed<D, T>, D, K, T>(self: S, keys: Range<K>) -> [keys]T:
     check_range(self.len == keys.len)
     [keys] k => self.nth(k.ord - keys.start.ord)
 
