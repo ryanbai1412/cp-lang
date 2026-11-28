@@ -2968,8 +2968,12 @@ std-prefix/list-shape-prefix-was-cut.cp
 std-prefix/own-fill-order-is-not-replaced.cp
 std-prefix/was-diff1-names-diff.cp
 std-rand/chance-pick.cp
+std-rand/derive-draws-a-5-tuple.cp
+std-rand/derive-draws-a-user-struct-field-by-field.cp
+std-rand/derive-field-without-random-is-e0606.cp
 std-rand/float-in-unit-interval.cp
 std-rand/free-shuffle-is-a-std-body.cp
+std-rand/record-of-domains-draws-on-old-cpl-stream.cp
 std-rand/rng-is-splitmix64.cp
 std-rand/sample-alone-loads-no-seq.cp
 std-rand/sample-too-many-traps.cp

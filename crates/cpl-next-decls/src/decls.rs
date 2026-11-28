@@ -212,6 +212,8 @@ pub struct TraitDecl {
     pub unimplemented: Unimplemented,
     /// A row bound's trait, `(to:, ..)`: met by every record with those fields (R08.4.1).
     pub row: bool,
+    /// Marked `@derive`: a struct with no impl of its own gets one field by field (R08.1.6).
+    pub derived: bool,
 }
 /// `@on_unimplemented(code: E0311, "...{T}...")` on a trait: the code a missing impl reports in
 /// place of E0606, and the help it adds, `{T}` the type shown (R08.1.8).

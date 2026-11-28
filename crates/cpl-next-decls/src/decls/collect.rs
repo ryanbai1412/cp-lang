@@ -248,7 +248,11 @@ fn layer(
         .flat_map(|fs| fs.iter().map(|(_, f)| f))
         .chain(records.iter().map(|(_, f)| f))
         .collect();
-    let each = crate::synth::derive_each(&all);
+    let homed: Vec<(ModId, &Form)> = (forms_of.iter().enumerate())
+        .flat_map(|(mi, fs)| fs.iter().map(move |(_, f)| (ModId(mi), f)))
+        .chain(records.iter().map(|(_, f)| (CORE, f)))
+        .collect();
+    let each = crate::synth::derive_each(&homed);
     let cmp = comparisons(&all);
     let convert = crate::synth::convert_marked(&all);
     let positions = crate::records::positions(&all);

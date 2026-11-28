@@ -53,6 +53,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     } = of;
     let view = d.views[mid.0].clone();
     let names = |n: Sym| view.get(&n).copied();
+    let home = form.trait_home.map(|m| d.views[m.0].clone());
+    let home_names = |n: Sym| home.as_ref().and_then(|v| v.get(&n).copied());
     // The impl's own type parameters: those it declares, then what its header and bounds write
     // that names nothing (`K` of `impl<S: Indexed<K, T>, K, T>`).
     let mut generics: Vec<Sym> = form.generics.clone();
@@ -125,7 +127,14 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         Some(i) => Ty::AnyRange(i),
         None => for_.clone(),
     };
-    let tref = trait_ref(&mut cx, tr, &mut errors).map(|r| d.with_defaults(r, &for_));
+    // A derived impl names its trait where the trait is declared.
+    let own_names = cx.names;
+    if home.is_some() {
+        cx.names = &home_names;
+    }
+    let tref = trait_ref(&mut cx, tr, &mut errors);
+    cx.names = own_names;
+    let tref = tref.map(|r| d.with_defaults(r, &for_));
     let start = item.at(Span::new(form.span.start, form.span.start));
     // An associated type is the argument the impl's body writes: `type Arc = A`.
     let mut assoc_at = Vec::new();

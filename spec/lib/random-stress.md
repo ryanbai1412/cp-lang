@@ -42,10 +42,13 @@ are the input spec:
   `r.nth(rand(0, r.len - 1))`, so `gen(lo..=hi)` is `rand(lo, hi)`, the same draw on the same
   stream.
 - `gen<V>()` for a domain `V` draws a position uniformly, in \(O(1)\) as
-  `V.nth(rand(0, V.count - 1))`, through std's `Random` impl for every domain; a type's own
-  impl beats it (R08.1.9). A tuple type such as `gen<(V, 0..3)>()` draws each item in order,
-  and `gen<[V]E>()` draws each element in `V`'s order. A record type such as
-  `gen<(to: V, w: 1..=9)>()` draws each field in order.
+  `V.nth(rand(0, V.count - 1))`, through the `Random` row every declared domain gets; a type's
+  own impl beats it (R08.1.9). `gen<[V]E>()` draws each element in `V`'s order. A struct,
+  record or tuple type with no `Random` impl of its own, such as `gen<(V, 0..3)>()` or
+  `gen<(to: V, w: 1..=9)>()`, draws each field by its type's `gen()` in declaration order:
+  `Random` is `@derive` (R08.1.6), so a field whose type has no `Random` leaves the struct
+  without one, and E0606 names that field. An enum gets no derived `Random`; one without
+  payloads is drawn as a domain (decision 709).
 - `gen<T>(args)` for any other named type is `T.gen(args)`: a type is drawn by its
   `std.rand.Random` impl, a user type like a std one, and its `gen` may take named
   options (`fn gen(far: Bool = false) -> Pt`). A type without one has no `gen` to call.

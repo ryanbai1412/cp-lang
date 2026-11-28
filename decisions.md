@@ -9965,7 +9965,11 @@ old case.
 
 ## 708. (reserved, J: globals keyed by what makes them)
 
-## 709. (reserved, A: `Random` is `@derive`, so a struct, record or tuple draws field by field; reflection over fields, decisions 28.1 and 28.9, stays open)
+## 709. `Random` is `@derive`: a struct, record or tuple draws field by field (stdlib, 2026-11-28)
+
+- **Call.** `std.rand` marks `trait Random` `@derive`. A struct, record or tuple with no written `Random` impl, whose fields' types all have one, gets `fn gen() -> Self = S(x: F.gen(), ..)`, each field drawn by its own type's `gen()` in declaration order. It is built by decls' new `SynthBody::MadeStatic`, the parameterless form of `Read`'s `MadeEach`, and typed by check's `made_struct`, the path every derived body takes, so lower and link have no Random case. A written impl replaces the derived one (R08.1.6). Enums are skipped: a declared domain or payload-free enum gets its Random row from decision 702. A field without `Random` leaves the struct without it, and E0606 names the field (`std-rand/derive-field-without-random-is-e0606.cp`). A derived impl names its trait in the module declaring the trait (`ImplForm::trait_home`), so a struct in a module that never imports `std.rand` derives it too. This supersedes the reservation's `fields(T)` `@role(fields)` fn and `Record` trait: no `gen` needs them. Reflection over fields (decisions 28.1 and 28.9: `for f in fields(x)`, generic `gen_fields<T>()`) stays open in plan/domains/stdlib/PLAN.md, owned by A.
+- **Why.** Old cpl drew a record or tuple field by field, and the coordinator ruled out a privileged rule that makes a Record blanket beat the domain one. Derive gives every arity of tuple, every record and every user struct one ordinary impl, so std's 2-to-4 tuple impls go (decision 702).
+- **Reverse.** Drop `@derive` from `Random`, and write an impl per tuple arity and per record.
 
 ## 710. (reserved, B: Counter is indexed by IndexGet and IndexSet, and x[k] op= v writes through set)
 
@@ -10018,48 +10022,3 @@ old case.
 - **Call.** The shipped `cpl` reads `crates/cpl-check/frozen/std`, so gen-ref, the reference pages and the docs examples document and run that pinned std, not live `std/`. A module or member only live `std/` has (std.hash, std.default, std.raw, ...) gets no page and no outline until the migration switch. There is no per-module exception. Signed off by the coordinator.
 - **Why.** The site shows what the site's own `cpl` runs. Publishing live-only examples would document behavior the shipped `cpl` rejects, and a per-module exception list would grow with every cpl-next std change and hide real docs regressions.
 - **Reverse.** At the switch, when the old pipeline and its pin are deleted, gen-ref reads `std/` again and the live-only modules are published.
-
-## 694. An impl may define its supertraits' members and then serves as their impl (spec, 2026-11-28)
-
-- **Call.** Amends R08.1.1. An impl of a trait may define the members of its supertraits. It then also serves as the type's impl of each supertrait that has no impl of its own for that type, and such an impl serves its own supertraits in turn. Every member of a supertrait it serves needs a body: one the impl writes, or the supertrait's default. A missing one is E0606 naming the member (`core-08/a-sub-impl-missing-a-supertrait-member-is-rejected.cp`). An impl that writes a supertrait's members when the type has another impl of that supertrait is E0202, the same as two written impls (`core-08/two-impls-serving-one-supertrait-are-rejected.cp`). A member its own trait declares again, such as `IndexMut.at`, stays that trait's member. cpl-next's decls makes each served impl an ordinary impl (`serve_supertraits` through `push_impl`), with no per-trait case, so lookup and link see ordinary impls.
-- **Why.** Coordinator ruling 09:26 to 09:37. `core-04/unnamed-value-sizes-its-own-domain.cp` wrote `impl Indexed` with only `at` and `keys`. Frozen cpl accepted it only through name privilege: `implements_trait_inner`'s `"Indexed" => ty.is_indexed()` (and the `Positional`/`Bidir`/`Keyed`/`IndexedMut` arms, `cpl-check/src/check/types.rs:1536`) never asked for the supertraits' members. That privilege is not carried over. The case now writes Keyed's `items`, Seq's `iter`, Bidir's `iter_rev`, Positional's `nth` and Sized's `len`. An audit of every conformance case, corpus program and std module with an impl found one other case to fix: `core-08/bound-test-takes-trait-args.cp` had `impl Chooser<F64> for Lo` with no `Op<F64>`, which cpl-next's old supertrait check accepted by matching `Op` at any argument. It now writes `impl Op<F64> for Lo`.
-- **Reverse.** Require a separate impl of each supertrait again (the old `impl Big needs an impl Shape` E0606). Or, by an RFC, let a subtrait give defaults for its supertraits' members, so the unnamed-value case can write `at` and `keys` alone.
-
-## 695. A type parameter only an omitted default mentions takes `Int` (spec, 2026-11-28)
-
-- **Call.** When a call leaves a defaulted argument out and nothing else in the body fixes a type parameter its type names, that parameter takes `Int`, the way an integer literal does (decision 592): `Heap<T>()` with `fn new<K: Ord>(by: ?(T -> K) = None)` is `Heap.new<T, Int>`. The parameter's bounds are then checked against `Int` as for any argument. (R08.2.11)
-- **Why.** The default `None` fixes nothing about `K`, so `K` stayed an unknown type and every `Heap()`, `MeldHeap()` and `ErasableHeap()` instance carried an error type into lowering (30 of `error-typed.txt`'s 34 rows). Picking `Int` keeps the instance typed without a std or compiler special case; `K` is never read when `by` is absent.
-- **Reverse.** Drop the `defaulted` field (cpl-next-check `lib.rs`), its loop at the top of `solve`'s last round (`oblige.rs`), and its push in `expr.rs`'s default-argument arm.
-
-## 696. (reserved, D: a signature may name its parameter's range in its result, substituted by the call's argument)
-
-## 697. (reserved, C: an Int where a FromInt struct is expected is its from_int)
-
-## 699. The engine runs CP calls on its own frame stack; the oracle has a depth cap (compiler, 2026-11-28)
-
-- **Decision.** `cpl-next-engine` runs one loop over an explicit
-  activation stack: a CP call costs constant host stack, and R0601 is the
-  shared `Stack::enter` word count, so it fires at the same depth on any
-  host thread. `stacker` leaves every manifest (`host_stack_deps` keeps it
-  out). The reference interpreter keeps its native recursion with a depth
-  cap sized to its thread: past it the run is `TooDeep`, and the programs
-  harness compares the engine against the C++ alone and counts the case
-  `too-deep`, never a pass (`next_oracle_too_deep`, shrink-only).
-- **Why.** The audit flagged `stacker` as a host-stack stand-in. Moving
-  the cap into shared `run` would put oracle-only state in the semantics
-  every backend shares, so the 8 lines stay in the oracle:
-  `next_reference_evaluator_lines` 582 -> 590, signed off by the
-  coordinator.
-
-## 700. (reserved, I: a root the new link does not build is refused as Unbuilt::Root)
-
-## 701. (reserved, I: core is deleted; record shapes live in the module @role marks record, renumbered from 686)
-
-## 702. `gen` is ordinary std: `Random` draws a type, `Gen` draws from a value (spec, 2026-11-28)
-
-- **Call.** `gen` has no compiler meaning. `gen<T>(..)`, and a `gen()` that takes `T` from where its value goes, is `std.rand.Random`'s static `gen` called by its bare name; `gen(x)` is `std.rand.Gen`'s `@free_form fn gen(self) -> Self.Out` on `x` (decision 676, R01.10.1). Where both are in scope, the bare `gen(..)` picks as a method call would (R08.2.8, decision 704): `Gen`'s when the first positional argument's type has the impl, `Random`'s when type arguments or an expected type give `Self` and no receiver fits, E0202 naming both otherwise. std.rand implements them: `Gen for Range<D>` (`lo..hi`, `lo..=hi`, stepped) draws `r.nth(rand(0, r.len - 1))`; a domain draws `D.nth(rand(0, D.count - 1))`: `impl Random for _..=_` for a range type, and for each declared domain (top-level or in a body) and each enum without payloads a `Random` row registered once beside its `Domain` row (`decls::random_rows`), whose `gen` is the default of `@role(uniform) trait Uniform(Domain)` run with the domain as `Self` (`borrowed_default`, read alike by check and link). There is no `impl<domain D>` blanket, so no trait-vs-trait rank: a written `Random` impl for the domain replaces its row (R08.1.6). Records and tuples draw each field in declaration order through `@derive` on `Random` (A, a parameterless-maker `SynthBody`), enums skipped by derive since their row draws them; until it lands, tuples of 2 to 4 `Random` types keep std impls, which B deletes on top of A's derive. `[D]E` draws each element in order (`[D] _ => E.gen()`); `Bool`, `Perm`, `Rooted` (`shape: TreeShape`, an enum resolved through the parameter's type) and `Graph` keep their impls. (R06.4.3, `lib/random-stress.md`)
-- **Same draws.** Old cpl's `gen(lo..=hi)` was `rand(lo, hi)`. `rand(0, n - 1)` has the same span, so the same `rand_word() % span` gives `lo + r`: the same value at the same stream position. `lo..hi` is old cpl's `hi - 1`, and an empty range traps in the same `check_range`. Ranges, range types, domains, `Bool`, tuples and arrays print what old cpl prints from the same stream, on interp, engine and C++.
-- **Perm is a struct; an alias is no impl head.** `[D]E`'s impl and `type Perm<V> = [V]V`'s would both be `[V]V`'s, and a transparent alias is the type it names everywhere (R02.6.2), so an alias's impl would be an impl for every `[V]V`: `gen<[V]V>()` would silently draw a permutation. So an impl whose head is a transparent alias is E0501, naming the alias and saying to declare a struct (R02.6.2), and std's `Perm` is `pub struct Perm<V>(p: [V]V)`: `Perm(p)` traps R0001 unless `p` is a bijection, a read holds it to one (R0502, `None` under `read(from:)`, through `Input.holds`, now public for any impl's contract), and it is `Indexed<V, V>` with `Show`, `inverse()` and `cycles()`, drawn by its `Random` impl alone (`cpl stress` too, lane I dropping `@stress(perm)`). `Functional.new` takes any `Indexed<V, V>`, so `Functional(p)` and every corpus port read unchanged; `core-06/gen-alias-own-impl.cp`'s `type Order<W>` becomes `struct Order<W>` (`gen-struct-own-impl.cp`). Nothing is cut. Rejected: letting a structurally more specific impl win (`[V]V` over `[D]E`), which leaks every alias impl to its type.
-- **Open.** Each blocks old cases until its owner lands it. (1) E, decision 704: until R08.2.8's pick lands, `Gen.gen` is not yet `@free_form` and a bare `gen(x)` is E0201. (2) E, decision 705: an impl's `gen` that adds trailing defaulted named parameters (`gen<Pt>(far: true)`, Graph's `simple:`, Rooted's `shape:`) gives "no parameter named"; they are seen on a concrete-type call, not through a bound (R08.1.2). (3) E, decision 706: a bare `gen()` filling an array-typed slot whose cell type also fits is ambiguous, E0501 naming both readings (R04.8.10). (4) A: `@derive` on `Random` (coordinator 2026-11-28 12:16, superseding the `Record` blanket): a record of domains draws field by field as old cpl did, a 5-tuple draws, a field with no `Random` is E0606 naming it. Decisions 28.1/28.9 (`for f in fields(x)`, generic `gen_fields<T>`) stay open as A's owned item in `plan/end-state.toml`. (5) A: `Str of "ab"` as an impl head, as a const type argument, so `gen<Str of ..>(len:)` has an impl. (6) C, 36b6730c2: a program's `impl Random for W` on its own `domain W` was E0501 as if `W` were declared elsewhere.
-- **Supersedes** decision 398 for cpl-next: no prelude builtin and no compiler names for `gen`. The old lowerer's `lower/call/gen.rs` leaves with the old pipeline.
-- **Reverse.** Drop `Gen`, its `Range` impl, `Uniform` and the range-type, tuple and array `Random` impls from std.rand, the `random`/`uniform` roles and their rows, and `Gen` from the prelude.

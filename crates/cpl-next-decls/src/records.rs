@@ -378,6 +378,7 @@ pub fn without_impls(
                 methods: vec![build],
                 lets: Vec::new(),
                 derived: false,
+                trait_home: None,
                 span,
             };
             out.push((name(fs), imp));
@@ -585,6 +586,7 @@ pub fn domain_impls(
             methods,
             lets: Vec::new(),
             derived: false,
+            trait_home: None,
             span,
         };
         // A record of ordered domains is ordered, as a tuple of them is (R04.2.31).

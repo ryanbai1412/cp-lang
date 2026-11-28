@@ -223,6 +223,7 @@ pub(super) fn name_trait(
     own.insert(name.clone(), Named::Trait(id));
     let unimplemented = unimplemented(item, &t.attrs, &mut d.errors);
     d.traits.push(TraitDecl {
+        derived: t.attrs.iter().any(|x| x.attr == Decorator::Derive),
         name,
         module: mid,
         alias: t.alias,

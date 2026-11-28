@@ -89,6 +89,17 @@ impl Cx<'_> {
                             self.err_help_at(span, msg, None);
                             continue;
                         }
+                        if let Some((f, ft)) = unmet_field(self.items, &self.impls(), &t, &r) {
+                            let text = format!("`{shown}` does not implement `{tr}`");
+                            let msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+                            let help = format!(
+                                "`{tr}` is derived field by field, and field `{}: {}` does not implement it",
+                                self.items.text(f),
+                                self.show(&ft)
+                            );
+                            self.err_help_at(span, msg, Some(help));
+                            continue;
+                        }
                         if matches!(&t, Ty::Struct(d, ..) if self.items.s(*d).record) {
                             let msg = Unbuilt::FieldwiseTrait { ty: shown, tr };
                             self.err_help_at(span, msg, None);
@@ -677,4 +688,27 @@ impl Cx<'_> {
         }
         traits
     }
+}
+
+/// The first field of struct `t` whose type does not meet `@derive` trait `r`, with that type:
+/// why `t` has no derived impl of it (R08.1.6).
+fn unmet_field(
+    items: &dyn Items,
+    impls: &decls::Impls<'_>,
+    t: &Ty,
+    r: &TraitRef,
+) -> Option<(Sym, Ty)> {
+    let Ty::Struct(s, targs, _) = t else {
+        return None;
+    };
+    if !items.t(r.tr).derived {
+        return None;
+    }
+    let sub = Subst {
+        tys: targs,
+        sets: &[],
+    };
+    (items.s(*s).fields.iter())
+        .map(|(n, ft)| (*n, sub.ty(ft)))
+        .find(|(_, ft)| !impls.holds(ft, r))
 }

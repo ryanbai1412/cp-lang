@@ -228,6 +228,9 @@ pub struct ImplForm {
     pub lets: Vec<LetForm>,
     /// Made by a derive: replaced by a written impl of its trait for its type (R08.1.6).
     pub derived: bool,
+    /// The module a derived impl's trait is named in: where the trait is declared, not where its
+    /// type is (R08.1.6).
+    pub trait_home: Option<crate::decls::ModId>,
     pub span: Span,
 }
 
@@ -714,6 +717,7 @@ impl Reader<'_> {
             methods,
             lets: self.lets(&members),
             derived: false,
+            trait_home: None,
             span: im.syntax().span(),
         };
         Some((form, unknown))
