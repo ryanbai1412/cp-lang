@@ -10,7 +10,9 @@
 # [[frozen]]       an edit to the frozen old-pipeline crates, by `git patch-id --stable` of
 #                  `git show SHA -- crates/<FROZEN_CRATES>`, which a rebase keeps: patch_id, sha, why.
 # [[budget_raise]] a cpl.wasm crate budget raise (web/scripts/wasm-crates.mjs); never a frozen
-#                  crate's: crate, old, new, why.
+#                  crate's but a restore: crate, old, new, why, and for a frozen crate
+#                  `restores`, the commit that lowered its budget from `new` to `old`
+#                  without touching its code.
 
 [[lane_for]]
 sha = "b625db05e"
@@ -259,3 +261,10 @@ old = 687
 new = 688
 patch_id = "943c52e432f53bc01599759f7e455459a16197b1"
 why = "the same Rtrace.7 case as next_not_passing 2270 -> 2271, refused on no list (base 687 after 0325e6348); owner E; coordinator re-signed 10:55 11-28"
+
+[[budget_raise]]
+crate = "cpl_check"
+old = 293100
+new = 322992
+restores = "95ffd5bbc"
+why = "reset from a stale budgets file with no measurement (95ffd5bbc touched no cpl-check code; measured 322768); coordinator 13:52 11-28"
