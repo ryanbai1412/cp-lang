@@ -9673,3 +9673,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 708. (reserved, J: globals keyed by what makes them)
 
 ## 709. (reserved, A: fields(T) is std's @role(fields) fn, Record a std trait records and tuples meet)
+
+## 710. (reserved, B: Counter is indexed by IndexGet and IndexSet, and x[k] op= v writes through set)
