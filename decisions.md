@@ -9671,3 +9671,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 707. (reserved, J: program fns are decls facts, not a checker answer)
 
 ## 708. (reserved, J: globals keyed by what makes them)
+
+## 709. (reserved, A: fields(T) is std's @role(fields) fn, Record a std trait records and tuples meet)
