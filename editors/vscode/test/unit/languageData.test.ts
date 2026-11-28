@@ -93,7 +93,12 @@ function shipped() {
     // the prelude imports it.
     const declared = new Map<string, string>();
     for (const file of fs.readdirSync(stdlib).filter(name => name.endsWith('.cp'))) {
+        let freeForm = false;
         for (const line of readText(path.join(stdlib, file)).split('\n')) {
+            // A trait's `@free_form` member is called as a free fn (`prod(xs)`), so it is a fn name too.
+            const member = freeForm && /^\s+fn ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
+            freeForm = /^\s+@free_form\s*$/.test(line) || (freeForm && /^\s+@/.test(line));
+            if (member && !member[1].startsWith('_') && !declared.has(member[1])) declared.set(member[1], 'fn');
             const decl = /^(?:@get )?pub (?:@get )?(?:@\w+ )*(fn|struct|enum|trait|type|const|domain|context) ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
             const getter = /^(?:@get )?pub @get |^@get pub /.test(line);
             // `<fn>_of_pairs`/`<fn>_of_triples` are what `T.fn(list)` resolves to, not names to type.
