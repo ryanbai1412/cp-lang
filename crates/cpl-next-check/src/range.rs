@@ -78,7 +78,7 @@ impl Cx<'_> {
                     syms: &self.b.syms.over(self.syms),
                     m: self.b.module,
                     generics: &self.b.generics,
-                    doms: &self.b.doms,
+                    doms: self.b_doms(),
                     scoped: &scoped,
                     item: Some(self.b.item.clone()),
                 };
@@ -460,7 +460,7 @@ impl Cx<'_> {
         if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
             return Some(Ty::Param(p));
         }
-        if let Some(t @ Ty::Struct(..)) = sym.and_then(|s| self.b.doms.get(&s)) {
+        if let Some(t @ Ty::Struct(..)) = sym.and_then(|s| self.b_doms().get(&s)) {
             return Some(t.clone());
         }
         // `type Cell = (Row, Col)` names the product domain too (R04.2.10).
@@ -472,7 +472,7 @@ impl Cx<'_> {
                 syms: &self.b.syms.over(self.syms),
                 m: self.b.module,
                 generics: &self.b.generics,
-                doms: &self.b.doms,
+                doms: self.b_doms(),
                 scoped: &scoped,
                 item: Some(self.b.item.clone()),
             };
@@ -486,7 +486,7 @@ impl Cx<'_> {
                 return Some(t);
             }
         }
-        if let Some(&Ty::Dom(i)) = sym.and_then(|s| self.b.doms.get(&s)) {
+        if let Some(&Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s)) {
             if self.b.decl.is_none() && self.domains[i].name.is_empty() {
                 self.early.set(Some(i));
             }

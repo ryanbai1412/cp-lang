@@ -59,6 +59,25 @@ pub(crate) fn fill_defaults(defaults: Option<&Vec<Option<Ty>>>, a: &mut Vec<Ty>)
 /// A `without` met over a parameter: the parameter, the form, the added fields' types.
 pub(super) type Row = (usize, crate::records::Form, Vec<Ty>);
 
+/// The domains a type may name where it is written: the body's own, over the program's
+/// top-level ones, each read by name.
+#[derive(Clone, Copy)]
+pub struct Doms<'a> {
+    pub own: &'a HashMap<Sym, Ty>,
+    pub top: Option<&'a dyn crate::views::DomFacts>,
+}
+
+impl<'a> Doms<'a> {
+    /// The domains `own` alone holds.
+    pub fn of(own: &'a HashMap<Sym, Ty>) -> Doms<'a> {
+        Doms { own, top: None }
+    }
+    /// The domain named `s`: the body's own first.
+    pub fn get(&self, s: &Sym) -> Option<&'a Ty> {
+        (self.own.get(s)).or_else(|| self.top.and_then(|t| t.top_dom(*s)))
+    }
+}
+
 pub(super) struct TyCx<'a> {
     /// What a name means where the type is written.
     pub(super) names: &'a dyn Fn(Sym) -> Option<Named>,
@@ -76,7 +95,7 @@ pub(super) struct TyCx<'a> {
     /// The aliases being expanded, to report one that names itself.
     pub(super) expanding: Vec<usize>,
     /// The types a body declares by name: its domains, and its ranges with run-time ends.
-    pub(super) doms: &'a HashMap<Sym, Ty>,
+    pub(super) doms: Doms<'a>,
     /// `t.Pre`: a domain a binding in scope owns, found through that binding, not by spelling.
     pub(super) scoped: &'a dyn Fn(&str) -> Option<Ty>,
     /// `Self` of the trait or impl being converted, for a form's [`TyForm::SelfTy`].
@@ -143,7 +162,11 @@ pub(super) fn alias(cx: &mut TyCx, id: usize, name: &str, a: Vec<Ty>, errors: &m
         outer: cx.outer,
         args: Some(&a),
         expanding,
-        doms: if decl.program { cx.doms } else { &none },
+        doms: if decl.program {
+            cx.doms
+        } else {
+            Doms::of(&none)
+        },
         scoped: if decl.program { cx.scoped } else { &unscoped },
         self_ty: None,
         rows: cx.rows,
@@ -1078,7 +1101,7 @@ pub fn static_axis(
     syms: &dyn crate::sym::SymLookup,
     m: ModId,
     generics: &[Sym],
-    doms: &HashMap<Sym, Ty>,
+    doms: Doms,
     re: &next::RangeExpr,
 ) -> bool {
     let at = BodyScope {
@@ -1121,7 +1144,7 @@ pub struct BodyScope<'a> {
     pub syms: &'a dyn crate::sym::SymLookup,
     pub m: ModId,
     pub generics: &'a [Sym],
-    pub doms: &'a HashMap<Sym, Ty>,
+    pub doms: Doms<'a>,
     pub scoped: &'a dyn Fn(&str) -> Option<Ty>,
     /// The item the body is in, where a constant type argument it writes is found.
     pub item: Option<ItemId>,

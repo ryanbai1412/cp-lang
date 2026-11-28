@@ -108,7 +108,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         outer: &generics,
         args: None,
         expanding: Vec::new(),
-        doms: &doms,
+        doms: super::tyconv::Doms::of(&doms),
         scoped: &tyconv::unscoped,
         self_ty: None,
         rows: None,

@@ -332,9 +332,45 @@ pub(crate) fn checker<'a>(
     prior: &check::Ids,
     top: &[ItemId],
 ) -> check::Checker<'a> {
-    let mut c = check::Checker::new(d, bodies, consts, build, prior);
+    let v = check::Views {
+        items: d,
+        names: d,
+        item_errors: d,
+        facts: d,
+        rows: d,
+        marks: d,
+        role_structs: d,
+        shapes: d,
+        methods: d,
+        doms: d,
+        tables: d,
+        top: d,
+        syms: &d.syms,
+        program: d.program,
+    };
+    let mut c = check::Checker::new(
+        v,
+        bodies,
+        consts,
+        build,
+        prior,
+        d.dom_ids.len(),
+        d.top_ranges.len(),
+    );
+    for (i, name) in &d.fresh_doms {
+        c.fresh_dom(*i, name);
+    }
+    for (at, code, msg) in &d.misdeclared {
+        c.misdeclared(at.clone(), *code, msg.clone());
+    }
     for id in top {
         c.top(id.clone());
+    }
+    for s in (0..d.structs.len()).map(ty::StructId) {
+        if d.seen(d.structs[s.0].module) {
+            c.sized(s);
+        }
+        c.fields(s);
     }
     for id in (0..d.fns.len()).map(ty::FnId) {
         let m = d.f(id).module;

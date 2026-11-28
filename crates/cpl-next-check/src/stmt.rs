@@ -1469,7 +1469,7 @@ impl<'a> Cx<'a> {
             syms: &self.b.syms.over(self.syms),
             m: self.b.module,
             generics: &generics,
-            doms: &self.b.doms,
+            doms: self.b_doms(),
             scoped: &|n: &str| self.owned_named(n),
             item: Some(self.b.item.clone()),
         };
