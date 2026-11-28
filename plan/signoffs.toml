@@ -273,3 +273,15 @@ patch_id = "741624e3674da73e30f40836cf260f9d0180825c"
 sha = "1b19da2e3"
 why = "stress-parity main red: methods_in's todo-gives-way rule dropped std.seq's bsearch in the browser index; rule deleted, browser-index test holds methods to the outline's; old_pipeline_lines -9; signed_by coordinator 14:25 PST 11-28"
 
+[[ceiling]]
+counter = "next_reference_evaluator_lines"
+branch = "main"
+count = 590
+why = "F7, decision 713 (cites decision 20): the reference interpreter stays as the small test oracle that never ships, so it ends at its recorded count, shrink-only; signed_by coordinator 14:23 PST 11-28"
+
+[[ceiling]]
+counter = "next_reference_evaluator_lines"
+branch = "lane-j-check"
+count = 583
+why = "F7 on lane-j-check, which merges into main per the 14:45 freeze; signed_by coordinator 14:23 PST 11-28"
+
