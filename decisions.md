@@ -9728,3 +9728,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
   counter goes back to ending at 0.
 
 ## 714. (reserved, C)
+
+## 715. (reserved, F: The C++ host stack is Limits' share of the count; a host overflow is named)
