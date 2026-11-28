@@ -1043,13 +1043,14 @@ fn types_told_apart_by_domains_share_a_representation() {
     assert_eq!(c.prog.rep(ss[0]), c.prog.rep(ss[1]), "{:?}", c.prog.shares);
 }
 
-/// A body an edit leaves alone checks to the same typed body, with the lambdas and set calls
-/// it makes keeping the ids the earlier check gave them (`check`'s `prior`). The edit changes
+/// A body an edit leaves alone checks to the same typed body, with the lambdas, set calls and
+/// context copies it makes keeping their ids: each is named by the body and context values that
+/// make it, never by the order bodies are checked in, so two separate checks agree. The edit changes
 /// the body's length; spans count from each item's start, and a blank line parts items.
 #[test]
 fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
     let std = Std::read();
-    let typed = |src: &str, prior: &check::Ids| {
+    let typed = |src: &str| {
         let (db, root) = alone(&std, src, &Roots::std());
         let loaded = modules::load(&db, &std, &root);
         let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
@@ -1063,7 +1064,6 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
                 checks: Checks::CHECKED,
             },
             None,
-            prior,
             &d.statements,
         )
         .finish();
@@ -1074,7 +1074,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             })
             .map(|(id, f)| (d.f(*id).name.clone(), format!("{:?}", (&f.body, &f.ret))))
             .collect();
-        (bodies, t.ids)
+        bodies
     };
     let program = |b: &str| {
         format!(
@@ -1082,18 +1082,11 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
         )
     };
     let after = program("    g(n) * apply_twice((z) => z, 2) + 100");
-    let (was, ids) = typed(&program("    g(n) * 2"), &check::Ids::default());
-    let (now, _) = typed(&after, &ids);
+    let (was, now) = (typed(&program("    g(n) * 2")), typed(&after));
     for f in ["apply_twice", "left", "right"] {
         assert_eq!(was[f], now[f], "{f}");
     }
     assert_ne!(was["edited"], now["edited"]);
-    // Lambdas and set-passing calls are named by the body that makes them, so even a check
-    // that starts with no prior numbering leaves the others' ids alone.
-    let (fresh, _) = typed(&after, &check::Ids::default());
-    for f in ["apply_twice", "left", "right"] {
-        assert_eq!(was[f], fresh[f], "{f}");
-    }
 }
 
 /// A body that puts a function in a global's set leaves a body that reads the global typed the
@@ -1121,7 +1114,6 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
                 checks: Checks::CHECKED,
             },
             None,
-            &check::Ids::default(),
             &d.statements,
         )
         .finish();

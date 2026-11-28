@@ -152,8 +152,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         out.funcs.insert(FuncKey::Case, c);
     }
     lw.in_main = false;
-    let copies = (typed.ctx_fns.iter().enumerate())
-        .map(|(k, (id, tf))| (FuncKey::Ctx(*id, k as u32 + 1), id, tf));
+    let copies = (typed.ctx_fns.iter()).map(|(k, id, tf)| (FuncKey::Ctx(*id, *k), id, tf));
     let all: Vec<_> = (typed.fns.iter())
         .map(|(id, tf)| (FuncKey::Decl(*id), id, tf))
         .chain(copies)
