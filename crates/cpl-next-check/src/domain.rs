@@ -283,8 +283,62 @@ impl Cx<'_> {
         }
     }
     /// `domain N = e` and `let (domain N, i) = e`, at the top level or in a block: `N`'s
-    /// positions, declared in `out`.
-    pub(super) fn domain_stmt(&mut self, d: &next::DomainDecl, out: &mut Vec<TStmt>) {
+    /// positions, declared in `out`. `type Z = Mod(p)` makes its domains in place the same way
+    /// (R11.1.1): each value is a fresh singleton domain `p..=p`, its value in that domain's
+    /// `$lo` slot, so `Z` is `Mod<Dom(i)>` and a body's `P` reads the slot (R03.5.1, R13.2.12).
+    pub(super) fn domain_stmt(&mut self, d: &next::Decl, out: &mut Vec<TStmt>) {
+        let d = match d {
+            next::Decl::Domain(d) => d,
+            next::Decl::TypeAlias(a) => {
+                let span = self.at(a);
+                let Some((name, path, values)) = type_values(a) else {
+                    return;
+                };
+                let sym = self.b.syms.intern(self.syms, &name);
+                let found = (path.last()).and_then(|n| self.struct_named(self.b.module, n));
+                let Some(d) = found else {
+                    let msg = format!("unknown type `{}`", path.join("."));
+                    self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, msg));
+                    self.b.types.insert(sym, Ty::Error);
+                    return;
+                };
+                let generics = self.items.s(d).generics.clone();
+                if values.len() != generics.len() {
+                    let (path, takes, found) = (path.join("."), generics.len(), values.len());
+                    let msg = format!("`{path}` takes {takes} values, found {found}");
+                    self.err(span, Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, msg));
+                    self.b.types.insert(sym, Ty::Error);
+                    return;
+                }
+                let mut given = Vec::new();
+                for (v, g) in values.iter().zip(&generics) {
+                    let v = self.expr_as_typed(v, Some(&Ty::Int));
+                    let at = v.span;
+                    let held = self.slot(Ty::Int, "$value");
+                    out.push(TStmt::Let(held, v));
+                    let int = |kind| TExpr {
+                        kind,
+                        ty: Ty::Int,
+                        span: at,
+                    };
+                    let one_past = TK::Bin(
+                        BinOp::Add,
+                        Box::new(int(TK::Var(held))),
+                        Box::new(int(TK::Int(1))),
+                    );
+                    // No name finds it: `Z` holds it. `Z.P` is what a message calls it.
+                    let shown = [name.as_str(), g.as_str()].join(".");
+                    let lo = int(TK::Var(held));
+                    let info = self.domain_info(&shown, lo, int(one_past), (None, None), span, out);
+                    let i = self.add_domain(info, span);
+                    self.b.block_doms.push(i);
+                    given.push(Ty::Dom(i));
+                }
+                self.b.types.insert(sym, Ty::Struct(d, given, Vec::new()));
+                return;
+            }
+            _ => return,
+        };
         let span = self.at(d);
         let Some(name) = d.name() else {
             return;
@@ -756,4 +810,17 @@ pub(super) fn doms_in(t: &Ty, out: &mut Vec<usize>) {
         Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| doms_in(t, out)),
         _ => {}
     }
+}
+
+/// `type Z = Mod(p)`'s name, the path of the type it names and the values it gives.
+fn type_values(a: &next::TypeAlias) -> Option<(String, Vec<String>, Vec<next::Expr>)> {
+    let (Some(name), Some(next::Type::Path(p))) = (a.name(), a.ty()) else {
+        return None;
+    };
+    let path = p.segments().map(|t| t.text().to_string()).collect();
+    let values = (p.args().iter())
+        .flat_map(|l| l.args().collect::<Vec<_>>())
+        .filter_map(|x| x.value())
+        .collect();
+    Some((name.text().to_string(), path, values))
 }

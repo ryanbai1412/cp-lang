@@ -253,7 +253,13 @@ impl<'a> Cx<'a> {
                     self.nested_fn(f, Some(&name), out);
                     continue;
                 }
-                next::BlockEntry::Decl(next::Decl::Domain(d)) => {
+                next::BlockEntry::Decl(d @ next::Decl::Domain(_)) => {
+                    self.domain_stmt(d, out);
+                    continue;
+                }
+                next::BlockEntry::Decl(d @ next::Decl::TypeAlias(a))
+                    if a.ty().is_some_and(|t| decls::takes_values(&t)) =>
+                {
                     self.domain_stmt(d, out);
                     continue;
                 }
