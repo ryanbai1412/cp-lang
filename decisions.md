@@ -9653,3 +9653,7 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 700. (reserved, I: a root the new link does not build is refused as Unbuilt::Root)
 
 ## 701. (reserved, I: core is deleted; record shapes live in the module @role marks record, renumbered from 686)
+
+## 702. (reserved, B: B: gen is ordinary std: Random by type, Gen by value)
+
+## 703. (reserved, F: the C++ and the engine charge every call, an inlined one too, from one Layouts cost)
