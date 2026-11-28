@@ -21,3 +21,16 @@ A conformance case or new-pipeline test leaves only with a line here naming it a
   case compares the whole Int cuts, `(8..8).l` and `(4..4).l`, where the old one printed one
   side (8 and 3). It adds the domain `last: true` search. `real-bsearch-is-a-range-method.cp`
   covers the real search in its own right.
+- `spec/conformance/std-seq/drop-negative-traps.cp`, `spec/conformance/std-seq/min-k-negative-traps.cp`,
+  `spec/conformance/std-seq/step-of-zero-traps.cp` and `spec/conformance/std-seq/windows-zero-traps.cp`:
+  renamed to `drop-negative-is-rejected.cp`, `min-k-negative-is-rejected.cp`,
+  `step-of-zero-is-rejected.cp` and `windows-zero-is-rejected.cp` (0bb387920, the coordinator's
+  ruling). Each passes a constant out of its parameter's range (`k: Len`), which R04.4.24 checks
+  when compiled as E0902; a computed value out of range still traps at run time.
+- `spec/conformance/core-07/rev-iter-is-walked-not-called.cp`: removed, its E0203 encoded the
+  frozen `cpl`'s `foreign_iter_call` name list (an `.iter()`/`.into_iter()`/`.chars()` call on a
+  concrete std type rejected by name), which no spec rule states. R08.1.4 finds a trait's method
+  on a type that implements it, and R11.1.4 / decision 358 give trait methods the trait's
+  visibility, so `a.rev.iter()` calls `Rev`'s `impl Seq` walk (coordinator ruling, option A).
+  Replaced by `core-07/rev-iter-resolves-through-seq.cp` (`expect: ok`, `4 1 3` on all three
+  runners).
