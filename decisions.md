@@ -9708,3 +9708,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 712. (reserved, A)
 
 ## 713. (reserved, F: the oracle's lines end at a ceiling, not at 0)
+
+## 714. (reserved, C)
