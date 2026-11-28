@@ -156,6 +156,8 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `memo_table` | `MemoTable` | the trait a `@memo_table(word)` struct's impl fills: `@memo(word)` reads with its `get` and keeps results with its `set` (R06.4.1) |
 | `pack` | `Pack<H, T>` | the head-and-tail struct those fields and a variadic pack walk through |
 | `variant_check` | `check_value` | the check an `Int` converted to an enum goes through |
+| `random` | `Random` | the trait each declared domain and each enum without payloads has a row of, whose `gen` is `uniform`'s (decision 702) |
+| `uniform` | `Uniform` | the trait whose default `gen` draws a domain's position uniformly, `Self.nth(rand(0, Self.count - 1))` |
 | `prelude` | the module `std.prelude` | the names every program sees without a `use` (§11.3) |
 
 The operator and literal markers of R06.4.12 (`@operator("op")`,

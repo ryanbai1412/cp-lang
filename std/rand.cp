@@ -9,6 +9,7 @@ use std.seq.{IndexedMut, Perm, Positional, swap_idx}
 /// A type `gen<T>(..)` draws: `gen<T>(args)` is `T.gen(args)`, so a user type with `impl Random`
 /// is drawn like a std one, and an impl may take named options (R06.4.3). A `gen()` with no type
 /// draws the type its value goes to: `let x: 1..=9 = gen()`.
+@role(random)
 pub trait Random:
     /// A value of `Self` drawn from the program's `rand` stream, within its contract.
     fn gen() -> Self
@@ -17,10 +18,19 @@ pub trait Random:
 impl Random for Bool:
     fn gen() -> Bool = rand(0, 1) == 1
 
-/// `gen<V>()` for a domain: a position drawn uniformly, `V.nth(rand(0, V.count - 1))`, so a range
-/// type `gen<1..=9>()` draws as `rand(1, 9)` does. A type's own `Random` impl beats this one.
-impl<domain D> Random for D:
-    fn gen() -> D = D.nth(rand(0, D.count - 1))
+/// How a domain draws: `gen<V>()` is a position drawn uniformly, `V.nth(rand(0, V.count - 1))`,
+/// so a range type `gen<1..=9>()` draws as `rand(1, 9)` does. Each declared domain and each enum
+/// without payloads has an impl of this and a `Random` whose `gen` is this one, registered once
+/// beside its `Domain` row; its own written `Random` impl replaces that row (decision 702).
+@role(uniform)
+pub trait Uniform(Domain):
+    fn gen() -> Self = drawn<Self>()
+
+/// `gen<1..=9>()`: a range type draws as a declared domain does.
+impl Random for _..=_:
+    fn gen() -> Self = drawn<Self>()
+
+fn drawn<D: Domain>() -> D = D.nth(rand(0, D.count - 1))
 
 /// `gen<(A, B)>()`: each item drawn by its own type, in order.
 impl<A: Random, B: Random> Random for (A, B):

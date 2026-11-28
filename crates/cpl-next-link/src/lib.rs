@@ -1127,6 +1127,11 @@ impl Link<'_> {
             Some((k, binds)) => {
                 let im = self.choice.impls.imp(k);
                 match member(d, &im.methods, method) {
+                    Some(m) if cpl_next_decls::decls::borrowed_default(d, im, m) => Some(InstKey {
+                        func: FuncKey::Decl(m),
+                        targs: vec![st.clone()],
+                        sets: Vec::new(),
+                    }),
                     Some(m) => Some(InstKey {
                         func: FuncKey::Decl(m),
                         targs: binds,

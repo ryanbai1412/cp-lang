@@ -43,7 +43,22 @@ impl Decls {
     /// The impls every domain has, `Domain` and `Ordered`, for domain `dom` declared at `at`:
     /// they write no members, so each member is the trait's default (R04.2, R04.2.31).
     pub fn domain_rows(&self, dom: usize, at: SourceId, module: ModId) -> Vec<ImplDecl> {
-        domain_rows(self, dom, at, module)
+        domain_rows(self, self, dom, at, module)
+    }
+    /// Whether a lookup finds an impl of the `random` role written for `head`, which a derived
+    /// row of it for `head` would clash with (R08.1.6).
+    fn random_written(&self, head: &Ty) -> bool {
+        let ks = (self.roles.random).and_then(|r| self.impls_by_trait.get(&r));
+        (ks.into_iter().flatten())
+            .any(|&k| self.impls[k].for_ == *head && self.live(&self.impls[k]))
+    }
+    fn push_rows(&mut self, rows: Vec<ImplDecl>) {
+        for im in rows {
+            if Some(im.trait_.tr) == self.roles.random && self.random_written(&im.for_) {
+                continue;
+            }
+            self.push_impl(im);
+        }
     }
     /// The rows of each domain decls declared since the last call (`domain_rows`).
     fn add_domain_rows(&mut self) {
@@ -55,11 +70,37 @@ impl Decls {
             let module = (self.module_names.iter())
                 .position(|m| **m == *item.module)
                 .map_or(self.program, ModId);
-            for im in self.domain_rows(i, item.at(Span::default()), module) {
-                self.push_impl(im);
-            }
+            let rows = self.domain_rows(i, item.at(Span::default()), module);
+            self.push_rows(rows);
         }
         self.dom_rows_made = self.dom_ids.len();
+        // An enum without payloads is a domain through its derived `Domain` impl (R02.7), so it
+        // draws as a declared domain does.
+        let ks = (self.roles.domain).and_then(|tr| self.impls_by_trait.get(&tr));
+        let enums: Vec<(StructId, SourceId, ModId)> = (ks.into_iter().flatten())
+            .filter_map(|&k| match &self.impls[k].for_ {
+                Ty::Struct(s, args, _)
+                    if args.is_empty() && !self.structs[s.0].variants.is_empty() =>
+                {
+                    Some((*s, self.impls[k].at.clone(), self.impls[k].module))
+                }
+                _ => None,
+            })
+            .collect();
+        for (s, at, module) in enums {
+            if self.enum_rows.contains(&s) {
+                continue;
+            }
+            self.enum_rows.push(s);
+            let rows = random_rows(
+                self,
+                self,
+                Ty::Struct(s, Vec::new(), Vec::new()),
+                &at,
+                module,
+            );
+            self.push_rows(rows);
+        }
     }
     /// Fills `impls_ranked` from the impls a lookup may find now, each domain's rows with them.
     pub fn rank_impls(&mut self) {
@@ -227,7 +268,10 @@ impl<'a> Impls<'a> {
             .copied()
             .filter(|&m| pick(self.items.f(m)))
         {
-            let targs = self.fits_impl(im, recv)?;
+            let targs = match borrowed_default(self.items, im, m) {
+                true => vec![recv.clone()],
+                false => self.fits_impl(im, recv)?,
+            };
             return Some(Member::Method(m, targs, sets.to_vec()));
         }
         let tm = tr.methods.get(&name).copied()?;
@@ -913,28 +957,66 @@ pub fn with_defaults(items: &dyn Items, mut r: TraitRef, self_ty: &Ty) -> TraitR
 /// they write no members, so each member is the trait's default (R04.2, R04.2.31).
 pub fn domain_rows(
     rows: &dyn crate::views::RoleRows,
+    items: &dyn Items,
     dom: usize,
     at: SourceId,
     module: ModId,
 ) -> Vec<ImplDecl> {
     let traits = [Role::Positions, Role::Order].map(|r| rows.role_trait(r));
-    (traits.into_iter().flatten())
-        .map(|tr| ImplDecl {
-            trait_: TraitRef {
-                tr,
-                args: Vec::new(),
-            },
-            generics: Vec::new(),
-            bounds: Vec::new(),
-            for_: Ty::Dom(dom),
-            methods: HashMap::new(),
-            at: at.clone(),
-            assoc_at: Vec::new(),
-            module,
-            derived: false,
-            replaced: false,
-        })
-        .collect()
+    let mut out: Vec<ImplDecl> = (traits.into_iter().flatten())
+        .map(|tr| role_row(tr, Ty::Dom(dom), HashMap::new(), &at, module))
+        .collect();
+    out.extend(random_rows(rows, items, Ty::Dom(dom), &at, module));
+    out
+}
+/// Whether impl `im`'s member `m` is another trait's default, as a domain row's `Random.gen` is
+/// `Uniform.gen`: it runs with the receiver as its `Self`, not under `im`'s binds.
+pub fn borrowed_default(items: &dyn Items, im: &ImplDecl, m: FnId) -> bool {
+    matches!(items.f(m).owner, Some(Owner::Trait(t)) if t != im.trait_.tr)
+}
+/// A domain's `Uniform` row, and its `Random` row whose `gen` is `Uniform`'s default: a position
+/// drawn uniformly (decision 702). A written `Random` impl for `head` replaces the second.
+pub fn random_rows(
+    rows: &dyn crate::views::RoleRows,
+    items: &dyn Items,
+    head: Ty,
+    at: &SourceId,
+    module: ModId,
+) -> Vec<ImplDecl> {
+    let (Some(random), Some(uniform)) = (
+        rows.role_trait(Role::Random),
+        rows.role_trait(Role::Uniform),
+    ) else {
+        return Vec::new();
+    };
+    let gen = items.t(uniform).methods.clone();
+    vec![
+        role_row(uniform, head.clone(), HashMap::new(), at, module),
+        role_row(random, head, gen, at, module),
+    ]
+}
+fn role_row(
+    tr: TraitId,
+    for_: Ty,
+    methods: HashMap<Sym, FnId>,
+    at: &SourceId,
+    module: ModId,
+) -> ImplDecl {
+    ImplDecl {
+        trait_: TraitRef {
+            tr,
+            args: Vec::new(),
+        },
+        generics: Vec::new(),
+        bounds: Vec::new(),
+        for_,
+        methods,
+        at: at.clone(),
+        assoc_at: Vec::new(),
+        module,
+        derived: false,
+        replaced: false,
+    }
 }
 
 /// E0207 and its fix, when member `m` (named `name`) of a struct is private to a module
