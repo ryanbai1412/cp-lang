@@ -2,7 +2,7 @@
 //!
 //! start: `SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`
 //! example: `SegTree(+, [1, 2, 3]).all == 6`
-use std.algebra.{Action, Acts, Monoid}
+use std.algebra.{Action, Acts, FromOp, Monoid}
 use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
@@ -526,7 +526,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
     /// let w: [D]Int = [1, 2, 3]
     /// SegTree<D, Int>.of(+, i => w[i] * 2).all == 12
     /// ```
-    pub fn of<M>(op: M, f: D -> T) -> SegTree<D, T, F>:
+    pub fn of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F>:
         var s = SegTree<D, T, F>.build(Monoid<T>.of(op), [D] i => f(i), None)
         s.source = f
         s
@@ -971,7 +971,7 @@ pub struct MergeSortTree<D, T>:
     /// empty: `MergeSortTree([3, 1, 4]).count_lt(1..1, 9) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).count_lt(0..5, 3) == 2`
-    pub fn count_lt(self, r: Range<D>, x: T) -> Int:
+    pub fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord:
         let (lo, hi) = r.ends
         var (l, h, ans) = (lo + size, hi + size, 0)
         unchecked:
@@ -992,7 +992,7 @@ pub struct MergeSortTree<D, T>:
     /// empty: `MergeSortTree([3, 1, 4]).count_le(1..1, 9) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).count_le(0..5, 3) == 3`
-    pub fn count_le(self, r: Range<D>, x: T) -> Int:
+    pub fn count_le(self, r: Range<D>, x: T) -> Int where T: Ord:
         let (lo, hi) = r.ends
         var (l, h, ans) = (lo + size, hi + size, 0)
         unchecked:
@@ -1024,7 +1024,7 @@ pub struct MergeSortTree<D, T>:
     /// empty: `MergeSortTree([3, 1, 4]).count_gt(1..1, 0) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).count_gt(0..5, 3) == 2`
-    pub fn count_gt(self, r: Range<D>, x: T) -> Int:
+    pub fn count_gt(self, r: Range<D>, x: T) -> Int where T: Ord:
         let (lo, hi) = r.ends
         (hi - lo) - self.count_le(r, x)
 
@@ -1034,7 +1034,7 @@ pub struct MergeSortTree<D, T>:
     /// empty: `MergeSortTree([3, 1, 4]).count_ge(1..1, 0) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).count_ge(0..5, 4) == 2`
-    pub fn count_ge(self, r: Range<D>, x: T) -> Int:
+    pub fn count_ge(self, r: Range<D>, x: T) -> Int where T: Ord:
         let (lo, hi) = r.ends
         (hi - lo) - self.count_lt(r, x)
 
@@ -1122,7 +1122,7 @@ pub struct SegTree2D<R, C, T>(m: Monoid<T>):
     /// traps: when both `a` and `fill` are given
     /// example: `SegTree2D<0..3, 0..3, Int>(+, fill: 1).all == 9`
     /// trap: `domain R = 0..2; let g: [R, R]Int = 1; SegTree2D<R, R, Int>(+, a: g, fill: 1)`
-    pub fn new<M>(op: M, a: ?[R, C]T = None, fill: ?T = None) -> SegTree2D<R, C, T>:
+    pub fn new<M: FromOp<T>>(op: M, a: ?[R, C]T = None, fill: ?T = None) -> SegTree2D<R, C, T>:
         let m = Monoid<T>.of(op)
         let (h, w) = (R.count, C.count)
         var g = SegTree2D<R, C, T>(m, List.filled(4 * h * w, m.id))
@@ -1420,7 +1420,7 @@ pub struct DynamicOrderTree<D, T>:
     var sz: Int = 1
     var at: List<SortedBag<Int>> = []
 
-    fn rank_of(self, x: T, le: Bool) -> Int = (0..vs.len).first_true(
+    fn rank_of(self, x: T, le: Bool) -> Int where T: Ord = (0..vs.len).first_true(
         i => if le: vs[i] > x else: vs[i] >= x
     ) ?? vs.len
 
@@ -1466,7 +1466,7 @@ pub struct DynamicOrderTree<D, T>:
 
     fn ends(self, r: Range<D>) -> (Int, Int) = (r.first!.ord, r.last!.ord + 1)
 
-    fn span_count(self, r: Range<D>, x: T, le: Bool) -> Int:
+    fn span_count(self, r: Range<D>, x: T, le: Bool) -> Int where T: Ord:
         if r.is_empty: return 0
         let (lo, hi) = self.ends(r)
         self.below(hi, x, le) - self.below(lo, x, le)
@@ -1504,7 +1504,7 @@ pub struct DynamicOrderTree<D, T>:
     /// cost: \(O(\log^2 \lvert D \rvert)\)
     /// traps: when `i` is outside `D`
     /// example: `var t = DynamicOrderTree([3, 1, 4]); t.set(0, 0); t.kth(0..3, 0) == Some(0)`
-    pub fn set(mut self, i: D, x: T):
+    pub fn set(mut self, i: D, x: T) where T: Ord:
         let k = i.ord
         self.bump(k, val[k], false)
         val[k] = x
@@ -1523,7 +1523,7 @@ pub struct DynamicOrderTree<D, T>:
     /// empty: `DynamicOrderTree([3, 1, 4]).count_lt(1..1, 9) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `DynamicOrderTree([3, 1, 4]).count_lt(1..3, 4) == 1`
-    pub fn count_lt(self, r: Range<D>, x: T) -> Int = self.span_count(r, x, false)
+    pub fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord = self.span_count(r, x, false)
 
     /// The number of positions in `r` whose value lies in `lo_v..=hi_v`; 0 when `lo_v > hi_v`.
     ///
@@ -1744,7 +1744,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
         (_nodes[c].l, _nodes[c].r) = if k < (lo + hi) / 2: (w, 0) else: (0, w)
         _nodes[c].tag = Z.one
 
-    fn put(mut self, u: Int, lo: Int, hi: Int, k: Int, v: Z) -> Int:
+    fn put(mut self, u: Int, lo: Int, hi: Int, k: Int, v: Z) -> Int where Z: One:
         if u == 0: return self.chain(k, v)
         if lo + 1 == hi:
             _nodes[u].sm = v
@@ -1832,7 +1832,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// cost: \(O(\log \lvert D \rvert)\) time and new nodes
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.set(mut t, D(6), 2); p.total(t) == 7`
-    pub fn set(mut self, mut t: MergeTree<D>, x: D, v: Z):
+    pub fn set(mut self, mut t: MergeTree<D>, x: D, v: Z) where Z: One:
         t.root = self.put(t.root, 0, D.count, x.ord, v)
 
     /// The sum of `t` over the positions in `r`.

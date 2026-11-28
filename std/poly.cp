@@ -375,7 +375,7 @@ pub fn div_mod<P>(a: List<Mod<P>>, b: List<Mod<P>>) -> (q: List<Mod<P>>, r: List
     let ta = trim_poly(a)
     let tb = trim_poly(b)
     assert tb.len > 0, "poly.div_mod requires a non-zero divisor"
-    if ta.len < tb.len: return ([], ta)
+    if ta.len < tb.len: return (q: [], r: ta)
     let q_len = ta.len - tb.len + 1
     var ra = List.filled(q_len, Mod<P>(0))
     unchecked:
@@ -387,7 +387,7 @@ pub fn div_mod<P>(a: List<Mod<P>>, b: List<Mod<P>>) -> (q: List<Mod<P>>, r: List
     var r = List.filled(tb.len - 1, Mod<P>(0))
     unchecked:
         for i in 0..r.len: r[i] = ta[i] - qb[i]
-    (trim_poly(q), trim_poly(r))
+    (q: trim_poly(q), r: trim_poly(r))
 
 fn subproduct_tree<P>(xs: List<Mod<P>>) -> List<List<Mod<P>>>:
     let n = xs.len
@@ -784,7 +784,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// empty: `let p = Poly<Int>.new([]); p.len == 0 and p.is_zero()`
     /// traps: never
     /// example: `Poly<Int>([1, 2, 0]).len == 3`
-    pub fn new(c: List<T>) -> Poly<T> = Poly(c.clone())
+    pub fn new(c: List<T>) -> Poly<T> where T: Clone = Poly(c.clone())
 
 
     /// The zero polynomial `0`, with no coefficients.
@@ -1006,12 +1006,12 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// traps: over `Int`, when a coefficient of some `(x + c)^m` or a partial sum overflows, even if
     /// the result's coefficients fit
     /// example: `type Z = Mod<998244353>; Poly<Z>([0, 0, 1]).shift(Z(1)).at(1) == Z(2)`
-    pub fn shift(self, c: T) -> Poly<T> where T: One + Add + Mul + Sub:
+    pub fn shift(self, c: T) -> Poly<T> where T: One + Zero + Add + Mul + Sub:
         var pw = [Poly([c, T.one])]
         while (1 << pw.len) < self.len: pw.push(pw.last! * pw.last!)
         self.shift_split(pw).truncated(self.len)
 
-    fn shift_split(self, pw: List<Poly<T>>) -> Poly<T> where T: Add + Mul + Sub:
+    fn shift_split(self, pw: List<Poly<T>>) -> Poly<T> where T: Zero + Add + Mul + Sub:
         let n = self.len
         if n <= 32:
             var acc = Poly<T>.zero
