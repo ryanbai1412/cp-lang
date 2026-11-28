@@ -133,6 +133,14 @@ impl<'a> Checker<'a> {
             (Ty::Tuple(a), Ty::Tuple(b)) if a.len() == b.len() => {
                 return a.iter().zip(b).all(|(g, w)| self.fits(g, w));
             }
+            // `Some((to: (x, c), w))` where a `?(to: Tail, w: Int)` is wanted.
+            (Ty::Optional(g), Ty::Optional(w)) => return self.fits(g, w),
+            (Ty::Record(a), Ty::Record(b)) if a.len() == b.len() => {
+                return a
+                    .iter()
+                    .zip(b)
+                    .all(|((gn, g), (wn, w))| gn == wn && self.fits(g, w));
+            }
             // A struct passes where a trait it implements is written, by the
             // arguments its impl gives that trait: a std view such as
             // `Mapped<S, T, U>` is a `Seq<U>` (R07.1.2).
