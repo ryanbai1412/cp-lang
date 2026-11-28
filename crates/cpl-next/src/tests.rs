@@ -1124,9 +1124,9 @@ fn a_session_answers_from_its_snapshot() {
     );
     assert_eq!(bad.verdict("program.cp"), Verdict::Rejected);
     let said: Vec<_> = (bad.diagnostics("program.cp", Layer::Typed).iter())
-        .map(|d| d.code())
+        .map(|d| d.code.0)
         .collect();
-    assert_eq!(said, [Some("E0201")]);
+    assert_eq!(said, ["E0201"]);
     assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
 }
 

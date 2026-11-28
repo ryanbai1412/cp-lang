@@ -4,6 +4,22 @@
 use cpl_diag::Span;
 use std::sync::Arc;
 
+/// How far a file is taken before its diagnostics are reported.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Layer {
+    /// Syntax, names and types: what one file says on its own.
+    Typed,
+    /// Everything `run` and `build` would reject: the typed layer, then the
+    /// whole program each of the file's roles (solution, `@interactor`,
+    /// `@alt`, `@gen`, `@check`) makes.
+    Program,
+    /// The program layer of a file taken as a program even when it only
+    /// declares (a library module, which `Program` leaves to the programs
+    /// that use it), and with what is not built yet named: what judges an
+    /// automatic fix, which must not break a file for any use.
+    Built,
+}
+
 /// A file of a snapshot: its path, as the tool was given it. Stable for
 /// the life of a session.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]

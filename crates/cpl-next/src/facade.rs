@@ -2,8 +2,9 @@
 //! checks, builds and runs a program, over an immutable [`Snapshot`]. Each answer is computed
 //! once, on the first query that needs it, and never changes.
 
-pub use cpl_contract::{Definition, FileId, Text, World};
+pub use cpl_contract::{Definition, FileId, Layer, Text, World};
 use cpl_contract::{Hover, Typed};
+use cpl_diag::Diagnostic;
 use cpl_next_decls::modules;
 use cpl_next_ir::build::Judge;
 use std::collections::HashMap;
@@ -121,15 +122,6 @@ impl Snapshot {
         change(&mut held);
         Snapshot(Arc::new(held))
     }
-}
-
-/// How far down the layers a diagnostic query looks.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Layer {
-    /// Syntax, declarations, the typed tree and lowering: what each unit says on its own.
-    Typed,
-    /// And what ownership and link find in the whole program.
-    Program,
 }
 
 /// What a program's diagnostics say about it, the one exit rule every tool reads.
@@ -320,15 +312,16 @@ impl Session {
         })
     }
 
-    /// Every diagnostic of `file`, up to `upto`.
-    pub fn diagnostics(&self, file: &str, upto: Layer) -> Vec<Diag> {
-        let Err(all) = self.program(file) else {
+    /// Every diagnostic of `file`, up to `upto`. `Built` says what `Program` does: every file
+    /// is built here as the program it roots, a library module too.
+    pub fn diagnostics(&self, file: impl AsRef<str>, upto: Layer) -> Vec<Diagnostic> {
+        let Err(all) = self.program(file.as_ref()) else {
             return Vec::new();
         };
         let whole = |d: &&Diag| matches!(d.stage, Stage::Own | Stage::Link);
         (all.iter())
-            .filter(|d| upto == Layer::Program || !whole(d))
-            .cloned()
+            .filter(|d| upto != Layer::Typed || !whole(d))
+            .map(Diag::diagnostic)
             .collect()
     }
 
