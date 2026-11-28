@@ -3317,13 +3317,28 @@ class DebtRatchetTest(unittest.TestCase):
                "fn record(&self, fields: Vec<Sym>) -> Option<StructId>;",
                "fn with_defaults_of(&self, s: StructId, args: &[TyTable]) -> Ty;",
                "fn sized(&self, t: HashMap<Ty, u32>) -> u32;",
-               "fn named(&self, n: &str) -> Option<FuncId>;",
                "fn flagged(&self, b: bool) -> Vec<FuncId>;",
                "fn all_roles(&self, r: Role) -> Vec<FuncId>;",
                "fn role_fns(&self, r: Role) -> Vec<FuncId>;",
                "fn role_fns(&self, r: Role) -> &[FnId];",
                "fn marked_fns(&self, d: attrs::Decorator) -> &'a [FnId];",
                "fn marked_iter(&self, d: Decorator) -> impl Iterator<Item = FnId>;"]
+        for sig in ok:
+            self.assertTrue(dr._view_method_ok(sig), sig)
+        for sig in bad:
+            self.assertFalse(dr._view_method_ok(sig), sig)
+
+    def test_a_view_keyed_by_a_name_is_a_view_only_where_it_answers_that_names_sym_or_id(self) -> None:
+        ok = ["fn get(&self, text: &str) -> Option<Sym>;",
+              "fn named(&self, n: &str) -> Option<FuncId>;",
+              "fn local(&self, m: ModId, n: &'a str) -> Option<decls::StructId>;",
+              "fn interned(&self, text: &str) -> Sym {"]
+        bad = ["fn ty_named(&self, n: &str) -> Option<Ty>;",
+               "fn fns_named(&self, n: &str) -> &[FnId];",
+               "fn fns_named(&self, n: &str) -> Vec<FnId>;",
+               "fn decl_named(&self, n: &str) -> Option<&FnDecl>;",
+               "fn get(&self, text: String) -> Option<Sym>;",
+               "fn get(&self, texts: &[&str]) -> Option<Sym>;"]
         for sig in ok:
             self.assertTrue(dr._view_method_ok(sig), sig)
         for sig in bad:
