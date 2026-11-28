@@ -67,3 +67,35 @@ fn a_std_edit_is_seen_with_no_rebuild() {
     assert_eq!(parsed(&s2) - before, 1);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// A std module's own file answers the same alone as after programs that use that module, in
+/// one session: the old Session's lint of `std/ops.cp` and `std/search.cp` depends on what it
+/// checked first.
+#[test]
+fn a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+    let users = [
+        "corpus/problems/ioi07p1/port.cp",
+        "spec/conformance/std-models/search.cp",
+        "spec/conformance/std-models/logical.cp",
+    ];
+    for own in ["std/ops.cp", "std/search.cp"] {
+        let said = |s: &Session| {
+            (s.diagnostics(own, Layer::Program).iter())
+                .map(Diag::json)
+                .collect::<Vec<_>>()
+        };
+        let alone = said(&Session::open(
+            Snapshot::new(World::Closed).with_file(own, read(own)),
+        ));
+        let before =
+            (users.iter()).fold(Snapshot::new(World::Closed), |s, u| s.with_file(u, read(u)));
+        let first = Session::open(before.clone());
+        for u in users {
+            first.diagnostics(u, Layer::Program);
+        }
+        let after = said(&first.at(before.with_file(own, read(own))));
+        assert_eq!(alone, after, "{own}");
+    }
+}

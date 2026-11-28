@@ -172,6 +172,13 @@ commit that keeps one.
   the new parser reports (each citing its decision; coordinator 19:39).
   It is deleted with the old parser, and `next_old_parser_accepts`
   goes with it.
+- [ ] The old `cpl_facade::Session`'s answer for a std module's own file depends on
+  what it checked first: `cpl lint --json std/ops.cp` and `std/search.cp` say
+  `"ok":false` alone (ops: E0201 on `impl Bounded for _..=_`) and `"ok":true` after
+  other corpus files in one process, with the same diagnostics. The Session goes at
+  the switch; cpl-next's
+  `a_std_modules_own_file_answers_the_same_after_programs_that_use_it` keeps its
+  facade from doing the same (coordinator 12:27).
 
 **Switching `cpl` onto cpl-next.** The shipped `cpl` runs only the old
 pipeline. It moves by putting cpl-next behind `cpl-facade`'s queries,
