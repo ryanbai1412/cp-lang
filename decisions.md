@@ -9935,9 +9935,9 @@ old case.
   `Limits::stack_words`. The engine charges a call it inlines too (`Stack::fits` at the inlined
   entry; a real call made inside inlined code charges past them, `Stack::enter_past`). The C++
   writes each fn's cost as a constant and keeps the words running in `cpl_sp`, with one add and
-  compare on entry and one restore on return. Its `main` runs on a thread of 16 times
-  `Limits::stack` (halving while the host refuses it), so the count, not the host, runs out
-  first, under ASan too. Under ASan a trap is an ordinary call (`CPL_NORETURN`), since ASan
+  compare on entry and one restore on return. Its `main` runs on a thread of
+  `Limits::host_stack` (decision 715), so the count, not the host, runs out first, under
+  ASan too. Under ASan a trap is an ordinary call (`CPL_NORETURN`), since ASan
   warns on stderr before a noreturn call on a stack past 64 MB.
 - **Why.** "vm and c++ has to agree": both trapped R0601, but at different calls. The C++
   ran out of host stack (ASan's frames are several times the count's), and the engine left
@@ -9999,7 +9999,40 @@ old case.
 
 ## 714. (reserved, C)
 
-## 715. (reserved, F: The C++ host stack is Limits' share of the count; a host overflow is named)
+## 715. The C++ host stack is Limits' share of the count; a host overflow is named (compiler, 2026-11-28)
+
+- **Decision.** `Limits::host_stack` is the one source of the C++'s host stack: `limits.stack`
+  times `HOST_PER_COUNTED` (6; `HOST_PER_COUNTED_ASAN`, 64, under ASan) plus `HOST_SLACK`
+  (1 MB) for the runtime's own calls. `cpl-next-cpp`'s own `HOST_STACK = 16` is gone, and the
+  oracle's depth cap is `Limits::oracle_depth` (decision 703). `Limits::host_tries` lists the
+  stacks `main` asks for while the host refuses: `host_stack`, then half the last, never below
+  `limits.stack`. The C++ gets them, and each one's overflow line, as constant tables, so its
+  GLUE picks an entry and computes nothing:
+  - **Refused.** Below `limits.stack` it exits 2 with "this machine will not give the run its
+    host stack", as the engine refuses a stack it cannot get (`HostFailure::Refused`).
+  - **Overflow.** On a stack cut short, a run whose frames outgrow it exits 4 from a
+    `sigaltstack` SIGSEGV handler: "host stack overflow: the run got N MB of the M MB of host
+    stack it wanted (not R0601)" (`HostFailure::Overflow`). It is never a silent crash and
+    never R0601 at another call.
+- **R from measurement.** Over the corpus's 4,770 cases, g++ -O2 `-fstack-usage` of every fn
+  on a call cycle in the emitted C++ (77 fns), host bytes per byte `Layouts::call_words`
+  charges: at most 4.36 (`core-07/get-or-insert.cp`'s `f31`, 1,848 against 424). Under
+  -fsanitize=address,undefined: 30.4 over the corpus (`core-05/global-copied-by-a-recursive-fn.cp`),
+  44.6 on a recursion that prints its result (13,208 against 296). R takes about a third again
+  over each, rounded up: 6 and 64. At a 16 MB judge that is 97 MB (1 GB under ASan) of
+  address space, reserved, not touched.
+- **Held.** `run_stack`'s commit-tier test builds the recursive corpus cases furthest past
+  their counts and its own two deep programs, and fails if any cyclic fn's frame passes R
+  times its count. With the full host stack, the C++ traps R0601 at the engine's call, its
+  trace line for line the engine's, on -O2 and ASan builds. Under a 40 MB `RLIMIT_AS`, a
+  shallow run's output is the engine's and a deep one exits 4; under 16 MB it exits 2.
+- **Why.** "vm and c++ has to agree". At 16 times, a 64 MB judge reserved 1 GB, and under an
+  address-space limit the old halving loop ran below "the count runs out first", so the two
+  disagreed with no sign of why (trend audit, S15).
+- **Open.** A bound per program from its own fns' frames is not built: `cpl build` would
+  read the local g++'s `-fstack-usage`, and the judge's g++ need not agree (coordinator,
+  14:30 11-28). A fn past R times its count can still exhaust the host stack before the count
+  trips; it gets the named exit 4 (`handbook/design/next/migration.md`, what is not known).
 
 ## 716. A view trait's method on a holder counts by what its body reads (factory, 2026-11-28)
 

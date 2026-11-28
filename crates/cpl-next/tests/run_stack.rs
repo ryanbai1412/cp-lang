@@ -6,6 +6,7 @@
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
 
+use cpl_next_ir::run::HostFailure;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
@@ -19,11 +20,19 @@ const WITHIN: &str = "100000";
 /// Within the reference interpreter's depth cap at this judge's stack (16 MB over 16 KB a call).
 const WITHIN_CAP: &str = "500";
 
+/// A recursion whose C++ frame is about 4 times what its call counts (the `print` inlined into
+/// it): on a host stack cut short, its host runs out before its count does.
+const PRINTS: &str = "fn d(n: Int) -> Int:\n    if n == 0:\n        return 0\n    let r = d(n - 1)\n    print(\"{n} {r}\")\n    return r + 1\nlet n: Int = read()\nprint(d(n))\n";
+
 fn case() -> PathBuf {
+    case_of("deep", DEEP)
+}
+
+fn case_of(name: &str, source: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("cpl-run-stack-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("deep.cp");
-    std::fs::write(&path, DEEP).unwrap();
+    let path = dir.join(format!("{name}.cp"));
+    std::fs::write(&path, source).unwrap();
     path
 }
 
@@ -118,7 +127,7 @@ fn a_stack_the_machine_will_not_give_is_an_error_not_a_crash() {
     assert!(
         o.status.code() == Some(2)
             && String::from_utf8_lossy(&o.stderr)
-                .contains("will not give the run the judge's 16384 MB stack"),
+                .contains("will not give the run its host stack: 16384 MB"),
         "{}",
         said(&o)
     );
@@ -133,8 +142,14 @@ fn traced(o: &Output) -> (Option<i32>, Vec<String>) {
 
 #[test]
 fn the_cpp_runs_out_of_stack_at_the_engines_call_under_every_build() {
-    let path = case();
-    let file = path.to_str().unwrap();
+    for path in [case(), case_of("prints", PRINTS)] {
+        runs_out_at_the_engines_call(path.to_str().unwrap());
+    }
+}
+
+/// With all of `Limits::host_stack` given, the count runs out first on every build: the C++
+/// traps R0601 at the engine's call, its trace line for line the engine's.
+fn runs_out_at_the_engines_call(file: &str) {
     let next = env!("CARGO_BIN_EXE_cpl-next");
     let cpp = run(
         next,
@@ -173,4 +188,190 @@ fn the_cpp_runs_out_of_stack_at_the_engines_call_under_every_build() {
             engine.1.len()
         );
     }
+}
+
+/// The C++ built from `file` at `JUDGE`, by g++ -O2.
+fn built(file: &str) -> String {
+    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let cpp = run(next, &[file, "--cpp", "--judge", JUDGE], "", None);
+    assert!(cpp.status.success(), "{}", said(&cpp));
+    let flags = ["-std=c++17", "-O2", "-w", "-pthread", "-x", "c++"];
+    let (bin, _) = cxx::build(&cpp.stdout, &flags).expect("g++ builds it");
+    bin.to_str().unwrap().to_string()
+}
+
+#[test]
+fn a_host_stack_cut_short_overflows_by_name_never_at_another_call() {
+    let path = case_of("prints", PRINTS);
+    let file = path.to_str().unwrap();
+    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let bin = built(file);
+    // 40 MB of address space: the machine gives the C++ less than the `Limits::host_stack` it
+    // asks, more than the judge's 16 MB but under the 4 times it this recursion's frames take.
+    let tight = Some(40_000);
+    let judge = cpl_next_ir::run::Limits {
+        stack: 16 << 20,
+        memory: 16 << 20,
+    };
+    let wanted = judge.host_stack(false) >> 20;
+    let shallow = "1000";
+    let engine = run(next, &[file, "--judge", JUDGE], shallow, None);
+    let cpp = run(&bin, &[], shallow, tight);
+    assert!(
+        cpp.status.success() && cpp.stdout == engine.stdout,
+        "shallow: {}",
+        said(&cpp)
+    );
+    let o = run(&bin, &[], PAST, tight);
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(
+        o.status.code() == Some(HostFailure::Overflow.exit())
+            && err.contains("host stack overflow: the run got ")
+            && err.contains(&format!(
+                " MB of the {wanted} MB of host stack it wanted (not R0601)"
+            ))
+            && !err.contains("trap:"),
+        "deep: {}",
+        said(&o)
+    );
+    // Less address space than the judge's 16 MB stack: refused, as the engine refuses it.
+    let o = run(&bin, &[], shallow, Some(16_000));
+    assert!(
+        o.status.code() == Some(HostFailure::Refused.exit())
+            && String::from_utf8_lossy(&o.stderr).contains(HostFailure::Refused.line()),
+        "refused: {}",
+        said(&o)
+    );
+}
+
+/// The recursive corpus cases whose C++ frames run furthest past their counts (decision 715).
+const RECURSIVE: [&str; 6] = [
+    "core-07/get-or-insert.cp",
+    "core-07/map-index-set-needs-no-default.cp",
+    "core-05/var-param-halves-move-into-the-recursion.cp",
+    "core-05/global-copied-by-a-recursive-fn.cp",
+    "core-13/deep-recursion.cp",
+    "core-09/deep-recursion-trap.cp",
+];
+
+/// Each emitted fn on a call cycle, with the words its entry charges and the fns it calls.
+fn cyclic_fns(cpp: &str) -> Vec<(String, u64)> {
+    let mut fns: Vec<(String, u64, Vec<String>)> = Vec::new();
+    let lines: Vec<&str> = cpp.lines().collect();
+    let calls = |l: &str| -> Vec<String> {
+        let b = l.as_bytes();
+        let mut out = Vec::new();
+        for i in 0..b.len() {
+            let starts =
+                b[i] == b'f' && (i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_'));
+            let digits = b[i + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+            if starts && digits > 0 && b.get(i + 1 + digits) == Some(&b'(') {
+                out.push(l[i..i + 1 + digits].to_string());
+            }
+        }
+        out
+    };
+    for (i, w) in lines.iter().enumerate() {
+        let Some(rest) = w
+            .trim()
+            .strip_prefix("cpl_frame cpl_fr{cpl_sp}; cpl_sp = cpl_stack_enter(cpl_sp, ")
+        else {
+            continue;
+        };
+        let words: u64 = rest.split("ULL").next().unwrap().parse().unwrap();
+        let name = calls(lines[i - 1]).first().cloned().unwrap_or_default();
+        let end = (i..lines.len())
+            .find(|&j| lines[j] == "}")
+            .unwrap_or(lines.len());
+        let callees = lines[i..end].iter().flat_map(|l| calls(l)).collect();
+        fns.push((name, words, callees));
+    }
+    let callees = |n: &str| {
+        fns.iter()
+            .find(|f| f.0 == n)
+            .map(|f| f.2.clone())
+            .unwrap_or_default()
+    };
+    fns.iter()
+        .filter(|(name, _, first)| {
+            let (mut seen, mut todo) = (std::collections::HashSet::new(), first.clone());
+            while let Some(c) = todo.pop() {
+                if &c == name {
+                    return true;
+                }
+                if seen.insert(c.clone()) {
+                    todo.extend(callees(&c));
+                }
+            }
+            false
+        })
+        .map(|(n, w, _)| (n.clone(), *w))
+        .collect()
+}
+
+#[test]
+fn a_recursive_fns_host_frame_is_within_limits_share_of_its_count() {
+    use cpl_next_ir::run::{HOST_PER_COUNTED, HOST_PER_COUNTED_ASAN};
+    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let corpus = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/conformance");
+    let mut files: Vec<PathBuf> = RECURSIVE.iter().map(|c| corpus.join(c)).collect();
+    files.extend([case(), case_of("prints", PRINTS)]);
+    let builds: [(&[&str], u64); 2] = [
+        (&["-O2"], HOST_PER_COUNTED),
+        (
+            &["-O1", "-fsanitize=address,undefined"],
+            HOST_PER_COUNTED_ASAN,
+        ),
+    ];
+    let dir = std::env::temp_dir().join(format!("cpl-run-stack-su-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut measured = 0;
+    for file in &files {
+        let cpp = run(next, &[file.to_str().unwrap(), "--cpp"], "", None);
+        assert!(cpp.status.success(), "{}: {}", file.display(), said(&cpp));
+        let text = String::from_utf8_lossy(&cpp.stdout).to_string();
+        let cyclic = cyclic_fns(&text);
+        std::fs::write(dir.join("a.cpp"), &text).unwrap();
+        for (flags, per) in builds {
+            let o = (Command::new("g++").current_dir(&dir))
+                .args([
+                    "-std=c++17",
+                    "-w",
+                    "-pthread",
+                    "-fstack-usage",
+                    "-c",
+                    "a.cpp",
+                    "-o",
+                    "a.o",
+                ])
+                .args(flags)
+                .output()
+                .unwrap();
+            assert!(
+                o.status.success(),
+                "g++: {}",
+                String::from_utf8_lossy(&o.stderr)
+            );
+            let su = std::fs::read_to_string(dir.join("a.su")).unwrap();
+            for (name, words) in &cyclic {
+                let pat = format!("{name}(");
+                for line in su.lines().filter(|l| {
+                    l.split('\t').next().is_some_and(|f| {
+                        f.contains(&format!(" {pat}")) || f.contains(&format!(":{pat}"))
+                    })
+                }) {
+                    // The call's own return address is the 8 bytes -fstack-usage leaves out.
+                    let host: u64 = line.split('\t').nth(1).unwrap().parse::<u64>().unwrap() + 8;
+                    measured += 1;
+                    assert!(
+                        host <= per * words * 8,
+                        "{} {flags:?}: {name}'s frame is {host} B, over {per} times its {} counted",
+                        file.display(),
+                        words * 8
+                    );
+                }
+            }
+        }
+    }
+    assert!(measured >= files.len(), "measured {measured} frames");
 }

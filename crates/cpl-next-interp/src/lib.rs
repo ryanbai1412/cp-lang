@@ -80,7 +80,7 @@ struct Machine<'a> {
 }
 type R<T> = Result<T, Trap>;
 
-/// A run past the depth cap (16 KB of host stack a call, 128 calls at least): no run to compare.
+/// A run past the depth cap (`Limits::oracle_depth`): no run to compare.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TooDeep;
 
@@ -96,7 +96,7 @@ pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome,
         at: 0,
         cur: 0,
         room: Room::new(p, input.limits),
-        deep: usize::try_from(input.limits.stack >> 14).map_or(usize::MAX, |d| d.max(128)),
+        deep: input.limits.oracle_depth(),
         too_deep: false,
     };
     let trap = m.call(p.main, Vec::new(), None).err().map(|t| Trap {

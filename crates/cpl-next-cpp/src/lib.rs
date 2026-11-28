@@ -4,7 +4,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::layout::{Layouts, Shape};
 use cpl_next_ir::ops;
 use cpl_next_ir::prog::{CTy, Program};
-use cpl_next_ir::run::Limits;
+use cpl_next_ir::run::{HostFailure, Limits};
 use std::collections::{HashMap, HashSet};
 
 /// Appends formatted text to a `String`.
@@ -67,29 +67,20 @@ CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
 }
 "#;
 
-/// How many times `Limits::stack` of host stack the C++ runs on: a C++ frame takes more than
-/// the words `run::Stack` charges it (about 5 times under ASan), and the count must run out first.
-const HOST_STACK: u64 = 16;
-
 /// The rest of the runtime, after the trap table `ops::cpp_trap_table` writes.
 /// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
 /// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
 /// call's words back as it leaves.
 const RUNTIME: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
 static uint64_t cpl_sp = 0;
+static int cpl_host_got = 0;
 struct cpl_frame { uint64_t was; ~cpl_frame() { cpl_sp = was; } };
 static char cpl_altstack[1 << 16];
 __attribute__((no_sanitize_address)) static void cpl_segv(int) {
-    // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`), by hand.
-    const char* code = cpl_faults[CPL_STACK_EXHAUSTED][0];
-    const char* msg = cpl_faults[CPL_STACK_EXHAUSTED][1];
-    cpl_tput("trap: ", 6); cpl_tput(code, strlen(code)); cpl_tput(": line ", 7);
-    char d[12]; int n = 0;
-    for (int v = cpl_at; v || !n; v /= 10) d[n++] = (char)('0' + v % 10);
-    while (n) cpl_tput(&d[--n], 1);
-    cpl_tput(": ", 2); cpl_tput(msg, strlen(msg)); cpl_tput("\n", 1);
+    // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`).
+    cpl_tput(CPL_HOST_OVERFLOW[cpl_host_got], strlen(CPL_HOST_OVERFLOW[cpl_host_got]));
     cpl_tflush();
-    _exit(3);
+    _exit(CPL_HOST_OVERFLOW_EXIT);
 }
 #ifdef __SANITIZE_ADDRESS__
 extern "C" const char* __asan_default_options() { return "handle_segv=0:handle_sigbus=0:use_sigaltstack=0"; }
@@ -105,10 +96,33 @@ static void cpl_guard_stack() {
 /// The runtime's storage and input, after the rows `ops::cpp_runtime` writes.
 fn runtime(limits: &Limits) -> String {
     let (table, rows, rand) = (ops::cpp_trap_table(), ops::cpp_runtime(), ops::cpp_rand());
+    let refused = HostFailure::Refused;
+    let host = |asan: bool| {
+        let (tries, wanted) = (limits.host_tries(asan), limits.host_stack(asan));
+        let lines: Vec<String> = (tries.iter())
+            .map(|&got| format!("{:?}", HostFailure::overflow_line(got, wanted) + "\n"))
+            .collect();
+        let sizes: Vec<String> = tries.iter().map(|n| format!("{n}ULL")).collect();
+        format!(
+            "static const int CPL_HOST_TRIED = {};\nstatic const uint64_t CPL_HOST_TRIES[] = {{{}}};\n\
+             static const char* const CPL_HOST_OVERFLOW[] = {{{}}};\n",
+            tries.len(),
+            sizes.join(", "),
+            lines.join(", ")
+        )
+    };
     let memory = format!(
-        "static const int64_t CPL_MEMORY = {}LL;\nstatic const uint64_t CPL_STACK_ROOM = {}ULL;\n",
+        "static const int64_t CPL_MEMORY = {}LL;\nstatic const uint64_t CPL_STACK_ROOM = {}ULL;\n\
+         #ifdef __SANITIZE_ADDRESS__\n{}#else\n{}#endif\n\
+         static const char* const CPL_HOST_REFUSED = {:?}; static const int CPL_HOST_REFUSED_EXIT = {};\n\
+         static const int CPL_HOST_OVERFLOW_EXIT = {};\n",
         limits.memory,
-        limits.stack_words()
+        limits.stack_words(),
+        host(true),
+        host(false),
+        format!("{}: {} MB\n", refused.line(), limits.stack >> 20),
+        refused.exit(),
+        HostFailure::Overflow.exit()
     );
     format!("{RUNTIME_HEAD}{memory}{table}{rand}{RUNTIME}{rows}{RUNTIME_STORAGE}")
 }
@@ -366,15 +380,13 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         put_line!(s, "}}");
     }
     // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a
-    // thread with `HOST_STACK` times as much host stack, halving while the host refuses it, so
-    // the count, not the host, says when.
+    // thread with `Limits::host_stack` of host stack, so the count, not the host, says when; a
+    // machine that will not give it, or a run that outgrows it anyway, is a `HostFailure`.
     let base = stack.base();
     put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {base}ULL; f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
     put_line!(
         s,
-        "int main() {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    for (size_t n = (size_t){}ULL; ; n /= 2) {{\n        pthread_attr_setstacksize(&a, n);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) break;\n        if (n <= (size_t){}ULL) {{ cpl_main(nullptr); return 0; }}\n    }}\n    pthread_join(t, nullptr); return 0; }}",
-        limits.stack.saturating_mul(HOST_STACK),
-        limits.stack
+        "int main() {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{\n        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }}\n    }}\n    fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
     );
     s
 }
@@ -975,6 +987,7 @@ pub const GLUE: &[&str] = &[
     "cpl_altstack",
     "__asan_default_options",
     "cpl_guard_stack",
+    "cpl_host_got",
     "cpl_sp",
     "cpl_frame",
     "cpl_body",

@@ -3,7 +3,7 @@
 use cpl_next::facade::{Program, Session, Snapshot, Verdict, World};
 use cpl_next::Form;
 use cpl_next_ir::build::Judge;
-use cpl_next_ir::run::Limits;
+use cpl_next_ir::run::{HostFailure, Limits};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -24,11 +24,13 @@ pub fn on_run_stack<T: Send>(limits: Limits, f: impl FnOnce() -> T + Send) -> T 
         match spawned {
             Ok(t) => t.join().unwrap_or_else(|_| std::process::exit(101)),
             Err(e) => {
+                let refused = HostFailure::Refused;
                 eprintln!(
-                    "cpl-next: this machine will not give the run the judge's {} MB stack: {e}",
+                    "cpl-next: {}: {} MB: {e}",
+                    refused.line(),
                     limits.stack >> 20
                 );
-                std::process::exit(2);
+                std::process::exit(refused.exit());
             }
         }
     })
