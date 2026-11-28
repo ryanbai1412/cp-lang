@@ -581,7 +581,9 @@ impl Cx<'_> {
         let diagnosed = self.errors.len();
         let (args, d) = match (lo, hi) {
             (Some(lo), Some(hi)) => {
-                let first = self.expr(lo, Some(&Ty::Int));
+                // `lo` types itself: an integer is `Int` as it is, and a cut or a position
+                // (`(if c: a else: b)..hi`) is not held to `Int` through its branches.
+                let first = self.expr(lo, None);
                 let first = match self.whole_of(want) {
                     Some(d @ Ty::Dom(_))
                         if step.is_none() && self.shallow(&first.ty) == Ty::Int =>
