@@ -310,6 +310,12 @@ class DebtRatchetTest(unittest.TestCase):
             self._write(root, "crates/cpl-next-decls/src/views.rs",
                         "pub trait Checked {\n    fn domain(&self, f: FnId) -> u32;\n}\n")
             self.assertEqual(dr.link_reads_check(root), [])
+            # A view method handing link the checker's messages themselves is a read, however few.
+            self._write(root, "crates/cpl-next-ir/src/msg.rs", "pub struct Msg(Vec<u8>);\npub struct FnId(u32);\n")
+            self._write(root, "crates/cpl-next-decls/src/views.rs",
+                        "pub trait Checked {\n    fn deferred(&self, f: FnId) -> &[Msg];\n}\n")
+            self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-ir/src/msg.rs: link's Inputs reaches "
+                                                         "Msg via Inputs -> Checked -> Msg"])
 
     def test_link_reads_check_resolves_a_name_in_the_crates_link_reaches(self) -> None:
         with tempfile.TemporaryDirectory() as d:
