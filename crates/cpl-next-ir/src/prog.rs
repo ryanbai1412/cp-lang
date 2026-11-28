@@ -67,6 +67,8 @@ pub struct Program {
     /// The sites of the user's file a trap can name, once each: origin `o` is `origins[o - 1]`,
     /// and 0 is none (`Func::origins`).
     pub origins: Vec<crate::ids::SourceId>,
+    /// Each instance's hidden leading params: the domain value each is handed, and its local.
+    pub hidden: Vec<Vec<(crate::whole::DomValue, usize)>>,
     pub errors: Vec<Msg>,
 }
 impl Program {

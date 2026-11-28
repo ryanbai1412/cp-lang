@@ -299,11 +299,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         sums: l.sums,
         shares: HashMap::new(),
         origins: Vec::new(),
+        hidden: Vec::new(),
         errors: l.errors,
     };
     number_origins(&mut p);
     if p.errors.is_empty() {
-        thread_values(&mut p, c);
+        thread_values(&mut p, c, events);
     }
     if p.errors.is_empty() {
         check_finite(&mut p);
@@ -1207,27 +1208,9 @@ fn check_finite(p: &mut Program) {
 /// A function that needs the size of a domain it did not declare gets a hidden
 /// leading parameter for it; a closure captures it when it is made. Which
 /// functions need which is a whole-program question, so the link step answers it.
-fn thread_values(p: &mut Program, c: &dyn Checked) {
-    use cpl_next_ir::whole::VarRef;
+fn thread_values(p: &mut Program, c: &dyn Checked, events: bool) {
     let n = p.insts.len();
-    // Where an instance can read a domain's value without being handed it.
-    let own = |key: &FuncKey, v: DomValue| -> Option<Place> {
-        let (DomValue::Len(d) | DomValue::Lo(d)) = v;
-        let dom = c.domain(d);
-        let var = match v {
-            DomValue::Len(_) => dom.len,
-            DomValue::Lo(_) => dom.lo,
-        };
-        match (var, key, dom.owner) {
-            (VarRef::Global(g), FuncKey::Main | FuncKey::Case, None) => Some(Place::Global(g)),
-            // A top-level domain of the file is one shared variable. One inside a block is not: a loop makes a new one.
-            (VarRef::Global(g), _, None) if c.global(GlobalId(g)).is_some_and(|x| x.top) => {
-                Some(Place::Global(g))
-            }
-            (VarRef::Local(l), FuncKey::Decl(k), Some(o)) if *k == o => Some(Place::Local(l)),
-            _ => None,
-        }
-    };
+    let own = |key: &FuncKey, v: DomValue| own_place(c, key, v);
     fn uses(
         b: &[Stmt<CTy>],
         doms: &mut BTreeSet<DomValue>,
@@ -1324,6 +1307,13 @@ fn thread_values(p: &mut Program, c: &dyn Checked) {
         uses(&p.insts[i].body, &mut direct[i], &mut calls[i], p, &mut b);
         bad = bad.or(b.then_some(i));
     }
+    if events {
+        let shown = events::shown_by(p, c);
+        calls
+            .iter_mut()
+            .zip(shown)
+            .for_each(|(js, ev)| js.extend(ev));
+    }
     if let Some(i) = bad {
         let func = p.insts[i].shown.clone();
         p.errors
@@ -1369,127 +1359,12 @@ fn thread_values(p: &mut Program, c: &dyn Checked) {
         f.n_captures += hs.len();
         hidden.push(hs);
     }
-    struct Rw<'a> {
-        hidden: &'a [Vec<(DomValue, usize)>],
-        index: &'a HashMap<InstKey, usize>,
-        me: usize,
-        own: &'a dyn Fn(DomValue) -> Option<Place>,
-        /// Set when a size is asked for and neither handed in nor declared here.
-        no_source: std::cell::Cell<bool>,
-    }
-    impl Rw<'_> {
-        fn size(&self, d: DomValue) -> Expr<CTy> {
-            let place = match self.hidden[self.me].iter().find(|(x, _)| *x == d) {
-                Some((_, l)) => Some(Place::Local(*l)),
-                None => (self.own)(d),
-            };
-            let kind = place.map(EK::Copy).unwrap_or_else(|| {
-                self.no_source.set(true);
-                EK::Int(0)
-            });
-            Expr {
-                site: 0,
-                kind,
-                ty: CTy::Int,
-            }
-        }
-        fn handed(&self, j: usize) -> Vec<Expr<CTy>> {
-            self.hidden[j].iter().map(|(d, _)| self.size(*d)).collect()
-        }
-        fn ex(&self, e: &mut Expr<CTy>) {
-            let ty = e.ty.clone();
-            match &mut e.kind {
-                EK::DomLen(CTy::Dom(d)) => *e = self.size(DomValue::Len(DomId(*d))),
-                EK::DomLo(CTy::Dom(d)) => *e = self.size(DomValue::Lo(DomId(*d))),
-                // A type that is not a domain is its own integers.
-                EK::DomLo(_) => e.kind = EK::Int(0),
-                EK::MakeStruct(xs) => xs.iter_mut().for_each(|x| self.ex(x)),
-                EK::MakeClosure(xs) => {
-                    xs.iter_mut().for_each(|x| self.ex(x));
-                    if let CTy::Clo(k) = &ty {
-                        let mut all = self.handed(self.index[&**k]);
-                        all.append(xs);
-                        *xs = all;
-                    }
-                }
-                EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.ex(x),
-                EK::Intr(_, args, _) => args.iter_mut().for_each(|a| {
-                    if let Arg::Value(v) = a {
-                        self.ex(v)
-                    }
-                }),
-                EK::Call(t, args, _) => {
-                    args.iter_mut().for_each(|a| {
-                        if let Arg::Value(v) = a {
-                            self.ex(v)
-                        }
-                    });
-                    if let Target::Inst(j) = t {
-                        let mut all: Vec<Arg<CTy>> =
-                            self.handed(*j).into_iter().map(Arg::Value).collect();
-                        all.append(args);
-                        *args = all;
-                    }
-                }
-                EK::CallValue(c, args, _) => {
-                    self.ex(c);
-                    args.iter_mut().for_each(|a| {
-                        if let Arg::Value(v) = a {
-                            self.ex(v)
-                        }
-                    });
-                }
-                _ => {}
-            }
-        }
-        fn block(&self, b: &mut [Stmt<CTy>]) {
-            for s in b {
-                match s {
-                    Stmt::Let(_, e)
-                    | Stmt::Assign(_, e)
-                    | Stmt::Expr(e)
-                    | Stmt::Return(Some(e)) => self.ex(e),
-                    Stmt::Check { cond, .. } => self.ex(cond),
-                    Stmt::If(c, a, b2) => {
-                        self.ex(c);
-                        self.block(a);
-                        self.block(b2);
-                    }
-                    Stmt::Loop(a, b2, _) => {
-                        self.block(a);
-                        self.block(b2);
-                    }
-                    Stmt::Switch(c, arms) => {
-                        self.ex(c);
-                        arms.iter_mut().for_each(|a| self.block(a));
-                    }
-                    Stmt::Yield(e) => self.ex(e),
-                    Stmt::Region {
-                        target, args, body, ..
-                    } => {
-                        args.iter_mut().for_each(|a| {
-                            if let Arg::Value(v) = a {
-                                self.ex(v)
-                            }
-                        });
-                        if let Target::Inst(j) = target {
-                            let mut all: Vec<Arg<CTy>> =
-                                self.handed(*j).into_iter().map(Arg::Value).collect();
-                            all.append(args);
-                            *args = all;
-                        }
-                        self.block(body);
-                    }
-                    _ => {}
-                }
-            }
-        }
-    }
+    p.hidden = hidden;
     for i in 0..n {
         let key = p.insts[i].key.clone();
         let own_place = |v| own(&key, v);
         let rw = Rw {
-            hidden: &hidden,
+            hidden: &p.hidden,
             index: &p.index,
             me: i,
             own: &own_place,
@@ -1501,6 +1376,179 @@ fn thread_values(p: &mut Program, c: &dyn Checked) {
         if rw.no_source.get() {
             p.errors.push(Msg::internal(
                 "a domain's size is used in a fn that neither declares it nor is handed it",
+            ));
+        }
+    }
+}
+
+/// Where instance `key` can read a domain's value without being handed it.
+fn own_place(c: &dyn Checked, key: &FuncKey, v: DomValue) -> Option<Place> {
+    use cpl_next_ir::whole::VarRef;
+    let (DomValue::Len(d) | DomValue::Lo(d)) = v;
+    let dom = c.domain(d);
+    let var = match v {
+        DomValue::Len(_) => dom.len,
+        DomValue::Lo(_) => dom.lo,
+    };
+    match (var, key, dom.owner) {
+        (VarRef::Global(g), FuncKey::Main | FuncKey::Case, None) => Some(Place::Global(g)),
+        // A top-level domain of the file is one shared variable. One inside a block is not: a loop makes a new one.
+        (VarRef::Global(g), _, None) if c.global(GlobalId(g)).is_some_and(|x| x.top) => {
+            Some(Place::Global(g))
+        }
+        (VarRef::Local(l), FuncKey::Decl(k), Some(o)) if *k == o => Some(Place::Local(l)),
+        _ => None,
+    }
+}
+
+struct Rw<'a> {
+    hidden: &'a [Vec<(DomValue, usize)>],
+    index: &'a HashMap<InstKey, usize>,
+    me: usize,
+    own: &'a dyn Fn(DomValue) -> Option<Place>,
+    /// Set when a size is asked for and neither handed in nor declared here.
+    no_source: std::cell::Cell<bool>,
+}
+impl Rw<'_> {
+    fn size(&self, d: DomValue) -> Expr<CTy> {
+        let place = match self.hidden[self.me].iter().find(|(x, _)| *x == d) {
+            Some((_, l)) => Some(Place::Local(*l)),
+            None => (self.own)(d),
+        };
+        let kind = place.map(EK::Copy).unwrap_or_else(|| {
+            self.no_source.set(true);
+            EK::Int(0)
+        });
+        Expr {
+            site: 0,
+            kind,
+            ty: CTy::Int,
+        }
+    }
+    fn handed(&self, j: usize) -> Vec<Expr<CTy>> {
+        self.hidden[j].iter().map(|(d, _)| self.size(*d)).collect()
+    }
+    fn ex(&self, e: &mut Expr<CTy>) {
+        let ty = e.ty.clone();
+        match &mut e.kind {
+            EK::DomLen(CTy::Dom(d)) => *e = self.size(DomValue::Len(DomId(*d))),
+            EK::DomLo(CTy::Dom(d)) => *e = self.size(DomValue::Lo(DomId(*d))),
+            // A type that is not a domain is its own integers.
+            EK::DomLo(_) => e.kind = EK::Int(0),
+            EK::MakeStruct(xs) => xs.iter_mut().for_each(|x| self.ex(x)),
+            EK::MakeClosure(xs) => {
+                xs.iter_mut().for_each(|x| self.ex(x));
+                if let CTy::Clo(k) = &ty {
+                    let mut all = self.handed(self.index[&**k]);
+                    all.append(xs);
+                    *xs = all;
+                }
+            }
+            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.ex(x),
+            EK::Intr(_, args, _) => args.iter_mut().for_each(|a| {
+                if let Arg::Value(v) = a {
+                    self.ex(v)
+                }
+            }),
+            EK::Call(t, args, _) => {
+                args.iter_mut().for_each(|a| {
+                    if let Arg::Value(v) = a {
+                        self.ex(v)
+                    }
+                });
+                if let Target::Inst(j) = t {
+                    let mut all: Vec<Arg<CTy>> =
+                        self.handed(*j).into_iter().map(Arg::Value).collect();
+                    all.append(args);
+                    *args = all;
+                }
+            }
+            EK::CallValue(c, args, _) => {
+                self.ex(c);
+                args.iter_mut().for_each(|a| {
+                    if let Arg::Value(v) = a {
+                        self.ex(v)
+                    }
+                });
+            }
+            _ => {}
+        }
+    }
+    /// Only the calls in event points'.
+    fn events(&self, b: &mut [Stmt<CTy>]) {
+        for s in b {
+            match s {
+                Stmt::Event(ev) => ev.vals.iter_mut().for_each(|x| self.ex(x)),
+                Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
+                    self.events(a);
+                    self.events(b2);
+                }
+                Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| self.events(a)),
+                Stmt::Region { body, .. } => self.events(body),
+                _ => {}
+            }
+        }
+    }
+    fn block(&self, b: &mut [Stmt<CTy>]) {
+        for s in b {
+            match s {
+                Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
+                    self.ex(e)
+                }
+                Stmt::Check { cond, .. } => self.ex(cond),
+                Stmt::If(c, a, b2) => {
+                    self.ex(c);
+                    self.block(a);
+                    self.block(b2);
+                }
+                Stmt::Loop(a, b2, _) => {
+                    self.block(a);
+                    self.block(b2);
+                }
+                Stmt::Switch(c, arms) => {
+                    self.ex(c);
+                    arms.iter_mut().for_each(|a| self.block(a));
+                }
+                Stmt::Yield(e) => self.ex(e),
+                Stmt::Region {
+                    target, args, body, ..
+                } => {
+                    args.iter_mut().for_each(|a| {
+                        if let Arg::Value(v) = a {
+                            self.ex(v)
+                        }
+                    });
+                    if let Target::Inst(j) = target {
+                        let mut all: Vec<Arg<CTy>> =
+                            self.handed(*j).into_iter().map(Arg::Value).collect();
+                        all.append(args);
+                        *args = all;
+                    }
+                    self.block(body);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Hands each event call `events::add_events` placed the domain sizes its instance takes, as
+/// `thread_values` hands every other call.
+pub(crate) fn hand_events(p: &mut Program, c: &dyn Checked) {
+    for i in 0..p.insts.len() {
+        let key = p.insts[i].key.clone();
+        let own_place = |v| own_place(c, &key, v);
+        let rw = Rw {
+            hidden: &p.hidden,
+            index: &p.index,
+            me: i,
+            own: &own_place,
+            no_source: std::cell::Cell::new(false),
+        };
+        rw.events(&mut p.insts[i].body);
+        if rw.no_source.get() {
+            p.errors.push(Msg::internal(
+                "a domain's size an event shows is used in a fn that neither declares it nor is handed it",
             ));
         }
     }
