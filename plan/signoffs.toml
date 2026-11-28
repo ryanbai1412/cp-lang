@@ -285,3 +285,8 @@ branch = "lane-j-check"
 count = 583
 why = "F7 on lane-j-check, which merges into main per the 14:45 freeze; signed_by coordinator 14:23 PST 11-28"
 
+[[frozen]]
+patch_id = "0913fa34bc838fbf9a392d7637e105082a62ced6"
+sha = "c1c9e9663"
+why = "cpl-facade's Layer moves to cpl-contract and is re-exported, lining up cpl-next's diagnostics signature (next_facade_split 37->35); net -15 in cpl-facade; matched by patch id (sha is the pre-amend commit); signed_by coordinator 14:56 PST 11-28"
+
