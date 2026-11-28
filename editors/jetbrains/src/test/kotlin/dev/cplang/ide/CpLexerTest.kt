@@ -29,9 +29,9 @@ class CpLexerTest {
 
     @Test
     fun `the keywords are the compiler's`() {
-        val token = File(repo, "crates/cpl-syntax/src/token.rs").readText()
-        val body = token.substringAfter("pub fn keyword(text: &str)").substringBefore("_ => return")
-        val compiler = Regex("\"([a-z]+)\" =>").findAll(body).map { it.groupValues[1] }.toSortedSet()
+        val grammar = File(repo, "crates/cpl-next-syntax/src/grammar.rs").readText()
+        val body = grammar.substringAfter("pub const KEYWORD_KINDS").substringBefore("];")
+        val compiler = Regex("\\(\"([a-z]+)\",").findAll(body).map { it.groupValues[1] }.toSortedSet()
         assertTrue("found the keywords", compiler.size > 20)
         for (word in compiler) {
             val token = if (word == "true" || word == "false") CpTokens.named("LITERAL") else CpTokens.named("KEYWORD")
