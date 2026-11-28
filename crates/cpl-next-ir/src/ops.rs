@@ -13,8 +13,8 @@ use cpl_prim::Prim;
 
 mod rules;
 pub use rules::{
-    abs, char_of, cpp as cpp_runtime, i128_of, int_token, i128_of_u64, int_of_i128, int_of_u64, neg,
-    storage_size, u64_of_i128, wabs, wneg,
+    abs, char_of, cpp as cpp_runtime, i128_of, i128_of_u64, int_of_i128, int_of_u64, int_token,
+    neg, stack_enter, storage_size, u64_of_i128, wabs, wneg,
 };
 
 /// Every way a run can fail, one row each, with the code it carries and its message.

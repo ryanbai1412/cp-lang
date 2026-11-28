@@ -66,11 +66,9 @@ pub fn build(cpp: &[u8], flags: &[&str]) -> Result<(PathBuf, String), String> {
     EVICTED.call_once(|| evict(&cache, MAX_BYTES));
     if binary.exists() && std::fs::read(&source).is_ok_and(|kept| kept == cpp) {
         if let Ok(warnings) = std::fs::read_to_string(&said) {
-            // A hit marks the build used, so eviction keeps it.
-            let _ = std::fs::File::options()
-                .append(true)
-                .open(&binary)
-                .and_then(|f| f.set_modified(SystemTime::now()));
+            // A hit marks the build used, so eviction keeps it. Opened read-only: a writable
+            // descriptor another thread's fork inherits makes its exec fail (ETXTBSY).
+            let _ = std::fs::File::open(&binary).and_then(|f| f.set_modified(SystemTime::now()));
             return Ok((binary, warnings));
         }
     }

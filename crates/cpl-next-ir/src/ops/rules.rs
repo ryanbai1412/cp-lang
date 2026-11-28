@@ -192,6 +192,8 @@ kernels! {
          if (past && t[0] == '+') cpl_fail(CPL_BAD_INT_TOKEN); \
          if (past) cpl_trap(cpl_faults[CPL_INT_PAST_INT][0], (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
          return t[0] == '-' ? -(int64_t)v : (int64_t)v;"
+    stack_words(at: u64, cost: u64, room: u64) -> u64 { let _ = room; Ok(at + cost) }
+        "(void)room; return at + cost;"
 }
 
 rows! {
@@ -283,6 +285,9 @@ rows! {
     u64_of_i128(a: i128) -> u64 [a < 0 => Overflow, a > WIDE_U64_LAST => Overflow] u64_of_wide;
     /// The `Int` an input token spells: past `Int` is out of the contract (R10.2.6), not a bad token.
     int_token(t: Tok) -> i64 [] int_token;
+    /// The stack's words once a call taking `cost` enters at `at`, of the `room` a run has
+    /// (`Limits::stack_words`): past it the stack runs out (R0601).
+    stack_enter(at: u64, cost: u64, room: u64) -> u64 [at + cost > room => StackExhausted] stack_words;
 }
 
 fn cpp_fn(s: &mut String, name: &str, params: &[(&str, &str)], ret: &str, body: &str) {

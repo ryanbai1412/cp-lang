@@ -9660,7 +9660,34 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 702. (reserved, B: B: gen is ordinary std: Random by type, Gen by value)
 
-## 703. (reserved, F: the C++ and the engine charge every call, an inlined one too, from one Layouts cost)
+## 703. The C++ and the engine charge every call, an inlined one too, from one Layouts cost (compiler, 2026-11-28)
+
+- **Decision.** A call takes `Layouts::call_words` of the run's stack: its frame words and 2
+  for its return. Every backend charges it through the `ops::stack_enter` row against
+  `Limits::stack_words`. The engine charges a call it inlines too (`Stack::fits` at the inlined
+  entry; a real call made inside inlined code charges past them, `Stack::enter_past`). The C++
+  writes each fn's cost as a constant and keeps the words running in `cpl_sp`, with one add and
+  compare on entry and one restore on return. Its `main` runs on a thread of 16 times
+  `Limits::stack` (halving while the host refuses it), so the count, not the host, runs out
+  first, under ASan too. Under ASan a trap is an ordinary call (`CPL_NORETURN`), since ASan
+  warns on stderr before a noreturn call on a stack past 64 MB.
+- **Why.** "vm and c++ has to agree": both trapped R0601, but at different calls. The C++
+  ran out of host stack (ASan's frames are several times the count's), and the engine left
+  out the calls it had inlined. The same charge in both now gives the same call.
+- **The oracle.** The reference interpreter charges the same row and traps R0601 at the same
+  call wherever it reaches it. It has no frame stack of its own: it is for tests only
+  (decision 20), and a second frame stack would make it a second engine, not an independent
+  check. Its CP calls nest on the host stack, so it gives no run past `limits.stack >> 14`
+  calls (16 KB of host stack a call, 128 at least; measured 5.5 KB for `f(k) = 1 + f(k - 1)`,
+  the rest for deeper expressions), checked after the counted entry. Such a case is too-deep,
+  a counted id set (`next_oracle_too_deep`) and never a pass. Reaching the shared count
+  instead would take about 5.8 GB of host stack at 64 MB, each worker. Deep runs are checked
+  against a value worked out outside every backend: the deepest `f(n)` at 64 MB gives n on
+  the engine and the C++, and R0601 one call past it.
+- **Cost.** Per call: one add and compare on entry, one restore on return. The engine is
+  within noise (fib(35) 2615 to 2624 ms; apio07p1, depth 1e5, 2548 to 2560 ms). The C++
+  shows it only on deep recursion: apio07p1 at depth 1e5 went from 51.5 to 55.3 ms (+7%,
+  median of 25), and fib(35) stayed at 42 ms.
 
 ## 704. (reserved, E: a bare call to a trait member picks its candidate as a method call does)
 

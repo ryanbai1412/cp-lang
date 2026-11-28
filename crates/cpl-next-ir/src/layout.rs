@@ -53,6 +53,11 @@ impl Layouts {
         }
         n
     }
+    /// The words a call of `f` takes against `Limits::stack`: its frame's, and two more, the
+    /// return address and frame link a native call keeps. Every backend charges a call this.
+    pub fn call_words(&mut self, p: &Program, f: &Func<CTy>) -> u64 {
+        self.frame_words(p, f) + 2
+    }
     pub fn of(&mut self, p: &Program, t: &CTy) -> Lay {
         if let Some(&l) = self.of.get(t) {
             return l;

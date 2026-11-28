@@ -123,3 +123,54 @@ fn a_stack_the_machine_will_not_give_is_an_error_not_a_crash() {
         said(&o)
     );
 }
+
+/// The stack's lines past `trap:`'s call stack, which only the engines keep.
+fn traced(o: &Output) -> (Option<i32>, Vec<String>) {
+    let err = String::from_utf8_lossy(&o.stderr);
+    let lines = err.lines().filter(|l| !l.starts_with("call stack: "));
+    (o.status.code(), lines.map(str::to_string).collect())
+}
+
+#[test]
+fn the_cpp_runs_out_of_stack_at_the_engines_call_under_every_build() {
+    let path = case();
+    let file = path.to_str().unwrap();
+    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let cpp = run(
+        next,
+        &[file, "--cpp", "--trace", "--judge", JUDGE],
+        "",
+        None,
+    );
+    assert!(cpp.status.success(), "{}", said(&cpp));
+    let engine = traced(&run(next, &[file, "--trace", "--judge", JUDGE], PAST, None));
+    assert!(
+        engine.0 == Some(3) && engine.1.last().is_some_and(|l| l.contains("R0601")),
+        "engine: {:?}",
+        engine.0
+    );
+    // ASan's frames are several times the count's: the host stack must still outlast it.
+    let builds: [&[&str]; 2] = [
+        &["-std=c++17", "-O2", "-w", "-pthread", "-x", "c++"],
+        &[
+            "-std=c++17",
+            "-O1",
+            "-fsanitize=address,undefined",
+            "-w",
+            "-pthread",
+            "-x",
+            "c++",
+        ],
+    ];
+    for flags in builds {
+        let (bin, _) = cxx::build(&cpp.stdout, flags).expect("g++ builds it");
+        let got = traced(&run(bin.to_str().unwrap(), &[], PAST, None));
+        assert!(
+            got == engine,
+            "{flags:?}: {:?}, {} lines against the engine's {}",
+            got.0,
+            got.1.len(),
+            engine.1.len()
+        );
+    }
+}

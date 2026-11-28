@@ -135,6 +135,11 @@ pub(crate) enum Op {
     At {
         origin: u32,
     },
+    /// The inlined calls running take `words` above this frame: the stack check their calls
+    /// would make (`Stack::fits`).
+    Fits {
+        words: u64,
+    },
     /// A call's origin starts running: `save` keeps the origin to go back to after it.
     Enter {
         origin: u32,
@@ -346,6 +351,8 @@ pub(crate) struct CallCode {
     pub origin: u32,
     pub args: Vec<ArgCode>,
     pub d: Reg,
+    /// The words of the inlined calls it is made from inside (`Stack::enter_past`).
+    pub inlined: u64,
 }
 pub(crate) struct FnCode {
     pub block: u32,
@@ -482,6 +489,7 @@ pub(crate) fn compile(p: &Program, funcs: &[Func<CTy>]) -> Code {
             ret: 0,
             exits: None,
             inlining: vec![i],
+            inlined: 0,
             chain: 0,
             marks: vec![(0, 0)],
             lending: None,
@@ -537,6 +545,8 @@ struct Fc<'a> {
     exits: Option<Vec<usize>>,
     /// The fns being compiled, the outermost first: none is inlined into itself.
     inlining: Vec<usize>,
+    /// The words the inlined calls being compiled take, as calls (`Stack::enter_past`).
+    inlined: u64,
     /// The chain of inlined calls being compiled (`Code::chains`), and where `ops` enters each.
     chain: u32,
     marks: Vec<(u32, u32)>,
@@ -1136,6 +1146,7 @@ impl Fc<'_> {
             origin,
             args: codes,
             d,
+            inlined: self.inlined,
         });
         c
     }
@@ -1557,6 +1568,11 @@ impl<'a> Fc<'a> {
         };
         let save = self.temp(1);
         self.ops.push(Op::Enter { origin, save });
+        let words = self.c.stack.words(f);
+        self.inlined += words;
+        self.ops.push(Op::Fits {
+            words: self.inlined,
+        });
         let funcs: &'a [Func<CTy>] = self.funcs;
         let g = &funcs[f];
         let base = self.temp(self.c.funcs[f].locals);
@@ -1636,6 +1652,7 @@ impl<'a> Fc<'a> {
         self.block(&g.body);
         let lending = self.lending.take();
         self.inlining.pop();
+        self.inlined -= words;
         self.chain = outer;
         self.marks.push((self.ops.len() as u32, outer));
         self.loops = loops;

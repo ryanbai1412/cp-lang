@@ -443,7 +443,7 @@ impl M<'_> {
     /// makes, to its end: one loop over `acts`, so a CP call costs the host stack nothing and
     /// R0601 (`Stack::enter`) is what runs out.
     fn run_fn(&mut self, f: u32, fp: usize) -> R<()> {
-        self.enter_fn(f, fp, None)?;
+        self.enter_fn(f, 0, fp, None)?;
         while let Some(&Act { b, mut pc, fr, .. }) = self.acts.last() {
             let i = self.acts.len() - 1;
             let ran = self.run_block(b, fr, &mut pc);
@@ -464,12 +464,13 @@ impl M<'_> {
         Ok(())
     }
     /// Fn `f`'s frame at `fp`, its parameters already in place, and its body next to run.
-    fn enter_fn(&mut self, f: u32, fp: usize, region: Option<RegionAt>) -> R<()> {
+    fn enter_fn(&mut self, f: u32, inlined: u64, fp: usize, region: Option<RegionAt>) -> R<()> {
         self.step()?;
         let fc = &self.c.funcs[f as usize];
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
         let end = fp + fc.frame as usize;
-        self.room.enter(f as usize, self.frames.len())?;
+        self.room
+            .enter_past(f as usize, inlined, self.frames.len())?;
         if self.stack.len() < end {
             self.stack.resize(end.max(self.stack.len() * 2), 0);
         }
@@ -620,7 +621,7 @@ impl M<'_> {
                 }
             }
         }
-        self.enter_fn(cc.f, top, region)
+        self.enter_fn(cc.f, cc.inlined, top, region)
     }
     /// Call `c` from frame `fr` ended, its frame at `top`: lent values back, and its result
     /// unless it ran a region.
@@ -802,6 +803,7 @@ impl M<'_> {
                 }
                 Op::At { origin } => self.at = origin,
                 Op::Enter { origin, save } => self.stack[r(save)] = u64::from(self.enter(origin)),
+                Op::Fits { words } => self.room.fits(words, self.frames.len())?,
                 Op::Call { c: k } => {
                     self.call(k, fr, None)?;
                     return Ok(None);
@@ -1062,6 +1064,7 @@ mod tests {
                 | Op::Text { .. }
                 | Op::At { .. }
                 | Op::Enter { .. }
+                | Op::Fits { .. }
                 | Op::Call { .. }
                 | Op::Region { .. }
                 | Op::Yield { .. }
@@ -1136,7 +1139,7 @@ mod tests {
         }
         let _typed: [fn(&Op) -> bool; 2] = [plumbing, not_an_op];
         let (plumbing, fail) = (named("plumbing"), named("not_an_op"));
-        assert_eq!((plumbing.len(), fail.len()), (33, 1), "read the matches");
+        assert_eq!((plumbing.len(), fail.len()), (34, 1), "read the matches");
         let variants = variants();
         assert!(variants.len() > 30, "found the Op enum: {variants:?}");
         for v in &variants {
