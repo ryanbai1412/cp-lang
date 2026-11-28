@@ -33,6 +33,17 @@ unhealthy() {  # $1 = the failure's first line; empty for a real conflict
 
 key() { echo "target/lane-queue/${1//\//-}.log"; }
 
+# True when $1's commits cherry-pick onto lane-j-check alone; leaves HEAD where it was.
+picks() {
+    local at ok=1
+    at=$(git rev-parse HEAD)
+    git checkout -q --detach origin/lane-j-check &&
+        git cherry-pick --empty=drop $(git rev-list --reverse --no-merges "origin/lane-j-check..$1") >/dev/null 2>&1 && ok=0
+    git cherry-pick --abort >/dev/null 2>&1
+    git checkout -q --force --detach "$at"
+    return $ok
+}
+
 # Cherry-picks each branch's commits onto lane-j-check in turn; BUILT gets the branches that
 # brought commits, TIP each one's tip in the batch.
 declare -A TIP
@@ -53,8 +64,13 @@ build() {
         if ! git cherry-pick --empty=drop $(git rev-list --reverse --no-merges "origin/lane-j-check..$head") >"$out" 2>&1; then
             git cherry-pick --abort >/dev/null 2>&1
             git reset -q --hard "$before"
+            # One that conflicts only with the batch before it waits for the batch, not for its owner.
+            if [ ${#BUILT[@]} -gt 0 ] && picks "$head"; then
+                log "$b ($head): conflicts with the batch before it, not with lane-j-check; taken again next pass"
+                continue
+            fi
             echo "$head" >"$out.head"
-            log "$b ($head): doesn't cherry-pick onto lane-j-check and the batch before it; see $out"
+            log "$b ($head): doesn't cherry-pick onto lane-j-check; see $out"
             unhealthy "$(grep -q CONFLICT "$out" 2>/dev/null || grep -m1 -E 'error|fatal' "$out" 2>/dev/null || echo "no log written to $out")"
             continue
         fi
