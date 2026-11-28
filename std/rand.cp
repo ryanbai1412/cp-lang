@@ -3,6 +3,12 @@
 //!
 //! start: `shuffle`, `Rng`, `Rng.next`
 //! example: `var a = [3, 1, 2]; shuffle(mut a); a.sorted() == [1, 2, 3]`
+use std.list.{List}
+use std.optional.{Some}
+use std.seq.{IndexedMut}
+use std.stream.{rand}
+use std.domains.{Domain}
+use std.show.{Show}
 
 use std.seq.{IndexedMut, Perm, Positional, swap_idx}
 

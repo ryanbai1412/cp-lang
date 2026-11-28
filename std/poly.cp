@@ -7,11 +7,18 @@
 //! matching `std.ntt.convolve`. Every truncated operation takes an explicit output
 //! length `n >= 0` (computing modulo `x^n`, returning length `n`; `n == 0` returns `[]`).
 use std.algebra as algebra
+use std.clone.{Clone}
 use std.math.{mod_sqrt, pow_mod, bit_ceil, ctz}
 use std.mod.{Mod}
 use std.ntt.{convolve, ntt}
 use std.range.{Len}
 use std.seq.{Indexed}
+use std.domains.{Domain}
+use std.list.{List}
+use std.ops.{Add, Div, Eq, Mul, One, Sub, Zero, max, min, Neg, FromInt}
+use std.optional.{Some}
+use std.show.{Show}
+use std.stream.{rand}
 
 /// The formal derivative `a'(x)`: coefficient `k` is `(k + 1) * a[k + 1]`. Length
 /// `max(0, a.len - 1)`, trailing zeros kept.
