@@ -9724,7 +9724,7 @@ type parameter it states, `law select(a: T, b: T) where T: Eq`, and `==`
 on an unbounded `T` is E0606, as in a default. Checking each impl's copy
 was turned down: it is an instance-time step, and laws stay never assumed.
 
-## 686. Core is deleted; record shapes live in the module `@role(record)` marks (check, 2026-11-28)
+## 701. Core is deleted; record shapes live in the module `@role(record)` marks (check, 2026-11-28)
 
 cpl-next loaded a compiler-private module, core (`crates/cpl-next/std.cp`,
 built in with `include_str!`), first, as `ModId(0)`: every std module saw
