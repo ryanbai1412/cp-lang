@@ -5698,7 +5698,9 @@ def signoffs(root: Path) -> dict:
 SIGNOFF_FIELDS = {"lane_for": {"sha": str, "lane": str, "why": str},
                   "raise": {"counter": str, "old": int, "new": int, "why": str},
                   "frozen": {"patch_id": str, "sha": str, "why": str},
-                  "budget_raise": {"crate": str, "old": int, "new": int, "why": str}}
+                  "budget_raise": {"crate": str, "old": int, "new": int, "why": str},
+                  # A `CEILINGS` counter's end on a branch: the count it stops at instead of 0.
+                  "ceiling": {"counter": str, "branch": str, "count": int, "why": str}}
 # Fields a row may add: a raise names its commit, and a time-boxed one the case ids it admits, when
 # it lapses, and the branch whose merge (after `since`) ends it (`timeboxed`).
 SIGNOFF_OPTIONAL = {"raise": {"sha": str, "patch_id": str, "ids": list, "expires": datetime.datetime,

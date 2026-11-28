@@ -1441,6 +1441,11 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertTrue(any("lacks or mistypes old" in g for g in got), got)
             self._write(root, "plan/signoffs.toml", '[[frozen]]\npatch_id = "p"\nsha = "s"\nwhy = "w"\n')
             self.assertEqual(dr.signoffs_malformed(root), [])
+            ceiling = '[[ceiling]]\ncounter = "next_x"\nbranch = "main"\ncount = 590\nwhy = "w"\n'
+            self._write(root, "plan/signoffs.toml", ceiling)
+            self.assertEqual(dr.signoffs_malformed(root), [])
+            self._write(root, "plan/signoffs.toml", ceiling.replace("590", '"590"'))
+            self.assertIn("lacks or mistypes count", dr.signoffs_malformed(root)[0])
 
     def test_a_time_boxed_raise_leaves_its_ids_out_until_it_lapses(self) -> None:
         import datetime
