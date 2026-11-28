@@ -842,7 +842,9 @@ pub fn factor(x: 1..) -> List<(Int, Int)>:
     primes.sort()
     var out = List<(Int, Int)>()
     for p in primes:
-        if not out.is_empty and out.last!.0 == p: out.last! = (p, out.last!.1 + 1)
+        if not out.is_empty and out.last!.0 == p:
+            let k = out.len - 1
+            out[k] = (p, out[k].1 + 1)
         else: out.push((p, 1))
     out
 

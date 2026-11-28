@@ -18,7 +18,7 @@
 //! Customizing a graph is a lambda over `g.out(u)`; nothing is rebuilt.
 //! Unreachable is `None`. Whole-graph algorithms need `V: Domain`.
 use std.range.{Len}
-use std.algebra.{Monoid, Semiring}
+use std.algebra.{FromOp, Monoid, Semiring}
 use std.bitset.{Bitset}
 use std.deque.{Deque}
 use std.dsu.{Dsu}
@@ -135,7 +135,7 @@ pub type EdgeArc<V, E, R> = (to: V, e: E, ..R without (u, v))
 /// `f(a)` (or `f(u, a)`), `.to` and `.e` passed through. Nothing is stored.
 pub struct Reweighted<V, E, A, W>(g: Graph<V, A>, f: A -> W)
 
-impl<V: Domain, E, A: Target<V>, W> Next<V> for Reweighted<V, E, A, W>:
+impl<V: Domain, E, A: Target<V> + (e: E, ..), W> Next<V> for Reweighted<V, E, A, W>:
     type Arc = (to: V, e: E, w: W)
 
     /// The arcs out of `u` as `(to:, e:, w: f(a))`.
@@ -1217,7 +1217,7 @@ pub struct Paths<V, W: Add, A>:
     /// order: keyed by `V`; each list in arc order; unreached vertices get `[]`
     /// traps: never
     /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let t = bfs(g, from: [V(0)]).tight(g); t[0] == [1, 2] and t[2] == [3] and t[3] == []`
-    pub fn tight<>(self, g: Next<V>) -> [V]List<A> where W: One:
+    pub fn tight<>(self, g: Next<V>) -> [V]List<A> where W: One + Eq:
         var res: [V]List<A> = []
         for u in V:
             if let du = dist[u]:
@@ -1398,7 +1398,7 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d > dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
-pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M>(
+pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M: FromOp<W>>(
     g: G,
     from: Seq<(V, W)>,
     step: M = (+),
@@ -1551,7 +1551,7 @@ pub fn bellman_ford<V, W: Add + Ord, G: WeightedNext<V, W>>(
 /// traps: never
 /// example: `domain V = 0..3; var d: [V, V]?Int = None; d[0, 1] = Some(4); d[1, 2] = Some(1); d[0, 2] = Some(7); floyd_warshall(mut d) and d[0, 2] == Some(5) and d[2, 0] == None and d[1, 1] == Some(0)`
 /// example: `domain V = 0..2; var d: [V, V]?Int = None; d[0, 1] = Some(1); d[1, 0] = Some(-3); not floyd_warshall(mut d)`
-pub fn floyd_warshall<V, W, R>(mut d: [V, V]?W, over: R = Semiring(min, +)) -> Bool:
+pub fn floyd_warshall<V, W: Eq, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> Bool:
     let add = Monoid<W>.of(over.add)
     let mul = Monoid<W>.of(over.mul)
     let one = mul.id
@@ -1590,7 +1590,7 @@ pub fn floyd_warshall<V, W, R>(mut d: [V, V]?W, over: R = Semiring(min, +)) -> B
 /// empty: `domain V = 0..0; let d: [V, V]?Int = None; d.closure() == Some(d)`
 /// traps: never
 /// example: `domain V = 0..2; var d: [V, V]?Int = None; d[0, 1] = Some(2); let c = d.closure()!; c[0, 1] == Some(2) and c[0, 0] == Some(0) and c[1, 0] == None`
-pub fn closure<V, W, R>(self: [V, V]?W, over: R = Semiring(min, +)) -> ?[V, V]?W:
+pub fn closure<V, W: Clone + Eq, A: FromOp<W>, M: FromOp<W>>(self: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> ?[V, V]?W:
     var d = self.clone()
     if floyd_warshall(mut d, over:): Some(d) else: None
 
@@ -2376,7 +2376,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, t
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 2, v: 0, w: 1), (u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; negative_cycle(Graph.directed(es))!.len == 2`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -1)]; negative_cycle(Graph.directed(es)) == None`
-pub fn negative_cycle<V, W: Add + Zero, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc>:
+pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc>:
     var dist: [V]W = W.zero
     var par: [V]?V = None
     var par_arc: [V]?G.Arc = None
@@ -2944,7 +2944,7 @@ trait ReachesUnvisited<V>:
     // O(|unvisited| + deg u). `mark` is scratch, all `None` at first, shared across calls.
     fn reach_unvisited(self, u: V, unvisited: List<V>, mut mark: [V]?V) -> (List<V>, List<V>)
 
-impl<V: Domain, G> Next<V> for Complement<V, G>:
+impl<V: Domain, G: Next<V>> Next<V> for Complement<V, G>:
     type Arc = V
 
     /// Every `v != u` that `missing.out(u)` does not reach.
@@ -3317,7 +3317,7 @@ pub fn prim<V, W: Ord + Zero>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
 /// ```
 pub fn boruvka<V, C, W>(
     cheapest: ([V]Int) -> List<?(u: V, v: V, w: W)>
-) -> (total: W, edges: List<(u: V, v: V)>) where W: Zero:
+) -> (total: W, edges: List<(u: V, v: V)>) where W: Zero + Add:
     var total = W.zero
     var edges = List<(u: V, v: V)>()
     if V.count <= 1: return (total:, edges:)
@@ -3358,7 +3358,7 @@ pub fn boruvka<V, C, W>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 1), (u: 1, v: 2, w: 1)]; arborescence(es, root: V(0)) == Some((total: 2, parent: [None, Some(2), Some(1)]))`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 1, v: 0, w: 1)]; arborescence(es, root: V(0)) == None`
-pub fn arborescence<V, E, W: Add + Sub + Zero, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
+pub fn arborescence<V, E, W: Add + Sub + Zero + Ord, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
     total: W,
     parent: [V]?E,
 ):
@@ -3463,7 +3463,7 @@ fn arb_push<W: Add + Sub + Zero>(mut h: ArbHeap<W>, a: Int):
     if h.r[a] >= 0: h.lazy[h.r[a]] += d
     h.lazy[a] = W.zero
 
-fn arb_merge<W: Add + Sub + Ord>(mut h: ArbHeap<W>, a: Int, b: Int) -> Int:
+fn arb_merge<W: Add + Sub + Ord + Zero>(mut h: ArbHeap<W>, a: Int, b: Int) -> Int:
     if a < 0: return b
     if b < 0: return a
     arb_push(mut h, a)
