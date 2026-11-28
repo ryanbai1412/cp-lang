@@ -246,9 +246,6 @@ pub fn completion(cursor: &Cursor, std: &mut StdLib, trigger: Option<char>) -> V
     items
 }
 
-/// `xs.sorted(b|`: each parameter of the open call that no argument gives
-/// yet, offered as `name:`, the named-only ones first.
-
 /// The text after `with lint(` while the cursor is inside its parentheses.
 fn lint_args(line: &str) -> Option<&str> {
     let at = line.rfind("lint(")?;
@@ -271,6 +268,8 @@ fn lint_completion(args: &str) -> Vec<Value> {
         .collect()
 }
 
+/// `xs.sorted(b|`: each parameter of the open call that no argument gives
+/// yet, offered as `name:`, the named-only ones first.
 fn argument_names(cursor: &Cursor, std: &mut StdLib, offset: usize) -> Vec<Value> {
     let text = &*cursor.analysis.text;
     let Some(item) = item_at(cursor.analysis, cursor.offset) else {
