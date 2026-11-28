@@ -331,10 +331,6 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
                 top: g.top,
             })
             .collect(),
-        program_fns: (0..d.fns.len())
-            .map(FnId)
-            .filter(|f| d.of_program(d.f(*f).module))
-            .collect(),
         ctx_impls: typed.ctx_impls.clone(),
     }
 }

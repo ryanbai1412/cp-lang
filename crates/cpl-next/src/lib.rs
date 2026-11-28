@@ -372,6 +372,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     };
     let v = inst::Inputs {
         items: d,
+        names: d,
         marks: d,
         fns,
         sums: &g.adds,
@@ -547,7 +548,7 @@ pub(crate) fn compile(
             deferred: &f.g.deferred,
             globals: &f.g.globals,
         };
-        inst::add_events(&mut prog, &answers);
+        inst::add_events(&mut prog, &f.d, &f.d, &answers);
     }
     let canon =
         inst::canonicalize(&mut prog, &cpl_next_own::expand_calls).map_err(|es| link(&es))?;
