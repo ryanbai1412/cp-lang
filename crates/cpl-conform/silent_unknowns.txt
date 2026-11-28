@@ -5,7 +5,7 @@
 241 cause:list
 3112 cause:member
 1419 cause:method-call
-6952 cause:name
+6953 cause:name
 1920 cause:operator
 206 cause:other
 438 cause:unwrap
@@ -792,6 +792,7 @@
 6 spec/conformance/core-01/and-skips-the-check-on-its-right.cp
 1 spec/conformance/core-01/coalesce-runs-its-right-side-only-when-empty.cp
 1 spec/conformance/core-01/colon-arm-writes-arrow.cp
+1 spec/conformance/core-01/comprehension-is-binds-in-its-and-chain.cp
 1 spec/conformance/core-01/elif-chain-picks-first.cp
 4 spec/conformance/core-01/elif-let-takes-coalesce.cp
 1 spec/conformance/core-01/header-binders.cp
