@@ -974,17 +974,8 @@ std-prefix/scan-sums-are-int.cp	wrong-reject	check: program:7:7: E0606: `I` does
 std-prefix/scan-walks-its-running-folds.cp	wrong-reject	check: program:7:9: E0203: `List<Int>` has no member `scan`
 std-prefix/was-prefix2-names-prefix.cp	wrong-error	wanted E0204 on line 3, got: decls: E0204: unknown type `Prefix2`
 std-prefix/word-on-strings-names-the-written-type.cp	wrong-error	wanted E0606 on line 4, got: check: program:4:9: E0201: unknown name `prefix`
-std-rand/chance-pick.cp	wrong-reject	check: std.rand: E0204: unknown trait `Indexed`
-std-rand/float-in-unit-interval.cp	wrong-reject	check: std.rand:56:9: E0405: field `Rng.s` is fixed (not `var`) and cannot be assigned
-std-rand/free-shuffle-is-a-std-body.cp	wrong-reject	check: std.seq:323:5: E0302: this cannot be walked with `for`
-std-rand/perm-into-declared-domain.cp	wrong-reject	check: std.seq:497:16: E0201: unknown name `HashSet`
-std-rand/perm-is-a-permutation.cp	wrong-reject	check: std.seq:497:16: E0201: unknown name `HashSet`
-std-rand/rng-is-splitmix64.cp	wrong-reject	check: std.rand:56:9: E0405: field `Rng.s` is fixed (not `var`) and cannot be assigned
-std-rand/sample-alone-loads-no-seq.cp	wrong-reject	check: std.rand: E0204: unknown trait `Indexed`
-std-rand/sample-too-many-traps.cp	wrong-reject	check: std.rand: E0204: unknown trait `Indexed`
-std-rand/sample-zero-and-all.cp	wrong-reject	check: std.rand: E0204: unknown trait `Indexed`
-std-rand/shuffle-keeps-elements.cp	wrong-reject	check: std.seq:323:5: E0302: this cannot be walked with `for`
-std-rand/shuffle-single-and-empty.cp	wrong-reject	check: std.rand:75:21: E0201: unknown name `I128`
+std-rand/perm-into-declared-domain.cp	wrong-reject	check: program:6:14: E0606: `V` does not implement `Hash`
+std-rand/perm-is-a-permutation.cp	wrong-reject	check: program:6:7: E0606: `V` does not implement `Hash`
 std-search/split-best-empty-groups.cp	wrong-reject	check: program:3:61: E0302: expected `Int`, found `Cut<Int>`
 std-search/ternary_max-1.cp	wrong-reject	check: std.search:32:40: E0606: `K` has no `impl Ord`, which `<` needs (R08.1.5)
 std-search/ternary_max-2.cp	wrong-reject	check: std.search:32:40: E0606: `K` has no `impl Ord`, which `<` needs (R08.1.5)
