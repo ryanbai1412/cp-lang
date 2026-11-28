@@ -683,6 +683,9 @@ pub struct Decls {
     /// Core's `@operator("+")` traits by the operator they give: `a + b` on a type that is not
     /// a number is its impl's fn (R08.1.5).
     pub operators: Vec<(Sym, TraitId)>,
+    /// Each operator trait's method, the first it declares, kept with the decls so a later
+    /// module's trait is compared with std's by that method.
+    pub operator_methods: HashMap<TraitId, Sym>,
     /// `@literal("[]")` and `@literal("[;]")`: the trait a list literal and an array fill build
     /// through (R01.8.8).
     pub literals: Vec<(Sym, TraitId)>,

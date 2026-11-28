@@ -151,11 +151,10 @@ pub(super) fn name_struct(
 }
 
 /// Trait `t`: its id, its name among `own`, the roles it fills, and the operator or literal it
-/// is the trait of. `op_methods` holds each operator trait's method.
+/// is the trait of.
 pub(super) fn name_trait(
     d: &mut Decls,
     own: &mut HashMap<String, Named>,
-    op_methods: &mut HashMap<TraitId, Sym>,
     mid: ModId,
     item: &ItemId,
     t: &TraitForm,
@@ -207,17 +206,14 @@ pub(super) fn name_trait(
     if let Some(text) = op.and_then(AttrForm::str_arg) {
         let m = operator_method(t);
         let text = d.syms.intern(&text);
-        let method = |tr: &TraitId| match op_methods.get(tr) {
-            Some(m) => Some(*m),
-            None => d.traits[tr.0].methods.keys().next().copied(),
-        };
+        let method = |tr: &TraitId| d.operator_methods.get(tr).copied();
         match (d.operators.iter()).any(|(o, tr)| *o == text && method(tr) == m) {
             true => d
                 .errors
                 .push(again(item, t.span, Decorator::Operator.name())),
             false => {
                 d.operators.push((text, id));
-                op_methods.extend(m.map(|m| (id, m)));
+                d.operator_methods.extend(m.map(|m| (id, m)));
             }
         }
     }

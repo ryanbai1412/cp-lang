@@ -159,7 +159,6 @@ fn layer(
     let mut main = Vec::new();
     // Pass 1: names, so signatures can mention later declarations.
     let mut pending: Vec<(ModId, ItemId, &Form, Option<Named>)> = Vec::new();
-    let mut op_methods: HashMap<TraitId, Sym> = HashMap::new();
     // The core's `use` lines, for its view made again over a program's records.
     let mut imports: Vec<(ModId, UseForm)> = match from {
         0 => Vec::new(),
@@ -392,14 +391,7 @@ fn layer(
                     pending.push((mid, item.clone(), f, Some(Named::Struct(id))));
                 }
                 Form::Trait(t) => {
-                    let id = super::names::name_trait(
-                        &mut d,
-                        &mut own[mi],
-                        &mut op_methods,
-                        mid,
-                        item,
-                        t,
-                    );
+                    let id = super::names::name_trait(&mut d, &mut own[mi], mid, item, t);
                     pending.push((mid, item.clone(), f, Some(Named::Trait(id))));
                 }
                 // `type Z = Mod(p)` runs where the program writes it (R11.1.1).
