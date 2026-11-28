@@ -5783,15 +5783,15 @@ def owner_approved(sha: str) -> bool:
 
 def signoff_edits(root: Path, base: str) -> list[str]:
     """Commits in `base..HEAD` that main doesn't hold and that edit `SIGNOFF_PATHS`, on any
-    branch: only a PR a code owner approves changes them (`owner_approved`), so a lane never
-    signs its own debt off."""
+    branch, other than ones only adding rows that say who signed them and when
+    (`signed_rows_only`) or merged in a PR a code owner approved (`owner_approved`)."""
     # CI on main has origin/main at the pushed tip, so there it would hide the push itself.
     main = ["--not", "origin/main"] if os.environ.get("GITHUB_REF") != "refs/heads/main" and \
         _git(root, "rev-parse", "-q", "--verify", "origin/main", env=_git_env()) else []
     return [f"{sha[:9]}: edits {SIGNOFFS} or its CODEOWNERS; only a PR its code owner approves may, "
             f"so send the row to the coordinator"
             for sha in _git(root, "rev-list", f"{base}..HEAD", *main, "--", *SIGNOFF_PATHS, env=_git_env())
-            if not owner_approved(sha)]
+            if not owner_approved(sha) and not signed_rows_only(root, sha)]
 
 
 SKIPPED_RATCHET_RE = re.compile(r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists?)\b", re.M | re.I)
@@ -5888,6 +5888,59 @@ def raises(root: Path, base: str) -> list[tuple[str, str, str]]:
 GENERATED_ON_LAND = ("plan/END-STATE.md",)
 
 
+def commit_patch_id(root: Path, sha: str) -> str:
+    """`git patch-id --stable` of `sha` but `GENERATED_ON_LAND` and `SIGNOFFS`: what a row names
+    its commit by. A rebase keeps it, and a row travelling in the commit it signs leaves it alone."""
+    diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", ".",
+                           *(f":!{f}" for f in (*GENERATED_ON_LAND, SIGNOFFS))], capture_output=True).stdout
+    got = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
+    return got[0].decode() if got else ""
+
+
+# Who signed a row that travels with its commit, and when (the coordinator's message).
+SIGNED = ("signed_by", "signed_at")
+
+
+def carried(root: Path, base: str) -> tuple[dict[str, list[dict]], list[str]]:
+    """The rows commits in `base..HEAD` add to `SIGNOFFS`, so a signoff lands with the commit it
+    signs instead of in a land of its own (coordinator 14:47 11-28), and what is wrong with them.
+    Each still names its commit (`raising_commit`, `frozen_edits`) and says who signed it and
+    when (`SIGNED`), as main's rows say why."""
+    rows: dict[str, list[dict]] = {}
+    bad = []
+    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
+        for kind, row in added_rows(root, sha):
+            missing = [f for f in SIGNED if not str(row.get(f, "")).strip()]
+            if missing:
+                bad.append(f"{sha[:9]}: its [[{kind}]] row lacks {', '.join(missing)}; a row that "
+                           f"travels with its commit says who signed it and when")
+            else:
+                rows.setdefault(kind, []).append(row)
+    return rows, bad
+
+
+def added_rows(root: Path, sha: str) -> list[tuple[str, dict]]:
+    """(kind, row) for each row `sha` adds to `SIGNOFFS` or changes in it."""
+    def at(ref: str) -> dict:
+        shown = subprocess.run(["git", "-C", str(root), "show", f"{ref}:{SIGNOFFS}"], capture_output=True,
+                               text=True, env=_git_env())
+        try:
+            return tomllib.loads(shown.stdout) if shown.returncode == 0 else {}
+        except tomllib.TOMLDecodeError:
+            return {}
+    before, after = at(f"{sha}^"), at(sha)
+    return [(kind, r) for kind, new in after.items() if isinstance(new, list)
+            for r in new if isinstance(r, dict) and r not in before.get(kind, [])]
+
+
+def signed_rows_only(root: Path, sha: str) -> bool:
+    """Whether `sha`'s edit to `SIGNOFF_PATHS` only adds rows that say who signed them and when."""
+    touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *SIGNOFF_PATHS)
+    added = added_rows(root, sha)
+    return touched == [SIGNOFFS] and bool(added) and \
+        all(str(r.get(f, "")).strip() for _, r in added for f in SIGNED)
+
+
 def raising_commit(root: Path, base: str, row: dict) -> bool:
     """Whether the commit a `[[raise]]` row names is in `base..HEAD`: by `sha`, or by `patch_id`
     (`git patch-id --stable` of the whole commit but `GENERATED_ON_LAND`), which a rebase onto a new
@@ -5896,13 +5949,7 @@ def raising_commit(root: Path, base: str, row: dict) -> bool:
     sha, pid = str(row.get("sha", "")).strip(), str(row.get("patch_id", "")).strip()
     if sha and any(s.startswith(sha) for s in shas):
         return True
-    for s in shas if pid else []:
-        diff = subprocess.run(["git", "-C", str(root), "show", s, "--", ".",
-                               *(f":!{f}" for f in GENERATED_ON_LAND)], capture_output=True).stdout
-        got = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
-        if got and got[0].decode() == pid:
-            return True
-    return False
+    return bool(pid) and any(commit_patch_id(root, s) == pid for s in shas)
 
 
 def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: bool = False) -> str | None:
@@ -5919,7 +5966,8 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: 
     if selfsigned:
         return (f"`Raise: {name}` signs itself in {selfsigned[0]}'s message; a raise is valid only as "
                 f"a [[raise]] row in {SIGNOFFS}")
-    rows = [r for r in signoffs(root).get("raise", []) if r.get("counter") == name]
+    rows = [r for r in [*signoffs(root).get("raise", []), *carried(root, base)[0].get("raise", [])]
+            if r.get("counter") == name]
     if not rows:
         return (f"remove the new debt instead, or ask the coordinator for a [[raise]] row in {SIGNOFFS}: "
                 f'counter = "{name}", old = {old}, new = {new}, why = "<reason>"')
@@ -5969,7 +6017,8 @@ def frozen_edits(root: Path, base: str) -> list[str]:
     def admitted(sha: str) -> bool:
         diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", *paths], capture_output=True).stdout
         pid = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
-        return bool(pid) and pid[0].decode() in {str(r["patch_id"]) for r in signoffs(root).get("frozen", [])}
+        rows = [*signoffs(root).get("frozen", []), *carried(root, base)[0].get("frozen", [])]
+        return bool(pid) and pid[0].decode() in {str(r.get("patch_id")) for r in rows}
     out = []
     for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths):
         # A shallow clone's oldest commit has no parent here, so `show` would count the whole
@@ -6045,6 +6094,7 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
     if os.environ.get("GITHUB_REF") in ("refs/heads/main", "refs/heads/lane-j-check"):
         moved += signoff_edits(root, base)
     moved += signoffs_malformed(root)
+    moved += carried(root, base)[1]
     moved += skipped_ratchet(root, base)
     moved += unlaned(root, base)
     moved += set_swaps(root, ref)

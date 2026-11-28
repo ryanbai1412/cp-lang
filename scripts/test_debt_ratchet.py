@@ -514,6 +514,45 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 5, got)
             self.assertTrue(all("adds 1 lines to the frozen old pipeline" in g for g in got[:1] + got[2:]), got)
 
+    def test_a_signed_row_travels_in_the_commit_it_signs(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True,
+                                            text=True).stdout
+            commit = lambda m: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", m)
+            git("init", "-q")
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\nfn c() {}\n")
+            self._write(root, "src/x.rs", "fn x() {}\n")
+            git("add", "-A"); commit("base")
+            base = git("rev-parse", "HEAD").strip()
+            # The code change and its two rows, in one commit: each row names the commit's patch id
+            # (the whole commit for the raise, the frozen paths for the frozen row), which the rows
+            # themselves don't change.
+            self._write(root, "src/x.rs", "fn x() {}\nfn y() {}\n")
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\n")
+            git("add", "-A")
+            whole = subprocess.run(["git", "patch-id", "--stable"], env=env, capture_output=True, text=True,
+                                   input=git("diff", "--cached")).stdout.split()[0]
+            frozen = subprocess.run(["git", "patch-id", "--stable"], env=env, capture_output=True, text=True,
+                                    input=git("diff", "--cached", "--", "crates/cpl-check")).stdout.split()[0]
+            signed = 'signed_by = "coordinator"\nsigned_at = "2026-11-28 15:00 PST"\n'
+            self._write(root, dr.SIGNOFFS,
+                        f'[[raise]]\ncounter = "next_x"\nold = 1\nnew = 2\nwhy = "w"\npatch_id = "{whole}"\n{signed}'
+                        f'[[frozen]]\npatch_id = "{frozen}"\nsha = "s"\nwhy = "a move"\n{signed}')
+            git("add", "-A"); commit("check: move a out, with its rows")
+            self.assertEqual(dr.commit_patch_id(root, "HEAD"), whole)
+            with mock.patch.object(dr, "signoffs", lambda r: {}), mock.patch.object(dr, "FROZEN_PIN", base):
+                self.assertEqual(dr.carried(root, base)[1], [])
+                self.assertIsNone(dr.signed_raise(root, base, "next_x", 1, 2))
+                self.assertEqual(dr.frozen_edits(root, base), [])
+                self.assertTrue(dr.signed_rows_only(root, "HEAD"))
+                # A row that doesn't say who signed it, and when, admits nothing.
+                self._write(root, dr.SIGNOFFS, f'[[raise]]\ncounter = "next_x"\nold = 1\nnew = 2\n'
+                                               f'why = "w"\npatch_id = "{whole}"\n')
+                git("add", "-A"); commit("plan: an unsigned row")
+                self.assertIn("lacks signed_by, signed_at", dr.carried(root, base)[1][0])
+
     def test_a_frozen_row_admits_only_a_commit_that_lowers_the_old_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

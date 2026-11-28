@@ -1,7 +1,10 @@
 # What the gates take on the coordinator's word, and nothing else does (audit #18 (2)).
-# scripts/debt-ratchet.py reads this file as origin/main holds it. Only a PR its code owner
-# (.github/CODEOWNERS) approves may change it: debt-ratchet's signoff_edits fails any other commit
-# to it, on every branch. No commit-message trailer signs a raise, a lane or an edit.
+# scripts/debt-ratchet.py reads this file as origin/main holds it, plus the rows a commit being
+# landed adds (`carried`). The coordinator signs every row: a row added since 15:15 11-28 carries
+# `signed_by` and `signed_at` (the coordinator's message time), and lands in the commit it signs or
+# in a `plan:` commit of its own; signoff_edits fails any other edit, unless a PR its code owner
+# (.github/CODEOWNERS) approves. A lane can still write those fields itself; nothing here checks
+# the coordinator sent them. No commit-message trailer signs a raise, a lane or an edit.
 #
 # [[lane_for]]     a pushed commit with no `Lane:` trailer: sha, lane, why.
 # [[raise]]        a counter raise: counter, old, new, why, and the raising commit as sha or
