@@ -2301,6 +2301,15 @@ std-prefix/was-diff1-names-diff.cp
 std-range/len-param-past-2-31-is-a-compile-error.cp
 std-range/len-param-past-2-31-traps-at-the-call.cp
 std-range/len-param-takes-a-len.cp
+std-rand/chance-pick.cp
+std-rand/float-in-unit-interval.cp
+std-rand/free-shuffle-is-a-std-body.cp
+std-rand/rng-is-splitmix64.cp
+std-rand/sample-alone-loads-no-seq.cp
+std-rand/sample-too-many-traps.cp
+std-rand/sample-zero-and-all.cp
+std-rand/shuffle-keeps-elements.cp
+std-rand/shuffle-single-and-empty.cp
 std-search/dinkelbach-1.cp
 std-search/dinkelbach-2.cp
 std-search/first-last-true-monotone-shapes.cp
