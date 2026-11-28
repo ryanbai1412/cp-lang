@@ -238,12 +238,12 @@ why = "human_bytes moves to cpl-diag for both pipelines' E0904; frozen cpl-check
 counter = "next_not_passing"
 old = 2270
 new = 2271
-patch_id = "4a3020b6fd2c53c4096b631ba603be7e2e4442db"
+patch_id = "943c52e432f53bc01599759f7e455459a16197b1"
 why = "tools-trace/trace-shows-a-bool-and-an-option.cp, Rtrace.7's accept case, passes on old cpl; cpl-next refuses it with no facade trace query for `run --trace --format json`; owner E; coordinator re-signed 10:55 11-28"
 
 [[raise]]
 counter = "next_refused"
-old = 688
-new = 689
-patch_id = "4a3020b6fd2c53c4096b631ba603be7e2e4442db"
-why = "the same Rtrace.7 case as next_not_passing 2270 -> 2271, refused on no list; owner E; coordinator re-signed 10:55 11-28"
+old = 687
+new = 688
+patch_id = "943c52e432f53bc01599759f7e455459a16197b1"
+why = "the same Rtrace.7 case as next_not_passing 2270 -> 2271, refused on no list (base 687 after 0325e6348); owner E; coordinator re-signed 10:55 11-28"

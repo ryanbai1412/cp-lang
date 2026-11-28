@@ -93,7 +93,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_old_syntax_analyses` | 88 |
 | `next_reference_evaluator_lines` | 590 |
 | `next_refusal_kinds` | 60 |
-| `next_refused` | 688 |
+| `next_refused` | 687 |
 | `next_run_api_unbuilt` | 74 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
