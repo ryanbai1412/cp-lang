@@ -1,4 +1,5 @@
 // expect: ok, output "12 3 3\n14 4 0"
+// engines: next
 // rule: 01.8.8
 // A list literal and a comprehension build any type with a `ListLiteral` impl, not just `List`.
 use std.literal.{ListLiteral}
