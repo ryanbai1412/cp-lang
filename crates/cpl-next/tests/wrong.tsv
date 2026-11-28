@@ -1379,7 +1379,6 @@ traits/Show/Compressed--show.cp	wrong-reject	check: std.seq:1095:24: E0606: `S` 
 traits/Show/KmpAutomaton--show.cp	wrong-reject	check: std.strings:649:21: E0606: `2.hidden` does not implement `Index`
 traits/Show/LazyEulerTourTree--show.cp	wrong-reject	check: std.tree:3658:30: E0302: this is not a place that can be assigned or lent
 traits/Show/PalindromicTree--show.cp	wrong-reject	check: std.strings:2538:13: E0405: field `PalindromicTree.last` is fixed (not `var`) and cannot be assigned
-traits/Show/PersistentLazySegTree--show.cp	timeout	the interpreter passed 10 s
 traits/Show/PotentialDsu--show.cp	wrong-reject	check: std.dsu:599:16: E0606: `W` has no `impl Eq`, which `==` needs (R08.1.5)
 traits/Show/SegTree--show.cp	wrong-reject	check: std.segtree:260:53: E0302: this is not a place that can be assigned or lent
 traits/Show/Trie--show.cp	wrong-reject	check: std.strings:2863:36: E0606: `2.hidden` does not implement `Index`
