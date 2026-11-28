@@ -3862,3 +3862,6 @@ widths/sub-traps-3.cp
 widths/sub-traps-4.cp
 widths/sub-traps-5.cp
 widths/sub-wraps-when-unchecked.cp
+std-segtree/wavelet-matrix-matches-sort.cp
+core-02/enum-field-runtime-domain.cp
+core-10/range-field-in-variant-reads-two-ends.cp
