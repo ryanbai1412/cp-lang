@@ -3060,3 +3060,6 @@ std-mod/int-operand-converts.cp
 std-mod/literal-fills-mod-array.cp
 core-02/a-table-type-argument-keeps-its-range-element.cp
 core-06/a-programs-coercion-runs-its-fn.cp
+core-04/a-table-over-a-params-keys-is-shaped-like-it.cp
+std-seq/domain-receivers-shape-results-like-the-domain.cp
+std-seq/list-receivers-shape-results-like-the-list.cp
