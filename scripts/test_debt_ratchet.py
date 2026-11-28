@@ -1502,6 +1502,25 @@ class DebtRatchetTest(unittest.TestCase):
                 git("commit", "-q", "--allow-empty", "-m", "x: y\n\nRaise: external_crates 5 -> 6, signed off by coordinator")
                 self.assertIn("signs itself", said()[0])
 
+    def test_a_raise_patch_id_survives_land_amending_end_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, capture_output=True, env=dr._git_env())
+            git("init", "-q", "-b", "main")
+            self._write(root, "a.txt", "1\n")
+            self._write(root, "plan/END-STATE.md", "x\n")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            self._write(root, "a.txt", "2\n")
+            git("add", "-A")
+            pid = subprocess.run(["git", "patch-id", "--stable"], input=git("diff", "--cached").stdout,
+                                 capture_output=True).stdout.split()[0].decode()
+            self._write(root, "plan/END-STATE.md", "y\n")
+            git("commit", "-qam", "x: raise")
+            self.assertTrue(dr.raising_commit(root, "HEAD~1", {"patch_id": pid}))
+            self.assertFalse(dr.raising_commit(root, "HEAD~1", {"patch_id": "0" * 40}))
+
     def test_a_hard_zero_counter_is_never_raised_even_signed(self) -> None:
         with mock.patch.dict(os.environ, {"CPL_RAISE": "frozen_std_drift 0 -> 1, signed off by coordinator"}):
             self.assertIn("hard-zero", dr.signed_raise(Path("."), "HEAD", "frozen_std_drift", 0, 1))

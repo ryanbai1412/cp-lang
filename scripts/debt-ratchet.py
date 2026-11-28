@@ -5875,15 +5875,21 @@ def raises(root: Path, base: str) -> list[tuple[str, str, str]]:
     return out + [("this commit", r[0].rstrip(":"), r[1] if len(r) > 1 else "") for r in given]
 
 
+# Files land.sh regenerates and amends into the commit it lands, so no patch id may cover them.
+GENERATED_ON_LAND = ("plan/END-STATE.md",)
+
+
 def raising_commit(root: Path, base: str, row: dict) -> bool:
     """Whether the commit a `[[raise]]` row names is in `base..HEAD`: by `sha`, or by `patch_id`
-    (`git patch-id --stable` of the whole commit), which a rebase onto a new base keeps."""
+    (`git patch-id --stable` of the whole commit but `GENERATED_ON_LAND`), which a rebase onto a new
+    base keeps: land.sh amends a regenerated plan/END-STATE.md into the commit it lands."""
     shas = _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
     sha, pid = str(row.get("sha", "")).strip(), str(row.get("patch_id", "")).strip()
     if sha and any(s.startswith(sha) for s in shas):
         return True
     for s in shas if pid else []:
-        diff = subprocess.run(["git", "-C", str(root), "show", s], capture_output=True).stdout
+        diff = subprocess.run(["git", "-C", str(root), "show", s, "--", ".",
+                               *(f":!{f}" for f in GENERATED_ON_LAND)], capture_output=True).stdout
         got = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
         if got and got[0].decode() == pid:
             return True
