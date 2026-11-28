@@ -271,3 +271,14 @@ size = "Every journey in `handbook/product/journeys.md`"
 properties = "A cold reader completes each journey using only the docs; every doc example runs"
 level = "5 + 3"
 missing = "journeys a cold reader cannot complete from the docs"
+
+[[suite]]
+id = 26
+group = "D. Tools see one program"
+name = "Facade queries agree"
+decides = "cpl-next's facade can answer for cpl-facade"
+size = "Every query both facades share, on every spec conformance case"
+properties = "0 answers where cpl-next is off the case's expected answer, or the case does not decide, and cpl-facade answers differently; rows where only cpl-facade is wrong are listed with owner `old` and do not count"
+level = "1"
+numbers = [{ counter = "facade_disagreements", target = 0 }]
+changed = "2026-11-28: added for refactor #5 (coordinator): the switch to one facade waits on this suite reaching 0"

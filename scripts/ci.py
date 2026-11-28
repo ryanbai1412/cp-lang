@@ -41,6 +41,9 @@ SLOW_TESTS = (
     "recovery_scoreboard",
     "fix_it_scoreboard",
     "committed_scoreboard_ratchet",
+    # Both facades on every conformance case, 14 min unsharded: the lists@ parts run it
+    # by shard.
+    "both_facades_answer_every_case_alike",
 )
 # Tests split into `<name>_<shard>` shards: --fast leaves every shard to --full.
 SLOW_SHARDED_TESTS = ("every_port_compiles_with_every_judges_flags",)
@@ -1023,6 +1026,10 @@ class Tail:
                          env={**os.environ, "CPL_NEXT_SHARD": g["shard"]}):
                 raise Failed(f"cases are off the lists; rerun: CPL_NEXT_SHARD={g['shard']} "
                              f"cargo nextest run -p cpl-next --test programs {LISTS_TEST}")
+            if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "facade_agreement", "--profile",
+                          "gate", "--no-fail-fast"], env={**os.environ, "CPL_NEXT_SHARD": g["shard"]}):
+                raise Failed(f"the facades' disagreements are off their list; rerun: CPL_NEXT_SHARD={g['shard']} "
+                             f"cargo nextest run -p cpl-next --test facade_agreement")
             return f"lists@{g['shard']} part"
         if g["kind"] == "ratchet":
             # The ratchet's case-id gates read the committed lists, which the lists@ parts check.

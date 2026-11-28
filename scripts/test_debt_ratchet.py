@@ -281,6 +281,15 @@ class DebtRatchetTest(unittest.TestCase):
         self.assertEqual(warns, [])
         self.assertEqual(len(notes), 4)
 
+    def test_a_facade_disagreement_only_the_old_facade_is_wrong_on_does_not_count(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, f"{dr.NEXT_TESTS}/facade-disagreements.tsv",
+                        "a.cp\tdiagnostics(Typed)\tE0201@3\t-\told\told wrong\n"
+                        "b.cp\tdiagnostics(Program)\t-\tE0302@4\tJ\tnext wrong\n")
+            self.assertEqual(dr.facade_disagreements(root), ["b.cp\tdiagnostics(Program)"])
+            self.assertIn("facade_disagreements_ids", dr.ID_SETS)
+
     def _write(self, root: Path, rel: str, text: str) -> None:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text)

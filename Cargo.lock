@@ -235,6 +235,7 @@ dependencies = [
  "cpl-contract",
  "cpl-diag",
  "cpl-env",
+ "cpl-facade",
  "cpl-json",
  "cpl-judge",
  "cpl-next-check",

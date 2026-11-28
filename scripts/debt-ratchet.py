@@ -2391,6 +2391,20 @@ def next_facade_split(root: Path) -> list[str]:
     return out
 
 
+def facade_disagreements(root: Path) -> list[str]:
+    """Answers the two facades give differently on a spec conformance case, by case and query,
+    where cpl-next is the one off the case's expected answer, or the case does not decide
+    (`tests/facade_agreement.rs` keeps `facade-disagreements.tsv` equal to what it finds). A
+    row owned by `old`, where only the old facade is wrong, does not count. It must reach 0
+    before cpl-next answers for cpl-facade (refactor #5, coordinator 2026-11-28)."""
+    path = root / NEXT_TESTS / "facade-disagreements.tsv"
+    rows = [l.split("\t") for l in _lines(path) if l.strip()] if path.is_file() else []
+    return [f"{r[0]}\t{r[1]}" for r in rows if len(r) > 4 and r[4] != "old"]
+
+
+ID_SETS["facade_disagreements_ids"] = facade_disagreements
+
+
 NEXT_RUN_CONTRACTS = ("00-snapshot.md", "07-execution.md", "08-events.md")
 
 
@@ -5252,6 +5266,7 @@ COUNTERS = {
     "next_asks_refused": ("conformance cases refused for a header the new harness does not judge (Core)", next_asks_refused, True),
     "next_layer_foreign_deps": ("compiler layer crates depending on a tool or build crate (Core)", next_layer_foreign_deps, True),
     "next_facade_split": ("facade queries the two facades do not share, and second Session/Snapshot types (Core)", next_facade_split, True),
+    "facade_disagreements": ("facade query answers cpl-next gives off-spec or undecided where cpl-facade differs (Core)", facade_disagreements, True),
     "next_run_api_unbuilt": ("contract 0/7/8 run and event members with no cpl-next counterpart (Core)", next_run_api_unbuilt, True),
     "old_parser_lines": ("code lines of the old parser `cpl-syntax/src/parser*`, deleted when the lossless tree's parser lands (Core; target 0)",
                          old_parser_lines, True),
