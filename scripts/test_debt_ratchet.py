@@ -1480,6 +1480,20 @@ class DebtRatchetTest(unittest.TestCase):
                     mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
                 self.assertEqual(dr.main(["--zero", "--root", str(root)]), 0)
 
+    def test_glue_raw_strings_count_apart_from_the_value_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            src = root / "crates/cpl-next/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                'const GLUE_TRAP: &str = r#"static int cpl_at = 0;\nstatic void cpl_trap();\n"#;\n'
+                'const RUNTIME_X: &str = r#"static int cpl_x() {\n  return 1;\n}\n"#;\n'
+            )
+            rel = "crates/cpl-next/src/lib.rs"
+            self.assertEqual(dr.next_cpp_glue_lines(root), [f"{rel}:1", f"{rel}:2"])
+            self.assertEqual(dr.next_cpp_runtime_lines(root), [f"{rel}:4", f"{rel}:5", f"{rel}:6"])
+            self.assertIn("next_cpp_glue_lines", dr.CEILINGS)
+
     def test_the_evadable_counters_see_the_spellings_the_audit_found(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

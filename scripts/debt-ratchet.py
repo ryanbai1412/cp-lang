@@ -2037,10 +2037,13 @@ NEXT_INCLUDED_CPP_RE = re.compile(r'include_str!\(\s*"[^"]*\.(?:h|hpp|cpp|cc|inc
 NEXT_TEST_MOD_RE = re.compile(r"^\s*mod \w+ \{")
 
 
-def next_cpp_runtime_lines(root: Path) -> list[str]:
-    """Lines of C++ written by hand inside the new emitter (its raw-string runtime): each runtime
-    operation is a CP std body or an `ops` table entry, so C++ cannot disagree with the engine."""
-    out, inside, close = [], False, ""
+NEXT_GLUE_RAW_RE = re.compile(r'\bconst GLUE_\w+: &str = r#*"')
+
+
+def _next_cpp_raw_lines(root: Path, glue: bool) -> list[str]:
+    """Lines of C++ written by hand inside the new emitter (its raw strings), GLUE's (a raw string
+    a `const GLUE_*` holds) or the value runtime's (every other)."""
+    out, inside, close, in_glue = [], False, "", False
     for p in _rs_files(root, *_next_srcs(root), tests=False):
         rel = _rel(root, p)
         lines = _lines(p)
@@ -2053,15 +2056,32 @@ def next_cpp_runtime_lines(root: Path) -> list[str]:
                 continue
             # A raw string of any hash count (`r"`, `r#"`, `r##"`), not only `r#"` (shortcut audit).
             m = None if inside else NEXT_RAW_OPEN_RE.search(l)
+            if m:
+                in_glue = bool(NEXT_GLUE_RAW_RE.search(l))
             if inside or m:
-                if l.strip():
+                # A string's closing line alone (`"#;`) holds no C++.
+                if l.strip() and l.strip().rstrip(";") != close and in_glue == glue:
                     out.append(f"{rel}:{i}")
                 if m:
                     close = '"' + m.group(1)
                 inside = close not in (l[m.end():] if m else l)
-            if NEXT_INCLUDED_CPP_RE.search(l):
+            if NEXT_INCLUDED_CPP_RE.search(l) and not glue:
                 out.append(f"{rel}:{i}: include_str")
     return out
+
+
+def next_cpp_runtime_lines(root: Path) -> list[str]:
+    """Lines of hand-written C++ value runtime inside the new emitter: each runtime operation is
+    a CP std body or an `ops` table entry, so C++ cannot disagree with the engine. GLUE, which
+    computes no value, is `next_cpp_glue_lines` (coordinator 14:54 11-28). Reaches 0."""
+    return _next_cpp_raw_lines(root, glue=False)
+
+
+def next_cpp_glue_lines(root: Path) -> list[str]:
+    """Lines of the new emitter's C++ GLUE (`const GLUE_*` raw strings): includes, trace, trap,
+    stack, signals, stdin fill and thunk plumbing, which compute no value (cpl-next-cpp's
+    `no_glue_line_computes_a_value`). In `CEILINGS`: it only falls (coordinator 14:54, 15:18 11-28)."""
+    return _next_cpp_raw_lines(root, glue=True)
 
 
 def next_wrong_accepts(root: Path) -> list[str]:
@@ -5524,8 +5544,9 @@ def rust_idiom_lints(root: Path) -> list[str]:
 
 # Counters that end at a shrink-only ceiling, not at 0: the count each branch records in
 # debt-ratchet.json, which only falls. `--zero` and the end state take them at or under it.
-# The oracle stays, small (decision 20 of handbook/design/next/decisions.md).
-CEILINGS = frozenset({"next_reference_evaluator_lines"})
+# The oracle stays, small (decision 20 of handbook/design/next/decisions.md); the C++ GLUE is the
+# host plumbing no `ops` row has a meaning for.
+CEILINGS = frozenset({"next_reference_evaluator_lines", "next_cpp_glue_lines"})
 
 HARD_ZERO = frozenset({"next_oracle_too_deep", "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
@@ -5706,7 +5727,8 @@ COUNTERS = {
     "next_op_arms_outside_ir": ("new-pipeline `Intr::` match arms outside cpl-next-ir that are not a back end's machine primitive, or a primitive a back end lacks (Core)", next_op_arms_outside_ir, True),
     "next_repr_second_defs": ("new-pipeline definitions of a representation predicate (unlent, plain, stores) outside the IR's one classifier (Core)", next_repr_second_defs, True),
     "next_core_standin_lines": ("lines of the new pipeline's private core stand-in std.cp (Core)", next_core_standin_lines, True),
-    "next_cpp_runtime_lines": ("lines of hand-written C++ runtime in the new emitter (Core)", next_cpp_runtime_lines, True),
+    "next_cpp_runtime_lines": ("lines of hand-written C++ value runtime in the new emitter (Core)", next_cpp_runtime_lines, True),
+    "next_cpp_glue_lines": ("lines of the new emitter's C++ GLUE, computing no value (Core; ceiling, not 0)", next_cpp_glue_lines, True),
     "next_split": ("cases whose interpreter, engine and C++ runs disagree: one source of semantics broken (Core)", next_split, True),
     "next_wrong_accepts": ("cases the new pipeline accepts that must be rejected: soundness holes (Core)", next_wrong_accepts, True),
     "next_wrong_outputs": ("cases that run but print a wrong answer or miss a note: wrong answers judged as accepted (Core)", next_wrong_outputs, True),

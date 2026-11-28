@@ -74,7 +74,7 @@ measured, by a mutation score or a matrix with no empty cell.
 ## New-pipeline debt left
 
 Each gated `next_*` counter still above 0. A counter that ends at a shrink-only
-ceiling, its recorded count (`next_reference_evaluator_lines`), is never left.
+ceiling, its recorded count (`next_cpp_glue_lines`, `next_reference_evaluator_lines`), is never left.
 The stage-5 switch lands only when this
 list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --zero --prefix next_` checks it.
 
@@ -88,7 +88,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_core_checks` | 15 |
 | `next_core_privilege` | 1 |
 | `next_core_standin_lines` | 43 |
-| `next_cpp_runtime_lines` | 125 |
+| `next_cpp_runtime_lines` | 49 |
 | `next_debug_text_logic` | 5 |
 | `next_error_typed` | 34 |
 | `next_facade_split` | 35 |

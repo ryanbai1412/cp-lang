@@ -21,10 +21,8 @@ macro_rules! put_line {
     }};
 }
 
-/// The runtime up to `cpl_trap`. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
-/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
-/// run's host stack is.
-const RUNTIME_HEAD: &str = r#"#include <cstdint>
+/// GLUE: the host headers the runtime and the emitted program use.
+const GLUE_INCLUDES: &str = r#"#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cerrno>
@@ -35,7 +33,10 @@ const RUNTIME_HEAD: &str = r#"#include <cstdint>
 #include <new>
 #include <vector>
 #include <string>
-struct cpl_unit {};
+"#;
+
+/// The runtime's value types.
+const RUNTIME_TYPES: &str = r#"struct cpl_unit {};
 struct cpl_char { uint8_t code; };
 /// A Bool cell: `std::vector<bool>` packs bits, so its cells could not be lent as `bool&`.
 struct cpl_bool_cell {
@@ -50,7 +51,12 @@ template <class T> struct cpl_raw : std::vector<T> {
 template <> struct cpl_raw<bool> : std::vector<cpl_bool_cell> {
     using std::vector<cpl_bool_cell>::vector;
 };
-// The innermost line of the user's file that is running (`ir::Site`).
+"#;
+
+/// GLUE: the trace buffer and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
+/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
+/// run's host stack is.
+const GLUE_TRAP: &str = r#"// The innermost line of the user's file that is running (`ir::Site`).
 static int cpl_at = 0;
 static char cpl_tb[1 << 16]; static size_t cpl_tn = 0;
 static void cpl_tflush() { if (cpl_tn && write(2, cpl_tb, cpl_tn)) {} cpl_tn = 0; }
@@ -67,11 +73,12 @@ CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
 }
 "#;
 
-/// The rest of the runtime, after the trap table `ops::cpp_trap_table` writes.
+/// GLUE: a fault's trap, the stack's count and its guard, after the trap table
+/// `ops::cpp_trap_table` writes.
 /// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
 /// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
 /// call's words back as it leaves.
-const RUNTIME: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
+const GLUE_STACK: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
 static uint64_t cpl_sp = 0;
 static int cpl_host_got = 0;
 struct cpl_frame { uint64_t was; ~cpl_frame() { cpl_sp = was; } };
@@ -124,7 +131,10 @@ fn runtime(limits: &Limits) -> String {
         refused.exit(),
         HostFailure::Overflow.exit()
     );
-    format!("{RUNTIME_HEAD}{memory}{table}{rand}{RUNTIME}{rows}{RUNTIME_STORAGE}")
+    format!(
+        "{GLUE_INCLUDES}{RUNTIME_TYPES}{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
+         {RUNTIME_STORAGE}{GLUE_INPUT}{RUNTIME_INPUT}{GLUE_THUNK}{RUNTIME_OUTPUT}"
+    )
 }
 
 const RUNTIME_STORAGE: &str = r#"template <class T> static inline cpl_raw<T> cpl_raw_new(int64_t n, const T& fill, int64_t cell) {
@@ -148,7 +158,10 @@ template <class T> static inline cpl_unit cpl_set(cpl_raw<T>& r, int64_t i, cons
     r[cpl_write_cell(i, (int64_t)r.size())] = x;
     return cpl_unit{};
 }
-// The input so far, read as the program asks for it (`ops::Input` keeps the same rules).
+"#;
+
+/// GLUE: stdin, filled as the program asks for it.
+const GLUE_INPUT: &str = r#"// The input so far, read as the program asks for it (`ops::Input` keeps the same rules).
 static std::string cpl_in;
 static size_t cpl_in_at = 0; static bool cpl_in_ended = false;
 // Whether byte `j` past the read position is in; waiting for it hands over the output (R10.4).
@@ -162,7 +175,10 @@ static __attribute__((noinline)) bool cpl_fill(size_t j) {
     }
     return cpl_in_at + j < cpl_in.size();
 }
-static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && (__builtin_expect(cpl_in_at + (size_t)k < cpl_in.size(), 1) || cpl_fill((size_t)k)) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
+"#;
+
+/// The input's reads, through the shared op rows.
+const RUNTIME_INPUT: &str = r#"static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && (__builtin_expect(cpl_in_at + (size_t)k < cpl_in.size(), 1) || cpl_fill((size_t)k)) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
 static inline std::string_view cpl_unread() { return std::string_view(cpl_in).substr(cpl_in_at); }
 static inline bool cpl_input_left() { size_t s; while ((s = cpl_skip_space(cpl_unread(), 0)) == cpl_unread().size() && cpl_fill(s)) {} return s < cpl_unread().size(); }
 static inline int64_t cpl_read_byte() { int64_t c = cpl_peek_byte(0); cpl_in_at += c >= 0; return c; }
@@ -172,7 +188,10 @@ static inline int64_t cpl_read() {
     cpl_in_at += cpl_after_token(v, e, k);
     return cpl_int_token(std::string(v.substr(s, e - s)));
 }
-// The caller's code handed to a generator or lender that calls itself: two words, not owning.
+"#;
+
+/// GLUE: a generator's thunk.
+const GLUE_THUNK: &str = r#"// The caller's code handed to a generator or lender that calls itself: two words, not owning.
 // Used only there; elsewhere the callee is a template and the code is inlined.
 template <class T> struct cpl_body {
     void* env;
@@ -180,7 +199,10 @@ template <class T> struct cpl_body {
     template <class L> cpl_body(L& l) : env(&l), fn([](void* e, T x) -> int { return (*static_cast<L*>(e))(static_cast<T>(x)); }) {}
     int operator()(T x) const { return fn(env, static_cast<T>(x)); }
 };
-// While an event shows a value, what is written goes to the event instead of stdout.
+"#;
+
+/// The runtime's output.
+const RUNTIME_OUTPUT: &str = r#"// While an event shows a value, what is written goes to the event instead of stdout.
 static std::string* cpl_capture = nullptr;
 static inline cpl_unit cpl_out(const cpl_raw<cpl_char>& r, int64_t n) { size_t k = (size_t)(n < 0 ? 0 : n < (int64_t)r.size() ? n : (int64_t)r.size()); if (cpl_capture) cpl_capture->append((const char*)r.data(), k); else fwrite(r.data(), 1, k, stdout); return {}; }
 "#;
@@ -979,10 +1001,12 @@ fn recursive_regions(funcs: &[Func<CTy>]) -> Vec<bool> {
 pub const GLUE: &[&str] = &[
     "cpl_at",
     "cpl_tb",
+    "cpl_tn",
     "cpl_tput",
     "cpl_tflush",
     "CPL_NORETURN",
     "cpl_trap",
+    "cpl_fail",
     "cpl_segv",
     "cpl_altstack",
     "__asan_default_options",
@@ -990,8 +1014,16 @@ pub const GLUE: &[&str] = &[
     "cpl_host_got",
     "cpl_sp",
     "cpl_frame",
+    "cpl_in",
+    "cpl_in_at",
+    "cpl_in_ended",
+    "cpl_fill",
     "cpl_body",
 ];
+
+/// The runtime's GLUE, which `next_cpp_glue_lines` counts apart from its value runtime.
+#[cfg(test)]
+const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
 
 #[cfg(test)]
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
@@ -1007,15 +1039,78 @@ mod tests {
     /// Every `GLUE` name is one the runtime defines.
     #[test]
     fn the_glue_is_the_runtimes() {
-        let all = [
-            RUNTIME_HEAD,
-            RUNTIME,
-            RUNTIME_STORAGE,
-            &runtime(&Limits::default()),
-        ]
-        .concat();
+        let glue = GLUE_TEXT.concat();
         for g in GLUE {
-            assert!(all.contains(g), "{g}");
+            assert!(glue.contains(g), "{g}");
+        }
+    }
+
+    /// No GLUE line computes a value: the `cpl_` names it uses are GLUE's own (and the
+    /// trap table `cpl_fail` reads), never a value helper's, an op row's or a CP value type's, so its
+    /// arithmetic and container calls are on its own state; and each name it defines is on the
+    /// frozen `GLUE` list (decision 715's GLUE ruling).
+    #[test]
+    fn no_glue_line_computes_a_value() {
+        let names = |text: &str| -> Vec<String> {
+            let b = text.as_bytes();
+            let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+            let mut out = Vec::new();
+            let mut i = 0;
+            while i < b.len() {
+                if text[i..].starts_with("cpl_") && (i == 0 || !word(b[i - 1])) {
+                    let n = b[i..].iter().take_while(|&&c| word(c)).count();
+                    out.push(text[i..i + n].to_string());
+                    i += n;
+                } else {
+                    i += 1;
+                }
+            }
+            out
+        };
+        // No value type, value helper or op row is on the list.
+        let value = [
+            RUNTIME_TYPES,
+            RUNTIME_STORAGE,
+            RUNTIME_INPUT,
+            RUNTIME_OUTPUT,
+        ]
+        .concat()
+            + &ops::cpp_runtime()
+            + &ops::cpp_rand();
+        // A runtime line defines the first `cpl_` name of a `static`, `struct` or noreturn head.
+        let defined: Vec<String> = value
+            .lines()
+            .map(|l| l.trim_start())
+            .map(|l| {
+                if l.starts_with("template <") {
+                    l.split_once("> ").map_or(l, |x| x.1)
+                } else {
+                    l
+                }
+            })
+            .filter(|l| {
+                ["static", "struct", "CPL_NORETURN"]
+                    .iter()
+                    .any(|h| l.starts_with(h))
+            })
+            .filter_map(|l| names(l).into_iter().next())
+            .collect();
+        for g in GLUE {
+            assert!(
+                !defined.iter().any(|d| d == g),
+                "{g} is on the GLUE list but the value runtime defines it"
+            );
+        }
+        let table = names(&ops::cpp_trap_table());
+        for text in GLUE_TEXT {
+            for (k, line) in text.lines().enumerate() {
+                for n in names(line) {
+                    assert!(
+                        GLUE.contains(&n.as_str()) || table.contains(&n),
+                        "GLUE line {k} names {n}, not GLUE's: {line}"
+                    );
+                }
+            }
         }
     }
 

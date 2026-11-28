@@ -354,3 +354,12 @@ patch_id = "14086bfa37189489620d925cb8100f21cc43d255"
 why = "honest recount: the checker merge exposed top_ranges.len(), a program-wide numbering (decls.rs's signature ranges after the top ones, the facade sizing the checker's ranges), counted from the counter's first commit; the Dom identity commit takes it 23 -> 20 and ItemNo ids take it to 0; signed_by coordinator 16:36 PST 11-28"
 signed_by = "coordinator"
 signed_at = 2026-11-28T16:36:00-08:00
+
+
+[[ceiling]]
+counter = "next_cpp_glue_lines"
+branch = "main"
+count = 68
+why = "GLUE ruling: next_cpp_runtime_lines counts value-computing runtime only (target 0); GLUE gets its own shrink-only ceiling, names frozen by the GLUE list, with cpl-next-cpp's no_glue_line_computes_a_value test (the 3-part definition); coordinator 14:54 and 15:18 PST 11-28"
+signed_by = "coordinator"
+signed_at = 2026-11-28T15:18:00-08:00

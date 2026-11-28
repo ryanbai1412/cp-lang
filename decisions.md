@@ -10055,3 +10055,11 @@ old case.
 - **Call.** The shipped `cpl` reads `crates/cpl-check/frozen/std`, so gen-ref, the reference pages and the docs examples document and run that pinned std, not live `std/`. A module or member only live `std/` has (std.hash, std.default, std.raw, ...) gets no page and no outline until the migration switch. There is no per-module exception. Signed off by the coordinator.
 - **Why.** The site shows what the site's own `cpl` runs. Publishing live-only examples would document behavior the shipped `cpl` rejects, and a per-module exception list would grow with every cpl-next std change and hide real docs regressions.
 - **Reverse.** At the switch, when the old pipeline and its pin are deleted, gen-ref reads `std/` again and the live-only modules are published.
+- **GLUE, counted apart.** The C++ runtime's raw strings split in two. `const GLUE_*` (includes,
+  trace, trap, stack count and guard, signals, stdin fill, thunk) compute no value and count in
+  `next_cpp_glue_lines`, a shrink-only ceiling; every other raw string is value runtime, in
+  `next_cpp_runtime_lines`, which reaches 0 (coordinator, 14:54 11-28). A GLUE line (1) names
+  no value helper, op row or CP value type, so (2) its arithmetic and container calls touch only
+  GLUE's own state (the trace and stdin buffers, `cpl_sp`, the host stack it got), and (3) every
+  `cpl_` name it defines is on the frozen `GLUE` list. `no_glue_line_computes_a_value` holds all
+  three (coordinator, 15:18 11-28: "Your 3-part GLUE test replaces my wording").
