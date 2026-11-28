@@ -35,7 +35,7 @@ impl<V> Random for Perm<V>:
     fn gen() -> Perm<V>:
         var p: [V]V = [V] v => v
         shuffle(mut p)
-        p
+        Perm(p)
 
 /// A seeded random source, for a run you can replay: `Rng.new(seed)` gives the same stream each
 /// time, and `int`, `float`, `chance`, `pick`, `shuffle`, `perm` and `sample` draw from it.

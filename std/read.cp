@@ -127,8 +127,9 @@ impl Input:
         if self.text == None: stdin_token(ok)
         elif not ok: self.failed = true
 
-    /// Traps R0502 unless `ok`, from standard input: a value held to a contract (R10.2.2).
-    fn holds(mut self, ok: Bool):
+    /// Traps R0502 unless `ok`, from standard input: a value held to a contract (R10.2.2). An
+    /// impl holds what it read to its type's contract with it, as `Perm<V>` does a permutation.
+    pub fn holds(mut self, ok: Bool):
         if self.text == None: stdin_holds(ok)
         elif not ok: self.failed = true
 

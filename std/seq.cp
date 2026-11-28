@@ -18,11 +18,83 @@ use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
 use std.prefix.{Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
-use std.raw.{check_key}
+use std.raw.{check_key, check_range}
 
-/// Every value of `V` once, in some order. `cpl stress` makes and shrinks it as a permutation.
-@stress(perm)
-pub type Perm<V> = [V]V
+/// Every value of `V` once, in some order: a struct, not an alias of `[V]V`, so its impls
+/// (`Random` draws a permutation) are not every `[V]V`'s (decision 702). Reading one checks it.
+pub struct Perm<V>(p: [V]V):
+    /// \(O(n)\). The permutation `v -> p[v]`; traps unless every value of `V` appears once.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `domain V = 0..0; let p: [V]V = []; Perm(p).len == 0`
+    /// traps: when `p` repeats a value
+    /// example: `domain V = 0..3; let p: [V]V = [2, 0, 1]; Perm(p)[V(0)] == V(2)`
+    pub fn new(p: [V]V) -> Perm<V>:
+        check_range(bijective(p))
+        Perm<V>(p)
+
+    /// `p` as it is, already known to be a permutation.
+    fn known(p: [V]V) -> Perm<V> = Perm<V>(p)
+
+    /// \(O(n)\). The inverse permutation: `q[p[v]] == v`.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `domain V = 0..0; let p: [V]V = []; Perm(p).inverse().len == 0`
+    /// traps: never
+    /// example: `domain V = 0..3; let p: [V]V = [2, 0, 1]; Perm(p).inverse()[V(2)] == V(0)`
+    pub fn inverse(self) -> Perm<V> = Perm<V>(self.p.inverse())
+
+    /// \(O(n)\). The cycles, by smallest element; each starts there and follows the permutation.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `domain V = 0..0; let p: [V]V = []; Perm(p).cycles().len == 0`
+    /// traps: never
+    /// example: `domain V = 0..3; let p: [V]V = [1, 0, 2]; Perm(p).cycles().len == 2`
+    pub fn cycles(self) -> List<List<V>> = self.p.perm_cycles()
+
+/// `p` takes every value of `V` once.
+fn bijective<V: Domain>(p: [V]V) -> Bool:
+    var seen: [V]Bool = false
+    for v in V:
+        if seen[p[v]]: return false
+        seen[p[v]] = true
+    true
+
+/// `Perm<V>` reads `V.count` values, in walk order, held to being a permutation: a repeat traps
+/// R0502, and is `None` under `read(from:)` (R10.2.2).
+impl<V: Domain + Read> Read for Perm<V>:
+    fn read(mut input: Input) -> Perm<V>:
+        let p: [V]V = input.read()
+        let ok = bijective(p)
+        input.holds(ok)
+        Perm<V>.known(if ok: p else: [V] v => v)
+
+impl<V: Domain> Seq<V> for Perm<V>:
+    fn iter(self) -> yields V:
+        for v in V: yield self.p[v]
+
+impl<V: Domain> Bidir<V> for Perm<V>:
+    fn iter_rev(self) -> yields V:
+        for v in V.rev: yield self.p[v]
+
+impl<V: Domain> Sized for Perm<V>:
+    @get fn len(self) -> Int = V.count
+
+impl<V: Domain> Keyed<V, V> for Perm<V>:
+    fn items(self) -> yields (V, V):
+        for v in V: yield (v, self.p[v])
+
+impl<V: Domain> Positional<V> for Perm<V>:
+    fn nth(self, k: Int) -> V = self.p.nth(k)
+
+impl<V: Domain> IndexGet<V, V> for Perm<V>:
+    fn at(self, v: V) -> V = self.p[v]
+
+impl<V: Domain> Indexed<V, V> for Perm<V>:
+    @get fn keys(self) -> Range<V> = V
+
+impl Show for Perm<V: Show>:
+    fn show(p) = "{p.p}"
 
 /// Which of several equal best elements an extreme returns: `Ties.First` or `Ties.Last` in
 /// sequence order. `a.max(by: f, ties: Ties.Last)` is the rightmost maximum.

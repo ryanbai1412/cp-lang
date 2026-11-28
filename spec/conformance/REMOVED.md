@@ -41,3 +41,7 @@ A conformance case or new-pipeline test leaves only with a line here naming it a
   renamed to `*-is-rejected.cp` (lane J,
   0bb387920). Each passes a literal, a constant out of the range type, which R04.4.24 and
   decision 608 make E0902 at the same span, not the R0201 trap.
+- `spec/conformance/core-06/gen-alias-own-impl.cp`: renamed to `gen-struct-own-impl.cp`.
+  Decision 702 makes a transparent alias no impl head (R02.6.2), since `type Order<W> = [W]W`'s
+  impl would be every `[W]W`'s; the case declares `struct Order<W>(p: [W]W)` and checks the same
+  thing, that a program type's own `Random` impl is the one `gen` and `cpl stress` draw with.
