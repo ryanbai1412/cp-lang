@@ -124,3 +124,10 @@ new = 1920
 sha = "abb2c4588"
 patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
 why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "next_reference_evaluator_lines"
+old = 582
+new = 590
+sha = "3db97115f"
+why = "the engine runs on its own frame stack, without stacker; decision 699 (F; coordinator 10:30 11-28)"
