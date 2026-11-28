@@ -78,7 +78,7 @@ sha = "460e7500d"
 why = "Some(x): ?T rule in frozen callee.rs, restores old cpl's typing under pinned std; deleted at switch (landed af8ac67c1; coordinator 10:47 11-28)"
 
 [[frozen]]
-patch_id = "97b2bed7f6d9472abfe51e0bb9de37dea009084b"
+patch_id = "d7b3307317a43d294b254c01ac6f7d41ca655c12"
 sha = "310a45959"
 why = "Checker::fits looks through ?T and records; it fixes the cco19p6/port.cp E0302 regression from af8ac67c1; coordinator 13:52 11-28"
 
