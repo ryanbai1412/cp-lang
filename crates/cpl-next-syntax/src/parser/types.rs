@@ -163,9 +163,10 @@ impl Parser<'_> {
         self.ty();
     }
 
-    /// An arithmetic operator before the argument ends.
+    /// An arithmetic operator before the argument ends. A `[`-led argument is a table type,
+    /// `[Two]7..=7`, never a value.
     fn value_ahead(&self) -> bool {
-        if self.at(T::Question) {
+        if self.at(T::Question) || self.at(T::LBracket) {
             return false;
         }
         let mut depth = 0usize;

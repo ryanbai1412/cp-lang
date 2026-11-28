@@ -667,6 +667,22 @@ fn turbofish_fn_keyword_types_and_bare_lends_are_reported_with_fixes() {
 }
 
 #[test]
+fn a_table_type_argument_keeps_its_range_element() {
+    for src in ["let a = gen<[Two]7..=7>()\n", "let a: [Two]7..=7 = g()\n"] {
+        let file = crate::parse(src);
+        assert!(file.diagnostics.is_empty(), "{src}: {:?}", file.diagnostics);
+        let table = (file.root.descendants())
+            .find(|n| n.kind() == NodeKind::ArrayType)
+            .unwrap_or_else(|| panic!("{src}: no table type"));
+        assert_eq!(table.text().to_string(), "[Two]7..=7", "{src}");
+        assert!(
+            (table.ancestors().skip(1)).all(|n| n.kind() != NodeKind::RangeType),
+            "{src}: the table is a range's end"
+        );
+    }
+}
+
+#[test]
 fn prefix_op_fns_struct_lets_value_type_args_and_layout_in_braces_parse() {
     let srcs = [
         "fn -(a: V) -> V = V(-a.x, -a.y)\n",
