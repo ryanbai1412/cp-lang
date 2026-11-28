@@ -781,6 +781,7 @@ fn layer(
     domain_params(&mut d, fns_from, &bodies);
     super::value_params::infer_values(&mut d.fns, &d.structs, &d.impls, fns_from);
     fresh_results(&mut d);
+    d.serve_supertraits(impls_from);
     let unmet: Vec<_> = (d.impls.iter().skip(impls_from))
         .flat_map(|im| supertraits_unmet(&d, im))
         .collect();
