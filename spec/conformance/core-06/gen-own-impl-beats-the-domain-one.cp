@@ -1,6 +1,7 @@
 // expect: ok, output "2 2 YES"
 // rule: 06.4.3
-// A type's own `Random` impl beats std's impl for every domain (R08.1.9); a domain with none draws a position.
+// A type's own `Random` impl replaces the row its declaration registers (decision 702); a domain
+// with none draws a position.
 enum Color = Red | Green | Blue
 impl Random for Color:
     fn gen() -> Color = Blue
