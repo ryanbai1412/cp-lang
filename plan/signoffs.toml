@@ -344,3 +344,12 @@ sha = "efc476b22"
 why = "Names::exporters filters ModId != CORE (cpl-next-decls views.rs); J's decls-fact fix lands on main after the merge (coordinator 15:42 and 15:54)"
 signed_by = "coordinator"
 signed_at = 2026-11-28T15:54:00-08:00
+
+[[raise]]
+counter = "next_global_numberings"
+old = 21
+new = 23
+patch_id = "14086bfa37189489620d925cb8100f21cc43d255"
+why = "honest recount: the checker merge exposed top_ranges.len(), a program-wide numbering (decls.rs's signature ranges after the top ones, the facade sizing the checker's ranges), counted from the counter's first commit; the Dom identity commit takes it 23 -> 20 and ItemNo ids take it to 0; signed_by coordinator 16:36 PST 11-28"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:36:00-08:00

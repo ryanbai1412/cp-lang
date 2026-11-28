@@ -1641,6 +1641,28 @@ def next_whole_program_inputs(root: Path) -> list[str]:
     return _holding_lines(root, NEXT_WHOLE_PROGRAM_TYPES, "", views=True)
 
 
+NEXT_NUMBERING_RE = re.compile(r"\b[A-Z]\w*Id\(\s*(?:\w+\.)+len\(\)|\b(?:dom_ids|top_ranges)\.len\(\)")
+
+
+def next_global_numberings(root: Path) -> list[str]:
+    """Each place the new pipeline numbers an item by a program-wide table's length: an id
+    `XId(table.len())` given at the table's end, the domains `dom_ids.len()` numbers and the
+    ranges numbered after the program's `top_ranges.len()`, so
+    adding one item anywhere renumbers every one after it and defeats per-item caching
+    (coordinator ruling 15:01 PST 11-28). Keyed by item, each goes. At its baseline, by id:
+    FnId 13 (cpl-next-decls decls.rs, each fn's `FnId(d.fns.len())`), StructId 1 and TraitId 1
+    (decls/names.rs), ConstId 2 (decls/names.rs, decls/collect.rs), ContextId 1
+    (decls/collect.rs), and `Ty::Dom` 3: decls.rs's `new_dom`, decls/impls.rs's rows made, and
+    the facade sizing the checker's domains (cpl-next lib.rs); top ranges 2: decls.rs's
+    signature ranges after them and the facade sizing the checker's ranges."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        for i, line in enumerate(_lines(p), 1):
+            if not line.lstrip().startswith("//") and NEXT_NUMBERING_RE.search(line):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
 def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool = False) -> list[str]:
     """`next_whole_program_inputs`'s rule for the values `types`, counted in files under
     `within`; holders are found in every cpl-next* crate. With `views`, a `&dyn` of a trait
@@ -5642,6 +5664,7 @@ COUNTERS = {
     "next_const_evaluators": ("new-pipeline files that evaluate a constant expression, the shared Consts evaluator among them (Core)", next_const_evaluators, True),
     "next_core_privilege": ("checks giving core's module powers no library has in the new pipeline (Core)", next_core_privilege, True),
     "next_whole_program_inputs": ("new-pipeline params, fields, closures and holder-struct methods that hold a whole-program value (Core)", next_whole_program_inputs, True),
+    "next_global_numberings": ("new-pipeline ids numbered by a program-wide table's length (Core)", next_global_numberings, True),
     "next_handoff_side_fields": ("fields reaching link beside the IR, through any struct or tuple of the handoff (Core)", next_handoff_side_fields, True),
     "next_check_relay_sites": ("lines holding back or relaying checker diagnostics: the deferred store and the quiet branch (Core)", next_check_relay_sites, True),
     "next_check_whole_entries": ("checker pub fns answering the whole program (-> Typed) and pub params, fields and types holding the whole Decls rather than a view (Core)", next_check_whole_entries, True),

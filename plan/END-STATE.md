@@ -92,6 +92,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_debug_text_logic` | 5 |
 | `next_error_typed` | 34 |
 | `next_facade_split` | 35 |
+| `next_global_numberings` | 23 |
 | `next_handoff_side_fields` | 11 |
 | `next_harness_refusals` | 4 |
 | `next_hidden_const_evaluators` | 2 |
