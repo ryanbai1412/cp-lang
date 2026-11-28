@@ -4,11 +4,14 @@
 #   scripts/lane-queue.sh [--once]
 #
 # A lane hands in work with `git push origin <sha>:refs/heads/queue/<lane>-<name>` (a branch
-# push runs only the cheap checks). Oldest first, the runner rebases each queue branch's
-# commits not yet on lane-j-check onto its tip, runs the gates through the pre-push hook
-# (build, clippy on touched crates, lane tests, the shrink-only ratchet), pushes, and deletes
-# the branch. A branch that doesn't rebase or fails a gate stays, its reason in
-# target/lane-queue/<branch>.log; a branch whose head moves is taken again.
+# push runs only the cheap checks). Like a merge queue, each pass cherry-picks every waiting
+# branch's commits not yet on lane-j-check onto its tip, in queue order, and gates the combined
+# tip once through the pre-push hook (build, clippy on touched crates, lane tests, the
+# shrink-only ratchet); on green it pushes and deletes every branch in the batch (coordinator
+# 13:00 11-28). A red batch is halved and each half gated, down to the one branch that fails;
+# a branch that doesn't cherry-pick leaves the batch alone. A rejected branch stays, its reason
+# in target/lane-queue/<branch>.log, and is taken again once its head moves. A branch whose
+# commits another waiting branch already holds is not gated on its own; it goes with that one.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 mkdir -p target/lane-queue
@@ -28,46 +31,105 @@ unhealthy() {  # $1 = the failure's first line; empty for a real conflict
 }
 [ "${1:-}" = --once ] && once=1
 
-take() {  # $1 = queue branch name, e.g. queue/c-clippy
-    local branch=$1 head out=target/lane-queue/${1//\//-}.log
-    # The gates measure against the lane tip the push replaces, so that tip must be here.
-    git fetch -q origin lane-j-check "+refs/heads/$branch:refs/remotes/origin/$branch" || return 1
-    head=$(git rev-parse "origin/$branch")
-    [ "$(cat "$out.head" 2>/dev/null)" = "$head" ] && return 1  # failed before, unchanged
+key() { echo "target/lane-queue/${1//\//-}.log"; }
+
+# Cherry-picks each branch's commits onto lane-j-check in turn; BUILT gets the branches that
+# brought commits, TIP each one's tip in the batch.
+declare -A TIP
+build() {
+    BUILT=()
     # A gate or cherry-pick stopped partway leaves the tree dirty, and then no checkout works.
     if ! git checkout -q --detach origin/lane-j-check 2>>target/lane-queue/queue.log; then
-        log "$branch ($head): the runner's tree was dirty; forcing it back to lane-j-check"
+        log "the runner's tree was dirty; forcing it back to lane-j-check"
         git cherry-pick --abort >/dev/null 2>&1
-        git checkout -q --force --detach origin/lane-j-check && git clean -fdxq -e target/ \
-            || { log "$branch ($head): checkout still fails; see queue.log"; return 1; }
+        if ! git checkout -q --force --detach origin/lane-j-check || ! git clean -fdxq -e target/; then
+            unhealthy "checkout of lane-j-check fails; see queue.log"
+            return 1
+        fi
     fi
-    if ! git cherry-pick --empty=drop $(git rev-list --reverse --no-merges "origin/lane-j-check..$head") >"$out" 2>&1; then
-        git cherry-pick --abort >/dev/null 2>&1
-        echo "$head" >"$out.head"
-        log "$branch ($head): doesn't rebase onto lane-j-check; see $out"
-        unhealthy "$(grep -q CONFLICT "$out" 2>/dev/null || grep -m1 -E 'error|fatal' "$out" 2>/dev/null || echo "no log written to $out")"
-        return 1
-    fi
-    streak=0
-    if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/lane-j-check)" ]; then
-        git push -q origin --delete "$branch" >/dev/null 2>&1
-        log "$branch ($head): already on lane-j-check"
+    local b head out before
+    for b in "$@"; do
+        out=$(key "$b") head=$(git rev-parse "origin/$b") before=$(git rev-parse HEAD)
+        if ! git cherry-pick --empty=drop $(git rev-list --reverse --no-merges "origin/lane-j-check..$head") >"$out" 2>&1; then
+            git cherry-pick --abort >/dev/null 2>&1
+            git reset -q --hard "$before"
+            echo "$head" >"$out.head"
+            log "$b ($head): doesn't cherry-pick onto lane-j-check and the batch before it; see $out"
+            unhealthy "$(grep -q CONFLICT "$out" 2>/dev/null || grep -m1 -E 'error|fatal' "$out" 2>/dev/null || echo "no log written to $out")"
+            continue
+        fi
+        streak=0
+        [ "$(git rev-parse HEAD)" = "$before" ] && continue  # an earlier branch in the batch holds its commits
+        TIP[$b]=$(git rev-parse HEAD)
+        BUILT+=("$b")
+    done
+}
+
+# Each landed branch's ratchet on its own, from the tip before it in the batch: a rise one
+# branch hides behind another's fall is named in that branch's log, though the gate was one run.
+attribute() {  # $1 = the lane tip the batch went onto; then the landed branches in order
+    local prev=$1 b got
+    shift
+    for b in "$@"; do
+        git checkout -q --force --detach "${TIP[$b]}" || return 0
+        got=$(CPL_RATCHET_BASE=$prev CPL_RATCHET_LANE=$prev uv run --quiet python scripts/debt-ratchet.py --check 2>&1)
+        printf '%s\n' "$got" >>"$(key "$b")"
+        grep -q ERROR <<<"$got" &&
+            log "$b: on its own, from $prev, the ratchet has $(grep -c ERROR <<<"$got") ERROR line(s); see $(key "$b")"
+        prev=${TIP[$b]}
+    done
+}
+
+batch() {  # $@ = branches in queue order
+    [ $# -gt 0 ] || return 0
+    git fetch -q origin lane-j-check || return 1
+    build "$@" || return 1
+    [ ${#BUILT[@]} -gt 0 ] || return 0
+    set -- "${BUILT[@]}"
+    local base tip g=target/lane-queue/gate.log t0=$SECONDS b
+    base=$(git rev-parse origin/lane-j-check) tip=$(git rev-parse HEAD)
+    log "gating $tip: $*"
+    if CPL_LANE_QUEUE=1 git push origin HEAD:lane-j-check >"$g" 2>&1; then
+        for b in "$@"; do
+            git push -q origin --delete "$b" >/dev/null 2>&1
+            rm -f "$(key "$b").head"
+        done
+        log "pushed as $tip in $((SECONDS - t0)) s: $*"
+        attribute "$base" "$@"
         return 0
     fi
-    local tip t0=$SECONDS
-    tip=$(git rev-parse HEAD)
-    if CPL_LANE_QUEUE=1 git push origin HEAD:lane-j-check >>"$out" 2>&1; then
-        git push -q origin --delete "$branch" >/dev/null 2>&1
-        rm -f "$out.head"
-        log "$branch ($head): pushed as $tip in $((SECONDS - t0)) s"
+    if grep -q "cannot lock ref\|non-fast-forward\|fetch first" "$g"; then
+        log "lane-j-check moved during the gates; taking the batch again"
         return 0
     fi
-    if grep -q "cannot lock ref\|non-fast-forward\|fetch first" "$out"; then
-        log "$branch ($head): lane-j-check moved during the gates; taking it again"
-        return 1
+    if [ $# -eq 1 ]; then
+        cat "$g" >>"$(key "$1")"
+        git rev-parse "origin/$1" >"$(key "$1").head"
+        log "$1 ($(git rev-parse "origin/$1")): a gate failed; see $(key "$1")"
+        return 0
     fi
-    echo "$head" >"$out.head"
-    log "$branch ($head): a gate failed; see $out"
+    local half=$((($# + 1) / 2))
+    log "the batch of $# failed a gate; gating its first $half and then the rest"
+    batch "${@:1:half}"
+    batch "${@:half+1}"
+}
+
+# True when another waiting branch's commits include all of $1's ($2.. = the waiting branches);
+# of two with the same head, the first stands for both.
+contained() {
+    local b=$1 h t th seen=0
+    h=$(git rev-parse "origin/$b")
+    shift
+    for t in "$@"; do
+        [ "$t" = "$b" ] && { seen=1; continue; }
+        th=$(git rev-parse "origin/$t")
+        if [ "$th" = "$h" ]; then
+            [ $seen = 0 ] && return 0
+            continue
+        fi
+        git merge-base --is-ancestor "$h" "$th" && return 0
+        [ -z "$(git cherry "$th" "$h" origin/lane-j-check | grep '^+')" ] && return 0
+    done
     return 1
 }
 
@@ -86,7 +148,20 @@ while :; do
     # A branch that changes only scripts/ (the queue's own tools) goes first: it gates in
     # minutes and can unblock every branch behind it.
     branches=$(for b in $all; do factory "$b" && echo "$b"; done; for b in $all; do factory "$b" || echo "$b"; done)
-    for b in $branches; do take "$b"; done
+    ready=()
+    for b in $branches; do
+        h=$(git rev-parse "origin/$b")
+        [ "$(cat "$(key "$b").head" 2>/dev/null)" = "$h" ] && continue  # rejected before, unchanged
+        if [ -z "$(git cherry origin/lane-j-check "$h" | grep '^+')" ]; then
+            git push -q origin --delete "$b" >/dev/null 2>&1
+            log "$b ($h): already on lane-j-check"
+            continue
+        fi
+        ready+=("$b")
+    done
+    tips=()
+    for b in "${ready[@]}"; do contained "$b" "${ready[@]}" || tips+=("$b"); done
+    batch "${tips[@]}"
     [ "$once" = 1 ] && exit 0
     sleep 30
 done
