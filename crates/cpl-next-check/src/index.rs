@@ -578,12 +578,24 @@ impl Cx<'_> {
             return false;
         };
         let base = unparen(base);
-        if !matches!(&base.kind, ExprKind::Index { indices, .. } if indices.len() == 1) {
-            return false;
-        }
+        // `s[i].xs.push(x)`: `xs` is a field of the cell `s`'s `IndexedMut` lends.
+        let (at, names) = match cell_path(base) {
+            Some(path) => path,
+            None if matches!(&base.kind, ExprKind::Index { indices, .. } if indices.len() == 1) => {
+                (base, Vec::new())
+            }
+            None => return false,
+        };
         let seen = self.errors.len();
         let probe = self.expr(base, None);
         self.errors.truncate(seen);
+        let mut cell = &probe;
+        while let TK::Field(b, _) = &cell.kind {
+            cell = b;
+        }
+        if !names.is_empty() && matches!(cell.kind, TK::Slot(..)) {
+            return false;
+        }
         let rt = self.shallow(&probe.ty);
         let writes = match self.d.lookup_member(&rt, &name.text) {
             Some(decls::Member::Method(m, ..)) => {
@@ -594,7 +606,7 @@ impl Cx<'_> {
         if !writes {
             return false;
         }
-        let target = self.hoist_indices(base, out);
+        let target = self.hoist_indices(at, out);
         let args: Vec<ast::Arg> = (args.iter())
             .map(|a| match a.value.kind {
                 ExprKind::Lambda { .. } => a.clone(),
@@ -618,7 +630,7 @@ impl Cx<'_> {
                     kind: ExprKind::Call {
                         callee: Box::new(ast::Expr {
                             kind: ExprKind::Field {
-                                base: Box::new(cell),
+                                base: Box::new(on_fields(cell, &names)),
                                 name,
                             },
                             span: callee_span,

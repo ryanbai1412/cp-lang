@@ -5697,7 +5697,8 @@ SIGNOFF_FIELDS = {"lane_for": {"sha": str, "lane": str, "why": str},
 # it lapses, and the branch whose merge (after `since`) ends it (`timeboxed`).
 SIGNOFF_OPTIONAL = {"raise": {"sha": str, "patch_id": str, "ids": list, "expires": datetime.datetime,
                               "until_merge_of": str, "since": str, "kind": str,
-                              "decision": int}}
+                              "decision": int},
+                    "budget_raise": {"restores": str}}
 
 
 def signoffs_malformed(root: Path) -> list[str]:

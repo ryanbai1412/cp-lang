@@ -58,9 +58,9 @@ signoff_rows() {
     local rows
     rows=$(git show "FETCH_HEAD:plan/signoffs.toml" 2>/dev/null) || return 0
     printf '%s\n' "$rows" | uv run --quiet python -c '
-import sys, tomllib
+import collections, sys, tomllib
 for r in tomllib.loads(sys.stdin.read()).get(sys.argv[1], []):
-    print(sys.argv[2].format(**r))' "$1" "$2"
+    print(sys.argv[2].format_map(collections.defaultdict(str, r)).strip())' "$1" "$2"
 }
 # A pushed commit with no Lane: takes one only from a [[lane_for]] row.
 granted=$(signoff_rows lane_for '{sha}')
@@ -372,7 +372,7 @@ if [ -n "$fast" ] && [ -z "${CPL_LAND_INTEGRATOR:-}" ]; then
 fi
 # A wasm budget raise plan/signoffs.toml holds is exact and outside the transfer rule
 # (web/scripts/wasm-crates.mjs signedRaises); no commit message signs one (audit #18 (2)).
-CPL_BUDGET_RAISES=$(signoff_rows budget_raise '{crate} {old}->{new}')
+CPL_BUDGET_RAISES=$(signoff_rows budget_raise '{crate} {old}->{new} {restores}' | sed 's/ \([0-9a-f]\{7,40\}\)$/ restores \1/')
 export CPL_BUDGET_RAISES
 # The touched crates' cpl.wasm budgets, from the named build .githooks/post-commit
 # started (scripts/wasm-warm.sh), never waiting on one: 849a0be7d's commit hook
