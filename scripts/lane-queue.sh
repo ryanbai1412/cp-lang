@@ -39,9 +39,37 @@ picks() {
     at=$(git rev-parse HEAD)
     git checkout -q --detach origin/lane-j-check &&
         git cherry-pick --empty=drop $(git rev-list --reverse --no-merges "origin/lane-j-check..$1") >/dev/null 2>&1 && ok=0
+    [ $ok = 0 ] || git diff --name-only --diff-filter=U >target/lane-queue/picks.files 2>/dev/null
     git cherry-pick --abort >/dev/null 2>&1
     git checkout -q --force --detach "$at"
     return $ok
+}
+
+# Records that $1 at $2 no longer applies to lane-j-check, once per head: its .head parks it
+# until the owner moves it, and target/lane-queue/conflicts.tsv (time, branch, head, lane tip,
+# conflicted files) is what the owner is told from; $CPL_QUEUE_NOTIFY, a program, gets the row.
+conflict() {  # $1 = branch, $2 = head, $3 = the conflicted files, one per line
+    [ "$(cat "$(key "$1").head" 2>/dev/null)" = "$2" ] && return 0
+    echo "$2" >"$(key "$1").head"
+    local row
+    row="$(date -u +%FT%TZ)	$1	$2	$(git rev-parse origin/lane-j-check)	$(printf '%s' "$3" | paste -sd, -)"
+    printf '%s\n' "$row" >>target/lane-queue/conflicts.tsv
+    log "$1 ($2): doesn't cherry-pick onto lane-j-check $(git rev-parse --short origin/lane-j-check); conflicts in ${3//$'\n'/ }"
+    [ -n "${CPL_QUEUE_NOTIFY:-}" ] && "$CPL_QUEUE_NOTIFY" "$row" >>target/lane-queue/queue.log 2>&1
+    return 0
+}
+
+# After lane-j-check moves, every waiting branch that stops applying to it is reported now,
+# not when its batch comes up (coordinator 13:58 11-28).
+eager() {
+    git fetch -q origin lane-j-check '+refs/heads/queue/*:refs/remotes/origin/queue/*' || return 0
+    local b h
+    for b in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/queue/); do
+        h=$(git rev-parse "origin/$b")
+        [ "$(cat "$(key "$b").head" 2>/dev/null)" = "$h" ] && continue
+        [ -z "$(git cherry origin/lane-j-check "$h" | grep '^+')" ] && continue
+        picks "$h" || conflict "$b" "$h" "$(cat target/lane-queue/picks.files 2>/dev/null)"
+    done
 }
 
 # Cherry-picks each branch's commits onto lane-j-check in turn; BUILT gets the branches that
@@ -58,10 +86,11 @@ build() {
             return 1
         fi
     fi
-    local b head out before
+    local b head out before files
     for b in "$@"; do
         out=$(key "$b") head=$(git rev-parse "origin/$b") before=$(git rev-parse HEAD)
         if ! git cherry-pick --empty=drop $(git rev-list --reverse --no-merges "origin/lane-j-check..$head") >"$out" 2>&1; then
+            files=$(git diff --name-only --diff-filter=U 2>/dev/null)
             git cherry-pick --abort >/dev/null 2>&1
             git reset -q --hard "$before"
             # One that conflicts only with the batch before it waits for the batch, not for its owner.
@@ -69,8 +98,12 @@ build() {
                 log "$b ($head): conflicts with the batch before it, not with lane-j-check; taken again next pass"
                 continue
             fi
-            echo "$head" >"$out.head"
-            log "$b ($head): doesn't cherry-pick onto lane-j-check; see $out"
+            if grep -q CONFLICT "$out" 2>/dev/null; then
+                conflict "$b" "$head" "$files"
+            else
+                echo "$head" >"$out.head"
+                log "$b ($head): doesn't cherry-pick onto lane-j-check; see $out"
+            fi
             unhealthy "$(grep -q CONFLICT "$out" 2>/dev/null || grep -m1 -E 'error|fatal' "$out" 2>/dev/null || echo "no log written to $out")"
             continue
         fi
@@ -112,6 +145,7 @@ batch() {  # $@ = branches in queue order
         done
         log "pushed as $tip in $((SECONDS - t0)) s: $*"
         attribute "$base" "$@"
+        eager
         return 0
     fi
     if grep -q "cannot lock ref\|non-fast-forward\|fetch first" "$g"; then
