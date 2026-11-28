@@ -1174,6 +1174,14 @@ impl Cx<'_> {
             return Err(Box::new((l, r)));
         }
         let same = rp && self.shallow(&l.ty) == self.shallow(&r.ty);
+        // An anonymous domain's positions are its `Int`s (R04.4.30): any operator reads them so.
+        let anon = |t: &Ty| matches!(self.shallow(t), Ty::Dom(d) if self.domains[d].anonymous);
+        let (la, ra) = (lp && anon(&l.ty), rp && anon(&r.ty));
+        if la == lp && ra == rp && !matches!(op, BinOp::Add | BinOp::Sub) {
+            let l = if lp { self.position_int(l) } else { l };
+            let r = if rp { self.position_int(r) } else { r };
+            return Ok(self.binary(op, l, r, span));
+        }
         match op {
             BinOp::Add | BinOp::Sub if lp && (!rp || op == BinOp::Sub && same) => {
                 let r = if rp { self.position_int(r) } else { r };

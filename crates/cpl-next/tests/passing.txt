@@ -3071,6 +3071,8 @@ std-seq/domain-receivers-shape-results-like-the-domain.cp
 std-seq/list-receivers-shape-results-like-the-list.cp
 std-geometry/hull-and-voronoi-walk-the-input-keys.cp
 core-04/b1-rekey-generic-table.cp
+core-04/b5-prefix-matches-keyed-slice.cp
+core-04/b5-z-function-keyed-slice.cp
 core-04/e2-table-keyed-like-input.cp
 core-04/prefix-function-keyed.cp
 core-04/rekey-onto-range.cp
@@ -3086,6 +3088,7 @@ std-strings/string-algorithms-over-domain-array.cp
 std-strings/z-prefix-matches-max-rotation.cp
 std-strings/z-function-single-and-uniform.cp
 std-strings/z-and-prefix-function-keep-generic-keys.cp
+core-04/anon-range-position-arithmetic-is-int.cp
 traits/Positional/Items--nth.cp
 core-04/b1-rekey-length-mismatch.cp
 core-04/rekey-length-mismatch-traps.cp

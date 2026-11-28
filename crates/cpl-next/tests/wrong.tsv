@@ -73,8 +73,6 @@ core-04/b1-rekey-list.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has
 core-04/b1-rekey-slice.cp	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b2-find-in-suffix.cp	wrong-reject	check: std.strings:83:14: E0606: `Str` does not implement `Indexed`
 core-04/b4-prefix-of-range.cp	wrong-reject	check: program:5:9: E0203: `Slice<Array<V, Int>>` has no member `scan`
-core-04/b5-prefix-matches-keyed-slice.cp	wrong-reject	check: std.strings:523:8: E0203: `P` has no member `is_empty`
-core-04/b5-z-function-keyed-slice.cp	wrong-reject	check: std.strings:386:5: E0203: `List<Int>` has no member `rekey`
 core-04/char-from-idx.cp	wrong-reject	check: program:4:7: E0201: unknown name `Char`
 core-04/char-list-argument-is-str.cp	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
@@ -745,7 +743,7 @@ std-heap/meld-heap-add-all-survives-push.cp	wrong-reject	check: std.heap:1084:9:
 std-heap/meld-heap-meld-either-way.cp	wrong-reject	check: program:24:28: E0403: a `mut self` method needs a place
 std-heap/meld-heap-meld-empty.cp	wrong-reject	check: std.heap:1084:9: E0405: field `MeldHeaps._free` is fixed (not `var`) and cannot be assigned
 std-heap/meld-heap-of-a-non-add-type.cp	wrong-reject	check: std.heap:1084:9: E0405: field `MeldHeaps._free` is fixed (not `var`) and cannot be assigned
-std-heap/meld-heaps-fresh-per-test-case.cp	wrong-reject	check: program:14:8: E0309: `%` on a position of `$range0` takes its integer first, as `Int(v)`
+std-heap/meld-heaps-fresh-per-test-case.cp	wrong-trap	trap: R0401: line 14: this `Meld` handle is a stale copy: its heap changed after the copy was taken
 std-heap/meld-heaps-reserve-keeps-heaps.cp	wrong-reject	check: std.heap:1084:9: E0405: field `MeldHeaps._free` is fixed (not `var`) and cannot be assigned
 std-heap/meld-heaps-reuse-fresh-per-test-case.cp	wrong-reject	check: std.heap:1084:9: E0405: field `MeldHeaps._free` is fixed (not `var`) and cannot be assigned
 std-heap/meld-heaps-reuse-popped-nodes.cp	wrong-reject	check: program:29:20: E0302: this is not a place that can be assigned or lent
