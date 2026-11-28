@@ -3078,3 +3078,5 @@ std-mod/a-runtime-modulus-in-a-field-is-refused.cp
 std-mod/int-operand-converts.cp
 std-mod/literal-fills-mod-array.cp
 core-02/a-table-type-argument-keeps-its-range-element.cp
+core-07/a-view-cut-from-a-literal-is-kept.cp
+std-seq/rebase-str-keys-from-zero.cp
