@@ -9632,7 +9632,11 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 696. (reserved, D: a signature may name its parameter's range in its result, substituted by the call's argument)
 
-## 697. (reserved, C: an Int where a FromInt struct is expected is its from_int)
+## 697. An `Int` where a `FromInt` struct is expected is its `from_int` (spec, 2026-11-28)
+
+- **Call.** `FromInt` is the `@role(from_int)` trait (R11.6.1). An `Int`, a literal or any value, where a struct with an impl of it is expected is that impl's `from_int` of it, and so is an `Int` operand of `+`, `-` or `*` beside such a struct whose impl of the operator takes the struct (R04.4.28). `let x: Mod<7> = 10`, `var ways: [0..=n]Z = 0` and `before[i] + 1` are `Mod<P>`'s `FromInt` impl, a runtime `type Z = Mod(p)` too. `Mod<P>`'s `Read` takes the `Input` it reads from, as every other `Read` impl does, so `s.parse<Mod<P>>()` reads `s`, not standard input (R10.2.4).
+- **Why.** R04.4.28 named `Mod<P>` and cpl-next had no way to reach its conversion without matching std's names; old cpl matched any struct with an `Int` `new` and `zero`/`one` constants (`is_number`, cpl-ir `lower/mod.rs`). A role makes the conversion an ordinary impl: a program's own number type gets it by implementing `FromInt`, and `Ratio`, `BigInt` and `Poly<T>` get it the same way. The operand rule asks the operator impl's right side, so a struct with `Add<Int>` keeps its own `+`.
+- **Reverse.** Drop the role and the two conversions; `Mod<P>` values would then be written `Z(x)`.
 
 ## 699. The engine runs CP calls on its own frame stack; the oracle has a depth cap (compiler, 2026-11-28)
 
