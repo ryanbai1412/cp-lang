@@ -9699,7 +9699,7 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 708. (reserved, J: globals keyed by what makes them)
 
-## 709. (reserved, A: fields(T) is std's @role(fields) fn, Record a std trait records and tuples meet)
+## 709. (reserved, A: `Random` is `@derive`, so a struct, record or tuple draws field by field; reflection over fields, decisions 28.1 and 28.9, stays open)
 
 ## 710. (reserved, B: Counter is indexed by IndexGet and IndexSet, and x[k] op= v writes through set)
 
