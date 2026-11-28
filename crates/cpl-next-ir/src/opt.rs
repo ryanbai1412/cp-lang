@@ -7,6 +7,7 @@
 use crate::facts::{self, Proved};
 use crate::ir::*;
 use crate::prog::{CTy, Program};
+use crate::whole::GlobalId;
 
 pub fn optimize(funcs: &[Func<CTy>], p: &Program) -> (Vec<Func<CTy>>, Vec<Proved>) {
     let (mut out, proved) = facts::prove(funcs, p.main);
@@ -34,14 +35,21 @@ pub fn optimize(funcs: &[Func<CTy>], p: &Program) -> (Vec<Func<CTy>>, Vec<Proved
 /// A scalar global no fn but the entry names is a local of the entry: the entry runs once, so
 /// its frame holds it as long as the program, and it starts zero as a global does. A global
 /// with storage stays one, as ownership places no release for it in the entry's frame.
-fn localize(funcs: &mut [Func<CTy>], globals: &[CTy], main: usize) {
-    let mut local: Vec<Option<usize>> = globals.iter().map(|_| None).collect();
-    let mut named: Vec<bool> = globals.iter().map(|t| !scalar(t)).collect();
+fn localize(
+    funcs: &mut [Func<CTy>],
+    globals: &std::collections::BTreeMap<GlobalId, CTy>,
+    main: usize,
+) {
+    let mut local: std::collections::HashMap<GlobalId, usize> = std::collections::HashMap::new();
+    let mut named: std::collections::HashSet<GlobalId> = (globals.iter())
+        .filter(|(_, t)| !scalar(t))
+        .map(|(g, _)| *g)
+        .collect();
     for (i, f) in funcs.iter_mut().enumerate() {
         if i != main {
             visit_places(&mut f.body, &mut |p| {
                 if let Place::Global(g) = p.root_mut() {
-                    named[*g] = true;
+                    named.insert(*g);
                 }
             });
         }
@@ -49,11 +57,11 @@ fn localize(funcs: &mut [Func<CTy>], globals: &[CTy], main: usize) {
     let m = &mut funcs[main];
     visit_places(&mut m.body, &mut |p| {
         if let Place::Global(g) = *p.root_mut() {
-            if named[g] {
+            let Some(t) = globals.get(&g).filter(|_| !named.contains(&g)) else {
                 return;
-            }
-            let l = *local[g].get_or_insert_with(|| {
-                m.locals.push(globals[g].clone());
+            };
+            let l = *local.entry(g).or_insert_with(|| {
+                m.locals.push(t.clone());
                 m.locals.len() - 1
             });
             *p.root_mut() = Place::Local(l);

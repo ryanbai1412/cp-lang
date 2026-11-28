@@ -398,10 +398,9 @@ impl Cx<'_> {
         match self.bind_fresh(fresh, &first.ty, span, out) {
             Some((c, i)) => {
                 let t = crate::pattern::retag(&ty, c, i);
-                let (VarRef::Local(k) | VarRef::Global(k)) = whole;
-                match self.b.decl.is_none() {
-                    true => self.globals[k].ty = t,
-                    false => self.b.locals[k].ty = t,
+                match whole {
+                    VarRef::Global(g) => self.globals[g].ty = t,
+                    VarRef::Local(k) => self.b.locals[k].ty = t,
                 }
             }
             None => self.err(span, Unbuilt::DomainPattern),

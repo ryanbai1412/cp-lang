@@ -10,6 +10,7 @@ use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, Place, Site, Stmt, EK};
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::ty::*;
+use cpl_next_ir::whole::GlobalMap;
 use std::collections::{BTreeSet, HashMap};
 mod drops;
 pub use drops::expand_calls;
@@ -19,7 +20,7 @@ mod lent;
 /// The variable a place starts at: a top-level one, or a local of the instance.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Root {
-    Global(usize),
+    Global(cpl_next_ir::whole::GlobalId),
     Local(usize),
 }
 /// A variable and a path under it. An element at a computed key is the whole container; one at
@@ -220,12 +221,12 @@ pub struct Before {
 pub fn before(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
-    tys: &mut [Ty],
-    globals: &[(String, bool)],
+    tys: &mut GlobalMap<Ty>,
+    globals: &GlobalMap<(String, bool)>,
 ) -> Before {
     use cpl_next_ir::verify::{all, Stage};
-    let mutable: Vec<bool> = globals.iter().map(|(_, m)| *m).collect();
-    let generic = all(funcs.values(), Stage::Generic, &[], tys.len());
+    let mutable: GlobalMap<bool> = globals.iter().map(|(g, (_, m))| (*g, *m)).collect();
+    let generic = all(funcs.values(), Stage::Generic, &[], &*tys);
     lent::mark(d, funcs, tys, &mutable);
     let cache = inst::cache_calls(d, funcs);
     Before { generic, cache }

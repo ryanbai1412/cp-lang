@@ -579,7 +579,7 @@ impl<'a> Cx<'a> {
     fn closest_name(&self, n: &str) -> Option<String> {
         let in_scope = |&(_, &id): &(&String, &usize)| match self.b.decl {
             Some(_) => !self.b.locals[id].synthetic,
-            None => !self.globals[id].synthetic,
+            None => !self.globals[GlobalId::Top(id as u32)].synthetic,
         };
         let scoped = self.b.scopes.iter().flat_map(|s| s.iter()).filter(in_scope);
         let globals = (self.global_names.iter()).filter(|&(_, &g)| !self.globals[g].synthetic);

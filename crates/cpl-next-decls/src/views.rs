@@ -335,7 +335,7 @@ pub trait Checked {
 pub struct Answers<'a> {
     pub whole: &'a Whole,
     pub deferred: &'a Deferred,
-    pub globals: &'a [Ty],
+    pub globals: &'a std::collections::BTreeMap<GlobalId, Ty>,
 }
 
 /// `generic(ItemId)`: one fn's generic IR.
@@ -715,7 +715,7 @@ impl Summaries for SetAdds {
         self.params.get(&(f, slot))
     }
     fn global_set(&self, g: GlobalId, k: usize) -> Option<&SetTy> {
-        self.globals.get(&(g.0, k))
+        self.globals.get(&(g, k))
     }
     fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<&(FnRef, usize)> {
         self.calls.get(&c)
@@ -733,7 +733,7 @@ impl Checked for Answers<'_> {
         self.whole.global(g)
     }
     fn global_ty(&self, g: GlobalId) -> &Ty {
-        &self.globals[g.0]
+        &self.globals[&g]
     }
     fn in_program(&self, f: FnId) -> bool {
         self.whole.program_fns.contains(&f)

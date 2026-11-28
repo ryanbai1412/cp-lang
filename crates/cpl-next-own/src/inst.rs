@@ -13,6 +13,7 @@ use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
 use cpl_next_ir::prog::{CTy, InstKey, Program};
 use cpl_next_ir::ty::Ty;
+use cpl_next_ir::whole::GlobalMap;
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
 
@@ -28,7 +29,7 @@ pub(crate) struct Walk<'a> {
     pub p: &'a Program,
     /// What a message calls each global.
     /// Each global's name, and whether it is a `var`.
-    pub globals: &'a [(String, bool)],
+    pub globals: &'a GlobalMap<(String, bool)>,
     pub sums: HashMap<usize, Summary>,
     /// The instance being walked.
     pub cur: usize,
@@ -187,7 +188,7 @@ impl Walk<'_> {
     fn root_ty(&self, r: Root) -> Option<&CTy> {
         match r {
             Root::Local(l) => self.f().locals.get(l),
-            Root::Global(g) => self.p.globals.get(g),
+            Root::Global(g) => self.p.globals.get(&g),
         }
     }
     /// What the bindings in `what` borrow in turn.
@@ -203,7 +204,7 @@ impl Walk<'_> {
     fn temp(&self, r: Root) -> bool {
         let name = match r {
             Root::Local(l) => self.f().names.get(l),
-            Root::Global(g) => self.globals.get(g).map(|g| &g.0),
+            Root::Global(g) => self.globals.get(&g).map(|g| &g.0),
         };
         name.is_none_or(|n| n.is_empty() || n.starts_with('$'))
     }
@@ -268,7 +269,7 @@ impl Walk<'_> {
     fn var(&self, r: Root) -> bool {
         match r {
             Root::Local(l) => self.f().vars.get(l).copied().unwrap_or(false),
-            Root::Global(g) => self.globals.get(g).is_some_and(|g| g.1),
+            Root::Global(g) => self.globals.get(&g).is_some_and(|g| g.1),
         }
     }
     /// Whether a value of `t` can hold a lend: a view, a fn value or a generator value. A `var`
@@ -309,7 +310,7 @@ impl Walk<'_> {
                 Some(n) if !n.is_empty() => format!("`{n}`"),
                 _ => "a local value".into(),
             },
-            Root::Global(g) => match self.globals.get(g).map(|g| &g.0) {
+            Root::Global(g) => match self.globals.get(&g).map(|g| &g.0) {
                 Some(n) => format!("`{n}`"),
                 None => "a top-level value".into(),
             },
@@ -1429,7 +1430,7 @@ fn fresh(
 }
 
 /// Ownership of every instance link made: callees first, each summarized for its callers.
-fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
+fn run(d: &dyn Signatures, p: &Program, globals: &GlobalMap<(String, bool)>) -> Owned {
     // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
     // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
     let list = d.literal_trait("[]");
@@ -1758,7 +1759,7 @@ pub struct Bound {
 pub fn after(
     d: &dyn Signatures,
     p: &mut Program,
-    globals: &[(String, bool)],
+    globals: &GlobalMap<(String, bool)>,
     before: crate::Before,
 ) -> Owned {
     use cpl_next_ir::verify::{all, callees, instances, Stage};
@@ -1774,7 +1775,7 @@ pub fn after(
     }
     let fast = callees(&p.insts);
     p.errors
-        .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
+        .extend(all(&p.insts, Stage::Instances, &fast, &p.globals));
     let mut owned = run(d, p, globals);
     owned.errors.extend(before.cache);
     owned.errors.extend(lenders_lend(p));
@@ -1782,7 +1783,7 @@ pub fn after(
         owned.errors.extend(escape(d, p));
     }
     crate::place_copies(p, &owned.copies);
-    let raw = instances(&p.insts, Stage::Raw, p.globals.len());
+    let raw = instances(&p.insts, Stage::Raw, &p.globals);
     p.errors.extend(raw);
     owned
 }

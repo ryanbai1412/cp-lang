@@ -14,7 +14,7 @@ use std::collections::{BTreeSet, HashMap};
 
 pub struct Generic {
     pub funcs: HashMap<FuncKey, Func<Ty>>,
-    pub globals: Vec<Ty>,
+    pub globals: cpl_next_ir::whole::GlobalMap<Ty>,
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
@@ -30,7 +30,7 @@ struct Lw<'a> {
     /// The `@intrinsic` fns used as values: each is made a fn whose body is its operation.
     intrinsic_values: Vec<FnId>,
     /// The globals' types, a lent mark added where one is bound to a value that lends.
-    globals: Vec<Ty>,
+    globals: cpl_next_ir::whole::GlobalMap<Ty>,
     locals: Vec<Ty>,
     /// The current fn's own bindings' types by the checker's numbers, as lowering refines them.
     /// A lambda's body binds these numbers too, even inside another lambda with a table of its own.
@@ -76,7 +76,7 @@ struct Lw<'a> {
 pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) -> Generic {
     let mut out = Generic {
         funcs: HashMap::new(),
-        globals: Vec::new(),
+        globals: Default::default(),
         errors: Vec::new(),
         untyped: Vec::new(),
         adds: cpl_next_ir::ty::SetAdds {
@@ -94,7 +94,9 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         d,
         typed,
         intrinsic_values: Vec::new(),
-        globals: typed.globals.iter().map(|g| g.ty.clone()).collect(),
+        globals: (typed.globals.iter())
+            .map(|(id, g)| (*id, g.ty.clone()))
+            .collect(),
         locals: Vec::new(),
         fn_locals: Vec::new(),
         tnames: Vec::new(),
@@ -330,9 +332,9 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
             })
             .collect(),
         globals: (typed.globals.iter())
-            .map(|g| Global {
-                name: g.name.clone(),
-                top: g.top,
+            .map(|(id, g)| {
+                let name = g.name.clone();
+                (*id, Global { name, top: g.top })
             })
             .collect(),
         program_fns: (0..d.fns.len())
@@ -445,7 +447,7 @@ impl Lw<'_> {
         for (v, &l) in self.remap.iter().filter(|_| remap) {
             let name = match v {
                 VarRef::Local(i) => self.tnames.get(*i),
-                VarRef::Global(g) => self.typed.globals.get(*g).map(|g| &g.name),
+                VarRef::Global(g) => self.typed.globals.get(g).map(|g| &g.name),
             };
             if let (Some(n), Some(slot)) = (name, ns.get_mut(l)) {
                 n.clone_into(slot);
@@ -461,7 +463,7 @@ impl Lw<'_> {
         for (v, &l) in self.remap.iter().filter(|_| remap) {
             let var = match v {
                 VarRef::Local(i) => self.var_locals.get(*i).copied(),
-                VarRef::Global(g) => self.typed.globals.get(*g).map(|g| g.mutable),
+                VarRef::Global(g) => self.typed.globals.get(g).map(|g| g.mutable),
             };
             if let (Some(var), Some(slot)) = (var, vs.get_mut(l)) {
                 *slot = var;
@@ -1439,7 +1441,7 @@ impl Lw<'_> {
                     (_, Some(r)) => self.locals[r].clone(),
                     (VarRef::Local(l), None) if !self.in_main => self.locals[*l].clone(),
                     (VarRef::Local(l), None) => self.locals.get(*l).cloned().unwrap_or(Ty::Error),
-                    (VarRef::Global(g), None) => self.globals[*g].clone(),
+                    (VarRef::Global(g), None) => self.globals[g].clone(),
                 };
                 let l = match (var, remapped) {
                     (_, Some(r)) => r,
@@ -1507,13 +1509,7 @@ impl Lw<'_> {
         let saved_remap = self.remap.clone();
         let param_refs: Vec<VarRef> = params
             .iter()
-            .map(|p| {
-                if self.in_main {
-                    VarRef::Global(*p)
-                } else {
-                    VarRef::Local(*p)
-                }
-            })
+            .map(|p| VarRef::scoped(self.in_main, *p))
             .collect();
         let caps = self.captured(
             used.iter()
@@ -1552,7 +1548,7 @@ impl Lw<'_> {
                         Ty::Error
                     }
                 },
-                VarRef::Global(i) => match self.typed.globals.get(*i) {
+                VarRef::Global(i) => match self.typed.globals.get(i) {
                     Some(g) => g.ty.clone(),
                     None => {
                         self.errors.push(Unbuilt::LambdaMakesLambda.into());
@@ -1652,10 +1648,10 @@ impl Lw<'_> {
         vars.filter_map(|v| match (v, self.remap.get(v)) {
             (_, Some(l)) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
             (VarRef::Local(l), None) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
-            (VarRef::Global(g), None) if !self.typed.globals[*g].top => Some(by_ref(
+            (VarRef::Global(g), None) if !self.typed.globals[g].top => Some(by_ref(
                 v,
                 Place::Global(*g),
-                self.typed.globals[*g].ty.clone(),
+                self.typed.globals[g].ty.clone(),
             )),
             (VarRef::Global(_), None) => None,
         })

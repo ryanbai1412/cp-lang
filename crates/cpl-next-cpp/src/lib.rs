@@ -283,7 +283,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         }
         e.name_built(&f.body);
     }
-    for t in &p.globals {
+    for t in p.globals.values() {
         e.name(t);
     }
     e.order = e.by_value_order();
@@ -331,7 +331,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         }
     }
     e.lays = lays;
-    for (i, t) in p.globals.iter().enumerate() {
+    for (i, t) in p.globals.values().enumerate() {
         put_line!(s, "static {} g{i}{{}};", e.names[t]);
     }
     for (i, f) in funcs.iter().enumerate() {
@@ -593,7 +593,7 @@ impl Emit<'_> {
     fn place(&self, p: &Place) -> String {
         match p {
             Place::Local(l) => format!("l{l}"),
-            Place::Global(g) => format!("g{g}"),
+            Place::Global(g) => format!("g{}", self.p.slots[g]),
             Place::Field(b, i) => format!("{}.f{i}", self.place(b)),
             Place::Variant(b, i) => format!("{}.v{i}", self.place(b)),
             Place::Deref(b) | Place::Through(b) => format!("(*{})", self.place(b)),

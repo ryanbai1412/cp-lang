@@ -267,7 +267,7 @@ pub enum SetTy {
     RetSlot(usize),
     /// The `k`-th fn-value set in global `g`'s type, the top level's own: what a body puts in it
     /// is `SetAdds::globals`, so checking one body changes no other body's types. Closed at link.
-    Global(usize, usize),
+    Global(crate::whole::GlobalId, usize),
     Closed(Vec<Member>),
 }
 
@@ -281,7 +281,7 @@ pub struct SetAdds {
     /// cannot is left out and adds nothing.
     pub calls: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
     /// What the program puts in `Global(g, k)`.
-    pub globals: std::collections::HashMap<(usize, usize), SetTy>,
+    pub globals: std::collections::HashMap<(crate::whole::GlobalId, usize), SetTy>,
 }
 
 /// As derived, but a set parameter prints as `SetParam(i)`, apart from a type's `Param(i)`, so

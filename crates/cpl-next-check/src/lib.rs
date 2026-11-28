@@ -63,7 +63,7 @@ enum Origin {
     Construct,
 }
 
-pub use cpl_next_ir::whole::VarRef;
+pub use cpl_next_ir::whole::{GlobalId, GlobalMap, VarRef};
 
 #[derive(Clone, Debug)]
 pub struct TExpr {
@@ -319,6 +319,89 @@ fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a
         .map(move |&k| items.imp(k))
 }
 /// The global a top-level value's `let` binds, before its type is known.
+/// Each library const's initializer, by `ConstId`, with the consts it reads.
+type ConstInits = std::collections::BTreeMap<usize, (Vec<TStmt>, Vec<usize>)>;
+
+/// The library consts' initializers in `ConstId` order, each after the consts it reads: the
+/// order bodies are checked in, which decides which body reads a const first, changes nothing.
+fn const_init_order(mut inits: ConstInits) -> Vec<TStmt> {
+    fn put(c: usize, inits: &mut ConstInits, out: &mut Vec<TStmt>) {
+        let Some((stmts, reads)) = inits.remove(&c) else {
+            return;
+        };
+        reads.into_iter().for_each(|r| put(r, inits, out));
+        out.extend(stmts);
+    }
+    let mut out = Vec::new();
+    while let Some(&c) = inits.keys().next() {
+        put(c, &mut inits, &mut out);
+    }
+    out
+}
+
+/// A new global of the top level in `globals`, named by how many it made before it (`next`).
+pub(crate) fn make_top(globals: &mut Globals, next: &mut u32, local: Local) -> GlobalId {
+    let g = GlobalId::Top(*next);
+    *next += 1;
+    globals.insert(g, local);
+    g
+}
+
+/// The globals the check makes, by what makes each: each id's place in `all`, in id order.
+#[derive(Default)]
+pub(crate) struct Globals {
+    at: std::collections::BTreeMap<GlobalId, usize>,
+    all: Vec<Local>,
+}
+
+impl Globals {
+    fn insert(&mut self, g: GlobalId, local: Local) {
+        match self.at.get(&g) {
+            Some(&i) => self.all[i] = local,
+            None => {
+                self.at.insert(g, self.all.len());
+                self.all.push(local);
+            }
+        }
+    }
+    fn get(&self, g: &GlobalId) -> Option<&Local> {
+        self.at.get(g).map(|&i| &self.all[i])
+    }
+    fn keys(&self) -> impl Iterator<Item = &GlobalId> {
+        self.at.keys()
+    }
+    fn iter(&self) -> impl Iterator<Item = (&GlobalId, &Local)> {
+        (self.at.iter()).map(|(g, &i)| (g, &self.all[i]))
+    }
+    fn into_map(self) -> GlobalMap<Local> {
+        let mut all: Vec<Option<Local>> = self.all.into_iter().map(Some).collect();
+        (self.at.into_iter())
+            .filter_map(|(g, i)| Some((g, all[i].take()?)))
+            .collect()
+    }
+}
+
+impl FromIterator<(GlobalId, Local)> for Globals {
+    fn from_iter<I: IntoIterator<Item = (GlobalId, Local)>>(it: I) -> Globals {
+        let mut gs = Globals::default();
+        it.into_iter().for_each(|(g, l)| gs.insert(g, l));
+        gs
+    }
+}
+
+impl std::ops::Index<GlobalId> for Globals {
+    type Output = Local;
+    fn index(&self, g: GlobalId) -> &Local {
+        &self.all[self.at[&g]]
+    }
+}
+
+impl std::ops::IndexMut<GlobalId> for Globals {
+    fn index_mut(&mut self, g: GlobalId) -> &mut Local {
+        &mut self.all[self.at[&g]]
+    }
+}
+
 fn top_global(d: &Decls, t: &cpl_next_decls::decls::TopValue) -> Local {
     Local {
         name: d.syms.text(t.name).to_string(),
@@ -411,13 +494,13 @@ pub struct Typed {
     pub ctx_fns: Vec<(u32, FnId, TypedFn)>,
     /// The copy of an impl's fn that a trait's fn's copy runs when the impl is picked.
     pub ctx_impls: HashMap<(u32, FnId), u32>,
-    pub globals: Vec<Local>,
+    pub globals: GlobalMap<Local>,
     pub main: Vec<TStmt>,
     pub lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// The closures a fn's body adds to its i-th set parameter, a callee's adds included.
     pub param_adds: HashMap<(FnId, usize), SetTy>,
     /// What the program puts in each global's set, `SetTy::Global(g, k)`.
-    pub global_adds: HashMap<(usize, usize), SetTy>,
+    pub global_adds: HashMap<(GlobalId, usize), SetTy>,
     /// Each call passing a set argument whose callee may add to it, and that argument's slot
     /// (`SetTy::AddedAt`). A call whose callee cannot add anything there is left out.
     pub call_adds: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
@@ -545,18 +628,20 @@ struct Cx<'a> {
     made: [u32; 4],
     /// The context copy of the fn being checked; 0 is the fn itself.
     copy: u32,
-    globals: Vec<Local>,
-    global_names: HashMap<String, LocalId>,
+    globals: Globals,
+    global_names: HashMap<String, GlobalId>,
     /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before
     /// any body is checked so a fn's range type may end at it wherever the fn is (R02.10.3).
-    top_slots: Vec<LocalId>,
+    top_slots: Vec<GlobalId>,
+    /// The next `GlobalId::Top` the top level makes.
+    next_top: u32,
     param_adds: HashMap<(FnId, usize), Vec<Member>>,
     /// Each fn's requirements its calls decide (`TypedFn::requires`).
     requires: HashMap<FnId, Vec<Requirement>>,
     /// Each call of a generic fn: the fn it sits in, where, the callee, its type arguments.
     generic_calls: Vec<(Option<FnId>, cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
     /// What the top level and each body put in a global's set (`SetTy::Global`).
-    global_adds: HashMap<(usize, usize), Vec<Member>>,
+    global_adds: HashMap<(GlobalId, usize), Vec<Member>>,
     /// `SetTy::AddedAt(i)`'s call and the slot of the set it passes there.
     added: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
     domains: ById<DomId, DomInfo>,
@@ -592,10 +677,13 @@ struct Cx<'a> {
     /// of: that fn runs only on a value of its type, so what it names is named once that is.
     held: HashMap<StructId, Vec<StructId>>,
     /// Each library `const`'s global, once its initializer is checked.
-    consts: Vec<Option<LocalId>>,
+    consts: Vec<Option<GlobalId>>,
     const_busy: Vec<bool>,
     /// The code that sets them, first reads first, above the program's.
-    const_init: Vec<TStmt>,
+    /// Each library const's initializer, with the consts it reads.
+    const_inits: ConstInits,
+    /// The consts each initializer being checked reads, innermost last.
+    const_reads: Vec<Vec<usize>>,
     /// The checks kept where the code being checked is (R09.4).
     checks_kept: Checks,
     /// The checks the build keeps, where nothing in the code says otherwise.
@@ -830,9 +918,14 @@ impl<'a> Checker<'a> {
             copies: HashMap::new(),
             made: [0; 4],
             copy: 0,
-            globals: d.top_values.iter().map(|t| top_global(d, t)).collect(),
+            globals: (d.top_values.iter().enumerate())
+                .map(|(i, t)| (GlobalId::Value(i as u32), top_global(d, t)))
+                .collect(),
             global_names: HashMap::new(),
-            top_slots: (0..d.top_values.len()).collect(),
+            top_slots: (0..d.top_values.len() as u32)
+                .map(GlobalId::Value)
+                .collect(),
+            next_top: 0,
             param_adds: HashMap::new(),
             requires: HashMap::new(),
             generic_calls: Vec::new(),
@@ -845,8 +938,8 @@ impl<'a> Checker<'a> {
                         i,
                         DomInfo {
                             name: String::new(),
-                            len: VarRef::Global(usize::MAX),
-                            lo: VarRef::Global(usize::MAX),
+                            len: VarRef::Global(GlobalId::Top(u32::MAX)),
+                            lo: VarRef::Global(GlobalId::Top(u32::MAX)),
                             within: (None, None),
                             owner: None,
                             count: None,
@@ -873,24 +966,29 @@ impl<'a> Checker<'a> {
             left_parts: HashSet::new(),
             consts: vec![None; d.consts.len()],
             const_busy: vec![false; d.consts.len()],
-            const_init: Vec::new(),
+            const_inits: Default::default(),
+            const_reads: Vec::new(),
             b: Body::new(d.top_doms.clone(), d.program),
         };
         // A result's `domain C` keeps its ends in one static slot per declaration site (R02.9.4).
-        let slot = |cx: &mut Cx, role: &str| {
-            cx.globals.push(Local {
-                name: role.to_string(),
-                ty: Ty::Int,
-                top: true,
-                mutable: true,
-                fixed: false,
-                let_at: None,
-                synthetic: true,
-            });
-            VarRef::Global(cx.globals.len() - 1)
+        let slot = |cx: &mut Cx, role: &str, g: GlobalId| {
+            cx.globals.insert(
+                g,
+                Local {
+                    name: role.to_string(),
+                    ty: Ty::Int,
+                    top: true,
+                    mutable: true,
+                    fixed: false,
+                    let_at: None,
+                    synthetic: true,
+                },
+            );
+            VarRef::Global(g)
         };
-        for (i, name) in &d.fresh_doms {
-            let (lo, len) = (slot(&mut cx, "$lo"), slot(&mut cx, "$len"));
+        for (n, (i, name)) in d.fresh_doms.iter().enumerate() {
+            let lo = slot(&mut cx, "$lo", GlobalId::DomEnd(n as u32, true));
+            let len = slot(&mut cx, "$len", GlobalId::DomEnd(n as u32, false));
             cx.domains.insert(
                 *i,
                 DomInfo {
@@ -1242,7 +1340,7 @@ impl<'a> Checker<'a> {
         let call_live = cx.adds_live();
         let call_adds = std::mem::take(&mut cx.added);
         // Zonk: every variable is replaced by what it was solved to.
-        let mut main_z = std::mem::take(&mut cx.const_init);
+        let mut main_z = const_init_order(std::mem::take(&mut cx.const_inits));
         main_z.extend(main_out);
         for s in &mut main_z {
             if let TStmt::Item(off) = s {
@@ -1264,8 +1362,8 @@ impl<'a> Checker<'a> {
             }
         }
         ctx_fns.sort_by_key(|c| (c.1, c.0));
-        let mut globals = std::mem::take(&mut cx.globals);
-        for g in &mut globals {
+        let mut globals = std::mem::take(&mut cx.globals).into_map();
+        for g in globals.values_mut() {
             g.ty = cx.zonk(&g.ty);
         }
         let mut lambdas = std::mem::take(&mut cx.lambdas);
@@ -2015,6 +2113,9 @@ impl Cx<'_> {
         }
     }
     fn library_const(&mut self, c: decls::ConstId, span: Span) -> Option<(VarRef, Ty)> {
+        if let Some(reads) = self.const_reads.last_mut() {
+            reads.push(c.0);
+        }
         if let Some(g) = self.consts[c.0] {
             return Some((VarRef::Global(g), self.globals[g].ty.clone()));
         }
@@ -2029,6 +2130,7 @@ impl Cx<'_> {
             return None;
         }
         self.const_busy[c.0] = true;
+        self.const_reads.push(Vec::new());
         // Checked as top-level code of its module, whatever body first read it.
         let mut ranges = self.b.let_ranges.clone();
         (self.b.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
@@ -2084,19 +2186,23 @@ impl Cx<'_> {
                 .filter(|(v, _)| matches!(v, VarRef::Global(_))),
         );
         self.b.let_ranges = ranges;
-        self.globals.push(Local {
-            name: k.name.clone(),
-            ty: e.ty.clone(),
-            top: true,
-            mutable: false,
-            fixed: true,
-            let_at: None,
-            synthetic: false,
-        });
-        let g = self.globals.len() - 1;
+        let g = GlobalId::Const(c.0 as u32);
+        self.globals.insert(
+            g,
+            Local {
+                name: k.name.clone(),
+                ty: e.ty.clone(),
+                top: true,
+                mutable: false,
+                fixed: true,
+                let_at: None,
+                synthetic: false,
+            },
+        );
         out.push(TStmt::Let(VarRef::Global(g), e));
         self.name_types(&out);
-        self.const_init.extend(out);
+        let reads = self.const_reads.pop().unwrap_or_default();
+        self.const_inits.insert(c.0, (out, reads));
         self.consts[c.0] = Some(g);
         self.const_busy[c.0] = false;
         Some((VarRef::Global(g), self.globals[g].ty.clone()))

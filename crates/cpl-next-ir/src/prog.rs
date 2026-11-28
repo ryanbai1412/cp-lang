@@ -103,13 +103,18 @@ pub struct InstKey {
     pub sets: Vec<CSet>,
 }
 
+/// A program's globals and their types, by what makes each.
+pub type Globals = std::collections::BTreeMap<crate::whole::GlobalId, CTy>;
+
 pub struct Program {
     pub insts: Vec<Func<CTy>>,
     pub index: HashMap<InstKey, usize>,
     /// The trace role's instance that shows a value of each type an event can show (contract 8).
     pub shown: HashMap<CTy, InstKey>,
     pub main: usize,
-    pub globals: Vec<CTy>,
+    pub globals: Globals,
+    /// Each global's place in `globals`' order, for a backend that lays them out densely.
+    pub slots: HashMap<crate::whole::GlobalId, usize>,
     pub structs: HashMap<CTy, Vec<CTy>>,
     /// An enum's payload struct per variant: its value is one of them, with a tag saying which.
     pub sums: HashMap<CTy, Vec<CTy>>,

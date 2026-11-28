@@ -113,8 +113,19 @@ impl StageTy for CTy {
     }
 }
 
+/// The globals a program has, whatever it keeps beside each.
+pub trait HasGlobals {
+    fn has(&self, g: crate::whole::GlobalId) -> bool;
+}
+
+impl<T> HasGlobals for crate::whole::GlobalMap<T> {
+    fn has(&self, g: crate::whole::GlobalId) -> bool {
+        self.contains_key(&g)
+    }
+}
+
 /// What `f` breaks of `stage`'s contract, where `callees` are the program's instances as a
-/// call sees them, and the program has `globals` globals:
+/// call sees them, and the program has `globals`:
 /// its locals, globals, instances and sites exist, a local is set before it is read (a drop
 /// of a local releases what it holds, if anything), `break` is in a loop or a region's body,
 /// and each stage's own promises above.
@@ -122,18 +133,18 @@ pub fn check<T: StageTy + PartialEq + std::fmt::Debug>(
     f: &Func<T>,
     stage: Stage,
     callees: &[Callee],
-    globals: usize,
+    globals: &dyn HasGlobals,
 ) -> Vec<String> {
-    walk(f, stage, callees, globals).out
+    walk(f, stage, callees, Some(globals)).out
 }
 
 /// `all` on a program's instances, which also checks that each argument a call gives has the
 /// type of the param it fills (a lend aside), so an instance picked for the wrong marks
 /// (`Add<S>` given a `Rev<lent List>`) fails here rather than in a backend.
-pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: usize) -> Vec<Msg> {
+pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: &dyn HasGlobals) -> Vec<Msg> {
     let callees = callees(fs);
     (fs.iter())
-        .flat_map(|f| walk_in(f, stage, &callees, globals, fs).out)
+        .flat_map(|f| walk_in(f, stage, &callees, Some(globals), fs).out)
         .map(|e| Msg::internal(format!("{stage:?} IR: {e}")))
         .collect()
 }
@@ -141,10 +152,10 @@ pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: usize) -> Vec<Msg> {
 /// The instances holding an error type, by name. The checker should have refused or resolved
 /// each; until it does, the programs test keeps them in a list that only shrinks
 /// (`tests/error-typed.txt`), rather than the verifier refusing a program that runs.
-pub fn error_typed(fs: &[Func<CTy>], callees: &[Callee], globals: usize) -> Vec<String> {
+pub fn error_typed(fs: &[Func<CTy>], callees: &[Callee], globals: &dyn HasGlobals) -> Vec<String> {
     (fs.iter())
         .filter_map(|f| {
-            let of = walk(f, Stage::Raw, callees, globals).error_typed?;
+            let of = walk(f, Stage::Raw, callees, Some(globals)).error_typed?;
             Some(format!("{}: {of}", f.shown))
         })
         .collect()
@@ -155,7 +166,7 @@ pub fn all<'a, T: StageTy + PartialEq + std::fmt::Debug + 'a>(
     fs: impl IntoIterator<Item = &'a Func<T>>,
     stage: Stage,
     callees: &[Callee],
-    globals: usize,
+    globals: &dyn HasGlobals,
 ) -> Vec<Msg> {
     (fs.into_iter())
         .flat_map(|f| check(f, stage, callees, globals))
@@ -171,9 +182,9 @@ pub fn accounted(
     opt: &Func<CTy>,
     proved: &[Proved],
 ) -> Vec<String> {
-    let mut left = walk(opt, Stage::Optimized, &[], usize::MAX).checks;
+    let mut left = walk(opt, Stage::Optimized, &[], None).checks;
     let mut out = Vec::new();
-    for c in walk(canon, Stage::Canonical, &[], usize::MAX).checks {
+    for c in walk(canon, Stage::Canonical, &[], None).checks {
         match left.iter().position(|x| *x == c) {
             Some(i) => {
                 left.swap_remove(i);
@@ -192,7 +203,7 @@ fn walk<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     f: &'a Func<T>,
     stage: Stage,
     callees: &'a [Callee],
-    globals: usize,
+    globals: Option<&'a dyn HasGlobals>,
 ) -> V<'a, T> {
     walk_in(f, stage, callees, globals, &[])
 }
@@ -202,7 +213,7 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     f: &'a Func<T>,
     stage: Stage,
     callees: &'a [Callee],
-    globals: usize,
+    globals: Option<&'a dyn HasGlobals>,
     insts: &'a [Func<T>],
 ) -> V<'a, T> {
     let mut v = V {
@@ -226,7 +237,8 @@ struct V<'a, T> {
     f: &'a Func<T>,
     stage: Stage,
     callees: &'a [Callee],
-    globals: usize,
+    /// The program's globals, or `None` where any global may be named.
+    globals: Option<&'a dyn HasGlobals>,
     insts: &'a [Func<T>],
     set: Vec<bool>,
     loops: usize,
@@ -559,8 +571,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 }
             }
             Place::Global(g) => {
-                if *g >= self.globals {
-                    self.bad(format!("global {g} of {}", self.globals));
+                if let Some(gs) = self.globals {
+                    if !gs.has(*g) {
+                        self.bad(format!("global {g:?} is not one of the program's globals"));
+                    }
                 }
             }
             Place::Slot(b, i) => {

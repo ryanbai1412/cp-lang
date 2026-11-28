@@ -21,7 +21,7 @@ pub struct Proved {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 enum A {
     L(usize),
-    G(usize),
+    G(crate::whole::GlobalId),
 }
 
 /// `c + sum(k * atom)`.
@@ -122,9 +122,9 @@ fn atom(a: A) -> Lin {
 struct Pass<'a> {
     func: usize,
     /// Places some `AddrOf` reaches: a write through it names no place, so they are no atoms.
-    escaped: &'a HashSet<(Option<usize>, usize)>,
+    escaped: &'a HashSet<(Option<usize>, A)>,
     /// Globals a function other than the program's entry writes: what a call may change.
-    foreign: &'a HashSet<usize>,
+    foreign: &'a HashSet<crate::whole::GlobalId>,
     proved: Vec<Proved>,
 }
 
@@ -236,8 +236,8 @@ impl Pass<'_> {
             _ => return None,
         };
         let key = match a {
-            A::L(l) => (Some(self.func), l),
-            A::G(g) => (None, g),
+            A::L(_) => (Some(self.func), a),
+            A::G(_) => (None, a),
         };
         (!self.escaped.contains(&key)).then_some(a)
     }
@@ -448,15 +448,15 @@ impl Pass<'_> {
 }
 
 /// Places whose address is taken or that are lent as a value: `(Some(fn), local)` or `(None, global)`.
-fn escaped(funcs: &[Func<CTy>]) -> HashSet<(Option<usize>, usize)> {
-    fn ex(e: &Expr<CTy>, f: usize, out: &mut HashSet<(Option<usize>, usize)>) {
+fn escaped(funcs: &[Func<CTy>]) -> HashSet<(Option<usize>, A)> {
+    fn ex(e: &Expr<CTy>, f: usize, out: &mut HashSet<(Option<usize>, A)>) {
         match &e.kind {
             EK::AddrOf(p) | EK::Lent(p) => match root(p) {
                 Some(Place::Local(l)) => {
-                    out.insert((Some(f), *l));
+                    out.insert((Some(f), A::L(*l)));
                 }
                 Some(Place::Global(g)) => {
-                    out.insert((None, *g));
+                    out.insert((None, A::G(*g)));
                 }
                 _ => {}
             },
@@ -478,7 +478,7 @@ fn escaped(funcs: &[Func<CTy>]) -> HashSet<(Option<usize>, usize)> {
             _ => {}
         }
     }
-    fn st(b: &[Stmt<CTy>], f: usize, out: &mut HashSet<(Option<usize>, usize)>) {
+    fn st(b: &[Stmt<CTy>], f: usize, out: &mut HashSet<(Option<usize>, A)>) {
         for s in b {
             match s {
                 Stmt::Let(_, e)

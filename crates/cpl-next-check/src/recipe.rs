@@ -159,8 +159,7 @@ impl Cx<'_> {
         let mut args = Vec::new();
         for (i, t) in ps.iter().enumerate() {
             let v = self.temp(&format!("$param{i}"), t.clone());
-            let (VarRef::Local(l) | VarRef::Global(l)) = v;
-            ids.push(l);
+            ids.extend(v.scope_id());
             args.push(TArg::Value(TExpr {
                 kind: TK::Var(v),
                 ty: t.clone(),

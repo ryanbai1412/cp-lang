@@ -225,7 +225,7 @@ impl<'a> Evaluator<'a> {
         if (t.errors.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
             return Ran::Open;
         }
-        let gs: Vec<usize> = (t.main.iter())
+        let gs: Vec<cpl_next_ir::whole::GlobalId> = (t.main.iter())
             .filter_map(|s| match s {
                 check::TStmt::Let(check::VarRef::Global(g), _) => Some(*g),
                 _ => None,
@@ -238,12 +238,12 @@ impl<'a> Evaluator<'a> {
         if !low.errors.is_empty() {
             return Ran::Open;
         }
-        let names: Vec<(String, bool)> = (t.globals.iter())
-            .map(|g| (g.name.clone(), g.mutable))
+        let names: cpl_next_ir::whole::GlobalMap<(String, bool)> = (t.globals.iter())
+            .map(|(id, g)| (*id, (g.name.clone(), g.mutable)))
             .collect();
         let d = self.d;
         let before = own::before(d, &mut low.funcs, &mut low.globals, &names);
-        let (fns, tys) = (&low.funcs, &low.globals[..]);
+        let (fns, tys) = (&low.funcs, &low.globals);
         let checked = Answers {
             whole: &low.whole,
             deferred: &low.deferred,
@@ -257,7 +257,7 @@ impl<'a> Evaluator<'a> {
             checked: &checked,
             rows: &t.dom_rows,
         };
-        let mut prog = inst::link(v, &crate::roots(fns, tys.len()), false);
+        let mut prog = inst::link(v, &crate::roots(fns, tys), false);
         let owned = own::after(d, &mut prog, &names, before);
         if !owned.errors.is_empty() {
             return Ran::Open;
@@ -271,7 +271,7 @@ impl<'a> Evaluator<'a> {
         match cpl_next_engine::eval(&prog, &canon, gs, BUDGET) {
             Ok(words) => Ran::Values(
                 (gs.iter().zip(words))
-                    .map(|(&g, w)| scalar(prog.globals.get(g), &w))
+                    .map(|(g, w)| scalar(prog.globals.get(g), &w))
                     .collect(),
             ),
             Err(stop) => Ran::Stop(stop),

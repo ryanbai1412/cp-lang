@@ -116,7 +116,7 @@ impl Placer<'_> {
                     out.push(Stmt::Return(None));
                 }
                 Stmt::Assign(Place::Global(g), e) => {
-                    let global = self.shows.checked.global(cpl_next_ir::whole::GlobalId(g));
+                    let global = self.shows.checked.global(g);
                     let (ty, site) = (e.ty.clone(), e.site);
                     out.push(Stmt::Assign(Place::Global(g), e));
                     let mine = site != 0
@@ -125,7 +125,7 @@ impl Placer<'_> {
                     match global {
                         Some(x) if x.top && mine && !x.name.contains('$') => {
                             let kind = EventKind::Write {
-                                global: g as u32,
+                                global: g,
                                 shown: x.name.as_str().into(),
                             };
                             let now = self.shows.of(&ty, Place::Global(g));

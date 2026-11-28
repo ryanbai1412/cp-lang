@@ -154,8 +154,5 @@ pub fn free_vars(e: &TExpr, top: bool, used: &mut BTreeSet<VarRef>, bound: &mut 
 
 /// A lambda parameter's variable: a global at top level, a local in a fn.
 fn param_ref(top: bool, p: usize) -> VarRef {
-    match top {
-        true => VarRef::Global(p),
-        false => VarRef::Local(p),
-    }
+    VarRef::scoped(top, p)
 }

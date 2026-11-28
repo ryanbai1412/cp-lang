@@ -423,13 +423,16 @@ pub(crate) fn compile(p: &Program, funcs: &[Func<CTy>]) -> Code {
     };
     c.char_lay = c.lays.of(p, &CTy::Char);
     let mut global_at = Vec::with_capacity(p.globals.len());
-    for g in &p.globals {
+    for g in p.globals.values() {
         global_at.push(c.globals);
         let l = c.lays.of(p, g);
         c.globals += c.lays.size[l as usize];
         c.global_lays.push(l);
     }
-    c.global_at = global_at.clone();
+    let at_of: std::collections::HashMap<_, u32> = (p.globals.keys().copied())
+        .zip(global_at.iter().copied())
+        .collect();
+    c.global_at = global_at;
     c.stack = Stack::new(p, Limits::default());
     // Every fn's frame shape first: a call needs its callee's.
     let mut offs = Vec::with_capacity(funcs.len());
@@ -474,7 +477,7 @@ pub(crate) fn compile(p: &Program, funcs: &[Func<CTy>]) -> Code {
             funcs,
             offs: &offs,
             off: offs[i].clone(),
-            global_at: &global_at,
+            global_at: &at_of,
             top: frame + k,
             max: frame + k,
             ops: (0..k).map(|j| Op::Imm { d: frame + j, v: 0 }).collect(),
@@ -526,7 +529,7 @@ struct Fc<'a> {
     funcs: &'a [Func<CTy>],
     offs: &'a [Vec<Reg>],
     off: Vec<Reg>,
-    global_at: &'a [u32],
+    global_at: &'a std::collections::HashMap<cpl_next_ir::whole::GlobalId, u32>,
     top: Reg,
     max: Reg,
     ops: Vec<Op>,
@@ -1057,7 +1060,7 @@ impl Fc<'_> {
             EK::AddrOf(Place::Local(l)) => self.ops.push(Op::Addr { d, s: self.off[*l] }),
             EK::AddrOf(Place::Global(g)) => self.ops.push(Op::Imm {
                 d,
-                v: u64::from(self.global_at[*g]),
+                v: u64::from(self.global_at[g]),
             }),
             EK::AddrOf(_) => self.fail("a reference to part of a variable"),
             EK::Tag(p) => {
@@ -1346,9 +1349,9 @@ impl Fc<'_> {
                 self.f.locals[*l].clone(),
             ),
             Place::Global(g) => (
-                Root::Global(self.global_at[*g]),
+                Root::Global(self.global_at[g]),
                 Vec::new(),
-                self.p.globals[*g].clone(),
+                self.p.globals[g].clone(),
             ),
             Place::Field(b, i) | Place::Variant(b, i) => {
                 let (mut root, mut steps, t) = self.walk(b);

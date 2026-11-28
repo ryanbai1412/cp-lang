@@ -275,7 +275,10 @@ pub enum EventKind {
     Exit,
     /// Top-level binding `global` of the user's file was written; the value is what it holds.
     /// `shown` is only what a trace calls it.
-    Write { global: u32, shown: Arc<str> },
+    Write {
+        global: crate::whole::GlobalId,
+        shown: Arc<str>,
+    },
 }
 
 impl EventKind {
@@ -358,7 +361,7 @@ impl CheckKind {
 #[derive(Clone, Debug)]
 pub enum Place {
     Local(usize),
-    Global(usize),
+    Global(crate::whole::GlobalId),
     Field(Box<Place>, usize),
     /// The payload of member `i` of a function-value set. Canonical IR only.
     Variant(Box<Place>, usize),

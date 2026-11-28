@@ -11,6 +11,7 @@ use cpl_next_decls::decls::SelfMode;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{visit_places, Arg, Expr, Func, FuncKey, Place, Stmt, Target, EK};
 use cpl_next_ir::ty::*;
+use cpl_next_ir::whole::GlobalMap;
 use std::collections::{BTreeSet, HashMap};
 
 /// Marks what each generic fn lends, its lambdas through the fn they are written in;
@@ -18,8 +19,8 @@ use std::collections::{BTreeSet, HashMap};
 pub(crate) fn mark(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
-    globals: &mut [Ty],
-    mutable: &[bool],
+    globals: &mut GlobalMap<Ty>,
+    mutable: &GlobalMap<bool>,
 ) {
     let sigs: HashMap<FnId, (Vec<Ty>, Ty)> = (funcs.values())
         .filter_map(|f| match f.key {
@@ -73,8 +74,8 @@ struct Lw<'a> {
     /// Each declared fn's copies: its body, and one per set of context values.
     copies: HashMap<FnId, Vec<FuncKey>>,
     funcs: &'a mut HashMap<FuncKey, Func<Ty>>,
-    globals: &'a mut [Ty],
-    mutable: &'a [bool],
+    globals: &'a mut GlobalMap<Ty>,
+    mutable: &'a GlobalMap<bool>,
     done: BTreeSet<LambdaId>,
     /// The declared fns marked or being marked.
     marked: BTreeSet<FuncKey>,
@@ -188,7 +189,7 @@ impl Lw<'_> {
                 self.expr(fr, v);
                 // A top-level binding takes the marks of the value it is bound to.
                 if let Place::Global(g) = p {
-                    if let Some(t) = self.globals.get_mut(*g) {
+                    if let Some(t) = self.globals.get_mut(g) {
                         let marked = mark_lent(t, &v.ty);
                         if marked != *t && strip_lent(&marked) == *t && strip_lent(t) == *t {
                             *t = marked;
@@ -388,7 +389,7 @@ impl Lw<'_> {
         if let EK::AddrOf(p) = &x.kind {
             let var = match p {
                 Place::Local(l) => fr.vars.get(*l).copied(),
-                Place::Global(g) => self.mutable.get(*g).copied(),
+                Place::Global(g) => self.mutable.get(g).copied(),
                 _ => None,
             };
             let t = Box::new(x.ty.clone());
@@ -501,7 +502,7 @@ impl Lw<'_> {
     fn place_ty(&self, fr: &Fr, p: &Place) -> Option<Ty> {
         match p {
             Place::Local(l) => fr.locals.get(*l).cloned(),
-            Place::Global(g) => self.globals.get(*g).cloned(),
+            Place::Global(g) => self.globals.get(g).cloned(),
             Place::Field(b, i) => {
                 let Ty::Struct(d, ts, ss) = self.place_ty(fr, b)?.unlent().clone() else {
                     return None;

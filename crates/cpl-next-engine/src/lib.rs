@@ -42,9 +42,10 @@ pub enum Stop {
 pub fn eval(
     p: &Program,
     funcs: &[Func<CTy>],
-    gs: &[usize],
+    gs: &[cpl_next_ir::whole::GlobalId],
     steps: u64,
 ) -> Result<Vec<Vec<u64>>, Stop> {
     let code = compile::compile(p, funcs);
-    exec::eval(&code, gs, steps)
+    let gs: Vec<usize> = gs.iter().map(|g| p.slots[g]).collect();
+    exec::eval(&code, &gs, steps)
 }

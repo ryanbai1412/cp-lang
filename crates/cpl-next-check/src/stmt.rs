@@ -52,27 +52,29 @@ impl<'a> Cx<'a> {
                     self.globals[self.top_slots[i]] = local;
                     self.top_slots[i]
                 }
-                None => {
-                    self.globals.push(local);
-                    self.globals.len() - 1
-                }
+                None => crate::make_top(&mut self.globals, &mut self.next_top, local),
             };
             self.global_names.insert(name.to_string(), g);
             VarRef::Global(g)
         } else if self.b.decl.is_none() {
             // A binding inside a top-level block lives in the globals too, under its scope.
-            self.globals.push(Local {
-                name: name.to_string(),
-                ty,
-                top: false,
-                mutable: false,
-                fixed: false,
-                let_at: None,
-                synthetic: false,
-            });
-            let id = self.globals.len() - 1;
-            self.scope().insert(name.to_string(), id);
-            VarRef::Global(id)
+            let g = crate::make_top(
+                &mut self.globals,
+                &mut self.next_top,
+                Local {
+                    name: name.to_string(),
+                    ty,
+                    top: false,
+                    mutable: false,
+                    fixed: false,
+                    let_at: None,
+                    synthetic: false,
+                },
+            );
+            let v = VarRef::Global(g);
+            self.scope()
+                .insert(name.to_string(), v.scope_id().unwrap_or(usize::MAX));
+            v
         } else {
             VarRef::Local(self.add_local(name, ty))
         }
@@ -90,10 +92,11 @@ impl<'a> Cx<'a> {
             synthetic: true,
         };
         match self.b.decl {
-            None => {
-                self.globals.push(local);
-                VarRef::Global(self.globals.len() - 1)
-            }
+            None => VarRef::Global(crate::make_top(
+                &mut self.globals,
+                &mut self.next_top,
+                local,
+            )),
             Some(_) => {
                 self.b.locals.push(local);
                 VarRef::Local(self.b.locals.len() - 1)
@@ -105,7 +108,8 @@ impl<'a> Cx<'a> {
             if let Some(id) = s.get(name) {
                 return Some(if self.b.decl.is_none() {
                     let _ = depth;
-                    (VarRef::Global(*id), self.globals[*id].ty.clone())
+                    let v = VarRef::scoped(true, *id);
+                    (v, self.var_ty(v))
                 } else {
                     (VarRef::Local(*id), self.b.locals[*id].ty.clone())
                 });
@@ -149,7 +153,7 @@ impl<'a> Cx<'a> {
         let mut out = Vec::new();
         let outer = self.b.group.len();
         let (doms_at, locals_at) = (self.b.block_doms.len(), self.b.locals.len());
-        let globals_at = self.globals.len();
+        let globals_at = self.next_top;
         let checks_kept = self.checks_kept;
         let frames = self.b.frames.len();
         let value = fill(self, &mut out);
@@ -170,9 +174,11 @@ impl<'a> Cx<'a> {
                 ds.into_iter().find(|d| mine.contains(d))
             };
             let mut found = local(&self.zonk(&ty)).map(|d| (d, "as the block's value".to_string()));
-            let before = self.b.locals[..locals_at]
-                .iter()
-                .chain(&self.globals[..globals_at]);
+            let before = self.b.locals[..locals_at].iter().chain(
+                (self.globals.iter())
+                    .filter(|(g, _)| !matches!(g, GlobalId::Top(n) if *n >= globals_at))
+                    .map(|(_, l)| l),
+            );
             for l in before {
                 if found.is_some() {
                     break;
@@ -384,7 +390,10 @@ impl<'a> Cx<'a> {
             at,
             out,
             Box::new(move |this, cell, body| {
-                let TK::Var(VarRef::Local(id) | VarRef::Global(id)) = cell.kind else {
+                let Some(id) = (match cell.kind {
+                    TK::Var(v) => v.scope_id(),
+                    _ => None,
+                }) else {
                     return;
                 };
                 this.scope().insert(n, id);

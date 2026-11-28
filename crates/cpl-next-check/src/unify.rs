@@ -549,7 +549,7 @@ impl<'a> Cx<'a> {
         };
         let local = match &read.kind {
             TK::Var(VarRef::Local(l)) => self.b.locals.get(*l),
-            TK::Var(VarRef::Global(g)) => self.globals.get(*g),
+            TK::Var(VarRef::Global(g)) => self.globals.get(g),
             _ => None,
         }?;
         let pushes = stmts.iter().filter(|s| matches!(s, TStmt::Expr(_))).count();

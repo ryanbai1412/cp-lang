@@ -171,7 +171,7 @@ impl<'a> Machine<'a> {
     fn place(&mut self, fp: usize, p: &Place) -> R<&mut V> {
         Ok(match p {
             Place::Local(i) => &mut self.frames[fp].locals[*i],
-            Place::Global(i) => &mut self.globals[*i],
+            Place::Global(g) => &mut self.globals[self.p.slots[g]],
             Place::Field(b, i) => match self.place(fp, b)? {
                 V::Agg(fs) | V::Clo(_, fs) => &mut fs[*i],
                 _ => return broken("field of a value of another kind"),
@@ -455,7 +455,7 @@ impl<'a> Machine<'a> {
             EK::Copy(p) | EK::Lent(p) => self.place(fp, p)?.clone(),
             EK::AddrOf(p) => match p {
                 Place::Local(l) => V::Ref(Some(fp), *l),
-                Place::Global(g) => V::Ref(None, *g),
+                Place::Global(g) => V::Ref(None, self.p.slots[g]),
                 _ => return broken("a reference to part of a variable"),
             },
             EK::Tag(p) => match self.place(fp, p)? {

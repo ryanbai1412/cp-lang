@@ -14,7 +14,7 @@ pub(crate) fn shares(p: &Program, funcs: &[Func<CTy>]) -> HashMap<CTy, CTy> {
         seen: HashSet::new(),
         out: HashMap::new(),
     };
-    p.globals.iter().for_each(|t| s.ty(t));
+    p.globals.values().for_each(|t| s.ty(t));
     for f in funcs {
         f.locals.iter().for_each(|t| s.ty(t));
         s.ty(&f.ret);

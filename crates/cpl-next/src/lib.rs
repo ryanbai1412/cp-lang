@@ -21,6 +21,7 @@ use cpl_next_decls::{decls, diag, modules};
 use cpl_next_ir::build::{Build, Checks, Judge};
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::run::{Io, Limits, RunInput};
+use cpl_next_ir::whole::GlobalMap;
 use cpl_next_ir::{ir, ty};
 use cpl_next_link as inst;
 use cpl_next_lower as lower;
@@ -344,10 +345,13 @@ pub(crate) fn checker<'a>(
 }
 
 /// A whole build's link roots: every fn of `fns` and the first `globals` globals.
-pub(crate) fn roots(fns: &HashMap<ir::FuncKey, ir::Func<ty::Ty>>, globals: usize) -> inst::Roots {
+pub(crate) fn roots<T>(
+    fns: &HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
+    globals: &cpl_next_ir::whole::GlobalMap<T>,
+) -> inst::Roots {
     inst::Roots {
         fns: fns.keys().cloned().collect(),
-        globals: (0..globals).map(cpl_next_ir::whole::GlobalId).collect(),
+        globals: globals.keys().copied().collect(),
     }
 }
 
@@ -357,13 +361,13 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     if !(f.loaded.errors.is_empty() && f.t.errors.is_empty() && f.d.errors.is_empty()) {
         return None;
     }
-    let names: Vec<(String, bool)> = (f.t.globals.iter())
-        .map(|g| (g.name.clone(), g.mutable))
+    let names: cpl_next_ir::whole::GlobalMap<(String, bool)> = (f.t.globals.iter())
+        .map(|(id, g)| (*id, (g.name.clone(), g.mutable)))
         .collect();
     let g = &mut f.g;
     let d = &f.d;
     let before = own::before(d, &mut g.funcs, &mut g.globals, &names);
-    let (fns, tys) = (&g.funcs, &g.globals[..]);
+    let (fns, tys) = (&g.funcs, &g.globals);
     let checked = Answers {
         whole: &g.whole,
         deferred: &g.deferred,
@@ -377,7 +381,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         checked: &checked,
         rows: &f.t.dom_rows,
     };
-    let mut prog = inst::link(v, &roots(fns, tys.len()), events);
+    let mut prog = inst::link(v, &roots(fns, tys), events);
     let owned = own::after(d, &mut prog, &names, before);
     let diags = staged(Stage::Own, &owned.errors, &f.loaded, &f.rejected);
     Some((prog, diags, owned.binds))
@@ -551,7 +555,7 @@ pub(crate) fn compile(
     let (opt, proved) = cpl_next_ir::opt::optimize(&canon, &prog);
     {
         use cpl_next_ir::verify::{accounted, instances, Stage};
-        let g = prog.globals.len();
+        let g = &prog.globals;
         let mut bad = instances(&canon, Stage::Canonical, g);
         bad.extend(instances(&opt, Stage::Optimized, g));
         bad.extend(
@@ -828,7 +832,7 @@ pub struct Unit {
 
 /// `b` as `--dump-own` prints it: the fn and instance, the binding, its frozen and lent places,
 /// each named by its variable (`$` and an index for a temp) and then its path.
-fn bound_line(p: &inst::Program, globals: &[String], b: &own::Bound) -> String {
+fn bound_line(p: &inst::Program, globals: &GlobalMap<String>, b: &own::Bound) -> String {
     let f = &p.insts[b.inst];
     let place = |pl: &own::Pl| {
         let mut out = match pl.root {
@@ -836,7 +840,9 @@ fn bound_line(p: &inst::Program, globals: &[String], b: &own::Bound) -> String {
                 Some(n) if !n.is_empty() => n.clone(),
                 _ => format!("${l}"),
             },
-            own::Root::Global(g) => (globals.get(g).cloned()).unwrap_or_else(|| format!("$g{g}")),
+            own::Root::Global(g) => {
+                (globals.get(&g).cloned()).unwrap_or_else(|| format!("$g{g:?}"))
+            }
         };
         for s in &pl.path {
             match s {
@@ -923,7 +929,7 @@ impl Compiled {
     /// The instances holding an error type (`cpl_next_ir::verify::error_typed`).
     pub fn error_typed(&self) -> Vec<String> {
         let callees = cpl_next_ir::verify::callees(&self.prog.insts);
-        cpl_next_ir::verify::error_typed(&self.prog.insts, &callees, self.prog.globals.len())
+        cpl_next_ir::verify::error_typed(&self.prog.insts, &callees, &self.prog.globals)
     }
 
     /// Runs on the engine, the one evaluator, on the calling thread.

@@ -382,8 +382,9 @@ impl Session {
                 let mut f = crate::front(&w.db, &std, id, h.judge.as_ref(), h.checks);
                 match crate::back(&mut f, false) {
                     Some((prog, _, binds)) => {
-                        let globals: Vec<String> =
-                            f.t.globals.iter().map(|g| g.name.clone()).collect();
+                        let globals: cpl_next_ir::whole::GlobalMap<String> = (f.t.globals.iter())
+                            .map(|(id, g)| (*id, g.name.clone()))
+                            .collect();
                         (binds.iter())
                             .map(|b| bound_line(&prog, &globals, b))
                             .collect()

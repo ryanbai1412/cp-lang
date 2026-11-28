@@ -41,7 +41,8 @@ impl<'a> Cx<'a> {
     /// is checked: a body checked later adds to one in `global_adds`, so it changes no other
     /// body's types and each body is typed once it is checked.
     pub(super) fn own_global_sets(&mut self) {
-        for g in 0..self.globals.len() {
+        let globals: Vec<GlobalId> = self.globals.keys().copied().collect();
+        for g in globals {
             let mut sets = Vec::new();
             self.sets_in(&self.globals[g].ty.clone(), &mut sets);
             for (k, s) in sets.into_iter().enumerate() {
@@ -193,9 +194,7 @@ impl<'a> Cx<'a> {
                 Some(n) => self.bind(n, ty.clone()),
                 None => self.temp("$param", ty.clone()),
             };
-            match var {
-                VarRef::Local(id) | VarRef::Global(id) => ids.push(id),
-            }
+            ids.extend(var.scope_id());
             let read = TExpr {
                 kind: TK::Var(var),
                 ty,
@@ -474,12 +473,7 @@ impl<'a> Cx<'a> {
     pub(super) fn names_set(&self) -> BTreeSet<VarRef> {
         let top = self.b.decl.is_none();
         (self.b.scopes.iter().enumerate())
-            .flat_map(|(i, s)| {
-                s.values().map(move |&l| match top && i == 0 {
-                    true => VarRef::Global(l),
-                    false => VarRef::Local(l),
-                })
-            })
+            .flat_map(|(i, s)| s.values().map(move |&l| VarRef::scoped(top && i == 0, l)))
             .collect()
     }
 
@@ -507,7 +501,7 @@ impl<'a> Cx<'a> {
             };
             let (mut used, mut bound) = (BTreeSet::new(), BTreeSet::new());
             free_vars(body, self.b.decl.is_none(), &mut used, &mut bound);
-            let own = |v: &VarRef| matches!(v, VarRef::Local(l) | VarRef::Global(l) if params.contains(l));
+            let own = |v: &VarRef| v.scope_id().is_some_and(|l| params.contains(&l));
             let free = used.difference(&bound).filter(|v| !own(v)).copied();
             caps.insert(*id, free.collect());
         }

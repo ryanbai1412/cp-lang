@@ -35,7 +35,7 @@ pub struct Layouts {
 impl Layouts {
     /// The words the globals take on the stack, below every frame.
     pub fn globals_words(&mut self, p: &Program) -> u64 {
-        (p.globals.iter())
+        (p.globals.values())
             .map(|t| {
                 let l = self.of(p, t);
                 u64::from(self.size[l as usize])

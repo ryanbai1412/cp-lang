@@ -37,12 +37,12 @@ struct Link<'a> {
     /// The `AddedAt` calls being resolved, innermost last.
     add_busy: Vec<cpl_next_ir::ty::AddedId>,
     /// The globals' sets being read, so one met inside itself adds nothing more.
-    global_busy: BTreeSet<(usize, usize)>,
+    global_busy: BTreeSet<(GlobalId, usize)>,
     /// The lambdas whose named sets are being read, so one met inside itself keeps all.
     named_busy: std::collections::HashSet<FuncKey>,
     named: HashMap<FuncKey, BTreeSet<usize>>,
     errors: Vec<Msg>,
-    globals: Vec<CTy>,
+    globals: cpl_next_ir::whole::GlobalMap<CTy>,
     /// The locals of the instance being made, to type its places.
     frame: Vec<CTy>,
     /// The trace role's instance for each type an event shows (`Program::shown`).
@@ -188,7 +188,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         named_busy: std::collections::HashSet::new(),
         named: HashMap::new(),
         errors: Vec::new(),
-        globals: Vec::new(),
+        globals: Default::default(),
         frame: Vec::new(),
         shown: HashMap::new(),
         captures_busy: BTreeSet::new(),
@@ -198,7 +198,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         sets: &[],
     };
     l.globals = (roots.globals.iter())
-        .map(|g| l.ty(c.global_ty(*g), &none).unlent().clone())
+        .map(|g| (*g, l.ty(c.global_ty(*g), &none).unlent().clone()))
         .collect();
     let main = l.intern(InstKey {
         func: FuncKey::Main,
@@ -315,12 +315,14 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         }
         insts.push(inst);
     }
+    let slots = (globals.keys().enumerate()).map(|(i, g)| (*g, i)).collect();
     let mut p = Program {
         insts,
         index: l.index,
         shown: l.shown,
         main,
         globals,
+        slots,
         structs: l.structs,
         sums: l.sums,
         shares: HashMap::new(),
@@ -356,9 +358,8 @@ impl Link<'_> {
                 tys.extend(params.chain([&i.ret]).map(|t| t.unlent().clone()));
             }
         }
-        let top =
-            |g: usize| (self.c.global(GlobalId(g))).is_some_and(|x| x.top && !x.name.contains('$'));
-        let tops = (self.globals.iter().enumerate()).filter(|(g, _)| top(*g));
+        let top = |g: GlobalId| (self.c.global(g)).is_some_and(|x| x.top && !x.name.contains('$'));
+        let tops = (self.globals.iter()).filter(|(g, _)| top(**g));
         tys.extend(tops.map(|(_, t)| t.clone()));
         let mut said = BTreeSet::new();
         for t in tys {
@@ -528,7 +529,7 @@ impl Link<'_> {
     fn place_ty(&self, p: &Place) -> Option<CTy> {
         match p {
             Place::Local(l) => self.frame.get(*l).cloned(),
-            Place::Global(g) => self.globals.get(*g).cloned(),
+            Place::Global(g) => self.globals.get(g).cloned(),
             Place::Field(b, i) => self.structs.get(&self.place_ty(b)?)?.get(*i).cloned(),
             Place::Variant(b, i) => self.sums.get(&self.place_ty(b)?)?.get(*i).cloned(),
             Place::Deref(b) | Place::Through(b) | Place::Slot(b, _) => match self.place_ty(b)? {
@@ -898,7 +899,7 @@ impl Link<'_> {
                 if !self.global_busy.insert((*g, *k)) {
                     return;
                 }
-                if let Some(s) = self.adds.global_set(GlobalId(*g), *k).cloned() {
+                if let Some(s) = self.adds.global_set(*g, *k).cloned() {
                     let top = Env {
                         targs: &[],
                         sets: &[],
@@ -1330,7 +1331,7 @@ fn check_finite(p: &mut Program) {
             visit(p, t, &mut Vec::new(), &mut bad);
         }
     }
-    for t in &p.globals {
+    for t in p.globals.values() {
         visit(p, t, &mut Vec::new(), &mut bad);
     }
     if bad {
@@ -1356,7 +1357,7 @@ fn thread_values(p: &mut Program, c: &dyn Checked) {
         match (var, key, dom.owner) {
             (VarRef::Global(g), FuncKey::Main | FuncKey::Case, None) => Some(Place::Global(g)),
             // A top-level domain of the file is one shared variable. One inside a block is not: a loop makes a new one.
-            (VarRef::Global(g), _, None) if c.global(GlobalId(g)).is_some_and(|x| x.top) => {
+            (VarRef::Global(g), _, None) if c.global(g).is_some_and(|x| x.top) => {
                 Some(Place::Global(g))
             }
             (VarRef::Local(l), FuncKey::Decl(k), Some(o)) if *k == o => Some(Place::Local(l)),
