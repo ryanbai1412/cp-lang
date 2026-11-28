@@ -409,9 +409,31 @@ fn ask(tool: Option<&str>) -> Result<Ask, String> {
         // A release run is the C++ build, which every run is compared with.
         ["run"] | ["run", "--release"] => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
-        ["lint", ..] => Err("`cpl lint`: no lint query yet".into()),
-        _ => Err(format!("`cpl {args}`: no facade query for it yet")),
+        _ => Err(match facade_row(&words) {
+            Some(row) => format!(
+                "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"
+            ),
+            None => {
+                format!("`cpl {args}`: a subcommand with no row in migration.md's stage 5 table")
+            }
+        }),
     }
+}
+
+/// The row of handbook/design/next/migration.md's stage 5 table whose facade query a tool
+/// case asks for, which names what blocks it and who owns it.
+fn facade_row(words: &[&str]) -> Option<u8> {
+    Some(match *words.first()? {
+        "check" | "fix" => 1,
+        "run" if words.contains(&"--trace") => 4,
+        "run" | "test" | "watch" | "bench" => 2,
+        "build" | "judge" | "submit" => 3,
+        "explain" | "interact" | "replay" | "dap" => 4,
+        "profile" | "cover" => 5,
+        "stress" => 6,
+        "lsp" | "doc" | "lint" => 7,
+        _ => return None,
+    })
 }
 
 /// `// key: ...` gives `key`.
