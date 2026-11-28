@@ -6018,6 +6018,11 @@ FROZEN_PIN = "6a31a3747^"
 # `OLD_PIPELINE_CRATES` (`git show SHA -- crates/cpl-check ... | git patch-id --stable`), which a
 # rebase keeps; each with the coordinator's reason. No path or trailer admits one.
 FROZEN_ADMITTED = {
+    # "check: job and root are contract data, in cpl-contract" (coordinator, 09:50): cpl-facade's
+    # session.rs Root and Job become `pub use cpl_contract::{Job, Root}`, fields/re-export only;
+    # old-pipeline-same byte-identical.
+    "f584ebdada0ac18febd11bcbee9d9539285dea12":
+        "moves Root and Job to cpl-contract so both facades name one Job; re-export only, no behavior",
     # 9c099f408, "check: name Some a prelude value for the pinned std" (coordinator, 18:47).
     "910ad35fff394684a3ace2a84930b6cc54a2d8df":
         "restores shipped cpl after 9ad9cbbd1 changed cpl-syntax; old pipeline must keep working until the switch",

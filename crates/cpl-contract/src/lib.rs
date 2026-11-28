@@ -6,7 +6,9 @@ use cpl_diag::Span;
 pub use cpl_prim::Prim;
 use std::sync::Arc;
 
+mod job;
 mod snapshot;
+pub use job::{Job, Root};
 pub use snapshot::{CheckName, Checks, Judge, Snapshot, StdTexts};
 
 /// A file's exact text.
