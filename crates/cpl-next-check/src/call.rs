@@ -97,7 +97,12 @@ impl Cx<'_> {
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
-        let Some(named) = self.named(self.b.module, n) else {
+        // `Z(10)` of `type Z = Mod(p)`: a call of the struct that statement made (R03.5.1).
+        let made = self.b.made_type(self.syms, n);
+        let Some(named) = (self.named(self.b.module, n)).or(match made {
+            Some(Ty::Struct(d, ..)) => Some(Named::Struct(d)),
+            _ => None,
+        }) else {
             self.err(
                 span,
                 Msg::internal(format!(
@@ -294,6 +299,13 @@ impl Cx<'_> {
             .iter()
             .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
+        // `Z(10)`: the type arguments `type Z = Mod(p)` made, its fresh domains (R03.5.1).
+        if let (Named::Struct(d), []) = (named, written) {
+            match self.b.made_type(self.syms, n) {
+                Some(Ty::Struct(m, made, _)) if m == d => given = made,
+                _ => {}
+            }
+        }
         if let Named::Struct(d) = named {
             for m in decls::targ_kinds(n, self.shapes.value_params(d), &given) {
                 self.err(span, m);
