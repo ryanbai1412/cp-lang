@@ -2,6 +2,7 @@
 
 use super::*;
 use cpl_next_decls::decls::Role;
+use cpl_next_syntax::grammar::RoleMember;
 use cpl_next_syntax::SyntaxToken;
 use std::collections::HashMap;
 
@@ -280,6 +281,7 @@ impl Cx<'_> {
             chars: false,
             counted: false,
             anonymous: false,
+            run: None,
         }
     }
     /// `domain N = e` and `let (domain N, i) = e`, at the top level or in a block: `N`'s
@@ -531,13 +533,13 @@ impl Cx<'_> {
         };
         Some(t).filter(|t| self.is_domain(t))
     }
-    fn int_range(&mut self, t: &Ty) -> bool {
+    pub(super) fn int_range(&mut self, t: &Ty) -> bool {
         self.is_range(t)
             && matches!(self.shallow(t), Ty::Struct(_, ts, _) if self.shallow(&ts[0]) == Ty::Int)
     }
     /// `[r]T` for a range `r` of `Int`s covers just `r`'s keys (R04b.1.5): the ends of its domain
     /// are `r`'s, with `r` read once, in `out`.
-    fn key_run(&mut self, r: TExpr, out: &mut Vec<TStmt>) -> (TExpr, TExpr) {
+    pub(super) fn key_run(&mut self, r: TExpr, out: &mut Vec<TStmt>) -> (TExpr, TExpr) {
         let span = r.span;
         let name = format!("$keys{}", self.domains.len());
         let r_ty = r.ty.clone();
@@ -601,7 +603,20 @@ impl Cx<'_> {
                     span,
                 };
                 out.push(TStmt::Let(c, at(call)));
-                cx.convert_value(Ty::Int, at(TK::Var(c)), span, Origin::Convert)
+                // A type parameter's key is at its position, `ord` (R04b.1.5).
+                let ord = cx.rows.role_member(RoleMember::DiscreteOrd);
+                match (cx.shallow(&ty), ord) {
+                    (Ty::Param(_), Some((sym, _))) => {
+                        let text = cx.items.text(sym);
+                        let ord = super::member::Called {
+                            text,
+                            sym: Some(sym),
+                            span,
+                        };
+                        cx.member_on(at(TK::Var(c)), ord, None, span, None, &[])
+                    }
+                    _ => cx.convert_value(Ty::Int, at(TK::Var(c)), span, Origin::Convert),
+                }
             };
         let lo = end(self, lo, out);
         (lo, end(self, hi, out))
@@ -711,6 +726,18 @@ impl Cx<'_> {
             return None;
         };
         let segs: Vec<SyntaxToken> = p.segments().collect();
+        // `[r]` for a range `r` of keys other than `Int`s: a table keyed by their type over just
+        // `r`'s keys (R04b.1.5); a run of `Int`s is a domain of its own, `axis_domain`'s.
+        if let ([w], None) = (&segs[..], p.generic_args()) {
+            let w = w.text();
+            if self.lookup(w).is_none() || self.domain_named(w).is_some() {
+                return None;
+            }
+            let r = self.name(w, self.at(ix));
+            let range = self.range_struct();
+            let key = super::runs::range_key(&r.ty, range, &|t| self.shallow(t))?;
+            return (self.shallow(&key) != Ty::Int).then_some((key, r));
+        }
         let [head, last] = &segs[..] else {
             return None;
         };

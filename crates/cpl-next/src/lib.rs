@@ -724,6 +724,7 @@ impl<'s> Type<'s> {
             f.d.roles.option,
             &f.t.domains,
             self.generics,
+            &[],
             &|t| t.clone(),
             self.ty,
         )

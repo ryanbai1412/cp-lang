@@ -91,6 +91,16 @@ pub(super) struct TyCx<'a> {
     /// In a body: the type the checker gave each axis or range type with run-time ends, by its
     /// item-relative span, read in place of converting it.
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
+    /// In a fn's result: the parameters whose keys it may name (R04b.1.5).
+    pub(super) runs: ResultRuns<'a>,
+}
+
+/// What a fn's result may name as a run of keys, `-> [s.keys]T` (R04b.1.5): each parameter, by
+/// its name and position, and the members of the `@role(indexed)` trait that give its keys.
+#[derive(Clone, Copy, Default)]
+pub(super) struct ResultRuns<'a> {
+    pub(super) params: &'a [(Sym, usize)],
+    pub(super) members: &'a [Sym],
 }
 
 /// The set for one function type written here: a parameter of the signature, a result slot, or a
@@ -142,6 +152,7 @@ pub(super) fn alias(cx: &mut TyCx, id: usize, name: &str, a: Vec<Ty>, errors: &m
         args: Some(&a),
         expanding,
         doms: if decl.program { cx.doms } else { &none },
+        runs: ResultRuns::default(),
         scoped: if decl.program { cx.scoped } else { &unscoped },
         self_ty: None,
         rows: cx.rows,
@@ -918,6 +929,13 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
         }
     }
     let i = match &axes[..] {
+        [i] if let Some(t) = param_keys(i, cx.runs, &|n| cx.syms.get(n)) => match t {
+            Ok(t) => t,
+            Err(m) => {
+                errors.push(at(cx.item.as_ref(), i.syntax().span(), m));
+                Ty::Error
+            }
+        },
         [i] => counted(i).unwrap_or_else(|| conv(cx, i, errors)),
         // `[R, C]T` is keyed by `(R, C)`, the `@role(tuple)` struct of its axes.
         is => {
@@ -940,6 +958,34 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
             Ty::Error
         }
     }
+}
+
+/// `[s.keys]` in a result: parameter `s`'s keys, by a member of the `@role(indexed)` trait,
+/// which check reads on the argument (R04b.1.5).
+fn param_keys(
+    t: &Type,
+    runs: ResultRuns,
+    sym_of: &dyn Fn(&str) -> Option<Sym>,
+) -> Option<Result<Ty, Msg>> {
+    let Type::Path(p) = t else {
+        return None;
+    };
+    let segs: Vec<_> = p.segments().collect();
+    let ([s, m], None) = (&segs[..], p.generic_args()) else {
+        return None;
+    };
+    let s = sym_of(s.text())?;
+    let &(_, i) = runs.params.iter().find(|(p, _)| *p == s)?;
+    if !sym_of(m.text()).is_some_and(|m| runs.members.contains(&m)) {
+        return Some(Err(Msg::verdict(
+            cpl_diag::codes::UNRESOLVED_NAME,
+            format!(
+                "`Indexed` has no member `{}`: a result names a parameter's keys by one of its members",
+                m.text()
+            ),
+        )));
+    }
+    Some(Ok(Ty::ArgRange(i, Some(m.text().into()))))
 }
 
 /// `type_of(f)`: the fn item's own type, one for a generic fn (R08.1.10).
@@ -1105,6 +1151,7 @@ impl BodyScope<'_> {
             args: None,
             expanding: Vec::new(),
             doms: self.doms,
+            runs: ResultRuns::default(),
             scoped: self.scoped,
             self_ty: None,
             rows: None,

@@ -604,6 +604,7 @@ impl Link<'_> {
                 }
                 CTy::Error
             }
+            Ty::ArgRange(..) => CTy::Error,
             Ty::Bool => CTy::Bool,
             Ty::Char => CTy::Char,
             Ty::U64 => CTy::U64,

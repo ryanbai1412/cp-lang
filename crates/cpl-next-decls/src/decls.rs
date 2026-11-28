@@ -432,6 +432,8 @@ pub struct Roles {
     pub cut: Option<StructId>,
     /// The `@role(discrete)` trait: positions in a walk, which `Int` and every domain have.
     pub discrete: Option<TraitId>,
+    /// `Indexed<D, T>`: the trait whose keys member a result type may name, `-> [s.keys]T`.
+    pub indexed: Option<TraitId>,
     /// The `@role(positions)` trait: every domain's position type has it, and nothing else.
     pub domain: Option<TraitId>,
     /// The `@role(order)` trait: stepping and order, which every domain the compiler declares
@@ -479,6 +481,7 @@ pub enum Role {
     Recipe,
     Trace,
     Discrete,
+    Indexed,
     Positions,
     Order,
     Convert,
@@ -502,7 +505,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 30] = [
+    pub const ALL: [Role; 31] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -513,6 +516,7 @@ impl Role {
         Role::Recipe,
         Role::Trace,
         Role::Discrete,
+        Role::Indexed,
         Role::Positions,
         Role::Order,
         Role::Convert,
@@ -552,6 +556,7 @@ impl Role {
             Role::Convert => "convert",
             Role::Counted => "counted",
             Role::RangeBounds => "range_bounds",
+            Role::Indexed => "indexed",
             Role::Endpoint => "endpoint",
             Role::Tuple => "tuple",
             Role::List => "list",
@@ -1343,6 +1348,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         args: None,
         expanding: Vec::new(),
         doms: &doms,
+        runs: tyconv::ResultRuns::default(),
         scoped: &tyconv::unscoped,
         self_ty: outer_self.clone(),
         rows: Some(&rows),
@@ -1428,7 +1434,34 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         d.top_doms.insert(k, t.clone());
         ret_doms.insert(d.syms.intern(c), t);
     }
+    // `-> [keys]T`: a `Range` parameter names its run of keys in the result (R04b.1.5).
+    let range = (d.sugar.range_literal).and_then(|r| match &d.fns[r.0].ret {
+        Ty::Struct(r, ..) => Some(*r),
+        _ => None,
+    });
+    let mut ret_runs: Vec<(Sym, usize)> = Vec::new();
+    for (i, p) in params.iter().enumerate() {
+        if matches!(&p.ty, Ty::Struct(s, ..) if Some(*s) == range) {
+            ret_doms.insert(param_syms[i], Ty::ArgRange(i, None));
+        }
+        ret_runs.push((param_syms[i], i));
+    }
+    if self_mode != SelfMode::None {
+        use cpl_next_ir::ty::RECEIVER;
+        if matches!(&self_ty, Some(Ty::Struct(s, ..)) if Some(*s) == range) {
+            ret_doms.insert(self_name, Ty::ArgRange(RECEIVER, None));
+        }
+        ret_runs.push((self_name, RECEIVER));
+    }
+    // `-> [s.keys]T`: a parameter's keys, by a member of the `@role(indexed)` trait.
+    let indexed = crate::views::RoleRows::role_trait(&*d, Role::Indexed);
+    let members: Vec<Sym> =
+        (indexed.map(|tr| d.traits[tr.0].methods.keys().copied().collect())).unwrap_or_default();
     cx.doms = &ret_doms;
+    cx.runs = tyconv::ResultRuns {
+        params: &ret_runs,
+        members: &members,
+    };
     let mut region = None;
     let mut lends = None;
     let ret = match (&f.ret, &f.lends) {

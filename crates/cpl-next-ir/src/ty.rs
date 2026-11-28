@@ -70,6 +70,12 @@ pub enum Ty {
     /// A range written in a body with an end that is a run-time value: `1..=n`. Each one written
     /// is a type of its own; its ends are values held where it is written (`check::RangeInfo`).
     RangeOf(usize),
+    /// The run of keys a fn's `Range` parameter `i` holds, named by its result: `-> [keys]T`;
+    /// or, with a member, parameter `i`'s keys, `-> [s.keys]T`, the member `Indexed` names.
+    /// Only a declaration's result holds it; each call reads it as its own argument's run, an
+    /// anonymous domain (R04b.1.5), so a checked type never does.
+    ArgRange(usize, Option<Box<str>>),
+
     /// `_..=_` as an impl's type: every range type and never `Int`. It binds the impl's
     /// parameter `i`, which its body names `Self`, to the range type it is for.
     AnyRange(usize),
@@ -515,3 +521,6 @@ mod tests {
         assert!(!with_raw.copied(&fields) && !Ty::Param(0).copied(&fields));
     }
 }
+
+/// `Ty::ArgRange`'s parameter for the receiver, `self`: `-> [self.keys]T`.
+pub const RECEIVER: usize = usize::MAX;

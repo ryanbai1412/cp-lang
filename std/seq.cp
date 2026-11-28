@@ -19,7 +19,7 @@ use std.math.{abs, popcount, bit}
 use std.prefix.{Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
 use std.rand.{shuffle}
-use std.raw.{check_key}
+use std.raw.{check_key, check_range}
 
 /// Every value of `V` once, in some order. `cpl stress` makes and shrinks it as a permutation.
 @stress(perm)
@@ -1598,6 +1598,7 @@ pub trait IndexSet<K, T>:
     fn set(mut self, k: K, v: T)
 
 /// A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
+@role(indexed)
 pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T> + Positional<T> + Bidir<T>:
     type Taken = Slice<Self>
     /// The keys, in walk order.
@@ -2248,9 +2249,9 @@ impl<K: Discrete> Contains<K> for StepKeys:
 @lint(query_index_shift, from: "let (i, j, k): (1..=n, T, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 @lint(query_index_shift, from: "let (j, i, k): (T, 1..=n, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 @lint(query_index_shift, from: "let (j, k, i): (T, U, 1..=n) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
-pub fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [K]T:
-    assert self.len == keys.len, "`rekey` needs one key per element"
-    [K] k => self.nth(k.ord - keys.start.ord)
+pub fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [keys]T:
+    check_range(self.len == keys.len)
+    [keys] k => self.nth(k.ord - keys.start.ord)
 
 /// The end of a lazy chain, materialized into the type the context expects, else a `List`.
 /// \(O(n)\), allocates.

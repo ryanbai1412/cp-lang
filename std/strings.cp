@@ -372,7 +372,7 @@ pub fn parse<T: Read>(self: Str) -> ?T uses io = read<T>(from: self)
 /// traps: never
 /// example: `z_function("aabxaab") == [7, 1, 0, 0, 3, 1, 0]`
 @lint(hand_rolled_string_algo, from: "for i in 1..n:\n    if i < r: z[i] = min(r - i, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]:\n        z[i] += 1\n    if i + z[i] > r:\n        (l, r) = (i, i + z[i])", to: "let z = z_function(s)", holes: "n, z, l, r")
-pub fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int:
+pub fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [s.keys]Int:
     let n = s.len
     var z = List.filled(n, 0)
     if n > 0: z[0] = n
@@ -398,7 +398,7 @@ pub fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int:
 /// traps: never
 /// example: `prefix_function("aabaaab") == [0, 1, 0, 1, 2, 2, 3]`
 @lint(hand_rolled_string_algo, from: "for i in 1..n:\n    var j = pi[i - 1]\n    while j > 0 and s[i] != s[j]: j = pi[j - 1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j", to: "let pi = prefix_function(s)", holes: "n, pi")
-pub fn prefix_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int:
+pub fn prefix_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [s.keys]Int:
     return failure_lengths(s).rekey(s.keys)
 
 fn failure_lengths<S: Indexed<K, T>, K, T: Eq>(s: S) -> List<Int>:
@@ -520,7 +520,7 @@ pub fn borders<S: Indexed<K, T>, K, T: Eq>(s: S) -> yields Int:
 /// order: keyed by the keys of `self`
 /// traps: never
 /// example: `"abab".prefix_matches("ab") == [1, 2, 1, 2]`
-pub fn prefix_matches<S: Indexed<K, T>, P: Indexed<J, T>, K, J, T: Eq>(self: S, pat: P) -> [K]Int:
+pub fn prefix_matches<S: Indexed<K, T>, P: Indexed<J, T>, K, J, T: Eq>(self: S, pat: P) -> [self.keys]Int:
     var res = List.filled(self.len, 0)
     if pat.is_empty: return res.rekey(self.keys)
     let p = failure_lengths(pat)

@@ -166,6 +166,7 @@ pub(super) fn name_trait(
         let slot = match role {
             Some(Role::Iteration) => &mut d.roles.iteration,
             Some(Role::Discrete) => &mut d.roles.discrete,
+            Some(Role::Indexed) => &mut d.roles.indexed,
             Some(Role::Positions) => &mut d.roles.domain,
             Some(Role::Order) => &mut d.roles.order,
             Some(Role::Convert) => &mut d.roles.convert,

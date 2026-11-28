@@ -69,8 +69,6 @@ core-04/a7-consume-front.cp	wrong-reject	check: program:9:12: E0302: expected `S
 core-04/a8-copy-counts-from-zero.cp	wrong-reject	check: program:4:13: E0302: expected `List<Char>`, found `Slice<Str>`
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	wrong-reject	check: program:11:56: E0606: `D` does not implement `Domain`
 core-04/array-value-run-time-count-differs-traps.cp	wrong-trap	wanted R0001 on line 6, got: trap: R0401: line 6: a list for `[D]T` has one element per position
-core-04/b1-rekey-generic-table.cp	wrong-reject	decls: E0204: unknown trait `Indexed`
-core-04/b1-rekey-length-mismatch.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
 core-04/b1-rekey-list.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
 core-04/b1-rekey-slice.cp	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b2-find-in-suffix.cp	wrong-reject	check: std.strings:83:14: E0606: `Str` does not implement `Indexed`
@@ -82,7 +80,6 @@ core-04/char-list-argument-is-str.cp	wrong-reject	check: program:6:29: E0302: ex
 core-04/char-list-receiver-not-str.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
 core-04/cut-literal-fills-cut.cp	wrong-reject	check: program:5:19: E0302: expected `Cut<V>`, found `Int`
 core-04/e1-generic-param-takes-slice.cp	wrong-reject	check: program:6:16: E0302: expected `Array<_, Int>`, found `Slice<List<Int>>`
-core-04/e2-table-keyed-like-input.cp	wrong-reject	check: std.strings:386:5: E0203: `List<Int>` has no member `rekey`
 core-04/enum-has-ordinal-domain-members.cp	wrong-reject	check: program:5:7: E0203: `Range<Shape>` has no member `try_at`
 core-04/find-all-yields-keys.cp	wrong-reject	check: std.strings:425:8: E0203: `P` has no member `is_empty`
 core-04/g2-rev-keeps-keys.cp	wrong-reject	check: std.seq:1710:40: E0606: `S` does not implement `Indexed`
@@ -107,8 +104,6 @@ core-04/min-rotation-is-key.cp	wrong-reject	check: std.strings:598:20: E0606: `T
 core-04/palindromes-longest-at-key.cp	wrong-reject	check: std.strings:831:17: E0203: `K` has no member `ord`
 core-04/piece-into-fold.cp	wrong-reject	check: program:6:7: E0606: `V` does not implement `Sub`
 core-04/position-offset-steps-by-order.cp	wrong-reject	check: program:6:1: E0606: `Optional<V>` does not implement `Show`
-core-04/prefix-and-z-function-over-domain-array-and-range.cp	wrong-reject	check: std.strings:400:12: E0203: `List<Int>` has no member `rekey`
-core-04/prefix-function-keyed.cp	wrong-reject	check: std.strings:400:12: E0203: `List<Int>` has no member `rekey`
 core-04/prod-at-neighbour.cp	wrong-reject	check: program:8:21: E0302: expected `Int`, found `Tuple2<Int, Int>`
 core-04/product-alias-binds-generic-domain.cp	wrong-reject	check: std.graph:1543:28: E0203: `R` has no member `add`
 core-04/product-alias-table.cp	wrong-reject	check: program:7:64: E0203: `City` has no member `idx`
@@ -117,8 +112,6 @@ core-04/product-table-empty-list-takes-expected-element.cp	wrong-reject	check: p
 core-04/range-generic-endpoints.cp	wrong-reject	check: program:5:43: E0203: `Cut<D>` has no member `idx`
 core-04/range-type-binds-generic-domain.cp	wrong-reject	check: program:10:29: E0302: expected `Array<$range0, List<0..=1>>`, found `Array<$range0, List<Int>>`
 core-04/ranged-cells-take-a-narrower-list.cp	wrong-reject	check: program:8:11: E0302: expected `List<0..=99>`, found `List<0..=49>`
-core-04/rekey-length-mismatch-traps.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
-core-04/rekey-onto-range.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
 core-04/rev-keyed-counts-in-walk-order.cp	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Keyed`
 core-04/slice-rev-keeps-keys-traps.cp	wrong-reject	check: std.seq:1710:40: E0606: `S` does not implement `Indexed`
 core-04/spec-block-drop-rest.cp	wrong-reject	check: program:9:12: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
@@ -127,7 +120,6 @@ core-04/spec-block-first-drop-next-greater.cp	wrong-reject	check: program:7:23: 
 core-04/spec-block-split-by-search.cp	wrong-reject	check: program:8:16: E0302: expected `Str`, found `Slice<Str>`
 core-04/type-param-enum-has-domain-members.cp	wrong-reject	check: program:6:27: E0606: `A` does not implement `Domain`
 core-04/unnamed-value-sizes-its-own-domain.cp	wrong-reject	decls: E0204: unknown trait `Indexed`
-core-04/z-function-of-slice-keyed-like-input-traps.cp	wrong-reject	check: std.strings:386:5: E0203: `List<Int>` has no member `rekey`
 core-05/at-assign-is-index-assign.cp	wrong-reject	check: program:4:1: E0302: this call does not lend a place, so it cannot be assigned
 core-05/at-assign-needs-var.cp	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0302: this call does not lend a place, so it cannot be assigned
 core-05/cache-skipped-by-ord-hash-print.cp	wrong-reject	check: program:11:1: E0204: unknown type `HashMap`
@@ -1151,7 +1143,6 @@ std-sparse/sparse2d-linear-rmq-match-brute.cp	wrong-reject	check: program:10:21:
 std-spec/law-checkers-name-the-first-witness.cp	wrong-reject	check: std.spec:23:12: E0606: `T` has no `impl Ord`, which `<` needs (R08.1.5)
 std-strings/common-prefix-len-of-rev.cp	wrong-reject	check: std.strings:449:44: E0302: expected `3.hidden`, found `5.hidden`
 std-strings/common-prefix-suffix-empty.cp	wrong-reject	check: std.strings:464:47: E0302: expected `3.hidden`, found `6.hidden`
-std-strings/domain-keyed-string-through-nth-users.cp	wrong-reject	check: std.strings:910:48: E0606: `2.hidden` has no `impl Eq`, which `==` needs (R08.1.5)
 std-strings/find-all-domain-keys.cp	wrong-reject	check: std.strings:425:8: E0203: `P` has no member `is_empty`
 std-strings/find-all-overlapping-and-none.cp	wrong-reject	check: std.strings:425:8: E0203: `P` has no member `is_empty`
 std-strings/find-all-str-is-the-std-body.cp	wrong-reject	check: std.strings:425:8: E0203: `P` has no member `is_empty`
@@ -1162,7 +1153,6 @@ std-strings/find-all-wildcard-yields-keys.cp	wrong-reject	check: std.strings:789
 std-strings/hash61-keys-a-counter.cp	wrong-reject	check: std.hashmap: E0204: unknown type `HashMap`
 std-strings/is-palindrome-empty-and-one.cp	wrong-reject	check: std.strings:490:12: E0606: `2.hidden` has no `impl Eq`, which `!=` needs (R08.1.5)
 std-strings/is-palindrome-trivial.cp	wrong-reject	check: std.strings:490:12: E0606: `2.hidden` has no `impl Eq`, which `!=` needs (R08.1.5)
-std-strings/join-replace.cp	wrong-reject	check: std.strings:400:12: E0203: `List<Int>` has no member `rekey`
 std-strings/lcs-all-no-words-is-zero.cp	wrong-reject	check: std.strings:1483:23: E0606: `1.hidden` does not implement `Hashable`
 std-strings/lcs-all-one-word-is-its-length.cp	wrong-reject	check: std.strings:1483:23: E0606: `1.hidden` does not implement `Hashable`
 std-strings/lcs-all-with-empty-string-is-zero.cp	wrong-reject	check: std.strings:1483:23: E0606: `1.hidden` does not implement `Hashable`
@@ -1177,9 +1167,6 @@ std-strings/palindromes.cp	wrong-reject	check: std.strings:910:48: E0606: `2.hid
 std-strings/parse-int-bad-base-traps.cp	wrong-reject	check: std.strings:340:30: E0201: unknown name `Int`
 std-strings/parse-int-signs-and-empty.cp	wrong-reject	check: std.strings:340:30: E0201: unknown name `Int`
 std-strings/parse-int.cp	wrong-reject	check: std.strings:340:30: E0201: unknown name `Int`
-std-strings/prefix-function-uniform.cp	wrong-reject	check: std.strings:400:12: E0203: `List<Int>` has no member `rekey`
-std-strings/prefix-matches-empty-pattern.cp	wrong-reject	check: std.strings:523:8: E0203: `P` has no member `is_empty`
-std-strings/prefix-matches-empty-self.cp	wrong-reject	check: std.strings:523:8: E0203: `P` has no member `is_empty`
 std-strings/rank-range-empty-pattern.cp	wrong-reject	check: std.strings:1091:47: E0606: `2.hidden` has no `impl Eq`, which `==` needs (R08.1.5)
 std-strings/rank-range-missing-pattern.cp	wrong-reject	check: std.strings:1091:47: E0606: `2.hidden` has no `impl Eq`, which `==` needs (R08.1.5)
 std-strings/rolling-hash-combine-empty-right.cp	wrong-reject	check: std.math:963:15: E0201: unknown name `I128`
@@ -1201,16 +1188,12 @@ std-strings/shift-and-multiword.cp	wrong-reject	check: std.strings:425:8: E0203:
 std-strings/split.cp	wrong-reject	check: program:4:16: E0302: expected `List<Char>`, found `Slice<Str>`
 std-strings/starts-ends-longer-pattern.cp	wrong-reject	check: std.strings:47:32: E0302: expected `3.hidden`, found `6.hidden`
 std-strings/str-find-rfind.cp	wrong-reject	check: program:5:14: E0302: expected `(Char) -> Bool`, found `Str`
-std-strings/string-algorithms-over-domain-array.cp	wrong-reject	check: std.strings:400:12: E0203: `List<Int>` has no member `rekey`
 std-strings/suffix-array-brute.cp	wrong-reject	check: std.strings:1137:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
 std-strings/suffix-array-keeps-elements.cp	wrong-reject	check: std.strings:1091:47: E0606: `2.hidden` has no `impl Eq`, which `==` needs (R08.1.5)
 std-strings/suffix-array-rank-range-find-count.cp	wrong-reject	check: std.strings:1091:47: E0606: `2.hidden` has no `impl Eq`, which `==` needs (R08.1.5)
 std-strings/suffix-array.cp	wrong-reject	check: std.strings:1137:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
 std-strings/suffix-tree-edges-aa-and-distinct.cp	wrong-reject	check: std.strings:1091:47: E0606: `2.hidden` has no `impl Eq`, which `==` needs (R08.1.5)
 std-strings/suffix-tree-edges-empty.cp	wrong-reject	check: std.strings:1091:47: E0606: `2.hidden` has no `impl Eq`, which `==` needs (R08.1.5)
-std-strings/z-and-prefix-function-keep-generic-keys.cp	wrong-reject	check: std.strings:400:12: E0203: `List<Int>` has no member `rekey`
-std-strings/z-function-single-and-uniform.cp	wrong-reject	check: std.strings:386:5: E0203: `List<Int>` has no member `rekey`
-std-strings/z-prefix-matches-max-rotation.cp	wrong-reject	check: std.strings:625:20: E0606: `T` has no `impl Ord`, which `<` needs (R08.1.5)
 std-subset/braces-are-not-a-subset.cp	wrong-error	wanted E0301 on line 4, got: check: program:4:1: E0606: `Subset<B>` does not implement `Domain`
 std-subset/generic-domain-subsets-are-std-subsets.cp	wrong-reject	check: program:13:15: E0606: `Subset<B>` does not implement `Domain`
 std-timetree/add-range-steps.cp	wrong-reject	check: std.timetree:174:27: E0302: expected `Cut<Int>`, found `Int`
@@ -1250,7 +1233,6 @@ traits/Neg/Poly--neg.cp	wrong-reject	check: std.poly:867:66: E0606: `T` does not
 traits/Next/Complement--out.cp	wrong-reject	check: std.graph:2946:18: E0203: `G` has no member `out`
 traits/Next/Graph--out.cp	wrong-reject	check: std.graph:507:28: E0302: expected `Cut<V>`, found `Int`
 traits/Next/Reweighted--out.cp	wrong-reject	check: std.graph:149:24: E0606: `A` does not implement `(to:, ..)`
-traits/Positional/Items--nth.cp	wrong-reject	link: E0606: a type argument is used as a domain (`D.count`, `D(i)`, `for v in D`) but is not one
 traits/Positional/Rev--nth.cp	wrong-reject	check: std.seq:1710:40: E0606: `S` does not implement `Indexed`
 traits/Random/Bool--gen.cp	wrong-reject	link: std.rand:15:24: E0201: unknown name `gen`
 traits/Random/Graph--gen.cp	wrong-reject	check: program:3:50: E0310: no parameter named `simple`

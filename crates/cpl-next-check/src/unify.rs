@@ -170,6 +170,9 @@ impl<'a> Cx<'a> {
                 self.zonk_set(&s),
             ),
             Ty::Clo(c) => Ty::Clo(Box::new(self.zonk_clo(&c))),
+            Ty::ArgRange(i, m) if self.b.erase => (self.b.run_keys.iter())
+                .find(|(r, _)| r.0 == i && r.1 == m)
+                .map_or(Ty::Error, |(_, k)| self.zonk(k)),
             other => other,
         }
     }
@@ -401,11 +404,15 @@ impl<'a> Cx<'a> {
         }
     }
     pub(super) fn show(&self, t: &Ty) -> String {
+        let params: Vec<String> = (self.b.decl.iter())
+            .flat_map(|&f| self.items.f(f).params.iter().map(|p| p.name.clone()))
+            .collect();
         show_ty(
             self.items,
             self.role_structs.role_struct(Role::Option),
             &self.domains,
             &self.b.generics,
+            &params,
             &|t| self.shallow(t),
             t,
         )
@@ -1013,6 +1020,36 @@ impl<'a> Cx<'a> {
         if !pairs.is_empty() && self.unify(&as_fresh, &want_s) {
             return self.return_fresh(pairs, e, want_s);
         }
+        if let Some(run) = super::runs::run_mismatch(&have, &want_s, &|t| self.shallow(t)) {
+            let (have_s, run_s, want_shown) =
+                (self.show(&e.ty), self.show(&run), self.show(&want_s));
+            // Where the fn's result is what is wanted, the fix writes it over the run.
+            let written = match self.shallow(&e.ty) {
+                Ty::Struct(a, ts, _) if Some(a) == self.array_id() && ts.len() == 2 => {
+                    Some(format!("[{}]{}", self.show(&ts[0]), self.show(&ts[1])))
+                }
+                _ => None,
+            };
+            let ret_at = || {
+                let d = self.items;
+                let f = self.b.decl?;
+                let it = self.bodies.item(&d.f(f).item)?;
+                let node = match decls::body_of(d, f, &it)? {
+                    next::FnBody::Block(b) => b.syntax().parent()?,
+                    next::FnBody::Expr(e) => e.syntax().parent()?,
+                };
+                let ret = node.children().find_map(next::RetType::cast)?;
+                Some(self.b.item.at(self.at(&ret.ty()?)))
+            };
+            let fix = (written.filter(|_| self.shallow(&self.b.ret) == want_s))
+                .and_then(|w| ret_at().map(|at| (at, w)));
+            let span = e.span;
+            self.err(
+                span,
+                super::runs::not_key(&want_shown, &have_s, &run_s, fix),
+            );
+            return TExpr { ty: want_s, ..e };
+        }
         // `T` converts to `?T` (R02.4.2).
         if let Some(inner) = self.optional_of(&want_s) {
             if self.optional_of(&have).is_none() && !matches!(have, Ty::Var(_) | Ty::Error) {
@@ -1442,21 +1479,37 @@ pub(super) fn ground(t: &Ty) -> bool {
 
 /// How a diagnostic writes `t`, once `resolve` has looked through what inference has solved:
 /// `domains` and `generics` name the domains and type parameters in scope.
+/// The run parameter `i` of a fn with `params` holds, as its signature names it: `keys`,
+/// `s.keys` (R04b.1.5).
+fn run_shown(params: &[String], i: usize, m: Option<&str>) -> String {
+    let p = match i {
+        cpl_next_ir::ty::RECEIVER => "self",
+        i => params.get(i).map_or("_", |p| p.as_str()),
+    };
+    match m {
+        Some(m) => format!("{p}.{m}"),
+        None => p.to_string(),
+    }
+}
+
 pub fn show_ty(
     items: &dyn cpl_next_decls::views::Items,
     option: Option<StructId>,
     domains: &[DomInfo],
     generics: &[Sym],
+    params: &[String],
     resolve: &dyn Fn(&Ty) -> Ty,
     t: &Ty,
 ) -> String {
-    let show = |t: &Ty| show_ty(items, option, domains, generics, resolve, t);
+    let show = |t: &Ty| show_ty(items, option, domains, generics, params, resolve, t);
     match resolve(t) {
         Ty::Int => "Int".into(),
         Ty::Range(lo, i64::MAX) => format!("{lo}.."),
         Ty::Range(lo, hi) => format!("{lo}..={hi}"),
         Ty::RangeOf(_) => "a range with run-time ends".into(),
         Ty::AnyRange(_) => "_..=_".into(),
+        // The run a result names, as the signature writes it: `keys`, `s.keys`.
+        Ty::ArgRange(i, m) => run_shown(params, i, m.as_deref()),
         Ty::RangeEnds { lo, hi, inclusive } => {
             let end = |e: &cpl_next_ir::ty::End| match e {
                 cpl_next_ir::ty::End::Lit(k) => k.to_string(),
@@ -1512,7 +1565,14 @@ pub fn show_ty(
         ),
         Ty::Clo(_) => "a function".into(),
         Ty::Param(i) => (generics.get(i)).map_or("?".into(), |g| items.text(*g).to_string()),
-        Ty::Dom(d) => domains[d].name.clone(),
+        Ty::Dom(d) => match &domains[d].run {
+            // A call's own domain for the run its fn's result names: `keys`, `s.keys`.
+            Some((f, (i, m))) => {
+                let ps: Vec<String> = items.f(*f).params.iter().map(|p| p.name.clone()).collect();
+                run_shown(&ps, *i, m.as_deref())
+            }
+            None => domains[d].name.clone(),
+        },
         Ty::Var(_) => "_".into(),
         Ty::Error => "<error>".into(),
     }

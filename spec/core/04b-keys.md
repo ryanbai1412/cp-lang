@@ -31,7 +31,18 @@ in user helpers and in library code.
 5. **An array can cover any run of keys.** `[r]T` for a range `r` of `K` is
    indexed by `K` and valid on `r`, so `[s.keys].filled(0)` is a table shaped like
    `s`. A declared domain's array covers the whole domain, as before.
-   `[0..=n]Int` is the case we already have, where `K` is `Int`. (R04b.1.5)
+   `[0..=n]Int` is the case we already have, where `K` is `Int`. A fn's result
+   may name a run of keys its parameters hold, and only two kinds: one of its
+   `Range` parameters, as `rekey`'s `-> [keys]T` does, or the keys of a
+   parameter whose type is `Indexed`, as `-> [s.keys]Int` does (the member is
+   the one std's `Indexed` names). At each call the run is that call's
+   argument, held in a hidden `let` when it is not a plain place so it runs
+   once. The table keeps exactly that run's keys: a slice `a[2..5]` gives a
+   table over `2, 3, 4`. Over `Int`s the result is a domain of that call's own,
+   so two calls' tables never mix keys. `[s.keys]Int` and `[K]Int` are
+   different types and neither converts to the other: a body that builds the
+   first where its result says `[K]Int` is E0301, with a fix that writes the
+   result as `[s.keys]Int` (decision 696). (R04b.1.5)
 6. **Materializing counts from 0.**
    - `.collect()`, `.sorted()`, `List(w)` and `Str(w)` build a new
      sequence keyed from 0 (decision 186), like any new order.

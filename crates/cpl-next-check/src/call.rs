@@ -632,7 +632,7 @@ impl Cx<'_> {
         self.oblige(&f, span);
         self.solve(false);
         let seen = self.errors.len();
-        let (mut pre, args) = self.args(args, &formals, span);
+        let (mut pre, mut args) = self.args(args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
         if unbuilt || self.errors.len() > seen {
@@ -657,6 +657,96 @@ impl Cx<'_> {
             }
             r => r,
         };
+        let mut recv = recv;
+        // `-> [keys]T`, `-> [s.keys]T`: the result names a run of keys an argument holds
+        // (R04b.1.5). An argument that isn't a plain place is held once, and over a run of
+        // `Int`s the table is over a domain of this call's own, so two calls never mix keys.
+        // Each run's key type, the type the call is read as, and the domain it gives.
+        let mut ranged: Vec<(super::runs::ArgRun, [Ty; 3])> = Vec::new();
+        let mut kept: Vec<(usize, TExpr, Option<super::runs::Place>)> = Vec::new();
+        let range = self.range_struct();
+        for run in super::runs::named(&self.items.f(f.decl).ret) {
+            let i = run.0;
+            if !kept.iter().any(|h| h.0 == i) {
+                let slot = match i {
+                    cpl_next_ir::ty::RECEIVER => recv.as_mut(),
+                    i => args.get_mut(i),
+                };
+                let Some(TArg::Value(a)) = slot else {
+                    continue;
+                };
+                let place = super::runs::place_of(a, &|f| self.items.f(f).name.clone());
+                let read = match a.kind {
+                    TK::Var(_) => a.clone(),
+                    _ => {
+                        let keep = self.temp("$keys", a.ty.clone());
+                        let read = TExpr {
+                            kind: TK::Var(keep),
+                            ty: a.ty.clone(),
+                            span: a.span,
+                        };
+                        pre.push(TStmt::Let(keep, std::mem::replace(a, read.clone())));
+                        read
+                    }
+                };
+                kept.push((i, read, place));
+            }
+            let Some((_, read, place)) = kept.iter().find(|h| h.0 == i).cloned() else {
+                continue;
+            };
+            // The argument names the run: a range value, or the keys of a value (`s.keys`).
+            let r = match &run.1 {
+                Some(m) => {
+                    let name = super::member::Called {
+                        text: m,
+                        sym: self.syms.get(m),
+                        span,
+                    };
+                    self.member_on(read, name, None, span, None, &[])
+                }
+                None => read,
+            };
+            let key = super::runs::range_key(&r.ty, range, &|t| self.shallow(t));
+            let key = key.unwrap_or(Ty::Error);
+            let over_param = matches!(self.shallow(&key), Ty::Param(_));
+            // The calling fn's own parameter's run over a type parameter's keys: that run.
+            let own = super::runs::caller_run(place, &run, self.b.self_local, &self.b.params);
+            let dom = match own.filter(|_| over_param) {
+                Some(own) => {
+                    if !self.b.run_keys.iter().any(|(k, _)| *k == own) {
+                        self.b.run_keys.push((own.clone(), key.clone()));
+                    }
+                    Ty::ArgRange(own.0, own.1)
+                }
+                None if over_param || self.int_range(&r.ty) => {
+                    let (lo, hi) = self.key_run(r, &mut pre);
+                    let (lo, end, within) = self.typed_ends(lo, hi, false);
+                    let j = self.declare_anonymous(lo, end, within, span, &mut pre);
+                    self.domains[j].run = Some((f.decl, run.clone()));
+                    Ty::Dom(j)
+                }
+                None => key.clone(),
+            };
+            let mid = match dom {
+                Ty::ArgRange(..) => key.clone(),
+                _ => dom.clone(),
+            };
+            ranged.push((run, [key, mid, dom]));
+        }
+        let over = |n: usize| {
+            let find = |i: &super::runs::ArgRun| {
+                (ranged.iter()).find(|r| r.0 == *i).map(|r| r.1[n].clone())
+            };
+            super::runs::with_arg_ranges(&ty, &find)
+        };
+        let (ty, mid, seen) = match ranged.is_empty() {
+            true => (ty.clone(), None, None),
+            false => (
+                self.listed(over(0)),
+                Some(self.listed(over(1))),
+                Some(self.listed(over(2))),
+            ),
+        };
         let call = TExpr {
             kind: TK::Call {
                 f,
@@ -666,6 +756,14 @@ impl Cx<'_> {
             ty,
             span,
         };
+        let mut call = match mid {
+            Some(mid) if mid != call.ty => self.coerce(call, &mid),
+            _ => call,
+        };
+        // A run of the caller's own parameter keys the table by that run, as the value is.
+        if let Some(seen) = seen {
+            call.ty = seen;
+        }
         if held && self.role_structs.role_struct(Role::Recipe).is_some() {
             return self.recipe(pre, call);
         }

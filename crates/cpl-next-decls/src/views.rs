@@ -482,6 +482,7 @@ impl RoleRows for Decls {
         match r {
             Role::Iteration => self.roles.iteration,
             Role::Discrete => self.roles.discrete,
+            Role::Indexed => self.roles.indexed,
             Role::Positions => self.roles.domain,
             Role::Order => self.roles.order,
             Role::Convert => self.roles.convert,

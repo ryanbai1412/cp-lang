@@ -41,6 +41,7 @@ mod place;
 mod question;
 mod range;
 mod recipe;
+mod runs;
 mod stmt;
 mod synth;
 mod targs;
@@ -403,7 +404,14 @@ pub struct DomInfo {
     /// An array axis's or a list's range, which no declaration names: its positions are plain
     /// `Int`s (R04.3.4).
     pub anonymous: bool,
+    /// The run a call's result names that this domain is, as fn, parameter and member
+    /// (`-> [s.keys]T`): what a message calls it (R04b.1.5).
+    pub run: Option<(FnId, ResultRun)>,
 }
+
+/// A run of keys a fn's result names: a parameter, and the member of it that gives the run, if
+/// any (`-> [keys]T`, `-> [s.keys]T`, R04b.1.5).
+pub type ResultRun = (usize, Option<Box<str>>);
 
 pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
@@ -619,6 +627,15 @@ struct Body {
     /// The range each `let` keeps from its initializer, where it is known (R02.10.2).
     let_ranges: std::collections::HashMap<VarRef, (i64, i64)>,
     ret: Ty,
+    /// The runs the fn's own result names (`-> [s.keys]T`): the parameter, the member, and the
+    /// run. A table its body builds over one is keyed by that run.
+    own_runs: Vec<(VarRef, Option<Box<str>>, runs::ArgRun)>,
+    /// The key type each run a type of this body names stands for once checked (R04b.1.5).
+    run_keys: Vec<(runs::ArgRun, Ty)>,
+    /// The fn's parameters, in order.
+    params: Vec<VarRef>,
+    /// Whether `zonk` writes a run as its key type: the body is checked.
+    erase: bool,
     /// What the fn being checked yields or lends.
     region: Option<(bool, Ty)>,
     /// How many loops enclose the statement being checked, and a marker for `For`'s two-step entry.
@@ -700,6 +717,10 @@ impl Body {
             obligations: Vec::new(),
             input_parts: Default::default(),
             let_ranges: Default::default(),
+            own_runs: Vec::new(),
+            run_keys: Vec::new(),
+            params: Vec::new(),
+            erase: false,
             ret: Ty::Unit,
             region: None,
             loops: 0,
@@ -842,6 +863,7 @@ impl<'a> Checker<'a> {
                     chars: false,
                     counted: false,
                     anonymous: false,
+                    run: None,
                 })
                 .collect(),
             fresh_eq: Vec::new(),
@@ -888,6 +910,7 @@ impl<'a> Checker<'a> {
                 chars: false,
                 counted: false,
                 anonymous: false,
+                run: None,
             };
         }
         for (at, code, msg) in &d.misdeclared {
@@ -1609,12 +1632,14 @@ impl<'a> Cx<'a> {
     }
     /// `tf` with every variable replaced by what it was solved to.
     fn zonk_fn(&mut self, tf: &mut TypedFn) {
+        self.b.erase = true;
         self.zonk_expr(&mut tf.body);
         for l in &mut tf.locals {
             l.ty = self.zonk(&l.ty);
         }
         tf.ret = self.zonk(&tf.ret);
         tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk(&t)));
+        self.b.erase = false;
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let errs = self.errors.len();
@@ -1658,6 +1683,43 @@ impl<'a> Cx<'a> {
         let holes = self.facts.ret_hole(id) && !unify::ground(&ret);
         let ret = if holes { self.open_holes(&ret) } else { ret };
         self.b.ret = map_slots(&ret, &|k| SetTy::Param(n + k));
+        // `-> [keys]T`, `-> [s.keys]T`: the runs the fn's own result names, read from its
+        // parameters. A table its body builds over one is keyed by that run (R04b.1.5).
+        self.b.own_runs.clear();
+        self.b.run_keys.clear();
+        self.b.params = params.iter().map(|&l| VarRef::Local(l)).collect();
+        let range = self.range_struct();
+        for run in runs::named(&self.b.ret) {
+            let at = match run.0 {
+                cpl_next_ir::ty::RECEIVER => self.b.self_local.zip(f.self_ty.clone()),
+                i => params
+                    .get(i)
+                    .copied()
+                    .zip(f.params.get(i).map(|p| p.ty.clone())),
+            };
+            let Some((l, ty)) = at else {
+                continue;
+            };
+            let span = Span::new(0, 0);
+            let read = TExpr {
+                kind: TK::Var(VarRef::Local(l)),
+                ty,
+                span,
+            };
+            let ty = match &run.1 {
+                Some(m) => {
+                    let (text, sym) = (&**m, self.syms.get(m));
+                    let name = member::Called { text, sym, span };
+                    self.member_on(read, name, None, span, None, &[]).ty
+                }
+                None => read.ty,
+            };
+            let key = runs::range_key(&ty, range, &|t| self.shallow(t)).unwrap_or(Ty::Error);
+            self.b
+                .own_runs
+                .push((VarRef::Local(l), run.1.clone(), run.clone()));
+            self.b.run_keys.push((run, key));
+        }
         let ret = self.b.ret.clone();
         // A fn refused as declared (a decorator the slice lacks) is that refusal, and one rejected
         // as declared is that error: its body is not checked.

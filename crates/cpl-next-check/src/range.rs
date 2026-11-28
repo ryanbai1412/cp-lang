@@ -235,7 +235,16 @@ impl Cx<'_> {
             if let Some((key, keys)) = self.whole_keys(ix) {
                 let want_list = self.keyed_list(want, span);
                 let list = self.fill_over(&pats, keys, &body, want_list.as_ref(), span);
-                let cells = self.keyed_cells(list, key, span);
+                let mut cells = self.keyed_cells(list, key, span);
+                // Over the run the fn's result names, the table is keyed by that run.
+                let own = super::runs::run_path(ix).and_then(|(w, m)| {
+                    let (v, _) = self.lookup(&w)?;
+                    super::runs::own_run_of(&self.b.own_runs, v, m.as_deref())
+                });
+                if let (Some(run), Ty::Struct(a, ts, ss)) = (own, self.shallow(&cells.ty)) {
+                    let ts = std::iter::once(run).chain(ts.into_iter().skip(1)).collect();
+                    cells.ty = Ty::Struct(a, ts, ss);
+                }
                 return block(pre, cells);
             }
         }

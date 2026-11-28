@@ -141,6 +141,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `order` | `Ordered` | stepping and order, which every core domain also implements (R04.2.31) |
 | `convert` | `Into<T>` | `T(x)` for a core type `T`: `x`'s impl of the trait at `T` (R04.2.28) |
 | `counted` | `Sized` | the trait whose one fn counts the positions of `domain V = xs` (R04.2.29) |
+| `indexed` | `Indexed<D, T>` | the trait whose keys member a fn's result may name, `-> [s.keys]T` (R04b.1.5) |
 | `range_bounds` | `RangeEnds<D>` | the trait whose first and second fns give the cuts `[r]T` covers (R04b.1.5) |
 | `endpoint` | `Endpoint` | the trait on a range's end type whose associated type `Range` is the struct `lo..hi` is: `Range<D>` for a domain `D`, `RealRange` for `F64` (decision 456) |
 | `tuple` | `Tuple1<A>`, `Tuple2<A, B>` and the rest | the struct an n-tuple of its field count is, one filler per field count |

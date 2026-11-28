@@ -106,6 +106,7 @@ impl TypeFacts for TypeView<'_> {
             self.option,
             self.domains,
             &table.generics,
+            &[],
             &|t| t.clone(),
             ty,
         );
