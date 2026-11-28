@@ -9999,8 +9999,6 @@ old case.
 - **Reverse.** If the oracle is ever deleted, drop its `CEILINGS` entry with it and the
   counter goes back to ending at 0.
 
-## 714. (reserved, C)
-
 ## 715. The C++ host stack is Limits' share of the count; a host overflow is named (compiler, 2026-11-28)
 
 - **Decision.** `Limits::host_stack` is the one source of the C++'s host stack: `limits.stack`
@@ -10120,3 +10118,9 @@ old case.
 - **Call.** The checker's growing-instantiation graph (check/growing.rs) has an edge for each set argument a call passes, as well as each type argument, weighted by how many types or closures deeper the caller's parameter sits. A lambda carries only the sets its body names, as link keys it. A cycle that comes back deeper is E0319 at its first call: t05's `solve(half, depth + 1, g)`, with `g = (x: Int) => f(x) + first`, now says so. A call through a trait's fn is not yet followed to the impl it reaches. Link's per-fn instance limit (`LIMIT`) stays as the backstop and reports E0319 at the fn, not as an internal error, until the graph follows dispatch through H's per-impl body query (`BodyKey { at_impl }`). Weighting an impl head's parameters as shallower, through one node per trait fn, flagged std.grid's `Show` impls, because a default method merges every impl's `Self`.
 - **Why.** Everything monomorphizes (R08.2.3). Link stopped t05 only after 400 copies of one fn, with an internal error naming no call.
 - **Reverse.** Drop the set edges; link's limit catches t05 again.
+
+## 714. A `= self` default is an impl's only where `Self` is the member's type (check, 2026-11-28)
+
+- **Call.** `trait Target<V>: @get fn to(self) -> V = self` is met only by an `impl` (or a record, by its fields, R08.4.1). A bodiless `impl Target<Int> for Int` takes `to = self`, because `Self` is the member's type there; `impl Target<Int> for Str` does not, and leaving `to` out is E0606 naming both types. A member is required of an impl when the trait gives no default that applies to it, so `impl Target<Int> for Hop` with no `to` is E0606 too. The default body is checked in each impl that takes it, as `self` typed `Self`, not once in the trait, where `Self` is not `V`.
+- **Why.** Frozen cpl's implicit shape rule (`self_getters`: any type meets a trait made only of `= self` getters, with no impl) is not carried over: nothing secret under the hood, and std already writes the explicit impls (`impl Target<Int> for Int`). The default stays the ordinary trait-default path, with no case for a trait's name.
+- **Reverse.** Let a type meet such a trait with no impl, the implicit shape rule frozen cpl had.

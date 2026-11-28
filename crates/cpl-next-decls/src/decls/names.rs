@@ -237,6 +237,7 @@ pub(super) fn name_trait(
         // A `without` form's trait is compiler-declared too, but met by its impls, not by fields.
         row: t.record
             && (t.methods.iter()).all(|f| f.attrs.iter().any(|a| a.attr == Decorator::Get)),
+        self_defaults: Vec::new(),
     });
     id
 }

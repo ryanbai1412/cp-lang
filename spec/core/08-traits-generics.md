@@ -44,7 +44,13 @@ impl Ord for Frac:
   type's impl of each supertrait with no impl of its own; each member of a
   supertrait it serves has a body there or a default, else E0606 names the
   member, and one that writes a supertrait's members beside another impl of
-  that supertrait is E0202. (R08.1.1)
+  that supertrait is E0202. An impl gives each member the trait has no
+  default for that applies to it, else E0606. A default `= self` (`@get fn
+  to(self) -> V = self`) applies only to an impl whose `Self` is the
+  member's type: a bodiless `impl Target<Int> for Int` takes it, and `impl
+  Target<Int> for Str` without `to` is E0606 naming both types. Only an
+  impl, or a record by its fields, meets such a trait; a type with no impl
+  does not (decision 714). (R08.1.1)
 - `impl Trait for T` implements it; `impl A + B for T` is shorthand for
   two impls. One impl per (trait, type), declared with the trait or the
   type. Blanket impls are allowed (`impl<T: Add> Add for ?T`); an impl is

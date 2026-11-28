@@ -280,7 +280,6 @@ core-07/view-of-temporary-lives-as-long-as-the-view.cp	wrong-reject	check: progr
 core-08/alias-where-binds-its-parameter-from-the-arc.cp	wrong-reject	link: E9999: Raw IR: first_label: (to:, lab:).lab's param 0 given a Error
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	wrong-reject	check: program:6:40: E0302: expected `Self.Fold`, found `?T`
 core-08/bare-op-takes-any-from-op-struct-impl.cp	wrong-reject	check: program:6:40: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
-core-08/bodyless-domain-impl-takes-the-trait-default.cp	wrong-reject	check: program:5:31: E0302: expected `V`, found `Self`
 core-08/bound-test-names-no-trait.cp	wrong-output	missing ["no trait named `Selectve`"]
 core-08/ctor-bound-binds-a-later-named-arg.cp	wrong-reject	check: program:8:24: E0606: `F.zero` needs a bound on `F` that gives `zero`, and `F` has none (R08.2.2)
 core-08/defaulted-op-param-folds-by-its-impl.cp	wrong-reject	check: program:23:20: E0606: `?Int` does not implement `Bounded`
@@ -308,7 +307,6 @@ core-08/numbers-char-and-bool-meet-the-constant-traits.cp	wrong-reject	check: pr
 core-08/op-through-fn-param.cp	wrong-reject	check: program:4:43: E0606: `(T, T) -> T` does not implement `FromOp`
 core-08/operator-compound.cp	wrong-reject	check: program:6:1: E0606: `V2` does not implement `Add`
 core-08/row-duplicate-field.cp	wrong-error	wanted E0202 on line 3, got: check: program:3:19: E0303: `a` is given twice
-core-08/self-default-getter-rejects-another-type.cp	wrong-error	wanted E0606 on line 9, got: check: program:6:30: E0302: expected `T`, found `Self`
 core-08/shared-bound-param-agrees.cp	wrong-reject	check: program:5:65: E0606: `A` does not implement `Domain`
 core-08/shared-bound-param-conflict-rejected.cp	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `Array<E, Int>` does not implement `Keyed`
 core-08/static-fn-struct-generic-from-lambda-body.cp	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`

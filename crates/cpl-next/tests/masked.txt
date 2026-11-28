@@ -20,7 +20,6 @@ core-08/infer-domain-from-bounds.cp
 core-08/later-concrete-overload-beats-earlier-generic.cp
 core-08/same-module-concrete-receiver-beats-generic-one.cp
 core-08/same-module-receivers-of-other-arity-overload.cp
-core-08/self-default-getter-met-by-its-type.cp
 core-09/trusted-and-cpp.cp
 core-11/member-private-field-outside-module.cp
 core-11/member-private-method-outside-module.cp

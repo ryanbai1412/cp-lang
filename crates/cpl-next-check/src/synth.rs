@@ -101,6 +101,7 @@ impl<'a> Cx<'a> {
                 self.variant_by_tag(&first, *method, variants, ret, span)
             }
             SynthBody::Getter(n) => self.field_named(&first, *n, span),
+            SynthBody::SelfValue => first,
             SynthBody::Without { added, kept } => {
                 let given: Vec<TExpr> = vars[1..].iter().map(|(v, _)| v.clone()).collect();
                 let all: Vec<Sym> = added.iter().chain(kept).copied().collect();

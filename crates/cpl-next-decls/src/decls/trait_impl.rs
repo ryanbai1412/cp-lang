@@ -357,6 +357,16 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             filled.push(crate::synth::field_getter(n, form.span, &mut d.syms));
         }
     }
+    if !derived && !form.derived {
+        required(
+            (&d.traits, &d.fns, &mut d.syms),
+            form,
+            &tref,
+            &for_,
+            &mut filled,
+            &mut missing,
+        );
+    }
     let mut methods = HashMap::new();
     for m in form.methods.iter().chain(&filled) {
         let sig = d.traits[tref.tr.0].methods.get(&m.name).map(|&tm| {
@@ -405,6 +415,79 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
 
 /// An `impl Trait for T` body holds only the trait's members and its supertraits' (R08.1.2):
 /// any other name is E0203, with the member it is closest to or a move to `impl T:`.
+/// Each member the impl leaves out that its trait gives no default it takes: one with no
+/// default, or a `= self` one whose type `Self` is not (R08.1.1, decision 714). One it takes
+/// is filled.
+fn required(
+    (traits, fns, syms): (&Layer<TraitDecl>, &Layer<FnDecl>, &mut Syms),
+    form: &ImplForm,
+    tref: &TraitRef,
+    for_: &Ty,
+    filled: &mut Vec<FnForm>,
+    missing: &mut Vec<String>,
+) {
+    use cpl_next_syntax::ast::AstNode as _;
+    let mut tys = vec![for_.clone()];
+    tys.extend(tref.args.iter().cloned());
+    if tys.iter().any(|t| matches!(t, Ty::Error)) {
+        return;
+    }
+    let td = &traits[tref.tr.0];
+    let mut ms: Vec<(Sym, FnId)> = td.methods.iter().map(|(&n, &f)| (n, f)).collect();
+    ms.sort_by_key(|&(n, _)| syms.text(n).to_string());
+    let tname = td.name.clone();
+    let written = |t: &TyForm| match t {
+        TyForm::Written(t) => Some(t.syntax().text().to_string()),
+        _ => None,
+    };
+    let self_text = written(&form.self_ty).unwrap_or_else(|| "the type".to_string());
+    let head = (form.trait_.as_ref())
+        .and_then(written)
+        .unwrap_or_else(|| tname.clone());
+    let trait_arg = |i: usize| match &form.trait_ {
+        Some(TyForm::Written(cpl_next_syntax::ast::Type::Path(p))) => {
+            (tyconv::generic_args(p).get(i)).map(|a| a.syntax().text().to_string())
+        }
+        _ => None,
+    };
+    for (n, tm) in ms {
+        let tf = &fns[tm.0];
+        let given = form
+            .methods
+            .iter()
+            .chain(filled.iter())
+            .any(|m| m.name == n);
+        if !tf.bodiless() || given {
+            continue;
+        }
+        let name = syms.text(n).to_string();
+        if !traits[tref.tr.0].self_defaults.contains(&n) {
+            missing.push(format!(
+                "`impl {head} for {self_text}` does not give `{name}`, which `{tname}` has no default for (R08.1.1)"
+            ));
+            continue;
+        }
+        let getter = tf.getter;
+        let ret = Subst {
+            tys: &tys,
+            sets: &[],
+        }
+        .ty(&tf.ret);
+        if ret == *for_ {
+            filled.push(crate::synth::self_value(n, getter, form.span, syms));
+            continue;
+        }
+        let ret_text = match tf.ret {
+            Ty::Param(i @ 1..) => trait_arg(i - 1),
+            _ => None,
+        };
+        let ret_text = ret_text.map_or("its type".to_string(), |t| format!("`{t}`"));
+        missing.push(format!(
+            "`impl {head} for {self_text}` does not give `{name}`, and its default `= self` applies only where `Self` is {ret_text}, not `{self_text}` (decision 714)"
+        ));
+    }
+}
+
 fn not_members(
     d: &mut Decls,
     (mid, item): (ModId, &ItemId),

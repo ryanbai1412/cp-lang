@@ -216,6 +216,9 @@ pub struct TraitDecl {
     pub row: bool,
     /// Marked `@derive`: a struct with no impl of its own gets one field by field (R08.1.6).
     pub derived: bool,
+    /// Its members whose default is `= self`: an impl whose `Self` is the member's type takes
+    /// it, and to any other impl the member is required (R08.1.1, decision 714).
+    pub self_defaults: Vec<Sym>,
 }
 /// `@on_unimplemented(code: E0311, "...{T}...")` on a trait: the code a missing impl reports in
 /// place of E0606, and the help it adds, `{T}` the type shown (R08.1.8).

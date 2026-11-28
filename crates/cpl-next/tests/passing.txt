@@ -1194,6 +1194,7 @@ core-08/bare-op-at-a-bound-takes-the-monoid-impl.cp
 core-08/bare-op-at-a-generic-bound-waits-for-its-arg.cp
 core-08/bare-op-binds-its-monoid-after-later-args.cp
 core-08/blanket-impl.cp
+core-08/bodyless-domain-impl-takes-the-trait-default.cp
 core-08/bound-element-pattern-binds-its-param.cp
 core-08/bound-only-params-bind-from-the-impl.cp
 core-08/bound-test-branch-lambda-needs-no-impl.cp
@@ -1249,6 +1250,7 @@ core-08/impl-fn-params-take-the-traits-types.cp
 core-08/impl-for-a-row-record.cp
 core-08/impl-for-every-domain-beside-int.cp
 core-08/impl-helper-moved-to-the-type-passes.cp
+core-08/impl-leaves-out-a-required-member.cp
 core-08/impl-member-misspelled.cp
 core-08/impl-missing-an-associated-type.cp
 core-08/impl-op-trait-beside-variant.cp
@@ -1307,6 +1309,10 @@ core-08/row-not-on-struct.cp
 core-08/row-per-record-type.cp
 core-08/row-without-missing.cp
 core-08/row-without.cp
+core-08/self-default-getter-impl-for-another-type.cp
+core-08/self-default-getter-met-by-its-type.cp
+core-08/self-default-getter-needs-an-impl.cp
+core-08/self-default-getter-rejects-another-type.cp
 core-08/seq-supertraits-come-from-std.cp
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp
 core-08/static-fn-default-param-mismatch.cp
