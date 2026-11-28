@@ -33,7 +33,11 @@ def main(argv):
     if argv[:1] == ["--commit"]:
         argv = subprocess.run(["git", "show", "--name-only", "--format=", argv[1]],
                               capture_output=True, text=True, check=True).stdout.split()
-    d = domain_of(argv, os.environ.get("CPL_DOMAIN"))
+    configured = os.environ.get("CPL_DOMAIN")
+    if configured and configured not in DOMAINS:
+        print(f"domain_of: CPL_DOMAIN={configured} names no domain; one of: {', '.join(DOMAINS)}",
+              file=sys.stderr)
+    d = domain_of(argv, configured)
     if d:
         print(d)
     return 0

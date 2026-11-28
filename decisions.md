@@ -10048,3 +10048,5 @@ old case.
   counter goes back to ending at 0.
 
 ## 714. (reserved, C)
+
+## 715. (reserved, F: The C++ host stack is Limits' share of the count; a host overflow is named)

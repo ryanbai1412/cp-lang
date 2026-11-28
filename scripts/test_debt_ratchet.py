@@ -296,23 +296,42 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.next_snapshot_keyed_queries(root),
                              ["crates/cpl-next/src/facade.rs:2", "crates/cpl-next/src/linked.rs:3"])
 
-    def test_link_reads_check_counts_the_linkers_typed_tree_reads(self) -> None:
+    def test_link_reads_check_follows_the_type_graph_from_links_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
+            self._write(root, "crates/cpl-next-link/Cargo.toml", "[dependencies]\ncpl-next-decls = { path = \"x\" }\n")
+            self._write(root, "crates/cpl-next-decls/Cargo.toml", "[dependencies]\ncpl-next-ir = { path = \"x\" }\n")
             self._write(root, "crates/cpl-next-link/src/lib.rs",
-                        "use cpl_next_check::Typed;\nfn f(p: &Program) {}\nlet g = typed.globals;\n")
-            self.assertEqual(dr.link_reads_check(root),
-                             ["crates/cpl-next-link/src/lib.rs:1", "crates/cpl-next-link/src/lib.rs:3"])
-
-    def test_link_reads_check_follows_checker_data_through_holders(self) -> None:
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+                        "pub struct Inputs<'a> {\n    pub checked: &'a dyn Checked,\n}\n")
             self._write(root, "crates/cpl-next-decls/src/views.rs",
-                        "pub struct Answers<'a> {\n    pub whole: &'a Whole,\n}\n")
-            self._write(root, "crates/cpl-next-link/src/lib.rs",
-                        "fn a(adds: &SetAdds) {}\nfn b(c: &dyn Checked) {}\nstruct L<'a> {\n    x: &'a views::Answers<'a>,\n}\n"
-                        "fn c(d: Deferred) {}\n")
-            self.assertEqual(dr.link_reads_check(root), [f"crates/cpl-next-link/src/lib.rs:{i}" for i in (1, 4, 6)])
+                        "pub trait Checked {\n    fn deferred(&self, f: FnId) -> &Deferred;\n}\n")
+            self._write(root, "crates/cpl-next-ir/src/msg.rs", "pub struct Deferred(Vec<u8>);\npub struct FnId(u32);\n")
+            self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-ir/src/msg.rs: link's Inputs reaches "
+                                                         "Deferred via Inputs -> Checked -> Deferred"])
+            self._write(root, "crates/cpl-next-decls/src/views.rs",
+                        "pub trait Checked {\n    fn domain(&self, f: FnId) -> u32;\n}\n")
+            self.assertEqual(dr.link_reads_check(root), [])
+            # A view method handing link the checker's messages themselves is a read, however few.
+            self._write(root, "crates/cpl-next-ir/src/msg.rs", "pub struct Msg(Vec<u8>);\npub struct FnId(u32);\n")
+            self._write(root, "crates/cpl-next-decls/src/views.rs",
+                        "pub trait Checked {\n    fn deferred(&self, f: FnId) -> &[Msg];\n}\n")
+            self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-ir/src/msg.rs: link's Inputs reaches "
+                                                         "Msg via Inputs -> Checked -> Msg"])
+
+    def test_link_reads_check_resolves_a_name_in_the_crates_link_reaches(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-link/Cargo.toml", "[dependencies]\ncpl-next-ir = { path = \"x\" }\n")
+            self._write(root, "crates/cpl-next-link/src/lib.rs", "pub struct Inputs {\n    pub l: Local,\n}\n")
+            self._write(root, "crates/cpl-next-ir/src/ir.rs", "pub struct Local(u32);\n")
+            self._write(root, "crates/cpl-next-check/src/lib.rs", "pub struct Local {\n    pub t: Typed,\n}\npub struct Typed(u8);\n")
+            self.assertEqual(dr.link_reads_check(root), [])
+            self._write(root, "crates/cpl-next-ir/src/ir.rs", "pub struct Local {\n    pub held: Holder,\n}\n")
+            self._write(root, "crates/cpl-next-ir/src/held.rs", "pub struct Holder(Typed);\n")
+            self._write(root, "crates/cpl-next-ir/Cargo.toml", "[dependencies]\ncpl-next-check = { path = \"x\" }\n")
+            self.assertEqual(dr.link_reads_check(root), [
+                "crates/cpl-next-check/src/lib.rs: link's Inputs reaches Typed via Inputs -> Local -> Holder -> Typed",
+                "crates/cpl-next-link/Cargo.toml: reaches the checker via cpl-next-link -> cpl-next-ir -> cpl-next-check"])
 
     def test_frozen_std_drift_is_any_change_to_the_pinned_copy(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -335,6 +354,14 @@ class DebtRatchetTest(unittest.TestCase):
             self._write(root, f"{dr.FROZEN_STD}/c.cp", "")
             git("add", f"{dr.FROZEN_STD}/a.cp")
             self.assertEqual(dr.frozen_std_drift(root, pin), [f"{dr.FROZEN_STD}/c.cp: ??"])
+
+    def test_name_compares_count_a_std_prefix_and_a_named_constant(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-decls/src/lib.rs",
+                        'pub const PROGRAM: &str = "program";\nif m.starts_with("std.") {}\n'
+                        'if a == PROGRAM {}\nif mi == PROGRAM.0 {}\nmodules::PROGRAM => 1,\nlet p = PROGRAM;\n')
+            self.assertEqual(dr.next_name_compares(root), [f"crates/cpl-next-decls/src/lib.rs:{i}" for i in (2, 3, 5)])
 
     def test_name_compares_count_each_form(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -528,6 +555,74 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 5, got)
             self.assertTrue(all("adds 1 lines to the frozen old pipeline" in g for g in got[:1] + got[2:]), got)
 
+    def test_a_signed_row_travels_in_the_commit_it_signs(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True,
+                                            text=True).stdout
+            commit = lambda m: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", m)
+            git("init", "-q")
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\nfn c() {}\n")
+            self._write(root, "src/x.rs", "fn x() {}\n")
+            git("add", "-A"); commit("base")
+            base = git("rev-parse", "HEAD").strip()
+            # The code change and its two rows, in one commit: each row names the commit's patch id
+            # (the whole commit for the raise, the frozen paths for the frozen row), which the rows
+            # themselves don't change.
+            self._write(root, "src/x.rs", "fn x() {}\nfn y() {}\n")
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\n")
+            git("add", "-A")
+            whole = subprocess.run(["git", "patch-id", "--stable"], env=env, capture_output=True, text=True,
+                                   input=git("diff", "--cached")).stdout.split()[0]
+            frozen = subprocess.run(["git", "patch-id", "--stable"], env=env, capture_output=True, text=True,
+                                    input=git("diff", "--cached", "--", "crates/cpl-check")).stdout.split()[0]
+            signed = 'signed_by = "coordinator"\nsigned_at = "2026-11-28 15:00 PST"\n'
+            self._write(root, dr.SIGNOFFS,
+                        f'[[raise]]\ncounter = "next_x"\nold = 1\nnew = 2\nwhy = "w"\npatch_id = "{whole}"\n{signed}'
+                        f'[[frozen]]\npatch_id = "{frozen}"\nsha = "s"\nwhy = "a move"\n{signed}')
+            git("add", "-A"); commit("check: move a out, with its rows")
+            self.assertEqual(dr.commit_patch_id(root, "HEAD"), whole)
+            with mock.patch.object(dr, "signoffs", lambda r: {}), mock.patch.object(dr, "FROZEN_PIN", base):
+                self.assertEqual(dr.carried(root, base)[1], [])
+                self.assertIsNone(dr.signed_raise(root, base, "next_x", 1, 2))
+                self.assertEqual(dr.frozen_edits(root, base), [])
+                self.assertTrue(dr.signed_rows_only(root, "HEAD"))
+                # A row that doesn't say who signed it, and when, admits nothing.
+                self._write(root, dr.SIGNOFFS, f'[[raise]]\ncounter = "next_x"\nold = 1\nnew = 2\n'
+                                               f'why = "w"\npatch_id = "{whole}"\n')
+                git("add", "-A"); commit("plan: an unsigned row")
+                self.assertIn("lacks signed_by, signed_at", dr.carried(root, base)[1][0])
+
+    def test_a_frozen_row_admits_only_a_commit_that_lowers_the_old_pipeline(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True)
+            commit = lambda m: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", m)
+            git("init", "-q")
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\nfn c() {}\n")
+            git("add", "-A"); commit("base")
+            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, env=env,
+                                  capture_output=True, text=True).stdout.strip()
+            # A move out: one line re-exports what three defined.
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\n")
+            commit("check: move a out")
+            # A fix: one line in, none out.
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\nfn fixed() {}\n")
+            commit("check: fix")
+            def pid(rev: str) -> str:
+                diff = subprocess.run(["git", "show", rev, "--", "crates/cpl-check"], cwd=root, env=env,
+                                      capture_output=True).stdout
+                return subprocess.run(["git", "patch-id", "--stable"], input=diff,
+                                      capture_output=True).stdout.split()[0].decode()
+            rows = {"frozen": [{"patch_id": pid("HEAD~1")}, {"patch_id": pid("HEAD")}]}
+            with mock.patch.object(dr, "FROZEN_PIN", base), mock.patch.object(dr, "signoffs", lambda r: rows):
+                got = dr.frozen_edits(root, base)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("admits only a commit that lowers the old pipeline's lines", got[0])
+            self.assertIn("adds 1 and deletes 0", got[0])
+
     def test_frozen_edits_freeze_the_old_parser_and_the_facade_not_the_shared_lexer(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -604,7 +699,7 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 2, got)
             self.assertTrue(all("no `Lane:` trailer" in g for g in got))
 
-    def test_lane_for_signed_by_the_coordinator_gives_a_pushed_commit_its_lane(self) -> None:
+    def test_only_a_signoffs_row_gives_a_pushed_commit_its_lane(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             git, commit, head = self._repo(root)
@@ -619,13 +714,34 @@ class DebtRatchetTest(unittest.TestCase):
             other = head()
             self._write(root, "std/a.cp", "fn a() = 4\n")
             commit(f"stdlib: a is 4\n\nDomain: stdlib\nLane: B\n"
-                   f"Lane-for: {given[:9]} D, signed off by coordinator\n"
-                   f"Lane-for: {other[:9]} D, signed off by B")
+                   f"Lane-for: {other[:9]} D, signed off by coordinator")
             got = dr.unlaned(root, base)
-            self.assertEqual(len(got), 2, got)
-            self.assertTrue(any("signed off by coordinator`" in g and "signed off by B" in g for g in got), got)
+            # The trailer gives no lane, whoever it says signed it.
+            self.assertTrue(any("gives no lane" in g for g in got), got)
             self.assertTrue(any(g.startswith(other[:9]) and "no `Lane:` trailer" in g for g in got), got)
+            self.assertTrue(any(g.startswith(given[:9]) for g in got), got)
+            rows = f'[[lane_for]]\nsha = "{given[:9]}"\nlane = "D"\nwhy = "w"\n'
+            with mock.patch.object(dr, "signoffs", lambda r: __import__("tomllib").loads(rows)):
+                got = dr.unlaned(root, base)
             self.assertFalse(any(g.startswith(given[:9]) for g in got), got)
+
+    def test_the_signoffs_are_read_as_main_holds_them_and_only_a_pr_edits_them(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, "plan/signoffs.toml", '[[lane_for]]\nsha = "a"\nlane = "J"\nwhy = "w"\n')
+            git("add", "-A"); commit("plan: signoffs")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            base = head()
+            self._write(root, "plan/signoffs.toml", '[[lane_for]]\nsha = "b"\nlane = "K"\nwhy = "mine"\n')
+            commit("plan: sign my own\n\nLane: K")
+            self.assertEqual(dr.signoffs(root)["lane_for"][0]["lane"], "J")
+            with mock.patch.dict(os.environ, {"CI": ""}):
+                got = dr.signoff_edits(root, base)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("only a PR its code owner approves", got[0])
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            self.assertEqual(dr.signoff_edits(root, base), [])
 
     def test_a_run_measured_raise_names_a_full_run_and_its_commit(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -1298,6 +1414,29 @@ class DebtRatchetTest(unittest.TestCase):
                 self.assertEqual(dr.main(["--zero", "--prefix", "next_", "--root", str(root)]), 0)
                 self.assertEqual(dr.main(["--zero", "--root", str(root)]), 1)
 
+    def test_zero_takes_a_ceiling_counter_at_its_ceiling_and_fails_it_above(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_repo(root)
+            at = ["x"] * 3
+            fake = {"next_oracle": ("o", lambda r: at, True)}
+            ratchet = root / "ratchet.json"
+            ratchet.write_text('{"next_oracle": 3}')
+            run = ["--zero", "--prefix", "next_", "--root", str(root), "--ratchet", str(ratchet)]
+            with mock.patch.dict(dr.COUNTERS, fake, clear=True), \
+                    mock.patch.object(dr, "CEILINGS", frozenset({"next_oracle"})), \
+                    mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
+                self.assertEqual(dr.main(run), 0)
+                at.append("y")
+                self.assertEqual(dr.main(run), 1)
+            with mock.patch.dict(dr.COUNTERS, fake, clear=True), \
+                    mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
+                self.assertEqual(dr.main(run), 1)
+
+    def test_the_oracle_s_lines_end_at_a_ceiling_not_at_zero(self) -> None:
+        self.assertIn("next_reference_evaluator_lines", dr.CEILINGS)
+        self.assertNotIn("next_reference_evaluator_lines", dr.HARD_ZERO)
+
     def test_retry_calls_and_poll_sleeps(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1396,38 +1535,128 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.unexplained_bumps(root, {"lint_std_names": 1}, ref="HEAD"),
                              ["lint_std_names: reached 0 on HEAD; a counter at 0 is never raised"])
 
-    def test_only_the_coordinator_signs_a_raise_and_it_gives_its_reason(self) -> None:
+    def test_a_malformed_signoffs_file_is_caught_before_main_holds_it(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(dr.signoffs_malformed(root), [])
+            self._write(root, "plan/signoffs.toml", "[[lane_for]\n")
+            self.assertEqual(len(dr.signoffs_malformed(root)), 1)
+            self._write(root, "plan/signoffs.toml", '[[lane_for]]\nsha = "a"\nlane = "J"\nwhy = " "\n'
+                                                    '[[raise]]\ncounter = "x"\nold = "5"\nnew = 6\nwhy = "w"\n'
+                                                    '[[other]]\nx = 1\n')
+            got = dr.signoffs_malformed(root)
+            self.assertEqual(len(got), 3, got)
+            self.assertTrue(any("row 1 lacks or mistypes why" in g for g in got), got)
+            self.assertTrue(any("lacks or mistypes old" in g for g in got), got)
+            self._write(root, "plan/signoffs.toml", '[[frozen]]\npatch_id = "p"\nsha = "s"\nwhy = "w"\n')
+            self.assertEqual(dr.signoffs_malformed(root), [])
+            ceiling = '[[ceiling]]\ncounter = "next_x"\nbranch = "main"\ncount = 590\nwhy = "w"\n'
+            self._write(root, "plan/signoffs.toml", ceiling)
+            self.assertEqual(dr.signoffs_malformed(root), [])
+            self._write(root, "plan/signoffs.toml", ceiling.replace("590", '"590"'))
+            self.assertIn("lacks or mistypes count", dr.signoffs_malformed(root)[0])
+
+    def test_a_time_boxed_raise_leaves_its_ids_out_until_it_lapses(self) -> None:
+        import datetime
+        row = ('[[raise]]\ncounter = "next_wrong_accepts"\nold = 20\nnew = 22\nwhy = "w"\nsha = "s"\n'
+               'ids = ["a.cp", "b.cp"]\nexpires = 2026-11-29T12:00:00-08:00\n')
+        rows = lambda text: mock.patch.object(dr, "signoffs", lambda r: __import__("tomllib").loads(text))
+        tz = datetime.timezone(datetime.timedelta(hours=-8))
+        before, after = (datetime.datetime(2026, 11, 29, h, tzinfo=tz) for h in (11, 12))
+        with tempfile.TemporaryDirectory() as tmp, rows(row):
+            root = Path(tmp)
+            self.assertEqual(dr.timeboxed(root, before), {"next_wrong_accepts": {"a.cp", "b.cp"}})
+            self.assertEqual(dr.timeboxed(root, after), {})
+            self._write(root, "plan/signoffs.toml", row.replace("expires = 2026-11-29T12:00:00-08:00\n", ""))
+            self.assertIn("admits ids with no `expires`", dr.signoffs_malformed(root)[0])
+            self._write(root, "plan/signoffs.toml", row.replace('["a.cp", "b.cp"]', "[1]"))
+            self.assertIn("mistypes ids", dr.signoffs_malformed(root)[0])
+            self._write(root, "plan/signoffs.toml", row)
+            self.assertEqual(dr.signoffs_malformed(root), [])
+
+    def test_a_time_boxed_raise_lapses_once_its_branch_merges(self) -> None:
+        import datetime
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, capture_output=True, env=dr._git_env(), text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "base")
+            since = git("rev-parse", "HEAD")
+            git("checkout", "-q", "-b", "lane")
+            git("commit", "-q", "--allow-empty", "-m", "lane work")
+            git("update-ref", "refs/remotes/origin/lane", "HEAD")
+            git("checkout", "-q", "main")
+            row = (f'[[raise]]\ncounter = "next_wrong_accepts"\nold = 20\nnew = 21\nwhy = "w"\nsha = "s"\n'
+                   f'ids = ["a.cp"]\nexpires = 2099-01-01T00:00:00Z\nuntil_merge_of = "lane"\nsince = "{since}"\n')
+            now = datetime.datetime(2026, 11, 28, tzinfo=datetime.timezone.utc)
+            with mock.patch.object(dr, "signoffs", lambda r: __import__("tomllib").loads(row)):
+                self.assertEqual(dr.timeboxed(root, now), {"next_wrong_accepts": {"a.cp"}})
+                git("merge", "-q", "--no-ff", "-m", "merge lane", "origin/lane")
+                self.assertEqual(dr.timeboxed(root, now), {})
+
+    def test_only_a_signoffs_row_raises_a_counter_and_it_gives_its_reason(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
                                             check=True, capture_output=True, env=dr._git_env())
             git("init", "-q", "-b", "main")
             self._write(root, "scripts/debt-ratchet.json", json.dumps({"external_crates": 5}))
-            self._write(root, "decisions.md", "# Decisions\n")
             git("add", "-A")
             git("commit", "-qm", "base")
             git("checkout", "-q", "-b", "lane")
-            bump = lambda raise_: mock.patch.dict(os.environ, {"CPL_RAISE": raise_} if raise_ else {})
+            rows = lambda text: mock.patch.object(dr, "signoffs", lambda r: __import__("tomllib").loads(text))
             said = lambda: dr.unexplained_bumps(root, {"external_crates": 6}, ref="main")
-            with bump(""):
-                self.assertIn("signed off by coordinator", said()[0])
-            with bump("external_crates 5 -> 6, signed off by E"):
-                self.assertIn("only the coordinator signs a raise", said()[0])
-            with bump("external_crates 5 -> 6, signed off by coordinator"):
-                self.assertEqual(said(), [], "pre-commit runs before the message holds the reason")
-            git("commit", "-q", "--allow-empty", "-m", "x: y\n\nRaise: external_crates 5 -> 6, signed off by coordinator")
-            self.assertIn("gives no reason", said()[0])
-            git("reset", "-q", "--hard", "HEAD~1")
-            self._write(root, "decisions.md", "# Decisions\nexternal_crates goes 5 -> 6: why.\n")
-            with bump("external_crates 5 -> 7, signed off by coordinator"):
-                self.assertIn("does not match the baseline's 5 -> 6", said()[0])
-            with bump("external_crates 5 -> 6, signed off by coordinator"):
+            with rows(""):
+                self.assertIn("[[raise]] row", said()[0])
+            with rows('[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 7\nwhy = "w"\n'):
+                self.assertIn("only 5 -> 7, not 5 -> 6", said()[0])
+            with rows('[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = ""\n'):
+                self.assertIn("gives no reason", said()[0])
+            with rows('[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\n'):
+                self.assertIn("names no commit", said()[0])
+            git("commit", "-q", "--allow-empty", "-m", "x: raise")
+            sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+            diff = subprocess.run(["git", "show", "HEAD"], cwd=root, capture_output=True).stdout
+            pid = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
+            with rows('[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\nsha = "0000000"\n'):
+                self.assertIn("which is not in", said()[0])
+                # The commit being made isn't in the range yet: pre-commit only warns.
+                with mock.patch.dict(os.environ, {"CPL_PRE_COMMIT": "1"}):
+                    self.assertEqual(said(), [])
+            if pid:
+                with rows(f'[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\npatch_id = "{pid[0].decode()}"\n'):
+                    self.assertEqual(said(), [])
+            with rows(f'[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\nsha = "{sha[:9]}"\n'):
                 self.assertEqual(said(), [])
-            self._write(root, "decisions.md", "# Decisions\n")
-            git("commit", "-q", "--allow-empty", "-m", "x: y\n\nexternal_crates grows: why.\n\nRaise: external_crates 5 -> 6, signed off by coordinator")
-            self.assertEqual(said(), [])
-            self.assertEqual(dr.raises(root, "main"), [(git("rev-parse", "--short=9", "HEAD").stdout.decode().strip(),
-                                                        "external_crates", "5 -> 6, signed off by coordinator")])
+            # A second row for the same numbers signs this change though the first names another.
+            with rows(f'[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\nsha = "0000000"\n'
+                      f'[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\nsha = "{sha[:9]}"\n'):
+                self.assertEqual(said(), [])
+                # A raise that signs itself in a commit message is refused, even with the row.
+                with mock.patch.dict(os.environ, {"CPL_RAISE": "external_crates 5 -> 6, signed off by coordinator"}):
+                    self.assertIn("signs itself", said()[0])
+                git("commit", "-q", "--allow-empty", "-m", "x: y\n\nRaise: external_crates 5 -> 6, signed off by coordinator")
+                self.assertIn("signs itself", said()[0])
+
+    def test_a_raise_patch_id_survives_land_amending_end_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, capture_output=True, env=dr._git_env())
+            git("init", "-q", "-b", "main")
+            self._write(root, "a.txt", "1\n")
+            self._write(root, "plan/END-STATE.md", "x\n")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            self._write(root, "a.txt", "2\n")
+            git("add", "-A")
+            pid = subprocess.run(["git", "patch-id", "--stable"], input=git("diff", "--cached").stdout,
+                                 capture_output=True).stdout.split()[0].decode()
+            self._write(root, "plan/END-STATE.md", "y\n")
+            git("commit", "-qam", "x: raise")
+            self.assertTrue(dr.raising_commit(root, "HEAD~1", {"patch_id": pid}))
+            self.assertFalse(dr.raising_commit(root, "HEAD~1", {"patch_id": "0" * 40}))
 
     def test_a_hard_zero_counter_is_never_raised_even_signed(self) -> None:
         with mock.patch.dict(os.environ, {"CPL_RAISE": "frozen_std_drift 0 -> 1, signed off by coordinator"}):
@@ -2608,6 +2837,14 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr._cp_shape(["let a = b + 1"])[1], dr._cp_shape(["let x = y + 2"])[1])
             self.assertNotEqual(dr._cp_shape(["let a = b + 1"])[1], dr._cp_shape(["let a = b - 1"])[1])
 
+    def test_host_stack_deps(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "Cargo.toml", '[workspace.dependencies]\nstacker = "=0.1.25"\nstackerish = "1"\n')
+            self._write(root, "crates/cpl-next-interp/Cargo.toml", '[dependencies]\n  stacker.workspace = true\n# stacker\n')
+            self._write(root, "crates/cpl-next-engine/Cargo.toml", '[dependencies]\ncpl-next-ir.workspace = true\n')
+            self.assertEqual(dr.host_stack_deps(root), ["Cargo.toml:2", "crates/cpl-next-interp/Cargo.toml:2"])
+
     def test_tool_compiler_deps(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -3199,10 +3436,11 @@ class DebtRatchetTest(unittest.TestCase):
     def test_weak_oracles_and_syntax_std_names(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._write(root, "crates/cpl-next/tests/passing.txt", "a/x.cp\na/y.cp\na/z.cp\nnext/n.cp\n")
+            self._write(root, "crates/cpl-next/tests/passing.txt", "a/x.cp\na/y.cp\na/z.cp\na/h.cp\nnext/n.cp\n")
             self._write(root, "spec/conformance/a/x.cp", "// expect: exit 1\nfn main() {}\n")
             self._write(root, "spec/conformance/a/y.cp", "// expect: ok\n// output: 1\nprint(1)\n")
             self._write(root, "spec/conformance/a/z.cp", "// expect: ok\nprint(1)\n// output: 1\n")
+            self._write(root, "spec/conformance/a/h.cp", "// expect: ok\n// has: 1\n// lacks: 2\nprint(1)\n")
             self._write(root, "crates/cpl-next/tests/programs/n.cp", "// expect: E0606\nlet x = 1\n")
             self.assertEqual(dr.next_weak_oracle_passes(root), ["a/x.cp", "a/z.cp"])
             self._write(root, "std/cut.cp", "pub struct Cut<D>:\n    lo: D\n")

@@ -1015,6 +1015,32 @@ impl Compiled {
         cpp::emit(&self.prog, &self.opt, &self.lines, &self.limits)
     }
 
+    /// Each form's code, the program's tables, what a run may use and the C++, in one fixed
+    /// order: two programs whose text agrees run alike on any input.
+    pub fn emitted(&self) -> String {
+        fn sorted<K: Ord + std::fmt::Debug, V: std::fmt::Debug>(m: &HashMap<K, V>) -> String {
+            let mut kv: Vec<_> = m.iter().collect();
+            kv.sort_by(|a, b| a.0.cmp(b.0));
+            format!("{kv:?}\n")
+        }
+        let p = &self.prog;
+        [
+            format!("{:?}\n{:?}\n{:?}\n", p.insts, self.canon, self.opt),
+            sorted(&p.index),
+            sorted(&p.shown),
+            sorted(&p.structs),
+            sorted(&p.sums),
+            sorted(&p.shares),
+            format!(
+                "{} {:?}\n{:?}\n{:?}\n",
+                p.main, p.globals, p.origins, p.errors
+            ),
+            format!("{:?}\n{:?}\n", self.lines, self.limits),
+            self.cpp(),
+        ]
+        .concat()
+    }
+
     /// Every `@fast` fn runs its CP body instead of its op, which is what the fn means; the
     /// op is only a faster way to compute it, and `fast_ops_agree_with_their_bodies` holds
     /// the two together.

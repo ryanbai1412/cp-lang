@@ -2,6 +2,9 @@
 
     uv run python scripts/status.py           write it (`just status`)
     uv run python scripts/status.py --check   fail if it is stale (commit tier, via gen.py)
+    uv run python scripts/status.py --causes [DIR [N]]   the N (10) commonest causes of the
+        cases not passing in DIR's lists (a run's `target/cpl-next`; by default the committed
+        `crates/cpl-next/tests`), each with the lane that last changed its site
 
 Reads `plan/domains/*/metrics.toml` (the recorded `today`, not a fresh run;
 each metric's `command` re-measures it) and the "Open" section of
@@ -113,6 +116,68 @@ def render():
     return "\n".join(out) + "\n"
 
 
+LISTS = ROOT / "crates" / "cpl-next" / "tests"
+CODE_RE = re.compile(r"\b([ERW]\d{4})\b")
+STD_SITE_RE = re.compile(r"\bstd\.([a-z_.]+):(\d+)")
+
+
+def not_passing(lists: Path) -> list[tuple[str, str, str]]:
+    """(case, outcome, detail) for each case `lists`' wrong, refused and masked lists hold."""
+    rows = []
+    for name in ("wrong.tsv", "refused.tsv", "masked.txt"):
+        f = lists / name
+        for line in f.read_text().splitlines() if f.is_file() else []:
+            p = line.split("\t")
+            if not p[0]:
+                continue
+            if name == "masked.txt":
+                rows.append((p[0], "masked", ""))
+            elif name == "refused.tsv":
+                rows.append((p[0], "refused", p[1] if len(p) > 1 else ""))
+            else:
+                rows.append((p[0], p[1] if len(p) > 1 else "?", p[2] if len(p) > 2 else ""))
+    return rows
+
+
+def cause(outcome: str, detail: str) -> tuple[str, str]:
+    """A not-passing case's (code, std site): its first E/R/W code, else its refusal with names
+    blanked, else its outcome; and the std file:line the detail points at, if any."""
+    site = STD_SITE_RE.search(detail)
+    at = f"std/{site.group(1).replace('.', '/')}.cp:{site.group(2)}" if site else ""
+    code = CODE_RE.search(detail)
+    if code:
+        return code.group(1), at
+    text = re.sub(r"^(\w+: )?(program|std\.[\w.]+):\d+:\d+: ", "", detail)
+    return re.sub(r"`[^`]*`", "`_`", text)[:60] or outcome, at
+
+
+def site_lane(code: str, site: str) -> str:
+    """The Lane trailer of the last commit at a cause's site: its std file, or else the cpl-next
+    sources that use the cpl-diag constant naming its code."""
+    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=False).stdout
+    paths = [site.split(":")[0]] if site else []
+    const = re.search(rf"pub const (\w+): Code = Code\(\"{code}\"\)", git("show", "HEAD:crates/cpl-diag/src/lib.rs"))
+    if not paths and const:
+        paths = git("grep", "-lw", const.group(1), "--", "crates/cpl-next*/src/*").split()
+    if not paths:
+        return "?"
+    return git("log", "-1", "--format=%(trailers:key=Lane,valueonly,separator=)", "--", *paths).strip() or "?"
+
+
+def causes(lists: Path, n: int = 10) -> list[str]:
+    """The `n` commonest causes of `lists`' not-passing cases, as a table."""
+    counts = collections.Counter()
+    first = {}
+    for case, outcome, detail in not_passing(lists):
+        key = (outcome, *cause(outcome, detail))
+        counts[key] += 1
+        first.setdefault(key, case)
+    out = ["| Cases | Outcome | Code | Std site | Lane at site | Example |", "|---|---|---|---|---|---|"]
+    for (outcome, code, site), k in counts.most_common(n):
+        out.append(f"| {k} | {outcome} | {cell(code)} | {site} | {site_lane(code, site)} | {first[(outcome, code, site)]} |")
+    return out
+
+
 def ratchet_rises(old: str, new: str) -> list[tuple[str, int, int]]:
     """Each number `scripts/debt-ratchet.json` text `new` has above `old`, as (name, old, new)."""
     try:
@@ -147,6 +212,10 @@ def raises_since(since: str | None) -> list[str]:
 
 
 def main(argv):
+    if "--causes" in argv:
+        rest = argv[argv.index("--causes") + 1:]
+        print("\n".join(causes(Path(rest[0]) if rest else LISTS, int(rest[1]) if len(rest) > 1 else 10)))
+        return 0
     if "--raises" in argv:
         i = argv.index("--raises")
         found = raises_since(argv[i + 1] if i + 1 < len(argv) else None)

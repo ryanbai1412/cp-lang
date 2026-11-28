@@ -1,7 +1,10 @@
 # What the gates take on the coordinator's word, and nothing else does (audit #18 (2)).
-# scripts/debt-ratchet.py reads this file as origin/main holds it. Only a PR its code owner
-# (.github/CODEOWNERS) approves may change it: debt-ratchet's signoff_edits fails any other commit
-# to it, on every branch. No commit-message trailer signs a raise, a lane or an edit.
+# scripts/debt-ratchet.py reads this file as origin/main holds it, plus the rows a commit being
+# landed adds (`carried`). The coordinator signs every row: a row added since 15:15 11-28 carries
+# `signed_by` and `signed_at` (the coordinator's message time), and lands in the commit it signs or
+# in a `plan:` commit of its own; signoff_edits fails any other edit, unless a PR its code owner
+# (.github/CODEOWNERS) approves. A lane can still write those fields itself; nothing here checks
+# the coordinator sent them. No commit-message trailer signs a raise, a lane or an edit.
 #
 # [[lane_for]]     a pushed commit with no `Lane:` trailer: sha, lane, why.
 # [[raise]]        a counter raise: counter, old, new, why, and the raising commit as sha or
@@ -272,4 +275,21 @@ why = "reset from a stale budgets file with no measurement (95ffd5bbc touched no
 patch_id = "741624e3674da73e30f40836cf260f9d0180825c"
 sha = "1b19da2e3"
 why = "stress-parity main red: methods_in's todo-gives-way rule dropped std.seq's bsearch in the browser index; rule deleted, browser-index test holds methods to the outline's; old_pipeline_lines -9; signed_by coordinator 14:25 PST 11-28"
+
+[[ceiling]]
+counter = "next_reference_evaluator_lines"
+branch = "main"
+count = 590
+why = "F7, decision 713 (cites decision 20): the reference interpreter stays as the small test oracle that never ships, so it ends at its recorded count, shrink-only; signed_by coordinator 14:23 PST 11-28"
+
+[[ceiling]]
+counter = "next_reference_evaluator_lines"
+branch = "lane-j-check"
+count = 583
+why = "F7 on lane-j-check, which merges into main per the 14:45 freeze; signed_by coordinator 14:23 PST 11-28"
+
+[[frozen]]
+patch_id = "ba774db035af20855d1632e21846b0f8eef2090f"
+sha = "683766d70"
+why = "cpl-facade's Layer moves to cpl-contract and is re-exported, lining up cpl-next's diagnostics signature (next_facade_split 37->35); net -15 in cpl-facade; matched by its frozen-path patch id; signed_by coordinator 14:56 PST 11-28"
 

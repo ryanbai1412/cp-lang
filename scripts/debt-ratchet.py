@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import ast
 import bisect
+import datetime
 import difflib
 import fnmatch
 import functools
@@ -1304,6 +1305,28 @@ def next_cases_removed(root: Path, ref: str = "origin/main") -> list[str]:
     return [g for g in gone if f"`{g}`" not in named]
 
 
+def host_stack_deps(root: Path) -> list[str]:
+    """Manifest lines naming `stacker`, the crate that grows the host stack: the engine runs
+    calls on its own frame stack and the reference interpreter caps its depth, so no run grows
+    the host's (audit 02:16). 0 keeps it from coming back."""
+    out = []
+    for f in [root / "Cargo.toml", *sorted((root / "crates").glob("*/Cargo.toml"))]:
+        if not f.is_file():
+            continue
+        for i, l in enumerate(_lines(f), 1):
+            if re.match(r"\s*stacker\b", l):
+                out.append(f"{_rel(root, f)}:{i}")
+    return out
+
+
+def next_oracle_too_deep(root: Path) -> list[str]:
+    """Cases whose calls go deeper than the reference interpreter's depth cap, so it gives no
+    run to compare: counted, never a pass, while the engine and the C++ are still compared on
+    them. `tests/programs.rs` keeps `too-deep.txt` equal to what it finds."""
+    deep = root / NEXT_TESTS / "too-deep.txt"
+    return [l.strip() for l in _lines(deep) if l.strip()] if deep.is_file() else []
+
+
 def next_masked(root: Path) -> list[str]:
     """Cases the new pipeline refuses although it also gave a coded verdict on the program:
     the refusal hides whether that verdict is right. `tests/programs.rs` keeps `masked.txt`
@@ -1728,9 +1751,10 @@ def _next_file_lines(root: Path, rel: str) -> list[str]:
 
 
 def next_reference_evaluator_lines(root: Path) -> list[str]:
-    """Code lines of the new pipeline's reference interpreter: one evaluator (the engine)
-    serves constant evaluation, the prover and runs, so this reaches 0 once the engine agrees
-    on every case."""
+    """Code lines of the new pipeline's reference interpreter, the test oracle that never ships
+    (decision 20 of handbook/design/next/decisions.md): one evaluator (the engine) serves
+    constant evaluation, the prover and runs. It is in `CEILINGS`: it ends at the count recorded, not 0,
+    so nothing is won by gutting the oracle."""
     src = root / "crates/cpl-next-interp/src"
     return [l for f in _rs_files(root, "crates/cpl-next-interp/src", tests=False) if src.is_dir()
             for l in _next_file_lines(root, _rel(root, f))]
@@ -2159,9 +2183,21 @@ def next_name_compares(root: Path) -> list[str]:
     pat = re.compile(r'(?:==|!=)\s*"[A-Za-z_]\w*"|^\s*(?:\|\s*)?[^=|]*"[A-Za-z_]\w*"[^=]*(?:\|.*)?=>'
                      r'|matches!\([^)]*"[A-Za-z_]\w*"|\.eq\(\s*"[A-Za-z_]\w*"\s*\)'
                      r'|\.(?:get|get_mut|contains_key|remove|entry)\(\s*"[A-Za-z_]\w*"\s*\)')
-    return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, *_next_srcs(root), tests=False)
+    # A prefix test for std's modules (`starts_with("std.")`) is the same knowing by text, and so
+    # is any compare against a constant spelling a name (`const CORE: &str = "core"`, `== CORE`).
+    std_prefix = re.compile(r'\.(?:starts_with|strip_prefix|ends_with|strip_suffix)\(\s*"std\b')
+    files = list(_rs_files(root, *_next_srcs(root), tests=False))
+    named = sorted({m.group(1) for p in files for l in _lines(p)
+                    if (m := re.match(r'\s*(?:pub(?:\([^)]*\))? )?const ([A-Z][A-Z0-9_]*): &(?:\'static )?str = '
+                                      r'"[A-Za-z_]\w*";', l))})
+    name = r"\b(?:{0})\b(?![.(\w])".format("|".join(named))
+    by_const = re.compile(rf'(?:==|!=)\s*&?(?:\w+::)*{name}|^\s*(?:\|\s*)?(?:\w+::)*{name}\s*(?:\|.*)?=>'
+                          rf'|matches!\([^)]*{name}|\.(?:eq|starts_with|strip_prefix|get|contains_key)'
+                          rf'\(\s*&?(?:\w+::)*{name}\s*\)') if named else None
+    return [f"{_rel(root, p)}:{i}" for p in files
             for i, l in enumerate(_lines(p), 1)
-            if not l.lstrip().startswith("//") and pat.search(l)]
+            if not l.lstrip().startswith("//")
+            and (pat.search(l) or std_prefix.search(l) or (by_const and by_const.search(l)))]
 
 
 def next_domain_fiat(root: Path) -> list[str]:
@@ -2391,7 +2427,7 @@ NEXT_WEAK_EXPECT_RE = re.compile(r"^// expect: (exit 1|ok)\s*$")
 
 def next_weak_oracle_passes(root: Path) -> list[str]:
     """Passing cases whose oracle does not pin the behaviour: `// expect: exit 1` (any rejection
-    passes) or `// expect: ok` with no `// output:` or `// last:` (it only has to run). Each should name the
+    passes) or `// expect: ok` with no `// output:`, `// last:`, `// has:` or `// lacks:` (it only has to run). Each should name the
     code and line it rejects with, or the output it prints."""
     out = []
     listed = root / NEXT_TESTS / "passing.txt"
@@ -2400,7 +2436,7 @@ def next_weak_oracle_passes(root: Path) -> list[str]:
         f = root / (NEXT_TESTS + "/programs/" + c.removeprefix("next/") if c.startswith("next/") else "spec/conformance/" + c)
         head = list(itertools.takewhile(lambda l: l.startswith("//"), _lines(f))) if f.is_file() else []
         weak = [m.group(1) for l in head if (m := NEXT_WEAK_EXPECT_RE.match(l))]
-        if "exit 1" in weak or ("ok" in weak and not any(l.startswith(("// output:", "// last:")) for l in head)):
+        if "exit 1" in weak or ("ok" in weak and not any(l.startswith(("// output:", "// last:", "// has:", "// lacks:")) for l in head)):
             out.append(c)
     return out
 
@@ -2670,7 +2706,7 @@ def regressed_named(root: Path, ref: str) -> set[str]:
     trailer, with `sha` already on `ref`: a run that finds a regression records it, so the
     lists never hold one back. A commit touching anything but the lists (and plan/END-STATE.md,
     which `scripts/end-state.py` writes from them) names nothing."""
-    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "lowered.txt", "std-unchecked.tsv")}
+    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt", "std-unchecked.tsv")}
     lists.add("plan/END-STATE.md")
     base = (_git(root, "merge-base", ref, "HEAD") or [ref])[0]
     given = []
@@ -2744,7 +2780,7 @@ def next_refused(root: Path) -> list[str]:
     def ids(name: str) -> set[str]:
         path = root / NEXT_TESTS / name
         return {l.split("\t")[0].strip() for l in _lines(path) if l.strip()} if path.is_file() else set()
-    answered = ids("wrong.tsv") | ids("masked.txt")
+    answered = ids("wrong.tsv") | ids("masked.txt") | ids("too-deep.txt")
     return [c for c in next_not_passing(root) if c not in answered]
 
 
@@ -4393,23 +4429,71 @@ def next_snapshot_keyed_queries(root: Path) -> list[str]:
 NEXT_WHOLE_PIPELINE_RE = re.compile(r"(?<![\w.])(?:crate::)?(?:compile|front|back)\(")
 
 
-LINK_READS_CHECK_RE = re.compile(r"\b(?:cpl_next_check|Typed|typed)\b")
+TYPE_ITEM_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+(\w+)")
+# Diagnostics: the checker's, and its relay of them, are checker data wherever they are defined.
+CHECKER_RELAYS = ("Deferred", "Msg")
 
 
-LINK_CHECKED_TYPES = NEXT_WHOLE_PROGRAM_TYPES + ("Deferred", "SetAdds")
+def _link_input_checker_types(root: Path) -> list[str]:
+    """Each checker type link's inputs reach, by the type graph: from cpl-next-link's `Inputs`,
+    every type a struct's fields, an enum's variants, a trait's method signatures or an alias
+    name, each name resolved in the nearest crate defining it: the naming crate, then its
+    dependencies, then theirs. A type defined
+    in cpl-next-check, or a diagnostic (`Msg`, or the relay of them `Deferred`), counts, with its path."""
+    deps = _crate_deps(root)
+    def layers(c: str) -> list[set[str]]:
+        """The crates `c` reaches, nearest first: itself, its dependencies, theirs, ..."""
+        seen, out, at = {c}, [{c}], {c}
+        while at := {d for x in at for d in deps.get(x, []) if d not in seen}:
+            seen |= at
+            out.append(at)
+        return out
+    defs: dict[str, list[tuple[str, str, set[str]]]] = {}
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        rel = _rel(root, p)
+        lines = list(_lines(p))
+        for i, line in enumerate(lines):
+            if m := TYPE_ITEM_RE.match(line):
+                body = " ".join(x.split("//")[0] for x in lines[i:_block(lines, i) + 1])
+                names = set(re.findall(r"\b[A-Z]\w*", body)) - {m.group(1)}
+                defs.setdefault(m.group(1), []).append((rel.split("/")[1], rel, names))
+    start = [("cpl-next-link", "Inputs")]
+    if not any(c == "cpl-next-link" for c, _, _ in defs.get("Inputs", [])):
+        return []
+    prev: dict[tuple[str, str], tuple[str, str] | None] = {start[0]: None}
+    where: dict[tuple[str, str], str] = {}
+    todo, out = list(start), []
+    while todo:
+        node = todo.pop(0)
+        crate, name = node
+        mine = [(r, ns) for c, r, ns in defs.get(name, []) if c == crate]
+        for rel, names in mine:
+            where.setdefault(node, rel)
+            for n in sorted(names):
+                found = next(([c for c, _, _ in defs.get(n, []) if c in at] for at in layers(crate)
+                              if any(c in at for c, _, _ in defs.get(n, []))), [])
+                for c in found:
+                    if (c, n) not in prev:
+                        prev[(c, n)] = node
+                        todo.append((c, n))
+    for node in prev:
+        crate, name = node
+        if crate == "cpl-next-check" or name in CHECKER_RELAYS:
+            path, at = [], node
+            while at:
+                path.append(at[1])
+                at = prev[at]
+            out.append(f"{where.get(node, crate)}: link's Inputs reaches {name} via {' -> '.join(reversed(path))}")
+    return sorted(out)
 
 
 def link_reads_check(root: Path) -> list[str]:
-    """Where checker data reaches the linker (cpl-next-link) other than as a per-item answer
-    (shortcut audit S18). By data: each line of cpl-next-link that holds the checker's tables
-    (`Whole`, `Deferred`, `SetAdds`) or a whole-program value, directly or through a struct
-    holding one, by `next_whole_program_inputs`'s rule. Link reads them through the `Checked`,
-    `Summaries` and `Signatures` views, by id, so this is 0. By name: lines naming the typed tree.
-    By crate: no crate past lowering may reach the checker, through however many crates."""
-    out = _holding_lines(root, LINK_CHECKED_TYPES, "crates/cpl-next-link/")
-    for p in _rs_files(root, "crates/cpl-next-link/src", tests=False):
-        rel = _rel(root, p)
-        out += [f"{rel}:{i}" for i, line in enumerate(_lines(p), 1) if LINK_READS_CHECK_RE.search(line)]
+    """Where checker data reaches the linker (cpl-next-link) (shortcut audit S18), by the type
+    graph, not by names: each checker type link's `Inputs` reach through the types they name
+    (`_link_input_checker_types`), so a checker diagnostic or table relayed through lower or a
+    view counts however it is spelled. By crate: no crate past lowering may reach the checker,
+    through however many crates."""
+    out = _link_input_checker_types(root)
     # The structural half: no crate past lowering may reach the checker at all, whatever names it
     # uses and through however many crates (a direct-only check misses `link -> x -> check`).
     deps = _crate_deps(root)
@@ -5280,6 +5364,7 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "crates/cpl-next/tests/std-quiet.tsv": ("next_std_quiet_errors", "core", "deleted: std_quiet.rs fails on any std error a program hides"),
     "crates/cpl-next/tests/wrong.tsv": ("next_wrong", "core", "deleted: programs.rs fails on any wrong case"),
     "crates/cpl-next/tests/masked.txt": ("next_masked", "core", "deleted: no refusal hides a verdict beside it"),
+    "crates/cpl-next/tests/too-deep.txt": ("next_oracle_too_deep", "core", "deleted: the oracle runs every case"),
     "crates/cpl-stress/tests/generate-gaps.txt": ("generate_gaps", "stress", "deleted: readable_shapes.rs fails on any shape stress can't generate"),
     "scripts/public-hosts.txt": (None, "infra", "data: hosts the public-history scan allows"),
     "scripts/std-lint-baseline.txt": ("std_lint_findings", "stdlib", "deleted: std-lint-ratchet.py fails on any hit"),
@@ -5377,10 +5462,15 @@ def rust_idiom_lints(root: Path) -> list[str]:
     return out
 
 
-HARD_ZERO = frozenset({"frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
+# Counters that end at a shrink-only ceiling, not at 0: the count each branch records in
+# debt-ratchet.json, which only falls. `--zero` and the end state take them at or under it.
+# The oracle stays, small (decision 20 of handbook/design/next/decisions.md).
+CEILINGS = frozenset({"next_reference_evaluator_lines"})
+
+HARD_ZERO = frozenset({"next_oracle_too_deep", "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
-    "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
+    "host_stack_deps", "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
     "cpp_deep_copies", "conformance_wrong_output", "cpp_sunk_copies",
     "habit_matchers", "corpus_fmt_dirty", "judge_tables", "v02_port_files", "reviews_uncapped", "lint_std_names", "cpl_env_reads", "dead_code_allows",
     "lint_name_matchers", "lint_type_syntax", "domain_member_names",
@@ -5517,6 +5607,7 @@ COUNTERS = {
     "next_not_passing": ("cases the new pipeline (cpl-next) does not pass yet: wrong or refused (Core)", next_not_passing, True),
     "next_refused": ("cases the new pipeline (cpl-next) refuses: on no list (Core)", next_refused, True),
     "next_masked": ("cases the new pipeline (cpl-next) refuses beside a coded verdict on the program (Core)", next_masked, True),
+    "next_oracle_too_deep": ("cases whose calls pass the reference interpreter's depth cap: engine and C++ only (Core)", next_oracle_too_deep, True),
     "next_lowered": ("programs cases whose error only lowering finds (Core)", next_lowered, True),
     "next_old_parser_accepts": ("rejected-form cases cpl-next accepts through the old parser, each ruled (Core; reported)", next_old_parser_accepts, False),
     "next_old_parser_accepts_unruled": ("old-parser accepts citing no decision or not expecting E0503/E0504 (Core)", next_old_parser_accepts_unruled, True),
@@ -5532,7 +5623,7 @@ COUNTERS = {
     "check_program_params": ("checker pub params, fields and types holding a whole program's items: Program, a list of ids, an ItemId beside a String (Core)", check_program_params, True),
     "next_check_set_facts": ("checker sites building a function-value set fact link should own (Core)", next_check_set_facts, True),
     "next_snapshot_keyed_queries": ("facade answers memoized per whole snapshot, not per item (Core)", next_snapshot_keyed_queries, True),
-    "next_reference_evaluator_lines": ("code lines of the new pipeline's reference interpreter (Core)", next_reference_evaluator_lines, True),
+    "next_reference_evaluator_lines": ("code lines of the new pipeline's reference interpreter, the test oracle (Core; ceiling, not 0)", next_reference_evaluator_lines, True),
     "next_harness_refusals": ("sites in the new harness that answer refused themselves instead of the pipeline (Core; target 0)", next_harness_refusals, True),
     "next_oracle_callers": ("non-test callers of the new pipeline's reference interpreter, the tests' oracle (Core)", next_oracle_callers, True),
     "next_layout_outside_table": ("lines in the new engine or C++ emitter that read struct fields or union members around the IR's one layout table (Core)", next_layout_outside_table, True),
@@ -5593,7 +5684,8 @@ COUNTERS = {
     "next_check_name_keys": ("checker keys built by formatting another name, not an id (Core)", next_check_name_keys, True),
     "next_impl_solvers": ("cpl-next fns that walk impls and fit heads to pick one, beside Impls::best_in (Core)", next_impl_solvers, True),
     "next_string_keyed_maps": ("new-pipeline tables keyed by a name's text after resolution, not an id (S4, Core)", next_string_keyed_maps, True),
-    "link_reads_check": ("lines of the new pipeline's linker reading the typed tree, not the IR (Core)", link_reads_check, True),
+    "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
+    "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
     "stress_hand_json": ("hand-built JSON in cpl-stress and cpl-wasm", stress_hand_json, True),
     "helper_env_vars": ("CPL_* helper side channels beyond CPL_SEED", helper_env_vars, True),
@@ -5777,6 +5869,9 @@ def measure(root: Path = ROOT, max_rs_lines: int = DEFAULT_MAX_RS_LINES, only: s
     data["crate_edges"] = crate_edges(root)
     data["a4_edges"] = a4_edges(root)
     data["rs_near_cap"] = sorted(_near_cap(root, max_rs_lines))
+    for name, ids in timeboxed(root).items():
+        if name in data and name in COUNTERS:
+            data[name] = len([e for e in COUNTERS[name][1](root) if e.partition(":")[0] not in ids])
     for key, fn in ID_SETS.items():
         data[key] = sorted(set(fn(root)))
     return data
@@ -6006,14 +6101,120 @@ def unhidden_wrong(root: Path, ref: str) -> list[str]:
 # The commit whose std the old pipeline is pinned to (`crates/cpl-check/frozen/std`).
 FROZEN_PIN = "6a31a3747^"
 
-# Frozen-pipeline edits admitted one by one, by the patch id of what each changes in
-# `OLD_PIPELINE_CRATES` (`git show SHA -- crates/cpl-check ... | git patch-id --stable`), which a
-# rebase keeps; each with the coordinator's reason. No path or trailer admits one.
-FROZEN_ADMITTED = {
-    # 9c099f408, "check: name Some a prelude value for the pinned std" (coordinator, 18:47).
-    "910ad35fff394684a3ace2a84930b6cc54a2d8df":
-        "restores shipped cpl after 9ad9cbbd1 changed cpl-syntax; old pipeline must keep working until the switch",
-}
+# The one authority for what a gate takes on someone's word (audit #18 (2)): a lane for a pushed
+# commit (`lane_for`), a counter raise (`raise`), a frozen-crate edit by its patch id (`frozen`)
+# and a wasm budget raise (`budget_raise`). Read as origin/main holds it, which only a PR its
+# CODEOWNERS approve may change (`signoff_edits`); no commit message signs anything.
+SIGNOFFS = "plan/signoffs.toml"
+SIGNOFF_PATHS = (SIGNOFFS, ".github/CODEOWNERS")
+
+
+def signoffs(root: Path) -> dict:
+    """`SIGNOFFS` as origin/main holds it, so no branch admits its own rows; HEAD's only in a
+    clone with no origin/main."""
+    ref = "origin/main" if _git(root, "rev-parse", "-q", "--verify", "origin/main", env=_git_env()) else "HEAD"
+    shown = subprocess.run(["git", "-C", str(root), "show", f"{ref}:{SIGNOFFS}"], capture_output=True,
+                           text=True, env=_git_env())
+    return tomllib.loads(shown.stdout) if shown.returncode == 0 else {}
+
+
+SIGNOFF_FIELDS = {"lane_for": {"sha": str, "lane": str, "why": str},
+                  "raise": {"counter": str, "old": int, "new": int, "why": str},
+                  "frozen": {"patch_id": str, "sha": str, "why": str},
+                  "budget_raise": {"crate": str, "old": int, "new": int, "why": str},
+                  # A `CEILINGS` counter's end on a branch: the count it stops at instead of 0.
+                  "ceiling": {"counter": str, "branch": str, "count": int, "why": str}}
+# Fields a row may add: a raise names its commit, and a time-boxed one the case ids it admits, when
+# it lapses, and the branch whose merge (after `since`) ends it (`timeboxed`).
+SIGNOFF_OPTIONAL = {"raise": {"sha": str, "patch_id": str, "ids": list, "expires": datetime.datetime,
+                              "until_merge_of": str, "since": str, "kind": str,
+                              "decision": int},
+                    "budget_raise": {"restores": str}}
+
+
+def signoffs_malformed(root: Path) -> list[str]:
+    """What is wrong with this tree's `SIGNOFFS`: TOML that doesn't parse, a table no gate reads,
+    or a row missing a field or holding the wrong type. A PR is checked here, before main holds
+    it, because every land reads main's copy and stops at a broken one."""
+    path = root / SIGNOFFS
+    if not path.is_file():
+        return []
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        return [f"{SIGNOFFS}: {e}"]
+    out = [f"{SIGNOFFS}: [[{k}]] is no table a gate reads" for k in data if k not in SIGNOFF_FIELDS]
+    for kind, fields in SIGNOFF_FIELDS.items():
+        rows = data.get(kind, [])
+        for n, row in enumerate(rows if isinstance(rows, list) else [rows], 1):
+            bad = [f for f, t in fields.items() if not isinstance(row, dict) or not isinstance(row.get(f), t)
+                   or (t is str and not row[f].strip())]
+            if bad:
+                out.append(f"{SIGNOFFS}: [[{kind}]] row {n} lacks or mistypes {', '.join(bad)}")
+            odd = [f for f, t in SIGNOFF_OPTIONAL.get(kind, {}).items() if isinstance(row, dict) and f in row
+                   and not (isinstance(row[f], t) and (t is not list or all(isinstance(i, str) for i in row[f])))]
+            if odd:
+                out.append(f"{SIGNOFFS}: [[{kind}]] row {n} mistypes {', '.join(odd)}")
+            if isinstance(row, dict) and "ids" in row and "expires" not in row:
+                out.append(f"{SIGNOFFS}: [[{kind}]] row {n} admits ids with no `expires`")
+    return out
+
+
+def timeboxed(root: Path, now: datetime.datetime | None = None) -> dict[str, set[str]]:
+    """The case ids each counter leaves out while a `[[raise]]` row admitting them by `ids` is live:
+    before its `expires`, and, with `until_merge_of`, until HEAD holds a commit of that branch
+    that `since` did not. Past either, its ids count again against the unraised baseline."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    out: dict[str, set[str]] = {}
+    for row in signoffs(root).get("raise", []):
+        if not row.get("ids") or not isinstance(row.get("expires"), datetime.datetime) or now >= row["expires"]:
+            continue
+        lane = row.get("until_merge_of")
+        if lane:
+            ref = f"origin/{lane}"
+            base = lambda rev: _git(root, "merge-base", rev, ref, env=_git_env())
+            if _git(root, "rev-parse", "-q", "--verify", ref, env=_git_env()) and \
+                    base("HEAD") != base(str(row.get("since") or "HEAD")):
+                continue
+        out.setdefault(str(row["counter"]), set()).update(row["ids"])
+    return out
+
+
+def owner_approved(sha: str) -> bool:
+    """Whether GitHub merged `sha` in a PR a code owner of `SIGNOFFS` approved: CI on main asks,
+    with its token; anywhere else nothing can tell, so nothing is."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not (os.environ.get("CI") and repo):
+        return False
+    owners = {o.lstrip("@").lower() for l in (ROOT / ".github/CODEOWNERS").read_text().splitlines()
+              if l.split() and l.split()[0] == f"/{SIGNOFFS}" for o in l.split()[1:]} \
+        if (ROOT / ".github/CODEOWNERS").is_file() else set()
+    def gh(path: str) -> list:
+        got = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        if got.returncode:
+            print(f"debt-ratchet: gh api {path} failed, so no approval is seen: {got.stderr.strip()}",
+                  file=sys.stderr)
+        return json.loads(got.stdout or "[]") if got.returncode == 0 else []
+    try:
+        return any(pr.get("merged_at") and any(r.get("state") == "APPROVED" and
+                                               (r.get("user") or {}).get("login", "").lower() in owners
+                                               for r in gh(f"repos/{repo}/pulls/{pr['number']}/reviews"))
+                   for pr in gh(f"repos/{repo}/commits/{sha}/pulls"))
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return False
+
+
+def signoff_edits(root: Path, base: str) -> list[str]:
+    """Commits in `base..HEAD` that main doesn't hold and that edit `SIGNOFF_PATHS`, on any
+    branch, other than ones only adding rows that say who signed them and when
+    (`signed_rows_only`) or merged in a PR a code owner approved (`owner_approved`)."""
+    # CI on main has origin/main at the pushed tip, so there it would hide the push itself.
+    main = ["--not", "origin/main"] if os.environ.get("GITHUB_REF") != "refs/heads/main" and \
+        _git(root, "rev-parse", "-q", "--verify", "origin/main", env=_git_env()) else []
+    return [f"{sha[:9]}: edits {SIGNOFFS} or its CODEOWNERS; only a PR its code owner approves may, "
+            f"so send the row to the coordinator"
+            for sha in _git(root, "rev-list", f"{base}..HEAD", *main, "--", *SIGNOFF_PATHS, env=_git_env())
+            if not owner_approved(sha) and not signed_rows_only(root, sha)]
 
 
 SKIPPED_RATCHET_RE = re.compile(r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists?)\b", re.M | re.I)
@@ -6032,25 +6233,19 @@ def skipped_ratchet(root: Path, base: str) -> list[str]:
             if SKIPPED_RATCHET_RE.search("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
 
 
-# A pushed commit with no `Lane:` gets its lane from a later commit's trailer, never a rewrite:
-# `Lane-for: <sha> <lane>, signed off by coordinator` (coordinator ruling 21:10, lane-j-check).
+# A pushed commit with no `Lane:` gets its lane from a `[[lane_for]]` row in `SIGNOFFS`, never a
+# rewrite or a trailer (audit #18 (2)).
 LANE_FOR_RE = re.compile(r"^Lane-for:\s*(.*)$", re.MULTILINE)
-SIGNED_LANE_FOR_RE = re.compile(r"^([0-9a-f]{7,40})\s+(\w+)\s*,\s*signed off by\s+(\S+?)\.?\s*$")
 
 
 def lanes_for(root: Path, base: str) -> tuple[dict[str, str], list[str]]:
-    """The commits `Lane-for:` trailers in `base..HEAD` give a lane to, as {sha prefix: lane},
-    and each trailer refused: one not `<sha> <lane>, signed off by coordinator`, since only the
-    coordinator may name a lane for a commit that names none (the same rule as `Raise:`)."""
-    given, bad = {}, []
-    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD"):
-        for m in LANE_FOR_RE.finditer("\n".join(_git(root, "log", "-1", "--format=%B", sha))):
-            s = SIGNED_LANE_FOR_RE.match(m.group(1).strip())
-            if s and s.group(3) == "coordinator":
-                given[s.group(1)] = s.group(2)
-            else:
-                bad.append(f"{sha[:9]}: `Lane-for: {m.group(1).strip()}` is not "
-                           "`Lane-for: <sha> <lane>, signed off by coordinator`")
+    """The commits `SIGNOFFS` gives a lane to, as {sha prefix: lane}, and each `Lane-for:`
+    trailer in `base..HEAD` refused: a commit message is no authority."""
+    given = {str(r["sha"]): str(r["lane"]) for r in signoffs(root).get("lane_for", [])}
+    bad = [f"{sha[:9]}: `Lane-for: {m.group(1).strip()}` in a commit message gives no lane; the "
+           f"coordinator adds a [[lane_for]] row to {SIGNOFFS}"
+           for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+           for m in LANE_FOR_RE.finditer("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
     return given, bad
 
 
@@ -6066,14 +6261,14 @@ def unlaned(root: Path, base: str) -> list[str]:
     given, bad = lanes_for(root, base)
     return bad + [f"{sha[:9]}: touches the new pipeline or std with no `Lane:` trailer; add the lane "
                   f"that lands it (`git commit --amend`, or set CPL_LANE; a pushed one takes a "
-                  f"coordinator-signed `Lane-for: {sha[:9]} <lane>`)"
+                  f"[[lane_for]] row in {SIGNOFFS})"
                   for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
                   if not any(sha.startswith(g) for g in given)
                   and not any(l.strip() for l in _git(root, "log", "-1", "--format=%(trailers:key=Lane,valueonly)", sha))]
 
 
 # Counters a programs run measures: a raise of one is the run's evidence, never a re-reading.
-RUN_MEASURED = ("next_wrong", "next_not_passing", "next_refused", "next_masked", "next_lowered",
+RUN_MEASURED = ("next_wrong", "next_not_passing", "next_refused", "next_masked", "next_oracle_too_deep", "next_lowered",
                 "next_error_typed", "next_split", "next_wrong_accepts", "next_late_rejects",
                 "next_wrong_outputs")
 # Cases counted off a committed board rather than a run: also case regressions, so never a push's.
@@ -6101,9 +6296,6 @@ def raise_evidence(root: Path, base: str, name: str) -> str | None:
             f"<why>, full run target/cpl-next/<list> at <sha>`, never from a CPL_NEXT_ONLY run")
 
 
-SIGNED_RAISE_RE = re.compile(r"^(\d+)\s*->\s*(\d+),\s*signed off by\s+(\S+?)\.?\s*$")
-
-
 def raises(root: Path, base: str) -> list[tuple[str, str, str]]:
     """Each `Raise: <name> <rest>` in `base..HEAD`, as (commit, name, rest), and the commit
     being made's from CPL_RAISE (`;`-separated): pre-commit runs before its message exists, and
@@ -6115,32 +6307,110 @@ def raises(root: Path, base: str) -> list[tuple[str, str, str]]:
     return out + [("this commit", r[0].rstrip(":"), r[1] if len(r) > 1 else "") for r in given]
 
 
-def signed_raise(root: Path, base: str, name: str, old: int, new: int) -> str | None:
-    """None when `Raise: <name> <old> -> <new>, signed off by coordinator` is in `base..HEAD` (or
-    CPL_RAISE) and the change gives its reason: decisions.md lines it adds, or the commit's body,
-    name the counter. Only the coordinator signs a raise, so no lane admits its own debt, and a
-    hard-zero counter is never raised. Else what is missing."""
+# Files land.sh regenerates and amends into the commit it lands, so no patch id may cover them.
+GENERATED_ON_LAND = ("plan/END-STATE.md",)
+
+
+def commit_patch_id(root: Path, sha: str) -> str:
+    """`git patch-id --stable` of `sha` but `GENERATED_ON_LAND` and `SIGNOFFS`: what a row names
+    its commit by. A rebase keeps it, and a row travelling in the commit it signs leaves it alone."""
+    diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", ".",
+                           *(f":!{f}" for f in (*GENERATED_ON_LAND, SIGNOFFS))], capture_output=True).stdout
+    got = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
+    return got[0].decode() if got else ""
+
+
+# Who signed a row that travels with its commit, and when (the coordinator's message).
+SIGNED = ("signed_by", "signed_at")
+
+
+def carried(root: Path, base: str) -> tuple[dict[str, list[dict]], list[str]]:
+    """The rows commits in `base..HEAD` add to `SIGNOFFS`, so a signoff lands with the commit it
+    signs instead of in a land of its own (coordinator 14:47 11-28), and what is wrong with them.
+    Each still names its commit (`raising_commit`, `frozen_edits`) and says who signed it and
+    when (`SIGNED`), as main's rows say why."""
+    rows: dict[str, list[dict]] = {}
+    bad = []
+    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
+        for kind, row in added_rows(root, sha):
+            missing = [f for f in SIGNED if not str(row.get(f, "")).strip()]
+            if missing:
+                bad.append(f"{sha[:9]}: its [[{kind}]] row lacks {', '.join(missing)}; a row that "
+                           f"travels with its commit says who signed it and when")
+            else:
+                rows.setdefault(kind, []).append(row)
+    return rows, bad
+
+
+def added_rows(root: Path, sha: str) -> list[tuple[str, dict]]:
+    """(kind, row) for each row `sha` adds to `SIGNOFFS` or changes in it."""
+    def at(ref: str) -> dict:
+        shown = subprocess.run(["git", "-C", str(root), "show", f"{ref}:{SIGNOFFS}"], capture_output=True,
+                               text=True, env=_git_env())
+        try:
+            return tomllib.loads(shown.stdout) if shown.returncode == 0 else {}
+        except tomllib.TOMLDecodeError:
+            return {}
+    before, after = at(f"{sha}^"), at(sha)
+    return [(kind, r) for kind, new in after.items() if isinstance(new, list)
+            for r in new if isinstance(r, dict) and r not in before.get(kind, [])]
+
+
+def signed_rows_only(root: Path, sha: str) -> bool:
+    """Whether `sha`'s edit to `SIGNOFF_PATHS` only adds rows that say who signed them and when."""
+    touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *SIGNOFF_PATHS)
+    added = added_rows(root, sha)
+    return touched == [SIGNOFFS] and bool(added) and \
+        all(str(r.get(f, "")).strip() for _, r in added for f in SIGNED)
+
+
+def raising_commit(root: Path, base: str, row: dict) -> bool:
+    """Whether the commit a `[[raise]]` row names is in `base..HEAD`: by `sha`, or by `patch_id`
+    (`git patch-id --stable` of the whole commit but `GENERATED_ON_LAND`), which a rebase onto a new
+    base keeps: land.sh amends a regenerated plan/END-STATE.md into the commit it lands."""
+    shas = _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+    sha, pid = str(row.get("sha", "")).strip(), str(row.get("patch_id", "")).strip()
+    if sha and any(s.startswith(sha) for s in shas):
+        return True
+    return bool(pid) and any(commit_patch_id(root, s) == pid for s in shas)
+
+
+def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: bool = False) -> str | None:
+    """None when a `[[raise]]` row of `SIGNOFFS` raises `name` from `old` to `new` with its
+    reason (`why`), for a commit in `base..HEAD` (`raising_commit`). The one check for main
+    (`old` its baseline) and lane-j-check (`old` the lane tip's count). Only the coordinator's
+    rows count, so no lane admits its own debt: a `Raise:` that signs itself in a commit message
+    is refused, and a hard-zero counter is never raised. The commit being made is not in
+    `base..HEAD` yet, so pre-commit (CPL_PRE_COMMIT) and `--update` (`pending`) only warn that
+    its raise is pending; the push and the queue gate check it. Else what is missing."""
     if name in HARD_ZERO or name in HARD_FLOOR:
         return f"{name} is hard-zero; it is never raised (remove the debt)"
-    given = [(w, rest) for w, n, rest in raises(root, base) if n == name]
-    if not given:
-        return (f"remove the new debt instead, or have the coordinator sign it: "
-                f"`Raise: {name} {old} -> {new}, signed off by coordinator`, with its reason")
-    added = [l for l in _git(root, "diff", base, "--", "decisions.md") if l.startswith("+")]
-    for w, rest in given:
-        m = SIGNED_RAISE_RE.match(rest)
-        if not m:
-            return f"`Raise: {name} {rest}` must read `{old} -> {new}, signed off by coordinator`"
-        if m.group(3) != "coordinator":
-            return f"`Raise: {name}` is signed off by {m.group(3)}; only the coordinator signs a raise"
-        if (int(m.group(1)), int(m.group(2))) != (old, new):
-            return f"`Raise: {name} {m.group(1)} -> {m.group(2)}` does not match the baseline's {old} -> {new}"
-        # The commit being made has no message yet: its body is checked once it is in base..HEAD.
-        if w == "this commit":
-            continue
-        body = _git(root, "log", "-1", "--format=%B", w)
-        if not any(name in l for l in added + [l for l in body if not RAISE_RE.match(l)]):
-            return f"`Raise: {name}` gives no reason: name {name} in the change's decisions.md entry or body"
+    selfsigned = [w for w, n, rest in raises(root, base) if n == name and "signed off" in rest]
+    if selfsigned:
+        return (f"`Raise: {name}` signs itself in {selfsigned[0]}'s message; a raise is valid only as "
+                f"a [[raise]] row in {SIGNOFFS}")
+    rows = [r for r in [*signoffs(root).get("raise", []), *carried(root, base)[0].get("raise", [])]
+            if r.get("counter") == name]
+    if not rows:
+        return (f"remove the new debt instead, or ask the coordinator for a [[raise]] row in {SIGNOFFS}: "
+                f'counter = "{name}", old = {old}, new = {new}, why = "<reason>"')
+    signed = [r for r in rows if (int(r.get("old", -1)), int(r.get("new", -1))) == (old, new)]
+    # Two changes may each be signed for the same numbers: the one this change holds counts.
+    row = next((r for r in signed if raising_commit(root, base, r)), signed[0] if signed else None)
+    if row is None:
+        said = ", ".join(f"{r.get('old')} -> {r.get('new')}" for r in rows)
+        return f"{SIGNOFFS} raises {name} only {said}, not {old} -> {new}"
+    if not str(row.get("why", "")).strip():
+        return f"{SIGNOFFS}'s raise of {name} gives no reason (`why`)"
+    if not (str(row.get("sha", "")).strip() or str(row.get("patch_id", "")).strip()):
+        return f"{SIGNOFFS}'s raise of {name} names no commit (`sha` or `patch_id`)"
+    if not raising_commit(root, base, row):
+        if pending or os.environ.get("CPL_PRE_COMMIT"):
+            print(f"debt-ratchet: WARNING: unsigned raise pending: {name} {old} -> {new} is signed for "
+                  f"{row.get('sha') or row.get('patch_id')}, checked at push", file=sys.stderr)
+            return None
+        return (f"{SIGNOFFS}'s raise of {name} {old} -> {new} is for "
+                f"{row.get('sha') or row.get('patch_id')}, which is not in {base[:9]}..HEAD")
     return None
 
 
@@ -6149,7 +6419,10 @@ def frozen_edits(root: Path, base: str) -> list[str]:
     fixes, no features). `old_pipeline_lines` only sees the net, so a fix that deletes more than
     it adds passes it; this sees each commit. No trailer excuses one: the only commits that may
     add lines put each old-crate file they touch back as it was at `FROZEN_PIN`, or vendor
-    `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case."""
+    `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case.
+    A signed `[[frozen]]` row admits only a commit that lowers the old pipeline's lines (a move
+    or a deletion, as human_bytes's): a frozen-checker gap a spec fix exposes reverts that fix or
+    marks its case for the old pipeline, never adds to the frozen code (13:00 audit, rule 8)."""
     paths = [f"crates/{c}" for c in FROZEN_CRATES]
     def restores(sha: str) -> bool:
         touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *paths)
@@ -6167,7 +6440,8 @@ def frozen_edits(root: Path, base: str) -> list[str]:
     def admitted(sha: str) -> bool:
         diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", *paths], capture_output=True).stdout
         pid = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
-        return bool(pid) and pid[0].decode() in FROZEN_ADMITTED
+        rows = [*signoffs(root).get("frozen", []), *carried(root, base)[0].get("frozen", [])]
+        return bool(pid) and pid[0].decode() in {str(r.get("patch_id")) for r in rows}
     out = []
     for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths):
         # A shallow clone's oldest commit has no parent here, so `show` would count the whole
@@ -6179,9 +6453,16 @@ def frozen_edits(root: Path, base: str) -> list[str]:
             continue
         rows = [l.split("\t") for l in _git(root, "show", "--numstat", "--format=", sha, "--", *paths)]
         added = sum(int(r[0]) for r in rows if r[0].isdigit())
-        if added and not restores(sha) and not admitted(sha):
+        deleted = sum(int(r[1]) for r in rows if len(r) > 1 and r[1].isdigit())
+        if not added or restores(sha):
+            continue
+        if not admitted(sha):
             out.append(f"{sha[:9]}: adds {added} lines to the frozen old pipeline; send the fix to a "
                        f"conformance case the new pipeline must pass")
+        elif deleted <= added:
+            out.append(f"{sha[:9]}: its [[frozen]] row admits only a commit that lowers the old "
+                       f"pipeline's lines, and this adds {added} and deletes {deleted}; revert the "
+                       f"spec fix that exposed the gap, or mark its case for the old pipeline")
     return out
 
 
@@ -6210,7 +6491,7 @@ def measured_without_restore(root: Path, base: str, name: str) -> int | None:
 
 
 def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
-                      upstream: dict | None = None) -> list[str]:
+                      upstream: dict | None = None, pending: bool = False) -> list[str]:
     """Baseline entries raised above `ref`'s.
 
     A raise passes only when the same change rewrites the code that measures
@@ -6231,6 +6512,12 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
     moved = [f"{c}: wrong on {ref}, refused here: fix its verdict, or name it in decisions.md"
              for c in wrong_to_refused(root, ref)]
     moved += frozen_edits(root, base)
+    # A PR branch carries a signoffs edit to its code owner; main's and the lane's tips, CI or a
+    # push (pre-push `--authority`), refuse one that no approved PR merged.
+    if os.environ.get("GITHUB_REF") in ("refs/heads/main", "refs/heads/lane-j-check"):
+        moved += signoff_edits(root, base)
+    moved += signoffs_malformed(root)
+    moved += carried(root, base)[1]
     moved += skipped_ratchet(root, base)
     moved += unlaned(root, base)
     moved += set_swaps(root, ref)
@@ -6276,7 +6563,7 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
             for n, key in raised
             for need in [raise_evidence(root, base, n) if n in RUN_MEASURED
                          else None if remeasured(root, base, key)
-                         else signed_raise(root, base, n, old[n], baseline[n]) if n in COUNTERS
+                         else signed_raise(root, base, n, old[n], baseline[n], pending) if n in COUNTERS
                          else stale] if need]
 
 
@@ -6469,6 +6756,12 @@ def main(argv: list[str] | None = None) -> int:
                        help="--check, then lower each improved entry to its measured value (land.sh runs it).")
     group.add_argument("--show", nargs="*", metavar="NAME", help="Print `name count` for counters.")
     group.add_argument("--list", metavar="NAME", help="Print the offenders behind one counter.")
+    group.add_argument("--authority", metavar="BASE",
+                       help="Fail on a commit since BASE that edits the frozen crates or the signoffs "
+                            "unadmitted: pre-push runs it on a push to main or lane-j-check.")
+    group.add_argument("--frozen", metavar="BASE",
+                       help="Fail on a commit since BASE that edits the frozen crates unadmitted: pre-push "
+                            "runs it on a push to a PR branch, where the signoffs may change for review.")
     group.add_argument("--zero", action="store_true",
                        help="Fail while any gated counter is above 0: main's own debt, reported red.")
     parser.add_argument("--prefix", default="", metavar="PREFIX",
@@ -6487,6 +6780,13 @@ def main(argv: list[str] | None = None) -> int:
             return [f"{k} {v}" for k, v in rs_over_cap(args.root, max_lines).items()]
         return COUNTERS[name][1](args.root)
 
+    if args.authority is not None or args.frozen is not None:
+        since = args.authority or args.frozen
+        base = (_git(args.root, "merge-base", since, "HEAD") or [since])[0]
+        bad = frozen_edits(args.root, base) + (signoff_edits(args.root, base) if args.authority else [])
+        for e in bad:
+            print(f"debt-ratchet: ERROR: {e}", file=sys.stderr)
+        return 1 if bad else 0
     if args.zero:
         left, failed = {}, 0
         for n in ["rs_over_cap", *(n for n, (_, _, gated) in COUNTERS.items() if gated)]:
@@ -6497,10 +6797,13 @@ def main(argv: list[str] | None = None) -> int:
             except MeasureError as e:
                 print(f"debt-ratchet: {n} ERROR {e}")
                 failed += 1
-        left = {n: c for n, c in left.items() if c}
+        recorded = json.loads(args.ratchet.read_text(encoding="utf-8")) if args.ratchet.is_file() else {}
+        target = {n: int(recorded.get(n, 0)) if n in CEILINGS else 0 for n in left}
+        left = {n: c for n, c in left.items() if c > target[n]}
         for n, c in left.items():
-            print(f"debt-ratchet: {n} {c} (target 0; `--list {n}` shows them)")
-        print(f"debt-ratchet: {len(left)} counter(s) above 0" if left else "debt-ratchet: every counter at 0")
+            print(f"debt-ratchet: {n} {c} (target {target[n]}; `--list {n}` shows them)")
+        print(f"debt-ratchet: {len(left)} counter(s) above target" if left
+              else "debt-ratchet: every counter at its target")
         return 1 if left or failed else 0
 
     if args.show is not None or args.list:
@@ -6537,7 +6840,8 @@ def main(argv: list[str] | None = None) -> int:
                 base[keys.get(n, n)] = data[keys.get(n, n)]
             data = base
         # A stale local baseline must not carry main's tightening back up.
-        bumps = unexplained_bumps(args.root, data, os.environ.get("CPL_RATCHET_BASE") or "origin/main")
+        # The raising commit isn't made yet when its baseline is written.
+        bumps = unexplained_bumps(args.root, data, os.environ.get("CPL_RATCHET_BASE") or "origin/main", pending=True)
         if bumps:
             print("debt-ratchet: refusing to write a baseline above origin/main (pull first, or remove the debt):\n  "
                   + "\n  ".join(bumps), file=sys.stderr)

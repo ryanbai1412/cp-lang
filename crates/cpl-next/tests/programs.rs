@@ -147,6 +147,11 @@ impl Worker {
 
     /// A worker whose runs stop at `limit`: [`TOOL_LIMIT`] where no case's time is judged.
     fn within(limit: Duration) -> Worker {
+        Worker::keeping(limit, KEEP.as_deref())
+    }
+
+    /// A worker that reuses kept runs under `key` (`CPL_NEXT_KEEP`), or runs every case if none.
+    fn keeping(limit: Duration, key: Option<&str>) -> Worker {
         let mut child = Command::new(env!("CARGO_BIN_EXE_cpl-next-oracle"))
             .args([
                 "--trace",
@@ -154,6 +159,20 @@ impl Worker {
                 "--within",
                 &limit.as_millis().to_string(),
             ])
+            .args(
+                key.map(|key| {
+                    let root =
+                        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/cpl-next/kept");
+                    [
+                        "--keep".into(),
+                        root.display().to_string(),
+                        "--key".into(),
+                        key.to_string(),
+                    ]
+                })
+                .into_iter()
+                .flatten(),
+            )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -198,6 +217,44 @@ impl Drop for Worker {
 
 /// The cases, by a hash of their text, whose debug compile linked an instance holding an
 /// error type (`Compiled::error_typed`).
+/// `CPL_NEXT_KEEP`'s key for kept runs: the runtime crates' sources (`runtime_key`).
+static KEEP: std::sync::LazyLock<Option<String>> =
+    std::sync::LazyLock::new(|| cpl_env::NEXT_KEEP.text().map(|_| runtime_key()));
+
+/// The cases a kept run answered, by a hash of their text, as [`ERROR_TYPED`] holds them.
+static KEPT: std::sync::Mutex<std::collections::BTreeSet<u64>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// A hash of every source a run reads besides the program's own code: the interpreter, the
+/// engine, the IR they share, the oracle and its CLI, and the lock file.
+fn runtime_key() -> String {
+    fn walk(at: &Path, files: &mut Vec<PathBuf>) {
+        match std::fs::read_dir(at) {
+            Ok(entries) => (entries.flatten()).for_each(|e| walk(&e.path(), files)),
+            Err(_) => files.push(at.to_path_buf()),
+        }
+    }
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    for part in [
+        "../cpl-next-interp",
+        "../cpl-next-engine",
+        "../cpl-next-ir",
+        "src/bin/cpl-next-oracle.rs",
+        "src/cli.rs",
+        "../../Cargo.lock",
+    ] {
+        walk(&here.join(part), &mut files);
+    }
+    files.sort();
+    let mut text = Vec::new();
+    for f in files {
+        text.extend(f.strip_prefix(here).unwrap_or(&f).to_string_lossy().bytes());
+        text.extend(std::fs::read(&f).unwrap_or_default());
+    }
+    format!("{:016x}", fnv(&text))
+}
+
 static ERROR_TYPED: std::sync::Mutex<std::collections::BTreeSet<u64>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
@@ -223,6 +280,11 @@ impl<'a> Forms<'a> {
             });
         }
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
+        if read("kept").is_some() {
+            KEPT.lock()
+                .unwrap()
+                .insert(fnv(&std::fs::read(path).unwrap_or_default()));
+        }
         if read("error-typed").is_some_and(|t| !t.is_empty()) {
             let text = std::fs::read(path).unwrap_or_default();
             ERROR_TYPED.lock().unwrap().insert(fnv(&text));
@@ -246,6 +308,14 @@ impl<'a> Forms<'a> {
     }
 
     fn form(&self, name: &str, flags: &[&str]) -> Ran {
+        // The worker's watchdog stopped the case at its limit: every form timed out.
+        if self.read("timeout").is_some() {
+            return Ran {
+                status: None,
+                stdout: String::new(),
+                stderr: String::new(),
+            };
+        }
         let kept = |x: &str| self.read(&format!("{name}.{x}"));
         match (kept("code"), kept("out"), kept("err")) {
             (Some(code), Some(stdout), Some(stderr)) => Ran {
@@ -1119,6 +1189,55 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
     out
 }
 
+/// A case the worker stops at its limit leaves a `timeout` file, so the harness calls it a
+/// timeout rather than rerunning the forms it never wrote and judging them under that load.
+#[test]
+fn a_case_past_its_limit_is_a_timeout() {
+    let passing = list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/passing.txt"));
+    let (_, path) = (all_cases().into_iter())
+        .find(|(id, _)| passing.contains_key(id))
+        .expect("a passing case");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("past-limit")
+        .join(std::process::id().to_string());
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("in"), b"").unwrap();
+    let mut w = Worker::keeping(Duration::ZERO, None);
+    assert!(!w.finished(&path, &dir));
+    w.child.wait().expect("the worker exits");
+    assert!(
+        dir.join("timeout").is_file(),
+        "no timeout file in {}",
+        dir.display()
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A run kept under a key comes back for the same code and input with the same files, marked
+/// `kept`.
+#[test]
+fn a_kept_run_gives_what_the_run_gave() {
+    let passing = list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/passing.txt"));
+    let (_, path) = (all_cases().into_iter())
+        .find(|(id, _)| passing.contains_key(id))
+        .expect("a passing case");
+    let key = format!("test-{}", std::process::id());
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("kept")
+        .join(&key);
+    let run = |i: usize| {
+        worker_files(
+            &mut Worker::keeping(TOOL_LIMIT, Some(&key)),
+            &path,
+            &root.join(i.to_string()),
+        )
+    };
+    let (first, mut second) = (run(0), run(1));
+    assert!(!first.contains_key("kept"), "{first:?}");
+    assert_eq!(second.remove("kept").as_deref(), Some(""));
+    assert_eq!(first, second);
+}
+
 /// A case gives the same in a worker that has compiled others before it as in a worker of its
 /// own, so nothing one case leaves (a query, a cache, an instance) reaches the next: lane D
 /// saw 120 cases fail only inside the `--all` worker.
@@ -1137,12 +1256,12 @@ fn a_case_in_the_worker_gives_what_it_gives_alone() {
         let runs: Vec<_> = (cases.iter().enumerate())
             .map(|(i, (_, path))| {
                 let dir = root.join(format!("alone-{i}"));
-                s.spawn(move || worker_files(&mut Worker::within(TOOL_LIMIT), path, &dir))
+                s.spawn(move || worker_files(&mut Worker::keeping(TOOL_LIMIT, None), path, &dir))
             })
             .collect();
         runs.into_iter().map(|r| r.join().unwrap()).collect()
     });
-    let mut shared = Worker::within(TOOL_LIMIT);
+    let mut shared = Worker::keeping(TOOL_LIMIT, None);
     let mut differ = vec![];
     for (i, ((id, path), alone)) in cases.iter().zip(&alone).enumerate() {
         let inside = worker_files(&mut shared, path, &root.join(format!("shared-{i}")));
@@ -1235,6 +1354,14 @@ fn every_case_is_where_the_lists_say() {
         .iter()
         .map(|(id, ms)| format!("{id}\t{ms}\n"))
         .collect();
+    let kept = KEPT.lock().unwrap().clone();
+    let kept: String = (cases.iter())
+        .filter(|(_, p)| kept.contains(&fnv(&std::fs::read(p).unwrap_or_default())))
+        .map(|(id, _)| format!("{id}\n"))
+        .collect();
+    if KEEP.is_some() {
+        std::fs::write(found.join("kept.txt"), &kept).unwrap();
+    }
     for (name, text) in [
         ("times.tsv", &times),
         ("passing.txt", &passing),
