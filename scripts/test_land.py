@@ -583,6 +583,27 @@ class LandTest(unittest.TestCase):
             self.assertEqual(git(ours, "show", "origin/main:pkg.txt") if code == 0 else
                              git(ours, "ls-tree", "origin/main", "pkg.txt"), "" if code else slices)
 
+    def test_a_fast_land_still_runs_the_trace_and_editor_slices_its_hook_deferred(self):
+        # af8ac67c1 and 7fd97e1e2 broke trace_goldens and the lsp fixtures: their hooks
+        # deferred both slices to land.sh, and a fast land ran neither.
+        ours = self.clone("ours")
+        (ours / "scripts" / "affected.py").write_text(
+            "import sys\nprint('slices', *sys.argv[1:], file=sys.stderr)\n"
+            "sys.exit(1 if sys.argv[1] == '--run-slices' and 'vm-trace' in sys.argv else 0)\n")
+        self.commit(ours, "a slice runner")
+        git(ours, "push", "-q", "origin", "HEAD:main")
+        pending = ours / ".git" / "cpl-pending-slices"
+        for slices, code in (("copies\nvm-trace\n", 1), ("copies\neditor-contract\n", 0)):
+            pending.write_text(slices)
+            (ours / "pkg.txt").write_text(slices)
+            self.commit(ours, "ours")
+            r = self.land(ours, CPL_LAND_FULL="")
+            self.assertEqual(r.returncode, code, r.stderr)
+            ran = slices.split()[1]
+            self.assertRegex(r.stderr, r"slices --run-slices --base [0-9a-f]{40} " + ran + "\n")
+            self.assertNotIn("copies", r.stderr.split("touched-path slices at the rebased tip:")[1].splitlines()[0])
+            self.assertEqual(pending.exists(), code != 0)
+
     def test_the_traits_gate_refuses_only_problem_lines_main_doesnt_have(self):
         ours = self.clone("ours")
         (ours / "scripts" / "spec-gate.py").write_text(

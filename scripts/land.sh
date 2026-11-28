@@ -246,13 +246,18 @@ recheck
 pending="$(git rev-parse --git-dir)/cpl-pending-slices"
 tip_slices=$(uv run --quiet python scripts/affected.py --base FETCH_HEAD 2>/dev/null | sed -n 's/^slices=//p') || tip_slices=
 slices=$({ cat "$pending" 2>/dev/null; printf '%s\n' $tip_slices; } | sed '/^$/d' | sort -u | tr '\n' ' ' | sed 's/ $//')
-if [ -z "$fast" ] && [ -n "$slices" ]; then
+# A fast land still runs the slices that read what every checker change moves, the
+# trace goldens and the editor's answers: af8ac67c1 and 7fd97e1e2 broke both, their
+# hooks deferred the slices here, and a fast land ran neither (16 s warm, 74 s cold).
+[ -z "$fast" ] || slices=$(printf '%s\n' $slices | grep -xE 'vm-trace|editor-contract' | tr '\n' ' ' | sed 's/ $//' || :)
+if [ -n "$slices" ]; then
     echo "land: running the touched-path slices at the rebased tip: $slices" >&2
     { uv run --quiet python scripts/affected.py --build-slices $slices >&2 &&
         uv run --quiet python scripts/affected.py --run-slices --base "$main_base" $slices >&2; } ||
         { echo "land: a touched-path slice fails at the rebased tip; fix it and land again: uv run scripts/affected.py --run-slices $slices" >&2; exit 1; }
-    rm -f "$pending"
 fi
+# What a fast land leaves unrun is CI's, which runs every slice on the pushed tip.
+rm -f "$pending"
 # Pending files are per worktree (git-dir): one lane's land neither runs nor
 # deletes another's. The commit-tier steps a hook's cut never reached (b3b3c30dd's came before its
 # wasm check), on the rebased tip staged against main as the hook stages them,
