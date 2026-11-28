@@ -830,7 +830,11 @@ fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<usize> {
     if names.iter().any(|&s| value(s).is_some_and(|v| v.mutable)) {
         return None;
     }
-    let reads: Vec<Sym> = names.iter().copied().filter(|&s| value(s).is_some()).collect();
+    let reads: Vec<Sym> = names
+        .iter()
+        .copied()
+        .filter(|&s| value(s).is_some())
+        .collect();
     let named = |s: Sym| value(s).is_some() || (cx.names)(s).is_some();
     if reads.is_empty() || !names.iter().all(|&s| named(s)) {
         return None;

@@ -193,8 +193,18 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     // that is a struct, else through its trait.
     if let (Some(r), false) = (&tref, errors.is_empty()) {
         match &for_ {
-            Ty::Struct(sd, ..) => d.item_errors.structs.entry(*sd).or_default().append(&mut errors),
-            _ => d.item_errors.traits.entry(r.tr).or_default().append(&mut errors),
+            Ty::Struct(sd, ..) => d
+                .item_errors
+                .structs
+                .entry(*sd)
+                .or_default()
+                .append(&mut errors),
+            _ => d
+                .item_errors
+                .traits
+                .entry(r.tr)
+                .or_default()
+                .append(&mut errors),
         }
         return Made::Done;
     }

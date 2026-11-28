@@ -1819,7 +1819,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     }
     let rows = top_ranges.into_inner();
     for (i, r) in rows.iter().enumerate().skip(d.top_ranges.len()) {
-        let last = (r.reads.iter()).filter_map(|&s| top_value(&d.top_values, s)).max();
+        let last = (r.reads.iter())
+            .filter_map(|&s| top_value(&d.top_values, s))
+            .max();
         if let Some(g) = last {
             let item = d.top_values[g.0].item.clone();
             (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(i as u32);

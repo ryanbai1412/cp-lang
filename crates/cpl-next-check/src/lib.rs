@@ -858,7 +858,14 @@ impl<'a> Checker<'a> {
             as_body: Default::default(),
             none_lets: HashSet::new(),
             // A signature's ranges ending at top-level `let`s are the first ones (R02.10.3).
-            ranges: vec![RangeInfo { lo: None, hi: None, at: Span::new(0, 0) }; d.top_ranges.len()],
+            ranges: vec![
+                RangeInfo {
+                    lo: None,
+                    hi: None,
+                    at: Span::new(0, 0)
+                };
+                d.top_ranges.len()
+            ],
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),
             fns: HashMap::new(),
