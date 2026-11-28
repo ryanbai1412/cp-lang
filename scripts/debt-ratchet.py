@@ -1641,9 +1641,10 @@ def _next_file_lines(root: Path, rel: str) -> list[str]:
 
 
 def next_reference_evaluator_lines(root: Path) -> list[str]:
-    """Code lines of the new pipeline's reference interpreter: one evaluator (the engine)
-    serves constant evaluation, the prover and runs, so this reaches 0 once the engine agrees
-    on every case."""
+    """Code lines of the new pipeline's reference interpreter, the test oracle that never ships
+    (decision 20 of handbook/design/next/decisions.md): one evaluator (the engine) serves
+    constant evaluation, the prover and runs. It is in `CEILINGS`: it ends at the count recorded, not 0,
+    so nothing is won by gutting the oracle."""
     src = root / "crates/cpl-next-interp/src"
     return [l for f in _rs_files(root, "crates/cpl-next-interp/src", tests=False) if src.is_dir()
             for l in _next_file_lines(root, _rel(root, f))]
@@ -5066,6 +5067,11 @@ def rust_idiom_lints(root: Path) -> list[str]:
     return out
 
 
+# Counters that end at a shrink-only ceiling, not at 0: the count each branch records in
+# debt-ratchet.json, which only falls. `--zero` and the end state take them at or under it.
+# The oracle stays, small (decision 20 of handbook/design/next/decisions.md).
+CEILINGS = frozenset({"next_reference_evaluator_lines"})
+
 HARD_ZERO = frozenset({"frozen_std_drift", "next_oracle_too_deep", "decls_const_op_arms", "next_standin_notes", "next_old_parser_accepts_unruled", "next_listed_twice", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
@@ -5213,7 +5219,7 @@ COUNTERS = {
     "next_handoff_side_fields": ("fields reaching link beside the IR, through any struct or tuple of the handoff (Core)", next_handoff_side_fields, True),
     "next_check_set_facts": ("checker sites building a function-value set fact link should own (Core)", next_check_set_facts, True),
     "next_snapshot_keyed_queries": ("facade answers memoized per whole snapshot, not per item (Core)", next_snapshot_keyed_queries, True),
-    "next_reference_evaluator_lines": ("code lines of the new pipeline's reference interpreter (Core)", next_reference_evaluator_lines, True),
+    "next_reference_evaluator_lines": ("code lines of the new pipeline's reference interpreter, the test oracle (Core; ceiling, not 0)", next_reference_evaluator_lines, True),
     "next_harness_refusals": ("sites in the new harness that answer refused themselves instead of the pipeline (Core; target 0)", next_harness_refusals, True),
     "next_oracle_callers": ("non-test callers of the new pipeline's reference interpreter, the tests' oracle (Core)", next_oracle_callers, True),
     "next_layout_outside_table": ("lines in the new engine or C++ emitter that read struct fields or union members around the IR's one layout table (Core)", next_layout_outside_table, True),
@@ -6232,10 +6238,13 @@ def main(argv: list[str] | None = None) -> int:
             except MeasureError as e:
                 print(f"debt-ratchet: {n} ERROR {e}")
                 failed += 1
-        left = {n: c for n, c in left.items() if c}
+        recorded = json.loads(args.ratchet.read_text(encoding="utf-8")) if args.ratchet.is_file() else {}
+        target = {n: int(recorded.get(n, 0)) if n in CEILINGS else 0 for n in left}
+        left = {n: c for n, c in left.items() if c > target[n]}
         for n, c in left.items():
-            print(f"debt-ratchet: {n} {c} (target 0; `--list {n}` shows them)")
-        print(f"debt-ratchet: {len(left)} counter(s) above 0" if left else "debt-ratchet: every counter at 0")
+            print(f"debt-ratchet: {n} {c} (target {target[n]}; `--list {n}` shows them)")
+        print(f"debt-ratchet: {len(left)} counter(s) above target" if left
+              else "debt-ratchet: every counter at its target")
         return 1 if left or failed else 0
 
     if args.show is not None or args.list:

@@ -86,8 +86,10 @@ deleted for the VM and both remain. These rules are the guard.
     and the counter that reaches 0 there.
 14. **The switch lands only at zero debt.** Stage 5's switching landing
     requires every gated `next_*` counter in `scripts/debt-ratchet.py`
-    at 0 (`--zero` over them), so no shortcut survives into the end
-    state as "fix it after".
+    at its target (`--zero` over them): 0, or for the test oracle's
+    lines a shrink-only ceiling, its recorded count (`CEILINGS`), so no shortcut survives
+    into the end state as "fix it after" and nothing is won by gutting
+    the oracle.
 
 ## Order
 
@@ -196,7 +198,8 @@ and 4. Neither has an estimate anyone has measured.
 
 The design has more forms than the repository's earlier target
 (`handbook/design/architecture.md` chose one IR and no separate
-reference interpreter, for the cost of keeping them in step). The
+reference interpreter, for the cost of keeping them in step; it now
+keeps a small one as the test oracle, decision 20). The
 cost is measured, not assumed: for each feature added to the slice,
 count the layers and lines touched. If the median is above about five
 files, forms are merged (typed tree with generic IR, or raw with

@@ -9676,7 +9676,7 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
   out the calls it had inlined. The same charge in both now gives the same call.
 - **The oracle.** The reference interpreter charges the same row and traps R0601 at the same
   call wherever it reaches it. It has no frame stack of its own: it is for tests only
-  (decision 20), and a second frame stack would make it a second engine, not an independent
+  (decision 20 of `handbook/design/next/decisions.md`), and a second frame stack would make it a second engine, not an independent
   check. Its CP calls nest on the host stack, so it gives no run past `limits.stack >> 14`
   calls (16 KB of host stack a call, 128 at least; measured 5.5 KB for `f(k) = 1 + f(k - 1)`,
   the rest for deeper expressions), checked after the counted entry. Such a case is too-deep,
@@ -9707,6 +9707,24 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 712. (reserved, A)
 
-## 713. (reserved, F: the oracle's lines end at a ceiling, not at 0)
+## 713. The oracle's lines end at a ceiling, not at 0 (compiler, 2026-11-28)
+
+- **Call.** The reference interpreter (`cpl-next-interp`) is the test oracle: small, run only
+  by tests beside the engine and the C++, never shipped (decision 20 of
+  `handbook/design/next/decisions.md`). `next_reference_evaluator_lines` therefore ends at a
+  shrink-only ceiling, not at 0: the count each branch records in `debt-ratchet.json` (590 on
+  main, 583 on lane-j-check today), which only falls. `CEILINGS` in `scripts/debt-ratchet.py`
+  names it; `--zero` takes it at or under its recorded count, `plan/END-STATE.md` does not
+  list it as debt, and the ratchet still refuses any rise without a signoff.
+- **Why.** `handbook/design/architecture.md` said there is no reference interpreter, and the
+  counter's target of 0 made gutting the oracle look like progress. A differential check is
+  only worth its cost while it is independent of the engine, so the oracle stays, and stays
+  small. The architecture and migration docs now say so (blind audit 13:00, F7).
+- **Small.** Ryan, 11-28: "how bad is it to have a single reference interpreter, provided that
+  we keep it very, very small". The ceiling keeps it there.
+- **Measurement.** The counter's count is unchanged; only its target moves (coordinator,
+  14:23 11-28).
+- **Reverse.** If the oracle is ever deleted, drop its `CEILINGS` entry with it and the
+  counter goes back to ending at 0.
 
 ## 714. (reserved, C)

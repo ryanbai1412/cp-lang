@@ -158,10 +158,17 @@ none has its own parser or checker.
   kept: index bounds, overflow, `!` on `None`, range stores, input
   validation. It is the executable spec (plain code, rule IDs cited), the
   debugger, the stress runner and, compiled to WASM, the playground. It
-  records the event stream and per-line counters. There is no separate
-  tree-walker or reference interpreter to keep in sync; a second engine
-  would double the cost of every language change for a cross-check the
-  C++ back end already gives.
+  records the event stream and per-line counters. It is the only engine
+  that ships: `cpl run`, trace, the debugger, stress and the playground
+  all run on it.
+- **Reference interpreter: the test oracle, never shipped.** A small
+  tree-walker over the IR before any rewrite (`cpl-next-interp`;
+  `handbook/design/next/decisions.md` decision 20). Tests run it beside
+  the engine and the C++ as a differential check; no product path or tool
+  reaches it. It stays small: `next_reference_evaluator_lines` is a
+  shrink-only ceiling at its recorded count, not a count that ends at 0, so nothing is won by
+  gutting the oracle. It has no frame stack of its own; a run deeper than
+  its depth cap is `too-deep`, never a pass (decision 703).
 - **C++ emitter.** Prints the optimized IR as one C++17 file:
   - deterministic names and order;
   - runtime helper snippets included only when used;

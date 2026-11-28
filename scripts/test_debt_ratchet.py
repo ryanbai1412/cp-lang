@@ -1305,6 +1305,29 @@ class DebtRatchetTest(unittest.TestCase):
                 self.assertEqual(dr.main(["--zero", "--prefix", "next_", "--root", str(root)]), 0)
                 self.assertEqual(dr.main(["--zero", "--root", str(root)]), 1)
 
+    def test_zero_takes_a_ceiling_counter_at_its_ceiling_and_fails_it_above(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_repo(root)
+            at = ["x"] * 3
+            fake = {"next_oracle": ("o", lambda r: at, True)}
+            ratchet = root / "ratchet.json"
+            ratchet.write_text('{"next_oracle": 3}')
+            run = ["--zero", "--prefix", "next_", "--root", str(root), "--ratchet", str(ratchet)]
+            with mock.patch.dict(dr.COUNTERS, fake, clear=True), \
+                    mock.patch.object(dr, "CEILINGS", frozenset({"next_oracle"})), \
+                    mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
+                self.assertEqual(dr.main(run), 0)
+                at.append("y")
+                self.assertEqual(dr.main(run), 1)
+            with mock.patch.dict(dr.COUNTERS, fake, clear=True), \
+                    mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
+                self.assertEqual(dr.main(run), 1)
+
+    def test_the_oracle_s_lines_end_at_a_ceiling_not_at_zero(self) -> None:
+        self.assertIn("next_reference_evaluator_lines", dr.CEILINGS)
+        self.assertNotIn("next_reference_evaluator_lines", dr.HARD_ZERO)
+
     def test_retry_calls_and_poll_sleeps(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
