@@ -293,3 +293,11 @@ patch_id = "ba774db035af20855d1632e21846b0f8eef2090f"
 sha = "683766d70"
 why = "cpl-facade's Layer moves to cpl-contract and is re-exported, lining up cpl-next's diagnostics signature (next_facade_split 37->35); net -15 in cpl-facade; matched by its frozen-path patch id; signed_by coordinator 14:56 PST 11-28"
 
+
+[[lane_merge]]
+tip = "1044156b0e6bda0ba666f9125059fce903d209b5"
+main = "af2c019a4f455f060b879ec8d22148533e032a7d"
+lane = "J"
+why = "lane-j-check merged into main once (freeze step 2): its commits from before the Skipped:/Lane: rules pass those two checks only; no later commit is reachable from tip"
+signed_by = "coordinator"
+signed_at = "2026-11-28T15:50-08:00"

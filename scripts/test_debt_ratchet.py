@@ -710,6 +710,26 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 2, got)
             self.assertTrue(all("no `Lane:` trailer" in g for g in got))
 
+    def test_a_lane_merge_row_admits_only_the_lane_commits_it_names(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() {}\n")
+            git("add", "-A"); commit("base")
+            base = head()
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { b() }\n")
+            commit("check(next): b\n\nDomain: compiler\nSkipped: debt-ratchet, lists later")
+            tip = head()
+            self._write(root, dr.SIGNOFFS, f'[[lane_merge]]\ntip = "{tip}"\nmain = "{base}"\nlane = "J"\n'
+                        f'why = "the lane, merged once"\n')
+            git("add", "-A"); commit("plan: admit the lane\n\nDomain: infra\nLane: G")
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { c() }\n")
+            commit("check(next): c\n\nDomain: compiler\nSkipped: debt-ratchet, lists later")
+            later = head()
+            for check in (dr.unlaned, dr.skipped_ratchet):
+                got = check(root, base)
+                self.assertEqual([g[:9] for g in got], [later[:9]], (check, got))
+
     def test_only_a_signoffs_row_gives_a_pushed_commit_its_lane(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

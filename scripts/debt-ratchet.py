@@ -6119,6 +6119,8 @@ def signoffs(root: Path) -> dict:
 
 
 SIGNOFF_FIELDS = {"lane_for": {"sha": str, "lane": str, "why": str},
+                  # A lane merged whole: its commits `tip` reaches and `main` does not (`lane_merged`).
+                  "lane_merge": {"tip": str, "main": str, "lane": str, "why": str},
                   "raise": {"counter": str, "old": int, "new": int, "why": str},
                   "frozen": {"patch_id": str, "sha": str, "why": str},
                   "budget_raise": {"crate": str, "old": int, "new": int, "why": str},
@@ -6220,6 +6222,14 @@ def signoff_edits(root: Path, base: str) -> list[str]:
 SKIPPED_RATCHET_RE = re.compile(r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists?)\b", re.M | re.I)
 
 
+def lane_merged(root: Path) -> set[str]:
+    """The commits a `[[lane_merge]]` row admits to the `Skipped:` and `Lane:` checks: those its
+    `tip` reaches and its `main` does not. Both are fixed commits, so no later commit is ever one
+    (coordinator 15:50 11-28: lane-j-check's history from before those rules, merged once)."""
+    return {sha for r in signoffs(root).get("lane_merge", [])
+            for sha in _git(root, "rev-list", str(r["tip"]), "--not", str(r["main"]))}
+
+
 def skipped_ratchet(root: Path, base: str) -> list[str]:
     """Commits in `base..HEAD` that touch the new pipeline (`crates/cpl-next*`) and name the
     ratchet, its lists or the full suite in a `Skipped:` trailer: those are what the ratchet
@@ -6227,10 +6237,11 @@ def skipped_ratchet(root: Path, base: str) -> list[str]:
     paths = [str(p.relative_to(root)) for p in sorted((root / "crates").glob("cpl-next*"))]
     if not paths:
         return []
+    merged = lane_merged(root)
     return [f"{sha[:9]}: touches the new pipeline and skips the ratchet in a `Skipped:` trailer; "
             f"run it (CI's lists jobs do)"
             for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
-            if SKIPPED_RATCHET_RE.search("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
+            if sha not in merged and SKIPPED_RATCHET_RE.search("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
 
 
 # A pushed commit with no `Lane:` gets its lane from a `[[lane_for]]` row in `SIGNOFFS`, never a
@@ -6259,11 +6270,12 @@ def unlaned(root: Path, base: str) -> list[str]:
     if not paths:
         return lanes_for(root, base)[1]
     given, bad = lanes_for(root, base)
+    merged = lane_merged(root)
     return bad + [f"{sha[:9]}: touches the new pipeline or std with no `Lane:` trailer; add the lane "
                   f"that lands it (`git commit --amend`, or set CPL_LANE; a pushed one takes a "
                   f"[[lane_for]] row in {SIGNOFFS})"
                   for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
-                  if not any(sha.startswith(g) for g in given)
+                  if sha not in merged and not any(sha.startswith(g) for g in given)
                   and not any(l.strip() for l in _git(root, "log", "-1", "--format=%(trailers:key=Lane,valueonly)", sha))]
 
 
