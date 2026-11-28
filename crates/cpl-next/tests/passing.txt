@@ -2905,6 +2905,8 @@ traits/Index/Subset--ord.cp
 traits/Into/Pair--into.cp
 traits/Ord/ByAngle--lt.cp
 traits/Ord/ByAngleFrom--lt.cp
+traits/Random/Bool--gen.cp
+traits/Random/Perm--gen.cp
 traits/Seq/LinkedList--iter.cp
 traits/Show/BagCursor--show.cp
 traits/Show/ColorMatroid--show.cp

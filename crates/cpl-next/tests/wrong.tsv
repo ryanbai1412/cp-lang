@@ -1258,9 +1258,7 @@ traits/Next/Graph--out.cp	wrong-reject	check: std.graph:507:28: E0302: expected 
 traits/Next/Reweighted--out.cp	wrong-reject	check: std.graph:149:24: E0606: `A` does not implement `(to:, ..)`
 traits/Positional/Items--nth.cp	wrong-reject	link: E0606: a type argument is used as a domain (`D.count`, `D(i)`, `for v in D`) but is not one
 traits/Positional/Rev--nth.cp	wrong-reject	check: std.seq:1710:40: E0606: `S` does not implement `Indexed`
-traits/Random/Bool--gen.cp	wrong-reject	link: std.rand:15:24: E0201: unknown name `gen`
 traits/Random/Graph--gen.cp	wrong-reject	check: program:3:50: E0310: no parameter named `simple`
-traits/Random/Perm--gen.cp	wrong-reject	check: program:3:9: E0606: `Array<V, V>` does not implement `Random`
 traits/Residue/Mod--modulus.cp	wrong-reject	check: program:4:7: E0201: unknown name `Z`
 traits/Residue/Mod--reduce.cp	wrong-reject	check: program:4:7: E0201: unknown name `Z`
 traits/Seq/Keys--iter.cp	wrong-reject	check: std.seq:2242:9: E0203: `S` has no `iter`

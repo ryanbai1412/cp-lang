@@ -14,7 +14,7 @@ pub trait Random:
 
 /// `gen<Bool>()`: `true` or `false`, each with chance 1/2.
 impl Random for Bool:
-    fn gen() -> Bool = gen(0..=1) == 1
+    fn gen() -> Bool = rand(0, 1) == 1
 
 /// Shuffle `a` in place, uniformly (Fisher-Yates), drawing from the program's `rand` stream.
 ///
