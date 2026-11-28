@@ -1028,6 +1028,7 @@ core-08/laws-not-assumed.cp
 core-08/lazy-method-sig.cp
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp
 core-08/match-stored-shape-only.cp
+core-08/member-hides-extension-fn.cp
 core-08/member-hides-the-modules-own-fn.cp
 core-08/method-bound-met.cp
 core-08/method-generic-bound-unmet.cp

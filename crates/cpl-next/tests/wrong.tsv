@@ -1402,7 +1402,6 @@ core-07/range-in-brackets-help-names-list.cp	wrong-output	missing ["List(1..=n)"
 core-07/runs-pair-pattern-suggests-map.cp	wrong-error	wanted E0302 on line 6, got: check: program:6:6: E0203: `Slice<List<Int>>` has no member `_0`
 core-07/suffix-fold-is-removed.cp	wrong-output	missing ["a.rev.scan(+)"]
 core-08/bound-test-names-no-trait.cp	wrong-output	missing ["no trait named `Selectve`"]
-core-08/member-hides-extension-fn.cp	wrong-accept	wanted E0701 on line 8, ran and printed: 
 core-09/asserts-on-block-traps-in-release.cp	wrong-output	missing ["need 3, got 2"]
 core-10/read-i128-too-big-traps-release.cp	wrong-reject	link: std.read:213:9: E0201: unknown name `skip_blank`
 core-10/read-i128-too-big-traps.cp	wrong-reject	link: std.read:213:9: E0201: unknown name `skip_blank`
