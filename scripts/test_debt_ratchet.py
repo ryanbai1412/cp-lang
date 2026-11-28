@@ -3304,6 +3304,25 @@ class DebtRatchetTest(unittest.TestCase):
         for sig in bad:
             self.assertFalse(dr._view_method_ok(sig), sig)
 
+    def test_global_numberings_count_ids_given_at_a_program_tables_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-decls/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                "fn a(d: &mut D) { let id = FnId(d.fns.len()); }\n"
+                "fn b(d: &mut D) { own.insert(n, ConstId(d.consts.len())); }\n"
+                "fn c(&mut self) { let next = self.dom_ids.len(); }\n"
+                "fn g(d: &D) { rows.iter().skip(d.top_ranges.len()); }\n"
+                "// FnId(d.fns.len()) in a comment\n"
+                "fn e(v: &[u8]) -> usize { v.len() }\n"
+                "fn f(id: FnId) -> FnId { FnId(id.0 + 1) }\n")
+            self.assertEqual(dr.next_global_numberings(root), [
+                "crates/cpl-next-decls/src/lib.rs:1",
+                "crates/cpl-next-decls/src/lib.rs:2",
+                "crates/cpl-next-decls/src/lib.rs:3",
+                "crates/cpl-next-decls/src/lib.rs:4"])
+
     def test_a_view_keyed_by_a_name_is_a_view_only_where_it_answers_that_names_sym_or_id(self) -> None:
         ok = ["fn get(&self, text: &str) -> Option<Sym>;",
               "fn named(&self, n: &str) -> Option<FuncId>;",
