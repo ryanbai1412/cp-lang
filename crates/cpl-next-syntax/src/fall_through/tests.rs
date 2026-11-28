@@ -144,6 +144,11 @@ for i in 0..3:
     let v = x else:
         match x:
             None => break
+    let w = u ?? continue
+    let y = (u ?? return 2) + 1
+    f(return 3)
+    g(u ?? break)
+    v = u ?? (if i > 0: continue else: 1)
 ";
     let file = crate::parse(src);
     assert!(file.diagnostics.is_empty(), "{:?}", file.diagnostics);
@@ -151,5 +156,14 @@ for i in 0..3:
         .into_iter()
         .map(|(s, w)| (&src[s.start as usize..s.end as usize], w))
         .collect();
-    assert_eq!(found, [("continue", "continue"), ("break", "break")]);
+    assert_eq!(
+        found,
+        [
+            ("continue", "continue"),
+            ("break", "break"),
+            ("return 2", "return"),
+            ("return 3", "return"),
+            ("break", "break"),
+        ]
+    );
 }

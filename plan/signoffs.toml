@@ -277,6 +277,15 @@ patch_id = "741624e3674da73e30f40836cf260f9d0180825c"
 sha = "1b19da2e3"
 why = "stress-parity main red: methods_in's todo-gives-way rule dropped std.seq's bsearch in the browser index; rule deleted, browser-index test holds methods to the outline's; old_pipeline_lines -9; signed_by coordinator 14:25 PST 11-28"
 
+[[raise]]
+counter = "next_unbuilt_refusals"
+old = 76
+new = 77
+patch_id = "9b93b7909989f9cab814eb416cc94a9c1d1b9283"
+why = "never-type fix moves std-lazy/rope-lazy-treap-to-array-matches-brute past its E0302 to std.lazy's unbuilt `show` body (E0501); owner A; it clears when B deletes LibraryBody and A fixes std.lazy"
+signed_by = "coordinator"
+signed_at = 2026-11-28T17:59:00-08:00
+
 [[ceiling]]
 counter = "next_reference_evaluator_lines"
 branch = "main"

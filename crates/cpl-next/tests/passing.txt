@@ -1,5 +1,8 @@
 core-01/a-leave-inside-an-operand-is-rejected.cp
+core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp
+core-01/a-leave-right-of-a-coalesce-in-an-argument-is-rejected.cp
 core-01/a-literal-builds-a-programs-own-type.cp
+core-01/a-todo-gives-the-type-wanted.cp
 core-01/a-walk-inside-a-comprehension-runs-each-turn.cp
 core-01/an-arm-of-a-whole-value-leaves.cp
 core-01/and-as-a-value-is-an-eager-fn.cp
@@ -662,6 +665,7 @@ core-04/slice-drop-keeps-source-keys-traps.cp
 core-04/slice-key-outside-view-traps.cp
 core-04/slice-relative-index-by-int-is-wrong-domain.cp
 core-04/slice-rev-keeps-keys-traps.cp
+core-04/spec-block-empty-domain-first.cp
 core-04/static-method-binds-domain-from-list.cp
 core-04/stored-cut-range-not-piece.cp
 core-04/struct-domain-from-fields-is-per-value.cp
@@ -3687,6 +3691,7 @@ traits/Show/ByAngleFrom--show.cp
 traits/Show/Col--show.cp
 traits/Show/ColorMatroid--show.cp
 traits/Show/Comb--show.cp
+traits/Show/Convex--show.cp
 traits/Show/CostFlow--show.cp
 traits/Show/Deque--show.cp
 traits/Show/Desc--show.cp

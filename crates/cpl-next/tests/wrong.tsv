@@ -135,7 +135,6 @@ core-04/rekey-onto-range.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` 
 core-04/rev-keyed-counts-in-walk-order.cp	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Keyed`
 core-04/second-position-of-a-user-index-is-checked-too.cp	wrong-output	wanted R0001 on line 14, ran to the end
 core-04/spec-block-drop-rest.cp	wrong-reject	check: program:9:12: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
-core-04/spec-block-empty-domain-first.cp	wrong-reject	check: program:7:24: E0302: expected `E`, found `()`
 core-04/spec-block-first-drop-next-greater.cp	wrong-reject	check: program:7:23: E0302: expected `Int`, found `Range<K>`
 core-04/spec-block-split-by-search.cp	wrong-reject	check: program:8:16: E0302: expected `Str`, found `Slice<Str>`
 core-04/type-param-enum-has-domain-members.cp	wrong-reject	check: program:6:27: E0606: `A.try_at` needs a bound on `A` that gives `try_at`, and `A` has none (R08.2.2)
@@ -704,7 +703,6 @@ std-lazy/lazy-treap-reverse-matches-brute.cp	wrong-reject	check: program:45:29: 
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-lazy/lazy-treap-splice-back-empty.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-lazy/lazytreap-bodies.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
-std-lazy/rope-lazy-treap-to-array-matches-brute.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-lazy/rope-query-path-reads-pending-tags.cp	wrong-reject	check: std.lazy:1163:30: E0302: this is not a place that can be assigned or lent
 std-lazy/seq-fold-bulk-edits-match-brute.cp	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
 std-lazy/seq-fold-lift-matches-brute.cp	wrong-reject	check: program:27:75: E0201: unknown name `MaxSub`

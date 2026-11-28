@@ -548,7 +548,8 @@ impl<'a> Cx<'a> {
         }
         if let Some(d) = self.fn_named(self.b.module, n) {
             if self.rows.role_fn(Role::Todo) == Some(d) {
-                return todo_trap(span);
+                let ty = self.never(None);
+                return todo_trap(span, ty);
             }
             let f = self.fnref(d, Vec::new(), Vec::new());
             return self.fn_item_value(f, span);
@@ -739,10 +740,11 @@ impl<'a> Cx<'a> {
             next::Expr::If(i) => self.if_expr(i, want, span),
             next::Expr::Match(m) => self.match_(m, want, span),
             next::Expr::Is(_) => self.matched_value(e, span),
-            // `else: return None` where a value goes: the statement, giving no value.
-            next::Expr::Return(r) => self.leaving(next::Stmt::Return(r.clone()), span),
-            next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), span),
-            next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), span),
+            // `u ?? return` where a value goes: the statement, which gives none, so it has the
+            // never type: whatever type the value is wanted at (R02.1).
+            next::Expr::Return(r) => self.leaving(next::Stmt::Return(r.clone()), want, span),
+            next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), want, span),
+            next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), want, span),
             next::Expr::Hole(_)
             | next::Expr::Intrinsic(_)
             | next::Expr::Mut(_)
@@ -768,14 +770,20 @@ impl<'a> Cx<'a> {
             );
         }
     }
-    fn leaving(&mut self, s: next::Stmt, span: Span) -> TExpr {
+    fn leaving(&mut self, s: next::Stmt, want: Option<&Ty>, span: Span) -> TExpr {
         let mut out = Vec::new();
         self.stmt(&s, &mut out);
+        let ty = self.never(want);
         TExpr {
             kind: TK::Block(out, None),
-            ty: Ty::Unit,
+            ty,
             span,
         }
+    }
+    /// The type of an expression that never gives a value: the one it is wanted at, else one
+    /// its uses solve.
+    fn never(&mut self, want: Option<&Ty>) -> Ty {
+        want.cloned().unwrap_or_else(|| self.new_ty())
     }
     fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
         let kind = cpl_next_decls::kind_name(e);
@@ -1407,8 +1415,9 @@ fn gives_none(b: &next::ArmBody, is_none: &dyn Fn(&next::NameRef) -> bool) -> bo
     }
 }
 
-/// The `@role(todo)` fn read as a value: it traps where it is reached and gives no value (R01.6.7).
-fn todo_trap(span: Span) -> TExpr {
+/// The `@role(todo)` fn read as a value: it traps where it is reached and gives no value
+/// (R01.6.7), so it has the never type, `ty`.
+fn todo_trap(span: Span, ty: Ty) -> TExpr {
     let never = TExpr {
         kind: TK::Bool(false),
         ty: Ty::Bool,
@@ -1417,7 +1426,7 @@ fn todo_trap(span: Span) -> TExpr {
     let trap = TStmt::Assert(never, "`todo` reached".into(), span, CheckKind::Todo);
     TExpr {
         kind: TK::Block(vec![trap], None),
-        ty: Ty::Unit,
+        ty,
         span,
     }
 }

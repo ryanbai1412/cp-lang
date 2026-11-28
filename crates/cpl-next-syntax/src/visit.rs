@@ -1,7 +1,7 @@
 //! Questions about everything under a node, answered by filtering its descendants: the
 //! lossless tree needs no walker. The old pipeline's `cpl_syntax::visit` stays frozen with it.
 
-use crate::ast::{AstNode, Expr, ForStmt, Pattern, WhileStmt};
+use crate::ast::{AstNode, BinExpr, Expr, ForStmt, Pattern, WhileStmt};
 use crate::fall_through::written_span;
 use crate::file::NodeKind;
 use crate::token::TokenKind;
@@ -57,7 +57,12 @@ pub fn leaves_from_parts(root: &SyntaxNode) -> Vec<(Span, &'static str)> {
         .filter(|n| {
             matches!(
                 n.kind(),
-                NodeKind::IfExpr | NodeKind::MatchExpr | NodeKind::BlockExpr
+                NodeKind::IfExpr
+                    | NodeKind::MatchExpr
+                    | NodeKind::BlockExpr
+                    | NodeKind::ReturnStmt
+                    | NodeKind::BreakStmt
+                    | NodeKind::ContinueStmt
             )
         })
         .filter(|n| !whole(n));
@@ -78,9 +83,9 @@ pub fn leaves_from_parts(root: &SyntaxNode) -> Vec<(Span, &'static str)> {
     out
 }
 
-/// Whether `if`, `match` or block `n` is a statement's whole value: a `let`'s (with no `else`),
-/// an assignment's, a returned one, a block's own line, a fn's or lambda's body, or an arm of a
-/// whole one.
+/// Whether `if`, `match`, block or leave `n` is a statement's whole value: a `let`'s (with no
+/// `else`), an assignment's, a returned one, a block's own line, a fn's or lambda's body, or an
+/// arm of a whole one, a whole `??`'s right side included.
 fn whole(n: &SyntaxNode) -> bool {
     let mut n = n.clone();
     let Some(mut up) = n.parent() else {
@@ -93,8 +98,10 @@ fn whole(n: &SyntaxNode) -> bool {
     }
     match up.kind() {
         NodeKind::LetStmt => !up.children().any(|c| c.kind() == NodeKind::ElseClause),
-        // A block's own line: an `if` or `match` written as a statement.
+        // A block's own line, or a top-level one: an `if`, `match` or leave written as a statement.
         NodeKind::Block
+        | NodeKind::Item
+        | NodeKind::File
         | NodeKind::ExprStmt
         | NodeKind::AssignStmt
         | NodeKind::ReturnStmt
@@ -102,6 +109,15 @@ fn whole(n: &SyntaxNode) -> bool {
         | NodeKind::LambdaExpr => true,
         // An `if`'s branch; a `match`'s own child is what it matches, a part.
         NodeKind::IfExpr => whole(&up),
+        NodeKind::BinExpr => {
+            let b = BinExpr::cast(up.clone());
+            let coalesce = b
+                .as_ref()
+                .and_then(|b| b.op())
+                .is_some_and(|t| t.kind() == TokenKind::QuestionQuestion);
+            let rhs = b.and_then(|b| b.rhs()).is_some_and(|r| *r.syntax() == n);
+            coalesce && rhs && whole(&up)
+        }
         // An arm, of an `if` or `match` value or of a statement (`let .. else:`, an `if` line).
         NodeKind::ElifClause | NodeKind::ElseClause | NodeKind::MatchArm => match up.parent() {
             Some(of) if matches!(of.kind(), NodeKind::IfExpr | NodeKind::MatchExpr) => whole(&of),

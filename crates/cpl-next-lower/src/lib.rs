@@ -974,11 +974,12 @@ impl Lw<'_> {
                     mk(EK::Unit)
                 } else {
                     let t = self.temp(ty.clone());
-                    // A branch of no value in an `if` of one leaves, so it has nothing to store.
-                    if a.ty != Ty::Unit {
+                    // A branch of no value in an `if` of one leaves, as does one whose statements
+                    // end, so it has nothing to store.
+                    if a.ty != Ty::Unit && !ends(&sa) {
                         sa.push(Stmt::Assign(Place::Local(t), va));
                     }
-                    if b.ty != Ty::Unit {
+                    if b.ty != Ty::Unit && !ends(&sb) {
                         sb.push(Stmt::Assign(Place::Local(t), vb));
                     }
                     out.push(Stmt::If(cv, sa, sb));
@@ -1216,6 +1217,10 @@ impl Lw<'_> {
             TStmt::Let(v, e) => {
                 let val = self.expr(e, out);
                 let place = self.bind(*v);
+                // A value that never comes (`let x: Int = todo`) leaves nothing to store.
+                if ends(out) {
+                    return;
+                }
                 match place.clone() {
                     Place::Local(l) => out.push(Stmt::Let(l, val)),
                     p => out.push(Stmt::Assign(p, val)),
@@ -1226,6 +1231,9 @@ impl Lw<'_> {
                 let val = self.expr(e, out);
                 let val = self.spill(val, out);
                 let place = self.place(p, out);
+                if ends(out) {
+                    return;
+                }
                 out.push(Stmt::Assign(place.clone(), val));
                 held(&e.ty, place, out);
             }
@@ -1323,7 +1331,9 @@ impl Lw<'_> {
                     let v = returned(&mut self.locals, &self.ret, v, out);
                     self.spill(v, out)
                 });
-                out.push(Stmt::Return(v));
+                if !ends(out) {
+                    out.push(Stmt::Return(v));
+                }
             }
             TStmt::Assert(c, msg, span, kind) => {
                 let cv = self.expr(c, out);
