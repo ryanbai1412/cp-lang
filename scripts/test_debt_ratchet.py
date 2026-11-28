@@ -2880,7 +2880,7 @@ class DebtRatchetTest(unittest.TestCase):
             src = root / "crates/cpl-next-decls/src"
             src.mkdir(parents=True)
             text = (
-                "pub struct Whole {\n    doms: Vec<Dom>,\n}\n"
+                "pub struct Whole {\n    doms: Vec<Dom>,\n    byid: HashMap<DomId, Vec<Dom>>,\n}\n"
                 "impl Whole {\n"
                 "    pub fn dom(&self, d: DomId) -> &Dom {\n        &self.doms[d.0]\n    }\n"
                 "    pub fn scan(&self, d: DomId) -> &Dom {\n        self.doms.iter().find(|x| x.id == d).unwrap()\n    }\n"
@@ -2913,6 +2913,40 @@ class DebtRatchetTest(unittest.TestCase):
     def test_whole_program_inputs_count_a_view_impl_with_a_loop(self) -> None:
         got = self._view_impl_counted("for x in &self.whole.doms { if x.id == d { return x; } } self.whole.dom(d)")
         self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_pass_a_view_impl_looking_its_key_up_in_a_map(self) -> None:
+        got = self._view_impl_counted("self.whole.byid.get(&d).map(Vec::as_slice).unwrap_or_default()")
+        self.assertEqual(got, [self.at("whole: &'a Whole")])
+
+    def test_whole_program_inputs_count_a_view_impl_answering_without_its_key(self) -> None:
+        got = self._view_impl_counted("&self.whole.doms")
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_count_a_view_impl_searching_a_vector(self) -> None:
+        got = self._view_impl_counted("self.whole.doms.contains(&d)")
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_count_a_view_impl_searching_inside_a_closure(self) -> None:
+        got = self._view_impl_counted("self.whole.byid.get(&d).map_or(false, |v| v.contains(&d))")
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_count_a_whole_values_own_view_method_that_scans(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-decls/src"
+            src.mkdir(parents=True)
+            text = (
+                "pub struct Decls {\n    fns: Vec<FnDecl>,\n    tagged: HashMap<FnId, u8>,\n}\n"
+                "impl Decls {\n    fn marked_fns(&self, d: u8) -> Vec<FnId> {\n        self.fns.iter().map(|f| f.id).collect()\n    }\n}\n"
+                "pub trait Marks {\n    fn marked(&self, f: FnId, d: u8) -> bool;\n    fn tag(&self, f: FnId) -> Option<&u8>;\n}\n"
+                "impl Marks for Decls {\n"
+                "    fn marked(&self, f: FnId, d: u8) -> bool {\n        Decls::marked_fns(self, d).contains(&f)\n    }\n"
+                "    fn tag(&self, f: FnId) -> Option<&u8> {\n        self.tagged.get(&f)\n    }\n"
+                "}\n"
+            )
+            (src / "lib.rs").write_text(text)
+            line = [i for i, l in enumerate(text.splitlines(), 1) if "fn marked(&self, f: FnId, d: u8) -> bool {" in l][0]
+            self.assertEqual(dr.next_whole_program_inputs(root), [f"crates/cpl-next-decls/src/lib.rs:{line}"])
 
     def test_decls_const_op_arms_count_operator_arms_not_literal_kinds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

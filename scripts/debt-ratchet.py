@@ -1522,6 +1522,11 @@ NEXT_TRAIT_IMPL_RE = re.compile(r"^\s*impl\b(?:\s*<[^{]*?>)?\s+(?:\w+::)*(\w+)(?
 NEXT_KEYED_LOOKUPS = frozenset({"get", "contains", "contains_key"})
 NEXT_KEYED_ADAPTERS = frozenset({"copied", "cloned", "map", "map_or", "as_ref", "as_deref", "as_slice",
                                  "unwrap_or", "unwrap_or_default", "is_some", "is_none"})
+# The receivers a key may be looked up in: a map or set by the key, a vector or slice by its id.
+NEXT_KEYED_TABLES = frozenset({"HashMap", "BTreeMap", "HashSet", "BTreeSet"})
+NEXT_KEYED_VECTORS = frozenset({"Vec", "[]"})
+# Types that hold the one value they wrap, so a field's container is the type inside them.
+NEXT_KEYED_WRAPPERS = frozenset({"Arc", "Rc", "Box"})
 NEXT_SCAN_RE = re.compile(r"\b(?:for|while|loop)\b|\.(?:iter|iter_mut|into_iter|values|values_mut|keys|drain)\s*\(|\bbatch\s*\(")
 
 
@@ -1534,50 +1539,91 @@ def _keyed_reads(files: dict[str, list[str]], structs: list, impls: list, types:
     A loop, an `iter`/`values`/`keys`, a `batch()`-style fill, a free fn call, a call to a counted
     method (a holder's own self-method), or an answer naming checker `Msg`s (link's relay of
     checker output, review-20) is a read of the whole."""
-    fields: dict[str, dict[str, str]] = {}
+    # Each struct's fields, as the type names in each field's type, outermost first (`[]` for a
+    # slice), wrappers left out: indexing a field steps to the next name.
+    fields: dict[str, dict[str, list[str]]] = {}
     for name, rel, i, j in structs:
         for line in files[rel][i + 1:j + 1]:
             if m := re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*(.+?),?\s*$", line.split("//")[0]):
-                ty = re.findall(r"\b[A-Z]\w*", m.group(2))
+                ty = ["[]"] * bool(re.match(r"&?(?:'\w+\s+)?(?:mut\s+)?\[", m.group(2)))
+                ty += [t for t in re.findall(r"\b[A-Z]\w*", m.group(2)) if t not in NEXT_KEYED_WRAPPERS]
                 if ty:
-                    fields.setdefault(name, {})[m.group(1)] = ty[0]
+                    fields.setdefault(name, {})[m.group(1)] = ty
+    # Inherent methods first: a trait method calling its type's own method of the same name
+    # calls the inherent one, as Rust resolves it.
     methods: dict[tuple[str, str], tuple[str, int]] = {}
-    for name, rel, i, j in impls:
-        if re.match(NEXT_TRAIT_IMPL_RE, files[rel][i]):
-            continue
-        for k in range(i + 1, j + 1):
-            if m := re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)", files[rel][k]):
-                methods.setdefault((name, m.group(1)), (rel, k))
+    for trait in (False, True):
+        for name, rel, i, j in impls:
+            if bool(re.match(NEXT_TRAIT_IMPL_RE, files[rel][i])) != trait:
+                continue
+            for k in range(i + 1, j + 1):
+                if m := re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)", files[rel][k]):
+                    methods.setdefault((name, m.group(1)), (rel, k))
+    def resolve(owner: str, chain: str) -> list[str]:
+        ty = [owner]
+        for seg in re.findall(r"\.\w+|\[[^\[\]]*\]", chain):
+            ty = ty[1:] if seg[0] == "[" else fields.get(ty[0] if ty else "", {}).get(seg[1:], [])
+        return ty
     def keyed(rel: str, k: int, owner: str, seen: frozenset) -> bool:
         if (rel, k) in seen:
             return True
         lines = files[rel]
         text = " ".join(l.split("//")[0] for l in lines[k:_block(lines, k) + 1])
         head, _, body = text.partition("{")
+        # A call chain split over lines reads as one: `self.structs[s.0]\n.shaped`.
+        body = re.sub(r"\s+\.(?=\w)", ".", body)
         ret = head.split("->", 1)[1] if "->" in head else ""
         if re.search(r"\bMsg\b", ret) or NEXT_SCAN_RE.search(body):
             return False
         params = set(re.findall(r"(\w+)\s*:(?!:)", head.split("->")[0][head.find("(") + 1:]))
-        for ix in re.findall(r"\[([^\[\]]*)\]", body):
-            if ix.strip() and not re.fullmatch(r"\s*(\w+)(?:\.0)?\s*", ix) or ix.strip().split(".")[0] not in params | {""}:
+        for ix in re.findall(r"\bself(?:\.\w+|\[[^\[\]]*\])*\[([^\[\]]*)\]", body):
+            if ix.strip() and not re.fullmatch(r"\s*(\w+)(?:\.0)?(?:\s+as\s+usize)?\s*", ix) or ix.strip().split(".")[0] not in params | {""}:
+                return False
+        # A field is reached only to look its key up or to call a method on it: returning or
+        # passing one whole (`&self.whole.all_fns`) reads all of it.
+        for use in re.finditer(r"\bself((?:\.\w+|\[[^\[\]]*\])+)\s*(\S?)", body):
+            ty = resolve(owner, use.group(1))[:1]
+            whole = set(ty) & (NEXT_KEYED_TABLES | NEXT_KEYED_VECTORS | set(types) | holders)
+            called = use.group(2) == ")" and body[use.end():].startswith(".")
+            if whole and not called and (not use.group(2) or use.group(2) not in "(["):
                 return False
         for call in re.finditer(r"(\.)?\b([a-z_]\w*)\s*\(", body):
             name = call.group(2)
-            chain = re.search(r"\bself((?:\.\w+)*)\.$", body[:call.start(2)])
+            chain = re.search(r"\bself((?:\.\w+|\[[^\[\]]*\])*)\)?\.$", body[:call.start(2)])
+            # `Type::method(self, ..)` calls the method on `self`.
+            if not chain and re.search(r"\b[A-Z]\w*::$", body[:call.start(2)]) \
+                    and re.match(r"\s*self\b", body[call.end():]):
+                chain = re.match(r"()", "")
             if not chain:
-                if call.group(1) and name in NEXT_KEYED_ADAPTERS | NEXT_KEYED_LOOKUPS:
+                # Only the one answer is adapted; a lookup off `self` (`|v| v.contains(&f)`)
+                # searches a value the key did not pick out.
+                if call.group(1) and name in NEXT_KEYED_ADAPTERS:
                     continue
                 return False
-            ty = owner
-            for f in [x for x in chain.group(1).split(".") if x]:
-                ty = fields.get(ty, {}).get(f, "")
+            ty = (resolve(owner, chain.group(1)) or [""])[0]
             if (ty, name) in methods:
-                if ty in holders:
+                # A whole-program value's own method is that value, followed like a field's.
+                if ty in holders and ty not in types:
                     return False
                 if not keyed(*methods[(ty, name)], ty, seen | {(rel, k)}):
                     return False
             elif name not in NEXT_KEYED_LOOKUPS or ty == owner:
                 return False
+            else:
+                depth, end = 0, call.end() - 1
+                while end < len(body):
+                    depth += {"(": 1, ")": -1}.get(body[end], 0)
+                    if depth == 0:
+                        break
+                    end += 1
+                args = body[call.end():end]
+                # The key reaches the lookup, in a map or set, or by its id in a vector (`get`).
+                if not set(re.findall(r"\w+", args)) & params:
+                    return False
+                if ty not in NEXT_KEYED_TABLES and not (
+                        name == "get" and ty in NEXT_KEYED_VECTORS
+                        and re.fullmatch(r"\s*(\w+)(?:\.0)?(?:\s+as\s+usize)?\s*", args)):
+                    return False
         return True
     return keyed
 
@@ -1681,6 +1727,14 @@ def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool 
     held = sorted(set(types) | set(holders))
     keyed = _keyed_reads(files, structs, impls, types, set(holders))
     for name, rel, i, j in impls:
+        # A whole-program value answering a view trait is that view's code too: a method of it
+        # that scans counts, though the value's other methods are the value itself (review-22 N3).
+        view = re.match(NEXT_TRAIT_IMPL_RE, files[rel][i])
+        if name in types and view and passing.get(view.group(1)):
+            out |= {(rel, k) for k in range(i + 1, j + 1)
+                    if NEXT_FN_RE.match(files[rel][k]) and re.search(r"\bself\b", files[rel][k])
+                    and not keyed(rel, k, name, frozenset())}
+            continue
         # A builder returning its own struct with one more plain setting reads nothing.
         handed = re.compile(r"\b(?:%s)\b" % "|".join(t for t in held if t != name))
         # An impl is of the struct its own crate defines under that name.
