@@ -70,7 +70,31 @@ impl<'a> Cx<'a> {
                 });
             }
             _ => {
-                let place = self.assign_place(target);
+                // `s[i].cnt = v`: `cnt` is written in the cell `s`'s `IndexedMut` lends.
+                let lent = super::index::cell_path(target).and_then(|(ix, n)| {
+                    let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+                    let probe = self.expr_as_typed(target, None);
+                    self.errors.truncate(seen);
+                    self.b.obligations.truncate(owed);
+                    Some((ix, super::index::lent_fields(&probe, n)?))
+                });
+                if let Some((ix, fields)) = lent {
+                    let Some((root, mut keys)) = self.hoist_indices(&ix, out) else {
+                        return;
+                    };
+                    keys.push(super::index::Level {
+                        fields,
+                        keys: Vec::new(),
+                    });
+                    let target = target.clone();
+                    let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
+                        let place = cx.assign_place(&target, Some(cell));
+                        let s = step(cx, place);
+                        out.push(s)
+                    };
+                    return self.through_cell(root, keys, span, out, Box::new(inner));
+                }
+                let place = self.assign_place(target, None);
                 let s = step(self, place);
                 out.push(s);
             }
@@ -197,7 +221,8 @@ impl<'a> Cx<'a> {
             return;
         };
         let fill = move |cx: &mut Self, c: TExpr, out: &mut Vec<TStmt>| {
-            let Some(k) = cx.level_key(&c.ty, last, span) else {
+            let c = super::index::on_fields(c, &last.fields);
+            let Some(k) = cx.level_key(&c.ty, last.keys, span) else {
                 return;
             };
             if !cx.keyed(&c.ty) {
@@ -412,9 +437,10 @@ impl<'a> Cx<'a> {
         self.field_tys(&s.ty)?.1.get(i).cloned()
     }
     /// The place an assignment writes, after checking that it may be written.
-    pub(super) fn assign_place(&mut self, target: &next::Expr) -> TExpr {
+    /// `lent` is the place when a cell it is in is already lent.
+    pub(super) fn assign_place(&mut self, target: &next::Expr, lent: Option<TExpr>) -> TExpr {
         let span = self.at(target);
-        let place = self.place(target);
+        let place = lent.unwrap_or_else(|| self.place(target));
         // A place that is the error was said where it was made.
         if self.is_error(&place.ty) {
             return place;
