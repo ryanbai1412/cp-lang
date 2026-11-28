@@ -9657,3 +9657,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 702. (reserved, B: B: gen is ordinary std: Random by type, Gen by value)
 
 ## 703. (reserved, F: the C++ and the engine charge every call, an inlined one too, from one Layouts cost)
+
+## 704. (reserved, E: a bare call to a trait member picks its candidate as a method call does)
