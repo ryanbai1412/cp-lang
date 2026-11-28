@@ -214,3 +214,17 @@ old = 126
 new = 133
 sha = "08dbaa42d"
 why = "the stack charge for every call in cpl-next's C++ runtime, after bba3523dd's Int-token row took it 143 -> 126 (F; coordinator-signed in 08dbaa42d's body 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:name"
+old = 6952
+new = 6953
+patch_id = "f4eaee38c50c514a58c9b1300520a61075a0a3e9"
+why = "frozen checker leaves `v` Unknown in a comprehension `is ... and` chain (core-01/comprehension-is-binds-in-its-and-chain.cp 5:47), exposed by 3f2787eb1's R10.3.7 case fix, no new code; no frozen fix, the old pipeline is deleted at the switch (coordinator 12:48 11-28)"
+
+[[raise]]
+counter = "silent_unknowns"
+old = 16023
+new = 16024
+patch_id = "f4eaee38c50c514a58c9b1300520a61075a0a3e9"
+why = "the same `v` at core-01/comprehension-is-binds-in-its-and-chain.cp 5:47 as cause:name 6952 -> 6953, in the debt ratchet's total (coordinator 12:48 11-28)"
