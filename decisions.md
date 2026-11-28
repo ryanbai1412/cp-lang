@@ -9659,3 +9659,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 703. (reserved, F: the C++ and the engine charge every call, an inlined one too, from one Layouts cost)
 
 ## 704. (reserved, E: a bare call to a trait member picks its candidate as a method call does)
+
+## 705. (reserved, E: an impl member may add trailing defaulted named params)
