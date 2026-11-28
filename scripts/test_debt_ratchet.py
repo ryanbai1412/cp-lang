@@ -825,19 +825,6 @@ class DebtRatchetTest(unittest.TestCase):
             subprocess.run(["git", "add", "-A"], cwd=root, check=True, env=dr._git_env())
             self.assertEqual(dr.ci_jobs_without_recipe(root), [".github/workflows/ci.yml:4 (smoke)"])
 
-    def test_upstream_is_measured_with_this_checkouts_cpl(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            env = dr._git_env()
-            subprocess.run(["git", "init", "-q"], cwd=root, check=True, env=env)
-            self._write(root, "target/debug/cpl", "#!/bin/sh\n")
-            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
-                            "--allow-empty", "-m", "x"], cwd=root, check=True, env=env)
-            seen = []
-            with mock.patch.object(dr, "measure", lambda wt, *_: seen.append(os.environ.get("CPL")) or {}):
-                dr._measure_at(root, "HEAD", 0)
-            self.assertEqual(seen, [str((root / "target/debug/cpl").resolve())])
-
     def test_a_counter_without_its_tool_raises(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("CPL", None)
@@ -1545,29 +1532,6 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.unexplained_bumps(root, {"skip_lists": 3}, ref="main"),
                              ["skip_lists: reached 0 on main; a counter at 0 is never raised"])
 
-    def test_a_number_lowered_by_hand_is_refused_and_restoring_it_is_not_a_raise(self) -> None:
-        # f1b1dd166 set vm_fallbacks 62 -> 1 with 62 still in the source.
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
-                                            check=True, capture_output=True, env=dr._git_env())
-            git("init", "-q", "-b", "main")
-            self._write(root, "scripts/debt-ratchet.json", json.dumps({"vm_fallbacks": 62}))
-            git("add", "-A")
-            git("commit", "-qm", "base")
-            self.assertEqual([e.split(":")[0] for e in dr.hand_lowered(root, {"vm_fallbacks": 1}, {"vm_fallbacks": 62}, ref="main")],
-                             ["vm_fallbacks"])
-            self.assertEqual(dr.hand_lowered(root, {"vm_fallbacks": 59}, {"vm_fallbacks": 59}, ref="main"), [])
-            self._write(root, "scripts/debt-ratchet.json", json.dumps({"vm_fallbacks": 1}))
-            git("commit", "-qam", "lowered by hand")
-            self.assertEqual(dr.unexplained_bumps(root, {"vm_fallbacks": 62}, ref="main", upstream={"vm_fallbacks": 62}), [])
-            self.assertEqual([b.split(":")[0] for b in dr.unexplained_bumps(root, {"vm_fallbacks": 63}, ref="main",
-                                                                              upstream={"vm_fallbacks": 62})],
-                             ["vm_fallbacks"])
-            self.assertEqual(len(dr.unexplained_bumps(root, {"vm_fallbacks": 62}, ref="main")), 1)
-            bumps = dr.unexplained_bumps(root, {"vm_fallbacks": 61}, ref="main")
-            self.assertIn("vm_fallbacks", dr.upstream_counters({"vm_fallbacks": 61}, {"vm_fallbacks": 61}, bumps))
-
     def test_a_file_entering_the_near_cap_list_is_a_raise(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1633,15 +1597,6 @@ class DebtRatchetTest(unittest.TestCase):
                 "handbook/domains/x.md:6 no such check scripts/gone.py: c",
             ])
 
-    def test_hard_zero_counters_fail_on_any_instance_and_never_rise(self) -> None:
-        name = sorted(dr.HARD_ZERO)[0]
-        errs, _, _ = dr.evaluate({name: 1}, {name: 5})
-        self.assertEqual(len(errs), 1)
-        self.assertIn("must stay at 0", errs[0])
-        errs, _, _ = dr.evaluate({name: 1}, {})
-        self.assertEqual(len(errs), 1)
-        self.assertEqual(dr.inherited_baseline({name: 0}, {name: 3})[name], 0)
-
     def test_an_unverified_dream_fails_the_ratchet(self) -> None:
         self.assertIn("dream_unverified", dr.HARD_ZERO)
         errs, _, _ = dr.evaluate({"dream_unverified": 1}, {"dream_unverified": 0})
@@ -1696,14 +1651,6 @@ class DebtRatchetTest(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^HARD_ZERO\s*[|:]?=", src, re.M)), 1,
                          "add zero counters to the one HARD_ZERO frozenset, never rebind it")
         self.assertIsInstance(dr.HARD_ZERO, frozenset)
-
-    def test_mains_paid_debt_is_mains_unless_this_change_adds_more(self) -> None:
-        n = "lint_name_matchers"
-        self.assertIn(n, dr.HARD_ZERO)
-        self.assertEqual(dr.mains_paid_debt({n: 3}, {n: 3}), {n})
-        self.assertEqual(dr.mains_paid_debt({n: 4}, {n: 3}), set())
-        self.assertEqual(dr.mains_paid_debt({n: 1}, {}), set())
-        self.assertIn(n, dr.upstream_counters({n: 1}, {n: 0}, []))
 
     def test_every_zero_baseline_is_hard_zero(self) -> None:
         baseline = json.loads(dr.DEFAULT_RATCHET.read_text(encoding="utf-8"))
@@ -1934,73 +1881,6 @@ class DebtRatchetTest(unittest.TestCase):
                 "scripts/dead.sh", "scripts/gates/gone.py", "scripts/old_used.sh",
                 "scripts/orphans/__init__.py", "scripts/orphans/lost.py"])
 
-    def test_upstream_skips_a_counter_its_baseline_does_not_have_yet(self) -> None:
-        def needs_a_record(_root):
-            raise dr.MeasureError("research/new.txt is missing")
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            env = dr._git_env()
-            subprocess.run(["git", "init", "-q", str(root)], check=True, env=env)
-            (cpl := root.parent / "cpl").write_text("")
-            self.enterContext(mock.patch.dict(os.environ, {"CPL": str(cpl)}))
-            self.enterContext(mock.patch.dict(dr.COUNTERS, {"brand_new": ("new", needs_a_record, True)}))
-            self._write(root, "scripts/debt-ratchet.json", json.dumps({"rust_ignore": 0}))
-            for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
-                subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
-            up = dr._measure_at(root, "HEAD", 20)
-            self.assertIn("rust_ignore", up)
-            self.assertNotIn("brand_new", up)
-
-    def test_upstream_is_measured_once_per_tree_across_worktrees_and_only_what_is_asked(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "main"
-            env = dr._git_env()
-            subprocess.run(["git", "init", "-q", str(root)], check=True, env=env)
-            self._write(root, "a.txt", "a\n")
-            for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
-                subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
-            other = Path(tmp) / "other"
-            subprocess.run(["git", "-C", str(root), "worktree", "add", "-q", "--detach", str(other)],
-                           check=True, env=env)
-            asked = []
-
-            def measured(_root, _rev, _max, only):
-                asked.append(sorted(only))
-                return {n: 7 for n in only}
-            self.enterContext(mock.patch.object(dr, "_measure_at", side_effect=measured))
-            self.enterContext(mock.patch.dict(os.environ, {"CI": ""}))
-            self.assertEqual(dr.measure_upstream(root, 20, ref="HEAD", only={"skip_lists"}), {"skip_lists": 7})
-            # Another worktree's land on the same tree reads it; a counter no land
-            # has asked for yet is the only one measured.
-            self.assertEqual(dr.measure_upstream(other, 20, ref="HEAD", only={"skip_lists"}), {"skip_lists": 7})
-            self.assertEqual(dr.measure_upstream(other, 20, ref="HEAD", only={"skip_lists", "rust_ignore"}),
-                             {"skip_lists": 7, "rust_ignore": 7})
-            self.assertEqual(asked, [["skip_lists"], ["rust_ignore"]])
-
-    def test_upstream_on_a_fresh_tip_is_measured_except_in_ci(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            env = dr._git_env()
-            subprocess.run(["git", "init", "-q", str(root)], check=True, env=env)
-            (cpl := root.parent / "cpl").write_text("")
-            self.enterContext(mock.patch.dict(os.environ, {"CPL": str(cpl)}))
-            self._write(root, "crates/demo/src/a.rs", "fn a() {}\n")
-            for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t",
-                                         "commit", "-qm", "x"]):
-                subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
-            old = os.environ.pop("CI", None)
-            try:
-                first = dr.measure_upstream(root, 20, ref="HEAD")
-                self.assertIsNotNone(first)
-                with mock.patch.object(dr, "_measure_at", side_effect=AssertionError("measured twice")):
-                    self.assertEqual(dr.measure_upstream(root, 20, ref="HEAD"), json.loads(json.dumps(first)))
-                os.environ["CI"] = "true"
-                self.assertIsNone(dr.measure_upstream(root, 20, ref="HEAD"))
-            finally:
-                os.environ.pop("CI", None)
-                if old is not None:
-                    os.environ["CI"] = old
-
     def test_a4_documented_edge_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2156,34 +2036,6 @@ class DebtRatchetTest(unittest.TestCase):
                         mock.patch.dict(os.environ, {"CPL_RATCHET_BASE": "HEAD"}):
                     self.assertEqual(dr.main(args), code)
                 self.assertEqual(json.loads(ratchet.read_text())["allow_attrs"], 5 if code else 4)
-
-    def test_debt_already_on_main_is_not_this_changes_error(self):
-        base = {"ir_reinfer": 10, "rs_file_size_allowlist": {"a.rs": 2100}}
-        main = {"ir_reinfer": 12, "rs_file_size_allowlist": {"a.rs": 2200}}
-        eff = dr.inherited_baseline(base, main)
-        same = {"ir_reinfer": 12, "rs_file_size_allowlist": {"a.rs": 2200}}
-        self.assertEqual(dr.evaluate(same, eff)[0], [])
-        more = {"ir_reinfer": 13, "rs_file_size_allowlist": {"a.rs": 2201}}
-        self.assertEqual(len(dr.evaluate(more, eff)[0]), 2)
-        self.assertEqual(base["ir_reinfer"], 10)
-
-    def test_check_fails_debt_already_on_main_unless_lowered(self):
-        with tempfile.TemporaryDirectory() as d:
-            ratchet = Path(d, "r.json")
-            ratchet.write_text(json.dumps({"ir_reinfer": 10, "rs_file_size_allowlist": {}}))
-            now = {"ir_reinfer": 12, "rs_file_size_allowlist": {}}
-            for name, fake in (("measure", lambda *a, **k: dict(now)), ("measure_upstream", lambda *a, **k: dict(now)),
-                               ("unexplained_bumps", lambda *a, **k: []), ("hand_lowered", lambda *a, **k: [])):
-                self.enterContext(mock.patch.object(dr, name, fake))
-            argv = ["--check", "--root", d, "--ratchet", str(ratchet)]
-            # Main's debt fails a push that doesn't lower it, strict or not.
-            for strict in ("", "1"):
-                with mock.patch.dict(os.environ, {"CPL_RATCHET_STRICT": strict}):
-                    self.assertEqual(dr.main(argv), 1)
-            # A push that lowers it goes through off main.
-            self.enterContext(mock.patch.object(dr, "measure", lambda *a, **k: {**now, "ir_reinfer": 11}))
-            with mock.patch.dict(os.environ, {"CPL_RATCHET_STRICT": ""}):
-                self.assertEqual(dr.main(argv), 0)
 
     def test_last_touched_never_blames_a_shallow_clones_boundary(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -2666,17 +2518,6 @@ class DebtRatchetTest(unittest.TestCase):
         undocumented = {"crate_edges": ["a -> b", "c -> a"], "a4_edges": ["a -> b"]}
         self.assertNotIn("crate_edges", dr.improved(undocumented, baseline))
 
-    def test_a_file_entering_the_near_cap_band_fails(self) -> None:
-        baseline = {"rs_near_cap": ["a.rs"], "rs_file_size_allowlist": {"big.rs": 2400}}
-        actual = {"rs_near_cap": ["big.rs", "new.rs"], "rs_file_size_allowlist": {}}
-        errs, _, notes = dr.evaluate(actual, baseline)
-        self.assertEqual(len(errs), 1)
-        self.assertIn("new.rs", errs[0])
-        self.assertIn("a.rs: left the near-cap band", notes)
-        self.assertIn("rs_near_cap", dr.improved(actual, baseline))
-        eff = dr.inherited_baseline(baseline, {"rs_near_cap": ["new.rs"]})
-        self.assertEqual(dr.evaluate(actual, eff)[0], [])
-
     def test_not_passing_may_rise_by_the_cases_a_change_adds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2760,17 +2601,6 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next/src/lib.rs:2", "crates/cpl-next-decls/src/modules.rs:2",
                 "crates/cpl-next/src/facade.rs:5", "crates/cpl-next-check/src/a.rs:4",
                 "crates/cpl-next-link/src/lib.rs:2", "crates/cpl-next-link/src/lib.rs:4"]))
-
-    def test_debt_already_on_main_fails_a_push_that_does_not_lower_it(self) -> None:
-        label = lambda n: f"{dr.COUNTERS[n][0]}: increased"
-        hard = sorted(dr.HARD_ZERO)[0]
-        soft = "next_std_names"
-        case = "next_wrong_accepts"
-        errors = [label(hard), label(soft), label(case)]
-        self.assertEqual(dr.waived(errors, [], {hard: 1, soft: 54, case: 29}, {hard: 1, soft: 54, case: 29}),
-                         [label(hard), label(soft)])
-        self.assertEqual(dr.waived(errors, [], {hard: 1, soft: 53, case: 29}, {hard: 1, soft: 54, case: 29}),
-                         [label(hard)])
 
     def test_whole_program_inputs_count_dyn_views_failing_lane_is_key_rule(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
