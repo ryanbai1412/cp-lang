@@ -420,7 +420,12 @@ fn every_fixture_answers_as_its_snapshot_says() {
         }
         let want = fs::read_to_string(&expected).unwrap_or_default();
         if got != want {
-            wrong.push(format!("--- {}\n{got}", expected.display()));
+            // The row scripts/new_reds.py judges a red at the base by, one per fixture.
+            let name = expected.file_name().unwrap().to_string_lossy();
+            wrong.push(format!(
+                "cpl-finding: every_fixture_answers_as_its_snapshot_says {name} +1\n--- {}\n{got}",
+                expected.display()
+            ));
         }
     }
     assert!(
