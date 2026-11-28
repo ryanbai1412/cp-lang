@@ -1,0 +1,223 @@
+//! What a traced run's events carry: their sites, the user's writes, and each value as `write`
+//! shows it (contract 8).
+
+use super::*;
+
+/// Events name their statement by its fn and site, the same on the interpreter and the engine,
+/// and `At` lines two runs up by call path and visit, not by position in the stream.
+#[test]
+fn events_carry_sites_and_line_up_by_at() {
+    use cpl_next_ir::ir::EventKind;
+    use cpl_next_ir::run::{at, RunInput};
+    let src = "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
+total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let funcs = c.form(Form::Raw).1;
+    let (p, fs) = c.form(Form::Raw);
+    let (two, three) = (
+        cpl_next_interp::run(p, fs, RunInput::fixed("2")).expect("within the oracle\'s depth"),
+        cpl_next_interp::run(p, fs, RunInput::fixed("3")).expect("within the oracle\'s depth"),
+    );
+    assert_eq!(two.events, c.run("2").events);
+    let ats = |o: &Outcome| at(&o.events, funcs);
+    let (a2, a3) = (ats(&two), ats(&three));
+    assert!(
+        a3.starts_with(&a2[..a2.len() - 1]),
+        "a longer run shares the shorter one's start"
+    );
+    let adds: Vec<_> = (two.events.iter().zip(&a2))
+        .filter(|(e, _)| e.kind == EventKind::Enter && funcs[e.func as usize].name == "add")
+        .map(|(_, a)| a)
+        .collect();
+    assert_eq!(adds.len(), 2);
+    assert_ne!(
+        adds[0].call, adds[1].call,
+        "each call of `bump` is its own call path"
+    );
+    assert_eq!((adds[0].nth, adds[0].site.item.name.as_ref()), (0, "add"));
+    let writes = (two.events.iter().zip(&a2)).filter(
+        |(e, _)| matches!(&e.kind, EventKind::Write { shown, .. } if shown.as_ref() == "total"),
+    );
+    let sites: Vec<_> = writes.map(|(_, a)| a.site.clone()).collect();
+    assert_eq!(sites.len(), 3);
+    assert_eq!(
+        sites[1], sites[2],
+        "both writes in `bump` are one statement"
+    );
+    assert_ne!(sites[0], sites[1]);
+}
+
+/// A trace shows the writes the user's file makes to its top-level bindings, and none of
+/// std's, though std's are set in the same top level.
+#[test]
+fn a_trace_shows_only_the_users_writes() {
+    use cpl_next_ir::ir::EventKind;
+    let src = "var t = 1\nt = t + 1\nprint(t)\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let o = c.run("");
+    let written: Vec<_> = (o.events.iter())
+        .filter_map(|e| match &e.kind {
+            EventKind::Write { shown, .. } => Some(format!("{shown} {}", e.vals.join(" "))),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(written, ["t 1", "t 2"]);
+}
+
+/// An event shows a `Bool` and a `?T`, which are not `Show` (R10.3), through std's other trace
+/// fns: `true` or `false`, and `none` or the value held (Rtrace.7), alike on the interpreter,
+/// the engine and the C++.
+/// Two `@role(trace)` fns whose parameters take one type are E0202: an event's value has one
+/// text (§11.6).
+#[test]
+fn two_trace_fns_taking_one_type_are_said() {
+    let src =
+        "@role(trace)\nfn mine(x: Bool) uses io = write(\"b\")\nvar b = false\nprint(yes(b))\n";
+    let got = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    );
+    let said: Vec<_> = (got.err().expect("rejected").iter())
+        .map(|d| d.code())
+        .collect();
+    assert_eq!(said, [Some("E0202")]);
+}
+
+#[test]
+fn an_event_shows_a_bool_and_an_option() {
+    let src = "var b = false\nb = true\nvar o: ?Int = None\no = Some(3)\nprint(yes(b), o ?? 0)\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let want = [["false"], ["true"], ["none"], ["3"]];
+    for o in [raw(&c), c.run("")] {
+        assert_eq!(o.output, "YES 3\n");
+        assert_eq!(
+            o.events.iter().map(|e| e.vals.clone()).collect::<Vec<_>>(),
+            want
+        );
+    }
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "YES 3\n");
+    assert_eq!(
+        String::from_utf8_lossy(&ran.stderr),
+        "ev set b false\nev set b true\nev set o none\nev set o 3\n"
+    );
+}
+
+/// An event shows a `HashMap` and a `HashSet`, which are not `Show` (R10.3.8), through std.hash's
+/// trace fns: as a `Map` and a `Set` write, in table order (Rtrace.7), alike on the interpreter,
+/// the engine and the C++.
+#[test]
+fn an_event_shows_a_hash_map_and_set() {
+    let src = "var h = HashMap([(1, 10), (2, 20)])\nvar s = HashSet([3, 4])\nprint(h.len, s.len)\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let want = [["1 10\n2 20"], ["3 4"]];
+    for o in [raw(&c), c.run("")] {
+        assert_eq!(o.output, "2 2\n");
+        assert_eq!(
+            o.events.iter().map(|e| e.vals.clone()).collect::<Vec<_>>(),
+            want
+        );
+    }
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "2 2\n");
+    assert_eq!(
+        String::from_utf8_lossy(&ran.stderr),
+        "ev set h 1 10\n2 20\nev set s 3 4\n"
+    );
+}
+
+/// An event shows a value as `write` gives it, through std's `traced`: a struct by its own
+/// `Show`, a list by std's, and a `Bool`, which is not `Show` (R10.3), by `traced_bool`. The `Show`
+/// it runs places no events, alike on the interpreter, the engine and the C++.
+#[test]
+fn an_event_shows_a_value_as_write_does() {
+    use cpl_next_ir::ir::EventKind;
+    let src = "struct P:\n    x: Int\nimpl Show for P:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        \
+out.push('P')\nvar best = [1, 2]\nfn f(n: Int, p: P, ok: Bool) -> List<Int>:\n    \
+return [n, p.x]\nbest = f(3, P(x: 4), true)\nprint(best.len)\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let shown = |o: &Outcome| -> Vec<String> {
+        (o.events.iter())
+            .map(|e| match &e.kind {
+                EventKind::Enter => format!("enter {:?}", e.vals),
+                EventKind::Exit => format!("exit {:?}", e.vals),
+                EventKind::Write { shown, .. } => format!("set {shown} {:?}", e.vals),
+            })
+            .collect()
+    };
+    let want = [
+        r#"set best ["1 2"]"#,
+        r#"enter ["3", "P", "true"]"#,
+        r#"exit ["3 4"]"#,
+        r#"set best ["3 4"]"#,
+    ];
+    for o in [raw(&c), c.run("")] {
+        assert_eq!(o.output, "2\n");
+        assert_eq!(shown(&o), want);
+    }
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "2\n");
+    assert_eq!(
+        String::from_utf8_lossy(&ran.stderr),
+        "ev set best 1 2\nev enter f 3 P true\nev exit f 3 4\nev set best 3 4\n"
+    );
+}
