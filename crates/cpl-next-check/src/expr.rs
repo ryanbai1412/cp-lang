@@ -7,6 +7,7 @@ use super::variants::int_conversion;
 use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_syntax::grammar::Contextual;
 use cpl_next_syntax::literal::{self, FmtKind};
 use cpl_next_syntax::ops::Kind;
 use cpl_next_syntax::TokenKind;
@@ -165,7 +166,7 @@ impl<'a> Cx<'a> {
         if self.is_error(&w.ty) {
             return Self::error_node(span);
         }
-        let Some(found) = self.operator_trait("by", true, &w.ty) else {
+        let Some(found) = self.operator_trait(Contextual::By.text(), true, &w.ty) else {
             self.err(span, Unbuilt::ByOnWalk);
             return Self::error_node(span);
         };
