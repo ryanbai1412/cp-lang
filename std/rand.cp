@@ -8,8 +8,10 @@ use std.seq.{IndexedMut, Perm, Positional, swap_idx}
 
 /// A type `gen<T>(..)` draws: `gen<T>(args)` is `T.gen(args)`, so a user type with `impl Random`
 /// is drawn like a std one, and an impl may take named options (R06.4.3). A `gen()` with no type
-/// draws the type its value goes to: `let x: 1..=9 = gen()`.
+/// draws the type its value goes to: `let x: 1..=9 = gen()`. A struct, record or tuple with no
+/// impl of its own draws each field in declaration order (decision 709).
 @role(random)
+@derive
 pub trait Random:
     /// A value of `Self` drawn from the program's `rand` stream, within its contract.
     fn gen() -> Self
@@ -31,25 +33,6 @@ impl Random for _..=_:
     fn gen() -> Self = drawn<Self>()
 
 fn drawn<D: Domain>() -> D = D.nth(rand(0, D.count - 1))
-
-/// `gen<(A, B)>()`: each item drawn by its own type, in order.
-impl<A: Random, B: Random> Random for (A, B):
-    fn gen() -> (A, B):
-        let a = A.gen()
-        (a, B.gen())
-
-impl<A: Random, B: Random, C: Random> Random for (A, B, C):
-    fn gen() -> (A, B, C):
-        let a = A.gen()
-        let b = B.gen()
-        (a, b, C.gen())
-
-impl<A: Random, B: Random, C: Random, E: Random> Random for (A, B, C, E):
-    fn gen() -> (A, B, C, E):
-        let a = A.gen()
-        let b = B.gen()
-        let c = C.gen()
-        (a, b, c, E.gen())
 
 /// `gen<[V]1..=9>()`: one draw of `E` per key, in `D`'s walk order.
 impl<D: Domain, E: Random> Random for [D]E:

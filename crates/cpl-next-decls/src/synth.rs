@@ -5,7 +5,7 @@ use crate::decls::forms::{
     AttrForm, BodyForm, FnForm, Form, ImplForm, ParamForm, TraitForm, TyForm,
 };
 use crate::decls::literal_int;
-use crate::decls::{form_fills, Role};
+use crate::decls::{form_fills, ModId, Role};
 use crate::diag::Msg;
 use crate::sym::Sym;
 use cpl_next_ir::ids::ItemId;
@@ -128,7 +128,7 @@ pub(crate) enum Derivable {
 /// `Clone` cloning each field (R05.2.2).
 pub(crate) fn module_derived(
     items: &[(ItemId, Form)],
-    each: &[(Sym, Derivable)],
+    each: &[(Sym, ModId, Derivable)],
     cmp: &[(Sym, Sym, bool)],
     syms: &mut crate::sym::Syms,
 ) -> Vec<(ItemId, String, ImplForm, bool)> {
@@ -138,7 +138,7 @@ pub(crate) fn module_derived(
     for (item, form) in items {
         match form {
             Form::Enum(e) => {
-                for (tr, how) in each {
+                for (tr, home, how) in each {
                     let fns = match how {
                         Derivable::Fields(fns) => {
                             let variants: Vec<(Sym, String)> = e
@@ -165,7 +165,7 @@ pub(crate) fn module_derived(
                         }
                         Derivable::Each(_) => continue,
                     };
-                    let imp = derived_impl(e.name, &e.generics, *tr, fns, e.span);
+                    let imp = derived_impl(e.name, &e.generics, *tr, Some(*home), fns, e.span);
                     out.push((item.clone(), syms.text(e.name).to_string(), imp, false));
                 }
             }
@@ -196,17 +196,30 @@ pub(crate) fn module_derived(
                     out.push((
                         item.clone(),
                         name.clone(),
-                        derived_impl(sd.name, &sd.generics, tr, vec![f], sd.span),
+                        derived_impl(sd.name, &sd.generics, tr, None, vec![f], sd.span),
                         false,
                     ));
                 }
-                for (tr, how) in each {
+                for (tr, home, how) in each {
                     let (fns, caches) = match how {
                         // A made value needs every field, and a derive gives no `@cache` field
                         // (R05.10.13): a struct with one makes itself by hand.
-                        Derivable::Each(m) if made(m) && sd.fields.iter().any(|f| cached(&f)) => {
+                        Derivable::Each(m)
+                            if (made(m) || m.params.is_empty())
+                                && sd.fields.iter().any(|f| cached(&f)) =>
+                        {
                             continue
                         }
+                        Derivable::Each(m) if m.params.is_empty() => (
+                            vec![made_fn(
+                                m,
+                                SynthBody::MadeStatic {
+                                    method: m.name,
+                                    fields: uncached.clone(),
+                                },
+                            )],
+                            false,
+                        ),
                         Derivable::Each(m) if made(m) => (
                             vec![made_fn(
                                 m,
@@ -236,7 +249,7 @@ pub(crate) fn module_derived(
                             false,
                         ),
                     };
-                    let imp = derived_impl(sd.name, &sd.generics, *tr, fns, sd.span);
+                    let imp = derived_impl(sd.name, &sd.generics, *tr, Some(*home), fns, sd.span);
                     out.push((item.clone(), name.clone(), imp, caches));
                 }
             }
@@ -309,6 +322,7 @@ fn derived_impl(
     ty: Sym,
     generics: &[Sym],
     tr: Sym,
+    trait_home: Option<ModId>,
     methods: Vec<FnForm>,
     span: cpl_diag::Span,
 ) -> ImplForm {
@@ -322,22 +336,23 @@ fn derived_impl(
         methods,
         lets: Vec::new(),
         derived: true,
+        trait_home,
         span,
     }
 }
 
-/// The traits marked `@derive`, with their one method, and the `@role(derive_fields)` trait,
-/// with its methods and the `@role(pack)` struct: every struct whose fields all have one gets it field by
-/// field (R08.1.6).
-pub(crate) fn derive_each(forms: &[&Form]) -> Vec<(Sym, Derivable)> {
-    let pack = forms.iter().find_map(|f| match f {
+/// The traits marked `@derive`, each with the module declaring it and its one method, and the
+/// `@role(derive_fields)` trait, with its methods and the `@role(pack)` struct: every struct whose
+/// fields all have one gets it field by field (R08.1.6).
+pub(crate) fn derive_each(forms: &[(ModId, &Form)]) -> Vec<(Sym, ModId, Derivable)> {
+    let pack = forms.iter().find_map(|(_, f)| match f {
         Form::Struct(sd) if form_fills(&sd.attrs, Role::Pack) => Some(sd.name),
         _ => None,
     });
     let derive = |t: &TraitForm| t.attrs.iter().any(|a| a.attr == Decorator::Derive);
     forms
         .iter()
-        .filter_map(|f| {
+        .filter_map(|(m, f)| {
             let Form::Trait(t) = f else {
                 return None;
             };
@@ -348,7 +363,7 @@ pub(crate) fn derive_each(forms: &[&Form]) -> Vec<(Sym, Derivable)> {
                 }
                 _ => return None,
             };
-            Some((t.name, how))
+            Some((t.name, *m, how))
         })
         .collect()
 }
@@ -526,6 +541,7 @@ pub(crate) fn field_trait_impls(
                 methods: Vec::new(),
                 lets: Vec::new(),
                 derived: false,
+                trait_home: None,
                 span: t.span,
             };
             out.push((item.clone(), crate::records::name(fs), imp));
@@ -650,6 +666,7 @@ pub(crate) fn enum_conversions(
             methods,
             lets: Vec::new(),
             derived: false,
+            trait_home: None,
             span,
         };
         let name = syms.text(e.name).to_string();
@@ -867,6 +884,9 @@ pub enum SynthBody {
     /// `S(x: p.m<F>(), ..)`: a `@derive` method making a `Self` from its first parameter, each
     /// field read at its own type, as `Read`'s `read(mut input)` (R10.2.1).
     MadeEach { method: Sym, fields: Vec<Sym> },
+    /// `S(x: F.m(), ..)`: a `@derive` method with no parameter making a `Self`, each field made
+    /// by its own type's, in declaration order, as `Random`'s `gen()` (R06.4.3).
+    MadeStatic { method: Sym, fields: Vec<Sym> },
     /// `Pack(a.x, Pack(a.y, ())).m(rest..)`: a `@derive_fields` method on the fields packed into
     /// the `@role(pack)` struct, read from `Roles` (R08.1.6).
     PackFields { method: Sym, fields: Vec<Sym> },

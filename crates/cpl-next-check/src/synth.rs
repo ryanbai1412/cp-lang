@@ -28,7 +28,7 @@ impl<'a> Cx<'a> {
             vars.push((self.local_value(l, span), p.mutable));
         }
         let Some((first, _)) = vars.first().cloned() else {
-            return self.synth_static(f, b, span);
+            return self.synth_static(f, b, ret, span);
         };
         // The trait this fn's derived impl is of, whose fns its fields' impls give.
         let tr = match f.owner {
@@ -159,15 +159,23 @@ impl<'a> Cx<'a> {
                 self.pick(tag, ints, span)
             }
             SynthBody::IntToEnum { .. } => self.int_to_enum(first, ret, span),
-            SynthBody::ProductCount { .. } | SynthBody::EnumCount(_) => {
-                self.synth_static(f, b, span)
-            }
+            SynthBody::ProductCount { .. }
+            | SynthBody::EnumCount(_)
+            | SynthBody::MadeStatic { .. } => self.synth_static(f, b, ret, span),
         }
     }
 
-    /// A made fn with no receiver or parameter: a domain's size.
-    fn synth_static(&mut self, f: &decls::FnDecl, b: &SynthBody, span: Span) -> TExpr {
+    /// A made fn with no receiver or parameter: a domain's size, or a struct each field's type
+    /// makes.
+    fn synth_static(&mut self, f: &decls::FnDecl, b: &SynthBody, ret: &Ty, span: Span) -> TExpr {
         match b {
+            SynthBody::MadeStatic { method, fields } => {
+                self.made_struct(ret, fields, span, |cx, _, t| {
+                    let at = cx.called(*method, span);
+                    (cx.type_static(t.clone(), at, Some(&[]), span))
+                        .unwrap_or_else(|| Self::error_node(span))
+                })
+            }
             SynthBody::EnumCount(n) => lit(TK::Int(*n as i64), Ty::Int, span),
             SynthBody::ProductCount { count, .. } => {
                 let of = (f.self_ty.clone())

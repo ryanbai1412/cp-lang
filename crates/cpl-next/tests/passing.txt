@@ -2302,8 +2302,12 @@ std-range/len-param-past-2-31-is-a-compile-error.cp
 std-range/len-param-past-2-31-traps-at-the-call.cp
 std-range/len-param-takes-a-len.cp
 std-rand/chance-pick.cp
+std-rand/derive-draws-a-5-tuple.cp
+std-rand/derive-draws-a-user-struct-field-by-field.cp
+std-rand/derive-field-without-random-is-e0606.cp
 std-rand/float-in-unit-interval.cp
 std-rand/free-shuffle-is-a-std-body.cp
+std-rand/record-of-domains-draws-on-old-cpl-stream.cp
 std-rand/rng-is-splitmix64.cp
 std-rand/sample-alone-loads-no-seq.cp
 std-rand/sample-too-many-traps.cp
