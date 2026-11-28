@@ -591,6 +591,77 @@ impl ItemErrors {
     }
 }
 
+/// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
+/// struct it is for, not by the mark alone (decisions.md 686): built once a layer declares its fns.
+#[derive(Default, Clone)]
+pub struct MarkIndex {
+    /// Per struct, the `@index` fns whose `self` is that struct or no struct, in declaration order.
+    pub index_on: HashMap<StructId, Vec<FnId>>,
+    /// The `@index` fns whose `self` is no struct, in declaration order.
+    pub index_any: Vec<FnId>,
+    /// By parameter count, the struct the first `@index` fn on any `self` takes first.
+    pub index_keys: HashMap<usize, StructId>,
+    /// The structs an `@index` fn cuts from a source of another type.
+    pub index_views: HashSet<StructId>,
+    /// The first `@coerce` fn from each struct to another.
+    pub coercions: HashMap<(StructId, StructId), FnId>,
+    /// Per struct, its `@from_op` fns in declaration order.
+    pub from_op: HashMap<StructId, Vec<FnId>>,
+    /// The fns filling the trace role.
+    pub trace: HashSet<FnId>,
+}
+
+impl MarkIndex {
+    pub(crate) fn of(d: &Decls) -> MarkIndex {
+        let head = |t: Option<&Ty>| match t {
+            Some(Ty::Struct(s, ..)) => Some(*s),
+            _ => None,
+        };
+        let mut m = MarkIndex::default();
+        let own = |f: &FnId| head(d.fns[f.0].self_ty.as_ref());
+        for &f in &d.index_fns {
+            let fd = &d.fns[f.0];
+            let ret = head(Some(&fd.ret));
+            if ret.is_some() && ret != own(&f) {
+                m.index_views.extend(ret);
+            }
+            match own(&f) {
+                Some(s) => {
+                    let on: Vec<FnId> = (d.index_fns.iter().copied())
+                        .filter(|g| own(g).is_none_or(|x| x == s))
+                        .collect();
+                    m.index_on.insert(s, on);
+                }
+                None => {
+                    m.index_any.push(f);
+                    if let (Some(Ty::Param(_)), Some(k)) =
+                        (&fd.self_ty, head(fd.params.first().map(|p| &p.ty)))
+                    {
+                        m.index_keys.entry(fd.params.len()).or_insert(k);
+                    }
+                }
+            }
+        }
+        for &f in &d.coercions {
+            let fd = &d.fns[f.0];
+            if let (Some(h), Some(w)) =
+                (head(fd.params.first().map(|p| &p.ty)), head(Some(&fd.ret)))
+            {
+                if h != w {
+                    m.coercions.entry((h, w)).or_insert(f);
+                }
+            }
+        }
+        for &f in &d.from_op {
+            if let Some(Owner::Struct(s)) = d.fns[f.0].owner {
+                m.from_op.entry(s).or_default().push(f);
+            }
+        }
+        m.trace = d.roles.trace.iter().copied().collect();
+        m
+    }
+}
+
 #[derive(Default, Clone)]
 pub struct Decls {
     pub fns: Layer<FnDecl>,
@@ -716,6 +787,8 @@ pub struct Decls {
     pub input_fns: Vec<FnId>,
     /// The `@index` fns, in declaration order.
     pub index_fns: Vec<FnId>,
+    /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
+    pub marks_by: MarkIndex,
     /// Each `@free_form` trait method, with its trait and name: `f(x, ..)` is `x.f(..)` in a
     /// module whose view has the trait (R01.10.1).
     pub free_forms: BTreeMap<FnId, (TraitId, Sym)>,

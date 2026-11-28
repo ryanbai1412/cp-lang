@@ -846,6 +846,7 @@ fn layer(
         d.errors.extend(errors);
     }
     d.rank_impls();
+    d.marks_by = super::MarkIndex::of(&d);
     let layer = Prepared {
         read: Arc::new(read),
         d,

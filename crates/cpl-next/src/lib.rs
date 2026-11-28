@@ -17,6 +17,7 @@ use cpl_next_cpp as cpp;
 use cpl_next_db::db::{Db, DbError};
 use cpl_next_db::items::Source;
 use cpl_next_decls::views::Answers;
+use cpl_next_decls::views::MarkSearches;
 use cpl_next_decls::{decls, diag, modules};
 use cpl_next_ir::build::{Build, Checks, Judge};
 use cpl_next_ir::ids::{ItemId, SourceId};
@@ -320,8 +321,8 @@ fn staged(
 }
 
 /// A check of the program `d` collected, given its items `top` in order and the bodies it checks
-/// whether or not a reference reaches them: the program's fns, and with `library` every fn that
-/// library module declares.
+/// whether or not a reference reaches them: the program's fns, the trace role's (which events
+/// reach after checking, contract 8), and with `library` every fn that library module declares.
 pub(crate) fn checker<'a>(
     d: &'a decls::Decls,
     bodies: &'a dyn cpl_next_decls::views::Bodies,
@@ -337,7 +338,7 @@ pub(crate) fn checker<'a>(
     }
     for id in (0..d.fns.len()).map(ty::FnId) {
         let m = d.f(id).module;
-        if Some(m) == library || d.of_program(m) {
+        if Some(m) == library || d.of_program(m) || MarkSearches::traces(d, id) {
             c.body(id);
         }
     }

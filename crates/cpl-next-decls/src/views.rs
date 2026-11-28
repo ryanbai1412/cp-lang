@@ -74,6 +74,25 @@ pub trait Marks {
     fn marked_fns(&self, d: Decorator) -> &[FnId];
 }
 
+/// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
+/// struct it is for, not by the mark alone (decisions.md 686).
+pub trait MarkSearches {
+    /// The `@index` fns a value of type `on` indexes through: those whose `self` is `on`'s struct,
+    /// and those whose `self` is no struct, in declaration order.
+    fn index_fns(&self, on: &Ty) -> &[FnId];
+    /// The struct the first `@index` fn of `params` parameters on any `self` takes first:
+    /// `Range` for one (R07.4.17).
+    fn index_key(&self, params: usize) -> Option<StructId>;
+    /// Whether an `@index` fn cuts an `s` from a source of another type: `s` is a view (R07.4.5).
+    fn index_view(&self, s: StructId) -> bool;
+    /// The `@coerce` fn from a `from` to a `to` (R04.8.10).
+    fn coercion(&self, from: StructId, to: StructId) -> Option<FnId>;
+    /// `s`'s `@from_op` fns, in declaration order (R08.1.9).
+    fn marked_from_op(&self, s: StructId) -> &[FnId];
+    /// Whether `f` fills the trace role: events reach it after checking (contract 8).
+    fn traces(&self, f: FnId) -> bool;
+}
+
 /// The structs filling the language roles, which a written type converts through: `?T` the
 /// option role's, `[D]T` the array role's.
 pub trait RoleStructs {
@@ -569,6 +588,31 @@ impl RoleRows for Decls {
     }
     fn operator_of(&self, tr: TraitId) -> Option<Sym> {
         (self.operators.iter()).find_map(|&(o, t)| (t == tr).then_some(o))
+    }
+}
+
+impl MarkSearches for Decls {
+    fn index_fns(&self, on: &Ty) -> &[FnId] {
+        let own = match on {
+            Ty::Struct(s, ..) => self.marks_by.index_on.get(s),
+            _ => None,
+        };
+        own.map_or(self.marks_by.index_any.as_slice(), Vec::as_slice)
+    }
+    fn index_key(&self, params: usize) -> Option<StructId> {
+        self.marks_by.index_keys.get(&params).copied()
+    }
+    fn index_view(&self, s: StructId) -> bool {
+        self.marks_by.index_views.contains(&s)
+    }
+    fn coercion(&self, from: StructId, to: StructId) -> Option<FnId> {
+        self.marks_by.coercions.get(&(from, to)).copied()
+    }
+    fn marked_from_op(&self, s: StructId) -> &[FnId] {
+        self.marks_by.from_op.get(&s).map_or(&[][..], Vec::as_slice)
+    }
+    fn traces(&self, f: FnId) -> bool {
+        self.marks_by.trace.contains(&f)
     }
 }
 

@@ -2,7 +2,6 @@
 //! trait's fn item, and an item passed where a struct with a `@from_op` fn is wanted, or at a
 //! bound the item has no impl of but such a struct has, is that fn's call on the item.
 use super::*;
-use cpl_next_syntax::grammar::Decorator;
 
 impl Cx<'_> {
     /// A bare operator (`+`) wanted as a value of an open type a bound constrains, or of a struct
@@ -57,8 +56,7 @@ impl Cx<'_> {
         }
     }
     fn op_struct_fn(&self, s: StructId) -> Option<FnId> {
-        (self.marks.marked_fns(Decorator::FromOp).iter().copied())
-            .find(|f| self.items.f(*f).owner == Some(decls::Owner::Struct(s)))
+        self.marks.marked_from_op(s).first().copied()
     }
     /// Whether some impl of `tr` is for `t`'s own type.
     pub(super) fn has_impl(&self, t: &Ty, tr: TraitId) -> bool {
@@ -86,11 +84,19 @@ impl Cx<'_> {
         let missing: Vec<TraitId> = (self.bounds_on(v).into_iter())
             .filter(|tr| op || !self.has_impl(item, *tr))
             .collect();
-        (self.marks.marked_fns(Decorator::FromOp).iter().copied()).find(|&m| {
+        // The `@from_op` fns of the structs with an impl of a missing bound, in declaration order.
+        let mut by = Vec::new();
+        for tr in &missing {
+            for im in self.impls().impls_of(*tr) {
+                if let Ty::Struct(s, ..) = &im.for_ {
+                    by.extend_from_slice(self.marks.marked_from_op(*s));
+                }
+            }
+        }
+        by.sort();
+        by.dedup();
+        by.into_iter().find(|&m| {
             let fd = self.items.f(m);
-            let Some(decls::Owner::Struct(s)) = fd.owner else {
-                return false;
-            };
             let meets = match fd.params.first().map(|p| &p.ty) {
                 Some(Ty::Param(i)) => (fd.bounds.iter())
                     .filter(|(j, _)| j == i)
@@ -98,10 +104,6 @@ impl Cx<'_> {
                 _ => false,
             };
             meets
-                && missing.iter().any(|tr| {
-                    (self.impls().impls_of(*tr))
-                        .any(|im| matches!(im.for_, Ty::Struct(d, ..) if d == s))
-                })
         })
     }
     /// A fn value given for `v` with no impl of a bound on `v` for its own type is the fn type
