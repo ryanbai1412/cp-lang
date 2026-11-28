@@ -472,7 +472,7 @@ fn generic_args(p: &next::PathType) -> Vec<GenericArg> {
         .unwrap_or_default()
 }
 
-fn path_text(p: &next::PathType) -> String {
+pub(super) fn path_text(p: &next::PathType) -> String {
     p.segments()
         .map(|s| s.text().to_string())
         .collect::<Vec<_>>()
