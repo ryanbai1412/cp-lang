@@ -1,0 +1,102 @@
+//! A parameter's bounds as checking sees them: a bound through a trait alias is its
+//! supertraits and its `where`s (R08.2.6), so checking never sees the alias.
+
+use super::*;
+
+/// Bound `tr` of `param`, written with `k` arguments, as the heads [`hidden_params`] reads: an
+/// alias's are its supertraits', so `G: WeightedNext<V, W>` names `G.Arc` as `G: Next<V>` does.
+pub(super) fn push_heads(
+    traits: &Layer<TraitDecl>,
+    heads: &mut Vec<(Sym, usize, TraitId, usize)>,
+    param: Sym,
+    tr: TraitId,
+    k: usize,
+) {
+    let t = &traits[tr.0];
+    if t.alias {
+        for s in &t.supers {
+            push_heads(traits, heads, param, s.tr, s.args.len());
+        }
+        return;
+    }
+    let j = heads.iter().filter(|h| h.0 == param).count();
+    heads.push((param, j, tr, k));
+}
+
+/// Bound `r` of parameter `i`, the `key`th of its bound: its left-out arguments the parameters
+/// [`hidden_params`] gave them, then its defaults, pushed to `out` with what its trait says of
+/// its associated types, which holds of the parameters naming them. An alias is pushed as its
+/// supertraits and its `where`s (R08.2.6), so checking never sees it. Gives how many of the
+/// parameter's heads it took.
+pub(super) fn bound_ref(
+    d: &Decls,
+    mut r: TraitRef,
+    i: usize,
+    key: (Sym, usize),
+    hidden: &Hidden,
+    out: &mut Vec<(usize, TraitRef)>,
+) -> usize {
+    if d.traits[r.tr.0].alias {
+        // An alias is its supertraits, then each `where` as a bound on the associated type it
+        // names.
+        let r = d.with_defaults(r, &Ty::Param(i));
+        let t = &d.traits[r.tr.0];
+        let sub = Subst {
+            tys: &r.args,
+            sets: &[],
+        };
+        let start = out.len();
+        let mut took = 0;
+        for s in &t.supers {
+            let s = TraitRef {
+                tr: s.tr,
+                args: s.args.iter().map(|a| sub.ty(a)).collect(),
+            };
+            took += bound_ref(d, s, i, (key.0, key.1 + took), hidden, out);
+        }
+        let mut tys = vec![Ty::Param(i)];
+        tys.extend(r.args.iter().cloned());
+        let sub = Subst {
+            tys: &tys,
+            sets: &[],
+        };
+        for (a, w) in &t.wheres {
+            let arc = (out[start..].iter().filter(|(p, _)| *p == i)).find_map(|(_, s)| {
+                let st = &d.traits[s.tr.0];
+                let a = d.syms.text(*a).strip_prefix("Self.")?;
+                let k = st.assoc.iter().position(|n| n == a)?;
+                s.args.get(st.defaults.len() - st.assoc.len() + k).cloned()
+            });
+            if let Some(Ty::Param(ai)) = arc {
+                let w = TraitRef {
+                    tr: w.tr,
+                    args: w.args.iter().map(|x| sub.ty(x)).collect(),
+                };
+                // `G.Arc` is no head of its own, so its bound leaves nothing out.
+                bound_ref(d, w, ai, (key.0, usize::MAX), hidden, out);
+            }
+        }
+        return took;
+    }
+    if let Some((_, ks)) = hidden.iter().find(|(h, _)| *h == key) {
+        r.args.extend(ks.clone().map(Ty::Param));
+    }
+    let r = d.with_defaults(r, &Ty::Param(i));
+    let mut tys = vec![Ty::Param(i)];
+    tys.extend(r.args.iter().cloned());
+    let sub = Subst {
+        tys: &tys,
+        sets: &[],
+    };
+    for (a, ab) in &d.traits[r.tr.0].assoc_bounds {
+        if let Ty::Param(ai) = tys[*a] {
+            let ab = TraitRef {
+                tr: ab.tr,
+                args: ab.args.iter().map(|t| sub.ty(t)).collect(),
+            };
+            out.push((ai, ab));
+        }
+    }
+    out.push((i, r));
+    1
+}

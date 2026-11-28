@@ -251,7 +251,19 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     let supers: Vec<TraitRef> = (t.supers.iter())
         .filter_map(|s| trait_ref(&mut cx, s, &mut errors))
         .collect();
+    let wheres: Vec<(Sym, TraitRef)> = (t.wheres.iter())
+        .filter_map(|b| {
+            let text = tables.syms.text(b.param);
+            if !text.starts_with("Self.") {
+                let text = format!("a trait alias's `where` bounds `Self.A`, not `{text}`");
+                errors.push(Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
+                return None;
+            }
+            Some((b.param, trait_ref(&mut cx, &b.tr, &mut errors)?))
+        })
+        .collect();
     d.traits[id.0].defaults = defaults;
+    d.traits[id.0].wheres = wheres;
     let assoc_bounds = (assoc_bounds.into_iter())
         .map(|(p, r)| (p, d.with_defaults(r, &Ty::Param(p))))
         .collect();

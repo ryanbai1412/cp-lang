@@ -4,6 +4,7 @@ pub use crate::cycles::{alias_cycle, field_holding_itself};
 use crate::diag::Msg;
 use crate::sym::{Sym, Syms};
 use crate::ty::*;
+use bounds::bound_ref;
 use cpl_diag::Span;
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::unbuilt::Unbuilt;
@@ -11,6 +12,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 pub mod attr_rules;
+mod bounds;
 mod collect;
 mod domains;
 pub(crate) mod forms;
@@ -200,6 +202,9 @@ pub struct TraitDecl {
     pub alias: bool,
     /// Its supertraits, in its own type parameters (R08.1.1).
     pub supers: Vec<TraitRef>,
+    /// An alias's `where Self.Arc: Weighted<W>`: the associated type one of its supertraits has,
+    /// as written (`Self.Arc`), and its bound in `Self` and the alias's parameters.
+    pub wheres: Vec<(Sym, TraitRef)>,
     pub methods: HashMap<Sym, FnId>,
     /// `trait Add<Rhs = Self>`: each parameter's default, in `Self` and the parameters before it.
     pub defaults: Vec<Option<Ty>>,
@@ -1418,8 +1423,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     for b in &f.bounds {
         if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
             if let Some(Named::Trait(tr)) = named(n) {
-                let j = nth(b.param, &heads);
-                heads.push((b.param, j, tr, k));
+                bounds::push_heads(&d.traits, &mut heads, b.param, tr, k);
             }
         }
     }
@@ -1592,16 +1596,17 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     };
     let n_ret_sets = cx.ret_slots.unwrap_or(0);
     let mut bounds = Vec::new();
-    let mut counted: Vec<Sym> = Vec::new();
+    let mut nth_bound: HashMap<Sym, usize> = HashMap::new();
     for b in &f.bounds {
-        let j = counted.iter().filter(|p| **p == b.param).count();
-        counted.push(b.param);
+        let j = nth_bound.entry(b.param).or_insert(0);
         let Some(i) = generics.iter().position(|g| *g == b.param) else {
+            *j += 1;
             continue;
         };
-        if let Some(r) = trait_ref(&mut cx, &b.tr, &mut errors) {
-            bound_ref(d, r, i, (b.param, j), &hidden, &mut bounds);
-        }
+        *j += match trait_ref(&mut cx, &b.tr, &mut errors) {
+            Some(r) => bound_ref(d, r, i, (b.param, *j), &hidden, &mut bounds),
+            None => 1,
+        };
     }
     // Each `without` the signature takes of a row-bound parameter bounds it by that form's trait.
     let mut seen_rows = Vec::new();
@@ -2113,39 +2118,6 @@ fn hidden_params(
         }
     }
     hidden
-}
-
-/// Bound `r` of parameter `i`, the `key`th of its bound: its left-out arguments the parameters
-/// [`hidden_params`] gave them, then its defaults, pushed to `out` with what its trait says of
-/// its associated types, which holds of the parameters naming them.
-fn bound_ref(
-    d: &Decls,
-    mut r: TraitRef,
-    i: usize,
-    key: (Sym, usize),
-    hidden: &Hidden,
-    out: &mut Vec<(usize, TraitRef)>,
-) {
-    if let Some((_, ks)) = hidden.iter().find(|(h, _)| *h == key) {
-        r.args.extend(ks.clone().map(Ty::Param));
-    }
-    let r = d.with_defaults(r, &Ty::Param(i));
-    let mut tys = vec![Ty::Param(i)];
-    tys.extend(r.args.iter().cloned());
-    let sub = Subst {
-        tys: &tys,
-        sets: &[],
-    };
-    for (a, ab) in &d.traits[r.tr.0].assoc_bounds {
-        if let Ty::Param(ai) = tys[*a] {
-            let ab = TraitRef {
-                tr: ab.tr,
-                args: ab.args.iter().map(|t| sub.ty(t)).collect(),
-            };
-            out.push((ai, ab));
-        }
-    }
-    out.push((i, r));
 }
 
 /// The role a `@role(name)` attribute names, when `name` is one of R11.6.1's.

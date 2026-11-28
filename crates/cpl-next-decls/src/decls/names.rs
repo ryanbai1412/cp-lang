@@ -228,6 +228,7 @@ pub(super) fn name_trait(
         module: mid,
         alias: t.alias,
         supers: Vec::new(),
+        wheres: Vec::new(),
         methods: HashMap::new(),
         defaults: Vec::new(),
         assoc: Vec::new(),

@@ -88,6 +88,7 @@ pub fn row_traits(rows: &[Vec<String>], syms: &mut Syms, span: Span) -> Vec<Trai
                 generic_defaults: vec![None; fs.len()],
                 generics,
                 supers: Vec::new(),
+                wheres: Vec::new(),
                 assoc: Vec::new(),
                 methods,
                 laws: Vec::new(),
@@ -287,6 +288,7 @@ pub fn without_traits(forms: &[Form], syms: &mut Syms, span: Span) -> Vec<TraitF
                 generics: (0..n).map(|i| syms.intern(&format!("P{i}"))).collect(),
                 generic_defaults: vec![None; n],
                 supers: Vec::new(),
+                wheres: Vec::new(),
                 assoc: vec![AssocForm {
                     name: m,
                     bounds: Vec::new(),

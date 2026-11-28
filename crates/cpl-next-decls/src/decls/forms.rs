@@ -198,6 +198,8 @@ pub struct TraitForm {
     pub generics: Vec<Sym>,
     pub generic_defaults: Vec<Option<TyForm>>,
     pub supers: Vec<TyForm>,
+    /// An alias's `where Self.Arc: Weighted<W>`, which holds wherever the alias is a bound.
+    pub wheres: Vec<BoundForm>,
     pub assoc: Vec<AssocForm>,
     pub methods: Vec<FnForm>,
     /// Its `law`s, each a fn giving `Bool` that is checked and never a member (R08.3.1).
@@ -572,6 +574,10 @@ impl Reader<'_> {
             Some(b) => self.bound_types(Some(b)),
             None => self.bound_types(t.supertraits()),
         };
+        let mut wheres = Vec::new();
+        if alias {
+            self.where_bounds(t.where_clause(), &mut wheres);
+        }
         TraitForm {
             name: self.sym(t.name()),
             public: t.is_pub(),
@@ -581,6 +587,7 @@ impl Reader<'_> {
             generics,
             generic_defaults,
             supers,
+            wheres,
             assoc,
             methods,
             laws: self.laws(&members),
