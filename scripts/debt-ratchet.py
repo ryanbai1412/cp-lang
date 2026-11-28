@@ -5675,6 +5675,9 @@ FROZEN_ADMITTED = {
     # 9c099f408, "check: name Some a prelude value for the pinned std" (coordinator, 18:47).
     "910ad35fff394684a3ace2a84930b6cc54a2d8df":
         "restores shipped cpl after 9ad9cbbd1 changed cpl-syntax; old pipeline must keep working until the switch",
+    # 33ff3f3d7, "check: Some(x) is a ?T of x in the old pipeline again" (coordinator, 10:39 11-28).
+    "d178419674d0e5fc12f28348fb8ce71a080b5b27":
+        "restores Some(x): ?T in old cpl, silent since 002adfb47 named Some a prelude value",
 }
 
 
