@@ -7,7 +7,7 @@ container is a `pub struct` in std/*.cp with `pub fn len(self) -> Int`.
 
 - `Show`: an `impl Show for T` (core 10-io), so `print(x)` and traces work.
 - walk: an `impl Seq`, or `each`, `iter` or `items` yielding its elements in a defined order.
-- `is_empty` beside `len`.
+- `is_empty` beside `len`: its own, or `Sized`'s default through an `impl Sized for` it.
 - `Eq` is structural for every struct (core 12-powers), so it isn't listed.
 
 A struct whose doc says `not a container: <why>` is skipped. A type whose
@@ -44,7 +44,9 @@ def matrix(root=ROOT):
                 rf"^impl\b[^\n]* Seq<[^\n]*> for {name}\b", text, re.M)
             if not viewed and not walks:
                 missing.append("walk")
-            if not re.search(r"pub fn is_empty\(self\)", body):
+            # `Sized`'s default gives `is_empty` to every type that implements it.
+            sized = re.search(rf"^impl(?:<[^\n]*>)? Sized for {name}\b", every, re.M)
+            if not sized and not re.search(r"pub fn is_empty\(self\)", body):
                 missing.append("is_empty")
             yield rel, line, name, missing
 
