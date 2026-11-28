@@ -9730,3 +9730,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 714. (reserved, C)
 
 ## 715. (reserved, F: The C++ host stack is Limits' share of the count; a host overflow is named)
+
+## 716. (reserved, J: a view trait's method on a holder counts by what its body reads)
