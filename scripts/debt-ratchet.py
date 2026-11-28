@@ -4471,15 +4471,26 @@ AFTER_LOWER_CRATES = ("cpl-next-own", "cpl-next-link", "cpl-next-cpp", "cpl-next
 # A scope key built from another name (`{d}$lo`, `{b}.{field}`): meaning carried in a string.
 # `{lo}..={hi}` shows a range type and is no key. Positional holes (`{}`, `{0}`) count too.
 NEXT_NAME_KEY_RE = re.compile(r'format!\("\{(?:[a-z_]\w*|\d*)\}(?:\$|\.(?!\.))')
+NEXT_FN_NAME_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)")
+# A fn that only spells a type or value for a reader (`run_shown`, `fmt`): its text is never a key.
+NEXT_SHOWN_FN_RE = re.compile(r"(?:^|_)(?:shown?|fmt|display)(?:_|$)")
 
 
 def next_check_name_keys(root: Path) -> list[str]:
     """Checker lines that build a binding or lookup key by formatting another name (`{d}$lo`,
     `{b}.{field}`): a domain's slots or a scoped member found by spelling, not by an id bound in
     scope, so a rename, shadow or nesting bug becomes a wrong domain. 0 is every such slot an id."""
-    return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, "crates/cpl-next-check/src", tests=False)
-            if not p.name.endswith("_tests.rs")
-            for i, l in enumerate(_lines(p), 1) if not l.lstrip().startswith("//") and NEXT_NAME_KEY_RE.search(l)]
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
+        if p.name.endswith("_tests.rs"):
+            continue
+        fn = ""
+        for i, l in enumerate(_lines(p), 1):
+            if m := NEXT_FN_NAME_RE.match(l):
+                fn = m.group(1)
+            if not l.lstrip().startswith("//") and NEXT_NAME_KEY_RE.search(l) and not NEXT_SHOWN_FN_RE.search(fn):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
 
 
 # S11: a walk of one trait's impls, a fit of an impl's head against a type, and a keep of one.

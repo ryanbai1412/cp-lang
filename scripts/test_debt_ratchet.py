@@ -3183,6 +3183,11 @@ class DebtRatchetTest(unittest.TestCase):
                                                              "crates/cpl-next-check/src/domain.rs:5",
                                                              "crates/cpl-next-check/src/domain.rs:6",
                                                              "crates/cpl-next-check/src/domain.rs:7"])
+            self._write(root, "crates/cpl-next-check/src/unify.rs",
+                        'fn run_shown(&self, p: &str, m: &str) -> String {\n    format!("{p}.{m}")\n}\n'
+                        'fn bind_slot(&mut self, p: &str, m: &str) {\n    let k = format!("{p}.{m}");\n}\n')
+            self.assertEqual([k for k in dr.next_check_name_keys(root) if "unify" in k],
+                             ["crates/cpl-next-check/src/unify.rs:5"])
             self._write(root, "crates/cpl-next-link/Cargo.toml", "[dependencies]\ncpl-next-check.workspace = true\n")
             self._write(root, "crates/cpl-next-lower/Cargo.toml", "[dependencies]\ncpl-next-check.workspace = true\n")
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-link/Cargo.toml: reaches the checker "
