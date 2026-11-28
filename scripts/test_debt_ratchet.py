@@ -616,12 +616,18 @@ class DebtRatchetTest(unittest.TestCase):
                                       capture_output=True).stdout
                 return subprocess.run(["git", "patch-id", "--stable"], input=diff,
                                       capture_output=True).stdout.split()[0].decode()
-            rows = {"frozen": [{"patch_id": pid("HEAD~1")}, {"patch_id": pid("HEAD")}]}
+            at = "2026-11-28 15:00 PST"
+            rows = {"frozen": [{"patch_id": pid("HEAD~1"), "signed_at": at},
+                               {"patch_id": pid("HEAD"), "signed_at": at}]}
             with mock.patch.object(dr, "FROZEN_PIN", base), mock.patch.object(dr, "signoffs", lambda r: rows):
                 got = dr.frozen_edits(root, base)
             self.assertEqual(len(got), 1, got)
             self.assertIn("admits only a commit that lowers the old pipeline's lines", got[0])
             self.assertIn("adds 1 and deletes 0", got[0])
+            # A row signed before the rule (no signed_at) still admits what it did.
+            old = {"frozen": [{"patch_id": pid("HEAD~1")}, {"patch_id": pid("HEAD")}]}
+            with mock.patch.object(dr, "FROZEN_PIN", base), mock.patch.object(dr, "signoffs", lambda r: old):
+                self.assertEqual(dr.frozen_edits(root, base), [])
 
     def test_frozen_edits_freeze_the_old_parser_and_the_facade_not_the_shared_lexer(self) -> None:
         with tempfile.TemporaryDirectory() as d:

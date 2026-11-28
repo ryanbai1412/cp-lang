@@ -6422,7 +6422,8 @@ def frozen_edits(root: Path, base: str) -> list[str]:
     `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case.
     A signed `[[frozen]]` row admits only a commit that lowers the old pipeline's lines (a move
     or a deletion, as human_bytes's): a frozen-checker gap a spec fix exposes reverts that fix or
-    marks its case for the old pipeline, never adds to the frozen code (13:00 audit, rule 8)."""
+    marks its case for the old pipeline, never adds to the frozen code (13:00 audit, rule 8);
+    rows from before the rule carry no `signed_at`, and keep admitting what they did."""
     paths = [f"crates/{c}" for c in FROZEN_CRATES]
     def restores(sha: str) -> bool:
         touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *paths)
@@ -6437,11 +6438,11 @@ def frozen_edits(root: Path, base: str) -> list[str]:
         repins = all(f.startswith(f"{FROZEN_STD}/") for f in touched) and bool(tree) \
             and blob(sha, FROZEN_STD) == tree.group(1) != blob(f"{sha}^", FROZEN_STD)
         return bool(touched) and (pins or repins or all(blob(sha, f) == blob(FROZEN_PIN, f) for f in touched))
-    def admitted(sha: str) -> bool:
+    def admitting(sha: str) -> list[dict]:
         diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", *paths], capture_output=True).stdout
         pid = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
         rows = [*signoffs(root).get("frozen", []), *carried(root, base)[0].get("frozen", [])]
-        return bool(pid) and pid[0].decode() in {str(r.get("patch_id")) for r in rows}
+        return [r for r in rows if pid and str(r.get("patch_id")) == pid[0].decode()]
     out = []
     for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths):
         # A shallow clone's oldest commit has no parent here, so `show` would count the whole
@@ -6456,10 +6457,12 @@ def frozen_edits(root: Path, base: str) -> list[str]:
         deleted = sum(int(r[1]) for r in rows if len(r) > 1 and r[1].isdigit())
         if not added or restores(sha):
             continue
-        if not admitted(sha):
+        rows = admitting(sha)
+        if not rows:
             out.append(f"{sha[:9]}: adds {added} lines to the frozen old pipeline; send the fix to a "
                        f"conformance case the new pipeline must pass")
-        elif deleted <= added:
+        # A row with no `signed_at` was signed before the rule (13:00 audit), for what it admitted.
+        elif deleted <= added and any(str(r.get("signed_at", "")).strip() for r in rows):
             out.append(f"{sha[:9]}: its [[frozen]] row admits only a commit that lowers the old "
                        f"pipeline's lines, and this adds {added} and deletes {deleted}; revert the "
                        f"spec fix that exposed the gap, or mark its case for the old pipeline")
