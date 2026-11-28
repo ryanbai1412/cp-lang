@@ -1414,7 +1414,10 @@ class DebtRatchetTest(unittest.TestCase):
             with bump("external_crates 5 -> 6, signed off by E"):
                 self.assertIn("only the coordinator signs a raise", said()[0])
             with bump("external_crates 5 -> 6, signed off by coordinator"):
-                self.assertIn("gives no reason", said()[0])
+                self.assertEqual(said(), [], "pre-commit runs before the message holds the reason")
+            git("commit", "-q", "--allow-empty", "-m", "x: y\n\nRaise: external_crates 5 -> 6, signed off by coordinator")
+            self.assertIn("gives no reason", said()[0])
+            git("reset", "-q", "--hard", "HEAD~1")
             self._write(root, "decisions.md", "# Decisions\nexternal_crates goes 5 -> 6: why.\n")
             with bump("external_crates 5 -> 7, signed off by coordinator"):
                 self.assertIn("does not match the baseline's 5 -> 6", said()[0])

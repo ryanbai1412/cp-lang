@@ -6135,7 +6135,10 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int) -> str | 
             return f"`Raise: {name}` is signed off by {m.group(3)}; only the coordinator signs a raise"
         if (int(m.group(1)), int(m.group(2))) != (old, new):
             return f"`Raise: {name} {m.group(1)} -> {m.group(2)}` does not match the baseline's {old} -> {new}"
-        body = [] if w == "this commit" else _git(root, "log", "-1", "--format=%B", w)
+        # The commit being made has no message yet: its body is checked once it is in base..HEAD.
+        if w == "this commit":
+            continue
+        body = _git(root, "log", "-1", "--format=%B", w)
         if not any(name in l for l in added + [l for l in body if not RAISE_RE.match(l)]):
             return f"`Raise: {name}` gives no reason: name {name} in the change's decisions.md entry or body"
     return None
