@@ -125,7 +125,8 @@ batch() {  # $@ = branches in queue order
         return 0
     fi
     local half=$((($# + 1) / 2))
-    log "the batch of $# failed a gate; gating its first $half and then the rest"
+    cp "$g" "target/lane-queue/gate-${tip:0:9}.log"
+    log "the batch of $# failed a gate (target/lane-queue/gate-${tip:0:9}.log); gating its first $half and then the rest"
     batch "${@:1:half}"
     batch "${@:half+1}"
 }
