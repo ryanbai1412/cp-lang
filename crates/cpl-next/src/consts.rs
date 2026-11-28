@@ -262,6 +262,7 @@ impl<'a> Evaluator<'a> {
             items: d,
             names: d,
             marks: d,
+            roles: d,
             fns,
             sums: &low.adds,
             checked: &checked,

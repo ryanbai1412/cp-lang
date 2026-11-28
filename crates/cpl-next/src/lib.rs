@@ -374,6 +374,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         items: d,
         names: d,
         marks: d,
+        roles: d,
         fns,
         sums: &g.adds,
         checked: &checked,

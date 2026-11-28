@@ -375,7 +375,7 @@ impl Lw<'_> {
             | EK::DomLen(_)
             | EK::DomLo(_)
             | EK::DomHeld(_)
-            | EK::DomCounted(_)
+            | EK::DomFromCount(_)
             | EK::TypeValue(_)
             | EK::HasBound(..) => {}
         }
