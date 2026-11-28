@@ -485,6 +485,8 @@ struct Cx<'a> {
     /// read is on them.
     items: &'a dyn Items,
     names: &'a dyn views::Names,
+    /// What items use that the slice does not build, said once a call reaches them.
+    item_errors: &'a dyn views::ItemErrors,
     facts: &'a dyn views::FnFacts,
     bodies: &'a dyn views::Bodies,
     rows: &'a dyn views::RoleRows,
@@ -804,6 +806,7 @@ impl<'a> Checker<'a> {
             ctx_impls: HashMap::new(),
             items: d,
             names: d,
+            item_errors: d,
             facts: d,
             bodies,
             rows: d,
@@ -1553,13 +1556,14 @@ impl<'a> Cx<'a> {
             }
         }
         let module = names.module_name(f.module);
+        let errors = self.item_errors;
         let mut said = Vec::new();
         if self.reported.insert((0, id.0)) {
-            said.extend(d.fn_errors(id).iter().cloned());
+            said.extend(errors.fn_errors(id).iter().cloned());
         }
         if let Some(Owner::Struct(s)) = f.owner {
             if self.reported.insert((1, s.0)) {
-                said.extend(d.struct_errors(s).iter().cloned());
+                said.extend(errors.struct_errors(s).iter().cloned());
             }
         }
         let tr = match f.owner {
@@ -1568,10 +1572,10 @@ impl<'a> Cx<'a> {
             _ => None,
         };
         if let Some(t) = tr.filter(|t| self.reported.insert((3, t.0))) {
-            said.extend(d.trait_errors(t).iter().cloned());
+            said.extend(errors.trait_errors(t).iter().cloned());
         }
         if self.reported.insert((2, f.module.0)) {
-            said.extend(names.module_errors(f.module).iter().cloned());
+            said.extend(errors.module_errors(f.module).iter().cloned());
         }
         self.errors
             .extend(said.into_iter().map(|e| e.in_module(module)));

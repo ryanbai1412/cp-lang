@@ -138,14 +138,36 @@ pub trait Texts {
     fn text(&self, s: Sym) -> &str;
 }
 
-/// One declared item by its id: a layer that reads only these holds no whole-program value.
-pub trait Items: Texts {
-    /// What fn `f`'s signature uses that the slice does not build, said when a call reaches it.
+/// What each declared item uses that the slice does not build: the checker says it once a call
+/// reaches the item. Link never takes it, so no diagnostic reaches link through its views.
+pub trait ItemErrors {
+    /// What fn `f`'s signature uses that the slice does not build.
     fn fn_errors(&self, f: FnId) -> &[Msg];
     /// What struct `s`'s declaration uses that the slice does not build.
     fn struct_errors(&self, s: StructId) -> &[Msg];
     /// What trait `t`'s declaration uses that the slice does not build.
     fn trait_errors(&self, t: TraitId) -> &[Msg];
+    /// What module `m` says of itself, once wherever its items are reached.
+    fn module_errors(&self, m: ModId) -> &[Msg];
+}
+
+impl ItemErrors for Decls {
+    fn fn_errors(&self, f: FnId) -> &[Msg] {
+        self.item_errors.of_fn(f)
+    }
+    fn struct_errors(&self, s: StructId) -> &[Msg] {
+        self.item_errors.of_struct(s)
+    }
+    fn trait_errors(&self, t: TraitId) -> &[Msg] {
+        self.item_errors.of_trait(t)
+    }
+    fn module_errors(&self, m: ModId) -> &[Msg] {
+        &self.module_errors[m.0]
+    }
+}
+
+/// One declared item by its id: a layer that reads only these holds no whole-program value.
+pub trait Items: Texts {
     /// The `i`-th signature range ending at top-level `let`s (R02.10.3).
     fn top_range(&self, i: u32) -> &crate::decls::TopRange;
     /// The signature ranges filled after the top-level `let` of `item`.
@@ -232,8 +254,6 @@ pub trait Names {
     fn module_name(&self, m: ModId) -> &str;
     /// Whether `m` is the program or an inline module inside it.
     fn of_program(&self, m: ModId) -> bool;
-    /// What module `m` says of itself, once wherever its items are reached.
-    fn module_errors(&self, m: ModId) -> &[Msg];
     /// Module `m`'s top-level items in order, when it is the program: what its run runs.
     fn statements(&self, m: ModId) -> &[cpl_next_ir::ids::ItemId];
 }
@@ -355,15 +375,6 @@ pub trait Generics {
 }
 
 impl Items for Decls {
-    fn fn_errors(&self, f: FnId) -> &[Msg] {
-        self.item_errors.of_fn(f)
-    }
-    fn struct_errors(&self, s: StructId) -> &[Msg] {
-        self.item_errors.of_struct(s)
-    }
-    fn trait_errors(&self, t: TraitId) -> &[Msg] {
-        self.item_errors.of_trait(t)
-    }
     fn top_range(&self, i: u32) -> &crate::decls::TopRange {
         &self.top_ranges[i as usize]
     }
@@ -694,9 +705,6 @@ impl Names for Decls {
     }
     fn of_program(&self, m: ModId) -> bool {
         Decls::of_program(self, m)
-    }
-    fn module_errors(&self, m: ModId) -> &[Msg] {
-        &self.module_errors[m.0]
     }
     fn statements(&self, m: ModId) -> &[cpl_next_ir::ids::ItemId] {
         match m == self.program {
