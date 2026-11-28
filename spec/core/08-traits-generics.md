@@ -221,7 +221,9 @@ struct Pair<A, B = Int>: a: A, b: B
   laws select a specialization (`lib/ops-ranges.md`). A trait's args are
   part of the bound tested: inside `fn pick<T, M: Op<T>>`,
   `if M: Selective<T>:` holds only when `M` implements `Selective` at this
-  `T`, and the branch it guards sees `M: Selective<T>`. `if const cond:` branches on a compile-time
+  `T`, and the branch it guards sees `M: Selective<T>`. The `else` branch is
+  checked once, generically, without the bound, so `o.lab()` there on an
+  unbounded `O` is E0203. `if const cond:` branches on a compile-time
   value; `while const` is an error, since a `while` test runs every round. (R08.2.9)
 
 ## 8.3 Laws
