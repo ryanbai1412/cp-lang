@@ -9635,3 +9635,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 696. (reserved, D: a signature may name its parameter's range in its result, substituted by the call's argument)
 
 ## 697. (reserved, C: an Int where a FromInt struct is expected is its from_int)
+
+## 699. (reserved, F: the engine runs CP calls on its own frame stack; the oracle has a depth cap)
