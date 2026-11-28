@@ -9806,12 +9806,6 @@ same `Requirement` list. The frozen `cpl` misses this case (it prints the
 count), so its cases are `// engines: next`.
 Reverse it by deleting the decorator, `rejected_defaults` and `inherited_rejects`.
 
-## 678. `@memo` is an ordinary `MemoTable` impl and a typed wrapper (check, 2026-11-27)
-
-- **Call.** `@role(memo_table) pub trait MemoTable<K, V>` (`get(self, k) -> ?V`, `set(mut self, k, v)`) lives in the leaf module `std.memo`, exported from the prelude. A `@memo_table(word)` struct is a table only through an ordinary `impl MemoTable<K, V> for T<K, V>`: `MemoArray` (std.domains) and `HashMap` (std.hash, now `@memo_table(map)`) have one, and a marked struct without one is E0327 at its `@memo_table`, whose help is the impl line. The checker builds a `@memo(word)` fn, in a block or at the top level, as R06.4.1's typed statements (`var $memo = T<K, R>()`, the body as `$body`, a wrapper calling `MemoTable.get`/`set` as trait calls, `f.clear()` assigning a fresh `T<K, R>()`), in `cpl-next-check/src/memo.rs` only. There is no `clear` member, no Memo row and no memo lowerer: lower, the engine and C++ see ordinary lambdas, trait calls and assignments, so they agree by construction. A bare `@memo` stays E0311 at its decorator.
-- **Why.** Coordinator ruling of 2026-11-27, 22:30–22:37, with lanes A and B: roles name their members, so the table is found by its role trait, never by the strings `get`/`set` or by shape. A top-level memo fn had stopped being collected, so it ran with no cache (lane C's fib(60)). The trait cannot sit in std.seq, since seq imports hash and HashMap's impl must name it.
-- **Reverse.** Give `MemoTable` a `clear` member and a Memo row read by a lowerer, if a table ever needs clearing in place.
-
 ## 680. A member is inherent or a trait method of an impl; `Seq.sum` hides a concrete `sum` extension (spec, 2026-11-28)
 
 Amends decisions 486 and 636. Folds are default methods of their trait
@@ -9832,12 +9826,6 @@ old case.
 - **Call.** `next_whole_program_inputs` exempts a `&dyn` view only when each of its methods answers its key alone. A method whose keys are all closed enums (`Role`, `RoleMember`, `Decorator`) and that answers a list (`&[_]`, `Vec`, a set, `impl Iterator`) answers every item the mark names, so it fails the rule, and so does every holder of its trait. `marked_fns(Decorator) -> &[FnId]` and `role_fns(Role) -> &[FnId]` fail. `role_trait`/`role_fn`/`role_struct(Role) -> Option<_>`, `role_member(RoleMember)`, `record(&[Sym])` and `impl_for(tr, &[Ty], t)` pass. Each of those reads one row that one declaration fills, or the impls of the one trait it names (`impls_by_trait(tr)`). This is a counting correction, not new debt. The tree is unchanged: lane-j-check's tip measured 227 under the 22:07 rule and measures 764 under this one. The baseline file read 602, unlowered since b03b4d4d0.
 - **Why.** Coordinator ruling 07:17 on trend audit review-20, after lane J's audit of the 22:07 view-key exemption: a key kind whose answer is a scan of all items stays counted. `RoleRows` holds both kinds, so every checker `Cx` and link `Inputs` holding it counts until the split that follows moves the list methods to their own counted view.
 - **Reverse.** Exempt list answers again only when each is served by an index keyed by more than the enum (index fns by shape, coercions by target type, from_op fns by operator).
-
-## 702. A view trait's method on a holder counts by what its body reads (factory, 2026-11-28)
-
-- **Call.** `next_whole_program_inputs` no longer counts a method in `impl T for H`, where `T` passes the view-key rule (686), if its body reads by its key alone. Its body, followed through every self-method and every method of a field's type it calls, may only look its key up: a map or set `get`/`contains` by it, a vector index by its id, or a call to a method this rule passes. A loop, an `iter`/`values`/`keys`, a `batch()`-style fill, a free fn call, a call to a counted method (a holder's own self-method), or an answer naming checker `Msg`s counts. `H`'s own field holding the whole program still counts. This is a measurement change, not a debt cut. On lane-j-check's tip (2c40aff77) it measures 764 under 686 and 759 under this rule. It stops counting `Answers`' `domain`, `global`, `global_ty`, `in_program` and `ctx_impl` (cpl-next-decls/src/views.rs:723–735). `Checked::deferred` (views.rs:720) stays counted, because it relays checker output to link and goes with lane J's diagnostics-model commit. `Evaluator::value` (cpl-next/src/consts.rs:304) stays counted, because its first read fills every top-level constant through `self.batch()`.
-- **Why.** Coordinator ruling 10:41, on lane A's per-item `checked(ItemId)` answer for struct fields. A signature-only exemption is what hid about 500 sites before, so the trend audit counts views by what their code does. Counting every self-method of the adapter made each per-item answer added to it a raise.
-- **Reverse.** Count every self-method of a holder again, as 686 did.
 
 ## 707. Which fns are the user's program is decls' fact, not a checker answer (compiler, 2026-11-28)
 
@@ -9878,10 +9866,6 @@ old case.
 - **Why.** Old cpl accepted `T.from_int` on any `T` by its name, and cpl-next found no bound that gives it, so std.poly reported a `Domain` error at every use. A trait is how every other static member (`T.zero`, `T.one`) reaches a generic body.
 - **Reverse.** Drop the trait and give each number an inherent `from_int`, if no generic body needs it.
 
-## 676. (reserved, unknown)
-
-## 677. (reserved, unknown)
-
 ## 678. `Str(x)` has one meaning: a word from characters (spec, 2026-11-28)
 
 - **Decision.** Amends 390. `Str(x)` makes a word from characters: a
@@ -9901,24 +9885,6 @@ old case.
   contestant one edit.
 - **Reverse.** Drop the two impls and `Str.new`; `Str(cs)` goes back to
   constructing from a `List<Char>` field.
-
-## 679. (reserved, I: Std is read from std/ when a snapshot is made, as database sources)
-
-## 680. (reserved, A: A member is inherent or a trait method of an impl)
-
-## 681. (reserved, B: `F64` reads through one machine primitive, `ParseF64`)
-
-## 682. (reserved, E: @on_destructure says why a call's result can't be taken apart)
-
-## 683. (reserved, E: a law body is checked like a trait default, once and generically)
-
-## 684. (reserved, E: a bare name in a trait's fn finds the trait's own members)
-
-## 685. (reserved, H: `and` and `or` as values are std fns marked `@operator`)
-
-## 687. (reserved, C: `FromInt` is std's trait for Int to number conversion)
-
-## 688. (reserved, A: a constant type argument is `Ty::Const`, a type's value params are `const P: Int`)
 
 ## 689. (reserved, G: D: an unwritten domain parameter's implied bound is the unique weakest trait holding what its body reads)
 
@@ -10015,8 +9981,6 @@ old case.
 
 ## 706. (reserved, E: a bare gen filling an array slot names both readings)
 
-## 707. (reserved, J: program fns are decls facts, not a checker answer)
-
 ## 708. (reserved, J: globals keyed by what makes them)
 
 ## 709. (reserved, A: `Random` is `@derive`, so a struct, record or tuple draws field by field; reflection over fields, decisions 28.1 and 28.9, stays open)
@@ -10050,3 +10014,15 @@ old case.
 ## 714. (reserved, C)
 
 ## 715. (reserved, F: The C++ host stack is Limits' share of the count; a host overflow is named)
+
+## 716. A view trait's method on a holder counts by what its body reads (factory, 2026-11-28)
+
+- **Call.** `next_whole_program_inputs` no longer counts a method in `impl T for H`, where `T` passes the view-key rule (686), if its body reads by its key alone. Its body, followed through every self-method and every method of a field's type it calls, may only look its key up: a map or set `get`/`contains` by it, a vector index by its id, or a call to a method this rule passes. A loop, an `iter`/`values`/`keys`, a `batch()`-style fill, a free fn call, a call to a counted method (a holder's own self-method), or an answer naming checker `Msg`s counts. `H`'s own field holding the whole program still counts. This is a measurement change, not a debt cut. On lane-j-check's tip (2c40aff77) it measures 764 under 686 and 759 under this rule. It stops counting `Answers`' `domain`, `global`, `global_ty`, `in_program` and `ctx_impl` (cpl-next-decls/src/views.rs:723–735). `Checked::deferred` (views.rs:720) stays counted, because it relays checker output to link and goes with lane J's diagnostics-model commit. `Evaluator::value` (cpl-next/src/consts.rs:304) stays counted, because its first read fills every top-level constant through `self.batch()`.
+- **Why.** Coordinator ruling 10:41, on lane A's per-item `checked(ItemId)` answer for struct fields. A signature-only exemption is what hid about 500 sites before, so the trend audit counts views by what their code does. Counting every self-method of the adapter made each per-item answer added to it a raise.
+- **Reverse.** Count every self-method of a holder again, as 686 did.
+
+## 717. `@memo` is an ordinary `MemoTable` impl and a typed wrapper (check, 2026-11-27)
+
+- **Call.** `@role(memo_table) pub trait MemoTable<K, V>` (`get(self, k) -> ?V`, `set(mut self, k, v)`) lives in the leaf module `std.memo`, exported from the prelude. A `@memo_table(word)` struct is a table only through an ordinary `impl MemoTable<K, V> for T<K, V>`: `MemoArray` (std.domains) and `HashMap` (std.hash, now `@memo_table(map)`) have one, and a marked struct without one is E0327 at its `@memo_table`, whose help is the impl line. The checker builds a `@memo(word)` fn, in a block or at the top level, as R06.4.1's typed statements (`var $memo = T<K, R>()`, the body as `$body`, a wrapper calling `MemoTable.get`/`set` as trait calls, `f.clear()` assigning a fresh `T<K, R>()`), in `cpl-next-check/src/memo.rs` only. There is no `clear` member, no Memo row and no memo lowerer: lower, the engine and C++ see ordinary lambdas, trait calls and assignments, so they agree by construction. A bare `@memo` stays E0311 at its decorator.
+- **Why.** Coordinator ruling of 2026-11-27, 22:30–22:37, with lanes A and B: roles name their members, so the table is found by its role trait, never by the strings `get`/`set` or by shape. A top-level memo fn had stopped being collected, so it ran with no cache (lane C's fib(60)). The trait cannot sit in std.seq, since seq imports hash and HashMap's impl must name it.
+- **Reverse.** Give `MemoTable` a `clear` member and a Memo row read by a lowerer, if a table ever needs clearing in place.
