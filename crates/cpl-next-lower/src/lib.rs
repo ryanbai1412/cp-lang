@@ -73,6 +73,9 @@ struct Lw<'a> {
     origins: Vec<u32>,
     /// The checks kept where the code being lowered is (`TStmt::Checks`, R09.4).
     kept: Checks,
+    /// The result type of the fn or lambda being lowered: a value returned as another type is
+    /// held, then read as it.
+    ret: Ty,
 }
 
 pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) -> Generic {
@@ -91,6 +94,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         quiet: Default::default(),
     };
     let mut lw = Lw {
+        ret: Ty::Unit,
         d,
         typed,
         intrinsic_values: Vec::new(),
@@ -191,11 +195,13 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
             }
         }
         let mut body = Vec::new();
+        lw.ret = tf.ret.clone();
         let v = lw.expr(&tf.body, &mut body);
         // A body that ends in `return` or a trap has no value of its own. (The design wants a
         // "never" type here.)
         if ends(&body) {
         } else if tf.ret != Ty::Unit {
+            let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
             body.push(Stmt::Return(Some(v)));
         } else {
             lw.effect(v, &mut body);
@@ -1300,6 +1306,7 @@ impl Lw<'_> {
             TStmt::Return(e) => {
                 let v = e.as_ref().map(|e| {
                     let v = self.expr(e, out);
+                    let v = returned(&mut self.locals, &self.ret, v, out);
                     self.spill(v, out)
                 });
                 out.push(Stmt::Return(v));
@@ -1543,14 +1550,17 @@ impl Lw<'_> {
         self.remap = remap;
         let was_main = self.in_main;
         let mut stmts = Vec::new();
+        let ret = std::mem::replace(&mut self.ret, info.ret.clone());
         let v = self.expr(body, &mut stmts);
         self.selves.pop();
         if ends(&stmts) {
         } else if info.ret != Ty::Unit {
+            let v = returned(&mut self.locals, &self.ret, v, &mut stmts);
             stmts.push(Stmt::Return(Some(v)));
         } else {
             self.effect(v, &mut stmts);
         }
+        self.ret = ret;
         self.in_main = was_main;
         let names = self.names(&[], true);
         let vars = self.vars(&[], true);
@@ -1718,4 +1728,20 @@ fn held(t: &Ty) -> Option<Expr<Ty>> {
         kind,
         ty: Ty::Int,
     })
+}
+
+/// `v` returned as `ret`, the result's type. A body domain the result names as its fresh `C`
+/// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
+fn returned(locals: &mut Vec<Ty>, ret: &Ty, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+    if v.ty == *ret {
+        return v;
+    }
+    locals.push(v.ty.clone());
+    let (t, site) = (locals.len() - 1, v.site);
+    out.push(Stmt::Let(t, v));
+    Expr {
+        site,
+        kind: EK::Copy(Place::Local(t)),
+        ty: ret.clone(),
+    }
 }
