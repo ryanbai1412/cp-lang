@@ -362,7 +362,6 @@ core-10/interpolated-hash-set-is-not-show.cp	wrong-error	wanted E0606 on line 6,
 core-10/map-reserve-keeps-entries.cp	wrong-reject	check: program:4:1: E0204: unknown type `HashMap`
 core-10/multitest-shape.cp	wrong-trap	trap: R0501: line 4: expected an integer in the input
 core-10/pair-domain-reads-a-triangle.cp	wrong-reject	check: program:6:9: E0606: `Pair<V>` does not implement `Domain`
-core-10/parse-generic-shapes.cp	wrong-reject	check: program:9:9: E0606: `P` does not implement `Read`
 core-10/parse-scalars-and-errors.cp	wrong-reject	check: program:4:49: E0606: `F64` does not implement `Read`
 core-10/print-forms-parity.cp	wrong-reject	own: program:11:7: E0608: `xs` was moved into another binding; use `.clone()` there to keep both
 core-10/print-shapes.cp	wrong-reject	check: std.strings:359:56: E0310: no parameter named `from`
@@ -772,7 +771,6 @@ std-heap/settle-matches-brute.cp	wrong-reject	check: std.heap:1464:45: E0302: th
 std-interval/assign-point-returns-old.cp	wrong-reject	check: std.interval:116:24: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
 std-interval/interval-bodies.cp	wrong-reject	check: std.interval:254:17: E0405: field `IntervalSet.total` is fixed (not `var`) and cannot be assigned
 std-interval/sparse-interval-map-matches-array.cp	wrong-reject	check: std.interval:622:32: E0606: `Cut<Int>` does not implement `Add`
-std-io/read-all-counted-base-one.cp	wrong-reject	check: program:8:10: E0606: `E` does not implement `Read`
 std-io/read-all-generic-shapes.cp	wrong-reject	check: program:11:10: E0606: `P` does not implement `Read`
 std-io/wire-ask-reads-reply.cp	wrong-reject	check: std.io:53:9: E0201: unknown name `flush`
 std-io/yes-and-gallop-first.cp	wrong-reject	check: std.search:194:12: E0606: `I` has no `impl Ord`, which `<` needs (R08.1.5)

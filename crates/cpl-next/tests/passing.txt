@@ -2269,6 +2269,7 @@ std-heap/minmaxheap-reserve-1.cp
 std-interval/interval-map-new-single-run.cp
 std-interval/sparseintervalset-new-1.cp
 std-interval/sparseintervalset-next_gap-2.cp
+std-io/read-all-counted-base-one.cp
 std-io/read-all-empty.cp
 std-io/read-all-is-a-std-body.cp
 std-io/read-all-until-sentinel.cp
@@ -3019,6 +3020,7 @@ core-02/enum-field-runtime-domain.cp
 core-02/payload-free-variant-tags-read-and-print.cp
 core-02/token-set-is-an-enum.cp
 core-10/parse-enum-command.cp
+core-10/parse-generic-shapes.cp
 core-10/range-field-in-variant-reads-two-ends.cp
 core-10/read-array-of-tagged-commands.cp
 core-10/read-enum-by-tag.cp
