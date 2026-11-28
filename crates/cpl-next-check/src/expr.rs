@@ -1232,11 +1232,21 @@ impl<'a> Cx<'a> {
             Some(t) => t,
             None => self.join_ty(&else_.ty.clone()),
         };
+        // An `Int` sibling of a branch an `Int` converts to takes that branch's type: one `Int`
+        // branch and one `Mod<P>` branch make a `Mod<P>` (R02.10.1, R04.4.28).
+        let int = |t: &Ty| *t == Ty::Int || t.is_int_range();
+        let joined = valued && int(&self.shallow(&ty));
+        let other = (arms.iter().flatten())
+            .filter(|(_, _, leaves)| joined && !leaves)
+            .map(|(_, b, _)| self.shallow(&b.ty))
+            .find(|t| crate::variants::int_conversion(self.rows, self.impls(), t).is_some());
+        let retyped = other.is_some();
+        let ty = other.unwrap_or(ty);
         let converts = valued && self.shallow(&ty) != Ty::Unit;
         let else_leaves = otherwise
             .as_ref()
             .is_some_and(|o| o.leaves(&|n| self.traps(n)));
-        let mut tail = match converts && !else_leaves && !checked {
+        let mut tail = match converts && !else_leaves && (!checked || retyped) {
             true => self.coerce(else_, &ty),
             false => else_,
         };

@@ -9877,3 +9877,9 @@ old case.
 - **Call.** `std.ops` declares `pub trait FromInt: fn from_int(n: Int) -> Self` beside `Zero` and `One`, and the core re-exports it. `Int`, `U64`, `I128`, `F64`, `Mod<P>`, `Ratio`, `BigInt` and `Poly<T>` (where `T: FromInt`) implement it, each with its one `from_int` in that impl: the inherent `from_int` on `Mod`, `Ratio` and `BigInt` moved into it. A generic body writes `T.from_int(n)` only with `T: FromInt`; Poly's `deriv`, `integral`, `inv`, `log`, `exp`, `pow`, `sqrt` and `Div` say so. An unbounded `T.from_int` is E0606 naming the missing bound (R08.2.2, `core-12/from-int-needs-its-bound.cp`), not a `Domain` error. W1 (12-powers.md) names `FromInt` and the operator traits instead of the nonexistent `Num`; R04.4.28's `Int` to `Mod<P>` is `Mod<P>`'s `FromInt` impl.
 - **Why.** Old cpl accepted `T.from_int` on any `T` by its name, and cpl-next found no bound that gives it, so std.poly reported a `Domain` error at every use. A trait is how every other static member (`T.zero`, `T.one`) reaches a generic body.
 - **Reverse.** Drop the trait and give each number an inherent `from_int`, if no generic body needs it.
+
+## 712. An `Int` branch beside a `FromInt` branch is that struct (compiler, 2026-11-28)
+
+- **Call.** When an `if`'s branches join to `Int` (or an `Int` range) and another branch that gives a value is a struct with a `FromInt` impl, the `if` is that struct, and each `Int` branch converts through its `from_int` (R02.10.1, R04.4.28). The order of the branches doesn't matter: `if c: 0 else: m` and `if c: m else: 0` are both `Mod<P>` (`core-03/if-int-branch-takes-mod.cp`). It reads decision 687's `FromInt` role, which is the only route from `Int` to such a struct.
+- **Why.** The join took the first branch's `Int` and refused the `Mod<P>` sibling, where old cpl and the spec make the pair a `Mod<P>`.
+- **Reverse.** Join on the first branch's type only, so a `Mod<P>` branch after an `Int` one needs `Mod<P>(0)` written.
