@@ -328,10 +328,9 @@ pub(crate) fn checker<'a>(
     consts: &'a dyn check::Consts,
     build: Build,
     library: Option<decls::ModId>,
-    prior: &check::Ids,
     top: &[ItemId],
 ) -> check::Checker<'a> {
-    let mut c = check::Checker::new(d, bodies, consts, build, prior);
+    let mut c = check::Checker::new(d, bodies, consts, build);
     for id in top {
         c.top(id.clone());
     }
@@ -406,7 +405,6 @@ fn front(db: &Db, std: &Std, root: &FileId, judge: Option<&Judge>, checks: Check
             checks,
         },
         None,
-        &check::Ids::default(),
         &d.statements,
     )
     .finish();
@@ -494,7 +492,6 @@ pub(crate) fn std_unchecked(
                     checks,
                 },
                 at,
-                &check::Ids::default(),
                 &d.statements,
             )
             .finish();

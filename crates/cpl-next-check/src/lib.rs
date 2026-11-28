@@ -406,9 +406,9 @@ pub struct Typed {
     /// The `Domain` and `Ordered` impls of each domain the check declared (decls' own aside).
     pub dom_rows: Vec<ImplDecl>,
     pub fns: HashMap<FnId, TypedFn>,
-    /// The copies of `uses` fns checked under context values a call gave them: `FnRef::ctx`
-    /// `k` is the `k`-th (R09.1.4).
-    pub ctx_fns: Vec<(FnId, TypedFn)>,
+    /// The copies of `uses` fns checked under context values a call gave them, each with the
+    /// copy `FnRef::ctx` names it by (R09.1.4).
+    pub ctx_fns: Vec<(u32, FnId, TypedFn)>,
     /// The copy of an impl's fn that a trait's fn's copy runs when the impl is picked.
     pub ctx_impls: HashMap<(u32, FnId), u32>,
     pub globals: Vec<Local>,
@@ -426,7 +426,6 @@ pub struct Typed {
     pub deferred: HashMap<FnId, Vec<Msg>>,
     /// The library fns reached only through a trait: what is wrong in one is said if it runs.
     pub quiet: HashSet<FnId>,
-    pub ids: Ids,
 }
 
 enum SetVar {
@@ -480,12 +479,20 @@ impl<K, V> std::ops::DerefMut for ById<K, V> {
     }
 }
 
-/// The ids a check gave what bodies make, kept for the check of an edited program
-/// (`check`'s `prior`): a body the edit leaves alone names its lambdas, domains, ranges, set calls
-/// and context copies as before.
-#[derive(Clone, Default)]
-pub struct Ids {
-    ctx: HashMap<(FnId, Vec<CtxSetting>), u32>,
+/// The copy of a fn checked under `key`'s context values: a hash of the values themselves, so
+/// it is the same whatever order calls reach it and whatever else the program holds. Never 0,
+/// the copy under the defaults.
+fn copy_id(key: &[CtxSetting]) -> u32 {
+    let mut h: u32 = 0x811c_9dc5;
+    for (ctx, field, value) in key {
+        let bytes = (ctx.to_le_bytes().into_iter())
+            .chain(field.bytes().chain([0]))
+            .chain(value.bytes().chain([0]));
+        for b in bytes {
+            h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
+        }
+    }
+    h.max(1)
 }
 
 struct Cx<'a> {
@@ -532,7 +539,8 @@ struct Cx<'a> {
     lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
     /// place among that copy's: a body checked alone names them as the whole program's does.
-    ids: Ids,
+    /// Each fn's context copies by id, with the values each was made for.
+    copies: HashMap<(FnId, u32), Vec<CtxSetting>>,
     /// Per table, the next id and how many the fn copy being checked has made.
     made: [u32; 4],
     /// The context copy of the fn being checked; 0 is the fn itself.
@@ -595,7 +603,7 @@ struct Cx<'a> {
     /// Each copy of a `uses` fn made so far, by the fn and the context values it is checked
     /// under; and those still to check.
     /// The context copies this check made, by `FnRef::ctx`.
-    ctx_made: HashSet<u32>,
+    ctx_made: HashSet<(FnId, u32)>,
     ctx_pending: Vec<(FnId, u32, Vec<CtxFrame>)>,
     ctx_impls: HashMap<(u32, FnId), u32>,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
@@ -766,8 +774,8 @@ pub enum ConstError {
 /// (`body`); `finish` checks what those reach and answers the whole.
 /// A result's `_` that is no domain is fixed by its fn's body (R02.9.3): a call checked before
 /// that body is checked again, with each such result as the bodies fixed it.
-/// What bodies make is named as `prior` named it where they make it again: an edit leaves
-/// the bodies it does not touch typed the same (`Ids::default()` for a first check).
+/// What a body makes is named by that body, so an edit leaves the bodies it does not touch
+/// typed the same.
 pub struct Checker<'a> {
     cx: Cx<'a>,
     /// How many errors the declarations gave before any item.
@@ -783,7 +791,6 @@ impl<'a> Checker<'a> {
         bodies: &'a dyn views::Bodies,
         consts: &'a dyn Consts,
         build: Build,
-        prior: &Ids,
     ) -> Self {
         let Build { judge, checks } = build;
         let mut cx = Cx {
@@ -820,7 +827,7 @@ impl<'a> Checker<'a> {
             judge,
             errors: Vec::new(),
             lambdas: Default::default(),
-            ids: prior.clone(),
+            copies: HashMap::new(),
             made: [0; 4],
             copy: 0,
             globals: d.top_values.iter().map(|t| top_global(d, t)).collect(),
@@ -1256,7 +1263,7 @@ impl<'a> Checker<'a> {
                 tf.requires = rs.clone();
             }
         }
-        ctx_fns.sort_by_key(|c| c.0);
+        ctx_fns.sort_by_key(|c| (c.1, c.0));
         let mut globals = std::mem::take(&mut cx.globals);
         for g in &mut globals {
             g.ty = cx.zonk(&g.ty);
@@ -1357,7 +1364,7 @@ impl<'a> Checker<'a> {
             domains: std::mem::take(&mut cx.domains),
             dom_rows: std::mem::take(&mut cx.dom_rows),
             fns: std::mem::take(&mut cx.fns),
-            ctx_fns: ctx_fns.into_iter().map(|(_, id, tf)| (id, tf)).collect(),
+            ctx_fns,
             ctx_impls: std::mem::take(&mut cx.ctx_impls),
             globals,
             main: main_z,
@@ -1368,7 +1375,6 @@ impl<'a> Checker<'a> {
             errors: cx.errors,
             deferred,
             quiet: quiet_fns,
-            ids: cx.ids,
         }
     }
 }
@@ -1464,9 +1470,17 @@ impl<'a> Cx<'a> {
         let key: Vec<_> = (frames.iter())
             .map(|x| (x.ctx.0, x.field.clone(), konst(&x.value)))
             .collect();
-        let next = self.ids.ctx.len() as u32 + 1;
-        let k = *self.ids.ctx.entry((id, key)).or_insert(next);
-        if self.ctx_made.insert(k) {
+        let k = copy_id(&key);
+        let made_for = self.copies.entry((id, k)).or_insert_with(|| key.clone());
+        if *made_for != key {
+            let text = format!(
+                "two sets of context values give `{}` copy {k}",
+                self.items.f(id).name
+            );
+            self.errors
+                .push(Msg::verdict(cpl_diag::codes::INTERNAL, text));
+        }
+        if self.ctx_made.insert((id, k)) {
             self.ctx_pending.push((id, k, frames));
         }
         k
