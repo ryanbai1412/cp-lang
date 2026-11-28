@@ -77,6 +77,18 @@ patch_id = "d178419674d0e5fc12f28348fb8ce71a080b5b27"
 sha = "460e7500d"
 why = "Some(x): ?T rule in frozen callee.rs, restores old cpl's typing under pinned std; deleted at switch (landed af8ac67c1; coordinator 10:47 11-28)"
 
+[[frozen]]
+patch_id = "97b2bed7f6d9472abfe51e0bb9de37dea009084b"
+sha = "310a45959"
+why = "Checker::fits looks through ?T and records; it fixes the cco19p6/port.cp E0302 regression from af8ac67c1; coordinator 13:52 11-28"
+
+[[raise]]
+counter = "old_pipeline_lines"
+old = 179951
+new = 179958
+patch_id = "97b2bed7f6d9472abfe51e0bb9de37dea009084b"
+why = "Checker::fits looks through ?T and records (7 code lines, deleted at the switch); it fixes the cco19p6/port.cp E0302 regression from af8ac67c1; coordinator 13:52 11-28"
+
 [[raise]]
 counter = "next_whole_program_inputs"
 old = 764
