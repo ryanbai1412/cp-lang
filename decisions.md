@@ -9669,3 +9669,5 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 ## 706. (reserved, E: a bare gen filling an array slot names both readings)
 
 ## 707. (reserved, J: program fns are decls facts, not a checker answer)
+
+## 708. (reserved, J: globals keyed by what makes them)
