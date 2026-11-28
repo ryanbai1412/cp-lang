@@ -3099,3 +3099,8 @@ core-04/b1-rekey-list.cp
 std-seq/rekey-takes-a-range-not-stepped-keys.cp
 core-04/b1-rekey-slice.cp
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp
+std-seq/spans-and-bsearch-of-a-list.cp
+core-07/bsearch-equal-range.cp
+core-07/cut-after-and-before-follow-walk-order.cp
+std-geometry/polygon-cut-keeps-all-and-none.cp
+std-seq/seq-u27-bsearch-as-cut.cp

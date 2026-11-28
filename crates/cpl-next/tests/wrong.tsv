@@ -201,7 +201,6 @@ core-07/a-member-of-an-unimplemented-trait-names-the-trait.cp	wrong-error	wanted
 core-07/and-or-operator-values-over-bools.cp	wrong-reject	check: program:6:11: E0606: `a function` does not implement `FromOp`
 core-07/assign-into-range-rejects.cp	wrong-error	wanted E0408 on line 4, got: check: program:4:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-07/assign-into-range.cp	wrong-error	wanted E0408 on line 5, got: check: program:5:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-core-07/bsearch-equal-range.cp	wrong-reject	check: program:4:11: E0203: `List<Int>` has no member `bsearch`
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	wrong-reject	check: program:9:10: E0203: `List<Int>` has no member `bsearch`
 core-07/bsearch-on-list-is-int.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `bsearch`
 core-07/chain-fn.cp	wrong-reject	check: std.seq:2347:14: E0201: unknown name `fields`
@@ -211,7 +210,6 @@ core-07/combine-by-walk-order.cp	wrong-reject	check: program:4:20: E0302: expect
 core-07/copying-twins-stable.cp	wrong-reject	check: std.seq:463:28: E0606: `T` has no `impl Eq`, which `!=` needs (R08.1.5)
 core-07/costs-show-getters-vs-calls.cp	wrong-reject	check: std.seq:323:5: E0302: this cannot be walked with `for`
 core-07/cut-after-a-key-not-in-the-view-traps.cp	wrong-reject	check: program:10:11: E0203: `Slice<Array<V, Int>>` has no member `cut_after`
-core-07/cut-after-and-before-follow-walk-order.cp	wrong-reject	check: program:7:11: E0203: `Array<V, Int>` has no member `cut_after`
 core-07/cyclic-pairs.cp	wrong-reject	check: program:3:7: E0203: `cyclic_pairs` is a method: call it with `()`
 core-07/domain-map-sorted-is-list.cp	wrong-reject	check: std.seq:323:5: E0302: this cannot be walked with `for`
 core-07/domain-slice-past-its-keys-traps.cp	wrong-reject	check: program:7:15: E0302: expected `V`, found `Int`
@@ -593,7 +591,6 @@ std-geometry/online-hull-duplicate-add-is-false.cp	wrong-reject	check: std.geome
 std-geometry/online-hull-empty-extreme-and-area.cp	wrong-reject	check: std.geometry: E0204: unknown type `I128`
 std-geometry/online-hull-iter-one-point.cp	wrong-reject	check: std.geometry: E0204: unknown type `I128`
 std-geometry/point-set-drains-a-rectangle-once.cp	wrong-reject	check: std.geometry:2899:57: E0302: expected `Int`, found `Cut<Int>`
-std-geometry/polygon-cut-keeps-all-and-none.cp	wrong-reject	own: std.geometry:2411:5: E0603: this returns a value that borrows `poly`: `poly` is lent by the caller; return a `.clone()`
 std-geometry/polygon-triangulate-clockwise-traps.cp	wrong-reject	check: std.geometry:1538:5: E0204: unknown type `I128`
 std-geometry/same-dir-zero-and-opposite.cp	wrong-reject	check: std.geometry: E0204: unknown type `I128`
 std-geometry/segments-meet-collinear.cp	wrong-reject	check: std.geometry: E0204: unknown type `I128`
@@ -1067,7 +1064,6 @@ std-seq/seq-u17-slices-are-views.cp	wrong-reject	check: program:4:10: E0302: exp
 std-seq/seq-u19-distinct-sorted.cp	wrong-reject	check: std.seq:497:16: E0201: unknown name `HashSet`
 std-seq/seq-u23-running-extreme.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `scan`
 std-seq/seq-u25-one-api-every-shape.cp	wrong-reject	check: std.seq:323:5: E0302: this cannot be walked with `for`
-std-seq/seq-u27-bsearch-as-cut.cp	wrong-reject	check: program:4:43: E0203: `List<Int>` has no member `bsearch`
 std-seq/seq-u28-count-in-value-range.cp	wrong-reject	check: program:4:9: E0203: `List<Int>` has no member `equal_range`
 std-seq/seq-u30-is-sorted-perm-subseq.cp	wrong-reject	check: std.seq:2860:16: E0201: unknown name `HashMap`
 std-seq/seq-u32-minmax-one-pass.cp	wrong-reject	check: std.seq:148:16: E0606: `K` has no `impl Ord`, which `<` needs (R08.1.5)

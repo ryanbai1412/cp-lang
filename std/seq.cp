@@ -2725,7 +2725,7 @@ pub fn span<D>(lo: Cut<D>, hi: Cut<D>) -> Range<D>:
 /// ties: `[1, 3, 3, 5].bsearch(x => x >= 3).r == 1`
 @aka(partition_point)
 pub fn bsearch<D, T>(self: [D]T, ok: T -> Bool, last: Bool = false) -> Cut<D>:
-    let at = m => ok(self[D.nth(m)])
+    let at = (m: Int) => ok(self.nth(m))
     D.cuts.nth(if last: ((0..self.len).last_true(at) ?? -1) + 1 else: (0..self.len).first_true(at) ?? self.len)
 
 /// \(O(\log n)\). Contiguous range of elements in sorted `self` with `by(x) == target` (empty at insertion cut if absent).
@@ -4358,11 +4358,11 @@ pub fn valleys<D, T: Ord>(self: [D]T) -> yields Range<D>:
 /// order: keyed by `D`
 /// traps: never
 /// example: `[2, 1, 1].spans() == [0..1, 0..3, 2..3]`
-pub fn spans<D: Ordered + Domain, T, K>(self: [D]T, by: T -> K = x => x) -> [D]Range<D>:
+pub fn spans<D: Discrete + Ordered, T, K: Ord>(self: [D]T, by: T -> K = x => x) -> [D]Range<D>:
     let left = self.prev_smaller(by:, strict: false)
     let right = self.next_smaller(by:, strict: true)
-    [D] i => (if let l = left[i]: l.r else: D.cuts.nth(0))..(
-        if let r = right[i]: r.l else: D.cuts.nth(D.count)
+    [self.keys] i => (if let l = left[i]: self.cut_after(l) else: self.cut_before(self.keys.nth(0)))..(
+        if let r = right[i]: self.cut_before(r) else: self.cut_after(self.keys.nth(self.len - 1))
     )
 
 /// Nearest earlier position with a smaller key (`strict: false`: smaller or equal).
