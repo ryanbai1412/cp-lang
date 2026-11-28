@@ -14,6 +14,18 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 mkdir -p target/lane-queue
 log() { echo "lane-queue $(date -u +%H:%M:%S) $*" | tee -a target/lane-queue/queue.log; }
 once=0
+# A failure before the gates that is not a conflict (no log, a git error) is the runner's, not
+# the branch's: 3 branches in a row failing with the same one stop the runner, rather than
+# rejecting every branch for hours as when target/lane-queue was deleted (coordinator 12:33 11-28).
+streak=0 last=
+unhealthy() {  # $1 = the failure's first line; empty for a real conflict
+    if [ -z "$1" ]; then streak=0; return; fi
+    if [ "$1" = "$last" ]; then streak=$((streak + 1)); else streak=1 last=$1; fi
+    if [ "$streak" -ge 3 ]; then
+        log "queue-health: $streak branches in a row failed before the gates with: $1; stopping"
+        exit 2
+    fi
+}
 [ "${1:-}" = --once ] && once=1
 
 take() {  # $1 = queue branch name, e.g. queue/c-clippy
@@ -33,8 +45,10 @@ take() {  # $1 = queue branch name, e.g. queue/c-clippy
         git cherry-pick --abort >/dev/null 2>&1
         echo "$head" >"$out.head"
         log "$branch ($head): doesn't rebase onto lane-j-check; see $out"
+        unhealthy "$(grep -q CONFLICT "$out" 2>/dev/null || grep -m1 -E 'error|fatal' "$out" 2>/dev/null || echo "no log written to $out")"
         return 1
     fi
+    streak=0
     if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/lane-j-check)" ]; then
         git push -q origin --delete "$branch" >/dev/null 2>&1
         log "$branch ($head): already on lane-j-check"
@@ -60,6 +74,7 @@ take() {  # $1 = queue branch name, e.g. queue/c-clippy
 factory() { git diff --quiet "origin/lane-j-check...origin/$1" -- . ':!scripts'; }
 
 while :; do
+    mkdir -p target/lane-queue
     git fetch -q --prune origin lane-j-check '+refs/heads/queue/*:refs/remotes/origin/queue/*'
     # Below 5 GB free the gates fail for want of disk, not of a branch (D lost 40 min to it).
     if [ "$(df --output=avail -k . | tail -1)" -lt 5000000 ]; then
