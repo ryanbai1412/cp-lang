@@ -415,6 +415,17 @@ impl Cx<'_> {
         Some(self.call_method(f, recv, false, Some(&args), at, None))
     }
     /// `recv[k] = v` through `[]=`, as [`Self::index_set`], with `k` and `v` already read.
+    /// A container whose cell is lent or set to be written: a `let` root has none to lend
+    /// (R05.6.3).
+    fn lent_to_write(&mut self, b: &TExpr, span: Span) {
+        if let Some(name) = self.let_root(b) {
+            let msg = Msg::verdict(
+                cpl_diag::codes::ASSIGN_TO_LET,
+                format!("`{name}` is bound by `let` and cannot be assigned; declare it with `var`"),
+            );
+            self.err(span, self.with_var_fix(b, &name, msg));
+        }
+    }
     pub(super) fn index_set_held(
         &mut self,
         recv: TExpr,
@@ -423,6 +434,7 @@ impl Cx<'_> {
         at: Span,
     ) -> Option<TExpr> {
         let m = self.set_method(&recv.ty)?;
+        self.lent_to_write(&recv, at);
         let args = vec![TArg::Value(k), TArg::Value(v)];
         Some(self.call_member(recv, m, args, at, false))
     }
@@ -628,6 +640,7 @@ impl Cx<'_> {
         out: &mut Vec<TStmt>,
         inner: InCell<'_, Self>,
     ) {
+        self.lent_to_write(&b, span);
         // A cell of a place that was diagnosed is the error: its index is not fitted to it.
         if self.mentions_error(&b.ty) {
             return;

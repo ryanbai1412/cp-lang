@@ -8232,7 +8232,7 @@ Formerly 382 (renumbered: the number was taken twice).
   `impl Into<Int>` / `impl Into<F64>` (`fn into(self) -> T`), dispatched
   through mono as `Show` is; the call stays explicit (R08.5.2). `Str(x)` is
   not an `Into` target: a word from a `Seq<Char>` is `Str(cs)` and a value's
-  text is its `Show`. A library precondition that must hold in the judge
+  text is its `Show`, `"{x}"`. (Amended by 678: a `Char` converts, `Str(c)`.) A library precondition that must hold in the judge
   build (a `Subset` over at most 25 values) is an `assert` inside
   `with checks(asserts: on):` (R09.4.1), so std has no private trap and the
   compiler's `MAX_SUBSET_BITS` goes.
@@ -9877,3 +9877,174 @@ old case.
 - **Call.** `std.ops` declares `pub trait FromInt: fn from_int(n: Int) -> Self` beside `Zero` and `One`, and the core re-exports it. `Int`, `U64`, `I128`, `F64`, `Mod<P>`, `Ratio`, `BigInt` and `Poly<T>` (where `T: FromInt`) implement it, each with its one `from_int` in that impl: the inherent `from_int` on `Mod`, `Ratio` and `BigInt` moved into it. A generic body writes `T.from_int(n)` only with `T: FromInt`; Poly's `deriv`, `integral`, `inv`, `log`, `exp`, `pow`, `sqrt` and `Div` say so. An unbounded `T.from_int` is E0606 naming the missing bound (R08.2.2, `core-12/from-int-needs-its-bound.cp`), not a `Domain` error. W1 (12-powers.md) names `FromInt` and the operator traits instead of the nonexistent `Num`; R04.4.28's `Int` to `Mod<P>` is `Mod<P>`'s `FromInt` impl.
 - **Why.** Old cpl accepted `T.from_int` on any `T` by its name, and cpl-next found no bound that gives it, so std.poly reported a `Domain` error at every use. A trait is how every other static member (`T.zero`, `T.one`) reaches a generic body.
 - **Reverse.** Drop the trait and give each number an inherent `from_int`, if no generic body needs it.
+
+## 676. (reserved, unknown)
+
+## 677. (reserved, unknown)
+
+## 678. `Str(x)` has one meaning: a word from characters (spec, 2026-11-28)
+
+- **Decision.** Amends 390. `Str(x)` makes a word from characters: a
+  `Seq<Char>` (`Str(cs)`, a conversion like `List(s)`) or one `Char`
+  (`Str(c)`, the one-character word). Both are ordinary std impls,
+  `impl<S: Seq<Char>> Into<Str> for S` and `impl Into<Str> for Char`, and
+  `Str` gains `new()`, the empty word, so `Str(x)` is a conversion by
+  R02.6.3 with no rule of its own. Any other value's text is its `Show`,
+  `"{x}"`: `Str(5)` or `Str(p)` for a `Show` type is E0302, with a
+  machine-applicable fix that writes `"{x}"`. Old cpl reads `Str(x)` as
+  `x`'s Show, so the reject cases are `// engines: next`.
+- **Why.** Old cpl accepts `Str(c)`, and contestants write `s + Str(c)` in
+  a fold, so dropping it would be a cut. Reading `Str(x)` as Show too would
+  need `impl<T: Show> Into<Str> for T`, which overlaps `Seq<Char>` for
+  `List<Char>`. Choosing between them would take a precedence rule in the
+  shared solver, and we don't add one. One meaning plus the fix-it costs a
+  contestant one edit.
+- **Reverse.** Drop the two impls and `Str.new`; `Str(cs)` goes back to
+  constructing from a `List<Char>` field.
+
+## 679. (reserved, I: Std is read from std/ when a snapshot is made, as database sources)
+
+## 680. (reserved, A: A member is inherent or a trait method of an impl)
+
+## 681. (reserved, B: `F64` reads through one machine primitive, `ParseF64`)
+
+## 682. (reserved, E: @on_destructure says why a call's result can't be taken apart)
+
+## 683. (reserved, E: a law body is checked like a trait default, once and generically)
+
+## 684. (reserved, E: a bare name in a trait's fn finds the trait's own members)
+
+## 685. (reserved, H: `and` and `or` as values are std fns marked `@operator`)
+
+## 687. (reserved, C: `FromInt` is std's trait for Int to number conversion)
+
+## 688. (reserved, A: a constant type argument is `Ty::Const`, a type's value params are `const P: Int`)
+
+## 689. (reserved, G: D: an unwritten domain parameter's implied bound is the unique weakest trait holding what its body reads)
+
+## 690. (reserved, G: D: Discrete is positions without a count; Domain, Ordered and Cyclic add to it)
+
+## 691. (reserved, E: the lawful role `Lawful<S>`: laws are a derived member, `laws_hold` is an ordinary std fn)
+
+## 692. A `@coerce` fn applies only from a struct or enum parameter; a built-in source converts explicitly (check, 2026-11-28)
+
+- **Call.** R06.4.12's `@coerce` fn is an implicit conversion only where its parameter's type is a struct or an enum the program or a library declares. A `@coerce` fn from a built-in type (`Int`, `F64`, `Str`, ..) to a struct is never applied implicitly: `get(700)` where `get` takes a `Meters` stays E0302 at the use, and the author writes `meters(700)`. Cases: `core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp` (E0302 on frozen cpl and next) and, on the next tree, `core-06/a-programs-coercion-runs-its-fn.cp` (struct to struct, prints 7).
+- **Why.** Coordinator ruling of 2026-11-28, 09:22. Both pipelines already reject `Int` to a struct, and filling a unit newtype implicitly from a bare number would undo what the newtype is for: a `Meters` is never a stray `Int`.
+- **Reverse.** Let `@coerce` apply from any parameter type, flip the reject case to an accept case, and drop R06.4.12's sentence.
+
+## 693. Until the switch, the site and docs document and run the pinned std (site, 2026-11-28)
+
+- **Call.** The shipped `cpl` reads `crates/cpl-check/frozen/std`, so gen-ref, the reference pages and the docs examples document and run that pinned std, not live `std/`. A module or member only live `std/` has (std.hash, std.default, std.raw, ...) gets no page and no outline until the migration switch. There is no per-module exception. Signed off by the coordinator.
+- **Why.** The site shows what the site's own `cpl` runs. Publishing live-only examples would document behavior the shipped `cpl` rejects, and a per-module exception list would grow with every cpl-next std change and hide real docs regressions.
+- **Reverse.** At the switch, when the old pipeline and its pin are deleted, gen-ref reads `std/` again and the live-only modules are published.
+
+## 694. An impl may define its supertraits' members and then serves as their impl (spec, 2026-11-28)
+
+- **Call.** Amends R08.1.1. An impl of a trait may define the members of its supertraits. It then also serves as the type's impl of each supertrait that has no impl of its own for that type, and such an impl serves its own supertraits in turn. Every member of a supertrait it serves needs a body: one the impl writes, or the supertrait's default. A missing one is E0606 naming the member (`core-08/a-sub-impl-missing-a-supertrait-member-is-rejected.cp`). An impl that writes a supertrait's members when the type has another impl of that supertrait is E0202, the same as two written impls (`core-08/two-impls-serving-one-supertrait-are-rejected.cp`). A member its own trait declares again, such as `IndexMut.at`, stays that trait's member. cpl-next's decls makes each served impl an ordinary impl (`serve_supertraits` through `push_impl`), with no per-trait case, so lookup and link see ordinary impls.
+- **Why.** Coordinator ruling 09:26 to 09:37. `core-04/unnamed-value-sizes-its-own-domain.cp` wrote `impl Indexed` with only `at` and `keys`. Frozen cpl accepted it only through name privilege: `implements_trait_inner`'s `"Indexed" => ty.is_indexed()` (and the `Positional`/`Bidir`/`Keyed`/`IndexedMut` arms, `cpl-check/src/check/types.rs:1536`) never asked for the supertraits' members. That privilege is not carried over. The case now writes Keyed's `items`, Seq's `iter`, Bidir's `iter_rev`, Positional's `nth` and Sized's `len`. An audit of every conformance case, corpus program and std module with an impl found one other case to fix: `core-08/bound-test-takes-trait-args.cp` had `impl Chooser<F64> for Lo` with no `Op<F64>`, which cpl-next's old supertrait check accepted by matching `Op` at any argument. It now writes `impl Op<F64> for Lo`.
+- **Reverse.** Require a separate impl of each supertrait again (the old `impl Big needs an impl Shape` E0606). Or, by an RFC, let a subtrait give defaults for its supertraits' members, so the unnamed-value case can write `at` and `keys` alone.
+
+## 695. A type parameter only an omitted default mentions takes `Int` (spec, 2026-11-28)
+
+- **Call.** When a call leaves a defaulted argument out and nothing else in the body fixes a type parameter its type names, that parameter takes `Int`, the way an integer literal does (decision 592): `Heap<T>()` with `fn new<K: Ord>(by: ?(T -> K) = None)` is `Heap.new<T, Int>`. The parameter's bounds are then checked against `Int` as for any argument. (R08.2.11)
+- **Why.** The default `None` fixes nothing about `K`, so `K` stayed an unknown type and every `Heap()`, `MeldHeap()` and `ErasableHeap()` instance carried an error type into lowering (30 of `error-typed.txt`'s 34 rows). Picking `Int` keeps the instance typed without a std or compiler special case; `K` is never read when `by` is absent.
+- **Reverse.** Drop the `defaulted` field (cpl-next-check `lib.rs`), its loop at the top of `solve`'s last round (`oblige.rs`), and its push in `expr.rs`'s default-argument arm.
+
+## 696. (reserved, D: a signature may name its parameter's range in its result, substituted by the call's argument)
+
+## 697. An `Int` where a `FromInt` struct is expected is its `from_int` (spec, 2026-11-28)
+
+- **Call.** `FromInt` is the `@role(from_int)` trait (R11.6.1). An `Int`, a literal or any value, where a struct with an impl of it is expected is that impl's `from_int` of it, and so is an `Int` operand of `+`, `-` or `*` beside such a struct whose impl of the operator takes the struct (R04.4.28). `let x: Mod<7> = 10`, `var ways: [0..=n]Z = 0` and `before[i] + 1` are `Mod<P>`'s `FromInt` impl, a runtime `type Z = Mod(p)` too. `Mod<P>`'s `Read` takes the `Input` it reads from, as every other `Read` impl does, so `s.parse<Mod<P>>()` reads `s`, not standard input (R10.2.4).
+- **Why.** R04.4.28 named `Mod<P>` and cpl-next had no way to reach its conversion without matching std's names; old cpl matched any struct with an `Int` `new` and `zero`/`one` constants (`is_number`, cpl-ir `lower/mod.rs`). A role makes the conversion an ordinary impl: a program's own number type gets it by implementing `FromInt`, and `Ratio`, `BigInt` and `Poly<T>` get it the same way. The operand rule asks the operator impl's right side, so a struct with `Add<Int>` keeps its own `+`.
+- **Reverse.** Drop the role and the two conversions; `Mod<P>` values would then be written `Z(x)`.
+
+## 699. The engine runs CP calls on its own frame stack; the oracle has a depth cap (compiler, 2026-11-28)
+
+- **Decision.** `cpl-next-engine` runs one loop over an explicit
+  activation stack: a CP call costs constant host stack, and R0601 is the
+  shared `Stack::enter` word count, so it fires at the same depth on any
+  host thread. `stacker` leaves every manifest (`host_stack_deps` keeps it
+  out). The reference interpreter keeps its native recursion with a depth
+  cap sized to its thread: past it the run is `TooDeep`, and the programs
+  harness compares the engine against the C++ alone and counts the case
+  `too-deep`, never a pass (`next_oracle_too_deep`, shrink-only).
+- **Why.** The audit flagged `stacker` as a host-stack stand-in. Moving
+  the cap into shared `run` would put oracle-only state in the semantics
+  every backend shares, so the 8 lines stay in the oracle:
+  `next_reference_evaluator_lines` 582 -> 590, signed off by the
+  coordinator.
+
+## 700. (reserved, I: a root the new link does not build is refused as Unbuilt::Root)
+
+## 701. (reserved, I: core is deleted; record shapes live in the module @role marks record, renumbered from 686)
+
+## 702. (reserved, B: B: gen is ordinary std: Random by type, Gen by value)
+
+## 703. The C++ and the engine charge every call, an inlined one too, from one Layouts cost (compiler, 2026-11-28)
+
+- **Decision.** A call takes `Layouts::call_words` of the run's stack: its frame words and 2
+  for its return. Every backend charges it through the `ops::stack_enter` row against
+  `Limits::stack_words`. The engine charges a call it inlines too (`Stack::fits` at the inlined
+  entry; a real call made inside inlined code charges past them, `Stack::enter_past`). The C++
+  writes each fn's cost as a constant and keeps the words running in `cpl_sp`, with one add and
+  compare on entry and one restore on return. Its `main` runs on a thread of 16 times
+  `Limits::stack` (halving while the host refuses it), so the count, not the host, runs out
+  first, under ASan too. Under ASan a trap is an ordinary call (`CPL_NORETURN`), since ASan
+  warns on stderr before a noreturn call on a stack past 64 MB.
+- **Why.** "vm and c++ has to agree": both trapped R0601, but at different calls. The C++
+  ran out of host stack (ASan's frames are several times the count's), and the engine left
+  out the calls it had inlined. The same charge in both now gives the same call.
+- **The oracle.** The reference interpreter charges the same row and traps R0601 at the same
+  call wherever it reaches it. It has no frame stack of its own: it is for tests only
+  (decision 20 of `handbook/design/next/decisions.md`), and a second frame stack would make it a second engine, not an independent
+  check. Its CP calls nest on the host stack, so it gives no run past `limits.stack >> 14`
+  calls (16 KB of host stack a call, 128 at least; measured 5.5 KB for `f(k) = 1 + f(k - 1)`,
+  the rest for deeper expressions), checked after the counted entry. Such a case is too-deep,
+  a counted id set (`next_oracle_too_deep`) and never a pass. Reaching the shared count
+  instead would take about 5.8 GB of host stack at 64 MB, each worker. Deep runs are checked
+  against a value worked out outside every backend: the deepest `f(n)` at 64 MB gives n on
+  the engine and the C++, and R0601 one call past it.
+- **Cost.** Per call: one add and compare on entry, one restore on return. The engine is
+  within noise (fib(35) 2615 to 2624 ms; apio07p1, depth 1e5, 2548 to 2560 ms). The C++
+  shows it only on deep recursion: apio07p1 at depth 1e5 went from 51.5 to 55.3 ms (+7%,
+  median of 25), and fib(35) stayed at 42 ms.
+
+## 704. (reserved, E: a bare call to a trait member picks its candidate as a method call does)
+
+## 705. (reserved, E: an impl member may add trailing defaulted named params)
+
+## 706. (reserved, E: a bare gen filling an array slot names both readings)
+
+## 707. (reserved, J: program fns are decls facts, not a checker answer)
+
+## 708. (reserved, J: globals keyed by what makes them)
+
+## 709. (reserved, A: `Random` is `@derive`, so a struct, record or tuple draws field by field; reflection over fields, decisions 28.1 and 28.9, stays open)
+
+## 710. (reserved, B: Counter is indexed by IndexGet and IndexSet, and x[k] op= v writes through set)
+
+## 711. (reserved, J)
+
+## 712. (reserved, A)
+
+## 713. The oracle's lines end at a ceiling, not at 0 (compiler, 2026-11-28)
+
+- **Call.** The reference interpreter (`cpl-next-interp`) is the test oracle: small, run only
+  by tests beside the engine and the C++, never shipped (decision 20 of
+  `handbook/design/next/decisions.md`). `next_reference_evaluator_lines` therefore ends at a
+  shrink-only ceiling, not at 0: the count each branch records in `debt-ratchet.json` (590 on
+  main, 583 on lane-j-check today), which only falls. `CEILINGS` in `scripts/debt-ratchet.py`
+  names it; `--zero` takes it at or under its recorded count, `plan/END-STATE.md` does not
+  list it as debt, and the ratchet still refuses any rise without a signoff.
+- **Why.** `handbook/design/architecture.md` said there is no reference interpreter, and the
+  counter's target of 0 made gutting the oracle look like progress. A differential check is
+  only worth its cost while it is independent of the engine, so the oracle stays, and stays
+  small. The architecture and migration docs now say so (blind audit 13:00, F7).
+- **Small.** Ryan, 11-28: "how bad is it to have a single reference interpreter, provided that
+  we keep it very, very small". The ceiling keeps it there.
+- **Measurement.** The counter's count is unchanged; only its target moves (coordinator,
+  14:23 11-28).
+- **Reverse.** If the oracle is ever deleted, drop its `CEILINGS` entry with it and the
+  counter goes back to ending at 0.
+
+## 714. (reserved, C)

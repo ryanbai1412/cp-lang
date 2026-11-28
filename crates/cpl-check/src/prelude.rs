@@ -358,12 +358,12 @@ pub struct StdMethod {
     pub takes: Option<String>,
 }
 
-fn methods_in(std: Std) -> Vec<StdMethod> {
+pub(crate) fn methods_in(std: Std) -> Vec<StdMethod> {
     let bare = |text: &str| ast::Name {
         text: text.to_string(),
         span: cpl_diag::Span::new(0, 0),
     };
-    let mut found: Vec<(StdMethod, bool)> = Vec::new();
+    let mut found = Vec::new();
     for (module, text) in std {
         if *module == "prelude" || !text.contains("self:") {
             continue;
@@ -373,21 +373,14 @@ fn methods_in(std: Std) -> Vec<StdMethod> {
             .map(bare)
             .collect();
         for method in scan_top_level_methods(text) {
-            let method_of = StdMethod {
+            found.push(StdMethod {
                 module: path.clone(),
                 name: bare(method.name),
                 takes: self_head(&method),
-            };
-            found.push((method_of, method.is_todo));
+            });
         }
     }
-    // A `todo` body gives way to a module that has the method.
-    let done = |name: &str| found.iter().any(|(m, t)| m.name.text == name && !t);
     found
-        .iter()
-        .filter(|(m, is_todo)| !is_todo || !done(&m.name.text))
-        .map(|(m, _)| m.clone())
-        .collect()
 }
 
 /// The `self` a scanned method takes, as `StdMethod::takes` gives it.
@@ -426,8 +419,6 @@ fn self_head(method: &Method<'_>) -> Option<String> {
 /// A top-level `pub fn` of std that takes `self`.
 struct Method<'a> {
     name: &'a str,
-    /// Its body is `todo`.
-    is_todo: bool,
     /// What is between its `<` and `>`, if it has type parameters.
     generics: &'a str,
     /// The text from the type of its `self` on.
@@ -509,15 +500,7 @@ fn scan_top_level_methods(text: &str) -> Vec<Method<'_>> {
                             if let Some(after_self) = params.strip_prefix("self") {
                                 if let Some(ty) = after_self.trim_start().strip_prefix(':') {
                                     let ty = ty.trim_start();
-                                    let line_end = rest.find('\n').unwrap_or(rest.len());
-                                    let line = rest[..line_end].trim_end();
-                                    let is_todo = line.ends_with("= todo");
-                                    out.push(Method {
-                                        name,
-                                        is_todo,
-                                        generics,
-                                        ty,
-                                    });
+                                    out.push(Method { name, generics, ty });
                                 }
                             }
                         }

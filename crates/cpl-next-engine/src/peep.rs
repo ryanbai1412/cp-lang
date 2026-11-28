@@ -583,6 +583,7 @@ fn effect(op: &Op, places: &[PlaceCode], lays: &Layouts) -> Option<(Vec<Words>, 
         | Op::Capture
         | Op::Flush
         | Op::Event { .. }
+        | Op::Fits { .. }
         | Op::Fail { .. } => return None,
     })
 }

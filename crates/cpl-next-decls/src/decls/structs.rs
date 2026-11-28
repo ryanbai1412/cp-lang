@@ -45,6 +45,7 @@ pub(super) fn struct_sets(d: &mut Decls, mid: ModId, sd: &StructForm) -> usize {
         rows: None,
         ret_slots: None,
         next_set: Some(0),
+        top_ranges: None,
     };
     let mut errors = Vec::new();
     for f in &sd.fields {
@@ -77,13 +78,14 @@ pub(super) fn struct_defaults(d: &mut Decls, mid: ModId, id: StructId, sd: &Stru
         rows: None,
         ret_slots: None,
         next_set: None,
+        top_ranges: None,
     };
     let mut errors = Vec::new();
     let tys = (sd.generic_defaults.iter())
         .map(|t| t.as_ref().map(|t| conv_form(&mut cx, t, &mut errors)))
         .collect();
     Arc::make_mut(&mut d.struct_defaults).insert(id, tys);
-    d.structs[id.0].errors.extend(errors);
+    d.item_errors.structs.entry(id).or_default().extend(errors);
 }
 
 /// Struct `id`'s fields, bounds and methods.
@@ -107,6 +109,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         rows: None,
         ret_slots: None,
         next_set: Some(0),
+        top_ranges: None,
     };
     let mut errors = Vec::new();
     let mut fields: Vec<(Sym, Ty)> = Vec::new();
@@ -138,7 +141,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
             }
         })
         .collect();
-    d.structs[id.0].errors.extend(errors);
+    d.item_errors.structs.entry(id).or_default().extend(errors);
     if let Some(domain) = d.roles.domain {
         let owned: Vec<usize> = d.structs[id.0].owned.iter().map(|o| o.0).collect();
         d.structs[id.0]
@@ -222,6 +225,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
         rows: None,
         ret_slots: None,
         next_set: None,
+        top_ranges: None,
     };
     let mut errors = Vec::new();
     let mut defaults: Vec<Option<Ty>> = (t.generic_defaults.iter())

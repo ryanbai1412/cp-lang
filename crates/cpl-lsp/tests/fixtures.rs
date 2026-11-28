@@ -74,11 +74,9 @@ fn location(loc: &Value, own: &str) -> String {
 /// The text a range of a std file covers, so a snapshot names the std item
 /// it reaches rather than a line number every std edit above it would move.
 fn std_name(file: &str, range: &Value) -> Option<String> {
-    if !file.starts_with("std/") {
-        return None;
-    }
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let text = std::fs::read_to_string(root.join(file)).ok()?;
+    // The std the server checks against and opens, not the live `std/` beside it.
+    let module = file.strip_prefix("std/")?.strip_suffix(".cp")?;
+    let text = cpl_facade::Std.text(module)?;
     let (start, end) = (range.at(&["start"]), range.at(&["end"]));
     let line = start.at(&["line"]).as_u32()?;
     if end.at(&["line"]).as_u32()? != line {
@@ -422,7 +420,12 @@ fn every_fixture_answers_as_its_snapshot_says() {
         }
         let want = fs::read_to_string(&expected).unwrap_or_default();
         if got != want {
-            wrong.push(format!("--- {}\n{got}", expected.display()));
+            // The row scripts/new_reds.py judges a red at the base by, one per fixture.
+            let name = expected.file_name().unwrap().to_string_lossy();
+            wrong.push(format!(
+                "cpl-finding: every_fixture_answers_as_its_snapshot_says {name} +1\n--- {}\n{got}",
+                expected.display()
+            ));
         }
     }
     assert!(

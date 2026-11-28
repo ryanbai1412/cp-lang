@@ -100,7 +100,8 @@ Ordinal order is a walk order, not a successor: `V(x)`, `V.at(x)`, `Int(v)`,
 arithmetic stay with the ordered core domains, and naming one on a library
 domain is an error that says so. A library type that wants `Int(x)` or a
 printed form writes `impl Into<Int>` (`fn into(self) -> Int`) and `Show`, as
-`Subset` does with its mask (decisions 291, 390). An always-on precondition
+`Subset` does with its mask, and its text is then `"{x}"`, not `Str(x)`
+(decisions 291, 390, 678). An always-on precondition
 is an `assert` inside `with checks(asserts: on):` (R09.4.1). (R04.2.28)
 
 Counting and order are two capabilities. `Domain` is counting and positions:
@@ -295,10 +296,11 @@ operand fixes the type. Nothing else converts. (R04.4.22)
    `[D].filled(x)`; `[D]` followed by a value without `=>` is a type,
    never a table. (R04.4.27)
 6. **`Int` to `Mod<P>`:** an integer (a literal or any `Int` value) where
-   a `Mod<P>` is expected is `Mod<P>.from_int(x)`, its `FromInt` impl
-   (decision 687), reduced mod `P`:
+   a struct that implements `FromInt`, the `@role(from_int)` trait, is
+   expected is that struct's `from_int(x)`; `Mod<P>`'s is `x` reduced mod `P`:
    `var ways: [0..=n]Z = 0`, `ways[0] = 1`, `cnt[v] = deg[v]`; an `Int`
-   operand of `+`, `-` or `*` beside a `Mod<P>` is expected too, so
+   operand of `+`, `-` or `*` beside such a struct, whose impl of the operator
+   takes that struct, is expected as one too, so
    `before[i] + 1` is `Mod<P>` arithmetic. (R04.4.28)
 
 **Integer ranges as domains.** An integer range `lo..hi` (or `lo..=hi`,

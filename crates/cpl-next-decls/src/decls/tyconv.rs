@@ -91,6 +91,8 @@ pub(super) struct TyCx<'a> {
     /// In a body: the type the checker gave each axis or range type with run-time ends, by its
     /// item-relative span, read in place of converting it.
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
+    /// Where a signature keeps its ranges that end at top-level `let`s; `None` where none may.
+    pub(super) top_ranges: Option<&'a std::cell::RefCell<Vec<TopRange>>>,
 }
 
 /// The set for one function type written here: a parameter of the signature, a result slot, or a
@@ -147,6 +149,7 @@ pub(super) fn alias(cx: &mut TyCx, id: usize, name: &str, a: Vec<Ty>, errors: &m
         rows: cx.rows,
         ret_slots: cx.ret_slots,
         next_set: cx.next_set,
+        top_ranges: cx.top_ranges,
     };
     let t = conv(&mut inner, &decl.ty, errors);
     (cx.ret_slots, cx.next_set) = (inner.ret_slots, inner.next_set);
@@ -763,6 +766,9 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
             return Ty::RangeTo(Box::new(d), m, lo, k);
         }
     }
+    if let Some(i) = top_range(cx, re) {
+        return Ty::RangeOf(i);
+    }
     match var_end(cx, [lo.as_ref(), hi.as_ref()]) {
         Some(m) => errors.push(m),
         None => errors.push(Unbuilt::RangeTypeOutsideBody.into()),
@@ -808,6 +814,40 @@ fn var_end(cx: &TyCx, ends: [Option<&Expr>; 2]) -> Option<Msg> {
         k.text()
     );
     Some(Msg::verdict(cpl_diag::codes::RANGE_END_VAR, msg))
+}
+
+/// A signature's range whose ends read top-level `let`s (R02.10.3): its slot among the top
+/// level's ranges, which the top level fills once, after those `let`s. One reading a `var` is
+/// [`var_end`]'s.
+fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<usize> {
+    let (item, cell) = cx.item.as_ref().zip(cx.top_ranges)?;
+    let names: Vec<Sym> = (re.syntax().descendants())
+        .filter_map(next::NameRef::cast)
+        .filter_map(|n| n.ident())
+        .map(|t| cx.syms.get(t.text()))
+        .collect::<Option<_>>()?;
+    let value = |s: Sym| cx.env.top_value(s).map(|(_, v)| v);
+    if names.iter().any(|&s| value(s).is_some_and(|v| v.mutable)) {
+        return None;
+    }
+    let reads: Vec<Sym> = names.iter().copied().filter(|&s| value(s).is_some()).collect();
+    let named = |s: Sym| value(s).is_some() || (cx.names)(s).is_some();
+    if reads.is_empty() || !names.iter().all(|&s| named(s)) {
+        return None;
+    }
+    let at = item.at(re.syntax().span());
+    let mut rows = cell.borrow_mut();
+    Some(match rows.iter().position(|r| r.at == at) {
+        Some(i) => i,
+        None => {
+            rows.push(TopRange {
+                at,
+                range: re.clone(),
+                reads,
+            });
+            rows.len() - 1
+        }
+    })
 }
 
 /// The integer a constant expression is: literals, `+ - *`, and a `const` written as one
@@ -1110,6 +1150,7 @@ impl BodyScope<'_> {
             rows: None,
             ret_slots: None,
             next_set: None,
+            top_ranges: None,
         };
         let r = f(&mut cx, &mut errors);
         (r, errors)

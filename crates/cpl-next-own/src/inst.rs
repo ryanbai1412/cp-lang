@@ -3,15 +3,16 @@
 //! of its parameters and of globals (`Fx`), and which parameters it keeps. A call names its
 //! instance (`Target::Inst`), and a call through a fn value calls each closure of its set, so
 //! nothing here widens a set or folds a trait's impls.
+use crate::escape::escape;
 use crate::lends;
 use crate::{overlap, Fx, Pl, Root, Step};
-use cpl_diag::{codes, Code};
+use cpl_diag::codes;
 use cpl_next_decls::decls::{Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
-use cpl_next_ir::prog::{CTy, InstKey, Program};
+use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::ty::Ty;
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
@@ -46,8 +47,14 @@ pub(crate) struct Walk<'a> {
     /// What each binding of a heap value borrows: written while it is used is E0602 (a fn
     /// value's captures are not frozen, R10).
     pub frozen: HashMap<Root, BTreeSet<Pl>>,
+    /// A binding a pattern bound from an enum's payload, and that place: the binding is its
+    /// copy, so writing the place leaves it as it was (R05.3.2).
+    pub payloads: HashMap<Root, BTreeSet<Pl>>,
     /// A write to what a binding borrows, said if that binding is used later (E0602).
-    pub pending: Vec<(Root, u32, Code, String)>,
+    pub pending: Vec<(Root, u32, Msg)>,
+    /// A binding built as a struct from fields of a lent binding, and each such field with the
+    /// site it is passed at: the struct borrows them (R05.4.4), which E0602 says.
+    pub built: HashMap<Root, Vec<(Pl, u32)>>,
     /// Parameters of a type parameter's type the fn stores where they outlive the call.
     pub kept: BTreeSet<usize>,
     /// The locals holding one of this fn's fn-valued parameters, which it can call but not keep.
@@ -315,12 +322,12 @@ impl Walk<'_> {
             },
         }
     }
-    fn err(&mut self, site: u32, code: Code, msg: String) {
+    fn err(&mut self, site: u32, m: Msg) {
         if !self.report {
             return;
         }
         let at = self.f().sites[site as usize].clone();
-        let e = Msg::at(at, Msg::verdict(code, msg));
+        let e = Msg::at(at, m);
         // One message per source node, however many instances of a generic fn reach it.
         if !self.errors.contains(&e) {
             self.errors.push(e);
@@ -330,6 +337,8 @@ impl Walk<'_> {
     fn bind(&mut self, r: Root) {
         self.pending.retain(|x| x.0 != r);
         self.frozen.remove(&r);
+        self.built.remove(&r);
+        self.payloads.remove(&r);
         self.next += 1;
         self.decl.insert(r, (self.scopes.clone(), self.next));
     }
@@ -362,16 +371,20 @@ impl Walk<'_> {
     /// A use of `p`: an error if it was moved out, or if a write froze it while borrowed.
     fn live(&mut self, site: u32, p: &Pl) {
         if let Some(i) = self.pending.iter().position(|x| x.0 == p.root) {
-            let (_, at, code, msg) = self.pending.remove(i);
+            let (_, at, m) = self.pending.remove(i);
             self.pending.retain(|x| x.0 != p.root);
-            self.err(at, code, msg);
+            self.err(at, m);
         }
         if let Some(m) = self.moved.iter().find(|m| overlap(m, p)).cloned() {
             let n = self.root_name(m.root);
             self.err(
                 site,
-                codes::USE_AFTER_MOVE,
-                format!("{n} was moved into another binding; use `.clone()` there to keep both"),
+                Msg::verdict(
+                    codes::USE_AFTER_MOVE,
+                    format!(
+                        "{n} was moved into another binding; use `.clone()` there to keep both"
+                    ),
+                ),
             );
         }
     }
@@ -384,14 +397,30 @@ impl Walk<'_> {
         let n = self.root_name(p.root);
         let hit: Vec<Root> = (self.frozen.iter())
             .filter(|(b, srcs)| {
-                **b != p.root && !via.contains(*b) && srcs.iter().any(|s| overlap(s, p))
+                let copied = self.payloads.get(*b);
+                **b != p.root
+                    && !via.contains(*b)
+                    && (srcs.iter())
+                        .any(|s| overlap(s, p) && !copied.is_some_and(|c| c.contains(s)))
             })
             .map(|(b, _)| *b)
             .collect();
         for b in hit {
             let bn = self.root_name(b);
             let msg = format!("{n} is written here while {bn}, which borrows it, is still used");
-            self.pending.push((b, site, codes::USED_WHILE_LENT, msg));
+            let mut m = Msg::verdict(codes::USED_WHILE_LENT, msg);
+            let fields = self.built.get(&b).map_or(&[][..], Vec::as_slice);
+            let field = (fields.iter().find(|(q, _)| overlap(q, p)))
+                .or_else(|| fields.iter().find(|(q, _)| q.root == p.root));
+            if let Some((_, at)) = field {
+                let at = self.f().sites[*at as usize].clone();
+                m.labels.push((
+                    at,
+                    format!("{bn} is built from this field of {n}, so it borrows it"),
+                ));
+                m.help = Some("move the field out with `.take()`, which leaves it empty".into());
+            }
+            self.pending.push((b, site, m));
         }
     }
     /// An unnamed temporary holding storage a call made, not a lend: it dies at the end of its
@@ -418,7 +447,7 @@ impl Walk<'_> {
                 "{n} keeps a view of a temporary, which dies at the end of its statement; \
                  copy it with List(...)"
             );
-            self.err(site, codes::LENT_ESCAPES, m);
+            self.err(site, Msg::verdict(codes::LENT_ESCAPES, m));
         }
         let home = self.decl.get(&storage).cloned();
         let roots: BTreeSet<Root> = (what.iter().map(|p| p.root))
@@ -435,8 +464,10 @@ impl Walk<'_> {
                 let (a, b) = (self.root_name(storage), self.root_name(r));
                 self.err(
                     site,
-                    codes::LENT_ESCAPES,
-                    format!("a value that borrows {b} is stored in {a}, which outlives {b}"),
+                    Msg::verdict(
+                        codes::LENT_ESCAPES,
+                        format!("a value that borrows {b} is stored in {a}, which outlives {b}"),
+                    ),
                 );
             }
         }
@@ -699,11 +730,7 @@ impl Walk<'_> {
             self.temp(q.root),
         ) {
             let n = self.root_name(q.root);
-            return self.err(
-                e.site,
-                codes::USE_AFTER_MOVE,
-                format!("{n} is top-level state this fn reads lent; binding it would move it out, so `.clone()` it"),
-            );
+            return self.err(e.site, Msg::verdict(codes::USE_AFTER_MOVE, format!("{n} is top-level state this fn reads lent; binding it would move it out, so `.clone()` it")));
         }
         // A value of a type parameter's type is copied by each instance that must (R05.2.2).
         let generic = matches!(q.root, Root::Local(l) if self.of_param(l));
@@ -727,7 +754,7 @@ impl Walk<'_> {
                     Some(CTy::Clo(_) | CTy::Fn(_, _, _)) => codes::MOVED_WHILE_CAPTURED,
                     _ => codes::USED_WHILE_LENT,
                 };
-                self.pending.push((b, e.site, code, msg));
+                self.pending.push((b, e.site, Msg::verdict(code, msg)));
             }
             // A binding moved out holds no loans any more.
             if q.path.is_empty() {
@@ -887,7 +914,7 @@ impl Walk<'_> {
                 let (n, who) = (self.root_name(p.root), self.p.insts[*c].name.clone());
                 let msg =
                     format!("{n} is passed to `{who}` and lent to it for writing in the same call");
-                self.err(site, codes::LENT_TWICE, msg);
+                self.err(site, Msg::verdict(codes::LENT_TWICE, msg));
             }
         }
         let (mut lent, mut held): (BTreeSet<Pl>, BTreeSet<Pl>) = Default::default();
@@ -902,8 +929,10 @@ impl Walk<'_> {
                         let n = self.root_name(q.root);
                         self.err(
                             site,
-                            codes::LENT_TWICE,
-                            format!("{n} is lent for writing twice in the same call"),
+                            Msg::verdict(
+                                codes::LENT_TWICE,
+                                format!("{n} is lent for writing twice in the same call"),
+                            ),
                         );
                     }
                     lent.insert(p.clone());
@@ -926,8 +955,10 @@ impl Walk<'_> {
             let n = self.root_name(p.root);
             self.err(
                 site,
-                codes::USED_WHILE_LENT,
-                format!("{n} is lent for writing, and the call also reaches it another way"),
+                Msg::verdict(
+                    codes::USED_WHILE_LENT,
+                    format!("{n} is lent for writing, and the call also reaches it another way"),
+                ),
             );
         }
         let mut kept = BTreeSet::new();
@@ -935,7 +966,7 @@ impl Walk<'_> {
             if keeps.contains(&i) && !lent.is_empty() && closure_param(&self.closure_params, a) {
                 let msg = "a closure argument is a parameter: the callee can call it but not \
                            keep it in storage that outlives the call";
-                self.err(site, codes::LENT_ESCAPES, msg.into());
+                self.err(site, Msg::verdict(codes::LENT_ESCAPES, msg));
             }
             // A copy holds nothing of the place it was made from.
             if !keeps.contains(&i) || copied[i] {
@@ -1045,6 +1076,30 @@ impl Walk<'_> {
                 }
                 let uses = self.closure_bound(Root::Local(*l), e);
                 self.bind(Root::Local(*l));
+                if let EK::MakeStruct(xs) = &e.kind {
+                    let lent: Vec<(Pl, u32)> = (xs.iter())
+                        .filter_map(|x| match &x.kind {
+                            EK::Copy(p @ Place::Field(..))
+                                if fields_only(p)
+                                    && !self.p.plain(&x.ty)
+                                    && !self.generic_field(p) =>
+                            {
+                                let q = self.pl(p)?;
+                                self.borrowed.contains(&q.root).then_some((q, x.site))
+                            }
+                            _ => None,
+                        })
+                        .collect();
+                    if !lent.is_empty() {
+                        self.built.insert(Root::Local(*l), lent);
+                    }
+                }
+                let read = if let EK::Copy(p) = &e.kind {
+                    self.pl(p)
+                } else {
+                    None
+                };
+                copies_payload(&mut self.payloads, Root::Local(*l), e, read);
                 let mut src = self.sources(e);
                 if self.var(Root::Local(*l)) && self.elem_read(e) {
                     src.retain(|p| {
@@ -1133,6 +1188,14 @@ impl Walk<'_> {
                         if self.cur == self.p.main && !self.decl.contains_key(&q.root) {
                             self.bind(q.root);
                         }
+                    }
+                    if q.path.is_empty() {
+                        let read = if let EK::Copy(p) = &e.kind {
+                            self.pl(p)
+                        } else {
+                            None
+                        };
+                        copies_payload(&mut self.payloads, q.root, e, read);
                     }
                     let mut what = self.sources(e);
                     if q.path.is_empty() && self.var(q.root) && self.elem_read(e) {
@@ -1300,8 +1363,10 @@ impl Walk<'_> {
                     };
                     self.err(
                         at,
-                        codes::USED_WHILE_LENT,
-                        format!("{n} is lent to {who} {span}, and {user} writes it"),
+                        Msg::verdict(
+                            codes::USED_WHILE_LENT,
+                            format!("{n} is lent to {who} {span}, and {user} writes it"),
+                        ),
                     );
                 }
                 if let Some(p) = hit(&lent, &inner.writes).or_else(|| hit(&lent, &inner.reads)) {
@@ -1309,8 +1374,10 @@ impl Walk<'_> {
                     let at = self.first_use(body, p.root).unwrap_or(*body_site);
                     self.err(
                         at,
-                        codes::USED_WHILE_LENT,
-                        format!("{n} is lent to {who} for writing {span}, and {user} uses it"),
+                        Msg::verdict(
+                            codes::USED_WHILE_LENT,
+                            format!("{n} is lent to {who} for writing {span}, and {user} uses it"),
+                        ),
                     );
                 }
                 fx.add(&inner);
@@ -1370,7 +1437,7 @@ impl Walk<'_> {
             let msg = format!(
                 "this lends `@cache` field `{n}`, which a later read may change (R05.10.9)"
             );
-            return self.err(e.site, codes::BAD_PROJECTION, msg);
+            return self.err(e.site, Msg::verdict(codes::BAD_PROJECTION, msg));
         }
         let ps: Vec<usize> = self.f().params.iter().map(|p| p.0).collect();
         let lent = self.lends(self.cur);
@@ -1395,8 +1462,10 @@ impl Walk<'_> {
             };
             self.err(
                 e.site,
-                codes::LENT_ESCAPES,
-                format!("this returns a value that borrows {n}: {why}"),
+                Msg::verdict(
+                    codes::LENT_ESCAPES,
+                    format!("this returns a value that borrows {n}: {why}"),
+                ),
             );
         }
     }
@@ -1410,8 +1479,12 @@ impl Walk<'_> {
             let n = self.root_name(p.root);
             self.err(
                 site,
-                codes::USE_AFTER_MOVE,
-                format!("{n} is moved inside a loop, so the next turn would use it after the move"),
+                Msg::verdict(
+                    codes::USE_AFTER_MOVE,
+                    format!(
+                        "{n} is moved inside a loop, so the next turn would use it after the move"
+                    ),
+                ),
             );
         }
     }
@@ -1466,6 +1539,7 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
         borrowed: BTreeSet::new(),
         consts: HashMap::new(),
         frozen: HashMap::new(),
+        payloads: HashMap::new(),
         kept: BTreeSet::new(),
         closure_params: BTreeSet::new(),
         caps: HashMap::new(),
@@ -1477,6 +1551,7 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
         copies: BTreeSet::new(),
         last: crate::Last::default(),
         pending: vec![],
+        built: HashMap::new(),
         report: false,
         errors: vec![],
         binds: vec![],
@@ -1517,6 +1592,8 @@ impl Walk<'_> {
         self.scopes.clear();
         self.pending.clear();
         self.frozen.clear();
+        self.built.clear();
+        self.payloads.clear();
         self.kept.clear();
         self.caps.clear();
         self.spilled.clear();
@@ -1777,7 +1854,6 @@ pub fn after(
         .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
     let mut owned = run(d, p, globals);
     owned.errors.extend(before.cache);
-    owned.errors.extend(lenders_lend(p));
     if p.errors.is_empty() {
         owned.errors.extend(escape(d, p));
     }
@@ -1787,205 +1863,35 @@ pub fn after(
     owned
 }
 
-/// A lender lends one place on every path through it: its one expression, or a `lend mut`
-/// (R05.6.3). A path that leaves without one would lose the caller's write.
-fn lenders_lend(p: &Program) -> Vec<Msg> {
-    /// Whether a path through `b` reaches its end, and whether one leaves the fn, unlent.
-    fn gap(b: &[Stmt<CTy>]) -> (bool, bool) {
-        let (mut on, mut left) = (true, false);
-        for s in b {
-            if !on {
-                break;
-            }
-            match s {
-                Stmt::LendOut(_) | Stmt::Break | Stmt::Continue => on = false,
-                Stmt::Return(_) => (on, left) = (false, true),
-                Stmt::If(_, a, b) => {
-                    let ((fa, la), (fb, lb)) = (gap(a), gap(b));
-                    (on, left) = (fa || fb, left || la || lb);
-                }
-                Stmt::Switch(_, arms) if !arms.is_empty() => {
-                    let gs: Vec<_> = arms.iter().map(|a| gap(a)).collect();
-                    on = gs.iter().any(|g| g.0);
-                    left |= gs.iter().any(|g| g.1);
-                }
-                // A lend's body runs once; a loop's or a walk's may not run, and lends nothing.
-                Stmt::Region {
-                    lend: true, body, ..
-                } => {
-                    let (f, l) = gap(body);
-                    (on, left) = (f, left || l);
-                }
-                Stmt::Loop(body, step, _) => left |= gap(body).1 || gap(step).1,
-                Stmt::Region { body, .. } => left |= gap(body).1,
-                _ => {}
-            }
-        }
-        (on, left)
+/// Notes `r` as a copy of the payload `e` reads at `read`, directly or through a temp: the
+/// places it holds go in `payloads`.
+fn copies_payload(
+    payloads: &mut HashMap<Root, BTreeSet<Pl>>,
+    r: Root,
+    e: &Expr<CTy>,
+    read: Option<Pl>,
+) {
+    let held = match read {
+        Some(q) if payload_read(e) => BTreeSet::from([q]),
+        Some(q) if q.path.is_empty() => payloads.get(&q.root).cloned().unwrap_or_default(),
+        _ => BTreeSet::new(),
+    };
+    if held.is_empty() {
+        payloads.remove(&r);
+    } else {
+        payloads.insert(r, held);
     }
-    let mut bad = Vec::new();
-    for f in &p.insts {
-        if !matches!(f.region, Some((true, _))) || gap(&f.body) == (false, false) {
-            continue;
-        }
-        let last = f.body.last().map(std::slice::from_ref).unwrap_or_default();
-        let site = site_of(last, &|_| true).or_else(|| site_of(&f.body, &|_| true));
-        let m = Msg::verdict(
-            codes::UNSUPPORTED,
-            format!(
-                "`{}` is declared `lends mut`, so every path through it ends in `lend mut place`; \
-                 a body that leaves without one would lose the caller's write (R05.6.3)",
-                f.shown
-            ),
-        );
-        let m = match site.and_then(|i| f.sites.get(i)) {
-            Some(s) => Msg::at(s.clone(), m),
-            None => m,
-        };
-        if !bad.contains(&m) {
-            bad.push(m);
-        }
-    }
-    bad
 }
-
-/// A closure that shares a `var` of the fn around it is lent: it cannot be returned (spec R05.10).
-/// Nor can it be stored through a `mut` parameter.
-fn escape(d: &dyn Signatures, p: &Program) -> Vec<Msg> {
-    // `made` keeps the closures the returning fn itself makes: one passed in through a
-    // container's `new` or `at` captures what its maker's frame holds, which outlives them.
-    fn holds_ref(
-        p: &Program,
-        t: &CTy,
-        seen: &mut Vec<CTy>,
-        made: &dyn Fn(&InstKey) -> bool,
-    ) -> bool {
-        if seen.contains(t) {
-            return false;
-        }
-        seen.push(t.clone());
-        match t {
-            CTy::Ref(_) => true,
-            CTy::Raw(e) => holds_ref(p, e, seen, made),
-            CTy::Struct(..) => p.parts(t).iter().any(|f| holds_ref(p, f, seen, made)),
-            CTy::Fn(_, _, ms) => ms
-                .iter()
-                .any(|k| holds_ref(p, &CTy::Clo(Box::new(k.clone())), seen, made)),
-            CTy::Clo(k) if made(k) => p.captures(k).iter().any(|c| holds_ref(p, c, seen, made)),
+/// A read of a place inside an enum's payload (`Place::Variant`), as a pattern binds one.
+fn payload_read(e: &Expr<CTy>) -> bool {
+    fn inside(p: &Place) -> bool {
+        match p {
+            Place::Variant(..) => true,
+            Place::Field(b, _) => inside(b),
             _ => false,
         }
     }
-    let mut bad = Vec::new();
-    for (me, f) in p.insts.iter().enumerate() {
-        let owner = match f.key {
-            FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
-            _ => None,
-        };
-        // A generator's frame ends with its walk, so a closure made in one outlives it anywhere.
-        let made = |k: &InstKey| match (owner, &k.func) {
-            (Some(g), FuncKey::Lambda(_)) => {
-                let o = (p.index.get(k)).and_then(|&i| p.insts.get(i)?.maker.as_ref()?.decl());
-                o == Some(g) || o.is_some_and(|o| matches!(d.f(o).region, Some((false, _))))
-            }
-            (Some(_), _) => false,
-            (None, _) => true,
-        };
-        // Said where the fn makes the closure, or else where it is called.
-        let at = |bad: &mut Vec<Msg>, m: String| {
-            let made_here = |e: &Expr<CTy>| {
-                matches!((&e.kind, &e.ty), (EK::MakeClosure(_), CTy::Clo(k))
-                    if made(k) && p.captures(k).iter().any(|c| matches!(c, CTy::Ref(_))))
-            };
-            let calls_me =
-                |e: &Expr<CTy>| matches!(&e.kind, EK::Call(Target::Inst(j), ..) if *j == me);
-            let site = (site_of(&f.body, &made_here).and_then(|i| f.sites.get(i))).or_else(|| {
-                (p.insts.iter())
-                    .find_map(|g| site_of(&g.body, &calls_me).and_then(|i| g.sites.get(i)))
-            });
-            let m = Msg::verdict(codes::LENT_ESCAPES, m);
-            bad.push(match site {
-                Some(s) => Msg::at(s.clone(), m),
-                None => m,
-            });
-        };
-        if holds_ref(p, &f.ret, &mut Vec::new(), &made) {
-            // A lambda's lowered name is no name the program wrote.
-            let who = match f.key {
-                FuncKey::Lambda(_) => "this lambda".to_string(),
-                _ => format!("`{}`", f.name),
-            };
-            at(&mut bad, format!("{who} returns a function that uses a `var` of the fn that made it; the variable is gone by then"));
-        }
-        // What a `mut` parameter holds is the caller's, so a closure stored there outlives this fn too.
-        let stored = (f.params.iter().filter(|(_, m)| *m)).any(|(l, _)| {
-            let t = match &f.locals[*l] {
-                CTy::Ref(t) => t,
-                t => t,
-            };
-            owner.is_some() && holds_ref(p, t, &mut Vec::new(), &made)
-        });
-        if stored {
-            at(&mut bad, format!("`{}` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns", f.name));
-        }
-    }
-    bad
-}
-
-/// The site of the first expression of `b` that `hit` takes, outermost first.
-fn site_of(b: &[Stmt<CTy>], hit: &dyn Fn(&Expr<CTy>) -> bool) -> Option<usize> {
-    fn ex(e: &Expr<CTy>, hit: &dyn Fn(&Expr<CTy>) -> bool) -> Option<usize> {
-        if hit(e) {
-            return Some(e.site as usize);
-        }
-        let args = |xs: &[Arg<CTy>]| {
-            xs.iter().find_map(|a| match a {
-                Arg::Value(v) => ex(v, hit),
-                Arg::View(_) | Arg::Lend(_) => None,
-            })
-        };
-        match &e.kind {
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().find_map(|x| ex(x, hit)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => ex(x, hit),
-            EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs),
-            EK::CallValue(g, xs, _) => ex(g, hit).or_else(|| args(xs)),
-            EK::Copy(_)
-            | EK::Pass(..)
-            | EK::AddrOf(_)
-            | EK::Lent(_)
-            | EK::Tag(_)
-            | EK::Int(_)
-            | EK::F64(_)
-            | EK::Bool(_)
-            | EK::Unit
-            | EK::Text(_)
-            | EK::DomLen(_)
-            | EK::DomLo(_)
-            | EK::DomHeld(_)
-            | EK::DomCounted(_)
-            | EK::TypeValue(_)
-            | EK::HasBound(..) => None,
-        }
-    }
-    b.iter().find_map(|s| match s {
-        Stmt::Let(_, e) | Stmt::Assign(_, e) => ex(e, hit),
-        Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) | Stmt::Check { cond: e, .. } => ex(e, hit),
-        Stmt::Return(e) => e.as_ref().and_then(|e| ex(e, hit)),
-        Stmt::If(c, x, y) => ex(c, hit)
-            .or_else(|| site_of(x, hit))
-            .or_else(|| site_of(y, hit)),
-        Stmt::Loop(x, y, _) => site_of(x, hit).or_else(|| site_of(y, hit)),
-        Stmt::Switch(c, arms) => ex(c, hit).or_else(|| arms.iter().find_map(|a| site_of(a, hit))),
-        Stmt::Region { args: xs, body, .. } => (xs.iter())
-            .find_map(|a| match a {
-                Arg::Value(v) => ex(v, hit),
-                Arg::View(_) | Arg::Lend(_) => None,
-            })
-            .or_else(|| site_of(body, hit)),
-        Stmt::Event(cpl_next_ir::ir::EventPoint { vals: xs, .. }) => {
-            xs.iter().find_map(|x| ex(x, hit))
-        }
-        Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => None,
-    })
+    matches!(&e.kind, EK::Copy(p) if inside(p))
 }
 
 /// The local a value is a copy of, through widening a fn value's closure set.

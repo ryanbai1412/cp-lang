@@ -583,6 +583,27 @@ class LandTest(unittest.TestCase):
             self.assertEqual(git(ours, "show", "origin/main:pkg.txt") if code == 0 else
                              git(ours, "ls-tree", "origin/main", "pkg.txt"), "" if code else slices)
 
+    def test_a_fast_land_still_runs_the_trace_and_editor_slices_its_hook_deferred(self):
+        # af8ac67c1 and 7fd97e1e2 broke trace_goldens and the lsp fixtures: their hooks
+        # deferred both slices to land.sh, and a fast land ran neither.
+        ours = self.clone("ours")
+        (ours / "scripts" / "affected.py").write_text(
+            "import sys\nprint('slices', *sys.argv[1:], file=sys.stderr)\n"
+            "sys.exit(1 if sys.argv[1] == '--run-slices' and 'vm-trace' in sys.argv else 0)\n")
+        self.commit(ours, "a slice runner")
+        git(ours, "push", "-q", "origin", "HEAD:main")
+        pending = ours / ".git" / "cpl-pending-slices"
+        for slices, code in (("copies\nvm-trace\n", 1), ("copies\neditor-contract\n", 0)):
+            pending.write_text(slices)
+            (ours / "pkg.txt").write_text(slices)
+            self.commit(ours, "ours")
+            r = self.land(ours, CPL_LAND_FULL="")
+            self.assertEqual(r.returncode, code, r.stderr)
+            ran = slices.split()[1]
+            self.assertRegex(r.stderr, r"slices --run-slices --base [0-9a-f]{40} " + ran + "\n")
+            self.assertNotIn("copies", r.stderr.split("touched-path slices at the rebased tip:")[1].splitlines()[0])
+            self.assertEqual(pending.exists(), code != 0)
+
     def test_the_traits_gate_refuses_only_problem_lines_main_doesnt_have(self):
         ours = self.clone("ours")
         (ours / "scripts" / "spec-gate.py").write_text(
@@ -1797,6 +1818,8 @@ done
         repo = self.tmp / "drv"
         repo.mkdir()
         git(repo, "init", "-q", "-b", "main")
+        git(repo, "config", "user.email", "t@example.com")
+        git(repo, "config", "user.name", "t")
         (repo / "scripts").mkdir()
         for name in ("ratchet_merge.py", "merge-drivers.sh"):
             shutil.copy(HERE / name, repo / "scripts" / name)
@@ -1985,36 +2008,39 @@ done
         self.assertIn("no wasm build measured the moved code", r.stderr)
         self.assertNotIn("ours", git(self.tmp / "remote.git", "log", "--format=%s", "main"))
 
-    def _raise(self, trailer):
+    def _raise(self, rows):
         """A land raising cpl_y's wasm budget 100 -> 150 with no build measuring a transfer,
-        its commit carrying `trailer`."""
+        main's plan/signoffs.toml holding `rows`."""
         theirs, ours = self.clone("theirs"), self.clone("ours")
         web = theirs / "web" / "scripts"
         web.mkdir(parents=True)
         shutil.copy(HERE.parent / "web" / "scripts" / "wasm-crates.mjs", web)
         (web / "wasm-crate-budgets.json").write_text('{"cpl_x": 100, "cpl_y": 100}')
+        (theirs / "plan").mkdir()
+        (theirs / "plan" / "signoffs.toml").write_text(rows)
         self.commit(theirs, "theirs")
         git(theirs, "push", "-q", "origin", "HEAD:main")
         git(ours, "pull", "-q", "--rebase", "origin", "main")
         (ours / "web" / "scripts" / "wasm-crate-budgets.json").write_text('{"cpl_x": 100, "cpl_y": 150}')
         git(ours, "add", "-A")
-        git(ours, "commit", "-q", "--no-verify", "-m", "ours", "-m", f"Domain: infra\nLane: G\n{trailer}")
+        git(ours, "commit", "-q", "--no-verify", "-m", "ours", "-m",
+            "Domain: infra\nLane: G\nBudget-raise: cpl_y 100->150, signed off by coordinator")
         env = self._wasm(ours, 0)
         (self.tmp / "bin" / "node").unlink()
         return self.land(ours, **env)
 
-    def test_a_budget_raise_the_coordinator_signed_lands(self):
-        r = self._raise("Budget-raise: cpl_y 100->150, signed off by coordinator")
+    def test_a_budget_raise_main_signoffs_hold_lands(self):
+        r = self._raise('[[budget_raise]]\ncrate = "cpl_y"\nold = 100\nnew = 150\nwhy = "w"\n')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("ours", git(self.tmp / "remote.git", "log", "--format=%s", "main"))
 
-    def test_a_budget_raise_without_the_coordinators_sign_off_refuses(self):
-        r = self._raise("Budget-raise: cpl_y 100->150")
+    def test_a_budget_raise_only_a_commit_message_signs_refuses(self):
+        r = self._raise("")
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn("no wasm build measured the moved code", r.stderr)
 
-    def test_a_signed_budget_raise_to_another_number_refuses(self):
-        r = self._raise("Budget-raise: cpl_y 100->140, signed off by coordinator")
+    def test_a_budget_raise_to_another_number_than_the_signoff_refuses(self):
+        r = self._raise('[[budget_raise]]\ncrate = "cpl_y"\nold = 100\nnew = 140\nwhy = "w"\n')
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn("no wasm build measured the moved code", r.stderr)
 

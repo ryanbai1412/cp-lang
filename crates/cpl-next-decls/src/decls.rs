@@ -125,8 +125,6 @@ pub struct FnDecl {
     /// Its place among the fns its item writes, in written order: how `body(ItemId)` finds its
     /// body.
     pub at: u32,
-    /// What its signature uses that the slice does not build, said only when a call reaches it.
-    pub errors: Vec<Msg>,
 }
 
 impl FnDecl {
@@ -186,8 +184,6 @@ pub struct StructDecl {
     pub ctor: Option<FnId>,
     /// An enum's variants, each with the struct of its payload, named `Enum.Variant` (R02.7).
     pub variants: Vec<(Sym, StructId)>,
-    /// What its fields use that the slice does not build, said only when the program reaches it.
-    pub errors: Vec<Msg>,
     /// An enum's `Int` of each variant: its written value (`Neg = -1`), else its place from 0.
     pub values: Vec<i64>,
     /// The traits its parameters are bounded by (`struct Range<D: Domain>`).
@@ -205,8 +201,6 @@ pub struct TraitDecl {
     /// Its supertraits, in its own type parameters (R08.1.1).
     pub supers: Vec<TraitRef>,
     pub methods: HashMap<Sym, FnId>,
-    /// What its library impls use that the slice does not build, said when one of its fns is reached.
-    pub errors: Vec<Msg>,
     /// `trait Add<Rhs = Self>`: each parameter's default, in `Self` and the parameters before it.
     pub defaults: Vec<Option<Ty>>,
     /// `type Arc: Target<V>`: its associated types, its last parameters, which an impl writes
@@ -218,9 +212,6 @@ pub struct TraitDecl {
     pub unimplemented: Unimplemented,
     /// A row bound's trait, `(to:, ..)`: met by every record with those fields (R08.4.1).
     pub row: bool,
-    /// `@aka(pow)` on an `@operator` trait: other languages' names for its operator, which a
-    /// call by that name is told to write as the operator (R12.13.2).
-    pub aka: Vec<String>,
 }
 /// `@on_unimplemented(code: E0311, "...{T}...")` on a trait: the code a missing impl reports in
 /// place of E0606, and the help it adds, `{T}` the type shown (R08.1.8).
@@ -352,6 +343,16 @@ impl Decls {
     pub fn rank_of(&self, for_: &Ty, bounds: &[(usize, TraitRef)]) -> u8 {
         impls::rank_of(self, for_, bounds)
     }
+}
+/// A signature's range type with an end that is a top-level `let` (R02.10.3): one range for the
+/// whole run, whose ends the top level evaluates once, after the `let`s they read have run.
+#[derive(Clone)]
+pub struct TopRange {
+    /// Where the type is written: the key its `Ty::RangeOf` index is found by.
+    pub at: SourceId,
+    pub range: cpl_next_syntax::ast::RangeExpr,
+    /// The top-level `let`s its ends read.
+    pub reads: Vec<Sym>,
 }
 #[derive(Clone)]
 pub struct ImplDecl {
@@ -567,6 +568,29 @@ impl Role {
     }
 }
 
+/// What each library item uses that the slice does not build, said only when the program reaches
+/// it: a fn's signature when a call reaches it, a struct's fields when the program does, and a
+/// trait's library impls when one of its fns is reached. Held apart from the items, which the
+/// layers after the checker read, so no diagnostic reaches them.
+#[derive(Default, Clone)]
+pub struct ItemErrors {
+    pub fns: HashMap<FnId, Vec<Msg>>,
+    pub structs: HashMap<StructId, Vec<Msg>>,
+    pub traits: HashMap<TraitId, Vec<Msg>>,
+}
+
+impl ItemErrors {
+    pub fn of_fn(&self, f: FnId) -> &[Msg] {
+        self.fns.get(&f).map_or(&[], Vec::as_slice)
+    }
+    pub fn of_struct(&self, s: StructId) -> &[Msg] {
+        self.structs.get(&s).map_or(&[], Vec::as_slice)
+    }
+    pub fn of_trait(&self, t: TraitId) -> &[Msg] {
+        self.traits.get(&t).map_or(&[], Vec::as_slice)
+    }
+}
+
 #[derive(Default, Clone)]
 pub struct Decls {
     pub fns: Layer<FnDecl>,
@@ -595,6 +619,7 @@ pub struct Decls {
     pub statements: Vec<ItemId>,
     /// Per library module, what it uses outside its fns that the slice does not build.
     pub module_errors: Vec<Vec<Msg>>,
+    pub item_errors: ItemErrors,
     /// Why each `Named::Refused` library item is not built.
     pub refused: Vec<Unbuilt>,
     pub consts: Layer<LibConst>,
@@ -643,6 +668,10 @@ pub struct Decls {
     pub dom_ids: HashMap<(ItemId, u32), usize>,
     /// How many of `dom_ids` have their `Domain` and `Ordered` rows in `impls`.
     pub dom_rows_made: usize,
+    /// The signatures' ranges ending at top-level `let`s: `Ty::RangeOf(i)` is the `i`-th.
+    pub top_ranges: Arc<Vec<TopRange>>,
+    /// By the item of the top-level `let` each reads last, the `top_ranges` filled after it.
+    pub ranges_after: Arc<HashMap<ItemId, Vec<u32>>>,
     /// How many domains each item has made.
     dom_made: HashMap<ItemId, u32>,
     /// The fns whose result's slots are `domain C`s, till those slots are made `Range<C>`s.
@@ -1327,6 +1356,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let jag = crate::synth::jagged(&jag_in);
     let tables = d.tables();
     let rows = std::cell::RefCell::new(Vec::new());
+    let top_ranges = std::cell::RefCell::new((*d.top_ranges).clone());
     let mut cx = TyCx {
         axes: None,
         names: &named,
@@ -1343,6 +1373,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         rows: Some(&rows),
         ret_slots: None,
         next_set: Some(outer_sets),
+        top_ranges: Some(&top_ranges),
     };
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;
@@ -1781,9 +1812,21 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         span: item.at(f.span),
         item,
         module: m,
-        errors,
     });
-    FnId(d.fns.len() - 1)
+    let id = FnId(d.fns.len() - 1);
+    if !errors.is_empty() {
+        d.item_errors.fns.insert(id, errors);
+    }
+    let rows = top_ranges.into_inner();
+    for (i, r) in rows.iter().enumerate().skip(d.top_ranges.len()) {
+        let last = (r.reads.iter()).filter_map(|&s| top_value(&d.top_values, s)).max();
+        if let Some(g) = last {
+            let item = d.top_values[g.0].item.clone();
+            (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(i as u32);
+        }
+    }
+    d.top_ranges = Arc::new(rows);
+    id
 }
 
 /// The parameters a bound that leaves its trait's arguments out takes for each, at `generics`'

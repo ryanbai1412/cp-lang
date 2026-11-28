@@ -828,24 +828,24 @@ fn layer(
     let ours: Vec<bool> = (0..d.module_errors.len())
         .map(|m| d.of_program(ModId(m)))
         .collect();
-    for i in 0..d.structs.len() {
-        if ours[d.structs[i].module.0] {
-            let errors = std::mem::take(&mut d.structs[i].errors);
+    for i in (0..d.structs.len()).map(StructId) {
+        if ours[d.structs[i.0].module.0] {
+            let errors = d.item_errors.structs.remove(&i).unwrap_or_default();
             d.errors.extend(errors);
         }
     }
-    for i in 0..d.traits.len() {
-        if ours[d.traits[i].module.0] {
-            let errors = std::mem::take(&mut d.traits[i].errors);
+    for i in (0..d.traits.len()).map(TraitId) {
+        if ours[d.traits[i.0].module.0] {
+            let errors = d.item_errors.traits.remove(&i).unwrap_or_default();
             d.errors.extend(errors);
         }
     }
-    for i in 0..d.fns.len() {
-        if d.fns[i].errors.iter().any(|e| e.refusal.is_some()) {
-            d.refused_fns.insert(FnId(i));
+    for i in (0..d.fns.len()).map(FnId) {
+        if d.item_errors.of_fn(i).iter().any(|e| e.refusal.is_some()) {
+            d.refused_fns.insert(i);
         }
-        if ours[d.fns[i].module.0] {
-            let errors = std::mem::take(&mut d.fns[i].errors);
+        if ours[d.fns[i.0].module.0] {
+            let errors = d.item_errors.fns.remove(&i).unwrap_or_default();
             d.errors.extend(errors);
         }
     }

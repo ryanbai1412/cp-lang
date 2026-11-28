@@ -9,7 +9,7 @@ use crate::decls::{
 };
 use crate::sym::Sym;
 use cpl_next_ir::ir::{Func, FuncKey};
-use cpl_next_ir::msg::{Deferred, Msg};
+use cpl_next_ir::msg::Msg;
 use cpl_next_ir::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
 use cpl_next_ir::whole::{Dom, DomId, Global, GlobalId, Whole};
 use cpl_next_syntax::grammar::{Decorator, RoleMember};
@@ -140,6 +140,16 @@ pub trait Texts {
 
 /// One declared item by its id: a layer that reads only these holds no whole-program value.
 pub trait Items: Texts {
+    /// What fn `f`'s signature uses that the slice does not build, said when a call reaches it.
+    fn fn_errors(&self, f: FnId) -> &[Msg];
+    /// What struct `s`'s declaration uses that the slice does not build.
+    fn struct_errors(&self, s: StructId) -> &[Msg];
+    /// What trait `t`'s declaration uses that the slice does not build.
+    fn trait_errors(&self, t: TraitId) -> &[Msg];
+    /// The `i`-th signature range ending at top-level `let`s (R02.10.3).
+    fn top_range(&self, i: u32) -> &crate::decls::TopRange;
+    /// The signature ranges filled after the top-level `let` of `item`.
+    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> &[u32];
     fn f(&self, id: FnId) -> &FnDecl;
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
@@ -321,8 +331,6 @@ pub trait Bodies {
 /// `checked(ItemId)`: what the checker answered about one item that link reads by id. No
 /// method lists a whole table, so link reads only the items it instantiates.
 pub trait Checked {
-    /// `diagnostics(FnId)`: what the checker leaves to say once `f` is instantiated.
-    fn deferred(&self, f: FnId) -> &[Msg];
     /// `domain(DomId)`.
     fn domain(&self, d: DomId) -> &Dom;
     /// `global(GlobalId)`.
@@ -338,7 +346,6 @@ pub trait Checked {
 /// The lowered program's checker answers, until the query database answers each per item.
 pub struct Answers<'a> {
     pub whole: &'a Whole,
-    pub deferred: &'a Deferred,
     pub globals: &'a [Ty],
 }
 
@@ -348,6 +355,21 @@ pub trait Generics {
 }
 
 impl Items for Decls {
+    fn fn_errors(&self, f: FnId) -> &[Msg] {
+        self.item_errors.of_fn(f)
+    }
+    fn struct_errors(&self, s: StructId) -> &[Msg] {
+        self.item_errors.of_struct(s)
+    }
+    fn trait_errors(&self, t: TraitId) -> &[Msg] {
+        self.item_errors.of_trait(t)
+    }
+    fn top_range(&self, i: u32) -> &crate::decls::TopRange {
+        &self.top_ranges[i as usize]
+    }
+    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> &[u32] {
+        self.ranges_after.get(item).map_or(&[], Vec::as_slice)
+    }
     fn f(&self, id: FnId) -> &FnDecl {
         &self.fns[id.0]
     }
@@ -734,9 +756,6 @@ impl Summaries for SetAdds {
 }
 
 impl Checked for Answers<'_> {
-    fn deferred(&self, f: FnId) -> &[Msg] {
-        self.deferred.of(f)
-    }
     fn domain(&self, d: DomId) -> &Dom {
         self.whole.dom(d)
     }

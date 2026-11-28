@@ -307,8 +307,10 @@ impl<'a> Cx<'a> {
                 continue;
             }
             if valued && i + 1 == entries.len() {
+                // A last `if` with an `else` gives the block's value, wanted or still to be
+                // joined, as `else:` then `if c: a else: b` does in a valued `if`.
                 if let next::Stmt::If(x) = s {
-                    let unit = want.is_none_or(|w| self.shallow(w) == Ty::Unit);
+                    let unit = want.is_some_and(|w| self.shallow(w) == Ty::Unit);
                     if !unit && x.else_clause().is_some() {
                         let v = self.if_stmt(x, want);
                         return Some(want.map_or(v.clone(), |w| self.coerce(v, w)));

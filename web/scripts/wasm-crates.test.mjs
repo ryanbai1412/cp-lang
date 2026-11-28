@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { budgetFor, budgetTransfer, checkBudgets, checkSortCopies, crateOf, gateCrateOf, grown, normalizedFunctions, normalizedSizes, shrunk, sharedName, DATA, dataOverBudget, lowered, lowerTo, ownerOf, signedRaises, FROZEN_CRATES, ratchet, owners, readCharters, sortCopies, touchedOverBudget, whyWasm } from './wasm-crates.mjs';
+import { budgetFor, budgetTransfer, checkBudgets, checkSortCopies, crateOf, gateCrateOf, grown, normalizedFunctions, normalizedSizes, shrunk, sharedName, DATA, dataOverBudget, lowered, lowerTo, ownerOf, signedRaises, gitRestores, FROZEN_CRATES, ratchet, owners, readCharters, sortCopies, touchedOverBudget, whyWasm } from './wasm-crates.mjs';
 
 const charters = {
   compiler: '| Kind | Metric |\n| Describes | `crates/cpl-syntax`, `crates/cpl-check`, `crates/cpl-interp` |\n',
@@ -116,16 +116,42 @@ describe('wasm crate budgets', () => {
     expect(budgetTransfer({ cpl_ir: 440000, cpl_rt: 600 }, was)).toHaveLength(1);
   });
 
-  test('a raise the coordinator signed lands exactly, and an unsigned or inexact one refuses', () => {
-    const was = { cpl_ir: 445500, cpl_rt: 500 };
-    const signed = signedRaises('cpl_ir 445500->470872, signed off by coordinator\ncpl_rt 500->900\n');
-    expect(signed).toEqual({ cpl_ir: [445500, 470872] });
-    expect(signedRaises('data (std source, strings) 206300->209300, signed off by coordinator'))
-      .toEqual({ 'data (std source, strings)': [206300, 209300] });
-    expect(budgetTransfer({ cpl_ir: 470872, cpl_rt: 500 }, was, {}, signed)).toEqual([]);
-    expect(budgetTransfer({ cpl_ir: 470872, cpl_rt: 900 }, was, {}, signed)).not.toEqual([]);
-    expect(budgetTransfer({ cpl_ir: 471000, cpl_rt: 500 }, was, {}, signed)).not.toEqual([]);
-    expect(budgetTransfer({ cpl_ir: 470872, cpl_rt: 500 }, { ...was, cpl_ir: 445000 }, {}, signed)).not.toEqual([]);
+  test('a raise plan/signoffs.toml holds lands exactly, a frozen crate never rises, and an inexact one refuses', () => {
+    const was = { cpl_lsp: 67500, cpl_rt: 500, cpl_ir: 445500 };
+    const signed = signedRaises('cpl_lsp 67500->68000\ncpl_ir 445500->470872\ncpl_rt 500->900, signed off by coordinator\n');
+    expect(signed).toEqual({ cpl_lsp: [67500, 68000] });
+    expect(signedRaises('data (std source, strings) 206300->209300')).toEqual({ 'data (std source, strings)': [206300, 209300] });
+    expect(budgetTransfer({ ...was, cpl_lsp: 68000 }, was, {}, signed)).toEqual([]);
+    expect(budgetTransfer({ ...was, cpl_lsp: 68000, cpl_rt: 900 }, was, {}, signed)).not.toEqual([]);
+    expect(budgetTransfer({ ...was, cpl_lsp: 68100 }, was, {}, signed)).not.toEqual([]);
+    expect(budgetTransfer({ ...was, cpl_ir: 470872 }, was, {}, { cpl_ir: [445500, 470872] })).not.toEqual([]);
+  });
+
+  test("a frozen crate's budget rises only back to its parent's, past a commit that set it without touching its code", () => {
+    const was = { cpl_check: 293100, cpl_lsp: 67500 };
+    const yes = (crate, old, now, sha) => crate === 'cpl_check' && old === 293100 && now === 322992 && sha === '95ffd5bbc';
+    const signed = signedRaises('cpl_check 293100->322992 restores 95ffd5bbc\ncpl_ir 445500->470872 restores 95ffd5bbc\n', yes);
+    expect(signed).toEqual({ cpl_check: [293100, 322992, 'restore'] });
+    expect(budgetTransfer({ ...was, cpl_check: 322992 }, was, {}, signed)).toEqual([]);
+    expect(budgetTransfer({ ...was, cpl_check: 323000 }, was, {}, signed)).not.toEqual([]);
+    // No restore named, or one the history doesn't bear out, is still never a frozen raise.
+    expect(signedRaises('cpl_check 293100->322992', yes)).toEqual({});
+    expect(signedRaises('cpl_check 293100->322992 restores 95ffd5bbc', () => false)).toEqual({});
+    expect(signedRaises('cpl_check 322992->293100 restores 95ffd5bbc', () => true)).toEqual({});
+    // A non-frozen crate's row ignores the restore and lands as an ordinary signed raise.
+    expect(signedRaises('cpl_lsp 67500->68000 restores 95ffd5bbc', () => false)).toEqual({ cpl_lsp: [67500, 68000] });
+  });
+
+  test('a restore holds only where the commit lowered that budget from the parent and left the crate alone', () => {
+    const budgets = { 'abc1234^': { cpl_check: 322992 }, abc1234: { cpl_check: 293100 } };
+    const git = (touched) => (cmd, ...a) => cmd === 'show'
+      ? JSON.stringify(budgets[a[0].split(':')[0]] ?? {})
+      : touched;
+    expect(gitRestores('cpl_check', 293100, 322992, 'abc1234', git(''))).toBe(true);
+    expect(gitRestores('cpl_check', 293100, 322992, 'abc1234', git('crates/cpl-check/src/lib.rs\n'))).toBe(false);
+    expect(gitRestores('cpl_check', 293100, 330000, 'abc1234', git(''))).toBe(false);
+    expect(gitRestores('cpl_check', 290000, 322992, 'abc1234', git(''))).toBe(false);
+    expect(gitRestores('cpl_ir', 293100, 322992, 'abc1234', git(''))).toBe(false);
   });
 
   test("a frozen crate's budget lowers to its measurement, with no room", () => {

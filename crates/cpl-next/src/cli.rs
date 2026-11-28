@@ -13,9 +13,9 @@ use std::sync::Arc;
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 /// Runs `f` on a thread whose stack is the run's (spec 9.6): `Limits::stack`, the judge's, the
-/// number the C++ target and S19 report. The interpreters grow theirs past it as a call needs
-/// (`stacker`), so the run's own count is what runs out (R0601). A stack the machine will not
-/// give is an error saying so.
+/// number the C++ target and S19 report. The engine runs calls on its own frame stack and the
+/// reference interpreter caps its depth to fit this one, so the run's own count is what runs
+/// out (R0601). A stack the machine will not give is an error saying so.
 pub fn on_run_stack<T: Send>(limits: Limits, f: impl FnOnce() -> T + Send) -> T {
     std::thread::scope(|s| {
         let spawned = (std::thread::Builder::new())

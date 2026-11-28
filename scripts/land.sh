@@ -52,10 +52,18 @@ if [ -z "${CPL_LAND_MAIN:-}" ] && git cat-file -e FETCH_HEAD:scripts/land.sh 2>/
     for f in land.sh retry.sh; do git show "FETCH_HEAD:scripts/$f" >"$dir/$f"; done
     CPL_LAND_MAIN=1 exec bash "$dir/land.sh" "$@"
 fi
-# A pushed commit with no Lane: takes one from a later commit's coordinator-signed
-# `Lane-for: <sha> <lane>, signed off by coordinator`; debt-ratchet.py refuses any other.
-granted=$(git log --format=%B "FETCH_HEAD..HEAD" |
-    sed -nE 's/^Lane-for: *([0-9a-f]{7,40}) +[A-Za-z0-9_]+ *, *signed off by coordinator\.? *$/\1/p')
+# The rows main's plan/signoffs.toml holds of one kind, one per line, formatted by `fmt`: the
+# gates' one authority (audit #18 (2)), never a commit message's text.
+signoff_rows() {
+    local rows
+    rows=$(git show "FETCH_HEAD:plan/signoffs.toml" 2>/dev/null) || return 0
+    printf '%s\n' "$rows" | uv run --quiet python -c '
+import collections, sys, tomllib
+for r in tomllib.loads(sys.stdin.read()).get(sys.argv[1], []):
+    print(sys.argv[2].format_map(collections.defaultdict(str, r)).strip())' "$1" "$2"
+}
+# A pushed commit with no Lane: takes one only from a [[lane_for]] row.
+granted=$(signoff_rows lane_for '{sha}')
 lane_for() { for g in $granted; do case "$1" in "$g"*) return 0 ;; esac; done; return 1; }
 for c in $(git rev-list "FETCH_HEAD..HEAD"); do
     git log -1 --format='%(trailers:key=Domain,valueonly)' "$c" | grep -q . ||
@@ -246,13 +254,18 @@ recheck
 pending="$(git rev-parse --git-dir)/cpl-pending-slices"
 tip_slices=$(uv run --quiet python scripts/affected.py --base FETCH_HEAD 2>/dev/null | sed -n 's/^slices=//p') || tip_slices=
 slices=$({ cat "$pending" 2>/dev/null; printf '%s\n' $tip_slices; } | sed '/^$/d' | sort -u | tr '\n' ' ' | sed 's/ $//')
-if [ -z "$fast" ] && [ -n "$slices" ]; then
+# A fast land still runs the slices that read what every checker change moves, the
+# trace goldens and the editor's answers: af8ac67c1 and 7fd97e1e2 broke both, their
+# hooks deferred the slices here, and a fast land ran neither (16 s warm, 74 s cold).
+[ -z "$fast" ] || slices=$(printf '%s\n' $slices | grep -xE 'vm-trace|editor-contract' | tr '\n' ' ' | sed 's/ $//' || :)
+if [ -n "$slices" ]; then
     echo "land: running the touched-path slices at the rebased tip: $slices" >&2
     { uv run --quiet python scripts/affected.py --build-slices $slices >&2 &&
         uv run --quiet python scripts/affected.py --run-slices --base "$main_base" $slices >&2; } ||
         { echo "land: a touched-path slice fails at the rebased tip; fix it and land again: uv run scripts/affected.py --run-slices $slices" >&2; exit 1; }
-    rm -f "$pending"
 fi
+# What a fast land leaves unrun is CI's, which runs every slice on the pushed tip.
+rm -f "$pending"
 # Pending files are per worktree (git-dir): one lane's land neither runs nor
 # deletes another's. The commit-tier steps a hook's cut never reached (b3b3c30dd's came before its
 # wasm check), on the rebased tip staged against main as the hook stages them,
@@ -357,9 +370,9 @@ if [ -n "$fast" ] && [ -z "${CPL_LAND_INTEGRATOR:-}" ]; then
         exit 1
     fi
 fi
-# A wasm budget raise the coordinator signed in a `Budget-raise:` trailer of a commit
-# being landed is exact and outside the transfer rule (web/scripts/wasm-crates.mjs signedRaises).
-CPL_BUDGET_RAISES=$(git log --format='%(trailers:key=Budget-raise,valueonly)' "$main_base"..HEAD)
+# A wasm budget raise plan/signoffs.toml holds is exact and outside the transfer rule
+# (web/scripts/wasm-crates.mjs signedRaises); no commit message signs one (audit #18 (2)).
+CPL_BUDGET_RAISES=$(signoff_rows budget_raise '{crate} {old}->{new} {restores}' | sed 's/ \([0-9a-f]\{7,40\}\)$/ restores \1/')
 export CPL_BUDGET_RAISES
 # The touched crates' cpl.wasm budgets, from the named build .githooks/post-commit
 # started (scripts/wasm-warm.sh), never waiting on one: 849a0be7d's commit hook

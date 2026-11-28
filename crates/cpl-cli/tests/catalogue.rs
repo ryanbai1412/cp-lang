@@ -267,6 +267,14 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
         }
         let (errors, warnings) =
             reported(mode, info.trigger, info.input, &format!("{code}_trigger"));
+        if next.contains(&code) {
+            if errors.contains(&code) {
+                failures.push(format!(
+                    "{code}: old cpl emits it, so it is not *(next)*; drop the mark"
+                ));
+            }
+            continue;
+        }
         let exact = if code.starts_with('W') {
             errors.is_empty() && warnings.iter().all(|w| *w == code) && !warnings.is_empty()
         } else {

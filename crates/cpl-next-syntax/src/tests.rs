@@ -618,3 +618,11 @@ fn a_c_style_for_header_leaves_its_increment_to_the_parser() {
         lexed.diagnostics
     );
 }
+
+#[test]
+fn a_c_style_for_header_after_an_indented_body_leaves_its_increment_to_the_parser() {
+    // The body's dedent starts the second line; the header's first token is still `for`.
+    let lexed =
+        crate::lex("for i in 0..n:\n    print(i)\nfor (int j = 1; j <= n; ++j): print(j)\n");
+    assert!(lexed.diagnostics.is_empty(), "{:?}", lexed.diagnostics);
+}

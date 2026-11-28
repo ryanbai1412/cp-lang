@@ -1,0 +1,275 @@
+# What the gates take on the coordinator's word, and nothing else does (audit #18 (2)).
+# scripts/debt-ratchet.py reads this file as origin/main holds it. Only a PR its code owner
+# (.github/CODEOWNERS) approves may change it: debt-ratchet's signoff_edits fails any other commit
+# to it, on every branch. No commit-message trailer signs a raise, a lane or an edit.
+#
+# [[lane_for]]     a pushed commit with no `Lane:` trailer: sha, lane, why.
+# [[raise]]        a counter raise: counter, old, new, why, and the raising commit as sha or
+#                  patch_id (`git show SHA | git patch-id --stable`, which a rebase keeps). On
+#                  lane-j-check `old` is the lane tip's count.
+# [[frozen]]       an edit to the frozen old-pipeline crates, by `git patch-id --stable` of
+#                  `git show SHA -- crates/<FROZEN_CRATES>`, which a rebase keeps: patch_id, sha, why.
+# [[budget_raise]] a cpl.wasm crate budget raise (web/scripts/wasm-crates.mjs); never a frozen
+#                  crate's but a restore: crate, old, new, why, and for a frozen crate
+#                  `restores`, the commit that lowered its budget from `new` to `old`
+#                  without touching its code.
+
+[[lane_for]]
+sha = "b625db05e"
+lane = "J"
+why = "check(decls) alias/const types; coordinator 02:39 11-28"
+
+[[lane_for]]
+sha = "3b33aca09"
+lane = "J"
+why = "syntax one-line if/while/for body; coordinator 02:39 11-28"
+
+[[frozen]]
+patch_id = "910ad35fff394684a3ace2a84930b6cc54a2d8df"
+sha = "9c099f408"
+why = "restores shipped cpl after 9ad9cbbd1 changed cpl-syntax; old pipeline must keep working until the switch (coordinator, 18:47)"
+
+[[frozen]]
+patch_id = "432f878dd7b09e2e7f410ae1556e879f0295c19e"
+sha = "25e709fde"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "a731fa8784324410ac7ee424a889113c813049d7"
+sha = "32e772b22"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "9a8d2b13353570de5f678d8d6bda61620b289d88"
+sha = "1ef236668"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); labels moved verbatim to arg_labels; alone it fails E0603, fixed by A's f5e32946c; old-pipeline-same of f5e32946c against 1ef236668^: 3907 same, 6 with other C++ but the same run; coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "8425f6c4b54f869d9becd699b51a682c0b56d0df"
+sha = "7f9d65faf"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "39fe60ed9c7e768f803906ec082629eea347e463"
+sha = "f5e32946c"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "f3f7c4eb645f44e4728f4c478f866d96595acfec"
+sha = "70145624c"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "e09c33ad24346f5a2f80df86a228f3263f9994b2"
+sha = "c8e1b1bab"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); FmtSpec/FmtKind moved verbatim; old-pipeline-same against its parent: 3935 cases byte-identical; coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "ba5927012730231ec50dd8a4af4aec6f31e9ee91"
+sha = "13142d2ec"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "2acc6195d58dc02b47b8c7513e965dfe157ad73b"
+sha = "fb18097c7"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); doc comment only (R02.10.3 -> R02.10.4); coordinator 03:32 11-28"
+
+[[frozen]]
+patch_id = "d178419674d0e5fc12f28348fb8ce71a080b5b27"
+sha = "460e7500d"
+why = "Some(x): ?T rule in frozen callee.rs, restores old cpl's typing under pinned std; deleted at switch (landed af8ac67c1; coordinator 10:47 11-28)"
+
+[[frozen]]
+patch_id = "d7b3307317a43d294b254c01ac6f7d41ca655c12"
+sha = "310a45959"
+why = "Checker::fits looks through ?T and records; it fixes the cco19p6/port.cp E0302 regression from af8ac67c1; coordinator 13:52 11-28"
+
+[[raise]]
+counter = "old_pipeline_lines"
+old = 179951
+new = 179958
+patch_id = "97b2bed7f6d9472abfe51e0bb9de37dea009084b"
+why = "Checker::fits looks through ?T and records (7 code lines, deleted at the switch); it fixes the cco19p6/port.cp E0302 regression from af8ac67c1; coordinator 13:52 11-28"
+
+[[raise]]
+counter = "next_whole_program_inputs"
+old = 764
+new = 768
+sha = "e2d693ab7"
+patch_id = "ec8eb61ced02b479439f62c6592bdfdfb6a1d9fe"
+why = "lane-j-check: .laws expansion closes over Cx in check/synth.rs (laws_list, its pool closure, two LamBody::Built bodies) (E; coordinator 10:00 11-28)"
+
+[[raise]]
+counter = "old_pipeline_lines"
+old = 179938
+new = 179947
+sha = "af8ac67c1"
+patch_id = "d178419674d0e5fc12f28348fb8ce71a080b5b27"
+why = "Some(x): ?T rule in frozen callee.rs, restores old cpl's typing under pinned std; deleted at switch (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:index"
+old = 887
+new = 905
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:member"
+old = 3058
+new = 3112
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:method-call"
+old = 1386
+new = 1419
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:operator"
+old = 1914
+new = 1920
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "next_reference_evaluator_lines"
+old = 582
+new = 590
+sha = "3db97115f"
+why = "the engine runs on its own frame stack, without stacker; decision 699 (F; coordinator 10:30 11-28)"
+
+[[frozen]]
+patch_id = "93e0d5b1fc4903e7e1e89bf2ef8199af737c66f9"
+sha = "775cf8836"
+why = "?P / tuple-of-params comparisons defer to the instance like P; repairs af8ac67c1's false E0606 in frozen tree.cp/graph.cp (moved from FROZEN_ADMITTED, e4318514e; coordinator 11:24 11-28)"
+
+[[raise]]
+counter = "old_pipeline_lines"
+old = 179947
+new = 179951
+sha = "775cf8836"
+patch_id = "93e0d5b1fc4903e7e1e89bf2ef8199af737c66f9"
+why = "?P / tuple-of-params comparison deferral in frozen binary.rs; deleted at switch (coordinator 11:24, ids corrected 11:32 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:name"
+old = 6951
+new = 6952
+sha = "775cf8836"
+why = "graph.cp:2481:37 was hidden by the false E0606; restoring a mis-blessed row (coordinator 11:24 11-28)"
+
+[[raise]]
+counter = "next_wrong_accepts"
+old = 20
+new = 29
+ids = [
+    "core-07/count-of-bools-free-form.cp",
+    "core-07/count-of-bools-needs-a-predicate.cp",
+    "core-08/member-hides-extension-fn.cp",
+    "core-01/colon-arm-writes-arrow.cp",
+    "core-01/loop-is-rejected.cp",
+    "core-02/a-variant-value-is-not-in-the-design.cp",
+    "core-02/unnamed-payload-is-rejected.cp",
+    "core-05/amp-mut-param-is-rejected.cp",
+    "core-05/lazy-param-is-rejected.cp",
+]
+expires = 2026-11-29T12:16:00-08:00
+until_merge_of = "lane-j-check"
+since = "d0344685c"
+why = "wrong accepts fixed on lane-j-check (E's 9f1a4eae0 count-of-bools; E0701 member call; J's parser rejects the 6 old-parser forms at ac56a81d3); they leave with the first lane-j-check -> main merge (coordinator 12:06, re-signed at 29 12:16 11-28)"
+
+[[raise]]
+counter = "next_refused"
+old = 687
+new = 688
+sha = "0b3fe6825"
+why = "J added core-02/top-level-var-cannot-end-a-type.cp (it passes with E0326) without listing it; 3db97115f only recorded the drift; the round-13 regen lists it in passing.txt and returns the counter to 687 (F; coordinator 10:59, blind audit 12:13 11-28)"
+
+[[frozen]]
+patch_id = "f773b8e1f3be8d02babd65e3c199d403d3f1af15"
+sha = "56fc7a7fe"
+why = "one const RANGE_TYPE extracted from cpl-check's range_ty, re-exported through cpl_facade::today; old-pipeline-same byte-identical (I; coordinator 12:13 11-28)"
+
+[[raise]]
+counter = "old_pipeline_lines"
+old = 179938
+new = 179939
+sha = "56fc7a7fe"
+patch_id = "f773b8e1f3be8d02babd65e3c199d403d3f1af15"
+why = "the RANGE_TYPE const in frozen cpl-check (I; coordinator 12:17 11-28)"
+
+[[raise]]
+counter = "facade_today_uses"
+old = 100
+new = 101
+sha = "56fc7a7fe"
+why = "replaces an invisible std-text parse through cpl_facade::Std with a visible cpl_facade::today use (I; coordinator 12:17 11-28)"
+
+[[raise]]
+counter = "next_whole_program_inputs"
+old = 759
+new = 799
+sha = "ca2902c63"
+kind = "measurement"
+decision = 711
+why = "review-22 N2/N3: the view-impl body rule counts a key that doesn't reach the lookup, `contains` on a Vec, a lookup off `self`, a whole field handed over, and Decls's own view-trait methods (40 sites, all in crates/cpl-next-decls/src/views.rs) (J; coordinator 12:18 11-28)"
+
+[[raise]]
+counter = "next_cpp_runtime_lines"
+old = 126
+new = 133
+sha = "08dbaa42d"
+why = "the stack charge for every call in cpl-next's C++ runtime, after bba3523dd's Int-token row took it 143 -> 126 (F; coordinator-signed in 08dbaa42d's body 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:name"
+old = 6952
+new = 6953
+patch_id = "f4eaee38c50c514a58c9b1300520a61075a0a3e9"
+why = "frozen checker leaves `v` Unknown in a comprehension `is ... and` chain (core-01/comprehension-is-binds-in-its-and-chain.cp 5:47), exposed by 3f2787eb1's R10.3.7 case fix, no new code; no frozen fix, the old pipeline is deleted at the switch (coordinator 12:48 11-28)"
+
+[[raise]]
+counter = "silent_unknowns"
+old = 16023
+new = 16024
+patch_id = "f4eaee38c50c514a58c9b1300520a61075a0a3e9"
+why = "the same `v` at core-01/comprehension-is-binds-in-its-and-chain.cp 5:47 as cause:name 6952 -> 6953, in the debt ratchet's total (coordinator 12:48 11-28)"
+
+[[frozen]]
+patch_id = "6d0ddfa97ee44dfd3c8e56905d3b6dc334c6a365"
+sha = "ca138b754"
+why = "human_bytes moves to cpl-diag for both pipelines' E0904; frozen cpl-check re-exports it (`pub use cpl_diag::human_bytes`), same body, byte-identical output (coordinator 12:33 11-28)"
+
+[[raise]]
+counter = "next_not_passing"
+old = 2270
+new = 2271
+patch_id = "943c52e432f53bc01599759f7e455459a16197b1"
+why = "tools-trace/trace-shows-a-bool-and-an-option.cp, Rtrace.7's accept case, passes on old cpl; cpl-next refuses it with no facade trace query for `run --trace --format json`; owner E; coordinator re-signed 10:55 11-28"
+
+[[raise]]
+counter = "next_refused"
+old = 687
+new = 688
+patch_id = "943c52e432f53bc01599759f7e455459a16197b1"
+why = "the same Rtrace.7 case as next_not_passing 2270 -> 2271, refused on no list (base 687 after 0325e6348); owner E; coordinator re-signed 10:55 11-28"
+
+[[budget_raise]]
+crate = "cpl_check"
+old = 293100
+new = 322992
+restores = "95ffd5bbc"
+why = "reset from a stale budgets file with no measurement (95ffd5bbc touched no cpl-check code; measured 322768); coordinator 13:52 11-28"
+[[frozen]]
+patch_id = "741624e3674da73e30f40836cf260f9d0180825c"
+sha = "1b19da2e3"
+why = "stress-parity main red: methods_in's todo-gives-way rule dropped std.seq's bsearch in the browser index; rule deleted, browser-index test holds methods to the outline's; old_pipeline_lines -9; signed_by coordinator 14:25 PST 11-28"
+

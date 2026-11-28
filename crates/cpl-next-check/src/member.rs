@@ -244,8 +244,10 @@ impl<'a> Cx<'a> {
             decls::Owner::Struct(_) => return None,
         };
         let op = self.syms.text(self.rows.operator_of(tr)?);
-        (self.rows.operator_method(tr)?.0 == name.sym?).then_some(())?;
-        (self.items.t(tr).aka.iter()).find(|a| *a == name.text)?;
+        // `@aka(pow)` on the operator's own fn names another language's spelling of it.
+        let (own, op_fn) = self.rows.operator_method(tr)?;
+        (own == name.sym?).then_some(())?;
+        (self.items.f(op_fn).aka.iter()).find(|a| *a == name.text)?;
         let recv = self.text(base);
         let fix = match call.unwrap_or(&[]) {
             [] => format!("{op}{recv}"),

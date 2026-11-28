@@ -40,14 +40,14 @@ fn streamed_input_reads_as_fixed_input_does() {
         limits: Limits::default(),
         out: None,
     };
-    let want = cpl_next_interp::run(p, fs, fixed());
+    let want = cpl_next_interp::run(p, fs, fixed()).expect("within the oracle\'s depth");
     assert!(
         want.trap.is_none() && !want.output.is_empty(),
         "{}",
         want.output
     );
     let runs = [
-        cpl_next_interp::run(p, fs, streamed()),
+        cpl_next_interp::run(p, fs, streamed()).expect("within the oracle\'s depth"),
         cpl_next_engine::run(&c.prog, &c.opt, streamed()),
         cpl_next_engine::run(&c.prog, &c.opt, fixed()),
     ];
@@ -129,7 +129,7 @@ print(\"? {a + b}\")\nlet c: Int = read()\nprint(\"! {c}\")\n";
         let input = c.streamed(Box::new(peer.clone()), Box::new(peer.clone()));
         let o = match engine {
             true => c.run_on(input),
-            false => cpl_next_interp::run(p, fs, input),
+            false => cpl_next_interp::run(p, fs, input).expect("within the oracle\'s depth"),
         };
         assert!(o.trap.is_none(), "{engine}");
         assert_eq!(
@@ -174,4 +174,164 @@ print(\"? {a + b}\")\nlet c: Int = read()\nprint(\"! {c}\")\n";
     seen.extend(rx.iter().flatten());
     assert!(ch.wait().expect("ends").success());
     assert_eq!(String::from_utf8_lossy(&seen), want);
+}
+
+/// The last token reads the same with or without a newline after it, on every runner: the C++
+/// finds the token again after the fill that meets the input's end, which moved the buffer.
+#[test]
+fn the_last_token_reads_with_no_newline_after_it() {
+    let src = "let t = read<(Int, Int, Int)>()\nlet a: Int = read()\nprint(t, a)\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        false,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let (p, fs) = c.form(Form::Raw);
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let want = "7 8 9 16\n";
+    for input in ["7 8 9 16", "7 8 9 16\n", "7\n8 9  16"] {
+        let fixed = cpl_next_ir::run::RunInput::fixed(input);
+        assert_eq!(
+            cpl_next_interp::run(p, fs, fixed)
+                .expect("within the oracle's depth")
+                .output,
+            want,
+            "{input:?}"
+        );
+        assert_eq!(c.run(input).output, want, "{input:?}");
+        let mut ch = std::process::Command::new(&bin)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .expect("runs");
+        let mut to = ch.stdin.take().expect("stdin");
+        std::io::Write::write_all(&mut to, input.as_bytes()).expect("feeds it");
+        drop(to);
+        let ran = ch.wait_with_output().expect("ends");
+        assert!(ran.status.success(), "{input:?}");
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), want, "{input:?}");
+    }
+}
+
+/// An event whose value traps while it is shown is not written, on the engine and in the C++:
+/// the trap starts its own line, after the whole events before it.
+#[test]
+fn an_event_whose_value_traps_is_not_written() {
+    let src = "let a = [0, 1, 2]\nlet m = a.map(x => 10 / x)\nprint(m.drop(1))\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let o = c.run("");
+    assert_eq!(o.trap.as_ref().map(|t| t.code()), Some("R0203"));
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    let err = String::from_utf8_lossy(&ran.stderr);
+    let lines: Vec<_> = err
+        .lines()
+        .filter(|l| !l.starts_with("call stack: "))
+        .collect();
+    let (trap, evs) = lines.split_last().expect("a trap line");
+    assert!(trap.starts_with("trap: R0203: line 2:"), "{err}");
+    assert!(
+        evs.iter()
+            .all(|l| l.starts_with("ev ") && !l.contains("trap:")),
+        "{err}"
+    );
+    assert_eq!(evs.len(), o.events.len(), "{err}");
+}
+
+/// A part the checker left untyped lowers to a trap and a value of the part's own type, so the
+/// C++ builds and runs as the engine does wherever that part is not reached.
+#[test]
+fn an_untyped_part_is_a_value_of_its_type() {
+    let src = "use std.graph.{johnson}\ndomain V = 0..2\ndomain E = 0..0\nlet es: [E](u: V, v: V, w: Int) = []\nlet d = johnson(Graph.directed(es))!\nprint(yes(d[0, 0] == Some(0)), yes(d[0, 1] == None))\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        false,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let o = c.run("");
+    assert_eq!((o.output.as_str(), o.trap.is_none()), ("YES YES\n", true));
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(ran.status.code(), Some(0));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), o.output);
+}
+
+/// The code a generator hands a value lent from a place binds it with the generator's marks, so
+/// the calls on it are the instances the C++ passes it to.
+#[test]
+fn a_walk_binds_what_its_generator_yields_lent() {
+    let src = "let a = [1, 1, 2, 2, 2, 1]\nfor r in a[1..].runs(): print(r.keys.first!, r.len, r[r.keys.first!])\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        false,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let o = c.run("");
+    assert_eq!(o.output, "1 1 1\n2 3 2\n5 1 1\n");
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(ran.status.code(), Some(0));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), o.output);
+}
+
+/// A binding that starts as `None` and is later given a view keeps one form: its first value
+/// takes the view's marks, so the C++ builds and runs as the engine does (R05.7.6).
+#[test]
+fn an_optional_view_starts_as_the_views_none() {
+    let src = "domain V = 1..=4\nvar a: [V]Int = 0\nvar c = 0\nfor v in V:\n    c += 1\n    a[v] = c\nlet queries = [(V.first!, V.first!), (V.first!, V.last!)]\nvar best: ?Slice<[V]Int> = None\nfor (l, r) in queries:\n    best = a[l..r]\nfn kept() -> Int:\n    var mine: ?Slice<[V]Int> = None\n    for (l, r) in queries:\n        mine = a[l..r]\n    mine!.sum()\nprint(best!.sum(), kept())\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        false,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let o = c.run("");
+    assert_eq!((o.output.as_str(), o.trap.is_none()), ("6 6\n", true));
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(ran.status.code(), Some(0));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), o.output);
 }

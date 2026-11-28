@@ -747,6 +747,26 @@ impl Cx<'_> {
     }
     /// A range type `lo..hi` with value ends: each end held once in a slot, the type their range.
     fn value_range(&mut self, re: &next::RangeExpr, out: &mut Vec<TStmt>) -> Ty {
+        self.value_range_as(re, None, out)
+    }
+    /// The signatures' ranges whose last read is the top-level `let` of `item`, filled after
+    /// it, once for the whole run (R02.10.3).
+    pub(super) fn top_ranges_after(&mut self, item: &ItemId, out: &mut Vec<TStmt>) {
+        let items = self.items;
+        for &r in items.ranges_after(item) {
+            let tr = items.top_range(r);
+            let back = std::mem::replace(&mut self.b.item, tr.at.item.clone());
+            self.value_range_as(&tr.range, Some(r as usize), out);
+            self.b.item = back;
+        }
+    }
+    /// A range type `lo..hi` with value ends as `value_range`, under `id` when it has one.
+    fn value_range_as(
+        &mut self,
+        re: &next::RangeExpr,
+        id: Option<usize>,
+        out: &mut Vec<TStmt>,
+    ) -> Ty {
         let mut end = |cx: &mut Self, e: Option<next::Expr>, open: bool| {
             e.map(|e| {
                 let b = cx.expr(&e, Some(&Ty::Int));
@@ -782,7 +802,7 @@ impl Cx<'_> {
         };
         let lo = end(self, re.lo(), false);
         let hi = end(self, re.hi(), !re.is_inclusive());
-        let i = self.id(super::Table::Range, self.ranges.len());
+        let i = id.unwrap_or_else(|| self.id(super::Table::Range, self.ranges.len()));
         let at = self.at(re);
         super::put(&mut self.ranges, i, RangeInfo { lo, hi, at });
         Ty::RangeOf(i)

@@ -86,8 +86,10 @@ deleted for the VM and both remain. These rules are the guard.
     and the counter that reaches 0 there.
 14. **The switch lands only at zero debt.** Stage 5's switching landing
     requires every gated `next_*` counter in `scripts/debt-ratchet.py`
-    at 0 (`--zero` over them), so no shortcut survives into the end
-    state as "fix it after".
+    at its target (`--zero` over them): 0, or for the test oracle's
+    lines a shrink-only ceiling, its recorded count (`CEILINGS`), so no shortcut survives
+    into the end state as "fix it after" and nothing is won by gutting
+    the oracle.
 
 ## The joint landing
 
@@ -196,11 +198,15 @@ every row is ready. A subcommand that needs no compiler (`setup`,
 | 1 | `check`, `check --json`, `fix` | diagnostics, verdict, fixes | stage 3's exit (cpl-next today: 2,674 passing, 1,518 wrong, 165 masked); `fix` needs every fix the old checker offers carried on cpl-next's `Diag` |
 | 2 | `run` with fixed input, `test`, `watch`, `bench` | run with `RunInput`, `Stop`, `Limits`; entry roots (`@test`, `@alt`, `@check`, interactor) | the engine runs `&str` to an `Outcome`, with no `Stop` (time limit, cancel), no stack limit, no streamed output and no interactive input; cpl-next has no entry roots, only library `Roots` |
 | 3 | `build`, `judge`, `submit` | C++ with `Checks` and a profile; size bar | `cpl-next-cpp` emits one program with no `Checks` levels and no profile; the C++ size bar (END-STATE #15) on its output |
-| 4 | `run --trace`, `explain`, `interact`, replay, `dap` | events, windows, replay of one call, frames | the engine's events (the engine gap: these ship in the switching landing); ring buffer and window (`last_steps`, `from_step`); frames for DAP; locals at a trap for `explain` |
+| 4 | `run --trace`, `explain`, `interact`, replay, `dap` | events, windows, replay of one call, frames | the engine's events (the engine gap: these ship in the switching landing); ring buffer and window (`last_steps`, `from_step`); frames for DAP; locals at a trap for `explain`; owner lane E (`tools-trace/trace-shows-a-bool-and-an-option.cp` is refused on it) |
 | 5 | `profile`, `cover` | line counts | per-line counts from the engine |
 | 6 | `stress` | run, trace, C++ | rows 2 to 4; its 7 lowering entry points (stage 6 removes them, but the switch deletes that lowering, so stress reads only the facade by then) |
 | 7 | `lsp`, `doc`, `lint` | hover, definition, completion, signatures, the built-in catalog | lane I's `Scope` and `Signatures` views; `cpl-lsp` and `cpl-lint` still name `cpl_check` or `cpl_facade::today` (about 35 lines); lint's tree matching moves in stage 8, but anything it asks the checker must be a facade query first |
 | - | `fmt` | none | nothing in stage 5: it reads only the syntax tree, which stage 8 replaces |
+
+A tool case cpl-next has no query for is refused as an Unbuilt facade query naming its
+row here (`facade_row` in `crates/cpl-next/tests/programs.rs`), so each refusal has a
+blocker and an owner.
 
 Rows 1 to 3 are the milestone's path (write, run, submit) and go
 first. Row 4 decides the switch date, since the old VM cannot outlive
@@ -231,7 +237,8 @@ and 4. Neither has an estimate anyone has measured.
 
 The design has more forms than the repository's earlier target
 (`handbook/design/architecture.md` chose one IR and no separate
-reference interpreter, for the cost of keeping them in step). The
+reference interpreter, for the cost of keeping them in step; it now
+keeps a small one as the test oracle, decision 20). The
 cost is measured, not assumed: for each feature added to the slice,
 count the layers and lines touched. If the median is above about five
 files, forms are merged (typed tree with generic IR, or raw with

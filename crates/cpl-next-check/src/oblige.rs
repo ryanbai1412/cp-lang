@@ -27,6 +27,27 @@ impl Cx<'_> {
     }
     /// Meets each bound whose type is known by now; `last` drops those never known.
     pub(super) fn solve(&mut self, last: bool) {
+        if last {
+            // A variable only an omitted default's type leaves open takes `Int`, as a literal
+            // does (R08.2.11): `K` of `fn new<K: Ord>(by: ?(T -> K) = None)` called without `by`.
+            let mut open = std::mem::take(&mut self.b.omitted);
+            while let Some(t) = open.pop() {
+                match self.shallow(&t) {
+                    v @ Ty::Var(_) => {
+                        self.unify(&v, &Ty::Int);
+                    }
+                    Ty::Raw(e) | Ty::Mut(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => {
+                        open.push(*e)
+                    }
+                    Ty::Struct(_, ts, _) => open.extend(ts),
+                    Ty::Fn(ps, r, _) => {
+                        open.extend(ps);
+                        open.push(*r);
+                    }
+                    _ => {}
+                }
+            }
+        }
         loop {
             let pending = std::mem::take(&mut self.b.obligations);
             // A bound met by an impl may leave the impl's own bounds: they count as progress too.
@@ -103,6 +124,28 @@ impl Cx<'_> {
                                 cpl_diag::codes::TYPE_MISMATCH,
                                 format!("expected `{to}`, found `{shown}`"),
                             );
+                            let to_text = matches!(self.shallow(&r.args[0]),
+                                Ty::Struct(s, ..) if Some(s) == self.role_structs.role_struct(decls::Role::Str));
+                            // A value's text is its `Show`; the fix writes `"{x}"` (decision 678).
+                            if to_text {
+                                let at = span.clone();
+                                let call = self.text(span.span);
+                                let arg = (call.find('(').zip(call.rfind(')')))
+                                    .map(|(a, b)| call[a + 1..b].trim())
+                                    .filter(|a| !a.is_empty() && !a.contains(['"', '{', '}']));
+                                let mut msg = Msg::at(at.clone(), msg);
+                                msg.help = Some(format!(
+                                    "`Str(x)` makes a word of characters; the text of a `{shown}` is its `Show`, `\"{{x}}\"`"
+                                ));
+                                if let Some(arg) = arg {
+                                    msg.fixes.push(cpl_next_ir::msg::Fix {
+                                        title: format!("write `\"{{{arg}}}\"`"),
+                                        edits: vec![(at, format!("\"{{{arg}}}\""))],
+                                    });
+                                }
+                                self.errors.push(msg);
+                                continue;
+                            }
                             let help = format!(
                                 "`{shown}` converts to `{to}` only by its own impl: write `impl {tr}<{to}> for {shown}`"
                             );
@@ -445,6 +488,16 @@ impl Cx<'_> {
     /// `impl<S: Seq<T>, T> Into<List<T>> for S`; the bounds fix the impl's other parameters.
     fn param_impl(&self, i: usize, r: &TraitRef) -> Option<ImplIdx> {
         let have: Vec<TraitId> = self.bound_traits(i).iter().map(|h| h.tr).collect();
+        // Its trait's arguments fit too: `S: Seq<T>` converts to `List<T>` by
+        // `impl<S: Seq<T>, T> Into<List<T>> for S`, not by `Into<Str>`'s blanket.
+        let fit = |im: &decls::ImplDecl| {
+            let open = vec![Ty::Error; im.generics.len()];
+            let sub = Subst {
+                tys: &open,
+                sets: &[],
+            };
+            (im.trait_.args.iter().zip(&r.args)).all(|(a, b)| self.fits(&sub.ty(a), b))
+        };
         let impls = self.impls();
         let any = TraitRef {
             tr: r.tr,
@@ -452,7 +505,10 @@ impl Cx<'_> {
         };
         let found: Vec<ImplIdx> = (impls.best_given(&Ty::Param(i), &any, &have).into_iter())
             .map(|(k, _)| k)
-            .filter(|&k| !impls.imp(k).trait_.args.is_empty() && impls.imp(k).blanket())
+            .filter(|&k| {
+                let im = impls.imp(k);
+                !im.trait_.args.is_empty() && im.blanket() && fit(im)
+            })
             .collect();
         let [k] = found[..] else {
             return None;

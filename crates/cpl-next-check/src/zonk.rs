@@ -22,7 +22,7 @@ impl<'a> Cx<'a> {
             }
             TStmt::Return(e) => {
                 if let Some(e) = e {
-                    self.zonk_expr(e)
+                    self.zonk_expr(e);
                 }
             }
             TStmt::Break | TStmt::Continue | TStmt::Item(_) | TStmt::Checks(_) => {}

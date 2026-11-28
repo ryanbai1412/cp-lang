@@ -6,6 +6,7 @@
 Reads `plan/end-state.toml` (the suites, their sizes, properties and targets) and
 `scripts/debt-ratchet.json` (each number as the gate last measured it).
 """
+import importlib.util
 import json
 import subprocess
 import sys
@@ -19,6 +20,17 @@ OUT = ROOT / "plan" / "END-STATE.md"
 # Suites are added, never dropped: removing one would lower `end_state_unmeasured` for free.
 SUITES_AT_LEAST = 25
 FIELDS = ("id", "group", "name", "decides", "size", "properties", "level")
+
+
+def _ceilings():
+    """The counters that end at their recorded count, not 0, as the gate names them."""
+    spec = importlib.util.spec_from_file_location("debt_ratchet", ROOT / "scripts" / "debt-ratchet.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.CEILINGS
+
+
+CEILINGS = _ceilings()
 
 
 def cell(v):
@@ -110,9 +122,12 @@ def render(suites, counts):
             group = s["group"]
             out += ["", f"## {group}", "", "| # | Suite | State | Numbers, now → target |", "|---|---|---|---|"]
         out.append(f"| {s['id']} | {cell(s['name'])} | {st} | {cell(numbers)} |")
-    left = sorted((n, v) for n, v in counts.items() if n.startswith("next_") and isinstance(v, int) and v > 0)
+    left = sorted((n, v) for n, v in counts.items()
+                  if n.startswith("next_") and n not in CEILINGS and isinstance(v, int) and v > 0)
     out += ["", "## New-pipeline debt left", "",
-            "Each gated `next_*` counter still above 0. The stage-5 switch lands only when this",
+            "Each gated `next_*` counter still above 0. A counter that ends at a shrink-only",
+            f"ceiling, its recorded count ({', '.join(f'`{n}`' for n in sorted(CEILINGS))}), is never left.",
+            "The stage-5 switch lands only when this",
             "list is empty (`handbook/design/next/migration.md` rule 14); "
             "`debt-ratchet.py --zero --prefix next_` checks it.", ""]
     out += ["| Counter | Now |", "|---|---|", *(f"| `{n}` | {v:,} |" for n, v in left)] if left else ["None."]

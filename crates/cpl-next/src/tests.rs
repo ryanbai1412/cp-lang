@@ -32,6 +32,7 @@ fn compile(
 
 mod reach;
 mod run_io;
+mod stack;
 
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
@@ -40,6 +41,7 @@ mod cxx;
 fn raw(c: &Compiled) -> Outcome {
     let (p, fs) = c.form(Form::Raw);
     cpl_next_interp::run(p, fs, cpl_next_ir::run::RunInput::fixed(""))
+        .expect("within the oracle\'s depth")
 }
 
 /// A method found in a std module the program does not load is called without loading it
@@ -54,6 +56,43 @@ fn a_method_call_loads_no_module() {
     let g = "domain R = 0..2\ndomain C = 0..3\nlet g: [R, C]Int = [R, C] (r, c) => 10 * Int(r) + Int(c)\n";
     let called = seen(&format!("{g}print(g.transposed()[C(2), R(1)])\n"));
     assert_eq!(called, seen(&format!("{g}print(g[R(1), C(2)])\n")));
+}
+
+/// A payload a pattern binds is its copy (R05.3.2): writing the scrutinee in the arm, directly
+/// or as a `mut` param, leaves it as it was, the same on every runner. One of a lent param
+/// returned still borrows it (E0603).
+#[test]
+fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
+    let src = "enum Q = Ask(s: Str) | Skip\nvar q = Q.Ask(\"ab\")\nlet u = match q:\n    Ask(s) =>\n        q = Q.Skip\n        s\n    Skip => \"none\"\nfn go(mut r: Q) -> Int:\n    match r:\n        Ask(s) =>\n            r = Q.Skip\n            print(s)\n            1\n        Skip => 0\nvar g = Q.Ask(\"cd\")\nprint(u, go(mut g), match g: Skip => \"skip\", Ask(_) => \"ask\")\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        false,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let want = "cd\nab 1 skip\n";
+    assert_eq!(raw(&c).output, want);
+    assert_eq!(c.run("").output, want);
+    let flags = ["-std=c++17", "-O1", "-w", "-x", "c++"];
+    let (bin, _) = cxx::build(c.cpp().as_bytes(), &flags).expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), want);
+
+    use crate::facade::{Session, Snapshot};
+    let lent = "enum Q = Ask(s: Str) | Skip\nfn get(x: Q) -> Str:\n    match x:\n        Ask(s) => s\n        Skip => \"none\"\nprint(get(Q.Ask(\"ab\")))\n";
+    let s =
+        Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", lent));
+    let diags = s.program("program.cp").err().expect("refused");
+    assert!(
+        (diags.iter()).any(|d| matches!(
+            d.kind,
+            crate::Kind::Verdict(c) if c == cpl_diag::codes::LENT_ESCAPES
+        )),
+        "{diags:?}"
+    );
 }
 
 /// Ownership marks a heap param nothing writes as read where the caller has it; a plain
@@ -696,6 +735,8 @@ fn a_build_reaching_an_untyped_library_body_reports_it() {
         ds.iter().any(|d| d.contains("unknown name `nope`")),
         "{ds:?}"
     );
+    // The checker says it, for the build: link carries no diagnostic in.
+    assert!(!ds.iter().any(|d| d.starts_with("link:")), "{ds:?}");
     let c = unreached.expect("an untyped body it never reaches leaves it clean");
     assert_eq!(c.run("").output, "1\n");
 }
@@ -1291,6 +1332,24 @@ fn a_view_goes_only_to_a_viewed_param() {
     }
 }
 
+/// A lambda's identity holds only the sets its IR names, read off the IR's structure: a string
+/// in its body that reads like a set parameter names none, so the closure a recursive call
+/// passes stays one instance.
+#[test]
+fn a_lambdas_identity_reads_its_ir_not_its_text() {
+    let src = "fn walk(n: Int, f: Int -> ()):\n    f(n)\n    if n > 0:\n        walk(n - 1, x => print(\"SetParam(0)\", x))\n\nwalk(2, x => print(x))\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        false,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    assert_eq!(c.run("").output, "2\nSetParam(0) 1\nSetParam(0) 0\n");
+}
+
 /// A default lambda read in a generic caller is an instance per the caller's type arguments
 /// (`by: T -> K = x => x` of `sort`), not one of an error type that sorts nothing.
 #[test]
@@ -1570,7 +1629,10 @@ fn a_storage_past_the_judges_memory_fails_alike_everywhere() {
         .expect("compiles");
         let input = n.to_string();
         let (p, fs) = c.form(Form::Raw);
-        for o in [cpl_next_interp::run(p, fs, c.input(&input)), c.run(&input)] {
+        for o in [
+            cpl_next_interp::run(p, fs, c.input(&input)).expect("within the oracle\'s depth"),
+            c.run(&input),
+        ] {
             assert_eq!(
                 o.trap.as_ref().map(|t| t.code()),
                 fails.then_some(past),
@@ -1670,44 +1732,6 @@ with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
     );
 }
 
-/// The stack runs out at the run's limit (contract 0's `Limits`), on the reference interpreter
-/// and the engine alike.
-#[test]
-fn the_stack_runs_out_at_the_runs_limit() {
-    use cpl_next_engine::{Io, Limits, RunInput};
-    let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\nprint(f(100))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
-    let (p, fs) = c.form(Form::Raw);
-    for (stack, out) in [(1 << 10, true), (64 << 10, false)] {
-        let input = || RunInput {
-            io: Io::Fixed(Vec::new()),
-            limits: Limits {
-                stack,
-                ..Limits::default()
-            },
-            out: None,
-        };
-        let raw = cpl_next_interp::run(p, fs, input());
-        let fast = cpl_next_engine::run(&c.prog, &c.opt, input());
-        for o in [&raw, &fast] {
-            assert_eq!(
-                o.trap.as_ref().map(|t| t.code()),
-                out.then_some("R0601"),
-                "{stack}"
-            );
-            assert_eq!(o.output, if out { "" } else { "100\n" }, "{stack}");
-        }
-    }
-}
-
 /// Events name their statement by its fn and site, the same on the interpreter and the engine,
 /// and `At` lines two runs up by call path and visit, not by position in the stream.
 #[test]
@@ -1728,8 +1752,8 @@ total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(
     let funcs = c.form(Form::Raw).1;
     let (p, fs) = c.form(Form::Raw);
     let (two, three) = (
-        cpl_next_interp::run(p, fs, RunInput::fixed("2")),
-        cpl_next_interp::run(p, fs, RunInput::fixed("3")),
+        cpl_next_interp::run(p, fs, RunInput::fixed("2")).expect("within the oracle\'s depth"),
+        cpl_next_interp::run(p, fs, RunInput::fixed("3")).expect("within the oracle\'s depth"),
     );
     assert_eq!(two.events, c.run("2").events);
     let ats = |o: &Outcome| at(&o.events, funcs);
@@ -2110,5 +2134,26 @@ fn the_snapshot_says_which_checks_a_build_keeps() {
     assert_eq!(
         (checked.output.as_str(), checked.trap.is_some()),
         ("", true)
+    );
+}
+
+#[test]
+fn a_struct_built_from_a_lent_field_points_at_it() {
+    use crate::facade::{Session, Snapshot};
+    let src = "struct W<T>:\n    pub var buf: List<T>\n    pub var n: Int\n\nimpl<T> W<T>:\n    pub fn take(mut self) -> W<T>:\n        let out = W(buf, n)\n        buf = []\n        out\n\nvar q = W([1, 2], 2)\nprint(q.take().n)\n";
+    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+    let diags = s.program("program.cp").err().expect("refused");
+    let d = (diags.iter())
+        .find(
+            |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::USED_WHILE_LENT),
+        )
+        .expect("E0602");
+    let at: Vec<_> = (d.labels.iter())
+        .map(|l| &src[l.span.start as usize..l.span.end as usize])
+        .collect();
+    assert_eq!(at, ["buf"], "{d:?}");
+    assert!(
+        d.help.as_deref().is_some_and(|h| h.contains("`.take()`")),
+        "{d:?}"
     );
 }

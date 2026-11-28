@@ -21,7 +21,9 @@ pub struct Generic {
     pub adds: cpl_next_ir::ty::SetAdds,
     /// What link reads of the program beyond its fns.
     pub whole: cpl_next_ir::whole::Whole,
-    pub deferred: cpl_next_ir::msg::Deferred,
+    /// Lowering's own errors in each fn the checker reached only through a trait: the build
+    /// says them if link makes an instance of the fn, as it does the checker's.
+    pub quiet: cpl_next_ir::msg::Deferred,
 }
 
 struct Lw<'a> {
@@ -71,6 +73,9 @@ struct Lw<'a> {
     origins: Vec<u32>,
     /// The checks kept where the code being lowered is (`TStmt::Checks`, R09.4).
     kept: Checks,
+    /// The result type of the fn or lambda being lowered: a value returned as another type is
+    /// held, then read as it.
+    ret: Ty,
 }
 
 pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) -> Generic {
@@ -85,12 +90,10 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
             globals: typed.global_adds.clone(),
         },
         whole: whole(d, typed),
-        deferred: Default::default(),
+        quiet: Default::default(),
     };
-    for (f, msgs) in &typed.deferred {
-        out.deferred.add(*f, msgs.iter().cloned());
-    }
     let mut lw = Lw {
+        ret: Ty::Unit,
         d,
         typed,
         intrinsic_values: Vec::new(),
@@ -191,11 +194,13 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
             }
         }
         let mut body = Vec::new();
+        lw.ret = tf.ret.clone();
         let v = lw.expr(&tf.body, &mut body);
         // A body that ends in `return` or a trap has no value of its own. (The design wants a
         // "never" type here.)
         if ends(&body) {
         } else if tf.ret != Ty::Unit {
+            let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
             body.push(Stmt::Return(Some(v)));
         } else {
             lw.effect(v, &mut body);
@@ -205,7 +210,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
             let es = es
                 .into_iter()
                 .map(|e| e.from_layer(cpl_next_ir::msg::Stage::Lower.name()));
-            out.deferred.add(*id, es);
+            out.quiet.add(*id, es);
         }
         let (sites, origins) = lw.take_sites();
         out.funcs.insert(
@@ -686,7 +691,7 @@ impl Lw<'_> {
                     msg: "a part with a type error ran".into(),
                     site,
                 });
-                mk(EK::Unit)
+                mk(EK::Intr(Intr::Unset, vec![], 0))
             }
             TK::Text(t) => mk(EK::Text(t.clone())),
             TK::Unset => mk(EK::Intr(Intr::Unset, vec![], 0)),
@@ -1315,6 +1320,7 @@ impl Lw<'_> {
             TStmt::Return(e) => {
                 let v = e.as_ref().map(|e| {
                     let v = self.expr(e, out);
+                    let v = returned(&mut self.locals, &self.ret, v, out);
                     self.spill(v, out)
                 });
                 out.push(Stmt::Return(v));
@@ -1573,14 +1579,17 @@ impl Lw<'_> {
         self.remap = remap;
         let was_main = self.in_main;
         let mut stmts = Vec::new();
+        let ret = std::mem::replace(&mut self.ret, info.ret.clone());
         let v = self.expr(body, &mut stmts);
         self.selves.pop();
         if ends(&stmts) {
         } else if info.ret != Ty::Unit {
+            let v = returned(&mut self.locals, &self.ret, v, &mut stmts);
             stmts.push(Stmt::Return(Some(v)));
         } else {
             self.effect(v, &mut stmts);
         }
+        self.ret = ret;
         self.in_main = was_main;
         let names = self.names(&[], true);
         let vars = self.vars(&[], true);
@@ -1756,4 +1765,20 @@ fn held(t: &Ty) -> Option<Expr<Ty>> {
         kind,
         ty: Ty::Int,
     })
+}
+
+/// `v` returned as `ret`, the result's type. A body domain the result names as its fresh `C`
+/// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
+fn returned(locals: &mut Vec<Ty>, ret: &Ty, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+    if v.ty == *ret {
+        return v;
+    }
+    locals.push(v.ty.clone());
+    let (t, site) = (locals.len() - 1, v.site);
+    out.push(Stmt::Let(t, v));
+    Expr {
+        site,
+        kind: EK::Copy(Place::Local(t)),
+        ty: ret.clone(),
+    }
 }

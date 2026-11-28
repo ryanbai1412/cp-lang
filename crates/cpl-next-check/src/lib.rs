@@ -332,6 +332,14 @@ fn top_global(d: &Decls, t: &cpl_next_decls::decls::TopValue) -> Local {
         synthetic: false,
     }
 }
+/// A body's names for its result's fresh domains while it is zonked: a domain returned as the
+/// result's `C` is `C` there, so the body's types name it once, as the body domain whose ends
+/// it reads (R02.9.3). Lowering reads each value the body returns as the result's type.
+#[derive(Default)]
+struct AsBody {
+    /// Each such `C` and the body domain it is.
+    doms: Vec<(usize, usize)>,
+}
 pub struct TypedFn {
     pub self_local: Option<LocalId>,
     pub params: Vec<LocalId>,
@@ -539,6 +547,8 @@ struct Cx<'a> {
     /// A body domain and the result's `domain C` it was returned as, which it then stands for;
     /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).
     fresh_eq: Vec<(usize, usize)>,
+    /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
+    as_body: std::cell::RefCell<AsBody>,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
     none_lets: HashSet<VarRef>,
     ranges: Vec<RangeInfo>,
@@ -650,6 +660,9 @@ struct Body {
     /// Each call of a struct's own fn, by the struct and the call's type arguments: those the
     /// body leaves open take the struct's defaults before it is zonked (R08.2.5).
     defaulted: Vec<(StructId, Vec<Ty>)>,
+    /// The parameter types of omitted defaulted arguments: a variable only they mention takes
+    /// `Int` at the end, as a literal does (R08.2.11).
+    omitted: Vec<Ty>,
     /// Each call that took a `@reject`ed default, by where it is: an error once the types it
     /// names are known to hold (R06.4.17).
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
@@ -694,6 +707,7 @@ impl Body {
             self_local: None,
             made: None,
             obligations: Vec::new(),
+            defaulted: Vec::new(),
             input_parts: Default::default(),
             let_ranges: Default::default(),
             ret: Ty::Unit,
@@ -711,7 +725,7 @@ impl Body {
             ahead: Vec::new(),
             list_doms: Vec::new(),
             unsolved: Vec::new(),
-            defaulted: Vec::new(),
+            omitted: Vec::new(),
             rejects: Vec::new(),
             refused_names: Default::default(),
             nested: None,
@@ -841,8 +855,10 @@ impl<'a> Checker<'a> {
                 })
                 .collect(),
             fresh_eq: Vec::new(),
+            as_body: Default::default(),
             none_lets: HashSet::new(),
-            ranges: Vec::new(),
+            // A signature's ranges ending at top-level `let`s are the first ones (R02.10.3).
+            ranges: vec![RangeInfo { lo: None, hi: None, at: Span::new(0, 0) }; d.top_ranges.len()],
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),
             fns: HashMap::new(),
@@ -973,6 +989,7 @@ impl<'a> Checker<'a> {
                 cx.b.item = off.clone();
                 main_out.push(TStmt::Item(off.clone()));
                 cx.top_item(s, *known, &mut main_out);
+                cx.top_ranges_after(off, &mut main_out);
             }
         }
         // A bare `with` line comes before the program's first statement (R09.1.1).
@@ -1050,6 +1067,7 @@ impl<'a> Checker<'a> {
                 continue;
             }
             cx.top_item(s, None, into);
+            cx.top_ranges_after(off, into);
             if let Some(i) = cx.early.take() {
                 let name = (cx.top_doms.iter())
                     .find(|(_, t)| matches!(t, Ty::Dom(k) if *k == i))
@@ -1530,11 +1548,11 @@ impl<'a> Cx<'a> {
         let module = names.module_name(f.module);
         let mut said = Vec::new();
         if self.reported.insert((0, id.0)) {
-            said.extend(f.errors.iter().cloned());
+            said.extend(d.fn_errors(id).iter().cloned());
         }
         if let Some(Owner::Struct(s)) = f.owner {
             if self.reported.insert((1, s.0)) {
-                said.extend(d.s(s).errors.iter().cloned());
+                said.extend(d.struct_errors(s).iter().cloned());
             }
         }
         let tr = match f.owner {
@@ -1543,7 +1561,7 @@ impl<'a> Cx<'a> {
             _ => None,
         };
         if let Some(t) = tr.filter(|t| self.reported.insert((3, t.0))) {
-            said.extend(d.t(t).errors.iter().cloned());
+            said.extend(d.trait_errors(t).iter().cloned());
         }
         if self.reported.insert((2, f.module.0)) {
             said.extend(names.module_errors(f.module).iter().cloned());
@@ -1604,13 +1622,22 @@ impl<'a> Cx<'a> {
         self.b.unsolved.truncate(unsolved);
     }
     /// `tf` with every variable replaced by what it was solved to.
+    /// A domain returned as the result's fresh `C` is `C` in the body (R02.9.3), so the body's
+    /// types name it once, as the body domain, whose ends it reads; the result stays `C`.
     fn zonk_fn(&mut self, tf: &mut TypedFn) {
+        tf.ret = self.zonk(&tf.ret);
+        let ret = &tf.ret;
+        let doms = (self.fresh_eq.iter())
+            .filter(|&&(_, c)| pattern::holds_dom(ret, c))
+            .map(|&(j, c)| (c, j))
+            .collect();
+        *self.as_body.borrow_mut() = AsBody { doms };
         self.zonk_expr(&mut tf.body);
         for l in &mut tf.locals {
             l.ty = self.zonk(&l.ty);
         }
-        tf.ret = self.zonk(&tf.ret);
         tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk(&t)));
+        self.as_body.take();
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let errs = self.errors.len();
@@ -1618,7 +1645,8 @@ impl<'a> Cx<'a> {
         let d = self.items;
         let f = d.f(id);
         self.b.decl = Some(id);
-        self.made = [0; 4];
+        // A body checked on demand from the top level leaves the top level's own count as it was.
+        let top_made = std::mem::take(&mut self.made);
         self.b.module = f.module;
         let top_doms = self.b.doms.clone();
         let top_owned = self.b.owned.clone();
@@ -1799,6 +1827,7 @@ impl<'a> Cx<'a> {
         self.unfixed_targs(errs);
         self.rejected_defaults();
         self.b.decl = None;
+        self.made = top_made;
         self.b.module = self.program;
         self.b.region = None;
         self.b.doms = top_doms;

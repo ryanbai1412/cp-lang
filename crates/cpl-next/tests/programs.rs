@@ -409,9 +409,31 @@ fn ask(tool: Option<&str>) -> Result<Ask, String> {
         // A release run is the C++ build, which every run is compared with.
         ["run"] | ["run", "--release"] => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
-        ["lint", ..] => Err("`cpl lint`: no lint query yet".into()),
-        _ => Err(format!("`cpl {args}`: no facade query for it yet")),
+        _ => Err(match facade_row(&words) {
+            Some(row) => format!(
+                "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"
+            ),
+            None => {
+                format!("`cpl {args}`: a subcommand with no row in migration.md's stage 5 table")
+            }
+        }),
     }
+}
+
+/// The row of handbook/design/next/migration.md's stage 5 table whose facade query a tool
+/// case asks for, which names what blocks it and who owns it.
+fn facade_row(words: &[&str]) -> Option<u8> {
+    Some(match *words.first()? {
+        "check" | "fix" => 1,
+        "run" if words.contains(&"--trace") => 4,
+        "run" | "test" | "watch" | "bench" => 2,
+        "build" | "judge" | "submit" => 3,
+        "explain" | "interact" | "replay" | "dap" => 4,
+        "profile" | "cover" => 5,
+        "stress" => 6,
+        "lsp" | "doc" | "lint" => 7,
+        _ => return None,
+    })
 }
 
 /// `// key: ...` gives `key`.
@@ -600,6 +622,13 @@ fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, String> 
 }
 
 /// The verdict on the `// expect:` line alone, and what the run that decided it printed.
+/// A form killed at the limit ran out of time: it gave no answer to disagree with, so the case
+/// is a `timeout`, never a `split`.
+fn killed(form: &str, ran: &Ran, limit: Duration) -> Option<(&'static str, String)> {
+    let passed = format!("the {form} passed {} s", limit.as_secs());
+    ran.status.is_none().then_some(("timeout", passed))
+}
+
 fn judged(
     path: &Path,
     text: &str,
@@ -614,6 +643,13 @@ fn judged(
         None => next(path, &["--check", "--json"], &input, limit),
     };
     let (raw, diags) = diagnosed(raw);
+    // Past the reference interpreter's depth cap (exit 5) no oracle run exists: the engine stands
+    // in for it, compared against the C++ alone, and the case is `too-deep`, never a pass.
+    let deep = raw.status == Some(5);
+    let (raw, diags) = match &forms {
+        Some(forms) if deep => diagnosed(forms.form("engine", &["--engine", "--trace"])),
+        _ => (raw, diags),
+    };
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
     let done = |v: &'static str, d: String| (v, d, String::new(), String::new());
     match raw.status {
@@ -638,7 +674,10 @@ fn judged(
         }
     }
     let printed = format!("{}{}", raw.stdout, raw.stderr);
-    let pass = || ("pass", String::new(), printed.clone(), raw.stdout.clone());
+    let pass = || {
+        let v = if deep { "too-deep" } else { "pass" };
+        (v, String::new(), printed.clone(), raw.stdout.clone())
+    };
     if raw.status == Some(1) {
         return match &expect {
             Expect::Diag { code, line }
@@ -685,30 +724,38 @@ fn judged(
         _ => {}
     }
     let forms = forms.unwrap_or_else(|| Forms::new(path, &input, limit));
-    let canon = forms.form("canonical", &["--canonical", "--trace"]);
     let same =
         |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
-    if !same(&raw, &canon) {
-        return done(
-            "split",
-            format!(
-                "canonical IR: exit {:?}: {}",
-                canon.status,
-                first(&canon.stdout)
-            ),
-        );
-    }
-    let engine = forms.form("engine", &["--engine", "--trace"]);
-    if !same(&canon, &engine) {
-        return done(
-            "split",
-            format!(
-                "engine: exit {:?}: {} {}",
-                engine.status,
-                first(&engine.stdout),
-                first(&engine.stderr)
-            ),
-        );
+    if !deep {
+        let canon = forms.form("canonical", &["--canonical", "--trace"]);
+        if let Some((v, d)) = killed("canonical IR", &canon, limit) {
+            return done(v, d);
+        }
+        if !same(&raw, &canon) {
+            return done(
+                "split",
+                format!(
+                    "canonical IR: exit {:?}: {}",
+                    canon.status,
+                    first(&canon.stdout)
+                ),
+            );
+        }
+        let engine = forms.form("engine", &["--engine", "--trace"]);
+        if let Some((v, d)) = killed("engine", &engine, limit) {
+            return done(v, d);
+        }
+        if !same(&canon, &engine) {
+            return done(
+                "split",
+                format!(
+                    "engine: exit {:?}: {} {}",
+                    engine.status,
+                    first(&engine.stdout),
+                    first(&engine.stderr)
+                ),
+            );
+        }
     }
     let cpp = forms.cpp();
     let bin = match cxx::build(cpp.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
@@ -717,6 +764,9 @@ fn judged(
     };
     let judge = cpl_judge::resolve(path, text, None).ok();
     let built = run_kept_on(&bin, judge.as_ref(), &input, limit);
+    if let Some((v, d)) = killed("C++", &built, limit) {
+        return done(v, d);
+    }
     // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
     fn judged(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
         let lines = r.stderr.lines().filter(|l| !l.starts_with("call stack: "));
@@ -775,6 +825,31 @@ fn finding(misplaced: &str) -> String {
     let (id, rest) = misplaced.split_once(": ").unwrap_or((misplaced, ""));
     let kind = rest.split([':', '(']).next().unwrap_or(rest).trim();
     format!("cpl-finding: every_case_is_where_the_lists_say {id} {kind} +1")
+}
+
+#[test]
+fn a_form_killed_at_the_limit_is_a_timeout() {
+    let ran = |status| Ran {
+        status,
+        stdout: String::new(),
+        stderr: String::new(),
+    };
+    let limit = Duration::from_secs(10);
+    let want = Some(("timeout", "the engine passed 10 s".to_string()));
+    assert_eq!(killed("engine", &ran(None), limit), want);
+    assert_eq!(killed("engine", &ran(Some(3)), limit), None);
+}
+
+/// A case past the reference interpreter's depth cap has no oracle run: it is `too-deep`, compared
+/// engine against C++ alone, and never a pass.
+#[test]
+fn a_case_past_the_oracles_depth_is_never_a_pass() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = here.join("../../spec/conformance/core-13/deep-recursion.cp");
+    assert_eq!(
+        verdict_within(&path, Some(TOOL_LIMIT)),
+        ("too-deep", String::new())
+    );
 }
 
 #[test]
@@ -842,17 +917,32 @@ fn list(path: &Path) -> BTreeMap<String, String> {
 /// next_wrong_accepts from 20 to 62 with no commit-tier test failing).
 const GUARDED_SUITES: [&str; 3] = ["core-05/", "core-06/", "std-seq/"];
 
+/// The ids of `tests/old-parser-accepts.txt`: ruled forms (decision 13) the old parser still
+/// accepts on main, so cpl-next on main accepts them too until slice 2 parses with its own.
+fn old_parser_accepts(here: &Path) -> std::collections::BTreeSet<String> {
+    let root = here.parent().and_then(Path::parent).unwrap();
+    let text =
+        std::fs::read_to_string(root.join("tests/old-parser-accepts.txt")).unwrap_or_default();
+    (text.lines())
+        .filter_map(|l| l.split('#').next().map(str::trim))
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 /// The commit tier's wrong-accept guard: every `// expect: E…` case of [`GUARDED_SUITES`] that
-/// passing.txt lists is checked by cpl-next's checker alone, nothing run, and none may be accepted. A
-/// wrong error is the full run's to judge, as is a case the lists already hold as wrong.
+/// passing.txt lists, bar the old parser's ruled accepts, is checked by cpl-next's checker alone,
+/// nothing run, and none may be accepted. A wrong error is the full run's to judge, as is a case
+/// the lists already hold as wrong.
 #[test]
 fn guarded_rejections_stay_rejected() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let passing = list(&here.join("tests/passing.txt"));
+    let accepted = old_parser_accepts(here);
     let cases: Vec<(String, PathBuf)> = all_cases()
         .into_iter()
         .filter(|(id, _)| GUARDED_SUITES.iter().any(|s| id.starts_with(s)))
-        .filter(|(id, _)| passing.contains_key(id))
+        .filter(|(id, _)| passing.contains_key(id) && !accepted.contains(id))
         .filter(|(_, path)| {
             let text = std::fs::read_to_string(path).unwrap_or_default();
             matches!(parse_header(&text), Ok(Expect::Diag { code, .. }) if !code.starts_with('L'))
@@ -1101,10 +1191,11 @@ fn every_case_is_where_the_lists_say() {
     let verdicts = longest_first(root, &cases);
 
     let (mut passing, mut wrong, mut refused) = (String::new(), String::new(), String::new());
-    let mut masked = String::new();
+    let (mut masked, mut too_deep) = (String::new(), String::new());
     for ((id, _), (verdict, detail, _)) in cases.iter().zip(&verdicts) {
         match *verdict {
             "pass" => passing += &format!("{id}\n"),
+            "too-deep" => too_deep += &format!("{id}\n"),
             "masked" => {
                 masked += &format!("{id}\n");
                 refused += &format!("{id}\t{detail}\n");
@@ -1150,6 +1241,7 @@ fn every_case_is_where_the_lists_say() {
         ("wrong.tsv", &wrong),
         ("refused.tsv", &refused),
         ("masked.txt", &masked),
+        ("too-deep.txt", &too_deep),
         ("lowered.txt", &lowered),
         ("error-typed.txt", &error_typed),
         ("queue.txt", &queue),
@@ -1162,6 +1254,7 @@ fn every_case_is_where_the_lists_say() {
         list(&here.join("tests/wrong.tsv")),
         list(&here.join("tests/masked.txt")),
     );
+    let listed_deep = list(&here.join("tests/too-deep.txt"));
     // One run writes the lists, so a case is in one at most; an id in two is a hand edit or a
     // merge, and the run would answer only one of them.
     let twice: Vec<&str> = (listed_passing.keys())
@@ -1192,7 +1285,14 @@ fn every_case_is_where_the_lists_say() {
             (true, false) => freed += 1,
             _ => {}
         }
-        let verdict = &if *verdict == "masked" {
+        match (listed_deep.contains_key(id), *verdict == "too-deep") {
+            (false, true) => off.push(format!(
+                "{id}: past the reference interpreter's depth cap: add it to tests/too-deep.txt"
+            )),
+            (true, false) => freed += 1,
+            _ => {}
+        }
+        let verdict = &if matches!(*verdict, "masked" | "too-deep") {
             "refused"
         } else {
             *verdict
@@ -1675,4 +1775,54 @@ fn fast_program(fns: &[FastFn]) -> String {
         p += &format!("for x in {xs}: print({}(x))\n", f.name);
     }
     p
+}
+
+/// Each *(next)* code of spec/diagnostics.md, which only cpl-next emits, has a registry trigger
+/// that reports exactly it here and a fix that clears it; cpl-cli's catalogue test holds old
+/// cpl's codes to the same.
+#[test]
+fn next_codes_have_an_exact_trigger_and_a_clean_fix() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let table = std::fs::read_to_string(here.join("../../spec/diagnostics.md")).unwrap();
+    let codes: Vec<&str> = (table.lines())
+        .filter_map(|l| {
+            let cells: Vec<&str> = l.split('|').map(str::trim).collect();
+            (cells.get(2)?.contains("*(next)*")).then(|| cells[1])
+        })
+        .collect();
+    assert!(!codes.is_empty(), "no *(next)* code: the scan is broken");
+    let dir = here.join("../../target/cpl-next/scratch/next-codes");
+    std::fs::create_dir_all(&dir).unwrap();
+    let reported = |name: &str, src: &str, input: &str| -> Vec<String> {
+        let path = dir.join(format!("{name}.cp"));
+        std::fs::write(&path, src).unwrap();
+        let ran = whole(next(&path, &[], input.as_bytes(), TOOL_LIMIT));
+        (ran.stdout.lines().chain(ran.stderr.lines()))
+            .filter_map(|l| {
+                l.split(": ").find(|w| {
+                    w.len() == 5
+                        && w.starts_with(['E', 'W'])
+                        && w[1..].bytes().all(|b| b.is_ascii_digit())
+                })
+            })
+            .map(str::to_string)
+            .collect()
+    };
+    let mut failures = Vec::new();
+    for code in codes {
+        let Some(info) = cpl_diag::registry::lookup(code) else {
+            failures.push(format!("{code}: no registry entry"));
+            continue;
+        };
+        let errors = reported(&format!("{code}_trigger"), info.trigger, info.input);
+        if errors != [code] {
+            failures.push(format!("{code}: trigger reports {errors:?}"));
+            continue;
+        }
+        let errors = reported(&format!("{code}_fix"), info.fix, info.input);
+        if !errors.is_empty() {
+            failures.push(format!("{code}: fix still reports {errors:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

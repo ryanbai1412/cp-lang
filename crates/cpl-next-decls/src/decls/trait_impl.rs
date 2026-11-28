@@ -114,6 +114,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         rows: None,
         ret_slots: None,
         next_set: Some(0),
+        top_ranges: None,
     };
     let for_ = match range_param {
         Some(i) => Ty::Param(i),
@@ -192,8 +193,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     // that is a struct, else through its trait.
     if let (Some(r), false) = (&tref, errors.is_empty()) {
         match &for_ {
-            Ty::Struct(sd, ..) => d.structs[sd.0].errors.append(&mut errors),
-            _ => d.traits[r.tr.0].errors.append(&mut errors),
+            Ty::Struct(sd, ..) => d.item_errors.structs.entry(*sd).or_default().append(&mut errors),
+            _ => d.item_errors.traits.entry(r.tr).or_default().append(&mut errors),
         }
         return Made::Done;
     }

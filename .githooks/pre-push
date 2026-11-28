@@ -48,6 +48,15 @@ for path in sys.argv[1:]:
     fi
 fi
 
+# 2a. On every branch: no unadmitted edit to the frozen old pipeline (audit #18 (3)); only
+# plan/signoffs.toml, as main holds it, admits one. A push to main or lane-j-check may not edit
+# plan/signoffs.toml either (audit #18 (2)): a PR branch carries that edit to its code owner.
+if [ -f scripts/debt-ratchet.py ] && git rev-parse -q --verify origin/main >/dev/null 2>&1; then
+    if [ "$to_main" = 1 ] || [ "$to_lane" = 1 ]; then authority=--authority; else authority=--frozen; fi
+    uv run --quiet python scripts/debt-ratchet.py "$authority" origin/main ||
+        fail "an edit to a frozen crate or to plan/signoffs.toml (above) that plan/signoffs.toml doesn't admit"
+fi
+
 # 2b. Formatting, which land.sh checks but a direct push skips (about 1 s).
 if [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1; then
     cargo fmt --all --check >/dev/null 2>&1 || fail "not formatted; run: cargo fmt --all"
