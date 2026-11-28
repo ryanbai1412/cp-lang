@@ -2521,6 +2521,14 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr._cp_shape(["let a = b + 1"])[1], dr._cp_shape(["let x = y + 2"])[1])
             self.assertNotEqual(dr._cp_shape(["let a = b + 1"])[1], dr._cp_shape(["let a = b - 1"])[1])
 
+    def test_host_stack_deps(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "Cargo.toml", '[workspace.dependencies]\nstacker = "=0.1.25"\nstackerish = "1"\n')
+            self._write(root, "crates/cpl-next-interp/Cargo.toml", '[dependencies]\n  stacker.workspace = true\n# stacker\n')
+            self._write(root, "crates/cpl-next-engine/Cargo.toml", '[dependencies]\ncpl-next-ir.workspace = true\n')
+            self.assertEqual(dr.host_stack_deps(root), ["Cargo.toml:2", "crates/cpl-next-interp/Cargo.toml:2"])
+
     def test_tool_compiler_deps(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -2905,10 +2913,11 @@ class DebtRatchetTest(unittest.TestCase):
     def test_weak_oracles_and_syntax_std_names(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._write(root, "crates/cpl-next/tests/passing.txt", "a/x.cp\na/y.cp\na/z.cp\nnext/n.cp\n")
+            self._write(root, "crates/cpl-next/tests/passing.txt", "a/x.cp\na/y.cp\na/z.cp\na/h.cp\nnext/n.cp\n")
             self._write(root, "spec/conformance/a/x.cp", "// expect: exit 1\nfn main() {}\n")
             self._write(root, "spec/conformance/a/y.cp", "// expect: ok\n// output: 1\nprint(1)\n")
             self._write(root, "spec/conformance/a/z.cp", "// expect: ok\nprint(1)\n// output: 1\n")
+            self._write(root, "spec/conformance/a/h.cp", "// expect: ok\n// has: 1\n// lacks: 2\nprint(1)\n")
             self._write(root, "crates/cpl-next/tests/programs/n.cp", "// expect: E0606\nlet x = 1\n")
             self.assertEqual(dr.next_weak_oracle_passes(root), ["a/x.cp", "a/z.cp"])
             self._write(root, "std/cut.cp", "pub struct Cut<D>:\n    lo: D\n")

@@ -199,7 +199,7 @@
   "rs_near_cap": [],
   "skip_lists": 0,
   "dead_code_allows": 0,
-  "external_crates": 14,
+  "external_crates": 5,
   "corpus_test_files": 0,
   "corpus_no_max": 0,
   "corpus_no_limits": 0,
@@ -289,7 +289,7 @@
   "cpp_optional_copies": 0,
   "std_trait_matrix": 0,
   "corpus_no_tests": 0,
-  "silent_unknowns": 18176,
+  "silent_unknowns": 16022,
   "corpus_no_statement": 0,
   "ci_jobs_without_recipe": 0,
   "web_hand_copied": 0,
@@ -325,7 +325,7 @@
   "end_state_broken": 0,
   "next_cases_removed": 0,
   "next_std_names": 11,
-  "old_pipeline_lines": 196454,
+  "old_pipeline_lines": 196463,
   "next_masked": 129,
   "next_refusal_kinds": 60,
   "next_core_privilege": 16,
@@ -433,5 +433,7 @@
   "frozen_std_drift": 0,
   "next_hidden_const_evaluators": 2,
   "old_std_copy_lines": 33106,
-  "std_default_model_gaps": 20
+  "std_default_model_gaps": 20,
+  "host_stack_deps": 0,
+  "next_oracle_too_deep": 0
 }

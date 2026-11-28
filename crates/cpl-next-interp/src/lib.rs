@@ -75,10 +75,16 @@ struct Machine<'a> {
     /// The frame whose code is running: a region body runs in its caller's.
     cur: usize,
     room: Room,
+    deep: usize,
+    too_deep: bool,
 }
 type R<T> = Result<T, Trap>;
 
-pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Outcome {
+/// A run past the depth cap (16 KB of host stack a call, 128 calls at least): no run to compare.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TooDeep;
+
+pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome, TooDeep> {
     let mut m = Machine {
         p,
         funcs,
@@ -90,13 +96,15 @@ pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Outcome {
         at: 0,
         cur: 0,
         room: Room::new(p, input.limits),
+        deep: usize::try_from(input.limits.stack >> 14).map_or(usize::MAX, |d| d.max(128)),
+        too_deep: false,
     };
     let trap = m.call(p.main, Vec::new(), None).err().map(|t| Trap {
         origin: m.at,
         calls: m.calls(),
         ..t
     });
-    m.out.end(trap)
+    (!m.too_deep).then(|| m.out.end(trap)).ok_or(TooDeep)
 }
 
 /// The origin is filled in where the run ends: it is `Machine::at` then.
@@ -121,52 +129,53 @@ impl<'a> Machine<'a> {
         calls
     }
     /// Runs a fn. Returns its result, what its lent parameters hold now, and how a region body left, if it did.
-    /// A call of `f`. It recurses natively, its host frames larger than the run's counted words,
-    /// so the host stack grows in segments (`stacker`) and R0601 (`Stack::enter`) runs out first.
     fn call(
         &mut self,
         f: usize,
         args: Vec<V>,
         region: Option<Region<'a>>,
     ) -> R<(V, Vec<V>, Option<Flow>)> {
-        stacker::maybe_grow(1 << 20, 64 << 20, || {
-            let func: &'a Func<CTy> = &self.funcs[f];
-            let mut locals = vec![V::Unit; func.locals.len()];
-            for ((l, _), a) in func.params.iter().zip(args) {
-                locals[*l] = a;
-            }
-            // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
-            self.room.stack.enter(f, self.frames.len())?;
-            let parent = (!self.frames.is_empty()).then_some(self.cur);
-            self.frames.push(Frame {
-                locals,
-                f,
-                parent,
-                origin: self.at,
-                region,
-                pending: None,
-            });
-            let fp = self.frames.len() - 1;
-            self.cur = fp;
-            let flow = self.block(&func.body, fp)?;
-            let Some(mut frame) = self.frames.pop() else {
-                return broken("a call returned with no frame");
-            };
-            self.cur = frame.parent.unwrap_or(0);
-            let (ret, exit) = match flow {
-                Flow::Return(v) => (v, frame.pending.take()),
-                Flow::Exit(f) => (V::Unit, Some(*f)),
-                _ => (V::Unit, frame.pending.take()),
-            };
-            // What the lent parameters hold now goes back to the caller's places.
-            let back = func
-                .params
-                .iter()
-                .filter(|(_, lent)| *lent)
-                .map(|(l, _)| std::mem::take(&mut frame.locals[*l]))
-                .collect();
-            Ok((ret, back, exit))
-        })
+        let func: &'a Func<CTy> = &self.funcs[f];
+        let mut locals = vec![V::Unit; func.locals.len()];
+        for ((l, _), a) in func.params.iter().zip(args) {
+            locals[*l] = a;
+        }
+        // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
+        self.room.stack.enter(f, self.frames.len())?;
+        // Each call nests on the host stack; past the cap the oracle gives no run.
+        if self.frames.len() >= self.deep {
+            self.too_deep = true;
+            return trap(Fault::StackExhausted);
+        }
+        let parent = (!self.frames.is_empty()).then_some(self.cur);
+        self.frames.push(Frame {
+            locals,
+            f,
+            parent,
+            origin: self.at,
+            region,
+            pending: None,
+        });
+        let fp = self.frames.len() - 1;
+        self.cur = fp;
+        let flow = self.block(&func.body, fp)?;
+        let Some(mut frame) = self.frames.pop() else {
+            return broken("a call returned with no frame");
+        };
+        self.cur = frame.parent.unwrap_or(0);
+        let (ret, exit) = match flow {
+            Flow::Return(v) => (v, frame.pending.take()),
+            Flow::Exit(f) => (V::Unit, Some(*f)),
+            _ => (V::Unit, frame.pending.take()),
+        };
+        // What the lent parameters hold now goes back to the caller's places.
+        let back = func
+            .params
+            .iter()
+            .filter(|(_, lent)| *lent)
+            .map(|(l, _)| std::mem::take(&mut frame.locals[*l]))
+            .collect();
+        Ok((ret, back, exit))
     }
     fn place(&mut self, fp: usize, p: &Place) -> R<&mut V> {
         Ok(match p {

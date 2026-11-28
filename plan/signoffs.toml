@@ -72,6 +72,11 @@ patch_id = "2acc6195d58dc02b47b8c7513e965dfe157ad73b"
 sha = "fb18097c7"
 why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); doc comment only (R02.10.3 -> R02.10.4); coordinator 03:32 11-28"
 
+[[frozen]]
+patch_id = "d178419674d0e5fc12f28348fb8ce71a080b5b27"
+sha = "460e7500d"
+why = "Some(x): ?T rule in frozen callee.rs, restores old cpl's typing under pinned std; deleted at switch (landed af8ac67c1; coordinator 10:47 11-28)"
+
 [[raise]]
 counter = "next_whole_program_inputs"
 old = 764
@@ -79,3 +84,43 @@ new = 768
 sha = "e2d693ab7"
 patch_id = "ec8eb61ced02b479439f62c6592bdfdfb6a1d9fe"
 why = "lane-j-check: .laws expansion closes over Cx in check/synth.rs (laws_list, its pool closure, two LamBody::Built bodies) (E; coordinator 10:00 11-28)"
+
+[[raise]]
+counter = "old_pipeline_lines"
+old = 179938
+new = 179947
+sha = "af8ac67c1"
+patch_id = "d178419674d0e5fc12f28348fb8ce71a080b5b27"
+why = "Some(x): ?T rule in frozen callee.rs, restores old cpl's typing under pinned std; deleted at switch (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:index"
+old = 887
+new = 905
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:member"
+old = 3058
+new = 3112
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:method-call"
+old = 1386
+new = 1419
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"
+
+[[raise]]
+counter = "silent_unknowns cause:operator"
+old = 1914
+new = 1920
+sha = "abb2c4588"
+patch_id = "9c02c02f50d3fa7b45c2cd22e1351e96d8103bb8"
+why = "silent_unknowns now measures frozen std (run a9468802b); frozen copies differ from live std/; total 29560 -> 25252 (coordinator 10:47 11-28)"

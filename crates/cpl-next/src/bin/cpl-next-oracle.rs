@@ -11,7 +11,8 @@
 //! `--json` prints them) and then `compiled.code`, or, for each of `raw`, `canonical` and
 //! `engine`, the run's `.out`, `.err` and then `.code`, then `c++` and `error-typed`; then it
 //! prints `done`. A run that passes MS (less its compile) ends the process, leaving it and
-//! the rest unwritten.
+//! the rest unwritten. A run deeper than the reference interpreter's depth cap exits 5, its
+//! `.code` 5: too deep to compare, which the tests count apart.
 #[path = "../cli.rs"]
 mod cli;
 
@@ -23,6 +24,10 @@ use std::path::Path;
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::Arc;
 use std::time::Duration;
+
+/// What a run past the reference interpreter's depth cap says (exit 5).
+const TOO_DEEP: &str =
+    "cpl-next-oracle: past the reference interpreter's depth cap, too deep to compare";
 
 const USAGE: &str = "cpl-next-oracle FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --all --within MS [--trace]";
 
@@ -53,7 +58,10 @@ fn one(args: &[String]) {
     let (p, fs) = c.form(form);
     // Output goes to stdout as the program flushes and reads, as `cpl-next`'s does.
     let input = c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout()));
-    let o = cpl_next_interp::run(p, fs, input);
+    let Ok(o) = cpl_next_interp::run(p, fs, input) else {
+        eprintln!("{TOO_DEEP}");
+        std::process::exit(5);
+    };
     eprint!("{}", said(&c, &o));
     if o.trap.is_some() {
         std::process::exit(3);
@@ -61,7 +69,11 @@ fn one(args: &[String]) {
 }
 
 /// The reference interpreter's run of `c`'s `form`.
-fn oracle(c: &Program, form: Form, input: &str) -> cpl_next::Outcome {
+fn oracle(
+    c: &Program,
+    form: Form,
+    input: &str,
+) -> Result<cpl_next::Outcome, cpl_next_interp::TooDeep> {
     let (p, fs) = c.form(form);
     cpl_next_interp::run(p, fs, c.input(input))
 }
@@ -150,7 +162,14 @@ fn every_form(c: &Program, dir: &Path, budget: Duration, input: &str) {
     ] {
         let o = match form {
             Some(form) => oracle(c, form, input),
-            None => c.run(input),
+            None => Ok(c.run(input)),
+        };
+        let Ok(o) = o else {
+            write(&format!("{name}.out"), "");
+            write(&format!("{name}.err"), &format!("{TOO_DEEP}\n"));
+            write(&format!("{name}.code"), "5");
+            let _ = done.send(());
+            continue;
         };
         write(&format!("{name}.out"), &o.output);
         write(&format!("{name}.err"), &said(c, &o));

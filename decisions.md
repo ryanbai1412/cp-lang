@@ -9596,8 +9596,6 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 685. (reserved, H: `and` and `or` as values are std fns marked `@operator`)
 
-## 686. (reserved, I: core is deleted; record shapes live in the module @role marks record)
-
 ## 687. (reserved, C: `FromInt` is std's trait for Int to number conversion)
 
 ## 688. (reserved, A: a constant type argument is `Ty::Const`, a type's value params are `const P: Int`)
@@ -9608,10 +9606,50 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 691. (reserved, E: the lawful role `Lawful<S>`: laws are a derived member, `laws_hold` is an ordinary std fn)
 
-## 692. (reserved, D: a @coerce fn applies only from a struct or enum parameter; a built-in source converts explicitly)
+## 692. A `@coerce` fn applies only from a struct or enum parameter; a built-in source converts explicitly (check, 2026-11-28)
+
+- **Call.** R06.4.12's `@coerce` fn is an implicit conversion only where its parameter's type is a struct or an enum the program or a library declares. A `@coerce` fn from a built-in type (`Int`, `F64`, `Str`, ..) to a struct is never applied implicitly: `get(700)` where `get` takes a `Meters` stays E0302 at the use, and the author writes `meters(700)`. Cases: `core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp` (E0302 on frozen cpl and next) and, on the next tree, `core-06/a-programs-coercion-runs-its-fn.cp` (struct to struct, prints 7).
+- **Why.** Coordinator ruling of 2026-11-28, 09:22. Both pipelines already reject `Int` to a struct, and filling a unit newtype implicitly from a bare number would undo what the newtype is for: a `Meters` is never a stray `Int`.
+- **Reverse.** Let `@coerce` apply from any parameter type, flip the reject case to an accept case, and drop R06.4.12's sentence.
 
 ## 693. Until the switch, the site and docs document and run the pinned std (site, 2026-11-28)
 
 - **Call.** The shipped `cpl` reads `crates/cpl-check/frozen/std`, so gen-ref, the reference pages and the docs examples document and run that pinned std, not live `std/`. A module or member only live `std/` has (std.hash, std.default, std.raw, ...) gets no page and no outline until the migration switch. There is no per-module exception. Signed off by the coordinator.
 - **Why.** The site shows what the site's own `cpl` runs. Publishing live-only examples would document behavior the shipped `cpl` rejects, and a per-module exception list would grow with every cpl-next std change and hide real docs regressions.
 - **Reverse.** At the switch, when the old pipeline and its pin are deleted, gen-ref reads `std/` again and the live-only modules are published.
+
+## 694. An impl may define its supertraits' members and then serves as their impl (spec, 2026-11-28)
+
+- **Call.** Amends R08.1.1. An impl of a trait may define the members of its supertraits. It then also serves as the type's impl of each supertrait that has no impl of its own for that type, and such an impl serves its own supertraits in turn. Every member of a supertrait it serves needs a body: one the impl writes, or the supertrait's default. A missing one is E0606 naming the member (`core-08/a-sub-impl-missing-a-supertrait-member-is-rejected.cp`). An impl that writes a supertrait's members when the type has another impl of that supertrait is E0202, the same as two written impls (`core-08/two-impls-serving-one-supertrait-are-rejected.cp`). A member its own trait declares again, such as `IndexMut.at`, stays that trait's member. cpl-next's decls makes each served impl an ordinary impl (`serve_supertraits` through `push_impl`), with no per-trait case, so lookup and link see ordinary impls.
+- **Why.** Coordinator ruling 09:26 to 09:37. `core-04/unnamed-value-sizes-its-own-domain.cp` wrote `impl Indexed` with only `at` and `keys`. Frozen cpl accepted it only through name privilege: `implements_trait_inner`'s `"Indexed" => ty.is_indexed()` (and the `Positional`/`Bidir`/`Keyed`/`IndexedMut` arms, `cpl-check/src/check/types.rs:1536`) never asked for the supertraits' members. That privilege is not carried over. The case now writes Keyed's `items`, Seq's `iter`, Bidir's `iter_rev`, Positional's `nth` and Sized's `len`. An audit of every conformance case, corpus program and std module with an impl found one other case to fix: `core-08/bound-test-takes-trait-args.cp` had `impl Chooser<F64> for Lo` with no `Op<F64>`, which cpl-next's old supertrait check accepted by matching `Op` at any argument. It now writes `impl Op<F64> for Lo`.
+- **Reverse.** Require a separate impl of each supertrait again (the old `impl Big needs an impl Shape` E0606). Or, by an RFC, let a subtrait give defaults for its supertraits' members, so the unnamed-value case can write `at` and `keys` alone.
+
+## 695. A type parameter only an omitted default mentions takes `Int` (spec, 2026-11-28)
+
+- **Call.** When a call leaves a defaulted argument out and nothing else in the body fixes a type parameter its type names, that parameter takes `Int`, the way an integer literal does (decision 592): `Heap<T>()` with `fn new<K: Ord>(by: ?(T -> K) = None)` is `Heap.new<T, Int>`. The parameter's bounds are then checked against `Int` as for any argument. (R08.2.11)
+- **Why.** The default `None` fixes nothing about `K`, so `K` stayed an unknown type and every `Heap()`, `MeldHeap()` and `ErasableHeap()` instance carried an error type into lowering (30 of `error-typed.txt`'s 34 rows). Picking `Int` keeps the instance typed without a std or compiler special case; `K` is never read when `by` is absent.
+- **Reverse.** Drop the `defaulted` field (cpl-next-check `lib.rs`), its loop at the top of `solve`'s last round (`oblige.rs`), and its push in `expr.rs`'s default-argument arm.
+
+## 696. (reserved, D: a signature may name its parameter's range in its result, substituted by the call's argument)
+
+## 697. (reserved, C: an Int where a FromInt struct is expected is its from_int)
+
+## 699. The engine runs CP calls on its own frame stack; the oracle has a depth cap (compiler, 2026-11-28)
+
+- **Decision.** `cpl-next-engine` runs one loop over an explicit
+  activation stack: a CP call costs constant host stack, and R0601 is the
+  shared `Stack::enter` word count, so it fires at the same depth on any
+  host thread. `stacker` leaves every manifest (`host_stack_deps` keeps it
+  out). The reference interpreter keeps its native recursion with a depth
+  cap sized to its thread: past it the run is `TooDeep`, and the programs
+  harness compares the engine against the C++ alone and counts the case
+  `too-deep`, never a pass (`next_oracle_too_deep`, shrink-only).
+- **Why.** The audit flagged `stacker` as a host-stack stand-in. Moving
+  the cap into shared `run` would put oracle-only state in the semantics
+  every backend shares, so the 8 lines stay in the oracle:
+  `next_reference_evaluator_lines` 582 -> 590, signed off by the
+  coordinator.
+
+## 700. (reserved, I: a root the new link does not build is refused as Unbuilt::Root)
+
+## 701. (reserved, I: core is deleted; record shapes live in the module @role marks record, renumbered from 686)

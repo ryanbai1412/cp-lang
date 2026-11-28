@@ -1,6 +1,7 @@
 //! A run's stack is its judge's limit (`Limits::stack`, spec 9.6) on every backend: recursion
-//! past it traps R0601 on the reference interpreter, the engine and the C++, never crashing
-//! the host, and a stack the machine will not give is an error saying so.
+//! past it traps R0601 on the engine and the C++, never crashing the host; the reference
+//! interpreter gives no run past its depth cap; and a stack the machine will not give is an
+//! error saying so.
 
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
@@ -15,6 +16,8 @@ const JUDGE: &str = "small=16";
 /// native frames, smaller than the count, near 600,000.
 const PAST: &str = "1000000";
 const WITHIN: &str = "100000";
+/// Within the reference interpreter's depth cap at this judge's stack (16 MB over 16 KB a call).
+const WITHIN_CAP: &str = "500";
 
 fn case() -> PathBuf {
     let dir = std::env::temp_dir().join(format!("cpl-run-stack-{}", std::process::id()));
@@ -69,8 +72,16 @@ fn recursion_past_the_judges_stack_traps_r0601_on_every_backend() {
     let flags = ["-std=c++17", "-O2", "-w", "-pthread", "-x", "c++"];
     let (bin, _) = cxx::build(&cpp.stdout, &flags).expect("g++ builds it");
     let bin = bin.to_str().unwrap().to_string();
-    let backends: [(&str, &str, Vec<&str>); 3] = [
-        ("raw", oracle, vec![file, "--raw", "--judge", JUDGE]),
+    // Past its depth cap the reference interpreter gives no run (exit 5), never a pass: there
+    // only the engine and the C++ are compared.
+    let raw = [file, "--raw", "--judge", JUDGE];
+    let o = run(oracle, &raw, WITHIN_CAP, None);
+    assert!(o.status.success(), "raw within its cap: {}", said(&o));
+    for input in [WITHIN, PAST] {
+        let o = run(oracle, &raw, input, None);
+        assert!(o.status.code() == Some(5), "raw past its cap: {}", said(&o));
+    }
+    let backends: [(&str, &str, Vec<&str>); 2] = [
         ("engine", next, vec![file, "--judge", JUDGE]),
         ("c++", &bin, vec![]),
     ];
