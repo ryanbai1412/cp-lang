@@ -3,7 +3,7 @@
 //! of its parameters and of globals (`Fx`), and which parameters it keeps. A call names its
 //! instance (`Target::Inst`), and a call through a fn value calls each closure of its set, so
 //! nothing here widens a set or folds a trait's impls.
-use crate::escape::escape;
+use crate::escape::{escapes, first_calls};
 use crate::lends;
 use crate::{overlap, Fx, Pl, Root, Step};
 use cpl_diag::codes;
@@ -1502,7 +1502,9 @@ fn fresh(
 }
 
 /// Ownership of every instance link made: callees first, each summarized for its callers.
-fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
+/// Own's walk of every instance, and what escapes each (R05.10) when link and the verifier
+/// found nothing.
+fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> (Owned, Vec<Msg>) {
     // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
     // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
     let list = d.literal_trait("[]");
@@ -1573,11 +1575,18 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
     for &i in &order {
         w.instance(i);
     }
-    Owned {
+    // In instance order, as diagnostics are said.
+    let called = first_calls(p);
+    let escaped = (0..p.insts.len())
+        .filter(|_| p.errors.is_empty())
+        .flat_map(|i| escapes(d, p, i, called.get(&i)))
+        .collect();
+    let owned = Owned {
         errors: w.errors,
         copies: w.copies,
         binds: w.binds,
-    }
+    };
+    (owned, escaped)
 }
 
 impl Walk<'_> {
@@ -1852,11 +1861,9 @@ pub fn after(
     let fast = callees(&p.insts);
     p.errors
         .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
-    let mut owned = run(d, p, globals);
+    let (mut owned, escaped) = run(d, p, globals);
     owned.errors.extend(before.cache);
-    if p.errors.is_empty() {
-        owned.errors.extend(escape(d, p));
-    }
+    owned.errors.extend(escaped);
     crate::place_copies(p, &owned.copies);
     let raw = instances(&p.insts, Stage::Raw, p.globals.len());
     p.errors.extend(raw);

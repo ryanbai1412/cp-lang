@@ -1,10 +1,14 @@
 //! Every path through a lender lends (R05.6.3), checked on each generic fn before link, and
-//! no closure that shares a `var` outlives its frame (R05.10), checked over the linked
-//! instances once own has walked them.
+//! no closure that shares a `var` outlives its frame (R05.10), checked on each linked instance
+//! in own's walk of it.
 
 use cpl_diag::codes;
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+
+use cpl_next_ir::ids::SourceId;
 use cpl_next_ir::ir::{Arg, Expr, Func, FuncKey, Stmt, Target, EK};
 use cpl_next_ir::prog::{CTy, InstKey, Program};
 
@@ -71,8 +75,14 @@ pub(crate) fn lenders_lend<'a, T: 'a>(funcs: impl IntoIterator<Item = &'a Func<T
 }
 
 /// A closure that shares a `var` of the fn around it is lent: it cannot be returned (spec R05.10).
-/// Nor can it be stored through a `mut` parameter.
-pub(crate) fn escape(d: &dyn Signatures, p: &Program) -> Vec<Msg> {
+/// Nor can it be stored through a `mut` parameter. Instance `me` alone is checked, with the
+/// closure types link gave it; `called` is where it is first called ([`first_calls`]).
+pub(crate) fn escapes(
+    d: &dyn Signatures,
+    p: &Program,
+    me: usize,
+    called: Option<&SourceId>,
+) -> Vec<Msg> {
     // `made` keeps the closures the returning fn itself makes: one passed in through a
     // container's `new` or `at` captures what its maker's frame holds, which outlives them.
     fn holds_ref(
@@ -97,54 +107,68 @@ pub(crate) fn escape(d: &dyn Signatures, p: &Program) -> Vec<Msg> {
         }
     }
     let mut bad = Vec::new();
-    for (me, f) in p.insts.iter().enumerate() {
-        let owner = match f.key {
-            FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
-            _ => None,
-        };
-        // A generator's frame ends with its walk, so a closure made in one outlives it anywhere.
-        let made = |k: &InstKey| match (owner, &k.func) {
-            (Some(g), FuncKey::Lambda(_)) => {
-                let o = (p.index.get(k)).and_then(|&i| p.insts.get(i)?.maker.as_ref()?.decl());
-                o == Some(g) || o.is_some_and(|o| matches!(d.f(o).region, Some((false, _))))
-            }
-            (Some(_), _) => false,
-            (None, _) => true,
-        };
-        // Said where the fn makes the closure, or else where it is called.
-        let at = |bad: &mut Vec<Msg>, m: String| {
-            let made_here = |e: &Expr<CTy>| {
-                matches!((&e.kind, &e.ty), (EK::MakeClosure(_), CTy::Clo(k))
-                    if made(k) && p.captures(k).iter().any(|c| matches!(c, CTy::Ref(_))))
-            };
-            let calls_me =
-                |e: &Expr<CTy>| matches!(&e.kind, EK::Call(Target::Inst(j), ..) if *j == me);
-            let site = (site_of(&f.body, &made_here).and_then(|i| f.sites.get(i))).or_else(|| {
-                (p.insts.iter())
-                    .find_map(|g| site_of(&g.body, &calls_me).and_then(|i| g.sites.get(i)))
-            });
-            let m = Msg::verdict(codes::LENT_ESCAPES, m);
-            bad.push(match site {
-                Some(s) => Msg::at(s.clone(), m),
-                None => m,
-            });
-        };
-        if holds_ref(p, &f.ret, &mut Vec::new(), &made) {
-            at(&mut bad, format!("`{}` returns a function that uses a `var` of the fn that made it; the variable is gone by then", f.name));
+    let f = &p.insts[me];
+    let owner = match f.key {
+        FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
+        _ => None,
+    };
+    // A generator's frame ends with its walk, so a closure made in one outlives it anywhere.
+    let made = |k: &InstKey| match (owner, &k.func) {
+        (Some(g), FuncKey::Lambda(_)) => {
+            let o = (p.index.get(k)).and_then(|&i| p.insts.get(i)?.maker.as_ref()?.decl());
+            o == Some(g) || o.is_some_and(|o| matches!(d.f(o).region, Some((false, _))))
         }
-        // What a `mut` parameter holds is the caller's, so a closure stored there outlives this fn too.
-        let stored = (f.params.iter().filter(|(_, m)| *m)).any(|(l, _)| {
-            let t = match &f.locals[*l] {
-                CTy::Ref(t) => t,
-                t => t,
-            };
-            owner.is_some() && holds_ref(p, t, &mut Vec::new(), &made)
+        (Some(_), _) => false,
+        (None, _) => true,
+    };
+    // Said where the fn makes the closure, or else where it is called.
+    let at = |bad: &mut Vec<Msg>, m: String| {
+        let made_here = |e: &Expr<CTy>| {
+            matches!((&e.kind, &e.ty), (EK::MakeClosure(_), CTy::Clo(k))
+                if made(k) && p.captures(k).iter().any(|c| matches!(c, CTy::Ref(_))))
+        };
+        let site = (site_of(&f.body, &made_here).and_then(|i| f.sites.get(i))).or(called);
+        let m = Msg::verdict(codes::LENT_ESCAPES, m);
+        bad.push(match site {
+            Some(s) => Msg::at(s.clone(), m),
+            None => m,
         });
-        if stored {
-            at(&mut bad, format!("`{}` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns", f.name));
-        }
+    };
+    if holds_ref(p, &f.ret, &mut Vec::new(), &made) {
+        at(&mut bad, format!("`{}` returns a function that uses a `var` of the fn that made it; the variable is gone by then", f.name));
+    }
+    // What a `mut` parameter holds is the caller's, so a closure stored there outlives this fn too.
+    let stored = (f.params.iter().filter(|(_, m)| *m)).any(|(l, _)| {
+        let t = match &f.locals[*l] {
+            CTy::Ref(t) => t,
+            t => t,
+        };
+        owner.is_some() && holds_ref(p, t, &mut Vec::new(), &made)
+    });
+    if stored {
+        at(&mut bad, format!("`{}` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns", f.name));
     }
     bad
+}
+
+/// Each instance's first call, by caller in instance order and then outermost first: one index
+/// of link's call graph, read for where an escape is said, never for whether it is one.
+pub(crate) fn first_calls(p: &Program) -> HashMap<usize, SourceId> {
+    let first = RefCell::new(HashMap::new());
+    for g in &p.insts {
+        let here = RefCell::new(HashSet::new());
+        site_of(&g.body, &|e: &Expr<CTy>| {
+            if let EK::Call(Target::Inst(j), ..) = &e.kind {
+                if let (true, Some(s)) =
+                    (here.borrow_mut().insert(*j), g.sites.get(e.site as usize))
+                {
+                    first.borrow_mut().entry(*j).or_insert_with(|| s.clone());
+                }
+            }
+            false
+        });
+    }
+    first.into_inner()
 }
 
 /// The site of the first expression of `b` that `hit` takes, outermost first.

@@ -32,8 +32,10 @@ still took shortcuts and so we still get cooked."
    whole program needs a line in `incremental.md` saying why.
 5. **Each layer decides only its own things.** Check types. Own places
    ownership. Link picks instances. Backends execute what the IR says
-   and infer nothing. The checker never decides a lend or drop, and
-   link and own never reject a program the checker accepted.
+   and infer nothing. The checker never decides a lend or drop. Link
+   never rejects a program the checker accepted; own rejects one only
+   with its own ownership codes (`E06xx`), per instance, and never with
+   a not-supported code.
 6. **"Not built yet" is not the user's error.** An unbuilt feature is
    an internal `Unbuilt` refusal. It is never a user `E` code, and
    never accepted and then ignored.

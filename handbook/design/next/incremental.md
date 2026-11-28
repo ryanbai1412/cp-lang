@@ -186,7 +186,7 @@ took something from them.
 
 | Query | Reads | A change to it comes from |
 |---|---|---|
-| `owned(instance)` | the instance's raw IR, its callees' `Summaries` | its own body, or a callee's summary |
+| `owned(instance)` | the instance's raw IR, its callees' `Summaries`, the captures of the closure types it holds, and the site of its first call (link's call graph, for where an E0603 is said) | its own body, a callee's summary, a closure it holds, or its first caller |
 | `optimized(instance)` | its canonical IR, the program's `opt::Shared` (the join of every instance's part: globals an `AddrOf` reaches, globals a fn other than the entry writes or names), and for each callee it inlined that callee's key and hash | its own body, a body it inlined, or an instance starting or stopping touching a global that way |
 | `bytecode(instance)` | `optimized(instance)` | the same as `optimized` |
 | `cpp_fn(instance)` | `optimized(instance)` | the same as `optimized` |
@@ -202,7 +202,9 @@ took something from them.
   commit.
 - `owned(instance)` uses the same key. Ownership reads callees only
   through their summaries, so a callee whose body changed but whose
-  summary did not leaves it valid.
+  summary did not leaves it valid. Its E0603 escape check (R05.10) is
+  decided from the instance alone; the first caller only places the
+  message when the instance does not make the closure itself.
 - The engine compiles one bytecode unit per fn and calls fns through a
   function table indexed by instance. A changed fn's unit is swapped
   into its slot and no other unit is compiled again.
