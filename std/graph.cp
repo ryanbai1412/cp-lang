@@ -1217,8 +1217,8 @@ pub struct Paths<V, W: Add, A>:
     /// order: keyed by `V`; each list in arc order; unreached vertices get `[]`
     /// traps: never
     /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let t = bfs(g, from: [V(0)]).tight(g); t[0] == [1, 2] and t[2] == [3] and t[3] == []`
-    pub fn tight<>(self, g: Next<V>) -> [V]List<A> where W: One + Eq:
-        var res: [V]List<A> = []
+    pub fn tight<G: Next<V>>(self, g: G) -> [V]List<G.Arc> where W: One + Eq:
+        var res: [V]List<G.Arc> = []
         for u in V:
             if let du = dist[u]:
                 for a in g.out(u):
@@ -3927,7 +3927,7 @@ pub fn only<V, G: Next<V>>(
     Only(self, keep, from)
 
 /// `g.only(keep)`; see `only`. Implements every arc capability `G` has.
-pub struct Only<V, G>(g: G, keep: V -> Bool, from: V -> Bool):
+pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
     /// The arcs out of `u` the view keeps: None when `u` is dropped, else those whose `to` is
     /// kept.
     ///
