@@ -3,7 +3,7 @@
 use cpl_next_decls::decls::{Choice, ImplIdx, TraitRef};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::sym::Sym;
-use cpl_next_decls::views::{Checked, Generics, ImplChoice, Items, Marks, Summaries};
+use cpl_next_decls::views::{Checked, Generics, ImplChoice, Items, Marks, Names, Summaries};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::ty::*;
@@ -23,6 +23,7 @@ pub use events::add_events;
 
 struct Link<'a> {
     d: &'a dyn Items,
+    names: &'a dyn Names,
     /// The `trace` role's fns (contract 8).
     trace: &'a [FnId],
     /// Decls' one impl choice, each linked type asked as the checker's type it is (R08.1.2).
@@ -151,6 +152,8 @@ fn closed_fn(d: &dyn Items, f: FnId) -> bool {
 #[derive(Clone, Copy)]
 pub struct Inputs<'a> {
     pub items: &'a dyn Items,
+    /// Which modules are the user's program: its fns' and bindings' events (contract 8).
+    pub names: &'a dyn Names,
     /// The `trace` role's fns, every one of which an events build instances.
     pub marks: &'a dyn Marks,
     pub fns: &'a dyn Generics,
@@ -171,6 +174,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     let (d, c, generic) = (v.items, v.checked, v.fns);
     let mut l = Link {
         d,
+        names: v.names,
         trace: v.marks.role_fns(cpl_next_decls::decls::Role::Trace),
         choice: Choice::new(cpl_next_decls::decls::Impls {
             items: d,
@@ -348,9 +352,10 @@ impl Link<'_> {
             return;
         }
         let mut tys = BTreeSet::new();
+        let program = events::program_fns(self.names, self.d, insts);
         for i in insts {
-            let mine = matches!(&i.key, FuncKey::Decl(g) | FuncKey::Ctx(g, _)
-                if self.c.in_program(*g));
+            let mine =
+                matches!(&i.key, FuncKey::Decl(g) | FuncKey::Ctx(g, _) if program.contains(g));
             if mine && i.region.is_none() {
                 let params = i.params[i.n_captures..].iter().map(|(l, _)| &i.locals[*l]);
                 tys.extend(params.chain([&i.ret]).map(|t| t.unlent().clone()));

@@ -1,28 +1,42 @@
 //! Contract 8's event points, placed on instance IR after the link step.
 use cpl_next_decls::modules::PROGRAM;
-use cpl_next_decls::views::Checked;
+use cpl_next_decls::views::{Checked, Items, Names};
 use cpl_next_ir::ids::SourceId;
 use cpl_next_ir::ir::*;
 use cpl_next_ir::prog::{CTy, InstKey, Program};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+/// The fns of the user's file that `insts` are instances of: where event points report entering
+/// and leaving, and whose parameters and results trace instances show (contract 8).
+pub(crate) fn program_fns(
+    names: &dyn Names,
+    items: &dyn Items,
+    insts: &[Func<CTy>],
+) -> HashSet<cpl_next_ir::ty::FnId> {
+    let fns = insts.iter().filter_map(|f| match &f.key {
+        FuncKey::Decl(id) | FuncKey::Ctx(id, _) => Some(*id),
+        _ => None,
+    });
+    fns.filter(|f| names.of_program(items.f(*f).module))
+        .collect()
+}
 
 /// Contract 8: event points, placed on instance IR after the link step, only when asked for.
 /// They are not in generic IR and are not uses for ownership. Reported here: entering and
 /// leaving a fn of the user's file, and each write the user's file makes to one of its
 /// top-level bindings. A value an event shows is the text the `trace` role's fn that link
 /// picked for its type writes for it (`Program::shown`); a type with none shows nothing.
-pub fn add_events(p: &mut Program, checked: &dyn Checked) {
+pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items, checked: &dyn Checked) {
     let shows = Shows {
         checked,
         index: &p.index,
         shown: &p.shown,
     };
+    let mine = program_fns(names, items, &p.insts);
     for (i, f) in p.insts.iter_mut().enumerate() {
         let func = i as u32;
         let user = match &f.key {
-            FuncKey::Decl(id) | FuncKey::Ctx(id, _) => {
-                checked.in_program(*id) && f.region.is_none()
-            }
+            FuncKey::Decl(id) | FuncKey::Ctx(id, _) => mine.contains(id) && f.region.is_none(),
             _ => false,
         };
         let body = std::mem::take(&mut f.body);

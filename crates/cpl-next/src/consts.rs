@@ -252,6 +252,7 @@ impl<'a> Evaluator<'a> {
         };
         let v = inst::Inputs {
             items: d,
+            names: d,
             marks: d,
             fns,
             sums: &low.adds,

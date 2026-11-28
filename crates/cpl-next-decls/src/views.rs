@@ -325,8 +325,6 @@ pub trait Checked {
     fn global(&self, g: GlobalId) -> Option<&Global>;
     /// The type of global `g`.
     fn global_ty(&self, g: GlobalId) -> &Ty;
-    /// Whether `f` is written in the user's file.
-    fn in_program(&self, f: FnId) -> bool;
     /// The context copy of `f` that runs under context copy `ctx` of a trait's fn.
     fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32>;
 }
@@ -734,9 +732,6 @@ impl Checked for Answers<'_> {
     }
     fn global_ty(&self, g: GlobalId) -> &Ty {
         &self.globals[g.0]
-    }
-    fn in_program(&self, f: FnId) -> bool {
-        self.whole.program_fns.contains(&f)
     }
     fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32> {
         self.whole.ctx_impls.get(&(ctx, f)).copied()
