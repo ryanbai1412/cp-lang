@@ -23,7 +23,7 @@ measured, by a mutation score or a matrix with no empty cell.
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
 | 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 25 → 0 |
-| 5 | Checker totality | measured | `silent_unknowns` 16,022 → 0, `ir_reinfer` 12 → 0, `next_lowered` 2 → 0 |
+| 5 | Checker totality | measured | `silent_unknowns` 16,023 → 0, `ir_reinfer` 12 → 0, `next_lowered` 2 → 0 |
 | 6 | Ownership soundness | unmeasured | no number yet for: ownership cases wrong in either direction, written and generated |
 
 ## B. Every way of running a program agrees

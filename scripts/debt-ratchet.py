@@ -5678,6 +5678,9 @@ FROZEN_ADMITTED = {
     # 33ff3f3d7, "check: Some(x) is a ?T of x in the old pipeline again" (coordinator, 10:39 11-28).
     "d178419674d0e5fc12f28348fb8ce71a080b5b27":
         "restores Some(x): ?T in old cpl, silent since 002adfb47 named Some a prelude value",
+    # "check: compare ?P and tuples of params per instance, like P" (coordinator, 11:24 11-28).
+    "93e0d5b1fc4903e7e1e89bf2ef8199af737c66f9":
+        "?P / tuple-of-params comparisons defer to the instance like P; repairs af8ac67c1's false E0606",
 }
 
 
