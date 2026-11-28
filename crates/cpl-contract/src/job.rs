@@ -1,4 +1,5 @@
-//! What to build from a file: the root a program starts at, and how its caches start.
+//! What to build from a file: the root a program starts at, how its caches start, and how
+//! far a file is taken before its diagnostics are reported.
 
 /// Which program of a file to build.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -50,4 +51,20 @@ impl Job {
     pub fn program() -> Job {
         Job::of(Root::Program)
     }
+}
+
+/// How far a file is taken before its diagnostics are reported.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Layer {
+    /// Syntax, names and types: what one file says on its own.
+    Typed,
+    /// Everything `run` and `build` would reject: the typed layer, then the
+    /// whole program each of the file's roles (solution, `@interactor`,
+    /// `@alt`, `@gen`, `@check`) makes.
+    Program,
+    /// The program layer of a file taken as a program even when it only
+    /// declares (a library module, which `Program` leaves to the programs
+    /// that use it), and with what is not built yet named: what judges an
+    /// automatic fix, which must not break a file for any use.
+    Built,
 }

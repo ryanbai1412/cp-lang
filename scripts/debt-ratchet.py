@@ -6018,6 +6018,11 @@ FROZEN_PIN = "6a31a3747^"
 # `OLD_PIPELINE_CRATES` (`git show SHA -- crates/cpl-check ... | git patch-id --stable`), which a
 # rebase keeps; each with the coordinator's reason. No path or trailer admits one.
 FROZEN_ADMITTED = {
+    # "check: layer is contract data, in cpl-contract" (coordinator, 09:54): cpl-facade's
+    # session.rs Layer becomes part of `pub use cpl_contract::{Job, Layer, Root}`, re-export only;
+    # old-pipeline-same byte-identical.
+    "b8eeda8691ffa42aa591afd705158cb44dbf42af":
+        "moves Layer to cpl-contract so both facades name one Layer; re-export only, no behavior",
     # "check: job and root are contract data, in cpl-contract" (coordinator, 09:50): cpl-facade's
     # session.rs Root and Job become `pub use cpl_contract::{Job, Root}`, fields/re-export only;
     # old-pipeline-same byte-identical.
