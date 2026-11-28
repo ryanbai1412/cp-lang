@@ -414,8 +414,9 @@ pub struct Typed {
     /// The copy of an impl's fn that a trait's fn's copy runs when the impl is picked.
     pub ctx_impls: HashMap<(u32, FnId), u32>,
     pub globals: Vec<Local>,
-    /// By `StructId`, variants' payloads too: each field's type, its constants worked out.
-    pub fields: Vec<Vec<Ty>>,
+    /// What checking answered of each top-level item, by its id: a struct's fields under the
+    /// item declaring it.
+    pub items: HashMap<ItemId, cpl_next_ir::whole::ItemChecked>,
     pub main: Vec<TStmt>,
     pub lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// The closures a fn's body adds to its i-th set parameter, a callee's adds included.
@@ -1333,15 +1334,15 @@ impl<'a> Checker<'a> {
         if cx.cyclic.get() {
             cx.errors.push(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
         }
-        let fields = (0..structs)
-            .map(|s| {
-                (items.s(StructId(s)).fields.iter())
-                    .map(|(_, t)| cx.field_ty(t))
-                    .collect()
-            })
-            .collect();
+        let mut answers: HashMap<ItemId, cpl_next_ir::whole::ItemChecked> = HashMap::new();
+        for s in (0..structs).map(StructId) {
+            let tys = (items.s(s).fields.iter())
+                .map(|(_, t)| unify::field_ty(cx.values, t, &mut cx.errors))
+                .collect();
+            (answers.entry(items.s(s).item.clone()).or_default().fields).insert(s, tys);
+        }
         Typed {
-            fields,
+            items: answers,
             checks: cx.checks,
             domains: std::mem::take(&mut cx.domains),
             dom_rows: std::mem::take(&mut cx.dom_rows),
@@ -1633,7 +1634,7 @@ impl<'a> Cx<'a> {
         }
         let mut params = Vec::new();
         for t in (f.params.iter().map(|p| &p.ty)).chain([&f.ret]) {
-            self.const_errors(t);
+            unify::const_errors(self.values, t, &mut self.errors);
         }
         for p in &f.params {
             let ty = self.fresh_sets(&p.ty);

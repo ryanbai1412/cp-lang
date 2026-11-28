@@ -533,8 +533,21 @@ impl<'a> Cx<'a> {
             let f = self.fnref(d, Vec::new(), Vec::new());
             return self.fn_item_value(f, span);
         }
-        if let Some(e) = self.value_param(n, span) {
-            return e;
+        // `P` of `Mod<P>`, a value parameter, read as a value (R08.2.4).
+        if let Some(p) = (self.b.syms.of(self.syms, n))
+            .and_then(|s| self.b.generics.iter().position(|g| *g == s))
+            .filter(|p| {
+                self.b
+                    .decl
+                    .map_or(&[][..], |f| self.facts.value_params(f))
+                    .contains(p)
+            })
+        {
+            return TExpr {
+                kind: TK::TypeValue(Ty::Param(p)),
+                ty: Ty::Int,
+                span,
+            };
         }
         if let Some(d) = self.domain_named(n) {
             return self.domain_value(d, span);

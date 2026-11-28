@@ -65,7 +65,7 @@ impl Cx<'_> {
         };
         let mut pre = Vec::new();
         let given: Vec<Ty> = (targs.iter())
-            .map(|t| self.body_targ(t, &mut pre))
+            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
         let given = self.written_targs(d, Vec::new(), &given, span);
         let f = self.fnref(d, given, Vec::new());
@@ -101,7 +101,7 @@ impl Cx<'_> {
         };
         let mut pre = Vec::new();
         let given: Vec<Ty> = (targs.iter())
-            .map(|t| self.body_targ(t, &mut pre))
+            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
         let name = Called::written(self.syms, name.text(), name.span());
         let v = self.member(&base, name, Some(args), span, want, &given);

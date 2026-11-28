@@ -64,11 +64,17 @@ fn member(d: &dyn Items, members: &HashMap<Sym, FnId>, name: &str) -> Option<FnI
     (members.iter()).find_map(|(n, f)| (d.text(*n) == name).then_some(*f))
 }
 
+/// Struct `s`'s fields' types as check worked them out: one keyed read of the answer of the
+/// item that declares it. Laying `s` out reports a missing answer.
+fn fields<'a>(d: &dyn Items, c: &'a dyn Checked, s: StructId) -> Option<&'a [Ty]> {
+    (c.checked(&d.s(s).item).and_then(|i| i.fields.get(&s))).map(Vec::as_slice)
+}
+
 fn held_params(d: &dyn Items, c: &dyn Checked, s: StructId) -> BTreeSet<usize> {
     let mut out = BTreeSet::new();
     let payloads = d.s(s).variants.iter().map(|(_, p)| *p);
     (std::iter::once(s).chain(payloads))
-        .flat_map(|s| c.fields(s))
+        .flat_map(|s| fields(d, c, s).unwrap_or_default())
         .for_each(|t| params_in(t, &mut out));
     out
 }
@@ -449,7 +455,11 @@ impl Link<'_> {
             guards: Vec::new(),
             fast: f.fast,
             declared: (f.locals.iter())
-                .map(|t| Declared::of(t, &|s| self.c.fields(s).to_vec()))
+                .map(|t| {
+                    Declared::of(t, &|s| {
+                        fields(self.d, self.c, s).unwrap_or_default().to_vec()
+                    })
+                })
                 .collect(),
         }
     }
@@ -645,7 +655,16 @@ impl Link<'_> {
                 let out = CTy::Struct(*d, ts.clone(), ss.clone());
                 if !self.structs.contains_key(&out) {
                     self.structs.insert(out.clone(), Vec::new());
-                    let fields = self.c.fields(*d).to_vec();
+                    let fields = match fields(self.d, self.c, *d) {
+                        Some(fs) => fs.to_vec(),
+                        None => {
+                            self.errors.push(Msg::internal(format!(
+                                "link laid out struct `{}`, which check gave no field types",
+                                self.d.s(*d).name
+                            )));
+                            Vec::new()
+                        }
+                    };
                     let inner = Env {
                         targs: &ts,
                         sets: &ss,

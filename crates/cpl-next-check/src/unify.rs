@@ -112,99 +112,9 @@ impl<'a> Cx<'a> {
             other => other.clone(),
         }
     }
-    /// The value a constant type argument is: the expression written for it is worked out
-    /// once, by the driver (decision 688).
-    pub(super) fn const_int(&self, c: &cpl_next_ir::ty::ConstArg) -> Option<i64> {
-        match c {
-            cpl_next_ir::ty::ConstArg::Int(k) => Some(*k),
-            cpl_next_ir::ty::ConstArg::At(at) => match self.values.value(at.clone()) {
-                Ok(Some(ops::Scalar::Int(k))) => Some(k),
-                _ => None,
-            },
-        }
-    }
-    /// The errors working out `t`'s constant arguments gives, each said where it is written:
-    /// one that traps, or one whose value is only known as the program runs.
-    pub(super) fn const_errors(&mut self, t: &Ty) {
-        use cpl_next_ir::ty::{ConstArg, End};
-        match t {
-            Ty::Const(ConstArg::At(at)) => {
-                let m = match self.values.value(at.clone()) {
-                    Ok(Some(ops::Scalar::Int(_))) => return,
-                    Err(ConstError::Pending) => return,
-                    Err(ConstError::Failed(m)) => *m,
-                    Ok(_) | Err(ConstError::Open) => Msg::at(
-                        at.clone(),
-                        Msg::verdict(
-                            cpl_diag::codes::TYPE_MISMATCH,
-                            "a type's value argument is an `Int` known as the program compiles, and this one is not",
-                        ),
-                    ),
-                };
-                if !self.errors.iter().any(|x| x.at == m.at && x.code == m.code) {
-                    self.errors.push(m);
-                }
-            }
-            Ty::RangeEnds { lo, hi, .. } => {
-                for e in [lo, hi] {
-                    if let End::Of(t) = e {
-                        self.const_errors(t);
-                    }
-                }
-            }
-            Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) => {
-                self.const_errors(t)
-            }
-            Ty::Struct(_, ts, _) => ts.iter().for_each(|t| self.const_errors(t)),
-            Ty::Fn(ps, r, _) => {
-                ps.iter().for_each(|t| self.const_errors(t));
-                self.const_errors(r);
-            }
-            _ => {}
-        }
-    }
-    /// A struct field's type as link lays it out: its constants worked out once, here, and
-    /// one that is not an error said where it is written.
-    pub(super) fn field_ty(&mut self, t: &Ty) -> Ty {
-        self.const_errors(t);
-        self.consts_in(t)
-    }
-    fn consts_in(&self, t: &Ty) -> Ty {
-        use cpl_next_ir::ty::{ConstArg, End};
-        let end = |e: &End| match e {
-            End::Of(t) => match self.consts_in(t) {
-                Ty::Const(ConstArg::Int(k)) => End::Lit(k),
-                t => End::Of(Box::new(t)),
-            },
-            e => e.clone(),
-        };
-        let boxed = |t: &Ty| Box::new(self.consts_in(t));
-        match t {
-            Ty::Const(c) => self
-                .const_int(c)
-                .map_or_else(|| t.clone(), |k| Ty::Const(ConstArg::Int(k))),
-            Ty::RangeEnds { lo, hi, inclusive } => Ty::range_ends(end(lo), end(hi), *inclusive),
-            Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(boxed(e), *m, *lo, *k),
-            Ty::Raw(e) => Ty::Raw(boxed(e)),
-            Ty::Ref(e) => Ty::Ref(boxed(e)),
-            Ty::Lent(e) => Ty::Lent(boxed(e)),
-            Ty::Mut(e) => Ty::Mut(boxed(e)),
-            Ty::Struct(d, ts, ss) => Ty::Struct(
-                *d,
-                ts.iter().map(|t| self.consts_in(t)).collect(),
-                ss.clone(),
-            ),
-            Ty::Fn(ps, r, s) => Ty::Fn(
-                ps.iter().map(|t| self.consts_in(t)).collect(),
-                boxed(r),
-                s.clone(),
-            ),
-            _ => t.clone(),
-        }
-    }
     pub(super) fn zonk(&self, t: &Ty) -> Ty {
         match self.shallow(t) {
-            Ty::Const(c) => match self.const_int(&c) {
+            Ty::Const(c) => match const_int(self.values, &c) {
                 Some(k) => Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)),
                 None => Ty::Error,
             },
@@ -449,9 +359,8 @@ impl<'a> Cx<'a> {
             }
             (Ty::Const(x), Ty::Const(y)) => {
                 x == y
-                    || self
-                        .const_int(x)
-                        .is_some_and(|k| self.const_int(y) == Some(k))
+                    || const_int(self.values, x)
+                        .is_some_and(|k| const_int(self.values, y) == Some(k))
             }
             (Ty::Raw(x), Ty::Raw(y)) | (Ty::Mut(x), Ty::Mut(y)) => self.unify(x, y),
             (Ty::RangeTo(x, m, a, k), Ty::RangeTo(y, n, b, j)) => {
@@ -909,20 +818,6 @@ impl<'a> Cx<'a> {
     /// A range type's end as a run-time value: a constant, or the global of the top-level `let`
     /// it names (R02.10.3), made before any body is checked; `less` is one below it, for an
     /// excluded end.
-    /// Whether a range's ends are known as the program runs: a top-level `let`, a value
-    /// parameter (`0..P` of `Mod<P>`) or a constant one is given.
-    fn ends_known(&self, lo: &cpl_next_ir::ty::End, hi: &cpl_next_ir::ty::End) -> bool {
-        use cpl_next_ir::ty::End;
-        [lo, hi].iter().any(|e| match e {
-            End::Global { .. } => true,
-            End::Of(t) => self.value_end(t) || matches!(self.shallow(t), Ty::Const(_)),
-            End::Lit(_) => false,
-        })
-    }
-    /// `P` in a range's end, where `P` is a value parameter of the fn being checked.
-    fn value_end(&self, t: &Ty) -> bool {
-        matches!(self.shallow(t), Ty::Param(p) if (self.b.decl).is_some_and(|f| self.facts.value_params(f).contains(&p)))
-    }
     fn range_end(&mut self, end: &cpl_next_ir::ty::End, less: bool, span: Span) -> TExpr {
         use cpl_next_ir::ty::End;
         let mk = |kind| TExpr {
@@ -933,7 +828,7 @@ impl<'a> Cx<'a> {
         let lit = |k: i64| mk(TK::Int(if less { k.saturating_sub(1) } else { k }));
         if let End::Of(t) = end {
             if let Ty::Const(c) = self.shallow(t) {
-                return match self.const_int(&c) {
+                return match const_int(self.values, &c) {
                     Some(k) => lit(k),
                     None => Self::error_node(span),
                 };
@@ -942,7 +837,14 @@ impl<'a> Cx<'a> {
         let at = match end {
             End::Lit(k) => return lit(*k),
             End::Global { id, .. } => mk(TK::Var(VarRef::Global(self.top_slots[id.0]))),
-            End::Of(t) if self.value_end(t) => mk(TK::TypeValue((**t).clone())),
+            End::Of(t)
+                if value_end(
+                    &self.shallow(t),
+                    self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
+                ) =>
+            {
+                mk(TK::TypeValue((**t).clone()))
+            }
             End::Of(_) => {
                 self.err(span, Unbuilt::RangeTypeOutsideBody);
                 return Self::error_node(span);
@@ -967,10 +869,19 @@ impl<'a> Cx<'a> {
                 let end = |e: Option<VarRef>| e.map(|e| mk(TK::Var(e), Ty::Int));
                 (end(self.ranges[r].lo), end(self.ranges[r].hi))
             }
-            Ty::RangeEnds { lo, hi, inclusive } if self.ends_known(&lo, &hi) => (
-                Some(self.range_end(&lo, false, span)),
-                Some(self.range_end(&hi, !inclusive, span)),
-            ),
+            Ty::RangeEnds { lo, hi, inclusive }
+                if ends_known(
+                    &lo,
+                    &hi,
+                    |t| self.shallow(t),
+                    self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
+                ) =>
+            {
+                (
+                    Some(self.range_end(&lo, false, span)),
+                    Some(self.range_end(&hi, !inclusive, span)),
+                )
+            }
             Ty::Struct(..) => {
                 let ((_, have), (_, wants)) = (self.field_tys(&v.ty)?, self.field_tys(want)?);
                 let mut all = None;
@@ -1190,7 +1101,13 @@ impl<'a> Cx<'a> {
                 TExpr { ty: want_s, ..v }
             }
             (h, Ty::RangeEnds { lo, hi, inclusive })
-                if (*h == Ty::Int || h.is_int_range()) && self.ends_known(lo, hi) =>
+                if (*h == Ty::Int || h.is_int_range())
+                    && ends_known(
+                        lo,
+                        hi,
+                        |t| self.shallow(t),
+                        self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
+                    ) =>
             {
                 let (lo, hi, inclusive) = (lo.clone(), hi.clone(), *inclusive);
                 // A top-level `let` end lies in its declared range: a constant outside every
@@ -1585,5 +1502,121 @@ pub(super) fn known_range(
             Ty::Range(lo, hi) => Some((*lo, *hi)),
             _ => None,
         },
+    }
+}
+
+/// The value a constant type argument is: the expression written for it is worked out
+/// once, by the driver (decision 688).
+pub(super) fn const_int(values: &dyn Consts, c: &cpl_next_ir::ty::ConstArg) -> Option<i64> {
+    match c {
+        cpl_next_ir::ty::ConstArg::Int(k) => Some(*k),
+        cpl_next_ir::ty::ConstArg::At(at) => match values.value(at.clone()) {
+            Ok(Some(ops::Scalar::Int(k))) => Some(k),
+            _ => None,
+        },
+    }
+}
+/// The errors working out `t`'s constant arguments gives, each said where it is written:
+/// one that traps, or one whose value is only known as the program runs.
+pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
+    use cpl_next_ir::ty::{ConstArg, End};
+    match t {
+        Ty::Const(ConstArg::At(at)) => {
+            let m = match values.value(at.clone()) {
+                Ok(Some(ops::Scalar::Int(_))) => return,
+                Err(ConstError::Pending) => return,
+                Err(ConstError::Failed(m)) => *m,
+                Ok(_) | Err(ConstError::Open) => Msg::at(
+                    at.clone(),
+                    Msg::verdict(
+                        cpl_diag::codes::TYPE_MISMATCH,
+                        "a type's value argument is an `Int` known as the program compiles, and this one is not",
+                    ),
+                ),
+            };
+            if !errors.iter().any(|x| x.at == m.at && x.code == m.code) {
+                errors.push(m);
+            }
+        }
+        Ty::RangeEnds { lo, hi, .. } => {
+            for e in [lo, hi] {
+                if let End::Of(t) = e {
+                    const_errors(values, t, errors);
+                }
+            }
+        }
+        Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) => {
+            const_errors(values, t, errors)
+        }
+        Ty::Struct(_, ts, _) => ts.iter().for_each(|t| const_errors(values, t, errors)),
+        Ty::Fn(ps, r, _) => {
+            ps.iter().for_each(|t| const_errors(values, t, errors));
+            const_errors(values, r, errors);
+        }
+        _ => {}
+    }
+}
+
+/// Whether a range's ends are known as the program runs: a top-level `let`, a value
+/// parameter (`0..P` of `Mod<P>`) or a constant one is given.
+fn ends_known(
+    lo: &cpl_next_ir::ty::End,
+    hi: &cpl_next_ir::ty::End,
+    shallow: impl Fn(&Ty) -> Ty,
+    params: &[usize],
+) -> bool {
+    use cpl_next_ir::ty::End;
+    [lo, hi].iter().any(|e| match e {
+        End::Global { .. } => true,
+        End::Of(t) => {
+            let t = shallow(t);
+            value_end(&t, params) || matches!(t, Ty::Const(_))
+        }
+        End::Lit(_) => false,
+    })
+}
+/// `P` in a range's end, already resolved, where `P` is one of the checked fn's value
+/// parameters `params`.
+fn value_end(t: &Ty, params: &[usize]) -> bool {
+    matches!(t, Ty::Param(p) if params.contains(p))
+}
+
+/// A struct field's type as link lays it out: its constants worked out once, here, and
+/// one that is not an error said where it is written.
+pub(super) fn field_ty(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) -> Ty {
+    const_errors(values, t, errors);
+    consts_in(values, t)
+}
+fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
+    use cpl_next_ir::ty::{ConstArg, End};
+    let end = |e: &End| match e {
+        End::Of(t) => match consts_in(values, t) {
+            Ty::Const(ConstArg::Int(k)) => End::Lit(k),
+            t => End::Of(Box::new(t)),
+        },
+        e => e.clone(),
+    };
+    let boxed = |t: &Ty| Box::new(consts_in(values, t));
+    match t {
+        Ty::Const(c) => {
+            const_int(values, c).map_or_else(|| t.clone(), |k| Ty::Const(ConstArg::Int(k)))
+        }
+        Ty::RangeEnds { lo, hi, inclusive } => Ty::range_ends(end(lo), end(hi), *inclusive),
+        Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(boxed(e), *m, *lo, *k),
+        Ty::Raw(e) => Ty::Raw(boxed(e)),
+        Ty::Ref(e) => Ty::Ref(boxed(e)),
+        Ty::Lent(e) => Ty::Lent(boxed(e)),
+        Ty::Mut(e) => Ty::Mut(boxed(e)),
+        Ty::Struct(d, ts, ss) => Ty::Struct(
+            *d,
+            ts.iter().map(|t| consts_in(values, t)).collect(),
+            ss.clone(),
+        ),
+        Ty::Fn(ps, r, s) => Ty::Fn(
+            ps.iter().map(|t| consts_in(values, t)).collect(),
+            boxed(r),
+            s.clone(),
+        ),
+        _ => t.clone(),
     }
 }

@@ -292,7 +292,7 @@ impl Cx<'_> {
         let mut pre = Vec::new();
         let mut given: Vec<Ty> = written
             .iter()
-            .map(|t| self.body_targ(t, &mut pre))
+            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
         if let Named::Struct(d) = named {
             for m in decls::targ_kinds(n, self.shapes.value_params(d), &given) {
@@ -1251,7 +1251,7 @@ impl Cx<'_> {
             let (Some(w), TArg::Value(v)) = (&f.written, a) else {
                 continue;
             };
-            let ty = self.body_ty_open(w, &[], pre);
+            let ty = self.body_ty_open(w, &[], pre, false);
             let checked = self.coerce(v.clone(), &ty);
             let tmp = self.temp("$jagged", ty);
             pre.push(TStmt::Let(tmp, checked));

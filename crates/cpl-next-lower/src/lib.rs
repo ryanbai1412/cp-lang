@@ -332,7 +332,7 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
             })
             .collect(),
         ctx_impls: typed.ctx_impls.clone(),
-        fields: typed.fields.clone(),
+        items: typed.items.clone(),
     }
 }
 

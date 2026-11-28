@@ -1436,23 +1436,12 @@ impl<'a> Cx<'a> {
         Some(fs)
     }
     pub(super) fn body_ty(&mut self, t: &next::Type, out: &mut Vec<TStmt>) -> Ty {
-        self.body_ty_open(t, &[], out)
+        self.body_ty_open(t, &[], out, false)
     }
     /// `t` read with `holes` as type parameters past the fn's own, each then a fresh variable
     /// for the checker to infer.
-    /// A written type argument: as [`Self::body_ty`], and a literal or a `const` is that value.
-    pub(super) fn body_targ(&mut self, t: &next::Type, out: &mut Vec<TStmt>) -> Ty {
-        self.body_ty_as(t, &[], out, true)
-    }
+    /// With `arg`, `t` is a written type argument, and a literal or a `const` is that value.
     pub(super) fn body_ty_open(
-        &mut self,
-        t: &next::Type,
-        holes: &[String],
-        out: &mut Vec<TStmt>,
-    ) -> Ty {
-        self.body_ty_as(t, holes, out, false)
-    }
-    fn body_ty_as(
         &mut self,
         t: &next::Type,
         holes: &[String],
@@ -1480,7 +1469,7 @@ impl<'a> Cx<'a> {
         for e in errs {
             self.err(span, e);
         }
-        self.const_errors(&ty);
+        super::unify::const_errors(self.values, &ty, &mut self.errors);
         let ty = self.fresh_sets(&ty);
         if holes.is_empty() {
             return ty;

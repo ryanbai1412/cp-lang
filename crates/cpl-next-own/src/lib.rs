@@ -222,12 +222,12 @@ pub fn before(
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     tys: &mut [Ty],
     globals: &[(String, bool)],
-    fields: &[Vec<Ty>],
+    fields: &HashMap<cpl_next_ir::ids::ItemId, cpl_next_ir::whole::ItemChecked>,
 ) -> Before {
     use cpl_next_ir::verify::{all, Stage};
     let mutable: Vec<bool> = globals.iter().map(|(_, m)| *m).collect();
     let mut generic = all(funcs.values(), Stage::Generic, &[], tys.len());
-    generic.extend(cpl_next_ir::verify::fields(fields));
+    generic.extend(cpl_next_ir::verify::fields(fields.values()));
     lent::mark(d, funcs, tys, &mutable);
     let cache = inst::cache_calls(d, funcs);
     Before { generic, cache }
