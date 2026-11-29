@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import scripts.check_cache as cc
 
@@ -129,6 +130,34 @@ class CheckCacheTest(unittest.TestCase):
                 f.write("edit\n")
             after = "env\n" + cc.manifest(tmp).split("\n", 1)[1]
             self.assertNotEqual(cc.stage_key(after, "clippy", pats, reads), before)
+
+    def test_a_lane_diff_passes_once_until_main_touches_its_files(self):
+        env = hermetic_env()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, env, clear=True):
+            git = lambda *a: subprocess.run(["git", *a], cwd=tmp, check=True, env=env, capture_output=True,
+                                            text=True).stdout.strip()
+            put = lambda path, text: open(os.path.join(tmp, path), "w", encoding="utf-8").write(text)
+            git("init", "-q", "-b", "main")
+            put("a.rs", "a\n"), put("b.rs", "b\n")
+            git("add", "-A"), git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            git("checkout", "-q", "-b", "lane")
+            put("a.rs", "a\nlane\n"), git("commit", "-qam", "lane")
+            passes = os.path.join(tmp, "passes")
+            self.assertIsNone(cc.lane_pass_reused(tmp, passes, base))
+            cc.save_lane_pass(tmp, passes, base)
+            self.assertEqual(cc.lane_pass_reused(tmp, passes, base), base)
+            # main moves on a file the lane doesn't touch; the rebased lane reuses its pass
+            git("checkout", "-q", "main"), put("b.rs", "b\nmain\n"), git("commit", "-qam", "main b")
+            git("checkout", "-q", "lane"), git("rebase", "-q", "main")
+            self.assertEqual(cc.lane_pass_reused(tmp, passes, git("rev-parse", "main")), base)
+            # main touches the lane's file: the gates run again
+            git("checkout", "-q", "main"), put("a.rs", "main\na\n"), git("commit", "-qam", "main a")
+            git("checkout", "-q", "lane"), git("rebase", "-q", "main")
+            self.assertIsNone(cc.lane_pass_reused(tmp, passes, git("rev-parse", "main")))
+            # a changed lane diff has no pass either
+            git("reset", "-q", "--hard", "main"), put("b.rs", "other\n"), git("commit", "-qam", "lane 2")
+            self.assertIsNone(cc.lane_pass_reused(tmp, passes, git("rev-parse", "main")))
 
     def test_pre_push_hook_rejects_conflict_markers(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
