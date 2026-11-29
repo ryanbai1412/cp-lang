@@ -1,4 +1,4 @@
-std.algebra	32
+std.algebra	27
 std.bag	0
 std.beats	0
 std.bitset	1
@@ -7,7 +7,7 @@ std.convert	0
 std.core	0
 std.default	0
 std.deque	0
-std.derive	11
+std.derive	3
 std.domains	0
 std.dp	6
 std.dsu	0
@@ -48,7 +48,7 @@ std.raw	0
 std.read	0
 std.search	0
 std.segtree	21
-std.seq	49
+std.seq	48
 std.show	0
 std.slope	0
 std.sparse	0

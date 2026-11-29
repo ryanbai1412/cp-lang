@@ -1,6 +1,4 @@
-std.algebra	5
 std.lazy	1
-std.matrix	2
-std.ntt	3
+std.ntt	2
 std.poly	12
 std.segtree	6
