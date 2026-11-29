@@ -12,7 +12,7 @@
 use std.algebra.{FromOp, Monoid, Semiring}
 use std.math.{abs, acos, cos, sin, is_pow2, primitive_root, bit, gcd, lcm, isqrt, popcount, trunc, bit_ceil, ctz}
 use std.mod.{Mod}
-use std.seq.{collect, all}
+use std.seq.{all, collect, sum}
 
 fn bit_reverse<T>(mut a: List<T>):
     let n = a.len
