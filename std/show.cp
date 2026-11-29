@@ -193,6 +193,31 @@ pub fn print<Ts: ShowAll<WithNone>, N: Show>(
 pub fn write<Ts: ShowAll<Bare>>(..xs: Ts, sep: ?Str = None, precision: ?Int = None) uses io:
     put_line(xs, sep, "", fmt_of(precision))
 
+/// The solution an `@interactor` talks to: `send` writes it a line, `recv` reads what it printed
+/// (R06.4.3). `cpl run` hands one to the file's `@interactor` fn, which runs against the solution.
+@role(interactor)
+pub struct Interactor():
+    /// Write the values to the solution as `print(..xs)` writes a line. It reaches the solution
+    /// before the next `recv` waits for an answer, or at the end, as any read flushes first (R10.4).
+    ///
+    /// cost: as `print`'s
+    /// traps: never
+    pub fn send<Ts: ShowAll<Bare>>(self, ..xs: Ts) uses io = put_line(xs, None, "\n", fmt_of(None))
+
+    /// The next value the solution printed, read as `read<T>()` reads input.
+    ///
+    /// cost: the read of one `T`
+    /// traps: when the solution's output ends first, or what it printed is not a valid `T`
+    pub fn recv<T: Read>(self) -> T uses io:
+        swap_input()
+        let v: T = read()
+        swap_input()
+        v
+
+/// Reads take the solution's output from here, and the hidden test again after the next swap:
+/// what `Interactor.recv` reads between two (R06.4.3).
+fn swap_input() = @intrinsic("swap_input")
+
 /// What a trace shows of a value: the text `write(x)` gives, which each event keeps instead
 /// of printing it (contract 8), but a range by its ends (Rtrace.8).
 @role(trace)

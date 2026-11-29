@@ -348,6 +348,58 @@ impl<'a> Forms<'a> {
             None => next(self.path, &["--cpp", "--trace"], b"", self.limit).stdout,
         }
     }
+
+    /// The C++ of the file's `@interactor`, when it has one (R06.4.3).
+    fn judge_cpp(&self) -> Option<String> {
+        self.read("judge.c++")
+    }
+}
+
+/// The solution's binary against the judge's, which reads the hidden test from the file `hidden`
+/// and the solution on stdin (R06.4.3): what the solution printed, and exit 0 when both sides
+/// end, else the first side's exit that is not 0.
+fn run_judged(solution: &Path, judge: &Path, hidden: &Path, limit: Duration) -> Ran {
+    let mut j = (Command::new(judge).arg(hidden))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the judge starts");
+    let mut s = (Command::new(solution))
+        .stdin(Stdio::from(j.stdout.take().unwrap()))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the solution starts");
+    let (mut to_judge, mut from) = (j.stdin.take().unwrap(), s.stdout.take().unwrap());
+    let tee = std::thread::spawn(move || {
+        let (mut printed, mut b) = (Vec::new(), [0u8; 4096]);
+        while let Ok(n @ 1..) = from.read(&mut b) {
+            printed.extend_from_slice(&b[..n]);
+            let _ = to_judge.write_all(&b[..n]).and_then(|()| to_judge.flush());
+        }
+        String::from_utf8_lossy(&printed).into_owned()
+    });
+    let ended = |c: std::process::Child| {
+        let mut exit = cpl_wait::on_exit(c);
+        let code = exit.within(limit).expect("waiting works");
+        if code.is_none() {
+            let _ = exit.kill();
+        }
+        code.map(|s| s.code().unwrap_or(-1))
+    };
+    let codes = [ended(s), ended(j)];
+    let stdout = tee.join().unwrap_or_default();
+    let status = match codes {
+        [Some(0), Some(0)] => Some(0),
+        _ if codes.contains(&None) => None,
+        _ => codes.into_iter().flatten().find(|&c| c != 0),
+    };
+    Ran {
+        status,
+        stdout,
+        stderr: String::new(),
+    }
 }
 
 impl Drop for Forms<'_> {
@@ -836,7 +888,14 @@ fn judged(
         Err(e) => return done("no-cxx", e.lines().take(4).collect::<Vec<_>>().join(" | ")),
     };
     let judge = cpl_judge::resolve(path, text, None).ok();
-    let built = run_kept_on(&bin, judge.as_ref(), &input, limit);
+    let interactor = forms.judge_cpp();
+    let built = match &interactor {
+        Some(j) => match cxx::build(j.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
+            Ok((judge, _)) => run_judged(&bin, &judge, &forms.dir.join("in"), limit),
+            Err(e) => return done("no-cxx", e.lines().take(4).collect::<Vec<_>>().join(" | ")),
+        },
+        None => run_kept_on(&bin, judge.as_ref(), &input, limit),
+    };
     if let Some((v, d)) = killed("C++", &built, limit) {
         return done(v, d);
     }
@@ -845,7 +904,14 @@ fn judged(
         let lines = r.stderr.lines().filter(|l| !l.starts_with("call stack: "));
         (r.status, &r.stdout, lines.collect())
     }
-    if judged(&raw) != judged(&built) {
+    // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
+    // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
+    let ended = |r: &Ran| (r.status, r.stdout.clone());
+    let agree = match &interactor {
+        Some(_) => ended(&raw) == ended(&built),
+        None => judged(&raw) == judged(&built),
+    };
+    if !agree {
         return done(
             "split",
             format!(

@@ -60,7 +60,12 @@ pub fn has(args: &[String], flag: &str) -> bool {
 
 /// FILE compiled as `--trace`, `--bodies`, `--judge` and `--std` say. A compile that rejects
 /// or refuses it prints its diagnostics (as JSON lines with `--json`) and exits.
-pub fn program(args: &[String], usage: &str) -> Arc<Program> {
+///
+/// With it, the file's `@interactor` built as the judge's side, and its name (R06.4.3).
+pub fn program_and_judge(
+    args: &[String],
+    usage: &str,
+) -> (Arc<Program>, Option<(String, Arc<Program>)>) {
     let Some(path) = file(args) else {
         eprintln!("usage: {usage}");
         std::process::exit(2);
@@ -80,7 +85,7 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
         snapshot = snapshot.with_bodies();
     }
     let session = Session::open(snapshot);
-    match session.program(path, &Entry::Program) {
+    let built = |entry: &Entry| match session.program(path, entry) {
         Ok(c) => c,
         Err(ds) => {
             for d in ds.iter() {
@@ -89,9 +94,21 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
                     false => eprintln!("{d}"),
                 }
             }
-            std::process::exit(code(session.verdict(path)));
+            // The file's verdict is its program's; a judge it cannot build fails the run too.
+            let refused = ds.iter().any(|d| d.is_refusal());
+            std::process::exit(match (code(session.verdict(path)), refused) {
+                (0, true) => EXIT_REFUSED,
+                (0, false) => EXIT_REJECTED,
+                (c, _) => c,
+            });
         }
-    }
+    };
+    let c = built(&Entry::Program);
+    let judge = cpl_next::facade::interactor(&src).map(|name| {
+        let j = built(&Entry::Interactor(name.clone()));
+        (name, j)
+    });
+    (c, judge)
 }
 
 /// 1: the program is rejected. 4: refused, which says nothing about the program, never the
@@ -106,12 +123,30 @@ pub fn code(v: Verdict) -> i32 {
 
 /// What a run writes to stderr: its events, then its trap.
 pub fn said(c: &Program, o: &cpl_next::Outcome) -> String {
-    let funcs = c.form(Form::Raw).1;
-    let mut s: String = o.events.iter().map(|e| e.line(funcs) + "\n").collect();
+    let mut s = events(c, o);
     if let Some(t) = &o.trap {
         s += &c.said(t);
     }
     s
+}
+
+/// The events a run wrote, one line each.
+pub fn events(c: &Program, o: &cpl_next::Outcome) -> String {
+    let funcs = c.form(Form::Raw).1;
+    o.events.iter().map(|e| e.line(funcs) + "\n").collect()
+}
+
+/// What a run against the interactor writes to stderr, with the code it exits with: the
+/// solution's events, then the verdict (R06.4.3).
+pub fn ruled(
+    c: &Program,
+    (name, j): &(String, Arc<Program>),
+    r: &cpl_next::interact::Ruling,
+) -> (String, Option<i32>) {
+    let shown = |t: &cpl_next::Trap, solution: bool| if solution { c.said(t) } else { j.said(t) };
+    let said = events(c, &r.solution) + &cpl_next::interact::verdict(name, r, shown);
+    let failed = r.solution.trap.is_some() || r.judge.trap.is_some();
+    (said, failed.then_some(cpl_next_ir::run::EXIT_TRAPPED))
 }
 
 /// The flags that take the next argument as their value.

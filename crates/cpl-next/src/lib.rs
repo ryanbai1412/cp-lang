@@ -8,6 +8,7 @@
 
 mod consts;
 pub mod facade;
+pub mod interact;
 pub mod linked;
 pub mod trace;
 
@@ -360,6 +361,9 @@ pub(crate) fn checker<'a>(
     }
     for (id, at) in &d.test_fns {
         c.test_fn(*id, at.clone());
+    }
+    for (id, at) in &d.interactor_fns {
+        c.interactor_fn(*id, at.clone());
     }
     for id in top {
         c.top(id.clone());

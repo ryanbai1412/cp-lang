@@ -39,6 +39,9 @@ pub enum Io {
     Fixed(Vec<u8>),
     /// Read as the program reads: a terminal or a pipe.
     Stream(Box<dyn std::io::Read + Send>),
+    /// An `@interactor`'s: the hidden test, given before the run, and the solution's output,
+    /// read as it comes, which a swap trades it for (R06.4.3).
+    Judged(Vec<u8>, Box<dyn std::io::Read + Send>),
 }
 impl Io {
     /// The program's input, read as it asks.
@@ -46,6 +49,7 @@ impl Io {
         match self {
             Io::Fixed(b) => Input::new(&b),
             Io::Stream(r) => Input::streamed(r),
+            Io::Judged(test, sol) => Input::new(&test).with_peer(Input::streamed(sol)),
         }
     }
 }

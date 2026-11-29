@@ -756,8 +756,6 @@ core-06/generator-with-a-match-body.cp	diagnostics(Program)	-	E0501@11	J	next wr
 core-06/generator-with-a-match-body.cp	diagnostics(Typed)	-	E0501@11	J	next wrong
 core-06/get-fn-never-takes-a-plain-call.cp	diagnostics(Program)	-	E0302@12 E0303@12	J	next wrong
 core-06/get-fn-never-takes-a-plain-call.cp	diagnostics(Typed)	-	E0302@12 E0303@12	J	next wrong
-core-06/interactor-send-recv.cp	diagnostics(Program)	-	E0204@1 E0501@13	C	next wrong
-core-06/interactor-send-recv.cp	diagnostics(Typed)	-	E0204@1 E0501@13	C	next wrong
 core-06/lambda-unpacks-tuple-vertex.cp	diagnostics(Program)	-	E0806@9	J	next wrong
 core-06/lambda-unpacks-tuple-vertex.cp	diagnostics(Typed)	-	E0806@9	J	next wrong
 core-06/memo-array-unbounded.cp	diagnostics(Program)	E0311@4	E0311@3	J	next wrong
@@ -1138,8 +1136,6 @@ core-10/ragged-read-names-pair-domain.cp	diagnostics(Program)	E0105@5	E0103@5 E0
 core-10/ragged-read-names-pair-domain.cp	diagnostics(Typed)	E0105@5	E0103@5 E0107@5	J	next wrong
 core-10/read-bool-is-not-a-token.cp	diagnostics(Program)	E0315@4	E0606@4	J	next wrong
 core-10/read-bool-is-not-a-token.cp	diagnostics(Typed)	E0315@4	E0606@4	J	next wrong
-core-10/read-optional-flushes-first.cp	diagnostics(Program)	-	E0204@1 E0501@11	C	next wrong
-core-10/read-optional-flushes-first.cp	diagnostics(Typed)	-	E0204@1 E0501@11	C	next wrong
 core-10/read-range-in-record.cp	diagnostics(Program)	E0204@11	-	old	old wrong
 core-10/read-range-in-record.cp	diagnostics(Typed)	E0204@11	-	old	old wrong
 core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	diagnostics(Program)	-	E0303@27	J	next wrong
@@ -1253,6 +1249,12 @@ diagnostics/gen-filling-an-array-names-both-readings.cp	diagnostics(Typed)	E0501
 diagnostics/graph-edge-field-names.cp	diagnostics(Program)	E0704@6	E0501@6 E0704@6	J	undecided
 diagnostics/graph-edge-field-names.cp	diagnostics(Typed)	E0704@6	E0501@6 E0704@6	J	undecided
 diagnostics/int-of-struct-names-into-impl.cp	diagnostics(Typed)	-	E0302@8	old	old wrong
+diagnostics/interactor-fn-returns-a-value.cp	diagnostics(Program)	-	E0328@8	old	old wrong
+diagnostics/interactor-fn-returns-a-value.cp	diagnostics(Typed)	-	E0328@8	old	old wrong
+diagnostics/interactor-fn-takes-more-than-the-solution.cp	diagnostics(Program)	-	E0328@8	old	old wrong
+diagnostics/interactor-fn-takes-more-than-the-solution.cp	diagnostics(Typed)	-	E0328@8	old	old wrong
+diagnostics/interactor-fn-takes-the-solution-without-mut.cp	diagnostics(Program)	-	E0328@8	old	old wrong
+diagnostics/interactor-fn-takes-the-solution-without-mut.cp	diagnostics(Typed)	-	E0328@8	old	old wrong
 diagnostics/missing-name.cp	diagnostics(Program)	E0108@2	E0103@2 E0107@2 E0107@3	J	next wrong
 diagnostics/missing-name.cp	diagnostics(Typed)	E0108@2	E0103@2 E0107@2 E0107@3	J	next wrong
 diagnostics/missing-pattern.cp	diagnostics(Program)	E0106@3	E0103@3	J	next wrong

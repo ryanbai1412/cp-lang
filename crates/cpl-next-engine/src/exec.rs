@@ -943,6 +943,7 @@ impl M<'_> {
                 Op::Showing { d } => self.stack[r(d)] = u64::from(self.out.showing()),
                 Op::Capture => self.out.mark(),
                 Op::Flush => self.out.flush(),
+                Op::SwapInput => self.input.swap()?,
                 Op::Event { e } => {
                     let ev = &c.events[e as usize];
                     (self.out).fire(ev.kind.clone(), ev.func, ev.site, ev.vals);
@@ -1117,6 +1118,7 @@ mod tests {
                 | Op::Showing { .. }
                 | Op::Capture
                 | Op::Flush
+                | Op::SwapInput
                 | Op::Event { .. }
                 | Op::RawEmpty { .. }
                 | Op::InputLeft { .. }

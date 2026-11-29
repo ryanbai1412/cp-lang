@@ -636,4 +636,8 @@ fn a_test_runs_the_lines_that_declare() {
         .map(|i| i.declares())
         .collect();
     assert_eq!(declares, [true, true, true, true, true, false, false]);
+    let judged: Vec<bool> = (file.items().filter_map(ast::Item::cast))
+        .map(|i| i.judge_runs())
+        .collect();
+    assert_eq!(judged, [false, false, true, false, true, false, false]);
 }

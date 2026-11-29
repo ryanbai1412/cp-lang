@@ -534,6 +534,12 @@ impl Item {
         ) || matches!(self.stmt(), Some(Stmt::Let(_)))
     }
 
+    /// A line an `@interactor`'s build runs: a `const` or `impl`, not the solution's own `let`,
+    /// `var` or `domain` lines (R06.4.3).
+    pub fn judge_runs(&self) -> bool {
+        matches!(self.decl(), Some(Decl::Const(_) | Decl::Impl(_)))
+    }
+
     /// The name the item declares. An impl, an operator fn, a statement
     /// and a broken declaration have none; a `use` has its `as` name.
     pub fn name(&self) -> Option<SyntaxToken> {

@@ -4,7 +4,7 @@
 
 Printing, as ordinary CP: a type is printed by its `Show` impl, and `print` and `write` take any number of values through the `ShowAll` tuple they pack into (R10.3). Core re-exports `Show`, `print` and `write`, so no module imports them.
 
-Import: `use std.show.{...}`.
+In prelude (no `use` needed): `Interactor`.
 
 ## `trait Show`
 
@@ -31,6 +31,13 @@ Fields: `head: H`, `tail: T`.
 ## `trait ShowPart<M>`
 
 One of the values `print` takes: any `Show`, and under `WithNone` a `?T` sequence.
+
+## `struct Interactor()`
+
+The solution an `@interactor` talks to: `send` writes it a line, `recv` reads what it printed (R06.4.3).
+
+- `fn send<Ts: ShowAll<Bare>>(self, ..xs: Ts) uses io` — as `print`'s; Write the values to the solution as `print(..xs)` writes a line.
+- `fn recv<T: Read>(self) -> T uses io` — the read of one `T`; The next value the solution printed, read as `read<T>()` reads input.; traps: when the solution's output ends first, or what it printed is not a valid `T`
 
 ## Functions
 

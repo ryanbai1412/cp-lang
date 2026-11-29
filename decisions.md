@@ -10168,3 +10168,19 @@ emission. The layout is the IR's, and a backend deciding it is the second decisi
 contract 7 forbids. Cases: core-05/a-view-cut-from-a-{getter,let}-of-a-lent-field-is-the-callers,
 and C's seven Rev cases once the Rev commit lands.
 
+
+## 727. An `@interactor` takes nothing or one `mut Interactor`, and builds as C++ too (tools, 2026-11-28)
+
+- **Call.** R06.4.3: an `@interactor` fn takes no parameters, or exactly one `mut` parameter of
+  std's `Interactor`, and returns `()`, else E0328 `bad_tool_fn` (decision 719). Its build runs
+  the file's `const` and `impl` lines, then calls the fn with a fresh `Interactor()`.
+  `Interactor`, `send` and `recv` are ordinary std code in `std/show.cp`, and `recv` reads
+  between two calls of `swap_input`, one shared op row (`Intr::SwapInput`) that traps when the
+  run has no peer. The judge builds as C++ too: a run given a file as its first argument reads
+  the hidden test from it and hears the solution on stdin.
+- **Why.** The VM and the C++ agree (Ryan): a judge only the interpreter can run would leave the
+  C++ runner short. A test-file argument with the solution on stdin and stdout is the layout
+  interactive judges already use, so the process model needs no extra descriptors.
+- **Scope.** cpl-next only. The old pipeline refuses to build an `@interactor` as C++ and accepts
+  any signature, so agreement rows where it refuses are `old wrong`. cpl-next refuses a judge
+  under `@!multitest` as unbuilt for now. Coordinator, 18:06 and 18:11 PST 11-28.

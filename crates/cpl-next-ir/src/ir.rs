@@ -81,6 +81,9 @@ pub enum Intr {
     ParseF64,
     /// Hands the output written so far to the host now, not at exit.
     Flush,
+    /// Trades the input reads take for the peer's: an `@interactor`'s hidden test and the
+    /// solution's output (R06.4.3). Traps when the run has no peer.
+    SwapInput,
     /// The next word of the program's one random stream (`ops::rand_word`).
     RandWord,
     /// The character with a code; traps R0201 outside `0..=127`.
@@ -232,6 +235,7 @@ impl Intr {
                 | Intr::PeekByte
                 | Intr::Out
                 | Intr::Flush
+                | Intr::SwapInput
                 | Intr::RandWord
         )
     }

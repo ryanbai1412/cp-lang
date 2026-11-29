@@ -109,6 +109,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         Role::Recipe => roles.recipe,
         Role::Cuts => roles.cut,
         Role::Pack => roles.pack,
+        Role::Interactor => roles.interactor,
         Role::List => sugar.list,
         Role::Str => sugar.str,
         Role::Map => sugar.map,

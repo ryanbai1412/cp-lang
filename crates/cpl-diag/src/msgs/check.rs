@@ -11,6 +11,9 @@ super::msgs! {
     RET_HOLE_CALLS_ITSELF = UNKNOWN_TYPE, "`{}` calls itself, so the `_` in its result has nothing to fix it";
     RET_HOLE_CALL_EACH_OTHER = UNKNOWN_TYPE, "{} call each other, so the `_` in their results has nothing to fix it";
     RET_HOLE_HELP = UNKNOWN_TYPE, "a fn whose result leaves a `_` cannot reach itself (R02.9.7): recurse in a helper whose result is written out, and declare the domain in the outer fn";
+    BAD_INTERACTOR_TAKES = BAD_TOOL_FN, "`@interactor` fn `{}` takes `{}`, but `cpl run` hands it only the solution, as one `mut Interactor`";
+    BAD_INTERACTOR_RETURNS = BAD_TOOL_FN, "`@interactor` fn `{}` returns `{}`, but `cpl run` keeps no result: the run's end is its verdict";
+    BAD_INTERACTOR_HELP = BAD_TOOL_FN, "an `@interactor` fn takes no parameters or one `mut sol: Interactor`, and returns `()`; reject a run with `assert` (R06.4.3)";
     A_SECOND_DIRECTIVE = UNEXPECTED_TOKEN, "a second `@!{}`";
     WITH_NOT_FIRST = WITH_NOT_FIRST, "a bare `with` line comes first in its block; indent what it covers under `with ...:`";
     /// Decision 469: those default bodies were written for the trait's own default.

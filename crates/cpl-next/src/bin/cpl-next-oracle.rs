@@ -22,6 +22,7 @@ use cpl_next::Form;
 use std::io::{BufRead, Write};
 use std::path::Path;
 use std::sync::mpsc::RecvTimeoutError;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// What a run past the reference interpreter's depth cap says (exit 5).
@@ -53,14 +54,36 @@ fn one(args: &[String]) {
             std::process::exit(2);
         }
     };
-    let c = cli::program(args, USAGE);
-    let (p, fs) = c.form(form);
-    // Output goes to stdout as the program flushes and reads, as `cpl-next`'s does.
-    let input = c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout()));
-    let Ok(o) = cpl_next_interp::run(p, fs, input) else {
-        eprintln!("{TOO_DEEP}");
-        std::process::exit(5);
+    let (c, judge) = cli::program_and_judge(args, USAGE);
+    let run = |c: &Program, input| {
+        let (p, fs) = c.form(form);
+        cpl_next_interp::run(p, fs, input).unwrap_or_else(|_| {
+            eprintln!("{TOO_DEEP}");
+            std::process::exit(5);
+        })
     };
+    // A file with an `@interactor` runs against it, stdin its hidden test (R06.4.3).
+    if let Some(judge) = &judge {
+        let mut hidden = Vec::new();
+        let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut hidden);
+        let echo = Box::new(std::io::stdout());
+        let r = cpl_next::interact::judged(&c, &judge.1, &hidden, echo, &run);
+        let r = r.unwrap_or_else(|e| {
+            eprintln!("cpl-next-oracle: {e}");
+            std::process::exit(2);
+        });
+        let (said, failed) = cli::ruled(&c, judge, &r);
+        eprint!("{said}");
+        if failed.is_some() {
+            std::process::exit(3);
+        }
+        return;
+    }
+    // Output goes to stdout as the program flushes and reads, as `cpl-next`'s does.
+    let o = run(
+        &c,
+        c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout())),
+    );
     eprint!("{}", said(&c, &o));
     if o.trap.is_some() {
         std::process::exit(3);
@@ -114,26 +137,37 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                 snapshot = snapshot.traced();
             }
             let session = Session::open(snapshot);
-            match session.program(path, &Entry::Program) {
-                Ok(c) => {
+            // A file with an `@interactor` runs against it (R06.4.3).
+            let interactor = match cpl_next::facade::interactor(&src) {
+                None => Ok(None),
+                Some(n) => {
+                    (session.program(path, &Entry::Interactor(n.clone()))).map(|j| Some((n, j)))
+                }
+            };
+            match (session.program(path, &Entry::Program), interactor) {
+                (Ok(c), Ok(interactor)) => {
                     let budget = limit.saturating_sub(started.elapsed());
+                    let c = (&*c, interactor.as_ref());
                     match &kept {
                         Some((root, key)) => {
                             let ms = limit.as_millis().to_string();
                             let given = [key, path, &src, judge.unwrap_or(""), &ms];
-                            kept_forms(&c, dir, budget, &input, Path::new(root), (given, events));
+                            kept_forms(c, dir, budget, &input, Path::new(root), (given, events));
                         }
-                        None => every_form(&c, dir, budget, &input),
+                        None => every_form(c, dir, budget, &input),
                     }
                 }
-                Err(ds) => {
+                (Err(ds), _) | (_, Err(ds)) => {
                     let out: String = (ds.iter()).map(|d| d.json() + "\n").collect();
                     write(dir, "compiled.out", &out);
-                    write(
-                        dir,
-                        "compiled.code",
-                        &code(session.verdict(path)).to_string(),
-                    );
+                    // The file's verdict is its program's; a judge it cannot build fails it too.
+                    let refused = ds.iter().any(|d| d.is_refusal());
+                    let code = match (code(session.verdict(path)), refused) {
+                        (0, true) => 4,
+                        (0, false) => 1,
+                        (c, _) => c,
+                    };
+                    write(dir, "compiled.code", &code.to_string());
                 }
             }
         });
@@ -151,7 +185,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
 /// run's files again, with a `kept` file; any other is run, and kept if it finished. KEY names
 /// the runtime crates, so a change to them misses every kept run.
 fn kept_forms(
-    c: &Program,
+    c: (&Program, Option<&(String, Arc<Program>)>),
     dir: &Path,
     budget: Duration,
     input: &str,
@@ -160,7 +194,13 @@ fn kept_forms(
 ) {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    (given, input, c.emitted()).hash(&mut h);
+    (
+        given,
+        input,
+        c.0.emitted(),
+        c.1.map(|(n, j)| (n, j.emitted())),
+    )
+        .hash(&mut h);
     let name = format!("{:016x}", h.finish());
     if copied(&root.join(&name), dir) {
         write(dir, "kept", "");
@@ -194,7 +234,12 @@ fn write(dir: &Path, name: &str, text: &str) {
 
 /// Each form run in turn on one compile, as `--all` says. A watchdog gives every run `budget`,
 /// the time a process of its own would have had after compiling.
-fn every_form(c: &Program, dir: &Path, budget: Duration, input: &str) {
+fn every_form(
+    (c, interactor): (&Program, Option<&(String, Arc<Program>)>),
+    dir: &Path,
+    budget: Duration,
+    input: &str,
+) {
     let (done, finished) = std::sync::mpsc::channel::<()>();
     let stopped = dir.join("timeout");
     std::thread::spawn(move || loop {
@@ -215,11 +260,18 @@ fn every_form(c: &Program, dir: &Path, budget: Duration, input: &str) {
         ("canonical", Some(Form::Canonical)),
         ("engine", None),
     ] {
-        let o = match form {
-            Some(form) => oracle(c, form, input),
-            None => Ok(c.run(input)),
+        let o = match (form, interactor) {
+            (form, Some(judge)) => against(c, judge, form, input),
+            (Some(form), None) => oracle(c, form, input).map(|o| {
+                let said = said(c, &o);
+                (o, said)
+            }),
+            (None, None) => Ok(c.run(input)).map(|o| {
+                let said = said(c, &o);
+                (o, said)
+            }),
         };
-        let Ok(o) = o else {
+        let Ok((o, said)) = o else {
             write(&format!("{name}.out"), "");
             write(&format!("{name}.err"), &format!("{TOO_DEEP}\n"));
             write(&format!("{name}.code"), "5");
@@ -227,7 +279,7 @@ fn every_form(c: &Program, dir: &Path, budget: Duration, input: &str) {
             continue;
         };
         write(&format!("{name}.out"), &o.output);
-        write(&format!("{name}.err"), &said(c, &o));
+        write(&format!("{name}.err"), &said);
         write(
             &format!("{name}.code"),
             if o.trap.is_some() { "3" } else { "0" },
@@ -235,5 +287,53 @@ fn every_form(c: &Program, dir: &Path, budget: Duration, input: &str) {
         let _ = done.send(());
     }
     write("c++", &c.cpp());
+    if let Some((_, j)) = interactor {
+        write("judge.c++", &j.cpp());
+    }
     write("error-typed", &c.error_typed().join("\n"));
+}
+
+/// `c` run against its `@interactor` in `form`, or on the engine for none: the solution's
+/// outcome, its trap standing for either side's (`cli::ruled`), and what the run says.
+fn against(
+    c: &Program,
+    judge: &(String, Arc<Program>),
+    form: Option<Form>,
+    input: &str,
+) -> Result<(cpl_next::Outcome, String), cpl_next_interp::TooDeep> {
+    let deep = std::sync::atomic::AtomicBool::new(false);
+    let run = |p: &Program, i| match form {
+        None => p.run_on(i),
+        Some(form) => {
+            let (prog, fs) = p.form(form);
+            cpl_next_interp::run(prog, fs, i).unwrap_or_else(|_| {
+                deep.store(true, std::sync::atomic::Ordering::Relaxed);
+                cpl_next::Outcome {
+                    events: Vec::new(),
+                    output: String::new(),
+                    trap: None,
+                }
+            })
+        }
+    };
+    let sink = Box::new(std::io::sink());
+    let r = cpl_next::interact::judged(c, &judge.1, input.as_bytes(), sink, &run);
+    let r = r.unwrap_or_else(|e| {
+        eprintln!("cpl-next-oracle: {e}");
+        std::process::exit(2);
+    });
+    if deep.into_inner() {
+        return Err(cpl_next_interp::TooDeep);
+    }
+    let (said, failed) = cli::ruled(c, judge, &r);
+    let cpl_next::interact::Ruling {
+        solution, judge, ..
+    } = r;
+    let trap = failed.and(solution.trap.or(judge.trap));
+    let o = cpl_next::Outcome {
+        trap,
+        events: solution.events,
+        output: solution.output,
+    };
+    Ok((o, said))
 }

@@ -83,4 +83,7 @@ pub enum Entry {
     Program,
     /// The `@test` fn of this name, after the file's top-level declarations (R06.4.17).
     Test(String),
+    /// The `@interactor` fn of this name, after the file's `const` and `impl` lines, handed the
+    /// solution it talks to (R06.4.3).
+    Interactor(String),
 }

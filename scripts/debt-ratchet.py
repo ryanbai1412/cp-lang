@@ -1901,6 +1901,30 @@ def _machine_ops(root: Path) -> set[str]:
     return set(NEXT_INTR_RE.findall(m.group(1))) if m else set()
 
 
+def _machine_unarmed(root: Path, machine: set[str]) -> set[str]:
+    """The machine rows `ops::machine` gives no value for: those it names in no arm before its
+    last, `_`, and those whose arm answers `None`, handing the row back to the back end. With
+    no `_` arm where it stands, none is credited (G's review, 20:02 11-28)."""
+    text = (root / "crates/cpl-next-ir/src/ops.rs").read_text()
+    m = re.search(r"\npub fn machine\((.*?)\n}\n", text, re.S)
+    body = m.group(1).rstrip().split("\n") if m else []
+    if len(body) < 2 or not body[-2].startswith("        _ =>") or body[-1].strip() != "})":
+        return set(machine)
+    lines = body[:-2]
+    named, pending = set(), set()
+    for i, line in enumerate(lines, 1):
+        code = line.split("//")[0]
+        arrow = code.find("=>")
+        for g in NEXT_INTR_RE.finditer(code):
+            if (arrow < 0 or g.start() < arrow) and _intr_arm(lines, i, g.start()):
+                pending.add(g.group(1))
+        if arrow >= 0:
+            if not re.match(r"(return\s+)?None\b", code[arrow + 2 :].strip()):
+                named |= pending
+            pending = set()
+    return machine - named
+
+
 def _intr_arm(lines: list[str], i: int, at: int) -> bool:
     """Whether the `Intr::` at column `at` of line `i` (1-based) is in a match pattern: in a
     `matches!`, before an arm's `=>` on its line, or one of a pattern's `|` alternatives."""
@@ -1919,7 +1943,9 @@ def next_op_arms_outside_ir(root: Path) -> list[str]:
     """`Intr::` match arms outside `cpl-next-ir` that are not a back end's machine primitive
     (`ops::MACHINE`, decision 653), and machine primitives a back end has no arm for. Every
     other operation's meaning is `ops` data that each back end reads, so a back end that
-    matches one has a meaning of its own. Counts match patterns, not fn names. 0 is
+    matches one has a meaning of its own; one that calls `ops::machine` has an arm for each
+    machine row that fn gives a value for (`_machine_unarmed`, defined with decision 727's
+    Interactor commit). Counts match patterns, not fn names. 0 is
     condition 6: the back ends are generated from one op table."""
     if not (root / "crates/cpl-next-ir").is_dir():
         return []
@@ -1946,6 +1972,10 @@ def next_op_arms_outside_ir(root: Path) -> list[str]:
                 else:
                     out.append(f"{rel}:{i} Intr::{m.group(1)}")
     for b, ops in seen.items():
+        # A back end that hands each machine row to `ops::machine` (one generic arm, coordinator
+        # 19:19 11-28) reads every row from the one table.
+        if any("ops::machine(" in l for p in _rs_files(root, b, tests=False) for l in _lines(p)):
+            ops = ops | (machine - _machine_unarmed(root, machine))
         out += [f"{b}: no arm for Intr::{o}" for o in sorted(machine - ops)]
     return out
 
