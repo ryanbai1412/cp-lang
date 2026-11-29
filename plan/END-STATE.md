@@ -22,7 +22,7 @@ measured, by a mutation score or a matrix with no empty cell.
 | 1 | Spec conformance | unmeasured | `next_not_passing` 1,543 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
-| 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 18 → 0 |
+| 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 17 → 0 |
 | 5 | Checker totality | measured | `silent_unknowns` 16,024 → 0, `ir_reinfer` 12 → 0, `next_lowered` 0 → 0 |
 | 6 | Ownership soundness | unmeasured | no number yet for: ownership cases wrong in either direction, written and generated |
 
@@ -111,9 +111,9 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
 | `next_split` | 2 |
-| `next_std_eager_errors` | 300 |
-| `next_std_quiet_errors` | 30 |
-| `next_std_unchecked` | 18 |
+| `next_std_eager_errors` | 258 |
+| `next_std_quiet_errors` | 29 |
+| `next_std_unchecked` | 17 |
 | `next_std_whole_inputs` | 4 |
 | `next_string_keyed_maps` | 75 |
 | `next_unbuilt_refusals` | 85 |

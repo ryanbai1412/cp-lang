@@ -6,6 +6,10 @@ String algorithms. They only compare elements, so they work on a `Str` (ASCII by
 
 In prelude (no `use` needed): `Palindromes`, `RollingHash`, `SuffixArray`, `borders`, `common_prefix_len`, `common_suffix_len`, `digit`, `ends_with`, `find_all`, `is_palindrome`, `lower`, `lyndon_factorization`, `lyndon_runs`, `manacher`, `min_rotation`, `overlap`, `period`, `prefix_function`, `repeat`, `starts_with`, `suffix_array`, `upper`, `z_function`.
 
+## `trait Needle<T>`
+
+What `search` and `rsearch` look for in a sequence of `T`: a `Str` or one `Char` in text, a `List<T>` in any sequence.
+
 ## `struct KmpAutomaton<A>`
 
 \(O(\lvert \mathit{pat} \rvert \cdot \lvert A \rvert)\).
@@ -25,7 +29,7 @@ Fields: `alpha: Count`, `goto: List<Count>`, `pi: List<Count>`.
 - `@get fn len(self) -> Int` — \(O(1)\); The length of the sequence the radii were computed for.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when the sequence the radii were computed for is empty.
 - `@get fn items(self) -> yields (Int, (odd: Int, even: Int))` — \(O(\mathit{len})\)
-- `fn longest_at<K>(self, i: K) -> Int` — \(O(1)\); The length of the longest odd-length palindrome centred on the element at key `i` of the sequence the radii were computed for, so a slice is asked in its own keys (R04b.5.6).; traps: when `i` is not one of the sequence's keys
+- `fn longest_at<K: Domain>(self, i: K) -> Int` — \(O(1)\); The length of the longest odd-length palindrome centred on the element at key `i` of the sequence the radii were computed for, so a slice is asked in its own keys (R04b.5.6).; traps: when `i` is not one of the sequence's keys
 - `fn longest_between(self, i: Int) -> Int` — \(O(1)\); The length of the longest even-length palindrome centred on the cut `i` (between positions `i - 1` and `i`), `2 * even[i]`; `0` at the cuts `0` and `self.len`.; traps: when `i` is outside `0..=self.len`
 - `fn is_palindrome<D: Domain>(self, r: Range<D>) -> Bool` — \(O(1)\); True when the positions `r` (`l..r`, `l..=r`, or a `Range<D>`) of the original sequence form a palindrome: `p.is_palindrome(l..r) == is_palindrome(s[l..r])`.; traps: when `r` reaches outside `0..=self.len`
 - `fn count(self) -> Int` — \(O(n)\); The number of non-empty palindromic substrings, each occurrence counted: `sum(odd) + sum(even)`.
@@ -38,7 +42,7 @@ Suffix array, inverse rank, adjacent LCP, and \(O(1)\) LCP/comparison queries.
 Fields: `rank: List<Int>`, `rmq: LinearRmq<Int, Int>`, `dcum: List<Int>`, `src: List<T>`.
 
 - `fn new<S: Indexed<K, T>, K>(s: S) -> SuffixArray<T>` — \(O(n)\) time and memory for `Str` and small integer alphabets (SA-IS, Kasai, a block RMQ); other element types add an \(O(n \log n)\) sort to rank them; The suffix array of `s` with its inverse and LCP array: `sa[r]` is the start of the suffix of rank `r`, `rank[sa[r]] == r`, and `lcp[r]` is the LCP of the suffixes of ranks `r` and `r + 1`.
-- `@get fn lcp(self) -> List<Int>` — \(O(1)\), lent; `lcp[r]`, the LCP of the suffixes of ranks `r` and `r + 1`, for `r` in `0..n - 1`; it is the array the LCP queries' RMQ is built over, not a copy.
+- `@get fn lcp(self) -> [Int]Int` — \(O(1)\), lent; `lcp[r]`, the LCP of the suffixes of ranks `r` and `r + 1`, for `r` in `0..n - 1`; it is the array the LCP queries' RMQ is built over, not a copy.
 - `@get fn len(self) -> Int` — \(O(1)\); The length `n` of the sequence the suffix array was built over.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when the suffix array was built over an empty sequence.
 - `fn lcp_between(self, i: Int, j: Int) -> Int` — \(O(1)\); The length of the longest common prefix of the suffixes starting at `i` and `j`.; traps: when `i` or `j` is outside `0..=self.len`
@@ -79,7 +83,7 @@ Fields: `pre: List<(Int, Int)>`, `pow: List<(Int, Int)>`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when no elements are hashed.
 - `@get fn all(self) -> HashVal` — \(O(1)\); The hash of the whole sequence, `self.get(0..self.len)`.
 - `fn slice(self, l: Int, r: Int) -> HashVal` — \(O(1)\); The hash of the half-open slice `l..r` (0-based); `HashVal(0, 0)` when `l == r`.; traps: when `l > r`, `l < 0` or `r > self.len`
-- `fn get<R>(self, r: R) -> HashVal` — \(O(1)\); The hash of a range of positions: `l..r`, `l..=r`, `..k`, `k..`, or a `Range<D>` when the hash was built over a `[D]T`.; traps: when the range reaches outside the hashed sequence
+- `fn get<D: Domain>(self, r: Range<D>) -> HashVal` — \(O(1)\); The hash of a range of positions: `l..r`, `l..=r`, `..k`, `k..`, or a `Range<D>` when the hash was built over a `[D]T`.; traps: when the range reaches outside the hashed sequence
 - `fn combine(self, a: HashVal, b: HashVal, b_len: Len) -> HashVal` — \(O(1)\) when `b_len <= len`, else \(O(\log b_len)\); The hash of `a`'s sequence followed by `b`'s, where `b` has length `b_len`: `a * base^b_len + b` per modulus.; traps: when `b_len < 0` or `b_len >= 2^31`
 - `fn lcp(self, a: Int, b: Int, of: ?RollingHash = None) -> Int` — \(O(\log n)\); The length of the longest common prefix of the suffixes at `a` and `b`, by binary search on hashes (so it can be wrong on a collision); `of: other` puts `b` in `other`, built with the same bases.; traps: when `a` is outside `0..=self.len`, `b` outside `0..=` the len of `of` (or `self`), or
 - `fn lcs(self, a: Int, b: Int) -> Int` — \(O(\log n)\); The length of the longest common suffix of the prefixes `s[..a]` and `s[..b]`, by binary search on hashes.; traps: when `a` or `b` is outside `0..=self.len`
@@ -88,7 +92,7 @@ Fields: `pre: List<(Int, Int)>`, `pow: List<(Int, Int)>`.
 
 \(O(R \cdot C)\) build, \(O(1)\) rectangle hash.
 
-Fields: `stride: Int`, `pre1: List<Int>`, `pre2: List<Int>`, `pow_r1: List<Int>`, `pow_c1: List<Int>`, `pow_r2: List<Int>`, `pow_c2: List<Int>`.
+Fields: `stride: Int`.
 
 - `fn new(code: (R, C) -> Int, bases: ?(Int, Int) = None) -> Hash2D<R, C>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\); A 2D polynomial prefix hash of the grid whose cell `(r, c)` has the token `code(r, c)`, for every `r` in `R` and `c` in `C`; call it as `Hash2D<R, C>(code)`.; traps: when a given base is outside `2..M`
 - `fn rect(self, rows: Range<R>, cols: Range<C>) -> HashVal` — \(O(1)\); The hash of the rectangle `rows` x `cols`; equal rectangles of equal shape hash equal.; traps: never (the ranges are typed by `R` and `C`)
@@ -107,7 +111,7 @@ Fields: `pre: List<U64>`, `pow: List<U64>`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of elements hashed.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when no elements are hashed.
 - `@get fn all(self) -> Hash61` — \(O(1)\); The hash of the whole sequence, `self.get(0..self.len)`.
-- `fn get<R>(self, r: R) -> Hash61` — \(O(1)\); The hash of a range of positions (`l..r`, `l..=r`, `..k`, `k..`, or a `Range<D>` when built over a `[D]T`); an empty range hashes to `Hash61(0)`.; traps: when the range reaches outside the hashed sequence
+- `fn get<D: Domain>(self, r: Range<D>) -> Hash61` — \(O(1)\); The hash of a range of positions (`l..r`, `l..=r`, `..k`, `k..`, or a `Range<D>` when built over a `[D]T`); an empty range hashes to `Hash61(0)`.; traps: when the range reaches outside the hashed sequence
 - `fn combine(self, a: Hash61, b: Hash61, b_len: Len) -> Hash61` — \(O(1)\) amortized (the power table grows past `len` on demand); The hash of `a`'s sequence followed by `b`'s, where `b` has length `b_len`: `a * base^b_len + b` modulo `2^61 - 1`.; traps: when `b_len < 0` or `b_len >= 2^31`
 - `fn push<T: Hashable>(mut self, x: T)` — \(O(1)\) amortized; Appends `x` to the end of the hashed sequence.
 - `fn pop(mut self)` — \(O(1)\); Removes the last element of the hashed sequence.; traps: when the hash is empty
@@ -243,8 +247,8 @@ Fields: `alpha: Count`, `stored: Trie<A>`, `added: AcBuckets<A>`, `removed: AcBu
 - `fn repeat(self: Str, n: Len) -> Str` — \(O(\lvert \mathit{self} \rvert \cdot n)\); `self` written `n` times in a row, as a new `Str`: `"0".repeat(4)` is `"0000"`.; traps: when `n < 0` or `n >= 2^31`
 - `fn starts_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P, at: Int = 0) -> Bool` — \(O(\min(\lvert \mathit{self} \rvert - \mathit{at}, \lvert \mathit{pat} \rvert))\); True when `pat` occurs in `self` starting at position `at` (default 0, so a prefix test): the `pat.len` elements of `self` from `at` equal those of `pat` in order, `false` when they run past the end.; traps: when `at` is outside `0..=self.len`
 - `fn ends_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P) -> Bool` — \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{pat} \rvert))\); True when `self` closes with `pat`: the last `pat.len` elements of `self` equal those of `pat` in order.
-- `fn search<S: Indexed<K, T>, K, T: Eq, P>(self: S, p: P) -> ?K` — \(O(\lvert \mathit{self} \rvert + \lvert p \rvert)\); The key where `p` first stands in `self`, or `None`.
-- `fn rsearch<S: Indexed<K, T>, K, T: Eq, P>(self: S, p: P) -> ?K` — \(O(\lvert \mathit{self} \rvert + \lvert p \rvert)\); The key where `p` last starts in `self`, or `None`.
+- `fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K` — \(O(\lvert \mathit{self} \rvert + \lvert p \rvert)\); The key where `p` first stands in `self`, or `None`.
+- `fn rsearch<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K` — \(O(\lvert \mathit{self} \rvert + \lvert p \rvert)\); The key where `p` last starts in `self`, or `None`.
 - `@get fn lower(self: Char) -> Char` — \(O(1)\); The lowercase letter of an ASCII capital; any other character is returned as it is.
 - `@get fn upper(self: Char) -> Char` — \(O(1)\); The capital of an ASCII lowercase letter; any other character is returned as it is.
 - `@get fn digit(self: Char) -> Int` — \(O(1)\); The value `0..=9` of an ASCII decimal digit: `'7'.digit` is `7`.; traps: when `self` is not in `'0'..='9'` (test with `is_digit` first)
