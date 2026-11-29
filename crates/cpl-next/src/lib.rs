@@ -568,6 +568,9 @@ pub(crate) fn compile(
             globals: &f.g.globals,
         };
         inst::add_events(&mut prog, &f.d, &f.d, &answers);
+        if !prog.errors.is_empty() {
+            return Err(link(&prog.errors));
+        }
     }
     let canon =
         inst::canonicalize(&mut prog, &cpl_next_own::expand_calls).map_err(|es| link(&es))?;

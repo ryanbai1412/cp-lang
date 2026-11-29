@@ -22,6 +22,7 @@ cpl-next-engine.workspace = true
 
 [dev-dependencies]
 cpl-json.workspace = true
+cpl-facade.workspace = true
 cpl-env.workspace = true
 cpl-judge.workspace = true
 cpl-conform.workspace = true

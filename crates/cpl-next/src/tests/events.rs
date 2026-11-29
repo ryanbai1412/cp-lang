@@ -221,3 +221,52 @@ return [n, p.x]\nbest = f(3, P(x: 4), true)\nprint(best.len)\n";
         "ev set best 1 2\nev enter f 3 P true\nev exit f 3 4\nev set best 3 4\n"
     );
 }
+
+/// An event shows a value whose type has a domain its fn neither declares nor reads: link hands
+/// `traced` the domain's size as it hands any call, so the size reaches it from the fn's caller,
+/// alike on the interpreter, the engine and the C++.
+#[test]
+fn an_event_shows_a_value_of_a_domain_its_fn_does_not_read() {
+    use cpl_next_ir::ir::EventKind;
+    let src = "fn keep<D>(a: [D]Int) -> Int = 7\nfn go(n: Int) -> Int:\n    domain V = 0..n\n    \
+let a: [V]Int = 2\n    keep(a)\nprint(go(3))\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    let shown = |o: &Outcome| -> Vec<String> {
+        (o.events.iter())
+            .map(|e| match &e.kind {
+                EventKind::Enter => format!("enter {:?}", e.vals),
+                EventKind::Exit => format!("exit {:?}", e.vals),
+                EventKind::Write { shown, .. } => format!("set {shown} {:?}", e.vals),
+            })
+            .collect()
+    };
+    let want = [
+        r#"enter ["3"]"#,
+        r#"enter ["2 2 2"]"#,
+        r#"exit ["7"]"#,
+        r#"exit ["7"]"#,
+    ];
+    for o in [raw(&c), c.run("")] {
+        assert_eq!(o.output, "7\n");
+        assert_eq!(shown(&o), want);
+    }
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "7\n");
+    assert_eq!(
+        String::from_utf8_lossy(&ran.stderr),
+        "ev enter go 3\nev enter keep 2 2 2\nev exit keep 7\nev exit go 7\n"
+    );
+}
