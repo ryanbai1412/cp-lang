@@ -3635,6 +3635,7 @@ traits/Index/Subset--nth.cp
 traits/Index/Subset--ord.cp
 traits/IndexGet/Array--at.cp
 traits/IndexGet/Col--at.cp
+traits/IndexGet/Deque--at.cp
 traits/IndexGet/HashMap--at.cp
 traits/IndexGet/Items--at.cp
 traits/IndexGet/List--at.cp
@@ -3653,10 +3654,12 @@ traits/IndexMut/Map--at.cp
 traits/IndexMut/Str--at.cp
 traits/IndexOp/Disjoint--at.cp
 traits/IndexOp/Disjoint--len.cp
+traits/IndexSet/Deque--set.cp
 traits/IndexSet/HashMap--set.cp
 traits/IndexSet/Map--set.cp
 traits/Indexed/Array--keys.cp
 traits/Indexed/Col--keys.cp
+traits/Indexed/Deque--keys.cp
 traits/Indexed/Items--keys.cp
 traits/Indexed/List--cut_after.cp
 traits/Indexed/List--cut_before.cp
@@ -3677,6 +3680,7 @@ traits/Into/Tuple3--into.cp
 traits/Into/Tuple4--into.cp
 traits/Keyed/Array--items.cp
 traits/Keyed/Col--items.cp
+traits/Keyed/Deque--items.cp
 traits/Keyed/Filtered--items.cp
 traits/Keyed/Items--items.cp
 traits/Keyed/Keys--items.cp
@@ -3691,6 +3695,8 @@ traits/Keyed/Row--items.cp
 traits/Keyed/Slice--items.cp
 traits/Keyed/Str--items.cp
 traits/Keyed/Zipped--items.cp
+traits/ListLiteral/Deque--push.cp
+traits/ListLiteral/Deque--with_room.cp
 traits/ListLiteral/List--push.cp
 traits/ListLiteral/List--with_room.cp
 traits/Matroid/ColorMatroid--can_add.cp
@@ -3756,6 +3762,7 @@ traits/Ordered/Cut--r.cp
 traits/Ordered/Cut--wrap.cp
 traits/Positional/Array--nth.cp
 traits/Positional/Col--nth.cp
+traits/Positional/Deque--nth.cp
 traits/Positional/List--nth.cp
 traits/Positional/Mapped--nth.cp
 traits/Positional/Range--nth.cp
