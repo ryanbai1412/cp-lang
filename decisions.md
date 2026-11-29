@@ -10278,7 +10278,21 @@ and C's seven Rev cases once the Rev commit lands.
 - **Reverse.** Drop `by_place` and keep the one pass's rows, with the whole-std prepare.
   Coordinator, 00:56 PST 11-29.
 
-## 737. (reserved, A: an impl assumes its struct's bounds)
+## 737. An impl's fns assume the bounds its struct puts on the parameters it passes on (check, 2026-11-29)
+
+- **Call.** In `impl Show for SegTree<D, T: Show, F>` over `struct SegTree<D: Positions, T, F>`,
+  the impl's fns assume `D: Positions` though the impl does not restate it, as the struct's own
+  methods do: a type is only ever `SegTree<X, ..>` with `X: Positions`, so the impl is never chosen
+  without it. A struct bound is assumed when the head passes the impl's parameter straight to the
+  struct's (`SegTree<D, ..>`), with the bound's own arguments read in the impl's parameters. Only
+  the impl's fns assume it; choosing the impl asks nothing more, since the head being a type already
+  met it. An impl that bounds the parameter by the same trait itself keeps only its own bound, so
+  restating `T: Add` is never two `Add` bounds that fit (E0701). (R08.1.13)
+- **Why.** Without it `D.at(i)` in the impl took `Domain.at` (`?D`) from the parameter's use as a
+  domain, not `Positions.at`, so std.segtree's `Show` was wrong-rejected and every program using a
+  `SegTree` with it; an impl that restates the bound says nothing the struct did not.
+- **To reverse.** Drop the struct-bound loop in `decls/trait_impl.rs`; each impl then restates its
+  struct's bounds.
 
 ## 738. A bare operator at a bound is its own item when it has an impl of the bound (check, 2026-11-29)
 

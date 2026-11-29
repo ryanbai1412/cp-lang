@@ -196,6 +196,12 @@ impl Ord for Frac:
   law or default writes `op(a, b)` for `Self.op(a, b)`, a parameter named
   `op` is still the parameter, and a module's `fn op` is hidden inside the
   trait (decision 684). (R08.1.12)
+- **An impl for a struct assumes the struct's bounds** on each parameter its
+  head passes straight on: `impl Show for Two<P>` over `struct Two<P: Pos>`
+  calls `P.at` in its fns with no bound of its own, as a struct-body method
+  does. Choosing the impl asks no more than the head, which already met them;
+  an impl that bounds the parameter by the same trait keeps only its own
+  bound (decision 737). (R08.1.13)
 
 `cmp(a, b)` is the three-way comparison of two `Ord` values, an
 `Ordering` (`Less`, `Equal`, `Greater`); `desc(x)` flips an order.

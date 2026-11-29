@@ -215,6 +215,20 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             fn_bounds.push((i, r));
         }
     }
+    // An impl is only ever of a type its struct admits, so its fns assume the struct's bounds
+    // on the parameters its head passes on, as the struct's own methods do, unless the impl
+    // bounds that parameter by the trait itself (R08.1.13).
+    if let Ty::Struct(s, args, sets) = &for_ {
+        let sub = Subst { tys: args, sets };
+        for (j, r) in &d.structs[*s].bounds {
+            if let Some(Ty::Param(i)) = args.get(*j) {
+                let args = r.args.iter().map(|t| sub.ty(t)).collect();
+                if !fn_bounds.iter().any(|(p, t)| p == i && t.tr == r.tr) {
+                    fn_bounds.push((*i, TraitRef { tr: r.tr, args }));
+                }
+            }
+        }
+    }
     let n_sets = cx.next_set.unwrap_or(0);
     // An impl the slice cannot build is said where a program reaches it: through its type when
     // that is a struct, else through its trait.

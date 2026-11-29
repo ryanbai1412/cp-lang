@@ -1257,6 +1257,8 @@ core-08/alias-bound-names-its-traits-assoc-type.cp
 core-08/alias-where-binds-its-parameter-from-the-arc.cp
 core-08/ambiguous-method.cp
 core-08/an-alias-answers-its-types-static-fns.cp
+core-08/an-impl-for-a-struct-assumes-its-bounds.cp
+core-08/an-impl-restating-its-structs-bound-keeps-one.cp
 core-08/an-omitted-default-takes-int-for-its-open-param.cp
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp
 core-08/assoc-bound-met-through-a-supertrait-bound.cp
