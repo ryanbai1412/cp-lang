@@ -1402,6 +1402,15 @@ def next_std_unchecked(root: Path) -> list[str]:
     return [f"{m}: {n.strip()} diagnostics" for m, n in rows if n.strip() != "0"]
 
 
+def next_unbuilt_refusals(root: Path) -> list[str]:
+    """Cases main judged wrong that cpl-next now refuses on an unbuilt slice (decision 718):
+    `refused-unbuilt.tsv` lists each with its owning lane, so a refusal moved from wrong.tsv is
+    still counted, shrink-only, until its slice is built and the case leaves the file."""
+    listed = root / NEXT_TESTS / "refused-unbuilt.tsv"
+    rows = [l.split("\t") for l in _lines(listed) if l.strip()] if listed.is_file() else []
+    return [f"{r[0]}: {r[1] if len(r) > 1 else '?'}" for r in rows]
+
+
 def next_std_quiet_errors(root: Path) -> list[str]:
     """Std check errors a program never says: an impl outside the program, reached through its
     trait, is checked quietly (check/lib.rs `reach`) and its errors deferred. `tests/std_quiet.rs`
@@ -2742,7 +2751,10 @@ def wrong_to_refused(root: Path, ref: str) -> list[str]:
     text = (root / "decisions.md").read_text(encoding="utf-8") if (root / "decisions.md").is_file() else ""
     # Only a numbered decision (`## N.`) names a case: a mention anywhere else is not a ruling.
     named = "".join(re.split(r"(?m)^(?=## \d+\.)", text)[1:]) if re.search(r"(?m)^## \d+\.", text) else ""
-    return sorted(c for c in was_wrong - now if c in cases and f"`{c}`" not in named)
+    # Or refused-unbuilt.tsv lists it with its owner, where next_unbuilt_refusals counts it.
+    unbuilt = {l.split("\t")[0].strip() for l in _lines(root / NEXT_TESTS / "refused-unbuilt.tsv") if l.strip()} \
+        if (root / NEXT_TESTS / "refused-unbuilt.tsv").is_file() else set()
+    return sorted(c for c in was_wrong - now if c in cases and f"`{c}`" not in named and c not in unbuilt)
 
 
 def regressed_named(root: Path, ref: str) -> set[str]:
@@ -5408,6 +5420,7 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "crates/cpl-next/tests/lowered.txt": ("next_lowered", "core", "deleted: programs.rs fails on any error only lowering finds"),
     "crates/cpl-next/tests/error-typed.txt": ("next_error_typed", "core", "deleted: the verifier refuses any instance holding an error type"),
     "crates/cpl-next/tests/std-unchecked.tsv": ("next_std_unchecked", "core", "deleted: std_modules.rs fails on any std module that does not compile"),
+    "crates/cpl-next/tests/refused-unbuilt.tsv": ("next_unbuilt_refusals", "core", "deleted: each case's slice is built, so it is wrong or passing again"),
     "crates/cpl-next/tests/std-quiet.tsv": ("next_std_quiet_errors", "core", "deleted: std_quiet.rs fails on any std error a program hides"),
     "crates/cpl-next/tests/wrong.tsv": ("next_wrong", "core", "deleted: programs.rs fails on any wrong case"),
     "crates/cpl-next/tests/masked.txt": ("next_masked", "core", "deleted: no refusal hides a verdict beside it"),
@@ -5660,6 +5673,7 @@ COUNTERS = {
     "next_old_parser_accepts_unruled": ("old-parser accepts citing no decision or not expecting E0503/E0504 (Core)", next_old_parser_accepts_unruled, True),
     "next_error_typed": ("programs cases linking an instance that holds an error type (Core)", next_error_typed, True),
     "next_std_unchecked": ("std modules the new pipeline does not compile, every fn checked (Core)", next_std_unchecked, True),
+    "next_unbuilt_refusals": ("cases main judged wrong that cpl-next refuses on an unbuilt slice, each with its owner (Core)", next_unbuilt_refusals, True),
     "next_std_quiet_errors": ("std check errors a program hides by checking library impls quietly (Core)", next_std_quiet_errors, True),
     "next_const_evaluators": ("new-pipeline files that evaluate a constant expression, the shared Consts evaluator among them (Core)", next_const_evaluators, True),
     "next_core_privilege": ("checks giving core's module powers no library has in the new pipeline (Core)", next_core_privilege, True),

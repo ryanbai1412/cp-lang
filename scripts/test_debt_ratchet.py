@@ -781,6 +781,14 @@ class DebtRatchetTest(unittest.TestCase):
             for check in (dr.unlaned, dr.skipped_ratchet):
                 self.assertEqual(check(root, base), [], check)
 
+    def test_an_unbuilt_refusal_is_counted_with_its_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            tests = root / dr.NEXT_TESTS
+            tests.mkdir(parents=True)
+            (tests / "refused-unbuilt.tsv").write_text("core-01/a.cp\tJ\tcheck: slice: x\n")
+            self.assertEqual(dr.next_unbuilt_refusals(root), ["core-01/a.cp: J"])
+
     def test_only_a_signoffs_row_gives_a_pushed_commit_its_lane(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
