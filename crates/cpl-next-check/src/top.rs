@@ -134,7 +134,7 @@ impl Cx<'_> {
             std::mem::replace(&mut self.b.module, k.module),
         );
         // Its own body: no reader's variables reach the const's type, nor its variables the reader.
-        let outer = self.b.open((self.tys.len(), self.sets.len()));
+        let outer = self.b.open();
         let errs = self.errors.len();
         let mut out = vec![TStmt::Item(k.item.clone())];
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
@@ -152,9 +152,6 @@ impl Cx<'_> {
         self.settle_records();
         self.unfixed_targs(errs);
         self.rejected_defaults();
-        let (tys, sets) = self.b.reopen_base(&outer);
-        super::unify::close(&mut self.closed.0, tys..self.tys.len());
-        super::unify::close(&mut self.closed.1, sets..self.sets.len());
         for text in self.foreign_text(&format!("const `{}`", k.name)) {
             self.errors.push(Msg::internal(text));
         }

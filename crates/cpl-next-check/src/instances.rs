@@ -318,7 +318,7 @@ impl Cx<'_> {
     /// `t` with each variable still open a fresh one of the body at hand.
     pub(super) fn fresh_open(&mut self, t: &Ty) -> Ty {
         match t {
-            Ty::Var(v) => match self.tys[*v].clone() {
+            Ty::Var(v) => match self.b.tys[*v].clone() {
                 Some(n) => self.fresh_open(&n),
                 None => self.new_ty(),
             },

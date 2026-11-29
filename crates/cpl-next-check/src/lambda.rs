@@ -45,7 +45,7 @@ impl<'a> Cx<'a> {
             match self.shallow_set(s) {
                 SetTy::Var(v) => {
                     self.own_set(v);
-                    if let super::SetVar::Root(ms) = &mut self.sets[v] {
+                    if let super::SetVar::Root(ms) = &mut self.b.sets[v] {
                         ms.push(m);
                     }
                 }
@@ -69,7 +69,7 @@ impl<'a> Cx<'a> {
             for (k, s) in sets.into_iter().enumerate() {
                 if let SetTy::Var(r) = self.shallow_set(&s) {
                     let was = std::mem::replace(
-                        &mut self.sets[r],
+                        &mut self.b.sets[r],
                         super::SetVar::Bound(SetTy::Global(g, k)),
                     );
                     if let super::SetVar::Root(ms) = was {
@@ -149,7 +149,7 @@ impl<'a> Cx<'a> {
         let SetTy::Var(i) = v else {
             return ms;
         };
-        self.sets[i] = super::SetVar::Root(ms);
+        self.b.sets[i] = super::SetVar::Root(ms);
         match self.zonk_set(&v) {
             SetTy::Closed(out) => out,
             _ => Vec::new(),

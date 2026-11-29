@@ -365,7 +365,7 @@ impl Cx<'_> {
         }
         for x in open.into_inner() {
             self.own_var(x);
-            self.tys[x] = Some(Ty::Error);
+            self.b.tys[x] = Some(Ty::Error);
         }
     }
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {

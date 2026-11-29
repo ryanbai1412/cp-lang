@@ -68,18 +68,16 @@ impl<'a> Cx<'a> {
         }
     }
     pub(super) fn new_ty(&mut self) -> Ty {
-        self.tys.push(None);
-        Ty::Var(self.tys.len() - 1)
+        Ty::Var(self.b.tys.push(None))
     }
     pub(super) fn new_set(&mut self) -> SetTy {
-        self.sets.push(SetVar::Root(Vec::new()));
-        SetTy::Var(self.sets.len() - 1)
+        SetTy::Var(self.b.sets.push(SetVar::Root(Vec::new())))
     }
     pub(super) fn root(&self, mut v: usize) -> usize {
-        if v < self.b.base.1 || in_closed(&self.closed.1, v) {
+        if self.b.sets.foreign(v) {
             self.read_foreign();
         }
-        while let SetVar::Link(n) = &self.sets[v] {
+        while let SetVar::Link(n) = &self.b.sets[v] {
             v = *n;
         }
         v
@@ -91,7 +89,7 @@ impl<'a> Cx<'a> {
                 self.note_read(*v);
             }
             let next = match &t {
-                Ty::Var(v) => match &self.tys[*v] {
+                Ty::Var(v) => match &self.b.tys[*v] {
                     Some(n) => n,
                     None => break t,
                 },
@@ -119,7 +117,7 @@ impl<'a> Cx<'a> {
         let mut t = t.clone();
         while let Ty::Var(v) = t {
             self.note_read(v);
-            match &self.tys[v] {
+            match &self.b.tys[v] {
                 Some(n) => t = n.clone(),
                 None => break,
             }
@@ -149,7 +147,7 @@ impl<'a> Cx<'a> {
     }
     /// Notes a read of type variable `v`: one of another body is counted (`next_foreign_reads`).
     fn note_read(&self, v: usize) {
-        if v < self.b.base.0 || in_closed(&self.closed.0, v) {
+        if self.b.tys.foreign(v) {
             self.read_foreign();
         }
     }
@@ -162,7 +160,7 @@ impl<'a> Cx<'a> {
         match s {
             SetTy::Var(v) => {
                 let r = self.root(*v);
-                match &self.sets[r] {
+                match &self.b.sets[r] {
                     SetVar::Bound(b) => b.clone(),
                     _ => SetTy::Var(r),
                 }
@@ -299,7 +297,7 @@ impl<'a> Cx<'a> {
         // A variable solved to a set that names it again is a cycle, like one met in its own closures.
         if let SetTy::Var(v) = s {
             let r = self.root(*v);
-            if let SetVar::Bound(b) = &self.sets[r] {
+            if let SetVar::Bound(b) = &self.b.sets[r] {
                 if self.zonking.borrow().contains(&r) {
                     self.cyclic.set(true);
                     return SetTy::Closed(Vec::new());
@@ -323,7 +321,7 @@ impl<'a> Cx<'a> {
                 let mut closures = Vec::new();
                 let mut subs = Vec::new();
                 while at < group.len() {
-                    if let SetVar::Root(ms) = &self.sets[group[at]] {
+                    if let SetVar::Root(ms) = &self.b.sets[group[at]] {
                         for m in ms {
                             match m {
                                 Member::Clo(c) => closures.push(c.clone()),
@@ -360,13 +358,13 @@ impl<'a> Cx<'a> {
     /// body checked to its end inside it, is another body's, which this body's check must not
     /// solve: each body is its own store (L2).
     pub(super) fn own_var(&mut self, x: usize) {
-        if x < self.b.base.0 || in_closed(&self.closed.0, x) {
+        if self.b.tys.foreign(x) {
             self.b.foreign += 1;
         }
     }
     /// `own_var` for set variable `x`.
     pub(super) fn own_set(&mut self, x: usize) {
-        if x < self.b.base.1 || in_closed(&self.closed.1, x) {
+        if self.b.sets.foreign(x) {
             self.b.foreign += 1;
         }
     }
@@ -378,8 +376,8 @@ impl<'a> Cx<'a> {
                     self.own_set(x);
                     self.own_set(y);
                     // Both are roots: `shallow_set` followed the links.
-                    let was = std::mem::replace(&mut self.sets[x], SetVar::Link(y));
-                    if let (SetVar::Root(ms), SetVar::Root(into)) = (was, &mut self.sets[y]) {
+                    let was = std::mem::replace(&mut self.b.sets[x], SetVar::Link(y));
+                    if let (SetVar::Root(ms), SetVar::Root(into)) = (was, &mut self.b.sets[y]) {
                         into.extend(ms);
                     }
                 }
@@ -387,25 +385,25 @@ impl<'a> Cx<'a> {
             }
             (SetTy::Var(x), other) | (other, SetTy::Var(x)) => {
                 // A variable with members cannot become someone else's set: the members would be lost.
-                let empty = matches!(&self.sets[x], SetVar::Root(ms) if ms.is_empty());
+                let empty = matches!(&self.b.sets[x], SetVar::Root(ms) if ms.is_empty());
                 if empty {
                     self.own_set(x);
-                    self.sets[x] = SetVar::Bound(other);
+                    self.b.sets[x] = SetVar::Bound(other);
                 } else if let (SetTy::Param(j), Some(g)) = (&other, self.b.decl) {
                     // The fn's own set parameter, which each call passes: the variable's members
                     // are what the fn adds to it.
                     let j = *j;
-                    let was = std::mem::replace(&mut self.sets[x], SetVar::Bound(other));
+                    let was = std::mem::replace(&mut self.b.sets[x], SetVar::Bound(other));
                     if let SetVar::Root(ms) = was {
                         self.param_add((g, j), ms);
                     }
                 } else if let SetTy::Global(g, k) = other {
                     // A global's own set: the variable's members are what the program puts in it.
-                    let was = std::mem::replace(&mut self.sets[x], SetVar::Bound(other));
+                    let was = std::mem::replace(&mut self.b.sets[x], SetVar::Bound(other));
                     if let SetVar::Root(ms) = was {
                         self.global_add((g, k), ms);
                     }
-                } else if let SetVar::Root(ms) = &mut self.sets[x] {
+                } else if let SetVar::Root(ms) = &mut self.b.sets[x] {
                     ms.push(Member::Sub(other));
                 }
                 true
@@ -460,7 +458,7 @@ impl<'a> Cx<'a> {
             // An unknown solved by the error node is that error: what it reaches says nothing more.
             (Ty::Var(x), Ty::Error) | (Ty::Error, Ty::Var(x)) => {
                 self.own_var(*x);
-                self.tys[*x] = Some(Ty::Error);
+                self.b.tys[*x] = Some(Ty::Error);
                 true
             }
             (Ty::Error, _) | (_, Ty::Error) => true,
@@ -469,7 +467,7 @@ impl<'a> Cx<'a> {
                 let ok = !self.occurs(*x, &b);
                 if ok {
                     self.own_var(*x);
-                    self.tys[*x] = Some(bv);
+                    self.b.tys[*x] = Some(bv);
                 }
                 ok
             }
@@ -477,7 +475,7 @@ impl<'a> Cx<'a> {
                 let ok = !self.occurs(*y, &a);
                 if ok {
                     self.own_var(*y);
-                    self.tys[*y] = Some(av);
+                    self.b.tys[*y] = Some(av);
                 }
                 ok
             }
@@ -1322,7 +1320,7 @@ impl<'a> Cx<'a> {
                 }
                 match self.shallow_set(set) {
                     SetTy::Var(v) => {
-                        if let SetVar::Root(ms) = &mut self.sets[v] {
+                        if let SetVar::Root(ms) = &mut self.b.sets[v] {
                             ms.push(Member::Clo((**c).clone()));
                         }
                     }
@@ -1372,7 +1370,7 @@ impl<'a> Cx<'a> {
                         e
                     }
                     (_, SetTy::Var(v)) => {
-                        if let SetVar::Root(ms) = &mut self.sets[*v] {
+                        if let SetVar::Root(ms) = &mut self.b.sets[*v] {
                             ms.push(Member::Sub(a.clone()));
                         }
                         TExpr {
@@ -1817,7 +1815,7 @@ pub(super) fn ret_cycles<K: Ord>(
 }
 
 /// Whether `x` is a variable of a body in `closed` (ordered, disjoint).
-fn in_closed(closed: &[std::ops::Range<usize>], x: usize) -> bool {
+pub(super) fn in_closed(closed: &[std::ops::Range<usize>], x: usize) -> bool {
     let k = closed.partition_point(|r| r.end <= x);
     closed.get(k).is_some_and(|r| r.contains(&x))
 }

@@ -578,8 +578,6 @@ struct Cx<'a> {
     /// What a constant expression's value is, worked out by the driver's evaluator.
     values: &'a dyn Consts,
     /// The loaded modules the spans index, offset by `item`.
-    tys: Vec<Option<Ty>>,
-    sets: Vec<SetVar>,
     /// Set variables being written out, to catch a set that contains itself.
     zonking: std::cell::RefCell<Vec<usize>>,
     cyclic: std::cell::Cell<bool>,
@@ -641,9 +639,6 @@ struct Cx<'a> {
     top_ranges: HashMap<cpl_next_ir::ids::SourceId, RangeInfo>,
     /// The fns whose `_` result is being fixed by checking their bodies, innermost last.
     ret_busy: Vec<FnId>,
-    /// The type and set variables of each body checked to its end, in order and disjoint: a
-    /// later check solving one of them changes a closed body's answer (`own_var`).
-    closed: (Vec<std::ops::Range<usize>>, Vec<std::ops::Range<usize>>),
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
     fns: HashMap<FnId, TypedFn>,
     /// Fns a reference reached, to be checked.
@@ -783,8 +778,9 @@ struct Body {
     rhs_extent: Option<Span>,
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
-    /// The first type and set variables this body made: those below are other bodies'.
-    base: (usize, usize),
+    /// This body's type and set variables.
+    tys: Vars<Option<Ty>>,
+    sets: Vars<SetVar>,
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,
     /// Reads of another body's variables, solved or not: what this body means then depends on
@@ -820,7 +816,8 @@ impl Body {
             assumed: Vec::new(),
             rhs_extent: None,
             frames: Vec::new(),
-            base: (0, 0),
+            tys: Vars::default(),
+            sets: Vars::default(),
             foreign: 0,
             foreign_reads: std::cell::Cell::new(0),
             records: Default::default(),
@@ -881,10 +878,72 @@ impl Body {
     }
 }
 
+/// One body's type or set variables. They are numbered from `base` on, after those of the
+/// body around it, so a number this body did not make is told apart: one below `base`, or
+/// one of a body checked to its end inside it (`closed`), is another body's.
+#[derive(Debug, Clone)]
+struct Vars<T> {
+    base: usize,
+    vars: Vec<T>,
+    closed: Vec<std::ops::Range<usize>>,
+}
+
+impl<T> Default for Vars<T> {
+    fn default() -> Self {
+        Vars {
+            base: 0,
+            vars: Vec::new(),
+            closed: Vec::new(),
+        }
+    }
+}
+
+impl<T> Vars<T> {
+    fn end(&self) -> usize {
+        self.base + self.vars.len()
+    }
+    fn push(&mut self, v: T) -> usize {
+        self.vars.push(v);
+        self.end() - 1
+    }
+    /// The store of a body opened inside this one.
+    fn after(&self) -> Vars<T> {
+        Vars {
+            base: self.end(),
+            ..Vars::default()
+        }
+    }
+    /// Whether `x` is another body's variable.
+    fn foreign(&self, x: usize) -> bool {
+        x < self.base || x >= self.end() || unify::in_closed(&self.closed, x)
+    }
+    /// Takes back the numbers of `inner`, a body opened inside this one and now checked to its end.
+    fn close(&mut self, inner: Vars<T>) {
+        debug_assert_eq!(inner.base, self.end());
+        let end = inner.end();
+        self.vars.extend(inner.vars);
+        unify::close(&mut self.closed, inner.base..end);
+    }
+}
+
+impl<T> std::ops::Index<usize> for Vars<T> {
+    type Output = T;
+    fn index(&self, x: usize) -> &T {
+        &self.vars[x - self.base]
+    }
+}
+
+impl<T> std::ops::IndexMut<usize> for Vars<T> {
+    fn index_mut(&mut self, x: usize) -> &mut T {
+        &mut self.vars[x - self.base]
+    }
+}
+
 /// What a body keeps of its own while another body is checked inside it: each body's
 /// variables start at its `base`, and what it left to decide at its close stays its own.
 struct Outer {
-    base: (usize, usize),
+    tys: Vars<Option<Ty>>,
+    sets: Vars<SetVar>,
     foreign: u32,
     foreign_reads: u32,
     adds: Adds,
@@ -900,10 +959,12 @@ struct Outer {
 }
 
 impl Body {
-    /// Opens a body inside this one, its variables from `base` on.
-    fn open(&mut self, base: (usize, usize)) -> Outer {
+    /// Opens a body inside this one, its variables numbered after this one's.
+    fn open(&mut self) -> Outer {
+        let (tys, sets) = (self.tys.after(), self.sets.after());
         Outer {
-            base: std::mem::replace(&mut self.base, base),
+            tys: std::mem::replace(&mut self.tys, tys),
+            sets: std::mem::replace(&mut self.sets, sets),
             foreign: std::mem::take(&mut self.foreign),
             foreign_reads: self.foreign_reads.replace(0),
             adds: std::mem::take(&mut self.adds),
@@ -918,13 +979,12 @@ impl Body {
             list_doms: std::mem::take(&mut self.list_doms),
         }
     }
-    /// The base of the body `open` opened, now closed; the body around it is back.
-    fn reopen_base(&mut self, o: &Outer) -> (usize, usize) {
-        std::mem::replace(&mut self.base, o.base)
-    }
     /// Gives the body around the closed one back what `open` kept.
     fn reopen(&mut self, o: Outer) {
-        self.base = o.base;
+        let tys = std::mem::replace(&mut self.tys, o.tys);
+        let sets = std::mem::replace(&mut self.sets, o.sets);
+        self.tys.close(tys);
+        self.sets.close(sets);
         self.foreign = o.foreign;
         self.foreign_reads.set(o.foreign_reads);
         (self.adds, self.records) = (o.adds, o.records);
@@ -1065,8 +1125,6 @@ impl<'a> Checker<'a> {
                 .map(|t| (t.item.clone(), t.name, t.id))
                 .collect(),
             dom_rows: Vec::new(),
-            tys: Vec::new(),
-            sets: Vec::new(),
             zonking: Default::default(),
             cyclic: Default::default(),
             early: Default::default(),
@@ -1091,7 +1149,6 @@ impl<'a> Checker<'a> {
             ranges: HashMap::new(),
             top_ranges: HashMap::new(),
             ret_busy: Vec::new(),
-            closed: (Vec::new(), Vec::new()),
             fns: HashMap::new(),
             reached: Vec::new(),
             through_trait: Vec::new(),
@@ -1957,7 +2014,7 @@ impl<'a> Cx<'a> {
             .collect()
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
-        let outer = self.b.open((self.tys.len(), self.sets.len()));
+        let outer = self.b.open();
         // An instance copy solves its own variables for what its caller left open, and the
         // caller takes the answer (`check_instance`): each body stays its own store.
         let mut inst = self.inst.take();
@@ -2172,9 +2229,6 @@ impl<'a> Cx<'a> {
         if let Some(done) = &self.inst {
             self.inst_done = done.iter().map(|t| self.concrete(t)).collect();
         }
-        let (tys, sets) = self.b.reopen_base(&outer);
-        unify::close(&mut self.closed.0, tys..self.tys.len());
-        unify::close(&mut self.closed.1, sets..self.sets.len());
         for text in self.foreign_text(&format!("`{}`", f.name)) {
             self.errors
                 .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
