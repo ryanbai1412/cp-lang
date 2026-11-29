@@ -406,3 +406,21 @@ patch_id = "94397ca302030acbd51ebc84b7992289b70d82d2"
 why = "wrong-reject E0203 → honest Domain.count slice refusal; shrinks with [K]-over-range build (R04b.1.5); net wrong -12 (6f0ee1a91); owner J; ids: core-04/array-ring-steps-wrap.cp, core-04/b1-rekey-generic-table.cp, core-04/b1-rekey-length-mismatch.cp, core-04/b1-rekey-list.cp, core-04/b5-z-function-keyed-slice.cp, core-04/e2-table-keyed-like-input.cp, core-04/prefix-and-z-function-over-domain-array-and-range.cp, core-04/prefix-function-keyed.cp, core-04/rekey-length-mismatch-traps.cp, core-04/rekey-onto-range.cp, core-04/z-function-of-slice-keyed-like-input-traps.cp"
 signed_by = "coordinator"
 signed_at = 2026-11-28T18:21:00-08:00
+
+[[raise]]
+counter = "next_std_unchecked"
+old = 25
+new = 33
+patch_id = "99f6207f0e0cee20f8be8c3e3304a41cfb2e99da"
+why = "exposed: std_modules panicked before counting (1761473d6); owner E, body-local alias / bound-domain gap"
+signed_by = "coordinator"
+signed_at = 2026-11-28T18:28:00-08:00
+
+[[raise]]
+counter = "next_std_eager_errors"
+old = 804
+new = 871
+patch_id = "99f6207f0e0cee20f8be8c3e3304a41cfb2e99da"
+why = "exposed: std_modules panicked before counting (1761473d6); owner E, body-local alias / bound-domain gap"
+signed_by = "coordinator"
+signed_at = 2026-11-28T18:28:00-08:00
