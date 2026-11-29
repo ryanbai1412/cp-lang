@@ -887,7 +887,7 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::Below => "((uint64_t)($0) < (uint64_t)($1))".into(),
         I::Not => "(!$0)".into(),
         I::CharOf => "cpl_char_of($0)".into(),
-        I::CodeOf => "((int64_t)($0).code)".into(),
+        I::CodeOf => "((int64_t)($0))".into(),
         I::RawEmpty | I::Unset => "$T{}".into(),
         I::RawNew => "cpl_raw_new($0, $1, $W)".into(),
         I::RawGet => "cpl_get($0, $1)".into(),

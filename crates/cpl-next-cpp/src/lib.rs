@@ -35,11 +35,9 @@ const GLUE_INCLUDES: &str = r#"#include <cstdint>
 #include <string>
 "#;
 
-/// The runtime's value types.
-const RUNTIME_TYPES: &str = r#"struct cpl_unit {};
-struct cpl_char { uint8_t code; };
-/// A Bool cell: `std::vector<bool>` packs bits, so its cells could not be lent as `bool&`.
-struct cpl_bool_cell {
+/// The runtime's value types: a Bool cell, as `std::vector<bool>` packs bits, so its cells
+/// could not be lent as `bool&`.
+const RUNTIME_TYPES: &str = r#"struct cpl_bool_cell {
     bool v;
     cpl_bool_cell(bool b = false) : v(b) {}
     operator bool&() { return v; }
@@ -131,18 +129,25 @@ fn runtime(limits: &Limits) -> String {
         refused.exit(),
         HostFailure::Overflow.exit()
     );
+    // `Unit` is laid out as nothing (`Shape::Zero`), as a struct with no parts is.
+    let unit = no_parts("cpl_unit");
     format!(
-        "{GLUE_INCLUDES}{RUNTIME_TYPES}{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
+        "{GLUE_INCLUDES}{unit}\n{RUNTIME_TYPES}{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
          {RUNTIME_STORAGE}{GLUE_INPUT}{RUNTIME_INPUT}{GLUE_THUNK}{RUNTIME_OUTPUT}"
     )
+}
+
+/// A struct with no parts: one laid out as a word or nothing (`Shape::Zero`).
+fn no_parts(n: &str) -> String {
+    format!("struct {n} {{ }};")
 }
 
 const RUNTIME_STORAGE: &str = r#"template <class T> static inline cpl_raw<T> cpl_raw_new(int64_t n, const T& fill, int64_t cell) {
     return cpl_raw<T>(cpl_storage_size(n, cell, CPL_MEMORY), fill);
 }
-static inline cpl_raw<cpl_char> cpl_raw_text(const char* s, size_t n) {
-    cpl_raw<cpl_char> r(n);
-    for (size_t i = 0; i < n; i++) r[i].code = (uint8_t)s[i];
+static inline cpl_raw<uint8_t> cpl_raw_text(const char* s, size_t n) {
+    cpl_raw<uint8_t> r(n);
+    for (size_t i = 0; i < n; i++) r[i] = (uint8_t)s[i];
     return r;
 }
 template <class T> static inline T cpl_get(const cpl_raw<T>& r, int64_t i) {
@@ -204,7 +209,7 @@ template <class T> struct cpl_body {
 /// The runtime's output.
 const RUNTIME_OUTPUT: &str = r#"// While an event shows a value, what is written goes to the event instead of stdout.
 static std::string* cpl_capture = nullptr;
-static inline cpl_unit cpl_out(const cpl_raw<cpl_char>& r, int64_t n) { size_t k = (size_t)(n < 0 ? 0 : n < (int64_t)r.size() ? n : (int64_t)r.size()); if (cpl_capture) cpl_capture->append((const char*)r.data(), k); else fwrite(r.data(), 1, k, stdout); return {}; }
+static inline cpl_unit cpl_out(const cpl_raw<uint8_t>& r, int64_t n) { size_t k = (size_t)(n < 0 ? 0 : n < (int64_t)r.size() ? n : (int64_t)r.size()); if (cpl_capture) cpl_capture->append((const char*)r.data(), k); else fwrite(r.data(), 1, k, stdout); return {}; }
 "#;
 
 /// What `break`, `continue` and `return` mean at a point in the output.
@@ -358,7 +363,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
                 put_line!(s, "struct {n} {{ {} }};", fs.join(" "));
             }
             // A struct, closure or fn value laid out as a word or nothing has no parts.
-            Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "struct {n} {{ }};"),
+            Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "{}", no_parts(&n)),
         }
     }
     e.lays = lays;
@@ -547,7 +552,7 @@ impl Emit<'_> {
                 "int64_t".to_string()
             }
             CTy::Bool => "bool".to_string(),
-            CTy::Char => "cpl_char".to_string(),
+            CTy::Char => "uint8_t".to_string(),
             CTy::U64 => "uint64_t".to_string(),
             CTy::I128 => "__int128".to_string(),
             CTy::F64 => "double".to_string(),
@@ -1075,6 +1080,7 @@ mod tests {
             RUNTIME_OUTPUT,
         ]
         .concat()
+            + &no_parts("cpl_unit")
             + &ops::cpp_runtime()
             + &ops::cpp_rand();
         // A runtime line defines the first `cpl_` name of a `static`, `struct` or noreturn head.
@@ -1108,6 +1114,28 @@ mod tests {
                     assert!(
                         GLUE.contains(&n.as_str()) || table.contains(&n),
                         "GLUE line {k} names {n}, not GLUE's: {line}"
+                    );
+                }
+            }
+        }
+        // Nor does GLUE name an op: no `cpl_` name any op of `ops.rs` is spelt with.
+        let kinds = [
+            ops::Operand::Int,
+            ops::Operand::U64,
+            ops::Operand::I128,
+            ops::Operand::F64,
+            ops::Operand::Bool,
+            ops::Operand::Char,
+            ops::Operand::Other,
+        ];
+        let glue = names(&GLUE_TEXT.concat());
+        for &(name, i) in ops::INTRINSICS {
+            let Some(op) = i.op() else { continue };
+            for k in kinds {
+                for n in names(&ops::cpp_text(op, k)) {
+                    assert!(
+                        !glue.contains(&n),
+                        "GLUE names {n}, which op {name} is spelt with"
                     );
                 }
             }

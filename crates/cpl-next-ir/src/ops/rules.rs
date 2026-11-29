@@ -119,7 +119,7 @@ kernels! {
         "return a <= 1 ? 1 : (int64_t)1 << (64 - __builtin_clzll((uint64_t)(a - 1)));"
     cell(i: i64, len: i64) -> usize { debug_assert!(i < len); Ok(i as usize) } "return (size_t)i;"
     int_of(u: u64) -> i64 { Ok(u as i64) } "return (int64_t)u;"
-    char_of(x: i64) -> u8 { Ok(x as u8) } "return cpl_char{(uint8_t)x};"
+    char_of(x: i64) -> u8 { Ok(x as u8) } "return (uint8_t)x;"
     size(n: i64, cell: i64, memory: i64) -> usize { let _ = (cell, memory); Ok(n as usize) } "return (size_t)n;"
     pass(ok: bool) -> Unit { let _ = ok; Ok(()) } "return {};"
     // The `F64` fns are the C library's in both languages: Rust's `f64` methods call it too.
@@ -349,7 +349,7 @@ const CTYS: [(&str, &str); 10] = [
     ("f64", "double"),
     ("i128", "__int128"),
     ("u64", "uint64_t"),
-    ("u8", "cpl_char"),
+    ("u8", "uint8_t"),
     ("usize", "size_t"),
     ("bool", "bool"),
     ("Unit", "cpl_unit"),
