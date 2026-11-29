@@ -215,6 +215,7 @@ core-01/var-needs-initializer.cp
 core-01/while-let-tuple-pattern.cp
 core-01/while-test-checks-each-round.cp
 core-01/while-true-break-in-the-middle.cp
+core-02/a-result-hole-filled-by-a-body-domain-held-only-as-values-is-fresh.cp
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp
 core-02/a-variant-value-is-not-in-the-design.cp
 core-02/alias-cycle-is-an-error.cp

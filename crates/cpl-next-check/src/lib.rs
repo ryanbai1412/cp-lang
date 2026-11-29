@@ -651,6 +651,8 @@ struct Cx<'a> {
     /// A body domain and the result's `domain C` it was returned as, which it then stands for;
     /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).
     fresh_eq: Vec<(DomId, DomId)>,
+    /// The result domains a body made for a `_` it fills with a domain it declares (R02.9.3).
+    hole_doms: HashSet<DomId>,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
     as_body: std::cell::RefCell<AsBody>,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
@@ -714,6 +716,8 @@ struct Body {
     types: HashMap<Sym, Ty>,
     /// The domains declared in the blocks being checked, innermost last (R02.9.2).
     block_doms: Vec<DomId>,
+    /// The variables standing for the result's `_`s, which the body fixes (R02.9.3).
+    holes: Vec<usize>,
     /// The domains a binding owns, by the binding and the path to each in its value: `t`'s
     /// `Pre`, or `r`'s `tree.Pre` (R02.9.1).
     owned: HashMap<(VarRef, Vec<String>), DomId>,
@@ -851,6 +855,7 @@ impl Body {
             doms,
             types: HashMap::new(),
             block_doms: Vec::new(),
+            holes: Vec::new(),
             owned: HashMap::new(),
             memo_clears: HashMap::new(),
             decl: None,
@@ -1101,6 +1106,7 @@ impl<'a> Checker<'a> {
             added: Default::default(),
             domains: Domains::default(),
             fresh_eq: Vec::new(),
+            hole_doms: HashSet::new(),
             as_body: Default::default(),
             none_lets: HashSet::new(),
             ranges: Vec::new(),
@@ -2039,7 +2045,9 @@ impl<'a> Cx<'a> {
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
         let ret = (self.found_ret.get(&id).cloned()).unwrap_or_else(|| assume(&d.f(id).ret));
         let holes = self.facts.ret_hole(id) && !unify::ground(&ret);
+        let opened = self.tys.len();
         let ret = if holes { self.open_holes(&ret) } else { ret };
+        self.b.holes = (opened..self.tys.len()).collect();
         self.b.ret = map_slots(&ret, &|k| SetTy::Param(n + k));
         let ret = self.b.ret.clone();
         // A fn refused as declared (a decorator the slice lacks) is that refusal, and one rejected

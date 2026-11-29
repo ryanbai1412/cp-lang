@@ -769,7 +769,7 @@ impl Cx<'_> {
         let sd = self.items.s(*s);
         for (k, a) in ts.iter().enumerate() {
             match self.shallow(a) {
-                Ty::Dom(c) if !sd.record && self.doms.fresh_dom(&c) => {
+                Ty::Dom(c) if !sd.record && self.is_fresh(&c) => {
                     out.push((c, [path, &sd.generics[k..=k]].concat()));
                 }
                 a if sd.record => {
@@ -854,7 +854,7 @@ impl Cx<'_> {
         let r = self.range_struct()?;
         match self.shallow(t) {
             Ty::Struct(s, ts, _) if s == r && ts.len() == 1 => match self.shallow(&ts[0]) {
-                Ty::Dom(c) if self.doms.fresh_dom(&c) => Some(c),
+                Ty::Dom(c) if self.is_fresh(&c) => Some(c),
                 _ => None,
             },
             _ => None,
