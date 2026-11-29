@@ -744,12 +744,16 @@ impl<'a> Cx<'a> {
     fn method_bounds(&mut self, tr: TraitId, m: FnId, tys: &[Ty], span: Span) {
         let sub = Subst { tys, sets: &[] };
         let own = |i: usize, r: &decls::TraitRef| i == 0 && r.tr == tr;
-        for (i, r) in (self.items.f(m).bounds.iter()).filter(|(i, r)| !own(*i, r)) {
+        let fd = self.items.f(m);
+        let stated = (fd.bounds.iter()).filter(|(i, r)| !own(*i, r));
+        let all = (stated.map(|b| (b, Origin::Bound)))
+            .chain(fd.implied.iter().map(|b| (b, Origin::Implied)));
+        for ((i, r), why) in all {
             let r = decls::TraitRef {
                 tr: r.tr,
                 args: r.args.iter().map(|a| sub.ty(a)).collect(),
             };
-            (self.b.obligations).push((tys[*i].clone(), r, self.b.item.at(span), Origin::Bound));
+            (self.b.obligations).push((tys[*i].clone(), r, self.b.item.at(span), why));
         }
     }
     /// A call of trait `tr`'s fn `m` without `self`, its impl chosen by `self_ty`.

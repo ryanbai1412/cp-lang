@@ -15,14 +15,13 @@ impl Cx<'_> {
             tys: &f.targs,
             sets: &f.sets,
         };
-        for (i, r) in &fd.bounds {
+        let stated = fd.bounds.iter().map(|b| (b, Origin::Bound));
+        for ((i, r), why) in stated.chain(fd.implied.iter().map(|b| (b, Origin::Implied))) {
             let r = TraitRef {
                 tr: r.tr,
                 args: r.args.iter().map(|a| sub.ty(a)).collect(),
             };
-            self.b
-                .obligations
-                .push((f.targs[*i].clone(), r, self.b.item.at(span), Origin::Bound));
+            (self.b.obligations).push((f.targs[*i].clone(), r, self.b.item.at(span), why));
         }
     }
     /// Meets each bound whose type is known by now; `last` drops those never known.
@@ -89,6 +88,9 @@ impl Cx<'_> {
                 }
                 let open = t.clone();
                 let t = self.zonk(&t);
+                if why == Origin::Implied && matches!(t, Ty::Param(_)) {
+                    continue;
+                }
                 if partial {
                     let Some((k, _)) = self.head_impl(&t, &r) else {
                         self.b.obligations.push((t, r, span, why));
@@ -688,7 +690,8 @@ impl Cx<'_> {
         let Some(decl) = self.b.decl else {
             return Vec::new();
         };
-        let mut traits: Vec<TraitRef> = (self.items.f(decl).bounds.iter())
+        let fd = self.items.f(decl);
+        let mut traits: Vec<TraitRef> = (fd.bounds.iter().chain(&fd.implied))
             .filter(|(pi, _)| *pi == i)
             .map(|(_, r)| r.clone())
             .collect();

@@ -271,7 +271,14 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     d.traits[id].defaults = defaults;
     d.traits[id].wheres = wheres;
     let assoc_bounds = (assoc_bounds.into_iter())
-        .map(|(p, r)| (p, d.with_defaults(r, &Ty::Param(p))))
+        .map(|(p, r)| {
+            // Defaults fill the bound's parameters; its associated types are the chosen type's.
+            let t = &d.traits[r.tr];
+            let n = r.args.len().max(t.defaults.len() - t.assoc.len());
+            let mut r = d.with_defaults(r, &Ty::Param(p));
+            r.args.truncate(n);
+            (p, r)
+        })
         .collect();
     // A supertrait is in the trait's own parameters, without `Self`.
     let supers = (supers.into_iter())

@@ -2627,6 +2627,71 @@ for x in d.rev: print(x)
 """
 out = "4\n1\n3"
 
+[case."IndexGet/Deque/at"]
+code = """
+use std.deque.{Deque}
+let d = Deque.of([3, 1, 4])
+print(d[1])
+"""
+out = "1"
+
+[case."IndexSet/Deque/set"]
+code = """
+use std.deque.{Deque}
+var d = Deque.of([3, 1, 4])
+d[1] = 9
+print(d[1], d.len)
+"""
+out = "9 3"
+
+[case."Indexed/Deque/keys"]
+code = """
+use std.deque.{Deque}
+let d = Deque.of([3, 1, 4])
+print(d.keys.len, d.keys.nth(2))
+"""
+out = "3 2"
+
+[case."Keyed/Deque/items"]
+code = """
+use std.deque.{Deque}
+let d = Deque.of([3, 1, 4])
+for (k, x) in d.items: print(k, x)
+"""
+out = "0 3\n1 1\n2 4"
+
+[case."Positional/Deque/nth"]
+code = """
+use std.deque.{Deque}
+let d = Deque.of([3, 1, 4])
+print(d.nth(2))
+"""
+out = "4"
+
+[case."ListLiteral/Deque/with_room"]
+code = """
+use std.deque.{Deque}
+use std.literal.{ListLiteral}
+fn mk<A: ListLiteral<Int>>() -> A = A.with_room(3)
+let d: Deque<Int> = mk()
+print(d.len)
+"""
+out = "0"
+
+[case."ListLiteral/Deque/push"]
+code = """
+use std.deque.{Deque}
+use std.literal.{ListLiteral}
+fn mk<A: ListLiteral<Int>>() -> A:
+    var a = A.with_room(0)
+    a.push(4)
+    a.push(5)
+    a
+let d: Deque<Int> = mk()
+print(d.len, d[1])
+"""
+out = "2 5"
+
 [case."Show/PArena/show"]
 code = """
 use std.persistent.{PArena}

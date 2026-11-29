@@ -8,7 +8,7 @@
 use crate::decls::Role;
 use crate::diag::Msg;
 use cpl_diag::Span;
-use cpl_next_db::db::Db;
+use cpl_next_db::db::{Db, DbError, Query};
 use cpl_next_db::items::{self as queries, ItemAt, ItemOf, ModuleFile, Parse, Source, SOURCE_EXT};
 use cpl_next_ir::ids::FileId;
 use cpl_next_ir::ids::{ItemId, SourceId};
@@ -87,6 +87,37 @@ struct Parsed {
     inline: Vec<(String, String, Arc<Items>)>,
 }
 
+/// A module's parse is made from its name and text alone, so two with both equal are equal.
+impl PartialEq for Parsed {
+    fn eq(&self, o: &Self) -> bool {
+        self.text.name == o.text.name && self.text.text == o.text.text
+    }
+}
+
+impl Eq for Parsed {}
+
+/// `std_parsed(module)`: std's module `module` read and parsed from the `Source` of its
+/// `std_file`, so an edit to one std module parses only that one again.
+pub struct StdParsed;
+impl Query for StdParsed {
+    type Key = String;
+    type Value = StdModule;
+    const NAME: &'static str = "std_parsed";
+    fn compute(db: &Db, name: &String) -> Result<StdModule, DbError> {
+        let p = match db.input::<Source>(&std_file(name)) {
+            Ok(Some(_)) => Parsed::read(db, std_file(name), name)
+                .unwrap_or_else(|| Parsed::empty(name, Default::default())),
+            Ok(None) => Parsed::empty(name, Default::default()),
+            Err(e) => Parsed::empty(name, (vec![Msg::internal(e.to_string())], vec![])),
+        };
+        Ok(StdModule(Arc::new(p)))
+    }
+}
+
+/// One std module as `std_parsed` reads it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct StdModule(Arc<Parsed>);
+
 impl Parsed {
     fn module(&self) -> Module {
         Module {
@@ -145,7 +176,7 @@ impl Parsed {
 /// one `Std`, and places its own modules after `Std::end`.
 pub struct Std {
     /// The core first, then std's modules by name.
-    modules: Vec<Parsed>,
+    modules: Vec<Arc<Parsed>>,
     index: HashMap<String, usize>,
     decls: crate::decls::Prepared,
     /// Each prelude name and the module it is from.
@@ -173,31 +204,24 @@ impl Std {
         Std::from_db(db, &texts.into_iter().map(|(n, _)| n).collect::<Vec<_>>())
     }
 
-    /// Std's modules `names`, the core first, each read from the `Source` of its `std_file`
-    /// in `db`. Every text is read on this thread, so a query computing a std depends on each.
+    /// Std's modules `names`, the core first, each its `std_parsed` in `db`. Every module is
+    /// read again on this thread, so a query computing a std depends on each.
     pub fn from_db(db: &Db, names: &[String]) -> Std {
-        let read: Vec<_> = (names.iter())
-            .map(|n| (n.clone(), db.input::<Source>(&std_file(n))))
-            .collect();
-        // Each module is read alone, so they are parsed side by side.
-        let modules: Vec<Parsed> = std::thread::scope(|scope| {
-            let parsing: Vec<_> = read
-                .into_iter()
-                .map(|(name, got)| {
-                    scope.spawn(move || match got {
-                        Ok(Some(_)) => Parsed::read(db, std_file(&name), &name)
-                            .unwrap_or_else(|| Parsed::empty(&name, Default::default())),
-                        Ok(None) => Parsed::empty(&name, Default::default()),
-                        Err(e) => {
-                            Parsed::empty(&name, (vec![Msg::internal(e.to_string())], vec![]))
-                        }
-                    })
-                })
-                .collect();
-            (parsing.into_iter())
-                .map(|p| p.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
-                .collect()
+        // Each module is parsed alone, so they are parsed side by side first.
+        std::thread::scope(|scope| {
+            for n in names {
+                scope.spawn(move || db.get::<StdParsed>(n));
+            }
         });
+        let modules: Vec<Arc<Parsed>> = (names.iter())
+            .map(|n| match db.get::<StdParsed>(n) {
+                Ok(StdModule(p)) => p,
+                Err(e) => Arc::new(Parsed::empty(
+                    n,
+                    (vec![Msg::internal(e.to_string())], vec![]),
+                )),
+            })
+            .collect();
         let index = (modules.iter().enumerate())
             .map(|(i, p)| (p.text.name.clone(), i))
             .collect::<HashMap<_, _>>();
@@ -215,7 +239,7 @@ impl Std {
                 }
             }
         }
-        let decls = crate::decls::prepare(&modules.iter().map(Parsed::module).collect::<Vec<_>>());
+        let decls = crate::decls::prepare(&modules.iter().map(|p| p.module()).collect::<Vec<_>>());
         let prelude_module = marked(Role::Prelude).map(|i| modules[i].text.name.clone());
         Std {
             modules,
@@ -232,7 +256,7 @@ impl Std {
     /// This std with its declarations' keys interned in reverse (`prepare_renumbered`).
     pub fn renumbered() -> Std {
         let mut std = Std::read();
-        let mods: Vec<_> = std.modules.iter().map(Parsed::module).collect();
+        let mods: Vec<_> = std.modules.iter().map(|p| p.module()).collect();
         std.decls = crate::decls::prepare_renumbered(&mods);
         std
     }
@@ -665,7 +689,7 @@ pub fn load(db: &Db, std: &Std, root: &FileId) -> Loaded {
         });
     }
     let mut texts: Vec<Text> = std.modules.iter().map(|p| p.text.clone()).collect();
-    let mut modules: Vec<Module> = std.modules.iter().map(Parsed::module).collect();
+    let mut modules: Vec<Module> = std.modules.iter().map(|p| p.module()).collect();
     let mut seen = vec![false; modules.len()];
     if let Some(c) = std.core {
         seen[c] = true;

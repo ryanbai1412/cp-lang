@@ -20,6 +20,12 @@ while read -r _ local_sha remote_ref remote_sha; do
     [ "$remote_ref" = refs/heads/lane-j-check ] && to_lane=1 && lane_tip=$remote_sha
 done
 
+# A red main tip's cases (the `main-red` issue, scripts/main_red.py) before this push's own
+# gates, so a lane doesn't take main's red for its change's.
+if [ "$to_main" = 1 ] && [ -f scripts/main_red.py ] && command -v uv >/dev/null 2>&1; then
+    uv run --quiet python scripts/main_red.py --notice >&2
+fi
+
 # 1. Merge conflict markers anywhere in tracked files.
 markers=$(git grep -nE '^(<{7}|>{7}|\|{7})( |$)' -- ':!*.png' ':!*.gz' || [ $? = 1 ])
 [ -z "$markers" ] || fail "merge conflict markers found in repository:
@@ -141,6 +147,13 @@ fi
 # `--no-verify` skips both hooks, so CI's ratchet part holds every main tip to it too.
 if [ -f scripts/debt-ratchet.py ] && command -v uv >/dev/null 2>&1; then
     uv run --quiet python scripts/debt-ratchet.py --check || fail "debt-ratchet --check failed (above); fix it before pushing"
+    # A baseline that reaches 0 here is held there by a HARD_ZERO entry, and that entry's tests run.
+    zeroed="$(uv run --quiet python scripts/debt-ratchet.py --zeroed origin/main)" ||
+        fail "a baseline moved to 0 without a HARD_ZERO entry: $zeroed"
+    if [ -n "$zeroed" ]; then
+        uv run --quiet python -m unittest -q scripts/test_debt_ratchet.py ||
+            fail "test_debt_ratchet failed after $zeroed moved to 0"
+    fi
 fi
 
 [ -z "$lane_base" ] || python3 scripts/check_cache.py lane-pass save "$pass_dir" "$lane_base"

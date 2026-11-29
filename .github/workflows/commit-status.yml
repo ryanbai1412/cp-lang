@@ -11,6 +11,7 @@ permissions:
   contents: read
   statuses: write
   actions: read
+  issues: write
 jobs:
   mark:
     if: >-
@@ -37,3 +38,6 @@ jobs:
               --jq "[.workflow_runs[] | select(.id < $RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\"))][0].head_sha // empty")
           uv run --quiet python scripts/commit_status.py --run "$RUN_ID" --conclusion "$CONCLUSION" \
               --head "$HEAD" ${prev:+--prev "$prev"} --url "$URL" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Close the main-red issue on a green tip
+        if: env.CONCLUSION == 'success'
+        run: uv run --quiet python scripts/main_red.py --green --sha "$HEAD" --url "$URL"

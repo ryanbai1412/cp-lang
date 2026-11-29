@@ -783,7 +783,9 @@ pub(super) fn supertraits_unmet(
             let met = match t {
                 // A parameter has it by its bound, or by a blanket impl its bounds meet.
                 Ty::Param(i) => {
-                    let has = |tr: TraitId| im.bounds.iter().any(|(j, r)| j == i && r.tr == tr);
+                    let has = |tr: TraitId| {
+                        (im.bounds.iter()).any(|(j, r)| j == i && implies(impls.items, r.tr, tr))
+                    };
                     has(ab.tr)
                         || (impls
                             .ranked_impls(ab.tr)
@@ -816,6 +818,10 @@ pub(super) fn supertraits_unmet(
         }
     }
     out
+}
+/// Whether a bound of trait `a` gives trait `b`: it is `b`, or one of its supertraits gives it.
+fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {
+    a == b || (items.t(a).supers.iter()).any(|s| implies(items, s.tr, b))
 }
 /// Whether one type could fit both impl headers. A bare parameter and a written type don't: the
 /// impl for the written type is more specific and is the one chosen (R08.1.2).

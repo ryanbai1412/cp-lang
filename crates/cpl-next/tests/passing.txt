@@ -581,6 +581,7 @@ core-04/list-literal-cell-outside-param-range-traps.cp
 core-04/list-literal-for-narrow-param.cp
 core-04/list-literal-of-element-type-fills.cp
 core-04/list-literal-short-for-named-domain-rejected.cp
+core-04/list-literal-sizes-a-generic-domain.cp
 core-04/list-of-slice-old-key-traps.cp
 core-04/list-receiver-meets-an-array-self.cp
 core-04/literal-outside-domain.cp
@@ -1191,6 +1192,7 @@ core-07/zip-domain-mismatch.cp
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp
 core-07/zip-pairs-by-walk.cp
 core-07/zip-takes-a-rev.cp
+core-08/a-bound-test-else-branch-sees-no-bound.cp
 core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp
 core-08/a-closure-wrapped-twice-is-two-instances.cp
 core-08/a-fn-item-passes-for-its-own-type-of.cp
@@ -1204,11 +1206,16 @@ core-08/a-type-is-not-a-value-argument.cp
 core-08/a-type-name-answers-its-static-trait-fns.cp
 core-08/a-value-argument-is-a-constant.cp
 core-08/a-variant-named-like-a-trait-does-not-hide-it.cp
+core-08/alias-bound-names-its-traits-assoc-type.cp
+core-08/alias-where-binds-its-parameter-from-the-arc.cp
 core-08/ambiguous-method.cp
 core-08/an-alias-answers-its-types-static-fns.cp
 core-08/an-omitted-default-takes-int-for-its-open-param.cp
+core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp
+core-08/assoc-bound-met-through-a-supertrait-bound.cp
 core-08/assoc-default-bound-met-through-its-default.cp
 core-08/assoc-default-names-trait-param.cp
+core-08/assoc-names-an-impl-param-from-the-trait-arg.cp
 core-08/assoc-projects-through-a-domain-blanket-impl.cp
 core-08/assoc-type-bound-and-alias-where.cp
 core-08/associated-type-default-and-override.cp
@@ -1243,6 +1250,7 @@ core-08/derived-structural.cp
 core-08/domain-kind-param.cp
 core-08/duplicate-impl.cp
 core-08/explicit-conversion.cp
+core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp
 core-08/f64-operators-are-trait-impls.cp
 core-08/field-trait-struct-opt-in.cp
 core-08/field-trait.cp
@@ -1716,6 +1724,7 @@ diagnostics/two-expressions.cp
 diagnostics/type-of-a-closure-is-not-a-fn-item.cp
 diagnostics/type-of-an-unknown-name.cp
 diagnostics/unknown-type.cp
+lib-ops-ranges/fenwick-range-is-fold.cp
 lints/by-twin.cp
 lints/dimension-suffixed-prefix.cp
 lints/getter-view-reads-without-parens.cp
@@ -2712,7 +2721,21 @@ std-dsu/rollback-array-undo-nothing.cp
 std-dsu/roots-groups.cp
 std-dsu/size.cp
 std-dsu/unite.cp
+std-fenwick/fenwick-empty-domain-sums-zero.cp
+std-fenwick/fenwick-first-ge-whole-sum.cp
+std-fenwick/fenwick-kth-at-and-past-total.cp
 std-fenwick/fenwick-kth-zero-traps.cp
+std-fenwick/fenwick2d-range-type-arguments.cp
+std-fenwick/sparse-add-x-between-registered-traps.cp
+std-fenwick/sparse-add-x-past-every-registered-traps.cp
+std-fenwick/sparse-add-y-between-registered-traps.cp
+std-fenwick/sparse-add-y-past-every-registered-traps.cp
+std-fenwick/sparsefenwick2d-add-1.cp
+std-fenwick/sparsefenwick2d-add_point-1.cp
+std-fenwick/sparsefenwick2d-build-1.cp
+std-fenwick/sparsefenwick2d-corner-1.cp
+std-fenwick/sparsefenwick2d-corner-2.cp
+std-fenwick/sparsefenwick2d-new-1.cp
 std-flow/cancel-cycles-negative-cycle.cp
 std-flow/cancel-cycles-no-negative-cycle.cp
 std-flow/matching-big.cp
@@ -3040,6 +3063,8 @@ std-models/contains.cp
 std-models/deque.cp
 std-models/domain-try-nth.cp
 std-models/dyn-bitset.cp
+std-models/fenwick-variants.cp
+std-models/fenwick.cp
 std-models/flatmap.cp
 std-models/flush.cp
 std-models/folds.cp
@@ -3083,7 +3108,9 @@ std-ntt/fwht-and-sos-take-a-mask-table.cp
 std-ntt/fwht-length-one.cp
 std-ntt/index-op-is-chosen-by-the-op-type.cp
 std-ntt/ntt.cp
+std-ntt/sos-empty-traps.cp
 std-ntt/sos-length-one.cp
+std-ntt/sos-not-power-of-two-traps.cp
 std-opt/a-niche-packed-field-lends-to-a-read-only-param.cp
 std-opt/is-none-or-skips-the-predicate-on-none.cp
 std-opt/is-some-and-skips-the-predicate-on-none.cp
@@ -3628,6 +3655,7 @@ traits/Index/Subset--nth.cp
 traits/Index/Subset--ord.cp
 traits/IndexGet/Array--at.cp
 traits/IndexGet/Col--at.cp
+traits/IndexGet/Deque--at.cp
 traits/IndexGet/HashMap--at.cp
 traits/IndexGet/Items--at.cp
 traits/IndexGet/List--at.cp
@@ -3646,10 +3674,12 @@ traits/IndexMut/Map--at.cp
 traits/IndexMut/Str--at.cp
 traits/IndexOp/Disjoint--at.cp
 traits/IndexOp/Disjoint--len.cp
+traits/IndexSet/Deque--set.cp
 traits/IndexSet/HashMap--set.cp
 traits/IndexSet/Map--set.cp
 traits/Indexed/Array--keys.cp
 traits/Indexed/Col--keys.cp
+traits/Indexed/Deque--keys.cp
 traits/Indexed/Items--keys.cp
 traits/Indexed/List--cut_after.cp
 traits/Indexed/List--cut_before.cp
@@ -3670,6 +3700,7 @@ traits/Into/Tuple3--into.cp
 traits/Into/Tuple4--into.cp
 traits/Keyed/Array--items.cp
 traits/Keyed/Col--items.cp
+traits/Keyed/Deque--items.cp
 traits/Keyed/Filtered--items.cp
 traits/Keyed/Items--items.cp
 traits/Keyed/Keys--items.cp
@@ -3684,6 +3715,8 @@ traits/Keyed/Row--items.cp
 traits/Keyed/Slice--items.cp
 traits/Keyed/Str--items.cp
 traits/Keyed/Zipped--items.cp
+traits/ListLiteral/Deque--push.cp
+traits/ListLiteral/Deque--with_room.cp
 traits/ListLiteral/List--push.cp
 traits/ListLiteral/List--with_room.cp
 traits/Matroid/ColorMatroid--can_add.cp
@@ -3749,6 +3782,7 @@ traits/Ordered/Cut--r.cp
 traits/Ordered/Cut--wrap.cp
 traits/Positional/Array--nth.cp
 traits/Positional/Col--nth.cp
+traits/Positional/Deque--nth.cp
 traits/Positional/List--nth.cp
 traits/Positional/Mapped--nth.cp
 traits/Positional/Range--nth.cp
@@ -3849,8 +3883,11 @@ traits/Show/DisjointSparseTable--show.cp
 traits/Show/Dsu--show.cp
 traits/Show/DsuNode--show.cp
 traits/Show/DsuOf--show.cp
+traits/Show/DualFenwick--show.cp
 traits/Show/DynBitset--show.cp
 traits/Show/ErasableHeap--show.cp
+traits/Show/Fenwick--show.cp
+traits/Show/Fenwick2D--show.cp
 traits/Show/Filtered--show.cp
 traits/Show/FlatMap--show.cp
 traits/Show/ForestSeq--show.cp
@@ -3909,6 +3946,7 @@ traits/Show/Slice--show.cp
 traits/Show/SortedBag--show.cp
 traits/Show/SortedMap--show.cp
 traits/Show/SortedSet--show.cp
+traits/Show/SparseFenwick2D--show.cp
 traits/Show/SparseIntervalSet--show.cp
 traits/Show/SparseSet--show.cp
 traits/Show/SparseTable--show.cp
@@ -3931,6 +3969,7 @@ traits/Show/Tuple8--show.cp
 traits/Show/Tuple9--show.cp
 traits/Show/Window--show.cp
 traits/Show/XorBasis--show.cp
+traits/Show/XorFenwick--show.cp
 traits/Show/XorTrie--show.cp
 traits/Sized/Array--len.cp
 traits/Sized/Col--len.cp

@@ -1760,7 +1760,7 @@ pub(super) fn only_in_result(
     let mut grew = true;
     while grew {
         grew = false;
-        for (j, b) in &fd.bounds {
+        for (j, b) in fd.bounds.iter().chain(&fd.implied) {
             if given.contains(j) {
                 let n = given.len();
                 (b.args.iter()).for_each(|t| cpl_next_ir::ty::params_in(t, &mut given));

@@ -8,19 +8,25 @@ impl Cx<'_> {
     /// with a `@from_op` fn: its trait's fn item. Wanted as a fn, or by an open type nothing
     /// bounds (R08.2.11), it stays the lambda it is written as.
     pub(super) fn op_item(&mut self, op: BinOp, want: Option<&Ty>, span: Span) -> Option<TExpr> {
+        let m = (self.syms.get(&op.to_string())).and_then(|op| self.rows.binary_operator(op))?;
+        let f = self.fnref(m, Vec::new(), Vec::new());
+        let item = Ty::Clo(Box::new(CloRef::Item(f.clone())));
         let open = match want.map(|w| self.shallow(w)) {
-            // Where a bound is met by a fn type and no `@from_op` struct, the operator is the fn
-            // it is written as, typed by that impl as a lambda is (R08.1.9).
+            // Where a bound is met by a fn type and neither the operator's own item
+            // (`impl Op for type_of(+)`) nor a `@from_op` struct, the operator is the fn it is
+            // written as, typed by that impl as a lambda is (R08.1.9).
             Some(Ty::Var(v)) => {
-                self.obliged(v) && (self.op_struct_meets(v) || self.fn_impl(v, 2).is_none())
+                self.obliged(v)
+                    && (self.bounds_on(v).iter().any(|tr| self.has_impl(&item, *tr))
+                        || self.op_struct_meets(v)
+                        || self.fn_impl(v, 2).is_none())
             }
             Some(Ty::Struct(s, ..)) => self.op_struct_fn(s).is_some(),
             _ => false,
         };
-        let m = (self.syms.get(&op.to_string()))
-            .and_then(|op| self.rows.binary_operator(op))
-            .filter(|_| open)?;
-        let f = self.fnref(m, Vec::new(), Vec::new());
+        if !open {
+            return None;
+        }
         Some(TExpr {
             kind: TK::FnItem(f.clone()),
             ty: Ty::Clo(Box::new(CloRef::Item(f))),

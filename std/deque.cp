@@ -4,7 +4,8 @@
 //! example: `var q: Deque<Int> = Deque(); q.push(2); q.push_front(1); q.pop_front() == Some(1) and q.len == 1`
 
 use std.range.{Len}
-use std.seq.{each, Bidir, Seq}
+use std.literal.{ListLiteral}
+use std.seq.{each, Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
 
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
@@ -565,6 +566,31 @@ impl Bidir<T> for Deque<T>:
     fn iter_rev(self) -> yields T:
         for x in self.each_rev(): yield x
 
+/// `[a, b]` where a `Deque` is wanted: the front is `a` (R01.8.8).
+impl<T> ListLiteral<T> for Deque<T>:
+    fn with_room(k: Int) -> Deque<T>:
+        var q = Deque<T>.new()
+        q.reserve(k)
+        q
+
+    fn push(mut self, x: T):
+        self.push(x)
+
+/// `q[i]` reads the `i`-th element from the front and `q[i] = x` writes it, in \(O(1)\)
+/// (R12.4.5).
+impl<T> Positional<T> for Deque<T>:
+    fn nth(self, k: Int) -> T = self.get(k)
+impl<T> IndexGet<Int, T> for Deque<T>:
+    fn at(self, i: Int) -> T = self.get(i)
+impl<T> Keyed<Int, T> for Deque<T>:
+    fn items(self) -> yields (Int, T):
+        for i in 0..n: yield (i, self.get(i))
+impl<T> Indexed<Int, T> for Deque<T>:
+    @get fn keys(self) -> Range<Int> = 0..self.len
+impl<T> IndexSet<Int, T> for Deque<T>:
+    fn set(mut self, k: Int, v: T):
+        self.set(k, v)
+
 impl Seq<T> for LinkedList<T>:
     fn iter(self) -> yields T:
         for x in self.each(): yield x
@@ -602,6 +628,13 @@ fn a_deque_matches_a_list():
     for x in [10, 20, 30]: q.push(x)
     var moved = q.take()
     assert q.is_empty and moved.len == 3 and moved.pop_front() == 10 and moved.pop() == 30
+
+@test
+fn a_deque_literal_is_front_to_back_and_indexed():
+    var q: Deque<Int> = [1, 2, 3]
+    q.push_front(0)
+    q[3] = 9
+    assert q.to_list() == [0, 1, 2, 9] and q[1] == 1 and q.keys == 0..4
 
 @test
 fn a_deque_as_a_bfs_queue():

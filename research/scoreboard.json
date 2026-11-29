@@ -6978,7 +6978,7 @@
         "variant/cf2180b": "pass",
         "variant/cf2180c": "pass",
         "variant/cf2180d": "pass",
-        "variant/cf2180f1": "error",
+        "variant/cf2180f1": "pass",
         "variant/cf2180g": "pass",
         "variant/cf2183b": "pass",
         "variant/cf2183d1": "pass",
@@ -7084,10 +7084,9 @@
       "causes": [
         {
           "cause": "error: the interpreter timed out after 20s",
-          "count": 2,
+          "count": 1,
           "examples": [
-            "variant/cf2062h",
-            "variant/cf2180f1"
+            "variant/cf2062h"
           ]
         },
         {
@@ -7122,11 +7121,10 @@
       ],
       "counts": {
         "cxx_err": 1,
-        "error": 1,
-        "pass": 2628,
+        "pass": 2629,
         "skip": 3
       },
-      "passed": 2628,
+      "passed": 2629,
       "total": 2633
     },
     "docs": {

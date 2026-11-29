@@ -7,7 +7,7 @@ use std.rand.{Rng}
 use std.range.{ends}
 use std.seq.{each, Seq}
 
-impl<D, T> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
+impl<D: Ordered, T> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
     /// Every maximal run with its value.
     ///
     /// cost: \(O(1)\) per run
@@ -25,7 +25,7 @@ impl<D, T> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
 /// `new` is \(O(1)\); `from` is \(O(D.count)\); `at`, `run_at`, and `assign_point` are
 /// \(O(\log \mathit{runs})\); `assign` is amortized \(O((1 + \mathit{overwritten}) \log \mathit{runs})\);
 /// `each` is \(O(\mathit{runs})\); `runs` is \(O(1)\).
-pub struct IntervalMap<D, T>:
+pub struct IntervalMap<D: Ordered, T>:
     segs: Map<Int, (hi: Int, val: T)>
 
     /// A map that gives every position of `D` the value `init`: one run, or None when `D` is empty.
@@ -163,7 +163,7 @@ pub struct IntervalMap<D, T>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `D`
     /// example: `var m = IntervalMap.from([1, 2]); m.assign_point(0, 5) == 1 and m.get(0) == 5`
-    pub fn assign_point(mut self, i: D, val: T) -> T:
+    pub fn assign_point(mut self, i: D, val: T) -> T where T: Eq:
         var old: ?T = None
         fn record(_: Range<D>, v: T): old = v
         self.assign(i.l..i.r, val, on_old: record)
@@ -175,7 +175,7 @@ pub struct IntervalMap<D, T>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `D`
     /// example: `var m = IntervalMap.from([1, 1]); m.set(1, 3); m.runs == 2`
-    pub fn set(mut self, i: D, val: T):
+    pub fn set(mut self, i: D, val: T) where T: Eq:
         self.assign(i.l..i.r, val)
 
     /// Every run overlapping `r`, clipped to `r`, with its value. Clipping can make the first and
@@ -226,7 +226,7 @@ pub struct IntervalMap<D, T>:
             pos = seg.hi
         None
 
-impl<D> Seq<Range<D>> for IntervalSet<D>:
+impl<D: Ordered> Seq<Range<D>> for IntervalSet<D>:
     /// Every maximal run.
     ///
     /// cost: \(O(1)\) per run
@@ -239,7 +239,7 @@ impl<D> Seq<Range<D>> for IntervalSet<D>:
 
 /// Dynamic union of disjoint maximal half-open intervals over domain `D` (KACTL
 /// `IntervalContainer`). Maintains total `covered` length in \(O(1)\). \(O(\mathit{runs})\) space.
-pub struct IntervalSet<D>:
+pub struct IntervalSet<D: Ordered>:
     segs: Map<Int, Int>
     var total: Int
 
@@ -366,7 +366,7 @@ pub struct IntervalSet<D>:
     @get pub fn runs(self) -> Int:
         segs.len
 
-impl<D: Domain> Contains<D> for IntervalSet<D>:
+impl<D: Ordered> Contains<D> for IntervalSet<D>:
     /// Whether position `i` is in the set.
     ///
     /// cost: \(O(\log \mathit{runs})\)
@@ -633,7 +633,7 @@ pub struct SparseIntervalMap<T>:
     /// traps: when a non-empty `r` reaches outside `lo..hi`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.assign(5..7, 1); m.runs == 3`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); var old: List<Int> = []; m.assign(4..6, 2, on_old: (_, v) => old.push(v)); old == [1, 0]`
-    pub fn assign(mut self, r: Range<Int>, val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()):
+    pub fn assign(mut self, r: Range<Int>, val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()) where T: Eq:
         let (a, b) = (Int(r.start), Int(r.start) + r.len)
         if a >= b: return
         assert lo <= a and b <= hi, "`assign` range outside the map"
@@ -657,7 +657,7 @@ pub struct SparseIntervalMap<T>:
     /// empty: `var m = SparseIntervalMap(0, 10, 0); m.update(4..4, v => v + 1); m.runs == 1 and m.get(4) == 0`
     /// traps: when a non-empty `r` reaches outside `lo..hi`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.update(0..4, v => v + 1); m.get(0) == 1 and m.get(3) == 2 and m.get(4) == 1`
-    pub fn update(mut self, r: Range<Int>, f: T -> T):
+    pub fn update(mut self, r: Range<Int>, f: T -> T) where T: Eq:
         let (a, b) = (Int(r.start), Int(r.start) + r.len)
         if a >= b: return
         assert lo <= a and b <= hi, "`update` range outside the map"
@@ -710,7 +710,7 @@ impl Show for SparseIntervalMap<T: Show>:
             out += "{run.range.l}..{run.range.r}={run.val}"
         out
 
-impl Show for IntervalMap<D, T: Show>:
+impl Show for IntervalMap<D: Ordered, T: Show>:
     /// Each run as `range: value`, comma-separated, in key order; `empty` for an empty `D`.
     ///
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); "{m}" == "0..1: 0, 1..3: 7, 3..5: 0"`
@@ -721,7 +721,7 @@ impl Show for IntervalMap<D, T: Show>:
             out += "{run.range.start}..{run.range.end}: {run.val}"
         if out.is_empty: "empty" else: out
 
-impl Show for IntervalSet<D>:
+impl Show for IntervalSet<D: Ordered>:
     /// Its runs in key order, comma-separated; `empty` when nothing is covered.
     ///
     /// example: `var s = IntervalSet<0..10>(); s.add(1..3); s.add(5..7); "{s}" == "1..3, 5..7"`

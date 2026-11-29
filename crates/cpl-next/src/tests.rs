@@ -537,13 +537,27 @@ fn a_proof_past_the_provers_steps_keeps_its_check() {
 
 /// A diagnostic's span is in the user's file, past the modules placed before it.
 /// Link stops at an instantiation that does not end, leaving a partial program; ownership
-/// walks none of it, so link's error is the program's one diagnostic.
+/// walks none of it, so link's error is the program's one diagnostic. Growth through a
+/// trait's fn is the one check's R08.2.10 edges do not follow yet (decision 722).
 #[test]
 fn an_instantiation_that_does_not_end_is_links_one_error() {
+    let src = "trait Foo:\n    fn f(self) -> Int\nstruct Box<T>:\n    v: T\n\
+               fn go<T: Foo>(x: T) -> Int = x.f()\nimpl Foo for Box<T>:\n    \
+               fn f(self) -> Int = go(Box(v: self))\nimpl Foo for Int:\n    \
+               fn f(self) -> Int = self\nprint(go(Box(v: 1)))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].starts_with("link: program:5:1: E0319"), "{ds:#?}");
+}
+
+/// A fn passing itself a closure that holds its own function argument grows without end:
+/// check's R08.2.10 edges find it before link instantiates anything (decision 722).
+#[test]
+fn a_closure_wrapped_on_every_call_is_checks_one_error() {
     let src = include_str!("../tests/programs/t05_recursive_closure.cp");
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
     assert_eq!(ds.len(), 1, "{ds:#?}");
-    assert!(ds[0].contains("instantiation does not end"), "{ds:#?}");
+    assert!(ds[0].starts_with("check: program:12:5: E0319"), "{ds:#?}");
 }
 
 #[test]

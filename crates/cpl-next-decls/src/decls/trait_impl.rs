@@ -205,7 +205,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     }
     // A range type is a domain with an order (R04.2.31), so `Self` in a `_..=_` impl's fns
     // meets `Domain` and `Ordered`; the impl itself is not bound by them.
-    let mut fn_bounds: Vec<_> = implied.into_iter().chain(ibounds.iter().cloned()).collect();
+    let mut fn_bounds = ibounds.clone();
     if let Some(i) = range_param {
         for tr in [d.roles.domain, d.roles.order].into_iter().flatten() {
             let r = TraitRef {
@@ -412,6 +412,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         let fid = add_fn(d, mid, item.clone(), m, within);
         // The impl's parameters come first in each method's, with its bounds.
         d.fns[fid].bounds.extend(fn_bounds.iter().cloned());
+        d.fns[fid].implied.extend(implied.iter().cloned());
         methods.insert(m.name, fid);
     }
     let code = cpl_diag::codes::MISSING_IMPL;

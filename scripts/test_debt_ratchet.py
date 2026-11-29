@@ -335,6 +335,19 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-ir/src/msg.rs: link's Inputs reaches "
                                                          "Msg via Inputs -> Checked -> Msg"])
 
+    def test_link_reads_check_takes_no_associated_type_for_a_type(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-link/Cargo.toml", "[dependencies]\ncpl-next-decls = { path = \"x\" }\n")
+            self._write(root, "crates/cpl-next-link/src/lib.rs", "pub struct Inputs {\n    pub v: Value,\n}\n")
+            self._write(root, "crates/cpl-next-decls/src/q.rs",
+                        "pub enum Value {\n    A,\n}\nimpl Query for Q {\n    type Value = Msg;\n}\n"
+                        "pub struct Msg(u8);\n")
+            self.assertEqual(dr.link_reads_check(root), [])
+            self._write(root, "crates/cpl-next-decls/src/q.rs", "pub type Value = Msg;\npub struct Msg(u8);\n")
+            self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-decls/src/q.rs: link's Inputs reaches "
+                                                         "Msg via Inputs -> Value -> Msg"])
+
     def test_next_iteration_caps_counts_numeric_consts_in_link_and_own(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -3499,6 +3512,22 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next-decls/src/lib.rs:3",
                 "crates/cpl-next-decls/src/lib.rs:4"])
 
+    def test_std_whole_inputs_count_places_holding_all_of_std(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-decls/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                "fn a(db: &Db) -> Std { Std::from_db(db, &[]) }\n"
+                "fn b(std: &Std) {}\n"
+                "type V = Shared<Std>;\n"
+                "// Std::read() in a comment\n"
+                "fn c(s: &Stdout) {}\n")
+            self.assertEqual(dr.next_std_whole_inputs(root), [
+                "crates/cpl-next-decls/src/lib.rs:1",
+                "crates/cpl-next-decls/src/lib.rs:2",
+                "crates/cpl-next-decls/src/lib.rs:3"])
+
     def test_foreign_binds_count_cases_the_checker_says_solved_another_bodys_variables(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -3978,6 +4007,19 @@ class CppRuntimeLinesTest(unittest.TestCase):
                 '// r"not a raw string\nconst H: &str = r"int f();";\n'
                 '#[cfg(test)]\nmod tests {\n    const T: &str = r"x\n    y";\n}\n')
             self.assertEqual(dr.next_cpp_runtime_lines(root), ["crates/cpl-next-syntax/src/lexer.rs:2"])
+
+
+class ZeroedBaselinesTest(unittest.TestCase):
+    def test_a_baseline_reaching_zero_needs_a_hard_zero_entry(self):
+        held, loose = sorted(dr.HARD_ZERO)[0], next(n for n in dr.COUNTERS if n not in dr.HARD_ZERO)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "scripts/debt-ratchet.json").write_text(json.dumps({held: 0, loose: 0, "x": 0}))
+            with mock.patch.object(dr, "_baseline_at", lambda _r, _b, n: {held: 3, loose: 2}.get(n)):
+                self.assertEqual(dr.zeroed_baselines(root, "base"), (sorted([held, loose]), [loose]))
+            with mock.patch.object(dr, "_baseline_at", lambda _r, _b, n: 0):
+                self.assertEqual(dr.zeroed_baselines(root, "base"), ([], []))
 
 
 if __name__ == "__main__":
