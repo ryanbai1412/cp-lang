@@ -1836,10 +1836,8 @@ fn compact_locals(f: &mut Func<CTy>) {
         return;
     }
     let mut to = vec![0; used.len()];
-    let mut n = 0;
-    for (i, _) in used.iter().enumerate().filter(|(_, u)| **u) {
+    for (n, (i, _)) in used.iter().enumerate().filter(|(_, u)| **u).enumerate() {
         to[i] = n;
-        n += 1;
     }
     cpl_next_ir::ir::visit_places(&mut f.body, &mut |p| {
         if let Place::Local(l) = p.root_mut() {
