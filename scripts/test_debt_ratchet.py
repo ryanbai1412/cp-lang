@@ -3697,6 +3697,19 @@ class DebtRatchetTest(unittest.TestCase):
                 "cpl-facade Session::pub fn b(&self)", "cpl-facade Session::pub fn d(&self) -> u8",
                 "cpl-next Session::pub fn d(&self) -> u16", "crates/cpl-next/src/facade.rs:8"])
 
+    def test_next_inner_facade_items(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "crates/cpl-next/src/facade.rs",
+                        "pub struct Snapshot(u8);\nimpl Snapshot {\n    pub fn new() -> Self {\n    fn own(&self) {\n}\n")
+            self._write(root, "crates/cpl-next/src/cli.rs", "use crate::facade::Snapshot;\n")
+            self._write(root, "crates/cpl-next/tests/a.rs", "use cpl_next::facade::{Session};\n")
+            self._write(root, "crates/cpl-facade/src/lib.rs", "use cpl_next::facade::Snapshot;\n")
+            self._write(root, "crates/cpl-next/src/other.rs", "// a facade:: word in prose\n")
+            self.assertEqual(dr.next_inner_facade_items(root), [
+                "crates/cpl-next/src/facade.rs:1", "crates/cpl-next/src/facade.rs:3",
+                "crates/cpl-next/src/cli.rs imports it", "crates/cpl-next/tests/a.rs imports it"])
+
     def test_lent_outside_own_and_asks_refused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

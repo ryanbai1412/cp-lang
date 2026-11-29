@@ -3664,5 +3664,6 @@
     "spec/conformance/core-02/tuple-literal-keeps-a-local-two-items-read.cp: explain lists 2, the C++ makes 13",
     "spec/conformance/std-models/poly-algebra.cp: explain lists 9, the C++ makes 18",
     "spec/conformance/std-poly/subproduct-gcd-compose-inv-match-brute.cp: explain lists 5, the C++ makes 14"
-  ]
+  ],
+  "next_inner_facade_items": 57
 }

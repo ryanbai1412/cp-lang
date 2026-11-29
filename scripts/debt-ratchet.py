@@ -3016,6 +3016,27 @@ def next_facade_split(root: Path) -> list[str]:
     return out
 
 
+def next_inner_facade_items(root: Path) -> list[str]:
+    """One facade (audit 03:00, coordinator 04:22 11-29): `cpl` -> cpl-facade -> cpl-next, with
+    no tools API inside cpl-next. Each `pub` item of cpl-next's own facade
+    (`crates/cpl-next/src/facade.rs`), and each file outside cpl-facade that imports it. Hard
+    zero when the file is deleted with the move of its last user onto cpl-facade."""
+    path = root / "crates/cpl-next/src/facade.rs"
+    out = []
+    if path.is_file():
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.match(r"\s*pub (fn|struct|enum|type|trait|const|static|mod|use)\b", line):
+                out.append(f"crates/cpl-next/src/facade.rs:{n}")
+    uses = re.compile(r"\bcpl_next::facade\b|\b(crate|super)::facade\b")
+    for rs in sorted((root / "crates").glob("*/**/*.rs")):
+        rel = rs.relative_to(root).as_posix()
+        if rel.startswith("crates/cpl-facade/") or rel == "crates/cpl-next/src/facade.rs":
+            continue
+        if uses.search(rs.read_text(encoding="utf-8")):
+            out.append(f"{rel} imports it")
+    return out
+
+
 def facade_disagreements(root: Path) -> list[str]:
     """Answers the two facades give differently on a spec conformance case, by case and query,
     where cpl-next is the one off the case's expected answer, or the case does not decide
@@ -6294,6 +6315,8 @@ COUNTERS = {
     "next_asks_refused": ("conformance cases refused for a header the new harness does not judge (Core)", next_asks_refused, True),
     "next_layer_foreign_deps": ("compiler layer crates depending on a tool or build crate (Core)", next_layer_foreign_deps, True),
     "next_facade_split": ("facade queries the two facades do not share, and second Session/Snapshot types (Core)", next_facade_split, True),
+    "next_inner_facade_items": ("pub items of cpl-next's own facade and the files outside cpl-facade importing it (Core; target 0)",
+                                next_inner_facade_items, True),
     "facade_disagreements": ("facade query answers cpl-next gives off-spec or undecided where cpl-facade differs (Core)", facade_disagreements, True),
     "next_run_api_unbuilt": ("contract 0/7/8 run and event members with no cpl-next counterpart (Core)", next_run_api_unbuilt, True),
     "old_parser_lines": ("code lines of the old parser `cpl-syntax/src/parser*`, deleted when the lossless tree's parser lands (Core; target 0)",

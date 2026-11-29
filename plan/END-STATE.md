@@ -98,6 +98,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_harness_refusals` | 4 |
 | `next_hidden_const_evaluators` | 2 |
 | `next_impl_solvers` | 1 |
+| `next_inner_facade_items` | 57 |
 | `next_iteration_caps` | 1 |
 | `next_late_rejects` | 65 |
 | `next_library_gates` | 8 |
