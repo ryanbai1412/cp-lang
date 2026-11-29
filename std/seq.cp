@@ -127,17 +127,6 @@ pub fn filter<S: Seq<T>, T>(self: S, p: T -> Bool) -> Filtered<S, T> = Filtered(
 /// example: `domain V = 1..=3; let a: [V]Int = [4, 5, 6]; a.map(x => -x)[V(2)] == -5`
 pub fn map<S: Seq<T>, T, U>(self: S, f: T -> U) -> Mapped<S, T, U> = Mapped(self, f)
 
-/// \(O(1)\). A view walking `self` backwards. Keys survive: `.items` and `.keys` give source keys,
-/// only the walk order changes, so `a.rev[i]` is a compile error and `a.rev.nth(0)` is the last
-/// element (decision 496).
-///
-/// cost: \(O(1)\)
-/// empty: `let a: List<Int> = []; a.rev.collect() == []`
-/// order: reverse source order, source keys
-/// traps: never
-/// example: `[1, 2, 3].rev.collect() == [3, 2, 1]`
-@get pub fn rev<S: Bidir>(self: S) -> Rev<S> = Rev(self)
-
 /// \(O(1)\). A view of `(key, element)` pairs with the source's own keys.
 ///
 /// cost: \(O(1)\)
@@ -1302,6 +1291,29 @@ pub trait Seq<T>:
     @lint(index_only_loop, from: "for i in 0..self.len:\n    b", to: "for x in self:\n    b", reads: "self[i] -> x", each: "x in self", holes: "b")
     @lint(index_only_loop, from: "for i in self.indices:\n    b", to: "for x in self:\n    b", reads: "self[i] -> x", each: "x in self", holes: "b")
     fn iter(self) -> yields T
+    /// What `take` and `drop` return: a lazy `Clipped` walk, unless the type gives an \(O(1)\)
+    /// view (`Slice` on an `Indexed`, a range again on a range) (R07.7.3).
+    type Taken = Clipped<Self, T>
+    /// The first `min(k, len)` elements: an \(O(1)\) view on an `Indexed`, otherwise a walk that
+    /// pulls at most `k` elements from `self` (R07.7.3).
+    ///
+    /// cost: \(O(1)\) to make
+    /// empty: `let a: List<Int> = []; a.take(2).collect() == []`
+    /// order: keeps the keys of `self`
+    /// traps: when `k < 0` or `k >= 2^31`
+    /// example: `[1, 2, 3].take(5).collect() == [1, 2, 3]`
+    fn take(self, k: Len) -> Self.Taken = Clipped(self, 0, Some(k))
+    /// Without its first `min(k, len)` elements: an \(O(1)\) view on an `Indexed`, otherwise a
+    /// walk that skips `k` (R07.7.3). Consuming a view from the front is `w = w.drop(1)`.
+    ///
+    /// cost: \(O(1)\) to make
+    /// empty: `let a: List<Int> = []; a.drop(1).collect() == []`
+    /// order: keeps the keys of `self`
+    /// traps: when `k < 0` or `k >= 2^31`
+    /// example: `[1, 2, 3].drop(1).collect() == [2, 3]`
+    @lint(interval_dp_by_length, from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l, r] = step", to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step", holes: "n, dp, step")
+    @lint(interval_dp_by_length, from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l][r] = step", to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step", holes: "n, dp, step")
+    fn drop(self, k: Len = 1) -> Self.Taken = Clipped(self, k, None)
     /// The sequence's elements from its start: `iter`, unless the type writes its own walk.
     ///
     /// cost: what `iter` costs
@@ -1719,13 +1731,31 @@ pub fn len<S: Sized>(s: S) -> Int = s.len
 pub trait Bidir<T>: Seq<T>:
     /// Walks the sequence from its end.
     fn iter_rev(self) -> yields T
+    /// What `.rev` returns: `RevWalk`, a walk from the end and nothing more, unless the type
+    /// keeps its keys reversed (`Rev` on an `Indexed`, a range again on a range) (R07.4.7).
+    type Reversed = RevWalk<Self>
+    /// \(O(1)\). A view walking `self` backwards. Keys survive: `.items` and `.keys` give source keys,
+    /// only the walk order changes, so `a.rev[i]` is a compile error and `a.rev.nth(0)` is the last
+    /// element (decision 496).
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `let a: List<Int> = []; a.rev.collect() == []`
+    /// order: reverse source order, source keys
+    /// traps: never
+    /// example: `[1, 2, 3].rev.collect() == [3, 2, 1]`
+    @get fn rev(self) -> Self.Reversed = RevWalk(self)
 
 
 impl Seq<T> for List<T>:
+    type Taken = Slice<List<T>>
+    fn take(self, k: Len) -> Slice<List<T>> = piece(self, 0, clamp_count(k, self.len))
+    fn drop(self, k: Len = 1) -> Slice<List<T>> = piece(self, clamp_count(k, self.len), self.len)
     fn iter(self) -> yields T:
         for x in self: yield x
 
 impl Bidir<T> for List<T>:
+    type Reversed = Rev<List<T>>
+    @get fn rev(self) -> Rev<List<T>> = Rev(self)
     fn iter_rev(self) -> yields T:
         var i = self.len - 1
         while i >= 0:
@@ -1739,22 +1769,16 @@ impl Keyed<Int, T> for List<T>:
     fn items(self) -> yields (Int, T):
         for i in 0..self.len: yield (i, self[i])
 
-impl Seq<D> for Range<D>:
-    fn iter(self) -> yields D:
-        for x in self: yield x
-
-impl Bidir<D> for Range<D>:
-    fn iter_rev(self) -> yields D:
-        for x in self.rev: yield x
-
-impl Sized for Range<D>:
-    @get fn len(self) -> Int = self.len
-
 impl Seq<Char> for Str:
+    type Taken = Slice<Str>
+    fn take(self, k: Len) -> Slice<Str> = piece(self, 0, clamp_count(k, self.len))
+    fn drop(self, k: Len = 1) -> Slice<Str> = piece(self, clamp_count(k, self.len), self.len)
     fn iter(self) -> yields Char:
         for c in self: yield c
 
 impl Bidir<Char> for Str:
+    type Reversed = Rev<Str>
+    @get fn rev(self) -> Rev<Str> = Rev(self)
     fn iter_rev(self) -> yields Char:
         var i = self.len - 1
         while i >= 0:
@@ -1769,10 +1793,15 @@ impl Keyed<Int, Char> for Str:
         for i in 0..self.len: yield (i, self[i])
 
 impl Seq<T> for [D]T:
+    type Taken = Slice<[D]T>
+    fn take(self, k: Len) -> Slice<[D]T> = piece(self, 0, clamp_count(k, self.len))
+    fn drop(self, k: Len = 1) -> Slice<[D]T> = piece(self, clamp_count(k, self.len), self.len)
     fn iter(self) -> yields T:
         for x in self: yield x
 
 impl Bidir<T> for [D]T:
+    type Reversed = Rev<[D]T>
+    @get fn rev(self) -> Rev<[D]T> = Rev(self)
     fn iter_rev(self) -> yields T:
         for v in D.rev: yield self[v]
 
@@ -1830,7 +1859,6 @@ pub trait IndexSet<K, T>:
 
 /// A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
 pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T> + Positional<T> + Bidir<T>:
-    type Taken = Slice<Self>
     /// The keys, in walk order.
     @get fn keys(self) -> Range<D>
     /// `s.cut_after(i)`: the cut after key `i` in walk order, `i.r` on a forward view; traps R0101
@@ -1889,6 +1917,9 @@ pub struct Mapped<S, T, U>(
 )
 
 impl Seq<U> for Mapped<S: Seq<T>, T, U>:
+    type Taken = Mapped<S.Taken, T, U>
+    fn take(self, k: Len) -> Mapped<S.Taken, T, U> = Mapped(src.take(k), f)
+    fn drop(self, k: Len = 1) -> Mapped<S.Taken, T, U> = Mapped(src.drop(k), f)
     fn iter(self) -> yields U:
         for x in src: yield f(x)
 
@@ -1900,10 +1931,12 @@ impl Sized for Mapped<S: Sized, T, U>:
     @get fn len(self) -> Int = src.len
 
 impl Bidir<U> for Mapped<S: Bidir<T>, T, U>:
+    type Reversed = Mapped<S.Reversed, T, U>
+    @get fn rev(self) -> Mapped<S.Reversed, T, U> = Mapped(src.rev, f)
     fn iter_rev(self) -> yields U:
         for x in src.rev: yield f(x)
 
-impl Positional<U> for Mapped<S: Indexed<D, T>, T, U>:
+impl Positional<U> for Mapped<S: Positional<T>, T, U>:
     fn nth(self, k: Int) -> U = f(src.nth(k))
 
 impl IndexGet<D, U> for Mapped<S: Indexed<D, T>, T, U>:
@@ -1991,26 +2024,6 @@ pub struct Rev<S>(base: S):
     /// example: `domain V = 1..=4; let a = [V] v => Int(v); a.rev.cut_before(V(2)) == V(2).r`
     pub fn cut_before<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T> = self.src.cut_after(i)
 
-    /// \(O(1)\). The first `min(k, len)` elements in walk order, as a reversed view:
-    /// the source's last `k`, walked backwards.
-    ///
-    /// cost: \(O(1)\)
-    /// empty: `let a: List<Int> = []; List(a.rev.take(2)) == []`
-    /// order: walk order of `self`; keeps the source's keys
-    /// traps: when `k < 0` or `k >= 2^31`
-    /// example: `List([1, 2, 3].rev.take(2)) == [3, 2]`
-    pub fn take<D, T>(self, k: Len) -> Rev<Slice<S>> where S: Indexed<D, T> = self.src.take_last(k).rev
-
-    /// \(O(1)\). All but the first `min(k, len)` elements in walk order, as a reversed view:
-    /// the source without its last `k`, walked backwards.
-    ///
-    /// cost: \(O(1)\)
-    /// empty: `let a: List<Int> = []; List(a.rev.drop(1)) == []`
-    /// order: walk order of `self`; keeps the source's keys
-    /// traps: when `k < 0` or `k >= 2^31`
-    /// example: `List([1, 2, 3].rev.drop(1)) == [2, 1]`
-    pub fn drop<D, T>(self, k: Len = 1) -> Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop_last(k).rev
-
     /// \(O(1)\). The last `min(k, len)` elements in walk order, as a reversed view:
     /// the source's first `k`, walked backwards.
     ///
@@ -2034,11 +2047,32 @@ pub struct Rev<S>(base: S):
 impl Positional<T> for Rev<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> T = self.src.nth(self.src.len - 1 - k)
 
-impl Seq<T> for Rev<S: Bidir<T>>:
+impl Seq<T> for Rev<S: Indexed<D, T>>:
+    type Taken = Rev<Slice<S>>
+    /// \(O(1)\). The first `min(k, len)` elements in walk order, as a reversed view:
+    /// the source's last `k`, walked backwards.
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `let a: List<Int> = []; List(a.rev.take(2)) == []`
+    /// order: walk order of `self`; keeps the source's keys
+    /// traps: when `k < 0` or `k >= 2^31`
+    /// example: `List([1, 2, 3].rev.take(2)) == [3, 2]`
+    fn take(self, k: Len) -> Rev<Slice<S>> = self.src.take_last(k).rev
+    /// \(O(1)\). All but the first `min(k, len)` elements in walk order, as a reversed view:
+    /// the source without its last `k`, walked backwards.
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `let a: List<Int> = []; List(a.rev.drop(1)) == []`
+    /// order: walk order of `self`; keeps the source's keys
+    /// traps: when `k < 0` or `k >= 2^31`
+    /// example: `List([1, 2, 3].rev.drop(1)) == [2, 1]`
+    fn drop(self, k: Len = 1) -> Rev<Slice<S>> = self.src.drop_last(k).rev
     fn iter(self) -> yields T:
         for x in self.src.iter_rev(): yield x
 
-impl Bidir<T> for Rev<S: Bidir<T>>:
+impl Bidir<T> for Rev<S: Indexed<D, T>>:
+    type Reversed = S
+    @get fn rev(self) -> S = self.src
     fn iter_rev(self) -> yields T:
         for x in self.src: yield x
 
@@ -2057,6 +2091,63 @@ impl Keyed<D, T> for Rev<S: Indexed<D, T>>:
     fn items(self) -> yields (D, T):
         let s = self.src
         for k in s.keys.rev: yield (k, s[k])
+
+/// \(O(1)\) to make. `s.rev` of a `Bidir` with no keys to keep reversed (a deque, a linked list,
+/// a filter): walks `s` from its end and nothing more (R07.4.7).
+pub struct RevWalk<S>(base: S):
+    /// \(O(1)\). The source sequence this walk reverses.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `let d = Deque([1, 2]); d.rev.src.len == 2`
+    @get pub fn src(self) -> S = base
+
+impl Seq<T> for RevWalk<S: Bidir<T>>:
+    fn iter(self) -> yields T:
+        for x in self.src.iter_rev(): yield x
+
+impl Bidir<T> for RevWalk<S: Bidir<T>>:
+    type Reversed = S
+    @get fn rev(self) -> S = self.src
+    fn iter_rev(self) -> yields T:
+        for x in self.src: yield x
+
+impl Sized for RevWalk<S: Sized>:
+    @get fn len(self) -> Int = self.src.len
+
+/// \(O(1)\) to make. `s.take(k)` and `s.drop(k)` of a `Seq` with no \(O(1)\) view, a generator
+/// say: skips `skip` elements, then walks at most `keep` more, pulling none past them, so a
+/// generator stops early (R07.7.3). A lent value (R07.1.5).
+pub struct Clipped<S, T>(
+    pub src: S,
+    skip: Int,
+    keep: ?Int,
+)
+
+impl Seq<T> for Clipped<S: Seq<T>, T>:
+    fn iter(self) -> yields T:
+        if keep == Some(0): return
+        var i = 0
+        for x in src:
+            if i >= skip: yield x
+            i += 1
+            if let m = keep:
+                if i >= skip + m: return
+
+impl Keyed<D, T> for Clipped<S: Keyed<D, T>, T>:
+    fn items(self) -> yields (D, T):
+        if keep == Some(0): return
+        var i = 0
+        for (k, x) in src.items:
+            if i >= skip: yield (k, x)
+            i += 1
+            if let m = keep:
+                if i >= skip + m: return
+
+impl Sized for Clipped<S: Sized, T>:
+    @get fn len(self) -> Int:
+        let n = if src.len > skip: src.len - skip else: 0
+        if let m = keep: (if m < n: m else: n) else: n
 
 /// \(O(1)\) to make. The view `s.items`: `(key, element)` pairs in `s`'s order.
 pub struct Items<S>(
@@ -2080,6 +2171,8 @@ impl Keyed<D, (D, T)> for Items<S: Indexed<D, T>>:
         for (k, x) in src.items: yield (k, (k, x))
 
 impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
+    type Reversed = Rev<Items<S>>
+    @get fn rev(self) -> Rev<Items<S>> = Rev(self)
     fn iter_rev(self) -> yields (D, T):
         for k in src.keys.rev: yield (k, src.at(k))
 
@@ -2119,22 +2212,6 @@ pub struct Slice<S>(
     /// example: `[1, 2][2..].is_empty == true`
     @get pub fn is_empty(self) -> Bool = hi <= lo
 
-/// \(O(1)\). The view without its first `k` elements, clamped (traps if `k < 0` or `k >= 2^31`). Consuming a view
-/// from the front is `w = w.drop(1)`.
-///
-/// cost: \(O(1)\)
-/// empty: `let a: List<Int> = []; a.drop(1).collect() == []`
-/// order: keeps the keys of `self`
-/// traps: when `k < 0` or `k >= 2^31`
-/// example: `[1, 2, 3].drop(1).collect() == [2, 3]`
-@lint(interval_dp_by_length, from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l, r] = step", to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step", holes: "n, dp, step")
-@lint(interval_dp_by_length, from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l][r] = step", to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step", holes: "n, dp, step")
-pub fn drop<S: Indexed>(self: S, k: Len = 1) -> Slice<S> = piece(
-    self,
-    clamp_count(k, self.len),
-    self.len,
-)
-
 /// \(O(1)\). The view without its last `k` elements, clamped (traps if `k < 0` or `k >= 2^31`).
 ///
 /// cost: \(O(1)\)
@@ -2146,19 +2223,6 @@ pub fn drop_last<S: Indexed>(self: S, k: Len = 1) -> Slice<S> = piece(
     self,
     0,
     self.len - clamp_count(k, self.len),
-)
-
-/// \(O(1)\). The first `min(k, len)` elements, as a view (traps if `k < 0` or `k >= 2^31`).
-///
-/// cost: \(O(1)\)
-/// empty: `let a: List<Int> = []; a.take(2).collect() == []`
-/// order: keeps the keys of `self`
-/// traps: when `k < 0` or `k >= 2^31`
-/// example: `[1, 2, 3].take(5).collect() == [1, 2, 3]`
-pub fn take<S: Indexed>(self: S, k: Len) -> Slice<S> = piece(
-    self,
-    0,
-    clamp_count(k, self.len),
 )
 
 /// \(O(1)\). The last `min(k, len)` elements, as a view (traps if `k < 0` or `k >= 2^31`).
@@ -2184,6 +2248,9 @@ pub fn take_last<S: Indexed>(self: S, k: Len) -> Slice<S> = piece(
 pub fn nth<S: Indexed<D, T>, D: Domain, T>(self: S, k: Int) -> T = self.at(self.keys.nth(k))
 
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Slice<S>:
+    type Taken = Slice<Slice<S>>
+    fn take(self, k: Len) -> Slice<Slice<S>> = piece(self, 0, clamp_count(k, self.len))
+    fn drop(self, k: Len = 1) -> Slice<Slice<S>> = piece(self, clamp_count(k, self.len), self.len)
     fn iter(self) -> yields T:
         for i in self.lo..self.hi: yield self.src.nth(i)
 
@@ -2203,6 +2270,8 @@ impl<S: Indexed<K, T>, K: Domain, T> Keyed<K, T> for Slice<S>:
         for i in self.lo..self.hi: yield (self.src.keys.nth(i), self.src.nth(i))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Slice<S>:
+    type Reversed = Rev<Slice<S>>
+    @get fn rev(self) -> Rev<Slice<S>> = Rev(self)
     fn iter_rev(self) -> yields T:
         for i in (self.lo..self.hi).rev: yield self.src.nth(i)
 
@@ -2243,10 +2312,15 @@ pub struct Row<R, C, T>(
 @index fn row<R: Domain, C: Domain, T>(self: [R, C]T, r: R) -> Row<R, C, T> = Row(self, r)
 
 impl<R: Domain, C: Domain, T> Seq<T> for Row<R, C, T>:
+    type Taken = Slice<Row<R, C, T>>
+    fn take(self, k: Len) -> Slice<Row<R, C, T>> = piece(self, 0, clamp_count(k, self.len))
+    fn drop(self, k: Len = 1) -> Slice<Row<R, C, T>> = piece(self, clamp_count(k, self.len), self.len)
     fn iter(self) -> yields T:
         for c in C: yield self.src[self.r, c]
 
 impl<R: Domain, C: Domain, T> Bidir<T> for Row<R, C, T>:
+    type Reversed = Rev<Row<R, C, T>>
+    @get fn rev(self) -> Rev<Row<R, C, T>> = Rev(self)
     fn iter_rev(self) -> yields T:
         for c in self.keys.rev: yield self.src[self.r, c]
 
@@ -2289,10 +2363,15 @@ pub struct Col<R, C, T>(
 ) -> Slice<Col<R, C, T>> = Col(self, k._1)[k._0]
 
 impl<R: Domain, C: Domain, T> Seq<T> for Col<R, C, T>:
+    type Taken = Slice<Col<R, C, T>>
+    fn take(self, k: Len) -> Slice<Col<R, C, T>> = piece(self, 0, clamp_count(k, self.len))
+    fn drop(self, k: Len = 1) -> Slice<Col<R, C, T>> = piece(self, clamp_count(k, self.len), self.len)
     fn iter(self) -> yields T:
         for r in R: yield self.src[r, self.c]
 
 impl<R: Domain, C: Domain, T> Bidir<T> for Col<R, C, T>:
+    type Reversed = Rev<Col<R, C, T>>
+    @get fn rev(self) -> Rev<Col<R, C, T>> = Rev(self)
     fn iter_rev(self) -> yields T:
         for r in self.keys.rev: yield self.src[r, self.c]
 
@@ -2352,6 +2431,9 @@ pub struct Rebased<S>(pub src: S):
     domain Idx = 0..src.len
 
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Rebased<S>:
+    type Taken = Slice<Rebased<S>>
+    fn take(self, k: Len) -> Slice<Rebased<S>> = piece(self, 0, clamp_count(k, self.len))
+    fn drop(self, k: Len = 1) -> Slice<Rebased<S>> = piece(self, clamp_count(k, self.len), self.len)
     fn iter(self) -> yields T:
         for x in self.src: yield x
 
@@ -2363,6 +2445,8 @@ impl<S: Indexed<K, T>, K: Domain, T> Keyed<Idx, T> for Rebased<S>:
         for i in Idx.all: yield (i, self.src.nth(i.ord))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Rebased<S>:
+    type Reversed = Rev<Rebased<S>>
+    @get fn rev(self) -> Rev<Rebased<S>> = Rev(self)
     fn iter_rev(self) -> yields T:
         for x in self.src.rev: yield x
 
@@ -4680,7 +4764,17 @@ fn write_seq<S: Seq<T>, T: Show>(s: S, mut out: Str, sep: ?Str):
         x.write_to(mut out, None)
         first = false
 
-impl<S: Bidir<T>, T: Show> Show for Rev<S>:
+impl<S: Indexed<D, T>, D, T: Show> Show for Rev<S>:
+    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn gap(self, mut out: Str):
+        out.push('\n')
+
+impl<S: Bidir<T>, T: Show> Show for RevWalk<S>:
+    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn gap(self, mut out: Str):
+        out.push('\n')
+
+impl Show for Clipped<S: Seq<T>, T: Show>:
     fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
     fn gap(self, mut out: Str):
         out.push('\n')

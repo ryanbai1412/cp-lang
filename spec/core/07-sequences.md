@@ -77,7 +77,8 @@ How they relate:
   A computed negative key traps R0101 like any key out of range
   (decision 508). (R07.2.17)
 - **No built-in sequence names.** `Seq`, `Indexed`, `Bidir`, a generator
-  call's value `Gen<T>` and every adapter, `.rev`'s `Rev<S>` included, are
+  call's value `Gen<T>` and every adapter, `.rev`'s `Rev<S>` and
+  `RevWalk<S>` and `.take`'s `Clipped<S, T>` included, are
   declarations in `std/seq.cp` with real bodies. The checker reaches a
   `for`'s walk, a generator's type and an adapter through those
   declarations, as it reaches any library method, and names none of them
@@ -190,7 +191,7 @@ let t = w.rebase                         // O(1) view keyed by a fresh 0..w.len 
 | View | Indexed by | Walks | Cost |
 |---|---|---|---|
 | `a[r]` (`r: Range<D>`; `a[j..i]` with cut ends is the piece) | `D`, only inside `r` | `r` in order | \(O(1)\) (R07.4.6) |
-| `a.rev` | not indexable: it walks out of key order; `.nth(k)` reads by walk position, and `.items`/`.keys` keep `a`'s keys | backwards | \(O(1)\) (R07.4.7) |
+| `a.rev` | `Rev<S>`, not indexable: it walks out of key order; `.nth(k)` reads by walk position, and `.items`/`.keys` keep `a`'s keys. `Bidir`'s `type Reversed` picks it: a `Bidir` that isn't `Indexed` (a `Deque`, a `LinkedList`, a filter) gives `RevWalk<S>`, which only walks backwards | backwards | \(O(1)\) (R07.4.7) |
 | `a.items` | `D`, gives `(i, a[i])` | in order | \(O(1)\) (R07.4.8) |
 | `a.map(f)` | `D`, gives `f(a[i])`, calling `f` on every read | in order | \(O(1)\); `f` per read (R07.4.9) |
 | `zip(a, b)` | `a`'s keys, pairing by walk order: the k-th of `a` with the k-th of `b` | in order | \(O(1)\) (R07.4.10) |
@@ -305,7 +306,7 @@ for d in divisors(n):
 |---|---|---|
 | `s.map(f)` | `Indexed` if `s` is, else `Seq` | `f` runs on every read (R07.7.1) |
 | `s.filter(p)`, `s.take_while(p)`, `s.drop_while(p)` | `Seq` | (R07.7.2) |
-| `s.take(k)`, `s.drop(k)` | an \(O(1)\) view on an `Indexed`; a `Seq` otherwise | consuming a view from the front is `w = w.drop(1)` (R07.7.3) |
+| `s.take(k)`, `s.drop(k)` | `Seq`'s `type Taken`: an \(O(1)\) view on an `Indexed` (a `Slice`, a `Range`, `Rev<Slice<S>>` for `a.rev`); otherwise `Clipped<S, T>`, a lazy `Seq` that stops its source once it has `k` | consuming a view from the front is `w = w.drop(1)` (R07.7.3) |
 | `chain(a, b, ...)` | `Seq` of each argument in turn, any number of them, as `min` and `max` take | (R07.7.4) |
 | `s.adjacent` | `Seq<(T, T)>`, adjacent pairs | `@get`, \(O(1)\) per step (R07.7.5) |
 | `s.pairs()` | `Seq<(T, T)>`, every pair `x` before `y` | \(O(n^2)\) to walk, so a call (R07.7.6) |

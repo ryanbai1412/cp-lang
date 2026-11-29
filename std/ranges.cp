@@ -4,11 +4,11 @@
 //!
 //! start: `Range`, `Range.rev`, `Range.take`, `Range.step`
 //! example: `let r = 2..8 by 3; r.len == 2 and r[5] == 5`
-use std.seq.{IndexGet, Keyed, Positional, Indexed, Slice}
+use std.seq.{Bidir, IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
 use std.raw.{check_key, check_range}
 use std.ops.{By}
 use std.show.{Fmt}
-use std.range.{RealRange}
+use std.range.{Len, RealRange}
 
 /// `lo..hi by step` as a value: `n` values from `lo`, `step` apart. It walks both ways, and its
 /// `len`, `first` and `last` are O(1) (R01.8.4). `D` is the kind of its ends; `lo` and `by`
@@ -37,10 +37,6 @@ pub struct Range<D: Domain>:
     @get pub fn last(self) -> ?D:
         if by == 0: None else: Some(D.nth(hi))
 
-    /// The same values, last first.
-    @get pub fn rev(self) -> Range<D>:
-        Range(hi, lo, -by)
-
     pub fn each(self) -> yields D:
         if by != 0:
             var k = lo
@@ -49,24 +45,11 @@ pub struct Range<D: Domain>:
                 k += by
             yield D.nth(hi)
 
-    /// Without its first `k` values: a range again (R07.4.11).
-    pub fn drop(self, k: Int = 1) -> Range<D>:
-        assert k >= 0, "drop: a negative count"
-        if I128(k) < count_of(self): Range(lo + k * by, hi, by)
-        else: Range(hi + by, hi + by, 0)
-
     /// Every `k`-th value, from the first: a range again, so `(3..m).step(2).sum()` is O(1).
     pub fn step(self, k: 1..) -> Range<D>:
         assert k >= 1, "step(k) requires k >= 1"
         if by == 0: Range(lo, hi, by)
         else: Range(lo, Int(I128(lo) + (count_of(self) - I128(1)) / I128(k) * I128(k) * I128(by)), by * k)
-
-    /// Its first `k` values: a range again (R07.4.11).
-    pub fn take(self, k: Int) -> Range<D>:
-        assert k >= 0, "take: a negative count"
-        if k == 0: Range(lo, lo, 0)
-        else:
-            if I128(k) < count_of(self): Range(lo, lo + (k - 1) * by, by) else: Range(lo, hi, by)
 
 /// `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
 @role(range_literal)
@@ -116,6 +99,34 @@ impl<D: Domain> Clone for Range<D>:
 impl<D: Domain> Keyed<D, D> for Range<D>:
     fn items(self) -> yields (D, D):
         for x in self: yield (x, x)
+
+impl<D: Domain> Seq<D> for Range<D>:
+    type Taken = Range<D>
+    /// Its first `k` values: a range again (R07.4.11).
+    fn take(self, k: Len) -> Range<D>:
+        assert k >= 0, "take: a negative count"
+        if k == 0: Range(self.lo, self.lo, 0)
+        elif I128(k) < count_of(self): Range(self.lo, self.lo + (k - 1) * self.by, self.by)
+        else: Range(self.lo, self.hi, self.by)
+    /// Without its first `k` values: a range again (R07.4.11).
+    fn drop(self, k: Len = 1) -> Range<D>:
+        assert k >= 0, "drop: a negative count"
+        if I128(k) < count_of(self): Range(self.lo + k * self.by, self.hi, self.by)
+        else: Range(self.hi + self.by, self.hi + self.by, 0)
+    fn iter(self) -> yields D:
+        for x in self: yield x
+
+impl<D: Domain> Bidir<D> for Range<D>:
+    type Reversed = Range<D>
+    /// The same values, last first.
+    @get fn rev(self) -> Range<D>:
+        Range(self.hi, self.lo, -self.by)
+    fn iter_rev(self) -> yields D:
+        for x in self.rev: yield x
+
+impl<D: Domain> Sized for Range<D>:
+    @get fn len(self) -> Int = self.len
+
 impl<D: Domain> Positional<D> for Range<D>:
     fn nth(self, k: Int) -> D:
         check_key(0 <= k and I128(k) < count_of(self))

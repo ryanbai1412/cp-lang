@@ -6,7 +6,7 @@
 //! start: `adj4`, `Dir4`, `step`, `ray`, `transposed`
 //! example: `domain R = 0..3; domain C = 0..3; (R(1), C(1)).adj4.collect() == [(R(0), C(1)), (R(1), C(2)), (R(2), C(1)), (R(1), C(0))]`
 
-use std.seq.{each, all, Bidir, Col, IndexGet, Indexed, Keyed, Positional, Row, Seq, Sized, Slice}
+use std.seq.{each, all, Bidir, Col, drop_last, IndexGet, Indexed, Keyed, Positional, Rev, Row, Seq, Sized, Slice, take_last}
 
 const DR = [-1, -1, 0, 1, 1, 1, 0, -1]
 const DC = [0, 1, 1, 1, 0, -1, -1, -1]
@@ -334,10 +334,15 @@ pub struct GridCols<R, C, T>(g: [R, C]T):
         for c in C: yield g[.., c]
 
 impl<R: Domain, C: Domain, T> Seq<Row<R, C, T>> for GridRows<R, C, T>:
+    type Taken = Slice<GridRows<R, C, T>>
+    fn take(self, k: Len) -> Slice<GridRows<R, C, T>> = self.drop_last(self.len - (if k < self.len: k else: self.len))
+    fn drop(self, k: Len = 1) -> Slice<GridRows<R, C, T>> = self.take_last(self.len - (if k < self.len: k else: self.len))
     fn iter(self) -> yields Row<R, C, T>:
         for r in R: yield self.g[r]
 
 impl<R: Domain, C: Domain, T> Bidir<Row<R, C, T>> for GridRows<R, C, T>:
+    type Reversed = Rev<GridRows<R, C, T>>
+    @get fn rev(self) -> Rev<GridRows<R, C, T>> = Rev(self)
     fn iter_rev(self) -> yields Row<R, C, T>:
         for r in self.keys.rev: yield self.g[r]
 
@@ -371,10 +376,15 @@ impl<R: Domain, C: Domain, T> Indexed<R, Row<R, C, T>> for GridRows<R, C, T>:
     @get fn keys(self) -> Range<R> = R
 
 impl<R: Domain, C: Domain, T> Seq<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
+    type Taken = Slice<GridCols<R, C, T>>
+    fn take(self, k: Len) -> Slice<GridCols<R, C, T>> = self.drop_last(self.len - (if k < self.len: k else: self.len))
+    fn drop(self, k: Len = 1) -> Slice<GridCols<R, C, T>> = self.take_last(self.len - (if k < self.len: k else: self.len))
     fn iter(self) -> yields Slice<Col<R, C, T>>:
         for c in C: yield self.g[.., c]
 
 impl<R: Domain, C: Domain, T> Bidir<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
+    type Reversed = Rev<GridCols<R, C, T>>
+    @get fn rev(self) -> Rev<GridCols<R, C, T>> = Rev(self)
     fn iter_rev(self) -> yields Slice<Col<R, C, T>>:
         for c in self.keys.rev: yield self.g[.., c]
 
