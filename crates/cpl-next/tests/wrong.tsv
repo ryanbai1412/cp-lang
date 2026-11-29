@@ -289,7 +289,6 @@ core-08/extension-hidden-by-trait-default.cp	wrong-error	wanted E0701 on line 7,
 core-08/false-law-no-ub.cp	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `FromOp`
 core-08/fn-called-as-a-method-of-its-own-type.cp	wrong-reject	check: program:6:43: E0203: `List<Int>` has no member `first_gt`
 core-08/fn-type-impl-has-trait-default-methods.cp	wrong-reject	check: program:7:35: E0606: `T` has no `impl Ord`, which `>` needs (R08.1.5)
-core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	wrong-reject	decls: E0204: unknown type `Self`
 core-08/if-bound-domain.cp	wrong-reject	check: program:15:9: E0606: `K` does not implement `Hash`
 core-08/impl-choosing-an-assoc-type-writes-its-default-fns.cp	wrong-error	wanted E0606 on line 10, got: check: program:7:39: E0302: expected `Self.Out`, found `?T`
 core-08/impl-for-a-table-binds-its-params.cp	wrong-reject	check: program:15:5: E0606: `impl Nx` chooses a type for `Arc` with no `impl Tg` (R08.1.1)
