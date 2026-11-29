@@ -7549,6 +7549,29 @@ def hand_lowered(root: Path, baseline: dict, actual: dict, ref: str = "origin/ma
             and isinstance(actual.get(n), int) and actual[n] > v]
 
 
+def base_red(root: Path, max_rs_lines: int, actual: dict, errors: list[str], warnings: list[str],
+             ref: str) -> tuple[list[str], list[str]]:
+    """A land fails only on counters its own diff worsens (coordinator 04:23): an error on a counter
+    this tree measures no higher than its merge base on `ref` does is main's red, owned by the
+    commit that raised it, not the land's. On CI's run of main itself (measure_upstream None) every
+    error stays, so main's own red still shows."""
+    names = {n for n, (label, _, _) in COUNTERS.items() if any(e.startswith(f"{label}: ") for e in errors)}
+    base = (_git(root, "merge-base", ref, "HEAD") or [""])[0]
+    if not names or not base:
+        return errors, warnings
+    try:
+        up = measure_upstream(root, max_rs_lines, ref=base, only=names)
+    except UpstreamUnknown:
+        return errors, warnings
+    if up is None:
+        return errors, warnings
+    held = tuple(f"{COUNTERS[n][0]}: " for n in names if n in up and int(actual.get(n, 0)) <= int(up[n]))
+    if not held:
+        return errors, warnings
+    return ([e for e in errors if not e.startswith(held)],
+            warnings + [f"main's red at {base[:9]}, not this land's: {e}" for e in errors if e.startswith(held)])
+
+
 def lane_baseline(baseline: dict, upstream: dict) -> dict:
     """lane-j-check's baseline: what the tip a push replaces measures, never a committed file an
     edit could lower (coordinator 02:38). Each gated counter, file size and id set is held at the
@@ -7851,6 +7874,9 @@ def main(argv: list[str] | None = None) -> int:
                              os.environ.get("CPL_RATCHET_BASE") or "origin/main")
     actual = measure(args.root, max_lines, local)
     errors, warnings, notes = evaluate(actual, baseline, admitted_ids(args.root))
+    ref = os.environ.get("CPL_RATCHET_BASE") or "origin/main"
+    if not (os.environ.get("CPL_RATCHET_LANE") or lane_base(args.root)):
+        errors, warnings = base_red(args.root, max_lines, actual, errors, warnings, ref)
     # Tight baselines (review-26 item 1): a count below its baseline is lowered in the commit that
     # lowers it, so a regression elsewhere can't rise into the slack unseen.
     if not args.tighten:

@@ -4160,6 +4160,28 @@ class HeldAtTest(unittest.TestCase):
         self.assertEqual(dr.held_at("next_lowered", {"next_lowered": 3}), 0)
 
 
+class BaseRedTest(unittest.TestCase):
+    def run_base_red(self, actual: dict, up: dict | None) -> tuple[list[str], list[str]]:
+        label = dr.COUNTERS["next_refused"][0]
+        errors = [f"{label}: 421 found; rose from 406", "other: unrelated"]
+        with mock.patch.object(dr, "measure_upstream", return_value=up), \
+                mock.patch.object(dr, "_git", return_value=["b" * 40]):
+            return dr.base_red(Path("."), 2000, actual, errors, [], "origin/main")
+
+    def test_a_counter_no_higher_than_the_base_is_mains_red_not_the_lands(self) -> None:
+        errors, warnings = self.run_base_red({"next_refused": 421}, {"next_refused": 421})
+        self.assertEqual(errors, ["other: unrelated"])
+        self.assertEqual(len(warnings), 1)
+
+    def test_a_counter_the_land_raises_past_the_base_still_fails(self) -> None:
+        errors, _ = self.run_base_red({"next_refused": 422}, {"next_refused": 421})
+        self.assertEqual(len(errors), 2)
+
+    def test_main_itself_keeps_every_error(self) -> None:
+        errors, _ = self.run_base_red({"next_refused": 421}, None)
+        self.assertEqual(len(errors), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
 
