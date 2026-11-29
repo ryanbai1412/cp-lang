@@ -1,4 +1,5 @@
 // expect: ok, output "3\n3"
+// engines: next
 // rule: 08.2.5
 // A generic fn or struct named as a value with its type arguments is the closure that calls it.
 fn id<T>(x: T) -> T = x

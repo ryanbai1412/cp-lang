@@ -1084,15 +1084,14 @@ impl<'a> Parser<'a> {
                 // whose arguments parse and close, so `INF < x` stays a
                 // comparison.
                 // A lowercase fn takes them when they are all types and a
-                // call or the expression's end follows: `read<(Int, Int)>()`,
-                // `let g = id<Int>` (R01.3.4).
+                // call follows: `read<(Int, Int)>()`.
                 self.empty_type_args();
                 if self.at(T::Lt) {
                     let args = self.speculate(|p| {
                         let args = p.type_args();
-                        let after = matches!(p.peek(), T::Dot | T::ColonColon | T::Colon | T::If);
-                        p.speculation_failed |=
-                            !type_like && (after || !args.iter().all(names_a_type));
+                        if !type_like && (p.peek() != T::LParen || !args.iter().all(names_a_type)) {
+                            p.speculation_failed = true;
+                        }
                         if args.is_empty()
                             || !matches!(
                                 p.peek(),
