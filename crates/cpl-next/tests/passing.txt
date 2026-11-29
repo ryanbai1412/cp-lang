@@ -1100,6 +1100,7 @@ core-06/yield-from-a-seq.cp
 core-06/yield-from-break-in-the-consumer.cp
 core-06/yield-from-delegates-to-a-generator.cp
 core-06/yields-fn-loop-list-and-break.cp
+core-07/a-closure-a-generator-makes-and-maps-in-its-own-body-is-lent-there.cp
 core-07/a-list-joins-a-struct-view-of-its-element.cp
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp
 core-07/adapters-and-chains.cp
