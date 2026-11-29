@@ -1215,6 +1215,7 @@ core-08/a-tuple-meets-no-constant-trait.cp
 core-08/a-type-is-not-a-value-argument.cp
 core-08/a-type-name-answers-its-static-trait-fns.cp
 core-08/a-value-argument-is-a-constant.cp
+core-08/a-value-parameter-takes-its-ints-getters.cp
 core-08/a-variant-named-like-a-trait-does-not-hide-it.cp
 core-08/alias-bound-names-its-traits-assoc-type.cp
 core-08/alias-where-binds-its-parameter-from-the-arc.cp

@@ -267,7 +267,8 @@ struct Pair<A, B = Int>: a: A, b: B
   (`fn inv<P>(x: Mod<P>)`, `impl Show for Mod<P>`). The argument is a
   constant: a literal, a `const`'s name or an expression of those
   (`Mod<1e9 + 7>`), and the body reads the parameter as that `Int`
-  (`x % P`). A value read when the program runs is not one: `Mod<p>`
+  (`x % P`), members included: `P.isqrt` is the `Int`'s getter, not a
+  static member of a type `P`. A value read when the program runs is not one: `Mod<p>`
   with a `p` from input is E0302, with a fix that writes
   `type Z = Mod(p)`, the runtime modulus (decision 232). Neither is a
   range type: `5..=5` is a type, so `Mod<5..=5>` is E0302, never

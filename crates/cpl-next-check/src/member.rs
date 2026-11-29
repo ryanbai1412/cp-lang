@@ -363,6 +363,10 @@ impl<'a> Cx<'a> {
         }
         let g = self.b.syms.of(self.syms, n)?;
         let i = self.b.generics.iter().position(|x| *x == g)?;
+        // A value parameter is a value: `P.isqrt` is its getter, as `P >= 2` is its compare.
+        if (self.b.decl).is_some_and(|f| self.facts.value_params(f).contains(&i)) {
+            return None;
+        }
         self.type_static(Ty::Param(i), name, call, span)
     }
     /// The bound of type parameter `i` whose trait gives the fn `name` that `pick` takes:
