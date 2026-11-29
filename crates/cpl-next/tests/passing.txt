@@ -929,7 +929,12 @@ core-06/fn-value-required-trailing-mismatch.cp
 core-06/fn-value-yes-in-map.cp
 core-06/free-fn-called-as-method.cp
 core-06/function-types.cp
+core-06/gen-declared-domain-and-enum-draw-a-position.cp
+core-06/gen-of-a-type-param-draws-what-it-binds.cp
+core-06/gen-own-impl-beats-the-domain-one.cp
+core-06/gen-range-element-in-type-arg.cp
 core-06/gen-rooted-old-shape-names-variant.cp
+core-06/gen-tuple-and-array-draw-each-element.cp
 core-06/generator-body-labels-else.cp
 core-06/generator-closure-writes-its-local-across-yields.cp
 core-06/generator-lend-ends-at-last-use.cp

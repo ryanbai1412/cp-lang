@@ -183,7 +183,7 @@ core-06/bound-method-as-sort-key.cp	wrong-reject	check: program:9:28: E0203: `ke
 core-06/closure-captures-a-generic-operator-param.cp	wrong-reject	check: program:8:60: E0606: `A` does not implement `FromOp`
 core-06/closure-mutates-iterated-var.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `xs` is lent to `each` for the whole loop, and the loop body writes it
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
-core-06/gen-of-a-type-param-draws-what-it-binds.cp	wrong-reject	check: program:12:16: E0606: `1..=9` does not implement `Random`
+core-06/gen-range-value-draws-a-position.cp	wrong-reject	check: program:4:9: E0201: unknown name `gen`
 core-06/gen-takes-its-type-from-where-it-goes.cp	wrong-reject	check: program:14:16: E0606: `1..=9` does not implement `Random`
 core-06/gen-with-no-type-to-take-is-an-error.cp	wrong-error	wanted E0501 on line 4, got: check: program:4:7: E0201: unknown name `gen`
 core-06/generator-steering-skips-subtree.cp	wrong-reject	check: program:13:9: E0405: field `Step.pruned` is fixed (not `var`) and cannot be assigned
