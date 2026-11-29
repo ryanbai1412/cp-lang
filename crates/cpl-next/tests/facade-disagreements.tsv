@@ -41,6 +41,7 @@ core-01/hash-comment.cp	diagnostics(Program)	E0004@3	E0004@3 E0102@3 E0107@3	J	u
 core-01/hash-comment.cp	diagnostics(Typed)	E0004@3	E0004@3 E0102@3 E0107@3	J	undecided
 core-01/if-is-branch-view-meets-owned-else.cp	diagnostics(Program)	-	E0302@6 E0302@9	J	next wrong
 core-01/if-is-branch-view-meets-owned-else.cp	diagnostics(Typed)	-	E0302@6 E0302@9	J	next wrong
+core-01/if-let-wildcard-tests-the-value-is-present.cp	diagnostics(Program)	E0302@12	-	old	old wrong
 core-01/indent-after-one-line-body.cp	diagnostics(Program)	E0006@4	E0107@4	J	next wrong
 core-01/indent-after-one-line-body.cp	diagnostics(Typed)	E0006@4	E0107@4	J	next wrong
 core-01/interactive-directive-is-rejected.cp	diagnostics(Program)	-	E0503@5	old	old wrong
@@ -207,8 +208,7 @@ core-02/struct-defaults.cp	diagnostics(Program)	-	E0203@8 E0606@8	J	next wrong
 core-02/struct-defaults.cp	diagnostics(Typed)	-	E0203@8 E0606@8	J	next wrong
 core-02/struct-methods.cp	diagnostics(Program)	-	E0203@5 E0203@6	J	next wrong
 core-02/struct-methods.cp	diagnostics(Typed)	-	E0203@5 E0203@6	J	next wrong
-core-02/tuple-literal-keeps-a-local-two-items-read.cp	diagnostics(Program)	-	E0302@17 E0606@17	J	next wrong
-core-02/tuple-literal-keeps-a-local-two-items-read.cp	diagnostics(Typed)	-	E0302@17 E0606@17	J	next wrong
+core-02/tuple-literal-keeps-a-local-two-items-read.cp	diagnostics(Program)	-	E0603@11	F	next wrong
 core-02/tuple-pattern-opens-no-other-struct.cp	diagnostics(Typed)	-	E0302@4	old	old wrong
 core-02/unnamed-payload-is-rejected.cp	diagnostics(Program)	-	E0503@5	old	old wrong
 core-02/unnamed-payload-is-rejected.cp	diagnostics(Typed)	-	E0503@5	old	old wrong
@@ -504,6 +504,7 @@ core-05/lent-optional-unwrap-into-var-keeps-the-loan.cp	diagnostics(Typed)	E0602
 core-05/lent-optional-unwrap-keeps-the-loan.cp	diagnostics(Typed)	E0602@13	-	J	next wrong
 core-05/lent-optional-unwrapped-later-keeps-the-loan.cp	diagnostics(Typed)	E0602@14	-	J	next wrong
 core-05/lent-source-not-moved.cp	diagnostics(Typed)	E0602@5	-	J	next wrong
+core-05/lent-var-cursor-loop-keeps-the-loan.cp	diagnostics(Program)	E0602@17	E0602@17 E0603@18	F	undecided
 core-05/lent-var-cursor-loop-keeps-the-loan.cp	diagnostics(Typed)	E0602@17	-	J	next wrong
 core-05/lent-var-reassign-keeps-the-loan.cp	diagnostics(Typed)	E0602@17	-	J	next wrong
 core-05/lent-var-reassigned-from-itself.cp	diagnostics(Program)	-	E0302@11	J	next wrong
@@ -878,6 +879,8 @@ core-08/an-alias-answers-its-types-static-fns.cp	diagnostics(Program)	E0201@7	-	
 core-08/an-alias-answers-its-types-static-fns.cp	diagnostics(Typed)	E0201@7	-	old	old wrong
 core-08/bare-op-takes-any-from-op-struct-impl.cp	diagnostics(Program)	-	E0606@6	J	next wrong
 core-08/bare-op-takes-any-from-op-struct-impl.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
+core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	diagnostics(Program)	E0201@2 E0204@3 E0204@4	-	old	old wrong
+core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	diagnostics(Typed)	E0201@2 E0204@3 E0204@4	-	old	old wrong
 core-08/blanket-impl-bound-unmet-by-its-argument.cp	diagnostics(Program)	E0203@8	E0606@10	old	old wrong
 core-08/blanket-impl-bound-unmet-by-its-argument.cp	diagnostics(Typed)	-	E0606@10	old	old wrong
 core-08/concrete-self-beats-bounded-generic.cp	diagnostics(Program)	-	E0302@7 E0501@1	J	next wrong
@@ -1275,6 +1278,7 @@ std-algebra/a-summary-type-is-not-a-fold-op.cp	diagnostics(Program)	E0302@4	E020
 std-algebra/a-summary-type-is-not-a-fold-op.cp	diagnostics(Typed)	E0302@4	E0201@4	J	next wrong
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	diagnostics(Program)	E0203@5	E0304@5 E0501@5	J	next wrong
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	diagnostics(Typed)	E0203@5	E0304@5 E0501@5	J	next wrong
+std-algebra/assign-add-compose-keeps-a-newer-set.cp	diagnostics(Program)	E0203@4	-	old	old wrong
 std-algebra/default-operator-argument.cp	diagnostics(Program)	E0201@6 E0204@7	-	old	old wrong
 std-algebra/default-operator-argument.cp	diagnostics(Typed)	E0201@6 E0204@7	-	old	old wrong
 std-algebra/each-fuses-ops-per-component.cp	diagnostics(Program)	-	E0201@3 E0201@4 E0201@5	J	next wrong
@@ -1289,6 +1293,8 @@ std-algebra/each-of-bool-operators.cp	diagnostics(Program)	-	E0310@5	J	next wron
 std-algebra/each-of-bool-operators.cp	diagnostics(Typed)	-	E0310@5	J	next wrong
 std-algebra/each-positional-components.cp	diagnostics(Program)	-	E0201@5 E0302@5 E0302@8 E0606@8	J	next wrong
 std-algebra/each-positional-components.cp	diagnostics(Typed)	-	E0201@5 E0302@5 E0302@8 E0606@8	J	next wrong
+std-algebra/from-op-names-its-op-through-a-bound.cp	diagnostics(Program)	E0201@3 E0204@4 E0204@5 E0204@6	-	old	old wrong
+std-algebra/from-op-names-its-op-through-a-bound.cp	diagnostics(Typed)	E0201@3 E0204@4 E0204@5 E0204@6	-	old	old wrong
 std-algebra/max-count-folds-with-plus.cp	diagnostics(Program)	-	E0302@12 E0606@12	J	next wrong
 std-algebra/max-count-folds-with-plus.cp	diagnostics(Typed)	-	E0302@12 E0606@12	J	next wrong
 std-algebra/max-sub-at-widest-then-leftmost.cp	diagnostics(Program)	-	E0606@10 E0606@14 E0606@33 E0606@34	J	next wrong
@@ -1362,8 +1368,6 @@ std-flow/arcs.cp	diagnostics(Program)	-	E0603@49	F	next wrong
 std-flow/circulation-infeasible-none.cp	diagnostics(Program)	-	E0602@6	F	next wrong
 std-flow/circulation-lo-above-hi-traps.cp	diagnostics(Program)	-	E0602@6	F	next wrong
 std-flow/circulation-zero-lower-bounds.cp	diagnostics(Program)	-	E0602@7	F	next wrong
-std-flow/matching.cp	diagnostics(Program)	-	E0304@25	J	next wrong
-std-flow/matching.cp	diagnostics(Typed)	-	E0304@25	J	next wrong
 std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	diagnostics(Program)	-	E0803@81	J	next wrong
 std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	diagnostics(Typed)	-	E0803@81	J	next wrong
 std-flow/max-closure-and-gomory-hu-match-brute.cp	diagnostics(Program)	-	E0602@51	F	next wrong
@@ -1425,8 +1429,8 @@ std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	diagnostics(Program)	
 std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	diagnostics(Typed)	-	E0301@8 E0606@9	J	next wrong
 std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp	diagnostics(Program)	E0606@8	E0606@8 E0704@8	J	undecided
 std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp	diagnostics(Typed)	E0606@8	E0606@8 E0704@8	J	undecided
-std-graph/floyd-warshall-range-weights-sum-past-range.cp	diagnostics(Program)	-	E0606@10	J	next wrong
-std-graph/floyd-warshall-range-weights-sum-past-range.cp	diagnostics(Typed)	-	E0606@10	J	next wrong
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	diagnostics(Program)	-	E0606@7	J	next wrong
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	diagnostics(Typed)	-	E0606@7	J	next wrong
 std-graph/free-fns-infer-v-from-a-closure.cp	diagnostics(Program)	-	E0203@13 E0501@1 E0501@15 E0806@14	J	next wrong
 std-graph/free-fns-infer-v-from-a-closure.cp	diagnostics(Typed)	-	E0203@13 E0501@1 E0501@15 E0806@14	J	next wrong
 std-graph/graph-of-pairs-is-compressed-rows.cp	diagnostics(Program)	-	E0606@6 E0606@7 E0704@6 E0704@7	J	next wrong
@@ -1566,38 +1570,14 @@ std-math/roots.cp	diagnostics(Program)	-	E0501@4	J	next wrong
 std-math/roots.cp	diagnostics(Typed)	-	E0501@4	J	next wrong
 std-math/sieve-primes-at-word-edges.cp	diagnostics(Program)	-	E0203@14	J	next wrong
 std-math/sieve-primes-at-word-edges.cp	diagnostics(Typed)	-	E0203@14	J	next wrong
-std-matrix/elim.cp	diagnostics(Program)	-	E0201@22 E0606@22	J	next wrong
-std-matrix/elim.cp	diagnostics(Typed)	-	E0201@22 E0606@22	J	next wrong
-std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	diagnostics(Program)	-	E0606@10	J	next wrong
-std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	diagnostics(Typed)	-	E0606@10	J	next wrong
-std-matrix/max-plus-at-the-entry-bound.cp	diagnostics(Program)	-	E0203@11 E0302@11 E0606@11	J	next wrong
-std-matrix/max-plus-at-the-entry-bound.cp	diagnostics(Typed)	-	E0203@11 E0302@11 E0606@11	J	next wrong
-std-matrix/max-plus-built-matrix-multiplied-in-a-loop-matches-brute.cp	diagnostics(Program)	-	E0203@36 E0302@36 E0606@36	J	next wrong
-std-matrix/max-plus-built-matrix-multiplied-in-a-loop-matches-brute.cp	diagnostics(Typed)	-	E0203@36 E0302@36 E0606@36	J	next wrong
-std-matrix/max-plus-past-the-bound-traps-as-the-loop.cp	diagnostics(Program)	-	E0203@8 E0302@8 E0606@8	J	next wrong
-std-matrix/max-plus-past-the-bound-traps-as-the-loop.cp	diagnostics(Typed)	-	E0203@8 E0302@8 E0606@8	J	next wrong
-std-matrix/max-plus-product-entries-change-after-a-product.cp	diagnostics(Program)	-	E0203@30 E0302@30 E0606@30	J	next wrong
-std-matrix/max-plus-product-entries-change-after-a-product.cp	diagnostics(Typed)	-	E0203@30 E0302@30 E0606@30	J	next wrong
-std-matrix/max-plus-products-match-the-loop.cp	diagnostics(Program)	-	E0203@32 E0302@32 E0606@32	J	next wrong
-std-matrix/max-plus-products-match-the-loop.cp	diagnostics(Typed)	-	E0203@32 E0302@32 E0606@32	J	next wrong
-std-matrix/min-plus-at-the-entry-bound.cp	diagnostics(Program)	-	E0203@11 E0302@11 E0606@11	J	next wrong
-std-matrix/min-plus-at-the-entry-bound.cp	diagnostics(Typed)	-	E0203@11 E0302@11 E0606@11	J	next wrong
-std-matrix/min-plus-gaps-fold-in-a-segtree.cp	diagnostics(Program)	-	E0203@17 E0302@14 E0302@17 E0606@14 E0606@17	J	next wrong
-std-matrix/min-plus-gaps-fold-in-a-segtree.cp	diagnostics(Typed)	-	E0203@17 E0302@14 E0302@17 E0606@14 E0606@17	J	next wrong
-std-matrix/min-plus-over-reaches-pow-and-filled.cp	diagnostics(Program)	-	E0203@10 E0302@10 E0606@10	J	next wrong
-std-matrix/min-plus-over-reaches-pow-and-filled.cp	diagnostics(Typed)	-	E0203@10 E0302@10 E0606@10	J	next wrong
-std-matrix/min-plus-products-match-the-loop.cp	diagnostics(Program)	-	E0203@28 E0302@28 E0606@28	J	next wrong
-std-matrix/min-plus-products-match-the-loop.cp	diagnostics(Typed)	-	E0203@28 E0302@28 E0606@28	J	next wrong
-std-matrix/product-identity-of-size.cp	diagnostics(Program)	-	E0203@5 E0302@5 E0606@5	J	next wrong
-std-matrix/product-identity-of-size.cp	diagnostics(Typed)	-	E0203@5 E0302@5 E0606@5	J	next wrong
-std-matrix/solve-f64-singular-none.cp	diagnostics(Program)	-	E0606@3	J	next wrong
-std-matrix/solve-f64-singular-none.cp	diagnostics(Typed)	-	E0606@3	J	next wrong
-std-matrix/solve-f64-wrong-length-traps.cp	diagnostics(Program)	-	E0606@3	J	next wrong
-std-matrix/solve-f64-wrong-length-traps.cp	diagnostics(Typed)	-	E0606@3	J	next wrong
-std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	diagnostics(Program)	-	E0203@38 E0302@38 E0606@38	J	next wrong
-std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	diagnostics(Typed)	-	E0203@38 E0302@38 E0606@38	J	next wrong
-std-matrix/sum-adds-under-its-semiring.cp	diagnostics(Program)	-	E0203@13 E0302@13 E0606@13 E0806@11	J	next wrong
-std-matrix/sum-adds-under-its-semiring.cp	diagnostics(Typed)	-	E0203@13 E0302@13 E0606@13 E0806@11	J	next wrong
+std-matrix/elim.cp	diagnostics(Program)	-	E0201@22	J	next wrong
+std-matrix/elim.cp	diagnostics(Typed)	-	E0201@22	J	next wrong
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	diagnostics(Program)	-	E0302@14 E0302@17 E0606@14 E0606@17	J	next wrong
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	diagnostics(Typed)	-	E0302@14 E0302@17 E0606@14 E0606@17	J	next wrong
+std-matrix/plain-entries-under-a-non-default-semiring-name-lifted.cp	diagnostics(Program)	-	E0606@5	old	old wrong
+std-matrix/plain-entries-under-a-non-default-semiring-name-lifted.cp	diagnostics(Typed)	-	E0606@5	old	old wrong
+std-matrix/sum-adds-under-its-semiring.cp	diagnostics(Program)	-	E0806@11	J	next wrong
+std-matrix/sum-adds-under-its-semiring.cp	diagnostics(Typed)	-	E0806@11	J	next wrong
 std-mod/a-const-expression-modulus-in-a-result.cp	diagnostics(Program)	E0201@6	-	old	old wrong
 std-mod/log-inv-all.cp	diagnostics(Program)	-	E0302@5	J	next wrong
 std-mod/log-inv-all.cp	diagnostics(Typed)	-	E0302@5	J	next wrong
@@ -1623,12 +1603,14 @@ std-models/dsu.cp	diagnostics(Program)	-	E0602@50 E0602@76 E0603@48 E0603@49 E06
 std-models/euler-tour-tree.cp	diagnostics(Program)	-	E9999@1	D	next wrong
 std-models/flip.cp	diagnostics(Program)	-	E0302@19 E0302@51 E0606@19 E0606@51	J	next wrong
 std-models/flip.cp	diagnostics(Typed)	-	E0302@19 E0302@51 E0606@19 E0606@51	J	next wrong
-std-models/flow-matching.cp	diagnostics(Program)	-	E0304@101 E0304@103 E0304@104 E0304@105 E0304@117 E0304@119 E0806@243	J	next wrong
-std-models/flow-matching.cp	diagnostics(Typed)	-	E0304@101 E0304@103 E0304@104 E0304@105 E0304@117 E0304@119 E0806@243	J	next wrong
+std-models/flow-matching.cp	diagnostics(Program)	-	E0806@243	J	next wrong
+std-models/flow-matching.cp	diagnostics(Typed)	-	E0806@243	J	next wrong
 std-models/flow-network.cp	diagnostics(Program)	-	E0501@258	J	next wrong
 std-models/flow-network.cp	diagnostics(Typed)	-	E0501@258	J	next wrong
 std-models/forest.cp	diagnostics(Program)	-	E0403@48 E0606@48	J	next wrong
 std-models/forest.cp	diagnostics(Typed)	-	E0403@48 E0606@48	J	next wrong
+std-models/from-op.cp	diagnostics(Program)	E0201@7 E0204@9 E0204@10 E0204@11 E0606@26 E0606@39	-	old	old wrong
+std-models/from-op.cp	diagnostics(Typed)	E0201@7 E0204@9 E0204@10 E0204@11 E0606@26 E0606@39	-	old	old wrong
 std-models/geometry-3d.cp	diagnostics(Program)	-	E0501@130 E0701@115	J	next wrong
 std-models/geometry-3d.cp	diagnostics(Typed)	-	E0501@130 E0701@115	J	next wrong
 std-models/geometry-area.cp	diagnostics(Program)	-	E0201@83 E0302@170 E0302@175 E0302@182 E0302@184	J	next wrong
@@ -1665,10 +1647,8 @@ std-models/math-mod.cp	diagnostics(Program)	-	E0203@98 E0203@99 E0302@105 E0606@
 std-models/math-mod.cp	diagnostics(Typed)	-	E0203@98 E0203@99 E0302@105 E0606@100	J	next wrong
 std-models/math-sums.cp	diagnostics(Program)	-	E0303@59 E0501@86	J	next wrong
 std-models/math-sums.cp	diagnostics(Typed)	-	E0303@59 E0501@86	J	next wrong
-std-models/matrix-mat.cp	diagnostics(Program)	-	E0201@216 E0203@216 E0302@216 E0606@216 E0806@196 E0806@197	J	next wrong
-std-models/matrix-mat.cp	diagnostics(Typed)	-	E0201@216 E0203@216 E0302@216 E0606@216 E0806@196 E0806@197	J	next wrong
-std-models/matrix-sparse.cp	diagnostics(Program)	-	E0606@128	J	next wrong
-std-models/matrix-sparse.cp	diagnostics(Typed)	-	E0606@128	J	next wrong
+std-models/matrix-mat.cp	diagnostics(Program)	-	E0201@216 E0806@196 E0806@197	J	next wrong
+std-models/matrix-mat.cp	diagnostics(Typed)	-	E0201@216 E0806@196 E0806@197	J	next wrong
 std-models/matrix-xor.cp	diagnostics(Program)	-	E0303@152 E0303@156 E0303@166 E0303@167	J	next wrong
 std-models/matrix-xor.cp	diagnostics(Typed)	-	E0303@152 E0303@156 E0303@166 E0303@167	J	next wrong
 std-models/merge-trees.cp	diagnostics(Program)	-	E0606@46	J	next wrong
@@ -1676,8 +1656,8 @@ std-models/merge-trees.cp	diagnostics(Typed)	-	E0606@46	J	next wrong
 std-models/mo.cp	diagnostics(Program)	-	E0603@150	F	next wrong
 std-models/mod.cp	diagnostics(Program)	-	E0302@102	J	next wrong
 std-models/mod.cp	diagnostics(Typed)	-	E0302@102	J	next wrong
-std-models/ntt-convolve.cp	diagnostics(Program)	-	E0302@168 E0302@181 E0302@194 E0606@194	J	next wrong
-std-models/ntt-convolve.cp	diagnostics(Typed)	-	E0302@168 E0302@181 E0302@194 E0606@194	J	next wrong
+std-models/ntt-convolve.cp	diagnostics(Program)	-	E0302@168 E0302@181	J	next wrong
+std-models/ntt-convolve.cp	diagnostics(Typed)	-	E0302@168 E0302@181	J	next wrong
 std-models/ntt-index-op-transform.cp	diagnostics(Program)	E0201@6	-	old	old wrong
 std-models/ntt-index-op-transform.cp	diagnostics(Typed)	E0201@6	-	old	old wrong
 std-models/perm-tree.cp	diagnostics(Program)	-	E9999@1	D	next wrong
@@ -1685,14 +1665,11 @@ std-models/perm.cp	diagnostics(Program)	E0203@35 E0302@36	-	old	old wrong
 std-models/persistent-version-within.cp	diagnostics(Program)	-	E0608@11 E0608@12 E0608@14	F	next wrong
 std-models/pmultiset.cp	diagnostics(Program)	-	E0302@40 E0606@40	J	next wrong
 std-models/pmultiset.cp	diagnostics(Typed)	-	E0302@40 E0606@40	J	next wrong
-std-models/poly-algebra.cp	diagnostics(Program)	-	E0302@130 E0606@130	J	next wrong
-std-models/poly-algebra.cp	diagnostics(Typed)	-	E0302@130 E0606@130	J	next wrong
-std-models/poly-eval.cp	diagnostics(Program)	-	E0302@104 E0606@104	J	next wrong
-std-models/poly-eval.cp	diagnostics(Typed)	-	E0302@104 E0606@104	J	next wrong
-std-models/poly-series.cp	diagnostics(Program)	-	E0302@186 E0304@186 E0606@186	J	next wrong
-std-models/poly-series.cp	diagnostics(Typed)	-	E0302@186 E0304@186 E0606@186	J	next wrong
-std-models/poly-tables.cp	diagnostics(Program)	-	E0302@77 E0606@77	J	next wrong
-std-models/poly-tables.cp	diagnostics(Typed)	-	E0302@77 E0606@77	J	next wrong
+std-models/poly-algebra.cp	diagnostics(Program)	-	E0603@130	F	next wrong
+std-models/poly-eval.cp	diagnostics(Program)	-	E0501@1	D	next wrong
+std-models/poly-series.cp	diagnostics(Program)	-	E0304@186 E0606@186	J	next wrong
+std-models/poly-series.cp	diagnostics(Typed)	-	E0304@186 E0606@186	J	next wrong
+std-models/poly-tables.cp	diagnostics(Program)	-	E0603@77	F	next wrong
 std-models/prefix.cp	diagnostics(Program)	-	E0201@107 E0201@124	J	next wrong
 std-models/prefix.cp	diagnostics(Typed)	-	E0201@107 E0201@124	J	next wrong
 std-models/range.cp	diagnostics(Program)	-	E0501@1	D	next wrong
@@ -1737,30 +1714,14 @@ std-models/timetree.cp	diagnostics(Typed)	-	E0201@26 E0201@37 E0201@49 E0201@59 
 std-models/window.cp	diagnostics(Program)	-	E0603@123	F	next wrong
 std-models/xor-trie.cp	diagnostics(Program)	-	E0501@80	J	next wrong
 std-models/xor-trie.cp	diagnostics(Typed)	-	E0501@80	J	next wrong
-std-ntt/convolve-2d-matches-the-loop.cp	diagnostics(Program)	-	E0302@18 E0606@18	J	next wrong
-std-ntt/convolve-2d-matches-the-loop.cp	diagnostics(Typed)	-	E0302@18 E0606@18	J	next wrong
-std-ntt/convolve-any-modulus-matches-the-loop.cp	diagnostics(Program)	-	E0302@15 E0302@16 E0302@24 E0302@25 E0302@34 E0302@35 E0302@37 E0302@38 E0303@34 E0303@35 E0606@38	J	next wrong
-std-ntt/convolve-any-modulus-matches-the-loop.cp	diagnostics(Typed)	-	E0302@15 E0302@16 E0302@24 E0302@25 E0302@34 E0302@35 E0302@37 E0302@38 E0303@34 E0303@35 E0606@38	J	next wrong
-std-ntt/convolve-cyclic-length-mismatch-traps.cp	diagnostics(Program)	-	E0302@3 E0606@3	J	next wrong
-std-ntt/convolve-cyclic-length-mismatch-traps.cp	diagnostics(Typed)	-	E0302@3 E0606@3	J	next wrong
-std-ntt/convolve-f64-fft-matches-the-loop.cp	diagnostics(Program)	-	E0302@24 E0501@16 E0606@24	J	next wrong
-std-ntt/convolve-f64-fft-matches-the-loop.cp	diagnostics(Typed)	-	E0302@24 E0501@16 E0606@24	J	next wrong
-std-ntt/convolve-fast-product.cp	diagnostics(Program)	-	E0302@30 E0606@27 E0606@28 E0606@30	J	next wrong
-std-ntt/convolve-fast-product.cp	diagnostics(Typed)	-	E0302@30 E0606@27 E0606@28 E0606@30	J	next wrong
-std-ntt/convolve-index-ops-and-semirings.cp	diagnostics(Program)	-	E0302@23 E0606@23	J	next wrong
-std-ntt/convolve-index-ops-and-semirings.cp	diagnostics(Typed)	-	E0302@23 E0606@23	J	next wrong
-std-ntt/convolve-linear-and-cyclic.cp	diagnostics(Program)	-	E0302@7 E0606@7	J	next wrong
-std-ntt/convolve-linear-and-cyclic.cp	diagnostics(Typed)	-	E0302@7 E0606@7	J	next wrong
-std-ntt/convolve-on-gcd-and-lcm.cp	diagnostics(Program)	-	E0302@8 E0606@8	J	next wrong
-std-ntt/convolve-on-gcd-and-lcm.cp	diagnostics(Typed)	-	E0302@8 E0606@8	J	next wrong
-std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	diagnostics(Program)	-	E0302@15 E0303@14 E0606@15	J	next wrong
-std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	diagnostics(Typed)	-	E0302@15 E0303@14 E0606@15	J	next wrong
-std-ntt/convolve-single-terms.cp	diagnostics(Program)	-	E0302@3 E0606@3	J	next wrong
-std-ntt/convolve-single-terms.cp	diagnostics(Typed)	-	E0302@3 E0606@3	J	next wrong
-std-ntt/convolve-with-empty.cp	diagnostics(Program)	-	E0302@4 E0606@4	J	next wrong
-std-ntt/convolve-with-empty.cp	diagnostics(Typed)	-	E0302@4 E0606@4	J	next wrong
-std-ntt/max-plus-shape-right-matches-the-loop.cp	diagnostics(Program)	-	E0302@8 E0606@8	J	next wrong
-std-ntt/max-plus-shape-right-matches-the-loop.cp	diagnostics(Typed)	-	E0302@8 E0606@8	J	next wrong
+std-ntt/convolve-any-modulus-matches-the-loop.cp	diagnostics(Program)	-	E0302@15 E0302@16 E0302@24 E0302@25 E0302@34 E0302@35 E0302@37 E0303@34 E0303@35	J	next wrong
+std-ntt/convolve-any-modulus-matches-the-loop.cp	diagnostics(Typed)	-	E0302@15 E0302@16 E0302@24 E0302@25 E0302@34 E0302@35 E0302@37 E0303@34 E0303@35	J	next wrong
+std-ntt/convolve-f64-fft-matches-the-loop.cp	diagnostics(Program)	-	E0501@16	J	next wrong
+std-ntt/convolve-f64-fft-matches-the-loop.cp	diagnostics(Typed)	-	E0501@16	J	next wrong
+std-ntt/convolve-fast-product.cp	diagnostics(Program)	-	E0606@27 E0606@28	J	next wrong
+std-ntt/convolve-fast-product.cp	diagnostics(Typed)	-	E0606@27 E0606@28	J	next wrong
+std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	diagnostics(Program)	-	E0303@14	J	next wrong
+std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	diagnostics(Typed)	-	E0303@14	J	next wrong
 std-ntt/online.cp	diagnostics(Program)	-	E0302@4 E0302@5 E0302@7 E0302@9 E0302@11 E0302@12 E0302@24 E0302@29	J	next wrong
 std-ntt/online.cp	diagnostics(Typed)	-	E0302@4 E0302@5 E0302@7 E0302@9 E0302@11 E0302@12 E0302@24 E0302@29	J	next wrong
 std-opt/and-then-chains-optionals.cp	diagnostics(Program)	-	E0806@3	J	next wrong
@@ -1769,32 +1730,18 @@ std-persistent/persistent-bodies.cp	diagnostics(Program)	-	E0608@17	F	next wrong
 std-persistent/persistent-versions-match-brute.cp	diagnostics(Program)	-	E0608@11 E0608@12 E0608@16	F	next wrong
 std-persistent/persistent-walks-match-brute.cp	diagnostics(Program)	-	E0608@13	F	next wrong
 std-persistent/versions-live-in-the-value.cp	diagnostics(Program)	-	E0608@7	F	next wrong
-std-poly/advanced-free-fns-match-brute.cp	diagnostics(Program)	-	E0302@71 E0606@71	J	next wrong
-std-poly/advanced-free-fns-match-brute.cp	diagnostics(Typed)	-	E0302@71 E0606@71	J	next wrong
+std-poly/advanced-free-fns-match-brute.cp	diagnostics(Program)	-	E0501@1	D	next wrong
 std-poly/basics.cp	diagnostics(Program)	-	E0606@13	J	next wrong
 std-poly/basics.cp	diagnostics(Typed)	-	E0606@13	J	next wrong
-std-poly/big.cp	diagnostics(Program)	-	E0302@15 E0606@15	J	next wrong
-std-poly/big.cp	diagnostics(Typed)	-	E0302@15 E0606@15	J	next wrong
-std-poly/binomial-transform-and-inverse.cp	diagnostics(Program)	-	E0302@15 E0606@15	J	next wrong
-std-poly/binomial-transform-and-inverse.cp	diagnostics(Typed)	-	E0302@15 E0606@15	J	next wrong
-std-poly/combinatorial-tables.cp	diagnostics(Program)	-	E0302@17 E0606@17	J	next wrong
-std-poly/combinatorial-tables.cp	diagnostics(Typed)	-	E0302@17 E0606@17	J	next wrong
+std-poly/big.cp	diagnostics(Program)	-	E0501@1	D	next wrong
+std-poly/combinatorial-tables.cp	diagnostics(Program)	-	E0603@17	F	next wrong
 std-poly/generic-shift-div-match-brute.cp	diagnostics(Program)	-	E0606@11 E0606@12 E0606@15 E0606@16 E0606@18 E0606@22 E0606@23 E0606@26	J	next wrong
 std-poly/generic-shift-div-match-brute.cp	diagnostics(Typed)	-	E0606@11 E0606@12 E0606@15 E0606@16 E0606@18 E0606@22 E0606@23 E0606@26	J	next wrong
 std-poly/poly-series-methods.cp	diagnostics(Program)	-	E0302@5 E0304@9 E0606@9	J	next wrong
 std-poly/poly-series-methods.cp	diagnostics(Typed)	-	E0302@5 E0304@9 E0606@9	J	next wrong
-std-poly/pow-sqrt-import-by-name.cp	diagnostics(Program)	-	E0302@7 E0606@7	J	next wrong
-std-poly/pow-sqrt-import-by-name.cp	diagnostics(Typed)	-	E0302@7 E0606@7	J	next wrong
-std-poly/series.cp	diagnostics(Program)	-	E0302@16 E0606@16	J	next wrong
-std-poly/series.cp	diagnostics(Typed)	-	E0302@16 E0606@16	J	next wrong
-std-poly/stirling1-row-negative-traps.cp	diagnostics(Program)	E0902@4	E0302@6 E0606@6 E0902@4	J	undecided
-std-poly/stirling1-row-negative-traps.cp	diagnostics(Typed)	E0902@4	E0302@6 E0606@6 E0902@4	J	undecided
-std-poly/stirling1-row-zero-is-one.cp	diagnostics(Program)	-	E0302@6 E0606@6	J	next wrong
-std-poly/stirling1-row-zero-is-one.cp	diagnostics(Typed)	-	E0302@6 E0606@6	J	next wrong
-std-poly/stirling2-row-zero-is-one.cp	diagnostics(Program)	-	E0302@6 E0606@6	J	next wrong
-std-poly/stirling2-row-zero-is-one.cp	diagnostics(Typed)	-	E0302@6 E0606@6	J	next wrong
-std-poly/subproduct-gcd-compose-inv-match-brute.cp	diagnostics(Program)	-	E0302@64 E0606@64	J	next wrong
-std-poly/subproduct-gcd-compose-inv-match-brute.cp	diagnostics(Typed)	-	E0302@64 E0606@64	J	next wrong
+std-poly/series.cp	diagnostics(Program)	-	E0501@1	D	next wrong
+std-poly/stirling1-row-zero-is-one.cp	diagnostics(Program)	-	E0603@6	F	next wrong
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	diagnostics(Program)	-	E0501@1	D	next wrong
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	diagnostics(Program)	-	E0302@7 E0303@7 E0303@10	J	next wrong
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	diagnostics(Typed)	-	E0302@7 E0303@7 E0303@10	J	next wrong
 std-prefix/built-prefix-at-position-folds-through.cp	diagnostics(Program)	-	E0305@8	J	next wrong
