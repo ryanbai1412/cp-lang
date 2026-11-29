@@ -3553,6 +3553,14 @@ def cpp_sunk_copies(root: Path) -> list[str]:
     return _header_counts(root, "sunk_copies")
 
 
+def explain_cache_key(cpl: Path, rules: Path, std_dir: str | None) -> str:
+    """cpl embeds std, so its bytes, the counter's rules and any CPL_STD_DIR override (with a
+    case's text) decide a row: land.sh's re-measures after each lost push race rerun a cpl they
+    already ran, and a run over another std never answers for the embedded one."""
+    override = b"".join(f.name.encode() + f.read_bytes() for f in sorted(Path(std_dir).rglob("*.cp"))) if std_dir else b""
+    return hashlib.sha256(cpl.read_bytes() + rules.read_bytes() + override).hexdigest()[:16]
+
+
 def explain_copy_mismatches(root: Path) -> list[str]:
     """Ok conformance cases whose `cpl explain` lists more or fewer copies than their judge C++
     makes (owner: tools). Rule: costs are visible (spec/tools/explain.md): explain lists each
@@ -3564,9 +3572,7 @@ def explain_copy_mismatches(root: Path) -> list[str]:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import concurrent.futures
     from specgate import explain_copies
-    # cpl embeds std, so its bytes, the counter's rules and a case's text decide the row:
-    # land.sh's re-measures after each lost push race rerun a cpl they already ran.
-    binary = hashlib.sha256(Path(cpl).read_bytes() + Path(explain_copies.__file__).read_bytes()).hexdigest()[:16]
+    binary = explain_cache_key(Path(cpl), Path(explain_copies.__file__), os.environ.get("CPL_STD_DIR"))
     # In the common git dir, so the scratch worktree that measures main reads every land's rows.
     common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir", env=_git_env())
     cache_path = (Path(common[0]) if common else root / "target") / "explain-copies-cache" / f"{binary}.json"

@@ -4075,6 +4075,23 @@ class LedgerChangesTest(unittest.TestCase):
             self.assertEqual(sorted(dr.ledger_changes(root, base)), sorted([lst, *dr.LEDGER]))
 
 
+class ExplainCacheKey(unittest.TestCase):
+    # A CPL_STD_DIR run's rows answered a later run over the embedded std (G 11-29: 1 for 3).
+    def test_a_std_override_keys_its_own_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            cpl, rules = t / "cpl", t / "rules.py"
+            cpl.write_bytes(b"bin")
+            rules.write_text("rules")
+            (t / "a").mkdir()
+            (t / "a" / "seq.cp").write_text("fn a()")
+            (t / "b").mkdir()
+            (t / "b" / "seq.cp").write_text("fn b()")
+            keys = {dr.explain_cache_key(cpl, rules, d) for d in (None, str(t / "a"), str(t / "b"))}
+            self.assertEqual(len(keys), 3)
+            self.assertEqual(dr.explain_cache_key(cpl, rules, None), dr.explain_cache_key(cpl, rules, None))
+
+
 if __name__ == "__main__":
     unittest.main()
 
