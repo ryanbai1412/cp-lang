@@ -1019,10 +1019,16 @@ impl Link<'_> {
                 };
                 if let Some(v) = taken {
                     out.extend(self.block(if v { a } else { e }, env));
+                    if ends(&out) {
+                        break;
+                    }
                     continue;
                 }
             }
             out.push(self.stmt(s, env));
+            if ends(&out) {
+                break;
+            }
         }
         out
     }
@@ -2003,4 +2009,13 @@ impl<'t> Named<'t> {
             }
         }
     }
+}
+
+/// Whether a linked block leaves at its end: what follows is never run, so it is not linked,
+/// as a spliced branch that returns leaves the rest of its block (and its checks) dead.
+fn ends(b: &[Stmt<CTy>]) -> bool {
+    matches!(
+        b.last(),
+        Some(Stmt::Break | Stmt::Continue | Stmt::Return(_))
+    )
 }

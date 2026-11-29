@@ -665,12 +665,6 @@ impl Emit<'_> {
         }
     }
     fn expr(&self, e: &Expr<CTy>) -> String {
-        let list = |xs: &[Expr<CTy>]| {
-            xs.iter()
-                .map(|x| self.expr(x))
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
         match &e.kind {
             EK::Int(i) if *i == i64::MIN => "INT64_MIN".to_string(),
             EK::Int(i) => format!("INT64_C({i})"),
@@ -725,7 +719,20 @@ impl Emit<'_> {
                 }
             }
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
-                format!("{}{{{}}}", self.names[&e.ty], list(xs))
+                // A capture in no words is not declared, as a struct's field is not.
+                let (mut kept, mut dropped) = (Vec::new(), String::new());
+                for (i, x) in xs.iter().enumerate() {
+                    match self.zero_part(&e.ty, i) {
+                        Some(_) if !pure(x) => dropped += &format!("(void)({}), ", self.expr(x)),
+                        Some(_) => {}
+                        None => kept.push(self.expr(x)),
+                    }
+                }
+                let made = format!("{}{{{}}}", self.names[&e.ty], kept.join(", "));
+                match dropped.is_empty() {
+                    true => made,
+                    false => format!("({dropped}{made})"),
+                }
             }
             EK::MakeUnion(i, x) => format!("{}::m{i}({})", self.names[&e.ty], self.expr(x)),
             EK::Inject(x) | EK::Widen(x) => self.expr(x),
