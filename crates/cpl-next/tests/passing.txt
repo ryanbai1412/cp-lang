@@ -359,6 +359,7 @@ core-02/str-push.cp
 core-02/struct-literal-named-fields-any-order.cp
 core-02/struct-method-self-is-its-type.cp
 core-02/struct-overloaded-by-arity-has-impls.cp
+core-02/struct-overloaded-by-arity-static-picks-by-count.cp
 core-02/struct-same-arity-is-duplicate.cp
 core-02/table-blank-param-fill.cp
 core-02/token-set-is-an-enum.cp
@@ -475,6 +476,7 @@ core-04/b1-slice-in-keys-read.cp
 core-04/b1-slice-walk-by-nth-no-lint.cp
 core-04/b2-find-in-suffix.cp
 core-04/b3-items-are-keys.cp
+core-04/b5-prefix-matches-keyed-slice.cp
 core-04/b5-z-function-keyed-slice.cp
 core-04/bare-dotdot-outside-index.cp
 core-04/bare-full-range-as-index-and-argument.cp
@@ -3360,6 +3362,8 @@ std-prefix/first-ge-negative-element-traps.cp
 std-prefix/list-shape-prefix-was-cut.cp
 std-prefix/own-fill-order-is-not-replaced.cp
 std-prefix/prefix-over-list.cp
+std-prefix/scan-int-index-is-cut.cp
+std-prefix/scan-max-of-bounded.cp
 std-prefix/scan-of-list-int-is-cut.cp
 std-prefix/was-diff1-names-diff.cp
 std-rand/chance-pick.cp
@@ -3670,6 +3674,9 @@ std-strings/palindromic-tree-pop-matches-fresh-build.cp
 std-strings/parse-int-bad-base-traps.cp
 std-strings/parse-int-signs-and-empty.cp
 std-strings/parse-int.cp
+std-strings/prefix-function-uniform.cp
+std-strings/prefix-matches-empty-pattern.cp
+std-strings/prefix-matches-empty-self.cp
 std-strings/rank-range-empty-pattern.cp
 std-strings/rank-range-missing-pattern.cp
 std-strings/repeat-zero.cp
@@ -3698,6 +3705,8 @@ std-strings/suffix-array-rank-range-find-count.cp
 std-strings/suffix-automaton-kth-negative-traps.cp
 std-strings/suffix-tree-edges-aa-and-distinct.cp
 std-strings/suffix-tree-edges-empty.cp
+std-strings/z-and-prefix-function-keep-generic-keys.cp
+std-strings/z-prefix-matches-max-rotation.cp
 std-subset/empty-braces-is-empty-subset.cp
 std-subset/empty-subset-is-named.cp
 std-subset/enum-subsets-is-a-domain.cp
