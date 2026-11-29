@@ -1458,6 +1458,28 @@ pub trait Seq<T>:
             let y = f(x)
             if y.is_some: return y
         None
+    /// \(O(n)\). Minimum element (under `by:`) together with its multiplicity, or `None` when empty.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.min_count() == None`
+    /// ties: `[(1, 'a'), (3, 'b'), (1, 'c')].min_count(by: .0) == Some((val: (1, 'a'), count: 2))`
+    /// traps: never
+    /// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
+    @free_form
+    fn min_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int):
+        var best: ?(T, K) = None
+        var count = 0
+        for x in self:
+            let k = by(x)
+            if let (_, b) = best:
+                if k < b:
+                    best = Some((x, k))
+                    count = 1
+                elif k == b: count += 1
+            else:
+                best = Some((x, k))
+                count = 1
+        if let (v, _) = best: Some((val: v, count:)) else: None
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
@@ -2538,28 +2560,6 @@ pub fn max_count<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(val: T
         let k = by(x)
         if let (_, b) = best:
             if b < k:
-                best = Some((x, k))
-                count = 1
-            elif k == b: count += 1
-        else:
-            best = Some((x, k))
-            count = 1
-    if let (v, _) = best: Some((val: v, count:)) else: None
-
-/// \(O(n)\). Minimum element (under `by:`) together with its multiplicity, or `None` when empty.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.min_count() == None`
-/// ties: `[(1, 'a'), (3, 'b'), (1, 'c')].min_count(by: .0) == Some((val: (1, 'a'), count: 2))`
-/// traps: never
-/// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
-pub fn min_count<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(val: T, count: Int):
-    var best: ?(T, K) = None
-    var count = 0
-    for x in self:
-        let k = by(x)
-        if let (_, b) = best:
-            if k < b:
                 best = Some((x, k))
                 count = 1
             elif k == b: count += 1
