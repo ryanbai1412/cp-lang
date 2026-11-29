@@ -971,6 +971,31 @@ pub fn pure<T>(e: &Expr<T>) -> bool {
     }
 }
 
+/// The statements never run past their end: they end in a `return`, a check that always fails,
+/// or a branch each of whose ways ends.
+pub fn ends<T>(stmts: &[Stmt<T>]) -> bool {
+    match stmts.last() {
+        Some(Stmt::Return(_)) => true,
+        Some(Stmt::Check { cond, .. }) => matches!(cond.kind, EK::Bool(false)),
+        Some(Stmt::If(_, a, b)) => ends(a) && ends(b),
+        Some(Stmt::Switch(_, arms)) => !arms.is_empty() && arms.iter().all(|a| ends(a)),
+        // A loop nothing breaks out of, as `while true` is, only leaves by `return`.
+        Some(Stmt::Loop(body, step, _)) => !breaks(body) && !breaks(step),
+        _ => false,
+    }
+}
+
+/// Whether a `break` in `stmts` can leave the loop around them.
+fn breaks<T>(stmts: &[Stmt<T>]) -> bool {
+    stmts.iter().any(|s| match s {
+        Stmt::Break => true,
+        Stmt::If(_, a, b) => breaks(a) || breaks(b),
+        Stmt::Switch(_, arms) => arms.iter().any(|a| breaks(a)),
+        Stmt::Region { body, .. } => breaks(body),
+        _ => false,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

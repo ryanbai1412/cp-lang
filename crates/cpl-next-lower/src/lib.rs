@@ -6,6 +6,7 @@ use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_ir::build::{CheckName, Checks};
 use cpl_next_ir::ids::{FileId, ItemId, SourceId};
+use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
@@ -1806,31 +1807,6 @@ fn shown_name(d: &Decls, fd: &FnDecl) -> String {
         Some(o) => format!("{o}.{}", fd.name),
         None => fd.name.clone(),
     }
-}
-
-/// The statements never run past their end: they end in a `return`, a check that always fails,
-/// or a branch each of whose ways ends.
-fn ends(stmts: &[Stmt<Ty>]) -> bool {
-    match stmts.last() {
-        Some(Stmt::Return(_)) => true,
-        Some(Stmt::Check { cond, .. }) => matches!(cond.kind, EK::Bool(false)),
-        Some(Stmt::If(_, a, b)) => ends(a) && ends(b),
-        Some(Stmt::Switch(_, arms)) => !arms.is_empty() && arms.iter().all(|a| ends(a)),
-        // A loop nothing breaks out of, as `while true` is, only leaves by `return`.
-        Some(Stmt::Loop(body, step, _)) => !breaks(body) && !breaks(step),
-        _ => false,
-    }
-}
-
-/// Whether a `break` in `stmts` can leave the loop around them.
-fn breaks(stmts: &[Stmt<Ty>]) -> bool {
-    stmts.iter().any(|s| match s {
-        Stmt::Break => true,
-        Stmt::If(_, a, b) => breaks(a) || breaks(b),
-        Stmt::Switch(_, arms) => arms.iter().any(|a| breaks(a)),
-        Stmt::Region { body, .. } => breaks(body),
-        _ => false,
-    })
 }
 
 /// The place of what no item holds: the program's file as a whole.

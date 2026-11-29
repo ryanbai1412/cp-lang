@@ -292,57 +292,156 @@ fn lends(d: &dyn Signatures, f: FnId) -> BTreeSet<usize> {
         .collect()
 }
 
-/// Where each local is read for the last time (R05.5.3): the statement that names it once,
-/// after every other place it is named, in the loop it is declared in, or a `return`.
+/// Where each local is read for the last time (R05.5.3): a statement that names it once, after
+/// which no way on through the fn, round the loops it is in included, names it again. A
+/// compound statement's own reads (an `if`'s condition, a region's arguments) are never last.
 #[derive(Default)]
 pub(crate) struct Last {
-    total: HashMap<usize, usize>,
-    seen: HashMap<usize, usize>,
-    pub depth: usize,
-    at: HashMap<usize, usize>,
+    /// Per statement, in the order the walks visit them, the locals it reads for the last time.
+    lasts: Vec<BTreeSet<usize>>,
+    next: usize,
     pub here: BTreeSet<usize>,
 }
 impl Last {
     pub fn new<T: Clone>(b: &[Stmt<T>]) -> Last {
-        let mut last = Last::default();
-        uses(b, &mut last.total);
-        last
+        let mut lasts = vec![BTreeSet::new(); count(b)];
+        live_block(b, 0, BTreeSet::new(), None, &mut lasts);
+        Last {
+            lasts,
+            ..Last::default()
+        }
     }
-    pub fn stmt<T: Clone>(&mut self, s: &Stmt<T>) {
-        self.here.clear();
-        if let Stmt::Let(l, _) = s {
-            self.at.insert(*l, self.depth);
+    /// Steps to `s`, the next statement of the walk: `here` is what it reads for the last time.
+    pub fn stmt<T: Clone>(&mut self, _: &Stmt<T>) {
+        self.here = self.lasts.get(self.next).cloned().unwrap_or_default();
+        self.next += 1;
+    }
+}
+
+/// How many statements `b` holds, nested ones included.
+fn count<T>(b: &[Stmt<T>]) -> usize {
+    b.iter()
+        .map(|s| 1 + inner(s).iter().map(|b| count(b)).sum::<usize>())
+        .sum()
+}
+
+/// The blocks a statement holds, in the order the walks visit them.
+fn inner<T>(s: &Stmt<T>) -> Vec<&[Stmt<T>]> {
+    match s {
+        Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => vec![a, b],
+        Stmt::Switch(_, arms) => arms.iter().map(|a| a.as_slice()).collect(),
+        Stmt::Region { body, .. } => vec![body],
+        _ => Vec::new(),
+    }
+}
+
+/// Where a `break` and a `continue` go: the locals live there.
+type Exits = (BTreeSet<usize>, BTreeSet<usize>);
+
+/// The locals live before `b`, whose first statement is number `at`, given those live after it;
+/// notes in `lasts` what each of its statements reads for the last time.
+fn live_block<T: Clone>(
+    b: &[Stmt<T>],
+    at: usize,
+    mut live: BTreeSet<usize>,
+    exits: Option<&Exits>,
+    lasts: &mut [BTreeSet<usize>],
+) -> BTreeSet<usize> {
+    let mut ats = Vec::with_capacity(b.len());
+    let mut i = at;
+    for s in b {
+        ats.push(i);
+        i += count(std::slice::from_ref(s));
+    }
+    for (s, i) in b.iter().zip(ats).rev() {
+        live = live_stmt(s, i, live, exits, lasts);
+    }
+    live
+}
+
+fn live_stmt<T: Clone>(
+    s: &Stmt<T>,
+    i: usize,
+    after: BTreeSet<usize>,
+    exits: Option<&Exits>,
+    lasts: &mut [BTreeSet<usize>],
+) -> BTreeSet<usize> {
+    let head = |s: &Stmt<T>, mut live: BTreeSet<usize>| {
+        let mut n = HashMap::new();
+        uses(std::slice::from_ref(s), &mut n);
+        live.extend(n.into_keys());
+        live
+    };
+    match s {
+        Stmt::Break => exits.map(|e| e.0.clone()).unwrap_or_default(),
+        Stmt::Continue => exits.map(|e| e.1.clone()).unwrap_or_default(),
+        Stmt::If(c, a, b) => {
+            let ya = live_block(a, i + 1, after.clone(), exits, lasts);
+            let yb = live_block(b, i + 1 + count(a), after, exits, lasts);
+            head(&Stmt::Expr(c.clone()), ya.union(&yb).copied().collect())
         }
-        // A compound statement's own reads, not its blocks', which are walked one by one.
-        let head = match s {
-            Stmt::If(c, ..) | Stmt::Switch(c, _) => Some(Stmt::Expr(c.clone())),
-            Stmt::Region { .. } => {
-                let mut h = s.clone();
-                if let Stmt::Region { body, .. } = &mut h {
-                    body.clear();
-                }
-                Some(h)
+        Stmt::Switch(c, arms) => {
+            let (mut at, mut live) = (i + 1, BTreeSet::new());
+            for a in arms {
+                live.extend(live_block(a, at, after.clone(), exits, lasts));
+                at += count(a);
             }
-            Stmt::Loop(..) => return,
-            _ => None,
-        };
-        let mut here = HashMap::new();
-        uses(std::slice::from_ref(head.as_ref().unwrap_or(s)), &mut here);
-        if head.is_some() {
-            for (l, n) in here {
-                *self.seen.entry(l).or_default() += n;
-            }
-            return;
+            head(&Stmt::Expr(c.clone()), live)
         }
-        let ret = matches!(s, Stmt::Return(_));
-        for (l, n) in here {
-            let seen = self.seen.entry(l).or_default();
-            *seen += n;
-            let after = Some(&*seen) == self.total.get(&l) && self.at.get(&l) == Some(&self.depth);
-            if n == 1 && (ret || after) {
-                self.here.insert(l);
+        Stmt::Loop(body, step, _) => cycle(body, step, i, &after, lasts),
+        // A region runs its body once for each value the callee hands it.
+        Stmt::Region { body, .. } => {
+            let top = cycle(body, &[], i, &after, lasts);
+            let mut h = s.clone();
+            if let Stmt::Region { body, .. } = &mut h {
+                body.clear();
             }
+            head(&h, top)
         }
+        _ => {
+            let mut n = HashMap::new();
+            uses(std::slice::from_ref(s), &mut n);
+            let mut live = if matches!(s, Stmt::Return(_)) {
+                BTreeSet::new()
+            } else {
+                after
+            };
+            if let Stmt::Let(l, _) = s {
+                live.remove(l);
+            }
+            lasts[i] = (n.iter())
+                .filter(|(l, k)| **k == 1 && !live.contains(l))
+                .map(|(l, _)| *l)
+                .collect();
+            live.extend(n.into_keys());
+            if let Stmt::Let(l, _) = s {
+                live.remove(l);
+            }
+            live
+        }
+    }
+}
+
+/// The locals live at the top of a loop (statement `i`) that runs `body` then `step` until a
+/// `break`, which goes to what is live `after` it.
+fn cycle<T: Clone>(
+    body: &[Stmt<T>],
+    step: &[Stmt<T>],
+    i: usize,
+    after: &BTreeSet<usize>,
+    lasts: &mut [BTreeSet<usize>],
+) -> BTreeSet<usize> {
+    let mut top = after.clone();
+    loop {
+        let exits = (after.clone(), top.clone());
+        let at_step = live_block(step, i + 1 + count(body), top.clone(), Some(&exits), lasts);
+        let exits = (after.clone(), at_step.clone());
+        let mut again = live_block(body, i + 1, at_step, Some(&exits), lasts);
+        again.extend(top.iter().copied());
+        if again == top {
+            return top;
+        }
+        top = again;
     }
 }
 /// How many places in `b` each local is part of.

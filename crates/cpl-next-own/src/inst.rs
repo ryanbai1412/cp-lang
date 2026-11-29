@@ -10,6 +10,7 @@ use cpl_diag::codes;
 use cpl_next_decls::decls::{Owner, Role, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
+use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
 use cpl_next_ir::prog::{CTy, Program};
@@ -1286,7 +1287,12 @@ impl Walk<'_> {
                 let ne_a = std::mem::replace(&mut self.ne, outer.clone());
                 self.ne.extend(no);
                 self.block(b, fx);
-                self.moved.extend(after_a);
+                // A way that ends moves nothing for what comes after the `if`.
+                if ends(b) {
+                    self.moved = after_a;
+                } else if !ends(a) {
+                    self.moved.extend(after_a);
+                }
                 let ne_b = std::mem::take(&mut self.ne);
                 self.ne = (outer.into_iter())
                     .filter(|p| ne_a.contains(p) && ne_b.contains(p))
@@ -1294,10 +1300,8 @@ impl Walk<'_> {
             }
             Stmt::Loop(a, b, site) => {
                 let (at, before) = (self.next, self.moved.clone());
-                self.last.depth += 1;
                 self.block(a, fx);
                 self.block(b, fx);
-                self.last.depth -= 1;
                 self.moved_in_loop(*site, at, &before);
             }
             Stmt::Switch(c, arms) => {
@@ -1307,7 +1311,9 @@ impl Walk<'_> {
                 for a in arms {
                     self.moved = before.clone();
                     self.block(a, fx);
-                    all.extend(self.moved.iter().cloned());
+                    if !ends(a) {
+                        all.extend(self.moved.iter().cloned());
+                    }
                 }
                 self.moved = all;
             }

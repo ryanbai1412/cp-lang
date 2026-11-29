@@ -728,6 +728,7 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp
 core-05/a-let-lists-element-cannot-be-assigned.cp
 core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp
 core-05/a-let-lists-element-has-no-cell-to-write.cp
+core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp
@@ -2628,6 +2629,7 @@ ownership/top-temp-let.cp
 ownership/top-temp-var.cp
 std-algebra/action-compose-new-on-old.cp
 std-algebra/affine.cp
+std-algebra/assign-add-compose-keeps-a-newer-set.cp
 std-algebra/char-folds-by-max-and-min.cp
 std-algebra/closure-op-keeps-std-self-fns.cp
 std-algebra/cmp-ordering.cp

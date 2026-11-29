@@ -325,10 +325,8 @@ impl Lw<'_> {
                 self.block(fr, b);
             }
             Stmt::Loop(a, b, _) => {
-                fr.last.depth += 1;
                 self.block(fr, a);
                 self.block(fr, b);
-                fr.last.depth -= 1;
             }
             Stmt::Switch(c, arms) => {
                 self.expr(fr, c);
