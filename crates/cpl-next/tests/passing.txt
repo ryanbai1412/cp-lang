@@ -2971,6 +2971,7 @@ std-models/subset.cp
 std-models/todo.cp
 std-models/write.cp
 std-ntt/fwht-length-one.cp
+std-ntt/index-op-is-chosen-by-the-op-type.cp
 std-opt/a-niche-packed-field-lends-to-a-read-only-param.cp
 std-opt/is-none-or-skips-the-predicate-on-none.cp
 std-opt/is-some-and-skips-the-predicate-on-none.cp

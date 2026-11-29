@@ -98,11 +98,17 @@ pub fn ntt<P>(mut a: List<Mod<P>>, inverse: Bool = false, bit_reversed: Bool = f
 /// it fast: convex for `min`, concave for `max`. `Neither` asks for the \(O(n m)\) loop by name.
 pub enum Curved = Both | Right | Neither
 
+/// The path `convolve` takes for an index op: an \(O(n \log n)\) transform (`Linear` for `+`,
+/// `Xor`, `Or`, `And` for the bitwise ops), or `Loop`, the \(O(n m)\) loop through `at`.
+pub enum Transform = Loop | Linear | Xor | Or | And
+
 /// A custom index op for `convolve(on:)`: `a[i] * b[j]` lands at `at(i, j)`, or nowhere when it
 /// is `None`; the output has `len(a.len, b.len)` entries. User libraries implement it the same way.
 pub trait IndexOp:
     fn len(self, na: Int, nb: Int) -> Int
     fn at(self, i: Int, j: Int) -> ?Int
+    /// The transform this op's type has; an op without one is walked by `at`.
+    @get fn transform(self) -> Transform = Transform.Loop
 
 /// The index op of a subset convolution: `i | j` over disjoint pairs `i & j == 0`.
 pub struct Disjoint
@@ -121,6 +127,30 @@ pub const subset = Disjoint()
 impl IndexOp for (Int, Int) -> Int:
     fn len(self, na: Int, nb: Int) -> Int = na + nb - 1
     fn at(self, i: Int, j: Int) -> ?Int = Some(self(i, j))
+
+/// `on: +`, the default: the polynomial product, by the value type's fast product when it has one.
+impl IndexOp for type_of(+):
+    fn len(self, na: Int, nb: Int) -> Int = na + nb - 1
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i + j)
+    @get fn transform(self) -> Transform = Transform.Linear
+
+/// `on: ^`: a xor convolution over equal power-of-two lengths, by the Walsh-Hadamard transform.
+impl IndexOp for type_of(^):
+    fn len(self, na: Int, nb: Int) -> Int = na
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i ^ j)
+    @get fn transform(self) -> Transform = Transform.Xor
+
+/// `on: |`: an or convolution over equal power-of-two lengths, by subset sums.
+impl IndexOp for type_of(|):
+    fn len(self, na: Int, nb: Int) -> Int = na
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i | j)
+    @get fn transform(self) -> Transform = Transform.Or
+
+/// `on: &`: an and convolution over equal power-of-two lengths, by superset sums.
+impl IndexOp for type_of(&):
+    fn len(self, na: Int, nb: Int) -> Int = na
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i & j)
+    @get fn transform(self) -> Transform = Transform.And
 
 /// `on: gcd` indexes from 1: position 0 contributes nothing, over `max(a.len, b.len)` entries.
 impl IndexOp for type_of(gcd):
@@ -176,27 +206,28 @@ pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T
         assert na == nb, "cyclic convolution requires equal-length inputs"
     if not (same(over.add, +) and same(over.mul, *)):
         return semiring_convolve(a, b, over, shape)
-    if same(on, ^) or same(on, |) or same(on, &):
+    let t = on.transform
+    if t == Transform.Xor or t == Transform.Or or t == Transform.And:
         assert na == nb and na.is_pow2, "a bitwise convolution needs equal power-of-two lengths"
         var fa = a.clone()
         var fb = b.clone()
-        if same(on, ^):
+        if t == Transform.Xor:
             fwht(mut fa)
             fwht(mut fb)
-        elif same(on, |):
+        elif t == Transform.Or:
             sos(mut fa)
             sos(mut fb)
         else:
             sos(mut fa, over: Sup)
             sos(mut fb, over: Sup)
         for i in 0..na: fa[i] *= fb[i]
-        if same(on, ^): fwht(mut fa, inverse: true)
-        elif same(on, |): sos(mut fa, inverse: true)
+        if t == Transform.Xor: fwht(mut fa, inverse: true)
+        elif t == Transform.Or: sos(mut fa, inverse: true)
         else: sos(mut fa, over: Sup, inverse: true)
         return fa
     if na == 0 or nb == 0: return []
     if T: FastProduct:
-        if same(on, +):
+        if t == Transform.Linear:
             if let c = T.product(a, b):
                 if not cyclic: return c
                 return [if k + na < c.len: c[k] + c[k + na] else: c[k] for k in 0..na]
