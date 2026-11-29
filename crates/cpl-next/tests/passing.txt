@@ -925,6 +925,7 @@ core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp
 core-06/a-documented-decorator-is-accepted.cp
 core-06/a-label-never-fills-a-skipped-position.cp
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp
+core-06/a-new-passing-on-fn-fields-through-a-bound-links-in-time.cp
 core-06/a-program-marks-its-own-derive.cp
 core-06/a-second-fn-for-one-operator.cp
 core-06/a-second-operator-for-one-method-is-refused.cp
@@ -1210,6 +1211,7 @@ core-08/a-bound-test-else-branch-sees-no-bound.cp
 core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp
 core-08/a-closure-wrapped-twice-is-two-instances.cp
 core-08/a-fn-item-passes-for-its-own-type-of.cp
+core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp
 core-08/a-range-type-impl-reads-each-list-item.cp
 core-08/a-range-type-is-not-a-value-argument.cp

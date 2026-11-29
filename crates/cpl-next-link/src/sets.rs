@@ -276,15 +276,21 @@ impl Link<'_> {
                 let (k, head) = self.gather(|l| l.trait_key(&tr, args, &method, st, env));
                 let mut k = k?;
                 self.in_copy(&mut k, Some(f.decl), f.ctx);
-                let base = self.d.f(f.decl).n_sets;
-                let (ret, ret_reads) = set_reads(self, &f.sets[base.min(f.sets.len())..]);
-                self.with_ret_sets(&mut k, ret);
-                // The impl's own sets are its target's, then the caller's for its result.
+                let base = self.d.f(f.decl).n_sets.min(f.sets.len());
+                // The picked fn's own sets are its impl's, then the trait fn's own as the call
+                // passes them, then the caller's for its result.
                 let own = k.func.decl().map_or(0, |g| self.d.f(g).n_sets);
+                let impl_sets = own.saturating_sub(base);
+                let (params, param_reads) = set_reads(self, &f.sets[..base]);
+                k.sets.resize(impl_sets, CSet::default());
+                k.sets.extend(params);
+                let (ret, ret_reads) = set_reads(self, &f.sets[base..]);
+                self.with_ret_sets(&mut k, ret);
                 let reads = (0..k.sets.len())
-                    .map(|j| match j.checked_sub(own) {
-                        None => head.clone(),
-                        Some(r) => ret_reads.get(r).cloned().unwrap_or_default(),
+                    .map(|j| match (j.checked_sub(impl_sets), j.checked_sub(own)) {
+                        (None, _) => head.clone(),
+                        (Some(i), None) => param_reads.get(i).cloned().unwrap_or_default(),
+                        (_, Some(r)) => ret_reads.get(r).cloned().unwrap_or_default(),
                     })
                     .collect();
                 Some(Callee {
