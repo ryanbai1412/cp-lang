@@ -453,6 +453,8 @@ if [ -n "$(git diff --name-only "$main_base" HEAD -- 'std/*.cp')" ] && [ -x "$ne
 fi
 # The rebase rewrote main's crate files: corpus_fmt_dirty refuses a stale cpl, so build it.
 # A fast land runs the ratchet too (about 30 s): it is what holds main's counters and lists.
+# Prune idle worktrees' targets and oversized incremental caches; warn at 85% full (00:38).
+[ ! -f scripts/disk-guard.py ] || uv run --quiet python scripts/disk-guard.py || :
 [ ! -f scripts/debt-ratchet.py ] || [ ! -f Cargo.toml ] || cargo build -q -p cpl-cli ||
     { echo "land: cargo build -p cpl-cli failed at the rebased tip; the ratchet runs that cpl" >&2; exit 1; }
 phase build
