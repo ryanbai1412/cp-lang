@@ -512,9 +512,13 @@ fn cycle<T: Clone>(
         top = again;
     }
 }
-/// How many places in `b` each local is part of.
+/// How many places in `b` each local is part of. A `Drop` releases a place and reads nothing,
+/// so a read before it can still be the last.
 fn uses<T: Clone>(b: &[Stmt<T>], n: &mut HashMap<usize, usize>) {
-    let mut b = b.to_vec();
+    let mut b: Vec<Stmt<T>> = (b.iter())
+        .filter(|s| !matches!(s, Stmt::Drop(_)))
+        .cloned()
+        .collect();
     cpl_next_ir::ir::visit_places(&mut b, &mut |p| {
         if let Some(l) = p.local() {
             *n.entry(l).or_default() += 1;
