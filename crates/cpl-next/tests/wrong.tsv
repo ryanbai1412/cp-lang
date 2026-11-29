@@ -2,6 +2,7 @@ core-01/argmax-names-the-position.cp	wrong-reject	check: program:5:13: E0201: un
 core-01/block-not-indented.cp	wrong-error	wanted E0104 on line 4, got: syntax: program:3:9: E0103: expected a statement after `:`, found the end of the line
 core-01/compound-assign-key-evaluated-once.cp	wrong-reject	check: program:6:18: E0305: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-01/comprehension-if-let-binds-later-clauses.cp	wrong-reject	check: program:5:13: E0303: expected 1 arguments, found 2
+core-01/comprehension-is-binding-not-seen-later.cp	wrong-output	missing ["if let"]
 core-01/continuation-needs-operator.cp	wrong-error	wanted E0006 on line 4, got: syntax: program:4:5: E0107: expected the end of the item, found an indented block
 core-01/else-if-names-elif.cp	wrong-error	wanted E0503 on line 7, got: syntax: program:7:6: E0103: expected `:` and a block, found `if`
 core-01/grammar-spellings-derive.cp	wrong-reject	check: program:7:45: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`

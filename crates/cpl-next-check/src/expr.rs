@@ -706,6 +706,7 @@ impl<'a> Cx<'a> {
                 None => Self::error_node(span),
             },
             next::Expr::Prefix(p) => self.prefix(p, want, span),
+            next::Expr::Bin(_) if super::stmt::binds_names(e) => self.matched_value(e, span),
             next::Expr::Bin(b) => self.bin_expr(b, want, span),
             next::Expr::Compare(c) => self.compare(c, want, span),
             next::Expr::Range(r) => self.range(r, want, span),
@@ -728,6 +729,7 @@ impl<'a> Cx<'a> {
             next::Expr::Lambda(l) => self.lambda_expr(l, want, span),
             next::Expr::If(i) => self.if_expr(i, want, span),
             next::Expr::Match(m) => self.match_(m, want, span),
+            next::Expr::Is(_) => self.matched_value(e, span),
             // `else: return None` where a value goes: the statement, giving no value.
             next::Expr::Return(r) => self.leaving(next::Stmt::Return(r.clone()), span),
             next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), span),
@@ -735,7 +737,6 @@ impl<'a> Cx<'a> {
             next::Expr::Hole(_)
             | next::Expr::Intrinsic(_)
             | next::Expr::Mut(_)
-            | next::Expr::Is(_)
             | next::Expr::Fill(_) => self.unbuilt_expr(e, span),
         }
     }

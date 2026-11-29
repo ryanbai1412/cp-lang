@@ -35,6 +35,7 @@ core-01/compare-chain-stops-at-a-false-link.cp
 core-01/compound-assign-is-not-a-value.cp
 core-01/comprehension-filter-commas-and-clauses.cp
 core-01/comprehension-filter-if-let.cp
+core-01/comprehension-is-binds-in-its-and-chain.cp
 core-01/comprehension-over-generic-type-filters.cp
 core-01/comprehension-several-for-clauses.cp
 core-01/concat-with-plus.cp
@@ -79,7 +80,9 @@ core-01/grid-index-comma.cp
 core-01/guard-let-is-rejected.cp
 core-01/guarded-arm-not-exhaustive.cp
 core-01/hash-comment.cp
+core-01/header-binders.cp
 core-01/if-elif-inline-expression.cp
+core-01/if-is-else-empty-takes-branch-type.cp
 core-01/if-let-chain-repeats-let-for-a-tuple.cp
 core-01/if-let-else-on-failed-condition.cp
 core-01/if-let-tuple-of-optionals.cp
@@ -91,6 +94,7 @@ core-01/int-power-negative-traps.cp
 core-01/int-power-overflow-traps.cp
 core-01/interactive-directive-is-rejected.cp
 core-01/interp.cp
+core-01/is-names-reach-the-rest-of-the-test.cp
 core-01/labelled-break-skips-inner-else.cp
 core-01/labelled-break.cp
 core-01/lambda-takes-tuple-fields.cp
@@ -226,7 +230,9 @@ core-02/duplicate-tag.cp
 core-02/enum-comma-form-rejected.cp
 core-02/enum-domain.cp
 core-02/enum-exhaustive-match.cp
+core-02/enum-field-runtime-domain.cp
 core-02/enum-level-tags-is-removed.cp
+core-02/enum-method-is-variant.cp
 core-02/enum-niche-roundtrip.cp
 core-02/enum-nonexhaustive.cp
 core-02/expected-type-and-unit-forms-are-typed.cp
@@ -269,6 +275,7 @@ core-02/min-assign-none.cp
 core-02/move-into-ctor-receiver-then-use.cp
 core-02/move-into-ctor-receiver.cp
 core-02/named-struct-needs-impl.cp
+core-02/nested-optional.cp
 core-02/no-boxed-fn-type.cp
 core-02/no-implicit-float.cp
 core-02/no-overload.cp
@@ -317,6 +324,7 @@ core-02/runtime-range-bound.cp
 core-02/some-and-none-or.cp
 core-02/some-literal-takes-wanted-number.cp
 core-02/source-order-visible.cp
+core-02/spec-block-enums.cp
 core-02/static-fn-binds-struct-type-params.cp
 core-02/str-from-slice-copies.cp
 core-02/str-index-assign.cp
@@ -354,6 +362,7 @@ core-03/floor-div-zero.cp
 core-03/i128-holds-past-int.cp
 core-03/int-max-minus-one-ok.cp
 core-03/int-max-plus-one-traps.cp
+core-03/int-min-plus-one-not-none.cp
 core-03/int-min-plus-one-ok.cp
 core-03/int-range-len-overflow-traps.cp
 core-03/intermediate-overflow-traps.cp
@@ -375,6 +384,7 @@ core-03/negative-product-overflow-traps.cp
 core-03/none-is-max-identity.cp
 core-03/none-test-reads-niche.cp
 core-03/one-payload-enum.cp
+core-03/optional-array-no-spare.cp
 core-03/overflow-traps.cp
 core-03/proofs-cross-no-calls.cp
 core-03/range-field-niche.cp
@@ -395,7 +405,9 @@ core-03/runtime-mod-per-case.cp
 core-03/runtime-modulus-read.cp
 core-03/separately-bounded-table-is-not-over.cp
 core-03/spare-value-overflow.cp
+core-03/spec-block-niche-layout.cp
 core-03/store-in-range-fits.cp
+core-03/struct-niche.cp
 core-03/structs-holding-each-other-is-an-error.cp
 core-03/tag-byte-enum.cp
 core-03/window-plus-over-ranged-is-int.cp
@@ -1428,6 +1440,7 @@ core-10/read-negative-range-element.cp
 core-10/read-none-sentinel-is-the-none.cp
 core-10/read-nonnegative-range-reads-every-spelling.cp
 core-10/read-nonnegative-range-traps-with-input-left.cp
+core-10/read-optional-none-at-end.cp
 core-10/read-optional-sentinel-at-end-traps.cp
 core-10/read-optional-trailing-field.cp
 core-10/read-past-end-traps.cp
@@ -2365,6 +2378,7 @@ next/n_variadic_03_min_max_of_values.cp
 next/n_variadic_04_min_max_need_one_type.cp
 next/n_variadic_05_generator_is_the_method_fold.cp
 next/n_variadic_06_packed_values_are_lent.cp
+next/n_variant_01_bare_variant_names_from_context.cp
 next/n_walk_01_a_bounds_keys_walk_as_their_range.cp
 next/n_yes_01_yes_takes_answer_words.cp
 next/n_yes_02_reads_the_io_context.cp

@@ -1,10 +1,5 @@
-core-01/comprehension-is-binding-not-seen-later.cp
-core-01/comprehension-is-binds-in-its-and-chain.cp
 core-01/double-index.cp
-core-01/header-binders.cp
-core-01/if-is-else-empty-takes-branch-type.cp
 core-01/table-of-arrays-indexes-in-one-bracket.cp
-core-02/enum-field-runtime-domain.cp
 core-02/existential-return.cp
 core-02/unwrap-array.cp
 core-04/a5-assign-into-range.cp

@@ -428,10 +428,26 @@ impl<'a> Cx<'a> {
     /// A condition, in a scope of its own that holds the names its `let`s bind: the caller
     /// checks what the condition guards, then pops the scope.
     pub(super) fn cond(&mut self, c: &next::Condition) -> TExpr {
+        self.cond_binding(c, true)
+    }
+    /// Condition `c` in a scope it opens: each `let` binds there, and so does each `is` when
+    /// `header`; in a comprehension's filter an `is` is a value, its names only its own (decision 111).
+    fn cond_binding(&mut self, c: &next::Condition, header: bool) -> TExpr {
         self.b.scopes.push(HashMap::new());
-        let parts: Vec<next::CondPart> = c.parts().collect();
+        let mut tests = Vec::new();
+        for part in c.parts() {
+            match part {
+                next::CondPart::Let(l) => tests.push(match (l.pattern(), l.value()) {
+                    (Some(pat), Some(value)) => Test::Match(pat, value, true),
+                    _ => Test::Broken,
+                }),
+                next::CondPart::Expr(e) if header => tests_of(e, &mut tests),
+                next::CondPart::Expr(e) => tests.push(Test::Bool(e)),
+                next::CondPart::Bound(b) => tests.push(Test::Bound(b)),
+            }
+        }
         let span = self.at(c);
-        self.cond_in(&parts, span)
+        self.cond_in(&tests, span)
     }
     /// An expression a condition tests: a `Bool`, never an integer or optional read as one (R02.11.1).
     pub(super) fn bool_cond(&mut self, e: &next::Expr) -> TExpr {
@@ -456,80 +472,27 @@ impl<'a> Cx<'a> {
             span: v.span,
         }
     }
-    /// `parts`, each tested once those before it hold.
-    fn cond_in(&mut self, parts: &[next::CondPart], span: Span) -> TExpr {
+    /// `tests`, each tested once those before it hold.
+    fn cond_in(&mut self, tests: &[Test], span: Span) -> TExpr {
         let mk = |kind, span| TExpr {
             kind,
             ty: Ty::Bool,
             span,
         };
-        let Some((part, more)) = parts.split_first() else {
+        let Some((test, more)) = tests.split_first() else {
             return mk(TK::Bool(true), span);
         };
-        let t = match part {
-            // `let p = e`: holds when `e` matches `p`, whose names then name its parts; on an
-            // optional `e`, a pattern of no optional matches the value it has (R01.7.1).
-            next::CondPart::Let(l) => {
-                let (Some(pat), Some(value)) = (l.pattern(), l.value()) else {
-                    return TExpr {
-                        kind: TK::Error,
-                        ty: Ty::Bool,
-                        span,
-                    };
-                };
-                let span = self.at(&value);
-                let v = self.expr(&value, None);
-                let mk = |kind| TExpr {
-                    kind,
-                    ty: Ty::Bool,
-                    span,
-                };
-                let inner = (self.optional_of(&v.ty)).filter(|_| !self.optional_pattern(&pat));
-                if inner.is_none() && Self::name_pattern(&pat) {
-                    if !self.mentions_error(&v.ty) {
-                        let t = self.show(&v.ty);
-                        self.err(span, Unbuilt::IfLet { ty: t });
-                    }
-                    // Its names are the error, so their uses say nothing more.
-                    self.bind_unknown(&pat, false, &mut Vec::new());
-                    return TExpr {
-                        kind: TK::Error,
-                        ty: Ty::Error,
-                        span,
-                    };
-                }
-                let (hold, read) = self.held(v);
-                let mut binds = Vec::new();
-                let test = match inner {
-                    Some(inner) => {
-                        let flag = mk(TK::Field(Box::new(read.clone()), 0));
-                        let val = TExpr {
-                            kind: TK::Field(Box::new(read), 1),
-                            ty: inner,
-                            span,
-                        };
-                        let rest = self.refute(&pat, &val, false, &mut binds);
-                        Self::both(Some(flag), rest)
-                    }
-                    None => self.refute(&pat, &read, false, &mut binds),
-                };
-                let rest = self.cond_in(more, span);
-                let then = mk(TK::Block(binds, Some(Box::new(rest))));
-                let body = match test {
-                    Some(t) => mk(TK::If(
-                        Box::new(t),
-                        Box::new(then),
-                        Box::new(mk(TK::Bool(false))),
-                    )),
-                    None => then,
-                };
-                mk(TK::Block(hold, Some(Box::new(body))))
-            }
-            next::CondPart::Expr(e) => self.bool_cond(e),
-            next::CondPart::Bound(b) => {
+        let t = match test {
+            // `let p = e` or `e is p`: holds when `e` matches `p`, whose names then name its
+            // parts; on an optional `e`, a `let` pattern of no optional matches the value it has
+            // (R01.7.1).
+            Test::Match(pat, value, unwrap) => return self.pattern_cond(pat, value, *unwrap, more),
+            Test::Bool(e) => self.bool_cond(e),
+            Test::Bound(b) => {
                 let at = self.at(b);
                 self.has_bound(b, at)
             }
+            Test::Broken => return mk(TK::Error, span),
         };
         if more.is_empty() {
             return t;
@@ -545,7 +508,74 @@ impl<'a> Cx<'a> {
             span,
         )
     }
-    /// `if cond:` around what `then` checks, with the names the condition binds in scope.
+    /// `value` against `pat` with `more` tested once it matches, the names `pat` binds in scope.
+    /// With `unwrap`, as `let p = e` has it, a pattern of no optional matches an optional's value.
+    fn pattern_cond(
+        &mut self,
+        pat: &next::Pattern,
+        value: &next::Expr,
+        unwrap: bool,
+        more: &[Test],
+    ) -> TExpr {
+        let span = self.at(value);
+        let v = self.expr(value, None);
+        let mk = |kind| TExpr {
+            kind,
+            ty: Ty::Bool,
+            span,
+        };
+        let inner = (self.optional_of(&v.ty)).filter(|_| unwrap && !self.optional_pattern(pat));
+        if unwrap && inner.is_none() && Self::name_pattern(pat) {
+            if !self.mentions_error(&v.ty) {
+                let t = self.show(&v.ty);
+                self.err(span, Unbuilt::IfLet { ty: t });
+            }
+            // Its names are the error, so their uses say nothing more.
+            self.bind_unknown(pat, false, &mut Vec::new());
+            return TExpr {
+                kind: TK::Error,
+                ty: Ty::Error,
+                span,
+            };
+        }
+        let (hold, read) = self.held(v);
+        let mut binds = Vec::new();
+        let test = match inner {
+            Some(inner) => {
+                let flag = mk(TK::Field(Box::new(read.clone()), 0));
+                let val = TExpr {
+                    kind: TK::Field(Box::new(read), 1),
+                    ty: inner,
+                    span,
+                };
+                let rest = self.refute(pat, &val, false, &mut binds);
+                Self::both(Some(flag), rest)
+            }
+            None => self.refute(pat, &read, false, &mut binds),
+        };
+        let rest = self.cond_in(more, span);
+        let then = mk(TK::Block(binds, Some(Box::new(rest))));
+        let body = match test {
+            Some(t) => mk(TK::If(
+                Box::new(t),
+                Box::new(then),
+                Box::new(mk(TK::Bool(false))),
+            )),
+            None => then,
+        };
+        mk(TK::Block(hold, Some(Box::new(body))))
+    }
+    /// `e is p` as a value, alone or in an `and` chain whose later operands see its names: whether
+    /// each test holds (R01.7.1).
+    pub(super) fn matched_value(&mut self, e: &next::Expr, span: Span) -> TExpr {
+        let mut tests = Vec::new();
+        tests_of(e.clone(), &mut tests);
+        self.b.scopes.push(HashMap::new());
+        let t = self.cond_in(&tests, span);
+        self.b.scopes.pop();
+        t
+    }
+    /// A comprehension filter's `if cond:` around what `then` checks, its `let` names in scope.
     pub(super) fn if_then(
         &mut self,
         cond: &next::Condition,
@@ -553,7 +583,7 @@ impl<'a> Cx<'a> {
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
-        let test = self.cond(cond);
+        let test = self.cond_binding(cond, false);
         let mut body = Vec::new();
         then(self, &mut body);
         self.b.scopes.pop();
@@ -1752,4 +1782,47 @@ fn assert_text(m: &next::Expr) -> Option<String> {
         cpl_next_syntax::literal::StrPart::Expr(_) => String::new(),
     };
     Some(parts.iter().map(text_of).collect())
+}
+
+/// One test of a condition: a pattern match, with `let`'s unwrapping of an optional or without,
+/// a `Bool`, or a bound.
+pub(super) enum Test {
+    Match(next::Pattern, next::Expr, bool),
+    Bool(next::Expr),
+    Bound(next::BoundCond),
+    Broken,
+}
+/// Whether `e` is an `is` test, or an `and` chain holding one, whose names the rest of the chain
+/// and what the condition guards see.
+pub(super) fn binds_names(e: &next::Expr) -> bool {
+    match e {
+        next::Expr::Is(_) => true,
+        next::Expr::Bin(b) if b.op_kind() == Some(BinOp::And) => {
+            b.lhs().is_some_and(|l| binds_names(&l)) || b.rhs().is_some_and(|r| binds_names(&r))
+        }
+        _ => false,
+    }
+}
+/// The tests `e` makes, in order: one per operand of an `and` chain that binds names.
+fn tests_of(e: next::Expr, out: &mut Vec<Test>) {
+    if binds_names(&e) {
+        match &e {
+            next::Expr::Is(i) => {
+                out.push(match (i.pattern(), i.value()) {
+                    (Some(pat), Some(value)) => Test::Match(pat, value, false),
+                    _ => Test::Broken,
+                });
+                return;
+            }
+            next::Expr::Bin(b) => {
+                if let (Some(l), Some(r)) = (b.lhs(), b.rhs()) {
+                    tests_of(l, out);
+                    tests_of(r, out);
+                    return;
+                }
+            }
+            _ => {}
+        }
+    }
+    out.push(Test::Bool(e));
 }
