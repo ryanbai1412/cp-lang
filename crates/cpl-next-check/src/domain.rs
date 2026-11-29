@@ -1,6 +1,7 @@
 //! Domain declarations: their ends, factors and named ranges.
 
 use super::*;
+use crate::DomId;
 use cpl_next_decls::decls::Role;
 use cpl_next_syntax::SyntaxToken;
 use std::collections::HashMap;
@@ -83,15 +84,15 @@ impl Cx<'_> {
             self.err(def_at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
             let sym = self.b.syms.intern(self.syms, name);
             // A top-level domain decls set aside is declared here, though it has no positions.
-            if let Some(&Ty::Dom(i)) = self.b_doms().get(&sym) {
-                self.domains[i].name = name.to_string();
+            if let Some(Ty::Dom(i)) = self.b_doms().get(&sym).cloned() {
+                self.domains[&i].name = name.to_string();
             }
             self.b.doms.insert(sym, Ty::Error);
             return true;
         };
         let (lo, end, within) = self.typed_ends(at(TK::Int(0), Ty::Int), count, false);
         let i = self.declare_domain(name, lo, end, within, span, out);
-        self.domains[i].counted = true;
+        self.domains[&i].counted = true;
         true
     }
     /// `xs`'s count through its impl of the `@role(counted)` trait `tr`, `xs` read once in `out`.
@@ -103,7 +104,7 @@ impl Cx<'_> {
         let recv = match xs.kind {
             TK::Var(_) => xs,
             _ => {
-                let v = self.temp(&format!("$counted{}", self.domains.len()), ty.clone());
+                let v = self.temp(&format!("$counted{}", self.dom_nth()), ty.clone());
                 out.push(TStmt::Let(v, xs));
                 TExpr {
                     kind: TK::Var(v),
@@ -176,18 +177,19 @@ impl Cx<'_> {
         within: (Option<i64>, Option<i64>),
         span: Span,
         out: &mut Vec<TStmt>,
-    ) -> usize {
+    ) -> DomId {
         let info = self.domain_info(name, lo, end, within, span, out);
         let sym = self.b.syms.intern(self.syms, name);
-        let i = match (self.b.decl, self.doms.top_dom(sym)) {
-            (None, Some(&Ty::Dom(i))) if self.domains[i].name.is_empty() => {
+        let doms = self.doms;
+        let i = match (self.b.decl, doms.top_dom(sym)) {
+            (None, Some(Ty::Dom(i))) if self.domains[i].name.is_empty() => {
                 self.domains[i] = info;
-                i
+                i.clone()
             }
             _ => self.add_domain(info, span),
         };
-        self.b.doms.insert(sym, Ty::Dom(i));
-        self.b.block_doms.push(i);
+        self.b.doms.insert(sym, Ty::Dom(i.clone()));
+        self.b.block_doms.push(i.clone());
         i
     }
     /// An array axis's or a list's range: a domain no declaration names, so no name finds it.
@@ -199,25 +201,25 @@ impl Cx<'_> {
         shown: Shown,
         span: Span,
         out: &mut Vec<TStmt>,
-    ) -> usize {
-        let name = format!("$range{}", self.domains.len());
+    ) -> DomId {
+        let name = format!("$range{}", self.dom_nth());
         let mut info = self.domain_info(&name, lo, end, within, span, out);
         info.shown = shown;
         let i = self.add_domain(info, span);
-        self.b.block_doms.push(i);
+        self.b.block_doms.push(i.clone());
         i
     }
     /// Adds domain `info` with the impls every domain has (`domain_rows`), so a body's domain,
     /// a range's and a binding's own fresh one are domains through the same rows.
-    pub(super) fn add_domain(&mut self, info: DomInfo, span: Span) -> usize {
-        let i = self.id(super::Table::Domain, self.domains.len());
-        super::put(&mut self.domains, i, info);
-        // An id names one domain however often its body is checked, as `put` keeps one entry.
-        if !self.dom_rows.iter().any(|r| r.for_ == Ty::Dom(i)) {
+    pub(super) fn add_domain(&mut self, info: DomInfo, span: Span) -> DomId {
+        let i = self.dom_key();
+        self.domains[&i] = info;
+        // A key names one domain however often its body is checked.
+        if !self.dom_rows.iter().any(|r| r.for_ == Ty::Dom(i.clone())) {
             let rows = decls::domain_rows(
                 self.rows,
                 self.items,
-                i,
+                i.clone(),
                 self.b.item.at(span),
                 self.b.module,
             );
@@ -338,7 +340,7 @@ impl Cx<'_> {
                     let lo = int(TK::Var(held));
                     let info = self.domain_info(&shown, lo, int(one_past), (None, None), span, out);
                     let i = self.add_domain(info, span);
-                    self.b.block_doms.push(i);
+                    self.b.block_doms.push(i.clone());
                     given.push(Ty::Dom(i));
                 }
                 self.b.types.insert(sym, Ty::Struct(d, given, Vec::new()));
@@ -379,7 +381,7 @@ impl Cx<'_> {
                     };
                     let (lo, end, within) = self.typed_ends(lo, hi, false);
                     let i = self.declare_domain(&name, lo, end, within, span, out);
-                    self.domains[i].counted = true;
+                    self.domains[&i].counted = true;
                 }
                 Err(_) => self.other_domain(&name, &def, span, out),
             },
@@ -388,7 +390,7 @@ impl Cx<'_> {
                     (Some(lo), Some(hi)) => {
                         let (lo, end, within, chars) = self.domain_ends(&lo, &hi, r.is_inclusive());
                         let i = self.declare_domain(&name, lo, end, within, span, out);
-                        self.domains[i].chars = chars;
+                        self.domains[&i].chars = chars;
                     }
                     _ => self.other_domain(&name, &def, span, out),
                 }
@@ -445,7 +447,7 @@ impl Cx<'_> {
         let first = read(0, fields.first().cloned().unwrap_or(Ty::Error));
         let fresh = self.b.syms.intern(self.syms, name);
         let tag = self.bind_fresh(fresh, &first.ty, span, out);
-        match tag {
+        match &tag {
             Some((c, i)) => {
                 let t = crate::pattern::retag(&ty, c, i);
                 let (VarRef::Local(k) | VarRef::Global(k)) = whole;
@@ -465,7 +467,9 @@ impl Cx<'_> {
             let field = names.get(k).cloned().unwrap_or_else(|| k.to_string());
             // A sibling's type names the fresh domain as `N` does: `[N]T`, not `[C]T`.
             let ty = fields.get(k).cloned().unwrap_or(Ty::Error);
-            let ty = tag.map_or_else(|| ty.clone(), |(c, i)| crate::pattern::retag(&ty, c, i));
+            let ty = tag
+                .as_ref()
+                .map_or_else(|| ty.clone(), |(c, i)| crate::pattern::retag(&ty, c, i));
             let part = read(k, ty);
             self.let_pattern(p, false, part, out);
             // `tree.Pre` is the domain the whole value owns as its `tree.Pre`.
@@ -526,7 +530,7 @@ impl Cx<'_> {
             let name = decls::factor_name(product, i);
             let (lo, end, within, chars) = self.domain_ends(&lo, &hi, inclusive);
             let d = self.declare_domain(&name, lo, end, within, span, out);
-            self.domains[d].chars = chars;
+            self.domains[&d].chars = chars;
             parts.push(Ty::Dom(d));
         }
         let t = match names {
@@ -550,7 +554,7 @@ impl Cx<'_> {
     /// are `r`'s, with `r` read once, in `out`.
     fn key_run(&mut self, r: TExpr, out: &mut Vec<TStmt>) -> (TExpr, TExpr) {
         let span = r.span;
-        let name = format!("$keys{}", self.domains.len());
+        let name = format!("$keys{}", self.dom_nth());
         let r_ty = r.ty.clone();
         let v = self.bind(&name, r_ty.clone());
         out.push(TStmt::Let(v, r));
@@ -845,9 +849,9 @@ fn pattern_name(p: &next::Pattern) -> Option<String> {
 }
 
 /// The domains `t` mentions.
-pub(super) fn doms_in(t: &Ty, out: &mut Vec<usize>) {
+pub(super) fn doms_in(t: &Ty, out: &mut Vec<DomId>) {
     match t {
-        Ty::Dom(d) => out.push(*d),
+        Ty::Dom(d) => out.push(d.clone()),
         Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => doms_in(e, out),
         Ty::Struct(_, ts, _) => ts.iter().for_each(|t| doms_in(t, out)),
         Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| doms_in(t, out)),

@@ -30,7 +30,7 @@ impl Cx<'_> {
             }
         }
         if let (Ty::Char, Ty::Dom(i)) = (&to, self.shallow(&v.ty)) {
-            if self.domains[i].chars {
+            if self.domains[&i].chars {
                 let code = self.position_int(v);
                 return mk(TK::CharOf(Box::new(code)), Ty::Char);
             }
@@ -197,7 +197,7 @@ impl Cx<'_> {
                 };
                 let (lo, end, ..) = self.domain_ends(&lo, &hi, inclusive);
                 let lo = self.hold(lo, "$lo", &mut pre);
-                let Ty::Dom(i) = c else {
+                let Ty::Dom(i) = c.clone() else {
                     continue;
                 };
                 let var = |r| TExpr {
@@ -205,7 +205,7 @@ impl Cx<'_> {
                     ty: Ty::Int,
                     span: at,
                 };
-                let (to_lo, to_len) = (self.domains[i].lo, self.domains[i].len);
+                let (to_lo, to_len) = (self.domains[&i].lo, self.domains[&i].len);
                 let len = TExpr {
                     kind: TK::Bin(BinOp::Sub, Box::new(end), Box::new(lo.clone())),
                     ty: Ty::Int,

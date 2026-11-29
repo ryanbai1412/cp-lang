@@ -856,7 +856,7 @@ fn layer(
     d.marks_by = super::MarkIndex::of(&d);
     for (&n, t) in &d.top_doms {
         if let Ty::Dom(i) = t {
-            let at = d.top_dom_names.entry(*i).or_insert(n);
+            let at = d.top_dom_names.entry(i.clone()).or_insert(n);
             *at = (*at).min(n);
         }
     }

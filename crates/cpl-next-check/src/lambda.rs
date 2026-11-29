@@ -2,6 +2,7 @@
 use super::call::CallArg;
 use super::expr::block;
 use super::*;
+use crate::DomId;
 use cpl_next_ir::unbuilt::Unbuilt;
 use std::collections::BTreeSet;
 
@@ -12,6 +13,27 @@ impl<'a> Cx<'a> {
         let key = (self.b.decl, self.copy, t, self.made[t as usize]);
         self.made[t as usize] += 1;
         self.id_at(key, len)
+    }
+    /// The key of the next domain this body declares (R02.9.2).
+    pub(super) fn dom_key(&mut self) -> DomId {
+        let nth = self.dom_nth();
+        self.made[super::Table::Domain as usize] += 1;
+        let fn_at = match self.b.decl {
+            Some(_) => self.fn_at,
+            None => u32::MAX,
+        };
+        DomId {
+            item: self.b.item.clone(),
+            body: Some(crate::DomBody {
+                fn_at,
+                copy: self.copy,
+            }),
+            nth,
+        }
+    }
+    /// The place among this body's domains the next one it declares takes.
+    pub(super) fn dom_nth(&self) -> u32 {
+        self.made[super::Table::Domain as usize]
     }
     /// The id `key` names in its table, which holds `len`.
     pub(super) fn id_at(

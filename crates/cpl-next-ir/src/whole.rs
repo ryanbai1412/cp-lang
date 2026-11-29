@@ -9,16 +9,14 @@ pub enum VarRef {
     Global(LocalId),
 }
 
-/// A domain's place in `Whole::domains`: what a `Ty::Dom` names.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct DomId(pub usize);
+pub use crate::ty::DomId;
 
 /// A global's place in `Whole::globals`: what a `Place::Global` names.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct GlobalId(pub usize);
 
 /// One of the two run-time values a domain carries.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum DomValue {
     /// Its size.
     Len(DomId),
@@ -51,8 +49,8 @@ pub struct Global {
 /// The facts of the program as a whole that link reads beside its fns (contract 4).
 #[derive(Clone, Debug, Default)]
 pub struct Whole {
-    /// By `DomId`.
-    pub domains: Vec<Dom>,
+    /// By `DomId`, in the keys' order.
+    pub domains: std::collections::BTreeMap<crate::ty::DomId, Dom>,
     /// By `GlobalId`.
     pub globals: Vec<Global>,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
@@ -73,8 +71,8 @@ pub struct ItemChecked {
 }
 
 impl Whole {
-    pub fn dom(&self, d: DomId) -> &Dom {
-        &self.domains[d.0]
+    pub fn dom(&self, d: &DomId) -> &Dom {
+        &self.domains[d]
     }
     pub fn global(&self, g: GlobalId) -> Option<&Global> {
         self.globals.get(g.0)

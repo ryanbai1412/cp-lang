@@ -182,7 +182,7 @@ impl<'a> Cx<'a> {
             }
             if let Some((d, how)) = found {
                 let msg = cpl_diag::msgs::check::DOMAIN_ESCAPES_A_VALUE_OF_FRESH;
-                let text = msg.say(&[&self.domains[d].shown(), &how]);
+                let text = msg.say(&[&self.domains[&d].shown(), &how]);
                 self.err(span, Msg::verdict(cpl_diag::codes::DOMAIN_ESCAPES, text));
             }
         }
@@ -1619,7 +1619,7 @@ impl<'a> Cx<'a> {
             return;
         };
         let (lo, hi) = match key {
-            Ty::Dom(i) => self.domains[i].within,
+            Ty::Dom(i) => self.domains[&i].within,
             Ty::Range(lo, hi) => (Some(lo), Some(hi)),
             _ => return,
         };
@@ -1707,7 +1707,7 @@ impl<'a> Cx<'a> {
     pub(super) fn position(&mut self, dty: Ty, i: TExpr, kind: CheckKind) -> TExpr {
         let span = i.span;
         let within = match &dty {
-            Ty::Dom(d) => Some((self.domains[*d].within, self.domains[*d].name.clone())),
+            Ty::Dom(d) => Some((self.domains[&d].within, self.domains[&d].name.clone())),
             Ty::Range(lo, hi) => Some(((Some(*lo), Some(*hi)), self.show(&dty))),
             _ => None,
         };
@@ -1733,7 +1733,7 @@ impl<'a> Cx<'a> {
     pub(super) fn cut_ordinal(&mut self, dty: Ty, i: TExpr) -> TExpr {
         let span = i.span;
         let within = match &dty {
-            Ty::Dom(d) => Some((self.domains[*d].within, self.domains[*d].name.clone())),
+            Ty::Dom(d) => Some((self.domains[&d].within, self.domains[&d].name.clone())),
             Ty::Range(lo, hi) => Some(((Some(*lo), Some(*hi)), self.show(&dty))),
             _ => None,
         };

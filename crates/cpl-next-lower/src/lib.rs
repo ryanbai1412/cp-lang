@@ -305,13 +305,14 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
 }
 
 /// The traits domain `i` has impl rows of: decls' rows for the domains it declares, the
-/// checker's for the rest.
-fn dom_impls(d: &Decls, typed: &Typed, i: usize) -> Vec<cpl_next_ir::ty::TraitId> {
-    let impls = cpl_next_decls::decls::Impls {
-        items: d,
-        rows: &typed.dom_rows,
-    };
-    let dom = cpl_next_ir::ty::Ty::Dom(i);
+/// checker's `rows` for the rest.
+fn dom_impls(
+    d: &Decls,
+    rows: &[cpl_next_decls::decls::ImplDecl],
+    i: &cpl_next_ir::ty::DomId,
+) -> Vec<cpl_next_ir::ty::TraitId> {
+    let impls = cpl_next_decls::decls::Impls { items: d, rows };
+    let dom = cpl_next_ir::ty::Ty::Dom(i.clone());
     (d.roles.domain.into_iter().chain(d.roles.order))
         .filter(|&tr| impls.trait_impls(tr).any(|(_, im)| im.for_ == dom))
         .collect()
@@ -320,14 +321,17 @@ fn dom_impls(d: &Decls, typed: &Typed, i: usize) -> Vec<cpl_next_ir::ty::TraitId
 fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
     use cpl_next_ir::whole::{Dom, Global, Whole};
     Whole {
-        domains: (typed.domains.iter().enumerate())
-            .map(|(i, x)| Dom {
-                name: x.name.clone(),
-                len: x.len,
-                lo: x.lo,
-                owner: x.owner,
-                counted: x.counted,
-                impls: dom_impls(d, typed, i),
+        domains: (typed.domains.iter())
+            .map(|(i, x)| {
+                let dom = Dom {
+                    name: x.name.clone(),
+                    len: x.len,
+                    lo: x.lo,
+                    owner: x.owner,
+                    counted: x.counted,
+                    impls: dom_impls(d, &typed.dom_rows, i),
+                };
+                (i.clone(), dom)
             })
             .collect(),
         globals: (typed.globals.iter())

@@ -154,7 +154,7 @@ impl<'a> Cx<'a> {
                 let doms = &self.as_body.borrow().doms;
                 Ty::Dom(
                     (doms.iter())
-                        .find_map(|&(r, j)| (r == c).then_some(j))
+                        .find_map(|(r, j)| (*r == c).then(|| j.clone()))
                         .unwrap_or(c),
                 )
             }
@@ -360,7 +360,7 @@ impl<'a> Cx<'a> {
                 if self
                     .fresh_eq
                     .iter()
-                    .any(|&p| p == (*x, *y) || p == (*y, *x)) =>
+                    .any(|(a, b)| (a, b) == (x, y) || (a, b) == (y, x)) =>
             {
                 true
             }
@@ -579,7 +579,7 @@ impl<'a> Cx<'a> {
         if let (Some(n), Ty::Struct(a, ts, _)) = (self.literal_len(&e), want) {
             let array = Some(*a) == self.role_structs.role_struct(Role::Array);
             let count = ts.iter().find_map(|t| match self.shallow(t) {
-                Ty::Dom(i) => self.domains[i].count,
+                Ty::Dom(i) => self.domains[&i].count,
                 Ty::Range(lo, hi) if array => Some(hi - lo + 1),
                 _ => None,
             });
@@ -937,7 +937,7 @@ impl<'a> Cx<'a> {
     }
     /// `J` where a result's fresh `C` is wanted, each in the same place of one struct: `Range<J>`
     /// for a `domain C` slot, `Rooted<V, J, A>` for a `Rooted<V, _, A>`.
-    fn fresh_pairs(&self, have: &Ty, want: &Ty) -> Vec<(usize, usize)> {
+    fn fresh_pairs(&self, have: &Ty, want: &Ty) -> Vec<(crate::DomId, crate::DomId)> {
         let (Ty::Struct(s1, a, _), Ty::Struct(s2, b, _)) = (have, want) else {
             return Vec::new();
         };
@@ -948,8 +948,8 @@ impl<'a> Cx<'a> {
             .filter_map(|(x, y)| match (self.shallow(x), self.shallow(y)) {
                 (Ty::Dom(j), Ty::Dom(c))
                     if j != c
-                        && self.doms.fresh_dom(c)
-                        && crate::pattern::holds_dom(&self.b.ret, c) =>
+                        && self.doms.fresh_dom(&c)
+                        && crate::pattern::holds_dom(&self.b.ret, &c) =>
                 {
                     Some((j, c))
                 }
@@ -959,7 +959,12 @@ impl<'a> Cx<'a> {
     }
     /// Returning `J` as the result's fresh `C`: `C` takes `J`'s ends, and in this body `J`
     /// stands for `C`, so `[J]T` is the result's `[C]T` (R02.9.3).
-    fn return_fresh(&mut self, pairs: Vec<(usize, usize)>, e: TExpr, want: Ty) -> TExpr {
+    fn return_fresh(
+        &mut self,
+        pairs: Vec<(crate::DomId, crate::DomId)>,
+        e: TExpr,
+        want: Ty,
+    ) -> TExpr {
         let span = e.span;
         let var = |r| TExpr {
             kind: TK::Var(r),
@@ -969,8 +974,8 @@ impl<'a> Cx<'a> {
         // The value first: a call's result sets `J`'s ends as it returns.
         let (mut pre, e) = self.held(e);
         for (j, c) in pairs {
-            self.fresh_eq.push((j, c));
-            let (from, to) = (&self.domains[j], &self.domains[c]);
+            self.fresh_eq.push((j.clone(), c.clone()));
+            let (from, to) = (&self.domains[&j], &self.domains[&c]);
             pre.push(TStmt::Assign(var(to.lo), var(from.lo)));
             pre.push(TStmt::Assign(var(to.len), var(from.len)));
         }
@@ -981,7 +986,7 @@ impl<'a> Cx<'a> {
         let span = e.span;
         let pairs = self.fresh_pairs(&have, &want_s);
         // The rest of the result is the value's: `A` of `Rooted<V, _, _>` is what the body made.
-        let as_fresh = (pairs.iter()).fold(self.zonk(&have), |t, &(j, c)| {
+        let as_fresh = (pairs.iter()).fold(self.zonk(&have), |t, (j, c)| {
             crate::pattern::retag(&t, j, c)
         });
         if !pairs.is_empty() && self.unify(&as_fresh, &want_s) {
@@ -1019,7 +1024,7 @@ impl<'a> Cx<'a> {
         }
         match (&have, &want_s) {
             // An anonymous range's position is its `Int` (R04.3.4).
-            (Ty::Dom(d), Ty::Int) if self.domains[*d].anonymous() => self.position_int(e),
+            (Ty::Dom(d), Ty::Int) if self.domains[&d].anonymous() => self.position_int(e),
             // An integer literal is that position of an integer domain (R04.2.18).
             (Ty::Int, Ty::Dom(_)) if matches!(e.kind, TK::Int(_) | TK::Neg(_)) => {
                 self.position(want_s.clone(), e, CheckKind::Domain)
@@ -1405,7 +1410,7 @@ pub(super) fn ground(t: &Ty) -> bool {
 pub fn show_ty(
     items: &dyn cpl_next_decls::views::Items,
     option: Option<StructId>,
-    domains: &[DomInfo],
+    domains: &crate::Domains,
     generics: &[Sym],
     resolve: &dyn Fn(&Ty) -> Ty,
     t: &Ty,
@@ -1472,7 +1477,7 @@ pub fn show_ty(
         ),
         Ty::Clo(_) => "a function".into(),
         Ty::Param(i) => (generics.get(i)).map_or("?".into(), |g| items.text(*g).to_string()),
-        Ty::Dom(d) => domains[d].shown(),
+        Ty::Dom(d) => domains[&d].shown(),
         Ty::Var(_) => "_".into(),
         Ty::Error => "<error>".into(),
     }

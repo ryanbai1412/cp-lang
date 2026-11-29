@@ -42,7 +42,12 @@ impl Decls {
     }
     /// The impls every domain has, `Domain` and `Ordered`, for domain `dom` declared at `at`:
     /// they write no members, so each member is the trait's default (R04.2, R04.2.31).
-    pub fn domain_rows(&self, dom: usize, at: SourceId, module: ModId) -> Vec<ImplDecl> {
+    pub fn domain_rows(
+        &self,
+        dom: cpl_next_ir::ty::DomId,
+        at: SourceId,
+        module: ModId,
+    ) -> Vec<ImplDecl> {
         domain_rows(self, self, dom, at, module)
     }
     /// Whether a lookup finds an impl of the `random` role written for `head`, which a derived
@@ -62,18 +67,15 @@ impl Decls {
     }
     /// The rows of each domain decls declared since the last call (`domain_rows`).
     pub(super) fn add_domain_rows(&mut self) {
-        let mut doms: Vec<(usize, ItemId)> = (self.dom_ids.iter())
-            .map(|((item, _), &i)| (i, item.clone()))
-            .collect();
-        doms.sort_by_key(|(i, _)| *i);
-        for (i, item) in doms.into_iter().skip(self.dom_rows_made) {
+        for k in self.dom_keys[self.dom_rows_made..].to_vec() {
+            let item = k.item.clone();
             let module = (self.module_names.iter())
                 .position(|m| **m == *item.module)
                 .map_or(self.program, ModId);
-            let rows = self.domain_rows(i, item.at(Span::default()), module);
+            let rows = self.domain_rows(k, item.at(Span::default()), module);
             self.push_rows(rows);
         }
-        self.dom_rows_made = self.dom_ids.len();
+        self.dom_rows_made = self.dom_keys.len();
         // An enum without payloads is a domain through its derived `Domain` impl (R02.7), so it
         // draws as a declared domain does.
         let ks = (self.roles.domain).and_then(|tr| self.impls_by_trait.get(&tr));
@@ -951,13 +953,13 @@ pub fn with_defaults(items: &dyn Items, mut r: TraitRef, self_ty: &Ty) -> TraitR
 pub fn domain_rows(
     rows: &dyn crate::views::RoleRows,
     items: &dyn Items,
-    dom: usize,
+    dom: cpl_next_ir::ty::DomId,
     at: SourceId,
     module: ModId,
 ) -> Vec<ImplDecl> {
     let traits = [Role::Positions, Role::Order].map(|r| rows.role_trait(r));
     let mut out: Vec<ImplDecl> = (traits.into_iter().flatten())
-        .map(|tr| role_row(tr, Ty::Dom(dom), HashMap::new(), &at, module))
+        .map(|tr| role_row(tr, Ty::Dom(dom.clone()), HashMap::new(), &at, module))
         .collect();
     out.extend(random_rows(rows, items, Ty::Dom(dom), &at, module));
     out

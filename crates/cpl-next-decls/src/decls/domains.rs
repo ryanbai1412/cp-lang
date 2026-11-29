@@ -85,7 +85,7 @@ fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId) {
         } else if domain_param_of(d, *s, k, domain) {
             let item = d.fns[f.0].item.clone();
             let c = d.new_dom(&item);
-            if let Ty::Dom(i) = c {
+            if let Ty::Dom(i) = c.clone() {
                 let name = format!("{}.{}", d.fns[f.0].name, d.structs[s.0].generics[k]);
                 d.fresh_doms.push((i, name));
             }

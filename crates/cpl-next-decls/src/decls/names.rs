@@ -139,7 +139,7 @@ pub(super) fn name_struct(
             continue;
         };
         let c = d.new_dom(item);
-        if let Ty::Dom(i) = c {
+        if let Ty::Dom(i) = c.clone() {
             let shown = format!("{}.{}", d.structs[id.0].name, d.text(*n));
             d.fresh_doms.push((i, shown));
         }

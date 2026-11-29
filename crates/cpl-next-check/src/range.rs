@@ -249,8 +249,8 @@ impl Cx<'_> {
         };
         let walk = match &dty {
             // An anonymous range's cells take any `Int` (R04.3.4), so its keys walk as `Int`s.
-            Ty::Dom(i) if self.domains[*i].anonymous() => {
-                let (lo, len) = (self.domains[*i].lo, self.domains[*i].len);
+            Ty::Dom(i) if self.domains[&i].anonymous() => {
+                let (lo, len) = (self.domains[&i].lo, self.domains[&i].len);
                 let var = |r| TExpr {
                     kind: TK::Var(r),
                     ty: Ty::Int,
@@ -313,7 +313,7 @@ impl Cx<'_> {
     /// anonymous, and two written counts that differ stay a type mismatch (R04.8.10).
     fn converts(&self, from: &Ty, to: &Ty) -> bool {
         let count = |t: &Ty| match self.shallow(t) {
-            Ty::Dom(i) if self.domains[i].anonymous() => Some(self.domains[i].count),
+            Ty::Dom(i) if self.domains[&i].anonymous() => Some(self.domains[&i].count),
             Ty::Range(lo, hi) => Some(Some(hi - lo + 1)),
             _ => None,
         };
@@ -432,8 +432,8 @@ impl Cx<'_> {
         if let Ty::Struct(..) = dty {
             return self.convert(dty, x, span, Origin::Convert);
         }
-        let v = match dty {
-            Ty::Dom(i) if self.domains[i].chars => {
+        let v = match &dty {
+            Ty::Dom(i) if self.domains[&i].chars => {
                 let c = self.expr(x, Some(&Ty::Char));
                 let c = self.coerce(c, &Ty::Char);
                 TExpr {
@@ -486,9 +486,9 @@ impl Cx<'_> {
                 return Some(t);
             }
         }
-        if let Some(&Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s)) {
-            if self.b.decl.is_none() && self.domains[i].name.is_empty() {
-                self.early.set(Some(i));
+        if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
+            if self.b.decl.is_none() && self.domains[&i].name.is_empty() {
+                self.early.set(Some(i.clone()));
             }
             return Some(Ty::Dom(i));
         }

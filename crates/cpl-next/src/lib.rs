@@ -348,17 +348,12 @@ pub(crate) fn checker<'a>(
         syms: &d.syms,
         program: d.program,
     };
-    let mut c = check::Checker::new(
-        v,
-        bodies,
-        consts,
-        build,
-        prior,
-        d.dom_ids.len(),
-        d.top_ranges.len(),
-    );
+    let mut c = check::Checker::new(v, bodies, consts, build, prior, d.top_ranges.len());
+    for k in &d.dom_keys {
+        c.declared_dom(k.clone());
+    }
     for (i, name) in &d.fresh_doms {
-        c.fresh_dom(*i, name);
+        c.fresh_dom(i.clone(), name);
     }
     for (at, code, msg) in &d.misdeclared {
         c.misdeclared(at.clone(), *code, msg.clone());
@@ -798,7 +793,7 @@ impl<'s> Type<'s> {
     /// The domain it is a position of, by name.
     pub fn domain(&self) -> Option<&'s str> {
         match self.shown() {
-            ty::Ty::Dom(d) => (self.front.t.domains.get(*d)).map(|d| d.name.as_str()),
+            ty::Ty::Dom(d) => (self.front.t.domains.get(d)).map(|d| d.name.as_str()),
             _ => None,
         }
     }

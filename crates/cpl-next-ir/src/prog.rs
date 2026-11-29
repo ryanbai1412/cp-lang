@@ -24,7 +24,7 @@ pub enum CTy {
     /// One closure: its captures.
     Clo(Box<InstKey>),
     /// A domain declared in a body. Its values are positions; its size is a run-time value.
-    Dom(usize),
+    Dom(crate::ty::DomId),
     /// `lo..=hi` as a type argument: `MemoArray<0..=90, V>` is an instance of its own, whose
     /// `K.count` is 91. A value of it is an `Int`.
     Range(i64, i64),
@@ -57,7 +57,7 @@ impl CTy {
             CTy::Struct(s, ts, ss) => Ty::Struct(*s, all(ts), ss.iter().map(set_ty).collect()),
             CTy::Fn(ps, r, s) => Ty::Fn(all(ps), Box::new(r.to_ty()), set_ty(s)),
             CTy::Clo(k) => clo_ref(k).map_or(Ty::Error, |c| Ty::Clo(Box::new(c))),
-            CTy::Dom(i) => Ty::Dom(*i),
+            CTy::Dom(i) => Ty::Dom(i.clone()),
             CTy::Range(lo, hi) => Ty::Range(*lo, *hi),
             CTy::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(d.to_ty()), *m, *lo, *k),
             CTy::Const(k) => Ty::Const(ConstArg::Int(*k)),
@@ -261,6 +261,7 @@ pub fn lent_slot(
 
 #[cfg(test)]
 mod tests {
+    use super::lent_slot_tests::dom;
     use super::*;
 
     fn key(n: &str) -> InstKey {
@@ -284,11 +285,11 @@ mod tests {
             CTy::Struct(s, vec![CTy::Int], vec![]),
             CTy::Struct(s, vec![CTy::Bool], vec![]),
             CTy::Fn(vec![CTy::Int], Box::new(CTy::Bool), vec![]),
-            CTy::Dom(2),
+            CTy::Dom(dom(2)),
             CTy::Range(0, 5),
             CTy::Range(0, 6),
-            CTy::RangeTo(Box::new(CTy::Dom(1)), FnId(4), 0, 1),
-            CTy::RangeTo(Box::new(CTy::Dom(1)), FnId(5), 0, 1),
+            CTy::RangeTo(Box::new(CTy::Dom(dom(1))), FnId(4), 0, 1),
+            CTy::RangeTo(Box::new(CTy::Dom(dom(1))), FnId(5), 0, 1),
         ];
         let ts: Vec<Ty> = cs.iter().map(CTy::to_ty).collect();
         for (i, a) in ts.iter().enumerate() {
@@ -297,7 +298,10 @@ mod tests {
             }
         }
         assert_eq!(ts[4], Ty::Struct(s, vec![Ty::Int], vec![]));
-        assert_eq!(ts[10], Ty::RangeTo(Box::new(Ty::Dom(1)), FnId(4), 0, 1));
+        assert_eq!(
+            ts[10],
+            Ty::RangeTo(Box::new(Ty::Dom(dom(1))), FnId(4), 0, 1)
+        );
         // A constant argument is a type of its own, never the singleton range of its value.
         let k = CTy::Const(5).to_ty();
         assert_eq!(k, Ty::Const(ConstArg::Int(5)));
@@ -369,5 +373,13 @@ mod lent_slot_tests {
             lent_slot(lending.clone(), &none, &caps),
             CTy::Lent(Box::new(lending))
         );
+    }
+
+    pub(super) fn dom(nth: u32) -> crate::ty::DomId {
+        crate::ty::DomId {
+            item: crate::ids::ItemId::file(crate::ids::FileId::new("t.cp"), "t".into()),
+            body: None,
+            nth,
+        }
     }
 }

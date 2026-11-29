@@ -326,10 +326,16 @@ impl Decls {
     /// The next domain `item` declares: the same id each time `item` is collected.
     pub(crate) fn new_dom(&mut self, item: &ItemId) -> Ty {
         let nth = self.dom_made.entry(item.clone()).or_default();
-        let key = (item.clone(), *nth);
+        let key = cpl_next_ir::ty::DomId {
+            item: item.clone(),
+            body: None,
+            nth: *nth,
+        };
         *nth += 1;
-        let next = self.dom_ids.len();
-        Ty::Dom(*self.dom_ids.entry(key).or_insert(next))
+        if self.dom_seen.insert(key.clone()) {
+            self.dom_keys.push(key.clone());
+        }
+        Ty::Dom(key)
     }
 }
 
@@ -751,11 +757,12 @@ pub struct Decls {
     pub top_doms: HashMap<Sym, Ty>,
     /// The `domain C` a fn's result binds, `-> (domain C, [C]T)`: each is a domain of its own
     /// among `top_doms`, with the name the trace shows (R02.9.3).
-    pub fresh_doms: Vec<(usize, String)>,
+    pub fresh_doms: Vec<(cpl_next_ir::ty::DomId, String)>,
     /// Each domain decls makes, keyed by the item that declares it and which of that item's
     /// domains it is: its place here is its `Ty::Dom`, so a domain's id never reads the others.
-    pub dom_ids: HashMap<(ItemId, u32), usize>,
-    /// How many of `dom_ids` have their `Domain` and `Ordered` rows in `impls`.
+    pub dom_keys: Vec<cpl_next_ir::ty::DomId>,
+    dom_seen: HashSet<cpl_next_ir::ty::DomId>,
+    /// How many of `dom_keys` have their `Domain` and `Ordered` rows in `impls`.
     pub dom_rows_made: usize,
     /// The signatures' ranges ending at top-level `let`s: `Ty::RangeOf(i)` is the `i`-th.
     pub top_ranges: Arc<Vec<TopRange>>,
@@ -812,7 +819,7 @@ pub struct Decls {
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
     pub marks_by: MarkIndex,
     /// Each top-level domain's name, by the domain: the least, where several name one.
-    pub top_dom_names: HashMap<usize, Sym>,
+    pub top_dom_names: HashMap<cpl_next_ir::ty::DomId, Sym>,
     /// Each `@free_form` trait method, with its trait and name: `f(x, ..)` is `x.f(..)` in a
     /// module whose view has the trait (R01.10.1).
     pub free_forms: BTreeMap<FnId, (TraitId, Sym)>,
@@ -1546,7 +1553,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let binders = forms::fresh_binders(f.ret.as_ref());
     for (_, c) in &binders {
         let t = d.new_dom(&item);
-        if let Ty::Dom(i) = t {
+        if let Ty::Dom(i) = t.clone() {
             d.fresh_doms.push((i, format!("{fname}.{c}")));
         }
         let k = d.syms.intern(&format!("${}", d.fresh_doms.len()));

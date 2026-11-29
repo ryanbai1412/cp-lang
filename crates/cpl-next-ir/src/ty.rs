@@ -61,6 +61,45 @@ pub struct AddedId {
     pub n: u32,
 }
 
+/// A domain's identity: the item that declares it, the body of that item's that declares it
+/// (`None` for its signatures), and its place among those. Declaring a domain elsewhere
+/// renames none, so an item's answers keep their domains across edits.
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct DomId {
+    pub item: crate::ids::ItemId,
+    pub body: Option<DomBody>,
+    pub nth: u32,
+}
+
+/// `program.V#0`, or `program.f@0.0#1` for a body's: what a message names a domain by.
+impl std::fmt::Display for DomId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let item = &self.item;
+        write!(f, "{}", item.module)?;
+        if !item.name.is_empty() {
+            write!(f, ".{}", item.name)?;
+        }
+        if let Some(b) = self.body {
+            write!(f, "@{}.{}", b.fn_at, b.copy)?;
+        }
+        write!(f, "#{}", self.nth)
+    }
+}
+
+impl std::fmt::Debug for DomId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(self, f)
+    }
+}
+
+/// The body a domain is declared in: its fn's place among its item's fns (`u32::MAX` for the
+/// item's own statements), and which context copy of it is checked (R09.1.3).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct DomBody {
+    pub fn_at: u32,
+    pub copy: u32,
+}
+
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Ty {
     Int,
@@ -114,7 +153,7 @@ pub enum Ty {
     Clo(Box<CloRef>),
     Param(usize),
     /// A domain declared in a body: `domain V = 0..n`. Its size is a run-time value.
-    Dom(usize),
+    Dom(DomId),
     Var(usize),
     Error,
 }

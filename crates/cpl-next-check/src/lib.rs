@@ -10,6 +10,7 @@ use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
 use cpl_next_ir::build::{Build, CheckName, Checks, Entry};
 use cpl_next_ir::ids::ItemId;
+pub use cpl_next_ir::ty::{DomBody, DomId};
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::{ir, ops, ty};
 use cpl_next_syntax::ast::{self as next, AstNode};
@@ -337,7 +338,7 @@ fn top_global(syms: &Syms, t: &cpl_next_decls::decls::TopValue) -> Local {
 #[derive(Default)]
 struct AsBody {
     /// Each such `C` and the body domain it is.
-    doms: Vec<(usize, usize)>,
+    doms: Vec<(DomId, DomId)>,
 }
 pub struct TypedFn {
     pub self_local: Option<LocalId>,
@@ -385,6 +386,61 @@ struct RangeInfo {
     /// Where the type is written.
     at: Span,
 }
+/// The domains a check knows, by key. One the check has not declared yet reads as nameless,
+/// with no ends: a top-level domain before its statement runs.
+#[derive(Clone, Default)]
+pub struct Domains(std::collections::BTreeMap<DomId, DomInfo>);
+
+static UNDECLARED: DomInfo = DomInfo {
+    name: String::new(),
+    len: VarRef::Global(usize::MAX),
+    lo: VarRef::Global(usize::MAX),
+    within: (None, None),
+    owner: None,
+    count: None,
+    chars: false,
+    counted: false,
+    shown: Shown::Name,
+};
+
+impl Domains {
+    pub fn get(&self, k: &DomId) -> Option<&DomInfo> {
+        self.0.get(k)
+    }
+    /// Each domain, in the keys' order.
+    pub fn iter(&self) -> impl Iterator<Item = (&DomId, &DomInfo)> {
+        self.0.iter()
+    }
+}
+
+impl std::ops::Index<&DomId> for Domains {
+    type Output = DomInfo;
+    fn index(&self, k: &DomId) -> &DomInfo {
+        self.0.get(k).unwrap_or(&UNDECLARED)
+    }
+}
+
+impl std::ops::Index<&&DomId> for Domains {
+    type Output = DomInfo;
+    fn index(&self, k: &&DomId) -> &DomInfo {
+        &self[*k]
+    }
+}
+
+impl std::ops::IndexMut<&DomId> for Domains {
+    fn index_mut(&mut self, k: &DomId) -> &mut DomInfo {
+        self.0
+            .entry(k.clone())
+            .or_insert_with(|| UNDECLARED.clone())
+    }
+}
+
+impl std::ops::IndexMut<&&DomId> for Domains {
+    fn index_mut(&mut self, k: &&DomId) -> &mut DomInfo {
+        &mut self[*k]
+    }
+}
+
 #[derive(Clone)]
 pub struct DomInfo {
     pub name: String,
@@ -437,7 +493,7 @@ impl DomInfo {
 pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
     pub checks: Checks,
-    pub domains: Vec<DomInfo>,
+    pub domains: Domains,
     /// The `Domain` and `Ordered` impls of each domain the check declared (decls' own aside).
     pub dom_rows: Vec<ImplDecl>,
     pub fns: HashMap<FnId, TypedFn>,
@@ -539,7 +595,7 @@ struct Cx<'a> {
     zonking: std::cell::RefCell<Vec<usize>>,
     cyclic: std::cell::Cell<bool>,
     /// A top-level domain a top-level statement named before the line declaring it.
-    early: std::cell::Cell<Option<usize>>,
+    early: std::cell::Cell<Option<DomId>>,
     /// The keys of a `let w = s[lo..hi]` with literal ends, which prove a literal `w[k]` (R07.4.5).
     view_keys: HashMap<VarRef, (i128, i128)>,
     /// The judge the build is for, for its memory limit (R03.1.9).
@@ -551,6 +607,8 @@ struct Cx<'a> {
     ids: Ids,
     /// Per table, the next id and how many the fn copy being checked has made.
     made: [u32; 4],
+    /// The fn being checked's place among its item's fns, for the keys of its domains.
+    fn_at: u32,
     /// The context copy of the fn being checked; 0 is the fn itself.
     copy: u32,
     globals: Vec<Local>,
@@ -567,10 +625,10 @@ struct Cx<'a> {
     global_adds: HashMap<(usize, usize), Vec<Member>>,
     /// `SetTy::AddedAt(i)`'s call and the slot of the set it passes there.
     added: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
-    domains: Vec<DomInfo>,
+    domains: Domains,
     /// A body domain and the result's `domain C` it was returned as, which it then stands for;
     /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).
-    fresh_eq: Vec<(usize, usize)>,
+    fresh_eq: Vec<(DomId, DomId)>,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
     as_body: std::cell::RefCell<AsBody>,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
@@ -626,10 +684,10 @@ struct Body {
     /// `type Z = Mod(p)`: each type a statement made from values, by its name (R03.5.1).
     types: HashMap<Sym, Ty>,
     /// The domains declared in the blocks being checked, innermost last (R02.9.2).
-    block_doms: Vec<usize>,
+    block_doms: Vec<DomId>,
     /// The domains a binding owns, by the binding and the path to each in its value: `t`'s
     /// `Pre`, or `r`'s `tree.Pre` (R02.9.1).
-    owned: HashMap<(VarRef, Vec<String>), usize>,
+    owned: HashMap<(VarRef, Vec<String>), DomId>,
     /// A block's `@memo` fn's `f.clear`, by the fn's binding (R06.4.1).
     memo_clears: HashMap<VarRef, VarRef>,
     decl: Option<FnId>,
@@ -841,15 +899,14 @@ pub struct Views<'a> {
 }
 
 impl<'a> Checker<'a> {
-    /// A check over `v`, with `domains` the domains the declarations make and `top_ranges`
-    /// the ranges ending at top-level `let`s their signatures name.
+    /// A check over `v`, with `top_ranges` the ranges ending at top-level `let`s their
+    /// signatures name.
     pub fn new(
         v: Views<'a>,
         bodies: &'a dyn views::Bodies,
         consts: &'a dyn Consts,
         build: Build,
         prior: &Ids,
-        domains: usize,
         top_ranges: usize,
     ) -> Self {
         let Build {
@@ -910,6 +967,7 @@ impl<'a> Checker<'a> {
             lambdas: Default::default(),
             ids: prior.clone(),
             made: [0; 4],
+            fn_at: u32::MAX,
             copy: 0,
             globals: top_values.iter().map(|t| top_global(syms, t)).collect(),
             global_names: HashMap::new(),
@@ -919,20 +977,7 @@ impl<'a> Checker<'a> {
             generic_calls: Vec::new(),
             global_adds: HashMap::new(),
             added: Default::default(),
-            // A top-level domain's place is kept for it until its statement runs.
-            domains: (0..domains)
-                .map(|_| DomInfo {
-                    name: String::new(),
-                    len: VarRef::Global(usize::MAX),
-                    lo: VarRef::Global(usize::MAX),
-                    within: (None, None),
-                    owner: None,
-                    count: None,
-                    chars: false,
-                    counted: false,
-                    shown: Shown::Name,
-                })
-                .collect(),
+            domains: Domains::default(),
             fresh_eq: Vec::new(),
             as_body: Default::default(),
             none_lets: HashSet::new(),
@@ -976,8 +1021,13 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Domain `k`, which decls declared: nameless until its statement or `fresh_dom` names it.
+    pub fn declared_dom(&mut self, k: DomId) {
+        let _ = &mut self.cx.domains[&k];
+    }
+
     /// Domain `i`, a `domain C` a fn's result binds, shown as `name` (R02.9.3).
-    pub fn fresh_dom(&mut self, i: usize, name: &str) {
+    pub fn fresh_dom(&mut self, i: DomId, name: &str) {
         let cx = &mut self.cx;
         // A result's `domain C` keeps its ends in one static slot per declaration site (R02.9.4).
         let slot = |cx: &mut Cx, role: &str| {
@@ -993,7 +1043,7 @@ impl<'a> Checker<'a> {
             VarRef::Global(cx.globals.len() - 1)
         };
         let (lo, len) = (slot(cx, "$lo"), slot(cx, "$len"));
-        cx.domains[i] = DomInfo {
+        cx.domains[&i] = DomInfo {
             name: name.to_string(),
             len,
             lo,
@@ -1203,7 +1253,7 @@ impl<'a> Checker<'a> {
             cx.top_item(s, None, into);
             cx.top_ranges_after(off, into);
             if let Some(i) = cx.early.take() {
-                let name = (cx.doms.top_dom_name(i)).map_or("", |n| items.text(n));
+                let name = (cx.doms.top_dom_name(&i)).map_or("", |n| items.text(n));
                 cx.err(
                     span,
                     Msg::verdict(
@@ -1250,8 +1300,8 @@ impl<'a> Checker<'a> {
         }
         cx.solve(true);
         if let Some((count, body)) = cases {
-            let doms: Vec<(usize, String)> = (cx.b.block_doms[case_doms..].iter())
-                .map(|&k| (k, cx.domains[k].name.clone()))
+            let doms: Vec<(DomId, String)> = (cx.b.block_doms[case_doms..].iter())
+                .map(|k| (k.clone(), cx.domains[&k].name.clone()))
                 .collect();
             let above: Vec<(VarRef, String, Ty)> = (main_out.iter())
                 .filter_map(|s| match s {
@@ -1484,7 +1534,7 @@ impl<'a> Checker<'a> {
             let code = cpl_diag::codes::GROWING_INSTANTIATION;
             cx.err_help(*span, Msg::verdict(code, text), Some(help.to_string()));
         }
-        if cx.domains.iter().any(|d| d.name.is_empty()) {
+        if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
             cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
         }
         if cx.cyclic.get() {
@@ -1760,8 +1810,8 @@ impl<'a> Cx<'a> {
         tf.ret = self.zonk(&tf.ret);
         let ret = &tf.ret;
         let doms = (self.fresh_eq.iter())
-            .filter(|&&(_, c)| pattern::holds_dom(ret, c))
-            .map(|&(j, c)| (c, j))
+            .filter(|(_, c)| pattern::holds_dom(ret, c))
+            .map(|(j, c)| (c.clone(), j.clone()))
             .collect();
         *self.as_body.borrow_mut() = AsBody { doms };
         self.zonk_expr(&mut tf.body);
@@ -1779,6 +1829,8 @@ impl<'a> Cx<'a> {
         self.b.decl = Some(id);
         // A body checked on demand from the top level leaves the top level's own count as it was.
         let top_made = std::mem::take(&mut self.made);
+        self.fn_at =
+            (d.fns_of(&f.item).iter().position(|&g| g == id)).map_or(u32::MAX, |k| k as u32);
         self.b.module = f.module;
         let top_doms = self.b.doms.clone();
         let top_owned = self.b.owned.clone();

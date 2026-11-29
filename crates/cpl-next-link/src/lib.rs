@@ -8,7 +8,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_next_ir::whole::{DomId, DomValue, GlobalId};
+use cpl_next_ir::whole::{DomValue, GlobalId};
 use std::collections::{BTreeSet, HashMap};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
@@ -139,9 +139,9 @@ fn value_only(f: &Func<Ty>) -> Func<CTy> {
         declared: Vec::new(),
     }
 }
-fn doms_of(t: &CTy, out: &mut Vec<usize>) {
+fn doms_of(t: &CTy, out: &mut Vec<cpl_next_ir::ty::DomId>) {
     match t {
-        CTy::Dom(d) => out.push(*d),
+        CTy::Dom(d) => out.push(d.clone()),
         CTy::Raw(e) | CTy::Ref(e) => doms_of(e, out),
         CTy::Struct(_, ts, sets) => {
             ts.iter().for_each(|t| doms_of(t, out));
@@ -317,12 +317,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             key.targs.iter().for_each(|t| doms_of(t, &mut doms));
             if let Some(d) = doms
                 .iter()
-                .find(|d| owner.is_some() && c.domain(DomId(**d)).owner == owner)
+                .find(|d| owner.is_some() && c.domain(&(*d).clone()).owner == owner)
             {
                 l.errors.push(
                     Unbuilt::DomainTypeArg {
                         func: f.name.clone(),
-                        domain: Some(c.domain(DomId(*d)).name.clone()),
+                        domain: Some(c.domain(&d.clone()).name.clone()),
                     }
                     .into(),
                 );
@@ -685,7 +685,7 @@ impl Link<'_> {
                 Some(CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
                 t => t.cloned().unwrap_or(CTy::Error),
             },
-            Ty::Dom(d) => CTy::Dom(*d),
+            Ty::Dom(d) => CTy::Dom(d.clone()),
             Ty::Struct(d, ts, ss) => {
                 // A lend changes a struct only through a field that holds it: `Version<S>`
                 // keeps no `S`, so `Version<lent Arr>` is `Version<Arr>`.
@@ -1164,7 +1164,7 @@ impl Link<'_> {
     }
     /// Whether `t` is a domain meeting `tr` with no impl: its rows travel with it in `Whole` (S11).
     fn dom_row(&self, t: &CTy, tr: TraitId) -> bool {
-        matches!(t, CTy::Dom(i) if self.c.domain(DomId(*i)).impls.contains(&tr))
+        matches!(t, CTy::Dom(i) if self.c.domain(&i.clone()).impls.contains(&tr))
     }
     /// Whether `t` meets trait `tr` at `args` in this instance: an impl applies, or the type
     /// meets the trait without one (a domain, for `Domain`).
@@ -1316,7 +1316,7 @@ impl Link<'_> {
                 _ => EK::Int(0),
             },
             EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
-                CTy::Dom(d) => self.c.domain(DomId(d)).counted,
+                CTy::Dom(d) => self.c.domain(&d).counted,
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
@@ -1462,10 +1462,10 @@ fn thread_values(
         ) {
             match &e.kind {
                 EK::DomLen(CTy::Dom(d)) => {
-                    doms.insert(DomValue::Len(DomId(*d)));
+                    doms.insert(DomValue::Len(d.clone()));
                 }
                 EK::DomLo(CTy::Dom(d)) => {
-                    doms.insert(DomValue::Lo(DomId(*d)));
+                    doms.insert(DomValue::Lo(d.clone()));
                 }
                 EK::DomLen(_) => *bad = true,
                 EK::MakeStruct(xs) => xs.iter().for_each(|x| ex(x, doms, calls, p, bad)),
@@ -1562,9 +1562,9 @@ fn thread_values(
         for i in 0..n {
             let mut want: BTreeSet<DomValue> = direct[i].clone();
             for j in &calls[i] {
-                want.extend(needs[*j].iter().copied());
+                want.extend(needs[*j].iter().cloned());
             }
-            want.retain(|d| own(&p.insts[i].key, *d).is_none());
+            want.retain(|d| own(&p.insts[i].key, d.clone()).is_none());
             if want != needs[i] {
                 needs[i] = want;
                 changed = true;
@@ -1589,7 +1589,7 @@ fn thread_values(
             f.locals.push(CTy::Int);
             let l = f.locals.len() - 1;
             f.params.insert(at, (l, false));
-            hs.push((*d, l));
+            hs.push((d.clone(), l));
         }
         f.n_captures += hs.len();
         hidden.push(hs);
@@ -1619,7 +1619,7 @@ fn thread_values(
 /// Where instance `key` can read a domain's value without being handed it.
 fn own_place(c: &dyn Checked, key: &FuncKey, v: DomValue) -> Option<Place> {
     use cpl_next_ir::whole::VarRef;
-    let (DomValue::Len(d) | DomValue::Lo(d)) = v;
+    let (DomValue::Len(d) | DomValue::Lo(d)) = &v;
     let dom = c.domain(d);
     let var = match v {
         DomValue::Len(_) => dom.len,
@@ -1661,13 +1661,16 @@ impl Rw<'_> {
         }
     }
     fn handed(&self, j: usize) -> Vec<Expr<CTy>> {
-        self.hidden[j].iter().map(|(d, _)| self.size(*d)).collect()
+        self.hidden[j]
+            .iter()
+            .map(|(d, _)| self.size(d.clone()))
+            .collect()
     }
     fn ex(&self, e: &mut Expr<CTy>) {
         let ty = e.ty.clone();
         match &mut e.kind {
-            EK::DomLen(CTy::Dom(d)) => *e = self.size(DomValue::Len(DomId(*d))),
-            EK::DomLo(CTy::Dom(d)) => *e = self.size(DomValue::Lo(DomId(*d))),
+            EK::DomLen(CTy::Dom(d)) => *e = self.size(DomValue::Len(d.clone())),
+            EK::DomLo(CTy::Dom(d)) => *e = self.size(DomValue::Lo(d.clone())),
             // A type that is not a domain is its own integers.
             EK::DomLo(_) => e.kind = EK::Int(0),
             EK::MakeStruct(xs) => xs.iter_mut().for_each(|x| self.ex(x)),

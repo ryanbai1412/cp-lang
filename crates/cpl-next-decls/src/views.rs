@@ -292,9 +292,9 @@ pub trait DomFacts {
     /// The domain a top-level `domain` line names `name`.
     fn top_dom(&self, name: Sym) -> Option<&Ty>;
     /// The name a top-level `domain` line gives domain `c`.
-    fn top_dom_name(&self, c: usize) -> Option<Sym>;
+    fn top_dom_name(&self, c: &cpl_next_ir::ty::DomId) -> Option<Sym>;
     /// Whether domain `c` is one a record's field makes fresh per value.
-    fn fresh_dom(&self, c: usize) -> bool;
+    fn fresh_dom(&self, c: &cpl_next_ir::ty::DomId) -> bool;
     /// Whether module `m` is reached by the program.
     fn seen(&self, m: ModId) -> bool;
 }
@@ -374,7 +374,7 @@ pub trait Bodies {
 /// method lists a whole table, so link reads only the items it instantiates.
 pub trait Checked {
     /// `domain(DomId)`.
-    fn domain(&self, d: DomId) -> &Dom;
+    fn domain(&self, d: &DomId) -> &Dom;
     /// `global(GlobalId)`.
     fn global(&self, g: GlobalId) -> Option<&Global>;
     /// The type of global `g`.
@@ -685,11 +685,11 @@ impl DomFacts for Decls {
     fn top_dom(&self, name: Sym) -> Option<&Ty> {
         self.top_doms.get(&name)
     }
-    fn top_dom_name(&self, c: usize) -> Option<Sym> {
-        self.top_dom_names.get(&c).copied()
+    fn top_dom_name(&self, c: &cpl_next_ir::ty::DomId) -> Option<Sym> {
+        self.top_dom_names.get(c).copied()
     }
-    fn fresh_dom(&self, c: usize) -> bool {
-        self.fresh_doms.iter().any(|f| f.0 == c)
+    fn fresh_dom(&self, c: &cpl_next_ir::ty::DomId) -> bool {
+        self.fresh_doms.iter().any(|f| f.0 == *c)
     }
     fn seen(&self, m: ModId) -> bool {
         self.seen(m)
@@ -793,7 +793,7 @@ impl Summaries for SetAdds {
 }
 
 impl Checked for Answers<'_> {
-    fn domain(&self, d: DomId) -> &Dom {
+    fn domain(&self, d: &DomId) -> &Dom {
         self.whole.dom(d)
     }
     fn global(&self, g: GlobalId) -> Option<&Global> {

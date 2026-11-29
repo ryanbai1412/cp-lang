@@ -509,7 +509,7 @@ impl Cx<'_> {
     }
     /// `@same_keys`: arrays over two different domains are not paired by position (R04b.1.3).
     fn same_keys(&mut self, args: &[TArg], span: Span) {
-        let mut first: Option<usize> = None;
+        let mut first: Option<crate::DomId> = None;
         for a in args {
             let (TArg::Value(e) | TArg::Mut(e)) = a;
             let Ty::Struct(d, ts, _) = self.shallow(&e.ty) else {
@@ -523,10 +523,10 @@ impl Cx<'_> {
             let Ty::Dom(i) = index else {
                 continue;
             };
-            match first {
+            match first.clone() {
                 None => first = Some(i),
-                Some(f) if self.domains[f].name != self.domains[i].name || f != i => {
-                    let (a, b) = (self.domains[f].shown(), self.domains[i].shown());
+                Some(f) if self.domains[&f].name != self.domains[&i].name || f != i => {
+                    let (a, b) = (self.domains[&f].shown(), self.domains[&i].shown());
                     self.err(
                         span,
                         Msg::verdict(cpl_diag::codes::WRONG_DOMAIN, format!("an array over `{b}` is paired with one over `{a}`: their positions are unrelated")),

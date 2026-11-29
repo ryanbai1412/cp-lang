@@ -705,16 +705,22 @@ impl Cx<'_> {
         t: &Ty,
         span: Span,
         out: &mut Vec<TStmt>,
-    ) -> Option<(usize, usize)> {
+    ) -> Option<(crate::DomId, crate::DomId)> {
         let c = self.fresh_slot_of(t)?;
         let shown = self.b.syms.text(self.syms, name).to_string();
-        let i = self.fresh_from(&shown, c, span, out);
-        self.b.doms.insert(name, Ty::Dom(i));
+        let i = self.fresh_from(&shown, &c, span, out);
+        self.b.doms.insert(name, Ty::Dom(i.clone()));
         Some((c, i))
     }
     /// A domain of its own named `name`, its ends read from the fresh `C`'s slot.
-    fn fresh_from(&mut self, name: &str, c: usize, span: Span, out: &mut Vec<TStmt>) -> usize {
-        let (lo, len) = (self.domains[c].lo, self.domains[c].len);
+    fn fresh_from(
+        &mut self,
+        name: &str,
+        c: &crate::DomId,
+        span: Span,
+        out: &mut Vec<TStmt>,
+    ) -> crate::DomId {
+        let (lo, len) = (self.domains[&c].lo, self.domains[&c].len);
         let var = |r| TExpr {
             kind: TK::Var(r),
             ty: Ty::Int,
@@ -730,12 +736,12 @@ impl Cx<'_> {
     }
     /// The fresh domains `t`'s struct holds as its own parameters, each with that parameter's
     /// name: `Pre` of a `Rooted.new` result.
-    pub(super) fn fresh_args(&mut self, t: &Ty) -> Vec<(usize, Vec<String>)> {
+    pub(super) fn fresh_args(&mut self, t: &Ty) -> Vec<(crate::DomId, Vec<String>)> {
         let t = self.zonk(t);
         let mut out = Vec::new();
         self.fresh_in(&t, &[], &mut out);
         // A `domain C` binder's domain is bound by its pattern, not owned here.
-        let binders: Vec<usize> = match &t {
+        let binders: Vec<crate::DomId> = match &t {
             Ty::Struct(s, ts, _) if self.items.s(*s).record => {
                 ts.iter().filter_map(|a| self.fresh_slot_of(a)).collect()
             }
@@ -745,14 +751,14 @@ impl Cx<'_> {
         out
     }
     /// A record's are named through its fields: `s.P` of `(s: S<V, _>, k: Int)`.
-    fn fresh_in(&self, t: &Ty, path: &[String], out: &mut Vec<(usize, Vec<String>)>) {
+    fn fresh_in(&self, t: &Ty, path: &[String], out: &mut Vec<(crate::DomId, Vec<String>)>) {
         let Ty::Struct(s, ts, _) = t else {
             return;
         };
         let sd = self.items.s(*s);
         for (k, a) in ts.iter().enumerate() {
             match self.shallow(a) {
-                Ty::Dom(c) if !sd.record && self.doms.fresh_dom(c) => {
+                Ty::Dom(c) if !sd.record && self.doms.fresh_dom(&c) => {
                     out.push((c, [path, &sd.generics[k..=k]].concat()));
                 }
                 a if sd.record => {
@@ -789,7 +795,10 @@ impl Cx<'_> {
             return None;
         }
         let (v, _) = self.lookup(binding)?;
-        self.b.owned.get(&(v, path.to_vec())).map(|&i| Ty::Dom(i))
+        self.b
+            .owned
+            .get(&(v, path.to_vec()))
+            .map(|i| Ty::Dom(i.clone()))
     }
     /// `let (tree, ..) = r`: what `r` owns under `tree` the new binding `tree` owns.
     pub(super) fn hand_down(&mut self, whole: Sym, field: Sym, part: Sym) {
@@ -803,7 +812,7 @@ impl Cx<'_> {
         let field = self.b.syms.text(self.syms, field);
         let moved: Vec<_> = (self.b.owned.iter())
             .filter(|((v, path), _)| *v == from && path.first().is_some_and(|f| f == field))
-            .map(|((_, path), &i)| ((to, path[1..].to_vec()), i))
+            .map(|((_, path), i)| ((to, path[1..].to_vec()), i.clone()))
             .collect();
         self.b.owned.extend(moved);
     }
@@ -813,28 +822,28 @@ impl Cx<'_> {
         &mut self,
         name: &str,
         var: VarRef,
-        fresh: Vec<(usize, Vec<String>)>,
+        fresh: Vec<(crate::DomId, Vec<String>)>,
         span: Span,
         out: &mut Vec<TStmt>,
     ) {
         for (c, p) in fresh {
             let shown = [name].into_iter().chain(p.iter().map(String::as_str));
-            let i = self.fresh_from(&shown.collect::<Vec<_>>().join("."), c, span, out);
-            self.b.owned.insert((var, p), i);
+            let i = self.fresh_from(&shown.collect::<Vec<_>>().join("."), &c, span, out);
+            self.b.owned.insert((var, p), i.clone());
             let held = self.zonk(&self.var_ty(var));
             let slot = match var {
                 VarRef::Local(k) => &mut self.b.locals[k].ty,
                 VarRef::Global(k) => &mut self.globals[k].ty,
             };
-            *slot = retag(&held, c, i);
+            *slot = retag(&held, &c, &i);
         }
     }
     /// The result's `domain C` whose positions `t` is.
-    pub(super) fn fresh_slot_of(&self, t: &Ty) -> Option<usize> {
+    pub(super) fn fresh_slot_of(&self, t: &Ty) -> Option<crate::DomId> {
         let r = self.range_struct()?;
         match self.shallow(t) {
             Ty::Struct(s, ts, _) if s == r && ts.len() == 1 => match self.shallow(&ts[0]) {
-                Ty::Dom(c) if self.doms.fresh_dom(c) => Some(c),
+                Ty::Dom(c) if self.doms.fresh_dom(&c) => Some(c),
                 _ => None,
             },
             _ => None,
@@ -1097,9 +1106,9 @@ impl Cx<'_> {
 }
 
 /// `t` names the domain `c` somewhere.
-pub(super) fn holds_dom(t: &Ty, c: usize) -> bool {
+pub(super) fn holds_dom(t: &Ty, c: &crate::DomId) -> bool {
     match t {
-        Ty::Dom(i) => *i == c,
+        Ty::Dom(i) => i == c,
         Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => holds_dom(e, c),
         Ty::Struct(_, ts, _) => ts.iter().any(|t| holds_dom(t, c)),
         Ty::Fn(ps, r, _) => ps.iter().any(|t| holds_dom(t, c)) || holds_dom(r, c),
@@ -1108,10 +1117,10 @@ pub(super) fn holds_dom(t: &Ty, c: usize) -> bool {
 }
 
 /// `t` with domain `from` named `to`: what a caller's `domain I` makes of a result's `[C]T`.
-pub(super) fn retag(t: &Ty, from: usize, to: usize) -> Ty {
+pub(super) fn retag(t: &Ty, from: &crate::DomId, to: &crate::DomId) -> Ty {
     let r = |t: &Ty| retag(t, from, to);
     match t {
-        Ty::Dom(i) if *i == from => Ty::Dom(to),
+        Ty::Dom(i) if i == from => Ty::Dom(to.clone()),
         Ty::Raw(e) => Ty::Raw(Box::new(r(e))),
         Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(r(e)), *m, *lo, *k),
         Ty::Mut(e) => Ty::Mut(Box::new(r(e))),
