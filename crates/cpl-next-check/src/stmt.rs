@@ -1158,7 +1158,9 @@ impl<'a> Cx<'a> {
         if self.dropped_question(e) || self.cell_method(e, out) {
             return;
         }
-        let v = self.expr(e, None);
+        // A statement's value is dropped, so a statement `match`'s arms need not agree (R01.6.5).
+        let unit = matches!(super::index::unparen(e.clone()), next::Expr::Match(_));
+        let v = self.expr(e, unit.then_some(&Ty::Unit));
         out.push(TStmt::Expr(v));
     }
     /// `lend place`: a lender's one lend of its place (R05.6); in a read lend, the place's
@@ -1258,7 +1260,7 @@ impl<'a> Cx<'a> {
                 };
                 let c = self.cond(&c);
                 self.b.loops += 1;
-                let b = self.block(&body, None);
+                let b = self.block(&body, Some(&Ty::Unit));
                 self.b.loops -= 1;
                 self.b.scopes.pop();
                 out.push(TStmt::While(c, b));
@@ -1365,8 +1367,9 @@ impl<'a> Cx<'a> {
         }
     }
     /// `body`'s statements and value, checked into `out` as one block.
+    /// A loop's body gives no value, so its last line is a statement too.
     fn block_into(&mut self, body: &next::Block, out: &mut Vec<TStmt>) {
-        let b = self.block(body, None);
+        let b = self.block(body, Some(&Ty::Unit));
         out.push(TStmt::Expr(b));
     }
     /// `with checks(..)`, `with ctx(f: v)` and several at once: a block's own, or a bare line
