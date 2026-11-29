@@ -1081,6 +1081,8 @@ struct Scopes<'a> {
     prelude: &'a HashMap<String, String>,
     within: &'a [Option<ModId>],
     core: Option<ModId>,
+    /// Per module, whether it gets the prelude (R11.3.1).
+    entry: &'a [bool],
 }
 
 fn view(
@@ -1111,6 +1113,7 @@ fn outer_view(
         prelude,
         within,
         core,
+        entry: _,
     } = *sc;
     let index = |m: &str| names.iter().position(|n| n == m);
     let export = |t: usize, n: &str| exported(sc, t, n);

@@ -266,7 +266,8 @@ fn layer(
         })
         .collect();
     let within = d.within.clone();
-    let in_program: Vec<bool> = (0..n).map(|i| d.of_program(ModId(i))).collect();
+    // Which modules get the prelude: the program and its inline modules (R11.3.1, decision 241).
+    let entry: Vec<bool> = (0..n).map(|i| d.of_program(ModId(i))).collect(); // entry rule (R11.3.1)
     d.module_errors.resize(n, Vec::new());
     d.seen = match is_program {
         true => seen.to_vec(),
@@ -750,6 +751,7 @@ fn layer(
         prelude,
         within: &within,
         core,
+        entry: &entry,
     };
     remake_views(&mut d, &sc, building, core_too, false);
     // A product's record is a core struct, so the program's domains are placed once the views are.
@@ -782,8 +784,9 @@ fn layer(
                 prelude,
                 within: &within,
                 core,
+                entry: &entry,
             };
-            let mut v = outer_view(&sc, m.0, in_program[m.0], None, None);
+            let mut v = outer_view(&sc, m.0, entry[m.0], None, None);
             let outside = v.get(&name).copied();
             v.extend(own[m.0].iter().map(|(n, x)| (n.clone(), *x)));
             if let Some(x) = outside {
@@ -876,6 +879,7 @@ fn layer(
                     prelude,
                     within: &within,
                     core,
+                    entry: &entry,
                 };
                 remake_views(&mut d, &sc, building, core_too, false);
             }
@@ -970,6 +974,7 @@ fn layer(
         prelude,
         within: &within,
         core,
+        entry: &entry,
     };
     remake_views(&mut d, &sc, building, core_too, true);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
@@ -1117,7 +1122,7 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
         let mut missed = Vec::new();
         // Only a program gets the prelude (R11.3.1). A library module a program slices misses
         // what the program does not reach; the program's own modules are built whole.
-        let program = d.of_program(ModId(mi));
+        let program = sc.entry[mi];
         let e = (first && building[mi] && program).then_some(&mut missed);
         let mut ambiguous = HashSet::new();
         let v = view(sc, mi, program, e, &mut ambiguous);
