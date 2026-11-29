@@ -88,19 +88,11 @@ impl Cx<'_> {
             .map(|(_, r, ..)| r.tr)
             .collect()
     }
-    /// Whether `t` is a bare operator's item: the fn of an `@operator` trait.
-    fn is_operator(&self, t: &Ty) -> bool {
-        let Ty::Clo(c) = t else { return false };
-        let CloRef::Item(f) = &**c else { return false };
-        matches!(self.items.f(f.decl).owner, Some(decls::Owner::Trait(tr)) if self.rows.is_operator_trait(tr))
-    }
-    /// The `@from_op` fn whose struct has an impl of a bound on `v` that `item` has none of (any
-    /// bound, for a bare operator, which always takes the struct's impl), and whose bounds on its
-    /// operand `item` meets.
+    /// The `@from_op` fn whose struct has an impl of a bound on `v` that `item` has none of, and
+    /// whose bounds on its operand `item` meets.
     fn op_bound_fn(&self, v: usize, item: &Ty) -> Option<FnId> {
-        let op = self.is_operator(item);
         let missing: Vec<TraitId> = (self.bounds_on(v).into_iter())
-            .filter(|tr| op || !self.has_impl(item, *tr))
+            .filter(|tr| !self.has_impl(item, *tr))
             .collect();
         // The `@from_op` fns of the structs with an impl of a missing bound, in declaration order.
         let mut by = Vec::new();
