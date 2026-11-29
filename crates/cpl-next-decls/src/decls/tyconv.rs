@@ -1212,8 +1212,8 @@ impl BodyScope<'_> {
 /// The tables as decls has built them so far, for the types it converts while building the rest.
 pub(super) struct Tables {
     aliases: Layer<AliasDecl>,
-    consts: Layer<LibConst>,
-    structs: Layer<StructDecl>,
+    consts: Keyed<ConstId, LibConst>,
+    structs: Keyed<StructId, StructDecl>,
     pub(super) values: Arc<Vec<TopValue>>,
     pub(super) syms: Syms,
     ops: Arc<Vec<(Sym, FnId)>>,
@@ -1264,7 +1264,7 @@ impl TypeTables for Tables {
         &self.aliases[id.0]
     }
     fn konst(&self, id: ConstId) -> &LibConst {
-        &self.consts[id.0]
+        &self.consts[id]
     }
     fn core_type(&self, n: Sym) -> Option<CoreType> {
         self.core.get(&n).copied()
@@ -1292,13 +1292,13 @@ impl Shapes for Tables {
         self.struct_sets.get(&s).copied().unwrap_or(0)
     }
     fn value_params(&self, s: StructId) -> &[usize] {
-        &self.structs[s.0].value_params
+        &self.structs[s].value_params
     }
     fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
         self.struct_defaults.get(&s)
     }
     fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
-        crate::decls::owned_params(&self.structs[s.0])
+        crate::decls::owned_params(&self.structs[s])
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {
         by_arity(&self.struct_arity, s, n)
@@ -1313,13 +1313,13 @@ impl Shapes for Tables {
         fields_of_record(&self.records, &self.syms, s)
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
-        self.structs[s.0].fields.iter().map(|(f, _)| *f).collect()
+        self.structs[s].fields.iter().map(|(f, _)| *f).collect()
     }
     fn member(&self, m: Sym) -> Option<StructId> {
         self.members.get(&m).copied()
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
-        (self.structs[e.0].variants.iter()).position(|(v, _)| *v == name)
+        (self.structs[e].variants.iter()).position(|(v, _)| *v == name)
     }
 }
 

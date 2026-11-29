@@ -70,7 +70,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     if let TyForm::Written(cpl_next_syntax::ast::Type::Path(p)) = &form.self_ty {
         let head = d.syms.intern(&tyconv::path_text(p));
         if let Some(Named::Struct(s)) = names(head) {
-            let owned: Vec<String> = (super::owned_params(&d.structs[s.0]).into_iter())
+            let owned: Vec<String> = (super::owned_params(&d.structs[s]).into_iter())
                 .map(|(_, n, _)| n.to_string())
                 .collect();
             for n in owned {
@@ -143,8 +143,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     // Each defaulted associated type the impl writes, as the trait's parameter it is.
     let mut overridden: Vec<(usize, String, SourceId)> = Vec::new();
     let tref = tref.map(|mut r| {
-        let assoc = d.traits[r.tr.0].assoc.clone();
-        let n = d.traits[r.tr.0].defaults.len() - assoc.len();
+        let assoc = d.traits[r.tr].assoc.clone();
+        let n = d.traits[r.tr].defaults.len() - assoc.len();
         if r.args.len() >= n {
             r.args.truncate(n);
             for (k, a) in assoc.iter().enumerate() {
@@ -152,7 +152,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                 assoc_at.push(written.map_or(start.clone(), |(_, sp, _)| {
                     item.at(Span::new(sp.start, sp.start))
                 }));
-                let default = d.traits[r.tr.0].defaults[n + k].clone();
+                let default = d.traits[r.tr].defaults[n + k].clone();
                 match (written, default) {
                     (Some((.., t)), default) => {
                         if let (Some((_, sp, _)), Some(_)) = (written, default) {
@@ -173,7 +173,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                         );
                     }
                     (None, None) => {
-                        let tname = &d.traits[r.tr.0].name;
+                        let tname = &d.traits[r.tr].name;
                         missing.push(format!(
                             "`impl {tname}` does not say its associated type `{a}` (R08.1.9)"
                         ));
@@ -267,7 +267,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         }
     }
     let at = start;
-    let tname = d.traits[tref.tr.0].name.clone();
+    let tname = d.traits[tref.tr].name.clone();
     super::collect::impl_names(d, top, item, &tref, form);
     // An impl for every record with some fields is not a blanket one: a record takes it over a
     // blanket impl it also meets (R08.4.5).
@@ -276,8 +276,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         im.trait_.tr == tref.tr
             && overlap(&im.for_, &head)
             && d.impl_rank(im) == rank
-            && (d.traits[tref.tr.0].inputs(&im.trait_.args).iter())
-                .zip(d.traits[tref.tr.0].inputs(&tref.args))
+            && (d.traits[tref.tr].inputs(&im.trait_.args).iter())
+                .zip(d.traits[tref.tr].inputs(&tref.args))
                 .all(|(x, y)| same_shape(x, y))
     };
     // A transparent alias is the type it names everywhere, so an impl for it would be one for
@@ -312,7 +312,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         }
         return Made::Done;
     }
-    if d.traits[tref.tr.0].alias {
+    if d.traits[tref.tr].alias {
         d.misdeclared.push((
             at,
             cpl_diag::codes::UNSUPPORTED,
@@ -328,7 +328,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         Ty::Clo(c) => matches!(&**c, CloRef::Item(f) if d.f(f.decl).module == mid),
         _ => false,
     };
-    if d.traits[tref.tr.0].module != mid && !local(&for_) && !tref.args.iter().any(local) {
+    if d.traits[tref.tr].module != mid && !local(&for_) && !tref.args.iter().any(local) {
         d.misdeclared.push((
             at,
             cpl_diag::codes::UNSUPPORTED,
@@ -357,7 +357,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         .filter_map(crate::synth::value_fn)
         .collect();
     if let Ty::Struct(sid, ..) = &for_ {
-        let mut ms: Vec<(Sym, FnId)> = (d.traits[tref.tr.0].methods.iter())
+        let mut ms: Vec<(Sym, FnId)> = (d.traits[tref.tr].methods.iter())
             .map(|(&n, &f)| (n, f))
             .collect();
         ms.sort_by_key(|&(n, _)| d.text(n).to_string());
@@ -388,7 +388,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     }
     let mut methods = HashMap::new();
     for m in form.methods.iter().chain(&filled) {
-        let sig = d.traits[tref.tr.0].methods.get(&m.name).map(|&tm| {
+        let sig = d.traits[tref.tr].methods.get(&m.name).map(|&tm| {
             let td = d.f(tm);
             let mut tys = vec![for_.clone()];
             tys.extend(tref.args.iter().cloned());
@@ -411,7 +411,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         };
         let fid = add_fn(d, mid, item.clone(), m, within);
         // The impl's parameters come first in each method's, with its bounds.
-        d.fns[fid.0].bounds.extend(fn_bounds.iter().cloned());
+        d.fns[fid].bounds.extend(fn_bounds.iter().cloned());
         methods.insert(m.name, fid);
     }
     let code = cpl_diag::codes::MISSING_IMPL;
@@ -439,7 +439,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
 /// default, or a `= self` one whose type `Self` is not (R08.1.1, decision 714). One it takes
 /// is filled.
 fn required(
-    (traits, fns, syms): (&Layer<TraitDecl>, &Layer<FnDecl>, &mut Syms),
+    (traits, fns, syms): (&Keyed<TraitId, TraitDecl>, &Keyed<FnId, FnDecl>, &mut Syms),
     form: &ImplForm,
     tref: &TraitRef,
     (for_, overridden): (&Ty, &[(usize, String, SourceId)]),
@@ -452,7 +452,7 @@ fn required(
     if tys.iter().any(|t| matches!(t, Ty::Error)) {
         return;
     }
-    let td = &traits[tref.tr.0];
+    let td = &traits[tref.tr];
     let mut ms: Vec<(Sym, FnId)> = td.methods.iter().map(|(&n, &f)| (n, f)).collect();
     ms.sort_by_key(|&(n, _)| syms.text(n).to_string());
     let tname = td.name.clone();
@@ -471,7 +471,7 @@ fn required(
         _ => None,
     };
     for (n, tm) in ms {
-        let tf = &fns[tm.0];
+        let tf = &fns[tm];
         let given = form
             .methods
             .iter()
@@ -495,7 +495,7 @@ fn required(
             }
             continue;
         }
-        if !traits[tref.tr.0].self_defaults.contains(&n) {
+        if !traits[tref.tr].self_defaults.contains(&n) {
             missing.push(format!(
                 "`impl {head} for {self_text}` does not give `{name}`, which `{tname}` has no default for (R08.1.1)"
             ));
@@ -535,7 +535,7 @@ fn not_members(
         if !seen.insert(t) {
             continue;
         }
-        let td = &d.traits[t.0];
+        let td = &d.traits[t];
         members.extend(td.methods.keys().map(|&m| d.text(m).to_string()));
         // A member's old name is E0605, naming the new one (R04.2.26).
         olds.extend(
@@ -553,7 +553,7 @@ fn not_members(
                 .iter()
                 .map(|(n, sp, _)| (*n, *sp, Written::AssocType)),
         );
-    let tname = &d.traits[tr.0].name;
+    let tname = &d.traits[tr].name;
     let mut out = Vec::new();
     for (name, span, kind) in written {
         let kind = kind.label();
@@ -565,7 +565,7 @@ fn not_members(
             Some(c) => format!("`{tname}`'s member is `{c}`"),
             None => match for_ {
                 Ty::Struct(s, ..) => {
-                    let ty = &d.structs[s.0].name;
+                    let ty = &d.structs[s].name;
                     format!("a helper of the type's own goes in `impl {ty}:`")
                 }
                 _ => "a helper of the type's own goes in the type's own `impl`".to_string(),

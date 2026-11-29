@@ -1,5 +1,6 @@
-use super::{FnDecl, ImplDecl, Layer, Owner, StructDecl};
+use super::{FnDecl, ImplDecl, Keyed, Layer, Owner, StructDecl};
 use cpl_next_ir::ty::Ty;
+use cpl_next_ir::ty::{FnId, StructId};
 
 /// The positions in `generics` of the `const` parameters a fn writes.
 pub(super) fn positions(written: &[crate::sym::Sym], generics: &[crate::sym::Sym]) -> Vec<usize> {
@@ -12,30 +13,31 @@ pub(super) fn positions(written: &[crate::sym::Sym], generics: &[crate::sym::Sym
 /// is passed where one is expected (`P` of `fn inv<P>(x: Mod<P>)` or of `impl Show for Mod<P>`),
 /// as the domain kind is inferred; a type's own are written `const P: Int` (R08.2.4).
 pub(super) fn infer_values(
-    fns: &mut Layer<FnDecl>,
-    structs: &Layer<StructDecl>,
+    fns: &mut Keyed<FnId, FnDecl>,
+    structs: &Keyed<StructId, StructDecl>,
     impls: &Layer<ImplDecl>,
     from: usize,
 ) {
-    fn passed(structs: &Layer<StructDecl>, t: &Ty, i: usize) -> bool {
+    fn passed(structs: &Keyed<StructId, StructDecl>, t: &Ty, i: usize) -> bool {
         let go = |t: &Ty| passed(structs, t, i);
         match t {
             Ty::Struct(s, ts, _) => (ts.iter().enumerate()).any(|(k, a)| {
-                (*a == Ty::Param(i) && structs[s.0].value_params.contains(&k)) || go(a)
+                (*a == Ty::Param(i) && structs[s].value_params.contains(&k)) || go(a)
             }),
             Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => go(e),
             Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).any(go),
             _ => false,
         }
     }
-    for k in from..fns.len() {
+    for r in from..fns.len() {
+        let k = fns.id_at(r);
         let f = &fns[k];
         let owner: Vec<&Ty> = match f.owner {
             Some(Owner::Impl(m)) => vec![&impls[m].for_],
             _ => Vec::new(),
         };
         let of_owner = match f.owner {
-            Some(Owner::Struct(s)) => structs[s.0].value_params.clone(),
+            Some(Owner::Struct(s)) => structs[s].value_params.clone(),
             _ => Vec::new(),
         };
         let mut values: Vec<usize> = (0..f.generics.len())

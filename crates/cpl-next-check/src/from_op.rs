@@ -105,7 +105,7 @@ impl Cx<'_> {
                 }
             }
         }
-        by.sort();
+        by.sort_by_key(|&f| self.items.fn_place(f));
         by.dedup();
         by.into_iter().find(|&m| {
             let fd = self.items.f(m);

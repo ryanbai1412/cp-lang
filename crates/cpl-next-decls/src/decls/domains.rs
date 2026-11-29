@@ -6,12 +6,12 @@ pub(super) fn fresh_results(d: &mut Decls) {
     // `-> Rooted<V, _, _>`: a `_` in a domain's place is a domain of its own, as a `domain C` is.
     if let Some(domain) = d.roles.domain {
         for f in d.ret_holes.clone() {
-            let mut ret = std::mem::replace(&mut d.fns[f.0].ret, Ty::Error);
+            let mut ret = std::mem::replace(&mut d.fns[f].ret, Ty::Error);
             fill_holes(d, f, &mut ret, domain);
-            d.fns[f.0].ret = ret;
+            d.fns[f].ret = ret;
         }
     }
-    let range = (d.sugar.range_literal).and_then(|r| match &d.fns[r.0].ret {
+    let range = (d.sugar.range_literal).and_then(|r| match &d.fns[r].ret {
         Ty::Struct(r, ..) => Some(*r),
         _ => None,
     });
@@ -19,7 +19,7 @@ pub(super) fn fresh_results(d: &mut Decls) {
         return;
     };
     for (f, slots) in std::mem::take(&mut d.fresh_slots) {
-        if let Ty::Struct(_, args, _) = &mut d.fns[f.0].ret {
+        if let Ty::Struct(_, args, _) = &mut d.fns[f].ret {
             for k in slots {
                 if let Some(a) = args.get_mut(k) {
                     *a = Ty::Struct(range, vec![a.clone()], Vec::new());
@@ -37,14 +37,14 @@ fn keys(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
         Ty::Struct(s, ts, _) => {
             ts.iter().any(go)
                 || (ts.iter().enumerate()).any(|(k, a)| {
-                    (d.structs[s.0]
+                    (d.structs[s]
                         .bounds
                         .iter()
                         .any(|(i, r)| *i == k && r.tr == domain)
                         && domain_at(d, a, domain, i, depth))
                         || (*a == Ty::Param(i)
                             && depth < 8
-                            && (d.structs[s.0].fields.iter())
+                            && (d.structs[s].fields.iter())
                                 .any(|(_, f)| keys(d, f, domain, k, depth + 1)))
                 })
         }
@@ -73,11 +73,11 @@ fn domain_at(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool
 
 /// `s`'s parameter `k` is a domain: a field keys by it, as `at: [Pre]V` does, or it is bounded so.
 fn domain_param_of(d: &Decls, s: StructId, k: usize, domain: TraitId) -> bool {
-    d.structs[s.0]
+    d.structs[s]
         .bounds
         .iter()
         .any(|(i, r)| *i == k && r.tr == domain)
-        || (d.structs[s.0].fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
+        || (d.structs[s].fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
 }
 
 /// The `_`s of `t`, a result, in its structs' domain parameters, each made a fresh domain.
@@ -89,10 +89,10 @@ fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId) {
         if *a != Ty::Error {
             fill_holes(d, f, a, domain);
         } else if domain_param_of(d, *s, k, domain) {
-            let item = d.fns[f.0].item.clone();
+            let item = d.fns[f].item.clone();
             let c = d.new_dom(&item);
             if let Ty::Dom(i) = c.clone() {
-                let name = format!("{}.{}", d.fns[f.0].name, d.structs[s.0].generics[k]);
+                let name = format!("{}.{}", d.fns[f].name, d.structs[*s].generics[k]);
                 d.fresh_doms.push((i, name));
             }
             let k = d.syms.intern(&format!("${}", d.fresh_doms.len()));
@@ -120,9 +120,9 @@ pub(super) fn domain_params(
     // or an array by it (`[V] v => e`, `var s: [V]Int`), or walks it (`for v in V`), is one (R04.4.30).
     // One that names one of `Ordered`'s steps on it (`D.at(x)`) is ordered too (R04.2.31).
     use cpl_next_syntax::ast::{self as next, AstNode, GenericArg, Type};
-    let dom_fns: Vec<Sym> = d.traits[domain.0].methods.keys().copied().collect();
+    let dom_fns: Vec<Sym> = d.traits[domain].methods.keys().copied().collect();
     let steps: Vec<Sym> = (d.roles.order.iter())
-        .flat_map(|tr| d.traits[tr.0].methods.keys().copied())
+        .flat_map(|tr| d.traits[tr].methods.keys().copied())
         .collect();
     let syms = &d.syms;
     let uses = |f: &FnDecl, body: Option<&next::FnBody>| -> (Vec<usize>, Vec<usize>) {
@@ -196,19 +196,26 @@ pub(super) fn domain_params(
         (found, ordered)
     };
     let (used, ordered): (Vec<Vec<usize>>, Vec<Vec<usize>>) = (from..d.fns.len())
-        .map(|k| uses(&d.fns[k], bodies.get(&FnId(k))))
+        .map(|r| d.fns.id_at(r))
+        .map(|k| uses(&d.fns[k], bodies.get(&k)))
         .unzip();
     // A parameter written with bounds has the order they give it, and no more.
     for (k, mut os) in ordered.into_iter().enumerate() {
-        os.retain(|i| !d.fns[from + k].bounds.iter().any(|(p, _)| p == i));
+        os.retain(|i| {
+            !d.fns[d.fns.id_at(from + k)]
+                .bounds
+                .iter()
+                .any(|(p, _)| p == i)
+        });
         if !os.is_empty() {
-            d.ordered_params.insert(FnId(from + k), os);
+            d.ordered_params.insert(d.fns.id_at(from + k), os);
         }
     }
-    for k in from..d.fns.len() {
+    for r in from..d.fns.len() {
+        let k = d.fns.id_at(r);
         let f = &d.fns[k];
         let fields: &[(Sym, Ty)] = match f.owner {
-            Some(Owner::Struct(s)) => &d.structs[s.0].fields,
+            Some(Owner::Struct(s)) => &d.structs[s].fields,
             _ => &[],
         };
         let added: Vec<usize> = (0..f.generics.len())
@@ -218,21 +225,21 @@ pub(super) fn domain_params(
                     .chain(&f.self_ty)
                     .chain(fields.iter().map(|(_, t)| t))
                     .any(|t| keys(d, t, domain, i, 0))
-                    || used[k - from].contains(&i)
+                    || used[r - from].contains(&i)
                     || matches!(f.owner, Some(Owner::Impl(m)) if d.impls[m].for_ == Ty::AnyRange(i))
             })
             .collect();
         if !added.is_empty() {
-            d.domain_params.insert(FnId(k), added);
+            d.domain_params.insert(k, added);
         }
     }
     // A struct's parameter that one of its methods treats as a domain is one in all of them.
     let mut of_struct: HashMap<StructId, Vec<usize>> = HashMap::new();
     let mut by_fn: Vec<(&FnId, &Vec<usize>)> = d.domain_params.iter().collect();
-    by_fn.sort_by_key(|(f, _)| f.0);
+    by_fn.sort_by_key(|(f, _)| d.fns.row_of(**f));
     for (f, ds) in by_fn {
-        if let Some(Owner::Struct(s)) = d.fns[f.0].owner {
-            let n = d.structs[s.0].generics.len();
+        if let Some(Owner::Struct(s)) = d.fns[f].owner {
+            let n = d.structs[s].generics.len();
             let js = of_struct.entry(s).or_default();
             js.extend(
                 ds.iter()
@@ -241,14 +248,15 @@ pub(super) fn domain_params(
             );
         }
     }
-    for k in from..d.fns.len() {
+    for r in from..d.fns.len() {
+        let k = d.fns.id_at(r);
         let Some(Owner::Struct(s)) = d.fns[k].owner else {
             continue;
         };
         let Some(js) = of_struct.get(&s) else {
             continue;
         };
-        let ds = d.domain_params.entry(FnId(k)).or_default();
+        let ds = d.domain_params.entry(k).or_default();
         for &j in js {
             if !ds.contains(&j) {
                 ds.push(j);
@@ -261,7 +269,7 @@ pub(super) fn domain_params(
         // passed to a supertrait's domain parameter. A supertrait's args are in the trait's own
         // parameters, without `Self`: `IndexedMut<K, T>: Indexed<K, T>`.
         fn trait_dom(d: &Decls, tr: TraitId, p: usize, depth: usize) -> bool {
-            let t = &d.traits[tr.0];
+            let t = &d.traits[tr];
             (t.methods.values())
                 .any(|m| (d.domain_params.get(m)).is_some_and(|ds| ds.contains(&(p + 1))))
                 || (depth < 8
@@ -271,7 +279,8 @@ pub(super) fn domain_params(
                     }))
         }
         let mut grew = false;
-        for k in 0..d.fns.len() {
+        for r in 0..d.fns.len() {
+            let k = d.fns.id_at(r);
             let more: Vec<usize> = (d.fns[k].bounds.iter())
                 .flat_map(|(_, r)| {
                     (r.args.iter().enumerate()).filter_map(move |(p, a)| match a {
@@ -282,7 +291,7 @@ pub(super) fn domain_params(
                 .filter(|&(tr, p, _)| trait_dom(d, tr, p, 0))
                 .map(|(_, _, j)| j)
                 .collect();
-            let ds = d.domain_params.entry(FnId(k)).or_default();
+            let ds = d.domain_params.entry(k).or_default();
             for j in more {
                 if !ds.contains(&j) {
                     ds.push(j);

@@ -10,6 +10,7 @@ use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
 use cpl_next_ir::build::{Build, CheckName, Checks, Entry};
 use cpl_next_ir::ids::ItemId;
+use cpl_next_ir::order::Ordered;
 pub use cpl_next_ir::ty::{DomBody, DomId};
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::{ir, ops, ty};
@@ -455,14 +456,14 @@ pub struct Typed {
     /// item declaring it.
     pub items: HashMap<ItemId, cpl_next_ir::whole::ItemChecked>,
     pub main: Vec<TStmt>,
-    pub lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
+    pub lambdas: HashMap<LambdaId, LambdaInfo>,
     /// The closures a fn's body adds to its i-th set parameter, a callee's adds included.
     pub param_adds: HashMap<(FnId, usize), SetTy>,
     /// What the program puts in each global's set, `SetTy::Global(g, k)`.
     pub global_adds: HashMap<(usize, usize), SetTy>,
     /// Each call passing a set argument whose callee may add to it, and that argument's slot
     /// (`SetTy::AddedAt`). A call whose callee cannot add anything there is left out.
-    pub call_adds: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
+    pub call_adds: HashMap<AddedId, (FnRef, usize)>,
     pub errors: Vec<Msg>,
     /// The errors of each library fn reached only through a trait, said if an instance runs it.
     pub deferred: HashMap<FnId, Vec<Msg>>,
@@ -549,7 +550,7 @@ struct Cx<'a> {
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_next_ir::build::Judge>,
     errors: Vec<Msg>,
-    lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
+    lambdas: HashMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
     /// place among that copy's: a body checked alone names them as the whole program's does.
     ids: Ids,
@@ -572,7 +573,7 @@ struct Cx<'a> {
     /// What the top level and each body put in a global's set (`SetTy::Global`).
     global_adds: HashMap<(usize, usize), Vec<Member>>,
     /// `SetTy::AddedAt(i)`'s call and the slot of the set it passes there.
-    added: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
+    added: HashMap<AddedId, (FnRef, usize)>,
     domains: Domains,
     /// A body domain and the result's `domain C` it was returned as, which it then stands for;
     /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).
@@ -593,7 +594,7 @@ struct Cx<'a> {
     fns: HashMap<FnId, TypedFn>,
     /// Fns a reference reached, to be checked; and the library places already reported.
     reached: Vec<FnId>,
-    reported: HashSet<(u8, usize)>,
+    reported: HashSet<(u8, u32)>,
     /// The leaves from inside a part of a value already reported (E0410).
     left_parts: HashSet<cpl_next_ir::ids::SourceId>,
     /// Library fns reached only as a trait's impl, or from one: what they use that the slice
@@ -1303,7 +1304,7 @@ impl<'a> Checker<'a> {
         cx.own_global_sets();
         let mut todo = todo;
         // In the order the collector made them, so a program over std checks as one collection would.
-        todo.sort_by_key(|id| std::cmp::Reverse((items.f(*id).made, *id)));
+        todo.sort_by_key(|id| std::cmp::Reverse((items.f(*id).made, items.fn_place(*id))));
         cx.name_types(&main_out);
         let mut deferred: HashMap<FnId, Vec<Msg>> = HashMap::new();
         let mut quiet_fns = HashSet::new();
@@ -1386,7 +1387,8 @@ impl<'a> Checker<'a> {
             }
         }
         let call_live = cx.adds_live();
-        let call_adds = std::mem::take(&mut cx.added);
+        let mut call_adds: Vec<_> = std::mem::take(&mut cx.added).into_iter().collect();
+        call_adds.sort_by(|a, b| a.0.cmp_in(&b.0, items));
         // Zonk: every variable is replaced by what it was solved to.
         let mut main_z = std::mem::take(&mut cx.const_init);
         main_z.extend(main_out);
@@ -1597,9 +1599,18 @@ impl<'a> Cx<'a> {
         if frames.is_empty() {
             return 0;
         }
-        frames.sort_by(|a, b| (a.ctx, &a.field).cmp(&(b.ctx, &b.field)));
+        frames.sort_by(|a, b| {
+            (self.items.context_place(a.ctx), &a.field)
+                .cmp(&(self.items.context_place(b.ctx), &b.field))
+        });
         let key: Vec<_> = (frames.iter())
-            .map(|x| (x.ctx.0, x.field.clone(), konst(&x.value)))
+            .map(|x| {
+                (
+                    self.items.context_place(x.ctx),
+                    x.field.clone(),
+                    konst(&x.value),
+                )
+            })
             .collect();
         let next = self.ids.ctx.len() as u32 + 1;
         let k = *self.ids.ctx.entry((id, key)).or_insert(next);
@@ -1617,8 +1628,9 @@ impl<'a> Cx<'a> {
     fn adds_live(&self) -> Vec<bool> {
         // Each call, in `added`'s order: `None` if its callee always may add, else the calls
         // whose liveness makes it live.
-        let keys: Vec<AddedId> = self.added.keys().copied().collect();
-        let deps: Vec<Option<Vec<usize>>> = (self.added.values())
+        let mut keys: Vec<AddedId> = self.added.keys().copied().collect();
+        cpl_next_ir::order::sort_in(&mut keys, self.items);
+        let deps: Vec<Option<Vec<usize>>> = (keys.iter().map(|k| &self.added[k]))
             .map(|(f, slot)| {
                 let fd = self.items.f(f.decl);
                 if matches!(fd.owner, Some(Owner::Trait(_))) && *slot >= fd.n_sets {
@@ -1627,7 +1639,9 @@ impl<'a> Cx<'a> {
                 let mut on = Vec::new();
                 for m in self.param_adds.get(&(f.decl, *slot)).into_iter().flatten() {
                     match m {
-                        Member::Sub(SetTy::AddedAt(c)) => on.extend(keys.binary_search(c).ok()),
+                        Member::Sub(SetTy::AddedAt(c)) => {
+                            on.extend(keys.binary_search_by(|k| k.cmp_in(c, self.items)).ok())
+                        }
                         _ => return None,
                     }
                 }
@@ -1670,11 +1684,11 @@ impl<'a> Cx<'a> {
         let module = names.module_name(f.module);
         let errors = self.item_errors;
         let mut said = Vec::new();
-        if self.reported.insert((0, id.0)) {
+        if self.reported.insert((0, id.0 .0)) {
             said.extend(errors.fn_errors(id).iter().cloned());
         }
         if let Some(Owner::Struct(s)) = f.owner {
-            if self.reported.insert((1, s.0)) {
+            if self.reported.insert((1, s.0 .0)) {
                 said.extend(errors.struct_errors(s).iter().cloned());
             }
         }
@@ -1683,10 +1697,10 @@ impl<'a> Cx<'a> {
             Some(Owner::Impl(i)) => Some(d.imp(i).trait_.tr),
             _ => None,
         };
-        if let Some(t) = tr.filter(|t| self.reported.insert((3, t.0))) {
+        if let Some(t) = tr.filter(|t| self.reported.insert((3, t.0 .0))) {
             said.extend(errors.trait_errors(t).iter().cloned());
         }
-        if self.reported.insert((2, f.module.0)) {
+        if self.reported.insert((2, f.module.0 as u32)) {
             said.extend(errors.module_errors(f.module).iter().cloned());
         }
         self.errors

@@ -1803,7 +1803,7 @@ fn calls_in<'b, T>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
 pub(crate) fn cache_calls(d: &dyn Signatures, generic: &HashMap<FuncKey, Func<Ty>>) -> Vec<Msg> {
     use cpl_next_decls::decls::{Owner, SelfMode};
     let mut keys: Vec<&FuncKey> = generic.keys().collect();
-    keys.sort();
+    keys.sort_by(|a, b| cpl_next_ir::order::Ordered::cmp_in(*a, *b, d));
     let mut out = Vec::new();
     for k in keys {
         let FuncKey::Decl(fid) = k else { continue };

@@ -91,7 +91,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_error_truncations` | 9 |
 | `next_error_typed` | 5 |
 | `next_facade_split` | 34 |
-| `next_global_numberings` | 20 |
+| `next_global_numberings` | 2 |
 | `next_handoff_side_fields` | 10 |
 | `next_harness_refusals` | 4 |
 | `next_hidden_const_evaluators` | 2 |
@@ -117,7 +117,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_unbuilt_refusals` | 87 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
-| `next_whole_program_inputs` | 129 |
+| `next_whole_program_inputs` | 128 |
 | `next_wrong` | 1,139 |
 | `next_wrong_accepts` | 1 |
 | `next_wrong_outputs` | 35 |

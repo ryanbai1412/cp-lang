@@ -36,7 +36,7 @@ impl Decls {
     }
     /// A trait made only of bodiless `@get` members, met by fields of those names (R12.11.3).
     pub(super) fn field_trait(&self, tr: TraitId) -> bool {
-        let t = &self.traits[tr.0];
+        let t = &self.traits[tr];
         let bodiless = |m: &FnId| self.f(*m).getter && self.f(*m).bodiless();
         !t.alias && !t.methods.is_empty() && t.methods.values().all(bodiless)
     }
@@ -83,7 +83,7 @@ impl Decls {
         let enums: Vec<(StructId, SourceId, ModId)> = (ks.into_iter().flatten())
             .filter_map(|&k| match &self.impls[k].for_ {
                 Ty::Struct(s, args, _)
-                    if args.is_empty() && !self.structs[s.0].variants.is_empty() =>
+                    if args.is_empty() && !self.structs[s].variants.is_empty() =>
                 {
                     Some((*s, self.impls[k].at.clone(), self.impls[k].module))
                 }
@@ -706,7 +706,7 @@ impl ImplChoice for Choice<'_> {
     fn impls_on(&self, t: &Ty) -> Vec<(TraitId, Chosen)> {
         let mut trs = self.impls.items.impl_traits(t);
         trs.extend(self.impls.rows.iter().map(|im| im.trait_.tr));
-        trs.sort();
+        trs.sort_by_key(|&tr| self.impls.items.trait_place(tr));
         trs.dedup();
         trs.into_iter()
             .filter_map(|tr| Some((tr, self.impl_for(tr, &[], t)?)))
@@ -1058,16 +1058,16 @@ mod tests {
     use super::*;
 
     fn trait_named(d: &Decls, name: &str) -> TraitId {
-        TraitId(d.traits.iter().position(|t| t.name == name).expect(name))
+        (d.traits.ids())
+            .find(|&t| d.traits[t].name == name)
+            .expect(name)
     }
 
     fn list_of(d: &Decls, t: Ty) -> Ty {
-        let s = d
-            .structs
-            .iter()
-            .position(|s| s.name == "List")
+        let s = (d.structs.ids())
+            .find(|&s| d.structs[s].name == "List")
             .expect("List");
-        Ty::Struct(StructId(s), vec![t], vec![])
+        Ty::Struct(s, vec![t], vec![])
     }
 
     fn at(tr: TraitId, args: Vec<Ty>) -> TraitRef {
@@ -1140,8 +1140,7 @@ mod tests {
         let d = &std.decls().d;
         let c = Choice::new(Impls::of(d));
         let every = |t: &Ty| -> Vec<(TraitId, Chosen)> {
-            (0..d.traits.len())
-                .map(TraitId)
+            (d.traits.ids())
                 .filter_map(|tr| Some((tr, c.impl_for(tr, &[], t)?)))
                 .collect()
         };
@@ -1153,7 +1152,7 @@ mod tests {
             Ty::Error,
             list_of(d, Ty::Int),
         ];
-        tys.extend((0..d.structs.len()).map(|s| Ty::Struct(StructId(s), vec![], vec![])));
+        tys.extend((d.structs.ids()).map(|s| Ty::Struct(s, vec![], vec![])));
         let mut some = 0;
         for t in &tys {
             let got = c.impls_on(t);

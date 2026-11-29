@@ -28,14 +28,14 @@ pub(super) fn name_struct(
     item: &ItemId,
     sd: &StructForm,
 ) -> StructId {
-    let id = StructId(d.structs.len());
+    let id: StructId = d.structs.next_id(item);
     let n = sd.generics.len();
     let name = d.text(sd.name).to_string();
     // One of a name and another arity is a sibling of the first; one of the same arity is a
     // duplicate (R02.11.4).
     match own.get(&name) {
         Some(&Named::Struct(f)) => {
-            let first = (f, d.structs[f.0].generics.len());
+            let first = (f, d.structs[f].generics.len());
             let of_name =
                 (Arc::make_mut(&mut d.struct_arity).entry(f)).or_insert_with(|| vec![first]);
             match of_name.iter().any(|(_, k)| *k == n) {
@@ -99,41 +99,47 @@ pub(super) fn name_struct(
     }
     let mut consts = HashMap::new();
     for (c, ty, init) in &sd.consts {
-        consts.insert(*c, ConstId(d.consts.len()));
+        consts.insert(*c, d.consts.next_id(item));
         let ty = ty.clone();
-        d.consts.push(LibConst {
-            module: mid,
-            name: format!("{name}.{}", d.text(*c)),
-            item: item.clone(),
-            ty,
-            init: init.clone(),
-        });
+        d.consts.push(
+            item,
+            LibConst {
+                module: mid,
+                name: format!("{name}.{}", d.text(*c)),
+                item: item.clone(),
+                ty,
+                init: init.clone(),
+            },
+        );
     }
-    d.structs.push(StructDecl {
-        name,
-        record: sd.record,
-        value_params: (sd.value_params.iter())
-            .filter_map(|v| sd.generics.iter().position(|g| g == v))
-            .collect(),
-        generics: sd.generics.iter().map(|g| d.text(*g).to_string()).collect(),
-        fields: Vec::new(),
-        var_fields: Vec::new(),
-        pub_fields: Vec::new(),
-        cached: Vec::new(),
-        field_at: Vec::new(),
-        defaults: Vec::new(),
-        module: mid,
-        item: item.clone(),
-        n_sets: 0,
-        methods: HashMap::new(),
-        consts,
-        shaped: HashMap::new(),
-        ctor: None,
-        variants: Vec::new(),
-        values: Vec::new(),
-        bounds: Vec::new(),
-        owned: Vec::new(),
-    });
+    d.structs.push(
+        item,
+        StructDecl {
+            name,
+            record: sd.record,
+            value_params: (sd.value_params.iter())
+                .filter_map(|v| sd.generics.iter().position(|g| g == v))
+                .collect(),
+            generics: sd.generics.iter().map(|g| d.text(*g).to_string()).collect(),
+            fields: Vec::new(),
+            var_fields: Vec::new(),
+            pub_fields: Vec::new(),
+            cached: Vec::new(),
+            field_at: Vec::new(),
+            defaults: Vec::new(),
+            module: mid,
+            item: item.clone(),
+            n_sets: 0,
+            methods: HashMap::new(),
+            consts,
+            shaped: HashMap::new(),
+            ctor: None,
+            variants: Vec::new(),
+            values: Vec::new(),
+            bounds: Vec::new(),
+            owned: Vec::new(),
+        },
+    );
     // Named before any type is read, so `Rebased<S>` anywhere leaves its `Idx` out.
     for (n, size) in &sd.domains {
         let Some(k) = sd.generics.iter().position(|g| g == n) else {
@@ -141,12 +147,12 @@ pub(super) fn name_struct(
         };
         let c = d.new_dom(item);
         if let Ty::Dom(i) = c.clone() {
-            let shown = format!("{}.{}", d.structs[id.0].name, d.text(*n));
+            let shown = format!("{}.{}", d.structs[id].name, d.text(*n));
             d.fresh_doms.push((i, shown));
         }
         let key = d.syms.intern(&format!("${}", d.fresh_doms.len()));
         d.top_doms.insert(key, c.clone());
-        d.structs[id.0].owned.push((k, c, size.clone()));
+        d.structs[id].owned.push((k, c, size.clone()));
     }
     id
 }
@@ -160,7 +166,7 @@ pub(super) fn name_trait(
     item: &ItemId,
     t: &TraitForm,
 ) -> TraitId {
-    let id = TraitId(d.traits.len());
+    let id: TraitId = d.traits.next_id(item);
     for (x, role) in roles(&t.attrs) {
         let slot = match role {
             Some(Role::Iteration) => &mut d.roles.iteration,
@@ -223,22 +229,25 @@ pub(super) fn name_trait(
     let name = d.text(t.name).to_string();
     own.insert(name.clone(), Named::Trait(id));
     let unimplemented = unimplemented(item, &t.attrs, &mut d.errors);
-    d.traits.push(TraitDecl {
-        derived: t.attrs.iter().any(|x| x.attr == Decorator::Derive),
-        name,
-        module: mid,
-        alias: t.alias,
-        supers: Vec::new(),
-        wheres: Vec::new(),
-        methods: HashMap::new(),
-        defaults: Vec::new(),
-        assoc: Vec::new(),
-        assoc_bounds: Vec::new(),
-        unimplemented,
-        // A `without` form's trait is compiler-declared too, but met by its impls, not by fields.
-        row: t.record
-            && (t.methods.iter()).all(|f| f.attrs.iter().any(|a| a.attr == Decorator::Get)),
-        self_defaults: Vec::new(),
-    });
+    d.traits.push(
+        item,
+        TraitDecl {
+            derived: t.attrs.iter().any(|x| x.attr == Decorator::Derive),
+            name,
+            module: mid,
+            alias: t.alias,
+            supers: Vec::new(),
+            wheres: Vec::new(),
+            methods: HashMap::new(),
+            defaults: Vec::new(),
+            assoc: Vec::new(),
+            assoc_bounds: Vec::new(),
+            unimplemented,
+            // A `without` form's trait is compiler-declared too, but met by its impls, not by fields.
+            row: t.record
+                && (t.methods.iter()).all(|f| f.attrs.iter().any(|a| a.attr == Decorator::Get)),
+            self_defaults: Vec::new(),
+        },
+    );
     id
 }

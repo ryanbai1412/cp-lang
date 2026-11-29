@@ -6,13 +6,13 @@ use super::*;
 /// Bound `tr` of `param`, written with `k` arguments, as the heads [`hidden_params`] reads: an
 /// alias's are its supertraits', so `G: WeightedNext<V, W>` names `G.Arc` as `G: Next<V>` does.
 pub(super) fn push_heads(
-    traits: &Layer<TraitDecl>,
+    traits: &Keyed<TraitId, TraitDecl>,
     heads: &mut Vec<(Sym, usize, TraitId, usize)>,
     param: Sym,
     tr: TraitId,
     k: usize,
 ) {
-    let t = &traits[tr.0];
+    let t = &traits[tr];
     if t.alias {
         for s in &t.supers {
             push_heads(traits, heads, param, s.tr, s.args.len());
@@ -39,11 +39,11 @@ pub(super) fn bound_ref(
     hidden: &Hidden,
     (out, implied): (&mut Bounds, &mut Bounds),
 ) -> usize {
-    if d.traits[r.tr.0].alias {
+    if d.traits[r.tr].alias {
         // An alias is its supertraits, then each `where` as a bound on the associated type it
         // names.
         let r = d.with_defaults(r, &Ty::Param(i));
-        let t = &d.traits[r.tr.0];
+        let t = &d.traits[r.tr];
         let sub = Subst {
             tys: &r.args,
             sets: &[],
@@ -72,7 +72,7 @@ pub(super) fn bound_ref(
         };
         for (a, w) in &t.wheres {
             let arc = (out[start..].iter().filter(|(p, _)| *p == i)).find_map(|(_, s)| {
-                let st = &d.traits[s.tr.0];
+                let st = &d.traits[s.tr];
                 let a = d.syms.text(*a).strip_prefix("Self.")?;
                 let k = st.assoc.iter().position(|n| n == a)?;
                 s.args.get(st.defaults.len() - st.assoc.len() + k).cloned()
@@ -105,7 +105,7 @@ pub(super) fn bound_ref(
         tys: &tys,
         sets: &[],
     };
-    for (a, ab) in &d.traits[r.tr.0].assoc_bounds {
+    for (a, ab) in &d.traits[r.tr].assoc_bounds {
         if let Ty::Param(ai) = tys[*a] {
             let ab = TraitRef {
                 tr: ab.tr,

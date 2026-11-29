@@ -141,11 +141,11 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         })
         .collect();
     let n_sets = cx.next_set.unwrap_or(0);
-    d.structs[id.0].bounds = bounds;
+    d.structs[id].bounds = bounds;
     d.item_errors.structs.entry(id).or_default().extend(errors);
     if let Some(domain) = d.roles.domain {
-        let owned: Vec<usize> = d.structs[id.0].owned.iter().map(|o| o.0).collect();
-        d.structs[id.0].bounds.extend(owned.into_iter().map(|k| {
+        let owned: Vec<usize> = d.structs[id].owned.iter().map(|o| o.0).collect();
+        d.structs[id].bounds.extend(owned.into_iter().map(|k| {
             let r = TraitRef {
                 tr: domain,
                 args: Vec::new(),
@@ -185,7 +185,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     }
     let ctor = d.member(&methods, cpl_next_syntax::grammar::CONSTRUCTOR);
     let cached = |f: &FieldForm| f.attrs.iter().any(|a| a.attr == Decorator::Cache);
-    let sdecl = &mut d.structs[id.0];
+    let sdecl = &mut d.structs[id];
     sdecl.fields = fields;
     sdecl.var_fields = sd.fields.iter().map(|f| f.var).collect();
     sdecl.pub_fields = sd.fields.iter().map(|f| f.public).collect();
@@ -268,8 +268,8 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
             Some((b.param, trait_ref(&mut cx, &b.tr, &mut errors)?))
         })
         .collect();
-    d.traits[id.0].defaults = defaults;
-    d.traits[id.0].wheres = wheres;
+    d.traits[id].defaults = defaults;
+    d.traits[id].wheres = wheres;
     let assoc_bounds = (assoc_bounds.into_iter())
         .map(|(p, r)| (p, d.with_defaults(r, &Ty::Param(p))))
         .collect();
@@ -281,8 +281,8 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
             args: r.args.iter().map(shift_down).collect(),
         })
         .collect();
-    d.traits[id.0].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
-    d.traits[id.0].assoc_bounds = assoc_bounds;
+    d.traits[id].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
+    d.traits[id].assoc_bounds = assoc_bounds;
     d.module_or_program_errors(mid, errors);
     let mut methods = HashMap::new();
     let laws = t.laws.iter().map(|l| (l, true));
@@ -298,19 +298,19 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
         // `= self` types only where `Self` is the member's type, so it is each such impl's own
         // body, not one the trait checks for every `Self` (decision 714).
         if !laws && crate::synth::is_self_value(&m.body) {
-            d.fns[fid.0].body = Body::None;
-            d.traits[id.0].self_defaults.push(m.name);
+            d.fns[fid].body = Body::None;
+            d.traits[id].self_defaults.push(m.name);
         }
         // Inside the trait, `Self` has the trait: a default body may call its other fns.
         let own = TraitRef {
             tr: id,
             args: (1..tgen.len()).map(Ty::Param).collect(),
         };
-        d.fns[fid.0].bounds.push((0, own));
+        d.fns[fid].bounds.push((0, own));
         if !laws {
             methods.insert(m.name, fid);
         }
     }
-    d.traits[id.0].methods = methods;
-    d.traits[id.0].supers = supers;
+    d.traits[id].methods = methods;
+    d.traits[id].supers = supers;
 }

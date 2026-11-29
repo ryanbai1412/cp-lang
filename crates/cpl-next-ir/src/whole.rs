@@ -67,7 +67,7 @@ pub struct ItemChecked {
     /// Each struct the item declares (a variant's payload struct under its enum's item): its
     /// fields' checked types in declaration order, each `ConstArg::At` settled (decision 688).
     /// Link lays a struct out from these, not from its declaration.
-    pub fields: std::collections::BTreeMap<StructId, Vec<Ty>>,
+    pub fields: std::collections::HashMap<StructId, Vec<Ty>>,
 }
 
 impl Whole {

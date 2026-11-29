@@ -1,7 +1,7 @@
 //! R08.2.10: a generic fn may not reach itself, directly or through other fns, with a type or a
 //! set of closures that grows on every call, since everything monomorphizes (E0319).
 use super::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeSet, HashSet};
 
 /// A type parameter or a set parameter of a fn.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -25,7 +25,7 @@ struct Edge {
 /// that its body never mentions is no part of its identity); `None` while being worked out.
 struct Named<'a> {
     bodies: HashMap<LambdaId, &'a TExpr>,
-    lambdas: &'a BTreeMap<LambdaId, LambdaInfo>,
+    lambdas: &'a HashMap<LambdaId, LambdaInfo>,
     memo: HashMap<LambdaId, Option<BTreeSet<usize>>>,
 }
 
@@ -141,7 +141,7 @@ impl Cx<'_> {
     pub(super) fn growing_instantiation(&mut self) {
         let items = self.items;
         let mut callers: Vec<FnId> = self.fns.keys().copied().collect();
-        callers.sort();
+        callers.sort_by_key(|&f| items.fn_place(f));
         let mut bodies = HashMap::new();
         for f in self.fns.values() {
             f.body.each(&mut |e| {
@@ -219,8 +219,8 @@ impl Cx<'_> {
 /// part of the graph with a cycle of positive total `grows` (Bellman-Ford, longest paths).
 fn growing_calls(edges: &[Edge]) -> Vec<&Edge> {
     let mut nodes: Vec<Node> = edges.iter().flat_map(|e| [e.from, e.to]).collect();
-    nodes.sort();
-    nodes.dedup();
+    let mut met = HashSet::new();
+    nodes.retain(|n| met.insert(*n));
     let index: HashMap<Node, usize> = nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect();
     let mut out: Vec<Vec<usize>> = vec![Vec::new(); nodes.len()];
     for e in edges {

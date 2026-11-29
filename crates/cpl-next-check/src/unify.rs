@@ -244,7 +244,7 @@ impl<'a> Cx<'a> {
                     .map(|c| Member::Clo(self.zonk_clo(c)))
                     .collect();
                 out.extend(subs.iter().map(|s| Member::Sub(self.zonk_set(s))));
-                out.sort();
+                cpl_next_ir::order::sort_in(&mut out, self.items);
                 out.dedup();
                 self.zonking.borrow_mut().truncate(mark);
                 SetTy::Closed(out)
@@ -1261,8 +1261,7 @@ impl<'a> Cx<'a> {
                         }
                     }
                     // Into the fn's own set parameter, which each call passes: the fn adds `a`.
-                    (_, SetTy::Param(j)) if self.b.decl.is_some() => {
-                        let g = self.b.decl.unwrap_or(FnId(0));
+                    (_, SetTy::Param(j)) if let Some(g) = self.b.decl => {
                         let m = Member::Sub(a.clone());
                         self.param_adds.entry((g, *j)).or_default().push(m);
                         TExpr {

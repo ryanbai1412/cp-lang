@@ -70,7 +70,7 @@ struct Fx {
     /// Cells lent by a lender's region (`mut a[i]`), so a second one is a second lend (R05.8.2).
     cells: BTreeSet<Pl>,
     /// Function values it calls whose set is a parameter of the fn.
-    calls: BTreeSet<SetTy>,
+    calls: std::collections::HashSet<SetTy>,
     /// It yields a value that borrows its own locals, so a walk's item lends from the walk.
     yields_own: bool,
 }

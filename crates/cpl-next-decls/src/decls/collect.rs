@@ -6,6 +6,7 @@ use super::trait_impl::Asks;
 use super::*;
 use crate::attrs::Decorator;
 use crate::synth::{enum_structs, module_derived};
+use cpl_next_ir::ids::ItemKey;
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::ast::AstNode as _;
@@ -35,7 +36,37 @@ pub struct Prepared {
 
 /// Std's declarations: `mods` are the core and std's modules.
 pub fn prepare(mods: &[crate::modules::Module]) -> Prepared {
-    let (mut std, _) = layer(None, mods, &[], &HashMap::new());
+    prepare_seeded(mods, &Seeds::default())
+}
+
+/// The keys of each kind interned before any declaration is built: none, but in a test.
+#[derive(Default)]
+struct Seeds {
+    fns: Vec<ItemKey>,
+    structs: Vec<ItemKey>,
+    traits: Vec<ItemKey>,
+    consts: Vec<ItemKey>,
+    contexts: Vec<ItemKey>,
+}
+
+/// Std's declarations as [`prepare`] makes them, but with every fn, struct, trait, const and
+/// context key interned in the reverse of the order they are built in, before any is built: a
+/// test that ids' numbers order nothing (contracts/02-declarations.md, "Ids").
+pub fn prepare_renumbered(mods: &[crate::modules::Module]) -> Prepared {
+    let first = prepare(mods);
+    let rev = |ks: Vec<&ItemKey>| ks.into_iter().rev().cloned().collect();
+    let seeds = Seeds {
+        fns: rev(first.d.fns.keys().collect()),
+        structs: rev(first.d.structs.keys().collect()),
+        traits: rev(first.d.traits.keys().collect()),
+        consts: rev(first.d.consts.keys().collect()),
+        contexts: rev(first.d.contexts.keys().collect()),
+    };
+    prepare_seeded(mods, &seeds)
+}
+
+fn prepare_seeded(mods: &[crate::modules::Module], seeds: &Seeds) -> Prepared {
+    let (mut std, _) = layer(None, seeds, mods, &[], &HashMap::new());
     let variadics = crate::records::variadics(mods);
     for mi in 0..mods.len() {
         for shape in crate::records::shapes(&mods[mi..=mi], &variadics) {
@@ -67,21 +98,33 @@ pub fn collect(
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> Decls {
-    let (layer, main) = layer(Some(std), mods, seen, prelude);
+    let (layer, main) = layer(Some(std), &Seeds::default(), mods, seen, prelude);
     let mut d = layer.d;
     d.statements = main;
     d
 }
 
-/// The declarations of `mods` past `base`'s, over `base`'s; with no base, std's own.
+/// The declarations of `mods` past `base`'s, over `base`'s; with no base, std's own, with
+/// `seeds`' keys interned first.
 fn layer(
     base: Option<&Prepared>,
+    seeds: &Seeds,
     mods: &[crate::modules::Module],
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> (Prepared, Vec<ItemId>) {
     let from = base.map_or(0, |b| b.d.module_names.len());
-    let mut d = base.map_or_else(Decls::default, |b| b.d.clone());
+    let mut d = match base {
+        Some(b) => b.d.clone(),
+        None => Decls {
+            fns: Keyed::seeded(seeds.fns.iter().cloned()),
+            structs: Keyed::seeded(seeds.structs.iter().cloned()),
+            traits: Keyed::seeded(seeds.traits.iter().cloned()),
+            consts: Keyed::seeded(seeds.consts.iter().cloned()),
+            contexts: Keyed::seeded(seeds.contexts.iter().cloned()),
+            ..Decls::default()
+        },
+    };
     if base.is_none() {
         d.core_types = Arc::new(super::tyconv::core_types(&mut d.syms));
     }
@@ -121,15 +164,12 @@ fn layer(
         Some(_) => seen.to_vec(),
         None => vec![true; n],
     };
-    if d.roles
-        .recipe
-        .is_some_and(|r| !d.seen(d.structs[r.0].module))
-    {
+    if d.roles.recipe.is_some_and(|r| !d.seen(d.structs[r].module)) {
         d.roles.recipe = None;
     }
-    let unseen = |d: &Decls, s: &StructId| !d.seen(d.structs[s.0].module);
-    if d.member_types.values().any(|s| unseen(&d, s)) {
-        let kept = (d.member_types.iter()).filter(|(_, s)| !unseen(&d, s));
+    let unseen = |s: &StructId| !d.seen(d.structs[s].module);
+    if d.member_types.values().any(unseen) {
+        let kept = (d.member_types.iter()).filter(|(_, s)| !unseen(s));
         d.member_types = Arc::new(kept.map(|(m, s)| (*m, *s)).collect());
     }
     // Each module's items as their forms, read once (only this layer's modules are read).
@@ -452,15 +492,18 @@ fn layer(
                     ..
                 } => {
                     let name = d.text(*name).to_string();
-                    own[mi].insert(name.clone(), Named::Const(ConstId(d.consts.len())));
+                    own[mi].insert(name.clone(), Named::Const(d.consts.next_id(item)));
                     let ty = ty.clone();
-                    d.consts.push(LibConst {
-                        module: mid,
-                        name,
-                        item: item.clone(),
-                        ty,
-                        init: init.clone(),
-                    });
+                    d.consts.push(
+                        item,
+                        LibConst {
+                            module: mid,
+                            name,
+                            item: item.clone(),
+                            ty,
+                            init: init.clone(),
+                        },
+                    );
                     // The program's top level still runs in order: a directive on the `const`
                     // (`@!multitest`) divides the file there.
                     if mid == d.program {
@@ -469,14 +512,17 @@ fn layer(
                 }
                 Form::Use(u) => imports.push((mid, u.clone())),
                 Form::Context { name, fields } => {
-                    let id = ContextId(d.contexts.len());
+                    let id = d.contexts.next_id(item);
                     let name = d.text(*name).to_string();
                     own[mi].insert(name.clone(), Named::Context(id));
-                    d.contexts.push(ContextDecl {
-                        module: mid,
-                        name,
-                        fields: fields.clone(),
-                    });
+                    d.contexts.push(
+                        item,
+                        ContextDecl {
+                            module: mid,
+                            name,
+                            fields: fields.clone(),
+                        },
+                    );
                 }
                 other if mid != d.program => {
                     let e = Unbuilt::LibraryItem {
@@ -498,14 +544,14 @@ fn layer(
         let Some(Named::Struct(id)) = own[mi].get(&name).copied() else {
             continue;
         };
-        d.structs[id.0].values = values;
+        d.structs[id].values = values;
         let vs = (vs.into_iter())
             .filter_map(|v| match own[mi].get(&format!("{name}.{v}")) {
                 Some(Named::Struct(p)) => Some((d.syms.intern(&v), *p)),
                 _ => None,
             })
             .collect();
-        d.structs[id.0].variants = vs;
+        d.structs[id].variants = vs;
     }
     // What each made impl asks of its struct's parameters, by the impl it is.
     let mut asking: HashMap<*const Form, Asks> = HashMap::new();
@@ -513,7 +559,7 @@ fn layer(
         for (item, name, s, asks) in made {
             asking.insert(s, *asks);
             // A record is core's struct wherever its impl is written.
-            let record = |n: &Named| matches!(n, Named::Struct(s) if d.structs[s.0].record);
+            let record = |n: &Named| matches!(n, Named::Struct(s) if d.structs[s].record);
             let found = own[mi]
                 .get(name)
                 .or_else(|| core.and_then(|c| own[c.0].get(name)).filter(|n| record(n)));
@@ -653,7 +699,8 @@ fn layer(
         let before = queue.len();
         for (mid, item, s, id) in std::mem::take(&mut queue) {
             let mi = mid.0;
-            for k in stamped..d.fns.len() {
+            for r in stamped..d.fns.len() {
+                let k = d.fns.id_at(r);
                 d.fns[k].made = made;
             }
             (stamped, made) = (d.fns.len(), (round, pass(s, &id)));
@@ -773,7 +820,8 @@ fn layer(
         round += 1;
         queue = wait;
     }
-    for k in stamped..d.fns.len() {
+    for r in stamped..d.fns.len() {
+        let k = d.fns.id_at(r);
         d.fns[k].made = made;
     }
     export_free_forms(&d, &mut own, &mut public);
@@ -839,7 +887,7 @@ fn layer(
         let role = Role::ALL.into_iter().find(|r| r.name() == role);
         let tr = role.and_then(|r| crate::views::RoleRows::role_trait(&d, r));
         let found = (tr.zip(d.syms.get(name)))
-            .and_then(|(tr, s)| d.traits[tr.0].methods.get(&s).map(|f| (s, *f)));
+            .and_then(|(tr, s)| d.traits[tr].methods.get(&s).map(|f| (s, *f)));
         if let Some(found) = found {
             d.role_members.insert(m, found);
         }
@@ -849,23 +897,23 @@ fn layer(
     let ours: Vec<bool> = (0..d.module_errors.len())
         .map(|m| d.of_program(ModId(m)))
         .collect();
-    for i in (0..d.structs.len()).map(StructId) {
-        if ours[d.structs[i.0].module.0] {
+    for i in d.structs.ids() {
+        if ours[d.structs[i].module.0] {
             let errors = d.item_errors.structs.remove(&i).unwrap_or_default();
             d.errors.extend(errors);
         }
     }
-    for i in (0..d.traits.len()).map(TraitId) {
-        if ours[d.traits[i.0].module.0] {
+    for i in d.traits.ids() {
+        if ours[d.traits[i].module.0] {
             let errors = d.item_errors.traits.remove(&i).unwrap_or_default();
             d.errors.extend(errors);
         }
     }
-    for i in (0..d.fns.len()).map(FnId) {
+    for i in d.fns.ids() {
         if d.item_errors.of_fn(i).iter().any(|e| e.refusal.is_some()) {
             d.refused_fns.insert(i);
         }
-        if ours[d.fns[i.0].module.0] {
+        if ours[d.fns[i].module.0] {
             let errors = d.item_errors.fns.remove(&i).unwrap_or_default();
             d.errors.extend(errors);
         }
@@ -960,7 +1008,7 @@ fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: 
 fn export_free_forms(d: &Decls, own: &mut OwnNames, public: &mut PublicNames) {
     let mut by: BTreeMap<(usize, Sym), Vec<FnId>> = BTreeMap::new();
     for (f, (t, name)) in &d.free_forms {
-        let tr = &d.traits[t.0];
+        let tr = &d.traits[t];
         let m = tr.module.0;
         if m < public.len() && public[m].contains(&tr.name) {
             by.entry((m, *name)).or_default().push(*f);
@@ -1013,14 +1061,17 @@ fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut H
         }
     }
     let mut found: BTreeMap<Sym, (u8, Vec<FnId>)> = BTreeMap::new();
-    for (f, (t, name)) in &d.free_forms {
+    for f in d.fns.ids() {
+        let Some((t, name)) = d.free_forms.get(&f) else {
+            continue;
+        };
         let Some(&l) = traits.get(t) else { continue };
         let at = found.entry(*name).or_default();
         if l > at.0 {
             *at = (l, Vec::new());
         }
         if l == at.0 {
-            at.1.push(*f);
+            at.1.push(f);
         }
     }
     for (name, (l, fs)) in found {
@@ -1353,13 +1404,13 @@ pub(super) fn impl_names(
         })
         .collect();
     let code = cpl_diag::codes::BAD_INDEX_IMPL;
-    let tname = d.traits[tref.tr.0].name.clone();
+    let tname = d.traits[tref.tr].name.clone();
     let members = (form.methods.iter().map(|f| (f.name, f.span, None)))
         .chain(form.lets.iter().map(|l| (l.name, l.span, l.value.as_ref())));
     let members: Vec<_> = members.collect();
     for (n, span, init) in members {
         let n = d.text(n).to_string();
-        let now = (d.traits[tref.tr.0].methods.iter())
+        let now = (d.traits[tref.tr].methods.iter())
             .find(|(_, &tm)| d.f(tm).was.contains(&n))
             .map(|(now, _)| d.text(*now).to_string());
         if let Some(now) = now {
@@ -1478,7 +1529,7 @@ mod tests {
         let std = crate::modules::Std::read();
         let d = &std.decls().d;
         let tr = d.roles.endpoint.expect("std fills `@role(endpoint)`");
-        assert_eq!(d.traits[tr.0].assoc.len(), 1);
+        assert_eq!(d.traits[tr].assoc.len(), 1);
         assert!(d.trait_impls(tr).count() >= 1);
     }
 }

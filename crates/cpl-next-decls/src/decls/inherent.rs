@@ -73,7 +73,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
             sig: None,
         };
         let fid = add_fn(d, mid, item.clone(), &f, within);
-        if d.structs[t.0].methods.insert(f.name, fid).is_some() {
+        if d.structs[t].methods.insert(f.name, fid).is_some() {
             let msg = format!(
                 "`{}` is already a method of `{}`",
                 d.syms.text(f.name),
@@ -112,6 +112,6 @@ fn shaped_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &Impl
             sig: None,
         };
         let fid = add_fn(d, mid, item.clone(), &f, within);
-        d.structs[t.0].shaped.entry(f.name).or_default().push(fid);
+        d.structs[t].shaped.entry(f.name).or_default().push(fid);
     }
 }

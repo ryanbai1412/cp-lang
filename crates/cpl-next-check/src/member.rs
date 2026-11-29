@@ -690,7 +690,7 @@ impl<'a> Cx<'a> {
                 let fd = self.items.f(m);
                 (fd.self_mode == SelfMode::None && fd.ret == Ty::Param(0)).then_some((tr, m))
             })
-            .min_by_key(|(tr, _)| tr.0)?;
+            .min_by_key(|(tr, _)| self.items.trait_place(*tr))?;
         Some((n.clone(), found))
     }
     /// `gen<T>(args)`: `T.gen(args)`, through `T`'s impl of the trait that declares it.
@@ -1271,7 +1271,7 @@ impl<'a> Cx<'a> {
                 self.impls().impl_choices(&rt, sym, None, |_| true)
             });
             let mut trs: Vec<TraitId> = choices.iter().map(|c| c.0.tr).collect();
-            trs.sort_by_key(|t| t.0);
+            trs.sort_by_key(|&t| self.items.trait_place(t));
             trs.dedup();
             match trs[..] {
                 // One trait at several arguments: the bound picks the impl once they are known.
