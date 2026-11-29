@@ -5489,3 +5489,11 @@ let x = r.gen()
 print(yes(x >= 3 and x < 7))
 """
 out = "YES"
+
+[case."LineAt/Line/at"]
+code = """
+use std.dp.{LineAt}
+fn value<K, L: LineAt<K>>(l: L, x: Int) -> K = l.at(x)
+print(value(Line(2, 3), 4), value(Line(-1, 0), 1))
+"""
+out = "11 -1"
