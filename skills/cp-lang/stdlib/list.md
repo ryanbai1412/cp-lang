@@ -28,6 +28,18 @@ A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) 
 - `fn resize(mut self, k: Int, x: T)` — `k` elements: the first ones kept, any new ones `x` (seq/U58).
 - `fn fill(mut self, x: T)` — Every element `x` (seq/U58).
 
+## `struct Run<D: Domain>`
+
+The run of keys an array covers, the positions `lo..lo + len` of `D`, when `D` has no count of its own (R04b.1.5).
+
+Fields: `lo: Int`, `len: Int`.
+
+- `fn of(lo: Int, len: Int) -> Run<D>` — The run of `len` keys from position `lo`.
+- `@get fn n(self) -> Int` — How many keys it holds: all of `D`'s when `D` has a count.
+- `fn key(self, c: Int) -> D` — The key in cell `c`.
+- `fn cell(self, k: D) -> Int` — The cell of key `k`; traps outside the run (R04b.1.10).
+- `@get fn keys(self) -> Range<D>` — Its keys, in order.
+
 ## `struct Array<D: Domain, T>`
 
 `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
