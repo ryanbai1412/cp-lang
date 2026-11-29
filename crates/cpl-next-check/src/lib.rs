@@ -600,6 +600,9 @@ struct Cx<'a> {
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_next_ir::build::Judge>,
     errors: Vec<Msg>,
+    /// Each bound already said unmet, by site, root type and trait: the one bound a `where` and
+    /// a default's impl both ask of a call's type is one error.
+    unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
     lambdas: HashMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
     /// place among that copy's: a body checked alone names them as the whole program's does.
@@ -1079,6 +1082,7 @@ impl<'a> Checker<'a> {
             view_keys: HashMap::new(),
             judge,
             errors: Vec::new(),
+            unmet_said: Default::default(),
             lambdas: Default::default(),
             ids: prior.clone(),
             made: [0; 4],
