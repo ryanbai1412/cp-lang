@@ -5260,3 +5260,122 @@ keep(mut a, 4, 9)
 print(a.slots.len, a.slots[0] ?? -1, a.slots[4] ?? -1, a.slots[2] ?? -1)
 """
 out = "5 7 9 -1"
+
+# Cases for the trait rows the std seq, fenwick, keyed and ntt work added.
+
+[case."Seq/Array/all"]
+code = """
+domain V = 0..3
+let a: [V]Int = [2, 4, 6]
+let yes = a.all(x => x % 2 == 0)
+let no = a.all(x => x > 2)
+print(if yes: "yes" else: "no", if no: "yes" else: "no")
+"""
+out = "yes no"
+engines = "next"
+
+[case."Seq/Array/any"]
+code = """
+domain V = 0..3
+let a: [V]Int = [1, 4, 7]
+let yes = a.any(x => x > 5)
+let no = a.any(x => x < 0)
+print(if yes: "yes" else: "no", if no: "yes" else: "no")
+"""
+out = "yes no"
+engines = "next"
+
+[case."Seq/Array/deduped"]
+code = """
+domain V = 0..5
+let a: [V]Int = [1, 1, 2, 2, 1]
+print(a.deduped())
+"""
+out = "1 2 1"
+engines = "next"
+
+[case."Seq/Array/find"]
+code = """
+domain V = 0..3
+let a: [V]Int = [1, 5, 9]
+print(a.find(x => x > 3) ?? -1, a.find(x => x > 10) ?? -1)
+"""
+out = "5 -1"
+engines = "next"
+
+[case."Seq/Array/inversions"]
+code = """
+domain V = 0..4
+let a: [V]Int = [3, 1, 4, 2]
+print(a.inversions())
+"""
+out = "3"
+engines = "next"
+
+[case."Seq/Array/majority"]
+code = """
+domain V = 0..5
+let a: [V]Int = [2, 7, 2, 2, 5]
+let m = a.majority()!
+print(m.val, m.count)
+"""
+out = "2 3"
+engines = "next"
+
+[case."Seq/Array/reduce"]
+code = """
+domain V = 0..3
+let a: [V]Int = [4, 9, 2]
+print(a.reduce((x, y) => max(x, y)) ?? -1)
+"""
+out = "9"
+engines = "next"
+
+[case."RangeFold/Fenwick/fold"]
+code = """
+use std.algebra.{RangeFold}
+domain P = 0..4
+fn total<R: RangeFold<P, Int>>(t: R) -> Int = t.fold(P(1)..P(3))
+let f = Fenwick<P, Int>([P] i => Int(i) + 1)
+print(total(f))
+"""
+out = "5"
+engines = "next"
+
+[case."RangeFold/Fenwick/monoid"]
+code = """
+use std.algebra.{RangeFold}
+domain P = 0..4
+fn unit<R: RangeFold<P, Int>>(t: R) -> Int = t.monoid.op(t.monoid.id, 7)
+let f = Fenwick<P, Int>()
+print(unit(f))
+"""
+out = "7"
+engines = "next"
+
+[case."Keyed/KeyedBy/items"]
+code = """
+let xs = [5, 12, 7]
+for (k, v) in xs.keyed(by: x => x % 5).items: print(k, v)
+"""
+out = "0 5\n2 12\n2 7"
+engines = "next"
+
+[case."Seq/KeyedBy/iter"]
+code = """
+let xs = [5, 12, 7]
+for x in xs.keyed(by: x => x % 5): print(x)
+"""
+out = "5\n12\n7"
+engines = "next"
+
+[case."IndexOp/Disjoint/transform"]
+code = """
+use std.ntt.{Disjoint, IndexOp, Transform}
+fn walked<O: IndexOp>(o: O) -> Str = match o.transform:
+    Transform.Loop => "loop"
+    _ => "transform"
+print(walked(Disjoint()))
+"""
+out = "loop"
+engines = "next"

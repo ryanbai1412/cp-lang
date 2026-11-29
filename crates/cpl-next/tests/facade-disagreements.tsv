@@ -2641,6 +2641,8 @@ traits/Hash/Tuple3--hash.cp	diagnostics(Program)	E0203@3	-	old	old wrong
 traits/Hash/Tuple3--hash.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
 traits/Hash/Tuple4--hash.cp	diagnostics(Program)	E0203@3	-	old	old wrong
 traits/Hash/Tuple4--hash.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
+traits/IndexOp/Disjoint--transform.cp	diagnostics(Program)	E0201@3	-	old	old wrong
+traits/IndexOp/Disjoint--transform.cp	diagnostics(Typed)	E0201@3	-	old	old wrong
 traits/Into/Tuple2--into.cp	diagnostics(Program)	E0203@5 E0203@6	-	old	old wrong
 traits/Into/Tuple2--into.cp	diagnostics(Typed)	E0203@5 E0203@6	-	old	old wrong
 traits/Into/Tuple3--into.cp	diagnostics(Program)	E0203@5	-	old	old wrong
@@ -2687,6 +2689,10 @@ traits/RangeEnds/Range--end.cp	diagnostics(Program)	E0204@3 E0606@4	-	old	old wr
 traits/RangeEnds/Range--end.cp	diagnostics(Typed)	E0204@3 E0606@4	-	old	old wrong
 traits/RangeEnds/Range--start.cp	diagnostics(Program)	E0204@3 E0606@4	-	old	old wrong
 traits/RangeEnds/Range--start.cp	diagnostics(Typed)	E0204@3 E0606@4	-	old	old wrong
+traits/RangeFold/Fenwick--fold.cp	diagnostics(Program)	E0201@3 E0204@5 E0606@7	-	old	old wrong
+traits/RangeFold/Fenwick--fold.cp	diagnostics(Typed)	E0201@3 E0204@5 E0606@7	-	old	old wrong
+traits/RangeFold/Fenwick--monoid.cp	diagnostics(Program)	E0201@3 E0204@5 E0606@7	-	old	old wrong
+traits/RangeFold/Fenwick--monoid.cp	diagnostics(Typed)	E0201@3 E0204@5 E0606@7	-	old	old wrong
 traits/Sample/Str--samples.cp	diagnostics(Program)	E0206@3	-	old	old wrong
 traits/Sample/Str--samples.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
 traits/Show/AhoCorasick--show.cp	diagnostics(Program)	-	E9999@1	D	next wrong

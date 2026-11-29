@@ -3680,6 +3680,7 @@ traits/IndexMut/Map--at.cp
 traits/IndexMut/Str--at.cp
 traits/IndexOp/Disjoint--at.cp
 traits/IndexOp/Disjoint--len.cp
+traits/IndexOp/Disjoint--transform.cp
 traits/IndexSet/Deque--set.cp
 traits/IndexSet/HashMap--set.cp
 traits/IndexSet/Map--set.cp
@@ -3709,6 +3710,7 @@ traits/Keyed/Col--items.cp
 traits/Keyed/Deque--items.cp
 traits/Keyed/Filtered--items.cp
 traits/Keyed/Items--items.cp
+traits/Keyed/KeyedBy--items.cp
 traits/Keyed/Keys--items.cp
 traits/Keyed/List--items.cp
 traits/Keyed/Map--items.cp
@@ -3808,6 +3810,8 @@ traits/Random/Bool--gen.cp
 traits/Random/Perm--gen.cp
 traits/RangeEnds/Range--end.cp
 traits/RangeEnds/Range--start.cp
+traits/RangeFold/Fenwick--fold.cp
+traits/RangeFold/Fenwick--monoid.cp
 traits/Read/Array--read.cp
 traits/Read/List--read.cp
 traits/Read/Mod--read.cp
@@ -3822,7 +3826,14 @@ traits/Residue/Mod--reduce.cp
 traits/Residue/Mod--residue.cp
 traits/Reversible/MaxSub--rev.cp
 traits/Sample/Str--samples.cp
+traits/Seq/Array--all.cp
+traits/Seq/Array--any.cp
+traits/Seq/Array--deduped.cp
+traits/Seq/Array--find.cp
+traits/Seq/Array--inversions.cp
 traits/Seq/Array--iter.cp
+traits/Seq/Array--majority.cp
+traits/Seq/Array--reduce.cp
 traits/Seq/AugSortedBag--each.cp
 traits/Seq/AugSortedBag--iter.cp
 traits/Seq/AugSortedSet--iter.cp
@@ -3840,6 +3851,7 @@ traits/Seq/HashSet--iter.cp
 traits/Seq/Heap--iter.cp
 traits/Seq/Interner--iter.cp
 traits/Seq/Items--iter.cp
+traits/Seq/KeyedBy--iter.cp
 traits/Seq/LineContainer--iter.cp
 traits/Seq/LinkedList--iter.cp
 traits/Seq/List--iter.cp
