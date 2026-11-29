@@ -286,6 +286,7 @@ core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	wrong-reject	check:
 core-08/type-arguments-on-a-plain-struct-are-an-error.cp	wrong-error	wanted E0303 on line 7, got: check: program:7:22: E0302: expected `Pt<1..=100>`, found `Pt`
 core-09/assert-of-only-a-key-test-traps-as-an-index.cp	wrong-trap	wanted R0101 on line 4, got: trap: R0401: line 4: assertion failed
 core-09/asserts-on-block-traps-in-release.cp	wrong-output	missing ["need 3, got 2"]
+core-09/deep-recursion-trap.cp	timeout	the C++ passed 120 s
 core-09/library-assert-holds-in-limit.cp	timeout	the interpreter passed 10 s
 core-10/a-read-array-walked-once-reads-in-order.cp	wrong-reject	check: program:12:7: E0403: a `mut self` method needs a place
 core-10/graph-from-edge-records.cp	wrong-trap	trap: R0501: line 3: expected an integer in the input
@@ -317,6 +318,7 @@ core-12/intrinsic-math-matches-on-both-engines.cp	wrong-reject	check: program:8:
 core-12/intrinsic-popcount-counts-a-subset.cp	wrong-reject	check: program:8:7: E0203: `Range<Subset<W>>` has no member `full`
 core-12/view-of-a-temporary.cp	wrong-reject	own: program:6:9: E0603: `r` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 core-13/big-runtime-array.cp	timeout	the interpreter passed 10 s
+core-13/deep-recursion.cp	timeout	the C++ passed 10 s
 core-13/fn-field-captures-a-struct-built-later.cp	wrong-reject	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
 core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	wrong-reject	own: program:13:16: E0603: `best` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 core-13/recursive-fn-cold-branch-own-frame.cp	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
