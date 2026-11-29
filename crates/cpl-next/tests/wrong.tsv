@@ -473,7 +473,6 @@ std-algebra/opt-of-two-closures-in-one-file.cp	wrong-reject	check: program:9:8: 
 std-algebra/pow-folds-under-any-monoid.cp	wrong-reject	check: std.algebra:644:36: E0606: `T` does not implement `Add`
 std-bag/aug-fold-takes-any-range.cp	wrong-reject	check: std.bag:2097:27: E0302: expected `K`, found `Cut<K>`
 std-bag/aug-sorted-bag-set-match-brute.cp	wrong-reject	check: program:14:72: E0302: expected `Str`, found `Int`
-std-bag/closure-captures-a-range-view.cp	wrong-reject	check: std.bag:364:32: E0302: expected `K`, found `Cut<K>`
 std-bag/drain-range-duplicates.cp	wrong-reject	check: std.bag:314:45: E0302: expected `K`, found `Cut<K>`
 std-bag/drain-range-empty-keeps-all.cp	wrong-reject	check: std.bag:314:45: E0302: expected `K`, found `Cut<K>`
 std-bag/range-key-is-the-declared-range-key.cp	wrong-reject	check: program:7:18: E0302: a range's ends cannot be `Str`: it has no `Endpoint` impl

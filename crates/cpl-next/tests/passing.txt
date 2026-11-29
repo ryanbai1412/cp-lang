@@ -2531,6 +2531,7 @@ std-bag/bucket-count-blocks-match-brute.cp
 std-bag/bucket-count-last-slot.cp
 std-bag/bucket-count-outside-range-traps.cp
 std-bag/bucketcount-matches-counts.cp
+std-bag/closure-captures-a-range-view.cp
 std-bag/cursor-at-missing-key.cp
 std-bag/cursor-first-last-empty.cp
 std-bag/cursor-ge-and-le-on-exact-key.cp
@@ -2724,6 +2725,7 @@ std-graph/adjacency-list-deg.cp
 std-graph/adjacency-needs-edge-records-by-its-bound.cp
 std-graph/boruvka-mst.cp
 std-graph/clique.cp
+std-graph/closure-graph-vertex-from-seeds.cp
 std-graph/complement-of-complete-empty.cp
 std-graph/edge-domain-as-arc-type-reported-at-spelling.cp
 std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp

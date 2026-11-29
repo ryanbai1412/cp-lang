@@ -4057,7 +4057,7 @@ impl Show for Complement<V, G>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for Paths<V, W: Show, A>:
+impl Show for Paths<V, W: Add + Show, A>:
     fn show(p):
         var out = ""
         for (v, d) in p.iter():

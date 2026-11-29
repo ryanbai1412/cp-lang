@@ -32,7 +32,6 @@ std-graph/bfs-path-to-source.cp	A	check: std.graph:4063:23: slice: library fn `s
 std-graph/bfs-unreachable.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bridges-parallel-edges.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-graph/bridges-single-edge.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-graph/closure-graph-vertex-from-seeds.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/reachable-dedup-sources.cp	J	check: std.graph:2201:17: slice: `for` takes `name in lo..hi`
 std-hashmap/counter-add-2.cp	J	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-hashmap/counter-contains-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
