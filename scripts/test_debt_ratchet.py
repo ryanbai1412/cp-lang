@@ -1017,7 +1017,8 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 1, got)
             self.assertIn("only a PR its code owner approves", got[0])
             git("update-ref", "refs/remotes/origin/main", "HEAD")
-            self.assertEqual(dr.signoff_edits(root, base), [])
+            with mock.patch.dict(os.environ, {"CI": ""}):
+                self.assertEqual(dr.signoff_edits(root, base), [])
 
     def test_a_run_measured_raise_names_a_full_run_and_its_commit(self) -> None:
         with tempfile.TemporaryDirectory() as d:

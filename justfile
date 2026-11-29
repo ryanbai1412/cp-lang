@@ -128,6 +128,7 @@ vim-stress-loop cpl="target/debug/cpl":
 cpp-smoke:
     scripts/cpp-smoke.sh
 
+# Lint every workflow with actionlint and shellcheck (the checks gate runs it).
 workflow-lint:
     command -v shellcheck >/dev/null || { echo "workflow-lint: needs shellcheck on PATH"; exit 1; }
     actionlint
