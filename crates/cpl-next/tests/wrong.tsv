@@ -454,7 +454,6 @@ std-flow/matching.cp	wrong-reject	check: program:25:37: E0304: `Array<B, ?A>` ca
 std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	wrong-reject	check: program:81:17: E0803: `?` cannot be used directly in a condition; write `(... ?? false)`
 std-flow/max-closure-and-gomory-hu-match-brute.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
 std-flow/max-closure-fixed-domain-guard.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
-std-flow/push-relabel-matches-dinic.cp	wrong-reject	own: std.flow:282:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	wrong-reject	check: std.flow:2223:46: E0806: nothing here says what `None` is an optional of; write the type
 std-geometry/angle.cp	wrong-reject	check: program:6:1: E0201: no `sort` in scope
 std-geometry/float-and-sweep.cp	wrong-reject	check: program:54:41: E0302: expected `Cut<Int>`, found `Int`
