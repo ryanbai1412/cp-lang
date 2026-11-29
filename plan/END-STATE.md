@@ -113,12 +113,12 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_std_eager_errors` | 329 |
 | `next_std_quiet_errors` | 32 |
 | `next_std_unchecked` | 18 |
-| `next_std_whole_inputs` | 20 |
+| `next_std_whole_inputs` | 4 |
 | `next_string_keyed_maps` | 78 |
 | `next_unbuilt_refusals` | 85 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
-| `next_whole_program_inputs` | 128 |
+| `next_whole_program_inputs` | 120 |
 | `next_wrong` | 1,091 |
 | `next_wrong_accepts` | 1 |
 | `next_wrong_outputs` | 35 |
