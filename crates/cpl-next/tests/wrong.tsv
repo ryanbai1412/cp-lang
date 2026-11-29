@@ -71,7 +71,7 @@ core-03/spec-block-widths.cp	wrong-reject	check: std.segtree:101:52: E0302: expe
 core-03/str-plus-eq-char-if.cp	wrong-reject	check: program:6:48: E0302: expected `Str`, found `Char`
 core-04/a2-compare-by-order.cp	wrong-output	wanted "eq\nstarts", got "starts\n"
 core-04/a3-concat.cp	wrong-reject	check: program:4:9: E0606: `Slice<List<Int>>` does not implement `Add`
-core-04/a6-in-place-verbs.cp	wrong-reject	check: program:4:1: E0403: a `mut self` method needs a place
+core-04/a6-in-place-verbs.cp	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
 core-04/a7-consume-front.cp	wrong-reject	check: program:9:12: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
 core-04/array-value-run-time-count-differs-traps.cp	wrong-trap	wanted R0001 on line 6, got: trap: R0401: line 6: a list for `[D]T` has one element per position
 core-04/b1-rekey-slice.cp	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
@@ -132,7 +132,7 @@ core-05/exercise-26-return-slice-without-lends.cp	wrong-error	wanted E0603 on li
 core-05/exercise-27-lends-from-wrong-param.cp	wrong-error	wanted E0603 on line 3, got: check: program:3:61: E0302: expected `List<Int>`, found `Slice<List<Int>>`
 core-05/exercise-30-nested-fn-writes-var.cp	wrong-reject	check: program:15:24: E0305: `Graph<V, (to: V, e: E)>` is not indexed: it has no `Indexed` impl
 core-05/exercise-33-lends-result-loop-writes-source.cp	wrong-error	wanted E0602 on line 10, got: decls: E0204: unknown type `Filter`
-core-05/field-of-a-let-given-by-a-block-is-lent.cp	wrong-reject	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
+core-05/field-of-a-let-given-by-a-block-is-lent.cp	wrong-reject	check: program:7:16: E0302: expected `a range with run-time ends`, found `Int`
 core-05/file-body-var-holds-lent.cp	wrong-reject	check: program:9:16: E0302: expected `Str`, found `Slice<Str>`
 core-05/filter-map-walk-lends-parent.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
 core-05/for-over-a-bag-range-keeps-the-bag-lent.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `b` is lent to `each` for the whole loop, and the loop body writes it
@@ -151,7 +151,6 @@ core-05/move-in-loop-second-iteration.cp	wrong-error	wanted E0608 on line 6, got
 core-05/mut-self-method-on-temporary-rejected.cp	wrong-error	wanted E0401 on line 5, got: check: program:5:12: E0403: a `mut self` method needs a place
 core-05/no-resize-while-place-lent.cp	wrong-error	wanted E0602 on line 5, got: own: program:5:1: E0601: `xs` is lent twice, once for writing: this writes it while its cell is lent
 core-05/overlapping-mut-slices-conflict.cp	wrong-error	wanted E0601 on line 9, got: check: program:9:13: E0302: expected `V`, found `Range<Cut<V>>`
-core-05/own-mut-self-fn-into-walked-row.cp	wrong-error	wanted E0602 on line 8, got: check: program:8:19: E0403: a `mut self` method needs a place
 core-05/place-under-a-user-at-beside-a-node-get.cp	wrong-reject	check: program:19:1: E0305: `Arena` is not indexed: it has no `Indexed` impl
 core-05/plain-tuple-copies.cp	wrong-reject	check: program:5:1: E0405: field `Tuple2._0` is fixed (not `var`) and cannot be assigned
 core-05/pop-while-place-lent.cp	wrong-error	wanted E0602 on line 6, got: check: program:8:1: E0606: `?List<Int>` does not implement `Show`
@@ -184,7 +183,7 @@ core-07/and-or-operator-values-over-bools.cp	wrong-reject	check: program:7:33: E
 core-07/assign-into-range-rejects.cp	wrong-error	wanted E0408 on line 4, got: check: program:4:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-07/assign-into-range.cp	wrong-error	wanted E0408 on line 5, got: check: program:5:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-07/bsearch-equal-range.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
-core-07/bsearch-on-list-is-int.cp	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<_>`
+core-07/bsearch-on-list-is-int.cp	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<a range with run-time ends>`
 core-07/combine-by-walk-order.cp	wrong-reject	check: program:4:20: E0302: expected `Slice<List<Int>>`, found `List<Int>`
 core-07/count-with-a-predicate-counts-bools.cp	bad-header	first line is not `// expect: ...`: // expect: pass
 core-07/cyclic-pairs.cp	wrong-reject	check: program:3:7: E0203: `cyclic_pairs` is a method: call it with `()`
@@ -197,14 +196,14 @@ core-07/generator-method-has-no-len.cp	wrong-error	wanted E0606 on line 5, got: 
 core-07/generator-with-helper-closures-stops-early.cp	wrong-reject	check: program:15:7: E0606: `Gen<Int>` does not implement `Indexed`
 core-07/generic-slice-generator-receiver-binds-source.cp	wrong-reject	check: program:8:44: E0606: `2.hidden` does not implement `Zero`
 core-07/held-window-first-last.cp	wrong-reject	check: program:6:7: E0305: `Gen<Slice<List<Int>>>` is not indexed: it has no `Indexed` impl
-core-07/in-place-verb-on-a-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:1: E0403: a `mut self` method needs a place
+core-07/in-place-verb-on-a-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:3: E0302: expected `Int`, found `Range<Int>`
 core-07/indexed-param-takes-views.cp	wrong-reject	check: program:6:23: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
 core-07/key-found-then-stored-through-a-path.cp	wrong-reject	check: program:6:38: E0302: a list of 0 elements where `Array<1..=3, HashMap<Int, Int>>` has 3 cells
 core-07/map-index-read-absent-traps.cp	wrong-trap	wanted R0001 on line 4, got: trap: R0101: line 4: key outside the sequence
 core-07/min-k-max-k.cp	wrong-reject	check: std.seq:2795:13: E0606: `K` does not implement `Ord`
 core-07/mut-alias-of-map-key-finds-it-once.cp	wrong-reject	own: program:10:8: E0601: `m` is lent twice, once for writing: this writes it while its cell is lent
 core-07/overlapping-mut-views.cp	wrong-error	wanted E0601 on line 8, got: check: program:8:13: E0302: expected `V`, found `Range<Cut<V>>`
-core-07/permutation-on-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:1: E0403: a `mut self` method needs a place
+core-07/permutation-on-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:3: E0302: expected `Int`, found `Range<Int>`
 core-07/prefix-scan-cuts.cp	wrong-reject	check: program:8:7: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl
 core-07/push-id-gives-the-new-index.cp	wrong-reject	check: program:5:9: E0203: `List<Node>` has no member `push_id`
 core-07/range-folds-are-ranges-own.cp	timeout	the interpreter passed 10 s
@@ -227,7 +226,7 @@ core-07/sized.cp	wrong-reject	check: program:3:11: E0302: expected `OrdTree<_, (
 core-07/slice-list-str-domain.cp	wrong-reject	check: program:11:13: E0302: expected `Array<_, Int>`, found `Slice<List<Int>>`
 core-07/slice-open-end-keys-from-declared-bounds.cp	wrong-reject	check: program:5:3: E0302: expected `1..=4`, found `Range<Int>`
 core-07/slice-reads-as-its-source.cp	wrong-reject	check: program:6:8: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
-core-07/sort-a-mut-slice.cp	wrong-reject	check: program:4:1: E0403: a `mut self` method needs a place
+core-07/sort-a-mut-slice.cp	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
 core-07/sorted-has-no-desc-flag.cp	wrong-error	wanted E0303 on line 4, got: check: program:4:7: E0310: no `fn sorted` takes `desc:`
 core-07/str-from-char-seq.cp	wrong-reject	check: program:6:14: E0302: expected `Str`, found `List<Char>`
 core-07/suffix-and-all-but-one-folds-are-scans.cp	wrong-reject	check: program:10:28: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
@@ -242,7 +241,7 @@ core-07/view-of-temporary-lives-as-long-as-the-view.cp	wrong-reject	check: progr
 core-08/bare-op-takes-any-from-op-struct-impl.cp	wrong-reject	check: program:6:40: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
 core-08/bound-test-names-no-trait.cp	wrong-output	missing ["no trait named `Selectve`"]
 core-08/ctor-bound-binds-a-later-named-arg.cp	wrong-reject	check: program:8:24: E0606: `F.zero` needs a bound on `F` that gives `zero`, and `F` has none (R08.2.2)
-core-08/defaulted-op-param-folds-by-its-impl.cp	wrong-reject	check: program:23:20: E0606: `?Int` does not implement `Bounded`
+core-08/defaulted-op-param-folds-by-its-impl.cp	wrong-reject	check: program:9:42: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
 core-08/extension-concrete-receiver-beats-generic-one.cp	wrong-reject	check: program:9:40: E0203: `Range<V>` has no member `first_true`
 core-08/extension-hidden-by-trait-default.cp	wrong-error	wanted E0701 on line 7, got: check: program:8:14: E0701: `(0..3).sum` never calls the `fn sum` that takes it: `Range.sum` is the type's own member, and members are found before extension fns
 core-08/false-law-no-ub.cp	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `FromOp`
@@ -338,7 +337,7 @@ matrix/index/subset--memo.cp	wrong-reject	check: program:3:1: E0606: `Subset<B>`
 next/a_decl_04_struct_constant.cp	wrong-reject	check: program:7:28: E0201: no `BASE` in scope, and not in the stdlib (yet)
 next/a_keep_01_generic_fn_keeps_its_arg.cp	wrong-error	wanted E0608 on line 9, got: own: program:8:1: E0608: `xs` is moved inside a loop, so the next turn would use it after the move
 next/a_own_06_move_in_loop.cp	wrong-error	wanted E0608 on line 8, got: own: program:7:5: E0608: `a` is moved inside a loop, so the next turn would use it after the move
-next/a_own_07_mut_arg_and_captured_write.cp	wrong-error	wanted E0602 on line 7, got: own: program:7:5: E0601: `a` is passed to `lambda7129_0_0` and lent to it for writing in the same call
+next/a_own_07_mut_arg_and_captured_write.cp	wrong-error	wanted E0602 on line 7, got: own: program:7:5: E0601: `a` is passed to `lambda7135_0_0` and lent to it for writing in the same call
 next/c_arg_02_a_punned_label_to_a_mut_parameter_needs_mut.cp	bad-header	`// expect: E0402` needs the line it points at to end with `// <- here`
 next/c_static_01_a_bounds_static_member_names_the_bound.cp	bad-header	`// expect: E0606` needs the line it points at to end with `// <- here`
 next/c_where_01_member_where_through_a_bound_needs_the_bound.cp	bad-header	`// expect: E0606` needs the line it points at to end with `// <- here`
@@ -397,12 +396,12 @@ std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	wrong-reject	ch
 std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	wrong-reject	check: program:10:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	wrong-reject	check: program:5:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
 std-algebra/a-summary-type-is-not-a-fold-op.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: no `MaxSub` in scope
-std-algebra/each-fuses-ops-per-component.cp	wrong-reject	check: program:3:29: E0201: no `each` in scope
-std-algebra/each-monoid-components.cp	wrong-reject	check: program:8:37: E0201: no `each` in scope
-std-algebra/each-named-components.cp	wrong-reject	check: program:5:18: E0201: no `each` in scope
-std-algebra/each-of-bare-operators.cp	wrong-reject	check: program:5:36: E0201: no `each` in scope
+std-algebra/each-fuses-ops-per-component.cp	wrong-reject	check: program:4:43: E0310: no `fn each` takes `n:` and `hi:`
+std-algebra/each-monoid-components.cp	wrong-reject	check: program:8:37: E0310: no `fn each` takes `n:` and `h:`
+std-algebra/each-named-components.cp	wrong-reject	check: program:5:18: E0310: no `fn each` takes `sum:` and `hi:`
+std-algebra/each-of-bare-operators.cp	wrong-reject	check: program:7:37: E0310: no `fn each` takes `s:` and `h:`
 std-algebra/each-of-bool-operators.cp	wrong-reject	check: program:5:38: E0310: no `fn each` takes `c:` and `t:`
-std-algebra/each-positional-components.cp	wrong-reject	check: program:5:18: E0201: no `each` in scope
+std-algebra/each-positional-components.cp	wrong-reject	check: program:5:37: E0302: expected `Array<_, _>`, found `Mapped<Array<V, Int>, Int, Tuple3<Int, Int, Int>>`
 std-algebra/max-count-folds-with-plus.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-algebra/max-sub-at-widest-then-leftmost.cp	wrong-reject	check: program:10:13: E0606: `MaxSubAt<D>` does not implement `Zero`
 std-algebra/max-sub-of-is-a-fn-value.cp	wrong-reject	check: program:5:13: E0201: no `MaxSub` in scope
@@ -461,6 +460,7 @@ std-graph/dijkstra-range-weights-sum-as-int.cp	wrong-reject	check: program:8:9: 
 std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	wrong-reject	check: program:13:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	wrong-reject	check: program:8:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/floyd-warshall-range-weights-sum-past-range.cp	wrong-reject	check: program:7:10: E0606: `1..=1000000000` does not implement `Add`
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	timeout	the interpreter passed 10 s
 std-graph/graph-of-pairs-is-compressed-rows.cp	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 std-graph/graph-only-and-transpose.cp	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
 std-graph/graph-overview-dijkstra.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
@@ -500,6 +500,7 @@ std-hashmap/reserve-keeps-entries.cp	wrong-reject	check: program:8:1: E0305: `So
 std-hashmap/table-keys-a-map.cp	wrong-reject	check: program:10:1: E0606: `Array<Tuple2<R, C>, ?P>` does not implement `Ord`
 std-heap/meld-heaps-fresh-per-test-case.cp	wrong-reject	check: program:14:8: E0309: `%` on a position of `0..k` takes its integer first, as `Int(v)`
 std-heap/meld-heaps-skew-spine-stays-iterative.cp	wrong-reject	check: program:23:29: E0203: `is_sorted` is a method: call it with `()`
+std-heap/minmaxheap-stress.cp	timeout	the interpreter passed 10 s
 std-heap/minmaxheap-take-1.cp	wrong-reject	own: std.heap:715:15: E0602: `self` is written here while `out`, which borrows it, is still used
 std-heap/settle-matches-brute.cp	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
 std-journeys/fenwick.cp	wrong-reject	check: program:7:16: E0302: expected `Cut<0..3>`, found `Cut<Int>`
@@ -519,7 +520,6 @@ std-math/sieve-primes-at-word-edges.cp	wrong-reject	check: program:14:8: E0203: 
 std-matrix/elim.cp	wrong-reject	check: std.seq:1278:33: E0201: no `copy` in scope, and not in the stdlib (yet)
 std-matrix/f64-identity-from-zero-and-one.cp	wrong-output	wanted "1.0 0.0 0.0 1.0 2.5", got "1.0000000000 0.0000000000 0.0000000000 1.0000000000 2.5000000000\n"
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
-std-matrix/min-plus-over-reaches-pow-and-filled.cp	timeout	the interpreter passed 10 s
 std-matrix/sum-adds-under-its-semiring.cp	wrong-reject	check: program:11:44: E0806: nothing here says what `None` is an optional of; write the type
 std-mod/log-inv-all.cp	wrong-reject	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
 std-mod/mod-inv-all-empty.cp	wrong-reject	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
@@ -535,12 +535,12 @@ std-models/dynamic-order-tree.cp	wrong-reject	check: std.segtree:1984:28: E0302:
 std-models/euler-tour-tree.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
 std-models/flip.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-models/flow-matching.cp	wrong-reject	check: std.flow:2223:46: E0806: nothing here says what `None` is an optional of; write the type
-std-models/forest.cp	wrong-reject	check: program:48:9: E0403: a `mut self` method needs a place
+std-models/forest.cp	wrong-reject	check: program:48:17: E0302: expected `Int`, found `Range<Int>`
 std-models/geometry-area.cp	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
 std-models/geometry-float.cp	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	wrong-reject	check: program:110:9: E0201: no `sort` in scope
-std-models/geometry-planar.cp	wrong-reject	own: std.geometry:3224:5: E0603: this returns a value that borrows `keys`: `keys` is gone when the fn returns
+std-models/geometry-planar.cp	wrong-reject	own: std.seq:1233:5: E0602: `self` is written here while `t`, which borrows it, is still used
 std-models/graph-misc.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-models/graph-paths.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
 std-models/hash.cp	timeout	the interpreter passed 10 s
@@ -550,6 +550,7 @@ std-models/jump-tree.cp	wrong-reject	check: program:25:10: E0302: expected `List
 std-models/lines.cp	timeout	the interpreter passed 10 s
 std-models/link-cut.cp	wrong-reject	link: E9999: Raw IR: top level: LinkCut.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
 std-models/math-mod.cp	wrong-reject	check: program:98:65: E0203: `?(x0: Int, y0: Int, step_x: Int, step_y: Int)` has no member `x0`
+std-models/math-prime.cp	timeout	the interpreter passed 10 s
 std-models/matrix-mat.cp	wrong-reject	check: program:196:42: E0806: nothing here says what `None` is an optional of; write the type
 std-models/matrix-sparse.cp	timeout	the interpreter passed 10 s
 std-models/matrix-xor.cp	wrong-reject	check: program:152:12: E0303: expected 1 arguments, found 0
@@ -565,6 +566,7 @@ std-models/poly-series.cp	wrong-reject	check: std.poly:979:29: E0606: `T` does n
 std-models/poly-tables.cp	wrong-reject	own: std.poly:410:5: E0603: this returns a value that borrows a local value: a local value is gone when the fn returns
 std-models/polygon-triangulate.cp	timeout	the interpreter passed 10 s
 std-models/prefix.cp	wrong-reject	check: program:107:47: E0201: no `FillOrder` in scope
+std-models/range.cp	wrong-reject	check: program:69:26: E0302: expected `a range with run-time ends`, found `Int`
 std-models/rope.cp	wrong-reject	check: program:35:13: E0606: `Slice<List<Tuple2<Int, Int>>>` does not implement `Add`
 std-models/search.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
 std-models/segtree.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
@@ -575,9 +577,9 @@ std-models/seq-mutate.cp	wrong-reject	own: program:120:28: E0603: a value that b
 std-models/seq-order.cp	wrong-reject	check: program:63:16: E0203: `Tuple2<Int, Int>` has no member `0`
 std-models/seq-perm.cp	wrong-reject	check: program:65:20: E0304: `?List<Int>` cannot be called
 std-models/seq-reduce.cp	wrong-reject	check: program:73:24: E0203: `Tuple2<Int, Int>` has no member `0`
-std-models/seq-reverse.cp	wrong-reject	check: program:31:9: E0403: a `mut self` method needs a place
+std-models/seq-reverse.cp	wrong-reject	check: program:31:11: E0302: expected `Int`, found `Range<Int>`
 std-models/seq-sorted.cp	wrong-reject	check: program:51:14: E0304: `?Int` cannot be called
-std-models/seq-stack.cp	wrong-reject	check: program:102:138: E0304: `?Int` cannot be called
+std-models/seq-stack.cp	wrong-reject	check: program:102:25: E0302: expected `?Int`, found `?a range with run-time ends`
 std-models/sparse-interval.cp	wrong-reject	check: program:34:41: E0302: expected `Int`, found `Cut<Int>`
 std-models/sparse.cp	timeout	the interpreter passed 10 s
 std-models/spec.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
@@ -620,15 +622,15 @@ std-prefix/rev-scan-all-reads-the-first-cut.cp	wrong-reject	check: program:5:45:
 std-prefix/rev-scan-folds-right-of-each-cut.cp	wrong-reject	check: program:7:23: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/rev-scan-is-suffix-fold.cp	wrong-reject	check: program:6:9: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/scan-at-position-folds-through.cp	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
-std-prefix/scan-cut-call-index-is-a-cut.cp	wrong-reject	check: program:6:7: E0305: `Prefix<_, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-empty-list.cp	wrong-reject	check: program:5:16: E0302: expected `Cut<_>`, found `Int`
+std-prefix/scan-cut-call-index-is-a-cut.cp	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/scan-empty-list.cp	wrong-reject	check: program:5:16: E0302: expected `Cut<a range with run-time ends>`, found `Int`
 std-prefix/scan-fn-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 5, got: check: program:5:7: E0305: `Prefix<0..3, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-fn-range-array-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 6, got: check: program:6:23: E0305: `Prefix<0..=2, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-index-by-another-domain.cp	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 5, got: check: program:5:7: E0305: `Prefix<0..3, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-int-index-is-cut.cp	wrong-reject	check: program:13:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-max-of-bounded.cp	wrong-reject	check: program:7:7: E0305: `Prefix<I, 1..=9>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-min-range-fold-traps.cp	wrong-reject	check: program:6:16: E0302: expected `Cut<_>`, found `Int`
+std-prefix/scan-min-range-fold-traps.cp	wrong-reject	check: program:6:16: E0302: expected `Cut<a range with run-time ends>`, found `Int`
 std-prefix/scan-owns-its-table.cp	wrong-reject	check: program:7:9: E0203: `Slice<List<Int>>` has no member `scan`
 std-prefix/scan-prefix-ends.cp	wrong-reject	check: program:3:16: E0302: expected `Cut<0..3>`, found `Int`
 std-prefix/scan-range-array-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 6, got: check: program:6:23: E0305: `Prefix<0..=2, Int>` is not indexed: it has no `Indexed` impl
@@ -703,7 +705,7 @@ std-seq/perm-rank-partition-and-inverse.cp	wrong-reject	check: program:16:1: E06
 std-seq/permutations-lcs-radix-outermost.cp	wrong-reject	check: std.seq:3011:19: E0606: `T` does not implement `Clone`
 std-seq/pop-merge-partition-majority-bodies.cp	wrong-reject	check: std.seq:2983:23: E0606: `T` does not implement `Ord`
 std-seq/rebase-str-keys-from-zero.cp	wrong-reject	own: program:4:9: E0603: `t` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-std-seq/reverse-and-join-are-std-bodies.cp	wrong-reject	check: program:11:1: E0403: a `mut self` method needs a place
+std-seq/reverse-and-join-are-std-bodies.cp	wrong-reject	check: program:11:3: E0302: expected `Int`, found `Range<Int>`
 std-seq/runs-link-and-by.cp	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
 std-seq/runs-linked-empty-and-single.cp	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
 std-seq/search-at-the-ends-stays-total.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
@@ -722,8 +724,8 @@ std-seq/seq-u28-count-in-value-range.cp	wrong-reject	check: std.seq:2905:65: E03
 std-seq/seq-u34-kth-and-top-k.cp	wrong-reject	check: std.seq:2795:13: E0606: `K` does not implement `Ord`
 std-seq/seq-u37-suffix-folds.cp	wrong-reject	check: program:3:7: E0203: `Rev<List<Int>>` has no member `scan`
 std-seq/seq-u38-prefix-excl-method.cp	wrong-reject	check: program:11:16: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
-std-seq/seq-u39-combined-scan.cp	wrong-reject	check: program:7:37: E0302: expected `Cut<_>`, found `Int`
-std-seq/seq-u47-sort-slice.cp	wrong-reject	check: program:4:1: E0403: a `mut self` method needs a place
+std-seq/seq-u39-combined-scan.cp	wrong-reject	check: program:7:37: E0302: expected `Cut<a range with run-time ends>`, found `Int`
+std-seq/seq-u47-sort-slice.cp	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
 std-seq/seq-u51-linear-sorts.cp	wrong-reject	check: std.seq:3011:19: E0606: `T` does not implement `Clone`
 std-seq/seq-u54-merge-sorted.cp	wrong-reject	check: program:3:78: E0201: no `merge_sorted` in scope
 std-seq/seq-u57-unzip.cp	wrong-reject	check: program:4:20: E0302: expected `Int`, found `Tuple2<Int, Char>`
@@ -770,6 +772,7 @@ std-timetree/timetree-walk-1.cp	wrong-reject	check: program:3:11: E0606: `TimeSt
 std-timetree/timetree-walk-matches-steps.cp	wrong-reject	check: program:10:25: E0606: `TimeStep` does not implement `Eq`
 std-tree/arcs-keep-edge-fields.cp	wrong-output	wanted "YES 5 7 1 5 2 7", got "YES 5 7 1 5 2 7 \n"
 std-tree/euler-tour-trees-match-a-brute-forest.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
+std-tree/lca-table-and-jump-while-match-climbing.cp	timeout	the interpreter passed 10 s
 std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	wrong-reject	check: program:6:21: E0203: `V` has no member `idx`
 std-tree/lift-of-takes-its-domain-from-the-lambda.cp	wrong-reject	check: program:6:31: E0203: `V` has no member `idx`
 std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	wrong-reject	link: E9999: Raw IR: lazy_link_cut_matches_a_brute_forest: LazyLinkCut.new's param 2 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.lazy_link_cut_matches_a_brute_forest@0.0#0), Int], []))], [])
@@ -777,10 +780,8 @@ std-tree/linkcut-make-root-isolated.cp	wrong-reject	link: E9999: Raw IR: top lev
 std-tree/path-fold-reverses-by-the-monoids-rev.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-tree/path-fold-without-rev-stops-naming-the-fix.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-tree/rooted-single-long-paths.cp	wrong-reject	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
-std-window/every-track-state-feeds-maximal.cp	split	engine: exit Some(3):  ev set a 5 7 6 9
 std-window/sweep-empty-sits-at-its-cut.cp	wrong-reject	check: program:10:9: E0606: `Sum` does not implement `Track`
 std-window/sweep-move-feeds-track.cp	wrong-reject	check: program:10:10: E0606: `Sum` does not implement `Track`
-std-window/track-infers-element-from-sequence.cp	split	engine: exit Some(3):  ev set a 1
 std-window/window-fold-picks-op-strategy.cp	wrong-reject	check: program:6:7: E0606: `Gen<Int>` does not implement `Indexed`
 tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	wrong-reject	check: program:3:34: E0210: no intrinsic `long long s = 0; for (auto x : xs) s += x; return s;`; the table has raw_empty, raw_new, raw_get, raw_set, move_out, unset_cells, key_check, range_check, value_check, char_of, rand_word, read_byte, read_int, input_peek, token_check, input_check, input_left, code_of, u64_of, int_of_u64, i128_of, int_of_i128, f64_of_i128, i128_of_u64, u64_of_i128, f64_of, f64_bits, out, f64_parse, flush, swap_input, popcount, abs, ctz, clz, bit_width, bit_ceil, sqrt, sin, cos, tan, asin, acos, atan2, hypot, exp, ln, floor, ceil, round, trunc, dom_count, dom_nth, dom_at, dom_counted, dom_ord
 tools-bundle/cpp-only-as-a-whole-fn-body.cp	wrong-error	wanted E0501 on line 5, got: syntax: program:6:1: E0102: expected an expression, found the end of the block
@@ -817,5 +818,5 @@ traits/Show/SemiRelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302
 traits/Show/Trie--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 traits/Show/WaveletMatrix--show.cp	wrong-reject	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
 traits/Sub/Poly--sub.cp	wrong-reject	check: std.poly:1039:20: E0606: `T` does not implement `Clone`
-traits/Versioned/PersistentLazySegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943046)), [Dom(program@4294967295.0#0), Int, Int], [[InstKey { func: Lambda(LambdaId(:0:1)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(:0:0)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(99:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(99:0:1)), targs: [Int], sets: [[], []] }], [], []])], [])
-traits/Versioned/PersistentSegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943043)), [Dom(program@4294967295.0#0), Int], [[InstKey { func: Lambda(LambdaId(99:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(99:0:1)), targs: [Int], sets: [[], []] }]])], [])
+traits/Versioned/PersistentLazySegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943046)), [Dom(program@4294967295.0#0), Int, Int], [[InstKey { func: Lambda(LambdaId(:0:1)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(:0:0)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(100:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(100:0:1)), targs: [Int], sets: [[], []] }], [], []])], [])
+traits/Versioned/PersistentSegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943043)), [Dom(program@4294967295.0#0), Int], [[InstKey { func: Lambda(LambdaId(100:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(100:0:1)), targs: [Int], sets: [[], []] }]])], [])
