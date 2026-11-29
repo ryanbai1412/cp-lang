@@ -3780,6 +3780,8 @@ traits/Mul/Pt3--mul.cp
 traits/Mul/Ratio--mul.cp
 traits/Mul/Vec--mul.cp
 traits/Mul/Vec3--mul.cp
+traits/Needle/List--needle.cp
+traits/Needle/Str--needle.cp
 traits/Neg/BigInt--neg.cp
 traits/Neg/Mod--neg.cp
 traits/Neg/Pt--neg.cp

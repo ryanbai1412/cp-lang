@@ -153,8 +153,14 @@ are named arguments (`bases:`). Container-like structures follow `plan/STDLIB.md
 fn repeat(self: Str, n: Len) -> Str                                           // O(n * self.len)
 fn starts_with<S: Indexed, P: Indexed>(self: S, pat: P, at: Int = 0) -> Bool  // O(p.len)
 fn ends_with<S: Indexed, P: Indexed>(self: S, pat: P) -> Bool                 // O(p.len)
-fn search<S: Indexed<K, T>, K, T: Eq, P>(self: S, p: P) -> ?K                 // O(self.len + p.len)
-fn rsearch<S: Indexed<K, T>, K, T: Eq, P>(self: S, p: P) -> ?K                // O(self.len + p.len)
+fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K      // O(self.len + p.len)
+fn rsearch<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K     // O(self.len + p.len)
+
+trait Needle<T>:
+    fn needle(self) -> List<T>                                                // O(p.len)
+impl Needle<Char> for Char
+impl Needle<Char> for Str
+impl<T> Needle<T> for List<T>
 @get fn lower(self: Char) -> Char                                             // O(1)
 @get fn upper(self: Char) -> Char                                             // O(1)
 @get fn digit(self: Char) -> Int  // O(1); traps outside '0'..'9'
@@ -166,6 +172,7 @@ fn common_suffix_len<A: Indexed, B: Indexed>(self: A, other: B) -> Int        //
 Laws:
 - `s.repeat(0) == ""` and `s.repeat(a + b) == s.repeat(a) + s.repeat(b)`.
 - `s.search(p) == Some(i)` implies `i` is the minimum index with `s[i..i + p.len] == p`.
+- A pattern is any `Needle<T>`: a `Char`, a `Str`, or a `List<T>`; `p.needle()` is the elements a match must equal, in order.
 - `is_palindrome(s)` iff `s[i] == s[n - 1 - i]` for all `0 <= i < n`.
 
 ### 3.2 Pattern matching, borders, periods, and Lyndon words
@@ -257,7 +264,7 @@ struct RollingHash:
     @get fn len(self) -> Int                                          // O(1)
     @get fn all(self) -> HashVal                                      // O(1)
     fn slice(self, l: Int, r: Int) -> HashVal                         // O(1)
-    fn get<R>(self, r: R) -> HashVal                                  // O(1)
+    fn get<D: Domain>(self, r: Range<D>) -> HashVal                   // O(1)
     fn combine(self, a: HashVal, b: HashVal, b_len: Len) -> HashVal   // O(1)
     fn lcp(self, a: Int, b: Int, of: ?RollingHash = None) -> Int  // O(log n); `of:` puts `b` in another hash
     fn lcs(self, a: Int, b: Int) -> Int                               // O(log n)

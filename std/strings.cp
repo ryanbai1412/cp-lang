@@ -81,8 +81,8 @@ pub fn ends_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, p
 /// example: `"banana".search('n') == Some(2)`
 /// example: `"banana"[2..].search('a') == Some(3)`
 /// example: `"banana".search("x") == None`
-pub fn search<S: Indexed<K, T>, K, T: Eq, P>(self: S, p: P) -> ?K:
-    for k in find_all(self, "" + p): return Some(k)
+pub fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
+    for k in find_all(self, p.needle()): return Some(k)
     None
 
 /// The key where `p` last starts in `self`, or `None`. `p` is a `Str` or one `Char`.
@@ -97,10 +97,29 @@ pub fn search<S: Indexed<K, T>, K, T: Eq, P>(self: S, p: P) -> ?K:
 /// example: `"banana".rsearch("an") == Some(3)`
 /// example: `"banana".rsearch('a') == Some(5)`
 /// example: `"ab".rsearch("") == Some(1)`
-pub fn rsearch<S: Indexed<K, T>, K, T: Eq, P>(self: S, p: P) -> ?K:
+pub fn rsearch<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
     var last: ?K = None
-    for k in find_all(self, "" + p): last = Some(k)
+    for k in find_all(self, p.needle()): last = Some(k)
     last
+
+/// What `search` and `rsearch` look for in a sequence of `T`: a `Str` or one `Char` in text, a
+/// `List<T>` in any sequence.
+pub trait Needle<T>:
+    /// The elements a match must equal, in order.
+    ///
+    /// cost: \(O(\lvert p \rvert)\)
+    /// traps: never
+    /// example: `'a'.needle() == ['a'] and "ab".needle() == ['a', 'b']`
+    fn needle(self) -> List<T>
+
+impl Needle<Char> for Char:
+    fn needle(self) -> List<Char> = [self]
+
+impl Needle<Char> for Str:
+    fn needle(self) -> List<Char> = [c for c in self]
+
+impl<T> Needle<T> for List<T>:
+    fn needle(self) -> List<T> = self
 
 /// The lowercase letter of an ASCII capital; any other character is returned as it is.
 ///
@@ -475,7 +494,7 @@ pub fn common_suffix_len<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(se
 /// example: `period("abcabca") == 3`
 /// example: `period("aaaa") == 1`
 /// example: `period("abc") == 3`
-pub fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int = if s.is_empty: 0 else: s.len - failure_lengths(s).last
+pub fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int = if s.is_empty: 0 else: s.len - failure_lengths(s).last!
 
 /// True when `s` reads the same forwards and backwards. Works on any `Indexed` sequence.
 ///
@@ -826,10 +845,11 @@ pub struct Palindromes(pub odd: List<Len>, even: List<Len>, first: Int = 0):
     /// sequence the radii were computed for, so a slice is asked in its own keys (R04b.5.6).
     ///
     /// cost: \(O(1)\)
+    /// empty: `manacher("").longest_at(0) == 0` (traps R0401)
     /// traps: when `i` is not one of the sequence's keys
     /// example: `manacher("abacaba").longest_at(3) == 7`
     /// example: `manacher("xaba"[1..]).longest_at(2) == 3`
-    pub fn longest_at<K>(self, i: K) -> Int:
+    pub fn longest_at<K: Domain>(self, i: K) -> Int:
         let j = i.ord - first
         assert 0 <= j < odd.len, "`longest_at(i)` needs `i` to be one of the sequence's keys"
         2 * odd[j] - 1
@@ -848,6 +868,7 @@ pub struct Palindromes(pub odd: List<Len>, even: List<Len>, first: Int = 0):
     /// form a palindrome: `p.is_palindrome(l..r) == is_palindrome(s[l..r])`.
     ///
     /// cost: \(O(1)\)
+    /// empty: `manacher("ab").is_palindrome(1..1) == is_palindrome("")`
     /// traps: when `r` reaches outside `0..=self.len`
     /// example: `let p = manacher("abacaba"); p.is_palindrome(0..3) and not p.is_palindrome(1..4)`
     pub fn is_palindrome<D: Domain>(self, r: Range<D>) -> Bool:
@@ -1145,9 +1166,10 @@ pub struct SuffixArray<T: Ord>:
     ///
     /// cost: \(O(1)\), lent
     /// empty: `SuffixArray("a").lcp == []`
+    /// order: by rank `r`, keyed by `r`
     /// traps: never
     /// example: `SuffixArray("banana").lcp == [1, 3, 0, 0, 2]`
-    @get pub fn lcp(self) -> List<Int> = rmq.values
+    @get pub fn lcp(self) -> [Int]Int = rmq.values
 
     /// The length `n` of the sequence the suffix array was built over.
     ///
@@ -1596,9 +1618,10 @@ pub struct RollingHash:
     /// hash was built over a `[D]T`. The same value as `slice`.
     ///
     /// cost: \(O(1)\)
+    /// empty: `RollingHash("ab").get(1..1) == HashVal(0, 0)`
     /// traps: when the range reaches outside the hashed sequence
     /// example: `let h = RollingHash("abab"); h.get(0..2) == h.get(2..=3)`
-    pub fn get<R>(self, r: R) -> HashVal:
+    pub fn get<D: Domain>(self, r: Range<D>) -> HashVal:
         if r.is_empty: return HashVal(0, 0)
         self.slice(r.start.ord, r.end.ord)
 
@@ -1655,12 +1678,12 @@ pub struct RollingHash:
 /// Built in \(O(R \cdot C)\); `rect(rows, cols)` is \(O(1)\) and returns a `HashVal`.
 pub struct Hash2D<R, C>(bases: (Int, Int)):
     stride: Int
-    pre1: List<Int>
-    pre2: List<Int>
-    pow_r1: List<Int>
-    pow_c1: List<Int>
-    pow_r2: List<Int>
-    pow_c2: List<Int>
+    pre1: List<0..=RH_M2>
+    pre2: List<0..=RH_M2>
+    pow_r1: List<0..=RH_M2>
+    pow_c1: List<0..=RH_M2>
+    pow_r2: List<0..=RH_M2>
+    pow_c2: List<0..=RH_M2>
 
     /// A 2D polynomial prefix hash of the grid whose cell `(r, c)` has the token `code(r, c)`,
     /// for every `r` in `R` and `c` in `C`; call it as `Hash2D<R, C>(code)`.
@@ -1827,9 +1850,10 @@ pub struct RollingHash61:
     /// built over a `[D]T`); an empty range hashes to `Hash61(0)`.
     ///
     /// cost: \(O(1)\)
+    /// empty: `RollingHash61("ab").get(1..1) == Hash61(U64(0))`
     /// traps: when the range reaches outside the hashed sequence
     /// example: `let h = RollingHash61("abab"); h.get(0..2) == h.get(2..=3)`
-    pub fn get<R>(self, r: R) -> Hash61:
+    pub fn get<D: Domain>(self, r: Range<D>) -> Hash61:
         if r.is_empty: return Hash61(U64(0))
         self.slice61(r.start.ord, r.end.ord)
 
@@ -2289,7 +2313,7 @@ pub struct SuffixAutomaton<A>:
     /// example: `SuffixAutomaton<Char>.of("abb").occ_counts() == [3, 1, 1, 1, 2]`
     pub fn occ_counts(self) -> List<Int>:
         let order = self.topo_order()
-        var occ = prefix.clone()
+        var occ = [Int(c) for c in prefix]
         unchecked:
             for i in (1..order.len).rev:
                 let v = order[i]
@@ -2822,7 +2846,7 @@ pub struct Trie<A>:
                 let child = next[top.node * alpha + c]
                 if child == -1: continue
                 var w = top.word
-                w.push(A.try_at(c)!)
+                w.push(A.nth(c))
                 stack.push((node: child, word: w))
 
     /// The child of `node` along `a`, or `None` when it was never created.
@@ -2968,7 +2992,7 @@ pub struct Trie<A>:
                 let child = next[node * alpha + c]
                 if child == -1: continue
                 if left < pass[child]:
-                    word.push(A.try_at(c)!)
+                    word.push(A.nth(c))
                     node = child
                     break
                 left -= pass[child]
@@ -3204,7 +3228,7 @@ pub struct AhoCorasick<A>:
     /// ties: `AhoCorasick<Char>(["ab", "bb", "ba"]).fail_order() == [0, 1, 3, 2, 5, 4]`
     /// traps: never
     /// example: `AhoCorasick<Char>(["a", "ab", "b"]).fail_order() == [0, 1, 3, 2]`
-    pub fn fail_order(self) -> List<Int> = order.collect()
+    pub fn fail_order(self) -> List<Int> = [Int(s) for s in order]
 
     /// The nearest state strictly up the failure links of `state` at which a pattern ends, or
     /// `None` when there is None.
@@ -3763,7 +3787,7 @@ fn trie_add_remove_and_prefix_counts():
                 assert t.ends_at(node) >= 1 and t.pass_at(node) >= 1
                 words.push(w)
             else:
-                let i = words.find(w)
+                let i = (0..words.len).find(j => words[j] == w)
                 assert t.remove(w) == (i != None)
                 if i != None: words = [words[j] for j in 0..words.len if j != i!]
             let q = [A(rand(0, 2)) for _ in 0..rand(0, 3)]
@@ -3775,7 +3799,7 @@ fn trie_add_remove_and_prefix_counts():
 @test
 fn aho_corasick_steps_letters_no_pattern_uses_to_the_root():
     domain L = 'a'..='z'
-    let ac = AhoCorasick<L>(["ab", "b", "b"].map(w => [L(c) for c in w]))
+    let ac = AhoCorasick<L>([[L(c) for c in w] for w in ["ab", "b", "b"]])
     assert ac.len == 4 and ac.step(1, L('z')) == 0 and ac.step(1, L('b')) == 2
     assert ac.words_at(2) == [0, 1, 2] and ac.counts([L(c) for c in "abzb"]) == [1, 2, 2]
     assert [m.at for m in ac.find_all([L(c) for c in "zabz"])] == [1, 2, 2]
@@ -3851,7 +3875,7 @@ fn lyndon_runs_matches_brute():
         var out = List<(l: Int, r: Int, period: Int)>()
         for l in 0..n:
             for r in l + 2..=n:
-                let min_p = first(p for p in 1..=(r - l) / 2 if (l..r - p).all(i => s[i] == s[i + p])) ?? 0
+                let min_p = [p for p in 1..=(r - l) / 2 if (l..r - p).all(i => s[i] == s[i + p])].first ?? 0
                 if min_p == 0: continue
                 if l > 0 and s[l - 1] == s[l - 1 + min_p]: continue
                 if r < n and s[r] == s[r - min_p]: continue
@@ -3884,18 +3908,18 @@ fn sequence_generality_parity_across_list_array_and_views():
     let pview = padded[1..4]
 
     // KMP / Z / structural helpers over List<Int>, [D]Int, ListView<Int>, Str, StrView
-    assert prefix_function(arr).collect() == prefix_function(xs)
+    assert prefix_function(arr).collect() == prefix_function(xs).collect()
     assert prefix_function(view) == prefix_function(xs)
-    assert z_function(arr).collect() == z_function(xs)
+    assert z_function(arr).collect() == z_function(xs).collect()
     assert z_function(view) == z_function(xs)
     assert find_all(arr, parr).collect() == [P(1), P(5)]
     assert find_all(view, pview).collect() == [1, 5]
-    assert prefix_matches(arr, parr).collect() == prefix_matches(xs, pat)
+    assert prefix_matches(arr, parr).collect() == prefix_matches(xs, pat).collect()
     assert prefix_matches(view, pview) == prefix_matches(xs, pat)
     assert period(arr) == period(xs)
     assert period(view) == period(xs)
-    assert borders(arr) == borders(xs)
-    assert borders(view) == borders(xs)
+    assert borders(arr).collect() == borders(xs).collect()
+    assert borders(view).collect() == borders(xs).collect()
     assert overlap(arr, [2, 1, 7]) == overlap(xs, [2, 1, 7])
     assert common_prefix_len(arr, view) == 7
     assert common_suffix_len(arr, view) == 7
@@ -3904,21 +3928,21 @@ fn sequence_generality_parity_across_list_array_and_views():
     let bases = (131, 137)
     let hl = RollingHash(xs, bases:)
     let ha = RollingHash(arr, bases:)
-    let hv = RollingHash(copy(view), bases:)
+    let hv = RollingHash(view.to_list(), bases:)
     assert ha.all == hl.all and hv.all == hl.all
     assert ha.get(P(2)..P(6)) == hl.get(1..5) and hv.get(1..5) == hl.get(1..5)
-    let hs = RollingHash(copy("xabacabay"[1..8]), bases:)
+    let hs = RollingHash("xabacabay"[1..8].to_list(), bases:)
     assert hs.all == RollingHash("abacaba", bases:).all
 
     // Suffix array / LCP / SuffixArray.matches over List<Int>, [D]Int, ListView<Int>, Str, StrView
     let sa_l = SuffixArray(xs).sa
     assert SuffixArray(arr).sa == sa_l
-    assert SuffixArray(copy(view)).sa == sa_l
+    assert SuffixArray(view.to_list()).sa == sa_l
     assert SuffixArray(arr).lcp == SuffixArray(xs).lcp
-    assert SuffixArray(copy(view)).lcp == SuffixArray(xs).lcp
+    assert SuffixArray(view.to_list()).lcp == SuffixArray(xs).lcp
     let sa_s = SuffixArray("abacaba").sa
-    assert SuffixArray(copy("xabacabay"[1..8])).sa == sa_s
-    assert SuffixArray(copy("xabacabay"[1..8])).lcp == SuffixArray("abacaba").lcp
+    assert SuffixArray("xabacabay"[1..8].to_list()).sa == sa_s
+    assert SuffixArray("xabacabay"[1..8].to_list()).lcp == SuffixArray("abacaba").lcp
     let sa_obj = SuffixArray.new(xs)
     assert sa_obj.rank_range(parr) == sa_obj.rank_range(pat)
     assert sa_obj.count(pview) == 2
@@ -4040,7 +4064,7 @@ pub fn _find_str(s: Str, pat: Str, rev: Bool) -> ?Int:
 @test
 fn palindromes_and_suffix_array_walk_and_show():
     let p = manacher("abba")
-    assert [r.odd for (_, r) in p.items] == p.odd and "{p}" == "1/0 1/0 1/2 1/0"
+    assert [r.odd for (_, r) in p.items] == [Int(o) for o in p.odd] and "{p}" == "1/0 1/0 1/2 1/0"
     let sa = SuffixArray.new("banana")
     assert sa.each().collect() == sa.sa and "{sa}" == "5 3 1 0 4 2"
 

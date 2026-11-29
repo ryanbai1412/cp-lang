@@ -5497,3 +5497,19 @@ fn value<K, L: LineAt<K>>(l: L, x: Int) -> K = l.at(x)
 print(value(Line(2, 3), 4), value(Line(-1, 0), 1))
 """
 out = "11 -1"
+
+[case."Needle/Str/needle"]
+code = """
+use std.strings.{Needle}
+fn elems<T, P: Needle<T>>(p: P) -> List<T> = p.needle()
+print(elems("ab").len, yes(elems("ab") == ['a', 'b']), "banana".rsearch("an")!)
+"""
+out = "2 YES 3"
+
+[case."Needle/List/needle"]
+code = """
+use std.strings.{Needle}
+fn elems<T, P: Needle<T>>(p: P) -> List<T> = p.needle()
+print(elems([3, 1]).len, yes(elems([3, 1]) == [3, 1]), [5, 3, 1, 3, 1].search([3, 1])!, [5, 3, 1, 3, 1].rsearch([3, 1])!)
+"""
+out = "2 YES 1 3"
