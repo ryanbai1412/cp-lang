@@ -311,7 +311,7 @@ pub struct SortedBag<K: Ord>:
     /// example: `var b = SortedBag.of([1, 3, 3, 5, 7]); b.drain_range(3..6).collect() == [3, 3, 5] and b.to_list() == [1, 7]`
     pub fn drain_range(mut self, r: Range<K>) -> yields K:
         if r.is_empty: return
-        while let x = self.range_first(Some(r.l), Some(r.r), false):
+        while let x = self.range_first(r.start.r, r.end.l, true):
             let _ = self.remove(x)
             yield x
 
@@ -361,7 +361,7 @@ pub struct SortedBag<K: Ord>:
     /// traps: never
     /// example: `SortedBag.of([1, 3, 3, 7]).range(2..=7).len == 3`
     pub fn range(self, r: Range<K>) -> lends SortedRange<K> =
-        SortedRange(self, Some(r.l), Some(r.r), false)
+        SortedRange(self, r.start.r, r.end.l, true)
 
     fn range_first(self, lo: ?K, hi: ?K, hi_inc: Bool) -> ?K:
         let s = if let a = lo: self.ge(a, true) else: self.edge(false)
