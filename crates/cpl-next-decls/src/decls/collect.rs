@@ -1106,7 +1106,7 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
         let mut missed = Vec::new();
         // Only a program gets the prelude (R11.3.1). A library module a program slices misses
         // what the program does not reach; the program's own modules are built whole.
-        let program = d.of_program(ModId(mi));
+        let program = d.of_program(ModId(mi)); // entry rule (R11.3.1)
         let e = (first && building[mi] && program).then_some(&mut missed);
         let mut ambiguous = HashSet::new();
         let v = view(sc, mi, program, e, &mut ambiguous);
