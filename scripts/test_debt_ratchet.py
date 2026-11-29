@@ -2037,6 +2037,10 @@ class DebtRatchetTest(unittest.TestCase):
                 "handbook/domains/x.md:6 no such check scripts/gone.py: c",
             ])
 
+    def test_a_regressed_case_admits_each_of_its_facade_rows(self) -> None:
+        ids = {"a.cp\tdiagnostics(Program)", "a.cp\tdiagnostics(Typed)", "b.cp\t*", "c.cp"}
+        self.assertEqual(dr.unadmitted(ids, {"a.cp", "c.cp"}), {"b.cp\t*"})
+
     def test_a_recount_row_moves_a_ceiling_only_with_its_measurement(self) -> None:
         rows = ('[[ceiling]]\ncounter = "next_cpp_glue_lines"\nbranch = "main"\ncount = 68\nwhy = "w"\n'
                 'signed_at = 2026-11-28T15:18:00-08:00\n'

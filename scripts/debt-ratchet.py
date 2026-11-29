@@ -2964,6 +2964,12 @@ def regressed_named(root: Path, ref: str) -> set[str]:
     return named
 
 
+def unadmitted(ids: set[str], admitted: set[str]) -> set[str]:
+    """`ids` whose case no `Regressed:` names. An id may add a column after its case (a facade
+    row is `case<TAB>layer`), and naming the case admits each of its rows."""
+    return {i for i in ids if i.split("\t", 1)[0] not in admitted}
+
+
 def set_swaps(root: Path, ref: str) -> list[str]:
     """Case ids new to a bad set (`next_wrong`, `next_masked`, `next_wrong_accepts`) that `ref`
     had in a better one: a count holds when one case is fixed and another breaks, so each set is
@@ -7062,7 +7068,7 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
     # and the tree now answers wrong (an exposure, `unhidden_wrong`) is named there too.
     admitted = regressed_named(root, ref)
     raised += [(k, k) for k in ID_SETS
-               if k in old and set(baseline.get(k, [])) - set(old[k]) - set(mine.get(k, [])) - admitted]
+               if k in old and unadmitted(set(baseline.get(k, [])) - set(old[k]) - set(mine.get(k, [])), admitted)]
     # A new case the new pipeline cannot run yet is a case added, not a
     # case broken (`passing.txt` and `next_wrong` hold those), so each admits one.
     added = len([l for l in _git(root, "diff", "--name-only", "--diff-filter=A", ref, "--", "spec/conformance",
