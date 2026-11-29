@@ -19,10 +19,10 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 1 | Spec conformance | unmeasured | `next_not_passing` 1,538 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
+| 1 | Spec conformance | unmeasured | `next_not_passing` 1,447 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
-| 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 17 → 0 |
+| 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 16 → 0 |
 | 5 | Checker totality | measured | `silent_unknowns` 16,024 → 0, `ir_reinfer` 12 → 0, `next_lowered` 0 → 0 |
 | 6 | Ownership soundness | unmeasured | no number yet for: ownership cases wrong in either direction, written and generated |
 
@@ -30,7 +30,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 7 | Engine agreement | unmeasured | `next_wrong` 1,078 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
+| 7 | Engine agreement | unmeasured | `next_wrong` 1,029 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
 | 8 | Sanitized C++ | unmeasured | no number yet for: accepted cases whose C++ is not sanitizer-clean and warning-free on GCC and Clang |
 | 9 | IR stage contracts | unmeasured | no number yet for: cases a stage verifier rejects |
 | 10 | Traps | unmeasured | no number yet for: trap code by operation cells that differ between engines |
@@ -91,7 +91,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_doc_examples_failing` | 754 |
 | `next_engine_op_variants` | 40 |
 | `next_entry_rules` | 4 |
-| `next_error_truncations` | 9 |
+| `next_error_truncations` | 8 |
 | `next_error_typed` | 5 |
 | `next_facade_split` | 34 |
 | `next_handoff_side_fields` | 9 |
@@ -99,30 +99,30 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_hidden_const_evaluators` | 2 |
 | `next_impl_solvers` | 1 |
 | `next_iteration_caps` | 1 |
-| `next_late_rejects` | 48 |
+| `next_late_rejects` | 32 |
 | `next_library_gates` | 8 |
 | `next_link_checker_reads` | 1 |
 | `next_masked` | 55 |
 | `next_name_compares` | 17 |
-| `next_not_passing` | 1,538 |
+| `next_not_passing` | 1,447 |
 | `next_old_parser_accepts` | 1 |
 | `next_per_instance_checks` | 1 |
 | `next_refusal_kinds` | 59 |
-| `next_refused` | 406 |
+| `next_refused` | 364 |
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
 | `next_split` | 2 |
-| `next_std_eager_errors` | 251 |
+| `next_std_eager_errors` | 189 |
 | `next_std_quiet_errors` | 29 |
-| `next_std_unchecked` | 17 |
+| `next_std_unchecked` | 16 |
 | `next_std_whole_inputs` | 4 |
 | `next_string_keyed_maps` | 74 |
-| `next_unbuilt_refusals` | 85 |
+| `next_unbuilt_refusals` | 40 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
 | `next_whole_program_inputs` | 120 |
-| `next_wrong` | 1,078 |
+| `next_wrong` | 1,029 |
 | `next_wrong_accepts` | 1 |
 | `next_wrong_outputs` | 35 |
 
