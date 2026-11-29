@@ -663,6 +663,23 @@ fn a_name_assigned_before_it_is_declared_is_one_error() {
     assert_eq!(ds, ["check: program:1:1: E0201: `x` is assigned before it is declared\n  = help: a name is declared where it first gets a value: `let x = ...`"]);
 }
 
+/// A spelling from another language gets the habit table's help, as old gives it.
+#[test]
+fn a_foreign_name_gets_its_habit_help() {
+    use cpl_diag::habits::{help, Kind};
+    for (src, name, kind) in [
+        ("print(stoi(\"3\"))\n", "stoi", Kind::Call),
+        ("print(True)\n", "True", Kind::Value),
+    ] {
+        let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+        let want = format!(
+            "no `{name}` in scope\n  = help: {}",
+            help(kind, name).unwrap()
+        );
+        assert!(ds.len() == 1 && ds[0].ends_with(&want), "{src}: {ds:?}");
+    }
+}
+
 /// `None` beside an operand that is the error is the error, and so is the comparison.
 #[test]
 fn none_beside_an_error_says_nothing_more() {

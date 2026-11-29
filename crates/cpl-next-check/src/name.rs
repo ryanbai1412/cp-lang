@@ -131,6 +131,15 @@ impl Cx<'_> {
                 });
             } else if let Some(fix) = self.import_fix(n, span) {
                 msg.fixes.push(fix);
+            } else if let Some((help, fix)) = habit(n) {
+                msg.help = Some(help);
+                msg.fixes.extend(
+                    fix.filter(|f| !f.is_empty())
+                        .map(|f| cpl_next_ir::msg::Fix {
+                            title: format!("change to `{f}`"),
+                            edits: vec![(self.b.item.at(span), f.to_string())],
+                        }),
+                );
             } else if let Some(near) = self.closest_name(n) {
                 msg.help = Some(format!("did you mean `{near}`?"));
                 msg.fixes.push(cpl_next_ir::msg::Fix {
@@ -199,4 +208,17 @@ impl Cx<'_> {
         self.err(span, msg);
         true
     }
+}
+
+/// The help for `n`, a spelling from another language or an older CP Lang, and the one word
+/// that replaces it when there is one.
+fn habit(n: &str) -> Option<(String, Option<&'static str>)> {
+    use cpl_diag::habits::{find, Kind};
+    if let Some(fix) = cpl_next_syntax::removed_keyword(n) {
+        return Some((format!("`{n}` was removed in CP Lang 0.2.2: {fix}"), None));
+    }
+    if let Some(h) = find(Kind::Call, n) {
+        return Some((h.help.to_string(), None));
+    }
+    find(Kind::Value, n).map(|h| (h.help.to_string(), Some(h.fix)))
 }
