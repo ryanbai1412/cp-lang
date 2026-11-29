@@ -23,6 +23,9 @@ pub(super) fn push_heads(
     heads.push((param, j, tr, k));
 }
 
+/// Bounds as `(parameter, trait)` pairs.
+type Bounds = Vec<(usize, TraitRef)>;
+
 /// Bound `r` of parameter `i`, the `key`th of its bound: its left-out arguments the parameters
 /// [`hidden_params`] gave them, then its defaults, pushed to `out`; what its trait says of its
 /// associated types, which holds of the parameters naming them, goes to `implied`. An alias is pushed as its
@@ -34,7 +37,7 @@ pub(super) fn bound_ref(
     i: usize,
     key: (Sym, usize),
     hidden: &Hidden,
-    (out, implied): (&mut Vec<(usize, TraitRef)>, &mut Vec<(usize, TraitRef)>),
+    (out, implied): (&mut Bounds, &mut Bounds),
 ) -> usize {
     if d.traits[r.tr.0].alias {
         // An alias is its supertraits, then each `where` as a bound on the associated type it
