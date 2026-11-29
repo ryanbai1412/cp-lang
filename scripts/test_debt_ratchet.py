@@ -443,6 +443,27 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next-link/src/lib.rs:1: const LIMIT",
             ])
 
+    def test_next_hash_order_reads_counts_walks_in_the_hashers_order(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-link/src/lib.rs", "\n".join([
+                "struct L { seen: HashMap<u32, u32>, list: Vec<u32> }",
+                "fn f(l: &L) {",
+                "    for (k, v) in &l.seen {",                              # 3 counted
+                "    }",
+                "    let n = l.seen.values().sum::<u32>();",
+                "    let mut ks: Vec<u32> = l.seen.keys().copied().collect();",
+                "    ks.sort();",
+                "    let s: HashSet<u32> = l.seen.keys().copied().collect();",
+                "    let out: Vec<u32> = l.seen.values().copied().collect();",  # 9 counted
+                "    for x in &l.list {}",
+                "}",
+            ]) + "\n")
+            self.assertEqual(dr.next_hash_order_reads(root), [
+                "crates/cpl-next-link/src/lib.rs:3",
+                "crates/cpl-next-link/src/lib.rs:9",
+            ])
+
     def test_next_fnid_in_answers_counts_ids_numbered_by_program_order(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

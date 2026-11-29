@@ -3571,5 +3571,6 @@
   "next_driver_relay_fields": 12,
   "next_retained_check_tables": 10,
   "next_phase1_leftovers": 44,
-  "next_fnid_in_answers": 3
+  "next_fnid_in_answers": 3,
+  "next_hash_order_reads": 58
 }

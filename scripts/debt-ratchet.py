@@ -5224,6 +5224,44 @@ def next_retained_check_tables(root: Path) -> list[str]:
             if holds_cx(ty) or (ty in cx and copies[st] >= 3)]
 
 
+# A name a file declares with a hashed collection's type, or binds to a new one.
+HASHED_DECL_RE = re.compile(r"\b(\w+)\s*:\s*(?:std::collections::)?Hash(?:Map|Set)<"
+                            r"|\blet\s+(?:mut\s+)?(\w+)\s*=\s*(?:std::collections::)?Hash(?:Map|Set)::")
+# What reads a collection's order away: a sum, a count, a test of every or any member, a max or
+# min, a collect into another hashed or sorted collection, or a sort of what it made.
+ORDER_FREE_RE = re.compile(r"\.(?:sum|count|any|all|max|min|max_by_key|min_by_key|len|is_empty)\b"
+                           r"|collect::<\s*(?:std::collections::)?(?:Hash|BTree)|\.sort\w*\(|\bsorted\b"
+                           r"|\blet\s+(?:mut\s+)?\w+\s*:\s*(?:std::collections::)?(?:Hash|BTree)(?:Map|Set)<")
+
+
+def next_hash_order_reads(root: Path) -> list[str]:
+    """Each place new-pipeline code walks a `HashMap` or `HashSet` in its order, which is the
+    hasher's and so may differ between builds (structure.md S9): a `for` over one, or its
+    `iter`, `keys`, `values`, `into_iter` or `drain`, unless the same statement or the next one
+    reads the order away (a sum, a count, `any`, a max, a collect into a hashed or sorted
+    collection, a sort). Names are a file's own declarations, so a walk over a collection that
+    another file declares isn't seen. Target 0: walk a `BTreeMap`, or sort first."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        lines = [l.split("//")[0] for l in _lines(p)]
+        names = {m.group(1) or m.group(2) for l in lines for m in HASHED_DECL_RE.finditer(l)}
+        if not names:
+            continue
+        walk = re.compile(rf"(?<![\w])(?:self\.)?(?:\w+\.)*({'|'.join(sorted(names))})"
+                          rf"\.(?:iter|iter_mut|keys|values|values_mut|into_iter|drain)\(\)"
+                          rf"|\bfor\b.*\bin\s+&?(?:mut\s+)?(?:self\.)?(?:\w+\.)*({'|'.join(sorted(names))})\s*\{{")
+        for i, l in enumerate(lines):
+            if not walk.search(l):
+                continue
+            end = next((k for k in range(i, len(lines)) if lines[k].rstrip().endswith((";", "{"))), i)
+            # A loop reads its own head; a `let` the statement after it too (collect, then sort).
+            if not lines[end].rstrip().endswith("{"):
+                end = next((k for k in range(end + 1, len(lines)) if lines[k].rstrip().endswith((";", "{"))), end)
+            if not ORDER_FREE_RE.search(" ".join(lines[i:end + 1])):
+                out.append(f"{_rel(root, p)}:{i + 1}")
+    return out
+
+
 NEXT_ORDERED_ID_RE = re.compile(r"\bTopValueId\(pub usize\)|\bGlobal\(usize\b|\bModId\b|\bnext_copy\b")
 
 
@@ -6451,7 +6489,7 @@ NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_ac
                       "next_whole_program_inputs", "next_const_evaluators", "next_library_gates",
                       "next_ownership_outside_own", "next_hidden_generic_copies",
                       "next_driver_relay_fields", "next_retained_check_tables",
-                      "next_phase1_leftovers", "next_fnid_in_answers"})
+                      "next_phase1_leftovers", "next_fnid_in_answers", "next_hash_order_reads"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6645,6 +6683,7 @@ COUNTERS = {
     "next_check_owned_decisions": ("`TK::Owned` the new checker builds, deciding a move or copy that is ownership's (Core, owner H; target 0)", next_check_owned_decisions, True),
     "next_retained_check_state": ("fields of the checker's context a query object holds past finish(), keeping a finished program's check state alive (Core, owner C; target 0)", next_retained_check_state, True),
     "next_retained_check_tables": ("checker struct fields besides Cx's own holding a whole check: a Cx, or a copy of one of its tables (Core; structure.md S2; target 0)", next_retained_check_tables, True),
+    "next_hash_order_reads": ("walks of a HashMap or HashSet in the hasher's order with nothing reading the order away (Core; structure.md S9; target 0)", next_hash_order_reads, True),
     "next_fnid_in_answers": ("ids in the IR's types numbered by a place in a program-wide sequence: a top-level value's index, a global's slot, a ModId, a copy counter (Core; structure.md S1; target 0)", next_fnid_in_answers, True),
     "next_phase1_leftovers": ("definitions structure.md's Delete lines remove still in the new pipeline, by qualified place (Core; structure.md S11; target 0)", next_phase1_leftovers, True),
     "next_driver_relay_fields": ("fields of link's `Inputs` the driver fills from check's verdicts with no lower in between (Core; structure.md S4; target 0)", next_driver_relay_fields, True),
