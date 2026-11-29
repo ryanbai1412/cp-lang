@@ -44,15 +44,21 @@ title="main CI stalled"
 open=$(gh issue list -R "$repo" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // ""')
 if [ ${#problems[@]} -eq 0 ]; then
     echo "watchdog: ok (last finished run ${ci_age}s ago, edge ${edge_age}s old, site current)"
-    [ -z "$open" ] || gh issue close -R "$repo" "$open" -c "Recovered: a main run finished ${ci_age}s ago and edge is ${edge_age}s old."
+    if [ -n "$open" ]; then
+        gh issue edit -R "$repo" "$open" --body "Recovered $(date -u +%FT%TZ): a main run finished ${ci_age}s ago and edge is ${edge_age}s old."
+        gh issue close -R "$repo" "$open"
+    fi
     exit 0
 fi
-body=$(printf -- '- %s\n' "${problems[@]}")
+# The issue's body is its one status, rewritten each run: a comment a run appended
+# every 15 min hit GitHub's 2,500-comment cap, and then the watchdog could report
+# nothing (coordinator 09:05 11-29).
+body="$(printf -- '- %s\n' "${problems[@]}")
+
+Updated $(date -u +%FT%TZ). See handbook/process/landing-and-ci.md#when-main-goes-red."
 printf 'watchdog: %s\n' "${problems[@]}"
 if [ -n "$open" ]; then
-    gh issue comment -R "$repo" "$open" -b "$body"
+    gh issue edit -R "$repo" "$open" --body "$body"
 else
-    gh issue create -R "$repo" -t "$title" -b "$body
-
-See handbook/process/landing-and-ci.md#when-main-goes-red."
+    gh issue create -R "$repo" -t "$title" -b "$body"
 fi

@@ -316,9 +316,17 @@ class WatchdogTest(unittest.TestCase):
         self.assertTrue(any("issue create" in c for c in self.watch(deployable=True)))
         self.assertIn("site-deployable.sh failed", (self.ci / "calls").read_text())
 
+    def test_a_problem_rewrites_the_open_issues_status_and_appends_no_comment(self):
+        (self.ci / "open").write_text("12\n")
+        calls = self.watch(shipped=150)
+        self.assertTrue(any(c.startswith("issue edit") and "edge was last published" in c for c in calls), calls)
+        self.assertFalse(any(c.startswith("issue comment") for c in calls), calls)
+
     def test_recovery_closes_the_open_issue(self):
         (self.ci / "open").write_text("12\n")
-        self.assertTrue(any(c.startswith("issue close") for c in self.watch()))
+        calls = self.watch()
+        self.assertTrue(any(c.startswith("issue close") for c in calls))
+        self.assertFalse(any(c.startswith("issue comment") for c in calls), calls)
 
 
 if __name__ == "__main__":
