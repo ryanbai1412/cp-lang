@@ -1014,7 +1014,6 @@ std-seq/every-view-keeps-the-traits-it-wraps.cp	wrong-reject	check: std.seq:1730
 std-seq/flat-map-keeps-closure-element.cp	wrong-reject	check: std.seq:323:5: E0302: this cannot be walked with `for`
 std-seq/inverse-empty.cp	wrong-reject	check: program:3:7: E0203: `List<Int>` has no member `inverse`
 std-seq/inverse-not-bijection-traps.cp	wrong-reject	check: program:2:7: E0203: `List<Int>` has no member `inverse`
-std-seq/inversions-combinations-cycle.cp	wrong-reject	check: std.seq:2860:16: E0201: unknown name `HashMap`
 std-seq/keyed-by-answers-with-the-key.cp	wrong-reject	link: std.seq:2247:9: E0203: `S` has no `iter`
 std-seq/lis-and-cartesian-tree-match-brute.cp	wrong-reject	check: program:9:1: E0606: `Optional<T3>` does not implement `Show`
 std-seq/list-methods-that-build-lists-lend-nothing.cp	wrong-reject	own: program:7:1: E0602: `xs` is written here while `a`, which borrows it, is still used

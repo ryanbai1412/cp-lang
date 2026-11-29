@@ -2393,6 +2393,7 @@ std-seq/insert-at-len-appends.cp
 std-seq/insert-into-empty.cp
 std-seq/insert-past-len-traps.cp
 std-seq/insert-remove-front-middle-end.cp
+std-seq/inversions-combinations-cycle.cp
 std-seq/is-sorted-by-is-the-std-body.cp
 std-seq/is-sorted-edges.cp
 std-seq/items-last-is-a-pair.cp
