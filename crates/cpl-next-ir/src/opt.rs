@@ -241,6 +241,7 @@ mod tests {
             locals: vec![CTy::Int],
             names: vec![],
             vars: vec![],
+            temps: vec![],
             views: vec![],
             drops: vec![],
             body,

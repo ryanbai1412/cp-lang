@@ -323,6 +323,9 @@ pub struct Local {
     pub let_at: Option<cpl_next_ir::ids::SourceId>,
     /// Made by the checker, not named by the program: no suggestion or fix names it.
     pub synthetic: bool,
+    /// Storage no binding of the program names (a checker's slot or temporary, a `_`
+    /// parameter): ownership treats it as a temporary.
+    pub temp: bool,
 }
 /// Trait `tr`'s impls the program keeps, in decls.
 fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a ImplDecl> + 'a {
@@ -340,6 +343,7 @@ fn top_global(syms: &Syms, t: &cpl_next_decls::decls::TopValue) -> Local {
         fixed: false,
         let_at: None,
         synthetic: false,
+        temp: false,
     }
 }
 /// A body's names for its result's fresh domains while it is zonked: a domain returned as the
@@ -1009,6 +1013,7 @@ impl<'a> Checker<'a> {
                 fixed: false,
                 let_at: None,
                 synthetic: true,
+                temp: true,
             });
             VarRef::Global(cx.globals.len() - 1)
         };
@@ -1275,8 +1280,11 @@ impl<'a> Checker<'a> {
             cx.b.item = at.item.clone();
             main_out.push(TStmt::Item(at.item.clone()));
             let span = cx.at(&e);
-            let name = const_name(&item, &e).unwrap_or_else(|| HELD.to_string());
-            cx.let_name(&name, &e, span, &mut main_out);
+            let name = const_name(&item, &e);
+            let var = cx.let_name(name.as_deref().unwrap_or(HELD), &e, span, &mut main_out);
+            if let (None, VarRef::Global(g)) = (&name, var) {
+                cx.globals[g].temp = true;
+            }
         }
         if let Some(r) = &root {
             entry::call_root(&mut cx, r, &mut main_out);
@@ -1863,7 +1871,10 @@ impl<'a> Cx<'a> {
         };
         for p in &f.params {
             let ty = self.fresh_sets(&assume(&p.ty));
-            params.push(self.add_local(&p.name, ty));
+            let l = self.add_local(&p.name, ty);
+            // A `_` parameter: decls gives it no name.
+            self.b.locals[l].temp = p.name.is_empty();
+            params.push(l);
         }
         let n = f.n_sets;
         self.b.region =

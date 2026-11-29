@@ -27,9 +27,8 @@ pub(crate) struct Summary {
 pub(crate) struct Walk<'a> {
     pub d: &'a dyn Signatures,
     pub p: &'a Program,
-    /// What a message calls each global.
-    /// Each global's name, and whether it is a `var`.
-    pub globals: &'a [(String, bool)],
+    /// Each global's name, and whether it is a `var` or a temporary.
+    pub globals: &'a [cpl_next_ir::whole::Global],
     pub sums: HashMap<usize, Summary>,
     /// The instance being walked.
     pub cur: usize,
@@ -210,11 +209,10 @@ impl Walk<'_> {
         matches!(t, CTy::Struct(s, ..) if Some(*s) == self.d.role_struct(Role::Recipe))
     }
     fn temp(&self, r: Root) -> bool {
-        let name = match r {
-            Root::Local(l) => self.f().names.get(l),
-            Root::Global(g) => self.globals.get(g).map(|g| &g.0),
-        };
-        name.is_none_or(|n| n.is_empty() || n.starts_with('$'))
+        match r {
+            Root::Local(l) => self.f().temps.get(l).copied().unwrap_or(true),
+            Root::Global(g) => self.globals.get(g).is_none_or(|g| g.temp),
+        }
     }
     /// The place an argument lends: a temp holding a spilled binding stands for that binding.
     fn lent_pl(&self, p: &Place) -> Option<Pl> {
@@ -277,7 +275,7 @@ impl Walk<'_> {
     fn var(&self, r: Root) -> bool {
         match r {
             Root::Local(l) => self.f().vars.get(l).copied().unwrap_or(false),
-            Root::Global(g) => self.globals.get(g).is_some_and(|g| g.1),
+            Root::Global(g) => self.globals.get(g).is_some_and(|g| g.mutable),
         }
     }
     /// Whether a value of `t` can hold a lend: a view, a fn value or a generator value. A `var`
@@ -318,7 +316,7 @@ impl Walk<'_> {
                 Some(n) if !n.is_empty() => format!("`{n}`"),
                 _ => "a local value".into(),
             },
-            Root::Global(g) => match self.globals.get(g).map(|g| &g.0) {
+            Root::Global(g) => match self.globals.get(g).map(|g| &g.name) {
                 Some(n) => format!("`{n}`"),
                 None => "a top-level value".into(),
             },
@@ -1570,7 +1568,7 @@ fn fresh(
 }
 
 /// Ownership of every instance link made: callees first, each summarized for its callers.
-fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
+fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::whole::Global]) -> Owned {
     // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
     // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
     let list = d.sym("[]").and_then(|op| d.literal_trait(op));
@@ -1921,7 +1919,7 @@ pub struct Bound {
 pub fn after(
     d: &dyn Signatures,
     p: &mut Program,
-    globals: &[(String, bool)],
+    globals: &[cpl_next_ir::whole::Global],
     before: crate::Before,
 ) -> Owned {
     use cpl_next_ir::verify::{all, callees, instances, Stage};

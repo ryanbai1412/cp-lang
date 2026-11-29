@@ -44,6 +44,10 @@ pub struct Dom {
 pub struct Global {
     pub name: String,
     pub top: bool,
+    /// Declared with `var`.
+    pub mutable: bool,
+    /// A temporary the compiler made, not a binding the program names.
+    pub temp: bool,
 }
 
 /// The facts of the program as a whole that link reads beside its fns (contract 4).

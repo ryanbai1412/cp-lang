@@ -16,6 +16,7 @@ fn func<T>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
         locals,
         names: vec![],
         vars: vec![],
+        temps: vec![],
         views: vec![],
         drops: vec![],
         body,

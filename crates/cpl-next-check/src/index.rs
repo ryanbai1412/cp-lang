@@ -931,8 +931,14 @@ impl Cx<'_> {
     pub(super) fn temp(&mut self, role: &str, ty: Ty) -> VarRef {
         let v = self.bind(role, ty);
         match v {
-            VarRef::Local(l) => self.b.locals[l].synthetic = true,
-            VarRef::Global(g) => self.globals[g].synthetic = true,
+            VarRef::Local(l) => {
+                self.b.locals[l].synthetic = true;
+                self.b.locals[l].temp = true;
+            }
+            VarRef::Global(g) => {
+                self.globals[g].synthetic = true;
+                self.globals[g].temp = true;
+            }
         }
         v
     }

@@ -200,7 +200,7 @@ impl Placer<'_> {
                         && (self.sites.get(site as usize))
                             .is_some_and(|at| &*at.item.module == PROGRAM); // entry rule (Rtrace.2)
                     match global {
-                        Some(x) if x.top && mine && !x.name.contains('$') => {
+                        Some(x) if x.top && mine && !x.temp => {
                             let kind = EventKind::Write {
                                 global: g as u32,
                                 shown: x.name.as_str().into(),

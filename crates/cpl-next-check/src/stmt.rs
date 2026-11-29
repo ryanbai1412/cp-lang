@@ -26,6 +26,7 @@ impl<'a> Cx<'a> {
             fixed: false,
             let_at: None,
             synthetic: false,
+            temp: false,
         });
         let id = self.b.locals.len() - 1;
         self.scope().insert(name.to_string(), id);
@@ -42,6 +43,7 @@ impl<'a> Cx<'a> {
                 fixed: false,
                 let_at: None,
                 synthetic: false,
+                temp: false,
             };
             // A top-level value (R02.10.3) fills the global made for it, found by item and Sym.
             let sym = self.b.syms.of(self.syms, name);
@@ -69,6 +71,7 @@ impl<'a> Cx<'a> {
                 fixed: false,
                 let_at: None,
                 synthetic: false,
+                temp: false,
             });
             let id = self.globals.len() - 1;
             self.scope().insert(name.to_string(), id);
@@ -88,6 +91,7 @@ impl<'a> Cx<'a> {
             fixed: false,
             let_at: None,
             synthetic: true,
+            temp: true,
         };
         match self.b.decl {
             None => {
@@ -852,13 +856,14 @@ impl<'a> Cx<'a> {
         value: &next::Expr,
         span: Span,
         out: &mut Vec<TStmt>,
-    ) {
+    ) -> VarRef {
         let v = self.expr(value, None);
         let ty = v.ty.clone();
         let var = self.let_bind(name, false, ty, v, span, out);
         if let Some(keys) = super::index::literal_cut(value) {
             self.view_keys.insert(var, keys);
         }
+        var
     }
     /// `let p: T = v`, `var p = v`, `let p = v else: leave` and `var a: T` (R01.6).
     fn let_stmt(&mut self, l: &next::LetStmt, out: &mut Vec<TStmt>) {
@@ -1738,7 +1743,7 @@ impl<'a> Cx<'a> {
         kind: CheckKind,
     ) -> TExpr {
         self.b.scopes.push(HashMap::new());
-        let tmp = self.bind("$ranged", Ty::Int);
+        let tmp = self.temp("$ranged", Ty::Int);
         let var = TExpr {
             kind: TK::Var(tmp),
             ty: Ty::Int,

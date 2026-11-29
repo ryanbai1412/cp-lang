@@ -39,6 +39,8 @@ struct Lw<'a> {
     fn_locals: Vec<Ty>,
     /// The names of the current fn's own bindings, empty at top level.
     tnames: Vec<String>,
+    /// Which of the current fn's own bindings are temporaries (`Local::temp`).
+    ttemps: Vec<bool>,
     /// Which of the current fn's own bindings are `var`s.
     mut_locals: Vec<bool>,
     /// The `var`s among them: a closure writes these through its capture.
@@ -101,6 +103,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         locals: Vec::new(),
         fn_locals: Vec::new(),
         tnames: Vec::new(),
+        ttemps: Vec::new(),
         mut_locals: Vec::new(),
         var_locals: Vec::new(),
         remap: HashMap::new(),
@@ -134,6 +137,13 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
             params: vec![],
             n_captures: 0,
             names: lw.names(&[], true),
+            temps: temps(
+                lw.locals.len(),
+                &[],
+                Some(&lw.remap),
+                &lw.ttemps,
+                &lw.typed.globals,
+            ),
             vars: lw.vars(&[], true),
             locals: std::mem::take(&mut lw.locals),
             body,
@@ -173,6 +183,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         lw.locals = tf.locals.iter().map(|l| l.ty.clone()).collect();
         lw.fn_locals = lw.locals.clone();
         lw.tnames = tf.locals.iter().map(|l| l.name.clone()).collect();
+        lw.ttemps = tf.locals.iter().map(|l| l.temp).collect();
         // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
         lw.mut_locals = tf
             .locals
@@ -221,6 +232,13 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
                 params,
                 n_captures: 0,
                 names: lw.names(&lw.tnames, true),
+                temps: temps(
+                    lw.locals.len(),
+                    &lw.ttemps,
+                    Some(&lw.remap),
+                    &lw.ttemps,
+                    &lw.typed.globals,
+                ),
                 vars: lw.vars(&lw.var_locals, true),
                 locals: std::mem::take(&mut lw.locals),
                 body,
@@ -277,6 +295,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
                 params: (0..locals.len()).map(|l| (l, false)).collect(),
                 n_captures: 0,
                 names: fd.params.iter().map(|p| p.name.clone()).collect(),
+                temps: vec![false; fd.params.len()],
                 vars: fd.params.iter().map(|p| p.mutable).collect(),
                 locals,
                 body: vec![Stmt::Return(Some(call))],
@@ -338,6 +357,8 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
             .map(|g| Global {
                 name: g.name.clone(),
                 top: g.top,
+                mutable: g.mutable,
+                temp: g.temp,
             })
             .collect(),
         ctx_impls: typed.ctx_impls.clone(),
@@ -352,6 +373,32 @@ impl Lw<'_> {
         let (TArg::Value(v) | TArg::Mut(v)) = recv;
         v.ty.clone()
     }
+}
+
+/// Which of the `n` locals of a fn being lowered are temporaries, as `Lw::names` finds their
+/// names: `own` gives the first ones, and through `remap` a local standing for a binding takes
+/// that binding's `Local::temp` (`locals` the fn's, `globals` the program's). Every other local
+/// lowering made is one.
+fn temps(
+    n: usize,
+    own: &[bool],
+    remap: Option<&HashMap<VarRef, usize>>,
+    locals: &[bool],
+    globals: &[Local],
+) -> Vec<bool> {
+    let mut ts: Vec<bool> = (0..n)
+        .map(|l| own.get(l).copied().unwrap_or(true))
+        .collect();
+    for (v, &l) in remap.into_iter().flatten() {
+        let temp = match v {
+            VarRef::Local(i) => locals.get(*i).copied(),
+            VarRef::Global(g) => globals.get(*g).map(|g| g.temp),
+        };
+        if let (Some(temp), Some(slot)) = (temp, ts.get_mut(l)) {
+            *slot = temp;
+        }
+    }
+    ts
 }
 
 fn writes_nothing<T>(s: &Stmt<T>) -> bool {
@@ -1411,6 +1458,7 @@ impl Lw<'_> {
                     params: vec![],
                     n_captures: 0,
                     names: self.names(&[], false),
+                    temps: temps(self.locals.len(), &[], None, &[], &[]),
                     vars: self.vars(&[], false),
                     locals: std::mem::replace(&mut self.locals, outer),
                     body: b,
@@ -1617,6 +1665,13 @@ impl Lw<'_> {
         self.in_main = was_main;
         let names = self.names(&[], true);
         let vars = self.vars(&[], true);
+        let temps = temps(
+            self.locals.len(),
+            &[],
+            Some(&self.remap),
+            &self.ttemps,
+            &self.typed.globals,
+        );
         let locals = std::mem::replace(&mut self.locals, outer_locals);
         self.by_addr = outer_by_addr;
         self.remap = saved_remap;
@@ -1635,6 +1690,7 @@ impl Lw<'_> {
             params: fparams,
             n_captures: caps.len(),
             names,
+            temps,
             vars,
             locals,
             body: stmts,

@@ -236,16 +236,16 @@ pub struct Before {
 /// Ownership before link (contract 4): marks what the generic fns lend (`lent`), since link
 /// keys an instance by those marks, and checks the `@cache` rule and that every path through a
 /// lender lends (R05.6.3) on the bodies as written.
-/// `globals` names each top-level binding and whether it is a `var`.
+/// `globals` is each global's lowered row: its name, and whether it is a `var` or a temporary.
 pub fn before(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     tys: &mut [Ty],
-    globals: &[(String, bool)],
+    globals: &[cpl_next_ir::whole::Global],
     fields: &HashMap<cpl_next_ir::ids::ItemId, cpl_next_ir::whole::ItemChecked>,
 ) -> Before {
     use cpl_next_ir::verify::{all, Stage};
-    let mutable: Vec<bool> = globals.iter().map(|(_, m)| *m).collect();
+    let mutable: Vec<bool> = globals.iter().map(|g| g.mutable).collect();
     let mut generic = all(funcs.values(), Stage::Generic, &[], tys.len());
     generic.extend(cpl_next_ir::verify::fields(fields.values()));
     lent::mark(d, funcs, tys, &mutable);

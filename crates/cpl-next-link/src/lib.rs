@@ -124,6 +124,7 @@ fn value_only(f: &Func<Ty>) -> Func<CTy> {
         n_captures: 0,
         names: Vec::new(),
         vars: Vec::new(),
+        temps: Vec::new(),
         locals: Vec::new(),
         body: Vec::new(),
         ret: CTy::Unit,
@@ -426,8 +427,7 @@ impl Link<'_> {
                 tys.extend(params.chain([&i.ret]).map(|t| t.unlent().clone()));
             }
         }
-        let top =
-            |g: usize| (self.global_rows.get(g)).is_some_and(|x| x.top && !x.name.contains('$'));
+        let top = |g: usize| (self.global_rows.get(g)).is_some_and(|x| x.top && !x.temp);
         let tops = (self.globals.iter().enumerate()).filter(|(g, _)| top(*g));
         tys.extend(tops.map(|(_, t)| t.clone()));
         cpl_next_ir::order::sort_in(&mut tys, self.d);
@@ -504,6 +504,7 @@ impl Link<'_> {
             n_captures: f.n_captures,
             names: f.names.clone(),
             vars: f.vars.clone(),
+            temps: f.temps.clone(),
             locals,
             body: self.block(&f.body, env),
             ret: self.ty(&f.ret, env).unlent().clone(),

@@ -536,6 +536,9 @@ pub struct Func<T> {
     pub locals: Vec<T>,
     /// What a message calls each local: its name in the source, empty for a temp.
     pub names: Vec<String>,
+    /// Which locals are temporaries the compiler made rather than bindings the program names;
+    /// a local past the end is one.
+    pub temps: Vec<bool>,
     /// Which locals are `var`s: a `var` made from a place is its own copy (R05.3.1).
     pub vars: Vec<bool>,
     /// Per param, set by ownership: nothing writes it and it has a heap part, so the callee

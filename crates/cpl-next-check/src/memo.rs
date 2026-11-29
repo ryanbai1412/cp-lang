@@ -221,7 +221,12 @@ impl Cx<'_> {
             None,
             span,
         );
-        let clear = self.temp(&cpl_next_decls::memo_clear_name(&name), clear_fn.ty.clone());
+        // The program names it, as `f.clear`, so it is no temporary; no suggestion names it.
+        let clear = self.bind(&cpl_next_decls::memo_clear_name(&name), clear_fn.ty.clone());
+        match clear {
+            VarRef::Local(l) => self.b.locals[l].synthetic = true,
+            VarRef::Global(g) => self.globals[g].synthetic = true,
+        }
         out.push(TStmt::Let(clear, clear_fn));
         self.b.memo_clears.insert(f, clear);
         self.memo_writes(fd, rest);

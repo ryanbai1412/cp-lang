@@ -433,12 +433,15 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     if !(f.loaded.errors.is_empty() && f.t.errors.is_empty() && f.d.errors.is_empty()) {
         return None;
     }
-    let names: Vec<(String, bool)> = (f.t.globals.iter())
-        .map(|g| (g.name.clone(), g.mutable))
-        .collect();
     let g = &mut f.g;
     let d = &*f.d;
-    let before = own::before(d, &mut g.funcs, &mut g.globals, &names, &g.whole.items);
+    let before = own::before(
+        d,
+        &mut g.funcs,
+        &mut g.globals,
+        &g.whole.globals,
+        &g.whole.items,
+    );
     let (fns, tys) = (&g.funcs, &g.globals[..]);
     let checked = Answers { whole: &g.whole };
     let v = inst::Inputs {
@@ -463,7 +466,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     if !quiet.is_empty() {
         return Some((prog, quiet, Vec::new()));
     }
-    let owned = own::after(d, &mut prog, &names, before);
+    let owned = own::after(d, &mut prog, &g.whole.globals, before);
     let diags = staged(Stage::Own, &owned.errors, &f.loaded, &f.rejected);
     Some((prog, diags, owned.binds))
 }

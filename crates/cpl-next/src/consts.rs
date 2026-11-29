@@ -242,13 +242,16 @@ impl<'a> Evaluator<'a> {
         if !low.errors.is_empty() {
             return Ran::Open;
         }
-        let names: Vec<(String, bool)> = (t.globals.iter())
-            .map(|g| (g.name.clone(), g.mutable))
-            .collect();
         let d = self.d;
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
-        let before = own::before(d, &mut low.funcs, &mut low.globals, &names, &HashMap::new());
+        let before = own::before(
+            d,
+            &mut low.funcs,
+            &mut low.globals,
+            &low.whole.globals,
+            &HashMap::new(),
+        );
         let (fns, tys) = (&low.funcs, &low.globals[..]);
         let checked = Answers { whole: &low.whole };
         let v = inst::Inputs {
@@ -274,7 +277,7 @@ impl<'a> Evaluator<'a> {
         {
             return Ran::Open;
         }
-        let owned = own::after(d, &mut prog, &names, before);
+        let owned = own::after(d, &mut prog, &low.whole.globals, before);
         if !owned.errors.is_empty() {
             return Ran::Open;
         }

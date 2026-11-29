@@ -167,6 +167,7 @@ impl Cx<'_> {
             fixed: true,
             let_at: None,
             synthetic: false,
+            temp: false,
         });
         let g = self.globals.len() - 1;
         out.push(TStmt::Let(VarRef::Global(g), e));
