@@ -1036,7 +1036,7 @@ fn a_copy_lowered_alone_is_the_one_lower_makes() {
         &loaded,
         &values,
         Build::program(None, Checks::CHECKED),
-        None,
+        &[],
         &check::Ids::default(),
         &d.statements,
     )
