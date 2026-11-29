@@ -72,6 +72,12 @@ struct JudgeProfile { compiler, flags, limits, kept_checks, size_limit, grader_w
   reset of its place. At frame exit its locals' destructors release
   exactly `Func::drops`: a C++ value owns its storage outright (a copy
   is a deep copy), and a lent slot is a reference that owns nothing.
+  Ownership also decides which locals and results are lent slots: a binding
+  it holds as a view of a parameter, set once from a read through a lent
+  slot, and an instance whose every result is such a read, are `Lent`
+  pointers to the caller's place (R05.5.3), so a view cut from one outlives
+  the call; link's types leave them unlent, and no backend decides it
+  (decision 726).
 - Sorting is one stable algorithm with a stated comparator call order.
   `F64` has one total order.
 - `HashMap` iterates in insertion order.

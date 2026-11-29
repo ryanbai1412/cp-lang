@@ -708,6 +708,8 @@ core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp
 core-05/a-let-lists-element-has-no-cell-to-write.cp
 core-05/a-positional-arg-never-binds-a-named-only-param.cp
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp
+core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp
+core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp
 core-05/amp-mut-param-is-rejected.cp
 core-05/an-attribute-off-the-trust-list-is-rejected.cp
 core-05/assign-an-elements-field-from-a-mut-self-call.cp
