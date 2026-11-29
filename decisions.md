@@ -10314,66 +10314,6 @@ and C's seven Rev cases once the Rev commit lands.
 - **To reverse.** Make `Pattern::Wildcard` count in `optional_pattern` (check/pattern.rs) and
   rewrite std's `if let _ =` uses as `if x != None`.
 
-## 741. A trace shows no value that holds a fn (tools, 2026-11-29)
-
-- **Call.** An event shows a value only when its type holds no fn value, in itself or in any
-  part: a map view `a.map(f)`, a struct with a closure field. Its event still fires, naming the
-  binding or call, with no value (Rtrace.9). Link decides it once, when it picks the trace
-  role's instance for each shown type, so the interpreter, the engine and C++ agree.
-- **Why.** Showing a map view calls `f` on each element, so `--trace` changed what the program
-  counted (core-07/map-view-drop-len-calls-none printed `3 4 3 4` traced, `3 0 3 0` not) and
-  could cost a pass over the source at every write. A trace never changes a run.
-- **Reverse.** Show such values again only through a write that calls no program code.
-  Lane E, default after 30 min.
-
-## 742. Impls apart where a bound never holds in the later impl's import closure (check, 2026-11-29)
-
-- **Call.** Two impls of one trait and rank whose heads meet are two impls, not E0202, when a
-  bound of one never holds where they meet: no impl the later's module sees (its own and those
-  of the modules it reads, std's in std's order) may give that trait to that type. Decls
-  records the bounds that kept them apart; an impl that later gives the last of them makes the
-  two meet and is E0202 where it is declared, never at either of them. A program's impls never
-  re-judge std's pairs. (R08.1.2, R08.5.2)
-- **Why.** `max` and `min` fold `?T` with `None` as the identity (`FromOp<?T>` for
-  `T: Ord`) beside `FromOp<T>` for `T: Ord + Bounded`; the heads meet at `?T`, and `?T` has no
-  `Bounded`. Judging overlap by heads alone made the pair E0202, and giving `?T` a `Bounded`
-  with `MIN = MAX = None` was rejected. Coherence over the whole program would make std's
-  answer depend on each program and undo per-group std queries; the import closure keeps it
-  local, and no orphan impls means only the owner of the trait or the type can add the impl
-  that removes the premise.
-- **To reverse.** Drop `Absent` and the bound filter (`Decls::never_held`), so `Decls::meets`
-  alone is a clash, and delete std.algebra's `FromOp<?T>` impls for `max` and `min`.
-
-## 744. A key closure may return a lend of its captures (ownership, 2026-11-29)
-
-- **Call.** A closure argument's result may be a read lend of its by-reference captures, live
-  until the callee returns, when that result's type is a type parameter of the callee (`K` in
-  `sort<K>(mut self: List<T>, by: T -> K)`) that occurs in no other parameter and not in the
-  callee's result. So `order.sort(by: f => raw[f])` sorts by heap keys with no copy, and the
-  captures are frozen for the call (R7). Inside the callee a `K` value is a lend of the closure's
-  captures: it may be compared, read, and held in locals, temporaries and containers that die at
-  return (keyed sort's `List<(K, Int)>`). Returning it, storing it in anything that outlives the
-  call (a `mut` parameter, a global, a captured struct) or moving it out is E0603 at the
-  callee's site, so std's `sort`, `min(by:)` and `max(by:)` are proved, not trusted. A callee
-  whose result holds `K` (`group(by:)` returning its keys), or that names `K` in another
-  parameter, keeps owned keys, and its closure needs a `.clone()`.
-- **Why.** Sorting indices by a heap key is the common idiom, and E0603 on it asked for one deep
-  copy per element where the call needs none. The signature already says that such a `K` has
-  nowhere to go past the call, so the cost stays visible without a new parameter mode, and no
-  inference crosses fn boundaries. C++ passes `K const&` through the inlined closure (R05.10.4).
-- **Reverse.** Keys are owned again; a closure returning a captured heap value needs `.clone()`.
-  Ruled by H (ownership); lands in own::after per instance. Until then
-  `std.geometry`'s `planar_walk_sorted` clones its face key.
-
-## 745. (reserved, B: Discrete ranges built by Stepped.range; U64/I128 ranges are WideRange)
-
-## 746. (reserved, B: A blanket impl meeting an impl its bounds cover is E0202 at the later)
-
-## 747. (reserved, F: The C++'s host stack comes from each program's emitted frame bounds)
-
-## 748. (reserved, F: The reference interpreter's calls are heap frames; it has no depth cap)
-## 739. (reserved, A: if let _ tests presence)
-
 ## 740. An array over a range of `Int`s keeps its run; a domain's array keeps only its storage (check, 2026-11-28)
 
 - **Call.** R04b.1.5: `Array<D, T>` is std's `buf: Raw<T>` and `run: Run<D>`, `Run` a
@@ -10388,6 +10328,19 @@ and C's seven Rev cases once the Rev commit lands.
   link was refused as duplication.
 - **Cost.** Two words per run-keyed array; none for a domain array. Coordinator, 19:09 and
   19:18 PST 11-28.
+
+## 741. A trace shows no value that holds a fn (tools, 2026-11-29)
+
+- **Call.** An event shows a value only when its type holds no fn value, in itself or in any
+  part: a map view `a.map(f)`, a struct with a closure field. Its event still fires, naming the
+  binding or call, with no value (Rtrace.9). Link decides it once, when it picks the trace
+  role's instance for each shown type, so the interpreter, the engine and C++ agree.
+- **Why.** Showing a map view calls `f` on each element, so `--trace` changed what the program
+  counted (core-07/map-view-drop-len-calls-none printed `3 4 3 4` traced, `3 0 3 0` not) and
+  could cost a pass over the source at every write. A trace never changes a run.
+- **Reverse.** Show such values again only through a write that calls no program code.
+  Lane E, default after 30 min.
+
 ## 742. Impls apart where a bound never holds in the later impl's import closure (check, 2026-11-29)
 
 - **Call.** Two impls of one trait and rank whose heads meet are two impls, not E0202, when a
@@ -10452,3 +10405,9 @@ and C's seven Rev cases once the Rev commit lands.
   `Domain`'s fn of `@role(positions)`; `Domain.all`, `after` and `before` are pieces too. The
   `range_literal` role goes with `range_of`, so the role count stays 37: `range_literal` →
   `Domain.piece`, plus `discrete`. (R01.8.4, R04.4.8)
+
+## 746. (reserved, B: A blanket impl meeting an impl its bounds cover is E0202 at the later)
+
+## 747. (reserved, F: The C++'s host stack comes from each program's emitted frame bounds)
+
+## 748. (reserved, F: The reference interpreter's calls are heap frames; it has no depth cap)
