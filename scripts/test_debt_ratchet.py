@@ -732,6 +732,8 @@ class DebtRatchetTest(unittest.TestCase):
             git("add", "-A"); commit("check(next): a\n\nLane: J")
             lane = head()
             (tests / "passing.txt").write_text("")
+            # next-lists-from-run writes error-typed.txt with the rest: it is one of the lists.
+            (tests / "error-typed.txt").write_text("core-01/a.cp\n")
             git("add", "-A")
             commit(f"factory(next): lists\n\nRegressed: core-01/a.cp {lane}\n"
                    f"Regressed: core-01/b.cp 0123456789ab\nLane: G")
@@ -745,7 +747,8 @@ class DebtRatchetTest(unittest.TestCase):
             git("add", "-A"); commit("base")
             base = head()
             self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { b() }\n")
-            commit("check(next): b\n\nDomain: compiler\nSkipped: debt-ratchet, lists later")
+            commit("check(next): b\n\nDomain: compiler\nSkipped: debt-ratchet, lists later\n"
+                   "Lane-for: 0123456789 J, signed off by coordinator")
             tip = head()
             self._write(root, dr.SIGNOFFS, f'[[lane_merge]]\ntip = "{tip}"\nmain = "{base}"\nlane = "J"\n'
                         f'why = "the lane, merged once"\n')

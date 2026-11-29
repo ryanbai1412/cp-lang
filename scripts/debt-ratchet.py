@@ -2720,7 +2720,8 @@ def regressed_named(root: Path, ref: str) -> set[str]:
     trailer, with `sha` on `ref` or in the change itself: a run that finds a regression records it, so the
     lists never hold one back. A commit touching anything but the lists (and plan/END-STATE.md,
     which `scripts/end-state.py` writes from them) names nothing."""
-    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt", "std-unchecked.tsv")}
+    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt",
+                                            "error-typed.txt", "std-unchecked.tsv")}
     lists.add("plan/END-STATE.md")
     base = (_git(root, "merge-base", ref, "HEAD") or [ref])[0]
     given = []
@@ -6271,9 +6272,10 @@ def lanes_for(root: Path, base: str) -> tuple[dict[str, str], list[str]]:
     """The commits `SIGNOFFS` gives a lane to, as {sha prefix: lane}, and each `Lane-for:`
     trailer in `base..HEAD` refused: a commit message is no authority."""
     given = {str(r["sha"]): str(r["lane"]) for r in signoffs(root).get("lane_for", [])}
+    merged = lane_merged(root, base)
     bad = [f"{sha[:9]}: `Lane-for: {m.group(1).strip()}` in a commit message gives no lane; the "
            f"coordinator adds a [[lane_for]] row to {SIGNOFFS}"
-           for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+           for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD") if sha not in merged
            for m in LANE_FOR_RE.finditer("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
     return given, bad
 
