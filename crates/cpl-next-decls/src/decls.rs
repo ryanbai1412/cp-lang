@@ -989,11 +989,6 @@ impl Decls {
         fd.self_mode == SelfMode::Value
             && matches!(fd.owner, Some(Owner::Struct(s)) if self.s(s).cached.contains(&true))
     }
-    /// Whether a body in `m` that does not check is the pipeline's to fix rather than the
-    /// program's: until every std fn checks (`next_std_unchecked` 0), a library's is a refusal.
-    pub fn is_library(&self, m: ModId) -> bool {
-        !self.of_program(m)
-    }
     /// Whether `m` is the program or an inline module inside it.
     pub fn of_program(&self, mut m: ModId) -> bool {
         loop {

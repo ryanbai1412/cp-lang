@@ -235,11 +235,6 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         }
         return Made::Done;
     }
-    // The slice builds every trait the entry file names, and only the traits a program reaches
-    // from the others: an impl of one it lacks is out of reach.
-    if tref.is_none() && !d.of_program(mid) {
-        return Made::Done;
-    }
     let Some(tref) = tref.filter(|_| errors.is_empty()) else {
         if errors.is_empty() {
             errors.push(Msg::verdict(

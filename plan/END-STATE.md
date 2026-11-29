@@ -101,7 +101,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_inner_facade_items` | 57 |
 | `next_iteration_caps` | 1 |
 | `next_late_rejects` | 65 |
-| `next_library_gates` | 8 |
+| `next_library_gates` | 6 |
 | `next_link_typed_fields` | 4 |
 | `next_masked` | 45 |
 | `next_name_compares` | 17 |

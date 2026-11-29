@@ -1104,11 +1104,11 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
             continue;
         }
         let mut missed = Vec::new();
-        // A sliced module misses what the program does not reach; the entry file is built whole.
-        let whole = d.of_program(ModId(mi));
-        let e = (first && building[mi] && whole).then_some(&mut missed);
+        // Only a program gets the prelude (R11.3.1).
+        let program = d.of_program(ModId(mi));
+        let e = (first && building[mi]).then_some(&mut missed);
         let mut ambiguous = HashSet::new();
-        let v = view(sc, mi, whole, e, &mut ambiguous);
+        let v = view(sc, mi, program, e, &mut ambiguous);
         d.module_errors[mi].extend(missed);
         let mut v: View = by_sym(&mut d.syms, v);
         let ambiguous: Vec<(Sym, ())> = by_sym(&mut d.syms, ambiguous.into_iter().map(|n| (n, ())));

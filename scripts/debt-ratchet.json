@@ -376,7 +376,7 @@
     "std-window/every-track-state-feeds-maximal.cp",
     "std-window/track-infers-element-from-sequence.cp"
   ],
-  "next_library_gates": 8,
+  "next_library_gates": 6,
   "next_entry_rules": 4,
   "next_debug_text_logic": 4,
   "next_host_stack_grow": 0,
