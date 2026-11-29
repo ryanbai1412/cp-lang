@@ -22,6 +22,7 @@ mod layer;
 mod names;
 mod overload;
 pub mod read;
+mod role;
 mod structs;
 mod trait_impl;
 mod tyconv;
@@ -38,6 +39,7 @@ pub use layer::{Keyed, Layer};
 pub use overload::{
     overload, positional_overlap, positional_range, required_labels, takes_call, takes_positional,
 };
+pub use role::Role;
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
@@ -431,6 +433,8 @@ pub struct Sugar {
     pub array: Option<StructId>,
     pub str_literal: Option<FnId>,
     pub range_literal: Option<FnId>,
+    /// `@role(table_on)`: the fn `(cells, r)` building `[r] k => e`'s array (R04b.1.5).
+    pub table_on: Option<FnId>,
 }
 
 /// The declarations filling the language roles, each found by its `@role(name)` (R11.6.1).
@@ -475,6 +479,8 @@ pub struct Roles {
     /// The `@role(pack)` struct: the head-and-tail pair a `@role(derive_fields)` trait's derived
     /// impl packs a struct's fields into (R08.1.6).
     pub pack: Option<StructId>,
+    /// `@role(run)`: the run of keys an array over a type with no count holds (R04b.1.5).
+    pub run: Option<StructId>,
     /// The `@role(interactor)` struct: the solution an `@interactor` fn is handed and talks to
     /// (R06.4.3).
     pub interactor: Option<StructId>,
@@ -495,125 +501,6 @@ pub struct Roles {
     pub random: Option<TraitId>,
     /// The `@role(uniform)` trait: its default `gen` draws a domain's position uniformly.
     pub uniform: Option<TraitId>,
-}
-
-/// A language role of R11.6.1.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Role {
-    Option,
-    Show,
-    Print,
-    Write,
-    Iteration,
-    Todo,
-    Prelude,
-    Recipe,
-    Trace,
-    Positions,
-    Order,
-    Convert,
-    Counted,
-    RangeBounds,
-    Endpoint,
-    Tuple,
-    List,
-    Str,
-    Map,
-    Array,
-    Cuts,
-    StrLiteral,
-    RangeLiteral,
-    Interpolation,
-    Pack,
-    DeriveFields,
-    VariantCheck,
-    VariantTag,
-    MemoTable,
-    FromInt,
-    Random,
-    Uniform,
-    Core,
-    Interactor,
-}
-
-impl Role {
-    pub const ALL: [Role; 34] = [
-        Role::Option,
-        Role::Show,
-        Role::Print,
-        Role::Write,
-        Role::Iteration,
-        Role::Todo,
-        Role::Prelude,
-        Role::Recipe,
-        Role::Trace,
-        Role::Positions,
-        Role::Order,
-        Role::Convert,
-        Role::Counted,
-        Role::RangeBounds,
-        Role::Endpoint,
-        Role::Tuple,
-        Role::List,
-        Role::Str,
-        Role::Map,
-        Role::Array,
-        Role::Cuts,
-        Role::StrLiteral,
-        Role::RangeLiteral,
-        Role::Interpolation,
-        Role::Pack,
-        Role::DeriveFields,
-        Role::VariantCheck,
-        Role::VariantTag,
-        Role::MemoTable,
-        Role::FromInt,
-        Role::Random,
-        Role::Uniform,
-        Role::Core,
-        Role::Interactor,
-    ];
-    /// The name `@role(name)` gives it.
-    pub fn name(self) -> &'static str {
-        match self {
-            Role::Option => "option",
-            Role::Show => "show",
-            Role::Print => "print",
-            Role::Write => "write",
-            Role::Iteration => "iteration",
-            Role::Todo => "todo",
-            Role::Prelude => "prelude",
-            Role::Recipe => "recipe",
-            Role::Trace => "trace",
-            Role::Positions => "positions",
-            Role::Order => "order",
-            Role::Convert => "convert",
-            Role::Counted => "counted",
-            Role::RangeBounds => "range_bounds",
-            Role::Endpoint => "endpoint",
-            Role::Tuple => "tuple",
-            Role::List => "list",
-            Role::Str => "str",
-            Role::Map => "map",
-            Role::Array => "array",
-            Role::Cuts => "cuts",
-            Role::StrLiteral => "str_literal",
-            Role::RangeLiteral => "range_literal",
-            Role::Interpolation => "interpolation",
-            Role::Pack => "pack",
-            Role::DeriveFields => "derive_fields",
-            Role::VariantCheck => "variant_check",
-            Role::VariantTag => "variant_tag",
-            Role::FromInt => "from_int",
-            // The role is named for the decorator that marks its tables.
-            Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
-            Role::Random => "random",
-            Role::Uniform => "uniform",
-            Role::Core => "core",
-            // The role is named for the decorator whose fn its struct is handed to.
-            Role::Interactor => crate::attrs::Decorator::Interactor.name(),
-        }
-    }
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches
@@ -1830,6 +1717,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::Write) => &mut d.roles.write,
             Some(Role::StrLiteral) => &mut d.sugar.str_literal,
             Some(Role::RangeLiteral) => &mut d.sugar.range_literal,
+            Some(Role::TableOn) => &mut d.sugar.table_on,
             Some(Role::Interpolation) => &mut d.roles.interpolate,
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
             Some(Role::VariantTag) => &mut d.roles.variant_tag,

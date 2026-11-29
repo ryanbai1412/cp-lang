@@ -69,6 +69,7 @@ pub(super) fn name_struct(
             Some(Role::Str) => &mut d.sugar.str,
             Some(Role::Map) => &mut d.sugar.map,
             Some(Role::Array) => &mut d.sugar.array,
+            Some(Role::Run) => &mut d.roles.run,
             Some(Role::Pack) => &mut d.roles.pack,
             Some(Role::Interactor) => &mut d.roles.interactor,
             _ => {
