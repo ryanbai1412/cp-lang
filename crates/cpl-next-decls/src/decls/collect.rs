@@ -250,7 +250,6 @@ fn layer(
         .collect();
     let homed: Vec<(ModId, &Form)> = (forms_of.iter().enumerate())
         .flat_map(|(mi, fs)| fs.iter().map(move |(_, f)| (ModId(mi), f)))
-        .chain(records.iter().map(|(_, f)| (CORE, f)))
         .collect();
     let each = crate::synth::derive_each(&homed);
     let cmp = comparisons(&all);
