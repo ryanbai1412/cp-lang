@@ -915,6 +915,46 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
     }
 }
 
+/// An instance copy (R08.2.13) is kept under where its body is written and its type
+/// arguments, never the `FnId` naming it in one compile: a fn added before it leaves its key.
+#[test]
+fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
+    let keys = |src: &str| -> Vec<(check::BodyKey, String)> {
+        let (db, root) = alone(src, &Roots::std());
+        let loaded = modules::load(&db, &root);
+        let d = decls::collect(
+            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
+        let values = consts::Evaluator::new(&d, &loaded);
+        let t = checker(
+            &d,
+            &loaded,
+            &values,
+            Build::program(None, Checks::CHECKED),
+            None,
+            &check::Ids::default(),
+            &d.statements,
+        )
+        .finish();
+        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        let mut keys: Vec<_> = (t.ids.insts.keys())
+            .map(|(b, ts)| (b.clone(), format!("{ts:?}")))
+            .collect();
+        keys.sort();
+        keys
+    };
+    let walk =
+        "fn n<Ss>(..xs: Ss) -> Int:\n    var k = 0\n    for f in fields(xs): k += f.len\n    k\n";
+    let run = "print(n([4], [5, 6]))\n";
+    let was = keys(&format!("{walk}\n{run}"));
+    assert!(was.iter().any(|(b, _)| &*b.fn_.item.name == "n"), "{was:?}");
+    let now = keys(&format!("fn before() -> Int = 1\n\n{walk}\n{run}"));
+    assert_eq!(was, now);
+}
+
 /// A body that puts a function in a global's set leaves a body that reads the global typed the
 /// same, whichever is checked first: the global's set is its own (`SetTy::Global`), and link
 /// closes it from what the program puts in it.

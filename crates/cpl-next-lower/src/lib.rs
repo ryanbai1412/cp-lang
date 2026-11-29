@@ -7,7 +7,7 @@ use cpl_next_decls::diag::Msg;
 use cpl_next_decls::modules::Loaded;
 use cpl_next_decls::views::{Names, Signatures};
 use cpl_next_ir::build::{CheckName, Checks};
-use cpl_next_ir::ids::{FileId, ItemId, SourceId};
+use cpl_next_ir::ids::{FileId, ItemId, ItemKey, SourceId};
 use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ty::*;
@@ -343,8 +343,9 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     for f in lw.lambdas.drain(..) {
         out.funcs.insert(f.key.clone(), f);
     }
-    for ((g, targs), k) in &typed.ids.insts {
-        if let Some(f) = out.funcs.get_mut(&FuncKey::Decl(*g)) {
+    for ((body, targs), k) in &typed.ids.insts {
+        let Some(g) = body.fn_id(d) else { continue };
+        if let Some(f) = out.funcs.get_mut(&FuncKey::Decl(g)) {
             f.instances.push((targs.clone(), *k));
         }
     }
@@ -425,15 +426,15 @@ fn ctx_impls(
                 continue;
             };
             let f = d.f(m);
-            let used: Vec<usize> = (f.uses.iter())
+            let used: Vec<&ItemKey> = (f.uses.iter())
                 .filter_map(|n| match d.sym(n).and_then(|n| names.named(f.module, n)) {
-                    Some(cpl_next_decls::decls::Named::Context(c)) => Some(d.context_place(c)),
+                    Some(cpl_next_decls::decls::Named::Context(c)) => Some(d.context_key(c)),
                     _ => None,
                 })
                 .collect();
             let mine: Vec<CtxSetting> = key
                 .iter()
-                .filter(|s| used.contains(&s.0))
+                .filter(|s| used.contains(&&s.0))
                 .cloned()
                 .collect();
             if let Some(&km) = copies.get(&(m, mine.as_slice())) {

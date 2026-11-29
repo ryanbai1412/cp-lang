@@ -113,7 +113,7 @@ struct Walk {
     stack: Vec<(FnId, Vec<Ty>)>,
     /// The fns that reach a walk of a type parameter's fields.
     reaching: HashSet<FnId>,
-    seen: HashSet<(FnId, Vec<Ty>)>,
+    seen: HashSet<(FnId, Option<SourceId>, Vec<Ty>)>,
     /// Whether an instance was checked.
     made: bool,
 }
@@ -149,10 +149,10 @@ impl Cx<'_> {
             made: false,
         };
         for (e, at) in roots {
-            if let Some((g, t)) = self.instance_of(&e, &[]) {
+            if let Some((g, im, t)) = self.instance_of(&e, &[]) {
                 if !t.iter().any(generic) {
                     w.root = Some(at);
-                    self.explore(g, t, &mut w, ctx_fns);
+                    self.explore(g, im, t, &mut w, ctx_fns);
                 }
             }
         }
@@ -194,16 +194,17 @@ impl Cx<'_> {
             }
         }
     }
-    /// The fn `e` calls and its type arguments, inside an instance at `targs`; `None` for a
-    /// trait's member on a type still open.
-    fn instance_of(&self, e: &Edge, targs: &[Ty]) -> Option<(FnId, Vec<Ty>)> {
+    /// The fn `e` calls, the impl it is checked for when that impl does not write it, and its
+    /// type arguments, inside an instance at `targs`; `None` for a trait's member on a type
+    /// still open.
+    fn instance_of(&self, e: &Edge, targs: &[Ty]) -> Option<(FnId, Option<SourceId>, Vec<Ty>)> {
         let s = Subst {
             tys: targs,
             sets: &[],
         };
         let sub = |ts: &[Ty]| -> Vec<Ty> { ts.iter().map(|t| s.ty(&self.zonk(t))).collect() };
         match e {
-            Edge::Fn(g, t) => Some((*g, sub(t))),
+            Edge::Fn(g, t) => Some((*g, None, sub(t))),
             Edge::Trait(tr, m, st, t) => {
                 let st = s.ty(&self.zonk(st));
                 if open(&st) {
@@ -217,20 +218,27 @@ impl Cx<'_> {
                 if let Some(c) = self.impls().choose(&st, &tr) {
                     let im = self.impls().imp(c.imp);
                     if let Some(f) = self.method_in(&im.methods, m) {
+                        let not_its = matches!(self.items.f(f).owner, Some(Owner::Trait(_)));
+                        let at_impl = not_its.then(|| im.at.clone());
                         if decls::borrowed_default(self.items, im, f) {
-                            return Some((f, vec![st]));
+                            return Some((f, at_impl, vec![st]));
                         }
-                        return Some((f, c.binds.into_iter().chain(own).collect()));
+                        return Some((f, at_impl, c.binds.into_iter().chain(own).collect()));
                     }
                 }
                 let f = self.method_in(&self.items.t(tr.tr).methods, m)?;
-                Some((f, std::iter::once(st).chain(tr.args).chain(own).collect()))
+                Some((
+                    f,
+                    None,
+                    std::iter::once(st).chain(tr.args).chain(own).collect(),
+                ))
             }
         }
     }
     fn explore(
         &mut self,
         g: FnId,
+        im: Option<SourceId>,
         t: Vec<Ty>,
         w: &mut Walk,
         ctx_fns: &mut Vec<(u32, FnId, TypedFn)>,
@@ -245,17 +253,21 @@ impl Cx<'_> {
             self.grows(g, &t0, &t, &w.stack, root);
             return;
         }
-        if !w.seen.insert((g, t.clone())) {
+        if !w.seen.insert((g, im.clone(), t.clone())) {
             return;
         }
         let item = self.items.f(g).item.clone();
         let mut es = Vec::new();
         if self.per_instance.contains(&g) {
-            let k = match self.ids.insts.get(&(g, t.clone())) {
+            let k = match self
+                .ids
+                .insts
+                .get(&(self.body_key(g, im.clone()), t.clone()))
+            {
                 Some(k) => *k,
                 None => {
                     w.made = true;
-                    let Some(k) = self.check_instance(g, &t, &root, Some(ctx_fns)) else {
+                    let Some(k) = self.check_instance(g, im, &t, &root, Some(ctx_fns)) else {
                         return;
                     };
                     k
@@ -269,9 +281,9 @@ impl Cx<'_> {
         }
         w.stack.push((g, t.clone()));
         for (e, _) in es {
-            if let Some((h, ht)) = self.instance_of(&e, &t) {
+            if let Some((h, him, ht)) = self.instance_of(&e, &t) {
                 if !ht.iter().any(generic) {
-                    self.explore(h, ht, w, ctx_fns);
+                    self.explore(h, him, ht, w, ctx_fns);
                 }
             }
         }
@@ -357,16 +369,18 @@ impl Cx<'_> {
                 self.check_now(g);
             }
             let key: Vec<Ty> = t.iter().map(|t| self.concrete(t)).collect();
-            if self.per_instance.contains(&g) && !self.ids.insts.contains_key(&(g, key)) {
-                self.check_instance(g, &t, &at, None);
+            let body = self.body_key(g, None);
+            if self.per_instance.contains(&g) && !self.ids.insts.contains_key(&(body, key)) {
+                self.check_instance(g, None, &t, &at, None);
             }
         }
     }
-    /// Checks `g`'s instance at `targs`, reached from the call `at`; its copy, or `None` for
-    /// one reaching itself at a type that grows.
+    /// Checks `g`'s instance at `targs`, for the impl written at `im` when it does not write `g`, reached
+    /// from the call `at`; its copy, or `None` for one reaching itself at a type that grows.
     fn check_instance(
         &mut self,
         g: FnId,
+        im: Option<SourceId>,
         targs: &[Ty],
         at: &SourceId,
         into: Option<&mut Vec<(u32, FnId, TypedFn)>>,
@@ -380,8 +394,9 @@ impl Cx<'_> {
             self.grows(g, &t0, targs, &stack, at.clone());
             return None;
         }
+        let body = self.body_key(g, im);
         let k = self.ids.next_copy();
-        self.ids.insts.insert((g, targs.to_vec()), k);
+        self.ids.insts.insert((body.clone(), targs.to_vec()), k);
         let (n, reported) = (self.errors.len(), self.reported.clone());
         let outer = std::mem::take(&mut self.walk_errs);
         self.inst_stack.push((g, targs.to_vec()));
@@ -391,7 +406,7 @@ impl Cx<'_> {
         for (t, f) in given.iter().zip(&fixed) {
             self.unify(t, f);
         }
-        self.ids.insts.remove(&(g, targs.to_vec()));
+        self.ids.insts.remove(&(body.clone(), targs.to_vec()));
         // What the copy says that the generic check of the body said already is said once.
         let copy = self.errors.split_off(n);
         let fresh: Vec<Msg> = copy
@@ -402,10 +417,10 @@ impl Cx<'_> {
         let mut said = std::mem::replace(&mut self.walk_errs, outer);
         said.extend(fresh);
         // Another call reached the same instance first: this check of it is that one's.
-        if let Some(&old) = self.ids.insts.get(&(g, fixed.clone())) {
+        if let Some(&old) = self.ids.insts.get(&(body.clone(), fixed.clone())) {
             return Some(old);
         }
-        self.ids.insts.insert((g, fixed.clone()), k);
+        self.ids.insts.insert((body, fixed.clone()), k);
         match into {
             Some(v) => v.push((k, g, tf)),
             None => self.inst_fns.push((k, g, tf)),

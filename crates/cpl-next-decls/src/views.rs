@@ -199,6 +199,9 @@ pub trait Items: Texts {
     fn imp(&self, i: crate::decls::ImplId) -> &ImplDecl;
     /// Where impl `i` is among the impls, in the order they were built.
     fn impl_row(&self, i: crate::decls::ImplId) -> usize;
+    /// Context `id`'s key: its item and its place among that item's contexts, which an edit
+    /// elsewhere leaves as it was.
+    fn context_key(&self, id: crate::decls::ContextId) -> &cpl_next_ir::ids::ItemKey;
     /// Context `id`, declared by `context` (R09.1.1).
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl;
     /// The name of top-level value `g`, for showing a range type that ends at it.
@@ -409,6 +412,9 @@ impl Items for Decls {
     }
     fn impl_row(&self, i: crate::decls::ImplId) -> usize {
         self.impls.row_of(i)
+    }
+    fn context_key(&self, id: crate::decls::ContextId) -> &cpl_next_ir::ids::ItemKey {
+        self.contexts.key(id)
     }
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl {
         &self.contexts[id]

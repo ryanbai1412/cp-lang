@@ -9,7 +9,7 @@ use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
 use cpl_next_ir::build::{Build, CheckName, Checks, Entry};
-use cpl_next_ir::ids::ItemId;
+use cpl_next_ir::ids::{ItemId, ItemKey};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::RangeRef;
 pub use cpl_next_ir::ty::{DomBody, DomId};
@@ -366,7 +366,7 @@ pub struct TypedFn {
     pub region: Option<(bool, Ty)>,
     /// What each call must meet, over its own type parameters, that its body could not decide.
     pub requires: Vec<Requirement>,
-    /// For a context copy: the values it is checked under, by context place and field, in
+    /// For a context copy: the values it is checked under, by context key and field, in
     /// that order (R09.1.4); empty for the fn itself and for an instance copy.
     pub ctx: Vec<CtxSetting>,
 }
@@ -496,8 +496,31 @@ enum SetVar {
     Bound(SetTy),
 }
 
-/// One context a copy of a fn is made for: the context, its field, and the value's text.
-pub type CtxSetting = (usize, String, String);
+/// One context a copy of a fn is made for: the context's key, its field, and the value's text.
+pub type CtxSetting = (ItemKey, String, String);
+
+/// A body by where it is written, never by the `FnId` naming it in one compile: what its
+/// checked copies are kept under across edits (`Ids`), and the per-body store's key.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct BodyKey {
+    /// The fn's item and its place among the fns that item writes (`FnDecl::at`).
+    pub fn_: ItemKey,
+    /// The contexts it is checked under, in their keys' order.
+    pub frames: Vec<CtxSetting>,
+    /// Where the impl is written that a trait's default method is checked for. A place, not
+    /// an `ImplId`: an impl a body writes has none, and a place is relative to its item.
+    pub at_impl: Option<cpl_next_ir::ids::SourceId>,
+}
+
+impl BodyKey {
+    /// The fn whose body it is in this compile: the one use of its `FnId`.
+    pub fn fn_id(&self, items: &dyn Items) -> Option<FnId> {
+        items
+            .fns_of(&self.fn_.item)
+            .get(self.fn_.at as usize)
+            .copied()
+    }
+}
 
 /// The tables a body adds to, whose ids it names in its types.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -525,9 +548,10 @@ fn put<T: Clone>(t: &mut Vec<T>, i: usize, x: T) {
 pub struct Ids {
     keyed: HashMap<(Option<FnId>, u32, Table, u32), usize>,
     next: [usize; 4],
-    ctx: HashMap<(FnId, Vec<CtxSetting>), u32>,
-    /// The instance copies (R08.2.13), numbered with the context copies.
-    pub insts: HashMap<(FnId, Vec<Ty>), u32>,
+    ctx: HashMap<BodyKey, u32>,
+    /// The instance copies (R08.2.13), by body and type arguments (impl generics first, then
+    /// the fn's own), numbered with the context copies.
+    pub insts: HashMap<(BodyKey, Vec<Ty>), u32>,
     /// The copies numbered so far, of either kind.
     copies: u32,
 }
@@ -1692,6 +1716,18 @@ impl<'a> Cx<'a> {
             memo: Some(&self.b.impl_memo),
         }
     }
+    /// `f`'s body, checked for the impl written at `at_impl` when that impl does not write it.
+    pub(crate) fn body_key(&self, f: FnId, at_impl: Option<cpl_next_ir::ids::SourceId>) -> BodyKey {
+        let d = self.items.f(f);
+        BodyKey {
+            fn_: ItemKey {
+                item: d.item.clone(),
+                at: d.at,
+            },
+            frames: Vec::new(),
+            at_impl,
+        }
+    }
     /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.
     pub(crate) fn ctx_copy(&mut self, id: FnId) -> u32 {
         let around: Vec<CtxFrame> = self.b.frames.iter().rev().cloned().collect();
@@ -1727,25 +1763,24 @@ impl<'a> Cx<'a> {
             (self.items.context_place(a.ctx), &a.field)
                 .cmp(&(self.items.context_place(b.ctx), &b.field))
         });
-        let key: Vec<_> = (frames.iter())
+        let mut key = self.body_key(id, None);
+        key.frames = (frames.iter())
             .map(|x| {
-                (
-                    self.items.context_place(x.ctx),
-                    x.field.clone(),
-                    top::konst(&x.value),
-                )
+                let c = self.items.context_key(x.ctx).clone();
+                (c, x.field.clone(), top::konst(&x.value))
             })
             .collect();
-        let k = match self.ids.ctx.get(&(id, key.clone())) {
+        key.frames.sort();
+        let k = match self.ids.ctx.get(&key) {
             Some(k) => *k,
             None => {
                 let k = self.ids.next_copy();
-                self.ids.ctx.insert((id, key.clone()), k);
+                self.ids.ctx.insert(key.clone(), k);
                 k
             }
         };
         if self.ctx_made.insert(k) {
-            self.ctx_pending.push((id, k, frames, key));
+            self.ctx_pending.push((id, k, frames, key.frames));
         }
         k
     }
