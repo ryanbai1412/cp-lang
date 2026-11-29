@@ -173,8 +173,8 @@ pub fn bsearch<D>(self: Range<D>, ok: D -> Bool, last: Bool = false) -> Cut<D>:
 /// example: `domain V = 0..6; V(4).shift(-2..=9).len == 4`
 pub fn shift<D>(self: D, r: Range<Int>) -> Range<D>:
     let n = D.count
-    let lo = min(max(self.ord + r.start, 0), n)
-    let hi = min(max(self.ord + r.start + r.len, lo), n)
+    let lo = min(max(self.ord + r.start.ord, 0), n)
+    let hi = min(max(self.ord + r.start.ord + r.len, lo), n)
     if lo == hi: return D.nth(0)..D.nth(0)
     D.nth(lo)..=D.nth(hi - 1)
 
