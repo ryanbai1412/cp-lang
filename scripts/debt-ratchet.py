@@ -4610,6 +4610,38 @@ def link_reads_check(root: Path) -> list[str]:
     return out
 
 
+# The carriers of checker output a link line may name: the checked program, its answers, an item's
+# checked facts and the relayed diagnostics.
+LINK_CHECKER_CARRIERS = ("Whole", "Answers", "ItemChecked", "Deferred")
+
+
+def next_link_checker_reads(root: Path) -> list[str]:
+    """Each line of cpl-next-link that reads checker output, by the data, not by type names
+    (review-25 item 1): a call of any method the `Checked` view declares (cpl-next-decls
+    views.rs), through whatever binding or field holds it, or a naming of a carrier of checker
+    output (`LINK_CHECKER_CARRIERS`). Link reads only decls and IR, so it goes to 0. At its
+    baseline, 11: lib.rs's struct fields (`checked`), a global's type (`global_ty`), a domain's
+    owner, name, impls and counted (`domain` x5), a global's `top` (`global` x2) and a context's
+    copy (`ctx_impl`); events.rs's global (`global`)."""
+    views = root / "crates/cpl-next-decls/src/views.rs"
+    methods: set[str] = set()
+    if views.is_file():
+        lines = list(_lines(views))
+        for i, line in enumerate(lines):
+            if re.match(r"\s*pub trait Checked\b", line):
+                methods |= {m.group(1) for x in lines[i + 1:_block(lines, i) + 1]
+                            if (m := re.match(r"\s*fn (\w+)", x))}
+    call = re.compile(r"\.(?:%s)\(" % "|".join(sorted(methods))) if methods else None
+    carrier = re.compile(r"\b(?:%s)\b" % "|".join(LINK_CHECKER_CARRIERS))
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-link/src", tests=False):
+        for i, line in enumerate(_lines(p), 1):
+            code = line.split("//")[0]
+            if call and call.search(code) or carrier.search(code):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
 def _crate_deps(root: Path) -> dict[str, list[str]]:
     """Each workspace crate's normal `cpl-*` dependencies (not dev or build), by package name.
     `cargo metadata` resolves renames (`x = { package = "cpl-next-check" }`) and
@@ -5800,6 +5832,7 @@ COUNTERS = {
     "next_string_keyed_maps": ("new-pipeline tables keyed by a name's text after resolution, not an id (S4, Core)", next_string_keyed_maps, True),
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
+    "next_link_checker_reads": ("lines of the new pipeline's linker reading checker output, by the data: a `Checked` view call or a carrier of checker output (Core; target 0)", next_link_checker_reads, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
     "stress_hand_json": ("hand-built JSON in cpl-stress and cpl-wasm", stress_hand_json, True),
     "helper_env_vars": ("CPL_* helper side channels beyond CPL_SEED", helper_env_vars, True),

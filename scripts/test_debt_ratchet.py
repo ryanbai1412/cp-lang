@@ -332,6 +332,19 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-ir/src/msg.rs: link's Inputs reaches "
                                                          "Msg via Inputs -> Checked -> Msg"])
 
+    def test_next_link_checker_reads_follows_the_data_not_type_names(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-decls/src/views.rs",
+                        "pub trait Checked {\n    fn domain(&self, d: DomId) -> &Dom;\n}\n")
+            self._write(root, "crates/cpl-next-link/src/lib.rs",
+                        "fn a(c: &dyn Checked) {\n    let x = held.c.domain(d);\n    // c.domain(d)\n"
+                        "    let w: &Answers = y;\n    let z = self.domains(d);\n}\n")
+            self.assertEqual(dr.next_link_checker_reads(root),
+                             ["crates/cpl-next-link/src/lib.rs:2", "crates/cpl-next-link/src/lib.rs:4"])
+            self._write(root, "crates/cpl-next-decls/src/views.rs", "pub trait Items {}\n")
+            self.assertEqual(dr.next_link_checker_reads(root), ["crates/cpl-next-link/src/lib.rs:4"])
+
     def test_link_reads_check_resolves_a_name_in_the_crates_link_reaches(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

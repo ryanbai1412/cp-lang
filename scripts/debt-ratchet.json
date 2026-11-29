@@ -343,6 +343,7 @@
   "next_core_standin_lines": 43,
   "next_cpp_runtime_lines": 49,
   "link_reads_check": 0,
+  "next_link_checker_reads": 11,
   "next_split": 2,
   "next_wrong_accepts": 20,
   "next_core_checks": 15,
