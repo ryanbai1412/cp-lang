@@ -88,7 +88,7 @@ Fields: `order: List<V>`.
 
 - `@get fn neg(self) -> Lit<X>` — \(O(1)\); The opposite literal: `Lit(x, v).neg == Lit(x, not v)`.
 
-## `struct TwoSat<X>`
+## `struct TwoSat<X: Domain>`
 
 A conjunction of two-literal clauses over the variables `X`.
 
@@ -157,7 +157,7 @@ The complement of `missing` over a domain `V`: an arc `u -> v` for every `v != u
 - `fn transpose<V>(self: [V]List<V>) -> [V]List<V>` — \(O(n + m)\), a new adjacency list; The reverse of an adjacency list: `v` lists `u` once for each arc `u -> v`, `u` ascending.
 - `fn components<V, G: Next<V>>(g: G) -> (domain C, comp: [V]C)` — \(O(n + m)\); The connected components of an undirected graph, as a fresh domain `C` and each vertex's component.
 - `fn condense<V, C>(g: Next<V>, comp: [V]C) -> [C]List<(to: C)>` — \(O(n + m)\); The arcs between components: `out[comp[u]]` gets `(to: comp[a.to])` for every arc `a` of `u` that leaves its component.
-- `fn two_edge_components<V, E>(g: EdgedNext<V, E>) -> (domain C, comp: [V]C)` — \(O(n + m)\), iterative Tarjan low-link; The two-edge-connected components (bridge blocks) of an undirected graph, as a fresh domain `C` and each vertex's component.; traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
+- `fn two_edge_components<V, E: Domain>(g: EdgedNext<V, E>) -> (domain C, comp: [V]C)` — \(O(n + m)\), iterative Tarjan low-link; The two-edge-connected components (bridge blocks) of an undirected graph, as a fresh domain `C` and each vertex's component.; traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 - `fn cut_vertices<V, E: Eq>(g: EdgedNext<V, E>) -> [V]Bool` — \(O(n + m)\), iterative; Which vertices are cut vertices: removing one (and its arcs) leaves more components than before.; traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 - `fn two_color<V>(g: Next<V>) -> ?[V]Bool` — \(O(n + m)\); A 2-colouring of an undirected graph (no arc joins two vertices of one side), or `None` when an odd cycle exists.
 - `fn bfs<V, G: Next<V>>(g: G, from: Seq<V>, until: V -> Bool = v => false, enter: (V, Int) -> Bool = (v, d) => true, hashed: Bool = false) -> Paths<V, Int, G.Arc>` — \(O(n + m)\) dense; \(O(\mathit{reached} + \text{arcs scanned})\) expected `hashed`; one `until` call per reached vertex; Fewest arcs from any vertex of `from` to each vertex, by breadth-first search.
@@ -179,7 +179,7 @@ The complement of `missing` over a domain `V`: an arc `u -> v` for every `v != u
 - `fn min_mean_cycle<V>(g: WeightedNext<V, Int>) -> ?(sum: Int, len: Int)` — \(O(n m)\); The least mean weight over all directed cycles, as `(sum, len)` of a cycle achieving it (Karp), or `None` on an acyclic graph.
 - `fn girth<V>(g: Next<V>, directed: Bool) -> ?Int` — \(O(n m)\), a BFS from every vertex; The length of a shortest cycle (the girth), or `None` if there is None.
 - `fn smallest_topo<V>(g: Next<V>) -> ?List<V>` — \(O((n + m) \log n)\); The lexicographically smallest topological order (vertex order), by a min-heap instead of `topo`'s queue; `None` if there is a cycle.
-- `fn dag_fold<V, T, M, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T` — \(O(n + m)\); DP over a DAG in topological order.
+- `fn dag_fold<V, T, M: FromOp<T>, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T` — \(O(n + m)\); DP over a DAG in topological order.
 - `fn count_paths<T: Add + Zero + One, V>(g: Next<V>, from: Seq<V>) -> ?[V]T` — \(O(n + m)\); The number of paths from a vertex of `from` to every `v` of a DAG, in `T` (a modular type keeps it exact).; traps: on overflow of `T`, as its arithmetic does
 - `fn reach_sets<V>(g: Next<V>) -> [V]Bitset<V>` — \(O(n m / 64)\) time, \(O(n^2 / 64)\) memory; Reachability of every pair as bitset rows: `r[u].contains(v)` when some path of zero or more arcs leads from `u` to `v`, so every `u` reaches itself.
 - `fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int` — \(O(m \log m)\), divide and conquer over time; Offline incremental SCC: the arcs of `arcs` are added in order, and `t[e]` is the first index `i >= e` such that after adding arcs `0..=i` the ends of `e` share a strongly connected component, or `None` if they never do.
@@ -192,8 +192,8 @@ The complement of `missing` over a domain `V`: an arc `u -> v` for every `v != u
 - `fn max_clique<V: Ord>(adj: [V]Bitset<V>) -> List<V>` — \(O(3^{n/3})\) worst case; A maximum clique of the undirected graph given as bitset rows (Bron-Kerbosch with pivoting); `n` up to about 64 in contests.
 - `fn chromatic_number<V>(adj: [V]Bitset<V>) -> Int` — \(O(2^n n)\); The fewest colours such that no edge joins two vertices of one colour, by inclusion-exclusion over independent sets.
 - `fn de_bruijn(k: 1.., n: Int) -> List<Int>` — \(O(k^n)\); The de Bruijn sequence over `0..k` of order `n`: a cyclic sequence of length `k^n` in which every length-`n` word appears once.; traps: when `k < 1` or `n < 1`
-- `fn kruskal<V, E, W, R: (u: V, v: V, w: W, ..), K: Ord>(edges: [E]R, by: R -> K = e => e.w) -> (total: W, take: [E]Bool) where W: Zero` — \(O(m \log m)\); A minimum spanning forest by Kruskal, as its total weight and the chosen edges.
-- `fn prim<V, W: Ord + Zero>(w: [V, V]?W) -> ?(total: W, parent: [V]?V)` — \(O(n^2)\); A minimum spanning tree of the dense graph `w` (Prim without a heap), rooted at `V.first`; `None` if it is disconnected.
+- `fn kruskal<V, E, W, R: (u: V, v: V, w: W, ..), K: Ord>(edges: [E]R, by: R -> K = e => e.w) -> (total: W, take: [E]Bool) where W: Zero + Add` — \(O(m \log m)\); A minimum spanning forest by Kruskal, as its total weight and the chosen edges.
+- `fn prim<V, W: Ord + Zero + Add>(w: [V, V]?W) -> ?(total: W, parent: [V]?V)` — \(O(n^2)\); A minimum spanning tree of the dense graph `w` (Prim without a heap), rooted at `V.first`; `None` if it is disconnected.
 - `fn boruvka<V, C, W>(cheapest: ([V]Int) -> List<?(u: V, v: V, w: W)>) -> (total: W, edges: List<(u: V, v: V)>) where W: Zero + Add` — \(O(n \log n)\) plus the calls of `cheapest`: \(O(\log n)\) rounds, each \(O(n)\); A minimum spanning forest by Boruvka rounds, for implicit complete graphs (xor MST, Manhattan MST).; traps: when `cheapest` returns a list whose length is not the number of components
 - `fn arborescence<V, E, W: Add + Sub + Zero + Ord, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(total: W, parent: [V]?E)` — \(O(m \log n)\); A minimum spanning arborescence rooted at `root` (Chu-Liu / Edmonds with leftist heaps): `parent[v]` is the edge entering `v`, `None` at `root`.
 - `fn spanning_forest<V, E>(g: EdgedNext<V, E>) -> [E]Bool` — \(O(n + m)\); A spanning forest of an undirected graph as chosen edges: vertices in vertex order, each vertex's arcs in arc order, taking every arc that joins two trees (Kruskal order without weights, by a `Dsu`).
