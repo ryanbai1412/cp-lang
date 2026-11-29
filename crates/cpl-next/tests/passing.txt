@@ -581,6 +581,7 @@ core-04/list-literal-cell-outside-param-range-traps.cp
 core-04/list-literal-for-narrow-param.cp
 core-04/list-literal-of-element-type-fills.cp
 core-04/list-literal-short-for-named-domain-rejected.cp
+core-04/list-literal-sizes-a-generic-domain.cp
 core-04/list-of-slice-old-key-traps.cp
 core-04/list-receiver-meets-an-array-self.cp
 core-04/literal-outside-domain.cp
@@ -1723,6 +1724,7 @@ diagnostics/two-expressions.cp
 diagnostics/type-of-a-closure-is-not-a-fn-item.cp
 diagnostics/type-of-an-unknown-name.cp
 diagnostics/unknown-type.cp
+lib-ops-ranges/fenwick-range-is-fold.cp
 lints/by-twin.cp
 lints/dimension-suffixed-prefix.cp
 lints/getter-view-reads-without-parens.cp
@@ -2719,7 +2721,21 @@ std-dsu/rollback-array-undo-nothing.cp
 std-dsu/roots-groups.cp
 std-dsu/size.cp
 std-dsu/unite.cp
+std-fenwick/fenwick-empty-domain-sums-zero.cp
+std-fenwick/fenwick-first-ge-whole-sum.cp
+std-fenwick/fenwick-kth-at-and-past-total.cp
 std-fenwick/fenwick-kth-zero-traps.cp
+std-fenwick/fenwick2d-range-type-arguments.cp
+std-fenwick/sparse-add-x-between-registered-traps.cp
+std-fenwick/sparse-add-x-past-every-registered-traps.cp
+std-fenwick/sparse-add-y-between-registered-traps.cp
+std-fenwick/sparse-add-y-past-every-registered-traps.cp
+std-fenwick/sparsefenwick2d-add-1.cp
+std-fenwick/sparsefenwick2d-add_point-1.cp
+std-fenwick/sparsefenwick2d-build-1.cp
+std-fenwick/sparsefenwick2d-corner-1.cp
+std-fenwick/sparsefenwick2d-corner-2.cp
+std-fenwick/sparsefenwick2d-new-1.cp
 std-flow/cancel-cycles-negative-cycle.cp
 std-flow/cancel-cycles-no-negative-cycle.cp
 std-flow/matching-big.cp
@@ -3047,6 +3063,8 @@ std-models/contains.cp
 std-models/deque.cp
 std-models/domain-try-nth.cp
 std-models/dyn-bitset.cp
+std-models/fenwick-variants.cp
+std-models/fenwick.cp
 std-models/flatmap.cp
 std-models/flush.cp
 std-models/folds.cp
@@ -3865,8 +3883,11 @@ traits/Show/DisjointSparseTable--show.cp
 traits/Show/Dsu--show.cp
 traits/Show/DsuNode--show.cp
 traits/Show/DsuOf--show.cp
+traits/Show/DualFenwick--show.cp
 traits/Show/DynBitset--show.cp
 traits/Show/ErasableHeap--show.cp
+traits/Show/Fenwick--show.cp
+traits/Show/Fenwick2D--show.cp
 traits/Show/Filtered--show.cp
 traits/Show/FlatMap--show.cp
 traits/Show/ForestSeq--show.cp
@@ -3925,6 +3946,7 @@ traits/Show/Slice--show.cp
 traits/Show/SortedBag--show.cp
 traits/Show/SortedMap--show.cp
 traits/Show/SortedSet--show.cp
+traits/Show/SparseFenwick2D--show.cp
 traits/Show/SparseIntervalSet--show.cp
 traits/Show/SparseSet--show.cp
 traits/Show/SparseTable--show.cp
@@ -3947,6 +3969,7 @@ traits/Show/Tuple8--show.cp
 traits/Show/Tuple9--show.cp
 traits/Show/Window--show.cp
 traits/Show/XorBasis--show.cp
+traits/Show/XorFenwick--show.cp
 traits/Show/XorTrie--show.cp
 traits/Sized/Array--len.cp
 traits/Sized/Col--len.cp

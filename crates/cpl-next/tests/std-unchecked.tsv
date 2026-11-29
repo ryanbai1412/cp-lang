@@ -11,7 +11,7 @@ std.derive	11
 std.domains	0
 std.dp	25
 std.dsu	0
-std.fenwick	53
+std.fenwick	0
 std.flow	5
 std.geometry	5
 std.graph	16

@@ -11,7 +11,7 @@ use std.math.{bit_ceil}
 /// `Fenwick<D, Int>()` starts at zero and `Fenwick<D, Int>(a)` from an array, in \(O(n)\).
 /// `add`, `prefix` and `sum` are \(O(\log n)\); memory is n + 1 values.
 /// A range is one prefix minus another, so there is no "Fenwick on max": that is a `SegTree`.
-pub struct Fenwick<D, T: Add + Sub>:
+pub struct Fenwick<D: Ordered, T: Add + Sub>:
     t: List<T>
 
     /// A Fenwick tree over `D`: all zeros, or holding the values of `a` when given. The values
@@ -71,7 +71,7 @@ pub struct Fenwick<D, T: Add + Sub>:
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `Fenwick([1, 2, 3]).fold(1..3) == 5`
     /// example: `Fenwick([1, 2, 3]).fold(2..2) == 0`
-    pub fn fold(self, r: Range<D>) -> T:
+    pub fn fold(self, r: Range<D>) -> T where T: Zero:
         self.prefix(r.r) - self.prefix(r.l)
 
     /// The smallest cut `b` with `prefix(b) >= target`, by binary lifting over the tree;
@@ -86,15 +86,15 @@ pub struct Fenwick<D, T: Add + Sub>:
     /// example: `Fenwick([1, 2, 3]).first_ge(3) == Some((0..2).r)`
     /// example: `Fenwick([1, 2, 3]).first_ge(7) == None`
     /// example: `Fenwick([1, 2, 3]).first_ge(0) == Some((0..0).r)`
-    pub fn first_ge(self, target: Int) -> ?Cut<D> where T: Ord:
-        if target <= 0: return D.cuts.nth(0)
+    pub fn first_ge(self, target: T) -> ?Cut<D> where T: Ord + Zero:
+        if target <= T.zero: return D.cuts.nth(0)
         var p = 0
         var rest = target
         var step = bit_ceil(D.count + 1) / 2
         while step > 0:
             if p + step <= D.count:
                 // The walk is a binary search, so it is wrong once a block sums below zero.
-                assert t[p + step] >= 0, "`first_ge` and `kth` need non-negative values"
+                assert t[p + step] >= T.zero, "`first_ge` and `kth` need non-negative values"
                 if t[p + step] < rest:
                     p += step
                     rest -= t[p]
@@ -111,17 +111,17 @@ pub struct Fenwick<D, T: Add + Sub>:
     /// example: `Fenwick([1, 0, 2]).kth(2) == Some(2)`
     /// example: `Fenwick([1, 0, 2]).kth(1) == Some(0)`
     /// example: `Fenwick([1, 0, 2]).kth(4) == None`
-    pub fn kth(self, k: 1..) -> ?D:
+    pub fn kth(self, k: 1..) -> ?D where T: Ord + Zero + FromInt:
         assert k >= 1, "`kth` counts from 1"
-        let b = self.first_ge(k)
-        if b == None: None else: b!.left
+        let b = self.first_ge(T.from_int(k))
+        if b == None: None else: b!.l
 
     /// The current value at position `i`: `sum(i..=i)`.
     ///
     /// cost: \(O(\log \lvert D \rvert)\)
     /// traps: when `i` is outside `D`
     /// example: `Fenwick([1, 2, 3]).get(1) == 2`
-    pub fn get(self, i: D) -> T:
+    pub fn get(self, i: D) -> T where T: Zero:
         self.prefix(i.r) - self.prefix(i.l)
 
     /// Assign `a[i] = x`, by adding the difference `x - get(i)`; also the write-through place for
@@ -130,7 +130,7 @@ pub struct Fenwick<D, T: Add + Sub>:
     /// cost: \(O(\log \lvert D \rvert)\)
     /// traps: when `i` is outside `D`
     /// example: `var f = Fenwick([1, 2, 3]); f.set(1, 5); f.all == 9`
-    pub fn set(mut self, i: D, x: T):
+    pub fn set(mut self, i: D, x: T) where T: Zero:
         self.add(i, x - self.get(i))
 
     /// The sum of every position of `D`, kept current by `add`, `set` and `clear`.
@@ -139,7 +139,7 @@ pub struct Fenwick<D, T: Add + Sub>:
     /// empty: `Fenwick<0..0, Int>().all == 0`
     /// traps: never
     /// example: `Fenwick([1, 2, 3]).all == 6`
-    @get pub fn all(self) -> T:
+    @get pub fn all(self) -> T where T: Zero:
         self.prefix(D.cuts.nth(D.count))
 
     /// The sum of every position right of the cut `b`: `all - prefix(b)`. The end cut gives zero.
@@ -148,7 +148,7 @@ pub struct Fenwick<D, T: Add + Sub>:
     /// traps: never
     /// example: `Fenwick([1, 2, 3]).suffix((0..1).r) == 5`
     /// example: `Fenwick([1, 2, 3]).suffix((0..3).r) == 0`
-    pub fn suffix(self, b: Cut<D>) -> T:
+    pub fn suffix(self, b: Cut<D>) -> T where T: Zero:
         self.all - self.prefix(b)
 
     /// The smallest cut `b` with `prefix(b) > target`, or `None` when the whole sum is at most
@@ -159,14 +159,14 @@ pub struct Fenwick<D, T: Add + Sub>:
     /// traps: never (negative values give an unspecified cut, not a trap)
     /// example: `Fenwick([1, 2, 3]).first_gt(3) == Some((0..3).r)`
     /// example: `Fenwick([1, 2, 3]).first_gt(6) == None`
-    pub fn first_gt(self, target: Int) -> ?Cut<D> where T: Ord:
-        if target < 0: return D.cuts.nth(0)
+    pub fn first_gt(self, target: T) -> ?Cut<D> where T: Ord + Zero:
+        if target < T.zero: return D.cuts.nth(0)
         var p = 0
         var rest = target
         var step = bit_ceil(D.count + 1) / 2
         while step > 0:
             if p + step <= D.count:
-                assert t[p + step] >= 0, "`first_gt` needs non-negative values"
+                assert t[p + step] >= T.zero, "`first_gt` needs non-negative values"
                 if t[p + step] <= rest:
                     p += step
                     rest -= t[p]
@@ -225,7 +225,7 @@ pub struct Fenwick2D<R, C, T: Add + Sub>:
     /// traps: when a range of a non-empty rectangle reaches outside its domain
     /// example: `var f = Fenwick2D<0..2, 0..2, Int>(); f.add(0, 0, 1); f.add(1, 1, 2); f.fold(0..2, 1..2) == 2`
     /// example: `var f = Fenwick2D<0..2, 0..2, Int>(); f.add(0, 0, 1); f.fold(0..2, 1..1) == 0`
-    pub fn fold(self, rows: Range<R>, cols: Range<C>) -> T:
+    pub fn fold(self, rows: Range<R>, cols: Range<C>) -> T where T: Zero:
         let r0 = rows.l.ord
         let r1 = rows.r.ord
         let c0 = cols.l.ord
@@ -237,7 +237,7 @@ pub struct Fenwick2D<R, C, T: Add + Sub>:
     /// cost: \(O(\log \lvert R \rvert \log \lvert C \rvert)\)
     /// traps: never
     /// example: `var f = Fenwick2D<0..2, 0..2, Int>(); f.add(0, 0, 1); f.add(1, 1, 2); f.prefix((0..1).r, (0..2).r) == 1`
-    pub fn prefix(self, r: Cut<R>, c: Cut<C>) -> T:
+    pub fn prefix(self, r: Cut<R>, c: Cut<C>) -> T where T: Zero:
         self.corner(r.ord, c.ord)
 
     /// The current value of the cell `(r, c)`.
@@ -245,7 +245,7 @@ pub struct Fenwick2D<R, C, T: Add + Sub>:
     /// cost: \(O(\log \lvert R \rvert \log \lvert C \rvert)\)
     /// traps: when `r` is outside `R` or `c` is outside `C`
     /// example: `var f = Fenwick2D<0..2, 0..2, Int>(); f.add(1, 1, 2); f.get(1, 1) == 2`
-    pub fn get(self, r: R, c: C) -> T:
+    pub fn get(self, r: R, c: C) -> T where T: Zero:
         let p = r.ord
         let q = c.ord
         self.corner(
@@ -412,7 +412,7 @@ pub struct RangeFenwick<D>:
 /// Point xor and range xor: `XorFenwick<D, T>()` starts at zero and `XorFenwick<D, T>(a)` from an
 /// array, in \(O(n)\). `flip`, `prefix` and `xor` are \(O(\log n)\); memory is n + 1 values. `^` is its
 /// own inverse, so a range is one prefix xored with another.
-pub struct XorFenwick<D, T>:
+pub struct XorFenwick<D, T: BitXor>:
     t: List<T>
 
     /// A xor Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
@@ -464,7 +464,7 @@ pub struct XorFenwick<D, T>:
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `XorFenwick([1, 2, 4]).xor(1..3) == 6`
     /// example: `XorFenwick([1, 2, 4]).xor(2..2) == 0`
-    pub fn xor(self, r: Range<D>) -> T:
+    pub fn xor(self, r: Range<D>) -> T where T: Zero:
         self.prefix(r.r) ^ self.prefix(r.l)
 
 /// \(O(n \log n)\) space. Offline coordinate-compressed 2D Fenwick tree (KACTL `FT2`):
@@ -612,9 +612,9 @@ fn first_ge_finds_the_kth():
     domain V = 0..8
     var f = Fenwick<V, Int>()
     for v in [1, 4, 4, 6]: f.add(V(v), 1)
-    assert f.first_ge(1)!.left == V(1)
-    assert f.first_ge(3)!.left == V(4)
-    assert f.first_ge(4)!.left == V(6)
+    assert f.first_ge(1)!.l! == V(1)
+    assert f.first_ge(3)!.l! == V(4)
+    assert f.first_ge(4)!.l! == V(6)
     assert f.first_ge(5) == None
     assert f.kth(1) == V(1)
     assert f.kth(3) == V(4)
@@ -657,8 +657,10 @@ fn xor_matches_a_plain_array():
         for k in l..r: want ^= a[I(k)]
         assert f.fold(I.cuts.nth(l)..I.cuts.nth(r)).v == want
 
-struct XorTag(v: Int):
-    const zero = XorTag(0)
+struct XorTag(v: Int)
+
+impl Zero for XorTag:
+    @get fn zero() -> XorTag = XorTag(0)
 
 impl Add for XorTag:
     fn add(a, b) = XorTag(a.v ^ b.v)
@@ -682,7 +684,7 @@ fn dual_and_range_fenwick_match_brute():
         let i = seed / 100000 % 23
         assert f.get(V(i)) == a[i]
 
-impl Show for Fenwick<D, T: Show>:
+impl Show for Fenwick<D: Ordered, T: Add + Sub + Zero + Show>:
     /// The current values in key order, space-separated.
     ///
     /// example: `"{Fenwick([1, 2, 3])}" == "1 2 3"`
@@ -693,7 +695,7 @@ impl Show for Fenwick<D, T: Show>:
             out += "{f.get(i)}"
         out
 
-impl Show for Fenwick2D<R, C, T: Show>:
+impl Show for Fenwick2D<R, C, T: Add + Sub + Zero + Show>:
     /// The current grid, one row of values per line.
     ///
     /// example: `domain R = 0..2; domain C = 0..2; var f = Fenwick2D<R, C, Int>(); f.add(R(1), C(0), 5); "{f}" == "0 0\n5 0"`
@@ -708,7 +710,7 @@ impl Show for Fenwick2D<R, C, T: Show>:
             out += row
         out
 
-impl Show for DualFenwick<D, T: Show>:
+impl Show for DualFenwick<D, T: Add + Sub + Zero + Show>:
     /// The current values in key order, space-separated.
     ///
     /// example: `var d = DualFenwick([1, 2, 3]); d.add(1..3, 5); "{d}" == "1 7 8"`
@@ -730,7 +732,7 @@ impl Show for RangeFenwick<D>:
             out += "{f.fold(i..=i)}"
         out
 
-impl Show for XorFenwick<D, T>:
+impl Show for XorFenwick<D, T: BitXor + Zero + Show>:
     /// The current values in key order, space-separated.
     ///
     /// example: `var f = XorFenwick([1, 2, 3]); f.add(2, 1); "{f}" == "1 2 2"`
@@ -741,7 +743,7 @@ impl Show for XorFenwick<D, T>:
             out += "{f.xor(i..=i)}"
         out
 
-impl Show for SparseFenwick2D<T: Show>:
+impl Show for SparseFenwick2D<T: Add + Sub + Zero + Show>:
     /// Each added point as `x y: value`, comma-separated; before `build`, the points alone.
     ///
     /// example: `var f = SparseFenwick2D<Int>(); f.add_point(1, 2); f.build(); f.add(1, 2, 7); "{f}" == "1 2: 7"`
@@ -783,9 +785,9 @@ fn an_empty_sparse_fold_is_zero_even_over_infinities():
     f.add_point(1, 1)
     f.build()
     f.add(1, 1, 1.0 / 0.0)
-    assert abs(f.fold(5..5, 3..10)) < 1e-9 and abs(f.fold(3..5, 3..3)) < 1e-9
+    assert f.fold(5..5, 3..10).abs < 1e-9 and f.fold(3..5, 3..3).abs < 1e-9
 
 /// A Fenwick tree folds with `+`, which commutes, so a path read backwards is the same sum.
-impl<D, T: Add + Sub + Zero> RangeFold<D, T> for Fenwick<D, T>:
+impl<D: Ordered, T: Add + Sub + Zero> RangeFold<D, T> for Fenwick<D, T>:
     @get fn monoid(self) -> Monoid<T> = Monoid(T.zero, (a, b) => a + b, x => x)
     fn fold(self, r: Range<D>) -> T = self.fold(r)
