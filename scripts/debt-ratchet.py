@@ -6929,6 +6929,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prefix", default="", metavar="PREFIX",
                         help="With --zero, only the counters named PREFIX...: `--zero --prefix next_` is the "
                              "stage-5 switch's gate (handbook/design/next/migration.md rule 14).")
+    parser.add_argument("--fast", action="store_true",
+                        help="With --check: leave SLOW_COUNTERS to CI too, even on CI (well under a minute).")
     parser.add_argument("--ratchet", type=Path, default=DEFAULT_RATCHET, help="Path to debt-ratchet.json.")
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root.")
     args = parser.parse_args(argv)
@@ -7028,6 +7030,8 @@ def main(argv: list[str] | None = None) -> int:
     # (culprit.yml names the commit): they cost minutes whenever cpl changed, and a case
     # measurement never blocks a land.
     local = None if os.environ.get("CI") or os.environ.get("CPL_RATCHET_ALL") else set(COUNTERS) - set(CI_ONLY)
+    if args.fast:
+        local = (local if local is not None else set(COUNTERS)) - set(CI_ONLY) - set(SLOW_COUNTERS)
     actual = measure(args.root, max_lines, local)
     errors, warnings, notes = evaluate(actual, baseline, admitted_ids(args.root))
     # On main, HEAD is origin/main: CI names the tip it last saw instead.

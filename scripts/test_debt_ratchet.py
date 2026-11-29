@@ -452,6 +452,21 @@ class DebtRatchetTest(unittest.TestCase):
             os.utime(run, (0, 0))
             self.assertEqual(dr.next_wrong_accepts(root), ["a.cp"])
 
+    def test_check_fast_leaves_the_slow_counters_to_ci_even_on_ci(self) -> None:
+        seen = []
+
+        def measure(root, max_lines, only=None):
+            seen.append(only)
+            raise SystemExit(0)
+
+        with mock.patch.object(dr, "measure", measure), mock.patch.dict(os.environ, {"CI": "1"}):
+            with self.assertRaises(SystemExit):
+                dr.main(["--check", "--fast"])
+            with self.assertRaises(SystemExit):
+                dr.main(["--check"])
+        self.assertTrue(seen[0] and not seen[0] & set(dr.SLOW_COUNTERS) and "next_list_disorder" in seen[0])
+        self.assertIsNone(seen[1])
+
     def test_a_raise_trailer_needs_its_signed_row_and_baseline_move(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
