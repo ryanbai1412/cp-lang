@@ -1502,6 +1502,37 @@ pub trait Seq<T>:
                 best = Some((x, k))
                 count = 1
         if let (v, _) = best: Some((val: v, count:)) else: None
+    /// The value held by more than half the elements, with its count, or `None`.
+    ///
+    /// Only `eq` is asked, never order or hashing, so it works with an equality oracle (Fischer-Salzberg: one
+    /// pass builds a chain with no two neighbours equal, a second counts its last value).
+    ///
+    /// cost: at most \(\lfloor 3n/2 \rfloor\) calls of `eq`; \(O(n)\) memory
+    /// empty: `let a: List<Int> = []; a.majority() == None`
+    /// traps: never
+    /// example: `[2, 1, 2].majority() == Some((val: 2, count: 2))`
+    @free_form
+    fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int):
+        var chain: List<T> = []
+        var same: List<T> = []
+        for x in self:
+            if chain.len == 0 or not eq(chain.last!, x):
+                chain.push(x)
+                if let y = same.pop(): chain.push(y)
+            else: same.push(x)
+        let c = chain.last else: return None
+        var spare = same.len
+        var count = same.len + 1
+        var i = chain.len - 3
+        while i >= 0:
+            if eq(c, chain[i]):
+                count += 1
+                i -= 2
+            elif spare == 0: return None
+            else:
+                spare -= 1
+                i -= 1
+        if 2 * count > chain.len + same.len: Some((val: c, count:)) else: None
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
@@ -2567,37 +2598,6 @@ pub fn fold_from<S: Seq<T>, T, Acc>(self: S, init: Acc, f: (Acc, T) -> Acc) -> A
     var acc = init
     for x in self: acc = f(acc, x)
     acc
-
-/// The value held by more than half the elements, with its count, or `None`.
-///
-/// Only `eq` is asked, never order or hashing, so it works with an equality oracle (Fischer-Salzberg: one
-/// pass builds a chain with no two neighbours equal, a second counts its last value).
-///
-/// cost: at most \(\lfloor 3n/2 \rfloor\) calls of `eq`; \(O(n)\) memory
-/// empty: `let a: List<Int> = []; a.majority() == None`
-/// traps: never
-/// example: `[2, 1, 2].majority() == Some((val: 2, count: 2))`
-pub fn majority<S: Seq<T>, T>(self: S, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int):
-    var chain: List<T> = []
-    var same: List<T> = []
-    for x in self:
-        if chain.len == 0 or not eq(chain.last!, x):
-            chain.push(x)
-            if let y = same.pop(): chain.push(y)
-        else: same.push(x)
-    let c = chain.last else: return None
-    var spare = same.len
-    var count = same.len + 1
-    var i = chain.len - 3
-    while i >= 0:
-        if eq(c, chain[i]):
-            count += 1
-            i -= 2
-        elif spare == 0: return None
-        else:
-            spare -= 1
-            i -= 1
-    if 2 * count > chain.len + same.len: Some((val: c, count:)) else: None
 
 /// \(O(n \log n)\), \(O(n)\) memory. Group elements by an ordered key; `of:` keeps a projection of each element (`pairs.group(by: .0, of: .1)`). When the key is a domain, `a.map(key).buckets()` keys the result by that domain instead.
 ///
