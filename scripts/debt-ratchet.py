@@ -5189,6 +5189,34 @@ def next_retained_check_state(root: Path) -> list[str]:
     return [f"{_rel(root, p)}:{n}: Cx.{name}" for p, n in holders for name in owned]
 
 
+def next_retained_check_tables(root: Path) -> list[str]:
+    """Each field of a checker struct other than `Cx` and `Checker` that holds a whole check: a
+    `Cx` by value or reference, or a table of the type one of `Cx`'s owned table fields has (a
+    `Seed` copying them). S2's definition (structure.md; G's review): `next_retained_check_state`
+    sees only a `Cx` held by value. Target 0."""
+    files = [p for p in _rs_files(root, "crates/cpl-next-check/src", tests=False)
+             if not p.name.endswith("_tests.rs")] if (root / "crates/cpl-next-check/src").is_dir() else []
+    table = re.compile(r"^(?:Vec|HashMap|BTreeMap|HashSet|BTreeSet|IndexMap)\s*<")
+    cx: set[str] = set()
+    others: list[tuple[Path, int, str, str, str]] = []
+    for p in files:
+        lines = _lines(p)
+        for i, l in enumerate(lines):
+            m = RETAINED_HOLDER_RE.match(l)
+            if not m or not l.rstrip().endswith("{"):
+                continue
+            fields = _body_fields(lines, i)
+            if m.group(1) == "Cx":
+                cx = {ty for _, _, ty in fields if table.match(ty)}
+            elif m.group(1) != "Checker":
+                others += [(p, n, m.group(1), name, ty) for n, name, ty in fields]
+    holds_cx = lambda ty: bool(re.match(r"&?(?:mut\s+)?Cx\s*<", ty))
+    # One table of a shared type is a body's own (its locals); three or more copy Cx's state.
+    copies = Counter(st for _, _, st, _, ty in others if ty in cx)
+    return [f"{_rel(root, p)}:{n}: {st}.{name}" for p, n, st, name, ty in others
+            if holds_cx(ty) or (ty in cx and copies[st] >= 3)]
+
+
 def next_lower_relay_fields(root: Path) -> list[str]:
     """Each read of the checker's `Typed` that lower relays into a `Generic` field rather than
     lowers from a statement (coordinator 08:16 11-29): an initializer of the `Generic` literal
@@ -5238,6 +5266,28 @@ def next_lower_relay_fields(root: Path) -> list[str]:
                         hit(j)
                 j += 1
     return sorted(set(out), key=lambda r: (r.rsplit(":", 1)[0], int(r.rsplit(":", 1)[1])))
+
+
+# What check decided, read where link's inputs are built: the checker's `Typed` (`f.t.`,
+# `typed.`) or a `Generic` field that carries check's verdicts past lowering.
+DRIVER_RELAY_RE = re.compile(r"\b(?:\w+\.)?t\.\w+|\btyped\.|\.(?:adds|ctx_impls|whole|structs|globals)\b")
+
+
+def next_driver_relay_fields(root: Path) -> list[str]:
+    """Each field of a link `Inputs { .. }` literal outside link that reads a check verdict
+    (structure.md S4; G's review): the driver relays check to link with no lower in between,
+    which `next_lower_relay_fields` and `link_reads_check` can't see. Target 0."""
+    out = []
+    for p in _rs_files(root, *[d for d in _next_srcs(root) if "cpl-next-link" not in d], tests=False):
+        lines = list(_lines(p))
+        for i, l in enumerate(lines):
+            if not re.search(r"\b(?:inst|link|cpl_next_link)::Inputs\s*\{", l.split("//")[0]):
+                continue
+            for k in range(i + 1, _block(lines, i) + 1):
+                c = lines[k].split("//")[0]
+                if re.match(r"^\s*\w+\s*:", c) and DRIVER_RELAY_RE.search(c.split(":", 1)[1]):
+                    out.append(f"{_rel(root, p)}:{k + 1}")
+    return out
 
 
 def next_iteration_caps(root: Path) -> list[str]:
@@ -6307,7 +6357,13 @@ HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
 NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_accepts", "next_refused",
                       "facade_disagreements", "explain_copy_mismatches",
                       "next_lower_relay_fields", "next_retained_check_state",
-                      "next_check_owned_decisions"})
+                      "next_check_owned_decisions",
+                      # Phase 1's exit counters (structure.md S1-S11): none rises while it is built.
+                      "next_per_instance_checks", "next_link_typed_fields", "next_check_relay_sites",
+                      "next_check_set_facts", "next_own_before_sites", "next_iteration_caps",
+                      "next_whole_program_inputs", "next_const_evaluators", "next_library_gates",
+                      "next_ownership_outside_own", "next_hidden_generic_copies",
+                      "next_driver_relay_fields", "next_retained_check_tables"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6500,6 +6556,8 @@ COUNTERS = {
     "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
     "next_check_owned_decisions": ("`TK::Owned` the new checker builds, deciding a move or copy that is ownership's (Core, owner H; target 0)", next_check_owned_decisions, True),
     "next_retained_check_state": ("fields of the checker's context a query object holds past finish(), keeping a finished program's check state alive (Core, owner C; target 0)", next_retained_check_state, True),
+    "next_retained_check_tables": ("checker struct fields besides Cx's own holding a whole check: a Cx, or a copy of one of its tables (Core; structure.md S2; target 0)", next_retained_check_tables, True),
+    "next_driver_relay_fields": ("fields of link's `Inputs` the driver fills from check's verdicts with no lower in between (Core; structure.md S4; target 0)", next_driver_relay_fields, True),
     "next_lower_relay_fields": ("reads of the checker's `Typed` that the new pipeline's lower relays into `Generic` fields rather than lowers from statements, the path that would forge next_link_typed_fields (Core, owner D/C; target 0)", next_lower_relay_fields, True),
     "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),
     "next_link_typed_fields": ("fields of the new pipeline's linker's inputs the facade fills from checker output (`Whole`, `Typed`), by provenance (Core, owner D; target 0)", next_link_typed_fields, True),
