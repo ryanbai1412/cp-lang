@@ -1821,7 +1821,9 @@ fn escape(d: &dyn Signatures, generic: &HashMap<FuncKey, Func<Ty>>, p: &Program)
         // A generator's frame ends with its walk, so a closure made in one outlives it anywhere.
         let made = |k: &InstKey| match (owner, &k.func) {
             (Some(g), FuncKey::Lambda(id)) => {
-                let o = generic.get(&FuncKey::Lambda(*id)).and_then(|l| l.maker);
+                let o = generic
+                    .get(&FuncKey::Lambda(*id))
+                    .and_then(|l| l.maker.as_ref()?.decl());
                 o == Some(g) || o.is_some_and(|o| matches!(d.f(o).region, Some((false, _))))
             }
             (Some(_), _) => false,
