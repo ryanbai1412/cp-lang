@@ -1254,6 +1254,7 @@ impl Link<'_> {
             EK::Text(t) => EK::Text(t.clone()),
             EK::Unit => EK::Unit,
             EK::Copy(p) => EK::Copy(self.place(p)),
+            EK::Move(p) => EK::Move(self.place(p)),
             EK::Pass(p, view, s) => EK::Pass(self.place(p), *view, *s),
             // A value in a slot that isn't lent is copied (`Link::lent`).
             EK::Lent(p) if matches!(ty, CTy::Lent(_)) => EK::Lent(self.place(p)),

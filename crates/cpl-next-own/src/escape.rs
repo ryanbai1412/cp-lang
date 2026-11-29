@@ -170,6 +170,7 @@ fn site_of<T>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
             EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs),
             EK::CallValue(g, xs, _) => ex(g, hit).or_else(|| args(xs)),
             EK::Copy(_)
+            | EK::Move(_)
             | EK::TypeValue(_)
             | EK::Pass(..)
             | EK::AddrOf(_)

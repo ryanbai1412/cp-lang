@@ -424,7 +424,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         self.ty(&e.ty);
         let pure = self.stage < Stage::Optimized;
         match &e.kind {
-            EK::Copy(p) | EK::AddrOf(p) | EK::Tag(p) => self.read(p),
+            EK::Copy(p) | EK::Move(p) | EK::AddrOf(p) | EK::Tag(p) => self.read(p),
             EK::Lent(p) => {
                 if self.stage == Stage::Generic {
                     self.bad("a lend before ownership chose it".into());

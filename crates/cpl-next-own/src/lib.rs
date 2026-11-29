@@ -103,6 +103,74 @@ pub(crate) fn place_copies(p: &mut Program, copies: &BTreeSet<(usize, Site)>) {
         f.views = v;
     }
     drops::place(p);
+    mark_moves(p);
+}
+
+/// The last read of an owned local's heap value moves it (R05.5.3): `EK::Move`. A local whose
+/// address a closure or a lent slot holds, or a param the caller keeps, is only ever copied.
+fn mark_moves(p: &mut Program) {
+    let mut insts = std::mem::take(&mut p.insts);
+    for f in &mut insts {
+        let movable: Vec<bool> = (0..f.locals.len())
+            .map(|l| {
+                let kept = (f.params.iter().zip(&f.views))
+                    .any(|(&(x, lent), &view)| x == l && (lent || view));
+                let t = &f.locals[l];
+                !kept
+                    && !p.plain(t)
+                    && !matches!(t, CTy::Lent(_) | CTy::Ref(_))
+                    && !cpl_next_ir::ir::addressed(&f.body, l)
+            })
+            .collect();
+        let mut last = Last::new(&f.body);
+        moves_in(&mut f.body, &mut last, &movable);
+    }
+    p.insts = insts;
+}
+/// Marks the moves in `b`, its statements stepped through in `Last`'s order.
+fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool]) {
+    for s in b {
+        last.stmt(s);
+        let lasts: Vec<usize> = (last.here.iter())
+            .copied()
+            .filter(|&l| movable[l])
+            .collect();
+        match s {
+            // C++ already moves a returned local.
+            Stmt::Return(Some(e)) if matches!(e.kind, EK::Copy(Place::Local(_))) => {}
+            Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
+                moves_expr(e, &lasts)
+            }
+            _ => {}
+        }
+        match s {
+            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
+                moves_in(x, last, movable);
+                moves_in(y, last, movable);
+            }
+            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| moves_in(a, last, movable)),
+            Stmt::Region { body, .. } => moves_in(body, last, movable),
+            _ => {}
+        }
+    }
+}
+fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize]) {
+    match &mut e.kind {
+        EK::Copy(Place::Local(l)) if lasts.contains(l) => e.kind = EK::Move(Place::Local(*l)),
+        EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
+            xs.iter_mut().for_each(|x| moves_expr(x, lasts))
+        }
+        EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => moves_expr(x, lasts),
+        // A fn value called is read where it is (`canonicalize`), so only its args move.
+        EK::Intr(_, xs, _) | EK::Call(_, xs, _) | EK::CallValue(_, xs, _) => {
+            for a in xs {
+                if let Arg::Value(v) = a {
+                    moves_expr(v, lasts);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 /// Which params the callee reads where the caller has them: nothing writes one and it has a
 /// heap part, so passing it takes no copy (R1).

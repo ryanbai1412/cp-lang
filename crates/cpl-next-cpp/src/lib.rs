@@ -681,6 +681,7 @@ impl Emit<'_> {
             EK::HasBound(..) => "/* undecided bound test */".to_string(),
             EK::TypeValue(_) => "/* ungiven value parameter */".to_string(),
             EK::Copy(p) => self.place(p),
+            EK::Move(p) => format!("std::move({})", self.place(p)),
             EK::Lent(p) => format!("(&{})", self.place(p)),
             EK::AddrOf(p) => format!("(&{})", self.place(p)),
             EK::Tag(p) => format!("{}.tag", self.place(p)),

@@ -864,6 +864,7 @@ impl Fc<'_> {
                     | EK::Bool(_)
                     | EK::Unit
                     | EK::Copy(_)
+                    | EK::Move(_)
                     | EK::Intr(..)
                     | EK::Call(..)
             );
@@ -927,7 +928,7 @@ impl Fc<'_> {
                 return r;
             }
         }
-        if let EK::Copy(p) = &e.kind {
+        if let EK::Copy(p) | EK::Move(p) = &e.kind {
             if let Some(r) = self.direct(p) {
                 self.retain(r, &e.ty);
                 return r;
@@ -956,7 +957,7 @@ impl Fc<'_> {
                 .iter()
                 .any(|a| matches!(a, Arg::Value(v) if calls(v)));
             let r = self.operand(v);
-            if later && matches!(v.kind, EK::Copy(_)) {
+            if later && matches!(v.kind, EK::Copy(_) | EK::Move(_)) {
                 let n = self.size(&v.ty);
                 let d = self.temp(n);
                 self.ops.push(Op::Move { d, s: r, n });
@@ -980,7 +981,7 @@ impl Fc<'_> {
                 let t = self.text(t);
                 self.ops.push(Op::Text { d, t });
             }
-            EK::Copy(p) | EK::Lent(p) => {
+            EK::Copy(p) | EK::Move(p) | EK::Lent(p) => {
                 let (n, lay) = (self.size(&e.ty), self.lay(&e.ty));
                 match self.direct(p) {
                     Some(s) => {
@@ -996,7 +997,7 @@ impl Fc<'_> {
                         }
                     },
                 }
-                if let EK::Copy(_) = e.kind {
+                if let EK::Copy(_) | EK::Move(_) = e.kind {
                     self.retain(d, &e.ty);
                 }
             }

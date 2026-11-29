@@ -405,6 +405,9 @@ pub enum EK<T> {
     Bool(bool),
     Unit,
     Copy(Place),
+    /// Ownership only: the last read of an owned local's heap value (R05.5.3). The C++ moves
+    /// it out; the runtimes, whose storage is shared, read it as a `Copy`.
+    Move(Place),
     /// Instance IR before ownership only: a heap place passed to a call (R4, R11). Ownership
     /// makes it a copy taken here, or else a view from the call's start where `true`, or a read.
     Pass(Place, bool, Site),
@@ -703,6 +706,7 @@ pub fn visit_types<'f>(
                 | EK::Bool(_)
                 | EK::Unit
                 | EK::Copy(_)
+                | EK::Move(_)
                 | EK::Pass(..)
                 | EK::AddrOf(_)
                 | EK::Lent(_)
@@ -788,7 +792,12 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
     }
     fn expr<T>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Place)) {
         match &mut e.kind {
-            EK::Copy(p) | EK::Pass(p, ..) | EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) => place(p, f),
+            EK::Copy(p)
+            | EK::Move(p)
+            | EK::Pass(p, ..)
+            | EK::AddrOf(p)
+            | EK::Lent(p)
+            | EK::Tag(p) => place(p, f),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter_mut().for_each(|x| expr(x, f)),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
             EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs, f),
@@ -948,6 +957,7 @@ pub fn pure<T>(e: &Expr<T>) -> bool {
         | EK::Text(_)
         | EK::Unit
         | EK::Copy(_)
+        | EK::Move(_)
         | EK::Pass(..)
         | EK::AddrOf(_)
         | EK::Lent(_)

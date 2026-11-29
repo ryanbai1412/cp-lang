@@ -444,7 +444,7 @@ impl Lw<'_> {
     /// `pack` when `e` is a variadic argument: a place it reads is lent for the call.
     fn expr_in(&mut self, fr: &mut Fr, e: &mut Expr<Ty>, pack: bool) {
         match &mut e.kind {
-            EK::Copy(p) | EK::Pass(p, ..) => {
+            EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) => {
                 if let Some(t) = self.place_ty(fr, p) {
                     // A whole binding is read as it is held; a lent field, where it points.
                     let whole = matches!(p, Place::Local(_) | Place::Global(_));

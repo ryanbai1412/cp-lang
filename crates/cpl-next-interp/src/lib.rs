@@ -444,7 +444,7 @@ impl<'a> Machine<'a> {
             }
             EK::HasBound(..) | EK::TypeValue(_) => return broken("a node the link step removes"),
             EK::Pass(..) => return broken("a place passed before ownership decided how"),
-            EK::Copy(p) | EK::Lent(p) => self.place(fp, p)?.clone(),
+            EK::Copy(p) | EK::Move(p) | EK::Lent(p) => self.place(fp, p)?.clone(),
             EK::AddrOf(p) => match p {
                 Place::Local(l) => V::Ref(Some(fp), *l),
                 Place::Global(g) => V::Ref(None, *g),
