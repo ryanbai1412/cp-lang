@@ -1665,6 +1665,22 @@ pub trait Seq<T>:
         for x in self:
             if p(x): return Some(x)
         None
+    /// \(O(n)\). The elements folded left to right with `op`: `op(op(op(id, x0), x1), x2)`. `op` is
+    /// anything `Monoid.of` accepts (`+`, `*`, `^`, `|`, `&`, `max`, `min`, `gcd`, `or`, `and`, a
+    /// `Monoid`), so the empty fold is its identity. A fn without an identity is `reduce(f)`, and a fold
+    /// into another type is `fold_from(init, f)` (decision 550).
+    ///
+    /// cost: \(O(n)\) calls of `op`
+    /// empty: `let a: List<Int> = []; a.fold(+) == 0`
+    /// traps: never (an `op` without a known identity is a compile-time error)
+    /// example: `[1, 2, 3].fold(+) == 6`
+    /// example: `[3, 9, 6].fold(gcd) == 3`
+    @free_form
+    fn fold<M: FromOp<T>>(self, op: M) -> T:
+        let m = Monoid<T>.of(op)
+        var acc = m.id
+        for x in self: acc = m.op(acc, x)
+        acc
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
@@ -2692,22 +2708,6 @@ pub fn contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool:
         if y == x: return true
     false
 
-
-/// \(O(n)\). The elements folded left to right with `op`: `op(op(op(id, x0), x1), x2)`. `op` is
-/// anything `Monoid.of` accepts (`+`, `*`, `^`, `|`, `&`, `max`, `min`, `gcd`, `or`, `and`, a
-/// `Monoid`), so the empty fold is its identity. A fn without an identity is `reduce(f)`, and a fold
-/// into another type is `fold_from(init, f)` (decision 550).
-///
-/// cost: \(O(n)\) calls of `op`
-/// empty: `let a: List<Int> = []; a.fold(+) == 0`
-/// traps: never (an `op` without a known identity is a compile-time error)
-/// example: `[1, 2, 3].fold(+) == 6`
-/// example: `[3, 9, 6].fold(gcd) == 3`
-pub fn fold<S: Seq<T>, T, M: FromOp<T>>(self: S, op: M) -> T:
-    let m = Monoid<T>.of(op)
-    var acc = m.id
-    for x in self: acc = m.op(acc, x)
-    acc
 
 /// \(O(n \log n)\), \(O(n)\) memory. Group elements by an ordered key; `of:` keeps a projection of each element (`pairs.group(by: .0, of: .1)`). When the key is a domain, `a.map(key).buckets()` keys the result by that domain instead.
 ///
