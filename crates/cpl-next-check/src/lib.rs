@@ -528,22 +528,11 @@ enum Table {
     Added,
 }
 
-/// `t` with `x` at `i`, the id `Cx::id` gave it. An id an earlier check gave and this one
-/// does not make holds a copy of `x`, which nothing names.
-fn put<T: Clone>(t: &mut Vec<T>, i: usize, x: T) {
-    if t.len() <= i {
-        t.resize(i + 1, x.clone());
-    }
-    t[i] = x;
-}
-
 /// The ids a check gave what bodies make, kept for the check of an edited program
 /// (`check`'s `prior`): a body the edit leaves alone names its lambdas, domains, ranges, set calls
 /// and context copies as before.
 #[derive(Clone, Default)]
 pub struct Ids {
-    keyed: HashMap<(Option<ItemKey>, u64, Table, u32), usize>,
-    next: [usize; 4],
     /// The instance copies (R08.2.13), by body and type arguments (impl generics first, then
     /// the fn's own).
     pub insts: HashMap<(BodyKey, Vec<Ty>), u64>,
@@ -651,7 +640,7 @@ struct Cx<'a> {
     as_body: std::cell::RefCell<AsBody>,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
     none_lets: HashSet<VarRef>,
-    ranges: Vec<RangeInfo>,
+    ranges: HashMap<cpl_next_ir::ty::BodyRange, RangeInfo>,
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
     /// top level fills them (R02.10.3).
     top_ranges: HashMap<cpl_next_ir::ids::SourceId, RangeInfo>,
@@ -1099,7 +1088,7 @@ impl<'a> Checker<'a> {
             fresh_eq: Vec::new(),
             as_body: Default::default(),
             none_lets: HashSet::new(),
-            ranges: Vec::new(),
+            ranges: HashMap::new(),
             top_ranges: HashMap::new(),
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),

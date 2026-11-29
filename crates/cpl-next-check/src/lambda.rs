@@ -7,14 +7,6 @@ use cpl_next_ir::unbuilt::Unbuilt;
 use std::collections::BTreeSet;
 
 impl<'a> Cx<'a> {
-    /// The id of the next entry of `t`, which holds `len`: the one the whole program's check
-    /// gives it, whatever else is checked.
-    pub(super) fn id(&mut self, t: super::Table, len: usize) -> usize {
-        let body = self.b.decl.map(|f| self.body_key(f, None).fn_);
-        let key = (body, self.copy, t, self.made[t as usize]);
-        self.made[t as usize] += 1;
-        self.id_at(key, len)
-    }
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
         let nth = self.dom_nth();
@@ -35,18 +27,6 @@ impl<'a> Cx<'a> {
     /// The place among this body's domains the next one it declares takes.
     pub(super) fn dom_nth(&self) -> u32 {
         self.made[super::Table::Domain as usize]
-    }
-    /// The id `key` names in its table, which holds `len`.
-    pub(super) fn id_at(
-        &mut self,
-        key: (Option<ItemKey>, u64, super::Table, u32),
-        len: usize,
-    ) -> usize {
-        let k = key.2 as usize;
-        let next = self.ids.next[k].max(len);
-        let id = *self.ids.keyed.entry(key).or_insert(next);
-        self.ids.next[k] = self.ids.next[k].max(id + 1);
-        id
     }
     /// A call passing sets: each set it passes also holds what the callee adds to it, which
     /// the callee's summary (`param_adds`) says and link reads per instance.

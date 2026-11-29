@@ -838,9 +838,15 @@ impl Cx<'_> {
             self.top_ranges.insert(top.clone(), info);
             return Ty::RangeOf(RangeRef::Top(top.clone()));
         }
-        let i = self.id(super::Table::Range, self.ranges.len());
-        super::put(&mut self.ranges, i, info);
-        Ty::RangeOf(RangeRef::Body(i))
+        let n = self.made[super::Table::Range as usize];
+        self.made[super::Table::Range as usize] += 1;
+        let id = cpl_next_ir::ty::BodyRange {
+            owner: self.b.decl,
+            copy: self.copy,
+            n,
+        };
+        self.ranges.insert(id, info);
+        Ty::RangeOf(RangeRef::Body(id))
     }
 }
 

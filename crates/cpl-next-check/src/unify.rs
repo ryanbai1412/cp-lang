@@ -16,7 +16,7 @@ impl<'a> Cx<'a> {
         };
         match r {
             RangeRef::Top(at) => self.top_ranges.get(at).cloned().unwrap_or(unfilled),
-            RangeRef::Body(i) => self.ranges[*i].clone(),
+            RangeRef::Body(i) => self.ranges[i].clone(),
         }
     }
     /// What `f` returns, with the `_`s its body fixed (R02.9.3): a body not checked yet is

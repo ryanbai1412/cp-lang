@@ -96,6 +96,24 @@ impl Ordered for LambdaId {
     }
 }
 
+impl Ordered for crate::ty::BodyRange {
+    fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> Ordering {
+        (self.owner.cmp_in(&o.owner, k)).then_with(|| (self.copy, self.n).cmp(&(o.copy, o.n)))
+    }
+}
+
+impl Ordered for crate::ty::RangeRef {
+    fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> Ordering {
+        use crate::ty::RangeRef::{Body, Top};
+        match (self, o) {
+            (Top(a), Top(b)) => a.cmp(b),
+            (Top(_), Body(_)) => Ordering::Less,
+            (Body(_), Top(_)) => Ordering::Greater,
+            (Body(a), Body(b)) => a.cmp_in(b, k),
+        }
+    }
+}
+
 impl Ordered for AddedId {
     fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> Ordering {
         (self.owner.cmp_in(&o.owner, k)).then_with(|| (self.copy, self.n).cmp(&(o.copy, o.n)))
@@ -170,7 +188,7 @@ impl Ordered for Ty {
         };
         match (self, o) {
             (Range(a, b), Range(c, d)) => (a, b).cmp(&(c, d)),
-            (RangeOf(a), RangeOf(b)) => a.cmp(b),
+            (RangeOf(a), RangeOf(b)) => a.cmp_in(b, k),
             (AnyRange(a), AnyRange(b)) | (Param(a), Param(b)) | (Var(a), Var(b)) => a.cmp(b),
             (RangeTo(a, f, x, y), RangeTo(b, g, z, w)) => (a.cmp_in(b, k))
                 .then_with(|| f.cmp_in(g, k))

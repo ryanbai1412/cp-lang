@@ -101,11 +101,20 @@ pub struct DomBody {
 }
 
 /// Which [`Ty::RangeOf`] a range is: one a signature writes with ends that read top-level
-/// `let`s, by where it is written (R02.10.3), or the `n`-th a body writes.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// `let`s, by where it is written (R02.10.3), or one a body writes.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RangeRef {
     Top(crate::ids::SourceId),
-    Body(usize),
+    Body(BodyRange),
+}
+
+/// A range a body writes, named as a lambda is: by the fn it sits in (`None` for the top
+/// level), the context copy, and which of that body's ranges it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct BodyRange {
+    pub owner: Option<FnId>,
+    pub copy: u64,
+    pub n: u32,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
