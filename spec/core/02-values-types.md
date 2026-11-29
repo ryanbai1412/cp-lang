@@ -210,7 +210,10 @@ struct Tally:
   `T(args)` always calls it, so `Mod<7>(10)` reduces to `3` and the
   field form `Mod<7>(v: 3)` is E0310. (R02.6.3)
 - `struct List<T>` with no body is opaque: its fields are private to its
-  module. A struct body may hold methods with `self` or `mut self`. (R02.6.4)
+  module. A struct body may hold methods with `self` or `mut self`. In
+  its methods' signatures, as in an inherent `impl`, `Self` is the struct
+  at its own parameters: in `struct P<T>`, `fn twice(self) -> List<Self>`
+  returns a `List<P<T>>`. (R02.6.4)
 - Named structs satisfy traits only through `impl`, including field
   traits (`impl Target<V> for Edge` with no body when the field exists). (R02.6.5)
 - `@get` on a read-only method whose other parameters all have defaults

@@ -111,6 +111,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         doms: &doms,
         scoped: &tyconv::unscoped,
         self_ty: None,
+        self_name: None,
         rows: None,
         ret_slots: None,
         next_set: Some(0),

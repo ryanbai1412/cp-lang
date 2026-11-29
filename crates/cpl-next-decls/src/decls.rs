@@ -1325,6 +1325,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         })
         .collect();
     let jag = crate::synth::jagged(&jag_in);
+    let self_name = outer_self.is_some().then(|| d.syms.intern("Self"));
     let tables = d.tables();
     let rows = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
@@ -1340,6 +1341,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         doms: &doms,
         scoped: &tyconv::unscoped,
         self_ty: outer_self.clone(),
+        self_name,
         rows: Some(&rows),
         ret_slots: None,
         next_set: Some(outer_sets),

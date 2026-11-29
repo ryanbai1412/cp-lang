@@ -287,6 +287,7 @@ core-02/str-index-assign.cp
 core-02/str-indexing.cp
 core-02/str-push.cp
 core-02/struct-literal-named-fields-any-order.cp
+core-02/struct-method-self-is-its-type.cp
 core-02/table-blank-param-fill.cp
 core-02/tuple-fields.cp
 core-02/unit-field-given-to-a-fn-value.cp
