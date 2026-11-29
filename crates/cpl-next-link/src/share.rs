@@ -124,6 +124,11 @@ fn erased(t: &CTy) -> CTy {
         CTy::Ref(e) => CTy::Ref(Box::new(erased(e))),
         CTy::Lent(e) => CTy::Lent(Box::new(erased(e))),
         CTy::Struct(d, ts, ss) => CTy::Struct(*d, ts.iter().map(erased).collect(), ss.clone()),
+        CTy::Fn(ps, r, ms) => CTy::Fn(
+            ps.iter().map(erased).collect(),
+            Box::new(erased(r)),
+            ms.clone(),
+        ),
         other => other.clone(),
     }
 }

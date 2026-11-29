@@ -753,7 +753,7 @@ impl Emit<'_> {
                 if let Some(cell) = self.cells.get(&e.ty) {
                     text = text.replace("$W", &format!("INT64_C({cell})"));
                 }
-                match self.names.get(&e.ty) {
+                match self.names.get(self.p.rep(&e.ty)) {
                     Some(t) => text.replace("$T", t),
                     None => text,
                 }

@@ -388,6 +388,7 @@ core-03/domain-width-roundtrip.cp
 core-03/field-bound-from-input.cp
 core-03/filled-from-constant-widens.cp
 core-03/floor-div-zero.cp
+core-03/fn-fields-over-two-domains-share-a-layout.cp
 core-03/i128-holds-past-int.cp
 core-03/int-max-minus-one-ok.cp
 core-03/int-max-plus-one-traps.cp
