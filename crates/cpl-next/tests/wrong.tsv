@@ -579,9 +579,7 @@ std-graph/bellman-ford-unreachable-negative-cycle.cp	wrong-reject	check: std.gra
 std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 std-graph/bfs01-bad-weight-traps.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/bfs01-empty-from.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
-std-graph/boruvka-mst.cp	wrong-reject	check: std.graph:3342:21: E0606: `W` does not implement `Add`
 std-graph/bounds-met-by-shape-glob-import.cp	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/complement-of-complete-empty.cp	wrong-reject	check: std.graph:2958:18: E0203: `G` has no member `out`
 std-graph/count-paths-unreachable-zero.cp	wrong-reject	check: std.graph:2551:26: E0302: expected `List<V>`, found `()`
 std-graph/cut-vertices-path-middle.cp	wrong-reject	own: std.graph:886:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/cut-vertices-star.cp	wrong-reject	own: std.graph:886:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
@@ -595,9 +593,7 @@ std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	wrong-reject	check: std.gr
 std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/dominators-unreachable-none.cp	wrong-reject	check: std.graph:3051:26: E0302: expected `Int`, found `()`
 std-graph/find-cycle-self-loop.cp	wrong-reject	check: std.graph:1621:30: E0302: expected `Tuple2<V, Int>`, found `()`
-std-graph/floyd-warshall-diagonal.cp	wrong-reject	check: std.graph:1555:28: E0203: `R` has no member `add`
 std-graph/floyd-warshall-range-weights-sum-past-range.cp	wrong-reject	check: std.graph:1555:28: E0203: `R` has no member `add`
-std-graph/floyd-warshall-total-matrix.cp	wrong-reject	check: std.graph:1555:28: E0203: `R` has no member `add`
 std-graph/graph-of-pairs-is-compressed-rows.cp	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 std-graph/graph-only-and-transpose.cp	wrong-reject	check: std.graph: E0204: unknown type `Self`
 std-graph/graph-overview-dijkstra.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
@@ -606,16 +602,13 @@ std-graph/inline-graph-over-anon-edge-array.cp	wrong-reject	check: std.graph: E0
 std-graph/k-shortest-unreachable-is-empty.cp	wrong-reject	own: std.heap:136:13: E0602: `self` is written here while `x`, which borrows it, is still used
 std-graph/kruskal-ties-and-disconnected.cp	wrong-reject	check: std.graph:3261:13: E0606: `W` does not implement `Add`
 std-graph/list-graph-transpose-and-spanning-tree.cp	wrong-reject	check: program:9:7: E0305: `Graph<V, (to: V, e: $range24)>` is not indexed: it has no `Indexed` impl
-std-graph/matrix-closure-no-arcs.cp	wrong-reject	check: std.graph:1594:13: E0606: `W` does not implement `Clone`
 std-graph/min-mean-cycle-acyclic-is-none.cp	wrong-reject	link: E9999: Raw IR: min_mean_cycle: Some's param 0 given a Error
 std-graph/negative-cycle-none.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
-std-graph/only-keep-none.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/only-out-through-next-impl.cp	wrong-reject	check: std.graph: E0204: unknown type `Self`
 std-graph/only-transpose-keeps-arc-fields.cp	wrong-reject	check: std.graph: E0204: unknown type `Self`
 std-graph/out-on-a-table-of-non-lists-has-no-method.cp	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `Int` does not implement `Seq`
 std-graph/overview-small-program.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/paths-index.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
-std-graph/paths-tight.cp	wrong-reject	check: std.graph:1226:28: E0606: `W` has no `impl Eq`, which `==` needs (R08.1.5)
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	wrong-reject	check: std.graph:2569:24: E0301: a `comp.T` indexes a `[C]` array: index it with a `C`
 std-graph/record-arc-fields-satisfy-graph-traits.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/reweighted-runs-std-next-impl.cp	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
@@ -680,8 +673,6 @@ std-journeys/seg-tree.cp	wrong-reject	check: std.segtree:100:52: E0302: expected
 std-journeys/sorted-bag.cp	wrong-reject	check: std.bag:364:32: E0302: expected `K`, found `Cut<K>`
 std-journeys/sorted-set.cp	wrong-reject	check: std.bag:364:32: E0302: expected `K`, found `Cut<K>`
 std-lazy/flip-action-on-a-segtree.cp	wrong-reject	check: std.segtree:260:53: E0302: this is not a place that can be assigned or lent
-std-lazy/flip-op-folds-both-halves.cp	wrong-reject	check: std.lazy:36:17: E0606: `M` does not implement `FromOp`
-std-lazy/flip-op-identity.cp	wrong-reject	check: std.lazy:36:17: E0606: `M` does not implement `FromOp`
 std-lazy/flip-stock-action-swaps-halves.cp	wrong-reject	check: std.segtree:260:53: E0302: this is not a place that can be assigned or lent
 std-lazy/lazy-forest-split-past-len-traps.cp	wrong-reject	check: std.lazy:564:22: E0302: expected `Int`, found `()`
 std-lazy/lazy-treap-apply-range-empty.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
@@ -694,16 +685,12 @@ std-lazy/lazytreap-bodies.cp	wrong-reject	check: std.lazy:798:22: E0302: expecte
 std-lazy/rope-query-path-reads-pending-tags.cp	wrong-reject	check: std.lazy:1163:30: E0302: this is not a place that can be assigned or lent
 std-lazy/seq-fold-bulk-edits-match-brute.cp	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
 std-lazy/seq-fold-lift-matches-brute.cp	wrong-reject	check: program:27:75: E0201: unknown name `MaxSub`
-std-lazy/seq-fold-matches-brute.cp	wrong-reject	check: std.lazy:1242:40: E0606: `M` does not implement `FromOp`
 std-marks/arena-set-1.cp	wrong-reject	check: program:6:11: E0305: `Arena<Int>` is not indexed: it has no `Indexed` impl
 std-marks/interner-prints-in-id-order.cp	wrong-reject	own: program:6:53: E0603: a value that borrows `w` is stored in `names`, which outlives `w`
 std-math/congruence.cp	wrong-reject	check: program:3:50: E0302: expected `(x0: Int, y0: Int, step_x: Int, step_y: Int)`, found `Tuple4<Int, Int, Int, Int>`
 std-math/enumerate.cp	wrong-reject	check: program:3:48: E0302: expected `(q: Int, lo: Int, hi: Int)`, found `Tuple3<Int, Int, Int>`
-std-math/factor-prime-power.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-math/mod-kth-root-zero-and-bad-k.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
-std-math/orders.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-math/primitive-root-composite-traps.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
-std-math/primitive-root-of-two.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-math/sieve-primes-at-word-edges.cp	wrong-reject	check: program:14:8: E0203: `List<0..=2000000000>` has no member `to_list`
 std-matrix/bigger.cp	wrong-reject	check: std.matrix:37:9: E0606: `T` does not implement `Clone`
 std-matrix/bitmat.cp	wrong-reject	check: std.matrix:1428:17: E0201: unknown name `count`
@@ -830,13 +817,10 @@ std-ntt/convolve-on-gcd-and-lcm.cp	wrong-reject	check: std.ntt:161:18: E0203: `R
 std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	wrong-reject	check: program:14:44: E0303: expected 1 arguments, found 0
 std-ntt/convolve-single-terms.cp	wrong-reject	check: std.ntt:161:18: E0203: `R` has no member `add`
 std-ntt/convolve-with-empty.cp	wrong-reject	check: std.ntt:161:18: E0203: `R` has no member `add`
-std-ntt/fwht-and-sos-take-a-mask-table.cp	wrong-reject	check: std.ntt:520:31: E0606: `2.hidden` does not implement `Add`
 std-ntt/fwht-inverse-not-divisible-traps.cp	wrong-output	wanted R0401 on line 4, ran to the end
 std-ntt/max-plus-shape-right-matches-the-loop.cp	wrong-reject	check: std.ntt:161:18: E0203: `R` has no member `add`
-std-ntt/ntt.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-ntt/online.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 std-ntt/sos-empty-traps.cp	wrong-reject	check: std.ntt:520:31: E0606: `2.hidden` does not implement `Add`
-std-ntt/sos-length-one.cp	wrong-reject	check: std.ntt:520:31: E0606: `2.hidden` does not implement `Add`
 std-ntt/sos-not-power-of-two-traps.cp	wrong-reject	check: std.ntt:520:31: E0606: `2.hidden` does not implement `Add`
 std-opt/and-then-chains-optionals.cp	wrong-reject	check: program:3:52: E0806: nothing here says what `None` is an optional of; write the type
 std-persistent/persistent-bodies.cp	wrong-reject	check: std.persistent:377:47: E0302: expected `T`, found `Int`
@@ -848,13 +832,10 @@ std-persistent/versions-live-in-the-value.cp	wrong-reject	check: std.persistent:
 std-poly/advanced-free-fns-match-brute.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-poly/basics.cp	wrong-reject	check: std.poly:787:46: E0606: `T` does not implement `Clone`
 std-poly/bell-table-n-at-modulus-traps.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
-std-poly/bell-table-zero-is-one.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
-std-poly/bernoulli-table-zero-is-one.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-poly/big.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-poly/binomial-transform-and-inverse.cp	wrong-reject	check: std.ntt:161:18: E0203: `R` has no member `add`
 std-poly/combinatorial-tables.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-poly/generic-shift-div-match-brute.cp	wrong-reject	check: program:15:14: E0606: `T` does not implement `Zero`
-std-poly/partition-table-zero-is-one.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-poly/poly-series-methods.cp	wrong-reject	check: std.poly:1011:49: E0606: `T` does not implement `Zero`
 std-poly/pow-sqrt-import-by-name.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-poly/series.cp	wrong-reject	check: std.ntt:161:18: E0203: `R` has no member `add`
@@ -908,8 +889,6 @@ std-segtree/assign-add-overwrites-then-adds.cp	wrong-reject	check: std.segtree:2
 std-segtree/closure-param-reads-all.cp	wrong-reject	check: std.segtree:260:53: E0302: this is not a place that can be assigned or lent
 std-segtree/commuting-action-skips-push-down.cp	wrong-reject	check: std.segtree:260:53: E0302: this is not a place that can be assigned or lent
 std-segtree/dual-add-point-read.cp	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
-std-segtree/dynamic-order-tree-kth-matches-brute.cp	wrong-reject	check: std.segtree:1472:9: E0606: `T` does not implement `Ord`
-std-segtree/dynamic-order-tree-matches-brute.cp	wrong-reject	check: std.segtree:1472:9: E0606: `T` does not implement `Ord`
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	wrong-reject	check: std.segtree:1472:9: E0606: `T` does not implement `Ord`
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	wrong-reject	check: std.segtree:1509:9: E0606: `T` does not implement `Ord`
 std-segtree/lazy-add-replaces-range-fenwick.cp	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
@@ -920,10 +899,8 @@ std-segtree/merge-seg-merge-and-prune.cp	wrong-reject	check: program:7:35: E0203
 std-segtree/merge-seg-singleton-dead.cp	wrong-reject	check: program:6:37: E0203: `K` has no member `idx`
 std-segtree/merge-segs-first-ge-is-read-only.cp	wrong-reject	check: program:30:23: E0303: expected 1 arguments, found 0
 std-segtree/merge-segs-share-nodes.cp	wrong-reject	check: program:28:21: E0203: `K` has no member `idx`
-std-segtree/merge-sort-tree-count-le-edges.cp	wrong-reject	check: std.segtree:1001:28: E0606: `T` does not implement `Ord`
 std-segtree/merge-trees-chained-match-brute.cp	wrong-reject	check: program:42:36: E0302: expected `Cut<D>`, found `Int`
 std-segtree/merge-trees-match-brute.cp	wrong-reject	check: program:39:32: E0302: expected `Cut<D>`, found `Int`
-std-segtree/mergesorttree-bodies.cp	wrong-reject	check: std.segtree:980:28: E0606: `T` does not implement `Ord`
 std-segtree/new-apply-all-and-at.cp	wrong-reject	check: std.segtree:260:53: E0302: this is not a place that can be assigned or lent
 std-segtree/new-bare-op-positional.cp	wrong-reject	check: std.segtree:100:52: E0302: expected `Range<Int>`, found `O`
 std-segtree/new-from-array-literal.cp	wrong-reject	check: std.segtree:100:52: E0302: expected `Range<Int>`, found `O`
