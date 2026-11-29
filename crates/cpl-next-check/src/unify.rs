@@ -1643,3 +1643,38 @@ fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
         _ => t.clone(),
     }
 }
+
+/// The sets of `_`-result fns that reach themselves through `calls` (R02.9.7): each strongly
+/// connected set with a call inside it, its fns in `at` order, the sets in their first fn's.
+pub(super) fn ret_cycles<K: Ord>(
+    calls: &[(FnId, cpl_next_ir::ids::SourceId, FnId)],
+    at: impl Fn(FnId) -> K,
+) -> Vec<Vec<FnId>> {
+    use std::collections::{HashMap, HashSet};
+    let reach = |from: FnId| {
+        let (mut seen, mut todo) = (HashSet::new(), vec![from]);
+        while let Some(g) = todo.pop() {
+            for (_, _, f) in calls.iter().filter(|c| c.0 == g) {
+                if seen.insert(*f) {
+                    todo.push(*f);
+                }
+            }
+        }
+        seen
+    };
+    let reached: HashMap<FnId, HashSet<FnId>> = calls.iter().map(|c| (c.0, reach(c.0))).collect();
+    let mut placed: HashSet<FnId> = HashSet::new();
+    let mut out: Vec<Vec<FnId>> = Vec::new();
+    for (f, r) in &reached {
+        if !r.contains(f) || placed.contains(f) {
+            continue;
+        }
+        let back = |g: &&FnId| reached.get(*g).is_some_and(|rg| rg.contains(f));
+        let mut set: Vec<FnId> = r.iter().filter(back).copied().collect();
+        set.sort_by_key(|g| at(*g));
+        placed.extend(set.iter().copied());
+        out.push(set);
+    }
+    out.sort_by_key(|set| set.first().map(|g| at(*g)));
+    out
+}

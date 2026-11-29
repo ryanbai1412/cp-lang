@@ -10085,3 +10085,20 @@ old case.
   get default values, a result is dropped), so the facade agreement suite lists that as `old
   wrong`. Coordinator, 16:09, 16:15 and 17:13 (E0328) PST 11-28.
 
+
+## 720. A `_`-result fn may not recurse; check diagnostics print in ItemId order (check, 2026-11-28)
+
+- **Decision.** A fn whose result leaves a `_` (R02.9.3) may not reach itself through calls of
+  other such fns (R02.9.7): E0204 at the lowest-`SourceId` call inside the strongly connected
+  set those calls make, naming each fn of the set in `SourceId` order. The set comes from the
+  calls, not from the order bodies are checked, so the error does not move when the check
+  order does.
+- **Why.** The `_` is fixed by the body's value, and a recursive call has none to give, only
+  the fresh domain of another activation. Fixing the `_` from the non-recursive paths would
+  type that domain as this activation's, which breaks R02.9.4's one slot per declaration site.
+  A fresh domain cannot be written out, so the fix is a helper with a written result. Before
+  this, cpl-next gave E9999 at link for self-recursion, a stack overflow for recursion only and
+  a silent accept for mutual recursion; old cpl gives E0204 for all three (`calls itself, so it
+  needs its return type written`).
+- **Scope.** cpl-next and old cpl agree on the code; the text differs because a fresh domain's
+  type cannot be written. Coordinator, 18:15 and 18:20 PST 11-28.

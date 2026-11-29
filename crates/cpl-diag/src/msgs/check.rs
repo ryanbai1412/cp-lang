@@ -6,6 +6,11 @@ super::msgs! {
     BAD_TOOL_FN_TAKES = BAD_TOOL_FN, "`@{}` fn `{}` takes the parameter `{}`, but `cpl {}` calls it with no arguments and keeps no result";
     BAD_TOOL_FN_RETURNS = BAD_TOOL_FN, "`@{}` fn `{}` returns `{}`, but `cpl {}` calls it with no arguments and keeps no result";
     BAD_TOOL_FN_HELP = BAD_TOOL_FN, "a `@{}` fn takes no parameters and returns `()`; check what it computes with `assert` (R06.4.17)";
+    /// R02.9.7: a `_` in a result is fixed by the body's value, which a call of the fn itself
+    /// cannot give.
+    RET_HOLE_CALLS_ITSELF = UNKNOWN_TYPE, "`{}` calls itself, so the `_` in its result has nothing to fix it";
+    RET_HOLE_CALL_EACH_OTHER = UNKNOWN_TYPE, "{} call each other, so the `_` in their results has nothing to fix it";
+    RET_HOLE_HELP = UNKNOWN_TYPE, "a fn whose result leaves a `_` cannot reach itself (R02.9.7): recurse in a helper whose result is written out, and declare the domain in the outer fn";
     A_SECOND_DIRECTIVE = UNEXPECTED_TOKEN, "a second `@!{}`";
     WITH_NOT_FIRST = WITH_NOT_FIRST, "a bare `with` line comes first in its block; indent what it covers under `with ...:`";
     /// Decision 469: those default bodies were written for the trait's own default.

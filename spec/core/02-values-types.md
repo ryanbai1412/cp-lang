@@ -314,6 +314,14 @@ type Z = Mod(read<2..=1e9 + 7>())  // runtime modulus
   inline, `(V, K)` is the anonymous product domain, the same one that
   `[V, K]T` is indexed by: `(V, V).all((u, v) => d[u, v] == d[v, u])`
   (decision 159). (R02.9.6)
+- A fn whose result leaves a `_` (R02.9.3) may not reach itself through
+  calls of fns whose results leave one: the body's value fixes the `_`,
+  and a call of the fn itself has no value to fix it with, only another
+  activation's fresh domain. The set is every such fn that calls back into
+  it, found from the calls, not from the order bodies are checked: E0204 at
+  the first call inside the set, naming each of its fns in source order.
+  Recurse in a helper whose result is written out, and declare the domain in
+  the outer fn (decision 720). (R02.9.7)
 
 ## 2.10 Type inference
 

@@ -251,6 +251,9 @@ core-02/fixed-field-of-a-list-element.cp
 core-02/fixed-field.cp
 core-02/fresh-domain-hole-inside-record-return.cp
 core-02/fresh-domain-in-a-fn-names-a-type.cp
+core-02/fresh-domain-result-calls-itself.cp
+core-02/fresh-domain-result-only-from-recursion.cp
+core-02/fresh-domain-results-call-each-other.cp
 core-02/fresh-domain-struct-return.cp
 core-02/fresh-slot-recursion.cp
 core-02/fresh-type-block-escape.cp

@@ -585,6 +585,8 @@ struct Cx<'a> {
     found_ret: HashMap<FnId, Ty>,
     /// The fns whose `_` result is being fixed by checking their bodies, innermost last.
     ret_busy: Vec<FnId>,
+    /// Each call one `_`-result fn's body makes of another: caller, site, callee (R02.9.7).
+    ret_calls: Vec<(FnId, cpl_next_ir::ids::SourceId, FnId)>,
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
     fns: HashMap<FnId, TypedFn>,
     /// Fns a reference reached, to be checked; and the library places already reported.
@@ -938,6 +940,7 @@ impl<'a> Checker<'a> {
             ],
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),
+            ret_calls: Vec::new(),
             fns: HashMap::new(),
             reached: Vec::new(),
             through_trait: Vec::new(),
@@ -1385,6 +1388,29 @@ impl<'a> Checker<'a> {
                 None => cx.errors.push(m),
             }
         }
+        for members in unify::ret_cycles(&cx.ret_calls, |f| items.f(f).span.clone()) {
+            let inside = |f: &FnId| members.contains(f);
+            let Some(at) = (cx.ret_calls.iter())
+                .filter(|(g, _, f)| inside(g) && inside(f))
+                .map(|c| c.1.clone())
+                .min()
+            else {
+                continue;
+            };
+            let name = |m: &FnId| format!("`{}`", items.f(*m).name);
+            let text = match &members[..] {
+                [one] => cpl_diag::msgs::check::RET_HOLE_CALLS_ITSELF.say(&[&items.f(*one).name]),
+                [rest @ .., last] => {
+                    let rest: Vec<String> = rest.iter().map(name).collect();
+                    let named = format!("{} and {}", rest.join(", "), name(last));
+                    cpl_diag::msgs::check::RET_HOLE_CALL_EACH_OTHER.say(&[&named])
+                }
+                [] => continue,
+            };
+            let mut msg = Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
+            msg.help = Some(cpl_diag::msgs::check::RET_HOLE_HELP.say(&[]));
+            cx.errors.push(msg);
+        }
         for (g, rs) in &cx.requires {
             if let Some(tf) = cx.fns.get_mut(g) {
                 tf.requires = rs.clone();
@@ -1743,10 +1769,12 @@ impl<'a> Cx<'a> {
     /// is kept: the calls this zonk records are recorded again by the tree's own zonk.
     fn name_types(&mut self, stmts: &[TStmt]) {
         let (calls, unsolved) = (self.generic_calls.len(), self.b.unsolved.len());
+        let ret_calls = self.ret_calls.len();
         for mut s in stmts.iter().cloned() {
             self.zonk_stmt(&mut s);
         }
         self.generic_calls.truncate(calls);
+        self.ret_calls.truncate(ret_calls);
         self.b.unsolved.truncate(unsolved);
     }
     /// `tf` with every variable replaced by what it was solved to.
