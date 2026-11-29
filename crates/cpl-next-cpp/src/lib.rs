@@ -685,9 +685,9 @@ impl Emit<'_> {
                     .map(|b| format!("\\x{b:02x}"))
                     .collect::<Vec<_>>()
                     .join("\"\"");
-                let t = &self.names[&e.ty];
+                let ty = &self.names[&e.ty];
                 format!(
-                    "[] {{ std::string_view s(\"{lit}\", {}); return {t}(s.begin(), s.end()); }}()",
+                    "[] {{ std::string_view s(\"{lit}\", {}); return {ty}(s.begin(), s.end()); }}()",
                     t.len()
                 )
             }

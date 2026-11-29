@@ -181,6 +181,7 @@ core-01/static-argument-value-arithmetic.cp
 core-01/stepped-range-is-a-value.cp
 core-01/stepped-range-value-walks.cp
 core-01/stepped-slice-is-a-walk.cp
+core-01/str-literal-lengths.cp
 core-01/tab-indent.cp
 core-01/table.cp
 core-01/todo-in-valued-fn-release-traps.cp
