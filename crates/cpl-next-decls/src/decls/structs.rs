@@ -130,23 +130,25 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         };
         fields.push((f.name, ty));
     }
-    let n_sets = cx.next_set.unwrap_or(0);
-    d.structs[id.0].bounds = (sd.bounds.iter())
+    // Each method says a bound's errors; the struct keeps the bounds it names.
+    let bounds: Vec<(usize, TraitRef)> = (sd.bounds.iter())
         .filter_map(|b| {
             let i = sd.generics.iter().position(|g| *g == b.param)?;
-            let (n, _) = bound_trait(&d.syms, &b.tr)?;
-            match view.get(&n) {
-                Some(Named::Trait(tr)) => Some((i, *tr)),
-                _ => None,
-            }
+            Some((i, trait_ref(&mut cx, &b.tr, &mut Vec::new())?))
         })
         .collect();
+    let n_sets = cx.next_set.unwrap_or(0);
+    d.structs[id.0].bounds = bounds;
     d.structs[id.0].errors.extend(errors);
     if let Some(domain) = d.roles.domain {
         let owned: Vec<usize> = d.structs[id.0].owned.iter().map(|o| o.0).collect();
-        d.structs[id.0]
-            .bounds
-            .extend(owned.into_iter().map(|k| (k, domain)));
+        d.structs[id.0].bounds.extend(owned.into_iter().map(|k| {
+            let r = TraitRef {
+                tr: domain,
+                args: Vec::new(),
+            };
+            (k, r)
+        }));
     }
     let self_ty = Ty::Struct(
         id,

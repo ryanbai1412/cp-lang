@@ -37,7 +37,10 @@ fn keys(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
         Ty::Struct(s, ts, _) => {
             ts.iter().any(go)
                 || (ts.iter().enumerate()).any(|(k, a)| {
-                    (d.structs[s.0].bounds.contains(&(k, domain))
+                    (d.structs[s.0]
+                        .bounds
+                        .iter()
+                        .any(|(i, r)| *i == k && r.tr == domain)
                         && domain_at(d, a, domain, i, depth))
                         || (*a == Ty::Param(i)
                             && depth < 8
@@ -70,7 +73,10 @@ fn domain_at(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool
 
 /// `s`'s parameter `k` is a domain: a field keys by it, as `at: [Pre]V` does, or it is bounded so.
 fn domain_param_of(d: &Decls, s: StructId, k: usize, domain: TraitId) -> bool {
-    d.structs[s.0].bounds.contains(&(k, domain))
+    d.structs[s.0]
+        .bounds
+        .iter()
+        .any(|(i, r)| *i == k && r.tr == domain)
         || (d.structs[s.0].fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
 }
 

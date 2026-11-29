@@ -191,7 +191,7 @@ pub struct StructDecl {
     /// An enum's `Int` of each variant: its written value (`Neg = -1`), else its place from 0.
     pub values: Vec<i64>,
     /// The traits its parameters are bounded by (`struct Range<D: Domain>`).
-    pub bounds: Vec<(usize, TraitId)>,
+    pub bounds: Vec<(usize, TraitRef)>,
     /// Its body's `domain Idx = 0..src.len`s: the parameter each is, the fresh domain its
     /// constructor makes, and the size read from the new value's fields (R04b.1.7).
     pub owned: Vec<(usize, Ty, cpl_next_syntax::ast::Expr)>,

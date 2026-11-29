@@ -1477,18 +1477,28 @@ impl<'a> Cx<'a> {
         }
         super::unify::const_errors(self.values, &ty, &mut self.errors);
         let ty = self.fresh_sets(&ty);
-        if holes.is_empty() {
-            return ty;
-        }
-        let tys: Vec<Ty> = (0..self.b.generics.len())
-            .map(Ty::Param)
-            .chain(holes.iter().map(|_| self.new_ty()))
-            .collect();
-        Subst {
-            tys: &tys,
-            sets: &[],
-        }
-        .ty(&ty)
+        let ty = if holes.is_empty() {
+            ty
+        } else {
+            let tys: Vec<Ty> = (0..self.b.generics.len())
+                .map(Ty::Param)
+                .chain(holes.iter().map(|_| self.new_ty()))
+                .collect();
+            Subst {
+                tys: &tys,
+                sets: &[],
+            }
+            .ty(&ty)
+        };
+        let mut needs = Vec::new();
+        super::oblige::struct_bounds(self.items, &ty, true, &mut needs);
+        let at = self.b.item.at(span);
+        (self.b.obligations).extend(
+            needs
+                .into_iter()
+                .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),
+        );
+        ty
     }
     /// A domain's size is a hidden variable next to its declaration.
     pub(super) fn array_id(&self) -> Option<StructId> {

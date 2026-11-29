@@ -622,3 +622,31 @@ impl Cx<'_> {
         traits
     }
 }
+
+/// The bounds the arguments of each struct in `t` must meet, `deep` into its arguments too:
+/// `Hold<Int, Str>` asks `Str: Tagged<Int>` of `struct Hold<T, A: Tagged<T>>` (R08.2.1). A
+/// domain its body makes is its own, never asked.
+pub(super) fn struct_bounds(items: &dyn Items, t: &Ty, deep: bool, out: &mut Vec<(Ty, TraitRef)>) {
+    let go = |t: &Ty, out: &mut Vec<(Ty, TraitRef)>| {
+        if deep {
+            struct_bounds(items, t, deep, out);
+        }
+    };
+    match t {
+        Ty::Struct(d, ts, sets) => {
+            let s = items.s(*d);
+            let sub = Subst { tys: ts, sets };
+            for (i, r) in &s.bounds {
+                if s.owned.iter().any(|o| o.0 == *i) || ts.len() <= *i {
+                    continue;
+                }
+                let args = r.args.iter().map(|a| sub.ty(a)).collect();
+                out.push((ts[*i].clone(), TraitRef { tr: r.tr, args }));
+            }
+            ts.iter().for_each(|t| go(t, out));
+        }
+        Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) => go(e, out),
+        Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| go(t, out)),
+        _ => {}
+    }
+}

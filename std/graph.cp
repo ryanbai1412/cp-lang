@@ -1398,7 +1398,7 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d > dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
-pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M>(
+pub fn dijkstra<V, W: Ord + Add, G: WeightedNext<V, W>, M>(
     g: G,
     from: Seq<(V, W)>,
     step: M = (+),

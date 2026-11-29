@@ -157,6 +157,14 @@ impl Cx<'_> {
             ty: Ty::Struct(d, targs, sets),
             span,
         };
+        let mut needs = Vec::new();
+        super::oblige::struct_bounds(self.items, &made.ty, false, &mut needs);
+        let at = self.b.item.at(span);
+        (self.b.obligations).extend(
+            needs
+                .into_iter()
+                .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),
+        );
         // `Wrap(xs)` for `struct Wrap(xs: ..): domain Idx = 0..xs.len`: the new value is held, its
         // size read from its fields as the struct's body declares it, and its fresh `Idx` takes
         // those ends, so each value made has its own (R04b.1.7).

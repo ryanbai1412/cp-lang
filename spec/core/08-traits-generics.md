@@ -181,7 +181,10 @@ struct Pair<A, B = Int>: a: A, b: B
   a parameter type: `g: WeightedNext<V, W>` means "some type
   implementing it" (decision 146). A method's bounds, its own and its
   impl's (`impl<F: Tag> S<F>`), are checked at each call as a free fn's
-  are: `s.apply(x)` with a `NoTags` for `F` is E0606. (R08.2.1)
+  are: `s.apply(x)` with a `NoTags` for `F` is E0606. A struct's own
+  bounds (`struct Hold<T, A: Tagged<T>>`) are checked where a value of it
+  is built and where its type is written in a body: `Hold<Int, Str>` is
+  E0606 when `Str` is no `Tagged<Int>`. (R08.2.1)
 - Generic bodies are checked once against their bounds, at definition;
   errors point at the generic or the call, never inside an
   instantiation. (R08.2.2)
