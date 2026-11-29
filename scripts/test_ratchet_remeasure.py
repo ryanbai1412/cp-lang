@@ -35,6 +35,12 @@ class Measure(unittest.TestCase):
         with self.assertRaises(rr.Refused):
             rr.measure(mods(True, 9), "c", ["tip"], Path("."), build=lambda: True)
 
+    def test_a_counter_the_landing_commit_adds_takes_the_tips_measure(self):
+        counts = {"upstream": {}, "before": {"new": 20}, "after": {"new": 20}}
+        sides = ["upstream", "after"]
+        self.assertEqual(rr.merged(counts, "new", sides, ["before"], {"tip": 19}), 19)
+        self.assertEqual(rr.merged(counts, "new", sides, ["before"], {}), 20)
+
     def test_another_counter_keeps_the_merged_count_with_a_warning(self):
         self.assertIsNone(rr.measure(mods(False, 9), "c", ["tip"], Path("."), build=lambda: False))
 

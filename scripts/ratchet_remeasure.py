@@ -115,6 +115,9 @@ def merged(counts, name, sides, moved, measured):
     restate each side the rule moved under, and keep the lower."""
     if "before" not in moved:
         return measured["tip"]
+    if name not in counts["upstream"]:
+        # The landing commit adds the counter (f6c80464a's signoffs_awaiting_tag).
+        return measured.get("tip", int(counts["before"][name]))
     if "upstream" not in moved:
         # Main brought the rule, and its baseline already covers what main added under it: a
         # lane whose commit predates 7fd97e1e2 restated old_pipeline_lines back to 179917 under
