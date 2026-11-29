@@ -100,28 +100,6 @@ impl Show for Perm<V: Show>:
 /// sequence order. `a.max(by: f, ties: Ties.Last)` is the rightmost maximum.
 pub enum Ties = First | Last
 
-/// Whether some element satisfies `p`; stops at the first.
-///
-/// cost: \(O(n)\), stopping at the first match
-/// empty: `let a: List<Int> = []; not a.any(x => x > 0)`
-/// traps: never
-/// example: `[1, 2].any(x => x > 1) == true`
-pub fn any<S: Seq<T>, T>(self: S, p: T -> Bool) -> Bool:
-    for x in self:
-        if p(x): return true
-    false
-
-/// Whether every element satisfies `p`; stops at the first that doesn't.
-///
-/// cost: \(O(n)\), stopping at the first failure
-/// empty: `let a: List<Int> = []; a.all(x => x > 0) == true`
-/// traps: never
-/// example: `[1, 2].all(x => x > 1) == false`
-pub fn all<S: Seq<T>, T>(self: S, p: T -> Bool) -> Bool:
-    for x in self:
-        if not p(x): return false
-    true
-
 /// Whether `self` is non-decreasing (optionally under key `by:`). Works on any `Seq`.
 /// A single element is sorted too.
 ///
@@ -1566,6 +1544,28 @@ pub trait Seq<T>:
                 elif by(x) > by(hi): best = Some((lo, x))
             else: best = Some((x, x))
         best
+    /// Whether some element satisfies `p`; stops at the first.
+    ///
+    /// cost: \(O(n)\), stopping at the first match
+    /// empty: `let a: List<Int> = []; not a.any(x => x > 0)`
+    /// traps: never
+    /// example: `[1, 2].any(x => x > 1) == true`
+    @free_form
+    fn any(self, p: T -> Bool) -> Bool:
+        for x in self:
+            if p(x): return true
+        false
+    /// Whether every element satisfies `p`; stops at the first that doesn't.
+    ///
+    /// cost: \(O(n)\), stopping at the first failure
+    /// empty: `let a: List<Int> = []; a.all(x => x > 0) == true`
+    /// traps: never
+    /// example: `[1, 2].all(x => x > 1) == false`
+    @free_form
+    fn all(self, p: T -> Bool) -> Bool:
+        for x in self:
+            if not p(x): return false
+        true
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
