@@ -419,7 +419,7 @@ signed_at = "2026-11-28T15:47-08:00"
 [[raise]]
 counter = "next_std_unchecked"
 old = 25
-new = 31
+new = 28
 sha = "80983d4afe8611d356b98c0809b38504370dc936"
 why = "exposed: std's @test bodies, checked since 1761473d6, hit 6 gaps (beats/mo/sparse E0201 sum/count, timetree E0302, hashmap Counter not Indexed, dsu V.idx and Gen call); owner A. Supersedes the 25 -> 33 row of 99f61e89f, which c270c78a2 brought to 31"
 signed_by = "coordinator"
