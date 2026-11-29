@@ -1072,6 +1072,16 @@ pub const REGISTRY: &[CodeInfo] = &[
         input: "",
     },
     CodeInfo {
+        code: Code("R0404"),
+        title: "a trace's value calls a fn value",
+        summary: "Showing a value in a trace reached a call of a fn value it holds.",
+        explanation: "Never reported: a trace calls no program code a value holds, so the event shows `<holds a fn>` and the run goes on as it would untraced (Rtrace.9).",
+        trigger: "",
+        fix: "",
+        mode: "reserved",
+        input: "",
+    },
+    CodeInfo {
         code: Code("R0102"),
         title: "Value outside a domain",
         summary: "`D(x)` was given an `Int` that is not a position of `D`.",

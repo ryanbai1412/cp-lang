@@ -1,7 +1,7 @@
 // expect: ok, output "3 0 2"
 // rule: trace.9
-// A trace shows no value that holds a fn, so tracing a map view or a struct holding a closure
-// never calls it: the traced run counts the same calls as the plain one.
+// A trace calls no fn a value holds: a map view shows `<holds a fn>`, and the traced run counts
+// the same calls as the plain one.
 var calls = 0
 fn f(x: Int) -> Int:
     calls += 1

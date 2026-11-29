@@ -10314,17 +10314,24 @@ and C's seven Rev cases once the Rev commit lands.
 - **To reverse.** Make `Pattern::Wildcard` count in `optional_pattern` (check/pattern.rs) and
   rewrite std's `if let _ =` uses as `if x != None`.
 
-## 741. A trace shows no value that holds a fn (tools, 2026-11-29)
+## 741. A trace shows a value without changing the run (tools, 2026-11-29, amended)
 
-- **Call.** An event shows a value only when its type holds no fn value, in itself or in any
-  part: a map view `a.map(f)`, a struct with a closure field. Its event still fires, naming the
-  binding or call, with no value (Rtrace.9). Link decides it once, when it picks the trace
-  role's instance for each shown type, so the interpreter, the engine and C++ agree.
-- **Why.** Showing a map view calls `f` on each element, so `--trace` changed what the program
-  counted (core-07/map-view-drop-len-calls-none printed `3 4 3 4` traced, `3 0 3 0` not) and
-  could cost a pass over the source at every write. A trace never changes a run.
-- **Reverse.** Show such values again only through a write that calls no program code.
-  Lane E, default after 30 min.
+- **Call.** Showing an event's value is a guarded region on every runner. A trap inside it
+  (a user `Show` that divides by zero, one that recurses until R0601) is caught: what the
+  value wrote leaves, the event shows `<traps CODE>` in its place, and the run goes on as the
+  untraced run does, with the same output, outcome and exit. A call through a fn value while a
+  value is shown is such a trap (a `HeldCall` check link places before each call through a fn
+  value in a traced program, R0404), so a map view `a.map(f)` or a struct holding a closure
+  shows `<holds a fn>` and `f` never runs (Rtrace.9). The interpreter drops the calls it left;
+  the engine also undoes what they changed in its heap; C++ throws from `cpl_trap` while
+  `cpl_capture` is set and unwinds, so `cpl_frame` gives back `cpl_sp` and destructors release
+  every drop (traced C++ needs exceptions; nothing builds it with `-fno-exceptions`). A host
+  stack overflow is never caught: F's emitted frame bounds make deep recursion R0601 first.
+- **Why.** The first version (14bb05edc) showed no value whose type held a fn, which hid
+  values but still let a user `Show` that trapped end a traced run that the untraced run
+  finished (F after f199d9d3a). A trace never changes a run.
+- **Reverse.** Exclude values by type again only if a guarded region cannot be kept on some
+  runner. Lane E, coordinator ruling 06:45.
 
 ## 742. Impls apart where a bound never holds in the later impl's import closure (check, 2026-11-29)
 

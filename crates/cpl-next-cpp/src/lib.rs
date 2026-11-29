@@ -4,7 +4,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::layout::{Layouts, Shape};
 use cpl_next_ir::ops;
 use cpl_next_ir::prog::{CTy, Program};
-use cpl_next_ir::run::{HostFailure, Limits};
+use cpl_next_ir::run::{shown_trap, HostFailure, Limits};
 use std::collections::{HashMap, HashSet};
 
 /// Appends formatted text to a `String`.
@@ -50,7 +50,7 @@ static void cpl_tput(const char* p, size_t n) { if (cpl_tn + n > sizeof cpl_tb) 
 #define CPL_NORETURN [[noreturn]]
 #endif
 CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
-    fflush(stdout); cpl_tflush();
+    if (cpl_capture) throw code; fflush(stdout); cpl_tflush();
     fprintf(stderr, "trap: %s: line %d: %s\n", code, cpl_at, msg);
     exit(3);
 }
@@ -923,13 +923,17 @@ impl Emit<'_> {
                 ),
                 // Events go to the trace stream in order (`cpl_tput`).
                 Stmt::Event(ev) => {
-                    // The code that shows an event's value places no events of its own. The
-                    // values are shown before the event is written, so one that traps leaves
-                    // no event, as on the engine.
+                    // The code that shows an event's value places no events of its own. A value
+                    // whose showing traps shows the trap instead: unwinding gives back its calls'
+                    // stack words (`cpl_frame`) and drops, and the run goes on (Rtrace.9).
                     let label = format!("ev {}", ev.label(self.funcs));
-                    put_line!(s, "{pad}if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e;");
+                    put_line!(s, "{pad}if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e; const int cpl_ew = cpl_at;");
+                    // `cpl_trap` throws its code while a value is shown.
+                    let held = CheckKind::HeldCall.code().0;
+                    let (pre, post) = shown_trap("@").split_once('@').map(|(a, b)| (a.to_string(), b.to_string())).unwrap_or_default();
+                    let shown = format!("strcmp(cpl_c, {held:?}) ? std::string({pre:?}) + cpl_c + {post:?} : std::string({:?})", shown_trap(held));
                     for v in &ev.vals {
-                        put_line!(s, "{pad}cpl_e += ' '; {};", self.expr(v));
+                        put_line!(s, "{pad}{{ size_t cpl_m = cpl_e.size(); try {{ cpl_e += ' '; {}; }} catch (const char* cpl_c) {{ cpl_e.resize(cpl_m); cpl_e += ' '; cpl_e += {shown}; cpl_at = cpl_ew; }} }}", self.expr(v));
                     }
                     put_line!(s, "{pad}cpl_capture = nullptr; cpl_tput({label:?}, {}); cpl_tput(cpl_e.data(), cpl_e.size()); cpl_tput(\"\\n\", 1); }}", label.len());
                 }

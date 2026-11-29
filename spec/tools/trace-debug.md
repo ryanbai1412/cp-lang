@@ -28,9 +28,12 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
   tuple holding a range shows it the same way, and `write` and `print`
   still write every value (R10.3.1). One std fn, `traced`, sets `Fmt.ends`
   for this on every runner (Rtrace.8).
-- **A value that holds a fn** shows nothing in a trace, its event
-  only naming it: showing a map view `a.map(f)` would call `f`, and a
-  trace never changes what a run does or prints (Rtrace.9).
+- **A trace never changes a run**: showing a value runs guarded. If its
+  `Show` traps (a division by zero, a recursion past the stack) the event
+  shows `<traps R0203>` in the value's place, and a value that would call
+  a fn it holds, a map view `a.map(f)` or a struct with a closure, shows
+  `<holds a fn>` without calling it. The traced run writes, ends and
+  exits as the untraced one does (Rtrace.9).
 - **Replay one call**: `cpl replay d --trace d.trace.html --step n` runs
   the call open at step `n` of a recorded run again with the fn as the
   file has it now, on the same arguments, globals and input, and prints

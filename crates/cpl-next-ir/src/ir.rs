@@ -66,6 +66,8 @@ pub enum Intr {
     ReadInt,
     /// Whether the input has another token.
     InputLeft,
+    /// Whether a trace event is showing a value now (Rtrace.9).
+    Showing,
     /// The input's next byte, or `-1` at its end (`ops::Input::byte`).
     ReadByte,
     /// The input's byte `k` past the next, taking nothing (`ops::Input::peek`).
@@ -235,6 +237,7 @@ impl Intr {
                 | Intr::PeekByte
                 | Intr::Out
                 | Intr::Flush
+                | Intr::Showing
                 | Intr::SwapInput
                 | Intr::RandWord
         )
@@ -341,6 +344,8 @@ pub enum CheckKind {
     Key,
     /// What the checker could not type: it fails wherever it runs.
     Untyped,
+    /// A call of a fn value while a trace shows a value: the trace shows `<holds a fn>` (Rtrace.9).
+    HeldCall,
 }
 
 impl CheckKind {
@@ -353,7 +358,7 @@ impl CheckKind {
             CheckKind::RangeStore => Some(N::Ranges),
             CheckKind::ReadRange => Some(N::Reads),
             CheckKind::Unwrap => Some(N::Unwrap),
-            CheckKind::Todo | CheckKind::Untyped => None,
+            CheckKind::Todo | CheckKind::Untyped | CheckKind::HeldCall => None,
         }
     }
     /// The trap a failed check of this kind is, in the diagnostic registry.
@@ -368,6 +373,7 @@ impl CheckKind {
             CheckKind::Todo => codes::TODO_REACHED,
             CheckKind::Key => codes::INDEX_OUT_OF_RANGE,
             CheckKind::Untyped => codes::UNTYPED_RAN,
+            CheckKind::HeldCall => codes::HELD_FN_SHOWN,
         }
     }
 }

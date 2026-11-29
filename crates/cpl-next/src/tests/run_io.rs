@@ -197,35 +197,154 @@ fn the_last_token_reads_with_no_newline_after_it() {
     }
 }
 
-/// An event whose value traps while it is shown is not written, on the engine and in the C++:
-/// the trap starts its own line, after the whole events before it. `q`'s own `Show` traps; a
-/// map view would not do, since a trace shows no value that holds a fn (Rtrace.9).
+/// A trace never changes what a run does (Rtrace.9). A value whose `Show` traps, one whose
+/// `Show` recurses past the stack and one that holds a fn each show in their event as what
+/// stopped them, and the traced run writes, ends and exits as the untraced one does, on the
+/// interpreter, the engine and the C++, built plain and under ASan and UBSan, whose unwinding
+/// gives back every drop. A trap the run makes still starts its own line after the events,
+/// past a partial line of output (063e2e4fa).
 #[test]
-fn an_event_whose_value_traps_is_not_written() {
-    let src = "struct Q(d: Int)\nimpl Show for Q:\n    fn show(self) -> Str = \"{10 / d}\"\n\
-let a = 1\nlet q = Q(0)\nprint(a)\n";
-    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
-    let o = c.run("");
-    assert_eq!(o.trap.as_ref().map(|t| t.code()), Some("R0203"));
-    let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
-        &["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"],
-    )
-    .expect("g++ builds it");
-    let ran = std::process::Command::new(bin).output().expect("runs");
-    let err = String::from_utf8_lossy(&ran.stderr);
-    let lines: Vec<_> = err
-        .lines()
-        .filter(|l| !l.starts_with("call stack: "))
+fn a_traced_run_does_what_the_untraced_run_does() {
+    let q = "struct Q(d: Int)\nimpl Show for Q:\n    fn show(self) -> Str = \"{10 / d}\"\n";
+    let deep = "fn deep(k: Int) -> Int = if k == 0: 0 else: 1 + deep(k - 1)\nstruct D(n: Int)\nimpl Show for D:\n    fn show(self) -> Str = \"{deep(n)}\"\n";
+    let held = "var calls = 0\nfn f(x: Int) -> Int:\n    calls += 1\n    x * 10\n";
+    let cases = [
+        (
+            format!("{q}let a = 1\nlet q = Q(0)\nprint(a)\n"),
+            "<traps R0203>",
+        ),
+        (
+            format!("{deep}let d = D(1000000000)\nprint(1)\n"),
+            "<traps R0601>",
+        ),
+        (
+            format!("{held}let m = [1, 2, 3, 4].map(f)\nprint(m.drop(1).len, calls)\n"),
+            "<holds a fn>",
+        ),
+        (
+            format!("{q}let q = Q(0)\nwrite(\"part\")\nprint(10 / q.d)\n"),
+            "<traps R0203>",
+        ),
+    ];
+    let plain = ["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"];
+    let sanitized = [
+        "-std=c++17",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=undefined",
+        "-w",
+        "-pthread",
+        "-x",
+        "c++",
+    ];
+    let native = |c: &Compiled, flags: &[&str]| {
+        let (bin, _) = cxx::build(c.cpp().as_bytes(), flags).expect("g++ builds it");
+        std::process::Command::new(bin).output().expect("runs")
+    };
+    for (src, shown) in &cases {
+        let mut traced =
+            compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+        let mut untraced =
+            compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+        // The C++ runs under the same stack, so ASan's host stack stays small enough to clean as
+        // a trap unwinds it (past 64 MB it warns instead).
+        (traced.limits.stack, untraced.limits.stack) = (4 << 10, 4 << 10);
+        let (p, fs) = traced.form(Form::Raw);
+        // A stack of 4 KB: the recursing `Show` runs out before the oracle's 128 calls.
+        let input = || RunInput {
+            io: Io::Fixed(Vec::new()),
+            limits: Limits {
+                stack: 4 << 10,
+                ..Limits::default()
+            },
+            out: None,
+        };
+        let oracle = cpl_next_interp::run(p, fs, input())
+            .unwrap_or_else(|_| panic!("within the oracle's depth: {src}"));
+        let (engine, held) = cpl_next_engine::run_held(&traced.prog, &traced.opt, input());
+        let want = cpl_next_engine::run(&untraced.prog, &untraced.opt, input());
+        let code = |o: &Outcome| o.trap.as_ref().map(|t| t.code());
+        for o in [&oracle, &engine] {
+            assert_eq!(
+                (o.output.as_str(), code(o)),
+                (want.output.as_str(), code(&want)),
+                "{src}"
+            );
+        }
+        if want.trap.is_none() {
+            assert_eq!(
+                held, 0,
+                "showing a value that traps keeps no storage: {src}"
+            );
+        }
+        let lines = |o: &Outcome| o.events.iter().map(|e| e.line(fs)).collect::<Vec<_>>();
+        assert_eq!(lines(&oracle), lines(&engine), "{src}");
+        assert!(
+            lines(&engine).iter().any(|l| l.contains(shown)),
+            "{src}: {:?}",
+            lines(&engine)
+        );
+        let base = native(&untraced, &plain);
+        for flags in [&plain[..], &sanitized[..]] {
+            let ran = native(&traced, flags);
+            let err = String::from_utf8_lossy(&ran.stderr);
+            assert_eq!(
+                (ran.stdout.as_slice(), ran.status.code()),
+                (base.stdout.as_slice(), base.status.code()),
+                "{src}\n{err}"
+            );
+            let mut evs: Vec<_> = err
+                .lines()
+                .filter(|l| !l.starts_with("call stack: "))
+                .collect();
+            if let Some(c) = code(&want) {
+                let trap = evs.pop().expect("a trap line");
+                assert!(trap.starts_with(&format!("trap: {c}: ")), "{err}");
+            }
+            assert_eq!(evs, lines(&engine), "{src}\n{err}");
+        }
+    }
+}
+
+/// Each trace case writes, ends and exits the same traced as untraced, on the interpreter, the
+/// engine and the C++ (Rtrace.9).
+#[test]
+fn a_trace_case_runs_alike_traced_and_untraced() {
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let dir = here.join("../../spec/conformance/tools-trace");
+    let mut cases: Vec<_> = (std::fs::read_dir(&dir).expect("the trace cases"))
+        .filter_map(|e| Some(e.ok()?.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "cp"))
         .collect();
-    let (trap, evs) = lines.split_last().expect("a trap line");
-    assert!(trap.starts_with("trap: R0203: line 3:"), "{err}");
-    assert!(
-        evs.iter()
-            .all(|l| l.starts_with("ev ") && !l.contains("trap:")),
-        "{err}"
-    );
-    assert_eq!(evs.len(), o.events.len(), "{err}");
+    cases.sort();
+    assert!(!cases.is_empty(), "no trace cases");
+    let flags = ["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"];
+    for path in &cases {
+        let src = std::fs::read_to_string(path).expect("reads");
+        let built = |trace| compile(&src, &Roots::std(), trace, None, Checks::CHECKED).ok();
+        let (Some(traced), Some(untraced)) = (built(true), built(false)) else {
+            continue;
+        };
+        let said = |o: Outcome| (o.output, o.trap.map(|t| t.code()));
+        let raw = |c: &Compiled| {
+            let (p, fs) = c.form(Form::Raw);
+            said(cpl_next_interp::run(p, fs, c.input("")).expect("within the oracle's depth"))
+        };
+        let native = |c: &Compiled| {
+            let (bin, _) = cxx::build(c.cpp().as_bytes(), &flags).expect("g++ builds it");
+            let ran = std::process::Command::new(bin).output().expect("runs");
+            (ran.stdout, ran.status.code())
+        };
+        let name = path.display();
+        assert_eq!(raw(&traced), raw(&untraced), "{name}: interpreter");
+        assert_eq!(
+            said(traced.run("")),
+            said(untraced.run("")),
+            "{name}: engine"
+        );
+        assert_eq!(native(&traced), native(&untraced), "{name}: C++");
+    }
 }
 
 /// A part the checker left untyped lowers to a trap and a value of the part's own type, so the

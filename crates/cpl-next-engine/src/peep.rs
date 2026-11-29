@@ -148,6 +148,8 @@ pub(crate) fn traps(op: &Op, places: &[PlaceCode]) -> bool {
                 | Op::ParseF64 { .. }
                 | Op::Showing { .. }
                 | Op::Capture
+                | Op::Guard
+                | Op::Unguard
                 | Op::Event { .. }
                 | Op::Text { .. }
                 | Op::RawEmpty { .. }
@@ -584,6 +586,8 @@ pub(crate) fn effect(
         | Op::Leave(_)
         | Op::Showing { .. }
         | Op::Capture
+        | Op::Guard
+        | Op::Unguard
         | Op::Event { .. }
         | Op::Fits { .. }
         | Op::Fail { .. } => return None,

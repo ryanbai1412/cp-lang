@@ -152,6 +152,7 @@ page.
 | R0401 | assertion failed | assertion failed: k > 2 |
 | R0402 | `todo` reached | `todo` reached |
 | R0403 | part with a type error ran *(reserved)* | reported as the part's own type error; only a run despite errors traps here |
+| R0404 | a trace's value calls a fn value *(reserved)* | never reported: the event shows `<holds a fn>` (Rtrace.9) |
 | R0501 | bad input token (position and expected type) | expected a number, found `abc` (input line 1, column 1) |
 | R0502 | input out of its read contract | 9 is outside `1..=5` (input line 1, column 1) |
 | R0601 | stack exhausted | the stack ran out: `f` never stops calling itself? |

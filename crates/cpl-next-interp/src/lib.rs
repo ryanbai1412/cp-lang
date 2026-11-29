@@ -386,7 +386,7 @@ impl<'a> Machine<'a> {
                 Stmt::Event(ev) => {
                     for v in &ev.vals {
                         self.out.mark();
-                        self.expr(v, fp)?;
+                        self.show(v, fp)?;
                     }
                     let n = ev.vals.len();
                     self.out.fire(ev.kind.clone(), ev.func, ev.site, n);
@@ -394,6 +394,21 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(Flow::Normal)
+    }
+    /// An event's value, written as its mark's text. A trap while showing it shows in its place,
+    /// its calls left, and the run goes on as it would untraced (Rtrace.9).
+    fn show(&mut self, v: &'a Expr<CTy>, fp: usize) -> R<()> {
+        let (calls, cur, at) = (self.frames.len(), self.cur, self.at);
+        let Err(t) = self.expr(v, fp) else {
+            return Ok(());
+        };
+        if !t.shown() || self.too_deep {
+            return Err(t);
+        }
+        self.frames.truncate(calls);
+        (self.cur, self.at) = (cur, at);
+        self.out.caught(&t);
+        Ok(())
     }
     fn do_call(&mut self, f: usize, args: &'a [Arg<CTy>], fp: usize) -> R<V> {
         let vals = self.pass(args, fp)?;

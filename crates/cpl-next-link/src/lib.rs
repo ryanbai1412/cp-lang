@@ -425,8 +425,8 @@ impl Link<'_> {
     /// Contract 8: for the type of each value an event can show, a parameter or result of a fn
     /// of the user's file or a top-level binding, the instance of the one `trace` role fn whose
     /// parameter takes it. A type no such fn takes gets none, and its events show no value; two
-    /// that take one type are E0202. Nor does a type that holds a fn, such as a map view:
-    /// showing it could run the program's code, and a trace never changes a run (Rtrace.9).
+    /// that take one type are E0202. A type that holds a fn, such as a map view, gets one too:
+    /// a call of a fn value while it shows traps, and the event shows `<holds a fn>` (Rtrace.9).
     fn trace_instances(&mut self, insts: &[Func<CTy>]) {
         let fillers = self.trace.to_vec();
         if fillers.is_empty() {
@@ -447,7 +447,6 @@ impl Link<'_> {
         tys.extend(tops.map(|(_, t)| t.clone()));
         cpl_next_ir::order::sort_in(&mut tys, self.d);
         tys.dedup();
-        tys.retain(|t| !self.holds_fn(t, &mut HashSet::new()));
         let mut said = HashSet::new();
         for t in tys {
             let mut taking: Vec<(FnId, Vec<CTy>)> = Vec::new();
@@ -502,14 +501,6 @@ impl Link<'_> {
     }
     fn parts(&self, t: &CTy) -> Vec<CTy> {
         parts(&self.structs, &self.sums, t)
-    }
-    /// Whether a value of type `t` holds a fn value, in itself or in any part.
-    fn holds_fn(&self, t: &CTy, seen: &mut HashSet<CTy>) -> bool {
-        match t {
-            CTy::Fn(..) => true,
-            CTy::Ref(e) | CTy::Lent(e) => self.holds_fn(e, seen),
-            _ => seen.insert(t.clone()) && self.parts(t).iter().any(|p| self.holds_fn(p, seen)),
-        }
     }
     fn instance(&mut self, f: &Func<Ty>, env: &Env) -> Func<CTy> {
         // A closure's lent captures stay pointers; every other local owns its value.

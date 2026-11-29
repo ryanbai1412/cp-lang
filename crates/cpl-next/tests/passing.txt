@@ -3792,6 +3792,7 @@ tools-trace/release-agrees-with-checked-run.cp
 tools-trace/release-trap-flushes-output-first.cp
 tools-trace/trace-never-calls-a-held-fn.cp
 tools-trace/trace-shows-a-range-by-its-ends.cp
+tools-trace/trace-shows-a-trapping-show-in-its-place.cp
 traits/Add/BigInt--add.cp
 traits/Add/List--add.cp
 traits/Add/Mat--add.cp

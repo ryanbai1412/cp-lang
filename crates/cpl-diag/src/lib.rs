@@ -340,6 +340,8 @@ pub mod codes {
     pub const TODO_REACHED: Code = Code("R0402");
     /// A part of the program with a type error ran, in a run despite its errors.
     pub const UNTYPED_RAN: Code = Code("R0403");
+    /// A trace showing a value reached a call of a fn value: it shows `<holds a fn>` instead.
+    pub const HELD_FN_SHOWN: Code = Code("R0404");
     pub const BAD_INPUT_TOKEN: Code = Code("R0501");
     pub const INPUT_OUT_OF_CONTRACT: Code = Code("R0502");
     pub const STACK_EXHAUSTED: Code = Code("R0601");

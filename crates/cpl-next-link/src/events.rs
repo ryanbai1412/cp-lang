@@ -40,8 +40,44 @@ pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items) {
         let mut locals = std::mem::take(&mut f.locals);
         f.body = place(&shows, i, f, body, &mut locals);
         f.locals = locals;
+        guard_held_calls(&mut f.body);
     }
     crate::hand_events(p);
+}
+
+/// Before each call through a fn value, a check that no trace is showing a value: a trace calls
+/// no code a value holds, and shows `<holds a fn>` for it (Rtrace.9).
+fn guard_held_calls(b: &mut Vec<Stmt<CTy>>) {
+    for st in b.iter_mut() {
+        match st {
+            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
+                guard_held_calls(x);
+                guard_held_calls(y);
+            }
+            Stmt::Switch(_, arms) => arms.iter_mut().for_each(guard_held_calls),
+            Stmt::Region { body, .. } => guard_held_calls(body),
+            _ => {}
+        }
+    }
+    for st in std::mem::take(b) {
+        if let Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) = &st {
+            if let EK::CallValue(_, _, site) = e.kind {
+                let bool_of = |kind| Expr {
+                    kind,
+                    ty: CTy::Bool,
+                    site,
+                };
+                let showing = bool_of(EK::Intr(Intr::Showing, vec![], site));
+                b.push(Stmt::Check {
+                    kind: CheckKind::HeldCall,
+                    cond: bool_of(EK::Intr(Intr::Not, vec![Arg::Value(showing)], site)),
+                    msg: "a trace calls no fn a value holds".into(),
+                    site,
+                });
+            }
+        }
+        b.push(st);
+    }
 }
 
 /// The instances each instance's events call, which `add_events` places after ownership: link

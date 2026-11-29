@@ -23,6 +23,18 @@ impl Trap {
     pub fn code(&self) -> &'static str {
         self.fault.code()
     }
+    /// Whether a trace showing a value catches it: a fault of the program, not of the IR.
+    pub fn shown(&self) -> bool {
+        !matches!(self.fault, Fault::Internal(_))
+    }
+}
+/// What a trace shows for a value whose showing trapped with `code` (Rtrace.9).
+pub fn shown_trap(code: &str) -> String {
+    if code == cpl_diag::codes::HELD_FN_SHOWN.0 {
+        "<holds a fn>".into()
+    } else {
+        format!("<traps {code}>")
+    }
 }
 /// What a run is given (contract 0's `RunInput`): its input, its limits, and where its output
 /// goes as it is written.
@@ -332,6 +344,14 @@ impl Written {
     /// The next value an event shows starts here.
     pub fn mark(&mut self) {
         self.marks.push(self.text.len());
+    }
+    /// The value the innermost mark starts trapped with `t`: what it wrote leaves, and the trap
+    /// shows in its place, so the run goes on as it would untraced (Rtrace.9).
+    pub fn caught(&mut self, t: &Trap) {
+        if let Some(&m) = self.marks.last() {
+            self.text.truncate(m);
+        }
+        self.text.push_str(&shown_trap(t.code()));
     }
     /// An event with the `n` values written since its marks, which leave the output.
     pub fn fire(&mut self, kind: EventKind, func: u32, site: Site, n: usize) {

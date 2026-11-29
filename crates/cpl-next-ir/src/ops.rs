@@ -775,7 +775,7 @@ pub fn cell(i: i64, len: usize, write: bool) -> Result<usize, Fault> {
 /// guard model, not semantics. These are the only `Intr` arms a back end has; every fault,
 /// bound, input rule and guard result inside them comes from this module, and every other
 /// operation is computed from it (`on_scalars`, `scalar`, `cpp_text`).
-pub const MACHINE: [Intr; 21] = [
+pub const MACHINE: [Intr; 22] = [
     Intr::RawEmpty,
     Intr::RawNew,
     Intr::RawGet,
@@ -787,6 +787,7 @@ pub const MACHINE: [Intr; 21] = [
     Intr::Flush,
     Intr::SwapInput,
     Intr::InputLeft,
+    Intr::Showing,
     Intr::ReadInt,
     Intr::ReadByte,
     Intr::PeekByte,
@@ -849,6 +850,7 @@ pub fn machine(
     };
     Some(match op {
         Intr::InputLeft => Ok(Some(Scalar::Bool(m.input.left(m.out)))),
+        Intr::Showing => Ok(Some(Scalar::Bool(m.out.showing()))),
         Intr::ReadByte => Ok(Some(Scalar::Int(m.input.byte(m.out)))),
         Intr::PeekByte => Ok(Some(Scalar::Int(m.input.peek(m.out, int(0))))),
         Intr::RandWord => Ok(Some(Scalar::U64(rand_word(m.rand)))),
@@ -1115,6 +1117,7 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::ParseF64 => {
             "strtod(std::string((const char*)($0).data(), (size_t)($1)).c_str(), nullptr)".into()
         }
+        I::Showing => "(cpl_capture != nullptr)".into(),
         I::Flush => "(cpl_capture || fflush(stdout), cpl_unit{})".into(),
         I::SwapInput => concat!(
             "[] { if (!cpl_in->peer) cpl_fail(CPL_NO_PEER); ",

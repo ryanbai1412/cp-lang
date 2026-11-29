@@ -153,6 +153,10 @@ pub(crate) enum Op {
     },
     /// Where the output is now: the next event keeps what is written after it.
     Capture,
+    /// A trap from here to the next `Unguard` shows in the value's place, and the run goes on
+    /// as untraced (Rtrace.9).
+    Guard,
+    Unguard,
     Event {
         e: u32,
     },
@@ -701,9 +705,11 @@ impl Fc<'_> {
                 self.ops.push(Op::JumpIf { c: busy, t: 0 });
                 for v in &ev.vals {
                     self.ops.push(Op::Capture);
+                    self.ops.push(Op::Guard);
                     let n = self.size(&v.ty);
                     let d = self.temp(n);
                     self.expr(v, d);
+                    self.ops.push(Op::Unguard);
                 }
                 let e = self.c.events.len() as u32;
                 self.c.events.push(EventCode {
@@ -1212,7 +1218,7 @@ impl Fc<'_> {
                 }
                 _ => self.fail("storage of a type that is not storage"),
             },
-            Intr::InputLeft | Intr::ReadInt | Intr::ReadByte | Intr::RandWord => {
+            Intr::InputLeft | Intr::Showing | Intr::ReadInt | Intr::ReadByte | Intr::RandWord => {
                 self.ops.push(Op::Machine {
                     op,
                     d: Some(d),

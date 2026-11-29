@@ -115,8 +115,32 @@ struct M<'a> {
     closed: bool,
     /// Whether a run with no input tried to read.
     read: bool,
+    /// Each event value being shown, innermost last (`Op::Guard`).
+    guards: Vec<ShowGuard>,
+    /// What showing a guarded value changed in the heap, undone if it traps.
+    undo: Vec<Undo>,
 }
 type R<T> = Result<T, Trap>;
+
+/// Where a value an event shows began: a trap in it resumes there (Rtrace.9).
+struct ShowGuard {
+    acts: usize,
+    frames: usize,
+    cur: usize,
+    at: u32,
+    undo: usize,
+}
+/// A heap change made while a value is shown, as `M::undo_to` reverts it.
+enum Undo {
+    /// An object's count before it changed.
+    Rc(u32, u32),
+    /// An object made, in a freed slot or at the end.
+    Alloc(u32, bool),
+    /// An object freed, as it was.
+    Freed(u32, Obj),
+    /// A text constant's object before it was made.
+    Text(u32, u32),
+}
 
 fn broken<T>(rule: &'static str) -> R<T> {
     Err(Fault::Internal(rule).into())
@@ -152,6 +176,8 @@ fn start(c: &Code, input: Option<RunInput>, steps: u64) -> M<'_> {
         memory: i64::try_from(limits.memory).unwrap_or(i64::MAX),
         closed,
         read: false,
+        guards: Vec::new(),
+        undo: Vec::new(),
     }
 }
 
@@ -255,16 +281,85 @@ impl M<'_> {
             len,
             words,
         };
-        match self.free.pop() {
+        let (h, reused) = match self.free.pop() {
             Some(h) => {
                 self.heap[h as usize] = o;
-                h
+                (h, true)
             }
             None => {
                 self.heap.push(o);
-                (self.heap.len() - 1) as u32
+                ((self.heap.len() - 1) as u32, false)
+            }
+        };
+        self.note(Undo::Alloc(h, reused));
+        h
+    }
+    /// Keeps `u` to undo while a value is shown (`Op::Guard`).
+    fn note(&mut self, u: Undo) {
+        if !self.guards.is_empty() {
+            self.undo.push(u);
+        }
+    }
+    fn rc_set(&mut self, h: u32, rc: u32) {
+        self.note(Undo::Rc(h, self.heap[h as usize].rc));
+        self.heap[h as usize].rc = rc;
+    }
+    fn rc_add(&mut self, h: u32, n: u32) {
+        let rc = self.heap[h as usize].rc + n;
+        self.rc_set(h, rc);
+    }
+    /// Reverts the heap changes past the first `n` kept.
+    fn undo_to(&mut self, n: usize) {
+        while self.undo.len() > n {
+            match self.undo.pop() {
+                Some(Undo::Rc(h, rc)) => self.heap[h as usize].rc = rc,
+                Some(Undo::Alloc(h, true)) => {
+                    self.heap[h as usize] = Obj {
+                        rc: 0,
+                        elem: 0,
+                        len: 0,
+                        words: Vec::new(),
+                    };
+                    self.free.push(h);
+                }
+                Some(Undo::Alloc(_, false)) => drop(self.heap.pop()),
+                Some(Undo::Freed(h, o)) => {
+                    self.free.pop();
+                    self.heap[h as usize] = o;
+                }
+                Some(Undo::Text(t, h)) => self.texts[t as usize] = h,
+                None => {}
             }
         }
+    }
+    /// A trap while an event shows a value (`Op::Guard`): the calls it made leave, what they
+    /// changed in the heap is undone, the trap shows in the value's place, and the code after
+    /// the value's `Unguard` runs next, as untraced (Rtrace.9).
+    fn recover(&mut self, t: Trap) -> R<()> {
+        if !t.shown() || self.read {
+            return Err(t);
+        }
+        let Some(g) = self.guards.pop() else {
+            return Err(t);
+        };
+        self.undo_to(g.undo);
+        if self.guards.is_empty() {
+            self.undo.clear();
+        }
+        self.acts.truncate(g.acts);
+        self.frames.truncate(g.frames);
+        (self.cur, self.at) = (g.cur, g.at);
+        let c = self.c;
+        let Some(a) = self.acts.last_mut() else {
+            return Err(t);
+        };
+        let ops = &c.blocks[a.b as usize];
+        let Some(end) = (a.pc..ops.len()).find(|&i| matches!(ops[i], Op::Unguard)) else {
+            return broken("a shown value with no end");
+        };
+        a.pc = end + 1;
+        self.out.caught(&t);
+        Ok(())
     }
     /// Counts one more holder of each handle in the value at stack address `a`.
     fn retain(&mut self, lay: Lay, a: usize) {
@@ -273,7 +368,7 @@ impl M<'_> {
             for &o in at {
                 let h = self.stack[a + o as usize];
                 if h != 0 {
-                    self.heap[h as usize].rc += 1;
+                    self.rc_add(h as u32, 1);
                 }
             }
             return;
@@ -281,7 +376,7 @@ impl M<'_> {
         let mut hs = std::mem::take(&mut self.scratch);
         self.c.lays.handles(lay, &self.stack[a..], &mut hs);
         for h in hs.drain(..) {
-            self.heap[h as usize].rc += 1;
+            self.rc_add(h, 1);
         }
         self.scratch = hs;
     }
@@ -294,7 +389,7 @@ impl M<'_> {
             .lays
             .handles(lay, &self.heap[h as usize].words[i..], &mut hs);
         for x in hs.drain(..) {
-            self.heap[x as usize].rc += times as u32;
+            self.rc_add(x, times as u32);
         }
         self.scratch = hs;
     }
@@ -307,9 +402,9 @@ impl M<'_> {
                 if h == 0 {
                     continue;
                 }
-                let obj = &mut self.heap[h as usize];
-                if obj.rc > 1 {
-                    obj.rc -= 1;
+                let rc = self.heap[h as usize].rc;
+                if rc > 1 {
+                    self.rc_set(h as u32, rc - 1);
                 } else {
                     self.dec(vec![h as u32]);
                 }
@@ -326,11 +421,12 @@ impl M<'_> {
     }
     fn dec(&mut self, mut hs: Vec<u32>) {
         while let Some(h) = hs.pop() {
-            let o = &mut self.heap[h as usize];
-            o.rc -= 1;
-            if o.rc > 0 {
+            let rc = self.heap[h as usize].rc - 1;
+            self.rc_set(h, rc);
+            if rc > 0 {
                 continue;
             }
+            let o = &mut self.heap[h as usize];
             let words = std::mem::take(&mut o.words);
             let (elem, len) = (o.elem, o.len);
             let stride = self.c.lays.size[elem as usize] as usize;
@@ -348,6 +444,15 @@ impl M<'_> {
                 }
             }
             self.free.push(h);
+            self.note(Undo::Freed(
+                h,
+                Obj {
+                    rc: 0,
+                    elem,
+                    len,
+                    words,
+                },
+            ));
         }
     }
     fn word(&self, loc: Loc) -> u64 {
@@ -399,7 +504,8 @@ impl M<'_> {
         }
         let o = &self.heap[h as usize];
         let (elem, len, words) = (o.elem, o.len, o.words.clone());
-        self.heap[h as usize].rc -= 1;
+        let rc = self.heap[h as usize].rc - 1;
+        self.rc_set(h, rc);
         let n = self.alloc(elem, len, words);
         let stride = self.c.lays.size[elem as usize] as usize;
         for i in 0..len {
@@ -481,13 +587,19 @@ impl M<'_> {
             let mut flow = match ran {
                 Ok(Some(flow)) => flow,
                 Ok(None) => continue,
-                Err(t) => return Err(self.unwind(t)),
+                Err(t) => match self.recover(t) {
+                    Ok(()) => continue,
+                    Err(t) => return Err(self.unwind(t)),
+                },
             };
             loop {
                 match self.finish(flow) {
                     Ok(Some(up)) => flow = up,
                     Ok(None) => break,
-                    Err(t) => return Err(self.unwind(t)),
+                    Err(t) => match self.recover(t) {
+                        Ok(()) => break,
+                        Err(t) => return Err(self.unwind(t)),
+                    },
                 }
             }
         }
@@ -788,9 +900,10 @@ impl M<'_> {
                     if h == 0 {
                         let s = &c.texts[t as usize];
                         h = self.alloc(c.char_lay, s.len(), s.bytes().map(u64::from).collect());
+                        self.note(Undo::Text(t, 0));
                         self.texts[t as usize] = h;
                     }
-                    self.heap[h as usize].rc += 1;
+                    self.rc_add(h, 1);
                     self.stack[r(d)] = u64::from(h);
                 }
                 Op::Row { op, k, d, a, b } => {
@@ -944,6 +1057,19 @@ impl M<'_> {
                 }
                 Op::Showing { d } => self.stack[r(d)] = u64::from(self.out.showing()),
                 Op::Capture => self.out.mark(),
+                Op::Guard => self.guards.push(ShowGuard {
+                    acts: self.acts.len(),
+                    frames: self.frames.len(),
+                    cur: self.cur,
+                    at: self.at,
+                    undo: self.undo.len(),
+                }),
+                Op::Unguard => {
+                    self.guards.pop();
+                    if self.guards.is_empty() {
+                        self.undo.clear();
+                    }
+                }
                 Op::Event { e } => {
                     let ev = &c.events[e as usize];
                     (self.out).fire(ev.kind.clone(), ev.func, ev.site, ev.vals);
@@ -964,7 +1090,7 @@ impl M<'_> {
                     let mut hs = Vec::new();
                     c.lays.handles(elem, cell, &mut hs);
                     for h in &hs {
-                        self.heap[*h as usize].rc += len as u32;
+                        self.rc_add(*h, len as u32);
                     }
                     self.dec(hs);
                     self.stack[r(d)] = u64::from(self.alloc(elem, len, words));
@@ -1106,6 +1232,8 @@ mod tests {
                 | Op::Out { .. }
                 | Op::Showing { .. }
                 | Op::Capture
+                | Op::Guard
+                | Op::Unguard
                 | Op::Event { .. }
                 | Op::RawEmpty { .. }
         )
@@ -1165,7 +1293,7 @@ mod tests {
         }
         let _typed: [fn(&Op) -> bool; 2] = [plumbing, not_an_op];
         let (plumbing, fail) = (named("plumbing"), named("not_an_op"));
-        assert_eq!((plumbing.len(), fail.len()), (32, 1), "read the matches");
+        assert_eq!((plumbing.len(), fail.len()), (34, 1), "read the matches");
         let variants = variants();
         assert!(variants.len() > 30, "found the Op enum: {variants:?}");
         for v in &variants {
