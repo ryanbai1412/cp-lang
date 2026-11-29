@@ -587,6 +587,38 @@ jobs:
           fi
           failed
 
+  # CI writes cpl-next's case lists (17:00 blind audit item 5, B 18:12): once a main push's
+  # 16 lists@ shards are done, what they measured is put together and committed, so no lane
+  # regenerates the lists by hand on each rebase. A shard that was cut short leaves them alone.
+  # A push with GITHUB_TOKEN starts no run, and the lists change no code.
+  lists:
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: next-lists-*
+          path: ${{ runner.temp }}/lists
+      - name: Write and push the lists
+        run: |
+          uv run --quiet python scripts/next-lists-from-run.py "${{ github.run_id }}" --dir "$RUNNER_TEMP/lists" ||
+            { echo "::notice::not every lists@ shard finished; the next main run writes the lists"; exit 0; }
+          git diff --quiet -- crates/cpl-next/tests && { echo "the lists are current"; exit 0; }
+          git diff --stat -- crates/cpl-next/tests
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -am "factory(next): write the case lists from ci run ${{ github.run_id }}" \
+            -m "What run ${{ github.run_id }}'s 16 lists@ shards measured on ${{ github.sha }}." -m "Domain: infra" --trailer "List-run: ${{ github.run_id }}"
+          # One attempt: a lost race means a newer tip, whose own run writes its lists.
+          git pull -q --rebase origin main && git push -q origin HEAD:main ||
+            { [ ! -d .git/rebase-merge ] || git rebase --abort; echo "::notice::main moved on; its run writes the lists"; }
+
   # Milestone 1 acceptance: rejudge every committed acceptance-run solution
   # (research/acceptance/solutions/) with the release cpl and the
   # Codeforces profile; any non-AC blocks. Split over 8 runners, parallel on

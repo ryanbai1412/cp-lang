@@ -4076,6 +4076,7 @@ CI_ONLY_WORKFLOWS = {
 # Jobs that write to main or stage binaries for other jobs, inside checking workflows.
 CI_ONLY_JOBS = {
     "ci.yml:regen": "commits regenerated files to main",
+    "ci.yml:lists": "commits the case lists its lists@ shards measured to main",
     "ci.yml:tests-build": "archives the test binaries the `tests` shards run",
 }
 CI_CHECK = re.compile(r"(^|[\s;&|(])\./gradlew\b|(^|[\s;&|(])(\./)?(scripts|editors|research|bench|crates)/\S+\.(sh|py|lua|el|mjs|js)\b|cargo (test|nextest|run)\b"
