@@ -765,7 +765,7 @@ class Tail:
         if sel.get("wrong_accepts") == "1" and self.wants("wrong_accepts"):
             # 12be3511f took next_wrong_accepts from 20 to 62 with every commit-tier test green.
             self.step("no core-05/core-06/std-seq case passing.txt holds rejected is accepted (cpl-next checker only)")
-            test = "test(=guarded_rejections_stay_rejected)"
+            test = "test(=guarded::guarded_rejections_stay_rejected)"
             if self.call([*NEW_REDS, "cargo", "nextest", "run", "-p", "cpl-next", "--test", "programs", "-E", test]):
                 raise Failed("cpl-next now accepts a case that expects an error (named above); rerun: "
                              f"cargo nextest run -p cpl-next --test programs -E '{test}'")

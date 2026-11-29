@@ -10007,7 +10007,7 @@ old case.
 ## 715. The C++ host stack is Limits' share of the count; a host overflow is named (compiler, 2026-11-28)
 
 - **Decision.** `Limits::host_stack` is the one source of the C++'s host stack: `limits.stack`
-  times `HOST_PER_COUNTED` (6; `HOST_PER_COUNTED_ASAN`, 64, under ASan) plus `HOST_SLACK`
+  times the program's own share (decision 747; it was `HOST_PER_COUNTED`, 6) plus `HOST_SLACK`
   (1 MB) for the runtime's own calls. `cpl-next-cpp`'s own `HOST_STACK = 16` is gone, and the
   oracle's depth cap is `Limits::oracle_depth` (decision 703). `Limits::host_tries` lists the
   stacks `main` asks for while the host refuses: `host_stack`, then half the last, never below
@@ -10019,16 +10019,9 @@ old case.
     `sigaltstack` SIGSEGV handler: "host stack overflow: the run got N MB of the M MB of host
     stack it wanted (not R0601)" (`HostFailure::Overflow`). It is never a silent crash and
     never R0601 at another call.
-- **R from measurement.** Over the corpus's 4,770 cases, g++ -O2 `-fstack-usage` of every fn
-  on a call cycle in the emitted C++ (77 fns), host bytes per byte `Layouts::call_words`
-  charges: at most 4.36 (`core-07/get-or-insert.cp`'s `f31`, 1,848 against 424). Under
-  -fsanitize=address,undefined: 30.4 over the corpus (`core-05/global-copied-by-a-recursive-fn.cp`),
-  44.6 on a recursion that prints its result (13,208 against 296). R takes about a third again
-  over each, rounded up: 6 and 64. At a 16 MB judge that is 97 MB (1 GB under ASan) of
-  address space, reserved, not touched.
-- **Held.** `run_stack`'s commit-tier test builds the recursive corpus cases furthest past
-  their counts and its own two deep programs, and fails if any cyclic fn's frame passes R
-  times its count. With the full host stack, the C++ traps R0601 at the engine's call, its
+- **R from measurement.** Replaced by decision 747: the share is computed per program from
+  the emitted frames, not fitted to the corpus. `run_stack` holds each cyclic fn's measured
+  frame under its emitted bound. With the full host stack, the C++ traps R0601 at the engine's call, its
   trace line for line the engine's, on -O2 and ASan builds. Under a 40 MB `RLIMIT_AS`, a
   shallow run's output is the engine's and a deep one exits 6; under 16 MB it exits 2.
 - **Its own code.** 6, not the compiler's Refused 4: `cpl run` builds and runs in one
@@ -10038,8 +10031,8 @@ old case.
 - **Why.** "vm and c++ has to agree". At 16 times, a 64 MB judge reserved 1 GB, and under an
   address-space limit the old halving loop ran below "the count runs out first", so the two
   disagreed with no sign of why (trend audit, S15).
-- **Open.** A bound per program from its own fns' frames is not built: `cpl build` would
-  read the local g++'s `-fstack-usage`, and the judge's g++ need not agree (coordinator,
+- **Open.** Closed by decision 747, which bounds each frame from the layout table, not from
+  the local g++'s `-fstack-usage` (which the judge's g++ need not agree with) (coordinator,
   14:30 11-28). A fn past R times its count can still exhaust the host stack before the count
   trips; it gets the named exit 4 (`handbook/design/next/migration.md`, what is not known).
 
@@ -10369,6 +10362,57 @@ and C's seven Rev cases once the Rev commit lands.
 
 ## 746. (reserved, B: A blanket impl meeting an impl its bounds cover is E0202 at the later)
 
-## 747. (reserved, F: The C++'s host stack comes from each program's emitted frame bounds)
+## 747. The C++'s host stack comes from each program's emitted frame bounds (compiler, 2026-11-29)
+
+- **Decision.** `cpl_next_cpp::host` bounds the host frame of every fn on a call cycle: 8 B
+  per `Layouts` word of its locals, its result and each expression it evaluates, plus
+  `ABI_CALL_BYTES` (64: the SysV return address, six callee-saved registers and 16-byte
+  alignment), plus the frames of the callees g++ may inline into it, each counted in full at
+  every level. Under ASan each value takes its 32-byte granules and a 32-byte redzone, after a
+  32-byte header. Cyclic fns are `noinline`, so a level is one cyclic frame. The program's
+  share `per` is the largest bound over its call's counted bytes, rounded up; `top` is the
+  frames off every cycle, each on the stack once; `Limits::host_stack(per, top)` is
+  `limits.stack` times `per`, plus `top`, plus `HOST_SLACK`. A callee is `noinline` too only
+  when counting it at every level would push the -O2 host stack past `HOST_ADDRESS` (8 GB)
+  less `limits.memory`: then the callee with the largest own frame goes first, and is in
+  `top` once. `HOST_PER_COUNTED` (6) and `HOST_PER_COUNTED_ASAN` (64) are gone from
+  cpl-next-ir.
+- **Helpers stay inlinable.** Making every callee of a cyclic fn `noinline` (a tighter
+  `per`) cost 10.9 to 17.5% at -O2 on `bench/ranges/beats.cp`, `bench/math/polycompose.cp`
+  and `bench/math/ntt.cp` (coordinator's 2% bar, 06:53 11-29), so a callee is kept inlinable
+  and counted at every level; the choice is made per callee from its own frame bound.
+- **Guard.** The guard page under the host stack is the check; no fn compares on each call.
+  A run that got all the host stack it asked for (`cpl_host_got == 0`) and faults on it has a
+  frame past its emitted bound, so `cpl_segv` exits 7 (`EXIT_HOST_BOUND`): "internal error:
+  the host frame of <fn> passed the bound cpl emitted for it", naming the `noinline` fn whose
+  entry is at or below the faulting instruction. On a stack cut short it exits 6, as before.
+  It is never a segfault, and R0601 stays decided by cpl's own count, so a run never parts from
+  the engine's silently. `run_stack` fails on any trip (0 today), and forces one with a 4 MB
+  stack to check the fn is named. A compare at each cyclic fn's entry was measured first: on a
+  tree recursion whose leaf call is about 15 instructions (`dfs_tree`), checking
+  `__builtin_frame_address(0)` against the bound cost 26.8%, and reading `%rsp` against a fixed
+  floor still 12% (31 interleaved runs each); `noinline` alone cost nothing.
+- **The judge build.** The host-frame bound is for the judge build; sanitizer builds check
+  memory, not depth (coordinator, 07:04 11-29). `run_stack` builds the recursive corpus cases
+  and its two deep programs at -O2 and -O2 -fsanitize=undefined, and fails if any cyclic fn's
+  `-fstack-usage` frame (plus its return address) passes its emitted bound; its R0601 depth
+  and call-stack equality tests, and an 8 GB `RLIMIT_AS` deep run, use those two builds.
+  Nothing is fudged: a miss there is fixed in the bound.
+- **ASan.** ASan builds keep full instrumentation, cyclic fns included, and run the corpus as
+  before. g++ inlines runtime and std code whose objects ASan pads (measured up to 1.53 times
+  the ASan bound), so an ASan run is exempt from depth: a case whose run reaches R0601 is not
+  held to the C++'s depth. Off R0601, an exit 7 is counted by `next_asan_guard_trips`,
+  hard-zero. `cpl_segv` is installed under ASan too (ASan's own SEGV handling is off), and reports
+  exits 6 and 7 the same way.
+- **Why.** The 6 and 64 were fitted to the corpus (coordinator's blind audit, 19:00 11-28;
+  rule 9). A fn outside the corpus with a larger frame could run out of host stack before
+  the count, which the engine never does.
+- **Cost.** The bound is loose: `core-13/deep-recursion.cp` gets 4 host bytes per counted
+  byte at -O2, and a cyclic fn with inlined std callees up to 28 (`bench/ranges/beats.cp`),
+  so the generic judge's 256 MB stack reserves up to about 7.2 GB of address space, which a
+  run never touches; `HOST_ADDRESS` keeps it inside a CI runner's 8 GB. The guard page costs
+  no instruction.
+- **Reverse.** A tighter bound per value class (registers for scalars) would need g++'s
+  register allocation, which the judge's g++ need not share.
 
 ## 748. (reserved, F: The reference interpreter's calls are heap frames; it has no depth cap)

@@ -1373,6 +1373,14 @@ def next_masked(root: Path) -> list[str]:
     return [l.strip() for l in _lines(masked) if l.strip()] if masked.is_file() else []
 
 
+def next_asan_guard_trips(root: Path) -> list[str]:
+    """Programs cases whose ASan C++ passed a host frame bound its emitter wrote (exit 7) on a
+    run that did not reach R0601 (decision 747). `tests/programs.rs` fails on a case missing
+    from `asan-guard-trips.txt`."""
+    listed = root / NEXT_TESTS / "asan-guard-trips.txt"
+    return [l.strip() for l in _lines(listed) if l.strip()] if listed.is_file() else []
+
+
 def next_lowered(root: Path) -> list[str]:
     """Programs cases whose error only lowering finds: the checker passed what lowering then
     refuses, so the checker is not the one source of the program's errors (suite 5).
@@ -6023,6 +6031,7 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "crates/cpl-next/tests/wrong.tsv": ("next_wrong", "core", "deleted: programs.rs fails on any wrong case"),
     "crates/cpl-next/tests/masked.txt": ("next_masked", "core", "deleted: no refusal hides a verdict beside it"),
     "crates/cpl-next/tests/too-deep.txt": ("next_oracle_too_deep", "core", "deleted: the oracle runs every case"),
+    "crates/cpl-next/tests/asan-guard-trips.txt": ("next_asan_guard_trips", "core", "deleted: programs.rs fails on any ASan run past an emitted host frame bound"),
     "crates/cpl-stress/tests/generate-gaps.txt": ("generate_gaps", "stress", "deleted: readable_shapes.rs fails on any shape stress can't generate"),
     "scripts/public-hosts.txt": (None, "infra", "data: hosts the public-history scan allows"),
     "scripts/std-lint-baseline.txt": ("std_lint_findings", "stdlib", "deleted: std-lint-ratchet.py fails on any hit"),
@@ -6126,7 +6135,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_oracle_model_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global_numberings", "next_std_whole_inputs", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
+HARD_ZERO = frozenset({"signoffs_untagged", "next_asan_guard_trips", "next_misplaced_cases", "next_global_numberings", "next_std_whole_inputs", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
@@ -6273,6 +6282,7 @@ COUNTERS = {
     "next_not_passing": ("cases the new pipeline (cpl-next) does not pass yet: wrong or refused (Core)", next_not_passing, True),
     "next_refused": ("cases the new pipeline (cpl-next) refuses: on no list (Core)", next_refused, True),
     "next_masked": ("cases the new pipeline (cpl-next) refuses beside a coded verdict on the program (Core)", next_masked, True),
+    "next_asan_guard_trips": ("cases whose ASan C++ passed an emitted host frame bound off R0601 (Core)", next_asan_guard_trips, True),
     "next_oracle_too_deep": ("cases whose calls pass the reference interpreter's depth cap: engine and C++ only (Core)", next_oracle_too_deep, True),
     "next_lowered": ("programs cases whose error only lowering finds (Core)", next_lowered, True),
     "next_old_parser_accepts": ("rejected-form cases cpl-next accepts through the old parser, each ruled (Core; reported)", next_old_parser_accepts, False),
@@ -7202,7 +7212,7 @@ def unlaned(root: Path, base: str) -> list[str]:
 
 
 # Counters a programs run measures: a raise of one is the run's evidence, never a re-reading.
-RUN_MEASURED = ("next_wrong", "next_not_passing", "next_refused", "next_masked", "next_oracle_too_deep", "next_lowered",
+RUN_MEASURED = ("next_wrong", "next_asan_guard_trips", "next_not_passing", "next_refused", "next_masked", "next_oracle_too_deep", "next_lowered",
                 "next_error_typed", "next_split", "next_wrong_accepts", "next_late_rejects",
                 "next_wrong_outputs")
 # Cases counted off a committed board rather than a run: also case regressions, so never a push's.

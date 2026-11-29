@@ -253,12 +253,9 @@ canonical) before widening further.
 - Speed against today's emitter and its 59 passes on the 58 `perf.cp`
   programs.
 - Per-statement rechecking is designed and not built.
-- Whether a user fn's C++ frame stays within `Limits::host_stack`'s
-  share of its count. `HOST_PER_COUNTED` is the largest share measured
-  over the corpus's fns on call cycles (decision 715), and the run_stack
-  test holds it on the fns furthest past it, but a fn whose frame runs
-  past it could exhaust the host stack before the count trips: a split
-  the C++ reports as its named host-overflow exit, never as R0601. A
-  bound per program from its own fns' frames is not built: it would make
-  `cpl build` read the local g++'s `-fstack-usage`, which the judge's
-  g++ need not agree with.
+- How loose the C++'s emitted host frame bounds are (decision 747): a
+  cyclic fn's frame is held under its bound by the run_stack test, and a
+  frame past it at run time exits 7 with the fn's name, never as R0601;
+  callees g++ may inline count at every level, so -O2 asks up to 28
+  host bytes per counted byte (`bench/ranges/beats.cp`), kept within
+  `HOST_ADDRESS`.

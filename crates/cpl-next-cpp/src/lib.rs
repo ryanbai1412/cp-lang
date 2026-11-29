@@ -59,6 +59,10 @@ CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
 /// GLUE: a fault's trap, the stack's count and its guard, after the trap table
 /// `ops::cpp_trap_table` writes.
 /// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
+/// Only `write` is safe in it: its line goes after the trace through the trace's buffer
+/// (`cpl_tput`). A fault on the host stack the run got in full is a frame past its emitted bound
+/// (exit 7, decision 747), named by the emitted fn starting nearest below the faulting
+/// instruction; any other is the host stack running out (exit 6).
 /// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
 /// call's words back as it leaves.
 const GLUE_STACK: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
@@ -66,11 +70,27 @@ static uint64_t cpl_sp = 0;
 static int cpl_host_got = 0;
 struct cpl_frame { uint64_t was; ~cpl_frame() { cpl_sp = was; } };
 static char cpl_altstack[1 << 16];
-__attribute__((no_sanitize_address)) static void cpl_segv(int) {
-    // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`).
-    cpl_tput(CPL_HOST_OVERFLOW[cpl_host_got], strlen(CPL_HOST_OVERFLOW[cpl_host_got]));
+static char* cpl_host_base = nullptr;
+struct cpl_fn_at { uintptr_t at; const char* name; };
+static const cpl_fn_at* cpl_fns_at = nullptr;
+static int cpl_fns_n = 0;
+__attribute__((no_sanitize_address)) static void cpl_segv(int, siginfo_t* si, void* uc) {
+    const char* said[] = {CPL_HOST_OVERFLOW[cpl_host_got], "", ""};
+    int code = CPL_HOST_OVERFLOW_EXIT;
+    if (cpl_host_got == 0 && (uint64_t)(cpl_host_base - (char*)si->si_addr) < CPL_HOST_TRIES[0] + (1 << 20)) {
+        uintptr_t ip = 0, best = 0;
+#if defined(__x86_64__) && defined(REG_RIP)
+        ip = (uintptr_t)((ucontext_t*)uc)->uc_mcontext.gregs[REG_RIP];
+#endif
+        said[0] = "internal error: the host frame of "; said[1] = "a fn cpl emitted";
+        said[2] = " passed the bound cpl emitted for it\n";
+        for (int i = 0; i < cpl_fns_n; i++)
+            if (cpl_fns_at[i].at <= ip && cpl_fns_at[i].at > best) best = cpl_fns_at[i].at, said[1] = cpl_fns_at[i].name;
+        code = CPL_HOST_BOUND_EXIT;
+    }
+    for (const char* l : said) cpl_tput(l, strlen(l));
     cpl_tflush();
-    _exit(CPL_HOST_OVERFLOW_EXIT);
+    _exit(code);
 }
 #ifdef __SANITIZE_ADDRESS__
 extern "C" const char* __asan_default_options() { return "handle_segv=0:handle_sigbus=0:use_sigaltstack=0"; }
@@ -78,25 +98,27 @@ extern "C" const char* __asan_default_options() { return "handle_segv=0:handle_s
 static void cpl_guard_stack() {
     stack_t ss; ss.ss_sp = cpl_altstack; ss.ss_size = sizeof cpl_altstack; ss.ss_flags = 0;
     sigaltstack(&ss, nullptr);
-    struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = cpl_segv; sa.sa_flags = SA_ONSTACK;
+    struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_sigaction = cpl_segv; sa.sa_flags = SA_ONSTACK | SA_SIGINFO;
     sigaction(SIGSEGV, &sa, nullptr); sigaction(SIGBUS, &sa, nullptr);
 }
 "#;
 
 /// The runtime's storage and input, after the rows `ops::cpp_runtime` writes.
-fn runtime(limits: &Limits) -> String {
+fn runtime(limits: &Limits, per: [u64; 2], top: [u64; 2]) -> String {
     let (table, rows, rand) = (ops::cpp_trap_table(), ops::cpp_runtime(), ops::cpp_rand());
     let refused = HostFailure::Refused;
     let host = |asan: bool| {
-        let (tries, wanted) = (limits.host_tries(asan), limits.host_stack(asan));
+        let (tries, wanted) = (limits.host_tries(per[usize::from(asan)], top[usize::from(asan)]), limits.host_stack(per[usize::from(asan)], top[usize::from(asan)]));
         let lines: Vec<String> = (tries.iter())
             .map(|&got| format!("{:?}", HostFailure::overflow_line(got, wanted) + "\n"))
             .collect();
         let sizes: Vec<String> = tries.iter().map(|n| format!("{n}ULL")).collect();
         format!(
-            "static const int CPL_HOST_TRIED = {};\nstatic const uint64_t CPL_HOST_TRIES[] = {{{}}};\n\
+            "static const int CPL_HOST_TRIED = {}; static const uint64_t CPL_HOST_PER = {}ULL; static const uint64_t CPL_HOST_TOP = {}ULL;\nstatic const uint64_t CPL_HOST_TRIES[] = {{{}}};\n\
              static const char* const CPL_HOST_OVERFLOW[] = {{{}}};\n",
             tries.len(),
+            per[usize::from(asan)],
+            top[usize::from(asan)],
             sizes.join(", "),
             lines.join(", ")
         )
@@ -105,14 +127,15 @@ fn runtime(limits: &Limits) -> String {
         "static const int64_t CPL_MEMORY = {}LL;\nstatic const uint64_t CPL_STACK_ROOM = {}ULL;\n\
          #ifdef __SANITIZE_ADDRESS__\n{}#else\n{}#endif\n\
          static const char* const CPL_HOST_REFUSED = {:?}; static const int CPL_HOST_REFUSED_EXIT = {};\n\
-         static const int CPL_HOST_OVERFLOW_EXIT = {};\n",
+         static const int CPL_HOST_OVERFLOW_EXIT = {}; static const int CPL_HOST_BOUND_EXIT = {};\n",
         limits.memory,
         limits.stack_words(),
         host(true),
         host(false),
         format!("{}: {} MB\n", refused.line(), limits.stack >> 20),
         refused.exit(),
-        HostFailure::Overflow.exit()
+        HostFailure::Overflow.exit(),
+        cpl_next_ir::run::EXIT_HOST_BOUND
     );
     // `Unit` is laid out as nothing (`Shape::Zero`), as a struct with no parts is.
     let input = cpl_next_ir::ops::CPP_INPUT;
@@ -292,7 +315,8 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
             e.cells.insert(t, bytes);
         }
     }
-    let mut s = runtime(limits);
+    let host = host::host(p, funcs, limits);
+    let mut s = runtime(limits, host.per, host.top);
     for t in &e.order {
         put_line!(s, "struct {};", e.names[t]);
     }
@@ -328,13 +352,33 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     for (i, t) in p.globals.iter().enumerate() {
         put_line!(s, "static {} g{i}{{}};", e.names[t]);
     }
+    let sig = |i: usize, f: &Func<CTy>| {
+        let sig = e.sig(i, f);
+        match host.noinline[i] {
+            true => sig.replacen("static ", "static __attribute__((noinline)) ", 1),
+            false => sig,
+        }
+    };
     for (i, f) in funcs.iter().enumerate() {
-        put_line!(s, "{};", e.sig(i, f));
+        put_line!(s, "{};", sig(i, f));
     }
     let stack = cpl_next_ir::run::Stack::new(p, *limits);
+    // Decision 747: a frame past the bound emitted for it faults on the guard page of a host
+    // stack the run got in full, and `cpl_segv` names the noinline fn at or below the fault.
+    let named: Vec<String> = (funcs.iter().enumerate())
+        .filter(|&(i, _)| host.noinline[i])
+        .map(|(i, f)| format!("{{(uintptr_t)&f{i}, {:?}}}", f.name))
+        .collect();
+    if !named.is_empty() {
+        put_line!(s, "static const cpl_fn_at cpl_fns_at_table[] = {{{}}};", named.join(", "));
+    }
     for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "// {}", f.name);
-        put_line!(s, "{} {{", e.sig(i, f));
+        if host.cyclic[i] {
+            let [o2, asan] = host.bound[i];
+            put_line!(s, "// host frame bound: -O2 {o2} B, ASan {asan} B");
+        }
+        put_line!(s, "{} {{", sig(i, f));
         let words = stack.words(i);
         put_line!(s, "    cpl_frame cpl_fr{{cpl_sp}}; cpl_sp = cpl_stack_enter(cpl_sp, {words}ULL, CPL_STACK_ROOM);");
         for (l, t) in f.locals.iter().enumerate() {
@@ -369,7 +413,11 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     // thread with `Limits::host_stack` of host stack, so the count, not the host, says when; a
     // machine that will not give it, or a run that outgrows it anyway, is a `HostFailure`.
     let base = stack.base();
-    put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {base}ULL; f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
+    let fns = match named.len() {
+        0 => String::new(),
+        n => format!(" cpl_fns_at = cpl_fns_at_table; cpl_fns_n = {n};"),
+    };
+    put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_host_base = (char*)__builtin_frame_address(0);{fns} cpl_sp = {base}ULL; f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
     put_line!(
         s,
         "int main(int argc, char** argv) {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    cpl_args(argc, argv);\n    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{\n        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }}\n    }}\n    fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
@@ -1036,6 +1084,10 @@ pub const GLUE: &[&str] = &[
     "__asan_default_options",
     "cpl_guard_stack",
     "cpl_host_got",
+    "cpl_host_base",
+    "cpl_fn_at",
+    "cpl_fns_at",
+    "cpl_fns_n",
     "cpl_sp",
     "cpl_frame",
     "cpl_fill",
@@ -1050,6 +1102,7 @@ const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, 
 #[cfg(test)]
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
+pub mod host;
 
 /// The C++ runtime's helpers against `ops`, row by row, on the edges of each operand's range.
 #[cfg(test)]
@@ -1561,7 +1614,7 @@ mod tests {
                 format!("{b}\n"),
             );
         }
-        let mut cpp = runtime(&Limits::default());
+        let mut cpp = runtime(&Limits::default(), [1, 1], [0, 0]);
         cpp.push_str("#include <sys/wait.h>\nint main() {\n");
         for c in &cases {
             put_line!(

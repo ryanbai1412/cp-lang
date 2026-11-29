@@ -158,15 +158,11 @@ pub struct Storage {
     pub cells: Vec<u64>,
 }
 
-/// The most host bytes a C++ frame of a fn on a call cycle takes per byte
-/// `Layouts::call_words` charges it, g++ -O2: 4.36 measured over the corpus, with a
-/// third again for code not in it (decision 715; the run_stack test holds it).
-pub const HOST_PER_COUNTED: u64 = 6;
-/// The same under -fsanitize=address,undefined: 44.6 measured, on the run_stack test's
-/// recursion that prints (30.4 over the corpus), with the same margin rounded up.
-pub const HOST_PER_COUNTED_ASAN: u64 = 64;
 /// Host stack past the counted frames: the runtime's own calls under the deepest CP call.
 pub const HOST_SLACK: u64 = 1 << 20;
+/// The address space a CI runner gives the C++ (8 GB): its -O2 host stack and its memory fit
+/// in it, so a deep run reaches R0601 there (decision 747).
+pub const HOST_ADDRESS: u64 = 8 << 30;
 /// Bytes of host stack one call of the reference interpreter takes, at most.
 pub const ORACLE_CALL_BYTES: u64 = 1 << 14;
 pub const ORACLE_MIN_DEPTH: usize = 128;
@@ -177,6 +173,8 @@ pub const EXIT_REJECTED: i32 = 1;
 pub const EXIT_TRAPPED: i32 = 3;
 pub const EXIT_REFUSED: i32 = 4;
 pub const EXIT_HOST_OVERFLOW: i32 = 6;
+/// The C++'s host stack passed the bound its emitter computed: a bug in cpl, never a trap.
+pub const EXIT_HOST_BOUND: i32 = 7;
 /// How a run ends when its host, not the program, fails it, with the exit code and line the
 /// engine and the C++ give: a host stack the machine will not give, or one the run outgrew.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -222,20 +220,18 @@ impl Limits {
     pub fn stack_words(&self) -> u64 {
         self.stack / 8
     }
-    /// Bytes of host stack the C++ runs `main` on: `HOST_PER_COUNTED` (`HOST_PER_COUNTED_ASAN`
-    /// under ASan) bytes a counted byte, so the count runs out first (decision 715).
-    pub fn host_stack(&self, asan: bool) -> u64 {
-        let per = if asan {
-            HOST_PER_COUNTED_ASAN
-        } else {
-            HOST_PER_COUNTED
-        };
-        self.stack.saturating_mul(per).saturating_add(HOST_SLACK)
+    /// Bytes of host stack the C++ runs `main` on: `per` host bytes a counted byte, the most a
+    /// cyclic fn's emitted frame bound takes, so the count runs out first (decision 747).
+    /// `top` is the frames off every cycle, each on the stack once.
+    pub fn host_stack(&self, per: u64, top: u64) -> u64 {
+        (self.stack.saturating_mul(per))
+            .saturating_add(top)
+            .saturating_add(HOST_SLACK)
     }
     /// The host stacks the C++ asks for in turn while the machine refuses: `host_stack`, then
     /// half of the last, never below `stack` (decision 715).
-    pub fn host_tries(&self, asan: bool) -> Vec<u64> {
-        let mut tries = vec![self.host_stack(asan)];
+    pub fn host_tries(&self, per: u64, top: u64) -> Vec<u64> {
+        let mut tries = vec![self.host_stack(per, top)];
         while let Some(&last) = tries.last().filter(|&&n| n > self.stack) {
             tries.push((last / 2).max(self.stack));
         }
