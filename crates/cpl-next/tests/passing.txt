@@ -2888,7 +2888,6 @@ std-graph/a-vertex-and-an-arc-record-are-targets.cp
 std-graph/adjacency-is-directed-over-any-walk.cp
 std-graph/adjacency-list-deg.cp
 std-graph/adjacency-needs-edge-records-by-its-bound.cp
-std-graph/arborescence.cp
 std-graph/arc-of-a-list-table-is-its-element.cp
 std-graph/bfs-lambda-over-grid-cells.cp
 std-graph/bfs-multi-source.cp
