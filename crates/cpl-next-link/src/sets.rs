@@ -251,7 +251,9 @@ impl Link<'_> {
             lookup: self.lookup,
         });
         let v = f(self);
-        let reads = self.gathering.pop().map_or_else(Vec::new, |g| g.reads);
+        let mut reads = self.gathering.pop().map_or_else(Vec::new, |g| g.reads);
+        let mut met = HashSet::new();
+        reads.retain(|r| met.insert(r.clone()));
         (v, reads)
     }
     /// The instance a call of `f` runs (for a trait's fn, the impl's fn the type picks), with

@@ -1636,3 +1636,16 @@ fn ids_numbered_in_reverse_change_no_output() {
         assert_eq!(outcome(&src), renumbered(&src), "{case}");
     }
 }
+
+/// Closure sets reach their fixpoint without a read being noted once per path to it: an
+/// argument's reads are a set, so nested callees whose arguments read each other's sets stay
+/// linear (`SeqFold`'s monoid closures took minutes when they were not).
+#[test]
+fn closure_sets_settle_without_repeating_reads() {
+    let src = "use std.lazy.{SeqFold}\nvar s = SeqFold<Int>(+, [1, 2, 3])\nprint(s)\ns.push(4)\nprint(s)\n";
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(outcome(src)));
+    let out = (rx.recv_timeout(std::time::Duration::from_secs(60)))
+        .expect("SeqFold's closure sets settle within a minute");
+    assert!(out.contains("3 elements\n4 elements\n"), "{out}");
+}
