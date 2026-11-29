@@ -365,6 +365,34 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     out
 }
 
+/// What lowering one body reads beyond the body, each answered by its key: the items it names,
+/// its lines, the globals' types as the top level left them, which fns have a checked body, the
+/// lambdas it owns and the checks kept where it is.
+pub struct ItemIn<'a> {
+    pub items: &'a dyn Signatures,
+    pub lines: &'a dyn cpl_next_decls::views::Lines,
+    pub globals: &'a [Ty],
+    pub checked: &'a dyn Fn(FnId) -> bool,
+    pub lambdas: &'a HashMap<LambdaId, LambdaInfo>,
+    pub checks: Checks,
+}
+
+/// One body lowered as `key`: its fn, the lambdas it makes and the intrinsic fns it names as
+/// values, each keyed for link to merge, with lowering's errors, said or kept quiet.
+pub struct Lowered {
+    pub funcs: Vec<Func<Ty>>,
+    pub errors: Vec<Msg>,
+    pub quiet: Vec<Msg>,
+    pub untyped: Vec<SourceId>,
+}
+
+/// Body `tf` of `g` lowered as `key` (`Decl(g)`, or `Ctx(g, copy)` for the copy an instance
+/// check answered, R08.2.13); `quiet` keeps its errors for link to say if it makes an instance.
+pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) -> Lowered {
+    let _ = (v, key, g, tf, quiet);
+    todo!("type-only stub for lane D's NF3 (ii)")
+}
+
 /// The traits domain `i` has impl rows of: decls' rows for the domains it declares, the
 /// checker's `rows` for the rest.
 fn dom_impls(

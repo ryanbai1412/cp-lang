@@ -156,6 +156,12 @@ pub trait Shapes: Texts {
 }
 
 /// `text(Sym)`: the text a name was written with, for showing it.
+/// Where a site is in the program's source, for traces and checks that fail at a line.
+pub trait Lines {
+    /// The program line `at` is on; 0 for a site in std or another library (Rtrace.1).
+    fn program_line(&self, at: &cpl_next_ir::ids::SourceId) -> u32;
+}
+
 pub trait Texts {
     fn text(&self, s: Sym) -> &str;
 }
