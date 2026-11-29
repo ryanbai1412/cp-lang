@@ -1239,6 +1239,7 @@ core-07/zip-domain-mismatch.cp
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp
 core-07/zip-pairs-by-walk.cp
 core-07/zip-takes-a-rev.cp
+core-08/a-bound-a-default-and-a-where-both-ask-is-one-error.cp
 core-08/a-bound-test-else-branch-sees-no-bound.cp
 core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp
 core-08/a-closure-wrapped-twice-is-two-instances.cp
