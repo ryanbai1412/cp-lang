@@ -219,11 +219,32 @@ impl<'a> Cx<'a> {
             ),
         })
     }
+    /// The free fn `name` whose `self` the receiver type `rt` fits, so `x.name(..)` calls it as
+    /// a method when `rt` has no member `name` (R08.1.4): one whose `self` is shaped like `rt`,
+    /// then the module's own `name`, then any whose `self` `rt` fits, then one a `@coerce` fn
+    /// converts `rt` to.
+    fn extension(&self, rt: &Ty, name: Called<'_>) -> Option<decls::Named> {
+        (name.sym)
+            .and_then(|n| decls::shaped_member(self.items, self.methods, rt, n))
+            .map(decls::Named::Fn)
+            .or_else(|| {
+                // A free fn with no `self` in view does not hide the method a module declares.
+                (self.named(self.b.module, name.text)).filter(
+                    |n| !matches!(n, decls::Named::Fn(f) if self.items.f(*f).self_ty.is_none()),
+                )
+            })
+            .or_else(|| {
+                (name.sym)
+                    .and_then(|n| decls::method_for(self.items, self.methods, n, rt))
+                    .map(decls::Named::Fn)
+            })
+            .or_else(|| self.coerced_receiver(rt, name).map(decls::Named::Fn))
+    }
     /// A free fn whose `self` a `@coerce` fn converts `rt` to, taking `self` by value: a list
     /// is a `[D]T` receiver as it is a `[D]T` argument (R04.8.10, R04b.1.7). A `mut self`
     /// would write to the converted copy, so it is never found this way.
     fn coerced_receiver(&self, rt: &Ty, name: Called<'_>) -> Option<FnId> {
-        let n = self.syms.get(name.text)?;
+        let n = name.sym?;
         (self.methods.methods_named(n).iter().copied()).find(|&f| {
             let fd = self.items.f(f);
             fd.self_mode == decls::SelfMode::Value
@@ -1180,12 +1201,11 @@ impl<'a> Cx<'a> {
         let taker = match self.member_named(&rt, name.sym) {
             Some(decls::Member::Method(m, ..)) => Some(m),
             Some(_) => None,
-            // `adj[u].sort()`: so is an element's, of a free fn whose `mut self` it fits.
-            None if matches!(recv.kind, TK::Elem(_)) => self.syms.get(name.text).and_then(|n| {
-                decls::shaped_member(self.items, self.methods, &rt, n)
-                    .or_else(|| decls::method_for(self.items, self.methods, n, &rt))
-            }),
-            None => None,
+            // `adj[u].sort()`: as is a free fn's whose `mut self` the element fits (R08.1.4).
+            None => match self.extension(&rt, name) {
+                Some(decls::Named::Fn(f)) => Some(f),
+                _ => None,
+            },
         };
         let lent = match (super::index::unparen(base.clone()), taker) {
             (next::Expr::Index(ix), Some(m)) if self.errors.len() == errs && mutates(m) => ix,
@@ -1359,21 +1379,7 @@ impl<'a> Cx<'a> {
         }
         // A free fn whose `self` the receiver fits extends it; members are found first (R08.1.4).
         let ext = match self.member_called(&rt, name.sym, call) {
-            None => ((self.syms.get(name.text))
-                .and_then(|n| decls::shaped_member(self.items, self.methods, &rt, n))
-                .map(decls::Named::Fn))
-            .or_else(|| {
-                // A free fn with no `self` in view does not hide the method a module declares.
-                (self.named(self.b.module, name.text)).filter(
-                    |n| !matches!(n, decls::Named::Fn(f) if self.items.f(*f).self_ty.is_none()),
-                )
-            })
-            .or_else(|| {
-                (self.syms.get(name.text))
-                    .and_then(|n| decls::method_for(self.items, self.methods, n, &rt))
-                    .map(decls::Named::Fn)
-            })
-            .or_else(|| self.coerced_receiver(&rt, name).map(decls::Named::Fn)),
+            None => self.extension(&rt, name),
             Some(decls::Member::Method(m, ..)) if !self.items.f(m).getter && getter.is_some() => {
                 getter
             }
