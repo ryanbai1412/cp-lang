@@ -72,7 +72,7 @@ impl Cx<'_> {
         };
         let count = match (&t, self.rows.role_trait(Role::Counted)) {
             (t, _) if *t == Ty::Int || t.is_int_range() => Some(v),
-            (_, Some(tr)) if self.has_impl(&t, tr) => self.count_of(tr, v, out),
+            (_, Some(tr)) if self.impls().has_impl(&t, tr) => self.count_of(tr, v, out),
             _ => None,
         };
         let Some(count) = count else {
@@ -197,7 +197,7 @@ impl Cx<'_> {
     /// `D`: held once, so `D` can be its positions `0..len` (R04.4.30).
     pub(super) fn held_list_dom(&mut self, xs: &mut TExpr, out: &mut Vec<TStmt>) -> Option<DomId> {
         let tr = self.rows.role_trait(Role::Counted)?;
-        if !self.has_impl(&xs.ty, tr) {
+        if !self.impls().has_impl(&xs.ty, tr) {
             return None;
         }
         // A variable is read where it is; any other value is held first, so it runs once.

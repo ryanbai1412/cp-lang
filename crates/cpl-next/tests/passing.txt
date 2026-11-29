@@ -1256,6 +1256,7 @@ core-08/a-type-name-answers-its-static-trait-fns.cp
 core-08/a-value-argument-is-a-constant.cp
 core-08/a-value-parameter-takes-its-ints-getters.cp
 core-08/a-variant-named-like-a-trait-does-not-hide-it.cp
+core-08/a-written-impl-outranks-a-blanket-impl-it-meets.cp
 core-08/alias-bound-names-its-traits-assoc-type.cp
 core-08/alias-where-binds-its-parameter-from-the-arc.cp
 core-08/ambiguous-method.cp
@@ -1453,6 +1454,7 @@ core-08/trait-typed-param-checks-its-bound.cp
 core-08/trait-typed-param-in-method.cp
 core-08/trait-typed-param-of-a-local-trait.cp
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp
+core-08/two-blanket-impls-meeting-at-one-type-clash.cp
 core-08/two-impls-of-a-trait-for-one-fn-item-are-rejected.cp
 core-08/type-arguments-on-a-value-are-rejected.cp
 core-08/type-of-local-fn-takes-a-std-trait-impl.cp
@@ -3395,6 +3397,7 @@ std-search/ternary_max-3.cp
 std-search/ternary_min-1.cp
 std-search/ternary_min-2.cp
 std-search/ternary_min-3.cp
+std-segtree/bare-operator-over-an-empty-domain-folds-to-its-identity.cp
 std-segtree/dynamic-order-tree-kth-matches-brute.cp
 std-segtree/merge-sort-tree-count-le-edges.cp
 std-segtree/mergesorttree-bodies.cp

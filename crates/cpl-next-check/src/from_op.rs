@@ -17,8 +17,7 @@ impl Cx<'_> {
             // written as, typed by that impl as a lambda is (R08.1.9).
             Some(Ty::Var(v)) => {
                 self.obliged(v)
-                    && (self.bounds_on(v).iter().any(|tr| self.has_impl(&item, *tr))
-                        || self.op_struct_meets(v)
+                    && (self.bounds_on(v).iter().any(|tr| self.impls().has_impl(&item, *tr))
                         || self.fn_impl(v, 2).is_none())
             }
             Some(Ty::Struct(s, ..)) => self.op_struct_fn(s).is_some(),
@@ -68,19 +67,6 @@ impl Cx<'_> {
     fn op_struct_fn(&self, s: StructId) -> Option<FnId> {
         self.marks.marked_from_op(s).first().copied()
     }
-    /// Whether a `@from_op` fn's struct has an impl of a bound on `v`.
-    fn op_struct_meets(&self, v: usize) -> bool {
-        (self.bounds_on(v).iter()).any(|tr| {
-            (self.impls().impls_of(*tr)).any(|im| {
-                matches!(im.for_, Ty::Struct(d, ..) if !self.marks.marked_from_op(d).is_empty())
-            })
-        })
-    }
-    /// Whether some impl of `tr` is for `t`'s own type.
-    pub(super) fn has_impl(&self, t: &Ty, tr: TraitId) -> bool {
-        (self.impls().impls_of(tr))
-            .any(|im| !im.blanket() && self.impls().fits_impl(im, t).is_some())
-    }
     /// The traits open type `v` is bound by so far.
     fn bounds_on(&self, v: usize) -> Vec<TraitId> {
         (self.b.obligations.iter())
@@ -92,7 +78,7 @@ impl Cx<'_> {
     /// whose bounds on its operand `item` meets.
     fn op_bound_fn(&self, v: usize, item: &Ty) -> Option<FnId> {
         let missing: Vec<TraitId> = (self.bounds_on(v).into_iter())
-            .filter(|tr| !self.has_impl(item, *tr))
+            .filter(|tr| !self.impls().has_impl(item, *tr))
             .collect();
         // The `@from_op` fns of the structs with an impl of a missing bound, in declaration order.
         let mut by = Vec::new();
@@ -110,7 +96,7 @@ impl Cx<'_> {
             let meets = match fd.params.first().map(|p| &p.ty) {
                 Some(Ty::Param(i)) => (fd.bounds.iter())
                     .filter(|(j, _)| j == i)
-                    .all(|(_, r)| self.has_impl(item, r.tr)),
+                    .all(|(_, r)| self.impls().has_impl(item, r.tr)),
                 _ => false,
             };
             meets
@@ -123,7 +109,7 @@ impl Cx<'_> {
         let (Ty::Var(v), Ty::Clo(c)) = (self.shallow(want), self.shallow(&e.ty)) else {
             return;
         };
-        if (self.bounds_on(v).iter()).any(|tr| self.has_impl(&e.ty, *tr)) {
+        if (self.bounds_on(v).iter()).any(|tr| self.impls().has_impl(&e.ty, *tr)) {
             return;
         }
         let arity = self.clo_sig(&c).0.len();
