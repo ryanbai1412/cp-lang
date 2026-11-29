@@ -179,31 +179,12 @@ pub fn judge_given(j: &str) -> Option<(&str, u64)> {
     Some((name, mb.parse().ok()?))
 }
 
-/// `snapshot` checked against the std `--std DIR` names, or against the one it was built with.
-/// Run inside another checkout than that one, it refuses: a shared target dir's binary would
-/// silently read the std, and run the compiler, of whichever checkout built it last.
+/// `snapshot` checked against the std in the directory `--std DIR` names, read now, or else the
+/// one this binary carries.
 pub fn std_in_use(snapshot: Snapshot, args: &[String]) -> Snapshot {
     let at = args.iter().position(|a| a == "--std");
-    if let Some(dir) = at.and_then(|i| args.get(i + 1)) {
-        return snapshot.with_std_dir(Path::new(dir));
+    match at.and_then(|i| args.get(i + 1)) {
+        Some(dir) => snapshot.with_std_dir(Path::new(dir)),
+        None => snapshot,
     }
-    let built = Path::new(cpl_next_decls::modules::STD_DIR);
-    let here = std::env::current_dir().ok().and_then(|d| {
-        d.ancestors()
-            .find(|a| a.join("crates/cpl-next-decls/src/modules.rs").is_file())
-            .and_then(|a| a.canonicalize().ok())
-    });
-    if let Some(here) = here {
-        let ours = built.canonicalize().ok();
-        if ours.as_deref().and_then(Path::parent) != Some(here.as_path()) {
-            eprintln!(
-                "cpl-next: this binary was built with the std at {}, but runs in the checkout {}; \
-                 build it here, or name the std with `--std DIR`",
-                built.display(),
-                here.display()
-            );
-            std::process::exit(2);
-        }
-    }
-    snapshot
 }

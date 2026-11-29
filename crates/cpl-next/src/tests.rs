@@ -6,7 +6,7 @@ use modules::PROGRAM;
 /// `src` as the program, alone in a database with the libraries `roots` names.
 fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
     let (db, root) = (Db::default(), FileId::new(PROGRAM));
-    let texts = modules::std_texts(std::path::Path::new(modules::STD_DIR));
+    let texts = modules::std_texts(None);
     crate::linked::set_std(&db, &texts).unwrap();
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db.set::<cpl_next_db::items::Libraries>(root.clone(), roots.libraries())).unwrap();

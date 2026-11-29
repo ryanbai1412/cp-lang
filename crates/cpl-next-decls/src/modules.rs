@@ -365,11 +365,10 @@ pub fn set_std(db: &Db, texts: &[(String, Arc<str>)]) -> Result<(), DbError> {
     db.set::<StdModules>((), texts.iter().map(|(n, _)| n.clone()).collect())
 }
 
-/// A database holding only the std in the source tree this binary was built from, as it is on
-/// disk now.
+/// A database holding only the std this binary carries.
 pub fn std_db() -> Result<Db, DbError> {
     let db = Db::default();
-    set_std(&db, &std_texts(Path::new(STD_DIR)))?;
+    set_std(&db, &std_texts(None))?;
     Ok(db)
 }
 
@@ -433,13 +432,20 @@ pub struct Roots(Vec<(String, PathBuf)>);
 /// The name of the library root std (R11.2.1): `std.graph` is module `graph` of it.
 pub const STD: &str = "std";
 
-/// The `std/` of the source tree this binary was built from. A snapshot reads it when it is
-/// made, so a std edit needs no rebuild (`cpl-next --std DIR` names another).
-pub const STD_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../std");
+/// Std's texts as this binary was built with them, by module name, sorted: `build.rs` embeds
+/// every module of the source tree's `std/`, so no run reads a std directory it isn't given.
+const BUILT_STD: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/std_texts.rs"));
 
-/// Std's texts in the directory `root`, by module name. Each is the `Source` of its `std_file`.
-pub fn std_texts(root: &Path) -> Vec<(String, Arc<str>)> {
-    let mut files = read_dir_modules(root);
+/// Std's texts by module name, each the `Source` of its `std_file`: those in the directory `dir`
+/// a host names, read now, or with none, the ones this binary carries.
+pub fn std_texts(dir: Option<&Path>) -> Vec<(String, Arc<str>)> {
+    let Some(dir) = dir else {
+        return BUILT_STD
+            .iter()
+            .map(|(m, t)| (m.to_string(), Arc::from(*t)))
+            .collect();
+    };
+    let mut files = read_dir_modules(dir);
     files.sort();
     files.into_iter().map(|(m, t)| (m, Arc::from(t))).collect()
 }
@@ -478,13 +484,10 @@ fn read_dir_modules(root: &Path) -> Vec<(String, String)> {
 }
 
 impl Roots {
-    /// No library but std, the one in the source tree this binary was built from.
+    /// No library but std. Std is no directory: its modules are the texts the database was
+    /// given (`set_std`), and a module it lacks is no file to look for.
     pub fn std() -> Roots {
-        Roots::std_at(Path::new(STD_DIR))
-    }
-    /// No library but the std in directory `dir`.
-    pub fn std_at(dir: &Path) -> Roots {
-        Roots(vec![(STD.to_string(), dir.to_path_buf())])
+        Roots(Vec::new())
     }
     /// `std` and the libraries a `cp.toml` at or above `dir` names; a nearer one wins a name.
     pub fn from(dir: &Path) -> Roots {

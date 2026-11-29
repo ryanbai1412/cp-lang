@@ -310,7 +310,9 @@ the cpl-next CLI and harness move onto it.
 
 ## Open
 
-- A snapshot holds std's texts, read from `std/` (or `--std DIR`) when it
-  is made, and `std()` builds `Std` from them as database sources. An
+- A snapshot holds std's texts: the ones the binary carries, which
+  `cpl-next-decls`'s build script embeds from `std/`, or the ones in the
+  directory a host names (`--std DIR`), read when it is named. No run reads
+  a directory it isn't given or looks for a checkout, and `std()` builds `Std` from them as database sources. An
   editor's unsaved std edit still needs a `with_std_file`, the way
   `cpl-facade`'s `with_std` takes given texts.

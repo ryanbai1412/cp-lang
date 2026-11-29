@@ -5,7 +5,6 @@ use cpl_contract::FileId;
 use cpl_next_db::db::{Db, Query};
 use cpl_next_db::items::Source;
 use cpl_next_decls::modules::{self, PROGRAM};
-use std::path::Path;
 use std::sync::Arc;
 
 const BASE: &str = "fn f(x: Int) -> Int:\n    x + 1\n\nfn g(y: Int) -> Int:\n    f(y)\n";
@@ -13,7 +12,7 @@ const BASE: &str = "fn f(x: Int) -> Int:\n    x + 1\n\nfn g(y: Int) -> Int:\n   
 /// A database holding std and `src` as the program.
 fn held(src: &str) -> (Db, FileId) {
     let (db, root) = (Db::default(), FileId::new(PROGRAM));
-    set_std(&db, &modules::std_texts(Path::new(modules::STD_DIR))).unwrap();
+    set_std(&db, &modules::std_texts(None)).unwrap();
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db, root)
 }
@@ -71,7 +70,7 @@ fn equal_programs_from_two_databases_give_equal_decls() {
 #[test]
 fn a_std_edit_parses_only_its_module() {
     let (db, root) = held(BASE);
-    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let texts = modules::std_texts(None);
     db.get::<Declared>(&root).unwrap();
     let (name, text) = texts.last().unwrap();
     let edited: Arc<str> = format!("{text}\n").into();
@@ -92,7 +91,7 @@ fn std_reads(db: &Db, texts: &[(String, Arc<str>)]) -> Vec<modules::StdForms> {
 #[test]
 fn a_std_body_edit_reads_one_module_to_an_equal_answer() {
     let (db, root) = held(BASE);
-    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let texts = modules::std_texts(None);
     db.get::<Declared>(&root).unwrap();
     let before = std_reads(&db, &texts);
     let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
@@ -112,7 +111,7 @@ fn a_std_body_edit_reads_one_module_to_an_equal_answer() {
 #[test]
 fn a_std_body_edit_writes_its_records_again_and_no_others() {
     let (db, root) = held(BASE);
-    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let texts = modules::std_texts(None);
     let records = |db: &Db| -> Vec<modules::StdWritten> {
         (texts.iter())
             .map(|(n, _)| db.get::<modules::StdRecords>(n).unwrap())
@@ -147,7 +146,7 @@ fn a_std_body_edit_writes_its_records_again_and_no_others() {
 #[test]
 fn a_std_edit_off_its_uses_leaves_its_imports_equal() {
     let (db, root) = held(BASE);
-    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let texts = modules::std_texts(None);
     let imports = |db: &Db| -> Vec<modules::StdUses> {
         (texts.iter())
             .map(|(n, _)| db.get::<modules::StdImports>(n).unwrap())
@@ -177,7 +176,7 @@ fn a_std_edit_off_its_uses_leaves_its_imports_equal() {
 #[test]
 fn a_std_signature_edit_changes_its_read() {
     let (db, _) = held(BASE);
-    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let texts = modules::std_texts(None);
     let before = std_reads(&db, &texts);
     let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
     let edited = text.replacen("fn igcd(a0: Int, b0: Int)", "fn igcd(a0: Int, b0: I64)", 1);

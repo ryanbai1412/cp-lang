@@ -10192,8 +10192,6 @@ and C's seven Rev cases once the Rev commit lands.
 - **Why.** Inherent move-out `x.take()` on List, Str, Deque, the heaps, maps and bags has to coexist with `Seq.take(self, k)`; `xs.take(2)` was E0303 while old cpl picked by arity. Counting arguments is visible at the call and never depends on a type, so the no-overloading-by-type rule (decision 127) stands.
 - **Reverse.** One positional count per name: rename `take(self, k)` or the move-out `take()`.
 
-## 729. (reserved, E: cpl-next carries std; it reads a std directory only when named)
-
 ## 730. A name's id is its text's SipHash-2-4 (check, 2026-11-29)
 
 - **Call.** cpl-next's `Sym` is the 64-bit SipHash-2-4 of the name's UTF-8 text under the
@@ -10208,3 +10206,8 @@ and C's seven Rev cases once the Rev commit lands.
   10^-9 and is caught by the assert, while a `Sym` sits in every type and key.
 - **Reverse.** First-seen numbering again, with a resym table at every join. Coordinator,
   00:17 PST 11-29.
+## 729. cpl-next carries std; it reads a std directory only when named (compiler, 2026-11-29)
+
+- **Call.** `cpl-next-decls`'s build script embeds every module of `std/` in the binary, and a snapshot starts from those texts. A host replaces them only by naming a directory (`cpl-next --std DIR`, `Snapshot::with_std_dir`), read when it is named. No run looks for a checkout, reads a path fixed at compile time, or reads a std file relative to the current directory. Std is not a library root: a std module the snapshot lacks is an unknown module, never a file to look for.
+- **Why.** The binary needed the checkout it was built in: it read `CARGO_MANIFEST_DIR/../../std` at run time and refused to run inside another checkout. Every input now comes through the snapshot. Coordinator, 23:00 trend audit, 11-28.
+- **Reverse.** Read std from a directory found at run time again.

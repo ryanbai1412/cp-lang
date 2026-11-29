@@ -13,11 +13,7 @@ fn db_with(text: &str) -> (Db, BuildKey) {
     let db = Db::default();
     let f = FileId::new("main.cp");
     db.set::<Source>(f.clone(), text.into()).unwrap();
-    set_std(
-        &db,
-        &modules::std_texts(std::path::Path::new(modules::STD_DIR)),
-    )
-    .unwrap();
+    set_std(&db, &modules::std_texts(None)).unwrap();
     let job = BuildKey {
         root: f,
         events: false,

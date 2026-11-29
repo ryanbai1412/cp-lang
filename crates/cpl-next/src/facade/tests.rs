@@ -47,12 +47,15 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
-/// Std is read from its directory when a snapshot is made, into the session's database: a std
-/// edit is seen with no rebuild, and only the edited std file is parsed again.
+/// A std directory a host names is read when a snapshot is made, into the session's database:
+/// an edit to it is seen with no rebuild, and only the edited std file is parsed again.
 #[test]
 fn a_std_edit_is_seen_with_no_rebuild() {
     let dir = std::env::temp_dir().join(format!("cpl-std-edit-{}", std::process::id()));
-    copy_dir(Path::new(modules::STD_DIR), &dir);
+    copy_dir(
+        Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../std")),
+        &dir,
+    );
     let probe = dir.join("probe.cp");
     std::fs::write(&probe, "pub fn probe() -> Int = 41\n").unwrap();
     let src = "use std.probe.{probe}\nprint(probe() + 1)\n";

@@ -8,7 +8,7 @@ use cpl_diag::Diagnostic;
 use cpl_next_decls::modules;
 use cpl_next_ir::build::{Build, Judge};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 pub use cpl_next_ir::build::{Checks, Entry};
@@ -33,8 +33,6 @@ struct Held {
     world: World,
     /// Std's texts by module name, the core first.
     std: StdTexts,
-    /// The directory std's texts are read from, std's library root.
-    std_dir: PathBuf,
     events: bool,
     bodies: bool,
     judge: Option<Judge>,
@@ -47,8 +45,7 @@ impl Snapshot {
         Snapshot(Arc::new(Held {
             files: Vec::new(),
             world,
-            std: modules::std_texts(Path::new(modules::STD_DIR)).into(),
-            std_dir: PathBuf::from(modules::STD_DIR),
+            std: modules::std_texts(None).into(),
             events: false,
             bodies: false,
             judge: None,
@@ -72,8 +69,8 @@ impl Snapshot {
 
     /// This snapshot checked against the std in the directory `dir`, read now.
     pub fn with_std_dir(&self, dir: &Path) -> Snapshot {
-        let std: StdTexts = modules::std_texts(dir).into();
-        self.changed(|h| (h.std, h.std_dir) = (std, dir.to_path_buf()))
+        let std: StdTexts = modules::std_texts(Some(dir)).into();
+        self.changed(|h| h.std = std)
     }
 
     pub fn text(&self, file: &FileId) -> Option<&Text> {
@@ -207,10 +204,10 @@ struct PerFile {
     types: OnceLock<Vec<TypedAt>>,
 }
 
-/// Where the libraries `file` uses are: `h`'s std, then the `cp.toml` at or above it on disk,
-/// or none past std in a closed world.
+/// Where the libraries `file` uses are: those the `cp.toml` at or above it on disk names, or
+/// none in a closed world. Std is none of them: its modules are `h`'s std texts.
 fn roots(h: &Held, file: &FileId) -> Roots {
-    let std = Roots::std_at(&h.std_dir);
+    let std = Roots::std();
     match h.world {
         World::Disk => {
             let dir = Path::new(file.path())
