@@ -3141,5 +3141,6 @@
     "traits/Versioned/PersistentArray--get.cp",
     "traits/Versioned/PersistentLazySegTree--get.cp"
   ],
-  "decision_dangling_cites": 11
+  "decision_dangling_cites": 11,
+  "next_engine_op_variants": 47
 }

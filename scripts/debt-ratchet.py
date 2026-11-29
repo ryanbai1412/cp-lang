@@ -1939,6 +1939,19 @@ def _intr_arm(lines: list[str], i: int, at: int) -> bool:
     return s.startswith("|") or s.endswith("|") or nxt.startswith("|")
 
 
+def next_engine_op_variants(root: Path) -> list[str]:
+    """Variants of the engine's own `Op` (cpl-next-engine/src/compile.rs) besides `Row`:
+    register-machine encoding the engine owns. A value operation is an `ops` row that `Op::Row`
+    carries, never a new variant here, so this count only falls (A1, coordinator 20:29 11-28)."""
+    src = (root / "crates/cpl-next-engine/src/compile.rs").read_text()
+    at = src.find("pub(crate) enum Op {")
+    if at < 0:
+        return ["crates/cpl-next-engine/src/compile.rs: no `enum Op`"]
+    body = src[at : src.find("\n}\n", at)]
+    names = re.findall(r"^    ([A-Z][A-Za-z0-9]*)\b", body, re.M)
+    return [f"Op::{n}" for n in names if n != "Row"]
+
+
 def next_op_arms_outside_ir(root: Path) -> list[str]:
     """`Intr::` match arms outside `cpl-next-ir` that are not a back end's machine primitive
     (`ops::MACHINE`, decision 653), and machine primitives a back end has no arm for. Every
@@ -5971,6 +5984,7 @@ COUNTERS = {
         catalogue_next_markers,
         True,
     ),
+    "next_engine_op_variants": ("variants of the engine's own `Op` besides `Row`: its register-machine encoding; a value op is an ops row (Core)", next_engine_op_variants, False),
     "next_op_arms_outside_ir": ("new-pipeline `Intr::` match arms outside cpl-next-ir that are not a back end's machine primitive, or a primitive a back end lacks (Core)", next_op_arms_outside_ir, True),
     "next_repr_second_defs": ("new-pipeline definitions of a representation predicate (unlent, plain, stores) outside the IR's one classifier (Core)", next_repr_second_defs, True),
     "next_core_standin_lines": ("lines of the new pipeline's private core stand-in std.cp (Core)", next_core_standin_lines, True),

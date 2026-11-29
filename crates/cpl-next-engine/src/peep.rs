@@ -5,8 +5,9 @@
 //! An origin kept and put back around ops that can neither trap nor change the origin. A register a one-word move set is
 //! read from its source while neither changes, and an op that only sets registers nothing
 //! reads again goes.
-use crate::compile::{Code, Kind, Op, PlaceCode, Reg, Root, Step, INHERIT, LEAVE, SAVED};
+use crate::compile::{Code, Op, PlaceCode, Reg, Root, Step, INHERIT, LEAVE, SAVED};
 use crate::layout::{Lay, Layouts};
+use cpl_next_ir::ops;
 
 pub(crate) fn tidy(c: &mut Code) {
     let chained: Vec<Reg> = c.chains.iter().flatten().map(|&(_, save)| save).collect();
@@ -134,8 +135,10 @@ fn traps(op: &Op, places: &[PlaceCode]) -> bool {
         }
         && !matches!(
             op,
-            Op::Cmp { .. }
-                | Op::Jump { .. }
+            Op::Row {
+                k: ops::Kernel::Cmp(_),
+                ..
+            } | Op::Jump { .. }
                 | Op::JumpIf { .. }
                 | Op::JumpUnless { .. }
                 | Op::Switch { .. }
@@ -428,7 +431,7 @@ fn still(op: &Op) -> bool {
             | Op::Zero { .. }
             | Op::GetG { .. }
             | Op::PutG { .. }
-    ) || matches!(op, Op::Unary { op, .. } if !op.checked())
+    ) || matches!(op, Op::Row { op, k: ops::Kernel::Unary(_), .. } if !op.checked())
 }
 
 /// The ops something reaches from the start of the block, less the jumps to the op after.
@@ -530,18 +533,15 @@ fn effect(op: &Op, places: &[PlaceCode], lays: &Layouts) -> Option<(Vec<Words>, 
         Op::PeekByte { d, k } => (vec![one(k)], vec![one(d)]),
         Op::Enter { save, .. } => (vec![], vec![one(save)]),
         Op::Move { d, s, n } => (vec![(s, n)], vec![(d, n)]),
-        Op::Int { d, a, b, .. }
-        | Op::Word { d, a, b, .. }
-        | Op::Float { d, a, b, .. }
-        | Op::Cmp { d, a, b, .. } => (vec![one(a), one(b)], vec![one(d)]),
-        Op::Wide {
-            d, a, b, narrow, ..
-        } => (vec![(a, 2), (b, if narrow { 1 } else { 2 })], vec![(d, 2)]),
-        Op::WideCmp { d, a, b, .. } => (vec![(a, 2), (b, 2)], vec![one(d)]),
-        Op::Unary { sig, d, a, .. } => (
-            vec![(a, sig.arg.words() as u32)],
-            vec![(d, sig.res.words() as u32)],
-        ),
+        Op::Row { k, d, a, b, .. } => {
+            let [x, y, z] = k.words().map(|n| n as u32);
+            let reads = if y == 0 {
+                vec![(a, x)]
+            } else {
+                vec![(a, x), (b, y)]
+            };
+            (reads, vec![(d, z)])
+        }
         Op::RawCap { d, n: a, .. } => (vec![one(a)], vec![one(d)]),
         Op::Zero { d, n } | Op::GetG { d, n, .. } => (vec![], vec![(d, n)]),
         Op::PutG { s, n, .. } => (vec![(s, n)], vec![]),
@@ -604,8 +604,15 @@ fn pure(op: &Op) -> bool {
         | Op::GetG { .. }
         | Op::Take { .. }
         | Op::Peek { .. } => true,
-        Op::Unary { op, .. } => !op.checked(),
-        Op::Cmp { kind, .. } => *kind != Kind::F64,
+        Op::Row {
+            op,
+            k: ops::Kernel::Unary(_),
+            ..
+        } => !op.checked(),
+        Op::Row {
+            k: ops::Kernel::Cmp(o),
+            ..
+        } => *o != ops::Operand::F64,
         _ => false,
     }
 }
@@ -614,9 +621,11 @@ fn pure(op: &Op) -> bool {
 fn operands<'a>(op: &'a mut Op, lays: &Layouts) -> Vec<&'a mut Reg> {
     let one = |l: Lay| lays.size[l as usize] == 1;
     match op {
-        Op::Int { a, b, .. } | Op::Word { a, b, .. } | Op::Float { a, b, .. } => vec![a, b],
-        Op::Cmp { a, b, .. } => vec![a, b],
-        Op::Unary { a, sig, .. } if sig.arg.words() == 1 => vec![a],
+        Op::Row { a, b, k, .. } => match *k {
+            ops::Kernel::Unary(s) if s.arg.words() == 1 => vec![a],
+            ops::Kernel::Unary(_) | ops::Kernel::Wide { .. } | ops::Kernel::WideCmp => vec![],
+            _ => vec![a, b],
+        },
         Op::RawCap { n: a, .. }
         | Op::Check { c: a, .. }
         | Op::Guard { c: a, .. }
@@ -881,11 +890,16 @@ fn dest(op: &mut Op) -> Option<&mut Reg> {
         | Op::InputLeft { d }
         | Op::ReadInt { d }
         | Op::RawEmpty { d, .. }
-        | Op::Int { d, .. }
-        | Op::Word { d, .. }
-        | Op::Float { d, .. }
-        | Op::Cmp { d, .. }
-        | Op::Unary { d, .. }
+        | Op::Row {
+            d,
+            k: ops::Kernel::Int | ops::Kernel::Word | ops::Kernel::Float,
+            ..
+        }
+        | Op::Row {
+            d,
+            k: ops::Kernel::Cmp(_) | ops::Kernel::Unary(_),
+            ..
+        }
         | Op::RawCap { d, .. }
         | Op::RawNew { d, .. }
         | Op::RawGet { d, .. }
@@ -1075,11 +1089,12 @@ mod tests {
 
     fn not(d: Reg, a: Reg) -> Op {
         let sig = ops::sig(Intr::Not, ops::Operand::Bool);
-        Op::Unary {
+        Op::Row {
             op: Intr::Not,
-            sig,
+            k: ops::Kernel::Unary(sig),
             d,
             a,
+            b: 0,
         }
     }
 
