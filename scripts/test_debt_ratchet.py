@@ -2023,6 +2023,11 @@ class DebtRatchetTest(unittest.TestCase):
                 "handbook/domains/x.md:6 no such check scripts/gone.py: c",
             ])
 
+    def test_a_count_below_its_baseline_is_an_error_until_lowered(self) -> None:
+        self.assertEqual(dr.slack({"next_wrong": 3}, {"next_wrong": 3}), [])
+        (err,) = dr.slack({"next_wrong": 2}, {"next_wrong": 3})
+        self.assertIn("--update next_wrong", err)
+
     def test_a_zero_with_counter_is_hard_zero_once_its_dependency_is_zero(self) -> None:
         for name, dep in dr.ZERO_WITH.items():
             errs, _, _ = dr.evaluate({name: 1, dep: 3}, {name: 2, dep: 3})

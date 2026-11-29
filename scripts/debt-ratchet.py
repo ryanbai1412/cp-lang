@@ -6093,6 +6093,13 @@ def admitted_ids(root: Path) -> Callable[[str, str], bool]:
                            or i.split("\t")[0].split(":")[0] in named)
 
 
+def slack(actual: dict, baseline: dict) -> list[str]:
+    """The error for counters measuring below their baselines: tight baselines (review-26 item 1)."""
+    names = improved(actual, baseline)
+    return [f"{' '.join(names)}: measure below the baseline; lower it in this commit (`--tighten`, "
+            f"or `--update {' '.join(names)}`) so no regression hides in the slack"] if names else []
+
+
 def evaluate(actual: dict, baseline: dict,
              admit: Callable[[str, str], bool] = lambda key, i: False) -> tuple[list[str], list[str], list[str]]:
     """Return (errors, warnings, notes) comparing `actual` against `baseline`.
@@ -7171,6 +7178,10 @@ def main(argv: list[str] | None = None) -> int:
         local = (local if local is not None else set(COUNTERS)) - set(CI_ONLY) - set(SLOW_COUNTERS)
     actual = measure(args.root, max_lines, local)
     errors, warnings, notes = evaluate(actual, baseline, admitted_ids(args.root))
+    # Tight baselines (review-26 item 1): a count below its baseline is lowered in the commit that
+    # lowers it, so a regression elsewhere can't rise into the slack unseen.
+    if not args.tighten:
+        errors += slack(actual, baseline)
     # On main, HEAD is origin/main: CI names the tip it last saw instead.
     ref = os.environ.get("CPL_RATCHET_BASE") or "origin/main"
     bumps = unexplained_bumps(args.root, baseline, ref)
