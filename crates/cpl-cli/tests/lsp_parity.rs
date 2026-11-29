@@ -5,14 +5,20 @@
 //! Rule: `errors/R12`, handbook/guidelines/errors-checklist.md#r12-every-tool-shows-the-same-diagnostic.
 //! Enforces `handbook/guidelines/commands-checklist.md#r10-one-entry-point-per-job`.
 
+#[path = "support/isolated.rs"]
+mod isolated;
+
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 /// One diagnostic as both sides can name it: severity, code, line and
 /// column (1-based), and the message's first line.
 type Diag = (String, String, usize, usize, String);
+/// How long one `cpl check` or `cpl lint` over a thread's part of a shard may take.
+const LIMIT: Duration = Duration::from_secs(600);
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -46,12 +52,27 @@ fn v03_files() -> Vec<PathBuf> {
     files
 }
 
-/// What `cpl <command>` renders for `files`, by file, run in-process so
-/// each thread's database checks shared modules once.
+/// What `cpl <command>` renders for `files`, by file, in one process so it
+/// checks shared modules once. When it crashes, each file is rendered on its
+/// own, and the one that crashes it gets a `crash` row instead of its diagnostics.
 fn rendered(command: &str, files: &[PathBuf], out: &mut BTreeMap<String, Vec<Diag>>) {
     let mut args = vec![command];
     args.extend(files.iter().map(|f| f.to_str().unwrap()));
-    let run = cpl_cli::run(&args);
+    let run = isolated::cpl(&args, b"", LIMIT);
+    if run.crashed() {
+        if let [file] = files {
+            let why = format!("`cpl {command}` crashed ({})", run.ended());
+            let row = ("error".into(), "crash".into(), 0, 0, why);
+            out.entry(file.to_str().unwrap().to_string())
+                .or_default()
+                .push(row);
+        } else {
+            files
+                .iter()
+                .for_each(|f| rendered(command, std::slice::from_ref(f), out));
+        }
+        return;
+    }
     let text = run.stderr + &String::from_utf8_lossy(&run.stdout);
     let lines: Vec<&str> = text.lines().collect();
     for (i, line) in lines.iter().enumerate() {
@@ -292,8 +313,17 @@ fn json_parity(shard: usize) {
         let mut args = vec!["check"];
         args.extend(part.iter().map(|f| f.to_str().unwrap()));
         args.push("--json");
-        let out = cpl_cli::run(&args);
-        let json = cpl_json::parse(&String::from_utf8_lossy(&out.stdout)).expect("JSON");
+        let out = isolated::cpl(&args, b"", LIMIT);
+        // A crash is `rendered`'s `crash` row, which no JSON file matches.
+        let json = cpl_json::parse(&String::from_utf8_lossy(&out.stdout))
+            .or_else(|e| {
+                if out.crashed() {
+                    cpl_json::parse(r#"{"files":[]}"#)
+                } else {
+                    Err(e)
+                }
+            })
+            .expect("JSON");
         (text, json)
     });
     for (text, _) in &outs {
