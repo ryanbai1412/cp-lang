@@ -1299,7 +1299,7 @@ impl<'a> Cx<'a> {
     }
     /// The `D`s of the lists met since `mark` that nothing fixed: a literal's positions, a
     /// domain declared at `at`, or `Int` (R04.4.30, R04b.1.5).
-    fn settle_list_doms(&mut self, mark: usize, at: usize, out: &mut Vec<TStmt>) {
+    pub(super) fn settle_list_doms(&mut self, mark: usize, at: usize, out: &mut Vec<TStmt>) {
         let mut pre = Vec::new();
         let mut doms = self.b.list_doms.split_off(mark);
         // A literal's count decides `D` before the `Int` a list of unknown length gives.

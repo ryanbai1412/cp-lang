@@ -418,8 +418,12 @@ impl<'a> Cx<'a> {
         out: &mut Vec<TStmt>,
     ) {
         self.b.allow_region = matches!(iter, next::Expr::Call(_) | next::Expr::Field(_));
+        let (mark, start) = (self.b.list_doms.len(), out.len());
         let call = self.expr(iter, None);
         self.b.allow_region = false;
+        // What is walked is typed whole before the body reads its items: a list met as a `[D]T`
+        // fixes its `D` here, not at the end of the loop (R04b.1.5).
+        self.settle_list_doms(mark, start, out);
         self.walk_value(
             call,
             std::slice::from_ref(pat),
