@@ -22,6 +22,7 @@ A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) 
 - `fn extend(mut self, xs: List<T>)`
 - `@get fn is_empty(self) -> Bool`
 - `fn pop(mut self) -> ?T`
+- `fn take(mut self) -> List<T>` — \(O(1)\); The list, moved out, with `[]` left in its place (R05.2): `xs[i].take()` moves an element out of a place that stays alive.
 - `fn truncate(mut self, k: Int)`
 - `fn clear(mut self)`
 - `fn resize(mut self, k: Int, x: T)` — `k` elements: the first ones kept, any new ones `x` (seq/U58).
@@ -51,3 +52,4 @@ A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 - `fn push(mut self, c: Char)`
 - `fn write_out(self)` — Writes the text to standard output as it is.
 - `fn append(mut self, s: Str)`
+- `fn take(mut self) -> Str` — \(O(1)\); The string, moved out, with `""` left in its place (R05.2).

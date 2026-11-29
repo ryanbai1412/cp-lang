@@ -64,7 +64,6 @@ Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: M
 \(O(1)\) storage.
 
 - `fn new(p: Int, q: Int = 1) -> Ratio` — \(O(\log \min(\lvert p \rvert, \lvert q \rvert))\); The fraction `p / q` in lowest terms, with a positive denominator.; traps: when `q == 0`
-- `fn from_int(n: Int) -> Ratio` — \(O(1)\); `n` as the fraction `n / 1`.
 - `@get fn inv(self) -> Ratio` — \(O(1)\); The multiplicative inverse `q / p`, sign moved to the numerator.; traps: when `p == 0`
 - `@get fn floor(self) -> Int` — \(O(1)\); The floor of `p / q` (Euclidean division).
 - `@get fn ceil(self) -> Int` — \(O(1)\); The ceiling of `p / q`: `ceil_div(p, q)`.
@@ -74,7 +73,6 @@ Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: M
 
 \(O(n)\) storage in base-10^9 limbs.
 
-- `fn from_int(x: Int) -> BigInt` — \(O(1)\); `x` as a `BigInt`.
 - `fn from_str(s: Str) -> BigInt` — \(O(s.\mathit{len})\); Parse a decimal integer: an optional leading `-`, then one or more digits.; traps: when `s` is not an optional `-` followed by at least one decimal digit
 - `fn to_str(self) -> Str` — \(O(n)\); The decimal text of `self`: no leading zeros, a `-` only when negative, `"0"` for zero.
 - `fn divmod(self, d: BigInt) -> (BigInt, BigInt)` — \(O(n \cdot m)\); The Euclidean quotient and remainder `(self / d, self % d)`: `0 <= r < \|d\|`, as for `Int`.; traps: when `d` is zero
