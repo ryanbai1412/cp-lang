@@ -1387,7 +1387,7 @@ fn bounded_flow<V, E>(
 /// ```
 pub fn gomory_hu<V: Ordered, E>(edges: [E](u: V, v: V, w: Int)) -> List<(u: V, v: V, w: Int)>:
     var g = FlowGraph<V>()
-    for e in E: g.add_both(edges[e].u, edges[e].v, edges[e].w)
+    for e in edges.keys: g.add_both(edges[e].u, edges[e].v, edges[e].w)
     var parent: [V]V = V.first!
     var tree = List<(u: V, v: V, w: Int)>()
     for i in V.first!.after:
@@ -1419,7 +1419,7 @@ pub fn global_min_cut<V, E>(edges: [E](u: V, v: V, w: Int)) -> (w: Int, side: [V
     let n = V.count
     assert n >= 2
     var mat = List.filled(n * n, 0)
-    for e in E:
+    for e in edges.keys:
         let (a, b) = (edges[e].u.ord, edges[e].v.ord)
         assert edges[e].w >= 0
         if a != b:

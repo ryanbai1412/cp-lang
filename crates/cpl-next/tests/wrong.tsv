@@ -720,7 +720,6 @@ std-segtree/tag-into-untagged-node-matches-brute.cp	wrong-reject	check: std.segt
 std-segtree/typed-bare-op-first.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-segtree/wavelet-matrix-matches-sort.cp	wrong-reject	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
 std-seq/adjacent-buckets-counting-sort-span.cp	wrong-reject	link: E9999: Optimized IR: lambda: a return of Int, not the result
-std-seq/array-inverse-missing-image-traps.cp	wrong-trap	wanted R0001 on line 4, got: trap: R0401: line 4: inverse requires domains of equal size
 std-seq/bsearch-cut-and-int-range-ends.cp	wrong-reject	check: program:4:1: E0606: `?Int` does not implement `Show`
 std-seq/bsearch-true-then-false-traps.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
@@ -819,7 +818,6 @@ std-tree/path-fold-without-rev-stops-naming-the-fix.cp	wrong-reject	check: std.s
 std-tree/rooted-single-long-paths.cp	wrong-reject	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
 std-window/sweep-empty-sits-at-its-cut.cp	wrong-reject	check: program:10:9: E0606: `Sum` does not implement `Track`
 std-window/sweep-move-feeds-track.cp	wrong-reject	check: program:10:10: E0606: `Sum` does not implement `Track`
-std-window/track-infers-element-from-sequence.cp	split	engine: exit Some(3):  ev set a 1
 std-window/window-fold-picks-op-strategy.cp	wrong-reject	check: program:6:7: E0606: `Gen<Int>` does not implement `Indexed`
 tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	wrong-reject	check: program:3:34: E0210: no intrinsic `long long s = 0; for (auto x : xs) s += x; return s;`; the table has raw_empty, raw_new, raw_get, raw_set, move_out, unset_cells, key_check, range_check, value_check, char_of, rand_word, read_byte, read_int, input_peek, token_check, input_check, input_left, code_of, u64_of, int_of_u64, i128_of, int_of_i128, f64_of_i128, i128_of_u64, u64_of_i128, f64_of, f64_bits, out, f64_parse, flush, swap_input, popcount, abs, ctz, clz, bit_width, bit_ceil, sqrt, sin, cos, tan, asin, acos, atan2, hypot, exp, ln, floor, ceil, round, trunc, dom_count, dom_nth, dom_at, dom_counted, dom_ord
 tools-bundle/cpp-only-as-a-whole-fn-body.cp	wrong-error	wanted E0501 on line 5, got: syntax: program:6:1: E0102: expected an expression, found the end of the block
