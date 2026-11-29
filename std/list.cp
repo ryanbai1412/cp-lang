@@ -135,7 +135,7 @@ pub struct Run<D: Domain>:
     /// Its keys, in order.
     @get pub fn keys(self) -> Range<D> = if D.has_count: D else: range_of(lo, lo + len, 1)
 
-/// A run shows as its keys: `-3..2`.
+/// A run shows as its keys, space-separated: `-3 -2 -1 0 1`.
 impl Show for Run<D: Show>:
     fn show(r) = "{r.keys}"
 

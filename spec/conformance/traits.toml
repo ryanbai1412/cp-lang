@@ -3651,6 +3651,24 @@ print(Cut<P>.count)
 """
 out = "5"
 
+[case."Domain/Cut/has_count"]
+code = """
+// A cut of a counted domain has a count; `Int`, and so its cuts, have none (R04b.1.5).
+domain P = 0..4
+fn bit(x: Bool) -> Int = if x: 1 else: 0
+print(bit(Cut<P>.has_count), bit(Cut<Int>.has_count), bit(Int.has_count), bit(P.has_count))
+"""
+out = "1 0 0 1"
+engines = "next"
+
+[case."Show/Run/show"]
+code = """
+// A run over `Int` shows as the keys it covers, a negative start among them (R04b.1.5).
+print("[{Run<Int>.of(-3, 5)}]", "[{Run<Int>.of(0, 0)}]")
+"""
+out = "[-3 -2 -1 0 1] []"
+engines = "next"
+
 [case."Domain/Cut/counted"]
 code = """
 domain P = 0..4
