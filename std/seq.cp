@@ -28,21 +28,6 @@ pub type Perm<V> = [V]V
 /// sequence order. `a.max(by: f, ties: Ties.Last)` is the rightmost maximum.
 pub enum Ties = First | Last
 
-/// Whether `self` is non-decreasing (optionally under key `by:`). Works on any `Seq`.
-/// A single element is sorted too.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.is_sorted() == true`
-/// traps: never
-/// example: `[1, 1, 2].is_sorted() == true`
-pub fn is_sorted<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> Bool:
-    var prev: ?K = None
-    for x in self:
-        let k = by(x)
-        if let p = prev, k < p: return false
-        prev = k
-    true
-
 // --- Adapters, ends, and sorting (R07.2.8, R07.4) ---
 
 /// A view of the elements satisfying `p`, in order. \(O(1)\) to make.
@@ -1457,6 +1442,21 @@ pub trait Seq<T>:
     fn all(self, p: T -> Bool) -> Bool:
         for x in self:
             if not p(x): return false
+        true
+    /// Whether `self` is non-decreasing (optionally under key `by:`). Works on any `Seq`.
+    /// A single element is sorted too.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.is_sorted() == true`
+    /// traps: never
+    /// example: `[1, 1, 2].is_sorted() == true`
+    @free_form
+    fn is_sorted<K: Ord>(self, by: T -> K = x => x) -> Bool:
+        var prev: ?K = None
+        for x in self:
+            let k = by(x)
+            if let p = prev, k < p: return false
+            prev = k
         true
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
