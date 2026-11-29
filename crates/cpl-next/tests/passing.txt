@@ -138,6 +138,7 @@ core-01/match-is-an-expression.cp
 core-01/match-nonexhaustive.cp
 core-01/min-assign-cond.cp
 core-01/min-assign-from-none.cp
+core-01/min-assign-reads-its-value-before-the-cell.cp
 core-01/mod-pow.cp
 core-01/multitest-divider.cp
 core-01/named-only-positional.cp
@@ -2823,9 +2824,13 @@ std-graph/adjacency-is-directed-over-any-walk.cp
 std-graph/adjacency-list-deg.cp
 std-graph/adjacency-needs-edge-records-by-its-bound.cp
 std-graph/boruvka-mst.cp
+std-graph/bridges-parallel-edges.cp
+std-graph/bridges-single-edge.cp
 std-graph/clique.cp
 std-graph/closure-graph-vertex-from-seeds.cp
 std-graph/complement-of-complete-empty.cp
+std-graph/cut-vertices-path-middle.cp
+std-graph/cut-vertices-star.cp
 std-graph/edge-domain-as-arc-type-reported-at-spelling.cp
 std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp
 std-graph/edges-undirected-ends-in-v-order.cp
@@ -2857,6 +2862,7 @@ std-graph/out-on-a-table-of-lists-reads-the-list.cp
 std-graph/paths-tight.cp
 std-graph/peel-empty-domain.cp
 std-graph/peel-self-loop-removes-nothing.cp
+std-graph/scc-times.cp
 std-graph/smallest-topo-cycle-none.cp
 std-graph/spanning-tree-disconnected-traps.cp
 std-graph/topo-cycle-none.cp
@@ -2962,7 +2968,15 @@ std-heap/indexedheap-pop-2.cp
 std-heap/indexedheap-remove-1.cp
 std-heap/indexedheap-set-1.cp
 std-heap/max-heap-ties.cp
+std-heap/meld-heap-add-all-empty.cp
+std-heap/meld-heap-add-all-survives-push.cp
+std-heap/meld-heap-meld-empty.cp
 std-heap/meld-heap-of-a-list-is-rejected.cp
+std-heap/meld-heap-of-a-non-add-type.cp
+std-heap/meld-heaps-reserve-keeps-heaps.cp
+std-heap/meld-heaps-reuse-fresh-per-test-case.cp
+std-heap/meld-stale-copy-after-reuse-traps.cp
+std-heap/meld-stale-copy-traps.cp
 std-heap/min-heap-empty-pop.cp
 std-heap/min-max-heap-of-a-list-is-rejected.cp
 std-heap/minmaxheap-clear-1.cp
@@ -2978,6 +2992,7 @@ std-heap/minmaxheap-pop_first-1.cp
 std-heap/minmaxheap-pop_last-1.cp
 std-heap/minmaxheap-push-1.cp
 std-heap/minmaxheap-reserve-1.cp
+std-heap/push-all-takes-any-seq.cp
 std-interval/sparseintervalset-add-1.cp
 std-interval/sparseintervalset-contains-1.cp
 std-interval/sparseintervalset-covered-1.cp
@@ -4009,6 +4024,7 @@ traits/Show/GridCols--show.cp
 traits/Show/GridRows--show.cp
 traits/Show/HalfPlane--show.cp
 traits/Show/Heap--show.cp
+traits/Show/HistoricBeatsSegTree--show.cp
 traits/Show/IndexedHeap--show.cp
 traits/Show/Input--show.cp
 traits/Show/LazyForest--show.cp
@@ -4024,6 +4040,9 @@ traits/Show/MarkMap--show.cp
 traits/Show/Marks--show.cp
 traits/Show/Matching--show.cp
 traits/Show/MaxHeap--show.cp
+traits/Show/Meld--show.cp
+traits/Show/MeldHeap--show.cp
+traits/Show/MeldHeaps--show.cp
 traits/Show/MergeSeg--show.cp
 traits/Show/MergeSegs--show.cp
 traits/Show/MergeSortTree--show.cp
