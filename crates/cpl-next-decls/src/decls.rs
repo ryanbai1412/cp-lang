@@ -1006,6 +1006,8 @@ struct Scopes<'a> {
     imports: &'a [(ModId, forms::UseForm)],
     prelude: &'a HashMap<String, String>,
     within: &'a [Option<ModId>],
+    /// Each module's `@free_form` method names, by its `pub` traits (R01.10.1).
+    free: &'a [HashMap<String, Named>],
 }
 
 fn view(
@@ -1035,6 +1037,7 @@ fn outer_view(
         imports,
         prelude,
         within,
+        ..
     } = *sc;
     let index = |m: &str| names.iter().position(|n| n == m);
     let export = |t: usize, n: &str| exported(sc, t, n);
@@ -1144,6 +1147,31 @@ fn outer_view(
     v
 }
 
+/// The `@free_form` method names each module's `pub` traits give it: a `use` of the module
+/// slices one as it slices the module's fns (R01.10.1). A name two of its traits give is neither's.
+fn free_exports(
+    d: &Decls,
+    public: &Layer<HashSet<String>>,
+    n: usize,
+) -> Vec<HashMap<String, Named>> {
+    let mut out = vec![HashMap::new(); n];
+    let mut twice = HashSet::new();
+    for (f, (t, name)) in &d.free_forms {
+        let tr = &d.traits[t.0];
+        let m = tr.module.0;
+        if m < n && public[m].contains(&tr.name) {
+            let name = d.syms.text(*name).to_string();
+            if out[m].insert(name.clone(), Named::Fn(*f)).is_some() {
+                twice.insert((m, name));
+            }
+        }
+    }
+    for (m, name) in twice {
+        out[m].remove(&name);
+    }
+    out
+}
+
 /// What each name module `t` declares or exports means, and whether another module may name it.
 fn export_map(sc: &Scopes, t: usize) -> HashMap<String, (Named, bool)> {
     let mut m: HashMap<String, (Named, bool)> = (sc.own[t].iter())
@@ -1174,6 +1202,12 @@ fn exported(sc: &Scopes, t: usize, n: &str) -> Option<Named> {
     loop {
         if sc.public[t].contains(n) {
             return sc.own[t].get(n).copied();
+        }
+        if let Some(x) = (sc.free.get(t))
+            .filter(|_| !sc.own[t].contains_key(n))
+            .and_then(|f| f.get(n))
+        {
+            return Some(*x);
         }
         if !seen.insert(t) {
             return None;

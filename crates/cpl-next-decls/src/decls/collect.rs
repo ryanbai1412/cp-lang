@@ -530,6 +530,7 @@ fn layer(
         })
         .collect();
     let core_too = !records.is_empty() && from > 0;
+    let free = free_exports(&d, &public, names.len());
     let sc = Scopes {
         own: &own,
         public: &public,
@@ -537,6 +538,7 @@ fn layer(
         imports: &imports,
         prelude,
         within: &within,
+        free: &free,
     };
     remake_views(&mut d, &sc, from, core_too, false);
     // A product's record is a core struct, so the program's domains are placed once the views are.
@@ -557,6 +559,7 @@ fn layer(
             }
         }
     }
+    let free = free_exports(&d, &public, names.len());
     let made: Vec<AliasDecl> = aliases
         .into_iter()
         .map(|(m, at, name, generics, ty)| {
@@ -567,6 +570,7 @@ fn layer(
                 imports: &imports,
                 prelude,
                 within: &within,
+                free: &free,
             };
             let mut v = outer_view(&sc, m.0, in_program[m.0], None, None);
             let outside = v.get(&name).copied();
@@ -648,6 +652,7 @@ fn layer(
             // imports, so the views take every fn before the first impl.
             if !fns_seen && pass(s, &id) >= 2 {
                 fns_seen = true;
+                let free = free_exports(&d, &public, names.len());
                 let sc = Scopes {
                     own: &own,
                     public: &public,
@@ -655,6 +660,7 @@ fn layer(
                     imports: &imports,
                     prelude,
                     within: &within,
+                    free: &free,
                 };
                 remake_views(&mut d, &sc, from, core_too, false);
             }
@@ -758,6 +764,7 @@ fn layer(
     for k in stamped..d.fns.len() {
         d.fns[k].made = made;
     }
+    let free = free_exports(&d, &public, names.len());
     let sc = Scopes {
         own: &own,
         public: &public,
@@ -765,6 +772,7 @@ fn layer(
         imports: &imports,
         prelude,
         within: &within,
+        free: &free,
     };
     remake_views(&mut d, &sc, from, core_too, true);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
@@ -955,6 +963,8 @@ fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut H
     for (name, (l, fs)) in found {
         let have = (v.contains_key(&name) || ambiguous.contains(&name)).then(|| level(name));
         match (have, &fs[..]) {
+            // `use m.{f}` already named this method.
+            (Some(_), [f]) if v.get(&name) == Some(&Named::Fn(*f)) => {}
             (Some(h), _) if h > l || (h == l && h != IMPORTED) => {}
             (_, [f]) if have.is_none_or(|h| h < l) => {
                 ambiguous.remove(&name);
