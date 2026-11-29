@@ -588,6 +588,9 @@ struct Cx<'a> {
     found_ret: HashMap<FnId, Ty>,
     /// The fns whose `_` result is being fixed by checking their bodies, innermost last.
     ret_busy: Vec<FnId>,
+    /// The type and set variables of each body checked to its end, in order and disjoint: a
+    /// later check solving one of them changes a closed body's answer (`own_var`).
+    closed: (Vec<std::ops::Range<usize>>, Vec<std::ops::Range<usize>>),
     /// Each call one `_`-result fn's body makes of another: caller, site, callee (R02.9.7).
     ret_calls: Vec<(FnId, cpl_next_ir::ids::SourceId, FnId)>,
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
@@ -949,6 +952,7 @@ impl<'a> Checker<'a> {
             ],
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),
+            closed: (Vec::new(), Vec::new()),
             ret_calls: Vec::new(),
             fns: HashMap::new(),
             reached: Vec::new(),
@@ -1271,6 +1275,9 @@ impl<'a> Checker<'a> {
             entry::call_root(&mut cx, r, &mut main_out);
         }
         cx.close_body();
+        if let Some(text) = cx.foreign_text("the top level") {
+            cx.errors.push(Msg::internal(text));
+        }
         if let Some((count, body)) = cases {
             let doms: Vec<(DomId, String)> = (cx.b.block_doms[case_doms..].iter())
                 .map(|k| (k.clone(), cx.domains[&k].name.clone()))
@@ -1794,6 +1801,11 @@ impl<'a> Cx<'a> {
         }
         self.solve(true);
     }
+    /// What a body's check that solved other bodies' variables reports, once it is over.
+    fn foreign_text(&mut self, whose: &str) -> Option<String> {
+        let n = std::mem::take(&mut self.b.foreign);
+        (n > 0).then(|| format!("{whose}'s check solved {n} variables of another body's check"))
+    }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let outer_base = std::mem::replace(&mut self.b.base, (self.tys.len(), self.sets.len()));
         let outer_foreign = std::mem::take(&mut self.b.foreign);
@@ -1997,16 +2009,14 @@ impl<'a> Cx<'a> {
         self.b.n_sets = 0;
         self.b.self_local = None;
         self.b.scopes = vec![HashMap::new()];
-        self.b.base = outer_base;
-        let foreign = std::mem::replace(&mut self.b.foreign, outer_foreign);
-        if foreign > 0 {
-            let text = format!(
-                "`{}`'s check solved {foreign} variables of another body's check",
-                f.name
-            );
+        let (tys, sets) = std::mem::replace(&mut self.b.base, outer_base);
+        unify::close(&mut self.closed.0, tys..self.tys.len());
+        unify::close(&mut self.closed.1, sets..self.sets.len());
+        if let Some(text) = self.foreign_text(&format!("`{}`", f.name)) {
             self.errors
                 .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
         }
+        self.b.foreign = outer_foreign;
         out
     }
 }

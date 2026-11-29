@@ -253,16 +253,17 @@ impl<'a> Cx<'a> {
             p => p,
         }
     }
-    /// Notes a binding of type variable `x`. One made before the body at hand began is another
-    /// body's, which this body's check must not solve: each body is its own store (L2).
+    /// Notes a binding of type variable `x`. One made before the body at hand began, or by a
+    /// body checked to its end inside it, is another body's, which this body's check must not
+    /// solve: each body is its own store (L2).
     pub(super) fn own_var(&mut self, x: usize) {
-        if x < self.b.base.0 {
+        if x < self.b.base.0 || in_closed(&self.closed.0, x) {
             self.b.foreign += 1;
         }
     }
     /// `own_var` for set variable `x`.
     pub(super) fn own_set(&mut self, x: usize) {
-        if x < self.b.base.1 {
+        if x < self.b.base.1 || in_closed(&self.closed.1, x) {
             self.b.foreign += 1;
         }
     }
@@ -1695,4 +1696,35 @@ pub(super) fn ret_cycles<K: Ord>(
     }
     out.sort_by_key(|set| set.first().map(|g| at(*g)));
     out
+}
+
+/// Whether `x` is a variable of a body in `closed` (ordered, disjoint).
+fn in_closed(closed: &[std::ops::Range<usize>], x: usize) -> bool {
+    let k = closed.partition_point(|r| r.end <= x);
+    closed.get(k).is_some_and(|r| r.contains(&x))
+}
+
+/// Records body `r` as checked to its end; the bodies checked inside it are part of it.
+pub(super) fn close(closed: &mut Vec<std::ops::Range<usize>>, r: std::ops::Range<usize>) {
+    while closed.last().is_some_and(|l| l.start >= r.start) {
+        closed.pop();
+    }
+    closed.push(r);
+}
+
+#[cfg(test)]
+mod closed_bodies {
+    use super::{close, in_closed};
+
+    #[test]
+    fn a_body_closed_around_others_holds_their_variables_and_its_own() {
+        let mut closed = Vec::new();
+        close(&mut closed, 0..3);
+        close(&mut closed, 5..7);
+        close(&mut closed, 8..9);
+        close(&mut closed, 4..10);
+        assert_eq!(closed, vec![0..3, 4..10]);
+        let held: Vec<usize> = (0..11).filter(|&x| in_closed(&closed, x)).collect();
+        assert_eq!(held, vec![0, 1, 2, 4, 5, 6, 7, 8, 9]);
+    }
 }
