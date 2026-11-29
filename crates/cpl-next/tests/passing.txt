@@ -750,6 +750,7 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp
 core-05/a-let-lists-element-cannot-be-assigned.cp
 core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp
 core-05/a-let-lists-element-has-no-cell-to-write.cp
+core-05/a-method-copied-for-a-local-domain-lends-what-its-signature-says.cp
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp
 core-05/a-view-a-fn-makes-keeps-its-closure-whose-captures-are-read-per-call.cp
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp
@@ -2863,8 +2864,13 @@ std-fenwick/sparsefenwick2d-new-1.cp
 std-flow/add-both-undirected.cp
 std-flow/cancel-cycles-negative-cycle.cp
 std-flow/cancel-cycles-no-negative-cycle.cp
+std-flow/circulation-infeasible-none.cp
+std-flow/circulation-lo-above-hi-traps.cp
+std-flow/circulation-zero-lower-bounds.cp
 std-flow/matching-big.cp
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp
+std-flow/max-closure-and-gomory-hu-match-brute.cp
+std-flow/max-closure-fixed-domain-guard.cp
 std-flow/max-flow-same-endpoints.cp
 std-flow/max-flow-uncapped-arc.cp
 std-flow/max-flow-unreachable-sink.cp
@@ -3297,6 +3303,7 @@ std-models/dyn-bitset.cp
 std-models/fenwick-variants.cp
 std-models/fenwick.cp
 std-models/flatmap.cp
+std-models/flow-network.cp
 std-models/flush.cp
 std-models/folds.cp
 std-models/from-op.cp

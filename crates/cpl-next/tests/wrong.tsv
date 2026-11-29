@@ -447,13 +447,8 @@ std-fenwick/range-and-xor-fenwick-match-brute.cp	wrong-reject	link: E9999: Raw I
 std-fenwick/sum-over-range-suggests-fold.cp	wrong-error	wanted E0203 on line 5, got: link: E9999: no impl provides `iter` for this type
 std-flow/arcs.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
 std-flow/best-matching-matches-brute-force.cp	timeout	the interpreter passed 10 s
-std-flow/circulation-infeasible-none.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
-std-flow/circulation-lo-above-hi-traps.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
-std-flow/circulation-zero-lower-bounds.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
 std-flow/matching.cp	wrong-reject	check: program:25:37: E0304: `Array<B, ?A>` cannot be called
 std-flow/matroid-intersection-and-min-cost-circulation-match-brute.cp	wrong-reject	check: program:81:17: E0803: `?` cannot be used directly in a condition; write `(... ?? false)`
-std-flow/max-closure-and-gomory-hu-match-brute.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
-std-flow/max-closure-fixed-domain-guard.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	wrong-reject	check: std.flow:2223:46: E0806: nothing here says what `None` is an optional of; write the type
 std-geometry/angle.cp	wrong-reject	check: program:6:1: E0201: no `sort` in scope
 std-geometry/float-and-sweep.cp	wrong-reject	check: program:54:41: E0302: expected `Cut<Int>`, found `Int`
@@ -556,7 +551,6 @@ std-models/dynamic-order-tree.cp	wrong-reject	check: std.segtree:1984:28: E0302:
 std-models/euler-tour-tree.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214402)), [Dom(program.V#0), Int], []))], [])
 std-models/flip.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-models/flow-matching.cp	wrong-reject	check: program:101:24: E0304: `Array<L, ?R>` cannot be called
-std-models/flow-network.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
 std-models/forest.cp	wrong-reject	check: program:48:9: E0403: a `mut self` method needs a place
 std-models/geometry-area.cp	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
 std-models/geometry-float.cp	wrong-reject	check: program:105:13: E0201: no `sort` in scope
