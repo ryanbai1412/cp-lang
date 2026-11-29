@@ -315,13 +315,11 @@ impl Cx<'_> {
     }
     /// Whether `t`, read through what is solved so far, names a type parameter, or with `var`
     /// a variable still unsolved.
-    /// `t` with each variable still open a fresh one of the body at hand.
+    /// `t`, settled in its caller's store, with each variable the caller left open a fresh one
+    /// of the body at hand.
     pub(super) fn fresh_open(&mut self, t: &Ty) -> Ty {
         match t {
-            Ty::Var(v) => match self.b.tys[*v].clone() {
-                Some(n) => self.fresh_open(&n),
-                None => self.new_ty(),
-            },
+            Ty::Var(_) => self.new_ty(),
             Ty::Raw(e) => Ty::Raw(Box::new(self.fresh_open(e))),
             Ty::Ref(e) => Ty::Ref(Box::new(self.fresh_open(e))),
             Ty::Lent(e) => Ty::Lent(Box::new(self.fresh_open(e))),
