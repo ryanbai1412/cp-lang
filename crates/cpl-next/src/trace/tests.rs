@@ -9,7 +9,7 @@ use cpl_next_ir::build::Checks;
 const SRC: &str = "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
 total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n";
 
-fn db_with(text: &str) -> (Db, Job) {
+fn db_with(text: &str) -> (Db, BuildKey) {
     let db = Db::default();
     let f = FileId::new("main.cp");
     db.set::<Source>(f.clone(), text.into()).unwrap();
@@ -18,7 +18,7 @@ fn db_with(text: &str) -> (Db, Job) {
         &modules::std_texts(std::path::Path::new(modules::STD_DIR)),
     )
     .unwrap();
-    let job = Job {
+    let job = BuildKey {
         root: f,
         events: false,
         bodies: false,

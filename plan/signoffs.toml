@@ -363,3 +363,10 @@ count = 68
 why = "GLUE ruling: next_cpp_runtime_lines counts value-computing runtime only (target 0); GLUE gets its own shrink-only ceiling, names frozen by the GLUE list, with cpl-next-cpp's no_glue_line_computes_a_value test (the 3-part definition); coordinator 14:54 and 15:18 PST 11-28"
 signed_by = "coordinator"
 signed_at = 2026-11-28T15:18:00-08:00
+
+[[frozen]]
+patch_id = "f1bb2bdbfee25cad952fa65a59fd85e4dbbfab2b"
+sha = "this commit, matched by its frozen-path patch id"
+why = "cpl-facade's Root and Job move to cpl-contract and are re-exported, so both facades' program queries take one Job; net -52 in cpl-facade (standing rule: a frozen cpl-facade type deleted and re-exported from cpl-contract)"
+signed_by = "coordinator"
+signed_at = "2026-11-28T14:54-08:00"

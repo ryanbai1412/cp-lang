@@ -34,8 +34,8 @@ query   body(ItemId)                -> TypedBody + diagnostics contract 3, reads
 query   summary(ItemId)             -> Summary                 lends and effects, from the signature only
 query   generic(ItemId)             -> GenericFn               contract 4
 query   instance(ItemId, TypeArgs)  -> InstanceFn              contract 5
-query   program(Job)                -> Program                 own's lend marks, link, own's checks, canonical, optimized
-query   cpp(Job, Profile)           -> CppFile
+query   program(BuildKey)                -> Program                 own's lend marks, link, own's checks, canonical, optimized
+query   cpp(BuildKey, Profile)           -> CppFile
 query   spans(ItemId)               -> SpanTable               local node index -> place in the file
 ```
 
@@ -184,7 +184,7 @@ refusal or an error type is local to the body that produced it.
 ## Whole-program steps
 
 Ownership's lend marks before link and its checks after (contract 4), linking, canonicalization, optimization and C++
-emission need the whole program. They are queries keyed by the `Job`
+emission need the whole program. They are queries keyed by the `BuildKey`
 (contract 9's round 5), and they read per-item answers. They are on
 the idle and build paths only. They never report an error the typing
 path did not (`representation.md`: whole-program steps do not reject).
@@ -203,8 +203,8 @@ took something from them.
 | `optimized(instance)` | its canonical IR, the program's `opt::Shared` (the join of every instance's part: globals an `AddrOf` reaches, globals a fn other than the entry writes or names), and for each callee it inlined that callee's key and hash | its own body, a body it inlined, or an instance starting or stopping touching a global that way |
 | `bytecode(instance)` | `optimized(instance)` | the same as `optimized` |
 | `cpp_fn(instance)` | `optimized(instance)` | the same as `optimized` |
-| `program(Job)` | every instance's key, `owned` and `optimized` | any instance's key changing, or one added or gone |
-| `cpp(Job, Profile)` | every `cpp_fn` in instance order | any `cpp_fn` changing |
+| `program(BuildKey)` | every instance's key, `owned` and `optimized` | any instance's key changing, or one added or gone |
+| `cpp(BuildKey, Profile)` | every `cpp_fn` in instance order | any `cpp_fn` changing |
 
 - The optimizer records each callee it inlined, with that callee's
   key and hash, the way rustc keeps a per-unit inlining record. The
@@ -303,9 +303,9 @@ became takes `&Decls` or a map of every fn.
 | `tyconv::body_type` | a plain fn over the two views | `Scope`, `Signatures` |
 | `lower::lower` | `generic(ItemId)`: lowers one typed body | `body(ItemId)`, `Signatures` |
 | `own::lent::mark` | `lent(ItemId)`: one generic fn's lend marks | `generic(ItemId)`, callees' `Signatures` |
-| `link::link` | `program(Job)`, a whole-program step (above): it keeps the job as its key but reads only per-item answers | `Generics` after `lent`, `Summaries`, `Signatures` |
+| `link::link` | `program(BuildKey)`, a whole-program step (above): it keeps the job as its key but reads only per-item answers | `Generics` after `lent`, `Summaries`, `Signatures` |
 | `own::inst::check` | `owned(instance)`: one instance's ownership diagnostics and settled places | that instance, callees' `Summaries` |
-| `own::link` | the `program(Job)` query itself: it runs the per-item queries and link | the views above |
+| `own::link` | the `program(BuildKey)` query itself: it runs the per-item queries and link | the views above |
 
 What `Whole` holds moves to items, and lowered IR carries no front-end
 table beside its fns. Link reads each fact by id from a per-item query:
@@ -399,7 +399,7 @@ appended when a body first reads it.
    answers its own diagnostics and, apart, its deferred ones: those of
    a library fn reached only through a trait, said only if an instance
    runs it. `generic(ItemId)` answers lower's for a quiet fn the same
-   way. `program(Job)` answers which fns its instances run, and the
+   way. `program(BuildKey)` answers which fns its instances run, and the
    facade joins each item's diagnostics with the deferred ones of each
    fn that runs. Lower's copy of the checker's, `Checked::deferred` and
    link's `l.errors.extend(c.deferred(g))` are deleted: link says only

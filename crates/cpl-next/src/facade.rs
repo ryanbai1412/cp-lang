@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 pub use cpl_next_ir::build::Checks;
 
-use crate::linked::{Built, Job, Linked, StdLib};
+use crate::linked::{BuildKey, Built, Linked, StdLib};
 use crate::{
     bound_line, dumped, items, std_unchecked, types, units, Compiled, Diag, Form, Front, IrStage,
     Item, Outcome, Roots, Stage, Std, Type, TypedAt, Unit,
@@ -331,7 +331,7 @@ impl Session {
             return Err(Arc::from(Vec::new()));
         };
         let h = &self.snapshot.0;
-        let job = Job {
+        let job = BuildKey {
             root: id.clone(),
             events: h.events,
             bodies: h.bodies,

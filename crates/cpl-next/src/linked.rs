@@ -1,5 +1,5 @@
 //! The build of one program (handbook/design/next/incremental.md, "Whole-program steps"):
-//! `program(Job)`, keyed by the root file and what changes the program built from it. Its
+//! `program(BuildKey)`, keyed by the root file and what changes the program built from it. Its
 //! compute runs the whole pipeline (`compile`) until decls, check and lower answer per item;
 //! the `cpl-next` crate move makes it read `generic(ItemId)` and link's per-item answers, and
 //! `next_snapshot_keyed_queries` counts it until then.
@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
-pub struct Job {
+pub struct BuildKey {
     pub root: FileId,
     /// Its runs report the semantic events, for trace.
     pub events: bool,
@@ -85,13 +85,13 @@ impl PartialEq for Built {
 
 impl Eq for Built {}
 
-/// `program(Job)`: the root file built, with the optimized fns its runs use.
+/// `program(BuildKey)`: the root file built, with the optimized fns its runs use.
 pub struct Linked;
 impl Query for Linked {
-    type Key = Job;
+    type Key = BuildKey;
     type Value = Built;
     const NAME: &'static str = "program";
-    fn compute(db: &Db, job: &Job) -> Result<Built, DbError> {
+    fn compute(db: &Db, job: &BuildKey) -> Result<Built, DbError> {
         if db.input::<Source>(&job.root)?.is_none() {
             return Ok(Built(Err(Arc::from(Vec::new()))));
         }
