@@ -20,6 +20,12 @@ while read -r _ local_sha remote_ref remote_sha; do
     [ "$remote_ref" = refs/heads/lane-j-check ] && to_lane=1 && lane_tip=$remote_sha
 done
 
+# A red main tip's cases (the `main-red` issue, scripts/main_red.py) before this push's own
+# gates, so a lane doesn't take main's red for its change's.
+if [ "$to_main" = 1 ] && [ -f scripts/main_red.py ] && command -v uv >/dev/null 2>&1; then
+    uv run --quiet python scripts/main_red.py --notice >&2
+fi
+
 # 1. Merge conflict markers anywhere in tracked files.
 markers=$(git grep -nE '^(<{7}|>{7}|\|{7})( |$)' -- ':!*.png' ':!*.gz' || [ $? = 1 ])
 [ -z "$markers" ] || fail "merge conflict markers found in repository:

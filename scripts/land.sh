@@ -56,6 +56,11 @@ if [ -z "$dry" ] && [ -z "${CPL_LAND_MAIN:-}" ] && git cat-file -e FETCH_HEAD:sc
     for f in land.sh retry.sh; do git show "FETCH_HEAD:scripts/$f" >"$dir/$f"; done
     CPL_LAND_MAIN=1 exec bash "$dir/land.sh" "$@"
 fi
+# A red main tip's cases (the `main-red` issue, scripts/main_red.py), so a lane doesn't take
+# main's red for its change's.
+if [ -f scripts/main_red.py ] && command -v uv >/dev/null 2>&1; then
+    uv run --quiet python scripts/main_red.py --notice >&2
+fi
 # The rows main's plan/signoffs.toml holds of one kind, one per line, formatted by `fmt`: the
 # gates' one authority (audit #18 (2)), never a commit message's text.
 signoff_rows() {
