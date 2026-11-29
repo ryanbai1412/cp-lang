@@ -311,20 +311,20 @@ impl<'a> Forms<'a> {
     }
 
     fn form(&self, name: &str, flags: &[&str]) -> Ran {
-        // The worker's watchdog stopped the case at its limit: every form timed out.
-        if self.read("timeout").is_some() {
-            return Ran {
-                status: None,
-                stdout: String::new(),
-                stderr: String::new(),
-            };
-        }
         let kept = |x: &str| self.read(&format!("{name}.{x}"));
         match (kept("code"), kept("out"), kept("err")) {
+            // A form the worker finished before its watchdog stopped the case keeps its answer:
+            // a raw run that reached the depth cap is too deep however late a later form ran.
             (Some(code), Some(stdout), Some(stderr)) => Ran {
                 status: code.parse().ok(),
                 stdout,
                 stderr,
+            },
+            // The watchdog stopped the case at its limit: every form left timed out.
+            _ if self.read("timeout").is_some() => Ran {
+                status: None,
+                stdout: String::new(),
+                stderr: String::new(),
             },
             _ => next(self.path, flags, self.input, self.limit),
         }
@@ -754,6 +754,18 @@ fn killed(form: &str, ran: &Ran, limit: Duration) -> Option<(&'static str, Strin
     ran.status.is_none().then_some(("timeout", passed))
 }
 
+/// `killed`, for a case past the reference interpreter's depth cap: the depth the oracle reached
+/// decides it, so a stand-in run killed at the limit leaves it `too-deep`, never a `timeout`
+/// that comes and goes with the machine's load.
+fn killed_past(
+    deep: bool,
+    form: &str,
+    ran: &Ran,
+    limit: Duration,
+) -> Option<(&'static str, String)> {
+    killed(form, ran, limit).map(|t| if deep { ("too-deep", String::new()) } else { t })
+}
+
 fn judged(
     path: &Path,
     text: &str,
@@ -777,13 +789,16 @@ fn judged(
     };
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
     let done = |v: &'static str, d: String| (v, d, String::new(), String::new());
+    if let Some((v, d)) = killed_past(
+        deep,
+        if deep { "engine" } else { "interpreter" },
+        &raw,
+        limit,
+    ) {
+        return done(v, d);
+    }
     match raw.status {
-        None => {
-            return done(
-                "timeout",
-                format!("the interpreter passed {} s", limit.as_secs()),
-            )
-        }
+        None => unreachable!("a killed run is judged above"),
         // A refusal beside a coded verdict on the program hides that verdict: the case is
         // `masked`, refused for the lists but counted apart (tests/masked.txt).
         Some(4) if diags.iter().any(|d| on_the_program(d).is_some()) => {
@@ -896,7 +911,7 @@ fn judged(
         },
         None => run_kept_on(&bin, judge.as_ref(), &input, limit),
     };
-    if let Some((v, d)) = killed("C++", &built, limit) {
+    if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
         return done(v, d);
     }
     // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
@@ -1024,6 +1039,57 @@ fn a_case_past_the_oracles_depth_is_never_a_pass() {
         verdict_within(&path, Some(TOOL_LIMIT)),
         ("too-deep", String::new())
     );
+}
+
+/// A case's list follows the depth the oracle reached, not the wall time a run took: a raw run
+/// the worker kept stays too deep after its watchdog stops a later form, and a deep case's
+/// C++ killed at the limit is still `too-deep` (core-13/deep-recursion went timeout/too-deep
+/// across published verdicts by the C++'s time alone).
+#[test]
+fn a_deep_case_is_judged_by_depth_not_time() {
+    let dir = std::env::temp_dir().join(format!("cpl-next-deep-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (name, text) in [
+        ("timeout", ""),
+        ("raw.code", "5"),
+        ("raw.out", ""),
+        ("raw.err", "too deep\n"),
+    ] {
+        std::fs::write(dir.join(name), text).unwrap();
+    }
+    let path = dir.join("case.cp");
+    let none = Ran {
+        status: None,
+        stdout: String::new(),
+        stderr: String::new(),
+    };
+    let forms = Forms {
+        dir: dir.clone(),
+        path: &path,
+        input: &[],
+        limit: LIMIT,
+        compiled: Ran {
+            status: None,
+            stdout: String::new(),
+            stderr: String::new(),
+        },
+    };
+    assert_eq!(forms.form("raw", &["--raw"]).status, Some(5));
+    assert_eq!(forms.form("engine", &["--engine"]).status, None);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(
+        killed_past(true, "C++", &none, LIMIT),
+        Some(("too-deep", String::new()))
+    );
+    assert_eq!(
+        killed_past(false, "C++", &none, LIMIT),
+        Some(("timeout", "the C++ passed 10 s".into()))
+    );
+    let done = Ran {
+        status: Some(0),
+        ..none
+    };
+    assert_eq!(killed_past(true, "C++", &done, LIMIT), None);
 }
 
 #[test]
