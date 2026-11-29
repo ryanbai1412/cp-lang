@@ -6631,6 +6631,17 @@ def _moved_by(changed: list[str], reads: dict) -> bool:
     return False
 
 
+# Paths whose change moves no corpus counter: a diff touching only these is judged by
+# `--changed` (the counters its files feed), not the corpus tier (coordinator 07:53, 08:03 (5)).
+DOCS_ONLY = ("decisions.md", "REPO.md", "README.md", "AGENTS.md", "handbook/", "plan/", "research/")
+DOCS_ONLY_NOT = ("plan/signoffs.toml", "plan/end-state.toml")
+
+
+def docs_only(files: list[str]) -> bool:
+    """Whether every file of a non-empty diff is prose no corpus counter reads."""
+    return bool(files) and all(f.startswith(DOCS_ONLY) and f not in DOCS_ONLY_NOT for f in files)
+
+
 def changed_check(root: Path, names: list[str], ref: str = "origin/main") -> int:
     """`--check --changed`: only the counters this tree's diff from its base on `ref` can move,
     measured in seconds; the rest keep the base's committed count. What each counter reads is
@@ -8013,6 +8024,14 @@ def main(argv: list[str] | None = None) -> int:
     local = None if os.environ.get("CI") or os.environ.get("CPL_RATCHET_ALL") else set(COUNTERS) - set(CI_ONLY)
     if args.fast:
         local = (local if local is not None else set(COUNTERS)) - set(CI_ONLY) - set(SLOW_COUNTERS)
+    ref_ = os.environ.get("CPL_RATCHET_BASE") or "origin/main"
+    if not args.changed and not os.environ.get("CI") and not args.tighten and not args.update:
+        base = (_git(args.root, "merge-base", ref_, "HEAD") or [""])[0]
+        files = sorted(set(_git(args.root, "diff", "--name-only", base)) | set(
+            _git(args.root, "ls-files", "--others", "--exclude-standard"))) if base else []
+        if docs_only(files):
+            print(f"debt-ratchet: {len(files)} prose file(s) only; measuring just what they feed (--changed)", file=sys.stderr)
+            args.changed = True
     if args.changed:
         return changed_check(args.root, [n for n, (_, _, gated) in COUNTERS.items() if gated and (local is None or n in local)],
                              os.environ.get("CPL_RATCHET_BASE") or "origin/main")

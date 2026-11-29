@@ -4262,6 +4262,16 @@ class BaseDriftTest(unittest.TestCase):
             errs, _ = dr.base_drift(Path("."), 0, {"next_wrong": 1}, {"next_wrong": 2}, errors, [], "origin/main")
         self.assertEqual(errs, errors)
 
+
+class DocsOnlyTest(unittest.TestCase):
+    def test_prose_only_skips_the_corpus_tier(self) -> None:
+        self.assertTrue(dr.docs_only(["decisions.md", "handbook/process/factory.md", "plan/STATUS.md"]))
+
+    def test_code_signoffs_or_nothing_runs_it(self) -> None:
+        self.assertFalse(dr.docs_only(["decisions.md", "std/poly.cp"]))
+        self.assertFalse(dr.docs_only(["plan/signoffs.toml"]))
+        self.assertFalse(dr.docs_only([]))
+
 if __name__ == "__main__":
     unittest.main()
 
