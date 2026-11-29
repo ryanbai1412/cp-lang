@@ -7198,9 +7198,10 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
         raised.append(("rs_near_cap", "rs_near_cap"))
     # Only a regeneration's case named `Regressed:` may enter a bad set: one `ref` refused
     # and the tree now answers wrong (an exposure, `unhidden_wrong`) is named there too.
-    admitted = regressed_named(root, ref)
+    admitted, signed = regressed_named(root, ref), admitted_ids(root)
     raised += [(k, k) for k in ID_SETS
-               if k in old and unadmitted(set(baseline.get(k, [])) - set(old[k]) - set(mine.get(k, [])), admitted)]
+               if k in old and {i for i in unadmitted(set(baseline.get(k, [])) - set(old[k]) - set(mine.get(k, [])),
+                                                      admitted) if not signed(k, i)}]
     # A new case the new pipeline cannot run yet is a case added, not a
     # case broken (`passing.txt` and `next_wrong` hold those), so each admits one.
     added = len([l for l in _git(root, "diff", "--name-only", "--diff-filter=A", ref, "--", "spec/conformance",
