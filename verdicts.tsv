@@ -1,0 +1,194 @@
+core-02/min-as-a-value-keeps-none-identity.cp	wrong-reject	check: program:10:49: E0606: `F64` does not implement `Bounded`
+core-02/range-alias-ends-are-its-min-and-max.cp	pass	
+core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	pass	
+core-05/exercise-20-segtree-lent-from-ws.cp	wrong-reject	check: program:13:1: E0305: `SegTree<V, ?V, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-05/spec-block-segtree-of-ws.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+core-06/a-new-passing-on-fn-fields-through-a-bound-links-in-time.cp	pass	
+core-06/closure-captures-a-generic-operator-param.cp	wrong-reject	check: program:8:60: E0606: `A` does not implement `FromOp`
+core-06/overloads-by-positional-count-take-both-spellings.cp	pass	
+core-07/fold-method-and-free-forms.cp	pass	
+core-07/fold-of-and-or-over-a-nonempty-list.cp	pass	
+core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp	pass	
+core-08/bare-op-at-a-bound-takes-the-monoid-impl.cp	pass	
+core-08/bare-op-at-a-generic-bound-waits-for-its-arg.cp	pass	
+core-08/bare-op-binds-its-monoid-after-later-args.cp	pass	
+core-08/bare-op-takes-any-from-op-struct-impl.cp	wrong-reject	check: program:6:40: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/defaulted-op-param-folds-by-its-impl.cp	wrong-reject	check: program:23:20: E0606: `?Int` does not implement `Bounded`
+core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	pass	
+core-08/false-law-no-ub.cp	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `FromOp`
+core-08/laws-are-a-derived-member.cp	wrong-reject	check: program:11:10: E0203: `M` has no member `laws`
+core-08/laws-not-assumed.cp	pass	
+core-08/no-orphan-impl-of-an-imported-trait.cp	wrong-error	wanted E0501 on line 5, got: decls: E0204: unknown trait `Monoid`
+core-08/op-through-fn-param.cp	wrong-reject	check: program:4:43: E0606: `(T, T) -> T` does not implement `FromOp`
+core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	pass	
+core-08/struct-arg-reaches-new-bound-args.cp	wrong-reject	check: program:23:41: E0302: expected `T`, found `M.Fold`
+core-08/struct-bound-assoc-type-reaches-methods.cp	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
+core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	pass	
+core-09/stress-finds-broken-law.cp	refused	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-09/stress-samples-lawful-op.cp	refused	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-13/fn-field-captures-a-struct-built-later.cp	wrong-reject	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
+core-13/struct-fn-field-holds-its-one-closure.cp	pass	
+core-13/struct-fn-field-one-closure-no-std-function.cp	refused	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	wrong-reject	check: program:10:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	wrong-reject	check: program:10:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	wrong-reject	check: program:5:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-algebra/a-summary-type-is-not-a-fold-op.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: no `MaxSub` in scope
+std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	masked	check: program:5:9: slice: `(x: Int)` meeting `Bidir` by its fields
+std-algebra/action-compose-new-on-old.cp	pass	
+std-algebra/affine.cp	pass	
+std-algebra/closure-op-keeps-std-self-fns.cp	pass	
+std-algebra/counts.cp	pass	
+std-algebra/default-operator-argument.cp	pass	
+std-algebra/each-monoid-components.cp	wrong-reject	check: program:8:37: E0201: no `each` in scope
+std-algebra/each-of-bare-operators.cp	wrong-reject	check: program:5:36: E0201: no `each` in scope
+std-algebra/each-of-bool-operators.cp	wrong-reject	check: program:5:38: E0310: no `fn each` takes `c:` and `t:`
+std-algebra/flip-action-composes-by-parity.cp	pass	
+std-algebra/group-of-and-point-action.cp	pass	
+std-algebra/max-count-folds-with-plus.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-algebra/max-sub-at-widest-then-leftmost.cp	wrong-reject	check: program:10:59: E0606: `MaxSubAt<D>` does not implement `Zero`
+std-algebra/max-sub-of-is-a-fn-value.cp	wrong-reject	check: program:5:13: E0201: no `MaxSub` in scope
+std-algebra/maxsub-plus-takes-zero-as-identity.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-algebra/min-count-folds-with-plus.cp	pass	
+std-algebra/minmax-is-a-std-fn.cp	pass	
+std-algebra/op-fold-is-t-with-an-identity.cp	pass	
+std-algebra/opt-lifts-any-op-to-a-monoid.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-algebra/opt-of-two-closures-in-one-file.cp	wrong-reject	check: program:9:8: E0302: expected `Int`, found `?Int`
+std-algebra/pow-folds-under-any-monoid.cp	pass	
+std-algebra/pow-negative-exponent-traps.cp	pass	
+std-algebra/reversing-a-fold-with-no-rev-traps.cp	pass	
+std-algebra/seq-fold-under-own-and-stock-ops.cp	pass	
+std-dp/lichao-matches-brute.cp	pass	
+std-graph/floyd-warshall-total-matrix.cp	pass	
+std-graph/free-fns-infer-v-from-a-closure.cp	masked	check: program:13:7: E0203: `count` is a method: call it with `()`
+std-lazy/flip-stock-action-swaps-halves.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-lazy/seq-fold-bulk-edits-match-brute.cp	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
+std-lazy/seq-fold-lift-matches-brute.cp	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
+std-lazy/seq-fold-matches-brute.cp	timeout	the interpreter passed 10 s
+std-math/dirichlet-du-min25-match-brute.cp	refused	check: std.math:80:19: slice: this operator on `F64`
+std-matrix/bigger.cp	pass	
+std-matrix/bitmat.cp	pass	
+std-matrix/det-f64-not-square-traps.cp	pass	
+std-matrix/det-f64-singular-is-zero.cp	pass	
+std-matrix/elim.cp	wrong-reject	check: std.matrix:1157:19: E0606: `T` does not implement `Clone`
+std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	wrong-reject	check: std.matrix:490:19: E0606: `T` does not implement `Div`
+std-matrix/f64-identity-from-zero-and-one.cp	wrong-output	wanted "1.0 0.0 0.0 1.0 2.5", got "1.0000000000 0.0000000000 0.0000000000 1.0000000000 2.5000000000\n"
+std-matrix/get-outside-columns-traps.cp	pass	
+std-matrix/inverse-f64-singular-none.cp	pass	
+std-matrix/max-plus-at-the-entry-bound.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/max-plus-built-matrix-multiplied-in-a-loop-matches-brute.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/max-plus-past-the-bound-traps-as-the-loop.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/max-plus-product-entries-change-after-a-product.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/max-plus-products-match-the-loop.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/min-plus-at-the-entry-bound.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/min-plus-over-reaches-pow-and-filled.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/min-plus-products-match-the-loop.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/mul-vec-wrong-length-traps.cp	pass	
+std-matrix/mul-vec-zero-columns.cp	pass	
+std-matrix/of-nested-rows-counts-walks.cp	pass	
+std-matrix/product-identity-of-size.cp	wrong-reject	check: std.matrix:800:13: E0203: `S` has no member `add`
+std-matrix/rank-f64-tiny-pivot.cp	pass	
+std-matrix/solve-f64-singular-none.cp	wrong-reject	check: std.matrix:490:19: E0606: `T` does not implement `Div`
+std-matrix/solve-f64-wrong-length-traps.cp	wrong-reject	check: std.matrix:490:19: E0606: `T` does not implement `Div`
+std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	wrong-reject	check: std.matrix:490:19: E0606: `T` does not implement `Div`
+std-matrix/sum-adds-under-its-semiring.cp	wrong-reject	check: program:11:44: E0806: nothing here says what `None` is an optional of; write the type
+std-matrix/transpose-of-a-row.cp	pass	
+std-models/algebra.cp	wrong-reject	check: program:99:39: E0806: nothing here says what `None` is an optional of; write the type
+std-models/folds.cp	pass	
+std-models/lines.cp	timeout	the interpreter passed 10 s
+std-models/math-sums.cp	masked	check: program:59:38: E0303: expected 1 arguments, found 0
+std-models/matrix-mat.cp	wrong-reject	check: program:196:42: E0806: nothing here says what `None` is an optional of; write the type
+std-models/matrix-sparse.cp	wrong-reject	check: std.matrix:490:19: E0606: `T` does not implement `Div`
+std-models/matrix-xor.cp	wrong-reject	check: program:152:12: E0303: expected 1 arguments, found 0
+std-models/ntt-convolve.cp	wrong-reject	check: program:168:18: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+std-models/ntt-index-op-transform.cp	pass	
+std-models/ntt-transforms.cp	pass	
+std-models/seq-fold.cp	timeout	the interpreter passed 10 s
+std-models/slope.cp	pass	
+std-ntt/convolve-2d-matches-the-loop.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-any-modulus-matches-the-loop.cp	wrong-reject	check: program:15:9: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(m)`
+std-ntt/convolve-cyclic-length-mismatch-traps.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-f64-fft-matches-the-loop.cp	refused	check: program:16:29: slice: this operator on `F64`
+std-ntt/convolve-fast-product.cp	wrong-reject	check: program:27:12: E0606: `Tal` does not implement `Zero`
+std-ntt/convolve-index-ops-and-semirings.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-linear-and-cyclic.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-on-gcd-and-lcm.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	wrong-reject	check: program:14:44: E0303: expected 1 arguments, found 0
+std-ntt/convolve-single-terms.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-with-empty.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/fwht-and-sos-take-a-mask-table.cp	pass	
+std-ntt/fwht-inverse-not-divisible-traps.cp	wrong-output	wanted R0401 on line 4, ran to the end
+std-ntt/fwht-length-one.cp	pass	
+std-ntt/index-op-is-chosen-by-the-op-type.cp	pass	
+std-ntt/max-plus-shape-right-matches-the-loop.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/ntt.cp	pass	
+std-ntt/online.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+std-persistent/persistent-bodies.cp	wrong-reject	own: program:17:52: E0608: `a3` was moved into another binding; use `.clone()` there to keep both
+std-persistent/persistent-versions-match-brute.cp	wrong-reject	own: program:11:56: E0608: `a0` was moved into another binding; use `.clone()` there to keep both
+std-persistent/persistent-walks-match-brute.cp	wrong-reject	own: program:13:14: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-prefix/scan-of-strings-keeps-no-copy-of-the-fold.cp	refused	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+std-segtree/assign-add-overwrites-then-adds.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/commuting-action-skips-push-down.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/new-apply-all-and-at.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/over-a-domains-cuts.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/over-makes-nodes-on-first-touch.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/replaces-true-on-id-breaks-the-law.cp	wrong-reject	check: program:7:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/replacing-and-plain-actions-match-brute.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/right-while-lends-str-parts.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/stock-actions-fix-tags-through-acts.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/tag-into-untagged-node-matches-brute.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-seq/seq-u38-prefix-excl-method.cp	wrong-reject	check: program:11:16: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
+std-seq/sort-by-desc-runs-std-desc.cp	wrong-reject	own: program:14:18: E0603: this returns a value that borrows `s`: `s` is gone when the fn returns
+std-slope/concave.cp	pass	
+std-slope/max-convolve-with-flat-zero.cp	pass	
+std-tree/euler-tour-trees-match-a-brute-forest.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
+std-tree/excl-fold-matches-folds-without-each-child.cp	pass	
+std-tree/lazy-euler-tour-to-array-matches-brute.cp	pass	
+std-tree/lazy-trees-take-stock-actions.cp	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	wrong-reject	link: E9999: Raw IR: lazy_link_cut_matches_a_brute_forest: LazyLinkCut.new's param 2 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.lazy_link_cut_matches_a_brute_forest@0.0#0), Int], []))], [])
+std-tree/path-fold-reverses-by-the-monoids-rev.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-tree/path-fold-without-rev-stops-naming-the-fix.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-tree/reroot-matches-folding-from-every-root.cp	pass	
+tools-lsp/completion-offers-a-generic-in-its-own-signature.cp	refused	`cpl lsp completion over: R|`: Unbuilt facade query, row 7 of migration.md's stage 5 table
+traits/Acts/Action--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Add/Mat--add.cp	pass	
+traits/Add/MaxCount--add.cp	pass	
+traits/Add/MaxSub--add.cp	pass	
+traits/Add/MaxSubAt--add.cp	pass	
+traits/Add/MinCount--add.cp	pass	
+traits/Eq/Mat--eq.cp	pass	
+traits/FastProduct/Mod--product.cp	wrong-reject	check: program:7:8: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(m)`
+traits/FromOp/Comm--monoid.cp	pass	
+traits/FromOp/Monoid--monoid.cp	pass	
+traits/FromOp/Monoid--sums.cp	pass	
+traits/HasId/Comm--id.cp	pass	
+traits/IndexOp/Disjoint--at.cp	pass	
+traits/IndexOp/Disjoint--len.cp	pass	
+traits/IndexOp/Disjoint--transform.cp	pass	
+traits/Mul/Mat--mul.cp	pass	
+traits/Mul/MaxSub--mul.cp	pass	
+traits/Op/Comm--folds.cp	pass	
+traits/Op/Comm--lift.cp	pass	
+traits/Op/Comm--op.cp	pass	
+traits/Op/Group--folds.cp	pass	
+traits/Op/Group--lift.cp	pass	
+traits/Op/Group--op.cp	pass	
+traits/Op/Monoid--folds.cp	pass	
+traits/Op/Monoid--lift.cp	pass	
+traits/Op/Monoid--op.cp	pass	
+traits/Op/Semigroup--folds.cp	pass	
+traits/Op/Semigroup--lift.cp	pass	
+traits/Op/Semigroup--op.cp	pass	
+traits/Pow/Mat--pow.cp	pass	
+traits/RangeFold/Fenwick--fold.cp	pass	
+traits/RangeFold/Fenwick--monoid.cp	pass	
+traits/Reversible/MaxSub--rev.cp	pass	
+traits/Show/Each--show.cp	pass	
+traits/Show/LazyEulerTourTree--show.cp	pass	
+traits/Show/LiChao--show.cp	pass	
+traits/Show/RelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/SemiRelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/XorBasis--show.cp	pass	
+traits/Sub/Mat--sub.cp	pass	
+traits/Zero/MaxSub--zero.cp	pass	
