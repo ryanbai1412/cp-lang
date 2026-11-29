@@ -81,6 +81,30 @@ class Published(unittest.TestCase):
             self.assertEqual(got, {"x": ("pass", ""), "y": ("refused", "check: E0602")})
             self.assertTrue(compare.publish(sha, {"x": ("pass", "")}, d / "b"))
 
+    def test_a_change_reaches_the_cases_that_can_see_it(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            files = {
+                "std/core.cp": "use std.ops.{Eq}\n", "std/ops.cp": "", "std/b.cp": "",
+                "std/a.cp": "use std.b.{Bee}\n", "std/c.cp": "",
+                "std/prelude.cp": "use std.c.{\n    Cee,\n    Sea as Ocean,\n}\n",
+                "spec/conformance/x/uses-a.cp": "use std.a.{Ay}\n", "spec/conformance/x/plain.cp": "ok\n",
+                "spec/conformance/x/names-cee.cp": "let c = Cee()\n",
+                "crates/cpl-next/tests/programs/n.cp": "let o = Ocean()\n",
+            }
+            for rel, text in files.items():
+                (t / rel).parent.mkdir(parents=True, exist_ok=True)
+                (t / rel).write_text(text)
+            self.assertEqual(compare.reach(["std/b.cp"], t), {"x/uses-a.cp"})
+            self.assertEqual(compare.reach(["std/c.cp"], t), {"x/names-cee.cp", "next/n.cp"})
+            self.assertEqual(compare.reach(["handbook/x.md", "crates/cpl-next/tests/wrong.tsv"], t), set())
+            self.assertEqual(compare.reach(["spec/conformance/x/plain.cp", "spec/conformance/x/gone.cp"], t),
+                             {"x/plain.cp"})
+            self.assertIsNone(compare.reach(["std/ops.cp"], t))
+            self.assertIsNone(compare.reach(["std/prelude.cp"], t))
+            self.assertIsNone(compare.reach(["crates/cpl-next-check/src/unify.rs"], t))
+            self.assertIsNone(compare.reach(["Cargo.lock"], t))
+
     def test_scrub_cuts_the_checkouts_paths(self):
         got = compare.scrub({"x": ("refused", "check: /h/u/wt/spec/a.cp:3: E0602")}, Path("/h/u/wt"))
         self.assertEqual(got, {"x": ("refused", "check: spec/a.cp:3: E0602")})

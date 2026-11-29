@@ -3,16 +3,18 @@
 cases whose verdict or detail differ in one TSV, each tagged with the lane owning the stage
 that answers it.
 
-    uv run python scripts/compare.py [--only PARTS|FILE] [--base SHA] [--out FILE]
+    uv run python scripts/compare.py [--reach | --only PARTS|FILE] [--base SHA] [--out FILE]
     uv run python scripts/compare.py --publish-run DIR --base SHA   # verdicts.yml's last step
 
 `--only` takes `CPL_NEXT_ONLY`'s comma-separated id parts or a file of case ids, one per
-line; without it every case runs. The base (default: this tree's merge base with origin/main)
+line; `--reach` runs the cases this tree's change can move (`reach`: a crate or core std change
+is every case); without either every case runs. The base (default: this tree's merge base with origin/main)
 is read from a cache by SHA ($CPL_COMPARE_CACHE, default ~/.cache/cpl-compare/<sha>/verdicts.tsv),
 filled from the verdicts any lane published for that SHA (`refs/cpl-verdicts/<sha>` on origin),
 else from that SHA's CI lists@ shards when its run kept them, else (while that SHA's
 verdicts.yml run is still going) by waiting up to $CPL_COMPARE_WAIT seconds (default 900) for it
-to publish, else by running the cases the
+to publish, else from the nearest published ancestor for the cases
+the commits since it can't reach, else by running the cases the
 cache lacks on a worktree at the base, built in one cached target dir. What a base run adds is
 published back, so each main tip's cases run once across lanes, not once per lane. Diff rows:
 id, kind (regressed/fixed/changed, new to the tree, or unrun on the base), owner, base verdict, tip verdict, tip detail,
@@ -20,6 +22,7 @@ base detail.
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -214,6 +217,84 @@ def case_ids_at(sha: str) -> set[str]:
                   if f.startswith("crates/cpl-next/tests/programs/") and f.endswith(".cp")}
 
 
+# Paths no programs verdict reads: prose, the factory, and the lists a run is judged against.
+QUIET = re.compile(r"(\.md$|^(plan|handbook|research|scripts|\.github|editors|site)/"
+                   r"|^crates/cpl-next/tests/(passing\.txt|wrong\.tsv|refused\.tsv|masked\.txt"
+                   r"|too-deep\.txt|error-typed\.txt|facade-disagreements\.tsv|std-[a-z]+\.tsv)$)")
+STD_NAME = re.compile(r"\bstd\.([a-z_0-9]+)")
+USE = re.compile(r"^[ \t]*(?:pub[ \t]+)?use[ \t]+std\.([a-z_0-9]+)(?:\.\{([^}]*)\})?", re.M)
+
+
+def case_files(tree: Path) -> dict[str, Path]:
+    """Each case id at `tree` and its file (ids as `case_ids_at` names them)."""
+    conf = tree / "spec/conformance"
+    out = {str(p.relative_to(conf)): p for p in conf.rglob("*.cp")}
+    return out | {"next/" + p.name: p for p in (tree / "crates/cpl-next/tests/programs").rglob("*.cp")}
+
+
+def reach(changed: list[str], tree: Path) -> set[str] | None:
+    """The case ids at `tree` that a change to `changed` paths can move; None when that is every
+    case (a crate, the core std every program loads, or a path this doesn't know). A std module
+    reaches a case that uses it or a module using it, or that names what the prelude brings from one."""
+    cases = case_files(tree)
+    out: set[str] = set()
+    std_changed: set[str] = set()
+    for rel in changed:
+        if QUIET.search(rel):
+            continue
+        if rel.startswith("spec/conformance/") or rel.startswith("crates/cpl-next/tests/programs/"):
+            stem = rel.rsplit("/", 1)[-1].split(".", 1)[0]
+            hit = {i for i, p in cases.items() if p.name.split(".", 1)[0] == stem
+                   and str(p.relative_to(tree)).rsplit("/", 1)[0] == rel.rsplit("/", 1)[0]}
+            if not hit and rel.endswith(".cp"):
+                continue  # a deleted case: no tree verdict to move
+            if not hit:
+                return None
+            out |= hit
+        elif re.fullmatch(r"std/[a-z_0-9]+\.cp", rel):
+            std_changed.add(rel[4:-3])
+        else:
+            return None
+    if not std_changed:
+        return out
+    uses: dict[str, set[str]] = {}
+    # The prelude is no module a program loads whole: what it brings is matched by name below.
+    for p in (tree / "std").glob("*.cp"):
+        if p.stem != "prelude":
+            uses[p.stem] = {m.group(1) for m in USE.finditer(p.read_text())}
+    users = set(std_changed)  # every module whose closure holds a changed one
+    while grown := {m for m, us in uses.items() if m not in users and us & users}:
+        users |= grown
+    core = {"core"}
+    while grown := set().union(*(uses.get(m, set()) for m in core)) - core:
+        core |= grown
+    if "prelude" in std_changed or users & core:
+        return None
+    prelude = (tree / "std/prelude.cp").read_text() if (tree / "std/prelude.cp").exists() else ""
+    names = {n.strip().split(" as ")[-1].strip() for m in USE.finditer(prelude) if m.group(1) in users
+             for n in (m.group(2) or "").split(",") if n.strip()}
+    word = re.compile(r"\b(" + "|".join(map(re.escape, sorted(names))) + r")\b") if names else None
+    for i, p in cases.items():
+        text = p.read_text()
+        if set(STD_NAME.findall(text)) & users or (word and word.search(text)):
+            out.add(i)
+    return out
+
+
+def changed_since(base: str, cwd: Path = ROOT) -> list[str]:
+    """The paths this tree changes from `base`: committed, staged, unstaged and untracked."""
+    return sorted(set(git("diff", "--name-only", base, cwd=cwd).split("\n")
+                      + git("ls-files", "--others", "--exclude-standard", cwd=cwd).split("\n")) - {""})
+
+
+def nearest_published(sha: str, depth: int = 50, cwd: Path = ROOT) -> str | None:
+    """The closest first-parent ancestor of `sha` (itself excluded) with published verdicts."""
+    refs = git("ls-remote", "origin", "refs/cpl-verdicts/*", cwd=cwd).split("\n")
+    published = {r.rsplit("/", 1)[-1] for r in refs if r}
+    return next((a for a in git("rev-list", "--first-parent", f"-n{depth}", sha, cwd=cwd).split()[1:]
+                 if a in published), None)
+
+
 def diff(base: dict[str, tuple[str, str]], tip: dict[str, tuple[str, str]], at_base: set[str]) -> list[list[str]]:
     rows = []
     for i in sorted(tip):
@@ -237,6 +318,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", help="CPL_NEXT_ONLY parts, or a file of case ids")
     ap.add_argument("--base", help="the main SHA to compare against (default: merge base with origin/main)")
+    ap.add_argument("--reach", action="store_true",
+                    help="run only the cases this tree's change from the base can move (see `reach`)")
     ap.add_argument("--out", type=Path, help="the diff TSV (default target/compare/<base>.tsv)")
     ap.add_argument("--publish-run", type=Path, metavar="DIR",
                     help="publish the shard-i-of-n lists under DIR as --base's verdicts, and stop")
@@ -256,7 +339,14 @@ def main() -> int:
     if a.only and Path(a.only).is_file():
         ids = [l.strip() for l in Path(a.only).read_text().splitlines() if l.strip()]
 
-    print(f"compare: running this tree ({'all cases' if ids is None and not a.only else a.only})", file=sys.stderr)
+    if a.reach and ids is None and not a.only:
+        moved = reach(changed_since(base), ROOT)
+        if moved is not None and not moved:
+            print(f"compare: nothing this tree changes from {base[:9]} reaches a case")
+            return 0
+        ids = None if moved is None else sorted(moved)
+
+    print(f"compare: running this tree ({'all cases' if ids is None and not a.only else a.only or f'{len(ids)} cases'})", file=sys.stderr)
     tip = run(ROOT, ROOT / "target", ids, None if ids is not None else a.only)
 
     at_base = case_ids_at(base)
@@ -266,6 +356,16 @@ def main() -> int:
         have |= (fetch_published(base, cached_path) or from_ci(base, cached_path)
                  or wait_published(base, cached_path, float(os.environ.get("CPL_COMPARE_WAIT", "900"))))
     lacking = sorted(i for i in tip if i in at_base and i not in have)
+    if lacking and (anc := nearest_published(base)):
+        # What anc..base can't reach keeps anc's verdict; only the rest runs on the base.
+        moved = reach([p for p in git("diff", "--name-only", anc, base).split("\n") if p],
+                      base_tree(cache, base))
+        if moved is not None:
+            old = fetch_published(anc, cache / anc / "verdicts.tsv")
+            have |= {i: old[i] for i in lacking if i not in moved and i in old}
+            print(f"compare: {anc[:9]}'s published verdicts stand for the cases {anc[:9]}..{base[:9]} "
+                  f"can't reach", file=sys.stderr)
+            lacking = sorted(i for i in tip if i in at_base and i not in have)
     if lacking:
         print(f"compare: running {len(lacking)} cases on base {base[:9]} (cached in {cached_path})", file=sys.stderr)
         wt = base_tree(cache, base)
