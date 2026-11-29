@@ -10284,4 +10284,14 @@ and C's seven Rev cases once the Rev commit lands.
 
 ## 739. (reserved, A: if let _ tests presence)
 
-## 741. (reserved, E: A trace shows no value that holds a fn)
+## 741. A trace shows no value that holds a fn (tools, 2026-11-29)
+
+- **Call.** An event shows a value only when its type holds no fn value, in itself or in any
+  part: a map view `a.map(f)`, a struct with a closure field. Its event still fires, naming the
+  binding or call, with no value (Rtrace.9). Link decides it once, when it picks the trace
+  role's instance for each shown type, so the interpreter, the engine and C++ agree.
+- **Why.** Showing a map view calls `f` on each element, so `--trace` changed what the program
+  counted (core-07/map-view-drop-len-calls-none printed `3 4 3 4` traced, `3 0 3 0` not) and
+  could cost a pass over the source at every write. A trace never changes a run.
+- **Reverse.** Show such values again only through a write that calls no program code.
+  Lane E, default after 30 min.

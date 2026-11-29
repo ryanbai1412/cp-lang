@@ -215,3 +215,31 @@ let a: [V]Int = 2\n    keep(a)\nprint(go(3))\n";
         "ev enter go 3\nev enter keep 2 2 2\nev exit keep 7\nev exit go 7\n"
     );
 }
+
+/// A value that holds a fn shows nothing: showing the map view `m` would call `f`, so the
+/// traced run would count other calls than the run itself (Rtrace.9), on every runner.
+#[test]
+fn events_never_call_a_value_s_fn_to_show_it() {
+    let src = "var calls = 0\nfn f(x: Int) -> Int:\n    calls += 1\n    x * 10\n\
+let m = [1, 2, 3, 4].map(f)\nlet n = m.drop(1).len\nprint(n, calls)\n";
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    let want = [vec!["0".to_string()], vec![], vec!["3".to_string()]];
+    for o in [raw(&c), c.run("")] {
+        assert_eq!(o.output, "3 0\n");
+        assert_eq!(
+            o.events.iter().map(|e| e.vals.clone()).collect::<Vec<_>>(),
+            want
+        );
+    }
+    let (bin, _) = cxx::build(
+        c.cpp().as_bytes(),
+        &["-std=c++17", "-O1", "-w", "-x", "c++"],
+    )
+    .expect("g++ builds it");
+    let ran = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "3 0\n");
+    assert_eq!(
+        String::from_utf8_lossy(&ran.stderr),
+        "ev set calls 0\nev set m\nev set n 3\n"
+    );
+}
