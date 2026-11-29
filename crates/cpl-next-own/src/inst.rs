@@ -1947,7 +1947,6 @@ pub fn after(d: &dyn Signatures, p: &mut Program, before: crate::Before) -> Owne
     // A program link rejected can be partial (it stops at an instantiation that does not
     // end), so ownership has nothing sound to walk; link's error is the answer.
     let linked = p.errors.is_empty();
-    p.errors.extend(before.generic);
     if !linked {
         return Owned {
             errors: before.cache,

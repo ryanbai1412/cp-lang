@@ -434,7 +434,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::O
     }
     let g = &mut f.g;
     let d = &*f.d;
-    let before = own::before(d, &mut g.funcs, &mut g.globals, &g.structs);
+    let before = own::before(d, &mut g.funcs, &mut g.globals);
     let fns = &g.funcs;
     let v = inst::Inputs {
         items: d,

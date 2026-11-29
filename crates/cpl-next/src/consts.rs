@@ -244,7 +244,7 @@ impl<'a> Evaluator<'a> {
         let d = self.d;
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
-        let before = own::before(d, &mut low.funcs, &mut low.globals, &HashMap::new());
+        let before = own::before(d, &mut low.funcs, &mut low.globals);
         let fns = &low.funcs;
         let v = inst::Inputs {
             items: d,

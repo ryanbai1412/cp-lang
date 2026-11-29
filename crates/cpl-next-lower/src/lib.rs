@@ -212,6 +212,18 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
             },
         })
         .collect();
+    // Generic IR is verified as lowered, before any later layer marks it (contract 3).
+    use cpl_next_ir::verify::{self, Stage};
+    let order: &dyn cpl_next_decls::views::Signatures = d;
+    let mut keys: Vec<FuncKey> = out.funcs.keys().cloned().collect();
+    cpl_next_ir::order::sort_in(&mut keys, order);
+    let fs = keys.iter().map(|k| &out.funcs[k]);
+    let bad = verify::all(fs, Stage::Generic, &[], out.globals.len());
+    let mut ss: Vec<StructId> = out.structs.keys().copied().collect();
+    cpl_next_ir::order::sort_in(&mut ss, order);
+    let fields = verify::fields(ss.iter().map(|s| &out.structs[s]));
+    out.errors.extend(bad);
+    out.errors.extend(fields);
     out
 }
 

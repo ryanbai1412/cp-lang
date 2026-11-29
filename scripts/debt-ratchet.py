@@ -5230,7 +5230,7 @@ HASHED_DECL_RE = re.compile(r"\b(\w+)\s*:\s*(?:std::collections::)?Hash(?:Map|Se
 # What reads a collection's order away: a sum, a count, a test of every or any member, a max or
 # min, a collect into another hashed or sorted collection, or a sort of what it made.
 ORDER_FREE_RE = re.compile(r"\.(?:sum|count|any|all|max|min|max_by_key|min_by_key|len|is_empty)\b"
-                           r"|collect::<\s*(?:std::collections::)?(?:Hash|BTree)|\.sort\w*\(|\bsorted\b"
+                           r"|collect::<\s*(?:std::collections::)?(?:Hash|BTree)|\.sort\w*\(|\bsort_in\(|\bsorted\b"
                            r"|\blet\s+(?:mut\s+)?\w+\s*:\s*(?:std::collections::)?(?:Hash|BTree)(?:Map|Set)<")
 
 

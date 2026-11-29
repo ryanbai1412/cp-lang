@@ -98,7 +98,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_fnid_in_answers` | 2 |
 | `next_handoff_side_fields` | 9 |
 | `next_harness_refusals` | 4 |
-| `next_hash_order_reads` | 58 |
+| `next_hash_order_reads` | 56 |
 | `next_hidden_const_evaluators` | 2 |
 | `next_hidden_generic_copies` | 25 |
 | `next_impl_solvers` | 1 |

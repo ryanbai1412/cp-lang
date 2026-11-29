@@ -317,11 +317,9 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
 
 pub use inst::{after, Bound, Owned};
 
-/// What ownership found before link that its check after link reports: the generic fns'
-/// verify errors, and the `@cache` rule's and the lender rule's findings on the bodies as
-/// written.
+/// What ownership found before link that its check after link reports: the `@cache` rule's
+/// and the lender rule's findings on the bodies as written.
 pub struct Before {
-    pub(crate) generic: Vec<cpl_next_ir::msg::Msg>,
     pub(crate) cache: Vec<cpl_next_ir::msg::Msg>,
 }
 
@@ -333,13 +331,9 @@ pub fn before(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [GlobalDecl<Ty>],
-    structs: &HashMap<StructId, Vec<Ty>>,
 ) -> Before {
-    use cpl_next_ir::verify::{all, Stage};
     let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
     let mut tys: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
-    let mut generic = all(funcs.values(), Stage::Generic, &[], tys.len());
-    generic.extend(cpl_next_ir::verify::fields(structs.values()));
     lent::mark(d, funcs, &mut tys, &mutable);
     for (g, t) in globals.iter_mut().zip(tys) {
         g.ty = t;
@@ -350,7 +344,7 @@ pub fn before(
     let mut fs: Vec<_> = funcs.values().filter(bodied).collect();
     fs.sort_by_key(|f| (f.line, &f.shown));
     cache.extend(escape::lenders_lend(fs));
-    Before { generic, cache }
+    Before { cache }
 }
 
 /// The parameters a call to `f` lends to its result, receiver first, from its signature: the
