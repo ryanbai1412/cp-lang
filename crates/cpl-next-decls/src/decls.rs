@@ -34,7 +34,7 @@ use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 pub use impls::{
     borrowed_default, domain_rows, hidden_member, impl_rank, method_for, self_fits, shaped_member,
-    with_defaults, Choice, ImplIdx, Impls,
+    with_defaults, Choice, ImplIdx, ImplMemo, Impls,
 };
 pub use layer::{Keyed, Layer};
 pub use overload::{
@@ -774,6 +774,7 @@ pub struct Decls {
 }
 
 /// Where a method call resolved to.
+#[derive(Clone)]
 pub enum Member {
     Field(usize, Ty),
     /// A method, with the receiver's type and set arguments.

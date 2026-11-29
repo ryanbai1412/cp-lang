@@ -218,6 +218,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         choice: Choice::new(cpl_next_decls::decls::Impls {
             items: d,
             rows: v.rows,
+            memo: None,
         }),
         c,
         globals_in: v.globals,

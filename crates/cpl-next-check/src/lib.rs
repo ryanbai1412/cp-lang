@@ -782,6 +782,11 @@ struct Body {
     foreign_reads: std::cell::Cell<u32>,
     /// The fns' and globals' sets this body gave members (`param_adds`, `global_adds`).
     added_to: AddedTo,
+    /// The impl search's answers this body asked for: index sites ask again and again.
+    impl_memo: decls::ImplMemo,
+    /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
+    /// then (rows are only added): every `s[i]` of one type asks the same.
+    index_reads: std::cell::RefCell<HashMap<(Ty, usize), Option<decls::Member>>>,
 }
 
 /// The fns' sets and the globals' sets a body gave members, each with the member it gave.
@@ -803,6 +808,8 @@ impl Body {
             foreign: 0,
             foreign_reads: std::cell::Cell::new(0),
             added_to: (Vec::new(), Vec::new()),
+            impl_memo: decls::ImplMemo::default(),
+            index_reads: Default::default(),
             doms,
             types: HashMap::new(),
             block_doms: Vec::new(),
@@ -1629,6 +1636,7 @@ impl<'a> Cx<'a> {
         Impls {
             items: self.items,
             rows: &self.dom_rows,
+            memo: Some(&self.b.impl_memo),
         }
     }
     /// A trait's fn's copy has each impl's under the same values, which link picks (`ctx_impls`).

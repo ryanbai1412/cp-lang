@@ -256,7 +256,12 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     };
     let derives = id.filter(|_| !d.field_trait(tref.tr)).zip(fields);
     if let Some((Named::Struct(sid), caches)) = derives {
-        let Some(asked) = Impls::of(d).derived_bounds(sid, &tref, caches) else {
+        let memo = super::ImplMemo::default();
+        let impls = Impls {
+            memo: Some(&memo),
+            ..Impls::of(d)
+        };
+        let Some(asked) = impls.derived_bounds(sid, &tref, caches) else {
             return Made::Wait;
         };
         for b in asked {

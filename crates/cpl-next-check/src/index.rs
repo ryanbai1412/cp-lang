@@ -27,10 +27,7 @@ impl Cx<'_> {
     pub(super) fn elem(&mut self, s: TExpr, i: TExpr, span: Span) -> TExpr {
         let at = self.index_read();
         let rt = self.recv_ty(&s.ty);
-        let read = self.syms.get(&at).and_then(|sym| {
-            self.impls()
-                .impl_member_by(&rt, sym, |f| f.region.is_none())
-        });
+        let read = self.read_member(&rt);
         let call = match (&rt, read) {
             (Ty::Param(p), _) => self.bound_call(*p, s, &at, vec![TArg::Value(i)], span),
             (_, Some(decls::Member::Method(m, ts, ss))) => {
@@ -321,11 +318,7 @@ impl Cx<'_> {
     }
     /// The key and cell types of `rt`'s `Indexed` read.
     fn read_sig(&self, rt: &Ty) -> Option<(Ty, Ty)> {
-        match self
-            .syms
-            .get(&self.index_read())
-            .and_then(|sym| self.impls().impl_member_by(rt, sym, |f| f.region.is_none()))
-        {
+        match self.read_member(rt) {
             Some(decls::Member::Method(m, ts, _)) => {
                 let sub = Subst {
                     tys: &ts,
@@ -336,6 +329,17 @@ impl Cx<'_> {
             }
             _ => None,
         }
+    }
+    /// The `at` of `rt`'s `Indexed` impl that reads rather than lends a place.
+    fn read_member(&self, rt: &Ty) -> Option<decls::Member> {
+        let key = (rt.clone(), self.dom_rows.len());
+        if let Some(m) = self.b.index_reads.borrow().get(&key) {
+            return m.clone();
+        }
+        let m = (self.syms.get(&self.index_read()))
+            .and_then(|sym| self.impls().impl_member_by(rt, sym, |f| f.region.is_none()));
+        self.b.index_reads.borrow_mut().insert(key, m.clone());
+        m
     }
     /// The key type `s[k]` reads at, through `Indexed`.
     pub(super) fn key_of(&mut self, s: &Ty) -> Option<Ty> {

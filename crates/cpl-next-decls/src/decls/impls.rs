@@ -166,12 +166,29 @@ impl Decls {
 pub struct Impls<'a> {
     pub items: &'a dyn Items,
     pub rows: &'a [ImplDecl],
+    /// The answers of the one impl search a caller keeps, when it keeps them.
+    pub memo: Option<&'a ImplMemo>,
 }
+
+/// The one impl search's answers (`best_in`), each kept by the trait reference and the type it
+/// was asked at. An answer reads only decls' impls and the rows, and rows are only ever added,
+/// so the count of rows it saw is in its key; a variable is opaque to the search, so a type not
+/// known yet keys an answer too. A body's check keeps one: never a table shared between bodies.
+#[derive(Default)]
+pub struct ImplMemo(RefCell<HashMap<BestKey, Vec<(ImplIdx, Vec<Ty>)>>>);
+
+/// The trait reference and type asked, the cap, whether blanket impls apply by their bounds or
+/// by their heads, and the count of rows.
+type BestKey = (TraitRef, Ty, usize, bool, usize);
 
 impl<'a> Impls<'a> {
     /// Decls' impls alone.
     pub fn of(items: &'a dyn Items) -> Impls<'a> {
-        Impls { items, rows: &[] }
+        Impls {
+            items,
+            rows: &[],
+            memo: None,
+        }
     }
     /// The impls of `tr` a lookup may find, decls' in order and then the rows.
     pub fn trait_impls(
@@ -445,6 +462,23 @@ impl<'a> Impls<'a> {
     /// The one impl search (S11): the impls of `r` whose heads fit `t`, of the most specific
     /// rank, with the blanket impls that apply as `how` says.
     fn best_in(&self, t: &Ty, r: &TraitRef, cap: usize, how: Applies) -> Vec<(ImplIdx, Vec<Ty>)> {
+        let heads = match how {
+            Applies::Bounds => false,
+            Applies::Heads => true,
+            Applies::Given(_) => return self.search(t, r, cap, how),
+        };
+        let Some(memo) = self.memo else {
+            return self.search(t, r, cap, how);
+        };
+        let key = (r.clone(), t.clone(), cap, heads, self.rows.len());
+        if let Some(a) = memo.0.borrow().get(&key) {
+            return a.clone();
+        }
+        let a = self.search(t, r, cap, how);
+        memo.0.borrow_mut().insert(key, a.clone());
+        a
+    }
+    fn search(&self, t: &Ty, r: &TraitRef, cap: usize, how: Applies) -> Vec<(ImplIdx, Vec<Ty>)> {
         let mut found: Vec<(u8, ImplIdx, Vec<Ty>)> = (self.trait_impls(r.tr))
             .filter_map(|(k, im)| {
                 let binds = self.args_in(im, t, &r.args, cap)?;
@@ -1173,6 +1207,7 @@ mod tests {
         let c = Choice::new(Impls {
             items: d,
             rows: &[],
+            memo: None,
         });
         let into = trait_named(d, "Into");
         let to_char = c.impl_for(into, &[Ty::Char], &Ty::Int);
@@ -1204,6 +1239,7 @@ mod tests {
             let c = Choice::new(Impls {
                 items: d,
                 rows: &[],
+                memo: None,
             });
             let mut got: Vec<_> = (order.into_iter())
                 .map(|i| (i, c.impl_for(qs[i].0.tr, &qs[i].0.args, &qs[i].1)))
@@ -1219,6 +1255,7 @@ mod tests {
         let fresh = Impls {
             items: d,
             rows: &[],
+            memo: None,
         };
         assert!(fwd
             .iter()

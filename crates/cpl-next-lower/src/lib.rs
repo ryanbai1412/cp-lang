@@ -349,7 +349,11 @@ fn dom_impls(
     rows: &[cpl_next_decls::decls::ImplDecl],
     i: &cpl_next_ir::ty::DomId,
 ) -> Vec<cpl_next_ir::ty::TraitId> {
-    let impls = cpl_next_decls::decls::Impls { items: d, rows };
+    let impls = cpl_next_decls::decls::Impls {
+        items: d,
+        rows,
+        memo: None,
+    };
     let dom = cpl_next_ir::ty::Ty::Dom(i.clone());
     (d.roles.domain.into_iter().chain(d.roles.order))
         .filter(|&tr| impls.trait_impls(tr).any(|(_, im)| im.for_ == dom))
