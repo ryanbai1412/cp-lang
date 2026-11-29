@@ -1588,6 +1588,28 @@ pub trait Seq<T>:
                 best = Some((x, k))
                 count = 1
         if let (v, _) = best: Some((val: v, count:)) else: None
+    /// \(O(n)\). Maximum element (under `by:`) together with its multiplicity, or `None` when empty.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.max_count() == None`
+    /// ties: `[(3, 'a'), (1, 'b'), (3, 'c')].max_count(by: .0) == Some((val: (3, 'a'), count: 2))`
+    /// traps: never
+    /// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
+    @free_form
+    fn max_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int):
+        var best: ?(T, K) = None
+        var count = 0
+        for x in self:
+            let k = by(x)
+            if let (_, b) = best:
+                if b < k:
+                    best = Some((x, k))
+                    count = 1
+                elif k == b: count += 1
+            else:
+                best = Some((x, k))
+                count = 1
+        if let (v, _) = best: Some((val: v, count:)) else: None
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
@@ -2655,28 +2677,6 @@ pub fn fold_from<S: Seq<T>, T, Acc>(self: S, init: Acc, f: (Acc, T) -> Acc) -> A
     var acc = init
     for x in self: acc = f(acc, x)
     acc
-
-/// \(O(n)\). Maximum element (under `by:`) together with its multiplicity, or `None` when empty.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.max_count() == None`
-/// ties: `[(3, 'a'), (1, 'b'), (3, 'c')].max_count(by: .0) == Some((val: (3, 'a'), count: 2))`
-/// traps: never
-/// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
-pub fn max_count<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(val: T, count: Int):
-    var best: ?(T, K) = None
-    var count = 0
-    for x in self:
-        let k = by(x)
-        if let (_, b) = best:
-            if b < k:
-                best = Some((x, k))
-                count = 1
-            elif k == b: count += 1
-        else:
-            best = Some((x, k))
-            count = 1
-    if let (v, _) = best: Some((val: v, count:)) else: None
 
 /// The value held by more than half the elements, with its count, or `None`.
 ///
