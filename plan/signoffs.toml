@@ -335,8 +335,8 @@ signed_at = 2026-11-28T16:30:00-08:00
 counter = "catalogue_next_markers"
 old = 1
 new = 3
-sha = "90b0731d3"
-why = "two catalogue codes cpl-next alone emits until the switch, from lane-j-check's merge; owner J (coordinator 15:50 ruling C)"
+sha = "179ce76e2"
+why = "E0326 (fb18097c7) and E0327 (179ce76e2), catalogue codes cpl-next alone emits until the switch; owner J (coordinator 15:50 ruling C)"
 signed_by = "coordinator"
 signed_at = 2026-11-28T15:50:00-08:00
 
@@ -344,7 +344,7 @@ signed_at = 2026-11-28T15:50:00-08:00
 counter = "next_core_checks"
 old = 14
 new = 15
-sha = "90b0731d3"
+sha = "efc476b22"
 why = "Names::exporters filters ModId != CORE (cpl-next-decls views.rs); J's decls-fact fix lands on main after the merge (coordinator 15:42 and 15:54)"
 signed_by = "coordinator"
 signed_at = 2026-11-28T15:54:00-08:00
