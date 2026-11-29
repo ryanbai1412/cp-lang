@@ -1259,6 +1259,7 @@ core-08/a-range-type-impl-reads-each-list-item.cp
 core-08/a-range-type-is-not-a-value-argument.cp
 core-08/a-signature-value-argument-is-a-constant.cp
 core-08/a-std-struct-answers-its-static-trait-fns.cp
+core-08/a-trait-static-read-on-a-bare-generic-name-infers-its-arguments.cp
 core-08/a-tuple-meets-no-constant-trait.cp
 core-08/a-type-is-not-a-value-argument.cp
 core-08/a-type-name-answers-its-static-trait-fns.cp

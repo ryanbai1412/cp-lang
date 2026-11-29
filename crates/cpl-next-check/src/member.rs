@@ -604,6 +604,15 @@ impl<'a> Cx<'a> {
     }
     /// `T.f(args)`, as `V.cuts.count`: a fn without `self` of a trait `T` implements, or of a
     /// bound when `T` is a parameter, as a made fn's `A.count` is.
+    /// The struct a trait static is read on: `C.zr` with no type arguments written leaves
+    /// each unwritten one to be inferred, as `C(7)` does.
+    fn struct_static_ty(&mut self, d: StructId, given: &[Ty]) -> Ty {
+        let mut args = self.shapes.with_defaults_of(d, given);
+        while args.len() < self.items.s(d).generics.len() {
+            args.push(self.new_ty());
+        }
+        Ty::Struct(d, args, Vec::new())
+    }
     pub(super) fn type_static(
         &mut self,
         t: Ty,
@@ -1119,7 +1128,7 @@ impl<'a> Cx<'a> {
                 let given = (written.iter().take(self.items.s(d).generics.len()))
                     .map(|t| self.body_ty_open(t, &[], &mut pre, true))
                     .collect::<Vec<_>>();
-                let t = Ty::Struct(d, self.shapes.with_defaults_of(d, &given), Vec::new());
+                let t = self.struct_static_ty(d, &given);
                 if let Some(e) = self.type_static(t, name, None, span) {
                     self.no_targs(name, written_targs, span);
                     return block(pre, e);
@@ -1144,7 +1153,7 @@ impl<'a> Cx<'a> {
                     let given = (written.iter().take(s.generics.len()))
                         .map(|t| self.body_ty_open(t, &[], &mut pre, true))
                         .collect::<Vec<_>>();
-                    let t = Ty::Struct(d, self.shapes.with_defaults_of(d, &given), Vec::new());
+                    let t = self.struct_static_ty(d, &given);
                     if let Some(e) = self.type_static(t, name, Some(args), span) {
                         return block(pre, e);
                     }
