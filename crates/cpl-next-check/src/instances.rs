@@ -475,6 +475,8 @@ pub struct InstanceAnswer {
     /// one another call made first.
     pub typed: Option<TypedFn>,
     pub msgs: Vec<Msg>,
+    /// The lambdas its body makes, for the program's `Typed` it is lowered with.
+    pub lambdas: Vec<(LambdaId, LambdaInfo)>,
 }
 
 /// The instances link asks for once the program is checked, each checked once: an instance
@@ -520,12 +522,24 @@ impl<'a> Instances<'a> {
         let cx = &mut self.cx;
         let Some(g) = k.0.fn_id(cx.items) else {
             let (copy, typed, msgs) = (None, None, Vec::new());
-            return InstanceAnswer { copy, typed, msgs };
+            let lambdas = Vec::new();
+            return InstanceAnswer {
+                copy,
+                typed,
+                msgs,
+                lambdas,
+            };
         };
         // One the program's own check made is that copy.
         if let Some(&old) = cx.ids.insts.get(k) {
             let (copy, typed, msgs) = (Some(old), None, Vec::new());
-            return InstanceAnswer { copy, typed, msgs };
+            let lambdas = Vec::new();
+            return InstanceAnswer {
+                copy,
+                typed,
+                msgs,
+                lambdas,
+            };
         }
         // Each asker was answered before what it asks, so the chain ends.
         let mut stack = Vec::new();
@@ -538,6 +552,7 @@ impl<'a> Instances<'a> {
         let (n, m) = (cx.errors.len(), cx.growth.len());
         cx.inst_stack = stack;
         let mut made = Vec::new();
+        let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
         let copy = cx.check_instance(g, k.0.at_impl.clone(), &k.1, &at, Some(&mut made));
         cx.inst_stack.clear();
         let mut msgs = cx.errors.split_off(n);
@@ -548,6 +563,15 @@ impl<'a> Instances<'a> {
             msgs.extend(growth);
         }
         let typed = made.pop().map(|(_, _, tf)| tf);
-        InstanceAnswer { copy, typed, msgs }
+        let lambdas = (cx.lambdas.iter())
+            .filter(|(id, _)| !had.contains(id))
+            .map(|(id, l)| (*id, l.clone()))
+            .collect();
+        InstanceAnswer {
+            copy,
+            typed,
+            msgs,
+            lambdas,
+        }
     }
 }

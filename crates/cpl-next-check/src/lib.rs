@@ -1611,11 +1611,11 @@ impl<'a> Checker<'a> {
             }
         }
         ctx_fns.sort_by_key(|c| c.0);
-        let mut globals = std::mem::take(&mut cx.globals);
+        let mut globals = cx.globals.clone();
         for g in &mut globals {
             g.ty = cx.zonk(&g.ty);
         }
-        let lambdas = std::mem::take(&mut cx.lambdas);
+        let lambdas = cx.lambdas.clone();
         let call_adds = (call_adds.into_iter())
             .zip(call_live)
             .filter_map(|(call, live)| live.then_some(call))
@@ -1647,8 +1647,8 @@ impl<'a> Checker<'a> {
             .collect();
         let typed = Typed {
             checks: cx.checks,
-            domains: std::mem::take(&mut cx.domains),
-            dom_rows: std::mem::take(&mut cx.dom_rows),
+            domains: cx.domains.clone(),
+            dom_rows: cx.dom_rows.clone(),
             fns: cx.fns.clone(),
             ctx_fns: ctx_fns.into_iter().map(|(_, id, tf)| (id, tf)).collect(),
             globals,

@@ -963,6 +963,59 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
     assert_eq!(was, now);
 }
 
+/// A copy check answers once the program is checked (R08.2.13) sees the program's globals and
+/// lambdas, and its answer brings the ones its own body makes, each a new id.
+#[test]
+fn an_instance_answer_brings_the_lambdas_its_body_makes() {
+    let walk = "let step = 1\nfn n<Ss>(..xs: Ss) -> Int:\n    let up = (a: Int) => a + step\n    var k = 0\n    for f in fields(xs): k += up(f.len)\n    k\n";
+    let run = |main: &str, ask: Option<Vec<cpl_next_ir::ty::Ty>>| {
+        let (db, root) = alone(&format!("{walk}\n{main}\n"), &Roots::std());
+        let loaded = modules::load(&db, &root);
+        let d = decls::collect(
+            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
+        let values = consts::Evaluator::new(&d, &loaded);
+        let (t, mut instances) = checker(
+            &d,
+            &loaded,
+            &values,
+            Build::program(None, Checks::CHECKED),
+            None,
+            &check::Ids::default(),
+            &d.statements,
+        )
+        .finish();
+        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
+        let key = instances.body_key(n);
+        let made: Vec<_> = (t.ids.insts.keys())
+            .filter(|(b, _)| *b == key)
+            .map(|(_, ts)| ts.clone())
+            .collect();
+        let Some(ts) = ask else {
+            return (made, Vec::new(), Vec::new());
+        };
+        let at = d.f(n).item.at(cpl_diag::Span::default());
+        let a = instances.answer(&key, &ts, None, at);
+        assert!(a.msgs.is_empty(), "{:?}", a.msgs);
+        assert!(a.typed.is_some(), "{:?}", a.copy);
+        let had: Vec<_> = t.lambdas.keys().copied().collect();
+        (made, had, a.lambdas.iter().map(|(id, _)| *id).collect())
+    };
+    let (made, _, _) = run("print(n([4], [5, 6]))", None);
+    let [ts] = &made[..] else { panic!("{made:?}") };
+    let (_, had, brought) = run("let id = (x: Int) => x\nprint(id(1))", Some(ts.clone()));
+    assert!(!had.is_empty());
+    assert!(!brought.is_empty());
+    assert!(
+        brought.iter().all(|l| !had.contains(l)),
+        "{had:?} {brought:?}"
+    );
+}
+
 /// An instance copy (R08.2.13) is kept under where its body is written and its type
 /// arguments, never the `FnId` naming it in one compile: a fn added before it leaves its key.
 #[test]
