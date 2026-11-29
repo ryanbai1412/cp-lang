@@ -1,0 +1,621 @@
+core-01/a-leave-inside-an-operand-is-rejected.cp	pass	
+core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	pass	
+core-01/a-leave-right-of-a-coalesce-in-an-argument-is-rejected.cp	pass	
+core-01/a-literal-builds-a-programs-own-type.cp	pass	
+core-01/a-todo-gives-the-type-wanted.cp	pass	
+core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	pass	
+core-01/an-arm-of-a-whole-value-leaves.cp	pass	
+core-01/and-as-a-value-is-an-eager-fn.cp	pass	
+core-01/and-or-short-circuit.cp	pass	
+core-01/and-skips-the-check-on-its-right.cp	pass	
+core-01/argmax-names-the-position.cp	wrong-reject	check: program:5:13: E0201: no `argmax` in scope
+core-01/assert-holds.cp	pass	
+core-01/assert-message.cp	pass	
+core-01/bad-float.cp	pass	
+core-01/binder-after-comma-needs-let.cp	pass	
+core-01/bitand-binds-looser-than-eq.cp	pass	
+core-01/block-if-is-an-expression.cp	pass	
+core-01/block-not-indented.cp	wrong-error	wanted E0104 on line 4, got: syntax: program:3:9: E0103: expected a statement after `:`, found the end of the line
+core-01/bool-caret-names-ne.cp	pass	
+core-01/bool-ne-is-xor.cp	pass	
+core-01/bracket-layout.cp	pass	
+core-01/break-unknown-label-rejected.cp	pass	
+core-01/by-steps-a-domain-and-a-reversed-walk.cp	pass	
+core-01/by-steps-an-inclusive-range.cp	pass	
+core-01/call-arguments.cp	pass	
+core-01/capitalized-pattern-is-a-variant.cp	pass	
+core-01/case-grammar.cp	pass	
+core-01/chain-mixed.cp	pass	
+core-01/chain-ok.cp	pass	
+core-01/chain-with-in.cp	pass	
+core-01/char-escapes.cp	pass	
+core-01/char-two.cp	pass	
+core-01/coalesce-needs-parens.cp	pass	
+core-01/coalesce-parenthesized.cp	pass	
+core-01/coalesce-runs-its-right-side-only-when-empty.cp	pass	
+core-01/collection-literals.cp	pass	
+core-01/colon-arm-writes-arrow.cp	pass	
+core-01/comment-mentioning-else-is-a-comment.cp	pass	
+core-01/compare-chain-stops-at-a-false-link.cp	pass	
+core-01/compound-assign-is-not-a-value.cp	pass	
+core-01/compound-assign-key-evaluated-once.cp	wrong-reject	check: program:6:18: E0305: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-01/comprehension-filter-commas-and-clauses.cp	pass	
+core-01/comprehension-filter-if-let.cp	pass	
+core-01/comprehension-if-let-binds-later-clauses.cp	wrong-reject	check: program:5:13: E0303: expected 1 arguments, found 2
+core-01/comprehension-is-binding-not-seen-later.cp	pass	
+core-01/comprehension-is-binds-in-its-and-chain.cp	pass	
+core-01/comprehension-over-generic-type-filters.cp	pass	
+core-01/comprehension-several-for-clauses.cp	pass	
+core-01/concat-with-plus.cp	pass	
+core-01/const-capitalized.cp	pass	
+core-01/const-past-the-step-budget.cp	pass	
+core-01/const-within-the-step-budget.cp	pass	
+core-01/continuation-leading-or.cp	pass	
+core-01/continuation-needs-operator.cp	wrong-error	wanted E0006 on line 4, got: syntax: program:4:5: E0107: expected the end of the item, found an indented block
+core-01/continuation-skips-blank-and-comment-lines.cp	pass	
+core-01/continuation-skips-comment-line.cp	pass	
+core-01/continuation.cp	pass	
+core-01/crlf-source.cp	pass	
+core-01/dedent-off-level.cp	pass	
+core-01/destructure-swaps-array-places.cp	pass	
+core-01/discard-name.cp	pass	
+core-01/division-negative-divisor.cp	pass	
+core-01/do-block-is-rejected.cp	pass	
+core-01/doc-comment.cp	pass	
+core-01/double-index.cp	masked	check: program:3:10: slice: type Value
+core-01/elif-chain-picks-first.cp	pass	
+core-01/elif-let-takes-coalesce.cp	pass	
+core-01/else-if-names-elif.cp	wrong-error	wanted E0503 on line 7, got: syntax: program:7:6: E0103: expected `:` and a block, found `if`
+core-01/fill-runtime-sized-array.cp	pass	
+core-01/float-literals.cp	pass	
+core-01/floor-div-before-inline-else.cp	pass	
+core-01/floor-div.cp	pass	
+core-01/floor-division-by-zero-traps.cp	pass	
+core-01/fn-keyword-type-is-rejected.cp	pass	
+core-01/for-filter-on-inner-clause.cp	refused	check: program:4:1: slice: `for` takes `name in lo..hi`
+core-01/for-refutable-pattern.cp	pass	
+core-01/free-form-call-takes-the-override.cp	pass	
+core-01/free-form-called-both-ways.cp	pass	
+core-01/free-form-generator-argument.cp	pass	
+core-01/free-form-generator-of-tests-is-the-test.cp	pass	
+core-01/free-form-named-by-a-use-slice.cp	pass	
+core-01/free-form-on-a-plain-fn.cp	pass	
+core-01/free-form-own-trait-beats-prelude-fn.cp	pass	
+core-01/free-form-shadowed-by-own-fn.cp	pass	
+core-01/free-form-two-traits-ambiguous.cp	pass	
+core-01/generator-arg-free-fold.cp	pass	
+core-01/generator-argument.cp	pass	
+core-01/generator-loop-control.cp	pass	
+core-01/generator-test-counts-trues.cp	pass	
+core-01/getter-no-parens.cp	pass	
+core-01/getter-parens.cp	pass	
+core-01/grammar-spellings-derive.cp	wrong-reject	check: program:7:45: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
+core-01/grid-index-comma.cp	pass	
+core-01/guard-let-is-rejected.cp	pass	
+core-01/guarded-arm-not-exhaustive.cp	pass	
+core-01/hash-comment.cp	pass	
+core-01/header-binders.cp	pass	
+core-01/i128-lowest-div-minus-one-traps.cp	pass	
+core-01/if-elif-inline-expression.cp	pass	
+core-01/if-is-branch-view-meets-owned-else.cp	wrong-reject	check: program:6:28: E0302: expected `Str`, found `Slice<Str>`
+core-01/if-is-else-empty-takes-branch-type.cp	pass	
+core-01/if-let-chain-repeats-let-for-a-tuple.cp	pass	
+core-01/if-let-else-on-failed-condition.cp	pass	
+core-01/if-let-tuple-of-optionals.cp	pass	
+core-01/if-let-two-binders.cp	pass	
+core-01/if-let-wildcard-tests-the-value-is-present.cp	pass	
+core-01/indent-after-one-line-body.cp	wrong-error	wanted E0006 on line 4, got: syntax: program:4:5: E0107: expected the end of the item, found an indented block
+core-01/inline-if-binds-loosest.cp	pass	
+core-01/int-literal-takes-f64-where-expected.cp	pass	
+core-01/int-power-is-exact.cp	pass	
+core-01/int-power-negative-traps.cp	pass	
+core-01/int-power-overflow-traps.cp	pass	
+core-01/interactive-directive-is-rejected.cp	pass	
+core-01/interp.cp	pass	
+core-01/is-names-reach-the-rest-of-the-test.cp	pass	
+core-01/labelled-break-skips-inner-else.cp	pass	
+core-01/labelled-break.cp	pass	
+core-01/lambda-takes-tuple-fields.cp	pass	
+core-01/lazy-is-a-name.cp	pass	
+core-01/left-to-right.cp	wrong-reject	check: program:10:10: E0203: `Log` has no member `v`
+core-01/let-else-binding-not-in-else.cp	pass	
+core-01/let-else-falls-through.cp	pass	
+core-01/let-else-generic-std-return.cp	pass	
+core-01/let-else-leaves-through-every-branch.cp	pass	
+core-01/let-else-loop-continue-break.cp	pass	
+core-01/let-else-optional-list.cp	pass	
+core-01/let-else-some-pattern-top-level.cp	pass	
+core-01/let-else-some-pattern.cp	pass	
+core-01/let-else-top-level-binds-unwrapped.cp	pass	
+core-01/let-else-variant-in-tuple-top-level.cp	pass	
+core-01/let-else.cp	pass	
+core-01/let-refutable-without-else.cp	pass	
+core-01/line-comment-runs-to-eol.cp	pass	
+core-01/list-repeat-times-n.cp	wrong-reject	check: program:4:7: E0606: `List<Int>` does not implement `Mul`
+core-01/local-items.cp	refused	check: program:5:5: slice: statement Struct
+core-01/lone-cr-in-comment-is-error.cp	pass	
+core-01/lone-cr-in-string-is-error.cp	pass	
+core-01/lone-cr-is-error.cp	pass	
+core-01/loop-else.cp	pass	
+core-01/loop-is-rejected.cp	pass	
+core-01/lowercase-binds.cp	pass	
+core-01/lowercase-const.cp	pass	
+core-01/lowercase-generic-needs-expected-type.cp	pass	
+core-01/lowercase-none-is-a-name.cp	pass	
+core-01/lowercase-none-is-retired.cp	pass	
+core-01/lowercase-some-fn-is-a-name.cp	pass	
+core-01/lowercase-some-is-retired.cp	pass	
+core-01/lowercase-some-pattern-is-retired.cp	pass	
+core-01/match-arm-after-a-binding-is-unreachable.cp	pass	
+core-01/match-bare-arms-and-unit-arm.cp	pass	
+core-01/match-exhaustive-enum.cp	pass	
+core-01/match-expression-as-multiline-argument.cp	pass	
+core-01/match-guard-sees-tuple-bindings.cp	pass	
+core-01/match-is-an-expression.cp	pass	
+core-01/match-nonexhaustive.cp	pass	
+core-01/method-without-parens-is-not-a-call.cp	wrong-error	wanted E0302 on line 10, got: check: program:10:12: E0203: `inv` is a method: call it with `()`
+core-01/min-assign-cond.cp	pass	
+core-01/min-assign-from-none.cp	pass	
+core-01/mod-pow.cp	pass	
+core-01/multi-name-read-per-name.cp	refused	check: program:5:1: slice: unsupported pattern
+core-01/multitest-divider.cp	pass	
+core-01/named-only-positional.cp	pass	
+core-01/non-ascii-comment.cp	pass	
+core-01/non-ascii-str.cp	pass	
+core-01/not-below-comparison.cp	pass	
+core-01/one-line-body.cp	pass	
+core-01/open-range-end-is-int-or-position.cp	pass	
+core-01/open-range-from-a-negative.cp	pass	
+core-01/open-range-from-min.cp	pass	
+core-01/open-range-from-zero.cp	pass	
+core-01/open-range-len-traps-past-int-max.cp	pass	
+core-01/operation-values.cp	pass	
+core-01/optional-chaining.cp	pass	
+core-01/or-pattern-binds-a-name.cp	pass	
+core-01/param-label-may-be-a-keyword.cp	pass	
+core-01/paren-generator-is-error.cp	pass	
+core-01/per-test-enum-uses-runtime-domain.cp	pass	
+core-01/plusplus.cp	pass	
+core-01/precedence.cp	pass	
+core-01/range-forms.cp	pass	
+core-01/range-looser-than-additive.cp	pass	
+core-01/rb1-q09-lends-needs-arrow.cp	pass	
+core-01/rb1-q29-floor-div-mod.cp	pass	
+core-01/rb1-q33-power-assoc.cp	pass	
+core-01/rb1-q34-chain-with-eq.cp	wrong-error	wanted E0111 on line 3, got: check: program:3:18: E0302: expected `Int`, found `Bool`
+core-01/rb1-q36-no-comma-enum.cp	pass	
+core-01/rb1-q38-lowercase-binds.cp	pass	
+core-01/record-update.cp	pass	
+core-01/rejected-spellings-replacements-run.cp	refused	check: program:8:1: slice: `for` takes `name in lo..hi`
+core-01/repeat-return-leaves-fn.cp	pass	
+core-01/repeat-statement.cp	pass	
+core-01/rev-by-steps-from-the-top-through-returns-and-nesting.cp	pass	
+core-01/sci-literal.cp	pass	
+core-01/scientific-fraction-is-int.cp	pass	
+core-01/second-for-in-a-comprehension-is-rejected.cp	pass	
+core-01/self-recursive-lambda.cp	pass	
+core-01/semicolon-ends-line.cp	pass	
+core-01/semicolons.cp	wrong-output	wanted "1\n2", got "1\n"
+core-01/shared-annotation.cp	refused	check: program:3:1: slice: unsupported pattern
+core-01/shift-amount-outside-traps.cp	pass	
+core-01/shl-is-exact-power-of-two.cp	pass	
+core-01/shl-negative-overflow-traps.cp	pass	
+core-01/shl-positive-overflow-traps.cp	pass	
+core-01/snake-case-value.cp	pass	
+core-01/space-indent-block.cp	pass	
+core-01/spec-block-dist-fn.cp	pass	
+core-01/static-argument-value-arithmetic.cp	pass	
+core-01/static-expression-type-argument.cp	refused	check: program:6:7: slice: type constant type argument outside an item
+core-01/stepped-range-is-a-value.cp	pass	
+core-01/stepped-range-value-walks.cp	pass	
+core-01/stepped-slice-is-a-walk.cp	pass	
+core-01/str-literal-lengths.cp	pass	
+core-01/stray-closer.cp	wrong-error	wanted E0109 on line 3, got: syntax: program:3:14: E0107: expected the end of the line, found `)`
+core-01/tab-indent.cp	pass	
+core-01/table-of-arrays-indexes-in-one-bracket.cp	masked	check: program:7:31: E0806: nothing here says what `None` is an optional of; write the type
+core-01/table.cp	pass	
+core-01/todo-in-valued-fn-checks.cp	wrong-output	missing ["no errors"]
+core-01/todo-in-valued-fn-release-traps.cp	pass	
+core-01/todo-in-valued-fn-traps.cp	pass	
+core-01/todo-traps.cp	pass	
+core-01/todo-unreached.cp	pass	
+core-01/top-level-return-ends-the-test.cp	pass	
+core-01/top-level-return.cp	pass	
+core-01/trailing-comma.cp	pass	
+core-01/tuple-field-chain.cp	pass	
+core-01/turbofish-is-rejected.cp	pass	
+core-01/type-args-capitalized.cp	pass	
+core-01/u64-power-negative-traps.cp	pass	
+core-01/unchecked-block-runs.cp	pass	
+core-01/unchecked-not-expression.cp	pass	
+core-01/unclosed-paren.cp	pass	
+core-01/unindented-nested-header-one-error.cp	wrong-error	wanted E0104 on line 7, got: syntax: program:6:12: E0103: expected a statement after `:`, found the end of the line
+core-01/unterminated-string.cp	pass	
+core-01/unwrap-none-traps.cp	pass	
+core-01/upper-let-names-const.cp	wrong-output	missing ["const"]
+core-01/uppercase-value-fix-renames-uses.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-01/uppercase-value.cp	pass	
+core-01/user-none-variant.cp	pass	
+core-01/var-in-pattern.cp	pass	
+core-01/var-needs-initializer.cp	pass	
+core-01/while-let-tuple-pattern.cp	pass	
+core-01/while-test-checks-each-round.cp	pass	
+core-01/while-true-break-in-the-middle.cp	pass	
+core-07/a-list-joins-a-struct-view-of-its-element.cp	pass	
+core-07/a-member-of-an-unimplemented-trait-names-the-trait.cp	wrong-error	wanted E0606 on line 9, got: check: program:9:7: E0203: `Evens` has no member `len`
+core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	pass	
+core-07/a-take-while-chain-walked-twice-lint.cp	refused	a lint
+core-07/a-take-while-of-a-generator-walked-twice-lint.cp	refused	a lint
+core-07/adapters-and-chains.cp	pass	
+core-07/adjacent-of-any-seq.cp	pass	
+core-07/adjacent.cp	pass	
+core-07/and-or-operator-values-over-bools.cp	wrong-reject	check: program:7:33: E0302: expected `Int`, found `Bool`
+core-07/array-equals-list.cp	pass	
+core-07/assign-into-range-rejects.cp	wrong-error	wanted E0408 on line 4, got: check: program:4:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-07/assign-into-range.cp	wrong-error	wanted E0408 on line 5, got: check: program:5:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-07/bidir.cp	pass	
+core-07/break-through-a-fused-filter-of-a-generator.cp	pass	
+core-07/bsearch-equal-range.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
+core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	refused	check: program:9:5: slice: an operator on `Cut<_>` (its operator trait)
+core-07/bsearch-on-list-is-int.cp	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<_>`
+core-07/chain-fn.cp	pass	
+core-07/chain-sorted-materializes.cp	pass	
+core-07/chain-takes-any-number.cp	pass	
+core-07/chain-walked-twice-lint.cp	refused	a lint
+core-07/collect-keeps-keys.cp	pass	
+core-07/collect-old-key-traps.cp	pass	
+core-07/combine-by-walk-order.cp	wrong-reject	check: program:4:20: E0302: expected `Slice<List<Int>>`, found `List<Int>`
+core-07/comprehension-if-filter.cp	pass	
+core-07/compress.cp	masked	check: program:4:7: E0203: `Range<C>` has no member `size`
+core-07/computed-negative-key-traps.cp	pass	
+core-07/copying-twins-stable.cp	pass	
+core-07/costs-show-getters-vs-calls.cp	pass	
+core-07/count-any-all.cp	pass	
+core-07/count-of-bools-free-form.cp	pass	
+core-07/count-of-bools-needs-a-predicate.cp	pass	
+core-07/count-of-bools-with-predicate.cp	pass	
+core-07/count-with-a-predicate-counts-bools.cp	bad-header	first line is not `// expect: ...`: // expect: pass
+core-07/cut-after-a-key-not-in-the-view-traps.cp	pass	
+core-07/cut-after-and-before-follow-walk-order.cp	pass	
+core-07/cut-keyed-table-keys-are-cuts.cp	masked	check: program:15:8: E0204: unknown type `Ball.bounds`
+core-07/cyclic-pairs.cp	wrong-reject	check: program:3:7: E0203: `cyclic_pairs` is a method: call it with `()`
+core-07/domain-map-sorted-is-list.cp	pass	
+core-07/domain-rev-walks-backwards.cp	pass	
+core-07/domain-slice-past-its-keys-traps.cp	wrong-reject	check: program:7:15: E0302: expected `V`, found `Int`
+core-07/domain-slice-raw-int.cp	pass	
+core-07/drop-while.cp	pass	
+core-07/filter-not-indexed.cp	pass	
+core-07/filter-view-not-indexable.cp	pass	
+core-07/filter-walks.cp	pass	
+core-07/find-first-match.cp	pass	
+core-07/first-last-pred.cp	pass	
+core-07/flat-map-chain-walked-twice-lint.cp	refused	a lint
+core-07/flatten.cp	pass	
+core-07/fold-a-generator.cp	pass	
+core-07/fold-by-a-fn-fixes-to-reduce.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/fold-from-folds-into-another-type.cp	pass	
+core-07/fold-identity-or-optional.cp	pass	
+core-07/fold-method-and-free-forms.cp	pass	
+core-07/fold-no-identity-is-optional.cp	wrong-error	wanted E0706 on line 4, got: check: program:4:21: E0806: the type of `x` is not known here; write `(x: T) => ...`
+core-07/fold-of-and-or-over-a-nonempty-list.cp	pass	
+core-07/fold-of-and-or-over-empty-uses-identity.cp	pass	
+core-07/fold-seeded-fixes-to-fold-from.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/fold-with-init.cp	pass	
+core-07/fold-without-parens-warns.cp	refused	a lint
+core-07/for-over-views-of-temporary.cp	pass	
+core-07/for-walks-every-sequence.cp	wrong-reject	check: program:9:14: E0302: expected `OrdTree<_, ()>`, found `List<Int>`
+core-07/forwarding-generator-stops-early.cp	wrong-reject	check: program:19:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/generator-expression-body-for.cp	pass	
+core-07/generator-expression-body-generic.cp	pass	
+core-07/generator-expression-body.cp	pass	
+core-07/generator-has-no-next.cp	pass	
+core-07/generator-is-not-indexed.cp	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0305: `Gen<Int>` is not indexed: it has no `Indexed` impl
+core-07/generator-method-has-no-len.cp	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0203: `Gen<Int>` has no member `len`
+core-07/generator-with-helper-closures-stops-early.cp	wrong-reject	check: program:15:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/generic-mut-int-keyed-array-stays-array.cp	pass	
+core-07/generic-slice-generator-receiver-binds-source.cp	wrong-reject	check: program:8:44: E0606: `2.hidden` does not implement `Zero`
+core-07/get-or-insert.cp	pass	
+core-07/grid-of-u64-by-comprehension.cp	pass	
+core-07/grid-row-and-block.cp	pass	
+core-07/grid-row-index-and-block-order.cp	pass	
+core-07/group-lists-keep-walk-order.cp	pass	
+core-07/group-returns-map.cp	pass	
+core-07/group.cp	pass	
+core-07/heap-by-desc-lambda.cp	pass	
+core-07/held-window-first-last.cp	wrong-reject	check: program:6:7: E0305: `Gen<Slice<List<Int>>>` is not indexed: it has no `Indexed` impl
+core-07/impl-bound-gives-element.cp	pass	
+core-07/in-on-a-list-fixes-to-contains.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/in-place-needs-var.cp	pass	
+core-07/in-place-verb-on-a-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:1: E0403: a `mut self` method needs a place
+core-07/in-place-verbs.cp	pass	
+core-07/indexed-builtins.cp	pass	
+core-07/indexed-param-takes-views.cp	wrong-reject	check: program:6:23: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
+core-07/indexed-views.cp	pass	
+core-07/items-keep-keys.cp	pass	
+core-07/items-of-temporary-evaluates-once.cp	pass	
+core-07/iterate.cp	pass	
+core-07/key-found-then-stored-through-a-path.cp	wrong-reject	check: program:6:38: E0302: a list of 0 elements where `Array<1..=3, HashMap<Int, Int>>` has 3 cells
+core-07/keys-in-keys-out.cp	pass	
+core-07/keys-survive-filter.cp	pass	
+core-07/last-bang-is-the-last-element.cp	pass	
+core-07/list-first-is-optional.cp	pass	
+core-07/list-key-domain-is-int.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-07/list-literal-of-range-is-one-element.cp	pass	
+core-07/list-of-view-is-fresh.cp	pass	
+core-07/list-param-takes-only-list.cp	pass	
+core-07/list-scan-indexed-by-count.cp	pass	
+core-07/map-calls-per-read.cp	pass	
+core-07/map-index-read-absent-traps.cp	wrong-trap	wanted R0001 on line 4, got: trap: R0101: line 4: key outside the sequence
+core-07/map-index-set-needs-no-default.cp	pass	
+core-07/map-index-write-inserts.cp	pass	
+core-07/map-orders-keys-by-their-ord.cp	pass	
+core-07/map-view-drop-len-calls-none.cp	pass	
+core-07/map-view-drop-skips-dropped.cp	pass	
+core-07/map-view-lazy-index-and-len.cp	pass	
+core-07/map-view-reread-calls-again.cp	pass	
+core-07/materialize.cp	pass	
+core-07/min-k-max-k.cp	wrong-reject	check: std.seq:2795:13: E0606: `K` does not implement `Ord`
+core-07/min-max-optional-first-tie.cp	pass	
+core-07/mut-alias-of-map-key-finds-it-once.cp	wrong-reject	own: program:10:8: E0601: `m` is lent twice, once for writing: this writes it while its cell is lent
+core-07/negative-literal-index-is-an-error.cp	pass	
+core-07/negative-literal-str-index-is-an-error.cp	pass	
+core-07/next-permutation.cp	pass	
+core-07/op-first-fold-fixes-to-method.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/overlapping-mut-views.cp	wrong-error	wanted E0601 on line 8, got: check: program:8:13: E0302: expected `V`, found `Range<Cut<V>>`
+core-07/pairs.cp	pass	
+core-07/parens-mean-work.cp	refused	a lint
+core-07/permutation-on-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:1: E0403: a `mut self` method needs a place
+core-07/prefix-excl-fixes-to-two-scans.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/prefix-scan-cuts.cp	wrong-reject	check: program:8:7: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl
+core-07/prev-permutation-walks-all.cp	pass	
+core-07/product-pairs-every-x-with-every-y.cp	pass	
+core-07/product-second-argument-is-indexed.cp	pass	
+core-07/push-id-gives-the-new-index.cp	wrong-reject	check: program:5:9: E0203: `List<Node>` has no member `push_id`
+core-07/range-ends-answer-min-max-count.cp	pass	
+core-07/range-folds-are-ranges-own.cp	timeout	the interpreter passed 10 s
+core-07/range-has-no-source.cp	pass	
+core-07/range-in-brackets-help-names-list.cp	wrong-output	missing ["List(1..=n)"]
+core-07/range-indexed-not-view.cp	pass	
+core-07/range-min-max-compile-without-walk.cp	refused	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-07/range-slice-is-a-sub-range.cp	pass	
+core-07/range-slice-outside-traps.cp	pass	
+core-07/range-sum-closed-form-exact-near-limit.cp	timeout	the interpreter passed 10 s
+core-07/range-sum-closed-form-traps-on-overflow.cp	timeout	the interpreter passed 10 s
+core-07/range-sum-is-ranges-own.cp	timeout	the interpreter passed 10 s
+core-07/record-literal-compared-takes-other-side-type.cp	pass	
+core-07/reducer-over-yields-getter-with-capture.cp	pass	
+core-07/rev-and-filter-keys-walk.cp	wrong-reject	check: program:5:19: E0203: `Rev<List<Int>>` has no member `keys`
+core-07/rev-does-not-satisfy-indexed.cp	pass	
+core-07/rev-drop-in-walk-order.cp	pass	
+core-07/rev-drop-last-in-walk-order.cp	pass	
+core-07/rev-is-a-nameable-view.cp	wrong-reject	link: E9999: Raw IR: top level: firsts's param 0 given a Struct(StructId(ItemNo(53477382)), [Lent(Struct(StructId(ItemNo(26214400)), [Int], []))], [])
+core-07/rev-items-keep-source-keys.cp	pass	
+core-07/rev-iter-resolves-through-seq.cp	pass	
+core-07/rev-keeps-direction-through-generic-fn.cp	wrong-reject	check: program:6:39: E0302: expected `Int`, found `1.hidden`
+core-07/rev-keeps-keys.cp	wrong-reject	check: program:6:27: E0203: `Rev<List<Int>>` has no member `keys`
+core-07/rev-of-a-generator-needs-bidir.cp	pass	
+core-07/rev-of-slice-is-not-indexable.cp	pass	
+core-07/rev-pieces-cut-in-walk-order.cp	pass	
+core-07/rev-runs-is-not-indexed.cp	pass	
+core-07/rev-take-in-walk-order.cp	pass	
+core-07/rev-take-last-in-walk-order.cp	pass	
+core-07/rev-traits-come-from-std-impls.cp	pass	
+core-07/rev-view-is-not-indexable.cp	pass	
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	wrong-reject	check: program:8:13: E0302: expected `Array<P, Int>`, found `Rev<Array<P, Int>>`
+core-07/rotate-needs-var.cp	wrong-error	wanted E0401 on line 5, got: check: program:5:1: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
+core-07/rotate.cp	pass	
+core-07/run-items-literal-index-not-a-key.cp	wrong-error	wanted E0305 on line 6, got: check: program:5:15: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
+core-07/run-literal-index-not-a-key.cp	wrong-accept	wanted E0305 on line 6, ran and printed: 1
+core-07/run-nth-is-positional.cp	pass	
+core-07/runs-linked-keep-keys.cp	wrong-reject	check: program:4:1: E0203: `()` has no `iter`
+core-07/runs-of-slice-keep-keys.cp	pass	
+core-07/runs-pair-pattern-suggests-map.cp	pass	
+core-07/runs.cp	pass	
+core-07/sequence-names-are-std-types.cp	pass	
+core-07/set-key-after-removal-equals-a-built-set.cp	wrong-reject	check: program:5:21: E0302: expected `OrdTree<Q, ()>`, found `List<Q>`
+core-07/set-keys-hash-by-members.cp	wrong-reject	own: program:16:1: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+core-07/set-orders-keys-by-their-ord.cp	pass	
+core-07/sized.cp	wrong-reject	check: program:3:11: E0302: expected `OrdTree<_, ()>`, found `List<Int>`
+core-07/slice-emits-native-views.cp	refused	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-07/slice-index-outside-range.cp	pass	
+core-07/slice-keeps-keys.cp	pass	
+core-07/slice-list-str-domain.cp	wrong-reject	check: program:11:13: E0302: expected `Array<_, Int>`, found `Slice<List<Int>>`
+core-07/slice-literal-index-lint.cp	refused	a lint
+core-07/slice-literal-inside-keys-reads.cp	pass	
+core-07/slice-literal-outside-keys-rejected.cp	pass	
+core-07/slice-max-in-a-let-is-optional.cp	pass	
+core-07/slice-of-a-slice-past-its-keys-traps.cp	pass	
+core-07/slice-open-end-keys-from-declared-bounds.cp	wrong-reject	check: program:5:3: E0302: expected `1..=4`, found `Range<Int>`
+core-07/slice-out-of-keys-traps.cp	pass	
+core-07/slice-past-its-list-traps-as-r0101.cp	pass	
+core-07/slice-past-its-string-traps-as-r0101.cp	pass	
+core-07/slice-past-source-traps.cp	pass	
+core-07/slice-read-through-first-and-items.cp	pass	
+core-07/slice-reads-as-its-source.cp	wrong-reject	check: program:6:8: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
+core-07/slice-view-then-write.cp	pass	
+core-07/sort-a-mut-slice.cp	wrong-reject	check: program:4:1: E0403: a `mut self` method needs a place
+core-07/sort-ties-keep-input-order-every-way.cp	pass	
+core-07/sorted-checks.cp	pass	
+core-07/sorted-has-no-desc-flag.cp	wrong-error	wanted E0303 on line 4, got: check: program:4:7: E0310: no `fn sorted` takes `desc:`
+core-07/sorted-of-slice-keyed-from-zero.cp	pass	
+core-07/sorted-on-a-generator.cp	pass	
+core-07/spec-block-divisors-break.cp	pass	
+core-07/split-keeps-empty-pieces.cp	pass	
+core-07/step-on-list.cp	pass	
+core-07/step.cp	pass	
+core-07/str-count-takes-predicate.cp	pass	
+core-07/str-from-char-seq.cp	wrong-reject	check: program:6:14: E0302: expected `Str`, found `List<Char>`
+core-07/str-of-a-char-is-its-word.cp	pass	
+core-07/suffix-and-all-but-one-folds-are-scans.cp	wrong-reject	check: program:10:28: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
+core-07/suffix-fold-fixes-to-rev-scan.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-07/suffix-fold-is-gone.cp	masked	decls: slice: `std.prefix` has no pub `suffix_fold` the slice declares
+core-07/suffix-fold-is-not-a-name.cp	pass	
+core-07/suffix-fold-is-removed.cp	wrong-output	missing ["a.rev.scan(+)"]
+core-07/sum-prod-identity.cp	pass	
+core-07/swap-with-one-index-past-the-end-traps.cp	pass	
+core-07/table-over-keys.cp	wrong-reject	check: program:5:8: E0204: unknown type `w.keys`
+core-07/take-drop-clamped.cp	pass	
+core-07/take-on-a-draining-generator-leaves-the-rest.cp	wrong-reject	check: program:7:10: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/take-on-generator.cp	wrong-reject	check: program:5:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/take-on-infinite-generator-is-lazy.cp	wrong-reject	check: program:15:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/take-through-map-and-filter-is-lazy.cp	wrong-reject	check: program:12:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/tally-is-counter.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-07/tally-missing-key-is-zero.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-07/tally.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-07/view-blocks-a-write-to-its-source.cp	pass	
+core-07/view-has-no-push.cp	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
+core-07/view-index-by-proven-key.cp	pass	
+core-07/view-is-not-a-list.cp	pass	
+core-07/view-key-outside-keys-traps.cp	pass	
+core-07/view-not-in-var.cp	pass	
+core-07/view-of-a-temporary-copied-is-owned.cp	pass	
+core-07/view-of-a-temporary-in-a-var.cp	pass	
+core-07/view-of-a-temporary-outlives-it.cp	pass	
+core-07/view-of-a-temporary-used-in-its-statement.cp	pass	
+core-07/view-of-temporary-lives-as-long-as-the-view.cp	wrong-reject	check: program:5:17: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
+core-07/view-sees-source-mutation-rejected.cp	pass	
+core-07/view-walks.cp	pass	
+core-07/views-pass-where-a-seq-is-written.cp	pass	
+core-07/while-adapters.cp	pass	
+core-07/windows-are-views.cp	pass	
+core-07/windows-chunks-keep-keys.cp	pass	
+core-07/with-prev.cp	pass	
+core-07/yielded-closure-collected-escapes.cp	pass	
+core-07/yielded-closure-in-struct-collected-escapes.cp	pass	
+core-07/yielded-closure-in-struct-field-writes-generator-local.cp	pass	
+core-07/yielded-closure-in-struct-writes-generator-local.cp	pass	
+core-07/yielded-closure-writes-generator-local.cp	pass	
+core-07/yields-method-chain-walked-twice-lint.cp	refused	a lint
+core-07/zip-domain-mismatch.cp	pass	
+core-07/zip-domain-stops-at-shorter-list-and-rev.cp	pass	
+core-07/zip-pairs-by-walk.cp	pass	
+core-07/zip-takes-a-rev.cp	pass	
+std-graph/a-vertex-and-an-arc-record-are-targets.cp	pass	
+std-graph/adjacency-into-bitset-fixes-to-undirected.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+std-graph/adjacency-is-directed-over-any-walk.cp	pass	
+std-graph/adjacency-list-contains.cp	wrong-reject	check: program:7:11: E0305: `Graph<V, (to: V, e: 0..=1)>` is not indexed: it has no `Indexed` impl
+std-graph/adjacency-list-deg.cp	pass	
+std-graph/adjacency-needs-edge-records-by-its-bound.cp	pass	
+std-graph/arborescence.cp	pass	
+std-graph/arc-of-a-list-table-is-its-element.cp	pass	
+std-graph/bellman-ford-unreachable-negative-cycle.cp	wrong-reject	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/bfs-lambda-over-grid-cells.cp	pass	
+std-graph/bfs-multi-source.cp	pass	
+std-graph/bfs-over-named-product-domain.cp	pass	
+std-graph/bfs-over-product-domain-with-walls.cp	pass	
+std-graph/bfs-path-to-source.cp	pass	
+std-graph/bfs-unreachable.cp	pass	
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+std-graph/bfs01-bad-weight-traps.cp	pass	
+std-graph/bfs01-empty-from.cp	pass	
+std-graph/block-cut-tree.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/blocks-match-a-cut-vertex-brute.cp	refused	check: std.graph: slice: type Record
+std-graph/blocks-of-inferred-undirected-graph.cp	refused	check: std.graph: slice: type Record
+std-graph/blocks-single-edge.cp	refused	check: std.graph: slice: type Record
+std-graph/boruvka-mst.cp	pass	
+std-graph/bounds-met-by-shape-glob-import.cp	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/bridges-parallel-edges.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/bridges-single-edge.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/clique.cp	pass	
+std-graph/closure-graph-vertex-from-seeds.cp	pass	
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	masked	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/complement-of-complete-empty.cp	pass	
+std-graph/components-isolated.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/condense-one-component-has-no-arcs.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/count-paths-unreachable-zero.cp	pass	
+std-graph/cut-vertices-path-middle.cp	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/cut-vertices-star.cp	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/dag-fold-self-loop-is-none.cp	pass	
+std-graph/dag-fold-single-vertex.cp	pass	
+std-graph/dfs-from-nothing-is-empty.cp	refused	check: std.graph: slice: type Mut
+std-graph/dfs-shared-seen-is-not-copied.cp	masked	check: program:5:25: E0203: `V` has no member `idx`
+std-graph/dfs-shares-seen.cp	refused	check: std.graph: slice: type Mut
+std-graph/dfs-tree-forwards-a-stopping-callback.cp	refused	check: std.graph: slice: type Mut
+std-graph/dial-source-and-unreachable.cp	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dijkstra-multi-source-and-until.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/dijkstra-over-vertex-state-pairs.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/dijkstra-range-weights-sum-as-int.cp	wrong-reject	check: program:8:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
+std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	wrong-reject	check: program:13:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	wrong-reject	check: program:8:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dominators-unreachable-none.cp	pass	
+std-graph/edge-domain-as-arc-type-reported-at-spelling.cp	pass	
+std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp	pass	
+std-graph/edges-undirected-ends-in-v-order.cp	pass	
+std-graph/euler-walk-no-edges.cp	pass	
+std-graph/euler-walk-odd-degrees-none.cp	pass	
+std-graph/find-cycle-self-loop.cp	pass	
+std-graph/floyd-warshall-diagonal.cp	pass	
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	wrong-reject	check: program:7:10: E0606: `1..=1000000000` does not implement `Add`
+std-graph/floyd-warshall-total-matrix.cp	pass	
+std-graph/free-fns-infer-v-from-a-closure.cp	masked	check: program:13:7: E0203: `count` is a method: call it with `()`
+std-graph/functional-call-builds-and-matches-brute.cp	pass	
+std-graph/functional-cycles-of-a-permutation-match-brute.cp	pass	
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	pass	
+std-graph/functional.cp	pass	
+std-graph/girth-acyclic-none.cp	pass	
+std-graph/graph-at-next-lists.cp	pass	
+std-graph/graph-contains-no-self-arc.cp	pass	
+std-graph/graph-edges-none.cp	pass	
+std-graph/graph-hops-disconnected-traps.cp	pass	
+std-graph/graph-matrix.cp	pass	
+std-graph/graph-of-pairs-is-compressed-rows.cp	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+std-graph/graph-only-and-transpose.cp	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/graph-overview-dijkstra.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/graph-peel-method.cp	pass	
+std-graph/graph-transpose.cp	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/hops-single-vertex.cp	pass	
+std-graph/hops-unreachable-pair-traps.cp	pass	
+std-graph/incremental-bridges.cp	pass	
+std-graph/inline-graph-over-anon-edge-array.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/johnson-no-edges.cp	pass	
+std-graph/k-shortest-unreachable-is-empty.cp	pass	
+std-graph/keep-record-is-structurally-weighted.cp	pass	
+std-graph/kruskal-ties-and-disconnected.cp	pass	
+std-graph/list-graph-transpose-and-spanning-tree.cp	wrong-reject	check: program:9:7: E0305: `Graph<V, (to: V, e: 0..n - 1)>` is not indexed: it has no `Indexed` impl
+std-graph/matrix-closure-no-arcs.cp	pass	
+std-graph/min-mean-cycle-acyclic-is-none.cp	pass	
+std-graph/negative-cycle-none.cp	pass	
+std-graph/next-lambda-explicit-domain.cp	pass	
+std-graph/odd-cycle-bipartite-none.cp	pass	
+std-graph/only-keep-none.cp	pass	
+std-graph/only-out-over-record-arc-type.cp	refused	check: std.graph: slice: type Record
+std-graph/only-out-through-next-impl.cp	pass	
+std-graph/only-transpose-keeps-arc-fields.cp	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/out-on-a-table-of-lists-reads-the-list.cp	pass	
+std-graph/out-on-a-table-of-non-lists-has-no-method.cp	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `Int` does not implement `Seq`
+std-graph/overview-small-program.cp	wrong-reject	check: program:6:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
+std-graph/paths-index.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/paths-tight.cp	pass	
+std-graph/peel-empty-domain.cp	pass	
+std-graph/peel-self-loop-removes-nothing.cp	pass	
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/reachable-dedup-sources.cp	refused	check: std.graph:2200:17: slice: `for` takes `name in lo..hi`
+std-graph/reachable-matches-dfs-enter-order.cp	refused	check: std.graph: slice: type Mut
+std-graph/record-arc-fields-satisfy-graph-traits.cp	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/reweighted-runs-std-next-impl.cp	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
+std-graph/scc-singletons.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/scc-times.cp	wrong-reject	own: std.graph:2699:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/scc-topo-over-domain.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/small.cp	wrong-reject	check: program:7:7: E0305: `Graph<V, V>` is not indexed: it has no `Indexed` impl
+std-graph/smallest-topo-cycle-none.cp	pass	
+std-graph/spanning-forest-two-components.cp	pass	
+std-graph/spanning-tree-disconnected-traps.cp	pass	
+std-graph/target-and-next-answer-every-graph-form.cp	wrong-reject	check: program:17:9: E0304: `Range<Tuple2<R, R>>` cannot be called
+std-graph/topo-cycle-none.cp	pass	
+std-graph/topo-self-loop.cp	pass	
+std-graph/traversals-paths-and-cuts-match-brute.cp	wrong-reject	check: program:202:20: E0201: no `sorted` in scope
+std-graph/triangles-none-on-square.cp	pass	
+std-graph/two-color-disconnected.cp	pass	
+std-graph/two-edge-components-bridge-path.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/two-sat-at-most-one-empty.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-contradiction-none.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-eq-with-must-conflict.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-implies-contrapositive.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-no-clauses.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-xor-forces-other.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/undirected-over-an-inline-range-edge-array.cp	pass	
+std-graph/undirected-takes-list-of-records.cp	pass	
+std-graph/undirected-unweighted-has-deg.cp	pass	
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	wrong-reject	check: program:12:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/weighted-reads-w-from-f.cp	wrong-reject	check: program:14:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
