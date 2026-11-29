@@ -77,6 +77,12 @@ def slow_filter() -> str:
     return "binary(budget)" + _tests(SLOW_TESTS) + sharded + _tests(WALL_CLOCK_TESTS)
 
 
+def partition_filter() -> str:
+    """Nextest filter for every test a CI tests: partition leaves out: the --full tests, and the
+    case lists, which the lists@ parts check by shard (unsharded, it alone outlasts a partition)."""
+    return f"{slow_filter()} or (binary_id(cpl-next::programs) & test(={LISTS_TEST}))"
+
+
 def wall_filter() -> str:
     """Nextest filter for the wall-clock budgets --timing reports."""
     return "binary(budget) or test(/(^|::)front_end_check_is_under_50_ms$/)" + _tests(WALL_CLOCK_TESTS)
@@ -964,14 +970,14 @@ class Tail:
                    if archive else ["--workspace"])
             part = g["partition"]
             if part.startswith("time:"):
-                listed = self.run(["cargo", "nextest", "list", *src, "--profile", "gate", "-E", f"not ({slow_filter()})",
+                listed = self.run(["cargo", "nextest", "list", *src, "--profile", "gate", "-E", f"not ({partition_filter()})",
                                    "--message-format", "json"], cwd=ROOT, capture_output=True, text=True)
                 if listed.returncode:
                     raise Failed("cargo nextest list failed; the lines above say why")
                 whole: frozenset = frozenset()
                 if wf := whole_machine_filter():
                     held = self.run(["cargo", "nextest", "list", *src, "--profile", "gate",
-                                     "-E", f"({wf}) & not ({slow_filter()})", "--message-format", "json"],
+                                     "-E", f"({wf}) & not ({partition_filter()})", "--message-format", "json"],
                                     cwd=ROOT, capture_output=True, text=True)
                     if held.returncode:
                         raise Failed("cargo nextest list failed; the lines above say why")
@@ -987,7 +993,7 @@ class Tail:
                 self.step(f"cargo nextest run: shard {part.removeprefix('time:')} by measured time"
                           f" ({len(mine)} tests, without the --full tests)")
             else:
-                select = ["--partition", part, "-E", f"not ({slow_filter()})"]
+                select = ["--partition", part, "-E", f"not ({partition_filter()})"]
                 self.step(f"cargo nextest run --partition {part} (without the --full tests)")
             # No retries: a flaky test fails on its first run (ci/R35).
             if self.call(["cargo", "nextest", "run", *src, "--profile", "gate", "--no-fail-fast", *select]):
@@ -1021,15 +1027,19 @@ class Tail:
             self.step(f"cpl-next programs cases, shard {g['shard']}, against the committed lists")
             if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-next"]):
                 raise Failed("cargo build -p cpl-cli -p cpl-next failed")
+            # Both run, so the shard's artifact holds every list the regeneration reads.
+            shard = {**os.environ, "CPL_NEXT_SHARD": g["shard"]}
+            off = []
             if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "programs", "--profile", "gate",
-                          "--no-fail-fast", "-E", f"test(={LISTS_TEST})"],
-                         env={**os.environ, "CPL_NEXT_SHARD": g["shard"]}):
-                raise Failed(f"cases are off the lists; rerun: CPL_NEXT_SHARD={g['shard']} "
-                             f"cargo nextest run -p cpl-next --test programs {LISTS_TEST}")
+                          "--no-fail-fast", "-E", f"test(={LISTS_TEST})"], env=shard):
+                off.append(f"cases are off the lists; rerun: CPL_NEXT_SHARD={g['shard']} "
+                           f"cargo nextest run -p cpl-next --test programs {LISTS_TEST}")
             if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "facade_agreement", "--profile",
-                          "gate", "--no-fail-fast"], env={**os.environ, "CPL_NEXT_SHARD": g["shard"]}):
-                raise Failed(f"the facades' disagreements are off their list; rerun: CPL_NEXT_SHARD={g['shard']} "
-                             f"cargo nextest run -p cpl-next --test facade_agreement")
+                          "gate", "--no-fail-fast"], env=shard):
+                off.append(f"the facades' disagreements are off their list; rerun: CPL_NEXT_SHARD={g['shard']} "
+                           f"cargo nextest run -p cpl-next --test facade_agreement")
+            if off:
+                raise Failed("; ".join(off))
             return f"lists@{g['shard']} part"
         if g["kind"] == "ratchet":
             # The ratchet's case-id gates read the committed lists, which the lists@ parts check.

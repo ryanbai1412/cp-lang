@@ -412,6 +412,17 @@ class TailTest(unittest.TestCase):
         run = next(e for e in ev if e.startswith("cargo nextest run"))
         self.assertIn(f"-E not test(={ci.LISTS_TEST})", run)
 
+    def test_a_lists_part_writes_the_facade_list_even_when_cases_are_off_the_lists(self) -> None:
+        programs = f"cargo nextest run -p cpl-next --test programs --profile gate --no-fail-fast -E test(={ci.LISTS_TEST})"
+        code, ev, _, err, _, _ = self._part("lists@3/8", codes={programs: 1})
+        self.assertEqual(code, 1)
+        self.assertIn("cargo nextest run -p cpl-next --test facade_agreement --profile gate --no-fail-fast", ev)
+        self.assertIn("cases are off the lists", err)
+
+    def test_a_test_partition_leaves_the_case_lists_to_the_lists_parts(self) -> None:
+        self.assertIn(f"(binary_id(cpl-next::programs) & test(={ci.LISTS_TEST}))", ci.partition_filter())
+        self.assertTrue(ci.partition_filter().startswith(ci.slow_filter()))
+
     def test_a_failed_conform_ratchet_names_its_rerun(self) -> None:
         code, _, _, err, _, _ = self._part("conform:corpus", codes={str(ci.target_dir() / "debug/cpl-conform").replace(str(ci.ROOT) + "/", ""): 1})
         self.assertEqual(code, 1)
