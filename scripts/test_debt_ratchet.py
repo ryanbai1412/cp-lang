@@ -332,6 +332,15 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-ir/src/msg.rs: link's Inputs reaches "
                                                          "Msg via Inputs -> Checked -> Msg"])
 
+    def test_next_iteration_caps_counts_numeric_consts_in_link_and_own(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-link/src/lib.rs",
+                        "const SETTLE: usize = 64;\nconst MSG: &str = \"x\";\npub(crate) const N: u32 = 1_000;\n")
+            self._write(root, "crates/cpl-next-own/src/inst.rs", "fn f() {}\n")
+            self.assertEqual(dr.next_iteration_caps(root),
+                             ["crates/cpl-next-link/src/lib.rs:1", "crates/cpl-next-link/src/lib.rs:3"])
+
     def test_next_link_checker_reads_follows_the_data_not_type_names(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

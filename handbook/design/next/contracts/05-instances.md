@@ -32,7 +32,12 @@ What changes from the generic IR:
 - every type is concrete; every `CallTrait` is a `Call`;
 - every stored function type has its **set**: the closures that can
   reach that slot. Sets and instances are found together, to a fixed
-  point. A set with one member is that closure's own type;
+  point. A set with one member is that closure's own type. Each grown
+  set (what a call adds, a global's, a closed fn's own) is grown when
+  first met and again whenever a set it read changes, until none does;
+  no round count bounds it. A set that reaches itself through what it
+  holds, once inside a key or a type, would hold a closure keyed by
+  itself, and is that closed-list error when first found;
 - a loop over a type's fields is unrolled; `if const` is decided;
 - effect placeholders are filled.
 
@@ -75,9 +80,10 @@ What changes from the generic IR:
 
 - How precise the flow that builds function-value sets must be, and
   what it costs on std. Being measured by a prototype.
-- Whether the fixed point between sets and instances always ends; a
-  generic function that makes a closure per level does not, and must
-  land in the closed error list.
+- Whether the fixed point between instances always ends; a generic
+  function that makes a closure per level does not, and must land in
+  the closed error list. (The sets' own fixed point ends: a set that
+  would grow without end holds itself, which is found when first met.)
 - Instances are whole-program. Which part of an editor request, if
   any, may need them (hover showing a layout or a cost does).
 - **Audit 4.** A `let`-bound lambda that calls itself (R01.8.1) is a

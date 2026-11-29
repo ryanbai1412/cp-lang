@@ -13,10 +13,12 @@ use std::collections::{BTreeSet, HashMap};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
+use sets::{Added, Frame, Gather, Grown, Read};
 
 mod canon;
 mod events;
 mod origins;
+mod sets;
 mod share;
 pub use canon::canonicalize;
 pub use events::add_events;
@@ -35,15 +37,20 @@ struct Link<'a> {
     index: HashMap<InstKey, usize>,
     structs: HashMap<CTy, Vec<CTy>>,
     sums: HashMap<CTy, Vec<CTy>>,
-    /// What each call adds to the set it passes (`SetTy::AddedAt`), per instance's values, and
-    /// each global's sets.
+    /// What each call adds to the set it passes (`SetTy::AddedAt`), per instance's values, each
+    /// global's sets and each closed fn's own; the grown sets that read each one; and those
+    /// whose sets they read have changed since they were grown.
     added: HashMap<Grown, Added>,
-    /// The round of the fixpoint the outermost `set` is growing, whether it grew, the added
-    /// sets it read, and how deep inside added sets the current read is.
-    round: usize,
-    grew: bool,
-    touched: Vec<Grown>,
-    depth: usize,
+    readers: HashMap<Grown, BTreeSet<Grown>>,
+    stale: std::collections::VecDeque<Grown>,
+    /// The sets being grown, innermost last; the reads being gathered for a callee's arguments;
+    /// how many reads into a key's or a type's sets, and into a callee's key, are open; and
+    /// whether a set was found to hold itself.
+    growing: Vec<Frame>,
+    gathering: Vec<Gather>,
+    nest: usize,
+    lookup: usize,
+    held_itself: bool,
     /// The lambdas whose named sets are being read, so one met inside itself keeps all.
     named_busy: std::collections::HashSet<FuncKey>,
     named: HashMap<FuncKey, BTreeSet<usize>>,
@@ -56,24 +63,15 @@ struct Link<'a> {
     /// The closures whose captures are being read, so one met inside itself is not entered.
     captures_busy: BTreeSet<InstKey>,
 }
-/// A set grown to a fixpoint: what call `c` adds under one instance's values, or a global's.
-#[derive(Clone, PartialEq, Eq, Hash)]
-enum Grown {
-    Added(AddedId, Vec<CTy>, Vec<CSet>),
-    Global(usize, usize),
-}
-
-/// A grown set: grown each round of a fixpoint, then kept.
-#[derive(Default)]
-struct Added {
-    round: usize,
-    done: bool,
-    set: BTreeSet<InstKey>,
-}
-
 struct Env<'e> {
     targs: &'e [CTy],
     sets: &'e [CSet],
+    /// A closed fn whose own sets are being grown: its set parameters are those grown sets.
+    own: Option<FnId>,
+    /// The grown sets each set argument, and the type arguments, were read from, for a callee's
+    /// sets read under its caller's: what a set built here holds of them, and how.
+    deps: &'e [Vec<(Grown, Read)>],
+    targ_deps: &'e [(Grown, Read)],
 }
 
 const LIMIT: usize = 400;
@@ -196,11 +194,6 @@ pub struct Roots {
     pub globals: Vec<GlobalId>,
 }
 
-/// Rounds a set may take to reach its fixpoint before linking gives up on it.
-const SETTLE: usize = 64;
-const UNSETTLED: &str =
-    "a closure's set does not settle: each round of growing it names it under a larger set";
-
 /// A closure in a signature takes its set from the calls that reach the fn.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     let (d, c, generic) = (v.items, v.checked, v.fns);
@@ -220,10 +213,13 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         structs: HashMap::new(),
         sums: HashMap::new(),
         added: HashMap::new(),
-        round: 0,
-        grew: false,
-        touched: Vec::new(),
-        depth: 0,
+        readers: HashMap::new(),
+        stale: std::collections::VecDeque::new(),
+        growing: Vec::new(),
+        gathering: Vec::new(),
+        nest: 0,
+        lookup: 0,
+        held_itself: false,
         named_busy: std::collections::HashSet::new(),
         named: HashMap::new(),
         errors: Vec::new(),
@@ -235,6 +231,9 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     let none = Env {
         targs: &[],
         sets: &[],
+        own: None,
+        deps: &[],
+        targ_deps: &[],
     };
     l.globals = (roots.globals.iter())
         .map(|g| l.ty(c.global_ty(*g), &none).unlent().clone())
@@ -257,29 +256,16 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     for func in closed {
         let FuncKey::Decl(f) = func else { continue };
         let fd = d.f(f);
-        let mut sets = vec![CSet::default(); fd.n_sets + fd.n_ret_sets];
-        for round in 0.. {
-            if round == SETTLE {
-                l.errors.push(Msg::internal(UNSETTLED.to_string()));
-                break;
-            }
-            let next: Vec<CSet> = (0..sets.len())
-                .map(|i| match l.adds(f, i) {
-                    Some(s) => l.set_of(
-                        &s,
-                        &Env {
-                            targs: &[],
-                            sets: &sets,
-                        },
-                    ),
-                    None => CSet::default(),
-                })
-                .collect();
-            if next == sets {
-                break;
-            }
-            sets = next;
-        }
+        let own = Env {
+            targs: &[],
+            sets: &[],
+            own: Some(f),
+            deps: &[],
+            targ_deps: &[],
+        };
+        let sets: Vec<CSet> = (0..fd.n_sets + fd.n_ret_sets)
+            .map(|i| l.set_of(&SetTy::Param(i), &own))
+            .collect();
         for k in sets.iter().flatten() {
             l.intern(k.clone());
         }
@@ -331,6 +317,9 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             let env = Env {
                 targs: &key.targs,
                 sets: &key.sets,
+                own: None,
+                deps: &[],
+                targ_deps: &[],
             };
             let mut inst = match item_value(d, &key) {
                 true => value_only(f),
@@ -359,6 +348,9 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         let env = Env {
             targs: &key.targs,
             sets: &key.sets,
+            own: None,
+            deps: &[],
+            targ_deps: &[],
         };
         let mut inst = match item_value(d, &key) {
             true => value_only(f),
@@ -436,6 +428,9 @@ impl Link<'_> {
                 let env = Env {
                     targs: &targs,
                     sets: &[],
+                    own: None,
+                    deps: &[],
+                    targ_deps: &[],
                 };
                 let holds = (fd.bounds.iter())
                     .all(|(i, b)| self.has_bound(&Ty::Param(*i), b.tr, &b.args, &env));
@@ -607,7 +602,10 @@ impl Link<'_> {
         match t {
             Ty::Range(lo, hi) => CTy::Range(*lo, *hi),
             Ty::RangeTo(d, m, lo, k) => CTy::RangeTo(Box::new(self.targ(d, env)), *m, *lo, *k),
-            Ty::Param(i) => env.targs.get(*i).cloned().unwrap_or(CTy::Error),
+            Ty::Param(i) => {
+                self.read_targs(env);
+                env.targs.get(*i).cloned().unwrap_or(CTy::Error)
+            }
             t => self.ty(t, env),
         }
     }
@@ -669,6 +667,9 @@ impl Link<'_> {
                             let env = Env {
                                 targs: &k.targs,
                                 sets: &k.sets,
+                                own: None,
+                                deps: &[],
+                                targ_deps: &[],
                             };
                             let cs: Vec<CTy> = (f.params[..f.n_captures].iter())
                                 .map(|(l, _)| self.ty(&f.locals[*l], &env))
@@ -681,10 +682,13 @@ impl Link<'_> {
                     cpl_next_ir::prog::lent_slot(t, &|s| self.parts(s), &|k| caps.get(k).cloned())
                 }
             },
-            Ty::Param(i) | Ty::AnyRange(i) => match env.targs.get(*i) {
-                Some(CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
-                t => t.cloned().unwrap_or(CTy::Error),
-            },
+            Ty::Param(i) | Ty::AnyRange(i) => {
+                self.read_targs(env);
+                match env.targs.get(*i) {
+                    Some(CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
+                    t => t.cloned().unwrap_or(CTy::Error),
+                }
+            }
             Ty::Dom(d) => CTy::Dom(d.clone()),
             Ty::Struct(d, ts, ss) => {
                 // A lend changes a struct only through a field that holds it: `Version<S>`
@@ -713,6 +717,9 @@ impl Link<'_> {
                     let inner = Env {
                         targs: &ts,
                         sets: &ss,
+                        own: None,
+                        deps: &[],
+                        targ_deps: &[],
                     };
                     let fs = fields.iter().map(|t| self.ty(t, &inner)).collect();
                     self.structs.insert(out.clone(), fs);
@@ -798,18 +805,23 @@ impl Link<'_> {
                 })
             }
             CloRef::Lambda(id, ts, ss) => {
+                let mark = self.reads_so_far();
                 let targs: Vec<CTy> = ts.iter().map(|t| self.targ(t, env)).collect();
                 // A lambda written in a branch of a bound test this instance does not take is
                 // never made, so no set holds it (R08.2.9).
                 let at = Env {
                     targs: &targs,
                     sets: &[],
+                    own: None,
+                    deps: &[],
+                    targ_deps: &[],
                 };
                 let guards = (self.generic.generic(&FuncKey::Lambda(*id)))
                     .map_or_else(Vec::new, |f| f.guards.clone());
                 if (guards.iter())
                     .any(|(t, tr, args, taken)| self.has_bound(t, *tr, args, &at) != *taken)
                 {
+                    self.held_nothing(mark);
                     return None;
                 }
                 // A lambda is one instance per value of the parameters its body names. A set
@@ -834,65 +846,6 @@ impl Link<'_> {
                     sets,
                 })
             }
-        }
-    }
-    /// The closures a set holds, made into no instances. A read inside a call's added sets
-    /// gives the sets grown so far; the outermost read grows them to their least fixpoint.
-    fn set_of(&mut self, s: &SetTy, env: &Env) -> CSet {
-        let mut out = BTreeSet::new();
-        if self.depth > 0 {
-            self.set_into(s, env, &mut out);
-            return out.into_iter().collect();
-        }
-        for _ in 0..SETTLE {
-            self.round += 1;
-            self.grew = false;
-            out.clear();
-            self.set_into(s, env, &mut out);
-            if !self.grew {
-                break;
-            }
-        }
-        if self.grew {
-            self.errors.push(Msg::internal(UNSETTLED.to_string()));
-        }
-        // Only those read in the last round are at the fixpoint: an earlier round's may be
-        // under sets that have grown since.
-        for at in std::mem::take(&mut self.touched) {
-            if let Some(a) = (self.added.get_mut(&at)).filter(|a| a.round == self.round) {
-                a.done = true;
-            }
-        }
-        out.into_iter().collect()
-    }
-    /// The closures a set holds, for this instance. Sorted, so the same set is the same type everywhere.
-    /// Only the outermost read makes instances: one inside an added set may be under sets that
-    /// have not grown to their fixpoint yet.
-    fn set(&mut self, s: &SetTy, env: &Env) -> CSet {
-        let v = self.set_of(s, env);
-        if self.depth == 0 {
-            for k in &v {
-                self.intern(k.clone());
-            }
-        }
-        v
-    }
-    /// The instance a call of `f` runs: for a trait's fn, the impl's fn the type picks.
-    fn callee_key(&mut self, f: &FnRef, env: &Env) -> Option<InstKey> {
-        match self.d.f(f.decl).owner {
-            Some(cpl_next_decls::decls::Owner::Trait(tr)) => {
-                let (st, args) = f.targs.split_first()?;
-                let method = self.d.f(f.decl).name.clone();
-                let mut k = self.trait_key(&tr, args, &method, st, env)?;
-                self.in_copy(&mut k, Some(f.decl), f.ctx);
-                let base = self.d.f(f.decl).n_sets;
-                let ret = (f.sets.iter().skip(base))
-                    .map(|s| self.set(s, env))
-                    .collect();
-                self.with_ret_sets(&mut k, ret);
-                Some(k)
-            }
-            _ => Some(self.fnref(f, env)),
         }
     }
     /// A trait's fn's context copy runs the picked fn's copy under the same values (R09.1.3).
@@ -922,84 +875,6 @@ impl Link<'_> {
         k.sets.resize(fd.n_sets, CSet::default());
         k.sets.extend(ret.into_iter().take(fd.n_ret_sets));
         k.sets.resize(fd.n_sets + fd.n_ret_sets, CSet::default());
-    }
-    /// A set a call adds to, or a global's: read from the round's sets grown so far when met
-    /// again inside itself or already read this round, else grown from what it holds.
-    fn grow(&mut self, at: Grown, env: &Env, out: &mut BTreeSet<InstKey>) {
-        match self.added.get(&at) {
-            Some(a) if a.done || a.round == self.round => return out.extend(a.set.iter().cloned()),
-            _ => {}
-        }
-        let round = self.round;
-        self.added.entry(at.clone()).or_default().round = round;
-        self.touched.push(at.clone());
-        let mut got = BTreeSet::new();
-        self.depth += 1;
-        match &at {
-            Grown::Added(c, ..) => self.added_by(*c, env, &mut got),
-            // A global is the top level's: what the program puts in it names no fn's parameters.
-            Grown::Global(g, k) => {
-                if let Some(s) = self.adds.global_set(GlobalId(*g), *k).cloned() {
-                    let top = Env {
-                        targs: &[],
-                        sets: &[],
-                    };
-                    self.set_into(&s, &top, &mut got);
-                }
-            }
-        }
-        self.depth -= 1;
-        // Replaced, not added to: a closure read under the last round's sets is a different
-        // key from the same closure under this round's.
-        if let Some(a) = self.added.get_mut(&at) {
-            self.grew |= a.set != got;
-            a.set = got;
-            out.extend(a.set.iter().cloned());
-        }
-    }
-    /// What the callee of call `c` adds to the set it is passed there, under `env`.
-    fn added_by(&mut self, c: AddedId, env: &Env, out: &mut BTreeSet<InstKey>) {
-        let Some((f, slot)) = self.adds.added_at(c).cloned() else {
-            return;
-        };
-        if let Some(k) = self.callee_key(&f, env) {
-            if let Some(decl) = k.func.decl() {
-                // A trait's result slot is the impl's, after the impl's own sets.
-                let base = self.d.f(f.decl).n_sets;
-                let slot = match decl != f.decl && slot >= base {
-                    true => self.d.f(decl).n_sets + slot - base,
-                    false => slot,
-                };
-                if let Some(s) = self.adds(decl, slot) {
-                    let inner = Env {
-                        targs: &k.targs,
-                        sets: &k.sets,
-                    };
-                    self.set_into(&s, &inner, out);
-                }
-            }
-        }
-    }
-    fn set_into(&mut self, s: &SetTy, env: &Env, out: &mut BTreeSet<InstKey>) {
-        match s {
-            SetTy::Param(i) => out.extend(env.sets.get(*i).cloned().unwrap_or_default()),
-            SetTy::Closed(ms) => {
-                for m in ms {
-                    match m {
-                        Member::Clo(c) => out.extend(self.clo(c, env)),
-                        Member::Sub(s) => self.set_into(s, env, out),
-                    }
-                }
-            }
-            SetTy::AddedAt(c) => self.grow(
-                Grown::Added(*c, env.targs.to_vec(), env.sets.to_vec()),
-                env,
-                out,
-            ),
-            SetTy::Global(g, k) => self.grow(Grown::Global(*g, *k), env, out),
-            SetTy::RetSlot(_) => {}
-            SetTy::Var(_) => {}
-        }
     }
     fn block(&mut self, b: &[Stmt<Ty>], env: &Env) -> Vec<Stmt<CTy>> {
         b.iter()
@@ -1156,6 +1031,9 @@ impl Link<'_> {
         let none = Env {
             targs: &[],
             sets: &[],
+            own: None,
+            deps: &[],
+            targ_deps: &[],
         };
         let binds = (c.binds.iter().zip(head))
             .map(|(b, h)| h.unwrap_or_else(|| self.targ(b, &none)))
@@ -1231,6 +1109,9 @@ impl Link<'_> {
                         let env = Env {
                             targs: &binds,
                             sets: &sets,
+                            own: None,
+                            deps: &[],
+                            targ_deps: &[],
                         };
                         default(im.trait_.args.iter().map(|t| self.ty(t, &env)).collect())
                     }

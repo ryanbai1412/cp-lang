@@ -4667,6 +4667,17 @@ def next_link_checker_reads(root: Path) -> list[str]:
     return out
 
 
+def next_iteration_caps(root: Path) -> list[str]:
+    """Each numeric `const` in cpl-next-link and cpl-next-own (review-25 item 2): a cap on a loop's
+    rounds or an instance count stands in for a fixpoint that ends by itself, and is wrong for
+    the program that needs one more."""
+    cap = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?const\s+\w+\s*:\s*(?:[ui](?:8|16|32|64|128|size))\s*=\s*[\d_]+\s*;")
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-link/src", "crates/cpl-next-own/src", tests=False):
+        out += [f"{_rel(root, p)}:{i}" for i, line in enumerate(_lines(p), 1) if cap.match(line)]
+    return out
+
+
 def _crate_deps(root: Path) -> dict[str, list[str]]:
     """Each workspace crate's normal `cpl-*` dependencies (not dev or build), by package name.
     `cargo metadata` resolves renames (`x = { package = "cpl-next-check" }`) and
@@ -5857,6 +5868,7 @@ COUNTERS = {
     "next_string_keyed_maps": ("new-pipeline tables keyed by a name's text after resolution, not an id (S4, Core)", next_string_keyed_maps, True),
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
+    "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core; target 0)", next_iteration_caps, True),
     "next_link_checker_reads": ("lines of the new pipeline's linker reading checker output, by the data: a `Checked` view call or a carrier of checker output (Core; target 0)", next_link_checker_reads, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
     "stress_hand_json": ("hand-built JSON in cpl-stress and cpl-wasm", stress_hand_json, True),
