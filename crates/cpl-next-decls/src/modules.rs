@@ -118,6 +118,25 @@ impl Query for StdParsed {
 #[derive(Clone, PartialEq, Eq)]
 pub struct StdModule(Arc<Parsed>);
 
+/// `std_read(module)`: std's module `module` read into its forms alone. The forms carry no
+/// body the declarations don't read, so an edit inside one gives an equal answer.
+pub struct StdRead;
+impl Query for StdRead {
+    type Key = String;
+    type Value = StdForms;
+    const NAME: &'static str = "std_read";
+    fn compute(db: &Db, name: &String) -> Result<StdForms, DbError> {
+        let StdModule(p) = db.get::<StdParsed>(name)?;
+        Ok(StdForms(Arc::new(crate::decls::read::read_module(
+            &p.module(),
+        ))))
+    }
+}
+
+/// One std module's forms, as `std_read` reads them.
+#[derive(Clone, PartialEq, Eq)]
+pub struct StdForms(pub Arc<crate::decls::read::ModuleRead>);
+
 impl Parsed {
     fn module(&self) -> Module {
         Module {
@@ -239,7 +258,14 @@ impl Std {
                 }
             }
         }
-        let decls = crate::decls::prepare(&modules.iter().map(|p| p.module()).collect::<Vec<_>>());
+        let reads: Vec<_> = (names.iter().zip(&modules))
+            .map(|(n, p)| match db.get::<StdRead>(n) {
+                Ok(StdForms(r)) => r,
+                Err(_) => Arc::new(crate::decls::read::read_module(&p.module())),
+            })
+            .collect();
+        let mods: Vec<Module> = modules.iter().map(|p| p.module()).collect();
+        let decls = crate::decls::read::prepare_read(&mods, &reads);
         let prelude_module = marked(Role::Prelude).map(|i| modules[i].text.name.clone());
         Std {
             modules,

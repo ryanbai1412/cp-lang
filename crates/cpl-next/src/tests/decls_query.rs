@@ -79,3 +79,45 @@ fn a_std_edit_parses_only_its_module() {
     db.get::<Declared>(&root).unwrap();
     assert_eq!(db.computed()[modules::StdParsed::NAME], texts.len() + 1);
 }
+
+/// Each std module's `std_read` answer, in `texts` order.
+fn std_reads(db: &Db, texts: &[(String, Arc<str>)]) -> Vec<modules::StdForms> {
+    (texts.iter())
+        .map(|(n, _)| db.get::<modules::StdRead>(n).unwrap())
+        .collect()
+}
+
+/// An edit inside one std fn's body reads that module again, to an equal answer, and no
+/// other: the forms hold no body the declarations don't read.
+#[test]
+fn a_std_body_edit_reads_one_module_to_an_equal_answer() {
+    let (db, root) = held(BASE);
+    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    db.get::<Declared>(&root).unwrap();
+    let before = std_reads(&db, &texts);
+    let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
+    let edited = text.replacen("    var a = a0\n", "    var a = a0 + 0\n", 1);
+    assert_ne!(edited, **text);
+    db.set::<Source>(modules::std_file(name), edited.into())
+        .unwrap();
+    db.get::<Declared>(&root).unwrap();
+    for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(std_reads(&db, &texts))) {
+        assert!(*a == b && (n == name || Arc::ptr_eq(&a.0, &b.0)), "{n}");
+    }
+    assert_eq!(db.computed()[modules::StdRead::NAME], texts.len() + 1);
+}
+
+/// A signature edit in one std module changes that module's `std_read` answer.
+#[test]
+fn a_std_signature_edit_changes_its_read() {
+    let (db, _) = held(BASE);
+    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let before = std_reads(&db, &texts);
+    let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
+    let edited = text.replacen("fn igcd(a0: Int, b0: Int)", "fn igcd(a0: Int, b0: I64)", 1);
+    assert_ne!(edited, **text);
+    db.set::<Source>(modules::std_file(name), edited.into())
+        .unwrap();
+    let i = texts.iter().position(|(n, _)| n == name).unwrap();
+    assert!(before[i] != std_reads(&db, &texts)[i]);
+}
