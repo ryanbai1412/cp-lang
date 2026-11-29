@@ -105,6 +105,8 @@ pub struct Db {
 }
 
 struct InputMarker<I>(std::marker::PhantomData<I>);
+/// The revision each removed input key was removed in.
+struct RemovedMarker<I>(std::marker::PhantomData<I>);
 
 type Answer<Q> = Result<<Q as Query>::Value, DbError>;
 
@@ -154,11 +156,21 @@ impl Db {
             .is_some()
         {
             st.revision += 1;
+            let rev = st.revision;
+            let gone = TypeId::of::<RemovedMarker<I>>();
+            let memo = Memo {
+                value: (),
+                deps: Vec::new(),
+                verified: rev,
+                changed: rev,
+            };
+            Self::table::<I::Key, ()>(&mut st, gone)?.insert(key.clone(), memo);
         }
         Ok(())
     }
 
-    /// Input `key`'s value, read by the query being computed.
+    /// Input `key`'s value, read by the query being computed. An absent key last changed when
+    /// it was removed, or never if it never held a value.
     pub fn input<I: Input>(&self, key: &I::Key) -> Result<Option<I::Value>, DbError> {
         let t = TypeId::of::<InputMarker<I>>();
         let mut st = self.lock();
@@ -167,8 +179,15 @@ impl Db {
         let k = key.clone();
         let dep: Dep = Arc::new(move |db: &Db| {
             let mut st = db.lock();
-            let table = Self::table::<I::Key, I::Value>(&mut st, TypeId::of::<InputMarker<I>>());
-            (table.ok().and_then(|t| t.get(&k))).map_or(u64::MAX, |m| m.changed)
+            match Self::table::<I::Key, I::Value>(&mut st, TypeId::of::<InputMarker<I>>()) {
+                Ok(t) if t.contains_key(&k) => t.get(&k).map_or(u64::MAX, |m| m.changed),
+                Ok(_) => match Self::table::<I::Key, ()>(&mut st, TypeId::of::<RemovedMarker<I>>())
+                {
+                    Ok(gone) => gone.get(&k).map_or(0, |m| m.changed),
+                    Err(_) => u64::MAX,
+                },
+                Err(_) => u64::MAX,
+            }
         });
         if let Some(f) = st.frame() {
             f.push(dep);
@@ -332,6 +351,25 @@ mod tests {
         db.remove::<Num>(&2).unwrap();
         assert_eq!(db.get::<Total>(&()), Ok(5));
         assert_eq!(db.computed().get(Total::NAME), Some(&2));
+    }
+
+    /// A key read as absent stays read until it is set: other inputs changing reruns nothing,
+    /// and setting it, or removing it once set, does.
+    #[test]
+    fn an_absent_input_read_is_fresh_until_it_is_set() {
+        let db = Db::default();
+        db.set::<Num>(1, 5).unwrap();
+        assert_eq!(db.get::<Total>(&()), Ok(5));
+        db.set::<Num>(3, 1).unwrap();
+        assert_eq!(db.get::<Total>(&()), Ok(5));
+        assert_eq!(db.computed().get(Total::NAME), Some(&1));
+        db.set::<Num>(2, 7).unwrap();
+        assert_eq!(db.get::<Total>(&()), Ok(12));
+        db.remove::<Num>(&2).unwrap();
+        assert_eq!(db.get::<Total>(&()), Ok(5));
+        db.set::<Num>(3, 2).unwrap();
+        assert_eq!(db.get::<Total>(&()), Ok(5));
+        assert_eq!(db.computed().get(Total::NAME), Some(&3));
     }
 
     /// An answer is recomputed only when what it read changed, and one whose new answer equals

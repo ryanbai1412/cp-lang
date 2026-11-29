@@ -920,6 +920,45 @@ mod tests {
     use super::*;
     use crate::items::Head;
 
+    /// Reads every input at a key nobody set: how many held a value.
+    struct ReadsUnset;
+    impl Query for ReadsUnset {
+        type Key = ();
+        type Value = usize;
+        const NAME: &'static str = "reads_unset";
+        fn compute(db: &Db, _: &()) -> Result<usize, DbError> {
+            let nowhere = FileId::new("nowhere.cp");
+            Ok([
+                db.input::<Source>(&nowhere)?.is_some(),
+                db.input::<cpl_next_db::items::Libraries>(&nowhere)?
+                    .is_some(),
+                db.input::<StdModules>(&())?.is_some(),
+                db.input::<StdKeysReversed>(&())?.is_some(),
+            ]
+            .into_iter()
+            .filter(|&b| b)
+            .count())
+        }
+    }
+
+    /// An input nobody set reads the same in every revision: setting other inputs reruns
+    /// nothing that read it, and setting it does.
+    #[test]
+    fn an_unset_input_is_stable_across_revisions() {
+        let db = Db::default();
+        assert_eq!(db.get::<ReadsUnset>(&()), Ok(0));
+        for i in 0..3 {
+            let f = FileId::new(&format!("other{i}.cp"));
+            db.set::<Source>(f, format!("fn f() -> Int: {i}\n").into())
+                .unwrap();
+            assert_eq!(db.get::<ReadsUnset>(&()), Ok(0));
+        }
+        assert_eq!(db.computed().get("reads_unset"), Some(&1));
+        db.set::<StdKeysReversed>((), true).unwrap();
+        assert_eq!(db.get::<ReadsUnset>(&()), Ok(1));
+        assert_eq!(db.computed().get("reads_unset"), Some(&2));
+    }
+
     fn parse_text(t: &str) -> FileItems {
         let (db, file) = (Db::default(), FileId::new(PROGRAM));
         db.set::<Source>(file.clone(), t.into()).unwrap();
