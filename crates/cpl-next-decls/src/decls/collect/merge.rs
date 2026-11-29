@@ -2,7 +2,7 @@
 //! number its group gave it, and every order is by place (decision 735), so the join is the same
 //! whatever groups were made and in what order they are given.
 use super::*;
-use crate::modules::{StdComponent, StdComponents, StdGroupDecls, StdKeysReversed};
+use crate::modules::{StdComponent, StdComponents, StdGroupDecls, StdKeysSalt};
 use cpl_next_db::db::{Db, DbError, Shared};
 use std::hash::Hash;
 
@@ -49,7 +49,7 @@ pub(crate) fn prepare_group(db: &Db, c: usize) -> Result<Prepared, DbError> {
     let std = StdStart {
         reads: &reads,
         records: &records,
-        reversed: db.input::<StdKeysReversed>(&())? == Some(true),
+        salt: db.input::<StdKeysSalt>(&())?.unwrap_or(0),
     };
     let under = under(&groups, c);
     let base = match under.is_empty() {
@@ -86,7 +86,7 @@ pub(crate) fn prepare_by_groups(db: &Db) -> Result<Prepared, DbError> {
     let std = StdStart {
         reads: &reads,
         records: &records,
-        reversed: db.input::<StdKeysReversed>(&())? == Some(true),
+        salt: db.input::<StdKeysSalt>(&())?.unwrap_or(0),
     };
     let whole = merged(db, &groups, &(0..groups.len()).collect::<Vec<_>>())?;
     let none = vec![false; mods.len()];

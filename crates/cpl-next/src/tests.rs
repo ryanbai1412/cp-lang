@@ -1879,7 +1879,7 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
 fn ids_numbered_in_reverse_change_no_output() {
     let renumbered = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
-        db.set::<modules::StdKeysReversed>((), true).unwrap();
+        db.set::<modules::StdKeysSalt>((), 1).unwrap();
         shown(crate::compile(
             &db,
             &root,

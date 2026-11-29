@@ -51,7 +51,7 @@ pub fn prepare_read(
     reads: &[Arc<ModuleRead>],
     records: &[Arc<crate::records::Written>],
 ) -> Prepared {
-    prepare_std(mods, reads, records, false)
+    prepare_std(mods, reads, records, 0)
 }
 
 fn records(mods: &[crate::modules::Module]) -> Vec<Arc<crate::records::Written>> {
@@ -68,22 +68,22 @@ fn reads(mods: &[crate::modules::Module]) -> Vec<Arc<ModuleRead>> {
 }
 
 /// Std's declarations as [`prepare`] makes them, but with every fn, struct, trait, const and
-/// context number counted from the other end, its module's place and its place in it alike: a
-/// test that ids' numbers order nothing (contracts/02-declarations.md, "Ids").
+/// context number hashed with another salt and std's names interned in reverse: a test that
+/// ids' numbers order nothing (contracts/02-declarations.md, "Ids").
 pub fn prepare_renumbered(mods: &[crate::modules::Module]) -> Prepared {
-    prepare_std(mods, &reads(mods), &records(mods), true)
+    prepare_std(mods, &reads(mods), &records(mods), 1)
 }
 
 fn prepare_std(
     mods: &[crate::modules::Module],
     reads: &[Arc<ModuleRead>],
     records: &[Arc<crate::records::Written>],
-    reversed: bool,
+    salt: u64,
 ) -> Prepared {
     let std = StdStart {
         reads,
         records,
-        reversed,
+        salt,
     };
     let all = vec![true; mods.len()];
     let (mut std, _) = layer(
@@ -126,11 +126,12 @@ pub fn collect(
     d
 }
 
-/// What std's own layer starts from: each module read alone, and whether its ids count down.
+/// What std's own layer starts from: each module read alone, and the salt its ids are hashed
+/// with (0 but in the renumbering test).
 struct StdStart<'a> {
     reads: &'a [Arc<ModuleRead>],
     records: &'a [Arc<crate::records::Written>],
-    reversed: bool,
+    salt: u64,
 }
 
 /// What a layer builds: the program over std, or std's modules, with the derives it makes.
@@ -193,7 +194,7 @@ fn layer(
         Kind::Program => (true, Derives::Every),
         Kind::Std(derives) => (false, derives),
     };
-    let reversed = std.is_some_and(|s| s.reversed);
+    let salt = std.map_or(0, |s| s.salt);
     let built: Vec<crate::modules::Module> = (mods.iter().zip(building))
         .filter(|(_, b)| **b)
         .map(|(m, _)| m.clone())
@@ -201,20 +202,20 @@ fn layer(
     let mut d = match base {
         Some(b) => b.d.clone(),
         None => Decls {
-            fns: Keyed::counted(reversed as u64),
-            structs: Keyed::counted(reversed as u64),
-            traits: Keyed::counted(reversed as u64),
-            consts: Keyed::counted(reversed as u64),
-            contexts: Keyed::counted(reversed as u64),
-            impls: Keyed::counted(reversed as u64),
-            aliases: Keyed::counted(reversed as u64),
+            fns: Keyed::counted(salt),
+            structs: Keyed::counted(salt),
+            traits: Keyed::counted(salt),
+            consts: Keyed::counted(salt),
+            contexts: Keyed::counted(salt),
+            impls: Keyed::counted(salt),
+            aliases: Keyed::counted(salt),
             ..Decls::default()
         },
     };
     if base.is_none() {
         // Renumbered, std's names are interned in another order first: ids order nothing.
         for r in (std.iter())
-            .filter(|s| s.reversed)
+            .filter(|s| s.salt != 0)
             .flat_map(|s| s.reads.iter().rev())
         {
             r.join_names(&mut d.syms);

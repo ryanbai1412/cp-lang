@@ -432,12 +432,12 @@ fn components(edges: &[Vec<usize>]) -> Vec<StdComponent> {
     out
 }
 
-/// Whether `std_decls` counts std's ids from the other end (`prepare_renumbered`), so a test
-/// can show no output depends on an id's number.
-pub struct StdKeysReversed;
-impl Input for StdKeysReversed {
+/// The salt std's ids are hashed with (`prepare_renumbered`), unset for 0, so a test can show no
+/// output depends on an id's number.
+pub struct StdKeysSalt;
+impl Input for StdKeysSalt {
     type Key = ();
-    type Value = bool;
+    type Value = u64;
 }
 
 /// Sets `db`'s std to `texts`, by module name, the core first.
@@ -1073,7 +1073,7 @@ mod tests {
                 db.input::<cpl_next_db::items::Libraries>(&nowhere)?
                     .is_some(),
                 db.input::<StdModules>(&())?.is_some(),
-                db.input::<StdKeysReversed>(&())?.is_some(),
+                db.input::<StdKeysSalt>(&())?.is_some(),
             ]
             .into_iter()
             .filter(|&b| b)
@@ -1094,7 +1094,7 @@ mod tests {
             assert_eq!(db.get::<ReadsUnset>(&()), Ok(0));
         }
         assert_eq!(db.computed().get("reads_unset"), Some(&1));
-        db.set::<StdKeysReversed>((), true).unwrap();
+        db.set::<StdKeysSalt>((), 1).unwrap();
         assert_eq!(db.get::<ReadsUnset>(&()), Ok(1));
         assert_eq!(db.computed().get("reads_unset"), Some(&2));
     }
