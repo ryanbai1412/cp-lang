@@ -403,15 +403,23 @@ impl<'a> Cx<'a> {
         let Some((root, keys)) = self.hoist_indices(&ix, out) else {
             return;
         };
+        let sym = self.b.syms.of(self.syms, &n);
+        let item = self.b.item.clone();
+        let top = (self.top_keys.iter()).position(|(i, s)| *i == item && Some(*s) == sym);
         self.through_cell(
             root,
             keys,
             at,
             out,
             Box::new(move |this, cell, body| {
-                let TK::Var(VarRef::Local(id) | VarRef::Global(id)) = cell.kind else {
+                let TK::Var(v) = cell.kind else {
                     return;
                 };
+                // At top level `p` is a top value (R02.10.3): its global is the cell's.
+                if let (Some(i), VarRef::Global(g)) = (top, v) {
+                    this.top_slots[i] = g;
+                }
+                let (VarRef::Local(id) | VarRef::Global(id)) = v;
                 this.scope().insert(n, id);
                 inside(this, body);
             }),
