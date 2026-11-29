@@ -1,0 +1,1511 @@
+core-01/free-form-two-traits-ambiguous.cp	pass	
+core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp	pass	
+core-06/a-documented-decorator-is-accepted.cp	pass	
+core-06/a-label-never-fills-a-skipped-position.cp	pass	
+core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp	pass	
+core-06/a-new-passing-on-fn-fields-through-a-bound-links-in-time.cp	pass	
+core-06/a-program-marks-its-own-derive.cp	pass	
+core-06/a-second-fn-for-one-operator.cp	pass	
+core-06/a-second-operator-for-one-method-is-refused.cp	pass	
+core-06/alt-main-is-removed.cp	pass	
+core-06/alt-program-agrees.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/alt-program-finds-difference.cp	refused	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/an-unknown-decorator-is-rejected.cp	pass	
+core-06/block-local-generator-keeps-its-captures.cp	refused	check: program:6:5: slice: a nested fn with a `yields` or `lends` result
+core-06/block-local-generator-runs-as-far-as-pulled.cp	refused	check: program:7:5: slice: a nested fn with a `yields` or `lends` result
+core-06/bound-method-as-sort-key.cp	wrong-reject	check: program:9:28: E0203: `key` is a method: call it with `()`
+core-06/brute-fn-is-removed.cp	pass	
+core-06/brute-main-is-removed.cp	pass	
+core-06/capture-uninitialized-at-call.cp	pass	
+core-06/captured-fn-param-holds-each-callers-closure.cp	pass	
+core-06/captured-moved-after-last-use.cp	pass	
+core-06/check-accepts-valid-output.cp	refused	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/check-assert-rejects-wrong-output.cp	refused	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/check-bool-false-rejects.cp	refused	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/check-fn-moves-checked.cp	refused	decls: program:5:1: slice: decorator `@check`
+core-06/check-fn-takes-no-parameters.cp	refused	decls: program:5:1: slice: decorator `@check`
+core-06/check-multitest-reads-own-shape.cp	refused	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/check-read-output-type-argument.cp	refused	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/checker-is-removed.cp	pass	
+core-06/closure-captures-a-generic-operator-param.cp	wrong-reject	check: program:8:60: E0606: `A` does not implement `FromOp`
+core-06/closure-mutates-iterated-var.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `xs` is lent to `each` for the whole loop, and the loop body writes it
+core-06/closure-reads-capture-at-call.cp	pass	
+core-06/closures-share-captures-across-calls-and-nesting.cp	pass	
+core-06/code-after-a-sometimes-leaving-statement-runs.cp	pass	
+core-06/dijkstra-from-unpacks-tuple-vertex.cp	wrong-reject	check: program:8:45: E0806: the type of `v` is not known here; write `(v: T) => ...`
+core-06/droppable-unused-silent.cp	refused	decls: program:3:1: slice: decorator `@droppable`
+core-06/droppable.cp	refused	decls: program:3:1: slice: decorator `@droppable`
+core-06/fed-loop-closure-writes-the-caller-var.cp	pass	
+core-06/fed-loop-fn-value-writes-the-walked-global.cp	pass	
+core-06/fn-captures-earlier-top-level-let.cp	pass	
+core-06/fn-forms.cp	pass	
+core-06/fn-hoists.cp	pass	
+core-06/fn-param-needs-type.cp	pass	
+core-06/fn-type-arity-mismatch.cp	pass	
+core-06/fn-value-fills-defaulted-trailing.cp	pass	
+core-06/fn-value-fills-defaults.cp	pass	
+core-06/fn-value-fills-named-only-default.cp	pass	
+core-06/fn-value-fills-two-defaults.cp	pass	
+core-06/fn-value-required-trailing-mismatch.cp	pass	
+core-06/fn-value-yes-in-map.cp	pass	
+core-06/for-clauses-run-as-nested-fors.cp	refused	check: program:9:1: slice: `for` takes `name in lo..hi`
+core-06/for-filter-over-any-seq.cp	refused	check: program:10:1: slice: `for` takes `name in lo..hi`
+core-06/free-fn-called-as-method.cp	pass	
+core-06/function-types.cp	pass	
+core-06/gen-array-over-domain.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-calls-the-types-own-gen.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-declared-domain-and-enum-draw-a-position.cp	pass	
+core-06/gen-domain-record-tuple.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-graph-simple-connected.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-int-in-range.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-of-a-type-param-draws-what-it-binds.cp	pass	
+core-06/gen-own-impl-beats-the-domain-one.cp	pass	
+core-06/gen-perm.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-range-element-in-type-arg.cp	pass	
+core-06/gen-range-value-draws-a-position.cp	pass	
+core-06/gen-rooted-old-shape-fixes.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+core-06/gen-rooted-old-shape-names-variant.cp	pass	
+core-06/gen-rooted-shape.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-rooted-star.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-str-of-alphabet.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-struct-own-impl.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-takes-its-type-from-where-it-goes.cp	pass	
+core-06/gen-tuple-and-array-draw-each-element.cp	pass	
+core-06/gen-type-param-draws-what-it-was-written-as.cp	refused	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-with-no-type-to-take-is-an-error.cp	pass	
+core-06/generator-body-labels-else.cp	pass	
+core-06/generator-closure-writes-its-local-across-yields.cp	pass	
+core-06/generator-in-nested-for-streams.cp	refused	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/generator-lend-ends-at-last-use.cp	pass	
+core-06/generator-lockstep-via-list.cp	pass	
+core-06/generator-no-zip.cp	pass	
+core-06/generator-steering-prune.cp	pass	
+core-06/generator-steering-skips-subtree.cp	wrong-reject	check: program:13:9: E0405: field `Step.pruned` is fixed (not `var`) and cannot be assigned
+core-06/generator-value-is-recipe.cp	pass	
+core-06/generator-with-a-match-body.cp	refused	check: program:11:5: slice: a nested fn with a `yields` or `lends` result
+core-06/generic-call-arguments-run-once.cp	pass	
+core-06/generic-fn-as-a-value.cp	pass	
+core-06/generic-fn-as-key.cp	pass	
+core-06/generic-free-method.cp	pass	
+core-06/get-fn-never-takes-a-plain-call.cp	wrong-reject	check: program:12:10: E0302: expected `Tuple2<_, _>`, found `List<Int>`
+core-06/get-no-parens.cp	pass	
+core-06/getter-called-with-parens.cp	pass	
+core-06/interactor-rejects-a-wrong-answer.cp	pass	
+core-06/interactor-send-recv.cp	pass	
+core-06/interactor-without-parameters-reads-the-hidden-test.cp	pass	
+core-06/lambda-annotated-params.cp	pass	
+core-06/lambda-arity-past-tuple.cp	pass	
+core-06/lambda-nested-tuple-param.cp	pass	
+core-06/lambda-pair-params-destructure.cp	pass	
+core-06/lambda-unpacks-record-and-product.cp	pass	
+core-06/lambda-unpacks-tuple-vertex.cp	wrong-reject	check: program:9:18: E0806: the type of `v` is not known here; write `(v: T) => ...`
+core-06/lambda-unpacks-tuple.cp	pass	
+core-06/laws-sample-leaves-a-run-unchanged.cp	pass	
+core-06/lint-declared-twice.cp	pass	
+core-06/lint-from-does-not-parse.cp	pass	
+core-06/lint-hole-from-does-not-use.cp	pass	
+core-06/lint-needs-from-and-to.cp	pass	
+core-06/lint-not-on-a-fn.cp	pass	
+core-06/lint-to-does-not-call-the-fn.cp	pass	
+core-06/lint-to-does-not-parse.cp	pass	
+core-06/lint-to-drops-a-hole.cp	pass	
+core-06/lint-when-not-a-bound.cp	pass	
+core-06/list-has-no-indices.cp	pass	
+core-06/memo-array-jagged.cp	pass	
+core-06/memo-array-unbounded.cp	wrong-error	wanted E0311 on line 4, got: check: program:3:1: E0311: `Int` does not implement `Finite`
+core-06/memo-map.cp	pass	
+core-06/min-max-as-fn-value.cp	wrong-reject	check: program:7:14: E0302: this function does not fit `(Int, Int) -> Int`
+core-06/multitest-above-a-const.cp	pass	
+core-06/multitest-fn-as-predicate.cp	pass	
+core-06/multitest-shared-above.cp	pass	
+core-06/multitest-shared-map-per-case-array.cp	wrong-reject	check: program:12:22: E0301: a `0..n` indexes a `[0..n]` array: index it with a `0..n`
+core-06/mut-param-marked-at-call.cp	pass	
+core-06/mut-param-missing-marker.cp	pass	
+core-06/mut-param-of-let.cp	pass	
+core-06/named-and-default-args.cp	pass	
+core-06/named-only-not-positional.cp	pass	
+core-06/nested-generator-walks-restart.cp	pass	
+core-06/no-mut-fn-marker.cp	pass	
+core-06/no-overload-by-type.cp	pass	
+core-06/operator-is-fn.cp	wrong-reject	check: program:7:9: E0606: `Frac` does not implement `Add`
+core-06/operator-on-a-fn-for-a-trait-operator.cp	pass	
+core-06/overloaded-fn-value-needs-a-fn-type.cp	pass	
+core-06/overloaded-fn-value-takes-the-wanted-count.cp	pass	
+core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	pass	
+core-06/overloads-by-label-set-labels-fitting-none-are-an-error.cp	pass	
+core-06/overloads-by-label-set-one-label-set-twice-clashes.cp	pass	
+core-06/overloads-by-label-set-pick-the-fitting-fn.cp	pass	
+core-06/overloads-by-positional-count-take-both-spellings.cp	pass	
+core-06/overloads-by-positional-count-that-meet-clash.cp	pass	
+core-06/overloads-of-a-name-in-one-program-clash-by-count.cp	pass	
+core-06/overloads-of-a-struct-new-that-meet-clash.cp	pass	
+core-06/pattern-params.cp	wrong-reject	check: program:3:35: E0201: no `a` in scope
+core-06/program-fn-shadows-each-std-form-of-its-name.cp	pass	
+core-06/rb1-q06-closure-mutates-capture.cp	pass	
+core-06/rb1-q41-generator-sum.cp	refused	check: program:4:5: slice: `for` takes `name in lo..hi`
+core-06/reject-guards-a-library-default.cp	pass	
+core-06/reject-inherited-by-a-generic-fn.cp	pass	
+core-06/reject-inherited-decided-per-call.cp	pass	
+core-06/reject-inherited-through-two-generic-fns.cp	pass	
+core-06/reject-needs-a-default.cp	pass	
+core-06/reject-when-names-type-parameters.cp	pass	
+core-06/returned-closure-cannot-capture-a-list-parameter.cp	pass	
+core-06/returned-closure-copies-a-local-closure.cp	pass	
+core-06/returned-closure-copies-an-int-parameter.cp	pass	
+core-06/shared-let-is-not-per-case-state.cp	pass	
+core-06/shared-state-above-multitest-carries-over.cp	pass	
+core-06/shared-var-carries-across-cases.cp	pass	
+core-06/sibling-closures-reassign-and-read-a-captured-var.cp	pass	
+core-06/statement-if-arms-need-not-agree.cp	pass	
+core-06/statement-match-arms-need-not-agree.cp	pass	
+core-06/test-method-is-no-test.cp	pass	
+core-06/test-reads-below-multitest-on-empty-input.cp	pass	
+core-06/test-runs-a-var-line.cp	pass	
+core-06/test-runs-on-empty-input.cp	pass	
+core-06/test-runs-the-declarations-first.cp	pass	
+core-06/test-sees-a-let-below-multitest.cp	pass	
+core-06/tool-roles-leave-item.cp	refused	decls: program:3:1: slice: decorator `@gen`
+core-06/tuple-field-shorthand-is-a-fn.cp	wrong-reject	check: program:4:32: E0203: `Tuple2<Int, Int>` has no member `0`
+core-06/two-closures-share-var.cp	pass	
+core-06/unknown-arg-name.cp	pass	
+core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	pass	
+core-06/value-if-joins-different-closures.cp	pass	
+core-06/var-lambda-no-recursion.cp	wrong-error	wanted E0406 on line 3, got: check: program:3:47: E0201: no `f` in scope
+core-06/variadic-named-args-make-record.cp	wrong-reject	check: program:5:9: E0310: no `fn pack` takes `n:` and `s:`
+core-06/yield-from-a-recursive-generator.cp	pass	
+core-06/yield-from-a-seq.cp	pass	
+core-06/yield-from-break-in-the-consumer.cp	pass	
+core-06/yield-from-delegates-to-a-generator.cp	pass	
+core-06/yields-fn-loop-list-and-break.cp	pass	
+core-07/rev-traits-come-from-std-impls.cp	pass	
+core-08/a-bound-test-else-branch-sees-no-bound.cp	pass	
+core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp	pass	
+core-08/a-closure-wrapped-twice-is-two-instances.cp	pass	
+core-08/a-fn-item-passes-for-its-own-type-of.cp	pass	
+core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp	pass	
+core-08/a-generic-named-with-its-arguments-is-a-fn-value.cp	refused	check: program:10:10: slice: a type with type arguments used as a value
+core-08/a-param-that-ends-a-range-reads-as-its-value.cp	pass	
+core-08/a-range-type-impl-reads-each-list-item.cp	pass	
+core-08/a-range-type-is-not-a-value-argument.cp	pass	
+core-08/a-signature-value-argument-is-a-constant.cp	pass	
+core-08/a-std-struct-answers-its-static-trait-fns.cp	pass	
+core-08/a-tuple-meets-no-constant-trait.cp	pass	
+core-08/a-type-is-not-a-value-argument.cp	pass	
+core-08/a-type-name-answers-its-static-trait-fns.cp	pass	
+core-08/a-value-argument-is-a-constant.cp	pass	
+core-08/a-value-parameter-takes-its-ints-getters.cp	pass	
+core-08/a-variant-named-like-a-trait-does-not-hide-it.cp	pass	
+core-08/alias-bound-names-its-traits-assoc-type.cp	pass	
+core-08/alias-where-binds-its-parameter-from-the-arc.cp	pass	
+core-08/ambiguous-method.cp	pass	
+core-08/an-alias-answers-its-types-static-fns.cp	pass	
+core-08/an-omitted-default-takes-int-for-its-open-param.cp	pass	
+core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	pass	
+core-08/assoc-bound-met-through-a-supertrait-bound.cp	pass	
+core-08/assoc-default-bound-met-through-its-default.cp	pass	
+core-08/assoc-default-names-trait-param.cp	pass	
+core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	pass	
+core-08/assoc-projects-through-a-domain-blanket-impl.cp	pass	
+core-08/assoc-type-bound-and-alias-where.cp	pass	
+core-08/associated-type-default-and-override.cp	pass	
+core-08/associated-type.cp	pass	
+core-08/bare-op-at-a-bound-takes-the-monoid-impl.cp	pass	
+core-08/bare-op-at-a-generic-bound-waits-for-its-arg.cp	pass	
+core-08/bare-op-binds-its-monoid-after-later-args.cp	pass	
+core-08/bare-op-takes-any-from-op-struct-impl.cp	wrong-reject	check: program:6:40: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	pass	
+core-08/bare-operator-at-a-bound-only-a-from-op-struct-has-is-its-call.cp	pass	
+core-08/bare-operator-meets-a-fn-type-impl.cp	pass	
+core-08/blanket-impl-bound-unmet-by-its-argument.cp	pass	
+core-08/blanket-impl-cycle-with-no-base-impl.cp	pass	
+core-08/blanket-impl.cp	pass	
+core-08/bodyless-domain-impl-takes-the-trait-default.cp	pass	
+core-08/bound-element-pattern-binds-its-param.cp	pass	
+core-08/bound-only-params-bind-from-the-impl.cp	pass	
+core-08/bound-test-branch-lambda-needs-no-impl.cp	pass	
+core-08/bound-test-names-no-trait.cp	wrong-output	missing ["no trait named `Selectve`"]
+core-08/bound-test-narrows-operators.cp	pass	
+core-08/bound-test-takes-trait-args.cp	pass	
+core-08/bound-trait-method-yields-the-impl-types.cp	pass	
+core-08/bound-unmet.cp	pass	
+core-08/bounds-three-ways.cp	pass	
+core-08/call-gen-alias.cp	pass	
+core-08/chained-bounds-bind-struct-params.cp	pass	
+core-08/concrete-self-beats-bounded-generic.cp	masked	decls: slice: methods of one name in one module (`look`)
+core-08/conditional-on-bound.cp	pass	
+core-08/const-param-arithmetic.cp	pass	
+core-08/const-param.cp	pass	
+core-08/ctor-bound-binds-a-later-named-arg.cp	wrong-reject	check: program:8:24: E0606: `F.zero` needs a bound on `F` that gives `zero`, and `F` has none (R08.2.2)
+core-08/default-arg-binds-generic-before-bounds.cp	pass	
+core-08/default-method-override-once.cp	pass	
+core-08/defaulted-op-param-folds-by-its-impl.cp	wrong-reject	check: program:23:20: E0606: `?Int` does not implement `Bounded`
+core-08/derive-needs-fields.cp	pass	
+core-08/derived-bounds-follow-field-impls.cp	pass	
+core-08/derived-impl-meets-its-supertrait-bounds.cp	pass	
+core-08/derived-structural.cp	pass	
+core-08/domain-kind-param.cp	pass	
+core-08/duplicate-impl.cp	pass	
+core-08/explicit-conversion.cp	pass	
+core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	pass	
+core-08/extension-concrete-receiver-beats-generic-one.cp	wrong-reject	check: program:9:40: E0203: `Range<V>` has no member `first_true`
+core-08/extension-hidden-by-trait-default.cp	wrong-error	wanted E0701 on line 7, got: check: program:8:14: E0701: `(0..3).sum` never calls the `fn sum` that takes it: `Range.sum` is the type's own member, and members are found before extension fns
+core-08/f64-operators-are-trait-impls.cp	pass	
+core-08/false-law-no-ub.cp	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `FromOp`
+core-08/field-trait-struct-opt-in.cp	pass	
+core-08/field-trait.cp	pass	
+core-08/fields-a-programs-own-fn-wins.cp	pass	
+core-08/fields-builds-a-struct-field-by-field.cp	pass	
+core-08/fields-of-a-type-parameter-checks-each-instance.cp	pass	
+core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	pass	
+core-08/fields-of-a-type-parameter-says-a-fields-error-at-the-call.cp	pass	
+core-08/fields-of-a-type-parameter-that-grows-is-e0319.cp	pass	
+core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	pass	
+core-08/fields-of-an-int-is-an-error.cp	pass	
+core-08/fields-over-an-enum-walks-its-variants-payload.cp	pass	
+core-08/fields-walk-has-no-break.cp	pass	
+core-08/fields-walks-a-tuples-items-at-their-own-types.cp	pass	
+core-08/fields-walks-two-values-in-step.cp	pass	
+core-08/fn-called-as-a-method-of-its-own-type.cp	wrong-reject	check: program:6:43: E0203: `List<Int>` has no member `first_gt`
+core-08/fn-item-type-takes-its-own-impl.cp	pass	
+core-08/fn-items-still-coerce-to-their-fn-type.cp	pass	
+core-08/fn-type-impl-has-trait-default-methods.cp	wrong-reject	check: program:7:35: E0606: `T` has no `impl Ord`, which `>` needs (R08.1.5)
+core-08/fn-value-that-cannot-default-is-an-error.cp	refused	check: program:6:22: slice: an operator on `Str` (its operator trait)
+core-08/generic-body-cannot-assume-an-associated-type.cp	pass	
+core-08/generic-bound-allows-op.cp	pass	
+core-08/generic-checked-at-definition.cp	pass	
+core-08/generic-domain-position-step.cp	pass	
+core-08/generic-for-walks-a-domain-value.cp	pass	
+core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	pass	
+core-08/generic-method-call.cp	pass	
+core-08/generic-non-domain-add-needs-bound.cp	pass	
+core-08/generic-operator-impl-result-binds-its-params.cp	pass	
+core-08/generic-over-seq-capability.cp	pass	
+core-08/getter-impl-on-builtin-type.cp	pass	
+core-08/getter-trait-param-from-record-field.cp	pass	
+core-08/getter-trait-param-through-seq-element.cp	pass	
+core-08/getter-trait-struct-opt-in.cp	pass	
+core-08/growth-through-a-trait-fn-is-an-error.cp	pass	
+core-08/has-bound-generic-impl.cp	pass	
+core-08/if-bound-builtin-impl.cp	pass	
+core-08/if-bound-domain.cp	wrong-reject	check: program:15:9: E0606: `K` does not implement `Hash`
+core-08/if-bound-field-trait-record.cp	pass	
+core-08/if-bound-record-by-shape.cp	pass	
+core-08/if-bound-seq-trait-in-generic.cp	pass	
+core-08/if-bound-struct-needs-impl.cp	pass	
+core-08/if-const.cp	refused	check: program:4:1: slice: statement `if const`
+core-08/impl-blanket-extra-member.cp	pass	
+core-08/impl-choice-must-meet-the-associated-type-bound.cp	pass	
+core-08/impl-chooses-an-associated-type-per-kind.cp	pass	
+core-08/impl-choosing-an-assoc-type-writes-its-default-fns.cp	pass	
+core-08/impl-domain-d-beside-f64.cp	pass	
+core-08/impl-fn-params-take-the-traits-types.cp	pass	
+core-08/impl-for-a-row-record.cp	pass	
+core-08/impl-for-a-table-binds-its-params.cp	wrong-reject	check: program:15:5: E0606: `impl Nx` chooses a type for `Arc` with no `impl Tg` (R08.1.1)
+core-08/impl-for-every-domain-beside-int.cp	pass	
+core-08/impl-helper-moved-to-the-type-passes.cp	pass	
+core-08/impl-leaves-out-a-required-member.cp	pass	
+core-08/impl-member-misspelled.cp	pass	
+core-08/impl-missing-an-associated-type.cp	pass	
+core-08/impl-op-trait-beside-variant.cp	pass	
+core-08/impl-plus-shorthand.cp	wrong-reject	check: program:10:15: E0203: `S` has no member `b`
+core-08/impl-shapes-for-a-graph.cp	pass	
+core-08/impls-choosing-two-types-for-one-type.cp	pass	
+core-08/impls-whose-trait-args-meet-at-one-type-clash.cp	pass	
+core-08/impls-whose-trait-args-never-meet-are-two.cp	pass	
+core-08/imported-fns-of-equal-specificity-ambiguous.cp	pass	
+core-08/importer-of-a-hidden-fn-calls-the-member-release.cp	pass	
+core-08/importer-of-a-hidden-fn-calls-the-member.cp	pass	
+core-08/indexed-bound-types-the-body.cp	pass	
+core-08/infer-domain-from-bounds.cp	masked	decls: slice: a bound that is not a named trait
+core-08/inherent-before-trait.cp	pass	
+core-08/inherent-methods.cp	pass	
+core-08/inherent-on-builtin-type.cp	pass	
+core-08/inherent-outside-module.cp	pass	
+core-08/lambda-to-type-param-beside-a-seq-stays-a-fn.cp	pass	
+core-08/later-concrete-overload-beats-earlier-generic.cp	masked	decls: slice: methods of one name in one module (`tot`)
+core-08/law-calls-trait-method.cp	pass	
+core-08/law-declared.cp	pass	
+core-08/law-must-be-bool.cp	pass	
+core-08/law-unbounded-eq-is-refused.cp	pass	
+core-08/laws-are-a-derived-member.cp	wrong-reject	check: program:11:10: E0203: `M` has no member `laws`
+core-08/laws-hold.cp	wrong-reject	check: program:3:11: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+core-08/laws-not-assumed.cp	pass	
+core-08/lazy-method-sig.cp	pass	
+core-08/list-bsearch-never-picks-range-bsearch.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
+core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	pass	
+core-08/match-stored-shape-only.cp	pass	
+core-08/member-hides-extension-fn.cp	pass	
+core-08/member-hides-the-modules-own-fn.cp	pass	
+core-08/method-bound-binds-the-struct-param.cp	pass	
+core-08/method-bound-met.cp	pass	
+core-08/method-generic-bound-unmet.cp	pass	
+core-08/method-impl-bound-unmet.cp	pass	
+core-08/method-returning-a-deeper-instance.cp	wrong-reject	check: program:11:27: E0606: `S` does not implement `Domain`
+core-08/method-where-bound-unmet.cp	pass	
+core-08/monomorphized.cp	pass	
+core-08/named-struct-takes-no-default-without-an-impl.cp	pass	
+core-08/no-dyn.cp	wrong-error	wanted E0501 on line 3, got: syntax: program:3:13: E0103: expected `)` to close the parameters, found a name
+core-08/no-higher-kinded.cp	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0103: expected `>` to close the generic parameters, found `<`
+core-08/no-implicit-conversion.cp	pass	
+core-08/no-inheritance.cp	wrong-error	wanted E0501 on line 4, got: syntax: program:4:11: E0103: expected `:` and the field's type, found `)`
+core-08/no-macros.cp	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0107: expected the end of the line, found a name
+core-08/no-orphan-impl-of-an-imported-trait.cp	wrong-error	wanted E0501 on line 5, got: decls: E0204: unknown trait `Monoid`
+core-08/no-orphan-impl.cp	pass	
+core-08/no-record-subtyping.cp	pass	
+core-08/none-into-a-fields-cell-takes-the-cell-type.cp	pass	
+core-08/numbers-char-and-bool-meet-the-constant-traits.cp	wrong-reject	check: program:10:39: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
+core-08/one-generic-fn-at-four-types.cp	pass	
+core-08/op-through-fn-param.cp	wrong-reject	check: program:4:43: E0606: `(T, T) -> T` does not implement `FromOp`
+core-08/operator-compound.cp	wrong-reject	check: program:6:1: E0606: `V2` does not implement `Add`
+core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	pass	
+core-08/operator-missing.cp	pass	
+core-08/overloaded-fn-value-defaults-to-int.cp	pass	
+core-08/own-module-fn-beats-equal-imported.cp	pass	
+core-08/partial-struct-args-infer-the-rest.cp	pass	
+core-08/polymorphic-recursion-is-an-error.cp	pass	
+core-08/pow-is-an-operator-trait.cp	pass	
+core-08/pow-on-i128-past-int.cp	pass	
+core-08/pow-on-i128-takes-an-int-exponent.cp	pass	
+core-08/pow-on-u64-takes-an-int-exponent.cp	pass	
+core-08/pow-without-impl-is-an-error.cp	pass	
+core-08/record-exact-fields.cp	pass	
+core-08/recursion-at-the-same-type-is-fine.cp	pass	
+core-08/return-type-dispatch.cp	pass	
+core-08/row-body-sees-named-fields.cp	pass	
+core-08/row-bound-reads-the-element-off-the-trait.cp	pass	
+core-08/row-bound.cp	pass	
+core-08/row-duplicate-field.cp	wrong-error	wanted E0202 on line 3, got: check: program:3:19: E0303: `a` is given twice
+core-08/row-fn-keeps-extra-fields.cp	pass	
+core-08/row-missing-field.cp	pass	
+core-08/row-not-on-struct.cp	pass	
+core-08/row-per-record-type.cp	pass	
+core-08/row-without-missing.cp	pass	
+core-08/row-without.cp	pass	
+core-08/same-module-concrete-receiver-beats-generic-one.cp	masked	decls: slice: methods of one name in one module (`kind`)
+core-08/same-module-receivers-of-other-arity-overload.cp	pass	
+core-08/self-default-getter-impl-for-another-type.cp	pass	
+core-08/self-default-getter-met-by-its-type.cp	pass	
+core-08/self-default-getter-needs-an-impl.cp	pass	
+core-08/self-default-getter-rejects-another-type.cp	pass	
+core-08/seq-supertraits-come-from-std.cp	pass	
+core-08/shared-bound-param-agrees.cp	wrong-reject	check: program:5:65: E0606: `A` does not implement `Domain`
+core-08/shared-bound-param-conflict-rejected.cp	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `Array<E, Int>` does not implement `Keyed`
+core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	pass	
+core-08/static-fn-default-param-mismatch.cp	pass	
+core-08/static-fn-default-param.cp	pass	
+core-08/static-fn-explicit-args.cp	pass	
+core-08/static-fn-struct-generic-from-lambda-body.cp	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`
+core-08/struct-arg-reaches-new-bound-args.cp	wrong-reject	check: program:23:41: E0302: expected `T`, found `M.Fold`
+core-08/struct-bound-assoc-type-reaches-methods.cp	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
+core-08/struct-bound-checked-where-built.cp	pass	
+core-08/struct-bound-checked-where-written.cp	pass	
+core-08/struct-bound-met-where-built.cp	pass	
+core-08/struct-bound-only-params-bind-from-the-impl.cp	pass	
+core-08/struct-bound-reaches-method.cp	pass	
+core-08/struct-default-settles-at-top-level.cp	pass	
+core-08/struct-method-assoc-type-needs-a-struct-bound.cp	pass	
+core-08/supertrait-required.cp	pass	
+core-08/too-many-type-arguments-are-an-error.cp	wrong-error	wanted E0303 on line 5, got: check: program:5:22: E0302: expected `Q<Int, Int>`, found `Q<Int>`
+core-08/trait-alias-no-impl.cp	pass	
+core-08/trait-alias.cp	pass	
+core-08/trait-arg-only-impl-params-bind-at-the-call.cp	wrong-reject	check: program:9:25: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/trait-assoc-type-bound.cp	pass	
+core-08/trait-bare-name-finds-a-supertrait-fn.cp	pass	
+core-08/trait-bare-name-hides-module-fn.cp	pass	
+core-08/trait-bare-name-param-wins.cp	pass	
+core-08/trait-default-calls-its-own-fn-bare.cp	pass	
+core-08/trait-default-calls-trait-fn.cp	wrong-reject	check: program:10:50: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
+core-08/trait-default-fn-sees-params-and-assoc-default.cp	pass	
+core-08/trait-default-method.cp	pass	
+core-08/trait-default-overridden-through-generic.cp	pass	
+core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	pass	
+core-08/trait-impl-for-f64-is-found-by-a-bound.cp	pass	
+core-08/trait-law-calls-impl-fn.cp	wrong-reject	check: program:11:7: E0203: `S` has no `op`
+core-08/trait-laws-are-a-derived-member.cp	wrong-reject	check: program:21:5: E0203: `Plus` has no member `laws`
+core-08/trait-message-bound-holds.cp	pass	
+core-08/trait-message.cp	pass	
+core-08/trait-qualified-call.cp	pass	
+core-08/trait-typed-method-param-checks-its-bound.cp	wrong-error	wanted E0302 on line 12, got: check: program:12:7: E0606: `Int` does not implement `Big`
+core-08/trait-typed-param-checks-its-bound.cp	pass	
+core-08/trait-typed-param-in-method.cp	pass	
+core-08/trait-typed-param-of-a-local-trait.cp	pass	
+core-08/trait-typed-param-reads-its-assoc-type-bound.cp	pass	
+core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	wrong-reject	check: program:13:9: E0203: `Tuple2<Int, Int>` has no member `twice`
+core-08/two-impls-of-a-trait-for-one-fn-item-are-rejected.cp	pass	
+core-08/type-arguments-on-a-plain-struct-are-an-error.cp	wrong-error	wanted E0303 on line 7, got: check: program:7:22: E0302: expected `Pt<1..=100>`, found `Pt`
+core-08/type-arguments-on-a-value-are-rejected.cp	pass	
+core-08/type-of-local-fn-takes-a-std-trait-impl.cp	pass	
+core-08/type-of-user-fn-item-is-selective-at-a-bound-test.cp	pass	
+core-08/type-param-default.cp	pass	
+core-08/while-const.cp	pass	
+next/n_impl_10_two_traits_give_one_method.cp	pass	
+next/n_op_01_operator_traits.cp	wrong-reject	check: program:5:1: E0702: `` is already a fn; one name is one fn
+next/n_op_02_bit_operator_traits_and_one.cp	pass	
+next/n_record_02_field_traits.cp	pass	
+std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	wrong-reject	check: program:10:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	wrong-reject	check: program:10:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	wrong-reject	check: program:5:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-algebra/a-summary-type-is-not-a-fold-op.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: no `MaxSub` in scope
+std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	masked	check: program:5:9: slice: `(x: Int)` meeting `Bidir` by its fields
+std-algebra/action-compose-new-on-old.cp	pass	
+std-algebra/affine.cp	pass	
+std-algebra/char-folds-by-max-and-min.cp	pass	
+std-algebra/closure-op-keeps-std-self-fns.cp	pass	
+std-algebra/cmp-ordering.cp	pass	
+std-algebra/counts.cp	pass	
+std-algebra/default-operator-argument.cp	pass	
+std-algebra/each-fuses-ops-per-component.cp	wrong-reject	check: program:3:29: E0201: no `each` in scope
+std-algebra/each-monoid-components.cp	wrong-reject	check: program:8:37: E0201: no `each` in scope
+std-algebra/each-named-components.cp	wrong-reject	check: program:5:18: E0201: no `each` in scope
+std-algebra/each-of-bare-operators.cp	wrong-reject	check: program:5:36: E0201: no `each` in scope
+std-algebra/each-of-bool-operators.cp	wrong-reject	check: program:5:38: E0310: no `fn each` takes `c:` and `t:`
+std-algebra/each-positional-components.cp	wrong-reject	check: program:5:18: E0201: no `each` in scope
+std-algebra/flip-action-composes-by-parity.cp	pass	
+std-algebra/from-op-names-its-op-through-a-bound.cp	pass	
+std-algebra/group-of-and-point-action.cp	pass	
+std-algebra/max-count-folds-with-plus.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-algebra/max-sub-at-widest-then-leftmost.cp	wrong-reject	check: program:10:13: E0606: `MaxSubAt<D>` does not implement `Zero`
+std-algebra/max-sub-of-is-a-fn-value.cp	wrong-reject	check: program:5:13: E0201: no `MaxSub` in scope
+std-algebra/maxsub-plus-takes-zero-as-identity.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-algebra/min-count-folds-with-plus.cp	pass	
+std-algebra/minmax-is-a-std-fn.cp	pass	
+std-algebra/op-fold-is-t-with-an-identity.cp	pass	
+std-algebra/opt-lifts-any-op-to-a-monoid.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-algebra/opt-of-two-closures-in-one-file.cp	wrong-reject	check: program:9:8: E0302: expected `Int`, found `?Int`
+std-algebra/pow-folds-under-any-monoid.cp	pass	
+std-algebra/pow-negative-exponent-traps.cp	pass	
+std-algebra/ranged-int-folds-by-max-and-min.cp	pass	
+std-algebra/reversing-a-fold-with-no-rev-traps.cp	pass	
+std-algebra/seq-fold-under-own-and-stock-ops.cp	pass	
+std-algebra/unit-literal-is-unit.cp	pass	
+std-algebra/user-ord-fold-max-needs-ends.cp	pass	
+std-algebra/user-ord-reduce-by-max-and-min.cp	pass	
+std-graph/a-vertex-and-an-arc-record-are-targets.cp	pass	
+std-graph/adjacency-into-bitset-fixes-to-undirected.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+std-graph/adjacency-is-directed-over-any-walk.cp	pass	
+std-graph/adjacency-list-contains.cp	wrong-reject	check: program:7:11: E0305: `Graph<V, (to: V, e: 0..=1)>` is not indexed: it has no `Indexed` impl
+std-graph/adjacency-list-deg.cp	pass	
+std-graph/adjacency-needs-edge-records-by-its-bound.cp	pass	
+std-graph/arborescence.cp	pass	
+std-graph/arc-of-a-list-table-is-its-element.cp	pass	
+std-graph/bellman-ford-unreachable-negative-cycle.cp	wrong-reject	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/bfs-lambda-over-grid-cells.cp	pass	
+std-graph/bfs-multi-source.cp	pass	
+std-graph/bfs-over-named-product-domain.cp	pass	
+std-graph/bfs-over-product-domain-with-walls.cp	pass	
+std-graph/bfs-path-to-source.cp	pass	
+std-graph/bfs-unreachable.cp	pass	
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+std-graph/bfs01-bad-weight-traps.cp	pass	
+std-graph/bfs01-empty-from.cp	pass	
+std-graph/block-cut-tree.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/blocks-match-a-cut-vertex-brute.cp	refused	check: std.graph: slice: type Record
+std-graph/blocks-of-inferred-undirected-graph.cp	refused	check: std.graph: slice: type Record
+std-graph/blocks-single-edge.cp	refused	check: std.graph: slice: type Record
+std-graph/boruvka-mst.cp	pass	
+std-graph/bounds-met-by-shape-glob-import.cp	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/bridges-parallel-edges.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/bridges-single-edge.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/clique.cp	pass	
+std-graph/closure-graph-vertex-from-seeds.cp	pass	
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	masked	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/complement-of-complete-empty.cp	pass	
+std-graph/components-isolated.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/condense-one-component-has-no-arcs.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/count-paths-unreachable-zero.cp	pass	
+std-graph/cut-vertices-path-middle.cp	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/cut-vertices-star.cp	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/dag-fold-self-loop-is-none.cp	pass	
+std-graph/dag-fold-single-vertex.cp	pass	
+std-graph/dfs-from-nothing-is-empty.cp	refused	check: std.graph: slice: type Mut
+std-graph/dfs-shared-seen-is-not-copied.cp	masked	check: program:5:25: E0203: `V` has no member `idx`
+std-graph/dfs-shares-seen.cp	refused	check: std.graph: slice: type Mut
+std-graph/dfs-tree-forwards-a-stopping-callback.cp	refused	check: std.graph: slice: type Mut
+std-graph/dial-source-and-unreachable.cp	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dijkstra-multi-source-and-until.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/dijkstra-over-vertex-state-pairs.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/dijkstra-range-weights-sum-as-int.cp	wrong-reject	check: program:8:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
+std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	wrong-reject	check: program:13:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	wrong-reject	check: program:8:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dominators-unreachable-none.cp	pass	
+std-graph/edge-domain-as-arc-type-reported-at-spelling.cp	pass	
+std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp	pass	
+std-graph/edges-undirected-ends-in-v-order.cp	pass	
+std-graph/euler-walk-no-edges.cp	pass	
+std-graph/euler-walk-odd-degrees-none.cp	pass	
+std-graph/find-cycle-self-loop.cp	pass	
+std-graph/floyd-warshall-diagonal.cp	pass	
+std-graph/floyd-warshall-range-weights-sum-past-range.cp	wrong-reject	check: program:7:10: E0606: `1..=1000000000` does not implement `Add`
+std-graph/floyd-warshall-total-matrix.cp	pass	
+std-graph/free-fns-infer-v-from-a-closure.cp	masked	check: program:13:7: E0203: `count` is a method: call it with `()`
+std-graph/functional-call-builds-and-matches-brute.cp	pass	
+std-graph/functional-cycles-of-a-permutation-match-brute.cp	pass	
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	pass	
+std-graph/functional.cp	pass	
+std-graph/girth-acyclic-none.cp	pass	
+std-graph/graph-at-next-lists.cp	pass	
+std-graph/graph-contains-no-self-arc.cp	pass	
+std-graph/graph-edges-none.cp	pass	
+std-graph/graph-hops-disconnected-traps.cp	pass	
+std-graph/graph-matrix.cp	pass	
+std-graph/graph-of-pairs-is-compressed-rows.cp	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+std-graph/graph-only-and-transpose.cp	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/graph-overview-dijkstra.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/graph-peel-method.cp	pass	
+std-graph/graph-transpose.cp	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/hops-single-vertex.cp	pass	
+std-graph/hops-unreachable-pair-traps.cp	pass	
+std-graph/incremental-bridges.cp	pass	
+std-graph/inline-graph-over-anon-edge-array.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/johnson-no-edges.cp	pass	
+std-graph/k-shortest-unreachable-is-empty.cp	pass	
+std-graph/keep-record-is-structurally-weighted.cp	pass	
+std-graph/kruskal-ties-and-disconnected.cp	pass	
+std-graph/list-graph-transpose-and-spanning-tree.cp	wrong-reject	check: program:9:7: E0305: `Graph<V, (to: V, e: 0..n - 1)>` is not indexed: it has no `Indexed` impl
+std-graph/matrix-closure-no-arcs.cp	pass	
+std-graph/min-mean-cycle-acyclic-is-none.cp	pass	
+std-graph/negative-cycle-none.cp	pass	
+std-graph/next-lambda-explicit-domain.cp	pass	
+std-graph/odd-cycle-bipartite-none.cp	pass	
+std-graph/only-keep-none.cp	pass	
+std-graph/only-out-over-record-arc-type.cp	refused	check: std.graph: slice: type Record
+std-graph/only-out-through-next-impl.cp	pass	
+std-graph/only-transpose-keeps-arc-fields.cp	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/out-on-a-table-of-lists-reads-the-list.cp	pass	
+std-graph/out-on-a-table-of-non-lists-has-no-method.cp	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `Int` does not implement `Seq`
+std-graph/overview-small-program.cp	wrong-reject	check: program:6:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
+std-graph/paths-index.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/paths-tight.cp	pass	
+std-graph/peel-empty-domain.cp	pass	
+std-graph/peel-self-loop-removes-nothing.cp	pass	
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/reachable-dedup-sources.cp	refused	check: std.graph:2200:17: slice: `for` takes `name in lo..hi`
+std-graph/reachable-matches-dfs-enter-order.cp	refused	check: std.graph: slice: type Mut
+std-graph/record-arc-fields-satisfy-graph-traits.cp	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/reweighted-runs-std-next-impl.cp	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
+std-graph/scc-singletons.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/scc-times.cp	wrong-reject	own: std.graph:2699:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/scc-topo-over-domain.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/small.cp	wrong-reject	check: program:7:7: E0305: `Graph<V, V>` is not indexed: it has no `Indexed` impl
+std-graph/smallest-topo-cycle-none.cp	pass	
+std-graph/spanning-forest-two-components.cp	pass	
+std-graph/spanning-tree-disconnected-traps.cp	pass	
+std-graph/target-and-next-answer-every-graph-form.cp	wrong-reject	check: program:17:9: E0304: `Range<Tuple2<R, R>>` cannot be called
+std-graph/topo-cycle-none.cp	pass	
+std-graph/topo-self-loop.cp	pass	
+std-graph/traversals-paths-and-cuts-match-brute.cp	wrong-reject	check: program:202:20: E0201: no `sorted` in scope
+std-graph/triangles-none-on-square.cp	pass	
+std-graph/two-color-disconnected.cp	pass	
+std-graph/two-edge-components-bridge-path.cp	refused	check: slice: a top-level domain that is not declared
+std-graph/two-sat-at-most-one-empty.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-contradiction-none.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-eq-with-must-conflict.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-implies-contrapositive.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-no-clauses.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-xor-forces-other.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/undirected-over-an-inline-range-edge-array.cp	pass	
+std-graph/undirected-takes-list-of-records.cp	pass	
+std-graph/undirected-unweighted-has-deg.cp	pass	
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	wrong-reject	check: program:12:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/weighted-reads-w-from-f.cp	wrong-reject	check: program:14:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-journeys/dsu.cp	pass	
+std-journeys/fenwick.cp	wrong-reject	check: program:7:16: E0302: expected `Cut<0..3>`, found `Cut<Int>`
+std-journeys/hash-map.cp	wrong-reject	check: program:12:7: E0304: `Gen<Tuple2<Char, Int>>` cannot be called
+std-journeys/seg-tree.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-journeys/sorted-bag.cp	pass	
+std-journeys/sorted-set.cp	pass	
+std-journeys/subset.cp	pass	
+std-journeys/window.cp	pass	
+std-lazy/flip-action-on-a-segtree.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-lazy/flip-op-folds-both-halves.cp	pass	
+std-lazy/flip-op-identity.cp	pass	
+std-lazy/flip-stock-action-swaps-halves.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-lazy/lazy-forest-split-past-len-traps.cp	pass	
+std-lazy/lazy-treap-apply-range-empty.cp	pass	
+std-lazy/lazy-treap-insert-at-ends.cp	pass	
+std-lazy/lazy-treap-insert-sorted-dups.cp	pass	
+std-lazy/lazy-treap-reverse-matches-brute.cp	wrong-reject	check: program:45:29: E0302: expected `List<Int>`, found `Slice<List<Int>>`
+std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	pass	
+std-lazy/lazy-treap-splice-back-empty.cp	pass	
+std-lazy/lazytreap-bodies.cp	pass	
+std-lazy/rope-lazy-treap-to-array-matches-brute.cp	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+std-lazy/rope-matches-brute.cp	wrong-reject	own: program:7:15: E0608: `a0` was moved into another binding; use `.clone()` there to keep both
+std-lazy/rope-query-path-reads-pending-tags.cp	pass	
+std-lazy/seq-fold-bulk-edits-match-brute.cp	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
+std-lazy/seq-fold-lift-matches-brute.cp	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
+std-lazy/seq-fold-matches-brute.cp	timeout	the interpreter passed 10 s
+std-matrix/bigger.cp	pass	
+std-matrix/bitmat.cp	pass	
+std-matrix/det-f64-not-square-traps.cp	pass	
+std-matrix/det-f64-singular-is-zero.cp	pass	
+std-matrix/elim.cp	wrong-reject	check: std.seq:1278:33: E0201: no `copy` in scope, and not in the stdlib (yet)
+std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	pass	
+std-matrix/f64-identity-from-zero-and-one.cp	wrong-output	wanted "1.0 0.0 0.0 1.0 2.5", got "1.0000000000 0.0000000000 0.0000000000 1.0000000000 2.5000000000\n"
+std-matrix/get-outside-columns-traps.cp	pass	
+std-matrix/inverse-f64-singular-none.cp	pass	
+std-matrix/max-plus-at-the-entry-bound.cp	pass	
+std-matrix/max-plus-built-matrix-multiplied-in-a-loop-matches-brute.cp	pass	
+std-matrix/max-plus-past-the-bound-traps-as-the-loop.cp	pass	
+std-matrix/max-plus-product-entries-change-after-a-product.cp	pass	
+std-matrix/max-plus-products-match-the-loop.cp	pass	
+std-matrix/min-plus-at-the-entry-bound.cp	pass	
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-matrix/min-plus-over-reaches-pow-and-filled.cp	pass	
+std-matrix/min-plus-products-match-the-loop.cp	pass	
+std-matrix/mul-vec-wrong-length-traps.cp	pass	
+std-matrix/mul-vec-zero-columns.cp	pass	
+std-matrix/of-nested-rows-counts-walks.cp	pass	
+std-matrix/plain-entries-under-a-non-default-semiring-name-lifted.cp	pass	
+std-matrix/product-identity-of-size.cp	pass	
+std-matrix/rank-f64-tiny-pivot.cp	pass	
+std-matrix/solve-f64-singular-none.cp	pass	
+std-matrix/solve-f64-wrong-length-traps.cp	pass	
+std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	pass	
+std-matrix/sum-adds-under-its-semiring.cp	wrong-reject	check: program:11:44: E0806: nothing here says what `None` is an optional of; write the type
+std-matrix/transpose-of-a-row.cp	pass	
+std-models/algebra.cp	wrong-reject	check: program:99:39: E0806: nothing here says what `None` is an optional of; write the type
+std-models/augbag.cp	wrong-reject	own: program:27:5: E0603: this returns a value that borrows `b`: `b` is lent by the caller; return a `.clone()`
+std-models/bag.cp	pass	
+std-models/beats.cp	wrong-reject	own: program:17:17: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-models/bitset.cp	timeout	the interpreter passed 10 s
+std-models/bucket.cp	pass	
+std-models/centroids.cp	pass	
+std-models/check-value.cp	pass	
+std-models/contains.cp	pass	
+std-models/counter.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-models/deque.cp	pass	
+std-models/derive.cp	pass	
+std-models/domain-try-nth.cp	pass	
+std-models/dp-opt.cp	wrong-reject	check: program:55:44: E0806: nothing here says what `None` is an optional of; write the type
+std-models/dp-small.cp	refused	check: std.dp: slice: type Yields
+std-models/dp-step.cp	refused	check: std.dp: slice: type Yields
+std-models/dsu-parity-potential.cp	wrong-reject	check: program:78:72: E0201: no `sorted` in scope
+std-models/dsu-rollback-persistent.cp	wrong-reject	own: program:37:13: E0603: a value that borrows `marks` is stored in `a`, which outlives `marks`
+std-models/dsu.cp	wrong-reject	own: std.seq:1233:5: E0602: `self` is written here while `t`, which borrows it, is still used
+std-models/dyn-bitset.cp	pass	
+std-models/dynamic-order-tree.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
+std-models/euler-tour-tree.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
+std-models/fenwick-variants.cp	pass	
+std-models/fenwick.cp	pass	
+std-models/flatmap.cp	pass	
+std-models/flip.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-models/flow-matching.cp	wrong-reject	check: program:101:24: E0304: `Array<L, ?R>` cannot be called
+std-models/flow-network.cp	refused	check: std.flow:1442:13: slice: `for` takes `name in lo..hi`
+std-models/flush.cp	pass	
+std-models/folds.cp	pass	
+std-models/forest.cp	wrong-reject	check: program:48:9: E0403: a `mut self` method needs a place
+std-models/from-op.cp	pass	
+std-models/gen-fields.cp	pass	
+std-models/geometry-3d.cp	masked	check: program:115:22: E0701: `a.ord` is ambiguous: both `Domain` and `Index` give `_` a `ord`
+std-models/geometry-area.cp	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
+std-models/geometry-float.cp	wrong-reject	check: program:105:13: E0201: no `sort` in scope
+std-models/geometry-hull.cp	wrong-reject	check: program:38:5: E0201: no `sort` in scope
+std-models/geometry-lattice.cp	wrong-reject	check: program:110:9: E0201: no `sort` in scope
+std-models/geometry-planar.cp	wrong-reject	own: std.geometry:3224:5: E0603: this returns a value that borrows `keys`: `keys` is gone when the fn returns
+std-models/graph-cuts.cp	refused	check: std.graph: slice: type Record
+std-models/graph-misc.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-models/graph-paths.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-models/graph-structure.cp	masked	check: program:108:24: E0305: `Graph<V, V>` is not indexed: it has no `Indexed` impl
+std-models/graph-trees.cp	refused	check: std.graph: slice: type Mut
+std-models/grid.cp	pass	
+std-models/hash.cp	timeout	the interpreter passed 10 s
+std-models/heaps.cp	wrong-reject	own: std.heap:715:15: E0602: `self` is written here while `out`, which borrows it, is still used
+std-models/historic-beats.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+std-models/indexed-heap.cp	pass	
+std-models/input.cp	pass	
+std-models/interactor.cp	pass	
+std-models/interval.cp	pass	
+std-models/io.cp	pass	
+std-models/jump-tree.cp	wrong-reject	check: program:25:10: E0302: expected `List<V>`, found `Slice<List<V>>`
+std-models/kruskal-tree.cp	pass	
+std-models/laws.cp	pass	
+std-models/lines.cp	timeout	the interpreter passed 10 s
+std-models/link-cut.cp	wrong-reject	link: E9999: Raw IR: top level: LinkCut.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
+std-models/linked-list.cp	pass	
+std-models/list-str-array-cut.cp	pass	
+std-models/logical.cp	pass	
+std-models/map.cp	pass	
+std-models/marks.cp	pass	
+std-models/math-bits.cp	pass	
+std-models/math-int.cp	refused	decls: slice: `std.math` has no pub `splitmix64` the slice declares
+std-models/math-mod.cp	wrong-reject	check: program:98:65: E0203: `?(x0: Int, y0: Int, step_x: Int, step_y: Int)` has no member `x0`
+std-models/math-prime.cp	pass	
+std-models/math-ratio.cp	pass	
+std-models/math-round.cp	pass	
+std-models/math-sums.cp	masked	check: program:59:38: E0303: expected 1 arguments, found 0
+std-models/math-tower.cp	pass	
+std-models/math-trig.cp	pass	
+std-models/matrix-mat.cp	wrong-reject	check: program:196:42: E0806: nothing here says what `None` is an optional of; write the type
+std-models/matrix-sparse.cp	pass	
+std-models/matrix-xor.cp	wrong-reject	check: program:152:12: E0303: expected 1 arguments, found 0
+std-models/meld-heap.cp	pass	
+std-models/memo-array.cp	pass	
+std-models/merge-segs.cp	pass	
+std-models/merge-sort-tree.cp	pass	
+std-models/merge-trees.cp	wrong-reject	check: std.segtree:1847:21: E0606: `Z` does not implement `One`
+std-models/mo.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/mod.cp	wrong-reject	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
+std-models/ntt-convolve.cp	wrong-reject	check: program:168:18: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+std-models/ntt-index-op-transform.cp	pass	
+std-models/ntt-transforms.cp	pass	
+std-models/opt.cp	pass	
+std-models/pair.cp	pass	
+std-models/perm-tree.cp	wrong-reject	link: E9999: Optimized IR: PermTree.leaf: a return of Int, not the result
+std-models/perm.cp	pass	
+std-models/persistent-array.cp	pass	
+std-models/persistent-lazy.cp	pass	
+std-models/persistent-segtree.cp	pass	
+std-models/persistent-version-within.cp	wrong-reject	own: program:11:103: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-models/pmultiset.cp	wrong-reject	check: program:40:25: E0302: expected `List<Int>`, found `Slice<List<Int>>`
+std-models/poly-algebra.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-models/poly-eval.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-models/poly-series.cp	wrong-reject	check: std.poly:979:29: E0606: `T` does not implement `Real`
+std-models/poly-tables.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-models/polygon-triangulate.cp	pass	
+std-models/preferred-paths.cp	pass	
+std-models/prefix.cp	wrong-reject	check: program:107:47: E0201: no `FillOrder` in scope
+std-models/print-read.cp	pass	
+std-models/rand-uniform-gen.cp	pass	
+std-models/range-kth.cp	pass	
+std-models/range-offset.cp	pass	
+std-models/range-saturate.cp	pass	
+std-models/range.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-models/ranges.cp	pass	
+std-models/raw.cp	pass	
+std-models/rng.cp	pass	
+std-models/rooted.cp	masked	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
+std-models/rope.cp	wrong-reject	check: program:35:13: E0606: `Slice<List<Tuple2<Int, Int>>>` does not implement `Add`
+std-models/search.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/segtree.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-models/segtree2d.cp	wrong-reject	own: program:23:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-models/seq-fold.cp	timeout	the interpreter passed 10 s
+std-models/seq-gens.cp	wrong-reject	check: program:41:40: E0806: nothing here says what `None` is an optional of; write the type
+std-models/seq-len.cp	pass	
+std-models/seq-mutate.cp	wrong-reject	own: program:120:28: E0603: a value that borrows `w` is stored in `best`, which outlives `w`
+std-models/seq-order.cp	wrong-reject	check: program:63:16: E0203: `Tuple2<Int, Int>` has no member `0`
+std-models/seq-perm.cp	wrong-reject	check: program:65:20: E0304: `?List<Int>` cannot be called
+std-models/seq-reduce.cp	wrong-reject	check: program:73:24: E0203: `Tuple2<Int, Int>` has no member `0`
+std-models/seq-reverse.cp	wrong-reject	check: program:31:9: E0403: a `mut self` method needs a place
+std-models/seq-sorted-lookup.cp	pass	
+std-models/seq-sorted.cp	wrong-reject	check: program:51:14: E0304: `?Int` cannot be called
+std-models/seq-stack.cp	wrong-reject	check: program:102:138: E0304: `?Int` cannot be called
+std-models/seq-unzip.cp	pass	
+std-models/seq-views.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-models/shuffle.cp	pass	
+std-models/slope.cp	pass	
+std-models/sortedmap.cp	pass	
+std-models/sortedset.cp	pass	
+std-models/sparse-interval.cp	wrong-reject	check: program:34:41: E0302: expected `Int`, found `Cut<Int>`
+std-models/sparse.cp	timeout	the interpreter passed 10 s
+std-models/sparse2d.cp	pass	
+std-models/spec.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/strings-automata.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+std-models/strings-hash.cp	pass	
+std-models/strings-match.cp	wrong-reject	check: program:90:63: E0302: expected `List<0..=2147483647>`, found `List<Int>`
+std-models/strings-suffix.cp	wrong-reject	check: program:60:26: E0302: expected `Int`, found `Cut<Int>`
+std-models/strings-text.cp	wrong-reject	check: program:112:109: E0606: `Str` does not implement `Contains`
+std-models/subset.cp	pass	
+std-models/timetree.cp	wrong-reject	check: program:26:17: E0201: no `sorted` in scope
+std-models/todo.cp	pass	
+std-models/wavelet-matrix.cp	wrong-reject	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
+std-models/window.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/write.cp	pass	
+std-models/xor-trie.cp	refused	check: std.bitset:1387:13: slice: `for` takes `name in lo..hi`
+std-ntt/convolve-2d-matches-the-loop.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-any-modulus-matches-the-loop.cp	wrong-reject	check: program:15:9: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(m)`
+std-ntt/convolve-cyclic-length-mismatch-traps.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-f64-fft-matches-the-loop.cp	refused	check: program:16:29: slice: this operator on `F64`
+std-ntt/convolve-fast-product.cp	wrong-reject	check: program:27:12: E0606: `Tal` does not implement `Zero`
+std-ntt/convolve-index-ops-and-semirings.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-linear-and-cyclic.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-on-gcd-and-lcm.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	wrong-reject	check: program:14:44: E0303: expected 1 arguments, found 0
+std-ntt/convolve-single-terms.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/convolve-with-empty.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/fwht-and-sos-take-a-mask-table.cp	pass	
+std-ntt/fwht-inverse-not-divisible-traps.cp	wrong-output	wanted R0401 on line 4, ran to the end
+std-ntt/fwht-length-one.cp	pass	
+std-ntt/index-op-is-chosen-by-the-op-type.cp	pass	
+std-ntt/max-plus-shape-right-matches-the-loop.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
+std-ntt/ntt.cp	pass	
+std-ntt/online.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+std-ntt/sos-empty-traps.cp	pass	
+std-ntt/sos-length-one.cp	pass	
+std-ntt/sos-not-power-of-two-traps.cp	pass	
+std-segtree/assign-add-overwrites-then-adds.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	refused	check: program:9:7: slice: `!` on a `Int`
+std-segtree/closure-op-picks-index.cp	refused	check: program:6:7: slice: `!` on a `V`
+std-segtree/closure-param-reads-all.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/commuting-action-skips-push-down.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/dual-add-point-read.cp	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
+std-segtree/dynamic-order-tree-kth-matches-brute.cp	pass	
+std-segtree/dynamic-order-tree-matches-brute.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	wrong-reject	own: program:6:1: E0608: `vs` is moved inside a loop, so the next turn would use it after the move
+std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
+std-segtree/lazy-add-replaces-range-fenwick.cp	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
+std-segtree/lazy-affine-and-add.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/lazy-reads-do-not-push.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/max-identity-is-range-alias-low-end.cp	wrong-reject	check: program:7:1: E0305: `SegTree<0..=3, -10..=10, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+std-segtree/merge-seg-merge-and-prune.cp	wrong-reject	check: program:7:35: E0203: `K` has no member `idx`
+std-segtree/merge-seg-singleton-dead.cp	wrong-reject	check: program:6:37: E0203: `K` has no member `idx`
+std-segtree/merge-segs-first-ge-is-read-only.cp	wrong-reject	check: program:30:23: E0303: expected 1 arguments, found 0
+std-segtree/merge-segs-share-nodes.cp	wrong-reject	check: program:28:21: E0203: `K` has no member `idx`
+std-segtree/merge-sort-tree-count-le-edges.cp	pass	
+std-segtree/merge-trees-chained-match-brute.cp	wrong-reject	check: program:42:36: E0302: expected `Cut<D>`, found `Int`
+std-segtree/merge-trees-match-brute.cp	wrong-reject	check: program:39:32: E0302: expected `Cut<D>`, found `Int`
+std-segtree/mergesorttree-bodies.cp	pass	
+std-segtree/new-apply-all-and-at.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/new-bare-op-positional.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/new-from-array-literal.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/of-explicit-args-decide-type.cp	pass	
+std-segtree/of-explicit-args-reject-wrong-fill.cp	pass	
+std-segtree/over-a-domains-cuts.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/over-makes-nodes-on-first-touch.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/refresh-after-two-writes.cp	pass	
+std-segtree/replaces-true-on-id-breaks-the-law.cp	wrong-reject	check: program:7:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/replacing-and-plain-actions-match-brute.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/right-left-while-match-brute.cp	wrong-reject	own: std.segtree:533:9: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-segtree/right-while-lends-str-parts.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/segtree-array-and-fill-traps.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/segtree-empty-fold-is-identity.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/segtree-right-while-false-on-identity-traps.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/segtree-right-while-to-the-end.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/segtree2d-matches-brute.cp	wrong-reject	own: program:23:5: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-segtree/stock-actions-fix-tags-through-acts.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/tag-into-untagged-node-matches-brute.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/typed-bare-op-first.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-segtree/typed-op-after-array.cp	pass	
+std-segtree/wavelet-matrix-matches-sort.cp	wrong-reject	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
+std-seq/every-view-keeps-the-traits-it-wraps.cp	pass	
+traits/Acts/Action--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Acts/AddAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Acts/AffineAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Acts/AssignAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Acts/AssignAddAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Add/BigInt--add.cp	pass	
+traits/Add/List--add.cp	pass	
+traits/Add/Mat--add.cp	pass	
+traits/Add/MaxCount--add.cp	pass	
+traits/Add/MaxSub--add.cp	pass	
+traits/Add/MaxSubAt--add.cp	pass	
+traits/Add/MinCount--add.cp	pass	
+traits/Add/Mod--add.cp	pass	
+traits/Add/Poly--add.cp	wrong-reject	check: std.poly:1036:20: E0606: `T` does not implement `Clone`
+traits/Add/Pt--add.cp	pass	
+traits/Add/Pt3--add.cp	pass	
+traits/Add/Ratio--add.cp	pass	
+traits/Add/Str--add.cp	pass	
+traits/Add/Vec--add.cp	pass	
+traits/Add/Vec3--add.cp	pass	
+traits/Alike/Tuple1--max_with.cp	pass	
+traits/Alike/Tuple1--min_with.cp	pass	
+traits/Alike/Tuple2--max_with.cp	pass	
+traits/Alike/Tuple2--min_with.cp	pass	
+traits/Alike/Tuple3--max_with.cp	pass	
+traits/Alike/Tuple3--min_with.cp	pass	
+traits/Alike/Tuple4--max_with.cp	pass	
+traits/Alike/Tuple4--min_with.cp	pass	
+traits/Bidir/Array--iter_rev.cp	pass	
+traits/Bidir/Col--iter_rev.cp	pass	
+traits/Bidir/Deque--iter_rev.cp	pass	
+traits/Bidir/Filtered--iter_rev.cp	pass	
+traits/Bidir/Items--iter_rev.cp	wrong-reject	link: E9999: Raw IR: Items.iter_rev: a call of List.keys typed Struct(StructId(ItemNo(48234496)), [Error], []), not its result
+traits/Bidir/LinkedList--iter_rev.cp	pass	
+traits/Bidir/List--iter_rev.cp	pass	
+traits/Bidir/Mapped--iter_rev.cp	pass	
+traits/Bidir/Perm--iter_rev.cp	pass	
+traits/Bidir/Prefix--iter_rev.cp	pass	
+traits/Bidir/Range--iter_rev.cp	pass	
+traits/Bidir/Rebased--iter_rev.cp	pass	
+traits/Bidir/Rev--iter_rev.cp	pass	
+traits/Bidir/Row--iter_rev.cp	pass	
+traits/Bidir/Slice--iter_rev.cp	pass	
+traits/Bidir/Stepped--iter_rev.cp	pass	
+traits/Bidir/Str--iter_rev.cp	pass	
+traits/Bidir/Zipped--iter_rev.cp	pass	
+traits/BitAnd/Bitset--bitand.cp	pass	
+traits/BitAnd/Subset--bitand.cp	pass	
+traits/BitOr/Bitset--bitor.cp	pass	
+traits/BitOr/Subset--bitor.cp	pass	
+traits/BitXor/Bitset--bitxor.cp	pass	
+traits/BitXor/Subset--bitxor.cp	pass	
+traits/By/Range--by.cp	pass	
+traits/Clone/Array--clone.cp	pass	
+traits/Clone/List--clone.cp	pass	
+traits/Clone/Optional--clone.cp	pass	
+traits/Clone/Range--clone.cp	pass	
+traits/Clone/Str--clone.cp	pass	
+traits/Clone/Tuple10--clone.cp	pass	
+traits/Clone/Tuple11--clone.cp	pass	
+traits/Clone/Tuple12--clone.cp	pass	
+traits/Clone/Tuple2--clone.cp	pass	
+traits/Clone/Tuple3--clone.cp	pass	
+traits/Clone/Tuple4--clone.cp	pass	
+traits/Clone/Tuple5--clone.cp	pass	
+traits/Clone/Tuple6--clone.cp	pass	
+traits/Clone/Tuple7--clone.cp	pass	
+traits/Clone/Tuple8--clone.cp	pass	
+traits/Clone/Tuple9--clone.cp	pass	
+traits/Contains/AugSortedSet--contains.cp	pass	
+traits/Contains/Bitset--contains.cp	pass	
+traits/Contains/DynBitset--contains.cp	pass	
+traits/Contains/FlatMap--contains.cp	pass	
+traits/Contains/HashMap--contains.cp	pass	
+traits/Contains/HashSet--contains.cp	pass	
+traits/Contains/IndexedHeap--contains.cp	pass	
+traits/Contains/Interner--contains.cp	pass	
+traits/Contains/IntervalSet--contains.cp	pass	
+traits/Contains/Map--contains.cp	pass	
+traits/Contains/MarkMap--contains.cp	pass	
+traits/Contains/Marks--contains.cp	pass	
+traits/Contains/PointSet--contains.cp	pass	
+traits/Contains/Range--contains.cp	pass	
+traits/Contains/Set--contains.cp	pass	
+traits/Contains/SortedBag--contains.cp	pass	
+traits/Contains/SortedMap--contains.cp	pass	
+traits/Contains/SortedSet--contains.cp	pass	
+traits/Contains/SparseIntervalSet--contains.cp	pass	
+traits/Contains/SparseSet--contains.cp	pass	
+traits/Contains/Subset--contains.cp	pass	
+traits/Contains/XorTrie--contains.cp	pass	
+traits/Default/List--default.cp	pass	
+traits/Default/Str--default.cp	pass	
+traits/Dir/Dir4--delta.cp	pass	
+traits/Dir/Dir8--delta.cp	pass	
+traits/Div/BigInt--div.cp	pass	
+traits/Div/Mod--div.cp	pass	
+traits/Div/Poly--div.cp	wrong-reject	check: std.poly:1055:28: E0606: `T` does not implement `Clone`
+traits/Div/Ratio--div.cp	pass	
+traits/Div/Vec--div.cp	pass	
+traits/Div/Vec3--div.cp	pass	
+traits/Domain/Cut--all.cp	pass	
+traits/Domain/Cut--count.cp	pass	
+traits/Domain/Cut--counted.cp	pass	
+traits/Domain/Cut--nth.cp	pass	
+traits/Domain/Cut--ord.cp	pass	
+traits/Domain/Cut--range.cp	pass	
+traits/Domain/Tuple2--count.cp	pass	
+traits/Domain/Tuple2--counted.cp	pass	
+traits/Domain/Tuple2--nth.cp	pass	
+traits/Domain/Tuple2--ord.cp	pass	
+traits/Domain/Tuple3--count.cp	pass	
+traits/Domain/Tuple3--counted.cp	pass	
+traits/Domain/Tuple3--nth.cp	pass	
+traits/Domain/Tuple3--ord.cp	pass	
+traits/Domain/Tuple4--count.cp	pass	
+traits/Domain/Tuple4--counted.cp	pass	
+traits/Domain/Tuple4--nth.cp	pass	
+traits/Domain/Tuple4--ord.cp	pass	
+traits/Eq/Array--eq.cp	pass	
+traits/Eq/ByAngle--eq.cp	pass	
+traits/Eq/ByAngleFrom--eq.cp	pass	
+traits/Eq/HashMap--eq.cp	pass	
+traits/Eq/HashSet--eq.cp	pass	
+traits/Eq/List--eq.cp	pass	
+traits/Eq/Mat--eq.cp	pass	
+traits/Eq/Optional--eq.cp	pass	
+traits/Eq/PMultiset--eq.cp	pass	
+traits/Eq/Range--eq.cp	pass	
+traits/Eq/Str--eq.cp	pass	
+traits/Eq/Tuple10--eq.cp	pass	
+traits/Eq/Tuple11--eq.cp	pass	
+traits/Eq/Tuple12--eq.cp	pass	
+traits/Eq/Tuple2--eq.cp	pass	
+traits/Eq/Tuple3--eq.cp	pass	
+traits/Eq/Tuple4--eq.cp	pass	
+traits/Eq/Tuple5--eq.cp	pass	
+traits/Eq/Tuple6--eq.cp	pass	
+traits/Eq/Tuple7--eq.cp	pass	
+traits/Eq/Tuple8--eq.cp	pass	
+traits/Eq/Tuple9--eq.cp	pass	
+traits/FastProduct/Mod--product.cp	wrong-reject	check: program:7:8: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(m)`
+traits/Filled/Array--filled.cp	pass	
+traits/FromInt/BigInt--from_int.cp	pass	
+traits/FromInt/Mod--from_int.cp	pass	
+traits/FromInt/Poly--from_int.cp	pass	
+traits/FromInt/Ratio--from_int.cp	pass	
+traits/FromOp/Comm--monoid.cp	pass	
+traits/FromOp/Monoid--extreme.cp	pass	
+traits/FromOp/Monoid--monoid.cp	pass	
+traits/FromOp/Monoid--multiplies.cp	pass	
+traits/FromOp/Monoid--sums.cp	pass	
+traits/Gen/Range--gen.cp	pass	
+traits/GroupOp/Group--group.cp	pass	
+traits/HasId/Comm--id.cp	pass	
+traits/Hash/Str--hash.cp	pass	
+traits/Hash/Tuple1--hash.cp	pass	
+traits/Hash/Tuple2--hash.cp	pass	
+traits/Hash/Tuple3--hash.cp	pass	
+traits/Hash/Tuple4--hash.cp	pass	
+traits/Hashable/HashVal--hash_token.cp	pass	
+traits/Index/Pair--nth.cp	pass	
+traits/Index/Pair--ord.cp	pass	
+traits/Index/Subset--nth.cp	pass	
+traits/Index/Subset--ord.cp	pass	
+traits/IndexGet/Array--at.cp	pass	
+traits/IndexGet/Col--at.cp	pass	
+traits/IndexGet/Deque--at.cp	pass	
+traits/IndexGet/HashMap--at.cp	pass	
+traits/IndexGet/Items--at.cp	pass	
+traits/IndexGet/List--at.cp	pass	
+traits/IndexGet/Map--at.cp	pass	
+traits/IndexGet/Mapped--at.cp	pass	
+traits/IndexGet/Perm--at.cp	pass	
+traits/IndexGet/Prefix--at.cp	pass	
+traits/IndexGet/Range--at.cp	pass	
+traits/IndexGet/Rebased--at.cp	pass	
+traits/IndexGet/Row--at.cp	pass	
+traits/IndexGet/Slice--at.cp	pass	
+traits/IndexGet/Str--at.cp	pass	
+traits/IndexGet/Zipped--at.cp	pass	
+traits/IndexMut/Array--at.cp	pass	
+traits/IndexMut/HashMap--at.cp	pass	
+traits/IndexMut/List--at.cp	pass	
+traits/IndexMut/Map--at.cp	pass	
+traits/IndexMut/Str--at.cp	pass	
+traits/IndexOp/Disjoint--at.cp	pass	
+traits/IndexOp/Disjoint--len.cp	pass	
+traits/IndexOp/Disjoint--transform.cp	pass	
+traits/IndexSet/Deque--set.cp	pass	
+traits/IndexSet/HashMap--set.cp	pass	
+traits/IndexSet/Map--set.cp	pass	
+traits/Indexed/Array--keys.cp	pass	
+traits/Indexed/Col--keys.cp	pass	
+traits/Indexed/Deque--keys.cp	pass	
+traits/Indexed/Items--keys.cp	pass	
+traits/Indexed/List--cut_after.cp	pass	
+traits/Indexed/List--cut_before.cp	pass	
+traits/Indexed/List--keys.cp	pass	
+traits/Indexed/Mapped--keys.cp	pass	
+traits/Indexed/Perm--keys.cp	pass	
+traits/Indexed/Range--keys.cp	pass	
+traits/Indexed/Rebased--keys.cp	pass	
+traits/Indexed/Row--keys.cp	pass	
+traits/Indexed/Slice--keys.cp	pass	
+traits/Indexed/Str--keys.cp	pass	
+traits/Indexed/Zipped--keys.cp	pass	
+traits/Into/Cut--into.cp	pass	
+traits/Into/Pair--into.cp	pass	
+traits/Into/Sign--into.cp	pass	
+traits/Into/Subset--into.cp	pass	
+traits/Into/Tuple2--into.cp	pass	
+traits/Into/Tuple3--into.cp	pass	
+traits/Into/Tuple4--into.cp	pass	
+traits/Keyed/Array--items.cp	pass	
+traits/Keyed/Col--items.cp	pass	
+traits/Keyed/Deque--items.cp	pass	
+traits/Keyed/Filtered--items.cp	pass	
+traits/Keyed/Items--items.cp	pass	
+traits/Keyed/KeyedBy--items.cp	pass	
+traits/Keyed/Keys--items.cp	pass	
+traits/Keyed/List--items.cp	pass	
+traits/Keyed/Map--items.cp	pass	
+traits/Keyed/Mapped--items.cp	pass	
+traits/Keyed/Perm--items.cp	pass	
+traits/Keyed/Prefix--items.cp	pass	
+traits/Keyed/Range--items.cp	pass	
+traits/Keyed/Rebased--items.cp	pass	
+traits/Keyed/Rect--items.cp	pass	
+traits/Keyed/Rev--items.cp	pass	
+traits/Keyed/Row--items.cp	pass	
+traits/Keyed/Slice--items.cp	pass	
+traits/Keyed/Str--items.cp	pass	
+traits/Keyed/Zipped--items.cp	pass	
+traits/LineAt/Line--at.cp	pass	
+traits/ListLiteral/Deque--push.cp	pass	
+traits/ListLiteral/Deque--with_room.cp	pass	
+traits/ListLiteral/List--push.cp	pass	
+traits/ListLiteral/List--with_room.cp	pass	
+traits/Matroid/ColorMatroid--can_add.cp	pass	
+traits/Matroid/ColorMatroid--can_swap.cp	pass	
+traits/Matroid/ColorMatroid--rebuild.cp	pass	
+traits/Matroid/GraphicMatroid--can_add.cp	pass	
+traits/Matroid/GraphicMatroid--can_swap.cp	pass	
+traits/Matroid/GraphicMatroid--rebuild.cp	pass	
+traits/MemoTable/HashMap--get.cp	pass	
+traits/MemoTable/HashMap--set.cp	pass	
+traits/MemoTable/MemoArray--get.cp	pass	
+traits/MemoTable/MemoArray--set.cp	pass	
+traits/Mul/BigInt--mul.cp	pass	
+traits/Mul/Mat--mul.cp	pass	
+traits/Mul/MaxSub--mul.cp	pass	
+traits/Mul/Mod--mul.cp	pass	
+traits/Mul/Poly--mul.cp	wrong-reject	check: std.poly:1045:20: E0606: `T` does not implement `Clone`
+traits/Mul/Pt--mul.cp	pass	
+traits/Mul/Pt3--mul.cp	pass	
+traits/Mul/Ratio--mul.cp	pass	
+traits/Mul/Vec--mul.cp	pass	
+traits/Mul/Vec3--mul.cp	pass	
+traits/Needle/List--needle.cp	pass	
+traits/Needle/Str--needle.cp	pass	
+traits/Neg/BigInt--neg.cp	pass	
+traits/Neg/Mod--neg.cp	pass	
+traits/Neg/Poly--neg.cp	wrong-reject	check: std.poly:1042:17: E0606: `T` does not implement `Clone`
+traits/Neg/Pt--neg.cp	pass	
+traits/Neg/Pt3--neg.cp	pass	
+traits/Neg/Ratio--neg.cp	pass	
+traits/Neg/Sign--neg.cp	pass	
+traits/Neg/Vec--neg.cp	pass	
+traits/Neg/Vec3--neg.cp	pass	
+traits/Next/Complement--out.cp	pass	
+traits/Next/Graph--out.cp	pass	
+traits/Next/Reweighted--out.cp	pass	
+traits/Op/Comm--folds.cp	pass	
+traits/Op/Comm--lift.cp	pass	
+traits/Op/Comm--op.cp	pass	
+traits/Op/Group--folds.cp	pass	
+traits/Op/Group--lift.cp	pass	
+traits/Op/Group--op.cp	pass	
+traits/Op/Monoid--folds.cp	pass	
+traits/Op/Monoid--lift.cp	pass	
+traits/Op/Monoid--op.cp	pass	
+traits/Op/Semigroup--folds.cp	pass	
+traits/Op/Semigroup--lift.cp	pass	
+traits/Op/Semigroup--op.cp	pass	
+traits/Ord/BigInt--lt.cp	pass	
+traits/Ord/ByAngle--lt.cp	pass	
+traits/Ord/ByAngleFrom--lt.cp	pass	
+traits/Ord/Desc--lt.cp	pass	
+traits/Ord/List--lt.cp	pass	
+traits/Ord/Ratio--lt.cp	pass	
+traits/Ord/Str--lt.cp	pass	
+traits/Ord/Tuple10--lt.cp	pass	
+traits/Ord/Tuple11--lt.cp	pass	
+traits/Ord/Tuple12--lt.cp	pass	
+traits/Ord/Tuple2--lt.cp	pass	
+traits/Ord/Tuple3--lt.cp	pass	
+traits/Ord/Tuple4--lt.cp	pass	
+traits/Ord/Tuple5--lt.cp	pass	
+traits/Ord/Tuple6--lt.cp	pass	
+traits/Ord/Tuple7--lt.cp	pass	
+traits/Ord/Tuple8--lt.cp	pass	
+traits/Ord/Tuple9--lt.cp	pass	
+traits/Ordered/Cut--after.cp	pass	
+traits/Ordered/Cut--at.cp	pass	
+traits/Ordered/Cut--before.cp	pass	
+traits/Ordered/Cut--l.cp	pass	
+traits/Ordered/Cut--next.cp	pass	
+traits/Ordered/Cut--prev.cp	pass	
+traits/Ordered/Cut--r.cp	pass	
+traits/Ordered/Cut--wrap.cp	pass	
+traits/Positional/Array--nth.cp	pass	
+traits/Positional/Col--nth.cp	pass	
+traits/Positional/Deque--nth.cp	pass	
+traits/Positional/Items--nth.cp	refused	link: slice: `Items.nth` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Positional/List--nth.cp	pass	
+traits/Positional/Mapped--nth.cp	pass	
+traits/Positional/Perm--nth.cp	pass	
+traits/Positional/Range--nth.cp	pass	
+traits/Positional/Rebased--nth.cp	pass	
+traits/Positional/Rev--nth.cp	pass	
+traits/Positional/Row--nth.cp	pass	
+traits/Positional/Slice--nth.cp	pass	
+traits/Positional/Str--nth.cp	pass	
+traits/Positional/Zipped--nth.cp	pass	
+traits/Pow/Mat--pow.cp	pass	
+traits/Pow/Mod--pow.cp	pass	
+traits/Random/Bool--gen.cp	pass	
+traits/Random/Graph--gen.cp	wrong-reject	check: program:3:50: E0310: no parameter named `simple`
+traits/Random/Perm--gen.cp	pass	
+traits/Random/Rooted--gen.cp	wrong-reject	check: program:3:31: E0310: no parameter named `shape`
+traits/RangeEnds/Range--end.cp	pass	
+traits/RangeEnds/Range--start.cp	pass	
+traits/RangeFold/Fenwick--fold.cp	pass	
+traits/RangeFold/Fenwick--monoid.cp	pass	
+traits/Read/Array--read.cp	pass	
+traits/Read/List--read.cp	pass	
+traits/Read/Mod--read.cp	pass	
+traits/Read/Optional--read.cp	pass	
+traits/Read/Perm--read.cp	pass	
+traits/Read/Range--read.cp	pass	
+traits/Read/Str--read.cp	pass	
+traits/Read/Tuple2--read.cp	pass	
+traits/Read/Tuple3--read.cp	pass	
+traits/Read/Tuple4--read.cp	pass	
+traits/Residue/Mod--modulus.cp	pass	
+traits/Residue/Mod--reduce.cp	pass	
+traits/Residue/Mod--residue.cp	pass	
+traits/Reversible/MaxSub--rev.cp	pass	
+traits/Sample/Str--samples.cp	pass	
+traits/Seq/Array--all.cp	pass	
+traits/Seq/Array--any.cp	pass	
+traits/Seq/Array--deduped.cp	pass	
+traits/Seq/Array--find.cp	pass	
+traits/Seq/Array--inversions.cp	pass	
+traits/Seq/Array--iter.cp	pass	
+traits/Seq/Array--majority.cp	pass	
+traits/Seq/Array--reduce.cp	pass	
+traits/Seq/AugSortedBag--each.cp	pass	
+traits/Seq/AugSortedBag--iter.cp	pass	
+traits/Seq/AugSortedSet--iter.cp	pass	
+traits/Seq/Bitset--iter.cp	pass	
+traits/Seq/BucketCount--iter.cp	pass	
+traits/Seq/Col--iter.cp	pass	
+traits/Seq/Deque--iter.cp	pass	
+traits/Seq/Domain--iter.cp	pass	
+traits/Seq/DynBitset--iter.cp	pass	
+traits/Seq/ErasableHeap--iter.cp	pass	
+traits/Seq/Filtered--iter.cp	pass	
+traits/Seq/Gen--iter.cp	pass	
+traits/Seq/HashMap--iter.cp	pass	
+traits/Seq/HashSet--iter.cp	pass	
+traits/Seq/Heap--iter.cp	pass	
+traits/Seq/Interner--iter.cp	pass	
+traits/Seq/Items--iter.cp	pass	
+traits/Seq/KeyedBy--iter.cp	pass	
+traits/Seq/Keys--iter.cp	pass	
+traits/Seq/LineContainer--iter.cp	pass	
+traits/Seq/LinkedList--iter.cp	pass	
+traits/Seq/List--iter.cp	pass	
+traits/Seq/Map--iter.cp	pass	
+traits/Seq/Mapped--iter.cp	pass	
+traits/Seq/Marks--iter.cp	pass	
+traits/Seq/MaxHeap--iter.cp	pass	
+traits/Seq/MinMaxHeap--iter.cp	pass	
+traits/Seq/PMultisetWithin--iter.cp	pass	
+traits/Seq/Perm--iter.cp	pass	
+traits/Seq/PointSet--iter.cp	pass	
+traits/Seq/Prefix--iter.cp	pass	
+traits/Seq/Range--iter.cp	pass	
+traits/Seq/Rebased--iter.cp	pass	
+traits/Seq/Rect--iter.cp	pass	
+traits/Seq/Rev--iter.cp	pass	
+traits/Seq/Row--iter.cp	pass	
+traits/Seq/Set--iter.cp	pass	
+traits/Seq/Slice--iter.cp	pass	
+traits/Seq/SortedBag--iter.cp	pass	
+traits/Seq/SortedRange--iter.cp	pass	
+traits/Seq/SortedSet--iter.cp	pass	
+traits/Seq/SparseSet--iter.cp	pass	
+traits/Seq/Stepped--iter.cp	pass	
+traits/Seq/Str--iter.cp	pass	
+traits/Seq/Subset--iter.cp	pass	
+traits/Seq/VersionWithin--iter.cp	pass	
+traits/Seq/XorTrie--iter.cp	pass	
+traits/Seq/Zipped--iter.cp	pass	
+traits/Show/AhoCorasick--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Arena--show.cp	pass	
+traits/Show/ArithDiff--show.cp	pass	
+traits/Show/Array--show.cp	pass	
+traits/Show/AugSortedBag--show.cp	pass	
+traits/Show/AugSortedSet--show.cp	pass	
+traits/Show/BagCursor--show.cp	pass	
+traits/Show/BeatsSegTree--show.cp	pass	
+traits/Show/BigInt--show.cp	pass	
+traits/Show/BitTrie--show.cp	pass	
+traits/Show/BitTrieArena--show.cp	pass	
+traits/Show/Bitset--show.cp	pass	
+traits/Show/BucketCount--show.cp	pass	
+traits/Show/ByAngle--show.cp	pass	
+traits/Show/ByAngleFrom--show.cp	pass	
+traits/Show/Col--show.cp	pass	
+traits/Show/ColorMatroid--show.cp	pass	
+traits/Show/Comb--show.cp	pass	
+traits/Show/Complement--show.cp	pass	
+traits/Show/Compressed--show.cp	refused	check: slice: a top-level domain that is not declared
+traits/Show/Concave--show.cp	pass	
+traits/Show/Convex--show.cp	pass	
+traits/Show/CostFlow--show.cp	pass	
+traits/Show/Counter--show.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Show/Deque--show.cp	pass	
+traits/Show/Desc--show.cp	pass	
+traits/Show/Diff--show.cp	pass	
+traits/Show/Dir4--show.cp	pass	
+traits/Show/Dir8--show.cp	pass	
+traits/Show/DisjointSparseTable--show.cp	pass	
+traits/Show/Dsu--show.cp	pass	
+traits/Show/DsuNode--show.cp	pass	
+traits/Show/DsuOf--show.cp	pass	
+traits/Show/DualFenwick--show.cp	pass	
+traits/Show/DynBitset--show.cp	pass	
+traits/Show/DynamicHash--show.cp	wrong-reject	check: program:3:7: E0806: nothing here says what `D` is in this call of `new`
+traits/Show/DynamicOrderTree--show.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
+traits/Show/Each--show.cp	pass	
+traits/Show/ErasableHeap--show.cp	pass	
+traits/Show/EulerTourTree--show.cp	pass	
+traits/Show/Fenwick--show.cp	pass	
+traits/Show/Fenwick2D--show.cp	pass	
+traits/Show/Filtered--show.cp	pass	
+traits/Show/FlatMap--show.cp	pass	
+traits/Show/FlowGraph--show.cp	pass	
+traits/Show/ForestSeq--show.cp	pass	
+traits/Show/GraphicMatroid--show.cp	pass	
+traits/Show/GridCols--show.cp	pass	
+traits/Show/GridRows--show.cp	pass	
+traits/Show/HalfPlane--show.cp	pass	
+traits/Show/Hash2D--show.cp	pass	
+traits/Show/Hash61--show.cp	pass	
+traits/Show/Heap--show.cp	pass	
+traits/Show/HistoricBeatsSegTree--show.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+traits/Show/IndexedHeap--show.cp	pass	
+traits/Show/Input--show.cp	pass	
+traits/Show/Interner--show.cp	wrong-reject	own: program:4:27: E0603: a value that borrows `w` is stored in `t`, which outlives `w`
+traits/Show/IntervalMap--show.cp	pass	
+traits/Show/IntervalSet--show.cp	pass	
+traits/Show/KmpAutomaton--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/LazyEulerTourTree--show.cp	pass	
+traits/Show/LazyForest--show.cp	pass	
+traits/Show/LazyTreap--show.cp	pass	
+traits/Show/LiChao--show.cp	pass	
+traits/Show/LineContainer--show.cp	pass	
+traits/Show/LinearRmq--show.cp	pass	
+traits/Show/LinkedList--show.cp	pass	
+traits/Show/List--show.cp	pass	
+traits/Show/Map--show.cp	pass	
+traits/Show/Mapped--show.cp	pass	
+traits/Show/Mark--show.cp	pass	
+traits/Show/MarkMap--show.cp	pass	
+traits/Show/Marks--show.cp	pass	
+traits/Show/Matching--show.cp	pass	
+traits/Show/MaxHeap--show.cp	pass	
+traits/Show/Meld--show.cp	pass	
+traits/Show/MeldHeap--show.cp	pass	
+traits/Show/MeldHeaps--show.cp	pass	
+traits/Show/MergeSeg--show.cp	pass	
+traits/Show/MergeSegs--show.cp	pass	
+traits/Show/MergeSortTree--show.cp	pass	
+traits/Show/MergeTree--show.cp	pass	
+traits/Show/MergeTrees--show.cp	pass	
+traits/Show/MinMaxHeap--show.cp	pass	
+traits/Show/Mod--show.cp	pass	
+traits/Show/MongePath--show.cp	pass	
+traits/Show/MonoStack--show.cp	wrong-reject	check: std.seq:3536:32: E0606: `T` does not implement `Ord`
+traits/Show/MonotoneHull--show.cp	pass	
+traits/Show/OnlineHull--show.cp	pass	
+traits/Show/OnlineLis--show.cp	pass	
+traits/Show/Only--show.cp	pass	
+traits/Show/PArena--show.cp	pass	
+traits/Show/PMultiset--show.cp	pass	
+traits/Show/PMultisetWithin--show.cp	pass	
+traits/Show/Pack--show.cp	pass	
+traits/Show/Pair--show.cp	pass	
+traits/Show/Palindromes--show.cp	pass	
+traits/Show/PalindromicTree--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Paths--show.cp	pass	
+traits/Show/Perm--show.cp	pass	
+traits/Show/PersistentArray--show.cp	pass	
+traits/Show/PersistentDsu--show.cp	pass	
+traits/Show/PersistentDsuWithin--show.cp	pass	
+traits/Show/PersistentLazySegTree--show.cp	pass	
+traits/Show/PersistentSegTree--show.cp	pass	
+traits/Show/PointSet--show.cp	pass	
+traits/Show/Poly--show.cp	pass	
+traits/Show/PotentialDsu--show.cp	pass	
+traits/Show/Prefix--show.cp	pass	
+traits/Show/PrimePowerComb--show.cp	pass	
+traits/Show/Pt--show.cp	pass	
+traits/Show/Pt3--show.cp	pass	
+traits/Show/Range--show.cp	pass	
+traits/Show/RangeFenwick--show.cp	pass	
+traits/Show/RangeKth--show.cp	pass	
+traits/Show/Ratio--show.cp	pass	
+traits/Show/Rebased--show.cp	pass	
+traits/Show/Rect--show.cp	pass	
+traits/Show/RelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/Rev--show.cp	pass	
+traits/Show/Reweighted--show.cp	pass	
+traits/Show/RingRange--show.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Show/RingSlice--show.cp	pass	
+traits/Show/Rng--show.cp	pass	
+traits/Show/RollbackArray--show.cp	pass	
+traits/Show/Rope--show.cp	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+traits/Show/Row--show.cp	pass	
+traits/Show/SegTree--show.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Show/SegTree2D--show.cp	wrong-reject	check: std.segtree:1962:32: E0302: expected `R`, found `?R`
+traits/Show/SemiRelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/SeqFold--show.cp	pass	
+traits/Show/Set--show.cp	pass	
+traits/Show/Settle--show.cp	pass	
+traits/Show/Slice--show.cp	pass	
+traits/Show/SortedBag--show.cp	pass	
+traits/Show/SortedMap--show.cp	pass	
+traits/Show/SortedRange--show.cp	pass	
+traits/Show/SortedSet--show.cp	pass	
+traits/Show/SparseFenwick2D--show.cp	pass	
+traits/Show/SparseIntervalMap--show.cp	pass	
+traits/Show/SparseIntervalSet--show.cp	pass	
+traits/Show/SparseSet--show.cp	pass	
+traits/Show/SparseTable--show.cp	pass	
+traits/Show/SparseTable2D--show.cp	refused	check: program:3:27: slice: type Value
+traits/Show/StepKeys--show.cp	pass	
+traits/Show/Stepped--show.cp	pass	
+traits/Show/Str--show.cp	pass	
+traits/Show/Subset--show.cp	pass	
+traits/Show/SuffixArray--show.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Show/SweepAdd--show.cp	pass	
+traits/Show/Trie--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Tuple1--show.cp	pass	
+traits/Show/Tuple10--show.cp	pass	
+traits/Show/Tuple11--show.cp	pass	
+traits/Show/Tuple12--show.cp	pass	
+traits/Show/Tuple2--show.cp	pass	
+traits/Show/Tuple3--show.cp	pass	
+traits/Show/Tuple4--show.cp	pass	
+traits/Show/Tuple5--show.cp	pass	
+traits/Show/Tuple6--show.cp	pass	
+traits/Show/Tuple7--show.cp	pass	
+traits/Show/Tuple8--show.cp	pass	
+traits/Show/Tuple9--show.cp	pass	
+traits/Show/Version--show.cp	pass	
+traits/Show/VersionWithin--show.cp	pass	
+traits/Show/WaveletMatrix--show.cp	wrong-reject	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
+traits/Show/Window--show.cp	pass	
+traits/Show/XorBasis--show.cp	pass	
+traits/Show/XorFenwick--show.cp	pass	
+traits/Show/XorTrie--show.cp	pass	
+traits/Sized/Array--len.cp	pass	
+traits/Sized/Col--len.cp	pass	
+traits/Sized/GridCols--len.cp	pass	
+traits/Sized/GridRows--len.cp	pass	
+traits/Sized/HashMap--len.cp	pass	
+traits/Sized/HashSet--len.cp	pass	
+traits/Sized/Items--len.cp	pass	
+traits/Sized/List--len.cp	pass	
+traits/Sized/Map--len.cp	pass	
+traits/Sized/Mapped--len.cp	pass	
+traits/Sized/Perm--is_empty.cp	pass	
+traits/Sized/Perm--len.cp	pass	
+traits/Sized/Range--len.cp	pass	
+traits/Sized/Rebased--len.cp	pass	
+traits/Sized/Rect--len.cp	pass	
+traits/Sized/Rev--len.cp	pass	
+traits/Sized/RingWindows--len.cp	pass	
+traits/Sized/Row--len.cp	pass	
+traits/Sized/Set--len.cp	pass	
+traits/Sized/Slice--len.cp	pass	
+traits/Sized/Str--len.cp	pass	
+traits/Sized/Zipped--len.cp	pass	
+traits/Sub/BigInt--sub.cp	pass	
+traits/Sub/Bitset--sub.cp	pass	
+traits/Sub/Mat--sub.cp	pass	
+traits/Sub/Mod--sub.cp	pass	
+traits/Sub/Poly--sub.cp	wrong-reject	check: std.poly:1039:20: E0606: `T` does not implement `Clone`
+traits/Sub/Pt--sub.cp	pass	
+traits/Sub/Pt3--sub.cp	pass	
+traits/Sub/Ratio--sub.cp	pass	
+traits/Sub/Subset--sub.cp	pass	
+traits/Sub/Vec--sub.cp	pass	
+traits/Sub/Vec3--sub.cp	pass	
+traits/Track/Counter--pop.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Track/Counter--push.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Track/SortedBag--pop.cp	pass	
+traits/Track/SortedBag--push.cp	pass	
+traits/Track/Tracked--pop.cp	pass	
+traits/Track/Tracked--push.cp	pass	
+traits/Track/Undoing--pop.cp	pass	
+traits/Track/Undoing--push.cp	pass	
+traits/Track/Window--pop.cp	pass	
+traits/Track/Window--push.cp	pass	
+traits/Undo/Dsu--mark.cp	pass	
+traits/Undo/Dsu--undo_to.cp	pass	
+traits/Undo/DsuOf--mark.cp	pass	
+traits/Undo/DsuOf--undo_to.cp	pass	
+traits/Undo/ParityDsu--mark.cp	pass	
+traits/Undo/ParityDsu--undo_to.cp	pass	
+traits/Undo/PotentialDsu--mark.cp	pass	
+traits/Undo/PotentialDsu--undo_to.cp	pass	
+traits/Versioned/PersistentArray--get.cp	pass	
+traits/Versioned/PersistentLazySegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943046)), [Dom(program@4294967295.0#0), Int, Int], [[InstKey { func: Lambda(LambdaId(:0:1)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(:0:0)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(99:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(99:0:1)), targs: [Int], sets: [[], []] }], [], []])], [])
+traits/Versioned/PersistentSegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943043)), [Dom(program@4294967295.0#0), Int], [[InstKey { func: Lambda(LambdaId(99:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(99:0:1)), targs: [Int], sets: [[], []] }]])], [])
+traits/Zero/MaxSub--zero.cp	pass	
