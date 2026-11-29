@@ -868,6 +868,9 @@ impl<'a> Cx<'a> {
         match self.index_fn(&b.ty, &i.ty) {
             Some(f) => self.index_call(f, b, vec![Some(i)], span),
             None => {
+                if self.int_into_cut_table(base, key, &b.ty, &i.ty) {
+                    return Self::error_node(span);
+                }
                 self.literal_key(base, key, &b.ty);
                 let i = self.index_arg(&b.ty, i);
                 self.elem(b, i, span)

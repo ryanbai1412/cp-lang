@@ -64,6 +64,53 @@ impl Cx<'_> {
     pub(super) fn range_struct(&self) -> Option<StructId> {
         self.marks.index_key(1)
     }
+    /// `pre[k]` with an `Int` `k` on a cut table, a struct that also reads by count with
+    /// `cut(self, k: Int)`, over `Int` keys: a position and a cut are both `Int` there, so the
+    /// index can't say which it means (E0320, R07.1.6). A declared domain's keys can.
+    pub(super) fn int_into_cut_table(
+        &mut self,
+        base: &next::Expr,
+        key: &next::Expr,
+        b: &Ty,
+        k: &Ty,
+    ) -> bool {
+        if self.shallow(k) != Ty::Int {
+            return false;
+        }
+        let Ty::Struct(sid, args, _) = self.recv_ty(b) else {
+            return false;
+        };
+        let cut = (self.syms.get("cut")).and_then(|c| self.items.s(sid).methods.get(&c).copied());
+        let counts = cut.is_some_and(|f| {
+            let fd = self.items.f(f);
+            fd.self_mode != SelfMode::None && fd.params.len() == 1 && fd.params[0].ty == Ty::Int
+        });
+        if !counts {
+            return false;
+        }
+        if let Some(d) = args.first() {
+            let d = self.shallow(d);
+            let named = match d {
+                Ty::Dom(i) => !self.domains[&i].anonymous(),
+                Ty::Param(_) => true,
+                _ => self.is_domain(&d),
+            };
+            if named {
+                return false;
+            }
+        }
+        let pre = base.syntax().text().to_string();
+        let k = key.syntax().text().to_string();
+        let next =
+            decls::literal_int(key).map_or_else(|| format!("{k} + 1"), |n| (n + 1).to_string());
+        let text =
+            format!("`{pre}[{k}]`: an `Int` index into a cut table can't say position or cut");
+        let help = format!("`{pre}.cut({k})` is the fold of the first `{k}`; through position `{k}` is `{pre}.cut({next})` (R07.1.6)");
+        let at = self.at(key);
+        let msg = Msg::verdict(cpl_diag::codes::INT_INDEX_ON_CUT_TABLE, text);
+        self.err_help(at, msg, Some(help));
+        true
+    }
     /// R07.4.5: a literal key into a view made by `s[r]` reads a key, so it must be proven one:
     /// inside the literal range the view was cut by. Anything else is E0305, as `w[0]` is meant
     /// as a position.
