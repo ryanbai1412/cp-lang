@@ -3638,6 +3638,10 @@ traits/Eq/Tuple7--eq.cp
 traits/Eq/Tuple8--eq.cp
 traits/Eq/Tuple9--eq.cp
 traits/Filled/Array--filled.cp
+traits/FromInt/BigInt--from_int.cp
+traits/FromInt/Mod--from_int.cp
+traits/FromInt/Poly--from_int.cp
+traits/FromInt/Ratio--from_int.cp
 traits/FromOp/Comm--monoid.cp
 traits/FromOp/Monoid--monoid.cp
 traits/FromOp/Monoid--sums.cp
@@ -3711,6 +3715,7 @@ traits/Keyed/Prefix--items.cp
 traits/Keyed/Range--items.cp
 traits/Keyed/Rebased--items.cp
 traits/Keyed/Rect--items.cp
+traits/Keyed/Rev--items.cp
 traits/Keyed/Row--items.cp
 traits/Keyed/Slice--items.cp
 traits/Keyed/Str--items.cp
