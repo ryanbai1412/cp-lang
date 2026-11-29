@@ -205,6 +205,7 @@ impl Decls {
             array: f(&|s| s.array),
             str_literal: h(&|s| s.str_literal),
             range_literal: h(&|s| s.range_literal),
+            table_on: h(&|s| s.table_on),
         }
     }
 
@@ -232,6 +233,7 @@ impl Decls {
             iteration: t(&|r| r.iteration),
             recipe: s(&|r| r.recipe),
             cut: s(&|r| r.cut),
+            run: s(&|r| r.run),
             domain: t(&|r| r.domain),
             order: t(&|r| r.order),
             convert: t(&|r| r.convert),

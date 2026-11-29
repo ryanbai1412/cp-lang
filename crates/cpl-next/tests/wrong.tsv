@@ -616,13 +616,9 @@ std-poly/generic-shift-div-match-brute.cp	wrong-reject	check: program:15:14: E06
 std-poly/poly-series-methods.cp	wrong-reject	check: program:5:40: E0302: expected `Str`, found `Int`
 std-poly/stirling1-row-zero-is-one.cp	wrong-reject	own: std.poly:410:5: E0603: this returns a value that borrows a local value: a local value is gone when the fn returns
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	wrong-reject	check: program:10:5: E0303: expected 1 arguments, found 2
-std-prefix/built-prefix-at-position-folds-through.cp	wrong-reject	check: program:8:7: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/ctor-on-list-takes-the-list-shape.cp	wrong-reject	check: program:4:22: E0302: expected `Prefix<Int>`, found `Prefix<_, Int>`
 std-prefix/ctor-shape-read-from-new.cp	wrong-reject	check: program:9:21: E0302: expected `Tally<Int>`, found `Tally<_, Int>`
 std-prefix/cut-table-by-signature-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 10, got: check: program:10:7: E0305: `Counts` is not indexed: it has no `Indexed` impl
-std-prefix/filling-read-past-the-written-cells-traps.cp	wrong-reject	check: program:7:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp	wrong-reject	check: program:7:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/filling-reads-like-a-built-prefix.cp	wrong-reject	check: program:8:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/filling-types-come-with-prefix.cp	wrong-reject	check: program:3:8: E0204: unknown type `FillPrefix`
 std-prefix/grid-prefix-takes-two-ranges.cp	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<Tuple2<R, C>>`, found `Range<Int>`
 std-prefix/prefix-bodies.cp	wrong-reject	check: program:7:39: E0201: no `FillOrder` in scope
