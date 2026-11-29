@@ -83,6 +83,20 @@ fn solve(type_: Type, bound: Bound, env: Bounds) -> Result<ImplChoice, NoImpl | 
   first, and the last key in it), and gets the same C++, stdout and diagnostics byte for
   byte for programs over it.
 
+## Names
+
+- A name's `Sym` is its text hashed (SipHash-2-4 under a fixed key, decision 730), not the
+  order it was first interned in. The same text has the same `Sym` in every answer: a std
+  module's read, a component's declarations, a body's own names. So answers join as a union
+  of their names, with nothing renumbered.
+- Like an id, a `Sym` is `Copy`, `Eq` and `Hash`, with no `Ord`: what reaches output sorts by
+  text or place, and nothing iterates a hash map keyed by `Sym` into output.
+- Two texts with one `Sym` stop the compiler as an internal error, never a program's
+  diagnostic (`sym::collided`).
+- Checked by: the reference vectors of SipHash-2-4; a test forcing two names onto one `Sym`;
+  and the renumbered-seeding test, which also interns std's names in reverse module order
+  first and gets the same C++, stdout and diagnostics byte for byte.
+
 ## Checked by
 
 - Compiler-held: later layers get `DeclId`s, not names; the name table

@@ -8,7 +8,7 @@ use bounds::bound_ref;
 use cpl_diag::Span;
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::unbuilt::Unbuilt;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub mod attr_rules;
@@ -1151,8 +1151,8 @@ impl Decls {
         }
         let mut names: Vec<Sym> = im.methods.keys().copied().collect();
         names.extend(self.traits[im.trait_.tr].methods.keys());
-        names.sort();
-        names.dedup();
+        let mut seen = HashSet::new();
+        names.retain(|n| seen.insert(*n));
         for n in names {
             self.impls_by_member.entry(n).or_default().push(k);
         }

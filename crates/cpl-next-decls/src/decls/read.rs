@@ -2,21 +2,18 @@
 //! again only when its own text changes, and an answer equal to the last stops there.
 pub use super::collect::prepare_read;
 use super::forms::{Form, Reader};
-use resym::Resym;
-
-mod resym;
-use crate::sym::{Sym, Syms};
+use crate::sym::Syms;
 use cpl_next_ir::ids::ItemId;
 use cpl_next_syntax::ast::{self, AstNode};
 use std::hash::{Hash, Hasher};
 
-/// A module's forms, the decorators on them no attribute names, and the names they intern,
-/// in name order: `Sym(i)` in its forms is `names[i]`.
+/// A module's forms, the decorators on them no attribute names, and the names they intern. A
+/// name's id is its text's, so the forms join any declarations' names as they are.
 #[derive(Clone, Debug)]
 pub struct ModuleRead {
     forms: Vec<(ItemId, Form)>,
     unknown: Vec<(ItemId, ast::Decorator)>,
-    names: Vec<String>,
+    names: Syms,
     /// Each item's text the forms are read from, with where it sits in its item; the bodies
     /// they leave out are not in it.
     hash: u64,
@@ -57,29 +54,22 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
         unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
         forms.push((it.id.clone(), form));
     }
-    let mut names: Vec<String> = (0..syms.len() as u32)
-        .map(|i| syms.text(Sym(i)).to_string())
-        .collect();
-    names.sort();
-    let mut to = vec![Sym(0); names.len()];
-    for (k, n) in names.iter().enumerate() {
-        to[syms.get(n).map_or(0, |s| s.0 as usize)] = Sym(k as u32);
-    }
-    forms.iter_mut().for_each(|(_, f)| f.resym(&to));
     ModuleRead {
         forms,
         unknown,
-        names,
+        names: syms,
         hash: h.finish(),
     }
 }
 
 impl ModuleRead {
+    /// This read's names interned into `syms`.
+    pub(crate) fn join_names(&self, syms: &mut Syms) {
+        syms.join(&self.names);
+    }
     /// This read's forms and unnamed decorators, its names interned into `syms`.
     pub(crate) fn joined(&self, syms: &mut Syms) -> super::collect::ReadForms {
-        let to: Vec<Sym> = self.names.iter().map(|n| syms.intern(n)).collect();
-        let mut forms = self.forms.clone();
-        forms.iter_mut().for_each(|(_, f)| f.resym(&to));
-        (forms, self.unknown.clone())
+        syms.join(&self.names);
+        (self.forms.clone(), self.unknown.clone())
     }
 }

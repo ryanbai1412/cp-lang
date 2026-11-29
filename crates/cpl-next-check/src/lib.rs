@@ -745,8 +745,11 @@ struct Body {
     /// what a body checked later solves them to (`Cx::shallow`).
     foreign_reads: std::cell::Cell<u32>,
     /// The fns' and globals' sets this body gave members (`param_adds`, `global_adds`).
-    added_to: (Vec<(FnId, usize)>, Vec<(usize, usize)>),
+    added_to: AddedTo,
 }
+
+/// The fns' sets and the globals' sets a body gave members, each with the member it gave.
+type AddedTo = (Vec<(FnId, usize)>, Vec<(usize, usize)>);
 
 impl Body {
     /// The type `type Z = Mod(p)` made, by its name `n` (R03.5.1).
@@ -2077,27 +2080,27 @@ fn case_count(m: &next::Directive) -> Option<bool> {
     }
 }
 
-/// The names a body binds that no declaration gave, each a `Sym` past the declarations' last, so
-/// a body's ids follow its walk and never leave its answer.
+/// The names a body binds that no declaration gave. A name's id is its text's, as a
+/// declaration's is, so a body's ids never depend on its walk and never leave its answer.
 #[derive(Default)]
 pub(crate) struct BodySyms {
-    texts: Vec<String>,
-    ids: HashMap<String, Sym>,
+    texts: HashMap<Sym, String>,
 }
 
 impl BodySyms {
     /// The id `text` already has, a declaration's or this body's, without making one.
     pub(crate) fn of(&self, syms: &Syms, text: &str) -> Option<Sym> {
-        syms.get(text).or_else(|| self.ids.get(text).copied())
+        let s = Sym::of(text);
+        let had = (syms.find(s)).or_else(|| self.texts.get(&s).map(|t| t.as_str()));
+        had.map(|t| cpl_next_decls::sym::collided(t, text, s))
     }
     /// The id of `text`: a declaration's, or else one of this body's own.
     pub(crate) fn intern(&mut self, syms: &Syms, text: &str) -> Sym {
         if let Some(s) = self.of(syms, text) {
             return s;
         }
-        let s = Sym((syms.len() + self.texts.len()) as u32);
-        self.texts.push(text.to_string());
-        self.ids.insert(text.to_string(), s);
+        let s = Sym::of(text);
+        self.texts.insert(s, text.to_string());
         s
     }
     /// The names a type written in this body finds: the declarations' and this body's own.
@@ -2106,8 +2109,8 @@ impl BodySyms {
     }
     /// The text of `s`, a declaration's id or one of this body's.
     pub(crate) fn text<'s>(&'s self, syms: &'s Syms, s: Sym) -> &'s str {
-        match (s.0 as usize).checked_sub(syms.len()) {
-            Some(k) => &self.texts[k],
+        match self.texts.get(&s) {
+            Some(t) => t,
             None => syms.text(s),
         }
     }

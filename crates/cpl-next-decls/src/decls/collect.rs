@@ -150,6 +150,13 @@ fn layer(
         },
     };
     if base.is_none() {
+        // Renumbered, std's names are interned in another order first: ids order nothing.
+        for r in (std.iter())
+            .filter(|s| s.reversed)
+            .flat_map(|s| s.reads.iter().rev())
+        {
+            r.join_names(&mut d.syms);
+        }
         d.core_types = Arc::new(super::tyconv::core_types(&mut d.syms));
     }
     d.impls_ranked = None;
@@ -989,7 +996,9 @@ fn layer(
     for (&n, t) in &d.top_doms {
         if let Ty::Dom(i) = t {
             let at = d.top_dom_names.entry(i.clone()).or_insert(n);
-            *at = (*at).min(n);
+            if d.syms.text(n) < d.syms.text(*at) {
+                *at = n;
+            }
         }
     }
     let layer = Prepared {
@@ -1068,7 +1077,7 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
 /// so a `use` of the module slices one as it slices the module's fns (R01.10.1). A name two of
 /// its traits give is neither's; a name the module declares itself stays its own.
 fn export_free_forms(d: &Decls, own: &mut OwnNames, public: &mut PublicNames) {
-    let mut by: BTreeMap<(usize, Sym), Vec<FnId>> = BTreeMap::new();
+    let mut by: HashMap<(usize, Sym), Vec<FnId>> = HashMap::new();
     for (f, (t, name)) in &d.free_forms {
         let tr = &d.traits[t];
         let m = tr.module.0;
@@ -1076,6 +1085,8 @@ fn export_free_forms(d: &Decls, own: &mut OwnNames, public: &mut PublicNames) {
             by.entry((m, *name)).or_default().push(*f);
         }
     }
+    let mut by: Vec<_> = by.into_iter().collect();
+    by.sort_by(|((m, a), _), ((n, b), _)| (m, d.syms.text(*a)).cmp(&(n, d.syms.text(*b))));
     for ((m, name), fs) in by {
         let text = d.syms.text(name).to_string();
         match (&fs[..], own[m].get(&text)) {
@@ -1122,7 +1133,7 @@ fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut H
             *l = (*l).max(level(*n));
         }
     }
-    let mut found: BTreeMap<Sym, (u8, Vec<FnId>)> = BTreeMap::new();
+    let mut found: HashMap<Sym, (u8, Vec<FnId>)> = HashMap::new();
     for f in d.fns.ids() {
         let Some((t, name)) = d.free_forms.get(&f) else {
             continue;
@@ -1136,6 +1147,8 @@ fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut H
             at.1.push(f);
         }
     }
+    let mut found: Vec<_> = found.into_iter().collect();
+    found.sort_by(|(a, _), (b, _)| d.syms.text(*a).cmp(d.syms.text(*b)));
     for (name, (l, fs)) in found {
         let have = (v.contains_key(&name) || ambiguous.contains(&name)).then(|| level(name));
         match (have, &fs[..]) {

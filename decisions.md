@@ -10193,3 +10193,18 @@ and C's seven Rev cases once the Rev commit lands.
 - **Reverse.** One positional count per name: rename `take(self, k)` or the move-out `take()`.
 
 ## 729. (reserved, E: cpl-next carries std; it reads a std directory only when named)
+
+## 730. A name's id is its text's SipHash-2-4 (check, 2026-11-29)
+
+- **Call.** cpl-next's `Sym` is the 64-bit SipHash-2-4 of the name's UTF-8 text under the
+  fixed key 00..0f (the reference key), computed by `sym::hash` in cpl-next-decls. It is not
+  std's `DefaultHasher` or `RandomState`, so it is the same on native and wasm and across
+  Rust versions. `Sym` has no `Ord`; output sorts by text or place. Two texts with one id
+  are an internal-error assert (`sym::collided`), tested by forcing a collision, and never a
+  user diagnostic.
+- **Why.** First-seen numbering made a name's id depend on what was interned before it, so
+  std components built apart could not be joined without renumbering every type (std_sigs
+  step 3). 64 bits, not 128: at our name counts (under 10^5) a collision has odds under
+  10^-9 and is caught by the assert, while a `Sym` sits in every type and key.
+- **Reverse.** First-seen numbering again, with a resym table at every join. Coordinator,
+  00:17 PST 11-29.
