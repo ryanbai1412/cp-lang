@@ -12,15 +12,19 @@ In prelude (no `use` needed): `LiChao`, `Line`, `LineContainer`, `MonotoneHull`,
 
 - `fn at(self, x: Int) -> Int` — \(O(1)\); Evaluate the line at `x`: `k * x + m`.; traps: when `k * x + m` overflows `Int`
 
-## `struct LiChao<L = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int)`
+## `trait LineAt<K>`
+
+What `LiChao` keeps: a line, valued `K` at each `x`.
+
+## `struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int)`
 
 The lower (`LiChao(min, over: 0..=1e9)`) or upper (`max`) envelope of lines over the integer coordinates `over`.
 
 - `fn new(pick: (K, K) -> K, over: Range<Int>) -> LiChao<L, K>` — \(O(1)\); An empty envelope over the integer coordinates `over`, keeping at each `x` the value `pick` prefers (`min` for the lower envelope, `max` for the upper).; traps: when `over` is empty
 - `fn clear(mut self)` — \(O(1)\) amortized; Forget every line, keeping `pick` and `over`, so the tree can be reused (between test cases, say) without reallocating.
 - `fn at(self, x: Int) -> ?K` — \(O(\log n)\) for n = `over.len`; The best value at `x` over every line covering `x`, as chosen by `pick`, or `None` when no line covers `x` (nothing added yet, or only lines whose range misses `x`).; traps: when `x` is not in `over`
-- `fn line_at(self, x: Int) -> ?L` — \(O(\log n)\) for n = `over.len`; The line attaining `at(x)`, or `None` when no line covers `x`.; traps: when `x` is not in `over`
-- `fn add(mut self, line: L, on: ?Range<Int> = None)` — \(O(\log n)\) for a whole line, \(O(\log^2 n)\) on a range, for n = `over.len`; at most one new cell per level; Add `line` on every coordinate of `over`, or only on the coordinates of `on` (`on: lo..=hi`).; traps: when `on` reaches outside `over`
+- `fn line_at(self, x: Int) -> ?L where K: Eq` — \(O(\log n)\) for n = `over.len`; The line attaining `at(x)`, or `None` when no line covers `x`.; traps: when `x` is not in `over`
+- `fn add(mut self, line: L, on: ?Range<Int> = None) where K: Eq` — \(O(\log n)\) for a whole line, \(O(\log^2 n)\) on a range, for n = `over.len`; at most one new cell per level; Add `line` on every coordinate of `over`, or only on the coordinates of `on` (`on: lo..=hi`).; traps: when `on` reaches outside `over`
 
 ## `struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K)`
 
@@ -30,7 +34,7 @@ The lower (`LiChao(min, over: 0..=1e9)`) or upper (`max`) envelope of lines over
 - `fn val(self, i: 0..) -> K where K: Zero` — \(O(1)\); The optimum at node `i`, which must already be reached; `val(0)` is 0.; traps: when `i < 0` or `i >= len`
 - `@get fn len(self) -> Int` — \(O(1)\); The number of nodes reached so far, `nodes.first` included, so a fresh `MongePath` has `len == 1`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Never: the first node is reached before any `next()`.
-- `@get fn items(self) -> yields (Int, K)` — \(O(\mathit{len})\)
+- `@get fn items(self) -> yields (Int, K) where K: Zero` — \(O(\mathit{len})\)
 
 ## `struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min)`
 
@@ -66,9 +70,9 @@ One state reached by `backtrack`.
 - `fn monotone_minima(rows: Len, cols: Len, f: (Int, Int) -> ?Int) -> List<?(val: Int, at: Int)>` — \(O((\mathit{rows} + \mathit{cols}) \log \mathit{rows})\) calls of `f`, \(O(\mathit{rows})\) memory; For each row of the implicit `rows` x `cols` matrix `f`, the least `f(row, col)` and its leftmost `col`, or `None` where `f` is `None` on the whole row.; traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
 - `fn dnc_layer(prev: List<?Int>, cost: (Int, Int) -> Int) -> List<?Int>` — \(O(n \log n)\) calls of `cost` for n = `prev.len`; One layer of a partition DP: `next[i]` is the least `prev[j] + cost(j, i)` over `j < i` with `prev[j]` present, or `None` when no such `j` exists, so `next[0]` is always `None`.
 - `fn knuth(n: Len, cost: (Int, Int) -> Int) -> List<List<Int>>` — \(O(n^2)\) time, memory and calls of `cost`; The interval DP over cuts `0..=n`: `dp[i][i + 1] = 0` and `dp[i][j] = cost(i, j) + min over i < k < j of dp[i][k] + dp[k][j]`, returned as the full `(n + 1) x (n + 1)` table.; traps: when `n < 0` or `n >= 2^31`
-- `fn aliens<L: Add + Sub + Mul>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?Range<L> = None) -> L` — \(O(\log \mathit{lambdas}.\mathit{len})\) calls of `solve` (fewer once a count is exactly `k`); \(O(\log \lvert λ \cdot \rvert)\) more without `lambdas`; `f(k)` for a convex `f` known only through its penalized form: `solve(λ)` returns the least `f(c) + λ * c` over every count `c`, and the least `c` attaining it.; traps: when `k < 0`, when `lambdas` is empty, or when no `λ` in `lambdas` gives a count of at most `k`
+- `fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?Range<L> = None) -> L` — \(O(\log \mathit{lambdas}.\mathit{len})\) calls of `solve` (fewer once a count is exactly `k`); \(O(\log \lvert λ \cdot \rvert)\) more without `lambdas`; `f(k)` for a convex `f` known only through its penalized form: `solve(λ)` returns the least `f(c) + λ * c` over every count `c`, and the least `c` attaining it.; traps: when `k < 0`, when `lambdas` is empty, or when no `λ` in `lambdas` gives a count of at most `k`
 - `fn subset_sums(xs: List<Int>) -> List<Int>` — \(O(2^n)\) time and memory for n = `xs.len`; Every subset sum of `xs`, one per subset (repeats kept), sorted ascending: the half of a meet-in-the-middle.; traps: when a sum overflows `Int`
-- `fn monge_path<N, K>(nodes: List<N>, cost: (N, N) -> K) -> (val: K, count: Int)` — \(O(n)\) calls of `cost` (online LARSCH), \(O(n)\) memory, for n = `nodes.len`; The shortest path from `nodes.first` to `nodes.last` along increasing edges `nodes[j] -> nodes[i]`, `j < i`, of weight `cost(nodes[j], nodes[i])`: its total and its number of edges.; traps: when `nodes` is empty
+- `fn monge_path<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> (val: K, count: Int)` — \(O(n)\) calls of `cost` (online LARSCH), \(O(n)\) memory, for n = `nodes.len`; The shortest path from `nodes.first` to `nodes.last` along increasing edges `nodes[j] -> nodes[i]`, `j < i`, of weight `cost(nodes[j], nodes[i])`: its total and its number of edges.; traps: when `nodes` is empty
 - `fn monge_paths<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> (val: List<K>, prev: List<Int>)` — \(O(n)\) calls of `cost` (online LARSCH), \(O(n)\) memory, for n = `nodes.len`; Every shortest path from `nodes.first`: `val[i]` is the least total weight to `nodes[i]` and `prev[i]` the index before it on that path (`val[0] == 0`, `prev[0] == 0`).; traps: when `nodes` is empty
 - `fn smawk(rows: 0.., cols: Int, f: (Int, Int) -> Int) -> List<(val: Int, at: Int)>` — \(O(\mathit{rows} + \mathit{cols})\) calls of `f`; For each row of the implicit `rows` x `cols` matrix `f`, the least `f(row, col)` and its leftmost `col`.; traps: when `rows < 0`, or `cols <= 0` with `rows > 0`
 - `fn lis_ends<D, T, K: Ord>(self: [D]T, strict: Bool = true, by: T -> K = x => x) -> [D]Int` — \(O(n \log n)\) time, \(O(n)\) memory, one `by` call per element; The length of the longest increasing subsequence ending at each position, compared by `by`; `strict: false` allows equal neighbours (non-decreasing).
