@@ -1,5 +1,3 @@
-core-01/a-literal-builds-a-programs-own-type.cp	diagnostics(Program)	E0206@5 E0302@19 E0302@20	-	old	old wrong
-core-01/a-literal-builds-a-programs-own-type.cp	diagnostics(Typed)	E0206@5 E0302@19 E0302@20	-	old	old wrong
 core-01/argmax-names-the-position.cp	diagnostics(Program)	-	E0201@5 E0201@7 E0201@8	J	next wrong
 core-01/argmax-names-the-position.cp	diagnostics(Typed)	-	E0201@5 E0201@7 E0201@8	J	next wrong
 core-01/binder-after-comma-needs-let.cp	diagnostics(Program)	E0107@7	E0103@7 E0107@7 E0201@7 E0307@7	J	undecided
@@ -19,8 +17,6 @@ core-01/compound-assign-key-evaluated-once.cp	diagnostics(Program)	-	E0305@6	J	n
 core-01/compound-assign-key-evaluated-once.cp	diagnostics(Typed)	-	E0305@6	J	next wrong
 core-01/comprehension-if-let-binds-later-clauses.cp	diagnostics(Program)	-	E0201@6 E0302@5 E0302@6 E0303@5	J	next wrong
 core-01/comprehension-if-let-binds-later-clauses.cp	diagnostics(Typed)	-	E0201@6 E0302@5 E0302@6 E0303@5	J	next wrong
-core-01/const-past-the-step-budget.cp	diagnostics(Program)	-	E0211@11	old	old wrong
-core-01/const-past-the-step-budget.cp	diagnostics(Typed)	-	E0211@11	old	old wrong
 core-01/continuation-needs-operator.cp	diagnostics(Program)	E0006@4	E0107@4	J	next wrong
 core-01/continuation-needs-operator.cp	diagnostics(Typed)	E0006@4	E0107@4	J	next wrong
 core-01/dedent-off-level.cp	diagnostics(Program)	E0002@5	E0002@5 E0201@5	J	undecided
@@ -35,20 +31,8 @@ core-01/fn-keyword-type-is-rejected.cp	diagnostics(Program)	-	E0503@5	old	old wr
 core-01/fn-keyword-type-is-rejected.cp	diagnostics(Typed)	-	E0503@5	old	old wrong
 core-01/for-filter-on-inner-clause.cp	diagnostics(Program)	-	E0501@4	J	next wrong
 core-01/for-filter-on-inner-clause.cp	diagnostics(Typed)	-	E0501@4	J	next wrong
-core-01/free-form-call-takes-the-override.cp	diagnostics(Program)	E0206@8	E0201@16 E0201@17 E0204@1 E0206@8	J	both wrong
-core-01/free-form-call-takes-the-override.cp	diagnostics(Typed)	E0206@8	E0201@16 E0201@17 E0204@1 E0206@8	J	both wrong
-core-01/free-form-called-both-ways.cp	diagnostics(Program)	E0203@12 E0206@8	E0201@12 E0203@12 E0204@1 E0206@8	J	both wrong
-core-01/free-form-called-both-ways.cp	diagnostics(Typed)	E0203@12 E0206@8	E0201@12 E0203@12 E0204@1 E0206@8	J	both wrong
-core-01/free-form-generator-of-tests-is-the-test.cp	diagnostics(Program)	E0201@16 E0203@16	-	old	old wrong
-core-01/free-form-generator-of-tests-is-the-test.cp	diagnostics(Typed)	E0201@16 E0203@16	-	old	old wrong
-core-01/free-form-on-a-plain-fn.cp	diagnostics(Program)	-	E0505@6	old	old wrong
-core-01/free-form-on-a-plain-fn.cp	diagnostics(Typed)	-	E0505@6	old	old wrong
-core-01/free-form-own-trait-beats-prelude-fn.cp	diagnostics(Program)	E0606@11	-	old	old wrong
-core-01/free-form-own-trait-beats-prelude-fn.cp	diagnostics(Typed)	E0606@11	-	old	old wrong
 core-01/free-form-shadowed-by-own-fn.cp	diagnostics(Program)	E0203@12 E0206@7	E0203@12 E0204@1 E0206@7	C	both wrong
 core-01/free-form-shadowed-by-own-fn.cp	diagnostics(Typed)	E0203@12 E0206@7	E0203@12 E0204@1 E0206@7	C	both wrong
-core-01/free-form-two-traits-ambiguous.cp	diagnostics(Program)	E0206@10 E0206@11	E0201@14 E0204@1 E0206@10 E0206@11	J	both wrong
-core-01/free-form-two-traits-ambiguous.cp	diagnostics(Typed)	E0206@10 E0206@11	E0201@14 E0204@1 E0206@10 E0206@11	J	undecided
 core-01/grammar-spellings-derive.cp	diagnostics(Program)	-	E0302@7	J	next wrong
 core-01/grammar-spellings-derive.cp	diagnostics(Typed)	-	E0302@7	J	next wrong
 core-01/guard-let-is-rejected.cp	diagnostics(Program)	-	E0503@6	old	old wrong
@@ -179,9 +163,6 @@ core-02/no-boxed-fn-type.cp	diagnostics(Program)	E0204@4	E0204@4 E0806@4	J	undec
 core-02/no-boxed-fn-type.cp	diagnostics(Typed)	E0204@4	E0204@4 E0806@4	J	undecided
 core-02/no-i32.cp	diagnostics(Program)	E0901@3	E0204@3	J	next wrong
 core-02/no-i32.cp	diagnostics(Typed)	E0901@3	E0204@3	J	next wrong
-core-02/on-destructure-in-a-users-library.cp	diagnostics(Typed)	-	E0302@11	old	old wrong
-core-02/on-destructure-sits-on-a-fn.cp	diagnostics(Program)	-	E0505@5	old	old wrong
-core-02/on-destructure-sits-on-a-fn.cp	diagnostics(Typed)	-	E0505@5	old	old wrong
 core-02/opaque-struct-field-private.cp	diagnostics(Program)	E0203@4	E0207@4	J	next wrong
 core-02/opaque-struct-field-private.cp	diagnostics(Typed)	E0203@4	E0207@4	J	next wrong
 core-02/optional-compare.cp	diagnostics(Program)	E0308@4	E0606@4	J	next wrong
@@ -225,8 +206,6 @@ core-02/struct-defaults.cp	diagnostics(Program)	-	E0203@8 E0606@8	J	next wrong
 core-02/struct-defaults.cp	diagnostics(Typed)	-	E0203@8 E0606@8	J	next wrong
 core-02/struct-methods.cp	diagnostics(Program)	-	E0203@5 E0203@6	J	next wrong
 core-02/struct-methods.cp	diagnostics(Typed)	-	E0203@5 E0203@6	J	next wrong
-core-02/top-level-var-cannot-end-a-type.cp	diagnostics(Program)	-	E0326@1	C	both wrong
-core-02/top-level-var-cannot-end-a-type.cp	diagnostics(Typed)	-	E0326@1	C	undecided
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	diagnostics(Program)	-	E0302@17 E0606@17	J	next wrong
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	diagnostics(Typed)	-	E0302@17 E0606@17	J	next wrong
 core-02/tuple-pattern-opens-no-other-struct.cp	diagnostics(Typed)	-	E0302@4	old	old wrong
@@ -298,8 +277,6 @@ core-04/a9-length-only.cp	diagnostics(Program)	-	E0501@5	J	next wrong
 core-04/a9-length-only.cp	diagnostics(Typed)	-	E0501@5	J	next wrong
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	diagnostics(Program)	E0204@6 E0204@11 E0302@15 E0302@18	-	old	old wrong
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	diagnostics(Typed)	E0204@6 E0204@11 E0302@15 E0302@18	-	old	old wrong
-core-04/an-ordered-bound-steps-a-domain.cp	diagnostics(Program)	E0204@5 E0606@7	-	old	old wrong
-core-04/an-ordered-bound-steps-a-domain.cp	diagnostics(Typed)	E0204@5 E0606@7	-	old	old wrong
 core-04/array-equals-short-list-literal-rejected.cp	diagnostics(Typed)	-	E0302@6	old	old wrong
 core-04/array-ring-steps-wrap.cp	diagnostics(Program)	-	E0501@1	D	next wrong
 core-04/array-value-declared-count-differs-rejected.cp	diagnostics(Program)	E0302@4	E0302@4 E0902@6	J	undecided
@@ -528,8 +505,6 @@ core-05/lazy-param-is-rejected.cp	diagnostics(Program)	E0302@5	E0503@5	old	old w
 core-05/lazy-param-is-rejected.cp	diagnostics(Typed)	E0302@5	E0503@5	old	old wrong
 core-05/lends-fn-returns-view.cp	diagnostics(Program)	-	E0302@4	J	next wrong
 core-05/lends-fn-returns-view.cp	diagnostics(Typed)	-	E0302@4	J	next wrong
-core-05/lends-mut-block-without-lend-uncalled.cp	diagnostics(Program)	-	E0604@7	old	old wrong
-core-05/lends-mut-block-without-lend.cp	diagnostics(Program)	E0501@9	E0604@7	old	old wrong
 core-05/lends-mut-slice-is-a-mut-place.cp	diagnostics(Program)	-	E0201@11 E0201@15 E0501@12 E0501@16 E0501@19 E0501@21 E0501@22 E0501@23 E0501@24 E0501@25	J	next wrong
 core-05/lends-mut-slice-is-a-mut-place.cp	diagnostics(Typed)	-	E0201@11 E0201@15 E0501@12 E0501@16 E0501@19 E0501@21 E0501@22 E0501@23 E0501@24 E0501@25	J	next wrong
 core-05/lends-named-source-only.cp	diagnostics(Typed)	E0603@3	-	J	next wrong
@@ -670,12 +645,6 @@ core-05/write-through-a-user-lends-mut-index.cp	diagnostics(Program)	-	E0305@17 
 core-05/write-through-a-user-lends-mut-index.cp	diagnostics(Typed)	-	E0305@17 E0305@18 E0501@14 E0501@15 E0501@16 E0501@18	J	next wrong
 core-05/yields-param-is-rejected.cp	diagnostics(Program)	-	E0503@5	old	old wrong
 core-05/yields-param-is-rejected.cp	diagnostics(Typed)	-	E0503@5	old	old wrong
-core-06/a-program-marks-its-own-derive.cp	diagnostics(Program)	E0203@14	-	old	old wrong
-core-06/a-program-marks-its-own-derive.cp	diagnostics(Typed)	E0203@14	-	old	old wrong
-core-06/a-second-fn-for-one-operator.cp	diagnostics(Program)	-	E0702@5	old	old wrong
-core-06/a-second-fn-for-one-operator.cp	diagnostics(Typed)	-	E0702@5	old	old wrong
-core-06/a-second-operator-for-one-method-is-refused.cp	diagnostics(Program)	-	E0202@6	old	old wrong
-core-06/a-second-operator-for-one-method-is-refused.cp	diagnostics(Typed)	-	E0202@6	old	old wrong
 core-06/alt-program-agrees.cp	diagnostics(Program)	-	E0501@5	C	next wrong
 core-06/alt-program-agrees.cp	diagnostics(Typed)	-	E0501@5	C	next wrong
 core-06/alt-program-finds-difference.cp	diagnostics(Program)	-	E0501@5	C	next wrong
@@ -768,22 +737,10 @@ core-06/no-mut-fn-marker.cp	diagnostics(Program)	E0102@3	E0102@3 E0107@3 E0201@5
 core-06/no-mut-fn-marker.cp	diagnostics(Typed)	E0102@3	E0102@3 E0107@3 E0201@5 E0501@3	J	undecided
 core-06/operator-is-fn.cp	diagnostics(Program)	-	E0201@6 E0606@7	J	next wrong
 core-06/operator-is-fn.cp	diagnostics(Typed)	-	E0201@6 E0606@7	J	next wrong
-core-06/operator-on-a-fn-for-a-trait-operator.cp	diagnostics(Program)	-	E0505@5	old	old wrong
-core-06/operator-on-a-fn-for-a-trait-operator.cp	diagnostics(Typed)	-	E0505@5	old	old wrong
 core-06/pattern-params.cp	diagnostics(Program)	-	E0201@3	J	next wrong
 core-06/pattern-params.cp	diagnostics(Typed)	-	E0201@3	J	next wrong
 core-06/rb1-q41-generator-sum.cp	diagnostics(Program)	-	E0501@4	J	next wrong
 core-06/rb1-q41-generator-sum.cp	diagnostics(Typed)	-	E0501@4	J	next wrong
-core-06/reject-guards-a-library-default.cp	diagnostics(Program)	E0108@8	E0303@15	old	old wrong
-core-06/reject-guards-a-library-default.cp	diagnostics(Typed)	E0108@8	E0303@15	old	old wrong
-core-06/reject-inherited-by-a-generic-fn.cp	diagnostics(Program)	-	E0303@8	old	old wrong
-core-06/reject-inherited-by-a-generic-fn.cp	diagnostics(Typed)	-	E0303@8	old	old wrong
-core-06/reject-inherited-through-two-generic-fns.cp	diagnostics(Program)	-	E0303@9	old	old wrong
-core-06/reject-inherited-through-two-generic-fns.cp	diagnostics(Typed)	-	E0303@9	old	old wrong
-core-06/reject-needs-a-default.cp	diagnostics(Program)	E0108@8	E0505@8	old	old wrong
-core-06/reject-needs-a-default.cp	diagnostics(Typed)	E0108@8	E0505@8	old	old wrong
-core-06/reject-when-names-type-parameters.cp	diagnostics(Program)	E0108@8	E0505@8	old	old wrong
-core-06/reject-when-names-type-parameters.cp	diagnostics(Typed)	E0108@8	E0505@8	old	old wrong
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	diagnostics(Typed)	E0603@5	-	J	next wrong
 core-06/tool-roles-leave-item.cp	diagnostics(Program)	-	E0501@3	C	next wrong
 core-06/tool-roles-leave-item.cp	diagnostics(Typed)	-	E0501@3	C	next wrong
@@ -955,43 +912,27 @@ core-07/yielded-closure-collected-escapes.cp	diagnostics(Program)	E0603@8	E0603@
 core-07/yielded-closure-in-struct-collected-escapes.cp	diagnostics(Program)	E0603@9	E0603@9 E0603@10 E0603@11	J	undecided
 core-07/yields-method-chain-walked-twice-lint.cp	diagnostics(Program)	-	E0606@6 E0606@7 E0606@8	J	next wrong
 core-07/yields-method-chain-walked-twice-lint.cp	diagnostics(Typed)	-	E0606@6 E0606@7 E0606@8	J	next wrong
-core-08/a-bound-test-else-branch-sees-no-bound.cp	diagnostics(Program)	-	E0203@16	old	old wrong
-core-08/a-bound-test-else-branch-sees-no-bound.cp	diagnostics(Typed)	-	E0203@16	old	old wrong
-core-08/a-generic-named-with-its-arguments-is-a-fn-value.cp	diagnostics(Program)	E0102@9	E0501@10	J	both wrong
-core-08/a-generic-named-with-its-arguments-is-a-fn-value.cp	diagnostics(Typed)	E0102@9	E0501@10	J	both wrong
-core-08/a-range-type-is-not-a-value-argument.cp	diagnostics(Program)	E0201@7	E0302@7	old	old wrong
-core-08/a-range-type-is-not-a-value-argument.cp	diagnostics(Typed)	-	E0302@7	old	old wrong
-core-08/a-signature-value-argument-is-a-constant.cp	diagnostics(Program)	E0005@8	E0302@8	old	old wrong
-core-08/a-signature-value-argument-is-a-constant.cp	diagnostics(Typed)	-	E0302@8	old	old wrong
 core-08/a-std-struct-answers-its-static-trait-fns.cp	diagnostics(Program)	E0201@9	-	old	old wrong
-core-08/a-type-is-not-a-value-argument.cp	diagnostics(Program)	E0201@6	E0302@8	old	old wrong
-core-08/a-type-is-not-a-value-argument.cp	diagnostics(Typed)	-	E0302@8	old	old wrong
-core-08/a-value-argument-is-a-constant.cp	diagnostics(Program)	-	E0302@8	old	old wrong
-core-08/a-value-argument-is-a-constant.cp	diagnostics(Typed)	-	E0302@8	old	old wrong
 core-08/an-alias-answers-its-types-static-fns.cp	diagnostics(Program)	E0201@7	-	old	old wrong
 core-08/an-alias-answers-its-types-static-fns.cp	diagnostics(Typed)	E0201@7	-	old	old wrong
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	diagnostics(Program)	-	E0302@6	J	next wrong
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	diagnostics(Typed)	-	E0302@6	J	next wrong
 core-08/bare-op-takes-any-from-op-struct-impl.cp	diagnostics(Program)	-	E0606@6	J	next wrong
 core-08/bare-op-takes-any-from-op-struct-impl.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
+core-08/blanket-impl-bound-unmet-by-its-argument.cp	diagnostics(Program)	E0203@8	E0606@10	old	old wrong
+core-08/blanket-impl-bound-unmet-by-its-argument.cp	diagnostics(Typed)	-	E0606@10	old	old wrong
 core-08/bodyless-domain-impl-takes-the-trait-default.cp	diagnostics(Program)	-	E0302@5	J	next wrong
 core-08/bodyless-domain-impl-takes-the-trait-default.cp	diagnostics(Typed)	-	E0302@5	J	next wrong
-core-08/bound-test-takes-trait-args.cp	diagnostics(Program)	E0103@9	-	old	old wrong
-core-08/bound-test-takes-trait-args.cp	diagnostics(Typed)	E0103@9	-	old	old wrong
 core-08/concrete-self-beats-bounded-generic.cp	diagnostics(Program)	-	E0302@7 E0501@1	J	next wrong
 core-08/concrete-self-beats-bounded-generic.cp	diagnostics(Typed)	-	E0302@7 E0501@1	J	next wrong
 core-08/ctor-bound-binds-a-later-named-arg.cp	diagnostics(Program)	-	E0606@8	J	next wrong
 core-08/ctor-bound-binds-a-later-named-arg.cp	diagnostics(Typed)	-	E0606@8	J	next wrong
 core-08/defaulted-op-param-folds-by-its-impl.cp	diagnostics(Program)	-	E0302@27 E0606@9 E0606@23 E0806@27	J	next wrong
 core-08/defaulted-op-param-folds-by-its-impl.cp	diagnostics(Typed)	-	E0302@27 E0606@9 E0606@23 E0806@27	J	next wrong
-core-08/derived-bounds-follow-field-impls.cp	diagnostics(Program)	E0204@16 E0606@18	-	old	old wrong
-core-08/derived-bounds-follow-field-impls.cp	diagnostics(Typed)	E0204@16 E0606@18	-	old	old wrong
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	diagnostics(Program)	-	E0302@20 E0806@20	J	next wrong
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	diagnostics(Typed)	-	E0302@20 E0806@20	J	next wrong
 core-08/extension-concrete-receiver-beats-generic-one.cp	diagnostics(Program)	-	E0203@9	J	next wrong
 core-08/extension-concrete-receiver-beats-generic-one.cp	diagnostics(Typed)	-	E0203@9	J	next wrong
-core-08/extension-hidden-by-trait-default.cp	diagnostics(Program)	-	E0701@8	J	both wrong
-core-08/extension-hidden-by-trait-default.cp	diagnostics(Typed)	-	E0701@8	J	undecided
 core-08/false-law-no-ub.cp	diagnostics(Program)	-	E0606@8	J	next wrong
 core-08/false-law-no-ub.cp	diagnostics(Typed)	-	E0606@8	J	next wrong
 core-08/fn-called-as-a-method-of-its-own-type.cp	diagnostics(Program)	-	E0203@6	J	next wrong
@@ -1022,10 +963,6 @@ core-08/inherent-outside-module.cp	diagnostics(Program)	E0207@6 E0501@5	E0501@5	
 core-08/inherent-outside-module.cp	diagnostics(Typed)	E0207@6 E0501@5	E0501@5	J	undecided
 core-08/later-concrete-overload-beats-earlier-generic.cp	diagnostics(Program)	-	E0203@9 E0501@1	J	next wrong
 core-08/later-concrete-overload-beats-earlier-generic.cp	diagnostics(Typed)	-	E0203@9 E0501@1	J	next wrong
-core-08/law-calls-trait-method.cp	diagnostics(Program)	E0103@7	-	old	old wrong
-core-08/law-calls-trait-method.cp	diagnostics(Typed)	E0103@7	-	old	old wrong
-core-08/law-unbounded-eq-is-refused.cp	diagnostics(Program)	-	E0606@8	old	old wrong
-core-08/law-unbounded-eq-is-refused.cp	diagnostics(Typed)	-	E0606@8	old	old wrong
 core-08/laws-are-a-derived-member.cp	diagnostics(Program)	-	E0203@11 E0203@14 E0203@17	J	next wrong
 core-08/laws-are-a-derived-member.cp	diagnostics(Typed)	-	E0203@11 E0203@14 E0203@17	J	next wrong
 core-08/laws-hold.cp	diagnostics(Program)	-	E0201@3	J	next wrong
@@ -1077,22 +1014,14 @@ core-08/too-many-type-arguments-are-an-error.cp	diagnostics(Program)	E0303@5	E03
 core-08/too-many-type-arguments-are-an-error.cp	diagnostics(Typed)	E0303@5	E0302@5	J	next wrong
 core-08/trait-arg-only-impl-params-bind-at-the-call.cp	diagnostics(Program)	-	E0606@9	J	next wrong
 core-08/trait-arg-only-impl-params-bind-at-the-call.cp	diagnostics(Typed)	-	E0606@9	J	next wrong
-core-08/trait-bare-name-finds-a-supertrait-fn.cp	diagnostics(Program)	E0201@8	-	old	old wrong
-core-08/trait-bare-name-finds-a-supertrait-fn.cp	diagnostics(Typed)	E0201@8	-	old	old wrong
 core-08/trait-default-calls-trait-fn.cp	diagnostics(Program)	-	E0606@10	J	next wrong
 core-08/trait-default-calls-trait-fn.cp	diagnostics(Typed)	-	E0606@10	J	next wrong
-core-08/trait-law-calls-impl-fn.cp	diagnostics(Program)	E0103@7	E0201@11 E0203@11	J	both wrong
-core-08/trait-law-calls-impl-fn.cp	diagnostics(Typed)	E0103@7	E0201@11 E0203@11	J	both wrong
-core-08/trait-laws-are-a-derived-member.cp	diagnostics(Program)	E0103@8	E0203@21 E0203@22 E0203@23 E0203@24 E0203@25	J	both wrong
-core-08/trait-laws-are-a-derived-member.cp	diagnostics(Typed)	E0103@8	E0203@21 E0203@22 E0203@23 E0203@24 E0203@25	J	both wrong
 core-08/trait-typed-method-param-checks-its-bound.cp	diagnostics(Program)	E0302@12	E0606@12	J	next wrong
 core-08/trait-typed-method-param-checks-its-bound.cp	diagnostics(Typed)	E0302@12	E0606@12	J	next wrong
 core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	diagnostics(Program)	-	E0203@13 E0203@14 E0203@15	J	next wrong
 core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	diagnostics(Typed)	-	E0203@13 E0203@14 E0203@15	J	next wrong
 core-08/type-arguments-on-a-plain-struct-are-an-error.cp	diagnostics(Program)	E0303@7	E0302@7	J	next wrong
 core-08/type-arguments-on-a-plain-struct-are-an-error.cp	diagnostics(Typed)	E0303@7	E0302@7	J	next wrong
-core-08/type-arguments-on-a-value-are-rejected.cp	diagnostics(Program)	E0102@6 E0606@7	E0302@6	old	old wrong
-core-08/type-arguments-on-a-value-are-rejected.cp	diagnostics(Typed)	E0102@6 E0606@7	E0302@6	old	old wrong
 core-08/while-const.cp	diagnostics(Program)	E0107@4	E0102@4 E0103@4 E0107@4	J	undecided
 core-08/while-const.cp	diagnostics(Typed)	E0107@4	E0102@4 E0103@4 E0107@4	J	undecided
 core-09/lint-allowed.cp	diagnostics(Program)	-	E0501@3	J	next wrong
@@ -1113,7 +1042,6 @@ core-09/unchecked-is-statement.cp	diagnostics(Program)	E0102@3	E0102@3 E0107@3 E
 core-09/unchecked-is-statement.cp	diagnostics(Typed)	E0102@3	E0102@3 E0107@3 E0107@4	J	undecided
 core-09/unknown-lint-field.cp	diagnostics(Program)	-	E0501@3	J	next wrong
 core-09/unknown-lint-field.cp	diagnostics(Typed)	-	E0501@3	J	next wrong
-core-09/uses-through-a-bound.cp	diagnostics(Program)	E0203@14	-	old	old wrong
 core-10/a-read-array-walked-once-reads-in-order.cp	diagnostics(Program)	-	E0403@12	J	next wrong
 core-10/a-read-array-walked-once-reads-in-order.cp	diagnostics(Typed)	-	E0403@12	J	next wrong
 core-10/grader-crosses-a-sized-list-and-a-grid.cp	diagnostics(Program)	-	E0204@1 E0501@1 E0501@7	C	next wrong
@@ -1130,14 +1058,10 @@ core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	diagnostics(Progra
 core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	diagnostics(Typed)	-	E0501@1 E0501@6	J	next wrong
 core-10/map-reserve-keeps-entries.cp	diagnostics(Program)	-	E0203@12	J	next wrong
 core-10/map-reserve-keeps-entries.cp	diagnostics(Typed)	-	E0203@12	J	next wrong
-core-10/print-none-replaces-absent.cp	diagnostics(Program)	E0201@13	-	old	old wrong
-core-10/print-none-replaces-absent.cp	diagnostics(Typed)	E0201@13	-	old	old wrong
 core-10/ragged-read-names-pair-domain.cp	diagnostics(Program)	E0105@5	E0103@5 E0107@5	J	next wrong
 core-10/ragged-read-names-pair-domain.cp	diagnostics(Typed)	E0105@5	E0103@5 E0107@5	J	next wrong
 core-10/read-bool-is-not-a-token.cp	diagnostics(Program)	E0315@4	E0606@4	J	next wrong
 core-10/read-bool-is-not-a-token.cp	diagnostics(Typed)	E0315@4	E0606@4	J	next wrong
-core-10/read-range-in-record.cp	diagnostics(Program)	E0204@11	-	old	old wrong
-core-10/read-range-in-record.cp	diagnostics(Typed)	E0204@11	-	old	old wrong
 core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	diagnostics(Program)	-	E0303@27	J	next wrong
 core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	diagnostics(Typed)	-	E0303@27	J	next wrong
 core-10/read-u64-too-big-traps-release.cp	diagnostics(Program)	-	E0606@7	J	next wrong
@@ -1193,8 +1117,6 @@ core-12/a-call-binds-what-a-bound-names.cp	diagnostics(Program)	-	E0501@1	D	next
 core-12/aka-upper-names-to-upper.cp	diagnostics(Typed)	-	E0203@5	old	old wrong
 core-12/body-attribute-unknown-is-an-error.cp	diagnostics(Program)	E0102@4 E0504@4	E0102@4 E0107@4	J	undecided
 core-12/body-attribute-unknown-is-an-error.cp	diagnostics(Typed)	E0102@4 E0504@4	E0102@4 E0107@4	J	undecided
-core-12/builtin-number-from-int.cp	diagnostics(Program)	E0204@5 E0204@6 E0606@7	-	old	old wrong
-core-12/builtin-number-from-int.cp	diagnostics(Typed)	E0204@5 E0204@6 E0606@7	-	old	old wrong
 core-12/contains-from-declared-method.cp	diagnostics(Program)	-	E0606@8	J	next wrong
 core-12/contains-from-declared-method.cp	diagnostics(Typed)	-	E0606@8	J	next wrong
 core-12/each-types-generic-folds.cp	diagnostics(Program)	-	E0310@9 E0606@9	J	next wrong
@@ -1239,7 +1161,6 @@ core-13/runtime-array-not-on-stack.cp	diagnostics(Program)	-	E0501@1 E0501@7	J	n
 core-13/runtime-array-not-on-stack.cp	diagnostics(Typed)	-	E0501@1 E0501@7	J	next wrong
 diagnostics/debug-side-effect.cp	diagnostics(Program)	E0312@6	E0201@6	J	next wrong
 diagnostics/debug-side-effect.cp	diagnostics(Typed)	E0312@6	E0201@6	J	next wrong
-diagnostics/definition-cycle.cp	diagnostics(Program)	E0209@12	-	old	old wrong
 diagnostics/foreign-half-open-range.cp	diagnostics(Program)	E0107@3	E0203@3 E0302@3	J	next wrong
 diagnostics/foreign-half-open-range.cp	diagnostics(Typed)	E0107@3	E0203@3 E0302@3	J	next wrong
 diagnostics/foreign-let-mut.cp	diagnostics(Program)	E0107@3	E0103@3 E0107@3 E0201@4 E0201@5	J	undecided
@@ -1249,12 +1170,6 @@ diagnostics/gen-filling-an-array-names-both-readings.cp	diagnostics(Typed)	E0501
 diagnostics/graph-edge-field-names.cp	diagnostics(Program)	E0704@6	E0501@6 E0704@6	J	undecided
 diagnostics/graph-edge-field-names.cp	diagnostics(Typed)	E0704@6	E0501@6 E0704@6	J	undecided
 diagnostics/int-of-struct-names-into-impl.cp	diagnostics(Typed)	-	E0302@8	old	old wrong
-diagnostics/interactor-fn-returns-a-value.cp	diagnostics(Program)	-	E0328@8	old	old wrong
-diagnostics/interactor-fn-returns-a-value.cp	diagnostics(Typed)	-	E0328@8	old	old wrong
-diagnostics/interactor-fn-takes-more-than-the-solution.cp	diagnostics(Program)	-	E0328@8	old	old wrong
-diagnostics/interactor-fn-takes-more-than-the-solution.cp	diagnostics(Typed)	-	E0328@8	old	old wrong
-diagnostics/interactor-fn-takes-the-solution-without-mut.cp	diagnostics(Program)	-	E0328@8	old	old wrong
-diagnostics/interactor-fn-takes-the-solution-without-mut.cp	diagnostics(Typed)	-	E0328@8	old	old wrong
 diagnostics/missing-name.cp	diagnostics(Program)	E0108@2	E0103@2 E0107@2 E0107@3	J	next wrong
 diagnostics/missing-name.cp	diagnostics(Typed)	E0108@2	E0103@2 E0107@2 E0107@3	J	next wrong
 diagnostics/missing-pattern.cp	diagnostics(Program)	E0106@3	E0103@3	J	next wrong
@@ -1265,23 +1180,8 @@ diagnostics/partition-point-names-a-users-bsearch.cp	diagnostics(Program)	E0203@
 diagnostics/partition-point-names-a-users-bsearch.cp	diagnostics(Typed)	E0203@9	E0203@9 E0302@7 E0806@10	J	undecided
 diagnostics/planned-domain-list.cp	diagnostics(Program)	E0504@3	E0107@3	J	next wrong
 diagnostics/planned-domain-list.cp	diagnostics(Typed)	E0504@3	E0107@3	J	next wrong
-diagnostics/stepping-needs-ordered.cp	diagnostics(Program)	-	E0203@6	old	old wrong
-diagnostics/stepping-needs-ordered.cp	diagnostics(Typed)	-	E0203@6	old	old wrong
 diagnostics/str-chain-method-names-free-chain.cp	diagnostics(Typed)	-	E0203@6	old	old wrong
-diagnostics/str-of-a-number-is-its-show.cp	diagnostics(Program)	-	E0302@6	old	old wrong
-diagnostics/str-of-a-number-is-its-show.cp	diagnostics(Typed)	-	E0302@6	old	old wrong
-diagnostics/str-of-a-show-type-is-its-text.cp	diagnostics(Program)	-	E0302@9	old	old wrong
-diagnostics/str-of-a-show-type-is-its-text.cp	diagnostics(Typed)	-	E0302@9	old	old wrong
 diagnostics/sum-of-str.cp	diagnostics(Typed)	-	E0606@4	old	old wrong
-diagnostics/test-fn-extends-a-type.cp	diagnostics(Program)	-	E0328@6	old	old wrong
-diagnostics/test-fn-extends-a-type.cp	diagnostics(Typed)	-	E0328@6	old	old wrong
-diagnostics/test-fn-extends-a-type.cp	program(Test)	t: ok ""	E0328@6	old	old wrong
-diagnostics/test-fn-returns-nothing.cp	diagnostics(Program)	-	E0328@6	old	old wrong
-diagnostics/test-fn-returns-nothing.cp	diagnostics(Typed)	-	E0328@6	old	old wrong
-diagnostics/test-fn-returns-nothing.cp	program(Test)	t: ok ""	E0328@6	old	old wrong
-diagnostics/test-fn-takes-no-parameters.cp	diagnostics(Program)	-	E0328@6	old	old wrong
-diagnostics/test-fn-takes-no-parameters.cp	diagnostics(Typed)	-	E0328@6	old	old wrong
-diagnostics/test-fn-takes-no-parameters.cp	program(Test)	t: ok ""	E0328@6	old	old wrong
 lib-ops-ranges/bare-op-tuple.cp	diagnostics(Program)	E0703@3	E0302@3 E0302@4 E0606@4	J	next wrong
 lib-ops-ranges/bare-op-tuple.cp	diagnostics(Typed)	E0703@3	E0302@3 E0302@4 E0606@4	J	next wrong
 lib-ops-ranges/fenwick-no-act.cp	diagnostics(Program)	E0705@3	E0302@3 E0303@3 E0310@3 E0806@3	J	next wrong
@@ -1473,8 +1373,6 @@ std-compress/wrapper-fn-fresh-domain.cp	diagnostics(Program)	-	E0501@1 E0501@7 E
 std-compress/wrapper-fn-fresh-domain.cp	diagnostics(Typed)	-	E0501@1 E0501@7 E0501@8	J	next wrong
 std-deque/linkedlist-bodies.cp	diagnostics(Program)	-	E0606@4	J	next wrong
 std-deque/linkedlist-bodies.cp	diagnostics(Typed)	-	E0606@4	J	next wrong
-std-deque/show-needs-element-show.cp	diagnostics(Program)	-	E0606@8	old	old wrong
-std-deque/show-needs-element-show.cp	diagnostics(Typed)	-	E0606@8	old	old wrong
 std-derive/gen-fields-draws-bool-fields.cp	diagnostics(Program)	-	E0201@16 E0302@16	J	next wrong
 std-derive/gen-fields-draws-bool-fields.cp	diagnostics(Typed)	-	E0201@16 E0302@16	J	next wrong
 std-derive/gen-fields-draws-each-field.cp	diagnostics(Program)	-	E0201@16 E0302@16	J	next wrong
@@ -1796,10 +1694,6 @@ std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	diagnostics(Typed)	-	E020
 std-matrix/sum-adds-under-its-semiring.cp	diagnostics(Program)	-	E0203@13 E0302@13 E0606@13 E0806@11	J	next wrong
 std-matrix/sum-adds-under-its-semiring.cp	diagnostics(Typed)	-	E0203@13 E0302@13 E0606@13 E0806@11	J	next wrong
 std-mod/a-const-expression-modulus-in-a-result.cp	diagnostics(Program)	E0201@6	-	old	old wrong
-std-mod/a-const-read-through-its-own-field-is-refused.cp	diagnostics(Program)	E0205@7	E0302@10	old	old wrong
-std-mod/a-const-read-through-its-own-field-is-refused.cp	diagnostics(Typed)	E0205@7	E0302@10	old	old wrong
-std-mod/a-runtime-modulus-in-a-field-is-refused.cp	diagnostics(Program)	E0005@8	E0302@8	old	old wrong
-std-mod/a-runtime-modulus-in-a-field-is-refused.cp	diagnostics(Typed)	-	E0302@8	old	old wrong
 std-mod/log-inv-all.cp	diagnostics(Program)	-	E0302@5	J	next wrong
 std-mod/log-inv-all.cp	diagnostics(Typed)	-	E0302@5	J	next wrong
 std-mod/mod-inv-all-empty.cp	diagnostics(Program)	-	E0302@6	J	next wrong
@@ -1835,8 +1729,6 @@ std-models/flow-matching.cp	diagnostics(Program)	-	E0304@101 E0304@103 E0304@104
 std-models/flow-matching.cp	diagnostics(Typed)	-	E0304@101 E0304@103 E0304@104 E0304@105 E0304@117 E0304@119 E0806@243	J	next wrong
 std-models/flow-network.cp	diagnostics(Program)	-	E0203@258 E0501@258	J	next wrong
 std-models/flow-network.cp	diagnostics(Typed)	-	E0203@258 E0501@258	J	next wrong
-std-models/flush.cp	diagnostics(Program)	E0201@17	-	old	old wrong
-std-models/flush.cp	diagnostics(Typed)	E0201@17	-	old	old wrong
 std-models/forest.cp	diagnostics(Program)	-	E0403@48 E0606@48	J	next wrong
 std-models/forest.cp	diagnostics(Typed)	-	E0403@48 E0606@48	J	next wrong
 std-models/gen-fields.cp	diagnostics(Program)	-	E0201@19 E0302@19	J	next wrong
@@ -1865,8 +1757,6 @@ std-models/graph-trees.cp	diagnostics(Typed)	-	E0501@1	J	next wrong
 std-models/hash.cp	diagnostics(Program)	E0302@72 E0606@72	-	old	old wrong
 std-models/heaps.cp	diagnostics(Program)	-	E0602@183	F	next wrong
 std-models/historic-beats.cp	diagnostics(Program)	-	E0602@46 E0608@16 E0608@17 E0608@29 E0608@30 E0608@31 E0608@33 E0608@34 E0608@39 E0608@40	F	next wrong
-std-models/input.cp	diagnostics(Program)	E0201@38	-	old	old wrong
-std-models/input.cp	diagnostics(Typed)	E0201@38	-	old	old wrong
 std-models/interval.cp	diagnostics(Program)	-	E0203@102 E0203@103 E0203@134 E0606@134	J	next wrong
 std-models/interval.cp	diagnostics(Typed)	-	E0203@102 E0203@103 E0203@134 E0606@134	J	next wrong
 std-models/jump-tree.cp	diagnostics(Program)	-	E0302@25 E0304@64 E0606@25	J	next wrong
@@ -1964,8 +1854,6 @@ std-models/strings-text.cp	diagnostics(Typed)	-	E0606@112 E0606@127	J	next wrong
 std-models/timetree.cp	diagnostics(Program)	-	E0201@26 E0201@37 E0201@49 E0201@59 E0606@43	J	next wrong
 std-models/timetree.cp	diagnostics(Typed)	-	E0201@26 E0201@37 E0201@49 E0201@59 E0606@43	J	next wrong
 std-models/window.cp	diagnostics(Program)	-	E0603@123	F	next wrong
-std-models/write.cp	diagnostics(Program)	E0201@62	-	old	old wrong
-std-models/write.cp	diagnostics(Typed)	E0201@62	-	old	old wrong
 std-models/xor-trie.cp	diagnostics(Program)	-	E0501@80	J	next wrong
 std-models/xor-trie.cp	diagnostics(Typed)	-	E0501@80	J	next wrong
 std-ntt/convolve-2d-matches-the-loop.cp	diagnostics(Program)	-	E0302@18 E0606@18	J	next wrong
@@ -1990,8 +1878,6 @@ std-ntt/convolve-single-terms.cp	diagnostics(Program)	-	E0302@3 E0606@3	J	next w
 std-ntt/convolve-single-terms.cp	diagnostics(Typed)	-	E0302@3 E0606@3	J	next wrong
 std-ntt/convolve-with-empty.cp	diagnostics(Program)	-	E0302@4 E0606@4	J	next wrong
 std-ntt/convolve-with-empty.cp	diagnostics(Typed)	-	E0302@4 E0606@4	J	next wrong
-std-ntt/index-op-is-chosen-by-the-op-type.cp	diagnostics(Program)	E0201@7	-	old	old wrong
-std-ntt/index-op-is-chosen-by-the-op-type.cp	diagnostics(Typed)	E0201@7	-	old	old wrong
 std-ntt/max-plus-shape-right-matches-the-loop.cp	diagnostics(Program)	-	E0302@8 E0606@8	J	next wrong
 std-ntt/max-plus-shape-right-matches-the-loop.cp	diagnostics(Typed)	-	E0302@8 E0606@8	J	next wrong
 std-ntt/online.cp	diagnostics(Program)	-	E0302@4 E0302@5 E0302@7 E0302@9 E0302@11 E0302@12 E0302@24 E0302@29	J	next wrong
@@ -2095,10 +1981,6 @@ std-prefix/was-prefix2-names-prefix.cp	diagnostics(Program)	E0204@3	E0204@1	J	ne
 std-prefix/was-prefix2-names-prefix.cp	diagnostics(Typed)	E0204@3	E0204@1	J	next wrong
 std-prefix/word-on-strings-names-the-written-type.cp	diagnostics(Program)	E0606@4	E0201@4	J	next wrong
 std-prefix/word-on-strings-names-the-written-type.cp	diagnostics(Typed)	-	E0201@4	J	undecided
-std-rand/derive-draws-a-user-struct-field-by-field.cp	diagnostics(Program)	E0203@9	-	old	old wrong
-std-rand/derive-draws-a-user-struct-field-by-field.cp	diagnostics(Typed)	E0203@9	-	old	old wrong
-std-rand/derive-field-without-random-is-e0606.cp	diagnostics(Program)	E0203@10	E0606@10	old	old wrong
-std-rand/derive-field-without-random-is-e0606.cp	diagnostics(Typed)	E0203@10	E0606@10	old	old wrong
 std-rand/perm-into-declared-domain.cp	diagnostics(Program)	-	E0606@6	J	next wrong
 std-rand/perm-into-declared-domain.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
 std-rand/perm-is-a-permutation.cp	diagnostics(Program)	-	E0606@6	J	next wrong
@@ -2185,12 +2067,6 @@ std-segtree/typed-op-after-array.cp	diagnostics(Program)	E0302@4	E0302@4 E0302@5
 std-segtree/typed-op-after-array.cp	diagnostics(Typed)	-	E0302@4 E0302@5 E0606@5 E0806@4	old	old wrong
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp	diagnostics(Program)	E0606@9	-	old	old wrong
 std-seq/adjacent-buckets-counting-sort-span.cp	diagnostics(Program)	-	E9999@1	D	next wrong
-std-seq/an-impls-min-override-runs-through-a-seq-bound.cp	diagnostics(Program)	E0203@11	-	old	old wrong
-std-seq/an-impls-min-override-runs-through-a-seq-bound.cp	diagnostics(Typed)	E0203@11	-	old	old wrong
-std-seq/an-impls-prod-override-runs-through-a-seq-bound.cp	diagnostics(Program)	E0203@11	-	old	old wrong
-std-seq/an-impls-prod-override-runs-through-a-seq-bound.cp	diagnostics(Typed)	E0203@11	-	old	old wrong
-std-seq/an-impls-sum-override-runs-through-a-seq-bound.cp	diagnostics(Program)	E0203@10	-	old	old wrong
-std-seq/an-impls-sum-override-runs-through-a-seq-bound.cp	diagnostics(Typed)	E0203@10	-	old	old wrong
 std-seq/bsearch-cut-and-int-range-ends.cp	diagnostics(Program)	-	E0606@4	J	next wrong
 std-seq/bsearch-cut-and-int-range-ends.cp	diagnostics(Typed)	-	E0606@4	J	next wrong
 std-seq/bsearch-true-then-false-traps.cp	diagnostics(Program)	-	E0806@5	J	next wrong
@@ -2585,125 +2461,26 @@ traits/Add/Mat--add.cp	diagnostics(Program)	-	E0302@6 E0303@6	J	next wrong
 traits/Add/Mat--add.cp	diagnostics(Typed)	-	E0302@6 E0303@6	J	next wrong
 traits/Add/Poly--add.cp	diagnostics(Program)	-	E0606@5	J	next wrong
 traits/Add/Poly--add.cp	diagnostics(Typed)	-	E0606@5	J	next wrong
-traits/Bidir/Col--iter_rev.cp	diagnostics(Program)	E0203@7	-	old	old wrong
 traits/Bidir/Items--iter_rev.cp	diagnostics(Program)	-	E9999@1	D	next wrong
-traits/Bidir/Perm--iter_rev.cp	diagnostics(Program)	E0304@5	-	old	old wrong
-traits/Bidir/Row--iter_rev.cp	diagnostics(Program)	E0203@7	-	old	old wrong
-traits/Clone/Tuple2--clone.cp	diagnostics(Program)	E0203@5 E0203@6	-	old	old wrong
-traits/Clone/Tuple2--clone.cp	diagnostics(Typed)	E0203@5 E0203@6	-	old	old wrong
-traits/Clone/Tuple3--clone.cp	diagnostics(Program)	E0203@5 E0203@6	-	old	old wrong
-traits/Clone/Tuple3--clone.cp	diagnostics(Typed)	E0203@5 E0203@6	-	old	old wrong
-traits/Clone/Tuple4--clone.cp	diagnostics(Program)	E0203@5 E0203@6	-	old	old wrong
-traits/Clone/Tuple4--clone.cp	diagnostics(Typed)	E0203@5 E0203@6	-	old	old wrong
-traits/Default/List--default.cp	diagnostics(Program)	E0203@3	-	old	old wrong
-traits/Default/List--default.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
-traits/Default/Str--default.cp	diagnostics(Program)	E0204@3 E0606@4	-	old	old wrong
-traits/Default/Str--default.cp	diagnostics(Typed)	E0204@3 E0606@4	-	old	old wrong
-traits/Dir/Dir4--delta.cp	diagnostics(Program)	E0201@3 E0204@4 E0606@7	-	old	old wrong
-traits/Dir/Dir4--delta.cp	diagnostics(Typed)	E0201@3 E0204@4 E0606@7	-	old	old wrong
-traits/Dir/Dir8--delta.cp	diagnostics(Program)	E0201@3 E0204@4 E0606@7	-	old	old wrong
-traits/Dir/Dir8--delta.cp	diagnostics(Typed)	E0201@3 E0204@4 E0606@7	-	old	old wrong
 traits/Div/Poly--div.cp	diagnostics(Program)	-	E0606@5	J	next wrong
 traits/Div/Poly--div.cp	diagnostics(Typed)	-	E0606@5	J	next wrong
-traits/Domain/Cut--all.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Domain/Cut--count.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Domain/Cut--counted.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Cut--counted.cp	diagnostics(Typed)	E0203@6	-	old	old wrong
-traits/Domain/Cut--nth.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Domain/Cut--range.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Domain/Tuple2--counted.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Tuple2--counted.cp	diagnostics(Typed)	E0203@6	-	old	old wrong
-traits/Domain/Tuple2--nth.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Tuple2--ord.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Tuple2--ord.cp	diagnostics(Typed)	E0203@6	-	old	old wrong
-traits/Domain/Tuple3--counted.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Tuple3--counted.cp	diagnostics(Typed)	E0203@6	-	old	old wrong
-traits/Domain/Tuple3--nth.cp	diagnostics(Program)	E0203@7	-	old	old wrong
-traits/Domain/Tuple3--ord.cp	diagnostics(Program)	E0203@7	-	old	old wrong
-traits/Domain/Tuple3--ord.cp	diagnostics(Typed)	E0203@7	-	old	old wrong
-traits/Domain/Tuple4--counted.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Tuple4--counted.cp	diagnostics(Typed)	E0203@6	-	old	old wrong
-traits/Domain/Tuple4--nth.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Tuple4--ord.cp	diagnostics(Program)	E0203@6	-	old	old wrong
-traits/Domain/Tuple4--ord.cp	diagnostics(Typed)	E0203@6	-	old	old wrong
 traits/FastProduct/Mod--product.cp	diagnostics(Program)	-	E0201@16 E0302@7 E0302@8 E0302@9	J	next wrong
 traits/FastProduct/Mod--product.cp	diagnostics(Typed)	-	E0201@16 E0302@7 E0302@8 E0302@9	J	next wrong
-traits/Filled/Array--filled.cp	diagnostics(Program)	E0206@3	-	old	old wrong
-traits/Filled/Array--filled.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
-traits/FromOp/Monoid--sums.cp	diagnostics(Program)	E0203@4	-	old	old wrong
-traits/FromOp/Monoid--sums.cp	diagnostics(Typed)	E0203@4	-	old	old wrong
-traits/Gen/Range--gen.cp	diagnostics(Program)	E0203@4	-	old	old wrong
-traits/GroupOp/Group--group.cp	diagnostics(Program)	E0203@4	-	old	old wrong
-traits/GroupOp/Group--group.cp	diagnostics(Typed)	E0203@4	-	old	old wrong
-traits/Hash/Tuple1--hash.cp	diagnostics(Program)	E0201@3	-	old	old wrong
-traits/Hash/Tuple1--hash.cp	diagnostics(Typed)	E0201@3	-	old	old wrong
-traits/Hash/Tuple2--hash.cp	diagnostics(Program)	E0203@3	-	old	old wrong
-traits/Hash/Tuple2--hash.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
-traits/Hash/Tuple3--hash.cp	diagnostics(Program)	E0203@3	-	old	old wrong
-traits/Hash/Tuple3--hash.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
-traits/Hash/Tuple4--hash.cp	diagnostics(Program)	E0203@3	-	old	old wrong
-traits/Hash/Tuple4--hash.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
-traits/IndexGet/Perm--at.cp	diagnostics(Program)	E0302@6 E0606@6	-	old	old wrong
-traits/IndexGet/Perm--at.cp	diagnostics(Typed)	E0302@6 E0606@6	-	old	old wrong
-traits/IndexOp/Disjoint--transform.cp	diagnostics(Program)	E0201@3	-	old	old wrong
-traits/IndexOp/Disjoint--transform.cp	diagnostics(Typed)	E0201@3	-	old	old wrong
-traits/Indexed/Perm--keys.cp	diagnostics(Program)	E0304@5	-	old	old wrong
-traits/Into/Tuple2--into.cp	diagnostics(Program)	E0203@5 E0203@6	-	old	old wrong
-traits/Into/Tuple2--into.cp	diagnostics(Typed)	E0203@5 E0203@6	-	old	old wrong
-traits/Into/Tuple3--into.cp	diagnostics(Program)	E0203@5	-	old	old wrong
-traits/Into/Tuple3--into.cp	diagnostics(Typed)	E0203@5	-	old	old wrong
-traits/Into/Tuple4--into.cp	diagnostics(Program)	E0203@4	-	old	old wrong
-traits/Into/Tuple4--into.cp	diagnostics(Typed)	E0203@4	-	old	old wrong
-traits/Keyed/Col--items.cp	diagnostics(Program)	E0304@7	-	old	old wrong
-traits/Keyed/Col--items.cp	diagnostics(Typed)	E0304@7	-	old	old wrong
 traits/Keyed/Keys--items.cp	diagnostics(Program)	-	E0606@4	J	next wrong
 traits/Keyed/Keys--items.cp	diagnostics(Typed)	-	E0606@4	J	next wrong
-traits/Keyed/Perm--items.cp	diagnostics(Program)	E0304@6	-	old	old wrong
-traits/Keyed/Perm--items.cp	diagnostics(Typed)	E0304@6	-	old	old wrong
-traits/Keyed/Rect--items.cp	diagnostics(Program)	E0304@7	-	old	old wrong
-traits/Keyed/Rect--items.cp	diagnostics(Typed)	E0304@7	-	old	old wrong
-traits/Keyed/Row--items.cp	diagnostics(Program)	E0304@7	-	old	old wrong
-traits/Keyed/Row--items.cp	diagnostics(Typed)	E0304@7	-	old	old wrong
-traits/ListLiteral/List--push.cp	diagnostics(Program)	E0206@3	-	old	old wrong
-traits/ListLiteral/List--push.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
-traits/ListLiteral/List--with_room.cp	diagnostics(Program)	E0206@3	-	old	old wrong
-traits/ListLiteral/List--with_room.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
 traits/Mul/Mat--mul.cp	diagnostics(Program)	-	E0302@6 E0303@6 E0606@6	J	next wrong
 traits/Mul/Mat--mul.cp	diagnostics(Typed)	-	E0302@6 E0303@6 E0606@6	J	next wrong
 traits/Mul/Poly--mul.cp	diagnostics(Program)	-	E0606@5	J	next wrong
 traits/Mul/Poly--mul.cp	diagnostics(Typed)	-	E0606@5	J	next wrong
 traits/Neg/Poly--neg.cp	diagnostics(Program)	-	E0606@5	J	next wrong
 traits/Neg/Poly--neg.cp	diagnostics(Typed)	-	E0606@5	J	next wrong
-traits/Neg/Sign--neg.cp	diagnostics(Program)	E0309@3	-	old	old wrong
-traits/Ordered/Cut--after.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Ordered/Cut--at.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Ordered/Cut--before.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Ordered/Cut--l.cp	diagnostics(Program)	E0204@4 E0606@5	-	old	old wrong
-traits/Ordered/Cut--l.cp	diagnostics(Typed)	E0204@4 E0606@5	-	old	old wrong
-traits/Ordered/Cut--next.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Ordered/Cut--prev.cp	diagnostics(Program)	E0302@4	-	old	old wrong
-traits/Ordered/Cut--r.cp	diagnostics(Program)	E0204@4 E0606@5	-	old	old wrong
-traits/Ordered/Cut--r.cp	diagnostics(Typed)	E0204@4 E0606@5	-	old	old wrong
-traits/Ordered/Cut--wrap.cp	diagnostics(Program)	E0302@4	-	old	old wrong
 traits/Positional/Items--nth.cp	diagnostics(Program)	-	E0501@1	D	next wrong
-traits/Positional/Perm--nth.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Pow/Mat--pow.cp	diagnostics(Program)	-	E0302@7 E0303@7 E0606@7	J	next wrong
 traits/Pow/Mat--pow.cp	diagnostics(Typed)	-	E0302@7 E0303@7 E0606@7	J	next wrong
 traits/Random/Graph--gen.cp	diagnostics(Program)	-	E0310@3	J	next wrong
 traits/Random/Graph--gen.cp	diagnostics(Typed)	-	E0310@3	J	next wrong
 traits/Random/Rooted--gen.cp	diagnostics(Program)	-	E0201@3 E0310@3	J	next wrong
 traits/Random/Rooted--gen.cp	diagnostics(Typed)	-	E0201@3 E0310@3	J	next wrong
-traits/RangeEnds/Range--end.cp	diagnostics(Program)	E0204@3 E0606@4	-	old	old wrong
-traits/RangeEnds/Range--end.cp	diagnostics(Typed)	E0204@3 E0606@4	-	old	old wrong
-traits/RangeEnds/Range--start.cp	diagnostics(Program)	E0204@3 E0606@4	-	old	old wrong
-traits/RangeEnds/Range--start.cp	diagnostics(Typed)	E0204@3 E0606@4	-	old	old wrong
-traits/RangeFold/Fenwick--fold.cp	diagnostics(Program)	E0201@3 E0204@5 E0606@7	-	old	old wrong
-traits/RangeFold/Fenwick--fold.cp	diagnostics(Typed)	E0201@3 E0204@5 E0606@7	-	old	old wrong
-traits/RangeFold/Fenwick--monoid.cp	diagnostics(Program)	E0201@3 E0204@5 E0606@7	-	old	old wrong
-traits/RangeFold/Fenwick--monoid.cp	diagnostics(Typed)	E0201@3 E0204@5 E0606@7	-	old	old wrong
-traits/Sample/Str--samples.cp	diagnostics(Program)	E0206@3	-	old	old wrong
-traits/Sample/Str--samples.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
-traits/Seq/Perm--iter.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Show/AhoCorasick--show.cp	diagnostics(Program)	-	E9999@1	D	next wrong
 traits/Show/Complement--show.cp	diagnostics(Program)	-	E0606@6	J	next wrong
 traits/Show/Complement--show.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
@@ -2729,8 +2506,6 @@ traits/Show/Hash2D--show.cp	diagnostics(Typed)	-	E0302@6	J	next wrong
 traits/Show/Hash61--show.cp	diagnostics(Program)	-	E0203@6 E0606@6	J	next wrong
 traits/Show/Hash61--show.cp	diagnostics(Typed)	-	E0203@6 E0606@6	J	next wrong
 traits/Show/HistoricBeatsSegTree--show.cp	diagnostics(Program)	-	E0602@7	F	next wrong
-traits/Show/Input--show.cp	diagnostics(Program)	E0201@3	-	old	old wrong
-traits/Show/Input--show.cp	diagnostics(Typed)	E0201@3	-	old	old wrong
 traits/Show/Interner--show.cp	diagnostics(Program)	-	E0603@4	F	next wrong
 traits/Show/IntervalMap--show.cp	diagnostics(Program)	-	E0203@6	J	next wrong
 traits/Show/IntervalMap--show.cp	diagnostics(Typed)	-	E0203@6	J	next wrong
@@ -2747,13 +2522,9 @@ traits/Show/MonoStack--show.cp	diagnostics(Program)	-	E0606@8	J	next wrong
 traits/Show/MonoStack--show.cp	diagnostics(Typed)	-	E0606@8	J	next wrong
 traits/Show/MonotoneHull--show.cp	diagnostics(Program)	-	E0606@4 E0606@5 E0606@6	J	next wrong
 traits/Show/MonotoneHull--show.cp	diagnostics(Typed)	-	E0606@4 E0606@5 E0606@6	J	next wrong
-traits/Show/Pack--show.cp	diagnostics(Program)	E0206@3	-	old	old wrong
-traits/Show/Pack--show.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
 traits/Show/PalindromicTree--show.cp	diagnostics(Program)	-	E9999@1	D	next wrong
 traits/Show/Paths--show.cp	diagnostics(Program)	-	E0606@5	J	next wrong
 traits/Show/Paths--show.cp	diagnostics(Typed)	-	E0606@5	J	next wrong
-traits/Show/Perm--show.cp	diagnostics(Program)	E0606@6	-	old	old wrong
-traits/Show/Perm--show.cp	diagnostics(Typed)	E0606@6	-	old	old wrong
 traits/Show/Poly--show.cp	diagnostics(Program)	-	E0606@4	J	next wrong
 traits/Show/Poly--show.cp	diagnostics(Typed)	-	E0606@4	J	next wrong
 traits/Show/RelaxedConvolve--show.cp	diagnostics(Program)	-	E0302@4	J	next wrong
@@ -2779,14 +2550,10 @@ traits/Show/SparseTable2D--show.cp	diagnostics(Typed)	-	E0501@3	J	next wrong
 traits/Show/SuffixArray--show.cp	diagnostics(Program)	-	E0501@1	D	next wrong
 traits/Show/Trie--show.cp	diagnostics(Program)	-	E0203@6	J	next wrong
 traits/Show/Trie--show.cp	diagnostics(Typed)	-	E0203@6	J	next wrong
-traits/Show/Tuple1--show.cp	diagnostics(Program)	E0206@3	-	old	old wrong
-traits/Show/Tuple1--show.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
 traits/Show/WaveletMatrix--show.cp	diagnostics(Program)	-	E0302@4	J	next wrong
 traits/Show/WaveletMatrix--show.cp	diagnostics(Typed)	-	E0302@4	J	next wrong
 traits/Show/XorFenwick--show.cp	diagnostics(Program)	-	E0606@6	J	next wrong
 traits/Show/XorFenwick--show.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
-traits/Sized/Perm--is_empty.cp	diagnostics(Program)	E0304@7	-	old	old wrong
-traits/Sized/Perm--len.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Sub/Mat--sub.cp	diagnostics(Program)	-	E0302@6 E0303@6	J	next wrong
 traits/Sub/Mat--sub.cp	diagnostics(Typed)	-	E0302@6 E0303@6	J	next wrong
 traits/Sub/Poly--sub.cp	diagnostics(Program)	-	E0606@5	J	next wrong

@@ -41,6 +41,7 @@ fn v03_files() -> Vec<PathBuf> {
     cp_files(&root.join("spec/conformance"), &mut files);
     cp_files(&root.join("examples"), &mut files);
     files.extend(cpl_corpus::files(&root, "spec.cp"));
+    files.retain(|p| cpl_corpus::programs::old_pipeline_runs(p));
     files.sort();
     files
 }

@@ -89,7 +89,7 @@ fn disagreements(src: &Path, out: &Path) -> Vec<String> {
 /// The `.cp` files one directory down from each root: the corpus
 /// problems and the conformance cases.
 fn sources() -> Vec<PathBuf> {
-    cpl_corpus::programs::shipped(&repo())
+    cpl_corpus::programs::corpus_and_conformance(&repo())
 }
 
 fn repo() -> PathBuf {

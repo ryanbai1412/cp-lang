@@ -10,7 +10,7 @@
 #[path = "support/shard.rs"]
 mod shard;
 
-use cpl_conform::conformance::{discover, parse_header, Expect};
+use cpl_conform::conformance::{discover, header_values, parse_header, Expect};
 use cpl_diag::{LineIndex, Severity};
 use cpl_next::facade::{Entry, Layer, Session, Snapshot, World};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -256,6 +256,10 @@ fn both_facades_answer_every_case_alike() {
         .filter(|c| mine(&c.id))
         .filter_map(|c| {
             let text = std::fs::read_to_string(&c.path).ok()?;
+            // A case only cpl-next runs has no old answer to agree with (cpl-conform's routing).
+            if header_values(&text, "engines:").contains(&"next") {
+                return None;
+            }
             Some(Case {
                 id: c.id,
                 path: c.path.to_string_lossy().into_owned(),

@@ -44,7 +44,8 @@ fn programs() -> Vec<String> {
     let r = root();
     let mut paths = Vec::new();
     walk(&r.join("spec/lints"), true, &before, &mut paths);
-    walk(&r.join("spec/conformance"), true, &cp, &mut paths);
+    let old_runs = |p: &Path| cp(p) && cpl_corpus::programs::old_pipeline_runs(p);
+    walk(&r.join("spec/conformance"), true, &old_runs, &mut paths);
     walk(
         &r.join("crates/cpl-cli/tests/programs"),
         false,

@@ -18,9 +18,24 @@ pub fn problem_dir(port: &Path) -> PathBuf {
 }
 
 /// The `.cp` files one directory down from the corpus problems and the
-/// conformance cases: what the build-and-agree suites run.
+/// conformance cases that the old pipeline runs: what its build-and-agree suites run.
 pub fn corpus_and_conformance(repo: &Path) -> Vec<PathBuf> {
     shipped(repo)
+        .into_iter()
+        .filter(|p| old_pipeline_runs(p))
+        .collect()
+}
+
+/// Whether the old pipeline runs `path`: a case headed `// engines: next` is one only cpl-next
+/// runs (cpl-conform's routing), so the old pipeline's harnesses skip it through that header
+/// rather than meet a case its frozen crates can't build (core-08's blanket-impl default
+/// overflows the frozen lowerer's stack and aborts the whole test binary).
+pub fn old_pipeline_runs(path: &Path) -> bool {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    !(text.lines())
+        .map_while(|l| l.trim_start().strip_prefix("//"))
+        .filter_map(|rest| rest.trim_start().strip_prefix("engines:"))
+        .any(|v| v.trim() == "next")
 }
 
 /// The corpus and conformance sources without the snapshot: what the idiom
@@ -65,4 +80,24 @@ pub fn v02_ports_without_snapshot(repo: &Path) -> Vec<String> {
         .collect();
     missing.sort();
     missing
+}
+
+#[cfg(test)]
+mod old_pipeline_tests {
+    use super::*;
+
+    #[test]
+    fn a_case_only_cpl_next_runs_is_off_the_old_pipeline() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let case = |rel: &str| repo.join("spec/conformance").join(rel);
+        assert!(!old_pipeline_runs(&case(
+            "core-08/assoc-default-bound-met-through-its-default.cp"
+        )));
+        assert!(old_pipeline_runs(&case(
+            "core-08/blanket-impl-bound-unmet-by-its-argument.cp"
+        )));
+        let all = corpus_and_conformance(&repo);
+        assert!(all.len() > 1000, "{} programs", all.len());
+        assert!(all.iter().all(|p| old_pipeline_runs(p)));
+    }
 }
