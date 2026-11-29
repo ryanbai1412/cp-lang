@@ -204,6 +204,7 @@ dependencies = [
  "cpl-facade",
  "cpl-fmt",
  "cpl-json",
+ "cpl-next-syntax",
  "cpl-syntax",
 ]
 
