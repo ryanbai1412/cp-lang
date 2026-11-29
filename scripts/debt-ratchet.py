@@ -6100,7 +6100,7 @@ HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
-    "host_stack_deps", "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
+    "host_stack_deps", "unreferenced_scripts", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
     "cpp_deep_copies", "conformance_wrong_output", "cpp_sunk_copies",
     "habit_matchers", "corpus_fmt_dirty", "judge_tables", "v02_port_files", "reviews_uncapped", "lint_std_names", "cpl_env_reads", "dead_code_allows",
     "lint_name_matchers", "lint_type_syntax", "domain_member_names",
@@ -6156,7 +6156,7 @@ HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
 # edit is a deletion or it does not land, and the soundness, refusal and facade counts only go
 # down.
 NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_accepts", "next_refused",
-                      "facade_disagreements"})
+                      "facade_disagreements", "explain_copy_mismatches"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6357,7 +6357,7 @@ COUNTERS = {
                             cpp_optional_copies, True),
     "cpp_std_functions": ("`// std_functions:` header sum over the corpus (read_only_copies)", cpp_std_functions, True),
     "cpp_sunk_copies": ("`// sunk_copies:` header sum over the corpus (read_only_copies)", cpp_sunk_copies, True),
-    "explain_copy_mismatches": ("ok conformance cases whose `cpl explain` copy list differs from the C++ (spec-gate explain-copies --exact)",
+    "explain_copy_mismatches": ("ok conformance cases whose old-pipeline `cpl explain` copy list differs from its C++ (spec-gate explain-copies --exact; a shrink-only 3-id ceiling, deleted at the switch)",
                                 explain_copy_mismatches, True),
     "codegen_effect_guesses": ("codegen effect or purity guesses outside the Uses table", codegen_effect_guesses, True),
     "opt_without_uses": ("codegen passes deciding what code does without the Uses table (PASSES)", opt_without_uses, True),
@@ -6718,7 +6718,7 @@ def evaluate(actual: dict, baseline: dict,
             errors.append(f"{label}: {actual[name]} found; this debt is paid down to {HARD_FLOOR[name]} "
                           f"and must stay there (`--list {name}` shows them)")
             continue
-        if name in HARD_ZERO and int(actual.get(name, 0)) > held_at(name, baseline):
+        if name in HARD_ZERO and int(actual.get(name, 0)) > 0:
             errors.append(f"{label}: {actual[name]} found; this debt is paid off and must stay at 0 "
                           f"(`--list {name}` shows them)")
             continue
@@ -6733,7 +6733,7 @@ def evaluate(actual: dict, baseline: dict,
                 errors.append(f"{label}: gated counter with no baseline (`--update {name}` in the commit that adds it)")
             continue
         cur, base = int(actual[name]), int(baseline[name])
-        if name in HARD_ZERO and cur > held_at(name, baseline):
+        if name in HARD_ZERO and cur > 0:
             errors.append(f"{label}: {cur}, must be 0 (a hard gate, no baseline; `--list {name}` shows them)")
         elif cur > base:
             errors.append(
@@ -7593,11 +7593,6 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
 FALSIFIED = {"explain_copy_mismatches": (0, 3, "Correction of a falsified baseline (bdd60b6e5)")}
 
 
-def held_at(name: str, baseline: dict) -> int:
-    """What a HARD_ZERO counter may stand at: 0, or a FALSIFIED one's restored baseline until it falls."""
-    return min(int(baseline.get(name, 0)), FALSIFIED[name][1]) if name in FALSIFIED else 0
-
-
 # Counters read from the case lists, set by 52b6a28d0's lists and first measured fresh by
 # 76170dad4's: a commit carrying STALE_LINE corrects them to what that run measured, for cases
 # already so at the oldest whole published verdicts, 34e9e6a40 (coordinator 04:28 11-29).
@@ -7942,7 +7937,7 @@ def main(argv: list[str] | None = None) -> int:
             print("debt-ratchet: refusing to write a baseline above origin/main (pull first, or remove the debt):\n  "
                   + "\n  ".join(bumps), file=sys.stderr)
             return 1
-        raised = [n for n in sorted(HARD_ZERO) if int(data.get(n, 0)) > held_at(n, data)]
+        raised = [n for n in sorted(HARD_ZERO) if int(data.get(n, 0)) > 0]
         raised += [n for n, floor in sorted(HARD_FLOOR.items()) if int(data.get(n, 0)) > floor]
         if raised:
             print(f"debt-ratchet: refusing to write hard-zero counters above 0: {', '.join(raised)} "

@@ -4165,12 +4165,10 @@ class ExplainCacheKey(unittest.TestCase):
             self.assertEqual(dr.explain_cache_key(cpl, rules, None), dr.explain_cache_key(cpl, rules, None))
 
 
-class HeldAtTest(unittest.TestCase):
-    def test_a_falsified_hard_zero_holds_at_its_restored_baseline_until_it_falls(self) -> None:
-        self.assertEqual(dr.held_at("explain_copy_mismatches", {"explain_copy_mismatches": 3}), 3)
-        self.assertEqual(dr.held_at("explain_copy_mismatches", {"explain_copy_mismatches": 1}), 1)
-        self.assertEqual(dr.held_at("explain_copy_mismatches", {"explain_copy_mismatches": 9}), 3)
-        self.assertEqual(dr.held_at("next_lowered", {"next_lowered": 3}), 0)
+class ExplainCopyCeilingTest(unittest.TestCase):
+    def test_the_old_pipeline_explain_count_is_a_shrink_only_ceiling_not_a_hard_zero(self) -> None:
+        self.assertNotIn("explain_copy_mismatches", dr.HARD_ZERO)
+        self.assertIn("explain_copy_mismatches", dr.NO_RAISE)
 
 
 class BaseRedTest(unittest.TestCase):
