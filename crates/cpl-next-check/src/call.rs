@@ -477,7 +477,15 @@ impl Cx<'_> {
                 let mut targs = given;
                 targs.extend((0..fresh).map(|_| self.new_ty()));
                 let sets: Vec<SetTy> = (0..s.n_sets).map(|_| self.new_set()).collect();
-                self.construct(d, targs, sets, args, span, want)
+                match self.fields_ctor(d, &targs, args, span) {
+                    Some((lets, parts)) => {
+                        let e = self.construct(d, targs, sets, &parts, span, want);
+                        let ty = e.ty.clone();
+                        let kind = TK::Block(lets, Some(Box::new(e)));
+                        TExpr { kind, ty, span }
+                    }
+                    None => self.construct(d, targs, sets, args, span, want),
+                }
             }
             (None, Named::Alias(_)) => {
                 let name = n.to_string();

@@ -31,6 +31,7 @@ next/n_double_index.cp
 next/n_double_index_store.cp
 next/n_kruskal_weight_needs_ord.cp
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp
+std-algebra/each-monoid-components.cp
 std-compress/wrapper-fn-fresh-domain.cp
 std-derive/structural-hash-comes-from-parts-and-impls.cp
 std-dp/interval-ranges-deque-game.cp

@@ -25,3 +25,8 @@ pub fn check_range(ok: Bool) = @intrinsic("range_check")
 /// a value it is that trap, so its own body is the trap too.
 @role(todo)
 pub fn todo() = todo
+
+/// `for f in fields(x)` and `P(e for f in fields(..))`: a walk of a value's fields, unrolled
+/// into one copy of its body per field (R08.2.12). Called anywhere else it is `todo`.
+@role(fields)
+pub fn fields<Ts>(..xs: Ts) = todo

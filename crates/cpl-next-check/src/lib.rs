@@ -29,6 +29,7 @@ mod domain;
 pub use domain::Domains;
 mod entry;
 mod expr;
+mod fields;
 mod free;
 mod growing;
 pub use free::{free_vars, group_free};
@@ -674,6 +675,8 @@ struct Body {
     /// How many loops enclose the statement being checked, and a marker for `For`'s two-step entry.
     loops: u32,
     in_for: bool,
+    /// The loop depth a `fields` walk's body is checked at, which no `break` may leave.
+    fields_at: Option<u32>,
     /// The loops around this point that have a label or an `else:`, innermost last.
     loop_frames: Vec<labels::Frame>,
     /// The loop statement whose label and `else:` are being handled, by its start.
@@ -775,6 +778,7 @@ impl Body {
             in_for: false,
             loop_frames: Vec::new(),
             framed: None,
+            fields_at: None,
             allow_region: false,
             indexed_again: None,
             kept: None,

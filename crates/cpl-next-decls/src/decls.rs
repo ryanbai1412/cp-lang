@@ -487,6 +487,9 @@ pub struct Roles {
     pub variant_tag: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
+    /// The `@role(fields)` fn: a `for` over a call of it, or a struct built by a generator over
+    /// one, walks a value's fields, unrolled (R08.2.12).
+    pub fields: Option<FnId>,
     /// The `@role(memo_table)` trait: a `@memo_table(word)` struct's impl of it is the table a
     /// `@memo(word)` fn reads with `get` and keeps results in with `set` (R06.4.1).
     pub memo_table: Option<TraitId>,
@@ -526,6 +529,7 @@ pub enum Role {
     Interpolation,
     Pack,
     DeriveFields,
+    Fields,
     VariantCheck,
     VariantTag,
     MemoTable,
@@ -537,7 +541,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 34] = [
+    pub const ALL: [Role; 35] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -564,6 +568,7 @@ impl Role {
         Role::Interpolation,
         Role::Pack,
         Role::DeriveFields,
+        Role::Fields,
         Role::VariantCheck,
         Role::VariantTag,
         Role::MemoTable,
@@ -602,6 +607,7 @@ impl Role {
             Role::Interpolation => "interpolation",
             Role::Pack => "pack",
             Role::DeriveFields => "derive_fields",
+            Role::Fields => "fields",
             Role::VariantCheck => "variant_check",
             Role::VariantTag => "variant_tag",
             Role::FromInt => "from_int",
@@ -1834,6 +1840,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
             Some(Role::VariantTag) => &mut d.roles.variant_tag,
             Some(Role::Todo) => &mut d.roles.todo,
+            Some(Role::Fields) => &mut d.roles.fields,
             Some(_) => {
                 let name = x.attr.name().to_string();
                 errors.push(Msg::at(attr_at(x), Unbuilt::Decorator { name }));

@@ -22,7 +22,7 @@ impl Cx<'_> {
     }
     /// Whether a name `n` resolves before the module's fns: a local or parameter, the fn
     /// itself, a field of `self`, or a const.
-    fn hidden(&self, n: &str) -> bool {
+    pub(super) fn hidden(&self, n: &str) -> bool {
         self.lookup(n).is_some()
             || self.itself(n, Span::new(0, 0)).is_some()
             || self.self_field(n).is_some()

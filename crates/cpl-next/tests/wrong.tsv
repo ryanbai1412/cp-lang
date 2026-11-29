@@ -198,9 +198,6 @@ core-07/assign-into-range.cp	wrong-error	wanted E0408 on line 5, got: check: pro
 core-07/bsearch-equal-range.cp	wrong-reject	check: program:4:11: E0203: `List<Int>` has no member `bsearch`
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	wrong-reject	check: program:9:10: E0203: `List<Int>` has no member `bsearch`
 core-07/bsearch-on-list-is-int.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `bsearch`
-core-07/chain-fn.cp	wrong-reject	check: std.seq:2406:14: E0201: unknown name `fields`
-core-07/chain-sorted-materializes.cp	wrong-reject	check: std.seq:2406:14: E0201: unknown name `fields`
-core-07/chain-takes-any-number.cp	wrong-reject	check: std.seq:2406:14: E0201: unknown name `fields`
 core-07/combine-by-walk-order.cp	wrong-reject	check: program:4:20: E0302: expected `Slice<List<Int>>`, found `List<Int>`
 core-07/count-with-a-predicate-counts-bools.cp	bad-header	first line is not `// expect: ...`: // expect: pass
 core-07/cyclic-pairs.cp	wrong-reject	check: program:3:7: E0203: `cyclic_pairs` is a method: call it with `()`
@@ -432,7 +429,6 @@ std-algebra/a-summary-type-is-not-a-fold-op.cp	wrong-error	wanted E0302 on line 
 std-algebra/affine.cp	wrong-reject	check: std.algebra:644:36: E0606: `T` does not implement `Add`
 std-algebra/counts.cp	wrong-reject	check: std.algebra:618:53: E0201: unknown name `MaxCount`
 std-algebra/each-fuses-ops-per-component.cp	wrong-reject	check: program:3:29: E0201: unknown name `each`
-std-algebra/each-monoid-components.cp	wrong-reject	check: program:8:37: E0201: unknown name `each`
 std-algebra/each-named-components.cp	wrong-reject	check: program:5:18: E0201: unknown name `each`
 std-algebra/each-of-bare-operators.cp	wrong-reject	check: program:5:36: E0201: unknown name `each`
 std-algebra/each-of-bool-operators.cp	wrong-reject	check: program:5:38: E0310: no `fn each` takes `c:` and `t:`
@@ -472,8 +468,6 @@ std-bitset/folds-take-its-positions.cp	wrong-reject	check: program:7:27: E0203: 
 std-deque/linkedlist-bodies.cp	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
 std-derive/gen-fields-draws-bool-fields.cp	wrong-reject	check: std.derive:70:48: E0201: unknown name `fields`
 std-derive/gen-fields-draws-each-field.cp	wrong-reject	check: std.derive:70:48: E0201: unknown name `fields`
-std-derive/hash-fields-derives-a-structs-hash.cp	wrong-reject	check: std.derive:83:14: E0201: unknown name `fields`
-std-derive/impl-calls-field-derives.cp	wrong-reject	check: std.derive:47:14: E0201: unknown name `fields`
 std-dp/aliens-convex-exact-count.cp	wrong-reject	check: std.dp:314:17: E0302: expected `L`, found `Int`
 std-dp/dp-bodies.cp	wrong-output	wanted "1 3\n3 5 6 0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES", got "1 3\n3 5 6  0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES\n"
 std-dp/interval-ranges-empty-traps.cp	wrong-reject	check: program:3:8: E0204: unknown type `V.ranges`
@@ -667,7 +661,6 @@ std-models/augbag.cp	wrong-reject	check: std.bag:2097:27: E0302: expected `K`, f
 std-models/bag.cp	wrong-reject	check: std.bag:364:32: E0302: expected `K`, found `Cut<K>`
 std-models/beats.cp	wrong-reject	own: program:17:17: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/bitset.cp	timeout	the interpreter passed 10 s
-std-models/derive.cp	wrong-reject	check: std.derive:83:14: E0201: unknown name `fields`
 std-models/dp-opt.cp	wrong-reject	check: program:55:44: E0806: nothing here says what `None` is an optional of; write the type
 std-models/dsu-parity-potential.cp	wrong-reject	check: program:78:72: E0201: unknown name `sorted`
 std-models/dsu-rollback-persistent.cp	wrong-reject	own: program:37:13: E0603: a value that borrows `marks` is stored in `a`, which outlives `marks`
@@ -859,7 +852,6 @@ std-seq/array-inverse-missing-image-traps.cp	wrong-trap	wanted R0001 on line 4, 
 std-seq/bsearch-cut-and-int-range-ends.cp	wrong-reject	check: program:4:1: E0606: `?Int` does not implement `Show`
 std-seq/bsearch-true-then-false-traps.cp	wrong-reject	check: program:4:7: E0203: `List<Int>` has no member `bsearch`
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	wrong-reject	check: std.seq:2735:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
-std-seq/chain-1.cp	wrong-reject	check: std.seq:2406:14: E0201: unknown name `fields`
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	wrong-reject	check: program:19:11: E0606: `Everything` does not implement `Contains`
 std-seq/count-in-wrong-way-traps-checked.cp	wrong-reject	check: program:5:7: E0203: `List<Int>` has no member `count_in`
 std-seq/covering-matches-brute.cp	wrong-reject	check: program:12:30: E0301: a `P` indexes a `[piece.D]` array: index it with a `piece.D`

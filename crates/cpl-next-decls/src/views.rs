@@ -544,6 +544,7 @@ impl RoleRows for Decls {
             Role::Print => self.roles.print,
             Role::Write => self.roles.write,
             Role::Todo => self.roles.todo,
+            Role::Fields => self.roles.fields,
             Role::Interpolation => self.roles.interpolate,
             Role::VariantCheck => self.roles.variant_check,
             Role::VariantTag => self.roles.variant_tag,

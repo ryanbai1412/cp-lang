@@ -17,12 +17,18 @@ core-04/rekey-onto-range.cp	J	link: slice: `Domain.count` uses a type argument a
 core-04/tuple-with-subset-is-a-domain.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 core-04/z-function-of-slice-keyed-like-input-traps.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
+core-07/chain-fn.cp	C	check: std.seq:2657:21: slice: expression `fields` of a type parameter's value
+core-07/chain-sorted-materializes.cp	C	check: std.seq:2657:21: slice: expression `fields` of a type parameter's value
+core-07/chain-takes-any-number.cp	C	check: std.seq:2657:21: slice: expression `fields` of a type parameter's value
 core-07/list-key-domain-is-int.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-11/lib-table-fns-need-no-import.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-11/member-private-field-outside-module.cp	J	check: program:13:7: E0207: `y` is private to module `m`
 core-11/member-private-method-outside-module.cp	J	check: program:13:7: E0207: `secret` is private to module `m`
 core-12/keyed-argmax.cp	A	check: std.seq:2308:26: slice: library fn `items` does not check yet: `I` does not implement `Indexed`
 lints/std-declares-idiom-lints.cp	J	a lint
+std-algebra/each-monoid-components.cp	C	check: program:8:37: E0201: unknown name `each`
+std-derive/hash-fields-derives-a-structs-hash.cp	C	check: std.derive:83:21: slice: expression `fields` of a type parameter's value
+std-derive/impl-calls-field-derives.cp	C	check: std.derive:47:21: slice: expression `fields` of a type parameter's value
 std-dp/interval-ranges-deque-game.cp	J	check: program:8:11: E0204: unknown type `I.ranges`
 std-graph/bfs-lambda-over-grid-cells.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-multi-source.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
@@ -50,9 +56,11 @@ std-hashmap/counter-values-1.cp	J	link: slice: `Counter.add` uses a type argumen
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
 std-lazy/rope-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
 std-models/counter.cp	D	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-models/derive.cp	C	check: std.derive:83:21: slice: expression `fields` of a type parameter's value
 std-models/flow-network.cp	J	check: std.flow:1441:13: slice: `for` takes `name in lo..hi`
 std-models/wavelet-matrix.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
 std-prefix/prefix-over-list.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/chain-1.cp	C	check: std.seq:2657:21: slice: expression `fields` of a type parameter's value
 std-seq/compose-empty.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/keyed-by-answers-with-the-key.cp	A	check: std.seq:2308:26: slice: library fn `items` does not check yet: `I` does not implement `Indexed`
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	J	check: program:8:28: E0302: expected `List<Int>`, found `Array<0..=1, Int>`

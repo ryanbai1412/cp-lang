@@ -234,6 +234,14 @@ struct Pair<A, B = Int>: a: A, b: B
   omitted defaulted argument mentions takes `Int` too: `K` of
   `fn new<K: Ord>(by: ?(T -> K) = None)` called without `by` (decision 695).
   (R08.2.11)
+- `for f in fields(x)` runs its body once per field of a struct, record,
+  tuple or enum variant's payload, in declaration order, `f` bound to
+  that field at its own type; `fields(a, b)` walks values of one type in
+  step, binding a tuple; `P(e for f in fields(..))` builds a `P` with `e`
+  checked at each field's type, and `fields(P)` names the type built and
+  binds nothing. The walk is unrolled into ordinary code, so it has no
+  `break` or `continue` of its own (E0501); `fields` is no keyword but the
+  `@role(fields)` fn, and a program's own `fields` wins (decisions 28.1, 28.6, 28.9). (R08.2.12)
 - `domain` is a kind on type parameters; `const N: Int` parameters take
   compile-time values (`Mod<998244353>`, `SegTree<0..=4e9>`); range
   types are types and may be arguments. A type writes its value
