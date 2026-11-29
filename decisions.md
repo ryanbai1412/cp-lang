@@ -10368,3 +10368,5 @@ and C's seven Rev cases once the Rev commit lands.
 ## 745. (reserved, B: Discrete ranges built by Stepped.range; U64/I128 ranges are WideRange)
 
 ## 746. (reserved, B: A blanket impl meeting an impl its bounds cover is E0202 at the later)
+
+## 747. (reserved, F: The C++'s host stack comes from each program's emitted frame bounds)
