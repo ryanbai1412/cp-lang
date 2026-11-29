@@ -1001,8 +1001,8 @@ class Tail:
                 # Its 20 s bar is on the cpl users run; CI restores main's `ci`-profile
                 # target/ for this part (setup-rust target: release).
                 profile = release_profile(env)
-                if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli"]):
-                    raise Failed(f"cargo build --profile {profile} -p cpl-cli failed")
+                if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli", "-p", "cpl-next"]):
+                    raise Failed(f"cargo build --profile {profile} -p cpl-cli -p cpl-next failed")
                 cpl = str(target_dir() / profile / "cpl")
                 if self.call([sys.executable, "scripts/fmt_check.py", "--cpl", cpl]):
                     raise Failed("cpl fmt is unstable or changes meaning; rerun: scripts/fmt_check.py")

@@ -44,6 +44,12 @@ class SupportTest(unittest.TestCase):
 
 
 class SnippetTest(unittest.TestCase):
+    def test_cpl_next_judges_std_and_next_only_cases(self):
+        self.assertTrue(fmt_check.next_owns("std/seq.cp", "fn f() = 1\n"))
+        self.assertTrue(fmt_check.next_owns("spec/a.cp", "// expect: E0303\n// engines: next\nprint(1)\n"))
+        self.assertFalse(fmt_check.next_owns("spec/a.cp", "// engines: nextgen\nprint(1)\n"))
+        self.assertFalse(fmt_check.next_owns("bench/a.cp", "print(1) // engines: next\n"))
+
     def test_a_timeout_gets_one_more_try_alone(self):
         tries = {}
 
