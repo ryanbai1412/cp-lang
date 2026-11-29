@@ -534,6 +534,22 @@ print(" ".join("-p " + n for n in sorted(seen)))
            echo "land: WARNING: clippy fails on $users (maybe already on main); landing, CI's regen applies clippy --fix" >&2 ;;
     esac
 fi
+# Two changes each green alone can break a test target's compile (5d65b18aa passed `None` to a
+# fn 20c4358ce retyped, and `cargo test -p cpl-next` stopped compiling on main): build every
+# cpl-next* test target at the rebased tip, about a minute incremental (coordinator 08:51 11-29).
+next_crates=$(ls -d crates/cpl-next* 2>/dev/null | sed 's|^crates/|-p |' | tr '\n' ' ' || :)
+if [ -f Cargo.toml ] && [ -n "$next_crates" ]; then
+    gate_start=$(date +%s)
+    set +e
+    out=$(cargo test -q --no-run $next_crates 2>&1)
+    rc=$?
+    set -e
+    echo "land: built the cpl-next test targets in $(( $(date +%s) - gate_start ))s" >&2
+    [ "$rc" = 0 ] || { printf '%s\n' "$out" | grep -E '^error|-->' | head -20 >&2
+        echo "land: a cpl-next test target doesn't compile at the rebased tip (above); fix it and land again" >&2
+        exit 1; }
+fi
+phase tests-build
 . "$(dirname "$0")/retry.sh"
 # Lanes take turns pushing: whoever holds refs/land/lock on the remote checks that
 # main hasn't moved and pushes, so a gated change no longer loses push races to
