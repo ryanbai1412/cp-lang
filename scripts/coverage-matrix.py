@@ -62,8 +62,10 @@ def table(own: dict, all_: dict | None) -> str:
 
 
 def run(args: list[str], out: Path) -> dict:
+    # The gate profile ends a hung test by name, as in the gate, instead of letting it hold
+    # the job to its 120-min timeout (ci-slow run 46228631281).
     cmd = ["cargo", "llvm-cov", "nextest", "--json", "--summary-only",
-           "--output-path", str(out), "--no-fail-fast", *args]
+           "--output-path", str(out), "--no-fail-fast", "--profile", "gate", *args]
     subprocess.run(cmd, cwd=ROOT, check=False)
     return json.loads(out.read_text())
 

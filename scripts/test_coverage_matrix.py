@@ -25,6 +25,19 @@ class CoverageMatrixTest(unittest.TestCase):
         self.assertEqual(got["b"]["functions"], [0, 2])
         self.assertNotIn("c", got)
 
+    def test_a_hung_test_ends_by_name_as_in_the_gate(self) -> None:
+        import json
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "all.json"
+            out.write_text(json.dumps({"data": []}))
+            with mock.patch.object(cm.subprocess, "run") as run:
+                cm.run(["--workspace"], out)
+        cmd = run.call_args.args[0]
+        self.assertEqual(cmd[cmd.index("--profile") + 1], "gate")
+
     def test_table_shows_own_and_all_columns(self) -> None:
         own = {"a": {k: [1, 2] for k in cm.KINDS}}
         all_ = {"a": {k: [2, 2] for k in cm.KINDS}, "b": {k: [0, 0] for k in cm.KINDS}}
