@@ -1201,6 +1201,7 @@ core-07/sum-prod-identity.cp
 core-07/swap-with-one-index-past-the-end-traps.cp
 core-07/take-drop-clamped.cp
 core-07/tally-is-counter.cp
+core-07/two-index-impls-pick-the-one-the-key-fits.cp
 core-07/view-blocks-a-write-to-its-source.cp
 core-07/view-index-by-proven-key.cp
 core-07/view-is-not-a-list.cp
@@ -3226,6 +3227,10 @@ std-poly/bell-table-zero-is-one.cp
 std-poly/bernoulli-table-zero-is-one.cp
 std-poly/partition-table-zero-is-one.cp
 std-poly/stirling1-row-negative-traps.cp
+std-prefix/built-prefix-at-position-folds-through.cp
+std-prefix/filling-read-past-the-written-cells-traps.cp
+std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp
+std-prefix/filling-reads-like-a-built-prefix.cp
 std-prefix/first-ge-at-total.cp
 std-prefix/first-ge-negative-element-traps.cp
 std-prefix/list-shape-prefix-was-cut.cp
@@ -3800,6 +3805,7 @@ traits/Index/Subset--ord.cp
 traits/IndexGet/Array--at.cp
 traits/IndexGet/Col--at.cp
 traits/IndexGet/Deque--at.cp
+traits/IndexGet/FillPrefix--at.cp
 traits/IndexGet/HashMap--at.cp
 traits/IndexGet/Items--at.cp
 traits/IndexGet/List--at.cp
