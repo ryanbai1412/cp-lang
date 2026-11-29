@@ -553,7 +553,7 @@ impl Cx<'_> {
             match first {
                 None => first = Some(i),
                 Some(f) if self.domains[f].name != self.domains[i].name || f != i => {
-                    let (a, b) = (self.domains[f].name.clone(), self.domains[i].name.clone());
+                    let (a, b) = (self.domains[f].shown(), self.domains[i].shown());
                     self.err(
                         span,
                         Msg::verdict(cpl_diag::codes::WRONG_DOMAIN, format!("an array over `{b}` is paired with one over `{a}`: their positions are unrelated")),

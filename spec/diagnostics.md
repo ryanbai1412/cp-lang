@@ -17,6 +17,13 @@ domains, `E04` mutation, `E05` unsupported and removed, `E06` lending,
 `E07` traits and generics, `E08` contexts, checks and fresh types, `E09`
 numbers and layout; `W` warnings; `L` lints; `R` runtime traps.
 
+A message writes a type as the program does. An anonymous domain (an
+integer range or a counted `[n]` used as an array dimension, R04.4.30)
+has no name, so a message writes its ends where the program writes them,
+as literals and names: `Array<0..n, Int>`, `Array<1..=k + 1, Int>`. When
+an end is anything else, such as a call, the message says `a range with
+run-time ends`: `Array<a range with run-time ends, Int>`.
+
 ## Errors
 
 | Code | Name | Example message and fix |

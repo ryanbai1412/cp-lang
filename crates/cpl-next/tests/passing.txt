@@ -1587,6 +1587,8 @@ core-13/unused-let-still-runs-its-mut-call.cp
 core-13/unused-let-still-traps-on-overflow.cp
 core-13/view-chain.cp
 core-13/wide-scalars.cp
+diagnostics/anonymous-domain-shown-by-its-ends.cp
+diagnostics/anonymous-domain-with-run-time-ends.cp
 diagnostics/definition-cycle.cp
 diagnostics/fn-ends-without-a-value-if.cp
 diagnostics/fn-ends-without-a-value-loop.cp

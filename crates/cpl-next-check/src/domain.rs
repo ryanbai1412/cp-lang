@@ -196,12 +196,13 @@ impl Cx<'_> {
         lo: TExpr,
         end: TExpr,
         within: (Option<i64>, Option<i64>),
+        shown: Shown,
         span: Span,
         out: &mut Vec<TStmt>,
     ) -> usize {
-        let shown = format!("$range{}", self.domains.len());
-        let mut info = self.domain_info(&shown, lo, end, within, span, out);
-        info.anonymous = true;
+        let name = format!("$range{}", self.domains.len());
+        let mut info = self.domain_info(&name, lo, end, within, span, out);
+        info.shown = shown;
         let i = self.add_domain(info, span);
         self.b.block_doms.push(i);
         i
@@ -285,7 +286,7 @@ impl Cx<'_> {
             count,
             chars: false,
             counted: false,
-            anonymous: false,
+            shown: Shown::Name,
         }
     }
     /// `domain N = e` and `let (domain N, i) = e`, at the top level or in a block: `N`'s
@@ -701,7 +702,8 @@ impl Cx<'_> {
                     span,
                 };
                 let count = self.name(n, span);
-                Some(self.axis_domain(zero, count, false, span, out))
+                let shown = Shown::Ends(format!("0..{n}"));
+                Some(self.axis_domain(zero, count, false, shown, span, out))
             }
             _ => None,
         }
@@ -713,9 +715,12 @@ impl Cx<'_> {
         span: Span,
         out: &mut Vec<TStmt>,
     ) -> Option<Ty> {
-        let (lo, hi, inclusive) = match e {
+        let (lo, hi, inclusive, written) = match e {
             next::Expr::Range(re) => {
                 let (lo, hi) = (re.lo()?, re.hi()?);
+                let dots = if re.is_inclusive() { "..=" } else { ".." };
+                let written = (written_end(&lo, false).zip(written_end(&hi, false)))
+                    .map(|(l, h)| format!("{l}{dots}{h}"));
                 // Its cells count from a number; one from a value is a domain (R04.3.4).
                 if decls::literal_int(&lo).is_none() {
                     let msg = "an array over a range that starts at a value: name it as a \
@@ -723,7 +728,12 @@ impl Cx<'_> {
                     self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, msg));
                 }
                 let lo = self.expr_as_typed(&lo, None);
-                (lo, self.expr_as_typed(&hi, None), re.is_inclusive())
+                (
+                    lo,
+                    self.expr_as_typed(&hi, None),
+                    re.is_inclusive(),
+                    written,
+                )
             }
             e => {
                 let zero = TExpr {
@@ -731,16 +741,19 @@ impl Cx<'_> {
                     ty: Ty::Int,
                     span,
                 };
-                (zero, self.expr_as_typed(e, None), false)
+                let written = written_end(e, false).map(|h| format!("0..{h}"));
+                (zero, self.expr_as_typed(e, None), false, written)
             }
         };
-        Some(self.axis_domain(lo, hi, inclusive, span, out))
+        let shown = written.map_or(Shown::RunTimeEnds, Shown::Ends);
+        Some(self.axis_domain(lo, hi, inclusive, shown, span, out))
     }
     fn axis_domain(
         &mut self,
         lo: TExpr,
         hi: TExpr,
         inclusive: bool,
+        shown: Shown,
         span: Span,
         out: &mut Vec<TStmt>,
     ) -> Ty {
@@ -749,7 +762,7 @@ impl Cx<'_> {
             _ => (lo, hi),
         };
         let (lo, end, within) = self.typed_ends(lo, hi, inclusive);
-        Ty::Dom(self.declare_anonymous(lo, end, within, span, out))
+        Ty::Dom(self.declare_anonymous(lo, end, within, shown, span, out))
     }
     /// A range type `lo..hi` with value ends: each end held once in a slot, the type their range.
     fn value_range(&mut self, re: &next::RangeExpr, out: &mut Vec<TStmt>) -> Ty {
@@ -849,4 +862,30 @@ fn type_values(a: &next::TypeAlias) -> Option<(String, Vec<String>, Vec<next::Ex
         .filter_map(|x| x.value())
         .collect();
     Some((name.text().to_string(), path, values))
+}
+
+/// An anonymous domain's end as a message writes it (`n + 1`): a literal, a name, and `-`, `+`,
+/// `-` and `*` of those; `None` when it is anything else, which only the run knows.
+fn written_end(e: &next::Expr, inner: bool) -> Option<String> {
+    Some(match e {
+        next::Expr::Literal(_) => decls::literal_int(e)?.to_string(),
+        next::Expr::Name(n) => n.ident()?.text().to_string(),
+        next::Expr::Paren(p) => written_end(&p.inner()?, inner)?,
+        next::Expr::Prefix(p) if p.op()?.text() == "-" => {
+            format!("-{}", written_end(&p.operand()?, true)?)
+        }
+        next::Expr::Bin(b) => {
+            let op = b.op()?;
+            let op = op.text();
+            if !matches!(op, "+" | "-" | "*") {
+                return None;
+            }
+            let (l, r) = (written_end(&b.lhs()?, true)?, written_end(&b.rhs()?, true)?);
+            match inner {
+                true => format!("({l} {op} {r})"),
+                false => format!("{l} {op} {r}"),
+            }
+        }
+        _ => return None,
+    })
 }

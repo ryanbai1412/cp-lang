@@ -402,9 +402,35 @@ pub struct DomInfo {
     pub chars: bool,
     /// It is declared by a count alone (`domain E = [m]`), so `io.base` shifts it (R10.2.2).
     pub counted: bool,
-    /// An array axis's or a list's range, which no declaration names: its positions are plain
-    /// `Int`s (R04.3.4).
-    pub anonymous: bool,
+    /// What a message calls it. Any but `Shown::Name` is an array axis's or a list's range,
+    /// which no declaration names: its positions are plain `Int`s (R04.3.4).
+    pub shown: Shown,
+}
+
+/// What a message calls a domain.
+#[derive(Clone)]
+pub enum Shown {
+    Name,
+    /// An anonymous domain's ends as written (`0..n`), when each is a literal or a name.
+    Ends(String),
+    /// An anonymous domain whose ends only the run knows.
+    RunTimeEnds,
+}
+
+impl DomInfo {
+    /// Whether no declaration names it: an array axis's or a list's range.
+    pub fn anonymous(&self) -> bool {
+        !matches!(self.shown, Shown::Name)
+    }
+    /// What a message calls it: its name, or an anonymous domain's ends as written, or what
+    /// it is when only the run knows them.
+    pub fn shown(&self) -> String {
+        match &self.shown {
+            Shown::Name => self.name.clone(),
+            Shown::Ends(ends) => ends.clone(),
+            Shown::RunTimeEnds => "a range with run-time ends".into(),
+        }
+    }
 }
 
 pub struct Typed {
@@ -897,7 +923,7 @@ impl<'a> Checker<'a> {
                     count: None,
                     chars: false,
                     counted: false,
-                    anonymous: false,
+                    shown: Shown::Name,
                 })
                 .collect(),
             fresh_eq: Vec::new(),
@@ -965,7 +991,7 @@ impl<'a> Checker<'a> {
             count: None,
             chars: false,
             counted: false,
-            anonymous: false,
+            shown: Shown::Name,
         };
     }
 

@@ -182,7 +182,7 @@ impl<'a> Cx<'a> {
             }
             if let Some((d, how)) = found {
                 let msg = cpl_diag::msgs::check::DOMAIN_ESCAPES_A_VALUE_OF_FRESH;
-                let text = msg.say(&[&self.domains[d].name, &how]);
+                let text = msg.say(&[&self.domains[d].shown(), &how]);
                 self.err(span, Msg::verdict(cpl_diag::codes::DOMAIN_ESCAPES, text));
             }
         }
@@ -1220,7 +1220,8 @@ impl<'a> Cx<'a> {
                 span,
             };
             let (lo, end, within) = self.typed_ends(int(0), int(n), false);
-            let i = self.declare_anonymous(lo, end, within, span, &mut pre);
+            let shown = Shown::Ends(format!("0..{n}"));
+            let i = self.declare_anonymous(lo, end, within, shown, span, &mut pre);
             self.unify(&d, &Ty::Dom(i));
         }
         out.splice(at..at, pre);
