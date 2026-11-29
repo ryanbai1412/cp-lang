@@ -69,10 +69,10 @@ impl<'a> Cx<'a> {
                 }
                 SetTy::Param(j) => {
                     if let Some(g) = self.b.decl {
-                        self.param_adds.entry((g, j)).or_default().push(m);
+                        self.param_add((g, j), [m]);
                     }
                 }
-                SetTy::Global(g, k) => self.global_adds.entry((g, k)).or_default().push(m),
+                SetTy::Global(g, k) => self.global_add((g, k), [m]),
                 _ => {}
             }
         }
@@ -91,10 +91,66 @@ impl<'a> Cx<'a> {
                         super::SetVar::Bound(SetTy::Global(g, k)),
                     );
                     if let super::SetVar::Root(ms) = was {
-                        self.global_adds.entry((g, k)).or_default().extend(ms);
+                        self.global_add((g, k), ms);
                     }
                 }
             }
+        }
+    }
+    /// `ms` join what fn `k.0`'s set parameter `k.1` holds, as this body gives them.
+    pub(super) fn param_add(&mut self, k: (FnId, usize), ms: impl IntoIterator<Item = Member>) {
+        self.param_adds.entry(k).or_default().extend(ms);
+        self.b.added_to.0.push(k);
+    }
+    /// `ms` join what global `k.0`'s fn-value set `k.1` holds, as this body gives them.
+    pub(super) fn global_add(&mut self, k: (usize, usize), ms: impl IntoIterator<Item = Member>) {
+        self.global_adds.entry(k).or_default().extend(ms);
+        self.b.added_to.1.push(k);
+    }
+    /// What the body at hand recorded for the whole program, written out as it closes: its
+    /// lambdas' types, its calls' sets, and the members it gave fns' and globals' sets. No later
+    /// body solves its variables (`next_foreign_binds`), so these are final once it closes.
+    pub(super) fn settle_records(&mut self) {
+        let (owner, copy) = (self.b.decl, self.copy);
+        let mut lambdas = std::mem::take(&mut self.lambdas);
+        for (_, l) in (lambdas.iter_mut()).filter(|(id, _)| id.owner == owner && id.copy == copy) {
+            l.params = l.params.iter().map(|t| self.zonk(t)).collect();
+            l.ret = self.zonk(&l.ret);
+            l.yields = l.yields.as_ref().map(|t| self.zonk(t));
+        }
+        self.lambdas = lambdas;
+        let mut added = std::mem::take(&mut self.added);
+        for (_, (f, _)) in (added.iter_mut()).filter(|(at, _)| at.owner == owner && at.copy == copy)
+        {
+            *f = self.zonk_fnref(f);
+        }
+        self.added = added;
+        let (mut fns, mut globals) = std::mem::take(&mut self.b.added_to);
+        fns.sort_unstable_by_key(|(f, j)| (self.items.fn_place(*f), *j));
+        fns.dedup();
+        for k in fns {
+            let ms = self.param_adds.remove(&k).unwrap_or_default();
+            let ms = self.written_members(ms);
+            self.param_adds.insert(k, ms);
+        }
+        globals.sort_unstable();
+        globals.dedup();
+        for k in globals {
+            let ms = self.global_adds.remove(&k).unwrap_or_default();
+            let ms = self.written_members(ms);
+            self.global_adds.insert(k, ms);
+        }
+    }
+    /// `ms` as one set written out: each closure's types solved, the sets they name flattened.
+    pub(super) fn written_members(&mut self, ms: Vec<Member>) -> Vec<Member> {
+        let v = self.new_set();
+        let SetTy::Var(i) = v else {
+            return ms;
+        };
+        self.sets[i] = super::SetVar::Root(ms);
+        match self.zonk_set(&v) {
+            SetTy::Closed(out) => out,
+            _ => Vec::new(),
         }
     }
     /// The fn-value sets of `t`, in order.

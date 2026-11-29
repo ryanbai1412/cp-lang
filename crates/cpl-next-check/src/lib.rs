@@ -744,6 +744,8 @@ struct Body {
     /// Reads of another body's still open variables: what this body means then depends on
     /// what a body checked later solves them to (`Cx::shallow`).
     foreign_reads: std::cell::Cell<u32>,
+    /// The fns' and globals' sets this body gave members (`param_adds`, `global_adds`).
+    added_to: (Vec<(FnId, usize)>, Vec<(usize, usize)>),
 }
 
 impl Body {
@@ -761,6 +763,7 @@ impl Body {
             base: (0, 0),
             foreign: 0,
             foreign_reads: std::cell::Cell::new(0),
+            added_to: (Vec::new(), Vec::new()),
             doms,
             types: HashMap::new(),
             block_doms: Vec::new(),
@@ -1330,6 +1333,7 @@ impl<'a> Checker<'a> {
             main_out.push(TStmt::Cases(count, body));
         }
         cx.own_global_sets();
+        cx.settle_records();
         let mut todo = todo;
         // In the order the collector made them, so a program over std checks as one collection would.
         todo.sort_by_key(|id| std::cmp::Reverse((items.f(*id).made, items.fn_place(*id))));
@@ -1467,42 +1471,17 @@ impl<'a> Checker<'a> {
         for g in &mut globals {
             g.ty = cx.zonk(&g.ty);
         }
-        let mut lambdas = std::mem::take(&mut cx.lambdas);
-        for l in lambdas.values_mut() {
-            l.params = l.params.iter().map(|t| cx.zonk(t)).collect();
-            l.ret = cx.zonk(&l.ret);
-            l.yields = l.yields.as_ref().map(|t| cx.zonk(t));
-        }
+        let lambdas = std::mem::take(&mut cx.lambdas);
         let call_adds = (call_adds.into_iter())
             .zip(call_live)
             .filter_map(|(call, live)| live.then_some(call))
-            .map(|(at, (f, k))| {
-                let f = FnRef {
-                    targs: f.targs.iter().map(|t| cx.zonk(t)).collect(),
-                    sets: f.sets.iter().map(|s| cx.zonk_set(s)).collect(),
-                    ..f
-                };
-                (at, (f, k))
-            })
             .collect();
-        // Each through a variable, so its closures' own types are written out as any set's are.
+        // Each written out by the body that gave it members (`settle_records`).
         let param_adds = (cx.param_adds.clone().into_iter())
-            .map(|(k, ms)| {
-                let v = cx.new_set();
-                if let SetTy::Var(i) = v {
-                    cx.sets[i] = SetVar::Root(ms);
-                }
-                (k, cx.zonk_set(&v))
-            })
+            .map(|(k, ms)| (k, SetTy::Closed(ms)))
             .collect();
         let global_adds = (cx.global_adds.clone().into_iter())
-            .map(|(k, ms)| {
-                let v = cx.new_set();
-                if let SetTy::Var(i) = v {
-                    cx.sets[i] = SetVar::Root(ms);
-                }
-                (k, cx.zonk_set(&v))
-            })
+            .map(|(k, ms)| (k, SetTy::Closed(ms)))
             .collect();
         cx.growing_instantiation();
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
@@ -1831,6 +1810,7 @@ impl<'a> Cx<'a> {
         let outer_base = std::mem::replace(&mut self.b.base, (self.tys.len(), self.sets.len()));
         let outer_foreign = std::mem::take(&mut self.b.foreign);
         let outer_reads = self.b.foreign_reads.replace(0);
+        let outer_added = std::mem::take(&mut self.b.added_to);
         let errs = self.errors.len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
@@ -2021,6 +2001,7 @@ impl<'a> Cx<'a> {
         };
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
+        self.settle_records();
         self.unfixed_targs(errs);
         self.rejected_defaults();
         self.b.decl = None;
@@ -2043,6 +2024,7 @@ impl<'a> Cx<'a> {
         }
         self.b.foreign = outer_foreign;
         self.b.foreign_reads.set(outer_reads);
+        self.b.added_to = outer_added;
         out
     }
 }

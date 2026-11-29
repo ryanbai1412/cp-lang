@@ -318,13 +318,13 @@ impl<'a> Cx<'a> {
                     let j = *j;
                     let was = std::mem::replace(&mut self.sets[x], SetVar::Bound(other));
                     if let SetVar::Root(ms) = was {
-                        self.param_adds.entry((g, j)).or_default().extend(ms);
+                        self.param_add((g, j), ms);
                     }
                 } else if let SetTy::Global(g, k) = other {
                     // A global's own set: the variable's members are what the program puts in it.
                     let was = std::mem::replace(&mut self.sets[x], SetVar::Bound(other));
                     if let SetVar::Root(ms) = was {
-                        self.global_adds.entry((g, k)).or_default().extend(ms);
+                        self.global_add((g, k), ms);
                     }
                 } else if let SetVar::Root(ms) = &mut self.sets[x] {
                     ms.push(Member::Sub(other));
@@ -1239,12 +1239,12 @@ impl<'a> Cx<'a> {
                     SetTy::Param(i) => {
                         if let Some(f) = self.b.decl {
                             let m = Member::Clo((**c).clone());
-                            self.param_adds.entry((f, i)).or_default().push(m);
+                            self.param_add((f, i), [m]);
                         }
                     }
                     SetTy::Global(g, k) => {
                         let m = Member::Clo((**c).clone());
-                        self.global_adds.entry((g, k)).or_default().push(m);
+                        self.global_add((g, k), [m]);
                     }
                     _ => self.err(
                         span,
@@ -1298,7 +1298,7 @@ impl<'a> Cx<'a> {
                     // Into a global's own set: the program puts `a` in it.
                     (_, SetTy::Global(g, k)) => {
                         let m = Member::Sub(a.clone());
-                        self.global_adds.entry((*g, *k)).or_default().push(m);
+                        self.global_add((*g, *k), [m]);
                         TExpr {
                             kind: TK::Widen(Box::new(e)),
                             ty: want_s,
@@ -1308,7 +1308,7 @@ impl<'a> Cx<'a> {
                     // Into the fn's own set parameter, which each call passes: the fn adds `a`.
                     (_, SetTy::Param(j)) if let Some(g) = self.b.decl => {
                         let m = Member::Sub(a.clone());
-                        self.param_adds.entry((g, *j)).or_default().push(m);
+                        self.param_add((g, *j), [m]);
                         TExpr {
                             kind: TK::Widen(Box::new(e)),
                             ty: want_s,
