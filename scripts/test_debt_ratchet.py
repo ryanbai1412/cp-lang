@@ -2026,6 +2026,42 @@ class DebtRatchetTest(unittest.TestCase):
                 "handbook/domains/x.md:6 no such check scripts/gone.py: c",
             ])
 
+    def test_a_recount_row_moves_a_ceiling_only_with_its_measurement(self) -> None:
+        rows = ('[[ceiling]]\ncounter = "next_cpp_glue_lines"\nbranch = "main"\ncount = 68\nwhy = "w"\n'
+                'signed_at = 2026-11-28T15:18:00-08:00\n'
+                '[[recount]]\ncounter = "next_cpp_glue_lines"\nold = 68\nnew = 190\nsha = "abc"\nwhy = "w"\n'
+                'signed_at = 2026-11-28T20:10:00-08:00\n')
+        load = lambda text: mock.patch.object(dr, "signoffs", lambda r: __import__("tomllib").loads(text))
+        with load(rows):
+            self.assertEqual(dr.ceiling(Path("."), "next_cpp_glue_lines", 0), 190)
+        later = ('[[ceiling]]\ncounter = "next_cpp_glue_lines"\nbranch = "main"\ncount = 180\nwhy = "w"\n'
+                 'signed_at = 2026-11-28T21:00:00-08:00\n')
+        with load(rows + later):
+            self.assertEqual(dr.ceiling(Path("."), "next_cpp_glue_lines", 0), 180)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=env, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            self._write(root, "scripts/debt-ratchet.py", "def next_cpp_glue_lines(root):\n    return []\n")
+            git("add", "-A"), git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            self._write(root, "x.txt", "x\n"), git("add", "-A"), git("commit", "-qm", "no measurement change")
+            plain = git("rev-parse", "HEAD")
+            self._write(root, "scripts/debt-ratchet.py", "def next_cpp_glue_lines(root):\n    return [1]\n")
+            git("commit", "-qam", "recount")
+            measuring = git("rev-parse", "HEAD")
+            row = lambda sha, new=190: load(f'[[recount]]\ncounter = "next_cpp_glue_lines"\nold = 68\nnew = {new}\n'
+                                            f'sha = "{sha}"\nwhy = "w"\n')
+            with row(measuring):
+                self.assertIsNone(dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 190))
+                self.assertIn("ask the coordinator", dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 200))
+            with row(plain):
+                self.assertIn("doesn't change how", dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 190))
+            with row("0" * 40):
+                self.assertIn("not in", dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 190))
+
     def test_a_decision_citation_names_a_headed_decision(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

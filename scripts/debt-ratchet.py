@@ -6381,7 +6381,11 @@ SIGNOFF_FIELDS = {"lane_for": {"sha": str, "lane": str, "why": str},
                   "frozen": {"patch_id": str, "sha": str, "why": str},
                   "budget_raise": {"crate": str, "old": int, "new": int, "why": str},
                   # A `CEILINGS` counter's end on a branch: the count it stops at instead of 0.
-                  "ceiling": {"counter": str, "branch": str, "count": int, "why": str}}
+                  "ceiling": {"counter": str, "branch": str, "count": int, "why": str},
+                  # A measurement correction that shows debt already there: the commit `sha` that
+                  # changes how `counter` is measured moves it `old` -> `new` (coordinator 19:58
+                  # 11-28). Not a raise, so a `CEILINGS` counter takes one too (`ceiling`).
+                  "recount": {"counter": str, "old": int, "new": int, "sha": str, "why": str}}
 # Fields a row may add: a raise names its commit, and a time-boxed one the case ids it admits, when
 # it lapses, and the branch whose merge (after `since`) ends it (`timeboxed`).
 SIGNOFF_OPTIONAL = {"raise": {"sha": str, "patch_id": str, "ids": list, "expires": datetime.datetime,
@@ -6423,7 +6427,24 @@ def ceiling(root: Path, name: str, recorded: int, branch: str = "main") -> int:
     coordinator's number, not whatever debt-ratchet.json records (review-24 item 3); the
     recorded count only for a counter with no row."""
     rows = [r for r in signoffs(root).get("ceiling", []) if r.get("counter") == name and r.get("branch") == branch]
+    # A signed recount restarts the ceiling at its count: earlier [[ceiling]] rows measured otherwise.
+    recounts = sorted((str(r.get("signed_at", "")), int(r["new"])) for r in signoffs(root).get("recount", [])
+                      if r.get("counter") == name)
+    if recounts:
+        rows = [r for r in rows if str(r.get("signed_at", "")) > recounts[-1][0]]
+        return min([recounts[-1][1], *(int(r["count"]) for r in rows)])
     return min(int(r["count"]) for r in rows) if rows else recorded
+
+
+def remeasured_by(root: Path, sha: str, name: str) -> bool:
+    """Whether commit `sha` changes the code that measures `name`."""
+    fn = COUNTERS[name][1].__name__ if name in COUNTERS else None
+    if not fn:
+        return False
+    at = lambda ref: subprocess.run(["git", "-C", str(root), "show", f"{ref}:scripts/debt-ratchet.py"],
+                                    capture_output=True, text=True, env=_git_env()).stdout
+    before, after = at(f"{sha}^"), at(sha)
+    return bool(after) and _measuring_code(before, fn) != _measuring_code(after, fn)
 
 
 def ceiling_raises(root: Path, base: str) -> list[str]:
@@ -6860,6 +6881,28 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: 
     return None
 
 
+def signed_recount(root: Path, base: str, name: str, old: int, new: int, pending: bool = False) -> str | None:
+    """None when a signed `[[recount]]` row of `SIGNOFFS` moves `name` from `old` to `new` for a
+    commit in `base..HEAD` that changes how `name` is measured (`remeasured_by`): a re-measure
+    says what it showed and who agreed, as a raise does (audit 9). Else what is missing."""
+    rows = [r for r in [*signoffs(root).get("recount", []), *carried(root, base)[0].get("recount", [])]
+            if r.get("counter") == name and (int(r.get("old", -1)), int(r.get("new", -1))) == (old, new)]
+    if not rows:
+        return (f"this change re-measures {name} ({old} -> {new}); ask the coordinator for a [[recount]] "
+                f'row in {SIGNOFFS}: counter = "{name}", old = {old}, new = {new}, sha = "<measuring commit>", '
+                f'why = "<what the new count sees>"')
+    row = next((r for r in rows if raising_commit(root, base, r)), rows[0])
+    if not str(row.get("why", "")).strip():
+        return f"{SIGNOFFS}'s recount of {name} gives no reason (`why`)"
+    if not raising_commit(root, base, row):
+        if pending or os.environ.get("CPL_PRE_COMMIT"):
+            return None
+        return f"{SIGNOFFS}'s recount of {name} is for {row.get('sha')}, which is not in {base[:9]}..HEAD"
+    if not remeasured_by(root, str(row["sha"]), name):
+        return f"{SIGNOFFS}'s recount of {name} names {str(row['sha'])[:9]}, which doesn't change how it is measured"
+    return None
+
+
 def frozen_edits(root: Path, base: str) -> list[str]:
     """Commits in `base..HEAD` that add lines to the frozen old pipeline (migration rule 9: no
     fixes, no features). `old_pipeline_lines` only sees the net, so a fix that deletes more than
@@ -7012,7 +7055,8 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
             f"{baseline.get(n, baseline.get('rs_file_size_allowlist', {}).get(n))}); {need}"
             for n, key in raised
             for need in [raise_evidence(root, base, n) if n in RUN_MEASURED
-                         else None if remeasured(root, base, key)
+                         else (signed_recount(root, base, n, old[n], baseline[n], pending) if n in CEILINGS
+                               else None) if remeasured(root, base, key)
                          else signed_raise(root, base, n, old[n], baseline[n], pending) if n in COUNTERS
                          else stale] if need]
 
