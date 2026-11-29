@@ -97,10 +97,10 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_impl_solvers` | 1 |
 | `next_iteration_caps` | 1 |
 | `next_late_rejects` | 50 |
-| `next_library_gates` | 20 |
+| `next_library_gates` | 12 |
 | `next_link_checker_reads` | 11 |
 | `next_masked` | 56 |
-| `next_name_compares` | 22 |
+| `next_name_compares` | 20 |
 | `next_not_passing` | 1,623 |
 | `next_old_parser_accepts` | 1 |
 | `next_refusal_kinds` | 59 |

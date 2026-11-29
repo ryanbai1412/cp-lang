@@ -286,9 +286,13 @@ impl Loaded {
 
 pub const PROGRAM: &str = "program";
 
-/// Where each library's modules are: the roots the nearest `cp.toml` at or above the program
-/// names under `[libs]` (R11.2.1). `std` is the pinned stdlib, read into a `Std`.
+/// Where each library's modules are: std's directory, then the roots the nearest `cp.toml` at
+/// or above the program names under `[libs]` (R11.2.1). Std is a root like the others; a `Std`
+/// holds its modules read ahead of any program, and a module it lacks is read from std's root.
 pub struct Roots(Vec<(String, PathBuf)>);
+
+/// The name of the library root std (R11.2.1): `std.graph` is module `graph` of it.
+pub const STD: &str = "std";
 
 /// The `std/` of the source tree this binary was built from. A snapshot reads it when it is
 /// made, so a std edit needs no rebuild (`cpl-next --std DIR` names another).
@@ -315,7 +319,7 @@ pub fn std_path(name: &str) -> String {
 /// The modules of a std directory, by module name.
 fn read_dir_modules(root: &Path) -> Vec<(String, String)> {
     let mut files = Vec::new();
-    let mut dirs = vec![(root.to_path_buf(), "std".to_string())];
+    let mut dirs = vec![(root.to_path_buf(), STD.to_string())];
     while let Some((dir, module)) = dirs.pop() {
         for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
             let path = entry.path();
@@ -335,13 +339,22 @@ fn read_dir_modules(root: &Path) -> Vec<(String, String)> {
 }
 
 impl Roots {
-    /// No library but std.
+    /// No library but std, the one in the source tree this binary was built from.
     pub fn std() -> Roots {
-        Roots(Vec::new())
+        Roots::std_at(Path::new(STD_DIR))
+    }
+    /// No library but the std in directory `dir`.
+    pub fn std_at(dir: &Path) -> Roots {
+        Roots(vec![(STD.to_string(), dir.to_path_buf())])
     }
     /// `std` and the libraries a `cp.toml` at or above `dir` names; a nearer one wins a name.
     pub fn from(dir: &Path) -> Roots {
-        let Roots(mut roots) = Roots::std();
+        Roots::std().with_libs(dir)
+    }
+    /// These roots, then the libraries a `cp.toml` at or above `dir` names; a root named
+    /// already, or by a nearer `cp.toml`, keeps its place.
+    pub fn with_libs(self, dir: &Path) -> Roots {
+        let Roots(mut roots) = self;
         let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
         let read = &mut |f: &Path| std::fs::read_to_string(f).ok();
         cpl_config::find_map(&dir, read, |at, config| {
@@ -351,7 +364,7 @@ impl Roots {
                 };
                 let path = value.strip_prefix('"').and_then(|v| v.split('"').next());
                 if let Some(path) = path {
-                    if name != "std" && !roots.iter().any(|(n, _)| n == name) {
+                    if !roots.iter().any(|(n, _)| n == name) {
                         roots.push((name.to_string(), at.join(path)));
                     }
                 }
@@ -584,10 +597,10 @@ pub fn load(db: &Db, std: &Std, root: &FileId) -> Loaded {
     from_prelude.sort();
     from_prelude.dedup();
     queue.extend(from_prelude.into_iter().map(|m| (m.clone(), None)));
-    let is_std = |m: &str| m.split_once('.').is_some_and(|(lib, _)| lib == "std");
-    let exists = |m: &str| match is_std(m) {
-        true => std.index.contains_key(m),
-        false => lib_file(m).is_some_and(|f| matches!(db.input::<Source>(&f), Ok(Some(_)))),
+    // A module std read ahead is taken from it; any other is read from its root's file.
+    let exists = |m: &str| {
+        std.index.contains_key(m)
+            || lib_file(m).is_some_and(|f| matches!(db.input::<Source>(&f), Ok(Some(_))))
     };
     let mut got: Vec<Got> = Vec::new();
     let mut missing: Vec<(String, Option<SourceId>)> = Vec::new();
@@ -602,9 +615,9 @@ pub fn load(db: &Db, std: &Std, root: &FileId) -> Loaded {
         if !seen.insert(m.clone()) {
             continue;
         }
-        let g = match is_std(&m) {
-            true => std.index.get(&m).copied().map(Got::Std),
-            false => lib_file(&m).and_then(|file| {
+        let g = match std.index.get(&m) {
+            Some(&i) => Some(Got::Std(i)),
+            None => lib_file(&m).and_then(|file| {
                 let p = Parsed::read(db, file.clone(), &m);
                 if p.is_none() {
                     missing_files.push((m.clone(), PathBuf::from(file.path())));

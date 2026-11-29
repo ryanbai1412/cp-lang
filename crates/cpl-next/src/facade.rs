@@ -8,7 +8,7 @@ use cpl_diag::Diagnostic;
 use cpl_next_decls::modules;
 use cpl_next_ir::build::{Build, Judge};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 pub use cpl_next_ir::build::{Checks, Entry};
@@ -33,6 +33,8 @@ struct Held {
     world: World,
     /// Std's texts by module name, the core first.
     std: StdTexts,
+    /// The directory std's texts are read from, std's library root.
+    std_dir: PathBuf,
     events: bool,
     bodies: bool,
     judge: Option<Judge>,
@@ -46,6 +48,7 @@ impl Snapshot {
             files: Vec::new(),
             world,
             std: modules::std_texts(Path::new(modules::STD_DIR)).into(),
+            std_dir: PathBuf::from(modules::STD_DIR),
             events: false,
             bodies: false,
             judge: None,
@@ -70,7 +73,7 @@ impl Snapshot {
     /// This snapshot checked against the std in the directory `dir`, read now.
     pub fn with_std_dir(&self, dir: &Path) -> Snapshot {
         let std: StdTexts = modules::std_texts(dir).into();
-        self.changed(|h| h.std = std)
+        self.changed(|h| (h.std, h.std_dir) = (std, dir.to_path_buf()))
     }
 
     pub fn text(&self, file: &FileId) -> Option<&Text> {
@@ -204,17 +207,18 @@ struct PerFile {
     types: OnceLock<Vec<TypedAt>>,
 }
 
-/// Where the libraries `file` uses are: the `cp.toml` at or above it on disk, or none past
-/// std in a closed world.
-fn roots(world: World, file: &FileId) -> Roots {
-    match world {
+/// Where the libraries `file` uses are: `h`'s std, then the `cp.toml` at or above it on disk,
+/// or none past std in a closed world.
+fn roots(h: &Held, file: &FileId) -> Roots {
+    let std = Roots::std_at(&h.std_dir);
+    match h.world {
         World::Disk => {
             let dir = Path::new(file.path())
                 .parent()
                 .filter(|d| !d.as_os_str().is_empty());
-            Roots::from(dir.unwrap_or(Path::new(".")))
+            std.with_libs(dir.unwrap_or(Path::new(".")))
         }
-        World::Closed => Roots::std(),
+        World::Closed => std,
     }
 }
 
@@ -298,7 +302,7 @@ impl Session {
             }
             for (f, t) in &h.files {
                 w.db.set::<Source>(f.clone(), t.clone())?;
-                (w.db).set::<Libraries>(f.clone(), roots(h.world, f).libraries())?;
+                (w.db).set::<Libraries>(f.clone(), roots(h, f).libraries())?;
             }
             (w.files, w.read) = (h.files.clone(), read);
         }
@@ -535,8 +539,14 @@ impl Session {
         let path = match item.module.as_str() {
             modules::PROGRAM => file.to_string(),
             m => {
-                match (self.work(id)).and_then(|w| w.db.get::<ModuleFile>(&(id.clone(), m.into())))
-                {
+                // A module std read ahead is at its place in std; any other is its root's file.
+                let file = (self.work(id)).and_then(|mut w| {
+                    match w.std(&self.snapshot.0)?.module_names().any(|n| n == m) {
+                        true => Ok(None),
+                        false => w.db.get::<ModuleFile>(&(id.clone(), m.into())),
+                    }
+                });
+                match file {
                     Ok(Some(f)) => f.path().to_string(),
                     _ => modules::std_path(m),
                 }
@@ -555,7 +565,7 @@ impl Session {
         let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
         match w.std(h) {
             Ok(std) => std_unchecked(&std, h.judge.as_ref(), h.checks),
-            Err(e) => vec![("std".into(), vec![Diag::internal(&e)])],
+            Err(e) => vec![(modules::STD.into(), vec![Diag::internal(&e)])],
         }
     }
 

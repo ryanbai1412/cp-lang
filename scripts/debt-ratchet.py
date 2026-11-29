@@ -2376,8 +2376,13 @@ def next_domain_fiat(root: Path) -> list[str]:
 # Predicates that ask where a module came from (a library, the program, the prelude, std).
 LIBRARY_GATE_SEEDS = ("is_library", "items_only", "of_program", "is_prelude", "is_std", "is_std_module",
                       "from_std", "in_std")
-# Asking it without a predicate: a module path against PROGRAM, or a dotted std literal.
-LIBRARY_ORIGIN_RE = re.compile(r"[=!]=\s*PROGRAM\b|\bPROGRAM\s*[=!]=|\"std(?:\.[\w.]*)?\"|starts_with\(\"std")
+# Asking it without a predicate: a module path against PROGRAM or std's root name STD, or a
+# dotted std literal.
+LIBRARY_ORIGIN_RE = re.compile(r"[=!]=\s*(?:PROGRAM|STD)\b|\b(?:PROGRAM|STD)\s*[=!]=|\"std(?:\.[\w.]*)?\""
+                               r"|starts_with\((?:\"std|STD\b)")
+# Lines that name std without asking about a module: the root name's one definition, which the
+# comparisons above count every use of, and a query's tracing label.
+LIBRARY_NAMING_RE = re.compile(r"\bconst\s+(?:STD|NAME)\s*:")
 LIBRARY_HELPER_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)[^{;]*->\s*bool\b|^\s*let\s+(\w+)\s*=\s*(?:move\s*)?\|")
 
 
@@ -2391,7 +2396,7 @@ def next_library_gates(root: Path) -> list[str]:
     files = {_rel(root, p): [l.split("//")[0] for l in _lines(p)]
              for p in _rs_files(root, *_next_srcs(root), tests=False)}
     gates = set(LIBRARY_GATE_SEEDS)
-    asks = lambda l: LIBRARY_ORIGIN_RE.search(l) or any(re.search(rf"(?<![\w:])\.?{g}\s*\(", l)
+    asks = lambda l: (LIBRARY_ORIGIN_RE.search(l) and not LIBRARY_NAMING_RE.search(l)) or any(re.search(rf"(?<![\w:])\.?{g}\s*\(", l)
                                                         and not re.search(rf"\bfn\s+{g}\b", l) for g in gates)
     while True:
         found = {m.group(1) or m.group(2)
