@@ -590,9 +590,6 @@ struct Cx<'a> {
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_next_ir::build::Judge>,
     errors: Vec<Msg>,
-    /// Each bound already said unmet, by site, root type and trait: the one bound a `where` and
-    /// a default's impl both ask of a call's type is one error.
-    unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
     lambdas: HashMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
     /// place among that copy's: a body checked alone names them as the whole program's does.
@@ -765,6 +762,9 @@ struct Body {
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
     /// Each call zonked so far: where, the callee, its type arguments.
     calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
+    /// Each bound this body already said unmet, by site, root type and trait: the one bound a
+    /// `where` and a default's impl both ask of a call's type is one error.
+    unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
     refused_names: std::collections::HashSet<String>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
@@ -868,6 +868,7 @@ impl Body {
             omitted: Vec::new(),
             rejects: Vec::new(),
             calls: Vec::new(),
+            unmet_said: Default::default(),
             refused_names: Default::default(),
             assigning: None,
             filter_is: None,
@@ -892,6 +893,7 @@ struct Outer {
     adds: Adds,
     records: (Vec<LambdaId>, Vec<AddedId>),
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
+    unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
     unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
     defaulted: Vec<(StructId, Vec<Ty>)>,
     omitted: Vec<Ty>,
@@ -909,6 +911,7 @@ impl Body {
             adds: std::mem::take(&mut self.adds),
             records: std::mem::take(&mut self.records),
             rejects: std::mem::take(&mut self.rejects),
+            unmet_said: std::mem::take(&mut self.unmet_said),
             unsolved: std::mem::take(&mut self.unsolved),
             defaulted: std::mem::take(&mut self.defaulted),
             omitted: std::mem::take(&mut self.omitted),
@@ -927,6 +930,7 @@ impl Body {
         self.foreign_reads.set(o.foreign_reads);
         (self.adds, self.records) = (o.adds, o.records);
         (self.rejects, self.unsolved, self.defaulted) = (o.rejects, o.unsolved, o.defaulted);
+        self.unmet_said = o.unmet_said;
         (self.omitted, self.obligations, self.list_doms) = (o.omitted, o.obligations, o.list_doms);
     }
 }
@@ -1069,7 +1073,6 @@ impl<'a> Checker<'a> {
             view_keys: HashMap::new(),
             judge,
             errors: Vec::new(),
-            unmet_said: Default::default(),
             lambdas: Default::default(),
             ids: prior.clone(),
             made: [0; 4],

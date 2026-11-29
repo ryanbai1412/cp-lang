@@ -206,7 +206,11 @@ impl Cx<'_> {
                         // Named at its root: `print(xs)` on a `List<?Int>` is `?Int` lacking
                         // `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
                         let (root, rr) = self.impls().unmet_root(&t, &r);
-                        if !self.unmet_said.insert((span.clone(), root.clone(), rr.tr)) {
+                        if !self
+                            .b
+                            .unmet_said
+                            .insert((span.clone(), root.clone(), rr.tr))
+                        {
                             continue;
                         }
                         let (shown, tr) = (self.show(&root), &self.items.t(rr.tr).name);
