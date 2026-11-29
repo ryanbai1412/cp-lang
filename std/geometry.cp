@@ -3930,7 +3930,7 @@ fn vectors_traits_and_large_coords():
     var pts = [Pt(2, 1), Pt(1, 5), Pt(1, 2)]
     pts.sort()
     assert pts == [Pt(1, 2), Pt(1, 5), Pt(2, 1)]
-    var seen: Map<Pt, Int> = []
+    var seen: Map<Pt, Int> = [:]
     seen[Pt(1, 2)] = 7
     assert seen[Pt(1, 2)] == 7
     // I128 orientation works at 1e18 without overflow
@@ -4064,7 +4064,7 @@ fn minkowski_sum_and_upper_match_brute():
 @test
 fn area_locate_diameter_and_extreme():
     let poly = [Pt(0, 0), Pt(4, 0), Pt(5, 2), Pt(2, 4), Pt(-1, 2)]
-    assert area2(poly) == 32 and area2(poly.rev) == -32
+    assert area2(poly) == 32 and area2(poly.rev.collect()) == -32
     assert area2_128(poly) == I128(32)
     for x in -2..=6:
         for y in -1..=5:
@@ -4072,7 +4072,7 @@ fn area_locate_diameter_and_extreme():
             let turns = [turn(poly[i], poly[(i + 1) % poly.len], p) for i in 0..poly.len]
             let want = if turns.min()! > 0: Location.Inside elif turns.min()! == 0: Location.Boundary else: Location.Outside
             assert locate(poly, p) == want
-            assert locate(poly.rev, p) == want
+            assert locate(poly.rev.collect(), p) == want
             assert locate_convex(poly, p) == want
     // concave L shape
     let l = [Pt(0, 0), Pt(4, 0), Pt(4, 2), Pt(2, 2), Pt(2, 4), Pt(0, 4)]
@@ -4118,7 +4118,7 @@ fn closest_pair_matches_brute():
     assert res.a != res.b and dist2(arr[res.a], arr[res.b]) == res.dist2
     var want = Int.MAX
     for i in P:
-        for j in P.after(i):
+        for j in i.after:
             want min= dist2(arr[i], arr[j])
     assert res.dist2 == want
 
