@@ -464,10 +464,6 @@ std-graph/arborescence.cp	wrong-output	wanted "2 2 1 6 2 3 0", got "2 2 1 6 2 3 
 std-graph/bellman-ford-unreachable-negative-cycle.cp	wrong-reject	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 std-graph/bounds-met-by-shape-glob-import.cp	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/bridges-parallel-edges.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/bridges-single-edge.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/cut-vertices-path-middle.cp	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/cut-vertices-star.cp	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/dial-source-and-unreachable.cp	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/dijkstra-multi-source-and-until.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
 std-graph/dijkstra-over-vertex-state-pairs.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
@@ -488,7 +484,6 @@ std-graph/paths-index.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does n
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/record-arc-fields-satisfy-graph-traits.cp	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/reweighted-runs-std-next-impl.cp	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
-std-graph/scc-times.cp	wrong-reject	own: std.graph:2699:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/small.cp	wrong-reject	check: program:7:7: E0305: `Graph<V, V>` is not indexed: it has no `Indexed` impl
 std-graph/target-and-next-answer-every-graph-form.cp	wrong-reject	check: program:17:9: E0304: `Range<Tuple2<R, R>>` cannot be called
 std-graph/traversals-paths-and-cuts-match-brute.cp	wrong-reject	check: program:202:20: E0201: no `sorted` in scope
@@ -852,7 +847,6 @@ traits/Random/Rooted--gen.cp	wrong-reject	check: program:3:31: E0310: no paramet
 traits/Show/AhoCorasick--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 traits/Show/DynamicHash--show.cp	wrong-reject	check: program:3:7: E0806: nothing here says what `D` is in this call of `new`
 traits/Show/DynamicOrderTree--show.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
-traits/Show/HistoricBeatsSegTree--show.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 traits/Show/Interner--show.cp	wrong-reject	own: program:4:27: E0603: a value that borrows `w` is stored in `t`, which outlives `w`
 traits/Show/KmpAutomaton--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 traits/Show/MonoStack--show.cp	wrong-reject	check: std.seq:3536:32: E0606: `T` does not implement `Ord`

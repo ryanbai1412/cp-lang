@@ -141,6 +141,7 @@ core-01/match-is-an-expression.cp
 core-01/match-nonexhaustive.cp
 core-01/min-assign-cond.cp
 core-01/min-assign-from-none.cp
+core-01/min-assign-reads-its-value-before-the-cell.cp
 core-01/mod-pow.cp
 core-01/multitest-divider.cp
 core-01/named-only-positional.cp
@@ -2915,10 +2916,14 @@ std-graph/bfs-unreachable.cp
 std-graph/bfs01-bad-weight-traps.cp
 std-graph/bfs01-empty-from.cp
 std-graph/boruvka-mst.cp
+std-graph/bridges-parallel-edges.cp
+std-graph/bridges-single-edge.cp
 std-graph/clique.cp
 std-graph/closure-graph-vertex-from-seeds.cp
 std-graph/complement-of-complete-empty.cp
 std-graph/count-paths-unreachable-zero.cp
+std-graph/cut-vertices-path-middle.cp
+std-graph/cut-vertices-star.cp
 std-graph/dag-fold-self-loop-is-none.cp
 std-graph/dag-fold-single-vertex.cp
 std-graph/dominators-unreachable-none.cp
@@ -2959,6 +2964,7 @@ std-graph/out-on-a-table-of-lists-reads-the-list.cp
 std-graph/paths-tight.cp
 std-graph/peel-empty-domain.cp
 std-graph/peel-self-loop-removes-nothing.cp
+std-graph/scc-times.cp
 std-graph/smallest-topo-cycle-none.cp
 std-graph/spanning-forest-two-components.cp
 std-graph/spanning-tree-disconnected-traps.cp
@@ -4234,6 +4240,7 @@ traits/Show/HalfPlane--show.cp
 traits/Show/Hash2D--show.cp
 traits/Show/Hash61--show.cp
 traits/Show/Heap--show.cp
+traits/Show/HistoricBeatsSegTree--show.cp
 traits/Show/IndexedHeap--show.cp
 traits/Show/Input--show.cp
 traits/Show/IntervalMap--show.cp
