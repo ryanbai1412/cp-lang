@@ -245,14 +245,8 @@ impl<'a> Evaluator<'a> {
         let d = self.d;
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
-        let before = own::before(
-            d,
-            &mut low.funcs,
-            &mut low.globals,
-            &low.whole.globals,
-            &HashMap::new(),
-        );
-        let (fns, tys) = (&low.funcs, &low.globals[..]);
+        let before = own::before(d, &mut low.funcs, &mut low.globals, &HashMap::new());
+        let fns = &low.funcs;
         let checked = Answers { whole: &low.whole };
         let v = inst::Inputs {
             items: d,
@@ -261,8 +255,7 @@ impl<'a> Evaluator<'a> {
             fns,
             sums: &low.adds,
             checked: &checked,
-            global_tys: tys,
-            global_rows: &low.whole.globals,
+            globals: &low.globals,
             domains: &low.whole.domains,
             ctx_impls: &low.whole.ctx_impls,
             rows: &t.dom_rows,
@@ -271,7 +264,9 @@ impl<'a> Evaluator<'a> {
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.
         let roots = inst::Roots {
             fns: Default::default(),
-            globals: (0..tys.len()).map(cpl_next_ir::whole::GlobalId).collect(),
+            globals: (0..low.globals.len())
+                .map(cpl_next_ir::whole::GlobalId)
+                .collect(),
         };
         let mut prog = inst::link(v, &roots, false);
         if (crate::ran(&prog).into_iter())
@@ -279,7 +274,7 @@ impl<'a> Evaluator<'a> {
         {
             return Ran::Open;
         }
-        let owned = own::after(d, &mut prog, &low.whole.globals, before);
+        let owned = own::after(d, &mut prog, before);
         if !owned.errors.is_empty() {
             return Ran::Open;
         }

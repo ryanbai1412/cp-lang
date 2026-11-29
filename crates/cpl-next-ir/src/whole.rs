@@ -38,25 +38,11 @@ pub struct Dom {
     pub impls: Vec<TraitId>,
 }
 
-/// A global's name, and whether it is a top-level binding of the file rather than one inside
-/// a block.
-#[derive(Clone, Debug)]
-pub struct Global {
-    pub name: String,
-    pub top: bool,
-    /// Declared with `var`.
-    pub mutable: bool,
-    /// A temporary the compiler made, not a binding the program names.
-    pub temp: bool,
-}
-
 /// The facts of the program as a whole that link reads beside its fns (contract 4).
 #[derive(Clone, Debug, Default)]
 pub struct Whole {
     /// By `DomId`, in the keys' order.
     pub domains: std::collections::BTreeMap<crate::ty::DomId, Dom>,
-    /// By `GlobalId`.
-    pub globals: Vec<Global>,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
     pub ctx_impls: HashMap<(u32, FnId), u32>,
@@ -77,8 +63,5 @@ pub struct ItemChecked {
 impl Whole {
     pub fn dom(&self, d: &DomId) -> &Dom {
         &self.domains[d]
-    }
-    pub fn global(&self, g: GlobalId) -> Option<&Global> {
-        self.globals.get(g.0)
     }
 }

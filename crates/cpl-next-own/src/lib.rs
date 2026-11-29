@@ -7,7 +7,7 @@
 //! function value is the join of the closures its set can hold; a set that is a parameter
 //! of the fn stays symbolic in the summary and is filled in at each call.
 use cpl_next_decls::views::Signatures;
-use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, Place, Site, Stmt, EK};
+use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, GlobalDecl, Place, Site, Stmt, EK};
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::ty::*;
 use std::collections::{BTreeSet, HashMap};
@@ -236,19 +236,22 @@ pub struct Before {
 /// Ownership before link (contract 4): marks what the generic fns lend (`lent`), since link
 /// keys an instance by those marks, and checks the `@cache` rule and that every path through a
 /// lender lends (R05.6.3) on the bodies as written.
-/// `globals` is each global's lowered row: its name, and whether it is a `var` or a temporary.
+/// `globals` is each lowered global; a lent mark goes on its type.
 pub fn before(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
-    tys: &mut [Ty],
-    globals: &[cpl_next_ir::whole::Global],
+    globals: &mut [GlobalDecl<Ty>],
     fields: &HashMap<cpl_next_ir::ids::ItemId, cpl_next_ir::whole::ItemChecked>,
 ) -> Before {
     use cpl_next_ir::verify::{all, Stage};
-    let mutable: Vec<bool> = globals.iter().map(|g| g.mutable).collect();
+    let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
+    let mut tys: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let mut generic = all(funcs.values(), Stage::Generic, &[], tys.len());
     generic.extend(cpl_next_ir::verify::fields(fields.values()));
-    lent::mark(d, funcs, tys, &mutable);
+    lent::mark(d, funcs, &mut tys, &mutable);
+    for (g, t) in globals.iter_mut().zip(tys) {
+        g.ty = t;
+    }
     let mut cache = inst::cache_calls(d, funcs);
     // A trait's required method has no body to check; each impl's has its own.
     let bodied = |f: &&Func<Ty>| !f.key.decl().is_some_and(|g| d.f(g).bodiless());

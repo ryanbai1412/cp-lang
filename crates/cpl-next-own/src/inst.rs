@@ -28,7 +28,7 @@ pub(crate) struct Walk<'a> {
     pub d: &'a dyn Signatures,
     pub p: &'a Program,
     /// Each global's name, and whether it is a `var` or a temporary.
-    pub globals: &'a [cpl_next_ir::whole::Global],
+    pub globals: &'a [cpl_next_ir::ir::GlobalRow],
     pub sums: HashMap<usize, Summary>,
     /// The instance being walked.
     pub cur: usize,
@@ -1568,7 +1568,7 @@ fn fresh(
 }
 
 /// Ownership of every instance link made: callees first, each summarized for its callers.
-fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::whole::Global]) -> Owned {
+fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned {
     // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
     // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
     let list = d.sym("[]").and_then(|op| d.literal_trait(op));
@@ -1916,12 +1916,7 @@ pub struct Bound {
 
 /// Ownership after link (contract 4): checks the instances link made, reporting what
 /// [`crate::before`] found on the generic fns too, then settles their passed places.
-pub fn after(
-    d: &dyn Signatures,
-    p: &mut Program,
-    globals: &[cpl_next_ir::whole::Global],
-    before: crate::Before,
-) -> Owned {
+pub fn after(d: &dyn Signatures, p: &mut Program, before: crate::Before) -> Owned {
     use cpl_next_ir::verify::{all, callees, instances, Stage};
     // A program link rejected can be partial (it stops at an instantiation that does not
     // end), so ownership has nothing sound to walk; link's error is the answer.
@@ -1936,7 +1931,8 @@ pub fn after(
     let fast = callees(&p.insts);
     p.errors
         .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
-    let mut owned = run(d, p, globals);
+    let rows = p.global_rows.clone();
+    let mut owned = run(d, p, &rows);
     owned.errors.extend(before.cache);
     if p.errors.is_empty() {
         owned.errors.extend(escape(d, p));

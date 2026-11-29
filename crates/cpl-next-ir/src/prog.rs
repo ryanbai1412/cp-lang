@@ -111,7 +111,7 @@ pub struct Program {
     pub main: usize,
     pub globals: Vec<CTy>,
     /// Each global's name and whether it is a top-level binding of the file, as lowered.
-    pub global_rows: Vec<crate::whole::Global>,
+    pub global_rows: Vec<crate::ir::GlobalRow>,
     /// Each domain's lowered row: where its size and first position live, its owner and impls.
     pub domains: std::collections::BTreeMap<crate::ty::DomId, crate::whole::Dom>,
     pub structs: HashMap<CTy, Vec<CTy>>,

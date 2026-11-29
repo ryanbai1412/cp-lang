@@ -127,7 +127,7 @@ fn point(kind: EventKind, func: u32, site: Site, vals: Vec<Expr<CTy>>) -> Stmt<C
 
 struct Shows<'a> {
     /// Each global's name and top-levelness (`Program::global_rows`).
-    rows: &'a [cpl_next_ir::whole::Global],
+    rows: &'a [GlobalRow],
     /// The user's fns (`program_fns`).
     mine: &'a HashSet<cpl_next_ir::ty::FnId>,
     index: &'a HashMap<InstKey, usize>,

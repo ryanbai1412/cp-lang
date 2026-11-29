@@ -523,6 +523,24 @@ pub enum Stmt<T> {
 /// A bound test `if T: Trait<args>:` and whether the code it guards is its taken branch.
 pub type Guard = (Ty, TraitId, Vec<Ty>, bool);
 
+/// A global as lowering declares it: its type, and its binding's facts, the counterpart of a
+/// local's in `Func::names`, `vars` and `temps`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GlobalDecl<T> {
+    pub ty: T,
+    pub row: GlobalRow,
+}
+
+/// A global binding's facts: its name, whether it is a top-level binding of the file rather
+/// than one inside a block, a `var`, or a temporary the compiler made.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GlobalRow {
+    pub name: String,
+    pub top: bool,
+    pub mutable: bool,
+    pub temp: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct Func<T> {
     pub key: FuncKey,

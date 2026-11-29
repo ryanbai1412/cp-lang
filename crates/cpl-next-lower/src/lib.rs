@@ -14,7 +14,8 @@ use std::collections::{BTreeSet, HashMap};
 
 pub struct Generic {
     pub funcs: HashMap<FuncKey, Func<Ty>>,
-    pub globals: Vec<Ty>,
+    /// Each global, by `GlobalId`: its type and its binding's facts.
+    pub globals: Vec<GlobalDecl<Ty>>,
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
@@ -319,7 +320,17 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
     }
     out.errors = lw.errors;
     out.untyped = lw.untyped;
-    out.globals = lw.globals;
+    out.globals = (lw.globals.into_iter().zip(&typed.globals))
+        .map(|(ty, g)| GlobalDecl {
+            ty,
+            row: GlobalRow {
+                name: g.name.clone(),
+                top: g.top,
+                mutable: g.mutable,
+                temp: g.temp,
+            },
+        })
+        .collect();
     out
 }
 
@@ -338,7 +349,7 @@ fn dom_impls(
 }
 
 fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
-    use cpl_next_ir::whole::{Dom, Global, Whole};
+    use cpl_next_ir::whole::{Dom, Whole};
     Whole {
         domains: (typed.domains.iter())
             .map(|(i, x)| {
@@ -351,14 +362,6 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
                     impls: dom_impls(d, &typed.dom_rows, i),
                 };
                 (i.clone(), dom)
-            })
-            .collect(),
-        globals: (typed.globals.iter())
-            .map(|g| Global {
-                name: g.name.clone(),
-                top: g.top,
-                mutable: g.mutable,
-                temp: g.temp,
             })
             .collect(),
         ctx_impls: typed.ctx_impls.clone(),

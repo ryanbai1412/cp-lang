@@ -435,14 +435,8 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     }
     let g = &mut f.g;
     let d = &*f.d;
-    let before = own::before(
-        d,
-        &mut g.funcs,
-        &mut g.globals,
-        &g.whole.globals,
-        &g.whole.items,
-    );
-    let (fns, tys) = (&g.funcs, &g.globals[..]);
+    let before = own::before(d, &mut g.funcs, &mut g.globals, &g.whole.items);
+    let fns = &g.funcs;
     let checked = Answers { whole: &g.whole };
     let v = inst::Inputs {
         items: d,
@@ -451,13 +445,12 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         fns,
         sums: &g.adds,
         checked: &checked,
-        global_tys: tys,
-        global_rows: &g.whole.globals,
+        globals: &g.globals,
         domains: &g.whole.domains,
         ctx_impls: &g.whole.ctx_impls,
         rows: &f.t.dom_rows,
     };
-    let mut prog = inst::link(v, &roots(fns, tys.len()), events);
+    let mut prog = inst::link(v, &roots(fns, g.globals.len()), events);
     let mut quiet = Vec::new();
     for id in ran(&prog) {
         if let Some(ms) = f.t.deferred.get(&id) {
@@ -468,7 +461,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     if !quiet.is_empty() {
         return Some((prog, quiet, Vec::new()));
     }
-    let owned = own::after(d, &mut prog, &g.whole.globals, before);
+    let owned = own::after(d, &mut prog, before);
     let diags = staged(Stage::Own, &owned.errors, &f.loaded, &f.rejected);
     Some((prog, diags, owned.binds))
 }

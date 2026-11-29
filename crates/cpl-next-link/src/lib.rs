@@ -9,7 +9,7 @@ use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_next_ir::whole::{Dom, DomValue, Global, GlobalId};
+use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
@@ -32,7 +32,7 @@ struct Link<'a> {
     /// Decls' one impl choice, each linked type asked as the checker's type it is (R08.1.2).
     choice: Choice<'a>,
     c: &'a dyn Checked,
-    global_rows: &'a [Global],
+    globals_in: &'a [GlobalDecl<Ty>],
     domains: &'a BTreeMap<DomId, Dom>,
     ctx_impls: &'a HashMap<(u32, FnId), u32>,
     generic: &'a dyn Generics,
@@ -190,10 +190,8 @@ pub struct Inputs<'a> {
     pub fns: &'a dyn Generics,
     pub sums: &'a dyn Summaries,
     pub checked: &'a dyn Checked,
-    /// The globals' lowered types, by `GlobalId`, lent where ownership's before-pass marked them.
-    pub global_tys: &'a [Ty],
-    /// Each global's lowered name and top-levelness, by `GlobalId`.
-    pub global_rows: &'a [Global],
+    /// The lowered globals, by `GlobalId`: types lent where ownership's before-pass marked them.
+    pub globals: &'a [GlobalDecl<Ty>],
     /// Each domain's lowered row, by id.
     pub domains: &'a BTreeMap<DomId, Dom>,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
@@ -221,7 +219,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             rows: v.rows,
         }),
         c,
-        global_rows: v.global_rows,
+        globals_in: v.globals,
         domains: v.domains,
         ctx_impls: v.ctx_impls,
         generic,
@@ -254,7 +252,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         targ_deps: &[],
     };
     l.globals = (roots.globals.iter())
-        .map(|g| l.ty(&v.global_tys[g.0], &none).unlent().clone())
+        .map(|g| l.ty(&v.globals[g.0].ty, &none).unlent().clone())
         .collect();
     let main = l.intern(InstKey {
         func: FuncKey::Main,
@@ -397,7 +395,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         shown: l.shown,
         main,
         globals,
-        global_rows: v.global_rows.to_vec(),
+        global_rows: v.globals.iter().map(|g| g.row.clone()).collect(),
         domains: v.domains.clone(),
         structs: l.structs,
         sums: l.sums,
@@ -437,7 +435,7 @@ impl Link<'_> {
                 tys.extend(params.chain([&i.ret]).map(|t| t.unlent().clone()));
             }
         }
-        let top = |g: usize| (self.global_rows.get(g)).is_some_and(|x| x.top && !x.temp);
+        let top = |g: usize| (self.globals_in.get(g)).is_some_and(|x| x.row.top && !x.row.temp);
         let tops = (self.globals.iter().enumerate()).filter(|(g, _)| top(*g));
         tys.extend(tops.map(|(_, t)| t.clone()));
         cpl_next_ir::order::sort_in(&mut tys, self.d);
@@ -1534,7 +1532,7 @@ fn thread_values(
 /// Where instance `key` can read a domain's value without being handed it.
 fn own_place(
     doms: &BTreeMap<DomId, Dom>,
-    rows: &[Global],
+    rows: &[GlobalRow],
     key: &FuncKey,
     v: DomValue,
 ) -> Option<Place> {
