@@ -670,7 +670,7 @@ struct Cx<'a> {
     fns: HashMap<FnId, TypedFn>,
     /// Fns a reference reached, to be checked; and the library places already reported.
     reached: Vec<FnId>,
-    reported: HashSet<(u8, u32)>,
+    reported: HashSet<(u8, u64)>,
     /// The leaves from inside a part of a value already reported (E0410).
     left_parts: HashSet<cpl_next_ir::ids::SourceId>,
     /// Library fns reached only as a trait's impl, or from one: what they use that the slice
@@ -1874,7 +1874,7 @@ impl<'a> Cx<'a> {
         if let Some(t) = tr.filter(|t| self.reported.insert((3, t.0 .0))) {
             said.extend(errors.trait_errors(t).iter().cloned());
         }
-        if self.reported.insert((2, f.module.0 as u32)) {
+        if self.reported.insert((2, f.module.0 as u64)) {
             said.extend(errors.module_errors(f.module).iter().cloned());
         }
         self.errors

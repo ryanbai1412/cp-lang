@@ -2,6 +2,8 @@
 //! by its path, never by a byte offset or by the order modules were loaded in, and a place
 //! inside it relative to its start.
 use cpl_diag::Span;
+use std::collections::HashMap;
+use std::hash::Hash;
 use std::sync::Arc;
 
 pub use cpl_diag::FileId;
@@ -54,151 +56,146 @@ pub struct ItemKey {
     pub at: u32,
 }
 
-/// The number an [`Interner`] gave a key: its module's place, and its place among that
-/// module's keys in the order they were first seen. A number depends on its module's place and
-/// on what that module interned before, so it only finds its key again: it has no order and no
-/// text, and nothing is kept by it (contracts/02-declarations.md, "Ids").
+/// The number of a key: a hash of the key alone (`StableHasher`), so the same key has the same
+/// number in any load, in an answer made alone or in a whole build, whatever was interned
+/// before it (rustc's `DefPathHash` is the same idea). It has no order and no text; nothing is
+/// kept by it, and two keys with one number are an internal error at `intern`
+/// (contracts/02-declarations.md, "Ids").
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct ItemNo(pub u32);
+pub struct ItemNo(pub u64);
 
-/// How many low bits of an [`ItemNo`] are its place in its module.
-const IN_PLACE: u32 = 20;
-const LAST_IN: u32 = (1 << IN_PLACE) - 1;
-const LAST_PLACE: u32 = u32::MAX >> IN_PLACE;
+/// FNV-1a over what a key's `Hash` writes, then a splitmix64 finish: the same for a key in
+/// every run of one compiler build, unlike `std`'s randomly keyed hasher.
+pub struct StableHasher(u64);
 
-/// Numbers each place's keys in the order they are first seen, and never renumbers one, so a
-/// place's numbers are the same whatever the other places hold. A copy shares the keys seen
-/// before it was made (std's), and adds its own apart.
+impl StableHasher {
+    pub fn new(salt: u64) -> StableHasher {
+        StableHasher(0xcbf2_9ce4_8422_2325 ^ salt)
+    }
+}
+
+impl std::hash::Hasher for StableHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 = (self.0 ^ b as u64).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    fn finish(&self) -> u64 {
+        let mut z = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+}
+
+/// Each key under its number, and back. A copy shares the keys seen before it was made
+/// (std's), and adds its own apart.
 #[derive(Clone)]
 pub struct Interner<K> {
-    /// Each place's keys, by their place in it.
-    keys: Vec<Arc<Vec<K>>>,
-    base: Arc<std::collections::HashMap<K, ItemNo>>,
-    nos: Arc<std::collections::HashMap<K, ItemNo>>,
-    /// Every number counted from the other end: a test that numbers order nothing.
-    reversed: bool,
+    base: Arc<HashMap<ItemNo, K>>,
+    keys: Arc<HashMap<ItemNo, K>>,
+    nos: Arc<HashMap<K, ItemNo>>,
+    base_nos: Arc<HashMap<K, ItemNo>>,
+    /// Mixed into every number: a test that numbers read nothing renumbers with another.
+    salt: u64,
 }
 
 impl<K> Default for Interner<K> {
     fn default() -> Self {
         Interner {
-            keys: Vec::new(),
-            base: Arc::new(std::collections::HashMap::new()),
+            base: Arc::default(),
+            keys: Arc::default(),
             nos: Arc::default(),
-            reversed: false,
+            base_nos: Arc::default(),
+            salt: 0,
         }
     }
 }
 
 impl<K: Clone + Eq + std::hash::Hash> PartialEq for Interner<K> {
     fn eq(&self, other: &Self) -> bool {
-        self.keys == other.keys
+        self.len() == other.len() && self.all().all(|(n, k)| other.find(n) == Some(k))
     }
 }
 
 impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
-    /// One whose numbers count down from the last place and the last number in it.
-    pub fn reversed() -> Self {
+    /// One whose numbers are all others: a test's renumbering.
+    pub fn salted(salt: u64) -> Self {
         Interner {
-            reversed: true,
+            salt,
             ..Interner::default()
         }
     }
     pub fn len(&self) -> usize {
-        self.keys.iter().map(|k| k.len()).sum()
+        self.base.len() + self.keys.len()
     }
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
-    /// `k`'s number: the one it was given, else the next in `place`.
-    pub fn intern(&mut self, place: u32, k: &K) -> ItemNo {
+    fn all(&self) -> impl Iterator<Item = (ItemNo, &K)> {
+        self.base
+            .iter()
+            .chain(self.keys.iter())
+            .map(|(n, k)| (*n, k))
+    }
+    fn find(&self, n: ItemNo) -> Option<&K> {
+        self.keys.get(&n).or_else(|| self.base.get(&n))
+    }
+    /// `k`'s number.
+    pub fn intern(&mut self, k: &K) -> ItemNo {
         if let Some(n) = self.get(k) {
             return n;
         }
-        let p = place as usize;
-        while self.keys.len() <= p {
-            self.keys.push(Arc::default());
-        }
-        let keys = Arc::make_mut(&mut self.keys[p]);
-        let at = keys.len() as u32;
+        let mut h = StableHasher::new(self.salt);
+        k.hash(&mut h);
+        let n = ItemNo(std::hash::Hasher::finish(&h));
         assert!(
-            place <= LAST_PLACE && at <= LAST_IN,
-            "key {at} of place {place} has no ItemNo"
+            self.find(n).is_none(),
+            "internal error: two keys hash to {n:?}"
         );
-        keys.push(k.clone());
-        let n = match self.reversed {
-            true => ItemNo(((LAST_PLACE - place) << IN_PLACE) | (LAST_IN - at)),
-            false => ItemNo((place << IN_PLACE) | at),
-        };
+        Arc::make_mut(&mut self.keys).insert(n, k.clone());
         Arc::make_mut(&mut self.nos).insert(k.clone(), n);
         n
     }
     pub fn get(&self, k: &K) -> Option<ItemNo> {
-        (self.base.get(k).or_else(|| self.nos.get(k))).copied()
+        (self.base_nos.get(k).or_else(|| self.nos.get(k))).copied()
     }
-    /// `n`'s place, and its place among that place's keys.
-    pub fn place(&self, n: ItemNo) -> (usize, usize) {
-        let (p, at) = (n.0 >> IN_PLACE, n.0 & LAST_IN);
-        match self.reversed {
-            true => ((LAST_PLACE - p) as usize, (LAST_IN - at) as usize),
-            false => (p as usize, at as usize),
-        }
+    /// `n`'s key, if this interner has one.
+    pub fn get_key(&self, n: ItemNo) -> Option<&K> {
+        self.find(n)
     }
     pub fn key(&self, n: ItemNo) -> &K {
-        let (p, at) = self.place(n);
-        &self.keys[p][at]
+        match self.keys.get(&n) {
+            Some(k) => k,
+            None => &self.base[&n],
+        }
     }
-    /// One holding every key of `parts`, each under the number it has there: interners that
-    /// numbered keys apart, each place's under that place alone (decision 735).
+    /// One holding every key of `parts`; a key has its one number in each.
     pub fn merged(parts: &[&Interner<K>]) -> Interner<K> {
-        let mut keys: Vec<Arc<Vec<K>>> = Vec::new();
+        let mut keys = HashMap::new();
+        let mut nos = HashMap::new();
         for part in parts {
-            for (p, ks) in part.keys.iter().enumerate() {
-                while keys.len() <= p {
-                    keys.push(Arc::default());
+            for (n, k) in part.all() {
+                if let Some(had) = keys.insert(n, k.clone()) {
+                    assert!(had == *k, "internal error: two keys hash to {n:?}");
                 }
-                let (long, short) = match ks.len() > keys[p].len() {
-                    true => (ks, &keys[p]),
-                    false => (&keys[p], ks),
-                };
-                assert!(
-                    long[..short.len()] == short[..],
-                    "internal error: place {p} numbers its keys two ways (decision 735)"
-                );
-                keys[p] = long.clone();
+                nos.insert(k.clone(), n);
             }
         }
-        let mut nos = std::collections::HashMap::new();
-        for part in parts {
-            nos.extend(
-                part.base
-                    .iter()
-                    .chain(part.nos.iter())
-                    .map(|(k, n)| (k.clone(), *n)),
-            );
-        }
         Interner {
-            keys,
-            base: Arc::new(nos),
+            base: Arc::new(keys),
+            keys: Arc::default(),
             nos: Arc::default(),
-            reversed: parts.first().is_some_and(|p| p.reversed),
+            base_nos: Arc::new(nos),
+            salt: parts.first().map_or(0, |p| p.salt),
         }
     }
     /// Every key, shared by each copy made from this one.
     pub fn frozen(self) -> Interner<K> {
-        let Interner {
-            keys,
-            base,
-            nos,
-            reversed,
-        } = self;
-        let mut by = Arc::try_unwrap(base).unwrap_or_else(|b| (*b).clone());
-        by.extend(Arc::try_unwrap(nos).unwrap_or_else(|n| (*n).clone()));
+        let salt = self.salt;
         Interner {
-            keys,
-            base: Arc::new(by),
-            nos: Arc::default(),
-            reversed,
+            salt,
+            ..Interner::merged(&[&self])
         }
     }
 }
@@ -213,27 +210,21 @@ pub trait Numbered: Copy {
 mod tests {
     use super::Interner;
 
-    /// A place's numbers are the same whatever the places before it hold, so a module's ids
-    /// made alone are its ids in the whole; counted from the other end, each key keeps its own.
+    /// A key's number is the same whatever else was interned before it, so an answer made
+    /// alone names a key as the whole build does; another salt renumbers every key.
     #[test]
-    fn a_places_numbers_are_the_same_whatever_the_others_hold() {
-        for reversed in [false, true] {
-            let fresh = || {
-                if reversed {
-                    Interner::reversed()
-                } else {
-                    Interner::default()
-                }
-            };
-            let (mut alone, mut after) = (fresh(), fresh());
-            after.intern(0, &"a");
-            after.intern(0, &"b");
-            for k in ["x", "y"] {
-                assert_eq!(alone.intern(1, &k), after.intern(1, &k), "{k}");
-            }
-            let x = after.intern(1, &"x");
-            assert_eq!((after.key(x), after.place(x)), (&"x", (1, 0)));
-            assert_ne!(after.intern(0, &"a"), x);
+    fn a_keys_number_is_the_same_whatever_else_is_interned() {
+        let (mut alone, mut after) = (Interner::default(), Interner::default());
+        after.intern(&"a");
+        after.intern(&"b");
+        for k in ["x", "y"] {
+            assert_eq!(alone.intern(&k), after.intern(&k), "{k}");
         }
+        let x = after.intern(&"x");
+        assert_eq!(after.key(x), &"x");
+        assert_ne!(after.intern(&"a"), x);
+        assert_ne!(Interner::salted(1).intern(&"x"), x);
+        let merged = Interner::merged(&[&alone, &after]);
+        assert_eq!((merged.len(), merged.get(&"x")), (4, Some(x)));
     }
 }

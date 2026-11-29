@@ -120,7 +120,9 @@ impl Stack {
 
 /// A key of a cycle, settled once the cycle's first key finishes.
 trait Member: Send {
-    fn order(&self) -> String;
+    /// Its place among a cycle's keys: its query's name, then a hash of its key alone, so the
+    /// least key is the same in every run and every demand order.
+    fn order(&self) -> (&'static str, u64);
     fn fixpoint(&self) -> bool;
     /// Answers its key `recover(key, least)`, or the cycle error when it has none.
     fn fall_back(&self, db: &Db, least: bool);
@@ -450,8 +452,10 @@ impl Db {
 }
 
 impl<Q: Query> Member for MemberOf<Q> {
-    fn order(&self) -> String {
-        format!("{}({:?})", Q::NAME, self.0)
+    fn order(&self) -> (&'static str, u64) {
+        let mut h = cpl_next_ir::ids::StableHasher::new(0);
+        self.0.hash(&mut h);
+        (Q::NAME, std::hash::Hasher::finish(&h))
     }
     fn fixpoint(&self) -> bool {
         Q::FIXPOINT && Q::recover(&self.0, false).is_some()
@@ -630,15 +634,16 @@ mod tests {
     /// error, whichever key was asked first.
     #[test]
     fn a_cycle_is_answered_the_same_whichever_key_is_asked_first() {
-        for first in [0, 1] {
+        let answers = [0, 1].map(|first| {
             let db = Db::default();
             db.get::<Loop>(&first).unwrap();
-            assert_eq!(
-                (db.get::<Loop>(&0), db.get::<Loop>(&1)),
-                (Ok(100), Ok(0)),
-                "asked {first} first"
-            );
-        }
+            (db.get::<Loop>(&0), db.get::<Loop>(&1))
+        });
+        assert_eq!(answers[0], answers[1]);
+        let (a, b) = answers[0].clone();
+        let mut said = [a.unwrap(), b.unwrap()];
+        said.sort();
+        assert_eq!(said, [0, 100]);
     }
 
     /// A `FIXPOINT` query's cycle is recomputed until it stops growing, to the same answers

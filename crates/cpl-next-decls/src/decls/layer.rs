@@ -119,12 +119,12 @@ impl<T> FromIterator<T> for Layer<T> {
 pub struct Keyed<I, T> {
     rows: Layer<T>,
     /// Each row's number.
-    nos: Layer<u32>,
+    nos: Layer<u64>,
     ids: Interner<ItemKey>,
-    /// The layer's modules: the place of each is what its keys are numbered under.
+    /// The layer's modules, in the order `by_place` puts their rows.
     places: Arc<[String]>,
-    /// Each number's row, by its place and its place in it; `u32::MAX` for one with no row yet.
-    pos: Vec<Arc<Vec<u32>>>,
+    /// Each number's row.
+    pos: Arc<HashMap<u64, u32>>,
     /// How many rows each item has: the next one's `at`.
     ats: Arc<HashMap<ItemId, u32>>,
     id: std::marker::PhantomData<I>,
@@ -137,7 +137,7 @@ impl<I, T> Default for Keyed<I, T> {
             nos: Layer::default(),
             ids: Interner::default(),
             places: Arc::default(),
-            pos: Vec::new(),
+            pos: Arc::default(),
             ats: Arc::default(),
             id: std::marker::PhantomData,
         }
@@ -166,18 +166,14 @@ impl<I: Numbered, T: PartialEq> PartialEq for Keyed<I, T> {
 }
 
 impl<I: Numbered, T> Keyed<I, T> {
-    /// None yet; `reversed`, every number counted from the other end (a test's renumbering).
-    pub fn counted(reversed: bool) -> Self {
+    /// None yet; `salt`, every number another (a test's renumbering).
+    pub fn counted(salt: u64) -> Self {
         Keyed {
-            ids: if reversed {
-                Interner::reversed()
-            } else {
-                Interner::default()
-            },
+            ids: Interner::salted(salt),
             ..Keyed::default()
         }
     }
-    /// Numbers each module's keys under its place in `modules`.
+    /// The layer's modules, in the order `by_place` puts their rows.
     pub fn place(&mut self, modules: &[String]) {
         self.places = modules.into();
     }
@@ -202,8 +198,7 @@ impl<I: Numbered, T> Keyed<I, T> {
     /// The id the next row `item` writes will have once pushed.
     pub fn next_id(&mut self, item: &ItemId) -> I {
         let k = self.next_key(item);
-        let p = self.place_of(&k);
-        I::of(self.ids.intern(p, &k))
+        I::of(self.ids.intern(&k))
     }
     pub fn key(&self, i: I) -> &ItemKey {
         self.ids.key(i.no())
@@ -216,17 +211,9 @@ impl<I: Numbered, T> Keyed<I, T> {
         *Arc::make_mut(&mut self.ats)
             .entry(item.clone())
             .or_default() += 1;
-        let n = self.ids.intern(self.place_of(&k), &k);
-        let (p, l) = self.ids.place(n);
-        while self.pos.len() <= p {
-            self.pos.push(Arc::default());
-        }
-        let pos = Arc::make_mut(&mut self.pos[p]);
-        while pos.len() <= l {
-            pos.push(u32::MAX);
-        }
-        assert_eq!(pos[l], u32::MAX, "a second row at {k:?}");
-        pos[l] = self.rows.len() as u32;
+        let n = self.ids.intern(&k);
+        let had = Arc::make_mut(&mut self.pos).insert(n.0, self.rows.len() as u32);
+        assert!(had.is_none(), "a second row at {k:?}");
         self.nos.push(n.0);
         self.rows.push(t);
         I::of(n)
@@ -263,16 +250,17 @@ impl<I: Numbered, T> Keyed<I, T> {
     where
         T: Clone,
     {
-        let place = |r: usize| self.ids.place(ItemNo(self.nos[r])).0;
+        let place = |r: usize| self.place_of(self.ids.key(ItemNo(self.nos[r])));
         let mut order: Vec<usize> = (0..self.rows.len()).collect();
         order.sort_by_key(|&r| place(r));
         let rows = order.iter().map(|&r| self.rows[r].clone()).collect();
-        let nos: Layer<u32> = order.iter().map(|&r| self.nos[r]).collect();
-        let mut pos = self.pos.clone();
-        for (r, &n) in nos.iter().enumerate() {
-            let (p, l) = self.ids.place(ItemNo(n));
-            Arc::make_mut(&mut pos[p])[l] = r as u32;
-        }
+        let nos: Layer<u64> = order.iter().map(|&r| self.nos[r]).collect();
+        let pos = Arc::new(
+            nos.iter()
+                .enumerate()
+                .map(|(r, &n)| (n, r as u32))
+                .collect(),
+        );
         Keyed {
             rows,
             nos,
@@ -302,18 +290,12 @@ impl<I: Numbered, T> Keyed<I, T> {
                 *had = (*had).max(at);
             }
         }
-        let mut pos: Vec<Arc<Vec<u32>>> = Vec::new();
-        for (r, &n) in nos.iter().enumerate() {
-            let (p, l) = ids.place(ItemNo(n));
-            while pos.len() <= p {
-                pos.push(Arc::default());
-            }
-            let at = Arc::make_mut(&mut pos[p]);
-            while at.len() <= l {
-                at.push(u32::MAX);
-            }
-            at[l] = r as u32;
-        }
+        let pos = Arc::new(
+            nos.iter()
+                .enumerate()
+                .map(|(r, &n)| (n, r as u32))
+                .collect(),
+        );
         Keyed {
             rows: rows.into_iter().collect(),
             nos: nos.into_iter().collect(),
@@ -336,12 +318,13 @@ impl<I: Numbered, T> Keyed<I, T> {
         self.row(i)
     }
     fn row(&self, i: I) -> usize {
-        let (p, l) = self.ids.place(i.no());
-        let p = (self.pos.get(p).and_then(|v| v.get(l)))
-            .copied()
-            .unwrap_or(u32::MAX);
-        assert_ne!(p, u32::MAX, "{:?} has no row", self.ids.key(i.no()));
-        p as usize
+        let n = i.no().0;
+        assert!(
+            self.pos.contains_key(&n),
+            "{:?} has no row",
+            self.ids.get_key(i.no())
+        );
+        self.pos[&n] as usize
     }
 }
 

@@ -201,13 +201,13 @@ fn layer(
     let mut d = match base {
         Some(b) => b.d.clone(),
         None => Decls {
-            fns: Keyed::counted(reversed),
-            structs: Keyed::counted(reversed),
-            traits: Keyed::counted(reversed),
-            consts: Keyed::counted(reversed),
-            contexts: Keyed::counted(reversed),
-            impls: Keyed::counted(reversed),
-            aliases: Keyed::counted(reversed),
+            fns: Keyed::counted(reversed as u64),
+            structs: Keyed::counted(reversed as u64),
+            traits: Keyed::counted(reversed as u64),
+            consts: Keyed::counted(reversed as u64),
+            contexts: Keyed::counted(reversed as u64),
+            impls: Keyed::counted(reversed as u64),
+            aliases: Keyed::counted(reversed as u64),
             ..Decls::default()
         },
     };
