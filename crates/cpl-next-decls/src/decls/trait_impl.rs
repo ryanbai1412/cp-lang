@@ -391,16 +391,17 @@ fn not_members(
         members.extend(td.assoc.iter().cloned());
         todo.extend(td.supers.iter().map(|r| r.tr));
     }
-    let written = (form.methods.iter().map(|m| (m.name, m.span, "fn")))
-        .chain(form.lets.iter().map(|l| (l.name, l.span, "member")))
+    let written = (form.methods.iter().map(|m| (m.name, m.span, Written::Fn)))
+        .chain(form.lets.iter().map(|l| (l.name, l.span, Written::Member)))
         .chain(
             form.assoc
                 .iter()
-                .map(|(n, sp, _)| (*n, *sp, "associated type")),
+                .map(|(n, sp, _)| (*n, *sp, Written::AssocType)),
         );
     let tname = &d.traits[tr.0].name;
     let mut out = Vec::new();
     for (name, span, kind) in written {
+        let kind = kind.label();
         let name = d.text(name);
         if members.iter().chain(&olds).any(|m| m == name) {
             continue;
@@ -423,4 +424,22 @@ fn not_members(
         });
     }
     d.module_or_program_errors(mid, out);
+}
+
+/// What an impl writes that its trait may not declare, as its E0201 names it.
+#[derive(Clone, Copy)]
+enum Written {
+    Fn,
+    Member,
+    AssocType,
+}
+
+impl Written {
+    fn label(self) -> &'static str {
+        match self {
+            Written::Fn => "fn",
+            Written::Member => "member",
+            Written::AssocType => "associated type",
+        }
+    }
 }
