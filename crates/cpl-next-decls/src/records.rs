@@ -461,7 +461,7 @@ pub fn positions(forms: &[&crate::decls::forms::Form]) -> Option<Positions> {
     let t = marks?;
     let member = |op: DomainOp| {
         t.methods.iter().find_map(|m| match &m.body {
-            BodyForm::Written(FnBody::Expr(Expr::Intrinsic(i)))
+            BodyForm::Written(Some(FnBody::Expr(Expr::Intrinsic(i))))
                 if intrinsic_name(i).and_then(|id| Intrinsic::named(&id))
                     == Some(Intrinsic::Domain(op)) =>
             {

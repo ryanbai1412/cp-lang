@@ -209,6 +209,30 @@ pub(crate) fn eval(c: &Code, gs: &[usize], steps: u64) -> Result<Vec<Vec<u64>>, 
 }
 
 impl M<'_> {
+    /// A machine row other than a guard, out of the dispatch loop: `ops::machine` on the run's
+    /// input, output and random stream.
+    #[inline(never)]
+    fn machine(
+        &mut self,
+        op: cpl_next_ir::ir::Intr,
+        d: Option<Reg>,
+        a: Option<(Reg, ops::Operand)>,
+        fp: usize,
+    ) -> R<()> {
+        let x = a.and_then(|(a, k)| ops::load(k, [self.stack[fp + a as usize], 0]));
+        let m = ops::Machine {
+            input: &mut self.input,
+            out: &mut self.out,
+            rand: &mut self.rand,
+        };
+        let Some(v) = ops::machine(op, x.as_slice(), m) else {
+            return broken("a storage row as a machine op");
+        };
+        if let (Some(d), Some(v)) = (d, v?) {
+            self.stack[fp + d as usize] = ops::words(v)[0];
+        }
+        Ok(())
+    }
     fn outcome(self, trap: Option<Trap>) -> Outcome {
         self.out.end(trap)
     }
@@ -900,7 +924,6 @@ impl M<'_> {
                         });
                     }
                 }
-                Op::Guard { op, c: x } => ops::check(op, self.stack[r(x)] != 0)?,
                 Op::Out { r: s, n, owned } => {
                     let text = self.text(fp, s, n)?;
                     self.out.text.push_str(&text);
@@ -917,8 +940,6 @@ impl M<'_> {
                 }
                 Op::Showing { d } => self.stack[r(d)] = u64::from(self.out.showing()),
                 Op::Capture => self.out.mark(),
-                Op::Flush => self.out.flush(),
-                Op::SwapInput => self.input.swap()?,
                 Op::Event { e } => {
                     let ev = &c.events[e as usize];
                     (self.out).fire(ev.kind.clone(), ev.func, ev.site, ev.vals);
@@ -993,28 +1014,17 @@ impl M<'_> {
                     let words = vec![0; len * self.size(elem)];
                     self.stack[r(d)] = u64::from(self.alloc(elem, len, words));
                 }
-                Op::InputLeft { .. } | Op::ReadInt { .. } | Op::ReadByte { .. } if self.closed => {
+                Op::Machine { op, .. } if self.closed && ops::reads_input(op) => {
                     self.read = true;
                     return broken("a read with no input");
                 }
-                Op::InputLeft { d } => {
-                    self.stack[r(d)] = u64::from(ops::Input::left(&mut self.input, &mut self.out))
-                }
-                Op::ReadByte { d } => {
-                    self.stack[r(d)] = ops::Input::byte(&mut self.input, &mut self.out) as u64
-                }
-                Op::PeekByte { d, k } => {
-                    self.stack[r(d)] =
-                        ops::Input::peek(&mut self.input, &mut self.out, self.stack[r(k)] as i64)
-                            as u64;
-                }
-                Op::RandWord { d } => self.stack[r(d)] = ops::rand_word(&mut self.rand),
-                Op::ReadInt { d } => {
-                    let t = ops::Input::token(&mut self.input, &mut self.out);
-                    let v =
-                        ops::read_int(t.as_deref()).map_err(|f| Trap::at_token(f, t.as_deref()))?;
-                    self.stack[r(d)] = v as u64;
-                }
+                // A guard, the one machine row a loop runs hot: `ops::machine`'s own `check`.
+                Op::Machine {
+                    op,
+                    d: None,
+                    a: Some((x, ops::Operand::Bool)),
+                } => ops::check(op, self.stack[r(x)] != 0)?,
+                Op::Machine { op, d, a } => self.machine(op, d, a, fp)?,
                 Op::Fail { rule } => return broken(rule),
                 Op::GetG { d, a, n } => {
                     self.copy(a as usize, r(d), n as usize);
@@ -1092,11 +1102,8 @@ mod tests {
                 | Op::Out { .. }
                 | Op::Showing { .. }
                 | Op::Capture
-                | Op::Flush
-                | Op::SwapInput
                 | Op::Event { .. }
                 | Op::RawEmpty { .. }
-                | Op::InputLeft { .. }
         )
     }
     /// Not an operation: the IR broke its contract.
@@ -1154,7 +1161,7 @@ mod tests {
         }
         let _typed: [fn(&Op) -> bool; 2] = [plumbing, not_an_op];
         let (plumbing, fail) = (named("plumbing"), named("not_an_op"));
-        assert_eq!((plumbing.len(), fail.len()), (35, 1), "read the matches");
+        assert_eq!((plumbing.len(), fail.len()), (32, 1), "read the matches");
         let variants = variants();
         assert!(variants.len() > 30, "found the Op enum: {variants:?}");
         for v in &variants {

@@ -5291,3 +5291,39 @@ use std.strings.{SuffixArray}
 for i in SuffixArray("banana"): print(i)
 """
 out = "5\n3\n1\n0\n4\n2"
+
+[case."FromInt/BigInt/from_int"]
+code = """
+use std.math.BigInt
+print(BigInt.from_int(12345678901) * BigInt.from_int(1000))
+"""
+out = "12345678901000"
+
+[case."FromInt/Mod/from_int"]
+code = """
+use std.mod.Mod
+print(Mod<7>.from_int(10))
+"""
+out = "3"
+
+[case."FromInt/Poly/from_int"]
+code = """
+use std.poly.Poly
+use std.mod.Mod
+print(Poly<Mod<998244353>>.from_int(5))
+"""
+out = "5"
+
+[case."FromInt/Ratio/from_int"]
+code = """
+use std.math.Ratio
+print(Ratio.from_int(-2) + Ratio.from_int(5))
+"""
+out = "3/1"
+
+[case."Keyed/Rev/items"]
+code = """
+for (k, x) in [5, 6, 7].rev.items:
+    print("{k} {x}")
+"""
+out = "2 7\n1 6\n0 5"

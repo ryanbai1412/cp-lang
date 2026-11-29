@@ -49,6 +49,7 @@ std-hashmap/counter-total-1.cp	J	link: slice: `Counter.add` uses a type argument
 std-hashmap/counter-values-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
 std-lazy/rope-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
+std-models/counter.cp	D	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-models/flow-network.cp	J	check: std.flow:1441:13: slice: `for` takes `name in lo..hi`
 std-models/wavelet-matrix.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
 std-prefix/prefix-over-list.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke

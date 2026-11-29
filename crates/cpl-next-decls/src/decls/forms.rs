@@ -80,13 +80,27 @@ impl AttrForm {
 
 #[derive(Clone, Debug)]
 pub enum BodyForm {
-    Written(ast::FnBody),
+    /// A written body; its syntax only where decls reads it (`body_read`), else the checker
+    /// reads it from the item (`body_of`).
+    Written(Option<ast::FnBody>),
     /// An impl's `let count = e`: the value its getter gives (R04.2.26).
     Value(ast::Expr),
     /// A made fn's body, built as IR by lower from its variant.
     Synth(SynthBody),
     /// A trait's member with no default.
     None,
+}
+
+impl BodyForm {
+    /// What the declaration says of the body: no syntax, which the checker reads from the item.
+    pub fn kind(&self) -> super::Body {
+        match self {
+            BodyForm::Written(_) => super::Body::Written,
+            BodyForm::Value(_) => super::Body::Value,
+            BodyForm::Synth(b) => super::Body::Synth(b.clone()),
+            BodyForm::None => super::Body::None,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -316,9 +330,29 @@ pub fn intrinsic_name(e: &ast::IntrinsicExpr) -> Option<String> {
 /// Reads a written item into its form: each name interned once, here, at the token.
 pub struct Reader<'a> {
     pub syms: &'a mut crate::sym::Syms,
+    /// Where the bodies it left out are, in their item: no answer read from the forms
+    /// depends on their text.
+    pub unread: Vec<Span>,
 }
 
 impl Reader<'_> {
+    /// The body decls reads of a fn with `attrs`: an `@lint` fn's, whose tokens are the lint
+    /// (`attr_rules::lint`), an intrinsic and a `self`; any other is the checker's alone.
+    fn body_read(&mut self, attrs: &[AttrForm], b: ast::FnBody) -> Option<ast::FnBody> {
+        let read = attrs.iter().any(|x| x.attr == Decorator::Lint)
+            || matches!(&b, ast::FnBody::Expr(ast::Expr::Intrinsic(_)))
+            || matches!(&b, ast::FnBody::Expr(ast::Expr::Name(n))
+                if n.ident().is_some_and(|t| t.kind() == cpl_next_syntax::TokenKind::SelfKw));
+        if !read {
+            let node = match &b {
+                ast::FnBody::Block(x) => x.syntax(),
+                ast::FnBody::Expr(x) => x.syntax(),
+            };
+            self.unread.push(node.span());
+        }
+        read.then_some(b)
+    }
+
     fn sym(&mut self, t: Option<cpl_next_syntax::tree::SyntaxToken>) -> Sym {
         self.syms.intern(t.as_ref().map_or("", |t| t.text()))
     }
@@ -424,6 +458,9 @@ impl Reader<'_> {
             .flat_map(|u| u.contexts().collect::<Vec<_>>()))
         .map(|t| self.sym(Some(t)))
         .collect();
+        let body = f.body().map_or(BodyForm::None, |b| {
+            BodyForm::Written(self.body_read(&attrs, b))
+        });
         FnForm {
             name: self.sym(f.name()),
             public: f.is_pub(),
@@ -436,7 +473,7 @@ impl Reader<'_> {
             ret: self.ty(ret.and_then(|r| r.ty())),
             lends,
             uses,
-            body: f.body().map_or(BodyForm::None, BodyForm::Written),
+            body,
             span: f.signature_span(),
         }
     }
@@ -480,7 +517,7 @@ impl Reader<'_> {
                 yields: false,
                 lends: None,
                 uses: Vec::new(),
-                body: BodyForm::Written(ast::FnBody::Expr(body)),
+                body: BodyForm::Written(self.body_read(&[], ast::FnBody::Expr(body))),
                 span,
             })
         })

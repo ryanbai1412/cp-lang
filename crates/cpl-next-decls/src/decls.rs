@@ -21,6 +21,7 @@ mod inherent;
 mod layer;
 mod names;
 mod overload;
+pub mod read;
 mod structs;
 mod trait_impl;
 mod tyconv;
@@ -1731,7 +1732,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         attr_rules::check(x, kind, &item, &mut errors);
         if x.attr == Decorator::Lint {
             let body = match &f.body {
-                BodyForm::Written(cpl_next_syntax::ast::FnBody::Expr(e)) => {
+                BodyForm::Written(Some(cpl_next_syntax::ast::FnBody::Expr(e))) => {
                     use cpl_next_syntax::ast::AstNode;
                     let toks = e.syntax().tokens().filter(|t| !t.kind().is_trivia());
                     Some(toks.map(|t| (t.kind(), t.text().to_string())).collect())
@@ -1873,9 +1874,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     }
     let intrinsic =
         match &f.body {
-            BodyForm::Written(cpl_next_syntax::ast::FnBody::Expr(
+            BodyForm::Written(Some(cpl_next_syntax::ast::FnBody::Expr(
                 cpl_next_syntax::ast::Expr::Intrinsic(e),
-            )) => {
+            ))) => {
                 use cpl_next_syntax::ast::AstNode;
                 use cpl_next_syntax::literal::{string_parts, StrPart};
                 let tok = e.id();
@@ -1923,12 +1924,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let fns = d.item_fns.entry(item.clone()).or_default();
     let at = fns.len() as u32;
     fns.push(fid);
-    let body = match &f.body {
-        BodyForm::Written(_) => Body::Written,
-        BodyForm::Value(_) => Body::Value,
-        BodyForm::Synth(b) => Body::Synth(b.clone()),
-        BodyForm::None => Body::None,
-    };
+    let body = f.body.kind();
     d.fns.push(
         &item.clone(),
         FnDecl {

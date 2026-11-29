@@ -802,6 +802,29 @@ pub const MACHINE: [Intr; 21] = [
     Intr::CheckInput,
 ];
 
+/// Whether machine row `op` reads the run's input, so a run given none can't decide it.
+pub fn reads_input(op: Intr) -> bool {
+    matches!(
+        op,
+        Intr::InputLeft | Intr::ReadInt | Intr::ReadByte | Intr::PeekByte | Intr::SwapInput
+    )
+}
+
+/// Whether machine row `op` can fault: a token that is no number, a swap with no peer, a
+/// check that fails.
+pub fn machine_faults(op: Intr) -> bool {
+    matches!(
+        op,
+        Intr::ReadInt
+            | Intr::SwapInput
+            | Intr::CheckKey
+            | Intr::CheckRange
+            | Intr::CheckVariant
+            | Intr::CheckToken
+            | Intr::CheckInput
+    )
+}
+
 /// What a machine row over the run's own state reads and writes: its input, its output and its
 /// random stream.
 pub struct Machine<'a> {

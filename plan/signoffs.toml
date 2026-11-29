@@ -424,3 +424,21 @@ sha = "80983d4afe8611d356b98c0809b38504370dc936"
 why = "exposed: std's @test bodies, checked since 1761473d6, hit 6 gaps (beats/mo/sparse E0201 sum/count, timetree E0302, hashmap Counter not Indexed, dsu V.idx and Gen call); owner A. Supersedes the 25 -> 33 row of 99f61e89f, which c270c78a2 brought to 31"
 signed_by = "coordinator"
 signed_at = 2026-11-28T18:35:00-08:00
+
+[[raise]]
+counter = "next_unbuilt_refusals"
+old = 87
+new = 88
+patch_id = "04db07d73ec9dea42c081f2189bd18a31d40a074"
+why = "std-models/counter.cp: wrong-reject E0305 -> link refusal (Counter.add slice given a type with no count, std.hashmap:364 `let p = mut m[k]`); link gap predates 608ee0f42; exit: D's link fix; owner D"
+signed_by = "coordinator"
+signed_at = 2026-11-28T21:52:00-08:00
+
+[[raise]]
+counter = "next_refused"
+old = 410
+new = 411
+patch_id = "04db07d73ec9dea42c081f2189bd18a31d40a074"
+why = "std-models/counter.cp (same case as next_unbuilt_refusals 87->88): link refusal in Counter.add, std.hashmap:364; link gap predates 608ee0f42; exit: D's link fix; owner D"
+signed_by = "coordinator"
+signed_at = 2026-11-28T21:56:00-08:00

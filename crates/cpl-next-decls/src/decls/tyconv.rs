@@ -1064,7 +1064,7 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
                 {
                     Msg::verdict(
                         cpl_diag::codes::UNRESOLVED_NAME,
-                        format!("unknown name `{}`", k.text()),
+                        cpl_diag::msgs::check::NO_NAME_IN_SCOPE.say(&[&k.text()]),
                     )
                 }
                 _ => not_fn(),

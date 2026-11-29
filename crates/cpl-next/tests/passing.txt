@@ -254,6 +254,7 @@ core-02/fresh-domain-hole-inside-record-return.cp
 core-02/fresh-domain-in-a-fn-names-a-type.cp
 core-02/fresh-domain-result-calls-itself.cp
 core-02/fresh-domain-result-only-from-recursion.cp
+core-02/fresh-domain-result-recurses-through-a-written-helper.cp
 core-02/fresh-domain-results-call-each-other.cp
 core-02/fresh-domain-struct-return.cp
 core-02/fresh-slot-recursion.cp
@@ -1700,6 +1701,7 @@ diagnostics/fn-ends-without-a-value-loop.cp
 diagnostics/foreign-and-and.cp
 diagnostics/foreign-let-mut.cp
 diagnostics/foreign-or-or.cp
+diagnostics/gen-filling-an-array-names-both-readings.cp
 diagnostics/index-impl-old-names.cp
 diagnostics/index-impl-var.cp
 diagnostics/int-of-struct-names-into-impl.cp
@@ -3638,6 +3640,10 @@ traits/Eq/Tuple7--eq.cp
 traits/Eq/Tuple8--eq.cp
 traits/Eq/Tuple9--eq.cp
 traits/Filled/Array--filled.cp
+traits/FromInt/BigInt--from_int.cp
+traits/FromInt/Mod--from_int.cp
+traits/FromInt/Poly--from_int.cp
+traits/FromInt/Ratio--from_int.cp
 traits/FromOp/Comm--monoid.cp
 traits/FromOp/Monoid--monoid.cp
 traits/FromOp/Monoid--sums.cp
@@ -3711,6 +3717,7 @@ traits/Keyed/Prefix--items.cp
 traits/Keyed/Range--items.cp
 traits/Keyed/Rebased--items.cp
 traits/Keyed/Rect--items.cp
+traits/Keyed/Rev--items.cp
 traits/Keyed/Row--items.cp
 traits/Keyed/Slice--items.cp
 traits/Keyed/Str--items.cp

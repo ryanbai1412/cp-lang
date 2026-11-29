@@ -1003,6 +1003,6 @@ fn token(v: &crate::decls::forms::VariantForm, syms: &crate::sym::Syms) -> Strin
 pub(crate) fn is_self_value(b: &BodyForm) -> bool {
     use cpl_next_syntax::ast::{Expr, FnBody};
     use cpl_next_syntax::TokenKind;
-    matches!(b, BodyForm::Written(FnBody::Expr(Expr::Name(n)))
+    matches!(b, BodyForm::Written(Some(FnBody::Expr(Expr::Name(n))))
         if n.ident().is_some_and(|t| t.kind() == TokenKind::SelfKw))
 }

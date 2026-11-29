@@ -497,159 +497,6 @@ impl<'a> Cx<'a> {
         };
         block(pre, call)
     }
-    /// Whether bare name `n` is the `@role(todo)` fn, found in [`Cx::name`]'s order: a nearer
-    /// binding or a const of that name hides it (R01.6.7).
-    pub(super) fn traps(&self, n: &next::NameRef) -> bool {
-        let Some(t) = n.ident() else { return false };
-        let n = t.text();
-        !self.hidden(n)
-            && (self.fn_named(self.b.module, n))
-                .is_some_and(|d| self.rows.role_fn(Role::Todo) == Some(d))
-    }
-    /// Whether bare name `n` is the empty optional: the word `None`, unless a binding or a const
-    /// of that name is nearer, in [`Cx::name`]'s order.
-    pub(super) fn names_none(&self, n: &next::NameRef) -> bool {
-        n.is_none() && n.ident().is_some_and(|t| !self.hidden(t.text()))
-    }
-    /// Whether a name `n` resolves before the module's fns: a local or parameter, the fn
-    /// itself, a field of `self`, or a const.
-    fn hidden(&self, n: &str) -> bool {
-        self.lookup(n).is_some()
-            || self.itself(n, Span::new(0, 0)).is_some()
-            || self.self_field(n).is_some()
-            || matches!(self.named(self.b.module, n), Some(decls::Named::Const(_)))
-    }
-    pub(super) fn name(&mut self, n: &str, span: Span) -> TExpr {
-        if let Some(e) = self.itself(n, span) {
-            return e;
-        }
-        if let Some((v, ty)) = self.lookup(n) {
-            return TExpr {
-                kind: TK::Var(v),
-                ty,
-                span,
-            };
-        }
-        // A field of `self`, written bare inside a method.
-        if let Some(s) = self.self_expr(span) {
-            if let Some(decls::Member::Field(i, ty)) = self
-                .syms
-                .get(n)
-                .and_then(|sym| self.impls().lookup_member(&s.ty, sym))
-            {
-                return TExpr {
-                    kind: TK::Field(Box::new(s), i),
-                    ty,
-                    span,
-                };
-            }
-        }
-        if let Some(decls::Named::Const(c)) = self.named(self.b.module, n) {
-            return self.const_read(c, span);
-        }
-        if let Some(d) = self.fn_named(self.b.module, n) {
-            if self.rows.role_fn(Role::Todo) == Some(d) {
-                let ty = self.never(None);
-                return todo_trap(span, ty);
-            }
-            let f = self.fnref(d, Vec::new(), Vec::new());
-            return self.fn_item_value(f, span);
-        }
-        // `P` of `Mod<P>`, a value parameter, read as a value (R08.2.4).
-        if let Some(p) = (self.b.syms.of(self.syms, n))
-            .and_then(|s| self.b.generics.iter().position(|g| *g == s))
-            .filter(|p| {
-                self.b
-                    .decl
-                    .map_or(&[][..], |f| self.facts.value_params(f))
-                    .contains(p)
-            })
-        {
-            return TExpr {
-                kind: TK::TypeValue(Ty::Param(p)),
-                ty: Ty::Int,
-                span,
-            };
-        }
-        if let Some(d) = self.domain_named(n) {
-            return self.domain_value(d, span);
-        }
-        if let Some((e, i)) = self.scoped_variant(n) {
-            return self.variant(e, i, Vec::new(), &[], span);
-        }
-        if let Some(&(_, _, id)) =
-            (self.b.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)
-        {
-            let set = self.names_set();
-            self.b.ahead.push((id, n.to_string(), span, set));
-            return TExpr {
-                kind: TK::Itself(id),
-                ty: self.lambda_ty(id),
-                span,
-            };
-        }
-        if self.is_ambiguous(self.b.module, n) {
-            self.two_imports(n, span);
-        } else if self.old_optional_spelling(n, span) {
-        } else if !self.b.refused_names.contains(n) {
-            let mut msg = Msg::verdict(
-                cpl_diag::codes::UNRESOLVED_NAME,
-                format!("unknown name `{n}`"),
-            );
-            let own = (self.b.is_only.iter().rev()).find(|o| o.0 == n);
-            if let Some(&(_, v, p)) = own {
-                let (x, p, test) = (self.text(v), self.text(p), v.to(p));
-                msg.help =
-                    Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
-                msg.fixes.push(cpl_next_ir::msg::Fix {
-                    title: format!("write `let {p} = {x}`"),
-                    edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
-                });
-            } else if let Some(fix) = self.import_fix(n, span) {
-                msg.fixes.push(fix);
-            } else if let Some(near) = self.closest_name(n) {
-                msg.help = Some(format!("did you mean `{near}`?"));
-                msg.fixes.push(cpl_next_ir::msg::Fix {
-                    title: format!("change to `{near}`"),
-                    edits: vec![(self.b.item.at(span), near)],
-                });
-            }
-            self.err(span, msg);
-        }
-        TExpr {
-            kind: TK::Error,
-            ty: Ty::Error,
-            span,
-        }
-    }
-    /// The name in scope that `n`, unknown, is most likely a slip for.
-    fn closest_name(&self, n: &str) -> Option<String> {
-        let in_scope = |&(_, &id): &(&String, &usize)| match self.b.decl {
-            Some(_) => !self.b.locals[id].synthetic,
-            None => !self.globals[id].synthetic,
-        };
-        let scoped = self.b.scopes.iter().flat_map(|s| s.iter()).filter(in_scope);
-        let globals = (self.global_names.iter()).filter(|&(_, &g)| !self.globals[g].synthetic);
-        let module = self.names.names(self.b.module);
-        let names = (module.iter().map(|(name, _)| self.syms.text(*name)))
-            .chain(globals.map(|(name, _)| name.as_str()))
-            .chain(scoped.map(|(name, _)| name.as_str()));
-        cpl_diag::closest(n, names)
-    }
-
-    /// The `use` line that brings in `n`, unknown at `span`, from the first std module that
-    /// exports it as `pub`.
-    fn import_fix(&self, n: &str, span: Span) -> Option<cpl_next_ir::msg::Fix> {
-        let at = *self.names.exporters(self.syms.get(n)?).first()?;
-        let module = self.names.module_name(at);
-        let text = self.bodies.source(&self.b.item.at(span));
-        let (point, edit) = cpl_diag::use_edit(&text.text, module, n);
-        Some(cpl_next_ir::msg::Fix {
-            title: format!("add `use {module}.{{{n}}}`"),
-            edits: vec![(text.at_offset(point.start)?, edit)],
-        })
-    }
-
     /// The value of `e`. One read from a slot of a range type is an `Int` (R03.1.4), unless it
     /// goes straight into a slot of the same range.
     /// Where node `n` is written, counted from its item's start, as every span in a body is.
@@ -783,7 +630,7 @@ impl<'a> Cx<'a> {
     }
     /// The type of an expression that never gives a value: the one it is wanted at, else one
     /// its uses solve.
-    fn never(&mut self, want: Option<&Ty>) -> Ty {
+    pub(super) fn never(&mut self, want: Option<&Ty>) -> Ty {
         want.cloned().unwrap_or_else(|| self.new_ty())
     }
     fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
@@ -1445,7 +1292,7 @@ fn gives_none(b: &next::ArmBody, is_none: &dyn Fn(&next::NameRef) -> bool) -> bo
 
 /// The `@role(todo)` fn read as a value: it traps where it is reached and gives no value
 /// (R01.6.7), so it has the never type, `ty`.
-fn todo_trap(span: Span, ty: Ty) -> TExpr {
+pub(super) fn todo_trap(span: Span, ty: Ty) -> TExpr {
     let never = TExpr {
         kind: TK::Bool(false),
         ty: Ty::Bool,
@@ -1795,25 +1642,6 @@ impl Cx<'_> {
         self.err_help(at, msg, Some(help.to_string()));
     }
 
-    /// `some` and `none`, the optional spellings before `Some` and `None` (decision 157): E0503
-    /// with the fix `cpl migrate` applies. False for any other name.
-    pub(super) fn old_optional_spelling(&mut self, n: &str, span: Span) -> bool {
-        use cpl_next_syntax::{removed_optional_spelling, LiteralWord, OldOptional};
-        let new = match removed_optional_spelling(n) {
-            Some(OldOptional::Present) => self.present_name(),
-            Some(OldOptional::Absent) => LiteralWord::None.text().to_string(),
-            None => return false,
-        };
-        let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);
-        let mut msg = Msg::verdict(cpl_diag::codes::REMOVED_SYNTAX, text);
-        msg.help = Some(cpl_diag::habits::OLD_OPTIONAL_SPELLING.say(&[&n]));
-        msg.fixes.push(cpl_next_ir::msg::Fix {
-            title: format!("write `{new}`"),
-            edits: vec![(self.b.item.at(span), new.to_string())],
-        });
-        self.err(span, msg);
-        true
-    }
     fn coalesce(&mut self, lhs: &next::Expr, rhs: &next::Expr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let l = match lhs.bare_try() {

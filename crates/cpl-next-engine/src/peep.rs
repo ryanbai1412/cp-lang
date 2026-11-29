@@ -128,6 +128,7 @@ fn traps(op: &Op, places: &[PlaceCode]) -> bool {
         |p: u32| (places[p as usize].steps.iter()).any(|s| matches!(s, Step::Slot { .. }));
     !still(op)
         && match *op {
+            Op::Machine { op, .. } => ops::machine_faults(op),
             Op::Load { p, .. } | Op::Peek { p, .. } | Op::Take { p, .. } | Op::Put { p, .. } => {
                 indexes(p)
             }
@@ -147,11 +148,8 @@ fn traps(op: &Op, places: &[PlaceCode]) -> bool {
                 | Op::ParseF64 { .. }
                 | Op::Showing { .. }
                 | Op::Capture
-                | Op::Flush
-                | Op::SwapInput
                 | Op::Event { .. }
                 | Op::Text { .. }
-                | Op::InputLeft { .. }
                 | Op::RawEmpty { .. }
                 | Op::Drop { .. }
                 | Op::Retain { .. }
@@ -522,15 +520,16 @@ fn effect(op: &Op, places: &[PlaceCode], lays: &Layouts) -> Option<(Vec<Words>, 
     };
     let one = |r: Reg| (r, 1);
     Some(match *op {
-        Op::Imm { d, .. }
-        | Op::Addr { d, .. }
-        | Op::Text { d, .. }
-        | Op::InputLeft { d }
-        | Op::ReadInt { d }
-        | Op::ReadByte { d }
-        | Op::RandWord { d }
-        | Op::RawEmpty { d, .. } => (vec![], vec![one(d)]),
-        Op::PeekByte { d, k } => (vec![one(k)], vec![one(d)]),
+        Op::Imm { d, .. } | Op::Addr { d, .. } | Op::Text { d, .. } | Op::RawEmpty { d, .. } => {
+            (vec![], vec![one(d)])
+        }
+        Op::Machine {
+            d: None, a: None, ..
+        } => return None,
+        Op::Machine { d, a, .. } => (
+            a.map(|(a, _)| one(a)).into_iter().collect(),
+            d.map(one).into_iter().collect(),
+        ),
         Op::Enter { save, .. } => (vec![], vec![one(save)]),
         Op::Move { d, s, n } => (vec![(s, n)], vec![(d, n)]),
         Op::Row { k, d, a, b, .. } => {
@@ -549,7 +548,6 @@ fn effect(op: &Op, places: &[PlaceCode], lays: &Layouts) -> Option<(Vec<Words>, 
         Op::Out { r, n, .. } => (vec![one(r), one(n)], vec![]),
         Op::ParseF64 { d, r, n, .. } => (vec![one(r), one(n)], vec![one(d)]),
         Op::Check { c, .. }
-        | Op::Guard { c, .. }
         | Op::JumpUnless { c, .. }
         | Op::JumpIf { c, .. }
         | Op::Switch { c, .. }
@@ -582,8 +580,6 @@ fn effect(op: &Op, places: &[PlaceCode], lays: &Layouts) -> Option<(Vec<Words>, 
         | Op::Leave(_)
         | Op::Showing { .. }
         | Op::Capture
-        | Op::Flush
-        | Op::SwapInput
         | Op::Event { .. }
         | Op::Fits { .. }
         | Op::Fail { .. } => return None,
@@ -628,13 +624,14 @@ fn operands<'a>(op: &'a mut Op, lays: &Layouts) -> Vec<&'a mut Reg> {
         },
         Op::RawCap { n: a, .. }
         | Op::Check { c: a, .. }
-        | Op::Guard { c: a, .. }
+        | Op::Machine {
+            a: Some((a, _)), ..
+        }
         | Op::JumpUnless { c: a, .. }
         | Op::JumpIf { c: a, .. } => vec![a],
         Op::Move { s, n: 1, .. } | Op::PutG { s, n: 1, .. } | Op::Put { s, n: 1, .. } => vec![s],
         Op::RawGet { r, i, .. } => vec![r, i],
         Op::Out { r, n, .. } | Op::ParseF64 { r, n, .. } => vec![r, n],
-        Op::PeekByte { k, .. } => vec![k],
         Op::RawSet { i, x, elem, .. } => match one(*elem) {
             true => vec![i, x],
             false => vec![i],
@@ -887,8 +884,7 @@ fn dest(op: &mut Op) -> Option<&mut Reg> {
     match op {
         Op::Imm { d, .. }
         | Op::Text { d, .. }
-        | Op::InputLeft { d }
-        | Op::ReadInt { d }
+        | Op::Machine { d: Some(d), .. }
         | Op::RawEmpty { d, .. }
         | Op::Row {
             d,

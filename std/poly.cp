@@ -1024,7 +1024,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
         let hi = Poly([self.c[i] for i in m..n])
         lo.shift_split(pw) + pw[k] * hi.shift_split(pw)
 
-impl<T: Div + FromInt> FromInt for Poly<T>:
+impl<T: Div + FromInt + Clone> FromInt for Poly<T>:
     /// The constant polynomial `v`, with one coefficient `T.from_int(v)`.
     ///
     /// cost: \(O(1)\)
@@ -1671,7 +1671,7 @@ fn poly_walks_coefficients_and_shows():
     assert p.items.collect() == [(0, 1), (1, 0), (2, 3)] and "{p}" == "1 0 3"
     assert Poly<Int>([]).is_empty and "{Poly<Int>([])}" == ""
 
-impl Show for Poly<T: Show>:
+impl Show for Poly<T: Div + Show>:
     fn show(v):
         var out = ""
         for (_, x) in v.items:

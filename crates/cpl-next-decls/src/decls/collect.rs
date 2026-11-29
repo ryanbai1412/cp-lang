@@ -2,6 +2,7 @@
 use super::forms::{Form, ImplForm, Reader, TyForm, UseForm};
 use super::impls::{supertraits_unmet, Impls};
 use super::inherent::inherent_impl;
+use super::read::ModuleRead;
 use super::trait_impl::Asks;
 use super::*;
 use crate::attrs::Decorator;
@@ -36,7 +37,18 @@ pub struct Prepared {
 
 /// Std's declarations: `mods` are the core and std's modules.
 pub fn prepare(mods: &[crate::modules::Module]) -> Prepared {
-    prepare_seeded(mods, &Seeds::default())
+    prepare_read(mods, &reads(mods))
+}
+
+/// Std's declarations from `mods` and each one's `reads`, the same modules read alone.
+pub fn prepare_read(mods: &[crate::modules::Module], reads: &[Arc<ModuleRead>]) -> Prepared {
+    prepare_seeded(mods, reads, &Seeds::default())
+}
+
+fn reads(mods: &[crate::modules::Module]) -> Vec<Arc<ModuleRead>> {
+    mods.iter()
+        .map(|m| Arc::new(super::read::read_module(m)))
+        .collect()
 }
 
 /// The keys of each kind interned before any declaration is built: none, but in a test.
@@ -62,11 +74,16 @@ pub fn prepare_renumbered(mods: &[crate::modules::Module]) -> Prepared {
         consts: rev(first.d.consts.keys().collect()),
         contexts: rev(first.d.contexts.keys().collect()),
     };
-    prepare_seeded(mods, &seeds)
+    prepare_seeded(mods, &reads(mods), &seeds)
 }
 
-fn prepare_seeded(mods: &[crate::modules::Module], seeds: &Seeds) -> Prepared {
-    let (mut std, _) = layer(None, seeds, mods, &[], &HashMap::new());
+fn prepare_seeded(
+    mods: &[crate::modules::Module],
+    reads: &[Arc<ModuleRead>],
+    seeds: &Seeds,
+) -> Prepared {
+    let std = StdStart { reads, seeds };
+    let (mut std, _) = layer(None, Some(&std), mods, &[], &HashMap::new());
     let variadics = crate::records::variadics(mods);
     for mi in 0..mods.len() {
         for shape in crate::records::shapes(&mods[mi..=mi], &variadics) {
@@ -98,7 +115,7 @@ pub fn collect(
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> Decls {
-    let (layer, main) = layer(Some(std), &Seeds::default(), mods, seen, prelude);
+    let (layer, main) = layer(Some(std), None, mods, seen, prelude);
     let mut d = layer.d;
     d.statements = main;
     d
@@ -106,13 +123,22 @@ pub fn collect(
 
 /// The declarations of `mods` past `base`'s, over `base`'s; with no base, std's own, with
 /// `seeds`' keys interned first.
+/// What std's own layer starts from: each module read alone, and the keys interned first.
+struct StdStart<'a> {
+    reads: &'a [Arc<ModuleRead>],
+    seeds: &'a Seeds,
+}
+
+/// A layer of declarations: a program's over std's prepared `base`, or `std`'s own.
 fn layer(
     base: Option<&Prepared>,
-    seeds: &Seeds,
+    std: Option<&StdStart>,
     mods: &[crate::modules::Module],
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> (Prepared, Vec<ItemId>) {
+    let none = Seeds::default();
+    let seeds = std.map_or(&none, |s| s.seeds);
     let from = base.map_or(0, |b| b.d.module_names.len());
     let mut d = match base {
         Some(b) => b.d.clone(),
@@ -177,7 +203,10 @@ fn layer(
     let read: Vec<Vec<(ItemId, Form)>> = (mods.iter().enumerate())
         .map(|(mi, m)| match mi >= from {
             true => {
-                let (forms, unknown) = read_forms(&mut d.syms, m);
+                let (forms, unknown) = match std {
+                    Some(s) => s.reads[mi].joined(&mut d.syms),
+                    None => read_forms(&mut d.syms, m),
+                };
                 unknown_marks.extend(unknown.into_iter().map(|u| (ModId(mi), u)));
                 forms
             }
@@ -1433,7 +1462,7 @@ pub(super) fn impl_names(
 }
 
 /// A module's items as forms, and the decorators on them no attribute names, by item.
-type ReadForms = (
+pub(crate) type ReadForms = (
     Vec<(ItemId, Form)>,
     Vec<(ItemId, cpl_next_syntax::ast::Decorator)>,
 );
@@ -1441,7 +1470,10 @@ type ReadForms = (
 /// Each item of `m` as its form, read once; and the decorators on them no attribute names, each
 /// with the item it is on, for E0107.
 fn read_forms(syms: &mut crate::sym::Syms, m: &crate::modules::Module) -> ReadForms {
-    let mut reader = Reader { syms };
+    let mut reader = Reader {
+        syms,
+        unread: Vec::new(),
+    };
     let (mut forms, mut unknown) = (Vec::new(), Vec::new());
     for it in m.items.iter() {
         let (form, other) = reader.item(&it.item);

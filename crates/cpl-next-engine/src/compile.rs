@@ -129,9 +129,12 @@ pub(crate) enum Op {
         origin: u32,
         msg: u32,
     },
-    Guard {
+    /// A machine row (`ops::MACHINE`) over the run's input, output and random stream, which
+    /// `ops::machine` runs: its operand's register and kind, and the register of its value.
+    Machine {
         op: Intr,
-        c: Reg,
+        d: Option<Reg>,
+        a: Option<(Reg, ops::Operand)>,
     },
     Out {
         r: Reg,
@@ -150,10 +153,6 @@ pub(crate) enum Op {
     },
     /// Where the output is now: the next event keeps what is written after it.
     Capture,
-    /// Hands the output written so far to the judge (R10.4).
-    Flush,
-    /// Trades the input reads take for the peer's (R06.4.3).
-    SwapInput,
     Event {
         e: u32,
     },
@@ -192,22 +191,6 @@ pub(crate) enum Op {
         d: Reg,
         n: Reg,
         elem: Lay,
-    },
-    InputLeft {
-        d: Reg,
-    },
-    ReadInt {
-        d: Reg,
-    },
-    ReadByte {
-        d: Reg,
-    },
-    PeekByte {
-        d: Reg,
-        k: Reg,
-    },
-    RandWord {
-        d: Reg,
     },
     Fail {
         rule: &'static str,
@@ -839,6 +822,14 @@ impl Fc<'_> {
         self.c.marks.push(body_marks);
         b
     }
+    /// The kind of an op's first operand.
+    fn operand_kind(&mut self, args: &[Arg<CTy>]) -> ops::Operand {
+        match args.first() {
+            Some(Arg::Value(v)) => ops::Operand::of(&v.ty),
+            Some(Arg::View(p) | Arg::Lend(p)) => ops::Operand::of(&self.place_ty(p)),
+            None => ops::Operand::Other,
+        }
+    }
     fn text(&mut self, t: &str) -> u32 {
         let i = self.c.texts.len() as u32;
         self.c.texts.push(t.to_string());
@@ -1119,7 +1110,8 @@ impl Fc<'_> {
                 let Some(&[c]) = self.operands(args).as_deref() else {
                     return self.fail("a lent operand");
                 };
-                self.ops.push(Op::Guard { op, c });
+                let a = Some((c, self.operand_kind(args)));
+                self.ops.push(Op::Machine { op, d: None, a });
             }
             Intr::RawEmpty => match elem(self, ty) {
                 Some(elem) => self.ops.push(Op::RawEmpty { d, elem }),
@@ -1142,8 +1134,11 @@ impl Fc<'_> {
                     elem,
                 });
             }
-            Intr::Flush => self.ops.push(Op::Flush),
-            Intr::SwapInput => self.ops.push(Op::SwapInput),
+            Intr::Flush | Intr::SwapInput => self.ops.push(Op::Machine {
+                op,
+                d: None,
+                a: None,
+            }),
             Intr::Out => {
                 let (Some(r), Some(Arg::Value(n))) = (args.first(), args.get(1)) else {
                     return self.fail("output without storage and a count");
@@ -1215,9 +1210,13 @@ impl Fc<'_> {
                 }
                 _ => self.fail("storage of a type that is not storage"),
             },
-            Intr::InputLeft => self.ops.push(Op::InputLeft { d }),
-            Intr::ReadInt => self.ops.push(Op::ReadInt { d }),
-            Intr::ReadByte => self.ops.push(Op::ReadByte { d }),
+            Intr::InputLeft | Intr::ReadInt | Intr::ReadByte | Intr::RandWord => {
+                self.ops.push(Op::Machine {
+                    op,
+                    d: Some(d),
+                    a: None,
+                })
+            }
             Intr::ParseF64 => {
                 let (Some(r), Some(Arg::Value(n))) = (args.first(), args.get(1)) else {
                     return self.fail("a number parse without storage and a count");
@@ -1232,9 +1231,9 @@ impl Fc<'_> {
                 let Some(&[k]) = self.operands(args).as_deref() else {
                     return self.fail("a lent operand");
                 };
-                self.ops.push(Op::PeekByte { d, k });
+                let a = Some((k, self.operand_kind(args)));
+                self.ops.push(Op::Machine { op, d: Some(d), a });
             }
-            Intr::RandWord => self.ops.push(Op::RandWord { d }),
             // A value never read still holds no handle, so copying or dropping its holder is sound.
             Intr::Unset => {
                 let n = self.size(ty);
