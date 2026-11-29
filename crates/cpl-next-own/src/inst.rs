@@ -661,9 +661,16 @@ impl Walk<'_> {
         out
     }
     /// The arguments an instance's result lends, receiver first (R05.5.3).
+    /// The parameters of instance `i` its result lends, by position: a copy that captures a
+    /// local domain's bound takes those captures first, ahead of the signature's parameters.
     fn lends(&self, i: usize) -> BTreeSet<usize> {
-        match self.p.insts.get(i).map(|f| &f.key) {
-            Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => lends(self.d, *f),
+        let Some(f) = self.p.insts.get(i) else {
+            return BTreeSet::new();
+        };
+        match &f.key {
+            FuncKey::Decl(g) | FuncKey::Ctx(g, _) => (lends(self.d, *g).into_iter())
+                .map(|k| k + f.n_captures)
+                .collect(),
             _ => BTreeSet::new(),
         }
     }
