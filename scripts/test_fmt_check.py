@@ -50,6 +50,18 @@ class SnippetTest(unittest.TestCase):
         self.assertFalse(fmt_check.next_owns("spec/a.cp", "// engines: nextgen\nprint(1)\n"))
         self.assertFalse(fmt_check.next_owns("bench/a.cp", "print(1) // engines: next\n"))
 
+    def test_std_modules_share_one_cpl_next_run_per_tree(self):
+        with tempfile.TemporaryDirectory() as tree:
+            fake, count = os.path.join(tree, "cpl-next"), os.path.join(tree, "runs")
+            with open(fake, "w") as f:
+                f.write(f"#!/bin/sh\necho run >> {count}\n"
+                        "echo 'std.seq: error[E0302]: no'\necho 'std.seq_x: error[E0201]: no'\n")
+            os.chmod(fake, 0o755)
+            self.assertEqual(fmt_check.run_next(fake, tree, "std/seq.cp"), (0, b"", ["E0302"]))
+            self.assertEqual(fmt_check.run_next(fake, tree, "std/graph.cp"), (0, b"", []))
+            with open(count) as f:
+                self.assertEqual(f.read().count("run"), 1)
+
     def test_a_timeout_gets_one_more_try_alone(self):
         tries = {}
 

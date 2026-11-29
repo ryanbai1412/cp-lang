@@ -32,10 +32,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = re.compile(r"\b[ERLW]\d{4}\b")
 RUN_TIMEOUT = 20
+# One cpl-next run checks all of std (`std_diagnostics`).
+STD_TIMEOUT = 300
 
 
 def tracked(pattern_suffixes):
@@ -108,17 +111,33 @@ def next_owns(path, original):
     return path.startswith("std/") or bool(NEXT_CASE.search(original))
 
 
+_STD_LOCK = threading.Lock()
+_STD_RUNS = {}
+
+
+def std_diagnostics(cpl_next, cwd):
+    """Every std module's diagnostics in `cwd`'s own `std/`, from one cpl-next run per tree: std is
+    checked whole either way, so a run per module would repeat it for each changed file."""
+    with _STD_LOCK:
+        if (cpl_next, cwd) not in _STD_RUNS:
+            try:
+                p = subprocess.run([cpl_next, "--std-modules", "std", "--std", "std"], cwd=cwd,
+                                   capture_output=True, timeout=STD_TIMEOUT)
+                _STD_RUNS[cpl_next, cwd] = p.returncode, p.stdout.decode(errors="replace").splitlines()
+            except subprocess.TimeoutExpired:
+                _STD_RUNS[cpl_next, cwd] = None  # timeout fails: compare reports a None
+        return _STD_RUNS[cpl_next, cwd]
+
+
 def run_next(cpl_next, cwd, path, stdin=b"", check=True):
     """`run`'s answer from cpl-next, reading std from `cwd`'s own `std/`."""
     if path.startswith("std/"):
         module = "std." + path.removeprefix("std/").removesuffix(".cp").replace("/", ".")
-        argv = ["--std-modules", module, "--std", "std"]
-        try:
-            p = subprocess.run([cpl_next] + argv, cwd=cwd, capture_output=True, timeout=RUN_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            return None  # timeout fails: compare reports a None
-        out = [line for line in p.stdout.decode(errors="replace").splitlines() if line.startswith(module + ": ")]
-        return p.returncode, b"", sorted(CODE.findall("\n".join(out)))
+        got = std_diagnostics(cpl_next, cwd)
+        if got is None:
+            return None
+        out = [line for line in got[1] if line.startswith(module + ": ")]
+        return got[0], b"", sorted(CODE.findall("\n".join(out)))
     argv = [path, "--std", "std"] + ["--check"] * check
     try:
         p = subprocess.run([cpl_next] + argv, cwd=cwd, input=stdin, capture_output=True, timeout=RUN_TIMEOUT)
