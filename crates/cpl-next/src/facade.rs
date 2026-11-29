@@ -170,6 +170,11 @@ impl Program {
         self.0.cpp()
     }
 
+    /// Each heap copy the C++ makes: its line (0 in std), fn and why.
+    pub fn copies(&self) -> Vec<(u32, String, &'static str)> {
+        self.0.copies()
+    }
+
     /// Everything that decides how the program runs, as text (`Compiled::emitted`).
     pub fn emitted(&self) -> String {
         self.0.emitted()

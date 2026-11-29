@@ -1033,6 +1033,23 @@ impl Compiled {
         cpl_next_ir::verify::error_typed(&self.prog.insts, &callees, self.prog.globals.len())
     }
 
+    /// Each heap copy the C++ makes, by the line of the user's file it is read on (0 in std),
+    /// its fn and why (`cpl_next_ir::copies`).
+    pub fn copies(&self) -> Vec<(u32, String, &'static str)> {
+        (cpl_next_ir::copies::heap_copies(&self.prog, &self.opt).into_iter())
+            .map(|(i, site, why)| {
+                let f = &self.opt[i];
+                let o = f.origins.get(site as usize).copied().unwrap_or(0) as usize;
+                let line = if o == 0 {
+                    0
+                } else {
+                    self.lines.get(o - 1).copied().unwrap_or(0)
+                };
+                (line, f.name.clone(), why.why())
+            })
+            .collect()
+    }
+
     /// Runs on the engine, the one evaluator, on the calling thread.
     pub fn run(&self, input: &str) -> Outcome {
         self.run_on(self.input(input))

@@ -1,4 +1,4 @@
-//! `cpl-next FILE [--engine] [--cpp] [--check] [--json] [--trace] [--bodies]`: run FILE on
+//! `cpl-next FILE [--engine] [--cpp] [--explain-copies] [--check] [--json] [--trace] [--bodies]`: run FILE on
 //! stdin on the engine, print its C++, or only compile it; `--bodies` runs each `@fast` fn's body, not its op; `--json` prints a rejection's diagnostics as JSON lines. Exits 0 after a run, 3 after a trap, 1 when the program is rejected, 4 when
 //! it is refused.
 //!
@@ -64,6 +64,12 @@ fn real_main() {
     }
     if has("--cpp") {
         print!("{}", c.cpp());
+        return;
+    }
+    if has("--explain-copies") {
+        for (line, f, why) in c.copies() {
+            println!("[copy] {line}  {f}: {why}");
+        }
         return;
     }
     // A file with an `@interactor` runs against it, stdin its hidden test (R06.4.3).
@@ -149,9 +155,10 @@ fn dump_ir(args: &[String]) {
 const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | dump-ir --stage STAGE FILE";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 11] = [
+const FLAGS: [&str; 12] = [
     "--engine",
     "--cpp",
+    "--explain-copies",
     "--check",
     "--json",
     "--trace",
