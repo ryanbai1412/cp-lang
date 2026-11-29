@@ -4022,5 +4022,30 @@ class ZeroedBaselinesTest(unittest.TestCase):
                 self.assertEqual(dr.zeroed_baselines(root, "base"), ([], []))
 
 
+
+class LedgerChangesTest(unittest.TestCase):
+    def test_a_list_baseline_signoff_or_ratchet_change_is_ledger_and_code_is_not(self):
+        lst = next(iter(dr.LISTS))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True, text=True)
+            git("init", "-q", "-b", "main")
+            git("config", "user.email", "t@example.com")
+            git("config", "user.name", "t")
+            for f in [lst, *dr.LEDGER, "crates/x.rs"]:
+                (root / f).parent.mkdir(parents=True, exist_ok=True)
+                (root / f).write_text("a\n")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD").stdout.strip()
+            (root / "crates/x.rs").write_text("b\n")
+            git("commit", "-qam", "code")
+            self.assertEqual(dr.ledger_changes(root, base), [])
+            for f in [lst, *dr.LEDGER]:
+                (root / f).write_text("b\n")
+            git("commit", "-qam", "ledger")
+            self.assertEqual(sorted(dr.ledger_changes(root, base)), sorted([lst, *dr.LEDGER]))
+
+
 if __name__ == "__main__":
     unittest.main()

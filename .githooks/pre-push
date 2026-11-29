@@ -128,6 +128,14 @@ if git rev-parse -q --verify origin/main >/dev/null 2>&1; then
     if [ "${CPL_PREPUSH_RERUN:-}" != 1 ] &&
         was=$(python3 scripts/check_cache.py lane-pass check "$pass_dir" "$lane_base"); then
         echo "pre-push: this diff passed the gates on ${was:0:9}; main since touches none of its files, so they don't re-run"
+        # The ratchet's verdict reads more than the lane's files (main's baselines, signoffs and
+        # id sets), so a push that changes a list or baseline runs its full --check regardless.
+        ledger="$(uv run --quiet python scripts/debt-ratchet.py --ledger origin/main)" ||
+            fail "debt-ratchet --ledger failed (above)"
+        if [ -n "$ledger" ]; then
+            echo "pre-push: it changes the ratchet's ledger ($(echo "$ledger" | tr '\n' ' ')); running debt-ratchet --check"
+            uv run --quiet python scripts/debt-ratchet.py --check || fail "debt-ratchet --check failed (above); fix it before pushing"
+        fi
         exit 0
     fi
 fi

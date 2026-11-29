@@ -6934,6 +6934,19 @@ def _baseline_at(root: Path, ref: str, name: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+LEDGER = ("scripts/debt-ratchet.json", "scripts/debt-ratchet.py", "plan/signoffs.toml")
+
+
+def ledger_changes(root: Path, base: str) -> list[str]:
+    """The files `base...HEAD` changes whose content the ratchet's verdict reads beyond the
+    counted code: baselines, signoffs, every registered list, and the ratchet itself. A push
+    that changes one runs the full `--check`, ids included, even when its lane diff passed
+    before (coordinator 22:02 11-28: d6c64229e listed counter.cp without its id)."""
+    out = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"], cwd=root,
+                         capture_output=True, text=True, check=True).stdout.split()
+    return [f for f in out if f in LEDGER or f in LISTS]
+
+
 def zeroed_baselines(root: Path, base: str) -> tuple[list[str], list[str]]:
     """Counters whose baseline is above 0 at `base` and 0 in the working tree, and those of them
     with no HARD_ZERO entry: a zero without one can come back unnoticed (coordinator 21:25)."""
@@ -7364,6 +7377,9 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--frozen", metavar="BASE",
                        help="Fail on a commit since BASE that edits the frozen crates unadmitted: pre-push "
                             "runs it on a push to a PR branch, where the signoffs may change for review.")
+    group.add_argument("--ledger", metavar="BASE",
+                       help="Print the ratchet's ledger files (baselines, signoffs, lists, this script) "
+                            "that BASE...HEAD changes, one per line.")
     group.add_argument("--zero", action="store_true",
                        help="Fail while any gated counter is above 0: main's own debt, reported red.")
     parser.add_argument("--prefix", default="", metavar="PREFIX",
@@ -7388,6 +7404,10 @@ def main(argv: list[str] | None = None) -> int:
         if name == "rs_over_cap":
             return [f"{k} {v}" for k, v in rs_over_cap(args.root, max_lines).items()]
         return COUNTERS[name][1](args.root)
+
+    if args.ledger is not None:
+        print("".join(f + "\n" for f in ledger_changes(args.root, args.ledger)), end="")
+        return 0
 
     if args.zeroed is not None:
         zeroed, unheld = zeroed_baselines(args.root, args.zeroed)
