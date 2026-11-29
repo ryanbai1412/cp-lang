@@ -4,8 +4,8 @@
 //! test can with a map. A layer fn whose step is done takes these, never `&Decls` or a map of
 //! every fn.
 use crate::decls::{
-    AliasDecl, AliasId, ConstId, Decls, FnDecl, ImplDecl, Impls, LibConst, ModId, Named, Role,
-    Roles, StructDecl, Sugar, TraitDecl,
+    AliasDecl, AliasId, ConstId, Decls, FnDecl, ImplDecl, LibConst, ModId, Named, Role, Roles,
+    StructDecl, Sugar, TraitDecl,
 };
 use crate::sym::Sym;
 use cpl_next_ir::ir::{Func, FuncKey};
@@ -216,26 +216,12 @@ pub trait Items: Texts {
 }
 
 /// `signature(ItemId)`: what an item declares, never its body.
-pub trait Signatures: TypeTables + Items {
+pub trait Signatures: TypeTables + Items + RoleRows {
     /// The id of a name written `text`, if any table holds it.
     fn sym(&self, text: &str) -> Option<crate::sym::Sym>;
-    /// The names' ids, which a type written in a body is read through.
-    fn syms(&self) -> &crate::sym::Syms;
-    fn sugar(&self) -> Sugar;
-    fn roles(&self) -> &Roles;
-    /// The impl lookup over these signatures (`Impls`): the one place impl questions go.
-    fn impls(&self) -> Impls<'_>;
-    /// The trait `@literal(op)` marks: `"[]"` a list literal builds through.
-    fn literal_trait(&self, op: &str) -> Option<TraitId>;
     /// The traits that declare a method `name`, by id (`traits(name)`, indexed from the
     /// signatures).
     fn traits_with(&self, name: Sym) -> Vec<TraitId>;
-    /// The fns that `@aka` or `@was` give `name`, by id.
-    fn renamed(&self, name: &str) -> Vec<FnId>;
-    /// Which impl a type takes when several fit, lowest first (R08.1.2).
-    fn impl_rank(&self, im: &ImplDecl) -> u8;
-    /// The fn of `members` named `name`.
-    fn member_named(&self, members: &HashMap<Sym, FnId>, name: &str) -> Option<FnId>;
 }
 
 /// `names(ModId)`: what a module-level name means, keyed by the module and the interned name
@@ -469,38 +455,10 @@ impl Signatures for Decls {
     fn sym(&self, text: &str) -> Option<crate::sym::Sym> {
         self.syms.get(text)
     }
-    fn syms(&self) -> &crate::sym::Syms {
-        &self.syms
-    }
-    fn sugar(&self) -> Sugar {
-        self.sugar
-    }
-    fn roles(&self) -> &Roles {
-        &self.roles
-    }
-    fn literal_trait(&self, op: &str) -> Option<TraitId> {
-        Decls::literal_trait(self, op)
-    }
-    fn impls(&self) -> Impls<'_> {
-        Impls::of(self)
-    }
     fn traits_with(&self, name: Sym) -> Vec<TraitId> {
         (0..self.traits.len())
             .map(TraitId)
             .filter(|tr| self.traits[tr.0].methods.contains_key(&name))
-            .collect()
-    }
-    fn impl_rank(&self, im: &ImplDecl) -> u8 {
-        Decls::impl_rank(self, im)
-    }
-    fn member_named(&self, members: &HashMap<Sym, FnId>, name: &str) -> Option<FnId> {
-        Decls::member(self, members, name)
-    }
-    fn renamed(&self, name: &str) -> Vec<FnId> {
-        let named = |f: &FnDecl| f.aka.iter().chain(&f.was).any(|n| n == name);
-        (0..self.fns.len())
-            .map(FnId)
-            .filter(|f| named(&self.fns[f.0]))
             .collect()
     }
 }
@@ -810,7 +768,12 @@ impl Methods for Decls {
         Signatures::traits_with(self, name)
     }
     fn renamed_from(&self, name: Sym) -> Vec<FnId> {
-        Signatures::renamed(self, self.syms.text(name))
+        let name = self.syms.text(name);
+        let named = |f: &FnDecl| f.aka.iter().chain(&f.was).any(|n| n == name);
+        (0..self.fns.len())
+            .map(FnId)
+            .filter(|f| named(&self.fns[f.0]))
+            .collect()
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
         self.trait_fns(tr)

@@ -1,6 +1,6 @@
 //! Collecting declarations: std's once, and each program's as a layer over them.
 use super::forms::{Form, ImplForm, Reader, TyForm, UseForm};
-use super::impls::supertraits_unmet;
+use super::impls::{supertraits_unmet, Impls};
 use super::inherent::inherent_impl;
 use super::trait_impl::Asks;
 use super::*;
@@ -777,8 +777,9 @@ fn layer(
     domain_params(&mut d, fns_from, &bodies);
     super::value_params::infer_values(&mut d.fns, &d.structs, &d.impls, fns_from);
     fresh_results(&mut d);
+    let lookup = Impls::of(&d);
     let unmet: Vec<_> = (d.impls.iter().skip(impls_from))
-        .flat_map(|im| supertraits_unmet(&d, im))
+        .flat_map(|im| supertraits_unmet(&lookup, im))
         .collect();
     d.misdeclared.extend(unmet);
     // A program's lookups go through only the impls it sees.

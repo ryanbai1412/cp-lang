@@ -817,10 +817,10 @@ impl<'s> Type<'s> {
     /// Whether it implements the trait the program's scope names `name`, as the checker's
     /// impl lookup answers (the Signatures view).
     pub fn implements(&self, name: &str) -> bool {
-        use cpl_next_decls::views::{Names, Signatures};
+        use cpl_next_decls::views::Names;
         let d = &self.front.d;
         match d.syms.get(name).and_then(|s| Names::named(d, d.program, s)) {
-            Some(decls::Named::Trait(tr)) => d.impls().has_impl(self.shown(), tr),
+            Some(decls::Named::Trait(tr)) => decls::Impls::of(d).has_impl(self.shown(), tr),
             _ => false,
         }
     }
@@ -828,7 +828,7 @@ impl<'s> Type<'s> {
     /// What a `.` after a value of this type can name: its fields, its own fns, and the fns of
     /// each impl the checker's lookup finds for it, by name.
     pub fn members(&self) -> Vec<(String, Item)> {
-        use cpl_next_decls::views::{Items, Signatures};
+        use cpl_next_decls::views::Items;
         let (f, ty) = (self.front, self.shown());
         let mut out = Vec::new();
         let fn_item = |id| item_of(f, &Items::f(&f.d, id).span, true);
@@ -846,8 +846,8 @@ impl<'s> Type<'s> {
         for i in 0..f.d.impls.len() {
             let im = Items::imp(&f.d, i);
             if !im.replaced
-                && f.d.impls().impl_args(im, ty).is_some()
-                && f.d.impls().has_impl(ty, im.trait_.tr)
+                && decls::Impls::of(&f.d).impl_args(im, ty).is_some()
+                && decls::Impls::of(&f.d).has_impl(ty, im.trait_.tr)
             {
                 out.extend(
                     im.methods

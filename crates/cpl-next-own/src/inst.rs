@@ -7,7 +7,7 @@ use crate::escape::escape;
 use crate::lends;
 use crate::{overlap, Fx, Pl, Root, Step};
 use cpl_diag::codes;
-use cpl_next_decls::decls::{Owner, SelfMode};
+use cpl_next_decls::decls::{Owner, Role, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
@@ -205,7 +205,7 @@ impl Walk<'_> {
     }
     /// A generator value holds what it walks, as a view does (R07.6.2).
     fn walks(&self, t: &CTy) -> bool {
-        matches!(t, CTy::Struct(s, ..) if Some(*s) == self.d.roles().recipe)
+        matches!(t, CTy::Struct(s, ..) if Some(*s) == self.d.role_struct(Role::Recipe))
     }
     fn temp(&self, r: Root) -> bool {
         let name = match r {
@@ -1505,11 +1505,11 @@ fn fresh(
 fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
     // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
     // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
-    let list = d.literal_trait("[]");
+    let list = d.sym("[]").and_then(|op| d.literal_trait(op));
     let literals = (p.insts.iter().enumerate())
         .filter(|(_, f)| match &f.key {
             FuncKey::Decl(f) | FuncKey::Ctx(f, _) => {
-                d.sugar().str_literal == Some(*f)
+                d.role_fn(Role::StrLiteral) == Some(*f)
                     || matches!(d.f(*f).owner, Some(Owner::Impl(k)) if Some(d.imp(k).trait_.tr) == list)
             }
             _ => false,
