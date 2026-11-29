@@ -819,6 +819,26 @@ impl Reader<'_> {
         (form, unknown)
     }
 
+    /// The structs `it`'s fn bodies declare, each scoped to its block (decision 136), and their
+    /// decorators no attribute names.
+    pub fn locals(&mut self, it: &ast::Item) -> (Vec<(Span, Form)>, Vec<ast::Decorator>) {
+        let top = it.decl().map(|d| d.syntax().clone());
+        let (mut forms, mut unknown) = (Vec::new(), Vec::new());
+        for sd in (it.syntax().descendants())
+            .filter(|n| Some(n) != top.as_ref())
+            .filter_map(ast::StructDecl::cast)
+        {
+            if names_its_block(it, &sd) {
+                continue;
+            }
+            let (attrs, other) = self.attrs(sd.decorators());
+            let (f, u) = self.struct_(&sd, attrs);
+            unknown.extend(other.into_iter().chain(u));
+            forms.push((sd.syntax().span(), Form::Struct(f)));
+        }
+        (forms, unknown)
+    }
+
     /// The item's form, and its decorators no attribute names, for the item to report.
     pub fn item(&mut self, it: &ast::Item) -> (Form, Vec<ast::Decorator>) {
         use ast::Decl as D;
@@ -939,4 +959,42 @@ pub(super) fn fresh_binders(ret: Option<&TyForm>) -> Vec<(usize, String)> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// `sd`'s types name what only its fn has: a value (`0..n`), a generic, or a type its body
+/// declares (decision 136). Such a struct waits on the block's scope, which the checker refuses.
+fn names_its_block(it: &ast::Item, sd: &ast::StructDecl) -> bool {
+    use cpl_next_syntax::tree::SyntaxNode;
+    let name = |n: &SyntaxNode| -> Option<String> {
+        macro_rules! of {
+            ($($t:ident),*) => {$(
+                if let Some(x) = ast::$t::cast(n.clone()) {
+                    return x.name().map(|t| t.text().to_string());
+                }
+            )*};
+        }
+        of!(
+            GenericParam,
+            DomainDecl,
+            TypeAlias,
+            StructDecl,
+            EnumDecl,
+            ConstDecl,
+            DomainBinder
+        );
+        None
+    };
+    let inside = |n: &SyntaxNode| n.ancestors().any(|a| &a == sd.syntax()) || n == sd.syntax();
+    let declared: Vec<String> = (it.syntax().descendants())
+        .filter(|n| !inside(n))
+        .filter_map(|n| name(&n))
+        .collect();
+    (sd.syntax().descendants())
+        .filter_map(ast::Type::cast)
+        .flat_map(|t| t.syntax().tokens().collect::<Vec<_>>())
+        .filter(|t| t.kind() == cpl_next_syntax::TokenKind::Ident)
+        .any(|t| {
+            t.text().starts_with(|c: char| c.is_lowercase())
+                || declared.iter().any(|d| d == t.text())
+        })
 }

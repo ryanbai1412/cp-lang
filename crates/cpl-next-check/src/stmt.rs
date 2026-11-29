@@ -385,6 +385,17 @@ impl<'a> Cx<'a> {
                 return;
             }
         }
+        // `struct P(..)` in a body names its struct for the rest of the block.
+        if let (next::Decl::Struct(sd), Some(n)) = (d, &name) {
+            let id = self.names.local_struct(&self.b.item, span.start);
+            if let (Some(id), None) = (id, sd.generics()) {
+                let sym = self.b.syms.intern(self.syms, n);
+                self.b
+                    .types
+                    .insert(sym, Ty::Struct(id, Vec::new(), Vec::new()));
+                return;
+            }
+        }
         if let Some(n) = &name {
             self.b.refused_names.insert(n.clone());
             if self.b.decl.is_some() {

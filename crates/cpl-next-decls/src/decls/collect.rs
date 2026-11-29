@@ -277,14 +277,26 @@ fn layer(
     }
     // Each module's items as their forms, read once (only this layer's modules are read).
     let mut unknown_marks = Vec::new();
+    // A struct a fn body declares is read with the module's, under a name no path can write,
+    // so its derives and fields are made like a top-level struct's; its block alone names it.
+    let mut local_names: HashMap<Sym, (Sym, Span)> = HashMap::new();
     let read: Vec<Vec<(ItemId, Form)>> = (mods.iter().enumerate())
         .map(|(mi, m)| match building[mi] {
             true => {
-                let (forms, unknown) = match std {
+                let (mut forms, unknown, locals) = match std {
                     Some(s) => s.reads[mi].joined(&mut d.syms),
                     None => read_forms(&mut d.syms, m),
                 };
                 unknown_marks.extend(unknown.into_iter().map(|u| (ModId(mi), u)));
+                for (item, mut f) in locals {
+                    if let Form::Struct(sd) = &mut f {
+                        let key = format!("{}@{item:?}@{}", d.syms.text(sd.name), sd.span.start);
+                        let key = d.syms.intern(&key);
+                        local_names.insert(key, (sd.name, sd.span));
+                        sd.name = key;
+                    }
+                    forms.push((item, f));
+                }
                 forms
             }
             // A std component sees every std module's forms, for the facts std makes whole
@@ -598,6 +610,10 @@ fn layer(
             match f {
                 Form::Struct(sd) => {
                     let id = super::names::name_struct(&mut d, &mut own[mi], mid, item, sd);
+                    if let Some(&(name, at)) = local_names.get(&sd.name) {
+                        d.structs[id].name = d.text(name).to_string();
+                        Arc::make_mut(&mut d.local_structs).insert((item.clone(), at.start), id);
+                    }
                     pending.push((mid, item.clone(), f, Some(Named::Struct(id))));
                 }
                 Form::Trait(t) => {
@@ -875,7 +891,14 @@ fn layer(
             }
             match (s, id) {
                 (Form::Struct(sd), Some(Named::Struct(id))) => {
-                    super::structs::struct_body(&mut d, mid, &item, id, sd)
+                    let before = d.errors.len();
+                    super::structs::struct_body(&mut d, mid, &item, id, sd);
+                    // A body's struct whose fields name what only its block has (a domain it
+                    // declares, its fn's parameters) waits on the block: the checker refuses it.
+                    if local_names.contains_key(&sd.name) && d.errors.len() > before {
+                        d.errors.truncate(before);
+                        Arc::make_mut(&mut d.local_structs).retain(|_, s| *s != id);
+                    }
                 }
                 (Form::Trait(t), Some(Named::Trait(id))) => {
                     super::structs::trait_body(&mut d, mid, &item, id, t)
@@ -1576,6 +1599,7 @@ pub(super) fn impl_names(
 pub(crate) type ReadForms = (
     Vec<(ItemId, Form)>,
     Vec<(ItemId, cpl_next_syntax::ast::Decorator)>,
+    Vec<(ItemId, Form)>,
 );
 
 /// Each item of `m` as its form, read once; and the decorators on them no attribute names, each
@@ -1585,13 +1609,15 @@ fn read_forms(syms: &mut crate::sym::Syms, m: &crate::modules::Module) -> ReadFo
         syms,
         unread: Vec::new(),
     };
-    let (mut forms, mut unknown) = (Vec::new(), Vec::new());
+    let (mut forms, mut unknown, mut locals) = (Vec::new(), Vec::new(), Vec::new());
     for it in m.items.iter() {
         let (form, other) = reader.item(&it.item);
-        unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
+        let (local, local_other) = reader.locals(&it.item);
+        unknown.extend((other.into_iter().chain(local_other)).map(|x| (it.id.clone(), x)));
+        locals.extend(local.into_iter().map(|(_, f)| (it.id.clone(), f)));
         forms.push((it.id.clone(), form));
     }
-    (forms, unknown)
+    (forms, unknown, locals)
 }
 
 /// What a top-level `let` binds, when it binds one name: what `top_values` holds.

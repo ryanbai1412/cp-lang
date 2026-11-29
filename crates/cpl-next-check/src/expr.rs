@@ -1328,6 +1328,12 @@ impl Cx<'_> {
         self.names.fn_named(m, self.syms.get(n)?)
     }
     pub(super) fn struct_named(&self, m: ModId, n: &str) -> Option<StructId> {
+        // A struct the body declares hides the module's of its name (decision 136).
+        if let (true, Some(Ty::Struct(d, ..))) =
+            (m == self.b.module, self.b.made_type(self.syms, n))
+        {
+            return Some(d);
+        }
         self.names.struct_named(m, self.syms.get(n)?)
     }
     pub(super) fn is_ambiguous(&self, m: ModId, n: &str) -> bool {

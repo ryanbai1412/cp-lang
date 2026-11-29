@@ -707,6 +707,9 @@ pub struct Decls {
     pub fresh_slots: Vec<(FnId, Vec<usize>)>,
     /// The fns whose result leaves a struct's parameter as `_`, `-> Rooted<V, _, _>` (R02.9.3).
     pub ret_holes: Vec<FnId>,
+    /// The structs fn bodies declare, by the item whose body it is and the declaration's span:
+    /// each is in scope in its block alone (decision 136). The span is the declaration's start.
+    pub local_structs: Arc<HashMap<(ItemId, u32), StructId>>,
     /// What the program's top level binds under one name, in order: `TopValueId` indexes it.
     pub top_values: Arc<Vec<TopValue>>,
     /// Core's `@operator("+")` traits by the operator they give: `a + b` on a type that is not
