@@ -178,6 +178,53 @@ class CheckCacheTest(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("merge conflict markers", r.stderr)
 
+    def test_pre_push_commits_stale_generated_files_and_pushes_them(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        env = hermetic_env()
+        with tempfile.TemporaryDirectory() as tmp:
+            remote, work = os.path.join(tmp, "remote.git"), os.path.join(tmp, "work")
+            subprocess.run(["git", "init", "-q", "--bare", "-b", "main", remote], check=True, env=env)
+            subprocess.run(["git", "clone", "-q", remote, work], check=True, env=env, capture_output=True)
+
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=work, check=True, env=env,
+                                      capture_output=True, text=True).stdout.strip()
+
+            def put(rel, text):
+                os.makedirs(os.path.dirname(os.path.join(work, rel)) or work, exist_ok=True)
+                with open(os.path.join(work, rel), "w", encoding="utf-8") as f:
+                    f.write(text)
+
+            git("config", "user.email", "t@example.com"), git("config", "user.name", "t")
+            git("checkout", "-q", "-b", "main")
+            os.makedirs(os.path.join(work, ".githooks"))
+            shutil.copy(os.path.join(root, ".githooks", "pre-push"), os.path.join(work, ".githooks", "pre-push"))
+            put("scripts/gen.py", "import sys\nif '--commit-tier' in sys.argv:\n"
+                "    open('gen.txt', 'w').write('fresh\\n')\n    open('new.txt', 'w').write('made\\n')\n")
+            shutil.copy(os.path.join(root, "scripts", "check_cache.py"), os.path.join(work, "scripts", "check_cache.py"))
+            put("gen.txt", "stale\n"), put("a.txt", "a\n")
+            git("add", "-A"), git("commit", "-qm", "root", "-m", "Domain: infra\nLane: G")
+            git("push", "-q", "origin", "main")
+            put("a.txt", "b\n"), git("commit", "-qam", "lane change", "-m", "Domain: infra\nLane: G")
+            mine = git("rev-parse", "HEAD")
+            git("config", "core.hooksPath", ".githooks")
+            r = subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=work, env=env,
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("regenerated gen.txt new.txt into", r.stderr)
+            tip = git("rev-parse", "origin/main")
+            self.assertEqual(tip, git("rev-parse", "HEAD"))
+            self.assertEqual(git("rev-parse", "HEAD~"), mine)
+            self.assertEqual(git("show", "HEAD:gen.txt"), "fresh")
+            self.assertEqual(git("show", "HEAD:new.txt"), "made")
+            self.assertIn("Lane: G", git("log", "-1", "--format=%B"))
+            # a fresh tree pushes with no regeneration commit
+            put("a.txt", "c\n"), git("commit", "-qam", "lane change 2", "-m", "Domain: infra\nLane: G")
+            r = subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=work, env=env,
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(git("log", "-1", "--format=%s", "origin/main"), "lane change 2")
+
     def test_post_commit_hook_runs_the_wasm_warm_build_without_the_hooks_git_vars(self):
         # Inherited GIT_INDEX_FILE made wasm-warm's `git worktree add` of the parent rewrite the committer's index.
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

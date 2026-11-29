@@ -14,8 +14,9 @@ fail() { echo "pre-push: $*" >&2; exit 1; }
 to_main=0
 to_lane=0
 lane_tip=
-while read -r _ _ remote_ref remote_sha; do
-    [ "$remote_ref" = refs/heads/main ] && to_main=1
+main_sha=
+while read -r _ local_sha remote_ref remote_sha; do
+    [ "$remote_ref" = refs/heads/main ] && to_main=1 && main_sha=$local_sha
     [ "$remote_ref" = refs/heads/lane-j-check ] && to_lane=1 && lane_tip=$remote_sha
 done
 
@@ -88,6 +89,28 @@ if [ "$to_lane" = 1 ] && [ -f scripts/debt-ratchet.py ] && command -v uv >/dev/n
 fi
 
 [ "$to_main" = 1 ] || exit 0
+
+# A rebase skips pre-commit, so the generated files it carries (END-STATE.md, STATUS.md, the
+# stdlib skill, gen.toml's pre-commit tier) can be stale. Regenerate them (about 2 s), commit
+# them on top with HEAD's Lane:/Domain:, and push that instead of refusing (coordinator 20:04
+# 11-28). Git still reports this push as failed, since the nested one replaced it.
+if [ "${CPL_PREPUSH_NESTED:-}" != 1 ] && [ "$main_sha" = "$(git rev-parse HEAD)" ] && [ -f scripts/gen.py ] &&
+    command -v uv >/dev/null 2>&1 && git diff --quiet && git diff --cached --quiet; then
+    untracked=$(git ls-files --others --exclude-standard)
+    # A failing writer (the traits gate lacking cases) still lets the others' output through.
+    uv run --quiet python scripts/gen.py --commit-tier >/dev/null 2>&1 ||
+        echo "pre-push: some generated files didn't regenerate; run: uv run python scripts/gen.py --check" >&2
+    made=$(comm -13 <(echo "$untracked" | sort) <(git ls-files --others --exclude-standard | sort))
+    git add -u
+    [ -z "$made" ] || echo "$made" | git add --pathspec-from-file=-
+    if ! git diff --cached --quiet; then
+        git commit -q --no-verify -m "plan: regenerate generated files" \
+            -m "$(git log -1 --format='%(trailers:key=Domain)%(trailers:key=Lane)')"
+        echo "pre-push: regenerated $(git diff --name-only HEAD~ | tr '\n' ' ')into $(git rev-parse --short HEAD); pushing that" >&2
+        CPL_PREPUSH_NESTED=1 git push "$1" HEAD:main || fail "the push with the regenerated files failed (above)"
+        fail "pushed $(git rev-parse --short HEAD) with the regenerated files in place of this push; nothing is left to push"
+    fi
+fi
 
 # The heavy gates below pass once per lane diff: after a rebase onto a newer main whose commits
 # touch none of the lane's files, the same diff's pass stands and they don't re-run (coordinator
