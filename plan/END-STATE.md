@@ -19,18 +19,18 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 1 | Spec conformance | unmeasured | `next_not_passing` 2,271 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
+| 1 | Spec conformance | unmeasured | `next_not_passing` 1,639 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
 | 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 22 → 0 |
-| 5 | Checker totality | measured | `silent_unknowns` 16,024 → 0, `ir_reinfer` 12 → 0, `next_lowered` 2 → 0 |
+| 5 | Checker totality | measured | `silent_unknowns` 16,024 → 0, `ir_reinfer` 12 → 0, `next_lowered` 0 → 0 |
 | 6 | Ownership soundness | unmeasured | no number yet for: ownership cases wrong in either direction, written and generated |
 
 ## B. Every way of running a program agrees
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 7 | Engine agreement | unmeasured | `next_wrong` 1,454 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
+| 7 | Engine agreement | unmeasured | `next_wrong` 1,163 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
 | 8 | Sanitized C++ | unmeasured | no number yet for: accepted cases whose C++ is not sanitizer-clean and warning-free on GCC and Clang |
 | 9 | IR stage contracts | unmeasured | no number yet for: cases a stage verifier rejects |
 | 10 | Traps | unmeasured | no number yet for: trap code by operation cells that differ between engines |
@@ -69,7 +69,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 26 | Facade queries agree | measured | `facade_disagreements` 3,156 → 0 |
+| 26 | Facade queries agree | measured | `facade_disagreements` 3,112 → 0 |
 
 ## New-pipeline debt left
 
@@ -81,51 +81,45 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | Counter | Now |
 |---|---|
 | `next_asks_refused` | 7 |
-| `next_check_relay_sites` | 39 |
+| `next_check_relay_sites` | 28 |
 | `next_check_set_facts` | 11 |
-| `next_check_whole_entries` | 2 |
+| `next_check_whole_entries` | 1 |
 | `next_const_evaluators` | 3 |
 | `next_core_checks` | 15 |
-| `next_core_privilege` | 1 |
 | `next_core_standin_lines` | 43 |
 | `next_cpp_runtime_lines` | 13 |
-| `next_debug_text_logic` | 5 |
-| `next_error_typed` | 34 |
-| `next_facade_split` | 35 |
+| `next_debug_text_logic` | 4 |
+| `next_error_typed` | 5 |
+| `next_facade_split` | 34 |
 | `next_global_numberings` | 20 |
-| `next_handoff_side_fields` | 11 |
+| `next_handoff_side_fields` | 10 |
 | `next_harness_refusals` | 4 |
 | `next_hidden_const_evaluators` | 2 |
-| `next_host_stack_grow` | 2 |
 | `next_impl_solvers` | 1 |
 | `next_iteration_caps` | 1 |
-| `next_late_rejects` | 90 |
-| `next_library_gates` | 23 |
+| `next_late_rejects` | 50 |
+| `next_library_gates` | 22 |
 | `next_link_checker_reads` | 11 |
-| `next_lowered` | 2 |
-| `next_masked` | 129 |
-| `next_name_compares` | 26 |
-| `next_not_passing` | 2,271 |
+| `next_masked` | 57 |
+| `next_name_compares` | 23 |
+| `next_not_passing` | 1,639 |
 | `next_old_parser_accepts` | 1 |
-| `next_old_syntax_analyses` | 88 |
-| `next_refusal_kinds` | 60 |
-| `next_refused` | 687 |
-| `next_run_api_unbuilt` | 74 |
+| `next_refusal_kinds` | 59 |
+| `next_refused` | 420 |
+| `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
 | `next_split` | 2 |
-| `next_std_eager_errors` | 595 |
-| `next_std_names` | 11 |
-| `next_std_quiet_errors` | 131 |
+| `next_std_eager_errors` | 558 |
+| `next_std_quiet_errors` | 122 |
 | `next_std_unchecked` | 22 |
-| `next_string_keyed_maps` | 79 |
-| `next_syntax_old_refs` | 817 |
+| `next_string_keyed_maps` | 78 |
 | `next_unbuilt_refusals` | 88 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
-| `next_whole_program_inputs` | 185 |
-| `next_wrong` | 1,454 |
-| `next_wrong_accepts` | 20 |
+| `next_whole_program_inputs` | 129 |
+| `next_wrong` | 1,163 |
+| `next_wrong_accepts` | 1 |
 | `next_wrong_outputs` | 35 |
 
 ## What each suite must be
