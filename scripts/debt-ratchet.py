@@ -5845,6 +5845,7 @@ def opt_without_uses(root: Path) -> list[str]:
 # goes away. A new list without a row here fails `unregistered_lists`.
 LISTS: dict[str, tuple[str | None, str, str]] = {
     "corpus/gold/GOLD.txt": (None, "idioms", "data: the gold set"),
+    "plan/signoffs-grandfathered.txt": ("signoffs_awaiting_tag", "infra", "data: signoff rows from before HMAC tags; only shrinks"),
     "corpus/newcomer/acceptance.txt": (None, "idioms", "data: newcomer acceptance expectations"),
     "corpus/sets/ecnerwala.txt": (None, "idioms", "data: a corpus set"),
     "corpus/sets/sketches.txt": (None, "idioms", "data: a corpus set"),

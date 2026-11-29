@@ -3885,5 +3885,7 @@
   ],
   "next_misplaced_cases": 0,
   "next_oracle_model_lines": 270,
-  "next_per_instance_checks": 1
+  "next_per_instance_checks": 1,
+  "signoffs_untagged": 0,
+  "signoffs_awaiting_tag": 20
 }
