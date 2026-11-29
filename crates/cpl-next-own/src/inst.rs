@@ -1942,14 +1942,15 @@ pub struct Bound {
 
 /// Ownership after link (contract 4): checks the instances link made, reporting what
 /// [`crate::before`] found on the generic fns too, then settles their passed places.
-pub fn after(d: &dyn Signatures, p: &mut Program, before: crate::Before) -> Owned {
+pub fn after(d: &dyn Signatures, p: &mut Program, generic: &HashMap<FuncKey, Func<Ty>>) -> Owned {
     use cpl_next_ir::verify::{all, callees, instances, Stage};
     // A program link rejected can be partial (it stops at an instantiation that does not
     // end), so ownership has nothing sound to walk; link's error is the answer.
     let linked = p.errors.is_empty();
+    let as_written = crate::as_written(d, generic);
     if !linked {
         return Owned {
-            errors: before.cache,
+            errors: as_written,
             ..Owned::default()
         };
     }
@@ -1958,7 +1959,7 @@ pub fn after(d: &dyn Signatures, p: &mut Program, before: crate::Before) -> Owne
         .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
     let rows = p.global_rows.clone();
     let mut owned = run(d, p, &rows);
-    owned.errors.extend(before.cache);
+    owned.errors.extend(as_written);
     if p.errors.is_empty() {
         owned.errors.extend(escape(d, p));
     }

@@ -317,12 +317,6 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
 
 pub use inst::{after, Bound, Owned};
 
-/// What ownership found before link that its check after link reports: the `@cache` rule's
-/// and the lender rule's findings on the bodies as written.
-pub struct Before {
-    pub(crate) cache: Vec<cpl_next_ir::msg::Msg>,
-}
-
 /// Ownership before link (contract 4): marks what the generic fns lend (`lent`), since link
 /// keys an instance by those marks, and checks the `@cache` rule and that every path through a
 /// lender lends (R05.6.3) on the bodies as written.
@@ -331,20 +325,27 @@ pub fn before(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [GlobalDecl<Ty>],
-) -> Before {
+) {
     let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
     let mut tys: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     lent::mark(d, funcs, &mut tys, &mutable);
     for (g, t) in globals.iter_mut().zip(tys) {
         g.ty = t;
     }
-    let mut cache = inst::cache_calls(d, funcs);
+}
+
+/// The `@cache` rule's and the lender rule's findings (R05.6.3) on the bodies as written.
+pub(crate) fn as_written(
+    d: &dyn Signatures,
+    funcs: &HashMap<FuncKey, Func<Ty>>,
+) -> Vec<cpl_next_ir::msg::Msg> {
+    let mut found = inst::cache_calls(d, funcs);
     // A trait's required method has no body to check; each impl's has its own.
     let bodied = |f: &&Func<Ty>| !f.key.decl().is_some_and(|g| d.f(g).bodiless());
     let mut fs: Vec<_> = funcs.values().filter(bodied).collect();
     fs.sort_by_key(|f| (f.line, &f.shown));
-    cache.extend(escape::lenders_lend(fs));
-    Before { cache }
+    found.extend(escape::lenders_lend(fs));
+    found
 }
 
 /// The parameters a call to `f` lends to its result, receiver first, from its signature: the

@@ -434,7 +434,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::O
     }
     let g = &mut f.g;
     let d = &*f.d;
-    let before = own::before(d, &mut g.funcs, &mut g.globals);
+    own::before(d, &mut g.funcs, &mut g.globals);
     let fns = &g.funcs;
     let v = inst::Inputs {
         items: d,
@@ -459,7 +459,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::O
     if !quiet.is_empty() {
         return Some((prog, quiet, own::Owned::default()));
     }
-    let mut owned = own::after(d, &mut prog, before);
+    let mut owned = own::after(d, &mut prog, fns);
     let diags = staged(
         Stage::Own,
         &std::mem::take(&mut owned.errors),
