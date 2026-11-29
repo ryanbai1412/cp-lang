@@ -28,8 +28,9 @@ pub(crate) fn program_fns(
 /// picked for its type writes for it (`Program::shown`); a type with none shows nothing.
 pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items, checked: &dyn Checked) {
     let mine = program_fns(names, items, &p.insts);
+    let rows = p.global_rows.clone();
     let shows = Shows {
-        checked,
+        rows: &rows,
         mine: &mine,
         index: &p.index,
         shown: &p.shown,
@@ -45,13 +46,9 @@ pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items, checked
 
 /// The instances each instance's events call, which `add_events` places after ownership: link
 /// hands them the domain sizes they need with the rest (`thread_values`).
-pub(crate) fn shown_by(
-    p: &Program,
-    mine: &HashSet<cpl_next_ir::ty::FnId>,
-    checked: &dyn Checked,
-) -> Vec<BTreeSet<usize>> {
+pub(crate) fn shown_by(p: &Program, mine: &HashSet<cpl_next_ir::ty::FnId>) -> Vec<BTreeSet<usize>> {
     let shows = Shows {
-        checked,
+        rows: &p.global_rows,
         mine,
         index: &p.index,
         shown: &p.shown,
@@ -129,7 +126,8 @@ fn point(kind: EventKind, func: u32, site: Site, vals: Vec<Expr<CTy>>) -> Stmt<C
 }
 
 struct Shows<'a> {
-    checked: &'a dyn Checked,
+    /// Each global's name and top-levelness (`Program::global_rows`).
+    rows: &'a [cpl_next_ir::whole::Global],
     /// The user's fns (`program_fns`).
     mine: &'a HashSet<cpl_next_ir::ty::FnId>,
     index: &'a HashMap<InstKey, usize>,
@@ -195,7 +193,7 @@ impl Placer<'_> {
                     out.push(Stmt::Return(None));
                 }
                 Stmt::Assign(Place::Global(g), e) => {
-                    let global = self.shows.checked.global(cpl_next_ir::whole::GlobalId(g));
+                    let global = self.shows.rows.get(g);
                     let (ty, site) = (e.ty.clone(), e.site);
                     out.push(Stmt::Assign(Place::Global(g), e));
                     let mine = site != 0

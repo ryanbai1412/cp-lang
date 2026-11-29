@@ -440,10 +440,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     let d = &*f.d;
     let before = own::before(d, &mut g.funcs, &mut g.globals, &names, &g.whole.items);
     let (fns, tys) = (&g.funcs, &g.globals[..]);
-    let checked = Answers {
-        whole: &g.whole,
-        globals: tys,
-    };
+    let checked = Answers { whole: &g.whole };
     let v = inst::Inputs {
         items: d,
         names: d,
@@ -451,6 +448,8 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         fns,
         sums: &g.adds,
         checked: &checked,
+        global_tys: tys,
+        global_rows: &g.whole.globals,
         rows: &f.t.dom_rows,
     };
     let mut prog = inst::link(v, &roots(fns, tys.len()), events);
@@ -621,10 +620,7 @@ pub(crate) fn compile(
         return Err(link(&prog.errors));
     }
     if events {
-        let answers = cpl_next_decls::views::Answers {
-            whole: &f.g.whole,
-            globals: &f.g.globals,
-        };
+        let answers = cpl_next_decls::views::Answers { whole: &f.g.whole };
         inst::add_events(&mut prog, &*f.d, &*f.d, &answers);
         if !prog.errors.is_empty() {
             return Err(link(&prog.errors));

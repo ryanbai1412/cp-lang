@@ -110,6 +110,8 @@ pub struct Program {
     pub shown: HashMap<CTy, InstKey>,
     pub main: usize,
     pub globals: Vec<CTy>,
+    /// Each global's name and whether it is a top-level binding of the file, as lowered.
+    pub global_rows: Vec<crate::whole::Global>,
     pub structs: HashMap<CTy, Vec<CTy>>,
     /// An enum's payload struct per variant: its value is one of them, with a tag saying which.
     pub sums: HashMap<CTy, Vec<CTy>>,

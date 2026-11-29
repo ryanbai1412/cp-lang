@@ -9,7 +9,7 @@ use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_next_ir::whole::{DomValue, GlobalId};
+use cpl_next_ir::whole::{DomValue, Global, GlobalId};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
@@ -32,6 +32,7 @@ struct Link<'a> {
     /// Decls' one impl choice, each linked type asked as the checker's type it is (R08.1.2).
     choice: Choice<'a>,
     c: &'a dyn Checked,
+    global_rows: &'a [Global],
     generic: &'a dyn Generics,
     adds: &'a dyn Summaries,
     keys: Vec<InstKey>,
@@ -186,6 +187,10 @@ pub struct Inputs<'a> {
     pub fns: &'a dyn Generics,
     pub sums: &'a dyn Summaries,
     pub checked: &'a dyn Checked,
+    /// The globals' lowered types, by `GlobalId`, lent where ownership's before-pass marked them.
+    pub global_tys: &'a [Ty],
+    /// Each global's lowered name and top-levelness, by `GlobalId`.
+    pub global_rows: &'a [Global],
     /// The `Domain` and `Ordered` rows of each domain the check declared.
     pub rows: &'a [cpl_next_decls::decls::ImplDecl],
 }
@@ -208,6 +213,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             rows: v.rows,
         }),
         c,
+        global_rows: v.global_rows,
         generic,
         adds: v.sums,
         keys: Vec::new(),
@@ -238,7 +244,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         targ_deps: &[],
     };
     l.globals = (roots.globals.iter())
-        .map(|g| l.ty(c.global_ty(*g), &none).unlent().clone())
+        .map(|g| l.ty(&v.global_tys[g.0], &none).unlent().clone())
         .collect();
     let main = l.intern(InstKey {
         func: FuncKey::Main,
@@ -381,6 +387,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         shown: l.shown,
         main,
         globals,
+        global_rows: v.global_rows.to_vec(),
         structs: l.structs,
         sums: l.sums,
         shares: HashMap::new(),
@@ -420,7 +427,7 @@ impl Link<'_> {
             }
         }
         let top =
-            |g: usize| (self.c.global(GlobalId(g))).is_some_and(|x| x.top && !x.name.contains('$'));
+            |g: usize| (self.global_rows.get(g)).is_some_and(|x| x.top && !x.name.contains('$'));
         let tops = (self.globals.iter().enumerate()).filter(|(g, _)| top(*g));
         tys.extend(tops.map(|(_, t)| t.clone()));
         cpl_next_ir::order::sort_in(&mut tys, self.d);
@@ -1342,7 +1349,8 @@ fn thread_values(
     events: Option<&std::collections::HashSet<cpl_next_ir::ty::FnId>>,
 ) {
     let n = p.insts.len();
-    let own = |key: &FuncKey, v: DomValue| own_place(c, key, v);
+    let rows = p.global_rows.clone();
+    let own = |key: &FuncKey, v: DomValue| own_place(c, &rows, key, v);
     fn uses(
         b: &[Stmt<CTy>],
         doms: &mut BTreeSet<DomValue>,
@@ -1440,7 +1448,7 @@ fn thread_values(
         bad = bad.or(b.then_some(i));
     }
     if let Some(mine) = events {
-        let shown = events::shown_by(p, mine, c);
+        let shown = events::shown_by(p, mine);
         calls
             .iter_mut()
             .zip(shown)
@@ -1514,7 +1522,7 @@ fn thread_values(
 }
 
 /// Where instance `key` can read a domain's value without being handed it.
-fn own_place(c: &dyn Checked, key: &FuncKey, v: DomValue) -> Option<Place> {
+fn own_place(c: &dyn Checked, rows: &[Global], key: &FuncKey, v: DomValue) -> Option<Place> {
     use cpl_next_ir::whole::VarRef;
     let (DomValue::Len(d) | DomValue::Lo(d)) = &v;
     let dom = c.domain(d);
@@ -1525,7 +1533,7 @@ fn own_place(c: &dyn Checked, key: &FuncKey, v: DomValue) -> Option<Place> {
     match (var, key, dom.owner) {
         (VarRef::Global(g), FuncKey::Main | FuncKey::Case, None) => Some(Place::Global(g)),
         // A top-level domain of the file is one shared variable. One inside a block is not: a loop makes a new one.
-        (VarRef::Global(g), _, None) if c.global(GlobalId(g)).is_some_and(|x| x.top) => {
+        (VarRef::Global(g), _, None) if rows.get(g).is_some_and(|x| x.top) => {
             Some(Place::Global(g))
         }
         (VarRef::Local(l), FuncKey::Decl(k), Some(o)) if *k == o => Some(Place::Local(l)),
@@ -1670,9 +1678,10 @@ impl Rw<'_> {
 /// Hands each event call `events::add_events` placed the domain sizes its instance takes, as
 /// `thread_values` hands every other call.
 pub(crate) fn hand_events(p: &mut Program, c: &dyn Checked) {
+    let rows = p.global_rows.clone();
     for i in 0..p.insts.len() {
         let key = p.insts[i].key.clone();
-        let own_place = |v| own_place(c, &key, v);
+        let own_place = |v| own_place(c, &rows, &key, v);
         let rw = Rw {
             hidden: &p.hidden,
             index: &p.index,

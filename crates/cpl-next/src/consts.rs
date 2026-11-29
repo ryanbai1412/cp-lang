@@ -250,10 +250,7 @@ impl<'a> Evaluator<'a> {
         // what the constant reads lays that struct out.
         let before = own::before(d, &mut low.funcs, &mut low.globals, &names, &HashMap::new());
         let (fns, tys) = (&low.funcs, &low.globals[..]);
-        let checked = Answers {
-            whole: &low.whole,
-            globals: tys,
-        };
+        let checked = Answers { whole: &low.whole };
         let v = inst::Inputs {
             items: d,
             names: d,
@@ -261,6 +258,8 @@ impl<'a> Evaluator<'a> {
             fns,
             sums: &low.adds,
             checked: &checked,
+            global_tys: tys,
+            global_rows: &low.whole.globals,
             rows: &t.dom_rows,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still

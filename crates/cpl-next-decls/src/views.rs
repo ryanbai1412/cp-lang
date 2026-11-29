@@ -11,7 +11,7 @@ use crate::sym::Sym;
 use cpl_next_ir::ir::{Func, FuncKey};
 use cpl_next_ir::msg::Msg;
 use cpl_next_ir::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
-use cpl_next_ir::whole::{Dom, DomId, Global, GlobalId, Whole};
+use cpl_next_ir::whole::{Dom, DomId, GlobalId, Whole};
 use cpl_next_syntax::grammar::{Decorator, RoleMember};
 use std::collections::HashMap;
 
@@ -383,10 +383,6 @@ pub trait Bodies {
 pub trait Checked {
     /// `domain(DomId)`.
     fn domain(&self, d: &DomId) -> &Dom;
-    /// `global(GlobalId)`.
-    fn global(&self, g: GlobalId) -> Option<&Global>;
-    /// The type of global `g`.
-    fn global_ty(&self, g: GlobalId) -> &Ty;
     /// The context copy of `f` that runs under context copy `ctx` of a trait's fn.
     fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32>;
     /// What checking answered of item `id`.
@@ -396,7 +392,6 @@ pub trait Checked {
 /// The lowered program's checker answers, until the query database answers each per item.
 pub struct Answers<'a> {
     pub whole: &'a Whole,
-    pub globals: &'a [Ty],
 }
 
 /// `generic(ItemId)`: one fn's generic IR.
@@ -811,12 +806,6 @@ impl Summaries for SetAdds {
 impl Checked for Answers<'_> {
     fn domain(&self, d: &DomId) -> &Dom {
         self.whole.dom(d)
-    }
-    fn global(&self, g: GlobalId) -> Option<&Global> {
-        self.whole.global(g)
-    }
-    fn global_ty(&self, g: GlobalId) -> &Ty {
-        &self.globals[g.0]
     }
     fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32> {
         self.whole.ctx_impls.get(&(ctx, f)).copied()

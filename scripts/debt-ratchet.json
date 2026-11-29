@@ -340,7 +340,7 @@
   "next_core_standin_lines": 0,
   "next_cpp_runtime_lines": 0,
   "link_reads_check": 0,
-  "next_link_checker_reads": 11,
+  "next_link_checker_reads": 7,
   "next_split": 2,
   "next_wrong_accepts": 1,
   "next_core_checks": 1,
@@ -3040,17 +3040,13 @@
     "crates/cpl-next/src/lib.rs: t: check::Typed,"
   ],
   "next_link_checker_reads_ids": [
-    "crates/cpl-next-link/src/events.rs: let global = self.shows.checked.global(cpl_next_ir::whole::GlobalId(g));",
-    "crates/cpl-next-link/src/lib.rs: (VarRef::Global(g), _, None) if c.global(GlobalId(g)).is_some_and(|x| x.top) => {",
     "crates/cpl-next-link/src/lib.rs: (c.checked(&d.s(s).item).and_then(|i| i.fields.get(&s))).map(Vec::as_slice)",
     "crates/cpl-next-link/src/lib.rs: .find(|d| owner.is_some() && c.domain(&(*d).clone()).owner == owner)",
-    "crates/cpl-next-link/src/lib.rs: .map(|g| l.ty(c.global_ty(*g), &none).unlent().clone())",
     "crates/cpl-next-link/src/lib.rs: CTy::Dom(d) => self.c.domain(&d).counted,",
     "crates/cpl-next-link/src/lib.rs: domain: Some(c.domain(&d.clone()).name.clone()),",
     "crates/cpl-next-link/src/lib.rs: false => self.c.ctx_impl(ctx, g),",
     "crates/cpl-next-link/src/lib.rs: let dom = c.domain(d);",
-    "crates/cpl-next-link/src/lib.rs: matches!(t, CTy::Dom(i) if self.c.domain(&i.clone()).impls.contains(&tr))",
-    "crates/cpl-next-link/src/lib.rs: |g: usize| (self.c.global(GlobalId(g))).is_some_and(|x| x.top && !x.name.contains('$'));"
+    "crates/cpl-next-link/src/lib.rs: matches!(t, CTy::Dom(i) if self.c.domain(&i.clone()).impls.contains(&tr))"
   ],
   "next_unbuilt_refusals_ids": [
     "core-01/comprehension-is-binding-not-seen-later.cp",
