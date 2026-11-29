@@ -1889,8 +1889,8 @@ fn global_min_cut_matches_brute_force():
 /// vertices or edges between queries keeps a maximum matching without re-solving.
 pub struct Matching<L, R>:
     adj: [L]List<R>
-    pub mate: [L]?R
-    pub back: [R]?L
+    mate_of: [L]?R
+    back_of: [R]?L
     pub var size: Len
 
     /// An online bipartite matching between `L` and `R` with no edges and nothing matched.
@@ -1900,9 +1900,9 @@ pub struct Matching<L, R>:
     /// example: `let m = Matching<0..2, 0..2>(); m.len == 0 and m.mate(0) == None`
     pub fn new() -> Matching<L, R>:
         let adj: [L]List<R> = []
-        let mate: [L]?R = None
-        let back: [R]?L = None
-        Matching(adj, mate, back, 0)
+        let mate_of: [L]?R = None
+        let back_of: [R]?L = None
+        Matching(adj, mate_of, back_of, 0)
 
     /// Allows `l` to match `r`. Does not augment; a repeated edge is harmless.
     ///
@@ -1918,7 +1918,7 @@ pub struct Matching<L, R>:
     /// traps: never
     /// example: `var m = Matching<0..2, 0..2>(); m.add(0, 0); m.add(0, 1); m.add(1, 0); m.augment(0); m.augment(1) and m.mate(0) == Some(1) and m.mate(1) == Some(0)`
     pub fn augment(mut self, from: L) -> Bool:
-        if mate[from] != None: return false
+        if mate_of[from] != None: return false
         var seen: [L]Bool = false
         var next: [L]Int = 0
         seen[from] = true
@@ -1930,12 +1930,12 @@ pub struct Matching<L, R>:
                 continue
             let v = adj[u][next[u]]
             next[u] += 1
-            if let w = back[v]:
+            if let w = back_of[v]:
                 if not seen[w]:
                     seen[w] = true
                     path.push(w)
             else:
-                flip_path(path, v, mut mate, mut back)
+                flip_path(path, v, mut mate_of, mut back_of)
                 size += 1
                 return true
         false
@@ -1947,7 +1947,7 @@ pub struct Matching<L, R>:
     /// traps: never
     /// example: `var m = Matching<0..2, 0..2>(); m.add(0, 0); m.add(1, 0); m.add(1, 1); m.augment_all() == 2 and m.len == 2`
     pub fn augment_all(mut self) -> Int:
-        let added = grow_matching(adj, mut mate, mut back)
+        let added = grow_matching(adj, mut mate_of, mut back_of)
         size += added
         added
 
@@ -1959,14 +1959,14 @@ pub struct Matching<L, R>:
     /// traps: never
     /// example: `var m = Matching<0..2, 0..2>(); m.add(0, 0); m.add(1, 0); m.augment(0); m.remove(0) == 1 and m.mate(0) == Some(0)`
     pub fn remove(mut self, l: L) -> Int:
-        let Some(r) = mate[l] else:
+        let Some(r) = mate_of[l] else:
             let _ = self.augment(l)
             return size
-        mate[l] = None
-        back[r] = None
+        mate_of[l] = None
+        back_of[r] = None
         size -= 1
         let _ = self.augment(l)
-        if back[r] != None: return size
+        if back_of[r] != None: return size
         var radj: [R]List<L> = []
         for u in L:
             for v in adj[u]: radj[v].push(u)
@@ -1981,7 +1981,7 @@ pub struct Matching<L, R>:
                 continue
             let u = radj[v][next[v]]
             next[v] += 1
-            if let w = mate[u]:
+            if let w = mate_of[u]:
                 if not seen[w]:
                     seen[w] = true
                     path.push(w)
@@ -1989,9 +1989,9 @@ pub struct Matching<L, R>:
                 var free = u
                 for i in (0..path.len).rev:
                     let y = path[i]
-                    let old = back[y]
-                    back[y] = Some(free)
-                    mate[free] = Some(y)
+                    let old = back_of[y]
+                    back_of[y] = Some(free)
+                    mate_of[free] = Some(y)
                     if let o = old: free = o
                 size += 1
                 break
@@ -2002,13 +2002,13 @@ pub struct Matching<L, R>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var m = Matching<0..2, 0..2>(); m.add(1, 0); m.augment(1); m.mate(1) == Some(0) and m.mate(0) == None`
-    pub fn mate(self, l: L) -> ?R = mate[l]
+    pub fn mate(self, l: L) -> ?R = mate_of[l]
     /// `r`'s partner, `None` when unmatched.
     ///
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var m = Matching<0..2, 0..2>(); m.add(1, 0); m.augment(1); m.back(0) == Some(1) and m.back(1) == None`
-    pub fn back(self, r: R) -> ?L = back[r]
+    pub fn back(self, r: R) -> ?L = back_of[r]
     /// The number of matched pairs.
     ///
     /// cost: \(O(1)\)
@@ -2032,7 +2032,7 @@ pub struct Matching<L, R>:
     /// example: `var m = Matching<0..2, 0..2>(); m.add(0, 1); m.add(1, 0); m.augment_all(); m.items.collect() == [(0, 1), (1, 0)]`
     @get pub fn items(self) -> yields (L, R):
         for l in L:
-            if let r = mate[l]: yield (l, r)
+            if let r = mate_of[l]: yield (l, r)
 
     /// The König vertex cover of the current matching, built as in
     /// [`min_vertex_cover`](min_vertex_cover); a minimum cover when the matching is maximum.
@@ -2042,7 +2042,7 @@ pub struct Matching<L, R>:
     /// traps: never
     /// example: `var m = Matching<0..2, 0..1>(); m.add(0, 0); m.add(1, 0); m.augment_all(); m.cover() == (left: [false, false], right: [true])`
     pub fn cover(self) -> (left: [L]Bool, right: [R]Bool):
-        let level = alternating_layers(adj, mate, back)
+        let level = alternating_layers(adj, mate_of, back_of)
         var right: [R]Bool = false
         for u in L:
             if level[u] != None:
