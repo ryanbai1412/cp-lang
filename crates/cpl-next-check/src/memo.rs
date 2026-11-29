@@ -24,7 +24,7 @@ impl Cx<'_> {
         let Some(name) = fd.name().map(|t| t.text().to_string()) else {
             return;
         };
-        let top = self.b.decl.is_none() && self.b.scopes.len() == 1;
+        let top = self.at_top();
         // A top-level `@memo` is said by decls, where its fn is declared (R06.4.1).
         let unspelled = |x: &next::Decorator| x.args().is_none_or(|a| a.args().next().is_none());
         if let Some(x) = memo_mark(fd).filter(unspelled).filter(|_| !top) {

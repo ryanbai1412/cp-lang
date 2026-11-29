@@ -695,6 +695,9 @@ struct Body {
     /// The names this body binds that no declaration gave.
     syms: BodySyms,
     scopes: Vec<HashMap<String, LocalId>>,
+    /// How many scopes are open at top level: one, or more while a `let p = mut a[i]`'s held
+    /// items run inside its lend, which are top-level items still (R05.3.4).
+    top_depth: usize,
     self_local: Option<LocalId>,
     /// The value a struct's body reads its bare fields from as it is made (R04b.1.7).
     made: Option<VarRef>,
@@ -811,6 +814,7 @@ impl Body {
             locals: Vec::new(),
             syms: BodySyms::default(),
             scopes: vec![HashMap::new()],
+            top_depth: 1,
             self_local: None,
             made: None,
             obligations: Vec::new(),

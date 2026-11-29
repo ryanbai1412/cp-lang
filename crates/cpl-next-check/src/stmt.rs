@@ -34,7 +34,7 @@ impl<'a> Cx<'a> {
     }
     /// A new binding: a global at top level, a local in a fn.
     pub(super) fn bind(&mut self, name: &str, ty: Ty) -> VarRef {
-        if self.b.decl.is_none() && self.b.scopes.len() == 1 {
+        if self.at_top() {
             let local = Local {
                 name: name.to_string(),
                 ty,
@@ -45,11 +45,7 @@ impl<'a> Cx<'a> {
                 synthetic: false,
                 temp: false,
             };
-            // A top-level value (R02.10.3) fills the global made for it, found by item and Sym.
-            let sym = self.b.syms.of(self.syms, name);
-            let item = &self.b.item;
-            let top = (self.top_keys.iter()).position(|(i, n)| i == item && Some(*n) == sym);
-            let g = match top {
+            let g = match self.top_at(name) {
                 Some(i) => {
                     self.globals[self.top_slots[i]] = local;
                     self.top_slots[i]
@@ -80,13 +76,24 @@ impl<'a> Cx<'a> {
             VarRef::Local(self.add_local(name, ty))
         }
     }
+    /// Whether a binding here is one of the program's top-level ones, not a block's in them.
+    pub(super) fn at_top(&self) -> bool {
+        self.b.decl.is_none() && self.b.scopes.len() == self.b.top_depth
+    }
+    /// Which top-level value (R02.10.3) `name` bound by the current item is: its global was
+    /// made before checking, found by item and Sym.
+    fn top_at(&self, name: &str) -> Option<usize> {
+        let sym = self.b.syms.of(self.syms, name);
+        let item = &self.b.item;
+        (self.top_keys.iter()).position(|(i, n)| i == item && Some(*n) == sym)
+    }
     /// A slot the checker made and holds by its id: no name in scope reaches it. `role` is
     /// only what a trace shows; storage with no name is a temporary to ownership.
     pub(super) fn slot(&mut self, ty: Ty, role: &str) -> VarRef {
         let local = Local {
             name: role.to_string(),
             ty,
-            top: self.b.decl.is_none() && self.b.scopes.len() == 1,
+            top: self.at_top(),
             mutable: false,
             fixed: false,
             let_at: None,
@@ -441,10 +448,11 @@ impl<'a> Cx<'a> {
             let held = place_held(&named.0, &rest);
             let inner = items[k..k + held].to_vec();
             let at = self.at(s);
+            // The held items stay top-level items: their `let`s fill their own top values.
             let inside: InPlace<'_> = Box::new(move |this, body| {
-                this.b.scopes.push(HashMap::new());
+                let depth = std::mem::replace(&mut this.b.top_depth, this.b.scopes.len());
                 this.items_placed(&inner, body);
-                this.b.scopes.pop();
+                this.b.top_depth = depth;
             });
             self.place_rest(named, at, inside, out);
             k += held;
