@@ -120,7 +120,7 @@ fn runtime(limits: &Limits) -> String {
     let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
     format!(
         "{GLUE_INCLUDES}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
-         {GLUE_INPUT}{RUNTIME_INPUT}{GLUE_THUNK}{RUNTIME_OUTPUT}"
+         {GLUE_INPUT}{GLUE_THUNK}{RUNTIME_OUTPUT}"
     )
 }
 
@@ -151,19 +151,6 @@ static __attribute__((noinline)) bool cpl_fill(size_t j) {
         if (n > 0) cpl_in.append(b, (size_t)n); else cpl_in_ended = true;
     }
     return cpl_in_at + j < cpl_in.size();
-}
-"#;
-
-/// The input's reads, through the shared op rows.
-const RUNTIME_INPUT: &str = r#"static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && (__builtin_expect(cpl_in_at + (size_t)k < cpl_in.size(), 1) || cpl_fill((size_t)k)) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
-static inline std::string_view cpl_unread() { return std::string_view(cpl_in).substr(cpl_in_at); }
-static inline bool cpl_input_left() { size_t s; while ((s = cpl_skip_space(cpl_unread(), 0)) == cpl_unread().size() && cpl_fill(s)) {} return s < cpl_unread().size(); }
-static inline int64_t cpl_read_byte() { int64_t c = cpl_peek_byte(0); cpl_in_at += c >= 0; return c; }
-static inline int64_t cpl_read() {
-    std::string_view v; size_t s, e, k;
-    do { v = cpl_unread(); s = cpl_skip_space(v, 0); e = cpl_skip_word(v, s); k = cpl_skip_blank(v, e); } while (k == v.size() && !cpl_in_ended && (cpl_fill(k), true));
-    cpl_in_at += cpl_after_token(v, e, k);
-    return cpl_int_token(std::string(v.substr(s, e - s)));
 }
 "#;
 
@@ -1107,7 +1094,7 @@ mod tests {
             out
         };
         // No value type, value helper or op row is on the list.
-        let value = [RUNTIME_INPUT, RUNTIME_OUTPUT].concat()
+        let value = RUNTIME_OUTPUT.to_string()
             + &no_parts("cpl_unit")
             + &with_parts(BOOL_CELL, &[])
             + &ops::cpp_runtime()
@@ -1147,7 +1134,8 @@ mod tests {
                 }
             }
         }
-        // Nor does GLUE name an op: no `cpl_` name any op of `ops.rs` is spelt with.
+        // Nor does GLUE name an op: no `cpl_` name any op of `ops.rs` is spelt with, but the
+        // GLUE state (the input so far) an input op reads.
         let kinds = [
             ops::Operand::Int,
             ops::Operand::U64,
@@ -1163,7 +1151,7 @@ mod tests {
             for k in kinds {
                 for n in names(&ops::cpp_text(op, k)) {
                     assert!(
-                        !glue.contains(&n),
+                        GLUE.contains(&n.as_str()) || !glue.contains(&n),
                         "GLUE names {n}, which op {name} is spelt with"
                     );
                 }

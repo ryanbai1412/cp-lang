@@ -338,7 +338,7 @@
   "next_op_arms_outside_ir": 0,
   "next_repr_second_defs": 0,
   "next_core_standin_lines": 0,
-  "next_cpp_runtime_lines": 13,
+  "next_cpp_runtime_lines": 3,
   "link_reads_check": 0,
   "next_link_checker_reads": 11,
   "next_split": 2,

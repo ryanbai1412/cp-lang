@@ -900,10 +900,35 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CheckKey => "cpl_check_key($0)".into(),
         I::CheckVariant => "cpl_check_variant($0)".into(),
         I::CheckRange => "cpl_check_range($0)".into(),
-        I::ReadInt => "cpl_read()".into(),
-        I::InputLeft => "cpl_input_left()".into(),
-        I::ReadByte => "cpl_read_byte()".into(),
-        I::PeekByte => "cpl_peek_byte($0)".into(),
+        // The reads `Input` makes, from the same rows: each fills the input (`cpl_fill`) only
+        // until the bytes it reads are in or the input ends, and reads a view taken after the
+        // last fill (a fill moves the input).
+        I::ReadInt => concat!(
+            "[] { std::string_view b; size_t s, e, k; do { ",
+            "b = std::string_view(cpl_in).substr(cpl_in_at); s = cpl_skip_space(b, 0); ",
+            "e = cpl_skip_word(b, s); k = cpl_skip_blank(b, e); } ",
+            "while (k == b.size() && !cpl_in_ended && (cpl_fill(k), true)); ",
+            "cpl_in_at += cpl_after_token(b, e, k); ",
+            "return cpl_int_token(std::string(b.substr(s, e - s))); }()"
+        )
+        .into(),
+        I::InputLeft => concat!(
+            "[] { std::string_view b; size_t s; do { ",
+            "b = std::string_view(cpl_in).substr(cpl_in_at); s = cpl_skip_space(b, 0); } ",
+            "while (s == b.size() && !cpl_in_ended && (cpl_fill(s), true)); return s < b.size(); }()"
+        )
+        .into(),
+        I::ReadByte => concat!(
+            "[] { int64_t c = cpl_in_at < cpl_in.size() || cpl_fill(0) ? ",
+            "(int64_t)(unsigned char)cpl_in[cpl_in_at] : -1; cpl_in_at += c >= 0; return c; }()"
+        )
+        .into(),
+        I::PeekByte => concat!(
+            "[](int64_t k) { return k >= 0 && (__builtin_expect(cpl_in_at + (size_t)k < ",
+            "cpl_in.size(), 1) || cpl_fill((size_t)k)) ? ",
+            "(int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }($0)"
+        )
+        .into(),
         I::CheckToken => "cpl_check_token($0)".into(),
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
