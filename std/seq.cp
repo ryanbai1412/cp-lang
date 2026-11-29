@@ -1239,41 +1239,6 @@ pub fn perm_pow<V>(p: [V]V, k: 0..) -> [V]V:
             out[cyc[j]] = cyc[(j + shift) % m]
     out
 
-/// Number of inversions: pairs `(i, j)` with `i < j` and `a[i] > a[j]`. Works on any `Seq`.
-///
-/// cost: \(O(n \log n)\)
-/// empty: `let a: List<Int> = []; a.inversions() == 0`
-/// ties: `[2, 2, 1].inversions() == 2`
-/// traps: never
-/// example: `[3, 1, 2].inversions() == 2`
-/// example: `inversions([3, 1, 2]) == 2`
-@lint(inversions_by_fenwick, from: "var bit = Fenwick<C, Int>()\nvar inv = 0\nfor i in I:\n    let id = comp.index_of(self[i])\n    inv += i.ord - bit.prefix(id.r)\n    bit.add(id, 1)", to: "let inv = self.inversions()", holes: "C, I, comp")
-pub fn inversions<S: Seq<T>, T: Ord>(self: S) -> Int:
-    var cur: List<T> = self.collect()
-    let n = cur.len
-    var tmp = cur.clone()
-    var total = 0
-    var w = 1
-    while w < n:
-        var lo = 0
-        while lo < n:
-            let mid = if lo + w < n: lo + w else: n
-            let hi = if lo + 2 * w < n: lo + 2 * w else: n
-            var (i, j, k) = (lo, mid, lo)
-            while i < mid or j < hi:
-                if j == hi or (i < mid and not (cur[j] < cur[i])):
-                    tmp[k] = cur[i]
-                    i += 1
-                else:
-                    total += mid - i
-                    tmp[k] = cur[j]
-                    j += 1
-                k += 1
-            lo = hi
-        (cur, tmp) = (tmp, cur)
-        w *= 2
-    total
-
 /// Swap two positions of a domain array in place; safely a no-op when `i == j`.
 /// An empty array has no key, so no call is possible.
 ///
@@ -1652,6 +1617,41 @@ pub trait Seq<T>:
         var acc = init
         for x in self: acc = f(acc, x)
         acc
+    /// Number of inversions: pairs `(i, j)` with `i < j` and `a[i] > a[j]`. Works on any `Seq`.
+    ///
+    /// cost: \(O(n \log n)\)
+    /// empty: `let a: List<Int> = []; a.inversions() == 0`
+    /// ties: `[2, 2, 1].inversions() == 2`
+    /// traps: never
+    /// example: `[3, 1, 2].inversions() == 2`
+    /// example: `inversions([3, 1, 2]) == 2`
+    @lint(inversions_by_fenwick, from: "var bit = Fenwick<C, Int>()\nvar inv = 0\nfor i in I:\n    let id = comp.index_of(self[i])\n    inv += i.ord - bit.prefix(id.r)\n    bit.add(id, 1)", to: "let inv = self.inversions()", holes: "C, I, comp")
+    @free_form
+    fn inversions(self) -> Int where T: Ord + Clone:
+        var cur: List<T> = self.collect()
+        let n = cur.len
+        var tmp = cur.clone()
+        var total = 0
+        var w = 1
+        while w < n:
+            var lo = 0
+            while lo < n:
+                let mid = if lo + w < n: lo + w else: n
+                let hi = if lo + 2 * w < n: lo + 2 * w else: n
+                var (i, j, k) = (lo, mid, lo)
+                while i < mid or j < hi:
+                    if j == hi or (i < mid and not (cur[j] < cur[i])):
+                        tmp[k] = cur[i]
+                        i += 1
+                    else:
+                        total += mid - i
+                        tmp[k] = cur[j]
+                        j += 1
+                    k += 1
+                lo = hi
+            (cur, tmp) = (tmp, cur)
+            w *= 2
+        total
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
