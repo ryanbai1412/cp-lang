@@ -505,7 +505,6 @@ core-05/lent-optional-unwrap-into-var-keeps-the-loan.cp	diagnostics(Typed)	E0602
 core-05/lent-optional-unwrap-keeps-the-loan.cp	diagnostics(Typed)	E0602@13	-	J	next wrong
 core-05/lent-optional-unwrapped-later-keeps-the-loan.cp	diagnostics(Typed)	E0602@14	-	J	next wrong
 core-05/lent-source-not-moved.cp	diagnostics(Typed)	E0602@5	-	J	next wrong
-core-05/lent-var-cursor-loop-keeps-the-loan.cp	diagnostics(Program)	E0602@17	E0602@17 E0603@18	F	undecided
 core-05/lent-var-cursor-loop-keeps-the-loan.cp	diagnostics(Typed)	E0602@17	-	J	next wrong
 core-05/lent-var-reassign-keeps-the-loan.cp	diagnostics(Typed)	E0602@17	-	J	next wrong
 core-05/lent-var-reassigned-from-itself.cp	diagnostics(Program)	-	E0302@11	J	next wrong

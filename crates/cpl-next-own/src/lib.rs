@@ -10,7 +10,7 @@ use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, GlobalDecl, Place, Site, Stmt, EK};
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::ty::*;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 mod drops;
 mod escape;
 pub use drops::expand_calls;
@@ -373,7 +373,9 @@ pub(crate) struct Last {
 impl Last {
     pub fn new<T: Clone>(b: &[Stmt<T>]) -> Last {
         let mut lasts = vec![BTreeSet::new(); count(b)];
-        live_block(b, 0, BTreeSet::new(), None, &mut lasts);
+        let mut lets = BTreeMap::new();
+        binds(b, &mut lets);
+        live_block(b, 0, BTreeSet::new(), None, &lets, &mut lasts);
         Last {
             lasts,
             ..Last::default()
@@ -413,6 +415,7 @@ fn live_block<T: Clone>(
     at: usize,
     mut live: BTreeSet<usize>,
     exits: Option<&Exits>,
+    lets: &Lets,
     lasts: &mut [BTreeSet<usize>],
 ) -> BTreeSet<usize> {
     let mut ats = Vec::with_capacity(b.len());
@@ -422,7 +425,7 @@ fn live_block<T: Clone>(
         i += count(std::slice::from_ref(s));
     }
     for (s, i) in b.iter().zip(ats).rev() {
-        live = live_stmt(s, i, live, exits, lasts);
+        live = live_stmt(s, i, live, exits, lets, lasts);
     }
     live
 }
@@ -432,6 +435,7 @@ fn live_stmt<T: Clone>(
     i: usize,
     after: BTreeSet<usize>,
     exits: Option<&Exits>,
+    lets: &Lets,
     lasts: &mut [BTreeSet<usize>],
 ) -> BTreeSet<usize> {
     let head = |s: &Stmt<T>, mut live: BTreeSet<usize>| {
@@ -444,22 +448,22 @@ fn live_stmt<T: Clone>(
         Stmt::Break => exits.map(|e| e.0.clone()).unwrap_or_default(),
         Stmt::Continue => exits.map(|e| e.1.clone()).unwrap_or_default(),
         Stmt::If(c, a, b) => {
-            let ya = live_block(a, i + 1, after.clone(), exits, lasts);
-            let yb = live_block(b, i + 1 + count(a), after, exits, lasts);
+            let ya = live_block(a, i + 1, after.clone(), exits, lets, lasts);
+            let yb = live_block(b, i + 1 + count(a), after, exits, lets, lasts);
             head(&Stmt::Expr(c.clone()), ya.union(&yb).copied().collect())
         }
         Stmt::Switch(c, arms) => {
             let (mut at, mut live) = (i + 1, BTreeSet::new());
             for a in arms {
-                live.extend(live_block(a, at, after.clone(), exits, lasts));
+                live.extend(live_block(a, at, after.clone(), exits, lets, lasts));
                 at += count(a);
             }
             head(&Stmt::Expr(c.clone()), live)
         }
-        Stmt::Loop(body, step, _) => cycle(body, step, i, &after, lasts),
+        Stmt::Loop(body, step, _) => cycle(body, step, i, &after, lets, lasts),
         // A region runs its body once for each value the callee hands it.
         Stmt::Region { body, .. } => {
-            let top = cycle(body, &[], i, &after, lasts);
+            let top = cycle(body, &[], i, &after, lets, lasts);
             let mut h = s.clone();
             if let Stmt::Region { body, .. } = &mut h {
                 body.clear();
@@ -491,20 +495,35 @@ fn live_stmt<T: Clone>(
 }
 
 /// The locals live at the top of a loop (statement `i`) that runs `body` then `step` until a
-/// `break`, which goes to what is live `after` it.
+/// `break`, which goes to what is live `after` it. A local bound only inside the loop is a new
+/// binding each round (R05.7.1), so none of it is live at the top: a way that skips its `let`
+/// never reads it.
 fn cycle<T: Clone>(
     body: &[Stmt<T>],
     step: &[Stmt<T>],
     i: usize,
     after: &BTreeSet<usize>,
+    lets: &Lets,
     lasts: &mut [BTreeSet<usize>],
 ) -> BTreeSet<usize> {
+    let mut inside = BTreeMap::new();
+    binds(body, &mut inside);
+    binds(step, &mut inside);
+    let round = |l: &usize| inside.get(l) == lets.get(l);
     let mut top = after.clone();
     loop {
         let exits = (after.clone(), top.clone());
-        let at_step = live_block(step, i + 1 + count(body), top.clone(), Some(&exits), lasts);
+        let at_step = live_block(
+            step,
+            i + 1 + count(body),
+            top.clone(),
+            Some(&exits),
+            lets,
+            lasts,
+        );
         let exits = (after.clone(), at_step.clone());
-        let mut again = live_block(body, i + 1, at_step, Some(&exits), lasts);
+        let mut again = live_block(body, i + 1, at_step, Some(&exits), lets, lasts);
+        again.retain(|l| !round(l));
         again.extend(top.iter().copied());
         if again == top {
             return top;
@@ -512,6 +531,19 @@ fn cycle<T: Clone>(
         top = again;
     }
 }
+/// How many `let`s bind each local.
+type Lets = BTreeMap<usize, usize>;
+
+/// Counts in `n` the `let`s of `b`, nested blocks included.
+fn binds<T>(b: &[Stmt<T>], n: &mut Lets) {
+    for s in b {
+        if let Stmt::Let(l, _) = s {
+            *n.entry(*l).or_default() += 1;
+        }
+        inner(s).into_iter().for_each(|b| binds(b, n));
+    }
+}
+
 /// How many places in `b` each local is part of.
 fn uses<T: Clone>(b: &[Stmt<T>], n: &mut HashMap<usize, usize>) {
     let mut b = b.to_vec();

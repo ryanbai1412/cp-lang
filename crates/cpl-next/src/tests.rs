@@ -1862,3 +1862,35 @@ fn hidden_generic_copies_are_listed() {
          read for its instance's type, or `.clone()` it): {unlisted:?}"
     );
 }
+
+/// Own's answer is the program's alone: each fresh build of the cursor walk says the one E0602,
+/// in the same words, and no E0603 for the `while let` binding, which is new each round (R05.5.3).
+#[test]
+fn owns_answer_is_the_same_on_every_build() {
+    let src =
+        include_str!("../../../spec/conformance/core-05/lent-var-cursor-loop-keeps-the-loan.cp");
+    let said = || -> Vec<String> { diags(src).iter().map(|d| d.to_string()).collect() };
+    let runs: Vec<Vec<String>> = std::thread::scope(|s| {
+        let hs: Vec<_> = (0..4)
+            .map(|_| s.spawn(|| (0..5).map(|_| said()).collect::<Vec<_>>()))
+            .collect();
+        hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    assert_eq!(runs.len(), 20);
+    let want = [
+        "own: program:17:9: E0602: `b` is written here while `x`, which borrows it, is still used",
+    ];
+    for r in &runs {
+        assert_eq!(r, &want);
+    }
+}
+
+/// A `while let` binding is a new one each round, so its read in the step that makes the next
+/// cursor is its last: the cursor stored in the `var` borrows the box, not the binding (R05.5.3).
+#[test]
+fn a_while_let_binding_is_new_each_round() {
+    let src = "struct Box:\n    var xs: List<Int>\n    fn cur(self, i: Int) -> lends ?Cur = if i < xs.len: Some(Cur(self, i)) else: None\n    fn next_cursor(self, c: Cur) -> lends ?Cur = if c.id + 1 < xs.len: Some(Cur(self, c.id + 1)) else: None\npub struct Cur:\n    b: Box\n    id: Int\nfn f():\n    var b = Box([1, 2, 3])\n    var c = b.cur(0)\n    while let x = c:\n        print(x.id)\n        c = b.next_cursor(x)\nf()\n";
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(raw(&c).output, "0\n1\n2\n");
+    assert_eq!(c.run("").output, "0\n1\n2\n");
+}

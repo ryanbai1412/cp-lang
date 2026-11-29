@@ -440,7 +440,7 @@
   "next_const_evaluators": 3,
   "host_stack_deps": 0,
   "next_oracle_too_deep": 0,
-  "facade_disagreements": 2090,
+  "facade_disagreements": 2089,
   "facade_disagreements_ids": [
     "core-01/argmax-names-the-position.cp\tdiagnostics(Program)",
     "core-01/argmax-names-the-position.cp\tdiagnostics(Typed)",
@@ -887,7 +887,6 @@
     "core-05/lent-optional-unwrap-keeps-the-loan.cp\tdiagnostics(Typed)",
     "core-05/lent-optional-unwrapped-later-keeps-the-loan.cp\tdiagnostics(Typed)",
     "core-05/lent-source-not-moved.cp\tdiagnostics(Typed)",
-    "core-05/lent-var-cursor-loop-keeps-the-loan.cp\tdiagnostics(Program)",
     "core-05/lent-var-cursor-loop-keeps-the-loan.cp\tdiagnostics(Typed)",
     "core-05/lent-var-reassign-keeps-the-loan.cp\tdiagnostics(Typed)",
     "core-05/lent-var-reassigned-from-itself.cp\tdiagnostics(Program)",
