@@ -230,11 +230,8 @@ impl Cx<'_> {
         );
         self.err_help_at(span, msg, None);
     }
-    /// The fn type a lambda of `arity` parameters given for `v` is: the one impl of a trait
-    /// bounding `v` that targets a fn type of that arity (`impl<T> Op<T> for (T, T) -> T`), its
-    /// parameters fixed by the bound's arguments. `v` becomes that fn type, so the lambda passes
-    /// as a value of it.
-    pub(super) fn fn_impl_for(&mut self, v: usize, arity: usize) -> Option<Ty> {
+    /// The one impl, of a bound on `v`, for a fn type of `arity` parameters (R08.1.4).
+    pub(super) fn fn_impl(&self, v: usize, arity: usize) -> Option<(ImplIdx, TraitRef)> {
         let bounds: Vec<TraitRef> = (self.b.obligations.iter())
             .filter(|(t, ..)| self.shallow(t) == Ty::Var(v))
             .map(|(_, r, ..)| r.clone())
@@ -246,7 +243,7 @@ impl Cx<'_> {
             SetTy::Closed(Vec::new()),
         );
         let impls = self.impls();
-        let found: Vec<(ImplIdx, &TraitRef)> = (bounds.iter())
+        let found: Vec<(ImplIdx, TraitRef)> = (bounds.iter())
             .flat_map(|r| {
                 let any = TraitRef {
                     tr: r.tr,
@@ -254,12 +251,21 @@ impl Cx<'_> {
                 };
                 (impls.best(&probe, &any).into_iter())
                     .filter(|(k, _)| !impls.imp(*k).blanket())
-                    .map(move |(k, _)| (k, r))
+                    .map(move |(k, _)| (k, r.clone()))
             })
             .collect();
-        let [(k, r)] = found[..] else {
+        let [(k, r)] = &found[..] else {
             return None;
         };
+        Some((*k, r.clone()))
+    }
+    /// The fn type a lambda of `arity` parameters given for `v` is: the one impl of a trait
+    /// bounding `v` that targets a fn type of that arity (`impl<T> Op<T> for (T, T) -> T`), its
+    /// parameters fixed by the bound's arguments. `v` becomes that fn type, so the lambda passes
+    /// as a value of it.
+    pub(super) fn fn_impl_for(&mut self, v: usize, arity: usize) -> Option<Ty> {
+        let (k, r) = self.fn_impl(v, arity)?;
+        let impls = self.impls();
         let im = impls.imp(k).clone();
         let Ty::Fn(ps, ret, _) = &im.for_ else {
             return None;

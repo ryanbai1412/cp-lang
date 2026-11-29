@@ -1193,6 +1193,7 @@ core-08/associated-type.cp
 core-08/bare-op-at-a-bound-takes-the-monoid-impl.cp
 core-08/bare-op-at-a-generic-bound-waits-for-its-arg.cp
 core-08/bare-op-binds-its-monoid-after-later-args.cp
+core-08/bare-operator-meets-a-fn-type-impl.cp
 core-08/blanket-impl.cp
 core-08/bodyless-domain-impl-takes-the-trait-default.cp
 core-08/bound-element-pattern-binds-its-param.cp
