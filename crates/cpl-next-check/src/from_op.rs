@@ -17,7 +17,10 @@ impl Cx<'_> {
             // written as, typed by that impl as a lambda is (R08.1.9).
             Some(Ty::Var(v)) => {
                 self.obliged(v)
-                    && (self.bounds_on(v).iter().any(|tr| self.impls().has_impl(&item, *tr))
+                    && (self
+                        .bounds_on(v)
+                        .iter()
+                        .any(|tr| self.impls().has_impl(&item, *tr))
                         || self.fn_impl(v, 2).is_none())
             }
             Some(Ty::Struct(s, ..)) => self.op_struct_fn(s).is_some(),
