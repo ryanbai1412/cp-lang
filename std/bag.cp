@@ -2094,7 +2094,16 @@ pub struct AugSortedBag<K: Ord, T>:
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.fold(..3) == 1 and b.fold(2..=3) == 6`
     pub fn fold(self, keys: Range<K>) -> T:
         if keys.is_empty: return id
-        self.fold_between(keys.l, keys.r)
+        self.fold_in(keys.start.r, keys.end.l)
+
+    // The fold of the keys from `lo` to `hi`, both included; an absent end is unbounded.
+    fn fold_in(self, lo: ?K, hi: ?K) -> T:
+        if bag.root < 0: return id
+        if let a = lo:
+            if let b = hi: return if b < a: id else: self.span(a, b, true)
+            return self.suffix(bag.root, bag.height, a, false)
+        if let b = hi: return self.prefix(bag.root, bag.height, b, true)
+        self.all
 
     /// Fold elements with key in `[lo, hi)`.
     ///
@@ -2106,6 +2115,10 @@ pub struct AugSortedBag<K: Ord, T>:
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.fold_between(1, 3) == 1 and b.fold_between(2, 4) == 6`
     pub fn fold_between(self, lo: K, hi: K) -> T:
         if bag.root < 0 or not (lo < hi): return id
+        self.span(lo, hi, false)
+
+    // The fold of the keys from `lo` up to `hi`, `hi` included with `le`, on a nonempty bag.
+    fn span(self, lo: K, hi: K, le: Bool) -> T:
         var n = bag.root
         var h = bag.height
         unchecked:
@@ -2115,10 +2128,10 @@ pub struct AugSortedBag<K: Ord, T>:
                 if i != j:
                     var acc = self.suffix(bag.kid(n, i), h - 1, lo, false)
                     if j > i + 1: acc = op(acc, self.fold_of(n, h, i + 1, j))
-                    return op(acc, self.prefix(bag.kid(n, j), h - 1, hi, false))
+                    return op(acc, self.prefix(bag.kid(n, j), h - 1, hi, le))
                 n = bag.kid(n, i)
                 h -= 1
-            return self.fold_of(n, 0, bag.at(n, 0, lo, false), bag.at(n, 0, hi, false))
+            return self.fold_of(n, 0, bag.at(n, 0, lo, false), bag.at(n, 0, hi, le))
 
 impl<K: Ord, T> Seq<K> for AugSortedSet<K, T>:
     /// Yield all keys in ascending order.
