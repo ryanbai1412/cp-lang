@@ -972,8 +972,6 @@ core-08/if-bound-domain.cp	diagnostics(Program)	-	E0606@15	J	next wrong
 core-08/if-bound-domain.cp	diagnostics(Typed)	-	E0606@15	J	next wrong
 core-08/if-const.cp	diagnostics(Program)	-	E0501@1	J	next wrong
 core-08/if-const.cp	diagnostics(Typed)	-	E0501@1	J	next wrong
-core-08/impl-choosing-an-assoc-type-writes-its-default-fns.cp	diagnostics(Program)	E0606@10	E0302@7	J	next wrong
-core-08/impl-choosing-an-assoc-type-writes-its-default-fns.cp	diagnostics(Typed)	E0606@10	E0302@7	J	next wrong
 core-08/impl-domain-d-beside-f64.cp	diagnostics(Program)	-	E0501@15	J	next wrong
 core-08/impl-domain-d-beside-f64.cp	diagnostics(Typed)	-	E0501@15	J	next wrong
 core-08/impl-for-a-table-binds-its-params.cp	diagnostics(Program)	-	E0606@15	J	next wrong
@@ -1039,10 +1037,6 @@ core-08/trait-arg-only-impl-params-bind-at-the-call.cp	diagnostics(Program)	-	E0
 core-08/trait-arg-only-impl-params-bind-at-the-call.cp	diagnostics(Typed)	-	E0606@9	J	next wrong
 core-08/trait-default-calls-trait-fn.cp	diagnostics(Program)	-	E0201@6 E0201@10 E0201@11	J	next wrong
 core-08/trait-default-calls-trait-fn.cp	diagnostics(Typed)	-	E0201@6 E0201@10 E0201@11	J	next wrong
-core-08/trait-default-fn-sees-params-and-assoc-default.cp	diagnostics(Program)	-	E0302@7	J	next wrong
-core-08/trait-default-fn-sees-params-and-assoc-default.cp	diagnostics(Typed)	-	E0302@7	J	next wrong
-core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	diagnostics(Program)	-	E0302@8 E0806@8	J	next wrong
-core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	diagnostics(Typed)	-	E0302@8 E0806@8	J	next wrong
 core-08/trait-law-calls-impl-fn.cp	diagnostics(Program)	-	E0201@6 E0201@10 E0203@10	J	next wrong
 core-08/trait-law-calls-impl-fn.cp	diagnostics(Typed)	-	E0201@6 E0201@10 E0203@10	J	next wrong
 core-08/trait-laws-are-a-derived-member.cp	diagnostics(Program)	-	E0201@7	J	next wrong

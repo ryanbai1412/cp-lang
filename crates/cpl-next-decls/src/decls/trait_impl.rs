@@ -139,6 +139,9 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     // An associated type is the argument the impl's body writes: `type Arc = A`.
     let mut assoc_at = Vec::new();
     let mut missing = Vec::new();
+    let mut placed = Vec::new();
+    // Each defaulted associated type the impl writes, as the trait's parameter it is.
+    let mut overridden: Vec<(usize, String, SourceId)> = Vec::new();
     let tref = tref.map(|mut r| {
         let assoc = d.traits[r.tr.0].assoc.clone();
         let n = d.traits[r.tr.0].defaults.len() - assoc.len();
@@ -151,7 +154,13 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                 }));
                 let default = d.traits[r.tr.0].defaults[n + k].clone();
                 match (written, default) {
-                    (Some((.., t)), _) => r.args.push(conv_form(&mut cx, t, &mut errors)),
+                    (Some((.., t)), default) => {
+                        if let (Some((_, sp, _)), Some(_)) = (written, default) {
+                            let at = item.at(Span::new(sp.start, sp.start));
+                            overridden.push((n + k + 1, a.clone(), at));
+                        }
+                        r.args.push(conv_form(&mut cx, t, &mut errors));
+                    }
                     (None, Some(t)) => {
                         let mut tys = vec![for_.clone()];
                         tys.extend(r.args.iter().cloned());
@@ -176,17 +185,27 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         r
     });
     let mut ibounds = Vec::new();
+    // What a bound's trait says of its associated types: the impl that chose them met it, so
+    // the impl's fns assume it and choosing this impl never asks it (R08.1.9, decision 724).
+    let mut implied = Vec::new();
     let mut nth: HashMap<Sym, usize> = HashMap::new();
     for b in &form.bounds {
         let i = generics.iter().position(|g| *g == b.param).unwrap_or(0);
         if let Some(r) = trait_ref(&mut cx, &b.tr, &mut errors) {
             let j = nth.entry(b.param).or_insert(0);
-            *j += bound_ref(d, r, i, (b.param, *j), &hidden, &mut ibounds);
+            *j += bound_ref(
+                d,
+                r,
+                i,
+                (b.param, *j),
+                &hidden,
+                (&mut ibounds, &mut implied),
+            );
         }
     }
     // A range type is a domain with an order (R04.2.31), so `Self` in a `_..=_` impl's fns
     // meets `Domain` and `Ordered`; the impl itself is not bound by them.
-    let mut fn_bounds = ibounds.clone();
+    let mut fn_bounds: Vec<_> = implied.into_iter().chain(ibounds.iter().cloned()).collect();
     if let Some(i) = range_param {
         for tr in [d.roles.domain, d.roles.order].into_iter().flatten() {
             let r = TraitRef {
@@ -362,9 +381,9 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             (&d.traits, &d.fns, &mut d.syms),
             form,
             &tref,
-            &for_,
+            (&for_, &overridden),
             &mut filled,
-            &mut missing,
+            (&mut missing, &mut placed),
         );
     }
     let mut methods = HashMap::new();
@@ -397,6 +416,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     }
     let code = cpl_diag::codes::MISSING_IMPL;
     (d.misdeclared).extend(missing.into_iter().map(|m| (at.clone(), code, m)));
+    (d.misdeclared).extend(placed.into_iter().map(|(at, m)| (at, code, m)));
     let generics = generics.iter().map(|g| d.text(*g).to_string()).collect();
     d.push_impl(ImplDecl {
         trait_: tref,
@@ -422,9 +442,9 @@ fn required(
     (traits, fns, syms): (&Layer<TraitDecl>, &Layer<FnDecl>, &mut Syms),
     form: &ImplForm,
     tref: &TraitRef,
-    for_: &Ty,
+    (for_, overridden): (&Ty, &[(usize, String, SourceId)]),
     filled: &mut Vec<FnForm>,
-    missing: &mut Vec<String>,
+    (missing, placed): (&mut Vec<String>, &mut Vec<(SourceId, String)>),
 ) {
     use cpl_next_syntax::ast::AstNode as _;
     let mut tys = vec![for_.clone()];
@@ -457,10 +477,24 @@ fn required(
             .iter()
             .chain(filled.iter())
             .any(|m| m.name == n);
-        if !tf.bodiless() || given {
+        if given {
             continue;
         }
         let name = syms.text(n).to_string();
+        // A default body assumes the defaults of the associated types it names (R08.1.9), so
+        // an impl that overrides one writes the method.
+        if !tf.bodiless() {
+            let mut named = std::collections::BTreeSet::new();
+            for t in tf.params.iter().map(|p| &p.ty).chain([&tf.ret]) {
+                cpl_next_ir::ty::params_in(t, &mut named);
+            }
+            if let Some((_, a, at)) = overridden.iter().find(|(i, ..)| named.contains(i)) {
+                placed.push((at.clone(), format!(
+                    "`impl {head} for {self_text}` writes `{a}`, so it gives `{name}`, whose default assumes `{a}`'s default (R08.1.9)"
+                )));
+            }
+            continue;
+        }
         if !traits[tref.tr.0].self_defaults.contains(&n) {
             missing.push(format!(
                 "`impl {head} for {self_text}` does not give `{name}`, which `{tname}` has no default for (R08.1.1)"

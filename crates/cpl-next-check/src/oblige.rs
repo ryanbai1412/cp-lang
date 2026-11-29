@@ -26,6 +26,29 @@ impl Cx<'_> {
         }
     }
     /// Meets each bound whose type is known by now; `last` drops those never known.
+    /// A trait's default fn's body takes each defaulted associated type as its default
+    /// (R08.1.9): `fn cut(self) -> Self.Cut = Wrap(self)` under `type Cut = Wrap<Self, T>`.
+    pub(super) fn assumed_defaults(&self, f: &decls::FnDecl) -> Option<Vec<Ty>> {
+        let Some(Owner::Trait(t)) = f.owner else {
+            return None;
+        };
+        if !matches!(f.body, decls::Body::Written | decls::Body::Value) {
+            return None;
+        }
+        let td = self.items.t(t);
+        let first = td.defaults.len() + 1 - td.assoc.len();
+        let mut tys: Vec<Ty> = (0..f.generics.len().max(td.defaults.len() + 1))
+            .map(Ty::Param)
+            .collect();
+        let mut any = false;
+        for p in first..=td.defaults.len() {
+            if let Some(d) = &td.defaults[p - 1] {
+                tys[p] = d.clone();
+                any = true;
+            }
+        }
+        any.then_some(tys)
+    }
     pub(super) fn solve(&mut self, last: bool) {
         if last {
             // A variable only an omitted default's type leaves open takes `Int`, as a literal
@@ -48,6 +71,9 @@ impl Cx<'_> {
                 }
             }
         }
+        // A bound met again in one solve holds only as decls' search of impls finds it, which
+        // ends: blanket impls that lead back to the bound with no base impl leave it unmet.
+        let mut met: Vec<(Ty, TraitRef)> = Vec::new();
         loop {
             let pending = std::mem::take(&mut self.b.obligations);
             // A bound met by an impl may leave the impl's own bounds: they count as progress too.
@@ -75,8 +101,19 @@ impl Cx<'_> {
                         continue;
                     }
                 }
-                match self.meet(&t, &open, &r, span.clone()) {
-                    Some(true) => {}
+                let args: Vec<Ty> = r.args.iter().map(|a| self.zonk(a)).collect();
+                let known = !self.unknown(&t) && !args.iter().any(|a| self.unknown(a));
+                let key = (known && !self.items.t(r.tr).alias)
+                    .then(|| (t.clone(), TraitRef { tr: r.tr, args }));
+                let found = if !key.as_ref().is_some_and(|k| met.contains(k)) {
+                    self.meet(&t, &open, &r, span.clone())
+                } else if self.impls().holds(&t, &r) {
+                    continue;
+                } else {
+                    Some(false)
+                };
+                match found {
+                    Some(true) => met.extend(key),
                     Some(false) if self.mentions_error(&t) => self.poison(&r),
                     Some(false) => {
                         self.poison(&r);

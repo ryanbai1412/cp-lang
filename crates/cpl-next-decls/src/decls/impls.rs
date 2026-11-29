@@ -613,6 +613,16 @@ impl<'a> Impls<'a> {
         loop {
             let unbound = binds.iter().filter(|b| b.is_none()).count();
             for (i, r) in &im.bounds {
+                // A bound fixes only the parameters its arguments name that are not fixed yet:
+                // one naming none fixes nothing here, and `bounds_hold` asks it.
+                let mut named = std::collections::BTreeSet::new();
+                (r.args.iter()).for_each(|a| cpl_next_ir::ty::params_in(a, &mut named));
+                if !named
+                    .iter()
+                    .any(|p| binds.get(*p).is_some_and(Option::is_none))
+                {
+                    continue;
+                }
                 // A type not known yet fits every impl, so none fixes the parameter yet.
                 let Some(bt) = binds[*i]
                     .clone()

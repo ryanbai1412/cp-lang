@@ -152,7 +152,18 @@ impl Ord for Frac:
   (`type Item = Int`): an impl that leaves it out gets the default, and
   `type Item = T` in the impl overrides it, so adding a defaulted
   associated type breaks no existing impl (decision 469). An impl that
-  leaves out one with no default is E0606 naming it. Two impls that apply to one type are
+  leaves out one with no default is E0606 naming it. A default fn's body takes
+  each defaulted associated type its signature names as that default, so
+  an impl that writes one gives each such fn, else E0606 at the written
+  type naming the fn (decision 469). What a trait says of an associated
+  type (`type Cut: Walk<T> = Wrap<Self, T>`) is checked where an impl
+  chooses the type, so a generic impl's fns assume it of a bound's
+  associated type and choosing that impl never asks it again: `impl
+  Walk<T> for Wrap<S: Walk<T>, T>` meets `Wrap<One, Int>: Walk<Int>` by
+  `One: Walk<Int>` alone. A bound is met only through impls, each asked
+  by the one before, ending at impls with no unmet bound; a cycle meets
+  nothing, so `impl<T: Tr2> Tr for T` beside `impl<T: Tr> Tr2 for T` gives
+  `Int` neither, E0606 (decision 724). Two impls that apply to one type are
   E0202 (R08.1.2), so a type has one choice. A struct-body method is
   checked once against the struct's own bounds too: `G.Arc` in `struct
   Only<V, G>` with no bound on `G` is E0204 naming the bound it needs,

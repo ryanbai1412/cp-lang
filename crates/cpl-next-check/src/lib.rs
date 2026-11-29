@@ -1783,14 +1783,19 @@ impl<'a> Cx<'a> {
         for t in (f.params.iter().map(|p| &p.ty)).chain([&f.ret]) {
             unify::const_errors(self.values, t, &mut self.errors);
         }
+        let assumed = self.assumed_defaults(f);
+        let assume = |t: &Ty| match &assumed {
+            Some(tys) => Subst { tys, sets: &[] }.ty(t),
+            None => t.clone(),
+        };
         for p in &f.params {
-            let ty = self.fresh_sets(&p.ty);
+            let ty = self.fresh_sets(&assume(&p.ty));
             params.push(self.add_local(&p.name, ty));
         }
         let n = f.n_sets;
         self.b.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
-        let ret = (self.found_ret.get(&id).cloned()).unwrap_or_else(|| d.f(id).ret.clone());
+        let ret = (self.found_ret.get(&id).cloned()).unwrap_or_else(|| assume(&d.f(id).ret));
         let holes = self.facts.ret_hole(id) && !unify::ground(&ret);
         let ret = if holes { self.open_holes(&ret) } else { ret };
         self.b.ret = map_slots(&ret, &|k| SetTy::Param(n + k));

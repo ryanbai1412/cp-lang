@@ -24,8 +24,8 @@ pub(super) fn push_heads(
 }
 
 /// Bound `r` of parameter `i`, the `key`th of its bound: its left-out arguments the parameters
-/// [`hidden_params`] gave them, then its defaults, pushed to `out` with what its trait says of
-/// its associated types, which holds of the parameters naming them. An alias is pushed as its
+/// [`hidden_params`] gave them, then its defaults, pushed to `out`; what its trait says of its
+/// associated types, which holds of the parameters naming them, goes to `implied`. An alias is pushed as its
 /// supertraits and its `where`s (R08.2.6), so checking never sees it. Gives how many of the
 /// parameter's heads it took.
 pub(super) fn bound_ref(
@@ -34,7 +34,7 @@ pub(super) fn bound_ref(
     i: usize,
     key: (Sym, usize),
     hidden: &Hidden,
-    out: &mut Vec<(usize, TraitRef)>,
+    (out, implied): (&mut Vec<(usize, TraitRef)>, &mut Vec<(usize, TraitRef)>),
 ) -> usize {
     if d.traits[r.tr.0].alias {
         // An alias is its supertraits, then each `where` as a bound on the associated type it
@@ -52,7 +52,14 @@ pub(super) fn bound_ref(
                 tr: s.tr,
                 args: s.args.iter().map(|a| sub.ty(a)).collect(),
             };
-            took += bound_ref(d, s, i, (key.0, key.1 + took), hidden, out);
+            took += bound_ref(
+                d,
+                s,
+                i,
+                (key.0, key.1 + took),
+                hidden,
+                (&mut *out, &mut *implied),
+            );
         }
         let mut tys = vec![Ty::Param(i)];
         tys.extend(r.args.iter().cloned());
@@ -73,7 +80,14 @@ pub(super) fn bound_ref(
                     args: w.args.iter().map(|x| sub.ty(x)).collect(),
                 };
                 // `G.Arc` is no head of its own, so its bound leaves nothing out.
-                bound_ref(d, w, ai, (key.0, usize::MAX), hidden, out);
+                bound_ref(
+                    d,
+                    w,
+                    ai,
+                    (key.0, usize::MAX),
+                    hidden,
+                    (&mut *out, &mut *implied),
+                );
             }
         }
         return took;
@@ -94,7 +108,7 @@ pub(super) fn bound_ref(
                 tr: ab.tr,
                 args: ab.args.iter().map(|t| sub.ty(t)).collect(),
             };
-            out.push((ai, ab));
+            implied.push((ai, ab));
         }
     }
     out.push((i, r));

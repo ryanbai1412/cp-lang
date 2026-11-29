@@ -1185,6 +1185,7 @@ core-08/a-variant-named-like-a-trait-does-not-hide-it.cp
 core-08/ambiguous-method.cp
 core-08/an-alias-answers-its-types-static-fns.cp
 core-08/an-omitted-default-takes-int-for-its-open-param.cp
+core-08/assoc-default-bound-met-through-its-default.cp
 core-08/assoc-default-names-trait-param.cp
 core-08/assoc-projects-through-a-domain-blanket-impl.cp
 core-08/assoc-type-bound-and-alias-where.cp
@@ -1194,6 +1195,8 @@ core-08/bare-op-at-a-bound-takes-the-monoid-impl.cp
 core-08/bare-op-at-a-generic-bound-waits-for-its-arg.cp
 core-08/bare-op-binds-its-monoid-after-later-args.cp
 core-08/bare-operator-meets-a-fn-type-impl.cp
+core-08/blanket-impl-bound-unmet-by-its-argument.cp
+core-08/blanket-impl-cycle-with-no-base-impl.cp
 core-08/blanket-impl.cp
 core-08/bodyless-domain-impl-takes-the-trait-default.cp
 core-08/bound-element-pattern-binds-its-param.cp
@@ -1247,6 +1250,7 @@ core-08/if-bound-struct-needs-impl.cp
 core-08/impl-blanket-extra-member.cp
 core-08/impl-choice-must-meet-the-associated-type-bound.cp
 core-08/impl-chooses-an-associated-type-per-kind.cp
+core-08/impl-choosing-an-assoc-type-writes-its-default-fns.cp
 core-08/impl-domain-d-beside-f64.cp
 core-08/impl-fn-params-take-the-traits-types.cp
 core-08/impl-for-a-row-record.cp
@@ -1334,8 +1338,10 @@ core-08/trait-bare-name-finds-a-supertrait-fn.cp
 core-08/trait-bare-name-hides-module-fn.cp
 core-08/trait-bare-name-param-wins.cp
 core-08/trait-default-calls-its-own-fn-bare.cp
+core-08/trait-default-fn-sees-params-and-assoc-default.cp
 core-08/trait-default-method.cp
 core-08/trait-default-overridden-through-generic.cp
+core-08/trait-default-sees-its-assoc-default-inside-a-type.cp
 core-08/trait-impl-for-f64-is-found-by-a-bound.cp
 core-08/trait-message-bound-holds.cp
 core-08/trait-message.cp

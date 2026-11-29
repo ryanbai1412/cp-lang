@@ -1633,7 +1633,12 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             continue;
         };
         *j += match trait_ref(&mut cx, &b.tr, &mut errors) {
-            Some(r) => bound_ref(d, r, i, (b.param, *j), &hidden, &mut bounds),
+            Some(r) => {
+                let mut own = Vec::new();
+                let took = bound_ref(d, r, i, (b.param, *j), &hidden, (&mut own, &mut bounds));
+                bounds.extend(own);
+                took
+            }
             None => 1,
         };
     }
@@ -1650,14 +1655,16 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             continue;
         }
         seen_rows.push((*r, *j));
+        let mut own = Vec::new();
         bound_ref(
             d,
             TraitRef { tr: *tr, args },
             i,
             (*r, *j),
             &hidden,
-            &mut bounds,
+            (&mut own, &mut bounds),
         );
+        bounds.extend(own);
     }
     debug_assert!(written_heads <= heads.len());
     // A decorator changes meaning, so one the slice does not implement refuses the program; it is

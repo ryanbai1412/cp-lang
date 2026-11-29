@@ -290,7 +290,6 @@ core-08/false-law-no-ub.cp	wrong-reject	check: program:8:9: E0606: `Sub` does no
 core-08/fn-called-as-a-method-of-its-own-type.cp	wrong-reject	check: program:6:43: E0203: `List<Int>` has no member `first_gt`
 core-08/fn-type-impl-has-trait-default-methods.cp	wrong-reject	check: program:7:35: E0606: `T` has no `impl Ord`, which `>` needs (R08.1.5)
 core-08/if-bound-domain.cp	wrong-reject	check: program:15:9: E0606: `K` does not implement `Hash`
-core-08/impl-choosing-an-assoc-type-writes-its-default-fns.cp	wrong-error	wanted E0606 on line 10, got: check: program:7:39: E0302: expected `Self.Out`, found `?T`
 core-08/impl-for-a-table-binds-its-params.cp	wrong-reject	check: program:15:5: E0606: `impl Nx` chooses a type for `Arc` with no `impl Tg` (R08.1.1)
 core-08/impl-plus-shorthand.cp	wrong-reject	check: program:10:15: E0203: `S` has no member `b`
 core-08/laws-are-a-derived-member.cp	wrong-reject	check: program:11:10: E0203: `M` has no member `laws`
@@ -314,8 +313,6 @@ core-08/struct-bound-assoc-type-reaches-methods.cp	wrong-reject	check: program:1
 core-08/too-many-type-arguments-are-an-error.cp	wrong-error	wanted E0303 on line 5, got: check: program:5:22: E0302: expected `Q<Int, Int>`, found `Q<Int>`
 core-08/trait-arg-only-impl-params-bind-at-the-call.cp	wrong-reject	check: program:9:25: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
 core-08/trait-default-calls-trait-fn.cp	wrong-reject	check: program:10:50: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
-core-08/trait-default-fn-sees-params-and-assoc-default.cp	wrong-reject	check: program:7:39: E0302: expected `Self.Out`, found `?T`
-core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	wrong-reject	check: program:8:16: E0806: nothing here says what `None` is an optional of; write the type
 core-08/trait-law-calls-impl-fn.cp	wrong-reject	check: program:10:7: E0203: `S` has no `op`
 core-08/trait-laws-are-a-derived-member.cp	wrong-reject	check: program:20:5: E0203: `Plus` has no member `laws`
 core-08/trait-typed-method-param-checks-its-bound.cp	wrong-error	wanted E0302 on line 12, got: check: program:12:7: E0606: `Int` does not implement `Big`
