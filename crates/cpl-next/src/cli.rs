@@ -3,7 +3,7 @@
 use cpl_next::facade::{Program, Session, Snapshot, Verdict, World};
 use cpl_next::Form;
 use cpl_next_ir::build::Judge;
-use cpl_next_ir::run::{HostFailure, Limits};
+use cpl_next_ir::run::{HostFailure, Limits, EXIT_REFUSED, EXIT_REJECTED};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -94,12 +94,13 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
     }
 }
 
-/// 1: the program is rejected. 4: refused, which says nothing about the program.
+/// 1: the program is rejected. 4: refused, which says nothing about the program, never the
+/// built C++'s `EXIT_HOST_OVERFLOW` (6) for a host stack it outgrew.
 pub fn code(v: Verdict) -> i32 {
     match v {
         Verdict::Accepted => 0,
-        Verdict::Rejected => 1,
-        Verdict::Refused => 4,
+        Verdict::Rejected => EXIT_REJECTED,
+        Verdict::Refused => EXIT_REFUSED,
     }
 }
 

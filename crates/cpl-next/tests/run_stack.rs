@@ -6,7 +6,7 @@
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
 
-use cpl_next_ir::run::HostFailure;
+use cpl_next_ir::run::{HostFailure, EXIT_HOST_OVERFLOW, EXIT_REFUSED};
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
@@ -233,6 +233,18 @@ fn a_host_stack_cut_short_overflows_by_name_never_at_another_call() {
             && !err.contains("trap:"),
         "deep: {}",
         said(&o)
+    );
+    // A form the compiler refuses exits with its own code, never the overflow's.
+    let refused = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../spec/conformance/core-02/product-union-domains.cp");
+    let r = run(next, &[refused.to_str().unwrap(), "--cpp"], "", None);
+    assert!(
+        r.status.code() == Some(EXIT_REFUSED)
+            && o.status.code() == Some(EXIT_HOST_OVERFLOW)
+            && EXIT_REFUSED != EXIT_HOST_OVERFLOW,
+        "refused {:?} vs overflow {:?}",
+        r.status.code(),
+        o.status.code()
     );
     // Less address space than the judge's 16 MB stack: refused, as the engine refuses it.
     let o = run(&bin, &[], shallow, Some(16_000));

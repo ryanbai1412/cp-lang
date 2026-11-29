@@ -10010,7 +10010,7 @@ old case.
   GLUE picks an entry and computes nothing:
   - **Refused.** Below `limits.stack` it exits 2 with "this machine will not give the run its
     host stack", as the engine refuses a stack it cannot get (`HostFailure::Refused`).
-  - **Overflow.** On a stack cut short, a run whose frames outgrow it exits 4 from a
+  - **Overflow.** On a stack cut short, a run whose frames outgrow it exits 6 (`EXIT_HOST_OVERFLOW`) from a
     `sigaltstack` SIGSEGV handler: "host stack overflow: the run got N MB of the M MB of host
     stack it wanted (not R0601)" (`HostFailure::Overflow`). It is never a silent crash and
     never R0601 at another call.
@@ -10025,7 +10025,11 @@ old case.
   their counts and its own two deep programs, and fails if any cyclic fn's frame passes R
   times its count. With the full host stack, the C++ traps R0601 at the engine's call, its
   trace line for line the engine's, on -O2 and ASan builds. Under a 40 MB `RLIMIT_AS`, a
-  shallow run's output is the engine's and a deep one exits 4; under 16 MB it exits 2.
+  shallow run's output is the engine's and a deep one exits 6; under 16 MB it exits 2.
+- **Its own code.** 6, not the compiler's Refused 4: `cpl run` builds and runs in one
+  invocation, so a shared 4 would leave the judge, stress and scripts unable to tell a form
+  not built from a stack cut short (coordinator, 16:40 11-28). One constant,
+  `cpl_next_ir::run::EXIT_HOST_OVERFLOW`, feeds the C++, `cli.rs` and spec/tools/cli.md's codes.
 - **Why.** "vm and c++ has to agree". At 16 times, a 64 MB judge reserved 1 GB, and under an
   address-space limit the old halving loop ran below "the count runs out first", so the two
   disagreed with no sign of why (trend audit, S15).
@@ -10055,6 +10059,7 @@ old case.
 - **Call.** The shipped `cpl` reads `crates/cpl-check/frozen/std`, so gen-ref, the reference pages and the docs examples document and run that pinned std, not live `std/`. A module or member only live `std/` has (std.hash, std.default, std.raw, ...) gets no page and no outline until the migration switch. There is no per-module exception. Signed off by the coordinator.
 - **Why.** The site shows what the site's own `cpl` runs. Publishing live-only examples would document behavior the shipped `cpl` rejects, and a per-module exception list would grow with every cpl-next std change and hide real docs regressions.
 - **Reverse.** At the switch, when the old pipeline and its pin are deleted, gen-ref reads `std/` again and the live-only modules are published.
+  trips; it gets the named exit 6 (`handbook/design/next/migration.md`, what is not known).
 - **GLUE, counted apart.** The C++ runtime's raw strings split in two. `const GLUE_*` (includes,
   trace, trap, stack count and guard, signals, stdin fill, thunk) compute no value and count in
   `next_cpp_glue_lines`, a shrink-only ceiling; every other raw string is value runtime, in

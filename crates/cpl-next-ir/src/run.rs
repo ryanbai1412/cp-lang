@@ -166,6 +166,13 @@ pub const HOST_SLACK: u64 = 1 << 20;
 /// Bytes of host stack one call of the reference interpreter takes, at most.
 pub const ORACLE_CALL_BYTES: u64 = 1 << 14;
 pub const ORACLE_MIN_DEPTH: usize = 128;
+/// The exit codes of `cpl-next` and the C++ it builds (spec/tools/cli.md), one table so a
+/// script, stress or the judge reading `cpl run`'s code never mistakes one end for another.
+/// 2 is also `HostFailure::Refused`'s; the reference interpreter's test-only 5 is not here.
+pub const EXIT_REJECTED: i32 = 1;
+pub const EXIT_TRAPPED: i32 = 3;
+pub const EXIT_REFUSED: i32 = 4;
+pub const EXIT_HOST_OVERFLOW: i32 = 6;
 /// How a run ends when its host, not the program, fails it, with the exit code and line the
 /// engine and the C++ give: a host stack the machine will not give, or one the run outgrew.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -177,7 +184,7 @@ impl HostFailure {
     pub fn exit(self) -> i32 {
         match self {
             HostFailure::Refused => 2,
-            HostFailure::Overflow => 4,
+            HostFailure::Overflow => EXIT_HOST_OVERFLOW,
         }
     }
     /// Its line on stderr, without the program's name.

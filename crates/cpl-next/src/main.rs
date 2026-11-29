@@ -69,7 +69,7 @@ fn real_main() {
     let c = &*c;
     eprint!("{}", said(c, &o));
     if o.trap.is_some() {
-        std::process::exit(3);
+        std::process::exit(cpl_next_ir::run::EXIT_TRAPPED);
     }
 }
 

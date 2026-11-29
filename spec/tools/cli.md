@@ -41,7 +41,11 @@ JSON output) for tools; exit codes are
 0 success; 1 the files have errors or a check failed (compile errors, a
 failing test case, `fmt --check` or `lint` findings); 2 usage error, as
 POSIX tools and getopt use it; 3 the program itself failed (a trap, a failed
-`assert`, a nonzero exit), the same code the emitted C++ exits with. (Rcli.1) An option a command
+`assert`, a nonzero exit), the same code the emitted C++ exits with; 4 the
+compiler refused a form it does not build yet, which says nothing about the
+program; 6 the built program outgrew a host stack the machine cut short, its
+line naming the stack it got against the one it wanted, never a trap
+(`cpl_next_ir::run`'s `EXIT_*`, decision 715). (Rcli.1) An option a command
 doesn't have reads the same on every command,
 ``cpl: `test` has no option `--loud`; `cpl test --help` lists them``, then that command's usage. Everything is deterministic given the seed.
 
