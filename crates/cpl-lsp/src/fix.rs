@@ -13,7 +13,12 @@ pub fn document(
     text: &str,
     config: &cpl_lint::Config,
 ) -> (String, usize, Vec<Diagnostic>) {
-    let (fixed, applied, left) = db.apply_error_fixes_in(key, text);
+    // cpl-next's parser owns the spelling rules (`::<T>` is its E0503, R01.3.4), so its fixes
+    // go first; the old checker no longer reports them.
+    let spelled = cpl_next_syntax::parse(text);
+    let (text, respelled) = cpl_diag::splice_fixes(text, &spelled.diagnostics);
+    let (fixed, applied, left) = db.apply_error_fixes_in(key, &text);
+    let applied = applied + respelled;
     if !left.is_empty() {
         return (fixed, applied, left);
     }
