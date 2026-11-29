@@ -57,6 +57,9 @@ pub(crate) fn mark(
         mutable,
         done: HashSet::new(),
         marked: HashSet::new(),
+        stack: Vec::new(),
+        trail: Vec::new(),
+        guesses: Vec::new(),
     };
     for k in keys {
         w.decl_func(&k);
@@ -172,10 +175,13 @@ fn settle_value(
     true
 }
 
+/// A fn's declared parameter types, receiver first, and its result type.
+type Sig = (Vec<Ty>, Ty);
+
 struct Lw<'a> {
     d: &'a dyn Signatures,
     /// Each fn's declared parameter types, receiver first, and its result type.
-    sigs: HashMap<FnId, (Vec<Ty>, Ty)>,
+    sigs: HashMap<FnId, Sig>,
     /// What each generator or lender hands the caller's code.
     yields: HashMap<FnId, Ty>,
     /// Each declared fn's copies: its body, and one per set of context values.
@@ -186,6 +192,12 @@ struct Lw<'a> {
     done: HashSet<LambdaId>,
     /// The declared fns marked or being marked.
     marked: HashSet<FuncKey>,
+    /// The declared fns being marked, outermost first.
+    stack: Vec<FuncKey>,
+    /// Each fn marked since the outermost cycle still open, and its body as lowered.
+    trail: Vec<(FuncKey, Func<Ty>)>,
+    /// A result read from a fn still being marked: its place on `stack`, and what was read.
+    guesses: Vec<(usize, FnId, Option<Sig>, Option<Ty>)>,
 }
 
 /// One fn being marked: its locals and the parameters its result holds.
@@ -203,10 +215,54 @@ struct Fr {
 impl Lw<'_> {
     /// Marks a declared fn once, and then its result type in the signature its callers read:
     /// a result that holds a place it lends is lent there (R05.6.1), whatever its type says.
+    /// A recursive cycle is marked again from its bodies as lowered until no result it read
+    /// from a member still being marked has changed: marks only grow, so this is the least
+    /// fixpoint, the same from whichever member the marking starts.
     fn decl_func(&mut self, k: &FuncKey) {
-        if !self.marked.insert(k.clone()) {
+        if self.marked.contains(k) {
             return;
         }
+        let (at, t0, g0) = (self.stack.len(), self.trail.len(), self.guesses.len());
+        loop {
+            self.marked.insert(k.clone());
+            self.stack.push(k.clone());
+            self.keep(k);
+            self.decl_body(k);
+            self.stack.pop();
+            let stale = self.guesses[g0..].iter().any(|(i, id, sig, y)| {
+                *i == at && (self.sigs.get(id) != sig.as_ref() || self.yields.get(id) != y.as_ref())
+            });
+            if stale {
+                self.guesses.truncate(g0);
+                for (k, f) in self.trail.drain(t0..).rev() {
+                    if let FuncKey::Lambda(id) = k {
+                        self.done.remove(&id);
+                    }
+                    self.marked.remove(&k);
+                    self.funcs.insert(k, f);
+                }
+                continue;
+            }
+            let mut i = g0;
+            while i < self.guesses.len() {
+                match self.guesses[i].0 == at {
+                    true => drop(self.guesses.remove(i)),
+                    false => i += 1,
+                }
+            }
+            if self.guesses.len() == g0 {
+                self.trail.truncate(t0);
+            }
+            return;
+        }
+    }
+    /// Notes `k`'s body as lowered while a cycle it may belong to is open.
+    fn keep(&mut self, k: &FuncKey) {
+        if let (false, Some(f)) = (self.stack.is_empty(), self.funcs.get(k)) {
+            self.trail.push((k.clone(), f.clone()));
+        }
+    }
+    fn decl_body(&mut self, k: &FuncKey) {
         let held = match k {
             FuncKey::Decl(id) | FuncKey::Ctx(id, _) => {
                 let holds = lends(self.d, *id);
@@ -231,7 +287,18 @@ impl Lw<'_> {
     /// Marks the fn a call names before the call reads its result type.
     fn callee(&mut self, id: FnId) {
         for k in self.copies.get(&id).cloned().unwrap_or_default() {
-            self.decl_func(&k);
+            match self.stack.iter().position(|s| *s == k) {
+                Some(i) => {
+                    let guess = (
+                        i,
+                        id,
+                        self.sigs.get(&id).cloned(),
+                        self.yields.get(&id).cloned(),
+                    );
+                    self.guesses.push(guess);
+                }
+                None => self.decl_func(&k),
+            }
         }
     }
     fn func(&mut self, k: &FuncKey, held: Vec<usize>) {
@@ -551,6 +618,7 @@ impl Lw<'_> {
         if self.done.contains(&id) {
             return;
         }
+        self.keep(&k);
         let Some(f) = self.funcs.get_mut(&k) else {
             return;
         };

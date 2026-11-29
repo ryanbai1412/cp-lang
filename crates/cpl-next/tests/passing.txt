@@ -833,6 +833,8 @@ core-05/lent-optional-unwrap-into-var-keeps-the-loan.cp
 core-05/lent-optional-unwrap-keeps-the-loan.cp
 core-05/lent-optional-unwrapped-later-keeps-the-loan.cp
 core-05/lent-source-not-moved.cp
+core-05/lent-through-a-recursive-pair-other-order.cp
+core-05/lent-through-a-recursive-pair.cp
 core-05/lent-var-cursor-loop-keeps-the-loan.cp
 core-05/lent-var-reassign-keeps-the-loan.cp
 core-05/let-binds-once.cp
