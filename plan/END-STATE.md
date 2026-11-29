@@ -19,7 +19,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 1 | Spec conformance | unmeasured | `next_not_passing` 1,295 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
+| 1 | Spec conformance | unmeasured | `next_not_passing` 1,294 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
 | 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 17 → 0 |
@@ -91,7 +91,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_engine_op_variants` | 40 |
 | `next_entry_rules` | 4 |
 | `next_error_truncations` | 9 |
-| `next_error_typed` | 7 |
+| `next_error_typed` | 5 |
 | `next_facade_split` | 34 |
 | `next_handoff_side_fields` | 9 |
 | `next_harness_refusals` | 4 |
@@ -105,7 +105,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_link_typed_fields` | 4 |
 | `next_masked` | 45 |
 | `next_name_compares` | 17 |
-| `next_not_passing` | 1,295 |
+| `next_not_passing` | 1,294 |
 | `next_old_parser_accepts` | 1 |
 | `next_own_before_sites` | 2 |
 | `next_per_instance_checks` | 1 |
@@ -114,7 +114,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
-| `next_split` | 5 |
+| `next_split` | 3 |
 | `next_std_eager_errors` | 237 |
 | `next_std_quiet_errors` | 21 |
 | `next_std_unchecked` | 17 |
