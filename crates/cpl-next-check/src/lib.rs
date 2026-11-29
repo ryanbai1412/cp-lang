@@ -1263,7 +1263,7 @@ impl<'a> Checker<'a> {
         if let Some(r) = &root {
             entry::call_root(&mut cx, r, &mut main_out);
         }
-        cx.solve(true);
+        cx.close_body();
         if let Some((count, body)) = cases {
             let doms: Vec<(DomId, String)> = (cx.b.block_doms[case_doms..].iter())
                 .map(|k| (k.clone(), cx.domains[&k].name.clone()))
@@ -1764,6 +1764,16 @@ impl<'a> Cx<'a> {
         tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk(&t)));
         self.as_body.take();
     }
+    /// Settles what the body at hand left open, in its own check: the struct defaults its calls
+    /// leave, then the `Int` of omitted defaults (R08.2.5, R08.2.11). A body that left them would
+    /// have the next body checked settle them.
+    fn close_body(&mut self) {
+        self.solve(false);
+        for (s, targs) in std::mem::take(&mut self.b.defaulted) {
+            self.settle_defaults(s, &targs);
+        }
+        self.solve(true);
+    }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let errs = self.errors.len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
@@ -1933,11 +1943,7 @@ impl<'a> Cx<'a> {
                 }
             },
         };
-        self.solve(false);
-        for (s, targs) in std::mem::take(&mut self.b.defaulted) {
-            self.settle_defaults(s, &targs);
-        }
-        self.solve(true);
+        self.close_body();
         if holes {
             let fixed = self.zonk(&ret);
             if unify::ground(&fixed) {
