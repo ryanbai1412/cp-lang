@@ -4296,3 +4296,25 @@ pub struct Inputs {
                                                   ["a: x", "a: y"], ["a: f", "a: g"]))
             self.assertFalse(dr.corrects_falsified(Path("."), "origin/main", "next_whole_program_inputs_ids",
                                                    ["a: x"], ["a: f", "a: g"]))
+
+
+class BuiltAtTest(unittest.TestCase):
+    """A base worktree is measured with the checkout's cpl, judged against that checkout and
+    reading the worktree's own frozen std (B, 04:59 11-29: a shared CARGO_TARGET_DIR's cpl
+    "reads the std of the checkout at <lane>" in the base worktree)."""
+
+    def test_judges_the_cpl_where_it_was_built(self):
+        seen = []
+        corpus = mock.Mock(current_cpl=lambda r: (seen.append(Path(r)), (Path("/bin/cpl"), None))[1])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(dr, "_corpus", return_value=corpus):
+            wt = Path(d)
+            env = {"CPL_BUILT_AT": "/lane", "CPL_STD_DIR": str(wt / dr.FROZEN_STD)}
+            with mock.patch.dict(os.environ, env):
+                self.assertEqual(dr._built_cpl(wt), Path("/bin/cpl"))
+        self.assertEqual(seen, [Path("/lane")])
+
+    def test_refuses_a_base_read_with_another_std(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"CPL_BUILT_AT": "/lane", "CPL_STD_DIR": "/lane/std"}
+            with mock.patch.dict(os.environ, env), self.assertRaises(dr.MeasureError):
+                dr._built_cpl(Path(d))

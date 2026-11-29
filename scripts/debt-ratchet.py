@@ -3851,6 +3851,14 @@ def _corpus():
 def _built_cpl(root: Path) -> Path:
     """`corpus.current_cpl`: a stale cpl measures the code it was built from, so with none
     current it raises, naming the build command, and never counts."""
+    if built_at := os.environ.get("CPL_BUILT_AT"):
+        # `_measure_at`'s base worktree runs the checkout's cpl, which embeds that checkout's
+        # frozen std: it is judged current against the checkout that built it, and reads the
+        # base's own frozen std through CPL_STD_DIR, or it doesn't measure.
+        want = (root / FROZEN_STD).resolve()
+        if Path(os.environ.get("CPL_STD_DIR") or "/nonexistent").resolve() != want:
+            raise MeasureError(f"cpl: built at {built_at}, measuring {root} with CPL_STD_DIR not {want}")
+        root = Path(built_at)
     cpl, why = _corpus().current_cpl(root)
     if why and not os.environ.get("CPL") and not os.environ.get("CI"):
         # A stale cpl after a pull or a rebase is the usual case: an incremental build
@@ -7781,10 +7789,13 @@ def _measure_at(root: Path, rev: str, max_rs_lines: int, only: set[str] | None =
                              capture_output=True, text=True, env=_git_env())
         if add.returncode != 0:
             raise UpstreamUnknown(add.stderr.strip() or f"git worktree add exited {add.returncode}")
-        saved = os.environ.get("CPL")
+        saved = {k: os.environ.get(k) for k in ("CPL", "CPL_BUILT_AT", "CPL_STD_DIR")}
         try:
-            # The worktree has no target/: it is measured with this checkout's cpl.
+            # The worktree has no target/: it is measured with this checkout's cpl, reading the
+            # worktree's own frozen std, the one a cpl built there would embed.
             os.environ["CPL"] = str(_built_cpl(root).resolve())
+            os.environ["CPL_BUILT_AT"] = str(root.resolve())
+            os.environ["CPL_STD_DIR"] = str((wt / FROZEN_STD).resolve())
             # A counter main's baseline doesn't have yet is new here: main has nothing
             # to inherit for it, and may not have what it reads.
             known = wt / "scripts/debt-ratchet.json"
@@ -7793,10 +7804,11 @@ def _measure_at(root: Path, rev: str, max_rs_lines: int, only: set[str] | None =
                 names = only if names is None else names & only
             return measure(wt, max_rs_lines, names)
         finally:
-            if saved is None:
-                os.environ.pop("CPL", None)
-            else:
-                os.environ["CPL"] = saved
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
             subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(wt)],
                            capture_output=True, env=_git_env())
 

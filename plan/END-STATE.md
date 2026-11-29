@@ -110,7 +110,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_own_before_sites` | 2 |
 | `next_per_instance_checks` | 1 |
 | `next_refusal_kinds` | 59 |
-| `next_refused` | 421 |
+| `next_refused` | 420 |
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
