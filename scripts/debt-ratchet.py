@@ -6239,12 +6239,13 @@ def signoff_edits(root: Path, base: str) -> list[str]:
 SKIPPED_RATCHET_RE = re.compile(r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists?)\b", re.M | re.I)
 
 
-def lane_merged(root: Path) -> set[str]:
+def lane_merged(root: Path, base: str) -> set[str]:
     """The commits a `[[lane_merge]]` row admits to the `Skipped:` and `Lane:` checks: those its
     `tip` reaches and its `main` does not. Both are fixed commits, so no later commit is ever one
-    (coordinator 15:50 11-28: lane-j-check's history from before those rules, merged once)."""
-    return {sha for r in signoffs(root).get("lane_merge", [])
-            for sha in _git(root, "rev-list", str(r["tip"]), "--not", str(r["main"]))}
+    (coordinator 15:50 11-28: lane-j-check's history from before those rules, merged once). The
+    row lands with the merge it admits (`carried`), as a raise row does."""
+    rows = [*signoffs(root).get("lane_merge", []), *carried(root, base)[0].get("lane_merge", [])]
+    return {sha for r in rows for sha in _git(root, "rev-list", str(r["tip"]), "--not", str(r["main"]))}
 
 
 def skipped_ratchet(root: Path, base: str) -> list[str]:
@@ -6254,7 +6255,7 @@ def skipped_ratchet(root: Path, base: str) -> list[str]:
     paths = [str(p.relative_to(root)) for p in sorted((root / "crates").glob("cpl-next*"))]
     if not paths:
         return []
-    merged = lane_merged(root)
+    merged = lane_merged(root, base)
     return [f"{sha[:9]}: touches the new pipeline and skips the ratchet in a `Skipped:` trailer; "
             f"run it (CI's lists jobs do)"
             for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
@@ -6287,7 +6288,7 @@ def unlaned(root: Path, base: str) -> list[str]:
     if not paths:
         return lanes_for(root, base)[1]
     given, bad = lanes_for(root, base)
-    merged = lane_merged(root)
+    merged = lane_merged(root, base)
     return bad + [f"{sha[:9]}: touches the new pipeline or std with no `Lane:` trailer; add the lane "
                   f"that lands it (`git commit --amend`, or set CPL_LANE; a pushed one takes a "
                   f"[[lane_for]] row in {SIGNOFFS})"
