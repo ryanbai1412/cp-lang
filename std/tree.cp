@@ -22,7 +22,7 @@ use std.math.{bit, bit_width}
 use std.rand.{Rng, shuffle}
 use std.range.{Len, first_true, offset}
 use std.segtree.{SegTree}
-use std.seq.{collect, dedup, get_or_insert, span, any}
+use std.seq.{collect, dedup, get_or_insert, span, any, sum}
 
 /// A BFS spanning tree rooted at `V.first`, as a `Rooted`.
 ///
@@ -86,7 +86,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// The child with the largest subtree; `None` at a leaf.
     pub heavy: [V]?V
     /// The highest vertex of the heavy chain through `v`.
-    pub top: [V]V
+    pub head: [V]V
     pub tin: [V]Pre
     /// The inverse of `tin` / `pos`.
     pub at: [Pre]V
@@ -225,7 +225,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
                 if h == None or sz[c] >= sz[h!]: heavy[p] = Some(c)
         // heavy-first preorder without a stack: a vertex's heavy child comes right after it, then
         // its other children's subtrees in `next` order; each root's tree follows the last one
-        var top: [V]V = [V] v => v
+        var head: [V]V = [V] v => v
         domain Order = 0..V.count
         // `tin` and `order` are built as the struct holds them, so no second copy is made
         var tin: [V]Order = Order.first!
@@ -239,7 +239,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
             var at = tin[u].ord + 1
             if let h = heavy[u]:
                 tin[h] = Order(at)
-                top[h] = top[u]
+                head[h] = head[u]
                 at += sz[h]
             for j in k0[u]..k1[u]:
                 if heavy[u] != Some(bfs[j]):
@@ -255,7 +255,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
             k0,
             k1,
             heavy,
-            top,
+            head,
             tin,
             order,
             in_arc,
@@ -357,7 +357,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: child order
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.excl_fold(0, +, c => t.size(c)).collect() == [(c: 1, rest: 1), (c: 2, rest: 3)]`
-    pub fn excl_fold<T, M>(self, v: V, op: M, f: V -> T) -> yields (c: V, rest: T):
+    pub fn excl_fold<T, M: FromOp<T>>(self, v: V, op: M, f: V -> T) -> yields (c: V, rest: T):
         let mon = Monoid<T>.of(op)
         let k = k1[v] - k0[v]
         let vals = [f(bfs[i]) for i in k0[v]..k1[v]]
@@ -400,8 +400,8 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.root_of(4) == 0`
     pub fn root_of(self, v: V) -> V:
-        var x = top[v]
-        while let p = par[x]: x = top[p]
+        var x = head[v]
+        while let p = par[x]: x = head[p]
         x
 
     /// The vertices of `v`'s subtree in preorder, `v` first: `t.at[p] for p in t.sub(v)`.
@@ -440,7 +440,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: keyed by `V`
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.up(+, finish: (s, v) => s + 1) == [5, 3, 1, 1, 1]`
-    pub fn up<T, U, M>(
+    pub fn up<T, U, M: FromOp<U>>(
         self,
         op: M,
         lift: (T, V, V) -> U = (x, c, p) => x,
@@ -487,7 +487,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: keyed by `V`
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.reroot(+, finish: (s, v) => s + 1) == [5, 5, 5, 5, 5]`
-    pub fn reroot<T, U, M>(
+    pub fn reroot<T, U, M: FromOp<U>>(
         self,
         op: M,
         lift: (T, V, V) -> U = (x, c, p) => x,
@@ -674,9 +674,9 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.lca(3, 4) == 1 and t.lca(3, 2) == 0 and t.lca(1, 3) == 1`
     pub fn lca(self, a: V, b: V) -> V:
         var (x, y) = (a, b)
-        while top[x] != top[y]:
-            if dep[top[x]] < dep[top[y]]: swap(mut x, mut y)
-            x = par[top[x]]!
+        while head[x] != head[y]:
+            if dep[head[x]] < dep[head[y]]: swap(mut x, mut y)
+            x = par[head[x]]!
         if dep[x] < dep[y]: x else: y
 
     /// The length of the path between `a` and `b`: its number of edges, or the total of its edge
@@ -745,9 +745,9 @@ pub struct Rooted<V, Pre: Ordered, A>:
     pub fn ancestor(self, v: V, k: Int) -> ?V:
         if k < 0 or k > dep[v]: return None
         var (x, left) = (v, k)
-        while dep[x] - dep[top[x]] < left:
-            left -= dep[x] - dep[top[x]] + 1
-            x = par[top[x]]!
+        while dep[x] - dep[head[x]] < left:
+            left -= dep[x] - dep[head[x]] + 1
+            x = par[head[x]]!
         at[tin[x].offset(-left)!]
 
     /// The vertex `k` edges from `a` on the path to `b` (`a` for `k == 0`), or `None` if the path
@@ -775,7 +775,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
         if not pred(v): return None
         var cur = v
         while true:
-            let h = top[cur]
+            let h = head[cur]
             if pred(h):
                 if let p = par[h]:
                     if pred(p):
@@ -805,13 +805,13 @@ pub struct Rooted<V, Pre: Ordered, A>:
     ) -> yields (range: Range<Pre>, rising: Bool):
         var (x, y) = (a, b)
         var falling = List<Range<Pre>>()
-        while top[x] != top[y]:
-            if dep[top[x]] >= dep[top[y]]:
-                yield (range: tin[top[x]]..=tin[x], rising: true)
-                x = par[top[x]]!
+        while head[x] != head[y]:
+            if dep[head[x]] >= dep[head[y]]:
+                yield (range: tin[head[x]]..=tin[x], rising: true)
+                x = par[head[x]]!
             else:
-                falling.push(tin[top[y]]..=tin[y])
-                y = par[top[y]]!
+                falling.push(tin[head[y]]..=tin[y])
+                y = par[head[y]]!
         let skip = if edges: 1 else: 0
         if dep[x] >= dep[y]:
             if not (edges and x == y): yield (range: tin[y].l(1 - skip)..tin[x].r, rising: true)
@@ -924,7 +924,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// ties: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.top(3) == 0 and t.top(4) == 4`
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.top(3) == 0 and t.top(4) == 4 and t.top(2) == 2`
-    pub fn top(self, v: V) -> V = top[v]
+    pub fn top(self, v: V) -> V = head[v]
 
     /// The heavy chain through `v` as one range of positions, its top first.
     ///
@@ -934,7 +934,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.chain(3).map(p => t.at[p]).collect() == [0, 1, 3] and t.chain(2).count() == 1`
     pub fn chain(self, v: V) -> Range<Pre>:
-        let h = top[v]
+        let h = head[v]
         var cur = v
         while let c = heavy[cur]: cur = c
         tin[h].l..tin[cur].r
@@ -990,7 +990,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: keyed by `V`
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.above(+, finish: (s, v) => s + 1) == [None, Some(2), Some(4), Some(4), Some(4)]`
-    pub fn above<T, U, M>(
+    pub fn above<T, U, M: FromOp<U>>(
         self,
         op: M,
         lift: (T, V, V) -> U = (x, c, p) => x,
@@ -1583,7 +1583,7 @@ fn a_tree_from_a_stored_graph():
     let g = Graph.undirected(edges)
     let r = Rooted(g, root: V(1))
     assert r.lca(V(4), V(6)) == V(2) and r.dist(V(4), V(6)) == 3 and r.size(V(2)) == 4
-    assert r.children(V(2)) == [V(4), V(5)] and r.parent(V(6)) == V(5)
+    assert r.children(V(2)).collect() == [V(4), V(5)] and r.parent(V(6)) == V(5)
 
 @test
 fn from_parents_tour_pos_and_value_owned_pre():
@@ -1662,22 +1662,22 @@ fn heavy_light_and_subtree_cover_the_children():
         let light = r.light(v).collect()
         assert light.len == max(kids.len - 1, 0)
         for c in kids:
-            if c not in light:
+            if not light.any(x => x == c):
                 for d in kids: assert r.size(d) <= r.size(c)
-        for c in light: assert c in kids
+        for c in light: assert kids.any(x => x == c)
         if let p = r.parent(v):
-            assert r.top(v) == (if v in r.light(p).collect(): v else: r.top(p))
+            assert r.top(v) == (if r.light(p).any(x => x == v): v else: r.top(p))
         else:
             assert r.top(v) == v
         let chain = r.chain(v).map(q => r.at[q]).collect()
-        assert chain.first == r.top(v) and r.children(chain.last!).is_empty
+        assert chain.first == r.top(v) and r.children(chain.last!).collect().is_empty
         for k in 1..chain.len:
             assert r.parent(chain[k]) == Some(chain[k - 1]) and
-                chain[k] not in r.light(chain[k - 1]).collect()
+                not r.light(chain[k - 1]).any(x => x == chain[k])
         var lights = 0
         for a in r.ancestors(v):
             if let p = r.parent(a):
-                if a in r.light(p).collect(): lights += 1
+                if r.light(p).any(x => x == a): lights += 1
         assert (1 << lights) <= V.count
         for root in V:
             var got = [r.at[q] for g in r.sub_at(v, root), q in g]
@@ -1828,7 +1828,7 @@ fn a_jump_tree_answers_what_the_rooted_tree_does():
 /// queries are \(O(\log n)\), and it keeps three arrays. Every vertex starts as its own root.
 pub struct JumpTree<V>:
     par: [V]?V
-    pub jump: [V]V
+    pub skip: [V]V
     dep: [V]0..=V.count
 
     /// A forest of lone vertices, each its own root.
@@ -1847,11 +1847,11 @@ pub struct JumpTree<V>:
     /// traps: when `v` already has a parent, or `v == p`
     /// example: `domain V = 0..4; var j = JumpTree<V>(); j.add(1, 0); j.add(2, 1); j.add(3, 1); j.parent(2) == Some(1) and j.depth(3) == 2`
     pub fn add(mut self, v: V, p: V):
-        assert par[v] == None and jump[v] == v and v != p
+        assert par[v] == None and skip[v] == v and v != p
         par[v] = Some(p)
         dep[v] = dep[p] + 1
-        let j = jump[p]
-        jump[v] = if dep[p] - dep[j] == dep[j] - dep[jump[j]]: jump[j] else: p
+        let j = skip[p]
+        skip[v] = if dep[p] - dep[j] == dep[j] - dep[skip[j]]: skip[j] else: p
 
     /// The parent of `v`, or `None` at a root.
     ///
@@ -1874,7 +1874,7 @@ pub struct JumpTree<V>:
     /// example: `domain V = 0..4; var j = JumpTree<V>(); j.add(1, 0); j.add(2, 1); j.add(3, 1); j.root_of(3) == 0`
     pub fn root_of(self, v: V) -> V:
         var x = v
-        while jump[x] != x: x = jump[x]
+        while skip[x] != x: x = skip[x]
         x
 
     /// The ancestor `k` edges above `v` (`v` for `k == 0`), or `None` if that is above the root.
@@ -1886,7 +1886,7 @@ pub struct JumpTree<V>:
         if k < 0 or k > dep[v]: return None
         let d = dep[v] - k
         var x = v
-        while dep[x] > d: x = if dep[jump[x]] >= d: jump[x] else: par[x]!
+        while dep[x] > d: x = if dep[skip[x]] >= d: skip[x] else: par[x]!
         x
 
     /// The lowest common ancestor of `a` and `b`, or `None` in different trees.
@@ -1900,9 +1900,9 @@ pub struct JumpTree<V>:
         var y = if dep[b] > dep[a]: self.ancestor(b, dep[b] - dep[a])! else: b
         while x != y:
             if par[x] == None: return None
-            if jump[x] != jump[y]:
-                x = jump[x]
-                y = jump[y]
+            if skip[x] != skip[y]:
+                x = skip[x]
+                y = skip[y]
             else:
                 x = par[x]!
                 y = par[y]!
@@ -1918,7 +1918,7 @@ pub struct JumpTree<V>:
         if not pred(v): return None
         var x = v
         while par[x] != None:
-            if pred(jump[x]): x = jump[x]
+            if pred(skip[x]): x = skip[x]
             elif pred(par[x]!): x = par[x]!
             else: return Some(x)
         Some(x)
@@ -2138,7 +2138,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
     /// empty: `domain V = 0..3; var lc = LinkCut<V, Int>(+); lc.get(2) == 0`
     /// traps: never
     /// example: `domain V = 0..3; var lc = LinkCut<V, Int>(+); lc.get(2) == 0 and not lc.connected(0, 1)`
-    pub fn new<M>(op: M, a: ?[V]T = None) -> LinkCut<V, T>:
+    pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T>:
         let m = Monoid<T>.of(op)
         let val = if let init = a: init else: [V] _ => m.id
         LinkCut(
@@ -2472,7 +2472,7 @@ pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
     /// example: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(Action<Int, Int>(apply: (d, x, n) => x + d * n)); lc.get(1) == 0`
     /// `act` is an `Action` or a stock action (`add`, `assign`, `affine`) resolved against `over:`, as for `SegTree`.
     /// example: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(add); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 2, 3); lc.fold_path(0, 2) == 9`
-    pub fn new<A: Acts<T, F>, M>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>:
+    pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>:
         let act = Action<T, F>.of(act, over)
         let val = if let init = a: init else: [V] _ => act.over.id
         LazyLinkCut(
@@ -3249,7 +3249,7 @@ pub struct Layers<V, B: Ordered>:
 
 /// The enter and exit events of a `Rooted` tree's `tour` over their own domain `P` of 2n
 /// members, for Mo's algorithm on trees.
-pub struct Events<V, P>:
+pub struct Events<V, P: Ordered>:
     pub at: [P]Visit<V, V>
     ent: [V]P
     ext: [V]P
@@ -3299,7 +3299,7 @@ pub struct Events<V, P>:
 /// The long-path decomposition of a `Rooted` tree: each vertex continues the path of its
 /// tallest child, so a DP indexed by depth below `v` lives in one shared buffer over `L`,
 /// inheriting `deep[v]`'s values is free, and merging the other children costs their heights.
-pub struct LongPaths<V, L>:
+pub struct LongPaths<V, L: Ordered>:
     /// The child with the tallest subtree; `None` at a leaf.
     pub deep: [V]?V
     /// The number of edges on the longest path down from `v`.
@@ -3524,7 +3524,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     /// empty: `domain V = 0..3; var et = EulerTourTree<V, Int>(+); et.get(1) == 0`
     /// traps: never
     /// example: `domain V = 0..3; var et = EulerTourTree<V, Int>(+); et.get(1) == 0 and et.len(1) == 1`
-    pub fn new<M>(op: M, a: ?[V]T = None) -> EulerTourTree<V, T>:
+    pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> EulerTourTree<V, T>:
         let m = Monoid<T>.of(op)
         let val = if let init = a: init else: [V] _ => m.id
         EulerTourTree(
@@ -3535,7 +3535,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
             [None for _ in V],
             [val[v] for v in V],
             [1 for _ in V],
-            [],
+            Map(),
             [],
             [],
         )
@@ -3802,7 +3802,7 @@ pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
     /// example: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(Action<Int, Int>(apply: (d, x, n) => x + d * n)); et.get(1) == 0`
     /// `act` is an `Action` or a stock action (`add`, `assign`, `affine`) resolved against `over:`, as for `SegTree`.
     /// example: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(add); et.link(0, 1); et.apply_tree(0, 3); et.fold_tree(1) == 6`
-    pub fn new<A: Acts<T, F>, M>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>:
+    pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>:
         let act = Action<T, F>.of(act, over)
         let val = if let init = a: init else: [V] _ => act.over.id
         LazyEulerTourTree(
@@ -3814,7 +3814,7 @@ pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
             [val[v] for v in V],
             [1 for _ in V],
             [act.id for _ in V],
-            [],
+            Map(),
             [],
             [],
         )

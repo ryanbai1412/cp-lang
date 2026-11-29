@@ -1000,29 +1000,15 @@ std-timetree/timetree-walk-1.cp	wrong-reject	check: program:3:11: E0606: `TimeSt
 std-timetree/timetree-walk-matches-steps.cp	wrong-reject	check: program:10:25: E0606: `TimeStep` does not implement `Eq`
 std-tree/arcs-keep-edge-fields.cp	wrong-output	wanted "YES 5 7 1 5 2 7", got "YES 5 7 1 5 2 7 \n"
 std-tree/euler-tour-trees-match-a-brute-forest.cp	wrong-reject	check: program:58:26: E0302: this is not a place that can be assigned or lent
-std-tree/excl-fold-matches-folds-without-each-child.cp	wrong-reject	check: std.tree:361:19: E0606: `M` does not implement `FromOp`
-std-tree/jump-tree-paths-match-climbing.cp	wrong-reject	check: program:44:36: E0304: `Array<V, V>` cannot be called
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	wrong-reject	check: std.tree:3659:30: E0302: this is not a place that can be assigned or lent
 std-tree/lazy-trees-take-stock-actions.cp	wrong-reject	check: std.tree:2502:30: E0302: this is not a place that can be assigned or lent
-std-tree/lca-table-and-jump-while-match-climbing.cp	timeout	the interpreter passed 10 s
 std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	wrong-reject	check: program:6:21: E0203: `V` has no member `idx`
 std-tree/lift-of-takes-its-domain-from-the-lambda.cp	wrong-reject	check: program:6:31: E0203: `V` has no member `idx`
-std-tree/link-cut-cut-missing-edge-traps.cp	wrong-reject	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
 std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	wrong-reject	check: std.tree:2502:30: E0302: this is not a place that can be assigned or lent
-std-tree/link-cut-link-existing-traps.cp	wrong-reject	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
-std-tree/link-cut-relink-after-cut.cp	wrong-reject	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
-std-tree/link-cut-self-connected.cp	wrong-reject	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
 std-tree/linkcut-make-root-isolated.cp	wrong-reject	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
 std-tree/path-fold-reverses-by-the-monoids-rev.cp	wrong-reject	check: program:13:7: E0203: `_` has no member `_0`
 std-tree/path-fold-without-rev-stops-naming-the-fix.cp	wrong-reject	check: std.tree:835:17: E0203: `S` has no member `monoid`
-std-tree/preferred-paths-access-yields-cut-below.cp	wrong-reject	own: std.tree:130:58: E0603: this returns a value that borrows `$opt`: `$opt` is gone when the fn returns
-std-tree/reroot-matches-folding-from-every-root.cp	wrong-reject	check: std.tree:496:19: E0606: `M` does not implement `FromOp`
-std-tree/rooted-euler-tour-by-key.cp	wrong-reject	check: program:7:51: E0606: `()` does not implement `Ord`
-std-tree/rooted-euler-tour-single-vertex.cp	wrong-reject	check: program:5:11: E0606: `()` does not implement `Ord`
-std-tree/rooted-from-parents-forest-root.cp	wrong-reject	own: std.tree:130:58: E0603: this returns a value that borrows `$opt`: `$opt` is gone when the fn returns
-std-tree/rooted-single-above-is-none.cp	wrong-reject	check: std.tree:999:19: E0606: `M` does not implement `FromOp`
 std-tree/rooted-single-long-paths.cp	wrong-reject	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
-std-tree/up-lift-changes-type.cp	wrong-reject	check: std.tree:449:19: E0606: `M` does not implement `FromOp`
 std-window/every-track-state-feeds-maximal.cp	wrong-reject	check: program:5:14: E0203: `List<Int>` has no member `maximal`
 std-window/sweep-empty-sits-at-its-cut.cp	wrong-reject	check: program:10:9: E0606: `Sum` does not implement `Track`
 std-window/sweep-move-feeds-track.cp	wrong-reject	check: program:10:10: E0606: `Sum` does not implement `Track`
