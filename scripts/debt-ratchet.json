@@ -3885,5 +3885,6 @@
     "[[raise]] next_whole_program_inputs sha ca2902c63: no commit of HEAD's history; name the landed commit, or `patch_id` for one still landing",
     "[[raise]] next_whole_program_inputs sha e2d693ab7: no commit of HEAD's history; name the landed commit, or `patch_id` for one still landing",
     "[[raise]] old_pipeline_lines sha 56fc7a7fe: no commit of HEAD's history; name the landed commit, or `patch_id` for one still landing"
-  ]
+  ],
+  "next_per_instance_checks": 1
 }

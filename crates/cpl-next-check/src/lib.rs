@@ -29,11 +29,13 @@ mod domain;
 pub use domain::Domains;
 mod entry;
 mod expr;
+mod fields;
 mod free;
 mod growing;
 pub use free::{free_vars, group_free};
 mod from_op;
 mod index;
+mod instances;
 mod labels;
 mod lambda;
 mod list;
@@ -518,6 +520,18 @@ pub struct Ids {
     keyed: HashMap<(Option<FnId>, u32, Table, u32), usize>,
     next: [usize; 4],
     ctx: HashMap<(FnId, Vec<CtxSetting>), u32>,
+    /// The instance copies (R08.2.13), numbered with the context copies.
+    pub insts: HashMap<(FnId, Vec<Ty>), u32>,
+    /// The copies numbered so far, of either kind.
+    copies: u32,
+}
+
+impl Ids {
+    /// The number of the next context or instance copy.
+    fn next_copy(&mut self) -> u32 {
+        self.copies += 1;
+        self.copies
+    }
 }
 
 struct Cx<'a> {
@@ -570,6 +584,23 @@ struct Cx<'a> {
     fn_at: u32,
     /// The context copy of the fn being checked; 0 is the fn itself.
     copy: u32,
+    /// The type arguments of the instance copy being checked (R08.2.13): each type parameter
+    /// reads as its argument there.
+    inst: Option<Vec<Ty>>,
+    /// The fns whose body walks or builds a type parameter's fields: each instance a concrete
+    /// call reaches is checked on its own (R08.2.13).
+    per_instance: HashSet<FnId>,
+    /// The instance copies checked from inside another body's check, for the driver to take.
+    inst_fns: Vec<(u32, FnId, TypedFn)>,
+    /// The type arguments the last instance copy was checked at, as it solved them.
+    inst_done: Vec<Ty>,
+    /// The instance copies being checked, outermost first: one reaching its own fn at a type
+    /// that grows is reported, not checked (R08.2.13).
+    inst_stack: Vec<(FnId, Vec<Ty>)>,
+    /// What an instance copy found wrong inside its walks, each with its field (R08.2.13).
+    walk_errs: Vec<Msg>,
+    /// The chains of walks' instances that grow, said unless R08.2.10 says their calls grow.
+    growth: Vec<Msg>,
     globals: Vec<Local>,
     global_names: HashMap<String, LocalId>,
     /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before
@@ -682,6 +713,8 @@ struct Body {
     /// How many loops enclose the statement being checked, and a marker for `For`'s two-step entry.
     loops: u32,
     in_for: bool,
+    /// The loop depth a `fields` walk's body is checked at, which no `break` may leave.
+    fields_at: Option<u32>,
     /// The loops around this point that have a label or an `else:`, innermost last.
     loop_frames: Vec<labels::Frame>,
     /// The loop statement whose label and `else:` are being handled, by its start.
@@ -794,6 +827,7 @@ impl Body {
             in_for: false,
             loop_frames: Vec::new(),
             framed: None,
+            fields_at: None,
             allow_region: false,
             indexed_again: None,
             kept: None,
@@ -926,6 +960,13 @@ impl<'a> Checker<'a> {
             ctx_made: HashSet::new(),
             ctx_pending: Vec::new(),
             ctx_impls: HashMap::new(),
+            inst: None,
+            per_instance: HashSet::new(),
+            walk_errs: Vec::new(),
+            growth: Vec::new(),
+            inst_fns: Vec::new(),
+            inst_done: Vec::new(),
+            inst_stack: Vec::new(),
             items,
             names,
             item_errors,
@@ -1299,7 +1340,11 @@ impl<'a> Checker<'a> {
         if let Some(r) = &root {
             entry::call_root(&mut cx, r, &mut main_out);
         }
-        cx.close_body();
+        let mut calls = cx.top_calls(&main_out);
+        if let Some((_, body)) = &cases {
+            calls.extend(cx.top_calls(body));
+        }
+        cx.close_body(calls);
         for text in cx.foreign_text("the top level") {
             cx.errors.push(Msg::internal(text));
         }
@@ -1349,6 +1394,7 @@ impl<'a> Checker<'a> {
         let mut quiet_fns = HashSet::new();
         let mut ctx_fns: Vec<(u32, FnId, TypedFn)> = Vec::new();
         loop {
+            ctx_fns.append(&mut cx.inst_fns);
             loop {
                 let fresh = std::mem::take(&mut cx.named.get_mut().1);
                 if fresh.is_empty() {
@@ -1379,7 +1425,10 @@ impl<'a> Checker<'a> {
                 Some(id) => (id, false),
                 None => match cx.through_trait.pop() {
                     Some(id) => (id, true),
-                    None => break,
+                    None => match cx.instances(&main_out, &mut ctx_fns) {
+                        true => continue,
+                        false => break,
+                    },
                 },
             };
             let f = items.f(id);
@@ -1491,6 +1540,9 @@ impl<'a> Checker<'a> {
             .map(|(k, ms)| (k, SetTy::Closed(ms)))
             .collect();
         cx.growing_instantiation();
+        if !(cx.errors.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
+            cx.errors.append(&mut cx.growth);
+        }
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
             cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
         }
@@ -1626,8 +1678,14 @@ impl<'a> Cx<'a> {
                 )
             })
             .collect();
-        let next = self.ids.ctx.len() as u32 + 1;
-        let k = *self.ids.ctx.entry((id, key)).or_insert(next);
+        let k = match self.ids.ctx.get(&(id, key.clone())) {
+            Some(k) => *k,
+            None => {
+                let k = self.ids.next_copy();
+                self.ids.ctx.insert((id, key), k);
+                k
+            }
+        };
         if self.ctx_made.insert(k) {
             self.ctx_pending.push((id, k, frames));
         }
@@ -1795,11 +1853,15 @@ impl<'a> Cx<'a> {
     /// Settles what the body at hand left open, in its own check: the struct defaults its calls
     /// leave, then the `Int` of omitted defaults (R08.2.5, R08.2.11). A body that left them would
     /// have the next body checked settle them.
-    fn close_body(&mut self) {
+    /// `calls` are the body's calls: an instance one needs to fix its types is checked here.
+    /// Before what the body's calls need is solved, and again once its defaults are settled.
+    fn close_body(&mut self, calls: Vec<(instances::Edge, cpl_next_ir::ids::SourceId)>) {
+        self.demand_open(calls.clone());
         self.solve(false);
         for (s, targs) in std::mem::take(&mut self.b.defaulted) {
             self.settle_defaults(s, &targs);
         }
+        self.demand_open(calls);
         self.solve(true);
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.
@@ -1815,6 +1877,13 @@ impl<'a> Cx<'a> {
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let outer_base = std::mem::replace(&mut self.b.base, (self.tys.len(), self.sets.len()));
+        // An instance copy solves its own variables for what its caller left open, and the
+        // caller takes the answer (`check_instance`): each body stays its own store.
+        let mut inst = self.inst.take();
+        for t in inst.iter_mut().flatten() {
+            *t = self.fresh_open(t);
+        }
+        self.inst = inst;
         let outer_foreign = std::mem::take(&mut self.b.foreign);
         let outer_reads = self.b.foreign_reads.replace(0);
         let outer_added = std::mem::take(&mut self.b.added_to);
@@ -1989,7 +2058,8 @@ impl<'a> Cx<'a> {
                 }
             },
         };
-        self.close_body();
+        let calls = self.body_calls(&body);
+        self.close_body(calls);
         if holes {
             let fixed = self.zonk(&ret);
             if unify::ground(&fixed) {

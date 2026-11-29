@@ -43,6 +43,11 @@ fn fixes_that_changed_what_programs_do() {
     assert!(lint(reflect, &all_on())
         .iter()
         .all(|d| d.code != LOOP_REDUCTION.code));
+    // A program's own `fields` over a `List` is a sequence, so it still folds.
+    let own = "fn fields(xs: List<Int>) -> List<Int> = xs\nlet a = [1, 2]\nvar n = 0\nfor x in fields(a):\n    n += x\nprint(n)\n";
+    assert!(lint(own, &all_on())
+        .iter()
+        .any(|d| d.code == LOOP_REDUCTION.code));
     // std-tree/rooted-single-preorder.cp: `t.preorder(v)` walks the subtree of `v`.
     let walk = "domain V = 0..1\nlet t = Rooted([[]] as [V]List<V>, root: V(0))\nprint(t.preorder(V(0)).count())\n";
     assert!(lint(walk, &all_on())

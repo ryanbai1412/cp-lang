@@ -45,27 +45,3 @@ A conformance case or new-pipeline test leaves only with a line here naming it a
   Decision 702 makes a transparent alias no impl head (R02.6.2), since `type Order<W> = [W]W`'s
   impl would be every `[W]W`'s; the case declares `struct Order<W>(p: [W]W)` and checks the same
   thing, that a program type's own `Random` impl is the one `gen` and `cpl stress` draw with.
-- `spec/conformance/core-08/fields-a-programs-own-fn-wins.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-builds-a-struct-field-by-field.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-of-a-type-parameter-checks-each-instance.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-of-a-type-parameter-says-a-fields-error-at-the-call.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-of-a-type-parameter-that-grows-is-e0319.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-of-an-int-is-an-error.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-over-an-enum-walks-its-variants-payload.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-walk-has-no-break.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-walks-a-tuples-items-at-their-own-types.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.
-- `spec/conformance/core-08/fields-walks-two-values-in-step.cp`: removed with the revert of 2aae268cf (`fields(...)`), which moved
-  14 cases; it returns when `fields(...)` re-lands with that cause fixed.

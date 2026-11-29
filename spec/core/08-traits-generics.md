@@ -217,7 +217,8 @@ struct Pair<A, B = Int>: a: A, b: B
   E0606 when `Str` is no `Tagged<Int>`. (R08.2.1)
 - Generic bodies are checked once against their bounds, at definition;
   errors point at the generic or the call, never inside an
-  instantiation. (R08.2.2)
+  instantiation. The one exception is a walk of a type parameter's
+  fields (R08.2.13). (R08.2.2)
 - Everything is monomorphized; there are no vtables and no `dyn`. (R08.2.3)
 - A generic fn may not reach itself, directly or mutually, at a type that
   grows on every call: `wrap([x], n - 1)` inside `wrap<T>` would need
@@ -234,6 +235,30 @@ struct Pair<A, B = Int>: a: A, b: B
   omitted defaulted argument mentions takes `Int` too: `K` of
   `fn new<K: Ord>(by: ?(T -> K) = None)` called without `by` (decision 695).
   (R08.2.11)
+- `for f in fields(x)` runs its body once per field of a struct, record,
+  tuple or enum variant's payload, in declaration order, `f` bound to
+  that field at its own type; `fields(a, b)` walks values of one type in
+  step, binding a tuple; `P(e for f in fields(..))` builds a `P` with `e`
+  checked at each field's type, and `fields(P)` names the type built and
+  binds nothing. The walk is unrolled into ordinary code, so it has no
+  `break` or `continue` of its own (E0501); `fields` is no keyword but the
+  `@role(fields)` fn, and a program's own `fields` wins (decisions 28.1, 28.6, 28.9). (R08.2.12)
+- The one generic body checked per instance: the body of a `fields(x)`
+  walk, or a `P(e for f in fields(..))` constructor, whose subject's type
+  is a type parameter. Its fn is checked again at each list of concrete
+  type arguments a concrete call reaches it with, directly or through
+  generic callers, which leave it to their own concrete callers; each
+  instance is checked once, however many calls reach it. What is wrong in
+  an instance is said at the concrete call that first reaches it, with a
+  second label at the field, by name and type: `same(p, p)` over a
+  `P(f: (Int) -> Int)` whose walk compares with `!=` is E0606 at that
+  call, naming `f`. A chain of instances that reaches its own fn again at
+  larger type arguments is E0319, as in R08.2.10. An instance's types stay
+  in terms of the fn's type parameters, a walked field's type as "field
+  `k` of" its parameter's argument, so link substitutes each call's type
+  arguments, lent marks included, as for any generic fn; the checker,
+  lower and ownership before link see these types, and link substitutes
+  them away before the runners and C++ (decision 734). (R08.2.13)
 - `domain` is a kind on type parameters; `const N: Int` parameters take
   compile-time values (`Mod<998244353>`, `SegTree<0..=4e9>`); range
   types are types and may be arguments. A type writes its value

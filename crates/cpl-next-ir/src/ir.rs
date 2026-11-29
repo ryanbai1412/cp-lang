@@ -586,6 +586,9 @@ pub struct Func<T> {
     /// For a lambda: the bound tests around where it is written, each with the branch it is
     /// in. An instance where one decides the other way never makes it (R08.2.9).
     pub guards: Vec<Guard>,
+    /// Of a fn whose body walks a type parameter's fields: each instance the checker checked
+    /// on its own, by its type arguments, and the copy (`FuncKey::Ctx`) it is (R08.2.13).
+    pub instances: Vec<(Vec<T>, u32)>,
     /// Set by link on an instance: per local, what its type is in the generic fn.
     pub declared: Vec<Declared>,
 }
@@ -606,7 +609,7 @@ impl Declared {
     pub fn of(t: &Ty, fields: &dyn Fn(StructId) -> Vec<Ty>) -> Declared {
         fn has(t: &Ty) -> bool {
             match t {
-                Ty::Param(_) => true,
+                Ty::Param(_) | Ty::Field(..) => true,
                 Ty::Struct(_, ts, _) => ts.iter().any(has),
                 Ty::Raw(t) | Ty::Ref(t) | Ty::Mut(t) | Ty::RangeTo(t, ..) => has(t),
                 _ => false,

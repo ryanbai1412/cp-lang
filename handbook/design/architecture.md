@@ -82,7 +82,9 @@ none has its own parser or checker.
   unification across fns; signatures are the boundary.
 - **Traits with coherence and no overlap.** One impl per (type, trait).
   Bounds are checked at the definition, so a generic stdlib fn can't fail
-  inside its body when instantiated.
+  inside its body when instantiated. The one exception is a walk of a type
+  parameter's fields (`fields(x)`), checked per instance at the first
+  concrete call (R08.2.13, decision 734).
 - **Overloads by label set or count, never by type.** Fns of one name are
   overloads only when their required label sets differ or their positional
   counts never meet; two forms one call could take clash (E0702). Labels

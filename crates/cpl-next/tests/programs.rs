@@ -979,6 +979,41 @@ fn a_form_killed_at_the_limit_is_a_timeout() {
     assert_eq!(killed("engine", &ran(Some(3)), limit), None);
 }
 
+/// A bound on a struct whose arguments are still open is checked in time: solving it once
+/// read an unknown argument as itself, not the error, and never ended (`bsearch`'s `Cut<_>`,
+/// LiChao's `Show`).
+#[test]
+fn a_bound_on_a_struct_left_open_checks_in_time() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let limit = Duration::from_secs(10);
+    for case in [
+        "traits/Show/LiChao--show.cp",
+        "core-01/comprehension-if-let-binds-later-clauses.cp",
+        "core-01/static-expression-type-argument.cp",
+        "core-02/alias-constructs.cp",
+        "core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp",
+        "core-07/bsearch-on-list-is-int.cp",
+        "core-07/rev-and-filter-keys-walk.cp",
+        "core-08/list-bsearch-never-picks-range-bsearch.cp",
+        "core-08/struct-arg-reaches-new-bound-args.cp",
+        "std-dp/backtrack-preorder-depths.cp",
+        "std-fenwick/sum-over-range-suggests-fold.cp",
+        "std-geometry/closest-pair-one-point-traps.cp",
+        "std-seq/maximal-window-sum.cp",
+        "traits/Show/DisjointSparseTable--show.cp",
+        "traits/Show/LinearRmq--show.cp",
+        "traits/Show/MergeSortTree--show.cp",
+        "traits/Show/Prefix--show.cp",
+        "traits/Show/RangeKth--show.cp",
+        "traits/Show/RingSlice--show.cp",
+        "traits/Show/SparseTable--show.cp",
+    ] {
+        let path = here.join("../../spec/conformance").join(case);
+        let ran = next(&path, &["--check"], &[], limit);
+        assert_eq!(killed("check", &ran, limit), None, "{case}");
+    }
+}
+
 /// A case past the reference interpreter's depth cap has no oracle run: it is `too-deep`, compared
 /// engine against C++ alone, and never a pass.
 #[test]

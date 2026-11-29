@@ -2051,8 +2051,9 @@ Added loop-depth-aware fallback accounting via `CPL_VM_STATS=1|json` (`total_fal
 - **28.1 Reflection is a loop: `for f in fields(x)`.** The body runs once per field of a struct, record
   or tuple, in declaration order, with `f` bound to that field at its own type; `fields(a, b)` walks
   values of one type in step, binding a tuple. It is unrolled in lowering, so the interpreter and the
-  C++ see ordinary code and no new IR, and a generic body (`fn show_all<T>(x: T)`) is checked per
-  instantiation like any other generic body. It is the base the derives, variadic packs and
+  C++ see ordinary code and no new IR. A generic body walking a type parameter's fields
+  (`fn show_all<T>(x: T)`) is checked per instance, the one exception to R08.2.2's once-at-definition
+  rule (R08.2.13, decision 734). It is the base the derives, variadic packs and
   `print`/`read` move onto (`plan/DOMAINS.md` §1). Why a loop and not a macro or a `comptime` block:
   it is the one construct a contestant already reads as "for each", it needs no new keyword, and it
   keeps generated code visible to the trace and the formatter. `break`/`continue` are refused (`E0501`)
@@ -10253,8 +10254,8 @@ and C's seven Rev cases once the Rev commit lands.
   maps), and checking in link or inst (a second checker downstream).
 - **To reverse.** Delete `crates/cpl-next-check/src/instances.rs`, `Func.instances` and link's
   `per_instance`; the derives then need written impls.
-- **Reverted 2026-11-29.** 2aae268cf is reverted by the coordinator's ruling (it moved 14 cases);
-  this call stands and re-lands with that cause fixed.
+- **Re-landed 2026-11-29.** Reverted in 8ef491996 (it moved 29 cases: open obligation arguments
+  never solved, and a too-wide growth test); re-landed with both causes fixed. The call stands.
 
 ## 736. An `Int` token's sign may be `+`, and past `Int` is past the contract either way (compiler, 2026-11-29)
 

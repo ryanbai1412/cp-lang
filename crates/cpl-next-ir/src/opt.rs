@@ -253,6 +253,7 @@ mod tests {
             shown: String::new(),
             fast: None,
             guards: vec![],
+            instances: Vec::new(),
             declared: vec![],
         }
     }

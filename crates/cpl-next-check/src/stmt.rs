@@ -1380,10 +1380,17 @@ impl<'a> Cx<'a> {
                 out.push(TStmt::Return(v));
             }
             next::Stmt::Break(b) => {
+                if b.label().is_none() && self.exits_a_walk(span) {
+                    return;
+                }
                 let label = b.label().map(|l| l.text().to_string());
                 self.break_to(label.as_deref(), span, out)
             }
-            next::Stmt::Continue(c) if c.label().is_none() => out.push(TStmt::Continue),
+            next::Stmt::Continue(c) if c.label().is_none() => {
+                if !self.exits_a_walk(span) {
+                    out.push(TStmt::Continue)
+                }
+            }
             next::Stmt::Yield(y) => {
                 let Some(v) = y.value() else {
                     return;
