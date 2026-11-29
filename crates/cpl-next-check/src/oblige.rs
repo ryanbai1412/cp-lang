@@ -87,7 +87,7 @@ impl Cx<'_> {
                     continue;
                 }
                 let open = t.clone();
-                let t = self.concrete(&t);
+                let t = self.zonk(&t);
                 if why == Origin::Implied && matches!(t, Ty::Param(_)) {
                     continue;
                 }
@@ -227,7 +227,7 @@ impl Cx<'_> {
             // A bound still open at the end has one impl only if exactly one fits whatever it
             // leaves open: more is no choice (R08.1.2).
             for (t, r, span, _) in std::mem::take(&mut self.b.obligations) {
-                let t = self.concrete(&t);
+                let t = self.zonk(&t);
                 let n = match t {
                     Ty::Param(i) => self.stated(i, &r).len(),
                     Ty::Var(_) | Ty::Error => continue,

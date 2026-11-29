@@ -53,9 +53,11 @@ impl<'a> AccLoop<'a> {
         if matches!(pat.kind, PatternKind::Wildcard) && pat.span.end - pat.span.start > 1 {
             return None;
         }
-        // An iter the checker typed no value of is no sequence: a `fields(..)` walk is unrolled.
-        if calls.untyped(iter.span) {
-            return None;
+        // `for x in fields(a)` is unrolled at compile time: no sequence to fold.
+        if let ExprKind::Call { callee, .. } = &iter.kind {
+            if matches!(&callee.kind, ExprKind::Name(n) if n == "fields") {
+                return None;
+            }
         }
         Some(AccLoop {
             name,

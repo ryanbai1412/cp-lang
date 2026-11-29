@@ -10,7 +10,6 @@
 //! `desc(x)` reverses an order inside a sort key or a heap entry, and a
 //! non-commutative value says how it reads backwards with `Reversible`.
 use std.math.{gcd}
-use std.raw.{fields}
 
 /// An associative operation with an identity: the pair `(id, op)`, written
 /// `Monoid<T>(id, op)` or, naming both, `Monoid<T>(id: e, op: (a, b) => ...)`.

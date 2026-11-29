@@ -263,15 +263,12 @@ impl<'a> Cx<'a> {
         &mut self,
         pat: &next::Pattern,
         iter: &next::Expr,
-        mut body: impl FnMut(&mut Self, &mut Vec<TStmt>),
+        body: impl FnOnce(&mut Self, &mut Vec<TStmt>),
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
         let iter_at = self.at(iter);
         let it = super::index::unparen(iter.clone());
-        if let Some(values) = self.reflected(&it) {
-            return self.fields_walk(pat, &values, body, at, out);
-        }
         // A bare `..` names no domain to walk (R04.4.11).
         if let next::Expr::Range(r) = &it {
             if r.lo().is_none() && r.hi().is_none() && r.step().is_none() {

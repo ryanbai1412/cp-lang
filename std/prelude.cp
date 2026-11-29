@@ -219,7 +219,7 @@ use std.opt.{and_then, is_none_or, is_some_and}
 use std.prefix.{Diff, Prefix, scan}
 use std.rand.{shuffle, Gen, Random}
 use std.range.{Len, RealRange, RingRange}
-use std.raw.{todo, fields}
+use std.raw.{todo}
 use std.search.{
     split_best,
     ternary_max,

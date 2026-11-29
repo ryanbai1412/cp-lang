@@ -480,15 +480,7 @@ impl Cx<'_> {
                 let mut targs = given;
                 targs.extend((0..fresh).map(|_| self.new_ty()));
                 let sets: Vec<SetTy> = (0..s.n_sets).map(|_| self.new_set()).collect();
-                match self.fields_ctor(d, &targs, args, span) {
-                    Some((lets, parts)) => {
-                        let e = self.construct(d, targs, sets, &parts, span, want);
-                        let ty = e.ty.clone();
-                        let kind = TK::Block(lets, Some(Box::new(e)));
-                        TExpr { kind, ty, span }
-                    }
-                    None => self.construct(d, targs, sets, args, span, want),
-                }
+                self.construct(d, targs, sets, args, span, want)
             }
             (None, Named::Alias(_)) => {
                 let name = n.to_string();
@@ -673,8 +665,6 @@ impl Cx<'_> {
             return Self::error_node(span);
         }
         self.solve(false);
-        let at = self.b.item.at(span);
-        self.demand_open(vec![(instances::Edge::Fn(f.decl, f.targs.clone()), at)]);
         if fd.same_keys {
             self.same_keys(&args, span);
         }
@@ -1765,15 +1755,8 @@ pub(super) fn only_in_result(
     if rows.marked(f, Decorator::Coerce) {
         return false;
     }
-    let mut ret = BTreeSet::new();
-    cpl_next_ir::ty::params_in(&items.f(f).ret, &mut ret);
-    ret.contains(&i) && !given(items, f).contains(&i)
-}
-
-/// The type parameters of `f` its parameters and `self` fix, with those their bounds then fix.
-pub(super) fn given(items: &dyn super::Items, f: FnId) -> BTreeSet<usize> {
     let fd = items.f(f);
-    let mut given = BTreeSet::new();
+    let (mut given, mut ret) = (BTreeSet::new(), BTreeSet::new());
     for t in (fd.params.iter().map(|p| &p.ty)).chain(fd.self_ty.as_ref()) {
         cpl_next_ir::ty::params_in(t, &mut given);
     }
@@ -1788,5 +1771,6 @@ pub(super) fn given(items: &dyn super::Items, f: FnId) -> BTreeSet<usize> {
             }
         }
     }
-    given
+    cpl_next_ir::ty::params_in(&fd.ret, &mut ret);
+    ret.contains(&i) && !given.contains(&i)
 }

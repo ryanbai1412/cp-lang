@@ -308,13 +308,6 @@ impl<'a> Calls<'a> {
         is_std(self.facts, e.span.shift(self.base), name)
     }
 
-    /// Whether the checker ran but typed nothing at `at`, an item-relative
-    /// span: it checked no value there, as at the head of an unrolled `fields(..)` walk.
-    pub fn untyped(self, at: Span) -> bool {
-        self.facts
-            .is_some_and(|f| f.type_of(at.shift(self.base)).is_none())
-    }
-
     /// The member `e`, a member access or a call of one, is written as when
     /// the checker could not resolve it: `first` of `xs.first(x => ..)`.
     pub fn unresolved(self, e: &cpl_syntax::ast::Expr) -> Option<&'a str> {

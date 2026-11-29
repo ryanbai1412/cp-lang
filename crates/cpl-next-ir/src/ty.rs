@@ -160,10 +160,6 @@ pub enum Ty {
     /// A closure's own type: a named fn or a lambda. Zero or more captures.
     Clo(Box<CloRef>),
     Param(usize),
-    /// Field `k` of a type parameter's value's type, in a copy checked at that parameter's
-    /// argument (R08.2.13): a walk's field, which link reads off the argument, lent marks and
-    /// all, so a lent pack field stays lent.
-    Field(Box<Ty>, usize),
     /// A domain declared in a body: `domain V = 0..n`. Its size is a run-time value.
     Dom(DomId),
     Var(usize),
@@ -382,7 +378,6 @@ impl Subst<'_> {
         match t {
             Ty::Param(i) => self.tys.get(*i).cloned().unwrap_or(Ty::Error),
             Ty::Raw(e) => Ty::Raw(Box::new(self.ty(e))),
-            Ty::Field(e, k) => Ty::Field(Box::new(self.ty(e)), *k),
             Ty::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(self.ty(d)), *m, *lo, *k),
             Ty::RangeEnds { lo, hi, inclusive } => {
                 let end = |e: &End| match e {
@@ -456,12 +451,9 @@ pub fn params_in(t: &Ty, out: &mut std::collections::BTreeSet<usize>) {
         Ty::Param(i) => {
             out.insert(*i);
         }
-        Ty::Raw(e)
-        | Ty::Ref(e)
-        | Ty::Lent(e)
-        | Ty::Mut(e)
-        | Ty::RangeTo(e, ..)
-        | Ty::Field(e, _) => params_in(e, out),
+        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
+            params_in(e, out)
+        }
         Ty::RangeEnds { lo, hi, .. } => [lo, hi].into_iter().for_each(|e| match e {
             End::Of(t) => params_in(t, out),
             End::Lit(_) | End::Global { .. } => {}

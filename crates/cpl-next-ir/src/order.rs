@@ -166,7 +166,6 @@ impl Ordered for Ty {
             Dom(_) => 21,
             Var(_) => 22,
             Error => 23,
-            Field(..) => 24,
         };
         match (self, o) {
             (Range(a, b), Range(c, d)) => (a, b).cmp(&(c, d)),
@@ -200,7 +199,6 @@ impl Ordered for Ty {
                 .then_with(|| r.cmp_in(q, k))
                 .then_with(|| x.cmp_in(y, k)),
             (Clo(a), Clo(b)) => a.cmp_in(b, k),
-            (Field(a, i), Field(b, j)) => a.cmp_in(b, k).then_with(|| i.cmp(j)),
             (Dom(a), Dom(b)) => a.cmp(b),
             _ => rank(self).cmp(&rank(o)),
         }

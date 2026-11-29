@@ -29,7 +29,6 @@ fn func<T>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
         origins: vec![0],
         shown: "t".into(),
         guards: Vec::new(),
-        instances: Vec::new(),
         declared: Vec::new(),
         fast: None,
     }

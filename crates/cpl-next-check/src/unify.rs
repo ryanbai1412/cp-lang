@@ -28,30 +28,16 @@ impl<'a> Cx<'a> {
             !matches!(decl.body, cpl_next_decls::decls::Body::None) && decl.intrinsic.is_none();
         let fresh = !self.fns.contains_key(&f) && !self.ret_busy.contains(&f);
         if self.facts.ret_hole(f) && !self.found_ret.contains_key(&f) && checkable && fresh {
-            self.check_now(f);
+            self.ret_busy.push(f);
+            let outer = std::mem::replace(&mut self.b, Body::new(self.program));
+            let copy = std::mem::take(&mut self.copy);
+            let kept = std::mem::replace(&mut self.checks_kept, self.checks);
+            let tf = self.check_fn(f, Vec::new());
+            (self.copy, self.b, self.checks_kept) = (copy, outer, kept);
+            self.ret_busy.pop();
+            self.fns.insert(f, tf);
         }
         (self.found_ret.get(&f).cloned()).unwrap_or_else(|| self.items.f(f).ret.clone())
-    }
-    /// Checks `f`'s body now, from inside the check of the body at hand.
-    pub(super) fn check_now(&mut self, f: FnId) {
-        self.ret_busy.push(f);
-        let tf = self.nested(f, 0, None);
-        self.ret_busy.pop();
-        self.fns.insert(f, tf);
-    }
-    /// `f`'s body checked as copy `copy` at `inst`, from inside the check of another body,
-    /// which resumes after it.
-    pub(super) fn nested(&mut self, f: FnId, copy: u32, inst: Option<Vec<Ty>>) -> TypedFn {
-        let outer = std::mem::replace(&mut self.b, Body::new(self.program));
-        let copy = std::mem::replace(&mut self.copy, copy);
-        let inst = std::mem::replace(&mut self.inst, inst);
-        let kept = std::mem::replace(&mut self.checks_kept, self.checks);
-        let tf = self.check_fn(f, Vec::new());
-        if let Some(done) = &self.inst {
-            self.inst_done = done.iter().map(|t| self.concrete(t)).collect();
-        }
-        (self.copy, self.inst, self.b, self.checks_kept) = (copy, inst, outer, kept);
-        tf
     }
     /// `t` with each `_` a variable its body solves.
     pub(super) fn open_holes(&mut self, t: &Ty) -> Ty {
@@ -80,66 +66,16 @@ impl<'a> Cx<'a> {
     }
     pub(super) fn shallow(&self, t: &Ty) -> Ty {
         let mut t = t.clone();
-        loop {
-            let next = match &t {
-                Ty::Var(v) => match &self.tys[*v] {
-                    Some(n) => n,
-                    None => {
-                        self.read_open(*v, self.b.base.0, &self.closed.0);
-                        break t;
-                    }
-                },
-                // An instance copy reads its type parameters as their arguments (R08.2.13).
-                Ty::Param(i) => match self.inst.as_ref().and_then(|a| a.get(*i)) {
-                    Some(n) => n,
-                    None => break t,
-                },
-                Ty::Field(e, k) => match self.field_tys(e).and_then(|(_, f)| f.into_iter().nth(*k))
-                {
-                    Some(n) => {
-                        t = n;
-                        continue;
-                    }
-                    None => break t,
-                },
-                _ => break t,
-            };
-            t = next.clone();
-        }
-    }
-    /// `t` read through its solved variables only: a copy's type parameters and their fields
-    /// stay as written, so what holds them keeps them for link (R08.2.13).
-    pub(super) fn shallow_var(&self, t: &Ty) -> Ty {
-        let mut t = t.clone();
-        while let Ty::Var(v) = t {
-            match &self.tys[v] {
+        while let Ty::Var(v) = &t {
+            match &self.tys[*v] {
                 Some(n) => t = n.clone(),
                 None => {
-                    self.read_open(v, self.b.base.0, &self.closed.0);
+                    self.read_open(*v, self.b.base.0, &self.closed.0);
                     break;
                 }
             }
         }
         t
-    }
-    /// `t` with every variable, type parameter and field read through: an instance's key.
-    pub(super) fn concrete(&self, t: &Ty) -> Ty {
-        match self.shallow(t) {
-            Ty::Raw(e) => Ty::Raw(Box::new(self.concrete(&e))),
-            Ty::Ref(e) => Ty::Ref(Box::new(self.concrete(&e))),
-            Ty::Lent(e) => Ty::Lent(Box::new(self.concrete(&e))),
-            Ty::Mut(e) => Ty::Mut(Box::new(self.concrete(&e))),
-            Ty::Struct(d, ts, ss) => {
-                Ty::Struct(d, ts.iter().map(|t| self.concrete(t)).collect(), ss)
-            }
-            Ty::Fn(ps, r, x) => Ty::Fn(
-                ps.iter().map(|t| self.concrete(t)).collect(),
-                Box::new(self.concrete(&r)),
-                x,
-            ),
-            t @ Ty::Var(_) => t,
-            t => self.zonk(&t),
-        }
     }
     /// Notes a read of open variable `x`: one of another body (`own_var`) is counted.
     fn read_open(&self, x: usize, base: usize, closed: &[std::ops::Range<usize>]) {
@@ -200,13 +136,6 @@ impl<'a> Cx<'a> {
         }
     }
     pub(super) fn zonk(&self, t: &Ty) -> Ty {
-        if self.inst.is_some() {
-            match self.shallow_var(t) {
-                Ty::Param(i) => return Ty::Param(i),
-                Ty::Field(e, k) => return Ty::Field(Box::new(self.zonk(&e)), k),
-                _ => {}
-            }
-        }
         match self.shallow(t) {
             Ty::Const(c) => match const_int(self.values, &c) {
                 Some(k) => Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)),
@@ -444,9 +373,7 @@ impl<'a> Cx<'a> {
         }
     }
     pub(super) fn unify(&mut self, a: &Ty, b: &Ty) -> bool {
-        // A variable takes the other side as written, so a copy's parameter stays one.
-        let (av, bv) = (self.shallow_var(a), self.shallow_var(b));
-        let (a, b) = (self.shallow(&av), self.shallow(&bv));
+        let (a, b) = (self.shallow(a), self.shallow(b));
         match (&a, &b) {
             (Ty::Var(x), Ty::Var(y)) if x == y => true,
             // An unknown solved by the error node is that error: what it reaches says nothing more.
@@ -461,7 +388,7 @@ impl<'a> Cx<'a> {
                 let ok = !self.occurs(*x, &b);
                 if ok {
                     self.own_var(*x);
-                    self.tys[*x] = Some(bv);
+                    self.tys[*x] = Some(b);
                 }
                 ok
             }
@@ -469,7 +396,7 @@ impl<'a> Cx<'a> {
                 let ok = !self.occurs(*y, &a);
                 if ok {
                     self.own_var(*y);
-                    self.tys[*y] = Some(av);
+                    self.tys[*y] = Some(a);
                 }
                 ok
             }
@@ -1441,9 +1368,7 @@ impl<'a> Cx<'a> {
             }
             _ => {
                 let downstream = self.mentions_error(&have) || self.mentions_error(&want_s);
-                // As written, so a copy's parameter type stays one for link (R08.2.13).
-                let given = e.ty.clone();
-                if !self.unify(&given, want) && !downstream {
+                if !self.unify(&have, &want_s) && !downstream {
                     let help = self.narrows_cells(&have, &want_s).then(|| {
                         let text = self.text(span);
                         format!("check each element into the range: `[x for x in {text}]`")
@@ -1536,7 +1461,6 @@ pub fn show_ty(
 ) -> String {
     let show = |t: &Ty| show_ty(items, option, domains, generics, resolve, t);
     match resolve(t) {
-        Ty::Field(e, k) => format!("field {k} of `{}`", show(&e)),
         Ty::Int => "Int".into(),
         Ty::Range(lo, i64::MAX) => format!("{lo}.."),
         Ty::Range(lo, hi) => format!("{lo}..={hi}"),

@@ -5084,23 +5084,6 @@ def next_check_name_keys(root: Path) -> list[str]:
     return out
 
 
-
-NEXT_PER_INSTANCE_RE = re.compile(r"\.nested\([^;]*\bSome\(|\binst = Some\(")
-
-
-def next_per_instance_checks(root: Path) -> list[str]:
-    """Checker lines that check a body again at concrete type arguments: generic bodies are
-    checked once against their bounds (R08.2.2), and the one exception is a walk of a type
-    parameter's fields (R08.2.13). Pinned at 1, so no other per-instance check joins it silently."""
-    out = []
-    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
-        if p.name.endswith("_tests.rs"):
-            continue
-        for i, l in enumerate(_lines(p), 1):
-            if not l.lstrip().startswith("//") and NEXT_PER_INSTANCE_RE.search(l):
-                out.append(f"{_rel(root, p)}:{i}")
-    return out
-
 # S11: a walk of one trait's impls, a fit of an impl's head against a type, and a keep of one.
 IMPL_WALK_RE = re.compile(r"\b(?:trait_impls|impls_of|ranked_impls)\(|\.impls\.iter\(\)")
 IMPL_ASKS_RE = re.compile(r"\.(?:any|all|count)\(")
@@ -6229,7 +6212,6 @@ COUNTERS = {
     "own_databases": ("Database built outside cpl-check", own_databases, True),
     "ir_reinfer": ("lowering re-inferring a type the checker's facts give", ir_reinfer, True),
     "next_check_name_keys": ("checker keys built by formatting another name, not an id (Core)", next_check_name_keys, True),
-    "next_per_instance_checks": ("checker bodies checked again at concrete type arguments: the fields walk's alone (R08.2.13) (Core)", next_per_instance_checks, True),
     "next_impl_solvers": ("cpl-next fns that walk impls and fit heads to pick one, beside Impls::best_in (Core)", next_impl_solvers, True),
     "next_string_keyed_maps": ("new-pipeline tables keyed by a name's text after resolution, not an id (S4, Core)", next_string_keyed_maps, True),
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),

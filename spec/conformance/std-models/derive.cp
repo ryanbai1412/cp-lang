@@ -5,7 +5,6 @@
 // model: lt_fields
 // model: show_fields
 // model: hash_fields
-// model: fields
 use std.rand.{Rng}
 use std.derive.{eq_fields, hash_fields, lt_fields, read_fields, show_fields}
 

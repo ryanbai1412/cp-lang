@@ -18,7 +18,7 @@ use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
 use std.prefix.{Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
-use std.raw.{check_key, check_range, fields}
+use std.raw.{check_key, check_range}
 
 /// Every value of `V` once, in some order: a struct, not an alias of `[V]V`, so its impls
 /// (`Random` draws a permutation) are not every `[V]V`'s (decision 702). Reading one checks it.

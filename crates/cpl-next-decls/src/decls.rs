@@ -2,7 +2,6 @@
 //! without looking inside a body.
 pub use crate::cycles::{alias_cycle, field_holding_itself};
 use crate::diag::Msg;
-pub use crate::roles::Role;
 use crate::sym::{Sym, Syms};
 use crate::ty::*;
 use bounds::bound_ref;
@@ -492,9 +491,6 @@ pub struct Roles {
     pub variant_tag: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
-    /// The `@role(fields)` fn: a `for` over a call of it, or a struct built by a generator over
-    /// one, walks a value's fields, unrolled (R08.2.12).
-    pub fields: Option<FnId>,
     /// The `@role(memo_table)` trait: a `@memo_table(word)` struct's impl of it is the table a
     /// `@memo(word)` fn reads with `get` and keeps results in with `set` (R06.4.1).
     pub memo_table: Option<TraitId>,
@@ -503,6 +499,125 @@ pub struct Roles {
     pub random: Option<TraitId>,
     /// The `@role(uniform)` trait: its default `gen` draws a domain's position uniformly.
     pub uniform: Option<TraitId>,
+}
+
+/// A language role of R11.6.1.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Role {
+    Option,
+    Show,
+    Print,
+    Write,
+    Iteration,
+    Todo,
+    Prelude,
+    Recipe,
+    Trace,
+    Positions,
+    Order,
+    Convert,
+    Counted,
+    RangeBounds,
+    Endpoint,
+    Tuple,
+    List,
+    Str,
+    Map,
+    Array,
+    Cuts,
+    StrLiteral,
+    RangeLiteral,
+    Interpolation,
+    Pack,
+    DeriveFields,
+    VariantCheck,
+    VariantTag,
+    MemoTable,
+    FromInt,
+    Random,
+    Uniform,
+    Core,
+    Interactor,
+}
+
+impl Role {
+    pub const ALL: [Role; 34] = [
+        Role::Option,
+        Role::Show,
+        Role::Print,
+        Role::Write,
+        Role::Iteration,
+        Role::Todo,
+        Role::Prelude,
+        Role::Recipe,
+        Role::Trace,
+        Role::Positions,
+        Role::Order,
+        Role::Convert,
+        Role::Counted,
+        Role::RangeBounds,
+        Role::Endpoint,
+        Role::Tuple,
+        Role::List,
+        Role::Str,
+        Role::Map,
+        Role::Array,
+        Role::Cuts,
+        Role::StrLiteral,
+        Role::RangeLiteral,
+        Role::Interpolation,
+        Role::Pack,
+        Role::DeriveFields,
+        Role::VariantCheck,
+        Role::VariantTag,
+        Role::MemoTable,
+        Role::FromInt,
+        Role::Random,
+        Role::Uniform,
+        Role::Core,
+        Role::Interactor,
+    ];
+    /// The name `@role(name)` gives it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Role::Option => "option",
+            Role::Show => "show",
+            Role::Print => "print",
+            Role::Write => "write",
+            Role::Iteration => "iteration",
+            Role::Todo => "todo",
+            Role::Prelude => "prelude",
+            Role::Recipe => "recipe",
+            Role::Trace => "trace",
+            Role::Positions => "positions",
+            Role::Order => "order",
+            Role::Convert => "convert",
+            Role::Counted => "counted",
+            Role::RangeBounds => "range_bounds",
+            Role::Endpoint => "endpoint",
+            Role::Tuple => "tuple",
+            Role::List => "list",
+            Role::Str => "str",
+            Role::Map => "map",
+            Role::Array => "array",
+            Role::Cuts => "cuts",
+            Role::StrLiteral => "str_literal",
+            Role::RangeLiteral => "range_literal",
+            Role::Interpolation => "interpolation",
+            Role::Pack => "pack",
+            Role::DeriveFields => "derive_fields",
+            Role::VariantCheck => "variant_check",
+            Role::VariantTag => "variant_tag",
+            Role::FromInt => "from_int",
+            // The role is named for the decorator that marks its tables.
+            Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
+            Role::Random => "random",
+            Role::Uniform => "uniform",
+            Role::Core => "core",
+            // The role is named for the decorator whose fn its struct is handed to.
+            Role::Interactor => crate::attrs::Decorator::Interactor.name(),
+        }
+    }
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches
@@ -1724,7 +1839,6 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
             Some(Role::VariantTag) => &mut d.roles.variant_tag,
             Some(Role::Todo) => &mut d.roles.todo,
-            Some(Role::Fields) => &mut d.roles.fields,
             Some(_) => {
                 let name = x.attr.name().to_string();
                 errors.push(Msg::at(attr_at(x), Unbuilt::Decorator { name }));
