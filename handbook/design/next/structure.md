@@ -1,6 +1,6 @@
 # Phase 1: the structure the rest is built on
 
-**Status:** third draft, 2026-11-29. The first draft (a8b33e161) was
+**Status:** third draft, 2026-11-29. The first draft was
 reviewed by all ten lanes against main's code; their findings are folded
 in, the four open questions are decided, and the second review's four
 findings are folded (see "Decided in review").
@@ -161,15 +161,28 @@ today; change 1 replaces that, tested with two demand orders giving the
 same messages.
 
 `instance` reads can't recurse without end. Whether a body's instances
-grow is a fact of generic answers alone: `expansive(k)` builds the graph
-of k's generic call-graph cycle over (body, type parameter), with an edge
-marked growing when a callee's type argument wraps the caller's
-parameter, and a cycle through a growing edge is E0319 with that chain
-(the finite-expansion rule, ECMA-335 II.9.2). `instance` asks it first
-and answers no instance under an expansive cycle. With none, the
-reachable instance keys are finite and every remaining cycle is an equal
-key, which recovery answers. Link uses the same query, so no test needs
-a demand stack or a cap.
+grow is decided from generic facts alone. `generic_calls(k)` lists each call
+of k's body with its callee and type arguments, resolved without reading
+`instance`. A call inside a fields walk over a parameter `T` has the
+arguments `FieldOf(T)`, read from the walk's syntax, since the walk's body
+is not checked generically. `expansive(k)` reads `generic_calls` over k's
+generic call-graph cycle and builds its graph over (body, type
+parameter). An edge grows when a callee's type argument wraps the
+caller's parameter, or names a `MadeDom` or `MadeStruct` of the caller,
+which is new in each instance. A `FieldOf(T)` edge grows when decls'
+`expansive_struct` finds an expanding cycle in the field types of the
+structs reachable from `T` (the same test over (struct, parameter)). A
+cycle through a growing edge is E0319 with that chain (the
+finite-expansion rule, ECMA-335 II.9.2). Only after `expansive` does a
+body read `instance` for the callees that fix its open types, so body,
+`instance` and `expansive` form no query cycle. With no growing cycle,
+the reachable instance keys are finite and every remaining cycle is an
+equal key, which recovery answers. Link uses the same query, so no test
+needs a demand stack or a cap. Tests: a polymorphically recursive fn, a
+fn calling itself at a domain it makes, and a fields walk over
+`struct Nest<T> { next: Option<Nest<List<T>>> }` each give E0319; a plain
+recursive generic fn and walk give none; each is demanded body first and
+link first.
 Held bodies and their wake-up (`Cx.named`, `held`, `hold_names`) go: a
 body that needs a record reads it.
 
@@ -359,7 +372,7 @@ It ends: members are lambda instances link made, slots only grow, and a
 key that would contain itself is E0319 when first met, in InstId order.
 A trait member in `SetFlows.calls` is resolved per instance (R08.2.10).
 Delete: check's set fixpoint, `param_adds`, `call_adds`, `global_adds`,
-`SetAdds`, the per-body settled `Adds` (b4c770fd5), the `live` pass,
+`SetAdds`, the per-body settled `Adds`, the `live` pass,
 `Generic.adds`, `Summaries`. This is the riskiest change; it starts with
 a prototype over the core-04, core-09, std-segtree and path-fold cases.
 Test: those, a set reaching itself, sets in struct fields and results,
@@ -520,12 +533,20 @@ objection) found four more, folded in above:
 5. **Instance checks recursing (C):** `instance` read by check had no end
    on a growing chain. Growth is now `expansive`, a query over generic
    answers.
-6. **Load-ordered ids inside `Ty` (I):** `Ty` names items by `ItemKey`;
-   cycle recovery finds the whole cycle and says its error at the least
-   key.
+6. **Load-ordered ids inside `Ty` (I):** an item's number in `Ty` is a
+   stable hash of its `ItemKey`, the same in any load; cycle recovery
+   finds the whole cycle and says its error at the least key.
 7. **Lend facts across bodies (H, F):** a callee's lent results are
    `holds(AnswerKey)` and `RetSig`'s marks, a fixpoint over a recursive
    cycle, so `Func.holds` is a function of its key.
 8. **Local structs over a body's domains (J):** `MadeStruct`, owned by
    the body's answer and made per instance by link.
 
+The third draft's review (D, I, C) found the growth rule incomplete,
+folded in above:
+
+9. **Growth the call graph can't see (C, D, I):** `expansive` reads
+   `generic_calls`, not body answers, so it forms no cycle with
+   `instance`. A fields walk's calls are `FieldOf(T)` edges, judged by
+   decls' `expansive_struct`, and an argument naming a body-made domain or
+   struct grows.
