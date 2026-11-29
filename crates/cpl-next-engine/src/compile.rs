@@ -582,6 +582,9 @@ struct Lending<'a> {
     chain: u32,
     /// The lending of the caller, when it is itself an inlined lender.
     outer: Option<Box<Lending<'a>>>,
+    /// The caller's lent places and the parameters holding them, which the region body
+    /// has back while it runs (contract 7, LendOut).
+    lent: Vec<(Spot, Reg, u32)>,
 }
 
 impl Fc<'_> {
@@ -1523,6 +1526,9 @@ impl<'a> Fc<'a> {
         let n = self.size(&ty);
         let at = self.spot(p);
         self.take(l.var, at, n);
+        for &(p, s, m) in &l.lent {
+            self.put(p, s, m);
+        }
         let save = self.temp(1);
         self.ops.push(Op::Enter { origin: 0, save });
         let off = std::mem::replace(&mut self.off, std::mem::take(&mut l.off));
@@ -1542,6 +1548,9 @@ impl<'a> Fc<'a> {
         self.loops = loops;
         self.exits = exits;
         self.ops.push(Op::Restore { save });
+        for &(p, s, m) in &l.lent {
+            self.take(s, p, m);
+        }
         self.put(at, l.var, n);
         self.ops.push(Op::Zero { d: l.var, n });
         self.lending = Some(l);
@@ -1567,6 +1576,7 @@ impl<'a> Fc<'a> {
                     f: self.f,
                     chain: self.chain,
                     outer: lent_to.map(Box::new),
+                    lent: Vec::new(),
                 }),
                 None,
             ),
@@ -1641,6 +1651,10 @@ impl<'a> Fc<'a> {
             let p = self.spot(p);
             self.take(to, p, n);
             back.push((p, to, n));
+        }
+        let mut lending = lending;
+        if let Some(l) = lending.as_mut() {
+            l.lent = back.clone();
         }
         let off = std::mem::replace(&mut self.off, off);
         let caller = std::mem::replace(&mut self.f, g);

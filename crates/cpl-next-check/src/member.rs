@@ -770,7 +770,7 @@ impl<'a> Cx<'a> {
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);
-        let (pre, args) = self.args(call.unwrap_or(&[]), &formals, span);
+        let (mut pre, args, lends) = self.args(call.unwrap_or(&[]), &formals, span);
         let call = TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, name.text),
@@ -785,6 +785,7 @@ impl<'a> Cx<'a> {
             ty: ret,
             span,
         };
+        let call = self.lend_args(&mut pre, lends, call);
         block(pre, call)
     }
     /// `opt.k`: what the innermost `with` around it set, else the field's default (R09.1.2).
@@ -929,7 +930,7 @@ impl<'a> Cx<'a> {
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);
-        let (pre, args) = self.args(call.unwrap_or(&[]), &formals, span);
+        let (mut pre, args, lends) = self.args(call.unwrap_or(&[]), &formals, span);
         let recv = if fd.self_mode == SelfMode::Mut {
             self.mut_recv(recv, span)
         } else {
@@ -949,6 +950,7 @@ impl<'a> Cx<'a> {
             ty: ret,
             span,
         };
+        let call = self.lend_args(&mut pre, lends, call);
         if held && self.role_structs.role_struct(Role::Recipe).is_some() {
             return self.recipe(pre, call);
         }
@@ -1136,9 +1138,67 @@ impl<'a> Cx<'a> {
         }
         // A `for` walks `base.name`, not `base`.
         let walk = std::mem::take(&mut self.b.allow_region);
+        let errs = self.errors.len();
         let recv = self.expr(base, None);
         self.b.allow_region = walk;
-        self.member_on(recv, name, call, span, want, written_targs)
+        // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
+        // (R05.3.3).
+        let mutates = |m: FnId| self.items.f(m).self_mode == SelfMode::Mut;
+        let found = self.member_named(&self.recv_ty(&recv.ty), name.sym);
+        let lent = match (super::index::unparen(base.clone()), found) {
+            (next::Expr::Index(ix), Some(decls::Member::Method(m, ..)))
+                if self.errors.len() == errs && mutates(m) =>
+            {
+                ix
+            }
+            _ => return self.member_on(recv, name, call, span, want, written_targs),
+        };
+        let (mut pre, at) = (Vec::new(), self.at(&lent));
+        let Some((root, keys)) = self.hoist_indices(&lent, &mut pre) else {
+            return Self::error_node(span);
+        };
+        let mut got = None;
+        let inner: super::index::InCell<'_, Self> = Box::new(|this, cell, body| {
+            let v = this.member_on(cell, name, call, span, want, written_targs);
+            let ty = v.ty.clone();
+            let tmp =
+                (!matches!(this.shallow(&ty), Ty::Unit)).then(|| this.temp("$lent", ty.clone()));
+            body.push(match tmp {
+                Some(t) => TStmt::Assign(
+                    TExpr {
+                        kind: TK::Var(t),
+                        ty: ty.clone(),
+                        span,
+                    },
+                    v,
+                ),
+                None => TStmt::Expr(v),
+            });
+            got = Some((tmp, ty));
+        });
+        let here = pre.len();
+        self.through_cell(root, keys, at, &mut pre, inner);
+        let v = match got {
+            Some((Some(t), ty)) => {
+                let unset = TExpr {
+                    kind: TK::Unset,
+                    ty: ty.clone(),
+                    span,
+                };
+                pre.insert(here, TStmt::Let(t, unset));
+                TExpr {
+                    kind: TK::Var(t),
+                    ty,
+                    span,
+                }
+            }
+            _ => TExpr {
+                kind: TK::Unit,
+                ty: Ty::Unit,
+                span,
+            },
+        };
+        block(pre, v)
     }
 
     /// `name` read or called on `recv`, which is checked already: a field-fn value `.name`

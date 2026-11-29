@@ -182,6 +182,15 @@ impl Intr {
         matches!(self, Intr::Unset)
     }
     /// The operation that wraps where this one traps on overflow; itself if it cannot overflow.
+    /// What `a op b` holding says of `a` and `b`: that they differ (`!=`, `Some(true)`) or
+    /// are equal (`==`, `Some(false)`).
+    pub fn differs(self) -> Option<bool> {
+        match self {
+            Intr::Ne => Some(true),
+            Intr::Eq => Some(false),
+            _ => None,
+        }
+    }
     pub fn wrapping(self) -> Intr {
         match self {
             Intr::Add => Intr::AddWrap,

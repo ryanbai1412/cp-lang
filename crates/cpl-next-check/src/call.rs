@@ -113,33 +113,6 @@ impl Cx<'_> {
         };
         self.call_of(n, named, written, args, span, want)
     }
-    /// Whether `f`'s type parameter `i` is in its result and in no parameter or `self`, nor in
-    /// a bound of one that is: only the place its value goes can fix it, as `read`'s `T`
-    /// (R01.3.4), where `collect`'s `T` is its `S: Seq<T>`'s. A `@coerce` fn is no written
-    /// call: the list a `[D]T` is wanted for keys a domain of its own (R04.8.10).
-    pub(super) fn only_in_result(&self, f: FnId, i: usize) -> bool {
-        if self.rows.marked(f, Decorator::Coerce) {
-            return false;
-        }
-        let fd = self.items.f(f);
-        let (mut given, mut ret) = (BTreeSet::new(), BTreeSet::new());
-        for t in (fd.params.iter().map(|p| &p.ty)).chain(fd.self_ty.as_ref()) {
-            cpl_next_ir::ty::params_in(t, &mut given);
-        }
-        let mut grew = true;
-        while grew {
-            grew = false;
-            for (j, b) in &fd.bounds {
-                if given.contains(j) {
-                    let n = given.len();
-                    (b.args.iter()).for_each(|t| cpl_next_ir::ty::params_in(t, &mut given));
-                    grew |= given.len() > n;
-                }
-            }
-        }
-        cpl_next_ir::ty::params_in(&fd.ret, &mut ret);
-        ret.contains(&i) && !given.contains(&i)
-    }
     /// The calls zonked since `errs` errors whose type argument nothing fixed: `let x = read()`
     /// says nothing of what `read`'s `T` is (R01.3.4). After another error, an unknown type is
     /// downstream of it.
@@ -632,7 +605,7 @@ impl Cx<'_> {
         self.oblige(&f, span);
         self.solve(false);
         let seen = self.errors.len();
-        let (mut pre, args) = self.args(args, &formals, span);
+        let (mut pre, args, lends) = self.args(args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
         if unbuilt || self.errors.len() > seen {
@@ -666,6 +639,7 @@ impl Cx<'_> {
             ty,
             span,
         };
+        let call = self.lend_args(&mut pre, lends, call);
         if held && self.role_structs.role_struct(Role::Recipe).is_some() {
             return self.recipe(pre, call);
         }
@@ -796,7 +770,7 @@ impl Cx<'_> {
                 .collect(),
         };
         let seen = self.errors.len();
-        let (pre, args) = self.args(args, &formals, span);
+        let (mut pre, args, lends) = self.args(args, &formals, span);
         if self.errors.len() > seen {
             return Self::error_node(span);
         }
@@ -808,6 +782,7 @@ impl Cx<'_> {
             ty: r,
             span,
         };
+        let call = self.lend_args(&mut pre, lends, call);
         block(pre, call)
     }
 }
@@ -1053,7 +1028,7 @@ impl Cx<'_> {
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
-    ) -> (Vec<TStmt>, Vec<TArg>) {
+    ) -> (Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
         let packed;
         let args = match self.pack_variadic(args, formals, span) {
             Some(p) => {
@@ -1145,6 +1120,7 @@ impl Cx<'_> {
             })
             .collect();
         let mut typed: Vec<Option<TArg>> = (0..args.len()).map(|_| None).collect();
+        let mut lent: Vec<Option<(Vec<TStmt>, Lend)>> = (0..args.len()).map(|_| None).collect();
         for pass in [false, true] {
             if pass {
                 self.solve(false);
@@ -1154,7 +1130,32 @@ impl Cx<'_> {
                     continue;
                 }
                 typed[k] = match slot.iter().position(|s| *s == Some(k)) {
-                    Some(i) => Some(self.arg(a, &formals[i].ty, formals[i].mutable)),
+                    Some(i) => match (formals[i].mutable, lent_index(a)) {
+                        (true, Some((ix, marked))) => {
+                            let at = self.at(&ix);
+                            let mut hoisted = Vec::new();
+                            match self.hoist_indices(&ix, &mut hoisted) {
+                                Some((root, keys)) => {
+                                    // The cell's type is met with the parameter's where it is lent.
+                                    let ty = root.ty.clone();
+                                    let place = self.mut_arg(a, marked, root.clone(), at, &ty);
+                                    let ty = formals[i].ty.clone();
+                                    let lend = Lend {
+                                        slot: i,
+                                        read: false,
+                                        root,
+                                        keys,
+                                        at,
+                                        ty,
+                                    };
+                                    lent[k] = Some((hoisted, lend));
+                                    Some(place)
+                                }
+                                None => Some(TArg::Value(Self::error_node(at))),
+                            }
+                        }
+                        _ => Some(self.arg(a, &formals[i].ty, formals[i].mutable)),
+                    },
                     None => {
                         self.arg_expr(a, None);
                         None
@@ -1162,19 +1163,66 @@ impl Cx<'_> {
                 };
             }
         }
+        let mut lent_roots = BTreeSet::new();
+        for (_, l) in lent.iter().flatten() {
+            super::free::free_vars(&l.root, false, &mut lent_roots, &mut BTreeSet::new());
+        }
+        // R05.8.2: a read of a cell of what the call lends a cell of reaches its cell the same
+        // way, so ownership sees which element each one is.
+        for (k, a) in args.iter().enumerate() {
+            let (Some(TArg::Value(v)), None, Some((ix, false))) =
+                (&typed[k], &lent[k], lent_index(a))
+            else {
+                continue;
+            };
+            let mut used = BTreeSet::new();
+            super::free::free_vars(v, false, &mut used, &mut BTreeSet::new());
+            let slot = slot.iter().position(|s| *s == Some(k));
+            let (Some(slot), false) = (slot, used.is_disjoint(&lent_roots) || self.is_error(&v.ty))
+            else {
+                continue;
+            };
+            let (at, ty, mut hoisted) = (self.at(&ix), v.ty.clone(), Vec::new());
+            if let Some((root, keys)) = self.hoist_indices(&ix, &mut hoisted) {
+                lent[k] = Some((
+                    hoisted,
+                    Lend {
+                        slot,
+                        root,
+                        keys,
+                        at,
+                        ty,
+                        read: true,
+                    },
+                ));
+            }
+        }
         // Bound in another order than written, or with a default before a written argument: the
         // written ones that compute something run first, in order.
         let written: Vec<usize> = slot.iter().flatten().copied().collect();
         let last = slot.iter().rposition(Option::is_some);
+        // A lent index's keys are read where it is written, so the others are kept in order.
         let reordered = written.windows(2).any(|w| w[0] > w[1])
-            || last.is_some_and(|l| slot[..l].iter().any(Option::is_none));
+            || last.is_some_and(|l| slot[..l].iter().any(Option::is_none))
+            || lent.iter().any(Option::is_some);
         let mut pre = Vec::new();
         if reordered {
-            for t in typed.iter_mut() {
+            for (k, t) in typed.iter_mut().enumerate() {
+                if let Some((keys, _)) = &mut lent[k] {
+                    pre.append(keys);
+                    continue;
+                }
                 // A built struct's parts are read one by one, so a name in it (a variadic
                 // pack's) stays the name the struct reads where it is made, not a value moved
                 // into a temp.
                 let Some(TArg::Value(v)) = t else { continue };
+                // A read of what the call lends a cell of is read inside the lend, where
+                // ownership sees the two together (R10).
+                let mut used = BTreeSet::new();
+                super::free::free_vars(v, false, &mut used, &mut BTreeSet::new());
+                if !used.is_disjoint(&lent_roots) {
+                    continue;
+                }
                 let mut parts = vec![v];
                 while let Some(v) = parts.pop() {
                     if pure(v) {
@@ -1241,7 +1289,79 @@ impl Cx<'_> {
         if formals.iter().any(|f| f.written.is_some()) {
             self.check_jagged(formals, &mut out, &mut pre);
         }
-        (pre, out)
+        let lends = lent.into_iter().flatten().map(|(_, l)| l).collect();
+        (pre, out, lends)
+    }
+    /// `f(mut a[i])`: the call runs in the region that lends `a[i]`'s cell through its
+    /// `IndexGet` role (R05.3.3), each lent index's region holding the next, so ownership
+    /// sees every cell the call holds at once (R05.3.4).
+    pub(super) fn lend_args(
+        &mut self,
+        out: &mut Vec<TStmt>,
+        mut lends: Vec<Lend>,
+        call: TExpr,
+    ) -> TExpr {
+        if lends.is_empty() {
+            return call;
+        }
+        let l = lends.remove(0);
+        let (ty, span) = (call.ty.clone(), call.span);
+        let unit = matches!(self.shallow(&ty), Ty::Unit);
+        let tmp = (!unit).then(|| self.temp("$lent", ty.clone()));
+        if let Some(tmp) = tmp {
+            let unset = TExpr {
+                kind: TK::Unset,
+                ty: ty.clone(),
+                span,
+            };
+            out.push(TStmt::Let(tmp, unset));
+        }
+        let inner: super::index::InCell<'_, Self> = Box::new(move |this, cell, body| {
+            let mut call = call;
+            if !this.unify(&cell.ty, &l.ty) {
+                let text = format!(
+                    "expected `{}`, found `{}`",
+                    this.show(&l.ty),
+                    this.show(&cell.ty)
+                );
+                this.err(l.at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
+            }
+            match call_args(&mut call).and_then(|a| a.get_mut(l.slot)) {
+                Some(a) => {
+                    *a = if l.read {
+                        TArg::Value(cell)
+                    } else {
+                        TArg::Mut(cell)
+                    }
+                }
+                None => this.err(l.at, Msg::internal("a lent index outside a call")),
+            }
+            let v = this.lend_args(body, lends, call);
+            body.push(match tmp {
+                Some(tmp) => {
+                    let to = TExpr {
+                        kind: TK::Var(tmp),
+                        ty: v.ty.clone(),
+                        span,
+                    };
+                    TStmt::Assign(to, v)
+                }
+                None => TStmt::Expr(v),
+            });
+        });
+        self.through_cell(l.root, l.keys, l.at, out, inner);
+        match tmp {
+            Some(tmp) => TExpr {
+                kind: TK::Var(tmp),
+                ty,
+                span,
+            },
+            None => TExpr {
+                kind: TK::Unit,
+                ty: Ty::Unit,
+                span,
+            },
+        }
     }
     /// `f(a, b)` for `fn f(n: 0..=30, k: 0..=n)`: each argument is bound to its parameter's
     /// name, so `k`'s written range reads `n` as `a`, and `b` is checked into it here, at the
@@ -1533,4 +1653,73 @@ fn rejects(when: &[(Ty, Ty)]) -> Option<bool> {
     } else {
         Some(false)
     }
+}
+
+/// An argument for a `mut` parameter of a call written as an index, `mut a[i]`, with whether
+/// it is marked `mut`.
+fn lent_index(a: &CallArg) -> Option<(next::IndexExpr, bool)> {
+    let x = a.written()?;
+    let marked = matches!(x, next::Expr::Mut(_));
+    let inner = match x {
+        next::Expr::Mut(m) => m.inner()?,
+        x => x.clone(),
+    };
+    match super::index::unparen(inner) {
+        next::Expr::Index(ix) => Some((ix, marked)),
+        _ => None,
+    }
+}
+
+/// The arguments of a built call, where a lent index's cell is given.
+fn call_args(call: &mut TExpr) -> Option<&mut Vec<TArg>> {
+    match &mut call.kind {
+        TK::Call { args, .. } | TK::CallValue { args, .. } | TK::CallTrait { args, .. } => {
+            Some(args)
+        }
+        _ => None,
+    }
+}
+
+/// A `mut` parameter's argument written as an index: its cell is lent around the call.
+pub(super) struct Lend {
+    slot: usize,
+    root: TExpr,
+    keys: Vec<super::index::Level>,
+    at: Span,
+    ty: Ty,
+    /// A cell read by value, not lent to the parameter.
+    read: bool,
+}
+
+/// Whether `f`'s type parameter `i` is in its result and in no parameter or `self`, nor in
+/// a bound of one that is: only the place its value goes can fix it, as `read`'s `T`
+/// (R01.3.4), where `collect`'s `T` is its `S: Seq<T>`'s. A `@coerce` fn is no written
+/// call: the list a `[D]T` is wanted for keys a domain of its own (R04.8.10).
+pub(super) fn only_in_result(
+    items: &dyn super::Items,
+    rows: &dyn super::views::RoleRows,
+    f: FnId,
+    i: usize,
+) -> bool {
+    if rows.marked(f, Decorator::Coerce) {
+        return false;
+    }
+    let fd = items.f(f);
+    let (mut given, mut ret) = (BTreeSet::new(), BTreeSet::new());
+    for t in (fd.params.iter().map(|p| &p.ty)).chain(fd.self_ty.as_ref()) {
+        cpl_next_ir::ty::params_in(t, &mut given);
+    }
+    let mut grew = true;
+    while grew {
+        grew = false;
+        for (j, b) in &fd.bounds {
+            if given.contains(j) {
+                let n = given.len();
+                (b.args.iter()).for_each(|t| cpl_next_ir::ty::params_in(t, &mut given));
+                grew |= given.len() > n;
+            }
+        }
+    }
+    cpl_next_ir::ty::params_in(&fd.ret, &mut ret);
+    ret.contains(&i) && !given.contains(&i)
 }

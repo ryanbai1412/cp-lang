@@ -424,3 +424,12 @@ patch_id = "99f6207f0e0cee20f8be8c3e3304a41cfb2e99da"
 why = "exposed: std_modules panicked before counting (1761473d6); owner E, body-local alias / bound-domain gap"
 signed_by = "coordinator"
 signed_at = 2026-11-28T18:28:00-08:00
+
+[[raise]]
+counter = "next_reference_evaluator_lines"
+old = 590
+new = 605
+patch_id = "1e718dea7282e698ae1ff73bdbdb57bf295bd74b"
+why = "contract 4's uniform LendOut rule in the oracle (+15: 589 -> 604 on lane-j-check, 590 -> 605 on main after the merge); signed_by coordinator 15:47 PST 11-28"
+signed_by = "coordinator"
+signed_at = "2026-11-28T15:47-08:00"

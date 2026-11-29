@@ -902,6 +902,7 @@ fn bound_line(p: &inst::Program, globals: &[String], b: &own::Bound) -> String {
             match s {
                 own::Step::Field(k) => out.push_str(&format!(".{k}")),
                 own::Step::Key(k) => out.push_str(&format!("[{k}]")),
+                own::Step::At(r) => out.push_str(&format!("[{r:?}]")),
             }
         }
         out

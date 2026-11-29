@@ -89,7 +89,7 @@ impl<'a> Cx<'a> {
             TK::Call { f, recv, args } => {
                 let open = (0..f.targs.len()).find(|&i| {
                     matches!(self.shallow(&f.targs[i]), Ty::Var(_))
-                        && self.only_in_result(f.decl, i)
+                        && super::call::only_in_result(self.items, self.rows, f.decl, i)
                 });
                 if let Some(i) = open {
                     let at = self.b.item.at(e.span);

@@ -146,7 +146,8 @@ impl Cx<'_> {
                 reject: None,
             })
             .collect();
-        let (mut pre, fields) = self.args(args, &formals, span);
+        // A constructor's parameters are not `mut`, so it lends no index.
+        let (mut pre, fields, _) = self.args(args, &formals, span);
         let fields = (fields.into_iter())
             .map(|a| match a {
                 TArg::Value(v) | TArg::Mut(v) => v,

@@ -8,12 +8,12 @@ std.default	0
 std.deque	6
 std.derive	11
 std.domains	0
-std.dp	35
+std.dp	33
 std.dsu	4
 std.fenwick	55
-std.flow	50
+std.flow	49
 std.geometry	21
-std.graph	66
+std.graph	65
 std.grid	0
 std.hash	0
 std.hashmap	3
@@ -21,7 +21,7 @@ std.heap	0
 std.interval	32
 std.io	0
 std.laws	0
-std.lazy	17
+std.lazy	14
 std.list	0
 std.literal	0
 std.map	2
@@ -46,7 +46,7 @@ std.ranges	0
 std.raw	0
 std.read	0
 std.search	6
-std.segtree	46
+std.segtree	45
 std.seq	89
 std.show	0
 std.slope	0
@@ -56,6 +56,6 @@ std.stream	0
 std.strings	46
 std.subset	0
 std.timetree	2
-std.tree	49
+std.tree	45
 std.tuple	0
 std.window	0

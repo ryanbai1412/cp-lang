@@ -140,10 +140,20 @@ impl<'a> Cx<'a> {
         };
         let Some(ix) = index else {
             let target_at = self.at(&target);
+            // `s[i].f = v`: the value runs before the index lends the cell (R11).
+            let v = super::index::cell_path(&target).map(|_| {
+                let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+                let probe = self.expr_as_typed(&target, None);
+                self.errors.truncate(seen);
+                self.b.obligations.truncate(owed);
+                let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe.ty);
+                self.hoist(&value, (want, true), "$rhs", out)
+            });
             return self.write(&target, span, out, |cx, p| {
-                let v = match &op {
-                    next::AssignOp::Fn(_) => cx.expr(&value, None),
-                    _ => cx.expr(&value, Some(&p.ty)),
+                let v = match (v, &op) {
+                    (Some(v), _) => v,
+                    (None, next::AssignOp::Fn(_)) => cx.expr(&value, None),
+                    (None, _) => cx.expr(&value, Some(&p.ty)),
                 };
                 let v = match &op {
                     next::AssignOp::Set => v,

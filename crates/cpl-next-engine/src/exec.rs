@@ -32,6 +32,8 @@ struct RegionAt {
     fr: usize,
     body: u32,
     var: Reg,
+    /// The region's call, whose lent places the body has back while a lend runs.
+    c: u32,
 }
 struct Frame {
     fp: usize,
@@ -550,6 +552,7 @@ impl M<'_> {
                             return broken("lend with no caller code");
                         };
                         let (v, n) = (self.frames[rg.fr].fp + rg.var as usize, self.size(lay));
+                        self.lent_back(self.frames[fr].fp, rg, false)?;
                         let loc = self.loc(self.frames[fr].fp, p)?;
                         self.write(loc, v, n);
                         self.stack[v..v + n].fill(0);
@@ -590,6 +593,31 @@ impl M<'_> {
             self.at = a.outside;
         }
         t
+    }
+    /// Contract 4 (LendOut): while a lend's region body runs, the lender's lent parameters,
+    /// the cell moved out of them, are back in the region call's lent places; `out` moves
+    /// them there, and after the body they move back to the lender at `fp`.
+    fn lent_back(&mut self, fp: usize, rg: RegionAt, out: bool) -> R<()> {
+        let cc = &self.c.calls[rg.c as usize];
+        let fc = &self.c.funcs[cc.f as usize];
+        let lent = fc.params.iter().zip(&fc.lent).filter(|(_, l)| **l);
+        let places = cc.args.iter().filter_map(|a| match a {
+            ArgCode::Lend { p } => Some(*p),
+            ArgCode::Move { .. } => None,
+        });
+        let moves: Vec<_> = places
+            .zip(lent)
+            .map(|(p, (&(at, n), _))| (p, at, n))
+            .collect();
+        let caller = self.frames[rg.fr].fp;
+        for (p, at, n) in moves {
+            let loc = self.loc(caller, p)?;
+            match out {
+                true => self.write(loc, fp + at as usize, n as usize),
+                false => self.read(loc, fp + at as usize, n as usize),
+            }
+        }
+        Ok(())
     }
     /// A call from frame `fr`: the arguments to a new frame on top, and the callee next to run.
     fn call(&mut self, c: u32, fr: usize, region: Option<RegionAt>) -> R<()> {
@@ -812,7 +840,16 @@ impl M<'_> {
                     c: k, body, var, ..
                 } => {
                     self.enter(c.calls[k as usize].origin);
-                    self.call(k, fr, Some(RegionAt { fr, body, var }))?;
+                    self.call(
+                        k,
+                        fr,
+                        Some(RegionAt {
+                            fr,
+                            body,
+                            var,
+                            c: k,
+                        }),
+                    )?;
                     return Ok(None);
                 }
                 Op::Yield { s, lay } => {
@@ -834,6 +871,7 @@ impl M<'_> {
                     let (v, n) = (self.frames[rg.fr].fp + rg.var as usize, self.size(lay));
                     let loc = self.loc(fp, p)?;
                     self.read(loc, v, n);
+                    self.lent_back(fp, rg, true)?;
                     let was = std::mem::replace(&mut self.cur, rg.fr);
                     self.push(rg.body, rg.fr, Then::Region { was });
                     return Ok(None);
