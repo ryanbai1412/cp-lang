@@ -1,11 +1,8 @@
 core-01/double-index.cp
 core-01/table-of-arrays-indexes-in-one-bracket.cp
-core-02/existential-return.cp
 core-02/unwrap-array.cp
 core-04/a5-assign-into-range.cp
-core-04/pieces-of-a-domain-take-its-cuts.cp
 core-04/table-over-view-keys-keeps-keys.cp
-core-04/with-domain.cp
 core-05/call-through-a-lends-mut-call.cp
 core-05/call-through-a-user-lends-mut-index.cp
 core-05/lends-mut-slice-is-a-mut-place.cp
@@ -31,7 +28,6 @@ next/n_double_index.cp
 next/n_double_index_store.cp
 next/n_kruskal_weight_needs_ord.cp
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp
-std-compress/wrapper-fn-fresh-domain.cp
 std-derive/structural-hash-comes-from-parts-and-impls.cp
 std-dp/interval-ranges-deque-game.cp
 std-dp/ranges-key-first-everywhere.cp
@@ -39,17 +35,11 @@ std-dp/ranges-table-and-literal-key.cp
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp
 std-graph/dfs-shared-seen-is-not-copied.cp
 std-graph/free-fns-infer-v-from-a-closure.cp
-std-models/dp-small.cp
 std-models/geometry-3d.cp
 std-models/graph-structure.cp
-std-models/math-mod.cp
 std-models/math-sums.cp
-std-models/range.cp
 std-models/rooted.cp
-std-models/strings-match.cp
 std-seq/compress-and-pieces.cp
-std-seq/compressed-slice-empty.cp
 std-seq/get-on-domain-array-takes-position.cp
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp
-std-seq/pieces-no-cuts.cp
 std-tree/kruskal-tree-binds-its-node-domain.cp

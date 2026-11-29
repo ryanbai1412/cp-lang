@@ -1,5 +1,7 @@
+core-01/an-arm-of-a-whole-value-leaves.cp
 core-04/char-domain-word-read-outside-traps.cp
 core-04/char-domain-word-read.cp
-std-graph/johnson-no-edges.cp
-std-graph/spanning-forest-two-components.cp
+std-strings/string-algorithms-over-domain-array.cp
 std-timetree/offline-over-zero-steps.cp
+std-window/every-track-state-feeds-maximal.cp
+std-window/track-infers-element-from-sequence.cp
