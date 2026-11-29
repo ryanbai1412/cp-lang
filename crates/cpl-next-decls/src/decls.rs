@@ -471,6 +471,8 @@ pub struct Roles {
     pub derive_fields: Option<TraitId>,
     /// The `@role(variant_check)` fn: the check an `Int` converted to an enum goes through.
     pub variant_check: Option<FnId>,
+    /// The `@role(variant_tag)` fn: the read a derived maker of an enum picks its variant with.
+    pub variant_tag: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
     /// The `@role(memo_table)` trait: a `@memo_table(word)` struct's impl of it is the table a
@@ -513,6 +515,7 @@ pub enum Role {
     Pack,
     DeriveFields,
     VariantCheck,
+    VariantTag,
     MemoTable,
     FromInt,
     Random,
@@ -520,7 +523,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 31] = [
+    pub const ALL: [Role; 32] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -548,6 +551,7 @@ impl Role {
         Role::Pack,
         Role::DeriveFields,
         Role::VariantCheck,
+        Role::VariantTag,
         Role::MemoTable,
         Role::FromInt,
         Role::Random,
@@ -583,6 +587,7 @@ impl Role {
             Role::Pack => "pack",
             Role::DeriveFields => "derive_fields",
             Role::VariantCheck => "variant_check",
+            Role::VariantTag => "variant_tag",
             Role::FromInt => "from_int",
             // The role is named for the decorator that marks its tables.
             Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
@@ -1796,6 +1801,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::RangeLiteral) => &mut d.sugar.range_literal,
             Some(Role::Interpolation) => &mut d.roles.interpolate,
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
+            Some(Role::VariantTag) => &mut d.roles.variant_tag,
             Some(Role::Todo) => &mut d.roles.todo,
             Some(_) => {
                 let name = x.attr.name().to_string();

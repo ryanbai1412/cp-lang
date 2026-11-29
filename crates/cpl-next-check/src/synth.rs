@@ -436,7 +436,7 @@ impl<'a> Cx<'a> {
     }
 
     /// `match p.variant([tags]): 0: E.A(p.m<F>(), ..) ..`: the enum `ret` its maker `p` reads by
-    /// tag, each payload field at its own type.
+    /// tag through the `@role(variant_tag)` member, each payload field at its own type.
     fn variant_by_tag(
         &mut self,
         p: &TExpr,
@@ -448,11 +448,15 @@ impl<'a> Cx<'a> {
         let Ty::Struct(e, targs, _) = self.shallow(ret) else {
             return Self::error_node(span);
         };
+        let Some(read_tag) = self.rows.role_fn(Role::VariantTag) else {
+            return Self::error_node(span);
+        };
+        let read_tag = self.items.f(read_tag).name.clone();
         let tags = (variants.iter())
             .map(|(_, token, _)| self.text_value(token.clone(), span))
             .collect();
         let tags = self.list_of(tags, span);
-        let tag = self.method_call(p.clone(), "variant", vec![TArg::Value(tags)], span, false);
+        let tag = self.method_call(p.clone(), &read_tag, vec![TArg::Value(tags)], span, false);
         let made = (0..variants.len())
             .map(|i| {
                 let payload = self.items.s(e).variants[i].1;

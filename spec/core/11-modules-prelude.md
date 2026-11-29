@@ -159,6 +159,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `variant_check` | `check_value` | the check an `Int` converted to an enum goes through |
 | `random` | `Random` | the trait each declared domain and each enum without payloads has a row of, whose `gen` is `uniform`'s (decision 702) |
 | `uniform` | `Uniform` | the trait whose default `gen` draws a domain's position uniformly, `Self.nth(rand(0, Self.count - 1))` |
+| `variant_tag` | `Input`'s `variant` | the read a derived `Read` of an enum picks its variant with, by the variants' tags (R10.2.1) |
 | `prelude` | the module `std.prelude` | the names every program sees without a `use` (§11.3) |
 
 The operator and literal markers of R06.4.12 (`@operator("op")`,
