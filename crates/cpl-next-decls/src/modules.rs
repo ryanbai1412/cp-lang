@@ -29,6 +29,7 @@ type Items = Vec<Item>;
 /// Each syntax error with its code and where it is, and the places the parser could not read.
 type Unread = (Vec<Msg>, Vec<SourceId>);
 
+#[derive(Clone)]
 pub struct Module {
     pub name: String,
     pub items: Arc<Items>,

@@ -63,7 +63,8 @@ fn prepare_std(
     reversed: bool,
 ) -> Prepared {
     let std = StdStart { reads, reversed };
-    let (mut std, _) = layer(None, Some(&std), mods, &[], &HashMap::new());
+    let all = vec![true; mods.len()];
+    let (mut std, _) = layer(None, Some(&std), mods, &all, &[], &HashMap::new());
     let variadics = crate::records::variadics(mods);
     for mi in 0..mods.len() {
         for shape in crate::records::shapes(&mods[mi..=mi], &variadics) {
@@ -95,7 +96,10 @@ pub fn collect(
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> Decls {
-    let (layer, main) = layer(Some(std), None, mods, seen, prelude);
+    let after_std: Vec<bool> = (0..mods.len())
+        .map(|mi| mi >= std.d.module_names.len())
+        .collect();
+    let (layer, main) = layer(Some(std), None, mods, &after_std, seen, prelude);
     let mut d = layer.d;
     d.statements = main;
     d
@@ -107,16 +111,21 @@ struct StdStart<'a> {
     reversed: bool,
 }
 
-/// A layer of declarations: a program's over std's prepared `base`, or `std`'s own.
+/// A layer of declarations: a program's over std's prepared `base`, or `std`'s own. It builds
+/// the modules `building` marks; the others' declarations are the base's.
 fn layer(
     base: Option<&Prepared>,
     std: Option<&StdStart>,
     mods: &[crate::modules::Module],
+    building: &[bool],
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> (Prepared, Vec<ItemId>) {
     let reversed = std.is_some_and(|s| s.reversed);
-    let from = base.map_or(0, |b| b.d.module_names.len());
+    let built: Vec<crate::modules::Module> = (mods.iter().zip(building))
+        .filter(|(_, b)| **b)
+        .map(|(m, _)| m.clone())
+        .collect();
     let mut d = match base {
         Some(b) => b.d.clone(),
         None => Decls {
@@ -186,7 +195,7 @@ fn layer(
     // Each module's items as their forms, read once (only this layer's modules are read).
     let mut unknown_marks = Vec::new();
     let read: Vec<Vec<(ItemId, Form)>> = (mods.iter().enumerate())
-        .map(|(mi, m)| match mi >= from {
+        .map(|(mi, m)| match building[mi] {
             true => {
                 let (forms, unknown) = match std {
                     Some(s) => s.reads[mi].joined(&mut d.syms),
@@ -216,7 +225,7 @@ fn layer(
         Some(b) => (b.own.clone(), b.public.clone()),
         None => (Layer::default(), Layer::default()),
     };
-    for _ in from..n {
+    while own.len() < n {
         own.push(HashMap::new());
         public.push(HashSet::new());
     }
@@ -224,9 +233,9 @@ fn layer(
     // Pass 1: names, so signatures can mention later declarations.
     let mut pending: Vec<(ModId, ItemId, &Form, Option<Named>)> = Vec::new();
     // The core's `use` lines, for its view made again over a program's records.
-    let mut imports: Vec<(ModId, UseForm)> = match from {
-        0 => Vec::new(),
-        _ => (core.iter())
+    let mut imports: Vec<(ModId, UseForm)> = match core.is_some_and(|c| !building[c.0]) {
+        false => Vec::new(),
+        true => (core.iter())
             .flat_map(|&c| mods[c.0].items.iter().map(move |it| (c, it)))
             .filter_map(|(c, it)| match it.item.decl() {
                 Some(cpl_next_syntax::ast::Decl::Use(u)) => {
@@ -247,9 +256,9 @@ fn layer(
     // Every record shape the program and its modules write is a core struct (R02.5.2).
     // A program's are those std does not write.
     let mut shapes = base.map_or_else(Vec::new, |b| b.shapes.clone());
-    let mut written = crate::records::shapes(&mods[from..], &crate::records::variadics(mods));
+    let mut written = crate::records::shapes(&built, &crate::records::variadics(mods));
     let mut forms = base.map_or_else(Vec::new, |b| b.forms.clone());
-    let new_forms: Vec<crate::records::Form> = (crate::records::forms(&mods[from..]).into_iter())
+    let new_forms: Vec<crate::records::Form> = (crate::records::forms(&built).into_iter())
         .filter(|f| forms.binary_search(f).is_err())
         .collect();
     let old_forms = forms.clone();
@@ -276,7 +285,7 @@ fn layer(
     shapes.extend(new_shapes.iter().cloned());
     shapes.sort();
     let mut rows = base.map_or_else(Vec::new, |b| b.rows.clone());
-    let new_rows: Vec<Vec<String>> = (crate::records::rows(&mods[from..]).into_iter())
+    let new_rows: Vec<Vec<String>> = (crate::records::rows(&built).into_iter())
         .filter(|r| rows.binary_search(r).is_err())
         .collect();
     let old_rows = rows.clone();
@@ -305,7 +314,7 @@ fn layer(
     };
     let std_read: &[Vec<(ItemId, Form)>] = base.map_or(&[], |b| &b.read[..]);
     let forms_of: Vec<&[(ItemId, Form)]> = (0..mods.len())
-        .map(|mi| match mi < from {
+        .map(|mi| match !building[mi] {
             true => std_read.get(mi).map_or(&[][..], |v| &v[..]),
             false => &read[mi][..],
         })
@@ -329,7 +338,7 @@ fn layer(
     let mut derived: Vec<Vec<(ItemId, String, Form, Asks)>> = Vec::new();
     for (mi, fs) in forms_of.iter().enumerate() {
         // Std's modules get only what a program's records add.
-        let ours = mi >= from;
+        let ours = building[mi];
         let made_here = match (Some(ModId(mi)) == core, ours) {
             (true, _) => module_derived(&records, &each, &cmp, &mut d.syms),
             (false, true) => module_derived(fs, &each, &cmp, &mut d.syms),
@@ -404,7 +413,7 @@ fn layer(
     if let Some(c) = core {
         synth[c.0].extend(records.iter().cloned());
     }
-    for mi in from..mods.len() {
+    for mi in (0..n).filter(|&mi| building[mi]) {
         let mut twice = Vec::new();
         super::attr_rules::form_lints(&read[mi], &d.syms, &mut twice);
         match ModId(mi) == d.program {
@@ -412,7 +421,7 @@ fn layer(
             false => d.module_errors[mi].extend(twice),
         }
     }
-    for mi in from..mods.len() {
+    for mi in (0..n).filter(|&mi| building[mi]) {
         for (k, (item, f)) in read[mi].iter().enumerate() {
             let mut placed = Vec::new();
             super::attr_rules::check_form(f, item, &mut placed);
@@ -441,10 +450,10 @@ fn layer(
     }
     for mi in 0..mods.len() {
         let mid = ModId(mi);
-        if mi < from && synth[mi].is_empty() {
+        if !building[mi] && synth[mi].is_empty() {
             continue;
         }
-        if mi >= from {
+        if building[mi] {
             for h in crate::items::items(&mods[mi]) {
                 public[mi].extend(h.exports().map(str::to_string));
             }
@@ -598,7 +607,7 @@ fn layer(
             false => String::new(),
         })
         .collect();
-    let core_too = !records.is_empty() && from > 0;
+    let core_too = !records.is_empty() && core.is_some_and(|c| !building[c.0]);
     export_free_forms(&d, &mut own, &mut public);
     let sc = Scopes {
         own: &own,
@@ -609,7 +618,7 @@ fn layer(
         within: &within,
         core,
     };
-    remake_views(&mut d, &sc, from, core_too, false);
+    remake_views(&mut d, &sc, building, core_too, false);
     // A product's record is a core struct, so the program's domains are placed once the views are.
     if base.is_some() {
         for (id, f) in &read[n - 1] {
@@ -732,7 +741,7 @@ fn layer(
                     within: &within,
                     core,
                 };
-                remake_views(&mut d, &sc, from, core_too, false);
+                remake_views(&mut d, &sc, building, core_too, false);
             }
             match (s, id) {
                 (Form::Struct(sd), Some(Named::Struct(id))) => {
@@ -851,10 +860,10 @@ fn layer(
         within: &within,
         core,
     };
-    remake_views(&mut d, &sc, from, core_too, true);
+    remake_views(&mut d, &sc, building, core_too, true);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
     let mut bodies = HashMap::new();
-    for it in mods[from..].iter().flat_map(|m| m.items.iter()) {
+    for it in built.iter().flat_map(|m| m.items.iter()) {
         for &id in d.fns_of(&it.id) {
             if let Some(b) = body_of(&d, id, &it.item) {
                 bodies.insert(id, b);
@@ -879,7 +888,7 @@ fn layer(
     // A `@memo_table` struct is the table through its impl of `MemoTable` (R06.4.1).
     for ((home, name), at) in tables_at
         .into_iter()
-        .filter(|((h, _), _)| *h >= from && d.roles.memo_table.is_some())
+        .filter(|((h, _), _)| building[*h] && d.roles.memo_table.is_some())
     {
         let Some(Named::Struct(t)) = own[home].get(d.syms.text(name)).copied() else {
             continue;
@@ -974,15 +983,15 @@ fn by_sym<X, C: FromIterator<(Sym, X)>>(
 }
 
 /// program's views miss are kept with their module the `first` time each is made.
-fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: bool) {
+fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, first: bool) {
     for mi in 0..sc.names.len() {
-        if mi < from && !(Some(ModId(mi)) == d.core && core_too) {
+        if !building[mi] && !(Some(ModId(mi)) == d.core && core_too) {
             continue;
         }
         let mut missed = Vec::new();
         // A sliced module misses what the program does not reach; the entry file is built whole.
         let whole = d.of_program(ModId(mi));
-        let e = (first && mi >= from && whole).then_some(&mut missed);
+        let e = (first && building[mi] && whole).then_some(&mut missed);
         let mut ambiguous = HashSet::new();
         let v = view(sc, mi, whole, e, &mut ambiguous);
         d.module_errors[mi].extend(missed);

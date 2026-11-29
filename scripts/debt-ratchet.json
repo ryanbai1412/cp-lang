@@ -2922,7 +2922,7 @@
     "crates/cpl-next-decls/src/decls/collect.rs: d: &mut Decls, #2",
     "crates/cpl-next-decls/src/decls/collect.rs: fn export_free_forms(d: &Decls, own: &mut OwnNames, public: &mut PublicNames) {",
     "crates/cpl-next-decls/src/decls/collect.rs: fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut HashSet<Sym>) {",
-    "crates/cpl-next-decls/src/decls/collect.rs: fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: bool) {",
+    "crates/cpl-next-decls/src/decls/collect.rs: fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, first: bool) {",
     "crates/cpl-next-decls/src/decls/collect.rs: pub(crate) d: Decls,",
     "crates/cpl-next-decls/src/decls/collect.rs: std: &Prepared,",
     "crates/cpl-next-decls/src/decls/domains.rs: d: &mut Decls,",
