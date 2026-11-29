@@ -520,7 +520,8 @@ fn layer(
                     .map(|(n, imp)| (id.clone(), n, Form::Impl(imp), Asks::Written)),
             );
         }
-        if ours || !new_shapes.is_empty() {
+        // A module this group neither builds nor reads has no view here to name its traits in.
+        if ours || (!new_shapes.is_empty() && derives.keeps(ModId(mi))) {
             let shapes = if ours { &shapes } else { &new_shapes };
             made.extend(impl_of(
                 crate::synth::field_trait_impls(fs, shapes, &mut d.syms),

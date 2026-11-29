@@ -14,7 +14,7 @@
 //! `convexity_break`). A sliding-window optimum is `a.window_fold(k, op)` or `std.window.Window(op)`.
 use std.algebra.{Monoid, FromOp}
 use std.math.{bit}
-use std.seq.{each, Seq, collect, all, sum}
+use std.seq.{Seq, collect, all, sum}
 use std.range.{Len, first_true}
 use std.ops.{FromInt}
 

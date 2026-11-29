@@ -12,7 +12,7 @@
 use std.algebra.{Desc, desc}
 use std.math.{bit_width}
 use std.range.{Len}
-use std.seq.{each, Seq}
+use std.seq.{Seq}
 use std.hash.{Hash, HashMap}
 
 impl<T: Ord> Seq<T> for Heap<T>:

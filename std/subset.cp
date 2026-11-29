@@ -4,7 +4,7 @@
 //! example: `domain B = 0..4; Subset<B>.empty.with(1).with(3).len == 2`
 
 use std.math.{popcount, ctz}
-use std.seq.{each, Seq}
+use std.seq.{Seq}
 
 impl<B: Domain> Seq<B> for Subset<B>:
     /// What `for b in s` walks: the members, as `s.items`.

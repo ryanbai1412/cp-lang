@@ -5,7 +5,7 @@
 
 use std.rand.{Rng}
 use std.range.{ends}
-use std.seq.{each, Seq}
+use std.seq.{Seq}
 
 impl<D: Ordered, T> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
     /// Every maximal run with its value.

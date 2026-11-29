@@ -10,7 +10,7 @@
 
 use std.interval.{IntervalMap}
 use std.range.{Len}
-use std.seq.{each, Seq}
+use std.seq.{Seq}
 use std.hash.{Hash, HashMap}
 
 const MAX_GEN = 2_000_000_000
