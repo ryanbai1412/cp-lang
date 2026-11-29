@@ -5,7 +5,6 @@ core-01/rejected-spellings-replacements-run.cp	J	check: program:8:1: slice: `for
 core-04/pieces-of-a-domain-take-its-cuts.cp	J	check: program:6:14: E0301: a `P` indexes a `[piece.D]` array: index it with a `piece.D`
 core-04/product-result-indexed-by-parts.cp	J	check: slice: a top-level domain that is not declared
 core-04/tuple-with-subset-is-a-domain.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
-core-05/field-of-a-let-given-by-a-block-is-lent.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
 core-11/member-private-field-outside-module.cp	J	check: program:13:7: E0207: `y` is private to module `m`
 core-11/member-private-method-outside-module.cp	J	check: program:13:7: E0207: `secret` is private to module `m`
 core-12/keyed-argmax.cp	A	check: std.seq:2308:26: slice: library fn `items` does not check yet: `I` does not implement `Indexed`

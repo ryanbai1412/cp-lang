@@ -1150,13 +1150,22 @@ pub fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = 
 /// traps: when `self` is not a bijection
 /// example: `[2, 0, 1].inverse() == [1, 2, 0]`
 pub fn inverse<I, V>(self: [I]V) -> [V]I:
-    assert I.count == V.count, "inverse requires domains of equal size"
-    var inv: [V]?I = None
-    for i in I:
+    // Domains of other sizes are no bijection: the array has the wrong count (R0001).
+    if V.has_count: check_range(self.len == V.count)
+    // A `V` with no count (`Int`): the image is the run of `self.len` values from the least.
+    var lo = 0
+    if not V.has_count:
+        var first = true
+        for x in self:
+            if first or x.ord < lo: lo = x.ord
+            first = false
+    let vs = if V.has_count: V else: V.try_nth(lo)!..V.try_nth(lo + self.len)!
+    var inv: [V]?I = [vs] _ => None
+    for i in self.keys:
         let v = self[i]
         assert inv[v] == None, "inverse requires a bijection (duplicate image)"
         inv[v] = i
-    [V] v => inv[v]!
+    [vs] v => inv[v]!
 
 /// Function composition: `compose(f, g)[a] == g[f[a]]`.
 ///
@@ -3172,9 +3181,10 @@ pub fn perm_sign<V>(self: [V]V) -> Int:
 /// traps: never; the order can overflow `Int` past about |V| = 400
 /// example: `perm_order([1, 0, 3, 4, 2]) == 6`
 pub fn perm_order<V>(self: [V]V) -> Int:
-    var seen: [V]Bool = false
+    let ks = self.keys
+    var seen: [V]Bool = [ks] _ => false
     var ord = 1
-    for v in V:
+    for v in self.keys:
         if seen[v]: continue
         var (u, len) = (v, 0)
         while not seen[u]:
@@ -4261,25 +4271,27 @@ pub fn minimal<D, T, St: Track<T>>(
 ) -> [D]?Range<D>:
     let n = self.len
     var st = state
-    var out: [D]?Range<D> = None
+    let ks = self.keys
+    var out: [D]?Range<D> = [ks] _ => None
+    let (at, cut) = (c => self.run.key(c), c => D.cuts.nth(self.run.key(0).ord + c))
     match anchor:
         Anchor.End =>
             var l = 0
             var best_l: ?Int = None
             for r in 0..n:
-                st.push(self[D.nth(r)])
+                st.push(self[at(r)])
                 while l <= r and ok(st):
                     best_l = l
-                    st.pop(self[D.nth(l)])
+                    st.pop(self[at(l)])
                     l += 1
-                if let bl = best_l: out[D.nth(r)] = Some(D.cuts.nth(bl)..D.cuts.nth(r + 1))
+                if let bl = best_l: out[at(r)] = Some(cut(bl)..cut(r + 1))
         Anchor.Start =>
             var l = 0
             for r in 0..n:
-                st.push(self[D.nth(r)])
+                st.push(self[at(r)])
                 while l <= r and ok(st):
-                    out[D.nth(l)] = Some(D.cuts.nth(l)..D.cuts.nth(r + 1))
-                    st.pop(self[D.nth(l)])
+                    out[at(l)] = Some(cut(l)..cut(r + 1))
+                    st.pop(self[at(l)])
                     l += 1
     out
 
@@ -4498,18 +4510,18 @@ pub struct RingSlice<D, T>():
 /// traps: never
 /// example: `[3, 1, 2, 5].valleys().collect() == [1..2, 1..3]`
 pub fn valleys<D, T: Ord>(self: [D]T) -> yields Range<D>:
-    let n = D.count
+    let n = self.len
     var ends: List<List<Int>> = [[] for _ in 0..n]
     var st: List<Int> = []
     for j in 0..n:
-        let x = self[D.nth(j)]
-        while st.len > 0 and self[D.nth(st.last!)] < x:
+        let x = self[self.run.key(j)]
+        while st.len > 0 and self[self.run.key(st.last!)] < x:
             st.pop()
             if st.len > 0: ends[st.last!].push(j)
-        if st.len > 0 and self[D.nth(st.last!)] == x: st.pop()
+        if st.len > 0 and self[self.run.key(st.last!)] == x: st.pop()
         st.push(j)
     for l in 0..n:
-        for r in ends[l]: yield D.nth(l + 1)..D.nth(r)
+        for r in ends[l]: yield self.run.key(l + 1)..self.run.key(r)
 
 /// For each position, the widest piece where it is the minimum of `by` (ties: the left one
 /// extends). \(O(n)\).
