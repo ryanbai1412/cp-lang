@@ -1038,6 +1038,12 @@ class Tail:
                           "gate", "--no-fail-fast"], env=shard):
                 off.append(f"the facades' disagreements are off their list; rerun: CPL_NEXT_SHARD={g['shard']} "
                            f"cargo nextest run -p cpl-next --test facade_agreement")
+            # cpl-next's C++ for this shard's bench programs, which no case list holds: a debug
+            # cpl-next takes about 6 s a program, too slow for all 471 in the checks part.
+            nxt = str(target_dir() / "debug" / "cpl-next")
+            if self.call([sys.executable, str(ROOT / "bench/compiles.py"), "--next", nxt, "--shard", g["shard"]]):
+                off.append(f"cpl-next's C++ for a bench program doesn't compile (above); rerun: "
+                           f"uv run python bench/compiles.py --next {nxt} --shard {g['shard']}")
             if off:
                 raise Failed("; ".join(off))
             return f"lists@{g['shard']} part"
