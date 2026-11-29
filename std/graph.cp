@@ -26,8 +26,7 @@ use std.heap.{Heap, MinHeap}
 use std.math.{abs, gcd, popcount, ctz}
 use std.opt.{is_none_or}
 use std.rand.{Random, shuffle}
-use std.range.{Len}
-use std.seq.{each, collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any, first}
+use std.seq.{each, collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any, first, sorted}
 
 /// \(O(\deg u)\) per walk of `out(u)`.
 /// What every graph algorithm walks: the arcs out of `u`. Implemented by
@@ -817,7 +816,7 @@ pub fn condense<V, C>(g: Next<V>, comp: [V]C) -> [C]List<(to: C)>:
 /// order: `C` by smallest vertex; `comp` keyed by `V`
 /// traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 1)]; let (domain C, comp) = two_edge_components(Graph.undirected(es)); comp[1] == comp[2] and comp[0] != comp[1]`
-pub fn two_edge_components<V, E>(g: EdgedNext<V, E>) -> (domain C, comp: [V]C):
+pub fn two_edge_components<V, E: Domain>(g: EdgedNext<V, E>) -> (domain C, comp: [V]C):
     let is_bridge = bridges(g)
     var cid: [V]?Int = None
     var k = 0
@@ -961,14 +960,14 @@ fn csr_keeps_edge_ids_and_order():
         (u: V(4), v: V(1)),
     ][e.ord]
     let g = Graph.directed(edges)
-    assert [a.to.label for a in g.out(V(1))] == [2, 3]
-    assert [a.e.label for a in g.out(V(1))] == [1, 2]
+    assert [Int(a.to) for a in g.out(V(1))] == [2, 3]
+    assert [Int(a.e) for a in g.out(V(1))] == [1, 2]
     assert g.deg(V(2)) == 0 and g.deg(V(4)) == 1
     let t = g.transpose()
-    assert [a.to.label for a in t.out(V(2))] == [1, 3]
-    assert [a.e.label for a in t.out(V(2))] == [1, 3]
+    assert [Int(a.to) for a in t.out(V(2))] == [1, 3]
+    assert [Int(a.e) for a in t.out(V(2))] == [1, 3]
     let u = Graph.undirected(edges)
-    assert [a.to.label for a in u.out(V(1))] == [2, 3, 4]
+    assert [Int(a.to) for a in u.out(V(1))] == [2, 3, 4]
     assert sum(u.deg(v) for v in V) == 8
 
 @test
@@ -1778,7 +1777,7 @@ pub struct Lit<X>(pub x: X, pub value: Bool):
 
 /// A conjunction of two-literal clauses over the variables `X`. Every clause is \(O(1)\)
 /// to add; `solve` is \(O(\lvert X \rvert + \mathit{clauses})\).
-pub struct TwoSat<X>:
+pub struct TwoSat<X: Domain>:
     /// Implications between literal nodes: node `2 * i` is "variable i is false",
     /// `2 * i + 1` "is true"; variables past `X.count` are helpers of `at_most_one`.
     pub imp: List<List<Int>>
@@ -1878,7 +1877,7 @@ pub struct TwoSat<X>:
         imp[a ^ 1].push(b)
         imp[b ^ 1].push(a)
 
-fn lit_node<X>(l: Lit<X>) -> Int = 2 * l.x.ord + Int(l.value)
+fn lit_node<X: Domain>(l: Lit<X>) -> Int = 2 * l.x.ord + Int(l.value)
 
 @test
 fn paths_witness_their_distances():
@@ -2050,7 +2049,7 @@ fn follows<V: Eq>(edges: List<(V, V)>, walk: List<Int>, directed: Bool, start: V
         else: return false
     true
 
-fn has_walk<V>(edges: List<(V, V)>, directed: Bool) -> Bool:
+fn has_walk<V: Eq>(edges: List<(V, V)>, directed: Bool) -> Bool:
     if edges.is_empty: return true
     for (u, v) in edges:
         for s in (if directed: [u] else: [u, v]):
@@ -2529,7 +2528,7 @@ pub fn smallest_topo<V>(g: Next<V>) -> ?List<V>:
 /// traps: never
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) == Some([0, 1, 1, 2])`
 /// example: `domain V = 0..2; let g: [V]List<V> = [[1], [0]]; dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) == None`
-pub fn dag_fold<V, T, M, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T:
+pub fn dag_fold<V, T, M: FromOp<T>, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T:
     let ord = topo(g) ?? return None
     let k = Monoid<T>.of(op)
     var val = [V] v => init(v)
@@ -2960,7 +2959,7 @@ impl<V: Domain, G: Next<V>> Next<V> for Complement<V, G>:
             if v != u and not gone[v]: yield v
 
 // Each kept vertex but `u` is paid by an arc of `missing`, so a search is O(|V| + m).
-impl ReachesUnvisited<V> for Complement<V, G>:
+impl<V: Domain, G: Next<V>> ReachesUnvisited<V> for Complement<V, G>:
     fn reach_unvisited(self, u: V, unvisited: List<V>, mut mark: [V]?V) -> (List<V>, List<V>):
         mark[u] = Some(u)
         for a in self.missing.out(u): mark[a.to] = Some(u)
@@ -3248,7 +3247,7 @@ pub fn de_bruijn(k: 1.., n: Int) -> List<Int>:
 pub fn kruskal<V, E, W, R: (u: V, v: V, w: W, ..), K: Ord>(
     edges: [E]R,
     by: R -> K = e => e.w,
-) -> (total: W, take: [E]Bool) where W: Zero:
+) -> (total: W, take: [E]Bool) where W: Zero + Add:
     var order = E.collect()
     order.sort(by: e => by(edges[e]))
     var dsu = Dsu<V>()
@@ -3269,7 +3268,7 @@ pub fn kruskal<V, E, W, R: (u: V, v: V, w: W, ..), K: Ord>(
 /// ties: `domain V = 0..3; var w: [V, V]?Int = None; w[0, 1] = Some(1); w[1, 0] = Some(1); w[0, 2] = Some(1); w[2, 0] = Some(1); w[1, 2] = Some(1); w[2, 1] = Some(1); prim(w) == Some((total: 2, parent: [None, Some(0), Some(0)]))`
 /// traps: never
 /// example: `domain V = 0..3; var w: [V, V]?Int = None; w[0, 1] = Some(1); w[1, 0] = Some(1); w[1, 2] = Some(2); w[2, 1] = Some(2); w[0, 2] = Some(5); w[2, 0] = Some(5); prim(w) == Some((total: 3, parent: [None, Some(0), Some(1)]))`
-pub fn prim<V, W: Ord + Zero>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
+pub fn prim<V, W: Ord + Zero + Add>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
     var parent: [V]?V = None
     var best: [V]?W = None
     var done: [V]Bool = false
@@ -4014,7 +4013,7 @@ impl<V: Domain, A: Target<V>> Random for Graph<V, A>:
             if not directed: pairs.push((from: v, arc: reversed_arc(a, u)))
         Graph.of(pairs)
 
-impl Show for Reweighted<V, E, A, W: Show>:
+impl<V: Domain, E, A: Target<V> + (e: E, ..), W: Show> Show for Reweighted<V, E, A, W>:
     /// Every arc as `u->v:w`, space-separated in vertex then arc order; `no arcs` for none.
     ///
     /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; "{Graph.directed(es).weighted(a => 5)}" == "0->1:5"`
@@ -4042,7 +4041,7 @@ impl Show for Only<V: Domain, G: Next<V>>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for Complement<V, G>:
+impl<V: Domain, G: Next<V>> Show for Complement<V, G>:
     /// Every arc of the complement as `u->v`, space-separated in vertex then arc order; `no arcs`
     /// for none.
     ///
