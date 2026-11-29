@@ -1710,7 +1710,9 @@ def next_global_numberings(root: Path) -> list[str]:
 
 
 NEXT_STD_WHOLE_RE = re.compile(
-    r"\bStd::(?:from_db|read|read_dir)\(|Shared<Std>|Arc<Std>|:\s*&Std\b|->\s*Std\b")
+    r"\bStd::(?:from_db|read|read_dir)\(|Shared<Std>|Arc<Std>|:\s*&Std\b|->\s*Std\b"
+    # Std's declarations prepared in one pass from every module, until `std_sigs` keys them.
+    r"|\bprepare_read\(&mods|\bShared<(?:crate::decls::)?Prepared>|:\s*&(?:decls::)?Prepared\b")
 
 
 def next_std_whole_inputs(root: Path) -> list[str]:

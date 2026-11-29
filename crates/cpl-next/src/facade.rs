@@ -13,10 +13,10 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 pub use cpl_next_ir::build::{Checks, Entry};
 
-use crate::linked::{BuildKey, Built, Linked, StdLib};
+use crate::linked::{BuildKey, Built, Linked};
 use crate::{
     bound_line, dumped, items, std_unchecked, types, units, Compiled, Diag, Form, Front, IrStage,
-    Item, Outcome, Roots, Stage, Std, Type, TypedAt, Unit,
+    Item, Outcome, Roots, Stage, Type, TypedAt, Unit,
 };
 use cpl_next_db::db::{Db, DbError};
 use cpl_next_db::items::{Libraries, ModuleFile, Source};
@@ -236,13 +236,13 @@ struct Work {
 type StdTexts = Arc<[(String, Arc<str>)]>;
 
 impl Work {
-    /// The std of `h`, set as the database's inputs and read through `std()`.
-    fn std(&mut self, h: &Held) -> Result<Arc<Std>, DbError> {
+    /// Sets the std of `h` as the database's inputs, which `std_decls()` reads.
+    fn std(&mut self, h: &Held) -> Result<(), DbError> {
         if !self.std.as_ref().is_some_and(|s| Arc::ptr_eq(s, &h.std)) {
             crate::linked::set_std(&self.db, &h.std)?;
             self.std = Some(h.std.clone());
         }
-        Ok(self.db.get::<StdLib>(&())?.0)
+        Ok(())
     }
 }
 
@@ -306,9 +306,9 @@ impl Session {
             }
             (w.files, w.read) = (h.files.clone(), read);
         }
-        let std = w.std(h)?;
+        w.std(h)?;
         let lacks = || {
-            modules::load(&w.db, &std, root)
+            modules::load(&w.db, root)
                 .missing
                 .into_iter()
                 .map(|(_, p)| p)
@@ -380,10 +380,9 @@ impl Session {
                     return Err(Arc::from(Vec::new()));
                 };
                 let h = &self.snapshot.0;
-                let std = w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
-                let mut f =
-                    crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks))
-                        .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
+                w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
+                let mut f = crate::front(&w.db, id, &Build::program(h.judge.clone(), h.checks))
+                    .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
                 match crate::back(&mut f, false) {
                     Some((prog, _, binds)) => {
                         let globals: Vec<String> =
@@ -421,7 +420,7 @@ impl Session {
             let h = &self.snapshot.0;
             match self.work(id) {
                 Ok(mut w) => match w.std(h) {
-                    Ok(std) => units(&w.db, &std, id, h.judge.as_ref(), h.checks),
+                    Ok(()) => units(&w.db, id, h.judge.as_ref(), h.checks),
                     Err(e) => (Vec::new(), vec![Diag::internal(&e)]),
                 },
                 Err(e) => (Vec::new(), vec![Diag::internal(&e)]),
@@ -444,9 +443,8 @@ impl Session {
         }
         let mut w = self.work(id).ok()?;
         let h = &self.snapshot.0;
-        let std = w.std(h).ok()?;
-        let front =
-            crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks)).ok()?;
+        w.std(h).ok()?;
+        let front = crate::front(&w.db, id, &Build::program(h.judge.clone(), h.checks)).ok()?;
         Some(f.front.get_or_init(|| front))
     }
 
@@ -541,7 +539,8 @@ impl Session {
             m => {
                 // A module std read ahead is at its place in std; any other is its root's file.
                 let file = (self.work(id)).and_then(|mut w| {
-                    match w.std(&self.snapshot.0)?.module_names().any(|n| n == m) {
+                    w.std(&self.snapshot.0)?;
+                    match (w.db.get::<modules::StdIndexed>(&())?.names.iter()).any(|n| n == m) {
                         true => Ok(None),
                         false => w.db.get::<ModuleFile>(&(id.clone(), m.into())),
                     }
@@ -564,7 +563,7 @@ impl Session {
         let h = &self.snapshot.0;
         let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
         match w.std(h) {
-            Ok(std) => std_unchecked(&std, h.judge.as_ref(), h.checks),
+            Ok(_) => std_unchecked(&w.db, h.judge.as_ref(), h.checks),
             Err(e) => vec![(modules::STD.into(), vec![Diag::internal(&e)])],
         }
     }

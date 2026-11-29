@@ -13,14 +13,7 @@ fn a_library_second_marked_declaration_is_a_duplicate() {
     let lib = "@role(cuts)\npub struct MyCut:\n    k: Int\npub fn one() -> Int = 1\n";
     std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
     let src = "use kit.m.{one}\nprint(one())\n";
-    let got = compile(
-        &Std::read(),
-        src,
-        &Roots::from(&dir),
-        false,
-        None,
-        Checks::CHECKED,
-    );
+    let got = compile(src, &Roots::from(&dir), false, None, Checks::CHECKED);
     std::fs::remove_dir_all(&dir).unwrap();
     let ds: Vec<String> = got
         .err()
@@ -44,15 +37,18 @@ fn std_modules_are_those_of_std_layer() {
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     std::fs::write(dir.join("kit/m.cp"), "pub fn one() -> Int = 1\n").unwrap();
-    let std = Std::read();
     let (db, root) = alone(
-        &std,
         "use kit.m.{one}\npub fn two() -> Int = 2\nprint(one())\n",
         &Roots::from(&dir),
     );
     std::fs::remove_dir_all(&dir).unwrap();
-    let loaded = modules::load(&db, &std, &root);
-    let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+    let loaded = modules::load(&db, &root);
+    let d = decls::collect(
+        &db.get::<modules::StdDecls>(&()).unwrap().0,
+        &loaded.modules,
+        &loaded.seen,
+        &loaded.prelude,
+    );
     let of = |name: &str| {
         let i = (d.module_names.iter()).position(|m| m == name);
         d.of_std[i.unwrap_or_else(|| panic!("{name}: {:?}", d.module_names))]
@@ -90,7 +86,6 @@ fn a_library_misdeclaration_is_said_as_a_programs() {
     for (lib, code) in cases {
         std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
         let got = compile(
-            &Std::read(),
             "use kit.m.{one}\nprint(one())\n",
             &Roots::from(&dir),
             false,
@@ -115,16 +110,7 @@ fn a_build_reaching_an_untyped_library_body_reports_it() {
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     let lib = "pub struct W:\n    pub v: Int\n\nimpl Show for W:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        out.append(nope)\n";
     std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
-    let run = |src: &str| {
-        compile(
-            &Std::read(),
-            src,
-            &Roots::from(&dir),
-            false,
-            None,
-            Checks::CHECKED,
-        )
-    };
+    let run = |src: &str| compile(src, &Roots::from(&dir), false, None, Checks::CHECKED);
     let reached = run("use kit.m.{W}\nprint(W(1))\n");
     let unreached = run("use kit.m.{W}\nprint(W(1).v)\n");
     std::fs::remove_dir_all(&dir).unwrap();
@@ -147,13 +133,12 @@ fn a_build_reaching_an_untyped_library_body_reports_it() {
 #[test]
 fn a_std_module_copied_into_a_library_behaves_as_std() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let std = Std::read();
     let prelude = std::fs::read_to_string(root.join("std/prelude.cp")).unwrap();
     let dir = std::env::temp_dir().join(format!("cpl-no-privilege-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     let said = |src: &str, roots: &Roots| -> String {
-        let shown = match compile(&std, src, roots, false, None, Checks::CHECKED) {
+        let shown = match compile(src, roots, false, None, Checks::CHECKED) {
             Ok(c) => {
                 let (a, b) = (raw(&c), c.run(""));
                 format!(

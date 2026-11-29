@@ -11,15 +11,7 @@ fn events_carry_sites_and_line_up_by_at() {
     use cpl_next_ir::run::{at, RunInput};
     let src = "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
 total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let funcs = c.form(Form::Raw).1;
     let (p, fs) = c.form(Form::Raw);
     let (two, three) = (
@@ -61,15 +53,7 @@ total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(
 fn a_trace_shows_only_the_users_writes() {
     use cpl_next_ir::ir::EventKind;
     let src = "var t = 1\nt = t + 1\nprint(t)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let o = c.run("");
     let written: Vec<_> = (o.events.iter())
         .filter_map(|e| match &e.kind {
@@ -89,14 +73,7 @@ fn a_trace_shows_only_the_users_writes() {
 fn two_trace_fns_taking_one_type_are_said() {
     let src =
         "@role(trace)\nfn mine(x: Bool) uses io = write(\"b\")\nvar b = false\nprint(yes(b))\n";
-    let got = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    );
+    let got = compile(src, &Roots::std(), true, None, Checks::CHECKED);
     let said: Vec<_> = (got.err().expect("rejected").iter())
         .map(|d| d.code())
         .collect();
@@ -106,15 +83,7 @@ fn two_trace_fns_taking_one_type_are_said() {
 #[test]
 fn an_event_shows_a_bool_and_an_option() {
     let src = "var b = false\nb = true\nvar o: ?Int = None\no = Some(3)\nprint(yes(b), o ?? 0)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let want = [["false"], ["true"], ["none"], ["3"]];
     for o in [raw(&c), c.run("")] {
         assert_eq!(o.output, "YES 3\n");
@@ -142,15 +111,7 @@ fn an_event_shows_a_bool_and_an_option() {
 #[test]
 fn an_event_shows_a_hash_map_and_set() {
     let src = "var h = HashMap([(1, 10), (2, 20)])\nvar s = HashSet([3, 4])\nprint(h.len, s.len)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let want = [["1 10\n2 20"], ["3 4"]];
     for o in [raw(&c), c.run("")] {
         assert_eq!(o.output, "2 2\n");
@@ -181,15 +142,7 @@ fn an_event_shows_a_value_as_write_does() {
     let src = "struct P:\n    x: Int\nimpl Show for P:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        \
 out.push('P')\nvar best = [1, 2]\nfn f(n: Int, p: P, ok: Bool) -> List<Int>:\n    \
 return [n, p.x]\nbest = f(3, P(x: 4), true)\nprint(best.len)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let shown = |o: &Outcome| -> Vec<String> {
         (o.events.iter())
             .map(|e| match &e.kind {
@@ -230,15 +183,7 @@ fn an_event_shows_a_value_of_a_domain_its_fn_does_not_read() {
     use cpl_next_ir::ir::EventKind;
     let src = "fn keep<D>(a: [D]Int) -> Int = 7\nfn go(n: Int) -> Int:\n    domain V = 0..n\n    \
 let a: [V]Int = 2\n    keep(a)\nprint(go(3))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let shown = |o: &Outcome| -> Vec<String> {
         (o.events.iter())
             .map(|e| match &e.kind {

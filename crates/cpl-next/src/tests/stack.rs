@@ -8,15 +8,7 @@ use super::*;
 fn the_stack_runs_out_at_the_runs_limit() {
     use cpl_next_engine::{Io, Limits, RunInput};
     let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\nprint(f(100))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let (p, fs) = c.form(Form::Raw);
     for (stack, out) in [(1 << 10, true), (64 << 10, false)] {
         let input = || RunInput {
@@ -46,15 +38,7 @@ fn the_stack_runs_out_at_the_runs_limit() {
 #[test]
 fn the_sanitized_cpp_runs_out_of_stack_with_r0601() {
     let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\nprint(f(100_000_000))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     assert_eq!(c.run("").trap.as_ref().map(|t| t.code()), Some("R0601"));
     let flags = [
         "-std=c++17",
@@ -88,7 +72,6 @@ fn the_sanitized_cpp_runs_out_of_stack_with_r0601() {
 #[test]
 fn the_sanitized_cpp_ends_cleanly() {
     let c = compile(
-        &Std::read(),
         "print(1 + 2)\n",
         &Roots::std(),
         false,
@@ -124,15 +107,7 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
     use cpl_next_engine::{Io, Limits, RunInput};
     let src =
         "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\nlet n: Int = read()\nprint(f(n))\n";
-    let mut c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let mut c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     c.limits.stack = 64 << 20;
     let c = &c;
     let input = |n: u64, stack: u64| RunInput {
@@ -221,15 +196,7 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
 fn an_inlined_call_takes_its_words_of_the_stack() {
     use cpl_next_engine::{Io, RunInput};
     let src = "fn w(k: Int) -> Int = d(k + 1) + 1\nfn d(k: Int) -> Int:\n    print(k)\n    return w(k)\nprint(d(0))\n";
-    let mut c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let mut c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     c.limits.stack = 4 << 10;
     let input = || RunInput {
         io: Io::Fixed(Vec::new()),

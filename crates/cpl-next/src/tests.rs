@@ -4,38 +4,31 @@ use cpl_next_ir::prog::CTy;
 use modules::PROGRAM;
 
 /// `src` as the program, alone in a database with the libraries `roots` names.
-fn alone(std: &Std, src: &str, roots: &Roots) -> (Db, FileId) {
+fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
     let (db, root) = (Db::default(), FileId::new(PROGRAM));
     let texts = modules::std_texts(std::path::Path::new(modules::STD_DIR));
     crate::linked::set_std(&db, &texts).unwrap();
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db.set::<cpl_next_db::items::Libraries>(root.clone(), roots.libraries())).unwrap();
-    let lacks = || modules::load(&db, std, &root).missing.into_iter();
+    let lacks = || modules::load(&db, &root).missing.into_iter();
     read_missing(&db, || lacks().map(|(_, p)| p).collect()).unwrap();
     (db, root)
 }
 
-fn front(std: &Std, src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {
-    let (db, root) = alone(std, src, roots);
-    crate::front(&db, std, &root, &Build::program(judge.cloned(), checks)).unwrap()
+fn front(src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {
+    let (db, root) = alone(src, roots);
+    crate::front(&db, &root, &Build::program(judge.cloned(), checks)).unwrap()
 }
 
 fn compile(
-    std: &Std,
     src: &str,
     roots: &Roots,
     events: bool,
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Result<Compiled, Vec<Diag>> {
-    let (db, root) = alone(std, src, roots);
-    crate::compile(
-        &db,
-        std,
-        &root,
-        events,
-        &Build::program(judge.cloned(), checks),
-    )
+    let (db, root) = alone(src, roots);
+    crate::compile(&db, &root, events, &Build::program(judge.cloned(), checks))
 }
 
 mod decls_query;
@@ -60,7 +53,7 @@ fn raw(c: &Compiled) -> Outcome {
 #[test]
 fn a_method_call_loads_no_module() {
     let seen = |src: &str| {
-        let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+        let f = front(src, &Roots::std(), None, Checks::CHECKED);
         assert!(f.diags.is_empty(), "{:?}", f.diags);
         f.d.seen.clone()
     };
@@ -75,15 +68,7 @@ fn a_method_call_loads_no_module() {
 #[test]
 fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
     let src = "enum Q = Ask(s: Str) | Skip\nvar q = Q.Ask(\"ab\")\nlet u = match q:\n    Ask(s) =>\n        q = Q.Skip\n        s\n    Skip => \"none\"\nfn go(mut r: Q) -> Int:\n    match r:\n        Ask(s) =>\n            r = Q.Skip\n            print(s)\n            1\n        Skip => 0\nvar g = Q.Ask(\"cd\")\nprint(u, go(mut g), match g: Skip => \"skip\", Ask(_) => \"ask\")\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let want = "cd\nab 1 skip\n";
     assert_eq!(raw(&c).output, want);
     assert_eq!(c.run("").output, want);
@@ -114,15 +99,7 @@ fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
 #[test]
 fn a_param_nothing_writes_is_a_view() {
     let src = "fn pick(xs: List<Int>, n: Int, ys: List<Int>) -> Int:\n    var zs = ys\n    zs.push(n)\n    xs[0] + zs.len\n\nprint(pick([1, 2], 3, [4]))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let f = c
         .prog
         .insts
@@ -138,15 +115,7 @@ fn a_param_nothing_writes_is_a_view() {
 #[test]
 fn ownership_places_every_release() {
     let src = "fn grow(xs: List<Int>) -> List<Int>:\n    var ys = xs.clone()\n    ys.push(1)\n    ys\n\nfn f(n: Int) -> Int:\n    var xs = [n]\n    xs = grow(xs)\n    grow(xs)\n    var g = [[n]]\n    g[0] = grow(xs)\n    xs.len + g[0].len\n\nprint(f(3))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let f = c.prog.insts.iter().find(|f| f.name == "f").expect("f");
     assert!(
         !f.drops.contains(&0),
@@ -208,15 +177,7 @@ fn the_engine_and_the_cpp_release_every_value_ownership_made() {
         "c++",
     ];
     for src in srcs {
-        let c = compile(
-            &Std::read(),
-            src,
-            &Roots::std(),
-            false,
-            None,
-            Checks::CHECKED,
-        )
-        .expect("compiles");
+        let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
         let (run, held) =
             cpl_next_engine::run_held(&c.prog, &c.opt, cpl_next_engine::RunInput::fixed(""));
         assert!(run.trap.is_none(), "{src}");
@@ -244,15 +205,7 @@ fn the_engine_and_the_cpp_release_every_value_ownership_made() {
             }
         }
     }
-    let mut c = compile(
-        &Std::read(),
-        srcs[0],
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let mut c = compile(srcs[0], &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     (c.opt.iter_mut().filter(|f| f.name == "f")).for_each(|f| unplaced(&mut f.body));
     let (_, held) =
         cpl_next_engine::run_held(&c.prog, &c.opt, cpl_next_engine::RunInput::fixed(""));
@@ -266,15 +219,7 @@ fn a_fn_above_leaves_the_sites_of_those_below() {
     let below = "fn widget(xs: List<Int>) -> Int:\n    xs[0] + xs[1]\n\nprint(widget([1, 2]))\n";
     let above = format!("fn f() -> Int: 1\n\n{below}");
     let g = |src: &str| {
-        let c = compile(
-            &Std::read(),
-            src,
-            &Roots::std(),
-            false,
-            None,
-            Checks::CHECKED,
-        )
-        .expect("compiles");
+        let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
         let insts = &c.prog.insts;
         let g = insts.iter().find(|f| f.name == "widget").expect("widget");
         // An instance is named by what it instantiates: a fn above adds instances before it.
@@ -300,21 +245,19 @@ fn a_fn_above_leaves_the_sites_of_those_below() {
 }
 
 fn diags(src: &str) -> Vec<Diag> {
-    compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .err()
-    .expect("rejected")
+    compile(src, &Roots::std(), false, None, Checks::CHECKED)
+        .err()
+        .expect("rejected")
 }
 
 /// What compiling `src` gives: its diagnostics, or its C++ and what its run prints.
-fn outcome(std: &Std, src: &str) -> String {
-    match compile(std, src, &Roots::std(), true, None, Checks::CHECKED) {
+fn outcome(src: &str) -> String {
+    shown(compile(src, &Roots::std(), true, None, Checks::CHECKED))
+}
+
+/// A compile's diagnostics, or its C++ and what its run prints.
+fn shown(compiled: Result<Compiled, Vec<Diag>>) -> String {
+    match compiled {
         Ok(c) => {
             let o = raw(&c);
             let funcs = c.form(Form::Raw).1;
@@ -332,15 +275,7 @@ fn float_intrinsics_agree_across_engines() {
     let src = "print(sqrt(16), sin(0), cos(0.0), atan2(1, 1), hypot(3, 4), exp(0), ln(1.0))\n\
 print((-2.5).floor, (-2.5).ceil, (-2.5).round, (2.5).round, (-2.5).trunc)\n\
 print(1e300.floor)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let (raw, engine) = (raw(&c), c.run(""));
     let want = "4.0000000000 0.0000000000 1.0000000000 0.7853981634 5.0000000000 \
 1.0000000000 0.0000000000\n-3 -2 -3 3 -2\n";
@@ -371,15 +306,7 @@ print(small, precision: 100)\n";
             want.push('\n');
         }
     }
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     assert_eq!(raw(&c).output, want);
     assert_eq!(c.run("").output, want);
 }
@@ -389,15 +316,7 @@ print(small, precision: 100)\n";
 #[test]
 fn derived_impls_declare_parameters_of_any_name() {
     let src = "struct Bx<Elem>:\n    x: Elem\nif Bx(x: 1) == Bx(x: 1) and Bx(x: 1) < Bx(x: 2):\n    print(1)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     assert_eq!(raw(&c).output, "1\n");
     assert_eq!(c.run("").output, "1\n");
 }
@@ -407,15 +326,7 @@ fn derived_impls_declare_parameters_of_any_name() {
 #[test]
 fn an_impl_lets_value_gives_its_parameter_an_implied_domain() {
     let src = "struct Sub<B>(bits: Int)\nimpl Index for Sub<B>:\n    let count = 1 << B.count\n    @get fn ord(self) -> Int = bits\n    fn nth(k: Int) -> Sub<B> = Sub(k)\ndomain V = 0..3\nprint(Sub<V>.count)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     assert_eq!(raw(&c).output, "8\n");
 }
 
@@ -430,24 +341,15 @@ fn programs_against_one_std_are_as_if_each_were_alone() {
         "let xs = [3, 1, 2]\nprint(xs.sorted())\n",
         "let a = 1\nlet = 2\n",
     ];
-    let std = Std::read();
-    let shared: Vec<String> = programs.iter().map(|p| outcome(&std, p)).collect();
+    let shared: Vec<String> = programs.iter().map(|p| outcome(p)).collect();
     for (p, got) in programs.iter().zip(&shared) {
-        assert_eq!(got, &outcome(&Std::read(), p), "{p}");
+        assert_eq!(got, &outcome(p), "{p}");
     }
 }
 
 /// The checks optimized IR leaves out in the program's own code, by kind and line.
 fn proved(src: &str) -> Vec<(cpl_next_ir::ir::CheckKind, u32)> {
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let main = c.prog.main;
     (c.proved().iter())
         .filter(|p| p.func == main)
@@ -521,15 +423,7 @@ fn a_proof_past_the_provers_steps_keeps_its_check() {
             .filter(|p| **p == (RangeStore, line))
             .count();
         assert_eq!(at_store, dropped, "width {width}");
-        let c = compile(
-            &Std::read(),
-            &src,
-            &Roots::std(),
-            false,
-            None,
-            Checks::CHECKED,
-        )
-        .expect("compiles");
+        let c = compile(&src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
         let input = vec!["7"; reads].join(" ");
         assert_eq!(c.run(&input).output, "7\n", "width {width}");
     }
@@ -787,7 +681,7 @@ fn in_beside_an_error_says_nothing_more() {
 fn a_lowered_local_keeps_its_name() {
     let src =
         "fn f(xs: List<Int>) -> Int:\n    let total = xs[0] + xs[1]\n    total\nprint(f([1, 2]))\n";
-    let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.g.funcs.values())
         .find(|g| g.name == "f" && g.line != 0)
@@ -801,7 +695,7 @@ fn a_lowered_local_keeps_its_name() {
 #[test]
 fn a_lowered_expr_keeps_its_site() {
     let src = "fn f(xs: List<Int>) -> Int:\n    xs[0] + xs[1]\nprint(f([1, 2]))\n";
-    let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.g.funcs.values())
         .find(|g| g.name == "f" && g.line != 0)
@@ -823,7 +717,7 @@ fn a_lowered_expr_keeps_its_site() {
 #[test]
 fn a_lowered_loop_keeps_its_body_site() {
     let src = "fn f(n: Int) -> Int:\n    var i = 0\n    while i < n:\n        i += 1\n    i\nprint(f(3))\n";
-    let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.g.funcs.values())
         .find(|g| g.name == "f" && g.line != 0)
@@ -841,7 +735,7 @@ fn a_lowered_loop_keeps_its_body_site() {
 #[test]
 fn a_lowered_walk_keeps_its_body_site() {
     let src = "fn f(xs: List<Int>) -> Int:\n    var s = 0\n    for x in xs:\n        s += x\n    s\nprint(f([1, 2]))\n";
-    let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.g.funcs.values())
         .find(|g| g.name == "f" && g.line != 0)
@@ -862,7 +756,7 @@ fn a_lowered_walk_keeps_its_body_site() {
 #[test]
 fn a_cell_of_a_type_parameter_is_written_through_its_bound() {
     let src = "fn w<S: IndexedMut<D, T>, D: Domain, T>(mut s: S, i: Int, x: T):\n    s[s.keys.nth(i)] = x\nvar q = [1, 2, 3]\nw(mut q, 1, 9)\nprint(q[1])\n";
-    let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
 }
 #[test]
@@ -884,15 +778,7 @@ let (r, s) = f(3)\n\
 var t = 0\n\
 for (a, b) in [f(1), f(2)]: t += a * b\n\
 print(r, s, t)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     assert_eq!(raw(&c).output, "3 6 10\n");
     assert_eq!(c.run("").output, "3 6 10\n");
 }
@@ -906,15 +792,7 @@ fn weight<T: HasW>(x: T) -> Int = x.w\n\
 struct Road: w: Int, len: Int\n\
 impl HasW for Road\n\
 print(weight((w: 3, z: 1)), weight(Road(4, 9)))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     assert_eq!(raw(&c).output, "3 4\n");
     assert_eq!(c.run("").output, "3 4\n");
 }
@@ -926,15 +804,7 @@ fn comparing_with_none_needs_no_eq() {
 let a: ?F = None\n\
 let b: ?F = Some(F(x => x + 1))\n\
 if a == None and b != None and not (None == b):\n    print(b!.f(1))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     assert_eq!(raw(&c).output, "2\n");
     assert_eq!(c.run("").output, "2\n");
 }
@@ -947,15 +817,7 @@ if a == None and b != None and not (None == b):\n    print(b!.f(1))\n";
 fn a_ranged_int_shares_the_representation_of_an_int() {
     let src =
         "var x: 0..=10 = 5\nvar xs: List<0..=10> = List.new()\nxs.push(x)\nvar ys: List<Int> = List.new()\nys.push(x)\nprint(xs.get(0) + ys.get(0))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let list = |t: &CTy, ranged: bool| matches!(t, CTy::Struct(_, ts, _) if ts.len() == 1 && matches!(ts[0], CTy::Range(..)) == ranged && matches!(ts[0], CTy::Range(..) | CTy::Int));
     let all: Vec<&CTy> = (c.prog.insts.iter())
         .flat_map(|f| f.locals.iter().chain([&f.ret]))
@@ -974,15 +836,7 @@ fn a_ranged_int_shares_the_representation_of_an_int() {
 #[test]
 fn types_told_apart_by_domains_share_a_representation() {
     let src = "struct S<P>:\n    at: [P]Int\nfn a(k: Int) -> S<_>:\n    domain P = 0..k\n    S<P>([P] _ => 1)\nfn b(k: Int) -> S<_>:\n    domain Q = 0..k\n    S<Q>([Q] _ => 2)\nlet s = a(3)\nlet t = b(2)\nprint(s.at.len, t.at.len)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let doms =
         |t: &CTy| matches!(t, CTy::Struct(_, ts, _) if ts.iter().any(|t| matches!(t, CTy::Dom(_))));
     let ss: Vec<&CTy> = (c.prog.insts.iter())
@@ -1006,11 +860,15 @@ fn types_told_apart_by_domains_share_a_representation() {
 /// the body's length; spans count from each item's start, and a blank line parts items.
 #[test]
 fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
-    let std = Std::read();
     let typed = |src: &str, prior: &check::Ids| {
-        let (db, root) = alone(&std, src, &Roots::std());
-        let loaded = modules::load(&db, &std, &root);
-        let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+        let (db, root) = alone(src, &Roots::std());
+        let loaded = modules::load(&db, &root);
+        let d = decls::collect(
+            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
         let values = consts::Evaluator::new(&d, &loaded);
         let t = checker(
             &d,
@@ -1056,16 +914,20 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
 /// closes it from what the program puts in it.
 #[test]
 fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
-    let std = Std::read();
     let program = |bump: &str| {
         format!(
             "var h = (x: Int) => x\nfn top(n: Int) -> Int = h(n)\n\nfn bump(a: Int, b: Int) -> Int:\n{bump}    max(a, b)\n\nlet g = (a: Int, b: Int) => bump(a, b)\nprint(g(1, 2), top(5))\n"
         )
     };
     let top = |src: &str| {
-        let (db, root) = alone(&std, src, &Roots::std());
-        let loaded = modules::load(&db, &std, &root);
-        let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+        let (db, root) = alone(src, &Roots::std());
+        let loaded = modules::load(&db, &root);
+        let d = decls::collect(
+            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
         let values = consts::Evaluator::new(&d, &loaded);
         let t = checker(
             &d,
@@ -1091,7 +953,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
     assert!(top(&adds).is_some());
     assert_eq!(top(&adds), top(&reads));
     let printed = |src: &str| {
-        let c = compile(&std, src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+        let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
         (c.run("").output, raw(&c).output)
     };
     assert_eq!(printed(&adds), ("2 6\n".into(), "2 6\n".into()));
@@ -1221,15 +1083,7 @@ fn each_inst_call(b: &[Stmt<CTy>], f: &mut dyn FnMut(usize, &[cpl_next_ir::ir::A
 fn a_view_goes_only_to_a_viewed_param() {
     use cpl_next_ir::ir::Arg;
     let src = "struct P:\n    a: Int\n    b: Int = 2\nprint(P(a: 1).b, 3, 4)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     for fs in [&c.prog.insts, &c.canon, &c.opt] {
         let mut bad = Vec::new();
         for f in fs.iter() {
@@ -1251,15 +1105,7 @@ fn a_view_goes_only_to_a_viewed_param() {
 #[test]
 fn a_lambdas_identity_reads_its_ir_not_its_text() {
     let src = "fn walk(n: Int, f: Int -> ()):\n    f(n)\n    if n > 0:\n        walk(n - 1, x => print(\"SetParam(0)\", x))\n\nwalk(2, x => print(x))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     assert_eq!(c.run("").output, "2\nSetParam(0) 1\nSetParam(0) 0\n");
 }
 
@@ -1269,15 +1115,7 @@ fn a_lambdas_identity_reads_its_ir_not_its_text() {
 fn a_default_lambda_in_a_generic_fn_has_the_callers_types() {
     let src =
         "fn f<T: Ord>(mut xs: List<T>):\n    xs.sort()\nvar a = [3, 1, 2]\nf(mut a)\nprint(a)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     assert_eq!(c.error_typed(), Vec::<String>::new());
     assert_eq!(c.run("").output, "1 2 3\n");
 }
@@ -1288,15 +1126,7 @@ fn a_default_lambda_in_a_generic_fn_has_the_callers_types() {
 #[test]
 fn a_trait_argument_takes_the_marks_of_its_argument() {
     let src = "let small = [1, 2]\nlet large = [4, 3]\nprint(small + large.rev)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let g = c.prog.globals.len();
     let bad = cpl_next_ir::verify::instances(&c.prog.insts, cpl_next_ir::verify::Stage::Raw, g);
     assert!(bad.is_empty(), "{bad:?}");
@@ -1548,15 +1378,8 @@ fn a_storage_past_the_judges_memory_fails_alike_everywhere() {
         ("false", 200_000, false),
     ] {
         let src = format!("let a = List.filled(read(), {fill})\nprint(a.len)\n");
-        let c = compile(
-            &Std::read(),
-            &src,
-            &Roots::std(),
-            false,
-            Some(&judge),
-            Checks::CHECKED,
-        )
-        .expect("compiles");
+        let c =
+            compile(&src, &Roots::std(), false, Some(&judge), Checks::CHECKED).expect("compiles");
         let input = n.to_string();
         let (p, fs) = c.form(Form::Raw);
         for o in [
@@ -1633,7 +1456,7 @@ fn an_operator_is_its_operator_trait_not_a_trait_of_its_name() {
 fn release_keeps_only_the_checks_turned_on() {
     let src = "let z = 0\nprint(7 / z, 7 % z)\nassert z == 1, \"off in release\"\nprint(1)\n\
 with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
-    let c = compile(&Std::read(), src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
     for o in [raw(&c), c.run("")] {
         assert_eq!(o.output, "0 0\n1\n");
         let assert = cpl_next_ir::ops::Fault::Check(cpl_next_ir::ir::CheckKind::Assert);
@@ -1647,14 +1470,7 @@ with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
     let ran = std::process::Command::new(bin).output().expect("runs");
     assert!(!ran.status.success());
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "0 0\n1\n");
-    let checked = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    );
+    let checked = compile(src, &Roots::std(), false, None, Checks::CHECKED);
     let o = raw(&checked.expect("compiles"));
     assert_eq!(
         o.trap.map(|t| t.fault),
@@ -1667,7 +1483,7 @@ with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
 #[test]
 fn each_item_lists_the_fns_it_writes() {
     let src = "struct P:\n    x: Int\n    fn get(self) -> Int = self.x\nfn twice(p: P) -> Int = p.get() * 2\nprint(twice(P(3)))\n";
-    let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let d = &*f.d;
     let named = |n: &str| {
@@ -1719,7 +1535,7 @@ fn a_lent_source_cannot_be_written_or_escaped() {
 #[test]
 fn a_lambda_names_the_copy_that_makes_it() {
     let src = "fn add(n: Int) -> Int uses io:\n    let h = (k: Int) => k + n + io.base\n    h(1)\nlet t = (k: Int) => k * 2\nprint(add(2), t(3))\nwith io(base: 1):\n    print(add(2))\n";
-    let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let makers: Vec<ir::FuncKey> = (f.g.funcs.values())
         .filter(|g| matches!(g.key, ir::FuncKey::Lambda(_)) && g.line != 0)
@@ -1796,8 +1612,16 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
 /// print the same and say the same (contracts/02-declarations.md, "Ids").
 #[test]
 fn ids_numbered_in_reverse_change_no_output() {
-    let std = Std::read();
-    let renumbered = Std::renumbered();
+    let renumbered = |src: &str| {
+        let (db, root) = alone(src, &Roots::std());
+        db.set::<modules::StdKeysReversed>((), true).unwrap();
+        shown(crate::compile(
+            &db,
+            &root,
+            true,
+            &Build::program(None, Checks::CHECKED),
+        ))
+    };
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/conformance/");
     for case in [
         "core-13/struct-fn-field-one-closure-no-std-function.cp",
@@ -1809,6 +1633,6 @@ fn ids_numbered_in_reverse_change_no_output() {
         "core-08/impl-choice-must-meet-the-associated-type-bound.cp",
     ] {
         let src = std::fs::read_to_string(format!("{root}{case}")).expect(case);
-        assert_eq!(outcome(&std, &src), outcome(&renumbered, &src), "{case}");
+        assert_eq!(outcome(&src), renumbered(&src), "{case}");
     }
 }

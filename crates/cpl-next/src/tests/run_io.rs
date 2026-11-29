@@ -20,15 +20,7 @@ fn streamed_input_reads_as_fixed_input_does() {
     }
     let src = "let n: 1..=100 = read()\nlet xs: [n]Int = read()\nprint(n, xs)\n";
     let text = b"3\n1 2  3\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let (p, fs) = c.form(Form::Raw);
     let fixed = || RunInput {
         io: Io::Fixed(text.to_vec()),
@@ -114,15 +106,7 @@ fn a_read_that_waits_hands_the_judge_the_output_first() {
 print(\"? {a + b}\")\nlet c: Int = read()\nprint(\"! {c}\")\n";
     let script = [("? 1\n", "5\n7\n"), ("? 12\n", "3\n")];
     let want = "? 1\n? 12\n! 3\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let (p, fs) = c.form(Form::Raw);
     for engine in [false, true] {
         let peer = Peer::new(&script);
@@ -181,15 +165,7 @@ print(\"? {a + b}\")\nlet c: Int = read()\nprint(\"! {c}\")\n";
 #[test]
 fn the_last_token_reads_with_no_newline_after_it() {
     let src = "let t = read<(Int, Int, Int)>()\nlet a: Int = read()\nprint(t, a)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let (p, fs) = c.form(Form::Raw);
     let (bin, _) = cxx::build(
         c.cpp().as_bytes(),
@@ -226,15 +202,7 @@ fn the_last_token_reads_with_no_newline_after_it() {
 #[test]
 fn an_event_whose_value_traps_is_not_written() {
     let src = "let a = [0, 1, 2]\nlet m = a.map(x => 10 / x)\nprint(m.drop(1))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let o = c.run("");
     assert_eq!(o.trap.as_ref().map(|t| t.code()), Some("R0203"));
     let (bin, _) = cxx::build(
@@ -263,15 +231,7 @@ fn an_event_whose_value_traps_is_not_written() {
 #[test]
 fn an_untyped_part_is_a_value_of_its_type() {
     let src = "use std.graph.{johnson}\ndomain V = 0..2\ndomain E = 0..0\nlet es: [E](u: V, v: V, w: Int) = []\nlet d = johnson(Graph.directed(es))!\nprint(yes(d[0, 0] == Some(0)), yes(d[0, 1] == None))\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let o = c.run("");
     assert_eq!((o.output.as_str(), o.trap.is_none()), ("YES YES\n", true));
     let (bin, _) = cxx::build(
@@ -289,15 +249,7 @@ fn an_untyped_part_is_a_value_of_its_type() {
 #[test]
 fn a_walk_binds_what_its_generator_yields_lent() {
     let src = "let a = [1, 1, 2, 2, 2, 1]\nfor r in a[1..].runs(): print(r.keys.first!, r.len, r[r.keys.first!])\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let o = c.run("");
     assert_eq!(o.output, "1 1 1\n2 3 2\n5 1 1\n");
     let (bin, _) = cxx::build(
@@ -315,15 +267,7 @@ fn a_walk_binds_what_its_generator_yields_lent() {
 #[test]
 fn an_optional_view_starts_as_the_views_none() {
     let src = "domain V = 1..=4\nvar a: [V]Int = 0\nvar c = 0\nfor v in V:\n    c += 1\n    a[v] = c\nlet queries = [(V.first!, V.first!), (V.first!, V.last!)]\nvar best: ?Slice<[V]Int> = None\nfor (l, r) in queries:\n    best = a[l..r]\nfn kept() -> Int:\n    var mine: ?Slice<[V]Int> = None\n    for (l, r) in queries:\n        mine = a[l..r]\n    mine!.sum()\nprint(best!.sum(), kept())\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        false,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let o = c.run("");
     assert_eq!((o.output.as_str(), o.trap.is_none()), ("6 6\n", true));
     let (bin, _) = cxx::build(

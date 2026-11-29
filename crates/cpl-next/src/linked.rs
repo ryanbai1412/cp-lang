@@ -4,12 +4,13 @@
 //! the `cpl-next` crate move makes it read `generic(ItemId)` and link's per-item answers, and
 //! `next_snapshot_keyed_queries` counts it until then.
 use crate::facade::Program;
-use crate::{compile, Diag, Std};
+use crate::{compile, Diag};
 use cpl_contract::FileId;
-use cpl_next_db::db::{Db, DbError, Input, Query};
+use cpl_next_db::db::{Db, DbError, Query};
 use cpl_next_db::items::Source;
 use cpl_next_decls::decls::{self, Decls};
-use cpl_next_decls::modules;
+pub use cpl_next_decls::modules::set_std;
+use cpl_next_decls::modules::{self, StdDecls};
 use cpl_next_ir::build::{Build, Checks, Entry, Judge};
 use std::sync::Arc;
 
@@ -27,22 +28,7 @@ pub struct BuildKey {
     pub entry: Entry,
 }
 
-/// A value the snapshot shares, the same only as the same allocation.
-pub struct Shared<T>(pub Arc<T>);
-
-impl<T> Clone for Shared<T> {
-    fn clone(&self) -> Self {
-        Shared(self.0.clone())
-    }
-}
-
-impl<T> PartialEq for Shared<T> {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
-    }
-}
-
-impl<T> Eq for Shared<T> {}
+pub use cpl_next_db::db::Shared;
 
 /// A value compared by what it holds, so an equal recompute leaves its readers' answers.
 pub struct Same<T>(pub Arc<T>);
@@ -70,38 +56,11 @@ impl Query for Declared {
     type Value = Same<Decls>;
     const NAME: &'static str = "decls";
     fn compute(db: &Db, root: &FileId) -> Result<Same<Decls>, DbError> {
-        let std = db.get::<StdLib>(&())?;
-        let l = modules::load(db, &std.0, root);
-        let d = decls::collect(std.0.decls(), &l.modules, &l.seen, &l.prelude);
+        let std = db.get::<StdDecls>(&())?;
+        let l = modules::load(db, root);
+        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
         Ok(Same(Arc::new(d)))
     }
-}
-
-/// Std's modules by name, the core first: each one's text is the `Source` of its `std_file`.
-pub struct StdModules;
-impl Input for StdModules {
-    type Key = ();
-    type Value = Arc<[String]>;
-}
-
-/// `std()`: the std the snapshot is checked against, read from its `StdModules`' sources.
-pub struct StdLib;
-impl Query for StdLib {
-    type Key = ();
-    type Value = Shared<Std>;
-    const NAME: &'static str = "std";
-    fn compute(db: &Db, _: &()) -> Result<Shared<Std>, DbError> {
-        let names = db.input::<StdModules>(&())?.unwrap_or_default();
-        Ok(Shared(Arc::new(Std::from_db(db, &names))))
-    }
-}
-
-/// Sets `db`'s std to `texts`, by module name, the core first.
-pub fn set_std(db: &Db, texts: &[(String, Arc<str>)]) -> Result<(), DbError> {
-    for (name, text) in texts {
-        db.set::<Source>(modules::std_file(name), text.clone())?;
-    }
-    db.set::<StdModules>((), texts.iter().map(|(n, _)| n.clone()).collect())
 }
 
 /// A built program, or every diagnostic that stops it, in layer order. Two builds are the
@@ -131,10 +90,8 @@ impl Query for Linked {
         if db.input::<Source>(&job.root)?.is_none() {
             return Ok(Built(Err(Arc::from(Vec::new()))));
         }
-        let std = db.get::<StdLib>(&())?;
         let built = compile(
             db,
-            &std.0,
             &job.root,
             job.events,
             &Build {

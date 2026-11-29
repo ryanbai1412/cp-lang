@@ -30,7 +30,7 @@ use cpl_next_own as own;
 use diag::kind_of;
 pub use diag::Kind;
 pub use diag::Unbuilt;
-pub use modules::{Roots, Std};
+pub use modules::Roots;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -469,8 +469,8 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
 }
 
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
-fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Result<Front, DbError> {
-    let loaded = modules::load(db, std, root);
+fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
+    let loaded = modules::load(db, root);
     // What the parser could not read is checked as error nodes; a later layer says nothing
     // on what the parser rejected, and every other unit is checked as if it were alone.
     let rejected: Vec<SourceId> = (loaded.poisoned.iter().cloned())
@@ -547,62 +547,83 @@ pub(crate) fn quiet_errors(f: &Front) -> Vec<(String, usize)> {
     by.into_iter().collect()
 }
 
+/// Checks each of `db`'s std modules as the program that only uses it, in a file named for
+/// it, which it sets and removes again.
 pub(crate) fn std_unchecked(
-    std: &Std,
+    db: &Db,
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<(String, Vec<Diag>)> {
-    let db = &Db::default();
-    (std.module_names())
-        .filter(|m| Some(*m) != std.prelude_module.as_deref())
+    let index = match db.get::<modules::StdIndexed>(&()) {
+        Ok(x) => x,
+        Err(e) => return vec![(modules::STD.into(), vec![Diag::internal(&e)])],
+    };
+    (index.names.iter())
+        .filter(|m| Some(*m) != index.prelude_module.as_ref())
         .map(|m| {
-            // The program that only uses `m`, in a file named for it.
             let root = FileId::new(m);
-            let loaded = match db.set::<Source>(root.clone(), format!("use {m}\n").into()) {
-                Ok(()) => modules::load(db, std, &root),
-                Err(e) => return (m.to_string(), vec![Diag::internal(&e)]),
-            };
-            let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
-            let at = (d.module_names.iter())
-                .position(|n| n == m)
-                .map(decls::ModId);
-            let values = consts::Evaluator::new(&d, &loaded);
-            let t = checker(
-                &d,
-                &loaded,
-                &values,
-                Build::program(judge.cloned(), checks),
-                at,
-                &check::Ids::default(),
-                &d.statements,
-            )
-            .finish();
-            let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(
-                Stage::Check,
-                &t.errors,
-                &loaded,
-                &[],
-            ));
-            let own = |d: &Diag| {
-                d.at.as_ref()
-                    .map(|a| a.file.as_str())
-                    .or(d.module.as_deref())
-                    == Some(m)
-            };
-            (m.to_string(), ds.filter(own).collect())
+            let ds = std_unchecked_in(db, &root, m, judge, checks);
+            match db.remove::<Source>(&root) {
+                Ok(()) => (m.to_string(), ds),
+                Err(e) => (m.to_string(), vec![Diag::internal(&e)]),
+            }
         })
         .collect()
+}
+
+fn std_unchecked_in(
+    db: &Db,
+    root: &FileId,
+    m: &str,
+    judge: Option<&Judge>,
+    checks: Checks,
+) -> Vec<Diag> {
+    let loaded = match db.set::<Source>(root.clone(), format!("use {m}\n").into()) {
+        Ok(()) => modules::load(db, root),
+        Err(e) => return vec![Diag::internal(&e)],
+    };
+    let std = match db.get::<modules::StdDecls>(&()) {
+        Ok(s) => s,
+        Err(e) => return vec![Diag::internal(&e)],
+    };
+    let d = decls::collect(&std.0, &loaded.modules, &loaded.seen, &loaded.prelude);
+    let at = (d.module_names.iter())
+        .position(|n| n == m)
+        .map(decls::ModId);
+    let values = consts::Evaluator::new(&d, &loaded);
+    let t = checker(
+        &d,
+        &loaded,
+        &values,
+        Build::program(judge.cloned(), checks),
+        at,
+        &check::Ids::default(),
+        &d.statements,
+    )
+    .finish();
+    let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(
+        Stage::Check,
+        &t.errors,
+        &loaded,
+        &[],
+    ));
+    let own = |d: &Diag| {
+        d.at.as_ref()
+            .map(|a| a.file.as_str())
+            .or(d.module.as_deref())
+            == Some(m)
+    };
+    ds.filter(own).collect()
 }
 
 /// `events` adds the semantic events to the program, for both the interpreter and the C++.
 pub(crate) fn compile(
     db: &Db,
-    std: &Std,
     root: &FileId,
     events: bool,
     build: &Build,
 ) -> Result<Compiled, Vec<Diag>> {
-    let mut f = front(db, std, root, build).map_err(|e| vec![Diag::internal(&e)])?;
+    let mut f = front(db, root, build).map_err(|e| vec![Diag::internal(&e)])?;
     let Some((mut prog, own, _)) = back(&mut f, events) else {
         return Err(f.diags);
     };
@@ -942,12 +963,11 @@ fn bound_line(p: &inst::Program, globals: &[String], b: &own::Bound) -> String {
 /// program that need not compile.
 pub(crate) fn units(
     db: &Db,
-    std: &Std,
     root: &FileId,
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<Unit>, Vec<Diag>) {
-    let mut f = match front(db, std, root, &Build::program(judge.cloned(), checks)) {
+    let mut f = match front(db, root, &Build::program(judge.cloned(), checks)) {
         Ok(f) => f,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
     };

@@ -1095,8 +1095,10 @@ mod tests {
     /// given the two fit alike, so neither is the choice.
     #[test]
     fn a_traits_arguments_pick_its_impl() {
-        let std = crate::modules::Std::read();
-        let d = &std.decls().d;
+        let std = (crate::modules::std_db())
+            .and_then(|db| db.get::<crate::modules::StdDecls>(&()))
+            .unwrap();
+        let d = &std.0.d;
         let c = Choice::new(Impls {
             items: d,
             rows: &[],
@@ -1113,8 +1115,10 @@ mod tests {
     /// The memo keeps `choose`'s answers, so asking in another order gives the same ones.
     #[test]
     fn choices_do_not_depend_on_the_order_they_are_asked() {
-        let std = crate::modules::Std::read();
-        let d = &std.decls().d;
+        let std = (crate::modules::std_db())
+            .and_then(|db| db.get::<crate::modules::StdDecls>(&()))
+            .unwrap();
+        let d = &std.0.d;
         let (show, into) = (trait_named(d, "Show"), trait_named(d, "Into"));
         let qs = [
             (at(show, vec![]), list_of(d, list_of(d, Ty::Int))),
@@ -1153,8 +1157,10 @@ mod tests {
     /// `impls_on` asks only the traits an impl's head may fit, and answers as asking every one.
     #[test]
     fn impls_on_answers_as_asking_every_trait() {
-        let std = crate::modules::Std::read();
-        let d = &std.decls().d;
+        let std = (crate::modules::std_db())
+            .and_then(|db| db.get::<crate::modules::StdDecls>(&()))
+            .unwrap();
+        let d = &std.0.d;
         let c = Choice::new(Impls::of(d));
         let every = |t: &Ty| -> Vec<(TraitId, Chosen)> {
             (d.traits.ids())

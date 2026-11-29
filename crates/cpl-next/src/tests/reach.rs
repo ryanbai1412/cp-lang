@@ -25,14 +25,13 @@ fn a_programs_declaration_errors_keep_their_order() {
 /// the item, as std's is, while an inline `mod` is the program's own and says its at once.
 #[test]
 fn a_librarys_declaration_error_is_said_where_the_program_reaches_it() {
-    let std = Std::read();
     let dir = std::env::temp_dir().join(format!("cpl-reach-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     let lib = "pub fn bad(x: Nope) -> Int = 1\n\npub fn ok() -> Int = 1\n";
     std::fs::write(dir.join("kit/broken.cp"), lib).unwrap();
     let roots = Roots::from(&dir);
-    let said = |src: &str| match compile(&std, src, &roots, false, None, Checks::CHECKED) {
+    let said = |src: &str| match compile(src, &roots, false, None, Checks::CHECKED) {
         Ok(c) => raw(&c).output,
         Err(ds) => ds.iter().map(|d| format!("{d}\n")).collect(),
     };
@@ -54,14 +53,13 @@ fn a_librarys_declaration_error_is_said_where_the_program_reaches_it() {
 /// trait, its error is an ordinary error said where it is, never a refusal or passed over.
 #[test]
 fn a_library_body_that_does_not_check_is_never_accepted() {
-    let std = Std::read();
     let dir = std::env::temp_dir().join(format!("cpl-body-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     let lib = "pub fn bad() -> Int = true\n\npub struct W:\n    x: Int\n\nimpl Show for W:\n    fn show(self) -> Str = 1\n";
     std::fs::write(dir.join("kit/wrong.cp"), lib).unwrap();
     let roots = Roots::from(&dir);
-    let said = |src: &str| compile(&std, src, &roots, false, None, Checks::CHECKED);
+    let said = |src: &str| compile(src, &roots, false, None, Checks::CHECKED);
     let called = said("use kit.wrong.{bad}\nprint(bad())\n");
     let through = said("use kit.wrong.{W}\nprint(W(x: 1))\n");
     std::fs::remove_dir_all(&dir).unwrap();

@@ -328,7 +328,7 @@
   "next_masked": 55,
   "next_refusal_kinds": 59,
   "next_core_privilege": 0,
-  "next_whole_program_inputs": 128,
+  "next_whole_program_inputs": 120,
   "next_handoff_side_fields": 10,
   "next_reference_evaluator_lines": 565,
   "next_oracle_callers": 0,
@@ -2946,10 +2946,6 @@
     "crates/cpl-next-decls/src/decls/trait_impl.rs: d: &mut Decls,",
     "crates/cpl-next-decls/src/decls/trait_impl.rs: let clashes = |d: &Decls, im: &ImplDecl| {",
     "crates/cpl-next-decls/src/decls/trait_impl.rs: pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {",
-    "crates/cpl-next-decls/src/modules.rs: decls: crate::decls::Prepared,",
-    "crates/cpl-next-decls/src/modules.rs: pub fn decls(&self) -> &crate::decls::Prepared {",
-    "crates/cpl-next-decls/src/modules.rs: pub fn load(db: &Db, std: &Std, root: &FileId) -> Loaded {",
-    "crates/cpl-next-decls/src/modules.rs: pub fn module_names(&self) -> impl Iterator<Item = &str> {",
     "crates/cpl-next-decls/src/views.rs: pub whole: &'a Whole,",
     "crates/cpl-next-link/src/lib.rs: pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {",
     "crates/cpl-next-link/src/lib.rs: pub marks: &'a dyn Marks,",
@@ -3015,7 +3011,6 @@
     "crates/cpl-next/src/lib.rs: d: &'a decls::Decls,",
     "crates/cpl-next/src/lib.rs: d: std::sync::Arc<decls::Decls>,",
     "crates/cpl-next/src/lib.rs: fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<own::Bound>)> {",
-    "crates/cpl-next/src/lib.rs: fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Result<Front, DbError> {",
     "crates/cpl-next/src/lib.rs: fn item_of(f: &Front, at: &SourceId, function: bool) -> Item {",
     "crates/cpl-next/src/lib.rs: fn new(stage: Stage, m: &diag::Msg, loaded: &modules::Loaded) -> Diag {",
     "crates/cpl-next/src/lib.rs: fn shown(&self) -> &'s ty::Ty {",
@@ -3034,9 +3029,6 @@
     "crates/cpl-next/src/lib.rs: pub(crate) fn new(front: &'s Front, at: &'s TypedAt) -> Type<'s> {",
     "crates/cpl-next/src/lib.rs: pub(crate) fn quiet_errors(f: &Front) -> Vec<(String, usize)> {",
     "crates/cpl-next/src/lib.rs: pub(crate) fn types(f: &Front) -> Vec<TypedAt> {",
-    "crates/cpl-next/src/lib.rs: std: &Std,",
-    "crates/cpl-next/src/lib.rs: std: &Std, #2",
-    "crates/cpl-next/src/lib.rs: std: &Std, #3",
     "crates/cpl-next/src/lib.rs: t: check::Typed,"
   ],
   "next_link_checker_reads_ids": [
@@ -3138,5 +3130,5 @@
   "decision_dangling_cites": 11,
   "next_engine_op_variants": 40,
   "next_foreign_binds": 0,
-  "next_std_whole_inputs": 20
+  "next_std_whole_inputs": 4
 }
