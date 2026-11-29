@@ -429,7 +429,7 @@ impl M<'_> {
         }
         let o = &self.heap[h as usize];
         let stride = self.size(o.elem).max(1);
-        let n = ops::out_len(self.stack[fp + n as usize] as i64, o.len);
+        let n = ops::out_len(self.stack[fp + n as usize] as i64, o.len)?;
         o.words
             .iter()
             .step_by(stride)

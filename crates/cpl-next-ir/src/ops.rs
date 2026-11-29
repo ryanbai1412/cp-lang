@@ -14,8 +14,8 @@ use cpl_prim::PrimOp;
 mod rules;
 pub use rules::{
     abs, after_token, char_of, cpp as cpp_runtime, f64_bits, i128_of, i128_of_u64, int_of_i128,
-    int_of_u64, int_token, neg, skip_blank, skip_space, skip_word, stack_enter, storage_size,
-    u64_of_i128, wabs, wneg,
+    int_of_u64, int_token, neg, out_len, skip_blank, skip_space, skip_word, stack_enter,
+    storage_size, u64_of_i128, wabs, wneg,
 };
 
 /// Every way a run can fail, one row each, with the code it carries and its message.
@@ -717,15 +717,10 @@ pub fn divides(op: Intr) -> bool {
     matches!(op, Intr::Div | Intr::Rem)
 }
 
-/// How many characters of `len` an output of `n` writes: `n` clamped to the storage.
-pub fn out_len(n: i64, len: usize) -> usize {
-    usize::try_from(n).unwrap_or(0).min(len)
-}
-
 /// The first `n` characters of `cs` (`out_len`) as text: what `Out` writes and `ParseF64`
 /// reads. A cell that is no character is a broken program.
 pub fn text(n: i64, cs: impl ExactSizeIterator<Item = Option<Scalar>>) -> Result<String, Fault> {
-    let n = out_len(n, cs.len());
+    let n = out_len(n, cs.len())?;
     cs.take(n)
         .map(|c| match c {
             Some(Scalar::Char(c)) => Ok(char::from(c)),
@@ -932,7 +927,12 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CheckToken => "cpl_check_token($0)".into(),
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
-        I::Out => "cpl_out($0, $1)".into(),
+        I::Out => concat!(
+            "[](const std::vector<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); ",
+            "if (cpl_capture) cpl_capture->append((const char*)r.data(), k); ",
+            "else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"
+        )
+        .into(),
         I::ParseF64 => {
             "strtod(std::string((const char*)($0).data(), (size_t)($1)).c_str(), nullptr)".into()
         }
@@ -1149,7 +1149,10 @@ mod tests {
         for op in MACHINE {
             assert!(!on_scalars(op) && !divides(op), "{op:?}");
         }
-        assert_eq!((out_len(-1, 3), out_len(2, 3), out_len(9, 3)), (0, 2, 3));
+        assert_eq!(
+            (out_len(-1, 3), out_len(2, 3), out_len(9, 3)),
+            (Ok(0), Ok(2), Ok(3))
+        );
     }
 
     #[test]

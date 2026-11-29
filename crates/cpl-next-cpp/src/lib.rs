@@ -35,11 +35,12 @@ const GLUE_INCLUDES: &str = r#"#include <cstdint>
 #include <string>
 "#;
 
-/// GLUE: the trace buffer and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
+/// GLUE: the trace buffer, where an event showing a value captures what is written instead of
+/// stdout (`cpl_capture`), and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
 /// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
 /// run's host stack is.
 const GLUE_TRAP: &str = r#"// The innermost line of the user's file that is running (`ir::Site`).
-static int cpl_at = 0;
+static int cpl_at = 0; static std::string* cpl_capture = nullptr;
 static char cpl_tb[1 << 16]; static size_t cpl_tn = 0;
 static void cpl_tflush() { if (cpl_tn && write(2, cpl_tb, cpl_tn)) {} cpl_tn = 0; }
 static void cpl_tput(const char* p, size_t n) { if (cpl_tn + n > sizeof cpl_tb) cpl_tflush(); if (n > sizeof cpl_tb) { if (write(2, p, n)) {} } else { memcpy(cpl_tb + cpl_tn, p, n); cpl_tn += n; } }
@@ -120,7 +121,7 @@ fn runtime(limits: &Limits) -> String {
     let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
     format!(
         "{GLUE_INCLUDES}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
-         {GLUE_INPUT}{GLUE_THUNK}{RUNTIME_OUTPUT}"
+         {GLUE_INPUT}{GLUE_THUNK}"
     )
 }
 
@@ -163,12 +164,6 @@ template <class T> struct cpl_body {
     template <class L> cpl_body(L& l) : env(&l), fn([](void* e, T x) -> int { return (*static_cast<L*>(e))(static_cast<T>(x)); }) {}
     int operator()(T x) const { return fn(env, static_cast<T>(x)); }
 };
-"#;
-
-/// The runtime's output.
-const RUNTIME_OUTPUT: &str = r#"// While an event shows a value, what is written goes to the event instead of stdout.
-static std::string* cpl_capture = nullptr;
-static inline cpl_unit cpl_out(const std::vector<uint8_t>& r, int64_t n) { size_t k = (size_t)(n < 0 ? 0 : n < (int64_t)r.size() ? n : (int64_t)r.size()); if (cpl_capture) cpl_capture->append((const char*)r.data(), k); else fwrite(r.data(), 1, k, stdout); return {}; }
 "#;
 
 /// What `break`, `continue` and `return` mean at a point in the output.
@@ -1026,6 +1021,7 @@ fn recursive_regions(funcs: &[Func<CTy>]) -> Vec<bool> {
 /// these computes a value; every other helper is an `ops` row's or on its way to one.
 pub const GLUE: &[&str] = &[
     "cpl_at",
+    "cpl_capture",
     "cpl_tb",
     "cpl_tn",
     "cpl_tput",
@@ -1094,8 +1090,7 @@ mod tests {
             out
         };
         // No value type, value helper or op row is on the list.
-        let value = RUNTIME_OUTPUT.to_string()
-            + &no_parts("cpl_unit")
+        let value = no_parts("cpl_unit")
             + &with_parts(BOOL_CELL, &[])
             + &ops::cpp_runtime()
             + &ops::cpp_rand();
@@ -1487,6 +1482,12 @@ mod tests {
                     );
                 }
             }
+        }
+        for n in [i64::MIN + 1, -1, 0, 1, 2, 3, 4, i64::MAX] {
+            case(
+                format!("printf(\"%zu\\n\", cpl_out_len({n}LL, 3));"),
+                expect(ops::out_len(n, 3)),
+            );
         }
         for c in 0..=u8::MAX {
             case(

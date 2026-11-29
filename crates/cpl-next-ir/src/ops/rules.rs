@@ -220,6 +220,8 @@ kernels! {
         })
     }
         "return k == b.size() ? k : b[k] == '\\n' ? k + 1 : e;"
+    out_len(n: i64, len: usize) -> usize { Ok(usize::try_from(n).unwrap_or(0).min(len)) }
+        "return n < 0 ? 0 : (uint64_t)n < len ? (size_t)n : len;"
 }
 
 rows! {
@@ -328,6 +330,8 @@ rows! {
     /// at `k`: a line's end after its last token is taken too, so a `read_line()` after it
     /// reads the next line (R10.2.3).
     after_token(b: Bytes, e: usize, k: usize) -> usize [] after_token;
+    /// How many characters of `len` an output of `n` writes: `n` clamped to the storage.
+    out_len(n: i64, len: usize) -> usize [] out_len;
 }
 
 fn cpp_fn(s: &mut String, name: &str, params: &[(&str, &str)], ret: &str, body: &str) {
