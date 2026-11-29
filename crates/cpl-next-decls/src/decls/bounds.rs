@@ -95,7 +95,10 @@ pub(super) fn bound_ref(
         }
         return took;
     }
-    if let Some((_, ks)) = hidden.iter().find(|(h, _)| *h == key) {
+    if let Some((_, ks)) = hidden
+        .iter()
+        .find(|(h, _)| *h == HiddenOf::Head(key.0, key.1))
+    {
         r.args.extend(ks.clone().map(Ty::Param));
     }
     let r = d.with_defaults(r, &Ty::Param(i));
@@ -107,11 +110,19 @@ pub(super) fn bound_ref(
     };
     for (a, ab) in &d.traits[r.tr].assoc_bounds {
         if let Ty::Param(ai) = tys[*a] {
-            let ab = TraitRef {
+            let mut ab = TraitRef {
                 tr: ab.tr,
                 args: ab.args.iter().map(|t| sub.ty(t)).collect(),
             };
-            implied.push((ai, ab));
+            // Its trait's associated types are the hidden parameters standing for them, never
+            // their defaults: `S.Out: Seq<T>` has whatever `Taken` `S.Out`'s impl chose.
+            let of = HiddenOf::Assoc(ai, ab.tr);
+            if let Some((_, ks)) = hidden.iter().find(|(h, _)| *h == of) {
+                ab.args.extend(ks.clone().map(Ty::Param));
+            }
+            if ab.args.len() == d.traits[ab.tr].defaults.len() {
+                implied.push((ai, ab));
+            }
         }
     }
     out.push((i, r));

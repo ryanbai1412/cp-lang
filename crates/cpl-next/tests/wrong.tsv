@@ -266,13 +266,10 @@ core-07/tally-missing-key-is-zero.cp	wrong-reject	check: program:5:7: E0305: `Co
 core-07/tally.cp	wrong-reject	check: program:3:7: E0305: `Counter<Int, Int>` is not indexed: it has no `Indexed` impl
 core-07/view-has-no-push.cp	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
 core-07/view-of-temporary-lives-as-long-as-the-view.cp	wrong-reject	check: program:5:17: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
-core-08/alias-where-binds-its-parameter-from-the-arc.cp	wrong-reject	link: E9999: Raw IR: first_label: (to:, lab:).lab's param 0 given a Error
-core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	wrong-reject	check: program:6:40: E0302: expected `Self.Fold`, found `?T`
 core-08/bare-op-takes-any-from-op-struct-impl.cp	wrong-reject	check: program:6:40: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
 core-08/bound-test-names-no-trait.cp	wrong-output	missing ["no trait named `Selectve`"]
 core-08/ctor-bound-binds-a-later-named-arg.cp	wrong-reject	check: program:8:24: E0606: `F.zero` needs a bound on `F` that gives `zero`, and `F` has none (R08.2.2)
 core-08/defaulted-op-param-folds-by-its-impl.cp	wrong-reject	check: program:23:20: E0606: `?Int` does not implement `Bounded`
-core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	wrong-reject	check: std.algebra:819:40: E0302: expected `Self.Fold`, found `?T`
 core-08/extension-concrete-receiver-beats-generic-one.cp	wrong-reject	check: program:9:40: E0203: `Range<V>` has no member `first_true`
 core-08/extension-hidden-by-trait-default.cp	wrong-error	wanted E0701 on line 7, got: check: program:8:14: E0701: `(0..3).sum` never calls the `fn sum` that takes it: `Range.sum` is the type's own member, and members are found before extension fns
 core-08/false-law-no-ub.cp	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `FromOp`

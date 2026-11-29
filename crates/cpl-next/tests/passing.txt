@@ -1191,6 +1191,7 @@ core-07/zip-domain-mismatch.cp
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp
 core-07/zip-pairs-by-walk.cp
 core-07/zip-takes-a-rev.cp
+core-08/a-bound-test-else-branch-sees-no-bound.cp
 core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp
 core-08/a-closure-wrapped-twice-is-two-instances.cp
 core-08/a-fn-item-passes-for-its-own-type-of.cp
@@ -1204,11 +1205,16 @@ core-08/a-type-is-not-a-value-argument.cp
 core-08/a-type-name-answers-its-static-trait-fns.cp
 core-08/a-value-argument-is-a-constant.cp
 core-08/a-variant-named-like-a-trait-does-not-hide-it.cp
+core-08/alias-bound-names-its-traits-assoc-type.cp
+core-08/alias-where-binds-its-parameter-from-the-arc.cp
 core-08/ambiguous-method.cp
 core-08/an-alias-answers-its-types-static-fns.cp
 core-08/an-omitted-default-takes-int-for-its-open-param.cp
+core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp
+core-08/assoc-bound-met-through-a-supertrait-bound.cp
 core-08/assoc-default-bound-met-through-its-default.cp
 core-08/assoc-default-names-trait-param.cp
+core-08/assoc-names-an-impl-param-from-the-trait-arg.cp
 core-08/assoc-projects-through-a-domain-blanket-impl.cp
 core-08/assoc-type-bound-and-alias-where.cp
 core-08/associated-type-default-and-override.cp
@@ -1243,6 +1249,7 @@ core-08/derived-structural.cp
 core-08/domain-kind-param.cp
 core-08/duplicate-impl.cp
 core-08/explicit-conversion.cp
+core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp
 core-08/f64-operators-are-trait-impls.cp
 core-08/field-trait-struct-opt-in.cp
 core-08/field-trait.cp

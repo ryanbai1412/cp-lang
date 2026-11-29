@@ -84,6 +84,10 @@ pub struct FnDecl {
     /// Its generics that each take one value, an `Int` (`P` of `Mod<P>`, R08.2.4).
     pub value_params: Vec<usize>,
     pub bounds: Vec<(usize, TraitRef)>,
+    /// What its bounds' traits say of the associated types they leave hidden (`S.Out: Seq<T>`
+    /// under `S: Walks<T>`): the body assumes them and a call never has to meet them, as the
+    /// impl that chose each type met them (R08.1.1); a call only fixes their hidden arguments.
+    pub implied: Vec<(usize, TraitRef)>,
     /// Without `self`.
     pub params: Vec<Param>,
     /// The names of the parameters passed only by name.
@@ -1639,7 +1643,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         (None, _) => sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()),
     };
     let n_ret_sets = cx.ret_slots.unwrap_or(0);
-    let mut bounds = Vec::new();
+    let (mut bounds, mut implied) = (Vec::new(), Vec::new());
     let mut nth_bound: HashMap<Sym, usize> = HashMap::new();
     for b in &f.bounds {
         let j = nth_bound.entry(b.param).or_insert(0);
@@ -1648,12 +1652,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             continue;
         };
         *j += match trait_ref(&mut cx, &b.tr, &mut errors) {
-            Some(r) => {
-                let mut own = Vec::new();
-                let took = bound_ref(d, r, i, (b.param, *j), &hidden, (&mut own, &mut bounds));
-                bounds.extend(own);
-                took
-            }
+            Some(r) => bound_ref(d, r, i, (b.param, *j), &hidden, (&mut bounds, &mut implied)),
             None => 1,
         };
     }
@@ -1670,16 +1669,14 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             continue;
         }
         seen_rows.push((*r, *j));
-        let mut own = Vec::new();
         bound_ref(
             d,
             TraitRef { tr: *tr, args },
             i,
             (*r, *j),
             &hidden,
-            (&mut own, &mut bounds),
+            (&mut bounds, &mut implied),
         );
-        bounds.extend(own);
     }
     debug_assert!(written_heads <= heads.len());
     // A decorator changes meaning, so one the slice does not implement refuses the program; it is
@@ -1945,6 +1942,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             value_params: value_params::positions(&f.value_params, &generics),
             generics,
             bounds,
+            implied,
             params,
             labels: (f.params.iter())
                 .filter(|p| p.named_only)
@@ -1997,11 +1995,20 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     id
 }
 
+/// Whose left-out trait arguments a run of hidden parameters stands for.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum HiddenOf {
+    /// The `j`th bound of a written parameter.
+    Head(Sym, usize),
+    /// The bound of trait `TraitId` its trait gives the hidden associated-type parameter at
+    /// this index: `S.Out.Taken` for `type Out: Seq<T>` under `S: Walks<T>`.
+    Assoc(usize, TraitId),
+}
 /// The parameters a bound that leaves its trait's arguments out takes for each, at `generics`'
 /// end, by bound and trait. An associated type is named through the bounded parameter: `G.Arc` of
 /// `G: Next<V>` (R08.2.3); any other is `S.1`, which can't be written, fixed when the bound is met
 /// (R08.1.2). An associated type's default is the impl's to take, never the bound's.
-type Hidden = Vec<((Sym, usize), std::ops::Range<usize>)>;
+type Hidden = Vec<(HiddenOf, std::ops::Range<usize>)>;
 
 /// The `(to: X, ..R without (u, v))` a signature writes, through its aliases, of a parameter `R`
 /// whose row bound has those fields: `R`'s record without them is then a parameter of the
@@ -2169,13 +2176,38 @@ fn hidden_params(
             let k = generics.len();
             let assoc = d.traits[tr].assoc.clone();
             for p in written..n {
-                let name = match p.checked_sub(n - assoc.len()) {
+                let name = match p.checked_sub(first_assoc) {
                     Some(a) => format!("{}.{}", d.syms.text(param), assoc[a]),
                     None => format!("{}.hidden", k + p - written),
                 };
                 generics.push(d.syms.intern(&name));
             }
-            hidden.push(((param, j), k..generics.len()));
+            hidden.push((HiddenOf::Head(param, j), k..generics.len()));
+            // An associated type's own bound leaves that trait's associated types out too.
+            let bounds = d.traits[tr].assoc_bounds.clone();
+            for (a, ab) in bounds {
+                let p = a - 1;
+                if p < written.max(first_assoc) {
+                    continue;
+                }
+                let (bn, bassoc) = (
+                    d.traits[ab.tr].defaults.len(),
+                    d.traits[ab.tr].assoc.clone(),
+                );
+                if ab.args.len() >= bn {
+                    continue;
+                }
+                let at = generics.len();
+                let owner = d.syms.text(generics[k + p - written]).to_string();
+                for q in ab.args.len()..bn {
+                    let name = match q.checked_sub(bn - bassoc.len()) {
+                        Some(b) => format!("{owner}.{}", bassoc[b]),
+                        None => format!("{owner}.hidden{q}"),
+                    };
+                    generics.push(d.syms.intern(&name));
+                }
+                hidden.push((HiddenOf::Assoc(k + p - written, ab.tr), at..generics.len()));
+            }
         }
     }
     hidden

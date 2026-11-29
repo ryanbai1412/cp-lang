@@ -61,6 +61,9 @@ mod zonk;
 enum Origin {
     /// A bound a fn or impl states.
     Bound,
+    /// What a bound's trait says of an associated type it hides: met by a parameter as stated,
+    /// asked of any other type only to fix its hidden arguments (`FnDecl::implied`).
+    Implied,
     /// `T(x)`: `x` is converted by its impl of the `@role(convert)` trait (R04.2.28).
     Convert,
     /// `T(x)` where `T`'s `new` takes nothing: without a conversion, `x` is one argument too
