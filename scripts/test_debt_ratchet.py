@@ -10,6 +10,11 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
+# A commit hook's GIT_DIR and GIT_INDEX_FILE would point every scratch repo's git at the real
+# one, however the tests are started (D 18:28: inside pre-commit).
+for _k in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX"):
+    os.environ.pop(_k, None)
+
 PKGS = "corpus/problems"
 
 _SPEC = importlib.util.spec_from_file_location(
