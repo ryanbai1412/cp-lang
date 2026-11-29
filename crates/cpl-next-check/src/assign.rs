@@ -165,11 +165,12 @@ impl<'a> Cx<'a> {
         let Some((root, keys)) = self.hoist_indices(&ix, out) else {
             return;
         };
-        // The cell's type, so `out[v] = j..i` of cuts is a piece (R04.4.4).
-        let cell = match &keys[..] {
-            [_] => self.cell_of(&root.ty),
-            _ => None,
-        };
+        // The cell's type, so `out[v] = j..i` of cuts is a piece (R04.4.4) and `ll[0][1] = None`
+        // is an optional of what the inner list holds.
+        let mut cell = Some(root.ty.clone());
+        for _ in &keys {
+            cell = cell.and_then(|t| self.cell_of(&t));
+        }
         // The value is read whole before the cell is written (R01.6.4).
         let want = cell
             .as_ref()
