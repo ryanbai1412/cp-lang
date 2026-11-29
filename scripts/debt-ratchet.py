@@ -6187,6 +6187,39 @@ def signoffs_malformed(root: Path) -> list[str]:
     return out
 
 
+def ceiling(root: Path, name: str, recorded: int, branch: str = "main") -> int:
+    """Where a `CEILINGS` counter ends on `branch`: its signed `[[ceiling]]` row's count, the
+    coordinator's number, not whatever debt-ratchet.json records (review-24 item 3); the
+    recorded count only for a counter with no row."""
+    rows = [r for r in signoffs(root).get("ceiling", []) if r.get("counter") == name and r.get("branch") == branch]
+    return min(int(r["count"]) for r in rows) if rows else recorded
+
+
+def signoffs_off_ref(root: Path) -> list[str]:
+    """Rows of this tree's `SIGNOFFS` naming a `sha` that no pushed ref and not HEAD holds: a row
+    signs a commit that reaches main, never one left on a local branch or rewritten away
+    (review-24 item 3)."""
+    path = root / SIGNOFFS
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except tomllib.TOMLDecodeError:
+        return []
+    out = []
+    for kind, rows in data.items():
+        for row in rows if isinstance(rows, list) else []:
+            sha = str(row.get("sha", "")).strip() if isinstance(row, dict) else ""
+            # A row with a `patch_id` is matched by it, which a rebase keeps; its `sha` only notes
+            # where the commit was first made.
+            if not sha or str(row.get("patch_id", "")).strip():
+                continue
+            held = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=root,
+                                  env=_git_env(), capture_output=True).returncode == 0 or \
+                bool(_git(root, "branch", "-r", "--contains", sha, env=_git_env()))
+            if not held:
+                out.append(f"{SIGNOFFS}: a [[{kind}]] row names {sha}, which no pushed ref or HEAD holds")
+    return out
+
+
 def timeboxed(root: Path, now: datetime.datetime | None = None) -> dict[str, set[str]]:
     """The case ids each counter leaves out while a `[[raise]]` row admitting them by `ids` is live:
     before its `expires`, and, with `until_merge_of`, until HEAD holds a commit of that branch
@@ -6561,6 +6594,7 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
     if os.environ.get("GITHUB_REF") in ("refs/heads/main", "refs/heads/lane-j-check"):
         moved += signoff_edits(root, base)
     moved += signoffs_malformed(root)
+    moved += signoffs_off_ref(root)
     moved += carried(root, base)[1]
     moved += skipped_ratchet(root, base)
     moved += unlaned(root, base)
@@ -6822,7 +6856,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"debt-ratchet: {n} ERROR {e}")
                 failed += 1
         recorded = json.loads(args.ratchet.read_text(encoding="utf-8")) if args.ratchet.is_file() else {}
-        target = {n: int(recorded.get(n, 0)) if n in CEILINGS else 0 for n in left}
+        target = {n: ceiling(args.root, n, int(recorded.get(n, 0))) if n in CEILINGS else 0 for n in left}
         left = {n: c for n, c in left.items() if c > target[n]}
         for n, c in left.items():
             print(f"debt-ratchet: {n} {c} (target {target[n]}; `--list {n}` shows them)")

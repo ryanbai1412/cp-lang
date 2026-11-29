@@ -789,6 +789,28 @@ class DebtRatchetTest(unittest.TestCase):
             (tests / "refused-unbuilt.tsv").write_text("core-01/a.cp\tJ\tcheck: slice: x\n")
             self.assertEqual(dr.next_unbuilt_refusals(root), ["core-01/a.cp: J"])
 
+    def test_a_row_naming_a_commit_no_ref_holds_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, "a.txt", "a\n")
+            git("add", "-A"); commit("base")
+            here = head()
+            self._write(root, dr.SIGNOFFS, f'[[lane_for]]\nsha = "{here[:9]}"\nlane = "G"\nwhy = "x"\n\n'
+                        '[[lane_for]]\nsha = "0123456789"\nlane = "G"\nwhy = "y"\n')
+            got = dr.signoffs_off_ref(root)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("0123456789", got[0])
+
+    def test_a_ceiling_row_sets_where_the_counter_ends(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, dr.SIGNOFFS, '[[ceiling]]\ncounter = "c"\nbranch = "main"\ncount = 583\nwhy = "x"\n')
+            git("add", "-A"); commit("base")
+            self.assertEqual(dr.ceiling(root, "c", 589), 583)
+            self.assertEqual(dr.ceiling(root, "other", 589), 589)
+
     def test_only_a_signoffs_row_gives_a_pushed_commit_its_lane(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
