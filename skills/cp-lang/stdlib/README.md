@@ -13,6 +13,7 @@ Prelude items need no `use` in programs; everything else uses `use std.<module>.
 | [`std.bitset`](bitset.md) | `Bitset` | A dense set of positions of a domain, 64 per word. |
 | [`std.clone`](clone.md) | *(import)* | `Clone`: the explicit deep copy (R05.2.2), and the impls of the types that copy by value. Core re-exports it, so no module imports it. |
 | [`std.convert`](convert.md) | *(import)* | `Into`: `T(x)` converts `x` by its impl (R04.2.28), and the conversions between the core types. Core re-exports it, so no module imports it. |
+| [`std.core`](core.md) | *(import)* | The core: what every module, library or program, names without a `use` (R11.6), each a `pub use` of an ordinary std module, and the home of the structs record shapes are (R02.5.2). It declares nothing a library could not declare in its own file. |
 | [`std.default`](default.md) | *(import)* | `Default`: the value a `Map`'s absent key starts at under `m[k] op= v` (R07.12.9). |
 | [`std.deque`](deque.md) | `Deque` | Double-ended queue: `Deque<T>`. |
 | [`std.derive`](derive.md) | *(import)* | The `Eq`, `Ord`, `Show` and `Hash` a struct gets field by field, as library code on `fields` (decision 28.7), for an `impl` to call: `impl Ord for Job: fn lt(a, b) = lt_fields(b, a)` orders the other way, and `impl Hash for P: fn hash(self) = hash_fields(self)` is a struct's whole `Hash`. Each costs \(O(\mathit{fields})\) plus what its fields' own operations cost. |
