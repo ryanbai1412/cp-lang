@@ -20,13 +20,14 @@ pub fn takes_positional(f: &FnDecl, n: usize) -> bool {
 }
 
 /// Whether a call giving `n` arguments by position and the labels `given` fits `f`'s
-/// positional parameters: a label naming one fills it as a position would (R06.1.6).
+/// positional parameters: the first `n` take the positions, and each later one without a
+/// default needs its label given (R06.1.6).
 pub fn takes_call(f: &FnDecl, n: usize, given: &[&str]) -> bool {
-    let named = (f.params.iter())
+    let mut ps = (f.params.iter())
         .take_while(|p| !p.variadic)
-        .filter(|p| !p.named_only && given.contains(&p.label.as_str()))
-        .count();
-    takes_positional(f, n + named)
+        .filter(|p| !p.named_only);
+    let fits = ps.by_ref().take(n).count() == n || f.params.iter().any(|p| p.variadic);
+    fits && ps.all(|p| p.default.is_some() || given.contains(&p.label.as_str()))
 }
 
 /// Whether one count of positional arguments fits both `a` and `b`.
@@ -74,4 +75,42 @@ pub fn overload(
             && (!counted || n.is_some_and(|n| takes_call(fd, n, given)))
     };
     (std::iter::once(first).chain(rest.iter().copied())).find(|f| fits(*f))
+}
+
+/// Adds `fid` to the overloads of `first`, a fn of its name declared before it in one scope,
+/// when their required labels differ or their counts of positional arguments never meet, free
+/// fns or methods alike: the first stands for the name (R06.1.6). Otherwise says why the two
+/// can't both be, and `false`.
+pub(super) fn join_overloads(
+    d: &mut super::Decls,
+    first: FnId,
+    fid: FnId,
+    item: &cpl_next_ir::ids::ItemId,
+    span: cpl_diag::Span,
+) -> bool {
+    let free = d.f(first).self_ty.is_some() == d.f(fid).self_ty.is_some();
+    let rest = d.overloads.get(&first).map_or(&[][..], Vec::as_slice);
+    let clash = (std::iter::once(&first).chain(rest)).any(|o| {
+        d.required_labels(*o) == d.required_labels(fid) && positional_overlap(d.f(*o), d.f(fid))
+    });
+    if free && !clash {
+        d.overloads.entry(first).or_default().push(fid);
+        return true;
+    }
+    let name = d.f(fid).name.clone();
+    // Two with a `self` and the same required labels are one method's overloads unless one
+    // call could take both (R08.1.4); that test isn't built.
+    if d.f(first).self_ty.is_some() && d.f(fid).self_ty.is_some() {
+        d.errors
+            .push(super::Unbuilt::MethodsOfOneName { name }.into());
+        return false;
+    }
+    // One name and one set of required labels is one fn: nothing is chosen by argument type
+    // (R02.11.3, R06.1.6).
+    d.misdeclared.push((
+        item.at(cpl_diag::Span::new(span.start, span.start)),
+        cpl_diag::codes::OVERLOAD_BY_TYPE,
+        format!("`{name}` is already a fn; one name is one fn"),
+    ));
+    false
 }

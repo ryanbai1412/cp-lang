@@ -10,7 +10,8 @@ decisions 126, 127, 129, 138, 141, 144.
 A `fn` lends its parameters for the call; `mut` marks a mutated
 parameter at both the declaration and the call. A lambda is an
 expression; bound with `let` it may call itself (decision 127). There is
-no overloading: one name, one function. A loop-shaped library facility
+no overloading by type: a name's forms differ only by labels or
+positional count (R06.1.6). A loop-shaped library facility
 is a generator (`yields`), consumed by a plain `for`, so `break`,
 `continue`, `return` and labelled breaks work as in any loop
 (decision 126). Ownership of captures and lends is chapter 5.
@@ -52,7 +53,8 @@ fn solve(n: Int, mut seen: [V]Bool; limit: Int = 10) -> ?Int:
   overloads when their required labels (the named-only ones with no
   default) differ, or their counts of positional parameters (those with no
   default at least, all of them at most) never meet: a call takes the one
-  whose labels it gives and whose count its positional arguments fit, in
+  whose labels it gives and whose count its positional arguments fit, and
+  that is given each of its parameters with no default, in
   ordinary member and fn lookup, so `xs.take()` is List's own `take()` and
   `xs.take(2)` passes over it to `take(self, k)`. A call fitting none is
   the named-argument error, and two whose labels and counts both meet

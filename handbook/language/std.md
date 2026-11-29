@@ -77,8 +77,7 @@ record, and how to reverse each, is the numbered entry in `decisions.md`.
 Pieces come back as ranges, not copied lists: a `List` per run made
 `runs_by` 50x slower than a hand loop (decision 41). The stdlib surface
 keeps names that already read the same everywhere, such as `first_ge` and
-`last_le`, and `Mod<P>`, over respellings the core can't express without
-overloading on argument labels (decision 26).
+`last_le`, and `Mod<P>`, over respellings of them (decision 26).
 
 **The range's type picks the algorithm, never a suffix.** Real-valued
 searches are the integer ones on a `RealRange`, what `lo..hi` over `F64` is:

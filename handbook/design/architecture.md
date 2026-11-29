@@ -83,8 +83,11 @@ none has its own parser or checker.
 - **Traits with coherence and no overlap.** One impl per (type, trait).
   Bounds are checked at the definition, so a generic stdlib fn can't fail
   inside its body when instantiated.
-- **No overloading.** Named and defaulted arguments are resolved before
-  type checking.
+- **Overloads by label set or count, never by type.** Fns of one name are
+  overloads only when their required label sets differ or their positional
+  counts never meet; two forms one call could take clash (E0702). Labels
+  and argument counts pick the form before type checking (R06.1.6,
+  decisions 127, 624, 728).
 - **Laws are compile-time facts.** `law commutative(+)` is an item, and
   library code branches on laws with a compile-time `if`. That is how
   `LazySegTree` drops pushdown for a commutative action, with no

@@ -423,7 +423,10 @@ impl Cx<'_> {
                 }
             }
             // R02.6.3: outside its own body, `T(args)` calls `T`'s static `new` when it has one.
-            (Some(new), _) => {
+            (Some(first), _) => {
+                let Some(new) = self.overload_for(first, args, false, span) else {
+                    return Self::error_node(span);
+                };
                 let f = self.fnref(new, given, Vec::new());
                 self.call_fn(f, None, args, span, want)
             }

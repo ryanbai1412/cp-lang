@@ -36,6 +36,7 @@ pub use impls::{
     with_defaults, Choice, ImplIdx, Impls,
 };
 pub use layer::{Keyed, Layer};
+use overload::join_overloads;
 pub use overload::{
     overload, positional_overlap, positional_range, required_labels, takes_call, takes_positional,
 };

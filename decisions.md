@@ -1912,7 +1912,8 @@ The 0.3 spec spells them `first(from:)`, `first(after:)`, `last(upto:)`,
 `last(before:)`. The four names read the same in lists, `[D]T`, `Map`,
 `SortedBag` and `Compressed`, are greppable, and need no overloading on
 argument labels, which the core does not have. Reverse: add label
-overloading to the core, then a codemod renames the family.
+overloading to the core, then a codemod renames the family. Amended:
+decision 624 added label overloading; the family keeps its names.
 
 26.2. **`Mod<P>` and `Comb<P>` keep their names** over the spec's
 `Mint(mod: p)` and `Z.factorials`: 135 and 37 port files use them and
@@ -4334,6 +4335,9 @@ The child links stay `?Int`: a `?(0..2^31)` field is still an 8-byte
   errors, hover and docs ambiguous, and break one spelling per idea.
 - **Reverse.** Forbid self-reference (nested `fn` only), or allow method
   overloads with a resolution rule.
+- **Amended.** Decisions 624 and 728 let fns, methods and a struct's
+  `new` overload by required label set or positional count. Overloading by
+  type stays out, and two forms one call could take are E0702.
 - **Status.** Accepted; recursive lambdas not implemented (today they fall
   back to `std::function`, decisions around `DynamicStdFunction`).
 
@@ -10256,3 +10260,4 @@ and C's seven Rev cases once the Rev commit lands.
 - **Call.** An `Int` token is an optional `+` or `-`, then decimal digits, leading zeros allowed (R10.2.6). A token of that form whose value is past `Int` traps R0502, out of the input's contract, whatever its sign; anything else, and the input's end, traps R0501, a bad token.
 - **Why.** The oracle's own `read_int` (decision 731), written from the spec, found that the shared row called `+99999999999999999999` a bad token while `99999999999999999999` and `-99999999999999999999` were past `Int`. `+5` already read as 5 on every back end (`core-10/read-nonnegative-range-reads-every-spelling.cp`), so the sign is part of the token, and the spec had no sentence for the `Int` token at all.
 - **Effect.** `ops::rules::int_token` strips either sign before it tells the two apart, and its C++ spelling no longer refuses a `+` past `Int`. `core-10/read-int-plus-past-int-traps.cp` pins it on 3 runners.
+- **Amended 2026-11-29.** A struct's static fns, `new` included, are forms like free fns, so `T(args)` takes the `new` its labels and count fit (R02.6.3), and two that meet are E0702 (`core-06/overloads-of-a-struct-new-that-meet-clash`). A form fits a call only when each of its parameters with no default is given: `pick(y: 5, tag: 0)` takes `pick(; y, tag)`, not `pick(x, y; tag)` with `x` missing (`core-06/a-label-never-fills-a-skipped-position`).

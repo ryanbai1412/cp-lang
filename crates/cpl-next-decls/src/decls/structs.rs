@@ -171,7 +171,14 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
             sig: None,
         };
         let fid = add_fn(d, mid, item.clone(), &f, within);
-        methods.insert(f.name, fid);
+        match methods.get(&f.name) {
+            Some(&first) => {
+                join_overloads(d, first, fid, item, f.span);
+            }
+            None => {
+                methods.insert(f.name, fid);
+            }
+        }
     }
     for l in &sd.laws {
         let within = Within {

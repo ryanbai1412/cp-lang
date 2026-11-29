@@ -197,7 +197,8 @@ Operators and named functions are values: `SegTree(+)`, `keep: max`,
 `by: <`, `xs.sort(by: p => p.x)`. Named and default arguments work in user
 functions exactly as in the stdlib; options are named arguments, never `_by`
 variants. Recursive `let` lambdas lower to a self-passing generic lambda
-(decision 127). No overloading: a function is its name plus its labels.
+(decision 127). No overloading by type: a function is its name plus its
+labels and positional count (R06.1.6).
 Status: partial (operator values and defaults check; recursive `let`
 lambdas do not parse yet).
 

@@ -853,35 +853,10 @@ fn layer(
                         d.methods.entry(f.name).or_default().push(fid);
                     }
                     if let Some(Named::Fn(first)) = before {
-                        // Fns of one name whose required labels differ are overloads, free fns
-                        // or methods alike: the first stands for the name (R06.1.6).
-                        let free = d.f(first).self_ty.is_some() == d.f(fid).self_ty.is_some();
-                        let rest = d.overloads.get(&first).map_or(&[][..], Vec::as_slice);
-                        // ..or whose counts of positional arguments never meet.
-                        let clash = (std::iter::once(&first).chain(rest)).any(|o| {
-                            d.required_labels(*o) == d.required_labels(fid)
-                                && positional_overlap(d.f(*o), d.f(fid))
-                        });
-                        if free && !clash {
+                        if join_overloads(&mut d, first, fid, &item, f.span) {
                             own[mi].insert(name, Named::Fn(first));
                             Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(first));
-                            d.overloads.entry(first).or_default().push(fid);
-                            continue;
                         }
-                        // Two with a `self` and the same required labels are one method's
-                        // overloads unless one call could take both (R08.1.4); that test isn't
-                        // built.
-                        if d.f(first).self_ty.is_some() && d.f(fid).self_ty.is_some() {
-                            d.errors.push(Unbuilt::MethodsOfOneName { name }.into());
-                            continue;
-                        }
-                        // One name and one set of required labels is one fn: nothing is chosen
-                        // by argument type (R02.11.3, R06.1.6).
-                        d.misdeclared.push((
-                            item.at(Span::new(f.span.start, f.span.start)),
-                            cpl_diag::codes::OVERLOAD_BY_TYPE,
-                            format!("`{name}` is already a fn; one name is one fn"),
-                        ));
                     }
                 }
                 _ => {}

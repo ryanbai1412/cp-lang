@@ -168,7 +168,8 @@ A trait names a capability (`Ord`, `Next<V>`, `Monoid<T>`) and may state
 **laws** that stress testing samples. Operations are values with laws:
 `+`, `max`, `gcd` and user monoids are passed to segment trees, sparse
 tables, folds and scans, which pick a documented specialization from the
-laws. There is no overloading: one name, one function.
+laws. There is no overloading by type: a name's forms differ only by labels or
+argument count.
 
 ```cp
 // output: "10 4"
@@ -246,7 +247,7 @@ alternatives that lost. Numbers refer to entries in `decisions.md`.
 | Absence (149, chapter 3) | `?T` in a niche, never a sentinel | `-1`/`INF` sentinels: they get added to, compared and printed by accident |
 | Ownership (128, 141, 144) | Owned or lent, five rules, `lends` only on signatures | Implicit deep copies (hidden \(O(n)\) work); Rust-style lifetimes and borrow modes in types (a vocabulary that costs minutes in a contest) |
 | Iteration (126, 142) | Push-only generators and six capabilities | Pull iterators (`next()`): `break` and `return` through a library loop need machinery; one iterator trait hides \(O(n)\) reads behind `s[k]` |
-| Overloading (127) | None: a function is its name plus its labels | Overloads make errors and completion ambiguous |
+| Overloading (127, 624, 728) | By label set or positional count only, never by type; overlapping forms are E0702 | Overloads by type make errors and completion ambiguous |
 | Completion (513) | Offers only what the checker accepts at the cursor | A hand-kept table: it drifts from the checker and offers code that does not compile |
 | Algebra (3) | Operation values: `SegTree(+)`, `SparseTable(min)` | A zoo of wrapper types (`Sum`, `Max`, `Semiring`) to learn and import |
 | Checks (100, 148) | Trap in checked builds, no checks in release by default | Checks on in release: they cost judge time and turn a wrong answer into another wrong answer |

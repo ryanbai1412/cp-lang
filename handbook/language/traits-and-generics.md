@@ -63,7 +63,7 @@ What a contestant holds in their head:
    trait's laws say what algebra they promise, so a library can pick the
    fast algorithm the laws allow.
 4. Records satisfy field traits by shape; structs opt in with an `impl`.
-5. One name, one meaning: no overloading, no inheritance, no hidden
+5. One name, one meaning: no overloading by type, no inheritance, no hidden
    conversions.
 
 ## Key decisions

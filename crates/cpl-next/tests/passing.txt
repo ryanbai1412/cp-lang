@@ -922,6 +922,7 @@ core-05/walk-body-reads-source.cp
 core-05/yields-param-is-rejected.cp
 core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp
 core-06/a-documented-decorator-is-accepted.cp
+core-06/a-label-never-fills-a-skipped-position.cp
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp
 core-06/a-program-marks-its-own-derive.cp
 core-06/a-second-fn-for-one-operator.cp
@@ -1016,6 +1017,7 @@ core-06/overloads-by-label-set-pick-the-fitting-fn.cp
 core-06/overloads-by-positional-count-take-both-spellings.cp
 core-06/overloads-by-positional-count-that-meet-clash.cp
 core-06/overloads-of-a-name-in-one-program-clash-by-count.cp
+core-06/overloads-of-a-struct-new-that-meet-clash.cp
 core-06/program-fn-shadows-each-std-form-of-its-name.cp
 core-06/rb1-q06-closure-mutates-capture.cp
 core-06/reject-guards-a-library-default.cp

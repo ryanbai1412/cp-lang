@@ -37,7 +37,8 @@ ends, `.first`/`.last` are optional.
    which it means. A count reads the table by name: `pre.cut(k)` folds the
    first `k` on every key type (decisions 349, 507). (R07.1.6)
 7. **Costs show.** \(O(1)\) things are getters or views, allocation is named,
-   options are named arguments (`max(by:)`), and there is no overloading. (R07.1.7)
+   options are named arguments (`max(by:)`), and there is no overloading by
+   type (R06.1.6). (R07.1.7)
 
 ## Terms
 

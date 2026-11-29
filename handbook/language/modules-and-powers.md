@@ -325,9 +325,11 @@ enum, not custom destructuring. Custom patterns would make `match` run
 user code with no visible call, which breaks "nothing secret under the
 hood" (`handbook/principles.md`).
 
-**No overloading (decision 127).** A function is its name plus its
-labels, so options are named arguments (`by:`, `init:`), never a `_by`
-twin, and a call resolves by reading it. Recursive `let` lambdas cover
+**No overloading by type (decisions 127, 624, 728).** A function is its
+name plus its labels and positional count, so options are named arguments
+(`by:`, `init:`), never a `_by` twin, and a call resolves by reading it:
+forms of one name differ by label set or count, never by type, and two
+forms one call could take clash (E0702). Recursive `let` lambdas cover
 the case overloading was most often wanted for.
 
 **A fold costs what the receiver's type says (decision 486).** A generic

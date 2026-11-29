@@ -63,8 +63,9 @@ A contestant holds five sentences:
    and writes, so closures can share and mutate a captured `var`.
 4. Anything loop-shaped in a library is a generator (`-> yields T`),
    walked by a plain `for`, so every loop control works inside it.
-5. One name has one meaning: there is no overloading, and options are named
-   arguments (`by:`, `desc`).
+5. One name has one meaning: there is no overloading by type, and options
+   are named arguments (`by:`, `desc`). Forms of one name differ only by
+   label set or positional count.
 
 ## Key decisions
 
@@ -117,12 +118,18 @@ closure is alive. There is no `pure` or `mut fn` marker (R06.2.4): purity
 a library needs, such as for `@memo`, is a documented contract checked by
 lints and stress, not a type.
 
-### Recursive lambdas, and no overloading (decision 127)
+### Recursive lambdas, and no overloading by type (decision 127)
 
 **Chosen.** `let fact = n => if n == 0: 1 else: n * fact(n - 1)` is legal;
 a `var` binding cannot refer to itself. It lowers to a self-passing generic
-C++ lambda, a direct monomorphized call. One name and label set has one
-generic signature (R06.1.6).
+C++ lambda, a direct monomorphized call. One name, label set and
+positional count has one generic signature (R06.1.6). Fns of one name are
+overloads only when their required labels differ or their positional
+counts never meet, and two forms one call could take are E0702 (decision
+624, decision 728): `sort(by:)` and `sort(cmp:)`, `xs.take()` and
+`xs.take(2)`, and a struct's `new` forms, which `T(args)` picks like any
+call. A form fits a call only when each of its parameters with no default
+is given.
 
 **Lost.** Method overloading by argument type. Overloads make errors,
 hover and docs ambiguous ("which `find` did you mean?") and break one
