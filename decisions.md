@@ -10261,3 +10261,17 @@ and C's seven Rev cases once the Rev commit lands.
 - **Why.** The oracle's own `read_int` (decision 731), written from the spec, found that the shared row called `+99999999999999999999` a bad token while `99999999999999999999` and `-99999999999999999999` were past `Int`. `+5` already read as 5 on every back end (`core-10/read-nonnegative-range-reads-every-spelling.cp`), so the sign is part of the token, and the spec had no sentence for the `Int` token at all.
 - **Effect.** `ops::rules::int_token` strips either sign before it tells the two apart, and its C++ spelling no longer refuses a `+` past `Int`. `core-10/read-int-plus-past-int-traps.cp` pins it on 3 runners.
 - **Amended 2026-11-29.** A struct's static fns, `new` included, are forms like free fns, so `T(args)` takes the `new` its labels and count fit (R02.6.3), and two that meet are E0702 (`core-06/overloads-of-a-struct-new-that-meet-clash`). A form fits a call only when each of its parameters with no default is given: `pick(y: 5, tag: 0)` takes `pick(; y, tag)`, not `pick(x, y; tag)` with `x` missing (`core-06/a-label-never-fills-a-skipped-position`).
+
+## 735. Std's declarations are ordered by module, then by build (check, 2026-11-29)
+
+- **Call.** Std's fns, structs, traits, impls, consts, contexts and aliases are ordered by
+  their module's place in `StdModules`, and within one module in the order its build made
+  them (`Keyed::by_place`). That is the order every `Keys` sort, every iteration over decls and
+  the C++ text follow; a program's own declarations come after std's. A merge of std modules
+  built apart (std_sigs, step 3c) cites this rule: it gives the same order.
+- **Why.** Std's one pass made rows phase by phase across all modules (6904 of 7110 fns and
+  2726 of 2819 impls followed a later module's row), an interleaving that modules built apart
+  cannot reproduce without a whole-std pass. Ordering by module first makes the order a fact of
+  each module alone.
+- **Reverse.** Drop `by_place` and keep the one pass's rows, with the whole-std prepare.
+  Coordinator, 00:56 PST 11-29.

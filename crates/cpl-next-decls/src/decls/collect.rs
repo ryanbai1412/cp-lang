@@ -84,14 +84,14 @@ fn prepare_std(
     let (mut std, _) = layer(None, Some(&std), mods, &all, &[], &HashMap::new());
     let d = std::mem::take(&mut std.d);
     std.d = Decls {
-        fns: d.fns.frozen(),
-        structs: d.structs.frozen(),
-        traits: d.traits.frozen(),
-        impls: d.impls.frozen(),
+        fns: d.fns.by_place().frozen(),
+        structs: d.structs.by_place().frozen(),
+        traits: d.traits.by_place().frozen(),
+        impls: d.impls.by_place().frozen(),
         views: d.views.frozen(),
-        consts: d.consts.frozen(),
-        contexts: d.contexts.frozen(),
-        aliases: d.aliases.frozen(),
+        consts: d.consts.by_place().frozen(),
+        contexts: d.contexts.by_place().frozen(),
+        aliases: d.aliases.by_place().frozen(),
         ..d
     };
     std.own = std::mem::take(&mut std.own).frozen();

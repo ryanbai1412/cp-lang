@@ -257,6 +257,29 @@ impl<I: Numbered, T> Keyed<I, T> {
             id: std::marker::PhantomData,
         }
     }
+    /// The rows ordered by their module's place, each module's kept in the order they were
+    /// built: the order modules built apart and merged give too (decision 735).
+    pub fn by_place(self) -> Keyed<I, T>
+    where
+        T: Clone,
+    {
+        let place = |r: usize| self.ids.place(ItemNo(self.nos[r])).0;
+        let mut order: Vec<usize> = (0..self.rows.len()).collect();
+        order.sort_by_key(|&r| place(r));
+        let rows = order.iter().map(|&r| self.rows[r].clone()).collect();
+        let nos: Layer<u32> = order.iter().map(|&r| self.nos[r]).collect();
+        let mut pos = self.pos.clone();
+        for (r, &n) in nos.iter().enumerate() {
+            let (p, l) = self.ids.place(ItemNo(n));
+            Arc::make_mut(&mut pos[p])[l] = r as u32;
+        }
+        Keyed {
+            rows,
+            nos,
+            pos,
+            ..self
+        }
+    }
     /// The id of the `r`-th row built.
     pub fn id_at(&self, r: usize) -> I {
         I::of(ItemNo(self.nos[r]))
