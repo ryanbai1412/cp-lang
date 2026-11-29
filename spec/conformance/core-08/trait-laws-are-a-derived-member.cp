@@ -1,4 +1,5 @@
 // expect: ok, output "assoc YES YES NO 3 3 3"
+// engines: next
 // rule: 08.3.5
 // A trait's laws are a derived `laws` default: each impl's copy binds `T` to the impl's arg and runs
 // the impl's fns, so `-` fails the associativity that `+` and `max` keep.
