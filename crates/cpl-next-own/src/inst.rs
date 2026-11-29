@@ -1757,9 +1757,9 @@ fn fields_only(p: &Place) -> bool {
 }
 
 /// Every call in a body: its target, and the fn value it calls through.
-type Calls<'b, T> = dyn FnMut(&'b Target<T>, Option<&'b Expr<T>>) + 'b;
+pub(crate) type Calls<'b, T> = dyn FnMut(&'b Target<T>, Option<&'b Expr<T>>) + 'b;
 /// Every call in `b`; a call of a fn value is `Target::Case` with the value.
-fn calls_in<'b, T>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
+pub(crate) fn calls_in<'b, T>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
     fn args<'b, T>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
         for a in xs {
             if let Arg::Value(v) = a {

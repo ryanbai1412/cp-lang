@@ -7,6 +7,7 @@ use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{Arg, Expr, Func, FuncKey, Stmt, Target, EK};
 use cpl_next_ir::prog::{CTy, InstKey, Program};
+use cpl_next_ir::ty::FnId;
 
 /// A lender lends one place on every path through it: its one expression, or a `lend mut`
 /// (R05.6.3). A path that leaves without one would lose the caller's write.
@@ -96,17 +97,54 @@ pub(crate) fn escape(d: &dyn Signatures, p: &Program) -> Vec<Msg> {
             _ => false,
         }
     }
+    let mut callers = vec![Vec::new(); p.insts.len()];
+    for (i, f) in p.insts.iter().enumerate() {
+        crate::inst::calls_in(&f.body, &mut |t, _| {
+            if let Target::Inst(j) = t {
+                if let Some(c) = callers.get_mut(*j) {
+                    c.push(i);
+                }
+            }
+        });
+    }
+    let decl_of = |i: usize| match p.insts[i].key {
+        FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
+        _ => p.insts[i].maker.as_ref().and_then(|m| m.decl()),
+    };
+    // Whether instance `i` returns only into generator `g`'s frame: it is `g` or written in `g`,
+    // or every call of it is made from such an instance.
+    fn within(
+        i: usize,
+        g: FnId,
+        callers: &[Vec<usize>],
+        decl_of: &dyn Fn(usize) -> Option<FnId>,
+        seen: &mut Vec<usize>,
+    ) -> bool {
+        if decl_of(i) == Some(g) {
+            return true;
+        }
+        if seen.contains(&i) || callers[i].is_empty() {
+            return false;
+        }
+        seen.push(i);
+        (callers[i].iter()).all(|&c| within(c, g, callers, decl_of, seen))
+    }
     let mut bad = Vec::new();
     for (me, f) in p.insts.iter().enumerate() {
         let owner = match f.key {
             FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
             _ => None,
         };
-        // A generator's frame ends with its walk, so a closure made in one outlives it anywhere.
+        // A generator's frame ends with its walk, so a closure made in one outlives it once
+        // returned to a caller outside it; inside, as `(0..n).map(i => spare[i])`, it is lent.
         let made = |k: &InstKey| match (owner, &k.func) {
             (Some(g), FuncKey::Lambda(_)) => {
                 let o = (p.index.get(k)).and_then(|&i| p.insts.get(i)?.maker.as_ref()?.decl());
-                o == Some(g) || o.is_some_and(|o| matches!(d.f(o).region, Some((false, _))))
+                o == Some(g)
+                    || o.is_some_and(|o| {
+                        matches!(d.f(o).region, Some((false, _)))
+                            && !within(me, o, &callers, &decl_of, &mut Vec::new())
+                    })
             }
             (Some(_), _) => false,
             (None, _) => true,
