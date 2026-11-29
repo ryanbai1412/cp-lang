@@ -10,9 +10,12 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-# A commit hook's GIT_DIR and GIT_INDEX_FILE would point every scratch repo's git at the real
-# one, however the tests are started (D 18:28: inside pre-commit).
-for _k in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX"):
+# A commit hook's environment must not reach the tests, however they are started: its GIT_DIR
+# and GIT_INDEX_FILE would point every scratch repo's git at the real one (D 18:28), and its
+# CPL_PRE_COMMIT=1 turns a refused raise into a warning (coordinator 19:51 11-28: 3/3 red in
+# pre-commit, green alone). A test that wants one of these sets it itself.
+for _k in [k for k in os.environ if k.startswith("GIT_")] + ["CPL_PRE_COMMIT", "CPL_COMMIT_PROGRESS",
+                                                            "CPL_RAISE", "CPL_REGRESSED"]:
     os.environ.pop(_k, None)
 
 PKGS = "corpus/problems"
