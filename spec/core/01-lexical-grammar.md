@@ -335,7 +335,10 @@ match dir: L => -1, R => 1, U => 0, D => 0  // one-line match
 - `for` and `while` (there is no `loop`: `while true:` with a `break` is
   the loop that exits in the middle) take an `else:` that runs when the loop ended
   without `break`; a labelled break from an inner loop skips the inner
-  `else` (decision 125). Labels are `'name:` before the loop. (R01.7.2)
+  `else` (decision 125). Labels are `'name:` before the loop. Several
+  clauses (`for a in A, b in B if c:`) are the nested `for`s they fold to:
+  `continue` and `break` are the innermost clause's, and `else:` runs when
+  the outermost did not break. (R01.7.2)
 - `match` is exhaustive over enums, literal unions, `Bool` and `?T`.
   Arms may have guards `pat if cond =>`; a guarded arm never counts
   toward exhaustiveness. An arm after an unguarded arm that matches every

@@ -257,6 +257,51 @@ impl<'a> Cx<'a> {
     ) {
         self.walk_value(iter, pats, |cx, _, out| body(cx, out), at, out)
     }
+    /// `for a in A if c, b in B: body`: the nested `for`s it folds to, outermost first, each
+    /// clause's filters an `if` around the rest (R06.4). `continue` and `break` are the
+    /// innermost clause's; a labelled `break` leaves each clause's loop in turn.
+    pub(super) fn for_clauses(
+        &mut self,
+        clauses: &[next::ForClause],
+        body: &next::Block,
+        at: Span,
+        out: &mut Vec<TStmt>,
+    ) {
+        let Some((c, rest)) = clauses.split_first() else {
+            return self.block_into(body, out);
+        };
+        let (Some(pat), Some(iter)) = (c.pattern(), c.iter()) else {
+            return;
+        };
+        let conds: Vec<next::Condition> = c.filters().collect();
+        self.b.loops += 1;
+        let walk =
+            |cx: &mut Self, out: &mut Vec<TStmt>| cx.for_filters(&conds, rest, body, at, out);
+        self.for_loop(&pat, &iter, walk, at, out);
+        self.b.loops -= 1;
+    }
+    fn for_filters(
+        &mut self,
+        conds: &[next::Condition],
+        rest: &[next::ForClause],
+        body: &next::Block,
+        at: Span,
+        out: &mut Vec<TStmt>,
+    ) {
+        match conds.split_first() {
+            Some((c, more)) => {
+                let then =
+                    |cx: &mut Self, out: &mut Vec<TStmt>| cx.for_filters(more, rest, body, at, out);
+                self.if_then(c, then, at, out)
+            }
+            None if rest.is_empty() => self.block_into(body, out),
+            None => {
+                let before = self.frame_hits();
+                self.for_clauses(rest, body, at, out);
+                self.leave_broken(&before, at, out);
+            }
+        }
+    }
     /// `for pat in iter: body`: a declared domain's ordinals, a closed range of `Int`s, or a
     /// value walked through its `Seq` (R06.3).
     pub(super) fn for_loop(

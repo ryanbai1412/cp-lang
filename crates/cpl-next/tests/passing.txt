@@ -65,6 +65,8 @@ core-01/floor-div-before-inline-else.cp
 core-01/floor-div.cp
 core-01/floor-division-by-zero-traps.cp
 core-01/fn-keyword-type-is-rejected.cp
+core-01/for-clause-filters-bind-and-labelled-break-leaves-each-clause.cp
+core-01/for-filter-on-inner-clause.cp
 core-01/for-refutable-pattern.cp
 core-01/free-form-call-takes-the-override.cp
 core-01/free-form-called-both-ways.cp
@@ -170,6 +172,7 @@ core-01/rb1-q33-power-assoc.cp
 core-01/rb1-q36-no-comma-enum.cp
 core-01/rb1-q38-lowercase-binds.cp
 core-01/record-update.cp
+core-01/rejected-spellings-replacements-run.cp
 core-01/repeat-return-leaves-fn.cp
 core-01/repeat-statement.cp
 core-01/rev-by-steps-from-the-top-through-returns-and-nesting.cp
@@ -815,6 +818,8 @@ core-05/fn-returning-a-copied-list-struct-is-owned.cp
 core-05/fn-stores-lent-in-top-level-var.cp
 core-05/fn-var-binding-a-collected-global-is-a-move.cp
 core-05/fn-var-binding-a-global-is-a-move.cp
+core-05/generator-holds-lent-arg.cp
+core-05/generator-lend-ends-at-last-use.cp
 core-05/generic-wrapper-lends-its-source.cp
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp
@@ -873,6 +878,7 @@ core-05/mut-bool-element-is-written-back.cp
 core-05/mut-call-copies-an-element-it-may-grow.cp
 core-05/mut-capture-exclusive-per-call.cp
 core-05/mut-cell-of-2d-array-as-argument.cp
+core-05/mut-generator-rewalk-sees-writes.cp
 core-05/mut-lend-touched-through-it.cp
 core-05/mut-let-lend-ends-at-last-use.cp
 core-05/mut-let-lend-used-after-remove-is-rejected.cp
@@ -953,6 +959,7 @@ core-05/view-blocks-write.cp
 core-05/view-held-across-push.cp
 core-05/view-held-then-source-moved.cp
 core-05/view-take-keeps-a-read-lend.cp
+core-05/walk-body-cannot-touch-mut-source.cp
 core-05/walk-body-reads-source.cp
 core-05/yields-param-is-rejected.cp
 core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp
@@ -987,6 +994,8 @@ core-06/fn-value-fills-named-only-default.cp
 core-06/fn-value-fills-two-defaults.cp
 core-06/fn-value-required-trailing-mismatch.cp
 core-06/fn-value-yes-in-map.cp
+core-06/for-clauses-run-as-nested-fors.cp
+core-06/for-filter-over-any-seq.cp
 core-06/free-fn-called-as-method.cp
 core-06/function-types.cp
 core-06/gen-declared-domain-and-enum-draw-a-position.cp
@@ -1057,6 +1066,7 @@ core-06/overloads-of-a-name-in-one-program-clash-by-count.cp
 core-06/overloads-of-a-struct-new-that-meet-clash.cp
 core-06/program-fn-shadows-each-std-form-of-its-name.cp
 core-06/rb1-q06-closure-mutates-capture.cp
+core-06/rb1-q41-generator-sum.cp
 core-06/reject-guards-a-library-default.cp
 core-06/reject-inherited-by-a-generic-fn.cp
 core-06/reject-inherited-decided-per-call.cp
@@ -2742,6 +2752,7 @@ std-bag/stale-cursor-traps-after-the-bag-empties.cp
 std-bag/sum-needs-element-zero.cp
 std-bitset/a-domain-is-no-bitset.cp
 std-bitset/and-of-disjoint-is-empty.cp
+std-bitset/bit-trie.cp
 std-bitset/bitor-bitand-bitxor-empty.cp
 std-bitset/bitset-of-an-int-is-rejected.cp
 std-bitset/bitxor-self-is-empty.cp
@@ -2973,6 +2984,7 @@ std-graph/out-on-a-table-of-lists-reads-the-list.cp
 std-graph/paths-tight.cp
 std-graph/peel-empty-domain.cp
 std-graph/peel-self-loop-removes-nothing.cp
+std-graph/reachable-dedup-sources.cp
 std-graph/scc-times.cp
 std-graph/smallest-topo-cycle-none.cp
 std-graph/spanning-forest-two-components.cp
@@ -3307,6 +3319,7 @@ std-models/meld-heap.cp
 std-models/memo-array.cp
 std-models/merge-segs.cp
 std-models/merge-sort-tree.cp
+std-models/mod.cp
 std-models/ntt-index-op-transform.cp
 std-models/ntt-transforms.cp
 std-models/opt.cp
@@ -3336,6 +3349,7 @@ std-models/strings-hash.cp
 std-models/subset.cp
 std-models/todo.cp
 std-models/write.cp
+std-models/xor-trie.cp
 std-ntt/fwht-and-sos-take-a-mask-table.cp
 std-ntt/fwht-length-one.cp
 std-ntt/index-op-is-chosen-by-the-op-type.cp

@@ -29,7 +29,6 @@ next/n_double_index_store.cp
 next/n_kruskal_weight_needs_ord.cp
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp
 std-derive/structural-hash-comes-from-parts-and-impls.cp
-std-dp/interval-ranges-deque-game.cp
 std-dp/ranges-key-first-everywhere.cp
 std-dp/ranges-table-and-literal-key.cp
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp
@@ -41,5 +40,4 @@ std-models/math-sums.cp
 std-models/rooted.cp
 std-seq/compress-and-pieces.cp
 std-seq/get-on-domain-array-takes-position.cp
-std-seq/pairs-of-rows-and-of-a-lazy-walk.cp
 std-tree/kruskal-tree-binds-its-node-domain.cp

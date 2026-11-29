@@ -430,12 +430,13 @@ std-beats/beats-assign-div-mod-match-brute.cp	wrong-reject	own: program:17:9: E0
 std-beats/beats-bodies-examples.cp	wrong-reject	own: program:8:21: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-beats/beats-op-sets-match-brute.cp	wrong-reject	own: program:25:26: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-beats/beats-second-extremes-start-midway.cp	wrong-reject	own: program:25:25: E0608: `a` was moved into another binding; use `.clone()` there to keep both
-std-beats/historic-beats-matches-brute.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+std-beats/historic-beats-matches-brute.cp	wrong-reject	own: program:12:31: E0608: `b51` was moved into another binding; use `.clone()` there to keep both
 std-beats/historic-beats-to-array-matches-brute.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 std-beats/queries-read-without-pushing.cp	wrong-reject	own: program:23:36: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-bitset/folds-take-its-positions.cp	wrong-reject	check: program:7:27: E0203: `S` has no member `label`
 std-deque/linkedlist-bodies.cp	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
 std-dp/dp-bodies.cp	wrong-output	wanted "1 3\n3 5 6 0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES", got "1 3\n3 5 6  0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES\n"
+std-dp/interval-ranges-deque-game.cp	wrong-reject	check: program:8:11: E0204: unknown type `I.ranges`
 std-dp/interval-ranges-empty-traps.cp	wrong-reject	check: program:3:8: E0204: unknown type `V.ranges`
 std-dp/monotone-hull-matches-scan.cp	wrong-reject	check: program:19:14: E0201: no `sorted` in scope
 std-dp/ranges-inner-piece-by-drop.cp	wrong-reject	check: program:4:8: E0204: unknown type `V.ranges`
@@ -553,15 +554,16 @@ std-models/dsu-parity-potential.cp	wrong-reject	check: program:78:72: E0201: no 
 std-models/dsu-rollback-persistent.cp	wrong-reject	own: program:37:13: E0603: a value that borrows `marks` is stored in `a`, which outlives `marks`
 std-models/dsu.cp	wrong-reject	own: std.seq:1233:5: E0602: `self` is written here while `t`, which borrows it, is still used
 std-models/dynamic-order-tree.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
-std-models/euler-tour-tree.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
+std-models/euler-tour-tree.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214402)), [Dom(program.V#0), Int], []))], [])
 std-models/flip.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-models/flow-matching.cp	wrong-reject	check: program:101:24: E0304: `Array<L, ?R>` cannot be called
+std-models/flow-network.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
 std-models/forest.cp	wrong-reject	check: program:48:9: E0403: a `mut self` method needs a place
 std-models/geometry-area.cp	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
 std-models/geometry-float.cp	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	wrong-reject	check: program:110:9: E0201: no `sort` in scope
-std-models/geometry-planar.cp	wrong-reject	own: std.geometry:3224:5: E0603: this returns a value that borrows `keys`: `keys` is gone when the fn returns
+std-models/geometry-planar.cp	wrong-reject	own: std.geometry:3101:25: E0603: this returns a value that borrows `raw`: `raw` is lent by the caller; return a `.clone()`
 std-models/graph-misc.cp	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-models/graph-paths.cp	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
 std-models/hash.cp	timeout	the interpreter passed 10 s
@@ -569,14 +571,13 @@ std-models/heaps.cp	wrong-reject	own: std.heap:715:15: E0602: `self` is written 
 std-models/historic-beats.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 std-models/jump-tree.cp	wrong-reject	check: program:25:10: E0302: expected `List<V>`, found `Slice<List<V>>`
 std-models/lines.cp	timeout	the interpreter passed 10 s
-std-models/link-cut.cp	wrong-reject	link: E9999: Raw IR: top level: LinkCut.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
+std-models/link-cut.cp	wrong-reject	link: E9999: Raw IR: top level: LinkCut.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214402)), [Dom(program.V#0), Int], []))], [])
 std-models/math-mod.cp	wrong-reject	check: program:98:65: E0203: `?(x0: Int, y0: Int, step_x: Int, step_y: Int)` has no member `x0`
 std-models/matrix-mat.cp	wrong-reject	check: program:196:42: E0806: nothing here says what `None` is an optional of; write the type
 std-models/matrix-sparse.cp	wrong-reject	check: std.matrix:490:19: E0606: `T` does not implement `Div`
 std-models/matrix-xor.cp	wrong-reject	check: program:152:12: E0303: expected 1 arguments, found 0
 std-models/merge-trees.cp	wrong-reject	check: std.segtree:1847:21: E0606: `Z` does not implement `One`
 std-models/mo.cp	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
-std-models/mod.cp	wrong-reject	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
 std-models/ntt-convolve.cp	wrong-reject	check: program:168:18: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 std-models/perm-tree.cp	wrong-reject	link: E9999: Optimized IR: PermTree.leaf: a return of Int, not the result
 std-models/persistent-version-within.cp	wrong-reject	own: program:11:103: E0608: `a` was moved into another binding; use `.clone()` there to keep both
@@ -724,13 +725,14 @@ std-seq/merge-sorted-by-ties-take-self-first.cp	wrong-reject	check: program:5:1:
 std-seq/merge-sorted-slices-from-view-start.cp	wrong-reject	check: program:5:1: E0606: `Gen<Int>` does not implement `Show`
 std-seq/merge-sorted-with-empty.cp	wrong-reject	check: program:4:1: E0606: `Gen<Int>` does not implement `Show`
 std-seq/merge-sorted-yields-lazily-over-views.cp	wrong-reject	check: program:7:1: E0606: `Gen<Int>` does not implement `Show`
-std-seq/min-k-max-k-match-a-sort.cp	wrong-reject	check: std.seq:2795:13: E0606: `K` does not implement `Ord`
+std-seq/min-k-max-k-match-a-sort.cp	wrong-reject	check: std.seq:2815:13: E0606: `K` does not implement `Ord`
 std-seq/min-k-past-len.cp	wrong-reject	check: std.seq:2795:13: E0606: `K` does not implement `Ord`
 std-seq/min-max-by-tuple-field-shorthand.cp	wrong-reject	check: program:4:18: E0203: `Tuple2<Int, Int>` has no member `0`
 std-seq/minimal-never-ok-is-none.cp	wrong-reject	check: program:3:101: E0806: nothing here says what `None` is an optional of; write the type
 std-seq/nearest-smaller-same-and-perm-bodies.cp	wrong-reject	check: program:7:1: E0606: `?T3` does not implement `Show`
 std-seq/next-smaller-by-desc-domain-values.cp	wrong-reject	check: program:8:1: E0606: `?I` does not implement `Show`
 std-seq/online-lis-mono-stack-rollback.cp	wrong-reject	check: program:31:52: E0203: `(u: Int, v: Int)` has no member `swap`
+std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	wrong-reject	check: program:8:28: E0302: expected `List<Int>`, found `Array<0..=1, Int>`
 std-seq/perm-rank-partition-and-inverse.cp	wrong-reject	check: program:16:1: E0606: `?T3` does not implement `Show`
 std-seq/permutations-lcs-radix-outermost.cp	wrong-reject	check: std.seq:3011:19: E0606: `T` does not implement `Clone`
 std-seq/pop-merge-partition-majority-bodies.cp	wrong-reject	check: std.seq:2983:23: E0606: `T` does not implement `Ord`
@@ -801,10 +803,10 @@ std-timetree/add-range-steps.cp	wrong-output	wanted "7\nQuery 0\nApply 0\nQuery 
 std-timetree/timetree-walk-1.cp	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Eq`
 std-timetree/timetree-walk-matches-steps.cp	wrong-reject	check: program:10:25: E0606: `TimeStep` does not implement `Eq`
 std-tree/arcs-keep-edge-fields.cp	wrong-output	wanted "YES 5 7 1 5 2 7", got "YES 5 7 1 5 2 7 \n"
-std-tree/euler-tour-trees-match-a-brute-forest.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
+std-tree/euler-tour-trees-match-a-brute-forest.cp	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214402)), [Dom(program.V#0), Int], []))], [])
 std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	wrong-reject	check: program:6:21: E0203: `V` has no member `idx`
 std-tree/lift-of-takes-its-domain-from-the-lambda.cp	wrong-reject	check: program:6:31: E0203: `V` has no member `idx`
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	wrong-reject	link: E9999: Raw IR: lazy_link_cut_matches_a_brute_forest: LazyLinkCut.new's param 2 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.lazy_link_cut_matches_a_brute_forest@0.0#0), Int], []))], [])
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	wrong-reject	link: E9999: Raw IR: lazy_link_cut_matches_a_brute_forest: LazyLinkCut.new's param 2 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214402)), [Dom(program.lazy_link_cut_matches_a_brute_forest@0.0#0), Int], []))], [])
 std-tree/linkcut-make-root-isolated.cp	wrong-reject	link: E9999: Raw IR: top level: LinkCut.new's param 1 given a Struct(StructId(ItemNo(39845888)), [Lent(Struct(StructId(ItemNo(26214401)), [Dom(program.V#0), Int], []))], [])
 std-tree/path-fold-reverses-by-the-monoids-rev.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-tree/path-fold-without-rev-stops-naming-the-fix.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
