@@ -674,7 +674,7 @@ impl Cx<'_> {
         }
         self.solve(false);
         let at = self.b.item.at(span);
-        self.demand_open(vec![(instances::Edge::Fn(f.decl, f.targs.clone()), at)]);
+        self.demand_open(vec![(instances::Edge(f.decl, f.targs.clone()), at)]);
         if fd.same_keys {
             self.same_keys(&args, span);
         }

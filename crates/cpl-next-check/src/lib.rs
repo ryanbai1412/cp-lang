@@ -1537,10 +1537,7 @@ impl<'a> Checker<'a> {
                 Some(id) => (id, false),
                 None => match cx.through_trait.pop() {
                     Some(id) => (id, true),
-                    None => match cx.instances(&main_out, &mut ctx_fns) {
-                        true => continue,
-                        false => break,
-                    },
+                    None => break,
                 },
             };
             let f = items.f(id);
