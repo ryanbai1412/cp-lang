@@ -428,6 +428,14 @@ pub struct DomInfo {
     pub shown: Shown,
 }
 
+/// The positions of a list made a `[D]T`: a literal's `0..n`, or the domain held for a list only
+/// the run knows the length of.
+#[derive(Clone, Debug)]
+enum ListDom {
+    Literal(usize),
+    Held(DomId),
+}
+
 /// What a message calls a domain.
 #[derive(Clone)]
 pub enum Shown {
@@ -733,9 +741,9 @@ struct Body {
     /// capture of the fn must be among them (R06.1.7).
     ahead: Vec<(LambdaId, String, Span, std::collections::BTreeSet<VarRef>)>,
     nested: Option<LambdaId>,
-    /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
-    /// its statement fixes it, `D` is the list's positions `0..n` (R04.4.30).
-    list_doms: Vec<(Ty, usize, Span)>,
+    /// Each list made a `[D]T` whose `D` nothing has fixed yet: unless its statement fixes it,
+    /// `D` is the list's positions (R04.4.30).
+    list_doms: Vec<(Ty, ListDom, Span)>,
     /// Each call whose type argument was still unknown when the body was zonked, by where the
     /// call is, its fn and the parameter: nothing fixed it, so the call is E0806 (R01.3.4).
     unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
@@ -874,7 +882,7 @@ struct Outer {
     defaulted: Vec<(StructId, Vec<Ty>)>,
     omitted: Vec<Ty>,
     obligations: Vec<(Ty, decls::TraitRef, cpl_next_ir::ids::SourceId, Origin)>,
-    list_doms: Vec<(Ty, usize, Span)>,
+    list_doms: Vec<(Ty, ListDom, Span)>,
 }
 
 impl Body {

@@ -723,7 +723,7 @@ impl<'a> Cx<'a> {
             sub.ty(&self.items.f(decl).params[0].ty)
         };
         let n = self.literal_len(&e);
-        let arg = self.coerce(e, &param);
+        let mut arg = self.coerce(e, &param);
         if !self.unify(&ty, want) {
             self.err(
                 span,
@@ -733,20 +733,29 @@ impl<'a> Cx<'a> {
                 ),
             );
         }
-        if let Some(n) = n {
-            let fd = self.items.f(decl);
-            let domain = self.rows.role_trait(Role::Positions);
-            for (i, t) in f.targs.iter().enumerate() {
-                let positions = fd
-                    .bounds
+        let fd = self.items.f(decl);
+        let domain = self.rows.role_trait(Role::Positions);
+        let open: Vec<Ty> = (f.targs.iter().enumerate())
+            .filter(|(i, t)| {
+                fd.bounds
                     .iter()
-                    .any(|(b, r)| *b == i && Some(r.tr) == domain);
-                if positions && matches!(self.shallow(t), Ty::Var(_)) {
-                    self.b.list_doms.push((t.clone(), n, span));
-                }
+                    .any(|(b, r)| b == i && Some(r.tr) == domain)
+                    && matches!(self.shallow(t), Ty::Var(_))
+            })
+            .map(|(_, t)| t.clone())
+            .collect();
+        let mut held = Vec::new();
+        let len = match n {
+            Some(n) => Some(ListDom::Literal(n)),
+            None if !open.is_empty() => self.held_list_dom(&mut arg, &mut held).map(ListDom::Held),
+            None => None,
+        };
+        if let Some(len) = &len {
+            for t in open {
+                self.b.list_doms.push((t, len.clone(), span));
             }
         }
-        TExpr {
+        let call = TExpr {
             kind: TK::Call {
                 f,
                 recv: None,
@@ -754,6 +763,14 @@ impl<'a> Cx<'a> {
             },
             ty,
             span,
+        };
+        match held.is_empty() {
+            true => call,
+            false => TExpr {
+                ty: call.ty.clone(),
+                kind: TK::Block(held, Some(Box::new(call))),
+                span,
+            },
         }
     }
     /// `have` and `want` are one container whose cells `want` narrows to a range of what `have`
