@@ -27,10 +27,7 @@ impl Cx<'_> {
     pub(super) fn elem(&mut self, s: TExpr, i: TExpr, span: Span) -> TExpr {
         let at = self.index_read();
         let rt = self.recv_ty(&s.ty);
-        let read = self.syms.get(&at).and_then(|sym| {
-            self.impls()
-                .impl_member_by(&rt, sym, |f| f.region.is_none())
-        });
+        let read = self.index_member(&rt, &at, Some(&i.ty), |f| f.region.is_none());
         let call = match (&rt, read) {
             (Ty::Param(p), _) => self.bound_call(*p, s, &at, vec![TArg::Value(i)], span),
             (_, Some(decls::Member::Method(m, ts, ss))) => {
@@ -319,13 +316,33 @@ impl Cx<'_> {
         })
         .unwrap_or_default()
     }
+    /// `rt`'s indexing fn `name` that `pick` takes. Two impls may give it at different keys,
+    /// as `Prefix` reads at a cut or at a position (R07.1.6): `key` picks the one it fits.
+    fn index_member(
+        &self,
+        rt: &Ty,
+        name: &str,
+        key: Option<&Ty>,
+        pick: impl Fn(&decls::FnDecl) -> bool,
+    ) -> Option<decls::Member> {
+        let sym = self.syms.get(name)?;
+        let mut choices = self.impls().impl_choices(rt, sym, None, pick);
+        if let (true, Some(k)) = (choices.len() > 1, key) {
+            choices.retain(|(_, m)| {
+                let decls::Member::Method(f, ts, _) = m else {
+                    return false;
+                };
+                let sub = Subst { tys: ts, sets: &[] };
+                (self.items.f(*f).params.first()).is_some_and(|p| self.fits(&sub.ty(&p.ty), k))
+            });
+        }
+        (choices.len() == 1)
+            .then(|| choices.pop().map(|(_, m)| m))
+            .flatten()
+    }
     /// The key and cell types of `rt`'s `Indexed` read.
     fn read_sig(&self, rt: &Ty) -> Option<(Ty, Ty)> {
-        match self
-            .syms
-            .get(&self.index_read())
-            .and_then(|sym| self.impls().impl_member_by(rt, sym, |f| f.region.is_none()))
-        {
+        match self.index_member(rt, &self.index_read(), None, |f| f.region.is_none()) {
             Some(decls::Member::Method(m, ts, _)) => {
                 let sub = Subst {
                     tys: &ts,
@@ -646,10 +663,8 @@ impl Cx<'_> {
             tys.extend(tr.args.iter().cloned());
             (Callee::Trait(tr, read.to_string()), m, tys, Vec::new())
         } else {
-            let Some(decls::Member::Method(m, ts, ss)) = self
-                .syms
-                .get(read)
-                .and_then(|sym| self.impls().impl_member_by(&rt, sym, lends))
+            let Some(decls::Member::Method(m, ts, ss)) =
+                self.index_member(&rt, read, Some(&i.ty), lends)
             else {
                 if !matches!(rt, Ty::Error) {
                     let shown = self.show(&rt);

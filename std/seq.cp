@@ -16,7 +16,7 @@
 use std.algebra.{Monoid, FromOp}
 use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
-use std.prefix.{Prefix}
+use std.prefix.{Prefix, FillPrefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
 use std.raw.{check_key, check_range}
 
@@ -1820,6 +1820,14 @@ impl<D: Ordered, T> IndexGet<Cut<D>, T> for Prefix<D, T>:
 
 impl<D: Ordered, T> IndexGet<D, T> for Prefix<D, T>:
     fn at(self, v: D) -> T = self.through(v)
+
+/// A table being filled reads as a built `Prefix` does: `f[c]` left of cut `c`, `f[v]` through
+/// `v` (R07.1.6).
+impl<D: Ordered, T: Add + Sub + Zero> IndexGet<Cut<D>, T> for FillPrefix<D, T>:
+    fn at(self, c: Cut<D>) -> T = self.prefix(c)
+
+impl<D: Ordered, T: Add + Sub + Zero> IndexGet<D, T> for FillPrefix<D, T>:
+    fn at(self, v: D) -> T = self.prefix(v.r)
 
 /// A sized sequence read in \(O(1)\) by walk position: `s.nth(k)` is the element `k` steps into
 /// the walk. Every `Indexed` is one, and so is the `.rev` of one, which is what `zip`'s later
