@@ -6527,6 +6527,32 @@ def raising_commit(root: Path, base: str, row: dict) -> bool:
     return bool(pid) and any(commit_patch_id(root, s) == pid for s in shas)
 
 
+def unsigned_raise_trailers(root: Path, base: str) -> list[str]:
+    """Each `Raise: <name> <old> -> <new>` trailer in `base..HEAD` with no signed `[[raise]]` row
+    for those numbers, or whose commit does not move `name` from `old` to `new` in
+    debt-ratchet.json: a trailer is a claim, the row and the baseline are the raise (review-25 (b):
+    7abcb6e5a's `Raise: next_wrong_outputs 14 -> 35` had neither)."""
+    out = []
+    rows = [*signoffs(root).get("raise", []), *carried(root, base)[0].get("raise", [])]
+    for at, name, rest in raises(root, base):
+        if at == "this commit":
+            continue
+        m = re.match(r"(\d+)\s*->\s*(\d+)", rest)
+        if not m:
+            out.append(f"{at}: `Raise: {name}` names no `<old> -> <new>`")
+            continue
+        old, new = int(m.group(1)), int(m.group(2))
+        if not any(r.get("counter") == name and (int(r.get("old", -1)), int(r.get("new", -1))) == (old, new)
+                   for r in rows):
+            out.append(f"{at}: `Raise: {name} {old} -> {new}` has no signed [[raise]] row in {SIGNOFFS}")
+        diff = _git(root, "show", "--format=", at, "--", "scripts/debt-ratchet.json")
+        if not (any(re.fullmatch(rf'-\s*"{re.escape(name)}": {old},?', l) for l in diff)
+                and any(re.fullmatch(rf'\+\s*"{re.escape(name)}": {new},?', l) for l in diff)):
+            out.append(f"{at}: `Raise: {name} {old} -> {new}` does not move {name} from {old} to {new} "
+                       f"in scripts/debt-ratchet.json")
+    return out
+
+
 def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: bool = False) -> str | None:
     """None when a `[[raise]]` row of `SIGNOFFS` raises `name` from `old` to `new` with its
     reason (`why`), for a commit in `base..HEAD` (`raising_commit`). The one check for main
@@ -7015,6 +7041,7 @@ def main(argv: list[str] | None = None) -> int:
             warnings + [f"main's --check finds {len(full)} errors here; 0 before the slice-1 switch"]
     if not lane:
         errors += bumps + hand_lowered(args.root, baseline, actual, ref)
+    errors += unsigned_raise_trailers(args.root, (_git(args.root, "merge-base", ref, "HEAD") or [ref])[0])
 
     # Name the last commits to touch a grown file, so its owner is pinged
     # rather than whoever pushes next.

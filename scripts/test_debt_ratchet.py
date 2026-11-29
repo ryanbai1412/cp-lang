@@ -452,6 +452,27 @@ class DebtRatchetTest(unittest.TestCase):
             os.utime(run, (0, 0))
             self.assertEqual(dr.next_wrong_accepts(root), ["a.cp"])
 
+    def test_a_raise_trailer_needs_its_signed_row_and_baseline_move(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=dr._git_env(), capture_output=True)
+            git("init", "-q")
+            (root / "scripts").mkdir()
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 14,\n  "next_y": 1\n}\n')
+            git("add", "-A"); git("commit", "-qm", "base"); git("branch", "base")
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 35,\n  "next_y": 1\n}\n')
+            git("commit", "-qam", "factory: lists", "-m", "Raise: next_x 14 -> 35: a run\nRaise: next_y 1 -> 2: a run")
+            got = dr.unsigned_raise_trailers(root, "base")
+            self.assertEqual(len(got), 3)
+            self.assertTrue(any("next_x 14 -> 35` has no signed" in g for g in got))
+            self.assertTrue(any("next_y 1 -> 2` does not move" in g for g in got))
+            (root / "plan").mkdir()
+            (root / dr.SIGNOFFS).write_text('[[raise]]\ncounter = "next_x"\nold = 14\nnew = 35\nwhy = "w"\n')
+            git("add", "-A"); git("commit", "-qm", "plan: sign")
+            got = dr.unsigned_raise_trailers(root, "base")
+            self.assertFalse(any("next_x" in g for g in got))
+
     def test_a_repeated_or_unsorted_list_row_is_a_hard_zero(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
