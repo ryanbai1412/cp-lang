@@ -81,7 +81,7 @@ fn prepare_std(
         reversed,
     };
     let all = vec![true; mods.len()];
-    let (mut std, _) = layer(None, Some(&std), mods, &all, &[], &HashMap::new());
+    let (mut std, _) = layer(None, Some(&std), mods, &all, &[], &HashMap::new(), false);
     let d = std::mem::take(&mut std.d);
     std.d = Decls {
         fns: d.fns.by_place().frozen(),
@@ -110,7 +110,7 @@ pub fn collect(
     let after_std: Vec<bool> = (0..mods.len())
         .map(|mi| mi >= std.d.module_names.len())
         .collect();
-    let (layer, main) = layer(Some(std), None, mods, &after_std, seen, prelude);
+    let (layer, main) = layer(Some(std), None, mods, &after_std, seen, prelude, true);
     let mut d = layer.d;
     d.statements = main;
     d
@@ -124,7 +124,8 @@ struct StdStart<'a> {
 }
 
 /// A layer of declarations: a program's over std's prepared `base`, or `std`'s own. It builds
-/// the modules `building` marks; the others' declarations are the base's.
+/// the modules `building` marks; the others' declarations are the base's. `is_program` says the last
+/// module is a program's: a std layer over a std base sets it false.
 fn layer(
     base: Option<&Prepared>,
     std: Option<&StdStart>,
@@ -132,6 +133,7 @@ fn layer(
     building: &[bool],
     seen: &[bool],
     prelude: &HashMap<String, String>,
+    is_program: bool,
 ) -> (Prepared, Vec<ItemId>) {
     let reversed = std.is_some_and(|s| s.reversed);
     let built: Vec<crate::modules::Module> = (mods.iter().zip(building))
@@ -164,9 +166,9 @@ fn layer(
     d.impls_ranked = None;
     let (fns_from, impls_from, aliases_from) = (d.fns.len(), d.impls.len(), d.aliases.len());
     let n = mods.len();
-    d.program = ModId(match base {
-        Some(_) => n - 1,
-        None => usize::MAX,
+    d.program = ModId(match is_program {
+        true => n - 1,
+        false => usize::MAX,
     });
     d.module_names = mods.iter().map(|m| m.name.clone()).collect();
     // Each module's keys are numbered under its place, so its ids are the same whatever the
@@ -203,9 +205,9 @@ fn layer(
     let within = d.within.clone();
     let in_program: Vec<bool> = (0..n).map(|i| d.of_program(ModId(i))).collect();
     d.module_errors.resize(n, Vec::new());
-    d.seen = match base {
-        Some(_) => seen.to_vec(),
-        None => vec![true; n],
+    d.seen = match is_program {
+        true => seen.to_vec(),
+        false => vec![true; n],
     };
     if d.roles.recipe.is_some_and(|r| !d.seen(d.structs[r].module)) {
         d.roles.recipe = None;
@@ -238,7 +240,7 @@ fn layer(
             false => d.module_errors[m.0].extend(found),
         }
     }
-    if base.is_some() {
+    if is_program {
         let values = (read[n - 1].iter())
             .filter_map(|(item, f)| top_value_of(&mut d.syms, item, f))
             .collect();
@@ -664,7 +666,7 @@ fn layer(
     };
     remake_views(&mut d, &sc, building, core_too, false);
     // A product's record is a core struct, so the program's domains are placed once the views are.
-    if base.is_some() {
+    if is_program {
         for (id, f) in &read[n - 1] {
             let Form::Domain(dd) = f else {
                 continue;
@@ -905,7 +907,7 @@ fn layer(
         .filter(|(_, im)| !d.live(im))
         .map(|(k, _)| k)
         .collect();
-    if base.is_some() {
+    if is_program {
         for ks in (d.impls_by_trait.values_mut()).chain(d.impls_by_member.values_mut()) {
             ks.retain(|k| !dead.contains(k));
         }
