@@ -379,3 +379,21 @@ sha = "this commit, matched by its frozen-path patch id"
 why = "cpl-facade's Root and Job move to cpl-contract and are re-exported, so both facades' program queries take one Job; net -52 in cpl-facade (standing rule: a frozen cpl-facade type deleted and re-exported from cpl-contract)"
 signed_by = "coordinator"
 signed_at = "2026-11-28T14:54-08:00"
+
+[[raise]]
+counter = "catalogue_next_markers"
+old = 3
+new = 4
+patch_id = "d59e7802962443e705cb6d6ad0a88522e76aa9d0"
+why = "E0328 is next-only by ruling; old pipeline frozen"
+signed_by = "coordinator"
+signed_at = 2026-11-28T17:23:00-08:00
+
+[[raise]]
+counter = "facade_disagreements"
+old = 3155
+new = 3156
+patch_id = "d59e7802962443e705cb6d6ad0a88522e76aa9d0"
+why = "core-06/tool-roles-leave-item program(Test) now compared since Root::Test is built; existing E0501 decorator gap, owner C"
+signed_by = "coordinator"
+signed_at = 2026-11-28T17:51:00-08:00

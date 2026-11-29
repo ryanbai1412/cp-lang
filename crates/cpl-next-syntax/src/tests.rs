@@ -626,3 +626,14 @@ fn a_c_style_for_header_after_an_indented_body_leaves_its_increment_to_the_parse
         crate::lex("for i in 0..n:\n    print(i)\nfor (int j = 1; j <= n; ++j): print(j)\n");
     assert!(lexed.diagnostics.is_empty(), "{:?}", lexed.diagnostics);
 }
+
+#[test]
+fn a_test_runs_the_lines_that_declare() {
+    let src = "let a = 1\nvar b = 2\nconst C = 3\ndomain V = 0..a\nimpl Show for Int:\n    fn show(self) -> Str = \"\"\nprint(a)\nfn f():\n    pass\n";
+    let file = parse(src);
+    assert!(file.diagnostics.is_empty(), "{:?}", file.diagnostics);
+    let declares: Vec<bool> = (file.items().filter_map(ast::Item::cast))
+        .map(|i| i.declares())
+        .collect();
+    assert_eq!(declares, [true, true, true, true, true, false, false]);
+}

@@ -234,6 +234,7 @@ pub mod codes {
     /// A `@memo_table(word)` struct with no impl of `MemoTable`: nothing fills the table's `get`
     /// and `set` (R06.4.1).
     pub const MEMO_TABLE_WITHOUT_IMPL: Code = Code("E0327");
+    pub const BAD_TOOL_FN: Code = Code("E0328");
     /// `@get fn f(self, k: Int)`: a getter's parameters all need defaults (R02.6.6).
     pub const GETTER_NEEDS_DEFAULTS: Code = Code("E0317");
     /// A `match` arm after one that matches everything (R01.7.3).

@@ -77,6 +77,7 @@ run-time ends`: `Array<a range with run-time ends, Int>`.
 | E0325 | bad_stress | an `@stress` on anything but a type alias, or with anything but one bare kind of `perm`, `tree`, `simple`, `connected`, `dag` and `digraph` (decision 25.32) |
 | E0326 | range_end_var *(next)* | a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let` (R02.10.3) |
 | E0327 | memo_table_without_impl *(next)* | `@memo_table(slow)` on `Slow`, which has no impl of `MemoTable`; write `impl MemoTable<K, R> for Slow<K, R>:` holding its `get` and `set` (R06.4.1) |
+| E0328 | bad_tool_fn *(next)* | `@test fn t(x: Int)`: a `@test` fn takes no parameters and returns `()`, since `cpl test` calls it with none and keeps no result; the message names the decorator and the parameter or result (R06.4.17) |
 | E0401 | assign_to_let | `x` is a `let`, so it can't be assigned |
 | E0402 | missing_mut_at_call | write `mut seen` at the call |
 | E0403 | mut_of_immutable | `a` is a `let`, so it can't be passed as `mut` |

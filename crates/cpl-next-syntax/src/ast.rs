@@ -518,6 +518,14 @@ impl Item {
         child(&self.0)
     }
 
+    /// A line a test runs: a `let`/`var`, `const`, `domain` or `impl` (R06.4.17).
+    pub fn declares(&self) -> bool {
+        matches!(
+            self.decl(),
+            Some(Decl::Const(_) | Decl::Domain(_) | Decl::Impl(_))
+        ) || matches!(self.stmt(), Some(Stmt::Let(_)))
+    }
+
     /// The name the item declares. An impl, an operator fn, a statement
     /// and a broken declaration have none; a `use` has its `as` name.
     pub fn name(&self) -> Option<SyntaxToken> {

@@ -57,7 +57,7 @@ fn a_std_edit_is_seen_with_no_rebuild() {
     std::fs::write(&probe, "pub fn probe() -> Int = 41\n").unwrap();
     let src = "use std.probe.{probe}\nprint(probe() + 1)\n";
     let snapshot = || (Snapshot::new(World::Closed).with_std_dir(&dir)).with_file("p.cp", src);
-    let run = |s: &Session| s.program("p.cp").map(|p| p.run("").output);
+    let run = |s: &Session| s.program("p.cp", &Entry::Program).map(|p| p.run("").output);
     let s1 = Session::open(snapshot());
     assert_eq!(run(&s1).ok().as_deref(), Some("42\n"));
     let before = parsed(&s1);

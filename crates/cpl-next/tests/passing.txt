@@ -969,6 +969,12 @@ core-06/shared-let-is-not-per-case-state.cp
 core-06/shared-state-above-multitest-carries-over.cp
 core-06/shared-var-carries-across-cases.cp
 core-06/sibling-closures-reassign-and-read-a-captured-var.cp
+core-06/test-method-is-no-test.cp
+core-06/test-reads-below-multitest-on-empty-input.cp
+core-06/test-runs-a-var-line.cp
+core-06/test-runs-on-empty-input.cp
+core-06/test-runs-the-declarations-first.cp
+core-06/test-sees-a-let-below-multitest.cp
 core-06/two-closures-share-var.cp
 core-06/unknown-arg-name.cp
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp
@@ -1613,6 +1619,9 @@ diagnostics/str-chain-method-names-free-chain.cp
 diagnostics/str-of-a-number-is-its-show.cp
 diagnostics/str-of-a-show-type-is-its-text.cp
 diagnostics/sum-of-str.cp
+diagnostics/test-fn-extends-a-type.cp
+diagnostics/test-fn-returns-nothing.cp
+diagnostics/test-fn-takes-no-parameters.cp
 diagnostics/tuple-has-no-struct-method.cp
 diagnostics/tuple-is-not-a-struct.cp
 diagnostics/tuple-unknown-member.cp

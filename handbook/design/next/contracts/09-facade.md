@@ -127,6 +127,11 @@ fn sample_values(unit) -> List<(SourceId, Shown)>   // inlay hints with live val
 fn refactor(kind: Extract | Inline, range) -> Edit  // needs captures and modes
 ```
 
+- **`Job` today** is `cpl_contract::Job { root: Root, cold_caches }`, one
+  type both facades take. cpl-next's `program(file, &Entry)` takes the
+  subset of `Root` it builds so far (`Program`, `Test`), each `Entry`
+  variant the `Root` of its name; the commit that builds the last root
+  replaces `Entry` with `Job` (coordinator, 2026-11-28).
 - **The facade is built first, over today's compiler** (migration
   stage 2), with these signatures. Tools move onto it once; the new
   pipeline then replaces what is behind each query.

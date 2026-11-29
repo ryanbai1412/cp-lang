@@ -15,7 +15,7 @@ fn alone(std: &Std, src: &str, roots: &Roots) -> (Db, FileId) {
 
 fn front(std: &Std, src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {
     let (db, root) = alone(std, src, roots);
-    crate::front(&db, std, &root, judge, checks)
+    crate::front(&db, std, &root, &Build::program(judge.cloned(), checks))
 }
 
 fn compile(
@@ -27,7 +27,13 @@ fn compile(
     checks: Checks,
 ) -> Result<Compiled, Vec<Diag>> {
     let (db, root) = alone(std, src, roots);
-    crate::compile(&db, std, &root, events, judge, checks)
+    crate::compile(
+        &db,
+        std,
+        &root,
+        events,
+        &Build::program(judge.cloned(), checks),
+    )
 }
 
 mod events;
@@ -87,7 +93,10 @@ fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
     let lent = "enum Q = Ask(s: Str) | Skip\nfn get(x: Q) -> Str:\n    match x:\n        Ask(s) => s\n        Skip => \"none\"\nprint(get(Q.Ask(\"ab\")))\n";
     let s =
         Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", lent));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     assert!(
         (diags.iter()).any(|d| matches!(
             d.kind,
@@ -963,10 +972,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             &d,
             &loaded,
             &values,
-            Build {
-                judge: None,
-                checks: Checks::CHECKED,
-            },
+            Build::program(None, Checks::CHECKED),
             None,
             prior,
             &d.statements,
@@ -1021,10 +1027,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &d,
             &loaded,
             &values,
-            Build {
-                judge: None,
-                checks: Checks::CHECKED,
-            },
+            Build::program(None, Checks::CHECKED),
             None,
             &check::Ids::default(),
             &d.statements,
@@ -1061,7 +1064,9 @@ fn a_session_answers_from_its_snapshot() {
     let (ok, bad) = (Session::open(ok), Session::open(bad));
     assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
     assert_eq!(
-        ok.program("program.cp").map(|p| p.run("").output).ok(),
+        ok.program("program.cp", &cpl_next_ir::build::Entry::Program)
+            .map(|p| p.run("").output)
+            .ok(),
         Some("3\n".into())
     );
     assert_eq!(bad.verdict("program.cp"), Verdict::Rejected);
@@ -1259,7 +1264,9 @@ fn type_at_reads_the_typed_tree() {
     use crate::facade::{Session, Snapshot};
     let src = "fn twice(n: Int) -> Int:\n    n * 2\n\nlet b = 3 < 4\nlet c = twice(3)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    assert!(s.program("program.cp").is_ok());
+    assert!(s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .is_ok());
     let at = |text: &str| {
         s.type_at("program.cp", src.find(text).unwrap() as u32)
             .map(|t| t.text())
@@ -1329,7 +1336,10 @@ fn assigning_a_let_offers_var() {
     use crate::facade::{Session, Snapshot};
     let src = "let total = 1\nfn bump() -> Int:\n    total = 2\n    total\nprint(bump())\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::ASSIGN_TO_LET))
         .expect("E0405");
@@ -1347,7 +1357,10 @@ fn a_question_in_a_condition_offers_none_as_false() {
     use crate::facade::{Session, Snapshot};
     let src = "fn first(xs: List<Int>) -> ?Bool:\n    if xs.first()? > 0:\n        return true\n    false\nprint(first([1]))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::QUESTION_IN_CONDITION))
         .unwrap_or_else(|| panic!("{diags:?}"));
@@ -1364,7 +1377,10 @@ fn an_unknown_std_name_offers_its_use_line() {
     use crate::facade::{Session, Snapshot};
     let src = "// mo\nprint(mo_order(3))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(
             |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::UNRESOLVED_NAME),
@@ -1382,7 +1398,10 @@ fn an_unknown_name_offers_the_closest_in_scope() {
     use crate::facade::{Session, Snapshot};
     let src = "let total = 1\nprint(totl)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(
             |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::UNRESOLVED_NAME),
@@ -1453,7 +1472,10 @@ fn a_lends_without_its_arrow_offers_to_insert_it() {
     use crate::facade::{Session, Snapshot};
     let src = "domain V = 1..=4\nvar a: [V]Int = 0\nfn get(xs: [V]Int, l: V) lends Int = xs[l]\nprint(get(a, 1))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::REMOVED_SYNTAX))
         .unwrap_or_else(|| panic!("{diags:?}"));
@@ -1687,7 +1709,7 @@ fn the_snapshot_says_which_checks_a_build_keeps() {
     let file = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
     let ran = |s: &Snapshot| {
         Session::open(s.clone())
-            .program("program.cp")
+            .program("program.cp", &cpl_next_ir::build::Entry::Program)
             .map(|p| p.run(""))
     };
     let release = ran(&file.with_checks(Checks::NONE)).expect("compiles");
@@ -1707,7 +1729,10 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
     use crate::facade::{Session, Snapshot};
     let src = "struct W<T>:\n    pub var buf: List<T>\n    pub var n: Int\n\nimpl<T> W<T>:\n    pub fn take(mut self) -> W<T>:\n        let out = W(buf, n)\n        buf = []\n        out\n\nvar q = W([1, 2], 2)\nprint(q.take().n)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(
             |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::USED_WHILE_LENT),

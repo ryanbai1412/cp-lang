@@ -862,6 +862,16 @@ pub const REGISTRY: &[CodeInfo] = &[
         input: "",
     },
     CodeInfo {
+        code: Code("E0328"),
+        title: "Tool fn of the wrong shape",
+        summary: "A `@test` fn takes a parameter or returns a value.",
+        explanation: "`cpl test` calls each `@test` fn with no arguments and keeps no result, so a `@test` fn takes no parameters and returns `()`; check what it computes with `assert` (R06.4.17).",
+        trigger: "@test\nfn t(x: Int):\n    assert x == 0\nprint(1)\n",
+        fix: "@test\nfn t():\n    assert 0 == 0\nprint(1)\n",
+        mode: "check",
+        input: "",
+    },
+    CodeInfo {
         code: Code("L0601"),
         title: "Right side changes the place it assigns",
         summary: "The right side of an assignment mutates storage that may be the place being written, as in `xs[0] = xs.pop()!`.",

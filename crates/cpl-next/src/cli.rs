@@ -1,6 +1,6 @@
 //! What `cpl-next` and the tests' `cpl-next-oracle` read from their arguments alike: the file,
 //! the judge, the std, the compile and what a run writes to stderr.
-use cpl_next::facade::{Program, Session, Snapshot, Verdict, World};
+use cpl_next::facade::{Entry, Program, Session, Snapshot, Verdict, World};
 use cpl_next::Form;
 use cpl_next_ir::build::Judge;
 use cpl_next_ir::run::{HostFailure, Limits, EXIT_REFUSED, EXIT_REJECTED};
@@ -80,7 +80,7 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
         snapshot = snapshot.with_bodies();
     }
     let session = Session::open(snapshot);
-    match session.program(path) {
+    match session.program(path, &Entry::Program) {
         Ok(c) => c,
         Err(ds) => {
             for d in ds.iter() {

@@ -800,6 +800,8 @@ pub struct Decls {
     /// Core's `@input` fns: a value they give is input, so a range slot it fills is the
     /// input's contract (R10.2.2).
     pub input_fns: Vec<FnId>,
+    /// The free `@test` fns, each a build `cpl test` runs, and where each one's name is (R06.4.17).
+    pub test_fns: Vec<(FnId, SourceId)>,
     /// The `@index` fns, in declaration order.
     pub index_fns: Vec<FnId>,
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
@@ -1636,6 +1638,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 | Decorator::Pattern
                 | Decorator::Input
                 | Decorator::Role
+                | Decorator::Test
                 | Decorator::Get
                 | Decorator::SameKeys
                 | Decorator::Index
@@ -1907,6 +1910,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         module: m,
     });
     let id = FnId(d.fns.len() - 1);
+    // A method marked `@test` is no test: `cpl test` runs free fns only.
+    if owner.is_none() && has(Decorator::Test) {
+        d.test_fns.push((id, d.fns[id.0].span.clone()));
+    }
     if !errors.is_empty() {
         d.item_errors.fns.insert(id, errors);
     }

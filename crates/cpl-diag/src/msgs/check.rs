@@ -2,6 +2,10 @@
 //! about a checked program.
 
 super::msgs! {
+    /// R06.4.17: the tool calls the fn with no arguments and keeps no result.
+    BAD_TOOL_FN_TAKES = BAD_TOOL_FN, "`@{}` fn `{}` takes the parameter `{}`, but `cpl {}` calls it with no arguments and keeps no result";
+    BAD_TOOL_FN_RETURNS = BAD_TOOL_FN, "`@{}` fn `{}` returns `{}`, but `cpl {}` calls it with no arguments and keeps no result";
+    BAD_TOOL_FN_HELP = BAD_TOOL_FN, "a `@{}` fn takes no parameters and returns `()`; check what it computes with `assert` (R06.4.17)";
     A_SECOND_DIRECTIVE = UNEXPECTED_TOKEN, "a second `@!{}`";
     WITH_NOT_FIRST = WITH_NOT_FIRST, "a bare `with` line comes first in its block; indent what it covers under `with ...:`";
     /// Decision 469: those default bodies were written for the trait's own default.

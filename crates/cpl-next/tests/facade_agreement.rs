@@ -12,7 +12,7 @@ mod shard;
 
 use cpl_conform::conformance::{discover, parse_header, Expect};
 use cpl_diag::{LineIndex, Severity};
-use cpl_next::facade::{Layer, Session, Snapshot, World};
+use cpl_next::facade::{Entry, Layer, Session, Snapshot, World};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -25,6 +25,9 @@ const QUERIES: [(&str, Layer); 2] = [
     ("diagnostics(Typed)", Layer::Typed),
     ("diagnostics(Program)", Layer::Program),
 ];
+/// Each `@test` fn of the case built as a test (R06.4.17) and run on empty input: the errors
+/// that stop the build, or how the run ended and what it printed, a line 0 per test.
+const TESTS: &str = "program(Test)";
 
 /// A query's errors as (code, line from 1); `Err` when the facade panicked.
 type Answer = Result<BTreeSet<(String, u32)>, ()>;
@@ -66,6 +69,16 @@ fn errors(text: &str, said: Vec<cpl_diag::Diagnostic>) -> BTreeSet<(String, u32)
         .collect()
 }
 
+/// How test `t`'s run ended and what it printed, as a line-0 answer.
+fn ran(t: &str, run: Option<(bool, String)>) -> (String, u32) {
+    let said = match run {
+        Some((true, out)) => format!("ok {out:?}"),
+        Some((false, out)) => format!("trap {out:?}"),
+        None => "still running".into(),
+    };
+    (format!("{t}: {said}"), 0)
+}
+
 fn caught(f: impl FnOnce() -> BTreeSet<(String, u32)>) -> Answer {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).map_err(|_| ())
 }
@@ -81,17 +94,20 @@ fn expected(text: &str) -> Option<BTreeSet<(String, u32)>> {
 }
 
 /// Whether `a` is what the case asks of the query; `None` when the case does not decide it
-/// (a typed-layer answer without an error the whole program reports).
-fn on_spec(layer: Layer, a: &Answer, e: &Option<BTreeSet<(String, u32)>>) -> Option<bool> {
+/// (a typed-layer answer without an error the whole program reports). A test's run is on spec
+/// however it ends; its build is as the case's program's is.
+fn on_spec(layer: Option<Layer>, a: &Answer, e: &Option<BTreeSet<(String, u32)>>) -> Option<bool> {
     let (Ok(a), Some(e)) = (a, e) else {
         return a.as_ref().err().map(|_| false);
     };
-    if e.is_empty() {
+    if layer.is_none() && e.is_empty() {
+        Some(a.iter().all(|(_, line)| *line == 0))
+    } else if e.is_empty() {
         Some(a.is_empty())
     } else if e.is_subset(a) {
         Some(true)
     } else {
-        (layer != Layer::Typed).then_some(false)
+        (layer != Some(Layer::Typed)).then_some(false)
     }
 }
 
@@ -99,9 +115,12 @@ fn shown(a: &Answer) -> String {
     match a {
         Err(()) => "panic".into(),
         Ok(a) if a.is_empty() => "-".into(),
-        Ok(a) => (a.iter().map(|(c, l)| format!("{c}@{l}")))
-            .collect::<Vec<_>>()
-            .join(" "),
+        Ok(a) => (a.iter().map(|(c, l)| match l {
+            0 => c.clone(),
+            l => format!("{c}@{l}"),
+        }))
+        .collect::<Vec<_>>()
+        .join(" "),
     }
 }
 
@@ -113,11 +132,12 @@ fn rows(
 ) -> Vec<String> {
     let want = expected(&case.text);
     let mut out = Vec::new();
-    for (((q, layer), old), new) in QUERIES.iter().zip(olds).zip(news) {
+    let queries = (QUERIES.iter().map(|(q, l)| (*q, Some(*l)))).chain([(TESTS, None)]);
+    for (((q, layer), old), new) in queries.zip(olds).zip(news) {
         if old == new {
             continue;
         }
-        let (o, n) = (on_spec(*layer, old, &want), on_spec(*layer, new, &want));
+        let (o, n) = (on_spec(layer, old, &want), on_spec(layer, new, &want));
         let (owner, why) = if n == Some(true) && o != Some(true) {
             ("old", "old wrong")
         } else {
@@ -165,14 +185,44 @@ fn worker(
         };
         let _ = tx.send(Said::Started(i, Side::Old));
         old.set_file(&case.path, &case.text);
-        let olds =
-            QUERIES.map(|(_, l)| caught(|| errors(&case.text, old.diagnostics(&case.path, l))));
+        let mut olds: Vec<Answer> = (QUERIES.iter())
+            .map(|(_, l)| caught(|| errors(&case.text, old.diagnostics(&case.path, *l))))
+            .collect();
+        let tests = (old.roles(&case.path)).map_or_else(Vec::new, |r| r.tests());
+        olds.push(caught(|| {
+            (tests.iter())
+                .flat_map(|t| {
+                    let job = cpl_facade::Job::of(cpl_facade::Root::Test(t.clone()));
+                    match old.program(&case.path, &job) {
+                        Err(ds) => errors(&case.text, ds),
+                        Ok(p) => BTreeSet::from([ran(
+                            t,
+                            cpl_facade::run_for(&p, &[], LIMIT).map(|(out, end)| {
+                                (end.is_ok(), String::from_utf8_lossy(&out).into_owned())
+                            }),
+                        )]),
+                    }
+                })
+                .collect()
+        }));
         old.remove_file(&case.path);
         let _ = tx.send(Said::Started(i, Side::New));
-        let news =
-            QUERIES.map(|(_, l)| caught(|| errors(&case.text, new.diagnostics(&case.path, l))));
+        let mut news: Vec<Answer> = (QUERIES.iter())
+            .map(|(_, l)| caught(|| errors(&case.text, new.diagnostics(&case.path, *l))))
+            .collect();
+        news.push(caught(|| {
+            (tests.iter())
+                .flat_map(|t| match new.program(&case.path, &Entry::Test(t.clone())) {
+                    Err(ds) => errors(&case.text, ds.iter().map(|d| d.diagnostic()).collect()),
+                    Ok(p) => {
+                        let o = p.run("");
+                        BTreeSet::from([ran(t, Some((o.trap.is_none(), o.output)))])
+                    }
+                })
+                .collect()
+        }));
         let stages = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            match new.program(&case.path) {
+            match new.program(&case.path, &Entry::Program) {
                 Err(all) => (all.iter())
                     .map(|d| (d.diagnostic().code.0.to_string(), lane(d.stage.name())))
                     .collect(),

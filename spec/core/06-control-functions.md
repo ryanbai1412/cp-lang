@@ -165,6 +165,14 @@ library or by this spec:
   E0503, naming `@alt(program)`, `@alt(f)` and `@check`. Under `@!multitest` a `@check` runs
   once per case, its `read()` over that case's input and its output
   over that case's printed lines. (R06.4.3)
+- A `@test` fn takes no parameters and returns `()`: `cpl test` calls it
+  with none and keeps no result, so a parameter or a result is E0328,
+  naming `@test` and the parameter or the result. A test runs on empty
+  input. It first runs the file's top-level `const`, `let`, `var`,
+  `domain` and `impl` lines, in order and once each, and no other line;
+  a `@!multitest` divider changes nothing here, so a `let` below it is
+  run and seen, and a `read()` there finds the input ended. Then it calls
+  the fn. (R06.4.17)
 - `@cache` on a struct field: compiler-safe interior mutability with an
   author promise of logical correctness (chapter 5 §10a). (R06.4.4)
 - `@trusted:` blocks and `@cpp` items: the unsafe tier (chapter 9).

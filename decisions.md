@@ -10068,3 +10068,18 @@ old case.
   GLUE's own state (the trace and stdin buffers, `cpl_sp`, the host stack it got), and (3) every
   `cpl_` name it defines is on the frozen `GLUE` list. `no_glue_line_computes_a_value` holds all
   three (coordinator, 15:18 11-28: "Your 3-part GLUE test replaces my wording").
+
+## 719. A `@test` fn takes nothing and returns nothing; a test runs the file's declarations first (tools, 2026-11-28)
+
+- **Call.** R06.4.17: a `@test` fn takes no parameters and returns `()`, else E0328
+  `bad_tool_fn`, a new code the later `@gen`, `@check` and `@interactor` shape rules share. A
+  test runs on empty input: the file's top-level `const`, `let`, `var`, `domain` and `impl`
+  lines once each, in order, ignoring a `@!multitest` divider, then the fn.
+- **Why.** `cpl test` calls the fn with no arguments and keeps no result, so a parameter or a
+  result can only be a mistake; none of the corpus's 871 `@test` fns has either. Which lines a
+  test runs is what cpl-ir's `main_for_test` does today, written down so cpl-next builds the
+  same program; changing it would be a separate language decision.
+- **Scope.** cpl-next only: the old checker is frozen and accepts both shapes silently (params
+  get default values, a result is dropped), so the facade agreement suite lists that as `old
+  wrong`. Coordinator, 16:09, 16:15 and 17:13 (E0328) PST 11-28.
+

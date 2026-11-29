@@ -17,7 +17,7 @@
 mod cli;
 
 use cli::{code, has, judge_given, judged, said, std_in_use};
-use cpl_next::facade::{Program, Session, Snapshot, World};
+use cpl_next::facade::{Entry, Program, Session, Snapshot, World};
 use cpl_next::Form;
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -114,7 +114,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                 snapshot = snapshot.traced();
             }
             let session = Session::open(snapshot);
-            match session.program(path) {
+            match session.program(path, &Entry::Program) {
                 Ok(c) => {
                     let budget = limit.saturating_sub(started.elapsed());
                     match &kept {

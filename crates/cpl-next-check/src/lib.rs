@@ -8,7 +8,7 @@ use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, SelfMode
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
-use cpl_next_ir::build::{Build, CheckName, Checks};
+use cpl_next_ir::build::{Build, CheckName, Checks, Entry};
 use cpl_next_ir::ids::ItemId;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::{ir, ops, ty};
@@ -22,6 +22,7 @@ mod assign;
 mod call;
 mod cases;
 mod domain;
+mod entry;
 mod expr;
 mod free;
 pub use free::{free_vars, group_free};
@@ -816,6 +817,8 @@ pub struct Checker<'a> {
     values: Vec<cpl_next_ir::ids::SourceId>,
     todo: Vec<FnId>,
     structs: Vec<StructId>,
+    /// A test build's fn name, and the `@test` fn of that name if the program has one.
+    test: Option<(String, Option<(FnId, cpl_next_ir::ids::SourceId)>)>,
 }
 
 /// The keyed views a check reads the declarations through.
@@ -849,7 +852,11 @@ impl<'a> Checker<'a> {
         domains: usize,
         top_ranges: usize,
     ) -> Self {
-        let Build { judge, checks } = build;
+        let Build {
+            judge,
+            checks,
+            entry,
+        } = build;
         let Views {
             items,
             names,
@@ -962,6 +969,10 @@ impl<'a> Checker<'a> {
             values: Vec::new(),
             todo: Vec::new(),
             structs: Vec::new(),
+            test: match entry {
+                Entry::Program => None,
+                Entry::Test(name) => Some((name, None)),
+            },
         }
     }
 
@@ -993,6 +1004,22 @@ impl<'a> Checker<'a> {
             counted: false,
             shown: Shown::Name,
         };
+    }
+
+    /// `@test` fn `id`, named at `at`: E0328 on it when it takes or returns something, and the
+    /// fn a test build of its name calls (R06.4.17).
+    pub fn test_fn(&mut self, id: FnId, at: cpl_next_ir::ids::SourceId) {
+        let cx = &mut self.cx;
+        let items = cx.items;
+        let f = items.f(id);
+        let wrong = entry::misshapen(f, &at, |t| cx.show(t));
+        cx.errors.extend(wrong);
+        if let Some((name, found @ None)) = &mut self.test {
+            let named = (cx.syms.get(name)).and_then(|s| cx.names.fn_named(cx.program, s));
+            if f.module == cx.program && named == Some(id) {
+                *found = Some((id, at));
+            }
+        }
     }
 
     /// An item decls found misdeclared at `at`, reported with the check's errors.
@@ -1072,6 +1099,7 @@ impl<'a> Checker<'a> {
             values,
             todo,
             structs,
+            test,
         } = self;
         let items = cx.items;
         let mut main_out = Vec::new();
@@ -1108,7 +1136,8 @@ impl<'a> Checker<'a> {
             let span = cx.at(s);
             // `@!multitest`: the count is read once and everything below runs once per case.
             let counted = s.directive().filter(multitest);
-            if let (None, Some(m)) = (&cases, &counted) {
+            // A test ignores the divider: what is below it runs once, with the rest (R06.4.17).
+            if let (None, Some(m), None) = (&cases, &counted, &test) {
                 case_doms = cx.b.block_doms.len();
                 main_out.push(TStmt::Item(off.clone()));
                 let reads = case_count(m).unwrap_or_else(|| {
@@ -1135,6 +1164,10 @@ impl<'a> Checker<'a> {
             }
             // A hoisted item ran above; `@!multitest` on it still divides the file here.
             if hoisted.is_some() {
+                continue;
+            }
+            // A test runs the file's declarations and no other line (R06.4.17).
+            if test.is_some() && !s.declares() {
                 continue;
             }
             let into = match &mut cases {
@@ -1198,6 +1231,22 @@ impl<'a> Checker<'a> {
             let span = cx.at(&e);
             let name = const_name(&item, &e).unwrap_or_else(|| HELD.to_string());
             cx.let_name(&name, &e, span, &mut main_out);
+        }
+        match &test {
+            None => {}
+            // A test fn that takes parameters or a `self` is E0328 on the fn; there is no call to make.
+            Some((_, Some((id, _))))
+                if !items.f(*id).params.is_empty() || items.f(*id).self_ty.is_some() => {}
+            // The call is checked as any call of the fn is, sited at the fn (R06.4.17).
+            Some((_, Some((id, at)))) => {
+                let outer = std::mem::replace(&mut cx.b.item, at.item.clone());
+                main_out.push(TStmt::Item(at.item.clone()));
+                let f = cx.fnref(*id, Vec::new(), Vec::new());
+                let call = cx.call_fn(f, None, &[], at.span, None);
+                main_out.push(TStmt::Expr(call));
+                cx.b.item = outer;
+            }
+            Some((name, None)) => cx.errors.push(entry::no_test(name)),
         }
         cx.solve(true);
         if let Some((count, body)) = cases {

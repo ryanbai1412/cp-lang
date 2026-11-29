@@ -24,6 +24,7 @@ fn db_with(text: &str) -> (Db, BuildKey) {
         bodies: false,
         judge: None,
         checks: Checks::CHECKED,
+        entry: cpl_next_ir::build::Entry::Program,
     };
     (db, job)
 }

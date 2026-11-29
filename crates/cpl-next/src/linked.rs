@@ -9,7 +9,7 @@ use cpl_contract::FileId;
 use cpl_next_db::db::{Db, DbError, Input, Query};
 use cpl_next_db::items::Source;
 use cpl_next_decls::modules;
-use cpl_next_ir::build::{Checks, Judge};
+use cpl_next_ir::build::{Build, Checks, Entry, Judge};
 use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.
@@ -22,6 +22,8 @@ pub struct BuildKey {
     pub bodies: bool,
     pub judge: Option<Judge>,
     pub checks: Checks,
+    /// Where the run starts, so a test's build and the program's never share a link.
+    pub entry: Entry,
 }
 
 /// A value the snapshot shares, the same only as the same allocation.
@@ -101,8 +103,11 @@ impl Query for Linked {
             &std.0,
             &job.root,
             job.events,
-            job.judge.as_ref(),
-            job.checks,
+            &Build {
+                judge: job.judge.clone(),
+                checks: job.checks,
+                entry: job.entry.clone(),
+            },
         );
         Ok(Built(
             (built.map(|mut c| {

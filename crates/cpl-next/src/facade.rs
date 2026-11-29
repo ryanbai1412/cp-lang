@@ -6,12 +6,12 @@ pub use cpl_contract::{Definition, FileId, Layer, Text, World};
 use cpl_contract::{Hover, Typed};
 use cpl_diag::Diagnostic;
 use cpl_next_decls::modules;
-use cpl_next_ir::build::Judge;
+use cpl_next_ir::build::{Build, Judge};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-pub use cpl_next_ir::build::Checks;
+pub use cpl_next_ir::build::{Checks, Entry};
 
 use crate::linked::{BuildKey, Built, Linked, StdLib};
 use crate::{
@@ -326,7 +326,7 @@ impl Session {
     }
 
     /// `file` as a program, or every diagnostic that stops it, in layer order.
-    pub fn program(&self, file: &str) -> Result<Arc<Program>, Arc<[Diag]>> {
+    pub fn program(&self, file: &str, entry: &Entry) -> Result<Arc<Program>, Arc<[Diag]>> {
         let Some((id, _, _)) = self.file(file) else {
             return Err(Arc::from(Vec::new()));
         };
@@ -337,6 +337,7 @@ impl Session {
             bodies: h.bodies,
             judge: h.judge.clone(),
             checks: h.checks,
+            entry: entry.clone(),
         };
         match self.work(id).and_then(|w| w.db.get::<Linked>(&job)) {
             Ok(Built(built)) => built,
@@ -348,7 +349,7 @@ impl Session {
     /// fns the program instantiates, by name, and each later stage's in instance order, which
     /// is what a call names.
     pub fn ir(&self, file: &str, stage: IrStage) -> Result<String, Arc<[Diag]>> {
-        let program = || self.program(file);
+        let program = || self.program(file, &Entry::Program);
         Ok(match stage {
             IrStage::Raw => {
                 let p = program()?;
@@ -376,7 +377,8 @@ impl Session {
                 };
                 let h = &self.snapshot.0;
                 let std = w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
-                let mut f = crate::front(&w.db, &std, id, h.judge.as_ref(), h.checks);
+                let mut f =
+                    crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks));
                 match crate::back(&mut f, false) {
                     Some((prog, _, binds)) => {
                         let globals: Vec<String> =
@@ -394,7 +396,7 @@ impl Session {
     /// Every diagnostic of `file`, up to `upto`. `Built` says what `Program` does: every file
     /// is built here as the program it roots, a library module too.
     pub fn diagnostics(&self, file: impl AsRef<str>, upto: Layer) -> Vec<Diagnostic> {
-        let Err(all) = self.program(file.as_ref()) else {
+        let Err(all) = self.program(file.as_ref(), &Entry::Program) else {
             return Vec::new();
         };
         let whole = |d: &&Diag| matches!(d.stage, Stage::Own | Stage::Link);
@@ -438,10 +440,9 @@ impl Session {
         let mut w = self.work(id).ok()?;
         let h = &self.snapshot.0;
         let std = w.std(h).ok()?;
-        Some(
-            f.front
-                .get_or_init(|| crate::front(&w.db, &std, id, h.judge.as_ref(), h.checks)),
-        )
+        Some(f.front.get_or_init(|| {
+            crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks))
+        }))
     }
 
     /// The item the name at byte `at` of `file` names, if it names one.
@@ -558,7 +559,7 @@ impl Session {
     }
 
     pub fn verdict(&self, file: &str) -> Verdict {
-        let Err(ds) = self.program(file) else {
+        let Err(ds) = self.program(file, &Entry::Program) else {
             return Verdict::Accepted;
         };
         let syntax = |d: &Diag| d.stage == Stage::Syntax && !d.is_refusal();

@@ -774,8 +774,9 @@ core-06/overloads-by-label-set-labels-fitting-none-are-an-error.cp	diagnostics(T
 core-06/overloads-by-label-set-pick-the-fitting-fn.cp	diagnostics(Program)	-	E0303@10 E0501@1	J	next wrong
 core-06/overloads-by-label-set-pick-the-fitting-fn.cp	diagnostics(Typed)	-	E0303@10 E0501@1	J	next wrong
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	diagnostics(Typed)	E0603@5	-	J	next wrong
-core-06/tool-roles-leave-item.cp	diagnostics(Program)	-	E0501@3 E0501@5	C	next wrong
-core-06/tool-roles-leave-item.cp	diagnostics(Typed)	-	E0501@3 E0501@5	C	next wrong
+core-06/tool-roles-leave-item.cp	diagnostics(Program)	-	E0501@3	C	next wrong
+core-06/tool-roles-leave-item.cp	diagnostics(Typed)	-	E0501@3	C	next wrong
+core-06/tool-roles-leave-item.cp	program(Test)	t: ok ""	E0501@3	C	next wrong
 core-06/unknown-arg-name.cp	diagnostics(Program)	E0310@4	E0303@4 E0310@4	J	undecided
 core-06/unknown-arg-name.cp	diagnostics(Typed)	E0310@4	E0303@4 E0310@4	J	undecided
 core-06/var-lambda-no-recursion.cp	diagnostics(Program)	E0406@3	E0201@3	J	next wrong
@@ -1246,6 +1247,15 @@ diagnostics/str-of-a-number-is-its-show.cp	diagnostics(Typed)	-	E0302@6	old	old 
 diagnostics/str-of-a-show-type-is-its-text.cp	diagnostics(Program)	-	E0302@9	old	old wrong
 diagnostics/str-of-a-show-type-is-its-text.cp	diagnostics(Typed)	-	E0302@9	old	old wrong
 diagnostics/sum-of-str.cp	diagnostics(Typed)	-	E0606@4	old	old wrong
+diagnostics/test-fn-extends-a-type.cp	diagnostics(Program)	-	E0328@6	old	old wrong
+diagnostics/test-fn-extends-a-type.cp	diagnostics(Typed)	-	E0328@6	old	old wrong
+diagnostics/test-fn-extends-a-type.cp	program(Test)	t: ok ""	E0328@6	old	old wrong
+diagnostics/test-fn-returns-nothing.cp	diagnostics(Program)	-	E0328@6	old	old wrong
+diagnostics/test-fn-returns-nothing.cp	diagnostics(Typed)	-	E0328@6	old	old wrong
+diagnostics/test-fn-returns-nothing.cp	program(Test)	t: ok ""	E0328@6	old	old wrong
+diagnostics/test-fn-takes-no-parameters.cp	diagnostics(Program)	-	E0328@6	old	old wrong
+diagnostics/test-fn-takes-no-parameters.cp	diagnostics(Typed)	-	E0328@6	old	old wrong
+diagnostics/test-fn-takes-no-parameters.cp	program(Test)	t: ok ""	E0328@6	old	old wrong
 lib-ops-ranges/bare-op-tuple.cp	diagnostics(Program)	E0703@3	E0302@4 E0606@4 E0703@3	J	undecided
 lib-ops-ranges/bare-op-tuple.cp	diagnostics(Typed)	E0703@3	E0302@4 E0606@4 E0703@3	J	undecided
 lib-ops-ranges/fenwick-no-act.cp	diagnostics(Program)	E0705@3	E0302@3 E0303@3 E0310@3 E0806@3	J	next wrong

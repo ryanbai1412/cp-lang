@@ -363,6 +363,9 @@ pub(crate) fn checker<'a>(
     for (at, code, msg) in &d.misdeclared {
         c.misdeclared(at.clone(), *code, msg.clone());
     }
+    for (id, at) in &d.test_fns {
+        c.test_fn(*id, at.clone());
+    }
     for id in top {
         c.top(id.clone());
     }
@@ -443,7 +446,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
 }
 
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
-fn front(db: &Db, std: &Std, root: &FileId, judge: Option<&Judge>, checks: Checks) -> Front {
+fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Front {
     let loaded = modules::load(db, std, root);
     // What the parser could not read is checked as error nodes; a later layer says nothing
     // on what the parser rejected, and every other unit is checked as if it were alone.
@@ -459,10 +462,7 @@ fn front(db: &Db, std: &Std, root: &FileId, judge: Option<&Judge>, checks: Check
         &d,
         &loaded,
         &values,
-        Build {
-            judge: judge.cloned(),
-            checks,
-        },
+        build.clone(),
         None,
         &check::Ids::default(),
         &d.statements,
@@ -547,10 +547,7 @@ pub(crate) fn std_unchecked(
                 &d,
                 &loaded,
                 &values,
-                Build {
-                    judge: judge.cloned(),
-                    checks,
-                },
+                Build::program(judge.cloned(), checks),
                 at,
                 &check::Ids::default(),
                 &d.statements,
@@ -579,10 +576,9 @@ pub(crate) fn compile(
     std: &Std,
     root: &FileId,
     events: bool,
-    judge: Option<&Judge>,
-    checks: Checks,
+    build: &Build,
 ) -> Result<Compiled, Vec<Diag>> {
-    let mut f = front(db, std, root, judge, checks);
+    let mut f = front(db, std, root, build);
     let Some((mut prog, own, _)) = back(&mut f, events) else {
         return Err(f.diags);
     };
@@ -635,7 +631,7 @@ pub(crate) fn compile(
         canon,
         opt,
         proved,
-        limits: Limits::of(judge),
+        limits: Limits::of(build.judge.as_ref()),
     })
 }
 
@@ -927,7 +923,7 @@ pub(crate) fn units(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<Unit>, Vec<Diag>) {
-    let mut f = front(db, std, root, judge, checks);
+    let mut f = front(db, std, root, &Build::program(judge.cloned(), checks));
     if let Some((_, own, _)) = back(&mut f, false) {
         f.diags.extend(own);
         f.diags.sort_by_key(|d| d.stage);
