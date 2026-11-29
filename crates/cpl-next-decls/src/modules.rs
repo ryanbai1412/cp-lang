@@ -279,15 +279,60 @@ impl Query for StdDecls {
     type Value = Shared<crate::decls::Prepared>;
     const NAME: &'static str = "std_decls";
     fn compute(db: &Db, _: &()) -> Result<Shared<crate::decls::Prepared>, DbError> {
-        let (mods, reads) = std_reads(db)?;
+        let (mods, reads, records) = std_reads(db)?;
         Ok(Shared(Arc::new(match db.input::<StdKeysReversed>(&())? {
             Some(true) => crate::decls::prepare_renumbered(&mods),
-            _ => crate::decls::read::prepare_read(&mods, &reads),
+            _ => crate::decls::read::prepare_read(&mods, &reads, &records),
         })))
     }
 }
 
-type StdReads = (Vec<Module>, Vec<Arc<crate::decls::read::ModuleRead>>);
+/// `std_variadics(module)`: each fn of std's module `module` with a last `..xs` parameter,
+/// with its other labels (`records::variadic_fns`). It reads only signatures.
+pub struct StdVariadics;
+impl Query for StdVariadics {
+    type Key = String;
+    type Value = StdFixed;
+    const NAME: &'static str = "std_variadics";
+    fn compute(db: &Db, name: &String) -> Result<StdFixed, DbError> {
+        let StdModule(p) = db.get::<StdParsed>(name)?;
+        Ok(StdFixed(crate::records::variadic_fns(&p.module()).into()))
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct StdFixed(pub Arc<[(String, Vec<String>)]>);
+
+/// `std_records(module)`: the record shapes, `without` forms and rows std's module `module`
+/// writes, bodies too, so a body edit that writes none new gives an equal answer.
+pub struct StdRecords;
+impl Query for StdRecords {
+    type Key = String;
+    type Value = StdWritten;
+    const NAME: &'static str = "std_records";
+    fn compute(db: &Db, name: &String) -> Result<StdWritten, DbError> {
+        let names = db.get::<StdIndexed>(&())?.names;
+        let fns = (names.iter())
+            .map(|n| db.get::<StdVariadics>(n).map(|StdFixed(f)| f))
+            .collect::<Result<Vec<_>, _>>()?;
+        let variadics: Vec<_> = fns.iter().flat_map(|f| f.iter().cloned()).collect();
+        let StdModule(p) = db.get::<StdParsed>(name)?;
+        let m = p.module();
+        Ok(StdWritten(Arc::new(crate::records::written(
+            std::slice::from_ref(&m),
+            &variadics,
+        ))))
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct StdWritten(pub Arc<crate::records::Written>);
+
+type StdReads = (
+    Vec<Module>,
+    Vec<Arc<crate::decls::read::ModuleRead>>,
+    Vec<Arc<crate::records::Written>>,
+);
 
 /// Each std module of `db` and its `std_read`, in `StdModules` order.
 fn std_reads(db: &Db) -> Result<StdReads, DbError> {
@@ -298,7 +343,10 @@ fn std_reads(db: &Db) -> Result<StdReads, DbError> {
     let reads = (names.iter())
         .map(|n| db.get::<StdRead>(n).map(|StdForms(r)| r))
         .collect::<Result<_, _>>()?;
-    Ok((mods, reads))
+    let records = (names.iter())
+        .map(|n| db.get::<StdRecords>(n).map(|StdWritten(r)| r))
+        .collect::<Result<_, _>>()?;
+    Ok((mods, reads, records))
 }
 
 /// Whether `std_decls` counts std's ids from the other end (`prepare_renumbered`), so a test

@@ -12,7 +12,7 @@ use cpl_diag::Span;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::prim::Prim;
 use cpl_next_syntax::ast::{self as next, AstNode as _};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 
 /// The struct a record with these fields is: `(lo:, hi:)`.
 pub fn name<S: AsRef<str>>(fields: &[S]) -> String {
@@ -86,9 +86,14 @@ fn capitals(syms: &mut Syms, n: usize) -> Vec<Sym> {
 
 /// Each fn with a last `..xs` parameter, by name, with the labels of its other parameters: the
 /// arguments of a call by any other names are the record `xs` is (R06.1.5).
-pub fn variadics(mods: &[crate::modules::Module]) -> HashMap<String, Vec<String>> {
-    let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    for it in mods.iter().flat_map(|m| m.items.iter()) {
+pub fn variadics(mods: &[crate::modules::Module]) -> Vec<(String, Vec<String>)> {
+    mods.iter().flat_map(variadic_fns).collect()
+}
+
+/// [`variadics`] of one module, in source order.
+pub fn variadic_fns(m: &crate::modules::Module) -> Vec<(String, Vec<String>)> {
+    let mut out = Vec::new();
+    for it in m.items.iter() {
         let Some(next::Decl::Fn(f)) = it.item.decl() else {
             continue;
         };
@@ -100,7 +105,7 @@ pub fn variadics(mods: &[crate::modules::Module]) -> HashMap<String, Vec<String>
         if ps.last().is_some_and(|p| p.is_variadic()) {
             let labels = (ps.iter()).filter_map(|p| p.label().or_else(|| p.name()));
             let name = f.name().map_or(String::new(), |n| n.text().to_string());
-            (out.entry(name).or_default()).extend(labels.map(|t| t.text().to_string()));
+            out.push((name, labels.map(|t| t.text().to_string()).collect()));
         }
     }
     out
@@ -110,17 +115,14 @@ pub fn variadics(mods: &[crate::modules::Module]) -> HashMap<String, Vec<String>
 /// literal or the named arguments of a variadic call past its own labels (R06.1.5); each row
 /// bound; each `without` form, in a type or a value. One walk, as a walk builds every node it
 /// passes.
-#[derive(Default)]
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Written {
     pub shapes: BTreeSet<Vec<String>>,
     pub rows: BTreeSet<Vec<String>>,
     pub forms: BTreeSet<Form>,
 }
 
-pub fn written(
-    mods: &[crate::modules::Module],
-    variadics: &HashMap<String, Vec<String>>,
-) -> Written {
+pub fn written(mods: &[crate::modules::Module], variadics: &[(String, Vec<String>)]) -> Written {
     let mut w = Written::default();
     let items = mods.iter().flat_map(|m| m.items.iter());
     for n in items.flat_map(|it| it.item.syntax().descendants()) {
@@ -156,13 +158,18 @@ pub fn written(
             let Some(next::Expr::Name(n)) = c.callee() else {
                 continue;
             };
-            let Some(fixed) = n.ident().and_then(|n| variadics.get(n.text())) else {
+            let Some(callee) = n.ident() else {
                 continue;
             };
+            let of_callee = || (variadics.iter()).filter(|(f, _)| f == callee.text());
+            if of_callee().next().is_none() {
+                continue;
+            }
+            let fixed: Vec<&String> = of_callee().flat_map(|(_, l)| l).collect();
             let named: Vec<String> = (c.args().iter().flat_map(|a| a.args().collect::<Vec<_>>()))
                 .filter_map(|a| a.label())
                 .map(|l| l.text().to_string())
-                .filter(|l| !fixed.contains(l))
+                .filter(|l| !fixed.contains(&l))
                 .collect();
             if !named.is_empty() {
                 w.shapes.insert(named);

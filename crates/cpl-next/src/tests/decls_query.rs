@@ -107,6 +107,41 @@ fn a_std_body_edit_reads_one_module_to_an_equal_answer() {
     assert_eq!(db.computed()[modules::StdRead::NAME], texts.len() + 1);
 }
 
+/// A body edit that writes no new record reads only its module's `std_records` again, to an
+/// equal answer; one that writes a new record shape changes that module's answer alone.
+#[test]
+fn a_std_body_edit_writes_its_records_again_and_no_others() {
+    let (db, root) = held(BASE);
+    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let records = |db: &Db| -> Vec<modules::StdWritten> {
+        (texts.iter())
+            .map(|(n, _)| db.get::<modules::StdRecords>(n).unwrap())
+            .collect()
+    };
+    db.get::<Declared>(&root).unwrap();
+    let before = records(&db);
+    let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
+    let body = text.replacen("    var a = a0\n", "    var a = a0 + 0\n", 1);
+    db.set::<Source>(modules::std_file(name), body.into())
+        .unwrap();
+    db.get::<Declared>(&root).unwrap();
+    for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(records(&db))) {
+        assert!(*a == b && (n == name || Arc::ptr_eq(&a.0, &b.0)), "{n}");
+    }
+    assert_eq!(db.computed()[modules::StdRecords::NAME], texts.len() + 1);
+    let shaped = text.replacen(
+        "    var a = a0\n",
+        "    let qr = (qq: a0, rr: b0)\n    var a = a0\n",
+        1,
+    );
+    assert_ne!(shaped, **text);
+    db.set::<Source>(modules::std_file(name), shaped.into())
+        .unwrap();
+    for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(records(&db))) {
+        assert_eq!(*a == b, n != name, "{n}");
+    }
+}
+
 /// An edit off a std module's `use` lines leaves every module's `std_imports` answer equal,
 /// and an edit to one changes that module's.
 #[test]

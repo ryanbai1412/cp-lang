@@ -36,12 +36,24 @@ pub struct Prepared {
 
 /// Std's declarations: `mods` are the core and std's modules.
 pub fn prepare(mods: &[crate::modules::Module]) -> Prepared {
-    prepare_read(mods, &reads(mods))
+    prepare_read(mods, &reads(mods), &records(mods))
 }
 
-/// Std's declarations from `mods` and each one's `reads`, the same modules read alone.
-pub fn prepare_read(mods: &[crate::modules::Module], reads: &[Arc<ModuleRead>]) -> Prepared {
-    prepare_std(mods, reads, false)
+/// Std's declarations from `mods`, each one's `reads` and the records each one writes, the
+/// same modules read alone.
+pub fn prepare_read(
+    mods: &[crate::modules::Module],
+    reads: &[Arc<ModuleRead>],
+    records: &[Arc<crate::records::Written>],
+) -> Prepared {
+    prepare_std(mods, reads, records, false)
+}
+
+fn records(mods: &[crate::modules::Module]) -> Vec<Arc<crate::records::Written>> {
+    let variadics = crate::records::variadics(mods);
+    (mods.iter())
+        .map(|m| Arc::new(crate::records::written(std::slice::from_ref(m), &variadics)))
+        .collect()
 }
 
 fn reads(mods: &[crate::modules::Module]) -> Vec<Arc<ModuleRead>> {
@@ -54,15 +66,20 @@ fn reads(mods: &[crate::modules::Module]) -> Vec<Arc<ModuleRead>> {
 /// context number counted from the other end, its module's place and its place in it alike: a
 /// test that ids' numbers order nothing (contracts/02-declarations.md, "Ids").
 pub fn prepare_renumbered(mods: &[crate::modules::Module]) -> Prepared {
-    prepare_std(mods, &reads(mods), true)
+    prepare_std(mods, &reads(mods), &records(mods), true)
 }
 
 fn prepare_std(
     mods: &[crate::modules::Module],
     reads: &[Arc<ModuleRead>],
+    records: &[Arc<crate::records::Written>],
     reversed: bool,
 ) -> Prepared {
-    let std = StdStart { reads, reversed };
+    let std = StdStart {
+        reads,
+        records,
+        reversed,
+    };
     let all = vec![true; mods.len()];
     let (mut std, _) = layer(None, Some(&std), mods, &all, &[], &HashMap::new());
     let d = std::mem::take(&mut std.d);
@@ -102,6 +119,7 @@ pub fn collect(
 /// What std's own layer starts from: each module read alone, and whether its ids count down.
 struct StdStart<'a> {
     reads: &'a [Arc<ModuleRead>],
+    records: &'a [Arc<crate::records::Written>],
     reversed: bool,
 }
 
@@ -250,20 +268,25 @@ fn layer(
     // Every record shape the program and its modules write is a core struct (R02.5.2).
     // A program's are those std does not write.
     let mut shapes = base.map_or_else(Vec::new, |b| b.shapes.clone());
-    let variadics = crate::records::variadics(mods);
-    let per: Vec<crate::records::Written> = (0..built.len())
-        .map(|i| crate::records::written(&built[i..=i], &variadics))
-        .collect();
+    let at: Vec<usize> = (0..mods.len()).filter(|&i| building[i]).collect();
+    let per: Vec<Arc<crate::records::Written>> = match std {
+        Some(s) => at.iter().map(|&mi| s.records[mi].clone()).collect(),
+        None => {
+            let variadics = crate::records::variadics(mods);
+            (0..built.len())
+                .map(|i| Arc::new(crate::records::written(&built[i..=i], &variadics)))
+                .collect()
+        }
+    };
     // Std's: each shape it writes, and the modules that write it.
     let mut writers: HashMap<Vec<String>, Vec<ModId>> = HashMap::new();
-    let at: Vec<usize> = (0..mods.len()).filter(|&i| building[i]).collect();
     for (i, w) in per.iter().enumerate().filter(|_| std.is_some()) {
         for s in &w.shapes {
             writers.entry(s.clone()).or_default().push(ModId(at[i]));
         }
     }
     let union = |each: &dyn Fn(&crate::records::Written) -> Vec<Vec<String>>| {
-        (per.iter().flat_map(each)).collect::<std::collections::BTreeSet<_>>()
+        (per.iter().flat_map(|w| each(w))).collect::<std::collections::BTreeSet<_>>()
     };
     let mut written: Vec<Vec<String>> = union(&|w| w.shapes.iter().cloned().collect())
         .into_iter()
