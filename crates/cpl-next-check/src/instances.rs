@@ -500,7 +500,8 @@ pub struct Instances<'a> {
 #[derive(Default)]
 struct Seed {
     globals: Vec<Local>,
-    global_names: HashMap<String, LocalId>,
+    /// The globals a name in the program's own scope finds.
+    named: Vec<LocalId>,
     top_slots: Vec<LocalId>,
     consts: HashMap<decls::ConstId, LocalId>,
     domains: Domains,
@@ -523,7 +524,7 @@ macro_rules! seed_fields {
         impl Seed {
             /// What `cx` found, written out; `cx` keeps its open variables only.
             fn take(cx: &mut Cx) -> Seed {
-                let mut s = Seed { $($f: std::mem::take(&mut cx.$f),)* };
+                let mut s = Seed { $($f: std::mem::take(&mut cx.$f),)* ..Default::default() };
                 for g in &mut s.globals {
                     g.ty = cx.zonk(&g.ty);
                 }
@@ -531,17 +532,19 @@ macro_rules! seed_fields {
                     *t = cx.zonk(t);
                 }
                 s.done.extend(cx.fns.keys().copied());
+                s.named = std::mem::take(&mut cx.global_names).into_values().collect();
                 s
             }
             fn put(self, cx: &mut Cx) {
                 $(cx.$f = self.$f;)*
+                let names = self.named.iter().map(|&g| (cx.globals[g].name.clone(), g));
+                cx.global_names = names.collect();
             }
         }
     };
 }
 seed_fields!(
     globals,
-    global_names,
     top_slots,
     consts,
     domains,
