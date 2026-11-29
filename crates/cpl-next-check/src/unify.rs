@@ -405,7 +405,7 @@ impl<'a> Cx<'a> {
                 true
             }
             (SetTy::Global(g, k), SetTy::Global(h, j)) if (g, k) != (h, j) => {
-                let adds = &mut self.global_adds;
+                let adds = &mut self.b.adds.1;
                 adds.entry((g, k))
                     .or_default()
                     .push(Member::Sub(SetTy::Global(h, j)));
@@ -418,7 +418,7 @@ impl<'a> Cx<'a> {
             // for the other.
             (SetTy::Param(i), SetTy::Param(j)) if i != j => match self.b.decl {
                 Some(g) => {
-                    let adds = &mut self.param_adds;
+                    let adds = &mut self.b.adds.0;
                     adds.entry((g, i))
                         .or_default()
                         .push(Member::Sub(SetTy::Param(j)));

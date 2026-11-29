@@ -110,13 +110,11 @@ impl<'a> Cx<'a> {
     }
     /// `ms` join what fn `k.0`'s set parameter `k.1` holds, as this body gives them.
     pub(super) fn param_add(&mut self, k: (FnId, usize), ms: impl IntoIterator<Item = Member>) {
-        self.param_adds.entry(k).or_default().extend(ms);
-        self.b.added_to.0.push(k);
+        self.b.adds.0.entry(k).or_default().extend(ms);
     }
     /// `ms` join what global `k.0`'s fn-value set `k.1` holds, as this body gives them.
     pub(super) fn global_add(&mut self, k: (usize, usize), ms: impl IntoIterator<Item = Member>) {
-        self.global_adds.entry(k).or_default().extend(ms);
-        self.b.added_to.1.push(k);
+        self.b.adds.1.entry(k).or_default().extend(ms);
     }
     /// What the body at hand recorded for the whole program, written out as it closes: its
     /// lambdas' types, its calls' sets, and the members it gave fns' and globals' sets. No later
@@ -138,20 +136,30 @@ impl<'a> Cx<'a> {
                 self.added.insert(at, (f, slot));
             }
         }
-        let (mut fns, mut globals) = std::mem::take(&mut self.b.added_to);
-        fns.sort_unstable_by_key(|(f, j)| (self.items.fn_place(*f), *j));
-        fns.dedup();
-        for k in fns {
-            let ms = self.param_adds.remove(&k).unwrap_or_default();
-            let ms = self.written_members(ms);
-            self.param_adds.insert(k, ms);
+        // The body's own members written out first: that is its answer, and the program's sets
+        // take it as one more body's, never by a write into another's.
+        let (fns, globals) = std::mem::take(&mut self.b.adds);
+        let mut fns: Vec<_> = fns.into_iter().collect();
+        fns.sort_unstable_by_key(|((f, j), _)| (self.items.fn_place(*f), *j));
+        let fns: Vec<_> = (fns.into_iter())
+            .map(|(k, ms)| (k, self.written_members(ms)))
+            .collect();
+        let mut globals: Vec<_> = globals.into_iter().collect();
+        globals.sort_unstable_by_key(|(k, _)| *k);
+        let globals: Vec<_> = (globals.into_iter())
+            .map(|(k, ms)| (k, self.written_members(ms)))
+            .collect();
+        for (k, ms) in fns {
+            let mut all = self.param_adds.remove(&k).unwrap_or_default();
+            all.extend(ms);
+            let all = self.written_members(all);
+            self.param_adds.insert(k, all);
         }
-        globals.sort_unstable();
-        globals.dedup();
-        for k in globals {
-            let ms = self.global_adds.remove(&k).unwrap_or_default();
-            let ms = self.written_members(ms);
-            self.global_adds.insert(k, ms);
+        for (k, ms) in globals {
+            let mut all = self.global_adds.remove(&k).unwrap_or_default();
+            all.extend(ms);
+            let all = self.written_members(all);
+            self.global_adds.insert(k, all);
         }
     }
     /// `ms` as one set written out: each closure's types solved, the sets they name flattened.

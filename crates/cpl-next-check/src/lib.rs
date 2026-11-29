@@ -811,8 +811,9 @@ struct Body {
     foreign_reads: std::cell::Cell<u32>,
     /// The lambdas and set-passing calls this body made, written out as it closes.
     records: (Vec<LambdaId>, Vec<AddedId>),
-    /// The fns' and globals' sets this body gave members (`param_adds`, `global_adds`).
-    added_to: AddedTo,
+    /// The members this body gave fns' and globals' sets: its own answer, which the program's
+    /// `param_adds` and `global_adds` take as it closes (`settle_records`).
+    adds: Adds,
     /// The impl search's answers this body asked for: index sites ask again and again.
     impl_memo: decls::ImplMemo,
     /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
@@ -821,7 +822,10 @@ struct Body {
 }
 
 /// The fns' sets and the globals' sets a body gave members, each with the member it gave.
-type AddedTo = (Vec<(FnId, usize)>, Vec<(usize, usize)>);
+type Adds = (
+    HashMap<(FnId, usize), Vec<Member>>,
+    HashMap<(usize, usize), Vec<Member>>,
+);
 
 impl Body {
     /// The type `type Z = Mod(p)` made, by its name `n` (R03.5.1).
@@ -839,7 +843,7 @@ impl Body {
             foreign: 0,
             foreign_reads: std::cell::Cell::new(0),
             records: Default::default(),
-            added_to: (Vec::new(), Vec::new()),
+            adds: (HashMap::new(), HashMap::new()),
             impl_memo: decls::ImplMemo::default(),
             index_reads: Default::default(),
             doms,
@@ -899,7 +903,7 @@ struct Outer {
     base: (usize, usize),
     foreign: u32,
     foreign_reads: u32,
-    added_to: AddedTo,
+    adds: Adds,
     records: (Vec<LambdaId>, Vec<AddedId>),
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
     unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
@@ -916,7 +920,7 @@ impl Body {
             base: std::mem::replace(&mut self.base, base),
             foreign: std::mem::take(&mut self.foreign),
             foreign_reads: self.foreign_reads.replace(0),
-            added_to: std::mem::take(&mut self.added_to),
+            adds: std::mem::take(&mut self.adds),
             records: std::mem::take(&mut self.records),
             rejects: std::mem::take(&mut self.rejects),
             unsolved: std::mem::take(&mut self.unsolved),
@@ -935,7 +939,7 @@ impl Body {
         self.base = o.base;
         self.foreign = o.foreign;
         self.foreign_reads.set(o.foreign_reads);
-        (self.added_to, self.records) = (o.added_to, o.records);
+        (self.adds, self.records) = (o.adds, o.records);
         (self.rejects, self.unsolved, self.defaulted) = (o.rejects, o.unsolved, o.defaulted);
         (self.omitted, self.obligations, self.list_doms) = (o.omitted, o.obligations, o.list_doms);
     }
