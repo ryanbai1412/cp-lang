@@ -9,7 +9,7 @@
 //! for any other `Mod` or `Int`, FFT for `F64`), and `cpl explain` names it. `cyclic: Bool = false`:
 //! - linear (`cyclic: false`): length `a.len + b.len - 1` (or `[]` if either input is empty)
 //! - cyclic (`cyclic: true`): requires `a.len == b.len`, length `n = a.len`, index `(i + j) % n`.
-use std.algebra.{FromOp, Monoid, Semiring}
+use std.algebra.{Extreme, FromOp, Monoid, Semiring}
 use std.math.{abs, acos, cos, sin, is_pow2, primitive_root, bit, gcd, lcm, isqrt, popcount, trunc, bit_ceil, ctz}
 use std.mod.{Mod}
 use std.seq.{all, collect, sum}
@@ -204,7 +204,7 @@ pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T
     let nb = b.len
     if cyclic:
         assert na == nb, "cyclic convolution requires equal-length inputs"
-    if not (same(over.add, +) and same(over.mul, *)):
+    if not (over.add.sums() and over.mul.multiplies()):
         return semiring_convolve(a, b, over, shape)
     let t = on.transform
     if t == Transform.Xor or t == Transform.Or or t == Transform.And:
@@ -240,8 +240,6 @@ pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T
                 if 0 <= k < n_out:
                     out[k] = out[k] + a[i] * b[j]
     out
-
-fn same<A, B>(a: A, b: B) -> Bool = a == b
 
 /// A number type with a fast linear product, which `convolve` uses for its default `on: +`,
 /// `over: Semiring(+, *)` form. `Mod<P>` has one for every `P` and `F64` has one (see the cost line); a user number type joins by implementing
@@ -506,8 +504,8 @@ fn semiring_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(a: List<T>,
     let add = Monoid<T>.of(over.add)
     let mul = Monoid<T>.of(over.mul)
     if shape == Some(Curved.Both):
-        assert same(over.mul, +), "`shape: Both` needs `mul` to be `+`"
-        let low = same(over.add, min)
+        assert over.mul.sums(), "`shape: Both` needs `mul` to be `+`"
+        let low = if let e = over.add.extreme(): e == Extreme.Min else: false
         var out = [a[0] + b[0]]
         var i = 0
         var j = 0
