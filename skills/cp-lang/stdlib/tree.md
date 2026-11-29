@@ -24,15 +24,15 @@ Fields: `in_arc: [V]?A`.
 - `fn reorder<T>(self, a: [V]T) -> [Pre]T` — \(O(n)\); Reorders a vertex-indexed array into preorder: `out[t.pos(v)] == a[v]`, ready to build a `SegTree` or `Fenwick` over `t.Pre`.
 - `fn children(self, v: V) -> yields V` — \(O(1)\) to start, \(O(1)\) per child; The children of `v`, in the order `next` listed them.
 - `fn child_arcs(self, v: V) -> yields A` — \(O(1)\) per child; The arcs from `v` down to its children, with every field `next` gave them (`for a in t.child_arcs(v): up(a.to) + a.w`), so edge data needs no side array.
-- `fn excl_fold<T, M>(self, v: V, op: M, f: V -> T) -> yields (c: V, rest: T)` — \(O(k)\) calls of `f` and of `op`, \(O(k)\) memory; For each child `c` of `v`, in child order, the fold with `op` of `f` over `v`'s other children: the step of a rerooting DP, with no division or inverse.
+- `fn excl_fold<T, M: FromOp<T>>(self, v: V, op: M, f: V -> T) -> yields (c: V, rest: T)` — \(O(k)\) calls of `f` and of `op`, \(O(k)\) memory; For each child `c` of `v`, in child order, the fold with `op` of `f` over `v`'s other children: the step of a rerooting DP, with no division or inverse.
 - `fn depth(self, v: V) -> Int` — \(O(1)\); The number of edges between `v` and its root.
 - `fn size(self, v: V) -> Int` — \(O(1)\); The number of vertices in the subtree of `v`, `v` included.
 - `fn light(self, v: V) -> yields V` — \(O(\mathit{children})\); The children of `v` other than its heavy child, in child order.
 - `fn root_of(self, v: V) -> V` — \(O(\log n)\); The root of the tree that holds `v`: always `t.root` unless built as a forest.
 - `fn subtree(self, v: V) -> yields V` — \(O(\mathit{size}(v))\); The vertices of `v`'s subtree in preorder, `v` first: `t.at[p] for p in t.sub(v)`.
 - `fn down<T>(self, init: T, f: (T, V) -> T) -> [V]T` — \(O(n)\) calls of `f`; A top-down pass: `out[v] = f(out[parent], v)`, and `f(init, r)` at a root `r`.
-- `fn up<T, U, M>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T` — \(O(n)\) calls of `lift`, `op` and `finish`; A bottom-up tree DP: `out[v] = finish(fold with op of lift(out[c], c, v) over children c, v)`.
-- `fn reroot<T, U, M>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T` — \(O(n)\) calls of `lift` and `finish`, \(O(n)\) calls of `op`; memory one `[V]?T` row; [`up`] for every root at once: `out[v] = finish(fold with op of lift(out[c], c, v) over neighbours c, v)`, where `out[c]` is `c`'s answer with the tree rooted at `v`.
+- `fn up<T, U, M: FromOp<U>>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T` — \(O(n)\) calls of `lift`, `op` and `finish`; A bottom-up tree DP: `out[v] = finish(fold with op of lift(out[c], c, v) over children c, v)`.
+- `fn reroot<T, U, M: FromOp<U>>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T` — \(O(n)\) calls of `lift` and `finish`, \(O(n)\) calls of `op`; memory one `[V]?T` row; [`up`] for every root at once: `out[v] = finish(fold with op of lift(out[c], c, v) over neighbours c, v)`, where `out[c]` is `c`'s answer with the tree rooted at `v`.
 - `fn shapes(self) -> (domain Shape, of: [V]Shape)` — \(O(n \log n)\); The isomorphism class of every subtree: `of[a] == of[b]` exactly when the subtrees of `a` and `b` are the same rooted tree up to reordering children.
 - `@get fn subtree_sizes(self) -> [V]1..` — \(O(1)\); lends the stored sizes; The size of every subtree, by vertex: `t.subtree_sizes[v] == t.size(v)`.
 - `fn centroid(self) -> V` — \(O(\mathit{depth})\); A centroid of the tree holding `t.root`: a vertex whose removal leaves no piece of more than half its vertices.
@@ -61,7 +61,7 @@ Fields: `in_arc: [V]?A`.
 - `fn sub_at(self, v: V, root: V) -> yields Range<Pre>` — \(O(\log n)\); The subtree of `v` were the tree rooted at `root`, as at most two ranges of positions: `sub(v)` when `root` is outside it, all of `t.Pre` when `v == root`, and otherwise everything except the subtree of the child of `v` toward `root`.; traps: when `v` and `root` are in different trees of a forest
 - `fn on_path(self, c: V, a: V, b: V) -> Bool` — \(O(\log n)\); Whether `c` lies on the path from `a` to `b`, ends included.
 - `fn meet(self, a: V, b: V, c: V) -> V` — \(O(\log n)\); The one vertex on all three paths between `a`, `b` and `c`: the deepest of their pairwise lowest common ancestors.; traps: when the three are not in one tree
-- `fn above<T, U, M>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]?T` — \(O(n)\) calls of `lift` and `finish`, \(O(n)\) calls of `op`; The other half of `reroot`: for `v` that is not a root, the DP of the tree without `sub(v)`, rooted at `parent(v)`; `None` at a root.
+- `fn above<T, U, M: FromOp<U>>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]?T` — \(O(n)\) calls of `lift` and `finish`, \(O(n)\) calls of `op`; The other half of `reroot`: for `v` that is not a root, the DP of the tree without `sub(v)`, rooted at `parent(v)`; `None` at a root.
 - `fn farthest(self, x: ?(len: Int, u: V, v: V), y: ?(len: Int, u: V, v: V)) -> ?(len: Int, u: V, v: V)` — \(O(\log n)\): at most four `dist` calls; The farthest pair among two vertex sets' farthest pairs, which is the farthest pair of their union.; traps: when the vertices are in different trees of a forest
 - `fn layers(self) -> Layers<V, _>` — \(O(n)\); Every vertex ordered by depth, each depth in `t.Pre` order, over a fresh domain, so the descendants of `v` at one depth are one range.
 - `fn events(self) -> Events<V, _>` — \(O(n)\); The 2n enter and exit events of `tour` over a fresh domain, for Mo's algorithm on paths and on subtrees.
@@ -124,7 +124,7 @@ A forest that changes: `link` and `cut` edges, re-root anywhere, and fold or set
 
 Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `agg: [V]T`, `stk: List<V>`.
 
-- `fn new<M>(op: M, a: ?[V]T = None) -> LinkCut<V, T>` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `op` everywhere when `a` is absent.
+- `fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T>` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `op` everywhere when `a` is absent.
 - `fn access(mut self, x: V) -> V` — amortized \(O(\log n)\); Makes the path from the root to `x` preferred, with `x` at the root of its splay tree.
 - `fn make_root(mut self, v: V)` — amortized \(O(\log n)\); Makes `v` the root of its tree.
 - `fn root_of(mut self, v: V) -> V` — amortized \(O(\log n)\); The root of the tree holding `v`: the last vertex made root there, by `make_root`, `link`, `lca` or `fold_path`.
@@ -153,7 +153,7 @@ Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `stk: List<V>`.
 
 Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `agg: [V]T`, `lz: [V]F`, `stk: List<V>`.
 
-- `fn new<A: Acts<T, F>, M>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `act.over` everywhere when `a` is absent.
+- `fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `act.over` everywhere when `a` is absent.
 - `fn access(mut self, x: V) -> V` — amortized \(O(\log n)\); Makes the path from the root to `x` preferred, with `x` at the root of its splay tree.
 - `fn make_root(mut self, v: V)` — amortized \(O(\log n)\); Makes `v` the root of its tree.
 - `fn root_of(mut self, v: V) -> V` — amortized \(O(\log n)\); The root of the tree holding `v`, as for `LinkCut.root_of`.
@@ -200,7 +200,7 @@ Fields: `pre: [V]Int`, `sz: [V]Int`, `dep: [V]Int`.
 - `fn level(self, d: Int) -> Range<B>` — \(O(1)\); Every vertex at depth `d`, in `t.Pre` order; empty past the deepest or below 0.
 - `fn below(self, v: V, d: Int) -> Range<B>` — \(O(\log n)\); The descendants of `v` at depth `d`, counted from the root as in `level`, by binary search in `level(d)`; `v` itself when `d == depth(v)`.
 
-## `struct Events<V, P>`
+## `struct Events<V, P: Ordered>`
 
 The enter and exit events of a `Rooted` tree's `tour` over their own domain `P` of 2n members, for Mo's algorithm on trees.
 
@@ -211,7 +211,7 @@ Fields: `ent: [V]P`, `ext: [V]P`, `jt: JumpTree<V>`.
 - `fn sub(self, v: V) -> Range<P>` — \(O(1)\); The events inside `v`'s subtree, `enter(v)` through `exit(v)`.
 - `fn path(self, a: V, b: V) -> (range: Range<P>, extra: ?V)` — \(O(\log n)\); A range of events whose vertices met an odd number of times, plus `extra` when present, are exactly the vertices of the path from `a` to `b`.; traps: when `a` and `b` are in different trees
 
-## `struct LongPaths<V, L>`
+## `struct LongPaths<V, L: Ordered>`
 
 The long-path decomposition of a `Rooted` tree: each vertex continues the path of its tallest child, so a DP indexed by depth below `v` lives in one shared buffer over `L`, inheriting `deep[v]`'s values is free, and merging the other children costs their heights.
 
@@ -234,7 +234,7 @@ A forest that changes, with folds over whole trees and subtrees, by an Euler tou
 
 Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg: List<T>`, `cnt: List<Int>`, `arc: Map<(Int, Int), Int>`, `free: List<Int>`, `stk: List<Int>`.
 
-- `fn new<M>(op: M, a: ?[V]T = None) -> EulerTourTree<V, T>` — \(O(n)\); Lone vertices with values `a`, or the identity of `op` everywhere when `a` is `None`.
+- `fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> EulerTourTree<V, T>` — \(O(n)\); Lone vertices with values `a`, or the identity of `op` everywhere when `a` is `None`.
 - `fn link(mut self, u: V, v: V)` — expected \(O(\log n)\); Joins the trees of `u` and `v` by the edge `u`-`v`.; traps: when `u` and `v` are already in one tree
 - `fn cut(mut self, u: V, v: V)` — expected \(O(\log n)\); Removes the edge `u`-`v`.; traps: when there is no edge `u`-`v`
 - `fn connected(mut self, a: V, b: V) -> Bool` — expected \(O(\log n)\); Whether `a` and `b` are in one tree.
@@ -250,7 +250,7 @@ Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg:
 
 Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg: List<T>`, `cnt: List<Int>`, `lz: List<F>`, `arc: Map<(Int, Int), Int>`, `free: List<Int>`, `stk: List<Int>`.
 
-- `fn new<A: Acts<T, F>, M>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>` — \(O(n)\); Lone vertices with values `a`, or the identity of `act.over` everywhere when `a` is `None`.
+- `fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>` — \(O(n)\); Lone vertices with values `a`, or the identity of `act.over` everywhere when `a` is `None`.
 - `fn link(mut self, u: V, v: V)` — expected \(O(\log n)\); Joins the trees of `u` and `v` by the edge `u`-`v`.; traps: when `u` and `v` are already in one tree
 - `fn cut(mut self, u: V, v: V)` — expected \(O(\log n)\); Removes the edge `u`-`v`.; traps: when there is no edge `u`-`v`
 - `fn connected(mut self, a: V, b: V) -> Bool` — expected \(O(\log n)\); Whether `a` and `b` are in one tree.
