@@ -1773,7 +1773,7 @@ impl Cx<'_> {
     pub(super) fn old_optional_spelling(&mut self, n: &str, span: Span) -> bool {
         let new = match n {
             "some" => self.present_name(),
-            "none" => "None".to_string(),
+            "none" => cpl_next_syntax::LiteralWord::None.text().to_string(),
             _ => return false,
         };
         let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);

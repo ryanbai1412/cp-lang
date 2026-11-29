@@ -178,6 +178,11 @@ impl LiteralWord {
         let i = LITERAL_WORDS.iter().position(|w| *w == text)?;
         Some([LiteralWord::True, LiteralWord::False, LiteralWord::None][i])
     }
+
+    /// How the word is written: `None` is `None`.
+    pub fn text(self) -> &'static str {
+        LITERAL_WORDS[self as usize]
+    }
 }
 
 /// What to write instead of a word that v2.1 reserved and v2.2 does not.

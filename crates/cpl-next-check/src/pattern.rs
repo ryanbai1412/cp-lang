@@ -4,7 +4,7 @@ use super::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::literal::{char_value, int_value};
-use cpl_next_syntax::{SyntaxToken, TokenKind};
+use cpl_next_syntax::{LiteralWord, SyntaxToken, TokenKind};
 
 /// A pattern as far as covering goes: what it matches of a value's shape.
 #[derive(Clone, Debug)]
@@ -978,7 +978,7 @@ impl Cx<'_> {
     fn ctors(&self, t: &Ty) -> Option<Vec<(String, Vec<Ty>)>> {
         if let Some(inner) = self.optional_of(t) {
             return Some(vec![
-                ("None".into(), Vec::new()),
+                (LiteralWord::None.text().into(), Vec::new()),
                 (self.present_name(), vec![inner]),
             ]);
         }
