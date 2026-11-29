@@ -685,6 +685,8 @@ class DebtRatchetTest(unittest.TestCase):
             commit("check(next): d\n\nSkipped: handbook edit, none needed")
             self._write(root, "docs/a.md", "b\n")
             commit("docs: b\n\nSkipped: ratchet, docs only")
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { e() }\n")
+            commit("check(next): e\n\nSkipped: pre-commit ratchet, red at base on core-01/x")
             got = dr.skipped_ratchet(root, base)
             self.assertEqual(len(got), 2)
             self.assertTrue(all("skips the ratchet" in g for g in got))

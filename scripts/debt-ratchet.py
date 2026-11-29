@@ -6300,6 +6300,16 @@ def signoff_edits(root: Path, base: str) -> list[str]:
 
 
 SKIPPED_RATCHET_RE = re.compile(r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists?)\b", re.M | re.I)
+# `Skipped: pre-commit ratchet, red at base on <id>` (coordinator 17:42 11-28): the hook was
+# skipped because main's tip already fails on someone else's id, and CI's ratchet still
+# measures this commit's tip, so it skips no measurement.
+RED_AT_BASE_RE = re.compile(r"^Skipped:.*\bred at base\b", re.I)
+
+
+def skips_ratchet(body: str) -> bool:
+    """Whether a commit message has a `Skipped:` trailer that skips the ratchet, other than the
+    red-at-base one AGENTS.md's direct-push rule asks for."""
+    return any(SKIPPED_RATCHET_RE.search(l) and not RED_AT_BASE_RE.search(l) for l in body.splitlines())
 
 
 def lane_merged(root: Path, base: str) -> set[str]:
@@ -6322,7 +6332,7 @@ def skipped_ratchet(root: Path, base: str) -> list[str]:
     return [f"{sha[:9]}: touches the new pipeline and skips the ratchet in a `Skipped:` trailer; "
             f"run it (CI's lists jobs do)"
             for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
-            if sha not in merged and SKIPPED_RATCHET_RE.search("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
+            if sha not in merged and skips_ratchet("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
 
 
 # A pushed commit with no `Lane:` gets its lane from a `[[lane_for]]` row in `SIGNOFFS`, never a
@@ -6749,7 +6759,7 @@ def lane_trailers(root: Path, lane: str) -> list[str]:
         lanes = _git(root, "log", "-1", "--format=%(trailers:key=Lane,valueonly)", sha, env=_git_env())
         if not any(l.strip() for l in lanes):
             out.append(f"{sha[:9]}: no `Lane:` trailer; amend it in (or set CPL_LANE) before pushing")
-        if SKIPPED_RATCHET_RE.search(body):
+        if skips_ratchet(body):
             out.append(f"{sha[:9]}: its `Skipped:` names the ratchet; lane-j-check never skips it")
     return out
 
