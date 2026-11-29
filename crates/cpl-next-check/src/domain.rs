@@ -209,6 +209,70 @@ impl Cx<'_> {
         self.b.block_doms.push(i.clone());
         i
     }
+    /// `c` is a result's fresh domain: a `domain C` slot or a `_` its fn's body filled (R02.9.3).
+    pub(super) fn is_fresh(&self, c: &DomId) -> bool {
+        self.doms.fresh_dom(c) || self.hole_doms.contains(c)
+    }
+    /// A result's `_` the body fills with a domain it declares is the result's own fresh
+    /// domain, as a `domain C` slot is: it takes that domain's ends as the body returns it, and
+    /// each binding of the result owns it (R02.9.3).
+    pub(super) fn fresh_holes(&mut self, have: &Ty, want: &Ty, span: Span) {
+        let (Ty::Struct(s1, hs, _), Ty::Struct(s2, ws, _)) = (have, want) else {
+            return;
+        };
+        if s1 != s2 {
+            return;
+        }
+        for (k, (h, w)) in hs.iter().zip(ws).enumerate() {
+            let Ty::Var(v) = w else { continue };
+            let Ty::Dom(j) = self.shallow(h) else {
+                continue;
+            };
+            let filled = self.shallow(w);
+            let open = matches!(filled, Ty::Var(_)) || filled == Ty::Dom(j.clone());
+            if !(self.b.holes.contains(v) && self.b.block_doms.contains(&j) && open) {
+                continue;
+            }
+            let name = self.items.s(*s1).generics[k].clone();
+            let c = self.hole_dom(&name, span);
+            let mut root = *v;
+            while let Some(Ty::Var(n)) = self.tys[root] {
+                root = n;
+            }
+            self.tys[root] = Some(Ty::Dom(c));
+        }
+    }
+    /// A fresh result domain named `name`, its ends in one static slot of its own (R02.9.4).
+    fn hole_dom(&mut self, name: &str, span: Span) -> DomId {
+        let mut slot = |role: &str| {
+            self.globals.push(Local {
+                name: role.to_string(),
+                ty: Ty::Int,
+                top: true,
+                mutable: true,
+                fixed: false,
+                let_at: None,
+                synthetic: true,
+                temp: true,
+            });
+            VarRef::Global(self.globals.len() - 1)
+        };
+        let (lo, len) = (slot("$lo"), slot("$len"));
+        let info = DomInfo {
+            name: name.to_string(),
+            len,
+            lo,
+            within: (None, None),
+            owner: None,
+            count: None,
+            chars: false,
+            counted: false,
+            shown: Shown::Name,
+        };
+        let c = self.add_domain(info, span);
+        self.hole_doms.insert(c.clone());
+        c
+    }
     /// Adds domain `info` with the impls every domain has (`domain_rows`), so a body's domain,
     /// a range's and a binding's own fresh one are domains through the same rows.
     pub(super) fn add_domain(&mut self, info: DomInfo, span: Span) -> DomId {

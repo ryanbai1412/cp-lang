@@ -1078,8 +1078,8 @@ impl<'a> Cx<'a> {
             .filter_map(|(x, y)| match (self.shallow(x), self.shallow(y)) {
                 (Ty::Dom(j), Ty::Dom(c))
                     if j != c
-                        && self.doms.fresh_dom(&c)
-                        && crate::pattern::holds_dom(&self.b.ret, &c) =>
+                        && self.is_fresh(&c)
+                        && crate::pattern::holds_dom(&self.zonk(&self.b.ret), &c) =>
                 {
                     Some((j, c))
                 }
@@ -1114,6 +1114,7 @@ impl<'a> Cx<'a> {
     pub(super) fn coerce(&mut self, e: TExpr, want: &Ty) -> TExpr {
         let (have, want_s) = (self.shallow(&e.ty), self.shallow(want));
         let span = e.span;
+        self.fresh_holes(&have, &want_s, span);
         let pairs = self.fresh_pairs(&have, &want_s);
         // The rest of the result is the value's: `A` of `Rooted<V, _, _>` is what the body made.
         let as_fresh = (pairs.iter()).fold(self.zonk(&have), |t, (j, c)| {

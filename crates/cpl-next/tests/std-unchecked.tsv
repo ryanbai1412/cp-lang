@@ -1,7 +1,7 @@
 std.algebra	27
 std.bag	0
 std.beats	0
-std.bitset	1
+std.bitset	0
 std.clone	0
 std.convert	0
 std.core	0
@@ -12,9 +12,9 @@ std.domains	0
 std.dp	2
 std.dsu	0
 std.fenwick	0
-std.flow	5
+std.flow	1
 std.geometry	2
-std.graph	16
+std.graph	14
 std.grid	0
 std.hash	0
 std.hashmap	0
@@ -28,7 +28,7 @@ std.literal	0
 std.map	0
 std.marks	0
 std.math	3
-std.matrix	17
+std.matrix	0
 std.mem	0
 std.memo	0
 std.mo	0
@@ -39,7 +39,7 @@ std.opt	0
 std.optional	0
 std.pair	0
 std.persistent	0
-std.poly	30
+std.poly	31
 std.prefix	0
 std.rand	0
 std.range	0
@@ -57,6 +57,6 @@ std.stream	0
 std.strings	0
 std.subset	0
 std.timetree	0
-std.tree	1
+std.tree	0
 std.tuple	0
 std.window	0
