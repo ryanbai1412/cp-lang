@@ -167,12 +167,9 @@ pub const HOST_PER_COUNTED: u64 = 6;
 pub const HOST_PER_COUNTED_ASAN: u64 = 64;
 /// Host stack past the counted frames: the runtime's own calls under the deepest CP call.
 pub const HOST_SLACK: u64 = 1 << 20;
-/// Bytes of host stack one call of the reference interpreter takes, at most.
-pub const ORACLE_CALL_BYTES: u64 = 1 << 14;
-pub const ORACLE_MIN_DEPTH: usize = 128;
 /// The exit codes of `cpl-next` and the C++ it builds (spec/tools/cli.md), one table so a
 /// script, stress or the judge reading `cpl run`'s code never mistakes one end for another.
-/// 2 is also `HostFailure::Refused`'s; the reference interpreter's test-only 5 is not here.
+/// 2 is also `HostFailure::Refused`'s.
 pub const EXIT_REJECTED: i32 = 1;
 pub const EXIT_TRAPPED: i32 = 3;
 pub const EXIT_REFUSED: i32 = 4;
@@ -240,12 +237,6 @@ impl Limits {
             tries.push((last / 2).max(self.stack));
         }
         tries
-    }
-    /// The reference interpreter's depth cap: `ORACLE_CALL_BYTES` of its host stack a call,
-    /// `ORACLE_MIN_DEPTH` calls at least (decision 703).
-    pub fn oracle_depth(&self) -> usize {
-        usize::try_from(self.stack / ORACLE_CALL_BYTES)
-            .map_or(usize::MAX, |d| d.max(ORACLE_MIN_DEPTH))
     }
     /// A run on `judge`: its memory, and a stack as large; with no judge, the generic judge's
     /// 256 MB. The snapshot names the judge (contract 0), so every backend reads it from there.

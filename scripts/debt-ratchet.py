@@ -1358,11 +1358,15 @@ def host_stack_deps(root: Path) -> list[str]:
 
 
 def next_oracle_too_deep(root: Path) -> list[str]:
-    """Cases whose calls go deeper than the reference interpreter's depth cap, so it gives no
-    run to compare: counted, never a pass, while the engine and the C++ are still compared on
-    them. `tests/programs.rs` keeps `too-deep.txt` equal to what it finds."""
+    """Ways the reference interpreter could give no run past a depth of its own: a list of
+    such cases, or a cap of host calls in its crate. Its calls are heap frames (decision 748),
+    so it runs every depth the language does."""
     deep = root / NEXT_TESTS / "too-deep.txt"
-    return [l.strip() for l in _lines(deep) if l.strip()] if deep.is_file() else []
+    out = [l.strip() for l in _lines(deep) if l.strip()] if deep.is_file() else []
+    cap = re.compile(r"\b(TooDeep|oracle_depth|ORACLE_(CALL_BYTES|MIN_DEPTH))\b")
+    for f in sorted((root / "crates/cpl-next-interp/src").rglob("*.rs")):
+        out += [f"{_rel(root, f)}:{i}" for i, l in enumerate(_lines(f), 1) if cap.search(l)]
+    return out
 
 
 def next_masked(root: Path) -> list[str]:
@@ -3325,7 +3329,7 @@ def next_refused(root: Path) -> list[str]:
     def ids(name: str) -> set[str]:
         path = root / NEXT_TESTS / name
         return {l.split("\t")[0].strip() for l in _lines(path) if l.strip()} if path.is_file() else set()
-    answered = ids("wrong.tsv") | ids("masked.txt") | ids("too-deep.txt")
+    answered = ids("wrong.tsv") | ids("masked.txt")
     return [c for c in next_not_passing(root) if c not in answered]
 
 
@@ -6273,7 +6277,7 @@ COUNTERS = {
     "next_not_passing": ("cases the new pipeline (cpl-next) does not pass yet: wrong or refused (Core)", next_not_passing, True),
     "next_refused": ("cases the new pipeline (cpl-next) refuses: on no list (Core)", next_refused, True),
     "next_masked": ("cases the new pipeline (cpl-next) refuses beside a coded verdict on the program (Core)", next_masked, True),
-    "next_oracle_too_deep": ("cases whose calls pass the reference interpreter's depth cap: engine and C++ only (Core)", next_oracle_too_deep, True),
+    "next_oracle_too_deep": ("depth caps of the reference interpreter's own, or cases past one (Core)", next_oracle_too_deep, True),
     "next_lowered": ("programs cases whose error only lowering finds (Core)", next_lowered, True),
     "next_old_parser_accepts": ("rejected-form cases cpl-next accepts through the old parser, each ruled (Core; reported)", next_old_parser_accepts, False),
     "next_old_parser_accepts_unruled": ("old-parser accepts citing no decision or not expecting E0503/E0504 (Core)", next_old_parser_accepts_unruled, True),

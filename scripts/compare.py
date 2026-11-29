@@ -59,7 +59,6 @@ def read_run(found: Path) -> dict[str, tuple[str, str]]:
     out = {r[0]: ("refused", r[1] if len(r) > 1 else "") for r in rows("refused.tsv")}
     out |= {r[0]: ("masked", out.get(r[0], ("", ""))[1]) for r in rows("masked.txt")}
     out |= {r[0]: ("pass", "") for r in rows("passing.txt")}
-    out |= {r[0]: ("too-deep", "") for r in rows("too-deep.txt")}
     out |= {r[0]: (r[1], r[2] if len(r) > 2 else "") for r in rows("wrong.tsv") if len(r) > 1}
     return out
 
@@ -93,7 +92,7 @@ def run(tree: Path, target: Path, ids: list[str] | None, only: str | None) -> di
         env["CPL_NEXT_ONLY"] = only
     found = tree / "target/cpl-next" / ("only" if ids is not None or only else "")
     # The run writes its lists into the tree's target/, whatever CARGO_TARGET_DIR is.
-    for name in ("passing.txt", "wrong.tsv", "refused.tsv", "masked.txt", "too-deep.txt"):
+    for name in ("passing.txt", "wrong.tsv", "refused.tsv", "masked.txt"):
         (found / name).unlink(missing_ok=True)
     # It fails when a case is not where the tree's lists say; that is what this compares, so
     # only a run that wrote no lists is an error.
@@ -220,7 +219,7 @@ def case_ids_at(sha: str) -> set[str]:
 # Paths no programs verdict reads: prose, the factory, and the lists a run is judged against.
 QUIET = re.compile(r"(\.md$|^(plan|handbook|research|scripts|\.github|editors|site)/"
                    r"|^crates/cpl-next/tests/(passing\.txt|wrong\.tsv|refused\.tsv|masked\.txt"
-                   r"|too-deep\.txt|error-typed\.txt|facade-disagreements\.tsv|std-[a-z]+\.tsv)$)")
+                   r"|error-typed\.txt|facade-disagreements\.tsv|std-[a-z]+\.tsv)$)")
 STD_NAME = re.compile(r"\bstd\.([a-z_0-9]+)")
 USE = re.compile(r"^[ \t]*(?:pub[ \t]+)?use[ \t]+std\.([a-z_0-9]+)(?:\.\{([^}]*)\})?", re.M)
 

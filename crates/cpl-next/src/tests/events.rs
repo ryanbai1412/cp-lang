@@ -15,8 +15,8 @@ total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(
     let funcs = c.form(Form::Raw).1;
     let (p, fs) = c.form(Form::Raw);
     let (two, three) = (
-        cpl_next_interp::run(p, fs, RunInput::fixed("2")).expect("within the oracle\'s depth"),
-        cpl_next_interp::run(p, fs, RunInput::fixed("3")).expect("within the oracle\'s depth"),
+        cpl_next_interp::run(p, fs, RunInput::fixed("2")),
+        cpl_next_interp::run(p, fs, RunInput::fixed("3")),
     );
     assert_eq!(two.events, c.run("2").events);
     let ats = |o: &Outcome| at(&o.events, funcs);

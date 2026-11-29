@@ -11,8 +11,7 @@
 //! `--json` prints them) and then `compiled.code`, or, for each of `raw`, `canonical` and
 //! `engine`, the run's `.out`, `.err` and then `.code`, then `c++` and `error-typed`; then it
 //! prints `done`. A run that passes MS (less its compile) ends the process, leaving it and
-//! the rest unwritten. A run deeper than the reference interpreter's depth cap exits 5, its
-//! `.code` 5: too deep to compare, which the tests count apart.
+//! the rest unwritten.
 #[path = "../cli.rs"]
 mod cli;
 
@@ -24,10 +23,6 @@ use std::path::Path;
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::Arc;
 use std::time::Duration;
-
-/// What a run past the reference interpreter's depth cap says (exit 5).
-const TOO_DEEP: &str =
-    "cpl-next-oracle: past the reference interpreter's depth cap, too deep to compare";
 
 const USAGE: &str = "cpl-next-oracle FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --all --within MS [--trace]";
 
@@ -57,10 +52,7 @@ fn one(args: &[String]) {
     let (c, judge) = cli::program_and_judge(args, USAGE);
     let run = |c: &Program, input| {
         let (p, fs) = c.form(form);
-        cpl_next_interp::run(p, fs, input).unwrap_or_else(|_| {
-            eprintln!("{TOO_DEEP}");
-            std::process::exit(5);
-        })
+        cpl_next_interp::run(p, fs, input)
     };
     // A file with an `@interactor` runs against it, stdin its hidden test (R06.4.3).
     if let Some(judge) = &judge {
@@ -91,11 +83,7 @@ fn one(args: &[String]) {
 }
 
 /// The reference interpreter's run of `c`'s `form`.
-fn oracle(
-    c: &Program,
-    form: Form,
-    input: &str,
-) -> Result<cpl_next::Outcome, cpl_next_interp::TooDeep> {
+fn oracle(c: &Program, form: Form, input: &str) -> cpl_next::Outcome {
     let (p, fs) = c.form(form);
     cpl_next_interp::run(p, fs, c.input(input))
 }
@@ -260,23 +248,13 @@ fn every_form(
         ("canonical", Some(Form::Canonical)),
         ("engine", None),
     ] {
-        let o = match (form, interactor) {
+        let (o, said) = match (form, interactor) {
             (form, Some(judge)) => against(c, judge, form, input),
-            (Some(form), None) => oracle(c, form, input).map(|o| {
+            (form, None) => {
+                let o = form.map_or_else(|| c.run(input), |form| oracle(c, form, input));
                 let said = said(c, &o);
                 (o, said)
-            }),
-            (None, None) => Ok(c.run(input)).map(|o| {
-                let said = said(c, &o);
-                (o, said)
-            }),
-        };
-        let Ok((o, said)) = o else {
-            write(&format!("{name}.out"), "");
-            write(&format!("{name}.err"), &format!("{TOO_DEEP}\n"));
-            write(&format!("{name}.code"), "5");
-            let _ = done.send(());
-            continue;
+            }
         };
         write(&format!("{name}.out"), &o.output);
         write(&format!("{name}.err"), &said);
@@ -300,20 +278,12 @@ fn against(
     judge: &(String, Arc<Program>),
     form: Option<Form>,
     input: &str,
-) -> Result<(cpl_next::Outcome, String), cpl_next_interp::TooDeep> {
-    let deep = std::sync::atomic::AtomicBool::new(false);
+) -> (cpl_next::Outcome, String) {
     let run = |p: &Program, i| match form {
         None => p.run_on(i),
         Some(form) => {
             let (prog, fs) = p.form(form);
-            cpl_next_interp::run(prog, fs, i).unwrap_or_else(|_| {
-                deep.store(true, std::sync::atomic::Ordering::Relaxed);
-                cpl_next::Outcome {
-                    events: Vec::new(),
-                    output: String::new(),
-                    trap: None,
-                }
-            })
+            cpl_next_interp::run(prog, fs, i)
         }
     };
     let sink = Box::new(std::io::sink());
@@ -322,9 +292,6 @@ fn against(
         eprintln!("cpl-next-oracle: {e}");
         std::process::exit(2);
     });
-    if deep.into_inner() {
-        return Err(cpl_next_interp::TooDeep);
-    }
     let (said, failed) = cli::ruled(c, judge, &r);
     let cpl_next::interact::Ruling {
         solution, judge, ..
@@ -335,5 +302,5 @@ fn against(
         events: solution.events,
         output: solution.output,
     };
-    Ok((o, said))
+    (o, said)
 }

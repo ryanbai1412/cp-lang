@@ -19,7 +19,7 @@ fn the_stack_runs_out_at_the_runs_limit() {
             },
             out: None,
         };
-        let raw = cpl_next_interp::run(p, fs, input()).expect("within the oracle\'s depth");
+        let raw = cpl_next_interp::run(p, fs, input());
         let fast = cpl_next_engine::run(&c.prog, &c.opt, input());
         for o in [&raw, &fast] {
             assert_eq!(
@@ -100,8 +100,8 @@ fn the_sanitized_cpp_ends_cleanly() {
 /// The engine runs a CP call on its own frame stack, not the host's: on a 256 KB host thread a
 /// recursion runs out at the run's counted words (R0601), at exactly the depth it did when it
 /// grew the host's. The C++ gives the same output at that depth and R0601 one call past it,
-/// checked against f(n) = n, not against the reference interpreter: past its depth cap (its
-/// own host frames, 16 KB a call) it says it is too deep to compare.
+/// checked against f(n) = n. The reference interpreter's calls are data too (decision 748): it
+/// gives the same output at that depth and traps R0601 at the same call.
 #[test]
 fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
     use cpl_next_engine::{Io, Limits, RunInput};
@@ -122,7 +122,7 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
         std::thread::scope(|s| {
             let (p, fs) = c.form(Form::Raw);
             let run = move || match engine {
-                true => Ok(cpl_next_engine::run(&c.prog, &c.opt, input(n, stack))),
+                true => cpl_next_engine::run(&c.prog, &c.opt, input(n, stack)),
                 false => cpl_next_interp::run(p, fs, input(n, stack)),
             };
             (std::thread::Builder::new().stack_size(host))
@@ -139,18 +139,21 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
     // that an inlined call charges its words as the C++'s does (decision 703): its counted
     // words, not the host, run out.
     let most = 1_048_560;
-    let fits = on(256 << 10, most, 64 << 20, true).expect("ran");
-    assert_eq!(said(&fits), (format!("{most}\n"), None));
-    let over = on(256 << 10, most + 1, 64 << 20, true).expect("ran");
-    assert_eq!(said(&over), r0601);
-    // The interpreter reaches R0601 under a small run stack. Under a large one, on a thread of
-    // that size as a run's is, it says the depth is past its cap.
-    let small = on(2 << 20, most, 2 << 10, false).expect("within the oracle's depth");
-    assert_eq!(said(&small), r0601);
-    let deep = on(64 << 20, most, 64 << 20, false);
-    assert_eq!(deep.err(), Some(cpl_next_interp::TooDeep));
+    let traps = |o: &crate::Outcome| o.trap.as_ref().map(|t| (t.code(), t.calls.len()));
+    for engine in [true, false] {
+        let fits = on(256 << 10, most, 64 << 20, engine);
+        assert_eq!(said(&fits), (format!("{most}\n"), None), "engine: {engine}");
+        let over = on(256 << 10, most + 1, 64 << 20, engine);
+        assert_eq!(said(&over), r0601, "engine: {engine}");
+        // The trap's call stack: `main`, every call of f that fit and the one that did not.
+        assert_eq!(
+            traps(&over),
+            Some(("R0601", most as usize + 2)),
+            "engine: {engine}"
+        );
+    }
     let n = 1u64 << 40;
-    let o = on(256 << 10, n, Limits::default().stack, true).expect("ran");
+    let o = on(256 << 10, n, Limits::default().stack, true);
     assert_eq!(said(&o), r0601);
     // The C++ under the same 64 MB count: f(n) is n, worked out here and not by either
     // backend, at the deepest n; one call more traps R0601 on both.
@@ -204,7 +207,7 @@ fn an_inlined_call_takes_its_words_of_the_stack() {
         out: None,
     };
     let (p, fs) = c.form(Form::Raw);
-    let raw = cpl_next_interp::run(p, fs, input()).expect("within the oracle's depth");
+    let raw = cpl_next_interp::run(p, fs, input());
     let fast = cpl_next_engine::run(&c.prog, &c.opt, input());
     let said = |o: &crate::Outcome| (o.output.clone(), o.trap.as_ref().map(|t| t.code()));
     assert_eq!(said(&raw).1, Some("R0601"));

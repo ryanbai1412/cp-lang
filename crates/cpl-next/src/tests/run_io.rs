@@ -32,14 +32,14 @@ fn streamed_input_reads_as_fixed_input_does() {
         limits: Limits::default(),
         out: None,
     };
-    let want = cpl_next_interp::run(p, fs, fixed()).expect("within the oracle\'s depth");
+    let want = cpl_next_interp::run(p, fs, fixed());
     assert!(
         want.trap.is_none() && !want.output.is_empty(),
         "{}",
         want.output
     );
     let runs = [
-        cpl_next_interp::run(p, fs, streamed()).expect("within the oracle\'s depth"),
+        cpl_next_interp::run(p, fs, streamed()),
         cpl_next_engine::run(&c.prog, &c.opt, streamed()),
         cpl_next_engine::run(&c.prog, &c.opt, fixed()),
     ];
@@ -113,7 +113,7 @@ print(\"? {a + b}\")\nlet c: Int = read()\nprint(\"! {c}\")\n";
         let input = c.streamed(Box::new(peer.clone()), Box::new(peer.clone()));
         let o = match engine {
             true => c.run_on(input),
-            false => cpl_next_interp::run(p, fs, input).expect("within the oracle\'s depth"),
+            false => cpl_next_interp::run(p, fs, input),
         };
         assert!(o.trap.is_none(), "{engine}");
         assert_eq!(
@@ -175,13 +175,7 @@ fn the_last_token_reads_with_no_newline_after_it() {
     let want = "7 8 9 16\n";
     for input in ["7 8 9 16", "7 8 9 16\n", "7\n8 9  16"] {
         let fixed = cpl_next_ir::run::RunInput::fixed(input);
-        assert_eq!(
-            cpl_next_interp::run(p, fs, fixed)
-                .expect("within the oracle's depth")
-                .output,
-            want,
-            "{input:?}"
-        );
+        assert_eq!(cpl_next_interp::run(p, fs, fixed).output, want, "{input:?}");
         assert_eq!(c.run(input).output, want, "{input:?}");
         let mut ch = std::process::Command::new(&bin)
             .stdin(std::process::Stdio::piped())

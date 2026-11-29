@@ -51,7 +51,6 @@ mod cxx;
 fn raw(c: &Compiled) -> Outcome {
     let (p, fs) = c.form(Form::Raw);
     cpl_next_interp::run(p, fs, cpl_next_ir::run::RunInput::fixed(""))
-        .expect("within the oracle\'s depth")
 }
 
 /// A method found in a std module the program does not load is called without loading it
@@ -1594,10 +1593,7 @@ fn a_storage_past_the_judges_memory_fails_alike_everywhere() {
             compile(&src, &Roots::std(), false, Some(&judge), Checks::CHECKED).expect("compiles");
         let input = n.to_string();
         let (p, fs) = c.form(Form::Raw);
-        for o in [
-            cpl_next_interp::run(p, fs, c.input(&input)).expect("within the oracle\'s depth"),
-            c.run(&input),
-        ] {
+        for o in [cpl_next_interp::run(p, fs, c.input(&input)), c.run(&input)] {
             assert_eq!(
                 o.trap.as_ref().map(|t| t.code()),
                 fails.then_some(past),

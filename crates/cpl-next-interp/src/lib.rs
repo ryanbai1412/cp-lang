@@ -60,11 +60,35 @@ struct Frame<'a> {
     pending: Option<Flow>,
 }
 
+/// What is left to do, innermost last, each in the frame it names: a call's code is data, not
+/// a host call, so a run's depth is the language's (R0601), not the host stack's (decision 748).
+#[derive(Clone, Copy)]
+enum K<'a> {
+    Block(&'a [Stmt<CTy>], usize),
+    /// A statement whose operands are on `vals`.
+    Done(&'a Stmt<CTy>, usize),
+    /// A loop's body ended: its step runs, then its body again.
+    Loop(&'a [Stmt<CTy>], &'a [Stmt<CTy>], usize),
+    Expr(&'a Expr<CTy>, usize),
+    Arg(&'a Arg<CTy>, usize),
+    /// An expression whose operands are on `vals`, with its call's origin.
+    Node(&'a Expr<CTy>, usize, u32),
+    Mark,
+    /// A generator's region body ended: it goes on at its yield.
+    Resume(u32, usize),
+    /// A lender's region body ended: the lent place takes back what it holds.
+    Lent(&'a Place, usize, u32),
+    /// A call ends: its lent operands, its caller's frame, origin, and for a region, whether it lends.
+    End(&'a [Arg<CTy>], usize, u32, Option<bool>),
+}
+
 struct Machine<'a> {
     p: &'a Program,
     funcs: &'a [Func<CTy>],
     globals: Vec<V>,
     frames: Vec<Frame<'a>>,
+    ks: Vec<K<'a>>,
+    vals: Vec<V>,
     out: Written,
     input: ops::Input,
     rand: u64,
@@ -73,36 +97,31 @@ struct Machine<'a> {
     /// The frame whose code is running: a region body runs in its caller's.
     cur: usize,
     room: Room,
-    deep: usize,
-    too_deep: bool,
 }
 type R<T> = Result<T, Trap>;
 
-/// A run past the depth cap (`Limits::oracle_depth`): no run to compare.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TooDeep;
-
-pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome, TooDeep> {
+pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Outcome {
     let mut m = Machine {
         p,
         funcs,
         globals: vec![V::Unit; p.globals.len()],
         frames: Vec::new(),
+        ks: Vec::new(),
+        vals: Vec::new(),
         out: Written::to(input.out),
         input: input.io.input(),
         rand: ops::RAND_SEED,
         at: 0,
         cur: 0,
         room: Room::new(p, input.limits),
-        deep: input.limits.oracle_depth(),
-        too_deep: false,
     };
-    let trap = m.call(p.main, Vec::new(), None).err().map(|t| Trap {
+    let ran = m.call(p.main, Vec::new(), None, K::End(&[], 0, 0, None));
+    let trap = ran.and_then(|()| m.go()).err().map(|t| Trap {
         origin: m.at,
         calls: m.calls(),
         ..t
     });
-    (!m.too_deep).then(|| m.out.end(trap)).ok_or(TooDeep)
+    m.out.end(trap)
 }
 
 /// The IR broke a rule the layers before this one keep. Never the program's fault. The origin
@@ -122,13 +141,14 @@ impl<'a> Machine<'a> {
         }
         calls
     }
-    /// Runs a fn. Returns its result, what its lent parameters hold now, and how a region body left, if it did.
-    fn call(
-        &mut self,
-        f: usize,
-        args: Vec<V>,
-        region: Option<Region<'a>>,
-    ) -> R<(V, Vec<V>, Option<Flow>)> {
+    fn go(&mut self) -> R<()> {
+        while let Some(k) = self.ks.pop() {
+            self.step(k)?;
+        }
+        Ok(())
+    }
+    /// Starts a fn's code, `end` to run when it leaves.
+    fn call(&mut self, f: usize, args: Vec<V>, region: Option<Region<'a>>, end: K<'a>) -> R<()> {
         let func: &'a Func<CTy> = &self.funcs[f];
         let mut locals = vec![V::Unit; func.locals.len()];
         for ((l, _), a) in func.params.iter().zip(args) {
@@ -136,11 +156,6 @@ impl<'a> Machine<'a> {
         }
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
         self.room.stack.enter(f, self.frames.len())?;
-        // Each call nests on the host stack; past the cap the oracle gives no run.
-        if self.frames.len() >= self.deep {
-            self.too_deep = true;
-            return Err(Fault::StackExhausted.into());
-        }
         let parent = (!self.frames.is_empty()).then_some(self.cur);
         self.frames.push(Frame {
             locals,
@@ -150,26 +165,96 @@ impl<'a> Machine<'a> {
             region,
             pending: None,
         });
-        let fp = self.frames.len() - 1;
-        self.cur = fp;
-        let flow = self.block(&func.body, fp)?;
-        let Some(mut frame) = self.frames.pop() else {
+        self.ks.push(end);
+        self.ks.push(K::Block(&func.body, self.frames.len() - 1));
+        Ok(())
+    }
+    /// A call leaves `flow`: its caller takes the result and its lent parameters back, and a
+    /// region's caller leaves the way its region body did.
+    fn ret(&mut self, flow: Flow, end: K<'a>) -> R<()> {
+        let (K::End(args, fp, here, lend), Some(mut frame)) = (end, self.frames.pop()) else {
             return broken("a call returned with no frame");
         };
-        self.cur = frame.parent.unwrap_or(0);
-        let (ret, exit) = match flow {
+        let (v, exit) = match flow {
             Flow::Return(v) => (v, frame.pending.take()),
             Flow::Exit(f) => (V::Unit, Some(*f)),
             _ => (V::Unit, frame.pending.take()),
         };
-        // What the lent parameters hold now goes back to the caller's places.
-        let back = func
-            .params
-            .iter()
-            .filter(|(_, lent)| *lent)
+        let lent = self.funcs[frame.f].params.iter().filter(|(_, lent)| *lent);
+        let back: Vec<V> = lent
             .map(|(l, _)| std::mem::take(&mut frame.locals[*l]))
             .collect();
-        Ok((ret, back, exit))
+        (self.at, self.cur) = (here, fp);
+        self.hand_back(args, fp, back)?;
+        match (lend, exit) {
+            (None, _) => self.vals.push(v),
+            // A generator's region is a loop body: `break` ends the loop.
+            (Some(_), None) | (Some(false), Some(Flow::Break)) => {}
+            (Some(_), Some(f)) => return self.leave(f),
+        }
+        Ok(())
+    }
+    /// Leaves by `flow` up to what takes it: a loop, a region body's end, a call's end.
+    fn leave(&mut self, mut flow: Flow) -> R<()> {
+        while let Some(k) = self.ks.pop() {
+            match k {
+                K::Loop(..) if matches!(flow, Flow::Break) => return Ok(()),
+                K::Loop(..) | K::Resume(..) if matches!(flow, Flow::Continue) => {
+                    return self.step(k)
+                }
+                K::Resume(here, fp) => {
+                    (self.at, self.cur) = (here, fp);
+                    flow = Flow::Exit(Box::new(flow));
+                }
+                K::Lent(_, fp, _) => {
+                    self.step(k)?;
+                    // The rest of the lender still runs; the caller leaves after it.
+                    self.frames[fp].pending = Some(flow);
+                    return Ok(());
+                }
+                K::End(..) => return self.ret(flow, k),
+                _ => {}
+            }
+        }
+        broken("a way out with nothing to take it")
+    }
+    fn step(&mut self, k: K<'a>) -> R<()> {
+        match k {
+            K::Block(b, fp) => {
+                self.cur = fp;
+                if let Some((s, rest)) = b.split_first() {
+                    self.ks.push(K::Block(rest, fp));
+                    self.stmt(s, fp)?;
+                }
+            }
+            K::Done(s, fp) => self.done(s, fp)?,
+            K::Loop(body, step, fp) => {
+                self.ks.extend([k, K::Block(body, fp), K::Block(step, fp)]);
+            }
+            K::Expr(e, fp) => self.expr(e, fp)?,
+            K::Arg(Arg::Value(e), fp) => self.expr(e, fp)?,
+            // Nothing writes a viewed place during the call, so its value is what the callee
+            // would see through the view.
+            K::Arg(Arg::View(p), fp) => {
+                let v = self.place(fp, p)?.clone();
+                self.vals.push(v);
+            }
+            K::Arg(Arg::Lend(_), _) => self.vals.push(V::Unit),
+            K::Node(e, fp, here) => self.node(e, fp, here)?,
+            K::Mark => self.out.mark(),
+            K::Resume(here, fp) => (self.at, self.cur) = (here, fp),
+            K::Lent(p, fp, here) => {
+                (self.at, self.cur) = (here, fp);
+                let Some(r) = self.frames[fp].region else {
+                    return broken("lend with no caller code");
+                };
+                self.lent_back(fp, r)?;
+                let v = std::mem::take(&mut self.frames[r.fp].locals[r.var]);
+                *self.place(fp, p)? = v;
+            }
+            K::End(..) => self.ret(Flow::Normal, k)?,
+        }
+        Ok(())
     }
     /// Contract 4 (a `lend` point): the lender's lent parameters and the region's lent places
     /// trade what they hold, around the region's code.
@@ -218,20 +303,12 @@ impl<'a> Machine<'a> {
             }
         })
     }
-    /// Evaluates arguments: values first, then each lent place is handed over.
-    fn pass(&mut self, args: &'a [Arg<CTy>], fp: usize) -> R<Vec<V>> {
-        let mut vals = Vec::with_capacity(args.len());
-        for a in args {
-            // Nothing writes a viewed place during the call, so its value is what the callee
-            // would see through the view.
-            vals.push(match a {
-                Arg::Lend(_) => V::Unit,
-                a => self.arg(a, fp)?,
-            });
-        }
-        for (i, a) in args.iter().enumerate() {
+    /// The operands on `vals`, with each lent place handed over.
+    fn take_args(&mut self, args: &'a [Arg<CTy>], fp: usize) -> R<Vec<V>> {
+        let mut vals = self.vals.split_off(self.vals.len() - args.len());
+        for (v, a) in vals.iter_mut().zip(args) {
             if let Arg::Lend(p) = a {
-                vals[i] = std::mem::take(self.place(fp, p)?);
+                *v = std::mem::take(self.place(fp, p)?);
             }
         }
         Ok(vals)
@@ -242,198 +319,150 @@ impl<'a> Machine<'a> {
         }
         Ok(())
     }
-    fn block(&mut self, b: &'a [Stmt<CTy>], fp: usize) -> R<Flow> {
-        for s in b {
-            match s {
-                Stmt::Let(l, e) => self.frames[fp].locals[*l] = self.expr(e, fp)?,
-                Stmt::Assign(p, e) => {
-                    let v = self.expr(e, fp)?;
-                    *self.place(fp, p)? = v;
-                }
-                Stmt::Expr(e) => _ = self.expr(e, fp)?,
-                Stmt::Drop(p) => *self.place(fp, p)? = V::Unit,
-                Stmt::Fact(c) => {
-                    if !matches!(self.expr(c, fp)?, V::Bool(true)) {
-                        return broken("a fact lowering states is false");
-                    }
-                }
-                Stmt::If(c, a, b2) => {
-                    let V::Bool(c) = self.expr(c, fp)? else {
-                        return broken("if on a non-Bool");
-                    };
-                    match self.block(if c { a } else { b2 }, fp)? {
-                        Flow::Normal => {}
-                        f => return Ok(f),
-                    }
-                }
-                Stmt::Loop(body, step, _) => loop {
-                    match self.block(body, fp)? {
-                        Flow::Break => break,
-                        f @ (Flow::Return(_) | Flow::Exit(_)) => return Ok(f),
-                        Flow::Normal | Flow::Continue => {}
-                    }
-                    self.block(step, fp)?;
-                },
-                Stmt::Switch(c, arms) => {
-                    let V::Int(i) = self.expr(c, fp)? else {
-                        return broken("switch on a non-Int");
-                    };
-                    match self.block(&arms[i as usize], fp)? {
-                        Flow::Normal => {}
-                        f => return Ok(f),
-                    }
-                }
-                Stmt::Break => return Ok(Flow::Break),
-                Stmt::Continue => return Ok(Flow::Continue),
-                Stmt::Return(e) => {
-                    let v = match e {
-                        Some(e) => self.expr(e, fp)?,
-                        None => V::Unit,
-                    };
-                    return Ok(Flow::Return(v));
-                }
-                Stmt::Check {
-                    kind,
-                    cond,
-                    msg,
-                    site,
-                } => {
-                    let V::Bool(ok) = self.expr(cond, fp)? else {
-                        return broken("check on a non-Bool");
-                    };
-                    if !ok {
-                        self.enter(*site);
-                        return Err(Trap {
-                            msg: msg.clone(),
-                            ..Fault::Check(*kind).into()
-                        });
-                    }
-                }
-                Stmt::Region {
-                    target,
-                    args,
-                    var,
-                    lend,
-                    body,
-                    site,
-                    ..
-                } => {
-                    // A generator value's walk calls the closure it holds, captures first.
-                    let (f, mut vals) = match target {
-                        Target::Inst(f) => (*f, Vec::new()),
-                        Target::Value(c) => match self.expr(c, fp)? {
-                            V::Clo(f, caps) => (f, caps),
-                            _ => return broken("a walk of a non-function"),
-                        },
-                        _ => return broken("an unresolved region call reached the interpreter"),
-                    };
-                    vals.extend(self.pass(args, fp)?);
-                    let here = self.enter(*site);
-                    let (_, back, exit) = self.call(
-                        f,
-                        vals,
-                        Some(Region {
-                            fp,
-                            body,
-                            var: *var,
-                            args,
-                        }),
-                    )?;
-                    self.at = here;
-                    self.hand_back(args, fp, back)?;
-                    match exit {
-                        None => {}
-                        // A generator's region is a loop body: `break` ends the loop.
-                        Some(Flow::Break) if !*lend => {}
-                        Some(f) => return Ok(f),
-                    }
-                }
-                Stmt::Yield(e) => {
-                    let v = self.expr(e, fp)?;
-                    let Some(r) = self.frames[fp].region else {
-                        return broken("yield with no caller code");
-                    };
-                    self.frames[r.fp].locals[r.var] = v;
-                    let (here, was) = (self.at, self.cur);
-                    self.cur = r.fp;
-                    let flow = self.block(r.body, r.fp)?;
-                    (self.at, self.cur) = (here, was);
-                    match flow {
-                        Flow::Normal | Flow::Continue => {}
-                        other => return Ok(Flow::Exit(Box::new(other))),
-                    }
-                }
-                Stmt::LendOut(p) => {
-                    let Some(r) = self.frames[fp].region else {
-                        return broken("lend with no caller code");
-                    };
-                    let v = std::mem::take(self.place(fp, p)?);
-                    self.frames[r.fp].locals[r.var] = v;
-                    self.lent_back(fp, r)?;
-                    let (here, was) = (self.at, self.cur);
-                    self.cur = r.fp;
-                    let flow = self.block(r.body, r.fp)?;
-                    (self.at, self.cur) = (here, was);
-                    self.lent_back(fp, r)?;
-                    let v = std::mem::take(&mut self.frames[r.fp].locals[r.var]);
-                    *self.place(fp, p)? = v;
-                    // The rest of the lender still runs; the caller leaves after it.
-                    if !matches!(flow, Flow::Normal) {
-                        self.frames[fp].pending = Some(flow);
-                    }
-                }
-                Stmt::Event(_) if self.out.showing() => {}
-                Stmt::Event(ev) => {
-                    for v in &ev.vals {
-                        self.out.mark();
-                        self.expr(v, fp)?;
-                    }
-                    let n = ev.vals.len();
-                    self.out.fire(ev.kind.clone(), ev.func, ev.site, n);
+    fn pop(&mut self) -> R<V> {
+        self.vals
+            .pop()
+            .map_or_else(|| broken("an operand that was never worked out"), Ok)
+    }
+    /// A statement starts: what it needs worked out first goes on above it.
+    fn stmt(&mut self, s: &'a Stmt<CTy>, fp: usize) -> R<()> {
+        match s {
+            Stmt::Let(_, e)
+            | Stmt::Assign(_, e)
+            | Stmt::Expr(e)
+            | Stmt::Fact(e)
+            | Stmt::If(e, ..)
+            | Stmt::Switch(e, _)
+            | Stmt::Return(Some(e))
+            | Stmt::Check { cond: e, .. }
+            | Stmt::Yield(e) => self.ks.extend([K::Done(s, fp), K::Expr(e, fp)]),
+            Stmt::Drop(p) => *self.place(fp, p)? = V::Unit,
+            Stmt::Loop(body, step, _) => self
+                .ks
+                .extend([K::Loop(body, step, fp), K::Block(body, fp)]),
+            Stmt::Break => return self.leave(Flow::Break),
+            Stmt::Continue => return self.leave(Flow::Continue),
+            Stmt::Return(None) => return self.leave(Flow::Return(V::Unit)),
+            Stmt::Region { target, args, .. } => {
+                self.ks.push(K::Done(s, fp));
+                self.ks.extend(args.iter().rev().map(|a| K::Arg(a, fp)));
+                // A generator value's walk calls the closure it holds, captures first.
+                if let Target::Value(c) = target {
+                    self.ks.push(K::Expr(c, fp));
                 }
             }
+            Stmt::LendOut(p) => {
+                let Some(r) = self.frames[fp].region else {
+                    return broken("lend with no caller code");
+                };
+                let v = std::mem::take(self.place(fp, p)?);
+                self.frames[r.fp].locals[r.var] = v;
+                self.lent_back(fp, r)?;
+                self.ks
+                    .extend([K::Lent(p, fp, self.at), K::Block(r.body, r.fp)]);
+            }
+            Stmt::Event(_) if self.out.showing() => {}
+            Stmt::Event(ev) => {
+                self.ks.push(K::Done(s, fp));
+                self.ks
+                    .extend(ev.vals.iter().rev().flat_map(|v| [K::Expr(v, fp), K::Mark]));
+            }
         }
-        Ok(Flow::Normal)
+        Ok(())
     }
-    fn do_call(&mut self, f: usize, args: &'a [Arg<CTy>], fp: usize) -> R<V> {
-        let vals = self.pass(args, fp)?;
-        let (ret, back, _) = self.call(f, vals, None)?;
-        self.hand_back(args, fp, back)?;
-        Ok(ret)
-    }
-    /// An operand's value: a value, or a viewed place's.
-    fn arg(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<V> {
-        match a {
-            Arg::Value(e) => self.expr(e, fp),
-            Arg::View(p) => Ok(self.place(fp, p)?.clone()),
-            Arg::Lend(_) => broken("lent operand"),
+    /// A statement whose operands are worked out ends.
+    fn done(&mut self, s: &'a Stmt<CTy>, fp: usize) -> R<()> {
+        match s {
+            Stmt::Let(l, _) => self.frames[fp].locals[*l] = self.pop()?,
+            Stmt::Assign(p, _) => {
+                let v = self.pop()?;
+                *self.place(fp, p)? = v;
+            }
+            Stmt::Expr(_) => _ = self.pop()?,
+            Stmt::Fact(_) => {
+                if !matches!(self.pop()?, V::Bool(true)) {
+                    return broken("a fact lowering states is false");
+                }
+            }
+            Stmt::If(_, a, b) => {
+                let V::Bool(c) = self.pop()? else {
+                    return broken("if on a non-Bool");
+                };
+                self.ks.push(K::Block(if c { a } else { b }, fp));
+            }
+            Stmt::Switch(_, arms) => {
+                let V::Int(i) = self.pop()? else {
+                    return broken("switch on a non-Int");
+                };
+                self.ks.push(K::Block(&arms[i as usize], fp));
+            }
+            Stmt::Return(_) => {
+                let v = self.pop()?;
+                return self.leave(Flow::Return(v));
+            }
+            Stmt::Check {
+                kind, msg, site, ..
+            } => {
+                let V::Bool(ok) = self.pop()? else {
+                    return broken("check on a non-Bool");
+                };
+                if !ok {
+                    self.enter(*site);
+                    return Err(Trap {
+                        msg: msg.clone(),
+                        ..Fault::Check(*kind).into()
+                    });
+                }
+            }
+            Stmt::Region {
+                target,
+                args,
+                var,
+                lend,
+                body,
+                site,
+                ..
+            } => {
+                let vals = self.take_args(args, fp)?;
+                let (f, mut caps) = match target {
+                    Target::Inst(f) => (*f, Vec::new()),
+                    Target::Value(_) => match self.pop()? {
+                        V::Clo(f, caps) => (f, caps),
+                        _ => return broken("a walk of a non-function"),
+                    },
+                    _ => return broken("an unresolved region call reached the interpreter"),
+                };
+                caps.extend(vals);
+                let here = self.enter(*site);
+                let r = Region {
+                    fp,
+                    body,
+                    var: *var,
+                    args,
+                };
+                self.call(f, caps, Some(r), K::End(args, fp, here, Some(*lend)))?;
+            }
+            Stmt::Yield(_) => {
+                let v = self.pop()?;
+                let Some(r) = self.frames[fp].region else {
+                    return broken("yield with no caller code");
+                };
+                self.frames[r.fp].locals[r.var] = v;
+                self.ks
+                    .extend([K::Resume(self.at, fp), K::Block(r.body, r.fp)]);
+            }
+            Stmt::Event(ev) => {
+                let n = ev.vals.len();
+                self.vals.truncate(self.vals.len() - n);
+                self.out.fire(ev.kind.clone(), ev.func, ev.site, n);
+            }
+            _ => return broken("a statement with no operands ended"),
         }
+        Ok(())
     }
-    /// The storage a lent operand names, to take from or write.
-    fn lent_raw(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<&mut Rc<Vec<V>>> {
-        match a {
-            Arg::Lend(p) => match self.place(fp, p)? {
-                V::Raw(r) => Ok(r),
-                _ => broken("a lent operand that is not storage"),
-            },
-            _ => broken("storage written without a lend"),
-        }
-    }
-    /// The first `args[1]` characters of the storage `args[0]` (`ops::out_len`).
-    fn text(&mut self, args: &'a [Arg<CTy>], fp: usize) -> R<String> {
-        let (n, V::Raw(r)) = (self.int(&args[1], fp)?, self.arg(&args[0], fp)?) else {
-            return broken("text of non-storage");
-        };
-        Ok(ops::text(n, r.iter().map(scalar))?)
-    }
-    fn int(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<i64> {
-        match self.arg(a, fp)? {
-            V::Int(i) => Ok(i),
-            _ => broken("an Int operand of another kind"),
-        }
-    }
-    fn expr(&mut self, e: &'a Expr<CTy>, fp: usize) -> R<V> {
-        Ok(match &e.kind {
+    /// An expression starts: a leaf's value goes on `vals`, a node's operands go on above it.
+    fn expr(&mut self, e: &'a Expr<CTy>, fp: usize) -> R<()> {
+        let v = match &e.kind {
             EK::Int(i) => V::Int(*i),
             EK::F64(b) => V::F64(f64::from_bits(*b)),
             EK::Bool(b) => V::Bool(*b),
@@ -454,52 +483,67 @@ impl<'a> Machine<'a> {
                 V::Union(i, _) => V::Int(*i as i64),
                 _ => return broken("tag of a value of another kind"),
             },
-            EK::MakeStruct(xs) => {
-                let mut fs = Vec::with_capacity(xs.len());
-                for x in xs {
-                    fs.push(self.expr(x, fp)?);
-                }
-                V::Agg(fs)
+            // In raw IR a function value is the closure itself: which set it sits in changes nothing.
+            EK::Inject(x) | EK::Widen(x) => return Ok(self.ks.push(K::Expr(x, fp))),
+            EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
+                self.ks.push(K::Node(e, fp, 0));
+                return Ok(self.ks.extend(xs.iter().rev().map(|x| K::Expr(x, fp))));
             }
-            EK::MakeClosure(xs) => {
-                let mut fs = Vec::with_capacity(xs.len());
-                for x in xs {
-                    fs.push(self.expr(x, fp)?);
+            EK::MakeUnion(_, x) => return Ok(self.ks.extend([K::Node(e, fp, 0), K::Expr(x, fp)])),
+            EK::Call(Target::Inst(_), args, site) => {
+                let here = self.enter(*site);
+                self.ks.push(K::Node(e, fp, here));
+                return Ok(self.ks.extend(args.iter().rev().map(|a| K::Arg(a, fp))));
+            }
+            EK::Call(..) => return broken("an unresolved call reached the interpreter"),
+            EK::CallValue(c, args, _) => {
+                self.ks.push(K::Node(e, fp, 0));
+                self.ks.extend(args.iter().rev().map(|a| K::Arg(a, fp)));
+                return Ok(self.ks.push(K::Expr(c, fp)));
+            }
+            EK::Intr(op, args, site) => {
+                if op.checked() {
+                    self.enter(*site);
                 }
+                self.ks.push(K::Node(e, fp, 0));
+                return Ok(self.ks.extend(args.iter().rev().map(|a| K::Arg(a, fp))));
+            }
+        };
+        self.vals.push(v);
+        Ok(())
+    }
+    /// A node whose operands are worked out: its value, or the call that gives it.
+    fn node(&mut self, e: &'a Expr<CTy>, fp: usize, here: u32) -> R<()> {
+        let v = match &e.kind {
+            EK::MakeStruct(xs) => V::Agg(self.vals.split_off(self.vals.len() - xs.len())),
+            EK::MakeClosure(xs) => {
                 let CTy::Clo(k) = &e.ty else {
                     return broken("closure of a non-closure type");
                 };
-                V::Clo(self.p.index[&**k], fs)
+                V::Clo(
+                    self.p.index[&**k],
+                    self.vals.split_off(self.vals.len() - xs.len()),
+                )
             }
-            // In raw IR a function value is the closure itself: which set it sits in changes nothing.
-            EK::Inject(x) | EK::Widen(x) => self.expr(x, fp)?,
-            EK::MakeUnion(i, x) => V::Union(*i, Box::new(self.expr(x, fp)?)),
-            EK::Call(Target::Inst(f), args, site) => {
-                let here = self.enter(*site);
-                let v = self.do_call(*f, args, fp)?;
-                self.at = here;
-                v
+            EK::MakeUnion(i, _) => V::Union(*i, Box::new(self.pop()?)),
+            EK::Call(Target::Inst(f), args, _) => {
+                let vals = self.take_args(args, fp)?;
+                return self.call(*f, vals, None, K::End(args, fp, here, None));
             }
-            EK::Call(..) => return broken("an unresolved call reached the interpreter"),
-            EK::CallValue(c, args, site) => {
-                let V::Clo(f, caps) = self.expr(c, fp)? else {
+            EK::CallValue(_, args, site) => {
+                let vals = self.take_args(args, fp)?;
+                let V::Clo(f, mut caps) = self.pop()? else {
                     return broken("call of a non-function");
                 };
-                let mut vals = caps;
-                vals.extend(self.pass(args, fp)?);
+                caps.extend(vals);
                 let here = self.enter(*site);
-                let (v, back, _) = self.call(f, vals, None)?;
-                self.at = here;
-                self.hand_back(args, fp, back)?;
-                v
+                return self.call(f, caps, None, K::End(args, fp, here, None));
             }
-            EK::Intr(op, args, site) => {
-                if ops::can_fault(*op) {
-                    self.enter(*site);
-                }
-                self.intr(*op, args, fp, &e.ty)?
-            }
-        })
+            EK::Intr(op, args, _) => self.intr(*op, args, fp, &e.ty)?,
+            _ => return broken("a leaf with operands"),
+        };
+        self.vals.push(v);
+        Ok(())
     }
     /// A site of the user's file starts running; inside std (origin 0) the origin stays the
     /// caller's.
@@ -510,9 +554,20 @@ impl<'a> Machine<'a> {
         }
         self.at
     }
+    /// The storage a lent operand names, to take from or write.
+    fn lent_raw(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<&mut Rc<Vec<V>>> {
+        match a {
+            Arg::Lend(p) => match self.place(fp, p)? {
+                V::Raw(r) => Ok(r),
+                _ => broken("a lent operand that is not storage"),
+            },
+            _ => broken("storage written without a lend"),
+        }
+    }
+    /// `op` on its operands' values `xs` (a lent operand's is its place, in `args`).
     fn intr(&mut self, op: Intr, args: &'a [Arg<CTy>], fp: usize, ty: &CTy) -> R<V> {
+        let mut xs = self.vals.split_off(self.vals.len() - args.len());
         if ops::on_scalars(op) {
-            let xs: Vec<V> = args.iter().map(|a| self.arg(a, fp)).collect::<R<_>>()?;
             let Some(v) = model::scalar(op, &xs) else {
                 return broken("operands of kinds the operation does not take");
             };
@@ -525,8 +580,7 @@ impl<'a> Machine<'a> {
         }
         // A storage row's operands are stores, not scalars; `ops::machine` hands it back.
         if ops::MACHINE.contains(&op) && args.iter().all(|a| matches!(a, Arg::Value(_))) {
-            let vs: Vec<V> = args.iter().map(|a| self.arg(a, fp)).collect::<R<_>>()?;
-            let xs: Vec<_> = vs.iter().filter_map(scalar).collect();
+            let xs: Vec<_> = xs.iter().filter_map(scalar).collect();
             let m = ops::Machine {
                 input: &mut self.input,
                 out: &mut self.out,
@@ -540,36 +594,36 @@ impl<'a> Machine<'a> {
         Ok(match op {
             Intr::RawEmpty => V::Raw(Rc::default()),
             Intr::RawNew | Intr::RawCap => {
-                let n = self.int(&args[0], fp)?;
+                let n = int(&xs[0])?;
                 let fill = match op {
-                    Intr::RawNew => self.arg(&args[1], fp)?,
+                    Intr::RawNew => std::mem::take(&mut xs[1]),
                     _ => V::Unit,
                 };
                 let n = self.room.cells(self.p, ty, n)?;
                 V::Raw(Rc::new(vec![fill; n]))
             }
             Intr::RawTake => {
-                let i = self.int(&args[1], fp)?;
+                let i = int(&xs[1])?;
                 let xs = Rc::make_mut(self.lent_raw(&args[0], fp)?);
                 let i = ops::cell(i, xs.len(), false)?;
                 std::mem::take(&mut xs[i])
             }
             Intr::RawGet => {
-                let V::Raw(r) = self.arg(&args[0], fp)? else {
+                let V::Raw(r) = &xs[0] else {
                     return broken("read of non-storage");
                 };
-                let i = self.int(&args[1], fp)?;
+                let i = int(&xs[1])?;
                 r[ops::cell(i, r.len(), false)?].clone()
             }
             Intr::Out => {
-                let text = self.text(args, fp)?;
+                let text = text(&xs)?;
                 self.out.text.push_str(&text);
                 V::Unit
             }
-            Intr::ParseF64 => V::F64(ops::f64_token(&self.text(args, fp)?)?),
+            Intr::ParseF64 => V::F64(ops::f64_token(&text(&xs)?)?),
             Intr::RawSet => {
-                let i = self.int(&args[1], fp)?;
-                let x = self.arg(&args[2], fp)?;
+                let i = int(&xs[1])?;
+                let x = std::mem::take(&mut xs[2]);
                 let xs = Rc::make_mut(self.lent_raw(&args[0], fp)?);
                 let i = ops::cell(i, xs.len(), true)?;
                 xs[i] = x;
@@ -578,6 +632,20 @@ impl<'a> Machine<'a> {
             _ => return broken("a scalar operation outside `ops::scalar`"),
         })
     }
+}
+
+fn int(v: &V) -> R<i64> {
+    match v {
+        V::Int(i) => Ok(*i),
+        _ => broken("an Int operand of another kind"),
+    }
+}
+/// The first `xs[1]` characters of the storage `xs[0]` (`ops::out_len`).
+fn text(xs: &[V]) -> R<String> {
+    let (V::Int(n), V::Raw(r)) = (&xs[1], &xs[0]) else {
+        return broken("text of non-storage");
+    };
+    Ok(ops::text(*n, r.iter().map(scalar))?)
 }
 
 fn scalar(v: &V) -> Option<ops::Scalar> {

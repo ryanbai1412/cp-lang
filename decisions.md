@@ -9906,16 +9906,14 @@ old case.
 - **Why.** R04.4.28 named `Mod<P>` and cpl-next had no way to reach its conversion without matching std's names; old cpl matched any struct with an `Int` `new` and `zero`/`one` constants (`is_number`, cpl-ir `lower/mod.rs`). A role makes the conversion an ordinary impl: a program's own number type gets it by implementing `FromInt`, and `Ratio`, `BigInt` and `Poly<T>` get it the same way. The operand rule asks the operator impl's right side, so a struct with `Add<Int>` keeps its own `+`.
 - **Reverse.** Drop the role and the two conversions; `Mod<P>` values would then be written `Z(x)`.
 
-## 699. The engine runs CP calls on its own frame stack; the oracle has a depth cap (compiler, 2026-11-28)
+## 699. The engine runs CP calls on its own frame stack (compiler, 2026-11-28)
 
 - **Decision.** `cpl-next-engine` runs one loop over an explicit
   activation stack: a CP call costs constant host stack, and R0601 is the
   shared `Stack::enter` word count, so it fires at the same depth on any
   host thread. `stacker` leaves every manifest (`host_stack_deps` keeps it
-  out). The reference interpreter keeps its native recursion with a depth
-  cap sized to its thread: past it the run is `TooDeep`, and the programs
-  harness compares the engine against the C++ alone and counts the case
-  `too-deep`, never a pass (`next_oracle_too_deep`, shrink-only).
+  out). The reference interpreter's depth cap this first gave it is gone:
+  its calls are heap frames of its own (decision 748).
 - **Why.** The audit flagged `stacker` as a host-stack stand-in. Moving
   the cap into shared `run` would put oracle-only state in the semantics
   every backend shares, so the 8 lines stay in the oracle:
@@ -9950,15 +9948,7 @@ old case.
   ran out of host stack (ASan's frames are several times the count's), and the engine left
   out the calls it had inlined. The same charge in both now gives the same call.
 - **The oracle.** The reference interpreter charges the same row and traps R0601 at the same
-  call wherever it reaches it. It has no frame stack of its own: it is for tests only
-  (decision 20 of `handbook/design/next/decisions.md`), and a second frame stack would make it a second engine, not an independent
-  check. Its CP calls nest on the host stack, so it gives no run past `limits.stack >> 14`
-  calls (16 KB of host stack a call, 128 at least; measured 5.5 KB for `f(k) = 1 + f(k - 1)`,
-  the rest for deeper expressions), checked after the counted entry. Such a case is too-deep,
-  a counted id set (`next_oracle_too_deep`) and never a pass. Reaching the shared count
-  instead would take about 5.8 GB of host stack at 64 MB, each worker. Deep runs are checked
-  against a value worked out outside every backend: the deepest `f(n)` at 64 MB gives n on
-  the engine and the C++, and R0601 one call past it.
+  call, on frames of its own (decision 748, which replaces the depth cap this gave it).
 - **Cost.** Per call: one add and compare on entry, one restore on return. The engine is
   within noise (fib(35) 2615 to 2624 ms; apio07p1, depth 1e5, 2548 to 2560 ms). The C++
   shows it only on deep recursion: apio07p1 at depth 1e5 went from 51.5 to 55.3 ms (+7%,
@@ -10008,8 +9998,7 @@ old case.
 
 - **Decision.** `Limits::host_stack` is the one source of the C++'s host stack: `limits.stack`
   times `HOST_PER_COUNTED` (6; `HOST_PER_COUNTED_ASAN`, 64, under ASan) plus `HOST_SLACK`
-  (1 MB) for the runtime's own calls. `cpl-next-cpp`'s own `HOST_STACK = 16` is gone, and the
-  oracle's depth cap is `Limits::oracle_depth` (decision 703). `Limits::host_tries` lists the
+  (1 MB) for the runtime's own calls. `cpl-next-cpp`'s own `HOST_STACK = 16` is gone. `Limits::host_tries` lists the
   stacks `main` asks for while the host refuses: `host_stack`, then half the last, never below
   `limits.stack`. The C++ gets them, and each one's overflow line, as constant tables, so its
   GLUE picks an entry and computes nothing:
@@ -10371,4 +10360,23 @@ and C's seven Rev cases once the Rev commit lands.
 
 ## 747. (reserved, F: The C++'s host stack comes from each program's emitted frame bounds)
 
-## 748. (reserved, F: The reference interpreter's calls are heap frames; it has no depth cap)
+## 748. The reference interpreter's calls are heap frames; it has no depth cap (compiler, 2026-11-29)
+
+- **Decision.** `cpl-next-interp` keeps each CP call's frame, and the work left in it, in
+  vectors on the heap, and one loop runs them: a call pushes a frame and its body, a return
+  pops it and hands its value (and a region's lent places) to the caller's pending work, and
+  a trap reads its call stack off the frames. A call is charged through the shared
+  `Stack::enter` as before, so R0601 is the language's (R13.1.2), never the host's.
+  `TooDeep`, `Limits::oracle_depth`, `ORACLE_CALL_BYTES`, `ORACLE_MIN_DEPTH`, the oracle's
+  exit 5 and `too-deep.txt` are gone; `next_oracle_too_deep` (hard zero) counts any cap of
+  its own coming back.
+- **Why.** The host stack can't reach R0601's depth: the native recursion took 5.5 to 16 KB
+  of host stack a call, about 5.8 GB a worker to reach the count at a 64 MB judge, so
+  `core-13/deep-recursion` and `core-09/deep-recursion-trap` had no oracle run to compare.
+  The frames follow the spec's call, return, region and trap rules, not the engine's frame
+  stack (decision 699): the engine's is a lowered instruction stream with registers, the
+  oracle's a walk over the IR's statements and expressions, so the two still derive a run
+  independently (`next_oracle_callers` stays 0).
+- **Cost.** About 400 B of heap a call (`depth(300000)` 0.9 GB peak against 0.8 GB for
+  `print(1)`, both mostly the compile of std). The oracle never ships.
+- **Reverse.** Native recursion again needs a cap and a list of the cases past it.

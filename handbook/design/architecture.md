@@ -172,8 +172,9 @@ none has its own parser or checker.
   the engine and the C++ as a differential check; no product path or tool
   reaches it. It stays small: `next_reference_evaluator_lines` is a
   shrink-only ceiling at its recorded count, not a count that ends at 0, so nothing is won by
-  gutting the oracle. It has no frame stack of its own; a run deeper than
-  its depth cap is `too-deep`, never a pass (decision 703).
+  gutting the oracle. Its calls are heap frames written from the spec's
+  call and return rules, not the engine's, so it runs every depth the
+  language does and traps R0601 at the same call (decision 748).
 - **C++ emitter.** Prints the optimized IR as one C++17 file:
   - deterministic names and order;
   - runtime helper snippets included only when used;
