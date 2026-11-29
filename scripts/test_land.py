@@ -176,6 +176,23 @@ class LandTest(unittest.TestCase):
         self.assertEqual(landed, git(ours, "show", f"origin/main:{RATCHET}"))
         self.assertEqual(git(ours, "status", "--porcelain"), "")
 
+    def test_a_dry_land_checks_the_lists_and_pushes_nothing(self):
+        repo = self.clone("lane")
+        lists = repo / "crates" / "cpl-next" / "tests"
+        lists.mkdir(parents=True)
+        (lists / "passing.txt").write_text("core/a.cp\ncore/b.cp\n")
+        self.commit(repo, "lists")
+        git(repo, "push", "-q", "origin", "HEAD:main")
+        (lists / "passing.txt").write_text("core/a.cp\n")
+        self.commit(repo, "drop b")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CPL_LAND")}
+        dry = subprocess.run(["bash", "scripts/land.sh", "--dry"], cwd=repo, env=env, capture_output=True, text=True)
+        self.assertNotEqual(dry.returncode, 0, dry.stderr)
+        self.assertIn("-core/b.cp", dry.stderr)
+        self.assertIn("land --dry: refused", dry.stderr)
+        git(repo, "fetch", "-q", "origin")
+        self.assertEqual(git(repo, "log", "-1", "--format=%s", "origin/main").strip(), "lists")
+
     def test_the_case_lists_do_not_merge_by_union(self):
         # merge=union wrote duplicate ids into passing.txt (bdd60b6e5): a list
         # conflict stops the land, and the lists are regenerated from a run.

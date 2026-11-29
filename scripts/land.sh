@@ -12,10 +12,14 @@
 # Each landing appends one JSON line (domain, seconds, tries) to
 # .git/cpl-land.log; scripts/land_stats.py reads it.
 #
-# Usage: scripts/land.sh [remote]   (default origin; CPL_LAND_TRIES, default 5; CPL_LAND_FULL=1)
+# Usage: scripts/land.sh [--dry] [remote]   (default origin; CPL_LAND_TRIES, default 5; CPL_LAND_FULL=1)
 set -euo pipefail
 # The copy running now: a pull that changes scripts/land.sh lands with the new one.
 self_blob=$(git hash-object "${BASH_SOURCE[0]}")
+# --dry: only the checks that refuse most lands (the case-list rule, conflict markers, the
+# ratchet), against main as fetched, in seconds; no rebase, build, lock or push.
+dry=
+[ "${1:-}" != --dry ] || { dry=1; shift; }
 land_args=("$@")
 cd "$(git rev-parse --show-toplevel)"
 # A rebase merges the generated ratchet and END-STATE.md itself (.gitattributes).
@@ -42,7 +46,7 @@ fast=1
 git fetch -q "$remote" main
 # A checkout behind main lands with main's land.sh, so a fix to landing reaches
 # every lane at once instead of after its next rebase.
-if [ -z "${CPL_LAND_MAIN:-}" ] && git cat-file -e FETCH_HEAD:scripts/land.sh 2>/dev/null &&
+if [ -z "$dry" ] && [ -z "${CPL_LAND_MAIN:-}" ] && git cat-file -e FETCH_HEAD:scripts/land.sh 2>/dev/null &&
     ! git show FETCH_HEAD:scripts/land.sh | cmp -s - scripts/land.sh; then
     # A copy per run: bash reads its script as it goes, so a copy shared by the
     # worktrees, rewritten by another land when main moved, broke this one mid-run.
@@ -62,6 +66,37 @@ import collections, sys, tomllib
 for r in tomllib.loads(sys.stdin.read()).get(sys.argv[1], []):
     print(sys.argv[2].format_map(collections.defaultdict(str, r)).strip())' "$1" "$2"
 }
+# A fast land changes a case list only by listing the cases it adds: nothing ran the suite
+# that would justify any other edit, and every next_* ratchet counts the lists. The
+# integrator lane regenerates them (CPL_LAND_INTEGRATOR=1).
+foreign_list_edits() {
+    local lists='crates/cpl-next/tests/passing.txt crates/cpl-next/tests/wrong.tsv crates/cpl-next/tests/masked.txt crates/cpl-next/tests/refused.tsv'
+    local added edits foreign
+    added=$(git diff --name-only --diff-filter=A "$1" HEAD -- spec/conformance crates/cpl-next/tests/programs |
+        sed -n -e 's|^spec/conformance/||p' -e 's|^crates/cpl-next/tests/programs/|next/|p')
+    edits=$(git diff -U0 "$1" HEAD -- $lists | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' || :)
+    foreign=$(printf '%s\n' "$edits" | sed '/^$/d' | while IFS= read -r l; do
+        id=${l#[-+]}; id=${id%%$'\t'*}
+        case $l in +*) printf '%s\n' "$added" | grep -qxF "$id" || echo "$l" ;; *) echo "$l" ;; esac
+    done)
+    [ -n "$foreign" ] || return 0
+    echo "land: a fast land edits the case lists only to list the cases it adds; drop these lines (the integrator regenerates the lists):" >&2
+    printf '%s\n' "$foreign" | head -10 >&2
+    return 1
+}
+if [ -n "$dry" ]; then
+    base=$(git merge-base FETCH_HEAD HEAD) rc=0
+    git diff --quiet HEAD || echo "land --dry: uncommitted changes are measured too; a land takes only commits" >&2
+    [ -n "${CPL_LAND_INTEGRATOR:-}" ] || foreign_list_edits "$base" || rc=1
+    changed=$(git diff --name-only --diff-filter=ACMR "$base" HEAD)
+    if [ -n "$changed" ]; then
+        marks=$(git grep -nE '^(<{7}|>{7}|\|{7})( |$)' HEAD -- $changed ':!*.png' ':!*.gz' || [ $? = 1 ])
+        [ -z "$marks" ] || { echo "land: merge conflict markers:"$'\n'"$marks" >&2; rc=1; }
+    fi
+    [ ! -f scripts/debt-ratchet.py ] || uv run --quiet python scripts/debt-ratchet.py --check >&2 || rc=1
+    echo "land --dry: $([ $rc = 0 ] && echo ok || echo refused) against $(git rev-parse --short FETCH_HEAD) in $(( $(date +%s) - t0 )) s" >&2
+    exit $rc
+fi
 # A pushed commit with no Lane: takes one only from a [[lane_for]] row.
 granted=$(signoff_rows lane_for '{sha}')
 lane_for() { for g in $granted; do case "$1" in "$g"*) return 0 ;; esac; done; return 1; }
@@ -352,23 +387,8 @@ if [ -z "$fast" ] && [ -f scripts/conform_staged.py ]; then
         { echo "land: a conformance case that passes on main fails at the rebased tip (above); fix it and land again: uv run scripts/conform_staged.py --base origin/main --all" >&2; exit 1; }
 fi
 changed=$(git diff --name-only --diff-filter=ACMR "$main_base" HEAD)
-# A fast land changes a case list only by listing the cases it adds: nothing ran the suite
-# that would justify any other edit, and every next_* ratchet counts the lists. The
-# integrator lane regenerates them (CPL_LAND_INTEGRATOR=1).
-lists='crates/cpl-next/tests/passing.txt crates/cpl-next/tests/wrong.tsv crates/cpl-next/tests/masked.txt crates/cpl-next/tests/refused.tsv'
 if [ -n "$fast" ] && [ -z "${CPL_LAND_INTEGRATOR:-}" ]; then
-    added=$(git diff --name-only --diff-filter=A "$main_base" HEAD -- spec/conformance crates/cpl-next/tests/programs |
-        sed -n -e 's|^spec/conformance/||p' -e 's|^crates/cpl-next/tests/programs/|next/|p')
-    edits=$(git diff -U0 "$main_base" HEAD -- $lists | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' || :)
-    foreign=$(printf '%s\n' "$edits" | sed '/^$/d' | while IFS= read -r l; do
-        id=${l#[-+]}; id=${id%%$'\t'*}
-        case $l in +*) printf '%s\n' "$added" | grep -qxF "$id" || echo "$l" ;; *) echo "$l" ;; esac
-    done)
-    if [ -n "$foreign" ]; then
-        echo "land: a fast land edits the case lists only to list the cases it adds; drop these lines (the integrator regenerates the lists):" >&2
-        printf '%s\n' "$foreign" | head -10 >&2
-        exit 1
-    fi
+    foreign_list_edits "$main_base" || exit 1
 fi
 # A wasm budget raise plan/signoffs.toml holds is exact and outside the transfer rule
 # (web/scripts/wasm-crates.mjs signedRaises); no commit message signs one (audit #18 (2)).
