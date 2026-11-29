@@ -34,7 +34,7 @@ pub struct Mat<T>:
     /// \(O(\mathit{rows} \cdot \mathit{cols})\); `get` reads one entry in \(O(1)\).
     @get pub fn data(self) -> List<T>:
         if self.sentinel: return [ring!.peek!(raw[i]) for i in 0..rows * cols]
-        cells.clone()
+        cells.collect()
 
     /// A matrix from a 2-D table, multiplied under `over` (default `Semiring(+, *)`):
     /// `Mat(over: Semiring(min, +), d)`. `m * m2`, `m ** k` and a `SegTree(*, ...)` of
@@ -124,7 +124,7 @@ pub struct Mat<T>:
     /// example: `Mat<Int>.from_flat(2, 3, [1, 2, 3, 4, 5, 6]).get(1, 0) == 4`
     pub fn from_flat(rows: Len, cols: Len, data: List<T>) -> Mat<T>:
         assert rows >= 0 and cols >= 0 and data.len == rows * cols
-        Mat(rows, cols, data.clone())
+        Mat(rows, cols, data.collect())
 
     fn unit(n: Int, r: ?Ring<T>) -> Mat<T>:
         if T: Zero:
@@ -284,7 +284,7 @@ pub struct Mat<T>:
 
     fn mag(x: T) -> T where T: Zero + Ord + Sub = if x < T.zero: T.zero - x else: x
 
-    fn negligible(x: T, eps: T) -> Bool where T: Zero + Eq:
+    fn negligible(x: T, eps: T) -> Bool where T: Zero + Eq + Sub:
         if T: Ord:
             return Mat<T>.mag(x) <= eps
         else:
@@ -293,7 +293,7 @@ pub struct Mat<T>:
     /// The pivot row for `col` among rows `lo..hi` of the flat table `m` with row length `stride`, or
     /// `hi` if there is none: the largest `abs` entry above `eps` for an ordered `T`, else the first
     /// nonzero.
-    fn pivot(m: List<T>, lo: Int, hi: Int, stride: Int, col: Int, eps: T) -> Int where T: Zero + Eq:
+    fn pivot(m: List<T>, lo: Int, hi: Int, stride: Int, col: Int, eps: T) -> Int where T: Zero + Eq + Sub:
         if T: Ord:
             var piv = lo
             for r in lo + 1..hi:
@@ -315,7 +315,7 @@ pub struct Mat<T>:
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).det() == Mod<7>(0)`
     /// example: `abs(Mat<F64>.from_rows([[2.0, 1.0], [4.0, 3.0]]).det(eps: 1e-9) - 2.0) < 1e-9`
     /// example: `abs(Mat<F64>.from_rows([[1.0, 2.0], [2.0, 4.0]]).det(eps: 1e-9)) < 1e-9`
-    pub fn det(self, eps: ?T = None) -> T where T: One + Zero + Div + Mul + Sub:
+    pub fn det(self, eps: ?T = None) -> T where T: One + Zero + Div + Eq + Mul + Sub:
         assert rows == cols, "det requires a square matrix"
         let n = rows
         var m = cells.collect()
@@ -345,7 +345,7 @@ pub struct Mat<T>:
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).rank() == 1`
     /// example: `Mat<F64>.from_rows([[1.0, 2.0], [2.0, 4.0]]).rank(eps: 1e-9) == 1`
     /// example: `Mat<F64>.from_rows([[1.0, 0.0], [0.0, 1e-12]]).rank(eps: 1e-9) == 1`
-    pub fn rank(self, eps: ?T = None) -> Int where T: One + Zero + Div + Mul + Sub:
+    pub fn rank(self, eps: ?T = None) -> Int where T: One + Zero + Div + Eq + Mul + Sub:
         let e = eps ?? T.zero
         var m = cells.collect()
         var r = 0
@@ -378,7 +378,7 @@ pub struct Mat<T>:
     /// traps: when `b.len != rows`
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).solve_space([1, 2]) == Some(([Mod<7>(1), Mod<7>(0)], [[Mod<7>(5), Mod<7>(1)]]))`
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).solve_space([1, 0]) == None`
-    pub fn solve_space(self, b: List<T>, eps: ?T = None) -> ?(List<T>, List<List<T>>) where T: One + Zero + Div + Mul + Sub:
+    pub fn solve_space(self, b: List<T>, eps: ?T = None) -> ?(List<T>, List<List<T>>) where T: One + Zero + Div + Eq + Mul + Sub:
         assert b.len == rows
         let e = eps ?? T.zero
         let k = cols
@@ -448,7 +448,7 @@ pub struct Mat<T>:
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).inverse() == None`
     /// example: `let inv = Mat<F64>.from_rows([[2.0, 1.0], [4.0, 3.0]]).inverse(eps: 1e-9)!; abs(inv.get(0, 0) - 1.5) < 1e-9 and abs(inv.get(1, 0) + 2.0) < 1e-9`
     /// example: `Mat<F64>.from_rows([[1.0, 2.0], [2.0, 4.0]]).inverse(eps: 1e-9) == None`
-    pub fn inverse(self, eps: ?T = None) -> ?Mat<T> where T: One + Zero + Div + Mul + Sub:
+    pub fn inverse(self, eps: ?T = None) -> ?Mat<T> where T: One + Zero + Div + Eq + Mul + Sub:
         assert rows == cols, "inverse requires a square matrix"
         let n = rows
         let stride = 2 * n
