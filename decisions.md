@@ -10334,3 +10334,5 @@ and C's seven Rev cases once the Rev commit lands.
 - **Reverse.** Keys are owned again; a closure returning a captured heap value needs `.clone()`.
   Ruled by H (ownership); lands in own::after per instance. Until then
   `std.geometry`'s `planar_walk_sorted` clones its face key.
+
+## 745. (reserved, B: Discrete ranges built by Stepped.range; U64/I128 ranges are WideRange)
