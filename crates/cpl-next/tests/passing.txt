@@ -1700,6 +1700,7 @@ diagnostics/fn-ends-without-a-value-loop.cp
 diagnostics/foreign-and-and.cp
 diagnostics/foreign-let-mut.cp
 diagnostics/foreign-or-or.cp
+diagnostics/gen-filling-an-array-names-both-readings.cp
 diagnostics/index-impl-old-names.cp
 diagnostics/index-impl-var.cp
 diagnostics/int-of-struct-names-into-impl.cp

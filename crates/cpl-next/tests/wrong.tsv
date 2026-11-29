@@ -345,7 +345,6 @@ core-13/recursive-fn-cold-branch-own-frame.cp	wrong-reject	check: program:14:9: 
 core-13/recursive-fn-cold-tail-sorts-by-key.cp	wrong-reject	check: program:9:16: E0403: a `mut self` method needs a place
 diagnostics/debug-side-effect.cp	wrong-error	wanted E0312 on line 6, got: check: program:6:1: E0201: unknown name `debug`
 diagnostics/foreign-half-open-range.cp	wrong-error	wanted E0107 on line 3, got: check: program:3:14: E0302: expected `Range<Int>`, found `Int`
-diagnostics/gen-filling-an-array-names-both-readings.cp	wrong-error	wanted E0501 on line 7, got: check: program:7:22: E0606: `Array<0..=2, 0..=9>` does not implement `Random`
 diagnostics/is-empty-fixed-to-len-zero.cp	wrong-output	missing ["empty when its `len` is 0"]
 diagnostics/missing-name.cp	wrong-error	wanted E0108 on line 2, got: syntax: program:2:4: E0103: expected the fn's name, found a number
 diagnostics/missing-pattern.cp	wrong-error	wanted E0106 on line 3, got: syntax: program:3:5: E0103: expected a pattern, found `=>`
