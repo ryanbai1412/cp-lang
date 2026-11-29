@@ -474,14 +474,9 @@ std-derive/gen-fields-draws-bool-fields.cp	wrong-reject	check: std.derive:70:48:
 std-derive/gen-fields-draws-each-field.cp	wrong-reject	check: std.derive:70:48: E0201: unknown name `fields`
 std-derive/hash-fields-derives-a-structs-hash.cp	wrong-reject	check: std.derive:83:14: E0201: unknown name `fields`
 std-derive/impl-calls-field-derives.cp	wrong-reject	check: std.derive:47:14: E0201: unknown name `fields`
-std-dp/aliens-convex-exact-count.cp	wrong-reject	check: std.dp:314:17: E0302: expected `L`, found `Int`
 std-dp/dp-bodies.cp	wrong-output	wanted "1 3\n3 5 6 0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES", got "1 3\n3 5 6  0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES\n"
 std-dp/interval-ranges-empty-traps.cp	wrong-reject	check: program:3:8: E0204: unknown type `V.ranges`
-std-dp/lichao-matches-brute.cp	wrong-reject	check: std.dp:81:29: E0203: `L` has no member `at`
-std-dp/monge-path-online-next.cp	wrong-reject	check: std.dp:481:25: E0403: a `mut self` method needs a place
-std-dp/monge-paths-match-quadratic-dp.cp	wrong-reject	check: std.dp:406:11: E0606: `K` does not implement `Add`
 std-dp/monotone-hull-matches-scan.cp	wrong-reject	check: program:19:14: E0201: unknown name `sorted`
-std-dp/monotone-hull-wide-lines-do-not-overflow.cp	wrong-reject	check: program:5:1: E0606: `()` does not implement `Ord`
 std-dp/ranges-inner-piece-by-drop.cp	wrong-reject	check: program:4:8: E0204: unknown type `V.ranges`
 std-dp/ranges-key-first-is-not-optional.cp	wrong-reject	check: program:4:8: E0204: unknown type `V.ranges`
 std-dp/ranges-splits-count.cp	wrong-reject	check: program:4:8: E0204: unknown type `V.ranges`
@@ -691,7 +686,7 @@ std-models/historic-beats.cp	wrong-reject	own: std.beats:590:24: E0602: `self` i
 std-models/interval.cp	wrong-reject	check: std.interval:324:35: E0203: `D` has no member `l`
 std-models/jump-tree.cp	wrong-reject	check: program:64:10: E0304: `Array<V, V>` cannot be called
 std-models/kruskal-tree.cp	wrong-reject	own: std.tree:130:58: E0603: this returns a value that borrows `$opt`: `$opt` is gone when the fn returns
-std-models/lines.cp	wrong-reject	check: program:64:19: E0403: a `mut self` method needs a place
+std-models/lines.cp	timeout	the interpreter passed 10 s
 std-models/link-cut.cp	wrong-reject	check: std.tree:2502:30: E0302: this is not a place that can be assigned or lent
 std-models/math-tower.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-models/matrix-mat.cp	wrong-reject	check: program:196:42: E0806: nothing here says what `None` is an optional of; write the type
@@ -1059,13 +1054,11 @@ traits/Show/IntervalMap--show.cp	wrong-reject	check: std.interval:127:24: E0203:
 traits/Show/KmpAutomaton--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 traits/Show/LazyEulerTourTree--show.cp	wrong-reject	check: std.tree:3659:30: E0302: this is not a place that can be assigned or lent
 traits/Show/LazyTreap--show.cp	wrong-reject	check: std.lazy:580:23: E0302: expected `Int`, found `()`
-traits/Show/LiChao--show.cp	wrong-reject	check: std.dp:173:33: E0606: `K` does not implement `Eq`
 traits/Show/Meld--show.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 traits/Show/MeldHeap--show.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 traits/Show/MeldHeaps--show.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 traits/Show/MergeTree--show.cp	wrong-reject	check: std.segtree:1748:27: E0606: `Z` does not implement `One`
 traits/Show/MergeTrees--show.cp	wrong-reject	check: std.segtree:1748:27: E0606: `Z` does not implement `One`
-traits/Show/MongePath--show.cp	wrong-reject	check: std.dp:481:25: E0403: a `mut self` method needs a place
 traits/Show/MonoStack--show.cp	wrong-reject	check: std.seq:3392:32: E0606: `T` does not implement `Ord`
 traits/Show/MonotoneHull--show.cp	wrong-reject	check: program:4:1: E0606: `()` does not implement `Ord`
 traits/Show/PalindromicTree--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type

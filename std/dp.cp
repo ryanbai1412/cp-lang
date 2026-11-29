@@ -16,6 +16,7 @@ use std.algebra.{Monoid, FromOp}
 use std.math.{bit}
 use std.seq.{each, Seq, collect, all, sum}
 use std.range.{Len, first_true}
+use std.ops.{FromInt}
 
 /// \(O(1)\) per evaluation.
 /// The line `k * x + m`, the usual entry of a `LiChao`.
@@ -27,6 +28,13 @@ pub struct Line(pub k: Int, pub m: Int):
     /// example: `Line(2, 3).at(4) == 11`
     pub fn at(self, x: Int) -> Int = k * x + m
 
+/// What `LiChao` keeps: a line, valued `K` at each `x`.
+pub trait LineAt<K>:
+    fn at(self, x: Int) -> K
+
+impl LineAt<Int> for Line:
+    fn at(self, x: Int) -> Int = self.at(x)
+
 /// The lower (`LiChao(min, over: 0..=1e9)`) or upper (`max`) envelope of lines over the integer
 /// coordinates `over`. A line is anything with `at(self, x: Int) -> K`, so a struct whose `at`
 /// returns `(cost, used)` breaks ties by its second field with the same tree. Law: two lines cross
@@ -34,7 +42,7 @@ pub struct Line(pub k: Int, pub m: Int):
 /// (`on: lo..=hi`), `at` and `line_at` \(O(\log n)\), for n = `xs.len`; memory is
 /// \(O(\mathit{lines})\) cells, allocated as lines arrive. \(O(\log n)\) per `at`, \(O(\log n)\)
 /// per whole-line `add`, \(O(\log^2 n)\) on a range.
-pub struct LiChao<L = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int):
+pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int):
     var lines: List<?L>
     // a cell's children; 0 means no cell, since the root is no cell's child
     var left: List<Int>
@@ -101,7 +109,7 @@ pub struct LiChao<L = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int):
     /// ties: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.add(Line(-1, 4)); let l = t.line_at(2); l == Some(Line(1, 0)) or l == Some(Line(-1, 4))`
     /// traps: when `x` is not in `over`
     /// example: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.add(Line(-1, 6)); t.line_at(8) == Some(Line(-1, 6))`
-    pub fn line_at(self, x: Int) -> ?L:
+    pub fn line_at(self, x: Int) -> ?L where K: Eq:
         assert lo <= x <= hi
         var best: ?(line: L, val: K) = None
         var (i, l, r) = (0, lo, hi)
@@ -129,7 +137,7 @@ pub struct LiChao<L = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int):
     /// empty: `var t = LiChao(max, over: 0..=10); t.add(Line(0, 5), on: 3..3); t.at(3) == None`
     /// traps: when `on` reaches outside `over`
     /// example: `var t = LiChao(max, over: 0..=10); t.add(Line(0, 5), on: 2..=4); t.at(3) == Some(5) and t.at(5) == None`
-    pub fn add(mut self, line: L, on: ?Range<Int> = None):
+    pub fn add(mut self, line: L, on: ?Range<Int> = None) where K: Eq:
         if on == None:
             self.settle(0, lo, hi, line)
             return
@@ -161,7 +169,7 @@ pub struct LiChao<L = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int):
 
     // Keep the line better at the middle of `l..=r` here; the other one is
     // better on at most one half, and goes down into it.
-    fn settle(mut self, at: Int, lo: Int, hi: Int, line: L):
+    fn settle(mut self, at: Int, lo: Int, hi: Int, line: L) where K: Eq:
         var (i, l, r, fresh) = (at, lo, hi, line)
         unchecked:
             while true:
@@ -309,29 +317,30 @@ pub fn knuth(n: Len, cost: (Int, Int) -> Int) -> List<List<Int>>:
 /// traps: when `k < 0`, when `lambdas` is empty, or when no `λ` in `lambdas` gives a count of at most `k`
 /// example: `aliens(5, lam => (0..=10).map(c => (val: (c - 3) * (c - 3) + lam * c, count: c)).min(by: p => (p.val, p.count))!) == 4`
 /// trap: `aliens(0, lam => (val: lam, count: 1), lambdas: 0..5)`
-pub fn aliens<L: Add + Sub + Mul>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?Range<L> = None) -> L:
+pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?Range<L> = None) -> L:
     assert k >= 0
-    var lo: L = -1
-    var hi: L = 1
+    let (one, two, lk) = (L.from_int(1), L.from_int(2), L.from_int(k))
+    var lo = L.from_int(-1)
+    var hi = one
     if let r = lambdas:
         assert not r.is_empty
         lo = r.first!
         hi = r.last!
     else:
-        while solve(hi).count > k: hi *= 2
+        while solve(hi).count > k: hi *= two
         while true:
             let at = solve(lo)
-            if at.count == k: return at.val - lo * k
+            if at.count == k: return at.val - lo * lk
             if at.count > k: break
-            lo *= 2
+            lo *= two
     assert solve(hi).count <= k
     while lo < hi:
-        let mid = lo + (hi - lo) / 2
+        let mid = lo + (hi - lo) / two
         let at = solve(mid)
-        if at.count == k: return at.val - mid * k
+        if at.count == k: return at.val - mid * lk
         if at.count < k: hi = mid
-        else: lo = mid + 1
-    solve(lo).val - lo * k
+        else: lo = mid + one
+    solve(lo).val - lo * lk
 
 /// Every subset sum of `xs`, one per subset (repeats kept), sorted ascending: the half of a
 /// meet-in-the-middle. Built by merging, not by sorting.
@@ -360,6 +369,9 @@ pub fn subset_sums(xs: List<Int>) -> List<Int>:
 struct Counted(k: Int, m: Int, used: Int):
     fn at(self, x: Int) -> (cost: Int, used: Int) = (cost: k * x + m, used:)
 
+impl LineAt<(cost: Int, used: Int)> for Counted:
+    fn at(self, x: Int) -> (cost: Int, used: Int) = self.at(x)
+
 /// The shortest path from `nodes.first` to `nodes.last` along increasing edges
 /// `nodes[j] -> nodes[i]`, `j < i`, of weight `cost(nodes[j], nodes[i])`: its total and its number
 /// of edges.
@@ -378,7 +390,7 @@ struct Counted(k: Int, m: Int, used: Int):
 /// ties: `monge_path([0, 1, 2], (a, b) => b - a).val == 2`
 /// traps: when `nodes` is empty
 /// example: `monge_path([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: 2, count: 2)`
-pub fn monge_path<N, K>(nodes: List<N>, cost: (N, N) -> K) -> (val: K, count: Int):
+pub fn monge_path<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> (val: K, count: Int):
     let p = monge_paths(nodes, cost)
     var (i, count) = (nodes.len - 1, 0)
     while i > 0:
@@ -545,7 +557,7 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
     /// order: increasing node index
     /// traps: never
     /// example: `var p = MongePath([0, 1, 2], (a, b) => (b - a) * (b - a)); p.next(); p.next(); p.items.collect() == [(0, 0), (1, 1), (2, 2)]`
-    @get pub fn items(self) -> yields (Int, K):
+    @get pub fn items(self) -> yields (Int, K) where K: Zero:
         for i in 0..self.len: yield (i, self.val(i))
 
 fn smawk_rec(rows: List<Int>, cols: List<Int>, f: (Int, Int) -> Int, mut at: List<Int>):
@@ -1064,7 +1076,7 @@ fn dnc_layers_match_the_quadratic_dp():
         let n = rand(1, 12)
         let a = [rand(0, 9) for _ in 0..n]
         let pre = a.scan(+)
-        let cost = (j, i) => (pre[i] - pre[j]) * (pre[i] - pre[j])
+        let cost = (j: Int, i: Int) => (pre[i] - pre[j]) * (pre[i] - pre[j])
         var fast: List<?Int> = [if i == 0: 0 else: None for i in 0..=n]
         var slow = fast.clone()
         for _ in 0..rand(1, 4):
@@ -1163,7 +1175,7 @@ fn hulls_and_monge_path_walk_and_show():
     for l in [Line(1, 0), Line(-1, 4), Line(0, 9)]: d.add(l)
     assert d.each().collect() == [Line(-1, 4), Line(1, 0)]
 
-impl Show for MongePath<N, K: Show>:
+impl Show for MongePath<N, K: Add + Zero + Show>:
     fn show(v):
         var out = ""
         for (_, x) in v.items:

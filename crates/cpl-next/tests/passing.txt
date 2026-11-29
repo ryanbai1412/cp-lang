@@ -2689,12 +2689,17 @@ std-deque/splice-empty-lists.cp
 std-deque/splice-moves-the-shorter-list.cp
 std-derive/float-part-is-not-structural-hash.cp
 std-derive/structural-hash-skips-f64.cp
+std-dp/aliens-convex-exact-count.cp
 std-dp/dnc-layer-empty-and-unreachable.cp
 std-dp/knuth-negative-traps.cp
 std-dp/knuth-three-cuts.cp
 std-dp/knuth-zero-and-one.cp
+std-dp/lichao-matches-brute.cp
 std-dp/line-container-matches-brute.cp
+std-dp/monge-path-online-next.cp
+std-dp/monge-paths-match-quadratic-dp.cp
 std-dp/monotone-hull-ties-go-to-the-least-tag.cp
+std-dp/monotone-hull-wide-lines-do-not-overflow.cp
 std-dp/monotone-minima-empty-shapes.cp
 std-dp/monotone-minima-negative-traps.cp
 std-dp/monotone-minima-ties-take-leftmost.cp
@@ -3947,6 +3952,7 @@ traits/Show/Heap--show.cp
 traits/Show/IndexedHeap--show.cp
 traits/Show/Input--show.cp
 traits/Show/LazyForest--show.cp
+traits/Show/LiChao--show.cp
 traits/Show/LineContainer--show.cp
 traits/Show/LinearRmq--show.cp
 traits/Show/LinkedList--show.cp
@@ -3963,6 +3969,7 @@ traits/Show/MergeSegs--show.cp
 traits/Show/MergeSortTree--show.cp
 traits/Show/MinMaxHeap--show.cp
 traits/Show/Mod--show.cp
+traits/Show/MongePath--show.cp
 traits/Show/OnlineHull--show.cp
 traits/Show/OnlineLis--show.cp
 traits/Show/PArena--show.cp
