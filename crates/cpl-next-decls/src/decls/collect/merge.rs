@@ -369,6 +369,9 @@ impl Decls {
             ))
         };
         let ret_holes = fn_lists(&|d| &d.ret_holes);
+        let local_structs = Arc::new(joined(
+            &ds.iter().map(|d| &*d.local_structs).collect::<Vec<_>>(),
+        ));
         let coercions = fn_lists(&|d| &d.coercions);
         let from_op = fn_lists(&|d| &d.from_op);
         let pattern_fns = fn_lists(&|d| &d.pattern_fns);
@@ -457,6 +460,7 @@ impl Decls {
             enum_rows,
             fresh_slots,
             ret_holes,
+            local_structs,
             top_values: arcs(&|d| Some(&d.top_values)),
             operators: Decls::plain(ds, |d| &d.operators),
             operator_methods: joined(&ds.iter().map(|d| &d.operator_methods).collect::<Vec<_>>()),

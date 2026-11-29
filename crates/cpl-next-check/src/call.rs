@@ -99,10 +99,11 @@ impl Cx<'_> {
     ) -> TExpr {
         // `Z(10)` of `type Z = Mod(p)`: a call of the struct that statement made (R03.5.1).
         let made = self.b.made_type(self.syms, n);
-        let Some(named) = (self.named(self.b.module, n)).or(match made {
+        let made = match made {
             Some(Ty::Struct(d, ..)) => Some(Named::Struct(d)),
             _ => None,
-        }) else {
+        };
+        let Some(named) = made.or_else(|| self.named(self.b.module, n)) else {
             self.err(
                 span,
                 Msg::internal(format!(

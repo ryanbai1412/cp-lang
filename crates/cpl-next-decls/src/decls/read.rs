@@ -3,6 +3,7 @@
 pub use super::collect::prepare_read;
 use super::forms::{Form, Reader};
 use crate::sym::Syms;
+use cpl_diag::Span;
 use cpl_next_ir::ids::ItemId;
 use cpl_next_syntax::ast::{self, AstNode};
 use std::hash::{Hash, Hasher};
@@ -12,6 +13,8 @@ use std::hash::{Hash, Hasher};
 #[derive(Clone, Debug)]
 pub struct ModuleRead {
     forms: Vec<(ItemId, Form)>,
+    /// The structs fn bodies declare, each with the item whose body it is in.
+    locals: Vec<(ItemId, Form)>,
     unknown: Vec<(ItemId, ast::Decorator)>,
     names: Syms,
     /// Each item's text the forms are read from, with where it sits in its item; the bodies
@@ -36,26 +39,28 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
         syms: &mut syms,
         unread: Vec::new(),
     };
-    let (mut forms, mut unknown) = (Vec::new(), Vec::new());
+    let (mut forms, mut unknown, mut locals) = (Vec::new(), Vec::new(), Vec::new());
     let mut h = std::collections::hash_map::DefaultHasher::new();
     for it in m.items.iter() {
         reader.unread.clear();
         let (form, other) = reader.item(&it.item);
+        let (local, local_other) = reader.locals(&it.item);
         it.id.hash(&mut h);
+        let within = |u: &Span, t: &Span| u.start <= t.start && t.end <= u.end;
         let read = (it.item.syntax().tokens()).filter(|t| {
-            !reader
-                .unread
-                .iter()
-                .any(|u| u.start <= t.span().start && t.span().end <= u.end)
+            !reader.unread.iter().any(|u| within(u, &t.span()))
+                || local.iter().any(|(u, _)| within(u, &t.span()))
         });
         for t in read {
             (t.span().start, t.text()).hash(&mut h);
         }
-        unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
+        unknown.extend((other.into_iter().chain(local_other)).map(|x| (it.id.clone(), x)));
+        locals.extend(local.into_iter().map(|(_, f)| (it.id.clone(), f)));
         forms.push((it.id.clone(), form));
     }
     ModuleRead {
         forms,
+        locals,
         unknown,
         names: syms,
         hash: h.finish(),
@@ -70,6 +75,10 @@ impl ModuleRead {
     /// This read's forms and unnamed decorators, its names interned into `syms`.
     pub(crate) fn joined(&self, syms: &mut Syms) -> super::collect::ReadForms {
         syms.join(&self.names);
-        (self.forms.clone(), self.unknown.clone())
+        (
+            self.forms.clone(),
+            self.unknown.clone(),
+            self.locals.clone(),
+        )
     }
 }

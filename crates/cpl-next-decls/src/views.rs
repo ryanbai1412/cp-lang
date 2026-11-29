@@ -8,6 +8,7 @@ use crate::decls::{
     StructDecl, Sugar, TraitDecl,
 };
 use crate::sym::Sym;
+use cpl_next_ir::ids::ItemId;
 use cpl_next_ir::ir::{Func, FuncKey};
 use cpl_next_ir::msg::Msg;
 use cpl_next_ir::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
@@ -256,6 +257,8 @@ pub trait Names {
             _ => None,
         }
     }
+    /// The struct the declaration starting at `at` in `item`'s body makes (decision 136).
+    fn local_struct(&self, item: &ItemId, at: u32) -> Option<StructId>;
     fn struct_named(&self, m: ModId, name: Sym) -> Option<StructId> {
         match self.named(m, name) {
             Some(Named::Struct(s)) => Some(s),
@@ -712,6 +715,9 @@ impl DomFacts for Decls {
 }
 
 impl Names for Decls {
+    fn local_struct(&self, item: &ItemId, at: u32) -> Option<StructId> {
+        self.local_structs.get(&(item.clone(), at)).copied()
+    }
     fn named(&self, m: ModId, name: Sym) -> Option<Named> {
         self.views[m.0].get(&name).copied()
     }
