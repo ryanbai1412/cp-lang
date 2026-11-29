@@ -28,6 +28,27 @@ fn a_library_second_marked_declaration_is_a_duplicate() {
     );
 }
 
+/// Only the program gets the prelude (R11.3.1): a `[libs]` module, user or std, names what it
+/// uses, so its bare `gcd` is not in scope where the program's is.
+#[test]
+fn a_library_gets_no_prelude() {
+    let dir = std::env::temp_dir().join(format!("cpl-no-prelude-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("kit")).unwrap();
+    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
+    std::fs::write(dir.join("kit/m.cp"), "pub fn g() -> Int = gcd(4, 6)\n").unwrap();
+    let src = "use kit.m.{g}\nprint(gcd(4, 6), g())\n";
+    let got = compile(src, &Roots::from(&dir), false, None, Checks::CHECKED);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let ds: Vec<String> = (got.err().expect("rejected").iter())
+        .map(|d| d.to_string())
+        .collect();
+    assert_eq!(
+        ds,
+        ["check: kit.m:1:21: E0201: no `gcd` in scope"],
+        "{ds:?}"
+    );
+}
+
 /// The modules std's own layer declares are std's, whatever else loads beside them: a `use`
 /// fix offers a std module that exports a name, never a library's or the program's.
 #[test]
