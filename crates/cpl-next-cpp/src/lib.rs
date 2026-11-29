@@ -35,22 +35,6 @@ const GLUE_INCLUDES: &str = r#"#include <cstdint>
 #include <string>
 "#;
 
-/// The runtime's value types: a Bool cell, as `std::vector<bool>` packs bits, so its cells
-/// could not be lent as `bool&`.
-const RUNTIME_TYPES: &str = r#"struct cpl_bool_cell {
-    bool v;
-    cpl_bool_cell(bool b = false) : v(b) {}
-    operator bool&() { return v; }
-    operator bool() const { return v; }
-};
-template <class T> struct cpl_raw : std::vector<T> {
-    using std::vector<T>::vector;
-};
-template <> struct cpl_raw<bool> : std::vector<cpl_bool_cell> {
-    using std::vector<cpl_bool_cell>::vector;
-};
-"#;
-
 /// GLUE: the trace buffer and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
 /// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
 /// run's host stack is.
@@ -131,9 +115,12 @@ fn runtime(limits: &Limits) -> String {
     );
     // `Unit` is laid out as nothing (`Shape::Zero`), as a struct with no parts is.
     let unit = no_parts("cpl_unit");
+    // A Bool cell is a struct of its one Bool, as `std::vector<bool>` packs bits so its cells
+    // could not be lent as `bool&`.
+    let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
     format!(
-        "{GLUE_INCLUDES}{unit}\n{RUNTIME_TYPES}{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
-         {RUNTIME_STORAGE}{GLUE_INPUT}{RUNTIME_INPUT}{GLUE_THUNK}{RUNTIME_OUTPUT}"
+        "{GLUE_INCLUDES}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
+         {GLUE_INPUT}{RUNTIME_INPUT}{GLUE_THUNK}{RUNTIME_OUTPUT}"
     )
 }
 
@@ -142,28 +129,13 @@ fn no_parts(n: &str) -> String {
     format!("struct {n} {{ }};")
 }
 
-const RUNTIME_STORAGE: &str = r#"template <class T> static inline cpl_raw<T> cpl_raw_new(int64_t n, const T& fill, int64_t cell) {
-    return cpl_raw<T>(cpl_storage_size(n, cell, CPL_MEMORY), fill);
+/// A struct of `fs`, its parts in the layout table's order.
+fn with_parts(n: &str, fs: &[String]) -> String {
+    format!("struct {n} {{ {} }};", fs.join(" "))
 }
-static inline cpl_raw<uint8_t> cpl_raw_text(const char* s, size_t n) {
-    cpl_raw<uint8_t> r(n);
-    for (size_t i = 0; i < n; i++) r[i] = (uint8_t)s[i];
-    return r;
-}
-template <class T> static inline T cpl_get(const cpl_raw<T>& r, int64_t i) {
-    return r[cpl_read_cell(i, (int64_t)r.size())];
-}
-template <class T> static inline T cpl_take(cpl_raw<T>& r, int64_t i) {
-    return std::move(r[cpl_read_cell(i, (int64_t)r.size())]);
-}
-template <class R> static inline R cpl_raw_cap(int64_t n, int64_t cell) {
-    return R(cpl_storage_size(n, cell, CPL_MEMORY));
-}
-template <class T> static inline cpl_unit cpl_set(cpl_raw<T>& r, int64_t i, const T& x) {
-    r[cpl_write_cell(i, (int64_t)r.size())] = x;
-    return cpl_unit{};
-}
-"#;
+
+/// The C++ type of a cell of Bool storage, and the part of it that is the Bool.
+const BOOL_CELL: &str = "cpl_bool_cell";
 
 /// GLUE: stdin, filled as the program asks for it.
 const GLUE_INPUT: &str = r#"// The input so far, read as the program asks for it (`ops::Input` keeps the same rules).
@@ -209,7 +181,7 @@ template <class T> struct cpl_body {
 /// The runtime's output.
 const RUNTIME_OUTPUT: &str = r#"// While an event shows a value, what is written goes to the event instead of stdout.
 static std::string* cpl_capture = nullptr;
-static inline cpl_unit cpl_out(const cpl_raw<uint8_t>& r, int64_t n) { size_t k = (size_t)(n < 0 ? 0 : n < (int64_t)r.size() ? n : (int64_t)r.size()); if (cpl_capture) cpl_capture->append((const char*)r.data(), k); else fwrite(r.data(), 1, k, stdout); return {}; }
+static inline cpl_unit cpl_out(const std::vector<uint8_t>& r, int64_t n) { size_t k = (size_t)(n < 0 ? 0 : n < (int64_t)r.size() ? n : (int64_t)r.size()); if (cpl_capture) cpl_capture->append((const char*)r.data(), k); else fwrite(r.data(), 1, k, stdout); return {}; }
 "#;
 
 /// What `break`, `continue` and `return` mean at a point in the output.
@@ -249,6 +221,8 @@ struct Emit<'a> {
     cells: HashMap<CTy, i64>,
     /// The origins of the fn being printed (`Func::origins`).
     origins: std::cell::Cell<&'a [u32]>,
+    /// The local types of the fn being printed (`Func::locals`).
+    locals: std::cell::Cell<&'a [CTy]>,
     /// The line of the user's file each origin is on: origin `o`'s is `lines[o - 1]`.
     lines: &'a [u32],
 }
@@ -307,6 +281,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         lays: Layouts::default(),
         cells: HashMap::new(),
         origins: std::cell::Cell::new(&[]),
+        locals: std::cell::Cell::new(&[]),
         lines,
     };
     for f in funcs {
@@ -360,7 +335,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
                 let fs: Vec<String> = (fs.iter().enumerate())
                     .map(|(i, (_, f))| format!("{} f{i};", part(*f)))
                     .collect();
-                put_line!(s, "struct {n} {{ {} }};", fs.join(" "));
+                put_line!(s, "{}", with_parts(&n, &fs));
             }
             // A struct, closure or fn value laid out as a word or nothing has no parts.
             Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "{}", no_parts(&n)),
@@ -396,6 +371,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
             put_line!(s, "    {} cpl_ret{{}};", e.names[&f.ret]);
         }
         e.origins.set(&f.origins);
+        e.locals.set(&f.locals);
         e.block(&f.body, 1, &mut s, &mut label, ctx);
         if f.region.is_some() {
             put_line!(s, "    return cpl_code;");
@@ -446,7 +422,7 @@ impl Emit<'_> {
         }
     }
     /// Definition order for C++: a type comes after every type it holds by value. Storage
-    /// (`cpl_raw<T>`) and references need only T's declaration, which is what lets a
+    /// (`std::vector<T>`) and references need only T's declaration, which is what lets a
     /// function value reach itself through a list.
     fn by_value_order(&self) -> Vec<CTy> {
         fn visit(e: &Emit, t: &CTy, done: &mut HashSet<CTy>, out: &mut Vec<CTy>) {
@@ -558,7 +534,8 @@ impl Emit<'_> {
             CTy::F64 => "double".to_string(),
             // A constant argument only names an instance: no value has it as its type.
             CTy::Unit | CTy::Const(_) => "cpl_unit".to_string(),
-            CTy::Raw(e) => format!("cpl_raw<{}>", self.name(e)),
+            CTy::Raw(e) if **e == CTy::Bool => format!("std::vector<{BOOL_CELL}>"),
+            CTy::Raw(e) => format!("std::vector<{}>", self.name(e)),
             CTy::Ref(e) => format!("{}*", self.name(e)),
             CTy::Lent(e) => format!("{} const*", self.name(e)),
             CTy::Struct(..) => {
@@ -638,7 +615,36 @@ impl Emit<'_> {
             Place::Field(b, i) => format!("{}.f{i}", self.place(b)),
             Place::Variant(b, i) => format!("{}.v{i}", self.place(b)),
             Place::Deref(b) | Place::Through(b) => format!("(*{})", self.place(b)),
-            Place::Slot(b, l) => format!("{}[l{l}]", self.place(b)),
+            Place::Slot(b, l) => format!("{}[l{l}]{}", self.place(b), self.cell_part(p)),
+        }
+    }
+    /// The type of the value at `p`, as the layout table gives its parts.
+    fn place_ty(&self, p: &Place) -> CTy {
+        match p {
+            Place::Local(l) => self.locals.get()[*l].clone(),
+            Place::Global(g) => self.p.globals[*g].clone(),
+            Place::Field(b, i) | Place::Variant(b, i) => {
+                let t = self.place_ty(b);
+                (self.lays.get(self.p.rep(t.unlent())))
+                    .and_then(|l| self.lays.part(l, *i))
+                    .map_or(CTy::Error, |(_, l)| self.lays.ty[l as usize].clone())
+            }
+            Place::Deref(b) => match self.place_ty(b).unlent() {
+                CTy::Ref(t) => (**t).clone(),
+                _ => CTy::Error,
+            },
+            Place::Through(b) => self.place_ty(b).unlent().clone(),
+            Place::Slot(b, _) => match self.place_ty(b).unlent() {
+                CTy::Raw(e) => (**e).clone(),
+                _ => CTy::Error,
+            },
+        }
+    }
+    /// What follows a cell of the storage at `p`'s base to name its value: a Bool cell's Bool.
+    fn cell_part(&self, p: &Place) -> &'static str {
+        match p {
+            Place::Slot(..) if self.place_ty(p) == CTy::Bool => ".f0",
+            _ => "",
         }
     }
     fn arg(&self, a: &Arg<CTy>) -> String {
@@ -679,7 +685,11 @@ impl Emit<'_> {
                     .map(|b| format!("\\x{b:02x}"))
                     .collect::<Vec<_>>()
                     .join("\"\"");
-                format!("cpl_raw_text(\"{lit}\", {})", t.len())
+                let t = &self.names[&e.ty];
+                format!(
+                    "[] {{ std::string_view s(\"{lit}\", {}); return {t}(s.begin(), s.end()); }}()",
+                    t.len()
+                )
             }
             EK::Unit => "cpl_unit{}".to_string(),
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
@@ -729,7 +739,31 @@ impl Emit<'_> {
                     Some(Arg::Value(x)) => ops::Operand::of(&x.ty),
                     _ => ops::Operand::Other,
                 };
-                let mut text = ops::cpp_text(*op, first).replace("$*", &a.join(", "));
+                // The storage an op makes or reaches: its result's type, else its first operand's.
+                let raw = match (&e.ty, args.first()) {
+                    (CTy::Raw(x), _) => Some((**x).clone()),
+                    (_, Some(Arg::Value(x))) => match x.ty.unlent() {
+                        CTy::Raw(x) => Some((**x).clone()),
+                        _ => None,
+                    },
+                    (_, Some(Arg::View(p) | Arg::Lend(p))) => match self.place_ty(p).unlent() {
+                        CTy::Raw(x) => Some((**x).clone()),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                let bool_cell = raw == Some(CTy::Bool);
+                let mut text =
+                    ops::cpp_text(*op, first).replace("$>", if bool_cell { ".f0" } else { "" });
+                for (k, x) in a.iter().enumerate() {
+                    let cell = if bool_cell {
+                        format!("{BOOL_CELL}{{{x}}}")
+                    } else {
+                        x.clone()
+                    };
+                    text = text.replace(&format!("$<{k}"), &cell);
+                }
+                text = text.replace("$*", &a.join(", "));
                 for (k, x) in a.iter().enumerate().rev() {
                     text = text.replace(&format!("${k}"), x);
                 }
@@ -1073,14 +1107,9 @@ mod tests {
             out
         };
         // No value type, value helper or op row is on the list.
-        let value = [
-            RUNTIME_TYPES,
-            RUNTIME_STORAGE,
-            RUNTIME_INPUT,
-            RUNTIME_OUTPUT,
-        ]
-        .concat()
+        let value = [RUNTIME_INPUT, RUNTIME_OUTPUT].concat()
             + &no_parts("cpl_unit")
+            + &with_parts(BOOL_CELL, &[])
             + &ops::cpp_runtime()
             + &ops::cpp_rand();
         // A runtime line defines the first `cpl_` name of a `static`, `struct` or noreturn head.
@@ -1176,6 +1205,17 @@ mod tests {
         }
     }
 
+    /// An op as the emitter spells it on `Int` storage.
+    fn spell(op: Intr, args: &[&str]) -> String {
+        let mut s = (ops::cpp_text(op, ops::Operand::Other).replace("$>", ""))
+            .replace("$W", "INT64_C(8)")
+            .replace("$T", "std::vector<int64_t>");
+        for (k, x) in args.iter().enumerate() {
+            s = s.replace(&format!("$<{k}"), x).replace(&format!("${k}"), x);
+        }
+        s
+    }
+
     #[test]
     fn runtime_agrees_with_ops() {
         let memory = Limits::default().memory as i64;
@@ -1226,16 +1266,23 @@ mod tests {
             );
             case(
                 format!(
-                    "printf(\"%zu\\n\", cpl_raw_new(INT64_C({a}), INT64_C(0), INT64_C(8)).size());"
+                    "printf(\"%zu\\n\", {}.size());",
+                    spell(Intr::RawNew, &[&format!("INT64_C({a})"), "INT64_C(0)"])
                 ),
                 expect(ops::storage_size(a, 8, memory)),
             );
             case(
-                format!("printf(\"%d\\n\", (int)cpl_get(cpl_raw<int64_t>(3, 7), INT64_C({a})));"),
+                format!(
+                    "std::vector<int64_t> r(3, 7); printf(\"%d\\n\", (int){});",
+                    spell(Intr::RawGet, &["r", &format!("INT64_C({a})")])
+                ),
                 expect(ops::cell(a, 3, false).map(|_| 7)),
             );
             case(
-                format!("cpl_raw<int64_t> r(3); cpl_set(r, INT64_C({a}), INT64_C(7)); printf(\"7\\n\");"),
+                format!(
+                    "std::vector<int64_t> r(3); {}; printf(\"7\\n\");",
+                    spell(Intr::RawSet, &["r", &format!("INT64_C({a})"), "INT64_C(7)"])
+                ),
                 expect(ops::cell(a, 3, true).map(|_| 7)),
             );
         }

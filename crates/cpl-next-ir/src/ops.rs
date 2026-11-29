@@ -889,11 +889,14 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CharOf => "cpl_char_of($0)".into(),
         I::CodeOf => "((int64_t)($0))".into(),
         I::RawEmpty | I::Unset => "$T{}".into(),
-        I::RawNew => "cpl_raw_new($0, $1, $W)".into(),
-        I::RawGet => "cpl_get($0, $1)".into(),
-        I::RawSet => "cpl_set($0, $1, $2)".into(),
-        I::RawTake => "cpl_take($0, $1)".into(),
-        I::RawCap => "cpl_raw_cap<$T>($0, $W)".into(),
+        // `$<k` is operand `k` as a cell of the storage and `$>` a cell's value (a Bool's cell holds it).
+        I::RawNew => "$T(cpl_storage_size($0, $W, CPL_MEMORY), $<1)".into(),
+        I::RawGet => {
+            "[&](const auto& r) { return r[cpl_read_cell($1, (int64_t)r.size())]$>; }($0)".into()
+        }
+        I::RawSet => "(($0)[cpl_write_cell($1, (int64_t)($0).size())]$> = $2, cpl_unit{})".into(),
+        I::RawTake => "std::move(($0)[cpl_read_cell($1, (int64_t)($0).size())]$>)".into(),
+        I::RawCap => "$T(cpl_storage_size($0, $W, CPL_MEMORY))".into(),
         I::CheckKey => "cpl_check_key($0)".into(),
         I::CheckVariant => "cpl_check_variant($0)".into(),
         I::CheckRange => "cpl_check_range($0)".into(),
