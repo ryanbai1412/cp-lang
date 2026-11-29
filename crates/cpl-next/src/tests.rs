@@ -43,6 +43,7 @@ mod libraries;
 mod reach;
 mod run_io;
 mod stack;
+mod std_bodies;
 
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
@@ -881,7 +882,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            None,
+            &[],
             prior,
             &d.statements,
         )
@@ -935,7 +936,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            None,
+            &[],
             prior,
             &d.statements,
         )
@@ -983,7 +984,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            None,
+            &[],
             &check::Ids::default(),
             &d.statements,
         )
@@ -1087,7 +1088,7 @@ fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            None,
+            &[],
             &check::Ids::default(),
             &d.statements,
         )
@@ -1130,7 +1131,7 @@ fn an_instance_asked_twice_is_checked_once() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            None,
+            &[],
             &check::Ids::default(),
             &d.statements,
         )
@@ -1197,7 +1198,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            None,
+            &[],
             &check::Ids::default(),
             &d.statements,
         )

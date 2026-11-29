@@ -122,7 +122,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_unbuilt_refusals` | 85 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
-| `next_whole_program_inputs` | 119 |
+| `next_whole_program_inputs` | 91 |
 | `next_wrong` | 821 |
 | `next_wrong_accepts` | 1 |
 | `next_wrong_outputs` | 31 |

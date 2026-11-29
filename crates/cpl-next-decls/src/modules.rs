@@ -957,6 +957,44 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
     }
 }
 
+/// Std alone, every module of it loaded, with an empty program: what std's own bodies are
+/// checked over, a group at a time, with no program to reach them (contract 03).
+pub fn load_std(db: &Db) -> Loaded {
+    let mut errors = Vec::new();
+    let std = db.get::<StdIndexed>(&()).unwrap_or_else(|e| {
+        errors.push(Msg::internal(e.to_string()));
+        StdIndex::default()
+    });
+    let mut parsed: Vec<Arc<Parsed>> = (std.names.iter())
+        .map(|n| match db.get::<StdParsed>(n) {
+            Ok(StdModule(p)) => p,
+            Err(e) => Arc::new(Parsed::empty(
+                n,
+                (vec![Msg::internal(e.to_string())], vec![]),
+            )),
+        })
+        .collect();
+    parsed.push(Arc::new(Parsed::empty(PROGRAM, Default::default())));
+    let mut poisoned = Vec::new();
+    for p in &parsed {
+        errors.extend(p.unread.0.iter().cloned());
+        poisoned.extend(p.unread.1.iter().cloned());
+    }
+    let texts: Vec<Text> = parsed.iter().map(|p| p.text.clone()).collect();
+    Loaded {
+        modules: parsed.iter().map(|p| p.module()).collect(),
+        index: (texts.iter().enumerate())
+            .map(|(i, t)| (t.name.clone(), i))
+            .collect(),
+        seen: vec![true; texts.len()],
+        texts,
+        prelude: std.prelude.clone(),
+        errors,
+        poisoned,
+        missing: Vec::new(),
+    }
+}
+
 /// A module on a cycle of `use` edges, if there is one, and where it names the next.
 fn cycle(edges: &[(String, String, Option<SourceId>)]) -> Option<(String, Option<&SourceId>)> {
     let mut out: HashMap<&str, Vec<(&str, Option<&SourceId>)>> = HashMap::new();
