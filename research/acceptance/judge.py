@@ -48,7 +48,10 @@ def judge(pid, cmd):
 
     cases = [(p.name, p.read_text(), p.with_suffix(".ans").read_text()) for p in sorted((d / "tests").glob("*.in"))]
     for name, inp, ans in cases:
-        out = run(cmd, inp)
+        try:
+            out = run(cmd, inp)
+        except RuntimeError as e:
+            return f"RE on sample {name}: {e}"
         if not ok(inp, out, ans):
             return f"WA on sample {name}"
     for seed in range(1, CASES + 1):
@@ -58,6 +61,8 @@ def judge(pid, cmd):
             out = run(cmd, inp)
         except subprocess.TimeoutExpired:
             return f"TLE on gen seed {seed}"
+        except RuntimeError as e:
+            return f"RE on gen seed {seed}: {e}"
         if not ok(inp, out, ans):
             return f"WA on gen seed {seed}\n--- input\n{inp}--- expected\n{ans}--- got\n{out}"
     note = ""
@@ -70,6 +75,8 @@ def judge(pid, cmd):
             run(cmd, big, timeout=limit)
         except subprocess.TimeoutExpired:
             return f"TLE on max input (> {limit:g} s)"
+        except RuntimeError as e:
+            return f"RE on max input: {e}"
         note = f", max input {time.perf_counter() - t0:.2f} s"
     return f"AC ({len(cases)} samples, {CASES} generated{note})"
 

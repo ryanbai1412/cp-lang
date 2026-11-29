@@ -80,6 +80,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 
 | Counter | Now |
 |---|---|
+| `next_acceptance_failures` | 53 |
 | `next_asks_refused` | 7 |
 | `next_check_relay_sites` | 28 |
 | `next_check_set_facts` | 11 |

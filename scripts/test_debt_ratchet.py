@@ -1,3 +1,4 @@
+import sys
 import contextlib
 import io
 import importlib.util
@@ -4078,6 +4079,33 @@ class LedgerChangesTest(unittest.TestCase):
                 (root / f).write_text("b\n")
             git("commit", "-qam", "ledger")
             self.assertEqual(sorted(dr.ledger_changes(root, base)), sorted([lst, *dr.LEDGER]))
+
+
+class AcceptanceLists(unittest.TestCase):
+    # Acceptance judges cpl-next's C++ (coordinator 11-29 ruling 3); its non-AC rows are committed.
+    def test_a_solution_off_its_row_fails_and_the_counter_reads_the_rows(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "research" / "acceptance"))
+        import regress
+        self.assertEqual(regress.kind("AC (1 samples, 200 generated, max input 0.04 s)"), "AC")
+        self.assertEqual(regress.kind("CE (cpl-next --cpp): check: E0203 no `right`"), "CE (cpl-next --cpp)")
+        self.assertEqual(regress.kind("TLE on 06.in: 2.1 s"), "TLE on 06.in")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lists = root / "research" / "acceptance" / "next-failing.tsv"
+            lists.parent.mkdir(parents=True)
+            lists.write_text("# rows\nsolutions/a.cp\tCE (cpl-next --cpp)\n")
+            self.assertEqual(dr.next_acceptance_failures(root), ["solutions/a.cp"])
+            old = regress.ROOT
+            regress.ROOT = root
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ok = regress.listed(lists, {"solutions/a.cp": "CE (cpl-next --cpp): x", "solutions/b.cp": "AC (1)"})
+                    fixed = regress.listed(lists, {"solutions/a.cp": "AC (1)"})
+                    broke = regress.listed(lists, {"solutions/b.cp": "WA (1)"})
+            finally:
+                regress.ROOT = old
+            self.assertEqual((ok, fixed, broke), (0, 1, 1))
+            self.assertIn("solutions/b.cp\tWA", (root / "target" / "acceptance" / "next-failing.tsv").read_text())
 
 
 class ExplainCacheKey(unittest.TestCase):

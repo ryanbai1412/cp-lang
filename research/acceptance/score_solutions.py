@@ -24,11 +24,24 @@ def ids(name):
     return [l.split()[0] for l in (HERE / "problems" / name).read_text().split("\n") if l and not l.startswith("#")]
 
 
+def next_compiler(cpl):
+    """Whether `cpl` is cpl-next, which writes its C++ to stdout with `--cpp` (the product path
+    the switch ships), not the old `cpl build`."""
+    return Path(cpl).name.startswith("cpl-next")
+
+
 def verdict(cpl, src, pid, tmp, judge=None):
     cpp, exe = Path(tmp, pid + ".cpp"), Path(tmp, pid)
-    r = subprocess.run([cpl, "build", *(["--judge", judge] if judge else []), str(src), "-o", str(cpp)], capture_output=True, text=True)
-    if r.returncode != 0:
-        return "CE (cpl build): " + (r.stdout + r.stderr).strip().split("\n")[0]
+    if next_compiler(cpl):
+        r = subprocess.run([cpl, str(src), "--cpp"], capture_output=True, text=True)
+        if r.returncode == 0:
+            cpp.write_text(r.stdout)
+        else:
+            return "CE (cpl-next --cpp): " + (r.stderr or r.stdout).strip().split("\n")[0]
+    else:
+        r = subprocess.run([cpl, "build", *(["--judge", judge] if judge else []), str(src), "-o", str(cpp)], capture_output=True, text=True)
+        if r.returncode != 0:
+            return "CE (cpl build): " + (r.stdout + r.stderr).strip().split("\n")[0]
     r = subprocess.run(["g++", "-std=c++17", "-O2", str(cpp), "-o", str(exe)], capture_output=True, text=True)
     if r.returncode != 0:
         return "CE (g++): " + r.stderr.strip().split("\n")[0]

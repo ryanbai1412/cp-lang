@@ -2302,6 +2302,14 @@ def next_wrong_outputs(root: Path) -> list[str]:
     return _wrong_ids(root, "wrong-output")
 
 
+def next_acceptance_failures(root: Path) -> list[str]:
+    """Committed acceptance-run solutions cpl-next's C++ doesn't judge AC
+    (research/acceptance/next-failing.tsv, which CI's acceptance job holds to what regress.py
+    finds): each is a contestant's accepted program the switch would break."""
+    path = root / "research" / "acceptance" / "next-failing.tsv"
+    return [l.split("\t")[0] for l in _lines(path) if l.strip() and not l.startswith("#")] if path.is_file() else []
+
+
 def next_misplaced_cases(root: Path) -> list[str]:
     """Cases a full programs run (or its lists@ shards) found off the committed lists: each
     `misplaced.txt` row is one, written by `every_case_is_where_the_lists_say`. Held at zero, so
@@ -3004,6 +3012,7 @@ def facade_disagreements(root: Path) -> list[str]:
 
 
 ID_SETS["facade_disagreements_ids"] = facade_disagreements
+ID_SETS["next_acceptance_failures_ids"] = next_acceptance_failures
 # The 11 rows naming rebased-away shas at 01:30 only leave; any new one fails as a new id.
 ID_SETS["signoffs_dangling_ids"] = signoffs_dangling
 
@@ -6198,6 +6207,7 @@ COUNTERS = {
     "next_split": ("cases whose interpreter, engine and C++ runs disagree: one source of semantics broken (Core)", next_split, True),
     "next_wrong_accepts": ("cases the new pipeline accepts that must be rejected: soundness holes (Core)", next_wrong_accepts, True),
     "next_wrong_outputs": ("cases that run but print a wrong answer or miss a note: wrong answers judged as accepted (Core)", next_wrong_outputs, True),
+    "next_acceptance_failures": ("acceptance-run solutions cpl-next's C++ doesn't judge AC (Core, F for engine/C++)", next_acceptance_failures, True),
     "next_misplaced_cases": ("cases a programs run found off the committed lists: lists not yet written from a run (Core)", next_misplaced_cases, True),
     "signoffs_untagged": ("signoff rows with no valid coordinator HMAC tag, not grandfathered (Core)", signoffs_untagged, True),
     "signoffs_dangling": ("signoff rows naming a sha HEAD's history doesn't hold (shrink-only by id)", signoffs_dangling, True),

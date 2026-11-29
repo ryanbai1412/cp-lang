@@ -706,12 +706,14 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           target: release
-      - name: Build cpl
-        run: cargo build --profile ci --bin cpl
+      - name: Build cpl and cpl-next
+        run: cargo build --profile ci --bin cpl --bin cpl-next
       - uses: actions/upload-artifact@v4
         with:
           name: cpl-ci
-          path: target/ci/cpl
+          path: |
+            target/ci/cpl
+            target/ci/cpl-next
           retention-days: 1
 
   acceptance:
@@ -734,12 +736,14 @@ jobs:
         with:
           name: cpl-ci
           path: target/ci
-      - run: chmod +x target/ci/cpl
+      - run: chmod +x target/ci/cpl target/ci/cpl-next
       - uses: ./.github/actions/install-tools
         with:
           tools: just@1.59.0
+      # On the product path the switch ships (cpl-next's C++); the solutions it doesn't judge
+      # AC are next-failing.tsv's rows, counted by next_acceptance_failures.
       - name: Rejudge the acceptance solutions
-        run: just acceptance target/ci/cpl -j "$(nproc)" --shard ${{ matrix.shard }}/16
+        run: just acceptance target/ci/cpl-next -j "$(nproc)" --shard ${{ matrix.shard }}/16 --lists research/acceptance/next-failing.tsv
       # Keyed by content in scripts/corpus.py: built ports and references
       # (CXX_CACHE), --checks builds (corpus-generators) and seeded problems'
       # cases (target/corpus-tests, problem-packages/R9). Per shard, so each
