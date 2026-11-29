@@ -5121,6 +5121,57 @@ def next_link_typed_fields(root: Path) -> list[str]:
     return out
 
 
+def next_lower_relay_fields(root: Path) -> list[str]:
+    """Each read of the checker's `Typed` that lower relays into a `Generic` field rather than
+    lowers from a statement (coordinator 08:16 11-29): an initializer of the `Generic` literal
+    reading `typed.`, a read of `typed.` in a helper that literal calls with `typed`, an `out.<f>
+    = ...` reading `typed.`, and a `for` over `typed.` that writes `out.` and lowers nothing
+    (`lw.`). A relay forges `next_link_typed_fields` and `link_reads_check` by passing checker
+    output through lower, so this counts by provenance. Owner D/C; target 0."""
+    sig = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)\s*\(.*\btyped:\s*&Typed\b")
+    field = re.compile(r"^\s*\w+\s*:")
+    call = re.compile(r"\b(\w+)\s*\([^)]*\btyped\b(?!\.)")
+    code = lambda l: l.split("//")[0]
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-lower/src", tests=False):
+        lines = list(_lines(p))
+        fns = {m.group(1): i for i, l in enumerate(lines) if (m := sig.match(l))}
+        hit = lambda j: out.append(f"{_rel(root, p)}:{j + 1}")
+        for i in fns.values():
+            end = _block(lines, i)
+            j = i + 1
+            while j <= end:
+                c = code(lines[j])
+                if re.search(r"\bGeneric\s*\{", c):
+                    lit = _block(lines, j)
+                    for k in range(j + 1, lit + 1):
+                        ck = code(lines[k])
+                        if field.match(ck) and "typed." in ck:
+                            hit(k)
+                        for name in call.findall(ck):
+                            if name in fns:
+                                h = fns[name]
+                                for m in range(h + 1, _block(lines, h) + 1):
+                                    if "typed." in code(lines[m]):
+                                        hit(m)
+                    j = lit + 1
+                    continue
+                if re.match(r"^\s*out\.\w+\s*=", c):
+                    k = j
+                    while k < end and not code(lines[k]).rstrip().endswith(";"):
+                        k += 1
+                    if any("typed." in code(lines[x]) for x in range(j, k + 1)):
+                        hit(j)
+                    j = k + 1
+                    continue
+                if re.match(r"^\s*for\b.*\bin\b.*\btyped\.", c):
+                    body = [code(lines[x]) for x in range(j + 1, _block(lines, j) + 1)]
+                    if any(re.search(r"\bout\.", b) for b in body) and not any("lw." in b for b in body):
+                        hit(j)
+                j += 1
+    return sorted(set(out), key=lambda r: (r.rsplit(":", 1)[0], int(r.rsplit(":", 1)[1])))
+
+
 def next_iteration_caps(root: Path) -> list[str]:
     """Each numeric `const` in cpl-next-link and cpl-next-own (review-25 item 2): a cap on a loop's
     rounds or an instance count stands in for a fixpoint that ends by itself, and is wrong for
@@ -6186,7 +6237,8 @@ HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
 # edit is a deletion or it does not land, and the soundness, refusal and facade counts only go
 # down.
 NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_accepts", "next_refused",
-                      "facade_disagreements", "explain_copy_mismatches"})
+                      "facade_disagreements", "explain_copy_mismatches",
+                      "next_lower_relay_fields"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6377,6 +6429,7 @@ COUNTERS = {
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
     "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
+    "next_lower_relay_fields": ("reads of the checker's `Typed` that the new pipeline's lower relays into `Generic` fields rather than lowers from statements, the path that would forge next_link_typed_fields (Core, owner D/C; target 0)", next_lower_relay_fields, True),
     "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),
     "next_link_typed_fields": ("fields of the new pipeline's linker's inputs the facade fills from checker output (`Whole`, `Typed`), by provenance (Core, owner D; target 0)", next_link_typed_fields, True),
     "next_link_checker_reads": ("lines of the new pipeline's linker reading checker output, by the data: a `Checked` view call or a carrier of checker output (Core; target 0)", next_link_checker_reads, True),

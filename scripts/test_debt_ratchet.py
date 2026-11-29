@@ -350,6 +350,36 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-decls/src/q.rs: link's Inputs reaches "
                                                          "Msg via Inputs -> Value -> Msg"])
 
+    def test_next_lower_relay_fields_counts_typed_reads_relayed_into_generic(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-lower/src/lib.rs", "\n".join([
+                "pub fn lower(d: &Decls, typed: &Typed) -> Generic {",       # 1
+                "    let mut out = Generic {",                                # 2
+                "        funcs: HashMap::new(),",                             # 3
+                "        adds: typed.param_adds.clone(),",                    # 4 relay
+                "        whole: whole(d, typed),",                            # 5 (read in whole)
+                "    };",                                                     # 6
+                "    let mut lw = Lw { globals: typed.globals.clone() };",   # 7 lowering's input
+                "    for s in &typed.main {",                                 # 8 lowered
+                "        lw.stmt(s, &mut out.funcs);",                        # 9
+                "    }",                                                      # 10
+                "    for (k, v) in &typed.ids.insts {",                       # 11 relay
+                "        out.funcs.get_mut(k).push(*v);",                     # 12
+                "    }",                                                      # 13
+                "    out.errors = lw.errors;",                                # 14 lowered
+                "    out.globals = typed.globals.iter()",                     # 15 relay
+                "        .collect();",                                        # 16
+                "    out",                                                    # 17
+                "}",                                                          # 18
+                "fn whole(d: &Decls, typed: &Typed) -> Whole {",              # 19
+                "    Whole { domains: typed.domains.clone() }",               # 20 relay
+                "}",                                                          # 21
+            ]) + "\n")
+            got = [r.rsplit(":", 1)[1] for r in dr.next_lower_relay_fields(root)]
+            self.assertEqual(got, ["4", "11", "15", "20"])
+            self.assertIn("next_lower_relay_fields", dr.NO_RAISE)
+
     def test_next_iteration_caps_counts_numeric_consts_in_link_and_own(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
