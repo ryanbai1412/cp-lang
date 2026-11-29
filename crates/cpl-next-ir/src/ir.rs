@@ -963,7 +963,7 @@ pub fn pure<T>(e: &Expr<T>) -> bool {
         // Widening is a branch once sets are known, so it is a statement of its own.
         EK::Widen(_) => false,
         EK::Intr(i, args, _) => {
-            !i.checked()
+            !crate::ops::can_fault(*i)
                 && !i.effectful()
                 && args.iter().all(|a| matches!(a, Arg::Value(v) if pure(v)))
         }

@@ -1088,7 +1088,7 @@ impl Fc<'_> {
         c
     }
     fn intr(&mut self, op: Intr, args: &[Arg<CTy>], origin: u32, ty: &CTy, d: Reg) {
-        if op.checked() && origin != 0 {
+        if ops::can_fault(op) && origin != 0 {
             self.ops.push(Op::At { origin });
         }
         let first_ty = match args.first() {

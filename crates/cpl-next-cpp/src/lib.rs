@@ -400,7 +400,7 @@ impl Emit<'_> {
         };
         match &e.kind {
             _ if inner.is_some() => inner.unwrap_or(0),
-            EK::Intr(op, _, site) if op.checked() => self.line(*site),
+            EK::Intr(op, _, site) if ops::can_fault(*op) => self.line(*site),
             _ => 0,
         }
     }

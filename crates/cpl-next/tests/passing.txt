@@ -1748,6 +1748,8 @@ core-13/struct-fn-field-holds-its-one-closure.cp
 core-13/unused-let-still-reads-its-input.cp
 core-13/unused-let-still-runs-its-mut-call.cp
 core-13/unused-let-still-traps-on-overflow.cp
+core-13/unused-unchecked-power-still-traps.cp
+core-13/unused-unchecked-shift-still-traps.cp
 core-13/view-chain.cp
 core-13/wide-scalars.cp
 diagnostics/anonymous-domain-shown-by-its-ends.cp

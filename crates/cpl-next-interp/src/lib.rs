@@ -494,7 +494,7 @@ impl<'a> Machine<'a> {
                 v
             }
             EK::Intr(op, args, site) => {
-                if op.checked() {
+                if ops::can_fault(*op) {
                     self.enter(*site);
                 }
                 self.intr(*op, args, fp, &e.ty)?

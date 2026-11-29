@@ -822,6 +822,12 @@ pub fn machine_faults(op: Intr) -> bool {
     )
 }
 
+/// Whether `op` can fault on some operands. One that can is never pure: dropping its unused
+/// value would drop its trap. `every_faulting_row_is_marked` holds it to the rows.
+pub fn can_fault(op: Intr) -> bool {
+    op.checked() || machine_faults(op) || matches!(op, Intr::PowWrap | Intr::ShlWrap)
+}
+
 /// What a machine row over the run's own state reads and writes: its input, its output and its
 /// random stream.
 pub struct Machine<'a> {
@@ -1320,6 +1326,37 @@ mod tests {
             let Some(op) = i.op() else { continue };
             let text = cpp_text(op, Operand::Int);
             assert!(!text.contains("not an operation"), "{name}: {text}");
+        }
+    }
+
+    #[test]
+    fn every_faulting_row_is_marked() {
+        let mut xs = vec![Scalar::Bool(true), Scalar::Char(65)];
+        for i in [0i64, 1, -1, 2, 63, 64, 128, 200, i64::MAX, -i64::MAX] {
+            let w = i128::from(i);
+            xs.extend([
+                Scalar::Int(i),
+                Scalar::U64(i as u64),
+                Scalar::I128(w),
+                Scalar::I128(w << 70),
+            ]);
+            xs.push(Scalar::F64((i as f64).to_bits()));
+        }
+        xs.extend([f64::NAN, 1e300, -0.5].map(|x| Scalar::F64(x.to_bits())));
+        let ops = INTRINSICS.iter().filter_map(|(_, i)| i.op());
+        for op in ops
+            .flat_map(|op| [op, op.wrapping()])
+            .filter(|op| on_scalars(*op))
+        {
+            for a in &xs {
+                let pairs = xs.iter().map(|b| vec![*a, *b]).chain([vec![*a]]);
+                for args in pairs {
+                    if let Some(Err(f)) = scalar(op, &args) {
+                        let internal = matches!(f, Fault::Internal(_));
+                        assert!(internal || can_fault(op), "{op:?} {args:?} faults {f:?}");
+                    }
+                }
+            }
         }
     }
 

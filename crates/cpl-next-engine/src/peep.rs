@@ -429,7 +429,7 @@ fn still(op: &Op) -> bool {
             | Op::Zero { .. }
             | Op::GetG { .. }
             | Op::PutG { .. }
-    ) || matches!(op, Op::Row { op, k: ops::Kernel::Unary(_), .. } if !op.checked())
+    ) || matches!(op, Op::Row { op, k: ops::Kernel::Unary(_), .. } if !ops::can_fault(*op))
 }
 
 /// The ops something reaches from the start of the block, less the jumps to the op after.
@@ -608,7 +608,7 @@ fn pure(op: &Op) -> bool {
             op,
             k: ops::Kernel::Unary(_),
             ..
-        } => !op.checked(),
+        } => !ops::can_fault(*op),
         Op::Row {
             k: ops::Kernel::Cmp(o),
             ..
