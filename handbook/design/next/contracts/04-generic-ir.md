@@ -71,19 +71,51 @@ enum Tier { Proved, Checked, Promised, Trusted }
 
 ### The program as a whole (slice)
 
-Beside its fns, lowering hands link two whole-program tables and the diagnostics it holds back, both in
-`cpl-next-ir`, so link reads no typed tree (`link_reads_check` is 0, and
-no crate past lowering depends on `cpl-next-check`):
+Beside its fns, lowering hands link the program's other places in `cpl-next-ir` and
+`Generic`, so link reads no typed tree (no crate past lowering depends on `cpl-next-check`,
+and `next_link_typed_fields` is 0). There is no `Whole`. Link's `Inputs`, each with
+its source:
+
+| Field | Source |
+|---|---|
+| `items`, `names`, `marks` | decls |
+| `fns` | lowered `Generic.funcs` |
+| `sums` | lowered `Generic.adds` |
+| `structs` | `Generic.structs`: decls' fields, their constants settled |
+| `globals` | `Generic.globals`: `GlobalDecl { ty, row }`. `ty` is lowered. A top value's `row` (name, `var`, top) comes from decls by its item (R02.10.3). |
+| `domains`, `rows` | `Generic.domains`/`dom_rows`: one per `TStmt::Domain` a lowered body declares, its rows by decls' rules |
+| `ctx_impls` | `Generic.ctx_impls` |
 
 ```rust
 struct SetAdds { params: Map<(FnId, Slot), SetTy>, calls: List<(FnRef, Slot)>, live: List<bool> }  // what `SetTy::AddedAt` resolves to
-struct Whole {
-    domains: List<Dom>,        // by DomId, what a `Ty::Dom` names: its size and start variables, its fn
-    globals: List<Global>,     // by GlobalId, what a `Place::Global` names: name, top-level or in a block
-    program_fns: Set<FnId>,    // the user's fns: where event points report entering and leaving
-}
+struct GlobalDecl<T> { ty: T, row: GlobalRow }  // by GlobalId, what a `Place::Global` names
+struct GlobalRow { name: String, top: bool, mutable: bool, temp: bool }
+struct Dom { name, len, lo, owner, counted, impls }  // by DomId, what a `Ty::Dom` names
 enum DomValue { Len(DomId), Lo(DomId) }   // a run-time value a domain carries, threaded by link
 ```
+
+**Relay deletion plan** (coordinator, 2026-11-29). Lower may carry IR but not checker
+verdicts. Some `Generic` fields are still filled by copying what check decided. Each
+row's relay is deleted in its step, in this order, and `next_lower_relay_fields` counts
+what is left:
+
+| Step | `Generic` field | Filled today from | End-state source |
+|---|---|---|---|
+| 1 | `funcs[Decl g].instances` | check's instance walk (`Typed.ids.insts`) | Link's own demand. The facade asks check for each per-instance fn link reaches, at `(BodyKey, targs)`, and lowers each answer as `FuncKey::Ctx(g, copy)` (NF3). Then check's walk is deleted. |
+| 2 | `ctx_impls` | check-made context copies (`Typed.ctx_fns`) | Link's own demand. A context copy is an instance link demands at `(k, impl fn)`, answered by the same query. |
+| 3 | `domains`, domain `impls`, `dom_rows` | `TStmt::Domain`, collected into a table beside the fns | Lowered IR. A `Stmt::Domain` in its owner's body, from which link builds the table for the bodies it instantiates. Its rows come from decls, by the declaring module and item. |
+| 4 | `globals[..].row` of a cell, temporary or block binding | copy of check's `Typed.globals` | Lowered IR: the top-level body's binding, as `Func.names`/`temps`/`vars` are for a fn's locals |
+| 5 | `adds` | check's whole-program set fixpoint (`param_adds`, `call_adds`, `global_adds`) | Lowered IR, closed by link (below) |
+
+Step 5's design. Each body's set insertions lower as IR: the closure value a body adds to
+a set parameter or a global's set, and each call that passes a set on (`AddedAt`, its
+callee and slot). Link closes the sets over the instances it makes with a worklist. An
+instance's set slot gains the members its own body inserts plus, for each live
+`AddedAt`, the callee instance's members at that slot. A slot whose members grew queues
+the callers that read it. Members are closure values from the finite set of lambdas the
+program's instances contain, and slots only grow, so the worklist ends without a round
+cap. Check's fixpoint (`param_adds`, `global_adds`, `call_adds` and the `live` pass) is
+deleted in the same change, and check types each body's sets alone.
 
 Each call passing a set gives it a `SetTy::AddedAt` member when its
 body is checked, numbered by the call's place in that body, so a body
@@ -97,8 +129,7 @@ summary per instance when it closes sets (2026-11-27).
 struct Deferred(Map<FnId, List<Msg>>)  // in msg.rs: a library fn reached only through a trait, said if an instance runs it
 ```
 
-`Deferred` is diagnostics, not a program fact, so it is not part of
-`Whole`. Each deferred diagnostic names the layer that found it (checker
+`Deferred` is diagnostics, not a program fact, so it is not in `Inputs`. Each deferred diagnostic names the layer that found it (checker
 or lowering); link says those of each fn it makes an instance of, and the
 driver merges nothing by hand.
 

@@ -307,15 +307,16 @@ became takes `&Decls` or a map of every fn.
 | `own::inst::check` | `owned(instance)`: one instance's ownership diagnostics and settled places | that instance, callees' `Summaries` |
 | `own::link` | the `program(BuildKey)` query itself: it runs the per-item queries and link | the views above |
 
-What `Whole` holds moves to items, and lowered IR carries no front-end
+What lowering hands link beside its fns (`Whole` until 2026-11-29, now `Generic`'s
+fields, contract 4) moves to items, and lowered IR carries no front-end
 table beside its fns. Link reads each fact by id from a per-item query:
 
 | Handoff field | Becomes | Keyed by |
 |---|---|---|
-| `Whole.domains` | `domain(ItemId)`: a domain's name, size and start slots, owner, `counted` | the item that declares it and which of its domains it is (`Decls::dom_ids`) |
-| `Whole.globals`, `Generic.globals` | `global(ItemId)`: a top-level binding's name and type, lent mark included | its top-level item |
-| `Whole.program_fns` | a fact of `signature(fn)`: the module it is in | `FnId` |
-| `Whole.ctx_impls` | a fact of `body(fn)`: the context copy each impl fn's call runs | the impl fn's `ItemId` and the copy |
+| `Generic.domains` | `domain(ItemId)`: a domain's name, size and start slots, owner, `counted` | the item that declares it and which of its domains it is (`Decls::dom_ids`) |
+| `Generic.globals` | `global(ItemId)`: a top-level binding's name and type, lent mark included | its top-level item |
+| `events::program_fns` (link) | a fact of `signature(fn)`: the module it is in | `FnId` |
+| `Generic.ctx_impls` | a fact of `body(fn)`: the context copy each impl fn's call runs | the impl fn's `ItemId` and the copy |
 | `Generic.adds` | `summary(fn)`, which `Summaries` already reads | `FnId` |
 | `Typed.deferred`, `Generic.quiet`, `Generic.untyped` | `diagnostics(ItemId)`: what checking and lowering the body found, said when an instance of it is made | the fn's `ItemId` |
 
@@ -333,7 +334,7 @@ views) and `Roots`, the ids of the build's fns and globals. Each view
 answers one item by id and none lists a whole table, so the database
 serves it unchanged; until then `Decls`, the lowered map, `SetAdds` and
 `Answers` implement them. `link_reads_check` follows the data: a line of
-cpl-next-link holding `Whole`, `Deferred`, `SetAdds` or a whole-program
+cpl-next-link holding `Deferred`, `SetAdds` or a whole-program
 value, directly or through a holder struct, counts. `own::link` stays on
 `next_whole_program_inputs` until it takes the views too. At that point an edit to one body redoes only that body's
 `body`, `generic` and `lent`, its instances and their `owned`, and then
@@ -354,8 +355,8 @@ Order:
    holds only views (`Items`, `ImplChoice`, `Names`, `Shapes`, `RoleRows`,
    `FnFacts`, `DomFacts`, `Consts`, `Bodies`) and `Syms`, never `&Decls`.
 2. `body(ItemId)` (step 3 below).
-3. `generic(ItemId)` and `lent(ItemId)`. `Whole` goes: `domain`,
-   `global` and `diagnostics` replace its fields one by one, each
+3. `generic(ItemId)` and `lent(ItemId)`. `Generic`'s side tables go: `domain`,
+   `global` and `diagnostics` replace them one by one, each
    landing with `next_handoff_side_fields` lowered.
 4. `owned(instance)`, and link reading the views.
 
