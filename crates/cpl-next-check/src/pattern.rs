@@ -133,10 +133,11 @@ impl Cx<'_> {
             (_, args) => PathForm::Ctor(segs, args.unwrap_or_default()),
         })
     }
-    /// Whether `pat` is written against an optional itself (`Some(p)`, `None`), not its value.
+    /// Whether `pat` is written against an optional itself (`Some(p)`, `None`), not its value: `_`
+    /// is the value's, so `if let _ = x` tests that `x` is present (R01.7.1).
     pub(super) fn optional_pattern(&self, pat: &next::Pattern) -> bool {
         match pat {
-            next::Pattern::Wildcard(_) => true,
+            next::Pattern::Wildcard(_) => false,
             next::Pattern::Paren(p) => p.pattern().is_none_or(|p| self.optional_pattern(&p)),
             next::Pattern::Literal(l) => l.value().is_none(),
             next::Pattern::Path(p) => match Self::path_form(p) {

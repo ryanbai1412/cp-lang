@@ -329,7 +329,9 @@ match dir: L => -1, R => 1, U => 0, D => 0  // one-line match
   fix to the `let` form (decision 111). An `else:` runs when any binder
   fails to match or any comma condition is false. Each binder repeats `let`:
   `if let a = x, let b = y:`. With an `else:`, the inline `if let` is an
-  expression like the inline `if`: `if let k = m.get(x): k else: 0`. (R01.7.1)
+  expression like the inline `if`: `if let k = m.get(x): k else: 0`. A
+  binder's pattern is against the optional's value, `_` included: `if let _
+  = x:` runs only when `x` is present (decision 739). (R01.7.1)
 - `for` and `while` (there is no `loop`: `while true:` with a `break` is
   the loop that exits in the middle) take an `else:` that runs when the loop ended
   without `break`; a labelled break from an inner loop skips the inner

@@ -458,7 +458,6 @@ std-geometry/angle.cp	wrong-reject	check: program:6:1: E0201: no `sort` in scope
 std-geometry/float-and-sweep.cp	wrong-reject	check: program:54:41: E0302: expected `Cut<Int>`, found `Int`
 std-geometry/half-planes.cp	timeout	the interpreter passed 10 s
 std-graph/adjacency-list-contains.cp	wrong-reject	check: program:7:11: E0305: `Graph<V, (to: V, e: 0..=1)>` is not indexed: it has no `Indexed` impl
-std-graph/arborescence.cp	wrong-output	wanted "2 2 1 6 2 3 0", got "2 2 1 6 2 3 1\n"
 std-graph/bellman-ford-unreachable-negative-cycle.cp	wrong-reject	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 std-graph/bounds-met-by-shape-glob-import.cp	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`

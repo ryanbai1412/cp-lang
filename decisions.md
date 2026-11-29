@@ -10299,3 +10299,16 @@ and C's seven Rev cases once the Rev commit lands.
   could cost a pass over the source at every write. A trace never changes a run.
 - **Reverse.** Show such values again only through a write that calls no program code.
   Lane E, default after 30 min.
+## 739. `if let _ = x` tests that `x` is present (compiler, 2026-11-29)
+
+- **Call.** A binder's pattern in `if let`, `while let` and `let ... else` is against the
+  optional's value, `_` included, so `if let _ = x:` runs only when `x` is present and binds
+  nothing; only `Some(p)`, `None` and a variant of the optional are written against the optional
+  itself. (R01.7.1)
+- **Why.** The spec said nothing about `_`, and cpl-next took it as against the optional, which
+  matches `None` too: `arborescence`'s unreachable case printed 1 not 0, and std.algebra's
+  assign-add compose (`if let _ = nf.set: nf else: ..`) dropped an older `set` under a newer add.
+  Old cpl, the case and std's own uses all meant presence; `x != None` stays the value-position
+  spelling.
+- **To reverse.** Make `Pattern::Wildcard` count in `optional_pattern` (check/pattern.rs) and
+  rewrite std's `if let _ =` uses as `if x != None`.
