@@ -1338,8 +1338,10 @@ impl<'a> Cx<'a> {
                     .unwrap_or_else(|| "assertion failed".to_string());
                 out.push(TStmt::Assert(c, msg, span, CheckKind::Assert));
             }
+            // Only a block's last line gives its value (R01.6.5): a statement `if` drops its
+            // arms' values, so they need not agree.
             next::Stmt::If(i) => {
-                let e = self.if_stmt(i, None);
+                let e = self.if_stmt(i, Some(&Ty::Unit));
                 out.push(TStmt::Expr(e));
             }
             next::Stmt::With(w) => self.with_stmt(w, out),

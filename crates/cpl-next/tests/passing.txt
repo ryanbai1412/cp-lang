@@ -992,6 +992,7 @@ core-06/shared-let-is-not-per-case-state.cp
 core-06/shared-state-above-multitest-carries-over.cp
 core-06/shared-var-carries-across-cases.cp
 core-06/sibling-closures-reassign-and-read-a-captured-var.cp
+core-06/statement-if-arms-need-not-agree.cp
 core-06/test-method-is-no-test.cp
 core-06/test-reads-below-multitest-on-empty-input.cp
 core-06/test-runs-a-var-line.cp
