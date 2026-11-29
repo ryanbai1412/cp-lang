@@ -34,6 +34,10 @@ A monoid whose `op(a, b) == op(b, a)` is stated; [`Monoid.commutative`] makes on
 
 What a structure handed an operation folds with: the operation's monoid.
 
+## `enum Extreme`
+
+The extreme `min` (`Min`) or `max` (`Max`) keeps, as `FromOp.extreme` reports it.
+
 ## `trait GroupOp<T>`
 
 What a structure handed an invertible operation folds with: its group.
