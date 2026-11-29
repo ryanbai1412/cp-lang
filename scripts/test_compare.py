@@ -81,6 +81,30 @@ class Published(unittest.TestCase):
             self.assertEqual(got, {"x": ("pass", ""), "y": ("refused", "check: E0602")})
             self.assertTrue(compare.publish(sha, {"x": ("pass", "")}, d / "b"))
 
+    def test_every_published_ancestor_is_offered_nearest_first(self):
+        # A compare never waits on its base's run (coordinator 11-29 04:00): each published
+        # ancestor answers the cases the commits since it can't reach.
+        import subprocess
+        def git(cwd, *a):
+            return subprocess.run(["git", *a], cwd=cwd, env=compare.GIT_ENV, check=True, capture_output=True,
+                                  text=True).stdout.strip()
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            git(d, "init", "-q", "--bare", "origin.git")
+            git(d, "clone", "-q", str(d / "origin.git"), "a")
+            a = d / "a"
+            git(a, "config", "user.name", "lane")
+            git(a, "config", "user.email", "lane@example.invalid")
+            shas = []
+            for n in range(4):
+                git(a, "commit", "-q", "--allow-empty", "-m", f"c{n}")
+                shas.append(git(a, "rev-parse", "HEAD"))
+            git(a, "push", "-q", "origin", "HEAD:main")
+            for s in (shas[0], shas[2], shas[3]):
+                self.assertTrue(compare.publish(s, {"x": ("pass", "")}, a))
+            self.assertEqual(compare.published_ancestors(shas[3], cwd=a), [shas[2], shas[0]])
+            self.assertEqual(compare.published_ancestors(shas[1], cwd=a), [shas[0]])
+
     def test_a_change_reaches_the_cases_that_can_see_it(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)

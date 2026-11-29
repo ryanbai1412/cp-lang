@@ -11,10 +11,10 @@ line; `--reach` runs the cases this tree's change can move (`reach`: a crate or 
 is every case); without either every case runs. The base (default: this tree's merge base with origin/main)
 is read from a cache by SHA ($CPL_COMPARE_CACHE, default ~/.cache/cpl-compare/<sha>/verdicts.tsv),
 filled from the verdicts any lane published for that SHA (`refs/cpl-verdicts/<sha>` on origin),
-else from that SHA's CI lists@ shards when its run kept them, else (while that SHA's
-verdicts.yml run is still going) by waiting up to $CPL_COMPARE_WAIT seconds (default 900) for it
-to publish, else from the nearest published ancestor for the cases
-the commits since it can't reach, else by running the cases the
+else from that SHA's CI lists@ shards when its run kept them, else (only when
+$CPL_COMPARE_WAIT is set: a compare never blocks on a base by default) by waiting that many
+seconds for its verdicts.yml run to publish, else from the published ancestors, nearest first,
+each for the cases the commits since it can't reach, else by running the cases the
 cache lacks on a worktree at the base, built in one cached target dir. What a base run adds is
 published back, so each main tip's cases run once across lanes, not once per lane. Diff rows:
 id, kind (regressed/fixed/changed, new to the tree, or unrun on the base), owner, base verdict, tip verdict, tip detail,
@@ -287,12 +287,14 @@ def changed_since(base: str, cwd: Path = ROOT) -> list[str]:
                       + git("ls-files", "--others", "--exclude-standard", cwd=cwd).split("\n")) - {""})
 
 
-def nearest_published(sha: str, depth: int = 50, cwd: Path = ROOT) -> str | None:
-    """The closest first-parent ancestor of `sha` (itself excluded) with published verdicts."""
+def published_ancestors(sha: str, depth: int = 50, cwd: Path = ROOT) -> list[str]:
+    """`sha`'s first-parent ancestors (itself excluded) with published verdicts, nearest first:
+    a lane's reach run publishes only the cases it ran, so a nearer ref may lack what a farther
+    one holds."""
     refs = git("ls-remote", "origin", "refs/cpl-verdicts/*", cwd=cwd).split("\n")
     published = {r.rsplit("/", 1)[-1] for r in refs if r}
-    return next((a for a in git("rev-list", "--first-parent", f"-n{depth}", sha, cwd=cwd).split()[1:]
-                 if a in published), None)
+    return [a for a in git("rev-list", "--first-parent", f"-n{depth}", sha, cwd=cwd).split()[1:]
+            if a in published]
 
 
 def diff(base: dict[str, tuple[str, str]], tip: dict[str, tuple[str, str]], at_base: set[str]) -> list[list[str]]:
@@ -354,18 +356,23 @@ def main() -> int:
     have = read_tsv(cached_path)
     if not have.keys() >= {i for i in tip if i in at_base}:
         have |= (fetch_published(base, cached_path) or from_ci(base, cached_path)
-                 or wait_published(base, cached_path, float(os.environ.get("CPL_COMPARE_WAIT", "900"))))
+                 or wait_published(base, cached_path, float(os.environ.get("CPL_COMPARE_WAIT", "0"))))
     lacking = sorted(i for i in tip if i in at_base and i not in have)
-    if lacking and (anc := nearest_published(base)):
+    for anc in published_ancestors(base) if lacking else []:
         # What anc..base can't reach keeps anc's verdict; only the rest runs on the base.
         moved = reach([p for p in git("diff", "--name-only", anc, base).split("\n") if p],
                       base_tree(cache, base))
-        if moved is not None:
-            old = fetch_published(anc, cache / anc / "verdicts.tsv")
-            have |= {i: old[i] for i in lacking if i not in moved and i in old}
-            print(f"compare: {anc[:9]}'s published verdicts stand for the cases {anc[:9]}..{base[:9]} "
-                  f"can't reach", file=sys.stderr)
-            lacking = sorted(i for i in tip if i in at_base and i not in have)
+        if moved is None:
+            break
+        old = fetch_published(anc, cache / anc / "verdicts.tsv")
+        took = {i: old[i] for i in lacking if i not in moved and i in old}
+        have |= took
+        if took:
+            print(f"compare: {anc[:9]}'s published verdicts stand for {len(took)} cases "
+                  f"{anc[:9]}..{base[:9]} can't reach", file=sys.stderr)
+        lacking = sorted(i for i in tip if i in at_base and i not in have)
+        if not lacking:
+            break
     if lacking:
         print(f"compare: running {len(lacking)} cases on base {base[:9]} (cached in {cached_path})", file=sys.stderr)
         wt = base_tree(cache, base)

@@ -11,7 +11,7 @@ on:
 # One group, never cancelled: a run in progress always finishes and publishes, and the newest
 # push waits for it. A group per SHA queued one 16-shard run per push (about every 3 minutes),
 # faster than they finish; a tip skipped here is compared through its nearest published
-# ancestor (scripts/compare.py nearest_published).
+# ancestor (scripts/compare.py published_ancestors).
 concurrency:
   group: verdicts
   cancel-in-progress: false
