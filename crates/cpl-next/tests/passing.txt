@@ -3397,6 +3397,9 @@ std-search/ternary_min-3.cp
 std-segtree/dynamic-order-tree-kth-matches-brute.cp
 std-segtree/merge-sort-tree-count-le-edges.cp
 std-segtree/mergesorttree-bodies.cp
+std-segtree/new-acts-on-a-domain-with-no-op.cp
+std-segtree/new-acts-over-an-int-range-with-no-op.cp
+std-segtree/new-over-a-range-type-has-its-count.cp
 std-segtree/of-explicit-args-decide-type.cp
 std-segtree/of-explicit-args-reject-wrong-fill.cp
 std-segtree/refresh-after-two-writes.cp

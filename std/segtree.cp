@@ -10,16 +10,6 @@ use std.seq.{count, sum}
 
 type Pos = 0..=2_000_000_000
 
-struct NoAction
-
-impl<T> Acts<T, Int> for NoAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, Int>:
-        assert false, "a tree without `act:` has no action"
-        Action(0, (f, g) => f, (f: Int, v: T, span: Int) => v, over)
-struct NoOp
-struct NoOver
-fn same<A, B>(a: A, b: B) -> Bool = a == b
-
 /// The positions a `SegTree` runs over. A domain brings its own; `Int` has none, so a
 /// `SegTree<Int, T>` takes them from `over: lo..hi`.
 pub trait Positions:
@@ -31,6 +21,12 @@ impl<D: Domain> Positions for D:
     fn count() -> Int = D.count
     fn at(k: Int) -> D = D.nth(k)
     fn cut(k: Int) -> Cut<D> = D.cuts.nth(k)
+
+// A range type takes this before the `Int` impl (R08.4.5), so `SegTree<0..4, T>` has 4 positions.
+impl Positions for _..=_:
+    fn count() -> Int = Self.count
+    fn at(k: Int) -> Self = Self.nth(k)
+    fn cut(k: Int) -> Cut<Self> = Self.cuts.nth(k)
 
 impl Positions for Int:
     fn count() -> Int = 0
@@ -68,57 +64,72 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
     /// everywhere when neither is given. `op` is a bare operator (`+`, `*`, `^`, `&`, `|`, `min`,
     /// `max`, `gcd`) or a `Monoid(id, op)`.
     /// For an op with no identity, build over `op.opt()` and `Some` cells; each fold is then `None` when empty.
+    /// `act:` adds range tags, and `over: lo..hi` covers a huge `Int` range: each is its own form below.
     ///
-    /// `act:` adds range tags (`apply`, `apply_all`); with `act:` and no `op` the tree applies tags
-    /// and reads points only. When the action commutes (the stock `add`, or `commutes: true`) `apply`
-    /// skips push-down, which changes speed, never answers. `over: lo..hi` covers a huge `Int` range instead, making nodes
-    /// on first touch; positions outside the touched ones hold `fill` or the identity.
-    ///
-    /// cost: \(O(\lvert D \rvert)\); \(O(\log(hi - lo))\) with `over: lo..hi`, which then makes at
-    /// most \(2 \log_2(hi - lo)\) nodes per call
+    /// cost: \(O(\lvert D \rvert)\)
     /// empty: `domain E = 0..0; SegTree<E, Int>(+).all == 0`
     /// order: positions keep the domain `D` of `a`
-    /// traps: when both `a` and `fill` are given, or `over:` is given together with `a`; a tree
-    /// built `over: lo..hi` traps on any position outside `lo..hi`
+    /// traps: when both `a` and `fill` are given
     /// example: `SegTree(+, [1, 2, 3]).all == 6`
     /// example: `SegTree<0..4, Int>(max, fill: 5).fold(1..3) == 5`
     /// example: `SegTree<0..4, Int>(+).all == 0`
-    /// example: `var s = SegTree<Int, Int>(+, over: 0..1_000_000_000); s.set(999_999_999, 4); s.all == 4`
-    /// trap: `SegTree<Int, Int>(fill: 0, over: 0..10)`
-    pub fn new<M, A: Acts<T, F>, O>(
-        op: M = NoOp(),
-        a: ?[D]T = None,
-        fill: ?T = None,
-        act: A = NoAction(),
-        over: O = NoOver(),
-    ) -> SegTree<D, T, F>:
-        if same(over, NoOver()): return SegTree<D, T, F>.on_domain(op, a, fill, act)
-        assert a == None, "pass either `a` or `over:`, not both"
-        if same(op, NoOp()):
-            assert not same(act, NoAction()), "a tree with no fold op needs `act:`"
-            let left = Monoid<T>(fill!, (x, _) => x)
-            let resolved = Action<T, F>.of(act, left)
-            var st = SegTree<D, T, F>.sparse(left, over, fill, Some(resolved))
-            st.dual = true
-            return st
-        let m = Monoid<T>.of(op)
-        if same(act, NoAction()): return SegTree<D, T, F>.sparse(m, over, fill, None)
-        SegTree<D, T, F>.sparse(m, over, fill, Some(Action<T, F>.of(act, op)))
+    pub fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, T, F> =
+        SegTree<D, T, F>.build(Monoid<T>.of(op), a, fill)
 
-    fn on_domain<M, A: Acts<T, F>>(op: M, a: ?[D]T, fill: ?T, act: A) -> SegTree<D, T, F>:
-        if same(op, NoOp()):
-            // Dual tree: tags only, read one point at a time. Internal nodes hold tags and never
-            // values, so `apply` runs on leaves only.
-            assert not same(act, NoAction()), "a tree with no fold op needs `act:`"
-            let seed = if let init = a: init[D.at(0)] else: fill!
-            let left = Monoid<T>(seed, (x, _) => x)
-            let resolved = Action<T, F>.of(act, left)
-            var st = SegTree<D, T, F>.build_lazy(left, a, fill, resolved)
-            st.dual = true
-            return st
-        let m = Monoid<T>.of(op)
-        if same(act, NoAction()): return SegTree<D, T, F>.build(m, a, fill)
-        SegTree<D, T, F>.build_lazy(m, a, fill, Action<T, F>.of(act, op))
+    /// A tree folding with `op` that also takes range tags `act:` (`apply`, `apply_all`). When the
+    /// action commutes (the stock `add`, or `commutes: true`) `apply` skips push-down, which
+    /// changes speed, never answers.
+    ///
+    /// cost: \(O(\lvert D \rvert)\)
+    /// traps: when both `a` and `fill` are given
+    /// example: `var s = SegTree(+, [1, 2, 3], act: add); s.apply(0..2, 10); s.all == 26`
+    pub fn new<M: FromOp<T>, A: Acts<T, F>>(
+        op: M,
+        a: ?[D]T = None,
+        fill: ?T = None;
+        act: A,
+    ) -> SegTree<D, T, F> = SegTree<D, T, F>.build_lazy(Monoid<T>.of(op), a, fill, Action<T, F>.of(act, op))
+
+    /// A tree with no fold op: it applies the tags `act:` to ranges and reads one point at a time.
+    /// Internal nodes hold tags and never values, so `apply` runs on leaves only.
+    ///
+    /// cost: \(O(\lvert D \rvert)\)
+    /// traps: when both `a` and `fill` are given, or neither is
+    /// example: `var d = SegTree(a: [1, 2, 3], act: add); d.apply(1..3, 5); d.get(1) == 7`
+    pub fn new<A: Acts<T, F>>(; a: ?[D]T = None, fill: ?T = None, act: A) -> SegTree<D, T, F>:
+        let seed = if let init = a: init[D.at(0)] else: fill!
+        let left = Monoid<T>(seed, (x, _) => x)
+        var st = SegTree<D, T, F>.build_lazy(left, a, fill, Action<T, F>.of(act, left))
+        st.dual = true
+        st
+
+    /// A tree folding with `op` over the `Int` positions `over: lo..hi`, making nodes on first
+    /// touch; positions outside the touched ones hold `fill` or the identity.
+    ///
+    /// cost: \(O(\log(hi - lo))\), making at most \(2 \log_2(hi - lo)\) nodes per call
+    /// traps: on any position outside `lo..hi`
+    /// example: `var s = SegTree<Int, Int>(+, over: 0..1_000_000_000); s.set(999_999_999, 4); s.all == 4`
+    pub fn new<M: FromOp<T>>(op: M; over: Range<Int>, fill: ?T = None) -> SegTree<D, T, F> =
+        SegTree<D, T, F>.sparse(Monoid<T>.of(op), over, fill, None)
+
+    /// A tree over `over: lo..hi` folding with `op` that also takes range tags `act:`.
+    ///
+    /// cost: \(O(\log(hi - lo))\), making at most \(2 \log_2(hi - lo)\) nodes per call
+    /// traps: on any position outside `lo..hi`
+    /// example: `var s = SegTree<Int, Int>(+, over: 0..1_000_000_000, act: add); s.apply(5..10, 2); s.all == 10`
+    pub fn new<M: FromOp<T>, A: Acts<T, F>>(op: M; over: Range<Int>, fill: ?T = None, act: A) -> SegTree<D, T, F> =
+        SegTree<D, T, F>.sparse(Monoid<T>.of(op), over, fill, Some(Action<T, F>.of(act, op)))
+
+    /// A tree over `over: lo..hi` with no fold op, applying the tags `act:` and reading points.
+    ///
+    /// cost: \(O(\log(hi - lo))\), making at most \(2 \log_2(hi - lo)\) nodes per call
+    /// traps: on any position outside `lo..hi`, or with no `fill`
+    /// example: `var d = SegTree<Int, Int>(over: 0..1_000_000_000, fill: 0, act: add); d.apply(3..9, 4); d.get(5) == 4`
+    pub fn new<A: Acts<T, F>>(; over: Range<Int>, fill: ?T = None, act: A) -> SegTree<D, T, F>:
+        let left = Monoid<T>(fill!, (x, _) => x)
+        var st = SegTree<D, T, F>.sparse(left, over, fill, Some(Action<T, F>.of(act, left)))
+        st.dual = true
+        st
 
     fn sparse(m: Monoid<T>, over: Range<Int>, fill: ?T, act: ?Action<T, F>) -> SegTree<D, T, F>:
         let (lo, hi) = over.ends
@@ -1959,7 +1970,7 @@ impl Show for SegTree2D<R, C, T>:
             if r > 0: out += " / "
             for c in 0..C.count:
                 if c > 0: out += " "
-                out += "{g.get(R.at(r), C.at(c))}"
+                out += "{g.get(R(r), C(c))}"
         out
 
 impl Show for WaveletMatrix<D>:
@@ -1970,7 +1981,7 @@ impl Show for WaveletMatrix<D>:
         var out = ""
         for i in 0..D.count:
             if not out.is_empty: out += " "
-            out += "{w.kth(D.at(i)..=D.at(i), 0)!}"
+            out += "{w.kth(D(i)..=D(i), 0)!}"
         out
 
 impl Show for DynamicOrderTree<D, T>:
@@ -1981,7 +1992,7 @@ impl Show for DynamicOrderTree<D, T>:
         var out = ""
         for i in 0..t.n:
             if not out.is_empty: out += " "
-            out += "{t.get(D.at(i))}"
+            out += "{t.get(D(i))}"
         out
 
 fn affine_onto(mut old: (Int, Int), new: (Int, Int)):
