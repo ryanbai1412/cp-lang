@@ -239,7 +239,6 @@ core-02/enum-comma-form-rejected.cp
 core-02/enum-domain.cp
 core-02/enum-exhaustive-match.cp
 core-02/enum-field-runtime-domain.cp
-core-02/enum-field-runtime-domain.cp
 core-02/enum-level-tags-is-removed.cp
 core-02/enum-method-is-variant.cp
 core-02/enum-niche-roundtrip.cp
@@ -520,6 +519,7 @@ core-04/first-is-optional.cp
 core-04/first-last-true.cp
 core-04/for-from-zero-to-int.cp
 core-04/from-ord-after-a-checked-one-still-traps.cp
+core-04/full-range-over-int.cp
 core-04/g1-array-and-list-agree.cp
 core-04/g2-rev-keeps-keys.cp
 core-04/g3-widen-keeps-indices.cp
@@ -1421,7 +1421,6 @@ core-10/print-sep-past-64k-keeps-order-interp.cp
 core-10/print-sep-past-64k-keeps-order.cp
 core-10/print-str-is-one-word.cp
 core-10/print-view-honours-sep.cp
-core-10/range-field-in-variant-reads-two-ends.cp
 core-10/range-field-in-variant-reads-two-ends.cp
 core-10/rb1-q25-optional-not-print.cp
 core-10/rb1-q39-bool-not-print.cp

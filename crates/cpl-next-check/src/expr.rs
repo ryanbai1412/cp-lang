@@ -2014,7 +2014,7 @@ impl Cx<'_> {
             );
         }
         match self.whole_of(want) {
-            Some(d) if step.is_none() => self.domain_value(d, span),
+            Some(d) if step.is_none() => self.full_range(d, span),
             // Its domain comes from its place: an index or a `Range<D>` slot (R04.8.6).
             None if step.is_none() => {
                 let text = cpl_diag::msgs::check::TYPE_MISMATCH_FULL_RANGE.say(&[]);

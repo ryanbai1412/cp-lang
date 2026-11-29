@@ -851,6 +851,19 @@ impl Cx<'_> {
     pub(super) fn domain_value(&mut self, d: Ty, span: Span) -> TExpr {
         self.ord_piece(None, None, d, span)
     }
+    /// `..` where a `Range<d>` is taken: `d`'s whole range, or for `Int`, which has no count,
+    /// 0 to `Int.MAX`, as `..hi` starts and `lo..` ends (R01.8.4).
+    pub(super) fn full_range(&mut self, d: Ty, span: Span) -> TExpr {
+        if self.shallow(&d) != Ty::Int {
+            return self.domain_value(d, span);
+        }
+        let int = |n| TExpr {
+            kind: TK::Int(n),
+            ty: Ty::Int,
+            span,
+        };
+        self.range_of(vec![int(0), int(i64::MAX), int(1)], Ty::Int, span)
+    }
     /// `j..i` with ends of a type that implements `Domain`, as cuts: the range of them, or, for
     /// a half-open range of cuts where a `Range<D>` is wanted, the piece of `D`'s positions
     /// between them (R04.4.1, R04.4.4).
