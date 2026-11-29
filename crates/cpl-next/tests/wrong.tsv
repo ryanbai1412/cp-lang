@@ -660,8 +660,6 @@ std-prefix/scan-fn-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 5, 
 std-prefix/scan-fn-range-array-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 6, got: check: program:6:23: E0305: `Prefix<0..=2, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-index-by-another-domain.cp	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 5, got: check: program:5:7: E0305: `Prefix<0..3, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-int-index-is-cut.cp	wrong-reject	check: program:13:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-max-of-bounded.cp	wrong-reject	check: program:7:7: E0305: `Prefix<I, 1..=9>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-min-range-fold-traps.cp	wrong-reject	check: program:6:16: E0302: expected `Cut<_>`, found `Int`
 std-prefix/scan-owns-its-table.cp	wrong-reject	check: program:7:9: E0203: `Slice<List<Int>>` has no member `scan`
 std-prefix/scan-prefix-ends.cp	wrong-reject	check: program:3:16: E0302: expected `Cut<0..3>`, found `Int`

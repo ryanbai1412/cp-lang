@@ -40,7 +40,7 @@ std.optional	0
 std.pair	0
 std.persistent	0
 std.poly	30
-std.prefix	35
+std.prefix	0
 std.rand	0
 std.range	0
 std.ranges	0
