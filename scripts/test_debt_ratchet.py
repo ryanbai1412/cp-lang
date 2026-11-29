@@ -830,7 +830,7 @@ class DebtRatchetTest(unittest.TestCase):
             self._write(root, "docs/a.md", "b\n")
             commit("docs: b\n\nSkipped: ratchet, docs only")
             self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { e() }\n")
-            commit("check(next): e\n\nSkipped: pre-commit ratchet, red at base on core-01/x")
+            commit("check(next): e\n\nSkipped: pre-commit ratchet, red at base on next_core_checks (abcdef1)")
             got = dr.skipped_ratchet(root, base)
             self.assertEqual(len(got), 2)
             self.assertTrue(all("skips the ratchet" in g for g in got))
@@ -2022,6 +2022,15 @@ class DebtRatchetTest(unittest.TestCase):
                 "handbook/domains/x.md:5 missing: b",
                 "handbook/domains/x.md:6 no such check scripts/gone.py: c",
             ])
+
+    def test_red_at_base_names_a_counter_and_its_commit_and_never_soundness(self) -> None:
+        ok = "x\n\nSkipped: pre-commit ratchet, red at base on next_core_checks (73cdac278)"
+        self.assertEqual(dr.red_at_base_errors(ok), [])
+        for bad in ("red at base on core-01/x", "red at base on next_core_checks",
+                    "red at base on next_wrong_outputs (73cdac278)",
+                    "red at base on next_wrong_accepts (73cdac278)",
+                    "red at base on next_core_checks (73cdac278), ASan in core-01"):
+            self.assertEqual(len(dr.red_at_base_errors(f"x\n\nSkipped: pre-commit ratchet, {bad}")), 1, bad)
 
     def test_a_count_below_its_baseline_is_an_error_until_lowered(self) -> None:
         self.assertEqual(dr.slack({"next_wrong": 3}, {"next_wrong": 3}), [])

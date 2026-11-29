@@ -6475,6 +6475,42 @@ SKIPPED_RATCHET_RE = re.compile(
 RED_AT_BASE_RE = re.compile(r"^Skipped:.*\bred at base\b", re.I)
 
 
+# Never skipped as red at base: soundness, whoever broke it (review-26 item 3).
+NEVER_RED_AT_BASE = frozenset({"next_wrong_outputs", "next_wrong_accepts"})
+RED_AT_BASE_FORM_RE = re.compile(r"\bred at base on (\w+) \(([0-9a-f]{7,40})\)", re.I)
+SANITIZER_RE = re.compile(r"\b(?:asan|ubsan|sanitiz\w*)\b", re.I)
+
+
+def red_at_base_errors(body: str) -> list[str]:
+    """Each `Skipped: ... red at base` line that may not skip (review-26 item 3): only a counter's
+    red, naming the commit that made base red (`red at base on <counter> (<sha>)`), and never a
+    soundness counter or a sanitizer failure."""
+    out = []
+    for l in body.splitlines():
+        if not RED_AT_BASE_RE.search(l):
+            continue
+        m = RED_AT_BASE_FORM_RE.search(l)
+        if SANITIZER_RE.search(l):
+            out.append(f"`{l.strip()}`: a sanitizer failure is never red at base; fix it or revert its cause")
+        elif not m or m.group(1) not in COUNTERS:
+            out.append(f"`{l.strip()}`: say `red at base on <counter> (<sha that made base red>)`")
+        elif m.group(1) in NEVER_RED_AT_BASE:
+            out.append(f"`{l.strip()}`: {m.group(1)} is soundness, never skipped as red at base")
+    return out
+
+
+def red_at_base_trailers(root: Path, base: str) -> list[str]:
+    """`red_at_base_errors` of each commit in `base..HEAD`, and each named sha no ref holds."""
+    out = []
+    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD"):
+        body = "\n".join(_git(root, "log", "-1", "--format=%B", sha))
+        out += [f"{sha[:9]}: {e}" for e in red_at_base_errors(body)]
+        for m in RED_AT_BASE_FORM_RE.finditer(body):
+            if not _git(root, "rev-parse", "--verify", "-q", f"{m.group(2)}^{{commit}}"):
+                out.append(f"{sha[:9]}: red at base names {m.group(2)}, which is no commit here")
+    return out
+
+
 def skips_ratchet(body: str) -> bool:
     """Whether a commit message has a `Skipped:` trailer that skips the ratchet, other than the
     red-at-base one AGENTS.md's direct-push rule asks for."""
@@ -7079,6 +7115,8 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--tighten", action="store_true",
                        help="--check, then lower each improved entry to its measured value (land.sh runs it).")
     group.add_argument("--show", nargs="*", metavar="NAME", help="Print `name count` for counters.")
+    group.add_argument("--message", type=Path, metavar="FILE",
+                       help="Check a commit message's `Skipped: ... red at base` lines (commit-msg runs it).")
     group.add_argument("--list", metavar="NAME", help="Print the offenders behind one counter.")
     group.add_argument("--authority", metavar="BASE",
                        help="Fail on a commit since BASE that edits the frozen crates or the signoffs "
@@ -7096,6 +7134,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ratchet", type=Path, default=DEFAULT_RATCHET, help="Path to debt-ratchet.json.")
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root.")
     args = parser.parse_args(argv)
+    if args.message:
+        errs = red_at_base_errors(args.message.read_text(encoding="utf-8"))
+        for e in errs:
+            print(f"commit-msg: {e}", file=sys.stderr)
+        return 1 if errs else 0
 
     max_lines = DEFAULT_MAX_RS_LINES
     if args.ratchet.is_file():
@@ -7212,6 +7255,7 @@ def main(argv: list[str] | None = None) -> int:
     if not lane:
         errors += bumps + hand_lowered(args.root, baseline, actual, ref)
     at_base = (_git(args.root, "merge-base", ref, "HEAD") or [ref])[0]
+    errors += red_at_base_trailers(args.root, at_base)
     errors += unsigned_raise_trailers(args.root, at_base) + ceiling_raises(args.root, at_base) + \
             raise_rows_off_json(args.root, at_base)
 

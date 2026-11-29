@@ -34,6 +34,10 @@ if ! git interpret-trailers --parse "$1" | grep -q '^Lane: '; then
         exit 1
     fi
 fi
+# "red at base" skips only a counter another commit made red, never soundness or a sanitizer.
+if grep -qiE '^Skipped:.*red at base' "$1"; then
+    python3 "$root/scripts/debt-ratchet.py" --message "$1" || exit 1
+fi
 # A list regeneration's Regressed: trailers are the ones pre-commit's ratchet admitted.
 if [ -n "${CPL_REGRESSED:-}" ]; then
     printf '%s\n' "$CPL_REGRESSED" | tr ';' '\n' | while read -r r; do
