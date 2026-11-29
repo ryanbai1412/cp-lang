@@ -10365,4 +10365,22 @@ and C's seven Rev cases once the Rev commit lands.
   Ruled by H (ownership); lands in own::after per instance. Until then
   `std.geometry`'s `planar_walk_sorted` clones its face key.
 
-## 745. (reserved, B: Discrete ranges built by Stepped.range; U64/I128 ranges are WideRange)
+## 745. Discrete ranges are `Discrete.range`; `U64` and `I128` ranges are `WideRange` (stdlib, 2026-11-29)
+
+- **Call.** A range's end type with a `Discrete` impl builds every `lo..hi`, `lo..=hi` and `by`
+  form as `T.range(lo, hi, through, by)`, whose `type Range: Ends<T>` is what the literal is:
+  `Range<D>` for a domain or `Int`, `WideRange<U64>` and `WideRange<I128>` for the wide ends.
+  An end type with only an `Endpoint` impl (`F64`) builds its struct from the two ends, and
+  `..=` or `by` on it is E0302. `WideRange` holds its last value, not one past it, so
+  `U64(0)..=U64(-1)` reaches `U64`'s greatest; its walks, ends, `contains` and
+  `first_true`/`last_true` never take `len`, which traps past `Int.MAX`. `aliens` takes
+  `lambdas: ?L.Range` with `L: Discrete`. (R01.8.4)
+- **Why.** R01.8.4 promised `U64`/`I128` ranges, and `std.dp`'s `I128` `aliens` needs one.
+  Ranges go one way, through an ordinary std impl, so check and lower keep no `Int` case
+  (ruled by the coordinator), and an `Int` loop stays fast through the inlined impl. `Discrete` is
+  not a subtrait of `Endpoint`: each end type has one of the two, so the checker asks one
+  question.
+- **To reverse.** Drop `Discrete`, `Ends`, `Wide` and `WideRange` from std.ranges, return
+  `aliens` to `?Range<L>`, and `U64`/`I128` ranges are E0302 again.
+- **Lands in two halves.** This std half first; the checker's (lane J) makes literals call
+  `T.range`, then drops `range_of`, its `range_literal` role and `impl<D: Domain> Endpoint for D`.
