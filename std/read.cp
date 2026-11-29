@@ -304,7 +304,7 @@ impl<D: Ordered> Read for Range<D>:
         let lo = input.position<D>().ord
         let hi = input.position<D>().ord
         input.holds(lo <= hi)
-        Range(lo, hi - lo + 1, 1)
+        Range(lo, hi, 1)
 
 /// A tuple reads its parts in order (R10.2.1).
 impl<A: Read, B: Read> Read for Tuple2<A, B>:

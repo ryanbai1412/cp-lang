@@ -377,8 +377,9 @@ match dir: L => -1, R => 1, U => 0, D => 0  // one-line match
   step a domain and a reversed walk. A stepped range is a value like any range: it walks
   both ways (`(1..=n by 2).rev` starts from the last value it reaches) and
   its `len`, `first` and `last` are \(O(1)\). An open range's end is an
-  `Int` or a domain value: `lo..` runs to `Int.MAX` or the end of `lo`'s
-  domain and `..hi` starts at 0 or the domain's first value, so `1.0..`
+  `Int` or a domain value: `lo..` runs to `Int.MAX`, excluded as in
+  `lo..hi`, or the end of `lo`'s domain, and its `len` traps only when it
+  passes `Int.MAX`; `..hi` starts at 0 or the domain's first value, so `1.0..`
   or `..'z'` is E0302. A range of `I128` or of `U64` values has both ends
   written; its end is held wider than its values, so `U64(0)..=U64(-1)`
   ends one past `U64`'s greatest value and its `len` traps only when it

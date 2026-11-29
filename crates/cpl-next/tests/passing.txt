@@ -146,6 +146,10 @@ core-01/non-ascii-str.cp
 core-01/not-below-comparison.cp
 core-01/one-line-body.cp
 core-01/open-range-end-is-int-or-position.cp
+core-01/open-range-from-a-negative.cp
+core-01/open-range-from-min.cp
+core-01/open-range-from-zero.cp
+core-01/open-range-len-traps-past-int-max.cp
 core-01/operation-values.cp
 core-01/optional-chaining.cp
 core-01/or-pattern-binds-a-name.cp
