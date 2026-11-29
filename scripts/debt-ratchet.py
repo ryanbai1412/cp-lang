@@ -1721,8 +1721,9 @@ def next_global_numberings(root: Path) -> list[str]:
 
 NEXT_STD_WHOLE_RE = re.compile(
     r"\bStd::(?:from_db|read|read_dir)\(|Shared<Std>|Arc<Std>|:\s*&Std\b|->\s*Std\b"
-    # Std's declarations prepared in one pass from every module, until `std_sigs` keys them.
-    r"|\bprepare_read\(&mods|\bShared<(?:crate::decls::)?Prepared>|:\s*&(?:decls::)?Prepared\b")
+    # Std's declarations prepared in one pass from every module; `std_group(c)` makes them per
+    # import group and `std_decls` merges those answers, so a held `Prepared` is no longer one.
+    r"|\b(?:prepare_read|prepare_renumbered)\(&mods")
 
 
 def next_std_whole_inputs(root: Path) -> list[str]:
@@ -6087,7 +6088,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_oracle_model_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global_numberings", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
+HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global_numberings", "next_std_whole_inputs", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",

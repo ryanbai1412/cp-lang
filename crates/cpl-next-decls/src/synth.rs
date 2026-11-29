@@ -117,6 +117,7 @@ pub(crate) fn enum_structs(
 }
 
 /// A core trait every struct gets from its fields, and how.
+#[derive(Clone)]
 pub(crate) enum Derivable {
     /// `@derive`, with its one method.
     Each(Box<FnForm>),

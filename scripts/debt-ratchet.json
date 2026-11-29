@@ -2824,7 +2824,7 @@
   "decision_dangling_cites": 11,
   "next_engine_op_variants": 40,
   "next_foreign_binds": 0,
-  "next_std_whole_inputs": 4,
+  "next_std_whole_inputs": 0,
   "next_foreign_reads": 0,
   "next_doc_examples_failing": 754,
   "next_doc_examples_failing_ids": [

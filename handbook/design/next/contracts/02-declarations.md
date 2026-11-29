@@ -97,6 +97,22 @@ fn solve(type_: Type, bound: Bound, env: Bounds) -> Result<ImplChoice, NoImpl | 
   and the renumbered-seeding test, which also interns std's names in reverse module order
   first and gets the same C++, stdout and diagnostics byte for byte.
 
+## Std groups
+
+- Std's declarations are made group by group (`std_components`): a group is the modules that
+  read one another, and it is built over the merged declarations of the groups it reads.
+- A module's edges come from the names it reads: its `use` lines, and the core every module
+  reads. An attribute naming nothing adds no edge: `@derive` sits on the trait, so a struct
+  gets a derived impl without its module reading the trait's.
+- What a group cannot see is made after the merge, over every group's declarations
+  (`std_derived`): each `@derive` impl a std struct lacks, and each domain's `Uniform` and
+  `Random` rows. Each is keyed by its struct's or domain's item and sorted into that item's
+  module place, so the order of std's declarations is still module place, then row.
+- Groups merge in `StdModules` order with no renumbering: ids and `Sym`s are already the same
+  in every group's answer (Ids, Names).
+- Checked by: a test that std made by groups declares what std made whole does, and a test
+  that a module that writes no `use` of a trait's module gets no edge to it.
+
 ## Checked by
 
 - Compiler-held: later layers get `DeclId`s, not names; the name table

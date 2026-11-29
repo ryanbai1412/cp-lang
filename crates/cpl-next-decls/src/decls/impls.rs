@@ -57,6 +57,13 @@ impl Decls {
         (ks.into_iter().flatten())
             .any(|&k| self.impls[k].for_ == *head && self.live(&self.impls[k]))
     }
+    /// Where domain `k`'s rows are declared: its item, in its module.
+    fn dom_home(&self, k: &cpl_next_ir::ty::DomId) -> (SourceId, ModId) {
+        let module = (self.module_names.iter())
+            .position(|m| **m == *k.item.module)
+            .map_or(self.program, ModId);
+        (k.item.at(Span::default()), module)
+    }
     fn push_rows(&mut self, rows: Vec<ImplDecl>) {
         for im in rows {
             if Some(im.trait_.tr) == self.roles.random && self.random_written(&im.for_) {
@@ -67,14 +74,31 @@ impl Decls {
     }
     /// The rows of each domain decls declared since the last call (`domain_rows`).
     pub(super) fn add_domain_rows(&mut self) {
+        let random = [Role::Random, Role::Uniform]
+            .iter()
+            .all(|r| crate::views::RoleRows::role_trait(self, *r).is_some());
+        // The `Uniform` and `Random` rows of domains made where the random roles were not seen.
+        if random && self.dom_random.len() < self.dom_rows_made {
+            let had: std::collections::HashSet<_> = self.dom_random.iter().cloned().collect();
+            for at in 0..self.dom_rows_made {
+                let k = self.dom_keys[at].clone();
+                if had.contains(&k) {
+                    continue;
+                }
+                let (at, module) = self.dom_home(&k);
+                let rows = random_rows(self, self, Ty::Dom(k.clone()), &at, module);
+                self.push_rows(rows);
+                self.dom_random.push(k);
+            }
+        }
         for at in self.dom_rows_made..self.dom_keys.len() {
             let k = self.dom_keys[at].clone();
-            let item = k.item.clone();
-            let module = (self.module_names.iter())
-                .position(|m| **m == *item.module)
-                .map_or(self.program, ModId);
-            let rows = self.domain_rows(k, item.at(Span::default()), module);
+            let (at, module) = self.dom_home(&k);
+            let rows = self.domain_rows(k.clone(), at, module);
             self.push_rows(rows);
+            if random {
+                self.dom_random.push(k);
+            }
         }
         self.dom_rows_made = self.dom_keys.len();
         // An enum without payloads is a domain through its derived `Domain` impl (R02.7), so it
@@ -94,7 +118,6 @@ impl Decls {
             if self.enum_rows.contains(&s) {
                 continue;
             }
-            self.enum_rows.push(s);
             let rows = random_rows(
                 self,
                 self,
@@ -102,6 +125,10 @@ impl Decls {
                 &at,
                 module,
             );
+            if rows.is_empty() {
+                continue;
+            }
+            self.enum_rows.push(s);
             self.push_rows(rows);
         }
     }

@@ -148,6 +148,42 @@ impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
         let (p, at) = self.place(n);
         &self.keys[p][at]
     }
+    /// One holding every key of `parts`, each under the number it has there: interners that
+    /// numbered keys apart, each place's under that place alone (decision 735).
+    pub fn merged(parts: &[&Interner<K>]) -> Interner<K> {
+        let mut keys: Vec<Arc<Vec<K>>> = Vec::new();
+        for part in parts {
+            for (p, ks) in part.keys.iter().enumerate() {
+                while keys.len() <= p {
+                    keys.push(Arc::default());
+                }
+                let (long, short) = match ks.len() > keys[p].len() {
+                    true => (ks, &keys[p]),
+                    false => (&keys[p], ks),
+                };
+                assert!(
+                    long[..short.len()] == short[..],
+                    "internal error: place {p} numbers its keys two ways (decision 735)"
+                );
+                keys[p] = long.clone();
+            }
+        }
+        let mut nos = std::collections::HashMap::new();
+        for part in parts {
+            nos.extend(
+                part.base
+                    .iter()
+                    .chain(part.nos.iter())
+                    .map(|(k, n)| (k.clone(), *n)),
+            );
+        }
+        Interner {
+            keys,
+            base: Arc::new(nos),
+            nos: Arc::default(),
+            reversed: parts.first().is_some_and(|p| p.reversed),
+        }
+    }
     /// Every key, shared by each copy made from this one.
     pub fn frozen(self) -> Interner<K> {
         let Interner {

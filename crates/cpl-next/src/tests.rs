@@ -5,14 +5,20 @@ use modules::PROGRAM;
 
 /// `src` as the program, alone in a database with the libraries `roots` names.
 fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
-    let (db, root) = (Db::default(), FileId::new(PROGRAM));
-    let texts = modules::std_texts(None);
-    crate::linked::set_std(&db, &texts).unwrap();
+    let db = Db::default();
+    crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
+    let root = program(&db, src, roots);
+    (db, root)
+}
+
+/// `src` as the program in `db`, with the libraries `roots` names: std's answers stay.
+fn program(db: &Db, src: &str, roots: &Roots) -> FileId {
+    let root = FileId::new(PROGRAM);
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db.set::<cpl_next_db::items::Libraries>(root.clone(), roots.libraries())).unwrap();
-    let lacks = || modules::load(&db, &root).missing.into_iter();
-    read_missing(&db, || lacks().map(|(_, p)| p).collect()).unwrap();
-    (db, root)
+    let lacks = || modules::load(db, &root).missing.into_iter();
+    read_missing(db, || lacks().map(|(_, p)| p).collect()).unwrap();
+    root
 }
 
 fn front(src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {

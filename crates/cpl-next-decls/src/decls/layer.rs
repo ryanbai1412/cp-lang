@@ -280,6 +280,53 @@ impl<I: Numbered, T> Keyed<I, T> {
             ..self
         }
     }
+    /// Every row of `parts`, each once under its number, in the order of the first part that
+    /// has it, then by place (decision 735). The parts number one layer's modules apart.
+    pub fn merged(parts: &[&Keyed<I, T>]) -> Keyed<I, T>
+    where
+        T: Clone,
+    {
+        let ids = Interner::merged(&parts.iter().map(|p| &p.ids).collect::<Vec<_>>());
+        let mut seen = std::collections::HashSet::new();
+        let (mut rows, mut nos) = (Vec::new(), Vec::new());
+        let mut ats: HashMap<ItemId, u32> = HashMap::new();
+        for part in parts {
+            for (r, &n) in part.nos.iter().enumerate() {
+                if seen.insert(n) {
+                    rows.push(part.rows[r].clone());
+                    nos.push(n);
+                }
+            }
+            for (item, &at) in part.ats.iter() {
+                let had = ats.entry(item.clone()).or_default();
+                *had = (*had).max(at);
+            }
+        }
+        let mut pos: Vec<Arc<Vec<u32>>> = Vec::new();
+        for (r, &n) in nos.iter().enumerate() {
+            let (p, l) = ids.place(ItemNo(n));
+            while pos.len() <= p {
+                pos.push(Arc::default());
+            }
+            let at = Arc::make_mut(&mut pos[p]);
+            while at.len() <= l {
+                at.push(u32::MAX);
+            }
+            at[l] = r as u32;
+        }
+        Keyed {
+            rows: rows.into_iter().collect(),
+            nos: nos.into_iter().collect(),
+            ids,
+            places: parts
+                .first()
+                .map_or_else(Arc::default, |p| p.places.clone()),
+            pos,
+            ats: Arc::new(ats),
+            id: std::marker::PhantomData,
+        }
+        .by_place()
+    }
     /// The id of the `r`-th row built.
     pub fn id_at(&self, r: usize) -> I {
         I::of(ItemNo(self.nos[r]))

@@ -1,0 +1,124 @@
+use super::*;
+use crate::modules::{std_db, StdComponents};
+
+#[test]
+fn std_made_by_groups_is_std_made_whole() {
+    let db = std_db().unwrap();
+    let (mods, reads, records) = crate::modules::std_reads(&db).unwrap();
+    let groups = db.get::<StdComponents>(&()).unwrap();
+    let whole = crate::decls::read::prepare_read(&mods, &reads, &records);
+    let made = super::prepare_by_groups(&db).unwrap();
+    assert!(groups.len() > 1);
+    // What each declares, apart from the row it was built at.
+    let impls = |d: &Decls| -> Vec<String> {
+        let mut v: Vec<String> = (d.impls.iter())
+            .map(|im| {
+                let tr = d.traits.key(im.trait_.tr);
+                format!("{tr:?} {:?} {:?} {:?}", im.trait_.args, im.for_, im.module)
+            })
+            .collect();
+        v.sort();
+        v
+    };
+    let items = |ks: Vec<String>| {
+        let mut ks = ks;
+        ks.sort();
+        ks
+    };
+    let fns = |d: &Decls| items(d.fns.keys().map(|k| format!("{:?}", k.item)).collect());
+    let structs = |d: &Decls| items(d.structs.keys().map(|k| format!("{k:?}")).collect());
+    let traits = |d: &Decls| items(d.traits.keys().map(|k| format!("{k:?}")).collect());
+    let errors = |d: &Decls| {
+        let e = &d.item_errors;
+        let all = (e
+            .fns
+            .values()
+            .chain(e.structs.values())
+            .chain(e.traits.values()))
+        .flatten()
+        .map(|m| format!("{m:?}"));
+        items(
+            all.chain(d.module_errors.iter().flatten().map(|m| format!("{m:?}")))
+                .collect(),
+        )
+    };
+    let (a, b) = (&whole.d, &made.d);
+    assert_eq!(impls(a), impls(b));
+    assert_eq!(fns(a), fns(b));
+    assert_eq!(structs(a), structs(b));
+    assert_eq!(traits(a), traits(b));
+    assert_eq!(errors(a), errors(b));
+    assert_eq!((&whole.shapes, &whole.rows), (&made.shapes, &made.rows));
+}
+
+/// A module's edges are the names it reads: one that reads no `use` of `std.rand` is in no
+/// group after it, and std_derived still gives its structs their `Random` impls.
+#[test]
+fn a_module_naming_no_trait_gets_no_edge_to_it() {
+    let db = std_db().unwrap();
+    let (mods, _, _) = crate::modules::std_reads(&db).unwrap();
+    let groups = db.get::<StdComponents>(&()).unwrap();
+    let std = db.get::<crate::modules::StdIndexed>(&()).unwrap();
+    let rand = std.names.iter().position(|n| n == "std.rand").unwrap();
+    let mut sees: Vec<Vec<bool>> = Vec::new();
+    let mut blind = Vec::new();
+    for g in groups.iter() {
+        let mut seen = vec![false; mods.len()];
+        for &m in &g.modules {
+            seen[m] = true;
+        }
+        for &i in &g.imports {
+            for (s, &by) in seen.iter_mut().zip(&sees[i]) {
+                *s |= by;
+            }
+        }
+        if !seen[rand] {
+            blind.extend(g.modules.iter().copied());
+        }
+        sees.push(seen);
+    }
+    assert!(!blind.is_empty());
+    for &m in &blind {
+        let crate::modules::StdUses(uses) =
+            db.get::<crate::modules::StdImports>(&std.names[m]).unwrap();
+        assert!(
+            uses.iter().all(|(u, _)| u != "std.rand"),
+            "{}",
+            std.names[m]
+        );
+    }
+    let made = super::prepare_by_groups(&db).unwrap();
+    let d = &made.d;
+    assert!((d.impls.iter()).any(|im| {
+        d.traits[im.trait_.tr].name == "Random" && im.derived && blind.contains(&im.module.0)
+    }));
+}
+
+/// `use std.rand.Rng` names `std.rand` as `use std.rand.{Rng}` does: std.lazy's group reads it.
+#[test]
+fn an_item_path_use_reads_its_module() {
+    let db = std_db().unwrap();
+    let groups = db.get::<StdComponents>(&()).unwrap();
+    let std = db.get::<crate::modules::StdIndexed>(&()).unwrap();
+    let group = |n: &str| {
+        let m = std.names.iter().position(|x| x == n).unwrap();
+        groups.iter().position(|g| g.modules.contains(&m)).unwrap()
+    };
+    let (lazy, rand) = (group("std.lazy"), group("std.rand"));
+    assert!(lazy == rand || super::under(&groups, lazy).contains(&rand));
+}
+
+/// A derive whose fields' impls only std_derived makes waits for it: JumpTree's `Random` needs
+/// `Option`'s, which no group of std.tree's makes.
+#[test]
+fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
+    let db = std_db().unwrap();
+    let made = super::prepare_by_groups(&db).unwrap();
+    let d = &made.d;
+    assert!(d.impls.iter().any(|im| {
+        d.traits[im.trait_.tr].name == "Random"
+            && im.derived
+            && matches!(&im.for_, cpl_next_ir::ty::Ty::Struct(s, ..)
+                if &*d.structs.key(*s).item.name == "JumpTree")
+    }));
+}

@@ -137,8 +137,13 @@ fn a_std_module_copied_into_a_library_behaves_as_std() {
     let dir = std::env::temp_dir().join(format!("cpl-no-privilege-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
+    // One database for every case, as an editor holds one: std's answers are made once.
+    let db = Db::default();
+    crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
     let said = |src: &str, roots: &Roots| -> String {
-        let shown = match compile(src, roots, false, None, Checks::CHECKED) {
+        let root = program(&db, src, roots);
+        let build = Build::program(None, Checks::CHECKED);
+        let shown = match crate::compile(&db, &root, false, &build) {
             Ok(c) => {
                 let (a, b) = (raw(&c), c.run(""));
                 format!(
@@ -204,4 +209,9 @@ fn a_std_module_copied_into_a_library_behaves_as_std() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(ran > 30, "{ran} cases");
+    // No std module's layer is made twice: each group once, and std's merge once.
+    let groups = db.get::<modules::StdComponents>(&()).unwrap().len();
+    let made = db.computed();
+    assert_eq!(made.get("std_group"), Some(&groups), "{made:?}");
+    assert_eq!(made.get("std_decls"), Some(&1), "{made:?}");
 }

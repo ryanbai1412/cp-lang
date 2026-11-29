@@ -279,11 +279,20 @@ impl Query for StdDecls {
     type Value = Shared<crate::decls::Prepared>;
     const NAME: &'static str = "std_decls";
     fn compute(db: &Db, _: &()) -> Result<Shared<crate::decls::Prepared>, DbError> {
-        let (mods, reads, records) = std_reads(db)?;
-        Ok(Shared(Arc::new(match db.input::<StdKeysReversed>(&())? {
-            Some(true) => crate::decls::prepare_renumbered(&mods),
-            _ => crate::decls::read::prepare_read(&mods, &reads, &records),
-        })))
+        Ok(Shared(Arc::new(crate::decls::prepare_by_groups(db)?)))
+    }
+}
+
+/// `std_group(c)`: group `c` of [`StdComponents`], its modules' declarations made alone over the
+/// merge of the groups it reads (contract 02, "Std groups"). An edit to a module remakes its
+/// group's and those reading it, no other.
+pub struct StdGroupDecls;
+impl Query for StdGroupDecls {
+    type Key = usize;
+    type Value = Shared<crate::decls::Prepared>;
+    const NAME: &'static str = "std_group";
+    fn compute(db: &Db, c: &usize) -> Result<Shared<crate::decls::Prepared>, DbError> {
+        Ok(Shared(Arc::new(crate::decls::prepare_group(db, *c)?)))
     }
 }
 
@@ -335,7 +344,7 @@ type StdReads = (
 );
 
 /// Each std module of `db` and its `std_read`, in `StdModules` order.
-fn std_reads(db: &Db) -> Result<StdReads, DbError> {
+pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
     let names = db.get::<StdIndexed>(&())?.names;
     let mods = (names.iter())
         .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p.module()))
@@ -347,6 +356,80 @@ fn std_reads(db: &Db) -> Result<StdReads, DbError> {
         .map(|n| db.get::<StdRecords>(n).map(|StdWritten(r)| r))
         .collect::<Result<_, _>>()?;
     Ok((mods, reads, records))
+}
+
+/// `std_components`: std's modules grouped so each group's declarations are made alone, over
+/// the groups it imports. A module's edges are what it names: its `use`s, and the core, whose
+/// names every module has (R11.6). A group is one cycle of those edges, or one module in none;
+/// the groups come imports first, ties by their first module's place in `StdModules`.
+pub struct StdComponents;
+impl Query for StdComponents {
+    type Key = ();
+    type Value = Arc<[StdComponent]>;
+    const NAME: &'static str = "std_components";
+    fn compute(db: &Db, _: &()) -> Result<Arc<[StdComponent]>, DbError> {
+        let std = db.get::<StdIndexed>(&())?;
+        let n = std.names.len();
+        let mut edges = vec![Vec::new(); n];
+        for (i, e) in edges.iter_mut().enumerate() {
+            let StdUses(uses) = db.get::<StdImports>(&std.names[i])?;
+            // `use a.b.{C}` reads module `a.b`, and so does `use a.b.C`.
+            let module = |m: &str| match std.index.get(m) {
+                Some(&j) => Some(j),
+                None => m
+                    .rsplit_once('.')
+                    .and_then(|(p, _)| std.index.get(p).copied()),
+            };
+            e.extend(uses.iter().filter_map(|(m, _)| module(m)));
+            e.extend(std.core.filter(|&c| c != i));
+            e.sort_unstable();
+            e.dedup();
+        }
+        Ok(components(&edges).into())
+    }
+}
+
+/// One group of [`StdComponents`]: its modules by place, and the groups it imports.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct StdComponent {
+    pub modules: Vec<usize>,
+    pub imports: Vec<usize>,
+}
+
+/// The cycles of `edges` (module to the modules it reads), imports first.
+fn components(edges: &[Vec<usize>]) -> Vec<StdComponent> {
+    let n = edges.len();
+    let mut reach = vec![vec![false; n]; n];
+    for (i, e) in edges.iter().enumerate() {
+        reach[i][i] = true;
+        let mut todo = e.clone();
+        while let Some(j) = todo.pop() {
+            if !std::mem::replace(&mut reach[i][j], true) {
+                todo.extend(&edges[j]);
+            }
+        }
+    }
+    let group: Vec<usize> = (0..n)
+        .map(|i| (0..n).find(|&j| reach[i][j] && reach[j][i]).unwrap_or(i))
+        .collect();
+    // A group reads only groups reaching fewer modules than it does, so this order is
+    // imports first.
+    let mut firsts: Vec<usize> = (0..n).filter(|&i| group[i] == i).collect();
+    firsts.sort_by_key(|&g| (reach[g].iter().filter(|&&r| r).count(), g));
+    let mut out: Vec<StdComponent> = Vec::new();
+    let mut at: HashMap<usize, usize> = HashMap::new();
+    for g in firsts {
+        let modules: Vec<usize> = (0..n).filter(|&j| group[j] == g).collect();
+        let mut imports: Vec<usize> = (modules.iter().flat_map(|&j| &edges[j]))
+            .filter(|&&e| group[e] != g)
+            .map(|e| at[&group[*e]])
+            .collect();
+        imports.sort_unstable();
+        imports.dedup();
+        at.insert(g, out.len());
+        out.push(StdComponent { modules, imports });
+    }
+    out
 }
 
 /// Whether `std_decls` counts std's ids from the other end (`prepare_renumbered`), so a test
