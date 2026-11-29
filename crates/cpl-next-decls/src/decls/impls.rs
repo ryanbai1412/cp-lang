@@ -23,9 +23,9 @@ fn field(items: &dyn Items, s: StructId, name: Sym) -> Option<usize> {
 
 /// An impl's place in one lookup: decls' impl `i`, or row `i` of the layer checking a body. It
 /// keys one answer, never a stored table.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ImplIdx {
-    Decl(usize),
+    Decl(ImplId),
     Row(usize),
 }
 
@@ -108,8 +108,8 @@ impl Decls {
     /// Fills `impls_ranked` from the impls a lookup may find now, each domain's rows with them.
     pub fn rank_impls(&mut self) {
         self.add_domain_rows();
-        let rank = |ks: &[usize]| {
-            let mut ks: Vec<usize> = (ks.iter().copied())
+        let rank = |ks: &[ImplId]| {
+            let mut ks: Vec<ImplId> = (ks.iter().copied())
                 .filter(|&k| self.live(&self.impls[k]))
                 .collect();
             ks.sort_by_key(|&k| self.impl_rank(&self.impls[k]));
@@ -435,7 +435,10 @@ impl<'a> Impls<'a> {
         if let Some(top) = found.iter().map(|f| f.0).min() {
             found.retain(|f| f.0 == top);
         }
-        found.sort_by_key(|f| f.1);
+        found.sort_by_key(|f| match f.1 {
+            ImplIdx::Decl(i) => (0, self.items.impl_row(i)),
+            ImplIdx::Row(j) => (1, j),
+        });
         found.into_iter().map(|(_, k, b)| (k, b)).collect()
     }
     /// The impl of `r` that `t` takes: the one `best` gives, with its bounds met.

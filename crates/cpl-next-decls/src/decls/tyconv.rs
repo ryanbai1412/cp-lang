@@ -93,7 +93,7 @@ pub(super) struct TyCx<'a> {
     /// What the generics stand for, when converting an alias's type.
     pub(super) args: Option<&'a [Ty]>,
     /// The aliases being expanded, to report one that names itself.
-    pub(super) expanding: Vec<usize>,
+    pub(super) expanding: Vec<AliasId>,
     /// The types a body declares by name: its domains, and its ranges with run-time ends.
     pub(super) doms: Doms<'a>,
     /// `t.Pre`: a domain a binding in scope owns, found through that binding, not by spelling.
@@ -132,9 +132,15 @@ pub(super) fn slot(cx: &mut TyCx) -> SetTy {
     }
 }
 
-pub(super) fn alias(cx: &mut TyCx, id: usize, name: &str, a: Vec<Ty>, errors: &mut Vec<Msg>) -> Ty {
+pub(super) fn alias(
+    cx: &mut TyCx,
+    id: AliasId,
+    name: &str,
+    a: Vec<Ty>,
+    errors: &mut Vec<Msg>,
+) -> Ty {
     let env = cx.env;
-    let decl = env.alias(AliasId(id));
+    let decl = env.alias(id);
     if a.len() != decl.generics.len() {
         errors.push(Msg::verdict(
             cpl_diag::codes::WRONG_ARG_COUNT,
@@ -644,7 +650,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     let found = (cx.names)(n);
     if let Some(Named::Alias(id)) = found {
         let syms = cx.syms;
-        return alias(cx, id.0, syms.text(n), a, errors);
+        return alias(cx, id, syms.text(n), a, errors);
     }
     if let Some(t) = cx
         .doms
@@ -1153,7 +1159,7 @@ pub fn struct_args(sigs: &dyn TypeTables, d: StructId, mut a: Vec<Ty>) -> (Struc
 /// Alias `id` given its arguments as types, as a call writes it: `AliasBox(42)` infers the
 /// parameters it doesn't write, so they arrive as the checker's fresh types, not as syntax.
 pub fn alias_type(at: &BodyScope, id: AliasId, args: Vec<Ty>) -> (Ty, Vec<Msg>) {
-    at.run(|cx, errors| alias(cx, id.0, &at.tables.alias(id).name, args, errors))
+    at.run(|cx, errors| alias(cx, id, &at.tables.alias(id).name, args, errors))
 }
 
 /// What a type written in a body is read against: its module's names, the body's type
@@ -1207,7 +1213,7 @@ impl BodyScope<'_> {
 
 /// The tables as decls has built them so far, for the types it converts while building the rest.
 pub(super) struct Tables {
-    aliases: Layer<AliasDecl>,
+    aliases: Keyed<AliasId, AliasDecl>,
     consts: Keyed<ConstId, LibConst>,
     structs: Keyed<StructId, StructDecl>,
     pub(super) values: Arc<Vec<TopValue>>,
@@ -1257,7 +1263,7 @@ impl Texts for Tables {
 
 impl TypeTables for Tables {
     fn alias(&self, id: AliasId) -> &AliasDecl {
-        &self.aliases[id.0]
+        &self.aliases[id]
     }
     fn konst(&self, id: ConstId) -> &LibConst {
         &self.consts[id]

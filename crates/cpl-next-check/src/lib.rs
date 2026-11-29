@@ -1123,7 +1123,7 @@ impl<'a> Checker<'a> {
         if matches!(f.body, decls::Body::Synth(_)) {
             return;
         }
-        let later = |i: usize| {
+        let later = |i: decls::ImplId| {
             let s = matches!(items.imp(i).for_, Ty::Struct(s, ..) if items.s(s).record);
             !items.live(i) || s
         };

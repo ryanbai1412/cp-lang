@@ -196,19 +196,21 @@ pub trait Items: Texts {
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
     /// Impl `i`, an index into the program's impls.
-    fn imp(&self, i: usize) -> &ImplDecl;
+    fn imp(&self, i: crate::decls::ImplId) -> &ImplDecl;
+    /// Where impl `i` is among the impls, in the order they were built.
+    fn impl_row(&self, i: crate::decls::ImplId) -> usize;
     /// Context `id`, declared by `context` (R09.1.1).
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl;
     /// The name of top-level value `g`, for showing a range type that ends at it.
     fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Sym;
     /// The impls of `tr`, by index, in order, found or not (see `live`).
-    fn impls_by_trait(&self, tr: TraitId) -> &[usize];
+    fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId];
     /// The impls of `tr` in the order a type takes them, once they are ranked.
-    fn ranked(&self, tr: TraitId) -> Option<&[usize]>;
+    fn ranked(&self, tr: TraitId) -> Option<&[crate::decls::ImplId]>;
     /// The impls that write a fn named `name`, by index.
-    fn impls_named(&self, name: Sym) -> &[usize];
+    fn impls_named(&self, name: Sym) -> &[crate::decls::ImplId];
     /// Whether a lookup may find impl `i` (R11.3.4).
-    fn live(&self, i: usize) -> bool;
+    fn live(&self, i: crate::decls::ImplId) -> bool;
     /// The fns item `item` writes, in the order they were declared.
     fn fns_of(&self, item: &cpl_next_ir::ids::ItemId) -> &[FnId];
     /// The traits with an impl whose head may fit `t`, ascending, each once: a struct's own
@@ -414,22 +416,25 @@ impl Items for Decls {
     fn t(&self, id: TraitId) -> &TraitDecl {
         &self.traits[id]
     }
-    fn imp(&self, i: usize) -> &ImplDecl {
+    fn imp(&self, i: crate::decls::ImplId) -> &ImplDecl {
         &self.impls[i]
+    }
+    fn impl_row(&self, i: crate::decls::ImplId) -> usize {
+        self.impls.row_of(i)
     }
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl {
         &self.contexts[id]
     }
-    fn impls_by_trait(&self, tr: TraitId) -> &[usize] {
+    fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId] {
         self.impls_by_trait.get(&tr).map_or(&[], Vec::as_slice)
     }
-    fn ranked(&self, tr: TraitId) -> Option<&[usize]> {
+    fn ranked(&self, tr: TraitId) -> Option<&[crate::decls::ImplId]> {
         (self.impls_ranked.as_ref()).map(|r| r.get(&tr).map_or(&[][..], Vec::as_slice))
     }
-    fn impls_named(&self, name: Sym) -> &[usize] {
+    fn impls_named(&self, name: Sym) -> &[crate::decls::ImplId] {
         self.impls_by_member.get(&name).map_or(&[], Vec::as_slice)
     }
-    fn live(&self, i: usize) -> bool {
+    fn live(&self, i: crate::decls::ImplId) -> bool {
         Decls::live(self, &self.impls[i])
     }
     fn fns_of(&self, item: &cpl_next_ir::ids::ItemId) -> &[FnId] {
@@ -485,7 +490,7 @@ impl TypeTables for Decls {
     }
 
     fn alias(&self, id: AliasId) -> &AliasDecl {
-        &self.aliases[id.0]
+        &self.aliases[id]
     }
     fn konst(&self, id: ConstId) -> &LibConst {
         &self.consts[id]

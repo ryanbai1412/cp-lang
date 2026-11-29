@@ -315,4 +315,4 @@ macro_rules! numbered {
         }
     )*};
 }
-numbered!(ConstId, ContextId);
+numbered!(ConstId, ContextId, ImplId, AliasId);

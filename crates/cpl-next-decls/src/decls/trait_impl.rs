@@ -339,13 +339,14 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         return Made::Done;
     }
     // ... and replaces one std derived (R08.1.6).
-    for k in (0..impls_from).filter(|_| written) {
+    let before: Vec<ImplId> = d.impls.ids().take(impls_from).collect();
+    for k in before.into_iter().filter(|_| written) {
         if d.impls[k].derived && d.live(&d.impls[k]) && clashes(d, &d.impls[k]) {
             d.impls[k].replaced = true;
         }
     }
     let derived = id.is_some();
-    let id = d.impls.len();
+    let id = d.impls.next_id(&at.item);
     if !derived && !form.derived {
         not_members(d, (mid, item), form, tref.tr, &for_);
     }

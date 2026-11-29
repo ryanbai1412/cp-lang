@@ -1,4 +1,4 @@
-use super::{FnDecl, ImplDecl, Keyed, Layer, Owner, StructDecl};
+use super::{FnDecl, ImplDecl, ImplId, Keyed, Owner, StructDecl};
 use cpl_next_ir::ty::Ty;
 use cpl_next_ir::ty::{FnId, StructId};
 
@@ -15,7 +15,7 @@ pub(super) fn positions(written: &[crate::sym::Sym], generics: &[crate::sym::Sym
 pub(super) fn infer_values(
     fns: &mut Keyed<FnId, FnDecl>,
     structs: &Keyed<StructId, StructDecl>,
-    impls: &Layer<ImplDecl>,
+    impls: &Keyed<ImplId, ImplDecl>,
     from: usize,
 ) {
     fn passed(structs: &Keyed<StructId, StructDecl>, t: &Ty, i: usize) -> bool {

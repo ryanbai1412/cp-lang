@@ -146,6 +146,8 @@ fn layer(
             traits: Keyed::counted(reversed),
             consts: Keyed::counted(reversed),
             contexts: Keyed::counted(reversed),
+            impls: Keyed::counted(reversed),
+            aliases: Keyed::counted(reversed),
             ..Decls::default()
         },
     };
@@ -175,6 +177,8 @@ fn layer(
     d.traits.place(m);
     d.consts.place(m);
     d.contexts.place(m);
+    d.impls.place(m);
+    d.aliases.place(m);
     if base.is_none() {
         d.core = (mods.iter())
             .position(|m| crate::modules::module_role(&m.items) == Some(Role::Core))
@@ -537,10 +541,7 @@ fn layer(
                         d.module_errors[mi].push(e);
                     }
                     let name = d.text(a.name).to_string();
-                    own[mi].insert(
-                        name.clone(),
-                        Named::Alias(AliasId(aliases_from + aliases.len())),
-                    );
+                    own[mi].insert(name.clone(), Named::Alias(d.aliases.next_id(item)));
                     let generics = a.generics.clone();
                     let at = item.at(Span::new(a.span.start, a.span.start));
                     aliases.push((mid, at, name, generics, a.ty.clone()));
@@ -711,9 +712,12 @@ fn layer(
             }
         })
         .collect();
-    made.into_iter().for_each(|a| d.aliases.push(a));
-    for (i, a) in d.aliases.iter().enumerate().skip(aliases_from) {
-        if alias_cycle(&d, &d.syms, AliasId(i)) {
+    for a in made {
+        let item = a.at.item.clone();
+        d.aliases.push(&item, a);
+    }
+    for (id, a) in d.aliases.ids().zip(d.aliases.iter()).skip(aliases_from) {
+        if alias_cycle(&d, &d.syms, id) {
             d.module_errors[a.module.0].push(Msg::at(
                 a.at.clone(),
                 Msg::verdict(
@@ -922,10 +926,13 @@ fn layer(
         .collect();
     d.misdeclared.extend(unmet);
     // A program's lookups go through only the impls it sees.
-    let live: Vec<bool> = d.impls.iter().map(|im| d.live(im)).collect();
+    let dead: HashSet<ImplId> = (d.impls.ids().zip(d.impls.iter()))
+        .filter(|(_, im)| !d.live(im))
+        .map(|(k, _)| k)
+        .collect();
     if base.is_some() {
         for ks in (d.impls_by_trait.values_mut()).chain(d.impls_by_member.values_mut()) {
-            ks.retain(|k| live[*k]);
+            ks.retain(|k| !dead.contains(k));
         }
     }
     // A `@memo_table` struct is the table through its impl of `MemoTable` (R06.4.1).

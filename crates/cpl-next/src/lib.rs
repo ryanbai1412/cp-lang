@@ -891,8 +891,7 @@ impl<'s> Type<'s> {
                     .map(|(name, id)| (f.d.text(*name).to_string(), fn_item(*id))),
             );
         }
-        for i in 0..f.d.impls.len() {
-            let im = Items::imp(&*f.d, i);
+        for im in f.d.impls.iter() {
             if !im.replaced
                 && decls::Impls::of(&*f.d).impl_args(im, ty).is_some()
                 && decls::Impls::of(&*f.d).has_impl(ty, im.trait_.tr)

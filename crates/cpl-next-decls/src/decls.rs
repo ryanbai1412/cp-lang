@@ -307,7 +307,12 @@ pub struct ContextDecl {
 pub struct ContextId(pub cpl_next_ir::ids::ItemNo);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct AliasId(pub usize);
+pub struct AliasId(pub cpl_next_ir::ids::ItemNo);
+
+/// An impl, written or derived, keyed by the item it is written at and its place among that
+/// item's impls; like the other ids it orders nothing.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct ImplId(pub cpl_next_ir::ids::ItemNo);
 /// `type Name<G> = T`: `T` is read in its module's names, where `Name` itself means what it means
 /// outside (R02.6.2).
 #[derive(Clone, PartialEq)]
@@ -416,8 +421,7 @@ pub enum Named {
 pub enum Owner {
     Struct(StructId),
     Trait(TraitId),
-    /// An index into `Decls::impls`.
-    Impl(usize),
+    Impl(ImplId),
 }
 
 /// The declarations std marks as what a literal or a type's syntax is: `[a, b]` is a `@role(list)`,
@@ -725,7 +729,7 @@ pub struct Decls {
     pub item_fns: HashMap<ItemId, Vec<FnId>>,
     pub structs: Keyed<StructId, StructDecl>,
     pub traits: Keyed<TraitId, TraitDecl>,
-    pub impls: Layer<ImplDecl>,
+    pub impls: Keyed<ImplId, ImplDecl>,
     /// Per module, what each name means there: the core's names, then the prelude's (the
     /// program only, R11.3.1), then its own and what its `use` lines import (R11.2.3).
     pub views: Layer<Arc<View>>,
@@ -770,7 +774,7 @@ pub struct Decls {
     /// Each record struct by its field names, in order: `(lo: A, hi: B)` is the one keyed
     /// `["lo", "hi"]` (R02.5.2).
     pub records: Arc<HashMap<Vec<String>, StructId>>,
-    pub aliases: Layer<AliasDecl>,
+    pub aliases: Keyed<AliasId, AliasDecl>,
     pub errors: Vec<Msg>,
     /// Declarations the program gets wrong: where, the code, what is wrong.
     pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
@@ -865,8 +869,8 @@ pub struct Decls {
     /// The records std writes and no module the program loads does: out of sight with their impls.
     pub unseen_records: HashSet<StructId>,
     /// Each trait's impls, and each member name's (its trait's or its own), in order.
-    pub impls_by_trait: HashMap<TraitId, Vec<usize>>,
-    pub impls_by_member: HashMap<Sym, Vec<usize>>,
+    pub impls_by_trait: HashMap<TraitId, Vec<ImplId>>,
+    pub impls_by_member: HashMap<Sym, Vec<ImplId>>,
     /// The traits each struct has an impl of headed by it, and those of every other impl:
     /// which traits `impls_on` asks at a type.
     pub impls_by_head: HashMap<StructId, Vec<TraitId>>,
@@ -877,7 +881,7 @@ pub struct Decls {
     pub core_types: Arc<HashMap<Sym, CoreType>>,
     /// Each trait's live impls in the order a type takes them (`impls_of`), made once a
     /// program's impls are all known: a lookup walks them thousands of times.
-    pub impls_ranked: Option<HashMap<TraitId, Vec<usize>>>,
+    pub impls_ranked: Option<HashMap<TraitId, Vec<ImplId>>>,
 }
 
 /// Where a method call resolved to.
@@ -1125,7 +1129,7 @@ impl Decls {
             && !matches!(im.for_, Ty::Struct(s, ..) if self.unseen_records.contains(&s))
     }
     /// The impls of `tr` a lookup may find, in order.
-    pub fn trait_impls(&self, tr: TraitId) -> impl Iterator<Item = (usize, &ImplDecl)> + Clone {
+    pub fn trait_impls(&self, tr: TraitId) -> impl Iterator<Item = (ImplId, &ImplDecl)> + Clone {
         (self.impls_by_trait.get(&tr).into_iter().flatten())
             .map(|&k| (k, &self.impls[k]))
             .filter(|(_, im)| self.live(im))
@@ -1143,7 +1147,7 @@ impl Decls {
     }
     pub(crate) fn push_impl(&mut self, im: ImplDecl) {
         self.impls_ranked = None;
-        let k = self.impls.len();
+        let k = self.impls.next_id(&im.at.item);
         self.impls_by_trait.entry(im.trait_.tr).or_default().push(k);
         match im.for_ {
             Ty::Struct(s, ..) => self.impls_by_head.entry(s).or_default().push(im.trait_.tr),
@@ -1156,7 +1160,8 @@ impl Decls {
         for n in names {
             self.impls_by_member.entry(n).or_default().push(k);
         }
-        self.impls.push(im);
+        let item = im.at.item.clone();
+        self.impls.push(&item, im);
     }
 }
 
@@ -2056,7 +2061,7 @@ fn rest_forms(d: &Decls, names: &View, f: &forms::FnForm) -> Vec<(Sym, crate::re
                     return;
                 }
                 if let Some(Named::Alias(id)) = env.names.get(&n).copied() {
-                    let a = &d.aliases[id.0];
+                    let a = &d.aliases[id];
                     if a.generics.len() == args.len() {
                         let sub = (a.generics.iter().copied())
                             .zip(args.iter().map(|t| (t.clone(), env)))
