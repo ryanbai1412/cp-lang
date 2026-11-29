@@ -3952,7 +3952,7 @@ fn angle_order_goes_once_around():
         Pt(1, 1),
         Pt(-1, 1),
     ]
-    dirs.sort(by: ByAngle)
+    dirs.sort(by: arg)
     assert dirs == [
         Pt(1, 0),
         Pt(1, 1),
