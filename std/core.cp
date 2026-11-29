@@ -21,9 +21,10 @@ pub use std.seq.{IndexMut, IndexedMut, IndexSet}
 pub use std.default.{Default}
 /// The maps and sets every module names unimported (R07.2.4).
 pub use std.map.{Map, Set}
-use std.list.{List, Array, Str}
-/// The lists, arrays and strings every module names unimported (R02.3, R04.8).
-pub use std.list.{List, Array, Str}
+use std.list.{List, Array, Str, Run}
+/// The lists, arrays and strings every module names unimported (R02.3, R04.8), and the run of
+/// keys an array over `Int` holds (R04b.1.5).
+pub use std.list.{List, Array, Str, Run}
 pub use std.io.{io, yes}
 use std.optional.{Optional}
 /// `?T` and `Some(v)` every module names unimported (R02.4).

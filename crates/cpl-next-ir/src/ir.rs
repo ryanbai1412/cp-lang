@@ -394,6 +394,15 @@ pub struct Expr<T> {
     /// The node it was lowered from, 0 for one the compiler made.
     pub site: Site,
 }
+/// What `EK::DomCounted` asks of a type's count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CountFact {
+    /// Whether it is a domain declared by a count alone (R10.2.2).
+    Alone,
+    /// Whether it has a count of its own (`layout::keeps_run`, R04b.1.5).
+    Own,
+}
+
 #[derive(Clone, Debug)]
 pub enum EK<T> {
     Int(i64),
@@ -431,9 +440,9 @@ pub enum EK<T> {
     /// held as their integers, so its first one's; a declared domain's as ordinals, 0. Resolved
     /// by the link step to a constant.
     DomHeld(T),
-    /// Whether a domain type is declared by a count alone (R10.2.2). Resolved by the link step
-    /// to a constant.
-    DomCounted(T),
+    /// A fact about a domain type's count, as `CountFact` names it. Resolved by the link step to
+    /// a constant, and a branch on it links only the side it takes.
+    DomCounted(T, CountFact),
     /// Generic IR only: whether a type meets a trait at its arguments (`if T: Tr<A>:`). The
     /// link step makes it a `Bool` and keeps only the branch it takes (R08.2.9).
     HasBound(T, TraitId, Vec<T>),
@@ -441,6 +450,7 @@ pub enum EK<T> {
     Call(Target<T>, Vec<Arg<T>>, Site),
     CallValue(Box<Expr<T>>, Vec<Arg<T>>, Site),
 }
+
 #[derive(Clone, Debug)]
 pub enum Arg<T> {
     Value(Expr<T>),
@@ -662,7 +672,7 @@ pub fn visit_types<'f>(
                 EK::DomLen(t)
                 | EK::DomLo(t)
                 | EK::DomHeld(t)
-                | EK::DomCounted(t)
+                | EK::DomCounted(t, _)
                 | EK::TypeValue(t) => (self.ty)(t),
                 EK::HasBound(t, _, args) => {
                     (self.ty)(t);
@@ -783,7 +793,7 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
             | EK::DomLen(_)
             | EK::DomLo(_)
             | EK::DomHeld(_)
-            | EK::DomCounted(_)
+            | EK::DomCounted(..)
             | EK::TypeValue(_)
             | EK::HasBound(..) => {}
         }
@@ -934,7 +944,7 @@ pub fn pure<T>(e: &Expr<T>) -> bool {
         | EK::DomLen(_)
         | EK::DomLo(_)
         | EK::DomHeld(_)
-        | EK::DomCounted(_)
+        | EK::DomCounted(..)
         | EK::TypeValue(_)
         | EK::HasBound(..) => true,
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().all(pure),

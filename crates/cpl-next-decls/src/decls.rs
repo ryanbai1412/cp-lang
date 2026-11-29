@@ -435,6 +435,8 @@ pub struct Sugar {
     pub array: Option<StructId>,
     pub str_literal: Option<FnId>,
     pub range_literal: Option<FnId>,
+    /// `@role(table_on)`: the fn `(cells, r)` building `[r] k => e`'s array (R04b.1.5).
+    pub table_on: Option<FnId>,
 }
 
 /// The declarations filling the language roles, each found by its `@role(name)` (R11.6.1).
@@ -479,6 +481,8 @@ pub struct Roles {
     /// The `@role(pack)` struct: the head-and-tail pair a `@role(derive_fields)` trait's derived
     /// impl packs a struct's fields into (R08.1.6).
     pub pack: Option<StructId>,
+    /// `@role(run)`: the run of keys an array over a type with no count holds (R04b.1.5).
+    pub run: Option<StructId>,
     /// The `@role(interactor)` struct: the solution an `@interactor` fn is handed and talks to
     /// (R06.4.3).
     pub interactor: Option<StructId>,
@@ -525,6 +529,8 @@ pub enum Role {
     Map,
     Array,
     Cuts,
+    Run,
+    TableOn,
     StrLiteral,
     RangeLiteral,
     Interpolation,
@@ -541,7 +547,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 34] = [
+    pub const ALL: [Role; 36] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -563,6 +569,8 @@ impl Role {
         Role::Map,
         Role::Array,
         Role::Cuts,
+        Role::Run,
+        Role::TableOn,
         Role::StrLiteral,
         Role::RangeLiteral,
         Role::Interpolation,
@@ -601,6 +609,8 @@ impl Role {
             Role::Map => "map",
             Role::Array => "array",
             Role::Cuts => "cuts",
+            Role::Run => "run",
+            Role::TableOn => "table_on",
             Role::StrLiteral => "str_literal",
             Role::RangeLiteral => "range_literal",
             Role::Interpolation => "interpolation",
@@ -1835,6 +1845,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::Write) => &mut d.roles.write,
             Some(Role::StrLiteral) => &mut d.sugar.str_literal,
             Some(Role::RangeLiteral) => &mut d.sugar.range_literal,
+            Some(Role::TableOn) => &mut d.sugar.table_on,
             Some(Role::Interpolation) => &mut d.roles.interpolate,
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
             Some(Role::VariantTag) => &mut d.roles.variant_tag,

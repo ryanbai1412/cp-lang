@@ -213,6 +213,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         } else if tf.ret != Ty::Unit {
             let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
             body.push(Stmt::Return(Some(v)));
+            return_in_branches(&mut body);
         } else {
             lw.effect(v, &mut body);
         }
@@ -1053,7 +1054,8 @@ impl Lw<'_> {
             }
             TK::DomLen(t) => mk(EK::DomLen(t.clone())),
             TK::TypeValue(t) => mk(EK::TypeValue(t.clone())),
-            TK::DomCounted(t) => mk(EK::DomCounted(t.clone())),
+            TK::DomCounted(t) => mk(EK::DomCounted(t.clone(), CountFact::Alone)),
+            TK::DomHasCount(t) => mk(EK::DomCounted(t.clone(), CountFact::Own)),
             TK::HasBound(t, r) => mk(EK::HasBound(t.clone(), r.tr, r.args.clone())),
             TK::Ordinal(x) => {
                 let v = self.expr(x, out);
@@ -1140,11 +1142,16 @@ impl Lw<'_> {
                 // With a position in the domain and `v` at or after the first, none of
                 // the arithmetic below can overflow. The last position is worked out inside
                 // its check, so a check the facts prove takes that arithmetic with it.
-                check(op(Intr::Lt, int(EK::Int(0)), len.clone(), Ty::Bool), out);
-                check(op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool), out);
+                let mut checks = Vec::new();
+                check(
+                    op(Intr::Lt, int(EK::Int(0)), len.clone(), Ty::Bool),
+                    &mut checks,
+                );
+                check(op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool), &mut checks);
                 let last = op(Intr::Sub, len, int(EK::Int(1)), Ty::Int);
                 let last = op(Intr::Add, lo.clone(), last, Ty::Int);
-                check(op(Intr::Le, v.clone(), last, Ty::Bool), out);
+                check(op(Intr::Le, v.clone(), last, Ty::Bool), &mut checks);
+                counted_only(t, site, checks, out);
                 let ord = op(Intr::Sub, v, lo, Ty::Int);
                 let ord = match held(t) {
                     Some(h) => op(Intr::Add, ord, h, Ty::Int),
@@ -1175,14 +1182,16 @@ impl Lw<'_> {
                     op(Intr::Ge, ord.clone(), int(EK::Int(0)), Ty::Bool),
                     op(Intr::Le, ord.clone(), int(EK::DomLen(t.clone())), Ty::Bool),
                 ];
-                for cond in within.into_iter().filter(|_| self.keeps(CheckKind::Domain)) {
-                    out.push(Stmt::Check {
+                let checks = (within.into_iter())
+                    .filter(|_| self.keeps(CheckKind::Domain))
+                    .map(|cond| Stmt::Check {
                         kind: CheckKind::Domain,
                         cond,
                         msg: "cut outside the domain".into(),
                         site,
-                    });
-                }
+                    })
+                    .collect();
+                counted_only(t, site, checks, out);
                 ord
             }
             TK::DomHas(t, x) => {
@@ -1201,10 +1210,7 @@ impl Lw<'_> {
                 let (lo, len) = (int(EK::DomLo(t.clone())), int(EK::DomLen(t.clone())));
                 // `v - lo` is read only once `v` is at or after the first, so it cannot overflow.
                 let has = self.temp(Ty::Bool);
-                out.push(Stmt::Let(
-                    has,
-                    op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool),
-                ));
+                let start = op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool);
                 let ord = op(Intr::Sub, v, lo, Ty::Int);
                 let within = op(Intr::Below, ord, len, Ty::Bool);
                 let read = Expr {
@@ -1213,7 +1219,21 @@ impl Lw<'_> {
                     ty: Ty::Bool,
                 };
                 let then = vec![Stmt::Assign(Place::Local(has), within)];
-                out.push(Stmt::If(read.clone(), then, vec![]));
+                let test = Stmt::If(read.clone(), then, vec![]);
+                // Every integer is a position of `Int`, which a type parameter may be.
+                match t {
+                    Ty::Param(_) => {
+                        let yes = Expr {
+                            site,
+                            kind: EK::Bool(true),
+                            ty: Ty::Bool,
+                        };
+                        out.push(Stmt::Let(has, yes));
+                        let checks = vec![Stmt::Assign(Place::Local(has), start), test];
+                        counted_only(t, site, checks, out);
+                    }
+                    _ => out.extend([Stmt::Let(has, start), test]),
+                }
                 read
             }
             TK::DomNth(t, x) => {
@@ -1230,12 +1250,13 @@ impl Lw<'_> {
                     ty: Ty::Bool,
                 };
                 if self.keeps(CheckKind::Domain) {
-                    out.push(Stmt::Check {
+                    let check = Stmt::Check {
                         kind: CheckKind::Domain,
                         cond,
                         msg: "a position past the domain's end".into(),
                         site,
-                    });
+                    };
+                    counted_only(t, site, vec![check], out);
                 }
                 let kind = match held(t) {
                     Some(h) => EK::Intr(Intr::Add, vec![Arg::Value(v), Arg::Value(h)], 0),
@@ -1839,6 +1860,23 @@ fn is_place(e: &TExpr) -> bool {
 
 /// What a position of `t` is held as, less its ordinal, when it may not be 0: a constant range's
 /// first integer, or a type parameter's, which link knows (`EK::DomHeld`).
+/// `checks`, which ask `t`'s count, run only where it has one. A type parameter may be `Int`,
+/// whose every integer is a position and which has no count; link keeps the branch an instance
+/// takes (R04b.1.5).
+fn counted_only(t: &Ty, site: Site, checks: Vec<Stmt<Ty>>, out: &mut Vec<Stmt<Ty>>) {
+    match t {
+        Ty::Param(_) if !checks.is_empty() => {
+            let has = Expr {
+                site,
+                kind: EK::DomCounted(t.clone(), CountFact::Own),
+                ty: Ty::Bool,
+            };
+            out.push(Stmt::If(has, checks, Vec::new()));
+        }
+        _ => out.extend(checks),
+    }
+}
+
 fn held(t: &Ty) -> Option<Expr<Ty>> {
     let kind = match t {
         Ty::Param(_) => EK::DomHeld(t.clone()),
@@ -1854,6 +1892,39 @@ fn held(t: &Ty) -> Option<Expr<Ty>> {
 
 /// `v` returned as `ret`, the result's type. A body domain the result names as its fresh `C`
 /// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
+/// A body ending `if c: t = a else: t = b` then `return t` returns from each branch instead, so
+/// no temp carries the value out; an `if` in a branch's place does the same.
+fn return_in_branches(body: &mut Vec<Stmt<Ty>>) {
+    let t = match &body[..] {
+        [.., Stmt::If(_, a, b), Stmt::Return(Some(r))] => match &r.kind {
+            EK::Copy(Place::Local(t)) if assigns_last(a, *t) && assigns_last(b, *t) => *t,
+            _ => return,
+        },
+        _ => return,
+    };
+    body.pop();
+    if let Some(Stmt::If(_, a, b)) = body.last_mut() {
+        returns_last(a, t);
+        returns_last(b, t);
+    }
+}
+
+/// Whether `b` ends storing into local `t`, or ends without falling through.
+fn assigns_last(b: &[Stmt<Ty>], t: usize) -> bool {
+    ends(b) || matches!(b.last(), Some(Stmt::Assign(Place::Local(l), _)) if *l == t)
+}
+
+/// `b`'s last store into `t`, as a `return` of the value stored.
+fn returns_last(b: &mut Vec<Stmt<Ty>>, t: usize) {
+    if !matches!(b.last(), Some(Stmt::Assign(Place::Local(l), _)) if *l == t) {
+        return;
+    }
+    if let Some(Stmt::Assign(_, v)) = b.pop() {
+        b.push(Stmt::Return(Some(v)));
+        return_in_branches(b);
+    }
+}
+
 fn returned(locals: &mut Vec<Ty>, ret: &Ty, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
     if v.ty == *ret {
         return v;
