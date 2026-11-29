@@ -139,22 +139,23 @@ pub struct Cut<D: Domain>:
         D.try_nth(k)
 
 /// A domain's cuts are a domain, one more than its positions, walked in order; a cut's integer
-/// is how many positions come before it, whatever the base (R04.2.5, R04.2.16, R04.2.17).
+/// is how many positions come before it, whatever the base (R04.2.5, R04.2.16, R04.2.17). `Int`'s
+/// cuts are every integer, so they have no count either (R04b.1.5).
 impl<D: Domain> Domain for Cut<D>:
     @get fn count() -> Int = D.count + 1
     fn nth(k: Int) -> Cut<D>:
-        check_value(0 <= k and k <= D.count)
+        if D.has_count: check_value(0 <= k and k <= D.count)
         Cut(k)
     @get fn ord(self) -> Int = k
 
 /// A domain's cuts are in order, whatever its positions are (R04.2.31).
 impl<D: Domain> Ordered for Cut<D>:
-    fn at(x: Int) -> ?Cut<D> = if 0 <= x and x <= D.count: Some(Cut(x)) else: None
+    fn at(x: Int) -> ?Cut<D> = if not D.has_count or 0 <= x and x <= D.count: Some(Cut(x)) else: None
 
 /// `D.cuts(k)`: the cut with `k` positions before it; traps R0102 past the ends (R04.2.17).
 impl<D: Domain> Into<Cut<D>> for Int:
     fn into(self) -> Cut<D>:
-        check_value(0 <= self and self <= D.count)
+        if D.has_count: check_value(0 <= self and self <= D.count)
         Cut(self)
 
 /// `Int(c)`: how many positions come before `c` (R04.2.16).

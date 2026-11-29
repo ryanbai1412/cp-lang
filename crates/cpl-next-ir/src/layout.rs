@@ -8,9 +8,14 @@ pub type Lay = u32;
 
 /// Whether an array keyed by `key` holds the run of keys it covers: the one place that decides
 /// it (R04b.1.5). A type with a count of its own fixes its arrays' keys, so their run takes no
-/// words; `Int`, whose positions are all its integers, has none.
-pub fn keeps_run(key: &CTy) -> bool {
-    matches!(key, CTy::Int)
+/// words; `Int`, whose positions are all its integers, has none, and a cut of `D` (the
+/// `@role(cuts)` struct, `cuts`) has one exactly when `D` has.
+pub fn keeps_run(key: &CTy, cuts: Option<crate::ty::StructId>) -> bool {
+    match key {
+        CTy::Int => true,
+        CTy::Struct(s, ts, _) if Some(*s) == cuts => ts.first().is_some_and(|d| keeps_run(d, cuts)),
+        _ => false,
+    }
 }
 
 #[derive(Clone, Debug)]
