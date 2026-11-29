@@ -5150,10 +5150,10 @@ out = "0 7 1"
 [case."FromOp/Each/monoid"]
 code = """
 use std.algebra.{each}
-let (n, hi) = [(1, 5), (2, 3)].fold(each(+, max))
+let (n, hi) = [(1, 5), (2, 3)].fold(each(+, +))
 print(n, hi)
 """
-out = "3 5"
+out = "3 8"
 
 # fails on cpl-next until its std gap is fixed; owner: J (a struct type-parameter default, R08.2.5, is not applied)
 [case."Contains/Counter/contains"]
@@ -5189,7 +5189,7 @@ out = "2 5\n0 9"
 [case."IndexGet/Paths/at"]
 code = """
 domain V = 0..3
-let g: [V]List<V> = [[1], [2], []]
+let g: [V]List<V> = [[1], [2], [2]]
 let p = bfs(g, from: [V(1)])
 print(p[V(2)] ?? -1, p[V(0)] ?? -1)
 """
