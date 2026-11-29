@@ -991,20 +991,6 @@ pub fn covering<P, D>(self: [P]Range<D>, r: Range<D>) -> Range<P>:
     assert at_i == r.l and at_j == r.r, "covering: an end of the range is not a cut"
     span(P.cuts(i), P.cuts(j))
 
-/// The first `f(x)` that is not `None`, stopping there; `None` if every one is.
-/// \(O(1)\) per element walked.
-///
-/// cost: \(O(n)\), \(O(1)\) per element walked, stopping at the first `Some`
-/// empty: `let a: List<Int> = []; a.first_some(x => Some(x)) == None`
-/// ties: `[1, 2].first_some(x => Some(x * 10)) == Some(10)`
-/// traps: never
-/// example: `[1, 4, 9].first_some(x => if x > 3: Some(x * 10) else: None) == Some(40)`
-pub fn first_some<S: Seq<T>, T, U>(self: S, f: T -> ?U) -> ?U:
-    for x in self:
-        let y = f(x)
-        if y.is_some: return y
-    None
-
 /// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
 /// least `ok` integer. \(O(k)\) for a first match at position \(k\).
 ///
@@ -1458,6 +1444,20 @@ pub trait Seq<T>:
             if let p = prev, k < p: return false
             prev = k
         true
+    /// The first `f(x)` that is not `None`, stopping there; `None` if every one is.
+    /// \(O(1)\) per element walked.
+    ///
+    /// cost: \(O(n)\), \(O(1)\) per element walked, stopping at the first `Some`
+    /// empty: `let a: List<Int> = []; a.first_some(x => Some(x)) == None`
+    /// ties: `[1, 2].first_some(x => Some(x * 10)) == Some(10)`
+    /// traps: never
+    /// example: `[1, 4, 9].first_some(x => if x > 3: Some(x * 10) else: None) == Some(40)`
+    @free_form
+    fn first_some<U>(self, f: T -> ?U) -> ?U:
+        for x in self:
+            let y = f(x)
+            if y.is_some: return y
+        None
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
