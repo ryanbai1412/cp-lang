@@ -10,7 +10,8 @@
 //! over the caller's domains: a matching is `[L]?R`, a bounded flow is `[E]Int`.
 use std.graph.{Next}
 use std.heap.{MinHeap}
-use std.seq.{collect, next_permutation, all, any, sum}
+use std.dsu.{Dsu}
+use std.seq.{collect, next_permutation, all, any, sorted, sum}
 use std.math.{bit}
 use std.range.{Len}
 
@@ -1384,7 +1385,7 @@ fn bounded_flow<V, E>(
 /// let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 2), (u: 1, v: 2, w: 3)]
 /// gomory_hu(es) == [(u: 1, v: 0, w: 2), (u: 2, v: 1, w: 3)]
 /// ```
-pub fn gomory_hu<V, E>(edges: [E](u: V, v: V, w: Int)) -> List<(u: V, v: V, w: Int)>:
+pub fn gomory_hu<V: Ordered, E>(edges: [E](u: V, v: V, w: Int)) -> List<(u: V, v: V, w: Int)>:
     var g = FlowGraph<V>()
     for e in E: g.add_both(edges[e].u, edges[e].v, edges[e].w)
     var parent: [V]V = V.first!
@@ -1393,7 +1394,7 @@ pub fn gomory_hu<V, E>(edges: [E](u: V, v: V, w: Int)) -> List<(u: V, v: V, w: I
         g.reset()
         let w = g.max_flow(i, parent[i])
         let side = g.min_cut(i)
-        for j in V.after(i):
+        for j in i.after:
             if side[j] and parent[j] == parent[i]: parent[j] = i
         tree.push((u: i, v: parent[i], w:))
     tree
@@ -2610,7 +2611,9 @@ fn min_cost_circulations_match_brute_force():
             let c = sum(f[e] * es[e].cost for e in E)
             if best == None or c < best!: best = Some(c)
         let got = min_cost_circulation(es)
-        assert (got?.cost) == best
+        var got_cost: ?Int = None
+        if let r = got: got_cost = Some(r.cost)
+        assert got_cost == best
         if let r = got:
             var net: [V]Int = 0
             for e in E:
