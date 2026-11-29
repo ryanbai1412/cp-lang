@@ -2780,7 +2780,7 @@ fn an_underfull_leaf_merges_into_a_sibling_that_fits_else_evens_out():
         while let at = c:
             back.push(b.key_of(at))
             c = b.prev_cursor(at)
-        assert b.to_list() == plain and back == plain.rev
+        assert b.to_list() == plain and back == plain.rev.collect()
 
 @test
 fn sorted_map_btree_set_remove_and_walk_against_a_table():
