@@ -100,6 +100,8 @@ pub(super) struct TyCx<'a> {
     pub(super) scoped: &'a dyn Fn(&str) -> Option<Ty>,
     /// `Self` of the trait or impl being converted, for a form's [`TyForm::SelfTy`].
     pub(super) self_ty: Option<Ty>,
+    /// The name `Self`, where a struct's or inherent impl's signature writes it for `self_ty`.
+    pub(super) self_name: Option<Sym>,
     /// Each `(to: X, ..R without (u, v))` met over a row-bound parameter `R`: its index, its form
     /// and the added fields' types, for the bound it puts on `R` (R08.4.1).
     pub(super) rows: Option<&'a std::cell::RefCell<Vec<Row>>>,
@@ -169,6 +171,7 @@ pub(super) fn alias(cx: &mut TyCx, id: usize, name: &str, a: Vec<Ty>, errors: &m
         },
         scoped: if decl.program { cx.scoped } else { &unscoped },
         self_ty: None,
+        self_name: None,
         rows: cx.rows,
         ret_slots: cx.ret_slots,
         next_set: cx.next_set,
@@ -616,6 +619,10 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
 pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>) -> Ty {
     if let Some(i) = cx.generics.iter().position(|g| *g == n) {
         return param(cx, i);
+    }
+    // `Self` in a struct's or impl's own signatures: the type they declare, at its own params.
+    if let Some(t) = (cx.self_ty.as_ref()).filter(|_| a.is_empty() && cx.self_name == Some(n)) {
+        return t.clone();
     }
     let found = (cx.names)(n);
     if let Some(Named::Alias(id)) = found {
@@ -1174,6 +1181,7 @@ impl BodyScope<'_> {
             doms: self.doms,
             scoped: self.scoped,
             self_ty: None,
+            self_name: None,
             rows: None,
             ret_slots: None,
             next_set: None,

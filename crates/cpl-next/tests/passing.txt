@@ -344,6 +344,7 @@ core-02/str-indexing.cp
 core-02/str-len-runtime-bound.cp
 core-02/str-push.cp
 core-02/struct-literal-named-fields-any-order.cp
+core-02/struct-method-self-is-its-type.cp
 core-02/struct-overloaded-by-arity-has-impls.cp
 core-02/struct-same-arity-is-duplicate.cp
 core-02/table-blank-param-fill.cp
