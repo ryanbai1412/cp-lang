@@ -10313,3 +10313,5 @@ and C's seven Rev cases once the Rev commit lands.
   Lane E, default after 30 min.
 
 ## 742. (reserved, B: Impls apart where a bound never holds in the later impl's import closure)
+
+## 744. (reserved, E: A key closure may return a lend of its captures)
