@@ -499,6 +499,7 @@ impl RoleRows for Decls {
             Role::Todo => self.roles.todo,
             Role::Interpolation => self.roles.interpolate,
             Role::VariantCheck => self.roles.variant_check,
+            Role::VariantTag => self.roles.variant_tag,
             Role::StrLiteral => self.sugar.str_literal,
             Role::RangeLiteral => self.sugar.range_literal,
             _ => None,

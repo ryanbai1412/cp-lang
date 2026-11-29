@@ -78,6 +78,7 @@ impl Input:
     /// The index in `tags` of the variant the next token names (R10.2.1): one `Char` when every
     /// tag is one letter, so a column of them reads packed or spaced, else a whole token, which
     /// names an integer tag when it is that integer (`01` names `1`). None named fails, giving 0.
+    @role(variant_tag)
     pub fn variant(mut self, tags: List<Str>) -> Int:
         var letters = true
         for t in tags:
