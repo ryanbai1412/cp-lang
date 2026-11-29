@@ -19,10 +19,10 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 1 | Spec conformance | unmeasured | `next_not_passing` 1,294 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
+| 1 | Spec conformance | unmeasured | `next_not_passing` 1,193 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
-| 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 15 → 0 |
+| 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 13 → 0 |
 | 5 | Checker totality | measured | `silent_unknowns` 16,024 → 0, `ir_reinfer` 12 → 0, `next_lowered` 0 → 0 |
 | 6 | Ownership soundness | unmeasured | no number yet for: ownership cases wrong in either direction, written and generated |
 
@@ -90,7 +90,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_doc_examples_failing` | 754 |
 | `next_engine_op_variants` | 40 |
 | `next_entry_rules` | 4 |
-| `next_error_truncations` | 9 |
+| `next_error_truncations` | 8 |
 | `next_error_typed` | 5 |
 | `next_facade_split` | 34 |
 | `next_handoff_side_fields` | 9 |
@@ -100,26 +100,26 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_impl_solvers` | 1 |
 | `next_inner_facade_items` | 57 |
 | `next_iteration_caps` | 1 |
-| `next_late_rejects` | 65 |
+| `next_late_rejects` | 49 |
 | `next_library_gates` | 6 |
 | `next_link_typed_fields` | 4 |
-| `next_masked` | 45 |
+| `next_masked` | 43 |
 | `next_name_compares` | 17 |
-| `next_not_passing` | 1,294 |
+| `next_not_passing` | 1,193 |
 | `next_old_parser_accepts` | 1 |
 | `next_own_before_sites` | 2 |
 | `next_per_instance_checks` | 1 |
-| `next_refusal_kinds` | 59 |
-| `next_refused` | 420 |
+| `next_refusal_kinds` | 58 |
+| `next_refused` | 346 |
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
 | `next_split` | 3 |
-| `next_std_eager_errors` | 199 |
+| `next_std_eager_errors` | 163 |
 | `next_std_quiet_errors` | 21 |
-| `next_std_unchecked` | 15 |
+| `next_std_unchecked` | 13 |
 | `next_string_keyed_maps` | 74 |
-| `next_unbuilt_refusals` | 85 |
+| `next_unbuilt_refusals` | 35 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
 | `next_whole_program_inputs` | 119 |

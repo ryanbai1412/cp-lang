@@ -684,7 +684,7 @@ impl Cx<'_> {
         self.role_static(d, r, (sym, m), &args, span)
     }
     /// The arguments, associated types included, of `t`'s impl of `tr`, or of its bound.
-    fn impl_args(&self, t: &Ty, tr: TraitId) -> Vec<Ty> {
+    pub(super) fn impl_args(&self, t: &Ty, tr: TraitId) -> Vec<Ty> {
         let t = self.shallow(t);
         if let Ty::Param(p) = t {
             let bound = self.bound_traits(p).into_iter().find(|b| b.tr == tr);

@@ -677,8 +677,8 @@ impl<'a> Cx<'a> {
             let fd = self.items.f(m);
             (fd.self_mode == SelfMode::None
                 && takes(fd, call)
-                && td.defaults.is_empty()
-                && self.impls().has_impl(&t, tr))
+                && self.impls().has_impl(&t, tr)
+                && (td.defaults.is_empty() || self.impl_args_fixed(&t, tr)))
             .then_some((tr, m))
         })
         .collect();
@@ -715,12 +715,21 @@ impl<'a> Cx<'a> {
         };
         let r = decls::TraitRef {
             tr,
-            args: Vec::new(),
+            args: self.impl_args(&t, tr),
         };
         self.b
             .obligations
             .push((t.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         Some(self.static_call(t, r, m, name, call, span))
+    }
+    /// Whether one impl of `tr` gives `t` and so fixes `tr`'s parameters, as `Discrete`'s
+    /// `Range` is fixed by `U64`'s impl.
+    fn impl_args_fixed(&self, t: &Ty, tr: TraitId) -> bool {
+        let any = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        self.impls().best(t, &any).len() == 1
     }
     /// `gen` named where no fn or value is: the self-less fn of that name a trait in view
     /// declares returning `Self`, which a written type argument or the expected type picks the
