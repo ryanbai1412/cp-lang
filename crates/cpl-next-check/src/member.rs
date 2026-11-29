@@ -1111,9 +1111,18 @@ impl<'a> Cx<'a> {
                 }
             }
         }
-        let named = ty_name
-            .filter(|n| self.lookup(n).is_none())
-            .and_then(|n| Some((n, self.struct_named(self.b.module, n)?)));
+        // `P<A, B, C>.make(..)`: the written type arguments pick the struct of that arity (R02.11.4).
+        let named = ty_name.filter(|n| self.lookup(n).is_none()).and_then(|n| {
+            let d = self.struct_named(self.b.module, n)?;
+            Some((
+                n,
+                if written.is_empty() {
+                    d
+                } else {
+                    self.shapes.by_arity(d, written.len())
+                },
+            ))
+        });
         // `Dir4.up`: a struct's const.
         if let (Some((_, d)), None) = (named, call) {
             if let Some(&c) =
