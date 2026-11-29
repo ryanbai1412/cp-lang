@@ -149,7 +149,11 @@ impl<'a> Cx<'a> {
                 let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe.ty);
                 self.hoist(&value, (want, true), "$rhs", out)
             });
+            let bare = matches!(op, next::AssignOp::Set)
+                && matches!(super::index::unparen(target.clone()), next::Expr::Name(_));
+            self.b.assigning = bare.then_some(target_at);
             return self.write(&target, span, out, |cx, p| {
+                cx.b.assigning = None;
                 let v = match (v, &op) {
                     (Some(v), _) => v,
                     (None, next::AssignOp::Fn(_)) => cx.expr(&value, None),

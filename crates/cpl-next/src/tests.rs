@@ -653,6 +653,16 @@ fn a_refused_value_leaves_its_name_the_error() {
     only_refusals("struct P<T>:\n    a: T\nlet v = P<Int>\nlet q = v + 1\nprint(q.nope)\n");
 }
 
+/// `x = v` with no `x` declared says so once, as old does: the later use says nothing more.
+#[test]
+fn a_name_assigned_before_it_is_declared_is_one_error() {
+    let ds: Vec<String> = diags("x = 5\nprint(x)\n")
+        .iter()
+        .map(|d| d.to_string())
+        .collect();
+    assert_eq!(ds, ["check: program:1:1: E0201: `x` is assigned before it is declared\n  = help: a name is declared where it first gets a value: `let x = ...`"]);
+}
+
 /// `None` beside an operand that is the error is the error, and so is the comparison.
 #[test]
 fn none_beside_an_error_says_nothing_more() {

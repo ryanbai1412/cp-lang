@@ -332,6 +332,7 @@ super::msgs! {
     MSG = WRONG_DOMAIN, "`{}` is a {}: it {}";
     FILTERED_SEQUENCE_CAN_WALKED = NOT_INDEXABLE, "`{}` is a filtered sequence: it can be walked, but not indexed";
     ASSIGNED_BEFORE_DECLARED = UNRESOLVED_NAME, "`{}` is assigned before it is declared";
+    DECLARED_AT_FIRST_VALUE = UNRESOLVED_NAME, "a name is declared where it first gets a value: `let {} = ...`";
     NO_NAME_IN_SCOPE = UNRESOLVED_NAME, "no `{}` in scope";
     DECLARE_IT_FIRST = UNRESOLVED_NAME, "declare it first: `let {} = todo`";
     NO_TYPE_OR_DOMAIN_NAMED = UNRESOLVED_NAME, "no type or domain named `{}`";

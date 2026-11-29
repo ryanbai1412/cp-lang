@@ -100,6 +100,21 @@ impl Cx<'_> {
         if self.is_ambiguous(self.b.module, n) {
             self.two_imports(n, span);
         } else if self.old_optional_spelling(n, span) {
+        } else if self.b.assigning == Some(span) {
+            self.b.assigning = None;
+            // Old's first assignment declares it, so a later use says nothing more.
+            self.b.refused_names.insert(n.to_string());
+            let text = cpl_diag::msgs::check::ASSIGNED_BEFORE_DECLARED.say(&[&n]);
+            let mut msg = Msg::verdict(cpl_diag::codes::UNRESOLVED_NAME, text);
+            msg.help = Some(cpl_diag::msgs::check::DECLARED_AT_FIRST_VALUE.say(&[&n]));
+            msg.fixes.push(cpl_next_ir::msg::Fix {
+                title: format!("declare `{n}` with `let`"),
+                edits: vec![(
+                    self.b.item.at(Span::new(span.start, span.start)),
+                    "let ".into(),
+                )],
+            });
+            self.err(span, msg);
         } else if !self.b.refused_names.contains(n) {
             let mut msg = Msg::verdict(
                 cpl_diag::codes::UNRESOLVED_NAME,
