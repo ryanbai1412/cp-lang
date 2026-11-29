@@ -10283,3 +10283,5 @@ and C's seven Rev cases once the Rev commit lands.
 ## 738. (reserved, B: A bare operator at a bound is its own item when it has an impl of the bound)
 
 ## 739. (reserved, A: if let _ tests presence)
+
+## 741. (reserved, E: A trace shows no value that holds a fn)
