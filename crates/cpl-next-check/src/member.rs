@@ -204,6 +204,17 @@ impl<'a> Cx<'a> {
             ),
         })
     }
+    /// A free fn whose `self` a `@coerce` fn converts `rt` to, taking `self` by value: a list
+    /// is a `[D]T` receiver as it is a `[D]T` argument (R04.8.10, R04b.1.7). A `mut self`
+    /// would write to the converted copy, so it is never found this way.
+    fn coerced_receiver(&self, rt: &Ty, name: Called<'_>) -> Option<FnId> {
+        let n = self.syms.get(name.text)?;
+        (self.methods.methods_named(n).iter().copied()).find(|&f| {
+            let fd = self.items.f(f);
+            fd.self_mode == decls::SelfMode::Value
+                && (fd.self_ty.as_ref()).is_some_and(|st| self.coercion(rt, st).is_some())
+        })
+    }
     fn free_fn_help(
         &self,
         base: Span,
@@ -1262,7 +1273,8 @@ impl<'a> Cx<'a> {
                 (self.syms.get(name.text))
                     .and_then(|n| decls::method_for(self.items, self.methods, n, &rt))
                     .map(decls::Named::Fn)
-            }),
+            })
+            .or_else(|| self.coerced_receiver(&rt, name).map(decls::Named::Fn)),
             Some(decls::Member::Method(m, ..)) if !self.items.f(m).getter && getter.is_some() => {
                 getter
             }
@@ -1298,11 +1310,13 @@ impl<'a> Cx<'a> {
                     (Ty::Clo(c), Ty::Fn(ps, ..)) => self.clo_sig(&c).0.len() == ps.len(),
                     _ => false,
                 };
-                if scalar || clo || self.unify(&recv.ty, &st) {
-                    let recv = if scalar || clo {
-                        self.coerce(recv, &st)
-                    } else {
+                let direct = !(scalar || clo) && self.unify(&recv.ty, &st);
+                let coerced = !(scalar || clo || direct) && self.coercion(&recv_ty, &st).is_some();
+                if scalar || clo || direct || coerced {
+                    let recv = if direct {
                         recv
+                    } else {
+                        self.coerce(recv, &st)
                     };
                     let fd = self.items.f(fid);
                     if call.is_none() && !fd.getter {

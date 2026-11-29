@@ -2,9 +2,20 @@ core-01/comprehension-is-binding-not-seen-later.cp	J	check: program:5:25: slice:
 core-01/comprehension-is-binds-in-its-and-chain.cp	J	check: program:5:30: slice: expression Is
 core-01/double-index.cp	J	check: program:3:10: slice: type Value
 core-01/rejected-spellings-replacements-run.cp	J	check: program:8:1: slice: `for` takes `name in lo..hi`
+core-04/array-ring-steps-wrap.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-04/b1-rekey-generic-table.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-04/b1-rekey-length-mismatch.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-04/b1-rekey-list.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-04/b5-z-function-keyed-slice.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-04/e2-table-keyed-like-input.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-04/pieces-of-a-domain-take-its-cuts.cp	J	check: program:6:14: E0301: a `P` indexes a `[piece.D]` array: index it with a `piece.D`
+core-04/prefix-and-z-function-over-domain-array-and-range.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-04/prefix-function-keyed.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-04/product-result-indexed-by-parts.cp	J	check: slice: a top-level domain that is not declared
+core-04/rekey-length-mismatch-traps.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-04/rekey-onto-range.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-04/tuple-with-subset-is-a-domain.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
+core-04/z-function-of-slice-keyed-like-input-traps.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
 core-07/list-key-domain-is-int.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-11/lib-table-fns-need-no-import.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke

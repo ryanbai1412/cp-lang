@@ -237,17 +237,11 @@ core-04/an-ordered-bound-steps-a-domain.cp	diagnostics(Program)	E0204@5 E0606@7	
 core-04/an-ordered-bound-steps-a-domain.cp	diagnostics(Typed)	E0204@5 E0606@7	-	old	old wrong
 core-04/array-equals-short-list-literal-rejected.cp	diagnostics(Typed)	-	E0302@6	old	old wrong
 core-04/array-ring-steps-wrap.cp	diagnostics(Program)	-	E0203@5	J	next wrong
-core-04/array-ring-steps-wrap.cp	diagnostics(Typed)	-	E0203@5	J	next wrong
 core-04/array-value-declared-count-differs-rejected.cp	diagnostics(Program)	E0302@4	E0302@4 E0902@6	J	undecided
 core-04/array-value-declared-count-differs-rejected.cp	diagnostics(Typed)	E0302@4	E0302@4 E0902@6	J	undecided
-core-04/b1-rekey-domain.cp	diagnostics(Program)	-	E0203@5	J	next wrong
-core-04/b1-rekey-domain.cp	diagnostics(Typed)	-	E0203@5	J	next wrong
 core-04/b1-rekey-generic-table.cp	diagnostics(Program)	-	E0203@6	J	next wrong
-core-04/b1-rekey-generic-table.cp	diagnostics(Typed)	-	E0203@6	J	next wrong
 core-04/b1-rekey-length-mismatch.cp	diagnostics(Program)	-	E0203@3	J	next wrong
-core-04/b1-rekey-length-mismatch.cp	diagnostics(Typed)	-	E0203@3	J	next wrong
 core-04/b1-rekey-list.cp	diagnostics(Program)	-	E0203@3	J	next wrong
-core-04/b1-rekey-list.cp	diagnostics(Typed)	-	E0203@3	J	next wrong
 core-04/b1-rekey-slice.cp	diagnostics(Program)	-	E0203@4	J	next wrong
 core-04/b1-rekey-slice.cp	diagnostics(Typed)	-	E0203@4	J	next wrong
 core-04/b2-find-in-suffix.cp	diagnostics(Program)	-	E0203@5 E0606@5	J	next wrong
@@ -257,7 +251,6 @@ core-04/b4-prefix-of-range.cp	diagnostics(Typed)	-	E0203@5	J	next wrong
 core-04/b5-prefix-matches-keyed-slice.cp	diagnostics(Program)	-	E0203@4 E0606@4	J	next wrong
 core-04/b5-prefix-matches-keyed-slice.cp	diagnostics(Typed)	-	E0203@4 E0606@4	J	next wrong
 core-04/b5-z-function-keyed-slice.cp	diagnostics(Program)	-	E0203@5	J	next wrong
-core-04/b5-z-function-keyed-slice.cp	diagnostics(Typed)	-	E0203@5	J	next wrong
 core-04/bsearch-flip-cut.cp	diagnostics(Program)	-	E0501@8	J	next wrong
 core-04/bsearch-flip-cut.cp	diagnostics(Typed)	-	E0501@8	J	next wrong
 core-04/bsearch-returns-cut.cp	diagnostics(Program)	-	E0501@6	J	next wrong
@@ -280,7 +273,6 @@ core-04/domain-through-a-value-is-a-domain.cp	diagnostics(Typed)	-	E0203@7 E0203
 core-04/e1-generic-param-takes-slice.cp	diagnostics(Program)	-	E0302@6 E0302@7	J	next wrong
 core-04/e1-generic-param-takes-slice.cp	diagnostics(Typed)	-	E0302@6 E0302@7	J	next wrong
 core-04/e2-table-keyed-like-input.cp	diagnostics(Program)	-	E0203@10	J	next wrong
-core-04/e2-table-keyed-like-input.cp	diagnostics(Typed)	-	E0203@10	J	next wrong
 core-04/empty-array-literal-short-rejected.cp	diagnostics(Typed)	-	E0302@3	old	old wrong
 core-04/enum-has-ordinal-domain-members.cp	diagnostics(Program)	-	E0203@5	J	next wrong
 core-04/enum-has-ordinal-domain-members.cp	diagnostics(Typed)	-	E0203@5	J	next wrong
@@ -346,9 +338,7 @@ core-04/position-offset-steps-by-order.cp	diagnostics(Program)	-	E0606@6	J	next 
 core-04/position-offset-steps-by-order.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
 core-04/position-other-operators-need-int.cp	diagnostics(Typed)	-	E0309@6	old	old wrong
 core-04/prefix-and-z-function-over-domain-array-and-range.cp	diagnostics(Program)	-	E0203@8 E0606@8	J	next wrong
-core-04/prefix-and-z-function-over-domain-array-and-range.cp	diagnostics(Typed)	-	E0203@8 E0606@8	J	next wrong
 core-04/prefix-function-keyed.cp	diagnostics(Program)	-	E0203@6 E0606@6	J	next wrong
-core-04/prefix-function-keyed.cp	diagnostics(Typed)	-	E0203@6 E0606@6	J	next wrong
 core-04/prod-at-neighbour.cp	diagnostics(Program)	-	E0302@8	J	next wrong
 core-04/prod-at-neighbour.cp	diagnostics(Typed)	-	E0302@8	J	next wrong
 core-04/product-alias-binds-generic-domain.cp	diagnostics(Program)	-	E0203@20	J	next wrong
@@ -378,9 +368,7 @@ core-04/rebase-keys-dont-mix.cp	diagnostics(Typed)	E0301@6	E0203@6	J	next wrong
 core-04/rebased-str-indexes-from-zero.cp	diagnostics(Program)	-	E0203@6	J	next wrong
 core-04/rebased-str-indexes-from-zero.cp	diagnostics(Typed)	-	E0203@6	J	next wrong
 core-04/rekey-length-mismatch-traps.cp	diagnostics(Program)	-	E0203@3	J	next wrong
-core-04/rekey-length-mismatch-traps.cp	diagnostics(Typed)	-	E0203@3	J	next wrong
 core-04/rekey-onto-range.cp	diagnostics(Program)	-	E0203@3	J	next wrong
-core-04/rekey-onto-range.cp	diagnostics(Typed)	-	E0203@3	J	next wrong
 core-04/rev-keyed-counts-in-walk-order.cp	diagnostics(Program)	-	E0203@8 E0606@7	J	next wrong
 core-04/rev-keyed-counts-in-walk-order.cp	diagnostics(Typed)	-	E0203@8 E0606@7	J	next wrong
 core-04/slice-rev-keeps-keys-traps.cp	diagnostics(Program)	-	E0606@6	J	next wrong
@@ -412,7 +400,6 @@ core-04/unnamed-value-sizes-its-own-domain.cp	diagnostics(Typed)	-	E0204@1 E0305
 core-04/value-domain-has-domain-members.cp	diagnostics(Program)	-	E0203@7	J	next wrong
 core-04/value-domain-has-domain-members.cp	diagnostics(Typed)	-	E0203@7	J	next wrong
 core-04/z-function-of-slice-keyed-like-input-traps.cp	diagnostics(Program)	-	E0203@6	J	next wrong
-core-04/z-function-of-slice-keyed-like-input-traps.cp	diagnostics(Typed)	-	E0203@6	J	next wrong
 core-05/a-positional-arg-never-binds-a-named-only-param.cp	diagnostics(Program)	E0303@6	E0303@6 E0806@6	J	undecided
 core-05/a-positional-arg-never-binds-a-named-only-param.cp	diagnostics(Typed)	E0303@6	E0303@6 E0806@6	J	undecided
 core-05/at-assign-is-index-assign.cp	diagnostics(Program)	-	E0701@4	J	next wrong

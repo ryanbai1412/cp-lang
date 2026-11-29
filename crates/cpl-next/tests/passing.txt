@@ -444,6 +444,7 @@ core-04/array-list-compare-record.cp
 core-04/array-value-declared-count-differs-rejected.cp
 core-04/b1-argmax-in-range.cp
 core-04/b1-array-slice-keys-are-positions.cp
+core-04/b1-rekey-domain.cp
 core-04/b1-slice-first-and-nth-no-lint.cp
 core-04/b1-slice-in-keys-read.cp
 core-04/b1-slice-walk-by-nth-no-lint.cp
@@ -572,6 +573,7 @@ core-04/list-literal-for-narrow-param.cp
 core-04/list-literal-of-element-type-fills.cp
 core-04/list-literal-short-for-named-domain-rejected.cp
 core-04/list-of-slice-old-key-traps.cp
+core-04/list-receiver-meets-an-array-self.cp
 core-04/literal-outside-domain.cp
 core-04/literal-position-in-list-outside.cp
 core-04/literal-position-in-list.cp

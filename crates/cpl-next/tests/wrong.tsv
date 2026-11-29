@@ -75,17 +75,11 @@ core-04/a2-compare-by-order.cp	wrong-output	wanted "eq\nstarts", got "starts\n"
 core-04/a3-concat.cp	wrong-reject	check: program:4:9: E0606: `Slice<List<Int>>` does not implement `Add`
 core-04/a6-in-place-verbs.cp	wrong-reject	check: program:4:1: E0403: a `mut self` method needs a place
 core-04/a7-consume-front.cp	wrong-reject	check: program:9:12: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
-core-04/array-ring-steps-wrap.cp	wrong-reject	check: program:5:7: E0203: `List<Int>` has no member `ring`
 core-04/array-value-run-time-count-differs-traps.cp	wrong-trap	wanted R0001 on line 6, got: trap: R0401: line 6: a list for `[D]T` has one element per position
-core-04/b1-rekey-domain.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `rekey`
-core-04/b1-rekey-generic-table.cp	wrong-reject	check: program:6:5: E0203: `List<Int>` has no member `rekey`
-core-04/b1-rekey-length-mismatch.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
-core-04/b1-rekey-list.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
 core-04/b1-rekey-slice.cp	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b2-find-in-suffix.cp	wrong-reject	check: std.strings:85:14: E0606: `Str` does not implement `Indexed`
 core-04/b4-prefix-of-range.cp	wrong-reject	check: program:5:9: E0203: `Slice<Array<V, Int>>` has no member `scan`
 core-04/b5-prefix-matches-keyed-slice.cp	wrong-reject	check: std.strings:525:8: E0203: `P` has no member `is_empty`
-core-04/b5-z-function-keyed-slice.cp	wrong-reject	check: std.strings:388:5: E0203: `List<Int>` has no member `rekey`
 core-04/bare-dotdot-in-index.cp	wrong-reject	check: program:7:7: E0302: expected `Tuple2<R, C>`, found `Tuple2<R, Range<C>>`
 core-04/bsearch-first-removed.cp	wrong-error	wanted E0503 on line 5, got: check: program:5:9: E0203: `Range<V>` has no member `bsearch_first`
 core-04/char-domain-word-read-outside-traps.cp	split	engine: exit Some(0): 0 ev set s 
@@ -95,7 +89,6 @@ core-04/char-list-argument-is-str.cp	wrong-reject	check: program:6:29: E0302: ex
 core-04/char-list-receiver-not-str.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
 core-04/cut-literal-fills-cut.cp	wrong-reject	check: program:5:19: E0302: expected `Cut<V>`, found `Int`
 core-04/e1-generic-param-takes-slice.cp	wrong-reject	check: program:6:16: E0302: expected `Array<_, Int>`, found `Slice<List<Int>>`
-core-04/e2-table-keyed-like-input.cp	wrong-reject	check: std.strings:388:5: E0203: `List<Int>` has no member `rekey`
 core-04/enum-has-ordinal-domain-members.cp	wrong-reject	check: program:5:7: E0203: `Range<Shape>` has no member `try_at`
 core-04/find-all-yields-keys.cp	wrong-reject	check: std.strings:427:8: E0203: `P` has no member `is_empty`
 core-04/for-over-grid-rows-keeps-the-grid-lent.cp	wrong-error	wanted E0602 on line 8, got: own: program:7:1: E0602: `g` is lent to `each` for the whole loop, and the loop body writes it
@@ -120,8 +113,6 @@ core-04/literal-position.cp	wrong-reject	check: program:7:11: E0302: expected `C
 core-04/palindromes-longest-at-key.cp	wrong-reject	check: std.strings:833:17: E0606: `K` does not implement `Index`
 core-04/piece-into-fold.cp	wrong-trap	trap: R0401: line 6: a range read subtracts prefix folds, which is only right for a `scan(+)` table
 core-04/position-offset-steps-by-order.cp	wrong-reject	check: program:6:1: E0606: `?V` does not implement `Show`
-core-04/prefix-and-z-function-over-domain-array-and-range.cp	wrong-reject	check: std.strings:402:12: E0203: `List<Int>` has no member `rekey`
-core-04/prefix-function-keyed.cp	wrong-reject	check: std.strings:402:12: E0203: `List<Int>` has no member `rekey`
 core-04/prod-at-neighbour.cp	wrong-reject	check: program:8:21: E0302: expected `Int`, found `Tuple2<Int, Int>`
 core-04/product-alias-binds-generic-domain.cp	wrong-reject	check: std.graph:1555:28: E0203: `R` has no member `add`
 core-04/product-alias-table.cp	wrong-reject	check: program:7:64: E0203: `City` has no member `idx`
@@ -130,8 +121,6 @@ core-04/range-bound-from-capped-lets.cp	wrong-trap	trap: R0001: line 8: storage 
 core-04/range-generic-endpoints.cp	wrong-reject	check: program:5:43: E0203: `Cut<D>` has no member `idx`
 core-04/range-type-binds-generic-domain.cp	wrong-reject	check: program:10:29: E0302: expected `Array<0..=1, List<0..=1>>`, found `Array<0..=1, List<Int>>`
 core-04/ranged-cells-take-a-narrower-list.cp	wrong-reject	check: program:8:11: E0302: expected `List<0..=99>`, found `List<0..=49>`
-core-04/rekey-length-mismatch-traps.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
-core-04/rekey-onto-range.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `rekey`
 core-04/rev-keyed-counts-in-walk-order.cp	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Keyed`
 core-04/second-position-of-a-user-index-is-checked-too.cp	wrong-output	wanted R0001 on line 14, ran to the end
 core-04/spec-block-drop-rest.cp	wrong-reject	check: program:9:12: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
@@ -139,7 +128,6 @@ core-04/spec-block-first-drop-next-greater.cp	wrong-reject	check: program:7:23: 
 core-04/spec-block-split-by-search.cp	wrong-reject	check: program:8:16: E0302: expected `Str`, found `Slice<Str>`
 core-04/type-param-enum-has-domain-members.cp	wrong-reject	check: program:6:27: E0606: `A.try_at` needs a bound on `A` that gives `try_at`, and `A` has none (R08.2.2)
 core-04/unnamed-value-sizes-its-own-domain.cp	wrong-reject	check: program:6:1: E0606: `impl Indexed` needs an `impl IndexGet` for the same type (R08.1.1)
-core-04/z-function-of-slice-keyed-like-input-traps.cp	wrong-reject	check: std.strings:388:5: E0203: `List<Int>` has no member `rekey`
 core-05/at-assign-is-index-assign.cp	wrong-reject	check: program:4:3: E0701: `a.at` is ambiguous: both `IndexGet` and `IndexMut` give `List<Int>` a `at`
 core-05/at-assign-needs-var.cp	wrong-error	wanted E0401 on line 4, got: check: program:4:3: E0701: `a.at` is ambiguous: both `IndexGet` and `IndexMut` give `List<Int>` a `at`
 core-05/cache-skipped-by-ord-hash-print.cp	wrong-reject	check: program:12:1: E0606: `C` does not implement `Hash`
