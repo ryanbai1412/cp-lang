@@ -115,7 +115,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_refusal_kinds` | 59 |
 | `next_refused` | 420 |
 | `next_retained_check_state` | 59 |
-| `next_retained_check_tables` | 9 |
+| `next_retained_check_tables` | 10 |
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |

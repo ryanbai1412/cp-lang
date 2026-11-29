@@ -5201,6 +5201,9 @@ def next_retained_check_tables(root: Path) -> list[str]:
     files = [p for p in _rs_files(root, "crates/cpl-next-check/src", tests=False)
              if not p.name.endswith("_tests.rs")] if (root / "crates/cpl-next-check/src").is_dir() else []
     table = re.compile(r"^(?:Vec|HashMap|BTreeMap|HashSet|BTreeSet|IndexMap)\s*<")
+    # A copy number heading a row is not what makes the table Cx's: `Vec<(FnId, TypedFn)>`
+    # copies `Vec<(u64, FnId, TypedFn)>` with its copies renumbered.
+    rows = lambda ty: re.sub(r"<\((?:u32|u64|usize),\s*", "<(", ty)
     cx: set[str] = set()
     others: list[tuple[Path, int, str, str, str]] = []
     for p in files:
@@ -5211,9 +5214,9 @@ def next_retained_check_tables(root: Path) -> list[str]:
                 continue
             fields = _body_fields(lines, i)
             if m.group(1) == "Cx":
-                cx = {ty for _, _, ty in fields if table.match(ty)}
+                cx = {rows(ty) for _, _, ty in fields if table.match(ty)}
             elif m.group(1) != "Checker":
-                others += [(p, n, m.group(1), name, ty) for n, name, ty in fields]
+                others += [(p, n, m.group(1), name, rows(ty)) for n, name, ty in fields]
     holds_cx = lambda ty: bool(re.match(r"&?(?:mut\s+)?Cx\s*<", ty))
     # One table of a shared type is a body's own (its locals); three or more copy Cx's state.
     copies = Counter(st for _, _, st, _, ty in others if ty in cx)
