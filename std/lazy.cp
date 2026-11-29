@@ -2,7 +2,7 @@
 //!
 //! start: `flip_action`, `LazyTreap`, `Rope`, `SeqFold`
 //! example: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`
-use std.algebra.{Action, FromOp, MaxCount, MinCount, Monoid, add, affine, assign}
+use std.algebra.{Action, Acts, FlipAction, FromOp, MaxCount, MinCount, Monoid, add, affine, assign}
 use std.rand.Rng
 use std.segtree.{SegTree}
 use std.range.{Len, ends}
@@ -44,6 +44,10 @@ pub struct Flip<T>(pub now: T, pub flipped: T):
 /// traps: never
 /// example: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`
 /// example: `flip_action(+).compose(true, true) == false`
+impl<T> Acts<Flip<T>, Bool> for FlipAction:
+    fn action(self, over: Monoid<Flip<T>>, sums: Bool) -> Action<Flip<T>, Bool> =
+        Action(false, (nf, of) => nf != of, (f, v, span) => if f: Flip(v.flipped, v.now) else: v, over, true)
+
 pub fn flip_action<T, M>(m: M) -> Action<Flip<T>, Bool>:
     let k = Monoid<T>.of(m)
     Action<Flip<T>, Bool>(
