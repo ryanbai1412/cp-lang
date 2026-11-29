@@ -770,7 +770,6 @@ std-strings/palindromic-tree-pal-len-past-states-traps.cp	wrong-reject	link: E99
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	timeout	the interpreter passed 10 s
 std-strings/str-find-rfind.cp	wrong-reject	check: program:5:14: E0302: expected `(Char) -> Bool`, found `Str`
 std-strings/string-algorithms-over-domain-array.cp	split	engine: exit Some(3): 3 1 ev set a baba
-std-strings/suffix-array-keeps-elements.cp	wrong-reject	own: std.strings:1064:29: E0603: this returns a value that borrows `s`: `s` is lent by the caller; return a `.clone()`
 std-strings/suffix-automaton-kth-past-count-is-none.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-kth-values.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-root-shortest-and-first-pos.cp	wrong-reject	link: E9999: no impl provides `count` for this type
