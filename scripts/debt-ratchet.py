@@ -2165,6 +2165,28 @@ def next_listed_twice(root: Path) -> list[str]:
     return out
 
 
+def next_list_disorder(root: Path) -> list[str]:
+    """Rows of a committed case list that repeat a case or break byte order: each list is one
+    run's, written sorted by case, so either is a hand edit or a merge, and a repeated row in
+    passing.txt panics the list test before it runs a case (1761473d6, coordinator 18:07 11-28).
+    facade-disagreements.tsv's case is its case and query."""
+    out = []
+    for name, cols in (("passing.txt", 1), ("wrong.tsv", 1), ("refused-unbuilt.tsv", 1),
+                       ("facade-disagreements.tsv", 2)):
+        path = root / NEXT_TESTS / name
+        last = None
+        for n, l in enumerate(_lines(path) if path.is_file() else [], 1):
+            if not l.strip():
+                continue
+            key = "\t".join(c.strip() for c in l.split("\t")[:cols])
+            if last is not None and key == last:
+                out.append(f"{name}:{n}: {key} again")
+            elif last is not None and key < last:
+                out.append(f"{name}:{n}: {key} sorts before {last}")
+            last = key
+    return out
+
+
 # Counters gated by case, not count: one fixed and one newly broken keep the count,
 # and for a soundness hole or a split run that swap is the regression (07:00 trend audit).
 ID_SETS = {"next_wrong_accepts_ids": next_wrong_accepts, "next_split_ids": next_split,
@@ -5542,7 +5564,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"next_oracle_too_deep", "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
+HARD_ZERO = frozenset({"next_oracle_too_deep", "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
     "host_stack_deps", "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
@@ -5727,6 +5749,7 @@ COUNTERS = {
     "next_wrong_accepts": ("cases the new pipeline accepts that must be rejected: soundness holes (Core)", next_wrong_accepts, True),
     "next_wrong_outputs": ("cases that run but print a wrong answer or miss a note: wrong answers judged as accepted (Core)", next_wrong_outputs, True),
     "next_listed_twice": ("cases on two committed verdict lists: the lists contradict themselves (Core)", next_listed_twice, True),
+    "next_list_disorder": ("rows of a committed case list repeated or out of order (Core)", next_list_disorder, True),
     "next_late_rejects": ("cases the spec accepts that link or own rejects with a user code: unbuilt features said as errors (Core)", next_late_rejects, True),
     "next_core_checks": ("new-pipeline code singling out core or a std module by id or name (Core)", next_core_checks, True),
     "next_ignored_settings": ("new-pipeline settings accepted and then ignored: an empty arm over source names (Core)", next_ignored_settings, True),

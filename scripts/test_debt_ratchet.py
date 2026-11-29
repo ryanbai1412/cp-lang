@@ -452,6 +452,23 @@ class DebtRatchetTest(unittest.TestCase):
             os.utime(run, (0, 0))
             self.assertEqual(dr.next_wrong_accepts(root), ["a.cp"])
 
+    def test_a_repeated_or_unsorted_list_row_is_a_hard_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / dr.NEXT_TESTS
+            tests.mkdir(parents=True)
+            (tests / "passing.txt").write_text("core-01/a.cp\ncore-01/b.cp\ncore-01/b.cp\n")
+            (tests / "wrong.tsv").write_text("core-01/d.cp\twrong-output\tx\ncore-01/c.cp\twrong-reject\ty\n")
+            (tests / "refused-unbuilt.tsv").write_text("core-01/e.cp\tJ\tz\n")
+            # One case is on several facade rows, a query each.
+            (tests / "facade-disagreements.tsv").write_text("core-01/f.cp\tdiagnostics\t-\t-\tJ\tnext wrong\n"
+                                                            "core-01/f.cp\ttypes\t-\t-\tJ\tnext wrong\n")
+            self.assertEqual(dr.next_list_disorder(root), [
+                "passing.txt:3: core-01/b.cp again",
+                "wrong.tsv:2: core-01/c.cp sorts before core-01/d.cp",
+            ])
+            self.assertIn("next_list_disorder", dr.HARD_ZERO)
+
     def test_a_case_on_two_lists_is_counted_once_per_extra_list(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
