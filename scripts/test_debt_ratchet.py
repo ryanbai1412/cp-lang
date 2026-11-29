@@ -414,6 +414,35 @@ class DebtRatchetTest(unittest.TestCase):
                              ["crates/cpl-next-check/src/assign.rs:1", "crates/cpl-next-check/src/assign.rs:5"])
             self.assertIn("next_check_owned_decisions", dr.NO_RAISE)
 
+    def test_next_phase1_leftovers_counts_deleted_definitions_by_qualified_place(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-check/src/lib.rs", "\n".join([
+                "pub struct Typed {",
+                "    pub ctx_fns: Vec<(u64, FnId, TypedFn)>,",   # 2 counted
+                "    pub fns: Vec<TypedFn>,",
+                "}",
+                "pub enum TK {",
+                "    Owned(Box<TExpr>),",                       # 6 counted
+                "    Int,",
+                "}",
+                "struct Walk<'a> {",                            # 9 counted
+                "    cx: &'a Cx<'a>,",
+                "}",
+                "fn reaching() {}",                             # 12 counted
+                "// fn explore() {}",
+            ]) + "\n")
+            self._write(root, "crates/cpl-next-own/src/inst.rs", "struct Walk {\n    n: u32,\n}\n")
+            self._write(root, "crates/cpl-next-syntax/src/ast.rs", "pub fn before() {}\n")
+            self._write(root, "crates/cpl-next-link/src/lib.rs", "const LIMIT: usize = 400;\n")
+            self.assertEqual(dr.next_phase1_leftovers(root), [
+                "crates/cpl-next-check/src/lib.rs:2: Typed.ctx_fns",
+                "crates/cpl-next-check/src/lib.rs:6: TK::Owned",
+                "crates/cpl-next-check/src/lib.rs:9: struct Walk",
+                "crates/cpl-next-check/src/lib.rs:12: fn reaching",
+                "crates/cpl-next-link/src/lib.rs:1: const LIMIT",
+            ])
+
     def test_next_retained_check_state_counts_cx_fields_a_query_object_keeps(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

@@ -5224,6 +5224,69 @@ def next_retained_check_tables(root: Path) -> list[str]:
             if holds_cx(ty) or (ty in cx and copies[st] >= 3)]
 
 
+# structure.md's Delete lines (S11), qualified: (crate, kind, container, name), "*" for any crate.
+# A kind is `struct` (or enum), `fn`, `const` (or static), `field` of a container struct, or
+# `variant` of a container enum.
+PHASE1_LEFTOVERS = (
+    [("cpl-next-check", "struct", None, n) for n in ("Seed", "Instances", "Walk")]
+    + [("cpl-next-check", "fn", None, n) for n in (
+        "inherited_rejects", "instances", "reaching", "explore", "instance_of", "top_calls", "edges",
+        "ret_cycles", "hold_names", "op_struct_meets")]
+    + [("cpl-next-check", "field", "Cx", n) for n in (
+        "reported", "unmet_said", "ctx_pending", "ctx_made", "param_adds", "global_adds", "dom_rows")]
+    + [("cpl-next-check", "field", "Ids", "insts")]
+    + [("cpl-next-check", "field", "Typed", n) for n in (
+        "ctx_fns", "dom_rows", "param_adds", "call_adds", "global_adds", "quiet")]
+    + [("cpl-next-check", "variant", "TK", "Owned")]
+    + [("cpl-next-ir", "struct", None, n) for n in ("SetAdds", "Whole", "Summaries")]
+    + [("cpl-next-ir", "field", "Func", n) for n in ("temps", "instances")]
+    + [("cpl-next-lower", "field", "Generic", n) for n in ("ctx_impls", "domains", "structs", "adds")]
+    + [("*", "const", None, n) for n in ("LIMIT", "SETTLE")]
+    + [("cpl-next-own", "struct", None, "Before"), ("cpl-next-own", "fn", None, "before"),
+       ("cpl-next-own", "fn", None, "mark")]
+    + [("cpl-next-decls", "fn", None, n) for n in ("of_program", "in_program", "ours", "range_of")]
+    + [("cpl-next-decls", "field", "*", "range_literal")]
+    + [("cpl-next", "fn", None, n) for n in ("std_group_unchecked", "std_unchecked_in", "whole_module_errors")]
+)
+LEFTOVER_ITEM_RE = re.compile(r"^\s*(?:pub(?:\([\w:]+\))?\s+)?(?:(struct|enum)|(fn)|(const|static))\s+(\w+)\b")
+
+
+def next_phase1_leftovers(root: Path) -> list[str]:
+    """Each definition Phase 1 deletes (structure.md's Delete lines, S11) still in the new
+    pipeline, by its qualified place, so a definition kept under its old name counts. A rename is
+    judged by review (S11), not counted. Target 0."""
+    out = []
+    for src in _next_srcs(root):
+        crate = Path(src).parent.name
+        want = [w for w in PHASE1_LEFTOVERS if w[0] in (crate, "*")]
+        for p in _rs_files(root, src, tests=False):
+            lines = _lines(p)
+            enum = struct = None
+            for i, l in enumerate(lines):
+                code = l.split("//")[0]
+                if not code.startswith((" ", "\t")):
+                    enum = struct = None
+                m = LEFTOVER_ITEM_RE.match(code)
+                if m:
+                    kind = "struct" if m.group(1) else "fn" if m.group(2) else "const"
+                    name = m.group(4)
+                    if any(k == kind and c is None and n == name for _, k, c, n in want):
+                        out.append(f"{_rel(root, p)}:{i + 1}: {kind} {name}")
+                    if m.group(1) and code.rstrip().endswith("{") and not code.startswith((" ", "\t")):
+                        if m.group(1) == "struct":
+                            struct = name
+                            for n, field, _ in _body_fields(lines, i):
+                                if any(k == "field" and c in (name, "*") and f == field for _, k, c, f in want):
+                                    out.append(f"{_rel(root, p)}:{n}: {name}.{field}")
+                        else:
+                            enum = name
+                    continue
+                v = re.match(r"^\s+(\w+)\b", code)
+                if enum and v and any(k == "variant" and c == enum and n == v.group(1) for _, k, c, n in want):
+                    out.append(f"{_rel(root, p)}:{i + 1}: {enum}::{v.group(1)}")
+    return out
+
+
 def next_lower_relay_fields(root: Path) -> list[str]:
     """Each read of the checker's `Typed` that lower relays into a `Generic` field rather than
     lowers from a statement (coordinator 08:16 11-29): an initializer of the `Generic` literal
@@ -6370,7 +6433,8 @@ NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_ac
                       "next_check_set_facts", "next_own_before_sites", "next_iteration_caps",
                       "next_whole_program_inputs", "next_const_evaluators", "next_library_gates",
                       "next_ownership_outside_own", "next_hidden_generic_copies",
-                      "next_driver_relay_fields", "next_retained_check_tables"})
+                      "next_driver_relay_fields", "next_retained_check_tables",
+                      "next_phase1_leftovers"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6564,6 +6628,7 @@ COUNTERS = {
     "next_check_owned_decisions": ("`TK::Owned` the new checker builds, deciding a move or copy that is ownership's (Core, owner H; target 0)", next_check_owned_decisions, True),
     "next_retained_check_state": ("fields of the checker's context a query object holds past finish(), keeping a finished program's check state alive (Core, owner C; target 0)", next_retained_check_state, True),
     "next_retained_check_tables": ("checker struct fields besides Cx's own holding a whole check: a Cx, or a copy of one of its tables (Core; structure.md S2; target 0)", next_retained_check_tables, True),
+    "next_phase1_leftovers": ("definitions structure.md's Delete lines remove still in the new pipeline, by qualified place (Core; structure.md S11; target 0)", next_phase1_leftovers, True),
     "next_driver_relay_fields": ("fields of link's `Inputs` the driver fills from check's verdicts with no lower in between (Core; structure.md S4; target 0)", next_driver_relay_fields, True),
     "next_lower_relay_fields": ("reads of the checker's `Typed` that the new pipeline's lower relays into `Generic` fields rather than lowers from statements, the path that would forge next_link_typed_fields (Core, owner D/C; target 0)", next_lower_relay_fields, True),
     "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),
