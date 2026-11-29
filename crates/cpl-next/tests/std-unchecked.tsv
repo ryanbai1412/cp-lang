@@ -19,7 +19,7 @@ std.grid	0
 std.hash	0
 std.hashmap	0
 std.heap	0
-std.interval	32
+std.interval	0
 std.io	0
 std.laws	0
 std.lazy	9
