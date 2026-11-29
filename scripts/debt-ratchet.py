@@ -1448,6 +1448,15 @@ def next_unbuilt_refusals(root: Path) -> list[str]:
     return [f"{r[0]}: {r[1] if len(r) > 1 else '?'}" for r in rows]
 
 
+def next_doc_examples_failing(root: Path) -> list[str]:
+    """Std doc examples cpl-next refuses or gets wrong (site/R1): gen-ref.mjs runs every
+    `example:` on cpl-next and fails the build unless `web/doc-examples-failing.tsv` lists
+    exactly the ones that don't run, each with its module's lane, so the rows only shrink."""
+    listed = root / "web/doc-examples-failing.tsv"
+    rows = [l.split("\t") for l in _lines(listed) if l.strip() and not l.startswith("#")] if listed.is_file() else []
+    return [f"{r[0]}: {r[1] if len(r) > 1 else '?'}" for r in rows]
+
+
 def next_std_quiet_errors(root: Path) -> list[str]:
     """Std check errors a program never says: an impl outside the program, reached through its
     trait, is checked quietly (check/lib.rs `reach`) and its errors deferred. `tests/std_quiet.rs`
@@ -2921,7 +2930,12 @@ def next_unbuilt_refusals_ids(root: Path) -> list[str]:
     return [e.rsplit(": ", 1)[0] for e in next_unbuilt_refusals(root)]
 
 
-for _f in (next_whole_program_inputs_ids, next_link_checker_reads_ids, next_unbuilt_refusals_ids):
+def next_doc_examples_failing_ids(root: Path) -> list[str]:
+    return [e.rsplit(": ", 1)[0] for e in next_doc_examples_failing(root)]
+
+
+for _f in (next_whole_program_inputs_ids, next_link_checker_reads_ids, next_unbuilt_refusals_ids,
+           next_doc_examples_failing_ids):
     ID_SETS[_f.__name__] = _f
 
 
@@ -5745,6 +5759,7 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "crates/cpl-next/tests/lowered.txt": ("next_lowered", "core", "deleted: programs.rs fails on any error only lowering finds"),
     "crates/cpl-next/tests/error-typed.txt": ("next_error_typed", "core", "deleted: the verifier refuses any instance holding an error type"),
     "crates/cpl-next/tests/std-unchecked.tsv": ("next_std_unchecked", "core", "deleted: std_modules.rs fails on any std module that does not compile"),
+    "web/doc-examples-failing.tsv": ("next_doc_examples_failing", "site", "deleted: gen-ref.mjs fails on any std example cpl-next refuses or gets wrong"),
     "crates/cpl-next/tests/refused-unbuilt.tsv": ("next_unbuilt_refusals", "core", "deleted: each case's slice is built, so it is wrong or passing again"),
     "crates/cpl-next/tests/std-quiet.tsv": ("next_std_quiet_errors", "core", "deleted: std_quiet.rs fails on any std error a program hides"),
     "crates/cpl-next/tests/wrong.tsv": ("next_wrong", "core", "deleted: programs.rs fails on any wrong case"),
@@ -6002,6 +6017,7 @@ COUNTERS = {
     "next_error_typed": ("programs cases linking an instance that holds an error type (Core)", next_error_typed, True),
     "next_std_unchecked": ("std modules the new pipeline does not compile, every fn checked (Core)", next_std_unchecked, True),
     "next_unbuilt_refusals": ("cases main judged wrong that cpl-next refuses on an unbuilt slice, each with its owner (Core)", next_unbuilt_refusals, True),
+    "next_doc_examples_failing": ("std doc examples cpl-next refuses or gets wrong, each with its module's lane (Site)", next_doc_examples_failing, True),
     "next_std_quiet_errors": ("std check errors a program hides by checking library impls quietly (Core)", next_std_quiet_errors, True),
     "next_const_evaluators": ("new-pipeline files that evaluate a constant expression, the shared Consts evaluator among them (Core)", next_const_evaluators, True),
     "next_core_privilege": ("checks giving core's module powers no library has in the new pipeline (Core)", next_core_privilege, True),

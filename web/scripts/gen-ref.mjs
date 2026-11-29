@@ -8,13 +8,16 @@ import { commonSetup, layoutSignature, mathSpans, plainSpans, splitTop, texSpans
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cplBin } from './cpl-bin.mjs';
+import { cplBin, cplNextBin } from './cpl-bin.mjs';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const repo = dirname(web);
 const out = join(web, 'content/docs/ref');
 const blob = 'https://github.com/ryanbai1412/cp-lang/blob/main';
 const cpl = cplBin();
+// The examples run on cpl-next, the migration target; `cpl` only reads the docs.
+const cplNext = cplNextBin();
+const failingList = join(web, 'doc-examples-failing.tsv');
 
 rmSync(out, { recursive: true, force: true });
 const write = (rel, text) => {
@@ -146,14 +149,15 @@ function programs(e, module, shared) {
 const runKey = (setup, body, stdin, expect) =>
   `${setup}\n${body}\n${stdin || expect ? `\0${stdin ?? ''}` : ''}${expect ? `\0${expect}` : ''}`;
 
-function renderExample(example, module, shared, ran, failing, at) {
+function renderExample(example, module, shared, ran, said, failing, at) {
   const { e, setup, own, bodies } = programs(example, module, shared);
   const body = bodies.find((b) => ran.get(runKey(setup, b, e.stdin, e.expect)));
   const result = e.value ? ['', `Result: \`${e.value}\``] : [];
   const input = e.stdin ? ` input="${e.stdin.replace(/\n/g, '\\n')}"` : '';
   if (body && e.expect) return [`\`\`\`cp rejects=${e.expect}${input}`, setup, body, '```', `Stops with \`${e.expect}\``, ''];
   if (body) return [`\`\`\`cp run compact${input}`, setup, '//---', body, '```', ...result, ''];
-  failing.push(`${at}: ${e.text}`);
+  const last = bodies.at(-1);
+  failing.push([`${at}: ${e.text}`, last === undefined ? 'prose, not code' : said.get(runKey(setup, last, e.stdin, e.expect)) ?? '']);
   if (e.code === null) return [e.text, ''];
   return ['```cp', ...own, e.expr, '```', ...result, ''];
 }
@@ -249,7 +253,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   }
   if (examples.length) {
     lines.push(examples.length > 1 ? 'Examples:' : 'Example:', '');
-    for (const e of examples) lines.push(...renderExample(e, module, shared, ctx.ran, ctx.failing, `${module}.${name}`));
+    for (const e of examples) lines.push(...renderExample(e, module, shared, ctx.ran, ctx.said, ctx.failing, `${module}.${name}`));
   }
   lines.push(`[Source](${blob}/${ctx.paths[module]}${item.line ? `#L${item.line}` : ''})`, '');
   if (item.indexed) {
@@ -267,21 +271,24 @@ const memberExamples = (item) => (item.members ?? []).flatMap((m) => ownDoc(m, i
 
 // Runs every example program once, 16 at a time, remembering results by hash.
 async function runAll(sources) {
-  const cacheFile = join(web, 'node_modules/.cache/doc-examples.json');
+  const cacheFile = join(web, 'node_modules/.cache/doc-examples-next.json');
   const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
   // A rebuilt cpl answers anew: the key names the binary, not just its path.
-  const built = existsSync(cpl) ? `${statSync(cpl).mtimeMs}:${statSync(cpl).size}` : '';
-  const key = (src) => createHash('sha1').update(`${cpl}\0${built}\0${src}`).digest('hex');
+  const built = existsSync(cplNext) ? `${statSync(cplNext).mtimeMs}:${statSync(cplNext).size}` : '';
+  const key = (src) => createHash('sha1').update(`${cplNext}\0${built}\0${src}`).digest('hex');
   const todo = [...sources].filter((src) => !(key(src) in cache));
   const dir = join(web, 'node_modules/.cache/doc-examples');
   mkdirSync(dir, { recursive: true });
+  mkdirSync(dirname(cacheFile), { recursive: true });
   let next = 0;
+  let ran = 0;
+  console.error(`gen-ref: running ${todo.length} of ${sources.size} doc example programs on ${cplNext}`);
   const one = (src, i) =>
     new Promise((done) => {
       const file = join(dir, `${i % 16}.cp`);
       const [program, stdin = '', expect] = src.split('\0');
       writeFileSync(file, program);
-      const p = spawn(cpl, ['run', file], { stdio: ['pipe', 'ignore', expect ? 'pipe' : 'ignore'] });
+      const p = spawn(cplNext, [file], { stdio: ['pipe', 'ignore', 'pipe'] });
       let stderr = '';
       p.stderr?.on('data', (d) => (stderr += d));
       p.stdin.on('error', () => {});
@@ -289,7 +296,11 @@ async function runAll(sources) {
       const timer = setTimeout(() => p.kill(), 10_000);
       p.on('close', (code) => {
         clearTimeout(timer);
-        cache[key(src)] = expect ? code !== 0 && stderr.includes(`[${expect}]`) : code === 0;
+        const ok = expect ? code !== 0 && (stderr.includes(`${expect}:`) || stderr.includes(`[${expect}]`)) : code === 0;
+        const first = stderr.split('\n').find((l) => l.trim()) ?? (code === null ? 'timed out after 10s' : `exit ${code}`);
+        cache[key(src)] = { ok, said: ok ? '' : first.trim().replace(/\s+/g, ' ').slice(0, 200) };
+        // Saved as it goes, so an interrupted run keeps what it learned.
+        if (++ran % 64 === 0) writeFileSync(cacheFile, JSON.stringify(cache));
         done();
       });
     });
@@ -306,12 +317,15 @@ async function runAll(sources) {
 
 // Runs each example's first program, and the next only where the one before
 // failed: most print, so the assert fallbacks rarely run.
-async function runInTurn(tries) {
+async function runInTurn(tries, said) {
   const ran = new Map();
   for (let turn = 0; ; turn++) {
     const next = new Set(tries.filter((t) => t.length > turn && !t.slice(0, turn).some((src) => ran.get(src))).map((t) => t[turn]));
     if (!next.size) return ran;
-    for (const [src, ok] of await runAll(next)) ran.set(src, ok);
+    for (const [src, r] of await runAll(next)) {
+      ran.set(src, r?.ok === true);
+      said.set(src, r?.said ?? '');
+    }
   }
 }
 
@@ -343,7 +357,7 @@ function outline(m, ctx) {
     lines.push(`- [\`${name}\`](#${slug(name)}): ${text(item.summary ?? '')}${cost}`);
   }
   lines.push('', '## Example', '');
-  if (m.examples?.length) lines.push(...renderExample(m.examples[0], m.name, [], ctx.ran, ctx.failing, `${m.name}#module`));
+  if (m.examples?.length) lines.push(...renderExample(m.examples[0], m.name, [], ctx.ran, ctx.said, ctx.failing, `${m.name}#module`));
   const more = rest.join('\n\n').trim();
   if (more) lines.push('## Overview', '', linked(ctx.math(more, m.name), m.links ?? []), '');
   return lines;
@@ -368,8 +382,10 @@ for (const m of modules) {
   }
   for (const i of m.items) collect(i, m.name, '', []);
 }
+const said = new Map();
 const ctx = {
-  ran: await runInTurn(tries),
+  ran: await runInTurn(tries, said),
+  said,
   failing: [],
   unstructured: [],
   anchors: [],
@@ -428,14 +444,45 @@ for (const [module, list] of Object.entries(items)) {
   list.sort((a, b) => a[0] - b[0]);
   writeFileSync(join(web, `public/std-docs/${module}.json`), JSON.stringify(list));
 }
-const failingFile = join(web, 'node_modules/.cache/doc-examples-failing.txt');
-writeFileSync(failingFile, ctx.failing.join('\n') + '\n');
-console.log(`ref: ${specPages} spec pages, ${modules.length} library modules, ${index.length} items; examples: ${ctx.ran.size} programs, ${ctx.failing.length} shown static (listed in ${failingFile.slice(repo.length + 1)})`);
-// handbook/guidelines/site-checklist.md site/R1: every std example runs; one
-// that can't is a std bug to fix, or an example rewritten to show its trap.
-if (ctx.failing.length) console.error(`gen-ref: ${ctx.failing.length} std doc examples don't run (fix them, or the std docs):\n${ctx.failing.join('\n')}`);
+// site/R1: every std example runs on cpl-next. One it refuses or gets wrong is a gap,
+// listed in doc-examples-failing.tsv with the lane that owns its module and what
+// cpl-next said; debt-ratchet.py counts the rows (next_doc_examples_failing,
+// shrink-only). The build fails on a failing example the list lacks or a row
+// whose example now runs; GEN_REF_WRITE=1 rewrites the list from this run.
+const header = '# id\towner\twhat cpl-next said';
+const listed = new Map(
+  (existsSync(failingList) ? readFileSync(failingList, 'utf8').split('\n') : [])
+    .filter((l) => l.trim() && !l.startsWith('#'))
+    .map((l) => l.split('\t'))
+    .map(([id, owner, what]) => [id, { owner, what }]),
+);
+const lanes = new Map();
+const laneOf = (id) => {
+  const module = id.split(/[.#:]/)[0];
+  const path = ctx.paths[module] ?? 'std/prelude.cp';
+  if (!lanes.has(path)) {
+    const out = execFileSync('git', ['log', '-1', '--format=%(trailers:key=Lane,valueonly,separator=)', '--', path], { cwd: repo, encoding: 'utf8' }).trim();
+    lanes.set(path, out || '?');
+  }
+  return lanes.get(path);
+};
+const failingIds = new Set(ctx.failing.map(([id]) => id));
+const unlisted = ctx.failing.filter(([id]) => !listed.has(id));
+const fixed = [...listed.keys()].filter((id) => !failingIds.has(id));
+if (process.env.GEN_REF_WRITE) {
+  const rows = ctx.failing
+    .map(([id, what]) => [id, listed.get(id)?.owner ?? laneOf(id), what.replace(/\t/g, ' ')])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  writeFileSync(failingList, [header, ...rows.map((r) => r.join('\t'))].join('\n') + '\n');
+  console.log(`gen-ref: wrote ${rows.length} rows to ${failingList.slice(repo.length + 1)}`);
+}
+console.log(`ref: ${specPages} spec pages, ${modules.length} library modules, ${index.length} items; examples: ${ctx.ran.size} programs, ${ctx.failing.length} shown static (listed in ${failingList.slice(repo.length + 1)})`);
+if (!process.env.GEN_REF_WRITE && unlisted.length)
+  console.error(`gen-ref: ${unlisted.length} std doc examples cpl-next refuses or gets wrong that ${failingList.slice(repo.length + 1)} doesn't list (fix them; GEN_REF_WRITE=1 lists them, a signed raise):\n${unlisted.map(([id, what]) => `${id}\n    ${what}`).join('\n')}`);
+if (!process.env.GEN_REF_WRITE && fixed.length)
+  console.error(`gen-ref: ${fixed.length} listed std doc examples now run on cpl-next; delete their rows (GEN_REF_WRITE=1):\n${fixed.join('\n')}`);
 if (ctx.unstructured.length) console.error(`gen-ref: ${ctx.unstructured.length} std entries don't render as structure (site/R4):\n${ctx.unstructured.slice(0, 20).join('\n')}`);
-if (ctx.failing.length || ctx.unstructured.length) process.exit(1);
+if ((!process.env.GEN_REF_WRITE && (unlisted.length || fixed.length)) || ctx.unstructured.length) process.exit(1);
 if (mathErrors.length) {
   console.error(`gen-ref: ${mathErrors.length} math spans KaTeX can't render:\n${mathErrors.slice(0, 20).join('\n')}`);
   process.exit(1);

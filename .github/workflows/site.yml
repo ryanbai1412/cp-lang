@@ -67,7 +67,7 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Build cpl
-        run: cargo build --release --bin cpl
+        run: cargo build --release --bin cpl --bin cpl-next
       - name: Build
         run: pnpm --filter cp-lang-web build
       - name: Check the secrets are set

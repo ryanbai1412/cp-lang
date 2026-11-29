@@ -896,6 +896,7 @@ jobs:
         timeout-minutes: 8
         env:
           CPL: ${{ github.workspace }}/target/ci/cpl
+          CPL_NEXT: ${{ github.workspace }}/target/ci/cpl-next
           WASM_SIZE_HISTORY: ${{ github.workspace }}/.wasm-size/last
           WASM_NAMES: ${{ runner.temp }}/wasm-names/cpl.wasm
         run: just web-build

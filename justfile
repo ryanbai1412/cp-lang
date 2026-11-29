@@ -202,7 +202,7 @@ site-binaries out="target/site-binaries":
     mkdir -p "{{out}}"
     scripts/build-wasm.sh >"{{out}}/wasm.log" 2>&1 & wasm=$!
     scripts/build-wasm.sh --names "{{out}}/wasm-names" >"{{out}}/wasm-names.log" 2>&1 & names=$!
-    cargo build --profile ci --bin cpl
+    cargo build --profile ci --bin cpl --bin cpl-next
     wait "$wasm" || { cat "{{out}}/wasm.log"; exit 1; }
     wait "$names" || { cat "{{out}}/wasm-names.log"; exit 1; }
     cat "{{out}}/wasm.log"

@@ -1,0 +1,755 @@
+# id	owner	what cpl-next said
+algebra.Action.of: `Action<Int, Int>.of(add, +).apply(2, 10, 3) == 16`	A	link: E9999: internal: a function value is widened to a set that lacks it
+algebra.each: `[(1, 5), (2, 3)].fold(each(+, max)) == (3, 5)`	A	check: std.algebra:895:42: E0201: unknown name `fields`
+algebra.each: `[(n: 1, hi: 5), (n: 2, hi: 3)].fold(each(n: +, hi: max)).hi == 5`	A	check: program:2:44: E0310: no `fn each` takes `n:` and `hi:`
+algebra.Each.monoid: `each(+, max).monoid<(Int, Int)>().op((1, 5), (2, 3)) == (3, 5)`	A	check: std.algebra:895:42: E0201: unknown name `fields`
+algebra.Each<S>.show: `"{each(+, max)}" == "each of 2 ops"`	A	check: std.algebra:968:18: E0201: unknown name `fields`
+algebra.MaxCount.monoid: `[MaxCount.of(v) for v in [3, 1, 3]].fold(MaxCount.monoid()).count == 2`	A	check: std.algebra:628:76: E0201: unknown name `MaxCount`
+algebra.MinCount.monoid: `[MinCount.of(v) for v in [3, 1, 1]].fold(MinCount.monoid()).count == 2`	A	check: std.algebra:592:76: E0201: unknown name `MinCount`
+bag.SortedMap.set: `var m: SortedMap<Int, Str> = SortedMap(); m[1] = "a"; m[1] = "b"; m.get(1) == Some("b")`	B	check: program:3:1: E0305: `SortedMap<Int, Str>` has no `IndexedMut` impl, so `[]` on it is not a place
+beats.BeatsSegTree.get: `BeatsSegTree([5, 1, 4]).get(2) == 4`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+beats.BeatsSegTree.min_val: `BeatsSegTree([5, 1, 4]).min_val(0..3) == Some(1)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+beats.BeatsSegTree.min_val: `BeatsSegTree([5, 1, 4]).min_val(2..2) == None`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+beats.BeatsSegTree.sum: `BeatsSegTree([5, 1, 4]).sum(1..1) == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+beats.BeatsSegTree.sum: `BeatsSegTree([5, 1, 4]).sum(1..3) == 5`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+beats.HistoricBeatsSegTree.add: `var t = HistoricBeatsSegTree([1, 2]); t.add(0..1, 3); t.sum(0..2) == 6`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.chmax: `var t = HistoricBeatsSegTree([5, 1]); t.chmax(0..2, 3); t.sum(0..2) == 8`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.chmin: `var t = HistoricBeatsSegTree([5, 1]); t.chmin(0..2, 2); t.sum(0..2) == 3 and t.hist_max(0..1) == Some(5)`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.hist_max: `var t = HistoricBeatsSegTree([1, 2]); t.add(0..2, 5); t.add(0..2, -10); t.hist_max(0..1) == Some(6)`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.hist_max: `var t = HistoricBeatsSegTree([1, 2]); t.hist_max(1..1) == None`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.hist_sum: `var t = HistoricBeatsSegTree([1, 2]); t.add(0..1, 3); t.hist_sum(0..2) == 9`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.hist_sum: `var t = HistoricBeatsSegTree([1, 2]); t.add(0..1, 3); t.hist_sum(1..2) == 4`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.max_val: `var t = HistoricBeatsSegTree([1, 2]); t.add(0..2, 5); t.add(0..2, -10); t.max_val(0..1) == Some(-4)`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.new: `var t = HistoricBeatsSegTree([1, 2]); t.hist_sum(0..2) == 3`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.sum: `var t = HistoricBeatsSegTree([1, 2]); t.sum(0..2) == 3`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree.to_array: `var t = HistoricBeatsSegTree([5, 1, 4]); t.chmin(0..3, 3); t.add(1..3, 2); t.to_array() == [3, 3, 5]`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+beats.HistoricBeatsSegTree<D: Domain>.show: `var t = HistoricBeatsSegTree([2, 8, 5]); t.chmax(0..3, 4); t.add(0..2, -1); "{t}" == "3 7 5"`	B	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+bitset.BitTrie.absorb: `var ar = BitTrieArena<3>(); var a = BitTrie<3>.of(mut ar, 5); var b = BitTrie<3>.of(mut ar, 5); b.add(mut ar, 2); a.absorb(mut ar, mut b); a.count(ar, 5) == 2 and a.len(ar) == 3 and b.is_empty`	A	check: std.bitset:1387:13: slice: `for` takes `name in lo..hi`
+builtin#module: `var m: Map<Str, Int> = Map(); m["b"] = 2; m["a"] = 1; m["b"] += 1; m.items == [("a", 1), ("b", 3)]`	G	check: program:6:19: E0302: expected `Gen<Tuple2<Str, Int>>`, found `List<Tuple2<Str, Int>>`
+derive.eq_fields: `struct P(a: Int, b: Int); eq_fields(P(1, 2), P(1, 2)) == true`	B	check: std.derive:20:19: E0201: unknown name `fields`
+derive.eq_fields: `struct P(a: Int, b: Int); eq_fields(P(1, 2), P(1, 3)) == false`	B	check: std.derive:20:19: E0201: unknown name `fields`
+derive.gen_fields: `struct P(a: 1..=9); gen_fields<P>().a <= 9`	B	check: std.derive:70:48: E0201: unknown name `fields`
+derive.hash_fields: `struct P(a: Int, b: Int); hash_fields(P(1, 2)) != hash_fields(P(2, 1))`	B	check: std.derive:83:14: E0201: unknown name `fields`
+derive.hash_fields: `struct P(a: Int, b: Int); hash_fields(P(1, 2)) == hash_fields(P(1, 2))`	B	check: std.derive:83:14: E0201: unknown name `fields`
+derive.lt_fields: `struct P(a: Int, b: Int); lt_fields(P(1, 2), P(1, 3)) == true`	B	check: std.derive:33:19: E0201: unknown name `fields`
+derive.lt_fields: `struct P(a: Int, b: Int); lt_fields(P(2, 0), P(1, 3)) == false`	B	check: std.derive:33:19: E0201: unknown name `fields`
+derive.read_fields: `struct P(a: Int, b: Int); read_fields<P>().b == 5` (stdin `4 5`)	B	check: std.derive:60:50: E0201: unknown name `fields`
+derive.show_fields: `struct P(a: Int, b: Int); show_fields(P(3, 4)) == "3 4"`	B	check: std.derive:47:14: E0201: unknown name `fields`
+derive#module: `struct P(a: Int, b: Int); eq_fields(P(1, 2), P(1, 2)) == true`	B	check: std.derive:20:19: E0201: unknown name `fields`
+dp.aliens: `aliens(5, lam => (0..=10).map(c => (val: (c - 3) * (c - 3) + lam * c, count: c)).min(by: p => (p.val, p.count))!) == 4`	C	check: std.dp:314:17: E0302: expected `L`, found `Int`
+dp.backtrack: `backtrack(1, x => if x < 4: [2 * x, 2 * x + 1] else: []).map(s => s.depth).collect() == [0, 1, 2, 2, 1, 2, 2]`	C	check: std.dp: slice: type Yields
+dp.backtrack: `backtrack(1, x => if x < 4: [2 * x, 2 * x + 1] else: []).map(s => s.state).collect() == [1, 2, 4, 5, 3, 6, 7]`	C	check: std.dp: slice: type Yields
+dp.LiChao.add: `var t = LiChao(max, over: 0..=10); t.add(Line(0, 5), on: 2..=4); t.at(3) == Some(5) and t.at(5) == None`	C	check: std.dp:81:29: E0203: `L` has no member `at`
+dp.LiChao.at: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.add(Line(-1, 6)); t.at(1) == Some(1) and t.at(5) == Some(1)`	C	check: std.dp:81:29: E0203: `L` has no member `at`
+dp.LiChao.clear: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.clear(); t.at(3) == None`	C	check: std.dp:81:29: E0203: `L` has no member `at`
+dp.LiChao.line_at: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.add(Line(-1, 6)); t.line_at(8) == Some(Line(-1, 6))`	C	check: std.dp:110:25: E0203: `L` has no member `at`
+dp.LiChao.new: `LiChao(min, over: 0..=10).at(5) == None`	C	check: std.dp:81:29: E0203: `L` has no member `at`
+dp.LiChao<L: Show, K>.show: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.add(Line(-1, 6)); "{t}" == "-1 6, 1 0"`	C	check: std.dp:173:33: E0606: `K` does not implement `Eq`
+dp.monge_path: `monge_path([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: 2, count: 2)`	C	check: std.dp:382:13: E0606: `K` does not implement `Add`
+dp.MongePath.items: `var p = MongePath([0, 1, 2], (a, b) => (b - a) * (b - a)); p.next(); p.next(); p.items.collect() == [(0, 0), (1, 1), (2, 2)]`	C	check: std.dp:549:41: E0606: `K` does not implement `Zero`
+dp#module: `LiChao(min, over: 0..=10).at(5) == None`	C	check: std.dp:81:29: E0203: `L` has no member `at`
+fenwick.DualFenwick.new: `DualFenwick([1, 2, 3]).get(2) == 3`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.first_ge: `Fenwick([1, 2, 3]).first_ge(0) == Some((0..0).r)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.first_ge: `Fenwick([1, 2, 3]).first_ge(3) == Some((0..2).r)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.first_gt: `Fenwick([1, 2, 3]).first_gt(3) == Some((0..3).r)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.fold: `Fenwick([1, 2, 3]).fold(1..3) == 5`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.fold: `Fenwick([1, 2, 3]).fold(2..2) == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.get: `Fenwick([1, 2, 3]).get(1) == 2`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.kth: `Fenwick([1, 0, 2]).kth(1) == Some(0)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.kth: `Fenwick([1, 0, 2]).kth(2) == Some(2)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.prefix: `Fenwick([1, 2, 3]).prefix((0..0).r) == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.prefix: `Fenwick([1, 2, 3]).prefix((0..2).r) == 3`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.suffix: `Fenwick([1, 2, 3]).suffix((0..1).r) == 5`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick.suffix: `Fenwick([1, 2, 3]).suffix((0..3).r) == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.Fenwick2D.prefix: `var f = Fenwick2D<0..2, 0..2, Int>(); f.add(0, 0, 1); f.add(1, 1, 2); f.prefix((0..1).r, (0..2).r) == 1`	B	check: program:5:17: E0302: expected `Cut<0..=1>`, found `Cut<Int>`
+fenwick.RangeFenwick.fold: `RangeFenwick([1, 2, 3]).fold(2..2) == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.RangeFenwick.new: `RangeFenwick([1, 2, 3]).fold(0..3) == 6`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.RangeFenwick.prefix: `var f = RangeFenwick([1, 2, 3]); f.add(0..3, 1); f.prefix((0..2).r) == 5`	B	check: program:4:17: E0302: expected `Cut<0..3>`, found `Cut<Int>`
+fenwick.XorFenwick.new: `XorFenwick([1, 2, 4]).xor(0..3) == 7`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.XorFenwick.prefix: `XorFenwick([1, 2, 4]).prefix((0..2).r) == 3`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.XorFenwick.xor: `XorFenwick([1, 2, 4]).xor(1..3) == 6`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+fenwick.XorFenwick.xor: `XorFenwick([1, 2, 4]).xor(2..2) == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+flow.FlowGraph.paths: `var g = FlowGraph<0..4>(); let a = g.add(0, 1, Some(1)); let b = g.add(1, 3, Some(1)); let c = g.add(0, 2, Some(1)); let d = g.add(2, 3, Some(1)); g.max_flow(0, 3); g.paths(0, 3).collect() == [(arcs: [a, b], amount: 1), (arcs: [c, d], amount: 1)]`	B	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+flow.FlowGraph.push_relabel: `var g = FlowGraph<0..4>(); g.add(0, 1, Some(3)); g.add(0, 2, Some(2)); g.add(1, 2, Some(1)); g.add(1, 3, Some(2)); g.add(2, 3, Some(3)); g.push_relabel(0, 3) == 5`	B	own: std.flow:282:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
+flow.Matching.add: `var m = Matching<0..2, 0..2>(); m.add(0, 1); m.len == 0 and m.augment(0) and m.mate(0) == Some(1)`	B	check: program:4:40: E0304: `Array<0..=1, ?0..=1>` cannot be called
+flow.Matching.augment: `var m = Matching<0..2, 0..2>(); m.add(0, 0); m.add(0, 1); m.add(1, 0); m.augment(0); m.augment(1) and m.mate(0) == Some(1) and m.mate(1) == Some(0)`	B	check: program:7:25: E0304: `Array<0..=1, ?0..=1>` cannot be called
+flow.Matching.back: `var m = Matching<0..2, 0..2>(); m.add(1, 0); m.augment(1); m.back(0) == Some(1) and m.back(1) == None`	B	check: program:5:8: E0304: `Array<0..=1, ?0..=1>` cannot be called
+flow.Matching.mate: `var m = Matching<0..2, 0..2>(); m.add(1, 0); m.augment(1); m.mate(1) == Some(0) and m.mate(0) == None`	B	check: program:5:8: E0304: `Array<0..=1, ?0..=1>` cannot be called
+flow.Matching.new: `let m = Matching<0..2, 0..2>(); m.len == 0 and m.mate(0) == None`	B	check: program:3:23: E0304: `Array<0..=1, ?0..=1>` cannot be called
+flow.Matching.remove: `var m = Matching<0..2, 0..2>(); m.add(0, 0); m.add(1, 0); m.augment(0); m.remove(0) == 1 and m.mate(0) == Some(0)`	B	check: program:6:29: E0304: `Array<0..=1, ?0..=1>` cannot be called
+flow.max_closure: `domain V = 0..1; let before: [V]List<V> = [[]]; max_closure(before, profit: _ => 0) == (value: 0, take: [false])`	B	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
+flow.max_closure: `domain V = 0..3; let before: [V]List<V> = [[], [0], []]; let p = [3, -1, -5]; max_closure(before, profit: v => p[v.ord]) == (value: 2, take: [true, true, false])`	B	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
+geometry.any_segments_meet_idx: `any_segments_meet_idx([(Pt(0, 0), Pt(1, 1)), (Pt(1, 1), Pt(2, 0))]) == Some((0, 1))`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+geometry.arg: `var pts = [Pt(0, 1), Pt(-1, 0), Pt(1, 0)]; sort(mut pts, by: arg); pts == [Pt(1, 0), Pt(0, 1), Pt(-1, 0)]`	B	check: program:3:1: E0201: unknown name `sort`
+geometry.convex_hull_3d_idx: `convex_hull_3d_idx([Pt3(0, 0, 0), Pt3(1, 0, 0), Pt3(0, 1, 0), Pt3(0, 0, 1)]) == [(0, 1, 3), (0, 2, 1), (0, 3, 2), (1, 2, 3)]`	B	check: std.geometry:3607:5: slice: a nested fn with a `mut` parameter
+geometry.convex_hull_3d: `convex_hull_3d([Pt3(0, 0, 0), Pt3(1, 0, 0), Pt3(0, 1, 0), Pt3(0, 0, 1)]) == [(0, 1, 3), (0, 2, 1), (0, 3, 2), (1, 2, 3)]`	B	check: std.geometry:3607:5: slice: a nested fn with a `mut` parameter
+geometry.convex_hull_3d: `convex_hull_3d([Pt3(0, 0, 0), Pt3(1, 0, 0), Pt3(0, 1, 0)]) == []`	B	check: std.geometry:3607:5: slice: a nested fn with a `mut` parameter
+geometry.convex_hull_3d: `convex_hull_3d([Pt3(0, 0, 0), Pt3(4, 0, 0), Pt3(0, 4, 0), Pt3(0, 0, 4), Pt3(1, 1, 1)]) == [(0, 1, 3), (0, 2, 1), (0, 3, 2), (1, 2, 3)]`	B	check: std.geometry:3607:5: slice: a nested fn with a `mut` parameter
+geometry.convex_hull_idx: `convex_hull_idx([Pt(1, 1), Pt(0, 0), Pt(2, 0), Pt(0, 0)]) == [1, 2, 0]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+geometry.lower_hull_idx: `lower_hull_idx([Pt(0, 0), Pt(1, -1), Pt(1, 1), Pt(2, 0)]) == [0, 1, 3]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+geometry.manhattan_mst: `manhattan_mst([Pt(0, 0), Pt(1, 1), Pt(5, 5)]).any(e => e.u == 0 and e.v == 1 and e.w == 2)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+geometry.planar_faces: `planar_faces([Pt(0, 0), Pt(1, 0), Pt(0, 1)], [(0, 1), (1, 2), (2, 0)]) == [[0, 1, 2], [0, 2, 1]]`	B	check: std.geometry:3071:9: E0403: a `mut self` method needs a place
+geometry.planar_faces: `planar_faces([Pt(0, 0), Pt(1, 0)], [(0, 1)]) == [[0, 1]]`	B	check: std.geometry:3071:9: E0403: a `mut self` method needs a place
+geometry.point_location_planar: `point_location_planar([Pt(0, 0), Pt(4, 0), Pt(0, 4)], [(0, 1), (1, 2), (2, 0)], [Pt(1, 1), Pt(0, 0), Pt(5, 5)]) == [Some(0), None, None]`	B	check: std.geometry:3071:9: E0403: a `mut self` method needs a place
+geometry.polygon_triangulate: `polygon_triangulate([Pt(0, 0), Pt(1, 0), Pt(0, 1)]).len == 1`	B	check: std.geometry:3071:9: E0403: a `mut self` method needs a place
+geometry.polygon_triangulate: `polygon_triangulate([Pt(0, 0), Pt(2, 0), Pt(2, 2), Pt(0, 2)]).len == 2`	B	check: std.geometry:3071:9: E0403: a `mut self` method needs a place
+geometry.upper_hull_idx: `upper_hull_idx([Pt(0, 0), Pt(1, -1), Pt(1, 1), Pt(2, 0)]) == [0, 2, 3]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+geometry.voronoi_cells: `voronoi_cells([Pt(-1, 0), Pt(1, 0)], 2.0)[0] == [Vec(-2.0, -2.0), Vec(0.0, -2.0), Vec(0.0, 2.0), Vec(-2.0, 2.0)]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+geometry.voronoi_cells: `voronoi_cells([Pt(-1, 0), Pt(1, 0)], 2.0)[1] == [Vec(0.0, -2.0), Vec(2.0, -2.0), Vec(2.0, 2.0), Vec(0.0, 2.0)]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+geometry.voronoi_cells: `voronoi_cells([Pt(0, 0)], 1.0)[0] == [Vec(-1.0, -1.0), Vec(1.0, -1.0), Vec(1.0, 1.0), Vec(-1.0, 1.0)]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+graph.bellman_ford: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4), (u: 0, v: 2, w: 5), (u: 2, v: 1, w: -3)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)])![1] == Some(2)`	A	check: program:5:61: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.bfs: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; bfs(g, from: [V(0)])[3] == Some(2)`	A	check: program:4:29: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.bfs: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)], until: v => v == V(1)); p[1] == Some(1) and p[2] == None`	A	check: program:5:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.bfs: `domain V = 0..5; let g: [V]List<V> = [[1], [2], [3], [4], []]; let p = bfs(g, from: [V(0)], until: v => v >= V(2)); p[2] == Some(2) and p[3] == None`	A	check: program:5:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.bfs01: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 0, v: 2, w: 0), (u: 2, v: 1, w: 0)]; let p = bfs01(Graph.directed(es), from: [V(0)]); p[1] == Some(0) and p.path(1) == Some([0, 2, 1])`	A	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.block_cut_tree: `domain V = 0..3; let g: [V]List<V> = [[1], [0, 2], [1]]; let (domain B, links) = block_cut_tree(g); B.count == 2 and links == [(b: B(0), v: V(1)), (b: B(1), v: V(1))]`	A	check: slice: a top-level domain that is not declared
+graph.blocks: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 0), (u: 2, v: 3)]; let (domain B, block) = blocks(Graph.undirected(es)); B.count == 2 and block[0] == block[1] and block[1] == block[2] and block[3] != block[0]`	A	check: std.graph: slice: type Record
+graph.bridges: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 1)]; bridges(Graph.undirected(es)) == [true, false, false]`	A	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.complement: `domain V = 0..4; let g: [V]List<V> = [[1], [0], [], []]; let (domain C, comp) = components(complement(g)); C.count == 1`	A	check: slice: a top-level domain that is not declared
+graph.components: `domain V = 0..4; let g: [V]List<V> = [[2], [], [0], []]; let (domain C, comp) = components(g); C.count == 3 and comp[0] == comp[2] and Int(comp[3]) == 2`	A	check: slice: a top-level domain that is not declared
+graph.condense: `domain V = 0..3; let g: [V]List<V> = [[1], [0], [0, 1]]; let (domain C, comp) = scc(g); let h = condense(g, comp); h[comp[2]] == [(to: comp[0]), (to: comp[0])] and h[comp[0]] == []`	A	check: slice: a top-level domain that is not declared
+graph.cut_vertices: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; cut_vertices(Graph.undirected(es)) == [false, true, false]`	A	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.dfs: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [], []]; dfs(g, from: [V(0)]).collect() == [Visit.Enter(0, None), Visit.Enter(1, Some(1)), Visit.Exit(1, Some(1)), Visit.Enter(2, Some(2)), Visit.Exit(2, Some(2)), Visit.Exit(0, None)]`	A	check: std.graph: slice: type Mut
+graph.dfs: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; dfs(g, from: [V(0)]).collect() == [Visit.Enter(0, None), Visit.Enter(1, Some(1)), Visit.Enter(2, Some(2)), Visit.Exit(2, Some(2)), Visit.Exit(1, Some(1)), Visit.Again(0, 2), Visit.Exit(0, None)]`	A	check: std.graph: slice: type Mut
+graph.dfs: `domain V = 0..3; let g: [V]List<V> = [[1], [2], []]; dfs(g, from: [V(0)], prune: v => v == V(1)).collect() == [Visit.Enter(0, None), Visit.Enter(1, Some(1)), Visit.Exit(1, Some(1)), Visit.Exit(0, None)]`	A	check: std.graph: slice: type Mut
+graph.dial: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; dial(Graph.directed(es), from: [V(0)], max_w: 5)[1] == Some(3)`	A	check: program:5:57: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.dijkstra: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; dijkstra(Graph.directed(es), from: [(V(0), 10)])[1] == Some(14)`	A	check: program:5:57: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.dijkstra: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; dijkstra(Graph.directed(es), from: [(V(0), 0)], step: max)[1] == Some(2)`	A	check: program:5:67: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.dijkstra: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; let p = dijkstra(Graph.directed(es), from: [(V(0), 0)]); p[1] == Some(3) and p.path(1) == Some([0, 2, 1])`	A	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.fixed_cost_paths: `domain S = 0..5; let p = fixed_cost_paths([S(0)], [1, 2], cost: m => if m == 1: 1 else: 3, step: (m, s) => if Int(s) + m < 5: Some(S(Int(s) + m)) else: None); p[4] == Some(4) and p[2] == Some(2)`	A	check: program:4:10: E0301: an `Int` indexes a view keyed by `S`: write `S(i)`
+graph.Graph.at: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 2), (u: 0, v: 1)]; let g = Graph.directed(es); g[0].len == 2 and g[1].len == 0`	A	check: program:6:8: E0305: `Graph<V, (to: V, e: E)>` is not indexed: it has no `Indexed` impl
+graph.Graph.transpose: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; Graph.directed(es).transpose().out(3).collect() == [(to: 1, e: 2), (to: 2, e: 3)]`	A	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+graph.Graph.weighted: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; dijkstra(Graph.directed(es).weighted(a => 5), from: [(V(0), 0)])[2] == Some(10)`	A	check: program:5:73: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.only: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; reachable(g.only(from: v => v != 1), from: [V(0)]).collect() == [0, 1, 2]`	A	check: program:4:8: E0606: `Only<V, Array<V, List<V>>>` does not implement `Next`
+graph.Only.transpose: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; g.only(keep: v => v != 1).transpose().next(2).collect() == [0]`	A	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+graph.Paths.get: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)]); p[3] == Some(2) and p[0] == Some(0)`	A	check: program:5:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+graph.reach_sets: `domain V = 0..3; let g: [V]List<V> = [[1], [2], []]; let r = reach_sets(g); r[0].contains(2) and not r[2].contains(0) and r[1].contains(1)`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.reachable: `domain V = 0..3; let g: [V]List<V> = [[], [0], []]; reachable(g, from: [V(1), V(2)]).collect() == [1, 0, 2]`	A	check: std.graph:2200:17: slice: `for` takes `name in lo..hi`
+graph.reachable: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; reachable(g, from: [V(0)]).collect() == [0, 1, 3, 2]`	A	check: std.graph:2200:17: slice: `for` takes `name in lo..hi`
+graph.reachable: `domain V = 0..5; let g: [V]List<V> = [[1], [0, 2], [1], [], []]; reachable(complement(g), from: [V(0)]).collect() == [0, 2, 3, 4, 1]`	A	check: std.graph:2200:17: slice: `for` takes `name in lo..hi`
+graph.scc_times: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; scc_times(es) == [None]`	A	own: std.graph:2699:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.scc_times: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 0), (u: 2, v: 1)]; scc_times(es) == [Some(2), Some(2), Some(2), Some(3)]`	A	own: std.graph:2699:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.scc: `domain V = 0..3; let g: [V]List<V> = [[1], [0], [0]]; let (domain C, comp) = scc(g); C.count == 2 and comp[0] == comp[1] and comp[2] < comp[0]`	A	check: slice: a top-level domain that is not declared
+graph.two_edge_components: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 1)]; let (domain C, comp) = two_edge_components(Graph.undirected(es)); comp[1] == comp[2] and comp[0] != comp[1]`	A	check: slice: a top-level domain that is not declared
+graph.TwoSat.add_eq: `domain X = 0..2; var s = TwoSat<X>(); s.add_eq(Lit(X(0), true), Lit(X(1), true)); s.must(Lit(X(1), false)); s.solve() == Some([false, false])`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.TwoSat.add_or: `domain X = 0..2; var s = TwoSat<X>(); s.add_or(Lit(X(0), true), Lit(X(1), true)); s.must(Lit(X(0), false)); s.solve() == Some([false, true])`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.TwoSat.add_xor: `domain X = 0..2; var s = TwoSat<X>(); s.add_xor(Lit(X(0), true), Lit(X(1), true)); s.must(Lit(X(0), true)); s.solve() == Some([true, false])`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.TwoSat.at_most_one: `domain X = 0..2; var s = TwoSat<X>(); s.at_most_one([Lit(X(0), true), Lit(X(1), true)]); s.must(Lit(X(0), true)); s.solve() == Some([true, false])`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.TwoSat.implies: `domain X = 0..2; var s = TwoSat<X>(); s.implies(Lit(X(0), true), Lit(X(1), true)); s.must(Lit(X(0), true)); s.solve() == Some([true, true])`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.TwoSat.must: `domain X = 0..1; var s = TwoSat<X>(); s.must(Lit(X(0), true)); s.must(Lit(X(0), false)); s.solve() == None`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.TwoSat.new: `domain X = 0..2; TwoSat<X>().solve() != None`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+graph.TwoSat.solve: `domain X = 0..1; var s = TwoSat<X>(); s.implies(Lit(X(0), true), Lit(X(0), false)); s.solve() == Some([false])`	A	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+hashmap.Counter.absorb: `var a = Counter.of(['x', 'y']); var b = Counter.of(['y', 'z']); a.absorb(mut b); a['y'] == 2 and a.len == 3 and b.len == 0`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.absorb: `var a = Counter.of(['x']); var b = Counter.of(['x', 'y', 'z']); a.absorb(mut b); a['x'] == 2 and a.len == 3 and b.len == 0`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.add: `var c: Counter<Char, Int> = Counter(); c.add('x', 2); c.add('x', -2); c.len == 0`	A	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.add: `var c: Counter<Char, Int> = Counter(); c.add('x', 2); c['x'] == 2`	A	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.clear: `var c = Counter.of([1, 2]); c.clear(); c.len == 0 and c[1] == 0`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.get: `let c = Counter.of([5, 5]); c[5] == 2 and c[6] == 0 and c.len == 1`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.is_empty: `Counter.of([1]).is_empty == false`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.items: `Counter.of([2, 1, 2]).items.sorted() == [(1, 1), (2, 2)]`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.keys: `Counter.of([2, 1, 2]).keys.sorted() == [1, 2]`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.len: `Counter.of([3, 1, 3]).len == 2`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.most_common: `Counter.of(['b', 'a']).most_common(5) == [('a', 1), ('b', 1)]`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.most_common: `Counter.of([3, 1, 3, 2, 1, 3]).most_common(2) == [(3, 3), (1, 2)]`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.new: `let c = Counter(['a', 'b', 'a']); c['a'] == 2 and c['z'] == 0 and c.len == 2`	A	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.new: `var c: Counter<Char, Int> = Counter(); c.get('z') == 0 and c.len == 0`	A	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.of: `let c = Counter.of(['a', 'b', 'a']); c.get('a') == 2 and c.get('c') == 0`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.remove: `var c = Counter.of(['a', 'a']); c.remove('a') == Some(2) and c.remove('a') == None`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.reserve: `var c = Counter.of([1]); c.reserve(100); c[1] == 1`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.set: `var c = Counter.of(['a']); c['a'] = 0; c.contains('a') == false`	A	check: program:3:1: E0305: `Counter<Char, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+hashmap.Counter.set: `var c = Counter.of(['a']); c['a'] = 4; c['a'] == 4`	A	check: program:3:1: E0305: `Counter<Char, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+hashmap.Counter.take: `var c = Counter.of([1]); let d = c.take(); c.is_empty and d[1] == 1`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.total: `Counter.of([1, 1, 2]).total() == 3`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter.values: `Counter.of([2, 1, 2]).values.sorted() == [1, 2]`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.Counter<K, V>.contains: `let c = Counter.of([5]); c.contains(5) and not c.contains(6)`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.pop: `var c = Counter.of([2, 1, 2]); c.pop(2); c[2] == 1`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.push: `var c = Counter.of([2, 1, 2]); c.push(1); c[1] == 2`	A	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.tally: `"abca".tally()['a'] == 2`	A	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap.tally: `[1, 1, 2].tally()[7] == 0`	A	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+hashmap#module: `let c = Counter(['a', 'b', 'a']); c['a'] == 2 and c['z'] == 0 and c.len == 2`	A	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+heap.MeldHeap.absorb: `var a = MeldHeap.of([4]); var b = MeldHeap.of([1]); a.absorb(mut b); a.peek == Some(1) and b.is_empty`	A	own: program:4:1: E0603: a value that borrows `b` is stored in `a`, which outlives `b`
+heap.MinMaxHeap.take: `var h = MinMaxHeap.of([2]); let t = h.take(); h.is_empty and t.first == Some(2)`	A	own: std.heap:715:15: E0602: `self` is written here while `out`, which borrows it, is still used
+interval.IntervalMap.first_where: `IntervalMap.from([1, 1, 2]).first_where((0..0).r, v => v == 2) == Some(2)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+interval.IntervalMap.first_where: `IntervalMap.from([1, 1, 2]).first_where((0..1).r, v => v == 1) == Some(1)`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+interval.IntervalMap.first_where: `IntervalMap.from([1, 1, 2]).first_where((0..3).r, v => true) == None`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+interval.IntervalMap.get: `IntervalMap.from([1, 1, 2]).get(2) == 2`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+interval.IntervalMap.range: `IntervalMap.from([1, 1, 2]).range(1..3).map(p => p.range).collect() == [1..2, 2..3]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+interval.IntervalMap.run_at: `IntervalMap.from([1, 1, 2]).run_at(1).range == 0..2`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+interval.IntervalMap.run_at: `IntervalMap.from([1, 1, 2]).run_at(1).val == 1`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+lazy.FlipAction: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`	A	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
+lazy.FlipAction: `flip_action(+).compose(true, true) == false`	A	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
+lazy.Rope<D, T: Show>.show: `var r = Rope([1, 2, 3]); r.apply(0..2, 7); r.reverse(1..3); "{r}" == "7 3 7"`	A	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+lazy.SeqFold.apply: `var s = SeqFold<Int, Int>(+, [1, 2, 3], act: Action<Int, Int>.of(add, +)); s.apply(1..3, 10); s.total == 26`	A	timed out after 10s
+lazy.SeqFold.erase_range: `var s = SeqFold<Int>(+, [1, 2, 3, 4]); s.erase_range(1..3); s.items.collect() == [1, 4] and s.total == 5`	A	timed out after 10s
+lazy.SeqFold.fold: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c", "d"]); s.fold(1..3) == "bc"`	A	timed out after 10s
+lazy.SeqFold.get: `var s = SeqFold<Int>(+, [1, 2, 3]); s.reverse(0..3); s.get(0) == 3`	A	timed out after 10s
+lazy.SeqFold.insert_at: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "c"]); s.insert_at(1, "b"); s.total == "abc"`	A	timed out after 10s
+lazy.SeqFold.insert_many: `var s = SeqFold<Int>(+, [1, 2]); s.insert_many(1, [7, 8, 9]); s.items.collect() == [1, 7, 8, 9, 2] and s.fold(1..4) == 24`	A	timed out after 10s
+lazy.SeqFold.is_empty: `SeqFold<Int>(+).is_empty and not SeqFold<Int>(+, [1]).is_empty`	A	timed out after 10s
+lazy.SeqFold.items: `var s = SeqFold<Int, Int>(+, [1, 2, 3], act: Action<Int, Int>.of(add, +)); s.apply(0..2, 10); s.reverse(0..3); s.items.collect() == [3, 12, 11]`	A	timed out after 10s
+lazy.SeqFold.len: `SeqFold<Int>(+, [4, 5]).len == 2`	A	timed out after 10s
+lazy.SeqFold.new: `SeqFold<Int>(+, [1, 2, 3]).total == 6`	A	timed out after 10s
+lazy.SeqFold.new: `SeqFold<Int>(+).total == 0`	A	timed out after 10s
+lazy.SeqFold.new: `var s = SeqFold<Int, Int, 0..=9>(+, [1, 2, 3], lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`	A	check: program:2:9: E0606: `List<Int>` does not implement `Seq`
+lazy.SeqFold.new: `var s = SeqFold<Int>(+, [1, 2, 3], mirror: x => x); s.reverse(0..2); s.items.collect() == [2, 1, 3] and s.fold(0..1) == 2`	A	timed out after 10s
+lazy.SeqFold.push: `var s = SeqFold<Int>(max); s.push(3); s.push(7); s.total == 7`	A	timed out after 10s
+lazy.SeqFold.reverse: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c", "d"]); s.reverse(1..4); s.total == "adcb"`	A	timed out after 10s
+lazy.SeqFold.splice: `var s = SeqFold<Int>(+, [1, 2]); var t = SeqFold<Int>(+, [5, 6]); s.splice(1, mut t); s.items.collect() == [1, 5, 6, 2] and t.is_empty`	A	timed out after 10s
+lazy.SeqFold.split_at: `var s = SeqFold<Int>(+, [1, 2, 3]); let t = s.split_at(1); s.items.collect() == [1] and t.items.collect() == [2, 3] and t.total == 5`	A	timed out after 10s
+lazy.SeqFold.total: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c"]); s.reverse(0..2); s.total == "bac"`	A	timed out after 10s
+lazy#module: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`	A	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
+marks.Arena.at: `var a = Arena<Int>(); let i = a.alloc(5); a.at(i) += 1; a[i] == 6`	B	check: program:5:8: E0305: `Arena<Int>` is not indexed: it has no `Indexed` impl
+marks.Arena.set: `var a = Arena<Int>(); let i = a.alloc(5); a.set(i, 9); a[i] == 9`	B	check: program:5:8: E0305: `Arena<Int>` is not indexed: it has no `Indexed` impl
+marks.Marks.clear: `var m = Marks<0..5>(); m.add(1); m.add(3); m.clear(); m.is_empty and not (1 in m)`	B	check: program:6:28: E0606: `Marks<0..=4>` does not implement `Contains`
+marks#module: `var m = Marks<0..5>(); m.add(3); 3 in m and m.len == 1`	B	check: program:4:8: E0606: `Marks<0..=4>` does not implement `Contains`
+math.iroot: `iroot(0, 5) == 0`	A	check: std.math:80:19: slice: this operator on `F64`
+math.iroot: `iroot(26, 3) == 2`	A	check: std.math:80:19: slice: this operator on `F64`
+math.iroot: `iroot(27, 3) == 3`	A	check: std.math:80:19: slice: this operator on `F64`
+math.iroot: `iroot(5, 1) == 5`	A	check: std.math:80:19: slice: this operator on `F64`
+math.sum_mobius: `sum_mobius(0) == 0`	A	check: std.math:80:19: slice: this operator on `F64`
+math.sum_mobius: `sum_mobius(1) == 1`	A	check: std.math:80:19: slice: this operator on `F64`
+math.sum_mobius: `sum_mobius(10) == -1`	A	check: std.math:80:19: slice: this operator on `F64`
+math.sum_phi: `sum_phi(0) == 0`	A	check: std.math:80:19: slice: this operator on `F64`
+math.sum_phi: `sum_phi(1) == 1`	A	check: std.math:80:19: slice: this operator on `F64`
+math.sum_phi: `sum_phi(10) == 32`	A	check: std.math:80:19: slice: this operator on `F64`
+matrix.Mat.filled: `Mat<?Int>.filled(2, 2, None, over: Semiring(min, +)).get(0, 1) == None`	B	check: std.matrix:793:13: E0203: `S` has no member `add`
+matrix.Mat.filled: `Mat<Int>.filled(2, 3, 7).get(1, 2) == 7`	B	check: std.matrix:793:13: E0203: `S` has no member `add`
+matrix.Mat.new: `domain R = 0..2; domain C = 0..3; Mat([R, C] (r, c) => 10 * Int(r) + Int(c)).get(1, 2) == 12`	B	check: std.matrix:793:13: E0203: `S` has no member `add`
+matrix.Mat.new: `domain V = 0..2; let m = Mat([V, V] (i, j) => if i == j: None else: Some(Int(i) + 1), over: Semiring(min, +)); (m * m).get(0, 0) == Some(3)`	B	check: program:3:41: E0806: nothing here says what `None` is an optional of; write the type
+matrix.Mat.product: `let m = Mat<?Int>.product(2, over: Semiring(min, +)); m.id.get(0, 0) == Some(0) and m.id.get(0, 1) == None`	B	check: std.matrix:283:45: E0606: `Mat<T>` does not implement `Mul`
+matrix.Mat.product: `let m = Mat<Int>.product(2); m.op(m.id, Mat<Int>.from_rows([[1, 2], [3, 4]])).get(1, 1) == 4`	B	check: std.matrix:283:45: E0606: `Mat<T>` does not implement `Mul`
+matrix.Mat.solve: `let x = Mat<F64>.from_rows([[2.0, 1.0], [4.0, 3.0]]).solve([3.0, 7.0], eps: 1e-9)!; abs(x[0] - 1.0) < 1e-9 and abs(x[1] - 1.0) < 1e-9`	B	check: std.matrix:437:19: E0606: `T` does not implement `Div`
+matrix.Mat.solve: `Mat<F64>.from_rows([[1.0, 2.0], [2.0, 4.0]]).solve([1.0, 0.0], eps: 1e-9) == None`	B	check: std.matrix:437:19: E0606: `T` does not implement `Div`
+matrix.Mat.solve: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).solve([1, 0]) == None`	B	check: std.matrix:437:19: E0606: `T` does not implement `Div`
+matrix.Mat.solve: `Mat<Mod<7>>.from_rows([[1, 2], [3, 4]]).solve([5, 6]) == Some([Mod<7>(3), Mod<7>(1)])`	B	check: std.matrix:437:19: E0606: `T` does not implement `Div`
+matrix.Mat.sum: `domain V = 0..2; Mat([V, V] (i, j) => Some(Int(i) + Int(j)), over: Semiring(max, +)).sum() == Some(2)`	B	check: program:3:8: E0606: `?Int` does not implement `Zero`
+matrix.MatPow.apply_pow: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(0, [1, 0]) == [1, 0]`	B	check: std.matrix:1150:19: E0606: `T` does not implement `Clone`
+matrix.MatPow.new: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(5, [1, 0]) == [8, 5]`	B	check: std.matrix:1150:19: E0606: `T` does not implement `Clone`
+matrix.sparse_solve: `let e: List<(Int, Int, Mod<998244353>)> = [(0, 0, Mod(1))]; sparse_solve(2, e, [Mod(1), Mod(0)]) == None`	B	check: std.matrix:437:19: E0606: `T` does not implement `Div`
+matrix.sparse_solve: `let e: List<(Int, Int, Mod<998244353>)> = [(0, 0, Mod(2)), (1, 1, Mod(3))]; sparse_solve(2, e, [Mod(4), Mod(9)]) == Some([Mod<998244353>(2), Mod<998244353>(3)])`	B	check: std.matrix:437:19: E0606: `T` does not implement `Div`
+matrix#module: `domain R = 0..2; domain C = 0..3; Mat([R, C] (r, c) => 10 * Int(r) + Int(c)).get(1, 2) == 12`	B	check: std.matrix:793:13: E0203: `S` has no member `add`
+mod.Mod.inv_all: `let e: List<Mod<7>> = []; Mod<7>.inv_all(e) == []`	C	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
+mod.Mod.inv_all: `Mod<7>.inv_all([Mod<7>(1), Mod<7>(2), Mod<7>(3)]) == [Mod<7>(1), Mod<7>(4), Mod<7>(5)]`	C	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
+ntt.convolve_2d: `type Z = Mod<17>; convolve_2d([[Z(1), Z(1)], [Z(1), Z(1)]], [[Z(1), Z(1)]]) == [[Z(1), Z(2), Z(1)], [Z(1), Z(2), Z(1)]]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve_2d: `type Z = Mod<17>; convolve_2d([[Z(1), Z(1)]], [[Z(1)], [Z(2)]]) == [[Z(1), Z(1)], [Z(2), Z(2)]]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve_2d: `type Z = Mod<17>; let e: List<List<Z>> = []; convolve_2d([[Z(1)]], e) == []`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([0, 1, 1, 1], [0, 1, 1, 1], on: gcd) == [0, 7, 1, 1]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([0, 1, 1, 1], [0, 1, 1, 1], on: lcm) == [0, 1, 3, 3]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([0, 1, 3], [0, 2, 5], over: Semiring(min, +), shape: Both) == [0, 1, 3, 5, 8]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([0.5, 2.0], [4.0, 1.0]) == [2.0, 8.5, 2.0]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([1, 2, 3, 4], [1, 1, 1, 1], on: subset) == [1, 3, 4, 10]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([1, 2, 3], [4, 5, 6], cyclic: true) == [31, 31, 28]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([1, 2], [3, 4], on: ^) == [11, 10]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `convolve([1, 2], [3, 4]) == [3, 10, 8]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.convolve: `let e: List<Int> = []; convolve([1, 2], e) == []`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+ntt.RelaxedConvolve.new: `type Z = Mod<17>; var rc = RelaxedConvolve<17>(); rc.push(Z(0), Z(0)) == Z(0)`	A	check: program:3:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt.RelaxedConvolve.push: `type Z = Mod<17>; var rc = RelaxedConvolve<17>(); rc.push(Z(1), Z(3)) == Z(3)`	A	check: program:3:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt.RelaxedConvolve.push: `type Z = Mod<17>; var rc = RelaxedConvolve<17>(); rc.push(Z(1), Z(3)); rc.push(Z(2), Z(4)) == Z(10)`	A	check: program:3:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt.RelaxedConvolve<P>.show: `type Z = Mod<17>; var rc = RelaxedConvolve<17>(); rc.push(Z(1), Z(3)); rc.push(Z(2), Z(4)); "{rc}" == "3 10"`	A	check: program:3:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt.SemiRelaxedConvolve.new: `type Z = Mod<17>; let e: List<Z> = []; var sc = SemiRelaxedConvolve<17>(e); sc.push(Z(5)) == Z(0)`	A	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt.SemiRelaxedConvolve.new: `type Z = Mod<17>; var sc = SemiRelaxedConvolve<17>([Z(1), Z(2)]); sc.push(Z(1)) == Z(1)`	A	check: program:3:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt.SemiRelaxedConvolve.push: `type Z = Mod<17>; var sc = SemiRelaxedConvolve<17>([Z(1), Z(2)]); sc.push(Z(1)); sc.push(Z(2)); sc.push(Z(5)) == Z(9)`	A	check: program:3:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt.SemiRelaxedConvolve<P>.show: `type Z = Mod<17>; var rc = SemiRelaxedConvolve<17>([Z(1), Z(2)]); rc.push(Z(1)); rc.push(Z(2)); rc.push(Z(5)); "{rc}" == "1 4 9"`	A	check: program:3:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+ntt#module: `convolve([1, 2], [3, 4]) == [3, 10, 8]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+persistent.PersistentSegTree.left_while: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.left_while(t.base, 3, s => s <= 5) == 1`	B	check: program:3:29: E0302: expected `Cut<0..3>`, found `Int`
+persistent.PersistentSegTree.right_while: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.right_while(t.base, 0, s => s <= 3) == 2`	B	check: program:3:30: E0302: expected `Cut<0..3>`, found `Int`
+persistent.PMultiset.without: `var ar = PArena<PMultiset<0..10>>(); let s = PMultiset<0..10>.empty().with(mut ar, 3).with(mut ar, 3); s.without(mut ar, 3).count(ar, 3) == 1 and s.count(ar, 3) == 2`	B	check: program:4:7: E0307: this condition is a `()`, not a `Bool`
+persistent.RangeKth.count_in: `RangeKth([5, 1, 4, 2]).count_in(0..4, 2, 5) == 3`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+persistent.RangeKth.count_in: `RangeKth([5, 1, 4, 2]).count_in(0..4, 5, 2) == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+persistent.RangeKth.count_le: `RangeKth([5, 1, 4, 2]).count_le(0..4, 4) == 3`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+persistent.RangeKth.count_lt: `RangeKth([5, 1, 4, 2]).count_lt(0..4, 4) == 2`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+persistent.RangeKth.kth: `RangeKth([5, 1, 4, 2]).kth(1..4, 1) == 2`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+persistent.RangeKth.new: `RangeKth([5, 1, 4, 2]).kth(0..4, 0) == 1`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+persistent.VersionWithin<S, D, T>.iter: `var t = PersistentSegTree(+, a: [1, 2, 3]); let v = t.set(t.base, 1, 7); v.within(t).each().collect() == [1, 7, 3]`	B	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1 given a Struct(StructId(ItemNo(301)), [Struct(StructId(ItemNo(303)), [Dom(program@4294967295.0#0), Int], [[InstKey { func: Lamb
+persistent.VersionWithin<S: Versioned<D, T>, D: Domain, T: Show>.show: `domain P = 0..3; var t = PersistentLazySegTree<P, Int, Int>(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [P] i => i.ord + 1); let v = t.apply(t.base, P(1)..=P(2), 1); "{v.within(t)}" == "1 3 4"`	B	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1 given a Struct(StructId(ItemNo(301)), [Struct(StructId(ItemNo(306)), [Dom(program.P#0), Int, Int], [[InstKey { func: Lambda
+poly.binomial_transform: `type Z = Mod<998244353>; let a: List<Z> = [1, 0, 0]; binomial_transform(a) == [Z(1), Z(1), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.binomial_transform: `type Z = Mod<998244353>; let b: List<Z> = [1, 2, 4]; binomial_transform(b, inverse: true) == [Z(1), Z(1), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.binomial_transform: `type Z = Mod<998244353>; let e: List<Z> = []; binomial_transform(e) == []`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.bostan_mori: `type Z = Mod<998244353>; let p: List<Z> = [1]; let q: List<Z> = [1, -1, -1]; bostan_mori(p, q, 5) == Z(8)`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.chirp_z: `type Z = Mod<998244353>; let a: List<Z> = [1, 1]; chirp_z(a, Z(2), 3) == [Z(2), Z(3), Z(5)]`	A	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+poly.compose_inv: `type Z = Mod<998244353>; let f: List<Z> = [0, 1, 1]; compose_inv(f, 4) == [Z(0), Z(1), Z(-1), Z(2)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.compose: `type Z = Mod<998244353>; let f: List<Z> = [0, 0, 1]; let g: List<Z> = [1, 1]; compose(f, g, 3) == [Z(1), Z(2), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.div_mod: `type Z = Mod<998244353>; let a: List<Z> = [1, 2, 1]; let b: List<Z> = [1, 1]; div_mod(a, b) == (q: [Z(1), Z(1)], r: [])`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.div_mod: `type Z = Mod<998244353>; let a: List<Z> = [2, 0, 1]; let b: List<Z> = [1, 1]; div_mod(a, b) == (q: [Z(-1), Z(1)], r: [Z(3)])`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.eval_all: `type Z = Mod<998244353>; let a: List<Z> = [1, 2, 3]; let xs: List<Z> = [0, 1, 2]; eval_all(a, xs) == [Z(1), Z(6), Z(17)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.eval: `[1, 2, 3].eval(2) == 17`	A	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+poly.eval: `[5].eval(100) == 5`	A	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+poly.gcd_poly: `type Z = Mod<998244353>; let a: List<Z> = [1, 1]; let b: List<Z> = [2]; gcd_poly(a, b) == [Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.gcd_poly: `type Z = Mod<998244353>; let a: List<Z> = [2, -3, 1]; let b: List<Z> = [3, -4, 1]; gcd_poly(a, b) == [Z(-1), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.interpolate: `type Z = Mod<998244353>; let xs: List<Z> = [0, 1, 2]; let ys: List<Z> = [1, 4, 9]; interpolate(xs, ys) == [Z(1), Z(2), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.interpolate: `type Z = Mod<998244353>; let xs: List<Z> = [0, 1]; let ys: List<Z> = [5, 5]; interpolate(xs, ys) == [Z(5), Z(0)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.log: `type Z = Mod<998244353>; let a: List<Z> = [1, 2, 1]; log(a, 3) == [Z(0), Z(2), Z(-1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.Poly.exp: `type Z = Mod<998244353>; Poly<Z>([0, 2]).exp(3).at(2) == Z(2)`	A	check: std.poly:1039:20: E0606: `T` does not implement `Clone`
+poly.Poly.inv: `type Z = Mod<998244353>; Poly<Z>([1, -1]).inv(3).at(2) == Z(1)`	A	check: std.poly:1033:38: E0606: `T` does not implement `Clone`
+poly.Poly.log: `type Z = Mod<998244353>; Poly<Z>([1, 2, 1]).log(3).at(2) == Z(-1)`	A	check: std.poly:1045:20: E0606: `T` does not implement `Clone`
+poly.Poly.pow: `type Z = Mod<998244353>; Poly<Z>([1, 1]).pow(3, 4).at(2) == Z(3)`	A	check: std.poly:1045:20: E0606: `T` does not implement `Clone`
+poly.Poly.shift: `type Z = Mod<998244353>; Poly<Z>([0, 0, 1]).shift(Z(1)).at(1) == Z(2)`	A	check: std.poly:1045:20: E0606: `T` does not implement `Clone`
+poly.Poly.sqrt: `type Z = Mod<998244353>; Poly<Z>([1, 2, 1]).sqrt(3)!.at(1) == Z(1)`	A	check: std.poly:979:29: E0606: `T` does not implement `Real`
+poly.Poly.transposed_mul: `Poly<Int>([1, 2, 3, 4]).transposed_mul(Poly<Int>([1, 1])).at(2) == 7`	A	check: std.poly:904:21: E0606: `T` does not implement `Zero`
+poly.Poly.transposed_mul: `Poly<Int>([1, 2, 3, 4]).transposed_mul(Poly<Int>([1, 1])).len == 3`	A	check: std.poly:904:21: E0606: `T` does not implement `Zero`
+poly.Poly<T>.from_int: `Poly<Int>.from_int(5).at(0) == 5`	A	check: std.poly:1033:38: E0606: `T` does not implement `Clone`
+poly.pow_mod_poly: `type Z = Mod<998244353>; let a: List<Z> = [0, 1]; let m: List<Z> = [-1, 0, 1]; pow_mod_poly(a, 0, m) == [Z(1), Z(0)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.pow_mod_poly: `type Z = Mod<998244353>; let a: List<Z> = [0, 1]; let m: List<Z> = [-1, 0, 1]; pow_mod_poly(a, 3, m) == [Z(0), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.pow: `type Z = Mod<998244353>; let a: List<Z> = [0, 1]; pow(a, 2, 3) == [Z(0), Z(0), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.pow: `type Z = Mod<998244353>; let a: List<Z> = [1, 1]; pow(a, -1, 3) == [Z(1), Z(-1), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.pow: `type Z = Mod<998244353>; let a: List<Z> = [1, 1]; pow(a, 2, 4) == [Z(1), Z(2), Z(1), Z(0)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.power_sums: `type Z = Mod<998244353>; let xs: List<Z> = [1, 2]; power_sums(xs, 2) == [Z(2), Z(3), Z(5)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.prod_linear: `type Z = Mod<998244353>; let r: List<Z> = [1, 2]; prod_linear(r) == [Z(2), Z(-3), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.sqrt: `type Z = Mod<998244353>; let a: List<Z> = [0, 0, 4]; sqrt(a, 3) == Some([Z(0), Z(2), Z(0)])`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.sqrt: `type Z = Mod<998244353>; let a: List<Z> = [0, 1]; sqrt(a, 2) == None`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.sqrt: `type Z = Mod<998244353>; let a: List<Z> = [1, 2, 1]; sqrt(a, 3) == Some([Z(1), Z(1), Z(0)])`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.sqrt: `type Z = Mod<998244353>; let a: List<Z> = [3]; sqrt(a, 1) == None`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.stirling1_col: `type Z = Mod<998244353>; let s: List<Z> = stirling1_col(1, 3); s == [Z(0), Z(1), Z(1), Z(2)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.stirling1_row: `type Z = Mod<998244353>; let s: List<Z> = stirling1_row(3); s == [Z(0), Z(2), Z(3), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.stirling2_col: `type Z = Mod<998244353>; let s: List<Z> = stirling2_col(2, 4); s == [Z(0), Z(0), Z(1), Z(3), Z(7)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.stirling2_row: `type Z = Mod<998244353>; let s: List<Z> = stirling2_row(3); s == [Z(0), Z(1), Z(3), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.SubproductTree.eval_transposed: `type Z = Mod<998244353>; let xs: List<Z> = [1, 2]; SubproductTree(xs).eval_transposed([Z(1), Z(1)]) == [Z(2), Z(3)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.SubproductTree.eval: `type Z = Mod<998244353>; let xs: List<Z> = [1, 2]; SubproductTree(xs).eval([Z(0), Z(0), Z(1)]) == [Z(1), Z(4)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.SubproductTree.interpolate: `type Z = Mod<998244353>; let xs: List<Z> = [0, 1, 2]; SubproductTree(xs).interpolate([Z(1), Z(4), Z(9)]) == [Z(1), Z(2), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.SubproductTree.new: `type Z = Mod<998244353>; let xs: List<Z> = [0, 1, 2]; let t = SubproductTree(xs); t.eval([Z(1), Z(2), Z(3)]) == [Z(1), Z(6), Z(17)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+poly.taylor_shift: `type Z = Mod<998244353>; let a: List<Z> = [0, 0, 1]; taylor_shift(a, Z(1)) == [Z(1), Z(2), Z(1)]`	A	check: std.ntt:244:42: E0302: expected `A`, found `B`
+prefix.FillPrefix.at: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 5); f.set(1, 7); f[D(1)] == 12`	J	check: program:6:8: E0305: `FillPrefix<D, Int>` is not indexed: it has no `Indexed` impl
+prefix.FillPrefix.cut: `var f = Prefix<Int>.filling(3); f.set(0, 3); f.set(1, 1); f.cut(1) == 3`	J	check: program:2:29: E0302: expected `FillOrder`, found `Int`
+prefix.FillPrefix.fold: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(); f.set(0, 0, 1); f.set(0, 1, 2); f.set(1, 0, 3); f.fold(0..=1, 0..=0) == 4`	J	check: program:4:9: E0303: `Prefix` takes 2 type arguments, found 3
+prefix.FillPrefix.fold: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(order: FillOrder.Reverse); f.set(1, 1, 5); f.set(1, 0, 6); f.fold(1..=1, 0..=1) == 11`	J	check: program:4:9: E0303: `Prefix` takes 2 type arguments, found 3
+prefix.FillPrefix.fold: `var f = Prefix<Int>.filling(3, order: FillOrder.Reverse); f.set(2, 4); f.set(1, 1); f.fold(1..3) == 5`	J	check: program:2:39: E0303: `order` is given twice
+prefix.FillPrefix.prefix: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.prefix(0) == 0`	J	check: program:4:17: E0302: expected `Cut<D>`, found `Int`
+prefix.FillPrefix.prefix: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 5); f.set(1, 7); f.prefix(1) == 5`	J	check: program:6:17: E0302: expected `Cut<D>`, found `Int`
+prefix.FillPrefix.prefix: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(); f.set(0, 0, 1); f.set(0, 1, 2); f.set(1, 0, 3); f.prefix(2, 1) == 4`	J	check: program:4:9: E0303: `Prefix` takes 2 type arguments, found 3
+prefix.FillPrefix.set: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 5); f.set(1, 7); f.prefix(2) == 12`	J	check: program:6:17: E0302: expected `Cut<D>`, found `Int`
+prefix.FillPrefix.set: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(); f.set(0, 0, 1); f.set(0, 1, 2); f.prefix(1, 2) == 3`	J	check: program:4:9: E0303: `Prefix` takes 2 type arguments, found 3
+prefix.FillPrefix.set: `var f = Prefix<Int>.filling(3); f.set(0, 3); f.set(1, 1); f.cut(2) == 4`	J	check: program:2:29: E0302: expected `FillOrder`, found `Int`
+prefix.prefix_fold: `prefix_fold(*, [2, 3, 4])[0] == 1`	J	check: program:2:34: E0302: expected `Cut<_>`, found `Int`
+prefix.prefix_fold: `prefix_fold(*, [2, 3, 4])[2] == 6`	J	check: program:2:34: E0302: expected `Cut<_>`, found `Int`
+prefix.Prefix.at: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p[D(1)] == 3`	J	check: program:4:8: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
+prefix.Prefix.filling: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(); f.set(0, 0, 7); f.fold(0..=0, 0..=0) == 7`	J	check: program:4:9: E0303: `Prefix` takes 2 type arguments, found 3
+prefix.Prefix.filling: `var f = Prefix<Int>.filling(2); f.set(0, 9); f.fold(0..1) == 9`	J	check: program:2:29: E0302: expected `FillOrder`, found `Int`
+prefix.Prefix.prefix: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.prefix(0) == 0`	J	check: program:4:17: E0302: expected `Cut<D>`, found `Int`
+prefix.Prefix.prefix: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.prefix(2) == 3`	J	check: program:4:17: E0302: expected `Cut<D>`, found `Int`
+prefix.Prefix.prefix: `domain R = 0..2; domain C = 0..3; let p = Prefix<R, C, Int>([R, C] (r, c) => 1 + 3 * Int(r) + Int(c)); p.prefix(0, 3) == 0`	J	check: program:5:17: E0302: expected `Cut<R>`, found `Int`
+prefix.Prefix.prefix: `domain R = 0..2; domain C = 0..3; let p = Prefix<R, C, Int>([R, C] (r, c) => 1 + 3 * Int(r) + Int(c)); p.prefix(1, 2) == 3`	J	check: program:5:17: E0302: expected `Cut<R>`, found `Int`
+prefix.Prefix.suffix: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.suffix(1) == 5`	J	check: program:4:17: E0302: expected `Cut<D>`, found `Int`
+prefix.scan: `[3, 1, 4].scan(+, from: 10).prefix(0) == 10`	J	check: program:2:43: E0302: expected `Cut<_>`, found `Int`
+prefix.scan: `[3, 1, 4].scan(+).fold(1..=2) == 5`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+prefix.scan: `[3, 1, 4].scan(+).prefix(2) == 4`	J	check: program:2:33: E0302: expected `Cut<_>`, found `Int`
+rand.Rng.perm: `domain V = 0..4; var r = Rng(4); let p = r.perm<V>(); p.distinct().len == 4`	C	check: program:5:8: E0606: `V` does not implement `Hash`
+range.RingRange.each: `[1, 2, 3].ring.span(2, 2).each().collect() == [2, 0]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+range.RingRange.end: `[1, 2, 3].ring.span(2, 2).end == 0`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+range.RingRange.is_empty: `not [1, 2, 3].ring.span(2, 2).is_empty`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+range.RingRange.keys: `[1, 2, 3].ring.span(2, 2).keys.collect() == [2, 0]`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+range.RingRange.len: `[1, 2, 3].ring.span(2, 2).len == 2`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+range.RingRange.start: `[1, 2, 3].ring.span(2, 2).start == 2`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+range.RingRange<D>.contains: `[1, 2, 3].ring.span(2, 2).contains(0) == true`	B	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+read#module: `let (n, k): (Int, Int) = read()`	A	syntax: program:2:8: E0102: expected an expression, found `let`
+search.split_best: `split_best([0..0], range: g => g, best: (_, r) => (0, r.start)).collect() == []`	B	check: program:2:62: E0302: expected `Int`, found `Cut<Int>`
+segtree.DynamicOrderTree.count_in: `DynamicOrderTree([3, 1, 4]).count_in(0..3, 1, 3) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.DynamicOrderTree.count_lt: `DynamicOrderTree([3, 1, 4]).count_lt(1..3, 4) == 1`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.DynamicOrderTree.kth: `DynamicOrderTree([3, 1, 4]).kth(0..3, 1) == Some(3)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.DynamicOrderTree.kth: `DynamicOrderTree([3, 1, 4]).kth(0..3, 3) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.DynamicOrderTree.new: `DynamicOrderTree([3, 1, 4], values: [1, 3, 4, 9]).kth(0..3, 2) == Some(4)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.DynamicOrderTree.new: `DynamicOrderTree([3, 1, 4]).count_lt(0..3, 4) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.DynamicOrderTree<D, T>.show: `var t = DynamicOrderTree([3, 1, 4]); t.set(2, 9); "{t}" == "3 1 9"`	A	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
+segtree.MergeSortTree.count_ge: `MergeSortTree([3, 1, 4, 1, 5]).count_ge(0..5, 4) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.count_gt: `MergeSortTree([3, 1, 4, 1, 5]).count_gt(0..5, 3) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.count_in: `MergeSortTree([3, 1, 4, 1, 5]).count_in(0..5, 4, 3) == 0`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.count_in: `MergeSortTree([3, 1, 4, 1, 5]).count_in(1..4, 1, 4) == 3`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.count_le: `MergeSortTree([3, 1, 4, 1, 5]).count_le(0..5, 3) == 3`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.count_lt: `MergeSortTree([3, 1, 4, 1, 5]).count_lt(0..5, 3) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.first_ge: `MergeSortTree([3, 1, 4, 1, 5]).first_ge(0..3, 2) == Some(3)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.first_ge: `MergeSortTree([3, 1, 4, 1, 5]).first_ge(0..3, 5) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.last_le: `MergeSortTree([3, 1, 4, 1, 5]).last_le(2..5, 0) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.last_le: `MergeSortTree([3, 1, 4, 1, 5]).last_le(2..5, 3) == Some(1)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeSortTree.new: `MergeSortTree([3, 1, 4, 1, 5]).count_lt(0..5, 3) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.MergeTrees.get: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.get(t, D(3)) == 5 and p.get(t, D(4)) == 0`	A	check: std.segtree:1854:52: E0606: `Z` does not implement `Zero`
+segtree.MergeTrees.merge: `domain D = 0..4; var p = MergeTrees<D, Int>(); var a = MergeTree<D>(); var b = MergeTree<D>(); p.set(mut a, D(1), 2); p.set(mut b, D(2), 3); let m = p.merge(a, b, (va, vb, pa, pb) => va * (pb + vb) + vb * pa); p.get(m, D(1)) == 0 and p.get(m, D(2)) == 6`	A	check: std.segtree:1854:52: E0606: `Z` does not implement `Zero`
+segtree.MergeTrees.reserve: `domain D = 0..8; var p = MergeTrees<D, Int>(); p.reserve(sets: 2); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.get(t, D(3)) == 5`	A	check: std.segtree:1854:52: E0606: `Z` does not implement `Zero`
+segtree.MergeTrees.scale: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.scale(t, 3); p.get(t, D(3)) == 15`	A	check: std.segtree:1854:52: E0606: `Z` does not implement `Zero`
+segtree.MergeTrees.sum: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.set(mut t, D(6), 2); p.sum(t, D(0)..D(4)) == 5 and p.sum(t, D(4)..D(4)) == 0`	A	check: std.segtree:1847:21: E0606: `Z` does not implement `One`
+segtree.SegTree.all: `SegTree(max, [3, 9, 4]).all == 9`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.apply_all: `var s = SegTree(+, [1, 2, 3], act: add); s.apply_all(1); s.all == 9`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.apply: `var s = SegTree(+, [1, 2, 3], act: add); s.apply(0..2, 10); s.all == 26`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.apply: `var s = SegTree(+, [1, 2, 3], act: affine); s.apply(0..2, (2, 1)); s.all == 11`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.apply: `var s = SegTree(max, [1, 2, 3], act: add); s.apply(0..1, 5); s.all == 6`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.at: `var s = SegTree(+, [1, 2, 3]); s.at(0) += 5; s.all == 11`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.clear: `var s = SegTree(+, [1, 2, 3]); s.clear(); s.all == 0`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.clear: `var s = SegTree(+, [1, 2, 3]); s.clear(fill: 2); s.all == 6`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.fold: `var s = SegTree(+, [1, 2, 3], act: add); s.apply(1..3, 1); s.fold(1..3) == 7`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.get: `SegTree(+, [4, 5, 6]).get(1) == 5`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.get: `var s = SegTree(act: assign, a: [1, 2, 3]); s.apply(0..2, Some(9)); s.get(1) == 9`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.left_while: `SegTree(+, [1, 2, 3, 4]).left_while((0..4).r, s => s <= 3) == (0..4).r`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.left_while: `SegTree(+, [1, 2, 3, 4]).left_while((0..4).r, s => s <= 7) == (0..2).r`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.monoid: `SegTree(+, [1]).monoid.id == 0`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.new: `SegTree(+, [1, 2, 3]).all == 6`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.new: `SegTree<0..4, Int>(+).all == 0`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.new: `SegTree<0..4, Int>(max, fill: 5).fold(1..3) == 5`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.new: `var s = SegTree<Int, Int>(+, over: 0..1_000_000_000); s.set(999_999_999, 4); s.all == 4`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.right_while: `SegTree(+, [1, 2, 3, 4]).right_while((0..0).r, s => s <= 100) == (0..4).r`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.right_while: `SegTree(+, [1, 2, 3, 4]).right_while((0..0).r, s => s <= 3) == (0..2).r`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.right_while: `SegTree(+, [1, 2, 3, 4]).right_while((0..1).r, s => s <= 5) == (0..3).r`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.set: `var s = SegTree(+, [1, 2, 3]); s.set(0, 10); s.all == 15`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.try_fold: `SegTree(+, [1, 2]).try_fold(0..2) == Some(3)`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.try_fold: `SegTree(+, [1, 2]).try_fold(1..1) == None`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.update: `var s = SegTree(+, [1, 2, 3]); s.update(2, x => x * 10); s.all == 33`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.walk: `SegTree(+, [1, 2, 3, 4]).walk(0..3).collect() == [3, 3]`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree.walk: `SegTree(+, [1, 2, 3, 4]).walk(1..4).collect() == [2, 7]`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree<D, T: Show, F>.show: `var s = SegTree(+, [4, 5, 6]); s.set(1, 9); "{s}" == "4 9 6"`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree<D, T: Show, F>.show: `var s = SegTree<Int, Int>(+, over: 0..1_000_000); s.set(7, 4); "{s}" == "1000000 positions, all 4"`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+segtree.SegTree2D<R, C, T>.show: `var g = SegTree2D<0..2, 0..2, Int>(+, fill: 1); g.set(1, 0, 7); "{g}" == "1 1 / 7 1"`	A	check: std.segtree:1962:32: E0302: expected `R`, found `?R`
+segtree.WaveletMatrix.count_in: `WaveletMatrix([3, 1, 4, 1, 5]).count_in(0..5, 1, 3) == 3`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.count_lt: `WaveletMatrix([3, 1, 4, 1, 5]).count_lt(0..5, 4) == 3`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.kth: `WaveletMatrix([3, 1, 4, 1, 5]).kth(0..5, 0) == Some(1)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.kth: `WaveletMatrix([3, 1, 4, 1, 5]).kth(0..5, 2) == Some(3)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.kth: `WaveletMatrix([3, 1, 4, 1, 5]).kth(0..5, 5) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.new: `WaveletMatrix([3, 1, 4, 1, 5]).kth(0..5, 2) == Some(3)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.next_val: `WaveletMatrix([3, 1, 4, 1, 5]).next_val(0..5, 3) == Some(4)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.next_val: `WaveletMatrix([3, 1, 4, 1, 5]).next_val(0..5, 5) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.prev_val: `WaveletMatrix([3, 1, 4, 1, 5]).prev_val(0..5, 1) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.prev_val: `WaveletMatrix([3, 1, 4, 1, 5]).prev_val(0..5, 3) == Some(1)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.quantile_sum: `WaveletMatrix([3, 1, 4, 1, 5]).quantile_sum(0..5, 3) == 5`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.quantile_sum: `WaveletMatrix([3, 1, 4, 1, 5]).quantile_sum(1..3, 0) == 0`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix.rank: `WaveletMatrix([3, 1, 4, 1, 5]).rank(0..5, 1) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+segtree.WaveletMatrix<D>.show: `"{WaveletMatrix([3, 1, 4])}" == "3 1 4"`	A	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
+segtree#module: `SegTree(+, [1, 2, 3]).all == 6`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+seq.bsearch: `[1, 3, 5].bsearch(x => x > 2).r == 1`	C	check: std.seq:2871:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
+seq.cartesian_tree: `[3, 1, 2].cartesian_tree().root == Some(1)`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.chain: `chain([1], [2, 3]).collect() == [1, 2, 3]`	C	check: std.seq:2657:14: E0201: unknown name `fields`
+seq.chain: `chain([1], [2], [3, 4]).collect() == [1, 2, 3, 4]`	C	check: std.seq:2657:14: E0201: unknown name `fields`
+seq.compress: `let (domain C, xs) = compress([30, 10, 30]); xs.len == 2 and xs.index_of(30) == C.last!`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.first_ge: `let (domain C, xs) = compress([10, 30]); xs.first_ge(20) == Some(C.last!)`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.first_gt: `let (domain C, xs) = compress([10, 30]); xs.first_gt(30) == None`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.get: `let (domain C, xs) = compress([30, 10]); xs.get(C.first!) == 10`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.index_of: `let (domain C, xs) = compress([30, 10]); xs.index_of(30) == C.last!`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.items: `let (domain C, xs) = compress([30, 10, 30]); [v for (_, v) in xs.items] == [10, 30]`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.last_le: `let (domain C, xs) = compress([10, 30]); xs.last_le(20) == Some(C.first!)`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.last_lt: `let (domain C, xs) = compress([10, 30]); xs.last_lt(10) == None`	C	check: slice: a top-level domain that is not declared
+seq.Compressed.slice: `let (domain C, xs) = compress([3, 1, 2]); xs.slice(C.all) == [1, 2, 3]`	C	check: slice: a top-level domain that is not declared
+seq.count_in: `[1, 3, 3, 5, 8].count_in(3..6) == 3`	C	check: std.seq:2897:65: E0302: expected `K`, found `Cut<K>`
+seq.count_in: `[1, 3, 3, 5, 8].count_in(4..5) == 0`	C	check: std.seq:2897:65: E0302: expected `K`, found `Cut<K>`
+seq.covering: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); piece.covering(3..10).len == 2`	C	check: std.seq:1015:36: E0302: expected `Cut<D>`, found `2.hidden`
+seq.cycle: `[1, 2, 0].cycle(from: 0).collect() == [0, 1, 2]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.inverse: `[2, 0, 1].inverse() == [1, 2, 0]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.kway_merge: `kway_merge([[1, 4], [2], [3]]) == [1, 2, 3, 4]`	C	check: std.seq:2975:23: E0606: `T` does not implement `Ord`
+seq.lis: `[3, 1, 2, 2, 5].lis() == [1, 2, 4]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.max_k: `[5, 1, 4, 2].max_k(2).sorted() == [4, 5]`	C	check: std.seq:2787:13: E0606: `K` does not implement `Ord`
+seq.maximal: `[1, 1, 2].maximal(state: Counter<Int, Int>(), ok: c => c.len <= 1).map(w => w.len) == [1, 2, 1]`	C	check: program:2:94: E0302: expected `Mapped<Array<_, Range<_>>, Range<_>, Int>`, found `List<Int>`
+seq.merge_sorted: `merge_sorted([1, 3], [2, 3]) == [1, 2, 3, 3]`	C	check: program:2:40: E0302: expected `Gen<Int>`, found `List<Int>`
+seq.min_k: `[5, 1, 4, 2].min_k(2).sorted() == [1, 2]`	C	check: std.seq:2787:13: E0606: `K` does not implement `Ord`
+seq.MonoStack.clear: `var s = MonoStack<Int, Int>(); s.push(0, 1); s.clear(); s.is_empty`	C	check: std.seq:3528:32: E0606: `T` does not implement `Ord`
+seq.MonoStack.items: `var s = MonoStack<Int, Int>(); s.push(0, 5); s.push(1, 3); s.push(2, 4); s.items.collect() == [(0, 5), (2, 4)]`	C	check: std.seq:3528:32: E0606: `T` does not implement `Ord`
+seq.MonoStack.len: `var s = MonoStack<Int, Int>(); s.push(0, 5); s.len == 1`	C	check: std.seq:3528:32: E0606: `T` does not implement `Ord`
+seq.MonoStack.mark: `var s = MonoStack<Int, Int>(); let m = s.mark(); s.push(0, 1); s.undo_to(m); s.is_empty`	C	check: std.seq:3528:32: E0606: `T` does not implement `Ord`
+seq.MonoStack.push: `var s = MonoStack<Int, Int>(); s.push(0, 5); s.push(1, 3) == Some(0)`	C	check: std.seq:3528:32: E0606: `T` does not implement `Ord`
+seq.MonoStack.top: `var s = MonoStack<Int, Int>(); s.push(3, 8); s.top == Some((index: 3, val: 8))`	C	check: std.seq:3528:32: E0606: `T` does not implement `Ord`
+seq.MonoStack.undo_to: `var s = MonoStack<Int, Int>(); s.push(0, 5); let m = s.mark(); s.push(1, 9); s.undo_to(m); s.len == 1`	C	check: std.seq:3528:32: E0606: `T` does not implement `Ord`
+seq.next_same: `[1, 2, 1].next_same() == [Some(2), None, None]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.next_smaller: `[2, 1, 3].next_smaller() == [Some(1), None, None]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.perm_cycles: `perm_cycles([1, 0, 2]) == [[0, 1], [2]]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.perm_order: `perm_order([1, 0, 3, 4, 2]) == 6`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.perm_pow: `perm_pow([1, 2, 0], 2) == [2, 0, 1]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.perm_rank: `perm_rank([1, 0, 2]) == 2`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.perm_sign: `perm_sign([1, 0, 2]) == -1`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.pieces: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); [piece[p].len for p in P] == [3, 4, 3]`	C	check: std.seq:1015:36: E0302: expected `Cut<D>`, found `2.hidden`
+seq.prev_same: `[1, 2, 1].prev_same() == [None, None, Some(0)]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.prev_smaller: `[2, 1, 3].prev_smaller() == [None, None, Some(1)]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.radix_sort: `var a = [3, -1, 2]; a.radix_sort(); a == [-1, 2, 3]`	C	check: std.seq:3003:19: E0606: `T` does not implement `Clone`
+seq.record_highs: `[3, 1, 4, 4, 5].record_highs().collect() == [0, 2, 4]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.rekey: `[4, 5].rekey(10..12)[11] == 5`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.Rev<[D]T>.scan: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(*).at(D(1).l) == 12`	C	link: E9999: Raw IR: top level: scan's param 0 given a Struct(StructId(ItemNo(349)), [Lent(Struct(StructId(ItemNo(251)), [Dom(program.D#0), Int], []))], [])
+seq.Rev<[D]T>.scan: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(+).all == 9`	C	link: E9999: Raw IR: top level: scan's param 0 given a Struct(StructId(ItemNo(349)), [Lent(Struct(StructId(ItemNo(251)), [Dom(program.D#0), Int], []))], [])
+seq.Rev<[D]T>.scan: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(+).suffix(D(1).l) == 5`	C	link: E9999: Raw IR: top level: scan's param 0 given a Struct(StructId(ItemNo(349)), [Lent(Struct(StructId(ItemNo(251)), [Dom(program.D#0), Int], []))], [])
+seq.Rev<[D]T>.scan: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(max).suffix(D(2).l) == 4`	C	link: E9999: Raw IR: top level: scan's param 0 given a Struct(StructId(ItemNo(349)), [Lent(Struct(StructId(ItemNo(251)), [Dom(program.D#0), Int], []))], [])
+seq.ring: `[1, 2, 3].ring.next(2) == 0`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.Ring.from: `[1, 2, 3].ring.from(1).collect() == [1, 2, 0]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.Ring.maximal: `[1, 1, 2].ring.maximal(state: Counter<Int, Int>(), ok: c => c.len <= 2).map(w => w.len) == [3, 3, 3]`	C	check: program:2:99: E0302: expected `Mapped<Array<_, RingSlice<_, Int>>, RingSlice<_, Int>, Int>`, found `List<Int>`
+seq.Ring.minimal: `[2, 0, 1].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(2), Some(3), Some(3)]`	C	check: program:2:140: E0302: expected `Mapped<Array<_, ?RingSlice<_, Int>>, ?RingSlice<_, Int>, ?Int>`, found `List<?Int>`
+seq.Ring.next: `[1, 2, 3].ring.next(2) == 0`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.Ring.prev: `[1, 2, 3].ring.prev(0) == 2`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.Ring.span: `[1, 2, 3].ring.span(2, 2).end == 0`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.Ring.step: `[1, 2, 3].ring.step(0, -1) == 2`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.RingSlice.keys: `[1, 2, 3].ring.windows(2).first!.keys.collect() == [0, 1]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.RingSlice<D, T>.iter: `[1, 2, 3].ring.windows(2).last!.each().collect() == [2, 0]`	C	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.runs: `[r.len for r in [1, 2, 4, 5, 6].runs(link: (x, y) => y == x + 1)] == [2, 3]`	C	check: program:2:8: E0203: `()` has no `iter`
+seq.Seq.each: `Heap([3, 1, 2]).each().collect() == [1, 2, 3]`	C	check: program:2:13: E0302: expected `(_) -> _`, found `List<Int>`
+seq.Seq.max: `[(2, 'a'), (2, 'b')].max(by: .0, ties: Ties.Last) == Some((2, 'b'))`	C	check: program:2:37: E0203: `Tuple2<Int, Char>` has no member `0`
+seq.Seq.max: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`	C	check: program:2:37: E0203: `Tuple2<Int, Char>` has no member `0`
+seq.Seq.min: `[(1, 'a'), (1, 'b')].min(by: .0, ties: Ties.Last) == Some((1, 'b'))`	C	check: program:2:37: E0203: `Tuple2<Int, Char>` has no member `0`
+seq.Seq.min: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`	C	check: program:2:37: E0203: `Tuple2<Int, Char>` has no member `0`
+seq.Seq.minmax: `[(2, 'a'), (1, 'b'), (2, 'c')].minmax(by: .0) == Some(((1, 'b'), (2, 'a')))`	C	check: program:2:50: E0203: `Tuple2<Int, Char>` has no member `0`
+seq.sort: `var a = [2, 1]; a.sort(cmp: (x, y) => x <= y); a == [1, 2]` (traps R0001)	C	exit 0
+seq.spans: `[2, 1, 1].spans() == [0..1, 0..3, 2..3]`	C	check: std.seq:4503:16: E0606: `K` does not implement `Ord`
+seq.stable_partition_in_place: `var a = [1, 2, 3, 4]; a.stable_partition_in_place(x => x % 2 == 0); a == [2, 4, 1, 3]`	C	link: slice: `stable_partition_in_place` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+seq.subsequences: `[1, 2].subsequences().map(s => s.items).collect() == [[], [1], [1, 2], [2]]`	C	own: program:2:39: E0603: this returns a value that borrows `s`: `s` is gone when the fn returns
+seq.swap_at: `var a = [1, 2]; a.swap_at(0, 1); a == [2, 1]`	C	check: program:3:1: E0403: a `mut self` method needs a place
+seq.swap: `(u: 1, v: 2).swap == (u: 2, v: 1)`	C	check: program:2:8: E0203: `(u: Int, v: Int)` has no member `swap`
+seq.with_domain: `let (domain I, xs) = [7, 8].with_domain(); xs[I.first!] == 7`	C	check: slice: a top-level domain that is not declared
+sparse.DisjointSparseTable.fold: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).fold(1..3) == 5`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.DisjointSparseTable.fold: `DisjointSparseTable((a, b) => a, [7, 8, 9]).fold(1..3) == 8`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.DisjointSparseTable.get: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).get(0) == 3`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.DisjointSparseTable.new: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).fold(0..3) == 8`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.DisjointSparseTable.try_fold: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).try_fold(0..2) == Some(4)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.DisjointSparseTable.try_fold: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).try_fold(2..2) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.LinearRmq.argbest: `LinearRmq([3, 1, 1, 4]).argbest(0..4) == 1`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.LinearRmq.argbest: `LinearRmq([3, 1, 4], before: (x, y) => x > y).argbest(0..3) == 2`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.LinearRmq.best: `LinearRmq([3, 1, 4], before: (x, y) => x > y).best(0..3) == 4`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.LinearRmq.new: `LinearRmq([3, 1, 4]).best(0..3) == 1`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.LinearRmq.try_best: `LinearRmq([3, 1]).try_best(0..2) == Some(1)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.LinearRmq.try_best: `LinearRmq([3, 1]).try_best(1..1) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.SparseTable.fold: `SparseTable(max, [3, 1, 4]).fold(0..2) == 3`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.SparseTable.fold: `SparseTable(min, [3, 1, 4]).fold(1..2) == 1`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.SparseTable.get: `SparseTable(min, [3, 1, 4]).get(2) == 4`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.SparseTable.new: `SparseTable(min, [3, 1, 4]).fold(0..3) == 1`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.SparseTable.try_fold: `SparseTable(min, [3, 1, 4]).try_fold(1..1) == None`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.SparseTable.try_fold: `SparseTable(min, [3, 1, 4]).try_fold(1..3) == Some(1)`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+sparse.SparseTable2D.fold: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).fold(1..2, 0..2) == 2`	A	check: program:2:28: slice: type Value
+sparse.SparseTable2D.get: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).get(1, 0) == 2`	A	check: program:2:28: slice: type Value
+sparse.SparseTable2D.new: `SparseTable2D(max, [2, 2] (r, c) => r * 2 + c).fold(0..2, 0..2) == 3`	A	check: program:2:28: slice: type Value
+sparse.SparseTable2D.try_fold: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).try_fold(0..2, 1..1) == None`	A	check: program:2:28: slice: type Value
+sparse.SparseTable2D.try_fold: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).try_fold(0..2, 1..2) == Some(1)`	A	check: program:2:28: slice: type Value
+sparse.SparseTable2D<R: Domain, C: Domain, T: Show>.show: `"{SparseTable2D(min, [2, 2] (r, c) => r * 2 + c)}" == "0 1\n2 3"`	A	check: program:2:30: slice: type Value
+sparse#module: `SparseTable(min, [3, 1, 4]).fold(0..3) == 1`	A	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.AhoCorasick.counts: `AhoCorasick<Char>(["a", "ab", "b"]).counts("abb") == [1, 1, 2]`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.exit_link: `let ac = AhoCorasick<Char>(["a", "ab", "b"]); ac.exit_link(2) == Some(3) and ac.exit_link(1) == None`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.fail_order: `AhoCorasick<Char>(["a", "ab", "b"]).fail_order() == [0, 1, 3, 2]`	J	check: std.strings:3207:44: E0606: `List<0..=2000000000>` does not implement `Seq`
+strings.AhoCorasick.find_all: `AhoCorasick<Char>(["a", "ab", "b"]).find_all("ab").collect() == [(0, 0), (0, 1), (1, 2)]`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.hit: `let ac = AhoCorasick<Char>(["ab", "b"]); ac.hit(2) and not ac.hit(1)`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.len: `AhoCorasick<Char>(["a", "ab", "b"]).len == 4`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.link: `let ac = AhoCorasick<Char>(["a", "ab", "b"]); ac.link(2) == 3 and ac.link(0) == 0`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.new: `AhoCorasick<Char>(["a", "ab", "b"]).len == 4`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.pattern_state: `AhoCorasick<Char>(["a", "ab", "b"]).pattern_state(1) == 2`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.root: `AhoCorasick<Char>(["a"]).root == 0`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.step: `let ac = AhoCorasick<Char>(["a", "ab", "b"]); ac.step(2, 'b') == 3 and ac.step(1, 'a') == 1`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick.words_at: `AhoCorasick<Char>(["a", "ab", "b"]).words_at(2) == [1, 2]`	J	link: E9999: no impl provides `count` for this type
+strings.AhoCorasick<A>.show: `"{AhoCorasick<Char>(["a", "ab", "b"])}" == "3 patterns, 4 states"`	J	link: E9999: no impl provides `count` for this type
+strings.DynamicAhoCorasick.add: `var d = DynamicAhoCorasick<Char>(); d.add("ab"); d.len == 1`	J	check: std.strings:3207:44: E0606: `List<0..=2000000000>` does not implement `Seq`
+strings.DynamicAhoCorasick.count_matches: `var d = DynamicAhoCorasick<Char>(); d.add("ab"); d.add("b"); d.count_matches("abb") == 3`	J	check: std.strings:3207:44: E0606: `List<0..=2000000000>` does not implement `Seq`
+strings.DynamicAhoCorasick.is_empty: `var d = DynamicAhoCorasick<Char>(); d.add("a"); d.remove("a"); d.is_empty`	J	check: std.strings:3207:44: E0606: `List<0..=2000000000>` does not implement `Seq`
+strings.DynamicAhoCorasick.len: `var d = DynamicAhoCorasick<Char>(); d.add("a"); d.add("a"); d.len == 2`	J	check: std.strings:3207:44: E0606: `List<0..=2000000000>` does not implement `Seq`
+strings.DynamicAhoCorasick.new: `DynamicAhoCorasick<Char>().is_empty`	J	link: E9999: no impl provides `count` for this type
+strings.DynamicAhoCorasick.remove: `var d = DynamicAhoCorasick<Char>(); d.add("ab"); d.remove("ab"); d.count_matches("ab") == 0`	J	check: std.strings:3207:44: E0606: `List<0..=2000000000>` does not implement `Seq`
+strings.DynamicHash.is_empty: `DynamicHash("").is_empty == true`	J	check: program:2:8: E0806: nothing here says what `D` is in this call of `new`
+strings.DynamicHash.len: `DynamicHash("abc").len == 3`	J	check: program:2:8: E0806: nothing here says what `D` is in this call of `new`
+strings.DynamicHash<D>.show: `"{DynamicHash("abc")}" == "3 elements"`	J	check: program:2:10: E0806: nothing here says what `D` is in this call of `new`
+strings.Hash2D.new: `domain R = 0..2; domain C = 0..4; let h = Hash2D<R, C>((r, c) => c.ord % 2); h.rect(R(0)..=R(1), C(0)..=C(1)) == h.rect(R(0)..=R(1), C(2)..=C(3))`	J	check: std.strings:1714:36: E0302: expected `List<Int>`, found `List<0..=1000000009>`
+strings.Hash2D.rect: `domain R = 0..2; domain C = 0..4; let h = Hash2D<R, C>((r, c) => r.ord); h.rect(R(0)..=R(0), C(0)..=C(1)) != h.rect(R(1)..=R(1), C(0)..=C(1))`	J	check: std.strings:1714:36: E0302: expected `List<Int>`, found `List<0..=1000000009>`
+strings.Hash2D<R, C>.show: `domain R = 0..2; domain C = 0..4; "{Hash2D<R, C>((r, c) => c.ord)}" == "2x4 grid"`	J	check: std.strings:1714:36: E0302: expected `List<Int>`, found `List<0..=1000000009>`
+strings.Hash61.show: `let h = RollingHash61("abab"); "{h.get(0..2)}" == "{h.get(2..4)}"`	J	check: std.strings:1833:12: E0606: `R` does not implement `Sized`
+strings.KmpAutomaton.find_all: `KmpAutomaton<Char>("aba").find_all("ababa").collect() == [0, 2]`	J	link: E9999: no impl provides `count` for this type
+strings.KmpAutomaton.len: `KmpAutomaton<Char>("ab").len == 3`	J	link: E9999: no impl provides `count` for this type
+strings.KmpAutomaton.link: `let k = KmpAutomaton<Char>("aba"); k.link(3) == 1 and k.link(2) == 0`	J	link: E9999: no impl provides `count` for this type
+strings.KmpAutomaton.new: `KmpAutomaton<Char>("aba").len == 4`	J	link: E9999: no impl provides `count` for this type
+strings.KmpAutomaton.step: `let k = KmpAutomaton<Char>("aba"); k.step(3, 'b') == 2 and k.step(0, 'b') == 0`	J	link: E9999: no impl provides `count` for this type
+strings.KmpAutomaton<A>.show: `"{KmpAutomaton<Char>("aba")}" == "4 states"`	J	link: E9999: no impl provides `count` for this type
+strings.lyndon_runs: `lyndon_runs("aabaab") == [(0, 2, 1), (0, 6, 3), (3, 5, 1)]`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.lyndon_runs: `lyndon_runs("abc") == []`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.Palindromes.longest_at: `manacher("abacaba").longest_at(3) == 7`	J	check: std.strings:833:17: E0606: `K` does not implement `Index`
+strings.Palindromes.longest_at: `manacher("xaba"[1..]).longest_at(2) == 3`	J	check: std.strings:833:17: E0606: `K` does not implement `Index`
+strings.PalindromicTree.at: `var t = PalindromicTree<Char>(); t.push('a'); t.push('b'); t.at(0) == 'a' and t.at(1) == 'b'`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.contains: `let t = PalindromicTree<Char>.of("aba"); t.contains("aba") and not t.contains("ab")`	J	link: E9999: no impl provides `ord` for this type
+strings.PalindromicTree.diff: `PalindromicTree<Char>.of("aba").diff(4) == 2`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.distinct: `PalindromicTree<Char>.of("aba").distinct == 3`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.last_state: `PalindromicTree<Char>.of("aba").last_state == 4`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.len: `PalindromicTree<Char>.of("aba").len == 5`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.link: `let t = PalindromicTree<Char>.of("aba"); t.link(4) == 2 and t.link(2) == 1 and t.link(1) == 0`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.min_palindrome_partition: `PalindromicTree<Char>.of("aab").min_palindrome_partition() == [0, 1, 1, 2]`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.new: `PalindromicTree<Char>().len == 2`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.occ_counts: `PalindromicTree<Char>.of("aba").occ_counts() == [0, 0, 2, 1, 1]`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.of: `PalindromicTree<Char>.of("aba").distinct == 3`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.pal_len: `let t = PalindromicTree<Char>.of("aba"); t.pal_len(4) == 3 and t.pal_len(0) == -1`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.pop: `var t = PalindromicTree<Char>.of("ab"); t.pop(); t.distinct == 1 and t.last_state == 2`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.push_front: `var t = PalindromicTree<Char>.of("ba"); t.push_front('a') == 4`	J	link: E9999: no impl provides `ord` for this type
+strings.PalindromicTree.push: `var t = PalindromicTree<Char>(); t.push('a'); t.push('a') == 3`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.series_link: `PalindromicTree<Char>.of("aaaa").series_link(5) == 1`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.series_link: `PalindromicTree<Char>.of("aba").series_link(4) == 2`	J	link: E9999: no impl provides `count` for this type
+strings.PalindromicTree.step: `let t = PalindromicTree<Char>.of("aba"); t.step(3, 'a') == Some(4) and t.step(1, 'a') == None`	J	link: E9999: no impl provides `ord` for this type
+strings.PalindromicTree<A: Show>.show: `"{PalindromicTree<Char>.of("aba")}" == "a b a: 3 palindromes"`	J	link: E9999: no impl provides `count` for this type
+strings.period: `period("aaaa") == 1`	J	check: std.strings:478:81: slice: an operator on `?Int` (its operator trait)
+strings.period: `period("abc") == 3`	J	check: std.strings:478:81: slice: an operator on `?Int` (its operator trait)
+strings.period: `period("abcabca") == 3`	J	check: std.strings:478:81: slice: an operator on `?Int` (its operator trait)
+strings.prefix_function: `prefix_function("aabaaab") == [0, 1, 0, 1, 2, 2, 3]`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.prefix_matches: `"abab".prefix_matches("ab") == [1, 2, 1, 2]`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.replace: `"aaa".replace("aa", "b") == "ba"`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.replace: `"aaaa".replace("aa", "b") == "bb"`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.replace: `"banana".replace("an", "") == "ba"`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.RollingHash.combine: `let h = RollingHash("abc"); h.combine(h.get(0..1), h.get(1..3), 2) == h.all`	J	check: std.strings:1602:12: E0606: `R` does not implement `Sized`
+strings.RollingHash.concat: `let h = RollingHash("abcd"); h.concat([(h.get(0..2), 2), (h.get(2..4), 2)]) == h.all`	J	check: std.strings:1602:12: E0606: `R` does not implement `Sized`
+strings.RollingHash.get: `let h = RollingHash("abab"); h.get(0..2) == h.get(2..=3)`	J	check: std.strings:1602:12: E0606: `R` does not implement `Sized`
+strings.RollingHash.new: `let h = RollingHash("abab"); h.get(0..2) == h.get(2..4)`	J	check: std.strings:1602:12: E0606: `R` does not implement `Sized`
+strings.RollingHash61.combine: `let h = RollingHash61("abc"); h.combine(h.get(0..1), h.get(1..3), 2) == h.all`	J	check: std.strings:1833:12: E0606: `R` does not implement `Sized`
+strings.RollingHash61.get: `let h = RollingHash61("abab"); h.get(0..2) == h.get(2..=3)`	J	check: std.strings:1833:12: E0606: `R` does not implement `Sized`
+strings.RollingHash61.new: `let h = RollingHash61("abab"); h.get(0..2) == h.get(2..4)`	J	check: std.strings:1833:12: E0606: `R` does not implement `Sized`
+strings.RollingHash61.push: `var h = RollingHash61("ab"); h.push('a'); h.push('b'); h.get(0..2) == h.get(2..4)`	J	check: std.strings:1833:12: E0606: `R` does not implement `Sized`
+strings.rsearch: `"ab".rsearch("") == Some(1)`	J	check: std.strings:102:14: E0606: `Str` does not implement `Indexed`
+strings.rsearch: `"banana".rsearch('a') == Some(5)`	J	check: std.strings:102:14: E0606: `Str` does not implement `Indexed`
+strings.rsearch: `"banana".rsearch("an") == Some(3)`	J	check: std.strings:102:14: E0606: `Str` does not implement `Indexed`
+strings.search: `"banana".search('n') == Some(2)`	J	check: std.strings:85:14: E0606: `Str` does not implement `Indexed`
+strings.search: `"banana".search("nan") == Some(2)`	J	check: std.strings:85:14: E0606: `Str` does not implement `Indexed`
+strings.search: `"banana".search("x") == None`	J	check: std.strings:85:14: E0606: `Str` does not implement `Indexed`
+strings.search: `"banana"[2..].search('a') == Some(3)`	J	check: std.strings:85:14: E0606: `Str` does not implement `Indexed`
+strings.suffix_array: `suffix_array([3, 1, 2]).sa == [1, 2, 0]`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.compare: `SuffixArray("banana").compare(1, 2, 1, 3) == -1`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.compare: `SuffixArray("banana").compare(1, 3, 3, 5) == 0`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.count: `SuffixArray("banana").count("an") == 2`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.distinct: `SuffixArray("banana").distinct() == 15`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.find_all: `SuffixArray("banana").find_all("ana").collect() == [3, 1]`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.is_empty: `SuffixArray("").is_empty == true`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.kth_distinct: `SuffixArray("banana").kth_distinct(1) == Some(3..5)`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.kth_distinct: `SuffixArray("banana").kth_distinct(15) == None`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.lcp_between: `SuffixArray("banana").lcp_between(1, 3) == 3`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.lcp_of_ranks: `SuffixArray("banana").lcp_of_ranks(1..3) == 3`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.lcp_of_ranks: `SuffixArray("banana").lcp_of_ranks(3..4) == 6`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.lcp_range: `SuffixArray("banana").lcp_range(1, 3) == 1..3`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.lcp: `SuffixArray("banana").lcp == [1, 3, 0, 0, 2]`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.len: `SuffixArray("banana").len == 6`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.new: `SuffixArray("banana").lcp == [1, 3, 0, 0, 2]`	J	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
+strings.SuffixArray.new: `SuffixArray("banana").sa == [5, 3, 1, 0, 4, 2]`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.rank_range: `SuffixArray("banana").rank_range("ana") == 1..3`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.rank_range: `SuffixArray("banana").rank_range("c") == 4..4`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.split: `SuffixArray("banana").split(0..3) == 1`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray.split: `SuffixArray("banana").split(0..6) == 3`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixArray<T>.iter: `SuffixArray.new("banana").each().collect() == [5, 3, 1, 0, 4, 2]`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings.SuffixAutomaton.add_word: `var m = SuffixAutomaton<Char>(); m.add_word("ab"); m.add_word("b"); m.distinct() == 3`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.contains: `let m = SuffixAutomaton<Char>.of("abb"); m.contains("ab") and not m.contains("ba")`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.distinct: `SuffixAutomaton<Char>.of("abb").distinct() == 5`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.endpos_tree: `SuffixAutomaton<Char>.of("abb").endpos_tree() == [[1, 4], [], [], [], [2, 3]]`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.find: `let m = SuffixAutomaton<Char>.of("abb"); m.find("bb") == Some(3) and m.find("ba") == None`	J	link: E9999: no impl provides `ord` for this type
+strings.SuffixAutomaton.first_pos: `let m = SuffixAutomaton<Char>.of("abb"); m.first_pos(4) == Some(1) and m.first_pos(0) == None`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.kth_substring: `SuffixAutomaton<Char>.of("abb").kth_substring(3) == Some(['b'])`	J	check: std.strings:2297:9: E0302: expected `List<Int>`, found `List<0..=2000000000>`
+strings.SuffixAutomaton.kth_substring: `SuffixAutomaton<Char>.of("abb").kth_substring(5, distinct: false) == Some(['b', 'b'])`	J	check: std.strings:2297:9: E0302: expected `List<Int>`, found `List<0..=2000000000>`
+strings.SuffixAutomaton.lcs: `SuffixAutomaton<Char>.of("abb").lcs("xbbx") == (2, 3)`	J	link: E9999: no impl provides `ord` for this type
+strings.SuffixAutomaton.len: `SuffixAutomaton<Char>.of("abb").len == 5`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.link: `let m = SuffixAutomaton<Char>.of("abb"); m.link(3) == Some(4) and m.link(0) == None`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.longest: `SuffixAutomaton<Char>.of("abb").longest(3) == 3`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.new: `SuffixAutomaton<Char>().len == 1`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.occ_counts: `SuffixAutomaton<Char>.of("abb").occ_counts() == [3, 1, 1, 1, 2]`	J	check: std.strings:2297:9: E0302: expected `List<Int>`, found `List<0..=2000000000>`
+strings.SuffixAutomaton.of: `SuffixAutomaton<Char>.of("abb").len == 5`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.push: `var m = SuffixAutomaton<Char>(); m.push('a'); m.push('b'); m.distinct() == 3`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.reset: `var m = SuffixAutomaton<Char>.of("ab"); m.reset(); m.push('c'); m.contains("c") and not m.contains("bc")`	J	link: E9999: no impl provides `ord` for this type
+strings.SuffixAutomaton.root: `SuffixAutomaton<Char>.of("ab").root == 0`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.shortest: `SuffixAutomaton<Char>.of("abb").shortest(3) == 2`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.states: `SuffixAutomaton<Char>.of("abb").states().collect() == [0, 1, 4, 2, 3]`	J	link: E9999: no impl provides `count` for this type
+strings.SuffixAutomaton.step: `let m = SuffixAutomaton<Char>.of("abb"); m.step(0, 'b') == Some(4) and m.step(1, 'a') == None`	J	link: E9999: no impl provides `ord` for this type
+strings.SuffixAutomaton.topo_order: `SuffixAutomaton<Char>.of("abb").topo_order() == [0, 1, 4, 2, 3]`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.add: `var t = Trie<Char>(); t.add("ab") == 2`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.clear: `var t = Trie<Char>(); t.add("ab"); t.clear(); t.is_empty and t.nodes == 1`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.contains: `var t = Trie<Char>(); t.add("ab"); t.contains("ab") and not t.contains("a")`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.count_less: `var t = Trie<Char>(); t.add("b"); t.add("ab"); t.add("a"); t.count_less("b") == 2`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.count_prefix: `var t = Trie<Char>(); t.add("ab"); t.add("ac"); t.count_prefix("a") == 2`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.count: `var t = Trie<Char>(); t.add("ab"); t.add("ab"); t.count("ab") == 2 and t.count("a") == 0`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.each: `var t = Trie<Char>(); t.add("b"); t.add("ab"); t.add("a"); t.each().collect() == [['a'], ['a', 'b'], ['b']]`	J	check: std.strings:2825:24: E0203: `Range<A>` has no member `try_at`
+strings.Trie.ends_at: `var t = Trie<Char>(); let v = t.add("ab"); t.ends_at(v) == 1`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.find: `var t = Trie<Char>(); t.add("ab"); t.find("a") == Some(1) and t.find("b") == None`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.is_empty: `var t = Trie<Char>(); t.add("a"); t.remove("a"); t.is_empty`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.kth: `var t = Trie<Char>(); t.add("b"); t.add("ab"); t.add("a"); t.kth(1) == Some(['a', 'b']) and t.kth(3) == None`	J	check: std.strings:2971:31: E0203: `Range<A>` has no member `try_at`
+strings.Trie.len: `var t = Trie<Char>(); t.add("ab"); t.add("ab"); t.add("a"); t.len == 3 and t.nodes == 3`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.new: `Trie<Char>().nodes == 1`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.nodes: `var t = Trie<Char>(); t.add("ab"); t.add("ac"); t.nodes == 4`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.pass_at: `var t = Trie<Char>(); t.add("ab"); t.add("ac"); t.pass_at(1) == 2`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.remove: `var t = Trie<Char>(); t.add("ab"); t.remove("ab") and not t.remove("ab")`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.root: `Trie<Char>().root == 0`	J	link: E9999: no impl provides `count` for this type
+strings.Trie.step: `var t = Trie<Char>(); t.add("ab"); t.step(0, 'a') == Some(1) and t.step(1, 'z') == None`	J	link: E9999: no impl provides `count` for this type
+strings.z_function: `z_function("aabxaab") == [7, 1, 0, 0, 3, 1, 0]`	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+strings#module: `"banana".search("nan") == Some(2)`	J	check: std.strings:85:14: E0606: `Str` does not implement `Indexed`
+tree.cartesian_tree: `cartesian_tree([3, 1, 2], by: (x, y) => x > y) == [None, Some(2), Some(0)]`	A	timed out after 10s
+tree.cartesian_tree: `cartesian_tree([3, 1, 2]) == [Some(1), None, Some(1)] and cartesian_tree([1, 1]) == [None, Some(0)]`	A	timed out after 10s
+tree.dfs_tree: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 0)]; let (tree, tree_edge) = Graph.undirected(es).dfs_tree(0); tree.parent(2) == Some(1) and tree.depth(2) == 2 and tree_edge == [true, true, false]`	A	check: std.graph: slice: type Mut
+tree.EulerTourTree.connected: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.connected(0, 2) and not et.connected(0, 3)`	A	timed out after 10s
+tree.EulerTourTree.cut: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.cut(1, 2); not et.connected(0, 2) and et.len(0) == 2`	A	timed out after 10s
+tree.EulerTourTree.fold_sub: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_sub(1, 2) == 3 and et.fold_sub(2, 1) == 3`	A	timed out after 10s
+tree.EulerTourTree.fold_tree: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_tree(0) == 6 and et.fold_tree(3) == 4`	A	timed out after 10s
+tree.EulerTourTree.get: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.get(3) == 4`	A	timed out after 10s
+tree.EulerTourTree.len: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.len(0) == 3 and et.len(3) == 1`	A	timed out after 10s
+tree.EulerTourTree.link: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.connected(0, 2) and et.len(2) == 3`	A	timed out after 10s
+tree.EulerTourTree.new: `domain V = 0..3; var et = EulerTourTree<V, Int>(+); et.get(1) == 0 and et.len(1) == 1`	A	timed out after 10s
+tree.EulerTourTree.set: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.set(0, 10); et.fold_tree(2) == 15`	A	timed out after 10s
+tree.EulerTourTree<V, T: Show>.show: `var t = EulerTourTree<0..3, Int>(+, a: [4, 5, 6]); t.link(0, 1); t.set(2, 9); "{t}" == "4 5 9"`	A	timed out after 10s
+tree.Events.enter: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: Visit<V, V> = Visit.Enter(1, Some(0)); ev.at[ev.enter(1)] == want and ev.enter(1) < ev.enter(3)`	A	timed out after 10s
+tree.Events.exit: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: Visit<V, V> = Visit.Exit(3, Some(1)); ev.at[ev.exit(3)] == want and ev.exit(3) < ev.exit(1)`	A	timed out after 10s
+tree.Events.path: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); ev.path(3, 2).range.count() == 5 and ev.path(3, 2).extra == Some(0) and ev.path(1, 4).extra == None`	A	timed out after 10s
+tree.Events.sub: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); let want: List<Visit<V, V>> = [Visit.Enter(1, Some(0)), Visit.Enter(3, Some(1)), Visit.Exit(3, Some(1)), Visit.Enter(4, Some(1)), Visit.Exit(4, Some(1)), Visit.Exit(1, Some(0))]; ev.sub(1).map(p => ev.at[p]).collect() == want`	A	timed out after 10s
+tree.JumpTree.jump: `domain V = 0..4; var j = JumpTree<V>(); j.add(1, 0); j.add(2, 1); j.add(3, 1); j.jump(2, 3, 1) == Some(1) and j.jump(2, 3, 2) == Some(3) and j.jump(2, 3, 3) == None`	A	check: program:7:8: E0304: `Array<V, V>` cannot be called
+tree.kruskal_tree: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); N.count == 5 and kt.bottleneck(0, 2) == Some(5)`	A	timed out after 10s
+tree.KruskalTree.bottleneck: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.bottleneck(0, 2) == Some(5) and kt.bottleneck(1, 2) == Some(3) and kt.bottleneck(0, 0) == None`	A	check: slice: a top-level domain that is not declared
+tree.KruskalTree.reach: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.reach(0, 4) == kt.leaf[0] and kt.w[kt.reach(1, 4)] == Some(3) and kt.w[kt.reach(1, 5)] == Some(5)`	A	timed out after 10s
+tree.KruskalTree.top: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.w[kt.top(1, e => es[e].w < 5)] == Some(3) and kt.top(0, e => false) == kt.leaf[0]`	A	timed out after 10s
+tree.KruskalTree.tree: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.tree.parent(kt.leaf[1]) == kt.tree.parent(kt.leaf[2]) and kt.tree.size(kt.leaf[0]) == 1`	A	timed out after 10s
+tree.KruskalTree.up: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); let c = kt.up(+, leaf: v => 1); c[kt.reach(2, 3)] == 2 and c[kt.leaf[0]] == 1`	A	timed out after 10s
+tree.Layers.below: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ly = t.layers(); ly.below(1, 2).map(b => ly.at[b]).collect() == [3, 4] and ly.below(2, 2).count() == 0`	A	timed out after 10s
+tree.Layers.level: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ly = t.layers(); ly.level(2).map(b => ly.at[b]).collect() == [3, 4] and ly.level(3).count() == 0`	A	timed out after 10s
+tree.LazyEulerTourTree.apply_sub: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.apply_sub(1, 2, 10); et.get(0) == 11 and et.get(2) == 3 and et.fold_tree(0) == 26`	A	timed out after 10s
+tree.LazyEulerTourTree.apply_tree: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.apply_tree(0, 10); et.fold_tree(2) == 36 and et.get(3) == 4`	A	timed out after 10s
+tree.LazyEulerTourTree.connected: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); not et.connected(0, 3)`	A	timed out after 10s
+tree.LazyEulerTourTree.cut: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.cut(1, 2); not et.connected(0, 2)`	A	timed out after 10s
+tree.LazyEulerTourTree.fold_sub: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_sub(1, 2) == 3`	A	timed out after 10s
+tree.LazyEulerTourTree.fold_tree: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_tree(0) == 6`	A	timed out after 10s
+tree.LazyEulerTourTree.get: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.apply_tree(0, 10); et.get(2) == 13 and et.get(3) == 4`	A	timed out after 10s
+tree.LazyEulerTourTree.len: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.len(1) == 3`	A	timed out after 10s
+tree.LazyEulerTourTree.link: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.connected(0, 2) and et.len(2) == 3`	A	timed out after 10s
+tree.LazyEulerTourTree.new: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(Action<Int, Int>(apply: (d, x, n) => x + d * n)); et.get(1) == 0`	A	timed out after 10s
+tree.LazyEulerTourTree.new: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(add); et.link(0, 1); et.apply_tree(0, 3); et.fold_tree(1) == 6`	A	timed out after 10s
+tree.LazyEulerTourTree.set: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.set(0, 10); et.fold_tree(2) == 15`	A	timed out after 10s
+tree.LazyEulerTourTree.to_array: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(add); et.link(0, 1); et.apply_tree(0, 3); et.to_array() == [3, 3, 0]`	A	timed out after 10s
+tree.LazyEulerTourTree<V, T: Show, F>.show: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(add); et.link(1, 2); et.apply_tree(2, 4); "{et}" == "0 4 4"`	A	timed out after 10s
+tree.LazyLinkCut.access: `domain V = 0..2; var lc = LazyLinkCut<V, Int, Int>(Action<Int, Int>(apply: (d, x, n) => x + d * n)); lc.access(1) == 1`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.apply_path: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 1, 10); lc.fold_path(0, 2) == 26`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.connected: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.connected(0, 2)`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.cut: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.cut(0, 1); not lc.connected(0, 2) and lc.connected(1, 2)`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.dist: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.dist(0, 2) == Some(2) and lc.dist(1, 1) == Some(0)`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.fold_path: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.fold_path(0, 2) == 6`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.get: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 1, 10); lc.get(1) == 12 and lc.get(2) == 3`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.jump: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.jump(2, 0, 1) == Some(1) and lc.jump(2, 0, 3) == None`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.lca: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.lca(0, 2, 1) == Some(1)`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.link: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.connected(0, 2) and lc.dist(0, 2) == Some(2)`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.make_root: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.make_root(0); lc.root_of(2) == 0`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.new: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(Action<Int, Int>(apply: (d, x, n) => x + d * n)); lc.get(1) == 0`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.new: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(add); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 2, 3); lc.fold_path(0, 2) == 9`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.root_of: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.root_of(0) == 2`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LazyLinkCut.set: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.set(1, 7); lc.fold_path(0, 2) == 11`	A	check: std.tree:2476:19: E0606: `M` does not implement `FromOp`
+tree.LcaTable.lca: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let lt = LcaTable(t); lt.lca(3, 2) == 0 and lt.lca(4, 4) == 4`	A	timed out after 10s
+tree.Lift.climb_while: `domain V = 0..4; let par: [V]?(V, Int) = [None, Some((0, 5)), Some((1, 2)), Some((1, 7))]; let l = Lift(par, op: (x, y) => x + y, identity: 0); l.climb_while(2, s => s <= 5) == 1 and l.climb_while(2, s => s <= 7) == 0`	A	timed out after 10s
+tree.Lift.depth: `domain V = 0..4; let par: [V]?(V, Int) = [None, Some((0, 5)), Some((1, 2)), Some((1, 7))]; let l = Lift(par, op: (x, y) => x + y, identity: 0); l.depth(0) == 0 and l.depth(3) == 2`	A	timed out after 10s
+tree.Lift.fold: `domain V = 0..4; let par: [V]?(V, Int) = [None, Some((0, 5)), Some((1, 2)), Some((1, 7))]; let l = Lift(par, op: (x, y) => x + y, identity: 0); l.fold(2, up_to: 1) == 2 and l.fold(2, up_to: 0) == 7 and l.fold(2, up_to: 2) == 0`	A	timed out after 10s
+tree.LinkCut.access: `domain V = 0..2; var lc = LinkCut<V, Int>(+); lc.access(1) == 1`	A	timed out after 10s
+tree.LinkCut.connected: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.connected(0, 2) and not lc.connected(0, 3)`	A	timed out after 10s
+tree.LinkCut.cut: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.cut(1, 2); not lc.connected(0, 2) and lc.connected(0, 1)`	A	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
+tree.LinkCut.dist: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.dist(0, 2) == Some(2) and lc.dist(0, 3) == None`	A	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
+tree.LinkCut.fold_path: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.fold_path(0, 2) == 6 and lc.root_of(2) == 0 and lc.fold_path(1, 1) == 2`	A	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
+tree.LinkCut.get: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.get(2) == 3`	A	timed out after 10s
+tree.LinkCut.jump: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.jump(0, 2, 1) == Some(1) and lc.jump(0, 2, 0) == Some(0) and lc.jump(0, 2, 3) == None`	A	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
+tree.LinkCut.lca: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.lca(0, 2, 1) == Some(1) and lc.root_of(0) == 1 and lc.lca(0, 3, 1) == None`	A	check: std.tree:2142:17: E0606: `M` does not implement `FromOp`
+tree.LinkCut.link: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.link(3, 0); lc.connected(3, 2) and lc.root_of(3) == 2`	A	timed out after 10s
+tree.LinkCut.make_root: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.make_root(0); lc.root_of(2) == 0`	A	timed out after 10s
+tree.LinkCut.new: `domain V = 0..3; var lc = LinkCut<V, Int>(+); lc.get(2) == 0 and not lc.connected(0, 1)`	A	timed out after 10s
+tree.LinkCut.root_of: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.root_of(0) == 2 and lc.root_of(3) == 3`	A	timed out after 10s
+tree.LinkCut.set: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.set(2, 10); lc.get(2) == 10 and lc.fold_path(0, 2) == 13`	A	timed out after 10s
+tree.LongPaths.slot: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let lp = t.long_paths(); lp.slot(1, 1) == lp.slot(3, 0) and lp.slot(0, 1) == lp.slot(1, 0)`	A	timed out after 10s
+tree.LongPaths.slots: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let lp = t.long_paths(); lp.slots(0).count() == 3 and lp.slots(2).count() == 1`	A	timed out after 10s
+tree.PermTree.leaf: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let pt = PermTree(p); pt.span(pt.leaf(2)) == 2..3 and pt.kind[pt.leaf(2)] == PermKind.Leaf`	A	timed out after 10s
+tree.PermTree.node: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let pt = PermTree(p); pt.node(pt.leaf(1)) == PermNode.Leaf(1) and pt.node(pt.root) == PermNode.Inner(pt.left(pt.root), pt.leaf(2), PermKind.Incr)`	A	check: program:5:31: E0302: expected `PermNode<I, pt.Node>`, found `PermNode<Int, _>`
+tree.PermTree.vals: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let pt = PermTree(p); pt.vals(pt.left(pt.root)) == 0..2 and pt.vals(pt.leaf(0)) == 1..2`	A	link: E9999: Optimized IR: PermTree.leaf: a return of Int, not the result
+tree.Rooted.above: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.above(+, finish: (s, v) => s + 1) == [None, Some(2), Some(4), Some(4), Some(4)]`	A	check: std.tree:999:19: E0606: `M` does not implement `FromOp`
+tree.Rooted.apply_path: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); var seg = SegTree(+, t.reorder([0, 0, 0, 0, 0]), act: add); t.apply_path(3, 2, mut seg, 5); t.fold_path(3, 2, seg) == 20 and seg.fold(t.sub(1)) == 10`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+tree.Rooted.events: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let ev = t.events(); ev.sub(1).count() == 6`	A	check: std.tree:3279:42: E0203: `P` has no member `l`
+tree.Rooted.excl_fold: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.excl_fold(0, +, c => t.size(c)).collect() == [(c: 1, rest: 1), (c: 2, rest: 3)]`	A	check: std.tree:361:19: E0606: `M` does not implement `FromOp`
+tree.Rooted.fold_path: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let seg = SegTree(+, t.reorder([1, 2, 4, 8, 16])); t.fold_path(3, 2, seg) == 15 and t.fold_path(3, 2, seg, edges: true) == 14`	A	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+tree.Rooted.forest: `domain V = 0..4; let adj: [V]List<V> = [[1], [0], [3], [2]]; let t = Rooted.forest(adj, from: [2, 0]); t.roots.collect() == [2, 0] and t.root_of(1) == 0`	A	check: program:4:9: E0606: `Array<V, List<V>>` does not implement `Next`
+tree.Rooted.long_paths: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let lp = t.long_paths(); lp.height == [2, 1, 0, 0, 0] and lp.deep[1] == Some(3)`	A	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
+tree.Rooted.reroot: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.reroot(+, finish: (s, v) => s + 1) == [5, 5, 5, 5, 5]`	A	check: std.tree:496:19: E0606: `M` does not implement `FromOp`
+tree.Rooted.shapes: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let (domain S, of) = t.shapes(); of[3] == of[2] and of[1] != of[0] and S.count == 3`	A	check: slice: a top-level domain that is not declared
+tree.Rooted.top: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.top(3) == 0 and t.top(4) == 4 and t.top(2) == 2`	A	check: program:5:8: E0304: `Array<V, V>` cannot be called
+tree.Rooted.tour: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let want: List<Visit<V, V>> = [Visit.Enter(0, None), Visit.Enter(1, Some(0)), Visit.Enter(3, Some(1)), Visit.Exit(3, Some(1)), Visit.Enter(4, Some(1)), Visit.Exit(4, Some(1)), Visit.Exit(1, Some(0)), Visit.Enter(2, Some(0)), Visit.Exit(2, Some(0)), Visit.Exit(0, None)]; t.tour.collect() == want`	A	check: program:5:32: E0302: expected `Visit<V, V>`, found `Visit<Int, _>`
+tree.Rooted.up: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.up(+, finish: (s, v) => s + 1) == [5, 3, 1, 1, 1]`	A	check: std.tree:449:19: E0606: `M` does not implement `FromOp`
+tree.Rooted.virtual: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let vt = t.virtual([4, 3]); vt.at == [1, 3, 4] and vt.key == [false, true, true] and vt.w == [0, 1, 1]`	A	check: program:6:17: E0302: a list of 3 elements where `Array<vt.K, V>` has 5 cells
+tuple#module: `(1, 2) < (1, 3) and (2, "a").clone() == (2, "a")`	A	timed out after 10s
+window.Sweep.move: `domain D = 0..5; var s = Sweep<D, Counter<D, Int>>(Counter<D, Int>()); s.move(1..4); s.move(2..5); s.range == 2..5`	B	check: program:3:18: E0606: `D` does not implement `Hash`
+window.Sweep.new: `domain D = 0..5; let s = Sweep<D, Counter<D, Int>>(Counter<D, Int>(), start: Some(1..3)); s.range == 1..3`	B	check: program:3:18: E0606: `D` does not implement `Hash`
+window.Sweep.new: `domain D = 0..5; let s = Sweep<D, Counter<D, Int>>(Counter<D, Int>()); s.range.len == 0`	B	check: program:3:18: E0606: `D` does not implement `Hash`
+window.Sweep.range: `domain D = 0..5; var s = Sweep<D, Counter<D, Int>>(Counter<D, Int>()); s.move(0..2); s.range.len == 2`	B	check: program:3:18: E0606: `D` does not implement `Hash`
+window.Undoing.pop: `domain V = 0..3; var u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); u.push((V(0), V(1))); u.push((V(1), V(2))); u.pop((V(0), V(1))); u.state.same(V(1), V(2)) and not u.state.same(V(0), V(1))`	B	timed out after 10s
+window.Window.all: `var w = Window(+); w.push(2); w.pop(2); w.all == None`	B	timed out after 10s
+window.Window.all: `var w = Window(+); w.push(2); w.push(3); w.all == Some(5)`	B	timed out after 10s
+window.Window.expire: `var w = Window(+); w.push(1, at: 0); w.push(2, at: 1); w.push(3, at: 2); w.expire(before: 2); w.all == Some(3)`	B	timed out after 10s
+window.Window.expire: `var w = Window(min); w.push(1, at: 0); w.push(2, at: 3); w.expire(before: 1); w.expire(before: 1); w.all == Some(2)`	B	timed out after 10s
+window.Window.is_empty: `var w = Window(+); w.push(2); w.pop(2); w.is_empty`	B	timed out after 10s
+window.Window.pop: `var w = Window(min); w.push(1); w.push(2); w.pop(1); w.all == Some(2)`	B	timed out after 10s
+window.Window.push: `var w = Window(max); w.push(3); w.push(5); w.all == Some(5)`	B	timed out after 10s
+window.Window.push: `var w = Window(max); w.push(4, at: 0); w.push(1, at: 2); w.expire(before: 1); w.all == Some(1)`	B	timed out after 10s
