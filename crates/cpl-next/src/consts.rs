@@ -254,9 +254,9 @@ impl<'a> Evaluator<'a> {
             sums: &low.adds,
             structs: &low.structs,
             globals: &low.globals,
-            domains: &low.whole.domains,
+            domains: &low.domains,
             ctx_impls: &low.ctx_impls,
-            rows: &t.dom_rows,
+            rows: &low.dom_rows,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.

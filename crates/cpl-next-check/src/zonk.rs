@@ -26,6 +26,11 @@ impl<'a> Cx<'a> {
                 }
             }
             TStmt::Break | TStmt::Continue | TStmt::Item(_) | TStmt::Checks(_) => {}
+            TStmt::Domain(i, x) => {
+                let info = &self.domains[&*i];
+                (x.name, x.len, x.lo) = (info.name.clone(), info.len, info.lo);
+                x.counted = info.counted;
+            }
             TStmt::Cases(count, body) => {
                 if let Some(c) = count {
                     self.zonk_expr(c)

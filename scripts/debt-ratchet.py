@@ -5108,7 +5108,10 @@ def next_link_typed_fields(root: Path) -> list[str]:
     11-29): a `Whole` copy or a `Typed` table (`f.t`), not a fact lower computes or decls hold.
     A type test of `Inputs` passes while one remains, so this counts by where the value comes
     from. At its baseline, 6: `domains` and `ctx_impls` (`Whole`) and `rows` (`dom_rows`), at
-    both builds of `Inputs` (the program's link and the constant evaluator's)."""
+    both builds of `Inputs` (the program's link and the constant evaluator's). At 0 since lower
+    pairs context copies (`Generic::ctx_impls`) and makes the domains and their rows from each
+    body's `TStmt::Domain` (`Generic::domains`, `Generic::dom_rows`); cpl-next-link's tests.rs
+    holds it there by type and by source as well."""
     start = re.compile(r"\binst::Inputs\s*\{")
     typed = re.compile(r":\s*&?(?:\w+\.)?(?:whole\b|t\.)|\bTyped\b")
     out = []
@@ -6130,7 +6133,7 @@ HARD_ZERO = frozenset({"signoffs_untagged", "next_check_whole_entries", "next_mi
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
-    "host_stack_deps", "unreferenced_scripts", "link_reads_check", "next_link_checker_reads", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
+    "host_stack_deps", "unreferenced_scripts", "link_reads_check", "next_link_checker_reads", "next_link_typed_fields", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
     "cpp_deep_copies", "conformance_wrong_output", "cpp_sunk_copies",
     "habit_matchers", "corpus_fmt_dirty", "judge_tables", "v02_port_files", "reviews_uncapped", "lint_std_names", "cpl_env_reads", "dead_code_allows",
     "lint_name_matchers", "lint_type_syntax", "domain_member_names",

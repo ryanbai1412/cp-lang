@@ -444,9 +444,9 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::O
         sums: &g.adds,
         structs: &g.structs,
         globals: &g.globals,
-        domains: &g.whole.domains,
+        domains: &g.domains,
         ctx_impls: &g.ctx_impls,
-        rows: &f.t.dom_rows,
+        rows: &g.dom_rows,
     };
     let mut prog = inst::link(v, &roots(fns, g.globals.len()), events);
     let mut quiet = Vec::new();

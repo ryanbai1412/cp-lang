@@ -2,7 +2,7 @@
 //! everything it needs is on the typed tree.
 use cpl_diag::Span;
 use cpl_next_check::*;
-use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
+use cpl_next_decls::decls::{Decls, FnDecl, ModId, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::modules::Loaded;
 use cpl_next_decls::views::{Names, Signatures};
@@ -13,7 +13,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::ops::{BinOp, CmpOp};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 pub struct Generic {
     pub funcs: HashMap<FuncKey, Func<Ty>>,
@@ -26,8 +26,10 @@ pub struct Generic {
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
     pub adds: cpl_next_ir::ty::SetAdds,
-    /// What link reads of the program beyond its fns.
-    pub whole: cpl_next_ir::whole::Whole,
+    /// Each domain a lowered body declares (`TStmt::Domain`), by `DomId`.
+    pub domains: BTreeMap<DomId, cpl_next_ir::whole::Dom>,
+    /// The `Domain` and `Ordered` rows of the domains the check declared, by decls' rules.
+    pub dom_rows: Vec<cpl_next_decls::decls::ImplDecl>,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
     pub ctx_impls: HashMap<(u32, FnId), u32>,
@@ -44,6 +46,9 @@ struct Lw<'a> {
     infos: &'a HashMap<LambdaId, LambdaInfo>,
     /// The globals' rows as the checker bound them.
     rows: &'a [Local],
+    /// The domains the code being lowered declares, and where each's rows are made.
+    domains: BTreeMap<DomId, cpl_next_ir::whole::Dom>,
+    rows_at: Vec<(DomId, SourceId, ModId)>,
     /// The `@intrinsic` fns used as values: each is made a fn whose body is its operation.
     intrinsic_values: Vec<FnId>,
     /// The globals' types, a lent mark added where one is bound to a value that lends.
@@ -118,7 +123,8 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
             calls: typed.call_adds.clone(),
             globals: typed.global_adds.clone(),
         },
-        whole: whole(d, typed),
+        domains: BTreeMap::new(),
+        dom_rows: Vec::new(),
         ctx_impls: ctx_impls(d, d, &typed.ctx_fns),
         quiet: Default::default(),
     };
@@ -191,6 +197,8 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         }
         lw.errors.extend(l.errors);
         lw.untyped.extend(l.untyped);
+        lw.domains.extend(l.domains);
+        lw.rows_at.extend(l.rows_at);
         out.funcs
             .extend(l.funcs.into_iter().map(|f| (f.key.clone(), f)));
     }
@@ -200,19 +208,10 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
             f.instances.push((targs.clone(), *k));
         }
     }
+    add_domains(d, &mut out, lw.domains, lw.rows_at);
     out.errors = lw.errors;
     out.untyped = lw.untyped;
-    out.globals = (lw.globals.into_iter().zip(&typed.globals))
-        .map(|(ty, g)| GlobalDecl {
-            ty,
-            row: GlobalRow {
-                name: g.name.clone(),
-                top: g.top,
-                mutable: g.mutable,
-                temp: g.temp,
-            },
-        })
-        .collect();
+    out.globals = global_decls(d, typed, lw.globals);
     out
 }
 
@@ -237,6 +236,9 @@ pub struct Lowered {
     pub errors: Vec<Msg>,
     pub quiet: Vec<Msg>,
     pub untyped: Vec<SourceId>,
+    /// The domains it declares (`TStmt::Domain`), and where the check made each one's rows.
+    pub domains: BTreeMap<DomId, cpl_next_ir::whole::Dom>,
+    pub rows_at: Vec<(DomId, SourceId, ModId)>,
 }
 
 /// Body `tf` of `g` lowered as `key` (`Decl(g)`, or `Ctx(g, copy)` for the copy an instance
@@ -340,6 +342,8 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) 
         errors: said,
         quiet,
         untyped: lw.untyped,
+        domains: lw.domains,
+        rows_at: lw.rows_at,
     }
 }
 
@@ -406,6 +410,8 @@ fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
         checked: v.checked,
         infos: v.lambdas,
         rows: v.rows,
+        domains: BTreeMap::new(),
+        rows_at: Vec::new(),
         intrinsic_values: Vec::new(),
         globals: v.globals.to_vec(),
         locals: Vec::new(),
@@ -434,6 +440,58 @@ fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
     }
 }
 
+/// Adds the domains lowered bodies declare to `into`, each with the `Domain` and `Ordered` rows
+/// decls' rules give it where the check declared it (R04.2), and each one's impls.
+pub fn add_domains(
+    d: &Decls,
+    into: &mut Generic,
+    domains: BTreeMap<DomId, cpl_next_ir::whole::Dom>,
+    rows_at: Vec<(DomId, SourceId, ModId)>,
+) {
+    for (i, at, m) in rows_at {
+        if !into.dom_rows.iter().any(|r| r.for_ == Ty::Dom(i.clone())) {
+            let rows = d.domain_rows(i, at, m);
+            into.dom_rows.extend(rows);
+        }
+    }
+    into.domains.extend(domains);
+    for (i, dom) in &mut into.domains {
+        dom.impls = dom_impls(d, &into.dom_rows, i);
+    }
+}
+
+/// Each global's declaration beside its lowered type: a top value's name and `var` are decls'
+/// by its item (R02.10.3). Any other global is storage a top-level body binds, named by its
+/// binding as a fn's locals are; so is the cell a `let p = mut a[i]` binds `p` to (R05.10).
+fn global_decls(d: &Decls, typed: &Typed, tys: Vec<Ty>) -> Vec<GlobalDecl<Ty>> {
+    use cpl_next_decls::views::{Texts, TopLevel};
+    let tops = d.top_values(d.program);
+    let decl = |g: usize| {
+        (typed.top_slots.iter())
+            .position(|&s| s == g)
+            .map(|i| &tops[i])
+    };
+    (tys.into_iter().zip(&typed.globals).enumerate())
+        .map(|(g, (ty, local))| {
+            let row = match decl(g).filter(|_| !local.temp) {
+                Some(v) => GlobalRow {
+                    name: Texts::text(d, v.name).to_string(),
+                    top: true,
+                    mutable: v.mutable,
+                    temp: false,
+                },
+                None => GlobalRow {
+                    name: local.name.clone(),
+                    top: local.top,
+                    mutable: local.mutable,
+                    temp: local.temp,
+                },
+            };
+            GlobalDecl { ty, row }
+        })
+        .collect()
+}
+
 /// The traits domain `i` has impl rows of: decls' rows for the domains it declares, the
 /// checker's `rows` for the rest.
 fn dom_impls(
@@ -450,25 +508,6 @@ fn dom_impls(
     (d.roles.domain.into_iter().chain(d.roles.order))
         .filter(|&tr| impls.trait_impls(tr).any(|(_, im)| im.for_ == dom))
         .collect()
-}
-
-fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
-    use cpl_next_ir::whole::{Dom, Whole};
-    Whole {
-        domains: (typed.domains.iter())
-            .map(|(i, x)| {
-                let dom = Dom {
-                    name: x.name.clone(),
-                    len: x.len,
-                    lo: x.lo,
-                    owner: x.owner,
-                    counted: x.counted,
-                    impls: dom_impls(d, &typed.dom_rows, i),
-                };
-                (i.clone(), dom)
-            })
-            .collect(),
-    }
 }
 
 /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
@@ -1558,6 +1597,20 @@ impl Lw<'_> {
             TStmt::Break => out.push(Stmt::Break),
             TStmt::Item(off) => self.off = off.clone(),
             TStmt::Checks(kept) => self.kept = *kept,
+            TStmt::Domain(i, x) => {
+                let dom = cpl_next_ir::whole::Dom {
+                    name: x.name.clone(),
+                    len: x.len,
+                    lo: x.lo,
+                    owner: self.key.decl(),
+                    counted: x.counted,
+                    impls: Vec::new(),
+                };
+                if let Some((at, m)) = x.rows.clone() {
+                    self.rows_at.push((i.clone(), at, m));
+                }
+                self.domains.insert(i.clone(), dom);
+            }
             TStmt::Cases(count, body) => {
                 let mk = |kind, ty| Expr { site: 0, kind, ty };
                 let call = Stmt::Expr(mk(EK::Call(Target::Case, vec![], 0), Ty::Unit));

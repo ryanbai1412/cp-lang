@@ -140,7 +140,11 @@ impl TStmt {
             }
             TStmt::For(_, a, b, c) => [a, b, c].iter().for_each(|e| e.each(f)),
             TStmt::Return(e) => e.iter().for_each(|e| e.each(f)),
-            TStmt::Break | TStmt::Continue | TStmt::Item(_) | TStmt::Checks(_) => {}
+            TStmt::Break
+            | TStmt::Continue
+            | TStmt::Item(_)
+            | TStmt::Checks(_)
+            | TStmt::Domain(..) => {}
             TStmt::Cases(e, stmts) => {
                 e.iter().for_each(|e| e.each(f));
                 stmts.iter().for_each(|s| s.each(f));
@@ -297,6 +301,8 @@ pub enum TStmt {
     /// The checks kept from here to the end of the block (R09.4): `with checks(..)` and
     /// `unchecked:` set them, and lowering leaves out each check they do not keep.
     Checks(Checks),
+    /// Domain `DomId` is declared here, its slots set by the statements before (R04.2.1).
+    Domain(DomId, DomDecl),
     /// In a generator: hand a value to the caller's loop body.
     Yield(TExpr),
     /// In a lender: hand a place to the caller's code; the rest of the fn runs after it.
@@ -430,6 +436,19 @@ pub struct DomInfo {
     pub shown: Shown,
 }
 
+/// A domain's declaration (`TStmt::Domain`), its facts settled when its body is zonked.
+#[derive(Clone, Debug)]
+pub struct DomDecl {
+    pub name: String,
+    pub len: VarRef,
+    pub lo: VarRef,
+    /// It is declared by a count alone, so `io.base` shifts it (R10.2.2).
+    pub counted: bool,
+    /// Where its `Domain` and `Ordered` rows are made (`decls::domain_rows`); `None` for a
+    /// top-level domain decls made them for.
+    pub rows: Option<(cpl_next_ir::ids::SourceId, ModId)>,
+}
+
 /// What a message calls a domain.
 #[derive(Clone)]
 pub enum Shown {
@@ -460,13 +479,14 @@ pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
     pub checks: Checks,
     pub domains: Domains,
-    /// The `Domain` and `Ordered` impls of each domain the check declared (decls' own aside).
-    pub dom_rows: Vec<ImplDecl>,
     pub fns: HashMap<FnId, TypedFn>,
     /// The copies of `uses` fns checked under context values a call gave them: `FnRef::ctx`
     /// `k` is the `k`-th (R09.1.4).
     pub ctx_fns: Vec<(FnId, TypedFn)>,
     pub globals: Vec<Local>,
+    /// The global of each of decls' top values (`TopLevel::top_values` of the program), by
+    /// its place there.
+    pub top_slots: Vec<LocalId>,
     pub main: Vec<TStmt>,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
     /// The closures a fn's body adds to its i-th set parameter, a callee's adds included.
@@ -1652,10 +1672,10 @@ impl<'a> Checker<'a> {
         let typed = Typed {
             checks: cx.checks,
             domains: cx.domains.clone(),
-            dom_rows: cx.dom_rows.clone(),
             fns: cx.fns.clone(),
             ctx_fns: ctx_fns.into_iter().map(|(_, id, tf)| (id, tf)).collect(),
             globals,
+            top_slots: std::mem::take(&mut cx.top_slots),
             main: main_z,
             lambdas,
             param_adds,

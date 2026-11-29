@@ -21,6 +21,8 @@ mod events;
 mod origins;
 mod sets;
 mod share;
+#[cfg(test)]
+mod tests;
 pub use canon::canonicalize;
 pub use events::add_events;
 
@@ -1129,7 +1131,7 @@ impl Link<'_> {
             .collect();
         Some((c.imp, binds))
     }
-    /// Whether `t` is a domain meeting `tr` with no impl: its rows travel with it in `Whole` (S11).
+    /// Whether `t` is a domain meeting `tr` with no impl: its rows are lowering's `dom_rows` (S11).
     fn dom_row(&self, t: &CTy, tr: TraitId) -> bool {
         matches!(t, CTy::Dom(i) if self.domains[i].impls.contains(&tr))
     }
