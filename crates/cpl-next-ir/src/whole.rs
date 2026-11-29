@@ -1,7 +1,6 @@
 //! What link reads of the program as a whole beyond its fns and their set adds (`SetAdds`), which lowering hands on from
 //! the checker so link reads no typed tree.
 use crate::ty::*;
-use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum VarRef {
@@ -43,9 +42,6 @@ pub struct Dom {
 pub struct Whole {
     /// By `DomId`, in the keys' order.
     pub domains: std::collections::BTreeMap<crate::ty::DomId, Dom>,
-    /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
-    /// (R09.1.3): `(k, impl fn)` to that fn's copy.
-    pub ctx_impls: HashMap<(u32, FnId), u32>,
 }
 
 impl Whole {

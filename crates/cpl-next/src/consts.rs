@@ -255,7 +255,7 @@ impl<'a> Evaluator<'a> {
             structs: &low.structs,
             globals: &low.globals,
             domains: &low.whole.domains,
-            ctx_impls: &low.whole.ctx_impls,
+            ctx_impls: &low.ctx_impls,
             rows: &t.dom_rows,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still

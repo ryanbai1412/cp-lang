@@ -3663,5 +3663,5 @@
     "spec/conformance/std-poly/subproduct-gcd-compose-inv-match-brute.cp: explain lists 5, the C++ makes 14"
   ],
   "next_inner_facade_items": 57,
-  "next_link_typed_fields": 6
+  "next_link_typed_fields": 4
 }

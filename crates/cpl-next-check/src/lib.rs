@@ -366,6 +366,9 @@ pub struct TypedFn {
     pub region: Option<(bool, Ty)>,
     /// What each call must meet, over its own type parameters, that its body could not decide.
     pub requires: Vec<Requirement>,
+    /// For a context copy: the values it is checked under, by context place and field, in
+    /// that order (R09.1.4); empty for the fn itself and for an instance copy.
+    pub ctx: Vec<CtxSetting>,
 }
 
 /// What a generic fn's body asks of its type parameters and leaves to each call to decide.
@@ -461,8 +464,6 @@ pub struct Typed {
     /// The copies of `uses` fns checked under context values a call gave them: `FnRef::ctx`
     /// `k` is the `k`-th (R09.1.4).
     pub ctx_fns: Vec<(FnId, TypedFn)>,
-    /// The copy of an impl's fn that a trait's fn's copy runs when the impl is picked.
-    pub ctx_impls: HashMap<(u32, FnId), u32>,
     pub globals: Vec<Local>,
     pub main: Vec<TStmt>,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
@@ -488,7 +489,7 @@ enum SetVar {
 }
 
 /// One context a copy of a fn is made for: the context, its field, and the value's text.
-type CtxSetting = (usize, String, String);
+pub type CtxSetting = (usize, String, String);
 
 /// The tables a body adds to, whose ids it names in its types.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -667,8 +668,7 @@ struct Cx<'a> {
     /// under; and those still to check.
     /// The context copies this check made, by `FnRef::ctx`.
     ctx_made: HashSet<u32>,
-    ctx_pending: Vec<(FnId, u32, Vec<CtxFrame>)>,
-    ctx_impls: HashMap<(u32, FnId), u32>,
+    ctx_pending: Vec<(FnId, u32, Vec<CtxFrame>, Vec<CtxSetting>)>,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
     /// `_` result its caller needs, R02.9.3) gets its own.
     b: Body,
@@ -1014,7 +1014,6 @@ impl<'a> Checker<'a> {
             checks,
             ctx_made: HashSet::new(),
             ctx_pending: Vec::new(),
-            ctx_impls: HashMap::new(),
             inst: None,
             per_instance: HashSet::new(),
             walk_errs: Vec::new(),
@@ -1470,9 +1469,10 @@ impl<'a> Checker<'a> {
                 }
             }
             todo.append(&mut cx.reached);
-            if let Some((id, k, frames)) = cx.ctx_pending.pop() {
+            if let Some((id, k, frames, key)) = cx.ctx_pending.pop() {
                 cx.copy = k;
-                let tf = cx.check_fn(id, frames);
+                let mut tf = cx.check_fn(id, frames);
+                tf.ctx = key;
                 cx.copy = 0;
                 ctx_fns.push((k, id, tf));
                 continue;
@@ -1616,7 +1616,6 @@ impl<'a> Checker<'a> {
             dom_rows: std::mem::take(&mut cx.dom_rows),
             fns: std::mem::take(&mut cx.fns),
             ctx_fns: ctx_fns.into_iter().map(|(_, id, tf)| (id, tf)).collect(),
-            ctx_impls: std::mem::take(&mut cx.ctx_impls),
             globals,
             main: main_z,
             lambdas,
@@ -1685,7 +1684,7 @@ impl<'a> Cx<'a> {
             memo: Some(&self.b.impl_memo),
         }
     }
-    /// A trait's fn's copy has each impl's under the same values, which link picks (`ctx_impls`).
+    /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.
     pub(crate) fn ctx_copy(&mut self, id: FnId) -> u32 {
         let around: Vec<CtxFrame> = self.b.frames.iter().rev().cloned().collect();
         let k = self.copy_under(id, &around);
@@ -1693,10 +1692,7 @@ impl<'a> Cx<'a> {
         if let (Some(Owner::Trait(t)), true) = (f.owner, k != 0) {
             for im in live_impls(self.items, t) {
                 if let Some(m) = self.method_in(&im.methods, &f.name) {
-                    let km = self.copy_under(m, &around);
-                    if km != 0 {
-                        self.ctx_impls.insert((k, m), km);
-                    }
+                    self.copy_under(m, &around);
                 }
             }
         }
@@ -1736,12 +1732,12 @@ impl<'a> Cx<'a> {
             Some(k) => *k,
             None => {
                 let k = self.ids.next_copy();
-                self.ids.ctx.insert((id, key), k);
+                self.ids.ctx.insert((id, key.clone()), k);
                 k
             }
         };
         if self.ctx_made.insert(k) {
-            self.ctx_pending.push((id, k, frames));
+            self.ctx_pending.push((id, k, frames, key));
         }
         k
     }
@@ -2126,6 +2122,7 @@ impl<'a> Cx<'a> {
             ret,
             region: self.b.region.take(),
             requires: Vec::new(),
+            ctx: Vec::new(),
         };
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
