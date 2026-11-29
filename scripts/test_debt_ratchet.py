@@ -467,6 +467,25 @@ class DebtRatchetTest(unittest.TestCase):
         self.assertTrue(seen[0] and not seen[0] & set(dr.SLOW_COUNTERS) and "next_list_disorder" in seen[0])
         self.assertIsNone(seen[1])
 
+    def test_a_lane_signs_no_row_of_its_own_and_a_ceiling_only_comes_down(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=dr._git_env(), capture_output=True)
+            row = lambda n: f'[[ceiling]]\ncounter = "next_x"\nbranch = "main"\ncount = {n}\nwhy = "w"\n'
+            git("init", "-q")
+            self._write(root, dr.SIGNOFFS, row(10))
+            git("add", "-A"); git("commit", "-qm", "base"); git("branch", "base")
+            self._write(root, dr.SIGNOFFS, row(12))
+            git("commit", "-qam", "plan: raise", "-m", "Lane: G")
+            self.assertEqual(len(dr.ceiling_raises(root, "base")), 1)
+            self._write(root, dr.SIGNOFFS, row(9))
+            git("commit", "-qam", "plan: lower", "-m", "Lane: G")
+            self.assertEqual(len(dr.ceiling_raises(root, "base")), 1)
+            self.assertEqual(dr.ceiling_raises(root, "HEAD~1"), [])
+            for by, own in (("G", True), ("lane G", True), ("lane-g", True), ("coordinator", False)):
+                self.assertEqual(dr.self_signed(root, "HEAD", {"signed_by": by}), own, by)
+
     def test_a_raise_trailer_needs_its_signed_row_and_baseline_move(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

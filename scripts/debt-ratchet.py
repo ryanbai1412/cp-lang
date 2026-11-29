@@ -6259,6 +6259,27 @@ def ceiling(root: Path, name: str, recorded: int, branch: str = "main") -> int:
     return min(int(r["count"]) for r in rows) if rows else recorded
 
 
+def ceiling_raises(root: Path, base: str) -> list[str]:
+    """Each commit in `base..HEAD` whose `[[ceiling]]` row sets a counter's count on a branch
+    above the lowest its rows set before: a ceiling only comes down, never by a row (17:00 audit:
+    the interpreter's was raised 3 times in a day)."""
+    out = []
+    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
+        shown = subprocess.run(["git", "-C", str(root), "show", f"{sha}^:{SIGNOFFS}"], capture_output=True,
+                               text=True, env=_git_env())
+        try:
+            before = tomllib.loads(shown.stdout).get("ceiling", []) if shown.returncode == 0 else []
+        except tomllib.TOMLDecodeError:
+            before = []
+        for kind, row in added_rows(root, sha):
+            was = [int(r["count"]) for r in before if kind == "ceiling" and
+                   (r.get("counter"), r.get("branch")) == (row.get("counter"), row.get("branch"))]
+            if was and int(row.get("count", 0)) > min(was):
+                out.append(f"{sha[:9]}: raises {row.get('counter')}'s [[ceiling]] on {row.get('branch')} "
+                           f"from {min(was)} to {row.get('count')}; a ceiling only comes down")
+    return out
+
+
 def signoffs_off_ref(root: Path) -> list[str]:
     """Rows of this tree's `SIGNOFFS` naming a `sha` that no pushed ref and not HEAD holds: a row
     signs a commit that reaches main, never one left on a local branch or rewritten away
@@ -6474,6 +6495,14 @@ def commit_patch_id(root: Path, sha: str) -> str:
 SIGNED = ("signed_by", "signed_at")
 
 
+def self_signed(root: Path, sha: str, row: dict) -> bool:
+    """Whether `row`'s `signed_by` names a lane in `sha`'s `Lane:` trailers: a lane does not
+    sign its own raise."""
+    by = re.sub(r"^lane[ -]", "", str(row.get("signed_by", "")).strip().lower())
+    lanes = _git(root, "log", "-1", "--format=%(trailers:key=Lane,valueonly,separator=%x0a)", sha)
+    return any(by == re.sub(r"^lane[ -]", "", l.strip().lower()) for l in lanes if l.strip())
+
+
 def carried(root: Path, base: str) -> tuple[dict[str, list[dict]], list[str]]:
     """The rows commits in `base..HEAD` add to `SIGNOFFS`, so a signoff lands with the commit it
     signs instead of in a land of its own (coordinator 14:47 11-28), and what is wrong with them.
@@ -6489,6 +6518,9 @@ def carried(root: Path, base: str) -> tuple[dict[str, list[dict]], list[str]]:
             if missing:
                 bad.append(f"{sha[:9]}: its [[{kind}]] row lacks {', '.join(missing)}; a row that "
                            f"travels with its commit says who signed it and when")
+            elif self_signed(root, sha, row):
+                bad.append(f"{sha[:9]}: its [[{kind}]] row is signed by {row['signed_by']!r}, the lane "
+                           f"that commits it; another signs a lane's row (17:00 audit, 2a9a3f219)")
             else:
                 rows.setdefault(kind, []).append(row)
     return rows, bad
@@ -7045,7 +7077,8 @@ def main(argv: list[str] | None = None) -> int:
             warnings + [f"main's --check finds {len(full)} errors here; 0 before the slice-1 switch"]
     if not lane:
         errors += bumps + hand_lowered(args.root, baseline, actual, ref)
-    errors += unsigned_raise_trailers(args.root, (_git(args.root, "merge-base", ref, "HEAD") or [ref])[0])
+    at_base = (_git(args.root, "merge-base", ref, "HEAD") or [ref])[0]
+    errors += unsigned_raise_trailers(args.root, at_base) + ceiling_raises(args.root, at_base)
 
     # Name the last commits to touch a grown file, so its owner is pinged
     # rather than whoever pushes next.
