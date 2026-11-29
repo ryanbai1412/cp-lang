@@ -19,7 +19,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 1 | Spec conformance | unmeasured | `next_not_passing` 1,623 → 0, `conformance_failing` 15 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
+| 1 | Spec conformance | unmeasured | `next_not_passing` 1,623 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
 | 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 22 → 0 |
@@ -110,7 +110,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
 | `next_split` | 2 |
-| `next_std_eager_errors` | 534 |
+| `next_std_eager_errors` | 501 |
 | `next_std_quiet_errors` | 122 |
 | `next_std_unchecked` | 22 |
 | `next_string_keyed_maps` | 78 |
@@ -120,7 +120,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_whole_program_inputs` | 129 |
 | `next_wrong` | 1,151 |
 | `next_wrong_accepts` | 1 |
-| `next_wrong_outputs` | 14 |
+| `next_wrong_outputs` | 35 |
 
 ## What each suite must be
 
