@@ -37,6 +37,7 @@ import fnmatch
 import functools
 import glob
 import hashlib
+import hmac
 import itertools
 import json
 import os
@@ -2312,6 +2313,62 @@ def next_misplaced_cases(root: Path) -> list[str]:
     runs = [root / "target/cpl-next/misplaced.txt", *sorted((root / "target/cpl-next").glob("shard-*/misplaced.txt"))]
     return sorted({l.split("cpl-finding: every_case_is_where_the_lists_say ", 1)[-1]
                    for p in runs if p.is_file() and p.stat().st_mtime >= since for l in _lines(p) if l.strip()})
+
+
+def _signoff_tag():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import signoff_tag
+    return signoff_tag
+
+
+def signoffs_untagged(root: Path) -> list[str]:
+    """[[raise]]/[[recount]] rows with no valid coordinator tag that are not grandfathered: any
+    lane can write `signed_by = "coordinator"`, only the key's holder the tag (23:00 trend audit).
+    With COORDINATOR_SIGNOFF_KEY set (CI) a tag is checked; without it, off CI, only present. Also
+    any grandfathered line origin/main's list lacks: that list only shrinks."""
+    st = _signoff_tag()
+    try:
+        rows = tomllib.loads((root / SIGNOFFS).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        rows = {}
+    gf = st.path(root)
+    text = gf.read_text() if gf.is_file() else ""
+    signed, awaiting = st.grandfathered(text)
+    key = os.environ.get("COORDINATOR_SIGNOFF_KEY", "")
+    out = []
+    for kind in st.KINDS:
+        for row in rows.get(kind, []):
+            if st.fingerprint(kind, row) in signed | awaiting:
+                continue
+            what = f"[[{kind}]] {row.get('counter')} {row.get('old')} -> {row.get('new')}"
+            t = str(row.get("hmac", ""))
+            if not t:
+                out.append(f"{what}: no hmac; the coordinator tags it with scripts/sign-row.py")
+            elif key and not hmac.compare_digest(t, st.tag(key, kind, row)):
+                out.append(f"{what}: its hmac is not the coordinator's tag of these fields")
+            elif not key and os.environ.get("CI"):
+                out.append(f"{what}: COORDINATOR_SIGNOFF_KEY is not set, so its hmac can't be checked")
+    base = subprocess.run(["git", "-C", str(root), "show", f"origin/main:{st.GRANDFATHERED}"],
+                          capture_output=True, text=True, env=_git_env())
+    if base.returncode == 0:
+        was = set(base.stdout.splitlines())
+        out += [f"{st.GRANDFATHERED}: `{l}` is new; the list only shrinks" for l in text.splitlines()
+                if l.strip() and not l.startswith("#") and l not in was]
+    return out
+
+
+def signoffs_awaiting_tag(root: Path) -> list[str]:
+    """Rows from before tags that claimed no signer and still have no tag: each is tagged by the
+    coordinator or reverted, so this only falls."""
+    st = _signoff_tag()
+    try:
+        rows = tomllib.loads((root / SIGNOFFS).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    gf = st.path(root)
+    _, awaiting = st.grandfathered(gf.read_text() if gf.is_file() else "")
+    return [f"[[{k}]] {r.get('counter')} {r.get('old')} -> {r.get('new')}" for k in st.KINDS
+            for r in rows.get(k, []) if st.fingerprint(k, r) in awaiting and "hmac" not in r]
 
 
 def next_listed_twice(root: Path) -> list[str]:
@@ -5912,7 +5969,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_oracle_model_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"next_misplaced_cases", "next_global_numberings", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
+HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global_numberings", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
@@ -6105,6 +6162,8 @@ COUNTERS = {
     "next_wrong_accepts": ("cases the new pipeline accepts that must be rejected: soundness holes (Core)", next_wrong_accepts, True),
     "next_wrong_outputs": ("cases that run but print a wrong answer or miss a note: wrong answers judged as accepted (Core)", next_wrong_outputs, True),
     "next_misplaced_cases": ("cases a programs run found off the committed lists: lists not yet written from a run (Core)", next_misplaced_cases, True),
+    "signoffs_untagged": ("signoff rows with no valid coordinator HMAC tag, not grandfathered (Core)", signoffs_untagged, True),
+    "signoffs_awaiting_tag": ("pre-tag signoff rows that claimed no signer, awaiting the coordinator's tag or a revert", signoffs_awaiting_tag, True),
     "next_listed_twice": ("cases on two committed verdict lists: the lists contradict themselves (Core)", next_listed_twice, True),
     "next_list_disorder": ("rows of a committed case list repeated or out of order (Core)", next_list_disorder, True),
     "next_late_rejects": ("cases the spec accepts that link or own rejects with a user code: unbuilt features said as errors (Core)", next_late_rejects, True),

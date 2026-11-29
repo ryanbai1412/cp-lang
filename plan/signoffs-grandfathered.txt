@@ -1,0 +1,37 @@
+# plan/signoffs.toml's [[raise]]/[[recount]] rows from before the coordinator's HMAC tag (scripts/signoff_tag.py).
+# signed: claimed a signer and a time; held as they are. awaiting: claimed none; the coordinator tags
+# each with scripts/sign-row.py or it is reverted. This file only shrinks.
+awaiting 4cf49570da65ef2f raise old_pipeline_lines 179951 -> 179958 97b2bed7f
+awaiting 7197ee0c22d95344 raise next_whole_program_inputs 764 -> 768 e2d693ab7
+awaiting e1165a530eaa127e raise old_pipeline_lines 179938 -> 179947 af8ac67c1
+awaiting adc9843c5cd8436b raise silent_unknowns cause:index 887 -> 905 abb2c4588
+awaiting 0149dd391cc4a25b raise silent_unknowns cause:member 3058 -> 3112 abb2c4588
+awaiting 447d5881d541b3b3 raise silent_unknowns cause:method-call 1386 -> 1419 abb2c4588
+awaiting 0644cbf11fa8534b raise silent_unknowns cause:operator 1914 -> 1920 abb2c4588
+awaiting 7b2f3d8832bc75f0 raise next_reference_evaluator_lines 582 -> 590 3db97115f
+awaiting 33e1ae2417444572 raise old_pipeline_lines 179947 -> 179951 775cf8836
+awaiting 885ec457f2eac244 raise silent_unknowns cause:name 6951 -> 6952 775cf8836
+awaiting 1b56ae376e81fefa raise next_wrong_accepts 20 -> 29 
+awaiting ae0017ff174ca1dc raise next_refused 687 -> 688 0b3fe6825
+awaiting 14bd8675446199fd raise old_pipeline_lines 179938 -> 179939 56fc7a7fe
+awaiting b8c634997fb0a178 raise facade_today_uses 100 -> 101 56fc7a7fe
+awaiting 3e1d6f9d960b61df raise next_whole_program_inputs 759 -> 799 ca2902c63
+awaiting 44f2ed0dfd861fca raise next_cpp_runtime_lines 126 -> 133 08dbaa42d
+awaiting 6279f1ac190db798 raise silent_unknowns cause:name 6952 -> 6953 f4eaee38c
+awaiting 2ce934eb08808064 raise silent_unknowns 16023 -> 16024 f4eaee38c
+awaiting 164975da12080f77 raise next_not_passing 2270 -> 2271 943c52e43
+awaiting 728c0ff565fc3a9b raise next_refused 687 -> 688 943c52e43
+signed dccc7286181cc9ec raise next_unbuilt_refusals 76 -> 77 9b93b7909
+signed 5f412906be4904dc raise next_syntax_old_refs 846 -> 847 468a37a59
+signed 3ebc6abd1db368ad raise next_whole_program_inputs 600 -> 762 90b0731d3
+signed 8f6fe10ab4e5f67a raise catalogue_next_markers 1 -> 3 179ce76e2
+signed dbe605a260c28fdc raise next_core_checks 14 -> 15 efc476b22
+signed 8eb478f5e72755ea raise next_global_numberings 21 -> 23 14086bfa3
+signed 844d2f9f503bbd0a raise catalogue_next_markers 3 -> 4 d59e78029
+signed 641c8584b1406812 raise facade_disagreements 3155 -> 3156 d59e78029
+signed b3fc841f24924777 raise next_unbuilt_refusals 77 -> 88 94397ca30
+signed 541226787fbccc74 raise next_reference_evaluator_lines 590 -> 605 1e718dea7
+signed 1502425ad385a37f raise next_std_unchecked 25 -> 28 80983d4af
+signed 72c14767b7196ee8 raise next_unbuilt_refusals 87 -> 88 04db07d73
+signed c18ac7186fa8d6b7 raise next_refused 410 -> 411 04db07d73
+signed 0a608a72ac34f18f raise next_whole_program_inputs_ids 120 -> 120 

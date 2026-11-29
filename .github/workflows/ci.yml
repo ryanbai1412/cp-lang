@@ -122,6 +122,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CPL_GATE_PART: ${{ matrix.part }}
           CPL_RATCHET_BASE: ${{ steps.before.outputs.sha }}
+          # signoffs_untagged checks each signoff row's HMAC; lanes never hold the key.
+          COORDINATOR_SIGNOFF_KEY: ${{ secrets.COORDINATOR_SIGNOFF_KEY }}
           CPL_CONFORM_PREV: ${{ startsWith(matrix.part, 'conform:') && 'target/conform-prev.json' || '' }}
           CPL_DERIVED_HEALED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '1' || '' }}
         # The shell timeout fails the step and leaves the cache saves below to run;
