@@ -165,6 +165,9 @@ impl Contextual {
 
 /// The facts a doc comment states, each on its own `label: text` line, in the
 /// order std/README.md lists them.
+/// The static fn `T(args)` calls when type `T` declares one (R02.6.3).
+pub const CONSTRUCTOR: &str = "new";
+
 pub const DOC_FACTS: [&str; 5] = ["cost", "traps", "empty", "ties", "order"];
 
 /// The decorator table: each row is a variant, its spelling, the spec rule
