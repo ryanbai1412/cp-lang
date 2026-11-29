@@ -2050,8 +2050,9 @@ Added loop-depth-aware fallback accounting via `CPL_VM_STATS=1|json` (`total_fal
 - **28.1 Reflection is a loop: `for f in fields(x)`.** The body runs once per field of a struct, record
   or tuple, in declaration order, with `f` bound to that field at its own type; `fields(a, b)` walks
   values of one type in step, binding a tuple. It is unrolled in lowering, so the interpreter and the
-  C++ see ordinary code and no new IR, and a generic body (`fn show_all<T>(x: T)`) is checked per
-  instantiation like any other generic body. It is the base the derives, variadic packs and
+  C++ see ordinary code and no new IR. A generic body walking a type parameter's fields
+  (`fn show_all<T>(x: T)`) is checked per instance, the one exception to R08.2.2's once-at-definition
+  rule (R08.2.13, decision 734). It is the base the derives, variadic packs and
   `print`/`read` move onto (`plan/DOMAINS.md` §1). Why a loop and not a macro or a `comptime` block:
   it is the one construct a contestant already reads as "for each", it needs no new keyword, and it
   keeps generated code visible to the trace and the formatter. `break`/`continue` are refused (`E0501`)
@@ -10225,4 +10226,27 @@ and C's seven Rev cases once the Rev commit lands.
 - **Why.** No spec row gave ShlNegative or a U64 power of a negative exponent, and the trap on `MIN % -1` contradicted R01.5.2. All three runners read `ops`, so they agreed on the wrong meaning until an independent derivation existed.
 - **Reverse.** Restore the `a < 0 => ShlNegative` guards and the I128 remainder's overflow, and pass a U64 power's exponent as its bits.
 
-## 734. (reserved, c: A walk of a type parameter's fields is checked per instance)
+## 734. A walk of a type parameter's fields is checked per instance (check, 2026-11-28)
+
+- **Call.** A generic body is checked once against its bounds (R08.2.2), except the body of a
+  `fields(x)` walk or a `P(e for f in fields(..))` constructor whose subject's type is a type
+  parameter (R08.2.13). The exception is syntactic: nothing else marks a fn for it. Its fn is checked
+  again by the checker at each concrete list of type arguments, keyed by the fn's body (its `FnId`)
+  and those arguments: demanded where a call at concrete arguments is checked, and, for a generic
+  caller, by the caller's own concrete callers. Each instance is a copy numbered with the context
+  copies; lower attaches them to the fn and link only picks the copy, so no checking runs downstream.
+  An error inside is said once, at the first concrete call, with a label at the field by name and
+  type. Growth through a chain of instances is E0319, the R08.2.10 rule. A copy's types stay in
+  terms of the fn's type parameters, and a walked field's type is `Ty::Field(t, k)`, field `k` of
+  `t`: one more form of the IR's `Ty`, which the checker, lower and own carry and link's ordinary
+  substitution resolves against the call's linked type arguments, so a placed argument's lent mark
+  reaches the copy as for any generic fn and a lent and a moved argument share one copy; the
+  interpreter, engine and C++ never see it. The debt counter
+  `next_per_instance_checks` is pinned at 1 so no second per-instance check joins it unseen.
+- **Why.** The derives (`std.derive`), `chain` and `each(..).monoid` walk a type parameter's fields:
+  their per-field bodies have no bound to check against, since each field has its own type. Checking
+  per instance keeps them ordinary std code with no per-type case in the compiler, the same on the
+  three runners. Rejected: a `Fields` trait with an associated tuple (every walk would need type-level
+  maps), and checking in link or inst (a second checker downstream).
+- **To reverse.** Delete `crates/cpl-next-check/src/instances.rs`, `Func.instances` and link's
+  `per_instance`; the derives then need written impls.

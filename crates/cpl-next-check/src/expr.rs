@@ -891,6 +891,12 @@ impl<'a> Cx<'a> {
             _ => None,
         };
         let unbound = |cx: &Self, n: &str| cx.lookup(n).is_none();
+        let param = (name.as_deref())
+            .and_then(|n| self.b.syms.of(self.syms, n))
+            .and_then(|g| self.b.generics.iter().position(|x| *x == g));
+        if let Some(e) = param.and_then(|i| self.param_fields_ctor(i, &args, span, want)) {
+            return e;
+        }
         // Inside a fn a trait owns, a bare name of the trait's own member without `self`, a
         // supertrait's included, is `Self.n`: past the locals, before the enclosing scopes
         // (R08.1.12).

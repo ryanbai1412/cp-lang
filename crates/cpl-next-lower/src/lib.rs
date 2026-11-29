@@ -157,6 +157,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
             maker: None,
             shown: "top level".into(),
             guards: Vec::new(),
+            instances: Vec::new(),
             declared: Vec::new(),
             fast: None,
         },
@@ -252,6 +253,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
                 maker: None,
                 shown: shown_name(d, fd),
                 guards: Vec::new(),
+                instances: Vec::new(),
                 declared: Vec::new(),
                 fast: fd.fast.as_deref().map(|n| {
                     Intr::named(n).unwrap_or_else(|| {
@@ -302,6 +304,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
                 ret: fd.ret.clone(),
                 region: None,
                 guards: Vec::new(),
+                instances: Vec::new(),
                 declared: Vec::new(),
                 fast: None,
                 line: lw.src.program_line(&fd.span),
@@ -316,6 +319,11 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
     }
     for f in lw.lambdas.drain(..) {
         out.funcs.insert(f.key.clone(), f);
+    }
+    for ((g, targs), k) in &typed.ids.insts {
+        if let Some(f) = out.funcs.get_mut(&FuncKey::Decl(*g)) {
+            f.instances.push((targs.clone(), *k));
+        }
     }
     out.errors = lw.errors;
     out.untyped = lw.untyped;
@@ -1472,6 +1480,7 @@ impl Lw<'_> {
                     maker: None,
                     shown: "case".into(),
                     guards: Vec::new(),
+                    instances: Vec::new(),
                     declared: Vec::new(),
                     fast: None,
                 });
@@ -1704,6 +1713,7 @@ impl Lw<'_> {
             maker: Some(self.key.clone()),
             shown: "lambda".into(),
             guards: self.guards.clone(),
+            instances: Vec::new(),
             declared: Vec::new(),
             fast: None,
         });

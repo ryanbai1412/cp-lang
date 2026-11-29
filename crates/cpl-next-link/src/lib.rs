@@ -140,6 +140,7 @@ fn value_only(f: &Func<Ty>) -> Func<CTy> {
         shown: f.shown.clone(),
         guards: Vec::new(),
         fast: None,
+        instances: Vec::new(),
         declared: Vec::new(),
     }
 }
@@ -528,6 +529,7 @@ impl Link<'_> {
             shown: f.shown.clone(),
             guards: Vec::new(),
             fast: f.fast,
+            instances: Vec::new(),
             declared: (f.locals.iter())
                 .map(|t| {
                     Declared::of(t, &|s| {
@@ -645,6 +647,14 @@ impl Link<'_> {
     }
     fn ty(&mut self, t: &Ty, env: &Env) -> CTy {
         match t {
+            // Read off the argument as linked, so a pack's lent item is lent (R08.2.13).
+            Ty::Field(e, k) => {
+                let of = self.targ(e, env).unlent().clone();
+                (self.structs.get(&of))
+                    .and_then(|fs| fs.get(*k))
+                    .cloned()
+                    .unwrap_or(CTy::Error)
+            }
             Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..) | Ty::RangeEnds { .. } => {
                 CTy::Int
             }
@@ -787,14 +797,46 @@ impl Link<'_> {
         }
     }
     fn fnref(&mut self, f: &FnRef, env: &Env) -> InstKey {
-        InstKey {
+        let k = InstKey {
             func: match f.ctx {
                 0 => FuncKey::Decl(f.decl),
                 k => FuncKey::Ctx(f.decl, k),
             },
             targs: f.targs.iter().map(|t| self.targ(t, env)).collect(),
             sets: f.sets.iter().map(|s| self.set(s, env)).collect(),
+        };
+        self.per_instance(k)
+    }
+    /// An instance of a fn walking a type parameter's fields is the copy the checker checked
+    /// at its type arguments (R08.2.13).
+    pub(crate) fn per_instance(&mut self, k: InstKey) -> InstKey {
+        let FuncKey::Decl(g) = k.func else {
+            return k;
+        };
+        let Some(f) = self.generic.generic(&k.func) else {
+            return k;
+        };
+        let none = Env {
+            targs: &[],
+            sets: &[],
+            own: None,
+            deps: &[],
+            targ_deps: &[],
+        };
+        for (targs, c) in f.instances.clone() {
+            // `Lent` marks a slot, not a type: an instance is the same at a lent argument.
+            let at: Vec<Ty> = targs.iter().map(|t| self.targ(t, &none).to_ty()).collect();
+            if at
+                .iter()
+                .eq(k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>().iter())
+            {
+                return InstKey {
+                    func: FuncKey::Ctx(g, c),
+                    ..k
+                };
+            }
         }
+        k
     }
     /// The set parameters a fn's generic IR names anywhere. A lambda's set argument counts only
     /// where that lambda names it: a set a nested closure is given but never uses is no set the
@@ -1094,6 +1136,17 @@ impl Link<'_> {
         row || (bare && self.dom_row(&st, tr)) || self.chosen(tr, args, &st, env).is_some()
     }
     fn trait_key(
+        &mut self,
+        tr: &TraitId,
+        args: &[Ty],
+        method: &str,
+        self_ty: &Ty,
+        env: &Env,
+    ) -> Option<InstKey> {
+        let k = self.trait_key_of(tr, args, method, self_ty, env)?;
+        Some(self.per_instance(k))
+    }
+    fn trait_key_of(
         &mut self,
         tr: &TraitId,
         args: &[Ty],
@@ -1799,7 +1852,12 @@ impl<'t> Named<'t> {
                 ps.iter().chain([&**r]).for_each(|t| self.ty(t));
                 self.set(s);
             }
-            Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::RangeTo(t, ..) => self.ty(t),
+            Ty::Raw(t)
+            | Ty::Ref(t)
+            | Ty::Lent(t)
+            | Ty::Mut(t)
+            | Ty::RangeTo(t, ..)
+            | Ty::Field(t, _) => self.ty(t),
             Ty::Clo(c) => self.clo(c),
             Ty::Int
             | Ty::Range(..)

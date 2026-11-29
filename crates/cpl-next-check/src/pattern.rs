@@ -102,7 +102,7 @@ impl Cx<'_> {
         (decl.variants.is_empty()).then_some((s, fields))
     }
     /// The payload fields of variant `i` of the enum `e` at `targs`.
-    fn variant_tys(&self, e: StructId, targs: &[Ty], i: usize) -> (StructId, Vec<Ty>) {
+    pub(super) fn variant_tys(&self, e: StructId, targs: &[Ty], i: usize) -> (StructId, Vec<Ty>) {
         let p = self.items.s(e).variants[i].1;
         let sub = Subst {
             tys: targs,
@@ -320,7 +320,7 @@ impl Cx<'_> {
         }
     }
     /// The test that `v` is variant `i` of its enum.
-    fn tag_is(v: &TExpr, i: usize, span: Span) -> TExpr {
+    pub(super) fn tag_is(v: &TExpr, i: usize, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let tag = mk(TK::Tag(Box::new(v.clone())), Ty::Int);
         let i = mk(TK::Int(i as i64), Ty::Int);

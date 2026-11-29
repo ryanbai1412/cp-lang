@@ -3884,5 +3884,6 @@
     "window.Window.push: `var w = Window(max); w.push(4, at: 0); w.push(1, at: 2); w.expire(before: 1); w.all == Some(1)`"
   ],
   "next_misplaced_cases": 0,
-  "next_oracle_model_lines": 336
+  "next_oracle_model_lines": 336,
+  "next_per_instance_checks": 1
 }

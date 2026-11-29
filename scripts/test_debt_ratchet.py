@@ -3770,6 +3770,11 @@ class DebtRatchetTest(unittest.TestCase):
                         'fn bind_slot(&mut self, p: &str, m: &str) {\n    let k = format!("{p}.{m}");\n}\n')
             self.assertEqual([k for k in dr.next_check_name_keys(root) if "unify" in k],
                              ["crates/cpl-next-check/src/unify.rs:5"])
+            self._write(root, "crates/cpl-next-check/src/instances.rs",
+                        'let tf = self.nested(g, k, Some(targs.to_vec()));\nlet tf = self.nested(f, 0, None);\n'
+                        '// self.nested(g, k, Some(t))\nself.inst = Some(ts);\n')
+            self.assertEqual(dr.next_per_instance_checks(root), ["crates/cpl-next-check/src/instances.rs:1",
+                                                                 "crates/cpl-next-check/src/instances.rs:4"])
             self._write(root, "crates/cpl-next-link/Cargo.toml", "[dependencies]\ncpl-next-check.workspace = true\n")
             self._write(root, "crates/cpl-next-lower/Cargo.toml", "[dependencies]\ncpl-next-check.workspace = true\n")
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-link/Cargo.toml: reaches the checker "

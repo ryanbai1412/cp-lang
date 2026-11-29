@@ -41,7 +41,24 @@ impl<'a> Cx<'a> {
                 ..
             } => {
                 match callee {
-                    Callee::Fn(f) => *f = self.zonk_fnref(f),
+                    Callee::Fn(f) => {
+                        // A walk's type argument what it is given leaves open is the call's to
+                        // fix, as a call expression's result-only one is: `chain`'s `T` in a
+                        // generic body, where no instance of its walk decides it.
+                        let given = super::call::given(self.items, f.decl);
+                        let open = (0..f.targs.len()).find(|&i| {
+                            matches!(self.shallow(&f.targs[i]), Ty::Var(_)) && !given.contains(&i)
+                        });
+                        if let Some(i) = open {
+                            let span = (recv.iter().map(|r| &**r).chain(args.iter()))
+                                .map(|(TArg::Value(e) | TArg::Mut(e))| e.span)
+                                .next()
+                                .unwrap_or(body.span);
+                            let at = self.b.item.at(span);
+                            self.b.unsolved.push((at, f.decl, i));
+                        }
+                        *f = self.zonk_fnref(f)
+                    }
                     Callee::Trait(tr, _) => {
                         tr.args = tr.args.iter().map(|a| self.zonk(a)).collect()
                     }
