@@ -3655,7 +3655,10 @@ def _built_cpl(root: Path) -> Path:
     cpl, why = _corpus().current_cpl(root)
     if why and not os.environ.get("CPL") and not os.environ.get("CI"):
         # A stale cpl after a pull or a rebase is the usual case: an incremental build
-        # (cargo's lock serialises the forked counters) brings it current.
+        # (cargo's lock serialises the forked counters) brings it current. One that embeds
+        # another checkout's std rebuilds it in only with build.rs touched (`foreign_checkout`).
+        if "reads the std of the checkout" in why:
+            (root / "crates/cpl-check/build.rs").touch()
         subprocess.run(["cargo", "build", "-q", "-p", "cpl-cli"], cwd=root, capture_output=True)
         cpl, why = _corpus().current_cpl(root)
     if why:

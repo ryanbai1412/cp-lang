@@ -1597,6 +1597,31 @@ class CurrentCplTest(unittest.TestCase):
             self.assertEqual(cpl, root / "target/release/cpl")
             self.assertIn("target/release/cpl is stale: run cargo build --release -p cpl-cli", why)
 
+    def test_a_cpl_built_in_another_checkout_is_not_current_here(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("CPL", None)
+            here, there = Path(tmp) / "here", Path(tmp) / "there"
+            for r in (here, there):
+                (r / ".git").mkdir(parents=True)
+                for f in ("crates/x/src/lib.rs", "crates/cpl-check/frozen/std/prelude.cp"):
+                    (r / f).parent.mkdir(parents=True, exist_ok=True)
+                    (r / f).write_text("\n")
+                    os.utime(r / f, (1, 1))
+            shared = Path(tmp) / "shared"
+            os.environ["CARGO_TARGET_DIR"] = str(shared)
+            cpl = shared / "debug/cpl"
+            cpl.parent.mkdir(parents=True)
+            cpl.write_text("#!/bin/sh\n")
+            std = "crates/cpl-check/frozen/std/prelude.cp"
+            (shared / "debug/cpl.d").write_text(f"{cpl}: {here}/crates/x/src/lib.rs {there}/{std}\n")
+            os.utime(cpl, (1000, 1000))
+            got, why = corpus.current_cpl(here)
+            self.assertEqual(got, cpl)
+            self.assertIn(f"reads the std of the checkout at {there.resolve()}", why)
+            self.assertIn("touch crates/cpl-check/build.rs", why)
+            (shared / "debug/cpl.d").write_text(f"{cpl}: {there}/crates/x/src/lib.rs {here}/{std}\n")
+            self.assertEqual(corpus.current_cpl(here), (cpl, None))
+
     def test_newcomer_score_refuses_a_stale_cpl(self):
         spec = importlib.util.spec_from_file_location("score", Path(__file__).resolve().parents[1] / "corpus/newcomer/score.py")
         score = importlib.util.module_from_spec(spec)

@@ -1712,27 +1712,65 @@ def cpl_stale(cpl, root=None):
     rel = os.path.relpath(cpl, root)
     if not os.path.exists(cpl):
         return f"no cpl at {rel}; build it with `{cpl_build(cpl)}`"
-    target = os.path.join(root, "target")
-    if os.path.commonpath([os.path.abspath(cpl), target]) == target:
+    if any(os.path.commonpath([os.path.abspath(cpl), t]) == t for t in map(str, target_dirs(root))):
         built = os.path.getmtime(cpl)
         inputs = cpl_dep_info(cpl, root)
         if inputs is None:
             inputs = cpl_sources(root=root)
+        if other := foreign_checkout(inputs, root):
+            return (f"{rel} reads the std of the checkout at {other}, not {root}: run "
+                    f"`touch crates/cpl-check/build.rs && {cpl_build(cpl)}` here")
         if any(not os.path.exists(f) or os.path.getmtime(f) > built for f in inputs):
             return f"{rel} is stale: run {cpl_build(cpl)}"
     return None
 
 
+FROZEN_STD = os.path.join("crates", "cpl-check", "frozen", "std")
+
+
+def target_dirs(root=None):
+    """Where cargo puts `root`'s builds: $CARGO_TARGET_DIR (a target shared by worktrees)
+    when set, and <root>/target."""
+    root = Path(root or ROOT)
+    shared = os.environ.get("CARGO_TARGET_DIR")
+    return [*([Path(shared).resolve()] if shared else []), (root / "target").resolve()]
+
+
+def foreign_checkout(inputs, root=None):
+    """The other git checkout whose frozen std a build embedded, if any: in a shared or copied
+    target dir the newest `cpl` is whichever worktree built it last, and its `dev_std_problem`
+    (the same test) refuses to run here. Cargo fingerprints path crates by relative path, so
+    only a touched cpl-check/build.rs makes it rebuild that std in."""
+    root = os.path.realpath(root or ROOT)
+    tops = {}
+
+    def top(d):
+        if d not in tops:
+            up = os.path.dirname(d)
+            tops[d] = d if os.path.exists(os.path.join(d, ".git")) else (None if up == d else top(up))
+        return tops[d]
+
+    for f in inputs:
+        f = os.path.realpath(f)
+        if os.path.commonpath([f, root]) == root:
+            continue
+        t = top(os.path.dirname(f))
+        if t and t != root and os.path.relpath(f, t).startswith(FROZEN_STD + os.sep):
+            return t
+    return None
+
+
 def current_cpl(root=None):
-    """$CPL, else the newer current one of target/debug/cpl and target/release/cpl, as
+    """$CPL, else the newer current one of target/debug/cpl and target/release/cpl (under
+    `target_dirs`), as
     `cpl_stale` judges them: `(cpl, None)`, or `(cpl, why)` naming the build command when
     none is current. Every script that runs the built `cpl` picks it here."""
     root = Path(root or ROOT)
     if env := os.environ.get("CPL"):
         candidates = [Path(env)]
     else:
-        built = [p for p in (root / "target/debug/cpl", root / "target/release/cpl") if p.is_file()]
-        candidates = sorted(built, key=lambda p: p.stat().st_mtime, reverse=True) or [root / "target/debug/cpl"]
+        built = [t / b / "cpl" for t in target_dirs(root) for b in ("debug", "release") if (t / b / "cpl").is_file()]
+        candidates = sorted(built, key=lambda p: p.stat().st_mtime, reverse=True) or [target_dirs(root)[0] / "debug/cpl"]
     for cpl in candidates:
         if not cpl_stale(str(cpl), str(root)):
             return cpl, None
