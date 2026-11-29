@@ -49,9 +49,7 @@ signed_at = 2026-11-28T16:30:00-08:00
 [[frozen]]
 patch_id = "39fe60ed9c7e768f803906ec082629eea347e463"
 sha = "f5e32946c"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +5/-5, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
-signed_by = "coordinator"
-signed_at = 2026-11-28T16:30:00-08:00
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
 
 [[frozen]]
 patch_id = "f3f7c4eb645f44e4728f4c478f866d96595acfec"
@@ -77,9 +75,7 @@ signed_at = 2026-11-28T16:30:00-08:00
 [[frozen]]
 patch_id = "2acc6195d58dc02b47b8c7513e965dfe157ad73b"
 sha = "fb18097c7"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); doc comment only (R02.10.3 -> R02.10.4); coordinator 03:32 11-28; frozen-path diff +1/-1, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
-signed_by = "coordinator"
-signed_at = 2026-11-28T16:30:00-08:00
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); doc comment only (R02.10.3 -> R02.10.4); coordinator 03:32 11-28"
 
 [[frozen]]
 patch_id = "d178419674d0e5fc12f28348fb8ce71a080b5b27"
