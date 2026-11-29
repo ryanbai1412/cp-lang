@@ -1600,9 +1600,13 @@ def _view_method_ok(sig: str) -> bool:
 
 def _view_traits(files: dict[str, list[str]]) -> dict[str, bool]:
     """Each cpl-next* trait and whether a `&dyn` holder of it goes uncounted: every method of
-    it and of its supertraits passes `_view_method_ok`."""
+    it and of its supertraits passes `_view_method_ok`. The database's own traits (cpl-next-db's
+    type erasure of a cycle's keys) are not views: the database is the incremental core this
+    count points at, and no layer can hold one."""
     found: dict[str, tuple[list[str], bool]] = {}
-    for lines in files.values():
+    for rel, lines in files.items():
+        if rel.startswith("crates/cpl-next-db/"):
+            continue
         for i, line in enumerate(lines):
             if not (m := NEXT_TRAIT_RE.match(line)):
                 continue

@@ -33,11 +33,18 @@ pub trait Query: 'static {
     /// The name a count of recomputations reports.
     const NAME: &'static str;
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError>;
-    /// The answer for a key met again while it is being computed; `None` for a query whose
-    /// answers never depend on themselves.
-    fn recover(_key: &Self::Key) -> Option<Self::Value> {
+    /// The answer for a key of a cycle; `None` for a query whose answers never depend on
+    /// themselves, whose cycle is an error. A cycle is every key between a key's two entries,
+    /// and every key that read one of theirs before the cycle settled: whichever key was asked
+    /// first, the same keys. `least` is true for the cycle's least key (by query name, then
+    /// key), the one whose answer says the cycle's error, so it is said once and the same way.
+    fn recover(_key: &Self::Key, _least: bool) -> Option<Self::Value> {
         None
     }
+    /// A cycle's keys of this query are recomputed, from `recover` and then from each other's
+    /// last answers, until none changes, instead of each taking `recover`. Only for answers
+    /// that only grow from `recover`'s, so the result is the least fixpoint, whatever the order.
+    const FIXPOINT: bool = false;
 }
 
 /// An input: a key the snapshot sets, read like a query.
@@ -54,6 +61,9 @@ struct Memo<V> {
     deps: Vec<Dep>,
     verified: u64,
     changed: u64,
+    /// Set while the cycle it is in settles: the thread settling it and the depth of the
+    /// cycle's first key on that thread's stack.
+    provisional: Option<(ThreadId, usize)>,
 }
 
 #[derive(Default)]
@@ -72,7 +82,60 @@ struct State {
 struct Stack {
     /// What each has read so far.
     frames: Vec<Vec<Dep>>,
-    active: Vec<(TypeId, Box<dyn Any + Send>)>,
+    active: Vec<Active>,
+    /// Above zero while a cycle's answers are settled: a key met again then answers what it
+    /// has so far, and joins no cycle.
+    settling: usize,
+}
+
+/// A query being computed.
+struct Active {
+    t: TypeId,
+    key: Box<dyn Any + Send>,
+    /// The depth of the first key of a cycle this one is in; `usize::MAX` when in none.
+    head: usize,
+    /// The keys of its cycle that finished above it, settled when its head finishes.
+    members: Vec<Box<dyn Member>>,
+}
+
+impl Active {
+    fn new<K: Any + Send>(t: TypeId, key: K) -> Active {
+        Active {
+            t,
+            key: Box::new(key),
+            head: usize::MAX,
+            members: Vec::new(),
+        }
+    }
+}
+
+impl Stack {
+    /// Puts every query from depth `d` up in the cycle that starts at `d`.
+    fn mark(&mut self, d: usize) {
+        self.active[d..]
+            .iter_mut()
+            .for_each(|a| a.head = a.head.min(d));
+    }
+}
+
+/// A key of a cycle, settled once the cycle's first key finishes.
+trait Member: Send {
+    fn order(&self) -> String;
+    fn fixpoint(&self) -> bool;
+    /// Answers its key `recover(key, least)`, or the cycle error when it has none.
+    fn fall_back(&self, db: &Db, least: bool);
+    /// Recomputes its key from the others' answers; whether the answer changed.
+    fn again(&self, db: &Db) -> bool;
+    fn seal(&self, db: &Db);
+}
+
+struct MemberOf<Q: Query>(Q::Key);
+
+fn cycle_error<Q: Query>(key: &Q::Key) -> DbError {
+    DbError::Cycle {
+        query: Q::NAME,
+        key: format!("{key:?}"),
+    }
 }
 
 impl State {
@@ -84,18 +147,20 @@ impl State {
         let me = std::thread::current().id();
         self.threads.get_mut(&me)?.frames.last_mut()
     }
-    /// Ends this thread's innermost query, forgetting the thread once it computes none.
-    fn pop(&mut self) -> Vec<Dep> {
+    /// Ends this thread's innermost query, forgetting the thread once it computes none: what
+    /// it read, the query, and its depth.
+    fn pop(&mut self) -> (Vec<Dep>, Option<Active>, usize) {
         let me = std::thread::current().id();
         let Some(stack) = self.threads.get_mut(&me) else {
-            return Vec::new();
+            return (Vec::new(), None, 0);
         };
-        stack.active.pop();
+        let active = stack.active.pop();
+        let depth = stack.active.len();
         let deps = stack.frames.pop().unwrap_or_default();
-        if stack.active.is_empty() && stack.frames.is_empty() {
+        if stack.active.is_empty() && stack.frames.is_empty() && stack.settling == 0 {
             self.threads.remove(&me);
         }
-        deps
+        (deps, active, depth)
     }
 }
 
@@ -141,6 +206,7 @@ impl Db {
             deps: Vec::new(),
             verified: rev,
             changed: rev,
+            provisional: None,
         };
         table.insert(key, memo);
         st.revision = rev;
@@ -163,6 +229,7 @@ impl Db {
                 deps: Vec::new(),
                 verified: rev,
                 changed: rev,
+                provisional: None,
             };
             Self::table::<I::Key, ()>(&mut st, gone)?.insert(key.clone(), memo);
         }
@@ -214,25 +281,57 @@ impl Db {
     /// The answer and the revision it last changed in.
     fn fetch<Q: Query>(&self, key: &Q::Key) -> (Answer<Q>, u64) {
         let t = TypeId::of::<Q>();
+        let me = std::thread::current().id();
         let (rev, held) = {
             let mut st = self.lock();
-            if (st.stack().active.iter())
-                .any(|(a, k)| *a == t && k.downcast_ref::<Q::Key>() == Some(key))
-            {
-                drop(st);
-                let cycle = DbError::Cycle {
-                    query: Q::NAME,
-                    key: format!("{key:?}"),
+            let stack = st.stack();
+            let again = stack
+                .active
+                .iter()
+                .position(|a| a.t == t && a.key.downcast_ref::<Q::Key>() == Some(key));
+            if let Some(d) = again {
+                let Some(first) = Q::recover(key, false) else {
+                    drop(st);
+                    return (Err(cycle_error::<Q>(key)), u64::MAX);
                 };
-                return (Q::recover(key).ok_or(cycle), u64::MAX);
+                if stack.settling == 0 {
+                    stack.mark(d);
+                }
+                let so_far = (Self::table::<Q::Key, Answer<Q>>(&mut st, t).ok())
+                    .and_then(|table| table.get(key))
+                    .filter(|m| m.provisional.is_some())
+                    .map(|m| m.value.clone());
+                return (so_far.unwrap_or(Ok(first)), u64::MAX);
             }
             let rev = st.revision;
             let held = match Self::table::<Q::Key, Answer<Q>>(&mut st, t) {
-                Ok(table) => (table.get(key))
-                    .map(|m| (m.value.clone(), m.deps.clone(), m.verified, m.changed)),
+                Ok(table) => (table.get(key)).map(|m| {
+                    (
+                        m.value.clone(),
+                        m.deps.clone(),
+                        m.verified,
+                        m.changed,
+                        m.provisional,
+                    )
+                }),
                 Err(e) => return (Err(e), u64::MAX),
             };
-            (rev, held)
+            match held {
+                // An answer of a cycle still settling: on its thread, the reader joins the
+                // cycle; another thread computes its own.
+                Some((value, _, _, changed, Some((owner, head)))) if owner == me => {
+                    let stack = st.stack();
+                    if stack.settling == 0 && head < stack.active.len() {
+                        stack.mark(head);
+                    }
+                    return (value, changed);
+                }
+                Some((.., Some(_))) => (rev, None),
+                Some((value, deps, verified, changed, None)) => {
+                    (rev, Some((value, deps, verified, changed)))
+                }
+                None => (rev, None),
+            }
         };
         if let Some((value, deps, verified, changed)) = &held {
             if *verified == rev {
@@ -240,7 +339,7 @@ impl Db {
             }
             let mut st = self.lock();
             st.stack().frames.push(Vec::new());
-            st.stack().active.push((t, Box::new(key.clone())));
+            st.stack().active.push(Active::new(t, key.clone()));
             drop(st);
             let fresh = deps.iter().all(|d| d(self) <= *verified);
             self.lock().pop();
@@ -257,28 +356,133 @@ impl Db {
         {
             let mut st = self.lock();
             st.stack().frames.push(Vec::new());
-            st.stack().active.push((t, Box::new(key.clone())));
+            st.stack().active.push(Active::new(t, key.clone()));
             *st.computed.entry(Q::NAME).or_default() += 1;
         }
         let value = Q::compute(self, key);
         let mut st = self.lock();
-        let deps = st.pop();
+        let (deps, active, depth) = st.pop();
         let changed = match &held {
             Some((old, _, _, changed)) if *old == value => *changed,
             _ => rev,
         };
+        let head = active.as_ref().map_or(usize::MAX, |a| a.head);
         let memo = Memo {
             value: value.clone(),
             deps,
             verified: rev,
             changed,
+            provisional: (head <= depth).then_some((me, head)),
         };
         if let Err(e) =
             Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.insert(key.clone(), memo))
         {
             return (Err(e), u64::MAX);
         }
-        (value, changed)
+        let Some(active) = active.filter(|_| head <= depth) else {
+            return (value, changed);
+        };
+        let mut members = active.members;
+        members.push(Box::new(MemberOf::<Q>(key.clone())));
+        if head < depth {
+            // Its cycle began below it: the query under it settles it.
+            if let Some(under) = st.stack().active.last_mut() {
+                under.head = under.head.min(head);
+                under.members.extend(members);
+            }
+            return (value, changed);
+        }
+        drop(st);
+        self.settle(members);
+        let mut st = self.lock();
+        match Self::table::<Q::Key, Answer<Q>>(&mut st, t)
+            .map(|t| t.get(key).map(|m| (m.value.clone(), m.changed)))
+        {
+            Ok(Some(settled)) => settled,
+            Ok(None) => (value, changed),
+            Err(e) => (Err(e), u64::MAX),
+        }
+    }
+
+    /// Answers a finished cycle's keys the same whichever was asked first: each takes its
+    /// query's `recover`, the least key saying the error, or, for a `FIXPOINT` query, is
+    /// recomputed from the others until none changes.
+    fn settle(&self, mut members: Vec<Box<dyn Member>>) {
+        members.sort_by_cached_key(|m| m.order());
+        members.dedup_by_key(|m| m.order());
+        self.lock().stack().settling += 1;
+        for (i, m) in members.iter().enumerate() {
+            if !m.fixpoint() {
+                m.fall_back(self, i == 0);
+            }
+        }
+        while (members.iter().filter(|m| m.fixpoint()))
+            .fold(false, |changed, m| m.again(self) | changed)
+        {}
+        members.iter().for_each(|m| m.seal(self));
+        let mut st = self.lock();
+        let stack = st.stack();
+        stack.settling -= 1;
+        if stack.active.is_empty() && stack.frames.is_empty() && stack.settling == 0 {
+            st.threads.remove(&std::thread::current().id());
+        }
+    }
+
+    /// Sets `key`'s answer while its cycle settles; whether it changed.
+    fn put<Q: Query>(&self, key: &Q::Key, value: Answer<Q>, deps: Option<Vec<Dep>>) -> bool {
+        let mut st = self.lock();
+        let rev = st.revision;
+        let Ok(Some(m)) =
+            Self::table::<Q::Key, Answer<Q>>(&mut st, TypeId::of::<Q>()).map(|t| t.get_mut(key))
+        else {
+            return false;
+        };
+        let changed = m.value != value;
+        if changed {
+            m.value = value;
+            m.changed = rev;
+        }
+        if let Some(deps) = deps {
+            m.deps = deps;
+        }
+        changed
+    }
+}
+
+impl<Q: Query> Member for MemberOf<Q> {
+    fn order(&self) -> String {
+        format!("{}({:?})", Q::NAME, self.0)
+    }
+    fn fixpoint(&self) -> bool {
+        Q::FIXPOINT && Q::recover(&self.0, false).is_some()
+    }
+    fn fall_back(&self, db: &Db, least: bool) {
+        db.put::<Q>(
+            &self.0,
+            Q::recover(&self.0, least).ok_or_else(|| cycle_error::<Q>(&self.0)),
+            None,
+        );
+    }
+    fn again(&self, db: &Db) -> bool {
+        {
+            let mut st = db.lock();
+            st.stack().frames.push(Vec::new());
+            st.stack()
+                .active
+                .push(Active::new(TypeId::of::<Q>(), self.0.clone()));
+            *st.computed.entry(Q::NAME).or_default() += 1;
+        }
+        let value = Q::compute(db, &self.0);
+        let (deps, ..) = db.lock().pop();
+        db.put::<Q>(&self.0, value, Some(deps))
+    }
+    fn seal(&self, db: &Db) {
+        let mut st = db.lock();
+        if let Ok(Some(m)) =
+            Db::table::<Q::Key, Answer<Q>>(&mut st, TypeId::of::<Q>()).map(|t| t.get_mut(&self.0))
+        {
+            m.provisional = None;
+        }
     }
 }
 
@@ -334,9 +538,36 @@ mod tests {
         fn compute(db: &Db, k: &u32) -> Result<u32, DbError> {
             Ok(db.get::<Loop>(&(k ^ 1))? + 1)
         }
-        /// Keys 0 and 1 meet each other with an answer for the cycle; 2 and 3 with none.
-        fn recover(k: &u32) -> Option<u32> {
-            (*k < 2).then_some(0)
+        /// Keys 0 and 1 meet each other with an answer for the cycle, 100 at the least key,
+        /// which says its error; 2 and 3 with none.
+        fn recover(k: &u32, least: bool) -> Option<u32> {
+            (*k < 2).then_some(if least { 100 } else { 0 })
+        }
+    }
+    /// The nodes reachable from a node of the graph 0 -> 1, 1 -> 0, 1 -> 2, 3 -> 1.
+    struct Reach;
+    impl Query for Reach {
+        type Key = u32;
+        type Value = Vec<u32>;
+        const NAME: &'static str = "reach";
+        const FIXPOINT: bool = true;
+        fn compute(db: &Db, k: &u32) -> Result<Vec<u32>, DbError> {
+            let next: &[u32] = match k {
+                0 => &[1],
+                1 => &[0, 2],
+                3 => &[1],
+                _ => &[],
+            };
+            let mut out = vec![*k];
+            for n in next {
+                out.extend(db.get::<Reach>(n)?);
+            }
+            out.sort();
+            out.dedup();
+            Ok(out)
+        }
+        fn recover(_: &u32, _: bool) -> Option<Vec<u32>> {
+            Some(Vec::new())
         }
     }
 
@@ -395,11 +626,35 @@ mod tests {
         assert_eq!((n(&db, "total"), n(&db, "twice")), (3, 2));
     }
 
-    /// A key met again while it is computed takes the query's recovery answer.
+    /// Every key of a cycle takes its recovery answer, the least key the one that says the
+    /// error, whichever key was asked first.
     #[test]
-    fn a_cycle_takes_the_recovery_answer() {
-        let db = Db::default();
-        assert_eq!(db.get::<Loop>(&0), Ok(2));
+    fn a_cycle_is_answered_the_same_whichever_key_is_asked_first() {
+        for first in [0, 1] {
+            let db = Db::default();
+            db.get::<Loop>(&first).unwrap();
+            assert_eq!(
+                (db.get::<Loop>(&0), db.get::<Loop>(&1)),
+                (Ok(100), Ok(0)),
+                "asked {first} first"
+            );
+        }
+    }
+
+    /// A `FIXPOINT` query's cycle is recomputed until it stops growing, to the same answers
+    /// whichever key was asked first, and a key outside the cycle reads the settled answers.
+    #[test]
+    fn a_fixpoint_cycle_settles_to_the_same_answers_in_any_order() {
+        for first in [0, 1, 3] {
+            let db = Db::default();
+            db.get::<Reach>(&first).unwrap();
+            let all = [0, 1, 3].map(|k| db.get::<Reach>(&k));
+            assert_eq!(
+                all,
+                [Ok(vec![0, 1, 2]), Ok(vec![0, 1, 2]), Ok(vec![0, 1, 2, 3])],
+                "asked {first} first"
+            );
+        }
     }
 
     /// A cycle through a query that defines no answer for one is an error, not a stop.
