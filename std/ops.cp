@@ -139,6 +139,11 @@ pub trait Alike<T>:
 impl<T: Ord> Alike<T> for ():
     fn max_with(self, m: T) -> T = m
     fn min_with(self, m: T) -> T = m
+/// `()` has one value, so it equals itself and is never less: a tag nothing carries (R08.1.5).
+impl Eq for ():
+    fn eq(self, other: ()) -> Bool = true
+impl Ord for ():
+    fn lt(self, other: ()) -> Bool = false
 impl Zero for I128:
     @get fn zero() -> I128 = I128(0)
 impl One for I128:

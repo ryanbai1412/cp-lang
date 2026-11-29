@@ -1312,6 +1312,9 @@ core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp
 core-08/static-fn-default-param-mismatch.cp
 core-08/static-fn-default-param.cp
 core-08/static-fn-explicit-args.cp
+core-08/struct-bound-checked-where-built.cp
+core-08/struct-bound-checked-where-written.cp
+core-08/struct-bound-met-where-built.cp
 core-08/struct-bound-only-params-bind-from-the-impl.cp
 core-08/struct-bound-reaches-method.cp
 core-08/supertrait-required.cp
