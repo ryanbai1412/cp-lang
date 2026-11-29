@@ -543,6 +543,7 @@ core-04/grid-row-view-keys-are-columns.cp
 core-04/grid-rows-is-a-getter.cp
 core-04/grid-rows-view-lends-the-grid.cp
 core-04/h-filter-has-no-keys.cp
+core-04/h-keyed-counts-from-zero.cp
 core-04/h-map-keeps-keys.cp
 core-04/half-open-cut-range-piece.cp
 core-04/if-let-at-just-outside.cp
@@ -3107,6 +3108,7 @@ std-seq/an-impls-min-override-runs-through-a-seq-bound.cp
 std-seq/an-impls-prod-override-runs-through-a-seq-bound.cp
 std-seq/an-impls-sum-override-runs-through-a-seq-bound.cp
 std-seq/any-1.cp
+std-seq/any-all-free-form-over-generator.cp
 std-seq/argmax-on-slice-keys-from-source.cp
 std-seq/argmax-ties-and-empty.cp
 std-seq/argmin-over-a-domain.cp
@@ -3153,6 +3155,7 @@ std-seq/items-view-lends-its-source.cp
 std-seq/iterate-1.cp
 std-seq/keyed-by-answers-with-the-key.cp
 std-seq/keyed-by-form-keys-by-a-fn.cp
+std-seq/keyed-keys-form-counts-or-reads-given-keys.cp
 std-seq/last-of-an-empty-sequence-is-none.cp
 std-seq/last-through-bidir-on-each-sequence.cp
 std-seq/last-true-false-then-true-traps.cp
