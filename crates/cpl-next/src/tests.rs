@@ -916,6 +916,53 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
     }
 }
 
+/// A body's ranges keep the ids an earlier check gave them under where the body is written,
+/// not its `FnId`: a fn added before them renumbers every `FnId` and moves none of them.
+#[test]
+fn a_fn_added_before_others_leaves_their_range_ids() {
+    let ranges = |src: &str, prior: &check::Ids| {
+        let (db, root) = alone(src, &Roots::std());
+        let loaded = modules::load(&db, &root);
+        let d = decls::collect(
+            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
+        let values = consts::Evaluator::new(&d, &loaded);
+        let t = checker(
+            &d,
+            &loaded,
+            &values,
+            Build::program(None, Checks::CHECKED),
+            None,
+            prior,
+            &d.statements,
+        )
+        .finish()
+        .0;
+        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        let mut by: Vec<(String, Vec<String>)> = (t.fns.iter())
+            .filter(|(id, _)| ["left", "right"].contains(&&*d.f(**id).name))
+            .map(|(id, f)| {
+                let shown = format!("{:?}", f.locals);
+                let ids = (shown.split("RangeOf(Body(").skip(1))
+                    .map(|r| r.split(')').next().unwrap_or("").to_string())
+                    .collect();
+                (d.f(*id).name.clone(), ids)
+            })
+            .collect();
+        by.sort();
+        (by, t.ids)
+    };
+    let fns = "fn left(n: Int) -> Int:\n    let a: 0..n = 0\n    let b: 0..n = 0\n    a + b\n\nfn right(n: Int) -> Int:\n    let c: 0..n = 0\n    c\n\nprint(left(3), right(4))\n";
+    let (was, ids) = ranges(fns, &check::Ids::default());
+    assert!(was.iter().all(|(_, r)| !r.is_empty()), "{was:?}");
+    let before = "fn before(n: Int) -> Int:\n    let z: 0..n = 0\n    z\n\n";
+    let (now, _) = ranges(&format!("{before}{fns}"), &ids);
+    assert_eq!(was, now);
+}
+
 /// An instance copy (R08.2.13) is kept under where its body is written and its type
 /// arguments, never the `FnId` naming it in one compile: a fn added before it leaves its key.
 #[test]

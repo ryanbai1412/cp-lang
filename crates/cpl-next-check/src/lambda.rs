@@ -10,7 +10,8 @@ impl<'a> Cx<'a> {
     /// The id of the next entry of `t`, which holds `len`: the one the whole program's check
     /// gives it, whatever else is checked.
     pub(super) fn id(&mut self, t: super::Table, len: usize) -> usize {
-        let key = (self.b.decl, self.copy, t, self.made[t as usize]);
+        let body = self.b.decl.map(|f| self.body_key(f, None).fn_);
+        let key = (body, self.copy, t, self.made[t as usize]);
         self.made[t as usize] += 1;
         self.id_at(key, len)
     }
@@ -38,7 +39,7 @@ impl<'a> Cx<'a> {
     /// The id `key` names in its table, which holds `len`.
     pub(super) fn id_at(
         &mut self,
-        key: (Option<FnId>, u32, super::Table, u32),
+        key: (Option<ItemKey>, u32, super::Table, u32),
         len: usize,
     ) -> usize {
         let k = key.2 as usize;

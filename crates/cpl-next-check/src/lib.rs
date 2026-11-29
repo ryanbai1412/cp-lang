@@ -542,7 +542,7 @@ fn put<T: Clone>(t: &mut Vec<T>, i: usize, x: T) {
 /// and context copies as before.
 #[derive(Clone, Default)]
 pub struct Ids {
-    keyed: HashMap<(Option<FnId>, u32, Table, u32), usize>,
+    keyed: HashMap<(Option<ItemKey>, u32, Table, u32), usize>,
     next: [usize; 4],
     ctx: HashMap<BodyKey, u32>,
     /// The instance copies (R08.2.13), by body and type arguments (impl generics first, then
