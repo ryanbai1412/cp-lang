@@ -797,7 +797,6 @@ std-strings/palindromic-tree-pal-len-past-states-traps.cp	wrong-reject	link: E99
 std-strings/shift-and-multiword.cp	no-cxx	g++ failed on d7f244855f4ee506.cpp: | d7f244855f4ee506.cpp: In instantiation of ‘int f23(const S1* const&, const S13* const&, B&&) [with B = f57<f24(const S24&)::<lambda(int64_t)>&>(const S24&, f24(const S24&)::<lambda(int64_t)>&)::<lambda(int64_t)>&]’: | d7f244855f4ee506.cpp:3325:24:   required from ‘int f57(const S24&, B&&) [with B = f24(const S24&)::<lambda(int64_t)>&]’ |  3325 |             int c = f23(l2.v0.f0, l2.v0.f1, code);
 std-strings/str-find-rfind.cp	wrong-reject	check: program:5:14: E0302: expected `(Char) -> Bool`, found `Str`
 std-strings/string-algorithms-over-domain-array.cp	split	engine: exit Some(3): 3 1 ev set a baba
-std-strings/suffix-array-keeps-elements.cp	wrong-reject	own: std.strings:1064:29: E0603: this returns a value that borrows `s`: `s` is lent by the caller; return a `.clone()`
 std-strings/suffix-automaton-kth-past-count-is-none.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-kth-values.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-root-shortest-and-first-pos.cp	wrong-reject	link: E9999: no impl provides `count` for this type

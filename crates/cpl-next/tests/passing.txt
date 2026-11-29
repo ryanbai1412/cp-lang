@@ -3684,6 +3684,7 @@ std-strings/shift-and-empty-self.cp
 std-strings/split-trailing-and-leading.cp
 std-strings/split.cp
 std-strings/starts-ends-longer-pattern.cp
+std-strings/suffix-array-keeps-elements.cp
 std-strings/suffix-array-rank-range-find-count.cp
 std-strings/suffix-automaton-kth-negative-traps.cp
 std-strings/suffix-tree-edges-aa-and-distinct.cp
