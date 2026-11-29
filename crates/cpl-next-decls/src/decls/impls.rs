@@ -175,7 +175,10 @@ pub struct Impls<'a> {
 /// so the count of rows it saw is in its key; a variable is opaque to the search, so a type not
 /// known yet keys an answer too. A body's check keeps one: never a table shared between bodies.
 #[derive(Default)]
-pub struct ImplMemo(RefCell<HashMap<BestKey, Vec<(ImplIdx, Vec<Ty>)>>>);
+pub struct ImplMemo(RefCell<HashMap<BestKey, Choices>>);
+
+/// The impls that apply, each with its parameters' types.
+type Choices = Vec<(ImplIdx, Vec<Ty>)>;
 
 /// The trait reference and type asked, the cap, whether blanket impls apply by their bounds or
 /// by their heads, and the count of rows.
