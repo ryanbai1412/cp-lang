@@ -2271,6 +2271,22 @@ def next_foreign_reads(root: Path) -> list[str]:
     return [l.split("\t")[0] for l in _lines(wrong) if FOREIGN_READ in l] if wrong.is_file() else []
 
 
+NEXT_OWN_BEFORE_RE = re.compile(r"\b(?:own|cpl_next_own)::(?!after\()[a-z_]+\(")
+
+
+def next_own_before_sites(root: Path) -> list[str]:
+    """Each place the new pipeline runs ownership other than its one pass after link
+    (`own::after`): today `own::before`, which marks lends on generic IR so link keys an
+    instance by them. Ownership runs once, after link, and may split a linked instance by
+    lend mode (coordinator, 04:03 11-29); each call goes, to 0."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        for i, line in enumerate(_lines(p), 1):
+            if not line.lstrip().startswith("//") and NEXT_OWN_BEFORE_RE.search(line):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
 def _wrong_rows_path(root: Path) -> Path:
     return _run_list_path(root, "wrong.tsv")
 
@@ -6173,6 +6189,7 @@ COUNTERS = {
     "next_std_whole_inputs": ("new-pipeline places making or holding all of std as one value (Core)", next_std_whole_inputs, True),
     "next_foreign_binds": ("cases where a body's check solved another body's variables (Core)", next_foreign_binds, True),
     "next_foreign_reads": ("cases where a body's check read another body's open variables (Core)", next_foreign_reads, True),
+    "next_own_before_sites": ("new-pipeline ownership passes run before link (Core)", next_own_before_sites, True),
     "next_handoff_side_fields": ("fields reaching link beside the IR, through any struct or tuple of the handoff (Core)", next_handoff_side_fields, True),
     "next_check_relay_sites": ("lines holding back or relaying checker diagnostics: the deferred store and the quiet branch (Core)", next_check_relay_sites, True),
     "next_check_whole_entries": ("checker pub fns answering the whole program (-> Typed) and pub params, fields and types holding the whole Decls rather than a view (Core)", next_check_whole_entries, True),

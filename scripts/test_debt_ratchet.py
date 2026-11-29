@@ -3557,6 +3557,17 @@ class DebtRatchetTest(unittest.TestCase):
         src = (Path(__file__).resolve().parents[1] / "crates/cpl-next-check/src/lib.rs").read_text()
         self.assertIn(dr.FOREIGN_BIND, src)
 
+    def test_own_before_sites_count_ownership_run_before_link(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                "let b = own::before(d, f);\n"
+                "let o = own::after(d, p, b);\n"
+                "// own::before(d, f)\n")
+            self.assertEqual(dr.next_own_before_sites(root), ["crates/cpl-next/src/lib.rs:1"])
+
     def test_foreign_reads_count_cases_the_checker_says_read_another_bodys_open_variables(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
