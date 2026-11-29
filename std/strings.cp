@@ -1061,7 +1061,7 @@ fn sa_order<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<Int>:
             for i in 0..n: vec[i] = remap[vec[i]]
     else:
         var order = (0..n).collect()
-        order.sort(by: i => s.nth(i))
+        order.sort(cmp: (a, b) => s.nth(a) < s.nth(b))
         alpha = 1
         unchecked:
             vec[order[0]] = 1

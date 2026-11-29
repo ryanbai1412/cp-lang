@@ -952,7 +952,6 @@ std-strings/shift-and-multiword.cp	wrong-reject	check: std.strings:427:8: E0203:
 std-strings/str-find-rfind.cp	wrong-reject	check: program:5:14: E0302: expected `(Char) -> Bool`, found `Str`
 std-strings/string-algorithms-over-domain-array.cp	wrong-reject	check: std.strings:402:12: E0203: `List<Int>` has no member `rekey`
 std-strings/suffix-array-brute.cp	wrong-reject	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
-std-strings/suffix-array-keeps-elements.cp	wrong-reject	own: std.strings:1064:29: E0603: this returns a value that borrows `s`: `s` is lent by the caller; return a `.clone()`
 std-strings/suffix-array.cp	wrong-reject	check: std.strings:1150:42: E0302: expected `List<Int>`, found `Array<Int, Int>`
 std-strings/suffix-automaton-kth-past-count-is-none.cp	wrong-reject	check: std.strings:2297:9: E0302: expected `List<Int>`, found `List<0..=2000000000>`
 std-strings/suffix-automaton-kth-values.cp	wrong-reject	check: std.strings:2297:9: E0302: expected `List<Int>`, found `List<0..=2000000000>`
