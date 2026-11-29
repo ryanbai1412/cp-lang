@@ -5213,3 +5213,50 @@ for (k, x) in [5, 6, 7].rev.items:
     print("{k} {x}")
 """
 out = "2 7\n1 6\n0 5"
+
+[case."MemoTable/HashMap/get"]
+code = """
+use std.memo.{MemoTable}
+fn keep<T: MemoTable<Int, Int>>(mut t: T, k: Int, v: Int) = t.set(k, v)
+fn look<T: MemoTable<Int, Int>>(t: T, k: Int) -> Int = t.get(k) ?? -1
+var m = HashMap<Int, Int>()
+keep(mut m, 3, 30)
+print(look(m, 3), look(m, 5))
+"""
+out = "30 -1"
+
+[case."MemoTable/HashMap/set"]
+code = """
+use std.memo.{MemoTable}
+fn keep<T: MemoTable<Int, Int>>(mut t: T, k: Int, v: Int) = t.set(k, v)
+var m = HashMap<Int, Int>()
+keep(mut m, 3, 30)
+keep(mut m, 3, 31)
+print(m.len, m.get(3) ?? -1)
+"""
+out = "1 31"
+
+[case."MemoTable/MemoArray/get"]
+code = """
+use std.domains.{MemoArray}
+use std.memo.{MemoTable}
+fn keep<T: MemoTable<0..=4, Int>>(mut t: T, k: 0..=4, v: Int) = t.set(k, v)
+fn look<T: MemoTable<0..=4, Int>>(t: T, k: 0..=4) -> Int = t.get(k) ?? -1
+var a = MemoArray<0..=4, Int>()
+let before = look(a, 2)
+keep(mut a, 2, 20)
+print(before, look(a, 2), look(a, 4))
+"""
+out = "-1 20 -1"
+
+[case."MemoTable/MemoArray/set"]
+code = """
+use std.domains.{MemoArray}
+use std.memo.{MemoTable}
+fn keep<T: MemoTable<0..=4, Int>>(mut t: T, k: 0..=4, v: Int) = t.set(k, v)
+var a = MemoArray<0..=4, Int>()
+keep(mut a, 0, 7)
+keep(mut a, 4, 9)
+print(a.slots.len, a.slots[0] ?? -1, a.slots[4] ?? -1, a.slots[2] ?? -1)
+"""
+out = "5 7 9 -1"

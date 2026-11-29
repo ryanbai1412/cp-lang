@@ -3732,6 +3732,10 @@ traits/Matroid/ColorMatroid--rebuild.cp
 traits/Matroid/GraphicMatroid--can_add.cp
 traits/Matroid/GraphicMatroid--can_swap.cp
 traits/Matroid/GraphicMatroid--rebuild.cp
+traits/MemoTable/HashMap--get.cp
+traits/MemoTable/HashMap--set.cp
+traits/MemoTable/MemoArray--get.cp
+traits/MemoTable/MemoArray--set.cp
 traits/Mul/BigInt--mul.cp
 traits/Mul/MaxSub--mul.cp
 traits/Mul/Mod--mul.cp
