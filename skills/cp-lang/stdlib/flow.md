@@ -59,7 +59,7 @@ Fields: `head: [V]List<Arc>`, `to: List<V>`, `left: List<Int>`, `cap0: List<Int>
 
 \(O(E \sqrt V)\) for the first `augment_all`, \(O(V + E)\) per later `add` + `augment`.
 
-Fields: `adj: [L]List<R>`.
+Fields: `adj: [L]List<R>`, `mate_of: [L]?R`, `back_of: [R]?L`.
 
 - `fn new() -> Matching<L, R>` — \(O(L + R)\); An online bipartite matching between `L` and `R` with no edges and nothing matched.
 - `fn add(mut self, l: L, r: R)` — \(O(1)\) amortized; Allows `l` to match `r`.
