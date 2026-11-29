@@ -19,7 +19,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 1 | Spec conformance | unmeasured | `next_not_passing` 1,623 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
+| 1 | Spec conformance | unmeasured | `next_not_passing` 1,621 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
 | 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 22 → 0 |
@@ -69,7 +69,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 26 | Facade queries agree | measured | `facade_disagreements` 2,461 → 0 |
+| 26 | Facade queries agree | measured | `facade_disagreements` 2,457 → 0 |
 
 ## New-pipeline debt left
 
@@ -102,10 +102,10 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_link_checker_reads` | 11 |
 | `next_masked` | 56 |
 | `next_name_compares` | 17 |
-| `next_not_passing` | 1,623 |
+| `next_not_passing` | 1,621 |
 | `next_old_parser_accepts` | 1 |
 | `next_refusal_kinds` | 59 |
-| `next_refused` | 417 |
+| `next_refused` | 415 |
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
