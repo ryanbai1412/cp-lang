@@ -1063,24 +1063,6 @@ pub fn covering<P, D>(self: [P]Range<D>, r: Range<D>) -> Range<P>:
     assert at_i == r.l and at_j == r.r, "covering: an end of the range is not a cut"
     span(P.cuts(i), P.cuts(j))
 
-/// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
-/// least `ok` integer. \(O(k)\) for a first match at position \(k\).
-///
-/// cost: \(O(k)\) calls of `p` for a first match at position \(k\)
-/// empty: `let a: List<Int> = []; a.find(x => x > 0) == None`
-/// ties: `[(1, 'a'), (1, 'b')].find(p => p.0 == 1) == Some((1, 'a'))`
-/// traps: never
-/// example: `(1..=10).find(x => x * x > 20) == Some(5)`
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
-@lint(manual_mex, from: "while seen[m]:\n    m += 1", to: "(lo..=hi).find(m => not seen[m])", holes: "seen, m")
-pub fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> ?T:
-    for x in self:
-        if p(x): return Some(x)
-    None
-
 /// Gives the items of a list a fresh domain, so arrays over them are index-safe:
 /// `let (domain Arc, arcs) = [...].with_domain()`. Moves the list, \(O(1)\).
 ///
@@ -1665,6 +1647,24 @@ pub trait Seq<T>:
             if let a = acc: acc = Some(f(a, x))
             else: acc = Some(x)
         acc
+    /// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
+    /// least `ok` integer. \(O(k)\) for a first match at position \(k\).
+    ///
+    /// cost: \(O(k)\) calls of `p` for a first match at position \(k\)
+    /// empty: `let a: List<Int> = []; a.find(x => x > 0) == None`
+    /// ties: `[(1, 'a'), (1, 'b')].find(p => p.0 == 1) == Some((1, 'a'))`
+    /// traps: never
+    /// example: `(1..=10).find(x => x * x > 20) == Some(5)`
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
+    @lint(manual_mex, from: "while seen[m]:\n    m += 1", to: "(lo..=hi).find(m => not seen[m])", holes: "seen, m")
+    @free_form
+    fn find(self, p: T -> Bool) -> ?T:
+        for x in self:
+            if p(x): return Some(x)
+        None
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
