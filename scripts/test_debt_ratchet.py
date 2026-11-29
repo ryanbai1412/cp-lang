@@ -4244,3 +4244,42 @@ class MisplacedCasesTest(unittest.TestCase):
                 self.assertEqual(dr.next_misplaced_cases(root), ["core-01/a wrong-reject +1", "std-seq/b wrong-reject +1"])
             with mock.patch.object(dr, "_git", return_value=[str(int(time.time()) + 60)]):
                 self.assertEqual(dr.next_misplaced_cases(root), [])
+
+
+class SitesByItemTest(unittest.TestCase):
+    SRC = """impl<'a> Lw<'a> {
+    pub(crate) fn lower(d: &Decls, typed: &Typed) -> Generic {
+        let f = |x: &Decls| x;
+    }
+}
+
+fn link(
+    d: &Decls,
+) -> Out {
+}
+
+pub struct Inputs {
+    pub marks: &'static Decls,
+}
+"""
+
+    def ids(self, src: str, lines: list[int]) -> list[str]:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.rs").write_text(src)
+            return dr._sites_by_item(root, [f"a.rs:{n}" for n in lines])
+
+    def test_names_each_site_by_its_enclosing_items(self):
+        self.assertEqual(self.ids(self.SRC, [2, 3, 8, 13]),
+                         ["a.rs: Lw::lower", "a.rs: Lw::lower #2", "a.rs: link::d", "a.rs: Inputs::marks"])
+
+    def test_a_signature_edit_keeps_the_id(self):
+        edited = self.SRC.replace("typed: &Typed)", "typed: &Typed, values: &dyn Consts)")
+        self.assertEqual(self.ids(edited, [2]), self.ids(self.SRC, [2]))
+
+    def test_rekey_admits_no_more_ids_than_before(self):
+        with mock.patch.dict(os.environ, {"CPL_PRE_COMMIT": "1"}):
+            self.assertTrue(dr.corrects_falsified(Path("."), "origin/main", "next_whole_program_inputs_ids",
+                                                  ["a: x", "a: y"], ["a: f", "a: g"]))
+            self.assertFalse(dr.corrects_falsified(Path("."), "origin/main", "next_whole_program_inputs_ids",
+                                                   ["a: x"], ["a: f", "a: g"]))

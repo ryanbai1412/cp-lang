@@ -3033,16 +3033,55 @@ ID_SETS["next_acceptance_failures_ids"] = next_acceptance_failures
 ID_SETS["signoffs_dangling_ids"] = signoffs_dangling
 
 
-def _sites_by_text(root: Path, sites: list[str]) -> list[str]:
-    """`path:line` sites as `path: <the line's text>`, an id an edit above it keeps (a repeat of
-    the same text in the file gets ` #2`, ` #3`, ...)."""
+_ITEM = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe)\s+)*"
+                   r"(fn|mod|trait|struct|enum)\s+(\w+)|^\s*impl\b(?:<[^>]*>)?\s*([^{]*?)\s*(?:where\b.*)?\{?\s*$")
+_CONT = ("}", ")", "]", ">", "where", "->", "{", "|", "&&", "||", ".")
+
+
+def _item_path(lines: list[str], n: int) -> list[str]:
+    """The items enclosing 1-based line `n`, outermost first: `impl` (its header), `mod`,
+    `trait`, `struct`, `enum` and `fn` names, with line `n`'s own item or field name last."""
+    def indent(l: str) -> int:
+        return len(l) - len(l.lstrip())
+
+    def name(m: re.Match) -> str:
+        if m.group(2):
+            return m.group(2)
+        head = m.group(3)
+        while re.search(r"<[^<>]*>", head):
+            head = re.sub(r"<[^<>]*>", "", head)
+        return " ".join(head.split())
+    names, here = [], lines[n - 1]
+    m = _ITEM.match(here)
+    if m:
+        names.append(name(m))
+    elif f := re.match(r"\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:[^:]", here):
+        names.append(f.group(1))
+    limit = indent(here)
+    for l in reversed(lines[:n - 1]):
+        if not l.strip() or l.lstrip().startswith(("//", "#[")) or indent(l) >= limit:
+            continue
+        if m := _ITEM.match(l):
+            names.append(name(m))
+            limit = indent(l)
+        elif l.lstrip().startswith(_CONT):
+            limit = indent(l) + 1
+        else:
+            limit = indent(l)
+    return names[::-1]
+
+
+def _sites_by_item(root: Path, sites: list[str]) -> list[str]:
+    """`path:line` sites as `path: <item path>`, the enclosing items' names joined by `::`, an id a
+    signature edit or an edit elsewhere in the file keeps (a second site in the same item gets
+    ` #2`, ` #3`, ...)."""
     out, seen = [], {}
     for site in sites:
         path, _, rest = site.partition(":")
         line = rest.split(":", 1)[0]
         n = int(line) if line.isdigit() else 0
         lines = _lines(root / path) if n else []
-        key = f"{path}: {lines[n - 1].strip() if 0 < n <= len(lines) else rest}"
+        key = f"{path}: {'::'.join(_item_path(lines, n)) if 0 < n <= len(lines) else rest}"
         seen[key] = seen.get(key, 0) + 1
         out.append(key if seen[key] == 1 else f"{key} #{seen[key]}")
     return out
@@ -3050,11 +3089,11 @@ def _sites_by_text(root: Path, sites: list[str]) -> list[str]:
 
 # Per-id gates where a total hides a new site behind one that left (review-26 item 2).
 def next_whole_program_inputs_ids(root: Path) -> list[str]:
-    return _sites_by_text(root, next_whole_program_inputs(root))
+    return _sites_by_item(root, next_whole_program_inputs(root))
 
 
 def next_link_checker_reads_ids(root: Path) -> list[str]:
-    return _sites_by_text(root, next_link_checker_reads(root))
+    return _sites_by_item(root, next_link_checker_reads(root))
 
 
 def next_unbuilt_refusals_ids(root: Path) -> list[str]:
@@ -7530,6 +7569,10 @@ def held_at(name: str, baseline: dict) -> int:
 # Counters read from the case lists, set by 52b6a28d0's lists and first measured fresh by
 # 76170dad4's: a commit carrying STALE_LINE corrects them to what that run measured, for cases
 # already so at the oldest whole published verdicts, 34e9e6a40 (coordinator 04:28 11-29).
+# Id sets whose ids moved from a site's line text to its enclosing item path (coordinator 04:50
+# 11-29): the commit carrying REKEY_LINE rewrites them with no more ids than before.
+REKEYED = frozenset({"next_whole_program_inputs_ids", "next_link_checker_reads_ids"})
+REKEY_LINE = "Rekey of the site id sets by item path, coordinator-approved 04:50 11-29; not a raise"
 STALE_LISTS = frozenset({"next_refused", "next_late_rejects", "next_split", "next_split_ids", "next_error_typed",
                          "next_wrong_outputs", "next_wrong_outputs_ids", "facade_disagreements",
                          "facade_disagreements_ids"})
@@ -7539,6 +7582,10 @@ STALE_LINE = "Correction of a stale-list baseline: wrong-output at every publish
 def corrects_falsified(root: Path, ref: str, name: str, old: object, new: object) -> bool:
     """Whether `old -> new` is `FALSIFIED`'s restore of `name`, made by a commit in `ref..HEAD`
     that names it (pre-commit, with no message yet, lets it through to the push's check)."""
+    if name in REKEYED:
+        return isinstance(old, list) and isinstance(new, list) and len(new) <= len(old) and (
+            bool(os.environ.get("CPL_PRE_COMMIT")) or REKEY_LINE in "\n".join(
+                _git(root, "log", "--format=%B", f"{ref}..HEAD")))
     if name in STALE_LISTS:
         return bool(os.environ.get("CPL_PRE_COMMIT")) or STALE_LINE in "\n".join(
             _git(root, "log", "--format=%B", f"{ref}..HEAD"))
