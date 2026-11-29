@@ -193,6 +193,29 @@ class LandTest(unittest.TestCase):
         git(repo, "fetch", "-q", "origin")
         self.assertEqual(git(repo, "log", "-1", "--format=%s", "origin/main").strip(), "lists")
 
+    def test_a_dry_land_may_unlist_a_case_it_deletes_with_its_removed_line(self):
+        # C's revert 8ef491996 deleted cases, and the fast-land rule refused their rows.
+        repo = self.clone("lane")
+        lists, conf = repo / "crates" / "cpl-next" / "tests", repo / "spec" / "conformance" / "core"
+        lists.mkdir(parents=True)
+        conf.mkdir(parents=True)
+        (conf / "b.cp").write_text("print(1)\n")
+        (conf.parent / "REMOVED.md").write_text("# Removed cases\n")
+        (lists / "passing.txt").write_text("core/a.cp\ncore/b.cp\n")
+        self.commit(repo, "lists")
+        git(repo, "push", "-q", "origin", "HEAD:main")
+        (conf / "b.cp").unlink()
+        (lists / "passing.txt").write_text("core/a.cp\n")
+        self.commit(repo, "delete b")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CPL_LAND")}
+        dry = lambda: subprocess.run(["bash", "scripts/land.sh", "--dry"], cwd=repo, env=env,
+                                     capture_output=True, text=True)
+        self.assertIn("-core/b.cp", dry().stderr)
+        with (conf.parent / "REMOVED.md").open("a") as f:
+            f.write("- `spec/conformance/core/b.cp`: gone with its feature.\n")
+        self.commit(repo, "say why")
+        self.assertNotIn("-core/b.cp", dry().stderr)
+
     def test_the_case_lists_do_not_merge_by_union(self):
         # merge=union wrote duplicate ids into passing.txt (bdd60b6e5): a list
         # conflict stops the land, and the lists are regenerated from a run.

@@ -71,21 +71,29 @@ import collections, sys, tomllib
 for r in tomllib.loads(sys.stdin.read()).get(sys.argv[1], []):
     print(sys.argv[2].format_map(collections.defaultdict(str, r)).strip())' "$1" "$2"
 }
-# A fast land changes a case list only by listing the cases it adds: nothing ran the suite
-# that would justify any other edit, and every next_* ratchet counts the lists. The
-# integrator lane regenerates them (CPL_LAND_INTEGRATOR=1).
+# A fast land changes a case list only by listing the cases it adds, or unlisting the ones it
+# deletes with their REMOVED.md line: nothing ran the suite that would justify any other
+# edit, and every next_* ratchet counts the lists. The integrator lane regenerates them
+# (CPL_LAND_INTEGRATOR=1).
 foreign_list_edits() {
     local lists='crates/cpl-next/tests/passing.txt crates/cpl-next/tests/wrong.tsv crates/cpl-next/tests/masked.txt crates/cpl-next/tests/refused.tsv'
-    local added edits foreign
+    local added removed edits foreign
     added=$(git diff --name-only --diff-filter=A "$1" HEAD -- spec/conformance crates/cpl-next/tests/programs |
         sed -n -e 's|^spec/conformance/||p' -e 's|^crates/cpl-next/tests/programs/|next/|p')
+    removed=$(git diff --name-only --diff-filter=D "$1" HEAD -- spec/conformance crates/cpl-next/tests/programs |
+        while IFS= read -r p; do
+            git show HEAD:spec/conformance/REMOVED.md 2>/dev/null | grep -qF "\`$p\`" && echo "$p"
+        done | sed -n -e 's|^spec/conformance/||p' -e 's|^crates/cpl-next/tests/programs/|next/|p')
     edits=$(git diff -U0 "$1" HEAD -- $lists | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' || :)
     foreign=$(printf '%s\n' "$edits" | sed '/^$/d' | while IFS= read -r l; do
         id=${l#[-+]}; id=${id%%$'\t'*}
-        case $l in +*) printf '%s\n' "$added" | grep -qxF "$id" || echo "$l" ;; *) echo "$l" ;; esac
+        case $l in
+            +*) printf '%s\n' "$added" | grep -qxF "$id" || echo "$l" ;;
+            *) printf '%s\n' "$removed" | grep -qxF "$id" || echo "$l" ;;
+        esac
     done)
     [ -n "$foreign" ] || return 0
-    echo "land: a fast land edits the case lists only to list the cases it adds; drop these lines (the integrator regenerates the lists):" >&2
+    echo "land: a fast land edits the case lists only to list the cases it adds or unlist the ones it deletes with a REMOVED.md line; drop these lines (the integrator regenerates the lists):" >&2
     printf '%s\n' "$foreign" | head -10 >&2
     return 1
 }
