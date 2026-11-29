@@ -30,11 +30,11 @@ fn compile(
     crate::compile(&db, std, &root, events, judge, checks)
 }
 
+mod events;
+mod libraries;
 mod reach;
 mod run_io;
 mod stack;
-mod libraries;
-mod events;
 
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
