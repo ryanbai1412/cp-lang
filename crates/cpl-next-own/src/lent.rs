@@ -646,6 +646,11 @@ impl Lw<'_> {
                     .ty(&s.fields.get(*i)?.1),
                 )
             }
+            // A lent capture read where it points, or a reference followed, is its pointee.
+            Place::Through(b) | Place::Deref(b) => match self.place_ty(fr, b)? {
+                Ty::Lent(t) | Ty::Ref(t) => Some(*t),
+                _ => None,
+            },
             _ => None,
         }
     }
