@@ -357,7 +357,7 @@ struct AsBody {
     /// Each such `C` and the body domain it is.
     doms: Vec<(DomId, DomId)>,
 }
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct TypedFn {
     pub self_local: Option<LocalId>,
     pub params: Vec<LocalId>,
@@ -564,6 +564,7 @@ struct Cx<'a> {
     /// The program's views, each read by key (incremental.md): `d` and `src` go once every
     /// read is on them.
     items: &'a dyn Items,
+    top: &'a dyn views::TopLevel,
     names: &'a dyn views::Names,
     /// What items use that the slice does not build, said once a call reaches them.
     item_errors: &'a dyn views::ItemErrors,
@@ -668,6 +669,8 @@ struct Cx<'a> {
     ret_calls: Vec<(FnId, cpl_next_ir::ids::SourceId, FnId)>,
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
     fns: HashMap<FnId, TypedFn>,
+    /// The fns an earlier check checked the bodies of, whose results it found.
+    done: HashSet<FnId>,
     /// Fns a reference reached, to be checked; and the library places already reported.
     reached: Vec<FnId>,
     reported: HashSet<(u8, u32)>,
@@ -993,39 +996,15 @@ pub struct Checker<'a> {
     root: Option<entry::Rooted>,
 }
 
-/// The keyed views a check reads the declarations through.
-pub struct Views<'a> {
-    pub items: &'a dyn Items,
-    pub names: &'a dyn views::Names,
-    pub item_errors: &'a dyn views::ItemErrors,
-    pub facts: &'a dyn views::FnFacts,
-    pub rows: &'a dyn views::RoleRows,
-    pub marks: &'a dyn views::MarkSearches,
-    pub role_structs: &'a dyn views::RoleStructs,
-    pub shapes: &'a dyn views::Shapes,
-    pub methods: &'a dyn views::Methods,
-    pub doms: &'a dyn views::DomFacts,
-    pub tables: &'a dyn TypeTables,
-    pub top: &'a dyn views::TopLevel,
-    pub syms: &'a Syms,
-    /// The program's module.
-    pub program: ModId,
-}
-
-impl<'a> Checker<'a> {
-    /// A check over `v`.
-    pub fn new(
+impl<'a> Cx<'a> {
+    fn new(
         v: Views<'a>,
         bodies: &'a dyn views::Bodies,
         consts: &'a dyn Consts,
-        build: Build,
+        judge: Option<cpl_next_ir::build::Judge>,
+        checks: Checks,
         prior: &Ids,
     ) -> Self {
-        let Build {
-            judge,
-            checks,
-            entry,
-        } = build;
         let Views {
             items,
             names,
@@ -1043,7 +1022,8 @@ impl<'a> Checker<'a> {
             program,
         } = v;
         let top_values = top.top_values(program);
-        let cx = Cx {
+        Cx {
+            top,
             values: consts,
             checks_kept: checks,
             checks,
@@ -1107,6 +1087,7 @@ impl<'a> Checker<'a> {
             closed: (Vec::new(), Vec::new()),
             ret_calls: Vec::new(),
             fns: HashMap::new(),
+            done: HashSet::new(),
             reached: Vec::new(),
             through_trait: Vec::new(),
             fanned_out: HashSet::new(),
@@ -1119,7 +1100,77 @@ impl<'a> Checker<'a> {
             const_busy: HashSet::new(),
             const_init: Vec::new(),
             b: Body::new(program),
-        };
+        }
+    }
+    /// The views this check reads, to check another body by later.
+    fn views(&self) -> Views<'a> {
+        Views {
+            items: self.items,
+            names: self.names,
+            item_errors: self.item_errors,
+            facts: self.facts,
+            rows: self.rows,
+            marks: self.marks,
+            role_structs: self.role_structs,
+            shapes: self.shapes,
+            methods: self.methods,
+            doms: self.doms,
+            tables: self.tables,
+            top: self.top,
+            syms: self.syms,
+            program: self.program,
+        }
+    }
+}
+
+/// The key of `f`'s body under no context, for the impl written at `at_impl` when not `f`'s own.
+fn body_key(items: &dyn Items, f: FnId, at_impl: Option<cpl_next_ir::ids::SourceId>) -> BodyKey {
+    let d = items.f(f);
+    BodyKey {
+        fn_: ItemKey {
+            item: d.item.clone(),
+            at: d.at,
+        },
+        frames: Vec::new(),
+        at_impl,
+    }
+}
+
+/// The keyed views a check reads the declarations through.
+#[derive(Clone)]
+pub struct Views<'a> {
+    pub items: &'a dyn Items,
+    pub names: &'a dyn views::Names,
+    pub item_errors: &'a dyn views::ItemErrors,
+    pub facts: &'a dyn views::FnFacts,
+    pub rows: &'a dyn views::RoleRows,
+    pub marks: &'a dyn views::MarkSearches,
+    pub role_structs: &'a dyn views::RoleStructs,
+    pub shapes: &'a dyn views::Shapes,
+    pub methods: &'a dyn views::Methods,
+    pub doms: &'a dyn views::DomFacts,
+    pub tables: &'a dyn TypeTables,
+    pub top: &'a dyn views::TopLevel,
+    pub syms: &'a Syms,
+    /// The program's module.
+    pub program: ModId,
+}
+
+impl<'a> Checker<'a> {
+    /// A check over `v`.
+    pub fn new(
+        v: Views<'a>,
+        bodies: &'a dyn views::Bodies,
+        consts: &'a dyn Consts,
+        build: Build,
+        prior: &Ids,
+    ) -> Self {
+        let Build {
+            judge,
+            checks,
+            entry,
+        } = build;
+        let cx = Cx::new(v, bodies, consts, judge, checks, prior);
         let errs = cx.errors.len();
         Checker {
             cx,
@@ -1727,15 +1778,7 @@ impl<'a> Cx<'a> {
     }
     /// `f`'s body, checked for the impl written at `at_impl` when that impl does not write it.
     pub(crate) fn body_key(&self, f: FnId, at_impl: Option<cpl_next_ir::ids::SourceId>) -> BodyKey {
-        let d = self.items.f(f);
-        BodyKey {
-            fn_: ItemKey {
-                item: d.item.clone(),
-                at: d.at,
-            },
-            frames: Vec::new(),
-            at_impl,
-        }
+        body_key(self.items, f, at_impl)
     }
     /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.
     pub(crate) fn ctx_copy(&mut self, id: FnId) -> u32 {

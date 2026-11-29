@@ -365,7 +365,8 @@ impl Cx<'_> {
             let f = self.items.f(g);
             let checkable =
                 !matches!(f.body, cpl_next_decls::decls::Body::None) && f.intrinsic.is_none();
-            if checkable && !self.fns.contains_key(&g) && !self.ret_busy.contains(&g) {
+            let done = self.fns.contains_key(&g) || self.done.contains(&g);
+            if checkable && !done && !self.ret_busy.contains(&g) {
                 self.check_now(g);
             }
             let key: Vec<Ty> = t.iter().map(|t| self.concrete(t)).collect();
@@ -482,23 +483,98 @@ pub struct InstanceAnswer {
 /// The instances link asks for once the program is checked, each checked once: an instance
 /// asked again is its first answer.
 pub struct Instances<'a> {
-    cx: Cx<'a>,
+    v: Views<'a>,
+    bodies: &'a dyn views::Bodies,
+    values: &'a dyn Consts,
+    judge: Option<cpl_next_ir::build::Judge>,
+    checks: Checks,
+    seed: Seed,
     answers: HashMap<(BodyKey, Vec<Ty>), InstanceAnswer>,
     /// The instance whose body asked for each: the chain a growth is said along.
     by: HashMap<(BodyKey, Vec<Ty>), (BodyKey, Vec<Ty>)>,
 }
 
+/// What the program's check found that a body checked after it reads: its globals, domains,
+/// ranges, results and ids, written out. Its open variables and half-checked state are not
+/// kept: each instance is checked by a check of its own over these (R08.2.13).
+#[derive(Default)]
+struct Seed {
+    globals: Vec<Local>,
+    global_names: HashMap<String, LocalId>,
+    top_slots: Vec<LocalId>,
+    consts: HashMap<decls::ConstId, LocalId>,
+    domains: Domains,
+    dom_rows: Vec<ImplDecl>,
+    ranges: Vec<RangeInfo>,
+    top_ranges: HashMap<SourceId, RangeInfo>,
+    found_ret: HashMap<FnId, Ty>,
+    done: HashSet<FnId>,
+    param_adds: HashMap<(FnId, usize), Vec<Member>>,
+    per_instance: HashSet<FnId>,
+    lambdas: HashMap<LambdaId, LambdaInfo>,
+    ids: Ids,
+    errors: Vec<Msg>,
+    reported: HashSet<(u8, u32)>,
+    unmet_said: HashSet<(SourceId, Ty, TraitId)>,
+}
+
+macro_rules! seed_fields {
+    ($($f:ident),*) => {
+        impl Seed {
+            /// What `cx` found, written out; `cx` keeps its open variables only.
+            fn take(cx: &mut Cx) -> Seed {
+                let mut s = Seed { $($f: std::mem::take(&mut cx.$f),)* };
+                for g in &mut s.globals {
+                    g.ty = cx.zonk(&g.ty);
+                }
+                for t in s.found_ret.values_mut() {
+                    *t = cx.zonk(t);
+                }
+                s.done.extend(cx.fns.keys().copied());
+                s
+            }
+            fn put(self, cx: &mut Cx) {
+                $(cx.$f = self.$f;)*
+            }
+        }
+    };
+}
+seed_fields!(
+    globals,
+    global_names,
+    top_slots,
+    consts,
+    domains,
+    dom_rows,
+    ranges,
+    top_ranges,
+    found_ret,
+    done,
+    param_adds,
+    per_instance,
+    lambdas,
+    ids,
+    errors,
+    reported,
+    unmet_said
+);
+
 impl<'a> Instances<'a> {
-    pub(super) fn new(cx: Cx<'a>) -> Self {
+    pub(super) fn new(mut cx: Cx<'a>) -> Self {
         Instances {
-            cx,
+            v: cx.views(),
+            bodies: cx.bodies,
+            values: cx.values,
+            judge: cx.judge.clone(),
+            checks: cx.checks,
+            seed: Seed::take(&mut cx),
             answers: HashMap::new(),
             by: HashMap::new(),
         }
     }
     /// The key of `f`'s own body, checked under no context.
     pub fn body_key(&self, f: FnId) -> BodyKey {
-        self.cx.body_key(f, None)
+        super::body_key(self.v.items, f, None)
     }
     /// The instance of `key` at `targs`, asked by the call `at` in `demanded_by`'s body.
     pub fn answer(
@@ -519,36 +595,38 @@ impl<'a> Instances<'a> {
         &self.answers[&k]
     }
     fn check(&mut self, k: &(BodyKey, Vec<Ty>), at: SourceId) -> InstanceAnswer {
-        let cx = &mut self.cx;
-        let Some(g) = k.0.fn_id(cx.items) else {
-            let (copy, typed, msgs) = (None, None, Vec::new());
-            let lambdas = Vec::new();
-            return InstanceAnswer {
-                copy,
-                typed,
-                msgs,
-                lambdas,
-            };
+        let items = self.v.items;
+        let none = |copy| InstanceAnswer {
+            copy,
+            typed: None,
+            msgs: Vec::new(),
+            lambdas: Vec::new(),
+        };
+        let Some(g) = k.0.fn_id(items) else {
+            return none(None);
         };
         // One the program's own check made is that copy.
-        if let Some(&old) = cx.ids.insts.get(k) {
-            let (copy, typed, msgs) = (Some(old), None, Vec::new());
-            let lambdas = Vec::new();
-            return InstanceAnswer {
-                copy,
-                typed,
-                msgs,
-                lambdas,
-            };
+        if let Some(&old) = self.seed.ids.insts.get(k) {
+            return none(Some(old));
         }
         // Each asker was answered before what it asks, so the chain ends.
         let mut stack = Vec::new();
         let mut up = self.by.get(k);
         while let Some(d) = up {
-            stack.extend(d.0.fn_id(cx.items).map(|h| (h, d.1.clone())));
+            stack.extend(d.0.fn_id(items).map(|h| (h, d.1.clone())));
             up = self.by.get(d);
         }
         stack.reverse();
+        let (v, judge) = (self.v.clone(), self.judge.clone());
+        let mut cx = Cx::new(
+            v,
+            self.bodies,
+            self.values,
+            judge,
+            self.checks,
+            &Ids::default(),
+        );
+        std::mem::take(&mut self.seed).put(&mut cx);
         let (n, m) = (cx.errors.len(), cx.growth.len());
         cx.inst_stack = stack;
         let mut made = Vec::new();
@@ -567,6 +645,7 @@ impl<'a> Instances<'a> {
             .filter(|(id, _)| !had.contains(id))
             .map(|(id, l)| (*id, l.clone()))
             .collect();
+        self.seed = Seed::take(&mut cx);
         InstanceAnswer {
             copy,
             typed,

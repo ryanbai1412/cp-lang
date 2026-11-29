@@ -26,7 +26,8 @@ impl<'a> Cx<'a> {
         let decl = self.items.f(f);
         let checkable =
             !matches!(decl.body, cpl_next_decls::decls::Body::None) && decl.intrinsic.is_none();
-        let fresh = !self.fns.contains_key(&f) && !self.ret_busy.contains(&f);
+        let fresh =
+            !self.fns.contains_key(&f) && !self.done.contains(&f) && !self.ret_busy.contains(&f);
         if self.facts.ret_hole(f) && !self.found_ret.contains_key(&f) && checkable && fresh {
             self.check_now(f);
         }

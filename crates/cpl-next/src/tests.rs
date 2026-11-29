@@ -1173,6 +1173,53 @@ fn an_instance_asked_twice_is_checked_once() {
     assert_eq!(c, d);
 }
 
+/// An instance answered by a check of its own, after a program that never made it, is typed as
+/// the copy the program's own check makes when a call of it reaches it there.
+#[test]
+fn an_instance_answered_alone_is_the_copy_the_whole_check_makes() {
+    let walk = "fn n<Ss>(..xs: Ss) -> Int:\n    let up = (a: Int) => a + 1\n    var k = 0\n    for f in fields(xs): k += up(f.len)\n    k\n";
+    let check = |src: &str, ask: Option<Vec<cpl_next_ir::ty::Ty>>| {
+        let (db, root) = alone(src, &Roots::std());
+        let loaded = modules::load(&db, &root);
+        let d = decls::collect(
+            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
+        let values = consts::Evaluator::new(&d, &loaded);
+        let (t, mut instances) = checker(
+            &d,
+            &loaded,
+            &values,
+            Build::program(None, Checks::CHECKED),
+            &[],
+            &check::Ids::default(),
+            &d.statements,
+        )
+        .finish();
+        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
+        let key = instances.body_key(n);
+        let Some(ts) = ask else {
+            let [((_, ts), k)] = &(t.ids.insts.iter()).collect::<Vec<_>>()[..] else {
+                panic!("{:?}", t.ids.insts)
+            };
+            let tf = &t.ctx_fns[**k as usize - 1].1;
+            return (ts.clone(), format!("{tf:?}"), 0);
+        };
+        let at = d.f(n).item.at(cpl_diag::Span::default());
+        let a = instances.answer(&key, &ts, None, at);
+        assert!(a.msgs.is_empty(), "{:?}", a.msgs);
+        let tf = a.typed.as_ref().expect("typed");
+        (ts, format!("{tf:?}"), a.lambdas.len())
+    };
+    let (ts, whole, _) = check(&format!("{walk}\nprint(n([4], [5, 6]))\n"), None);
+    let (_, alone, lambdas) = check(&format!("{walk}\nprint(1)\n"), Some(ts));
+    assert_eq!(alone, whole);
+    assert_eq!(lambdas, 1);
+}
+
 /// A body that puts a function in a global's set leaves a body that reads the global typed the
 /// same, whichever is checked first: the global's set is its own (`SetTy::Global`), and link
 /// closes it from what the program puts in it.
