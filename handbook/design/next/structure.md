@@ -1,8 +1,9 @@
 # Phase 1: the structure the rest is built on
 
-**Status:** second draft, 2026-11-29. The first draft (a8b33e161) was
+**Status:** third draft, 2026-11-29. The first draft (a8b33e161) was
 reviewed by all ten lanes against main's code; their findings are folded
-in and the four open questions are decided (see "Decided in review").
+in, the four open questions are decided, and the second review's four
+findings are folded (see "Decided in review").
 Not yet built. Phase 1 of `migration.md`'s "Path from here".
 
 This doc says what the new pipeline's layers hand each other once Phase 1
@@ -83,7 +84,10 @@ driver); `Instances.answers` becomes the `instance` query. The driver
 
 Every id an answer holds is a place inside something keyed by value.
 Nothing load-ordered (`FnId`, `ModId`, a program counter) appears in an
-answer; `FnId` stays a load-local index the views use.
+answer; `FnId` stays a load-local index the views use. `Ty` is in every
+key and answer, so `Ty` names items by `ItemKey` (or the database's
+interning of it), never by `ItemNo`: `Ty::Struct`'s `StructId` and the fn
+in `Ty::RangeTo` change with it (ids.rs:57-62 says why `ItemNo` can't stay).
 
 ```rust
 // cpl-next-check
@@ -100,6 +104,7 @@ struct AnswerKey { body: BodyKey, targs: Option<Vec<Ty>> }    // None: the gener
 struct LambdaId { maker: AnswerKey, n: u32 }   // the n-th lambda its maker writes
 struct CallId   { maker: AnswerKey, n: u32 }   // the n-th call that passes a set on (was AddedId)
 struct MadeDom  { maker: AnswerKey, n: u32 }   // the n-th domain its maker makes
+struct MadeStruct { maker: AnswerKey, n: u32 } // a local struct over its maker's domains, values or generics
 ```
 
 The interned form of these is the database's. An instance's identity is
@@ -113,6 +118,7 @@ struct BodyAnswer {
     typed: TypedFn,
     lambdas: Vec<LambdaInfo>,          // by n
     domains: Vec<DomMade>,             // by n
+    structs: Vec<StructMade>,          // by n: each MadeStruct's fields
     flows: SetFlows,                   // what this body puts in sets (below)
     holds: Holds,                      // params and captures it keeps by address
     requires: Vec<Requirement>,        // its own; link inherits them per instance
@@ -121,7 +127,8 @@ struct BodyAnswer {
     msgs: Vec<Msg>,                    // body diagnostics only, each placed
 }
 struct InstanceAnswer { key: AnswerKey, typed: TypedFn, lambdas: Vec<LambdaInfo>,
-                        domains: Vec<DomMade>, flows: SetFlows, holds: Holds, msgs: Vec<Msg> }
+                        domains: Vec<DomMade>, structs: Vec<StructMade>, flows: SetFlows,
+                        holds: Holds, msgs: Vec<Msg> }
 
 // What a body reads from outside itself. Each is a query; nothing else is readable.
 trait BodyInputs {
@@ -132,18 +139,37 @@ trait BodyInputs {
     fn roles(&self) -> &dyn Roles;
     fn global(&self, g: GlobalKey) -> Arc<GlobalSig>;
     fn domain(&self, d: DomId) -> Arc<DomSig>;               // decls' domains and made ones
-    fn ret(&self, k: &BodyKey) -> Arc<RetSig>;               // a `_` result: type plus the domains it makes
+    fn ret(&self, k: &BodyKey) -> Arc<RetSig>;               // a `_` result: type, the domains it makes, its lend marks
     fn instance(&self, k: &BodyKey, targs: &[Ty]) -> Arc<InstanceAnswer>; // what an instance fixes
+    fn holds(&self, k: &AnswerKey) -> Arc<ResultHolds>;      // which of a callee's results are lent (R05.6.1)
+    fn expansive(&self, k: &BodyKey) -> Option<Arc<Chain>>;  // its generic call cycle grows: E0319
     fn lambda(&self, l: &LambdaId) -> Arc<LambdaSig>;        // a closure from another body
     fn record(&self, r: &RecordName) -> Arc<RecordSig>;      // decls says which body makes it
     fn const_value(&self, c: &ConstKey) -> Result<Value, ConstError>;
 }
 ```
 
-`ret`, `instance` and `const_value` can form cycles. The database's cycle
-recovery answers them: `ret` gives the declared result, a constant gives
-`ConstError::Cycle`, and the error is said in the answer of the cycle's
-member with the least key, so it is said once and the same way each run.
+`ret`, `holds`, `instance` and `const_value` can form cycles. The
+database finds the whole cycle (every active key between the two
+entries) and answers each member from that set, whichever key a caller
+demanded first: `ret` gives the declared result; `holds` is a fixpoint
+over the cycle from no marks, which ends because marks only grow; a
+constant gives `ConstError::Cycle`. The error is said in the answer of
+the member with the least key, so it is said once and the same way each
+run and in the editor. `db.rs:218-227` recovers at the re-entered key
+today; change 1 replaces that, tested with two demand orders giving the
+same messages.
+
+`instance` reads can't recurse without end. Whether a body's instances
+grow is a fact of generic answers alone: `expansive(k)` builds the graph
+of k's generic call-graph cycle over (body, type parameter), with an edge
+marked growing when a callee's type argument wraps the caller's
+parameter, and a cycle through a growing edge is E0319 with that chain
+(the finite-expansion rule, ECMA-335 II.9.2). `instance` asks it first
+and answers no instance under an expansive cycle. With none, the
+reachable instance keys are finite and every remaining cycle is an equal
+key, which recovery answers. Link uses the same query, so no test needs
+a demand stack or a cap.
 Held bodies and their wake-up (`Cx.named`, `held`, `hold_names`) go: a
 body that needs a record reads it.
 
@@ -219,7 +245,7 @@ to every `Inputs` construction; widen `next_library_gates` to every W8
 form and classify each site as gate or entry rule; add
 `next_fnid_in_answers`, `next_copy_mismatches` (new side),
 `next_hash_order_reads`, `next_phase1_leftovers`, `next_roles` and
-`next_role_members` (shrink-only); build the determinism test and run
+`next_role_members` (shrink-only, from its count after J's ranges commit); build the determinism test and run
 the three runners on every case. Each definition change carries its
 measurement-change row.
 
@@ -238,7 +264,9 @@ copies today becomes a read:
 | globals, named-global ids, top slots | `global(GlobalKey)` |
 | domains, `dom_rows`, `impl_memo` | `domain(DomId)`, `impls()` (rows from the id; memo per query; `index.rs:335` keyed by type alone) |
 | `found_ret`, done fns, `ret_cycles` | `ret(&BodyKey)`, cycle recovery |
-| `demand_open`, `inst_done` | `instance(&BodyKey, &targs)` |
+| `demand_open`, `inst_done` | `instance(&BodyKey, &targs)`, after `expansive` |
+| `inst_stack`, `grows` | `expansive(&BodyKey)` |
+| own's `decl_func` rewriting callees' results, `marked` | `holds(&AnswerKey)`, recovered as a fixpoint |
 | other bodies' `lambdas` | `lambda(&LambdaId)` |
 | consts | `const_value(&ConstKey)` |
 | `param_adds`, `call_adds`, `global_adds` | not read: the body answers `SetFlows` (change 4) |
@@ -263,7 +291,7 @@ Delete: `Seed`, `Instances`, `Cx`'s whole-check fields, `inherited_rejects`,
 let mut queue: VecDeque<InstKey> = roots.into();
 while let Some(key) = queue.pop_front() {
     if !self.intern(&key) { continue; }
-    if let Some(chain) = self.grows(&key) { self.error(E0319, chain); continue; } // link's demand graph
+    if let Some(chain) = v.expansive(&key.body) { self.error(E0319, chain); continue; } // generic answers
     let l = (v.lowered)(&self.answer_key(&key));      // generic, or instance(..) if needs_instance
     let inst = self.instantiate(&l, &key);            // pushes each callee's InstKey
     self.inherit(&inst);                              // its callees' requirements at concrete types
@@ -291,7 +319,11 @@ chain cases, the full compare.
   per instance. A method copy for a made domain is an instance whose
   captures are that domain's `len` and `lo`.
 - A top-level binding's row is a local of its module's `Top` body.
-- Struct field types are decls' `fields(StructId)`.
+- Struct field types are decls' `fields(StructId)`, including a local
+  struct whose fields name only decls' things (`Scope::local_struct(item,
+  at)`). A local struct over its body's made domains, values or generics
+  is a `MadeStruct`, its fields in the body's answer, made by link per
+  instance like a `MadeDom` (core-01/local-items.cp).
 
 Delete: `TStmt::Domain` collection in lower, `Whole`, `Generic.domains`,
 `Generic.globals[..].row`, `Generic.structs`, `Typed` field types,
@@ -386,6 +418,7 @@ signature.
 
 ```rust
 struct GroupKey { root: Option<FileId>, members: Vec<ModName> }  // std: root None; members sorted
+fn group_keys(db) -> Arc<Vec<GroupKey>>;                         // from StdComponents and the roots
 fn group_bodies(db, k: &GroupKey) -> Arc<GroupAnswer>;           // every body of the group
 fn group_decls(db, k: &GroupKey) -> Arc<GroupDecls>;             // module places by name
 // build of P:        report(P's group) + report(each group P reaches, for the bodies P reaches)
@@ -480,3 +513,19 @@ findings are folded in above. The four open questions:
    slots (decls), lambda and copy ids (by value), growth and inherited
    requirements (link), item errors (decls), the copy list (own),
    program-wide backend choices (the backend's shared join).
+
+The second draft's review (verdicts 0.65 to 0.7; B, D, G, A, E, F no
+objection) found four more, folded in above:
+
+5. **Instance checks recursing (C):** `instance` read by check had no end
+   on a growing chain. Growth is now `expansive`, a query over generic
+   answers.
+6. **Load-ordered ids inside `Ty` (I):** `Ty` names items by `ItemKey`;
+   cycle recovery finds the whole cycle and says its error at the least
+   key.
+7. **Lend facts across bodies (H, F):** a callee's lent results are
+   `holds(AnswerKey)` and `RetSig`'s marks, a fixpoint over a recursive
+   cycle, so `Func.holds` is a function of its key.
+8. **Local structs over a body's domains (J):** `MadeStruct`, owned by
+   the body's answer and made per instance by link.
+
