@@ -239,7 +239,19 @@ fn both_facades_answer_every_case_alike() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let shard = cpl_env::NEXT_SHARD.text().map(|s| shard::shard_spec(&s));
-    let mine = |id: &str| shard.is_none_or(|(i, n)| shard::in_shard(id, i, n));
+    // CPL_NEXT_CASES: exactly the ids its file lists, as in programs.rs (a bisect's quick loop).
+    let listed: Option<HashSet<String>> = cpl_env::NEXT_CASES.text().map(|f| {
+        let ids = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("CPL_NEXT_CASES={f}: {e}"));
+        ids.lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(String::from)
+            .collect()
+    });
+    let mine = |id: &str| {
+        shard.is_none_or(|(i, n)| shard::in_shard(id, i, n))
+            && listed.as_ref().is_none_or(|l| l.contains(id))
+    };
     let cases: Vec<Case> = (discover(root, None).into_iter())
         .filter(|c| mine(&c.id))
         .filter_map(|c| {
@@ -299,6 +311,7 @@ fn both_facades_answer_every_case_alike() {
     let found: String = found.iter().map(|r| format!("{r}\n")).collect();
     let out = root.join(match shard {
         Some((i, n)) => format!("target/cpl-next/shard-{i}-of-{n}"),
+        None if listed.is_some() => "target/cpl-next/cases".to_string(),
         None => "target/cpl-next".to_string(),
     });
     std::fs::create_dir_all(&out).unwrap();
