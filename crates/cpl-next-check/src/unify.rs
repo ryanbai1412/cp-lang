@@ -962,11 +962,13 @@ impl<'a> Cx<'a> {
         let at = match end {
             End::Lit(k) => return lit(*k),
             End::Global { id, .. } => mk(TK::Var(VarRef::Global(self.top_slots[id.0]))),
+            // An end not yet solved, as `P` of `W(0)` before `W<7>` is wanted, is read once it is.
             End::Of(t)
-                if value_end(
-                    &self.shallow(t),
-                    self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
-                ) =>
+                if matches!(self.shallow(t), Ty::Var(_))
+                    || value_end(
+                        &self.shallow(t),
+                        self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
+                    ) =>
             {
                 mk(TK::TypeValue((**t).clone()))
             }
@@ -1723,7 +1725,7 @@ fn ends_known(
         End::Global { .. } => true,
         End::Of(t) => {
             let t = shallow(t);
-            value_end(&t, params) || matches!(t, Ty::Const(_))
+            value_end(&t, params) || matches!(t, Ty::Const(_) | Ty::Var(_))
         }
         End::Lit(_) => false,
     })

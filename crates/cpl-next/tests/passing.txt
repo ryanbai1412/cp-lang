@@ -1299,6 +1299,8 @@ core-08/call-gen-alias.cp
 core-08/chained-bounds-bind-struct-params.cp
 core-08/conditional-on-bound.cp
 core-08/const-param-arithmetic.cp
+core-08/const-param-end-fixed-later-checks-the-store.cp
+core-08/const-param-end-fixed-later-holds-a-literal.cp
 core-08/const-param.cp
 core-08/default-arg-binds-generic-before-bounds.cp
 core-08/default-method-override-once.cp
