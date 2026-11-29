@@ -27,13 +27,13 @@ The distinct values of a coordinate compression, in increasing order, indexed by
 - `@get fn len(self) -> Int` — \(O(1)\); How many distinct values there are.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no value was compressed.
 - `@get fn items(self) -> yields (D, T)` — \(O(\mathit{len})\)
-- `fn index_of(self, val: T) -> D` — \(O(\log n)\); The index of `val`, which must be one of the compressed values.; traps: when `val` was not compressed
-- `fn try_index_of(self, val: T) -> ?D` — \(O(\log n)\); The index of `val` if it was compressed, or `None`.
-- `fn contains(self, val: T) -> Bool` — \(O(\log n)\); Whether `val` is one of the compressed values.
-- `fn first_ge(self, val: T) -> ?D` — \(O(\log n)\); The first index whose value is `>= val`, or `None`.
-- `fn first_gt(self, val: T) -> ?D` — \(O(\log n)\); The first index whose value is `> val`, or `None`.
-- `fn last_le(self, val: T) -> ?D` — \(O(\log n)\); The last index whose value is `<= val`, or `None`.
-- `fn last_lt(self, val: T) -> ?D` — \(O(\log n)\); The last index whose value is `< val`, or `None`.
+- `fn index_of(self, val: T) -> D where T: Ord` — \(O(\log n)\); The index of `val`, which must be one of the compressed values.; traps: when `val` was not compressed
+- `fn try_index_of(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The index of `val` if it was compressed, or `None`.
+- `fn contains(self, val: T) -> Bool where T: Ord` — \(O(\log n)\); Whether `val` is one of the compressed values.
+- `fn first_ge(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The first index whose value is `>= val`, or `None`.
+- `fn first_gt(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The first index whose value is `> val`, or `None`.
+- `fn last_le(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The last index whose value is `<= val`, or `None`.
+- `fn last_lt(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The last index whose value is `< val`, or `None`.
 
 ## `trait Seq<T>`
 
@@ -284,8 +284,10 @@ Fields: `k: Int,`.
 - `fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> ?T` — \(O(k)\) calls of `p` for a first match at position \(k\); The first element satisfying `p`, `None` if None does; stops there.
 - `fn with_domain<T>(self: List<T>) -> (domain I, [I]T)` — \(O(1)\); moves the list; Gives the items of a list a fresh domain, so arrays over them are index-safe: `let (domain Arc, arcs) = [...].with_domain()`.
 - `fn cycle<D>(self: [D]D, from: D) -> yields D` — \(O(1)\) to make, \(O(1)\) per step; The cycle of a permutation through `from`: `from`, `perm[from]`, ...; traps: never; a non-permutation that never returns to `from` walks forever
-- `fn first_gt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D` — \(O(\log n)\); First index in sorted `self` with `by(self[i]) > target`, or `None`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
-- `fn last_lt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D` — \(O(\log n)\); Last index in sorted `self` with `by(self[i]) < target`, or `None`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the first element of sorted `self` with `by(x) >= target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the first element of sorted `self` with `by(x) > target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the last element of sorted `self` with `by(x) <= target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the last element of sorted `self` with `by(x) < target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 - `fn inverse<I, V>(self: [I]V) -> [V]I` — \(O(\lvert I \rvert)\); Inverse of bijection `self: [I]V`: `inv[self[i]] == i` for all `i in I`.; traps: when `self` is not a bijection
 - `fn compose<A, B, C>(f: [A]B, g: [B]C) -> [A]C` — \(O(\lvert A \rvert)\); Function composition: `compose(f, g)[a] == g[f[a]]`.
 - `fn perm_cycles<V>(self: [V]V) -> List<List<V>>` — \(O(\lvert V \rvert)\); Disjoint cycle decomposition of permutation `p`, each cycle starting at its smallest element.; traps: when `p` is not a permutation

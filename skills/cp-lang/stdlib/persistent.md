@@ -39,7 +39,7 @@ Path-copying persistent segment tree over a domain `D` and monoid `Monoid<T>`.
 
 Fields: `val: List<T>`.
 
-- `fn new<M>(op: M, a: ?[D]T = None, fill: ?T = None) -> PersistentSegTree<D, T>` — \(O(n)\) time and memory with `a:` or `fill:`, \(O(1)\) otherwise, for n = `|D|`; Build version 0 over `D` from `a:`, a uniform `fill:`, or the monoid identity everywhere, and keep it as `base`.; traps: when both `a:` and `fill:` are given
+- `fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> PersistentSegTree<D, T>` — \(O(n)\) time and memory with `a:` or `fill:`, \(O(1)\) otherwise, for n = `|D|`; Build version 0 over `D` from `a:`, a uniform `fill:`, or the monoid identity everywhere, and keep it as `base`.; traps: when both `a:` and `fill:` are given
 - `@get fn base(self) -> Version<PersistentSegTree<D, T>>` — \(O(1)\); The version built by `new`.
 - `fn set(mut self, v: Version<PersistentSegTree<D, T>>, i: D, x: T) -> Version<PersistentSegTree<D, T>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`.; traps: when `i` is not in `D`, or `v` did not come from this tree
 - `fn update(mut self, v: Version<PersistentSegTree<D, T>>, i: D, f: T -> T) -> Version<PersistentSegTree<D, T>>` — \(O(\log n)\) time and memory, one call of `f`; A new version equal to `v` with position `i` replaced by `f` of its value in `v`.; traps: when `i` is not in `D`, or `v` did not come from this tree
@@ -49,7 +49,7 @@ Fields: `val: List<T>`.
 - `fn reserve(mut self, nodes: Len)` — \(O(\mathit{len})\) when it grows (it moves the nodes it holds), \(O(1)\) otherwise; Preallocate room for `nodes` tree nodes in total, so later writes do not regrow the arena.; traps: when `nodes < 0` or `nodes >= 2^31`
 - `fn right_while(self, v: Version<PersistentSegTree<D, T>>, from: Cut<D>, ok: T -> Bool) -> Cut<D>` — \(O(\log n)\) calls of `ok`; The rightmost cut `b` at or after `from` such that `ok(fold(v, from..b))` holds, reading version `v`.; traps: when `from` is not a cut of `D`, when `ok(identity)` is false, or `v` did not come from this tree
 - `fn left_while(self, v: Version<PersistentSegTree<D, T>>, to: Cut<D>, ok: T -> Bool) -> Cut<D>` — \(O(\log n)\) calls of `ok`; The leftmost cut `b` at or before `to` such that `ok(fold(v, b..to))` holds, reading version `v`.; traps: when `to` is not a cut of `D`, when `ok(identity)` is false, or `v` did not come from this tree
-- `fn diff_kth(self, hi: Version<PersistentSegTree<D, T>>, lo: Version<PersistentSegTree<D, T>>, k: Int) -> ?D` — \(O(\log n)\); For a tree of counts under `+`, the position of the `k`-th item (1-based) in the difference `hi - lo` (0-based, like `RangeKth.kth`), walking both versions at once; `None` when the difference holds at most `k` items.; traps: when `k < 0`, or a version did not come from this tree
+- `fn diff_kth(self, hi: Version<PersistentSegTree<D, T>>, lo: Version<PersistentSegTree<D, T>>, k: Int) -> ?D where T: Ord + FromInt` — \(O(\log n)\); For a tree of counts under `+`, the position of the `k`-th item (1-based) in the difference `hi - lo` (0-based, like `RangeKth.kth`), walking both versions at once; `None` when the difference holds at most `k` items.; traps: when `k < 0`, or a version did not come from this tree
 
 ## `struct RangeKth<D, T>`
 
@@ -57,10 +57,10 @@ Static range k-th smallest and range rank queries over `[D]T`.
 
 Fields: `vals: List<T>`, `nodes: List<KthNode>`.
 
-- `fn new(a: [D]T) -> RangeKth<D, T>` — \(O(n \log n)\) time and memory for n = `a.len`; Build the static structure over `a`: one persistent count tree over the sorted distinct values per prefix of `a`.
+- `fn new(a: [D]T) -> RangeKth<D, T> where T: Ord` — \(O(n \log n)\) time and memory for n = `a.len`; Build the static structure over `a`: one persistent count tree over the sorted distinct values per prefix of `a`.
 - `fn kth(self, r: Range<D>, k: 0..) -> T` — \(O(\log n)\); The `k`-th smallest element (0-based) of `a` over `r`, counting repeats.; traps: when `k < 0` or `k >= r.len`, or `r` reaches outside `D`
-- `fn count_le(self, r: Range<D>, x: T) -> Int` — \(O(\log n)\); The number of elements of `a` over `r` that are at most `x`.; traps: when a non-empty `r` reaches outside `D`
-- `fn count_lt(self, r: Range<D>, x: T) -> Int` — \(O(\log n)\); The number of elements of `a` over `r` that are less than `x`.; traps: when a non-empty `r` reaches outside `D`
+- `fn count_le(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` that are at most `x`.; traps: when a non-empty `r` reaches outside `D`
+- `fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` that are less than `x`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` in `lo_v ..= hi_v` (both ends inclusive); 0 when `lo_v > hi_v`.; traps: when a non-empty `r` reaches outside `D`
 
 ## `struct PersistentLazySegTree<D, T, F>(act: Action<T, F>)`

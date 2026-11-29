@@ -66,7 +66,7 @@ Maximum non-empty subarray summary (Kadane monoid).
 - `@get fn try_best(self) -> ?Int` — \(O(1)\); The largest sum of a non-empty contiguous run of the summarized elements, or `None` for the empty summary.
 - `fn monoid() -> Monoid<MaxSub>` — \(O(1)\); `Monoid(MaxSub.zero, MaxSub.join)`, for `SegTree` and `fold`.
 
-## `struct MaxSubAt<D>(has: Bool, pub best: Int, pub at: Range<D>, total: Int, pre: Int, pre_end: Cut<D>, suf: Int, suf_start: Cut<D>)`
+## `struct MaxSubAt<D: Ordered>(has: Bool, pub best: Int, pub at: Range<D>, total: Int, pre: Int, pre_end: Cut<D>, suf: Int, suf_start: Cut<D>)`
 
 `MaxSub` that also knows where its best subarray is: build one per element with `MaxSubAt.of(i, a[i])` and join with `+` (or `MaxSubAt.join`), associative with identity `MaxSubAt<D>.zero` in \(O(1)\).
 
@@ -90,7 +90,7 @@ Fields: `has: Bool,`, `total: Int,`, `pre: Int,`, `pre_end: Cut<D>,`, `suf: Int,
 
 - `fn of(v: T) -> MinCount<T>` — \(O(1)\); The summary of the single element `v`: value `v`, count 1.
 - `fn join(a: MinCount<T>, b: MinCount<T>) -> MinCount<T> where T: Ord` — \(O(1)\); The smaller value with its count; on equal values, the value with both counts summed.
-- `fn monoid() -> Monoid<MinCount<T>>` — \(O(1)\); `Monoid(id, MinCount.join)` with identity value the far end of `T` (as `Monoid.of(min)`) and count 0, for `SegTree` and `fold`.
+- `fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded` — \(O(1)\); `Monoid(id, MinCount.join)` with identity value the far end of `T` (as `Monoid.of(min)`) and count 0, for `SegTree` and `fold`.
 
 ## `struct MaxCount<T>(pub val: T, pub count: Int)`
 
@@ -98,16 +98,16 @@ Fields: `has: Bool,`, `total: Int,`, `pre: Int,`, `pre_end: Cut<D>,`, `suf: Int,
 
 - `fn of(v: T) -> MaxCount<T>` — \(O(1)\); The summary of the single element `v`: value `v`, count 1.
 - `fn join(a: MaxCount<T>, b: MaxCount<T>) -> MaxCount<T> where T: Ord` — \(O(1)\); The larger value with its count; on equal values, the value with both counts summed.
-- `fn monoid() -> Monoid<MaxCount<T>>` — \(O(1)\); `Monoid(id, MaxCount.join)` with identity value the low end of `T` (as `Monoid.of(max)`) and count 0, for `SegTree` and `fold`.
+- `fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded` — \(O(1)\); `Monoid(id, MaxCount.join)` with identity value the low end of `T` (as `Monoid.of(max)`) and count 0, for `SegTree` and `fold`.
 
 ## `struct Affine<T: Mul>(pub a: T, pub b: T)`
 
 \(O(1)\) per composition/eval.
 
-- `fn id() -> Affine<T>` — \(O(1)\); The identity map `x -> 1 * x + 0`.
-- `fn eval(self, x: T) -> T` — \(O(1)\); `a * x + b`.; traps: never (overflow wraps in release, traps in debug)
-- `fn then(f: Affine<T>, g: Affine<T>) -> Affine<T>` — \(O(1)\); `f` first, then `g`: the map `x -> g.eval(f.eval(x))`, which is `Affine(g.a * f.a, g.a * f.b + g.b)`.; traps: never (overflow wraps in release, traps in debug)
-- `fn monoid() -> Monoid<Affine<T>>` — \(O(1)\); `Monoid(Affine.id(), Affine.then)`: a fold applies the leftmost map first, so a segment tree over maps answers "push `x` through positions `l..r` in order".
+- `fn id() -> Affine<T> where T: Add + One + Zero` — \(O(1)\); The identity map `x -> 1 * x + 0`.
+- `fn eval(self, x: T) -> T where T: Add` — \(O(1)\); `a * x + b`.; traps: never (overflow wraps in release, traps in debug)
+- `fn then(f: Affine<T>, g: Affine<T>) -> Affine<T> where T: Add` — \(O(1)\); `f` first, then `g`: the map `x -> g.eval(f.eval(x))`, which is `Affine(g.a * f.a, g.a * f.b + g.b)`.; traps: never (overflow wraps in release, traps in debug)
+- `fn monoid() -> Monoid<Affine<T>> where T: Add + One + Zero` — \(O(1)\); `Monoid(Affine.id(), Affine.then)`: a fold applies the leftmost map first, so a segment tree over maps answers "push `x` through positions `l..r` in order".
 
 ## `enum Ordering`
 
