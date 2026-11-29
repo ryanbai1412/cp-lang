@@ -6034,6 +6034,11 @@ HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global
 })
 # Paid down to the one place the thing lives: above the floor fails, with no baseline.
 HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
+# Counters no [[raise]] row moves up, signed or not (coordinator, 2026-11-29): an old-pipeline
+# edit is a deletion or it does not land, and the soundness, refusal and facade counts only go
+# down.
+NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_accepts", "next_refused",
+                      "facade_disagreements"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -7247,6 +7252,8 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: 
     its raise is pending; the push and the queue gate check it. Else what is missing."""
     if name in HARD_ZERO or name in HARD_FLOOR:
         return f"{name} is hard-zero; it is never raised (remove the debt)"
+    if name in NO_RAISE:
+        return f"{name} is never raised, signed or not (remove the debt)"
     selfsigned = [w for w, n, rest in raises(root, base) if n == name and "signed off" in rest]
     if selfsigned:
         return (f"`Raise: {name}` signs itself in {selfsigned[0]}'s message; a raise is valid only as "

@@ -1976,6 +1976,9 @@ class DebtRatchetTest(unittest.TestCase):
     def test_a_hard_zero_counter_is_never_raised_even_signed(self) -> None:
         with mock.patch.dict(os.environ, {"CPL_RAISE": "frozen_std_drift 0 -> 1, signed off by coordinator"}):
             self.assertIn("hard-zero", dr.signed_raise(Path("."), "HEAD", "frozen_std_drift", 0, 1))
+        for name in ("old_pipeline_lines", "next_wrong_outputs", "next_wrong_accepts", "next_refused",
+                     "facade_disagreements"):
+            self.assertIn("never raised, signed or not", dr.signed_raise(Path("."), "HEAD", name, 5, 6))
 
     def test_main_lowering_a_baseline_mid_land_is_not_this_changes_raise(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
