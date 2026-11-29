@@ -1104,10 +1104,14 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
             continue;
         }
         let mut missed = Vec::new();
-        // Only a program gets the prelude (R11.3.1). A library module a program slices misses
-        // what the program does not reach; the program's own modules are built whole.
+        // Only a program gets the prelude (R11.3.1).
         let program = d.of_program(ModId(mi));
-        let e = (first && building[mi] && program).then_some(&mut missed);
+        // A `use` of a name its module lacks is said where the importing module is built whole
+        // (R11.2.5): every module of a layer with no program (a std group), and a program's own.
+        // A program's layer builds a library module as a slice, of what the program reaches, so
+        // its missing names there are the slice's, not the source's.
+        let whole = program || d.program == ModId(usize::MAX);
+        let e = (first && building[mi] && whole).then_some(&mut missed);
         let mut ambiguous = HashSet::new();
         let v = view(sc, mi, program, e, &mut ambiguous);
         d.module_errors[mi].extend(missed);

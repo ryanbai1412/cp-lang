@@ -236,3 +236,20 @@ fn a_std_module_copied_into_a_library_behaves_as_std() {
     assert_eq!(made.get("std_group"), Some(&groups), "{made:?}");
     assert_eq!(made.get("std_decls"), Some(&1), "{made:?}");
 }
+
+/// A std module's `use` of a name its module lacks is said though no program reaches it
+/// (R11.2.5): each std group builds its modules whole.
+#[test]
+fn a_std_modules_missing_use_is_said_unreached() {
+    let db = Db::default();
+    let mut texts = modules::std_texts(None);
+    let bad = "use std.seq.{no_such_fn}\n\npub fn zz() -> Int = 1\n";
+    texts.push(("std.zz_bad".into(), bad.into()));
+    crate::linked::set_std(&db, &texts).unwrap();
+    let said: Vec<String> = (crate::std_unchecked(&db, None, Checks::CHECKED).into_iter())
+        .filter(|(m, _)| m == "std.zz_bad")
+        .flat_map(|(_, ds)| ds.into_iter().map(|d| d.to_string()))
+        .collect();
+    let want = "decls: std.zz_bad: slice: `std.seq` has no pub `no_such_fn` the slice declares";
+    assert_eq!(said, [want]);
+}

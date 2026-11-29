@@ -636,7 +636,9 @@ pub(crate) fn std_group_unchecked(
     )
     .finish()
     .0;
+    let whole = whole_module_errors(&d.module_errors, &d.module_names, &at);
     let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
+        .chain(staged(Stage::Decls, &whole, &loaded, &[]))
         .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
         .collect();
     let of = |d: &Diag| (d.at.as_ref().map(|a| a.file.clone())).or(d.module.clone());
@@ -651,6 +653,18 @@ pub(crate) fn std_group_unchecked(
                     .collect(),
             )
         })
+        .collect()
+}
+
+/// The module errors of `at`'s modules, each built whole, so said though nothing reaches them:
+/// a `use` of a name its module lacks, among them (R11.2.5).
+fn whole_module_errors(
+    errors: &[Vec<diag::Msg>],
+    names: &[String],
+    at: &[decls::ModId],
+) -> Vec<diag::Msg> {
+    (at.iter())
+        .flat_map(|m| (errors[m.0].iter()).map(|e| e.clone().in_module(&names[m.0])))
         .collect()
 }
 
@@ -686,12 +700,10 @@ fn std_unchecked_in(
     )
     .finish()
     .0;
-    let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(
-        Stage::Check,
-        &t.errors,
-        &loaded,
-        &[],
-    ));
+    let whole = whole_module_errors(&d.module_errors, &d.module_names, at.as_slice());
+    let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
+        .chain(staged(Stage::Decls, &whole, &loaded, &[]))
+        .chain(staged(Stage::Check, &t.errors, &loaded, &[]));
     let own = |d: &Diag| {
         d.at.as_ref()
             .map(|a| a.file.as_str())

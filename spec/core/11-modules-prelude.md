@@ -57,6 +57,10 @@ use lib.treap  // the contestant's library root, from cp.toml
   called functions and used generic instances cost bytes
   (`tools/bundle.md`). Library code is specialized where it is used, so
   it is as fast as code in the file. (R11.2.4)
+- A `use` of a name its module does not export is an error at the
+  `use`, the same in every module: a program's, a library's in `lib`,
+  and std's. It is said whether or not anything reaches the `use`.
+  (R11.2.5)
 
 ## 11.3 The prelude
 
