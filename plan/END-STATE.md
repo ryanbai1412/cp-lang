@@ -111,7 +111,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
 | `next_split` | 2 |
-| `next_std_eager_errors` | 310 |
+| `next_std_eager_errors` | 300 |
 | `next_std_quiet_errors` | 30 |
 | `next_std_unchecked` | 18 |
 | `next_std_whole_inputs` | 4 |
