@@ -61,3 +61,26 @@ class SignoffTag(unittest.TestCase):
 
     def test_a_grandfathered_row_edited_is_no_longer_grandfathered(self):
         self.assertEqual(len(self.check(TOML.replace('why = "old row"', 'why = "edited"'))), 2)
+
+
+class SignoffsDangling(unittest.TestCase):
+    def test_a_row_naming_a_commit_off_heads_history_dangles(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            run = lambda *a: subprocess.run(["git", "-C", t, "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                                            check=True, capture_output=True, text=True).stdout.strip()
+            run("init", "-q")
+            run("commit", "-q", "--allow-empty", "-m", "on")
+            on = run("rev-parse", "HEAD")
+            run("checkout", "-q", "-b", "side")
+            run("commit", "-q", "--allow-empty", "-m", "off")
+            off = run("rev-parse", "HEAD")
+            run("checkout", "-q", "-")
+            (root / "plan").mkdir()
+            (root / "plan/signoffs.toml").write_text(
+                f'[[raise]]\ncounter = "a"\nsha = "{on}"\n\n[[frozen]]\nsha = "{off}"\n\n[[raise]]\ncounter = "b"\npatch_id = "p"\n')
+            got = dr.signoffs_dangling(root)
+            self.assertEqual(len(got), 1)
+            self.assertIn(off, got[0])
+

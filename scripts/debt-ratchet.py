@@ -2357,6 +2357,29 @@ def signoffs_untagged(root: Path) -> list[str]:
     return out
 
 
+def signoffs_dangling(root: Path) -> list[str]:
+    """Signoff rows whose `sha` no commit of this tree's history is: a row for a commit that was
+    rebased away or never pushed admits nothing anyone can audit (01:00 trend audit: 5 such).
+    A row for a commit still landing names it by `patch_id`, which survives the rebase."""
+    try:
+        rows = tomllib.loads((root / SIGNOFFS).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    out, seen = [], {}
+    for kind, items in rows.items():
+        for row in items if isinstance(items, list) else []:
+            sha = str(row.get("sha") or "").strip()
+            if not sha:
+                continue
+            if sha not in seen:
+                seen[sha] = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", sha, "HEAD"],
+                                           capture_output=True, env=_git_env()).returncode == 0
+            if not seen[sha]:
+                out.append(f"[[{kind}]] {row.get('counter', row.get('crate', ''))} sha {sha}: no commit of HEAD's "
+                           "history; name the landed commit, or `patch_id` for one still landing")
+    return out
+
+
 def signoffs_awaiting_tag(root: Path) -> list[str]:
     """Rows from before tags that claimed no signer and still have no tag: each is tagged by the
     coordinator or reverted, so this only falls."""
@@ -2981,6 +3004,8 @@ def facade_disagreements(root: Path) -> list[str]:
 
 
 ID_SETS["facade_disagreements_ids"] = facade_disagreements
+# The 11 rows naming rebased-away shas at 01:30 only leave; any new one fails as a new id.
+ID_SETS["signoffs_dangling_ids"] = signoffs_dangling
 
 
 def _sites_by_text(root: Path, sites: list[str]) -> list[str]:
@@ -6164,6 +6189,7 @@ COUNTERS = {
     "next_wrong_outputs": ("cases that run but print a wrong answer or miss a note: wrong answers judged as accepted (Core)", next_wrong_outputs, True),
     "next_misplaced_cases": ("cases a programs run found off the committed lists: lists not yet written from a run (Core)", next_misplaced_cases, True),
     "signoffs_untagged": ("signoff rows with no valid coordinator HMAC tag, not grandfathered (Core)", signoffs_untagged, True),
+    "signoffs_dangling": ("signoff rows naming a sha HEAD's history doesn't hold (shrink-only by id)", signoffs_dangling, True),
     "signoffs_awaiting_tag": ("pre-tag signoff rows that claimed no signer, awaiting the coordinator's tag or a revert", signoffs_awaiting_tag, True),
     "next_listed_twice": ("cases on two committed verdict lists: the lists contradict themselves (Core)", next_listed_twice, True),
     "next_list_disorder": ("rows of a committed case list repeated or out of order (Core)", next_list_disorder, True),
