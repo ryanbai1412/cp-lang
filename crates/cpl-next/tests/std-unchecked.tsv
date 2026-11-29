@@ -1,6 +1,6 @@
 std.algebra	40
 std.bag	2
-std.beats	1
+std.beats	0
 std.bitset	1
 std.clone	0
 std.convert	0
@@ -10,8 +10,8 @@ std.derive	11
 std.domains	0
 std.dp	33
 std.dsu	4
-std.fenwick	54
-std.flow	31
+std.fenwick	53
+std.flow	11
 std.geometry	10
 std.graph	34
 std.grid	0
@@ -27,7 +27,7 @@ std.literal	0
 std.map	0
 std.marks	0
 std.math	12
-std.matrix	39
+std.matrix	38
 std.mem	0
 std.memo	0
 std.mo	1

@@ -9767,7 +9767,9 @@ callable as `f(x, ..)`, which is `x.f(..)` by ordinary member lookup
 (R08.1.4, decision 636), so overrides apply. The name is in scope where the
 trait is, as a glob import of it would bring it: the module's own names
 shadow it, and two traits' free names of one spelling are ambiguous
-(E0701). Any library may use it; on anything else it is E0505. Decls keeps
+(E0701). A `use m.{f}` slice names it too, as one of `m`'s names when a
+`pub` trait of `m` declares it, so `use std.seq.{sum}` keeps working after
+`sum` moved into `Seq`. Any library may use it; on anything else it is E0505. Decls keeps
 the marked methods by `FnId` and adds them to each view that has the trait.
 Reverse it by deleting `Decorator::FreeForm`, `free_forms` and the
 `core-01/free-form-*` cases.

@@ -11,14 +11,18 @@ use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::ast::AstNode as _;
 use cpl_next_syntax::grammar::RoleMember;
 
+/// What each module declares, by name, and which of those names it exports.
+type OwnNames = Layer<HashMap<String, Named>>;
+type PublicNames = Layer<HashSet<String>>;
+
 /// Std's declarations, collected once and never written after: the core's and every std
 /// module's. A program's declarations are a layer over them.
 pub struct Prepared {
     /// Each std module's forms, which a program's layer reads its derives and roles from too.
     pub read: Arc<Vec<Vec<(ItemId, Form)>>>,
     pub(crate) d: Decls,
-    own: Layer<HashMap<String, Named>>,
-    public: Layer<HashSet<String>>,
+    own: OwnNames,
+    public: PublicNames,
     /// The record shapes std writes, sorted.
     shapes: Vec<Vec<String>>,
     /// The row bounds std writes, sorted: each is a core trait (R08.4.1).
@@ -525,6 +529,7 @@ fn layer(
         })
         .collect();
     let core_too = !records.is_empty() && from > 0;
+    export_free_forms(&d, &mut own, &mut public);
     let sc = Scopes {
         own: &own,
         public: &public,
@@ -552,6 +557,7 @@ fn layer(
             }
         }
     }
+    export_free_forms(&d, &mut own, &mut public);
     let made: Vec<AliasDecl> = aliases
         .into_iter()
         .map(|(m, at, name, generics, ty)| {
@@ -643,6 +649,7 @@ fn layer(
             // imports, so the views take every fn before the first impl.
             if !fns_seen && pass(s, &id) >= 2 {
                 fns_seen = true;
+                export_free_forms(&d, &mut own, &mut public);
                 let sc = Scopes {
                     own: &own,
                     public: &public,
@@ -756,6 +763,7 @@ fn layer(
     for k in stamped..d.fns.len() {
         d.fns[k].made = made;
     }
+    export_free_forms(&d, &mut own, &mut public);
     let sc = Scopes {
         own: &own,
         public: &public,
@@ -932,6 +940,34 @@ fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: 
     }
 }
 
+/// Gives each module the `@free_form` method names of its `pub` traits as its own `pub` names,
+/// so a `use` of the module slices one as it slices the module's fns (R01.10.1). A name two of
+/// its traits give is neither's; a name the module declares itself stays its own.
+fn export_free_forms(d: &Decls, own: &mut OwnNames, public: &mut PublicNames) {
+    let mut by: BTreeMap<(usize, Sym), Vec<FnId>> = BTreeMap::new();
+    for (f, (t, name)) in &d.free_forms {
+        let tr = &d.traits[t.0];
+        let m = tr.module.0;
+        if m < public.len() && public[m].contains(&tr.name) {
+            by.entry((m, *name)).or_default().push(*f);
+        }
+    }
+    for ((m, name), fs) in by {
+        let text = d.syms.text(name).to_string();
+        match (&fs[..], own[m].get(&text)) {
+            ([f], None) => {
+                own[m].insert(text.clone(), Named::Fn(*f));
+                public[m].insert(text);
+            }
+            ([_, _, ..], Some(Named::Fn(g))) if d.free_forms.contains_key(g) => {
+                own[m].remove(&text);
+                public[m].remove(&text);
+            }
+            _ => {}
+        }
+    }
+}
+
 /// A view gains each `@free_form` method of a trait it has, under the method's name, at the
 /// trait's own level: a trait the module declares gives a name no import hides, an imported
 /// one an imported name, and a prelude one a prelude name. At its level an ordinary name of
@@ -976,6 +1012,8 @@ fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut H
     for (name, (l, fs)) in found {
         let have = (v.contains_key(&name) || ambiguous.contains(&name)).then(|| level(name));
         match (have, &fs[..]) {
+            // `use m.{f}` already named this method.
+            (Some(_), [f]) if v.get(&name) == Some(&Named::Fn(*f)) => {}
             (Some(h), _) if h > l || (h == l && h != IMPORTED) => {}
             (_, [f]) if have.is_none_or(|h| h < l) => {
                 ambiguous.remove(&name);

@@ -582,7 +582,10 @@ spelling too: `f(x, ..)` is `x.f(..)`, found by method lookup on `x`
 sequence. The name `f` is in scope wherever the trait is, by `use` or the
 prelude (R11.2.3), at the trait's level: a trait the module declares gives
 a name no import hides, an imported trait an imported name, a prelude trait
-a prelude name. At that level a fn of the name the module declares wins,
+a prelude name. A `use m.{f}` slice names it as one of `m`'s names when a
+`pub` trait of `m` declares the method, an imported name like any other,
+so code that imports a fold by name keeps it after the fold moves into its
+trait. At that level a fn of the name the module declares wins,
 while an explicit import of the name, or another trait's `@free_form`
 method of it, makes `f` ambiguous (E0701). `@free_form` on
 anything else is E0505. A `mut`
