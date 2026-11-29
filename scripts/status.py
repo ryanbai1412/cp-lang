@@ -206,9 +206,32 @@ def raises_since(since: str | None) -> list[str]:
                               cwd=ROOT).returncode:
             continue
         rises = ratchet_rises(git("show", f"{sha}^:scripts/debt-ratchet.json"), git("show", f"{sha}:scripts/debt-ratchet.json"))
-        out += [f"{sha} unsigned raise ({lane.strip() or 'no Lane'}): {n} {a} -> {b}" for n, a, b in rises
-                if not any(r.split()[0].rstrip(":") == n for r in named)]
+        rows = (signoffs_toml().get("raise", []))
+        for n, a, b in rises:
+            if any(r.split()[0].rstrip(":") == n for r in named):
+                continue
+            who = signed_by(rows, n, a, b)
+            out.append(f"{sha} signed raise ({who}): {n} {a} -> {b}" if who else
+                       f"{sha} unsigned raise ({lane.strip() or 'no Lane'}): {n} {a} -> {b}")
     return out
+
+
+def signoffs_toml() -> dict:
+    """plan/signoffs.toml as HEAD holds it: the [[raise]] rows the gate admits a raise by."""
+    try:
+        return tomllib.loads((ROOT / "plan/signoffs.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def signed_by(rows: list[dict], name: str, old: int, new: int) -> str | None:
+    """Who signed the [[raise]] row raising `name` from `old` to `new`, or None: a row that
+    says who signed it and when is a signed raise, not an unsigned one (review-24 item 3)."""
+    for r in rows:
+        if (r.get("counter"), r.get("old"), r.get("new")) == (name, old, new) and \
+                str(r.get("signed_by", "")).strip() and str(r.get("signed_at", "")).strip():
+            return str(r["signed_by"])
+    return None
 
 
 def main(argv):

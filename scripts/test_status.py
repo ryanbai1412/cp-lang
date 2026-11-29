@@ -63,6 +63,13 @@ class RatchetRisesTest(unittest.TestCase):
         new = '{"next_wrong": 1518, "std_shadowed": 17, "added": 4, "ids": ["a", "b"]}'
         self.assertEqual(status.ratchet_rises(old, new), [("next_wrong", 998, 1518)])
 
+    def test_a_signed_row_makes_a_rise_signed(self) -> None:
+        rows = [{"counter": "a", "old": 1, "new": 2, "signed_by": "coordinator", "signed_at": "t"},
+                {"counter": "b", "old": 1, "new": 2}]
+        self.assertEqual(status.signed_by(rows, "a", 1, 2), "coordinator")
+        self.assertIsNone(status.signed_by(rows, "a", 1, 3))
+        self.assertIsNone(status.signed_by(rows, "b", 1, 2))
+
     def test_unreadable_text_lists_nothing(self) -> None:
         self.assertEqual(status.ratchet_rises("", '{"a": 1}'), [])
         self.assertEqual(status.ratchet_rises("{", '{"a": 1}'), [])
