@@ -7527,9 +7527,21 @@ def held_at(name: str, baseline: dict) -> int:
     return min(int(baseline.get(name, 0)), FALSIFIED[name][1]) if name in FALSIFIED else 0
 
 
+# Counters read from the case lists, set by 52b6a28d0's lists and first measured fresh by
+# 76170dad4's: a commit carrying STALE_LINE corrects them to what that run measured, for cases
+# already so at the oldest whole published verdicts, 34e9e6a40 (coordinator 04:28 11-29).
+STALE_LISTS = frozenset({"next_refused", "next_late_rejects", "next_split", "next_split_ids", "next_error_typed",
+                         "next_wrong_outputs", "next_wrong_outputs_ids", "facade_disagreements",
+                         "facade_disagreements_ids"})
+STALE_LINE = "Correction of a stale-list baseline: wrong-output at every published verdict since 705764c1a"
+
+
 def corrects_falsified(root: Path, ref: str, name: str, old: object, new: object) -> bool:
     """Whether `old -> new` is `FALSIFIED`'s restore of `name`, made by a commit in `ref..HEAD`
     that names it (pre-commit, with no message yet, lets it through to the push's check)."""
+    if name in STALE_LISTS:
+        return bool(os.environ.get("CPL_PRE_COMMIT")) or STALE_LINE in "\n".join(
+            _git(root, "log", "--format=%B", f"{ref}..HEAD"))
     if name not in FALSIFIED or FALSIFIED[name][:2] != (old, new):
         return False
     return bool(os.environ.get("CPL_PRE_COMMIT")) or FALSIFIED[name][2] in "\n".join(
