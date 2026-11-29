@@ -440,7 +440,7 @@
   "next_const_evaluators": 3,
   "host_stack_deps": 0,
   "next_oracle_too_deep": 0,
-  "facade_disagreements": 2089,
+  "facade_disagreements": 2088,
   "facade_disagreements_ids": [
     "core-01/argmax-names-the-position.cp\tdiagnostics(Program)",
     "core-01/argmax-names-the-position.cp\tdiagnostics(Typed)",
@@ -615,7 +615,6 @@
     "core-02/struct-defaults.cp\tdiagnostics(Typed)",
     "core-02/struct-methods.cp\tdiagnostics(Program)",
     "core-02/struct-methods.cp\tdiagnostics(Typed)",
-    "core-02/tuple-literal-keeps-a-local-two-items-read.cp\tdiagnostics(Program)",
     "core-02/unwrap-array-all-some.cp\tdiagnostics(Program)",
     "core-02/unwrap-array-all-some.cp\tdiagnostics(Typed)",
     "core-02/unwrap-array.cp\tdiagnostics(Program)",

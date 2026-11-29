@@ -3,13 +3,14 @@
 // A local two items of one tuple read, dead after it, is still read by both:
 // neither item may take it away from the other.
 use std.poly.{gcd_poly}
-fn f(q: List<Int>) -> (List<Int>, List<Int>, List<Int>, List<Int>):
+fn f(n: Int) -> (List<Int>, List<Int>, List<Int>, List<Int>):
     let one: List<Int> = [1]
     let zero: List<Int> = []
+    let q: List<Int> = [n]
     let step = (zero, one, one, q)
     print(step.1.len)
     step
-print(f([5]))
+print(f(5))
 type Z = Mod<998_244_353>
 let a: List<Z> = [2, -3, 1]
 let b: List<Z> = [3, -4, 1]

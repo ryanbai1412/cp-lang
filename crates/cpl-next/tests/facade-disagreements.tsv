@@ -208,7 +208,6 @@ core-02/struct-defaults.cp	diagnostics(Program)	-	E0203@8 E0606@8	J	next wrong
 core-02/struct-defaults.cp	diagnostics(Typed)	-	E0203@8 E0606@8	J	next wrong
 core-02/struct-methods.cp	diagnostics(Program)	-	E0203@5 E0203@6	J	next wrong
 core-02/struct-methods.cp	diagnostics(Typed)	-	E0203@5 E0203@6	J	next wrong
-core-02/tuple-literal-keeps-a-local-two-items-read.cp	diagnostics(Program)	-	E0603@11	F	next wrong
 core-02/tuple-pattern-opens-no-other-struct.cp	diagnostics(Typed)	-	E0302@4	old	old wrong
 core-02/unnamed-payload-is-rejected.cp	diagnostics(Program)	-	E0503@5	old	old wrong
 core-02/unnamed-payload-is-rejected.cp	diagnostics(Typed)	-	E0503@5	old	old wrong

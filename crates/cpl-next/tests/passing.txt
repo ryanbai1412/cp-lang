@@ -897,6 +897,7 @@ core-05/return-lent-param-rejects.cp
 core-05/return-lent-param.cp
 core-05/return-through-recursive-generator.cp
 core-05/returning-a-held-call-needs-lends.cp
+core-05/returning-a-lent-param-in-a-tuple-rejects.cp
 core-05/rev-view-lends-until-last-use.cp
 core-05/rotate-into-walked-row.cp
 core-05/same-field-lent-twice.cp
