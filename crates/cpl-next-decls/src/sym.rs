@@ -42,10 +42,14 @@ impl Syms {
 /// such as a domain it declares.
 pub trait SymLookup {
     fn get(&self, text: &str) -> Option<Sym>;
+    fn text(&self, s: Sym) -> &str;
 }
 
 impl SymLookup for Syms {
     fn get(&self, text: &str) -> Option<Sym> {
         Syms::get(self, text)
+    }
+    fn text(&self, s: Sym) -> &str {
+        Syms::text(self, s)
     }
 }

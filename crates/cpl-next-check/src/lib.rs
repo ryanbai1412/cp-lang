@@ -2081,6 +2081,9 @@ impl cpl_next_decls::sym::SymLookup for BodyNames<'_> {
     fn get(&self, text: &str) -> Option<Sym> {
         self.body.of(self.syms, text)
     }
+    fn text(&self, s: Sym) -> &str {
+        self.body.text(self.syms, s)
+    }
 }
 
 /// Whether directive `m` is `@!multitest`.

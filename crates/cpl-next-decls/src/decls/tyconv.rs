@@ -183,7 +183,7 @@ pub(super) fn alias(cx: &mut TyCx, id: usize, name: &str, a: Vec<Ty>, errors: &m
 pub(super) fn trait_ref(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Option<TraitRef> {
     match t {
         TyForm::Named(n, args) => {
-            let tr = trait_named(cx, Some(*n), cx.env.text(*n).to_string(), errors)?;
+            let tr = trait_named(cx, Some(*n), cx.syms.text(*n).to_string(), errors)?;
             let args = args.iter().map(|a| conv_form(cx, a, errors)).collect();
             Some(TraitRef { tr, args })
         }
@@ -344,7 +344,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
             Ty::Error
         }),
         TyForm::SelfAssoc(a) => {
-            let s = cx.syms.get(&format!("Self.{}", cx.env.text(*a)));
+            let s = cx.syms.get(&format!("Self.{}", cx.syms.text(*a)));
             match s.and_then(|s| cx.generics.iter().position(|g| *g == s)) {
                 Some(i) => param(cx, i),
                 None => {
@@ -619,14 +619,14 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     }
     let found = (cx.names)(n);
     if let Some(Named::Alias(id)) = found {
-        let env = cx.env;
-        return alias(cx, id.0, env.text(n), a, errors);
+        let syms = cx.syms;
+        return alias(cx, id.0, syms.text(n), a, errors);
     }
     if let Some(t) = cx
         .doms
         .get(&n)
         .cloned()
-        .or_else(|| (cx.scoped)(cx.env.text(n)))
+        .or_else(|| (cx.scoped)(cx.syms.text(n)))
     {
         return t;
     }
@@ -658,11 +658,11 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                     }
                 });
             }
-            errors.extend(targ_kinds(cx.env.text(n), cx.env.value_params(d), &a));
+            errors.extend(targ_kinds(cx.syms.text(n), cx.env.value_params(d), &a));
             let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
             Ty::Struct(d, a, sets)
         }
-        _ => unknown(cx.env.text(n), errors),
+        _ => unknown(cx.syms.text(n), errors),
     }
 }
 
@@ -1350,7 +1350,7 @@ fn without(
                 errors.push(missing(cx, "a type that is not a record"));
                 return Ty::Error;
             };
-            let fs: Vec<String> = fs.iter().map(|f| cx.env.text(*f).to_string()).collect();
+            let fs: Vec<String> = fs.iter().map(|f| cx.syms.text(*f).to_string()).collect();
             let Some(made) = crate::records::without_shape(form, &fs) else {
                 errors.push(missing(cx, "the record"));
                 return Ty::Error;
@@ -1373,7 +1373,7 @@ fn without(
         Ty::Param(i) => {
             let rest = format!(
                 "{}.{}",
-                cx.env.text(cx.outer[i]),
+                cx.syms.text(cx.outer[i]),
                 crate::records::without_member(form)
             );
             match (cx.syms.get(&rest)).and_then(|r| cx.outer.iter().position(|g| *g == r)) {
