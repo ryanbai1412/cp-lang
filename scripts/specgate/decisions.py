@@ -75,6 +75,25 @@ def unreserved(base: str, head: str) -> list[int]:
     return sorted({n for n in parse_decision_numbers(head) if n not in have})
 
 
+LINE_RE = re.compile(r"^##\s+(\d+)\..*$", re.MULTILINE)
+
+
+def taken(base: str, head: str) -> list[int]:
+    """Numbers `head` uses that main (`base`) already gave another decision: a heading twice in
+    `head` but once in `base`, or a heading `base` holds as a decision (not a stub) that `head`
+    retitles. Two worktrees racing for one number land the second as one of these."""
+    def lines(text: str) -> dict[int, list[str]]:
+        out: dict[int, list[str]] = {}
+        for m in LINE_RE.finditer(text):
+            out.setdefault(int(m.group(1)), []).append(m.group(0).rstrip())
+        return out
+    was, now = lines(base), lines(head)
+    bad = {n for n, ls in now.items() if len(ls) > max(1, len(was.get(n, [])))}
+    bad |= {n for n, ls in now.items() if len(was.get(n, [])) == 1 and not STUB_RE.match(was[n][0])
+            and was[n][0] not in ls}
+    return sorted(bad)
+
+
 def stub(n: int, lane: str, title: str) -> str:
     return f"## {n}. (reserved, {lane}: {title})"
 
@@ -166,6 +185,14 @@ def check_landing(base_ref: str) -> int:
     base, head = show(base_ref), show("HEAD")
     if base is None or head is None:
         return 0
+    used = taken(base, head)
+    if used:
+        print(
+            f"spec-gate decisions: decision number(s) {used} are already used on main by another "
+            "decision; reserve a new number with `spec-gate.py decisions --reserve` and renumber yours",
+            file=sys.stderr,
+        )
+        return 1
     new = unreserved(base, head)
     if new:
         print(

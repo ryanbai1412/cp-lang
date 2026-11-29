@@ -31,6 +31,13 @@ class NextDecisionTest(unittest.TestCase):
         self.assertEqual(MOD.unreserved(base, base.replace("(reserved, content)", "B")), [])
         self.assertEqual(MOD.unreserved(base, base + "## 3. C\n"), [3])
 
+    def test_a_number_main_gave_another_decision_is_taken(self):
+        base = "## 1. A\n\n## 2. (reserved, G: b)\n"
+        self.assertEqual(MOD.taken(base, base + "\n## 1. Mine\n"), [1])
+        self.assertEqual(MOD.taken(base, "## 1. Mine\n\n## 2. (reserved, G: b)\n"), [1])
+        self.assertEqual(MOD.taken(base, "## 1. A\n\n## 2. B\n"), [])
+        self.assertEqual(MOD.taken(base, base), [])
+
     def test_stub_is_appended_as_a_heading(self):
         text = MOD.with_stub("## 4. A\nbody\n", 5, "content", "a title")
         self.assertEqual(MOD.parse_decision_numbers(text), [4, 5])
