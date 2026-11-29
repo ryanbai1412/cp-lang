@@ -103,7 +103,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_link_checker_reads` | 11 |
 | `next_lowered` | 2 |
 | `next_masked` | 129 |
-| `next_name_compares` | 25 |
+| `next_name_compares` | 34 |
 | `next_not_passing` | 2,271 |
 | `next_old_parser_accepts` | 1 |
 | `next_old_syntax_analyses` | 88 |

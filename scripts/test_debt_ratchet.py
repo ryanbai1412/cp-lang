@@ -397,6 +397,20 @@ class DebtRatchetTest(unittest.TestCase):
                         'if n == "todo" {}\n// n == "x"\n"Some" => 1,\n| "a" | "b" => 2,\nmatches!(k, Name(n) if n == "on")\nif s.eq("print") {}\nlet m = "text";\nif a == b {}\n')
             self.assertEqual(dr.next_name_compares(root), [f"crates/cpl-next-check/src/lib.rs:{i}" for i in (1, 3, 4, 5, 6)])
 
+    def test_name_compares_count_every_spelling_of_one_check(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-check/src/lib.rs",
+                        'if n == "todo" {}\nif "todo" == n {}\nstatic TODO: &str = "todo";\nif n == TODO {}\n'
+                        'if n.eq_ignore_ascii_case("todo") {}\nif ["todo", "x"].contains(&n) {}\n'
+                        'if n == "to\\x64o" {}\nif n == concat!("to", "do") {}\n'
+                        'let t = syms.intern("Int");\nlet k = syms.intern("k");\nlet s = syms.intern("self");\n'
+                        'self.method_call(p, "variant", v);\nfor f in ["sep", "precision"] {}\n'
+                        '"some" if n == 1 => "Some",\nself.operator_trait("by", true, t);\n'
+                        '#[cfg(test)]\nmod tests {\n    fn t() { assert!(n == "todo"); }\n}\n')
+            self.assertEqual([int(x.rsplit(":", 1)[1]) for x in dr.next_name_compares(root)],
+                             [1, 2, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15])
+
     def test_library_gates_count_each_call_and_its_wrapper(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

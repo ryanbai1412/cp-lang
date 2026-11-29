@@ -2263,32 +2263,57 @@ def trace_old_interp_uses(root: Path) -> list[str]:
             for i, l in enumerate(_lines(p), 1) if "cpl_interp::trace" in l]
 
 
+def _spelled(line: str) -> str:
+    """`line` with each string literal written as the text it holds: `concat!("to", "do")` is
+    `"todo"`, and `"to\\x64o"` or `"to\\u{64}o"` is `"todo"`, so a name is one spelling to match."""
+    line = re.sub(r'concat!\(\s*("(?:[^"\\]|\\.)*"(?:\s*,\s*"(?:[^"\\]|\\.)*")*)\s*,?\s*\)',
+                  lambda m: '"' + "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1))) + '"', line)
+
+    def decode(m: re.Match[str]) -> str:
+        body = re.sub(r"\\x([0-9A-Fa-f]{2})", lambda e: chr(int(e.group(1), 16)), m.group(0))
+        return re.sub(r"\\u\{([0-9A-Fa-f]{1,6})\}", lambda e: chr(int(e.group(1), 16)), body)
+    return re.sub(r'"(?:[^"\\]|\\.)*"', decode, line)
+
+
 def next_name_compares(root: Path) -> list[str]:
-    """Places new-pipeline code compares source text against a fixed identifier: `== "print"`,
-    a `"Some" =>` match arm, `matches!(.., "todo")`, `.eq("on")`. Each is the compiler knowing a
-    name, decorator or variant instead of an id or a declared role; `next_std_names` only saw
-    literals equal to std declarations (11:00 blind audit). Intrinsic ids and primitive type
-    names count too until they are table data; the target is a role table std fills."""
+    """Places new-pipeline code compares source text against a fixed identifier, or builds code
+    by one: `== "print"` or `"print" ==`, a `"Some" =>` match arm, `matches!(.., "todo")`,
+    `.eq("on")`, `.eq_ignore_ascii_case("on")`, `["a", "b"].contains(&n)`, `for f in ["a"]`, a
+    `const` or `static` spelling a name, and `intern("Int")`, `operator_trait("by")` or
+    `method_call(.., "get")`. A literal counts however it is spelled (`concat!`, `\\x` and `\\u{}`
+    escapes), and test code does not count. Each is the compiler knowing a name,
+    decorator or variant instead of an id or a declared role; `next_std_names` only saw literals
+    equal to std declarations (11:00 blind audit), and this missed six of eight spellings of one
+    check (17:00 blind audit). Intrinsic ids and primitive type names count too until they are
+    table data; the target is a role table std fills."""
+    lit = r'"[A-Za-z_]\w*"'
     # A match arm with a fixed name anywhere in its pattern (`Some("x") =>`, `("x", _) =>`),
     # and a keyed lookup by one (`.get("x")`), are the same comparison (shortcut audit).
-    pat = re.compile(r'(?:==|!=)\s*"[A-Za-z_]\w*"|^\s*(?:\|\s*)?[^=|]*"[A-Za-z_]\w*"[^=]*(?:\|.*)?=>'
-                     r'|matches!\([^)]*"[A-Za-z_]\w*"|\.eq\(\s*"[A-Za-z_]\w*"\s*\)'
-                     r'|\.(?:get|get_mut|contains_key|remove|entry)\(\s*"[A-Za-z_]\w*"\s*\)')
+    pat = re.compile(rf'(?:==|!=)\s*&?{lit}|{lit}\s*(?:==|!=)|^\s*(?:\|\s*)?[^=|]*{lit}[^=]*(?:\|.*)?=>'
+                     rf'|matches!\([^)]*{lit}|\.(?:eq|ne|eq_ignore_ascii_case)\(\s*&?{lit}\s*\)'
+                     rf'|\.(?:get|get_mut|contains_key|remove|entry|contains)\(\s*&?{lit}\s*\)'
+                     rf'|^\s*(?:\|\s*)?[^=|]*{lit}[^=]*?\sif\s.*=>'
+                     rf'|\[[^\]]*{lit}[^\]]*\]\s*(?:\.iter\(\))?\s*\.(?:contains|any)\(|\bin\s*&?\[[^\]]*{lit}')
+    # Code built by name: a symbol, type, member or call the compiler writes as text. A binder it
+    # invents (`intern("k")`) or a keyword (`intern("self")`) is not a name it knows.
+    built = re.compile(r'\b(?:intern|named|ty|member|method|method_call|variant|operator_trait)\((?:[^()]|\([^()]*\))*?'
+                       r'"(?!(?:self|Self|_)")([A-Za-z_]\w+)"|\bmethod:\s*"([A-Za-z_]\w+)"')
     # A prefix test for std's modules (`starts_with("std.")`) is the same knowing by text, and so
     # is any compare against a constant spelling a name (`const CORE: &str = "core"`, `== CORE`).
     std_prefix = re.compile(r'\.(?:starts_with|strip_prefix|ends_with|strip_suffix)\(\s*"std\b')
     files = list(_rs_files(root, *_next_srcs(root), tests=False))
     named = sorted({m.group(1) for p in files for l in _lines(p)
-                    if (m := re.match(r'\s*(?:pub(?:\([^)]*\))? )?const ([A-Z][A-Z0-9_]*): &(?:\'static )?str = '
-                                      r'"[A-Za-z_]\w*";', l))})
+                    if (m := re.match(r'\s*(?:pub(?:\([^)]*\))? )?(?:const|static) ([A-Z][A-Z0-9_]*): '
+                                      r'&(?:\'static )?str = "[A-Za-z_]\w*";', _spelled(l)))})
     name = r"\b(?:{0})\b(?![.(\w])".format("|".join(named))
-    by_const = re.compile(rf'(?:==|!=)\s*&?(?:\w+::)*{name}|^\s*(?:\|\s*)?(?:\w+::)*{name}\s*(?:\|.*)?=>'
-                          rf'|matches!\([^)]*{name}|\.(?:eq|starts_with|strip_prefix|get|contains_key)'
-                          rf'\(\s*&?(?:\w+::)*{name}\s*\)') if named else None
+    by_const = re.compile(rf'(?:==|!=)\s*&?(?:\w+::)*{name}|(?:\w+::)*{name}\s*(?:==|!=)'
+                          rf'|^\s*(?:\|\s*)?(?:\w+::)*{name}\s*(?:\|.*)?=>|matches!\([^)]*{name}'
+                          rf'|\.(?:eq|ne|eq_ignore_ascii_case|starts_with|strip_prefix|get|contains_key|contains)'
+                          rf'\(\s*&?(?:\w+::)*{name}\s*\)|\[[^\]]*{name}[^\]]*\]\s*\.contains\(') if named else None
     return [f"{_rel(root, p)}:{i}" for p in files
-            for i, l in enumerate(_lines(p), 1)
+            for i, l in ((i, _spelled(l)) for i, l in _ungated_lines(_lines(p)))
             if not l.lstrip().startswith("//")
-            and (pat.search(l) or std_prefix.search(l) or (by_const and by_const.search(l)))]
+            and (pat.search(l) or built.search(l) or std_prefix.search(l) or (by_const and by_const.search(l)))]
 
 
 def next_domain_fiat(root: Path) -> list[str]:
