@@ -10281,3 +10281,5 @@ and C's seven Rev cases once the Rev commit lands.
 ## 737. (reserved, A: an impl assumes its struct's bounds)
 
 ## 738. (reserved, B: A bare operator at a bound is its own item when it has an impl of the bound)
+
+## 739. (reserved, A: if let _ tests presence)
