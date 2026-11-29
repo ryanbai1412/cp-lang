@@ -5,7 +5,6 @@ use cpl_next_decls::diag::Msg;
 use cpl_next_decls::sym::Sym;
 use cpl_next_decls::views::{Checked, Generics, ImplChoice, Items, Marks, Names, Summaries};
 use cpl_next_ir::ir::*;
-use cpl_next_ir::layout::keeps_run;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::*;
@@ -29,6 +28,7 @@ struct Link<'a> {
     d: &'a dyn Items,
     /// The `@role(run)` struct (R04b.1.5).
     run: Option<StructId>,
+    cuts: Option<StructId>,
     /// Whether the instance being linked asks the count of a type with none (`Int`).
     no_count: bool,
     names: &'a dyn Names,
@@ -223,6 +223,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         names: v.names,
         trace: v.marks.role_fns(cpl_next_decls::decls::Role::Trace),
         run: v.roles.role_struct(cpl_next_decls::decls::Role::Run),
+        cuts: v.roles.role_struct(cpl_next_decls::decls::Role::Cuts),
         no_count: false,
         choice: Choice::new(cpl_next_decls::decls::Impls {
             items: d,
@@ -528,7 +529,7 @@ impl Link<'_> {
             })
             .collect();
         self.frame = locals.clone();
-        let mut f = Func {
+        let f = Func {
             key: f.key.clone(),
             name: f.name.clone(),
             params: f.params.clone(),
@@ -558,7 +559,6 @@ impl Link<'_> {
                 })
                 .collect(),
         };
-        compact_locals(&mut f);
         f
     }
     /// `e.v` through a row bound `R: (u: V, v: V, ..)`: a record meets the row trait by its
@@ -610,11 +610,15 @@ impl Link<'_> {
             _ => f,
         }))
     }
+    /// Whether an array keyed by `key` holds its run of keys (R04b.1.5).
+    fn keeps_run(&self, key: &CTy) -> bool {
+        cpl_next_ir::layout::keeps_run(key, self.cuts)
+    }
     /// Whether `t` is a `@role(run)` struct whose keys have a count of their own, so the layout
     /// gives it no words (R04b.1.5).
     fn run_dropped(&self, t: &CTy) -> bool {
         matches!(t, CTy::Struct(s, ts, _) if Some(*s) == self.run
-            && ts.first().is_some_and(|k| !keeps_run(k)))
+            && ts.first().is_some_and(|k| !self.keeps_run(k)))
     }
     /// `p` read through each lent slot on its path.
     fn place(&self, p: &Place) -> Place {
@@ -992,7 +996,10 @@ impl Link<'_> {
             if let Stmt::If(c, a, e) = s {
                 let taken = match &c.kind {
                     EK::HasBound(t, tr, args) => Some(self.has_bound(t, *tr, args, env)),
-                    EK::DomCounted(t, CountFact::Own) => Some(!keeps_run(&self.targ(t, env))),
+                    EK::DomCounted(t, CountFact::Own) => {
+                        let k = self.targ(t, env);
+                        Some(!self.keeps_run(&k))
+                    }
                     _ => None,
                 };
                 if let Some(v) = taken {
@@ -1312,7 +1319,7 @@ impl Link<'_> {
                     EK::Intr(Intr::Add, vec![Arg::Value(int(of)), Arg::Value(more)], 0)
                 }
                 t => {
-                    self.no_count |= keeps_run(&t);
+                    self.no_count |= self.keeps_run(&t);
                     EK::DomLen(t)
                 }
             },
@@ -1329,7 +1336,10 @@ impl Link<'_> {
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
-            EK::DomCounted(t, CountFact::Own) => EK::Bool(!keeps_run(&self.targ(t, env))),
+            EK::DomCounted(t, CountFact::Own) => {
+                let k = self.targ(t, env);
+                EK::Bool(!self.keeps_run(&k))
+            }
             // A run over keys with a count of their own keeps nothing: its ends are the type's.
             EK::MakeStruct(xs) if self.run_dropped(&ty) && xs.iter().all(pure) => {
                 EK::MakeStruct(Vec::new())
@@ -1801,7 +1811,8 @@ pub(crate) fn hand_events(p: &mut Program) {
 }
 
 /// Drops the locals no statement names, a branch link left out or a temp lowering no longer
-/// needs, and renumbers the rest, so a frame holds only what runs.
+/// needs, and renumbers the rest, so a frame holds only what runs. It runs on the canonical
+/// copy alone: a domain's size and the events still name a generic fn's locals by number.
 fn compact_locals(f: &mut Func<CTy>) {
     let mut used = vec![false; f.locals.len()];
     f.params.iter().for_each(|(l, _)| used[*l] = true);
@@ -1835,6 +1846,8 @@ fn compact_locals(f: &mut Func<CTy>) {
     keep(&mut f.temps, &used);
     keep(&mut f.vars, &used);
     keep(&mut f.declared, &used);
+    f.drops.retain(|l| used[*l]);
+    f.drops.iter_mut().for_each(|l| *l = to[*l]);
 }
 
 /// Whether a type a fn's parameter is written as, in the fn's type parameters, is `t`: binds them.
