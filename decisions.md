@@ -10251,4 +10251,8 @@ and C's seven Rev cases once the Rev commit lands.
 - **To reverse.** Delete `crates/cpl-next-check/src/instances.rs`, `Func.instances` and link's
   `per_instance`; the derives then need written impls.
 
-## 736. (reserved, F: An `Int` token's sign may be `+`, and past `Int` is past the contract either way)
+## 736. An `Int` token's sign may be `+`, and past `Int` is past the contract either way (compiler, 2026-11-29)
+
+- **Call.** An `Int` token is an optional `+` or `-`, then decimal digits, leading zeros allowed (R10.2.6). A token of that form whose value is past `Int` traps R0502, out of the input's contract, whatever its sign; anything else, and the input's end, traps R0501, a bad token.
+- **Why.** The oracle's own `read_int` (decision 731), written from the spec, found that the shared row called `+99999999999999999999` a bad token while `99999999999999999999` and `-99999999999999999999` were past `Int`. `+5` already read as 5 on every back end (`core-10/read-nonnegative-range-reads-every-spelling.cp`), so the sign is part of the token, and the spec had no sentence for the `Int` token at all.
+- **Effect.** `ops::rules::int_token` strips either sign before it tells the two apart, and its C++ spelling no longer refuses a `+` past `Int`. `core-10/read-int-plus-past-int-traps.cp` pins it on 3 runners.

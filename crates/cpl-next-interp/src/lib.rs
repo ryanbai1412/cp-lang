@@ -105,14 +105,10 @@ pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome,
     (!m.too_deep).then(|| m.out.end(trap)).ok_or(TooDeep)
 }
 
-/// The origin is filled in where the run ends: it is `Machine::at` then.
-fn trap<T>(fault: Fault) -> R<T> {
-    Err(fault.into())
-}
-
-/// The IR broke a rule the layers before this one keep. Never the program's fault.
+/// The IR broke a rule the layers before this one keep. Never the program's fault. The origin
+/// is filled in where the run ends: it is `Machine::at` then.
 fn broken<T>(rule: &'static str) -> R<T> {
-    trap(Fault::Internal(rule))
+    Err(Fault::Internal(rule).into())
 }
 
 impl<'a> Machine<'a> {
@@ -143,7 +139,7 @@ impl<'a> Machine<'a> {
         // Each call nests on the host stack; past the cap the oracle gives no run.
         if self.frames.len() >= self.deep {
             self.too_deep = true;
-            return trap(Fault::StackExhausted);
+            return Err(Fault::StackExhausted.into());
         }
         let parent = (!self.frames.is_empty()).then_some(self.cur);
         self.frames.push(Frame {
@@ -522,21 +518,23 @@ impl<'a> Machine<'a> {
             };
             return v.map_err(|t| model::fault(t).into());
         }
+        if op == Intr::ReadInt {
+            let t = self.input.token(&mut self.out);
+            let f = |f| Trap::at_token(model::fault(f), t.as_deref());
+            return model::read_int(t.as_deref()).map_err(f);
+        }
         // A storage row's operands are stores, not scalars; `ops::machine` hands it back.
         if ops::MACHINE.contains(&op) && args.iter().all(|a| matches!(a, Arg::Value(_))) {
-            let mut xs = Vec::new();
-            for a in args {
-                xs.extend(scalar(&self.arg(a, fp)?));
-            }
+            let vs: Vec<V> = args.iter().map(|a| self.arg(a, fp)).collect::<R<_>>()?;
+            let xs: Vec<_> = vs.iter().filter_map(scalar).collect();
             let m = ops::Machine {
                 input: &mut self.input,
                 out: &mut self.out,
                 rand: &mut self.rand,
             };
-            if xs.len() == args.len() {
-                if let Some(r) = ops::machine(op, &xs, m) {
-                    return Ok(r?.map_or(V::Unit, value));
-                }
+            let r = (xs.len() == args.len()).then(|| ops::machine(op, &xs, m));
+            if let Some(Some(r)) = r {
+                return Ok(r?.map_or(V::Unit, value));
             }
         }
         Ok(match op {

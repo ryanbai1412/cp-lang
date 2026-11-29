@@ -1561,6 +1561,7 @@ core-10/read-enum-by-tag.cp
 core-10/read-explicit-domain-unshifted.cp
 core-10/read-from-a-string.cp
 core-10/read-good-token.cp
+core-10/read-int-plus-past-int-traps.cp
 core-10/read-int-too-big-traps-release.cp
 core-10/read-int-too-big-traps.cp
 core-10/read-into-underscore-skips.cp

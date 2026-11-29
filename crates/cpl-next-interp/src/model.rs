@@ -24,6 +24,10 @@ pub enum Trap {
     ShiftOutside,
     /// An `F64` that is NaN or whose whole value is past `Int`, made an `Int`.
     F64PastInt,
+    /// An input token that is no `Int`, or the input's end (R10.2.6).
+    BadToken,
+    /// An `Int` token whose value is past `Int`, out of the input's contract (R10.2.6).
+    TokenPastInt,
 }
 
 type R = Result<V, Trap>;
@@ -73,7 +77,7 @@ impl N {
     /// Its value mod 2^64.
     fn low(self) -> u64 {
         match self.neg {
-            true => 0u64.wrapping_sub(self.m as u64),
+            true => (self.m as u64).wrapping_neg(),
             false => self.m as u64,
         }
     }
@@ -168,15 +172,9 @@ fn on_words(op: Intr, a: u64, b: i128) -> Option<R> {
     use Intr as I;
     let (x, w) = (i128::from(a), |x: N| Ok(V::U64(x.low())));
     Some(match op {
-        I::Div | I::Rem if b == 0 => Err(Trap::DivisionByZero),
-        I::Div => w(n(x / b)),
-        I::Rem => w(n(x % b)),
         I::Pow if b < 0 => Err(Trap::NegativePower),
         I::Pow => w(n(i128::from(power_mod(a, b as u64)))),
-        I::Add | I::Sub | I::Mul | I::Shl | I::Shr | I::BitAnd | I::BitOr | I::BitXor => {
-            exact(op, x, b, 64)?.and_then(w)
-        }
-        _ => return None,
+        _ => exact(op, x, b, 64)?.and_then(w),
     })
 }
 
@@ -264,10 +262,7 @@ pub fn scalar(op: Intr, xs: &[V]) -> Option<R> {
         (I::ToI128, [Int(a)]) => Ok(I128(i128::from(*a))),
         (I::I128OfU64, [U64(u)]) => Ok(I128(i128::from(*u))),
         (I::FromI128, [I128(a)]) => int(n(*a)).map_err(|_| Trap::PastInt),
-        (I::U64OfI128, [I128(a)]) => match (0..=i128::from(u64::MAX)).contains(a) {
-            true => Ok(U64(*a as u64)),
-            false => Err(Trap::Overflow),
-        },
+        (I::U64OfI128, [I128(a)]) => u64::try_from(*a).map(U64).map_err(|_| Trap::Overflow),
         (I::F64OfI128, [I128(a)]) => Ok(F64(*a as f64)),
         (I::ToF64, [Int(a)]) => Ok(F64(*a as f64)),
         (I::F64Bits, [F64(a)]) => Ok(U64(a.to_bits())),
@@ -280,17 +275,12 @@ pub fn scalar(op: Intr, xs: &[V]) -> Option<R> {
                 Rounding::Trunc => a.trunc(),
             };
             // A whole `F64` converts exactly; past 2^127 it saturates, still past `Int`.
-            match !y.is_nan() && (-INT..=INT).contains(&(y as i128)) {
-                true => Ok(Int(y as i64)),
-                false => Err(Trap::F64PastInt),
-            }
+            let whole = !y.is_nan() && (-INT..=INT).contains(&(y as i128));
+            whole.then_some(Int(y as i64)).ok_or(Trap::F64PastInt)
         }
         (I::BitCeil, [Int(a)]) => {
-            let mut p = 1i128;
-            while p < i128::from(*a) {
-                p *= 2;
-            }
-            int(n(p))
+            let p = (0..64).map(|k| 1i128 << k).find(|p| *p >= i128::from(*a));
+            p.map_or(Err(Trap::Overflow), |p| int(n(p)))
         }
         (I::CharOf, [Int(i)]) => match (0..=127).contains(i) {
             true => Ok(Char(*i as u8)),
@@ -301,6 +291,20 @@ pub fn scalar(op: Intr, xs: &[V]) -> Option<R> {
         (I::CodeOf, [Char(c)]) => Ok(Int(i64::from(*c))),
         _ => return None,
     })
+}
+
+/// The `Int` an input token spells, `None` past the input's end (R10.2.6): an optional `+` or
+/// `-`, then decimal digits, leading zeros allowed.
+pub fn read_int(t: Option<&str>) -> R {
+    let t = t.unwrap_or("");
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Trap::BadToken);
+    }
+    // Without leading zeros, 20 digits are past `Int` whatever the rest are.
+    let d = digits.trim_start_matches('0');
+    let m: u128 = d.get(..20).unwrap_or(d).parse().unwrap_or(0);
+    int(signed(t.starts_with('-'), m)).map_err(|_| Trap::TokenPastInt)
 }
 
 /// The run's fault for a trap: the one place the model names the shared vocabulary.
@@ -314,5 +318,7 @@ pub fn fault(t: Trap) -> crate::Fault {
         Trap::NegativePower => F::NegativePower,
         Trap::ShiftOutside => F::ShiftOutside,
         Trap::F64PastInt => F::F64PastInt,
+        Trap::BadToken => F::BadIntToken,
+        Trap::TokenPastInt => F::IntPastInt,
     }
 }

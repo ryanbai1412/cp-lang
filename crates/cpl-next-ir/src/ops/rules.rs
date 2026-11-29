@@ -178,7 +178,7 @@ kernels! {
     int_of_wide(a: i128) -> i64 { Ok(a as i64) } "return (int64_t)a;"
     u64_of_wide(a: i128) -> u64 { Ok(a as u64) } "return (uint64_t)a;"
     int_token(t: Tok) -> i64 {
-        let digits = t.strip_prefix('-').unwrap_or(t);
+        let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
         match t.parse::<i64>().ok().filter(|v| *v != i64::MIN) {
             Some(i) => Ok(i),
             None if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) => Err(Fault::IntPastInt),
@@ -193,7 +193,6 @@ kernels! {
          uint64_t d = (uint64_t)(t[i] - '0'); \
          if (past) continue; \
          if (v > (INT_LAST - d) / 10) past = true; else v = v * 10 + d; } \
-         if (past && t[0] == '+') cpl_fail(CPL_BAD_INT_TOKEN); \
          if (past) cpl_trap(cpl_faults[CPL_INT_PAST_INT][0], (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
          return t[0] == '-' ? -(int64_t)v : (int64_t)v;"
     stack_words(at: u64, cost: u64, room: u64) -> u64 { let _ = room; Ok(at + cost) }

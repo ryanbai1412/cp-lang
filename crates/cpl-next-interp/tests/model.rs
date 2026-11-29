@@ -268,3 +268,62 @@ fn model_names_nothing_from_ops() {
         );
     }
 }
+
+/// The model reads an `Int` token as the shared row does: signs, leading zeros, `Int`'s and
+/// `U64`'s ends and one past them, junk, the input's end, and seeded random digit runs.
+#[test]
+fn model_reads_int_tokens_as_ops_does() {
+    let mut tokens: Vec<String> = [
+        "",
+        "0",
+        "-0",
+        "+0",
+        "007",
+        "+5",
+        "-",
+        "+",
+        "+-5",
+        "--5",
+        "5a",
+        "a5",
+        "1e5",
+        "0x10",
+        "١",
+        "18446744073709551615",
+        "18446744073709551616",
+        "-18446744073709551616",
+    ]
+    .map(String::from)
+    .to_vec();
+    for end in [
+        "9223372036854775806",
+        "9223372036854775807",
+        "9223372036854775808",
+    ] {
+        for sign in ["", "+", "-", "000", "-000", "+000"] {
+            tokens.push(format!("{sign}{end}"));
+        }
+    }
+    let mut g = Gen(7);
+    for _ in 0..20_000 {
+        let sign = ["", "+", "-"][(g.next() % 3) as usize];
+        let digits: String = (0..1 + g.next() % 25)
+            .map(|_| char::from(b'0' + (g.next() % 10) as u8))
+            .collect();
+        let junk = if g.next() % 8 == 0 { "x" } else { "" };
+        tokens.push(format!("{sign}{digits}{junk}"));
+    }
+    let both = |t| {
+        (
+            model::read_int(t).map_err(fault),
+            ops::read_int(t).map(V::Int),
+        )
+    };
+    let mut wrong: Vec<String> = (tokens.iter().map(|t| Some(t.as_str())))
+        .chain([None])
+        .filter(|&t| !same(&both(t).0, &both(t).1))
+        .map(|t| format!("{t:?}: model {:?}, ops {:?}", both(t).0, both(t).1))
+        .collect();
+    wrong.truncate(20);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
