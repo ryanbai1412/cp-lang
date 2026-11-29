@@ -1,4 +1,5 @@
 // expect: ok, output "5 YES 6 4 3"
+// engines: next
 // Every number takes an `Int` through `FromInt.from_int`, the built-in ones too: `T.from_int(n)` for `T = Int` is `n` (decision 687).
 struct W<T>(c: List<T>):
     fn one(v: Int) -> W<T> where T: FromInt = W([T.from_int(v)])

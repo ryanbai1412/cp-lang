@@ -1,5 +1,5 @@
 // expect: ok, output "12"
-// rule: R08.1.12
+// rule: 08.1.12
 // engines: next
 // A parameter is nearer than the trait's members: here `op` is the lambda passed in.
 trait Op<T>:

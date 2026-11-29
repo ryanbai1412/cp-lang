@@ -1,5 +1,5 @@
 // expect: ok, output "6 -1"
-// rule: R08.1.12
+// rule: 08.1.12
 // engines: next
 // The trait's own members come before the module's fns: inside the trait, `op` is the trait's.
 fn op(a: Int, b: Int) -> Int = -1

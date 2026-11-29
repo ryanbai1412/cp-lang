@@ -1,4 +1,5 @@
 // expect: ok, output "ok"
+// rule: 04.2.32
 // input: "1 300\n"
 // model: try_nth
 // Against brute force: seeded random ordinals `k`, near and past both ends of `3..=9` and of

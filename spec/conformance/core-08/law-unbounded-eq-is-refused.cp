@@ -1,5 +1,5 @@
 // expect: E0606
-// rule: R08.3.6
+// rule: 08.3.6
 // engines: next
 // A law's body is checked like a trait default, once for every `T`: `==` on a `T` with no `Eq` is refused.
 trait Op<T>:

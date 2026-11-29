@@ -1,5 +1,5 @@
 // expect: ok, output "9"
-// rule: R08.1.12
+// rule: 08.1.12
 // engines: next
 // A supertrait's fn without `self` is the trait's own member too.
 trait Op<T>:

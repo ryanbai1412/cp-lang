@@ -1,5 +1,5 @@
 // expect: ok, output "6"
-// rule: R08.1.12
+// rule: 08.1.12
 // engines: next
 // Inside a trait's fn, a bare name finds the trait's own fn without `self`, as `Self.op` would.
 trait Op<T>:

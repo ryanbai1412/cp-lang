@@ -1,5 +1,5 @@
 // expect: ok, output "1 0 1 2 0"
-// rule: 08.2.9
+// rule: 08.2.9 08.3.6
 // engines: next
 // `if M: Tr<T>:` tests a bound with its trait args, per instance at compile time: the branch taken
 // sees `M: Tr<T>` (`m.choose`), and an impl at other args (`Chooser<F64>` for `Lo`) doesn't count.

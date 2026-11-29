@@ -1,4 +1,5 @@
 // expect: ok, output "7 YES"
+// engines: next
 // rule: 08.3.1
 // A trait's law calls the trait's fns unqualified, and `laws_hold` on an implementing struct runs them as that impl's fns.
 trait Op<T>:

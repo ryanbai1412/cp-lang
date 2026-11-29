@@ -81,11 +81,7 @@ fn a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
         "spec/conformance/std-models/logical.cp",
     ];
     for own in ["std/ops.cp", "std/search.cp"] {
-        let said = |s: &Session| {
-            (s.diagnostics(own, Layer::Program).iter())
-                .cloned()
-                .collect::<Vec<_>>()
-        };
+        let said = |s: &Session| s.diagnostics(own, Layer::Program).to_vec();
         let alone = said(&Session::open(
             Snapshot::new(World::Closed).with_file(own, read(own)),
         ));
