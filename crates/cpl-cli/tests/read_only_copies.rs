@@ -8,11 +8,14 @@
 //! handbook/guidelines/performance-checklist.md.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use cpl_facade::today::cpp_counts::{
     block_copies, container_copies, declared, entry_copies, lent_part_copies, map_get_copies,
     optional_copies, std_functions, sunk_copies,
 };
+#[path = "support/isolated.rs"]
+mod isolated;
 #[path = "support/result_cache.rs"]
 mod result_cache;
 use result_cache::ResultCache;
@@ -43,12 +46,16 @@ const DIRECTIVES: [(&str, Count); 4] = [
 /// How `src`'s C++ disagrees with its header.
 fn disagreements(src: &Path, out: &Path) -> Vec<String> {
     let text = std::fs::read_to_string(src).unwrap();
-    let built = cpl_cli::run(&["build", src.to_str().unwrap(), "-o", out.to_str().unwrap()]);
+    let args = ["build", src.to_str().unwrap(), "-o", out.to_str().unwrap()];
+    let built = isolated::cpl(&args, b"", LIMIT);
     let cpp = std::fs::read_to_string(out)
         .ok()
-        .filter(|_| built.code == 0);
+        .filter(|_| built.code == Some(0));
     let _ = std::fs::remove_file(out);
     let mut wrong = Vec::new();
+    if built.crashed() {
+        wrong.push(format!("`cpl build` crashed ({})", built.ended()));
+    }
     for (key, count) in DIRECTIVES {
         let want = match declared(&text, key) {
             Ok(n) => n,
@@ -106,6 +113,8 @@ fn shard_of(rel: &str) -> u64 {
 }
 
 const SHARDS: u64 = 16;
+/// How long one `cpl build` or `cpl explain` of one program may take.
+const LIMIT: Duration = Duration::from_secs(300);
 
 fn rel(src: &Path) -> String {
     let rel = src.strip_prefix(repo()).unwrap_or(src);
@@ -255,6 +264,21 @@ shards!(
     shard_14 = 14,
     shard_15 = 15,
 );
+
+/// The frozen lowerer overflows its stack on this case (4f429aad9), which only cpl-next runs.
+#[test]
+fn a_program_that_crashes_cpl_is_its_own_row_not_the_binarys_end() {
+    let src =
+        repo().join("spec/conformance/core-08/assoc-default-bound-met-through-its-default.cp");
+    let out = std::env::temp_dir().join(format!("cpl-crash-row-{}.cpp", std::process::id()));
+    let wrong = disagreements(&src, &out);
+    assert!(
+        wrong
+            .iter()
+            .any(|w| w.starts_with("`cpl build` crashed (exit 134")),
+        "{wrong:?}"
+    );
+}
 
 #[test]
 fn every_shipped_program_falls_in_a_shard_with_a_test() {
@@ -447,7 +471,7 @@ fn a_shortened_std_function_counts_at_each_use() {
 /// The `[copy]` lines `cpl explain` prints for `src`: each copy the judge
 /// build makes, with why it must own its value.
 fn explained_copies(src: &Path) -> usize {
-    let explain = cpl_cli::run(&["explain", src.to_str().unwrap()]);
+    let explain = isolated::cpl(&["explain", src.to_str().unwrap()], b"", LIMIT);
     String::from_utf8_lossy(&explain.stdout)
         .lines()
         .filter(|l| l.trim_start().starts_with("[copy] "))

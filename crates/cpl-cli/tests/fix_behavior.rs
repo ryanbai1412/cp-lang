@@ -13,11 +13,15 @@ use std::path::{Path, PathBuf};
 
 #[path = "support/corpus_cases.rs"]
 mod corpus_cases;
+#[path = "support/isolated.rs"]
+mod isolated;
 #[path = "support/shards.rs"]
 mod shards;
 use std::time::Duration;
 
 const SHARDS: usize = 64;
+/// How long one `cpl fix` may take, over a shard or one program.
+const FIX_LIMIT: Duration = Duration::from_secs(600);
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -124,23 +128,15 @@ fn inputs(src: &Path) -> Vec<Vec<u8>> {
     vec![input]
 }
 
-/// `(exit status, stdout)` of `cpl run path` on `input`, run in process on
-/// a thread of its own; `None` past the time limit (a fix must not make a
-/// program loop either).
+/// `(exit status, stdout)` of `cpl run path` on `input`, in a process of its
+/// own; `None` past the time limit (a fix must not make a program loop either).
 fn run(path: &Path, input: &[u8]) -> Option<(i32, Vec<u8>)> {
-    use std::sync::mpsc::RecvTimeoutError;
-    let (path, input) = (path.to_str().unwrap().to_owned(), input.to_vec());
-    let (sent, got) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let out = cpl_cli::run_with_input(&["run", &path], &input);
-        let _ = sent.send((i32::from(out.code), out.stdout));
-    });
-    match got.recv_timeout(Duration::from_secs(20)) {
-        Ok(ran) => Some(ran),
-        Err(RecvTimeoutError::Timeout) => None,
-        // `cpl` panicked: the exit status of a panicking process.
-        Err(RecvTimeoutError::Disconnected) => Some((101, Vec::new())),
-    }
+    let ran = isolated::cpl(
+        &["run", path.to_str().unwrap()],
+        input,
+        Duration::from_secs(20),
+    );
+    ran.code.map(|code| (code, ran.stdout))
 }
 
 /// What fixing `rel` from `text` to `fixed` changed, when it changed what
@@ -188,14 +184,25 @@ fn shard(n: usize) {
         copies.push((rel, file, text));
     }
     // One `cpl fix` over the shard checks the stdlib once; only the
-    // programs it edits are run.
+    // programs it edits are run. When it crashes, each program is fixed on
+    // its own from its original text, so a crash is that program's row.
     let mut args = vec!["fix".to_string()];
     args.extend(
         copies
             .iter()
             .map(|(_, file, _)| file.to_string_lossy().into_owned()),
     );
-    cpl_cli::run(&args);
+    let mut crashed = Vec::new();
+    if isolated::cpl(&args, b"", FIX_LIMIT).crashed() {
+        for (rel, file, text) in &copies {
+            std::fs::write(file, text).unwrap();
+            let alone = isolated::cpl(&["fix", file.to_str().unwrap()], b"", FIX_LIMIT);
+            if alone.crashed() {
+                std::fs::write(file, text).unwrap();
+                crashed.push(format!("{rel}: `cpl fix` crashed ({})", alone.ended()));
+            }
+        }
+    }
     let edited: Vec<(&String, &PathBuf, &String, String)> = copies
         .iter()
         .map(|(rel, file, text)| (rel, file, text, std::fs::read_to_string(file).unwrap()))
@@ -217,7 +224,8 @@ fn shard(n: usize) {
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
-    let wrong: Vec<String> = std::thread::scope(|scope| {
+    let mut wrong = crashed;
+    wrong.extend(std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|_| {
                 scope.spawn(|| {
@@ -236,8 +244,8 @@ fn shard(n: usize) {
         workers
             .into_iter()
             .flat_map(|w| w.join().unwrap())
-            .collect()
-    });
+            .collect::<Vec<String>>()
+    }));
     let _ = std::fs::remove_dir_all(&scratch);
     assert!(
         wrong.is_empty(),
