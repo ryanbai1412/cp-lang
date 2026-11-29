@@ -76,7 +76,7 @@ Fields: `val: List<E>`, `own: List<?F>`, `fwd: List<T>`, `bwd: List<T>`, `tag: L
 
 ## Functions
 
-- `fn flip_action<T, M>(m: M) -> Action<Flip<T>, Bool>`
+- `fn flip_action<T, M>(m: M) -> Action<Flip<T>, Bool>` — \(O(1)\); The range-toggle action on `Flip<T>` values over `m`: the tag is a `Bool`, `true` swaps `now` and `flipped`, `false` is the identity, and tags compose by exclusive or.
 
 ## Example
 
