@@ -3104,6 +3104,7 @@
     "std-hashmap/counter-values-1.cp",
     "std-lazy/rope-lazy-treap-to-array-matches-brute.cp",
     "std-lazy/rope-matches-brute.cp",
+    "std-models/counter.cp",
     "std-models/flow-network.cp",
     "std-models/wavelet-matrix.cp",
     "std-prefix/prefix-over-list.cp",
