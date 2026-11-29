@@ -111,6 +111,16 @@ struct JudgeProfile { compiler, flags, limits, kept_checks, size_limit, grader_w
   edge and seeded random words; the reference interpreter (body), the
   engine and the C++ with the op, and both with `--bodies` agree.
   `fast_unchecked` counts the `@fast` fns it cannot call (0).
+- Engine code: `verify::code` (cpl-next-engine) checks every compiled
+  `Code` before it runs, so every programs.rs case runs it, in release
+  too. Each block runs in the frame of the fn whose body or region body
+  it is; every register, place and layout an op names lies in that
+  frame and table; every jump and switch target lands in the block; a
+  loop leave is in a region body; a row's kernel is the one
+  `ops::kernel` gives its op; a block's origin table has an origin per
+  op, and none mixed at a trapping op; and every way to a `Restore`
+  writes its save. A broken one is an internal fault naming the block
+  and op, never a wrong answer.
 - Benchmarks with gates: interpreter 8x of C++ on desktop and 12x in
   the browser, machine code 5x, emitted C++ p50 1.1x.
 

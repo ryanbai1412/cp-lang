@@ -119,11 +119,11 @@ fn jumps(
 }
 
 /// The origin at an op that ways setting different origins lead to.
-const MIXED: u32 = u32::MAX - 2;
+pub(crate) const MIXED: u32 = u32::MAX - 2;
 
 /// An op that may trap or run code that does: a trap in it reports the origin it runs at. A
 /// place traps only at a cell's index.
-fn traps(op: &Op, places: &[PlaceCode]) -> bool {
+pub(crate) fn traps(op: &Op, places: &[PlaceCode]) -> bool {
     let indexes =
         |p: u32| (places[p as usize].steps.iter()).any(|s| matches!(s, Step::Slot { .. }));
     !still(op)
@@ -286,7 +286,7 @@ fn end(ops: &[Op], mut t: u32) -> u32 {
     t
 }
 
-fn targets(op: &Op, tables: &[Vec<u32>]) -> Vec<u32> {
+pub(crate) fn targets(op: &Op, tables: &[Vec<u32>]) -> Vec<u32> {
     match *op {
         Op::Jump { t } | Op::JumpUnless { t, .. } | Op::JumpIf { t, .. } => vec![t],
         Op::Switch { table, .. } => tables[table as usize].clone(),
@@ -493,12 +493,16 @@ fn addressed(c: &Code) -> Vec<Reg> {
 }
 
 /// Words of registers: the first and how many.
-type Words = (Reg, u32);
+pub(crate) type Words = (Reg, u32);
 
 /// The registers an op reads and the ones it sets every time it runs; `None` for an op that
 /// may read any (a call, a region, a yield, an event, leaving the block). A write through a
 /// place to a register counts as a read.
-fn effect(op: &Op, places: &[PlaceCode], lays: &Layouts) -> Option<(Vec<Words>, Vec<Words>)> {
+pub(crate) fn effect(
+    op: &Op,
+    places: &[PlaceCode],
+    lays: &Layouts,
+) -> Option<(Vec<Words>, Vec<Words>)> {
     let size = |l: Lay| lays.size[l as usize];
     let place = |p: u32, n: u32| {
         let pc = &places[p as usize];
@@ -646,7 +650,7 @@ fn operands<'a>(op: &'a mut Op, lays: &Layouts) -> Vec<&'a mut Reg> {
 }
 
 /// The place an op reads or writes through.
-fn place_of(op: &mut Op) -> Option<&mut u32> {
+pub(crate) fn place_of(op: &mut Op) -> Option<&mut u32> {
     match op {
         Op::Load { p, .. }
         | Op::Peek { p, .. }

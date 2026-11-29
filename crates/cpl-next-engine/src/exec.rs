@@ -177,6 +177,9 @@ pub(crate) fn run_held(c: &Code, input: RunInput) -> (Outcome, usize) {
 
 fn ran(c: &Code, input: RunInput) -> (M<'_>, Option<Trap>) {
     let mut m = start(c, Some(input), u64::MAX);
+    if let Err(rule) = crate::verify::code(c) {
+        return (m, Some(Fault::Internal(rule).into()));
+    }
     let fp = c.globals as usize;
     let trap = m.run_fn(c.main, fp).err().map(|t| Trap {
         origin: m.trail_origins().first().copied().unwrap_or(0),
@@ -190,6 +193,7 @@ fn ran(c: &Code, input: RunInput) -> (M<'_>, Option<Trap>) {
 /// it ends. A read of input stops it.
 pub(crate) fn eval(c: &Code, gs: &[usize], steps: u64) -> Result<Vec<Vec<u64>>, Stop> {
     let mut m = start(c, None, steps);
+    crate::verify::code(c).map_err(|rule| Stop::Trap(Fault::Internal(rule).into()))?;
     match m.run_fn(c.main, c.globals as usize) {
         Ok(_) => Ok((gs.iter())
             .map(|&g| {

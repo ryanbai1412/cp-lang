@@ -277,6 +277,7 @@ pub(crate) struct CallCode {
     /// The words of the inlined calls it is made from inside (`Stack::enter_past`).
     pub inlined: u64,
 }
+#[derive(Default)]
 pub(crate) struct FnCode {
     pub block: u32,
     pub frame: u32,
@@ -297,6 +298,7 @@ pub(crate) struct EventCode {
     pub vals: usize,
 }
 
+#[derive(Default)]
 pub(crate) struct Code {
     /// The inlined calls an op runs in, outermost first: the fn and the register holding the
     /// origin it was called from. Chain 0 is none.

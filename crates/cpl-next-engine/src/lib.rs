@@ -8,6 +8,7 @@ mod compile;
 mod exec;
 use cpl_next_ir::layout;
 mod peep;
+mod verify;
 
 use cpl_next_ir::ir::Func;
 use cpl_next_ir::prog::{CTy, Program};
