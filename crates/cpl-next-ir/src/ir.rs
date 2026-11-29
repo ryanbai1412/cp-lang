@@ -792,6 +792,12 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
             };
         }
     }
+    /// A called value's places: a generator value a walk calls is read as any operand is.
+    fn target<T>(t: &mut Target<T>, f: &mut impl FnMut(&mut Place)) {
+        if let Target::Value(v) = t {
+            expr(v, f);
+        }
+    }
     fn args<T>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Place)) {
         for a in xs {
             match a {
@@ -810,7 +816,11 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
             | EK::Tag(p) => place(p, f),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter_mut().for_each(|x| expr(x, f)),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
-            EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs, f),
+            EK::Intr(_, xs, _) => args(xs, f),
+            EK::Call(t, xs, _) => {
+                target(t, f);
+                args(xs, f);
+            }
             EK::CallValue(g, xs, _) => {
                 expr(g, f);
                 args(xs, f);
@@ -856,11 +866,13 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
                 arms.iter_mut().for_each(|a| visit_places(a, f));
             }
             Stmt::Region {
+                target: t,
                 args: xs,
                 var,
                 body,
                 ..
             } => {
+                target(t, f);
                 args(xs, f);
                 local(var, f);
                 visit_places(body, f);
