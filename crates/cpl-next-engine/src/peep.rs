@@ -145,6 +145,7 @@ fn traps(op: &Op, places: &[PlaceCode]) -> bool {
                 | Op::Showing { .. }
                 | Op::Capture
                 | Op::Flush
+                | Op::SwapInput
                 | Op::Event { .. }
                 | Op::Text { .. }
                 | Op::InputLeft { .. }
@@ -582,6 +583,7 @@ fn effect(op: &Op, places: &[PlaceCode], lays: &Layouts) -> Option<(Vec<Words>, 
         | Op::Showing { .. }
         | Op::Capture
         | Op::Flush
+        | Op::SwapInput
         | Op::Event { .. }
         | Op::Fits { .. }
         | Op::Fail { .. } => return None,

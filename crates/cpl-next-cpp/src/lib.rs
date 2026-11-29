@@ -115,13 +115,14 @@ fn runtime(limits: &Limits) -> String {
         HostFailure::Overflow.exit()
     );
     // `Unit` is laid out as nothing (`Shape::Zero`), as a struct with no parts is.
+    let input = cpl_next_ir::ops::CPP_INPUT;
     let unit = no_parts("cpl_unit");
     // A Bool cell is a struct of its one Bool, as `std::vector<bool>` packs bits so its cells
     // could not be lent as `bool&`.
     let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
     format!(
         "{GLUE_INCLUDES}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
-         {GLUE_INPUT}{GLUE_THUNK}"
+         {input}{GLUE_INPUT}{GLUE_THUNK}"
     )
 }
 
@@ -139,20 +140,20 @@ fn with_parts(n: &str, fs: &[String]) -> String {
 const BOOL_CELL: &str = "cpl_bool_cell";
 
 /// GLUE: stdin, filled as the program asks for it.
-const GLUE_INPUT: &str = r#"// The input so far, read as the program asks for it (`ops::Input` keeps the same rules).
-static std::string cpl_in;
-static size_t cpl_in_at = 0; static bool cpl_in_ended = false;
-// Whether byte `j` past the read position is in; waiting for it hands over the output (R10.4).
+const GLUE_INPUT: &str = r#"// Whether byte `j` past the read position of the input reads take (`ops::CPP_INPUT`) is in,
+// reading its descriptor until it is; waiting for it hands over the output (R10.4).
 static __attribute__((noinline)) bool cpl_fill(size_t j) {
     static char b[1 << 16];
-    for (ssize_t n; !cpl_in_ended && cpl_in_at + j >= cpl_in.size();) {
+    for (ssize_t n; !cpl_in->ended && cpl_in->at + j >= cpl_in->bytes.size();) {
         fflush(stdout);
-        cpl_in.erase(0, cpl_in_at); cpl_in_at = 0;
-        do n = read(0, b, sizeof b); while (n < 0 && errno == EINTR);
-        if (n > 0) cpl_in.append(b, (size_t)n); else cpl_in_ended = true;
+        cpl_in->bytes.erase(0, cpl_in->at); cpl_in->at = 0;
+        do n = read(cpl_in->fd, b, sizeof b); while (n < 0 && errno == EINTR);
+        if (n > 0) cpl_in->bytes.append(b, (size_t)n); else cpl_in->ended = true;
     }
-    return cpl_in_at + j < cpl_in.size();
+    return cpl_in->at + j < cpl_in->bytes.size();
 }
+// Given a file, a run reads the hidden test from it and its peer, the solution, on stdin (R06.4.3).
+static void cpl_args(int argc, char** argv) { if (argc > 1) { FILE* f = fopen(argv[1], "rb"); cpl_inputs[0].fd = f ? fileno(f) : -1; cpl_inputs[0].peer = &cpl_inputs[1]; cpl_inputs[1].peer = cpl_inputs; } }
 "#;
 
 /// GLUE: a generator's thunk.
@@ -371,7 +372,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {base}ULL; f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
     put_line!(
         s,
-        "int main() {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{\n        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }}\n    }}\n    fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
+        "int main(int argc, char** argv) {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    cpl_args(argc, argv);\n    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{\n        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }}\n    }}\n    fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
     );
     s
 }
@@ -1036,10 +1037,8 @@ pub const GLUE: &[&str] = &[
     "cpl_host_got",
     "cpl_sp",
     "cpl_frame",
-    "cpl_in",
-    "cpl_in_at",
-    "cpl_in_ended",
     "cpl_fill",
+    "cpl_args",
     "cpl_body",
 ];
 
@@ -1119,18 +1118,20 @@ mod tests {
             );
         }
         let table = names(&ops::cpp_trap_table());
+        // The input state (`ops::CPP_INPUT`), which GLUE's fill and argument line set up.
+        let state = names(ops::CPP_INPUT);
         for text in GLUE_TEXT {
             for (k, line) in text.lines().enumerate() {
                 for n in names(line) {
                     assert!(
-                        GLUE.contains(&n.as_str()) || table.contains(&n),
+                        GLUE.contains(&n.as_str()) || table.contains(&n) || state.contains(&n),
                         "GLUE line {k} names {n}, not GLUE's: {line}"
                     );
                 }
             }
         }
         // Nor does GLUE name an op: no `cpl_` name any op of `ops.rs` is spelt with, but the
-        // GLUE state (the input so far) an input op reads.
+        // input state an input op reads.
         let kinds = [
             ops::Operand::Int,
             ops::Operand::U64,
@@ -1146,7 +1147,7 @@ mod tests {
             for k in kinds {
                 for n in names(&ops::cpp_text(op, k)) {
                     assert!(
-                        GLUE.contains(&n.as_str()) || !glue.contains(&n),
+                        GLUE.contains(&n.as_str()) || state.contains(&n) || !glue.contains(&n),
                         "GLUE names {n}, which op {name} is spelt with"
                     );
                 }

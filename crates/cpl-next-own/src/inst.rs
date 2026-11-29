@@ -1943,6 +1943,9 @@ pub fn after(
     if p.errors.is_empty() {
         owned.errors.extend(escape(d, p));
     }
+    if p.errors.is_empty() && owned.errors.is_empty() {
+        crate::pointers::keep(p, &owned.binds);
+    }
     crate::place_copies(p, &owned.copies);
     let raw = instances(&p.insts, Stage::Raw, p.globals.len());
     p.errors.extend(raw);

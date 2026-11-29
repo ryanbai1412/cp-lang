@@ -10142,3 +10142,45 @@ old case.
 - **Call.** Code may ask whether a module is the program's own file only where a spec row says "the program's own file": its lines (Rtrace.1), its inline modules' names (R11.1.3) and what a trace follows (Rtrace.2, contract 8). Each such line carries `// entry rule (R..)` naming that row, and `next_entry_rules` counts them; `next_library_gates` counts every other question about where a module came from and goes to 0.
 - **Why.** The entry is the build request's own file, so a rule about it is the entry's semantics, not std privilege. Counting both under library gates kept that counter from reaching a true 0; leaving them uncounted would let a std-only rule hide as an entry rule. A cite to a row that exists is checked by the counter, so a new entry rule needs a spec row first.
 - **Reverse.** Fold `next_entry_rules` back into `next_library_gates`.
+
+## 726. Ownership keeps a read through a lent slot under a parameter as a pointer, not a copy (compiler, 2026-11-28)
+
+`a.rev.drop(1).src` printed right in the interpreter and engine and read freed memory in C++.
+`Rev.drop` reads `self.src` through its lent slot. Link gives every local and result the
+unlent type, so C++ copied the list into a local of `Rev.drop`. `drop_last` cut a slice
+viewing that copy, and the slice outlived it. The interpreter and engine survived only
+because their copy shares storage. Ownership already held the local as `lent [self]`
+(R05.5.3), so the language is right and the representation disagreed with it.
+
+Decided: ownership carries its verdict into the types (`cpl-next-own/src/pointers.rs`, run
+in `after` before copies are placed). An instance whose every `return` reads through a lent
+slot of a field under a parameter returns `Lent(T)`. Its callers hold the result in a
+pointer temporary and read through it. A local is set once from such a read or call, never
+written, lent or addressed after it, and held by ownership as lending only parameters; that
+local becomes `Lent(T)`, and its reads go through it. A fresh value, a mutated copy, or one
+ownership does not hold lent keeps its owned type. Every backend runs these pointers as it
+runs a lent slot, and trace events show what a lent result points at.
+
+Rejected: (1) Link keeping `Lent` on any local or result whose generic type is a bare type
+parameter. A body can make a fresh `S` (`S.default()`), which would then dangle; only
+ownership's flow tells a view from a fresh value. (2) Stripping the lent mark in C++
+emission. The layout is the IR's, and a backend deciding it is the second decision
+contract 7 forbids. Cases: core-05/a-view-cut-from-a-{getter,let}-of-a-lent-field-is-the-callers,
+and C's seven Rev cases once the Rev commit lands.
+
+
+## 727. An `@interactor` takes nothing or one `mut Interactor`, and builds as C++ too (tools, 2026-11-28)
+
+- **Call.** R06.4.3: an `@interactor` fn takes no parameters, or exactly one `mut` parameter of
+  std's `Interactor`, and returns `()`, else E0328 `bad_tool_fn` (decision 719). Its build runs
+  the file's `const` and `impl` lines, then calls the fn with a fresh `Interactor()`.
+  `Interactor`, `send` and `recv` are ordinary std code in `std/show.cp`, and `recv` reads
+  between two calls of `swap_input`, one shared op row (`Intr::SwapInput`) that traps when the
+  run has no peer. The judge builds as C++ too: a run given a file as its first argument reads
+  the hidden test from it and hears the solution on stdin.
+- **Why.** The VM and the C++ agree (Ryan): a judge only the interpreter can run would leave the
+  C++ runner short. A test-file argument with the solution on stdin and stdout is the layout
+  interactive judges already use, so the process model needs no extra descriptors.
+- **Scope.** cpl-next only. The old pipeline refuses to build an `@interactor` as C++ and accepts
+  any signature, so agreement rows where it refuses are `old wrong`. cpl-next refuses a judge
+  under `@!multitest` as unbuilt for now. Coordinator, 18:06 and 18:11 PST 11-28.

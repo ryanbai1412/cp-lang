@@ -140,10 +140,15 @@ impl Shows<'_> {
     /// The call that shows a copy of the value at `at`, of type `t`, when link made one for `t`.
     fn of(&self, t: &CTy, at: Place) -> Option<Expr<CTy>> {
         let i = *self.index.get(self.shown.get(t.unlent())?)?;
+        // A result ownership keeps lent is a pointer: the event shows what it points at.
+        let at = match t {
+            CTy::Lent(_) => Place::Through(Box::new(at)),
+            _ => at,
+        };
         let x = Expr {
             site: 0,
             kind: EK::Copy(at),
-            ty: t.clone(),
+            ty: t.unlent().clone(),
         };
         Some(Expr {
             site: 0,

@@ -447,12 +447,6 @@ impl<'a> Machine<'a> {
             _ => broken("an Int operand of another kind"),
         }
     }
-    fn bool(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<bool> {
-        match self.arg(a, fp)? {
-            V::Bool(b) => Ok(b),
-            _ => broken("a Bool operand of another kind"),
-        }
-    }
     fn expr(&mut self, e: &'a Expr<CTy>, fp: usize) -> R<V> {
         Ok(match &e.kind {
             EK::Int(i) => V::Int(*i),
@@ -543,6 +537,23 @@ impl<'a> Machine<'a> {
             };
             return Ok(value(v?));
         }
+        // A storage row's operands are stores, not scalars; `ops::machine` hands it back.
+        if ops::MACHINE.contains(&op) && args.iter().all(|a| matches!(a, Arg::Value(_))) {
+            let mut xs = Vec::new();
+            for a in args {
+                xs.extend(scalar(&self.arg(a, fp)?));
+            }
+            let m = ops::Machine {
+                input: &mut self.input,
+                out: &mut self.out,
+                rand: &mut self.rand,
+            };
+            if xs.len() == args.len() {
+                if let Some(r) = ops::machine(op, &xs, m) {
+                    return Ok(r?.map_or(V::Unit, value));
+                }
+            }
+        }
         Ok(match op {
             Intr::RawEmpty => V::Raw(Rc::new(Store::Any(Vec::new()))),
             Intr::RawNew | Intr::RawCap => {
@@ -594,30 +605,6 @@ impl<'a> Machine<'a> {
                     (Store::Ints(_), _) => return broken("a non-integer in integer storage"),
                 }
                 V::Unit
-            }
-            Intr::CheckRange
-            | Intr::CheckKey
-            | Intr::CheckVariant
-            | Intr::CheckToken
-            | Intr::CheckInput => {
-                ops::check(op, self.bool(&args[0], fp)?)?;
-                V::Unit
-            }
-            Intr::InputLeft => V::Bool(self.input.left(&mut self.out)),
-            Intr::ReadByte => V::Int(self.input.byte(&mut self.out)),
-            Intr::PeekByte => {
-                let k = self.int(&args[0], fp)?;
-                V::Int(self.input.peek(&mut self.out, k))
-            }
-            Intr::RandWord => V::U64(ops::rand_word(&mut self.rand)),
-            Intr::Flush => {
-                self.out.flush();
-                V::Unit
-            }
-            Intr::Unset => V::Unit,
-            Intr::ReadInt => {
-                let t = self.input.token(&mut self.out);
-                V::Int(ops::read_int(t.as_deref()).map_err(|f| Trap::at_token(f, t.as_deref()))?)
             }
             _ => return broken("a scalar operation outside `ops::scalar`"),
         })

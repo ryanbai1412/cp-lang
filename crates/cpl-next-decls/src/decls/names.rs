@@ -70,6 +70,7 @@ pub(super) fn name_struct(
             Some(Role::Map) => &mut d.sugar.map,
             Some(Role::Array) => &mut d.sugar.array,
             Some(Role::Pack) => &mut d.roles.pack,
+            Some(Role::Interactor) => &mut d.roles.interactor,
             _ => {
                 let at = item.at(attr_at(x, sd.span));
                 d.errors.push(misplaced_role(item, at, role, "struct"));

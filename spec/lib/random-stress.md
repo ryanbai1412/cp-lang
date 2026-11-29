@@ -111,6 +111,17 @@ its input as the hidden test, and `cpl stress` generates the hidden test
 from the interactor's reads. The program side is ordinary I/O with
 `Wire()` (R10.4) (decision 375).
 
+`Interactor` is ordinary std code, the `@role(interactor)` struct of
+`std/show.cp`: `send` writes one line as `print` does, and `recv` swaps
+the run's input for the solution's output, reads one value, and swaps
+back. The fn takes no parameters or one `mut Interactor`, and returns
+`()`, else E0328 (R06.4.3). Its build runs the file's `const` and `impl`
+lines, not the solution's `let`, `var` and `domain` lines, then calls it.
+Built as C++, the judge reads the hidden test from the file its first
+argument names and talks to the solution on stdin and stdout, so the
+interpreter, the engine and the C++ judge alike (decision 727). cpl-next
+does not build a judge under `@!multitest` yet and refuses it.
+
 ## Laws
 
 `laws_hold(op, samples)` checks a value's declared laws; stress samples

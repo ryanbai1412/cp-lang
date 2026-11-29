@@ -622,8 +622,10 @@ jobs:
           git commit -q -am "factory(next): write the case lists from ci run ${{ github.run_id }}" \
             -m "What run ${{ github.run_id }}'s 16 lists@ shards measured on ${{ github.sha }}." -m "Domain: infra" --trailer "List-run: ${{ github.run_id }}"
           # One attempt: a lost race means a newer tip, whose own run writes its lists.
-          git pull -q --rebase origin main && git push -q origin HEAD:main ||
-            { [ ! -d .git/rebase-merge ] || git rebase --abort; echo "::notice::main moved on; its run writes the lists"; }
+          if ! { git pull -q --rebase origin main && git push -q origin HEAD:main; }; then
+            [ ! -d .git/rebase-merge ] || git rebase --abort
+            echo "::notice::main moved on; its run writes the lists"
+          fi
 
   # Milestone 1 acceptance: rejudge every committed acceptance-run solution
   # (research/acceptance/solutions/) with the release cpl and the

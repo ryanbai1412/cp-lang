@@ -708,6 +708,8 @@ core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp
 core-05/a-let-lists-element-has-no-cell-to-write.cp
 core-05/a-positional-arg-never-binds-a-named-only-param.cp
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp
+core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp
+core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp
 core-05/amp-mut-param-is-rejected.cp
 core-05/an-attribute-off-the-trust-list-is-rejected.cp
 core-05/assign-an-elements-field-from-a-mut-self-call.cp
@@ -956,6 +958,9 @@ core-06/generic-fn-as-key.cp
 core-06/generic-free-method.cp
 core-06/get-no-parens.cp
 core-06/getter-called-with-parens.cp
+core-06/interactor-rejects-a-wrong-answer.cp
+core-06/interactor-send-recv.cp
+core-06/interactor-without-parameters-reads-the-hidden-test.cp
 core-06/lambda-annotated-params.cp
 core-06/lambda-arity-past-tuple.cp
 core-06/lambda-nested-tuple-param.cp
@@ -1514,6 +1519,7 @@ core-10/read-negative-range-element.cp
 core-10/read-none-sentinel-is-the-none.cp
 core-10/read-nonnegative-range-reads-every-spelling.cp
 core-10/read-nonnegative-range-traps-with-input-left.cp
+core-10/read-optional-flushes-first.cp
 core-10/read-optional-none-at-end.cp
 core-10/read-optional-sentinel-at-end-traps.cp
 core-10/read-optional-trailing-field.cp
@@ -1670,6 +1676,9 @@ diagnostics/foreign-or-or.cp
 diagnostics/index-impl-old-names.cp
 diagnostics/index-impl-var.cp
 diagnostics/int-of-struct-names-into-impl.cp
+diagnostics/interactor-fn-returns-a-value.cp
+diagnostics/interactor-fn-takes-more-than-the-solution.cp
+diagnostics/interactor-fn-takes-the-solution-without-mut.cp
 diagnostics/library-domain-next-core-only.cp
 diagnostics/max-of-a-slice-is-optional.cp
 diagnostics/stepping-needs-ordered.cp
@@ -3017,6 +3026,7 @@ std-models/folds.cp
 std-models/grid.cp
 std-models/indexed-heap.cp
 std-models/input.cp
+std-models/interactor.cp
 std-models/io.cp
 std-models/laws.cp
 std-models/linked-list.cp

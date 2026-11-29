@@ -208,6 +208,8 @@ pub(crate) enum Op {
     Capture,
     /// Hands the output written so far to the judge (R10.4).
     Flush,
+    /// Trades the input reads take for the peer's (R06.4.3).
+    SwapInput,
     Event {
         e: u32,
     },
@@ -1203,6 +1205,7 @@ impl Fc<'_> {
                 });
             }
             Intr::Flush => self.ops.push(Op::Flush),
+            Intr::SwapInput => self.ops.push(Op::SwapInput),
             Intr::Out => {
                 let (Some(r), Some(Arg::Value(n))) = (args.first(), args.get(1)) else {
                     return self.fail("output without storage and a count");

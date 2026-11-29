@@ -4,7 +4,7 @@ use crate::diag::Msg;
 use crate::ir::CheckKind;
 use crate::ty::*;
 use cpl_diag::Span;
-use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, SelfMode, TraitRef};
+use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, Role, SelfMode, TraitRef};
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
@@ -15,6 +15,7 @@ use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::{ir, ops, ty};
 use cpl_next_syntax::ast::{self as next, AstNode};
 use cpl_next_syntax::fall_through;
+use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::ops::{BinOp, CmpOp, UnOp};
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -824,8 +825,8 @@ pub struct Checker<'a> {
     values: Vec<cpl_next_ir::ids::SourceId>,
     todo: Vec<FnId>,
     structs: Vec<StructId>,
-    /// A test build's fn name, and the `@test` fn of that name if the program has one.
-    test: Option<(String, Option<(FnId, cpl_next_ir::ids::SourceId)>)>,
+    /// A tool build's root: its tool, the fn name it asks for, and that fn if the program has it.
+    root: Option<entry::Rooted>,
 }
 
 /// The keyed views a check reads the declarations through.
@@ -964,9 +965,10 @@ impl<'a> Checker<'a> {
             values: Vec::new(),
             todo: Vec::new(),
             structs: Vec::new(),
-            test: match entry {
+            root: match entry {
                 Entry::Program => None,
-                Entry::Test(name) => Some((name, None)),
+                Entry::Test(name) => Some(entry::Rooted::new(Decorator::Test, name)),
+                Entry::Interactor(name) => Some(entry::Rooted::new(Decorator::Interactor, name)),
             },
         }
     }
@@ -1009,15 +1011,26 @@ impl<'a> Checker<'a> {
     /// `@test` fn `id`, named at `at`: E0328 on it when it takes or returns something, and the
     /// fn a test build of its name calls (R06.4.17).
     pub fn test_fn(&mut self, id: FnId, at: cpl_next_ir::ids::SourceId) {
+        self.tool_fn(Decorator::Test, id, at);
+    }
+
+    /// `@interactor` fn `id`, named at `at`: E0328 on it when it takes more than the solution
+    /// or returns something, and the fn an interactor build of its name calls (R06.4.3).
+    pub fn interactor_fn(&mut self, id: FnId, at: cpl_next_ir::ids::SourceId) {
+        self.tool_fn(Decorator::Interactor, id, at);
+    }
+
+    fn tool_fn(&mut self, tool: Decorator, id: FnId, at: cpl_next_ir::ids::SourceId) {
         let cx = &mut self.cx;
         let items = cx.items;
         let f = items.f(id);
-        let wrong = entry::misshapen(f, &at, |t| cx.show(t));
+        let solution = cx.role_structs.role_struct(Role::Interactor);
+        let wrong = entry::misshapen(tool, f, &at, solution, |t| cx.show(t));
         cx.errors.extend(wrong);
-        if let Some((name, found @ None)) = &mut self.test {
-            let named = (cx.syms.get(name)).and_then(|s| cx.names.fn_named(cx.program, s));
-            if f.module == cx.program && named == Some(id) {
-                *found = Some((id, at));
+        if let Some(r @ entry::Rooted { found: None, .. }) = &mut self.root {
+            let named = (cx.syms.get(&r.name)).and_then(|s| cx.names.fn_named(cx.program, s));
+            if r.tool == tool && f.module == cx.program && named == Some(id) {
+                r.found = Some((id, at));
             }
         }
     }
@@ -1099,7 +1112,7 @@ impl<'a> Checker<'a> {
             values,
             todo,
             structs,
-            test,
+            root,
         } = self;
         let items = cx.items;
         let mut main_out = Vec::new();
@@ -1127,6 +1140,8 @@ impl<'a> Checker<'a> {
         let mut case_doms = 0;
         // Statements a `let p = mut a[i]` above holds ran inside its lend.
         let mut placed = 0;
+        // The lines a tool build leaves out, whose globals no `let` fills.
+        let mut left_out = HashSet::new();
         for (k, ((off, s), hoisted)) in main.iter().zip(&lifted).enumerate() {
             if hoisted.is_none() && placed > 0 {
                 placed -= 1;
@@ -1137,7 +1152,14 @@ impl<'a> Checker<'a> {
             // `@!multitest`: the count is read once and everything below runs once per case.
             let counted = s.directive().filter(multitest);
             // A test ignores the divider: what is below it runs once, with the rest (R06.4.17).
-            if let (None, Some(m), None) = (&cases, &counted, &test) {
+            // The judge's side runs once per case in cpl (R06.4.3); cpl-next does not build that.
+            if let (Some(Decorator::Interactor), Some(_)) =
+                (root.as_ref().map(|r| r.tool), &counted)
+            {
+                let name = Decorator::Multitest.name().to_string();
+                cx.err(span, Unbuilt::Decorator { name });
+            }
+            if let (None, Some(m), None) = (&cases, &counted, &root) {
                 case_doms = cx.b.block_doms.len();
                 main_out.push(TStmt::Item(off.clone()));
                 let reads = case_count(m).unwrap_or_else(|| {
@@ -1166,8 +1188,14 @@ impl<'a> Checker<'a> {
             if hoisted.is_some() {
                 continue;
             }
-            // A test runs the file's declarations and no other line (R06.4.17).
-            if test.is_some() && !s.declares() {
+            // A test runs the file's declarations, an interactor its `const` and `impl` lines, and
+            // neither any other line (R06.4.17, R06.4.3).
+            let runs = |r: &entry::Rooted| match r.tool {
+                Decorator::Interactor => s.judge_runs(),
+                _ => s.declares(),
+            };
+            if root.as_ref().is_some_and(|r| !runs(r)) {
+                left_out.insert(off.clone());
                 continue;
             }
             let into = match &mut cases {
@@ -1232,21 +1260,8 @@ impl<'a> Checker<'a> {
             let name = const_name(&item, &e).unwrap_or_else(|| HELD.to_string());
             cx.let_name(&name, &e, span, &mut main_out);
         }
-        match &test {
-            None => {}
-            // A test fn that takes parameters or a `self` is E0328 on the fn; there is no call to make.
-            Some((_, Some((id, _))))
-                if !items.f(*id).params.is_empty() || items.f(*id).self_ty.is_some() => {}
-            // The call is checked as any call of the fn is, sited at the fn (R06.4.17).
-            Some((_, Some((id, at)))) => {
-                let outer = std::mem::replace(&mut cx.b.item, at.item.clone());
-                main_out.push(TStmt::Item(at.item.clone()));
-                let f = cx.fnref(*id, Vec::new(), Vec::new());
-                let call = cx.call_fn(f, None, &[], at.span, None);
-                main_out.push(TStmt::Expr(call));
-                cx.b.item = outer;
-            }
-            Some((name, None)) => cx.errors.push(entry::no_test(name)),
+        if let Some(r) = &root {
+            entry::call_root(&mut cx, r, &mut main_out);
         }
         cx.solve(true);
         if let Some((count, body)) = cases {
@@ -1360,7 +1375,7 @@ impl<'a> Checker<'a> {
         // is a checker ordering bug, reported rather than read as `Error`.
         if cx.errors.is_empty() {
             for ((item, name), &g) in cx.top_keys.iter().zip(&cx.top_slots) {
-                if top.contains(item) && cx.globals[g].ty == Ty::Error {
+                if top.contains(item) && !left_out.contains(item) && cx.globals[g].ty == Ty::Error {
                     let what = format!(
                         "`{}`'s global was never filled by its `let`",
                         items.text(*name)

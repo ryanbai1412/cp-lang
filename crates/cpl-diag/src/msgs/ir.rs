@@ -137,6 +137,7 @@ super::msgs! {
     UNEXPECTED_TOKEN_A_SECOND_MULTITEST = UNEXPECTED_TOKEN, "a second `@!multitest`";
     UNEXPECTED_TOKEN_MULTITEST_TAKES_NOTHING_OR = UNEXPECTED_TOKEN, "`@!multitest` takes nothing, or `until_eof`";
     UNRESOLVED_NAME_NO_TEST_FN_NAMED = UNRESOLVED_NAME, "no `@test` fn named `{}`";
+    UNRESOLVED_NAME_NO_INTERACTOR_FN_NAMED = UNRESOLVED_NAME, "no `@interactor` fn named `{}`";
     WRONG_ARG_COUNT_A_FN_TAKES_NO = WRONG_ARG_COUNT, "a `{}` fn takes no parameters: it reads the input the file reads";
     TYPE_MISMATCH_A_CAN_T_BE = TYPE_MISMATCH, "a `{}` can't be turned into a `{}`";
     TYPE_MISMATCH_TAKES_THE_VALUE_OUT_2 = TYPE_MISMATCH, "`{}` takes the value out of an optional, but this is a `{}`";

@@ -16,6 +16,7 @@ mod escape;
 pub use drops::expand_calls;
 mod inst;
 mod lent;
+mod pointers;
 
 /// The variable a place starts at: a top-level one, or a local of the instance.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]

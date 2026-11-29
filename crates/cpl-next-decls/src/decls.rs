@@ -466,6 +466,9 @@ pub struct Roles {
     /// The `@role(pack)` struct: the head-and-tail pair a `@role(derive_fields)` trait's derived
     /// impl packs a struct's fields into (R08.1.6).
     pub pack: Option<StructId>,
+    /// The `@role(interactor)` struct: the solution an `@interactor` fn is handed and talks to
+    /// (R06.4.3).
+    pub interactor: Option<StructId>,
     /// The `@role(derive_fields)` trait: every struct without its own impl gets it through its
     /// fields packed as `pack` pairs.
     pub derive_fields: Option<TraitId>,
@@ -521,10 +524,11 @@ pub enum Role {
     Random,
     Uniform,
     Core,
+    Interactor,
 }
 
 impl Role {
-    pub const ALL: [Role; 33] = [
+    pub const ALL: [Role; 34] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -558,6 +562,7 @@ impl Role {
         Role::Random,
         Role::Uniform,
         Role::Core,
+        Role::Interactor,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -596,6 +601,8 @@ impl Role {
             Role::Random => "random",
             Role::Uniform => "uniform",
             Role::Core => "core",
+            // The role is named for the decorator whose fn its struct is handed to.
+            Role::Interactor => crate::attrs::Decorator::Interactor.name(),
         }
     }
 }
@@ -832,6 +839,9 @@ pub struct Decls {
     pub input_fns: Vec<FnId>,
     /// The free `@test` fns, each a build `cpl test` runs, and where each one's name is (R06.4.17).
     pub test_fns: Vec<(FnId, SourceId)>,
+    /// The free `@interactor` fns, each the judge's side of an interactive run, and where each
+    /// one's name is (R06.4.3).
+    pub interactor_fns: Vec<(FnId, SourceId)>,
     /// The `@index` fns, in declaration order.
     pub index_fns: Vec<FnId>,
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
@@ -1680,6 +1690,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 | Decorator::Input
                 | Decorator::Role
                 | Decorator::Test
+                | Decorator::Interactor
                 | Decorator::Get
                 | Decorator::SameKeys
                 | Decorator::Index
@@ -1955,6 +1966,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     // A method marked `@test` is no test: `cpl test` runs free fns only.
     if owner.is_none() && has(Decorator::Test) {
         d.test_fns.push((id, d.fns[id.0].span.clone()));
+    }
+    if owner.is_none() && has(Decorator::Interactor) {
+        d.interactor_fns.push((id, d.fns[id.0].span.clone()));
     }
     if !errors.is_empty() {
         d.item_errors.fns.insert(id, errors);

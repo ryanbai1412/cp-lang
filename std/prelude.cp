@@ -300,6 +300,7 @@ use std.seq.{
 use std.hashmap.{Counter, tally}
 use std.pair.{Pair}
 use std.poly.{binomial_transform, eval}
+use std.show.{Interactor}
 use std.sparse.{SparseTable}
 use std.subset.{Subset}
 use std.strings.{

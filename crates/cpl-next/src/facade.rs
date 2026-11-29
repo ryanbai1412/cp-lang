@@ -2,7 +2,7 @@
 //! checks, builds and runs a program, over an immutable [`Snapshot`]. Each answer is computed
 //! once, on the first query that needs it, and never changes.
 
-pub use cpl_contract::{Definition, FileId, Layer, Text, World};
+pub use cpl_contract::{Definition, FileId, Layer, Root, Text, World};
 use cpl_contract::{Hover, Typed};
 use cpl_diag::Diagnostic;
 use cpl_next_decls::modules;
@@ -594,3 +594,31 @@ fn word_at(text: &str, at: usize) -> Option<(usize, &str)> {
 
 #[cfg(test)]
 mod tests;
+
+/// The roots `text`, one file, declares: each free `@test` fn and its `@interactor`, by name.
+/// A per-file fact, read from the file's own tree (R06.4.3, R06.4.17).
+pub fn file_roots(text: &str) -> Vec<Root> {
+    use cpl_next_syntax::{ast, ast::AstNode, grammar::Decorator};
+    (cpl_next_syntax::parse(text).items())
+        .filter_map(ast::Item::cast)
+        .filter(|item| matches!(item.decl(), Some(ast::Decl::Fn(_))))
+        .filter_map(|item| Some((item.name()?.text().to_string(), item.decorators())))
+        .flat_map(|(name, ds)| {
+            ds.into_iter().filter_map(move |d| {
+                match d.name().and_then(|n| Decorator::of(n.text()))? {
+                    Decorator::Test => Some(Root::Test(name.clone())),
+                    Decorator::Interactor => Some(Root::Interactor(name.clone())),
+                    _ => None,
+                }
+            })
+        })
+        .collect()
+}
+
+/// The name of `text`'s own `@interactor` fn, the judge's side of its runs (R06.4.3).
+pub fn interactor(text: &str) -> Option<String> {
+    file_roots(text).into_iter().find_map(|r| match r {
+        Root::Interactor(name) => Some(name),
+        _ => None,
+    })
+}

@@ -56,12 +56,30 @@ fn real_main() {
         }
         return;
     }
-    let c = cli::program(&args, USAGE);
+    let (c, judge) = cli::program_and_judge(&args, USAGE);
     if has("--check") {
         return;
     }
     if has("--cpp") {
         print!("{}", c.cpp());
+        return;
+    }
+    // A file with an `@interactor` runs against it, stdin its hidden test (R06.4.3).
+    if let Some(judge) = &judge {
+        let mut hidden = Vec::new();
+        let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut hidden);
+        let run = |p: &cpl_next::facade::Program, i| p.run_on(i);
+        let echo = Box::new(std::io::stdout());
+        let r = cpl_next::interact::judged(&c, &judge.1, &hidden, echo, &run);
+        let r = r.unwrap_or_else(|e| {
+            eprintln!("cpl-next: {e}");
+            std::process::exit(2);
+        });
+        let (said, failed) = cli::ruled(&c, judge, &r);
+        eprint!("{said}");
+        if let Some(code) = failed {
+            std::process::exit(code);
+        }
         return;
     }
     // Output goes to stdout as the program flushes and reads, so an interactor sees each query.

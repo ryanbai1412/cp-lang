@@ -41,6 +41,8 @@ pub enum Fault {
     IntPastInt,
     StackExhausted,
     F64PastInt,
+    /// A swap of input with no peer: an `@interactor` run alone (R06.4.3).
+    NoPeer,
     /// A `Check` statement: its code comes from its kind, its message from the IR.
     Check(CheckKind),
     /// The IR broke a rule the layers before the backend keep. Never the program's fault.
@@ -48,7 +50,7 @@ pub enum Fault {
 }
 
 /// The faults an operation raises by itself, in the order of the C++ runtime's trap table.
-pub const FAULTS: [Fault; 20] = [
+pub const FAULTS: [Fault; 21] = [
     Fault::Overflow,
     Fault::U64PastInt,
     Fault::CharPastAscii,
@@ -69,6 +71,7 @@ pub const FAULTS: [Fault; 20] = [
     Fault::IntPastInt,
     Fault::StackExhausted,
     Fault::F64PastInt,
+    Fault::NoPeer,
 ];
 
 /// The code a failure is reported with when the fault is in the compiler.
@@ -85,7 +88,8 @@ impl Fault {
             | Fault::ShlNegative
             | Fault::NegativeSize
             | Fault::PastMemoryLimit
-            | Fault::RangeCut => codes::RUNTIME,
+            | Fault::RangeCut
+            | Fault::NoPeer => codes::RUNTIME,
             Fault::ReadOutside | Fault::WriteOutside | Fault::KeyOutside => {
                 codes::INDEX_OUT_OF_RANGE
             }
@@ -121,6 +125,9 @@ impl Fault {
             Fault::IntPastInt => "a whole number in the input does not fit in an `Int`",
             Fault::StackExhausted => "the stack ran out",
             Fault::F64PastInt => "the `F64` rounds to a value that does not fit in an `Int`",
+            Fault::NoPeer => {
+                "there is no solution to talk to: an `@interactor` runs under `cpl run` or `cpl stress`"
+            }
             Fault::Check(_) => "a check failed",
             Fault::Internal(rule) => rule,
         }
@@ -375,6 +382,15 @@ pub fn read_int(t: Option<&str>) -> Result<i64, Fault> {
     int_token(t.unwrap_or(""))
 }
 
+/// [`Input`] as the C++ runtime holds it, one instance per input: the bytes read and not yet
+/// erased (`bytes`), the read position (`at`), whether `more` has ended and the descriptor it
+/// reads (`ended`, `fd`), and the input a swap trades it for (`peer`). Reads go through
+/// `cpl_in`, the instance they take from; a run with a peer has two (R06.4.3).
+pub const CPP_INPUT: &str = "struct cpl_input { std::string bytes; size_t at = 0; \
+    bool ended = false; int fd = 0; cpl_input* peer = nullptr; };
+static cpl_input cpl_inputs[2]; static cpl_input* cpl_in = cpl_inputs;
+";
+
 /// The program's input; token reads and line reads take from it in turn (R10.2.3). A read
 /// that must wait for more of a stream flushes the run's output first (R10.4). The C++
 /// runtime reads by the same rows (`skip_space`, `skip_word`, `skip_blank`, `after_token`).
@@ -384,6 +400,8 @@ pub struct Input {
     /// Where more bytes come from as the program reads (contract 0's `Io::Stream`); `None`
     /// once it ends.
     more: Option<Box<dyn std::io::Read + Send>>,
+    /// The input a swap trades this one for (`Intr::SwapInput`).
+    peer: Option<Box<Input>>,
 }
 impl Input {
     pub fn new(bytes: &[u8]) -> Input {
@@ -391,6 +409,7 @@ impl Input {
             bytes: bytes.to_vec(),
             at: 0,
             more: None,
+            peer: None,
         }
     }
     /// Input read from `more` as the program asks for it.
@@ -399,7 +418,23 @@ impl Input {
             bytes: Vec::new(),
             at: 0,
             more: Some(more),
+            peer: None,
         }
+    }
+    /// This input, with `peer` for a swap to trade it for: an `@interactor`'s hidden test and
+    /// the solution's output (R06.4.3).
+    pub fn with_peer(mut self, peer: Input) -> Input {
+        self.peer = Some(Box::new(peer));
+        self
+    }
+    /// Reads take the peer's input from now on, and this one again after the next swap.
+    pub fn swap(&mut self) -> Result<(), Fault> {
+        let Some(mut peer) = self.peer.take() else {
+            return Err(Fault::NoPeer);
+        };
+        std::mem::swap(self, &mut peer);
+        self.peer = Some(peer);
+        Ok(())
     }
     /// Whether byte `i` is in the input, reading more until it is or the input ends. Before it
     /// waits for more, `out` goes to the judge, which may be waiting for it to answer.
@@ -688,7 +723,7 @@ pub fn cell(i: i64, len: usize, write: bool) -> Result<usize, Fault> {
 /// guard model, not semantics. These are the only `Intr` arms a back end has; every fault,
 /// bound, input rule and guard result inside them comes from this module, and every other
 /// operation is computed from it (`on_scalars`, `scalar`, `cpp_text`).
-pub const MACHINE: [Intr; 20] = [
+pub const MACHINE: [Intr; 21] = [
     Intr::RawEmpty,
     Intr::RawNew,
     Intr::RawGet,
@@ -698,6 +733,7 @@ pub const MACHINE: [Intr; 20] = [
     Intr::Out,
     Intr::ParseF64,
     Intr::Flush,
+    Intr::SwapInput,
     Intr::InputLeft,
     Intr::ReadInt,
     Intr::ReadByte,
@@ -710,6 +746,68 @@ pub const MACHINE: [Intr; 20] = [
     Intr::CheckToken,
     Intr::CheckInput,
 ];
+
+/// What a machine row over the run's own state reads and writes: its input, its output and its
+/// random stream.
+pub struct Machine<'a> {
+    pub input: &'a mut Input,
+    pub out: &'a mut Written,
+    pub rand: &'a mut u64,
+}
+
+/// A machine row over the run's state, its scalar operands `xs` given: its value, `None` for
+/// `()`, or `None` outright for a row over storage, which each back end keeps in its own values.
+pub fn machine(
+    op: Intr,
+    xs: &[Scalar],
+    m: Machine<'_>,
+) -> Option<Result<Option<Scalar>, crate::run::Trap>> {
+    let int = |i: usize| match xs.get(i) {
+        Some(Scalar::Int(k)) => *k,
+        _ => 0,
+    };
+    Some(match op {
+        Intr::InputLeft => Ok(Some(Scalar::Bool(m.input.left(m.out)))),
+        Intr::ReadByte => Ok(Some(Scalar::Int(m.input.byte(m.out)))),
+        Intr::PeekByte => Ok(Some(Scalar::Int(m.input.peek(m.out, int(0))))),
+        Intr::RandWord => Ok(Some(Scalar::U64(rand_word(m.rand)))),
+        Intr::Flush => Ok(None).inspect(|_| m.out.flush()),
+        Intr::SwapInput => m
+            .input
+            .swap()
+            .map(|()| None)
+            .map_err(crate::run::Trap::from),
+        Intr::Unset => Ok(None),
+        Intr::ReadInt => {
+            let t = m.input.token(m.out);
+            read_int(t.as_deref())
+                .map(|i| Some(Scalar::Int(i)))
+                .map_err(|f| crate::run::Trap::at_token(f, t.as_deref()))
+        }
+        Intr::CheckRange
+        | Intr::CheckKey
+        | Intr::CheckVariant
+        | Intr::CheckToken
+        | Intr::CheckInput => {
+            let holds = matches!(xs.first(), Some(Scalar::Bool(true)));
+            check(op, holds)
+                .map(|()| None)
+                .map_err(crate::run::Trap::from)
+        }
+        // Storage rows: each back end keeps storage in its own values.
+        Intr::RawEmpty
+        | Intr::RawNew
+        | Intr::RawGet
+        | Intr::RawSet
+        | Intr::RawTake
+        | Intr::RawCap
+        | Intr::Out
+        | Intr::ParseF64 => return None,
+        op if !MACHINE.contains(&op) => return None,
+        // Every machine row is named above (`next_op_arms_outside_ir` checks).
+        _ => Err(Fault::Internal("a machine row with no arm in `ops::machine`").into()),
+    })
+}
 
 /// Whether the operation divides: R09.3's `div` check guards it, and where that check is off
 /// its result for a zero divisor is 0.
@@ -900,28 +998,28 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         // last fill (a fill moves the input).
         I::ReadInt => concat!(
             "[] { std::string_view b; size_t s, e, k; do { ",
-            "b = std::string_view(cpl_in).substr(cpl_in_at); s = cpl_skip_space(b, 0); ",
+            "b = std::string_view(cpl_in->bytes).substr(cpl_in->at); s = cpl_skip_space(b, 0); ",
             "e = cpl_skip_word(b, s); k = cpl_skip_blank(b, e); } ",
-            "while (k == b.size() && !cpl_in_ended && (cpl_fill(k), true)); ",
-            "cpl_in_at += cpl_after_token(b, e, k); ",
+            "while (k == b.size() && !cpl_in->ended && (cpl_fill(k), true)); ",
+            "cpl_in->at += cpl_after_token(b, e, k); ",
             "return cpl_int_token(std::string(b.substr(s, e - s))); }()"
         )
         .into(),
         I::InputLeft => concat!(
             "[] { std::string_view b; size_t s; do { ",
-            "b = std::string_view(cpl_in).substr(cpl_in_at); s = cpl_skip_space(b, 0); } ",
-            "while (s == b.size() && !cpl_in_ended && (cpl_fill(s), true)); return s < b.size(); }()"
+            "b = std::string_view(cpl_in->bytes).substr(cpl_in->at); s = cpl_skip_space(b, 0); } ",
+            "while (s == b.size() && !cpl_in->ended && (cpl_fill(s), true)); return s < b.size(); }()"
         )
         .into(),
         I::ReadByte => concat!(
-            "[] { int64_t c = cpl_in_at < cpl_in.size() || cpl_fill(0) ? ",
-            "(int64_t)(unsigned char)cpl_in[cpl_in_at] : -1; cpl_in_at += c >= 0; return c; }()"
+            "[] { int64_t c = cpl_in->at < cpl_in->bytes.size() || cpl_fill(0) ? ",
+            "(int64_t)(unsigned char)cpl_in->bytes[cpl_in->at] : -1; cpl_in->at += c >= 0; return c; }()"
         )
         .into(),
         I::PeekByte => concat!(
-            "[](int64_t k) { return k >= 0 && (__builtin_expect(cpl_in_at + (size_t)k < ",
-            "cpl_in.size(), 1) || cpl_fill((size_t)k)) ? ",
-            "(int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }($0)"
+            "[](int64_t k) { return k >= 0 && (__builtin_expect(cpl_in->at + (size_t)k < ",
+            "cpl_in->bytes.size(), 1) || cpl_fill((size_t)k)) ? ",
+            "(int64_t)(unsigned char)cpl_in->bytes[cpl_in->at + (size_t)k] : -1; }($0)"
         )
         .into(),
         I::CheckToken => "cpl_check_token($0)".into(),
@@ -937,6 +1035,11 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
             "strtod(std::string((const char*)($0).data(), (size_t)($1)).c_str(), nullptr)".into()
         }
         I::Flush => "(cpl_capture || fflush(stdout), cpl_unit{})".into(),
+        I::SwapInput => concat!(
+            "[] { if (!cpl_in->peer) cpl_fail(CPL_NO_PEER); ",
+            "cpl_in = cpl_in->peer; return cpl_unit{}; }()"
+        )
+        .into(),
         // `cpp` and `cpp_wide` spell the rest, for operands of every kind they take.
         _ => "/* not an operation */".into(),
     }
@@ -1086,6 +1189,7 @@ pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("out", Intrinsic::Op(Intr::Out)),
     ("f64_parse", Intrinsic::Op(Intr::ParseF64)),
     ("flush", Intrinsic::Op(Intr::Flush)),
+    ("swap_input", Intrinsic::Op(Intr::SwapInput)),
     (PrimOp::Popcount.id(), Intrinsic::Op(Intr::Popcount)),
     (PrimOp::Abs.id(), Intrinsic::Op(Intr::Abs)),
     (PrimOp::Ctz.id(), Intrinsic::Op(Intr::Ctz)),
