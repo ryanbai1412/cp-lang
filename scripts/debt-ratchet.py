@@ -5663,8 +5663,8 @@ HARD_ZERO = frozenset({"next_oracle_too_deep", "frozen_std_drift", "decision_dup
 # Paid down to the one place the thing lives: above the floor fails, with no baseline.
 HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
-# on lane-j-check (d2e40c3a7) are the LibraryBody refusal and is_library, which go once every
-# std module compiles (Lane A, coordinator 23:42).
+# on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
+# compiles (Lane A, coordinator 23:42).
 ZERO_WITH = {"next_library_gates": "next_std_unchecked", "next_core_privilege": "next_std_unchecked"}
 
 # name -> (label, measure, ratcheted). Informational counts are shown, never gated.

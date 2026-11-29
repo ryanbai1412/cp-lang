@@ -50,9 +50,8 @@ fn a_librarys_declaration_error_is_said_where_the_program_reaches_it() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
-/// A library body that does not check is never accepted: called, its error is said where it
-/// is; reached only through a trait, it is refused, the pipeline's to fix (until every std fn
-/// checks), never passed over.
+/// A library body that does not check is never accepted: called or reached only through a
+/// trait, its error is an ordinary error said where it is, never a refusal or passed over.
 #[test]
 fn a_library_body_that_does_not_check_is_never_accepted() {
     let std = Std::read();
@@ -74,7 +73,7 @@ fn a_library_body_that_does_not_check_is_never_accepted() {
         .err()
         .expect("a library body reached through a trait is accepted");
     assert!(
-        through.first().is_some_and(|d| d.is_refusal()),
+        !through.is_empty() && through.iter().all(|d| !d.is_refusal()),
         "{:?}",
         through.iter().map(|d| d.to_string()).collect::<Vec<_>>()
     );
