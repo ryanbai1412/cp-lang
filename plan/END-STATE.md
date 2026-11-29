@@ -100,7 +100,6 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_impl_solvers` | 1 |
 | `next_late_rejects` | 90 |
 | `next_library_gates` | 23 |
-| `next_link_checker_reads` | 11 |
 | `next_lowered` | 2 |
 | `next_masked` | 129 |
 | `next_name_compares` | 25 |
