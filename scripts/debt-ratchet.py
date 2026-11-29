@@ -45,7 +45,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Iterator
+from typing import Callable, Iterator
 import tomllib
 import zlib
 from collections import defaultdict
@@ -2780,21 +2780,15 @@ def wrong_to_refused(root: Path, ref: str) -> list[str]:
 def regressed_named(root: Path, ref: str) -> set[str]:
     """Case ids a list-regeneration commit since `ref` names in a `Regressed: <case> <sha>`
     trailer, with `sha` on `ref` or in the change itself: a run that finds a regression records it, so the
-    lists never hold one back. A commit touching anything but the lists (and plan/END-STATE.md,
-    which `scripts/end-state.py` writes from them) names nothing."""
-    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt",
-                                            "error-typed.txt", "std-unchecked.tsv")}
-    lists.add("plan/END-STATE.md")
+    lists never hold one back. Any commit may name one, the one that causes it or a later
+    regeneration (coordinator 18:01 11-28: a lane's own fix commit was refused for naming it)."""
     base = (_git(root, "merge-base", ref, "HEAD") or [ref])[0]
     given = []
     for sha in _git(root, "rev-list", f"{base}..HEAD"):
-        files = set(_git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha))
-        if files and files <= lists:
-            given += _git(root, "log", "-1", "--format=%(trailers:key=Regressed,valueonly,separator=%x0a)", sha)
+        given += _git(root, "log", "-1", "--format=%(trailers:key=Regressed,valueonly,separator=%x0a)", sha)
     # The commit being made: pre-commit runs before its message exists, so CPL_REGRESSED names
-    # its trailers (commit-msg writes them in) when what it stages is only the lists.
-    staged = set(_git(root, "diff", "--cached", "--name-only"))
-    if staged and staged <= lists:
+    # its trailers (commit-msg writes them in).
+    if _git(root, "diff", "--cached", "--name-only"):
         given += os.environ.get("CPL_REGRESSED", "").replace(";", "\n").splitlines()
     named = set()
     for t in given:
@@ -5981,7 +5975,20 @@ def improved(actual: dict, baseline: dict) -> list[str]:
     return names
 
 
-def evaluate(actual: dict, baseline: dict) -> tuple[list[str], list[str], list[str]]:
+def admitted_ids(root: Path) -> Callable[[str, str], bool]:
+    """Whether an id new to an id set is admitted on any push, not only through a regeneration's
+    `--update` (coordinator 18:01 11-28): a commit since main names its case in
+    `Regressed: <case> <sha>`, or a signed `[[raise]]` row of the set's counter lists it in `ids`."""
+    named = regressed_named(root, "origin/main") if _git(root, "rev-parse", "-q", "--verify", "origin/main") else set()
+    signed: dict[str, set[str]] = {}
+    for row in signoffs(root).get("raise", []):
+        signed.setdefault(str(row.get("counter")), set()).update(row.get("ids") or [])
+    return lambda key, i: (i in signed.get(key, set()) or i in signed.get(key.removesuffix("_ids"), set())
+                           or i.split("\t")[0].split(":")[0] in named)
+
+
+def evaluate(actual: dict, baseline: dict,
+             admit: Callable[[str, str], bool] = lambda key, i: False) -> tuple[list[str], list[str], list[str]]:
     """Return (errors, warnings, notes) comparing `actual` against `baseline`.
 
     A counter or the edge list missing from the baseline is not checked yet.
@@ -6070,6 +6077,7 @@ def evaluate(actual: dict, baseline: dict) -> tuple[list[str], list[str], list[s
     for key in ID_SETS:
         if key in baseline and key in actual:
             known, now = set(baseline[key]), set(actual[key])
+            now = {i for i in now if not admit(key, i)}
             for case in sorted(now - known):
                 errors.append(f"{case}: new in {key} (a fix elsewhere keeps the count, not this case; fix it, "
                               f"or `--update {key}` with a Regressed: line naming the case and its commit)")
@@ -6299,7 +6307,11 @@ def signoff_edits(root: Path, base: str) -> list[str]:
             if not owner_approved(sha) and not signed_rows_only(root, sha)]
 
 
-SKIPPED_RATCHET_RE = re.compile(r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists?)\b", re.M | re.I)
+# "list" alone is an ordinary word ("a list of ...", coordinator 18:01 11-28); only skipping the
+# lists' regeneration skips a measurement.
+SKIPPED_RATCHET_RE = re.compile(
+    r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists? regen\w*|regenerat\w* (?:of )?(?:the )?lists?)\b",
+    re.M | re.I)
 # `Skipped: pre-commit ratchet, red at base on <id>` (coordinator 17:42 11-28): the hook was
 # skipped because main's tip already fails on someone else's id, and CI's ratchet still
 # measures this commit's tip, so it skips no measurement.
@@ -6726,7 +6738,7 @@ def lane_verdict(root: Path, max_rs_lines: int, baseline: dict, actual: dict, fu
     if upstream is None:
         up = _git(root, "rev-parse", "-q", "--verify", lane, env=_git_env())
         return [] if up and up[0] == head else [f"{lane} is not a commit here: fetch it"]
-    errors = evaluate(actual, lane_baseline(baseline, upstream))[0]
+    errors = evaluate(actual, lane_baseline(baseline, upstream), admitted_ids(root))[0]
     held = tuple(f"{COUNTERS[n][0]}: " for n in HARD_ZERO | set(HARD_FLOOR) | set(ZERO_WITH)
                  if n in upstream and int(actual.get(n, 0)) <= int(upstream[n]))
     errors = [e for e in errors if not e.startswith(held)] if held else errors
@@ -6957,7 +6969,7 @@ def main(argv: list[str] | None = None) -> int:
     # measurement never blocks a land.
     local = None if os.environ.get("CI") or os.environ.get("CPL_RATCHET_ALL") else set(COUNTERS) - set(CI_ONLY)
     actual = measure(args.root, max_lines, local)
-    errors, warnings, notes = evaluate(actual, baseline)
+    errors, warnings, notes = evaluate(actual, baseline, admitted_ids(args.root))
     # On main, HEAD is origin/main: CI names the tip it last saw instead.
     ref = os.environ.get("CPL_RATCHET_BASE") or "origin/main"
     bumps = unexplained_bumps(args.root, baseline, ref)

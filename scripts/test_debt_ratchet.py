@@ -683,6 +683,8 @@ class DebtRatchetTest(unittest.TestCase):
             commit("check(next): c\n\nSkipped: full suite and list regeneration")
             self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { d() }\n")
             commit("check(next): d\n\nSkipped: handbook edit, none needed")
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { f() }\n")
+            commit("check(next): f\n\nSkipped: handbook edit, it lists no new term")
             self._write(root, "docs/a.md", "b\n")
             commit("docs: b\n\nSkipped: ratchet, docs only")
             self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { e() }\n")
@@ -740,6 +742,10 @@ class DebtRatchetTest(unittest.TestCase):
             commit(f"factory(next): lists\n\nRegressed: core-01/a.cp {lane}\n"
                    f"Regressed: core-01/b.cp 0123456789ab\nLane: G")
             self.assertEqual(dr.regressed_named(root, "base"), {"core-01/a.cp"})
+            # A code commit names its own regression too, not only a regeneration.
+            self._write(root, "crates/cpl-next/src/a.rs", "fn a() { b() }\n")
+            git("add", "-A"); commit(f"check(next): b\n\nRegressed: core-01/c.cp {lane}\nLane: J")
+            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/a.cp", "core-01/c.cp"})
 
     def test_a_lane_merge_row_admits_only_the_lane_commits_it_names(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -3581,7 +3587,8 @@ class DebtRatchetTest(unittest.TestCase):
             (root / "other.md").write_text("x\n")
             git("add", "-A")
             git("commit", "-qm", "factory: lists and more", "-m", f"Regressed: core-01/ok {cause}")
-            self.assertEqual(len(dr.set_swaps(root, "base")), 4)
+            # Any commit names its regression, not only a regeneration (coordinator 18:01 11-28).
+            self.assertEqual(len(dr.set_swaps(root, "base")), 3)
             (tests / "masked.txt").write_text("core-01/rej.cp\n")
             (root / "plan").mkdir()
             (root / "plan/END-STATE.md").write_text("written from the lists\n")
@@ -3589,18 +3596,19 @@ class DebtRatchetTest(unittest.TestCase):
             git("commit", "-qm", "factory: regenerate", "-m",
                 f"Regressed: core-01/eq.cp {cause}\nRegressed: core-01/acc.cp {cause}\nRegressed: core-01/rej.cp 0123456789ab")
             self.assertEqual([s.split(":")[0] for s in dr.set_swaps(root, "base")], ["core-01/rej.cp"])
-            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/eq.cp", "core-01/acc.cp"})
+            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/eq.cp", "core-01/acc.cp", "core-01/ok.cp"})
             (root / "spec/conformance/core-01").mkdir(parents=True)
             (root / "spec/conformance/core-01/ok.cp").write_text("print(1)\n")
             (tests / "passing.txt").write_text("")
-            self.assertIn("core-01/ok.cp: passes on base, refused here",
-                          [s.split(";")[0] for s in dr.set_swaps(root, "base")])
+            # "factory: lists and more" named it already.
+            self.assertNotIn("core-01/ok.cp: passes on base, refused here",
+                             [s.split(";")[0] for s in dr.set_swaps(root, "base")])
             git("add", str(tests / "passing.txt"))
             with mock.patch.dict(os.environ, {"CPL_REGRESSED": f"core-01/ok.cp {cause};core-01/rej.cp {cause}"}):
                 self.assertEqual(dr.set_swaps(root, "base"), [])
             git("add", "-A")
             with mock.patch.dict(os.environ, {"CPL_REGRESSED": f"core-01/ok.cp {cause}"}):
-                self.assertEqual(len(dr.set_swaps(root, "base")), 2)
+                self.assertEqual([s.split(":")[0] for s in dr.set_swaps(root, "base")], ["core-01/rej.cp"])
 
     def test_a_pass_a_fresh_run_lost_fails_though_the_lists_hold_it(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
