@@ -7599,8 +7599,7 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
                                     NEXT_TESTS + "/programs")
                  if l.endswith(".cp")])
     raised = [(n, key) for n, key in raised
-              if not corrects_falsified(root, ref, n, old.get(n), baseline.get(n))
-              and not (n == "next_not_passing" and baseline[n] - old[n] <= added)
+              if not (n == "next_not_passing" and baseline[n] - old[n] <= added)
               and not (n == "next_wrong" and baseline[n] - old[n] <= len(admitted & set(next_wrong(root))))
               and not (n == "next_wrong_accepts"
                        and baseline[n] - old[n] <= len(admitted & set(next_wrong_accepts(root))))
@@ -7619,40 +7618,6 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
                                else None) if remeasured(root, base, key)
                          else signed_raise(root, base, n, old[n], baseline[n], pending) if n in COUNTERS
                          else stale] if need]
-
-
-# Baselines set by hand below what the tree measured, each restored once by a commit whose
-# message says so: bdd60b6e5 set explain_copy_mismatches 3 -> 0 while CI_ONLY hid it (03:00 audit).
-FALSIFIED = {"explain_copy_mismatches": (0, 3, "Correction of a falsified baseline (bdd60b6e5)")}
-
-
-# Counters read from the case lists, set by 52b6a28d0's lists and first measured fresh by
-# 76170dad4's: a commit carrying STALE_LINE corrects them to what that run measured, for cases
-# already so at the oldest whole published verdicts, 34e9e6a40 (coordinator 04:28 11-29).
-# Id sets whose ids moved from a site's line text to its enclosing item path (coordinator 04:50
-# 11-29): the commit carrying REKEY_LINE rewrites them with no more ids than before.
-REKEYED = frozenset({"next_whole_program_inputs_ids", "next_link_checker_reads_ids"})
-REKEY_LINE = "Rekey of the site id sets by item path, coordinator-approved 04:50 11-29; not a raise"
-STALE_LISTS = frozenset({"next_refused", "next_late_rejects", "next_split", "next_split_ids", "next_error_typed",
-                         "next_wrong_outputs", "next_wrong_outputs_ids", "facade_disagreements",
-                         "facade_disagreements_ids"})
-STALE_LINE = "Correction of a stale-list baseline: wrong-output at every published verdict since 705764c1a"
-
-
-def corrects_falsified(root: Path, ref: str, name: str, old: object, new: object) -> bool:
-    """Whether `old -> new` is `FALSIFIED`'s restore of `name`, made by a commit in `ref..HEAD`
-    that names it (pre-commit, with no message yet, lets it through to the push's check)."""
-    if name in REKEYED:
-        return isinstance(old, list) and isinstance(new, list) and len(new) <= len(old) and (
-            bool(os.environ.get("CPL_PRE_COMMIT")) or REKEY_LINE in "\n".join(
-                _git(root, "log", "--format=%B", f"{ref}..HEAD")))
-    if name in STALE_LISTS:
-        return bool(os.environ.get("CPL_PRE_COMMIT")) or STALE_LINE in "\n".join(
-            _git(root, "log", "--format=%B", f"{ref}..HEAD"))
-    if name not in FALSIFIED or FALSIFIED[name][:2] != (old, new):
-        return False
-    return bool(os.environ.get("CPL_PRE_COMMIT")) or FALSIFIED[name][2] in "\n".join(
-        _git(root, "log", "--format=%B", f"{ref}..HEAD"))
 
 
 def hand_lowered(root: Path, baseline: dict, actual: dict, ref: str = "origin/main") -> list[str]:

@@ -4047,18 +4047,12 @@ class CiOnlyCountersTest(unittest.TestCase):
         # CI_ONLY hid explain_copy_mismatches at 3 while its baseline said 0 (03:00 audit).
         self.assertFalse(set(dr.CI_ONLY) & dr.HARD_ZERO)
 
-    def test_a_falsified_baseline_is_restored_once_by_the_commit_naming_it(self) -> None:
-        with mock.patch.object(dr, "_git", return_value=["fix", dr.FALSIFIED["explain_copy_mismatches"][2]]), \
-                mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("CPL_PRE_COMMIT", None)
-            self.assertTrue(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 0, 3))
-            self.assertFalse(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 0, 4))
-            self.assertFalse(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 3, 4))
-            self.assertFalse(dr.corrects_falsified(Path("."), "main", "next_refused", 0, 3))
-        with mock.patch.object(dr, "_git", return_value=["an ordinary raise"]), \
-                mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("CPL_PRE_COMMIT", None)
-            self.assertFalse(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 0, 3))
+    def test_no_commit_body_or_pre_commit_admits_a_raise(self) -> None:
+        # STALE_LINE, REKEY_LINE and FALSIFIED let a fixed sentence in any commit body (or
+        # CPL_PRE_COMMIT) admit any old -> new on list counters; each was used once and is gone
+        # (05:00 trend audit NF1).
+        for name in ("corrects_falsified", "FALSIFIED", "STALE_LINE", "STALE_LISTS", "REKEY_LINE", "REKEYED"):
+            self.assertFalse(hasattr(dr, name), name)
 
     def test_a_counter_left_to_ci_is_never_tightened_from_its_absence(self) -> None:
         self.assertNotIn("explain_copy_mismatches",
@@ -4297,12 +4291,6 @@ pub struct Inputs {
         edited = self.SRC.replace("typed: &Typed)", "typed: &Typed, values: &dyn Consts)")
         self.assertEqual(self.ids(edited, [2]), self.ids(self.SRC, [2]))
 
-    def test_rekey_admits_no_more_ids_than_before(self):
-        with mock.patch.dict(os.environ, {"CPL_PRE_COMMIT": "1"}):
-            self.assertTrue(dr.corrects_falsified(Path("."), "origin/main", "next_whole_program_inputs_ids",
-                                                  ["a: x", "a: y"], ["a: f", "a: g"]))
-            self.assertFalse(dr.corrects_falsified(Path("."), "origin/main", "next_whole_program_inputs_ids",
-                                                   ["a: x"], ["a: f", "a: g"]))
 
 
 class BuiltAtTest(unittest.TestCase):
