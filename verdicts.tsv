@@ -1,0 +1,140 @@
+core-02/optional-min-max-skip-none-on-either-side.cp	wrong-reject	check: program:10:1: E0606: `?I` does not implement `Show`
+core-02/range-type-arguments-index-a-2d-segtree.cp	pass	
+core-03/spec-block-widths.cp	wrong-reject	check: program:10:10: E0606: `1..=1000000000` does not implement `Add`
+core-03/window-plus-over-ranged-is-int.cp	pass	
+core-04/list-literal-sizes-a-generic-domain.cp	pass	
+core-05/exercise-20-segtree-lent-from-ws.cp	wrong-reject	check: program:13:1: E0305: `SegTree<V, ?V, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-05/read-only-call-reads-a-global-a-closure-writes.cp	pass	
+core-05/spec-block-segtree-of-ws.cp	pass	
+core-07/fold-of-and-or-over-a-nonempty-list.cp	pass	
+core-08/assoc-default-names-trait-param.cp	pass	
+core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	pass	
+core-08/bare-operator-at-a-bound-its-item-has-an-impl-of-runs-that-impl.cp	pass	
+core-08/bare-operator-at-a-bound-only-a-from-op-struct-has-is-its-call.cp	pass	
+core-08/bound-test-names-no-trait.cp	wrong-output	missing ["no trait named `Selectve`"]
+core-08/bound-test-takes-trait-args.cp	pass	
+core-08/default-arg-binds-generic-before-bounds.cp	pass	
+core-08/defaulted-op-param-folds-by-its-impl.cp	wrong-reject	check: program:9:42: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	pass	
+core-08/false-law-no-ub.cp	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `FromOp`
+core-08/law-calls-trait-method.cp	pass	
+core-08/law-unbounded-eq-is-refused.cp	pass	
+core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	pass	
+core-08/struct-arg-reaches-new-bound-args.cp	wrong-reject	check: program:23:41: E0302: expected `T`, found `M.Fold`
+core-08/struct-bound-assoc-type-reaches-methods.cp	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
+core-08/trait-bare-name-finds-a-supertrait-fn.cp	pass	
+core-08/trait-bare-name-hides-module-fn.cp	pass	
+core-08/trait-bare-name-param-wins.cp	pass	
+core-08/trait-default-calls-its-own-fn-bare.cp	pass	
+core-08/trait-default-calls-trait-fn.cp	wrong-reject	check: program:10:50: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
+core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	pass	
+core-08/trait-law-calls-impl-fn.cp	wrong-reject	check: program:11:7: E0203: `S` has no `op`
+core-08/trait-laws-are-a-derived-member.cp	wrong-reject	check: program:21:5: E0203: `Plus` has no member `laws`
+core-08/type-of-local-fn-takes-a-std-trait-impl.cp	pass	
+core-08/type-of-user-fn-item-is-selective-at-a-bound-test.cp	pass	
+core-09/stress-finds-broken-law.cp	refused	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-09/stress-samples-lawful-op.cp	refused	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-13/fn-field-captures-a-struct-built-later.cp	wrong-reject	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
+core-13/struct-fn-field-holds-its-one-closure.cp	pass	
+core-13/struct-fn-field-one-closure-no-std-function.cp	refused	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+lib-ops-ranges/bare-op-tuple.cp	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `Tuple2<a function, a function>` does not implement `FromOp`
+matrix/generic/segtree--explicit_ctor.cp	pass	
+matrix/generic/segtree--explicit_static.cp	pass	
+matrix/generic/segtree--inferred_ctor.cp	pass	
+matrix/generic/segtree--inferred_static.cp	pass	
+matrix/generic/segtree--partial_ctor.cp	pass	
+matrix/generic/segtree--partial_static.cp	pass	
+std-algebra/default-operator-argument.cp	pass	
+std-algebra/each-named-components.cp	wrong-reject	check: program:5:18: E0310: no `fn each` takes `sum:` and `hi:`
+std-algebra/each-positional-components.cp	wrong-reject	check: program:5:37: E0302: expected `Array<_, _>`, found `Mapped<Array<V, Int>, Int, Tuple3<Int, Int, Int>>`
+std-algebra/from-op-names-its-op-through-a-bound.cp	pass	
+std-algebra/max-count-folds-with-plus.cp	pass	
+std-algebra/maxsub-plus-takes-zero-as-identity.cp	pass	
+std-algebra/op-fold-is-t-with-an-identity.cp	pass	
+std-algebra/opt-lifts-any-op-to-a-monoid.cp	pass	
+std-beats/beats-assign-div-mod-match-brute.cp	wrong-reject	own: program:17:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-beats/beats-bodies-examples.cp	wrong-reject	own: program:8:21: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-beats/beats-op-sets-match-brute.cp	wrong-reject	own: program:25:26: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-beats/beats-second-extremes-start-midway.cp	wrong-reject	own: program:25:25: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-beats/historic-beats-matches-brute.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+std-beats/historic-beats-to-array-matches-brute.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+std-beats/queries-read-without-pushing.cp	wrong-reject	own: program:23:36: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-journeys/seg-tree.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-lazy/flip-action-on-a-segtree.cp	wrong-reject	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
+std-lazy/flip-stock-action-swaps-halves.cp	pass	
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	pass	
+std-models/beats.cp	wrong-reject	own: program:17:17: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-models/flip.cp	wrong-reject	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
+std-models/from-op.cp	pass	
+std-models/historic-beats.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+std-models/persistent-lazy.cp	pass	
+std-models/persistent-segtree.cp	pass	
+std-models/persistent-version-within.cp	wrong-reject	own: program:11:103: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-models/segtree.cp	wrong-reject	own: program:26:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-models/segtree2d.cp	wrong-reject	own: program:23:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-persistent/persistent-bodies.cp	wrong-reject	own: program:17:52: E0608: `a3` was moved into another binding; use `.clone()` there to keep both
+std-persistent/persistent-versions-match-brute.cp	wrong-reject	own: program:11:56: E0608: `a0` was moved into another binding; use `.clone()` there to keep both
+std-persistent/persistent-walks-match-brute.cp	wrong-reject	own: program:13:14: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-persistent/reserve-keeps-versions.cp	pass	
+std-persistent/version-of-another-structure-rejected.cp	pass	
+std-persistent/versions-fresh-per-test-case.cp	pass	
+std-persistent/versions-live-in-the-value.cp	wrong-reject	own: program:7:41: E0608: `z` was moved into another binding; use `.clone()` there to keep both
+std-segtree/assign-add-overwrites-then-adds.cp	wrong-reject	own: program:10:25: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	wrong-reject	check: program:6:11: E0606: `a function` does not implement `FromOp`
+std-segtree/closure-op-picks-index.cp	wrong-reject	check: program:5:10: E0606: `a function` does not implement `FromOp`
+std-segtree/closure-param-reads-all.cp	pass	
+std-segtree/commuting-action-skips-push-down.cp	pass	
+std-segtree/dual-add-point-read.cp	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
+std-segtree/lazy-add-replaces-range-fenwick.cp	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
+std-segtree/lazy-affine-and-add.cp	pass	
+std-segtree/lazy-reads-do-not-push.cp	wrong-reject	own: program:42:36: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-segtree/max-identity-is-range-alias-low-end.cp	wrong-reject	check: program:7:1: E0305: `SegTree<0..=3, -10..=10, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+std-segtree/new-acts-on-a-domain-with-no-op.cp	pass	
+std-segtree/new-acts-over-an-int-range-with-no-op.cp	pass	
+std-segtree/new-apply-all-and-at.cp	pass	
+std-segtree/new-bare-op-positional.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-segtree/new-from-array-literal.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-segtree/new-over-a-range-type-has-its-count.cp	pass	
+std-segtree/of-explicit-args-decide-type.cp	pass	
+std-segtree/of-explicit-args-reject-wrong-fill.cp	pass	
+std-segtree/over-a-domains-cuts.cp	pass	
+std-segtree/over-makes-nodes-on-first-touch.cp	pass	
+std-segtree/refresh-after-two-writes.cp	pass	
+std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	pass	
+std-segtree/replacing-and-plain-actions-match-brute.cp	wrong-reject	own: program:12:26: E0608: `b` was moved into another binding; use `.clone()` there to keep both
+std-segtree/right-left-while-match-brute.cp	wrong-reject	own: std.segtree:544:9: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-segtree/right-while-lends-str-parts.cp	pass	
+std-segtree/segtree-array-and-fill-traps.cp	pass	
+std-segtree/segtree-empty-fold-is-identity.cp	pass	
+std-segtree/segtree-right-while-false-on-identity-traps.cp	pass	
+std-segtree/segtree-right-while-to-the-end.cp	pass	
+std-segtree/segtree2d-matches-brute.cp	wrong-reject	own: program:23:5: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-segtree/stock-actions-fix-tags-through-acts.cp	pass	
+std-segtree/tag-into-untagged-node-matches-brute.cp	wrong-reject	own: program:26:29: E0608: `b` was moved into another binding; use `.clone()` there to keep both
+std-segtree/typed-bare-op-first.cp	wrong-reject	own: program:5:30: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-segtree/typed-op-after-array.cp	pass	
+std-tree/lazy-trees-take-stock-actions.cp	pass	
+std-tree/path-fold-reverses-by-the-monoids-rev.cp	pass	
+std-tree/path-fold-without-rev-stops-naming-the-fix.cp	pass	
+traits/Acts/Action--action.cp	pass	
+traits/Acts/AddAction--action.cp	pass	
+traits/Acts/AffineAction--action.cp	pass	
+traits/Acts/AssignAction--action.cp	pass	
+traits/Acts/AssignAddAction--action.cp	pass	
+traits/Op/Comm--folds.cp	pass	
+traits/Op/Comm--lift.cp	pass	
+traits/Op/Group--folds.cp	pass	
+traits/Op/Group--lift.cp	pass	
+traits/Op/Monoid--folds.cp	pass	
+traits/Op/Monoid--lift.cp	pass	
+traits/Op/Semigroup--folds.cp	pass	
+traits/Op/Semigroup--lift.cp	pass	
+traits/Show/BeatsSegTree--show.cp	pass	
+traits/Show/HistoricBeatsSegTree--show.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+traits/Show/PersistentLazySegTree--show.cp	pass	
+traits/Show/PersistentSegTree--show.cp	pass	
+traits/Show/SegTree--show.cp	pass	
+traits/Show/SegTree2D--show.cp	wrong-reject	check: std.segtree:1973:24: E0606: `T` does not implement `Show`
+traits/Show/Version--show.cp	pass	
+traits/Versioned/PersistentLazySegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943046)), [Dom(program@4294967295.0#0), Int, Int], [[InstKey { func: Lambda(LambdaId(:0:1)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(:0:0)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(100:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(100:0:1)), targs: [Int], sets: [[], []] }], [], []])], [])
+traits/Versioned/PersistentSegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943043)), [Dom(program@4294967295.0#0), Int], [[InstKey { func: Lambda(LambdaId(100:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(100:0:1)), targs: [Int], sets: [[], []] }]])], [])
