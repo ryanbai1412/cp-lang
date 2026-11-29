@@ -455,6 +455,10 @@ core-02/variant-through-tuple-annotation.cp	pass
 core-02/write-into-a-fixed-field-of-a-list-element.cp	pass	
 core-02/write-into-a-var-field-of-a-list-element.cp	pass	
 core-02/write-through-a-field-of-a-list-element.cp	pass	
+core-03/mod-closed.cp	pass	
+core-03/ranged-return-const.cp	pass	
+core-03/ranged-return-stmt-traps.cp	pass	
+core-03/ranged-return-traps.cp	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	pass	
 core-04/a-domain-over-a-float-is-a-type-error.cp	pass	
 core-04/a-domain-over-a-plain-struct-is-a-type-error.cp	pass	
@@ -1108,6 +1112,26 @@ core-05/write-through-a-lends-mut-call-copies-no-node.cp	refused	`cpl build -o -
 core-05/write-through-a-lends-mut-call.cp	masked	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/write-through-a-user-lends-mut-index.cp	masked	check: program:14:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/yields-param-is-rejected.cp	pass	
+core-06/captured-fn-param-holds-each-callers-closure.cp	pass	
+core-06/closure-captures-a-generic-operator-param.cp	wrong-reject	check: program:8:60: E0606: `A` does not implement `FromOp`
+core-06/closure-mutates-iterated-var.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `xs` is lent to `each` for the whole loop, and the loop body writes it
+core-06/closure-reads-capture-at-call.cp	pass	
+core-06/closures-share-captures-across-calls-and-nesting.cp	pass	
+core-06/fed-loop-closure-writes-the-caller-var.cp	pass	
+core-06/generator-closure-writes-its-local-across-yields.cp	pass	
+core-06/rb1-q06-closure-mutates-capture.cp	pass	
+core-06/returned-closure-cannot-capture-a-list-parameter.cp	pass	
+core-06/returned-closure-copies-a-local-closure.cp	pass	
+core-06/returned-closure-copies-an-int-parameter.cp	pass	
+core-06/sibling-closures-reassign-and-read-a-captured-var.cp	pass	
+core-06/two-closures-share-var.cp	pass	
+core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	pass	
+core-06/value-if-joins-different-closures.cp	pass	
+core-06/yield-from-a-recursive-generator.cp	pass	
+core-06/yield-from-a-seq.cp	pass	
+core-06/yield-from-break-in-the-consumer.cp	pass	
+core-06/yield-from-delegates-to-a-generator.cp	pass	
+core-06/yields-fn-loop-list-and-break.cp	pass	
 core-07/a-list-joins-a-struct-view-of-its-element.cp	pass	
 core-07/a-member-of-an-unimplemented-trait-names-the-trait.cp	wrong-error	wanted E0606 on line 9, got: check: program:9:7: E0203: `Evens` has no member `len`
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	pass	
@@ -1358,6 +1382,10 @@ core-07/zip-domain-mismatch.cp	pass
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp	pass	
 core-07/zip-pairs-by-walk.cp	pass	
 core-07/zip-takes-a-rev.cp	pass	
+core-08/a-closure-wrapped-twice-is-two-instances.cp	pass	
+core-08/bound-trait-method-yields-the-impl-types.cp	pass	
+core-08/method-returning-a-deeper-instance.cp	wrong-reject	check: program:11:27: E0606: `S` does not implement `Domain`
+core-08/return-type-dispatch.cp	pass	
 core-09/acos-outside-domain-trap.cp	pass	
 core-09/allow-attribute-removed.cp	pass	
 core-09/asin-outside-domain-trap.cp	pass	
@@ -1427,6 +1455,95 @@ core-09/user-context-lexical-without-uses.cp	pass
 core-09/uses-not-inferred-top-level.cp	pass	
 core-09/uses-through-a-bound.cp	pass	
 core-09/with-not-first.cp	pass	
+core-10/return-above-multitest-ends-program.cp	pass	
+core-10/return-ends-the-case.cp	pass	
+core-10/top-level-return.cp	pass	
+core-12/closure-borrows-per-call.cp	pass	
+core-12/lends-return.cp	pass	
+core-12/lent-param-escapes.cp	pass	
+core-13/closure-captures-by-reference.cp	pass	
+core-13/struct-fn-field-holds-its-one-closure.cp	pass	
+core-13/struct-fn-field-one-closure-no-std-function.cp	refused	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+diagnostics/interactor-fn-returns-a-value.cp	pass	
+diagnostics/test-fn-returns-nothing.cp	pass	
+diagnostics/type-of-a-closure-is-not-a-fn-item.cp	pass	
+next/a_clos_01_list_captured_by_reference.cp	pass	
+next/a_clos_02_let_list_capture.cp	pass	
+next/a_clos_03_list_of_closures_sharing_var.cp	pass	
+next/a_clos_04_struct_field_closure_shares_var.cp	pass	
+next/a_clos_05_let_lambda_recursion.cp	pass	
+next/a_clos_06_closure_calls_closure.cp	pass	
+next/a_clos_07_generator_yields_closures.cp	pass	
+next/a_esc_01_closure_into_global.cp	pass	
+next/a_esc_02_closure_into_mut_param_field.cp	pass	
+next/a_esc_03_yielded_closure_kept.cp	pass	
+next/a_esc_04_closure_in_returned_tuple.cp	pass	
+next/a_esc_05_closure_via_second_closure.cp	pass	
+next/a_esc_06_closure_in_returned_list.cp	pass	
+next/a_esc_07_joined_closure_returned.cp	pass	
+next/a_esc_08_closure_over_mut_param_into_global.cp	pass	
+next/a_esc_09_from_lambda_body_into_global.cp	pass	
+next/a_esc_10_from_lambda_body_into_outer_var.cp	pass	
+next/a_esc_11_from_lambda_body_list_capture.cp	pass	
+next/a_gen_04_return_from_nested_generators.cp	pass	
+next/a_gen_08_closure_keeps_its_domain_size.cp	pass	
+next/a_gen_09_yield_from_a_range.cp	pass	
+next/a_multi_03_top_level_return_ends_case.cp	pass	
+next/a_multi_10_closure_var_per_case.cp	pass	
+next/a_own_02_nested_closure_returned.cp	pass	
+next/a_own_09_struct_with_lent_closure_returned.cp	pass	
+next/a_own_10_lent_closure_stored_through_mut_param.cp	pass	
+next/a_own_12_push_while_walked_via_closure.cp	pass	
+next/a_own_15_lambda_returns_borrowing_closure.cp	pass	
+next/a_own_19_generic_return_lends.cp	pass	
+next/a_range_rt_05_fn_return_range.cp	pass	
+next/a_range_rt_06_store_through_closure.cp	pass	
+next/a_trap_03_overflow_inside_closure_line.cp	pass	
+next/c_lam_01_default_closure_through_bound.cp	pass	
+next/c_lam_02_closure_arg_through_bound.cp	pass	
+next/c_lam_03_closure_to_a_concrete_trait_call.cp	pass	
+next/d13_self_domain_closure_carried.cp	pass	
+next/d_cut_03_closed_domain_steps.cp	pass	
+next/k01_escape_global_list.cp	wrong-error	wanted E0603 on line 7, got: check: program:4:28: E0606: `List<(Int) -> Int>` does not implement `ListLiteral`
+next/k02_escape_global_var.cp	pass	
+next/k03_escape_mut_param.cp	wrong-error	wanted E0603 on line 6, got: check: program:11:28: E0606: `List<(Int) -> Int>` does not implement `ListLiteral`
+next/k04_escape_struct_ret.cp	pass	
+next/k05_escape_tuple_ret.cp	pass	
+next/k13_nested_closure_ref.cp	pass	
+next/k14_closure_in_gen_body.cp	pass	
+next/k15_rec_closure_ref.cp	pass	
+next/k20_closure_top_block_var.cp	pass	
+next/k22_ret_closure_let_only.cp	pass	
+next/k23_ret_closure_param.cp	pass	
+next/k24_ret_closure_var_copy.cp	pass	
+next/m01_case_return_in_loops.cp	pass	
+next/n_closure_arg_kept_in_mut_param.cp	wrong-error	wanted E0603 on line 8, got: check: program:12:34: E0606: `List<(Int) -> Int>` does not implement `ListLiteral`
+next/n_domain_cuts_closed.cp	pass	
+next/n_domain_cuts_open_closed.cp	pass	
+next/n_engine_04_inlined_return_into_caller_local.cp	pass	
+next/n_engine_09_trap_in_a_yielded_body.cp	pass	
+next/n_fnval_04_closure_takes_a_fn_typed_self_fn.cp	pass	
+next/n_fromop_02_closure_takes_fn_type_impl.cp	pass	
+next/n_impl_06_closure_held_in_a_name_meets_a_fn_types_impl.cp	pass	
+next/n_impl_15_closure_takes_its_fn_types_impl_method.cp	pass	
+next/n_ret_01_dispatch_by_return_type.cp	pass	
+next/n_set_01_closure_added_through_mut_param.cp	wrong-reject	check: program:10:28: E0606: `List<(Int) -> Int>` does not implement `ListLiteral`
+next/n_set_02_closure_stored_in_mut_param_field.cp	wrong-reject	check: program:14:28: E0606: `List<(Int) -> Int>` does not implement `ListLiteral`
+next/o15_gen_closure_ref_write.cp	pass	
+next/t05_recursive_closure.cp	pass	
+next/t09_return_fn.cp	pass	
+next/t26_capture_escape.cp	wrong-error	wanted E0603 on line 17, got: check: program:9:33: E0606: `List<(Int) -> Int>` does not implement `ListLiteral`
+std-algebra/closure-op-keeps-std-self-fns.cp	pass	
+std-algebra/opt-of-two-closures-in-one-file.cp	wrong-reject	check: program:9:8: E0302: expected `Int`, found `?Int`
+std-bag/closure-captures-a-range-view.cp	pass	
+std-flow/matroid-intersection-weight-is-a-plain-closure.cp	pass	
+std-flow/max-closure-and-gomory-hu-match-brute.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
+std-flow/max-closure-fixed-domain-guard.cp	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
+std-geometry/closest-pair-on-list-literal.cp	pass	
+std-geometry/closest-pair-one-point-traps.cp	timeout	the interpreter passed 10 s
+std-geometry/closest-pair2-duplicates.cp	pass	
+std-geometry/closest-pair2-one-point.cp	pass	
+std-geometry/min-enclosing-circle-one-point.cp	pass	
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	pass	
 std-graph/adjacency-into-bitset-fixes-to-undirected.cp	refused	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 std-graph/adjacency-is-directed-over-any-walk.cp	pass	
@@ -1555,6 +1672,28 @@ std-graph/undirected-takes-list-of-records.cp	pass
 std-graph/undirected-unweighted-has-deg.cp	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	wrong-reject	check: program:12:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/weighted-reads-w-from-f.cp	wrong-reject	check: program:14:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-interval/assign-point-returns-old.cp	pass	
+std-lazy/flip-action-on-a-segtree.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-lazy/flip-op-folds-both-halves.cp	pass	
+std-lazy/flip-op-identity.cp	pass	
+std-lazy/flip-stock-action-swaps-halves.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+std-lazy/lazy-forest-split-past-len-traps.cp	pass	
+std-lazy/lazy-treap-apply-range-empty.cp	pass	
+std-lazy/lazy-treap-insert-at-ends.cp	pass	
+std-lazy/lazy-treap-insert-sorted-dups.cp	pass	
+std-lazy/lazy-treap-reverse-matches-brute.cp	wrong-reject	check: program:45:29: E0302: expected `List<Int>`, found `Slice<List<Int>>`
+std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	pass	
+std-lazy/lazy-treap-splice-back-empty.cp	pass	
+std-lazy/lazytreap-bodies.cp	pass	
+std-lazy/rope-lazy-treap-to-array-matches-brute.cp	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+std-lazy/rope-matches-brute.cp	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+std-lazy/rope-query-path-reads-pending-tags.cp	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+std-lazy/seq-fold-bulk-edits-match-brute.cp	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
+std-lazy/seq-fold-lift-matches-brute.cp	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
+std-lazy/seq-fold-matches-brute.cp	timeout	the interpreter passed 10 s
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	refused	check: program:9:7: slice: `!` on a `Int`
+std-segtree/closure-op-picks-index.cp	refused	check: program:6:7: slice: `!` on a `V`
+std-segtree/closure-param-reads-all.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-seq/a-bidir-struct-of-its-own-has-last.cp	pass	
 std-seq/a-generic-seq-converts-to-list-beside-str.cp	pass	
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp	pass	
@@ -1863,3 +2002,176 @@ std-seq/zip-rev-shorter-later-arg.cp	pass
 std-seq/zip-second-view-lends-its-source.cp	pass	
 std-seq/zip-slice-walks-from-view-start.cp	pass	
 std-seq/zip-walks-a-stream-beside-positions.cp	wrong-reject	check: program:5:20: E0606: `()` does not implement `Seq`
+std-strings/find-all-wildcard-yields-keys.cp	pass	
+std-tree/preferred-paths-access-yields-cut-below.cp	pass	
+traits/Ord/Desc--lt.cp	pass	
+traits/Show/AhoCorasick--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Arena--show.cp	pass	
+traits/Show/ArithDiff--show.cp	pass	
+traits/Show/Array--show.cp	pass	
+traits/Show/AugSortedBag--show.cp	pass	
+traits/Show/AugSortedSet--show.cp	pass	
+traits/Show/BagCursor--show.cp	pass	
+traits/Show/BeatsSegTree--show.cp	pass	
+traits/Show/BigInt--show.cp	pass	
+traits/Show/BitTrie--show.cp	pass	
+traits/Show/BitTrieArena--show.cp	pass	
+traits/Show/Bitset--show.cp	pass	
+traits/Show/BucketCount--show.cp	pass	
+traits/Show/ByAngle--show.cp	pass	
+traits/Show/ByAngleFrom--show.cp	pass	
+traits/Show/Col--show.cp	pass	
+traits/Show/ColorMatroid--show.cp	pass	
+traits/Show/Comb--show.cp	pass	
+traits/Show/Complement--show.cp	pass	
+traits/Show/Compressed--show.cp	refused	check: slice: a top-level domain that is not declared
+traits/Show/Concave--show.cp	pass	
+traits/Show/Convex--show.cp	pass	
+traits/Show/CostFlow--show.cp	pass	
+traits/Show/Counter--show.cp	refused	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Show/Deque--show.cp	pass	
+traits/Show/Desc--show.cp	pass	
+traits/Show/Diff--show.cp	pass	
+traits/Show/Dir4--show.cp	pass	
+traits/Show/Dir8--show.cp	pass	
+traits/Show/DisjointSparseTable--show.cp	timeout	the interpreter passed 10 s
+traits/Show/Dsu--show.cp	pass	
+traits/Show/DsuNode--show.cp	pass	
+traits/Show/DsuOf--show.cp	pass	
+traits/Show/DualFenwick--show.cp	pass	
+traits/Show/DynBitset--show.cp	pass	
+traits/Show/DynamicHash--show.cp	timeout	the interpreter passed 10 s
+traits/Show/DynamicOrderTree--show.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
+traits/Show/Each--show.cp	pass	
+traits/Show/ErasableHeap--show.cp	pass	
+traits/Show/EulerTourTree--show.cp	pass	
+traits/Show/Fenwick--show.cp	pass	
+traits/Show/Fenwick2D--show.cp	pass	
+traits/Show/Filtered--show.cp	pass	
+traits/Show/FlatMap--show.cp	pass	
+traits/Show/FlowGraph--show.cp	pass	
+traits/Show/ForestSeq--show.cp	pass	
+traits/Show/GraphicMatroid--show.cp	pass	
+traits/Show/GridCols--show.cp	pass	
+traits/Show/GridRows--show.cp	pass	
+traits/Show/HalfPlane--show.cp	pass	
+traits/Show/Hash2D--show.cp	pass	
+traits/Show/Hash61--show.cp	pass	
+traits/Show/Heap--show.cp	pass	
+traits/Show/HistoricBeatsSegTree--show.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+traits/Show/IndexedHeap--show.cp	pass	
+traits/Show/Input--show.cp	pass	
+traits/Show/Interner--show.cp	wrong-reject	own: program:4:27: E0603: a value that borrows `w` is stored in `t`, which outlives `w`
+traits/Show/IntervalMap--show.cp	pass	
+traits/Show/IntervalSet--show.cp	pass	
+traits/Show/KmpAutomaton--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/LazyEulerTourTree--show.cp	wrong-reject	link: E9999: internal: a function value is widened to a set that lacks it
+traits/Show/LazyForest--show.cp	pass	
+traits/Show/LazyTreap--show.cp	pass	
+traits/Show/LiChao--show.cp	timeout	the interpreter passed 10 s
+traits/Show/LineContainer--show.cp	pass	
+traits/Show/LinearRmq--show.cp	timeout	the interpreter passed 10 s
+traits/Show/LinkedList--show.cp	pass	
+traits/Show/List--show.cp	pass	
+traits/Show/Map--show.cp	pass	
+traits/Show/Mapped--show.cp	pass	
+traits/Show/Mark--show.cp	pass	
+traits/Show/MarkMap--show.cp	pass	
+traits/Show/Marks--show.cp	pass	
+traits/Show/Matching--show.cp	pass	
+traits/Show/MaxHeap--show.cp	pass	
+traits/Show/Meld--show.cp	pass	
+traits/Show/MeldHeap--show.cp	pass	
+traits/Show/MeldHeaps--show.cp	pass	
+traits/Show/MergeSeg--show.cp	pass	
+traits/Show/MergeSegs--show.cp	pass	
+traits/Show/MergeSortTree--show.cp	timeout	the interpreter passed 10 s
+traits/Show/MergeTree--show.cp	pass	
+traits/Show/MergeTrees--show.cp	pass	
+traits/Show/MinMaxHeap--show.cp	pass	
+traits/Show/Mod--show.cp	pass	
+traits/Show/MongePath--show.cp	pass	
+traits/Show/MonoStack--show.cp	wrong-reject	check: std.seq:3536:32: E0606: `T` does not implement `Ord`
+traits/Show/MonotoneHull--show.cp	pass	
+traits/Show/OnlineHull--show.cp	pass	
+traits/Show/OnlineLis--show.cp	pass	
+traits/Show/Only--show.cp	pass	
+traits/Show/PArena--show.cp	pass	
+traits/Show/PMultiset--show.cp	pass	
+traits/Show/PMultisetWithin--show.cp	pass	
+traits/Show/Pack--show.cp	pass	
+traits/Show/Pair--show.cp	pass	
+traits/Show/Palindromes--show.cp	pass	
+traits/Show/PalindromicTree--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Paths--show.cp	pass	
+traits/Show/Perm--show.cp	pass	
+traits/Show/PersistentArray--show.cp	pass	
+traits/Show/PersistentDsu--show.cp	pass	
+traits/Show/PersistentDsuWithin--show.cp	pass	
+traits/Show/PersistentLazySegTree--show.cp	pass	
+traits/Show/PersistentSegTree--show.cp	pass	
+traits/Show/PointSet--show.cp	pass	
+traits/Show/Poly--show.cp	pass	
+traits/Show/PotentialDsu--show.cp	pass	
+traits/Show/Prefix--show.cp	timeout	the interpreter passed 10 s
+traits/Show/PrimePowerComb--show.cp	pass	
+traits/Show/Pt--show.cp	pass	
+traits/Show/Pt3--show.cp	pass	
+traits/Show/Range--show.cp	pass	
+traits/Show/RangeFenwick--show.cp	pass	
+traits/Show/RangeKth--show.cp	timeout	the interpreter passed 10 s
+traits/Show/Ratio--show.cp	pass	
+traits/Show/Rebased--show.cp	pass	
+traits/Show/Rect--show.cp	pass	
+traits/Show/RelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/Rev--show.cp	pass	
+traits/Show/Reweighted--show.cp	pass	
+traits/Show/RingRange--show.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Show/RingSlice--show.cp	timeout	the interpreter passed 10 s
+traits/Show/Rng--show.cp	pass	
+traits/Show/RollbackArray--show.cp	pass	
+traits/Show/Rope--show.cp	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+traits/Show/Row--show.cp	pass	
+traits/Show/SegTree--show.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Show/SegTree2D--show.cp	wrong-reject	check: std.segtree:1962:32: E0302: expected `R`, found `?R`
+traits/Show/SemiRelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/SeqFold--show.cp	timeout	the interpreter passed 10 s
+traits/Show/Set--show.cp	pass	
+traits/Show/Settle--show.cp	pass	
+traits/Show/Slice--show.cp	pass	
+traits/Show/SortedBag--show.cp	pass	
+traits/Show/SortedMap--show.cp	pass	
+traits/Show/SortedRange--show.cp	pass	
+traits/Show/SortedSet--show.cp	pass	
+traits/Show/SparseFenwick2D--show.cp	pass	
+traits/Show/SparseIntervalMap--show.cp	pass	
+traits/Show/SparseIntervalSet--show.cp	pass	
+traits/Show/SparseSet--show.cp	pass	
+traits/Show/SparseTable--show.cp	timeout	the interpreter passed 10 s
+traits/Show/SparseTable2D--show.cp	refused	check: program:3:27: slice: type Value
+traits/Show/StepKeys--show.cp	pass	
+traits/Show/Stepped--show.cp	pass	
+traits/Show/Str--show.cp	pass	
+traits/Show/Subset--show.cp	pass	
+traits/Show/SuffixArray--show.cp	refused	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Show/SweepAdd--show.cp	pass	
+traits/Show/Trie--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Tuple1--show.cp	pass	
+traits/Show/Tuple10--show.cp	pass	
+traits/Show/Tuple11--show.cp	pass	
+traits/Show/Tuple12--show.cp	pass	
+traits/Show/Tuple2--show.cp	pass	
+traits/Show/Tuple3--show.cp	pass	
+traits/Show/Tuple4--show.cp	pass	
+traits/Show/Tuple5--show.cp	pass	
+traits/Show/Tuple6--show.cp	pass	
+traits/Show/Tuple7--show.cp	pass	
+traits/Show/Tuple8--show.cp	pass	
+traits/Show/Tuple9--show.cp	pass	
+traits/Show/Version--show.cp	pass	
+traits/Show/VersionWithin--show.cp	pass	
+traits/Show/WaveletMatrix--show.cp	timeout	the interpreter passed 10 s
+traits/Show/Window--show.cp	pass	
+traits/Show/XorBasis--show.cp	pass	
+traits/Show/XorFenwick--show.cp	pass	
+traits/Show/XorTrie--show.cp	pass	
