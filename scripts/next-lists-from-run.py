@@ -6,7 +6,7 @@
 Each lists@N/M gate part keeps what it measured as the artifact next-lists-N-M
 (target/cpl-next/shard-N-of-M). A fresh, whole run's lists are those shards put together, so
 a regeneration names the run it came from and never a hand edit. Fails unless every shard is
-there and no case is in two of them.
+there, no case is in two of them and every case a shard ran is on one of its lists.
 """
 import argparse
 import importlib.util
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LISTS = ROOT / "crates/cpl-next/tests"
 # The lists every_case_is_where_the_lists_say and both_facades_answer_every_case_alike compare
 # and write, each a case id per row first (the facades' a row per case and query).
-NAMES = ("passing.txt", "wrong.tsv", "masked.txt", "lowered.txt", "error-typed.txt",
+NAMES = ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt", "error-typed.txt",
          "facade-disagreements.tsv")
 
 
@@ -32,12 +32,30 @@ def shards(run: str, into: Path) -> list[Path]:
     return sorted(p for p in into.glob("next-lists-*/shard-*") if p.is_dir())
 
 
+# Where each case a shard ran (its times.tsv) lands: refused.tsv isn't kept, refused being the
+# cases on none of the others, but a case on none of these five fell off every list.
+PLACED = ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "refused.tsv")
+
+
+def ids(path: Path) -> set[str]:
+    return {line.split("\t", 1)[0] for line in path.read_text(encoding="utf-8").splitlines() if line} \
+        if path.is_file() else set()
+
+
+def unplaced(d: Path) -> list[str]:
+    """Cases `d` ran that are on no list it wrote."""
+    placed = set().union(*(ids(d / name) for name in PLACED))
+    return sorted(ids(d / "times.tsv") - placed)
+
+
 def merge(dirs: list[Path]) -> dict[str, str]:
     """Each list's rows from every shard, in all_cases' order (byte order of the id)."""
     sizes = {d.name.rsplit("-", 1)[-1] for d in dirs}
     if len(sizes) != 1 or len(dirs) != int(next(iter(sizes))):
         sys.exit(f"next-lists-from-run: {len(dirs)} shards, not every one of a run: "
                  + ", ".join(d.name for d in dirs))
+    if lost := [f"{d.name}: {case}" for d in dirs for case in unplaced(d)]:
+        sys.exit("next-lists-from-run: cases the run measured on no list:\n  " + "\n  ".join(lost))
     out = {}
     for name in NAMES:
         rows: dict[str, list[str]] = {}

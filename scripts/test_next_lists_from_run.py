@@ -53,6 +53,18 @@ class Merge(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 nlfr.merge([a, b])
 
+    def test_a_case_the_run_measured_on_no_list_fails(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            a = shard(t, 1, 2, passing_txt="a.cp\n", too_deep_txt="deep.cp\n")
+            b = shard(t, 2, 2)
+            (a / "times.tsv").write_text("a.cp\t10\ndeep.cp\t20\nr.cp\t5\n")
+            (a / "refused.tsv").write_text("r.cp\tslice\n")
+            self.assertEqual(nlfr.merge([a, b])["too-deep.txt"], "deep.cp\n")
+            (a / "too-deep.txt").write_text("")
+            with self.assertRaises(SystemExit):
+                nlfr.merge([a, b])
+
 
 
 class Sync(unittest.TestCase):
