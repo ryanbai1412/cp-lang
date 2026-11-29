@@ -293,6 +293,20 @@ pub fn desc<T>(x: T) -> Desc<T> = Desc(x)
 /// stretches upwards; `Rooted.fold_path` reverses those with its monoid's `rev`, which a
 /// `Reversible` value's `monoid()` passes as `x => x.rev()`. Reversal belongs to the op: a
 /// commutative one (`.commutative()`, every stock op) reverses as the identity.
+/// A structure that folds any range of its positions `D` with one monoid: `SegTree`, `Fenwick`.
+/// `Rooted.fold_path` reads one over `t.Pre`.
+pub trait RangeFold<D, T>:
+    /// The monoid its folds are in.
+    @get fn monoid(self) -> Monoid<T>
+    /// The fold of the values at the positions of `r`, in their order.
+    fn fold(self, r: Range<D>) -> T
+
+/// A structure that applies an update `F` to every position of a range of `D`: `SegTree` built
+/// with `act:`. `Rooted.apply_path` updates one over `t.Pre`.
+pub trait RangeApply<D, F>:
+    /// Applies `f` to every position of `r`.
+    fn apply(mut self, r: Range<D>, f: F)
+
 pub trait Reversible:
     fn rev(self) -> Self
 

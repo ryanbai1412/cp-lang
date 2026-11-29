@@ -2,7 +2,7 @@
 //!
 //! start: `SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`
 //! example: `SegTree(+, [1, 2, 3]).all == 6`
-use std.algebra.{Action, Acts, FromOp, Monoid, add, affine, assign}
+use std.algebra.{Action, Acts, FromOp, Monoid, RangeApply, RangeFold, add, affine, assign}
 use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
@@ -2010,3 +2010,9 @@ fn an_in_place_compose_matches_a_plain_array():
         assert st.get(ql) == a[ql]
     assert st.all == a.sum()
 
+impl<D: Positions, T, F> RangeFold<D, T> for SegTree<D, T, F>:
+    @get fn monoid(self) -> Monoid<T> = self.monoid
+    fn fold(self, r: Range<D>) -> T = self.fold(r)
+
+impl<D: Positions, T, F> RangeApply<D, F> for SegTree<D, T, F>:
+    fn apply(mut self, r: Range<D>, f: F) = self.apply(r, f)

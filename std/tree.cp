@@ -12,7 +12,7 @@
 //! structure indexed by `t.Pre` (a `SegTree`, with or without `act:`, a `Fenwick`), and
 //! `fold_path` / `apply_path` walk a path over it, so there is no second
 //! "tree with values" type and no second copy of the data.
-use std.algebra.{FromOp, Monoid, MaxSub, Action, Acts}
+use std.algebra.{FromOp, Monoid, MaxSub, Action, Acts, RangeApply, RangeFold}
 use std.algebra.{Reversible}
 use std.algebra.{add}
 use std.dp.{Step}
@@ -831,7 +831,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// empty: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let seg = SegTree(+, t.reorder([1, 2, 4, 8, 16])); t.fold_path(3, 3, seg, edges: true) == 0`
     /// traps: when `a` and `b` are in different trees of a forest
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let seg = SegTree(+, t.reorder([1, 2, 4, 8, 16])); t.fold_path(3, 2, seg) == 15 and t.fold_path(3, 2, seg, edges: true) == 14`
-    pub fn fold_path<S, T>(self, a: V, b: V, ds: S, edges: Bool = false) -> T:
+    pub fn fold_path<S: RangeFold<Pre, T>, T>(self, a: V, b: V, ds: S, edges: Bool = false) -> T:
         let m = ds.monoid
         var acc = m.id
         for c in self.chains(a, b, edges):
@@ -847,7 +847,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// empty: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); var seg = SegTree(+, t.reorder([1, 2, 4, 8, 16]), act: add); t.apply_path(3, 3, mut seg, 5, edges: true); seg.all == 31`
     /// traps: when `a` and `b` are in different trees of a forest
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); var seg = SegTree(+, t.reorder([0, 0, 0, 0, 0]), act: add); t.apply_path(3, 2, mut seg, 5); t.fold_path(3, 2, seg) == 20 and seg.fold(t.sub(1)) == 10`
-    pub fn apply_path<S, F>(self, a: V, b: V, mut ds: S, tag: F, edges: Bool = false):
+    pub fn apply_path<S: RangeApply<Pre, F>, F>(self, a: V, b: V, mut ds: S, tag: F, edges: Bool = false):
         for c in self.chains(a, b, edges): ds.apply(c.range, tag)
 
     /// The tree squeezed down to `keys`: the keys and the lowest common ancestor of every pair, in
