@@ -27,10 +27,16 @@ impl<'a> Cx<'a> {
         let checkable =
             !matches!(decl.body, cpl_next_decls::decls::Body::None) && decl.intrinsic.is_none();
         let fresh = !self.fns.contains_key(&f) && !self.ret_busy.contains(&f);
-        if self.facts.ret_hole(f) && !self.found_ret.contains_key(&f) && checkable && fresh {
+        if self.facts.ret_hole(f) && checkable && fresh {
             self.check_now(f);
         }
-        (self.found_ret.get(&f).cloned()).unwrap_or_else(|| self.items.f(f).ret.clone())
+        self.found_ret(f)
+            .unwrap_or_else(|| self.items.f(f).ret.clone())
+    }
+    /// The result whose `_`s `f`'s checked body fixed (R02.9.3), read from its answer.
+    pub(super) fn found_ret(&self, f: FnId) -> Option<Ty> {
+        let tf = self.fns.get(&f).filter(|_| self.facts.ret_hole(f))?;
+        ground(&tf.ret).then(|| tf.ret.clone())
     }
     /// Checks `f`'s body now, from inside the check of the body at hand.
     pub(super) fn check_now(&mut self, f: FnId) {

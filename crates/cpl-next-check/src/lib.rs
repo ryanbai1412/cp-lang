@@ -639,9 +639,6 @@ struct Cx<'a> {
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
     /// top level fills them (R02.10.3).
     top_ranges: HashMap<cpl_next_ir::ids::SourceId, RangeInfo>,
-    /// The results whose `_`s an earlier check of their bodies fixed (R02.9.3), and the ones
-    /// this check fixes.
-    found_ret: HashMap<FnId, Ty>,
     /// The fns whose `_` result is being fixed by checking their bodies, innermost last.
     ret_busy: Vec<FnId>,
     /// The type and set variables of each body checked to its end, in order and disjoint: a
@@ -1089,7 +1086,6 @@ impl<'a> Checker<'a> {
             none_lets: HashSet::new(),
             ranges: HashMap::new(),
             top_ranges: HashMap::new(),
-            found_ret: HashMap::new(),
             ret_busy: Vec::new(),
             closed: (Vec::new(), Vec::new()),
             fns: HashMap::new(),
@@ -2015,7 +2011,7 @@ impl<'a> Cx<'a> {
         let n = f.n_sets;
         self.b.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
-        let ret = (self.found_ret.get(&id).cloned()).unwrap_or_else(|| assume(&d.f(id).ret));
+        let ret = self.found_ret(id).unwrap_or_else(|| assume(&d.f(id).ret));
         let holes = self.facts.ret_hole(id) && !unify::ground(&ret);
         let ret = if holes { self.open_holes(&ret) } else { ret };
         self.b.ret = map_slots(&ret, &|k| SetTy::Param(n + k));
@@ -2140,12 +2136,6 @@ impl<'a> Cx<'a> {
         };
         let calls = self.body_calls(&body);
         self.close_body(calls);
-        if holes {
-            let fixed = self.zonk(&ret);
-            if unify::ground(&fixed) {
-                self.found_ret.insert(id, fixed);
-            }
-        }
         self.b.frames = frames;
         let mut out = TypedFn {
             self_local: self.b.self_local,
