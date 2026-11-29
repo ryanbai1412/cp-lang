@@ -23,6 +23,8 @@ mod cxx;
 mod parallel;
 #[path = "support/shard.rs"]
 mod shard;
+#[path = "support/std_hash.rs"]
+mod std_hash;
 use shard::{in_shard, shard_spec};
 
 use cpl_conform::conformance::{
@@ -113,6 +115,7 @@ fn next(path: &Path, flags: &[&str], input: &[u8], limit: Duration) -> Ran {
         true => env!("CARGO_BIN_EXE_cpl-next-oracle"),
         false => env!("CARGO_BIN_EXE_cpl-next"),
     };
+    std_hash::same_std(env!("CARGO_BIN_EXE_cpl-next"));
     let mut cmd = Command::new(bin);
     cmd.arg(path).args(flags);
     if let Some(j) = judge(path) {

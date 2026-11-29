@@ -533,6 +533,19 @@ pub fn std_texts(dir: Option<&Path>) -> Vec<(String, Arc<str>)> {
     files.into_iter().map(|(m, t)| (m, Arc::from(t))).collect()
 }
 
+/// The std this binary carries, as `scripts/next_std_hash.py` hashes a checkout's `std/`:
+/// FNV-1a 64 over each module's name and text, each ended by a NUL, in name order. A script
+/// that measures a checkout refuses a binary whose hash isn't that checkout's.
+pub fn built_std_hash() -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for (m, t) in BUILT_STD {
+        for b in m.bytes().chain([0]).chain(t.bytes()).chain([0]) {
+            h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    format!("{h:016x}")
+}
+
 /// The file std module `name`'s text is the `Source` of.
 pub fn std_file(name: &str) -> FileId {
     FileId::new(&std_path(name))

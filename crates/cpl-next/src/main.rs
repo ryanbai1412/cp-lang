@@ -39,6 +39,9 @@ fn real_main() {
     if has("--dump-own") {
         return dump_own(&args);
     }
+    if has("--std-hash") {
+        return println!("{}", cpl_next_decls::modules::built_std_hash());
+    }
     if has("--std-modules") {
         let std = judged(std_in_use(Snapshot::new(World::Closed), &args), &args);
         // `--std-modules std.x` shows the diagnostics of the modules it begins; alone, each
@@ -146,10 +149,10 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | dump-ir --stage STAGE FILE";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 11] = [
+const FLAGS: [&str; 12] = [
     "--engine",
     "--cpp",
     "--check",
@@ -161,4 +164,5 @@ const FLAGS: [&str; 11] = [
     "--std-modules",
     "--stage",
     "--dump-own",
+    "--std-hash",
 ];
