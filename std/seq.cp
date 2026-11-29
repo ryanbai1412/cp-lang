@@ -1020,7 +1020,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// traps: when `val` was not compressed
     /// example: `let (domain C, xs) = compress([30, 10]); xs.index_of(30) == C.last!`
     /// trap: `let (domain C, xs) = compress([30, 10]); xs.index_of(20)`
-    pub fn index_of(self, val: T) -> D:
+    pub fn index_of(self, val: T) -> D where T: Ord:
         let i = vals.first_ge(val)
         if let k = i, vals[k] == val: return k
         assert false, "`index_of` is for a value that was compressed"
@@ -1031,7 +1031,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `compress([30, 10]).1.try_index_of(20) == None`
-    pub fn try_index_of(self, val: T) -> ?D:
+    pub fn try_index_of(self, val: T) -> ?D where T: Ord:
         if let i = vals.first_ge(val), vals[i] == val: i else: None
 
     /// Whether `val` is one of the compressed values.
@@ -1039,7 +1039,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `compress([30, 10]).1.contains(10) == true`
-    pub fn contains(self, val: T) -> Bool = self.try_index_of(val) != None
+    pub fn contains(self, val: T) -> Bool where T: Ord = self.try_index_of(val) != None
 
     /// The first index whose value is `>= val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1048,7 +1048,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 30, 30]); xs.first_ge(30) == Some(C.last!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.first_ge(20) == Some(C.last!)`
-    pub fn first_ge(self, val: T) -> ?D = vals.first_ge(val)
+    pub fn first_ge(self, val: T) -> ?D where T: Ord = vals.first_ge(val)
 
     /// The first index whose value is `> val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1057,7 +1057,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 10, 30]); xs.first_gt(10) == Some(C.last!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.first_gt(30) == None`
-    pub fn first_gt(self, val: T) -> ?D = vals.first_gt(val)
+    pub fn first_gt(self, val: T) -> ?D where T: Ord = vals.first_gt(val)
 
     /// The last index whose value is `<= val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1066,7 +1066,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 30, 30]); xs.last_le(30) == Some(C.last!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.last_le(20) == Some(C.first!)`
-    pub fn last_le(self, val: T) -> ?D = vals.last_le(val)
+    pub fn last_le(self, val: T) -> ?D where T: Ord = vals.last_le(val)
 
     /// The last index whose value is `< val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1075,7 +1075,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 10, 30]); xs.last_lt(30) == Some(C.first!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.last_lt(10) == None`
-    pub fn last_lt(self, val: T) -> ?D = vals.last_lt(val)
+    pub fn last_lt(self, val: T) -> ?D where T: Ord = vals.last_lt(val)
 
 /// Coordinate compression: `let (domain C, xs) = compress(all)` sorts the values, drops the
 /// duplicates and binds a fresh domain `C` for them.
@@ -1212,7 +1212,26 @@ pub fn cycle<D>(self: [D]D, from: D) -> yields D:
 
 // ---- Keyed sorted lookup, ordered Map 4-lookups, and List/Array helpers
 
-/// First index in sorted `self` with `by(self[i]) > target`, or `None`.
+/// How many leading elements of sorted `s` have `by(x) < target`, or `<= target` when `past`.
+fn sorted_cut<S: Positional<T>, T, J: Ord>(s: S, target: J, by: T -> J, past: Bool) -> Int =
+    (0..s.len).first_true(m => if past: by(s.nth(m)) > target else: by(s.nth(m)) >= target) ?? s.len
+
+/// The key of the first element of sorted `self` with `by(x) >= target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
+///
+/// cost: \(O(\log n)\)
+/// empty: `let a: List<Int> = []; a.first_ge(3) == None`
+/// ties: `[3, 3, 4].first_ge(3) == Some(0)`
+/// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+/// otherwise unsorted input gives an unspecified key
+/// example: `[1, 3, 3, 5].first_ge(2) == Some(1)`
+/// example: `[1, 3, 3, 5].first_ge(6) == None`
+pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, false)
+    if i < self.len: Some(self.keys.nth(i)) else: None
+
+/// The key of the first element of sorted `self` with `by(x) > target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
 ///
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.first_gt(3) == None`
@@ -1220,21 +1239,38 @@ pub fn cycle<D>(self: [D]D, from: D) -> yields D:
 /// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].first_gt(3) == Some(3)`
-pub fn first_gt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D:
-    let lo = (0..D.count).first_true(m => by(self[D.nth(m)]) > target) ?? D.count
-    if lo < D.count: Some(D.nth(lo)) else: None
+/// example: `"abbd".first_gt('b') == Some(3)`
+pub fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, true)
+    if i < self.len: Some(self.keys.nth(i)) else: None
 
-/// Last index in sorted `self` with `by(self[i]) < target`, or `None`.
+/// The key of the last element of sorted `self` with `by(x) <= target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
+///
+/// cost: \(O(\log n)\)
+/// empty: `let a: List<Int> = []; a.last_le(3) == None`
+/// ties: `[3, 3, 4].last_le(3) == Some(1)`
+/// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+/// otherwise unsorted input gives an unspecified key
+/// example: `[1, 3, 3, 5].last_le(4) == Some(2)`
+/// example: `"abbd".last_le('c') == Some(2)`
+pub fn last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, true)
+    if i > 0: Some(self.keys.nth(i - 1)) else: None
+
+/// The key of the last element of sorted `self` with `by(x) < target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
 ///
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.last_lt(3) == None`
-/// ties: `[2, 3, 3].last_lt(3) == Some(0)`
+/// ties: `[3, 3, 4].last_lt(4) == Some(1)`
 /// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].last_lt(3) == Some(0)`
-pub fn last_lt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D:
-    let lo = (0..D.count).first_true(m => by(self[D.nth(m)]) >= target) ?? D.count
-    if lo > 0: Some(D.nth(lo - 1)) else: None
+/// example: `[1, 3, 3, 5].last_lt(1) == None`
+pub fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, false)
+    if i > 0: Some(self.keys.nth(i - 1)) else: None
 
 // ---- Permutations, monotone stack, and sliding-window extrema
 
@@ -1555,6 +1591,8 @@ pub trait Keyed<D, T>: Seq<T>:
 pub trait Sized:
     /// The element count.
     @get fn len(self) -> Int
+    /// Whether it has no elements: `len == 0`.
+    @get fn is_empty(self) -> Bool = self.len == 0
 
 /// The element count of any `Sized` value, as a call: `len(xs)` is `xs.len`.
 ///

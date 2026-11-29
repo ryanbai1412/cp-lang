@@ -10,9 +10,9 @@ std.derive	11
 std.domains	0
 std.dp	33
 std.dsu	4
-std.fenwick	55
+std.fenwick	54
 std.flow	31
-std.geometry	14
+std.geometry	12
 std.graph	34
 std.grid	0
 std.hash	0
@@ -47,13 +47,13 @@ std.raw	0
 std.read	0
 std.search	6
 std.segtree	29
-std.seq	86
+std.seq	59
 std.show	0
 std.slope	0
 std.sparse	1
 std.spec	0
 std.stream	0
-std.strings	46
+std.strings	42
 std.subset	0
 std.timetree	2
 std.tree	45
