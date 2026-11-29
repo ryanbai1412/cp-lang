@@ -34,6 +34,17 @@ if ! git interpret-trailers --parse "$1" | grep -q '^Lane: '; then
         exit 1
     fi
 fi
+# The oracle, the unifier and the engine judge every case, so a change to one runs the whole
+# corpus (cheap against the cached base); a focus set can't stand in for it (01:00 trend audit).
+if grep -qiE '^Skipped:.*(corpus|focus)' "$1"; then
+    hit="$(git diff --cached --name-only | grep -E '^crates/(cpl-next-interp/|cpl-next-engine/|cpl-next-check/src/unify|cpl-next/src/bin/cpl-next-oracle)' | head -3)"
+    if [ -n "$hit" ]; then
+        echo "commit-msg: a Skipped: whole-corpus line can't cover the oracle, unifier or engine:" >&2
+        printf '  %s\n' $hit >&2
+        echo "  run the whole corpus (scripts/compare.py against the cached base) and drop the line" >&2
+        exit 1
+    fi
+fi
 # "red at base" skips only a counter another commit made red, never soundness or a sanitizer.
 if grep -qiE '^Skipped:.*red at base' "$1"; then
     python3 "$root/scripts/debt-ratchet.py" --message "$1" || exit 1
