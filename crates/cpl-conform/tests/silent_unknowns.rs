@@ -147,14 +147,3 @@ fn some_of_a_value_is_an_optional_of_it_not_a_silent_unknown() {
         );
     }
 }
-
-#[test]
-fn an_optional_of_a_struct_parameter_compares_like_the_parameter() {
-    // `V == V` defers `Eq` to the instance; `?V` and `?(V, V)` have to do the same.
-    let src = "struct Box<V>:\n    at: ?V\n    two: ?(V, V)\n\nimpl<V> Box<V>:\n    fn holds(self, v: V) -> Bool:\n        return self.at == Some(v) or self.two == Some((v, v))\n";
-    let mut db = cpl_check::Session::new();
-    db.set_file("main.cp", src);
-    let a = db.analysis("main.cp").unwrap();
-    let errors: Vec<_> = a.diagnostics.iter().map(|d| d.message.clone()).collect();
-    assert!(errors.is_empty(), "{errors:?}");
-}

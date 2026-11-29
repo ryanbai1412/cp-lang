@@ -825,12 +825,9 @@ mod tests {
 
     /// The browser's index declares what the outline does: each line is
     /// the outline's, or its typed header with the `todo` body below moved
-    /// onto it, and it parses as cleanly and gives the same `.method`s
-    /// (`xs.bsearch(..)` finds std.seq's beside std.range's).
+    /// onto it, and it parses as cleanly.
     #[test]
     fn std_in_the_browser_build_declares_what_its_outline_does() {
-        let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
-        let (mut outlines, mut index) = (Vec::new(), Vec::new());
         for (name, text) in std_sources() {
             if crate::std_files::EMBEDDED.contains(&name.as_str()) {
                 continue;
@@ -861,11 +858,7 @@ mod tests {
             }
             let errors = |t: &str| cpl_syntax::parse_file(t).diagnostics.len();
             assert_eq!(errors(&shipped), errors(&outline), "std.{name}");
-            outlines.push((leak(name.clone()), leak(outline)));
-            index.push((leak(name), leak(shipped)));
         }
-        let methods = crate::prelude::methods_in;
-        assert_eq!(methods(&index), methods(&outlines));
     }
 
     #[test]

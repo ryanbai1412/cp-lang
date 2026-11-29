@@ -49,7 +49,7 @@ import time
 from typing import Callable, Iterator
 import tomllib
 import zlib
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -7469,8 +7469,9 @@ def frozen_edits(root: Path, base: str) -> list[str]:
     `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case.
     A signed `[[frozen]]` row admits only a commit that lowers the old pipeline's lines (a move
     or a deletion, as human_bytes's): a frozen-checker gap a spec fix exposes reverts that fix or
-    marks its case for the old pipeline, never adds to the frozen code (13:00 audit, rule 8);
-    rows from before the rule carry no `signed_at`, and keep admitting what they did."""
+    marks its case for the old pipeline, never adds to the frozen code (13:00 audit, rule 8).
+    A row from before the rule, with no `signed_at`, is held to it too: such rows let
+    af8ac67c1, 775cf8836, 5cf691f64 and ed4b24b94 add code (coordinator 04:22 11-29)."""
     paths = [f"crates/{c}" for c in FROZEN_CRATES]
     def restores(sha: str) -> bool:
         touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *paths)
@@ -7485,6 +7486,20 @@ def frozen_edits(root: Path, base: str) -> list[str]:
         repins = all(f.startswith(f"{FROZEN_STD}/") for f in touched) and bool(tree) \
             and blob(sha, FROZEN_STD) == tree.group(1) != blob(f"{sha}^", FROZEN_STD)
         return bool(touched) and (pins or repins or all(blob(sha, f) == blob(FROZEN_PIN, f) for f in touched))
+    def puts_back(sha: str, added: int, deleted: int) -> bool:
+        """A net deletion whose every added line is one `FROZEN_PIN` had in that file: a revert of
+        post-pin growth (171157207) puts pinned code back and adds nothing new."""
+        if deleted <= added:
+            return False
+        got: dict[str, Counter] = {}
+        f = None
+        for line in _git(root, "show", "--format=", "-U0", "--no-renames", sha, "--", *paths):
+            if line.startswith("+++ "):
+                f = line[6:] if line.startswith("+++ b/") else None
+            elif line.startswith("+") and f:
+                got.setdefault(f, Counter())[line[1:]] += 1
+        return all(not (lines - Counter(_git(root, "show", f"{FROZEN_PIN}:{f}")))
+                   for f, lines in got.items())
     def admitting(sha: str) -> list[dict]:
         diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", *paths], capture_output=True).stdout
         pid = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
@@ -7502,14 +7517,15 @@ def frozen_edits(root: Path, base: str) -> list[str]:
         rows = [l.split("\t") for l in _git(root, "show", "--numstat", "--format=", sha, "--", *paths)]
         added = sum(int(r[0]) for r in rows if r[0].isdigit())
         deleted = sum(int(r[1]) for r in rows if len(r) > 1 and r[1].isdigit())
-        if not added or restores(sha):
+        if not added or restores(sha) or puts_back(sha, added, deleted):
             continue
         rows = admitting(sha)
         if not rows:
             out.append(f"{sha[:9]}: adds {added} lines to the frozen old pipeline; send the fix to a "
                        f"conformance case the new pipeline must pass")
-        # A row with no `signed_at` was signed before the rule (13:00 audit), for what it admitted.
-        elif deleted <= added and any(str(r.get("signed_at", "")).strip() for r in rows):
+        # Every row, signed before the rule (13:00 audit) or after, admits only a net deletion:
+        # rows with no `signed_at` let af8ac67c1, 775cf8836, 5cf691f64 and ed4b24b94 add code.
+        elif deleted <= added:
             out.append(f"{sha[:9]}: its [[frozen]] row admits only a commit that lowers the old "
                        f"pipeline's lines, and this adds {added} and deletes {deleted}; revert the "
                        f"spec fix that exposed the gap, or mark its case for the old pipeline")

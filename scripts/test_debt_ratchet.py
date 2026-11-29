@@ -809,10 +809,40 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 1, got)
             self.assertIn("admits only a commit that lowers the old pipeline's lines", got[0])
             self.assertIn("adds 1 and deletes 0", got[0])
-            # A row signed before the rule (no signed_at) still admits what it did.
+            # A row signed before the rule (no signed_at) admits no growth either.
             old = {"frozen": [{"patch_id": pid("HEAD~1")}, {"patch_id": pid("HEAD")}]}
             with mock.patch.object(dr, "FROZEN_PIN", base), mock.patch.object(dr, "signoffs", lambda r: old):
-                self.assertEqual(dr.frozen_edits(root, base), [])
+                got = dr.frozen_edits(root, base)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("adds 1 and deletes 0", got[0])
+
+    def test_a_revert_of_post_pin_growth_needs_no_row(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True)
+            commit = lambda m: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", m)
+            git("init", "-q")
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\n")
+            self._write(root, "crates/cpl-check/src/z.rs", "fn z() {}\n")
+            git("add", "-A"); commit("pin")
+            pin = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, env=env,
+                                 capture_output=True, text=True).stdout.strip()
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() { fixed() }\nfn grow() {}\nfn more() {}\n")
+            self._write(root, "crates/cpl-check/src/z.rs", "fn z() {}\nfn zz() {}\n")
+            commit("check: grow")
+            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, env=env,
+                                  capture_output=True, text=True).stdout.strip()
+            # Puts the pinned lines of a.rs back and deletes the growth; z.rs is left alone.
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\n")
+            commit("revert: take back the growth")
+            # A net deletion that adds a line the pin never had is still growth.
+            self._write(root, "crates/cpl-check/src/z.rs", "fn new() {}\n")
+            commit("check: swap zz for new")
+            with mock.patch.object(dr, "FROZEN_PIN", pin), mock.patch.object(dr, "signoffs", lambda r: {}):
+                got = dr.frozen_edits(root, base)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("adds 1 lines", got[0])
 
     def test_frozen_edits_freeze_the_old_parser_and_the_facade_not_the_shared_lexer(self) -> None:
         with tempfile.TemporaryDirectory() as d:

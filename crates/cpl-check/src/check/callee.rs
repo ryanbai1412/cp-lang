@@ -60,16 +60,6 @@ impl Checker<'_> {
         {
             ty = Ty::Int;
         }
-        // `Some(x)` is a `?T` of `x`'s type: the pinned std has no `fn Some` to say so.
-        let some =
-            matches!(&callee.kind, ExprKind::Name(n) if n == "Some" && self.local(n).is_none());
-        if let (Ty::Unknown, true, [arg]) = (ty.clone(), some, args) {
-            let arg = self
-                .exprs
-                .last_type(arg.value.span)
-                .filter(|t| **t != Ty::Unknown);
-            ty = arg.map_or(ty, |t| Ty::min_max_of(t.clone()));
-        }
         if !self.exprs.calls.iter().any(|c| c.call == call.span) {
             if let Some((name, kind)) = self.callee_form(callee) {
                 let builtin = kind == CalleeKind::Method && self.builtin_method(callee, &name.0);
