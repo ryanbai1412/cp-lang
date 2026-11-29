@@ -91,12 +91,11 @@ core-04/g2-rev-keeps-keys.cp	wrong-reject	check: std.seq:1710:40: E0606: `S` doe
 core-04/grid-row-written-writes-the-grid.cp	wrong-reject	check: program:8:1: E0305: `Row<R, C, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-04/grid-rows-cols-views.cp	wrong-reject	check: program:9:14: E0301: an `Int` indexes a view keyed by `Col`: write `Col(i)`
 core-04/grid-rows-written-through.cp	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
-core-04/h-keyed-counts-from-zero.cp	wrong-reject	check: std.seq:2247:9: E0203: `S` has no `iter`
+core-04/h-keyed-counts-from-zero.cp	wrong-trap	trap: R0202: line 5: integer overflow
 core-04/h-step-keeps-source-keys.cp	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-04/h-step-skipped-key-traps.cp	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-04/int-array-slice-keeps-keys.cp	wrong-reject	check: std.seq:951:25: E0606: `K` has no `impl Eq`, which `==` needs (R08.1.5)
 core-04/int-range-generic-nth-is-the-int.cp	wrong-reject	check: program:7:12: E0302: expected `Int`, found `Cut<D>`
-core-04/keyed-counter-is-not-a-key.cp	wrong-error	wanted E0301 on line 6, got: check: std.seq:2247:9: E0203: `S` has no `iter`
 core-04/library-domain-sized-in-the-branch-taken.cp	wrong-reject	check: program:15:11: E0203: `sum` is a method: call it with `()`
 core-04/library-type-into-int-and-f64.cp	wrong-reject	check: program:17:27: E0302: expected `List<Char>`, found `Pair`
 core-04/list-literal-sizes-a-generic-domain.cp	wrong-reject	check: std.beats:61:29: E0201: unknown name `Int`
@@ -389,7 +388,6 @@ core-12/indexed-mut-sort.cp	wrong-reject	check: std.seq:323:5: E0302: this canno
 core-12/intrinsic-abs-of-i128-min-traps.cp	wrong-reject	check: program:6:1: E0204: unknown type `I128`
 core-12/intrinsic-popcount-counts-a-subset.cp	wrong-reject	check: program:8:7: E0201: unknown name `T`
 core-12/intrinsic-wrong-signature.cp	wrong-accept	wanted E0210 on line 4, ran and printed: 
-core-12/keyed-argmax.cp	wrong-reject	link: std.seq:2247:9: E0203: `S` has no `iter`
 core-12/view-of-a-temporary.cp	wrong-reject	check: std.bag:349:32: E0302: expected `K`, found `Cut<K>`
 core-13/niche-optional.cp	wrong-reject	check: program:4:7: E0303: `..xs` takes positional or named arguments, not both
 core-13/recursive-fn-cold-branch-own-frame.cp	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
@@ -1014,7 +1012,7 @@ std-seq/every-view-keeps-the-traits-it-wraps.cp	wrong-reject	check: std.seq:1730
 std-seq/flat-map-keeps-closure-element.cp	wrong-reject	check: std.seq:323:5: E0302: this cannot be walked with `for`
 std-seq/inverse-empty.cp	wrong-reject	check: program:3:7: E0203: `List<Int>` has no member `inverse`
 std-seq/inverse-not-bijection-traps.cp	wrong-reject	check: program:2:7: E0203: `List<Int>` has no member `inverse`
-std-seq/keyed-by-answers-with-the-key.cp	wrong-reject	link: std.seq:2247:9: E0203: `S` has no `iter`
+std-seq/keyed-keys-form-counts-or-reads-given-keys.cp	wrong-trap	trap: R0202: line 9: integer overflow
 std-seq/lis-and-cartesian-tree-match-brute.cp	wrong-reject	check: program:9:1: E0606: `Optional<T3>` does not implement `Show`
 std-seq/list-methods-that-build-lists-lend-nothing.cp	wrong-reject	own: program:7:1: E0602: `xs` is written here while `a`, which borrows it, is still used
 std-seq/maximal-empty.cp	wrong-reject	check: program:4:7: E0203: `List<Int>` has no member `maximal`
@@ -1233,7 +1231,6 @@ traits/Div/Poly--div.cp	wrong-reject	check: std.poly:867:66: E0606: `T` does not
 traits/Eq/Mat--eq.cp	wrong-reject	check: std.matrix:37:9: E0606: `T` does not implement `Clone`
 traits/IndexGet/Rebased--at.cp	wrong-reject	check: program:4:10: E0203: `Rebased<Slice<List<Int>>>` has no member `keys`
 traits/Indexed/Rebased--keys.cp	wrong-reject	check: program:4:10: E0203: `Rebased<Slice<List<Int>>>` has no member `keys`
-traits/Keyed/Keys--items.cp	wrong-reject	check: std.seq:2247:9: E0203: `S` has no `iter`
 traits/Keyed/Prefix--items.cp	wrong-reject	check: std.seq:1544:18: E0606: `D` does not implement `Domain`
 traits/Keyed/Rebased--items.cp	wrong-reject	check: program:4:15: E0606: `Rebased<Slice<List<Int>>>` does not implement `Keyed`
 traits/Mul/BigInt--mul.cp	wrong-reject	own: std.math:1914:9: E0603: this returns a value that borrows `cs`: `cs` is gone when the fn returns

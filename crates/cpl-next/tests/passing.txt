@@ -3073,3 +3073,8 @@ std-mod/a-runtime-modulus-in-a-field-is-refused.cp
 std-mod/int-operand-converts.cp
 std-mod/literal-fills-mod-array.cp
 core-02/a-table-type-argument-keeps-its-range-element.cp
+traits/Keyed/Keys--items.cp
+std-seq/keyed-by-answers-with-the-key.cp
+core-12/keyed-argmax.cp
+core-04/keyed-counter-is-not-a-key.cp
+std-seq/keyed-by-form-keys-by-a-fn.cp
