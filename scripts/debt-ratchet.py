@@ -2742,6 +2742,38 @@ def facade_disagreements(root: Path) -> list[str]:
 ID_SETS["facade_disagreements_ids"] = facade_disagreements
 
 
+def _sites_by_text(root: Path, sites: list[str]) -> list[str]:
+    """`path:line` sites as `path: <the line's text>`, an id an edit above it keeps (a repeat of
+    the same text in the file gets ` #2`, ` #3`, ...)."""
+    out, seen = [], {}
+    for site in sites:
+        path, _, rest = site.partition(":")
+        line = rest.split(":", 1)[0]
+        n = int(line) if line.isdigit() else 0
+        lines = _lines(root / path) if n else []
+        key = f"{path}: {lines[n - 1].strip() if 0 < n <= len(lines) else rest}"
+        seen[key] = seen.get(key, 0) + 1
+        out.append(key if seen[key] == 1 else f"{key} #{seen[key]}")
+    return out
+
+
+# Per-id gates where a total hides a new site behind one that left (review-26 item 2).
+def next_whole_program_inputs_ids(root: Path) -> list[str]:
+    return _sites_by_text(root, next_whole_program_inputs(root))
+
+
+def next_link_checker_reads_ids(root: Path) -> list[str]:
+    return _sites_by_text(root, next_link_checker_reads(root))
+
+
+def next_unbuilt_refusals_ids(root: Path) -> list[str]:
+    return [e.rsplit(": ", 1)[0] for e in next_unbuilt_refusals(root)]
+
+
+for _f in (next_whole_program_inputs_ids, next_link_checker_reads_ids, next_unbuilt_refusals_ids):
+    ID_SETS[_f.__name__] = _f
+
+
 NEXT_RUN_CONTRACTS = ("00-snapshot.md", "07-execution.md", "08-events.md")
 
 
