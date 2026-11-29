@@ -279,7 +279,9 @@ fn cyclic_fns(cpp: &str) -> Vec<(String, [u64; 2])> {
         .filter_map(|w| {
             let rest = w[0].strip_prefix("// host frame bound: -O2 ")?;
             let (o2, asan) = rest.strip_suffix(" B")?.split_once(" B, ASan ")?;
-            let name = w[1].split(' ').find(|t| t.starts_with('f') && t.contains('('))?;
+            let name = w[1]
+                .split(' ')
+                .find(|t| t.starts_with('f') && t.contains('('))?;
             let name = name.split('(').next()?.to_string();
             Some((name, [o2.parse().ok()?, asan.parse().ok()?]))
         })
@@ -359,7 +361,10 @@ fn a_deep_run_reaches_r0601_under_an_8_gb_address_space() {
     std::fs::write(dir.join("a.cpp"), &cpp.stdout).unwrap();
     let deep = "100000000";
     let engine = run(next, &[path.to_str().unwrap()], deep, None);
-    for (i, flags) in [&["-O2"][..], &["-O2", "-fsanitize=undefined"]].iter().enumerate() {
+    for (i, flags) in [&["-O2"][..], &["-O2", "-fsanitize=undefined"]]
+        .iter()
+        .enumerate()
+    {
         let bin = dir.join(format!("a{i}"));
         let o = (Command::new("g++").current_dir(&dir))
             .args(["-std=c++17", "-w", "-pthread", "a.cpp", "-o"])
@@ -367,7 +372,11 @@ fn a_deep_run_reaches_r0601_under_an_8_gb_address_space() {
             .args(*flags)
             .output()
             .unwrap();
-        assert!(o.status.success(), "g++: {}", String::from_utf8_lossy(&o.stderr));
+        assert!(
+            o.status.success(),
+            "g++: {}",
+            String::from_utf8_lossy(&o.stderr)
+        );
         let o = run(bin.to_str().unwrap(), &[], deep, Some(8 << 20));
         assert!(
             o.status.code() == Some(cpl_next_ir::run::EXIT_TRAPPED)
@@ -385,7 +394,12 @@ fn a_frame_past_its_emitted_bound_exits_7_naming_its_fn() {
     // asks for to 4 MB, a bound too small for the recursion, and gives it in full.
     let path = case();
     let next = env!("CARGO_BIN_EXE_cpl-next");
-    let cpp = run(next, &[path.to_str().unwrap(), "--judge", JUDGE, "--cpp"], "", None);
+    let cpp = run(
+        next,
+        &[path.to_str().unwrap(), "--judge", JUDGE, "--cpp"],
+        "",
+        None,
+    );
     assert!(cpp.status.success(), "{}", said(&cpp));
     let cpp = String::from_utf8_lossy(&cpp.stdout).to_string();
     let plain = cpp.find("#else\nstatic const int CPL_HOST_TRIED").unwrap();
@@ -394,17 +408,25 @@ fn a_frame_past_its_emitted_bound_exits_7_naming_its_fn() {
     let small = format!("{}{}{}", &cpp[..at], 4u64 << 20, &cpp[end..]);
     let flags = ["-std=c++17", "-O2", "-w", "-pthread", "-x", "c++"];
     let (bin, _) = cxx::build(small.as_bytes(), &flags).expect("g++ builds it");
-    let mut child = (Command::new(&bin).stdin(Stdio::piped()).stdout(Stdio::piped()))
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
+    let mut child = (Command::new(&bin)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped()))
+    .stderr(Stdio::piped())
+    .spawn()
+    .unwrap();
     use std::io::Write;
-    child.stdin.take().unwrap().write_all(PAST.as_bytes()).unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(PAST.as_bytes())
+        .unwrap();
     let o = child.wait_with_output().unwrap();
     assert!(
         o.status.code() == Some(cpl_next_ir::run::EXIT_HOST_BOUND)
-            && String::from_utf8_lossy(&o.stderr)
-                .contains("internal error: the host frame of d passed the bound cpl emitted for it"),
+            && String::from_utf8_lossy(&o.stderr).contains(
+                "internal error: the host frame of d passed the bound cpl emitted for it"
+            ),
         "{}",
         said(&o)
     );

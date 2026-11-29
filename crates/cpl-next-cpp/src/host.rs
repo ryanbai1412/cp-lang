@@ -89,7 +89,11 @@ pub fn host(p: &Program, funcs: &[Func<CTy>], limits: &Limits) -> Host {
         let bound: Vec<[u64; 2]> = (0..n)
             .map(|i| {
                 [0, 1].map(|k| {
-                    own[i][k] + (0..n).filter(|&j| inlined[i][j]).map(|j| own[j][k]).sum::<u64>()
+                    own[i][k]
+                        + (0..n)
+                            .filter(|&j| inlined[i][j])
+                            .map(|j| own[j][k])
+                            .sum::<u64>()
                 })
             })
             .collect();
@@ -109,7 +113,15 @@ pub fn host(p: &Program, funcs: &[Func<CTy>], limits: &Limits) -> Host {
         let at_every_level = (0..n).filter(|&j| (0..n).any(|i| cyclic[i] && inlined[i][j]));
         match at_every_level.max_by_key(|&j| (own[j][0], std::cmp::Reverse(j))) {
             Some(j) if !fits => noinline[j] = true,
-            _ => return Host { cyclic, noinline, bound, per, top },
+            _ => {
+                return Host {
+                    cyclic,
+                    noinline,
+                    bound,
+                    per,
+                    top,
+                }
+            }
         }
     }
 }
@@ -159,7 +171,9 @@ fn block<'a>(b: &'a [Stmt<CTy>], f: &mut impl FnMut(&'a Expr<CTy>)) {
                 block(a, f);
                 block(c, f);
             }
-            Stmt::Region { target, args, body, .. } => {
+            Stmt::Region {
+                target, args, body, ..
+            } => {
                 if let Target::Value(c) = target {
                     expr(c, f);
                 }

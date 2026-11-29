@@ -19,10 +19,10 @@
 
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
-#[path = "../../cpl-cli/tests/support/parallel.rs"]
-mod parallel;
 #[path = "support/guarded.rs"]
 mod guarded;
+#[path = "../../cpl-cli/tests/support/parallel.rs"]
+mod parallel;
 #[path = "support/shard.rs"]
 mod shard;
 use shard::{in_shard, shard_spec};
@@ -931,8 +931,8 @@ fn judged(
     // Decision 747: the host-frame bound is for the judge build; sanitizer builds check memory,
     // not depth. A run that reached R0601, or whose ASan C++ says its host stack grew past what
     // ASan unwinds (a deep trap's throw, traced or not), is not held to the ASan C++'s depth.
-    let reached = raw.stderr.contains("R0601")
-        || built.stderr.contains("ignoring __asan_handle_no_return");
+    let reached =
+        raw.stderr.contains("R0601") || built.stderr.contains("ignoring __asan_handle_no_return");
     if built.status == Some(cpl_next_ir::run::EXIT_HOST_BOUND) && !reached {
         GUARD_TRIPS.lock().unwrap().insert(fnv(text.as_bytes()));
     }

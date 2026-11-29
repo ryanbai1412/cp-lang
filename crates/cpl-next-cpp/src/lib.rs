@@ -108,7 +108,10 @@ fn runtime(limits: &Limits, per: [u64; 2], top: [u64; 2]) -> String {
     let (table, rows, rand) = (ops::cpp_trap_table(), ops::cpp_runtime(), ops::cpp_rand());
     let refused = HostFailure::Refused;
     let host = |asan: bool| {
-        let (tries, wanted) = (limits.host_tries(per[usize::from(asan)], top[usize::from(asan)]), limits.host_stack(per[usize::from(asan)], top[usize::from(asan)]));
+        let (tries, wanted) = (
+            limits.host_tries(per[usize::from(asan)], top[usize::from(asan)]),
+            limits.host_stack(per[usize::from(asan)], top[usize::from(asan)]),
+        );
         let lines: Vec<String> = (tries.iter())
             .map(|&got| format!("{:?}", HostFailure::overflow_line(got, wanted) + "\n"))
             .collect();
@@ -370,7 +373,11 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         .map(|(i, f)| format!("{{(uintptr_t)&f{i}, {:?}}}", f.name))
         .collect();
     if !named.is_empty() {
-        put_line!(s, "static const cpl_fn_at cpl_fns_at_table[] = {{{}}};", named.join(", "));
+        put_line!(
+            s,
+            "static const cpl_fn_at cpl_fns_at_table[] = {{{}}};",
+            named.join(", ")
+        );
     }
     for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "// {}", f.name);
