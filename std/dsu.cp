@@ -971,7 +971,7 @@ fn groups_partitions_all_vertices_by_component():
 fn merge_says_which_root_stayed():
     domain V = 0..6
     var d = Dsu<V>()
-    var total = [V] v => v.idx
+    var total = [V] v => v.ord
     for (a, b) in [(0, 1), (2, 3), (1, 3), (0, 2), (4, 5)]:
         if let (kept, merged) = d.merge(V(a), V(b)):
             assert d.find(kept) == kept and d.find(merged) == kept
@@ -983,9 +983,9 @@ fn merge_says_which_root_stayed():
 @test
 fn values_follow_merges_and_roll_back():
     domain V = 0..8
-    var d = DsuOf<V, Int>(v => v.idx, (x, y) => x + y)
+    var d = DsuOf<V, Int>(v => v.ord, (x, y) => x + y)
     var label = [V] v => v
-    var total = [V] v => v.idx
+    var total = [V] v => v.ord
     var saved_label = [V] v => v
     var saved_total = [V] v => 0
     var snap = d.mark()
@@ -1092,7 +1092,7 @@ fn roots_and_values_yield_one_entry_per_component():
     let _ = w.unite(V(2), V(4))
     let _ = w.unite(V(1), V(3))
     assert w.roots().collect().len == 3
-    var vs = w.values().collect()
+    var vs = w.values.collect()
     vs.sort()
     assert vs == [6, 6, 9]
 
