@@ -104,6 +104,13 @@ class Published(unittest.TestCase):
                 self.assertTrue(compare.publish(s, {"x": ("pass", "")}, a))
             self.assertEqual(compare.published_ancestors(shas[3], cwd=a), [shas[2], shas[0]])
             self.assertEqual(compare.published_ancestors(shas[1], cwd=a), [shas[0]])
+            git(a, "fetch", "-q", "origin")
+            # main's newest published tip, so a lane rebased onto it runs only its own side.
+            self.assertEqual(compare.newest_published(cwd=a), shas[3])
+            git(a, "commit", "-q", "--allow-empty", "-m", "c4")
+            git(a, "push", "-q", "origin", "HEAD:main")
+            git(a, "fetch", "-q", "origin")
+            self.assertEqual(compare.newest_published(cwd=a), shas[3])
 
     def test_a_change_reaches_the_cases_that_can_see_it(self):
         with tempfile.TemporaryDirectory() as t:

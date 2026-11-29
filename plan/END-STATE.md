@@ -82,6 +82,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 |---|---|
 | `next_acceptance_failures` | 53 |
 | `next_asks_refused` | 7 |
+| `next_check_owned_decisions` | 3 |
 | `next_check_relay_sites` | 28 |
 | `next_check_set_facts` | 11 |
 | `next_const_evaluators` | 3 |
@@ -112,6 +113,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_per_instance_checks` | 1 |
 | `next_refusal_kinds` | 59 |
 | `next_refused` | 420 |
+| `next_retained_check_state` | 59 |
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |

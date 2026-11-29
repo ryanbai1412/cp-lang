@@ -297,6 +297,15 @@ def published_ancestors(sha: str, depth: int = 50, cwd: Path = ROOT) -> list[str
             if a in published]
 
 
+def newest_published(cwd: Path = ROOT, depth: int = 50) -> str | None:
+    """origin/main's nearest first-parent commit (itself included) with published verdicts: a
+    lane based on it runs only its own side (coordinator 08:39 11-29)."""
+    refs = git("ls-remote", "origin", "refs/cpl-verdicts/*", cwd=cwd).split("\n")
+    published = {r.rsplit("/", 1)[-1] for r in refs if r}
+    return next((a for a in git("rev-list", "--first-parent", f"-n{depth}", "origin/main", cwd=cwd).split()
+                 if a in published), None)
+
+
 def diff(base: dict[str, tuple[str, str]], tip: dict[str, tuple[str, str]], at_base: set[str]) -> list[list[str]]:
     rows = []
     for i in sorted(tip):
@@ -319,7 +328,8 @@ def diff(base: dict[str, tuple[str, str]], tip: dict[str, tuple[str, str]], at_b
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", help="CPL_NEXT_ONLY parts, or a file of case ids")
-    ap.add_argument("--base", help="the main SHA to compare against (default: merge base with origin/main)")
+    ap.add_argument("--base", help="the main SHA to compare against (default: merge base with origin/main); "
+                                   "`published`: main's newest tip with published verdicts, which HEAD must contain")
     ap.add_argument("--reach", action="store_true",
                     help="run only the cases this tree's change from the base can move (see `reach`)")
     ap.add_argument("--out", type=Path, help="the diff TSV (default target/compare/<base>.tsv)")
@@ -327,6 +337,14 @@ def main() -> int:
                     help="publish the shard-i-of-n lists under DIR as --base's verdicts, and stop")
     a = ap.parse_args()
     t0 = time.time()
+    if a.base == "published":
+        got = newest_published()
+        if not got:
+            sys.exit("compare: no commit of origin/main's last 50 has published verdicts")
+        if subprocess.run(["git", "merge-base", "--is-ancestor", got, "HEAD"], cwd=ROOT, env=GIT_ENV).returncode:
+            sys.exit(f"compare: rebase onto {got[:9]}, main's newest tip with published verdicts, so the "
+                     f"compare runs only this tree's side")
+        a.base = got
     base = git("rev-parse", a.base or git("merge-base", "origin/main", "HEAD"))
     if a.publish_run:
         got = from_shards(a.publish_run)
@@ -374,6 +392,9 @@ def main() -> int:
         if not lacking:
             break
     if lacking:
+        if (pub := newest_published()) and pub != base:
+            print(f"compare: {base[:9]} has no published verdicts for {len(lacking)} cases; a lane rebased "
+                  f"onto {pub[:9]} (`--base published`) runs none of them", file=sys.stderr)
         print(f"compare: running {len(lacking)} cases on base {base[:9]} (cached in {cached_path})", file=sys.stderr)
         wt = base_tree(cache, base)
         ran = scrub(run(wt, cache / "target", lacking, None), wt, Path.home())
