@@ -116,14 +116,14 @@ def run_next(cpl_next, cwd, path, stdin=b"", check=True):
         try:
             p = subprocess.run([cpl_next] + argv, cwd=cwd, capture_output=True, timeout=RUN_TIMEOUT)
         except subprocess.TimeoutExpired:
-            return None
+            return None  # timeout fails: compare reports a None
         out = [line for line in p.stdout.decode(errors="replace").splitlines() if line.startswith(module + ": ")]
         return p.returncode, b"", sorted(CODE.findall("\n".join(out)))
     argv = [path, "--std", "std"] + ["--check"] * check
     try:
         p = subprocess.run([cpl_next] + argv, cwd=cwd, input=stdin, capture_output=True, timeout=RUN_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return None
+        return None  # timeout fails: compare reports a None
     err = p.stderr.decode(errors="replace") + p.stdout.decode(errors="replace") * check
     return p.returncode, b"" if check else p.stdout, sorted(CODE.findall(err))
 
