@@ -485,12 +485,12 @@ impl Walk<'_> {
             let ps: Vec<usize> = self.f().params.iter().map(|p| p.0).collect();
             let own: Vec<usize> = (what.iter())
                 .filter_map(|p| match p.root {
-                    Root::Local(l) => ps.iter().position(|x| *x == l).filter(|_| self.of_param(l)),
+                    Root::Local(l) => ps.iter().position(|x| *x == l).filter(|_| self.keepable(l)),
                     Root::Global(_) => None,
                 })
                 .collect();
             what.retain(
-                |p| !matches!(p.root, Root::Local(l) if ps.contains(&l) && self.of_param(l)),
+                |p| !matches!(p.root, Root::Local(l) if ps.contains(&l) && self.keepable(l)),
             );
             self.kept.extend(own);
         }
@@ -993,7 +993,7 @@ impl Walk<'_> {
             };
             if let Some(Place::Local(l)) = place {
                 let ps: Vec<usize> = self.f().params.iter().map(|p| p.0).collect();
-                if let Some(at) = ps.iter().position(|x| x == l).filter(|_| self.of_param(*l)) {
+                if let Some(at) = ps.iter().position(|x| x == l).filter(|_| self.keepable(*l)) {
                     self.kept.insert(at);
                 }
             }
@@ -1458,6 +1458,12 @@ impl Walk<'_> {
     fn of_param(&self, l: usize) -> bool {
         (self.f().declared.get(l)).is_some_and(|d| d.of_param)
     }
+    /// A parameter the result may keep, lending its argument from the call while the result
+    /// lives: one of a type parameter's type, or a fn value a library struct holds, as
+    /// `Mapped(self, f)` does (R05.4.4, R05.5.3).
+    fn keepable(&self, l: usize) -> bool {
+        self.of_param(l) || self.closure_params.contains(&l)
+    }
     /// R6: a fn returns a borrow only of what its signature lends (R05.5.3, R05.6.1).
     /// The `@cache` field of `self` that the lends result `e` would borrow (R05.10.9).
     fn lends_cache(&self, e: &Expr<CTy>) -> Option<String> {
@@ -1515,7 +1521,7 @@ impl Walk<'_> {
                     !ps.iter().position(|x| x == l).is_some_and(|i| lent.contains(&i))
                         // A type-parameter value is a copy where an instance with a lent
                         // argument keeps it (`EK::Lent` in link).
-                        && !(ps.contains(l) && self.of_param(*l))
+                        && !(ps.contains(l) && self.keepable(*l))
                 }
             })
             .collect();
