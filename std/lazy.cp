@@ -48,7 +48,7 @@ impl<T> Acts<Flip<T>, Bool> for FlipAction:
 /// traps: never
 /// example: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`
 /// example: `flip_action(+).compose(true, true) == false`
-pub fn flip_action<T, M>(m: M) -> Action<Flip<T>, Bool>:
+pub fn flip_action<T, M: FromOp<T>>(m: M) -> Action<Flip<T>, Bool>:
     let k = Monoid<T>.of(m)
     Action<Flip<T>, Bool>(
         id: false,
