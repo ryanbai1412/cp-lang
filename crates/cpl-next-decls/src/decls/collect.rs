@@ -65,12 +65,6 @@ fn prepare_std(
     let std = StdStart { reads, reversed };
     let all = vec![true; mods.len()];
     let (mut std, _) = layer(None, Some(&std), mods, &all, &[], &HashMap::new());
-    let variadics = crate::records::variadics(mods);
-    for mi in 0..mods.len() {
-        for shape in crate::records::shapes(&mods[mi..=mi], &variadics) {
-            std.writers.entry(shape).or_default().push(ModId(mi));
-        }
-    }
     let d = std::mem::take(&mut std.d);
     std.d = Decls {
         fns: d.fns.frozen(),
@@ -256,9 +250,28 @@ fn layer(
     // Every record shape the program and its modules write is a core struct (R02.5.2).
     // A program's are those std does not write.
     let mut shapes = base.map_or_else(Vec::new, |b| b.shapes.clone());
-    let mut written = crate::records::shapes(&built, &crate::records::variadics(mods));
+    let variadics = crate::records::variadics(mods);
+    let per: Vec<crate::records::Written> = (0..built.len())
+        .map(|i| crate::records::written(&built[i..=i], &variadics))
+        .collect();
+    // Std's: each shape it writes, and the modules that write it.
+    let mut writers: HashMap<Vec<String>, Vec<ModId>> = HashMap::new();
+    let at: Vec<usize> = (0..mods.len()).filter(|&i| building[i]).collect();
+    for (i, w) in per.iter().enumerate().filter(|_| std.is_some()) {
+        for s in &w.shapes {
+            writers.entry(s.clone()).or_default().push(ModId(at[i]));
+        }
+    }
+    let union = |each: &dyn Fn(&crate::records::Written) -> Vec<Vec<String>>| {
+        (per.iter().flat_map(each)).collect::<std::collections::BTreeSet<_>>()
+    };
+    let mut written: Vec<Vec<String>> = union(&|w| w.shapes.iter().cloned().collect())
+        .into_iter()
+        .collect();
     let mut forms = base.map_or_else(Vec::new, |b| b.forms.clone());
-    let new_forms: Vec<crate::records::Form> = (crate::records::forms(&built).into_iter())
+    let all_forms = (per.iter().flat_map(|w| w.forms.iter().cloned()))
+        .collect::<std::collections::BTreeSet<_>>();
+    let new_forms: Vec<crate::records::Form> = (all_forms.into_iter())
         .filter(|f| forms.binary_search(f).is_err())
         .collect();
     let old_forms = forms.clone();
@@ -285,7 +298,7 @@ fn layer(
     shapes.extend(new_shapes.iter().cloned());
     shapes.sort();
     let mut rows = base.map_or_else(Vec::new, |b| b.rows.clone());
-    let new_rows: Vec<Vec<String>> = (crate::records::rows(&built).into_iter())
+    let new_rows: Vec<Vec<String>> = (union(&|w| w.rows.iter().cloned().collect()).into_iter())
         .filter(|r| rows.binary_search(r).is_err())
         .collect();
     let old_rows = rows.clone();
@@ -964,7 +977,7 @@ fn layer(
         shapes,
         rows,
         forms,
-        writers: HashMap::new(),
+        writers,
     };
     (layer, main)
 }

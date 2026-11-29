@@ -74,7 +74,7 @@ pub struct Interner<K> {
     /// Each place's keys, by their place in it.
     keys: Vec<Arc<Vec<K>>>,
     base: Arc<std::collections::HashMap<K, ItemNo>>,
-    nos: std::collections::HashMap<K, ItemNo>,
+    nos: Arc<std::collections::HashMap<K, ItemNo>>,
     /// Every number counted from the other end: a test that numbers order nothing.
     reversed: bool,
 }
@@ -84,7 +84,7 @@ impl<K> Default for Interner<K> {
         Interner {
             keys: Vec::new(),
             base: Arc::new(std::collections::HashMap::new()),
-            nos: std::collections::HashMap::new(),
+            nos: Arc::default(),
             reversed: false,
         }
     }
@@ -130,7 +130,7 @@ impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
             true => ItemNo(((LAST_PLACE - place) << IN_PLACE) | (LAST_IN - at)),
             false => ItemNo((place << IN_PLACE) | at),
         };
-        self.nos.insert(k.clone(), n);
+        Arc::make_mut(&mut self.nos).insert(k.clone(), n);
         n
     }
     pub fn get(&self, k: &K) -> Option<ItemNo> {
@@ -157,11 +157,11 @@ impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
             reversed,
         } = self;
         let mut by = Arc::try_unwrap(base).unwrap_or_else(|b| (*b).clone());
-        by.extend(nos);
+        by.extend(Arc::try_unwrap(nos).unwrap_or_else(|n| (*n).clone()));
         Interner {
             keys,
             base: Arc::new(by),
-            nos: std::collections::HashMap::new(),
+            nos: Arc::default(),
             reversed,
         }
     }

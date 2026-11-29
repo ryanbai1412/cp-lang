@@ -30,31 +30,6 @@ pub fn row_name<S: AsRef<str>>(fields: &[S]) -> String {
     format!("({}..)", fs.concat())
 }
 
-/// Every row bound any module writes, by its field names.
-pub fn rows(mods: &[crate::modules::Module]) -> Vec<Vec<String>> {
-    let mut out = BTreeSet::new();
-    for t in all_of::<next::RecordType>(mods) {
-        let fs: Vec<_> = t.fields().collect();
-        if fs.iter().any(|f| f.is_rest() && f.ty().is_none()) {
-            out.insert(field_names(&fs));
-        }
-    }
-    out.into_iter().collect()
-}
-
-/// Each node of kind `N` anywhere in `mods`' items, bodies too.
-fn all_of<N: next::AstNode>(mods: &[crate::modules::Module]) -> Vec<N> {
-    (mods.iter().flat_map(|m| m.items.iter()))
-        .flat_map(|it| {
-            it.item
-                .syntax()
-                .descendants()
-                .filter_map(N::cast)
-                .collect::<Vec<_>>()
-        })
-        .collect()
-}
-
 /// A record type's written field names, in order; a rest and a `domain C` binder have none.
 fn field_names(fs: &[next::RecordTypeField]) -> Vec<String> {
     (fs.iter().filter(|f| !f.is_rest()))
@@ -131,77 +106,74 @@ pub fn variadics(mods: &[crate::modules::Module]) -> HashMap<String, Vec<String>
     out
 }
 
-/// Every record shape any module writes, as a type, a literal or the named arguments of a
-/// call to a fn in `variadics`.
-pub fn shapes(
+/// What one walk of `mods`' trees, bodies too, finds: each record shape written as a type, a
+/// literal or the named arguments of a variadic call past its own labels (R06.1.5); each row
+/// bound; each `without` form, in a type or a value. One walk, as a walk builds every node it
+/// passes.
+#[derive(Default)]
+pub struct Written {
+    pub shapes: BTreeSet<Vec<String>>,
+    pub rows: BTreeSet<Vec<String>>,
+    pub forms: BTreeSet<Form>,
+}
+
+pub fn written(
     mods: &[crate::modules::Module],
     variadics: &HashMap<String, Vec<String>>,
-) -> Vec<Vec<String>> {
-    let mut out = BTreeSet::new();
-    for t in all_of::<next::RecordType>(mods) {
-        let fs: Vec<_> = t.fields().collect();
-        if !fs.iter().any(|f| f.is_rest()) {
-            out.insert(field_names(&fs));
-        }
-    }
-    for e in all_of::<next::RecordExpr>(mods) {
-        if e.rest().is_none() {
-            out.insert(
+) -> Written {
+    let mut w = Written::default();
+    let items = mods.iter().flat_map(|m| m.items.iter());
+    for n in items.flat_map(|it| it.item.syntax().descendants()) {
+        if let Some(t) = next::RecordType::cast(n.clone()) {
+            let fs: Vec<_> = t.fields().collect();
+            if !fs.iter().any(|f| f.is_rest()) {
+                w.shapes.insert(field_names(&fs));
+            }
+            if fs.iter().any(|f| f.is_rest() && f.ty().is_none()) {
+                w.rows.insert(field_names(&fs));
+            }
+            if let Some(rest) = fs.iter().find(|f| f.is_rest() && f.ty().is_some()) {
+                w.forms
+                    .insert((field_names(&fs), token_texts(&rest.removed())));
+            }
+        } else if let Some(e) = next::RecordExpr::cast(n.clone()) {
+            let names = || {
                 e.fields()
                     .filter_map(|f| f.name())
                     .map(|n| n.text().to_string())
-                    .collect(),
-            );
+            };
+            match e.rest() {
+                None => {
+                    w.shapes.insert(names().collect());
+                }
+                Some(rest) if !e.is_update() => {
+                    w.forms
+                        .insert((names().collect(), token_texts(&rest.removed())));
+                }
+                Some(_) => {}
+            }
+        } else if let Some(c) = next::CallExpr::cast(n) {
+            let Some(next::Expr::Name(n)) = c.callee() else {
+                continue;
+            };
+            let Some(fixed) = n.ident().and_then(|n| variadics.get(n.text())) else {
+                continue;
+            };
+            let named: Vec<String> = (c.args().iter().flat_map(|a| a.args().collect::<Vec<_>>()))
+                .filter_map(|a| a.label())
+                .map(|l| l.text().to_string())
+                .filter(|l| !fixed.contains(l))
+                .collect();
+            if !named.is_empty() {
+                w.shapes.insert(named);
+            }
         }
     }
-    // The named arguments of a call to a variadic fn past its own labels are the record its
-    // `..xs` is (R06.1.5).
-    for c in all_of::<next::CallExpr>(mods) {
-        let Some(next::Expr::Name(n)) = c.callee() else {
-            continue;
-        };
-        let Some(fixed) = n.ident().and_then(|n| variadics.get(n.text())) else {
-            continue;
-        };
-        let named: Vec<String> = (c.args().iter().flat_map(|a| a.args().collect::<Vec<_>>()))
-            .filter_map(|a| a.label())
-            .map(|l| l.text().to_string())
-            .filter(|l| !fixed.contains(l))
-            .collect();
-        if !named.is_empty() {
-            out.insert(named);
-        }
-    }
-    out.into_iter().collect()
+    w
 }
 
 /// A `without` form, `(to: _, e: _, ..R without (u, v))`: the fields it adds, then those it drops.
 pub type Form = (Vec<String>, Vec<String>);
-
-/// Every `without` form any module writes, in a type or a value.
-pub fn forms(mods: &[crate::modules::Module]) -> Vec<Form> {
-    let mut out = BTreeSet::new();
-    for t in all_of::<next::RecordType>(mods) {
-        let fs: Vec<_> = t.fields().collect();
-        if let Some(rest) = fs.iter().find(|f| f.is_rest() && f.ty().is_some()) {
-            out.insert((field_names(&fs), token_texts(&rest.removed())));
-        }
-    }
-    for e in all_of::<next::RecordExpr>(mods)
-        .into_iter()
-        .filter(|e| !e.is_update())
-    {
-        if let Some(rest) = e.rest() {
-            let added = e
-                .fields()
-                .filter_map(|f| f.name())
-                .map(|n| n.text().to_string())
-                .collect();
-            out.insert((added, token_texts(&rest.removed())));
-        }
-    }
-    out.into_iter().collect()
-}
 
 /// The trait a form is, `(to:, e:, ..without u, v)`: met by each record with the fields it drops
 /// and none it adds (R08.4.1).
