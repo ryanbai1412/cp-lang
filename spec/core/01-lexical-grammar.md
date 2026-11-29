@@ -390,9 +390,12 @@ match dir: L => -1, R => 1, U => 0, D => 0  // one-line match
   `lo..hi`, or the end of `lo`'s domain, and its `len` traps only when it
   passes `Int.MAX`; `..hi` starts at 0 or the domain's first value, so `1.0..`
   or `..'z'` is E0302. An end type with a `Discrete` impl builds every
-  closed form, `..=` and `by` as `T.range(lo, hi, through, by)`; one with
+  closed form, `..=` and `by` as `T.span(lo, hi, through, by)`; one with
   only an `Endpoint` impl (`F64`) builds its range from the two ends, so
-  `..=` or `by` on it is E0302. A range of `I128` or of `U64` values has
+  `..=` or `by` on it is E0302. Both traits are found by their roles
+  (`discrete`, `endpoint`), never by name. A range of positions the
+  compiler makes from ordinals, as a domain named as a value or a piece
+  between cuts, is `D.piece(lo, hi)`. A range of `I128` or of `U64` values has
   both ends written and is a `WideRange`, which holds its last value, so
   `U64(0)..=U64(-1)` reaches `U64`'s greatest value and its `len` traps
   only when it passes `Int.MAX` (decision 745). (R01.8.4)

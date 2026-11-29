@@ -11,10 +11,16 @@ pub(super) fn fresh_results(d: &mut Decls) {
             d.fns[f].ret = ret;
         }
     }
-    let range = (d.sugar.range_literal).and_then(|r| match &d.fns[r].ret {
-        Ty::Struct(r, ..) => Some(*r),
-        _ => None,
-    });
+    // The struct `Domain.piece` makes, the positions a range of ordinals holds.
+    let piece = cpl_next_syntax::grammar::RoleMember::DomainPiece
+        .spelling()
+        .1;
+    let range = (d.roles.domain.zip(d.syms.get(piece)))
+        .and_then(|(tr, s)| d.traits[tr].methods.get(&s).copied())
+        .and_then(|f| match &d.fns[f].ret {
+            Ty::Struct(r, ..) => Some(*r),
+            _ => None,
+        });
     let Some(range) = range else {
         return;
     };

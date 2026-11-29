@@ -9,6 +9,7 @@ use std.raw.{check_key, check_range}
 use std.ops.{By, Contains}
 use std.show.{Fmt}
 use std.range.{RealRange}
+use std.math.{wrapping_add}
 
 /// `lo..hi by step` as a value: `n` values from `lo`, `step` apart. It walks both ways, and its
 /// `len`, `first` and `last` are O(1) (R01.8.4). `D` is the kind of its ends; `lo` and `by`
@@ -46,7 +47,10 @@ pub struct Range<D: Domain>:
             var k = lo
             while k != hi:
                 yield D.nth(k)
-                k += by
+                // `hi` is `lo` plus a whole number of steps and `k` is short of it, so
+                // `k + by` reaches at most `hi` and never wraps: every constructor here keeps
+                // that, and the fields are this module's.
+                k = k.wrapping_add(by)
             yield D.nth(hi)
 
     /// Without its first `k` values: a range again (R07.4.11).
@@ -68,12 +72,10 @@ pub struct Range<D: Domain>:
         else:
             if I128(k) < count_of(self): Range(lo, lo + (k - 1) * by, by) else: Range(lo, hi, by)
 
-/// `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
-@role(range_literal)
-pub fn range_of<D: Domain>(lo: Int, hi: Int, step: Int) -> Range<D>:
-    assert step > 0, "a range's step is positive"
-    if hi <= lo: Range(lo, lo, 0)
-    else: Range(lo, Int(I128(hi - 1) - (I128(hi - 1) - I128(lo)) % I128(step)), step)
+/// The positions of `D` with ordinals `lo..hi`, which `D.piece(lo, hi)` is; empty when `lo` is
+/// past `hi` (R04.4.29).
+pub fn positions_of<D: Domain>(lo: Int, hi: Int) -> Range<D> =
+    if hi <= lo: Range(lo, lo, 0) else: Range(lo, hi - 1, 1)
 
 /// The type of a range's ends picks what `lo..hi` is (decision 456): `Range<D>` over a domain's
 /// positions, `RealRange` over reals.
@@ -98,23 +100,21 @@ pub trait Endpoint:
     /// The struct `lo..hi` builds from two ends of this type.
     type Range
 
-impl<D: Domain> Endpoint for D:
-    type Range = Range<D>
-
 impl Endpoint for F64:
     type Range = RealRange
 
-/// An end type with positions: every `lo..hi`, `lo..=hi` and `by` form of it is `T.range(..)`
+/// An end type with positions: every `lo..hi`, `lo..=hi` and `by` form of it is `T.span(..)`
 /// (R01.8.4). `F64` has none, so its ranges are `Endpoint`'s two ends.
+@role(discrete)
 pub trait Discrete:
-    /// The range `T.range` builds.
+    /// The range `T.span` builds.
     type Range: Ends<Self>
     /// `lo..hi by by`, or `lo..=hi by by` when `through`; empty when `lo` is past `hi`.
-    fn range(lo: Self, hi: Self, through: Bool, by: Int) -> Self.Range
+    fn span(lo: Self, hi: Self, through: Bool, by: Int) -> Self.Range
 
 impl<D: Domain> Discrete for D:
     type Range = Range<D>
-    fn range(lo: D, hi: D, through: Bool, by: Int) -> Range<D>:
+    fn span(lo: D, hi: D, through: Bool, by: Int) -> Range<D>:
         assert by > 0, "a range's step is positive"
         let (a, b) = (lo.ord, hi.ord)
         if b < a or b == a and not through: Range(a, a, 0)
@@ -259,11 +259,11 @@ fn wide_range<T: Wide>(lo: T, hi: T, through: Bool, by: Int) -> WideRange<T>:
 
 impl Discrete for U64:
     type Range = WideRange<U64>
-    fn range(lo: U64, hi: U64, through: Bool, by: Int) -> WideRange<U64> = wide_range(lo, hi, through, by)
+    fn span(lo: U64, hi: U64, through: Bool, by: Int) -> WideRange<U64> = wide_range(lo, hi, through, by)
 
 impl Discrete for I128:
     type Range = WideRange<I128>
-    fn range(lo: I128, hi: I128, through: Bool, by: Int) -> WideRange<I128> = wide_range(lo, hi, through, by)
+    fn span(lo: I128, hi: I128, through: Bool, by: Int) -> WideRange<I128> = wide_range(lo, hi, through, by)
 
 impl<T: Wide> Ends<T> for WideRange<T>:
     @get fn first(self) -> ?T = self.first

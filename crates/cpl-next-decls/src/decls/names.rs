@@ -178,6 +178,7 @@ pub(super) fn name_trait(
             Some(Role::Counted) => &mut d.roles.counted,
             Some(Role::RangeBounds) => &mut d.roles.bounds,
             Some(Role::Endpoint) => &mut d.roles.endpoint,
+            Some(Role::Discrete) => &mut d.roles.discrete,
             Some(Role::DeriveFields) => &mut d.roles.derive_fields,
             Some(Role::MemoTable) => &mut d.roles.memo_table,
             Some(Role::Random) => &mut d.roles.random,

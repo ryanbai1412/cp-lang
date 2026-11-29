@@ -1,7 +1,7 @@
 // expect: ok, output "ok"
 // input: "1 300\n"
 // model: Range
-// model: range_of
+// model: positions_of
 // model: slice
 // model: slice_ends
 // model: sub_range

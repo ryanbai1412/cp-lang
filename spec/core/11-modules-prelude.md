@@ -139,13 +139,14 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `trace` | `traced`, `traced_bool` and `traced_option` | what a trace event (contract 8) shows of a value: the text the fn whose parameter takes the value writes, kept in the event instead of the output (Rtrace.7) |
 | `todo` | `todo` | the expression `todo`, of any type, that traps when run (R01.6.7) |
 | `recipe` | `Gen<T>` | the value of a `-> yields T` call made outside a `for` head, which a `for` over it runs (R07.6.2) |
-| `positions` | `Domain` | the trait every domain's positions implement, and nothing else does |
+| `positions` | `Domain`, with `piece` | the trait every domain's positions implement, and nothing else does; its `D.piece(lo, hi)` is the positions with ordinals `lo..hi`, which a domain named as a value, an open end and a piece between cuts are (R04.4.8) |
 | `order` | `Ordered` | stepping and order, which every core domain also implements (R04.2.31) |
 | `convert` | `Into<T>` | `T(x)` for a core type `T`: `x`'s impl of the trait at `T` (R04.2.28) |
 | `from_int` | `FromInt` | an `Int` where a struct with an impl of the trait is expected, and an `Int` operand of `+`, `-` or `*` beside one: the impl's `from_int` of it (R04.4.28) |
 | `counted` | `Sized` | the trait whose one fn counts the positions of `domain V = xs` (R04.2.29) |
 | `range_bounds` | `RangeEnds<D>` | the trait whose first and second fns give the cuts `[r]T` covers (R04b.1.5) |
-| `endpoint` | `Endpoint` | the trait on a range's end type whose associated type `Range` is the struct `lo..hi` is: `Range<D>` for a domain `D`, `RealRange` for `F64` (decision 456) |
+| `endpoint` | `Endpoint` | the trait on a range's end type with no positions whose associated type `Range` is the struct `lo..hi` is: `RealRange` for `F64` (decision 456) |
+| `discrete` | `Discrete`, with `span` | the trait on a range's end type with positions: its `T.span(lo, hi, through, by)` is every closed `lo..hi`, `lo..=hi` and `by` of values of `T`, `Range<D>` for `Int` or a domain `D` and `WideRange<T>` for `U64` and `I128` (decision 745) |
 | `tuple` | `Tuple1<A>`, `Tuple2<A, B>` and the rest | the struct an n-tuple of its field count is, one filler per field count |
 | `list` | `List<T>` | the struct `[a, b]` is, whatever a module names `List` |
 | `str` | `Str` | the struct `"s"` is |
@@ -153,7 +154,6 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `map` | `Map<K, V>` | the struct `[k: v]` is |
 | `cuts` | `Cut<D>` | the struct of a domain's cuts, `D.cuts` |
 | `str_literal` | `str_of` | the fn that builds a string literal from its characters |
-| `range_literal` | `range_of` | the fn that builds `lo..hi by k` |
 | `interpolation` | `put_piece` | the fn each piece of an interpolated string calls, with its width, zero fill and digits (R10.3.2) |
 | `derive_fields` | `Show` | the trait every struct without its own impl gets through its fields, packed as `pack` pairs (R08.1.6) |
 | `fields` | `fields` | `for f in fields(x)` and `P(e for f in fields(..))`: a walk of a value's fields, unrolled into ordinary code (R08.2.12) |

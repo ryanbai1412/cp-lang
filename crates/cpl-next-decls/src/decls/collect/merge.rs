@@ -204,7 +204,6 @@ impl Decls {
             map: f(&|s| s.map),
             array: f(&|s| s.array),
             str_literal: h(&|s| s.str_literal),
-            range_literal: h(&|s| s.range_literal),
             table_on: h(&|s| s.table_on),
         }
     }
@@ -241,6 +240,7 @@ impl Decls {
             counted: t(&|r| r.counted),
             bounds: t(&|r| r.bounds),
             endpoint: t(&|r| r.endpoint),
+            discrete: t(&|r| r.discrete),
             interpolate: f(&|r| r.interpolate),
             pack: s(&|r| r.pack),
             interactor: s(&|r| r.interactor),

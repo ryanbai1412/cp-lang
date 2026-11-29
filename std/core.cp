@@ -32,7 +32,7 @@ pub use std.optional.{Optional, Some}
 use std.tuple.{Tuple1, Tuple2, Tuple3, Tuple4}
 /// Tuples every module names unimported (R02.5).
 pub use std.tuple.{Tuple1, Tuple2, Tuple3, Tuple4}
-use std.ranges.{Range, WideRange, range_of}
+use std.ranges.{Range, WideRange}
 /// `lo..hi` and the `[]` of a run of keys (R01.8.4, R07.4.6).
 pub use std.ranges.{Range, WideRange, slice, slice_ends, sub_range, sub_range_ends}
 use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key, check_range}

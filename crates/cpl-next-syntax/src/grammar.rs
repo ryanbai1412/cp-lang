@@ -273,16 +273,25 @@ decorators! {
 pub enum RoleMember {
     MemoGet,
     MemoSet,
+    DomainPiece,
+    DiscreteSpan,
 }
 
 impl RoleMember {
-    pub const ALL: [RoleMember; 2] = [RoleMember::MemoGet, RoleMember::MemoSet];
+    pub const ALL: [RoleMember; 4] = [
+        RoleMember::MemoGet,
+        RoleMember::MemoSet,
+        RoleMember::DomainPiece,
+        RoleMember::DiscreteSpan,
+    ];
 
     /// The `@role(name)` whose trait declares it, and its name there.
     pub fn spelling(self) -> (&'static str, &'static str) {
         match self {
             RoleMember::MemoGet => ("memo_table", "get"),
             RoleMember::MemoSet => ("memo_table", "set"),
+            RoleMember::DomainPiece => ("positions", "piece"),
+            RoleMember::DiscreteSpan => ("discrete", "span"),
         }
     }
 }

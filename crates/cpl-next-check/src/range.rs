@@ -6,6 +6,7 @@ use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_syntax::grammar::RoleMember;
 
 impl Cx<'_> {
     /// A fn of a domain named as a type (`D.nth(k)`), or of an array type written `[e]`, as
@@ -283,7 +284,7 @@ impl Cx<'_> {
                         ty: Ty::Int,
                         span,
                     };
-                    self.range_of(vec![var(lo), hi, int(1)], Ty::Int, span)
+                    self.positions([var(lo), hi, int(1)], Ty::Int, span)
                 }
                 // And one ending at a domain's count: `[0..V.count - 1] i => ..` walks its written ends.
                 Ty::RangeTo(..) => match written_range {
@@ -296,7 +297,7 @@ impl Cx<'_> {
                 },
                 // So do a constant range's: `[0..3] i => ..`.
                 Ty::Range(lo, hi) => {
-                    self.range_of(vec![int(*lo), int(*hi + 1), int(1)], Ty::Int, span)
+                    self.positions([int(*lo), int(*hi + 1), int(1)], Ty::Int, span)
                 }
                 // A domain, a type that implements `Domain` (`[V.cuts] c => ..`), or a parameter
                 // bound by it, walks its positions.
@@ -553,9 +554,8 @@ impl Cx<'_> {
                         if step.is_none() && self.shallow(&first.ty) == Ty::Int =>
                     {
                         let first = self.coerce(first, &d);
-                        let (args, d) =
-                            self.domain_range(first, hi, inclusive, want, Ends::Dom, span);
-                        return self.range_built(args, d, diagnosed, span);
+                        let r = self.domain_range(first, hi, inclusive, want, Ends::Dom, span);
+                        return self.range_checked(r, diagnosed, span);
                     }
                     _ => first,
                 };
@@ -579,26 +579,159 @@ impl Cx<'_> {
         span: Span,
     ) -> TExpr {
         let diagnosed = self.errors.len();
-        let (args, d) = match self.ord_ends(&first.ty, step) {
-            Some(ord) => self.domain_range(first, hi, inclusive, want, ord, span),
-            None => match self.endpoint_struct(&first.ty) {
-                Some(Ty::Struct(d, targs, sets)) => {
-                    let ends = (first, hi);
-                    return self.endpoint_range(ends, inclusive, step, (d, targs, sets), span);
-                }
-                _ => (self.int_ends(first, hi, inclusive, step, span), Ty::Int),
+        let t = self.shallow(&first.ty);
+        if let Some(ord) = self.ord_ends(&t, step) {
+            let r = self.domain_range(first, hi, inclusive, want, ord, span);
+            return self.range_checked(r, diagnosed, span);
+        }
+        if matches!(t, Ty::Int | Ty::Range(..) | Ty::Error | Ty::Var(_)) || !self.discrete(&t) {
+            if let Some(Ty::Struct(d, targs, sets)) = self.endpoint_struct(&t) {
+                let ends = (first, hi);
+                return self.endpoint_range(ends, inclusive, step, (d, targs, sets), span);
+            }
+            let lo = self.int_end(first);
+            let hi = self.expr(hi, Some(&Ty::Int));
+            let hi = self.int_end(hi);
+            let by = self.range_step(step, span);
+            if self.errors.len() > diagnosed {
+                return Self::error_node(span);
+            }
+            return self.discrete_range(Ty::Int, (lo, hi), inclusive, by, span);
+        }
+        let hi = self.expr(hi, Some(&t));
+        let hi = self.coerce(hi, &t);
+        let by = self.range_step(step, span);
+        let r = self.discrete_range(t, (first, hi), inclusive, by, span);
+        self.range_checked(r, diagnosed, span)
+    }
+    /// `r`, unless checking its ends found errors.
+    fn range_checked(&mut self, r: TExpr, diagnosed: usize, span: Span) -> TExpr {
+        match self.errors.len() > diagnosed {
+            true => Self::error_node(span),
+            false => r,
+        }
+    }
+    /// A range's `by`, 1 when left out.
+    fn range_step(&mut self, step: Option<&next::Expr>, span: Span) -> TExpr {
+        match step {
+            Some(k) => {
+                let k = self.expr(k, Some(&Ty::Int));
+                self.int_end(k)
+            }
+            None => TExpr {
+                kind: TK::Int(1),
+                ty: Ty::Int,
+                span,
             },
+        }
+    }
+    /// Whether `t` has an impl of the `@role(discrete)` trait, as `Int`, a domain, `U64` and
+    /// `I128` do, or is a parameter bound by it.
+    fn discrete(&self, t: &Ty) -> bool {
+        let Some(tr) = self.rows.role_trait(Role::Discrete) else {
+            return false;
         };
-        self.range_built(args, d, diagnosed, span)
+        match self.shallow(t) {
+            Ty::Param(p) => self.bound_traits(p).iter().any(|b| b.tr == tr),
+            Ty::Error | Ty::Var(_) => false,
+            t => self.impls().has_impl(&t, tr),
+        }
+    }
+    /// `T.span(lo, hi, through, by)` of `t`'s `@role(discrete)` impl: every closed range of
+    /// ends with positions is this call (R01.8.4).
+    fn discrete_range(
+        &mut self,
+        t: Ty,
+        (lo, hi): (TExpr, TExpr),
+        through: bool,
+        by: TExpr,
+        span: Span,
+    ) -> TExpr {
+        let tr = self.rows.role_trait(Role::Discrete);
+        let (Some(tr), Some((sym, m))) = (tr, self.rows.role_member(RoleMember::DiscreteSpan))
+        else {
+            let msg = "std fills no `@role(discrete)` trait, so no range can be built";
+            self.err(span, Msg::internal(msg.to_string()));
+            return Self::error_node(span);
+        };
+        let r = decls::TraitRef {
+            tr,
+            args: self.impl_args(&t, tr),
+        };
+        let flag = TExpr {
+            kind: TK::Bool(through),
+            ty: Ty::Bool,
+            span,
+        };
+        let args = [lo, hi, flag, by].map(|e| CallArg::held(None, e, span));
+        self.role_static(t, r, (sym, m), &args, span)
+    }
+    /// `D.piece(lo, hi)` of core's `Domain`: the positions of `d` with ordinals `lo..hi`, which
+    /// a domain named as a value, an open end and a piece between cuts are (R04.4.8).
+    fn piece(&mut self, d: Ty, (lo, hi): (TExpr, TExpr), span: Span) -> TExpr {
+        let tr = self.rows.role_trait(Role::Positions);
+        let (Some(tr), Some((sym, m))) = (tr, self.rows.role_member(RoleMember::DomainPiece))
+        else {
+            let msg = "std's `@role(positions)` trait has no `piece`";
+            self.err(span, Msg::internal(msg.to_string()));
+            return Self::error_node(span);
+        };
+        let r = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        let args = [lo, hi].map(|e| CallArg::held(None, e, span));
+        self.role_static(d, r, (sym, m), &args, span)
+    }
+    /// The arguments, associated types included, of `t`'s impl of `tr`, or of its bound.
+    fn impl_args(&self, t: &Ty, tr: TraitId) -> Vec<Ty> {
+        let t = self.shallow(t);
+        if let Ty::Param(p) = t {
+            let bound = self.bound_traits(p).into_iter().find(|b| b.tr == tr);
+            return bound.map(|b| b.args).unwrap_or_default();
+        }
+        let impls = self.impls();
+        let any = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        let Some((k, targs)) = impls.best(&t, &any).into_iter().next() else {
+            return Vec::new();
+        };
+        let sub = Subst {
+            tys: &targs,
+            sets: &[],
+        };
+        (impls.imp(k).trait_.args.iter())
+            .map(|a| sub.ty(a))
+            .collect()
+    }
+    /// The call of role trait `r`'s static fn `m`, its impl chosen by `t`.
+    fn role_static(
+        &mut self,
+        t: Ty,
+        r: decls::TraitRef,
+        (sym, m): (Sym, FnId),
+        args: &[CallArg],
+        span: Span,
+    ) -> TExpr {
+        self.b
+            .obligations
+            .push((t.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
+        let text = self.items.text(sym).to_string();
+        let name = Called {
+            text: &text,
+            sym: Some(sym),
+            span,
+        };
+        self.static_call(t, r, m, name, Some(args), span)
     }
     /// The struct `lo..hi` builds from ends of type `t`: the associated type of `t`'s
-    /// `@role(endpoint)` impl (decision 456). `None` for `Int` ends and a domain's positions,
-    /// which take `range_literal`.
+    /// `@role(endpoint)` impl (decision 456), for an end type with no positions.
     fn endpoint_struct(&self, t: &Ty) -> Option<Ty> {
         let tr = self.rows.role_trait(Role::Endpoint)?;
         let t = self.shallow(t);
-        let int_like = matches!(t, Ty::Int | Ty::Range(..) | Ty::Dom(_));
-        if int_like || matches!(t, Ty::Error | Ty::Var(_) | Ty::Param(_)) {
+        if matches!(t, Ty::Error | Ty::Var(_) | Ty::Param(_)) {
             return None;
         }
         let impls = self.impls();
@@ -639,11 +772,11 @@ impl Cx<'_> {
         self.construct(d, targs, sets, &args, span, None)
     }
     /// The range of positions `args` of `d`, unless checking its ends found errors.
-    fn range_built(&mut self, args: Vec<TExpr>, d: Ty, diagnosed: usize, span: Span) -> TExpr {
+    fn range_built(&mut self, args: [TExpr; 3], d: Ty, diagnosed: usize, span: Span) -> TExpr {
         if self.errors.len() > diagnosed {
             return Self::error_node(span);
         }
-        self.range_of(args, d, span)
+        self.positions(args, d, span)
     }
     /// `lo..` or `..hi`: the open end runs to `Int.MAX` or the end of the given end's domain, or
     /// starts at 0 or the domain's first value (R01.8.4, R04.4.8, R04.4.10).
@@ -655,7 +788,7 @@ impl Cx<'_> {
         step: Option<&next::Expr>,
         want: Option<&Ty>,
         span: Span,
-    ) -> Result<(Vec<TExpr>, Ty), Box<TExpr>> {
+    ) -> Result<([TExpr; 3], Ty), Box<TExpr>> {
         let diagnosed = self.errors.len();
         let from = lo.is_some();
         let Some(given) = lo.or(hi) else {
@@ -676,7 +809,7 @@ impl Cx<'_> {
                     span,
                 };
                 let hi = self.cut_ordinal(d.clone(), v);
-                return Ok((vec![int(TK::Int(0)), hi, int(TK::Int(1))], d.clone()));
+                return Ok(([int(TK::Int(0)), hi, int(TK::Int(1))], d.clone()));
             }
         }
         let v = match whole {
@@ -723,7 +856,7 @@ impl Cx<'_> {
                 (true, None) => (at, self.domain_len(t.clone(), span)),
                 (false, _) => (int(TK::Int(0)), if inclusive { past(at) } else { at }),
             };
-            return Ok((vec![l, h, int(TK::Int(1))], t));
+            return Ok(([l, h, int(TK::Int(1))], t));
         }
         if !matches!(t, Ty::Int | Ty::Range(..)) {
             let shown = self.show(&t);
@@ -734,18 +867,13 @@ impl Cx<'_> {
             return Err(Box::new(Self::error_node(span)));
         }
         let v = self.coerce(v, &Ty::Int);
-        let (l, h) = match from {
-            true => (v, int(TK::Int(i64::MAX))),
-            false => (int(TK::Int(0)), if inclusive { past(v) } else { v }),
+        let (l, h, through) = match from {
+            true => (v, int(TK::Int(i64::MAX)), false),
+            false => (int(TK::Int(0)), v, inclusive),
         };
-        let step = match step {
-            Some(k) => {
-                let k = self.expr(k, Some(&Ty::Int));
-                self.coerce(k, &Ty::Int)
-            }
-            None => int(TK::Int(1)),
-        };
-        Ok((vec![l, h, step], Ty::Int))
+        let by = self.range_step(step, span);
+        let r = self.discrete_range(Ty::Int, (l, h), through, by, span);
+        Err(Box::new(self.range_checked(r, diagnosed, span)))
     }
     /// How a range's ends give their positions, when they are values of a domain: a declared
     /// domain's value is its ordinal, and any other type's comes from its `Domain` impl or bound.
@@ -776,52 +904,17 @@ impl Cx<'_> {
             },
         }
     }
-    /// The `lo, hi, step` integers of an `Int` range.
-    fn int_ends(
-        &mut self,
-        first: TExpr,
-        hi: &next::Expr,
-        inclusive: bool,
-        step: Option<&next::Expr>,
-        span: Span,
-    ) -> Vec<TExpr> {
-        let lo = self.int_end(first);
-        let hi = self.expr(hi, Some(&Ty::Int));
-        let mut hi = self.int_end(hi);
-        if inclusive {
-            let one = TExpr {
-                kind: TK::Int(1),
-                ty: Ty::Int,
-                span,
-            };
-            hi = TExpr {
-                kind: TK::Bin(BinOp::Add, Box::new(hi), Box::new(one)),
-                ty: Ty::Int,
-                span,
-            };
-        }
-        let step = match step {
-            Some(k) => {
-                let k = self.expr(k, Some(&Ty::Int));
-                self.int_end(k)
-            }
-            None => TExpr {
-                kind: TK::Int(1),
-                ty: Ty::Int,
-                span,
-            },
-        };
-        vec![lo, hi, step]
-    }
     /// An `Int` range's end, step or bound.
     fn int_end(&mut self, v: TExpr) -> TExpr {
         if !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..) | Ty::Error) {
             let t = self.show(&v.ty);
             match self.rows.role_trait(Role::Endpoint) {
-                // Ends whose type has no `@role(endpoint)` impl make no range.
+                // Ends whose type has neither impl make no range.
                 Some(_) => {
                     let code = cpl_diag::codes::TYPE_MISMATCH;
-                    let msg = format!("a range's ends cannot be `{t}`: it has no `Endpoint` impl");
+                    let msg = format!(
+                        "a range's ends cannot be `{t}`: it has no `Discrete` or `Endpoint` impl"
+                    );
                     self.err(v.span, Msg::verdict(code, msg));
                 }
                 None => self.err(v.span, Unbuilt::RangeOfEnds { ty: t }),
@@ -830,19 +923,13 @@ impl Cx<'_> {
         }
         self.coerce(v, &Ty::Int)
     }
-    /// Std's `@role(range_literal)` fn `(lo, hi, step)` over positions of `d`.
-    fn range_of(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
-        let r = self.marked_call(
-            self.rows.role_fn(Role::RangeLiteral),
-            "range_literal",
-            args,
-            span,
-        );
-        let want = match self.shallow(&r.ty) {
-            Ty::Struct(id, _, sets) => Ty::Struct(id, vec![d], sets),
-            t => t,
-        };
-        self.coerce(r, &want)
+    /// The positions `lo..hi by step` of `d`: `Int.span` for `Int`, else `d`'s piece, whose
+    /// step is 1.
+    fn positions(&mut self, [lo, hi, by]: [TExpr; 3], d: Ty, span: Span) -> TExpr {
+        match self.shallow(&d) {
+            Ty::Int => self.discrete_range(Ty::Int, (lo, hi), false, by, span),
+            d => self.piece(d, (lo, hi), span),
+        }
     }
     /// `D.at(x)`: `Some(D(x))` when `x` is a position of `D`, else `None`.
     pub(super) fn domain_at(&mut self, d: Ty, x: TExpr, span: Span) -> TExpr {
@@ -896,7 +983,7 @@ impl Cx<'_> {
             ty: Ty::Int,
             span,
         };
-        self.range_of(vec![int(0), int(i64::MAX), int(1)], Ty::Int, span)
+        self.positions([int(0), int(i64::MAX), int(1)], Ty::Int, span)
     }
     /// `j..i` with ends of a type that implements `Domain`, as cuts: the range of them, or, for
     /// a half-open range of cuts where a `Range<D>` is wanted, the piece of `D`'s positions
@@ -909,7 +996,7 @@ impl Cx<'_> {
         want: Option<&Ty>,
         ord: Ends,
         span: Span,
-    ) -> (Vec<TExpr>, Ty) {
+    ) -> TExpr {
         let t = self.shallow(&lo.ty);
         let hi = self.expr(hi, Some(&t));
         // An exclusive literal end is a cut, so it may be the domain's end (R04.4.25).
@@ -929,20 +1016,22 @@ impl Cx<'_> {
         if piece.is_some() && inclusive {
             self.closed_cuts(&t, span);
         }
-        let lo = self.end_position(lo, &ord);
-        let mut hi = match cut {
-            true => hi,
-            false => self.end_position(hi, &ord),
-        };
-        let int = |kind| TExpr {
-            kind,
+        let one = TExpr {
+            kind: TK::Int(1),
             ty: Ty::Int,
             span,
         };
-        if inclusive {
-            hi = int(TK::Bin(BinOp::Add, Box::new(hi), Box::new(int(TK::Int(1)))));
+        // Ends that are values of `t` are `t.range`'s; a cut end or a piece between cuts is
+        // positions by their ordinals.
+        if !cut && piece.is_none() {
+            return self.discrete_range(t, (lo, hi), inclusive, one, span);
         }
-        (vec![lo, hi, int(TK::Int(1))], piece.unwrap_or(t))
+        let lo = self.end_position(lo, &ord);
+        let hi = match cut {
+            true => hi,
+            false => self.end_position(hi, &ord),
+        };
+        self.piece(piece.unwrap_or(t), (lo, hi), span)
     }
     /// `D`, when `t` is the `@role(cuts)` struct of `D`.
     pub(super) fn cut_domain(&self, t: &Ty) -> Option<Ty> {
@@ -994,7 +1083,7 @@ impl Cx<'_> {
         };
         let lo = lo.unwrap_or(int(TK::Int(0)));
         let hi = hi.unwrap_or_else(|| self.domain_len(d.clone(), span));
-        self.range_of(vec![lo, hi, int(TK::Int(1))], d, span)
+        self.positions([lo, hi, int(TK::Int(1))], d, span)
     }
     /// The fn of core's `Domain` whose body is the intrinsic `op`.
     fn domain_method(&self, op: DomainOp) -> Option<DomainFn> {

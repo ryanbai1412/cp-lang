@@ -428,7 +428,7 @@ pub enum Owner {
 
 /// The declarations std marks as what a literal or a type's syntax is: `[a, b]` is a `@role(list)`,
 /// `"s"` is a `@role(str)` made by the `@role(str_literal)` fn, `?T` is the `@optional` struct, `[D]T` the
-/// `@role(array)` one, and `lo..hi` the `@role(range_literal)` fn's result.
+/// `@role(array)` one.
 #[derive(Default, Clone, Copy, PartialEq)]
 pub struct Sugar {
     pub list: Option<StructId>,
@@ -436,7 +436,6 @@ pub struct Sugar {
     pub map: Option<StructId>,
     pub array: Option<StructId>,
     pub str_literal: Option<FnId>,
-    pub range_literal: Option<FnId>,
     /// `@role(table_on)`: the fn `(cells, r)` building `[r] k => e`'s array (R04b.1.5).
     pub table_on: Option<FnId>,
 }
@@ -478,6 +477,9 @@ pub struct Roles {
     /// The `@role(endpoint)` trait: its associated type is the struct `lo..hi` builds from two
     /// ends of the implementing type, `Range<D>` for a domain and `RealRange` for `F64`.
     pub endpoint: Option<TraitId>,
+    /// The `@role(discrete)` trait: an end type with an impl of it builds every `lo..hi`,
+    /// `lo..=hi` and `by` form as its `range(lo, hi, through, by)` (R01.8.4).
+    pub discrete: Option<TraitId>,
     /// Core's `@role(interpolation)` fn: `put(mut out, x)` appends each piece of an interpolated string.
     pub interpolate: Option<FnId>,
     /// The `@role(pack)` struct: the head-and-tail pair a `@role(derive_fields)` trait's derived
@@ -1737,7 +1739,6 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::Print) => &mut d.roles.print,
             Some(Role::Write) => &mut d.roles.write,
             Some(Role::StrLiteral) => &mut d.sugar.str_literal,
-            Some(Role::RangeLiteral) => &mut d.sugar.range_literal,
             Some(Role::TableOn) => &mut d.sugar.table_on,
             Some(Role::Interpolation) => &mut d.roles.interpolate,
             Some(Role::VariantCheck) => &mut d.roles.variant_check,

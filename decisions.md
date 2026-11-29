@@ -10427,10 +10427,10 @@ and C's seven Rev cases once the Rev commit lands.
   Ruled by H (ownership); lands in own::after per instance. Until then
   `std.geometry`'s `planar_walk_sorted` clones its face key.
 
-## 745. Discrete ranges are `Discrete.range`; `U64` and `I128` ranges are `WideRange` (stdlib, 2026-11-29)
+## 745. Discrete ranges are `Discrete.span`; `U64` and `I128` ranges are `WideRange` (stdlib, 2026-11-29)
 
 - **Call.** A range's end type with a `Discrete` impl builds every `lo..hi`, `lo..=hi` and `by`
-  form as `T.range(lo, hi, through, by)`, whose `type Range: Ends<T>` is what the literal is:
+  form as `T.span(lo, hi, through, by)`, whose `type Range: Ends<T>` is what the literal is:
   `Range<D>` for a domain or `Int`, `WideRange<U64>` and `WideRange<I128>` for the wide ends.
   An end type with only an `Endpoint` impl (`F64`) builds its struct from the two ends, and
   `..=` or `by` on it is E0302. `WideRange` holds its last value, not one past it, so
@@ -10445,4 +10445,10 @@ and C's seven Rev cases once the Rev commit lands.
 - **To reverse.** Drop `Discrete`, `Ends`, `Wide` and `WideRange` from std.ranges, return
   `aliens` to `?Range<L>`, and `U64`/`I128` ranges are E0302 again.
 - **Lands in two halves.** This std half first; the checker's (lane J) makes literals call
-  `T.range`, then drops `range_of`, its `range_literal` role and `impl<D: Domain> Endpoint for D`.
+  `T.span`, then drops `range_of`, its `range_literal` role and `impl<D: Domain> Endpoint for D`.
+- **Checker half.** `Discrete` is `@role(discrete)`, found through `T`'s impl. A range the
+  checker makes from ordinals (a domain named as a value, `List.keys`, an open domain end, a
+  piece between cuts, `V(0)..3` ending at a cut that is no value of `V`) is `D.piece(lo, hi)`,
+  `Domain`'s fn of `@role(positions)`; `Domain.all`, `after` and `before` are pieces too. The
+  `range_literal` role goes with `range_of`, so the role count stays 37: `range_literal` →
+  `Domain.piece`, plus `discrete`. (R01.8.4, R04.4.8)

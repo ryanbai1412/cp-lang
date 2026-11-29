@@ -4,7 +4,6 @@
 //! start: `List`, `Str`, `Array`, `List.insert`, `List.remove`
 //! example: `var xs = [3, 1]; xs.push(2); xs[2] == 2 and xs.len == 3`
 use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
-use std.ranges.{range_of}
 use std.literal.{ListLiteral, Filled}
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed}
 
@@ -133,7 +132,7 @@ pub struct Run<D: Domain>:
             c
 
     /// Its keys, in order.
-    @get pub fn keys(self) -> Range<D> = if D.has_count: D else: range_of(lo, lo + len, 1)
+    @get pub fn keys(self) -> Range<D> = if D.has_count: D else: D.piece(lo, lo + len)
 
 /// A run shows as its keys, space-separated: `-3 -2 -1 0 1`.
 impl Show for Run<D: Show>:

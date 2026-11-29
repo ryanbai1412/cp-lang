@@ -371,42 +371,15 @@ impl<'a> Cx<'a> {
         let (Some(lo), Some(hi), None) = (r.lo(), r.hi(), r.step()) else {
             return self.walk_iter(pat, &it, body, at, out);
         };
-        let inclusive = r.is_inclusive();
         let first = self.expr(&lo, Some(&Ty::Int));
-        if self.ord_ends(&first.ty, None).is_some() {
-            let r = self.range_from(first, &hi, inclusive, None, None, iter_at);
-            return self.walk_value(
-                r,
-                std::slice::from_ref(pat),
-                |cx, _, out| body(cx, out),
-                at,
-                out,
-            );
-        }
-        let lo = self.coerce(first, &Ty::Int);
-        let hi_at = self.at(&hi);
-        let hi = self.expr(&hi, Some(&Ty::Int));
-        let hi = self.coerce(hi, &Ty::Int);
-        // `lo..=hi` is `lo..hi+1` here, so it fails at the largest Int where the language does not.
-        let hi = match inclusive {
-            true => {
-                let one = TExpr {
-                    kind: TK::Int(1),
-                    ty: Ty::Int,
-                    span: hi_at,
-                };
-                self.binary(BinOp::Add, hi, one, hi_at)
-            }
-            false => hi,
-        };
-        self.b.scopes.push(HashMap::new());
-        let var = counter(self, Ty::Int);
-        let b = self.scoped_block(at, |cx, out| {
-            body(cx, out);
-            None
-        });
-        self.b.scopes.pop();
-        out.push(TStmt::For(var, lo, hi, Box::new(b)));
+        let r = self.range_from(first, &hi, r.is_inclusive(), None, None, iter_at);
+        self.walk_value(
+            r,
+            std::slice::from_ref(pat),
+            |cx, _, out| body(cx, out),
+            at,
+            out,
+        );
     }
     /// `for pat in xs` through the type's own walk: `gen(args)`, `xs.getter`, or `xs`'s `Seq`.
     fn walk_iter(

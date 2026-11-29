@@ -1,9 +1,9 @@
 // expect: ok, output "4\n5\n6\n7\n0 YES\n2\n18446744073709551614\n18446744073709551615\n3\n3 4 5 6\n6 5 4 3\nYES NO\n3 6\n5\n18446744073709551613 18446744073709551614 18446744073709551615\n18446744073709551609 12345678901234567\n-1000000000000000000000000000000 999999999999999999999999999998 6 YES NO\n999999999999999999999999999998 999999999999999999999999999998\n42\n 0 4 8\n8 0"
 // rule: 01.8.4
-// `Discrete.range` builds a `U64` or `I128` range as a `WideRange`, which holds its last value, so
+// `Discrete.span` builds a `U64` or `I128` range as a `WideRange`, which holds its last value, so
 // it reaches the greatest, and searches the whole of `I128` without its `len`.
 use std.ranges.{Discrete}
-fn mk<T: Discrete>(lo: T, hi: T, through: Bool, by: Int) -> T.Range = T.range(lo, hi, through, by)
+fn mk<T: Discrete>(lo: T, hi: T, through: Bool, by: Int) -> T.Range = T.span(lo, hi, through, by)
 let r = mk(U64(0), U64(3), true, 1)
 print(r.len)
 for x in mk(U64(5), U64(8), false, 1): print(x)

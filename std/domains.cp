@@ -3,7 +3,7 @@
 //!
 //! start: `Domain`, `Ordered`, `Domain.count`, `Cut`
 //! example: `Int.nth(3) == 3 and 5.next! == 6`
-use std.ranges.{Range, range_of}
+use std.ranges.{Range, positions_of}
 use std.raw.{check_range}
 use std.memo.{MemoTable}
 use std.seq.{Seq}
@@ -23,7 +23,10 @@ pub trait Domain:
     /// integers, has none, so an array keyed by it holds the run of keys it covers (R04b.1.5).
     @get fn has_count() -> Bool = @intrinsic("dom_has_count")
     /// `D.all`: every position, in walk order (R04.2.30). A value's `s.all(p)` is another member.
-    @get fn all() -> Range<Self> = range_of(0, Self.count, 1)
+    /// `D.piece(lo, hi)`: the positions with ordinals `lo..hi`, empty when `lo` is past `hi`. A
+    /// domain named as a value and the positions between two cuts are its pieces (R04.4.8).
+    fn piece(lo: Int, hi: Int) -> Range<Self> = positions_of(lo, hi)
+    @get fn all() -> Range<Self> = Self.piece(0, Self.count)
     /// `D.range`: the whole range, the same as `..` (R04.2.4).
     @get fn range() -> Range<Self> = Self.all
     /// `D.nth(k)`: the position `k` steps into its walk; traps past its end (R04.2.9).
@@ -58,8 +61,8 @@ pub trait Ordered(Domain):
     /// (R04.3.1).
     @get fn r(self, k: Int = 1) -> Cut<Self> = Cut(self.ord + k)
     /// `v.after`, `v.before`: the pieces `v.r..` and `..v.l` of its domain (R04.2.19).
-    @get fn after(self) -> Range<Self> = range_of(self.ord + 1, Self.count, 1)
-    @get fn before(self) -> Range<Self> = range_of(0, self.ord, 1)
+    @get fn after(self) -> Range<Self> = Self.piece(self.ord + 1, Self.count)
+    @get fn before(self) -> Range<Self> = Self.piece(0, self.ord)
 
 /// A library type is a domain by implementing `Index`: `count` positions, `ord` a value's place in
 /// the walk and `nth` the value at a place (R04.2.26). The impl's own code is checked: `nth` sees

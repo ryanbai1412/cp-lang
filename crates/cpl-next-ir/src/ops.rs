@@ -1244,6 +1244,7 @@ pub fn entry_fits(ty: &crate::ty::Ty, want: &str) -> bool {
 /// table of them (R12.14.1). The primitives' ids are `cpl-prim`'s, which the old runtime shares.
 pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("raw_empty", Intrinsic::Op(Intr::RawEmpty)),
+    ("add_wrap", Intrinsic::Op(Intr::AddWrap)),
     ("raw_new", Intrinsic::Op(Intr::RawNew)),
     ("raw_get", Intrinsic::Op(Intr::RawGet)),
     ("raw_set", Intrinsic::Op(Intr::RawSet)),

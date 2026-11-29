@@ -34,6 +34,12 @@ Recommendation: (a). It covers what a first contest needs and stays small enough
 How to reverse it: content only; chapters add or drop independently.
 Meanwhile: (a).
 
+### compiler: should the prover prove a walk's step add, as in `Range.each`?
+Options: (a) as today: `Range.each`'s `k = k.wrapping_add(by)` (std/ranges.cp) states its invariant in a comment, and a user loop of the same shape (`while k != hi: ...; k += by` with `hi` a whole number of steps from `k`) keeps a checked add; (b) the prover learns that `k != hi` and `hi - k` a multiple of `by` bound `k + by` by `hi`, so std and user loops both drop the check with no wrapping op. Measured (decision 745's checker half): `for i in 0..n: s += i * i % 7`, n = 3e8, g++ -O2: counting loop 0.83s, checked `k += by` 1.07s, wrapping 0.85-0.89s.
+Recommendation: (b) is the end state (coordinator, 2026-11-29); `Range.each` then goes back to `k += by`.
+How to reverse it: drop the fact; `Range.each` keeps `wrapping_add`.
+Meanwhile: (a).
+
 ### compiler: how does a product position lower?
 `domain P = (R, C)`; `for (r, c) in P: if let q = P.at((Int(r) - 1, Int(c))): n += 1` (`spec/conformance/core-04/prod-at-neighbour.cp`).
 Options: (a) in the IR a position of `P` is a tuple of factor positions `(R, C)`; `nth`, array offsets and `[P]T` indexing compute the row-major offset at the use. (b) a position is one packed row-major `Int`; factors are `div`/`mod` at the use.

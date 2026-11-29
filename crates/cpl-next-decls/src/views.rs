@@ -526,6 +526,7 @@ impl RoleRows for Decls {
             Role::Counted => self.roles.counted,
             Role::RangeBounds => self.roles.bounds,
             Role::Endpoint => self.roles.endpoint,
+            Role::Discrete => self.roles.discrete,
             Role::DeriveFields => self.roles.derive_fields,
             Role::MemoTable => self.roles.memo_table,
             Role::Random => self.roles.random,
@@ -543,7 +544,6 @@ impl RoleRows for Decls {
             Role::VariantCheck => self.roles.variant_check,
             Role::VariantTag => self.roles.variant_tag,
             Role::StrLiteral => self.sugar.str_literal,
-            Role::RangeLiteral => self.sugar.range_literal,
             Role::TableOn => self.sugar.table_on,
             _ => None,
         }

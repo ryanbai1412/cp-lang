@@ -228,7 +228,9 @@ never has to be named and never has to be non-empty:
 A literal end is a **position** of the indexed domain unless the other end
 is a cut (then it is a cut, as in the piece rule above). On `domain V =
 1..=n`, `a[..5]` is positions 1..=4 and `a[..=5]` is 1..=5; `a[..V.cuts(5)]`
-writes the cut. Integer literals never mean a count of positions.
+writes the cut. Integer literals never mean a count of positions. The
+positions an open end or a cut end gives are `D.piece(lo, hi)` of their ordinals, so
+`V(0)..3` on `domain V = 0..3` is all of `V` though the cut 3 is no value of `V` (R01.8.4).
 
 They follow the ends rule like any range: `for j in ..i` with a cut walks
 cuts, and `for j in v.r..` walks cuts too. A half-open open-ended literal

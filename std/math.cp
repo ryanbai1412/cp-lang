@@ -580,6 +580,12 @@ impl Real for F64
 /// example: `(-2.5).abs == 2.5`
 @get pub fn abs<N: Signed>(self: N) -> N = @intrinsic("abs")
 
+/// `self + b`, wrapping past `Int.MAX` or `Int.MIN` instead of trapping, in every build.
+///
+/// cost: \(O(1)\)
+/// example: `Int.MAX.wrapping_add(2) == Int.MIN`
+pub fn wrapping_add(self: Int, b: Int) -> Int = @intrinsic("add_wrap")
+
 /// The square root of `x` as an `F64`.
 ///
 /// cost: \(O(1)\)
