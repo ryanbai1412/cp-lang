@@ -28,36 +28,6 @@ pub type Perm<V> = [V]V
 /// sequence order. `a.max(by: f, ties: Ties.Last)` is the rightmost maximum.
 pub enum Ties = First | Last
 
-/// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
-/// when empty.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.max() == None`
-/// ties: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
-/// traps: never
-/// example: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
-/// example: `[(2, 'a'), (2, 'b')].max(by: .0, ties: Ties.Last) == Some((2, 'b'))`
-@lint(chmin_chmax_if, from: "x = max(x, e)", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "x = max(e, x)", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if e > x: x = e", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if x < e: x = e", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if e >= x: x = e", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if x <= e: x = e", to: "x max= e", holes: "x, e")
-@lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
-@lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
-@lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = max(x, y)", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
-@lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y > x:\n        x = y", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
-@lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
-@lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
-pub fn max<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
-    let last = ties == Ties.Last
-    var best: ?T = None
-    for x in self:
-        if let b = best:
-            if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x)
-        else: best = Some(x)
-    best
-
 /// The least and greatest elements by `by` in one pass, the first of each on ties; `None` when
 /// empty.
 ///
@@ -1441,6 +1411,35 @@ pub trait Seq<T>:
         for x in self:
             if let b = best:
                 if by(x) < by(b) or (last and by(x) == by(b)): best = Some(x)
+            else: best = Some(x)
+        best
+    /// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
+    /// when empty.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.max() == None`
+    /// ties: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
+    /// traps: never
+    /// example: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
+    /// example: `[(2, 'a'), (2, 'b')].max(by: .0, ties: Ties.Last) == Some((2, 'b'))`
+    @lint(chmin_chmax_if, from: "x = max(x, e)", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "x = max(e, x)", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if e > x: x = e", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if x < e: x = e", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if e >= x: x = e", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if x <= e: x = e", to: "x max= e", holes: "x, e")
+    @lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
+    @lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
+    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = max(x, y)", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
+    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y > x:\n        x = y", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
+    @lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
+    @lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
+    fn max<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
+        let last = ties == Ties.Last
+        var best: ?T = None
+        for x in self:
+            if let b = best:
+                if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x)
             else: best = Some(x)
         best
     /// How many elements satisfy `p` (every element without `p`).

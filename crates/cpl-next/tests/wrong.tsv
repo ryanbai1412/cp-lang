@@ -379,7 +379,7 @@ core-11/strings-table-in-prelude.cp	wrong-reject	check: std.strings:547:51: E030
 core-12/a-call-binds-what-a-bound-names.cp	wrong-reject	check: program:9:26: E0305: `Counter<Int, Int>` is not indexed: it has no `Indexed` impl
 core-12/builtin-number-from-int.cp	wrong-reject	check: program:6:69: E0201: unknown name `Int`
 core-12/contains-from-declared-method.cp	wrong-reject	check: program:8:11: E0606: `Evens` does not implement `Contains`
-core-12/each-types-generic-folds.cp	wrong-reject	check: program:9:7: E0606: `W` does not implement `Seq`
+core-12/each-types-generic-folds.cp	wrong-reject	check: program:9:7: E0203: `W` has no member `max`
 core-12/filter-not-sized.cp	wrong-error	wanted E0606 on line 3, got: check: program:3:7: E0203: `Filtered<List<Int>, Int>` has no member `len`
 core-12/generic-indexed-walks-with-nth.cp	wrong-reject	decls: E0204: unknown trait `Indexed`
 core-12/impl-head-bound-names-the-element.cp	wrong-reject	decls: E0204: unknown trait `Keyed`
