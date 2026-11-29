@@ -506,7 +506,21 @@ std-grid/neighbour-getter-in-if-let-and.cp	wrong-reject	check: program:15:12: E0
 std-grid/rows-each-fixed-width-cells.cp	wrong-reject	check: program:11:7: E0304: `?Row<S, C, Int>` cannot be called
 std-grid/step-on-product-domain-position.cp	wrong-reject	check: program:7:20: E0606: `Tuple2<Row, Col>` does not implement `Indexed`
 std-grid/transposed-single-row.cp	wrong-reject	check: program:7:7: E0203: `Range<C>` has no member `size`
+std-hashmap/counter-add-2.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-contains-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
 std-hashmap/counter-init-is-named-only.cp	wrong-error	wanted E0302 on line 3, got: check: program:3:28: E0606: `Int` does not implement `Seq`
+std-hashmap/counter-is_empty-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-items-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-keys-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-len-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-most_common-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-most_common-2.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-new-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-of-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-remove-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-shows-in-key-order.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-total-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
+std-hashmap/counter-values-1.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
 std-hashmap/counts-keys-tuples-chars-and-generators.cp	wrong-reject	check: program:2:9: E0201: no `counts` in scope
 std-hashmap/ordered-member-on-hash-map-needs-map.cp	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `HashMap<Int, Int>` does not implement `Indexed`
 std-hashmap/ordered-member-on-hash-set-needs-set.cp	wrong-output	missing ["a HashSet has no order; use Set"]
@@ -554,6 +568,7 @@ std-models/algebra.cp	wrong-reject	check: program:99:39: E0806: nothing here say
 std-models/augbag.cp	wrong-reject	own: program:27:5: E0603: this returns a value that borrows `b`: `b` is lent by the caller; return a `.clone()`
 std-models/beats.cp	wrong-reject	own: program:17:17: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/bitset.cp	timeout	the interpreter passed 10 s
+std-models/counter.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
 std-models/dp-opt.cp	wrong-reject	check: program:55:44: E0806: nothing here says what `None` is an optional of; write the type
 std-models/dsu-parity-potential.cp	wrong-reject	check: program:78:72: E0201: no `sorted` in scope
 std-models/dsu-rollback-persistent.cp	wrong-reject	own: program:37:13: E0603: a value that borrows `marks` is stored in `a`, which outlives `marks`
@@ -658,6 +673,7 @@ std-prefix/filling-types-come-with-prefix.cp	wrong-reject	check: program:3:8: E0
 std-prefix/grid-prefix-takes-two-ranges.cp	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<Tuple2<R, C>>`, found `Range<Int>`
 std-prefix/prefix-bodies.cp	wrong-reject	check: program:7:39: E0201: no `FillOrder` in scope
 std-prefix/prefix-on-grid-is-2d.cp	wrong-reject	check: program:6:7: E0303: expected 1 arguments, found 2
+std-prefix/prefix-over-list.cp	wrong-reject	link: std.domains:18:10: E0301: `Int` has no count, so `count` at `Int` reads none (`D.count`, `for v in D`); ask `D.has_count` first, or key by a domain
 std-prefix/prefix-suffix-fold-whole.cp	wrong-reject	check: program:4:9: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/rev-scan-all-reads-the-first-cut.cp	wrong-reject	check: program:5:45: E0305: `Prefix<K, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/rev-scan-folds-right-of-each-cut.cp	wrong-reject	check: program:7:23: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl
@@ -749,6 +765,7 @@ std-seq/permutations-lcs-radix-outermost.cp	wrong-reject	check: std.seq:3011:19:
 std-seq/pop-merge-partition-majority-bodies.cp	wrong-reject	check: std.seq:2983:23: E0606: `T` does not implement `Ord`
 std-seq/rebase-str-keys-from-zero.cp	wrong-reject	own: program:4:9: E0603: `t` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 std-seq/reverse-and-join-are-std-bodies.cp	wrong-reject	check: program:11:1: E0403: a `mut self` method needs a place
+std-seq/ring-maximal-minimal-match-brute.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
 std-seq/runs-link-and-by.cp	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
 std-seq/runs-linked-empty-and-single.cp	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
 std-seq/search-at-the-ends-stays-total.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
@@ -801,6 +818,7 @@ std-strings/palindromic-tree-pal-len-past-states-traps.cp	wrong-reject	link: E99
 std-strings/shift-and-multiword.cp	no-cxx	g++ failed on d7f244855f4ee506.cpp: | d7f244855f4ee506.cpp: In instantiation of ‘int f23(const S1* const&, const S13* const&, B&&) [with B = f57<f24(const S24&)::<lambda(int64_t)>&>(const S24&, f24(const S24&)::<lambda(int64_t)>&)::<lambda(int64_t)>&]’: | d7f244855f4ee506.cpp:3325:24:   required from ‘int f57(const S24&, B&&) [with B = f24(const S24&)::<lambda(int64_t)>&]’ |  3325 |             int c = f23(l2.v0.f0, l2.v0.f1, code);
 std-strings/str-find-rfind.cp	wrong-reject	check: program:5:14: E0302: expected `(Char) -> Bool`, found `Str`
 std-strings/string-algorithms-over-domain-array.cp	split	engine: exit Some(3): 3 1 ev set a baba
+std-strings/suffix-array-keeps-elements.cp	wrong-reject	own: std.strings:1064:29: E0603: this returns a value that borrows `s`: `s` is lent by the caller; return a `.clone()`
 std-strings/suffix-automaton-kth-past-count-is-none.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-kth-values.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-root-shortest-and-first-pos.cp	wrong-reject	link: E9999: no impl provides `count` for this type
@@ -822,7 +840,6 @@ std-tree/linkcut-make-root-isolated.cp	wrong-reject	link: E9999: Raw IR: top lev
 std-tree/path-fold-reverses-by-the-monoids-rev.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-tree/path-fold-without-rev-stops-naming-the-fix.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 std-tree/rooted-single-long-paths.cp	wrong-reject	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
-std-window/every-track-state-feeds-maximal.cp	split	engine: exit Some(3):  ev set a 5 7 6 9
 std-window/sweep-empty-sits-at-its-cut.cp	wrong-reject	check: program:10:9: E0606: `Sum` does not implement `Track`
 std-window/sweep-move-feeds-track.cp	wrong-reject	check: program:10:10: E0606: `Sum` does not implement `Track`
 std-window/track-infers-element-from-sequence.cp	split	engine: exit Some(3):  ev set a 1
@@ -849,6 +866,7 @@ traits/Neg/Poly--neg.cp	wrong-reject	check: std.poly:1042:17: E0606: `T` does no
 traits/Random/Graph--gen.cp	wrong-reject	check: program:3:50: E0310: no parameter named `simple`
 traits/Random/Rooted--gen.cp	wrong-reject	check: program:3:31: E0310: no parameter named `shape`
 traits/Show/AhoCorasick--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Counter--show.cp	wrong-reject	own: std.hashmap:366:20: E0601: `self` is lent twice, once for writing: this writes it while its cell is lent
 traits/Show/DynamicHash--show.cp	wrong-reject	check: program:3:7: E0806: nothing here says what `D` is in this call of `new`
 traits/Show/DynamicOrderTree--show.cp	wrong-reject	check: std.segtree:1984:28: E0302: expected `D`, found `?D`
 traits/Show/HistoricBeatsSegTree--show.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it

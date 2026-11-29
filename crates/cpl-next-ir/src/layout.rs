@@ -6,6 +6,13 @@ use std::collections::HashMap;
 
 pub type Lay = u32;
 
+/// Whether an array keyed by `key` holds the run of keys it covers: the one place that decides
+/// it (R04b.1.5). A type with a count of its own fixes its arrays' keys, so their run takes no
+/// words; `Int`, whose positions are all its integers, has none.
+pub fn keeps_run(key: &CTy) -> bool {
+    matches!(key, CTy::Int)
+}
+
 #[derive(Clone, Debug)]
 pub enum Shape {
     /// No words: `Unit`.
