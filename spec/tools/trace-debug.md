@@ -19,6 +19,12 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
   a `HashMap` or `HashSet`, not `Show` since its order is undefined
   (R10.3.8), shows as a `Map` or `Set` writes, in its table's order
   (Rtrace.7).
+- **A range in a trace** shows by its ends, `lo..=last`, with ` by step`
+  when its step is not 1, and an empty range shows nothing, so `let r =
+  0..` shows `0..=9223372036854775806` instead of every value. A struct or
+  tuple holding a range shows it the same way, and `write` and `print`
+  still write every value (R10.3). One std fn, `traced`, sets `Fmt.ends`
+  for this on every runner (Rtrace.8).
 - **Replay one call**: `cpl replay d --trace d.trace.html --step n` runs
   the call open at step `n` of a recorded run again with the fn as the
   file has it now, on the same arguments, globals and input, and prints

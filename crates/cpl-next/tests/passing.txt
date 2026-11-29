@@ -3409,6 +3409,7 @@ tools-fmt-lint/lint-never-blocks-run.cp
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp
 tools-trace/release-agrees-with-checked-run.cp
 tools-trace/release-trap-flushes-output-first.cp
+tools-trace/trace-shows-a-range-by-its-ends.cp
 traits/Add/BigInt--add.cp
 traits/Add/List--add.cp
 traits/Add/MaxCount--add.cp

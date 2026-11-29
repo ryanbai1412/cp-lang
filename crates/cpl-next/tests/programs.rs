@@ -1749,6 +1749,43 @@ fn a_traced_cpp_run_writes_its_whole_trace() {
     }
 }
 
+/// A trace shows a range by its ends on every runner, alone or as a struct's field, so a traced
+/// `0..` never walks its values (Rtrace.8).
+#[test]
+fn a_trace_shows_a_range_by_its_ends() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = here.join("../../spec/conformance/tools-trace/trace-shows-a-range-by-its-ends.cp");
+    let cpp = whole(next(&path, &["--cpp", "--trace"], b"", TOOL_LIMIT)).stdout;
+    let bin = cxx::build(cpp.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat())
+        .unwrap()
+        .0;
+    for (what, ran) in [
+        (
+            "reference",
+            whole(next(&path, &["--trace"], b"", TOOL_LIMIT)),
+        ),
+        (
+            "engine",
+            whole(next(&path, &["--engine", "--trace"], b"", TOOL_LIMIT)),
+        ),
+        ("C++", whole(run_kept(&bin, b"", TOOL_LIMIT))),
+    ] {
+        let lines = [
+            "ev set r 0..=9223372036854775806",
+            "ev set s 2..=8 7",
+            "ev enter size 2..=8 7",
+        ];
+        for want in lines {
+            assert!(
+                ran.stderr.lines().any(|l| l == want),
+                "{what}: no `{want}` in {}",
+                ran.stderr
+            );
+        }
+        assert_eq!(ran.stdout, "7 7\n", "{what}");
+    }
+}
+
 /// Every case `tests/smoke.txt` lists, a sample of unions, closures, lent slots and traced
 /// instances, gives traced C++ that g++ accepts: a commit-tier check, quick enough to run on
 /// every commit, that the C++ backend still builds what the listed passes cover.

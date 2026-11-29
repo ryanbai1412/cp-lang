@@ -176,17 +176,26 @@ fn cut_ends<D: Domain>(k: Range<D>, lo: ?D, hi: ?D, through: Bool) -> (Int, Int,
         j = d / b + (if through: 1 else: 0)
     (i, j, ok and i <= j and j <= k.len)
 
-/// A range prints its values, one gap apart (R10.3).
+/// A range prints its values, one gap apart (R10.3); a trace shows its ends (Rtrace.8).
 impl<D: Show> Show for Range<D>:
     fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
     fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt):
-        var first = true
-        for x in self:
-            if not first:
-                if let s = sep: out.append(s)
-                else: x.gap(mut out)
-            x.write_fmt(mut out, None, fmt)
-            first = false
+        if fmt.ends:
+            if self.by != 0:
+                D.nth(self.lo).write_fmt(mut out, None, fmt)
+                out.append("..=")
+                D.nth(self.hi).write_fmt(mut out, None, fmt)
+                if self.by != 1:
+                    out.append(" by ")
+                    self.by.write_to(mut out, None)
+        else:
+            var first = true
+            for x in self:
+                if not first:
+                    if let s = sep: out.append(s)
+                    else: x.gap(mut out)
+                x.write_fmt(mut out, None, fmt)
+                first = false
     fn gap(self, mut out: Str):
         out.push('\n')
 
