@@ -3098,7 +3098,7 @@ fn planar_walk_sorted(ps: List<Pt>, edges: List<(Int, Int)>) -> PlanarWalk:
     var walk = planar_walk(ps, edges)
     let raw = [least_rotation(f) for f in walk.faces]
     var order = (0..raw.len).collect()
-    order.sort(by: f => raw[f])
+    order.sort(by: f => raw[f].clone())
     var rank = List.filled(raw.len, 0)
     for i in 0..order.len: rank[order[i]] = i
     for h in 0..walk.face_of.len: walk.face_of[h] = rank[walk.face_of[h]]
