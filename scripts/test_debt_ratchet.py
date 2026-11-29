@@ -501,6 +501,14 @@ class DebtRatchetTest(unittest.TestCase):
             git("commit", "-qam", "plan: lower", "-m", "Lane: G")
             self.assertEqual(len(dr.ceiling_raises(root, "base")), 1)
             self.assertEqual(dr.ceiling_raises(root, "HEAD~1"), [])
+            raise_row = lambda c: f'[[raise]]\ncounter = "{c}"\nold = 1\nnew = 2\nwhy = "w"\n'
+            for counter, refused in (("next_x", 0), ("next_reference_evaluator_lines", 1)):
+                self._write(root, dr.SIGNOFFS, row(9) + raise_row(counter))
+                git("commit", "-qam", "plan: raise row", "-m", "Lane: G")
+                self.assertEqual(len(dr.ceiling_raises(root, "HEAD~1")), refused, counter)
+            for counter, refused in (("next_x", 0), ("next_cpp_glue_lines", 1)):
+                git("commit", "-q", "--allow-empty", "-m", "plan: raise", "-m", f"Raise: {counter} 1 -> 2\nLane: G")
+                self.assertEqual(len(dr.ceiling_raises(root, "HEAD~1")), refused, counter)
             for by, own in (("G", True), ("lane G", True), ("lane-g", True), ("coordinator", False)):
                 self.assertEqual(dr.self_signed(root, "HEAD", {"signed_by": by}), own, by)
 

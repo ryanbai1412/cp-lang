@@ -6295,8 +6295,9 @@ def ceiling(root: Path, name: str, recorded: int, branch: str = "main") -> int:
 
 def ceiling_raises(root: Path, base: str) -> list[str]:
     """Each commit in `base..HEAD` whose `[[ceiling]]` row sets a counter's count on a branch
-    above the lowest its rows set before: a ceiling only comes down, never by a row (17:00 audit:
-    the interpreter's was raised 3 times in a day)."""
+    above the lowest its rows set before, or whose `[[raise]]` row or `Raise:` trailer raises a
+    `CEILINGS` counter: a ceiling only comes down, never by a row (17:00 audit: the interpreter's
+    was raised 3 times in a day; coordinator 18:31 11-28)."""
     out = []
     for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
         shown = subprocess.run(["git", "-C", str(root), "show", f"{sha}^:{SIGNOFFS}"], capture_output=True,
@@ -6311,7 +6312,11 @@ def ceiling_raises(root: Path, base: str) -> list[str]:
             if was and int(row.get("count", 0)) > min(was):
                 out.append(f"{sha[:9]}: raises {row.get('counter')}'s [[ceiling]] on {row.get('branch')} "
                            f"from {min(was)} to {row.get('count')}; a ceiling only comes down")
-    return out
+            if kind == "raise" and row.get("counter") in CEILINGS:
+                out.append(f"{sha[:9]}: its [[raise]] row raises {row['counter']}, a ceiling; "
+                           f"a ceiling only comes down")
+    return out + [f"{sha}: its `Raise: {name}` raises a ceiling; a ceiling only comes down"
+                  for sha, name, _ in raises(root, base) if name in CEILINGS]
 
 
 def signoffs_off_ref(root: Path) -> list[str]:
