@@ -2,7 +2,7 @@
 //!
 //! start: `flip_action`, `LazyTreap`, `Rope`, `SeqFold`
 //! example: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`
-use std.algebra.{Action, Acts, FlipAction, FromOp, MaxCount, MinCount, Monoid, add, affine, assign}
+use std.algebra.{Action, Acts, FlipAction, FromOp, MaxCount, MinCount, Monoid, add, affine, assign, assign_add}
 use std.rand.Rng
 use std.segtree.{SegTree}
 use std.range.{Len, ends}

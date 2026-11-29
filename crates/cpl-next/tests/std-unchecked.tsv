@@ -21,7 +21,7 @@ std.heap	0
 std.interval	32
 std.io	0
 std.laws	0
-std.lazy	12
+std.lazy	9
 std.list	0
 std.literal	0
 std.map	0
