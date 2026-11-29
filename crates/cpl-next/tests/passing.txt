@@ -346,6 +346,7 @@ core-02/table-blank-param-fill.cp
 core-02/token-set-is-an-enum.cp
 core-02/top-level-let-ends-a-signature-range.cp
 core-02/tuple-fields.cp
+core-02/tuple-fills-a-record-in-order.cp
 core-02/tuple-pattern-opens-no-other-struct.cp
 core-02/type-alias-walks-as-its-type.cp
 core-02/unit-field-given-to-a-fn-value.cp
@@ -1651,6 +1652,7 @@ diagnostics/test-fn-extends-a-type.cp
 diagnostics/test-fn-returns-nothing.cp
 diagnostics/test-fn-takes-no-parameters.cp
 diagnostics/tuple-has-no-struct-method.cp
+diagnostics/tuple-into-record-keeps-cell-order.cp
 diagnostics/tuple-is-not-a-struct.cp
 diagnostics/tuple-unknown-member.cp
 diagnostics/two-expressions.cp
@@ -2665,6 +2667,10 @@ std-geometry/arg-equal-for-the-same-direction.cp
 std-geometry/circle-locate.cp
 std-geometry/circles-union-area-empty.cp
 std-geometry/circumcenter-repeated-point.cp
+std-geometry/closest-pair-on-list-literal.cp
+std-geometry/closest-pair-one-point-traps.cp
+std-geometry/closest-pair2-duplicates.cp
+std-geometry/closest-pair2-one-point.cp
 std-geometry/convex-hull-idx-collinear.cp
 std-geometry/diameter2-single-point.cp
 std-geometry/free-dot-and-cross-are-public.cp

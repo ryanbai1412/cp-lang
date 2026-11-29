@@ -1966,8 +1966,19 @@ impl Cx<'_> {
         if let Some(p) = self.type_path(&next::Expr::Tuple(t.clone())) {
             return self.domain_value(p, span);
         }
+        // A tuple where a record of as many fields is wanted fills its fields in order (R03.2.3).
+        let d = match want.map(|w| self.shallow(w)) {
+            Some(Ty::Struct(r, ..))
+                if (self.shapes.record_fields(r)).is_some_and(|f| f.len() == xs.len()) =>
+            {
+                r
+            }
+            _ => d,
+        };
         let args: Vec<call::CallArg> = xs.iter().map(call::CallArg::plain).collect();
-        let targs = (0..xs.len()).map(|_| self.new_ty()).collect();
+        let targs = (0..self.items.s(d).generics.len())
+            .map(|_| self.new_ty())
+            .collect();
         let sets = (0..self.items.s(d).n_sets)
             .map(|_| self.new_set())
             .collect();

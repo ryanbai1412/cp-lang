@@ -1578,14 +1578,6 @@ std-geometry/angle.cp	diagnostics(Program)	-	E0201@6	J	next wrong
 std-geometry/angle.cp	diagnostics(Typed)	-	E0201@6	J	next wrong
 std-geometry/calipers-mst.cp	diagnostics(Program)	-	E0203@85 E0302@85 E0806@85	J	next wrong
 std-geometry/calipers-mst.cp	diagnostics(Typed)	-	E0203@85 E0302@85 E0806@85	J	next wrong
-std-geometry/closest-pair-on-list-literal.cp	diagnostics(Program)	-	E0302@5 E0302@6	J	next wrong
-std-geometry/closest-pair-on-list-literal.cp	diagnostics(Typed)	-	E0302@5 E0302@6	J	next wrong
-std-geometry/closest-pair-one-point-traps.cp	diagnostics(Program)	-	E0302@3	J	next wrong
-std-geometry/closest-pair-one-point-traps.cp	diagnostics(Typed)	-	E0302@3	J	next wrong
-std-geometry/closest-pair2-duplicates.cp	diagnostics(Program)	-	E0302@3	J	next wrong
-std-geometry/closest-pair2-duplicates.cp	diagnostics(Typed)	-	E0302@3	J	next wrong
-std-geometry/closest-pair2-one-point.cp	diagnostics(Program)	-	E0302@3	J	next wrong
-std-geometry/closest-pair2-one-point.cp	diagnostics(Typed)	-	E0302@3	J	next wrong
 std-geometry/float-and-sweep.cp	diagnostics(Program)	-	E0203@57 E0302@54	J	next wrong
 std-geometry/float-and-sweep.cp	diagnostics(Typed)	-	E0203@57 E0302@54	J	next wrong
 std-geometry/half-planes.cp	diagnostics(Program)	-	E0201@48	J	next wrong

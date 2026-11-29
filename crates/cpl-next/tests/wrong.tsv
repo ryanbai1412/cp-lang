@@ -548,10 +548,6 @@ std-flow/push-relabel-matches-dinic.cp	wrong-reject	check: std.flow:288:25: E040
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	wrong-reject	check: std.flow:2222:46: E0806: nothing here says what `None` is an optional of; write the type
 std-geometry/angle.cp	wrong-reject	check: program:6:1: E0201: unknown name `sort`
 std-geometry/calipers-mst.cp	wrong-reject	check: std.geometry:1382:16: E0806: the type of `k` is not known here; write `(k: T) => ...`
-std-geometry/closest-pair-on-list-literal.cp	wrong-reject	check: program:5:16: E0302: expected `(a: $range23, b: $range23, dist2: Int)`, found `Tuple3<Int, Int, Int>`
-std-geometry/closest-pair-one-point-traps.cp	wrong-reject	check: std.geometry:1338:33: E0302: expected `(a: D, b: D, dist2: Int)`, found `Tuple3<D, D, Int>`
-std-geometry/closest-pair2-duplicates.cp	wrong-reject	check: std.geometry:1236:16: E0302: expected `(a: Int, b: Int, dist2: Int)`, found `Tuple3<Int, Int, Int>`
-std-geometry/closest-pair2-one-point.cp	wrong-reject	check: std.geometry:1236:16: E0302: expected `(a: Int, b: Int, dist2: Int)`, found `Tuple3<Int, Int, Int>`
 std-geometry/float-and-sweep.cp	wrong-reject	check: program:54:41: E0302: expected `Cut<Int>`, found `Int`
 std-geometry/half-planes.cp	timeout	the interpreter passed 10 s
 std-geometry/online-hull-and-triangulate.cp	wrong-reject	check: std.geometry:3071:9: E0403: a `mut self` method needs a place
