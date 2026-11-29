@@ -2587,6 +2587,7 @@ traits/Add/Poly--add.cp	diagnostics(Program)	-	E0606@5	J	next wrong
 traits/Add/Poly--add.cp	diagnostics(Typed)	-	E0606@5	J	next wrong
 traits/Bidir/Col--iter_rev.cp	diagnostics(Program)	E0203@7	-	old	old wrong
 traits/Bidir/Items--iter_rev.cp	diagnostics(Program)	-	E9999@1	D	next wrong
+traits/Bidir/Perm--iter_rev.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Bidir/Row--iter_rev.cp	diagnostics(Program)	E0203@7	-	old	old wrong
 traits/Clone/Tuple2--clone.cp	diagnostics(Program)	E0203@5 E0203@6	-	old	old wrong
 traits/Clone/Tuple2--clone.cp	diagnostics(Typed)	E0203@5 E0203@6	-	old	old wrong
@@ -2631,6 +2632,7 @@ traits/Filled/Array--filled.cp	diagnostics(Program)	E0206@3	-	old	old wrong
 traits/Filled/Array--filled.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
 traits/FromOp/Monoid--sums.cp	diagnostics(Program)	E0203@4	-	old	old wrong
 traits/FromOp/Monoid--sums.cp	diagnostics(Typed)	E0203@4	-	old	old wrong
+traits/Gen/Range--gen.cp	diagnostics(Program)	E0203@4	-	old	old wrong
 traits/GroupOp/Group--group.cp	diagnostics(Program)	E0203@4	-	old	old wrong
 traits/GroupOp/Group--group.cp	diagnostics(Typed)	E0203@4	-	old	old wrong
 traits/Hash/Tuple1--hash.cp	diagnostics(Program)	E0201@3	-	old	old wrong
@@ -2641,8 +2643,11 @@ traits/Hash/Tuple3--hash.cp	diagnostics(Program)	E0203@3	-	old	old wrong
 traits/Hash/Tuple3--hash.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
 traits/Hash/Tuple4--hash.cp	diagnostics(Program)	E0203@3	-	old	old wrong
 traits/Hash/Tuple4--hash.cp	diagnostics(Typed)	E0203@3	-	old	old wrong
+traits/IndexGet/Perm--at.cp	diagnostics(Program)	E0302@6 E0606@6	-	old	old wrong
+traits/IndexGet/Perm--at.cp	diagnostics(Typed)	E0302@6 E0606@6	-	old	old wrong
 traits/IndexOp/Disjoint--transform.cp	diagnostics(Program)	E0201@3	-	old	old wrong
 traits/IndexOp/Disjoint--transform.cp	diagnostics(Typed)	E0201@3	-	old	old wrong
+traits/Indexed/Perm--keys.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Into/Tuple2--into.cp	diagnostics(Program)	E0203@5 E0203@6	-	old	old wrong
 traits/Into/Tuple2--into.cp	diagnostics(Typed)	E0203@5 E0203@6	-	old	old wrong
 traits/Into/Tuple3--into.cp	diagnostics(Program)	E0203@5	-	old	old wrong
@@ -2653,6 +2658,8 @@ traits/Keyed/Col--items.cp	diagnostics(Program)	E0304@7	-	old	old wrong
 traits/Keyed/Col--items.cp	diagnostics(Typed)	E0304@7	-	old	old wrong
 traits/Keyed/Keys--items.cp	diagnostics(Program)	-	E0606@4	J	next wrong
 traits/Keyed/Keys--items.cp	diagnostics(Typed)	-	E0606@4	J	next wrong
+traits/Keyed/Perm--items.cp	diagnostics(Program)	E0304@6	-	old	old wrong
+traits/Keyed/Perm--items.cp	diagnostics(Typed)	E0304@6	-	old	old wrong
 traits/Keyed/Rect--items.cp	diagnostics(Program)	E0304@7	-	old	old wrong
 traits/Keyed/Rect--items.cp	diagnostics(Typed)	E0304@7	-	old	old wrong
 traits/Keyed/Row--items.cp	diagnostics(Program)	E0304@7	-	old	old wrong
@@ -2679,6 +2686,7 @@ traits/Ordered/Cut--r.cp	diagnostics(Program)	E0204@4 E0606@5	-	old	old wrong
 traits/Ordered/Cut--r.cp	diagnostics(Typed)	E0204@4 E0606@5	-	old	old wrong
 traits/Ordered/Cut--wrap.cp	diagnostics(Program)	E0302@4	-	old	old wrong
 traits/Positional/Items--nth.cp	diagnostics(Program)	-	E0501@1	D	next wrong
+traits/Positional/Perm--nth.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Pow/Mat--pow.cp	diagnostics(Program)	-	E0302@7 E0303@7 E0606@7	J	next wrong
 traits/Pow/Mat--pow.cp	diagnostics(Typed)	-	E0302@7 E0303@7 E0606@7	J	next wrong
 traits/Random/Graph--gen.cp	diagnostics(Program)	-	E0310@3	J	next wrong
@@ -2695,6 +2703,7 @@ traits/RangeFold/Fenwick--monoid.cp	diagnostics(Program)	E0201@3 E0204@5 E0606@7
 traits/RangeFold/Fenwick--monoid.cp	diagnostics(Typed)	E0201@3 E0204@5 E0606@7	-	old	old wrong
 traits/Sample/Str--samples.cp	diagnostics(Program)	E0206@3	-	old	old wrong
 traits/Sample/Str--samples.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
+traits/Seq/Perm--iter.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Show/AhoCorasick--show.cp	diagnostics(Program)	-	E9999@1	D	next wrong
 traits/Show/Complement--show.cp	diagnostics(Program)	-	E0606@6	J	next wrong
 traits/Show/Complement--show.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
@@ -2743,6 +2752,8 @@ traits/Show/Pack--show.cp	diagnostics(Typed)	E0206@3	-	old	old wrong
 traits/Show/PalindromicTree--show.cp	diagnostics(Program)	-	E9999@1	D	next wrong
 traits/Show/Paths--show.cp	diagnostics(Program)	-	E0606@5	J	next wrong
 traits/Show/Paths--show.cp	diagnostics(Typed)	-	E0606@5	J	next wrong
+traits/Show/Perm--show.cp	diagnostics(Program)	E0606@6	-	old	old wrong
+traits/Show/Perm--show.cp	diagnostics(Typed)	E0606@6	-	old	old wrong
 traits/Show/Poly--show.cp	diagnostics(Program)	-	E0606@4	J	next wrong
 traits/Show/Poly--show.cp	diagnostics(Typed)	-	E0606@4	J	next wrong
 traits/Show/RelaxedConvolve--show.cp	diagnostics(Program)	-	E0302@4	J	next wrong
@@ -2774,6 +2785,8 @@ traits/Show/WaveletMatrix--show.cp	diagnostics(Program)	-	E0302@4	J	next wrong
 traits/Show/WaveletMatrix--show.cp	diagnostics(Typed)	-	E0302@4	J	next wrong
 traits/Show/XorFenwick--show.cp	diagnostics(Program)	-	E0606@6	J	next wrong
 traits/Show/XorFenwick--show.cp	diagnostics(Typed)	-	E0606@6	J	next wrong
+traits/Sized/Perm--is_empty.cp	diagnostics(Program)	E0304@7	-	old	old wrong
+traits/Sized/Perm--len.cp	diagnostics(Program)	E0304@5	-	old	old wrong
 traits/Sub/Mat--sub.cp	diagnostics(Program)	-	E0302@6 E0303@6	J	next wrong
 traits/Sub/Mat--sub.cp	diagnostics(Typed)	-	E0302@6 E0303@6	J	next wrong
 traits/Sub/Poly--sub.cp	diagnostics(Program)	-	E0606@5	J	next wrong

@@ -3540,6 +3540,7 @@ traits/Bidir/Filtered--iter_rev.cp
 traits/Bidir/LinkedList--iter_rev.cp
 traits/Bidir/List--iter_rev.cp
 traits/Bidir/Mapped--iter_rev.cp
+traits/Bidir/Perm--iter_rev.cp
 traits/Bidir/Prefix--iter_rev.cp
 traits/Bidir/Range--iter_rev.cp
 traits/Bidir/Rebased--iter_rev.cp
@@ -3649,6 +3650,7 @@ traits/FromInt/Ratio--from_int.cp
 traits/FromOp/Comm--monoid.cp
 traits/FromOp/Monoid--monoid.cp
 traits/FromOp/Monoid--sums.cp
+traits/Gen/Range--gen.cp
 traits/GroupOp/Group--group.cp
 traits/HasId/Comm--id.cp
 traits/Hash/Str--hash.cp
@@ -3669,6 +3671,7 @@ traits/IndexGet/Items--at.cp
 traits/IndexGet/List--at.cp
 traits/IndexGet/Map--at.cp
 traits/IndexGet/Mapped--at.cp
+traits/IndexGet/Perm--at.cp
 traits/IndexGet/Range--at.cp
 traits/IndexGet/Rebased--at.cp
 traits/IndexGet/Row--at.cp
@@ -3694,6 +3697,7 @@ traits/Indexed/List--cut_after.cp
 traits/Indexed/List--cut_before.cp
 traits/Indexed/List--keys.cp
 traits/Indexed/Mapped--keys.cp
+traits/Indexed/Perm--keys.cp
 traits/Indexed/Range--keys.cp
 traits/Indexed/Rebased--keys.cp
 traits/Indexed/Row--keys.cp
@@ -3717,6 +3721,7 @@ traits/Keyed/Keys--items.cp
 traits/Keyed/List--items.cp
 traits/Keyed/Map--items.cp
 traits/Keyed/Mapped--items.cp
+traits/Keyed/Perm--items.cp
 traits/Keyed/Prefix--items.cp
 traits/Keyed/Range--items.cp
 traits/Keyed/Rebased--items.cp
@@ -3801,6 +3806,7 @@ traits/Positional/Col--nth.cp
 traits/Positional/Deque--nth.cp
 traits/Positional/List--nth.cp
 traits/Positional/Mapped--nth.cp
+traits/Positional/Perm--nth.cp
 traits/Positional/Range--nth.cp
 traits/Positional/Rebased--nth.cp
 traits/Positional/Rev--nth.cp
@@ -3819,6 +3825,7 @@ traits/Read/Array--read.cp
 traits/Read/List--read.cp
 traits/Read/Mod--read.cp
 traits/Read/Optional--read.cp
+traits/Read/Perm--read.cp
 traits/Read/Range--read.cp
 traits/Read/Str--read.cp
 traits/Read/Tuple2--read.cp
@@ -3864,6 +3871,7 @@ traits/Seq/Marks--iter.cp
 traits/Seq/MaxHeap--iter.cp
 traits/Seq/MinMaxHeap--iter.cp
 traits/Seq/PMultisetWithin--iter.cp
+traits/Seq/Perm--iter.cp
 traits/Seq/PointSet--iter.cp
 traits/Seq/Range--iter.cp
 traits/Seq/Rebased--iter.cp
@@ -3949,6 +3957,7 @@ traits/Show/PMultisetWithin--show.cp
 traits/Show/Pack--show.cp
 traits/Show/Pair--show.cp
 traits/Show/Palindromes--show.cp
+traits/Show/Perm--show.cp
 traits/Show/PersistentArray--show.cp
 traits/Show/PersistentDsu--show.cp
 traits/Show/PersistentDsuWithin--show.cp
@@ -4007,6 +4016,8 @@ traits/Sized/Items--len.cp
 traits/Sized/List--len.cp
 traits/Sized/Map--len.cp
 traits/Sized/Mapped--len.cp
+traits/Sized/Perm--is_empty.cp
+traits/Sized/Perm--len.cp
 traits/Sized/Range--len.cp
 traits/Sized/Rebased--len.cp
 traits/Sized/Rect--len.cp
