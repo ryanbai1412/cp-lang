@@ -998,6 +998,12 @@ fn cycle(edges: &[(String, String, Option<SourceId>)]) -> Option<(String, Option
         .find_map(|m| visit(m, &out, &mut state, &mut Vec::new()))
 }
 
+impl crate::views::Lines for Loaded {
+    fn program_line(&self, at: &SourceId) -> u32 {
+        Loaded::program_line(self, at)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

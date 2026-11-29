@@ -1016,6 +1016,58 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
     );
 }
 
+/// Each context copy lowered by itself, from per-item inputs as link's facade lowers the copy
+/// an instance check answers, is the copy and lambdas the whole program's lowering makes.
+#[test]
+fn a_copy_lowered_alone_is_the_one_lower_makes() {
+    let src = "fn n<Ss>(..xs: Ss) -> Int:\n    let up = (a: Int) => a + 1\n    var k = 0\n    for f in fields(xs): k += up(f.len)\n    k\n\nprint(n([4], [5, 6]), n([1]))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let loaded = modules::load(&db, &root);
+    let d = decls::collect(
+        &db.get::<modules::StdDecls>(&()).unwrap().0,
+        &loaded.modules,
+        &loaded.seen,
+        &loaded.prelude,
+    );
+    let values = consts::Evaluator::new(&d, &loaded);
+    let t = checker(
+        &d,
+        &loaded,
+        &values,
+        Build::program(None, Checks::CHECKED),
+        None,
+        &check::Ids::default(),
+        &d.statements,
+    )
+    .finish()
+    .0;
+    assert!(t.errors.is_empty(), "{:?}", t.errors);
+    assert!(t.ctx_fns.len() >= 2, "{}", t.ctx_fns.len());
+    let whole = cpl_next_lower::lower(&d, &t, &values, &loaded);
+    let checked = |f| t.fns.contains_key(&f);
+    let tys: Vec<_> = t.globals.iter().map(|g| g.ty.clone()).collect();
+    let v = cpl_next_lower::ItemIn {
+        items: &d,
+        facts: &d,
+        lines: &loaded,
+        globals: &tys,
+        rows: &t.globals,
+        checked: &checked,
+        lambdas: &t.lambdas,
+        checks: t.checks,
+    };
+    for (i, (g, tf)) in t.ctx_fns.iter().enumerate() {
+        let key = cpl_next_ir::ir::FuncKey::Ctx(*g, i as u32 + 1);
+        let l = cpl_next_lower::lower_copy(&v, key.clone(), *g, tf, t.quiet.contains(g));
+        assert!(l.errors.is_empty(), "{:?}", l.errors);
+        assert!(l.funcs.len() >= 2, "{}", l.funcs.len());
+        assert!(l.funcs.iter().any(|f| f.key == key));
+        for f in &l.funcs {
+            assert_eq!(format!("{f:?}"), format!("{:?}", whole.funcs[&f.key]));
+        }
+    }
+}
+
 /// An instance copy (R08.2.13) is kept under where its body is written and its type
 /// arguments, never the `FnId` naming it in one compile: a fn added before it leaves its key.
 #[test]

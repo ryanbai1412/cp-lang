@@ -37,8 +37,13 @@ pub struct Generic {
 }
 
 struct Lw<'a> {
-    d: &'a Decls,
-    typed: &'a Typed,
+    items: &'a dyn Signatures,
+    /// Whether a fn has a checked body of its own.
+    checked: &'a dyn Fn(FnId) -> bool,
+    /// The lambdas the code being lowered owns, as the checker typed them.
+    infos: &'a HashMap<LambdaId, LambdaInfo>,
+    /// The globals' rows as the checker bound them.
+    rows: &'a [Local],
     /// The `@intrinsic` fns used as values: each is made a fn whose body is its operation.
     intrinsic_values: Vec<FnId>,
     /// The globals' types, a lent mark added where one is bound to a value that lends.
@@ -77,7 +82,7 @@ struct Lw<'a> {
     /// Where the item being lowered starts: spans are relative to it.
     off: ItemId,
     /// Where each line of the source starts, and how many of them are std.
-    src: &'a cpl_next_decls::modules::Loaded,
+    lines: &'a dyn cpl_next_decls::views::Lines,
     /// The fn being lowered is one the compiler wrote, a derived impl's: like std's, a check it
     /// makes fails at the line that called it.
     made: bool,
@@ -117,36 +122,19 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         ctx_impls: ctx_impls(d, d, &typed.ctx_fns),
         quiet: Default::default(),
     };
-    let mut lw = Lw {
-        ret: Ty::Unit,
-        d,
-        typed,
-        intrinsic_values: Vec::new(),
-        globals: typed.globals.iter().map(|g| g.ty.clone()).collect(),
-        locals: Vec::new(),
-        fn_locals: Vec::new(),
-        tnames: Vec::new(),
-        ttemps: Vec::new(),
-        mut_locals: Vec::new(),
-        var_locals: Vec::new(),
-        remap: HashMap::new(),
-        by_addr: BTreeSet::new(),
-        lambdas: Vec::new(),
-        guards: Vec::new(),
-        selves: Vec::new(),
-        group_free: HashMap::new(),
-        errors: Vec::new(),
-        untyped: Vec::new(),
-        in_main: true,
-        key: FuncKey::Main,
-        case: None,
-        off: nowhere().item,
-        src,
-        made: false,
-        sites: fresh_sites().0,
-        origins: fresh_sites().1,
-        kept: typed.checks,
+    let checked = |f: FnId| typed.fns.contains_key(&f);
+    let tys: Vec<Ty> = typed.globals.iter().map(|g| g.ty.clone()).collect();
+    let v = ItemIn {
+        items: d,
+        facts: d,
+        lines: src,
+        globals: &tys,
+        rows: &typed.globals,
+        checked: &checked,
+        lambdas: &typed.lambdas,
+        checks: typed.checks,
     };
+    let mut lw = lw(&v);
     let mut body = Vec::new();
     for s in &typed.main {
         lw.stmt(s, &mut body);
@@ -160,13 +148,7 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
             params: vec![],
             n_captures: 0,
             names: lw.names(&[], true),
-            temps: temps(
-                lw.locals.len(),
-                &[],
-                Some(&lw.remap),
-                &lw.ttemps,
-                &lw.typed.globals,
-            ),
+            temps: temps(lw.locals.len(), &[], Some(&lw.remap), &lw.ttemps, lw.rows),
             vars: lw.vars(&[], true),
             locals: std::mem::take(&mut lw.locals),
             body,
@@ -188,7 +170,14 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     if let Some(c) = lw.case.take() {
         out.funcs.insert(FuncKey::Case, c);
     }
-    lw.in_main = false;
+    out.funcs.extend(
+        value_intrinsics(&mut lw)
+            .into_iter()
+            .map(|f| (f.key.clone(), f)),
+    );
+    for f in lw.lambdas.drain(..) {
+        out.funcs.insert(f.key.clone(), f);
+    }
     let copies = (typed.ctx_fns.iter().enumerate())
         .map(|(k, (id, tf))| (FuncKey::Ctx(*id, k as u32 + 1), id, tf));
     let all: Vec<_> = (typed.fns.iter())
@@ -196,100 +185,169 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         .chain(copies)
         .collect();
     for (key, id, tf) in all {
-        let before = lw.errors.len();
-        let fd = d.f(*id);
-        lw.key = key.clone();
-        lw.off = fd.item.clone();
-        lw.sites[0] = fd.item.at(Span::default());
-        lw.kept = typed.checks;
-        lw.made =
-            matches!(fd.owner, Some(cpl_next_decls::decls::Owner::Impl(k)) if d.impls[k].derived);
-        lw.locals = tf.locals.iter().map(|l| l.ty.clone()).collect();
-        lw.fn_locals = lw.locals.clone();
-        lw.tnames = tf.locals.iter().map(|l| l.name.clone()).collect();
-        lw.ttemps = tf.locals.iter().map(|l| l.temp).collect();
-        // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
-        lw.mut_locals = tf
-            .locals
-            .iter()
-            .map(|l| l.mutable || !l.ty.copied(&cpl_next_decls::fields::fields(d)))
-            .collect();
-        lw.var_locals = tf.locals.iter().map(|l| l.mutable).collect();
-        lw.remap.clear();
-        let mut params = Vec::new();
-        if let Some(s) = tf.self_local {
-            params.push((s, fd.self_mode == SelfMode::Mut || d.writes_cache(*id)));
+        let l = lower_copy(&v, key, *id, tf, typed.quiet.contains(id));
+        if !l.quiet.is_empty() {
+            out.quiet.add(*id, l.quiet);
         }
-        for (p, pd) in tf.params.iter().zip(&fd.params) {
-            params.push((*p, pd.mutable));
-        }
-        for (l, m) in &params {
-            if *m {
-                lw.var_locals[*l] = true;
-            }
-        }
-        let mut body = Vec::new();
-        lw.ret = tf.ret.clone();
-        let v = lw.expr(&tf.body, &mut body);
-        // A body that ends in `return` or a trap has no value of its own. (The design wants a
-        // "never" type here.)
-        if ends(&body) {
-        } else if tf.ret != Ty::Unit {
-            let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
-            body.push(Stmt::Return(Some(v)));
-        } else {
-            lw.effect(v, &mut body);
-        }
-        if typed.quiet.contains(id) && lw.errors.len() > before {
-            let es = lw.errors.split_off(before);
-            let es = es
-                .into_iter()
-                .map(|e| e.from_layer(cpl_next_ir::msg::Stage::Lower.name()));
-            out.quiet.add(*id, es);
-        }
-        let (sites, origins) = lw.take_sites();
-        out.funcs.insert(
-            key.clone(),
-            Func {
-                key,
-                name: fd.name.clone(),
-                params,
-                n_captures: 0,
-                names: lw.names(&lw.tnames, true),
-                temps: temps(
-                    lw.locals.len(),
-                    &lw.ttemps,
-                    Some(&lw.remap),
-                    &lw.ttemps,
-                    &lw.typed.globals,
-                ),
-                vars: lw.vars(&lw.var_locals, true),
-                locals: std::mem::take(&mut lw.locals),
-                body,
-                ret: tf.ret.clone(),
-                region: tf.region.clone(),
-                line: lw.src.program_line(&fd.span),
-                sites,
-                origins,
-                views: Vec::new(),
-                drops: Vec::new(),
-                maker: None,
-                shown: shown_name(d, fd),
-                guards: Vec::new(),
-                instances: Vec::new(),
-                declared: Vec::new(),
-                fast: fd.fast.as_deref().map(|n| {
-                    Intr::named(n).unwrap_or_else(|| {
-                        let name = n.to_string();
-                        lw.errors.push(Unbuilt::Intrinsic { name }.into());
-                        Intr::RawGet
-                    })
-                }),
-            },
-        );
+        lw.errors.extend(l.errors);
+        lw.untyped.extend(l.untyped);
+        out.funcs
+            .extend(l.funcs.into_iter().map(|f| (f.key.clone(), f)));
     }
+    for ((body, targs), k) in &typed.ids.insts {
+        let Some(g) = body.fn_id(d) else { continue };
+        if let Some(f) = out.funcs.get_mut(&FuncKey::Decl(g)) {
+            f.instances.push((targs.clone(), *k));
+        }
+    }
+    out.errors = lw.errors;
+    out.untyped = lw.untyped;
+    out.globals = (lw.globals.into_iter().zip(&typed.globals))
+        .map(|(ty, g)| GlobalDecl {
+            ty,
+            row: GlobalRow {
+                name: g.name.clone(),
+                top: g.top,
+                mutable: g.mutable,
+                temp: g.temp,
+            },
+        })
+        .collect();
+    out
+}
+
+/// What lowering one body reads beyond the body, each answered by its key: the items it names,
+/// its lines, the globals' types as the top level left them, which fns have a checked body, the
+/// lambdas it owns and the checks kept where it is.
+pub struct ItemIn<'a> {
+    pub items: &'a dyn Signatures,
+    pub facts: &'a dyn cpl_next_decls::views::FnFacts,
+    pub lines: &'a dyn cpl_next_decls::views::Lines,
+    pub globals: &'a [Ty],
+    pub rows: &'a [Local],
+    pub checked: &'a dyn Fn(FnId) -> bool,
+    pub lambdas: &'a HashMap<LambdaId, LambdaInfo>,
+    pub checks: Checks,
+}
+
+/// One body lowered as `key`: its fn, the lambdas it makes and the intrinsic fns it names as
+/// values, each keyed for link to merge, with lowering's errors, said or kept quiet.
+pub struct Lowered {
+    pub funcs: Vec<Func<Ty>>,
+    pub errors: Vec<Msg>,
+    pub quiet: Vec<Msg>,
+    pub untyped: Vec<SourceId>,
+}
+
+/// Body `tf` of `g` lowered as `key` (`Decl(g)`, or `Ctx(g, copy)` for the copy an instance
+/// check answered, R08.2.13); `quiet` keeps its errors for link to say if it makes an instance.
+pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) -> Lowered {
+    let mut lw = lw(v);
+    let (items, facts) = (v.items, v.facts);
+    lw.in_main = false;
+    let fd = items.f(g);
+    lw.key = key.clone();
+    lw.off = fd.item.clone();
+    lw.sites[0] = fd.item.at(Span::default());
+    lw.made =
+        matches!(fd.owner, Some(cpl_next_decls::decls::Owner::Impl(k)) if items.imp(k).derived);
+    lw.locals = tf.locals.iter().map(|l| l.ty.clone()).collect();
+    lw.fn_locals = lw.locals.clone();
+    lw.tnames = tf.locals.iter().map(|l| l.name.clone()).collect();
+    lw.ttemps = tf.locals.iter().map(|l| l.temp).collect();
+    // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
+    lw.mut_locals = tf
+        .locals
+        .iter()
+        .map(|l| l.mutable || !l.ty.copied(&cpl_next_decls::fields::fields(items)))
+        .collect();
+    lw.var_locals = tf.locals.iter().map(|l| l.mutable).collect();
+    lw.remap.clear();
+    let mut params = Vec::new();
+    if let Some(s) = tf.self_local {
+        params.push((s, fd.self_mode == SelfMode::Mut || facts.writes_cache(g)));
+    }
+    for (p, pd) in tf.params.iter().zip(&fd.params) {
+        params.push((*p, pd.mutable));
+    }
+    for (l, m) in &params {
+        if *m {
+            lw.var_locals[*l] = true;
+        }
+    }
+    let mut body = Vec::new();
+    lw.ret = tf.ret.clone();
+    let v = lw.expr(&tf.body, &mut body);
+    // A body that ends in `return` or a trap has no value of its own. (The design wants a
+    // "never" type here.)
+    if ends(&body) {
+    } else if tf.ret != Ty::Unit {
+        let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
+        body.push(Stmt::Return(Some(v)));
+    } else {
+        lw.effect(v, &mut body);
+    }
+    let mut said = std::mem::take(&mut lw.errors);
+    let quiet = match quiet {
+        true => (said.drain(..))
+            .map(|e| e.from_layer(cpl_next_ir::msg::Stage::Lower.name()))
+            .collect(),
+        false => Vec::new(),
+    };
+    let (sites, origins) = lw.take_sites();
+    let func = Func {
+        key,
+        name: fd.name.clone(),
+        params,
+        n_captures: 0,
+        names: lw.names(&lw.tnames, true),
+        temps: temps(
+            lw.locals.len(),
+            &lw.ttemps,
+            Some(&lw.remap),
+            &lw.ttemps,
+            lw.rows,
+        ),
+        vars: lw.vars(&lw.var_locals, true),
+        locals: std::mem::take(&mut lw.locals),
+        body,
+        ret: tf.ret.clone(),
+        region: tf.region.clone(),
+        line: lw.lines.program_line(&fd.span),
+        sites,
+        origins,
+        views: Vec::new(),
+        drops: Vec::new(),
+        maker: None,
+        shown: shown_name(items, fd),
+        guards: Vec::new(),
+        instances: Vec::new(),
+        declared: Vec::new(),
+        fast: fd.fast.as_deref().map(|n| {
+            Intr::named(n).unwrap_or_else(|| {
+                let name = n.to_string();
+                lw.errors.push(Unbuilt::Intrinsic { name }.into());
+                Intr::RawGet
+            })
+        }),
+    };
+    said.append(&mut lw.errors);
+    let mut funcs = vec![func];
+    funcs.extend(value_intrinsics(&mut lw));
+    funcs.append(&mut lw.lambdas);
+    Lowered {
+        funcs,
+        errors: said,
+        quiet,
+        untyped: lw.untyped,
+    }
+}
+
+/// The intrinsics the code lowered so far names as values, each a fn calling its operation.
+fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
+    let mut made = Vec::new();
     for id in std::mem::take(&mut lw.intrinsic_values) {
-        let fd = d.f(id);
+        let fd = lw.items.f(id);
         let Some(op) = fd.intrinsic.and_then(|i| i.op()) else {
             let name = fd.intrinsic.map_or("", |i| i.id()).to_string();
             lw.errors.push(Unbuilt::Intrinsic { name }.into());
@@ -312,57 +370,68 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         };
         let (sites, origins) = fresh_sites();
         let key = FuncKey::Decl(id);
-        out.funcs.insert(
-            key.clone(),
-            Func {
-                key,
-                name: fd.name.clone(),
-                params: (0..locals.len()).map(|l| (l, false)).collect(),
-                n_captures: 0,
-                names: fd.params.iter().map(|p| p.name.clone()).collect(),
-                temps: vec![false; fd.params.len()],
-                vars: fd.params.iter().map(|p| p.mutable).collect(),
-                locals,
-                body: vec![Stmt::Return(Some(call))],
-                ret: fd.ret.clone(),
-                region: None,
-                guards: Vec::new(),
-                instances: Vec::new(),
-                declared: Vec::new(),
-                fast: None,
-                line: lw.src.program_line(&fd.span),
-                sites,
-                origins,
-                views: Vec::new(),
-                drops: Vec::new(),
-                maker: None,
-                shown: shown_name(d, fd),
-            },
-        );
+        made.push(Func {
+            key,
+            name: fd.name.clone(),
+            params: (0..locals.len()).map(|l| (l, false)).collect(),
+            n_captures: 0,
+            names: fd.params.iter().map(|p| p.name.clone()).collect(),
+            temps: vec![false; fd.params.len()],
+            vars: fd.params.iter().map(|p| p.mutable).collect(),
+            locals,
+            body: vec![Stmt::Return(Some(call))],
+            ret: fd.ret.clone(),
+            region: None,
+            guards: Vec::new(),
+            instances: Vec::new(),
+            declared: Vec::new(),
+            fast: None,
+            line: lw.lines.program_line(&fd.span),
+            sites,
+            origins,
+            views: Vec::new(),
+            drops: Vec::new(),
+            maker: None,
+            shown: shown_name(lw.items, fd),
+        });
     }
-    for f in lw.lambdas.drain(..) {
-        out.funcs.insert(f.key.clone(), f);
+    made
+}
+
+/// A lowering of the code `v` is around, at the top level.
+fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
+    Lw {
+        ret: Ty::Unit,
+        items: v.items,
+        checked: v.checked,
+        infos: v.lambdas,
+        rows: v.rows,
+        intrinsic_values: Vec::new(),
+        globals: v.globals.to_vec(),
+        locals: Vec::new(),
+        fn_locals: Vec::new(),
+        tnames: Vec::new(),
+        ttemps: Vec::new(),
+        mut_locals: Vec::new(),
+        var_locals: Vec::new(),
+        remap: HashMap::new(),
+        by_addr: BTreeSet::new(),
+        lambdas: Vec::new(),
+        guards: Vec::new(),
+        selves: Vec::new(),
+        group_free: HashMap::new(),
+        errors: Vec::new(),
+        untyped: Vec::new(),
+        in_main: true,
+        key: FuncKey::Main,
+        case: None,
+        off: nowhere().item,
+        lines: v.lines,
+        made: false,
+        sites: fresh_sites().0,
+        origins: fresh_sites().1,
+        kept: v.checks,
     }
-    for ((body, targs), k) in &typed.ids.insts {
-        let Some(g) = body.fn_id(d) else { continue };
-        if let Some(f) = out.funcs.get_mut(&FuncKey::Decl(g)) {
-            f.instances.push((targs.clone(), *k));
-        }
-    }
-    out.errors = lw.errors;
-    out.untyped = lw.untyped;
-    out.globals = (lw.globals.into_iter().zip(&typed.globals))
-        .map(|(ty, g)| GlobalDecl {
-            ty,
-            row: GlobalRow {
-                name: g.name.clone(),
-                top: g.top,
-                mutable: g.mutable,
-                temp: g.temp,
-            },
-        })
-        .collect();
-    out
 }
 
 /// The traits domain `i` has impl rows of: decls' rows for the domains it declares, the
@@ -562,7 +631,7 @@ impl Lw<'_> {
         if self.made {
             return 0;
         }
-        self.src.program_line(&self.off.at(span))
+        self.lines.program_line(&self.off.at(span))
     }
     /// What a message calls each local of the fn being lowered: `own` names its first ones, and
     /// with `remap`, a local standing for a binding around it takes that binding's name.
@@ -573,7 +642,7 @@ impl Lw<'_> {
         for (v, &l) in self.remap.iter().filter(|_| remap) {
             let name = match v {
                 VarRef::Local(i) => self.tnames.get(*i),
-                VarRef::Global(g) => self.typed.globals.get(*g).map(|g| &g.name),
+                VarRef::Global(g) => self.rows.get(*g).map(|g| &g.name),
             };
             if let (Some(n), Some(slot)) = (name, ns.get_mut(l)) {
                 n.clone_into(slot);
@@ -589,7 +658,7 @@ impl Lw<'_> {
         for (v, &l) in self.remap.iter().filter(|_| remap) {
             let var = match v {
                 VarRef::Local(i) => self.var_locals.get(*i).copied(),
-                VarRef::Global(g) => self.typed.globals.get(*g).map(|g| g.mutable),
+                VarRef::Global(g) => self.rows.get(*g).map(|g| g.mutable),
             };
             if let (Some(var), Some(slot)) = (var, vs.get_mut(l)) {
                 *slot = var;
@@ -741,7 +810,7 @@ impl Lw<'_> {
         let generic = matches!(v.ty, Ty::Param(_));
         let viewable = matches!(v.kind, TK::Var(_) | TK::Field(..) | TK::Payload(..));
         if !(viewable || matches!(v.kind, TK::Slot(..)))
-            || !generic && v.ty.copied(&cpl_next_decls::fields::fields(self.d))
+            || !generic && v.ty.copied(&cpl_next_decls::fields::fields(self.items))
         {
             return self.expr(v, out);
         }
@@ -838,12 +907,10 @@ impl Lw<'_> {
                 mk(EK::Tag(p))
             }
             TK::Call { f, recv, args } => {
-                let fd = self.d.f(f.decl);
+                let fd = self.items.f(f.decl);
                 let a = self.args(recv.as_deref(), args, out);
                 // A trait's intrinsic fn was checked into a body (`Domain`'s), called as any fn.
-                let inline = fd
-                    .intrinsic
-                    .filter(|_| !self.typed.fns.contains_key(&f.decl));
+                let inline = fd.intrinsic.filter(|_| !(self.checked)(f.decl));
                 let call = if let Some(n) = inline {
                     let op = n.op().unwrap_or_else(|| {
                         self.errors.push(
@@ -912,10 +979,8 @@ impl Lw<'_> {
                 _ => self.expr(x, out),
             },
             TK::FnItem(f) => {
-                let intrinsic = self.d.f(f.decl).intrinsic.is_some();
-                if intrinsic
-                    && !self.typed.fns.contains_key(&f.decl)
-                    && !self.intrinsic_values.contains(&f.decl)
+                let intrinsic = self.items.f(f.decl).intrinsic.is_some();
+                if intrinsic && !(self.checked)(f.decl) && !self.intrinsic_values.contains(&f.decl)
                 {
                     self.intrinsic_values.push(f.decl);
                 }
@@ -960,7 +1025,7 @@ impl Lw<'_> {
                 v @ Expr {
                     kind: EK::Call(..) | EK::Copy(_),
                     ..
-                } if !x.ty.copied(&cpl_next_decls::fields::fields(self.d)) => {
+                } if !x.ty.copied(&cpl_next_decls::fields::fields(self.items)) => {
                     let (ty, site) = (v.ty.clone(), v.site);
                     let p = match v.kind {
                         EK::Copy(p) => p,
@@ -1118,7 +1183,7 @@ impl Lw<'_> {
             }
             TK::Block(ss, v) => {
                 self.group_free
-                    .extend(group_free(&self.typed.lambdas, self.in_main, ss));
+                    .extend(group_free(self.infos, self.in_main, ss));
                 let kept = self.kept;
                 for s in ss {
                     self.stmt(s, out);
@@ -1160,10 +1225,14 @@ impl Lw<'_> {
                 // A parameter may be a domain that is a struct, as `Cut<D>`: its `ord` says it.
                 use cpl_next_ir::ops::{DomainOp, Intrinsic};
                 let ord = Some(Intrinsic::Domain(DomainOp::Ord));
-                let member = match (&x.ty, self.d.roles.domain) {
-                    (Ty::Param(_), Some(tr)) => (self.d.traits[tr].methods.iter())
-                        .find(|&(_, &m)| self.d.f(m).intrinsic == ord)
-                        .map(|(&n, _)| (tr, self.d.text(n).to_string())),
+                let member = match (
+                    &x.ty,
+                    self.items
+                        .role_trait(cpl_next_decls::decls::Role::Positions),
+                ) {
+                    (Ty::Param(_), Some(tr)) => (self.items.t(tr).methods.iter())
+                        .find(|&(_, &m)| self.items.f(m).intrinsic == ord)
+                        .map(|(&n, _)| (tr, self.items.text(n).to_string())),
                     _ => None,
                 };
                 let v = match member {
@@ -1635,7 +1704,7 @@ impl Lw<'_> {
     }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
     fn lambda(&mut self, id: LambdaId, params: &[usize], body: &TExpr) -> Vec<Expr<Ty>> {
-        let info = &self.typed.lambdas[&id];
+        let info = &self.infos[&id];
         let mut used = BTreeSet::new();
         let mut bound: BTreeSet<VarRef> = BTreeSet::new();
         free_vars(body, self.in_main, &mut used, &mut bound);
@@ -1648,7 +1717,7 @@ impl Lw<'_> {
                 named.push(g);
             }
         });
-        cpl_next_ir::order::sort_in(&mut named, self.d as &dyn cpl_next_decls::views::Items);
+        cpl_next_ir::order::sort_in(&mut named, self.items as &dyn cpl_next_decls::views::Items);
         named.dedup();
         for g in named
             .iter()
@@ -1704,7 +1773,7 @@ impl Lw<'_> {
                         Ty::Error
                     }
                 },
-                VarRef::Global(i) => match self.typed.globals.get(*i) {
+                VarRef::Global(i) => match self.rows.get(*i) {
                     Some(g) => g.ty.clone(),
                     None => {
                         self.errors.push(Unbuilt::LambdaMakesLambda.into());
@@ -1750,7 +1819,7 @@ impl Lw<'_> {
             &[],
             Some(&self.remap),
             &self.ttemps,
-            &self.typed.globals,
+            self.rows,
         );
         let locals = std::mem::replace(&mut self.locals, outer_locals);
         self.by_addr = outer_by_addr;
@@ -1759,12 +1828,7 @@ impl Lw<'_> {
         self.lambdas.push(Func {
             key: FuncKey::Lambda(id),
             name: match id.owner {
-                Some(f) => format!(
-                    "lambda{}_{}_{}",
-                    cpl_next_decls::views::Items::fn_place(self.d, f),
-                    id.copy,
-                    id.n
-                ),
+                Some(f) => format!("lambda{}_{}_{}", self.items.fn_place(f), id.copy, id.n),
                 None => format!("lambda_{}_{}", id.copy, id.n),
             },
             params: fparams,
@@ -1821,11 +1885,9 @@ impl Lw<'_> {
         vars.filter_map(|v| match (v, self.remap.get(v)) {
             (_, Some(l)) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
             (VarRef::Local(l), None) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
-            (VarRef::Global(g), None) if !self.typed.globals[*g].top => Some(by_ref(
-                v,
-                Place::Global(*g),
-                self.typed.globals[*g].ty.clone(),
-            )),
+            (VarRef::Global(g), None) if !self.rows[*g].top => {
+                Some(by_ref(v, Place::Global(*g), self.rows[*g].ty.clone()))
+            }
             (VarRef::Global(_), None) => None,
         })
         .collect()
@@ -1856,12 +1918,12 @@ enum Cap {
 }
 
 /// What a trap's call stack calls a declared fn: its name after its owner's, `Box.at`.
-fn shown_name(d: &Decls, fd: &FnDecl) -> String {
+fn shown_name(d: &dyn Signatures, fd: &FnDecl) -> String {
     let owner = match &fd.owner {
-        Some(Owner::Struct(s)) => Some(&d.structs[s].name),
-        Some(Owner::Trait(t)) => Some(&d.traits[t].name),
-        Some(Owner::Impl(i)) => match &d.impls[*i].for_ {
-            Ty::Struct(s, ..) => Some(&d.structs[s].name),
+        Some(Owner::Struct(s)) => Some(&d.s(*s).name),
+        Some(Owner::Trait(t)) => Some(&d.t(*t).name),
+        Some(Owner::Impl(i)) => match &d.imp(*i).for_ {
+            Ty::Struct(s, ..) => Some(&d.s(*s).name),
             _ => None,
         },
         None => None,
