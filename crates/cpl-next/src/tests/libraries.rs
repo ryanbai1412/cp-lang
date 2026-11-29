@@ -132,7 +132,7 @@ fn a_build_reaching_an_untyped_library_body_reports_it() {
         .map(|d| d.to_string())
         .collect();
     assert!(
-        ds.iter().any(|d| d.contains("unknown name `nope`")),
+        ds.iter().any(|d| d.contains("no `nope` in scope")),
         "{ds:?}"
     );
     // The checker says it, for the build: link carries no diagnostic in.

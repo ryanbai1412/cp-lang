@@ -569,7 +569,7 @@ fn diagnostic_is_placed_in_the_program() {
     assert_eq!(&src[at.span.start as usize..at.span.end as usize], "zz");
     assert_eq!(
         d.to_string(),
-        "check: program:3:12: E0201: unknown name `zz`"
+        "check: program:3:12: E0201: no `zz` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let zz = todo`"
     );
 }
 
@@ -636,7 +636,7 @@ fn a_refusal_prints_its_feature_text() {
 fn a_let_else_of_an_error_binds_the_error() {
     let src = "let order = nope(3) else:\n    return\nprint(order[0], order.len)\n";
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
-    assert_eq!(ds, ["check: program:1:13: E0201: unknown name `nope`"]);
+    assert_eq!(ds, ["check: program:1:13: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
 }
 
 /// A `let` of a refused value leaves its name the error, so its uses say nothing more.
@@ -658,7 +658,7 @@ fn a_refused_value_leaves_its_name_the_error() {
 fn none_beside_an_error_says_nothing_more() {
     let src = "print(nope(3) == None)\n";
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
-    assert_eq!(ds, ["check: program:1:7: E0201: unknown name `nope`"]);
+    assert_eq!(ds, ["check: program:1:7: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
 }
 
 /// A missing impl is named at its root, in the spelling the program writes: `print(xs)` on a
@@ -702,7 +702,7 @@ fn type_arguments_on_an_unknown_name_report_the_name() {
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
     assert_eq!(
         ds,
-        ["check: program:2:13: E0201: unknown name `HashMop`\n  = help: did you mean `HashMap`?"]
+        ["check: program:2:13: E0201: no `HashMop` in scope\n  = help: did you mean `HashMap`?"]
     );
 }
 
@@ -734,7 +734,7 @@ fn writing_an_error_place_says_nothing_more() {
         .map(|d| d.to_string())
         .filter(|d| d.starts_with("check: program"))
         .collect();
-    assert_eq!(lent, ["check: program:2:13: E0201: unknown name `nope`"]);
+    assert_eq!(lent, ["check: program:2:13: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
 }
 
 /// A bound test that fails to check leaves the branch it narrows unchecked: it relies on
@@ -752,7 +752,7 @@ fn in_beside_an_error_says_nothing_more() {
     let ds: Vec<String> = (diags("let b = nope(3) in [1, 2]\nprint(b)\n").iter())
         .map(|d| d.to_string())
         .collect();
-    assert_eq!(ds, ["check: program:1:9: E0201: unknown name `nope`"]);
+    assert_eq!(ds, ["check: program:1:9: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
 }
 
 /// A lowered fn's locals keep their source names, so what reads the IR can name them.

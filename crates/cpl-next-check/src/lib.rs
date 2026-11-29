@@ -40,6 +40,7 @@ mod list;
 mod loops;
 mod member;
 mod memo;
+mod name;
 mod oblige;
 mod pattern;
 mod place;
