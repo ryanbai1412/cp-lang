@@ -13,6 +13,9 @@ if ! git cat-file -e "$base^{commit}" 2>/dev/null && ! git fetch -q --depth=1 or
     echo "ci-mtime: cached target/ is from $base, which is gone; full build"
     exit 0
 fi
+# scripts/ci-prune-target.sh reads these before the job stamps target/.ci-sha.
+echo "$base" > target/.ci-restored
+touch target/.ci-start
 git ls-files -z | xargs -0 touch -h -c -d @946684800
 git diff -z --name-only "$base" HEAD | xargs -0 -r touch -h -c
 echo "ci-mtime: target/ from ${base:0:9}; $(git diff --name-only "$base" HEAD | wc -l) file(s) changed since"

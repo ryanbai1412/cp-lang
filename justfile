@@ -55,6 +55,10 @@ lsp-latency:
 cold-start:
     cargo test --release -p cpl-cli --test cold_start -- --nocapture
 
+# Before a job stamps target/.ci-sha: drop the fingerprints of changed crates it didn't rebuild (CI: ci.yml `gate`, `tests-build`, `site`).
+ci-prune-target:
+    bash scripts/ci-prune-target.sh
+
 # The CLI's golden and contest tests (CI: ci.yml `cli`).
 test-cli:
     cargo test -p cpl-cli --lib --test golden --test cli --test clipboard

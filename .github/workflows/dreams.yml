@@ -14,7 +14,7 @@ permissions:
 env:
   CARGO_INCREMENTAL: "0"
   # Restores the dev target/ that ci.yml saves.
-  TARGET_KEY: target-ci-v2
+  TARGET_KEY: target-ci-v3
 
 concurrency:
   group: dreams-${{ github.ref }}

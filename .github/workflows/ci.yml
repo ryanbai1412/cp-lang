@@ -19,7 +19,7 @@ permissions:
 # rebuilds only the crates and test binaries whose inputs changed.
 env:
   CARGO_INCREMENTAL: "0"
-  TARGET_KEY: target-ci-v2
+  TARGET_KEY: target-ci-v3
 
 # On main a started run always finishes, and at most one more waits: a newer
 # push replaces the waiting run, so CI checks the newest tip next instead of
@@ -201,8 +201,9 @@ jobs:
           # a red one keeps the restored base, so the next run re-stamps (and rebuilds)
           # those files (ci/R32). The checks part is red far more often than clippy,
           # so clippy passing (target/.ci-built, scripts/ci.py) is enough.
+          just ci-prune-target
           [ "${{ job.status }}" != success ] && [ ! -f target/.ci-built ] || git rev-parse HEAD > target/.ci-sha
-          rm -rf target/check-cache target/tmp target/judge-probes target/.ci-built
+          rm -rf target/check-cache target/tmp target/judge-probes target/.ci-built target/.ci-start target/.ci-restored
           echo built=true >>"$GITHUB_OUTPUT"
       - uses: actions/cache/save@v4
         # Without !cancelled() a red test skips the save, and the cache goes hours stale.
@@ -257,8 +258,9 @@ jobs:
         run: |
           compgen -G 'target/*/build' >/dev/null || { echo "target/ has no build; not saving"; exit 0; }
           # Only a green job built every crate the commit changed (ci/R32).
+          just ci-prune-target
           [ "${{ job.status }}" != success ] || git rev-parse HEAD > target/.ci-sha
-          rm -rf target/check-cache target/tmp target/judge-probes
+          rm -rf target/check-cache target/tmp target/judge-probes target/.ci-start target/.ci-restored
           echo built=true >>"$GITHUB_OUTPUT"
       - uses: actions/cache/save@v4
         if: ${{ !cancelled() && steps.stamp.outputs.built == 'true' }}
@@ -942,8 +944,9 @@ jobs:
           # Only a build that passed built every crate the commit changed; a red one keeps
           # the restored base, so the next run re-stamps (and rebuilds) those files (ci/R32).
           # The site's cargo builds are all in `binaries`; later web steps run no cargo.
+          just ci-prune-target
           [ "${{ job.status }}" != success ] && [ "${{ steps.binaries.outcome }}" != success ] || git rev-parse HEAD > target/.ci-sha
-          rm -rf target/check-cache target/tmp target/judge-probes
+          rm -rf target/check-cache target/tmp target/judge-probes target/.ci-start target/.ci-restored
           echo built=true >>"$GITHUB_OUTPUT"
       - uses: actions/cache/save@v4
         if: ${{ !cancelled() && steps.stamp.outputs.built == 'true' }}

@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -83,6 +84,44 @@ class WorkflowTest(unittest.TestCase):
         # A red site or checks job whose cargo builds passed still stamps, or the
         # release and clippy caches, saved mostly by red jobs, never get a base.
         self.assertEqual(sum("steps.binaries.outcome" in l or "target/.ci-built" in l for l in stamps), 2)
+
+    def test_a_stamp_first_prunes_the_units_the_job_did_not_rebuild(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        stamps = [i for i, l in enumerate(lines) if "> target/.ci-sha" in l]
+        self.assertTrue(stamps)
+        for i in stamps:
+            self.assertEqual(lines[i - 1].strip(), "just ci-prune-target", lines[i])
+
+    def test_prune_drops_a_changed_crates_fingerprint_this_job_left_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = lambda *a: subprocess.run(["git", *a], cwd=tmp, check=True, capture_output=True, text=True)
+            git("init", "-q", "-b", "main")
+            git("config", "user.email", "t@example.com")
+            git("config", "user.name", "t")
+            os.makedirs(os.path.join(tmp, "scripts"))
+            for f in ("ci-mtime.sh", "ci-prune-target.sh"):
+                shutil.copy(os.path.join(ROOT, "scripts", f), os.path.join(tmp, "scripts"))
+            for c in ("cpl-diag", "cpl-lint"):
+                os.makedirs(os.path.join(tmp, "crates", c))
+                open(os.path.join(tmp, "crates", c, "lib.rs"), "w").write("a\n")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD").stdout.strip()
+            open(os.path.join(tmp, "crates", "cpl-diag", "lib.rs"), "w").write("b\n")
+            git("commit", "-qam", "diag")
+            fp = lambda p: os.path.join(tmp, "target", p, ".fingerprint")
+            for d in ("cpl-diag-1", "cpl_diag-2", "cpl-lint-3"):
+                os.makedirs(os.path.join(fp("ci"), d))
+            os.makedirs(os.path.join(tmp, "target", "ci", "build"))
+            open(os.path.join(tmp, "target", ".ci-sha"), "w").write(base + "\n")
+            subprocess.run(["bash", "scripts/ci-mtime.sh"], cwd=tmp, check=True, capture_output=True)
+            os.utime(os.path.join(tmp, "target", ".ci-start"), (time.time() + 60, time.time() + 60))
+            os.makedirs(os.path.join(fp("release"), "cpl-diag-4"))
+            os.utime(os.path.join(fp("release"), "cpl-diag-4"), (time.time() + 120, time.time() + 120))
+            subprocess.run(["bash", "scripts/ci-prune-target.sh"], cwd=tmp, check=True, capture_output=True)
+            self.assertEqual(sorted(os.listdir(fp("ci"))), ["cpl-lint-3"])
+            self.assertEqual(os.listdir(fp("release")), ["cpl-diag-4"])
 
     def test_every_release_is_signed(self):
         with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
@@ -328,7 +367,7 @@ class WorkflowTest(unittest.TestCase):
                         "dtolnay/rust-toolchain"):
                 self.assertNotIn(own, text, f"{name}: use ./.github/actions/setup-rust (ci/R38)")
             for key in re.findall(r"TARGET_KEY: (\S+)", text):
-                self.assertEqual(key, "target-ci-v2",
+                self.assertEqual(key, "target-ci-v3",
                                  f"{name}: restores a target/ ci.yml never saves (ci/R38)")
 
     def test_every_job_that_runs_uv_sets_it_up(self):

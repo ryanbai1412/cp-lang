@@ -28,7 +28,7 @@ jobs:
     # own root-cause finding has long beaten the bisect.
     timeout-minutes: 30
     env:
-      TARGET_KEY: target-ci-v2
+      TARGET_KEY: target-ci-v3
       BAD: ${{ github.event.workflow_run.head_sha }}
       RUN_ID: ${{ github.event.workflow_run.id }}
       GH_TOKEN: ${{ github.token }}
