@@ -92,7 +92,7 @@ G7, G8):
 | 3.7 | Structural field bounds | Leaning | `A has to: V` as a general feature, not graph-specific | | plan/13-abstraction.md G9 |
 | 3.8 | Associated types, consts and frozen lets | Settled 2026-11-20 | yes. Associated types (`Indexed.Elem`, `Seq.bounds`). An associated size is `const K = 10` when known at compile time and **`let K = n`** when frozen from a run-time value where the impl is declared; **`const K = n` with a run-time `n` is an error**, so `const` stays strictly compile-time (7.10). Sizing by a `var` is an error | 7.10 | plan/19-index-and-lends.md §3.1 |
 | 3.9 | Coherence (who may `impl` what) | Settled 2026-11-19 | orphan rule relaxed inside one program, strict for libraries | 6.4 | §8 |
-| 3.10 | `Mod<P>` (unified moduli) | Revised 2026-11-20 (v2.2) | **One `Mod<P>` type** accepting both `const` and runtime-frozen `let` `Int` moduli via 3.8 (`ModR` retired). Works for any `P >= 1` (incl. composite; `.try_inv() -> ?Z`); 4-byte `uint32_t` when `P <= 2^31 - 1`, `I128` widen above; one-way `Int` reduction; constant-divisor inverse lowering; `T.zero`-seeded `sum`; immutable `let comb = Comb<P>()` with interior-mutability lazy growth | 3.8 | §16, §17.5, §18.7, §19.10 |
+| 3.10 | `Mod<P>` (unified moduli) | Revised 2026-11-20 (v2.2); runtime spelling superseded by 232 (688) | **One `Mod<P>` type** accepting both `const` and runtime-frozen `let` `Int` moduli via 3.8 (`ModR` retired; a runtime modulus is now `type Z = Mod(p)`, 232). Works for any `P >= 1` (incl. composite; `.try_inv() -> ?Z`); 4-byte `uint32_t` when `P <= 2^31 - 1`, `I128` widen above; one-way `Int` reduction; constant-divisor inverse lowering; `T.zero`-seeded `sum`; immutable `let comb = Comb<P>()` with interior-mutability lazy growth | 3.8 | §16, §17.5, §18.7, §19.10 |
 | 3.11 | Decorators (`@`) | Revised 2026-11-20 (v2.2) | User-defined `decorator` macros deleted. **8 contestant decorators** (`@memo`, `@multitest`, `@brute`, `@tags`, `@gen`, `@checker`, `@interactor`, `@grader`) + **3 library-author** (`@get`, `@test`, `@law` replacing hard keyword `law`). Parameter grammars `@memo(flat\|hash)`, `@multitest(count:)`, and `@grader const` deleted. **0.2.2:** the test-case divider is the file-level directive `@!multitest` (§20), not a decorator; `@` always decorates the one item below it | | §16, §19.1, §19.3, §20 |
 
 ## 4. Control and iteration
@@ -124,7 +124,7 @@ G7, G8):
 | 5.9 | `@memo` control | Revised 2026-11-20 (v2.2) | Bare `@memo` only (`@memo(flat)`/`@memo(hash)` deleted): auto-dispatches flat niche-packed `[Params]?R` for any value return type up to `2^24` (`2^26` for `?Bool`/`Bool`), else salted flat hash; nested `@memo` scoped to enclosing fn/loop iteration; permits `ask(...)` and deterministic extern `@grader fn` oracles (exact 1 call per arg tuple); forbids mutated captured `var`s and `read()`/`print()` | 2.16 | §16, §19.3, §19.9 |
 | 5.10 | Nested `fn` mutation (`mut fn` deleted) | Revised 2026-11-20 (v2) | **`mut fn` deleted.** Any nested `fn` declared after a `var` reads/writes it directly; the compiler tracks captured borrows automatically and forbids escaping | 5.3 | §16, research/archive/audits/subtraction-audit-1.md Cut 3 |
 | 5.11 | Keeping the borrow rules understandable | Settled 2026-11-19 (the method; the rules stay open to change) | fresh agents repeatedly search for the smallest programs where a borrow rule surprises; each one changes the rule or its error message and is kept as a test | 5.3 | plan/agent-context.md |
-| 5.12 | Projections: `lends` | Revised 2026-11-27 | `fn row(self, r: A) lends mut [B]T` lends via its tail expression, `return mut place`, or a block body's `lend mut place` statement, whose following code is write-back (how `SegTree`/`LazySegTree` repair ancestors); superseded in detail by 16.9 and R05.6.3 | 5.3, 5.4, 16.9 | §16, §19.1 |
+| 5.12 | Projections: `lends` | Revised 2026-11-27 | `fn row(self, r: A) -> lends mut [B]T` lends via its tail expression, `return mut place`, or a block body's `lend mut place` statement, whose following code is write-back (how `SegTree`/`LazySegTree` repair ancestors); superseded in detail by 16.9 and R05.6.3 | 5.3, 5.4, 16.9 | §16, §19.1 |
 | 5.13 | `@law disjoint` | Revised 2026-11-20 (v2.2) | `law` demoted from hard keyword to `@law` (`@law disjoint(i, j) = i != j`); trivial single-index forwarding (`mut self.data[i.to_idx]`) auto-derives `disjoint`. Two live lends of one projection on one receiver, one `mut`, need the law proven from flow facts (`if`, `while`, `assert`, value ranges) | 3.4, 5.12 | §19.1, plan/19-index-and-lends.md §3.6 |
 | 5.14 | Lent values are second-class | Settled 2026-11-20 | a value built from lent parts is lent and lives only in the block that made it: it may be passed, bound by `let`, iterated and lent onward; not put in a `var`, a field or a container, captured by a non-`inline` lambda, or returned. Borrowed-ness is a mode of the binding, not a type, so there is no `view` keyword | 5.3 | plan/19-index-and-lends.md §3.5 |
 
@@ -436,6 +436,26 @@ against their originals as ports, and `crates/cpl-cli/tests/cases/ergo/` and
   `lazy f: T` and `x: &mut T` had no spec and no uses; both are E0503 in the
   new parser (the old one still reads them, 20:17), with
   fixes deleting `lazy` and writing `mut x: T` (R05 13a: no `&mut T`).
+- **Structs and impls state constants, domains and laws.** Syntax, 4.1:
+  std writes `let count = e` in an impl (R04, 04:71), `const zero = e` in
+  a struct or impl (12:238), `domain Idx = 0..src.len` in a struct
+  (std/seq's `Rebased`, core-04) and `law` in a struct body (Monoid<T>
+  states its laws on itself, and `laws_hold` uses them, spec/lib/math.md
+  418). None was in `struct_decl` or `impl_decl`, so the grammar gains
+  them, and the CST keeps each as its own member node.
+- **`?mut T`, a fn type's result, and a record's domain.** Syntax, 4.1:
+  a parameter may be an optional lent place, `seen: ?mut [V]Bool` (the
+  std-api snapshot, core-05), so `type` gains `'?' 'mut'?`. A fn type's
+  result is `ret`, the same production as a fn's, so `S -> yields S` and
+  `-> lends mut T` read alike in both. A record type may bind a domain
+  first, `(domain C, comp: [V]C)`, as `let (domain C, ..)` does in
+  domain_decl (01:483).
+- **An `if` value's branches and an arm's value.** Syntax, 4.5: an `if`
+  expression's branch is a value on the line or an indented block, the
+  same as a `match` arm's body, and its `elif`/`else` may start the next
+  line. An arm's value may be a statement that leaves, `break`,
+  `continue`, `return` or `assert` (type Never), as
+  core-01/an-arm-of-a-whole-value-leaves writes.
 - **`if T: Bound:` is a condition.** Syntax, 8 (decision 602): R08 §190's
   bound test was missing from `cond`. It is `NAME ':' bound` with a full
   trait ref, told from a one-line `if ok: x` by the `:` that ends the bound.
@@ -863,7 +883,8 @@ writing the library against the spec, where the spec left room:
   (`use std.grid.{adj4}`); `Dir4` / `Dir8` are small structs, since an enum
   cannot carry methods yet.
 - **17.5 `ModR` is gone.** A run-time modulus is `let P = p` then
-  `Mod<P>`, the same type as a constant one.
+  `Mod<P>`, the same type as a constant one. (Superseded by 232: a run-time
+  modulus is `type Z = Mod(p)`, and `Mod<p>` takes a constant only, 688.)
 - **17.6 Moved out of `std`, into `examples/local-lib/`:** the structures
   listed in T13 (`Rope`, `RangeKth`, `LiChao`, `PotentialDsu`, `Cover`,
   `Hom`, `TwoStackFold`, `mo`, NTT, `XorBasis`, `Frac`, `Powers`,
@@ -3390,7 +3411,7 @@ The area's design is `spec/lib/flows.md`; these are its calls.
    Reason: zero AST/IR/codegen duplication; works identically with `read()` and any tuple expression. Reverse: remove `has_typed_tuple_pattern` in `cpl-syntax/src/parser/stmt.rs`.
 3. **Fieldless enum-indexed arrays `[Sign]T` lower to `DimSpec::Int(k)` and tag-checked indexing.**
    Reason: matches `[Bool]T` without new IR ops, interpreter changes, or C++ runtime types; evaluates the index expression once via a temp. Reverse: remove the `Sym::Enum` arm in `cpl-ir/src/lower/mod.rs` (`dim`) and `expr.rs` (`index_expr`).
-4. **Canonical generic call spelling is `f<T>(...)` without `::`; `f::<T>(...)` is warned by `L0204` (`turbofish_type_args`) with a `cpl fix` / `cpl lint --fix` codemod.**
+4. **(Superseded by 664: `::<` is E0503.) Canonical generic call spelling is `f<T>(...)` without `::`; `f::<T>(...)` is warned by `L0204` (`turbofish_type_args`) with a `cpl fix` / `cpl lint --fix` codemod.**
    Reason: eliminates two spellings for one idea (`read::<T>()` vs `read<T>()`, `topo::<V>(...)` vs `topo<V>(...)`) while preserving backwards compatibility during migration. Reverse: remove `TURBOFISH_TYPE_ARGS` from `cpl-lint` and `"fix"` from `cpl-cli`.
 5. **Typed lambda parameter annotations `(x: T) => body` are retained in `ExprKind::Lambda.param_tys` and typechecked in both `cpl-check` and `cpl-ir`, with `Ty::fits_in` checking `Ty::Fn` parameter/return compatibility.**
    Reason: parsed-but-ignored type annotations are a silent-wrongness trap. Reverse: revert `param_tys` checks.
@@ -6393,7 +6414,6 @@ constants and the `exit(3)` in the C++ runtime, and the sentence in
 - **Reverse.** Sections are independent records in `explain --json`;
   adding or dropping one changes no other.
 
-
 ## 266. The builtin floor: storage, I/O, bits and numeric primitives (2026-11-22)
 
 - **Decision.** The compiler keeps intrinsics only for storage (`List`,
@@ -6564,7 +6584,6 @@ constants and the `exit(3)` in the C++ runtime, and the sentence in
   passing them can be overfitting.
 - **Reverse.** Gate on the known 20 only.
 
-
 ## 280. Generated files are regenerated by CI, not by `land.sh` (2026-11-22)
 
 Call: `land.sh` is trailer check, rebase, push, retry and nothing else. CI's
@@ -6576,7 +6595,6 @@ and CI's checks catch markers.
 Reason: lanes push with a bare `git push`, which skipped every step in
 `land.sh`; stale generated files were main's most common red.
 Reverse: delete the `regen` job and call `scripts/regen.sh` from `land.sh`.
-
 
 ## 281. The prelude is the `lib/` chapter tables; the 80-name warning goes (2026-11-22)
 
@@ -6592,7 +6610,6 @@ Reverse: delete the `regen` job and call `scripts/regen.sh` from `land.sh`.
   prelude too small to write the guide's examples. 80 was never derived.
 - **Reverse.** Restore the warning in `scripts/check.sh` and cut names by
   usage or a budget; each cut is one line in `spec/std/prelude.cp`.
-
 
 ## 282. An error that labels the broken line counts as on the right line (2026-11-22)
 
@@ -6900,7 +6917,6 @@ restore the hand-written REPO.md, and give `gen.py` back its list.
   topic that reads better apart.
 - **Reverse.** Move the module's `impl` back into `expr.rs`.
 
-
 ## 306. L0526 `ceil_div_formula` fixes only a provably positive divisor (2026-11-22)
 
 - **Decision.** `(a + b - 1) / b` warns with a fix to `ceil_div(a, b)` when
@@ -6912,7 +6928,6 @@ restore the hand-written REPO.md, and give `gen.py` back its list.
   `spec/std` (`math.cp` segmented sieve) and none in corpus `spec.cp`.
 - **Reverse.** Delete `crates/cpl-lint/src/rules/ceil.rs` and
   `spec/lints/ceil_div_formula/`.
-
 
 ## 307. The stdlib is `std/` and the prover is `crates/cpl-prover` (2026-11-22)
 
@@ -6945,7 +6960,6 @@ the same reference rewrite in the other direction.
   16 `std` findings and 1 corpus port (noi02p6), 0 in corpus `spec.cp`.
 - **Reverse.** Delete `crates/cpl-lint/src/rules/euclid.rs` and
   `spec/lints/neg_mod_fixup/`.
-
 
 ## 309. `plan/STATUS.md` is generated; spec's status, delta and the release plan move (2026-11-22)
 
@@ -7156,7 +7170,6 @@ Formerly 321 (renumbered: the number was taken twice).
 
 Ryan's review closed `lib/search-dp.md` open item 1: adopt `V.ranges` (the domain of non-empty ranges of `V`, a triangle in walk order by length) and `r.splits` (the `len - 1` two-piece cuts). A key of `V.ranges` is non-empty by its type, so `r.first`/`r.last` are `V` rather than `?V`, the type carrying the proof instead of a `!` at every use; a plain `Range<V>` keeps `?V` (R04.4.14). Inner pieces use the existing `Indexed` spellings `r.drop(1)` and `r.drop_last(1)`, no new name. Lost: `[V, V.cuts]Int` with `l <= r` by hand (half the table unused, the invariant unchecked) and an optional `first` on keys (a `!` per use for a fact the type knows). Cases: `std-dp/ranges-*.cp`. Reverse: make key `first` `?V` and restore the `!`s in `lib/search-dp.md`.
 
-
 ## 323. A free `count`/`all`/`any` of one generator tests each value (2026-11-22)
 
 `count(x % 2 == 0 for x in xs)` counted every element (5, not 2) and `all(...)`
@@ -7177,7 +7190,6 @@ or user fn of that name still wins. Spec corrected `count-on-bools-counts-every-
 Formerly 322 (renumbered: the number was taken twice).
 
 `manual_bit_test`, `sort_desc_by_negation`, `last_via_len`, `manual_pair_loop`, `manual_digit_loop`, `hand_rolled_pow` and `hand_rolled_gcd` (`crates/cpl-lint/src/rules/spelled.rs`) teach the CPL name for a C++ spelling the `corpus/newcomer/` set marks. All are `idiom`, `warn`. The bit test and the last-element read carry a fix and keep their finding only where the checker types the place as an `Int` or a list (`typed.rs`); the others only teach, since the rewrite replaces a loop or a function. The pair loop fires only when the body reads one sequence at the two indices and uses them for nothing else. They match `sort`, `sorted`, `len`, `pow_mod`-shaped and `gcd`-shaped code by name, so `lint_std_names` goes from 141 to 146. Their `spec/std` findings (34, 1, 62, 6, 2) are real spellings, not false positives, and enter the shrink-only baseline. The same baseline also takes L0204 13 -> 16, L0206 3 -> 7, L0210 72 -> 74 and L0509 6 -> 8 from recent stdlib commits. L0521's running-total shape (`run += x; out.push(run)`, `ps.push(ps.last! + x)`) matches `push`, `last` and `len` by name, so `lint_std_names` goes from 146 to 149; it only teaches, with no fix. Reverse: delete the records and `rules/spelled.rs`, drop the arms in `typed.rs`, and restore `corpus_warnings.txt`.
-
 
 ## 483. Interval DP: `V.ranges` cells are `Range<V>`; `ir_builtin_names` 85 -> 88 (2026-11-22)
 
@@ -7295,7 +7307,6 @@ the statement's bounds). Matching the call `read` by name is the one new
 table (PLAN.md). 13 corpus ports carry it, listed for idioms. Reverse: delete
 `spec/lints/read_loop/`, `rules/read_loop.rs` and the `push_loop` skip.
 
-
 ## 332. Named variadic args, field-wise `fields` and `T(...)` grow three capped compiler files (stdlib, 2026-11-22)
 
 The call: `check/stmt.rs` (+24), `lower/call.rs` (+17) and `lower/mono.rs` (+9) take the debt ratchet's `--update rs_over_cap` so that named variadic args make a record (decision 324), `fields(a, b, ...)` walks values of different types with as many fields, and `T(...)` builds a tuple or record type parameter; together they make `each` over `Monoid` components the field-wise monoid. Why: the logic belongs beside the code it extends, and splitting these files is tech-debt's ongoing work, not this change's. Reverse: move the `fields` checks into a `check/fields.rs` and the constructor into `lower/fields.rs`, then shrink the allowlist.
@@ -7323,7 +7334,6 @@ layout); they are left to format-on-save, not bulk-reformatted. Inside a block l
 lexer ends the statement at a line break even after an operator, so when
 the chained layout does not lex back to the same tokens the file is laid
 out again with chains off. Both cases are tests in `cpl-fmt`.
-
 
 ## 486. A fold costs what the receiver's type says (2026-11-22)
 
@@ -7388,7 +7398,6 @@ than `cpl lint --new`, since allocating codes is for people working on the
 linter, not contestants. Allocations made before either lands can still
 collide; `record_codes_are_unique` catches those. Reverse: delete the script.
 
-
 ## 488. `check/expr.rs` takes +4 lines for the `_by` twin fix (2026-11-23)
 
 Formerly 335 (renumbered: the number was taken twice).
@@ -7428,7 +7437,6 @@ in the atcoder_dp_l port. All `idiom`, `warn`, help only. 0 hits on ports
 and std. The 5 new `lint_std_names` are the method names the shapes read
 (`len`, `add`, `insert`, `prefix`); the fact table removes them. Reverse:
 delete the three records and `rules/hand_ds.rs`.
-
 
 ## 489. `xs.items` walks a `Range<Int>`, so std's keyed fns take ranges; `lower/call.rs` +25 (2026-11-23)
 
@@ -7585,7 +7593,6 @@ The spec has spelled optionals `Some(x)`/`None` since decision 157, but the chec
 ## 351. Editors show a library type's API, not its internals (2026-11-23)
 
 Completion, hover and signature help on a type from another module (std included) offer only its `pub` methods and its documented fields; a type with no `pub` methods is plain data and shows every field. `SegTree` offered `m`, `t` and `lz` above `fold`. Methods rank before such a type's fields. The language has no `pub` on fields, and today `t.lz` and a non-`pub` `t.push(1)` still check (QUESTIONS: field visibility). Reason: completion lists what a contestant should call. Reverse: drop `Outline::offers` from `type_members` and the hover filter in `cpl-lsp`.
-
 
 ## 352. Run and test stay client commands, not `workspace/executeCommand` (2026-11-23)
 
@@ -8326,7 +8333,6 @@ Formerly 382 (renumbered: the number was taken twice).
 - **Why.** Six M1 conformance cases (core-06/gen-*) need `gen`. Library fns keep the drawing code in CP Lang that interp and C++ already agree on, instead of new IR.
 - **Reverse.** Drop `lower/call/gen.rs` and the four std fns. `gen` then reports E0201 again.
 
-
 ## 399. Max over a generator is `max(e for x in s)`; grid rows and columns are `g[r]` and `g[.., c]` (spec, 2026-11-23)
 
 - **Decision.** No new form. Ryan's grid program had two frictions.
@@ -8413,7 +8419,6 @@ Formerly 382 (renumbered: the number was taken twice).
 - **Effect on B6 #3.** The target is unchanged: the intrinsics count, with every other name a std body.
 - **Reverse.** Drop `TUPLE_ARM_RE` from `ir_builtin_names` in `scripts/debt-ratchet.py` and restore 94.
 
-
 ## 407. Retire L0510 `by_twin` for the checker's `by:` fix (lint-fmt, 2026-11-23)
 
 - **Call.** A `_by` twin (`min_by`, `max_by`, `argmax_by`, `sort(ed)_by`, `is_sorted_by`, `runs_by`, `group_by`, and `_by_key`), as a method or a free call, is E0203 or E0201 with the one fix `xs.base(by: f)`. L0510 matched the same names by syntax, so it only repeated the error; its `run_ranges_by` and `first_ge_by` rewrites named functions std no longer has. Retired with its record, as L0515 was (decision 406).
@@ -8454,7 +8459,6 @@ Formerly 382 (renumbered: the number was taken twice).
 - **Why.** A key type had one way to make a multi-index (the name arm) only when it was built in. User library domains get the same form with no new mechanism, and errors and traps are the constructor's.
 - **Reverse.** Restore the `Sym | Pair` arm in `cpl-check` `index` and require `d[Pair(u, v)]` everywhere else.
 
-
 ## 418. A `var` takes its type from its initializer only; rebuild round 35 triage
 
 - **Decision.** `var res = [a.keys].filled(None)` is E0302: an optional needs its element type at the declaration (`var res: [K]?K = ...`), never from a later assignment or from the fn's result type. The `next_greater` example in `spec/core/04b-keys.md` gets the annotation. Rebuild round 35 found 30 holes (23 silent, 22 guesses held; 3 contradictions; 1 missing stdlib; 3 found late), 26 of them inside Milestone 1. Its three new items were already on the gap ratchets: `bfs01` missing from the prelude (`prelude-gaps.txt`), `dijkstra(step:)` (`sig-gaps.txt`), and a positional `Monoid(id, op)` in a std doc. They go to stdlib to burn those lists down. Two `cpl explain` items go to tools: phantom copies, and an inferred `Int` shown as unbounded.
@@ -8478,7 +8482,6 @@ Formerly 382 (renumbered: the number was taken twice).
 - **Decision.** `builtin_members_agree_between_interp_and_sanitized_cpp_at_the_edges` in `crates/cpl-cli/tests/differential.rs` runs every row of `cpl_check::BUILTIN_MEMBERS` on the catalog's values and on empty, extreme and repeated ones, in `cpl run` and in sanitized C++. The six rows it found disagreeing are listed in `KNOWN_EDGE_DIFFERS`, which `skip_lists` counts, so the count rises by six and only goes down as each is fixed.
 - **Why.** The test is worth landing now: it guards about 590 row and value pairs that agree today. Holding it until the six bugs are fixed would leave those unguarded.
 - **Reverse.** Delete the test and lower `skip_lists` by six.
-
 
 ## 422. `Rev<S>` declares its own pieces; lowering reads `src` of a reversed view (compiler, 2026-11-23)
 
@@ -8647,7 +8650,6 @@ Reverse: drop `opt_mut_params`/`note_opt_mut` in the checker and `opt_mut_instan
 - **Why.** A library view such as `a.step(2)` checks its keys with an `assert`, so a skipped key trapped R0401 while `a[i]` on a slice traps R0101 (core-04/h-step-skipped-key-traps). Libraries had no way to raise the index trap, which is stdlib privilege for core views. Reading the one condition that already says "not a key" as an index check keeps assert's surface unchanged; a trap-kind argument (`assert c, as: key`) would add surface for the same single case.
 - **Reverse.** Drop R09.3.10; give `assert` a named trap kind instead, or leave library key checks at R0401.
 
-
 ## 449. An `@cpp("...")` body is opaque C++, and a program calling one runs as its C++ build (compiler, 2026-11-23)
 
 W14/Rbundle.5: an `@cpp` body goes into the bundle as written. Before, the parser read a `return e;` body back as CP Lang (so `a + b` became `cpl::iadd`, and `__builtin_popcountll` was E0201), and any other body became `()`, a silent wrong value. Now `@cpp("...")` is its own expression, `ExprKind::Cpp`. The checker checks only the fn's signature and gives E0501 for `@cpp` anywhere but a fn's whole body. Lowering lists the fn in `judge_fns`, so no pass looks into its empty body, and records its text in `Program::cpp_bodies`, which codegen emits as the body. The interpreter can't run C++, so `cpl run` (and the conformance runner) runs such a program as its C++ build, as spec recommended. `cpl explain` lists each such fn. Calling one in the interpreter by another path traps with a message that says why.
@@ -8710,11 +8712,9 @@ Tool gaps `lint expr Cpp` and `trace expr Cpp` are intended debt: a lint has not
 - **Why.** Its point is streaming text, which has no keys to yield; requiring `Indexed<K, T>` would drop that. Keyed text uses `s.find_all(pat)`, which yields `K`.
 - **Reverse.** Take `text: Indexed<K, T>` and yield `K`, giving up streamed text.
 
-
 ## 463. A printed `HashMap` or `HashSet` shows its entries in key order (compiler, 2026-11-23; superseded by 460)
 
 Superseded by 460: spec ruled hash containers are not `Show`, so this entry is history; the key-order print goes when E0606 lands.
-
 
 Walking a hash table has no defined order (containers §2.8), but printing one is output, and the interpreter and the C++ must agree on every program (goal 5). The interpreter's tables are ordered, while the C++ table walks in salted slot order, which changes from run to run. So `print(h)` differed between engines and between C++ runs; the variant probes in `cf2053f`, `cf2066c` and `ucup4s25c` hit exactly this. Now the C++ sorts pointers to the entries by key before printing, an \(O(n \log n)\) cost on output that is already \(O(n)\). A `for` walk over a hash table keeps no defined order.
 Reverse: drop `walk_in_key_order` in `cpl-codegen/src/show.rs`; a printed hash table then shows slot order again.
@@ -8732,20 +8732,17 @@ Reverse: drop `walk_in_key_order` in `cpl-codegen/src/show.rs`; a printed hash t
 - **Why.** A `Seq` prints and folds, and `?T` is deliberately not `Show` (R10.3.7): as a `Seq`, `print(x)` would print one value or nothing, the silent absence that rule stops. Rust's clippy warns on the same loop (`for_loops_over_fallibles`). The one corpus caller (cf2150f, a vertex's parent and children) costs `[...]` and `.present()`.
 - **Reverse.** `impl<T> Seq for ?T` yielding zero or one element, with `for` walking it.
 
-
 ## 465. The rename replay lists the checker's definition gaps it finds (tools, 2026-11-24)
 
 - **Call.** `crates/cpl-cli/tests/rename_replay.rs` renames each user name in the hill-climb ports through the LSP and requires the file to check clean and print the same. The 21 renames it finds broken today are named in `KNOWN` with their cause (a member access resolving to a top-level name, variant patterns and named-argument labels with no definition, a compile-time constant use, a method std calls on the user's type), which adds 21 skip-list entries. A listed rename that starts working fails the test until its line is removed.
 - **Why.** The causes are in the checker's definitions, owned by compiler; the replay guards the 402 renames that work now instead of waiting for those fixes.
 - **Reverse.** Delete `rename_replay.rs`.
 
-
 ## 466. A collection's positional argument is its contents; `Counter(xs)` counts (stdlib, 2026-11-24)
 
 - **Call.** `Counter(xs)` counts each element of `xs`, as Python's `Counter(xs)` does, and `Counter()` starts empty; the missing-key default is `init:` by name (`Counter<K, V>(init: v)`). `Counter(0)` is now E0302 (an `Int` is not a sequence to count). Every other std collection was audited for the same trap, one case each: `HashSet(xs)` and `HashMap(pairs)` build from their contents (accepted); `SortedBag`/`SortedSet`/`SortedMap`/`Deque`/`LinkedList`/`Interner`/`Bitset(x)` are E0303, `Heap`/`MinMaxHeap`/`MeldHeap(xs)` are E0302 (the positional is the key fn) and `Dsu<V>(n)` is E0302 (the positional is `rollback: Bool`). `HashMap(xs)` of non-pairs, `HashMap(5)` and `List(5)` still check clean and are compiler known gaps.
 - **Why.** `Counter(a)` read the list as `init`, so every missing key read as the whole list: a silent wrong answer where Python's reading counts. Familiar wins unless novelty removes a P0, and here familiarity removes one.
 - **Reverse.** `Counter.new(init: V)` positional again; restore `Counter(0)` at the call sites.
-
 
 ## 467. The interactive corpus run names the problems it can't judge (tools, 2026-11-24)
 
@@ -9065,7 +9062,6 @@ Superseded by 561: the CLI and the browser call one front end, and spawning is a
 - **Call.** Both are floor storage writes (decision 535), so they lower in the core like `push`: the index is held by an `assert` that keeps the std contract and its R0401 report (`0 <= i <= self.len`, `0 <= i < self.len`), then `Mutation::Insert`/`Remove` on the list. The C++ is `cpl::list_insert` (`vector::insert`) and `cpl::list_remove` (move the cell out, `vector::erase`), and the interpreter does the same `Vec::insert`/`Vec::remove`. The swap-per-step bodies in `std/seq.cp` are gone; the docs live in the `List` builtin rows.
 - **Why.** The std bodies paid a checked `swap_at` per moved cell: 200k front inserts took 29.8 s against 2.95 s with `vector::insert` (idioms 08c49b68). One block move is what a C++ contestant writes, and the bound the prover can show still drops the assert.
 - **Reverse.** Restore the two std bodies and delete the `(Ty::List(_), "insert" | "remove")` lowering arm and the two runtime pieces.
-
 
 ## 566. `?T max=` is the max of the order `none` first; a built `Some` is not tested (codegen, 2026-11-24)
 
@@ -9540,6 +9536,102 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 - **Why.** The 15:00 blind audit's condition 6 (back ends generated from one op table): an operation matched in a back end is a second meaning that can disagree with the others. Storage and I/O are not meanings; the engine's flat heap, the interpreter's values and C++ vectors differ by design, so the arm is theirs while every rule inside it is shared.
 - **Reverse.** Delete `MACHINE` and the counter; back ends would again choose per operation.
 
+## 654. A record expression's rest can drop fields: `..e without (u, v)` (compiler, 2026-11-27)
+
+- **Call.** `(to: e.v, ..e without (u, v))` builds a record from the new fields followed by `e`'s other fields in `e`'s order, without `u` and `v`. It is the value mirror of the row type `(to: V, ..R without (u, v))` (R12.11.4), next to record update `(..a, to: u)`. In the grammar, `rfield := NAME ':' expr? | '..' expr ('without' '(' NAME (',' NAME)* ')')?` (spec 01). The CST keeps the rest as a `RecordRest` node. Parentheses are read as a record when they hold a `name:` or a `without` at the top level, so `(..n, 3)` stays a tuple holding a range.
+- **Why.** Coordinator ruling of 2026-11-27, 18:35. A row-generic fn returning `(to: V, ..R without (u, v))` (n_row_02) had no way to build that value.
+- **Reverse.** Drop `without` from `rfield`; such fns would copy each field by hand, which a row-generic body can't do.
+
+## 669. An inline `if` continues on deeper `elif` and `else` lines (compiler, 2026-11-27)
+
+- **Call.** A line indented deeper than the logical line above, which does not end in `:`, continues it when it starts with `elif` or `else` and that line holds an inline `if` (one after its first token, outside brackets) that no `else` has closed. So `let ob = if k == 0: a` can take its `elif k == 1: b` and `else: c` on their own lines (R01.2.4). The parser reads it, for an `if` value only; the shared lexer is unchanged, so the frozen `cpl fmt` keeps such lines as written.
+- **Why.** Coordinator ruling of 2026-11-27, 18:51. std-models/bitset.cp writes a five-way `if` value this way, and one long line is worse.
+- **Reverse.** Drop `elif`/`else` from the continuation list; such values go back to one line or a `match`.
+
+## 670. A `let` condition is joined with `,`, not `and` (compiler, 2026-11-27)
+
+- **Call.** `if let i = f() and i > 1:` and `if let i = f() and let j = g():` are E0503, with a fix that writes `,`: `cond` joins its parts with `,` (01:505). A `let` condition's value ends at a top-level `and`, so the error names the `and` and not the next part. An `and` inside brackets is unaffected, as is `and` between plain conditions.
+- **Why.** Coordinator ruling of 2026-11-27, 18:51. One spelling: `and` between a binding and a test reads as a Bool operator over the bound value.
+- **Reverse.** Let `and` join `let` conditions too, as a second spelling of `,`.
+
+## 657. A parameter can't be `yields` (compiler, 2026-11-27)
+
+- **Call.** `fn f(self: yields Slice<S>)` is E0503 and the fix deletes `yields`. A parameter is lent, `mut` or `var` (R05.2.3), and `yields` is a mode of a fn's result only. core-07's slice-receiver case now takes `self: Slice<S>` per window and keeps its 07.7.9 intent.
+- **Why.** Coordinator ruling of 2026-11-27, 18:51. No R-rule gave a `yields` parameter a meaning.
+- **Reverse.** Define a generator-parameter mode in R05.2.3.
+
+## 658. There is no `guard let`; the let-else is the one spelling (compiler, 2026-11-27)
+
+- **Call.** `guard let r = root else: return` is E0503 and the fix deletes `guard`, leaving the let-else of R01.6.2 (`let r = root else: return`). It binds `r` after the statement and leaves otherwise, as `guard let` did. std's bitset and one std-tree case are rewritten.
+- **Why.** Coordinator ruling of 2026-11-27, 18:35: two spellings of one statement.
+- **Reverse.** Read `guard` as an optional prefix of a let-else.
+
+## 659. A clause's `if` filter takes a condition (compiler, 2026-11-27)
+
+- **Call.** `for side in 0..2 if let c = kids[side]:` and `for x in xs if p(x), q(x), y in ys:` parse: a `for` clause's filter is `cond` (01:356, 498), with `let` binders and `,` parts. In a `for` header, a `,` followed by `p in e` (a name or a parenthesised pattern, then `in`) starts the next clause instead, so a membership test right after a filter's comma is written with `and`. A comprehension's `if` takes one condition part, `let` included, per `if`.
+- **Why.** Coordinator ruling of 2026-11-27, 18:31 (item 4). std/bitset.cp filters a clause with `if let`.
+- **Reverse.** Filters go back to a plain `Bool` expression.
+
+## 660. A comprehension's clauses are joined with `,`; a second `for` is E0503 (compiler, 2026-11-27)
+
+- **Call.** `[(i, j) for i in R for j in C]` is E0503, and the fix replaces ` for` with `,`: `[(i, j) for i in R, j in C]`, as decision 659 and 01:552 write it. std, the conformance cases and spec prose (01:569, lib/flows.md, lib/math.md) are rewritten in a commit before the rejection.
+- **Why.** Coordinator ruling of 2026-11-27, 19:06: one spelling, and ruling 4 (18:31) gives clauses `,` and no `for`.
+- **Reverse.** Accept a repeated `for` as a second spelling of `,`.
+
+## 661. `if const`, `@trusted:`, record-pattern shorthand and rest, `var` patterns and `_` ends parse (compiler, 2026-11-27)
+
+- **Call.** The new parser reads `if const c:` (R08.2.9; `IfStmt::is_const`), a `@trusted:` block statement (R09.5.4; `TrustedStmt`), `(u:, v:)` and `(u:, ..)` record patterns (R02.5.5; `RecordPatField::pattern` is `None` for `u:`, `RecordPat::has_rest`), `var x` in a pattern (01:519; `PathPat::is_var`), and `_` as a value (`HoleExpr`), so `impl Len for _..=_` gives typed ends and no reader compares text.
+- **Why.** Coordinator ruling of 2026-11-27, 18:31 (item 5); lane C's `_..=_` request (R04.2.31).
+- **Reverse.** Drop the forms from the CST; the old parser keeps them.
+
+## 662. There is no `do:`; a lambda's block follows `=>` (compiler, 2026-11-27)
+
+- **Call.** `x => do:` with a block is E0503, and the fix deletes ` do:`, leaving `=>` at the end of the line and the block indented below it (01:536, decision 4.5). std/flow.cp and three conformance cases are rewritten in a commit before the rejection.
+- **Why.** Coordinator ruling of 2026-11-27, 18:31: deleted by 4.5.
+- **Reverse.** Accept `do:` as a spelling of an indented block.
+
+## 663. `Mod<P>`'s modulus is `const MOD = P` (stdlib, 2026-11-27)
+
+- **Call.** std/mod.cp and spec/lib/math.md declare `const MOD = P`, not `let MOD = P`: `P` is a compile-time parameter, so the associated value is a `const` (decision 3.8); `let K = n` stays for a size frozen from a run-time value.
+- **Why.** Coordinator ruling of 2026-11-27, 18:35 (item 1).
+- **Reverse.** Spell it `let` again, and give the new parser a struct-body `let`.
+
+## 664. One generic spelling: `name<T>`, also before an expression's end; `::<` is E0503 (syntax, 2026-11-27)
+
+- **Call.** R01.3.4 opens a lowercase `name<` as type arguments when the matching `>` (or a split `>>`) is followed by `(` or by the end of the expression (`)`, `]`, `}`, `,`, the line's end) and no argument is a bare lowercase name, so `let g = id<Int>` names a generic fn's instance (R08.2.5, now written `id<Int>`) and `a < b > c` stays a comparison. `f::<T>` is E0503 in the new parser, with a fix that deletes `::`; L0204 (`turbofish_type_args`) is deleted, since the parser's fix replaces it, and decision 3409's two-spelling migration ends. E0302 still reports type arguments on a non-generic value (`n<Int>`). Both parsers read the widened rule, so the rewritten corpus runs on the shipped `cpl`.
+- **Why.** Coordinator ruling of 2026-11-27, 18:31 (turbofish), amended 19:14 after R08.2.5 named `id::<Int>` as its only spelling.
+- **Reverse.** Restore `::<` on uncalled lowercase values, and L0204.
+
+## 665. `fn(V) -> V` and `) lends T` without `->` are E0503 (syntax, 2026-11-27)
+
+- **Call.** A fn type is `V -> V` or `(A, B) -> C`; `fn(V) -> V` is E0503, with a fix to `V -> V`. A projection's result is `-> lends T` / `-> lends mut T` (`ret`, R05.3), and `) lends T` with no `->` is E0503, with a fix that inserts `-> `; the rb1-q09 case moves from E0103 to it. std/seq.cp's `update`, the std-api snapshot, decision 5.12's row and four cpl-next programs are rewritten first.
+- **Why.** Coordinator ruling of 2026-11-27, 18:31.
+- **Reverse.** Accept the two spellings as sugar.
+
+## 666. One decorator table, `grammar::Decorator`, each row citing its rule (syntax, 2026-11-27)
+
+- **Call.** The decorator vocabulary is one table in cpl-next-syntax's grammar.rs, beside the keywords: each row is a variant, its spelling, the spec rule that defines it and what it does. cpl-syntax's `decorators` reads it (`Mark` is `Decorator`), and so do decls and the LSP's completion; decls' second copy (`Attr`, `Directive`, `Removed`) is gone. Nine decorators the spec defined by bullets with no id get one, with the prose unchanged: `@laws` R06.4.13, `@structural` R06.4.14, `@word` R06.4.15, `@member` R06.4.16, `@law` R05.1.1, `@was` R12.13.1, `@aka` R12.13.2 and `@stress` R12.13.3, each cited from an existing case. `record` is no decorator: a record's struct and row trait carry `record: true` in their forms. `@!interactive` is a removed row (decision 667). `next_std_names` skips the table, as it skips the keywords.
+- **Why.** Coordinator ruling of 2026-11-27, 19:48 and 19:51: decls' copy was 30 of `next_std_names`' rise and a second copy of the old table.
+- **Reverse.** Give each consumer its own word list again.
+
+## 667. `@!interactive` goes; `Wire` is interactive mode (syntax, 2026-11-27)
+
+- **Call.** `@!interactive` was a second spelling of R10.4's `Wire`, so `@!multitest` stays the one file directive (R01.9.1). The table lists `interactive` as removed; the corpus and the stress case move to `let wire = Wire()` and `wire.ask(..)` in their own commit, and the new parser's E0503 lands after them.
+- **Why.** Coordinator ruling of 2026-11-27, 19:54 and 19:57.
+- **Reverse.** Spec `@!interactive` as a file directive beside `@!multitest`.
+
+## 671. A range type may end at a top-level `let` (spec, 2026-11-27)
+
+- **Call.** A range type anywhere, a signature and a field type included, may end at a value the program's top level binds with `let` (R02.10.3): `let m: 1..=1e4 = read()`, then `fn dump(..) -> 0..=m`, `c: 1..=m`, `[B]?1..=m`. Decls resolves the end to `End::Global { id, within }`, where `id` is the `TopValueId` of the `let` in `top_values` and `within` its declared range. `Ty::proven` reads proven bounds and storage width from `within`, the same path as constant ends. The checker reads the end as the global's slot where it checks a store, so lower, the engine and C++ see the same compares and `Int` storage as for `var i: 1..=n`, and agree by construction. A top-level `var` there is E0326, whose fix is `let`.
+- **Why.** Coordinator ruling of 2026-11-27, 21:23. Old cpl accepts it, and dmopc20c6p6's port uses it. It follows R04.4.25, where a domain's count may already be a module-level runtime value. The `let` is fixed before any fn runs, so the type is one range for the whole run. A `var` could change while a value of the type is live.
+- **Reverse.** Drop `End::Global` and write such bounds as `Int`, checking by hand.
+
+## 668. `yield from e` stays, as `for x in e: yield x` (spec, 2026-11-27)
+
+- **Call.** `yield from e` in a `-> yields T` body is exactly `for x in e: yield x` (R06.3.6): `e` is any `Seq` of `T`, a generator value included, and `break`, `return` and steering act as in that loop; a recursive generator follows R06.3.3. `from` is a contextual word only right after `yield` and is the name `from` when `.`, `(` or `[` follows (`yield from.x` yields a field, `yield from(a)` a call), as the old parser read it. The grammar's `simple` gains the `yield` production it lacked.
+- **Why.** Coordinator ruling of 2026-11-27, 20:48: the old parser read it and the corpus uses it (cases/ok/gen1.cp, programs/batch20_yields_lazy.cp), so the new parser cutting it would cut a feature.
+- **Reverse.** Write the loop; drop the contextual word.
+
 ## 655. A read that must wait for more input flushes first, in every mode (io, 2026-11-27)
 
 - **Call.** R10.4 no longer has an interactive mode that `Wire` switches on. In every program, a read that must wait for more input hands the judge the output written so far first; `flush()` and every exit do too, and a read the input already holds flushes nothing. `ops::Input` decides when a read must wait, and the reference interpreter and the engine follow it by writing to `RunInput::out`, the sink of a streamed run (`cpl-next` streams stdin and stdout through the facade's run API); in C++ it is `fflush(stdout)` before the `read()` syscall, which now reads the input in 64 KiB pieces. `Wire` stays ordinary std over `print`, `flush` and `read`. The output's bytes are the same as before; only when the judge gets them moves.
@@ -9552,15 +9644,204 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 - **Why.** 728b1ebf5 ran every program on a fixed 16 GB thread stack. CI runners refuse a mapping that size, so 405 listed passes crashed. Both interpreters recurse natively, and a host frame there is 32 to 128 times the run's counted frame words, so no thread size tied to the judge's stack lets R0601 (`Stack::enter`) run out before the host does. Growing the host stack in segments does, and only touches what a run uses. A fresh thread per segment would need no crate, but the interpreter's values hold `Rc` and cannot cross threads.
 - **Reverse.** The engine leaves stacker once it runs on its own frame stack (lane F). The oracle, a small tree-walker, keeps it, so the crate stays and the count does not drop.
 
-## 658. `F64` reads through one machine primitive, `ParseF64` (io, 2026-11-27)
+## 672. `lo..hi` over `F64` is a `RealRange`; the `Search` trait is retired (stdlib, 2026-11-27)
+
+- **Call.** `pub struct RealRange(pub lo: F64, pub hi: F64)` in std.range is the type `lo..hi` builds over `F64` ends, through `impl Endpoint for F64: type Range = RealRange` (the `@role(endpoint)` from lane A, checked by lane D). `Range<D>` stays the domain range. `bsearch` is two ordinary methods: `Range<D>.bsearch(ok, last:) -> Cut<D>` and `RealRange.bsearch(ok, last:, steps: 100) -> ?F64`, with `peak`/`valley` on `RealRange`. `lo..=hi` and `by` over `F64` are E0302, and `steps:` on a domain range is E0310 (no such parameter).
+- **Why.** A `Range<F64>` claimed `F64` was a domain position, and `bsearch` dispatched through `Search`'s `D.Found` so one generic fn returned `Cut<D>` or `?F64`. That needed an impl beside the domain blanket and made the two bodies one fn value with two fixed sets, which cpl-next's slice can't build. Two methods on two types are ordinary overloads by receiver (R08.1.4), with no privileged dispatch. It replaces decision 456's Q5 answer; 456's associated types stay for `split` and `Op.Fold`.
+- **Reverse.** Restore `trait Search` with `type Found`, `impl<domain D> Search for D` and `impl Search for F64`, and `Range<F64>` in place of `RealRange`.
+
+## 673. An impl applies where its head fits and a blanket impl's bounds hold (spec, 2026-11-27)
+
+- **Call.** R08.1.2 states when an impl applies: its head fits the type and, for a blanket impl (head a bare type parameter, by shape, not a flag), its bounds hold. Among applying impls the top rank (R08.1.9) is chosen; two of one rank whose heads may meet are E0202 where declared; a chosen impl with a written head whose bounds fail is E0606, never a fall back to a lower rank. Decls' `Impls::best_in` is the one search; the checker's bound checks, `ImplChoice` (`decls::Choice`) and link read it.
+- **Why.** Coordinator ruling of 2026-11-27, 23:15. std relies on the blanket rule: `impl<V, R: (to: V, ..)> Target<V> for R` ranks above `impl<V: Domain> Target<V> for V`, and a vertex type takes the second only because the first's bound fails. The headed rule is n_impl_17's: `List<Bool>` takes the `List<T: Show>` impl and fails rather than the blanket one. Old cpl's checker chose the same way; link's second search did not, and goes.
+- **Reverse.** Let a headed impl whose bounds fail fall back, or rank blanket impls without their bounds.
+
+## 674. `D.try_nth(k)` is the one bound on a domain's walk; `Int`'s is every integer (stdlib, 2026-11-27)
+
+- **Call.** `Domain` gains `fn try_nth(k: Int) -> ?Self`, the position `k` steps into the walk or `None` past either end (R04.2.32), by default `if 0 <= k and k < Self.count: Some(Self.nth(k)) else: None`. `impl Domain for Int` overrides it as `Some(k)`. `Cut.l`/`Cut.r`, `Ordered.next` and `offset` call it, so the bounds check is written once.
+- **Why.** Coordinator ruling of 2026-11-27, 23:47. `Cut.r` read `D.count`, which `Int` doesn't have, so `(0..100).bsearch(..).r` (a `Cut<Int>`) was rejected. `Cut.l` also gave `None` at cut 0 of `Int`, which has position -1. The name follows `try_at`/`try_index_of`, and `nth_at` would read as `Ordered.at`'s integer key.
+- **Reverse.** Inline the bounds check back into `Cut.l`/`Cut.r`, `next` and `offset`, and give `Int` a count or no cuts.
+## 675. An `impl Trait for T` body holds only the trait's members (check, 2026-11-27)
+
+`impl Seq<Int> for Hundred` with an extra `fn sum` was accepted, and a
+misspelled member (`sm` for `sum`) became a helper no call reaches while
+the trait's default ran: a P0 bug class with no message. An `impl Trait
+for T` body now holds only the members of the trait and its supertraits
+(fns, getters and associated types). Any other name is E0203, as old `cpl`
+says it (`` `Sized` has no fn `totl` ``), with help naming the closest member when one is a typo away, else
+moving the helper to `impl T:`. Decls checks it once, where it makes the
+impl; derived impls are made from the trait, so they never trip it.
+Reverse it by deleting `not_members` and the cases (R08.1.2).
+## 681. `F64` reads through one machine primitive, `ParseF64` (io, 2026-11-27)
 
 - **Call.** `impl Read for F64` is ordinary std (`std/read.cp`): it checks the token's syntax (R10.2.6: a sign, digits with at most one `.`, an optional exponent) with the same `Input` rules every read uses, then hands its characters to `@intrinsic("f64_parse")`, `Intr::ParseF64`, a new `ops::MACHINE` row (19 → 20). The interpreter and the engine read it through `ops::parse_f64` (Rust's `str::parse::<f64>`), the C++ through `strtod`, inline in its `cpp_text`; both round correctly, so the bits agree. `inf` and `nan` are bad tokens (R0501), where the old pipeline took them. `next_reference_evaluator_lines` goes 583 → 589 for the interpreter's arm and a `text` helper it shares with `Out`.
 - **Why.** Decimal-to-binary rounding is a bignum algorithm a std parser would get wrong in the last bit; it is each back end's own library, like output, so it is a machine primitive. One op serves `read<F64>()` and `Str.parse<F64>()` alike, since both go through `Input`.
 - **Reverse.** Drop the row and write the parse in std over `I128` digits, accepting last-bit differences.
 
-## 676. (reserved, unknown)
+## 684. A bare name in a trait's fn finds the trait's own members (check, 2026-11-28)
 
-## 677. (reserved, unknown)
+`law assoc(a: T, b: T, c: T) = op(op(a, b), c) == ...` and a default
+`fn twice(a: T) -> T = op(a, a)` call the trait's own `op` bare. Old `cpl`
+accepted the law only because it never checked a law's body; cpl-next
+refused the default with E0201. Inside a fn a trait owns, a bare name is
+now looked up in the locals and parameters, then in the trait's own
+members without `self` (supertraits included) through its member table,
+as `Self.name`, then in the scopes around (R08.1.12). A module's `fn op`
+is hidden inside the trait. Reverse it by dropping `trait_own`; the
+bodies then write `Self.op`.
+
+## 683. A law body is checked like a trait default, once and generically (check, 2026-11-28)
+
+cpl-next parsed `law`s and dropped them, so `law comm(a: Int, b: Int) =
+self.mix(a, b)` was accepted. Decls now reads each law as a fn
+`(self, params) -> Bool` that is no member, and check checks it like a
+trait default: once, for every instance (R08.3.6). What a law needs of a
+type parameter it states, `law select(a: T, b: T) where T: Eq`, and `==`
+on an unbounded `T` is E0606, as in a default. Checking each impl's copy
+was turned down: it is an instance-time step, and laws stay never assumed.
+
+## 682. `@on_destructure` says why a call's result can't be taken apart (check, 2026-11-28)
+
+`for (x, n) in runs(xs)` was accepted: cpl-next's tuple pattern opened
+any struct's fields, and old `cpl` caught it only by naming `runs` in the
+checker. A tuple pattern now opens a tuple or a record and nothing else
+(R02.5.5), and the advice that each run is a slice, with the fix
+`.map(r => (r.first!, r.len))`, comes from std's own
+`@on_destructure("..{n}..", fix: "..")` on `runs`, found through the
+callee's declaration, never its name. It shares `@on_unimplemented`'s
+message and `code:` parse and its `{..}` holes; any library may use it,
+and misuse is E0505. Reverse it by deleting the decorator and
+`destructure_said`; the plain E0302 stays.
+
+## 679. Std is read from `std/` when a snapshot is made, as database sources (check, 2026-11-28)
+
+`cpl-next-decls/build.rs` baked every `std/*.cp` into the binary with `include!`,
+so a std edit needed a rebuild and std could not be cached per item. Now a
+`Snapshot` holds std's texts, read from the `std/` of the source tree the
+binary was built from (or `--std DIR`) when it is made. The session sets them
+as `Source`s with a `StdModules` input, and the `std()` query builds `Std`
+from them, so an edited std file is parsed again and nothing else. Test:
+`a_std_edit_is_seen_with_no_rebuild`. The core still comes from
+`crates/cpl-next/std.cp` until it is an ordinary std module (audit #17, S2).
+Reverse by restoring `build.rs` and `Std::read` over `STD_FILES`.
+
+## 685. `and` and `or` as values are std fns marked `@operator` (stdlib, 2026-11-28)
+
+`xs.fold(and)` was E0606: `FromOp` had no impl for `type_of(and)`, since no
+trait gives `and` and `or`. They cannot be traits: written `a and b` must not
+evaluate `b` when `a` is false (R01.5.7), and a trait method takes both
+operands evaluated. They cannot be std fns named `and` and `or` either, since
+both are keywords. So `@operator("op")` also marks a fn, only for an operator
+no trait gives: std's `logical_and` and `logical_or` (`std.ops`), with
+`FromOp<Bool>` impls whose identities are `true` and `false` (`std.algebra`).
+A bare `and` is that fn through the same operator registry `+` goes through
+(`operator_fn`), with no name test in the checker; the written expression
+keeps short-circuiting. `@operator("+")` on a fn is E0505, so `+` keeps one
+path, and a second fn for one operator is E0702, overloading by type. Reverse
+it by deleting `Decls::op_fns`, the two fns and their impls.
+
+## 677. `@reject` guards a default that is wrong for some types (check, 2026-11-28)
+
+`[true, false].count()` counted the falses too and was accepted: old
+`cpl` named the call by a special case, cpl-next had none. Decision 378
+keeps `count()` and refuses it on bools. A second `count` for `Seq<Bool>`
+would be overloading by type (E0702) and a more specific impl would
+overlap (E0202), so the guard sits on the default it is about:
+`@reject(when: T = Bool, "..", code: E0303) p: T -> Bool = _ => true`. A
+call that takes that default where `T` is `Bool` once inferred is E0303 at
+the call with std's message; `count(p)` and `count(x for x in b)` pass
+`p`, so they are not refused. The condition is only `T = Type` joined by
+`and`, so it is typed and has no body; any library may use it, and
+misuse is E0505. It reuses `@on_unimplemented`'s message and `code:` (R06.4.17).
+Reverse it by deleting the decorator and `rejected_defaults`.
+
+## 676. `@free_form` gives a trait method the plain call `f(x, ..)` (spec, 2026-11-28)
+
+Folds are default methods of their trait (decision 486), so a type's own
+`sum` overrides `Seq.sum` and generic code calls it. Decision 53 spells a
+fold over a generator `sum(e for x in s)`, and a generator has no method
+spelling (R01.10.1). Making every trait method a free name would change
+name resolution for all code to serve a few folds; writing each fold twice
+is debt. A trait's method with `self` marked `@free_form` is instead also
+callable as `f(x, ..)`, which is `x.f(..)` by ordinary member lookup
+(R08.1.4, decision 636), so overrides apply. The name is in scope where the
+trait is, as a glob import of it would bring it: the module's own names
+shadow it, and two traits' free names of one spelling are ambiguous
+(E0701). A `use m.{f}` slice names it too, as one of `m`'s names when a
+`pub` trait of `m` declares it, so `use std.seq.{sum}` keeps working after
+`sum` moved into `Seq`. Any library may use it; on anything else it is E0505. Decls keeps
+the marked methods by `FnId` and adds them to each view that has the trait.
+Reverse it by deleting `Decorator::FreeForm`, `free_forms` and the
+`core-01/free-form-*` cases.
+A generic fn whose body takes the default with `T` still its own parameter
+(`fn all_of<T>(xs: List<T>) = xs.count()`) cannot decide it, so it is part
+of that fn's checked summary, `TypedFn::requires`: each call substitutes its
+inferred type arguments and is the error, labelled at the inner call, or,
+still generic, the caller's own requirement, transitively. It is per item in
+check, with no instance or link step, and member where-clauses share the
+same `Requirement` list. The frozen `cpl` misses this case (it prints the
+count), so its cases are `// engines: next`.
+Reverse it by deleting the decorator, `rejected_defaults` and `inherited_rejects`.
+
+## 680. A member is inherent or a trait method of an impl; `Seq.sum` hides a concrete `sum` extension (spec, 2026-11-28)
+
+Amends decisions 486 and 636. Folds are default methods of their trait
+(486), so with `Seq.sum` a member of every `Seq`, `fn sum(self: Range<Int>)`
+is an extension a member always wins over: E0701
+(`core-08/extension-hidden-by-trait-default.cp`, formerly
+`concrete-extension-beats-std-generic.cp`, which printed 7). R08.1.4's
+member level no longer says "declared or catalog": a member is inherent or a
+trait method of an impl the type has, and nothing else. std's closed-form
+`Range` sum is the `impl Seq` override of `Seq.sum`, not the extension 636
+named. 636's own-module level stays for extension against extension. `sum`
+keeps its plain call `sum(e for x in s)` through `@free_form` (676).
+Reverse: move `sum` back to a free `pub fn sum<S: Seq<T>>` and restore the
+old case.
+
+## 686. A view method keyed by a closed enum alone that answers a list counts as a whole-program input (factory, 2026-11-28)
+
+- **Call.** `next_whole_program_inputs` exempts a `&dyn` view only when each of its methods answers its key alone. A method whose keys are all closed enums (`Role`, `RoleMember`, `Decorator`) and that answers a list (`&[_]`, `Vec`, a set, `impl Iterator`) answers every item the mark names, so it fails the rule, and so does every holder of its trait. `marked_fns(Decorator) -> &[FnId]` and `role_fns(Role) -> &[FnId]` fail. `role_trait`/`role_fn`/`role_struct(Role) -> Option<_>`, `role_member(RoleMember)`, `record(&[Sym])` and `impl_for(tr, &[Ty], t)` pass. Each of those reads one row that one declaration fills, or the impls of the one trait it names (`impls_by_trait(tr)`). This is a counting correction, not new debt. The tree is unchanged: lane-j-check's tip measured 227 under the 22:07 rule and measures 764 under this one. The baseline file read 602, unlowered since b03b4d4d0.
+- **Why.** Coordinator ruling 07:17 on trend audit review-20, after lane J's audit of the 22:07 view-key exemption: a key kind whose answer is a scan of all items stays counted. `RoleRows` holds both kinds, so every checker `Cx` and link `Inputs` holding it counts until the split that follows moves the list methods to their own counted view.
+- **Reverse.** Exempt list answers again only when each is served by an index keyed by more than the enum (index fns by shape, coercions by target type, from_op fns by operator).
+
+## 707. Which fns are the user's program is decls' fact, not a checker answer (compiler, 2026-11-28)
+
+- **Call.** `Whole.program_fns` and `Checked::in_program` are gone. Link asks decls instead, in one place: `events::program_fns` keeps the instances' fns for which `Names::of_program(Items::f(f).module)` holds, and trace instances and event points both use it. Link gets the `Names` view through its `Inputs` and an `add_events` argument. `next_library_gates` stays 23: lower's question moves to link. `next_handoff_side_fields` goes 10 → 9, so lane A's per-item `Whole.items` answer lands at 10, not 11.
+- **Why.** Lower filled `program_fns` from decls alone (`d.of_program(d.f(f).module)`), so the checker's handoff carried a copy of a decls fact beside the IR. A per-item answer replaces a side field instead of the ratchet learning an exemption.
+- **Reverse.** Put `program_fns` back in `Whole`, filled by lower, and read it through `Checked::in_program`.
+
+## 688. A constant type argument is `Ty::Const`; a type's value parameters are `const P: Int` (spec, 2026-11-28)
+
+- **Decision.** A value argument (`Mod<998_244_353>`, `Mod<P1>`, `Mod<1e9 + 7>`)
+  is one kind of type argument, `Ty::Const`, carried from decls through check,
+  instances, ownership and link to every backend. Check resolves it once,
+  through the same constant evaluator as E0902, so `targ(to_ty(c)) == c`, and
+  nothing re-evaluates it later. A type writes its value parameters,
+  `struct Mod<const P: Int>`. A fn's or an impl's is inferred from where it is
+  passed, as the domain kind is. A body reads the parameter as its `Int`, and
+  a field's `0..P` is `0..k` in `Mod<k>`. A runtime value, a range type
+  (`Mod<5..=5>`) or a type in a value parameter's place is E0302, and a
+  runtime value has a fix that writes `type Z = Mod(p)`. Those cases are
+  `// engines: next`: old cpl reads `Mod<5..=5>` as a type, and it accepts a
+  runtime `Mod<p>` outside a signature, the second spelling 232 logs. Rows
+  3.10 and 17.5 (`let P = p` then `Mod<P>`) are superseded by 232 for the
+  runtime modulus. A range type's end and a jagged parameter's reach still
+  fold in decls; `next_const_evaluators` counts the files that evaluate a
+  constant (3 today, the shared one among them) until they read `Consts`
+  too (target 1).
+- **Why.** A singleton range `k..=k` standing in for `k` would make `Mod<5>`
+  and `Mod<5..=5>` the same type, and it needs a side table to tell value
+  parameters apart. Inferring them from range ends would read a type's
+  intent off its fields. One representation and one evaluator keep the
+  interpreter, the engine and C++ in agreement.
+- **Reverse.** Drop `Ty::Const`, and read a value parameter as the range
+  `k..=k` again.
+
+## 687. `FromInt` is the trait `T.from_int(n)` is (stdlib, 2026-11-28)
+
+- **Call.** `std.ops` declares `pub trait FromInt: fn from_int(n: Int) -> Self` beside `Zero` and `One`, and the core re-exports it. `Int`, `U64`, `I128`, `F64`, `Mod<P>`, `Ratio`, `BigInt` and `Poly<T>` (where `T: FromInt`) implement it, each with its one `from_int` in that impl: the inherent `from_int` on `Mod`, `Ratio` and `BigInt` moved into it. A generic body writes `T.from_int(n)` only with `T: FromInt`; Poly's `deriv`, `integral`, `inv`, `log`, `exp`, `pow`, `sqrt` and `Div` say so. An unbounded `T.from_int` is E0606 naming the missing bound (R08.2.2, `core-12/from-int-needs-its-bound.cp`), not a `Domain` error. W1 (12-powers.md) names `FromInt` and the operator traits instead of the nonexistent `Num`; R04.4.28's `Int` to `Mod<P>` is `Mod<P>`'s `FromInt` impl.
+- **Why.** Old cpl accepted `T.from_int` on any `T` by its name, and cpl-next found no bound that gives it, so std.poly reported a `Domain` error at every use. A trait is how every other static member (`T.zero`, `T.one`) reaches a generic body.
+- **Reverse.** Drop the trait and give each number an inherent `from_int`, if no generic body needs it.
 
 ## 678. `Str(x)` has one meaning: a word from characters (spec, 2026-11-28)
 
@@ -9581,24 +9862,6 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
   contestant one edit.
 - **Reverse.** Drop the two impls and `Str.new`; `Str(cs)` goes back to
   constructing from a `List<Char>` field.
-
-## 679. (reserved, I: Std is read from std/ when a snapshot is made, as database sources)
-
-## 680. (reserved, A: A member is inherent or a trait method of an impl)
-
-## 681. (reserved, B: `F64` reads through one machine primitive, `ParseF64`)
-
-## 682. (reserved, E: @on_destructure says why a call's result can't be taken apart)
-
-## 683. (reserved, E: a law body is checked like a trait default, once and generically)
-
-## 684. (reserved, E: a bare name in a trait's fn finds the trait's own members)
-
-## 685. (reserved, H: `and` and `or` as values are std fns marked `@operator`)
-
-## 687. (reserved, C: `FromInt` is std's trait for Int to number conversion)
-
-## 688. (reserved, A: a constant type argument is `Ty::Const`, a type's value params are `const P: Int`)
 
 ## 689. (reserved, G: D: an unwritten domain parameter's implied bound is the unique weakest trait holding what its body reads)
 
@@ -9658,7 +9921,14 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 701. (reserved, I: core is deleted; record shapes live in the module @role marks record, renumbered from 686)
 
-## 702. (reserved, B: B: gen is ordinary std: Random by type, Gen by value)
+## 702. `gen` is ordinary std: `Random` draws a type, `Gen` draws from a value (spec, 2026-11-28)
+
+- **Call.** `gen` has no compiler meaning. `gen<T>(..)`, and a `gen()` that takes `T` from where its value goes, is `std.rand.Random`'s static `gen` called by its bare name; `gen(x)` is `std.rand.Gen`'s `@free_form fn gen(self) -> Out` on `x` (decision 676, R01.10.1). Where both are in scope, the bare `gen(..)` picks as a method call would (R08.2.8, decision 704): `Gen`'s when the first positional argument's type has the impl, `Random`'s when type arguments or an expected type give `Self` and no receiver fits, E0202 naming both otherwise. std.rand implements them: `Gen for Range<D>` (`lo..hi`, `lo..=hi`, stepped) draws `r.nth(rand(0, r.len - 1))`; `impl<domain D> Random for D` draws `D.nth(rand(0, D.count - 1))` for a range type, a declared domain or an enum, and a type's own impl beats it (R08.1.9); tuples of 2 to 4 `Random` types and `[D]E` draw each element in order (`[D] _ => E.gen()`); `Bool`, `Perm`, `Rooted` (`shape: TreeShape`, an enum resolved through the parameter's type) and `Graph` keep their impls. (R06.4.3, `lib/random-stress.md`)
+- **Same draws.** Old cpl's `gen(lo..=hi)` was `rand(lo, hi)`. `rand(0, n - 1)` has the same span, so the same `rand_word() % span` gives `lo + r`: the same value at the same stream position. `lo..hi` is old cpl's `hi - 1`, and an empty range traps in the same `check_range`. Ranges, range types, domains, `Bool`, tuples and arrays print what old cpl prints from the same stream, on interp, engine and C++.
+- **Perm is a struct; an alias is no impl head.** `[D]E`'s impl and `type Perm<V> = [V]V`'s would both be `[V]V`'s, and a transparent alias is the type it names everywhere (R02.6.2), so an alias's impl would be an impl for every `[V]V`: `gen<[V]V>()` would silently draw a permutation. So an impl whose head is a transparent alias is E0501, naming the alias and saying to declare a struct (R02.6.2), and std's `Perm` is `pub struct Perm<V>(p: [V]V)`: `Perm(p)` traps R0001 unless `p` is a bijection, a read holds it to one (R0502, `None` under `read(from:)`, through `Input.holds`, now public for any impl's contract), and it is `Indexed<V, V>` with `Show`, `inverse()` and `cycles()`, drawn by its `Random` impl alone (`cpl stress` too, lane I dropping `@stress(perm)`). `Functional.new` takes any `Indexed<V, V>`, so `Functional(p)` and every corpus port read unchanged; `core-06/gen-alias-own-impl.cp`'s `type Order<W>` becomes `struct Order<W>` (`gen-struct-own-impl.cp`). Nothing is cut. Rejected: letting a structurally more specific impl win (`[V]V` over `[D]E`), which leaks every alias impl to its type.
+- **Open.** Each blocks old cases until its owner lands it. (1) E, decision 704: until R08.2.8's pick lands, `Gen.gen` is not yet `@free_form` and a bare `gen(x)` is E0201. (2) E, decision 705: an impl's `gen` that adds trailing defaulted named parameters (`gen<Pt>(far: true)`, Graph's `simple:`, Rooted's `shape:`) gives "no parameter named"; they are seen on a concrete-type call, not through a bound. (3) E, decision 706: a bare `gen()` filling an array-typed slot whose cell type also fits is ambiguous, E0501 naming both readings (R06.4.3). (4) A: a record of domains is a domain, so it takes the domain impl and draws once where old cpl drew each field; drawing each field needs an impl for every record and `fields(R)`. (5) A: `Str of "ab"` as an impl head, as a const type argument, so `gen<Str of ..>(len:)` has an impl. (6) C: a program's `impl Random for W` on its own `domain W` is E0501 as if `W` were declared elsewhere.
+- **Supersedes** decision 398 for cpl-next: no prelude builtin and no compiler names for `gen`. The old lowerer's `lower/call/gen.rs` leaves with the old pipeline.
+- **Reverse.** Drop `Gen`, its `Range` impl and the domain, tuple and array `Random` impls from std.rand, and `Gen` from the prelude.
 
 ## 703. The C++ and the engine charge every call, an inlined one too, from one Layouts cost (compiler, 2026-11-28)
 
@@ -9667,16 +9937,16 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
   `Limits::stack_words`. The engine charges a call it inlines too (`Stack::fits` at the inlined
   entry; a real call made inside inlined code charges past them, `Stack::enter_past`). The C++
   writes each fn's cost as a constant and keeps the words running in `cpl_sp`, with one add and
-  compare on entry and one restore on return. Its `main` runs on a thread of 16 times
-  `Limits::stack` (halving while the host refuses it), so the count, not the host, runs out
-  first, under ASan too. Under ASan a trap is an ordinary call (`CPL_NORETURN`), since ASan
+  compare on entry and one restore on return. Its `main` runs on a thread of
+  `Limits::host_stack` (decision 715), so the count, not the host, runs out first, under
+  ASan too. Under ASan a trap is an ordinary call (`CPL_NORETURN`), since ASan
   warns on stderr before a noreturn call on a stack past 64 MB.
 - **Why.** "vm and c++ has to agree": both trapped R0601, but at different calls. The C++
   ran out of host stack (ASan's frames are several times the count's), and the engine left
   out the calls it had inlined. The same charge in both now gives the same call.
 - **The oracle.** The reference interpreter charges the same row and traps R0601 at the same
   call wherever it reaches it. It has no frame stack of its own: it is for tests only
-  (decision 20), and a second frame stack would make it a second engine, not an independent
+  (decision 20 of `handbook/design/next/decisions.md`), and a second frame stack would make it a second engine, not an independent
   check. Its CP calls nest on the host stack, so it gives no run past `limits.stack >> 14`
   calls (16 KB of host stack a call, 128 at least; measured 5.5 KB for `f(k) = 1 + f(k - 1)`,
   the rest for deeper expressions), checked after the counted entry. Such a case is too-deep,
@@ -9695,14 +9965,180 @@ Amends decision 486. R08.1.4 picks among a call's candidates in one precedence o
 
 ## 706. (reserved, E: a bare gen filling an array slot names both readings)
 
-## 707. (reserved, J: program fns are decls facts, not a checker answer)
-
 ## 708. (reserved, J: globals keyed by what makes them)
 
-## 709. (reserved, A: `Random` is `@derive`, so a struct, record or tuple draws field by field; reflection over fields, decisions 28.1 and 28.9, stays open)
+## 709. `Random` is `@derive`: a struct, record or tuple draws field by field (stdlib, 2026-11-28)
+
+- **Call.** `std.rand` marks `trait Random` `@derive`. A struct, record or tuple with no written `Random` impl, whose fields' types all have one, gets `fn gen() -> Self = S(x: F.gen(), ..)`, each field drawn by its own type's `gen()` in declaration order. It is built by decls' new `SynthBody::MadeStatic`, the parameterless form of `Read`'s `MadeEach`, and typed by check's `made_struct`, the path every derived body takes, so lower and link have no Random case. A written impl replaces the derived one (R08.1.6). Enums are skipped: a declared domain or payload-free enum gets its Random row from decision 702. A field without `Random` leaves the struct without it, and E0606 names the field (`std-rand/derive-field-without-random-is-e0606.cp`). A derived impl names its trait in the module declaring the trait (`ImplForm::trait_home`), so a struct in a module that never imports `std.rand` derives it too. This supersedes the reservation's `fields(T)` `@role(fields)` fn and `Record` trait: no `gen` needs them. Reflection over fields (decisions 28.1 and 28.9: `for f in fields(x)`, generic `gen_fields<T>()`) stays open in plan/domains/stdlib/PLAN.md, owned by A.
+- **Why.** Old cpl drew a record or tuple field by field, and the coordinator ruled out a privileged rule that makes a Record blanket beat the domain one. Derive gives every arity of tuple, every record and every user struct one ordinary impl, so std's 2-to-4 tuple impls go (decision 702).
+- **Reverse.** Drop `@derive` from `Random`, and write an impl per tuple arity and per record.
 
 ## 710. (reserved, B: Counter is indexed by IndexGet and IndexSet, and x[k] op= v writes through set)
 
 ## 711. (reserved, J)
 
 ## 712. (reserved, A)
+
+## 713. The oracle's lines end at a ceiling, not at 0 (compiler, 2026-11-28)
+
+- **Call.** The reference interpreter (`cpl-next-interp`) is the test oracle: small, run only
+  by tests beside the engine and the C++, never shipped (decision 20 of
+  `handbook/design/next/decisions.md`). `next_reference_evaluator_lines` therefore ends at a
+  shrink-only ceiling, not at 0: the count each branch records in `debt-ratchet.json` (590 on
+  main, 583 on lane-j-check today), which only falls. `CEILINGS` in `scripts/debt-ratchet.py`
+  names it; `--zero` takes it at or under its recorded count, `plan/END-STATE.md` does not
+  list it as debt, and the ratchet still refuses any rise without a signoff.
+- **Why.** `handbook/design/architecture.md` said there is no reference interpreter, and the
+  counter's target of 0 made gutting the oracle look like progress. A differential check is
+  only worth its cost while it is independent of the engine, so the oracle stays, and stays
+  small. The architecture and migration docs now say so (blind audit 13:00, F7).
+- **Small.** Ryan, 11-28: "how bad is it to have a single reference interpreter, provided that
+  we keep it very, very small". The ceiling keeps it there.
+- **Measurement.** The counter's count is unchanged; only its target moves (coordinator,
+  14:23 11-28).
+- **Reverse.** If the oracle is ever deleted, drop its `CEILINGS` entry with it and the
+  counter goes back to ending at 0.
+
+## 715. The C++ host stack is Limits' share of the count; a host overflow is named (compiler, 2026-11-28)
+
+- **Decision.** `Limits::host_stack` is the one source of the C++'s host stack: `limits.stack`
+  times `HOST_PER_COUNTED` (6; `HOST_PER_COUNTED_ASAN`, 64, under ASan) plus `HOST_SLACK`
+  (1 MB) for the runtime's own calls. `cpl-next-cpp`'s own `HOST_STACK = 16` is gone, and the
+  oracle's depth cap is `Limits::oracle_depth` (decision 703). `Limits::host_tries` lists the
+  stacks `main` asks for while the host refuses: `host_stack`, then half the last, never below
+  `limits.stack`. The C++ gets them, and each one's overflow line, as constant tables, so its
+  GLUE picks an entry and computes nothing:
+  - **Refused.** Below `limits.stack` it exits 2 with "this machine will not give the run its
+    host stack", as the engine refuses a stack it cannot get (`HostFailure::Refused`).
+  - **Overflow.** On a stack cut short, a run whose frames outgrow it exits 6 (`EXIT_HOST_OVERFLOW`) from a
+    `sigaltstack` SIGSEGV handler: "host stack overflow: the run got N MB of the M MB of host
+    stack it wanted (not R0601)" (`HostFailure::Overflow`). It is never a silent crash and
+    never R0601 at another call.
+- **R from measurement.** Over the corpus's 4,770 cases, g++ -O2 `-fstack-usage` of every fn
+  on a call cycle in the emitted C++ (77 fns), host bytes per byte `Layouts::call_words`
+  charges: at most 4.36 (`core-07/get-or-insert.cp`'s `f31`, 1,848 against 424). Under
+  -fsanitize=address,undefined: 30.4 over the corpus (`core-05/global-copied-by-a-recursive-fn.cp`),
+  44.6 on a recursion that prints its result (13,208 against 296). R takes about a third again
+  over each, rounded up: 6 and 64. At a 16 MB judge that is 97 MB (1 GB under ASan) of
+  address space, reserved, not touched.
+- **Held.** `run_stack`'s commit-tier test builds the recursive corpus cases furthest past
+  their counts and its own two deep programs, and fails if any cyclic fn's frame passes R
+  times its count. With the full host stack, the C++ traps R0601 at the engine's call, its
+  trace line for line the engine's, on -O2 and ASan builds. Under a 40 MB `RLIMIT_AS`, a
+  shallow run's output is the engine's and a deep one exits 6; under 16 MB it exits 2.
+- **Its own code.** 6, not the compiler's Refused 4: `cpl run` builds and runs in one
+  invocation, so a shared 4 would leave the judge, stress and scripts unable to tell a form
+  not built from a stack cut short (coordinator, 16:40 11-28). One constant,
+  `cpl_next_ir::run::EXIT_HOST_OVERFLOW`, feeds the C++, `cli.rs` and spec/tools/cli.md's codes.
+- **Why.** "vm and c++ has to agree". At 16 times, a 64 MB judge reserved 1 GB, and under an
+  address-space limit the old halving loop ran below "the count runs out first", so the two
+  disagreed with no sign of why (trend audit, S15).
+- **Open.** A bound per program from its own fns' frames is not built: `cpl build` would
+  read the local g++'s `-fstack-usage`, and the judge's g++ need not agree (coordinator,
+  14:30 11-28). A fn past R times its count can still exhaust the host stack before the count
+  trips; it gets the named exit 4 (`handbook/design/next/migration.md`, what is not known).
+
+## 716. A view trait's method on a holder counts by what its body reads (factory, 2026-11-28)
+
+- **Call.** `next_whole_program_inputs` no longer counts a method in `impl T for H`, where `T` passes the view-key rule (686), if its body reads by its key alone. Its body, followed through every self-method and every method of a field's type it calls, may only look its key up: a map or set `get`/`contains` by it, a vector index by its id, or a call to a method this rule passes. A loop, an `iter`/`values`/`keys`, a `batch()`-style fill, a free fn call, a call to a counted method (a holder's own self-method), or an answer naming checker `Msg`s counts. `H`'s own field holding the whole program still counts. This is a measurement change, not a debt cut. On lane-j-check's tip (2c40aff77) it measures 764 under 686 and 759 under this rule. It stops counting `Answers`' `domain`, `global`, `global_ty`, `in_program` and `ctx_impl` (cpl-next-decls/src/views.rs:723–735). `Checked::deferred` (views.rs:720) stays counted, because it relays checker output to link and goes with lane J's diagnostics-model commit. `Evaluator::value` (cpl-next/src/consts.rs:304) stays counted, because its first read fills every top-level constant through `self.batch()`.
+- **Why.** Coordinator ruling 10:41, on lane A's per-item `checked(ItemId)` answer for struct fields. A signature-only exemption is what hid about 500 sites before, so the trend audit counts views by what their code does. Counting every self-method of the adapter made each per-item answer added to it a raise.
+- **Reverse.** Count every self-method of a holder again, as 686 did.
+
+## 717. `@memo` is an ordinary `MemoTable` impl and a typed wrapper (check, 2026-11-27)
+
+- **Call.** `@role(memo_table) pub trait MemoTable<K, V>` (`get(self, k) -> ?V`, `set(mut self, k, v)`) lives in the leaf module `std.memo`, exported from the prelude. A `@memo_table(word)` struct is a table only through an ordinary `impl MemoTable<K, V> for T<K, V>`: `MemoArray` (std.domains) and `HashMap` (std.hash, now `@memo_table(map)`) have one, and a marked struct without one is E0327 at its `@memo_table`, whose help is the impl line. The checker builds a `@memo(word)` fn, in a block or at the top level, as R06.4.1's typed statements (`var $memo = T<K, R>()`, the body as `$body`, a wrapper calling `MemoTable.get`/`set` as trait calls, `f.clear()` assigning a fresh `T<K, R>()`), in `cpl-next-check/src/memo.rs` only. There is no `clear` member, no Memo row and no memo lowerer: lower, the engine and C++ see ordinary lambdas, trait calls and assignments, so they agree by construction. A bare `@memo` stays E0311 at its decorator.
+- **Why.** Coordinator ruling of 2026-11-27, 22:30–22:37, with lanes A and B: roles name their members, so the table is found by its role trait, never by the strings `get`/`set` or by shape. A top-level memo fn had stopped being collected, so it ran with no cache (lane C's fib(60)). The trait cannot sit in std.seq, since seq imports hash and HashMap's impl must name it.
+- **Reverse.** Give `MemoTable` a `clear` member and a Memo row read by a lowerer, if a table ever needs clearing in place.
+
+## 718. The merged tip refuses 76 cases main judged wrong: unbuilt slices said as refusals (check, 2026-11-28)
+
+- **Call.** These cases, which main's cpl-next got wrong, are refused on the lane-j-check merge: each reaches a slice cpl-next does not build yet (link's type argument used as a domain, a library fn that does not check, `is`, a top-level domain, `type Value`) or a private-member check (E0207). A refusal says "not built", where the wrong verdict said a false answer, so it is the honest verdict until its slice is built; then the case goes back to wrong or passing from a fresh run. Owners: J (check, link), A (std library fns). Cases: `core-01/comprehension-is-binding-not-seen-later.cp`, `core-01/comprehension-is-binds-in-its-and-chain.cp`, `core-01/double-index.cp`, `core-01/rejected-spellings-replacements-run.cp`, `core-04/pieces-of-a-domain-take-its-cuts.cp`, `core-04/product-result-indexed-by-parts.cp`, `core-04/tuple-with-subset-is-a-domain.cp`, `core-05/field-of-a-let-given-by-a-block-is-lent.cp`, `core-07/list-key-domain-is-int.cp`, `core-11/lib-table-fns-need-no-import.cp`, `core-11/member-private-field-outside-module.cp`, `core-11/member-private-method-outside-module.cp`, `core-12/keyed-argmax.cp`, `lints/std-declares-idiom-lints.cp`, `std-dp/interval-ranges-deque-game.cp`, `std-graph/bfs-lambda-over-grid-cells.cp`, `std-graph/bfs-multi-source.cp`, `std-graph/bfs-over-named-product-domain.cp`, `std-graph/bfs-over-product-domain-with-walls.cp`, `std-graph/bfs-path-to-source.cp`, `std-graph/bfs-unreachable.cp`, `std-graph/bridges-parallel-edges.cp`, `std-graph/bridges-single-edge.cp`, `std-graph/closure-graph-vertex-from-seeds.cp`, `std-graph/reachable-dedup-sources.cp`, `std-hashmap/counter-add-2.cp`, `std-hashmap/counter-contains-1.cp`, `std-hashmap/counter-is_empty-1.cp`, `std-hashmap/counter-items-1.cp`, `std-hashmap/counter-keys-1.cp`, `std-hashmap/counter-len-1.cp`, `std-hashmap/counter-most_common-1.cp`, `std-hashmap/counter-most_common-2.cp`, `std-hashmap/counter-new-1.cp`, `std-hashmap/counter-of-1.cp`, `std-hashmap/counter-remove-1.cp`, `std-hashmap/counter-shows-in-key-order.cp`, `std-hashmap/counter-total-1.cp`, `std-hashmap/counter-values-1.cp`, `std-lazy/rope-matches-brute.cp`, `std-models/flow-network.cp`, `std-models/wavelet-matrix.cp`, `std-prefix/prefix-over-list.cp`, `std-seq/compose-empty.cp`, `std-seq/keyed-by-answers-with-the-key.cp`, `std-seq/pairs-of-rows-and-of-a-lazy-walk.cp`, `std-seq/perm-cycles-fixed-points.cp`, `std-seq/perm-cycles-rejects-non-permutation.cp`, `std-seq/perm-pow-zero-is-identity.cp`, `std-seq/perm-rank-rejects-non-permutation.cp`, `std-seq/perm-sign-rejects-non-permutation.cp`, `std-strings/rank-range-empty-pattern.cp`, `std-strings/rank-range-missing-pattern.cp`, `std-strings/suffix-array-keeps-elements.cp`, `std-strings/suffix-array-rank-range-find-count.cp`, `traits/Add/Mat--add.cp`, `traits/Mul/Mat--mul.cp`, `traits/Positional/Items--nth.cp`, `traits/Show/Complement--show.cp`, `traits/Show/Compressed--show.cp`, `traits/Show/Convex--show.cp`, `traits/Show/Counter--show.cp`, `traits/Show/DualFenwick--show.cp`, `traits/Show/Fenwick--show.cp`, `traits/Show/Fenwick2D--show.cp`, `traits/Show/IntervalSet--show.cp`, `traits/Show/Paths--show.cp`, `traits/Show/Reweighted--show.cp`, `traits/Show/Rope--show.cp`, `traits/Show/SparseTable2D--show.cp`, `traits/Show/SuffixArray--show.cp`, `traits/Show/Trie--show.cp`, `traits/Show/VersionWithin--show.cp`, `traits/Sub/Mat--sub.cp`, `traits/Versioned/PersistentArray--get.cp`, `traits/Versioned/PersistentLazySegTree--get.cp`
+.
+- **Why.** Coordinator ruling, the lane-j-check merge (freeze step 2).
+- **Reverse.** List each case wrong again.
+- **Call.** The shipped `cpl` reads `crates/cpl-check/frozen/std`, so gen-ref, the reference pages and the docs examples document and run that pinned std, not live `std/`. A module or member only live `std/` has (std.hash, std.default, std.raw, ...) gets no page and no outline until the migration switch. There is no per-module exception. Signed off by the coordinator.
+- **Why.** The site shows what the site's own `cpl` runs. Publishing live-only examples would document behavior the shipped `cpl` rejects, and a per-module exception list would grow with every cpl-next std change and hide real docs regressions.
+- **Reverse.** At the switch, when the old pipeline and its pin are deleted, gen-ref reads `std/` again and the live-only modules are published.
+  trips; it gets the named exit 6 (`handbook/design/next/migration.md`, what is not known).
+- **GLUE, counted apart.** The C++ runtime's raw strings split in two. `const GLUE_*` (includes,
+  trace, trap, stack count and guard, signals, stdin fill, thunk) compute no value and count in
+  `next_cpp_glue_lines`, a shrink-only ceiling; every other raw string is value runtime, in
+  `next_cpp_runtime_lines`, which reaches 0 (coordinator, 14:54 11-28). A GLUE line (1) names
+  no value helper, op row or CP value type, so (2) its arithmetic and container calls touch only
+  GLUE's own state (the trace and stdin buffers, `cpl_sp`, the host stack it got), and (3) every
+  `cpl_` name it defines is on the frozen `GLUE` list. `no_glue_line_computes_a_value` holds all
+  three (coordinator, 15:18 11-28: "Your 3-part GLUE test replaces my wording").
+
+## 719. A `@test` fn takes nothing and returns nothing; a test runs the file's declarations first (tools, 2026-11-28)
+
+- **Call.** R06.4.17: a `@test` fn takes no parameters and returns `()`, else E0328
+  `bad_tool_fn`, a new code the later `@gen`, `@check` and `@interactor` shape rules share. A
+  test runs on empty input: the file's top-level `const`, `let`, `var`, `domain` and `impl`
+  lines once each, in order, ignoring a `@!multitest` divider, then the fn.
+- **Why.** `cpl test` calls the fn with no arguments and keeps no result, so a parameter or a
+  result can only be a mistake; none of the corpus's 871 `@test` fns has either. Which lines a
+  test runs is what cpl-ir's `main_for_test` does today, written down so cpl-next builds the
+  same program; changing it would be a separate language decision.
+- **Scope.** cpl-next only: the old checker is frozen and accepts both shapes silently (params
+  get default values, a result is dropped), so the facade agreement suite lists that as `old
+  wrong`. Coordinator, 16:09, 16:15 and 17:13 (E0328) PST 11-28.
+
+
+## 720. A `_`-result fn may not recurse; check diagnostics print in ItemId order (check, 2026-11-28)
+
+- **Decision.** A fn whose result leaves a `_` (R02.9.3) may not reach itself through calls of
+  other such fns (R02.9.7): E0204 at the lowest-`SourceId` call inside the strongly connected
+  set those calls make, naming each fn of the set in `SourceId` order. The set comes from the
+  calls, not from the order bodies are checked, so the error does not move when the check
+  order does.
+- **Why.** The `_` is fixed by the body's value, and a recursive call has none to give, only
+  the fresh domain of another activation. Fixing the `_` from the non-recursive paths would
+  type that domain as this activation's, which breaks R02.9.4's one slot per declaration site.
+  A fresh domain cannot be written out, so the fix is a helper with a written result. Before
+  this, cpl-next gave E9999 at link for self-recursion, a stack overflow for recursion only and
+  a silent accept for mutual recursion; old cpl gives E0204 for all three (`calls itself, so it
+  needs its return type written`).
+- **Scope.** cpl-next and old cpl agree on the code; the text differs because a fresh domain's
+  type cannot be written. Coordinator, 18:15 and 18:20 PST 11-28.
+
+## 721. Core is `std/core.cp`, the module marked `@role(core)` (compiler, 2026-11-28)
+
+- **Call.** Core, the names every module sees without a `use` and the home of each record
+  shape's struct (R02.5.2), is an ordinary std module, `std.core`, found by `@role(core)`
+  above its first `use` (R11.6.1), as `std.prelude` is by `@role(prelude)`. The compiler
+  loads it with std's other modules and knows it only by that role, never by its name or its
+  place in the load order.
+- **Why.** Core was a private stand-in, `crates/cpl-next/std.cp`, compiled into the binary and
+  held at module 0, so a library could not see or replace what it declared (principle "small
+  core, no privileged stdlib"; coordinator blind audit, 15:00 PST 11-28). Its text is
+  unchanged, so every program means what it meant.
+- **Scope.** cpl-next. `std_unchecked` now checks `std.core` like any std module.
+## 722. R08.2.10 follows closures: a fn passing itself a closure that holds its own function argument is E0319 (check, 2026-11-28)
+
+- **Call.** The checker's growing-instantiation graph (check/growing.rs) has an edge for each set argument a call passes, as well as each type argument, weighted by how many types or closures deeper the caller's parameter sits. A lambda carries only the sets its body names, as link keys it. A cycle that comes back deeper is E0319 at its first call: t05's `solve(half, depth + 1, g)`, with `g = (x: Int) => f(x) + first`, now says so. A call through a trait's fn is not yet followed to the impl it reaches. Link's per-fn instance limit (`LIMIT`) stays as the backstop and reports E0319 at the fn, not as an internal error, until the graph follows dispatch through H's per-impl body query (`BodyKey { at_impl }`). Weighting an impl head's parameters as shallower, through one node per trait fn, flagged std.grid's `Show` impls, because a default method merges every impl's `Self`.
+- **Why.** Everything monomorphizes (R08.2.3). Link stopped t05 only after 400 copies of one fn, with an internal error naming no call.
+- **Reverse.** Drop the set edges; link's limit catches t05 again.
+
+## 714. A `= self` default is an impl's only where `Self` is the member's type (check, 2026-11-28)
+
+- **Call.** `trait Target<V>: @get fn to(self) -> V = self` is met only by an `impl` (or a record, by its fields, R08.4.1). A bodiless `impl Target<Int> for Int` takes `to = self`, because `Self` is the member's type there; `impl Target<Int> for Str` does not, and leaving `to` out is E0606 naming both types. A member is required of an impl when the trait gives no default that applies to it, so `impl Target<Int> for Hop` with no `to` is E0606 too. The default body is checked in each impl that takes it, as `self` typed `Self`, not once in the trait, where `Self` is not `V`.
+- **Why.** Frozen cpl's implicit shape rule (`self_getters`: any type meets a trait made only of `= self` getters, with no impl) is not carried over: nothing secret under the hood, and std already writes the explicit impls (`impl Target<Int> for Int`). The default stays the ordinary trait-default path, with no case for a trait's name.
+- **Reverse.** Let a type meet such a trait with no impl, the implicit shape rule frozen cpl had.
+
+## 723. A struct-body method names a parameter's associated type only through the struct's bound (check, 2026-11-28)
+
+- **Call.** `G.Arc` in a struct-body method needs a bound on `G` declaring `type Arc`, written on the struct: `struct Only<V, G: Next<V>>`. Without it, `G.Arc` is E0204 naming the bound it needs, even when an impl head (`impl Show for Only<V, G: Next<V>>`) bounds `G` and every instance's `G` has an `Arc`. An impl head's bounds cover only that impl's own members.
+- **Why.** A generic body is checked once, against its declared bounds (R08.2.2, the R08.2.9 ruling). Resolving `G.Arc` per instance would be template duck-typing, which frozen cpl did in lowering (`impl_bounds`). Its acceptance of the unbound form is an old-tier wrong accept. Struct bounds are obliged where the struct is built and written, so the bound costs callers nothing they weren't already relying on.
+- **Reverse.** Resolve an unbound parameter's associated type per instance, where the method is used at a concrete type.
+
+## 724. An associated type's own bound is checked where an impl chooses it; no cycle meets a bound (check, 2026-11-28)
+
+- **Call.** What a trait says of an associated type (`type Cut: Walk<T> = Wrap<Self, T>`) is checked once, where an impl chooses the type (R08.1.1). A generic impl bounded by the trait (`impl Walk<T> for Wrap<S: Walk<T>, T>`) assumes it of `S.Cut` in its fns, and choosing that impl asks `S: Walk<T>` alone, never `S.Cut: Walk<T>` again. A default fn's body takes each defaulted associated type as its default. A bound is met only by a finite chain of impls, each asked by a bound of the one before; a chain that comes back to its own bound meets nothing, E0606.
+- **Why.** Asking the associated type's bound again at every choice made `One(3).cut()` restate `Wrap<One, Int>: Walk<Int>` forever, a checker hang. The impl that chose `Cut` already met that bound, so asking it again proves nothing new. Accepting a bound that comes back to itself (coinduction) would also end the loop, but it lets `Int: Tr` hold through two blanket impls with no impl for `Int`, a wrong accept that traps at run time. Every accepted bound here is backed by impls that end.
+- **Reverse.** Accept a cycle through impls as met (coinduction, as Rust allows for auto traits).
+
+## 725. A rule for the program's own file cites its spec row and is counted apart from library gates (factory, 2026-11-28)
+
+- **Call.** Code may ask whether a module is the program's own file only where a spec row says "the program's own file": its lines (Rtrace.1), its inline modules' names (R11.1.3) and what a trace follows (Rtrace.2, contract 8). Each such line carries `// entry rule (R..)` naming that row, and `next_entry_rules` counts them; `next_library_gates` counts every other question about where a module came from and goes to 0.
+- **Why.** The entry is the build request's own file, so a rule about it is the entry's semantics, not std privilege. Counting both under library gates kept that counter from reaching a true 0; leaving them uncounted would let a std-only rule hide as an entry rule. A cite to a row that exists is checked by the counter, so a new entry rule needs a spec row first.
+- **Reverse.** Fold `next_entry_rules` back into `next_library_gates`.

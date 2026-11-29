@@ -1,6 +1,9 @@
 //! Type and function-set variables: unification, coercion, display.
 
+use super::member::Called;
+use super::variants::{from_int_call, int_conversion};
 use super::*;
+use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
 
 impl<'a> Cx<'a> {
@@ -8,12 +11,13 @@ impl<'a> Cx<'a> {
     /// checked now, for its result. A call inside that body's own check, through a cycle of
     /// such fns, reads the result as declared.
     pub(super) fn decl_ret(&mut self, f: FnId) -> Ty {
-        let decl = self.d.f(f);
-        let checkable = !matches!(decl.body, FnBody::None) && decl.intrinsic.is_none();
+        let decl = self.items.f(f);
+        let checkable =
+            !matches!(decl.body, cpl_next_decls::decls::Body::None) && decl.intrinsic.is_none();
         let fresh = !self.fns.contains_key(&f) && !self.ret_busy.contains(&f);
-        if self.d.ret_holes.contains(&f) && !self.found_ret.contains_key(&f) && checkable && fresh {
+        if self.facts.ret_hole(f) && !self.found_ret.contains_key(&f) && checkable && fresh {
             self.ret_busy.push(f);
-            let outer = std::mem::replace(&mut self.b, Body::new(self.d));
+            let outer = std::mem::replace(&mut self.b, Body::new(self.program));
             let copy = std::mem::take(&mut self.copy);
             let kept = std::mem::replace(&mut self.checks_kept, self.checks);
             let tf = self.check_fn(f, Vec::new());
@@ -21,7 +25,7 @@ impl<'a> Cx<'a> {
             self.ret_busy.pop();
             self.fns.insert(f, tf);
         }
-        (self.found_ret.get(&f).cloned()).unwrap_or_else(|| self.d.f(f).ret.clone())
+        (self.found_ret.get(&f).cloned()).unwrap_or_else(|| self.items.f(f).ret.clone())
     }
     /// `t` with each `_` a variable its body solves.
     pub(super) fn open_holes(&mut self, t: &Ty) -> Ty {
@@ -99,7 +103,7 @@ impl<'a> Cx<'a> {
                         }
                     })
                     .collect();
-                while ss.len() < self.d.s(*d).n_sets {
+                while ss.len() < self.items.s(*d).n_sets {
                     ss.push(self.new_set());
                 }
                 Ty::Struct(*d, ts.iter().map(|p| self.fresh_sets(p)).collect(), ss)
@@ -109,15 +113,37 @@ impl<'a> Cx<'a> {
     }
     pub(super) fn zonk(&self, t: &Ty) -> Ty {
         match self.shallow(t) {
+            Ty::Const(c) => match const_int(self.values, &c) {
+                Some(k) => Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)),
+                None => Ty::Error,
+            },
+            Ty::RangeEnds { lo, hi, inclusive } => {
+                use cpl_next_ir::ty::End;
+                let end = |e: End| match e {
+                    End::Of(t) => match self.zonk(&t) {
+                        Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)) => End::Lit(k),
+                        t => End::Of(Box::new(t)),
+                    },
+                    e => e,
+                };
+                Ty::range_ends(end(lo), end(hi), inclusive)
+            }
             Ty::Var(_) => Ty::Error,
             Ty::Raw(e) => Ty::Raw(Box::new(self.zonk(&e))),
             Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.zonk(&e)), m, lo, k),
             Ty::Mut(e) => Ty::Mut(Box::new(self.zonk(&e))),
-            Ty::Struct(d, ts, ss) => Ty::Struct(
-                d,
-                ts.iter().map(|t| self.zonk(t)).collect(),
-                ss.iter().map(|s| self.zonk_set(s)).collect(),
-            ),
+            Ty::Struct(d, ts, ss) => {
+                let mut named = self.named.borrow_mut();
+                if named.0.insert(d) {
+                    named.1.push(d);
+                }
+                drop(named);
+                Ty::Struct(
+                    d,
+                    ts.iter().map(|t| self.zonk(t)).collect(),
+                    ss.iter().map(|s| self.zonk_set(s)).collect(),
+                )
+            }
             Ty::Fn(ps, r, s) => Ty::Fn(
                 ps.iter().map(|t| self.zonk(t)).collect(),
                 Box::new(self.zonk(&r)),
@@ -128,7 +154,7 @@ impl<'a> Cx<'a> {
                 let doms = &self.as_body.borrow().doms;
                 Ty::Dom(
                     (doms.iter())
-                        .find_map(|&(r, j)| (r == c).then_some(j))
+                        .find_map(|(r, j)| (*r == c).then(|| j.clone()))
                         .unwrap_or(c),
                 )
             }
@@ -334,9 +360,14 @@ impl<'a> Cx<'a> {
                 if self
                     .fresh_eq
                     .iter()
-                    .any(|&p| p == (*x, *y) || p == (*y, *x)) =>
+                    .any(|(a, b)| (a, b) == (x, y) || (a, b) == (y, x)) =>
             {
                 true
+            }
+            (Ty::Const(x), Ty::Const(y)) => {
+                x == y
+                    || const_int(self.values, x)
+                        .is_some_and(|k| const_int(self.values, y) == Some(k))
             }
             (Ty::Raw(x), Ty::Raw(y)) | (Ty::Mut(x), Ty::Mut(y)) => self.unify(x, y),
             (Ty::RangeTo(x, m, a, k), Ty::RangeTo(y, n, b, j)) => {
@@ -359,7 +390,8 @@ impl<'a> Cx<'a> {
     }
     pub(super) fn show(&self, t: &Ty) -> String {
         show_ty(
-            self.d,
+            self.items,
+            self.role_structs.role_struct(Role::Option),
             &self.domains,
             &self.b.generics,
             &|t| self.shallow(t),
@@ -370,7 +402,7 @@ impl<'a> Cx<'a> {
     pub(super) fn clo_sig(&mut self, c: &CloRef) -> (Vec<Ty>, Ty) {
         match c {
             CloRef::Item(f) => {
-                let fd = self.d.f(f.decl);
+                let fd = self.items.f(f.decl);
                 let sub = Subst {
                     tys: &f.targs,
                     sets: &f.sets,
@@ -385,8 +417,8 @@ impl<'a> Cx<'a> {
                 (ps, r)
             }
             CloRef::Lambda(id, ..) => (
-                self.lambdas[id.0].params.clone(),
-                self.lambdas[id.0].ret.clone(),
+                self.lambdas[id].params.clone(),
+                self.lambdas[id].ret.clone(),
             ),
         }
     }
@@ -402,7 +434,7 @@ impl<'a> Cx<'a> {
             tys: &f.targs,
             sets: &f.sets,
         };
-        let n = self.d.f(f.decl).n_sets;
+        let n = self.items.f(f.decl).n_sets;
         let at = |k| f.sets.get(n + k).cloned();
         let t = map_slots(&sub.ty(t), &|k| at(k).unwrap_or(SetTy::Closed(Vec::new())));
         self.fresh_sets(&t)
@@ -410,10 +442,19 @@ impl<'a> Cx<'a> {
     /// What trait fn `m` returns at `Self` and the trait's arguments `tys`: its fns are the ones
     /// the impl the type picks returns.
     pub(super) fn trait_ret(&mut self, m: FnId, tys: Vec<Ty>) -> Ty {
-        let fd = self.d.f(m);
-        let sets = (0..fd.n_sets + fd.n_ret_sets)
+        let sets = self.trait_sets(m);
+        self.trait_ret_in(m, tys, sets)
+    }
+    /// Fresh sets for each of trait fn `m`'s own and result sets, as a call of it passes.
+    pub(super) fn trait_sets(&mut self, m: FnId) -> Vec<SetTy> {
+        let fd = self.items.f(m);
+        (0..fd.n_sets + fd.n_ret_sets)
             .map(|_| self.new_set())
-            .collect();
+            .collect()
+    }
+    /// `m`'s result under `tys` and the call's `sets`, the ones its arguments are put in.
+    pub(super) fn trait_ret_in(&mut self, m: FnId, tys: Vec<Ty>, sets: Vec<SetTy>) -> Ty {
+        let fd = self.items.f(m);
         let f = FnRef {
             decl: m,
             targs: tys,
@@ -428,7 +469,7 @@ impl<'a> Cx<'a> {
     }
     /// `T` when `t` is `?T`.
     fn optional_id(&self) -> Option<StructId> {
-        self.d.roles.option
+        self.role_structs.role_struct(Role::Option)
     }
     /// `?t`.
     pub(super) fn optional_ty(&self, t: Ty) -> Ty {
@@ -487,7 +528,7 @@ impl<'a> Cx<'a> {
         let (hold, read) = if place(&v) {
             (Vec::new(), v)
         } else {
-            let tmp = self.bind("$opt", v.ty.clone());
+            let tmp = self.temp("$opt", v.ty.clone());
             let read = TExpr {
                 kind: TK::Var(tmp),
                 ty: v.ty.clone(),
@@ -508,8 +549,7 @@ impl<'a> Cx<'a> {
             (Ty::Raw(p), Ty::Raw(q)) | (Ty::Ref(p), Ty::Ref(q)) | (Ty::Mut(p), Ty::Mut(q)) => {
                 self.fits(&p, &q)
             }
-            (Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..), Ty::Int)
-            | (Ty::Int, Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..)) => true,
+            (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => true,
             (p, q) => p == q,
         }
     }
@@ -518,16 +558,7 @@ impl<'a> Cx<'a> {
         let (Ty::Struct(h, ..), Ty::Struct(w, ..)) = (have, want) else {
             return None;
         };
-        let kind = |t: Option<&Ty>| match t {
-            Some(Ty::Struct(s, ..)) => Some(*s),
-            _ => None,
-        };
-        (self.d.coercions.iter().copied()).find(|f| {
-            let fd = self.d.f(*f);
-            h != w
-                && kind(fd.params.first().map(|p| &p.ty)) == Some(*h)
-                && kind(Some(&fd.ret)) == Some(*w)
-        })
+        self.marks.coercion(*h, *w)
     }
     /// The element count of `e` when it is a list literal, as the checker builds one.
     fn literal_len(&self, e: &TExpr) -> Option<usize> {
@@ -546,9 +577,9 @@ impl<'a> Cx<'a> {
         let span = e.span;
         // A literal whose length differs from a constant count is wrong before it runs (R04.8.10).
         if let (Some(n), Ty::Struct(a, ts, _)) = (self.literal_len(&e), want) {
-            let array = Some(*a) == self.d.sugar.array;
+            let array = Some(*a) == self.role_structs.role_struct(Role::Array);
             let count = ts.iter().find_map(|t| match self.shallow(t) {
-                Ty::Dom(i) => self.domains[i].count,
+                Ty::Dom(i) => self.domains[&i].count,
                 Ty::Range(lo, hi) if array => Some(hi - lo + 1),
                 _ => None,
             });
@@ -570,7 +601,7 @@ impl<'a> Cx<'a> {
                 tys: &f.targs,
                 sets: &f.sets,
             };
-            sub.ty(&self.d.f(decl).params[0].ty)
+            sub.ty(&self.items.f(decl).params[0].ty)
         };
         let n = self.literal_len(&e);
         let arg = self.coerce(e, &param);
@@ -584,8 +615,8 @@ impl<'a> Cx<'a> {
             );
         }
         if let Some(n) = n {
-            let fd = self.d.f(decl);
-            let domain = self.d.roles().domain;
+            let fd = self.items.f(decl);
+            let domain = self.rows.role_trait(Role::Positions);
             for (i, t) in f.targs.iter().enumerate() {
                 let positions = fd
                     .bounds
@@ -614,7 +645,7 @@ impl<'a> Cx<'a> {
             return false;
         };
         // An array's key is its domain, never a cell: `[0..=3]T` does not narrow to `[0..=2]T`.
-        let keyed = Some(h) == self.d.sugar.array;
+        let keyed = Some(h) == self.role_structs.role_struct(Role::Array);
         if keyed && (hs.first().map(|t| self.shallow(t)) != ws.first().map(|t| self.shallow(t))) {
             return false;
         }
@@ -634,7 +665,7 @@ impl<'a> Cx<'a> {
     /// is an `Int`, checked into the range as it is stored (R03.1.4).
     pub(super) fn int_parts(&self, t: &Ty) -> Option<Ty> {
         match self.shallow(t) {
-            Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..) => Some(Ty::Int),
+            t if t.is_int_range() => Some(Ty::Int),
             Ty::Struct(s, ts, sets) => {
                 let parts = (ts.iter().map(|t| self.int_parts(t))).collect::<Option<Vec<Ty>>>()?;
                 (parts == ts || self.is_tuple(s)).then_some(Ty::Struct(s, parts, sets))
@@ -643,12 +674,12 @@ impl<'a> Cx<'a> {
         }
     }
     fn is_tuple(&self, s: StructId) -> bool {
-        self.d.tuple(self.d.s(s).fields.len()) == Some(s)
+        self.shapes.tuple(self.items.s(s).fields.len()) == Some(s)
     }
     /// Whether `t` is an array keyed by more than one axis, `[I, J]T` (R01.8.2).
     pub(super) fn is_table(&self, t: &Ty) -> bool {
         match self.shallow(t) {
-            Ty::Struct(a, args, _) if Some(a) == self.d.sugar.array => {
+            Ty::Struct(a, args, _) if Some(a) == self.role_structs.role_struct(Role::Array) => {
                 matches!(args.first().map(|k| self.shallow(k)), Some(Ty::Struct(k, ..)) if self.is_tuple(k))
             }
             _ => false,
@@ -661,7 +692,7 @@ impl<'a> Cx<'a> {
     /// runs the range type's own `Read`. The range type the call's value is held to, and
     /// whether that value is optional.
     pub(super) fn ranged_targ(&self, d: FnId, given: &mut [Ty]) -> Option<(usize, Ty, bool)> {
-        let fd = self.d.f(d);
+        let fd = self.items.f(d);
         let (i, opt) = (made_param(fd).map(|i| (i, false)))
             .or_else(|| self.made_optional(fd).map(|i| (i, true)))?;
         let t = self.shallow(given.get(i)?);
@@ -725,6 +756,103 @@ impl<'a> Cx<'a> {
         );
         mk(TK::Block(hold, Some(Box::new(pick))), opt)
     }
+    /// A store of `e` into a range whose least value lies in `least` and greatest in `most`,
+    /// decided when checked: a constant outside every value the range can take is E0902, and a
+    /// value inside every one needs no check (R03.1.10). `None` leaves it to run time.
+    fn proved_store(
+        &mut self,
+        e: &TExpr,
+        least: Option<(i64, i64)>,
+        most: Option<(i64, i64)>,
+        want: &Ty,
+        span: Span,
+    ) -> Option<TExpr> {
+        let (i, j) = known_range(&self.b.let_ranges, &|v| self.var_ty(v), e)?;
+        let outside = least.is_some_and(|l| i < l.0) || most.is_some_and(|m| i > m.1);
+        if i == j && outside && self.constant(e) {
+            self.const_out_of_range(e, i, want, span);
+        } else if !(least.is_some_and(|l| l.1 <= i) && most.is_some_and(|m| j <= m.0)) {
+            return None;
+        }
+        Some(TExpr {
+            ty: want.clone(),
+            ..e.clone()
+        })
+    }
+    /// Whether `e` is a constant (R04.4.24): a literal, a `const` or a module-level `let`,
+    /// or negation, `+`, `-` and `*` of those. A local never is, whatever it is known to hold.
+    fn constant(&self, e: &TExpr) -> bool {
+        match &e.kind {
+            TK::Int(_) => true,
+            TK::Neg(x) => self.constant(x),
+            TK::Bin(BinOp::Add | BinOp::Sub | BinOp::Mul, l, r) => {
+                self.constant(l) && self.constant(r)
+            }
+            TK::Var(VarRef::Global(g)) => {
+                let v = &self.globals[*g];
+                v.top && !v.mutable && !v.synthetic
+            }
+            _ => false,
+        }
+    }
+    /// E0902 for a constant `i` (or a `let` that keeps it) stored where `want` cannot hold it.
+    fn const_out_of_range(&mut self, e: &TExpr, i: i64, want: &Ty, span: Span) {
+        let what = match &e.kind {
+            TK::Var(v) => format!("`{}`", self.var_name(*v)),
+            _ => i.to_string(),
+        };
+        let range = match want {
+            Ty::RangeOf(r) => self.text(self.ranges[*r].at).to_string(),
+            _ => self.show(want),
+        };
+        self.err(
+            span,
+            Msg::verdict(
+                cpl_diag::codes::RANGE_STORE_CONST,
+                format!("{what} is out of range for `{range}`"),
+            ),
+        );
+    }
+    /// A range type's end as a run-time value: a constant, or the global of the top-level `let`
+    /// it names (R02.10.3), made before any body is checked; `less` is one below it, for an
+    /// excluded end.
+    fn range_end(&mut self, end: &cpl_next_ir::ty::End, less: bool, span: Span) -> TExpr {
+        use cpl_next_ir::ty::End;
+        let mk = |kind| TExpr {
+            kind,
+            ty: Ty::Int,
+            span,
+        };
+        let lit = |k: i64| mk(TK::Int(if less { k.saturating_sub(1) } else { k }));
+        if let End::Of(t) = end {
+            if let Ty::Const(c) = self.shallow(t) {
+                return match const_int(self.values, &c) {
+                    Some(k) => lit(k),
+                    None => Self::error_node(span),
+                };
+            }
+        }
+        let at = match end {
+            End::Lit(k) => return lit(*k),
+            End::Global { id, .. } => mk(TK::Var(VarRef::Global(self.top_slots[id.0]))),
+            End::Of(t)
+                if value_end(
+                    &self.shallow(t),
+                    self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
+                ) =>
+            {
+                mk(TK::TypeValue((**t).clone()))
+            }
+            End::Of(_) => {
+                self.err(span, Unbuilt::RangeTypeOutsideBody);
+                return Self::error_node(span);
+            }
+        };
+        match less {
+            true => mk(TK::Bin(BinOp::Sub, Box::new(at), Box::new(mk(TK::Int(1))))),
+            false => at,
+        }
+    }
     /// Whether `v`, of `want`'s `Int` parts, lies in each range in `want`; `None` when `want`
     /// has none.
     fn within(&mut self, v: &TExpr, want: &Ty) -> Option<TExpr> {
@@ -738,6 +866,19 @@ impl<'a> Cx<'a> {
             Ty::RangeOf(r) => {
                 let end = |e: Option<VarRef>| e.map(|e| mk(TK::Var(e), Ty::Int));
                 (end(self.ranges[r].lo), end(self.ranges[r].hi))
+            }
+            Ty::RangeEnds { lo, hi, inclusive }
+                if ends_known(
+                    &lo,
+                    &hi,
+                    |t| self.shallow(t),
+                    self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
+                ) =>
+            {
+                (
+                    Some(self.range_end(&lo, false, span)),
+                    Some(self.range_end(&hi, !inclusive, span)),
+                )
             }
             Ty::Struct(..) => {
                 let ((_, have), (_, wants)) = (self.field_tys(&v.ty)?, self.field_tys(want)?);
@@ -764,7 +905,7 @@ impl<'a> Cx<'a> {
         let input = self.is_input(&e);
         let ety = e.ty.clone();
         self.b.scopes.push(HashMap::new());
-        let tmp = self.bind("$parts", ety.clone());
+        let tmp = self.temp("$parts", ety.clone());
         if input {
             self.b.input_parts.insert(tmp);
         }
@@ -796,7 +937,7 @@ impl<'a> Cx<'a> {
     }
     /// `J` where a result's fresh `C` is wanted, each in the same place of one struct: `Range<J>`
     /// for a `domain C` slot, `Rooted<V, J, A>` for a `Rooted<V, _, A>`.
-    fn fresh_pairs(&self, have: &Ty, want: &Ty) -> Vec<(usize, usize)> {
+    fn fresh_pairs(&self, have: &Ty, want: &Ty) -> Vec<(crate::DomId, crate::DomId)> {
         let (Ty::Struct(s1, a, _), Ty::Struct(s2, b, _)) = (have, want) else {
             return Vec::new();
         };
@@ -807,8 +948,8 @@ impl<'a> Cx<'a> {
             .filter_map(|(x, y)| match (self.shallow(x), self.shallow(y)) {
                 (Ty::Dom(j), Ty::Dom(c))
                     if j != c
-                        && self.d.fresh_doms.iter().any(|f| f.0 == c)
-                        && crate::pattern::holds_dom(&self.b.ret, c) =>
+                        && self.doms.fresh_dom(&c)
+                        && crate::pattern::holds_dom(&self.b.ret, &c) =>
                 {
                     Some((j, c))
                 }
@@ -818,7 +959,12 @@ impl<'a> Cx<'a> {
     }
     /// Returning `J` as the result's fresh `C`: `C` takes `J`'s ends, and in this body `J`
     /// stands for `C`, so `[J]T` is the result's `[C]T` (R02.9.3).
-    fn return_fresh(&mut self, pairs: Vec<(usize, usize)>, e: TExpr, want: Ty) -> TExpr {
+    fn return_fresh(
+        &mut self,
+        pairs: Vec<(crate::DomId, crate::DomId)>,
+        e: TExpr,
+        want: Ty,
+    ) -> TExpr {
         let span = e.span;
         let var = |r| TExpr {
             kind: TK::Var(r),
@@ -828,8 +974,8 @@ impl<'a> Cx<'a> {
         // The value first: a call's result sets `J`'s ends as it returns.
         let (mut pre, e) = self.held(e);
         for (j, c) in pairs {
-            self.fresh_eq.push((j, c));
-            let (from, to) = (&self.domains[j], &self.domains[c]);
+            self.fresh_eq.push((j.clone(), c.clone()));
+            let (from, to) = (&self.domains[&j], &self.domains[&c]);
             pre.push(TStmt::Assign(var(to.lo), var(from.lo)));
             pre.push(TStmt::Assign(var(to.len), var(from.len)));
         }
@@ -840,7 +986,7 @@ impl<'a> Cx<'a> {
         let span = e.span;
         let pairs = self.fresh_pairs(&have, &want_s);
         // The rest of the result is the value's: `A` of `Rooted<V, _, _>` is what the body made.
-        let as_fresh = (pairs.iter()).fold(self.zonk(&have), |t, &(j, c)| {
+        let as_fresh = (pairs.iter()).fold(self.zonk(&have), |t, (j, c)| {
             crate::pattern::retag(&t, j, c)
         });
         if !pairs.is_empty() && self.unify(&as_fresh, &want_s) {
@@ -856,13 +1002,35 @@ impl<'a> Cx<'a> {
         if let Some(f) = self.coercion(&have, &want_s) {
             return self.coerce_by(f, e, &want_s);
         }
+        // An `Int` where a struct with a `@role(from_int)` impl is wanted is its `from_int`
+        // (R04.4.28).
+        let int = have == Ty::Int || have.is_int_range();
+        let found = int.then(|| int_conversion(self.rows, self.impls(), &want_s));
+        if let Some((tr, method, f)) = found.flatten() {
+            let v = if have.is_int_range() {
+                self.coerce(e, &Ty::Int)
+            } else {
+                e
+            };
+            self.reach(f);
+            let r = decls::TraitRef {
+                tr,
+                args: Vec::new(),
+            };
+            let at = self.b.item.at(span);
+            (self.b.obligations).push((want_s.clone(), r.clone(), at, Origin::Bound));
+            let ctx = self.trait_ctx(tr, &method);
+            return from_int_call(r, method, ctx, v, want_s);
+        }
         match (&have, &want_s) {
+            // An anonymous range's position is its `Int` (R04.3.4).
+            (Ty::Dom(d), Ty::Int) if self.domains[&d].anonymous() => self.position_int(e),
             // An integer literal is that position of an integer domain (R04.2.18).
             (Ty::Int, Ty::Dom(_)) if matches!(e.kind, TK::Int(_) | TK::Neg(_)) => {
                 self.position(want_s.clone(), e, CheckKind::Domain)
             }
             // An `Int` where an `I128` is expected widens to it (R02.1).
-            (Ty::Int | Ty::Range(..) | Ty::RangeOf(_), Ty::I128) => TExpr {
+            (h, Ty::I128) if *h == Ty::Int || h.is_int_range() => TExpr {
                 kind: TK::ToI128(Box::new(e)),
                 ty: Ty::I128,
                 span,
@@ -900,26 +1068,23 @@ impl<'a> Cx<'a> {
                 self.held_parts(e, &want_s)
             }
             // Loads widen, stores check (R03.1.4).
-            (Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..), Ty::Int) => {
-                TExpr { ty: Ty::Int, ..e }
-            }
+            (r, Ty::Int) if r.is_int_range() => TExpr { ty: Ty::Int, ..e },
             (Ty::RangeOf(a), Ty::RangeOf(b)) if a == b => e,
-            (
-                Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..),
-                Ty::RangeTo(d, m, lo, k),
-            ) => {
+            (h, Ty::RangeTo(d, m, lo, k)) if *h == Ty::Int || h.is_int_range() => {
                 let int = |i| TExpr {
                     kind: TK::Int(i),
                     ty: Ty::Int,
                     span,
                 };
                 let (lo, k, m) = (*lo, *k, *m);
-                let name = ast::Name {
-                    text: self.d.f(m).name.clone(),
+                let text = self.items.f(m).name.clone();
+                let name = Called {
+                    text: &text,
+                    sym: self.syms.get(&text),
                     span,
                 };
-                let Some(end) = self.domain_fn_of((**d).clone(), m, &name, None, span) else {
-                    let what = format!("`{}` has no `{}`", self.show(d), name.text);
+                let Some(end) = self.domain_fn_of((**d).clone(), m, name, None, span) else {
+                    let what = format!("`{}` has no `{}`", self.show(d), text);
                     self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, what));
                     return TExpr { ty: want_s, ..e };
                 };
@@ -935,7 +1100,7 @@ impl<'a> Cx<'a> {
                 let v = self.checked_between(v, Some(int(lo)), Some(end), span);
                 TExpr { ty: want_s, ..v }
             }
-            (Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..), Ty::RangeOf(r)) => {
+            (h, Ty::RangeOf(r)) if *h == Ty::Int || h.is_int_range() => {
                 let end = |v: Option<VarRef>| {
                     v.map(|v| TExpr {
                         kind: TK::Var(v),
@@ -943,35 +1108,58 @@ impl<'a> Cx<'a> {
                         span,
                     })
                 };
-                let (lo, hi) = (end(self.ranges[*r].lo), end(self.ranges[*r].hi));
+                // Each end's slot keeps what it can be, so a store is proved as with fixed ends.
+                let held = |v: Option<VarRef>, open: i64| match v {
+                    Some(v) => self.b.let_ranges.get(&v).copied(),
+                    None => Some((open, open)),
+                };
+                let (lo, hi) = (self.ranges[*r].lo, self.ranges[*r].hi);
+                let (least, most) = (held(lo, i64::MIN), held(hi, i64::MAX));
+                if let Some(done) = self.proved_store(&e, least, most, &want_s, span) {
+                    return done;
+                }
+                let (lo, hi) = (end(lo), end(hi));
                 let v = TExpr { ty: Ty::Int, ..e };
                 let v = self.checked_between(v, lo, hi, span);
                 TExpr { ty: want_s, ..v }
             }
+            (h, Ty::RangeEnds { lo, hi, inclusive })
+                if (*h == Ty::Int || h.is_int_range())
+                    && ends_known(
+                        lo,
+                        hi,
+                        |t| self.shallow(t),
+                        self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
+                    ) =>
+            {
+                let (lo, hi, inclusive) = (lo.clone(), hi.clone(), *inclusive);
+                // A top-level `let` end lies in its declared range: a constant outside every
+                // value the range can take is an error now, and a value inside every one needs
+                // no check (R03.1.10).
+                let least = lo.bounds();
+                let most = (hi.bounds()).map(|(a, b)| match inclusive {
+                    true => (a, b),
+                    false => (a.saturating_sub(1), b.saturating_sub(1)),
+                });
+                if let Some(done) = self.proved_store(&e, least, most, &want_s, span) {
+                    return done;
+                }
+                let lo = self.range_end(&lo, false, span);
+                let hi = self.range_end(&hi, !inclusive, span);
+                let v = TExpr { ty: Ty::Int, ..e };
+                let v = self.checked_between(v, Some(lo), Some(hi), span);
+                TExpr { ty: want_s, ..v }
+            }
             (Ty::Range(a, b), Ty::Range(lo, hi)) if lo <= a && b <= hi => TExpr { ty: want_s, ..e },
-            (Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..), Ty::Range(lo, hi)) => {
+            (h, Ty::Range(lo, hi)) if *h == Ty::Int || h.is_int_range() => {
                 let (lo, hi) = (*lo, *hi);
                 // A constant is checked here, not when the program runs (R03.1.10), and so is
                 // arithmetic on the `let`s that keep one (R02.10.2); a value known to fit needs
                 // no check.
-                match known_range(&self.b.let_ranges, &e) {
-                    Some((i, j)) if i == j && (i < lo || i > hi) => {
-                        let what = match &e.kind {
-                            TK::Var(v) => format!("`{}`", self.var_name(*v)),
-                            _ => i.to_string(),
-                        };
-                        let range = self.show(&want_s);
-                        self.err(
-                            span,
-                            Msg::verdict(
-                                cpl_diag::codes::RANGE_STORE_CONST,
-                                format!("{what} is out of range for `{range}`"),
-                            ),
-                        );
-                        return TExpr { ty: want_s, ..e };
-                    }
-                    Some((i, j)) if lo <= i && j <= hi => return TExpr { ty: want_s, ..e },
-                    _ => {}
+                if let Some(done) =
+                    self.proved_store(&e, Some((lo, lo)), Some((hi, hi)), &want_s, span)
+                {
+                    return done;
                 }
                 let int = |i| TExpr {
                     kind: TK::Int(i),
@@ -1102,10 +1290,10 @@ impl<'a> Cx<'a> {
                 for (x, y) in t1.iter().zip(t2) {
                     self.unify(x, y);
                 }
-                let fields = self.d.s(*d1).fields.clone();
+                let fields = self.items.s(*d1).fields.clone();
                 let (from, to) = (Subst { tys: t1, sets: s1 }, Subst { tys: t2, sets: s2 });
                 self.b.scopes.push(HashMap::new());
-                let tmp = self.bind("$widen", have.clone());
+                let tmp = self.temp("$widen", have.clone());
                 let read = TExpr {
                     kind: TK::Var(tmp),
                     ty: have.clone(),
@@ -1141,10 +1329,15 @@ impl<'a> Cx<'a> {
                         let text = self.text(span);
                         format!("check each element into the range: `[x for x in {text}]`")
                     });
+                    // A position of one domain is never one of another (R04.3.1).
+                    let code = match (self.shallow(&have), self.shallow(&want_s)) {
+                        (Ty::Dom(_), Ty::Dom(_)) => cpl_diag::codes::WRONG_DOMAIN,
+                        _ => cpl_diag::codes::TYPE_MISMATCH,
+                    };
                     self.err_help(
                         span,
                         Msg::verdict(
-                            cpl_diag::codes::TYPE_MISMATCH,
+                            code,
                             format!(
                                 "expected `{}`, found `{}`",
                                 self.show(&want_s),
@@ -1215,27 +1408,39 @@ pub(super) fn ground(t: &Ty) -> bool {
 /// How a diagnostic writes `t`, once `resolve` has looked through what inference has solved:
 /// `domains` and `generics` name the domains and type parameters in scope.
 pub fn show_ty(
-    decls: &dyn cpl_next_decls::views::Signatures,
-    domains: &[DomInfo],
-    generics: &[String],
+    items: &dyn cpl_next_decls::views::Items,
+    option: Option<StructId>,
+    domains: &crate::Domains,
+    generics: &[Sym],
     resolve: &dyn Fn(&Ty) -> Ty,
     t: &Ty,
 ) -> String {
-    let show = |t: &Ty| show_ty(decls, domains, generics, resolve, t);
+    let show = |t: &Ty| show_ty(items, option, domains, generics, resolve, t);
     match resolve(t) {
         Ty::Int => "Int".into(),
         Ty::Range(lo, i64::MAX) => format!("{lo}.."),
         Ty::Range(lo, hi) => format!("{lo}..={hi}"),
         Ty::RangeOf(_) => "a range with run-time ends".into(),
         Ty::AnyRange(_) => "_..=_".into(),
+        Ty::RangeEnds { lo, hi, inclusive } => {
+            let end = |e: &cpl_next_ir::ty::End| match e {
+                cpl_next_ir::ty::End::Lit(k) => k.to_string(),
+                cpl_next_ir::ty::End::Of(t) => show(t),
+                cpl_next_ir::ty::End::Global { id, .. } => items.text(items.top_name(*id)).into(),
+            };
+            let dots = if inclusive { "..=" } else { ".." };
+            format!("{}{dots}{}", end(&lo), end(&hi))
+        }
         Ty::RangeTo(d, m, lo, k) => {
             let k = match k {
                 0 => String::new(),
                 k if k > 0 => format!(" + {k}"),
                 k => format!(" - {}", -k),
             };
-            lo.to_string() + &format!("..={}.{}{k}", show(&d), decls.f(m).name)
+            lo.to_string() + &format!("..={}.{}{k}", show(&d), items.f(m).name)
         }
+        Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)) => k.to_string(),
+        Ty::Const(cpl_next_ir::ty::ConstArg::At(_)) => "a constant".into(),
         Ty::Bool => "Bool".into(),
         Ty::Char => "Char".into(),
         Ty::U64 => "U64".into(),
@@ -1246,13 +1451,13 @@ pub fn show_ty(
         Ty::Mut(e) => format!("mut {}", show(&e)),
         Ty::Ref(e) => format!("&{}", show(&e)),
         Ty::Lent(e) => show(&e),
-        Ty::Struct(d, ts, _) if Some(d) == decls.roles().option => format!("?{}", show(&ts[0])),
+        Ty::Struct(d, ts, _) if Some(d) == option => format!("?{}", show(&ts[0])),
         Ty::Struct(d, ts, _) => {
-            let n = &decls.s(d).name;
-            if decls.s(d).record {
-                let fields = decls.s(d).fields.iter().zip(&ts);
+            let n = &items.s(d).name;
+            if items.s(d).record {
+                let fields = items.s(d).fields.iter().zip(&ts);
                 let fs: Vec<String> = (fields
-                    .map(|((f, _), t)| format!("{}: {}", decls.text(*f), show(t))))
+                    .map(|((f, _), t)| format!("{}: {}", items.text(*f), show(t))))
                 .collect();
                 return format!("({})", fs.join(", "));
             }
@@ -1271,25 +1476,36 @@ pub fn show_ty(
             show(&r)
         ),
         Ty::Clo(_) => "a function".into(),
-        Ty::Param(i) => generics.get(i).cloned().unwrap_or("?".into()),
-        Ty::Dom(d) => domains[d].name.clone(),
+        Ty::Param(i) => (generics.get(i)).map_or("?".into(), |g| items.text(*g).to_string()),
+        Ty::Dom(d) => domains[&d].shown(),
         Ty::Var(_) => "_".into(),
         Ty::Error => "<error>".into(),
     }
 }
 
-/// The range an `Int` expression is known to lie in: a literal, a `let` that keeps one, and
+/// The range an `Int` expression is known to lie in: a literal, a `let` that keeps one, a
+/// variable of a range type, and
 /// `+`, `-` and `*` of those (R02.10.2); no loop or call is followed.
-pub(super) fn known_range(lets: &HashMap<VarRef, (i64, i64)>, e: &TExpr) -> Option<(i64, i64)> {
+pub(super) fn known_range(
+    lets: &HashMap<VarRef, (i64, i64)>,
+    declared: &dyn Fn(VarRef) -> Ty,
+    e: &TExpr,
+) -> Option<(i64, i64)> {
     match &e.kind {
         TK::Int(k) => Some((*k, *k)),
         TK::Neg(x) => {
-            let (a, b) = known_range(lets, x)?;
+            let (a, b) = known_range(lets, declared, x)?;
             Some((b.checked_neg()?, a.checked_neg()?))
         }
-        TK::Var(v) => lets.get(v).copied(),
+        TK::Var(v) => lets.get(v).copied().or(match declared(*v) {
+            Ty::Range(lo, hi) => Some((lo, hi)),
+            _ => None,
+        }),
         TK::Bin(op, l, r) => {
-            let ((a, b), (c, d)) = (known_range(lets, l)?, known_range(lets, r)?);
+            let ((a, b), (c, d)) = (
+                known_range(lets, declared, l)?,
+                known_range(lets, declared, r)?,
+            );
             match op {
                 BinOp::Add => Some((a.checked_add(c)?, b.checked_add(d)?)),
                 BinOp::Sub => Some((a.checked_sub(d)?, b.checked_sub(c)?)),
@@ -1310,4 +1526,155 @@ pub(super) fn known_range(lets: &HashMap<VarRef, (i64, i64)>, e: &TExpr) -> Opti
             _ => None,
         },
     }
+}
+
+/// The value a constant type argument is: the expression written for it is worked out
+/// once, by the driver (decision 688).
+pub(super) fn const_int(values: &dyn Consts, c: &cpl_next_ir::ty::ConstArg) -> Option<i64> {
+    match c {
+        cpl_next_ir::ty::ConstArg::Int(k) => Some(*k),
+        cpl_next_ir::ty::ConstArg::At(at) => match values.value(at.clone()) {
+            Ok(Some(ops::Scalar::Int(k))) => Some(k),
+            _ => None,
+        },
+    }
+}
+/// The errors working out `t`'s constant arguments gives, each said where it is written:
+/// one that traps, or one whose value is only known as the program runs.
+pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
+    use cpl_next_ir::ty::{ConstArg, End};
+    match t {
+        Ty::Const(ConstArg::At(at)) => {
+            let m = match values.value(at.clone()) {
+                Ok(Some(ops::Scalar::Int(_))) => return,
+                Err(ConstError::Pending) => return,
+                Err(ConstError::Failed(m)) => *m,
+                Ok(_) | Err(ConstError::Open) => Msg::at(
+                    at.clone(),
+                    Msg::verdict(
+                        cpl_diag::codes::TYPE_MISMATCH,
+                        "a type's value argument is an `Int` known as the program compiles, and this one is not",
+                    ),
+                ),
+            };
+            if !errors.iter().any(|x| x.at == m.at && x.code == m.code) {
+                errors.push(m);
+            }
+        }
+        Ty::RangeEnds { lo, hi, .. } => {
+            for e in [lo, hi] {
+                if let End::Of(t) = e {
+                    const_errors(values, t, errors);
+                }
+            }
+        }
+        Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) => {
+            const_errors(values, t, errors)
+        }
+        Ty::Struct(_, ts, _) => ts.iter().for_each(|t| const_errors(values, t, errors)),
+        Ty::Fn(ps, r, _) => {
+            ps.iter().for_each(|t| const_errors(values, t, errors));
+            const_errors(values, r, errors);
+        }
+        _ => {}
+    }
+}
+
+/// Whether a range's ends are known as the program runs: a top-level `let`, a value
+/// parameter (`0..P` of `Mod<P>`) or a constant one is given.
+fn ends_known(
+    lo: &cpl_next_ir::ty::End,
+    hi: &cpl_next_ir::ty::End,
+    shallow: impl Fn(&Ty) -> Ty,
+    params: &[usize],
+) -> bool {
+    use cpl_next_ir::ty::End;
+    [lo, hi].iter().any(|e| match e {
+        End::Global { .. } => true,
+        End::Of(t) => {
+            let t = shallow(t);
+            value_end(&t, params) || matches!(t, Ty::Const(_))
+        }
+        End::Lit(_) => false,
+    })
+}
+/// `P` in a range's end, already resolved, where `P` is one of the checked fn's value
+/// parameters `params`.
+fn value_end(t: &Ty, params: &[usize]) -> bool {
+    matches!(t, Ty::Param(p) if params.contains(p))
+}
+
+/// A struct field's type as link lays it out: its constants worked out once, here, and
+/// one that is not an error said where it is written.
+pub(super) fn field_ty(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) -> Ty {
+    const_errors(values, t, errors);
+    consts_in(values, t)
+}
+fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
+    use cpl_next_ir::ty::{ConstArg, End};
+    let end = |e: &End| match e {
+        End::Of(t) => match consts_in(values, t) {
+            Ty::Const(ConstArg::Int(k)) => End::Lit(k),
+            t => End::Of(Box::new(t)),
+        },
+        e => e.clone(),
+    };
+    let boxed = |t: &Ty| Box::new(consts_in(values, t));
+    match t {
+        Ty::Const(c) => {
+            const_int(values, c).map_or_else(|| t.clone(), |k| Ty::Const(ConstArg::Int(k)))
+        }
+        Ty::RangeEnds { lo, hi, inclusive } => Ty::range_ends(end(lo), end(hi), *inclusive),
+        Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(boxed(e), *m, *lo, *k),
+        Ty::Raw(e) => Ty::Raw(boxed(e)),
+        Ty::Ref(e) => Ty::Ref(boxed(e)),
+        Ty::Lent(e) => Ty::Lent(boxed(e)),
+        Ty::Mut(e) => Ty::Mut(boxed(e)),
+        Ty::Struct(d, ts, ss) => Ty::Struct(
+            *d,
+            ts.iter().map(|t| consts_in(values, t)).collect(),
+            ss.clone(),
+        ),
+        Ty::Fn(ps, r, s) => Ty::Fn(
+            ps.iter().map(|t| consts_in(values, t)).collect(),
+            boxed(r),
+            s.clone(),
+        ),
+        _ => t.clone(),
+    }
+}
+
+/// The sets of `_`-result fns that reach themselves through `calls` (R02.9.7): each strongly
+/// connected set with a call inside it, its fns in `at` order, the sets in their first fn's.
+pub(super) fn ret_cycles<K: Ord>(
+    calls: &[(FnId, cpl_next_ir::ids::SourceId, FnId)],
+    at: impl Fn(FnId) -> K,
+) -> Vec<Vec<FnId>> {
+    use std::collections::{HashMap, HashSet};
+    let reach = |from: FnId| {
+        let (mut seen, mut todo) = (HashSet::new(), vec![from]);
+        while let Some(g) = todo.pop() {
+            for (_, _, f) in calls.iter().filter(|c| c.0 == g) {
+                if seen.insert(*f) {
+                    todo.push(*f);
+                }
+            }
+        }
+        seen
+    };
+    let reached: HashMap<FnId, HashSet<FnId>> = calls.iter().map(|c| (c.0, reach(c.0))).collect();
+    let mut placed: HashSet<FnId> = HashSet::new();
+    let mut out: Vec<Vec<FnId>> = Vec::new();
+    for (f, r) in &reached {
+        if !r.contains(f) || placed.contains(f) {
+            continue;
+        }
+        let back = |g: &&FnId| reached.get(*g).is_some_and(|rg| rg.contains(f));
+        let mut set: Vec<FnId> = r.iter().filter(back).copied().collect();
+        set.sort_by_key(|g| at(*g));
+        placed.extend(set.iter().copied());
+        out.push(set);
+    }
+    out.sort_by_key(|set| set.first().map(|g| at(*g)));
+    out
 }

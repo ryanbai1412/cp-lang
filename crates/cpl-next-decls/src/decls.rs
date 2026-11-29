@@ -4,31 +4,45 @@ pub use crate::cycles::{alias_cycle, field_holding_itself};
 use crate::diag::Msg;
 use crate::sym::{Sym, Syms};
 use crate::ty::*;
+use bounds::bound_ref;
 use cpl_diag::Span;
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_syntax::ast::{self, FnBody, StmtKind, TypeKind};
-use cpl_syntax::decorators::Mark;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
+pub mod attr_rules;
+mod bounds;
 mod collect;
+mod domains;
+pub(crate) mod forms;
 mod impls;
 mod inherent;
 mod layer;
+mod names;
+mod structs;
+mod trait_impl;
 mod tyconv;
-pub use collect::{collect, factor_name, prepare, Prepared};
+mod value_params;
+use crate::views::Shapes;
+pub use collect::{body_of, collect, factor_name, prepare, Prepared};
+use domains::{domain_params, fresh_results};
+pub use forms::TyForm;
+pub use impls::{
+    borrowed_default, domain_rows, hidden_member, impl_rank, method_for, self_fits, shaped_member,
+    with_defaults, Choice, ImplIdx, Impls,
+};
 pub use layer::Layer;
 use tyconv::*;
-pub use tyconv::{body_type, prim_type};
-pub(crate) use tyconv::{by_arity, unnamed};
+pub use tyconv::{
+    alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
+    takes_values, targ_kinds, BodyScope, Doms,
+};
+pub(crate) use tyconv::{by_arity, fields_of_record, fill_defaults, record_of, unnamed};
 
 /// A module: the core, a library file or the program.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord, Default)]
 pub struct ModId(pub usize);
-
-/// The core's module: the language's own declarations, seen by every module.
-pub const CORE: ModId = ModId(0);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SelfMode {
@@ -37,7 +51,20 @@ pub enum SelfMode {
     Mut,
 }
 
-#[derive(Clone)]
+/// The body a fn has. The body itself is its item's, read per item, so an edit to one body leaves
+/// every signature as it was.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Body {
+    Written,
+    /// An impl's `let count = e`: the value its getter gives (R04.2.26).
+    Value,
+    /// A made fn's body, built as IR by lower from its variant.
+    Synth(crate::synth::SynthBody),
+    /// A trait's member with no default.
+    None,
+}
+
+#[derive(Clone, PartialEq)]
 pub struct FnDecl {
     pub name: String,
     /// The struct, trait or impl it sits in.
@@ -49,7 +76,9 @@ pub struct FnDecl {
     /// The type of `self`, in `generics`, when it has one.
     pub self_ty: Option<Ty>,
     /// Type parameters: the owner's first, then its own.
-    pub generics: Vec<String>,
+    pub generics: Vec<Sym>,
+    /// Its generics that each take one value, an `Int` (`P` of `Mod<P>`, R08.2.4).
+    pub value_params: Vec<usize>,
     pub bounds: Vec<(usize, TraitRef)>,
     /// Without `self`.
     pub params: Vec<Param>,
@@ -65,7 +94,7 @@ pub struct FnDecl {
     pub region: Option<(bool, Ty)>,
     /// A read `lends T` result: the parameters it borrows, receiver first (R05.6.1).
     pub lends: Option<Vec<usize>>,
-    pub body: FnBody,
+    pub body: Body,
     /// What `= @intrinsic(id)` is, when that is its body.
     pub intrinsic: Option<cpl_next_ir::ops::Intrinsic>,
     /// `@fast(op)` on a fn with a CP body: the operation the engines and C++ run in place
@@ -82,6 +111,9 @@ pub struct FnDecl {
     pub aka: Vec<String>,
     /// `@was(..)`: names it had before a release renamed it; a call by one is E0503.
     pub was: Vec<String>,
+    /// `@on_destructure("..{n}..", fix: "..")`: what a tuple pattern of `n` that can't open
+    /// its result or item is told, `{n}` the pattern's count (R02.5.5).
+    pub on_destructure: Option<Unimplemented>,
     pub item: ItemId,
     /// Where it is written.
     pub span: SourceId,
@@ -89,15 +121,18 @@ pub struct FnDecl {
     /// When the collector made it: the round, then the pass (traits, fns and types, impls,
     /// derived impls). Std's and a program's together are checked in this order.
     pub made: (u32, u8),
+    /// Its place among the fns its item writes, in written order: how `body(ItemId)` finds its
+    /// body.
+    pub at: u32,
 }
 
 impl FnDecl {
     /// Whether it is declared without a body, as a trait's required method is.
     pub fn bodiless(&self) -> bool {
-        matches!(self.body, FnBody::None)
+        matches!(self.body, Body::None)
     }
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Param {
     pub name: String,
     /// The name a call gives it by: its label, else its name.
@@ -109,17 +144,21 @@ pub struct Param {
     /// `..xs: Ts`: the arguments past the others, as a tuple, or a record when named (R06.1.5).
     pub variadic: bool,
     /// Read in the fn's module when a call leaves the parameter out (R06.1.5).
-    pub default: Option<ast::Expr>,
+    pub default: Option<cpl_next_syntax::ast::Expr>,
+    /// `@reject(..)`: a call that takes the default where it holds is an error (R06.4.17).
+    pub reject: Option<Reject>,
     /// A jagged parameter's written range, whose ends name earlier parameters (`k: 0..=n`); `ty`
     /// is the range those ends reach. A call checks the argument into it (R06.4.1).
-    pub written: Option<ast::Type>,
+    pub written: Option<cpl_next_syntax::ast::Type>,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct StructDecl {
     pub name: String,
     /// A record's struct, `(lo:, hi:)` (R02.5.2), shown and matched by its fields.
     pub record: bool,
     pub generics: Vec<String>,
+    /// Its `const P: Int` generics, each one value (R08.2.4).
+    pub value_params: Vec<usize>,
     pub fields: Vec<(Sym, Ty)>,
     /// Per field: declared with `var`, so assignable after construction.
     pub var_fields: Vec<bool>,
@@ -130,7 +169,7 @@ pub struct StructDecl {
     /// Per field: where its type is written, as an offset into the source.
     pub field_at: Vec<SourceId>,
     /// Per field: the value a constructor that leaves it out stores, read in `module` (R02.6.1).
-    pub defaults: Vec<Option<ast::Expr>>,
+    pub defaults: Vec<Option<cpl_next_syntax::ast::Expr>>,
     pub module: ModId,
     /// Where its declaration starts in the source: the spans of its defaults count from here.
     pub item: ItemId,
@@ -147,9 +186,12 @@ pub struct StructDecl {
     /// An enum's `Int` of each variant: its written value (`Neg = -1`), else its place from 0.
     pub values: Vec<i64>,
     /// The traits its parameters are bounded by (`struct Range<D: Domain>`).
-    pub bounds: Vec<(usize, TraitId)>,
+    pub bounds: Vec<(usize, TraitRef)>,
+    /// Its body's `domain Idx = 0..src.len`s: the parameter each is, the fresh domain its
+    /// constructor makes, and the size read from the new value's fields (R04b.1.7).
+    pub owned: Vec<(usize, Ty, cpl_next_syntax::ast::Expr)>,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct TraitDecl {
     pub name: String,
     pub module: ModId,
@@ -157,6 +199,9 @@ pub struct TraitDecl {
     pub alias: bool,
     /// Its supertraits, in its own type parameters (R08.1.1).
     pub supers: Vec<TraitRef>,
+    /// An alias's `where Self.Arc: Weighted<W>`: the associated type one of its supertraits has,
+    /// as written (`Self.Arc`), and its bound in `Self` and the alias's parameters.
+    pub wheres: Vec<(Sym, TraitRef)>,
     pub methods: HashMap<Sym, FnId>,
     /// `trait Add<Rhs = Self>`: each parameter's default, in `Self` and the parameters before it.
     pub defaults: Vec<Option<Ty>>,
@@ -169,13 +214,30 @@ pub struct TraitDecl {
     pub unimplemented: Unimplemented,
     /// A row bound's trait, `(to:, ..)`: met by every record with those fields (R08.4.1).
     pub row: bool,
+    /// Marked `@derive`: a struct with no impl of its own gets one field by field (R08.1.6).
+    pub derived: bool,
+    /// Its members whose default is `= self`: an impl whose `Self` is the member's type takes
+    /// it, and to any other impl the member is required (R08.1.1, decision 714).
+    pub self_defaults: Vec<Sym>,
 }
 /// `@on_unimplemented(code: E0311, "...{T}...")` on a trait: the code a missing impl reports in
 /// place of E0606, and the help it adds, `{T}` the type shown (R08.1.8).
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Unimplemented {
     pub code: Option<cpl_diag::Code>,
     pub help: Option<String>,
+    /// `@on_destructure`'s `fix:`: the text written after the call (R02.5.5).
+    pub fix: Option<String>,
+}
+
+/// `@reject(when: T = Bool, "..", code: E0303)` on a defaulted parameter: a call that takes the
+/// default where each `when` type parameter is its type is that error, said there (R06.4.17).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reject {
+    /// Each condition: the fn's type parameter, by index, and the type it is.
+    pub when: Vec<(usize, Ty)>,
+    pub code: cpl_diag::Code,
+    pub text: String,
 }
 
 impl TraitDecl {
@@ -192,24 +254,45 @@ pub struct TraitRef {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ConstId(pub usize);
+/// A value the program's top level binds under one name, `let m = ..` or `var m = ..`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TopValue {
+    pub name: Sym,
+    pub item: ItemId,
+    pub mutable: bool,
+    /// The range its written type declares; all of `Int` when it writes none.
+    pub within: (i64, i64),
+}
+/// The top-level value `name` is, the last one bound under it.
+pub fn top_value(values: &[TopValue], name: Sym) -> Option<TopValueId> {
+    values.iter().rposition(|v| v.name == name).map(TopValueId)
+}
 
 /// A library's `const NAME[: T] = init`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LibConst {
     pub module: ModId,
     pub name: String,
     pub item: ItemId,
-    pub ty: Option<ast::Type>,
-    pub init: ast::Expr,
+    pub ty: Option<cpl_next_syntax::ast::Type>,
+    pub init: cpl_next_syntax::ast::Expr,
+}
+
+/// A type core gives a name without a declaration: a primitive, or `Raw<T>`, storage with no CP
+/// body (R02.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CoreType {
+    Prim(cpl_next_ir::prim::Prim),
+    Raw,
 }
 
 /// `context opt:` with its fields and their defaults (R09.1): values a `with` line sets for the
 /// rest of a block, read as `opt.k`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ContextDecl {
     pub module: ModId,
     pub name: String,
-    pub fields: Vec<ast::FieldDecl>,
+    pub fields: Vec<forms::FieldForm>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct ContextId(pub usize);
@@ -218,14 +301,14 @@ pub struct ContextId(pub usize);
 pub struct AliasId(pub usize);
 /// `type Name<G> = T`: `T` is read in its module's names, where `Name` itself means what it means
 /// outside (R02.6.2).
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct AliasDecl {
     pub name: String,
     pub module: ModId,
     /// Where it is declared.
     pub at: SourceId,
-    pub generics: Vec<String>,
-    pub ty: ast::Type,
+    pub generics: Vec<Sym>,
+    pub ty: cpl_next_syntax::ast::Type,
     pub names: View,
     /// Declared in the program, so `T` may name the program's domains (`type Cell = (Row, Col)`).
     pub program: bool,
@@ -243,39 +326,48 @@ impl Decls {
     /// The next domain `item` declares: the same id each time `item` is collected.
     pub(crate) fn new_dom(&mut self, item: &ItemId) -> Ty {
         let nth = self.dom_made.entry(item.clone()).or_default();
-        let key = (item.clone(), *nth);
+        let key = cpl_next_ir::ty::DomId {
+            item: item.clone(),
+            body: None,
+            nth: *nth,
+        };
         *nth += 1;
-        let next = self.dom_ids.len();
-        Ty::Dom(*self.dom_ids.entry(key).or_insert(next))
+        if self.dom_seen.insert(key.clone()) {
+            self.dom_keys.push(key.clone());
+        }
+        Ty::Dom(key)
     }
+}
+
+/// Struct `s`'s parameters that are each value's own domain, with their names.
+pub(crate) fn owned_params(s: &StructDecl) -> Vec<(usize, &str, Ty)> {
+    (s.owned.iter())
+        .map(|(k, c, _)| (*k, s.generics[*k].as_str(), c.clone()))
+        .collect()
 }
 
 impl Decls {
     /// Which impl a type takes when several fit: one for its written type (0) before one for
     /// every record with some fields (1), before any other blanket one (2) (R08.1.2, R08.4.5).
     pub fn impl_rank(&self, im: &ImplDecl) -> u8 {
-        self.rank_of(&im.for_, &im.bounds)
+        impls::impl_rank(self, im)
     }
     /// `impl_rank` of an impl for `for_` with `bounds`.
     pub fn rank_of(&self, for_: &Ty, bounds: &[(usize, TraitRef)]) -> u8 {
-        let Ty::Param(i) = *for_ else { return 0 };
-        match (bounds.iter()).any(|(k, b)| *k == i && self.traits[b.tr.0].row) {
-            true => 1,
-            false => 2,
-        }
+        impls::rank_of(self, for_, bounds)
     }
 }
 /// A signature's range type with an end that is a top-level `let` (R02.10.3): one range for the
 /// whole run, whose ends the top level evaluates once, after the `let`s they read have run.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct TopRange {
     /// Where the type is written: the key its `Ty::RangeOf` index is found by.
     pub at: SourceId,
-    pub ty: ast::Type,
+    pub range: cpl_next_syntax::ast::RangeExpr,
     /// The top-level `let`s its ends read.
-    pub reads: Vec<String>,
+    pub reads: Vec<Sym>,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct ImplDecl {
     pub trait_: TraitRef,
     pub generics: Vec<String>,
@@ -322,7 +414,7 @@ pub enum Owner {
 /// The declarations std marks as what a literal or a type's syntax is: `[a, b]` is a `@role(list)`,
 /// `"s"` is a `@role(str)` made by the `@role(str_literal)` fn, `?T` is the `@optional` struct, `[D]T` the
 /// `@role(array)` one, and `lo..hi` the `@role(range_literal)` fn's result.
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, PartialEq)]
 pub struct Sugar {
     pub list: Option<StructId>,
     pub str: Option<StructId>,
@@ -333,7 +425,7 @@ pub struct Sugar {
 }
 
 /// The declarations filling the language roles, each found by its `@role(name)` (R11.6.1).
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct Roles {
     /// `?T`, `Some` and `None`: the struct `Optional<T>`.
     pub option: Option<StructId>,
@@ -359,10 +451,16 @@ pub struct Roles {
     pub order: Option<TraitId>,
     /// The `@role(convert)` trait: `T(x)` for a core type `T` is `x`'s impl of it at `T`.
     pub convert: Option<TraitId>,
+    /// The `@role(from_int)` trait: an `Int` where a struct with an impl of it is wanted is that
+    /// impl's one fn of the `Int` (R04.4.28).
+    pub from_int: Option<TraitId>,
     /// The `@role(counted)` trait: the one whose one fn counts `domain V = xs`'s positions (R04.2.29).
     pub counted: Option<TraitId>,
     /// The `@role(range_bounds)` trait: the one whose fns give a range's first and past-the-end cuts (R04b.1.5).
     pub bounds: Option<TraitId>,
+    /// The `@role(endpoint)` trait: its associated type is the struct `lo..hi` builds from two
+    /// ends of the implementing type, `Range<D>` for a domain and `RealRange` for `F64`.
+    pub endpoint: Option<TraitId>,
     /// Core's `@role(interpolation)` fn: `put(mut out, x)` appends each piece of an interpolated string.
     pub interpolate: Option<FnId>,
     /// The `@role(pack)` struct: the head-and-tail pair a `@role(derive_fields)` trait's derived
@@ -373,6 +471,18 @@ pub struct Roles {
     pub derive_fields: Option<TraitId>,
     /// The `@role(variant_check)` fn: the check an `Int` converted to an enum goes through.
     pub variant_check: Option<FnId>,
+    /// The `@role(variant_tag)` fn: the read a derived maker of an enum picks its variant with.
+    pub variant_tag: Option<FnId>,
+    /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
+    pub todo: Option<FnId>,
+    /// The `@role(memo_table)` trait: a `@memo_table(word)` struct's impl of it is the table a
+    /// `@memo(word)` fn reads with `get` and keeps results in with `set` (R06.4.1).
+    pub memo_table: Option<TraitId>,
+    /// The `@role(random)` trait: each declared domain and each enum without payloads has a row
+    /// of it whose `gen` is `uniform`'s default (decision 702).
+    pub random: Option<TraitId>,
+    /// The `@role(uniform)` trait: its default `gen` draws a domain's position uniformly.
+    pub uniform: Option<TraitId>,
 }
 
 /// A language role of R11.6.1.
@@ -392,6 +502,7 @@ pub enum Role {
     Convert,
     Counted,
     RangeBounds,
+    Endpoint,
     Tuple,
     List,
     Str,
@@ -404,10 +515,16 @@ pub enum Role {
     Pack,
     DeriveFields,
     VariantCheck,
+    VariantTag,
+    MemoTable,
+    FromInt,
+    Random,
+    Uniform,
+    Core,
 }
 
 impl Role {
-    pub const ALL: [Role; 26] = [
+    pub const ALL: [Role; 33] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -422,6 +539,7 @@ impl Role {
         Role::Convert,
         Role::Counted,
         Role::RangeBounds,
+        Role::Endpoint,
         Role::Tuple,
         Role::List,
         Role::Str,
@@ -434,6 +552,12 @@ impl Role {
         Role::Pack,
         Role::DeriveFields,
         Role::VariantCheck,
+        Role::VariantTag,
+        Role::MemoTable,
+        Role::FromInt,
+        Role::Random,
+        Role::Uniform,
+        Role::Core,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -452,6 +576,7 @@ impl Role {
             Role::Convert => "convert",
             Role::Counted => "counted",
             Role::RangeBounds => "range_bounds",
+            Role::Endpoint => "endpoint",
             Role::Tuple => "tuple",
             Role::List => "list",
             Role::Str => "str",
@@ -464,6 +589,13 @@ impl Role {
             Role::Pack => "pack",
             Role::DeriveFields => "derive_fields",
             Role::VariantCheck => "variant_check",
+            Role::VariantTag => "variant_tag",
+            Role::FromInt => "from_int",
+            // The role is named for the decorator that marks its tables.
+            Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
+            Role::Random => "random",
+            Role::Uniform => "uniform",
+            Role::Core => "core",
         }
     }
 }
@@ -472,7 +604,7 @@ impl Role {
 /// it: a fn's signature when a call reaches it, a struct's fields when the program does, and a
 /// trait's library impls when one of its fns is reached. Held apart from the items, which the
 /// layers after the checker read, so no diagnostic reaches them.
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct ItemErrors {
     pub fns: HashMap<FnId, Vec<Msg>>,
     pub structs: HashMap<StructId, Vec<Msg>>,
@@ -491,7 +623,85 @@ impl ItemErrors {
     }
 }
 
-#[derive(Default, Clone)]
+/// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
+/// struct it is for, not by the mark alone (decisions.md 686): built once a layer declares its fns.
+#[derive(Default, Clone, PartialEq)]
+pub struct MarkIndex {
+    /// Per struct, the `@index` fns whose `self` is that struct or no struct, in declaration order.
+    pub index_on: HashMap<StructId, Vec<FnId>>,
+    /// The `@index` fns whose `self` is no struct, in declaration order.
+    pub index_any: Vec<FnId>,
+    /// By parameter count, the struct the first `@index` fn on any `self` takes first.
+    pub index_keys: HashMap<usize, StructId>,
+    /// The structs an `@index` fn cuts from a source of another type.
+    pub index_views: HashSet<StructId>,
+    /// The first `@coerce` fn from each struct to another.
+    pub coercions: HashMap<(StructId, StructId), FnId>,
+    /// Per struct, its `@from_op` fns in declaration order.
+    pub from_op: HashMap<StructId, Vec<FnId>>,
+    /// The fns filling the trace role.
+    pub trace: HashSet<FnId>,
+    /// The first `@pattern` fn whose result is each struct.
+    pub pattern_of: HashMap<StructId, FnId>,
+}
+
+impl MarkIndex {
+    pub(crate) fn of(d: &Decls) -> MarkIndex {
+        let head = |t: Option<&Ty>| match t {
+            Some(Ty::Struct(s, ..)) => Some(*s),
+            _ => None,
+        };
+        let mut m = MarkIndex::default();
+        let own = |f: &FnId| head(d.fns[f.0].self_ty.as_ref());
+        for &f in &d.index_fns {
+            let fd = &d.fns[f.0];
+            let ret = head(Some(&fd.ret));
+            if ret.is_some() && ret != own(&f) {
+                m.index_views.extend(ret);
+            }
+            match own(&f) {
+                Some(s) => {
+                    let on: Vec<FnId> = (d.index_fns.iter().copied())
+                        .filter(|g| own(g).is_none_or(|x| x == s))
+                        .collect();
+                    m.index_on.insert(s, on);
+                }
+                None => {
+                    m.index_any.push(f);
+                    if let (Some(Ty::Param(_)), Some(k)) =
+                        (&fd.self_ty, head(fd.params.first().map(|p| &p.ty)))
+                    {
+                        m.index_keys.entry(fd.params.len()).or_insert(k);
+                    }
+                }
+            }
+        }
+        for &f in &d.coercions {
+            let fd = &d.fns[f.0];
+            if let (Some(h), Some(w)) =
+                (head(fd.params.first().map(|p| &p.ty)), head(Some(&fd.ret)))
+            {
+                if h != w {
+                    m.coercions.entry((h, w)).or_insert(f);
+                }
+            }
+        }
+        for &f in &d.from_op {
+            if let Some(Owner::Struct(s)) = d.fns[f.0].owner {
+                m.from_op.entry(s).or_default().push(f);
+            }
+        }
+        m.trace = d.roles.trace.iter().copied().collect();
+        for &f in &d.pattern_fns {
+            if let Some(s) = head(Some(&d.fns[f.0].ret)) {
+                m.pattern_of.entry(s).or_insert(f);
+            }
+        }
+        m
+    }
+}
+
+#[derive(Default, Clone, PartialEq)]
 pub struct Decls {
     pub fns: Layer<FnDecl>,
     /// The fns each item writes, so a per-item query finds them: a struct's item holds its
@@ -507,12 +717,19 @@ pub struct Decls {
     /// is ambiguous (R08.1.4).
     pub ambiguous: Vec<HashSet<Sym>>,
     pub module_names: Vec<String>,
+    /// Per module, whether std's own layer declares it: the modules a `use std.` line names.
+    pub of_std: Vec<bool>,
     /// Per module, the module an inline `mod` of it sits in (R11.1.3).
     pub within: Vec<Option<ModId>>,
     /// Per module, what each name it declares or exports means, and whether it is
     /// `pub`: `m.f` outside it.
     pub exports: Vec<Arc<HashMap<Sym, (Named, bool)>>>,
     pub program: ModId,
+    /// The module marked `@role(core)`: what every module names unimported, and the home of
+    /// record structs (R02.5.2, R11.6).
+    pub core: Option<ModId>,
+    /// The program's top-level items in order: its statements, constants and `@memo(word)` fns.
+    pub statements: Vec<ItemId>,
     /// Per library module, what it uses outside its fns that the slice does not build.
     pub module_errors: Vec<Vec<Msg>>,
     pub item_errors: ItemErrors,
@@ -544,6 +761,9 @@ pub struct Decls {
     /// The fns whose body decls rejected, as an intrinsic not in the table: its error is said,
     /// and check reads no body for them.
     pub rejected_bodies: std::collections::BTreeSet<FnId>,
+    /// The fns refused as declared (a decorator the slice lacks): the refusal is the error, so
+    /// check reads neither their body nor their calls.
+    pub refused_fns: std::collections::BTreeSet<FnId>,
     /// Each module's public free fns with a `self`, by name: a method call finds them with no
     /// import (R11.3.4).
     pub methods: HashMap<Sym, Vec<FnId>>,
@@ -552,28 +772,36 @@ pub struct Decls {
     pub overloads: HashMap<FnId, Vec<FnId>>,
     /// The program's top-level domains, which its declarations may name: each is the
     /// `Ty::Dom` of its place among them, filled when its statement runs (R02.9).
-    pub top_doms: HashMap<String, Ty>,
+    pub top_doms: HashMap<Sym, Ty>,
     /// The `domain C` a fn's result binds, `-> (domain C, [C]T)`: each is a domain of its own
     /// among `top_doms`, with the name the trace shows (R02.9.3).
-    pub fresh_doms: Vec<(usize, String)>,
+    pub fresh_doms: Vec<(cpl_next_ir::ty::DomId, String)>,
     /// Each domain decls makes, keyed by the item that declares it and which of that item's
     /// domains it is: its place here is its `Ty::Dom`, so a domain's id never reads the others.
-    pub dom_ids: HashMap<(ItemId, u32), usize>,
+    pub dom_keys: Vec<cpl_next_ir::ty::DomId>,
+    dom_seen: HashSet<cpl_next_ir::ty::DomId>,
+    /// How many of `dom_keys` have their `Domain` and `Ordered` rows in `impls`.
+    pub dom_rows_made: usize,
     /// The signatures' ranges ending at top-level `let`s: `Ty::RangeOf(i)` is the `i`-th.
     pub top_ranges: Arc<Vec<TopRange>>,
+    /// By the item of the top-level `let` each reads last, the `top_ranges` filled after it.
+    pub ranges_after: Arc<HashMap<ItemId, Vec<u32>>>,
+    /// The enums without payloads that have their `Uniform` and `Random` rows in `impls`.
+    pub enum_rows: Vec<StructId>,
     /// How many domains each item has made.
     dom_made: HashMap<ItemId, u32>,
     /// The fns whose result's slots are `domain C`s, till those slots are made `Range<C>`s.
     pub fresh_slots: Vec<(FnId, Vec<usize>)>,
     /// The fns whose result leaves a struct's parameter as `_`, `-> Rooted<V, _, _>` (R02.9.3).
     pub ret_holes: Vec<FnId>,
-    /// The names the program's top level binds with `let`.
-    pub top_values: Arc<HashSet<Sym>>,
-    /// The names the program's top level binds with `var`, which no type may end at (R02.10.3).
-    pub top_vars: Arc<HashSet<Sym>>,
+    /// What the program's top level binds under one name, in order: `TopValueId` indexes it.
+    pub top_values: Arc<Vec<TopValue>>,
     /// Core's `@operator("+")` traits by the operator they give: `a + b` on a type that is not
     /// a number is its impl's fn (R08.1.5).
     pub operators: Vec<(Sym, TraitId)>,
+    /// Each operator trait's method, the first it declares, kept with the decls so a later
+    /// module's trait is compared with std's by that method.
+    pub operator_methods: HashMap<TraitId, Sym>,
     /// `@literal("[]")` and `@literal("[;]")`: the trait a list literal and an array fill build
     /// through (R01.8.8).
     pub literals: Vec<(Sym, TraitId)>,
@@ -587,18 +815,32 @@ pub struct Decls {
     /// Each `@memo_table(word)` struct's module and name there, by word: the table `@memo(word)`
     /// keeps (R06.4.1).
     pub memo_homes: HashMap<Sym, (usize, Sym)>,
+    /// Each role trait's members, by the grammar's role-member table (R11.6.1).
+    pub role_members: HashMap<cpl_next_syntax::grammar::RoleMember, (Sym, FnId)>,
     /// Each `@memo` fn's `f.clear`, by the fn (R06.4.1).
     pub memo_clears: HashMap<FnId, FnId>,
     /// Static fns marked `@from_op`: what a bare operator becomes where their struct is wanted (R08.1.9).
     pub from_op: Vec<FnId>,
+    /// The fns marked `@operator(op)`, by the operator they give as a value: only one with no
+    /// `@operator` trait, `and` and `or` (R06.4.12).
+    pub op_fns: Vec<(Sym, FnId)>,
     /// Core's `@pattern` fns: `f(p)` as a pattern matches the optional `f` makes when it is
     /// present and its value matches `p` (R01.7.1).
     pub pattern_fns: Vec<FnId>,
     /// Core's `@input` fns: a value they give is input, so a range slot it fills is the
     /// input's contract (R10.2.2).
     pub input_fns: Vec<FnId>,
+    /// The free `@test` fns, each a build `cpl test` runs, and where each one's name is (R06.4.17).
+    pub test_fns: Vec<(FnId, SourceId)>,
     /// The `@index` fns, in declaration order.
     pub index_fns: Vec<FnId>,
+    /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
+    pub marks_by: MarkIndex,
+    /// Each top-level domain's name, by the domain: the least, where several name one.
+    pub top_dom_names: HashMap<cpl_next_ir::ty::DomId, Sym>,
+    /// Each `@free_form` trait method, with its trait and name: `f(x, ..)` is `x.f(..)` in a
+    /// module whose view has the trait (R01.10.1).
+    pub free_forms: BTreeMap<FnId, (TraitId, Sym)>,
     /// Per module, whether the program loads it: std's others are declared but out of sight.
     pub seen: Vec<bool>,
     /// The records std writes and no module the program loads does: out of sight with their impls.
@@ -606,8 +848,14 @@ pub struct Decls {
     /// Each trait's impls, and each member name's (its trait's or its own), in order.
     pub impls_by_trait: HashMap<TraitId, Vec<usize>>,
     pub impls_by_member: HashMap<Sym, Vec<usize>>,
+    /// The traits each struct has an impl of headed by it, and those of every other impl:
+    /// which traits `impls_on` asks at a type.
+    pub impls_by_head: HashMap<StructId, Vec<TraitId>>,
+    pub impls_unheaded: Vec<TraitId>,
     /// Every name a member of a struct, trait or impl has, as an id.
     pub syms: Syms,
+    /// Each core type by the name it is written with.
+    pub core_types: Arc<HashMap<Sym, CoreType>>,
     /// Each trait's live impls in the order a type takes them (`impls_of`), made once a
     /// program's impls are all known: a lookup walks them thousands of times.
     pub impls_ranked: Option<HashMap<TraitId, Vec<usize>>>,
@@ -622,63 +870,49 @@ pub enum Member {
 
 impl Decls {
     /// `Tagged<Str>` written in a body: its arguments, the defaults filling those left off.
-    pub fn with_defaults_of(&self, d: StructId, mut given: Vec<Ty>) -> Vec<Ty> {
-        if given.is_empty() {
-            return given;
-        }
-        fill_defaults(self.struct_defaults.get(&d), &mut given);
-        given
+    pub fn with_defaults_of(&self, d: StructId, given: Vec<Ty>) -> Vec<Ty> {
+        Shapes::with_defaults_of(self, d, &given)
     }
     /// The domains a declaration in module `m` may name.
-    fn doms_in(&self, m: ModId) -> HashMap<String, Ty> {
+    fn doms_in(&self, m: ModId) -> HashMap<Sym, Ty> {
         match m == self.program {
             true => self.top_doms.clone(),
             false => HashMap::new(),
         }
     }
-    /// What a declaration uses that the slice does not build: a library's is said when the program
-    /// reaches it, the program's at once.
+    /// What a declaration uses that the slice does not build, kept with its module: said when
+    /// the program reaches the module, at once for the program's own.
     fn module_or_program_errors(&mut self, m: ModId, errors: Vec<Msg>) {
-        if self.is_library(m) {
-            self.module_errors[m.0].extend(errors);
-        } else {
-            self.errors.extend(errors);
-        }
+        self.module_errors[m.0].extend(errors);
     }
     /// The fn a bare operator names: its core `@operator` trait's fn of that many operands.
     pub fn operator_fn(&self, text: &str, binary: bool) -> Option<FnId> {
-        self.operator_traits(text).find_map(|tr| {
-            let (_, m) = self.operator_method(tr)?;
+        self.operator_fn_of(self.sym(text)?, binary)
+    }
+    pub(crate) fn operator_fn_of(&self, op: Sym, binary: bool) -> Option<FnId> {
+        if let Some(&(_, f)) = self.op_fns.iter().find(|(o, _)| *o == op) {
+            return (self.f(f).params.len() == usize::from(binary) + 1).then_some(f);
+        }
+        self.operator_traits_of(op).find_map(|tr| {
+            let (_, m) = self.operator_method_of(tr)?;
             (self.f(m).params.len() == usize::from(binary)).then_some(m)
         })
     }
     /// The trait `@literal(op)` marks: `"[]"` a list literal builds through, `"[;]"` an array fill.
     pub fn literal_trait(&self, op: &str) -> Option<TraitId> {
-        let op = self.sym(op)?;
+        self.literal_trait_of(self.sym(op)?)
+    }
+    pub(crate) fn literal_trait_of(&self, op: Sym) -> Option<TraitId> {
         (self.literals.iter()).find_map(|(o, tr)| (*o == op).then_some(*tr))
     }
     /// The `@operator(text)` traits, in the order core declares them.
     pub fn operator_traits(&self, text: &str) -> impl Iterator<Item = TraitId> + '_ {
-        let op = self.sym(text);
-        (self.operators.iter())
-            .filter(move |(o, _)| Some(*o) == op)
-            .map(|&(_, tr)| tr)
+        (self.sym(text).into_iter()).flat_map(|op| self.operator_traits_of(op))
     }
-    /// The operator `x.name(..)` must be written as: `m` is an impl's or trait's fn whose
-    /// `@operator` trait's operator fn is `name` and lists `name` in its `@aka`, so `x.pow(e)`
-    /// is `**` (R12.13.2, R01.11.1).
-    pub fn operator_by_name(&self, m: &Member, name: &str) -> Option<&str> {
-        let Member::Method(f, ..) = m else {
-            return None;
-        };
-        let tr = match self.fns[f.0].owner? {
-            Owner::Impl(i) => self.impls[i].trait_.tr,
-            Owner::Trait(tr) => tr,
-            Owner::Struct(_) => return None,
-        };
-        let (own, op_fn) = self.operator_method(tr)?;
-        (own == name && self.fns[op_fn.0].aka.iter().any(|a| a == name)).then_some(())?;
-        (self.operators.iter()).find_map(|&(o, t)| (t == tr).then(|| self.text(o)))
+    pub(crate) fn operator_traits_of(&self, op: Sym) -> impl Iterator<Item = TraitId> + '_ {
+        (self.operators.iter())
+            .filter(move |(o, _)| *o == op)
+            .map(|&(_, tr)| tr)
     }
     /// The `Domain` getter `m` a range type's end `D.m` names.
     pub fn domain_getter(&self, m: &str) -> Option<FnId> {
@@ -695,9 +929,12 @@ impl Decls {
     /// The fn an `@operator` trait's operator calls: its first declared, `lt` of `Ord`'s
     /// `lt` and `cmp` (R06.4.12).
     pub fn operator_method(&self, tr: TraitId) -> Option<(&str, FnId)> {
+        (self.operator_method_of(tr)).map(|(n, m)| (self.text(n), m))
+    }
+    pub(crate) fn operator_method_of(&self, tr: TraitId) -> Option<(Sym, FnId)> {
         (self.traits[tr.0].methods.iter())
             .min_by_key(|&(_, &m)| m)
-            .map(|(n, &m)| (self.text(*n), m))
+            .map(|(&n, &m)| (n, m))
     }
     /// Each binary operator's fn, for `type_of(+)`.
     /// `Domain`'s getters by name, which a range type's end `D.m` names.
@@ -720,16 +957,27 @@ impl Decls {
         Arc::new(
             (self.operators.iter())
                 .filter_map(|(o, _)| Some((*o, self.operator_fn(self.text(*o), true)?)))
+                .chain(self.op_fns.iter().copied())
                 .collect(),
         )
     }
     /// The iteration role's walk (R11.6.1): the yielding method of the trait filling it that
     /// every impl writes, the one without a default body.
     pub fn iteration_walk(&self) -> Option<(&str, FnId)> {
-        let tr = &self.traits[self.roles.iteration?.0];
-        (tr.methods.iter())
-            .find(|(_, f)| self.f(**f).region.is_some() && self.f(**f).bodiless())
-            .map(|(n, f)| (self.text(*n), *f))
+        (self.walk_of(self.roles.iteration?, false)).map(|(n, f)| (self.text(n), f))
+    }
+    /// Trait `tr`'s yielding method every impl writes, or with `own` the one with a default
+    /// body that an impl may write its own of.
+    pub(crate) fn walk_of(&self, tr: TraitId, own: bool) -> Option<(Sym, FnId)> {
+        (self.traits[tr.0].methods.iter())
+            .find(|(_, f)| self.f(**f).region.is_some() && self.f(**f).bodiless() != own)
+            .map(|(&n, &f)| (n, f))
+    }
+
+    /// The iteration role's yielding method with a default body (`each`), which a type may
+    /// write its own of; a type without one walks through `iteration_walk`.
+    pub fn iteration_own_walk(&self) -> Option<(&str, FnId)> {
+        (self.walk_of(self.roles.iteration?, true)).map(|(n, f)| (self.text(n), f))
     }
     /// The id of a name some declaration gave, or `None` when none did.
     pub fn sym(&self, text: &str) -> Option<Sym> {
@@ -751,13 +999,12 @@ impl Decls {
     }
     /// The names of struct `s`'s fields, in order.
     pub fn field_names(&self, s: StructId) -> Vec<String> {
-        let fields = self.structs[s.0].fields.iter();
-        fields.map(|(f, _)| self.text(*f).to_string()).collect()
+        let fields = Shapes::field_names(self, s).into_iter();
+        fields.map(|f| self.text(f).to_string()).collect()
     }
     /// Which of enum `e`'s variants is named `name`.
     pub fn variant(&self, e: StructId, name: &str) -> Option<usize> {
-        let name = self.sym(name)?;
-        (self.structs[e.0].variants.iter()).position(|(v, _)| *v == name)
+        Shapes::variant(self, e, self.sym(name)?)
     }
     pub fn member(&self, members: &HashMap<Sym, FnId>, name: &str) -> Option<FnId> {
         members.get(&self.sym(name)?).copied()
@@ -771,30 +1018,10 @@ impl Decls {
     }
     /// Its required labels: those of the named-only parameters with no default, sorted.
     pub fn required_labels(&self, d: FnId) -> Vec<&str> {
-        let ps = &self.f(d).params;
-        // A parameter after `..xs` is given only by its label, like one after `;`.
-        let after = ps
-            .iter()
-            .position(|p| p.variadic)
-            .map_or(ps.len(), |i| i + 1);
-        let mut ls: Vec<&str> = (ps.iter().enumerate())
-            .filter(|(i, p)| (p.named_only || *i >= after) && p.default.is_none())
-            .map(|(_, p)| p.label.as_str())
-            .collect();
-        ls.sort_unstable();
-        ls
+        required_labels(self, d)
     }
-    /// The fn of `first`'s name a call giving the labels `given` takes: the one whose required
-    /// labels it gives and that has every label it gives (R06.1.6).
-    pub fn overload(&self, first: FnId, given: &[&str]) -> FnId {
-        let rest = self.overloads.get(&first).map_or(&[][..], Vec::as_slice);
-        let fits = |f: FnId| {
-            let has = |l: &&str| self.f(f).params.iter().any(|p| p.label == *l);
-            self.required_labels(f).iter().all(|l| given.contains(l)) && given.iter().all(has)
-        };
-        (std::iter::once(first).chain(rest.iter().copied()))
-            .find(|f| fits(*f))
-            .unwrap_or(first)
+    pub fn overload(&self, first: FnId, given: &[&str]) -> Option<FnId> {
+        overload(self, self, first, given)
     }
     pub fn s(&self, d: StructId) -> &StructDecl {
         &self.structs[d.0]
@@ -808,22 +1035,7 @@ impl Decls {
         name: &str,
         at: ModId,
     ) -> Option<(Msg, String)> {
-        let s = match (m, rt) {
-            (Member::Field(i, _), Ty::Struct(s, ..)) if !self.structs[s.0].pub_fields[*i] => *s,
-            (Member::Method(f, ..), _) => match self.fns[f.0].owner {
-                Some(Owner::Struct(s)) if !self.fns[f.0].public => s,
-                _ => return None,
-            },
-            _ => return None,
-        };
-        let home = self.structs[s.0].module;
-        if at == home {
-            return None;
-        }
-        let m = &self.module_names[home.0];
-        let text = format!("`{name}` is private to module `{m}`");
-        let msg = Msg::verdict(cpl_diag::codes::PRIVATE_NAME, text);
-        Some((msg, format!("mark `{name}` `pub` in `mod {m}`")))
+        hidden_member(self, self, m, rt, name, at)
     }
     pub fn named(&self, m: ModId, name: &str) -> Option<Named> {
         look(&self.syms, &self.views[m.0], name)
@@ -836,6 +1048,14 @@ impl Decls {
     pub fn is_ambiguous(&self, m: ModId, name: &str) -> bool {
         self.sym(name)
             .is_some_and(|s| self.ambiguous[m.0].contains(&s))
+    }
+    /// The trait and method a plain call `name(x, ..)` in module `m` is, when `name` is a
+    /// `@free_form` method of a trait in `m`'s view: the call is `x.name(..)` (R01.10.1).
+    pub fn free_form(&self, m: ModId, name: Sym) -> Option<(TraitId, Sym)> {
+        match self.views[m.0].get(&name)? {
+            Named::Fn(f) => self.free_forms.get(f).copied(),
+            _ => None,
+        }
     }
     pub fn fn_named(&self, m: ModId, name: &str) -> Option<FnId> {
         match self.named(m, name) {
@@ -856,13 +1076,10 @@ impl Decls {
         fd.self_mode == SelfMode::Value
             && matches!(fd.owner, Some(Owner::Struct(s)) if self.s(s).cached.contains(&true))
     }
-    /// A library declaration's place is not the program's: its module's name.
+    /// Whether a body in `m` that does not check is the pipeline's to fix rather than the
+    /// program's: until every std fn checks (`next_std_unchecked` 0), a library's is a refusal.
     pub fn is_library(&self, m: ModId) -> bool {
         !self.of_program(m)
-    }
-    /// Whether `m` holds only items: a library, or an inline `mod` (R11.1.2, R11.1.3).
-    pub fn items_only(&self, m: ModId) -> bool {
-        self.is_library(m) || self.within.get(m.0).copied().flatten().is_some()
     }
     /// Whether `m` is the program or an inline module inside it.
     pub fn of_program(&self, mut m: ModId) -> bool {
@@ -905,10 +1122,14 @@ impl Decls {
                 if im.bounds.iter().any(|(b, r)| b == i && r.tr == dom))
         })
     }
-    fn push_impl(&mut self, im: ImplDecl) {
+    pub(crate) fn push_impl(&mut self, im: ImplDecl) {
         self.impls_ranked = None;
         let k = self.impls.len();
         self.impls_by_trait.entry(im.trait_.tr).or_default().push(k);
+        match im.for_ {
+            Ty::Struct(s, ..) => self.impls_by_head.entry(s).or_default().push(im.trait_.tr),
+            _ => self.impls_unheaded.push(im.trait_.tr),
+        }
         let mut names: Vec<Sym> = im.methods.keys().copied().collect();
         names.extend(self.traits[im.trait_.tr.0].methods.keys());
         names.sort();
@@ -920,316 +1141,12 @@ impl Decls {
     }
 }
 
-fn field_names(fs: &[(ast::Name, ast::Type)]) -> Vec<String> {
-    fs.iter().map(|(n, _)| n.text.clone()).collect()
-}
-
 /// What each name means in one module, by the name's id.
 pub type View = HashMap<Sym, Named>;
 
 /// What `name` means in view `v`.
 pub(crate) fn look(syms: &Syms, v: &View, name: &str) -> Option<Named> {
     v.get(&syms.get(name)?).copied()
-}
-
-/// A result's `domain C` slot holds the fresh domain's positions, a `Range<C>` (R02.9.3).
-fn fresh_results(d: &mut Decls) {
-    // `-> Rooted<V, _, _>`: a `_` in a domain's place is a domain of its own, as a `domain C` is.
-    if let Some(domain) = d.roles.domain {
-        for f in d.ret_holes.clone() {
-            let mut ret = std::mem::replace(&mut d.fns[f.0].ret, Ty::Error);
-            fill_holes(d, f, &mut ret, domain);
-            d.fns[f.0].ret = ret;
-        }
-    }
-    let range = (d.sugar.range_literal).and_then(|r| match &d.fns[r.0].ret {
-        Ty::Struct(r, ..) => Some(*r),
-        _ => None,
-    });
-    let Some(range) = range else {
-        return;
-    };
-    for (f, slots) in std::mem::take(&mut d.fresh_slots) {
-        if let Ty::Struct(_, args, _) = &mut d.fns[f.0].ret {
-            for k in slots {
-                if let Some(a) = args.get_mut(k) {
-                    *a = Ty::Struct(range, vec![a.clone()], Vec::new());
-                }
-            }
-        }
-    }
-}
-
-/// `t` keys by parameter `i`, also through a struct whose own parameter in that place is a
-/// domain: `self: Dsu<V>`.
-fn keys(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
-    let go = |t: &Ty| depth < 8 && keys(d, t, domain, i, depth + 1);
-    match t {
-        Ty::Struct(s, ts, _) => {
-            ts.iter().any(go)
-                || (ts.iter().enumerate()).any(|(k, a)| {
-                    (d.structs[s.0].bounds.contains(&(k, domain))
-                        && domain_at(d, a, domain, i, depth))
-                        || (*a == Ty::Param(i)
-                            && depth < 8
-                            && (d.structs[s.0].fields.iter())
-                                .any(|(_, f)| keys(d, f, domain, k, depth + 1)))
-                })
-        }
-        Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => go(e),
-        Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).any(go),
-        _ => false,
-    }
-}
-/// `P` in a domain's place is one, and so is a part of it that `P`'s `Domain` impl bounds by
-/// `Domain`: `V` in `[(V, V)]T` (R04.2.11).
-fn domain_at(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
-    let Ty::Struct(s, ts, _) = t else {
-        return *t == Ty::Param(i);
-    };
-    depth < 8
-        && (d.impls.iter()).any(|m| {
-            let Ty::Struct(f, ps, _) = &m.for_ else {
-                return false;
-            };
-            m.trait_.tr == domain && f == s && (ps.iter().zip(ts)).any(|(p, a)| {
-                matches!(p, Ty::Param(j) if m.bounds.iter().any(|(b, r)| b == j && r.tr == domain))
-                    && domain_at(d, a, domain, i, depth + 1)
-            })
-        })
-}
-
-/// `s`'s parameter `k` is a domain: a field keys by it, as `at: [Pre]V` does, or it is bounded so.
-fn domain_param_of(d: &Decls, s: StructId, k: usize, domain: TraitId) -> bool {
-    d.structs[s.0].bounds.contains(&(k, domain))
-        || (d.structs[s.0].fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
-}
-
-/// The `_`s of `t`, a result, in its structs' domain parameters, each made a fresh domain.
-fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId) {
-    let Ty::Struct(s, ts, _) = t else {
-        return;
-    };
-    for (k, a) in ts.iter_mut().enumerate() {
-        if *a != Ty::Error {
-            fill_holes(d, f, a, domain);
-        } else if domain_param_of(d, *s, k, domain) {
-            let item = d.fns[f.0].item.clone();
-            let c = d.new_dom(&item);
-            if let Ty::Dom(i) = c {
-                let name = format!("{}.{}", d.fns[f.0].name, d.structs[s.0].generics[k]);
-                d.fresh_doms.push((i, name));
-            }
-            d.top_doms
-                .insert(format!("${}", d.fresh_doms.len()), c.clone());
-            *a = c;
-        }
-    }
-}
-
-/// A type parameter in a place whose struct bounds it by `Domain`, in a fn's signature or in its
-/// owner's fields, is a domain parameter (`struct Dsu<V>: parent: [V]V`, `Range<D>`): its body
-/// may use what every domain has (R04.2). So is one passed where a trait bound's parameter is
-/// one (`S: Indexed<D, T>`, whose `keys` is a `Range<D>`), and the `Self` of an `impl for _..=_`,
-/// which only range types meet. A caller is not held to `Domain`,
-/// since a list keyed by `Int` passes as `[Int]T`.
-fn domain_params(d: &mut Decls, from: usize) {
-    let Some(domain) = d.roles.domain else {
-        return;
-    };
-    // A parameter whose body names one of `Domain`'s fns on it (`D.nth(k)`), or indexes a table
-    // or an array by it (`[V] v => e`, `var s: [V]Int`), is one (R04.4.30).
-    // One that names one of `Ordered`'s steps on it (`D.at(x)`) is ordered too (R04.2.31).
-    struct DomUse<'a> {
-        generics: &'a [String],
-        fns: Vec<&'a str>,
-        steps: Vec<&'a str>,
-        found: Vec<usize>,
-        ordered: Vec<usize>,
-    }
-    impl DomUse<'_> {
-        /// `[V]`: a parameter that indexes a table or an array written in the body is a domain.
-        fn index(&mut self, ts: &[ast::Type]) {
-            for t in ts {
-                let TypeKind::Named { name, args } = &t.kind else {
-                    continue;
-                };
-                let i = self.generics.iter().position(|g| *g == name.text);
-                if let Some(i) = i.filter(|i| args.is_empty() && !self.found.contains(i)) {
-                    self.found.push(i);
-                }
-            }
-        }
-    }
-    impl cpl_syntax::visit::Visitor for DomUse<'_> {
-        fn stmt(&mut self, s: &ast::Stmt) {
-            if let StmtKind::Let {
-                ty:
-                    Some(ast::Type {
-                        kind: TypeKind::Array { index, .. },
-                        ..
-                    }),
-                ..
-            } = &s.kind
-            {
-                self.index(index);
-            }
-        }
-        fn expr(&mut self, e: &ast::Expr) {
-            if let ast::ExprKind::Table { domains, .. } = &e.kind {
-                self.index(domains);
-            }
-            let ast::ExprKind::Field { base, name } = &e.kind else {
-                return;
-            };
-            let ast::ExprKind::Name(n) = &base.kind else {
-                return;
-            };
-            let i = self.generics.iter().position(|g| g == n);
-            let Some(i) = i else {
-                return;
-            };
-            let step = self.steps.contains(&name.text.as_str());
-            if (step || self.fns.contains(&name.text.as_str())) && !self.found.contains(&i) {
-                self.found.push(i);
-            }
-            if step && !self.ordered.contains(&i) {
-                self.ordered.push(i);
-            }
-        }
-    }
-    let dom_fns: Vec<&str> = (d.traits[domain.0].methods.keys())
-        .map(|n| d.text(*n))
-        .collect();
-    let steps: Vec<&str> = (d.roles.order.iter())
-        .flat_map(|tr| d.traits[tr.0].methods.keys())
-        .map(|n| d.text(*n))
-        .collect();
-    let (used, ordered): (Vec<Vec<usize>>, Vec<Vec<usize>>) = (d.fns.iter().skip(from))
-        .map(|f| {
-            let mut v = DomUse {
-                generics: &f.generics,
-                fns: dom_fns.clone(),
-                steps: steps.clone(),
-                found: Vec::new(),
-                ordered: Vec::new(),
-            };
-            match &f.body {
-                FnBody::Block(b) => cpl_syntax::visit::walk_block(b, &mut v),
-                FnBody::Expr(e) => cpl_syntax::visit::walk_expr(e, &mut v),
-                _ => {}
-            }
-            (v.found, v.ordered)
-        })
-        .unzip();
-    // A parameter written with bounds has the order they give it, and no more.
-    for (k, mut os) in ordered.into_iter().enumerate() {
-        os.retain(|i| !d.fns[from + k].bounds.iter().any(|(p, _)| p == i));
-        if !os.is_empty() {
-            d.ordered_params.insert(FnId(from + k), os);
-        }
-    }
-    for k in from..d.fns.len() {
-        let f = &d.fns[k];
-        let fields: &[(Sym, Ty)] = match f.owner {
-            Some(Owner::Struct(s)) => &d.structs[s.0].fields,
-            _ => &[],
-        };
-        let added: Vec<usize> = (0..f.generics.len())
-            .filter(|&i| {
-                (f.params.iter().map(|p| &p.ty))
-                    .chain([&f.ret])
-                    .chain(&f.self_ty)
-                    .chain(fields.iter().map(|(_, t)| t))
-                    .any(|t| keys(d, t, domain, i, 0))
-                    || used[k - from].contains(&i)
-                    || matches!(f.owner, Some(Owner::Impl(m)) if d.impls[m].for_ == Ty::AnyRange(i))
-            })
-            .collect();
-        if !added.is_empty() {
-            d.domain_params.insert(FnId(k), added);
-        }
-    }
-    // A struct's parameter that one of its methods treats as a domain is one in all of them.
-    let mut of_struct: HashMap<StructId, Vec<usize>> = HashMap::new();
-    for (f, ds) in &d.domain_params {
-        if let Some(Owner::Struct(s)) = d.fns[f.0].owner {
-            let n = d.structs[s.0].generics.len();
-            let js = of_struct.entry(s).or_default();
-            js.extend(
-                ds.iter()
-                    .filter(|&&j| j < n && !js.contains(&j))
-                    .collect::<Vec<_>>(),
-            );
-        }
-    }
-    for k in from..d.fns.len() {
-        let Some(Owner::Struct(s)) = d.fns[k].owner else {
-            continue;
-        };
-        let Some(js) = of_struct.get(&s) else {
-            continue;
-        };
-        let ds = d.domain_params.entry(FnId(k)).or_default();
-        for &j in js {
-            if !ds.contains(&j) {
-                ds.push(j);
-            }
-        }
-    }
-    // Through bounds, until no trait's or fn's domain parameters grow.
-    loop {
-        // A trait's parameter is a domain when one of its methods uses it as one, or when it is
-        // passed to a supertrait's domain parameter. A supertrait's args are in the trait's own
-        // parameters, without `Self`: `IndexedMut<K, T>: Indexed<K, T>`.
-        fn trait_dom(d: &Decls, tr: TraitId, p: usize, depth: usize) -> bool {
-            let t = &d.traits[tr.0];
-            (t.methods.values())
-                .any(|m| (d.domain_params.get(m)).is_some_and(|ds| ds.contains(&(p + 1))))
-                || (depth < 8
-                    && (t.supers.iter()).any(|sup| {
-                        (sup.args.iter().enumerate())
-                            .any(|(q, a)| *a == Ty::Param(p) && trait_dom(d, sup.tr, q, depth + 1))
-                    }))
-        }
-        let mut grew = false;
-        for k in 0..d.fns.len() {
-            let more: Vec<usize> = (d.fns[k].bounds.iter())
-                .flat_map(|(_, r)| {
-                    (r.args.iter().enumerate()).filter_map(move |(p, a)| match a {
-                        Ty::Param(j) => Some((r.tr, p, *j)),
-                        _ => None,
-                    })
-                })
-                .filter(|&(tr, p, _)| trait_dom(d, tr, p, 0))
-                .map(|(_, _, j)| j)
-                .collect();
-            let ds = d.domain_params.entry(FnId(k)).or_default();
-            for j in more {
-                if !ds.contains(&j) {
-                    ds.push(j);
-                    grew = true;
-                }
-            }
-        }
-        if !grew {
-            break;
-        }
-    }
-    d.domain_params.retain(|_, ds| !ds.is_empty());
-}
-
-/// The name a top-level item declares, if it declares one.
-pub fn item_name(s: &ast::Stmt) -> Option<&str> {
-    match &s.kind {
-        StmtKind::Context { name, .. } => Some(&name.text),
-        StmtKind::Struct(sd) => Some(&sd.name.text),
-        StmtKind::Trait { name, .. } => Some(&name.text),
-        StmtKind::Fn(f) => Some(&f.name.text),
-        StmtKind::TypeAlias { name, .. } => Some(&name.text),
-        StmtKind::Const { name, .. } => Some(&name.text),
-        _ => None,
-    }
 }
 
 /// What each name means in module `mi`: the prelude's for the program, then the core's, then
@@ -1240,9 +1157,10 @@ struct Scopes<'a> {
     own: &'a Layer<HashMap<String, Named>>,
     public: &'a Layer<HashSet<String>>,
     names: &'a [String],
-    imports: &'a [(ModId, &'a ast::Stmt)],
+    imports: &'a [(ModId, forms::UseForm)],
     prelude: &'a HashMap<String, String>,
     within: &'a [Option<ModId>],
+    core: Option<ModId>,
 }
 
 fn view(
@@ -1272,6 +1190,7 @@ fn outer_view(
         imports,
         prelude,
         within,
+        core,
     } = *sc;
     let index = |m: &str| names.iter().position(|n| n == m);
     let export = |t: usize, n: &str| exported(sc, t, n);
@@ -1285,34 +1204,26 @@ fn outer_view(
         }
     }
     // Every other module uses what the core exports, as if by `use core.*`.
-    if mi != CORE.0 {
-        for n in exports(sc, CORE.0) {
-            if let Some(x) = export(CORE.0, &n) {
+    if let Some(core) = core.map(|c| c.0).filter(|&c| c != mi) {
+        for n in exports(sc, core) {
+            if let Some(x) = export(core, &n) {
                 v.insert(n, x);
             }
         }
     }
     let mut imported: HashMap<String, Named> = HashMap::new();
     for (_, s) in imports.iter().filter(|(m, _)| m.0 == mi) {
-        let StmtKind::Use {
-            path,
-            names: ns,
-            glob,
-            alias,
-        } = &s.kind
-        else {
-            continue;
-        };
+        let (path, ns, glob, alias) = (&s.path, &s.names, &s.glob, &s.alias);
         let module = path
             .iter()
-            .map(|n| n.text.as_str())
+            .map(String::as_str)
             .collect::<Vec<_>>()
             .join(".");
         // `use std.rand.Rng` names one item of `std.rand` (R11.2.1).
         let (module, ns) = match (index(&module), path.split_last()) {
             (None, Some((last, init))) if ns.is_empty() && !*glob => (
                 init.iter()
-                    .map(|n| n.text.as_str())
+                    .map(String::as_str)
                     .collect::<Vec<_>>()
                     .join("."),
                 std::slice::from_ref(last),
@@ -1333,7 +1244,7 @@ fn outer_view(
         if ns.is_empty() {
             let m = alias
                 .as_ref()
-                .map_or(module.rsplit('.').next().unwrap_or(""), |a| a.text.as_str());
+                .map_or(module.rsplit('.').next().unwrap_or(""), |a| a.as_str());
             v.insert(m.to_string(), Named::Module(ModId(t)));
             for n in exports(sc, t) {
                 if let Some(x) = export(t, &n) {
@@ -1343,34 +1254,29 @@ fn outer_view(
             continue;
         }
         for n in ns {
-            match export(t, &n.text) {
-                Some(_) if own[mi].contains_key(&n.text) => {
+            match export(t, n) {
+                Some(_) if own[mi].contains_key(n) => {
                     if let Some(e) = errors.as_deref_mut() {
-                        e.push(
-                            Unbuilt::UseOfOwn {
-                                name: n.text.clone(),
-                            }
-                            .into(),
-                        );
+                        e.push(Unbuilt::UseOfOwn { name: n.clone() }.into());
                     }
                 }
                 // Two imports of one name stay ambiguous where it is used (R08.1.4).
-                Some(x) if imported.get(&n.text).is_some_and(|y| *y != x) => {
-                    v.remove(&n.text);
+                Some(x) if imported.get(n).is_some_and(|y| *y != x) => {
+                    v.remove(n);
                     if let Some(a) = ambiguous.as_deref_mut() {
-                        a.insert(n.text.clone());
+                        a.insert(n.clone());
                     }
                 }
                 Some(x) => {
-                    v.insert(n.text.clone(), x);
-                    imported.insert(n.text.clone(), x);
+                    v.insert(n.clone(), x);
+                    imported.insert(n.clone(), x);
                 }
                 None => {
                     if let Some(e) = errors.as_deref_mut() {
                         e.push(
                             Unbuilt::UseMissing {
                                 module: module.to_string(),
-                                name: n.text.clone(),
+                                name: n.clone(),
                             }
                             .into(),
                         );
@@ -1411,9 +1317,7 @@ fn export_map(sc: &Scopes, t: usize) -> HashMap<String, (Named, bool)> {
 fn exports(sc: &Scopes, t: usize) -> Vec<String> {
     let mut out: Vec<String> = sc.public[t].iter().cloned().collect();
     for (_, s) in sc.imports.iter().filter(|(m, s)| m.0 == t && s.public) {
-        if let StmtKind::Use { names, .. } = &s.kind {
-            out.extend(names.iter().map(|n| n.text.clone()));
-        }
+        out.extend(s.names.iter().cloned());
     }
     out
 }
@@ -1435,18 +1339,13 @@ fn exported(sc: &Scopes, t: usize, n: &str) -> Option<Named> {
             .iter()
             .filter(|(m, s)| m.0 == t && s.public)
             .find_map(|(_, s)| {
-                let StmtKind::Use {
-                    path, names, glob, ..
-                } = &s.kind
-                else {
-                    return None;
-                };
+                let (path, names, glob) = (&s.path, &s.names, &s.glob);
                 let module = path
                     .iter()
-                    .map(|p| p.text.as_str())
+                    .map(String::as_str)
                     .collect::<Vec<_>>()
                     .join(".");
-                let named = *glob || names.iter().any(|x| x.text == n);
+                let named = *glob || names.iter().any(|x| x == n);
                 named
                     .then(|| sc.names.iter().position(|m| *m == module))
                     .flatten()
@@ -1457,7 +1356,7 @@ fn exported(sc: &Scopes, t: usize, n: &str) -> Option<Named> {
 /// The item a method sits in: its type parameters and set parameters come first.
 struct Within<'a> {
     owner: Option<Owner>,
-    generics: &'a [String],
+    generics: &'a [Sym],
     sets: usize,
     /// The type of `self` in what it sits in, in `generics`.
     self_ty: Option<Ty>,
@@ -1478,54 +1377,56 @@ const FREE: Within = Within {
     self_ty: None,
 };
 
+/// The trait a bound names, with how many arguments it writes.
+fn bound_trait(syms: &Syms, t: &forms::TyForm) -> Option<(Sym, usize)> {
+    use cpl_next_syntax::ast::Type;
+    match t {
+        forms::TyForm::Named(n, args) => Some((*n, args.len())),
+        forms::TyForm::Written(Type::Path(p)) => {
+            let text: Vec<_> = p.segments().map(|s| s.text().to_string()).collect();
+            let n = p.generic_args().map_or(0, |a| a.args().count());
+            Some((syms.get(&text.join("."))?, n))
+        }
+        _ => None,
+    }
+}
+
 /// A parameter typed by a trait (`b: Big<Int>`) has a type parameter of its own bounded by it, as
 /// `<B: Big<Int>>` would be (R08.2.1); its name `b.impl` can't be written.
 fn trait_typed(
-    f: &ast::FnDecl,
-    outer: &[String],
-    names: &dyn Fn(&str) -> Option<Named>,
-) -> Option<ast::FnDecl> {
-    let mut out: Option<ast::FnDecl> = None;
-    for (k, p) in f.params.iter().enumerate() {
-        let Some(t) = &p.ty else { continue };
-        let TypeKind::Named { name, .. } = &t.kind else {
+    f: &forms::FnForm,
+    outer: &[Sym],
+    names: &dyn Fn(Sym) -> Option<Named>,
+    syms: &mut Syms,
+) -> Option<forms::FnForm> {
+    use cpl_next_syntax::ast::Type;
+    let mut out: Option<forms::FnForm> = None;
+    for k in 0..f.params.len() {
+        let Some(t @ forms::TyForm::Written(Type::Path(_))) = &f.params[k].ty else {
             continue;
         };
-        let shadowed = outer.contains(&name.text) || f.generics.iter().any(|g| g.text == name.text);
-        if shadowed || !matches!(names(&name.text), Some(Named::Trait(_))) {
+        let Some((n, _)) = bound_trait(syms, t) else {
+            continue;
+        };
+        let shadowed = outer.contains(&n) || f.generics.contains(&n);
+        if shadowed || !matches!(names(n), Some(Named::Trait(_))) {
             continue;
         }
-        let g = out.get_or_insert_with(|| f.clone());
-        let n = ast::Name {
-            text: format!("{}.impl", p.name.text),
-            span: name.span,
-        };
-        g.generics.push(n.clone());
-        g.bounds.push(ast::Bound {
-            name: n.clone(),
-            traits: vec![t.clone()],
+        let g = syms.intern(&format!("{}.impl", syms.text(f.params[k].name)));
+        let o = out.get_or_insert_with(|| f.clone());
+        o.generics.push(g);
+        o.bounds.push(forms::BoundForm {
+            param: g,
+            tr: t.clone(),
         });
-        g.params[k].ty = Some(ast::Type {
-            kind: TypeKind::Named {
-                name: n,
-                args: Vec::new(),
-            },
-            span: t.span,
-        });
+        o.params[k].ty = Some(forms::TyForm::Named(g, Vec::new()));
     }
     out
 }
 
-fn add_fn(
-    d: &mut Decls,
-    m: ModId,
-    item: ItemId,
-    s: &ast::Stmt,
-    f: &ast::FnDecl,
-    within: Within,
-) -> FnId {
-    let (jag, written) = crate::synth::jagged(f);
-    let f = &*jag;
+fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: Within) -> FnId {
+    use crate::attrs::{DeclKind, Decorator};
+    use forms::{BodyForm, TyForm};
     let Within {
         owner,
         generics: outer,
@@ -1534,50 +1435,84 @@ fn add_fn(
         sig,
     } = within;
     let names = d.views[m.0].clone();
-    let syms = d.syms.clone();
-    let named = |n: &str| look(&syms, &names, n);
-    let desugared = trait_typed(f, outer, &named);
+    let named = |n: Sym| names.get(&n).copied();
+    let desugared = trait_typed(f, outer, &named, &mut d.syms);
     let f = desugared.as_ref().unwrap_or(f);
+    let fname = d.syms.text(f.name).to_string();
     let mut generics = outer.to_vec();
-    generics.extend(f.generics.iter().map(|g| g.text.clone()));
-    let rests = without_bounds(d, &names, f);
-    let with_rests;
-    let f = match rests.is_empty() {
-        true => f,
-        false => {
-            let mut g = f.clone();
-            g.bounds.extend(rests);
-            with_rests = g;
-            &with_rests
-        }
+    generics.extend(f.generics.iter().copied());
+    // The bounds' traits, each the `j`th of its parameter's, then each `without` a row-bound
+    // parameter's record takes, whose trait's associated type is a parameter too (R08.4.1).
+    let mut heads: Vec<(Sym, usize, TraitId, usize)> = Vec::new();
+    let nth = |p: Sym, heads: &Vec<(Sym, usize, TraitId, usize)>| {
+        heads.iter().filter(|h| h.0 == p).count()
     };
-    let hidden = hidden_params(d, &named, &f.bounds, &mut generics);
-    let doms = d.doms_in(m);
+    for b in &f.bounds {
+        if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
+            if let Some(Named::Trait(tr)) = named(n) {
+                bounds::push_heads(&d.traits, &mut heads, b.param, tr, k);
+            }
+        }
+    }
+    let written_heads = heads.len();
+    let rests = rest_forms(d, &names, f);
+    let mut rest_traits = Vec::new();
+    for (r, form) in &rests {
+        let tr = d
+            .syms
+            .get(&crate::records::without_name(form))
+            .and_then(named);
+        if let Some(Named::Trait(tr)) = tr {
+            let j = nth(*r, &heads);
+            heads.push((*r, j, tr, form.0.len()));
+            rest_traits.push(((*r, form.clone()), (tr, j)));
+        }
+    }
+    let hidden = hidden_params(d, &heads, &mut generics);
+    let doms: HashMap<Sym, Ty> = d.doms_in(m);
+    let jag_in: Vec<(String, Option<cpl_next_syntax::ast::Type>)> = (f.params.iter())
+        .map(|p| {
+            let t = match &p.ty {
+                Some(TyForm::Written(t)) => Some(t.clone()),
+                _ => None,
+            };
+            (d.syms.text(p.name).to_string(), t)
+        })
+        .collect();
+    let jag = crate::synth::jagged(&jag_in);
+    let self_name = outer_self.is_some().then(|| d.syms.intern("Self"));
     let tables = d.tables();
+    let rows = std::cell::RefCell::new(Vec::new());
     let top_ranges = std::cell::RefCell::new((*d.top_ranges).clone());
     let mut cx = TyCx {
+        axes: None,
         names: &named,
         env: &tables,
+        syms: &tables.syms,
         item: Some(item.clone()),
         generics: &generics,
         outer: &generics,
         args: None,
         expanding: Vec::new(),
-        doms: &doms,
+        doms: tyconv::Doms::of(&doms),
         scoped: &tyconv::unscoped,
+        self_ty: outer_self.clone(),
+        self_name,
+        rows: Some(&rows),
         ret_slots: None,
         next_set: Some(outer_sets),
         top_ranges: Some(&top_ranges),
     };
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;
-    let mut self_name = "self".to_string();
+    let mut self_name = d.syms.intern("self");
     let mut self_ty = None;
     let mut params = Vec::new();
+    let mut param_syms = Vec::new();
     let sig_takes_self = sig.as_ref().is_some_and(|s| s.self_mode != SelfMode::None);
     for (k, p) in f.params.iter().enumerate() {
-        if p.name.text == "self" || (k == 0 && sig_takes_self) {
-            self_name = p.name.text.clone();
+        if p.is_self || (k == 0 && sig_takes_self) {
+            self_name = p.name;
             self_mode = if p.mutable || sig.as_ref().is_some_and(|s| s.self_mode == SelfMode::Mut) {
                 SelfMode::Mut
             } else {
@@ -1586,10 +1521,10 @@ fn add_fn(
             // A free fn's `self` says what it extends (R08.1.4).
             self_ty = match (&outer_self, &p.ty) {
                 (Some(t), _) => Some(t.clone()),
-                (None, Some(t)) => Some(conv(&mut cx, t, &mut errors)),
+                (None, Some(t)) => Some(conv_form(&mut cx, t, &mut errors)),
                 (None, None) => {
                     errors.push(Msg::at(
-                        item.at(p.name.span),
+                        item.at(p.name_span),
                         Msg::verdict(
                             cpl_diag::codes::UNKNOWN_TYPE,
                             "`self` of a free fn needs a type",
@@ -1601,37 +1536,34 @@ fn add_fn(
             continue;
         }
         let from_trait = (sig.as_ref()).and_then(|s| s.params.get(params.len()).cloned());
-        let ty = match (&p.ty, from_trait) {
-            (Some(t), _) => conv(&mut cx, t, &mut errors),
-            (None, Some(t)) => t,
-            (None, None) => {
+        let jagged = jag.get(k).cloned().flatten();
+        let ty = match (&p.ty, from_trait, &jagged) {
+            // `k: 0..=n`: the range its ends reach over the earlier parameters' (R06.4.1).
+            (_, _, Some(((lo, hi), _))) => Ty::Range(*lo, *hi),
+            (Some(t), _, None) => conv_form(&mut cx, t, &mut errors),
+            (None, Some(t), None) => t,
+            (None, None, None) => {
                 errors.push(Msg::at(
-                    item.at(p.name.span),
+                    item.at(p.name_span),
                     Msg::verdict(
                         cpl_diag::codes::UNKNOWN_TYPE,
-                        format!("parameter `{}` needs a type", p.name.text),
+                        format!("parameter `{}` needs a type", d.syms.text(p.name)),
                     ),
                 ));
                 Ty::Error
             }
         };
-        if p.lazy {
-            errors.push(
-                Unbuilt::LazyParam {
-                    name: p.name.text.clone(),
-                }
-                .into(),
-            );
-        }
+        param_syms.push(p.name);
         params.push(Param {
-            name: p.name.text.clone(),
-            label: p.label.as_ref().unwrap_or(&p.name).text.clone(),
+            name: d.syms.text(p.name).to_string(),
+            label: d.syms.text(p.label).to_string(),
             ty,
             mutable: p.mutable,
             named_only: p.named_only,
             variadic: p.variadic,
             default: p.default.clone(),
-            written: (written.iter()).find_map(|(n, t)| (*n == p.name.text).then(|| t.clone())),
+            reject: reject(&mut cx, &item, p, &mut errors),
+            written: jagged.map(|(_, t)| t),
         });
     }
     let n_sets = cx.next_set.unwrap_or(0);
@@ -1640,159 +1572,241 @@ fn add_fn(
     cx.ret_slots = Some(0);
     // `-> (domain C, [C]T)`: each `domain C` is a domain of its own, which the result names.
     let mut ret_doms = doms.clone();
-    let binders = fresh_binders(f.ret.as_ref());
+    let binders = forms::fresh_binders(f.ret.as_ref());
     for (_, c) in &binders {
         let t = d.new_dom(&item);
-        if let Ty::Dom(i) = t {
-            d.fresh_doms.push((i, format!("{}.{c}", f.name.text)));
+        if let Ty::Dom(i) = t.clone() {
+            d.fresh_doms.push((i, format!("{fname}.{c}")));
         }
-        d.top_doms
-            .insert(format!("${}", d.fresh_doms.len()), t.clone());
-        ret_doms.insert(c.clone(), t);
+        let k = d.syms.intern(&format!("${}", d.fresh_doms.len()));
+        d.top_doms.insert(k, t.clone());
+        ret_doms.insert(d.syms.intern(c), t);
     }
-    cx.doms = &ret_doms;
-    if let Some(at) = f.lends.as_ref().and_then(|l| l.bare) {
-        let text = cpl_diag::msgs::check::EXPECTED_TOKEN_EXPECTED_BEFORE_LENDS_A.say(&[]);
-        let mut msg = Msg::verdict(cpl_diag::codes::EXPECTED_TOKEN, text);
-        msg.help = Some("write `-> lends T`".into());
-        msg.fixes.push(cpl_next_ir::msg::Fix {
-            title: "insert `->`".into(),
-            edits: vec![(
-                item.at(cpl_diag::Span::new(at.start, at.start)),
-                "-> ".into(),
-            )],
-        });
-        errors.push(Msg::at(item.at(at), msg));
-    }
+    cx.doms = tyconv::Doms::of(&ret_doms);
     let mut region = None;
     let mut lends = None;
     let ret = match (&f.ret, &f.lends) {
-        (_, Some(l)) if l.mutable => {
-            region = Some((true, conv(&mut cx, &l.ty, &mut errors)));
+        (Some(t), Some((true, _))) => {
+            region = Some((true, conv_form(&mut cx, t, &mut errors)));
             Ty::Unit
         }
         // A read lend is the fn's value, which borrows every source it names, or every parameter.
-        (_, Some(l)) => {
-            let receiver = (self_mode != SelfMode::None).then_some(self_name.as_str());
-            let names: Vec<&str> = (receiver.into_iter())
-                .chain(params.iter().map(|p| p.name.as_str()))
+        (Some(t), Some((false, sources))) => {
+            let receiver = (self_mode != SelfMode::None).then_some(self_name);
+            let names: Vec<Sym> = receiver
+                .into_iter()
+                .chain(param_syms.iter().copied())
                 .collect();
             let mut from = Vec::new();
-            for s in &l.sources {
-                match names.iter().position(|n| *n == s.text) {
+            for (s, at) in sources {
+                match names.iter().position(|n| n == s) {
                     Some(i) => from.push(i),
                     None => errors.push(Msg::at(
-                        item.at(s.span),
+                        item.at(*at),
                         Msg::verdict(
                             cpl_diag::codes::UNRESOLVED_NAME,
-                            format!("`{}` is not a parameter", s.text),
+                            format!("`{}` is not a parameter", d.syms.text(*s)),
                         ),
                     )),
                 }
             }
-            if l.sources.is_empty() {
+            if sources.is_empty() {
                 from = (0..names.len()).collect();
             }
             lends = Some(from);
-            conv(&mut cx, &l.ty, &mut errors)
+            conv_form(&mut cx, t, &mut errors)
         }
-        (Some(t), None) => match &t.kind {
-            TypeKind::Yields(inner) => {
-                region = Some((false, conv(&mut cx, inner, &mut errors)));
-                Ty::Unit
-            }
-            _ => conv(&mut cx, t, &mut errors),
-        },
-        (None, None) => sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()),
+        (Some(t), None) if f.yields => {
+            region = Some((false, conv_form(&mut cx, t, &mut errors)));
+            Ty::Unit
+        }
+        (Some(t), None) => conv_form(&mut cx, t, &mut errors),
+        (None, _) => sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()),
     };
     let n_ret_sets = cx.ret_slots.unwrap_or(0);
     let mut bounds = Vec::new();
+    let mut nth_bound: HashMap<Sym, usize> = HashMap::new();
     for b in &f.bounds {
-        let Some(i) = generics.iter().position(|g| *g == b.name.text) else {
+        let j = nth_bound.entry(b.param).or_insert(0);
+        let Some(i) = generics.iter().position(|g| *g == b.param) else {
+            *j += 1;
             continue;
         };
-        for (j, t) in b.traits.iter().enumerate() {
-            if let Some(r) = trait_ref(&mut cx, t, &mut errors) {
-                bound_ref(d, r, i, (b.name.text.clone(), j), &hidden, &mut bounds);
+        *j += match trait_ref(&mut cx, &b.tr, &mut errors) {
+            Some(r) => {
+                let mut own = Vec::new();
+                let took = bound_ref(d, r, i, (b.param, *j), &hidden, (&mut own, &mut bounds));
+                bounds.extend(own);
+                took
             }
-        }
+            None => 1,
+        };
     }
-    // A decorator changes meaning, so one the slice does not implement refuses the program; it is
-    // never skipped. A library's `@lint` declares a rewrite for the linter, which the slice does not
-    // run, so the program's own is refused: its expected result may be that lint (R06.4.9).
-    for x in &s.decorators {
-        if let Some(msg) = crate::synth::unspelled_memo(x) {
-            errors.push(Msg::at(item.at(x.span), msg));
+    // Each `without` the signature takes of a row-bound parameter bounds it by that form's trait.
+    let mut seen_rows = Vec::new();
+    for (i, form, args) in rows.take() {
+        let Some(((r, _), (tr, j))) = rest_traits
+            .iter()
+            .find(|((r, g), _)| generics.get(i) == Some(r) && *g == form)
+        else {
+            continue;
+        };
+        if seen_rows.contains(&(*r, *j)) {
             continue;
         }
-        let elsewhere = d.is_library(m) && read_elsewhere(x.mark);
-        if !elsewhere && is_stress(x) {
-            errors.extend(stress_misuse(x, false).map(|e| Msg::at(item.at(x.span), e)));
-            continue;
-        }
-        let built = matches!(
-            x.mark,
-            Some(
-                Mark::Coerce
-                    | Mark::Pattern
-                    | Mark::Input
-                    | Mark::Role
-                    | Mark::Get
-                    | Mark::Multitest
-                    | Mark::SameKeys
-                    | Mark::Index
-                    | Mark::Aka
-                    | Mark::Was
-                    | Mark::FromOp
-                    | Mark::Fast
-            )
+        seen_rows.push((*r, *j));
+        let mut own = Vec::new();
+        bound_ref(
+            d,
+            TraitRef { tr: *tr, args },
+            i,
+            (*r, *j),
+            &hidden,
+            (&mut own, &mut bounds),
         );
-        if !elsewhere && !built {
-            let at = item.at(x.span);
-            errors.push(Msg::at(
-                at,
-                Unbuilt::Decorator {
-                    name: x.name.text.clone(),
-                },
-            ));
+        bounds.extend(own);
+    }
+    debug_assert!(written_heads <= heads.len());
+    // A decorator changes meaning, so one the slice does not implement refuses the program; it is
+    // never skipped.
+    let kind = DeclKind::Fn {
+        params: f.params.len(),
+    };
+    let built = |a: Decorator| {
+        matches!(
+            a,
+            Decorator::Coerce
+                | Decorator::Pattern
+                | Decorator::Input
+                | Decorator::Role
+                | Decorator::Test
+                | Decorator::Get
+                | Decorator::SameKeys
+                | Decorator::Index
+                | Decorator::Aka
+                | Decorator::Was
+                | Decorator::FromOp
+                | Decorator::Operator
+                | Decorator::Fast
+                | Decorator::Lint
+                | Decorator::Stress
+                | Decorator::OnUnimplemented
+                | Decorator::OnDestructure
+                | Decorator::Memo
+                | Decorator::FreeForm
+        )
+    };
+    let attr_at = |x: &forms::AttrForm| {
+        use cpl_next_syntax::ast::AstNode;
+        item.at(x.node.as_ref().map_or(f.span, |n| n.syntax().span()))
+    };
+    for x in &f.attrs {
+        // `@memo` spells its table: the word names which, never picked for it (R06.4.1).
+        let bare = x
+            .node
+            .as_ref()
+            .and_then(|n| n.args())
+            .is_none_or(|a| a.args().next().is_none());
+        if x.attr == Decorator::Memo && bare {
+            let msg = Msg::verdict(
+                cpl_diag::codes::BAD_MEMO,
+                "`@memo` spells its table: write `@memo(array)` or `@memo(map)`",
+            );
+            errors.push(Msg::at(attr_at(x), msg));
+            continue;
+        }
+        attr_rules::check(x, kind, &item, &mut errors);
+        if x.attr == Decorator::Lint {
+            let body = match &f.body {
+                BodyForm::Written(cpl_next_syntax::ast::FnBody::Expr(e)) => {
+                    use cpl_next_syntax::ast::AstNode;
+                    let toks = e.syntax().tokens().filter(|t| !t.kind().is_trivia());
+                    Some(toks.map(|t| (t.kind(), t.text().to_string())).collect())
+                }
+                _ => None,
+            };
+            let receiver = (self_mode != SelfMode::None).then_some(self_name);
+            let lint_params = (receiver.into_iter().chain(param_syms.iter().copied()))
+                .map(|p| d.syms.text(p).to_string())
+                .collect();
+            let lf = attr_rules::LintedFn {
+                name: &fname,
+                params: lint_params,
+                yields: f.yields,
+                body,
+            };
+            attr_rules::lint(x, &lf, &item, &mut errors);
+        }
+        if !built(x.attr) {
+            let name = x.attr.name().to_string();
+            errors.push(Msg::at(attr_at(x), Unbuilt::Decorator { name }));
         }
     }
-    // A program's are said now; its refusals stay on the fn, which is then the error.
-    let mut errors = if d.is_library(m) {
-        errors
-    } else {
-        d.errors.extend(errors.iter().cloned());
-        errors.retain(|e| e.refusal.is_some());
-        errors
-    };
-    let has = |m: Mark| s.mark(m).is_some();
+    let has = |a: Decorator| f.attrs.iter().any(|x| x.attr == a);
     // A getter is read like a field, so nothing but `self` may need an argument (R02.6.6).
-    let getter = has(Mark::Get);
-    let same_keys = has(Mark::SameKeys);
-    let words = |m: Mark| -> Vec<String> {
-        (s.decorators.iter().filter(|x| x.mark == Some(m)))
-            .flat_map(|x| &x.args)
-            .filter_map(|a| match &a.value.kind {
-                cpl_syntax::ast::ExprKind::Name(w) => Some(w.clone()),
+    let getter = has(Decorator::Get);
+    let same_keys = has(Decorator::SameKeys);
+    let words = |a: Decorator| -> Vec<String> {
+        use cpl_next_syntax::ast::Expr;
+        (f.attrs.iter().filter(|x| x.attr == a))
+            .filter_map(|x| x.node.as_ref()?.args())
+            .flat_map(|args| args.args().collect::<Vec<_>>())
+            .filter_map(|arg| match arg.value()? {
+                Expr::Name(n) => Some(n.ident()?.text().to_string()),
                 _ => None,
             })
             .collect()
     };
-    if has(Mark::Index) {
+    if has(Decorator::Index) {
         d.index_fns.push(FnId(d.fns.len()));
     }
-    if has(Mark::FromOp) {
+    for x in f.attrs.iter().filter(|x| x.attr == Decorator::FreeForm) {
+        match owner {
+            Some(Owner::Trait(tr)) if self_mode != SelfMode::None => {
+                d.free_forms.insert(FnId(d.fns.len()), (tr, f.name));
+            }
+            _ => errors.push(Msg::at(attr_at(x), attr_rules::free_form_misplaced())),
+        }
+    }
+    if has(Decorator::FromOp) {
         d.from_op.push(FnId(d.fns.len()));
     }
-    let coerce = has(Mark::Coerce);
+    for x in f.attrs.iter().filter(|x| x.attr == Decorator::Operator) {
+        let Some(text) = x.str_arg() else {
+            continue;
+        };
+        let op = d.syms.intern(&text);
+        let msg = if d.operators.iter().any(|(o, _)| *o == op) {
+            Some(Msg {
+                help: Some(format!(
+                    "`{text}` is its `@operator` trait's: impl that trait"
+                )),
+                ..Msg::verdict(
+                    cpl_diag::codes::BAD_LIBRARY_LINT,
+                    format!("`@operator(\"{text}\")` on a fn, but a trait already gives `{text}`"),
+                )
+            })
+        } else if d.op_fns.iter().any(|(o, _)| *o == op) {
+            Some(Msg::verdict(
+                cpl_diag::codes::OVERLOAD_BY_TYPE,
+                format!("a second fn marked `@operator(\"{text}\")`"),
+            ))
+        } else {
+            d.op_fns.push((op, FnId(d.fns.len())));
+            None
+        };
+        errors.extend(msg.map(|m| Msg::at(attr_at(x), m)));
+    }
+    let coerce = has(Decorator::Coerce);
     if coerce {
         d.coercions.push(FnId(d.fns.len()));
     }
-    if has(Mark::Pattern) {
+    if has(Decorator::Pattern) {
         d.pattern_fns.push(FnId(d.fns.len()));
     }
     let id = FnId(d.fns.len());
-    for (x, role) in role_marks(s) {
+    for x in f.attrs.iter().filter(|x| x.attr == Decorator::Role) {
+        let role = form_role(x);
         if let Some(Role::Trace) = role {
             d.roles.trace.push(id);
             continue;
@@ -1804,18 +1818,21 @@ fn add_fn(
             Some(Role::RangeLiteral) => &mut d.sugar.range_literal,
             Some(Role::Interpolation) => &mut d.roles.interpolate,
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
+            Some(Role::VariantTag) => &mut d.roles.variant_tag,
+            Some(Role::Todo) => &mut d.roles.todo,
             Some(_) => {
-                let name = x.name.text.clone();
-                errors.push(Msg::at(item.at(x.span), Unbuilt::Decorator { name }));
+                let name = x.attr.name().to_string();
+                errors.push(Msg::at(attr_at(x), Unbuilt::Decorator { name }));
                 continue;
             }
             None => {
-                d.errors.push(collect::misplaced_role(&item, x, None, "fn"));
+                d.errors
+                    .push(collect::misplaced_role(&item, attr_at(x), None, "fn"));
                 continue;
             }
         };
         let dup = Msg::at(
-            item.at(s.span),
+            item.at(f.span),
             Msg::verdict(
                 cpl_diag::codes::DUPLICATE_DEFINITION,
                 "a second declaration filling one `@role`",
@@ -1823,418 +1840,459 @@ fn add_fn(
         );
         collect::once(slot, id, dup, &mut d.errors);
     }
-    if has(Mark::Input) {
+    if has(Decorator::Input) {
         d.input_fns.push(FnId(d.fns.len()));
     }
     if getter && params.iter().any(|p| p.default.is_none()) {
         let msg = format!(
-            "getter `{}` is read like a field, so each parameter but `self` needs a default",
-            f.name.text
+            "getter `{fname}` is read like a field, so each parameter but `self` needs a default"
         );
         let code = cpl_diag::codes::GETTER_NEEDS_DEFAULTS;
         d.misdeclared
-            .push((item.at(Span::new(s.span.start, s.span.start)), code, msg));
+            .push((item.at(Span::new(f.span.start, f.span.start)), code, msg));
     }
     if !binders.is_empty() {
         let slots = binders.iter().map(|b| b.0).collect();
         d.fresh_slots.push((FnId(d.fns.len()), slots));
     }
-    if f.ret.as_ref().is_some_and(tyconv::has_hole) {
+    if matches!(&f.ret, Some(TyForm::Written(t)) if tyconv::has_hole(t)) {
         d.ret_holes.push(FnId(d.fns.len()));
     }
-    let intrinsic = match &f.body {
-        FnBody::Expr(e) => match &e.kind {
-            cpl_syntax::ast::ExprKind::Intrinsic(n) => {
-                let known = cpl_next_ir::ops::Intrinsic::named(n);
+    let intrinsic =
+        match &f.body {
+            BodyForm::Written(cpl_next_syntax::ast::FnBody::Expr(
+                cpl_next_syntax::ast::Expr::Intrinsic(e),
+            )) => {
+                use cpl_next_syntax::ast::AstNode;
+                use cpl_next_syntax::literal::{string_parts, StrPart};
+                let tok = e.id();
+                let text = tok.as_ref().map_or("", |t| t.text());
+                let n: String = (string_parts(text).into_iter())
+                    .filter_map(|p| match p {
+                        StrPart::Text(s) => Some(&text[s.start as usize..s.end as usize]),
+                        StrPart::Expr(_) => None,
+                    })
+                    .collect();
+                let span = e.syntax().span();
+                let known = cpl_next_ir::ops::Intrinsic::named(&n);
                 // The table grows only by a decision entry; a program names one of its ids
                 // (R12.14.1, R12.14.5).
                 if known.is_none() {
                     let ids: Vec<&str> =
                         (cpl_next_ir::ops::INTRINSICS.iter()).map(|e| e.0).collect();
                     let msg = cpl_diag::msgs::check::UNKNOWN_INTRINSIC_NO_INTRINSIC_THE_TABLE
-                        .say(&[n, &ids.join(", ")]);
+                        .say(&[&n, &ids.join(", ")]);
                     let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
-                    d.misdeclared.push((item.at(e.span), code, msg));
+                    d.misdeclared.push((item.at(span), code, msg));
                     d.rejected_bodies.insert(FnId(d.fns.len()));
                 }
                 // A type parameter stands for the entry's types; each call's are checked.
                 let fits = |ty: &Ty, want: &str| {
                     matches!(ty, Ty::Param(_)) || cpl_next_ir::ops::entry_fits(ty, want)
                 };
-                if let Some((want, res)) = cpl_next_ir::ops::entry_sig(n) {
+                if let Some((want, res)) = cpl_next_ir::ops::entry_sig(&n) {
                     let receiver = self_ty.iter().filter(|_| self_mode != SelfMode::None);
                     let taken: Vec<&Ty> = receiver.chain(params.iter().map(|p| &p.ty)).collect();
                     let params_fit = taken.len() == want.len()
                         && (taken.iter().zip(want)).all(|(t, w)| fits(t, w));
                     if !params_fit || !fits(&ret, res) {
                         let msg = cpl_diag::msgs::check::UNKNOWN_INTRINSIC_IS_MUST_HAVE_THAT
-                            .say(&[n, &want.join(", "), &res, &f.name.text]);
+                            .say(&[&n, &want.join(", "), &res, &fname]);
                         let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
-                        d.misdeclared.push((item.at(e.span), code, msg));
+                        d.misdeclared.push((item.at(span), code, msg));
                     }
                 }
                 known
             }
             _ => None,
-        },
-        _ => None,
+        };
+    let on_destructure = on_destructure(&item, f, &ret, &region, &mut errors);
+    let fns = d.item_fns.entry(item.clone()).or_default();
+    let at = fns.len() as u32;
+    fns.push(FnId(d.fns.len()));
+    let body = match &f.body {
+        BodyForm::Written(_) => Body::Written,
+        BodyForm::Value(_) => Body::Value,
+        BodyForm::Synth(b) => Body::Synth(b.clone()),
+        BodyForm::None => Body::None,
     };
-    d.item_fns
-        .entry(item.clone())
-        .or_default()
-        .push(FnId(d.fns.len()));
     d.fns.push(FnDecl {
         made: (0, 0),
-        name: f.name.text.clone(),
+        at,
+        name: fname.clone(),
         owner,
         self_mode,
-        self_name,
+        self_name: d.syms.text(self_name).to_string(),
         self_ty,
+        value_params: value_params::positions(&f.value_params, &generics),
         generics,
         bounds,
         params,
-        labels: f
-            .params
-            .iter()
+        labels: (f.params.iter())
             .filter(|p| p.named_only)
-            .map(|p| p.label.as_ref().unwrap_or(&p.name).text.clone())
+            .map(|p| d.syms.text(p.label).to_string())
             .collect(),
         ret,
         n_sets,
         n_ret_sets,
         region,
         lends,
-        uses: f.uses.iter().map(|n| n.text.clone()).collect(),
-        body: f.body.clone(),
+        uses: f.uses.iter().map(|n| d.syms.text(*n).to_string()).collect(),
+        body,
         intrinsic,
-        fast: words(Mark::Fast).into_iter().next(),
+        fast: words(Decorator::Fast).into_iter().next(),
         getter,
-        public: s.public,
+        public: f.public,
         same_keys,
-        aka: words(Mark::Aka),
-        was: words(Mark::Was),
-        span: item.at(s.span),
+        aka: words(Decorator::Aka),
+        was: words(Decorator::Was),
+        on_destructure,
+        span: item.at(f.span),
         item,
         module: m,
     });
     let id = FnId(d.fns.len() - 1);
+    // A method marked `@test` is no test: `cpl test` runs free fns only.
+    if owner.is_none() && has(Decorator::Test) {
+        d.test_fns.push((id, d.fns[id.0].span.clone()));
+    }
     if !errors.is_empty() {
         d.item_errors.fns.insert(id, errors);
     }
-    d.top_ranges = Arc::new(top_ranges.into_inner());
-    id
-}
-
-/// The ends of a range type when both are literals, as an inclusive pair.
-pub fn static_range(
-    lo: &Option<Box<ast::Expr>>,
-    hi: &Option<Box<ast::Expr>>,
-    inclusive: bool,
-) -> Option<(i64, i64)> {
-    static_range_by(lo, hi, inclusive, ast::Expr::int_literal)
-}
-
-/// [`static_range`] with each end's integer worked out by `end`.
-pub fn static_range_by(
-    lo: &Option<Box<ast::Expr>>,
-    hi: &Option<Box<ast::Expr>>,
-    inclusive: bool,
-    end: impl Fn(&ast::Expr) -> Option<i64>,
-) -> Option<(i64, i64)> {
-    let lo = match lo {
-        Some(e) => end(e)?,
-        None => i64::MIN + 1,
-    };
-    let hi = match hi {
-        Some(e) if inclusive => end(e)?,
-        Some(e) => end(e)?.checked_sub(1)?,
-        None => i64::MAX,
-    };
-    Some((lo, hi))
-}
-
-/// `lo..=D.m + k`: a range type with a constant start whose end is a static getter of a type
-/// named `D`, give or take a constant (`0..=V.count`, `1..V.count + 1`). Gives `lo`, `D`, `m`
-/// and `k`.
-pub fn count_end<'e>(
-    lo: &Option<Box<ast::Expr>>,
-    hi: &'e Option<Box<ast::Expr>>,
-    inclusive: bool,
-) -> Option<(i64, &'e str, &'e str, i64)> {
-    use ast::{BinOp, ExprKind};
-    fn end(e: &ast::Expr) -> Option<(&str, &str, i64)> {
-        match &e.kind {
-            ExprKind::Paren(x) => end(x),
-            ExprKind::Field { base, name } => match &base.kind {
-                ExprKind::Name(d) => Some((d.as_str(), name.text.as_str(), 0)),
-                _ => None,
-            },
-            ExprKind::Binary { op, lhs, rhs, .. } if matches!(op, BinOp::Add | BinOp::Sub) => {
-                let ((d, m, k), j) = (end(lhs)?, rhs.int_literal()?);
-                let j = if *op == BinOp::Sub {
-                    j.checked_neg()?
-                } else {
-                    j
-                };
-                Some((d, m, k.checked_add(j)?))
-            }
-            _ => None,
+    let rows = top_ranges.into_inner();
+    for (i, r) in rows.iter().enumerate().skip(d.top_ranges.len()) {
+        let last = (r.reads.iter())
+            .filter_map(|&s| top_value(&d.top_values, s))
+            .max();
+        if let Some(g) = last {
+            let item = d.top_values[g.0].item.clone();
+            (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(i as u32);
         }
     }
-    let lo = lo.as_deref()?.int_literal()?;
-    let (d, m, k) = end(hi.as_deref()?)?;
-    let k = if inclusive { k } else { k.checked_sub(1)? };
-    Some((lo, d, m, k))
-}
-
-/// `lo..hi` with both ends constant, as an array's axis: its first and last integer.
-pub fn const_axis(t: &ast::Type) -> Option<(i64, i64)> {
-    match &t.kind {
-        TypeKind::Range {
-            lo: lo @ Some(_),
-            hi: hi @ Some(_),
-            inclusive,
-        } => static_range(lo, hi, *inclusive),
-        _ => None,
-    }
+    d.top_ranges = Arc::new(rows);
+    id
 }
 
 /// The parameters a bound that leaves its trait's arguments out takes for each, at `generics`'
 /// end, by bound and trait. An associated type is named through the bounded parameter: `G.Arc` of
 /// `G: Next<V>` (R08.2.3); any other is `S.1`, which can't be written, fixed when the bound is met
 /// (R08.1.2). An associated type's default is the impl's to take, never the bound's.
-type Hidden = Vec<((String, usize), std::ops::Range<usize>)>;
-/// `R: (to:, ..without u, v)<X>` for each `(to: X, ..R without (u, v))` the signature writes,
-/// through its aliases, of a parameter `R` whose row bound has those fields: the record it names
-/// is then a parameter of the signature (R08.4.1).
-fn without_bounds(d: &Decls, names: &View, f: &ast::FnDecl) -> Vec<ast::Bound> {
+type Hidden = Vec<((Sym, usize), std::ops::Range<usize>)>;
+
+/// The `(to: X, ..R without (u, v))` a signature writes, through its aliases, of a parameter `R`
+/// whose row bound has those fields: `R`'s record without them is then a parameter of the
+/// signature, bounded by that form's trait (R08.4.1).
+fn rest_forms(d: &Decls, names: &View, f: &forms::FnForm) -> Vec<(Sym, crate::records::Form)> {
+    use cpl_next_syntax::ast::{GenericArg, Type};
+    /// What an alias's parameters stand for while its body is walked: each one's argument,
+    /// with where that argument is written.
+    struct AliasScope<'e> {
+        names: &'e View,
+        sub: HashMap<Sym, (Type, &'e AliasScope<'e>)>,
+    }
+    fn bare(d: &Decls, t: &Type) -> Option<Sym> {
+        let Type::Path(p) = t else { return None };
+        if p.generic_args().is_some_and(|a| a.args().next().is_some()) {
+            return None;
+        }
+        let text: Vec<_> = p.segments().map(|s| s.text().to_string()).collect();
+        d.syms.get(&text.join("."))
+    }
+    fn walk(
+        d: &Decls,
+        f: &forms::FnForm,
+        env: &AliasScope,
+        t: &Type,
+        out: &mut Vec<(Sym, crate::records::Form)>,
+    ) {
+        let types = |args: Vec<GenericArg>| -> Vec<Type> {
+            (args.into_iter())
+                .filter_map(|a| match a {
+                    GenericArg::Type(t) => Some(t),
+                    GenericArg::Param(_) => None,
+                })
+                .collect()
+        };
+        match t {
+            Type::Path(p) => {
+                let args = types(
+                    p.generic_args()
+                        .map(|a| a.args().collect())
+                        .unwrap_or_default(),
+                );
+                args.iter().for_each(|a| walk(d, f, env, a, out));
+                let text: Vec<_> = p.segments().map(|s| s.text().to_string()).collect();
+                let Some(n) = d.syms.get(&text.join(".")) else {
+                    return;
+                };
+                if env.sub.contains_key(&n) || f.generics.contains(&n) {
+                    return;
+                }
+                if let Some(Named::Alias(id)) = env.names.get(&n).copied() {
+                    let a = &d.aliases[id.0];
+                    if a.generics.len() == args.len() {
+                        let sub = (a.generics.iter().copied())
+                            .zip(args.iter().map(|t| (t.clone(), env)))
+                            .collect();
+                        walk(
+                            d,
+                            f,
+                            &AliasScope {
+                                names: &a.names,
+                                sub,
+                            },
+                            &a.ty,
+                            out,
+                        );
+                    }
+                }
+            }
+            Type::Record(r) => {
+                let fields: Vec<_> = r.fields().collect();
+                fields
+                    .iter()
+                    .filter_map(|x| x.ty())
+                    .for_each(|t| walk(d, f, env, &t, out));
+                let Some(rest) = fields.iter().find(|x| x.is_rest()) else {
+                    return;
+                };
+                let Some(mut base) = rest.ty() else { return };
+                // `R`, through the aliases that pass it on.
+                let mut at = env;
+                let r = loop {
+                    let Some(n) = bare(d, &base) else { return };
+                    match at.sub.get(&n) {
+                        Some((t, outer)) => {
+                            base = t.clone();
+                            at = outer;
+                        }
+                        None => break n,
+                    }
+                };
+                let row = (f.bounds.iter().filter(|b| b.param == r)).find_map(|b| match &b.tr {
+                    forms::TyForm::Written(Type::Record(rr))
+                        if rr.fields().any(|x| x.is_rest() && x.ty().is_none()) =>
+                    {
+                        Some(
+                            (rr.fields().filter_map(|x| x.name()))
+                                .map(|t| t.text().to_string())
+                                .collect::<Vec<_>>(),
+                        )
+                    }
+                    _ => None,
+                });
+                let removed: Vec<String> = rest
+                    .removed()
+                    .iter()
+                    .map(|t| t.text().to_string())
+                    .collect();
+                if !row.is_some_and(|row| removed.iter().all(|n| row.contains(n))) {
+                    return;
+                }
+                let prefix = (fields.iter().filter(|x| !x.is_rest()))
+                    .map(|x| x.name().map_or(String::new(), |t| t.text().to_string()))
+                    .collect();
+                let form = (prefix, removed);
+                if !out.iter().any(|(x, g)| *x == r && *g == form) {
+                    out.push((r, form));
+                }
+            }
+            Type::Array(a) => {
+                let dims = types(a.dims().map(|x| x.args().collect()).unwrap_or_default());
+                dims.iter()
+                    .chain(a.elem().iter())
+                    .for_each(|t| walk(d, f, env, t, out));
+            }
+            Type::Optional(o) => o.inner().iter().for_each(|t| walk(d, f, env, t, out)),
+            Type::Tuple(ts) => ts.elems().iter().for_each(|(_, t)| walk(d, f, env, t, out)),
+            Type::Fn(ft) => {
+                ft.param().iter().for_each(|t| walk(d, f, env, t, out));
+                ft.ret()
+                    .and_then(|r| r.ty())
+                    .iter()
+                    .for_each(|t| walk(d, f, env, t, out));
+            }
+            _ => {}
+        }
+    }
+    let env = AliasScope {
+        names,
+        sub: HashMap::new(),
+    };
     let mut out = Vec::new();
-    let sig = f.params.iter().filter_map(|p| p.ty.as_ref()).chain(&f.ret);
-    sig.for_each(|t| rest_bounds(d, names, f, t, &mut out));
+    let sig = (f.params.iter().filter_map(|p| p.ty.as_ref())).chain(f.ret.as_ref());
+    for t in sig {
+        if let forms::TyForm::Written(t) = t {
+            walk(d, f, &env, t, &mut out);
+        }
+    }
     out
 }
 
-fn rest_bounds(d: &Decls, names: &View, f: &ast::FnDecl, t: &ast::Type, out: &mut Vec<ast::Bound>) {
-    let mut go = |t: &ast::Type| rest_bounds(d, names, f, t, out);
-    match &t.kind {
-        TypeKind::Named { name, args } => {
-            args.iter().for_each(&mut go);
-            let generic = f.generics.iter().any(|g| g.text == name.text);
-            if let (Some(Named::Alias(id)), false) = (look(&d.syms, names, &name.text), generic) {
-                let a = &d.aliases[id.0];
-                if a.generics.len() == args.len() {
-                    let sub = a.generics.iter().map(String::as_str).zip(args).collect();
-                    rest_bounds(d, &a.names, f, &subst(&a.ty, &sub), out);
-                }
-            }
-        }
-        TypeKind::RowWithout {
-            prefix,
-            base,
-            removed,
-        } => {
-            prefix.iter().for_each(|(_, t)| go(t));
-            go(base);
-            let TypeKind::Named { name: r, args } = &base.kind else {
-                return;
-            };
-            let row = (f.bounds.iter())
-                .filter(|b| b.name.text == r.text)
-                .flat_map(|b| &b.traits)
-                .find_map(|t| match &t.kind {
-                    TypeKind::Row(fs) => Some(fs),
-                    _ => None,
-                });
-            let fits = |row: &Vec<(ast::Name, ast::Type)>| {
-                (removed.iter()).all(|n| row.iter().any(|(f, _)| f.text == n.text))
-            };
-            if !args.is_empty() || !row.is_some_and(fits) {
-                return;
-            }
-            let form = (
-                prefix.iter().map(|(n, _)| n.text.clone()).collect(),
-                removed.iter().map(|n| n.text.clone()).collect(),
-            );
-            let tr = crate::records::without_name(&form);
-            let known = |b: &ast::Bound| {
-                b.name.text == r.text
-                    && matches!(&b.traits[..], [ast::Type { kind: TypeKind::Named { name, .. }, .. }] if name.text == tr)
-            };
-            if out.iter().any(known) {
-                return;
-            }
-            let kind = TypeKind::Named {
-                name: ast::Name {
-                    text: tr,
-                    span: t.span,
-                },
-                args: prefix.iter().map(|(_, t)| t.clone()).collect(),
-            };
-            out.push(ast::Bound {
-                name: r.clone(),
-                traits: vec![ast::Type { kind, span: t.span }],
-            });
-        }
-        TypeKind::Array { index, elem } => index.iter().chain([&**elem]).for_each(go),
-        TypeKind::OwnDomain { elem: x, .. }
-        | TypeKind::Optional(x)
-        | TypeKind::Mut(x)
-        | TypeKind::Yields(x) => go(x),
-        TypeKind::Tuple(ts) => ts.iter().for_each(go),
-        TypeKind::Record(fs) | TypeKind::Row(fs) => fs.iter().for_each(|(_, t)| go(t)),
-        TypeKind::Fn { params, ret } => params.iter().chain([&**ret]).for_each(go),
-        _ => {}
-    }
-}
-
-/// `t` with each bare name `sub` has replaced by its type: an alias's body at its arguments.
-fn subst(t: &ast::Type, sub: &HashMap<&str, &ast::Type>) -> ast::Type {
-    let s = |x: &ast::Type| subst(x, sub);
-    let b = |x: &ast::Type| Box::new(subst(x, sub));
-    let fs = |v: &[(ast::Name, ast::Type)]| -> Vec<(ast::Name, ast::Type)> {
-        v.iter().map(|(n, x)| (n.clone(), subst(x, sub))).collect()
-    };
-    let kind = match &t.kind {
-        TypeKind::Named { name, args } if args.is_empty() => match sub.get(name.text.as_str()) {
-            Some(x) => return (*x).clone(),
-            None => t.kind.clone(),
-        },
-        TypeKind::Named { name, args } => TypeKind::Named {
-            name: name.clone(),
-            args: args.iter().map(s).collect(),
-        },
-        TypeKind::Array { index, elem } => TypeKind::Array {
-            index: index.iter().map(s).collect(),
-            elem: b(elem),
-        },
-        TypeKind::OwnDomain { name, elem } => TypeKind::OwnDomain {
-            name: name.clone(),
-            elem: b(elem),
-        },
-        TypeKind::Optional(x) => TypeKind::Optional(b(x)),
-        TypeKind::Mut(x) => TypeKind::Mut(b(x)),
-        TypeKind::Yields(x) => TypeKind::Yields(b(x)),
-        TypeKind::Tuple(ts) => TypeKind::Tuple(ts.iter().map(s).collect()),
-        TypeKind::Record(v) => TypeKind::Record(fs(v)),
-        TypeKind::Row(v) => TypeKind::Row(fs(v)),
-        TypeKind::Fn { params, ret } => TypeKind::Fn {
-            params: params.iter().map(s).collect(),
-            ret: b(ret),
-        },
-        TypeKind::RowWithout {
-            prefix,
-            base,
-            removed,
-        } => TypeKind::RowWithout {
-            prefix: fs(prefix),
-            base: b(base),
-            removed: removed.clone(),
-        },
-        other => other.clone(),
-    };
-    ast::Type { kind, span: t.span }
-}
-
+/// The parameters each bound that leaves its trait's arguments out takes, at `generics`' end:
+/// `heads` holds each bound's parameter, its place among that parameter's bounds, its trait and
+/// how many arguments it writes.
 fn hidden_params(
-    d: &Decls,
-    names: &dyn Fn(&str) -> Option<Named>,
-    bounds: &[ast::Bound],
-    generics: &mut Vec<String>,
+    d: &mut Decls,
+    heads: &[(Sym, usize, TraitId, usize)],
+    generics: &mut Vec<Sym>,
 ) -> Hidden {
     let mut hidden = Vec::new();
-    for b in bounds {
-        for (j, t) in b.traits.iter().enumerate() {
-            let TypeKind::Named { name, args } = &t.kind else {
-                continue;
-            };
-            let Some(Named::Trait(tr)) = names(&name.text) else {
-                continue;
-            };
-            let n = d.traits[tr.0].defaults.len();
-            let first_assoc = n - d.traits[tr.0].assoc.len();
-            if args.len() < n
-                && (args.len() >= first_assoc || d.traits[tr.0].defaults[args.len()].is_none())
-            {
-                let k = generics.len();
-                let assoc = &d.traits[tr.0].assoc;
-                generics.extend(
-                    (args.len()..n).map(|p| match p.checked_sub(n - assoc.len()) {
-                        Some(a) => format!("{}.{}", b.name.text, assoc[a]),
-                        None => format!("{}.hidden", k + p - args.len()),
-                    }),
-                );
-                hidden.push(((b.name.text.clone(), j), k..generics.len()));
+    for &(param, j, tr, written) in heads {
+        let n = d.traits[tr.0].defaults.len();
+        let first_assoc = n - d.traits[tr.0].assoc.len();
+        if written < n && (written >= first_assoc || d.traits[tr.0].defaults[written].is_none()) {
+            let k = generics.len();
+            let assoc = d.traits[tr.0].assoc.clone();
+            for p in written..n {
+                let name = match p.checked_sub(n - assoc.len()) {
+                    Some(a) => format!("{}.{}", d.syms.text(param), assoc[a]),
+                    None => format!("{}.hidden", k + p - written),
+                };
+                generics.push(d.syms.intern(&name));
             }
+            hidden.push(((param, j), k..generics.len()));
         }
     }
     hidden
 }
 
-/// Bound `r` of parameter `i`, the `key`th of its bound: its left-out arguments the parameters
-/// [`hidden_params`] gave them, then its defaults, pushed to `out` with what its trait says of
-/// its associated types, which holds of the parameters naming them.
-fn bound_ref(
-    d: &Decls,
-    mut r: TraitRef,
-    i: usize,
-    key: (String, usize),
-    hidden: &Hidden,
-    out: &mut Vec<(usize, TraitRef)>,
-) {
-    if let Some((_, ks)) = hidden.iter().find(|(h, _)| *h == key) {
-        r.args.extend(ks.clone().map(Ty::Param));
+/// The role a `@role(name)` attribute names, when `name` is one of R11.6.1's.
+pub(crate) fn form_role(x: &forms::AttrForm) -> Option<Role> {
+    use cpl_next_syntax::ast::Expr;
+    if x.attr != crate::attrs::Decorator::Role {
+        return None;
     }
-    let r = d.with_defaults(r, &Ty::Param(i));
-    let mut tys = vec![Ty::Param(i)];
-    tys.extend(r.args.iter().cloned());
-    let sub = Subst {
-        tys: &tys,
-        sets: &[],
+    let arg = x.node.as_ref()?.args()?.args().next()?.value()?;
+    let Expr::Name(n) = arg else {
+        return None;
     };
-    for (a, ab) in &d.traits[r.tr.0].assoc_bounds {
-        if let Ty::Param(ai) = tys[*a] {
-            let ab = TraitRef {
-                tr: ab.tr,
-                args: ab.args.iter().map(|t| sub.ty(t)).collect(),
-            };
-            out.push((ai, ab));
+    let n = n.ident()?;
+    Role::ALL.into_iter().find(|r| r.name() == n.text())
+}
+
+/// Whether a declaration with these attributes fills role `r`.
+pub(crate) fn form_fills(attrs: &[forms::AttrForm], r: Role) -> bool {
+    attrs.iter().any(|x| form_role(x) == Some(r))
+}
+
+pub fn required_labels(items: &dyn crate::views::Items, d: FnId) -> Vec<&str> {
+    let ps = &items.f(d).params;
+    // A parameter after `..xs` is given only by its label, like one after `;`.
+    let after = ps
+        .iter()
+        .position(|p| p.variadic)
+        .map_or(ps.len(), |i| i + 1);
+    let mut ls: Vec<&str> = (ps.iter().enumerate())
+        .filter(|(i, p)| (p.named_only || *i >= after) && p.default.is_none())
+        .map(|(_, p)| p.label.as_str())
+        .collect();
+    ls.sort_unstable();
+    ls
+}
+
+/// The fn of `first`'s name a call giving the labels `given` takes: the one whose required
+/// labels it gives and that has every label it gives (R06.1.6). None when no overload fits:
+/// the call is the named-argument error (E0310).
+pub fn overload(
+    items: &dyn crate::views::Items,
+    facts: &dyn crate::views::FnFacts,
+    first: FnId,
+    given: &[&str],
+) -> Option<FnId> {
+    let rest = facts.overloads(first);
+    let fits = |f: FnId| {
+        let has = |l: &&str| items.f(f).params.iter().any(|p| p.label == *l);
+        required_labels(items, f).iter().all(|l| given.contains(l)) && given.iter().all(has)
+    };
+    (std::iter::once(first).chain(rest.iter().copied())).find(|f| fits(*f))
+}
+
+/// A fn's `@on_destructure("..", fix: "..")` (R02.5.5): a message, an optional `code:` and
+/// `fix:`. On a fn with no result to take apart, or without a message, it is E0505.
+fn on_destructure(
+    item: &ItemId,
+    f: &forms::FnForm,
+    ret: &Ty,
+    region: &Option<(bool, Ty)>,
+    errors: &mut Vec<Msg>,
+) -> Option<Unimplemented> {
+    use cpl_next_syntax::ast::AstNode;
+    let x = (f.attrs.iter()).find(|a| a.attr == crate::attrs::Decorator::OnDestructure)?;
+    let node = x.node.as_ref()?;
+    let bad = |why: &str| {
+        Msg::at(
+            item.at(node.syntax().span()),
+            Msg::verdict(cpl_diag::codes::BAD_LIBRARY_LINT, why.to_string()),
+        )
+    };
+    let said = collect::said(item, node, crate::attrs::Decorator::OnDestructure, errors);
+    let gives = !matches!(ret, Ty::Unit) || matches!(region, Some((false, _)));
+    match said.help {
+        _ if !gives => errors.push(bad(
+            "`@on_destructure` sits on a fn with a result or a generator: a pattern takes apart what it gives",
+        )),
+        Some(_) => return Some(said),
+        None => errors.push(bad("`@on_destructure` takes a message")),
+    }
+    None
+}
+
+/// A parameter's `@reject(when: T = Bool, "..", code: C)` (R06.4.17). Any other decorator on a
+/// parameter, or a `@reject` with no default to guard, no message or code, or a `when` that is
+/// not type parameters equal to types, is E0505.
+fn reject(
+    cx: &mut TyCx,
+    item: &ItemId,
+    p: &forms::ParamForm,
+    errors: &mut Vec<Msg>,
+) -> Option<Reject> {
+    use cpl_next_syntax::ast::AstNode;
+    use cpl_next_syntax::grammar::SaidArg;
+    let mut out = None;
+    for x in &p.decorators {
+        let at = item.at(x.syntax().span());
+        let bad = |why: &str| {
+            Msg::at(
+                at.clone(),
+                Msg::verdict(cpl_diag::codes::BAD_LIBRARY_LINT, why.to_string()),
+            )
+        };
+        if x.name().and_then(|n| crate::attrs::Decorator::of(n.text()))
+            != Some(crate::attrs::Decorator::Reject)
+        {
+            errors.push(bad("only `@reject` goes on a parameter"));
+            continue;
+        }
+        let said = collect::said(item, x, crate::attrs::Decorator::Reject, errors);
+        let (mut when, mut typed) = (Vec::new(), true);
+        let args: Vec<_> = x.args().map(|l| l.args().collect()).unwrap_or_default();
+        for a in args
+            .iter()
+            .filter(|a| a.label().and_then(|l| SaidArg::of(l.text())) == Some(SaidArg::When))
+        {
+            let sides: Vec<_> = a.types().collect();
+            typed &= !sides.is_empty() && sides.len() % 2 == 0;
+            for pair in sides.chunks(2) {
+                let [l, r] = pair else { continue };
+                let l = conv_form(cx, &TyForm::Written(l.clone()), errors);
+                let r = conv_form(cx, &TyForm::Written(r.clone()), errors);
+                match l {
+                    Ty::Param(i) => when.push((i, r)),
+                    _ => typed = false,
+                }
+            }
+        }
+        match (said.code, said.help) {
+            _ if p.default.is_none() => {
+                errors.push(bad("`@reject` guards a parameter's default, and this one has none"))
+            }
+            _ if !typed || when.is_empty() => errors.push(bad(
+                "`@reject` takes `when: T = Type`, each `T` a type parameter of the fn, joined by `and`",
+            )),
+            (Some(code), Some(text)) => out = Some(Reject { when, code, text }),
+            _ => errors.push(bad("`@reject` takes a message and `code:` a diagnostic code")),
         }
     }
-    out.push((i, r));
-}
-
-/// The `domain C` slots of a result `(domain C, [C]T)` or `(domain C, comp: [V]C)`: each one's
-/// place and name.
-fn fresh_binders(ret: Option<&ast::Type>) -> Vec<(usize, String)> {
-    match ret.map(|t| &t.kind) {
-        Some(TypeKind::Record(fs)) => (fs.iter().enumerate())
-            .filter(|(_, (_, t))| t.kind == TypeKind::NewDomain)
-            .map(|(k, (n, _))| (k, n.text.clone()))
-            .collect(),
-        Some(TypeKind::Tuple(ts)) => (ts.iter().enumerate())
-            .filter_map(|(k, t)| match &t.kind {
-                TypeKind::DomainBinder(n) => Some((k, n.text.clone())),
-                _ => None,
-            })
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
-/// Each `@role(name)` on `s`, with the role it names when `name` is one of R11.6.1's.
-pub(super) fn role_marks(s: &ast::Stmt) -> impl Iterator<Item = (&ast::Decorator, Option<Role>)> {
-    let marks = s.decorators.iter().filter(|x| x.mark == Some(Mark::Role));
-    marks.map(|x| (x, role_of(x)))
-}
-
-/// Whether `s` is marked `@role(r)`.
-pub(crate) fn fills(s: &ast::Stmt, r: Role) -> bool {
-    role_marks(s).any(|(_, role)| role == Some(r))
-}
-
-fn role_of(x: &ast::Decorator) -> Option<Role> {
-    match &x.args.first()?.value.kind {
-        ast::ExprKind::Name(n) => Role::ALL.into_iter().find(|r| r.name() == n),
-        _ => None,
-    }
+    out
 }

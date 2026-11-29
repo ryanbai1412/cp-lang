@@ -31,6 +31,14 @@ impl<T: Clone> Clone for Layer<T> {
     }
 }
 
+/// Equal entries in the same order: what a layer holds, however it is split into std's and
+/// the program's.
+impl<T: PartialEq> PartialEq for Layer<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.len() == other.len() && self.iter().eq(other.iter())
+    }
+}
+
 impl<T> Layer<T> {
     pub fn len(&self) -> usize {
         self.base.len() + self.added.len()

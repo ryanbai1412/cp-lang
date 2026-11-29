@@ -70,6 +70,13 @@ pub trait Contains<T>:
 pub trait By<Rhs = Int>:
     fn by(self, k: Rhs) -> Self
 
+/// `and` and `or` as values, for a fold or a structure to take: `xs.fold(and)` (R06.4.12).
+/// Both operands are evaluated; written `a and b` and `a or b` short-circuit (R03.4).
+@operator("and")
+pub fn logical_and(a: Bool, b: Bool) -> Bool = a and b
+@operator("or")
+pub fn logical_or(a: Bool, b: Bool) -> Bool = a or b
+
 /// The numbers' own operators, so `T: Add` holds of them.
 /// `T.zero`: the identity of `T`'s `+`, where a sum starts (R08.1.5).
 pub trait Zero:
@@ -89,6 +96,18 @@ impl One for U64:
     @get fn one() -> U64 = U64(1)
 impl One for F64:
     @get fn one() -> F64 = 1.0
+/// `T.from_int(n)`: the `Int` `n` as a `T`, so a generic body can lift a count or a constant into
+/// its number type (decision 687). It is also how an `Int` becomes a struct that implements it
+/// where one is wanted, `let x: Mod<7> = 10` (R04.4.28).
+@role(from_int)
+pub trait FromInt:
+    fn from_int(n: Int) -> Self
+impl FromInt for Int:
+    fn from_int(n: Int) -> Int = n
+impl FromInt for U64:
+    fn from_int(n: Int) -> U64 = U64(n)
+impl FromInt for F64:
+    fn from_int(n: Int) -> F64 = F64(n)
 /// `T.MIN`, `T.MAX`: the least and greatest values of `T`, so `max` and `min` over it have an
 /// identity (R02.2.1, decision 580).
 pub trait Bounded:
@@ -120,10 +139,17 @@ pub trait Alike<T>:
 impl<T: Ord> Alike<T> for ():
     fn max_with(self, m: T) -> T = m
     fn min_with(self, m: T) -> T = m
+/// `()` has one value, so it equals itself and is never less: a tag nothing carries (R08.1.5).
+impl Eq for ():
+    fn eq(self, other: ()) -> Bool = true
+impl Ord for ():
+    fn lt(self, other: ()) -> Bool = false
 impl Zero for I128:
     @get fn zero() -> I128 = I128(0)
 impl One for I128:
     @get fn one() -> I128 = I128(1)
+impl FromInt for I128:
+    fn from_int(n: Int) -> I128 = I128(n)
 
 impl Add for Int:
     fn add(self, other: Int) -> Int = self + other

@@ -1,6 +1,7 @@
 //! Places: storage an expression names, and `let p = mut a[i]` bindings.
 
 use super::*;
+use cpl_next_syntax::visit;
 
 impl Cx<'_> {
     /// An expression that names storage: a variable, or a field of one.
@@ -9,7 +10,7 @@ impl Cx<'_> {
     /// `near` was written.
     pub(super) fn let_keyword(&self, near: Span) -> Option<cpl_next_ir::ids::SourceId> {
         let at = self.b.item.at(near);
-        let text = self.src.text_of(&at);
+        let text = self.bodies.source(&at);
         let abs = text.span(&at);
         let end = (abs.start as usize + 3).min(text.text.len());
         let head = text.text.get(..end)?;
@@ -54,16 +55,16 @@ impl Cx<'_> {
             root = b;
         }
         let TK::Var(v) = &root.kind else { return None };
-        let (fixed, name) = match v {
-            VarRef::Local(i) => (self.b.locals[*i].fixed, &self.b.locals[*i].name),
-            VarRef::Global(i) => (self.globals[*i].fixed, &self.globals[*i].name),
+        let local = match v {
+            VarRef::Local(i) => &self.b.locals[*i],
+            VarRef::Global(i) => &self.globals[*i],
         };
-        (fixed && !name.starts_with('$')).then(|| name.clone())
+        (local.fixed && !local.synthetic).then(|| local.name.clone())
     }
 
-    /// `lend mut place` in a lender of `t`s: `place` is what its caller's body runs on.
-    pub(super) fn lend_out(&mut self, place: &ast::Expr, t: &Ty, span: Span, out: &mut Vec<TStmt>) {
-        let p = self.place(place);
+    /// `lend mut p` in a lender of `t`s: the checked place `p` (a written place or a lent
+    /// cell, `lend mut s[k]`) is what its caller's body runs on.
+    pub(super) fn lend_out(&mut self, p: TExpr, t: &Ty, span: Span, out: &mut Vec<TStmt>) {
         if !self.unify(&p.ty, t) {
             self.err(
                 span,
@@ -76,14 +77,15 @@ impl Cx<'_> {
         out.push(TStmt::LendOut(p));
     }
 
-    pub(super) fn place(&mut self, e: &ast::Expr) -> TExpr {
+    pub(super) fn place(&mut self, e: &next::Expr) -> TExpr {
+        let span = self.at(e);
         let v = self.expr_as_typed(e, None);
         if !matches!(
             v.kind,
             TK::Var(_) | TK::Field(..) | TK::Slot(..) | TK::Error
         ) {
             self.err(
-                e.span,
+                span,
                 Msg::verdict(
                     cpl_diag::codes::TYPE_MISMATCH,
                     "this is not a place that can be assigned or lent",
@@ -98,7 +100,7 @@ impl Cx<'_> {
         }
         if !matches!(root.kind, TK::Var(_) | TK::Error) {
             self.err(
-                e.span,
+                span,
                 Msg::verdict(
                     cpl_diag::codes::ASSIGN_TO_LET,
                     "only a variable, a field, or an element can be assigned to",
@@ -113,42 +115,44 @@ impl Cx<'_> {
 /// What runs inside a place binding's lend.
 pub(super) type InPlace<'a> = Box<dyn FnOnce(&mut Cx<'_>, &mut Vec<TStmt>) + 'a>;
 
-pub(super) fn place_binding(s: &ast::Stmt) -> Option<(String, &ast::Expr)> {
-    let StmtKind::Let {
-        pat,
-        ty: None,
-        init: Some(init),
-        mutable: false,
-        otherwise: None,
-        ..
-    } = &s.kind
-    else {
+pub(super) fn place_binding(s: &next::Stmt) -> Option<(String, next::Expr)> {
+    let next::Stmt::Let(l) = s else {
         return None;
     };
-    let (PatternKind::Name(n), ExprKind::Mut(place)) = (&pat.kind, &init.kind) else {
+    if l.ty().is_some() || l.is_var() || l.else_clause().is_some() {
+        return None;
+    }
+    let mut pats = l.patterns();
+    let (Some(p), None) = (pats.next(), pats.next()) else {
         return None;
     };
-    let place = super::index::unparen(place);
-    matches!(&place.kind, ExprKind::Index { indices, .. } if indices.len() == 1)
-        .then(|| (n.clone(), place))
+    let name = super::plain_name(&p)?;
+    let Some(next::Expr::Mut(m)) = l.value() else {
+        return None;
+    };
+    let place = super::index::unparen(m.inner()?);
+    matches!(&place, next::Expr::Index(i) if i.indices().count() == 1).then(|| (name, place))
 }
 
 /// How many of `rest` hold the place `p` names: through the last one that mentions `p`, or a
 /// name one of those binds, so every name bound inside the lend is seen only inside it.
-pub(super) fn place_held(p: &str, rest: &[ast::Stmt]) -> usize {
+pub(super) fn place_held<N: AstNode>(p: &str, rest: &[N]) -> usize {
     let mut names = vec![p.to_string()];
     let mut held = 0;
     loop {
         let seen: Vec<&str> = names.iter().map(String::as_str).collect();
         let upto = (rest.iter())
-            .rposition(|s| cpl_syntax::visit::stmt_mentions_any(s, &seen))
+            .rposition(|s| visit::mentions_any(s.syntax(), &seen))
             .map_or(0, |k| k + 1);
         if upto == held {
             return held;
         }
         for s in &rest[held..upto] {
-            if let StmtKind::Let { pat, .. } = &s.kind {
-                cpl_syntax::visit::pattern_names(pat, &mut names);
+            let n = s.syntax();
+            let lets = next::LetStmt::cast(n.clone())
+                .or_else(|| n.children().find_map(next::LetStmt::cast));
+            for pat in lets.iter().flat_map(next::LetStmt::patterns) {
+                visit::pattern_names(&pat, &mut names);
             }
         }
         held = upto;

@@ -124,6 +124,10 @@ vim-stress-loop cpl="target/debug/cpl":
 # Every workflow and action parses, with valid expressions, action inputs and shellcheck-clean
 # run scripts (CI: the
 # checks gate). A workflow GitHub can't parse runs no jobs, so nothing else reports it.
+# cpl-next's emitted C++ under ASan and UBSan on about 20 smoke cases (scripts/cpp-smoke.sh).
+cpp-smoke:
+    scripts/cpp-smoke.sh
+
 workflow-lint:
     command -v shellcheck >/dev/null || { echo "workflow-lint: needs shellcheck on PATH"; exit 1; }
     actionlint
@@ -277,6 +281,19 @@ status:
 # Regenerate every committed generated file (`just gen --check`: fail if stale).
 gen *args:
     uv run python scripts/gen.py {{args}}
+
+# Clippy -D warnings on the crates a change since `base` touches (the whole workspace when
+# `base` is no commit here or the change touches Cargo's own files).
+lane-clippy base:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    touched=$(scripts/touched-crates.sh "{{base}}")
+    # shellcheck disable=SC2086  # one word per cargo argument
+    [ -z "$touched" ] || cargo clippy -q $touched --all-targets -- -D warnings
+
+# lane-j-check's shrink-only ratchet against `tip`, the lane tip a push replaces.
+lane-ratchet tip:
+    CPL_RATCHET_LANE={{tip}} uv run --quiet python scripts/debt-ratchet.py --check
 
 # Check the tech-debt ratchet (`--show` lists every counter).
 debt-ratchet *args:

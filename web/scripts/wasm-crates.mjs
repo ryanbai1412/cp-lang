@@ -3,7 +3,6 @@
 // growth is eating it. Budgets live in wasm-crate-budgets.json, measured on
 // CI (the hosted build is the truth); each crate's owner is the domain whose
 // charter in handbook/domains/ describes it.
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -468,12 +467,12 @@ export function shrunk(fns, parent) {
  * only by what the lowered buckets' normalized code dropped (`drops`, from shrunk), so
  * a budget follows moved code and can't hide new growth. No drops measured: no raise.
  * A raise plan/signoffs.toml holds (`signed`, from signedRaises) is exact and outside the
- * transfer, never a frozen crate's but a restore (signedRaises): a bucket over a budget its code never fit, or code moved before the parent.
+ * transfer, and never a frozen crate's: a bucket over a budget its code never fit, or code moved before the parent.
  */
 export function budgetTransfer(budgets, was, drops = {}, signed = {}) {
   const b = (n) => n.toLocaleString('en-US');
   const raised = Object.entries(budgets).map(([c, n]) => [c, n - (was[c] ?? 0)])
-    .filter(([c, d]) => d > 0 && !(signed[c] && (!FROZEN_CRATES.has(c) || signed[c][2] === 'restore')
+    .filter(([c, d]) => d > 0 && !(signed[c] && !FROZEN_CRATES.has(c)
       && signed[c][0] === (was[c] ?? 0) && signed[c][1] === budgets[c]));
   if (!raised.length) return [];
   const cuts = Object.entries(was).map(([c, n]) => [c, n - (budgets[c] ?? 0)]).filter(([, d]) => d > 0);
@@ -519,33 +518,16 @@ export function ratchet(rows, budgets, map, growth) {
 /**
  * The budget raises plan/signoffs.toml holds, one `crate old->new` per line
  * (`debt-ratchet.py --budget-raises`): `cpl_lsp 67500->68000` -> {cpl_lsp: [67500, 68000]}.
- * A frozen crate's budget is never raised, signed or not, but for one restore: a row
- * `crate old->new restores SHA` where SHA lowered that budget from `new` to `old` without
- * touching the crate's code (`restores`), so the budget goes back to what its parent held.
+ * A frozen crate's budget is never raised, signed or not: its code only shrinks.
  */
-export function signedRaises(text, restores = gitRestores) {
+export function signedRaises(text) {
   const out = {};
   for (const line of text.split('\n')) {
     const m = line.trim().match(/^(.+?) (\d+)->(\d+)(?: restores ([0-9a-f]{7,40}))?$/);
     if (!m) continue;
-    const [crate, old, now, sha] = [m[1], Number(m[2]), Number(m[3]), m[4]];
-    if (!FROZEN_CRATES.has(crate)) out[crate] = [old, now];
-    else if (sha && now > old && restores(crate, old, now, sha)) out[crate] = [old, now, 'restore'];
+    if (!FROZEN_CRATES.has(m[1])) out[m[1]] = [Number(m[2]), Number(m[3])];
   }
   return out;
-}
-
-/**
- * Whether commit `sha` set `crate`'s budget from `now` (its parent's) to `old` and left the
- * crate's code alone: a budget set with no measurement of the crate, which a restore undoes.
- */
-export function gitRestores(crate, old, now, sha, git = (...a) => execFileSync('git', a, { encoding: 'utf8' })) {
-  const at = (ref) => {
-    try { return JSON.parse(git('show', `${ref}:web/scripts/wasm-crate-budgets.json`))[crate]; } catch { return undefined; }
-  };
-  let code;
-  try { code = git('diff-tree', '--no-commit-id', '--name-only', '-r', sha, '--', `crates/${crate.replaceAll('_', '-')}`); } catch { return false; }
-  return at(`${sha}^`) === now && at(sha) === old && !code.trim();
 }
 
 /** The old pipeline's frozen crates: they only shrink, so a lowered budget has no room. */

@@ -16,9 +16,9 @@ use std.range.{Len}
 
 /// An integer modulo the constant `P`, always stored in `0..P`.
 /// `+ - *` are \(O(1)\); `/` and `inv` are \(O(\log P)\) and need `gcd(x, P) == 1`.
-pub struct Mod<P>(pub v: 0..P):
+pub struct Mod<const P: Int>(pub v: 0..P):
     /// The modulus: `Z.MOD`.
-    let MOD = P
+    const MOD = P
 
     /// Any `Int`, reduced into `0..P` by Euclidean remainder: `Mod<7>(-1)` is 6.
     ///
@@ -62,16 +62,6 @@ pub struct Mod<P>(pub v: 0..P):
     @lint(fermat_inverse, from: "pow_mod(a, P - 2, P)", to: "Mod<P>(a).inv().v", holes: "a, P")
     pub fn inv(self) -> Mod<P> = self.try_inv()!
 
-    /// Lift an `Int` to `Mod<P>`; the same reduction as `new`.
-    ///
-    /// This is the conversion an `Int` literal takes where a `Mod<P>` is expected, so
-    /// `let x: Mod<7> = 10` is `Mod<7>.from_int(10)`.
-    ///
-    /// cost: \(O(1)\)
-    /// traps: never
-    /// example: `Mod<7>.from_int(10) == Mod<7>(3)`
-    /// example: `Mod<7>.from_int(-8) == Mod<7>(6)`
-    pub fn from_int(x: Int) -> Mod<P> = Mod(x % P)
 
     /// A square root modulo the prime `P` (Tonelli-Shanks), or `None` when there is None.
     ///
@@ -120,6 +110,18 @@ pub struct Mod<P>(pub v: 0..P):
             out[i] = acc * pre[i]
             acc *= xs[i]
         out
+
+impl FromInt for Mod<P>:
+    /// Lift an `Int` to `Mod<P>`; the same reduction as `new`.
+    ///
+    /// This is the conversion an `Int` literal takes where a `Mod<P>` is expected, so
+    /// `let x: Mod<7> = 10` is `Mod<7>.from_int(10)`.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `Mod<7>.from_int(10) == Mod<7>(3)`
+    /// example: `Mod<7>.from_int(-8) == Mod<7>(6)`
+    fn from_int(x: Int) -> Mod<P> = Mod(x % P)
 
 impl Zero for Mod<P>:
     @get fn zero() -> Mod<P> = Mod(0)
@@ -179,11 +181,8 @@ impl Show for Mod<P>:
 ///
 /// trap: `read<Mod<998244353>>()` (stdin `1x`)
 impl Read for Mod<P>:
-    // Old-pipeline compat: the frozen old `cpl` reads this file and has no `Input`, so this impl
-    // keeps `fn read()` and reads standard input even under `read(from:)`. It takes
-    // `mut input: Input` in stage 5's switching landing (handbook/design/next/migration.md).
-    fn read() -> Mod<P>:
-        let s: Str = read()
+    fn read(mut input: Input) -> Mod<P>:
+        let s = input.read<Str>()
         // `Mod` arithmetic, so `r * 10` cannot overflow for a modulus near 2^61.
         let ten = Mod(10 % P)
         var r = Mod(0)

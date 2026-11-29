@@ -154,12 +154,18 @@ fn verified(before: &Reported, after: &Reported, applied: &[Diagnostic]) -> bool
             .all(|d| count(&after.0, d) < count(&before.0, d))
 }
 
-/// The removed spellings the parser offers a rewrite for (`where` as a
-/// filter, `--- multitest ---`), each checked by a reparse. Parser recovery
-/// guesses, such as an inserted `:`, are not among them.
+/// The removed spellings the parsers offer a rewrite for (`where` as a
+/// filter, `--- multitest ---`, `f::<T>`), each checked by a reparse. The
+/// language's parser refuses some the old one still reads, so both are asked.
+/// Parser recovery guesses, such as an inserted `:`, are not among them.
 pub fn fix_removed_syntax(src: &str) -> (String, usize) {
     fix_rounds(src, &mut |text| {
-        let all = cpl_syntax::parse_file(text).diagnostics;
+        let mut all = cpl_syntax::parse_file(text).diagnostics;
+        let next = cpl_next_syntax::parse(text).diagnostics.into_iter();
+        let removed: Vec<_> = (next.filter(|d| d.code == codes::REMOVED_SYNTAX))
+            .filter(|d| !all.iter().any(|o| o.code == d.code && o.span == d.span))
+            .collect();
+        all.extend(removed);
         let codemod = |d: &&Diagnostic| {
             d.code == codes::REMOVED_SYNTAX
                 || (d.code == codes::UNKNOWN_CHAR && d.message == "CP Lang concatenates with `+`")

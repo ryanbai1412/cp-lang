@@ -72,6 +72,10 @@ still took shortcuts and so we still get cooked."
   is lost, and CI's regen job rewrites generated files). Never push
   around it. Process stays under 5% of your time; lane G owns CI and
   full runs.
+- Compare against main with `scripts/compare.sh --only <parts|file>`,
+  never a private runner: it runs each case on its own `// input:` with
+  the C++ under ASan and UBSan, as `programs.rs` does. A runner at -O2
+  fed `/dev/null` let a read past a string literal reach main.
 
 ## What blocks a push and what doesn't
 

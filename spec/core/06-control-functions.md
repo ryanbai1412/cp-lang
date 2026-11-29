@@ -165,6 +165,14 @@ library or by this spec:
   E0503, naming `@alt(program)`, `@alt(f)` and `@check`. Under `@!multitest` a `@check` runs
   once per case, its `read()` over that case's input and its output
   over that case's printed lines. (R06.4.3)
+- A `@test` fn takes no parameters and returns `()`: `cpl test` calls it
+  with none and keeps no result, so a parameter or a result is E0328,
+  naming `@test` and the parameter or the result. A test runs on empty
+  input. It first runs the file's top-level `const`, `let`, `var`,
+  `domain` and `impl` lines, in order and once each, and no other line;
+  a `@!multitest` divider changes nothing here, so a `let` below it is
+  run and seen, and a `read()` there finds the input ended. Then it calls
+  the fn. (R06.4.17)
 - `@cache` on a struct field: compiler-safe interior mutability with an
   author promise of logical correctness (chapter 5 §10a). (R06.4.4)
 - `@trusted:` blocks and `@cpp` items: the unsafe tier (chapter 9).
@@ -182,10 +190,22 @@ library or by this spec:
   has an impl of, becomes a call of the fn (R08.1.9).
 - `@memo_table(word)` on a struct (std's `HashMap`): the table a
   `@memo(word)` fn keeps, `T<K, R>` for key `K` (the one parameter's type,
-  else the tuple of them) and result `R`, built by `T<K, R>()`. `@memo`
-  reads it with `get(k) -> ?R` and keeps a result with `set(k, r)`; its
+  else the tuple of them) and result `R`, built by `T<K, R>()`. It is a
+  table through its impl of `MemoTable<K, R>` (std's `@role(memo_table)`
+  trait, in the prelude); a `@memo_table` struct without one is an error at
+  the struct (E0327). `@memo` reads it with the trait's `get(k) -> ?R` and
+  keeps a result with its `set(k, r)`; its
   bounds on `K` are the key's (R06.4.1). `f.clear()` empties
   it by building a fresh `T<K, R>()`.
+  A block's or the top level's `@memo(word) fn f(params) -> R: body` is,
+  by definition, these statements in its place, each diagnosed at `f`'s
+  declaration: `var $memo = T<K, R>()`; `fn $body(params) -> R: body`, its
+  calls of `f` being calls of the `f` below; `fn f(params) -> R:` that runs
+  `let $got = MemoTable.get($memo, key)` and gives `$got`'s value if it is
+  `Some`, else `let $r = $body(params)`, `MemoTable.set(mut $memo, key, $r)`,
+  `$r`; and `fn f.clear(): $memo = T<K, R>()`. Here `key` is the one argument,
+  else the tuple of them, and `$memo`, `$body`, `$got` and `$r` are names no
+  program can write (R06.4.1).
 - `@same_keys` on a fn (std's `zip`): its arguments that are arrays over
   domains must share one domain, so arrays over two domains are a type
   error at the call (R04b.1.3).
@@ -224,7 +244,14 @@ library or by this spec:
   second declaration of one marker, or of one `@operator` with the same
   method, is E0202. A `@coerce` fn applies only where its parameter's type is
   a struct or an enum: from a built-in type, such as `Int` to a unit struct,
-  the use stays E0302 and converts explicitly (decision 692). (R06.4.12)
+  the use stays E0302 and converts explicitly (decision 692). `@operator("op")` on a fn makes it the value of an
+  operator no trait gives, today `and` and `or` (std's `logical_and`,
+  `logical_or`): bare `and` is that fn, while written `a and b` short-circuits
+  (R01.5.7). On a fn for an operator a trait gives, such as `"+"`, it is
+  E0505, so `+` has one path; a second fn for one operator is E0702.
+  (R06.4.12)
+- `@free_form` on a trait's method with `self` (std's `Seq.sum`): `f(x, ..)`
+  is a call of `x.f(..)` wherever the trait is in scope (R01.10.1).
 - `@input` on a fn: a value it gives is input, so a range type it fills
   is the input's contract, R0502 when broken, not a range store (std's
   `read`, R10.2.2). `@fast(op)` on a fn with a body: the engines and C++ run
@@ -232,6 +259,17 @@ library or by this spec:
   body, which is what `op` must agree with (std's `@fast(popcount)`). Any
   module may use either, on any number of fns; an `op` the IR does not
   declare is refused when the fn is lowered. (R06.4.12)
+- `@reject(when: T = Type, "<message>", code: C)` before a parameter with a
+  default: a call that takes the default where each `when` type parameter,
+  as the call infers it, is that type is error `C` at the call, with the
+  message; nothing is lowered. A generic fn that takes the default where its
+  own type parameters leave `when` open inherits the rejection: each call to
+  it decides `when` with the call's types, and a generic caller inherits it
+  in turn. `when` is one or more `T = Type`, joined by
+  `and`, each `T` a type parameter of the fn. Any library may guard a default
+  this way (std's `count`, chapter 7). A `@reject` on a parameter with no
+  default, without a message and code, or with any other `when`, and any
+  other decorator on a parameter, is E0505. (R06.4.17)
 - Documented where they act: `@bits` on a field and `@law` (chapter 5),
   `@on_unimplemented`, `@was(..)`, `@aka(..)` and `@stress(kind)` (chapter 12). Any
   other `@name` is E0107, naming the nearest decorator, so no later pass

@@ -43,6 +43,12 @@ pub const KEYWORD_KINDS: &[(&str, TokenKind)] = &[
 
 /// What to write instead of a word that v2.1 reserved and v2.2 does not.
 /// The word itself is an ordinary name now.
+/// The words v2.1 spelled the optional with (decision 157), and what each is now.
+pub const REMOVED_OPTIONAL_SPELLINGS: &[(&str, crate::token::OldOptional)] = &[
+    ("some", crate::token::OldOptional::Present),
+    ("none", crate::token::OldOptional::Absent),
+];
+
 pub const REMOVED_KEYWORDS: &[(&str, &str)] = &[
     (
         "defer",
@@ -156,8 +162,18 @@ pub fn contextual(text: &str) -> Option<Contextual> {
     CONTEXTUAL.iter().find(|(w, _)| *w == text).map(|(_, c)| *c)
 }
 
+impl Contextual {
+    /// How the word is spelled.
+    pub fn text(self) -> &'static str {
+        (CONTEXTUAL.iter().find(|(_, c)| *c == self)).map_or("", |(w, _)| *w)
+    }
+}
+
 /// The facts a doc comment states, each on its own `label: text` line, in the
 /// order std/README.md lists them.
+/// The static fn `T(args)` calls when type `T` declares one (R02.6.3).
+pub const CONSTRUCTOR: &str = "new";
+
 pub const DOC_FACTS: [&str; 5] = ["cost", "traps", "empty", "ties", "order"];
 
 /// The decorator table: each row is a variant, its spelling, the spec rule
@@ -223,6 +239,7 @@ decorators! {
     Member = "member", "R06.4.16", "`@member(name)` on a std struct: the domain member (`D.name`) whose positions it is";
     Lint = "lint", "R06.4.9", "`@lint(name, from:, to:)` on a `pub fn`: a library's own lint";
     OnUnimplemented = "on_unimplemented", "R08.1.8", "on a trait: the message when a type lacks its impl";
+    OnDestructure = "on_destructure", "R02.5.5", "on a fn or generator: the message when a tuple pattern can't open its result or item";
     Aka = "aka", "R12.13.2", "`@aka(name, ..)` on a fn: other languages' names for it, for their fix";
     Was = "was", "R12.13.1", "`@was(Old, ..)`: the names a declaration replaced, for their fix";
     SameKeys = "same_keys", "R04b.1.3", "on a fn: its arguments that are arrays over domains share one domain";
@@ -234,7 +251,9 @@ decorators! {
     Derive = "derive", "R06.4.12", "on a trait: every struct whose fields all have it gets it field by field";
     Coerce = "coerce", "R06.4.12", "on a fn: an implicit conversion where its result type is wanted";
     Pattern = "pattern", "R06.4.12", "on a fn: what a pattern over its type calls";
+    Reject = "reject", "R06.4.17", "`@reject(when: T = Bool, \"..\", code: C)` on a defaulted parameter: a call taking the default where `when` holds is that error";
     Input = "input", "R06.4.12", "on a fn: a value it gives is input, so a range it fills is a contract";
+    FreeForm = "free_form", "R01.10.1", "on a trait's method with `self`: `f(x, ..)` is `x.f(..)` where the trait is in scope";
     ]
     directives: [
     Multitest = "multitest", "R01.7.5", "file directive: loop over t test cases below, with fresh scope";
@@ -246,6 +265,26 @@ decorators! {
     Tags = "tags", "R02.7.3";
     Interactive = "interactive", "R01.9.1";
     ]
+}
+
+/// A member a language role's trait declares, which the compiler reaches by this variant, its
+/// spelling kept here once (R11.6.1): `@role(memo_table)`'s `get` and `set` (R06.4.1).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+pub enum RoleMember {
+    MemoGet,
+    MemoSet,
+}
+
+impl RoleMember {
+    pub const ALL: [RoleMember; 2] = [RoleMember::MemoGet, RoleMember::MemoSet];
+
+    /// The `@role(name)` whose trait declares it, and its name there.
+    pub fn spelling(self) -> (&'static str, &'static str) {
+        match self {
+            RoleMember::MemoGet => ("memo_table", "get"),
+            RoleMember::MemoSet => ("memo_table", "set"),
+        }
+    }
 }
 
 /// Whether a decorator is live, a file directive or a removed spelling.
@@ -359,6 +398,32 @@ pub enum LintArg {
     When,
     /// The call the fix suggests when it is not the fn's own.
     Builtin,
+}
+
+/// A labelled argument of a library's diagnostic decorator, `@on_unimplemented`'s,
+/// `@reject`'s or `@on_destructure`'s; the message is the one without a label.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaidArg {
+    /// The diagnostic code it reports.
+    Code,
+    /// `@reject`'s condition on the call's types.
+    When,
+    /// `@on_destructure`'s text written after the call.
+    Fix,
+}
+
+impl SaidArg {
+    /// Each row: the variant, its spelling and the spec rule that defines it.
+    pub const ROWS: [(SaidArg, &'static str, &'static str); 3] = [
+        (SaidArg::Code, "code", "R08.1.8"),
+        (SaidArg::When, "when", "R06.4.17"),
+        (SaidArg::Fix, "fix", "R02.5.5"),
+    ];
+
+    /// The argument the label `word:` is, if any.
+    pub fn of(word: &str) -> Option<SaidArg> {
+        Self::ROWS.iter().find(|r| r.1 == word).map(|r| r.0)
+    }
 }
 
 impl LintArg {

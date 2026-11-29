@@ -7,12 +7,14 @@ Formats a copy of every tracked `.cp` file (plus `cp.toml`) in a scratch
 tree, then checks:
 
 1. idempotence: formatting the formatted tree again changes no file;
-2. meaning: for every file the formatter changed, `cpl check` gives the
+2. meaning: for every file the formatter changed, its checker gives the
    same exit status and diagnostic codes on the original and the formatted
    copy, and when the original checks, `cpl run` gives the same exit status,
    standard output and diagnostic codes on its first sample input (the
    `// input:` header, `<stem>.in`, `<stem>.tests/*.in` or `tests/*.in`
-   beside it), or on empty input.
+   beside it), or on empty input. A `std/` module or an `engines: next` case
+   is cpl-next's to judge, against the tree's own std: the frozen `cpl` reads
+   std as it was pinned, so its verdict on today's std says nothing.
 
 A file the lexer rejects is reported by `cpl fmt` and left alone, so it
 counts as preserved; a formatter bug (`formatter bug:`) fails the check.
@@ -30,10 +32,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = re.compile(r"\b[ERLW]\d{4}\b")
 RUN_TIMEOUT = 20
+# One cpl-next run checks all of std (`std_diagnostics`).
+STD_TIMEOUT = 300
 
 
 def tracked(pattern_suffixes):
@@ -98,20 +103,71 @@ def run(cpl, cwd, args, stdin=b""):
     return p.returncode, p.stdout if args[0] == "run" else b"", sorted(CODE.findall(err))
 
 
+NEXT_CASE = re.compile(r"^// engines: next\b", re.M)
+
+
+def next_owns(path, original):
+    """Whether cpl-next, not the frozen `cpl`, judges `path` (see the module doc)."""
+    return path.startswith("std/") or bool(NEXT_CASE.search(original))
+
+
+_STD_LOCK = threading.Lock()
+_STD_RUNS = {}
+
+
+def std_diagnostics(cpl_next, cwd):
+    """Every std module's diagnostics in `cwd`'s own `std/`, from one cpl-next run per tree: std is
+    checked whole either way, so a run per module would repeat it for each changed file."""
+    with _STD_LOCK:
+        if (cpl_next, cwd) not in _STD_RUNS:
+            try:
+                p = subprocess.run([cpl_next, "--std-modules", "std", "--std", "std"], cwd=cwd,
+                                   capture_output=True, timeout=STD_TIMEOUT)
+                _STD_RUNS[cpl_next, cwd] = p.returncode, p.stdout.decode(errors="replace").splitlines()
+            except subprocess.TimeoutExpired:
+                _STD_RUNS[cpl_next, cwd] = None  # timeout fails: compare reports a None
+        return _STD_RUNS[cpl_next, cwd]
+
+
+def run_next(cpl_next, cwd, path, stdin=b"", check=True):
+    """`run`'s answer from cpl-next, reading std from `cwd`'s own `std/`."""
+    if path.startswith("std/"):
+        module = "std." + path.removeprefix("std/").removesuffix(".cp").replace("/", ".")
+        got = std_diagnostics(cpl_next, cwd)
+        if got is None:
+            return None
+        out = [line for line in got[1] if line.startswith(module + ": ")]
+        return got[0], b"", sorted(CODE.findall("\n".join(out)))
+    argv = [path, "--std", "std"] + ["--check"] * check
+    try:
+        p = subprocess.run([cpl_next] + argv, cwd=cwd, input=stdin, capture_output=True, timeout=RUN_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return None  # timeout fails: compare reports a None
+    err = p.stderr.decode(errors="replace") + p.stdout.decode(errors="replace") * check
+    return p.returncode, b"" if check else p.stdout, sorted(CODE.findall(err))
+
+
 def compare(cpl, scratch, path, original, base=ROOT):
-    a = run(cpl, base, ["check", path])
-    b = run(cpl, scratch, ["check", path])
+    if next_owns(path, original):
+        cpl_next = os.path.join(os.path.dirname(cpl), "cpl-next")
+        check = lambda cwd: run_next(cpl_next, cwd, path)
+        execute = lambda cwd, stdin: run_next(cpl_next, cwd, path, stdin, check=False)
+    else:
+        check = lambda cwd: run(cpl, cwd, ["check", path])
+        execute = lambda cwd, stdin: run(cpl, cwd, ["run", path], stdin)
+    a = check(base)
+    b = check(scratch)
     if a is None:
         return f"cpl check passes {RUN_TIMEOUT} s on the original, so formatting can't be checked"
     if a != b:
         return f"cpl check differs: original {a[0]} {a[2][:5]}, formatted {b and (b[0], b[2][:5])}"
-    if a[0] != 0:
+    if a[0] != 0 or path.startswith("std/"):
         return None
     stdin = sample_input(path, original)
-    a = run(cpl, base, ["run", path], stdin)
+    a = execute(base, stdin)
     if a is None:
         return f"cpl run passes {RUN_TIMEOUT} s on the original, so formatting can't be checked"
-    b = run(cpl, scratch, ["run", path], stdin)
+    b = execute(scratch, stdin)
     if a != b:
         if b is None:
             return "cpl run times out after formatting"

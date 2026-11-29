@@ -1,14 +1,21 @@
 //! Expressions: operators, calls, members, names.
 
+use super::call::CallArg;
+use super::lambda::{LamBody, LamParam};
+use super::member::Called;
+use super::variants::int_conversion;
 use super::*;
-use cpl_next_ir::ids::ItemId;
+use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_syntax::ast::FmtKind;
+use cpl_next_syntax::grammar::Contextual;
+use cpl_next_syntax::literal::{self, FmtKind};
+use cpl_next_syntax::ops::Kind;
+use cpl_next_syntax::TokenKind;
 
 impl<'a> Cx<'a> {
     /// Std's `@role(list)` struct, which literals, comprehensions and tables build.
     pub(super) fn list_struct(&mut self, span: Span) -> Option<StructId> {
-        let list = self.d.sugar.list;
+        let list = self.role_structs.role_struct(Role::List);
         if list.is_none() {
             self.err(span, Msg::internal("no struct is filling `@role(list)`"));
         }
@@ -18,6 +25,25 @@ impl<'a> Cx<'a> {
         if self.is_error(&l.ty) || self.is_error(&r.ty) {
             return Self::error_node(span);
         }
+        // An `Int` operand of `+`, `-` or `*` beside a struct whose impl of it takes that struct
+        // is one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28).
+        let (l, r) = if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
+            let (lt, rt) = (self.shallow(&l.ty), self.shallow(&r.ty));
+            let int = |t: &Ty| *t == Ty::Int || t.is_int_range();
+            let takes = |t: &Ty| {
+                int_conversion(self.rows, self.impls(), t).is_some()
+                    && (self.op_rhs(op, t)).is_some_and(|rhs| self.shallow(&rhs) == *t)
+            };
+            if int(&lt) && takes(&rt) {
+                (self.coerce(l, &rt), r)
+            } else if int(&rt) && takes(&lt) {
+                (l, self.coerce(r, &lt))
+            } else {
+                (l, r)
+            }
+        } else {
+            (l, r)
+        };
         let logic = matches!(op, BinOp::And | BinOp::Or);
         let shift = matches!(op, BinOp::Shl | BinOp::Shr);
         // `U64` arithmetic wraps, and a shift's count is an `Int` (R02.1).
@@ -52,7 +78,7 @@ impl<'a> Cx<'a> {
         // `+` and the rest on a struct, or on a type parameter bound by the operator's trait,
         // are that trait's fn (R08.1.5).
         if let Some(found) = (!logic)
-            .then(|| self.operator_trait(op.text(), true, &l.ty))
+            .then(|| self.operator_trait(&op.to_string(), true, &l.ty))
             .flatten()
         {
             return self.operator_call(found, l, Some(r), span);
@@ -73,8 +99,14 @@ impl<'a> Cx<'a> {
                 span,
             };
         }
+        // The right side is the operator trait's for `want`: `U64 ** e` takes `Pow`'s
+        // `Rhs = Int`, as a shift's count is an `Int` (R08.1.5).
+        let rhs = match shift {
+            true => Ty::Int,
+            false => self.op_rhs(op, &want).unwrap_or_else(|| want.clone()),
+        };
         let l = self.coerce(l, &want);
-        let r = self.coerce(r, if shift { &Ty::Int } else { &want });
+        let r = self.coerce(r, &rhs);
         if op == BinOp::Coalesce {
             self.err(span, Unbuilt::Operator);
         }
@@ -84,6 +116,27 @@ impl<'a> Cx<'a> {
             span,
         }
     }
+    /// The right side the impl of `op`'s binary trait for `t` takes, as its first trait argument.
+    fn op_rhs(&self, op: BinOp, t: &Ty) -> Option<Ty> {
+        let binary = |tr: &TraitId| {
+            (self.rows.operator_method(*tr)).is_some_and(|(_, m)| self.items.f(m).params.len() == 1)
+        };
+        let ops = self.rows.operator_traits(self.syms.get(&op.to_string())?);
+        let tr = *ops.iter().find(|tr| binary(tr))?;
+        let any = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        let impls = self.impls();
+        let [(k, binds)] = &impls.best(t, &any)[..] else {
+            return None;
+        };
+        let sub = Subst {
+            tys: binds,
+            sets: &[],
+        };
+        Some(sub.ty(impls.imp(*k).trait_.args.first()?))
+    }
     /// A struct, whose operators are its impls of the operator traits (R08.1.5).
     fn declares_operators(&self, t: &Ty) -> bool {
         matches!(self.shallow(t), Ty::Struct(..))
@@ -91,9 +144,11 @@ impl<'a> Cx<'a> {
     /// The `@operator(text)` trait, binary or prefix, and its fn, when `t`'s operator is that
     /// trait's: `t` is a struct, or a type parameter bound by the trait.
     fn operator_trait(&self, text: &str, binary: bool, t: &Ty) -> Option<(TraitId, String, FnId)> {
-        let found = self.d.operator_traits(text).find_map(|tr| {
-            let (n, m) = self.d.operator_method(tr)?;
-            (self.d.f(m).params.len() == usize::from(binary)).then(|| (tr, n.to_string(), m))
+        let traits = self.rows.operator_traits(self.syms.get(text)?);
+        let found = traits.into_iter().find_map(|tr| {
+            let (n, m) = self.rows.operator_method(tr)?;
+            let n = self.syms.text(n).to_string();
+            (self.items.f(m).params.len() == usize::from(binary)).then_some((tr, n, m))
         })?;
         let applies = match self.shallow(t) {
             // An unbounded parameter's `+` is a missing bound, unless it is a position (R08.2.2).
@@ -106,12 +161,12 @@ impl<'a> Cx<'a> {
     }
     /// `w by k` on a walk that is not a range literal: `w`'s `@operator("by")` trait fn, whose
     /// result is a walk of `w`'s type (R01.8.4).
-    fn step_walk(&mut self, walk: &ast::Expr, step: &ast::Expr, span: Span) -> TExpr {
+    fn step_walk(&mut self, walk: &next::Expr, step: &next::Expr, span: Span) -> TExpr {
         let w = self.expr_as_typed(walk, None);
         if self.is_error(&w.ty) {
             return Self::error_node(span);
         }
-        let Some(found) = self.operator_trait("by", true, &w.ty) else {
+        let Some(found) = self.operator_trait(Contextual::By.text(), true, &w.ty) else {
             self.err(span, Unbuilt::ByOnWalk);
             return Self::error_node(span);
         };
@@ -119,13 +174,15 @@ impl<'a> Cx<'a> {
         self.operator_call(found, w, Some(k), span)
     }
     /// `x in s` as `s`'s core `@operator("in")` trait fn, `contains(x)` (R12.4.7).
-    fn membership(&mut self, x: TExpr, s: TExpr, span: Span) -> TExpr {
+    pub(super) fn membership(&mut self, x: TExpr, s: TExpr, span: Span) -> TExpr {
         if self.is_error(&x.ty) || self.is_error(&s.ty) {
             return Self::error_node(span);
         }
-        let found = self.d.operator_traits("in").find_map(|tr| {
-            let (n, m) = self.d.operator_method(tr)?;
-            Some((tr, n.to_string(), m))
+        let traits =
+            (self.syms.get("in")).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
+        let found = traits.into_iter().find_map(|tr| {
+            let (n, m) = self.rows.operator_method(tr)?;
+            Some((tr, self.syms.text(n).to_string(), m))
         });
         let Some(found) = found else {
             self.err(span, Unbuilt::Membership);
@@ -150,7 +207,12 @@ impl<'a> Cx<'a> {
             tr,
             args: r.iter().map(|r| r.ty.clone()).collect(),
         };
-        (self.b.obligations).push((self_ty.clone(), tr.clone(), span, Origin::Bound));
+        (self.b.obligations).push((
+            self_ty.clone(),
+            tr.clone(),
+            self.b.item.at(span),
+            Origin::Bound,
+        ));
         TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, &method),
@@ -158,6 +220,7 @@ impl<'a> Cx<'a> {
                 method,
                 self_ty: Box::new(self_ty.clone()),
                 targs: Box::default(),
+                sets: Box::default(),
                 recv: Some(Box::new(TArg::Value(l))),
                 args: r.map(TArg::Value).into_iter().collect(),
             },
@@ -173,7 +236,8 @@ impl<'a> Cx<'a> {
             false => format!("a {t}"),
         };
         let (l, r) = (a(self.show(l)), a(self.show(r)));
-        let text = cpl_diag::msgs::check::BAD_OPERANDS_CAN_T_COMBINE_AND.say(&[&op.text(), &l, &r]);
+        let text =
+            cpl_diag::msgs::check::BAD_OPERANDS_CAN_T_COMBINE_AND.say(&[&op.to_string(), &l, &r]);
         let help = match op {
             BinOp::BitXor => cpl_diag::habits::BAD_OPERANDS_3.say(&[]),
             BinOp::BitAnd => "on `Bool`s, `&` is `and`".to_string(),
@@ -187,376 +251,6 @@ impl<'a> Cx<'a> {
             span,
         }
     }
-    /// The arguments of a call bound to its parameters: positional ones in order, named ones by
-    /// label, the rest from their defaults (R06.1.5). In parameter order; what must run first to
-    /// keep the written left-to-right order (R05.11) is in the first part.
-    /// `n(x for x in xs, ..)` where `n` is a free fn with no `self`.
-    fn fold_form(&self, n: &str, args: &[ast::Arg]) -> bool {
-        args.first()
-            .is_some_and(|a| a.name.is_none() && a.value.is_generator())
-            && matches!(self.d.named(self.b.module, n), Some(decls::Named::Fn(f)) if self.d.f(f).self_ty.is_none())
-    }
-    /// More parts than the widest tuple: the last part is a tuple of the rest, nested as far as
-    /// needed.
-    fn nest_parts(&self, mut xs: Vec<ast::Expr>) -> ExprKind {
-        let wide = self.d.widest_tuple();
-        if wide < 2 || xs.len() <= wide {
-            return ExprKind::Tuple(xs);
-        }
-        let rest = xs.split_off(wide - 1);
-        let span = Span::new(rest[0].span.start, rest[rest.len() - 1].span.end);
-        let kind = self.nest_parts(rest);
-        xs.push(ast::Expr { kind, span });
-        ExprKind::Tuple(xs)
-    }
-    /// The arguments past the others gathered into the one `..xs` parameter takes: a
-    /// tuple when positional, a record when named, in written order (R06.1.5, decision 324).
-    fn pack_variadic(
-        &mut self,
-        args: &[ast::Arg],
-        formals: &[Formal<'_>],
-        span: Span,
-    ) -> Option<Vec<ast::Arg>> {
-        let at = formals.iter().position(|f| f.variadic)?;
-        let v = &formals[at];
-        let fixed: Vec<&Formal> = formals.iter().filter(|f| !f.variadic).collect();
-        let mut positional = formals[..at].iter().filter(|f| !f.named_only).count();
-        let (mut out, mut tuple, mut record) = (Vec::new(), Vec::new(), Vec::new());
-        for a in args {
-            match &a.name {
-                None if positional > 0 => {
-                    positional -= 1;
-                    out.push(a.clone());
-                }
-                None => tuple.push(a.value.clone()),
-                Some(n) if fixed.iter().any(|f| f.label == n.text) => out.push(a.clone()),
-                Some(n) => record.push((n.clone(), a.value.clone())),
-            }
-        }
-        let at = (tuple.iter().chain(record.iter().map(|(_, x)| x)))
-            .map(|x| x.span)
-            .reduce(|a, b| Span::new(a.start, b.end))
-            .unwrap_or(span);
-        let kind = match (tuple.is_empty(), record.is_empty()) {
-            (_, true) => self.nest_parts(tuple),
-            (true, false) => ExprKind::Record(record),
-            (false, false) => {
-                self.err(
-                    at,
-                    Msg::verdict(
-                        cpl_diag::codes::WRONG_ARG_COUNT,
-                        format!(
-                            "`..{}` takes positional or named arguments, not both",
-                            v.label
-                        ),
-                    ),
-                );
-                ExprKind::Tuple(tuple)
-            }
-        };
-        out.push(ast::Arg {
-            name: Some(ast::Name {
-                text: v.label.to_string(),
-                span: at,
-            }),
-            mutable: false,
-            value: ast::Expr { kind, span: at },
-        });
-        Some(out)
-    }
-    pub(super) fn args(
-        &mut self,
-        args: &[ast::Arg],
-        formals: &[Formal<'_>],
-        span: Span,
-    ) -> (Vec<TStmt>, Vec<TArg>) {
-        let packed;
-        let args = match self.pack_variadic(args, formals, span) {
-            Some(p) => {
-                packed = p;
-                &packed[..]
-            }
-            None => args,
-        };
-        let seen = self.errors.len();
-        let mut slot: Vec<Option<usize>> = vec![None; formals.len()];
-        let mut next = 0;
-        let mut excess = false;
-        for (k, a) in args.iter().enumerate() {
-            let at = match &a.name {
-                None => {
-                    while next < formals.len() && formals[next].named_only {
-                        next += 1;
-                    }
-                    next += 1;
-                    excess |= next > formals.len();
-                    (next <= formals.len()).then(|| next - 1)
-                }
-                Some(n) => {
-                    let at = formals.iter().position(|f| f.label == n.text);
-                    if at.is_none() {
-                        self.err(
-                            a.value.span,
-                            Msg::verdict(
-                                cpl_diag::codes::UNKNOWN_ARG_NAME,
-                                format!("no parameter named `{}`", n.text),
-                            ),
-                        );
-                    }
-                    at
-                }
-            };
-            match at {
-                Some(i) if slot[i].is_none() => slot[i] = Some(k),
-                Some(i) => self.err(
-                    a.value.span,
-                    Msg::verdict(
-                        cpl_diag::codes::WRONG_ARG_COUNT,
-                        format!("`{}` is given twice", formals[i].label),
-                    ),
-                ),
-                None => {}
-            }
-        }
-        let missing = (0..formals.len()).any(|i| slot[i].is_none() && formals[i].default.is_none());
-        if excess || (missing && args.iter().all(|a| a.name.is_none())) {
-            self.err(
-                span,
-                Msg::verdict(
-                    cpl_diag::codes::WRONG_ARG_COUNT,
-                    format!("expected {} arguments, found {}", formals.len(), args.len()),
-                ),
-            );
-        } else if missing {
-            for (i, f) in formals.iter().enumerate() {
-                if slot[i].is_none() && f.default.is_none() {
-                    self.err(
-                        span,
-                        Msg::verdict(
-                            cpl_diag::codes::WRONG_ARG_COUNT,
-                            format!("no argument for `{}`", f.label),
-                        ),
-                    );
-                }
-            }
-        }
-        // Arguments that do not fit the parameters make the call the error: its bounds are not asked.
-        if self.errors.len() > seen {
-            self.b.obligations.retain(|o| o.2 != span);
-        }
-        // A lambda with unwritten parameter types is checked after the other arguments, whose
-        // types and bounds may fix the ones it takes (R06.1.2).
-        // So is an integer literal for a parameter bound by `Domain`: the domain the others fix
-        // makes it a position of that domain (R04.2.18).
-        let late: Vec<bool> = (args.iter().enumerate())
-            .map(|(k, a)| {
-                let position = a.value.int_literal().is_some()
-                    && (slot.iter().position(|s| *s == Some(k)))
-                        .is_some_and(|i| self.domain_var(&formals[i].ty));
-                position
-                    || matches!(&a.value.kind, ExprKind::Lambda { params, param_tys, .. }
-                        if params.len() > param_tys.iter().flatten().count())
-            })
-            .collect();
-        let mut typed: Vec<Option<TArg>> = (0..args.len()).map(|_| None).collect();
-        for pass in [false, true] {
-            if pass {
-                self.solve(false);
-            }
-            for (k, a) in args.iter().enumerate() {
-                if late[k] != pass {
-                    continue;
-                }
-                typed[k] = match slot.iter().position(|s| *s == Some(k)) {
-                    Some(i) => Some(self.arg(a, &formals[i].ty, formals[i].mutable)),
-                    None => {
-                        self.expr(&a.value, None);
-                        None
-                    }
-                };
-            }
-        }
-        // Bound in another order than written, or with a default before a written argument: the
-        // written ones that compute something run first, in order.
-        let written: Vec<usize> = slot.iter().flatten().copied().collect();
-        let last = slot.iter().rposition(Option::is_some);
-        let reordered = written.windows(2).any(|w| w[0] > w[1])
-            || last.is_some_and(|l| slot[..l].iter().any(Option::is_none));
-        let mut pre = Vec::new();
-        if reordered {
-            for t in typed.iter_mut() {
-                // A built struct's parts are read one by one, so a name in it (a variadic
-                // pack's) stays the name the struct reads where it is made, not a value moved
-                // into a temp.
-                let Some(TArg::Value(v)) = t else { continue };
-                let mut parts = vec![v];
-                while let Some(v) = parts.pop() {
-                    if pure(v) {
-                        continue;
-                    }
-                    let v = match v {
-                        TExpr {
-                            kind: TK::Struct(fs),
-                            ..
-                        } => {
-                            parts.extend(fs.iter_mut().rev());
-                            continue;
-                        }
-                        v => v,
-                    };
-                    let ty = v.ty.clone();
-                    let tmp = self.bind("$arg", ty.clone());
-                    let read = TExpr {
-                        kind: TK::Var(tmp),
-                        ty,
-                        span: v.span,
-                    };
-                    pre.push(TStmt::Let(tmp, std::mem::replace(v, read)));
-                }
-            }
-        }
-        let mut out = Vec::with_capacity(formals.len());
-        for (i, f) in formals.iter().enumerate() {
-            out.push(match slot[i].and_then(|k| typed[k].take()) {
-                Some(TArg::Value(v)) if f.variadic => TArg::Value(TExpr {
-                    ty: v.ty.clone(),
-                    span: v.span,
-                    kind: TK::Pack(Box::new(v)),
-                }),
-                Some(a) => a,
-                None => TArg::Value(match f.default {
-                    Some((e, m, ref item, ref named)) => {
-                        self.b.defaulted.push(f.ty.clone());
-                        self.default_arg((e, m, item.clone()), named, &f.ty)
-                    }
-                    None => TExpr {
-                        kind: TK::Error,
-                        ty: Ty::Error,
-                        span,
-                    },
-                }),
-            });
-        }
-        if formals.iter().any(|f| f.written.is_some()) {
-            self.check_jagged(formals, &mut out, &mut pre);
-        }
-        (pre, out)
-    }
-    /// `f(a, b)` for `fn f(n: 0..=30, k: 0..=n)`: each argument is bound to its parameter's
-    /// name, so `k`'s written range reads `n` as `a`, and `b` is checked into it here, at the
-    /// call, where an ordinary range parameter's argument is (R06.4.1).
-    fn check_jagged(&mut self, formals: &[Formal<'_>], out: &mut [TArg], pre: &mut Vec<TStmt>) {
-        self.b.scopes.push(HashMap::new());
-        for (f, a) in formals.iter().zip(out.iter_mut()) {
-            if let (TArg::Value(v), false) = (a, f.variadic) {
-                let ty = v.ty.clone();
-                let tmp = self.bind(f.name, ty.clone());
-                let read = TExpr {
-                    kind: TK::Var(tmp),
-                    ty,
-                    span: v.span,
-                };
-                pre.push(TStmt::Let(tmp, std::mem::replace(v, read)));
-            }
-        }
-        for (f, a) in formals.iter().zip(out.iter()) {
-            let (Some(w), TArg::Value(v)) = (f.written, a) else {
-                continue;
-            };
-            let ty = self.body_ty_open(w, &[], v.span, pre);
-            let checked = self.coerce(v.clone(), &ty);
-            let tmp = self.bind("$jagged", ty);
-            pre.push(TStmt::Let(tmp, checked));
-        }
-        self.b.scopes.pop();
-    }
-    fn arg(&mut self, a: &ast::Arg, pty: &Ty, pmut: bool) -> TArg {
-        let inner = match &a.value.kind {
-            ExprKind::Mut(e) => e,
-            _ => &a.value,
-        };
-        if pmut {
-            if !a.mutable && !matches!(a.value.kind, ExprKind::Mut(_)) {
-                self.err(
-                    a.value.span,
-                    Msg::verdict(
-                        cpl_diag::codes::MISSING_MUT_AT_CALL,
-                        "a `mut` parameter is marked `mut` at the call",
-                    ),
-                );
-            }
-            let p = self.place(inner);
-            if let Some(name) = self.let_root(&p) {
-                let msg = Msg::verdict(cpl_diag::codes::MUT_OF_IMMUTABLE, format!("`{name}` is bound by `let`, so it cannot be lent `mut`; declare it with `var`"));
-                self.err(a.value.span, self.with_var_fix(&p, &name, msg));
-            }
-            if !self.unify(&p.ty, pty) {
-                self.err(
-                    a.value.span,
-                    Msg::verdict(
-                        cpl_diag::codes::TYPE_MISMATCH,
-                        format!(
-                            "expected `{}`, found `{}`",
-                            self.show(pty),
-                            self.show(&p.ty)
-                        ),
-                    ),
-                );
-            }
-            TArg::Mut(p)
-        } else {
-            let v = self.expr(inner, Some(pty));
-            let v = self.lift_item(v, pty);
-            TArg::Value(self.coerce(v, pty))
-        }
-    }
-    /// A default is read where its fn or struct is declared: none of the caller's names are seen,
-    /// and the declaration's type parameters name this call's types (`id: F = F.zero`).
-    fn default_arg(
-        &mut self,
-        (e, m, item): (&ast::Expr, ModId, ItemId),
-        named: &[(String, Ty)],
-        ty: &Ty,
-    ) -> TExpr {
-        let module = std::mem::replace(&mut self.b.module, m);
-        let item = std::mem::replace(&mut self.b.item, item);
-        let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
-        let self_local = self.b.self_local.take();
-        // The caller's type parameters stay unnamed but still number a lambda's: `by: T -> K =
-        // x => x` read in a generic fn is an instance per the caller's type arguments.
-        let unnamed = vec![String::new(); self.b.generics.len()];
-        let generics = std::mem::replace(&mut self.b.generics, unnamed);
-        let mut doms = self.b.doms.clone();
-        doms.extend(named.iter().cloned());
-        let doms = std::mem::replace(&mut self.b.doms, doms);
-        let v = self.expr(e, Some(ty));
-        let v = self.coerce(v, ty);
-        self.b.module = module;
-        self.b.item = item;
-        self.b.scopes = scopes;
-        self.b.self_local = self_local;
-        self.b.generics = generics;
-        self.b.doms = doms;
-        v
-    }
-    /// The parameters of a fn as a call binds them.
-    pub(super) fn formals(&self, sub: &Subst, fd: &'a decls::FnDecl) -> Vec<Formal<'a>> {
-        let named = named_params(&fd.generics, sub);
-        fd.params
-            .iter()
-            .map(|p| Formal {
-                label: &p.label,
-                name: &p.name,
-                written: p.written.as_ref(),
-                ty: sub.ty(&p.ty),
-                mutable: p.mutable,
-                named_only: p.named_only,
-                variadic: p.variadic,
-                default: (p.default.as_ref())
-                    .map(|e| (e, fd.module, fd.item.clone(), named.clone())),
-            })
-            .collect()
-    }
     /// A reference to a fn with fresh type and set arguments after `given`.
     pub(super) fn fnref(
         &mut self,
@@ -566,7 +260,7 @@ impl<'a> Cx<'a> {
     ) -> FnRef {
         self.reach(decl);
         let ctx = self.ctx_copy(decl);
-        let f = self.d.f(decl);
+        let f = self.items.f(decl);
         // An impl parameter only a bound names that the receiver's type cannot fix (`K` of
         // `impl<S: Indexed<K, T>, K, T>` on a `Slice<S>` of a type parameter) is left to the bound.
         let mut targs: Vec<Ty> = (given_tys.into_iter())
@@ -616,7 +310,7 @@ impl<'a> Cx<'a> {
         };
         let f = self.fnref(decl, Vec::new(), Vec::new());
         let ty = self.ret_ty(&f);
-        let fd = self.d.f(f.decl);
+        let fd = self.items.f(f.decl);
         let sub = Subst {
             tys: &f.targs,
             sets: &f.sets,
@@ -638,38 +332,6 @@ impl<'a> Cx<'a> {
         }
     }
     /// One `if` branch: its condition, its block checked against `want`, and whether it leaves.
-    fn if_arm(
-        &mut self,
-        (c, b): &(ast::Cond, ast::Block),
-        want: Option<&Ty>,
-    ) -> (TExpr, TExpr, bool) {
-        let narrows =
-            matches!(c, ast::Cond::Expr(e) if matches!(e.kind, ExprKind::HasBound { .. }));
-        let c = self.cond(c);
-        // The branch a bound test guards sees the bound (R08.2.9), so the bounds it obliges are
-        // met inside it, and those from before it outside it.
-        if narrows {
-            self.solve(false);
-        }
-        let n = self.b.assumed.len();
-        if let TK::HasBound(t, r) = &c.kind {
-            if let Ty::Param(i) = self.shallow(t) {
-                self.b.assumed.push((i, r.clone()));
-            }
-        }
-        // A bound test that failed to check is the error: the branch it narrows is downstream of it.
-        let b2 = if narrows && self.is_error(&c.ty) {
-            Self::error_node(c.span)
-        } else {
-            self.block(b, want)
-        };
-        if narrows {
-            self.solve(false);
-        }
-        self.b.assumed.truncate(n);
-        self.b.scopes.pop();
-        (c, b2, b.leaves())
-    }
     /// `a op b` for an ordering `op`: primitives and plain variants compare directly, any other
     /// type through its `Ord` impl.
     pub(super) fn ordered(&mut self, op: CmpOp, a: TExpr, b: TExpr, span: Span) -> TExpr {
@@ -711,22 +373,20 @@ impl<'a> Cx<'a> {
             CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge => "<",
             CmpOp::In | CmpOp::NotIn => return mk(TK::Error, Ty::Error),
         };
-        let ops: Vec<TraitId> = self.d.operator_traits(token).collect();
-        let named = (ops.iter().copied()).find(|&tr| self.d.seen(self.d.t(tr).module));
-        let Some((named, method)) = named.and_then(|tr| Some((tr, self.d.operator_method(tr)?.0)))
+        let ops = (self.syms.get(token)).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
+        let named = (ops.iter().copied()).find(|&tr| self.doms.seen(self.items.t(tr).module));
+        let Some((named, method)) =
+            named.and_then(|tr| Some((tr, self.syms.text(self.rows.operator_method(tr)?.0))))
         else {
-            let msg = format!(
-                "`{}` needs an `@operator(\"{token}\")` trait (R08.1.5)",
-                op.text()
-            );
+            let msg = format!("`{}` needs an `@operator(\"{token}\")` trait (R08.1.5)", op);
             self.err(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, msg));
             return mk(TK::Error, Ty::Error);
         };
-        let trait_name = self.d.t(named).name.clone();
+        let trait_name = self.items.t(named).name.clone();
         let swap = matches!(op, CmpOp::Gt | CmpOp::Le);
         let mut pre = Vec::new();
         let a = if swap && !matches!(a.kind, TK::Var(_)) {
-            let tmp = self.bind("$lhs", a.ty.clone());
+            let tmp = self.temp("$lhs", a.ty.clone());
             let read = mk(TK::Var(tmp), a.ty.clone());
             pre.push(TStmt::Let(tmp, a));
             read
@@ -745,7 +405,7 @@ impl<'a> Cx<'a> {
                     })
                 });
             tr.map(|tr| {
-                if let Some(m) = self.d.member(&self.d.t(tr.tr).methods, method) {
+                if let Some(m) = self.method_in(&self.items.t(tr.tr).methods, method) {
                     self.reach(m);
                 }
                 let arg = self.coerce(arg, &rt);
@@ -756,18 +416,21 @@ impl<'a> Cx<'a> {
                         method: method.to_string(),
                         self_ty: Box::new(recv.ty.clone()),
                         targs: Box::default(),
+                        sets: Box::default(),
                         recv: Some(Box::new(TArg::Value(recv))),
                         args: vec![TArg::Value(arg)],
                     },
                     Ty::Bool,
                 )
             })
-        } else if let Some(decls::Member::Method(m, ts, ss)) =
-            self.d.impl_member(&rt, method, Some(named))
+        } else if let Some(decls::Member::Method(m, ts, ss)) = self
+            .syms
+            .get(method)
+            .and_then(|sym| self.impls().impl_member(&rt, sym, Some(named)))
         {
             let f = self.fnref(m, ts, ss);
             let ty = self.ret_ty(&f);
-            let fd = self.d.f(f.decl);
+            let fd = self.items.f(f.decl);
             let sub = Subst {
                 tys: &f.targs,
                 sets: &f.sets,
@@ -775,13 +438,18 @@ impl<'a> Cx<'a> {
             let param = fd.params.first().map_or(Ty::Error, |p| sub.ty(&p.ty));
             // The impl's own bounds hold too: `?T`'s `==` needs `T: Eq` (R08.1.5).
             if let Some(decls::Owner::Impl(k)) = fd.owner {
-                let im = self.d.imp(k);
+                let im = self.items.imp(k);
                 if !im.bounds.is_empty() {
                     let tr = decls::TraitRef {
                         tr: im.trait_.tr,
                         args: im.trait_.args.iter().map(|a| sub.ty(a)).collect(),
                     };
-                    (self.b.obligations).push((recv.ty.clone(), tr, span, Origin::Bound));
+                    (self.b.obligations).push((
+                        recv.ty.clone(),
+                        tr,
+                        self.b.item.at(span),
+                        Origin::Bound,
+                    ));
                 }
             }
             let arg = self.coerce(arg, &param);
@@ -799,7 +467,7 @@ impl<'a> Cx<'a> {
         };
         let Some(call) = call else {
             let shown = self.show(&rt);
-            if matches!(rt, Ty::Struct(id, ..) if !self.d.s(id).variants.is_empty()) {
+            if matches!(rt, Ty::Struct(id, ..) if !self.items.s(id).variants.is_empty()) {
                 // Its variants may give it a structural impl (R08.1.6).
                 self.err(
                     span,
@@ -815,7 +483,7 @@ impl<'a> Cx<'a> {
                         cpl_diag::codes::MISSING_IMPL,
                         format!(
                             "`{shown}` has no `impl {trait_name}`, which `{}` needs (R08.1.5)",
-                            op.text()
+                            op
                         ),
                     ),
                 );
@@ -828,6 +496,28 @@ impl<'a> Cx<'a> {
             call
         };
         block(pre, call)
+    }
+    /// Whether bare name `n` is the `@role(todo)` fn, found in [`Cx::name`]'s order: a nearer
+    /// binding or a const of that name hides it (R01.6.7).
+    pub(super) fn traps(&self, n: &next::NameRef) -> bool {
+        let Some(t) = n.ident() else { return false };
+        let n = t.text();
+        !self.hidden(n)
+            && (self.fn_named(self.b.module, n))
+                .is_some_and(|d| self.rows.role_fn(Role::Todo) == Some(d))
+    }
+    /// Whether bare name `n` is the empty optional: the word `None`, unless a binding or a const
+    /// of that name is nearer, in [`Cx::name`]'s order.
+    pub(super) fn names_none(&self, n: &next::NameRef) -> bool {
+        n.is_none() && n.ident().is_some_and(|t| !self.hidden(t.text()))
+    }
+    /// Whether a name `n` resolves before the module's fns: a local or parameter, the fn
+    /// itself, a field of `self`, or a const.
+    fn hidden(&self, n: &str) -> bool {
+        self.lookup(n).is_some()
+            || self.itself(n, Span::new(0, 0)).is_some()
+            || self.self_field(n).is_some()
+            || matches!(self.named(self.b.module, n), Some(decls::Named::Const(_)))
     }
     pub(super) fn name(&mut self, n: &str, span: Span) -> TExpr {
         if let Some(e) = self.itself(n, span) {
@@ -842,7 +532,11 @@ impl<'a> Cx<'a> {
         }
         // A field of `self`, written bare inside a method.
         if let Some(s) = self.self_expr(span) {
-            if let Some(decls::Member::Field(i, ty)) = self.d.lookup_member(&s.ty, n) {
+            if let Some(decls::Member::Field(i, ty)) = self
+                .syms
+                .get(n)
+                .and_then(|sym| self.impls().lookup_member(&s.ty, sym))
+            {
                 return TExpr {
                     kind: TK::Field(Box::new(s), i),
                     ty,
@@ -850,12 +544,32 @@ impl<'a> Cx<'a> {
                 };
             }
         }
-        if let Some(decls::Named::Const(c)) = self.d.named(self.b.module, n) {
+        if let Some(decls::Named::Const(c)) = self.named(self.b.module, n) {
             return self.const_read(c, span);
         }
-        if let Some(d) = self.d.fn_named(self.b.module, n) {
+        if let Some(d) = self.fn_named(self.b.module, n) {
+            if self.rows.role_fn(Role::Todo) == Some(d) {
+                let ty = self.never(None);
+                return todo_trap(span, ty);
+            }
             let f = self.fnref(d, Vec::new(), Vec::new());
             return self.fn_item_value(f, span);
+        }
+        // `P` of `Mod<P>`, a value parameter, read as a value (R08.2.4).
+        if let Some(p) = (self.b.syms.of(self.syms, n))
+            .and_then(|s| self.b.generics.iter().position(|g| *g == s))
+            .filter(|p| {
+                self.b
+                    .decl
+                    .map_or(&[][..], |f| self.facts.value_params(f))
+                    .contains(p)
+            })
+        {
+            return TExpr {
+                kind: TK::TypeValue(Ty::Param(p)),
+                ty: Ty::Int,
+                span,
+            };
         }
         if let Some(d) = self.domain_named(n) {
             return self.domain_value(d, span);
@@ -863,21 +577,9 @@ impl<'a> Cx<'a> {
         if let Some((e, i)) = self.scoped_variant(n) {
             return self.variant(e, i, Vec::new(), &[], span);
         }
-        // `todo` traps where it is reached and gives no value (R01.6.7).
-        if n == "todo" {
-            let never = TExpr {
-                kind: TK::Bool(false),
-                ty: Ty::Bool,
-                span,
-            };
-            let trap = TStmt::Assert(never, "`todo` reached".into(), span, CheckKind::Todo);
-            return TExpr {
-                kind: TK::Block(vec![trap], None),
-                ty: Ty::Unit,
-                span,
-            };
-        }
-        if let Some(&(_, _, id)) = (self.b.group.iter()).find(|g| g.1 == n && g.0 > span.start) {
+        if let Some(&(_, _, id)) =
+            (self.b.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)
+        {
             let set = self.names_set();
             self.b.ahead.push((id, n.to_string(), span, set));
             return TExpr {
@@ -886,14 +588,24 @@ impl<'a> Cx<'a> {
                 span,
             };
         }
-        if self.d.is_ambiguous(self.b.module, n) {
+        if self.is_ambiguous(self.b.module, n) {
             self.two_imports(n, span);
+        } else if self.old_optional_spelling(n, span) {
         } else if !self.b.refused_names.contains(n) {
             let mut msg = Msg::verdict(
                 cpl_diag::codes::UNRESOLVED_NAME,
                 format!("unknown name `{n}`"),
             );
-            if let Some(fix) = self.import_fix(n, span) {
+            let own = (self.b.is_only.iter().rev()).find(|o| o.0 == n);
+            if let Some(&(_, v, p)) = own {
+                let (x, p, test) = (self.text(v), self.text(p), v.to(p));
+                msg.help =
+                    Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
+                msg.fixes.push(cpl_next_ir::msg::Fix {
+                    title: format!("write `let {p} = {x}`"),
+                    edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
+                });
+            } else if let Some(fix) = self.import_fix(n, span) {
                 msg.fixes.push(fix);
             } else if let Some(near) = self.closest_name(n) {
                 msg.help = Some(format!("did you mean `{near}`?"));
@@ -912,25 +624,26 @@ impl<'a> Cx<'a> {
     }
     /// The name in scope that `n`, unknown, is most likely a slip for.
     fn closest_name(&self, n: &str) -> Option<String> {
-        let scoped = self.b.scopes.iter().flat_map(|s| s.keys());
-        let module = self.d.names(self.b.module);
-        let names = (module.iter().map(|(name, _)| *name))
-            .chain(self.global_names.keys().map(String::as_str))
-            .chain(scoped.map(String::as_str))
-            .filter(|name| !name.starts_with('$'));
+        let in_scope = |&(_, &id): &(&String, &usize)| match self.b.decl {
+            Some(_) => !self.b.locals[id].synthetic,
+            None => !self.globals[id].synthetic,
+        };
+        let scoped = self.b.scopes.iter().flat_map(|s| s.iter()).filter(in_scope);
+        let globals = (self.global_names.iter()).filter(|&(_, &g)| !self.globals[g].synthetic);
+        let module = self.names.names(self.b.module);
+        let names = (module.iter().map(|(name, _)| self.syms.text(*name)))
+            .chain(globals.map(|(name, _)| name.as_str()))
+            .chain(scoped.map(|(name, _)| name.as_str()));
         cpl_diag::closest(n, names)
     }
 
     /// The `use` line that brings in `n`, unknown at `span`, from the first std module that
     /// exports it as `pub`.
     fn import_fix(&self, n: &str, span: Span) -> Option<cpl_next_ir::msg::Fix> {
-        let module = (self.d.module_names.iter().enumerate())
-            .find(|(i, m)| {
-                m.starts_with("std.") && self.d.export(ModId(*i), n).is_some_and(|e| e.1)
-            })
-            .map(|(_, m)| m.as_str())?;
-        let text = self.src.text_of(&self.b.item.at(span));
-        let (point, edit) = cpl_diag::import_edit(&text.text, module.strip_prefix("std.")?, n);
+        let at = *self.names.exporters(self.syms.get(n)?).first()?;
+        let module = self.names.module_name(at);
+        let text = self.bodies.source(&self.b.item.at(span));
+        let (point, edit) = cpl_diag::use_edit(&text.text, module, n);
         Some(cpl_next_ir::msg::Fix {
             title: format!("add `use {module}.{{{n}}}`"),
             edits: vec![(text.at_offset(point.start)?, edit)],
@@ -939,803 +652,708 @@ impl<'a> Cx<'a> {
 
     /// The value of `e`. One read from a slot of a range type is an `Int` (R03.1.4), unless it
     /// goes straight into a slot of the same range.
-    pub(super) fn expr(&mut self, e: &ast::Expr, want: Option<&Ty>) -> TExpr {
-        if self.b.rhs_extent.take_if(|at| *at == e.span).is_some() {
+    /// Where node `n` is written, counted from its item's start, as every span in a body is.
+    pub(super) fn at(&self, n: &impl AstNode) -> Span {
+        n.syntax().span()
+    }
+
+    pub(super) fn expr(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
+        let at = self.at(e);
+        if self.b.rhs_extent.take_if(|x| *x == at).is_some() {
             return self.extent(e, want);
         }
         let v = self.expr_as_typed(e, want);
         match self.shallow(&v.ty) {
-            have @ (Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..))
-                if want.map(|w| self.shallow(w)).as_ref() != Some(&have) =>
+            have if have.is_int_range()
+                && want.map(|w| self.shallow(w)).as_ref() != Some(&have) =>
             {
                 TExpr { ty: Ty::Int, ..v }
             }
             _ => v,
         }
     }
-    /// `e` with the type its slot has: a range stays a range.
-    pub(super) fn expr_as_typed(&mut self, e: &ast::Expr, want: Option<&Ty>) -> TExpr {
-        let span = e.span;
-        let mk = |kind, ty| TExpr { kind, ty, span };
-        match &e.kind {
-            ExprKind::Int(i) => mk(TK::Int(*i as i64), Ty::Int),
-            // A literal with an exponent whose value is a whole number is an `Int` (R01.4.2).
-            ExprKind::Float(text) => match e.int_literal() {
-                Some(i) => mk(TK::Int(i), Ty::Int),
-                None => match text.parse::<f64>() {
-                    Ok(x) => mk(TK::Float(x.to_bits()), Ty::F64),
-                    Err(_) => {
-                        self.err(
-                            span,
-                            Unbuilt::FloatLiteral {
-                                text: text.to_string(),
-                            },
-                        );
-                        mk(TK::Error, Ty::Error)
-                    }
+    pub(super) fn expr_as_typed(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
+        let span = self.at(e);
+        match e {
+            next::Expr::Literal(l) => self.literal(l, want, span),
+            next::Expr::Name(n) if self.names_none(n) => self.none_value(want, span),
+            next::Expr::Name(n) => match n.ident() {
+                Some(t) if t.kind() == TokenKind::SelfKw => self
+                    .self_expr(span)
+                    .unwrap_or_else(|| Self::error_node(span)),
+                Some(t) => self.name_value(t.text(), want, span),
+                None => Self::error_node(span),
+            },
+            next::Expr::Paren(p) => match p.inner() {
+                Some(x) => self.expr(&x, want),
+                None => Self::error_node(span),
+            },
+            next::Expr::Tuple(t) => self.tuple(t, want, span),
+            next::Expr::List(l) => self.list(l, want, span),
+            next::Expr::Map(m) => self.map_literal(m, want, span),
+            next::Expr::Comp(c) => self.comp_of(c.body(), c.clauses().collect(), want, span),
+            next::Expr::Generator(g) => self.comp_of(g.body(), g.clauses().collect(), want, span),
+            next::Expr::Table(t) => self.table(t, span, want),
+            next::Expr::Record(r) => match r.rest() {
+                Some(rest) if r.is_update() => match rest.expr() {
+                    Some(base) => self.record_update(&base, &r.fields().collect::<Vec<_>>(), span),
+                    None => Self::error_node(span),
                 },
+                Some(rest) => {
+                    let prefix: Vec<next::RecordField> = r.fields().collect();
+                    self.without(&prefix, &rest, want, span)
+                }
+                None => self.record_value(r, want, span),
             },
-            ExprKind::Bool(b) => mk(TK::Bool(*b), Ty::Bool),
-            ExprKind::Keep { target, max, value } => self.keep_expr(target, *max, value, span),
-            ExprKind::Str(ps) if ps.iter().all(|p| matches!(p, StrPiece::Text(_))) => {
-                let text: String = ps
-                    .iter()
-                    .map(|p| match p {
-                        StrPiece::Text(t) => t.as_str(),
-                        _ => "",
-                    })
-                    .collect();
-                if !text.is_ascii() {
-                    self.err(span, Unbuilt::NonAsciiString);
+            next::Expr::Generic(g) => self.generic_value(g, span),
+            next::Expr::OpValue(o) => self.op_value(o, want, span),
+            next::Expr::Block(b) => self.block_expr(b, want),
+            next::Expr::FieldFn(f) => self.field_fn(f, want, span),
+            next::Expr::With(w) => match w.base() {
+                Some(base) => {
+                    let updates: Vec<next::RecordField> = w.fields().collect();
+                    self.record_update(&base, &updates, span)
                 }
-                let n = mk(TK::Int(text.len() as i64), Ty::Int);
-                let raw = mk(TK::Text(text), Ty::Raw(Box::new(Ty::Char)));
-                self.marked_call(self.d.sugar.str_literal, "str_literal", vec![raw, n], span)
-            }
-            // `"a{x}b"` appends each piece in turn through the `@role(interpolation)` fn (R10.3.2).
-            ExprKind::Str(ps) if let Some(put) = self.d.roles().interpolate => {
-                let lit = |ps| ast::Expr {
-                    kind: ExprKind::Str(ps),
-                    span,
-                };
-                let empty = self.expr(&lit(Vec::new()), None);
-                let ty = empty.ty.clone();
-                let buf = self.bind("$str", ty.clone());
-                match buf {
-                    VarRef::Local(l) => self.b.locals[l].mutable = true,
-                    VarRef::Global(g) => self.globals[g].mutable = true,
-                }
-                let read = mk(TK::Var(buf), ty.clone());
-                let mut stmts = vec![TStmt::Let(buf, empty)];
-                for p in ps {
-                    let (v, width, zero, digits) = match p {
-                        StrPiece::Text(t) => {
-                            let v = self.expr(&lit(vec![StrPiece::Text(t.clone())]), None);
-                            (v, 0, false, None)
-                        }
-                        StrPiece::Expr(x) => (self.expr(x, None), 0, false, None),
-                        StrPiece::Spec(x, spec) => {
-                            let digits = match spec.kind {
-                                FmtKind::Dec => None,
-                                FmtKind::Fixed(d) => Some(d),
-                                FmtKind::Hex | FmtKind::Bin => {
-                                    self.err(span, Unbuilt::HexFormat);
-                                    continue;
-                                }
-                            };
-                            (self.expr(x, None), spec.width, spec.zero, digits)
-                        }
-                    };
-                    let f = self.fnref(put, Vec::new(), Vec::new());
-                    let formals = self.formals(
-                        &Subst {
-                            tys: &f.targs,
-                            sets: &f.sets,
-                        },
-                        self.d.f(put),
-                    );
-                    self.unify(&formals[0].ty, &ty);
-                    self.unify(&formals[1].ty, &v.ty);
-                    self.oblige(&f, span);
-                    // The layout a spec gives: its width, its zero fill and its decimals.
-                    let digits = match digits {
-                        Some(d) => ExprKind::Int(i128::from(d)),
-                        None => ExprKind::None,
-                    };
-                    let lay = [
-                        ExprKind::Int(i128::from(width)),
-                        ExprKind::Bool(zero),
-                        digits,
-                    ];
-                    let mut args = vec![TArg::Mut(read.clone()), TArg::Value(v)];
-                    for (k, kind) in lay.into_iter().enumerate() {
-                        let Some(want) = formals.get(2 + k).map(|p| p.ty.clone()) else {
-                            break;
-                        };
-                        let x = self.expr(&ast::Expr { kind, span }, Some(&want));
-                        args.push(TArg::Value(self.coerce(x, &want)));
-                    }
-                    let call = TK::Call {
-                        f,
-                        recv: None,
-                        args,
-                    };
-                    stmts.push(TStmt::Expr(mk(call, Ty::Unit)));
-                }
-                mk(TK::Block(stmts, Some(Box::new(read))), ty)
-            }
-            ExprKind::Char(c) if c.is_ascii() => {
-                let code = mk(TK::Int(i64::from(*c as u8)), Ty::Int);
-                mk(TK::CharOf(Box::new(code)), Ty::Char)
-            }
-            ExprKind::Paren(inner) => self.expr(inner, want),
-            ExprKind::None => {
-                let ty = match want.filter(|w| self.optional_of(w).is_some()) {
-                    Some(w) => w.clone(),
-                    // Wanted as the error, as beside an operand that is one: it is the error too.
-                    None if want.is_some_and(|w| self.shallow(w) == Ty::Error) => {
-                        return mk(TK::Error, Ty::Error);
-                    }
-                    None => {
-                        self.err(
-                            span,
-                            Msg::verdict(
-                                cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION,
-                                "nothing here says what `None` is an optional of; write the type",
-                            ),
-                        );
-                        return mk(TK::Error, Ty::Error);
-                    }
-                };
-                let no = mk(TK::Bool(false), Ty::Bool);
-                let inner = self.optional_of(&ty).unwrap_or(Ty::Error);
-                mk(TK::Struct(vec![no, mk(TK::Unset, inner)]), ty)
-            }
-            ExprKind::Unwrap(x) => {
-                let v = self.expr(x, None);
-                let Some(inner) = self.optional_of(&v.ty) else {
-                    if !self.mentions_error(&v.ty) {
-                        let t = self.show(&v.ty);
-                        self.err(span, Unbuilt::Unwrap { ty: t });
-                    }
-                    return mk(TK::Error, Ty::Error);
-                };
-                self.b.scopes.push(HashMap::new());
-                let (bind, flag, val) = self.opened(v, inner.clone());
-                self.b.scopes.pop();
-                let check = TStmt::Assert(
-                    flag,
-                    "the value is None".to_string(),
-                    span,
-                    CheckKind::Unwrap,
-                );
-                let mut stmts = bind;
-                stmts.push(check);
-                mk(TK::Block(stmts, Some(Box::new(val))), inner)
-            }
-            ExprKind::Binary {
-                op: BinOp::Coalesce,
-                lhs,
-                rhs,
-                ..
-            } => {
-                let l = match lhs.bare_try() {
-                    Some(_) => self.extent(lhs, None),
-                    None => self.expr(lhs, None),
-                };
-                let Some(inner) = self.optional_of(&l.ty) else {
-                    if !self.mentions_error(&l.ty) {
-                        let t = self.show(&l.ty);
-                        self.err(span, Unbuilt::Coalesce { ty: t });
-                    }
-                    return mk(TK::Error, Ty::Error);
-                };
-                // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).
-                let r = self.expr(rhs, Some(&inner));
-                let opt = l.ty.clone();
-                let (r, out) = match self.optional_of(&r.ty) {
-                    Some(_) => (self.coerce(r, &opt), opt.clone()),
-                    None => (self.coerce(r, &inner), inner.clone()),
-                };
-                self.b.scopes.push(HashMap::new());
-                let (bind, flag, val) = self.opened(l, inner);
-                self.b.scopes.pop();
-                let val = if out == opt { self.some(val, opt) } else { val };
-                let pick = mk(
-                    TK::If(Box::new(flag), Box::new(val), Box::new(r)),
-                    out.clone(),
-                );
-                mk(TK::Block(bind, Some(Box::new(pick))), out)
-            }
-            ExprKind::Name(n) => match self.expected_variant(n, want) {
-                Some((e, i)) => self.variant(e, i, Vec::new(), &[], span),
-                None => match self.filled(n, want, span) {
-                    Some(e) => e,
-                    None => match self.defaulted_fn_value(n, e, want) {
-                        Some(v) => v,
-                        None => self.name(n, span),
-                    },
-                },
+                None => Self::error_node(span),
             },
-            ExprKind::SelfValue => self.self_expr(span).unwrap_or(mk(TK::Error, Ty::Error)),
-            ExprKind::Tuple(xs) if xs.is_empty() => mk(TK::Unit, Ty::Unit),
-            // `~x` flips every bit: `x ^ ones`.
-            ExprKind::Unary {
-                op: UnOp::BitNot,
-                expr,
-            } => {
-                let v = self.expr(expr, None);
-                let t = match self.shallow(&v.ty) {
-                    Ty::U64 => Ty::U64,
-                    _ => Ty::Int,
-                };
-                let v = self.coerce(v, &t);
-                let ones = mk(TK::Int(-1), Ty::Int);
-                let ones = match t {
-                    Ty::U64 => mk(TK::ToU64(Box::new(ones)), Ty::U64),
-                    _ => ones,
-                };
-                mk(TK::Bin(BinOp::BitXor, Box::new(v), Box::new(ones)), t)
-            }
-            ExprKind::Unary { op, expr } => {
-                let (want_t, kind): (Ty, fn(Box<TExpr>) -> TK) = match op {
-                    UnOp::Not => (Ty::Bool, TK::Not),
-                    UnOp::Neg => (Ty::Int, TK::Neg),
-                    _ => {
-                        self.err(span, Unbuilt::Operator);
-                        (Ty::Int, TK::Neg)
-                    }
-                };
-                let v = self.expr(expr, Some(&want_t));
-                if let Some(found) = (*op == UnOp::Neg)
-                    .then(|| self.operator_trait("-", false, &v.ty))
-                    .flatten()
-                {
-                    return self.operator_call(found, v, None, span);
-                }
-                let want_t = match self.shallow(&v.ty) {
-                    Ty::F64 if *op == UnOp::Neg => Ty::F64,
-                    Ty::I128 if *op == UnOp::Neg => Ty::I128,
-                    t if *op == UnOp::Neg && self.declares_operators(&t) => {
-                        let t = self.show(&t);
-                        self.err(span, Unbuilt::OperatorTrait { ty: t });
-                        return mk(TK::Error, Ty::Error);
-                    }
-                    _ => want_t,
-                };
-                let v = self.coerce(v, &want_t);
-                mk(kind(Box::new(v)), want_t)
-            }
-            ExprKind::Binary { op, lhs, rhs, .. } => {
-                let l = self.expr(lhs, None);
-                let r = self.expr(rhs, None);
-                self.binary(*op, l, r, span)
-            }
-            ExprKind::Compare { first, rest } => {
-                let up = |o: &CmpOp| matches!(o, CmpOp::Lt | CmpOp::Le);
-                let down = |o: &CmpOp| matches!(o, CmpOp::Gt | CmpOp::Ge);
-                if rest.iter().any(|(o, _)| up(o)) && rest.iter().any(|(o, _)| down(o)) {
-                    self.err(
-                        span,
-                        Msg::verdict(cpl_diag::codes::MIXED_COMPARISON_CHAIN, "a chain that goes both up and down; write the two comparisons with `and`"),
-                    );
-                }
-                // `None == x`: the `None` takes its type from the other side.
-                if let [(op @ (CmpOp::Eq | CmpOp::Ne), rhs)] = rest.as_slice() {
-                    if matches!(super::index::unparen(first).kind, ExprKind::None) {
-                        let r = self.expr(rhs, None);
-                        let l = self.expr(first, Some(&r.ty));
-                        if self.is_error(&l.ty) || self.is_error(&r.ty) {
-                            return Self::error_node(span);
-                        }
-                        if let Some(test) = self.presence(*op, &l, &r, span) {
-                            return test;
-                        }
-                        return self.ordered(*op, l, r, span);
-                    }
-                }
-                // `a <= b < c` is `a <= b and b < c` with `b` read once, and `c` not read
-                // when the first link is false (R01.5.3).
-                self.b.scopes.push(HashMap::new());
-                let mut prev = self.expr(first, None);
-                let mut links: Vec<(Vec<TStmt>, TExpr)> = Vec::new();
-                for (k, (op, rhs)) in rest.iter().enumerate() {
-                    // `in` stands alone (R01.5.3); its operands are not one type.
-                    if matches!(op, CmpOp::In | CmpOp::NotIn) {
-                        // `x in V` on a domain named as a type: is integer `x` a position (R04.2.6).
-                        let r = match self.type_path(rhs) {
-                            Some(d @ Ty::Dom(_)) => Err(d),
-                            _ => Ok(self.expr(rhs, None)),
-                        };
-                        self.b.scopes.pop();
-                        if rest.len() > 1 {
-                            let text = cpl_diag::msgs::check::MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_CANNOT_CONTAIN_IN.say(&[]);
-                            self.err(
-                                span,
-                                Msg::verdict(cpl_diag::codes::MIXED_COMPARISON_CHAIN, text),
-                            );
-                            return Self::error_node(span);
-                        }
-                        let found = match r {
-                            Ok(r) => self.membership(prev, r, span),
-                            Err(d) => {
-                                let x = self.coerce(prev, &Ty::Int);
-                                mk(TK::DomHas(d, Box::new(x)), Ty::Bool)
-                            }
-                        };
-                        return match op {
-                            CmpOp::NotIn => mk(TK::Not(Box::new(found)), Ty::Bool),
-                            _ => found,
-                        };
-                    }
-                    let r = self.expr(rhs, Some(&prev.ty));
-                    // Either operand fixes the type: `u != from` with `from: ?V` lifts `u` (R04.4.23).
-                    let lift =
-                        self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some();
-                    let r = if lift {
-                        prev = self.coerce(prev, &r.ty.clone());
-                        r
-                    } else {
-                        self.coerce(r, &prev.ty.clone())
-                    };
-                    // A comparison with an operand that is the error is the error, as `binary` is.
-                    if self.is_error(&prev.ty) || self.is_error(&r.ty) {
-                        self.b.scopes.pop();
-                        return Self::error_node(span);
-                    }
-                    if rest.len() == 1 {
-                        if let Some(test) = self.presence(*op, &prev, &r, span) {
-                            self.b.scopes.pop();
-                            return test;
-                        }
-                    }
-                    // An operand two links share is held, so it is read once.
-                    let mut hold = Vec::new();
-                    let r = if k + 1 < rest.len() {
-                        let tmp = self.bind("$link", r.ty.clone());
-                        let read = mk(TK::Var(tmp), r.ty.clone());
-                        hold.push(TStmt::Let(tmp, r));
-                        read
-                    } else {
-                        r
-                    };
-                    let c = self.ordered(*op, prev, r.clone(), span);
-                    links.push((hold, c));
-                    prev = r;
-                }
-                self.b.scopes.pop();
-                let mut acc: Option<TExpr> = None;
-                for (hold, c) in links.into_iter().rev() {
-                    let c = match acc {
-                        None => c,
-                        Some(rest) => mk(
-                            TK::If(
-                                Box::new(c),
-                                Box::new(rest),
-                                Box::new(mk(TK::Bool(false), Ty::Bool)),
-                            ),
-                            Ty::Bool,
-                        ),
-                    };
-                    acc = Some(if hold.is_empty() {
-                        c
-                    } else {
-                        mk(TK::Block(hold, Some(Box::new(c))), Ty::Bool)
-                    });
-                }
-                acc.unwrap_or(prev)
-            }
-            ExprKind::Tuple(xs) if self.d.tuple(xs.len()).is_some() => {
-                // `(R, C)` named as a value is the product domain's whole range (R04.2.11).
-                if let Some(p) = self.type_path(e) {
-                    return self.domain_value(p, span);
-                }
-                let Some(d) = self.d.tuple(xs.len()) else {
-                    return Self::error_node(span);
-                };
-                let args: Vec<ast::Arg> = (xs.iter())
-                    .map(|x| ast::Arg {
-                        name: None,
-                        mutable: false,
-                        value: x.clone(),
-                    })
-                    .collect();
-                let targs = (0..xs.len()).map(|_| self.new_ty()).collect();
-                let sets = (0..self.d.s(d).n_sets).map(|_| self.new_set()).collect();
-                self.construct(d, targs, sets, &args, span, want)
-            }
-            // `(lo: 2, hi: 7)` is its record struct's constructor, by field name (R02.5.2).
-            ExprKind::Record(fs) => {
-                let names: Vec<&str> = fs.iter().map(|(n, _)| n.text.as_str()).collect();
-                let callee = ast::Expr {
-                    kind: ExprKind::Name(crate::records::name(&names)),
-                    span,
-                };
-                let args = (fs.iter())
-                    .map(|(n, x)| ast::Arg {
-                        name: Some(n.clone()),
-                        mutable: false,
-                        value: x.clone(),
-                    })
-                    .collect();
-                let call = ExprKind::Call {
-                    callee: Box::new(callee),
-                    args,
-                };
-                self.expr(&ast::Expr { kind: call, span }, want)
-            }
-            ExprKind::Field { base, name } => match self.owned_domain(base, name) {
-                Some(d) => self.domain_value(d, span),
-                None => self.member(base, name, None, span, want, &[]),
+            next::Expr::Prefix(p) => self.prefix(p, want, span),
+            next::Expr::Bin(_) if super::stmt::binds_names(e) => self.matched_value(e, span),
+            next::Expr::Bin(b) => self.bin_expr(b, want, span),
+            next::Expr::Compare(c) => self.compare(c, want, span),
+            next::Expr::Range(r) => self.range(r, want, span),
+            next::Expr::Call(c) => self.call_value_of(c, want, span),
+            next::Expr::Index(i) => self.index_value(i, span),
+            next::Expr::Field(f) => self.field_value(f, want, span),
+            next::Expr::Try(t) => match t.inner() {
+                Some(x) => self.question(&x, span),
+                None => Self::error_node(span),
             },
-            ExprKind::Index { indices, .. } if indices.len() > 1 => {
-                let mut pre = Vec::new();
-                let one = match self.key_ctor(e, &mut pre) {
-                    Ok(Some(one)) => one,
-                    Ok(None) => match super::index::packed(e) {
-                        Some(one) => one,
-                        None => return Self::error_node(span),
-                    },
-                    Err(()) => return Self::error_node(span),
-                };
-                let v = self.expr(&one, want);
-                block(pre, v)
-            }
-            // A slice is contiguous, so its range takes no step (R01.8.5).
-            ExprKind::Index { base, indices }
-                if indices
-                    .iter()
-                    .any(|e| match &super::index::unparen(e).kind {
-                        ExprKind::Range { step, .. } => step.is_some(),
-                        ExprKind::By { walk, .. } => matches!(walk.kind, ExprKind::Range { .. }),
-                        _ => false,
-                    }) =>
-            {
-                let b = self.expr(base, None);
-                let text =
-                    cpl_diag::msgs::check::BAD_OPERANDS_STEPPED_SLICE.say(&[&self.show(&b.ty)]);
-                let help = "walk it instead: `a[i] for i in l..r by k`".to_string();
-                self.err_help(
-                    span,
-                    Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text),
-                    Some(help),
-                );
-                Self::error_node(span)
-            }
-            ExprKind::Index { base, indices } if indices.len() == 1 => {
-                let again = self.b.indexed_again.take();
-                let point = |e: &ast::Expr| {
-                    !matches!(super::index::unparen(e).kind, ExprKind::Range { .. })
-                };
-                if point(&indices[0])
-                    && matches!(&super::index::unparen(base).kind,
-                        ExprKind::Index { indices: first, .. } if first.iter().all(point))
-                {
-                    self.b.indexed_again = Some((span, indices[0].span));
-                }
-                let b = self.expr(base, None);
-                self.b.indexed_again = None;
-                if self.is_error(&b.ty) {
-                    return Self::error_node(span);
-                }
-                // A point of a table's point is `g[r, c]`, never `g[r][c]` (R01.8.5).
-                if let Some((whole, j)) =
-                    again.filter(|_| point(&indices[0]) && self.is_table(&b.ty))
-                {
-                    let text = cpl_diag::msgs::check::REMOVED_SYNTAX_INDEXES_TWICE_0_3
-                        .say(&[&self.text(span), &self.text(j)]);
-                    let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
-                    let code = cpl_diag::codes::REMOVED_SYNTAX;
-                    self.err_help(whole, Msg::verdict(code, text), Some(help.to_string()));
-                    return Self::error_node(span);
-                }
-                if let Ty::Raw(t) = self.shallow(&b.ty) {
-                    let i = self.expr(&indices[0], Some(&Ty::Int));
-                    let i = self.coerce(i, &Ty::Int);
-                    return TExpr {
-                        kind: TK::Slot(Box::new(b), Box::new(i)),
-                        ty: *t,
-                        span,
-                    };
-                }
-                if let ExprKind::Range {
-                    lo,
-                    hi,
-                    inclusive,
-                    step: None,
-                } = &super::index::unparen(&indices[0]).kind
-                {
-                    if lo.is_none() || hi.is_none() {
-                        let ends = (lo.as_deref(), hi.as_deref(), *inclusive);
-                        return self.open_slice(b, ends, span);
-                    }
-                }
-                let want = match &super::index::unparen(&indices[0]).kind {
-                    ExprKind::Range { .. } => (self.key_of(&b.ty)).and_then(|k| self.range_over(k)),
-                    ExprKind::Tuple(parts) => self.ranged_key(&b.ty, parts),
-                    _ => None,
-                };
-                let i = self.expr(&indices[0], Some(want.as_ref().unwrap_or(&Ty::Int)));
-                if self.is_error(&i.ty) {
-                    return Self::error_node(span);
-                }
-                if let Some(f) = self.index_fn(&b.ty, &i.ty) {
-                    self.index_call(f, b, vec![Some(i)], span)
-                } else {
-                    self.literal_key(base, &indices[0], &b.ty);
-                    let i = self.index_arg(&b.ty, i);
-                    self.elem(b, i, span)
-                }
-            }
-            ExprKind::Call { callee, args } => match &callee.kind {
-                ExprKind::Field { base, name } => {
-                    self.member(base, name, Some(args), span, want, &[])
-                }
-                ExprKind::Generic { base, args: targs }
-                    if matches!(base.kind, ExprKind::Field { .. }) =>
-                {
-                    self.generic_method(base, targs, args, span, want)
-                }
-                // `Int(c)`, `Char(k)`, `U64(x)`: a core type has no constructor, so this converts.
-                ExprKind::Name(n)
-                    if args.len() == 1
-                        && args[0].name.is_none()
-                        && self.lookup(n).is_none()
-                        && !self.declared(n)
-                        && decls::prim_type(n).is_some() =>
-                {
-                    let to = decls::prim_type(n).unwrap_or(Ty::Error);
-                    self.convert(to, &args[0].value, span, Origin::Convert)
-                }
-                // `D(x)` converts into a domain, unless `D`'s constructor takes one field, as a
-                // library domain's `Id(k)` does (R04.2.28).
-                ExprKind::Name(n)
-                    if self.lookup(n).is_none()
-                        && (self.domain_named(n)).is_some_and(|t| !self.built_from(&t, 1))
-                        && args.len() == 1 =>
-                {
-                    let dty = self.domain_named(n).unwrap_or(Ty::Error);
-                    self.domain_from(dty, &args[0].value, span)
-                }
-                ExprKind::Name(n) if self.bare_variant(n, want).is_some() => {
-                    match self.bare_variant(n, want) {
-                        Some((e, i)) => self.variant(e, i, Vec::new(), args, span),
-                        None => self.call_named(n, &[], args, span, want),
-                    }
-                }
-                // A generator argument to a fn that takes no sequence is the method fold of that
-                // sequence: `max(f(x) for x in xs)` is `(f(x) for x in xs).max()` (R01.10.1).
-                ExprKind::Name(n) if self.declared(n) && self.fold_form(n, args) => {
-                    let recv = ast::Expr {
-                        kind: ExprKind::Field {
-                            base: Box::new(args[0].value.clone()),
-                            name: ast::Name {
-                                text: n.clone(),
-                                span: callee.span,
-                            },
-                        },
-                        span,
-                    };
-                    let call = ast::Expr {
-                        kind: ExprKind::Call {
-                            callee: Box::new(recv),
-                            args: args[1..].to_vec(),
-                        },
-                        span,
-                    };
-                    self.expr(&call, want)
-                }
-                ExprKind::Name(n) if self.lookup(n).is_none() && self.names_io(n) => {
-                    let args = self.io_args(args);
-                    self.call_named(n, &[], &args, span, want)
-                }
-                ExprKind::Name(n) if self.declared(n) => self.call_named(n, &[], args, span, want),
-                // `Box<Int>(5)`, `List<Int>()`: the written type arguments come first.
-                ExprKind::Generic { base, args: targs } if matches!(&base.kind, ExprKind::Name(n) if self.declared(n)) => {
-                    match &base.kind {
-                        ExprKind::Name(n) => self.call_named(n, targs, args, span, want),
-                        _ => {
-                            let c = self.expr(callee, None);
-                            self.call_value(c, args, span)
-                        }
-                    }
-                }
-                ExprKind::Generic { base, args: targs }
-                    if targs.len() == 1 && self.returned_by(base).is_some() =>
-                {
-                    let mut pre = Vec::new();
-                    let t = self.body_ty(&targs[0], span, &mut pre);
-                    match self.returned_by(base) {
-                        Some((n, f)) => block(pre, self.call_by_return(t, f, &n, args, span)),
-                        None => Self::error_node(span),
-                    }
-                }
-                ExprKind::Name(_)
-                    if want.is_some_and(|w| !matches!(self.shallow(w), Ty::Var(_)))
-                        && self.returned_by(callee).is_some() =>
-                {
-                    let t = want.cloned().unwrap_or(Ty::Error);
-                    match self.returned_by(callee) {
-                        Some((n, f)) => self.call_by_return(t, f, &n, args, span),
-                        None => Self::error_node(span),
-                    }
-                }
-                _ => {
-                    let c = self.expr(callee, None);
-                    self.call_value(c, args, span)
-                }
+            next::Expr::Unwrap(u) => self.unwrap_expr(u, want, span),
+            next::Expr::Keep(k) => match (k.target(), k.value()) {
+                (Some(t), Some(v)) => self.keep_expr(&t, k.is_max(), &v, span),
+                _ => Self::error_node(span),
             },
-            ExprKind::Lambda {
-                params,
-                param_tys,
-                param_mut,
-                ret_ty,
-                body,
-            } => match self.op_item(e, want) {
-                Some(item) => item,
-                None => {
-                    let sig = (&params[..], &param_tys[..], &param_mut[..]);
-                    self.lambda(sig, ret_ty.as_ref(), body, want, span)
-                }
+            next::Expr::Filled(f) => match (f.target(), f.value()) {
+                (Some(t), Some(v)) => self.fill_expr(&t, &v, span),
+                _ => Self::error_node(span),
             },
-            ExprKind::Generic { base, args } => self.generic_value(base, args, span),
-            ExprKind::List(xs) => self.list_literal(xs, want, span),
-            ExprKind::Map(entries) => self.map_literal(entries, want, span),
-            ExprKind::Comprehension { body, clauses } => {
-                self.comprehension(body, clauses, want, span)
-            }
-            ExprKind::Table {
-                domains,
-                params,
-                body,
-            } if !domains.is_empty() && (params.len() == 1 || params.len() == domains.len()) => {
-                // `[R, C] p => e` is a table over the product `(R, C)`, `p` the cell; `r, c`
-                // name its parts (R04.2.11).
-                let dom = match &domains[..] {
-                    [d] => d.clone(),
-                    ds => ast::Type {
-                        kind: TypeKind::Tuple(ds.to_vec()),
-                        span,
-                    },
-                };
-                let pat = match &params[..] {
-                    [p] => p.clone(),
-                    ps => ast::Pattern {
-                        kind: PatternKind::Tuple(ps.to_vec()),
-                        span,
-                    },
-                };
-                self.table(&dom, &pat, body, span, want)
-            }
-            ExprKind::Block(b) => self.block(b, want),
-            ExprKind::If {
-                branches,
-                otherwise,
-            } => {
-                let valued = otherwise.is_some();
-                let was_joining = self.b.joining;
-                self.b.joining = want.is_none() && valued;
-                // With no expected type, the branches meet in a type of their own: the `else`'s,
-                // or, when it is a bare `None`, that of the first branch giving a value. The rest
-                // are checked against it.
-                let mut ty = want.filter(|_| valued).cloned();
-                let mut arms: Vec<Option<(TExpr, TExpr, bool)>> =
-                    branches.iter().map(|_| None).collect();
-                let mut else_ = None;
-                if let (Some(o), None) = (otherwise, &ty) {
-                    if gives_none(o) {
-                        let first =
-                            (branches.iter()).position(|(_, b)| !b.leaves() && !gives_none(b));
-                        if let Some(i) = first {
-                            let arm = self.if_arm(&branches[i], None);
-                            ty = Some(self.join_ty(&arm.1.ty.clone()));
-                            arms[i] = Some(arm);
-                        }
-                    } else {
-                        self.b.joining = was_joining;
-                        let e = self.block(o, None);
-                        self.b.joining = want.is_none();
-                        let t = self.join_ty(&e.ty.clone());
-                        let e = if !o.leaves() && self.shallow(&t) != Ty::Unit {
-                            self.coerce(e, &t)
-                        } else {
-                            e
-                        };
-                        ty = Some(t);
-                        else_ = Some(e);
-                    }
-                }
-                for (arm, br) in arms.iter_mut().zip(branches) {
-                    if arm.is_none() {
-                        *arm = Some(self.if_arm(br, ty.as_ref()));
-                    }
-                }
-                self.b.joining = was_joining;
-                let checked = else_.is_some();
-                let else_ = match (else_, otherwise) {
-                    (Some(e), _) => e,
-                    (None, Some(o)) => self.block(o, ty.as_ref()),
-                    (None, None) => mk(TK::Unit, Ty::Unit),
-                };
-                let ty = match ty {
-                    _ if !valued => Ty::Unit,
-                    Some(t) => t,
-                    None => self.join_ty(&else_.ty.clone()),
-                };
-                let converts = valued && self.shallow(&ty) != Ty::Unit;
-                let else_leaves = otherwise.as_ref().is_some_and(|o| o.leaves());
-                let mut tail = if converts && !else_leaves && !checked {
-                    self.coerce(else_, &ty)
-                } else {
-                    else_
-                };
-                for (c, b, leaves) in arms.into_iter().flatten().rev() {
-                    // A branch that leaves gives no value to convert.
-                    let b = if converts && !leaves {
-                        self.coerce(b, &ty)
-                    } else {
-                        b
-                    };
-                    tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());
-                }
-                tail
-            }
-            ExprKind::Match { scrutinee, arms } => self.match_(scrutinee, arms, want, span),
-            ExprKind::Range {
-                lo,
-                hi,
-                inclusive,
-                step,
-            } if lo.is_some() || hi.is_some() => {
-                let (lo, hi) = (lo.as_deref(), hi.as_deref());
-                self.range_value(lo, hi, *inclusive, step.as_deref(), want, span)
-            }
-            other @ ExprKind::Range { step: None, .. } => match self.whole_of(want) {
-                Some(d) => self.domain_value(d, span),
-                // Its domain comes from its place: an index or a `Range<D>` slot (R04.8.6).
-                None if matches!(
-                    other,
-                    ExprKind::Range {
-                        lo: None,
-                        hi: None,
-                        ..
-                    }
-                ) =>
-                {
-                    let text = cpl_diag::msgs::check::TYPE_MISMATCH_FULL_RANGE.say(&[]);
-                    self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
-                    Self::error_node(span)
-                }
-                None => self.unbuilt_expr(other, span),
-            },
-            ExprKind::By { walk, step } => match &walk.kind {
-                ExprKind::Range {
-                    lo: Some(lo),
-                    hi: Some(hi),
-                    inclusive,
-                    step: None,
-                } => self.range_value(Some(lo), Some(hi), *inclusive, Some(step), want, span),
-                _ => self.step_walk(walk, step, span),
-            },
-            ExprKind::With { base, updates } => self.record_update(base, updates, span),
-            ExprKind::Without {
-                prefix,
-                base,
-                removed,
-            } => self.without(prefix, base, removed, want, span),
-            ExprKind::Try(x) => self.question(x, span),
-            ExprKind::HasBound { param, bound } => self.has_bound(param, bound, span),
-            other => self.unbuilt_expr(other, span),
+            next::Expr::Lambda(l) => self.lambda_expr(l, want, span),
+            next::Expr::If(i) => self.if_expr(i, want, span),
+            next::Expr::Match(m) => self.match_(m, want, span),
+            next::Expr::Is(_) => self.matched_value(e, span),
+            // `u ?? return` where a value goes: the statement, which gives none, so it has the
+            // never type: whatever type the value is wanted at (R02.1).
+            next::Expr::Return(r) => self.leaving(next::Stmt::Return(r.clone()), want, span),
+            next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), want, span),
+            next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), want, span),
+            next::Expr::Hole(_)
+            | next::Expr::Intrinsic(_)
+            | next::Expr::Mut(_)
+            | next::Expr::Fill(_) => self.unbuilt_expr(e, span),
         }
     }
-    fn unbuilt_expr(&mut self, kind: &ExprKind, span: Span) -> TExpr {
-        let kind = crate::kind_name(kind);
+    /// E0410 for each leave under `node` from inside a part of a value (R01.7.6), once each
+    /// though a body is checked once per copy.
+    pub(super) fn leaves_from_parts(&mut self, node: &cpl_next_syntax::tree::SyntaxNode) {
+        for (at, word) in cpl_next_syntax::visit::leaves_from_parts(node) {
+            let site = self.b.item.at(at);
+            if !self.left_parts.insert(site) {
+                continue;
+            }
+            let text = cpl_diag::msgs::check::LEAVES_A_PART_OF_A_VALUE.say(&[&word]);
+            let help = format!(
+                "give the `if` or `match` its own `let` first, then use the name: `let v = if ..: .. else: {word}`"
+            );
+            self.err_help(
+                at,
+                Msg::verdict(cpl_diag::codes::LEAVES_A_PART, text),
+                Some(help),
+            );
+        }
+    }
+    fn leaving(&mut self, s: next::Stmt, want: Option<&Ty>, span: Span) -> TExpr {
+        let mut out = Vec::new();
+        self.stmt(&s, &mut out);
+        let ty = self.never(want);
+        TExpr {
+            kind: TK::Block(out, None),
+            ty,
+            span,
+        }
+    }
+    /// The type of an expression that never gives a value: the one it is wanted at, else one
+    /// its uses solve.
+    fn never(&mut self, want: Option<&Ty>) -> Ty {
+        want.cloned().unwrap_or_else(|| self.new_ty())
+    }
+    fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
+        let kind = cpl_next_decls::kind_name(e);
         self.err(span, Unbuilt::Expression { kind });
         Self::error_node(span)
     }
+    /// `(x, y) => e`, its parameters' and result's types as written.
+    fn lambda_expr(&mut self, l: &next::LambdaExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        let Some(body) = l.body() else {
+            return Self::error_node(span);
+        };
+        let mut pre = Vec::new();
+        let mut params = Vec::new();
+        for p in l.params().map(|ps| ps.lambda_params()).unwrap_or_default() {
+            let ty = p.ty.map(|t| self.body_ty(&t, &mut pre));
+            params.push(LamParam {
+                pat: Some(p.pattern),
+                ty,
+                mutable: p.is_mut,
+            });
+        }
+        let ret = l.ret().map(|t| self.body_ty(&t, &mut pre));
+        let v = self.lambda_of(params, ret, LamBody::Arm(body), want, span);
+        block(pre, v)
+    }
+    /// A bare operator as a value (`fold(+, xs)`): its trait's fn item at a bound, else the
+    /// lambda `(a, b) => a op b`; `and`/`or` take `Bool`s.
+    fn op_value(&mut self, o: &next::OpValue, want: Option<&Ty>, span: Span) -> TExpr {
+        let kind = (o.op())
+            .and_then(|t| cpl_next_syntax::ops::binary(t.kind()))
+            .map(|b| b.kind);
+        let kind = match kind {
+            Some(
+                k @ (Kind::Bin(_)
+                | Kind::Cmp(
+                    CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge | CmpOp::Eq | CmpOp::Ne,
+                )),
+            ) => k,
+            _ => return self.unbuilt_expr(&next::Expr::OpValue(o.clone()), span),
+        };
+        if let Kind::Bin(op) = kind {
+            if let Some(item) = self.op_item(op, want, span) {
+                return item;
+            }
+        }
+        let logic = matches!(kind, Kind::Bin(BinOp::And | BinOp::Or));
+        let param = || LamParam {
+            pat: None,
+            ty: logic.then_some(Ty::Bool),
+            mutable: false,
+        };
+        let body = LamBody::Built(Box::new(move |cx: &mut Cx, args: Vec<TExpr>, _: &Ty| {
+            let mut args = args.into_iter();
+            let (Some(a), Some(b)) = (args.next(), args.next()) else {
+                return Self::error_node(span);
+            };
+            match kind {
+                Kind::Bin(op) => cx.binary(op, a, b, span),
+                Kind::Cmp(op) => match cx.presence(op, &a, &b, span) {
+                    Some(test) => test,
+                    None => cx.ordered(op, a, b, span),
+                },
+            }
+        }));
+        self.lambda_of(vec![param(), param()], None, body, want, span)
+    }
+    /// `.name` as a value: the lambda `it => it.name`.
+    fn field_fn(&mut self, f: &next::FieldFn, want: Option<&Ty>, span: Span) -> TExpr {
+        let Some(tok) = f.field() else {
+            return Self::error_node(span);
+        };
+        let (text, at) = (tok.text().to_string(), tok.span());
+        let param = LamParam {
+            pat: None,
+            ty: None,
+            mutable: false,
+        };
+        let body = LamBody::Built(Box::new(move |cx: &mut Cx, args: Vec<TExpr>, _: &Ty| {
+            let Some(it) = args.into_iter().next() else {
+                return Self::error_node(span);
+            };
+            let it = TExpr { span: at, ..it };
+            let name = Called {
+                text: &text,
+                sym: cx.syms.get(&text),
+                span: at,
+            };
+            cx.member_on(it, name, None, span, None, &[])
+        }));
+        self.lambda_of(vec![param], None, body, want, span)
+    }
+    /// A name as a value: a variant the expected enum has, a declared fn filled to the fn
+    /// wanted, or what the name is bound to.
+    pub(super) fn name_value(&mut self, n: &str, want: Option<&Ty>, span: Span) -> TExpr {
+        if let Some((e, i)) = self.expected_variant(n, want) {
+            return self.variant(e, i, Vec::new(), &[], span);
+        }
+        if let Some(e) = self.filled(n, want, span) {
+            return e;
+        }
+        match self.defaulted_fn_value(n, span, want) {
+            Some(v) => v,
+            None => self.name(n, span),
+        }
+    }
+    /// `(a: x, b: y)`: a call of the record type its field names make (R02.6.3).
+    fn record_value(&mut self, r: &next::RecordExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        let fields: Vec<next::RecordField> = r.fields().collect();
+        let names: Vec<String> = (fields.iter())
+            .map(|f| f.name().map_or_else(String::new, |t| t.text().to_string()))
+            .collect();
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        let callee = crate::records::name(&refs);
+        let args: Vec<CallArg> = (fields.iter().zip(&names))
+            .map(|(f, n)| CallArg::labelled(Some(n.clone()), f.value(), self.at(f)))
+            .collect();
+        self.call_named(&callee, &[], &args, span, want)
+    }
+    /// `base.name`: a domain a type owns, or a member of the value.
+    fn field_value(&mut self, f: &next::FieldExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        let (Some(base), Some(name)) = (f.base(), f.name()) else {
+            return Self::error_node(span);
+        };
+        match self.owned_domain(&base, &name) {
+            Some(d) => self.domain_value(d, span),
+            None => {
+                let at = name.span();
+                let name = Called::written(self.syms, name.text(), at);
+                self.member(&base, name, None, span, want, &[])
+            }
+        }
+    }
+    /// `s[i]`, `s[i, j]`, `s[l..r]`: an element through the type's index, a slot of a raw
+    /// buffer, or a slice (R01.8.5, R04.4.11).
+    fn index_value(&mut self, ix: &next::IndexExpr, span: Span) -> TExpr {
+        let Some(base) = ix.base() else {
+            return Self::error_node(span);
+        };
+        let indices: Vec<next::Expr> = ix.indices().collect();
+        let range_of = |e: &next::Expr| match super::index::unparen(e.clone()) {
+            next::Expr::Range(r) => Some(r),
+            _ => None,
+        };
+        // A slice is contiguous, so its range takes no step (R01.8.5).
+        if indices
+            .iter()
+            .any(|e| range_of(e).is_some_and(|r| r.step().is_some()))
+        {
+            let b = self.expr(&base, None);
+            let text = cpl_diag::msgs::check::BAD_OPERANDS_STEPPED_SLICE.say(&[&self.show(&b.ty)]);
+            let help = "walk it instead: `a[i] for i in l..r by k`".to_string();
+            let msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
+            self.err_help(span, msg, Some(help));
+            return Self::error_node(span);
+        }
+        if let [one] = &indices[..] {
+            return self.index_one(&base, one, span);
+        }
+        let b = self.expr(&base, None);
+        if self.is_error(&b.ty) {
+            return Self::error_node(span);
+        }
+        let Some(i) = self.index_parts(&b.ty, &indices, span) else {
+            return Self::error_node(span);
+        };
+        match self.index_fn(&b.ty, &i.ty) {
+            Some(f) => self.index_call(f, b, vec![Some(i)], span),
+            None => {
+                let i = self.index_arg(&b.ty, i);
+                self.elem(b, i, span)
+            }
+        }
+    }
+    fn index_one(&mut self, base: &next::Expr, key: &next::Expr, span: Span) -> TExpr {
+        let again = self.b.indexed_again.take();
+        let point =
+            |e: &next::Expr| !matches!(super::index::unparen(e.clone()), next::Expr::Range(_));
+        let inner_points = match super::index::unparen(base.clone()) {
+            next::Expr::Index(first) => first.indices().all(|e| point(&e)),
+            _ => false,
+        };
+        if point(key) && inner_points {
+            self.b.indexed_again = Some((span, self.at(key)));
+        }
+        let b = self.expr(base, None);
+        self.b.indexed_again = None;
+        if self.is_error(&b.ty) {
+            return Self::error_node(span);
+        }
+        // A point of a table's point is `g[r, c]`, never `g[r][c]` (R01.8.5).
+        if let Some((whole, j)) = again.filter(|_| point(key) && self.is_table(&b.ty)) {
+            let text = cpl_diag::msgs::check::REMOVED_SYNTAX_INDEXES_TWICE_0_3
+                .say(&[&self.text(span), &self.text(j)]);
+            let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
+            let code = cpl_diag::codes::REMOVED_SYNTAX;
+            self.err_help(whole, Msg::verdict(code, text), Some(help.to_string()));
+            return Self::error_node(span);
+        }
+        if let Ty::Raw(t) = self.shallow(&b.ty) {
+            let i = self.expr(key, Some(&Ty::Int));
+            let i = self.coerce(i, &Ty::Int);
+            return TExpr {
+                kind: TK::Slot(Box::new(b), Box::new(i)),
+                ty: *t,
+                span,
+            };
+        }
+        let k = super::index::unparen(key.clone());
+        if let next::Expr::Range(r) = &k {
+            if r.step().is_none() && (r.lo().is_none() || r.hi().is_none()) {
+                let (lo, hi) = (r.lo(), r.hi());
+                return self.open_slice(b, (lo.as_ref(), hi.as_ref(), r.is_inclusive()), span);
+            }
+        }
+        let want = match &k {
+            next::Expr::Range(_) => (self.key_of(&b.ty)).and_then(|k| self.range_over(k)),
+            next::Expr::Tuple(t) => {
+                let parts: Vec<next::Expr> = t.elems().collect();
+                self.ranged_key(&b.ty, &parts)
+            }
+            _ => None,
+        };
+        // A branching key takes its type from its branches, so `par[if c: y else: x]` reads a
+        // position of `par`'s domain when its branches are positions.
+        let branches = matches!(k, next::Expr::If(_) | next::Expr::Match(_));
+        let hint = want.as_ref().or((!branches).then_some(&Ty::Int));
+        let i = self.expr(key, hint);
+        if self.is_error(&i.ty) {
+            return Self::error_node(span);
+        }
+        match self.index_fn(&b.ty, &i.ty) {
+            Some(f) => self.index_call(f, b, vec![Some(i)], span),
+            None => {
+                self.literal_key(base, key, &b.ty);
+                let i = self.index_arg(&b.ty, i);
+                self.elem(b, i, span)
+            }
+        }
+    }
+    /// `callee(args)`: a method, a conversion into a core type or domain, a variant, a fold of
+    /// a generator, a declared fn, a fn chosen by the type it returns, or a fn value.
+    fn call_value_of(&mut self, c: &next::CallExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        let Some(callee) = c.callee() else {
+            return Self::error_node(span);
+        };
+        let written: Vec<next::Arg> = c.args().map(|l| l.args().collect()).unwrap_or_default();
+        let args: Vec<CallArg> = written.iter().map(CallArg::of).collect();
+        let lone = match &written[..] {
+            [a] if a.label().is_none() => a.value(),
+            _ => None,
+        };
+        let name = match &callee {
+            next::Expr::Name(n) => n.ident().map(|t| t.text().to_string()),
+            _ => None,
+        };
+        let unbound = |cx: &Self, n: &str| cx.lookup(n).is_none();
+        // Inside a fn a trait owns, a bare name of the trait's own member without `self`, a
+        // supertrait's included, is `Self.n`: past the locals, before the enclosing scopes
+        // (R08.1.12).
+        let owned = (self.b.decl)
+            .is_some_and(|f| matches!(self.items.f(f).owner, Some(decls::Owner::Trait(_))));
+        if let Some(n) = name.as_deref().filter(|n| owned && unbound(self, n)) {
+            let own = Called::written(self.syms, n, self.at(&callee));
+            let pick = |fd: &decls::FnDecl| {
+                fd.self_mode == SelfMode::None && super::member::takes(fd, Some(&args))
+            };
+            let found = own.sym.is_some_and(|sym| {
+                (self.bound_traits(0).into_iter()).any(|tr| {
+                    (self.items.t(tr.tr).methods.get(&sym)).is_some_and(|m| pick(self.items.f(*m)))
+                })
+            });
+            if found {
+                return match self.bound_giving(0, own, pick, span) {
+                    Ok(Some((tr, m))) => {
+                        self.static_call(Ty::Param(0), tr, m, own, Some(&args), span)
+                    }
+                    Ok(None) => Self::error_node(span),
+                    Err(two) => self.two_traits_give(two, n, &Ty::Param(0), own, "", span),
+                };
+            }
+        }
+        match (&callee, name.as_deref()) {
+            (next::Expr::Field(f), _) => {
+                let (Some(base), Some(m)) = (f.base(), f.name()) else {
+                    return Self::error_node(span);
+                };
+                // `w.Idx(0)`: a position of the domain `w` owns (R04b.1.7).
+                if let (Some(to), Some(x)) = (self.owned_domain(&base, &m), &lone) {
+                    return self.domain_from(to, x, span);
+                }
+                let name = Called::written(self.syms, m.text(), m.span());
+                self.member(&base, name, Some(&args), span, want, &[])
+            }
+            (next::Expr::Generic(g), _) if matches!(g.base(), Some(next::Expr::Field(_))) => {
+                self.generic_method(g, &args, span, want)
+            }
+            // `Int(c)`, `Char(k)`, `U64(x)`: a core type has no constructor, so this converts.
+            (_, Some(n))
+                if lone.is_some()
+                    && unbound(self, n)
+                    && !self.declared(n)
+                    && decls::prim_type(n).is_some() =>
+            {
+                let to = decls::prim_type(n).unwrap_or(Ty::Error);
+                let x = lone.unwrap_or(callee.clone());
+                self.convert(to, &x, span, Origin::Convert)
+            }
+            // `D(x)` converts into a domain, unless `D`'s constructor takes one field, as a
+            // library domain's `Id(k)` does (R04.2.28).
+            (_, Some(n))
+                if unbound(self, n)
+                    && (self.domain_named(n)).is_some_and(|t| !self.built_from(&t, 1))
+                    && written.len() == 1 =>
+            {
+                let dty = self.domain_named(n).unwrap_or(Ty::Error);
+                match written[0].value() {
+                    Some(x) => self.domain_from(dty, &x, span),
+                    None => Self::error_node(span),
+                }
+            }
+            (_, Some(n)) if self.bare_variant(n, want).is_some() => {
+                match self.bare_variant(n, want) {
+                    Some((e, i)) => self.variant(e, i, Vec::new(), &args, span),
+                    None => self.call_named(n, &[], &args, span, want),
+                }
+            }
+            // A `@free_form` trait method's plain call is the method call on its first argument,
+            // so a type's own member or override is the call, as `x.n(..)` would pick (R01.10.1).
+            (_, Some(n)) if unbound(self, n) && self.free_form_call(n, &args) => {
+                let at = self.at(&callee);
+                if let Some(v) = self.free_form_tests(n, &args, at, span, want) {
+                    return v;
+                }
+                let Some(recv) = written[0].value() else {
+                    return Self::error_node(span);
+                };
+                let name = Called::written(self.syms, n, at);
+                self.member(&recv, name, Some(&args[1..]), span, want, &[])
+            }
+            // A generator argument to a fn that takes no sequence is the method fold of that
+            // sequence: `max(f(x) for x in xs)` is `(f(x) for x in xs).max()` (R01.10.1).
+            (_, Some(n)) if self.declared(n) && self.fold_form(n, &args) => {
+                let Some(seq) = written[0].value() else {
+                    return Self::error_node(span);
+                };
+                let at = self.at(&callee);
+                let name = Called::written(self.syms, n, at);
+                self.member(&seq, name, Some(&args[1..]), span, want, &[])
+            }
+            (_, Some(n)) if unbound(self, n) && self.names_io(n) => {
+                let args = self.io_args(&args);
+                self.call_named(n, &[], &args, span, want)
+            }
+            // `Z(10)` of `type Z = Mod(p)`: the type that statement made (R03.5.1).
+            (_, Some(n)) if unbound(self, n) && self.b.made_type(self.syms, n).is_some() => {
+                self.call_named(n, &[], &args, span, want)
+            }
+            (_, Some(n)) if self.declared(n) => self.call_named(n, &[], &args, span, want),
+            // `Box<Int>(5)`, `List<Int>()`: the written type arguments come first.
+            (next::Expr::Generic(g), _) if self.declared_base(g).is_some() => {
+                let n = self.declared_base(g).unwrap_or_default();
+                let targs: Vec<next::Type> = super::member::written_types(g);
+                self.call_named(&n, &targs, &args, span, want)
+            }
+            (next::Expr::Generic(g), _) if self.returned_by_generic(g).is_some() => {
+                let Some((t, n, f)) = self.returned_by_generic(g) else {
+                    return Self::error_node(span);
+                };
+                let mut pre = Vec::new();
+                let t = self.body_ty(&t, &mut pre);
+                let v = self.call_by_return(t, f, &n, &args, span);
+                block(pre, v)
+            }
+            (next::Expr::Name(_), _)
+                if want.is_some_and(|w| !matches!(self.shallow(w), Ty::Var(_)))
+                    && self.returned_by(&callee).is_some() =>
+            {
+                let t = want.cloned().unwrap_or(Ty::Error);
+                match self.returned_by(&callee) {
+                    Some((n, f)) => self.call_by_return(t, f, &n, &args, span),
+                    None => Self::error_node(span),
+                }
+            }
+            _ => {
+                let c = self.expr(&callee, None);
+                self.call_value(c, &args, span)
+            }
+        }
+    }
+    /// `n` of `n<T..>` when it is a declared name.
+    fn declared_base(&self, g: &next::GenericExpr) -> Option<String> {
+        let next::Expr::Name(n) = g.base()? else {
+            return None;
+        };
+        let n = n.ident()?.text().to_string();
+        self.declared(&n).then_some(n)
+    }
+    /// `f<T>(..)` of a fn chosen by the one type it returns: that type, and the fn.
+    fn returned_by_generic(
+        &self,
+        g: &next::GenericExpr,
+    ) -> Option<(next::Type, String, (TraitId, FnId))> {
+        let targs: Vec<next::Type> = super::member::written_types(g);
+        let [t] = &targs[..] else {
+            return None;
+        };
+        let (n, f) = self.returned_by(&g.base()?)?;
+        Some((t.clone(), n, f))
+    }
+    /// `if c: a elif d: b else: e`: with no expected type, the branches meet in a type of their
+    /// own: the `else`'s, or, when it is a bare `None`, that of the first branch giving a
+    /// value. The rest are checked against it.
+    pub(super) fn if_chain(
+        &mut self,
+        branches: Vec<(next::Condition, next::ArmBody)>,
+        otherwise: Option<next::ArmBody>,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let valued = otherwise.is_some();
+        let was_joining = self.b.joining;
+        self.b.joining = want.is_none() && valued;
+        let mut ty = want.filter(|_| valued).cloned();
+        let mut arms: Vec<Option<(TExpr, TExpr, bool)>> = branches.iter().map(|_| None).collect();
+        let mut else_ = None;
+        if let (Some(o), None) = (&otherwise, &ty) {
+            let none = |n: &next::NameRef| self.names_none(n);
+            if gives_none(o, &none) {
+                let first = (branches.iter())
+                    .position(|(_, b)| !b.leaves(&|n| self.traps(n)) && !gives_none(b, &none));
+                if let Some(i) = first {
+                    let arm = self.if_arm(&branches[i], None);
+                    ty = Some(self.join_ty(&arm.1.ty.clone()));
+                    arms[i] = Some(arm);
+                }
+            } else {
+                self.b.joining = was_joining;
+                let e = self.arm_body(o, None);
+                self.b.joining = want.is_none();
+                let t = self.join_ty(&e.ty.clone());
+                let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
+                    true => self.coerce(e, &t),
+                    false => e,
+                };
+                ty = Some(t);
+                else_ = Some(e);
+            }
+        }
+        for (arm, br) in arms.iter_mut().zip(&branches) {
+            if arm.is_none() {
+                *arm = Some(self.if_arm(br, ty.as_ref()));
+            }
+        }
+        self.b.joining = was_joining;
+        let checked = else_.is_some();
+        let else_ = match (else_, &otherwise) {
+            (Some(e), _) => e,
+            (None, Some(o)) => self.arm_body(o, ty.as_ref()),
+            (None, None) => mk(TK::Unit, Ty::Unit),
+        };
+        let ty = match ty {
+            _ if !valued => Ty::Unit,
+            Some(t) => t,
+            None => self.join_ty(&else_.ty.clone()),
+        };
+        let converts = valued && self.shallow(&ty) != Ty::Unit;
+        let else_leaves = otherwise
+            .as_ref()
+            .is_some_and(|o| o.leaves(&|n| self.traps(n)));
+        let mut tail = match converts && !else_leaves && !checked {
+            true => self.coerce(else_, &ty),
+            false => else_,
+        };
+        for (c, b, leaves) in arms.into_iter().flatten().rev() {
+            // A branch that leaves gives no value to convert.
+            let b = match converts && !leaves {
+                true => self.coerce(b, &ty),
+                false => b,
+            };
+            tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());
+        }
+        tail
+    }
+    fn if_arm(
+        &mut self,
+        (c, b): &(next::Condition, next::ArmBody),
+        want: Option<&Ty>,
+    ) -> (TExpr, TExpr, bool) {
+        let parts: Vec<next::CondPart> = c.parts().collect();
+        let narrows = matches!(&parts[..], [next::CondPart::Bound(_)]);
+        let c = self.cond(c);
+        // The branch a bound test guards sees the bound (R08.2.9), so the bounds it obliges are
+        // met inside it, and those from before it outside it.
+        if narrows {
+            self.solve(false);
+        }
+        let n = self.b.assumed.len();
+        if let TK::HasBound(t, r) = &c.kind {
+            if let Ty::Param(i) = self.shallow(t) {
+                self.b.assumed.push((i, r.clone()));
+            }
+        }
+        // A bound test that failed to check is the error: the branch it narrows is downstream of it.
+        let b2 = match narrows && self.is_error(&c.ty) {
+            true => Self::error_node(c.span),
+            false => self.arm_body(b, want),
+        };
+        if narrows {
+            self.solve(false);
+        }
+        self.b.assumed.truncate(n);
+        self.b.scopes.pop();
+        (c, b2, b.leaves(&|n| self.traps(n)))
+    }
+    fn if_expr(&mut self, i: &next::IfExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        if i.is_const() {
+            self.err(
+                span,
+                Unbuilt::Statement {
+                    kind: "`if const`".to_string(),
+                },
+            );
+            return Self::error_node(span);
+        }
+        let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();
+        if let (Some(c), Some(b)) = (i.cond(), i.body()) {
+            branches.push((c, b));
+        }
+        for e in i.elifs() {
+            if let (Some(c), Some(b)) = (e.cond(), e.body()) {
+                branches.push((c, b));
+            }
+        }
+        let otherwise = i.else_clause().and_then(|e| e.body());
+        self.if_chain(branches, otherwise, want, span)
+    }
+    /// `if` written as a statement: its blocks give a value only against `want`, as the last
+    /// line of a block with an `else`.
+    pub(super) fn if_stmt(&mut self, i: &next::IfStmt, want: Option<&Ty>) -> TExpr {
+        let span = self.at(i);
+        if i.is_const() {
+            self.err(
+                span,
+                Unbuilt::Statement {
+                    kind: "`if const`".to_string(),
+                },
+            );
+            return Self::error_node(span);
+        }
+        let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();
+        if let (Some(c), Some(b)) = (i.cond(), i.body()) {
+            branches.push((c, next::ArmBody::Block(b)));
+        }
+        for e in i.elifs() {
+            if let (Some(c), Some(b)) = (e.cond(), e.body()) {
+                branches.push((c, b));
+            }
+        }
+        let otherwise = i.else_clause().and_then(|e| e.body());
+        self.if_chain(branches, otherwise, want, span)
+    }
     pub(super) fn self_field(&self, n: &str) -> Option<usize> {
         let s = self.self_expr(Span::new(0, 0))?;
-        match self.d.lookup_member(&s.ty, n) {
+        match self
+            .syms
+            .get(n)
+            .and_then(|sym| self.impls().lookup_member(&s.ty, sym))
+        {
             Some(decls::Member::Field(i, _)) => Some(i),
             _ => None,
         }
@@ -1746,64 +1364,14 @@ impl<'a> Cx<'a> {
         self.lookup(n).is_none()
             && self.itself(n, Span::new(0, 0)).is_none()
             && self.self_field(n).is_none()
-            && self.d.named(self.b.module, n).is_some()
-    }
-
-    /// A call of a declared fn or struct, with the type arguments written at the call.
-    /// `print`'s `sep:` and `precision:` from the innermost `with io` where it is written, unless
-    /// the call names them (R09.1.2, R10.3.4).
-    /// Whether `n` names the fn filling the `print` or `write` role here (R11.6.1).
-    fn names_io(&self, n: &str) -> bool {
-        let r = &self.d.roles;
-        matches!(self.d.named(self.b.module, n), Some(Named::Fn(f)) if [r.print, r.write].contains(&Some(f)))
-    }
-    fn io_args(&self, args: &[ast::Arg]) -> Vec<ast::Arg> {
-        let mut out = args.to_vec();
-        let Some(Named::Context(io)) = self.d.named(self.b.module, "io") else {
-            return out;
-        };
-        for field in ["sep", "precision"] {
-            let named = |a: &ast::Arg| a.name.as_ref().is_some_and(|n| n.text == field);
-            let set = (self.b.frames.iter().rev()).find(|x| x.ctx == io && x.field == field);
-            if let (false, Some(x)) = (args.iter().any(named), set) {
-                out.push(ast::Arg {
-                    name: Some(ast::Name {
-                        text: field.into(),
-                        span: x.value.span,
-                    }),
-                    mutable: false,
-                    value: x.value.clone(),
-                });
-            }
-        }
-        out
+            && self.named(self.b.module, n).is_some()
     }
 }
-
-/// A parameter as a call binds it.
-pub(super) struct Formal<'d> {
-    pub label: &'d str,
-    /// What its fn's body calls it.
-    pub name: &'d str,
-    /// A jagged parameter's written range (`k: 0..=n`), read with each earlier parameter's name
-    /// bound to its argument.
-    pub written: Option<&'d ast::Type>,
-    pub ty: Ty,
-    pub mutable: bool,
-    pub named_only: bool,
-    pub variadic: bool,
-    /// Its expression, read in the module and with spans from the item that declares it, and
-    /// the types the declaration's type parameters stand for at this call.
-    pub default: Option<DefaultAt<'d>>,
-}
-
-/// A default's expression, its module and item, and its type parameters' types at the call.
-pub(super) type DefaultAt<'d> = (&'d ast::Expr, ModId, ItemId, Vec<(String, Ty)>);
 
 /// Each type parameter's name and the type `sub` gives it.
-pub(super) fn named_params(generics: &[String], sub: &Subst) -> Vec<(String, Ty)> {
+pub(super) fn named_params(generics: &[Sym], sub: &Subst) -> Vec<(Sym, Ty)> {
     (generics.iter().enumerate())
-        .map(|(i, g)| (g.clone(), sub.ty(&Ty::Param(i))))
+        .map(|(i, g)| (*g, sub.ty(&Ty::Param(i))))
         .collect()
 }
 
@@ -1834,8 +1402,643 @@ pub(super) fn block(pre: Vec<TStmt>, e: TExpr) -> TExpr {
     }
 }
 
-/// Whether block `b` ends in a bare `None`, which takes its type from the other branches.
-fn gives_none(b: &ast::Block) -> bool {
-    matches!(b.stmts.last().map(|s| &s.kind),
-        Some(ast::StmtKind::Expr(e)) if matches!(super::index::unparen(e).kind, ExprKind::None))
+/// A branch whose value is a bare `None`, as `is_none` resolves a name.
+fn gives_none(b: &next::ArmBody, is_none: &dyn Fn(&next::NameRef) -> bool) -> bool {
+    let none = |e: &next::Expr| matches!(super::index::unparen(e.clone()), next::Expr::Name(n) if is_none(&n));
+    let stmt =
+        |s: &next::Stmt| matches!(s, next::Stmt::Expr(x) if x.expr().is_some_and(|e| none(&e)));
+    match b {
+        next::ArmBody::Expr(e) => none(e),
+        next::ArmBody::Stmt(s) => stmt(s),
+        next::ArmBody::Block(b) => {
+            matches!(b.entries().last(), Some(next::BlockEntry::Stmt(s)) if stmt(&s))
+        }
+    }
+}
+
+/// The `@role(todo)` fn read as a value: it traps where it is reached and gives no value
+/// (R01.6.7), so it has the never type, `ty`.
+fn todo_trap(span: Span, ty: Ty) -> TExpr {
+    let never = TExpr {
+        kind: TK::Bool(false),
+        ty: Ty::Bool,
+        span,
+    };
+    let trap = TStmt::Assert(never, "`todo` reached".into(), span, CheckKind::Todo);
+    TExpr {
+        kind: TK::Block(vec![trap], None),
+        ty,
+        span,
+    }
+}
+
+/// Whether `tok` is the word `None`, which always means the empty optional, whatever is in scope:
+/// the one literal word the lexer leaves a name (`true` and `false` are tokens of their own).
+pub(super) fn none_word(tok: &cpl_next_syntax::SyntaxToken) -> bool {
+    tok.kind() == cpl_next_syntax::TokenKind::Ident
+        && cpl_next_syntax::LITERAL_WORDS.contains(&tok.text())
+}
+
+impl Cx<'_> {
+    /// What module `m` names the source name `n`: the `Names` view, by its interned symbol.
+    pub(super) fn named(&self, m: ModId, n: &str) -> Option<Named> {
+        self.names.named(m, self.syms.get(n)?)
+    }
+    pub(super) fn fn_named(&self, m: ModId, n: &str) -> Option<FnId> {
+        self.names.fn_named(m, self.syms.get(n)?)
+    }
+    pub(super) fn struct_named(&self, m: ModId, n: &str) -> Option<StructId> {
+        self.names.struct_named(m, self.syms.get(n)?)
+    }
+    pub(super) fn is_ambiguous(&self, m: ModId, n: &str) -> bool {
+        (self.syms.get(n)).is_some_and(|s| self.names.is_ambiguous(m, s))
+    }
+    pub(super) fn variant_named(&self, e: StructId, n: &str) -> Option<usize> {
+        self.shapes.variant(e, self.syms.get(n)?)
+    }
+
+    pub(super) fn field_index(&self, s: StructId, n: &str) -> Option<usize> {
+        let n = self.syms.get(n)?;
+        (self.items.s(s).fields.iter()).position(|(f, _)| *f == n)
+    }
+
+    pub(super) fn field_names(&self, s: StructId) -> Vec<String> {
+        let fields = self.shapes.field_names(s).into_iter();
+        fields.map(|f| self.shapes.text(f).to_string()).collect()
+    }
+
+    pub(super) fn method_in(&self, members: &HashMap<Sym, FnId>, n: &str) -> Option<FnId> {
+        members.get(&self.syms.get(n)?).copied()
+    }
+    /// `42`, `1e9`, `2.5`, `true`, `'a'`, or a string and its holes.
+    pub(super) fn literal(&mut self, l: &next::Literal, _want: Option<&Ty>, span: Span) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        if let Some(pieces) = l.pieces() {
+            return self.string(pieces, span);
+        }
+        let Some(tok) = l.token() else {
+            return Self::error_node(span);
+        };
+        let text = tok.text();
+        match tok.kind() {
+            TokenKind::Int => match literal::int_value(text) {
+                Some(i) => mk(TK::Int(i as i64), Ty::Int),
+                None => Self::error_node(span),
+            },
+            // A literal with an exponent whose value is a whole number is an `Int` (R01.4.2).
+            TokenKind::Float => match (text.contains(['e', 'E']))
+                .then(|| literal::int_value(text))
+                .flatten()
+                .and_then(|i| i64::try_from(i).ok())
+            {
+                Some(i) => mk(TK::Int(i), Ty::Int),
+                None => match text.parse::<f64>() {
+                    Ok(x) => mk(TK::Float(x.to_bits()), Ty::F64),
+                    Err(_) => {
+                        let text = text.to_string();
+                        self.err(span, Unbuilt::FloatLiteral { text });
+                        mk(TK::Error, Ty::Error)
+                    }
+                },
+            },
+            TokenKind::True => mk(TK::Bool(true), Ty::Bool),
+            TokenKind::False => mk(TK::Bool(false), Ty::Bool),
+            TokenKind::Char => match literal::char_value(text) {
+                Some(c) if c.is_ascii() => {
+                    let code = mk(TK::Int(i64::from(c as u8)), Ty::Int);
+                    mk(TK::CharOf(Box::new(code)), Ty::Char)
+                }
+                Some(_) => {
+                    let kind = "Char".to_string();
+                    self.err(span, Unbuilt::Expression { kind });
+                    Self::error_node(span)
+                }
+                None => Self::error_node(span),
+            },
+            _ => Self::error_node(span),
+        }
+    }
+
+    /// A string: its text alone, or each piece appended in turn through the
+    /// `@role(interpolation)` fn (R10.3.2).
+    fn string(&mut self, pieces: Vec<next::StrPiece>, span: Span) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        if pieces.iter().all(|p| matches!(p, next::StrPiece::Text(_))) {
+            let text = (pieces.into_iter())
+                .map(|p| match p {
+                    next::StrPiece::Text(t) => t,
+                    next::StrPiece::Interp(_) => String::new(),
+                })
+                .collect();
+            return self.text_value(text, span);
+        }
+        let Some(put) = self.rows.role_fn(Role::Interpolation) else {
+            let kind = "string with holes and no `@role(interpolation)` fn".to_string();
+            self.err(span, Unbuilt::Expression { kind });
+            return Self::error_node(span);
+        };
+        let empty = self.text_value(String::new(), span);
+        let ty = empty.ty.clone();
+        let buf = self.temp("$str", ty.clone());
+        match buf {
+            VarRef::Local(l) => self.b.locals[l].mutable = true,
+            VarRef::Global(g) => self.globals[g].mutable = true,
+        }
+        let read = mk(TK::Var(buf), ty.clone());
+        let mut stmts = vec![TStmt::Let(buf, empty)];
+        for p in pieces {
+            let (v, width, zero, digits) = match p {
+                next::StrPiece::Text(t) => (self.text_value(t, span), 0, false, None),
+                next::StrPiece::Interp(h) => {
+                    let spec = h.format();
+                    let digits = match spec.map(|s| s.kind) {
+                        None | Some(FmtKind::Dec) => None,
+                        Some(FmtKind::Fixed(d)) => Some(d),
+                        Some(FmtKind::Hex | FmtKind::Bin) => {
+                            self.err(span, Unbuilt::HexFormat);
+                            continue;
+                        }
+                    };
+                    let v = match h.value() {
+                        Some(x) => self.expr(&x, None),
+                        None => Self::error_node(span),
+                    };
+                    let (width, zero) = spec.map_or((0, false), |s| (s.width, s.zero));
+                    (v, width, zero, digits)
+                }
+            };
+            let f = self.fnref(put, Vec::new(), Vec::new());
+            let formals = self.formals(
+                &Subst {
+                    tys: &f.targs,
+                    sets: &f.sets,
+                },
+                self.items.f(put),
+            );
+            self.unify(&formals[0].ty, &ty);
+            self.unify(&formals[1].ty, &v.ty);
+            self.oblige(&f, span);
+            // The layout a spec gives: its width, its zero fill and its decimals.
+            let mut args = vec![TArg::Mut(read.clone()), TArg::Value(v)];
+            for k in 0..3 {
+                let Some(want) = formals.get(2 + k).map(|p| p.ty.clone()) else {
+                    break;
+                };
+                let x = match (k, digits) {
+                    (0, _) => mk(TK::Int(i64::from(width)), Ty::Int),
+                    (1, _) => mk(TK::Bool(zero), Ty::Bool),
+                    (_, Some(d)) => mk(TK::Int(i64::from(d)), Ty::Int),
+                    (_, None) => self.none_value(Some(&want), span),
+                };
+                args.push(TArg::Value(self.coerce(x, &want)));
+            }
+            let call = TK::Call {
+                f,
+                recv: None,
+                args,
+            };
+            stmts.push(TStmt::Expr(mk(call, Ty::Unit)));
+        }
+        mk(TK::Block(stmts, Some(Box::new(read))), ty)
+    }
+
+    /// A string with no holes, through `@sugar(str_literal)`.
+    pub(super) fn text_value(&mut self, text: String, span: Span) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        if !text.is_ascii() {
+            self.err(span, Unbuilt::NonAsciiString);
+        }
+        let n = mk(TK::Int(text.len() as i64), Ty::Int);
+        let raw = mk(TK::Text(text), Ty::Raw(Box::new(Ty::Char)));
+        self.marked_call(
+            self.rows.role_fn(Role::StrLiteral),
+            "str_literal",
+            vec![raw, n],
+            span,
+        )
+    }
+
+    /// `None`, an optional of the type its place wants.
+    pub(super) fn none_value(&mut self, want: Option<&Ty>, span: Span) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let ty = match want.filter(|w| self.optional_of(w).is_some()) {
+            Some(w) => w.clone(),
+            // Wanted as the error, as beside an operand that is one: it is the error too.
+            None if want.is_some_and(|w| self.shallow(w) == Ty::Error) => {
+                return mk(TK::Error, Ty::Error);
+            }
+            None => {
+                self.err(
+                    span,
+                    Msg::verdict(
+                        cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION,
+                        "nothing here says what `None` is an optional of; write the type",
+                    ),
+                );
+                return mk(TK::Error, Ty::Error);
+            }
+        };
+        let no = mk(TK::Bool(false), Ty::Bool);
+        let inner = self.optional_of(&ty).unwrap_or(Ty::Error);
+        mk(TK::Struct(vec![no, mk(TK::Unset, inner)]), ty)
+    }
+
+    /// `x!`: the value, checked present.
+    pub(super) fn unwrap_expr(
+        &mut self,
+        u: &next::UnwrapExpr,
+        _want: Option<&Ty>,
+        span: Span,
+    ) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let Some(x) = u.inner() else {
+            return Self::error_node(span);
+        };
+        let v = self.expr(&x, None);
+        let Some(inner) = self.optional_of(&v.ty) else {
+            if !self.mentions_error(&v.ty) {
+                let t = self.show(&v.ty);
+                self.err(span, Unbuilt::Unwrap { ty: t });
+            }
+            return mk(TK::Error, Ty::Error);
+        };
+        self.b.scopes.push(HashMap::new());
+        let (bind, flag, val) = self.opened(v, inner.clone());
+        self.b.scopes.pop();
+        let check = TStmt::Assert(
+            flag,
+            "the value is None".to_string(),
+            span,
+            CheckKind::Unwrap,
+        );
+        let mut stmts = bind;
+        stmts.push(check);
+        mk(TK::Block(stmts, Some(Box::new(val))), inner)
+    }
+
+    /// `-x`, `not x` and `~x`.
+    pub(super) fn prefix(&mut self, p: &next::PrefixExpr, _want: Option<&Ty>, span: Span) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let (Some(op), Some(x)) = (p.op_kind(), p.operand()) else {
+            return Self::error_node(span);
+        };
+        // `~x` flips every bit: `x ^ ones`.
+        if op == UnOp::BitNot {
+            let v = self.expr(&x, None);
+            let t = match self.shallow(&v.ty) {
+                Ty::U64 => Ty::U64,
+                _ => Ty::Int,
+            };
+            let v = self.coerce(v, &t);
+            let ones = mk(TK::Int(-1), Ty::Int);
+            let ones = match t {
+                Ty::U64 => mk(TK::ToU64(Box::new(ones)), Ty::U64),
+                _ => ones,
+            };
+            return mk(TK::Bin(BinOp::BitXor, Box::new(v), Box::new(ones)), t);
+        }
+        let (want_t, kind): (Ty, fn(Box<TExpr>) -> TK) = match op {
+            UnOp::Not => (Ty::Bool, TK::Not),
+            UnOp::Neg => (Ty::Int, TK::Neg),
+            _ => {
+                self.err(span, Unbuilt::Operator);
+                (Ty::Int, TK::Neg)
+            }
+        };
+        let v = self.expr(&x, Some(&want_t));
+        if let Some(found) = (op == UnOp::Neg)
+            .then(|| self.operator_trait(&op.to_string(), false, &v.ty))
+            .flatten()
+        {
+            return self.operator_call(found, v, None, span);
+        }
+        let want_t = match self.shallow(&v.ty) {
+            Ty::F64 if op == UnOp::Neg => Ty::F64,
+            Ty::I128 if op == UnOp::Neg => Ty::I128,
+            t if op == UnOp::Neg && self.declares_operators(&t) => {
+                let t = self.show(&t);
+                self.err(span, Unbuilt::OperatorTrait { ty: t });
+                return mk(TK::Error, Ty::Error);
+            }
+            _ => want_t,
+        };
+        let v = self.coerce(v, &want_t);
+        mk(kind(Box::new(v)), want_t)
+    }
+
+    /// `a + b` and the other binary operators; `a ?? b` takes `b` when `a` is `None`.
+    pub(super) fn bin_expr(&mut self, b: &next::BinExpr, _want: Option<&Ty>, span: Span) -> TExpr {
+        let (Some(op), Some(lhs), Some(rhs)) = (b.op_kind(), b.lhs(), b.rhs()) else {
+            return Self::error_node(span);
+        };
+        match op {
+            BinOp::Coalesce => self.coalesce(&lhs, &rhs, span),
+            // The parser reports `<=>`: it is `cmp(a, b)` (decision 4.5).
+            BinOp::Spaceship => Self::error_node(span),
+            _ => {
+                let l = self.expr(&lhs, None);
+                let r = self.expr(&rhs, None);
+                self.binary(op, l, r, span)
+            }
+        }
+    }
+
+    /// `a + b ?? 0` reads two ways, so it has to say which (R01.5.6), unless `a` is a position,
+    /// whose step (`i + 1 ?? I.last`) reads one way, or the right side is a way out
+    /// (`cur + 1 ?? continue`). The parser judges an operator on the right.
+    fn coalesce_mixed(&mut self, lhs: &next::Expr, rhs: &next::Expr, l: &TExpr) {
+        let next::Expr::Bin(b) = lhs else { return };
+        let arithmetic = matches!(
+            b.op_kind(),
+            Some(BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem)
+        );
+        let leaves = matches!(
+            rhs,
+            next::Expr::Return(_) | next::Expr::Break(_) | next::Expr::Continue(_)
+        );
+        // A position's step reads its integer (`position_arith`).
+        let step = matches!(&l.kind, TK::Bin(_, a, _) if matches!(a.kind, TK::DomOrd(_)));
+        if !arithmetic || leaves || step {
+            return;
+        }
+        let text = cpl_diag::msgs::syntax::COALESCE_MIXED.say(&[]);
+        let msg = Msg::verdict(cpl_diag::codes::UNPARENTHESIZED_COALESCE, text);
+        let help = "write `(a ?? 0) + b` for a default on `a` alone, or `(a + b) ?? 0` for a default on the sum";
+        let at = self.at(lhs);
+        self.err_help(at, msg, Some(help.to_string()));
+    }
+
+    /// `some` and `none`, the optional spellings before `Some` and `None` (decision 157): E0503
+    /// with the fix `cpl migrate` applies. False for any other name.
+    pub(super) fn old_optional_spelling(&mut self, n: &str, span: Span) -> bool {
+        use cpl_next_syntax::{removed_optional_spelling, LiteralWord, OldOptional};
+        let new = match removed_optional_spelling(n) {
+            Some(OldOptional::Present) => self.present_name(),
+            Some(OldOptional::Absent) => LiteralWord::None.text().to_string(),
+            None => return false,
+        };
+        let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);
+        let mut msg = Msg::verdict(cpl_diag::codes::REMOVED_SYNTAX, text);
+        msg.help = Some(cpl_diag::habits::OLD_OPTIONAL_SPELLING.say(&[&n]));
+        msg.fixes.push(cpl_next_ir::msg::Fix {
+            title: format!("write `{new}`"),
+            edits: vec![(self.b.item.at(span), new.to_string())],
+        });
+        self.err(span, msg);
+        true
+    }
+    fn coalesce(&mut self, lhs: &next::Expr, rhs: &next::Expr, span: Span) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let l = match lhs.bare_try() {
+            Some(_) => self.extent(lhs, None),
+            None => self.expr(lhs, None),
+        };
+        self.coalesce_mixed(lhs, rhs, &l);
+        let Some(inner) = self.optional_of(&l.ty) else {
+            if !self.mentions_error(&l.ty) {
+                let t = self.show(&l.ty);
+                self.err(span, Unbuilt::Coalesce { ty: t });
+            }
+            return mk(TK::Error, Ty::Error);
+        };
+        // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).
+        let r = self.expr(rhs, Some(&inner));
+        let opt = l.ty.clone();
+        let (r, out) = match self.optional_of(&r.ty) {
+            Some(_) => (self.coerce(r, &opt), opt.clone()),
+            None => (self.coerce(r, &inner), inner.clone()),
+        };
+        self.b.scopes.push(HashMap::new());
+        let (bind, flag, val) = self.opened(l, inner);
+        self.b.scopes.pop();
+        let val = if out == opt { self.some(val, opt) } else { val };
+        let pick = mk(
+            TK::If(Box::new(flag), Box::new(val), Box::new(r)),
+            out.clone(),
+        );
+        mk(TK::Block(bind, Some(Box::new(pick))), out)
+    }
+
+    /// `a < b`, a chain `a <= b < c`, and `x in xs`.
+    pub(super) fn compare(
+        &mut self,
+        c: &next::CompareExpr,
+        _want: Option<&Ty>,
+        span: Span,
+    ) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let mut operands = c.operands();
+        let Some(first) = operands.next() else {
+            return Self::error_node(span);
+        };
+        let rest: Vec<(CmpOp, next::Expr)> = c.ops().into_iter().zip(operands).collect();
+        let up = |o: &CmpOp| matches!(o, CmpOp::Lt | CmpOp::Le);
+        let down = |o: &CmpOp| matches!(o, CmpOp::Gt | CmpOp::Ge);
+        if rest.iter().any(|(o, _)| up(o)) && rest.iter().any(|(o, _)| down(o)) {
+            self.err(
+                span,
+                Msg::verdict(
+                    cpl_diag::codes::MIXED_COMPARISON_CHAIN,
+                    "a chain that goes both up and down; write the two comparisons with `and`",
+                ),
+            );
+        }
+        // `None == x`: the `None` takes its type from the other side.
+        if let [(op @ (CmpOp::Eq | CmpOp::Ne), rhs)] = rest.as_slice() {
+            if matches!(super::index::unparen(first.clone()), next::Expr::Name(n) if self.names_none(&n))
+            {
+                let r = self.expr(rhs, None);
+                let l = self.none_value(Some(&r.ty), span);
+                if self.is_error(&l.ty) || self.is_error(&r.ty) {
+                    return Self::error_node(span);
+                }
+                if let Some(test) = self.presence(*op, &l, &r, span) {
+                    return test;
+                }
+                return self.ordered(*op, l, r, span);
+            }
+        }
+        // `a <= b < c` is `a <= b and b < c` with `b` read once, and `c` not read
+        // when the first link is false (R01.5.3).
+        self.b.scopes.push(HashMap::new());
+        let mut prev = self.expr(&first, None);
+        let mut links: Vec<(Vec<TStmt>, TExpr)> = Vec::new();
+        for (k, (op, rhs)) in rest.iter().enumerate() {
+            // `in` stands alone (R01.5.3); its operands are not one type.
+            if matches!(op, CmpOp::In | CmpOp::NotIn) {
+                // `x in V` on a domain named as a type: is integer `x` a position (R04.2.6).
+                let r = match self.type_path(rhs) {
+                    Some(d @ Ty::Dom(_)) => Err(d),
+                    _ => Ok(self.expr(rhs, None)),
+                };
+                self.b.scopes.pop();
+                if rest.len() > 1 {
+                    let text = cpl_diag::msgs::check::MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_CANNOT_CONTAIN_IN.say(&[]);
+                    self.err(
+                        span,
+                        Msg::verdict(cpl_diag::codes::MIXED_COMPARISON_CHAIN, text),
+                    );
+                    return Self::error_node(span);
+                }
+                let found = match r {
+                    Ok(r) => self.membership(prev, r, span),
+                    Err(d) => {
+                        let x = self.coerce(prev, &Ty::Int);
+                        mk(TK::DomHas(d, Box::new(x)), Ty::Bool)
+                    }
+                };
+                return match op {
+                    CmpOp::NotIn => mk(TK::Not(Box::new(found)), Ty::Bool),
+                    _ => found,
+                };
+            }
+            let r = self.expr(rhs, Some(&prev.ty));
+            // Either operand fixes the type: `u != from` with `from: ?V` lifts `u` (R04.4.23).
+            let lift = self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some();
+            let r = if lift {
+                prev = self.coerce(prev, &r.ty.clone());
+                r
+            } else {
+                self.coerce(r, &prev.ty.clone())
+            };
+            // A comparison with an operand that is the error is the error, as `binary` is.
+            if self.is_error(&prev.ty) || self.is_error(&r.ty) {
+                self.b.scopes.pop();
+                return Self::error_node(span);
+            }
+            if rest.len() == 1 {
+                if let Some(test) = self.presence(*op, &prev, &r, span) {
+                    self.b.scopes.pop();
+                    return test;
+                }
+            }
+            // An operand two links share is held, so it is read once.
+            let mut hold = Vec::new();
+            let r = if k + 1 < rest.len() {
+                let tmp = self.temp("$link", r.ty.clone());
+                let read = mk(TK::Var(tmp), r.ty.clone());
+                hold.push(TStmt::Let(tmp, r));
+                read
+            } else {
+                r
+            };
+            let c = self.ordered(*op, prev, r.clone(), span);
+            links.push((hold, c));
+            prev = r;
+        }
+        self.b.scopes.pop();
+        let mut acc: Option<TExpr> = None;
+        for (hold, c) in links.into_iter().rev() {
+            let c = match acc {
+                None => c,
+                Some(rest) => mk(
+                    TK::If(
+                        Box::new(c),
+                        Box::new(rest),
+                        Box::new(mk(TK::Bool(false), Ty::Bool)),
+                    ),
+                    Ty::Bool,
+                ),
+            };
+            acc = Some(if hold.is_empty() {
+                c
+            } else {
+                mk(TK::Block(hold, Some(Box::new(c))), Ty::Bool)
+            });
+        }
+        acc.unwrap_or(prev)
+    }
+
+    /// `()`, or `(a, b)` as its tuple struct's constructor.
+    pub(super) fn tuple(&mut self, t: &next::TupleExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        let xs: Vec<next::Expr> = t.elems().collect();
+        if xs.is_empty() {
+            return TExpr {
+                kind: TK::Unit,
+                ty: Ty::Unit,
+                span,
+            };
+        }
+        let Some(d) = self.shapes.tuple(xs.len()) else {
+            let kind = "Tuple".to_string();
+            self.err(span, Unbuilt::Expression { kind });
+            return Self::error_node(span);
+        };
+        // `(R, C)` named as a value is the product domain's whole range (R04.2.11).
+        if let Some(p) = self.type_path(&next::Expr::Tuple(t.clone())) {
+            return self.domain_value(p, span);
+        }
+        // A tuple where a record of as many fields is wanted fills its fields in order (R03.2.3).
+        let d = match want.map(|w| self.shallow(w)) {
+            Some(Ty::Struct(r, ..))
+                if (self.shapes.record_fields(r)).is_some_and(|f| f.len() == xs.len()) =>
+            {
+                r
+            }
+            _ => d,
+        };
+        let args: Vec<call::CallArg> = xs.iter().map(call::CallArg::plain).collect();
+        let targs = (0..self.items.s(d).generics.len())
+            .map(|_| self.new_ty())
+            .collect();
+        let sets = (0..self.items.s(d).n_sets)
+            .map(|_| self.new_set())
+            .collect();
+        self.construct(d, targs, sets, &args, span, want)
+    }
+
+    /// `[a, b, c]`.
+    pub(super) fn list(&mut self, l: &next::ListExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        let xs: Vec<next::Expr> = l.elems().collect();
+        self.list_literal(&xs, want, span)
+    }
+
+    /// `lo..hi`, `lo..=hi by s`, `..` in its place, and `w by s` on any walk.
+    pub(super) fn range(&mut self, r: &next::RangeExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        if let Some(walk) = r.walk() {
+            let Some(step) = r.step() else {
+                return Self::error_node(span);
+            };
+            if let next::Expr::Range(w) = &walk {
+                if let (Some(lo), Some(hi), None) = (w.lo(), w.hi(), w.step()) {
+                    let inclusive = w.is_inclusive();
+                    return self.range_value(
+                        Some(&lo),
+                        Some(&hi),
+                        inclusive,
+                        Some(&step),
+                        want,
+                        span,
+                    );
+                }
+            }
+            return self.step_walk(&walk, &step, span);
+        }
+        let (lo, hi, step) = (r.lo(), r.hi(), r.step());
+        if lo.is_some() || hi.is_some() {
+            let inclusive = r.is_inclusive();
+            return self.range_value(
+                lo.as_ref(),
+                hi.as_ref(),
+                inclusive,
+                step.as_ref(),
+                want,
+                span,
+            );
+        }
+        match self.whole_of(want) {
+            Some(d) if step.is_none() => self.full_range(d, span),
+            // Its domain comes from its place: an index or a `Range<D>` slot (R04.8.6).
+            None if step.is_none() => {
+                let text = cpl_diag::msgs::check::TYPE_MISMATCH_FULL_RANGE.say(&[]);
+                self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
+                Self::error_node(span)
+            }
+            _ => {
+                let kind = "range with a step and no domain".to_string();
+                self.err(span, Unbuilt::Expression { kind });
+                Self::error_node(span)
+            }
+        }
+    }
 }

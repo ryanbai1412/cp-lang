@@ -667,6 +667,22 @@ fn turbofish_fn_keyword_types_and_bare_lends_are_reported_with_fixes() {
 }
 
 #[test]
+fn a_table_type_argument_keeps_its_range_element() {
+    for src in ["let a = gen<[Two]7..=7>()\n", "let a: [Two]7..=7 = g()\n"] {
+        let file = crate::parse(src);
+        assert!(file.diagnostics.is_empty(), "{src}: {:?}", file.diagnostics);
+        let table = (file.root.descendants())
+            .find(|n| n.kind() == NodeKind::ArrayType)
+            .unwrap_or_else(|| panic!("{src}: no table type"));
+        assert_eq!(table.text().to_string(), "[Two]7..=7", "{src}");
+        assert!(
+            (table.ancestors().skip(1)).all(|n| n.kind() != NodeKind::RangeType),
+            "{src}: the table is a range's end"
+        );
+    }
+}
+
+#[test]
 fn prefix_op_fns_struct_lets_value_type_args_and_layout_in_braces_parse() {
     let srcs = [
         "fn -(a: V) -> V = V(-a.x, -a.y)\n",
@@ -1206,4 +1222,139 @@ fn a_record_rest_first_is_an_update_and_otherwise_a_without_form() {
         .map(|r| r.is_update())
         .collect();
     assert_eq!(got, [true, false, false, false]);
+}
+
+#[test]
+fn a_one_line_body_may_be_an_if_while_or_for() {
+    let (got, errors) =
+        stmts("for i in 0..n: if i % 2 == 0: yield i\nwhile a: for x in xs: s += x\n");
+    assert_eq!(errors, 0, "{got:#?}");
+    assert!(got[0].contains("Block(: IfStmt(if "), "{}", got[0]);
+    assert!(got[0].contains("YieldStmt(yield"), "{}", got[0]);
+    assert!(got[1].contains("Block(: ForStmt(for "), "{}", got[1]);
+}
+
+#[test]
+fn a_match_statement_is_an_expression_statement() {
+    let src = "match x:\n    3 => print(1)\n    _ => print(2)\nprint(3)\n";
+    let file = parse_stmts(src);
+    assert_eq!(file.root.text(), src, "lossless");
+    assert!(file.diagnostics.is_empty(), "{:#?}", file.diagnostics);
+    let stmts: Vec<ast::Stmt> = file.root.children().filter_map(ast::Stmt::cast).collect();
+    assert_eq!(stmts.len(), 2);
+    let ast::Stmt::Expr(s) = &stmts[0] else {
+        panic!("{}", shape(&file.root));
+    };
+    assert!(matches!(s.expr(), Some(ast::Expr::Match(_))));
+}
+
+#[test]
+fn coalesce_beside_arithmetic_on_its_right_needs_parentheses() {
+    let file = parse_stmts("print(a ?? 0 + 1)\n");
+    assert_eq!(file.root.text(), "print(a ?? 0 + 1)\n", "lossless");
+    let [d] = &file.diagnostics[..] else {
+        panic!("{:#?}", file.diagnostics);
+    };
+    assert_eq!(d.code, cpl_diag::codes::UNPARENTHESIZED_COALESCE);
+    assert_eq!((d.span.start, d.span.end), (11, 16));
+    assert_eq!(
+        d.help.as_deref(),
+        Some("write `(a ?? 0) + 1` to use whichever is taken, or `a ?? (0 + 1)` for a default that is worked out")
+    );
+    for src in [
+        "print(a ?? (0 + 1))\n",
+        "print((a ?? 0) + 1)\n",
+        "print(a ?? b ?? 0)\n",
+        "print(a ?? -b)\n",
+        "print(a + 1 ?? 0)\n",
+        "let n = o ?? return -1\n",
+    ] {
+        let file = parse_stmts(src);
+        assert!(
+            file.diagnostics.is_empty(),
+            "{src}: {:#?}",
+            file.diagnostics
+        );
+    }
+}
+
+#[test]
+fn a_filled_place_is_read_on_as_a_place() {
+    use crate::ast::{AstNode, FillExpr};
+    let src = "(m[k] ??= []).push(v)
+(g.rows[i][j] ??= [1, 2])  // filled
+let n = ( o ??= f(x) ).len
+";
+    let file = crate::parse(src);
+    assert_eq!(file.root.text(), src, "lossless");
+    assert!(file.diagnostics.is_empty(), "{:?}", file.diagnostics);
+    let fills: Vec<(String, String)> = (file.root.descendants())
+        .filter_map(FillExpr::cast)
+        .map(|f| {
+            let text =
+                |e: Option<crate::ast::Expr>| e.map(|e| e.syntax().text().trim().to_string());
+            (text(f.target()).unwrap(), text(f.value()).unwrap())
+        })
+        .collect();
+    let want = [("m[k]", "[]"), ("g.rows[i][j]", "[1, 2]"), ("o", "f(x)")];
+    assert_eq!(fills, want.map(|(t, v)| (t.to_string(), v.to_string())));
+}
+
+#[test]
+fn removed_spellings_say_what_replaced_them() {
+    let codes = |src: &str| -> Vec<(String, String)> {
+        let file = crate::parse(src);
+        assert_eq!(file.root.text(), src, "lossless");
+        (file.diagnostics.iter())
+            .map(|d| (d.code.0.to_string(), d.help.clone().unwrap_or_default()))
+            .collect()
+    };
+    assert_eq!(codes("let a = 1; print(a)\n"), []);
+    assert_eq!(codes("print(1);\n")[0].0, "E0107");
+    for (src, help) in [
+        ("@brute(f)\nfn g() = 1\n", "@alt(f)"),
+        ("@alt(main)\nfn g() = 1\n", "@alt(program)"),
+        ("@checker\nfn g() -> Bool = true\n", "@check"),
+        (
+            "@allow(float_equality)\nfn g() = 1\n",
+            "with lint(float_equality: allow)",
+        ),
+    ] {
+        let got = codes(src);
+        assert!(
+            matches!(got.as_slice(), [(c, h)] if c == "E0503" && h.contains(help)),
+            "{src}: {got:?}"
+        );
+    }
+    assert_eq!(codes("@alt(f)\nfn g() = 1\n"), []);
+}
+
+/// Forms main's parser reads that the corpus writes: an arm's `a; b` (cco23p5), a range
+/// type whose bound computes from a name (noi21p3), and a block statement on a header's line
+/// (ioi25_souvenirs).
+#[test]
+fn an_arms_statement_run_a_computed_bound_and_an_inline_repeat_parse() {
+    let (got, errors) = stmts(
+        "match k:\n    1 => print(a); f(b)\n    _ => g({ x; y })\nlet (m, q): (n - 1..=6e5, 1..=3e5) = read()\nfor i in T: repeat i.ord - b[i]: t(i)\nif c: match k: 1 => a, _ => b\n",
+    );
+    assert_eq!(errors, 0, "{got:#?}");
+    assert!(
+        got[0].contains("=> Block(ExprStmt(CallExpr(NameRef(print) ArgList(( Arg(NameRef(a)) )))) ; ExprStmt(CallExpr(NameRef(f)"),
+        "{}",
+        got[0]
+    );
+    assert!(got[0].contains("=> CallExpr(NameRef(g)"), "{}", got[0]);
+    assert!(
+        got[1].contains(
+            "TupleType(( RangeType(RangeExpr(BinExpr(NameRef(n) - Literal(1)) ..= Literal(6e5)))"
+        ),
+        "{}",
+        got[1]
+    );
+    assert!(got[2].contains("Block(: RepeatStmt(repeat"), "{}", got[2]);
+    assert!(
+        got[3].contains("Block(: ExprStmt(MatchExpr(match"),
+        "{}",
+        got[3]
+    );
 }

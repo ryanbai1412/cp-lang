@@ -23,6 +23,14 @@ macro_rules! nodes {
         #[derive(Clone, Debug)]
         pub struct $name(SyntaxNode);
 
+        /// The same syntax at the same place in its root: an item's, read per item.
+        impl PartialEq for $name {
+            fn eq(&self, other: &Self) -> bool {
+                self.0.same_as(&other.0)
+            }
+        }
+        impl Eq for $name {}
+
         impl AstNode for $name {
             fn cast(node: SyntaxNode) -> Option<Self> {
                 (node.kind() == NodeKind::$name).then_some(Self(node))
@@ -38,7 +46,7 @@ macro_rules! nodes {
 macro_rules! category {
     ($(#[$doc:meta])* $name:ident { $($variant:ident($node:ident)),* $(,)? }) => {
         $(#[$doc])*
-        #[derive(Clone, Debug)]
+        #[derive(Clone, Debug, PartialEq, Eq)]
         pub enum $name {
             $($variant($node)),*
         }
@@ -187,6 +195,9 @@ nodes! {
     UnwrapExpr,
     IsExpr,
     KeepExpr,
+    /// `(place ??= init)`: the place, filled with `init` when it holds nothing, read on as a
+    /// place (decision 1.10).
+    FillExpr,
     LambdaExpr,
     IfExpr,
     MatchExpr,
@@ -299,6 +310,7 @@ category! {
         Unwrap(UnwrapExpr),
         Is(IsExpr),
         Keep(KeepExpr),
+        Filled(FillExpr),
         Lambda(LambdaExpr),
         If(IfExpr),
         Match(MatchExpr),
@@ -485,6 +497,7 @@ visible!(
 );
 generic!(FnDecl, StructDecl, EnumDecl, TraitDecl, ImplDecl, TypeAlias, AssocType);
 decorated!(
+    Param,
     FnDecl,
     StructDecl,
     EnumDecl,
@@ -511,6 +524,14 @@ impl Item {
     /// The statement the item is, at the top level or in a mod.
     pub fn stmt(&self) -> Option<Stmt> {
         child(&self.0)
+    }
+
+    /// A line a test runs: a `let`/`var`, `const`, `domain` or `impl` (R06.4.17).
+    pub fn declares(&self) -> bool {
+        matches!(
+            self.decl(),
+            Some(Decl::Const(_) | Decl::Domain(_) | Decl::Impl(_))
+        ) || matches!(self.stmt(), Some(Stmt::Let(_)))
     }
 
     /// The name the item declares. An impl, an operator fn, a statement
@@ -586,6 +607,11 @@ impl Arg {
     /// `None` for `f(by:)`, which passes the variable the label names.
     pub fn value(&self) -> Option<Expr> {
         child(&self.0)
+    }
+
+    /// `T, Bool` of `@reject(when: T = Bool)`: each condition's two sides, in order (R06.4.17).
+    pub fn types(&self) -> impl Iterator<Item = Type> + '_ {
+        children(&self.0)
     }
 }
 
@@ -2214,6 +2240,18 @@ impl KeepExpr {
 
     pub fn value(&self) -> Option<Expr> {
         after(&self.0, TokenKind::Eq)
+    }
+}
+
+impl FillExpr {
+    /// The place filled: `m[k]` in `(m[k] ??= [])`.
+    pub fn target(&self) -> Option<Expr> {
+        child(&self.0)
+    }
+
+    /// What fills it: `[]` in `(m[k] ??= [])`.
+    pub fn value(&self) -> Option<Expr> {
+        after(&self.0, TokenKind::OpEq)
     }
 }
 

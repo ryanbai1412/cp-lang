@@ -1,22 +1,24 @@
 //! Type arguments written on an expression: `id::<Int>`, `s.parse<Int>()` (R08.2.5).
+use super::call::CallArg;
 use super::expr::block;
+use super::member::{bare_name, written_types, Called};
 use super::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 
 impl Cx<'_> {
     /// `f<A>` named as a value: the closure that calls `f` with `A`, as `f` alone is.
-    pub(super) fn generic_value(
-        &mut self,
-        base: &ast::Expr,
-        targs: &[ast::Type],
-        span: Span,
-    ) -> TExpr {
+    pub(super) fn generic_value(&mut self, g: &next::GenericExpr, span: Span) -> TExpr {
+        let targs = &written_types(g);
         let err = TExpr {
             kind: TK::Error,
             ty: Ty::Error,
             span,
         };
-        let ExprKind::Name(n) = &base.kind else {
+        let Some((base, n)) = g
+            .base()
+            .and_then(|b| Some((bare_name(&b)?, b)))
+            .map(|(n, b)| (b, n))
+        else {
             self.err(
                 span,
                 Unbuilt::Expression {
@@ -25,18 +27,19 @@ impl Cx<'_> {
             );
             return err;
         };
+        let n = n.as_str();
         let fd = (self.lookup(n).is_none())
-            .then(|| self.d.fn_named(self.b.module, n))
+            .then(|| self.fn_named(self.b.module, n))
             .flatten();
-        let Some(d) = fd.filter(|d| !self.d.f(*d).generics.is_empty()) else {
+        let Some(d) = fd.filter(|d| !self.items.f(*d).generics.is_empty()) else {
             if fd.is_none()
                 && self.lookup(n).is_none()
-                && self.d.struct_named(self.b.module, n).is_some()
+                && self.struct_named(self.b.module, n).is_some()
             {
                 // `Pair<V>` named as a value, as `for p in Pair<V>`: the domain of its
                 // positions, as a domain's name alone is (R04.2.27).
                 let mut pre = Vec::new();
-                if let Some(t) = self.struct_at(base, targs, span, &mut pre) {
+                if let Some(t) = self.struct_at(&base, g.args(), span, &mut pre) {
                     if self.is_domain(&t) {
                         let v = self.domain_value(t, span);
                         return block(pre, v);
@@ -47,7 +50,7 @@ impl Cx<'_> {
             }
             // Anything else is what the name alone is: unknown, the error, or a value that
             // takes no type arguments.
-            let alone = self.expr(base, None);
+            let alone = self.expr(&base, None);
             if self.is_error(&alone.ty) {
                 return err;
             }
@@ -62,7 +65,7 @@ impl Cx<'_> {
         };
         let mut pre = Vec::new();
         let given: Vec<Ty> = (targs.iter())
-            .map(|t| self.body_ty(t, span, &mut pre))
+            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
         let given = self.written_targs(d, Vec::new(), &given, span);
         let f = self.fnref(d, given, Vec::new());
@@ -73,13 +76,17 @@ impl Cx<'_> {
     /// `recv.m<A>(args)`: the written arguments are `m`'s own, after its owner's.
     pub(super) fn generic_method(
         &mut self,
-        callee: &ast::Expr,
-        targs: &[ast::Type],
-        args: &[ast::Arg],
+        g: &next::GenericExpr,
+        args: &[CallArg],
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
-        let ExprKind::Field { base, name } = &callee.kind else {
+        let targs = &written_types(g);
+        let field = match g.base() {
+            Some(next::Expr::Field(f)) => f.base().zip(f.name()),
+            _ => None,
+        };
+        let Some((base, name)) = field else {
             self.err(
                 span,
                 Unbuilt::Expression {
@@ -94,16 +101,17 @@ impl Cx<'_> {
         };
         let mut pre = Vec::new();
         let given: Vec<Ty> = (targs.iter())
-            .map(|t| self.body_ty(t, span, &mut pre))
+            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
-        let v = self.member(base, name, Some(args), span, want, &given);
+        let name = Called::written(self.syms, name.text(), name.span());
+        let v = self.member(&base, name, Some(args), span, want, &given);
         block(pre, v)
     }
 
     /// The type arguments of `m` with the written ones after those already fixed (`ts`).
     /// Type arguments written on a member that has no type parameters of its own: a field, a
     /// variant, a domain's member.
-    pub(super) fn no_targs(&mut self, name: &ast::Name, written: &[Ty], span: Span) {
+    pub(super) fn no_targs(&mut self, name: Called<'_>, written: &[Ty], span: Span) {
         if !written.is_empty() {
             self.err(
                 span,
@@ -121,7 +129,7 @@ impl Cx<'_> {
         written: &[Ty],
         span: Span,
     ) -> Vec<Ty> {
-        let fd = self.d.f(m);
+        let fd = self.items.f(m);
         let takes = fd.generics.len().saturating_sub(ts.len());
         if written.len() > takes {
             let name = fd.name.clone();
@@ -138,6 +146,9 @@ impl Cx<'_> {
             return ts;
         }
         ts.extend(written.iter().cloned());
+        for e in decls::targ_kinds(&fd.name, &fd.value_params, &ts) {
+            self.err(span, e);
+        }
         ts
     }
 }

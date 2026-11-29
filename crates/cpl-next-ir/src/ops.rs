@@ -9,12 +9,13 @@ use crate::ir::{Arg, CheckKind, FloatFn, Intr, Rounding, EK};
 use crate::prog::CTy;
 use crate::run::Written;
 use cpl_diag::{codes, Code};
-use cpl_prim::Prim;
+use cpl_prim::PrimOp;
 
 mod rules;
 pub use rules::{
-    abs, char_of, cpp as cpp_runtime, i128_of, i128_of_u64, int_of_i128, int_of_u64, int_token,
-    neg, stack_enter, storage_size, u64_of_i128, wabs, wneg,
+    abs, after_token, char_of, cpp as cpp_runtime, f64_bits, i128_of, i128_of_u64, int_of_i128,
+    int_of_u64, int_token, neg, out_len, skip_blank, skip_space, skip_word, stack_enter,
+    storage_size, u64_of_i128, wabs, wneg,
 };
 
 /// Every way a run can fail, one row each, with the code it carries and its message.
@@ -350,7 +351,7 @@ pub fn code_of(c: u8) -> i64 {
 
 /// Whitespace to a token read: space, `\t`, `\n`, `\v`, `\f` and `\r` (R10.2.8).
 pub fn is_space(c: u8) -> bool {
-    c == b' ' || (b'\t'..=b'\r').contains(&c)
+    rules::space(i64::from(c)) == Ok(true)
 }
 
 /// The input's tokens, split at runs of whitespace (R10.2.8).
@@ -376,7 +377,7 @@ pub fn read_int(t: Option<&str>) -> Result<i64, Fault> {
 
 /// The program's input; token reads and line reads take from it in turn (R10.2.3). A read
 /// that must wait for more of a stream flushes the run's output first (R10.4). The C++
-/// runtime's `cpl_has`, `cpl_read` and `cpl_read_byte` keep the same rules.
+/// runtime reads by the same rows (`skip_space`, `skip_word`, `skip_blank`, `after_token`).
 pub struct Input {
     bytes: Vec<u8>,
     at: usize,
@@ -419,38 +420,33 @@ impl Input {
         true
     }
     /// The next token, past any whitespace. When only spaces, tabs or `\r` follow it on its
-    /// line, the line's end is taken too, so a `read_line()` after a line's last token reads the
-    /// next line.
+    /// line, the line's end is taken too (`rules::after_token`).
     pub fn token(&mut self, out: &mut Written) -> Option<String> {
-        let mut s = self.at;
-        while self.has(out, s) && is_space(self.bytes[s]) {
-            s += 1;
-        }
-        let mut e = s;
-        while self.has(out, e) && !is_space(self.bytes[e]) {
-            e += 1;
-        }
-        let mut k = e;
-        while self.has(out, k) && matches!(self.bytes[k], b' ' | b'\t' | b'\r') {
-            k += 1;
-        }
-        self.at = match self.has(out, k).then(|| self.bytes[k]) {
-            None => k,
-            Some(b'\n') => k + 1,
-            Some(_) => e,
+        let (s, e, k) = loop {
+            let b = &self.bytes[self.at..];
+            let s = rules::skip_space(b, 0).ok()?;
+            let e = rules::skip_word(b, s).ok()?;
+            let (k, n) = (rules::skip_blank(b, e).ok()?, b.len());
+            if k < n || !self.has(out, self.at + k) {
+                break (s, e, k);
+            }
         };
-        (s < e).then(|| String::from_utf8_lossy(&self.bytes[s..e]).into_owned())
+        let b = &self.bytes[self.at..];
+        let token = (s < e).then(|| String::from_utf8_lossy(&b[s..e]).into_owned());
+        self.at += rules::after_token(b, e, k).ok()?;
+        token
     }
     /// Whether a token is left.
     pub fn left(&mut self, out: &mut Written) -> bool {
-        let mut i = self.at;
-        while self.has(out, i) {
-            if !is_space(self.bytes[i]) {
-                return true;
+        loop {
+            let b = &self.bytes[self.at..];
+            let (Ok(s), n) = (rules::skip_space(b, 0), b.len()) else {
+                return false;
+            };
+            if s < n || !self.has(out, self.at + s) {
+                return s < n;
             }
-            i += 1;
         }
-        false
     }
     /// The byte `k` past the next one, or `-1` past the end; nothing is taken.
     pub fn peek(&mut self, out: &mut Written, k: i64) -> i64 {
@@ -528,10 +524,11 @@ pub fn compares(op: Intr) -> bool {
     matches!(op, I::Eq | I::Ne | I::Lt | I::Le | I::Gt | I::Ge | I::Below)
 }
 
-/// The kinds of a scalar operation's operands and of its result.
+/// The kinds of a scalar operation's first operand and of its result; a second operand's
+/// kind is its own type's, which check chose from the operator's impl.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Sig {
-    pub args: [Operand; 2],
+    pub arg: Operand,
     pub res: Operand,
 }
 
@@ -557,15 +554,7 @@ pub fn sig(op: Intr, first: Operand) -> Sig {
         I::CharOf => O::Char,
         _ => first,
     };
-    let second = if matches!(op, I::Shl | I::Shr) {
-        O::Int
-    } else {
-        first
-    };
-    Sig {
-        args: [first, second],
-        res,
-    }
+    Sig { arg: first, res }
 }
 
 /// The value of kind `k` that register words `w` hold.
@@ -595,7 +584,7 @@ pub fn words(s: Scalar) -> [u64; 2] {
 /// A scalar operation of one operand, on the register words that hold it.
 pub fn unary(op: Intr, sig: Sig, a: [u64; 2]) -> Result<[u64; 2], Fault> {
     let other = || Fault::Internal("an operand of another kind");
-    let x = load(sig.args[0], a).ok_or_else(other)?;
+    let x = load(sig.arg, a).ok_or_else(other)?;
     scalar(op, &[x]).ok_or_else(other)?.map(words)
 }
 
@@ -619,10 +608,11 @@ pub fn scalar(op: Intr, xs: &[Scalar]) -> Option<Result<Scalar, Fault>> {
         (_, &[S::F64(a), S::F64(b)]) if cmp => compare_float(op, f(a), f(b)).map(S::Bool),
         (_, &[a, b]) if cmp => compare(op, whole(a)?, whole(b)?).map(S::Bool),
         (_, &[S::F64(a), S::F64(b)]) => fl(float(op, f(a), f(b))),
-        (I::Shl | I::Shr, &[S::U64(a), S::Int(b)]) => word(op, a, b as u64).map(S::U64),
+        // An `Int` right side beside a wider left is a count or an exponent, as check typed it.
+        (_, &[S::U64(a), S::Int(b)]) => word(op, a, b as u64).map(S::U64),
         (_, &[S::U64(a), S::U64(b)]) => word(op, a, b).map(S::U64),
         (_, &[S::Int(a), S::Int(b)]) => int(op, a, b).map(S::Int),
-        (I::Shl | I::Shr, &[S::I128(a), S::Int(b)]) => wide(op, a, i128::from(b)).map(S::I128),
+        (_, &[S::I128(a), S::Int(b)]) => wide(op, a, i128::from(b)).map(S::I128),
         (_, &[S::I128(a), S::I128(b)]) => wide(op, a, b).map(S::I128),
         (I::Neg, &[S::I128(w)]) => wneg(w).map(S::I128),
         (I::Abs, &[S::I128(w)]) => wabs(w).map(S::I128),
@@ -727,15 +717,10 @@ pub fn divides(op: Intr) -> bool {
     matches!(op, Intr::Div | Intr::Rem)
 }
 
-/// How many characters of `len` an output of `n` writes: `n` clamped to the storage.
-pub fn out_len(n: i64, len: usize) -> usize {
-    usize::try_from(n).unwrap_or(0).min(len)
-}
-
 /// The first `n` characters of `cs` (`out_len`) as text: what `Out` writes and `ParseF64`
 /// reads. A cell that is no character is a broken program.
 pub fn text(n: i64, cs: impl ExactSizeIterator<Item = Option<Scalar>>) -> Result<String, Fault> {
-    let n = out_len(n, cs.len());
+    let n = out_len(n, cs.len())?;
     cs.take(n)
         .map(|c| match c {
             Some(Scalar::Char(c)) => Ok(char::from(c)),
@@ -897,24 +882,57 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::Below => "((uint64_t)($0) < (uint64_t)($1))".into(),
         I::Not => "(!$0)".into(),
         I::CharOf => "cpl_char_of($0)".into(),
-        I::CodeOf => "((int64_t)($0).code)".into(),
+        I::CodeOf => "((int64_t)($0))".into(),
         I::RawEmpty | I::Unset => "$T{}".into(),
-        I::RawNew => "cpl_raw_new($0, $1, $W)".into(),
-        I::RawGet => "cpl_get($0, $1)".into(),
-        I::RawSet => "cpl_set($0, $1, $2)".into(),
-        I::RawTake => "cpl_take($0, $1)".into(),
-        I::RawCap => "cpl_raw_cap<$T>($0, $W)".into(),
+        // `$<k` is operand `k` as a cell of the storage and `$>` a cell's value (a Bool's cell holds it).
+        I::RawNew => "$T(cpl_storage_size($0, $W, CPL_MEMORY), $<1)".into(),
+        I::RawGet => {
+            "[&](const auto& r) { return r[cpl_read_cell($1, (int64_t)r.size())]$>; }($0)".into()
+        }
+        I::RawSet => "(($0)[cpl_write_cell($1, (int64_t)($0).size())]$> = $2, cpl_unit{})".into(),
+        I::RawTake => "std::move(($0)[cpl_read_cell($1, (int64_t)($0).size())]$>)".into(),
+        I::RawCap => "$T(cpl_storage_size($0, $W, CPL_MEMORY))".into(),
         I::CheckKey => "cpl_check_key($0)".into(),
         I::CheckVariant => "cpl_check_variant($0)".into(),
         I::CheckRange => "cpl_check_range($0)".into(),
-        I::ReadInt => "cpl_read()".into(),
-        I::InputLeft => "cpl_input_left()".into(),
-        I::ReadByte => "cpl_read_byte()".into(),
-        I::PeekByte => "cpl_peek_byte($0)".into(),
+        // The reads `Input` makes, from the same rows: each fills the input (`cpl_fill`) only
+        // until the bytes it reads are in or the input ends, and reads a view taken after the
+        // last fill (a fill moves the input).
+        I::ReadInt => concat!(
+            "[] { std::string_view b; size_t s, e, k; do { ",
+            "b = std::string_view(cpl_in).substr(cpl_in_at); s = cpl_skip_space(b, 0); ",
+            "e = cpl_skip_word(b, s); k = cpl_skip_blank(b, e); } ",
+            "while (k == b.size() && !cpl_in_ended && (cpl_fill(k), true)); ",
+            "cpl_in_at += cpl_after_token(b, e, k); ",
+            "return cpl_int_token(std::string(b.substr(s, e - s))); }()"
+        )
+        .into(),
+        I::InputLeft => concat!(
+            "[] { std::string_view b; size_t s; do { ",
+            "b = std::string_view(cpl_in).substr(cpl_in_at); s = cpl_skip_space(b, 0); } ",
+            "while (s == b.size() && !cpl_in_ended && (cpl_fill(s), true)); return s < b.size(); }()"
+        )
+        .into(),
+        I::ReadByte => concat!(
+            "[] { int64_t c = cpl_in_at < cpl_in.size() || cpl_fill(0) ? ",
+            "(int64_t)(unsigned char)cpl_in[cpl_in_at] : -1; cpl_in_at += c >= 0; return c; }()"
+        )
+        .into(),
+        I::PeekByte => concat!(
+            "[](int64_t k) { return k >= 0 && (__builtin_expect(cpl_in_at + (size_t)k < ",
+            "cpl_in.size(), 1) || cpl_fill((size_t)k)) ? ",
+            "(int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }($0)"
+        )
+        .into(),
         I::CheckToken => "cpl_check_token($0)".into(),
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
-        I::Out => "cpl_out($0, $1)".into(),
+        I::Out => concat!(
+            "[](const std::vector<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); ",
+            "if (cpl_capture) cpl_capture->append((const char*)r.data(), k); ",
+            "else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"
+        )
+        .into(),
         I::ParseF64 => {
             "strtod(std::string((const char*)($0).data(), (size_t)($1)).c_str(), nullptr)".into()
         }
@@ -1019,7 +1037,7 @@ impl Intrinsic {
 /// The parameter and result types an `@intrinsic(id)` fn must have, `|` between the types one
 /// accepts, when `id` is one of the table's primitives (R12.14.2).
 pub fn entry_sig(id: &str) -> Option<(&'static [&'static str], &'static str)> {
-    Prim::from_id(id).map(|p| (p.params(), p.result()))
+    PrimOp::from_id(id).map(|p| (p.params(), p.result()))
 }
 
 /// Whether `ty` is one of `want`, a cell of an entry's signature.
@@ -1068,33 +1086,42 @@ pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("out", Intrinsic::Op(Intr::Out)),
     ("f64_parse", Intrinsic::Op(Intr::ParseF64)),
     ("flush", Intrinsic::Op(Intr::Flush)),
-    (Prim::Popcount.id(), Intrinsic::Op(Intr::Popcount)),
-    (Prim::Abs.id(), Intrinsic::Op(Intr::Abs)),
-    (Prim::Ctz.id(), Intrinsic::Op(Intr::Ctz)),
-    (Prim::Clz.id(), Intrinsic::Op(Intr::Clz)),
-    (Prim::BitWidth.id(), Intrinsic::Op(Intr::BitWidth)),
-    (Prim::BitCeil.id(), Intrinsic::Op(Intr::BitCeil)),
-    (Prim::Sqrt.id(), Intrinsic::Op(Intr::Float(FloatFn::Sqrt))),
-    (Prim::Sin.id(), Intrinsic::Op(Intr::Float(FloatFn::Sin))),
-    (Prim::Cos.id(), Intrinsic::Op(Intr::Float(FloatFn::Cos))),
-    (Prim::Tan.id(), Intrinsic::Op(Intr::Float(FloatFn::Tan))),
-    (Prim::Asin.id(), Intrinsic::Op(Intr::Float(FloatFn::Asin))),
-    (Prim::Acos.id(), Intrinsic::Op(Intr::Float(FloatFn::Acos))),
-    (Prim::Atan2.id(), Intrinsic::Op(Intr::Float(FloatFn::Atan2))),
-    (Prim::Hypot.id(), Intrinsic::Op(Intr::Float(FloatFn::Hypot))),
-    (Prim::Exp.id(), Intrinsic::Op(Intr::Float(FloatFn::Exp))),
-    (Prim::Ln.id(), Intrinsic::Op(Intr::Float(FloatFn::Ln))),
+    (PrimOp::Popcount.id(), Intrinsic::Op(Intr::Popcount)),
+    (PrimOp::Abs.id(), Intrinsic::Op(Intr::Abs)),
+    (PrimOp::Ctz.id(), Intrinsic::Op(Intr::Ctz)),
+    (PrimOp::Clz.id(), Intrinsic::Op(Intr::Clz)),
+    (PrimOp::BitWidth.id(), Intrinsic::Op(Intr::BitWidth)),
+    (PrimOp::BitCeil.id(), Intrinsic::Op(Intr::BitCeil)),
+    (PrimOp::Sqrt.id(), Intrinsic::Op(Intr::Float(FloatFn::Sqrt))),
+    (PrimOp::Sin.id(), Intrinsic::Op(Intr::Float(FloatFn::Sin))),
+    (PrimOp::Cos.id(), Intrinsic::Op(Intr::Float(FloatFn::Cos))),
+    (PrimOp::Tan.id(), Intrinsic::Op(Intr::Float(FloatFn::Tan))),
+    (PrimOp::Asin.id(), Intrinsic::Op(Intr::Float(FloatFn::Asin))),
+    (PrimOp::Acos.id(), Intrinsic::Op(Intr::Float(FloatFn::Acos))),
     (
-        Prim::Floor.id(),
+        PrimOp::Atan2.id(),
+        Intrinsic::Op(Intr::Float(FloatFn::Atan2)),
+    ),
+    (
+        PrimOp::Hypot.id(),
+        Intrinsic::Op(Intr::Float(FloatFn::Hypot)),
+    ),
+    (PrimOp::Exp.id(), Intrinsic::Op(Intr::Float(FloatFn::Exp))),
+    (PrimOp::Ln.id(), Intrinsic::Op(Intr::Float(FloatFn::Ln))),
+    (
+        PrimOp::Floor.id(),
         Intrinsic::Op(Intr::ToInt(Rounding::Floor)),
     ),
-    (Prim::Ceil.id(), Intrinsic::Op(Intr::ToInt(Rounding::Ceil))),
     (
-        Prim::Round.id(),
+        PrimOp::Ceil.id(),
+        Intrinsic::Op(Intr::ToInt(Rounding::Ceil)),
+    ),
+    (
+        PrimOp::Round.id(),
         Intrinsic::Op(Intr::ToInt(Rounding::Round)),
     ),
     (
-        Prim::Trunc.id(),
+        PrimOp::Trunc.id(),
         Intrinsic::Op(Intr::ToInt(Rounding::Trunc)),
     ),
     ("dom_count", Intrinsic::Domain(DomainOp::Count)),
@@ -1122,7 +1149,10 @@ mod tests {
         for op in MACHINE {
             assert!(!on_scalars(op) && !divides(op), "{op:?}");
         }
-        assert_eq!((out_len(-1, 3), out_len(2, 3), out_len(9, 3)), (0, 2, 3));
+        assert_eq!(
+            (out_len(-1, 3), out_len(2, 3), out_len(9, 3)),
+            (Ok(0), Ok(2), Ok(3))
+        );
     }
 
     #[test]

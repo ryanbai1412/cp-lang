@@ -45,6 +45,17 @@ its remaining code does not run. At a `lend` point the callee's
 remaining code runs first (a segment tree repairs its ancestors), then
 the result is passed on. (Audit 4, finding 1.)
 
+A `lend` point (`LendOut(place)`) moves the cell out of the lender's
+place into the region's variable. While the region's code runs, the
+lender's lent parameters, with a hole where the cell was, are back in
+the places the region call lent. After that code, they move back to the
+lender, and then the cell does. A second cell of the same container,
+lent inside the region (`swap(mut a[i], mut a[j])` where `i != j`), is
+lent from the caller's place like any other. Ownership alone decides
+that the two cells are apart (R05.8.2), and it refuses every other use
+of the container in the region. The interpreter, the engine and C++
+(where lent places are references) run this one meaning.
+
 ```rust
 struct AnalysedUnit {
     ir:       IrUnit,                 // completed: moves, drops and lend ends placed, once
@@ -111,6 +122,16 @@ driver merges nothing by hand.
   rest of the program still runs. The trap is only the partial run: a
   build that reaches the unit reports its diagnostic and is not clean.
 - Drops are placed once, by the ownership pass.
+- **A range with a value-parameter end is `Ty::RangeEnds`.** `0..P` of
+  `Mod<P>` (R03.5.1) has ends `End::Lit(i64)` or `End::Of(ty)`, where
+  `ty` names one value: a static argument is its singleton
+  `Ty::Range(k, k)` (`Mod<7>`), a run-time modulus `Mod(p)` a
+  `Ty::RangeOf`. It is built and substituted only through
+  `Ty::range_ends`, which gives `Ty::Range` once both ends are known
+  values. Verify rejects a `RangeEnds` whose two ends are both known
+  values, and any end still holding a `Param` past the generic stage. A
+  `RangeOf`-ended one is legal and links to `CTy::Int`, exactly like
+  `RangeOf`.
 - Every fact names its tier; every removed check names the facts that
   removed it.
 

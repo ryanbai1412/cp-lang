@@ -154,7 +154,16 @@ keep source positions, as for every sequence (`04b-keys.md`). (R02.3.1)
   `(u:, v:)` is shorthand for `(u: u, v: v)`, in `let`, `for`, `match`
   and parameters. Fields not named must be written as `..`:
   `(u:, ..)`. A tuple pattern reads a record's fields in order:
-  `let (r, f) = d.find(v)` binds `root` and `flip`. (R02.5.5)
+  `let (r, f) = d.find(v)` binds `root` and `flip`. A tuple pattern opens
+  a tuple or a record and nothing else: on a list, a slice or another
+  struct it is E0302. A fn or generator says why its result or item
+  can't be taken apart with `@on_destructure("<message>", fix: "<text>")`:
+  a tuple pattern of `n` over it that can't open it is that error, E0302
+  unless `code:` names another, with the message, `{n}` the count, and the
+  fix writes `<text>` after the call (std's `runs`). The checker finds it
+  through the callee's declaration; any library may use it. On anything
+  but a fn with a result or a generator, or without a message, it is
+  E0505 (decision 682). (R02.5.5)
 
 ## 2.6 Structs
 
@@ -187,8 +196,11 @@ struct Tally:
   List<A>`, or `type A = B` with `type B = A`) is E0323. An alias of a
   range type has that range's `.MIN`, `.MAX` and `.count`: after `type M =
   -10..=10`, `M.MIN == -10`, `M.MAX == 10` and `M.count == 21`, as a generic
-  `T` bound to `M` sees (decision 538). There are no
-  constructor side effects and no destructors. (R02.6.2)
+  `T` bound to `M` sees (decision 538). An alias is never an impl's head:
+  `impl Random for Order<W>` with `type Order<W> = [W]W` would be an impl for
+  every `[W]W`, so it is E0501, and a type with impls of its own is a
+  struct, `struct Order<W>(p: [W]W)`, as std's `Perm<V>` is (decision 702).
+  There are no constructor side effects and no destructors. (R02.6.2)
 - **Two kinds of constructor, one rule each.** A generated constructor
   (`Edge(a, b, 5)`, a struct literal) stores its arguments, so it takes
   them by value: an owned heap argument moves in, a lent one makes the
@@ -201,7 +213,10 @@ struct Tally:
   `T(args)` always calls it, so `Mod<7>(10)` reduces to `3` and the
   field form `Mod<7>(v: 3)` is E0310. (R02.6.3)
 - `struct List<T>` with no body is opaque: its fields are private to its
-  module. A struct body may hold methods with `self` or `mut self`. (R02.6.4)
+  module. A struct body may hold methods with `self` or `mut self`. In
+  its methods' signatures, as in an inherent `impl`, `Self` is the struct
+  at its own parameters: in `struct P<T>`, `fn twice(self) -> List<Self>`
+  returns a `List<P<T>>`. (R02.6.4)
 - Named structs satisfy traits only through `impl`, including field
   traits (`impl Target<V> for Edge` with no body when the field exists). (R02.6.5)
 - `@get` on a read-only method whose other parameters all have defaults
@@ -282,7 +297,8 @@ type Z = Mod(read<2..=1e9 + 7>())  // runtime modulus
   the block. Passing it to a call is always fine. (R02.9.2)
 - A function may return a fresh type existentially:
   `fn components(...) -> (domain P, [V]P)`; the caller binds it with
-  `let (domain P, ...) = ...`. User code can write such functions: the
+  `let (domain P, ...) = ...`, or with a capitalized name alone in that first
+  slot, `let (P, ...) = ...`; the other parts' types name `P`. User code can write such functions: the
   body returns a tuple whose `domain` slot is a domain declared in the
   body, `(J, [J] j => 0)`. A struct return may leave a domain parameter
   as `_`, `-> Rooted<V, _>`: the body's value fixes it, and the caller
@@ -301,6 +317,14 @@ type Z = Mod(read<2..=1e9 + 7>())  // runtime modulus
   inline, `(V, K)` is the anonymous product domain, the same one that
   `[V, K]T` is indexed by: `(V, V).all((u, v) => d[u, v] == d[v, u])`
   (decision 159). (R02.9.6)
+- A fn whose result leaves a `_` (R02.9.3) may not reach itself through
+  calls of fns whose results leave one: the body's value fixes the `_`,
+  and a call of the fn itself has no value to fix it with, only another
+  activation's fresh domain. The set is every such fn that calls back into
+  it, found from the calls, not from the order bodies are checked: E0204 at
+  the first call inside the set, naming each of its fns in source order.
+  Recurse in a helper whose result is written out, and declare the domain in
+  the outer fn (decision 720). (R02.9.7)
 
 ## 2.10 Type inference
 

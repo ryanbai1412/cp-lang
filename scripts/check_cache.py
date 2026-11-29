@@ -11,6 +11,7 @@ stage never opens it (STAGES below says where that evidence came from).
 
     check_cache.py manifest <file>                 hash every file once
     check_cache.py <check|save|key> <cache_dir> <stage> <manifest>
+    check_cache.py lane-pass <check|save> <pass_dir> <base>   pre-push's pass for a lane's diff
 
 A pattern is an fnmatch glob over repository paths (`*` crosses `/`); a
 pattern starting with `!` keeps paths an earlier pattern excluded.
@@ -210,6 +211,46 @@ def save_hit(cache_dir, stage, key):
     os.replace(tmp, cache_file(cache_dir, stage))
 
 
+def _git(root, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, env=env)
+    return r.stdout if r.returncode == 0 else None
+
+
+def lane_diff_id(root, base):
+    """The lane's own change against `base`, as `git patch-id --stable` names it: a rebase onto a
+    newer main keeps it while the lane's diff is the same."""
+    diff = _git(root, "diff", "--binary", base, "HEAD")
+    if not diff:
+        return None
+    r = subprocess.run(["git", "patch-id", "--stable"], cwd=root, input=diff, capture_output=True, text=True)
+    return (r.stdout.split() or [None])[0]
+
+
+def lane_pass_reused(root, pass_dir, base):
+    """The base a passed pre-push gate ran this same lane diff on, when main's commits since then
+    touch none of the lane's files: those gates hold still and don't re-run (coordinator 19:59
+    11-28: C's 3-minute gate lost every race to a moving main). None when they must run."""
+    key = lane_diff_id(root, base)
+    try:
+        with open(os.path.join(pass_dir, key), encoding="utf-8") as f:
+            was = f.read().strip()
+    except (OSError, TypeError):
+        return None
+    if _git(root, "merge-base", "--is-ancestor", was, base) is None:
+        return None
+    moved = set((_git(root, "diff", "--name-only", was, base) or "").split())
+    mine = set((_git(root, "diff", "--name-only", base, "HEAD") or "").split())
+    return None if moved & mine else was
+
+
+def save_lane_pass(root, pass_dir, base):
+    key = lane_diff_id(root, base)
+    if key:
+        os.makedirs(pass_dir, exist_ok=True)
+        write(os.path.join(pass_dir, key), base + "\n")
+
+
 def write(path, text):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8", errors="surrogateescape") as f:
@@ -224,6 +265,17 @@ def main(argv=None):
         write(args[1] + ".reads", "".join(p + "\n" for p in sorted(build_reads(os.getcwd()))))
         write(args[1], manifest(os.getcwd()))
         return 0
+    if len(args) == 4 and args[0] == "lane-pass" and args[1] in ("check", "save"):
+        base = (_git(os.getcwd(), "rev-parse", args[3]) or "").strip()
+        if not base:
+            return 1
+        if args[1] == "save":
+            save_lane_pass(os.getcwd(), args[2], base)
+            return 0
+        was = lane_pass_reused(os.getcwd(), args[2], base)
+        if was:
+            print(was)
+        return 0 if was else 1
     if len(args) != 4 or args[0] not in ("check", "save", "key") or args[2] not in STAGES:
         print(__doc__, file=sys.stderr)
         return 2

@@ -2,13 +2,17 @@
 
 # std.seq
 
-Sequences: reductions, scans, runs, searching, permutations, monotone stacks, and compression.   - Reductions & extrema: `prod`, `is_sorted`, `min`/`max` (with `by:`), `argmax`/`argmin` (with `by:`). - Binary & unimodal search: moved to `std.search` (`ternary_max`/`ternary_min`, `Range<F64>.bsearch`/`peak`/`valley`, `parallel_bsearch`). - Sorted lookup: `first_ge`/`first_gt`/`last_le`/`last_lt` (with optional `by:`), returning `?D` on `[D]T`, `?Int` on `List<T>`, and `?(K, V)` on `Map<K, V>`. - Runs, chunking & windows: `runs` (with `by:` or `link:`), `buckets`, `windows`, `chunks`, `adjacent`, `pairs`, `with_prev`, `cyclic_pairs`, `zip`. - Scans & folds: `scan` (`.rev.scan` for suffixes); the fold of everything but `i` is `op(pre[i.l], suf[i.r])` over `a.scan(op)` and `a.rev.scan(op)`. - Reordering & selection: `reverse`, `rotate_left`/`rotate_right`, `dedup`/`deduped`, `partition`, `select`, `merge_sorted`. - Permutations: `next_permutation`, `prev_permutation`, `inverse`, `compose`, `perm_cycles`, `perm_pow`, `inversions`. - Nearest smaller: `prev_smaller`/`next_smaller` (larger with `by: desc`), `prev_same`/`next_same`, `MonoStack`; sliding windows fold with `a.window_fold(k, op)` or `Window(op)` (`std.window`). - Coordinate compression: `let (domain C, xs) = compress(all)` -> `Compressed<C, T>` (`index_of`, `try_index_of`, `contains`, `first_ge`, `first_gt`, `last_le`, `last_lt`).
+Sequences: reductions, scans, runs, searching, permutations, monotone stacks, and compression.   - Reductions & extrema: `prod`, `is_sorted`, `min`/`max` (with `by:`), `argmax`/`argmin` (with `by:`). - Binary & unimodal search: moved to `std.search` (`ternary_max`/`ternary_min`, `RealRange.bsearch`/`peak`/`valley`, `parallel_bsearch`). - Sorted lookup: `first_ge`/`first_gt`/`last_le`/`last_lt` (with optional `by:`), returning `?D` on `[D]T`, `?Int` on `List<T>`, and `?(K, V)` on `Map<K, V>`. - Runs, chunking & windows: `runs` (with `by:` or `link:`), `buckets`, `windows`, `chunks`, `adjacent`, `pairs`, `with_prev`, `cyclic_pairs`, `zip`. - Scans & folds: `scan` (`.rev.scan` for suffixes); the fold of everything but `i` is `op(pre[i.l], suf[i.r])` over `a.scan(op)` and `a.rev.scan(op)`. - Reordering & selection: `reverse`, `rotate_left`/`rotate_right`, `dedup`/`deduped`, `partition`, `select`, `merge_sorted`. - Permutations: `next_permutation`, `prev_permutation`, `inverse`, `compose`, `perm_cycles`, `perm_pow`, `inversions`. - Nearest smaller: `prev_smaller`/`next_smaller` (larger with `by: desc`), `prev_same`/`next_same`, `MonoStack`; sliding windows fold with `a.window_fold(k, op)` or `Window(op)` (`std.window`). - Coordinate compression: `let (domain C, xs) = compress(all)` -> `Compressed<C, T>` (`index_of`, `try_index_of`, `contains`, `first_ge`, `first_gt`, `last_le`, `last_lt`).
 
 In prelude (no `use` needed): `Anchor`, `Bidir`, `Compressed`, `Indexed`, `Keyed`, `Perm`, `Positional`, `Rev`, `RingSlice`, `Seq`, `Sized`, `Slice`, `Stepped`, `Ties`, `Track`, `adjacent`, `all`, `any`, `buckets`, `chain`, `chunks`, `compress`, `count`, `cyclic_pairs`, `dedup`, `deduped`, `distinct`, `drop_while`, `each`, `equal_range`, `find`, `first_gt`, `flat_map`, `flatten`, `get_or_insert`, `group`, `inverse`, `inversions`, `is_sorted`, `is_subsequence`, `iterate`, `last_lt`, `len`, `lis`, `next_permutation`, `pairs`, `partition`, `prev_permutation`, `prod`, `product`, `reduce`, `reverse`, `reversed`, `rotate_left`, `rotate_right`, `rotated_left`, `rotated_right`, `runs`, `select`, `span`, `step`, `sum`, `take_while`, `windows`, `zip`.
 
-## Types & Constants
+## `struct Perm<V>(p: [V]V)`
 
-- `type Perm<V> = [V]V` — Every value of `V` once, in some order.
+Every value of `V` once, in some order: a struct, not an alias of `[V]V`, so its impls (`Random` draws a permutation) are not every `[V]V`'s (decision 702).
+
+- `fn new(p: [V]V) -> Perm<V>` — \(O(n)\); traps: when `p` repeats a value
+- `fn inverse(self) -> Perm<V>` — \(O(n)\)
+- `fn cycles(self) -> List<List<V>>` — \(O(n)\)
 
 ## `enum Ties`
 
@@ -23,13 +27,13 @@ The distinct values of a coordinate compression, in increasing order, indexed by
 - `@get fn len(self) -> Int` — \(O(1)\); How many distinct values there are.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no value was compressed.
 - `@get fn items(self) -> yields (D, T)` — \(O(\mathit{len})\)
-- `fn index_of(self, val: T) -> D` — \(O(\log n)\); The index of `val`, which must be one of the compressed values.; traps: when `val` was not compressed
-- `fn try_index_of(self, val: T) -> ?D` — \(O(\log n)\); The index of `val` if it was compressed, or `None`.
-- `fn contains(self, val: T) -> Bool` — \(O(\log n)\); Whether `val` is one of the compressed values.
-- `fn first_ge(self, val: T) -> ?D` — \(O(\log n)\); The first index whose value is `>= val`, or `None`.
-- `fn first_gt(self, val: T) -> ?D` — \(O(\log n)\); The first index whose value is `> val`, or `None`.
-- `fn last_le(self, val: T) -> ?D` — \(O(\log n)\); The last index whose value is `<= val`, or `None`.
-- `fn last_lt(self, val: T) -> ?D` — \(O(\log n)\); The last index whose value is `< val`, or `None`.
+- `fn index_of(self, val: T) -> D where T: Ord` — \(O(\log n)\); The index of `val`, which must be one of the compressed values.; traps: when `val` was not compressed
+- `fn try_index_of(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The index of `val` if it was compressed, or `None`.
+- `fn contains(self, val: T) -> Bool where T: Ord` — \(O(\log n)\); Whether `val` is one of the compressed values.
+- `fn first_ge(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The first index whose value is `>= val`, or `None`.
+- `fn first_gt(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The first index whose value is `> val`, or `None`.
+- `fn last_le(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The last index whose value is `<= val`, or `None`.
+- `fn last_lt(self, val: T) -> ?D where T: Ord` — \(O(\log n)\); The last index whose value is `< val`, or `None`.
 
 ## `trait Seq<T>`
 
@@ -92,7 +96,7 @@ Fields: `f: T -> U,`.
 \(O(1)\) to make.
 
 - `@get fn src(self) -> S` — \(O(1)\)
-- `fn nth<T>(self, k: Int) -> T` — \(O(1)\); traps: unless `0 <= k < self.len`
+- `fn nth<D, T>(self, k: Int) -> T where S: Indexed<D, T>` — \(O(1)\); traps: unless `0 <= k < self.len`
 - `fn cut_after<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T>` — \(O(1)\); traps: unless `i` is a key of the source (R0101)
 - `fn cut_before<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T>` — \(O(1)\); traps: unless `i` is a key of the source (R0101)
 - `fn take(self, k: Len) -> Rev<Slice<S>>` — \(O(1)\); traps: when `k < 0` or `k >= 2^31`
@@ -132,7 +136,7 @@ Fields: `src: [R, C]T,`, `rs: Range<R>,`, `cs: Range<C>,`.
 
 The view `rebase` returns: `src` keyed by `Idx`, a fresh domain `0..src.len` of its own.
 
-## `struct Stepped<S, T>(pub src: S, pub k: Int, pub from: Int = 0)`
+## `struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 0)`
 
 \(O(1)\) to make.
 
@@ -140,8 +144,8 @@ The view `rebase` returns: `src` keyed by `Idx`, a fresh domain `0..src.len` of 
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the stepped view has no elements.
 - `fn each(self) -> yields T` — \(O(\mathit{len})\)
 - `fn nth(self, j: Int) -> T` — \(O(1)\); traps: unless `0 <= j < self.len`
-- `fn at<K>(self, i: K) -> T` — \(O(1)\); traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
-- `@get fn keys(self) -> StepKeys` — \(O(1)\)
+- `fn at<K>(self, i: K) -> T where S: Indexed<K, T>` — \(O(1)\); traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
+- `@get fn keys<K>(self) -> StepKeys where S: Indexed<K, T>` — \(O(1)\)
 
 ## `struct StepKeys(first: Int, n: Int, k: Int, from: Int)`
 
@@ -149,9 +153,13 @@ The keys a `step(k)` view visits, made by its `keys`: of the `n` source keys fro
 
 - `@get fn len(self) -> Int` — \(O(1)\)
 
-## `struct Keys<S, I, T, K>(pub src: S, pub keys: I, by: ?(T -> K))`
+## `struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I)`
 
-The view `keyed` returns.
+The view `keyed(keys:)` returns.
+
+## `struct KeyedBy<S: Seq<T>, T, K>(pub src: S, by: T -> K)`
+
+The view `keyed(by:)` returns.
 
 ## `struct SubseqStep<T>(pub items: List<T>, var pruned: Bool = false)`
 
@@ -227,16 +235,6 @@ Fields: `k: Int,`.
 
 ## Functions
 
-- `fn prod<S: Seq<T>, T>(self: S) -> T where T: One` — \(O(n)\); Product of all elements of `self` (`T.one` when empty).; traps: never (overflow wraps in release, traps in debug)
-- `fn sum<S: Seq<T>, T, U: Zero + Add>(self: S, of: T -> U = x => x) -> U` — \(O(n)\); Sum of all elements (`T.zero` when empty), on any `Seq` of a type with `+`; `of:` maps each element first (`xs.sum(of: x => x * x)`).; traps: never (overflow wraps in release, traps in debug)
-- `fn mean<S: Seq<T>, T>(self: S, of: T -> F64 = x => F64(x)) -> ?F64` — \(O(n)\); The average of `of` over the elements as `F64`; `None` when empty.
-- `fn min<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T` — \(O(n)\); The least element by `by`, the first on ties (`ties: Ties.Last` for the last); `None` when empty.
-- `fn max<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T` — \(O(n)\); The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None` when empty.
-- `fn minmax<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(T, T)` — \(O(n)\); The least and greatest elements by `by` in one pass, the first of each on ties; `None` when empty.
-- `fn count<S: Seq<T>, T>(self: S, p: T -> Bool = _ => true) -> Int` — \(O(n)\); How many elements satisfy `p` (every element without `p`).
-- `fn any<S: Seq<T>, T>(self: S, p: T -> Bool) -> Bool` — \(O(n)\), stopping at the first match; Whether some element satisfies `p`; stops at the first.
-- `fn all<S: Seq<T>, T>(self: S, p: T -> Bool) -> Bool` — \(O(n)\), stopping at the first failure; Whether every element satisfies `p`; stops at the first that doesn't.
-- `fn is_sorted<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> Bool` — \(O(n)\); Whether `self` is non-decreasing (optionally under key `by:`).
 - `fn filter<S: Seq<T>, T>(self: S, p: T -> Bool) -> Filtered<S, T>` — \(O(1)\) to make; \(O(n)\) calls of `p` per walk; A view of the elements satisfying `p`, in order.; traps: never (beyond what `p` traps on)
 - `fn map<S: Seq<T>, T, U>(self: S, f: T -> U) -> Mapped<S, T, U>` — \(O(1)\) to make; one call of `f` per element read; \(O(1)\) to make.; traps: never (beyond what `f` traps on)
 - `@get fn rev<S: Bidir>(self: S) -> Rev<S>` — \(O(1)\)
@@ -244,12 +242,13 @@ Fields: `k: Int,`.
 - `@get fn first<S: Seq<T>, T>(self: S) -> ?T` — \(O(1)\)
 - `@get fn last<S: Bidir<T>, T>(self: S) -> ?T` — \(O(1)\)
 - `fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> ?T` — \(O(n)\) calls of `p` at most; The last element satisfying `p`, `None` if None does; walks backwards and stops there.; traps: never (beyond what `p` traps on)
-- `fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> K = x => x, cmp: ?((T, T) -> Bool) = None)` — \(O(n \log n)\) comparisons, \(O(n)\) extra space; Sort `self` in place by `by`; descending is a key, `by: x => desc(x)`.; traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order (`cmp(x, x)`, or both `cmp(a, b)` and `cmp(b, a)`); otherwise never (beyond what `by` or `cmp` traps on)
-- `fn sorted<S: Seq<T>, T, K: Ord>(self: S; by: T -> K = x => x, cmp: ?((T, T) -> Bool) = None) -> List<T>` — \(O(n \log n)\) comparisons, \(O(n)\) space; The elements of `self` sorted by `by` or `cmp`: the value form of `sort`.; traps: as `sort`
+- `fn sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S; cmp: (T, T) -> Bool)` — \(O(n \log n)\) calls of `cmp`; Sorts `self` in place by the comparator `cmp`, a strict weak order; `by:` and `cmp:` don't combine (E0310).; traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
+- `fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> K = x => x)` — \(O(n \log n)\) comparisons, \(O(n)\) extra space; Sort `self` in place by `by`; descending is a key, `by: x => desc(x)`.; traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order (`cmp(x, x)`, or both `cmp(a, b)` and `cmp(b, a)`); otherwise never (beyond what `by` or `cmp` traps on)
+- `fn sorted<S: Seq<T>, T, K: Ord>(self: S; by: T -> K = x => x) -> List<T>` — \(O(n \log n)\) comparisons, \(O(n)\) space; The elements of `self` sorted by `by` or `cmp`: the value form of `sort`.; traps: as `sort`
+- `fn sorted<S: Seq<T>, T>(self: S; cmp: (T, T) -> Bool) -> List<T>` — \(O(n \log n)\) calls of `cmp`; A new list of the elements ordered by the comparator `cmp`, a strict weak order; `by:` and `cmp:` don't combine (E0310).; traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
 - `fn reversed<S: Bidir<T>, T>(self: S) -> List<T>` — \(O(n)\)
 - `fn reverse<S: IndexedMut>(mut self: S, range: ?Range<Int> = None)` — \(O(n)\), \(O(1)\) extra space; \(O(n)\).; traps: when `range` falls outside the keys
 - `fn dedup<T: Eq>(mut self: List<T>)` — \(O(n)\), \(O(1)\) extra space; \(O(n)\).
-- `fn deduped<S: Seq<T>, T: Eq>(self: S) -> List<T>` — \(O(n)\); `self` without each value equal to the one before it: the value form of `dedup`, as `sorted` is of `sort`.
 - `fn record_highs<D, T, K: Ord>(self: [D]T, by: T -> K = x => x) -> yields D` — \(O(1)\) per step; \(O(n)\).
 - `fn distinct<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> List<T>` — \(O(n)\) expected, \(O(n)\) extra space; Distinct values of `self` in first-seen order (optionally keyed by `by:`).
 - `fn partition<S: Seq<T>, T>(self: S, keep: T -> Bool) -> (List<T>, List<T>)` — \(O(n)\); The values of `self` that `keep` holds for, then the ones it does not, each in the order they came.
@@ -264,7 +263,7 @@ Fields: `k: Int,`.
 - `fn zip<A: Seq<T>, B: Positional<U>, T, U>(a: A, b: B) -> Zipped<A, B, T, U>` — \(O(\min(\lvert a \rvert, \lvert b \rvert))\); The pairs `(x, b.nth(i))` for the `i`th `x` that `a` walks, as many as the shorter sequence has.
 - `fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> (List<A>, List<B>)` — \(O(n)\), two new lists; The first and second halves of each pair, as two lists: the inverse of `zip`.
 - `fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, v: V) -> V` — \(O(\log n)\); The value `m` holds for `k`, after storing `v` there if it held none: `ids.get_or_insert(name, ids.len)` gives each new name the next id.
-- `fn update<K: Ord, V>(mut self: Map<K, V>, k: K, init: V, f: fn(V) -> V)` — \(O(\log n)\), plus one call of `f`; Replace the value under `k` by `f` of it, starting from `init` when `m` holds none: `cnt.update(x, 0, c => c + 1)`.
+- `fn update<K: Ord, V>(mut self: Map<K, V>, k: K, init: V, f: V -> V)` — \(O(\log n)\), plus one call of `f`; Replace the value under `k` by `f` of it, starting from `init` when `m` holds none: `cnt.update(x, 0, c => c + 1)`.
 - `fn union<T: Ord>(mut self: Set<T>, o: Set<T>)` — \(O(m \log(n + m))\) for `m` elements in `o`; Add every element of `o` to `self` in place: `self \| o`, named as on `Bitset`.
 - `fn intersect<T: Ord>(mut self: Set<T>, o: Set<T>)` — \(O(n \log m)\) for `m` elements in `o`; Keep only the elements of `self` that are also in `o`, in place: `self & o`, named as on `Bitset`.
 - `fn subtract<T: Ord>(mut self: Set<T>, o: Set<T>)` — \(O(m \log n)\) for `m` elements in `o`; Take every element of `o` out of `self` in place: `self - o`, named as on `Bitset`.
@@ -276,20 +275,19 @@ Fields: `k: Int,`.
 - `fn prev_permutation<S: IndexedMut<D, T>, D: Domain, T: Ord>(mut self: S) -> Bool` — \(O(n)\) worst case, amortized \(O(1)\) over all arrangements; Step `self` to the previous arrangement in sorted order, in place.
 - `fn runs<S: Indexed<D, T>, D: Domain, T, K: Eq>(self: S, by: T -> K = x => x, link: ?((T, T) -> Bool) = None) -> yields Slice<S>` — \(O(1)\) to make, \(O(n)\) to walk; The stretches of equal neighbours (or equal `by:` keys), in order, each a slice of `self`.
 - `fn buckets<D, K: Domain>(self: [D]K) -> [K]List<D>` — \(O(\lvert D \rvert + \lvert K \rvert)\) time and memory; Bucket the keys of `self` by value: `b[k]` lists every `i` with `self[i] == k`, in key order.
-- `fn compress<S: Seq, T: Ord>(self: S) -> (domain C, Compressed<C, T>)` — \(O(n \log n)\); Coordinate compression: `let (domain C, xs) = compress(all)` sorts the values, drops the duplicates and binds a fresh domain `C` for them.
+- `fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>)` — \(O(n \log n)\); Coordinate compression: `let (domain C, xs) = compress(all)` sorts the values, drops the duplicates and binds a fresh domain `C` for them.
 - `fn pieces<D: Ord, S: Seq>(self: Range<D>, cuts: S) -> (domain P, [P]Range<D>)` — \(O(k \log k)\) for k cuts; Split a range at cuts: `let (domain P, piece) = D.pieces(cuts: cs)` binds a fresh domain of the non-empty pieces between consecutive cuts, with `piece[p]` the `Range<D>` that piece covers.; traps: when a cut lies outside the range
 - `fn covering<P, D>(self: [P]Range<D>, r: Range<D>) -> Range<P>` — \(O(\log k)\); The range of pieces exactly covering `r`, whose ends must be among the cuts the pieces were made from (traps otherwise).; traps: when an end of `r` is not one of the cuts
-- `fn first_some<S: Seq<T>, T, U>(self: S, f: T -> ?U) -> ?U` — \(O(n)\), \(O(1)\) per element walked, stopping at the first `Some`; The first `f(x)` that is not `None`, stopping there; `None` if every one is.
-- `fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> ?T` — \(O(k)\) calls of `p` for a first match at position \(k\); The first element satisfying `p`, `None` if None does; stops there.
 - `fn with_domain<T>(self: List<T>) -> (domain I, [I]T)` — \(O(1)\); moves the list; Gives the items of a list a fresh domain, so arrays over them are index-safe: `let (domain Arc, arcs) = [...].with_domain()`.
 - `fn cycle<D>(self: [D]D, from: D) -> yields D` — \(O(1)\) to make, \(O(1)\) per step; The cycle of a permutation through `from`: `from`, `perm[from]`, ...; traps: never; a non-permutation that never returns to `from` walks forever
-- `fn first_gt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D` — \(O(\log n)\); First index in sorted `self` with `by(self[i]) > target`, or `None`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
-- `fn last_lt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D` — \(O(\log n)\); Last index in sorted `self` with `by(self[i]) < target`, or `None`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the first element of sorted `self` with `by(x) >= target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the first element of sorted `self` with `by(x) > target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the last element of sorted `self` with `by(x) <= target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+- `fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K` — \(O(\log n)\); The key of the last element of sorted `self` with `by(x) < target`, or `None`: an index on a `List` or `Str`, a `D` on `[D]T`.; traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 - `fn inverse<I, V>(self: [I]V) -> [V]I` — \(O(\lvert I \rvert)\); Inverse of bijection `self: [I]V`: `inv[self[i]] == i` for all `i in I`.; traps: when `self` is not a bijection
 - `fn compose<A, B, C>(f: [A]B, g: [B]C) -> [A]C` — \(O(\lvert A \rvert)\); Function composition: `compose(f, g)[a] == g[f[a]]`.
 - `fn perm_cycles<V>(self: [V]V) -> List<List<V>>` — \(O(\lvert V \rvert)\); Disjoint cycle decomposition of permutation `p`, each cycle starting at its smallest element.; traps: when `p` is not a permutation
 - `fn perm_pow<V>(p: [V]V, k: 0..) -> [V]V` — \(O(\lvert V \rvert)\); `k`-th iterate of permutation `p` (`k >= 0`), computed via cycle decomposition.; traps: when `k < 0` or `p` is not a permutation
-- `fn inversions<S: Seq<T>, T: Ord>(self: S) -> Int` — \(O(n \log n)\); Number of inversions: pairs `(i, j)` with `i < j` and `a[i] > a[j]`.
 - `fn swap_at<D, T>(mut self: [D]T, i: D, j: D)` — \(O(1)\); Swap two positions of a domain array in place; safely a no-op when `i == j`.
 - `fn swap_idx<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int, j: Int)` — \(O(1)\); Swap positions `i` and `j` of any `IndexedMut`, counted from 0, in place; a no-op when `i == j`.; traps: when `i` or `j` is not in `0..self.len`
 - `fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List<T>` — \(O(n)\); `self` cut or padded with `fill` to length `n`: `a.resized(size, Z(0))` instead of `[if i < a.len: a[i] else: Z(0) for i in 0..size]`.; traps: when `n < 0` or `n >= 2^31`
@@ -310,7 +308,8 @@ Fields: `k: Int,`.
 - `@get fn odd<S: Indexed<K, T>, K, T>(self: S) -> Stepped<S, T>` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\).
 - `fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [K]T` — \(O(n)\), allocates; \(O(n)\).; traps: when `keys.len != self.len`
 - `fn collect<S: Seq<T>, T>(self: S) -> List<T>` — \(O(n)\), allocates; The end of a lazy chain, materialized into the type the context expects, else a `List`.
-- `fn keyed<S: Seq<T>, I: Indexed, T, K>(self: S, keys: I = 0.., by: ?(T -> K) = None) -> Keys<S, I, T, K>` — \(O(1)\) to make, \(O(1)\) per step; `self` with keys attached, so it is `Keyed`: walking it still gives values, `.items` gives `(key, x)`, and `argmax`/`find` answer with keys.; traps: when both `keys` and `by` are given; when `keys` runs out first
+- `fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> Keys<S, I, T, K>` — \(O(1)\) to make, \(O(1)\) per step; `self` with keys attached, so it is `Keyed`: walking it still gives values, `.items` gives `(key, x)`, and `argmax`/`find` answer with keys.; traps: when `keys` runs out first
+- `fn keyed<S: Seq<T>, T, K>(self: S; by: T -> K) -> KeyedBy<S, T, K>` — \(O(1)\) to make, what `by` costs per step; `self` keyed by a fn of each element: `.items` gives `(by(x), x)`, so `dfs(s).keyed(by: v => v)` answers `find` with vertices.
 - `fn take_while<S: Seq<T>, T>(self: S, keep: T -> Bool) -> yields T` — \(O(1)\) per step
 - `fn drop_while<S: Seq<T>, T>(self: S, drop: T -> Bool) -> yields T` — \(O(1)\) per step
 - `fn filter_map<S: Seq<T>, T, U>(self: S, f: T -> ?U) -> yields U` — \(O(1)\) per step
@@ -325,12 +324,6 @@ Fields: `k: Int,`.
 - `fn zip_exact<A: Indexed<K, T>, B: Positional<U>, K, T, U>(a: A, b: B) -> yields (T, U)` — \(O(1)\) per step; traps: when `a.len != b.len`
 - `fn chunks_padded<S: Indexed<D, T>, D: Domain, T>(self: S, k: 1.., pad: T) -> yields List<T>` — \(O(k)\) per chunk; \(O(n)\).; traps: when `k < 1`
 - `fn contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool` — \(O(n)\) comparisons; \(O(n)\).
-- `fn reduce<S: Seq<T>, T>(self: S, f: (T, T) -> T) -> ?T` — \(O(n)\) calls of `f`; \(O(n)\).
-- `fn fold<S: Seq<T>, T, M: FromOp<T>>(self: S, op: M) -> T` — \(O(n)\) calls of `op`; \(O(n)\).; traps: never (an `op` without a known identity is a compile-time error)
-- `fn fold_from<S: Seq<T>, T, Acc>(self: S, init: Acc, f: (Acc, T) -> Acc) -> Acc` — \(O(n)\) calls of `f`; \(O(n)\).
-- `fn max_count<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(val: T, count: Int)` — \(O(n)\)
-- `fn min_count<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(val: T, count: Int)` — \(O(n)\)
-- `fn majority<S: Seq<T>, T>(self: S, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int)` — at most \(\lfloor 3n/2 \rfloor\) calls of `eq`; \(O(n)\) memory; The value held by more than half the elements, with its count, or `None`.
 - `fn group<S: Seq<T>, T, K: Ord, U>(self: S, by: T -> K, of: T -> U = x => x) -> Map<K, List<U>>` — \(O(n \log n)\), \(O(n)\) memory
 - `fn min_k<S: Seq<T>, T, K: Ord>(self: S, k: Len, by: T -> K = x => x) -> List<T>` — \(O(n)\) expected, \(O(k)\) memory: one pass into a buffer of at most `2k`, cut back to `k` by `select` whenever it fills; \(O(n)\) expected, \(O(k)\) memory.; traps: when `k < 0` or `k >= 2^31`; `k > n` gives every element
 - `fn max_k<S: Seq<T>, T, K: Ord>(self: S, k: Len, by: T -> K = x => x) -> List<T>` — \(O(n)\) expected, \(O(k)\) memory: one pass into a buffer of at most `2k`, cut back to `k` by `select` whenever it fills; \(O(n)\) expected, \(O(k)\) memory.; traps: when `k < 0` or `k >= 2^31`; `k > n` gives every element
@@ -341,14 +334,14 @@ Fields: `k: Int,`.
 - `fn bsearch<D, T>(self: [D]T, ok: T -> Bool, last: Bool = false) -> Cut<D>` — \(O(\log n)\) calls of `ok`, plus one when the cut is an end; \(O(\log n)\).; traps: when `ok` flips the other way; any other `ok` that is not monotone gives an
 - `fn equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> Range<D>` — \(O(\log n)\); traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 - `fn count_in<D, T, K>(self: [D]T, r: Range<K>, by: T -> K = x => x) -> Int` — \(O(\log n)\); traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
-- `fn sorted_union<A: Indexed, B: Indexed, T: Eq>(self: A, b: B) -> List<T>` — \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory
-- `fn sorted_intersect<A: Indexed, B: Indexed, T>(self: A, b: B) -> List<T>` — \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory; The values in both of two sorted sequences, merged in one pass.
-- `fn sorted_diff<A: Indexed, B: Indexed, T>(self: A, b: B) -> List<T>` — \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory
+- `fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>` — \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory
+- `fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>` — \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory; The values in both of two sorted sequences, merged in one pass.
+- `fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>` — \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory
 - `fn kway_merge<S: Indexed<D, T>, D: Domain, T>(lists: List<S>) -> List<T>` — \(O(N \log k)\), \(O(N)\) memory
 - `fn radix_sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, by: T -> Int = x => x)` — \(O(n)\) passes over 8-bit digits of the key, \(O(n)\) memory; \(O(n)\), \(O(n)\) memory.
 - `fn counting_sort<S: IndexedMut<D, T>, D: Domain, T, K>(mut self: S, by: T -> K)` — \(O(n + \lvert K \rvert)\), \(O(n + \lvert K \rvert)\) memory; Sorts in place by `by(x)`, a position of the domain `K`, keeping equal keys in their order: one count per position of `K`, then each element goes to its slot.
 - `fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq>(self: A, b: B) -> Bool` — \(O(n)\) expected, \(O(n)\) memory
-- `fn is_subsequence<S: Seq<T>, N: Indexed, T>(self: S, of: N) -> Bool` — \(O(\lvert \mathit{self} \rvert + \lvert \mathit{of} \rvert)\)
+- `fn is_subsequence<S: Seq<T>, N: Indexed<K, T>, K, T: Eq>(self: S, of: N) -> Bool` — \(O(\lvert \mathit{self} \rvert + \lvert \mathit{of} \rvert)\)
 - `fn perm_rank<V>(self: [V]V) -> Int` — \(O(n)\), \(O(1)\) memory; traps: when `|V| > 20` or `p` is not a permutation
 - `fn perm_unrank<V>(rank: Int) -> [V]V` — \(O(n \log n)\), \(O(1)\) memory beyond the result; traps: when `rank` is not in `0..|V|!`
 - `fn perm_sign<V>(self: [V]V) -> Int` — \(O(n)\), \(O(n)\) memory; traps: when `p` is not a permutation
@@ -359,7 +352,7 @@ Fields: `k: Int,`.
 - `fn permutations<S: Indexed<D, T>, D: Domain, T>(self: S, k: ?Int = None) -> yields List<T>` — \(O(k)\) per permutation; traps: when `k` is not in `0..=self.len`
 - `fn subsequences<S: Indexed<D, T>, D: Domain, T>(self: S) -> yields SubseqStep<T>` — \(O(k)\) per subsequence
 - `fn lis<D, T, K: Ord>(self: [D]T, strict: Bool = true, by: T -> K = x => x) -> List<D>` — \(O(n \log n)\), \(O(n)\) memory
-- `fn lcs<A: Indexed, B: Indexed, T>(a: A, b: B) -> List<(Int, Int)>` — \(O(\lvert a \rvert \cdot \lvert b \rvert)\), \(O(\lvert a \rvert \cdot \lvert b \rvert)\) memory
+- `fn lcs<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(a: A, b: B) -> List<(Int, Int)>` — \(O(\lvert a \rvert \cdot \lvert b \rvert)\), \(O(\lvert a \rvert \cdot \lvert b \rvert)\) memory
 - `fn cartesian_tree<D, T: Ord>(self: [D]T, min_root: Bool = true) -> (root: ?D, left: [D]?D, right: [D]?D, parent: [D]?D)` — \(O(n)\), \(O(n)\) memory
 - `fn argmax<S: Keyed<D, T>, D, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D` — \(O(n)\); The index of the first largest value (optionally under key `by:`), or `None` when empty.
 - `fn argmin<S: Keyed<D, T>, D, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D` — \(O(n)\); The index of the first smallest value (optionally under key `by:`), or `None` when empty.

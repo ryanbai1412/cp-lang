@@ -6,7 +6,7 @@ use crate::facts::Proved;
 use crate::ir::*;
 use crate::msg::Msg;
 use crate::prog::CTy;
-use crate::ty::{SetTy, Ty};
+use crate::ty::{params_in, ConstArg, End, SetTy, Ty};
 
 /// What a call site may assume of the instance it calls: whether it is an operator
 /// (`Func::fast`), and which of its params it views (`Func::views`).
@@ -66,8 +66,22 @@ impl StageTy for Ty {
         let set = |s: &SetTy| matches!(s, SetTy::Var(_)).then_some("an unsolved set variable");
         match self {
             Ty::Var(_) => Some("an unsolved type variable"),
+            Ty::Const(ConstArg::At(_)) => Some("a constant argument check did not evaluate"),
             Ty::Lent(_) | Ty::Ref(_) => Some("a lend or reference chosen before ownership"),
             Ty::Raw(t) | Ty::Mut(t) | Ty::RangeTo(t, ..) => t.wrong(Stage::Generic),
+            Ty::RangeEnds { lo, hi, .. } => {
+                let ends = [lo, hi].map(|e| match e {
+                    End::Of(t) => Some(&**t),
+                    End::Lit(_) | End::Global { .. } => None,
+                });
+                let global = [lo, hi].iter().any(|e| matches!(e, End::Global { .. }));
+                let mut ps = std::collections::BTreeSet::new();
+                ends.iter().flatten().for_each(|t| params_in(t, &mut ps));
+                if ps.is_empty() && !global {
+                    return Some("a range whose ends are known values, not made `Range`");
+                }
+                ends.iter().flatten().find_map(|t| t.wrong(Stage::Generic))
+            }
             Ty::Struct(_, ts, ss) => (ts.iter().find_map(|t| t.wrong(Stage::Generic)))
                 .or_else(|| ss.iter().find_map(set)),
             Ty::Fn(ps, r, s) => (ps.iter().chain([&**r]))
@@ -146,6 +160,18 @@ pub fn all<'a, T: StageTy + PartialEq + std::fmt::Debug + 'a>(
     (fs.into_iter())
         .flat_map(|f| check(f, stage, callees, globals))
         .map(|e| Msg::internal(format!("{stage:?} IR: {e}")))
+        .collect()
+}
+
+/// What check left unworked in the structs' field types (`ItemChecked::fields`), as `all`
+/// says it of a generic fn's types: one message per fault.
+pub fn fields<'a>(items: impl IntoIterator<Item = &'a crate::whole::ItemChecked>) -> Vec<Msg> {
+    let faults: std::collections::BTreeSet<_> = (items.into_iter())
+        .flat_map(|i| i.fields.values().flatten())
+        .filter_map(|t| t.wrong(Stage::Generic))
+        .collect();
+    (faults.into_iter())
+        .map(|e| Msg::internal(format!("Generic IR: a field's type: {e}")))
         .collect()
 }
 
@@ -444,6 +470,12 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 self.args(xs, "a call's argument");
             }
             EK::DomLen(t) | EK::DomLo(t) | EK::DomHeld(t) | EK::DomCounted(t) => self.ty(t),
+            EK::TypeValue(t) => {
+                if self.stage >= Stage::Instances {
+                    self.bad("a value parameter's read left for an instance".into());
+                }
+                self.ty(t);
+            }
             EK::HasBound(t, _, ts) => [t].into_iter().chain(ts).for_each(|t| self.ty(t)),
             EK::Int(_) | EK::F64(_) | EK::Bool(_) | EK::Unit | EK::Text(_) => {}
         }

@@ -36,7 +36,12 @@ function tables() {
     }
     const declared = new Map();
     for (const file of fs.readdirSync(std).filter(name => name.endsWith('.cp'))) {
+        let freeForm = false;
         for (const line of read(path.join(std, file)).split('\n')) {
+            // A trait's `@free_form` member is called as a free fn (`prod(xs)`), so it is a fn name too.
+            const member = freeForm && /^\s+fn ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
+            freeForm = /^\s+@free_form\s*$/.test(line) || (freeForm && /^\s+@/.test(line));
+            if (member && !member[1].startsWith('_') && !declared.has(member[1])) declared.set(member[1], 'fn');
             const decl = /^(?:@get )?pub (?:@get )?(?:@\w+ )*(fn|struct|enum|trait|type|const|domain|context) ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
             // A `@get` fn reads as a field, so it is a name of its own only when the prelude imports it;
             // `_` names are the stdlib's helpers and `_of_pairs`/`_of_triples` what `T.fn(list)` resolves to.

@@ -21,6 +21,9 @@
 mod cxx;
 #[path = "../../cpl-cli/tests/support/parallel.rs"]
 mod parallel;
+#[path = "support/shard.rs"]
+mod shard;
+use shard::{in_shard, shard_spec};
 
 use cpl_conform::conformance::{
     discover, header_input, header_values, parse_header, unquote, Expect,
@@ -147,6 +150,11 @@ impl Worker {
 
     /// A worker whose runs stop at `limit`: [`TOOL_LIMIT`] where no case's time is judged.
     fn within(limit: Duration) -> Worker {
+        Worker::keeping(limit, KEEP.as_deref())
+    }
+
+    /// A worker that reuses kept runs under `key` (`CPL_NEXT_KEEP`), or runs every case if none.
+    fn keeping(limit: Duration, key: Option<&str>) -> Worker {
         let mut child = Command::new(env!("CARGO_BIN_EXE_cpl-next-oracle"))
             .args([
                 "--trace",
@@ -154,6 +162,20 @@ impl Worker {
                 "--within",
                 &limit.as_millis().to_string(),
             ])
+            .args(
+                key.map(|key| {
+                    let root =
+                        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/cpl-next/kept");
+                    [
+                        "--keep".into(),
+                        root.display().to_string(),
+                        "--key".into(),
+                        key.to_string(),
+                    ]
+                })
+                .into_iter()
+                .flatten(),
+            )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -198,6 +220,44 @@ impl Drop for Worker {
 
 /// The cases, by a hash of their text, whose debug compile linked an instance holding an
 /// error type (`Compiled::error_typed`).
+/// `CPL_NEXT_KEEP`'s key for kept runs: the runtime crates' sources (`runtime_key`).
+static KEEP: std::sync::LazyLock<Option<String>> =
+    std::sync::LazyLock::new(|| cpl_env::NEXT_KEEP.text().map(|_| runtime_key()));
+
+/// The cases a kept run answered, by a hash of their text, as [`ERROR_TYPED`] holds them.
+static KEPT: std::sync::Mutex<std::collections::BTreeSet<u64>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// A hash of every source a run reads besides the program's own code: the interpreter, the
+/// engine, the IR they share, the oracle and its CLI, and the lock file.
+fn runtime_key() -> String {
+    fn walk(at: &Path, files: &mut Vec<PathBuf>) {
+        match std::fs::read_dir(at) {
+            Ok(entries) => (entries.flatten()).for_each(|e| walk(&e.path(), files)),
+            Err(_) => files.push(at.to_path_buf()),
+        }
+    }
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    for part in [
+        "../cpl-next-interp",
+        "../cpl-next-engine",
+        "../cpl-next-ir",
+        "src/bin/cpl-next-oracle.rs",
+        "src/cli.rs",
+        "../../Cargo.lock",
+    ] {
+        walk(&here.join(part), &mut files);
+    }
+    files.sort();
+    let mut text = Vec::new();
+    for f in files {
+        text.extend(f.strip_prefix(here).unwrap_or(&f).to_string_lossy().bytes());
+        text.extend(std::fs::read(&f).unwrap_or_default());
+    }
+    format!("{:016x}", fnv(&text))
+}
+
 static ERROR_TYPED: std::sync::Mutex<std::collections::BTreeSet<u64>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
@@ -223,6 +283,11 @@ impl<'a> Forms<'a> {
             });
         }
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
+        if read("kept").is_some() {
+            KEPT.lock()
+                .unwrap()
+                .insert(fnv(&std::fs::read(path).unwrap_or_default()));
+        }
         if read("error-typed").is_some_and(|t| !t.is_empty()) {
             let text = std::fs::read(path).unwrap_or_default();
             ERROR_TYPED.lock().unwrap().insert(fnv(&text));
@@ -246,6 +311,14 @@ impl<'a> Forms<'a> {
     }
 
     fn form(&self, name: &str, flags: &[&str]) -> Ran {
+        // The worker's watchdog stopped the case at its limit: every form timed out.
+        if self.read("timeout").is_some() {
+            return Ran {
+                status: None,
+                stdout: String::new(),
+                stderr: String::new(),
+            };
+        }
         let kept = |x: &str| self.read(&format!("{name}.{x}"));
         match (kept("code"), kept("out"), kept("err")) {
             (Some(code), Some(stdout), Some(stderr)) => Ran {
@@ -409,9 +482,31 @@ fn ask(tool: Option<&str>) -> Result<Ask, String> {
         // A release run is the C++ build, which every run is compared with.
         ["run"] | ["run", "--release"] => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
-        ["lint", ..] => Err("`cpl lint`: no lint query yet".into()),
-        _ => Err(format!("`cpl {args}`: no facade query for it yet")),
+        _ => Err(match facade_row(&words) {
+            Some(row) => format!(
+                "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"
+            ),
+            None => {
+                format!("`cpl {args}`: a subcommand with no row in migration.md's stage 5 table")
+            }
+        }),
     }
+}
+
+/// The row of handbook/design/next/migration.md's stage 5 table whose facade query a tool
+/// case asks for, which names what blocks it and who owns it.
+fn facade_row(words: &[&str]) -> Option<u8> {
+    Some(match *words.first()? {
+        "check" | "fix" => 1,
+        "run" if words.contains(&"--trace") => 4,
+        "run" | "test" | "watch" | "bench" => 2,
+        "build" | "judge" | "submit" => 3,
+        "explain" | "interact" | "replay" | "dap" => 4,
+        "profile" | "cover" => 5,
+        "stress" => 6,
+        "lsp" | "doc" | "lint" => 7,
+        _ => return None,
+    })
 }
 
 /// `// key: ...` gives `key`.
@@ -929,14 +1024,10 @@ fn guarded_rejections_stay_rejected() {
         .collect();
     assert!(!cases.is_empty(), "no guarded rejection was found");
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
-    let std = std::sync::Arc::new(cpl_next::Std::read());
-    let snapshot = (cases.iter()).fold(
-        Snapshot::new(World::Disk).with_std_lib(std),
-        |s, (_, path)| {
-            let text = std::fs::read_to_string(path).expect("the case is read");
-            s.with_file(path.to_string_lossy(), text)
-        },
-    );
+    let snapshot = (cases.iter()).fold(Snapshot::new(World::Disk), |s, (_, path)| {
+        let text = std::fs::read_to_string(path).expect("the case is read");
+        s.with_file(path.to_string_lossy(), text)
+    });
     let next = std::sync::atomic::AtomicUsize::new(0);
     let accepted = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|scope| {
@@ -1101,6 +1192,79 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
     out
 }
 
+/// The first case in passing.txt whose header says it runs (`Ok` or `OkOutput`).
+fn a_passing_case_that_runs() -> PathBuf {
+    let passing = list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/passing.txt"));
+    (all_cases().into_iter())
+        .find(|(id, path)| {
+            passing.contains_key(id)
+                && std::fs::read_to_string(path).is_ok_and(|src| {
+                    matches!(
+                        cpl_conform::conformance::parse_header(&src),
+                        Ok(Expect::Ok | Expect::OkOutput(_))
+                    )
+                })
+        })
+        .map(|(_, path)| path)
+        .expect("a passing case that runs")
+}
+
+/// A case the worker stops at its limit leaves a `timeout` file, so the harness calls it a
+/// timeout rather than rerunning the forms it never wrote and judging them under that load.
+#[test]
+fn a_case_past_its_limit_is_a_timeout() {
+    // A rejected case never reaches the limit, so its worker waits for the next case and the
+    // wait below never ends (it hung `nextest` at 1257c5c13).
+    let path = a_passing_case_that_runs();
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("past-limit")
+        .join(std::process::id().to_string());
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("in"), b"").unwrap();
+    let mut w = Worker::keeping(Duration::ZERO, None);
+    assert!(!w.finished(&path, &dir));
+    // The worker's stdout closes when it stops; a worker still answering never does.
+    assert!(
+        matches!(
+            w.done.recv_timeout(Duration::from_secs(60)),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+        ),
+        "the worker never stopped on {}",
+        path.display()
+    );
+    w.child.wait().expect("the worker exits");
+    assert!(
+        dir.join("timeout").is_file(),
+        "no timeout file in {}",
+        dir.display()
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A run kept under a key comes back for the same code and input with the same files, marked
+/// `kept`.
+#[test]
+fn a_kept_run_gives_what_the_run_gave() {
+    // A rejected case keeps nothing: only a run is kept (`kept = None` once passing.txt's first
+    // row became an E0410 rejection).
+    let path = a_passing_case_that_runs();
+    let key = format!("test-{}", std::process::id());
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("kept")
+        .join(&key);
+    let run = |i: usize| {
+        worker_files(
+            &mut Worker::keeping(TOOL_LIMIT, Some(&key)),
+            &path,
+            &root.join(i.to_string()),
+        )
+    };
+    let (first, mut second) = (run(0), run(1));
+    assert!(!first.contains_key("kept"), "{first:?}");
+    assert_eq!(second.remove("kept").as_deref(), Some(""));
+    assert_eq!(first, second);
+}
+
 /// A case gives the same in a worker that has compiled others before it as in a worker of its
 /// own, so nothing one case leaves (a query, a cache, an instance) reaches the next: lane D
 /// saw 120 cases fail only inside the `--all` worker.
@@ -1119,12 +1283,12 @@ fn a_case_in_the_worker_gives_what_it_gives_alone() {
         let runs: Vec<_> = (cases.iter().enumerate())
             .map(|(i, (_, path))| {
                 let dir = root.join(format!("alone-{i}"));
-                s.spawn(move || worker_files(&mut Worker::within(TOOL_LIMIT), path, &dir))
+                s.spawn(move || worker_files(&mut Worker::keeping(TOOL_LIMIT, None), path, &dir))
             })
             .collect();
         runs.into_iter().map(|r| r.join().unwrap()).collect()
     });
-    let mut shared = Worker::within(TOOL_LIMIT);
+    let mut shared = Worker::keeping(TOOL_LIMIT, None);
     let mut differ = vec![];
     for (i, ((id, path), alone)) in cases.iter().zip(&alone).enumerate() {
         let inside = worker_files(&mut shared, path, &root.join(format!("shared-{i}")));
@@ -1157,10 +1321,23 @@ fn every_case_is_where_the_lists_say() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let mut cases = all_cases();
-    let only = cpl_env::NEXT_ONLY.text();
-    if let Some(only) = &only {
+    let listed = cpl_env::NEXT_CASES.text().map(|f| {
+        let ids = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("CPL_NEXT_CASES={f}: {e}"));
+        ids.lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(String::from)
+            .collect::<std::collections::BTreeSet<_>>()
+    });
+    let only = cpl_env::NEXT_ONLY
+        .text()
+        .or(listed.as_ref().map(|_| String::new()));
+    if let Some(ids) = &listed {
+        cases.retain(|(id, _)| ids.contains(id));
+    }
+    if let Some(only) = cpl_env::NEXT_ONLY.text() {
         cases.retain(|(id, _)| only.split(',').any(|part| id.contains(part)));
-    } else {
+    } else if listed.is_none() {
         assert!(
             cases.len() > 4000,
             "only {} cases: the conformance suite was not found",
@@ -1217,6 +1394,14 @@ fn every_case_is_where_the_lists_say() {
         .iter()
         .map(|(id, ms)| format!("{id}\t{ms}\n"))
         .collect();
+    let kept = KEPT.lock().unwrap().clone();
+    let kept: String = (cases.iter())
+        .filter(|(_, p)| kept.contains(&fnv(&std::fs::read(p).unwrap_or_default())))
+        .map(|(id, _)| format!("{id}\n"))
+        .collect();
+    if KEEP.is_some() {
+        std::fs::write(found.join("kept.txt"), &kept).unwrap();
+    }
     for (name, text) in [
         ("times.tsv", &times),
         ("passing.txt", &passing),
@@ -1357,26 +1542,6 @@ fn every_case_is_where_the_lists_say() {
         found.display(),
         off.join("\n")
     );
-}
-
-/// `i/n` of `CPL_NEXT_SHARD`, 1 <= i <= n.
-fn shard_spec(spec: &str) -> (u64, u64) {
-    let parsed = spec
-        .split_once('/')
-        .and_then(|(i, n)| Some((i.trim().parse().ok()?, n.trim().parse().ok()?)));
-    match parsed {
-        Some((i, n)) if 1 <= i && i <= n => (i, n),
-        _ => panic!("CPL_NEXT_SHARD={spec:?}: want i/n with 1 <= i <= n"),
-    }
-}
-
-/// Whether case `id` is in shard `i` of `n`: by a hash of the id alone, so a listed id that
-/// names no case still falls in exactly one shard, which reports it.
-fn in_shard(id: &str, i: u64, n: u64) -> bool {
-    let hash = id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    });
-    hash % n == i - 1
 }
 
 #[test]
@@ -1586,6 +1751,43 @@ fn a_traced_cpp_run_writes_its_whole_trace() {
             .filter(|l| !l.starts_with("call stack: "));
         let want_err: String = trace.map(|l| format!("{l}\n")).collect();
         assert_eq!((got.stdout, got.stderr), (want.stdout, want_err), "{name}");
+    }
+}
+
+/// A trace shows a range by its ends on every runner, alone or as a struct's field, so a traced
+/// `0..` never walks its values (Rtrace.8).
+#[test]
+fn a_trace_shows_a_range_by_its_ends() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = here.join("../../spec/conformance/tools-trace/trace-shows-a-range-by-its-ends.cp");
+    let cpp = whole(next(&path, &["--cpp", "--trace"], b"", TOOL_LIMIT)).stdout;
+    let bin = cxx::build(cpp.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat())
+        .unwrap()
+        .0;
+    for (what, ran) in [
+        (
+            "reference",
+            whole(next(&path, &["--trace"], b"", TOOL_LIMIT)),
+        ),
+        (
+            "engine",
+            whole(next(&path, &["--engine", "--trace"], b"", TOOL_LIMIT)),
+        ),
+        ("C++", whole(run_kept(&bin, b"", TOOL_LIMIT))),
+    ] {
+        let lines = [
+            "ev set r 0..=9223372036854775806",
+            "ev set s 2..=8 7",
+            "ev enter size 2..=8 7",
+        ];
+        for want in lines {
+            assert!(
+                ran.stderr.lines().any(|l| l == want),
+                "{what}: no `{want}` in {}",
+                ran.stderr
+            );
+        }
+        assert_eq!(ran.stdout, "7 7\n", "{what}");
     }
 }
 

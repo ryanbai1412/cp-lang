@@ -69,6 +69,13 @@ fn fix_removed_syntax_applies_removed_spellings_and_concatenation_only() {
     );
 }
 
+/// `f::<T>` is a spelling only the language's parser refuses (R01.3.4); its fix still applies.
+#[test]
+fn fix_removed_syntax_applies_the_language_parsers_rewrites() {
+    let (out, n) = fix_removed_syntax("let x = read::<Int>()\nprint(x)\n");
+    assert_eq!((out.as_str(), n), ("let x = read<Int>()\nprint(x)\n", 1));
+}
+
 /// A witness pins a plain name to its value; an expression has no input to pin.
 #[test]
 fn a_witness_names_only_a_plain_input() {

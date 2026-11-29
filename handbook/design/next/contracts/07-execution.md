@@ -75,6 +75,9 @@ struct JudgeProfile { compiler, flags, limits, kept_checks, size_limit, grader_w
 - Sorting is one stable algorithm with a stated comparator call order.
   `F64` has one total order.
 - `HashMap` iterates in insertion order.
+- A host stack the run outgrows (the C++ on a stack the machine cut short) exits
+  `EXIT_HOST_OVERFLOW` (6) with its named line: never `Limit { Stack }` at another call,
+  never Refused's 4 (decision 715).
 - Local limits are estimates and say so. The native build under the
   judge profile is the authority.
 

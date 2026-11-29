@@ -86,8 +86,38 @@ deleted for the VM and both remain. These rules are the guard.
     and the counter that reaches 0 there.
 14. **The switch lands only at zero debt.** Stage 5's switching landing
     requires every gated `next_*` counter in `scripts/debt-ratchet.py`
-    at 0 (`--zero` over them), so no shortcut survives into the end
-    state as "fix it after".
+    at its target (`--zero` over them): 0, or for the test oracle's
+    lines a shrink-only ceiling, its recorded count (`CEILINGS`), so no shortcut survives
+    into the end state as "fix it after" and nothing is won by gutting
+    the oracle.
+
+## The joint landing
+
+lane-j-check (the syntax tree, decls and check on it, and the driver) lands on `main` in
+slices, not as one batch. Each slice builds alone on the `main` it lands on, deletes the
+old-tree reads it replaces, and passes `scripts/land.sh`'s full gate. The seams were found by
+overlaying the branch's crates on `main` and building the workspace:
+
+| Slice | What lands | Builds alone on `main` |
+|---|---|---|
+| 0 | `cpl-next-syntax` (lossless tree, operator kinds, interpolation nodes, typed views), `cpl-next-db`'s item queries, `cpl-next-ir`'s ids and types, `cpl-diag` | 2 errors, both in `main`'s `cpl-next-decls/src/modules.rs` (`ItemId.file` and one call's arity), fitted in the slice |
+| 1 | decls on forms and the next tree (the `Mark` readers and `cpl-syntax` gone from decls), check on the next tree, the `Cx` views core and its views (Shapes, RoleRows), and `cpl-syntax`'s changes | yes, as one slice. Decls alone breaks `main`'s check in 158 places across 18 files, and fitting the old check to the new decls would be a second copy (rule: no old path survives) |
+| 2 | the driver on one tree (the `Front.main` old `Stmt` and `FnBody` reads deleted), lower, link, the tools' edits, the driver's `cpl-syntax` dependency, and the old pipeline put back at the pin (the old parser's `Some` → `some` rewrite and cpl-check's prelude `Some` value reverted, so `FROZEN_ADMITTED` is empty) | to be probed on slice 1 |
+
+`std/` and `spec/` commits land on `main` on their own, ahead of the slices.
+
+The landing gate. Each item gives its value on lane-j-check. A slice lands only when every item
+it owns is met:
+
+| Item | Target | Now |
+|---|---|---|
+| `next_syntax_old_refs` | 0 | 0 |
+| `next_old_syntax_analyses` | 0 | 0 |
+| `next_whole_program_inputs` | at most 602 | 748 |
+| old `tyconv` over `ast::Type` | deleted | deleted |
+| `cpl-syntax` in `cpl-next-check/Cargo.toml` | gone | gone |
+| G's `Lane-for` trailers | every commit | waiting on the confirmed table |
+| commit tier | green | red: the ratchet (case counts, `next_check_name_keys` 3, `unwrap_input` 4, `allow_attrs` 25, `dream_unverified` 18, `decls.rs` near its cap) and check's clippy |
 
 ## Order
 
@@ -136,10 +166,20 @@ commit that keeps one.
   `impl<D: Domain> Sample for D`, so `samples_of<Color>()` fails there. It emits
   `for x in samples_of<T>():` for `x: T` (`samples_of<Int>()` when no type is
   written), with no type read, in the landing that moves `cpl test` onto cpl-next.
+- [ ] `crates/cpl-rt/src/lib.rs` keeps `pub use cpl_prim::PrimOp as Prim` only for the
+  frozen `cpl-ir` and `cpl-check`, which name the primitive operations `Prim`. Core's
+  `Prim` is `cpl-next-ir`'s; the alias goes with those crates (coordinator 22:22).
 - [ ] `tests/old-parser-accepts.txt` lists the rejected-form cases only
   the new parser reports (each citing its decision; coordinator 19:39).
   It is deleted with the old parser, and `next_old_parser_accepts`
   goes with it.
+- [ ] The old `cpl_facade::Session`'s answer for a std module's own file depends on
+  what it checked first: `cpl lint --json std/ops.cp` and `std/search.cp` say
+  `"ok":false` alone (ops: E0201 on `impl Bounded for _..=_`) and `"ok":true` after
+  other corpus files in one process, with the same diagnostics. The Session goes at
+  the switch; cpl-next's
+  `a_std_modules_own_file_answers_the_same_after_programs_that_use_it` keeps its
+  facade from doing the same (coordinator 12:27).
 
 **Switching `cpl` onto cpl-next.** The shipped `cpl` runs only the old
 pipeline. It moves by putting cpl-next behind `cpl-facade`'s queries,
@@ -157,11 +197,15 @@ every row is ready. A subcommand that needs no compiler (`setup`,
 | 1 | `check`, `check --json`, `fix` | diagnostics, verdict, fixes | stage 3's exit (cpl-next today: 2,674 passing, 1,518 wrong, 165 masked); `fix` needs every fix the old checker offers carried on cpl-next's `Diag` |
 | 2 | `run` with fixed input, `test`, `watch`, `bench` | run with `RunInput`, `Stop`, `Limits`; entry roots (`@test`, `@alt`, `@check`, interactor) | the engine runs `&str` to an `Outcome`, with no `Stop` (time limit, cancel), no stack limit, no streamed output and no interactive input; cpl-next has no entry roots, only library `Roots` |
 | 3 | `build`, `judge`, `submit` | C++ with `Checks` and a profile; size bar | `cpl-next-cpp` emits one program with no `Checks` levels and no profile; the C++ size bar (END-STATE #15) on its output |
-| 4 | `run --trace`, `explain`, `interact`, replay, `dap` | events, windows, replay of one call, frames | the engine's events (the engine gap: these ship in the switching landing); ring buffer and window (`last_steps`, `from_step`); frames for DAP; locals at a trap for `explain` |
+| 4 | `run --trace`, `explain`, `interact`, replay, `dap` | events, windows, replay of one call, frames | the engine's events (the engine gap: these ship in the switching landing); ring buffer and window (`last_steps`, `from_step`); frames for DAP; locals at a trap for `explain`; owner lane E (`tools-trace/trace-shows-a-bool-and-an-option.cp` is refused on it) |
 | 5 | `profile`, `cover` | line counts | per-line counts from the engine |
 | 6 | `stress` | run, trace, C++ | rows 2 to 4; its 7 lowering entry points (stage 6 removes them, but the switch deletes that lowering, so stress reads only the facade by then) |
 | 7 | `lsp`, `doc`, `lint` | hover, definition, completion, signatures, the built-in catalog | lane I's `Scope` and `Signatures` views; `cpl-lsp` and `cpl-lint` still name `cpl_check` or `cpl_facade::today` (about 35 lines); lint's tree matching moves in stage 8, but anything it asks the checker must be a facade query first |
 | - | `fmt` | none | nothing in stage 5: it reads only the syntax tree, which stage 8 replaces |
+
+A tool case cpl-next has no query for is refused as an Unbuilt facade query naming its
+row here (`facade_row` in `crates/cpl-next/tests/programs.rs`), so each refusal has a
+blocker and an owner.
 
 Rows 1 to 3 are the milestone's path (write, run, submit) and go
 first. Row 4 decides the switch date, since the old VM cannot outlive
@@ -192,7 +236,8 @@ and 4. Neither has an estimate anyone has measured.
 
 The design has more forms than the repository's earlier target
 (`handbook/design/architecture.md` chose one IR and no separate
-reference interpreter, for the cost of keeping them in step). The
+reference interpreter, for the cost of keeping them in step; it now
+keeps a small one as the test oracle, decision 20). The
 cost is measured, not assumed: for each feature added to the slice,
 count the layers and lines touched. If the median is above about five
 files, forms are merged (typed tree with generic IR, or raw with
@@ -208,3 +253,12 @@ canonical) before widening further.
 - Speed against today's emitter and its 59 passes on the 58 `perf.cp`
   programs.
 - Per-statement rechecking is designed and not built.
+- Whether a user fn's C++ frame stays within `Limits::host_stack`'s
+  share of its count. `HOST_PER_COUNTED` is the largest share measured
+  over the corpus's fns on call cycles (decision 715), and the run_stack
+  test holds it on the fns furthest past it, but a fn whose frame runs
+  past it could exhaust the host stack before the count trips: a split
+  the C++ reports as its named host-overflow exit, never as R0601. A
+  bound per program from its own fns' frames is not built: it would make
+  `cpl build` read the local g++'s `-fstack-usage`, which the judge's
+  g++ need not agree with.

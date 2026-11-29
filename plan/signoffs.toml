@@ -1,7 +1,10 @@
 # What the gates take on the coordinator's word, and nothing else does (audit #18 (2)).
-# scripts/debt-ratchet.py reads this file as origin/main holds it. Only a PR its code owner
-# (.github/CODEOWNERS) approves may change it: debt-ratchet's signoff_edits fails any other commit
-# to it, on every branch. No commit-message trailer signs a raise, a lane or an edit.
+# scripts/debt-ratchet.py reads this file as origin/main holds it, plus the rows a commit being
+# landed adds (`carried`). The coordinator signs every row: a row added since 15:15 11-28 carries
+# `signed_by` and `signed_at` (the coordinator's message time), and lands in the commit it signs or
+# in a `plan:` commit of its own; signoff_edits fails any other edit, unless a PR its code owner
+# (.github/CODEOWNERS) approves. A lane can still write those fields itself; nothing here checks
+# the coordinator sent them. No commit-message trailer signs a raise, a lane or an edit.
 #
 # [[lane_for]]     a pushed commit with no `Lane:` trailer: sha, lane, why.
 # [[raise]]        a counter raise: counter, old, new, why, and the raising commit as sha or
@@ -30,24 +33,18 @@ sha = "9c099f408"
 why = "restores shipped cpl after 9ad9cbbd1 changed cpl-syntax; old pipeline must keep working until the switch (coordinator, 18:47)"
 
 [[frozen]]
-patch_id = "432f878dd7b09e2e7f410ae1556e879f0295c19e"
-sha = "25e709fde"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
-
-[[frozen]]
-patch_id = "a731fa8784324410ac7ee424a889113c813049d7"
-sha = "32e772b22"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
-
-[[frozen]]
 patch_id = "9a8d2b13353570de5f678d8d6bda61620b289d88"
 sha = "1ef236668"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); labels moved verbatim to arg_labels; alone it fails E0603, fixed by A's f5e32946c; old-pipeline-same of f5e32946c against 1ef236668^: 3907 same, 6 with other C++ but the same run; coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); labels moved verbatim to arg_labels; alone it fails E0603, fixed by A's f5e32946c; old-pipeline-same of f5e32946c against 1ef236668^: 3907 same, 6 with other C++ but the same run; coordinator 03:32 11-28; frozen-path diff +1/-26, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "8425f6c4b54f869d9becd699b51a682c0b56d0df"
 sha = "7f9d65faf"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +6/-105, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "39fe60ed9c7e768f803906ec082629eea347e463"
@@ -57,17 +54,23 @@ why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/39
 [[frozen]]
 patch_id = "f3f7c4eb645f44e4728f4c478f866d96595acfec"
 sha = "70145624c"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +27/-52, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "e09c33ad24346f5a2f80df86a228f3263f9994b2"
 sha = "c8e1b1bab"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); FmtSpec/FmtKind moved verbatim; old-pipeline-same against its parent: 3935 cases byte-identical; coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); FmtSpec/FmtKind moved verbatim; old-pipeline-same against its parent: 3935 cases byte-identical; coordinator 03:32 11-28; frozen-path diff +1/-60, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "ba5927012730231ec50dd8a4af4aec6f31e9ee91"
 sha = "13142d2ec"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +2/-42, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "2acc6195d58dc02b47b8c7513e965dfe157ad73b"
@@ -211,6 +214,7 @@ counter = "facade_today_uses"
 old = 100
 new = 101
 sha = "56fc7a7fe"
+patch_id = "f773b8e1f3be8d02babd65e3c199d403d3f1af15"
 why = "replaces an invisible std-text parse through cpl_facade::Std with a visible cpl_facade::today use (I; coordinator 12:17 11-28)"
 
 [[raise]]
@@ -268,3 +272,155 @@ old = 293100
 new = 322992
 restores = "95ffd5bbc"
 why = "reset from a stale budgets file with no measurement (95ffd5bbc touched no cpl-check code; measured 322768); coordinator 13:52 11-28"
+[[frozen]]
+patch_id = "741624e3674da73e30f40836cf260f9d0180825c"
+sha = "1b19da2e3"
+why = "stress-parity main red: methods_in's todo-gives-way rule dropped std.seq's bsearch in the browser index; rule deleted, browser-index test holds methods to the outline's; old_pipeline_lines -9; signed_by coordinator 14:25 PST 11-28"
+
+[[raise]]
+counter = "next_unbuilt_refusals"
+old = 76
+new = 77
+patch_id = "9b93b7909989f9cab814eb416cc94a9c1d1b9283"
+why = "never-type fix moves std-lazy/rope-lazy-treap-to-array-matches-brute past its E0302 to std.lazy's unbuilt `show` body (E0501); owner A; it clears when B deletes LibraryBody and A fixes std.lazy"
+signed_by = "coordinator"
+signed_at = 2026-11-28T17:59:00-08:00
+
+[[ceiling]]
+counter = "next_reference_evaluator_lines"
+branch = "main"
+count = 590
+why = "F7, decision 713 (cites decision 20): the reference interpreter stays as the small test oracle that never ships, so it ends at its recorded count, shrink-only; signed_by coordinator 14:23 PST 11-28"
+
+[[ceiling]]
+counter = "next_reference_evaluator_lines"
+branch = "lane-j-check"
+count = 583
+why = "F7 on lane-j-check, which merges into main per the 14:45 freeze; signed_by coordinator 14:23 PST 11-28"
+
+[[frozen]]
+patch_id = "ba774db035af20855d1632e21846b0f8eef2090f"
+sha = "683766d70"
+why = "cpl-facade's Layer moves to cpl-contract and is re-exported, lining up cpl-next's diagnostics signature (next_facade_split 37->35); net -15 in cpl-facade; matched by its frozen-path patch id; signed_by coordinator 14:56 PST 11-28"
+
+
+[[lane_merge]]
+tip = "1044156b0e6bda0ba666f9125059fce903d209b5"
+main = "af2c019a4f455f060b879ec8d22148533e032a7d"
+lane = "J"
+why = "lane-j-check merged into main once (freeze step 2): its commits from before the Skipped:/Lane: rules pass those two checks only; no later commit is reachable from tip"
+signed_by = "coordinator"
+signed_at = "2026-11-28T15:50-08:00"
+
+[[frozen]]
+patch_id = "76f359961a250dcaf1d064d2bcb149ac02fe885e"
+sha = "3ae033b91"
+why = "reverts 25e709fde and 32e772b22, the frozen parser's lowercase type arguments (a feature, migration rule 9); expr.rs frozen-path diff +4/-5; the id<Int>-without-call cases are `engines: next`"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
+
+[[raise]]
+counter = "next_syntax_old_refs"
+old = 846
+new = 847
+sha = "468a37a59"
+why = "a reset, not new debt: 4c06ec030 wrote 846 from a stale merge, e0a673865 measured 852, and main measures 847; 468a37a59 puts the baseline back at main's measured 847"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
+
+[[raise]]
+counter = "next_whole_program_inputs"
+old = 600
+new = 762
+sha = "90b0731d3"
+why = "measured on the merged tip: lane-j-check's whole-program params reach main through the merge; I's follow-up (762 -> 186) is the next land on main, before anything else (15:00 blind audit item 3)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
+
+[[raise]]
+counter = "catalogue_next_markers"
+old = 1
+new = 3
+sha = "179ce76e2"
+why = "E0326 (fb18097c7) and E0327 (179ce76e2), catalogue codes cpl-next alone emits until the switch; owner J (coordinator 15:50 ruling C)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T15:50:00-08:00
+
+[[raise]]
+counter = "next_core_checks"
+old = 14
+new = 15
+sha = "efc476b22"
+why = "Names::exporters filters ModId != CORE (cpl-next-decls views.rs); J's decls-fact fix lands on main after the merge (coordinator 15:42 and 15:54)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T15:54:00-08:00
+
+[[raise]]
+counter = "next_global_numberings"
+old = 21
+new = 23
+patch_id = "14086bfa37189489620d925cb8100f21cc43d255"
+why = "honest recount: the checker merge exposed top_ranges.len(), a program-wide numbering (decls.rs's signature ranges after the top ones, the facade sizing the checker's ranges), counted from the counter's first commit; the Dom identity commit takes it 23 -> 20 and ItemNo ids take it to 0; signed_by coordinator 16:36 PST 11-28"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:36:00-08:00
+
+
+[[ceiling]]
+counter = "next_cpp_glue_lines"
+branch = "main"
+count = 68
+why = "GLUE ruling: next_cpp_runtime_lines counts value-computing runtime only (target 0); GLUE gets its own shrink-only ceiling, names frozen by the GLUE list, with cpl-next-cpp's no_glue_line_computes_a_value test (the 3-part definition); coordinator 14:54 and 15:18 PST 11-28"
+signed_by = "coordinator"
+signed_at = 2026-11-28T15:18:00-08:00
+
+[[frozen]]
+patch_id = "f1bb2bdbfee25cad952fa65a59fd85e4dbbfab2b"
+sha = "this commit, matched by its frozen-path patch id"
+why = "cpl-facade's Root and Job move to cpl-contract and are re-exported, so both facades' program queries take one Job; net -52 in cpl-facade (standing rule: a frozen cpl-facade type deleted and re-exported from cpl-contract)"
+signed_by = "coordinator"
+signed_at = "2026-11-28T14:54-08:00"
+
+[[raise]]
+counter = "catalogue_next_markers"
+old = 3
+new = 4
+patch_id = "d59e7802962443e705cb6d6ad0a88522e76aa9d0"
+why = "E0328 is next-only by ruling; old pipeline frozen"
+signed_by = "coordinator"
+signed_at = 2026-11-28T17:23:00-08:00
+
+[[raise]]
+counter = "facade_disagreements"
+old = 3155
+new = 3156
+patch_id = "d59e7802962443e705cb6d6ad0a88522e76aa9d0"
+why = "core-06/tool-roles-leave-item program(Test) now compared since Root::Test is built; existing E0501 decorator gap, owner C"
+signed_by = "coordinator"
+signed_at = 2026-11-28T17:51:00-08:00
+
+[[raise]]
+counter = "next_unbuilt_refusals"
+old = 77
+new = 88
+patch_id = "94397ca302030acbd51ebc84b7992289b70d82d2"
+why = "wrong-reject E0203 → honest Domain.count slice refusal; shrinks with [K]-over-range build (R04b.1.5); net wrong -12 (6f0ee1a91); owner J; ids: core-04/array-ring-steps-wrap.cp, core-04/b1-rekey-generic-table.cp, core-04/b1-rekey-length-mismatch.cp, core-04/b1-rekey-list.cp, core-04/b5-z-function-keyed-slice.cp, core-04/e2-table-keyed-like-input.cp, core-04/prefix-and-z-function-over-domain-array-and-range.cp, core-04/prefix-function-keyed.cp, core-04/rekey-length-mismatch-traps.cp, core-04/rekey-onto-range.cp, core-04/z-function-of-slice-keyed-like-input-traps.cp"
+signed_by = "coordinator"
+signed_at = 2026-11-28T18:21:00-08:00
+
+[[raise]]
+counter = "next_reference_evaluator_lines"
+old = 590
+new = 605
+patch_id = "1e718dea7282e698ae1ff73bdbdb57bf295bd74b"
+why = "contract 4's uniform LendOut rule in the oracle (+15: 589 -> 604 on lane-j-check, 590 -> 605 on main after the merge); signed_by coordinator 15:47 PST 11-28"
+signed_by = "coordinator"
+signed_at = "2026-11-28T15:47-08:00"
+
+[[raise]]
+counter = "next_std_unchecked"
+old = 25
+new = 28
+sha = "80983d4afe8611d356b98c0809b38504370dc936"
+why = "exposed: std's @test bodies, checked since 1761473d6, hit 6 gaps (beats/mo/sparse E0201 sum/count, timetree E0302, hashmap Counter not Indexed, dsu V.idx and Gen call); owner A. Supersedes the 25 -> 33 row of 99f61e89f, which c270c78a2 brought to 31"
+signed_by = "coordinator"
+signed_at = 2026-11-28T18:35:00-08:00

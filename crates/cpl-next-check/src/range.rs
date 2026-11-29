@@ -1,6 +1,9 @@
 //! Ranges and domains as values (R01.8.4, R04.2).
+use super::call::{ArgValue, CallArg};
 use super::expr::block;
+use super::member::Called;
 use super::*;
+use cpl_next_decls::decls::Role;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::unbuilt::Unbuilt;
 
@@ -9,9 +12,9 @@ impl Cx<'_> {
     /// in `[V].filled(0)`.
     pub(super) fn domain_member(
         &mut self,
-        base: &ast::Expr,
-        name: &ast::Name,
-        call: Option<&[ast::Arg]>,
+        base: &next::Expr,
+        name: Called,
+        call: Option<&[CallArg]>,
         span: Span,
         want: Option<&Ty>,
     ) -> Option<TExpr> {
@@ -31,57 +34,78 @@ impl Cx<'_> {
             }
             // `D.m` for a `@member(m)` struct, named as a value: the domain of them; `D.m(x)`
             // converts `x` to one (R04.2.5, R04.2.17).
-            if let Some(t) = self.member_type(&dty, &name.text) {
+            if let Some(t) = self.member_type(&dty, name.text) {
                 return match call {
                     None => Some(self.domain_value(t, span)),
-                    Some([a]) if a.name.is_none() => {
-                        Some(self.convert(t, &a.value, span, Origin::Convert))
-                    }
+                    Some(
+                        [CallArg {
+                            label: None,
+                            value: ArgValue::Written(v),
+                            ..
+                        }],
+                    ) => Some(self.convert(t, v, span, Origin::Convert)),
                     Some(_) => None,
                 };
             }
         }
         // `[e].f(args)`: a fn of the array type `[e]_` with no receiver, as in `[V].filled(0)`.
-        if let (ExprKind::List(xs), Some(args)) = (&base.kind, call) {
-            if let [index] = &xs[..] {
-                let elem = ast::Type {
-                    kind: TypeKind::Tuple(Vec::new()),
-                    span,
+        let (next::Expr::List(l), Some(args)) = (base, call) else {
+            return None;
+        };
+        let [index] = &l.elems().collect::<Vec<_>>()[..] else {
+            return None;
+        };
+        let array = self.role_structs.role_struct(Role::Array)?;
+        let mut pre = Vec::new();
+        let axis = self.axis_of(index, span, &mut pre)?;
+        let m = self.method_in(&self.items.s(array).methods, name.text)?;
+        let given = vec![axis, self.new_ty()];
+        let f = self.fnref(m, given, Vec::new());
+        let call = self.call_fn(f, None, args, span, want);
+        Some(block(pre, call))
+    }
+    /// The axis `[e]` keys an array by: a domain, a constant range, or a domain of its own.
+    fn axis_of(&mut self, e: &next::Expr, span: Span, pre: &mut Vec<TStmt>) -> Option<Ty> {
+        if let Some(t) = self.type_path(e) {
+            return Some(t);
+        }
+        if let next::Expr::Range(re) = e {
+            if self.static_axis(re) {
+                let scoped = |n: &str| self.owned_named(n);
+                let at = decls::BodyScope {
+                    tables: self.tables,
+                    names: self.names,
+                    syms: &self.b.syms.over(self.syms),
+                    m: self.b.module,
+                    generics: &self.b.generics,
+                    doms: self.b_doms(),
+                    scoped: &scoped,
+                    item: Some(self.b.item.clone()),
                 };
-                let t = ast::Type {
-                    kind: TypeKind::Array {
-                        index: vec![ast::Type::of_index(index)],
-                        elem: Box::new(elem),
-                    },
-                    span,
-                };
-                let mut pre = Vec::new();
-                if let Ty::Struct(d, ts, _) = self.body_ty(&t, span, &mut pre) {
-                    let given: Vec<Ty> = (ts.into_iter())
-                        .map(|a| if a == Ty::Unit { self.new_ty() } else { a })
-                        .collect();
-                    if let Some(m) = self.d.member(&self.d.s(d).methods, &name.text) {
-                        let f = self.fnref(m, given, Vec::new());
-                        let call = self.call_fn(f, None, args, span, want);
-                        return Some(block(pre, call));
-                    }
+                let (t, errs) = decls::range_type(&at, re);
+                for e in errs {
+                    self.err(span, e);
                 }
+                return Some(t);
             }
         }
-        None
+        self.value_axis(e, span, pre)
     }
     /// `D.count`, `D.nth(k)`, `D.at(x)` and `D.all`: the core's `Domain` declares them; each
     /// `@intrinsic` one is the domain operation it names (R04.2.8, R04.2.9).
     pub(super) fn domain_fn(
         &mut self,
         dty: Ty,
-        name: &ast::Name,
-        call: Option<&[ast::Arg]>,
+        name: Called,
+        call: Option<&[CallArg]>,
         span: Span,
     ) -> Option<TExpr> {
-        let core = [self.d.roles().domain, self.d.roles().order];
+        let core = [
+            self.rows.role_trait(Role::Positions),
+            self.rows.role_trait(Role::Order),
+        ];
         let m = (core.iter().flatten())
-            .find_map(|tr| self.d.member(&self.d.t(*tr).methods, &name.text))?;
+            .find_map(|tr| self.method_in(&self.items.t(*tr).methods, name.text))?;
         self.domain_fn_of(dty, m, name, call, span)
     }
     /// `D.m`, `m` being one of `Domain`'s or `Ordered`'s fns, which the program calls `name`.
@@ -89,14 +113,17 @@ impl Cx<'_> {
         &mut self,
         dty: Ty,
         m: FnId,
-        name: &ast::Name,
-        call: Option<&[ast::Arg]>,
+        name: Called,
+        call: Option<&[CallArg]>,
         span: Span,
     ) -> Option<TExpr> {
-        let core = [self.d.roles().domain, self.d.roles().order];
+        let core = [
+            self.rows.role_trait(Role::Positions),
+            self.rows.role_trait(Role::Order),
+        ];
         let tr = (core.into_iter().flatten())
-            .find(|tr| self.d.t(*tr).methods.values().any(|&f| f == m))?;
-        let fd = self.d.f(m);
+            .find(|tr| self.items.t(*tr).methods.values().any(|&f| f == m))?;
+        let fd = self.items.f(m);
         if !super::member::takes(fd, call) || (call.is_none() && !fd.getter) {
             return None;
         }
@@ -109,8 +136,14 @@ impl Cx<'_> {
         };
         let args = match call {
             None => None,
-            Some([a]) => {
-                let x = self.expr(&a.value, Some(&Ty::Int));
+            Some(
+                [CallArg {
+                    label: None,
+                    value: ArgValue::Written(v),
+                    ..
+                }],
+            ) => {
+                let x = self.expr(v, Some(&Ty::Int));
                 Some(self.coerce(x, &Ty::Int))
             }
             Some(_) => return None,
@@ -155,124 +188,99 @@ impl Cx<'_> {
         })
     }
     /// Whether `t` is a type parameter bound by `Domain`.
-    fn domain_param(&self, t: &Ty) -> bool {
+    pub(super) fn domain_param(&self, t: &Ty) -> bool {
         let Ty::Param(i) = t else {
             return false;
         };
-        (self.bound_traits(*i).iter()).any(|r| Some(r.tr) == self.d.roles().domain)
+        (self.bound_traits(*i).iter()).any(|r| Some(r.tr) == self.rows.role_trait(Role::Positions))
     }
     /// `[D] k => e`: one cell per position of `D` in its walk order, which is the list
     /// `[e for k in D]` where a `[D]T` is wanted (R02.8.2).
-    pub(super) fn table(
-        &mut self,
-        dom: &ast::Type,
-        pat: &ast::Pattern,
-        body: &ast::Expr,
-        span: Span,
-        want: Option<&Ty>,
-    ) -> TExpr {
+    pub(super) fn table(&mut self, t: &next::TableExpr, span: Span, want: Option<&Ty>) -> TExpr {
         let mut pre = Vec::new();
-        let hole = ast::Type {
-            kind: TypeKind::Tuple(Vec::new()),
-            span,
-        };
-        let shape = ast::Type {
-            kind: TypeKind::Array {
-                index: vec![dom.clone()],
-                elem: Box::new(hole),
+        let dims: Vec<next::GenericArg> = t.dims().map(|d| d.args().collect()).unwrap_or_default();
+        let mut parts = Vec::new();
+        for d in &dims {
+            let next::GenericArg::Type(ix) = d else {
+                return self.refuse(span, Unbuilt::TableOverIndex);
+            };
+            let ty = match self.array_axis(ix, &mut pre) {
+                Some(ty) => ty,
+                None => self.body_ty(ix, &mut pre),
+            };
+            parts.push(ty);
+        }
+        // Several domains are their product, the patterns naming its parts (R04.2.11).
+        let dty = match &parts[..] {
+            [d] => d.clone(),
+            ds if ds.len() > 1 => match self.shapes.tuple(ds.len()) {
+                Some(tu) => Ty::Struct(tu, parts.clone(), Vec::new()),
+                None => return self.refuse(span, Unbuilt::TableOverIndex),
             },
-            span,
-        };
-        let (array, dty, sets) = match self.body_ty(&shape, span, &mut pre) {
-            Ty::Struct(a, ts, sets) => (a, ts[0].clone(), sets),
             _ => return self.refuse(span, Unbuilt::TableOverIndex),
         };
-        let named = |text: String| ast::Expr {
-            kind: ExprKind::Name(text),
-            span: dom.span,
+        let Some(array) = self.role_structs.role_struct(Role::Array) else {
+            return self.refuse(span, Unbuilt::TableOverIndex);
         };
-        let walk = match (&dty, &dom.kind) {
+        let sets = (0..self.shapes.n_sets(array))
+            .map(|_| self.new_set())
+            .collect();
+        let pats: Vec<next::Pattern> = (t
+            .params()
+            .map(|p| p.lambda_params())
+            .unwrap_or_default()
+            .into_iter())
+        .map(|p| p.pattern)
+        .collect();
+        let Some(body) = t.body() else {
+            return self.refuse(span, Unbuilt::TableOverIndex);
+        };
+        let int = |v: i64| TExpr {
+            kind: TK::Int(v),
+            ty: Ty::Int,
+            span,
+        };
+        let written_range = match &dims[..] {
+            [next::GenericArg::Type(next::Type::Range(r))] => match r.expr() {
+                Some(next::Expr::Range(re)) => Some(re),
+                _ => None,
+            },
+            _ => None,
+        };
+        let walk = match &dty {
             // An anonymous range's cells take any `Int` (R04.3.4), so its keys walk as `Int`s.
-            (Ty::Dom(i), _) if self.domains[*i].name.starts_with('$') => {
-                let (lo, len) = (self.domains[*i].lo, self.domains[*i].len);
+            Ty::Dom(i) if self.domains[&i].anonymous() => {
+                let (lo, len) = (self.domains[&i].lo, self.domains[&i].len);
                 let var = |r| TExpr {
                     kind: TK::Var(r),
                     ty: Ty::Int,
-                    span: dom.span,
+                    span,
                 };
                 let hi = TExpr {
                     kind: TK::Bin(BinOp::Add, Box::new(var(lo)), Box::new(var(len))),
                     ty: Ty::Int,
-                    span: dom.span,
+                    span,
                 };
-                for (n, e) in [("$walk_lo", var(lo)), ("$walk_hi", hi)] {
-                    let v = self.bind(n, Ty::Int);
-                    pre.push(TStmt::Let(v, e));
-                }
-                let ends = ExprKind::Range {
-                    lo: Some(Box::new(named("$walk_lo".to_string()))),
-                    hi: Some(Box::new(named("$walk_hi".to_string()))),
-                    inclusive: false,
-                    step: None,
-                };
-                ast::Expr {
-                    kind: ends,
-                    span: dom.span,
-                }
-            }
-            (Ty::Dom(i), _) if !self.domains[*i].name.is_empty() => {
-                named(self.domains[*i].name.clone())
+                self.range_of(vec![var(lo), hi, int(1)], Ty::Int, span)
             }
             // And one ending at a domain's count: `[0..V.count - 1] i => ..` walks its written ends.
-            (Ty::RangeTo(..), TypeKind::Range { lo, hi, inclusive }) => ast::Expr {
-                kind: ExprKind::Range {
-                    lo: lo.clone(),
-                    hi: hi.clone(),
-                    inclusive: *inclusive,
-                    step: None,
-                },
-                span: dom.span,
+            Ty::RangeTo(..) => match written_range {
+                Some(re) => {
+                    let (lo, hi) = (re.lo(), re.hi());
+                    let inclusive = re.is_inclusive();
+                    self.range_value(lo.as_ref(), hi.as_ref(), inclusive, None, None, span)
+                }
+                None => return self.refuse(span, Unbuilt::TableOverIndex),
             },
             // So do a constant range's: `[0..3] i => ..`.
-            (Ty::Range(lo, hi), _) => {
-                let int = |v: i64| {
-                    Some(Box::new(ast::Expr {
-                        kind: ExprKind::Int(i128::from(v)),
-                        span: dom.span,
-                    }))
-                };
-                ast::Expr {
-                    kind: ExprKind::Range {
-                        lo: int(*lo),
-                        hi: int(*hi),
-                        inclusive: true,
-                        step: None,
-                    },
-                    span: dom.span,
-                }
-            }
-            // A type that implements `Domain` (`[V.cuts] c => ..`), or a parameter bound by it,
-            // walks its positions too.
-            (Ty::Struct(..) | Ty::Param(_), _)
-                if self.is_domain(&dty) || self.domain_param(&dty) =>
-            {
-                let all = self.domain_value(dty.clone(), dom.span);
-                let tmp = self.bind("$walk", all.ty.clone());
-                pre.push(TStmt::Let(tmp, all));
-                named("$walk".to_string())
+            Ty::Range(lo, hi) => self.range_of(vec![int(*lo), int(*hi + 1), int(1)], Ty::Int, span),
+            // A domain, a type that implements `Domain` (`[V.cuts] c => ..`), or a parameter
+            // bound by it, walks its positions.
+            Ty::Dom(_) => self.domain_value(dty.clone(), span),
+            Ty::Struct(..) | Ty::Param(_) if self.is_domain(&dty) || self.domain_param(&dty) => {
+                self.domain_value(dty.clone(), span)
             }
             _ => return self.refuse(span, Unbuilt::TableOverIndex),
-        };
-        let comp = ast::Expr {
-            kind: ExprKind::Comprehension {
-                body: Box::new(body.clone()),
-                clauses: vec![ast::Clause {
-                    pat: pat.clone(),
-                    iter: walk,
-                    conds: Vec::new(),
-                }],
-            },
-            span,
         };
         // The cells' type, when the table is written where an array is expected.
         let cell = match want.map(|w| self.shallow(w)) {
@@ -285,7 +293,7 @@ impl Cx<'_> {
                 .map(|l| Ty::Struct(l, vec![c], Vec::new())),
             None => None,
         };
-        let list = self.expr(&comp, want_list.as_ref());
+        let list = self.fill_over(&pats, walk, &body, want_list.as_ref(), span);
         let elem = match self.shallow(&list.ty) {
             Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
             _ => Ty::Error,
@@ -305,7 +313,7 @@ impl Cx<'_> {
     /// anonymous, and two written counts that differ stay a type mismatch (R04.8.10).
     fn converts(&self, from: &Ty, to: &Ty) -> bool {
         let count = |t: &Ty| match self.shallow(t) {
-            Ty::Dom(i) if self.domains[i].name.starts_with('$') => Some(self.domains[i].count),
+            Ty::Dom(i) if self.domains[&i].anonymous() => Some(self.domains[&i].count),
             Ty::Range(lo, hi) => Some(Some(hi - lo + 1)),
             _ => None,
         };
@@ -324,28 +332,45 @@ impl Cx<'_> {
     }
     /// A type named in an expression: a domain, a type parameter, or `D.m` for a `@member(m)`
     /// struct, as `V.cuts` is `Cut<V>`.
-    pub(super) fn type_path(&self, e: &ast::Expr) -> Option<Ty> {
-        match &e.kind {
-            ExprKind::Name(n) if self.lookup(n).is_none() => self.domain_named(n),
-            ExprKind::Field { base, name } => {
-                let b = self.type_path(base)?;
-                self.member_type(&b, &name.text)
+    pub(super) fn type_path(&self, e: &next::Expr) -> Option<Ty> {
+        match e {
+            next::Expr::Name(n) => {
+                let n = n.ident()?;
+                match self.lookup(n.text()) {
+                    None => self.domain_named(n.text()),
+                    Some(_) => None,
+                }
+            }
+            next::Expr::Paren(p) => self.type_path(&p.inner()?),
+            next::Expr::Field(f) => {
+                let b = self.type_path(&f.base()?)?;
+                self.member_type(&b, f.name()?.text())
             }
             // An inline tuple of domains is the product domain (R04.2.11).
-            ExprKind::Tuple(xs) if xs.len() > 1 => {
-                let tuple = self.d.tuple(xs.len())?;
-                let parts = xs
-                    .iter()
+            next::Expr::Tuple(t) => {
+                let xs: Vec<next::Expr> = t.elems().collect();
+                if xs.len() < 2 {
+                    return None;
+                }
+                let tuple = self.shapes.tuple(xs.len())?;
+                let parts = (xs.iter())
                     .map(|x| self.type_path(x))
                     .collect::<Option<Vec<_>>>()?;
                 Some(Ty::Struct(tuple, parts, Vec::new())).filter(|t| self.is_domain(t))
             }
             // So is a record of them, its factors named (R04.2.10).
-            ExprKind::Record(fs) => {
-                let names: Vec<String> = fs.iter().map(|(n, _)| n.text.clone()).collect();
-                let record = self.d.record(&names)?;
-                let parts = (fs.iter())
-                    .map(|(_, x)| self.type_path(x))
+            next::Expr::Record(r) => {
+                let fs: Vec<next::RecordField> = r.fields().collect();
+                let names = (fs.iter())
+                    .map(|f| f.name().map(|n| n.text().to_string()))
+                    .collect::<Option<Vec<String>>>()?;
+                let fields = names.iter().map(|n| self.syms.get(n));
+                let record = self.shapes.record(&fields.collect::<Option<Vec<_>>>()?)?;
+                let parts = (fs.iter().zip(&names))
+                    .map(|(f, n)| match f.value() {
+                        Some(x) => self.type_path(&x),
+                        None => self.domain_named(n),
+                    })
                     .collect::<Option<Vec<_>>>()?;
                 Some(Ty::Struct(record, parts, Vec::new())).filter(|t| self.is_domain(t))
             }
@@ -355,58 +380,60 @@ impl Cx<'_> {
     /// `Subset<V>` written as a value: the struct type at the written arguments.
     pub(super) fn written_struct(
         &mut self,
-        e: &ast::Expr,
+        e: &next::Expr,
         span: Span,
         pre: &mut Vec<TStmt>,
     ) -> Option<Ty> {
-        let ExprKind::Generic { base, args } = &e.kind else {
+        let next::Expr::Generic(g) = e else {
             return None;
         };
-        self.struct_at(base, args, span, pre)
+        self.struct_at(&g.base()?, g.args(), span, pre)
     }
-    /// The struct `base` names at the type arguments `args`.
+    /// The struct `base` names at the type arguments `args`, as decls gives it when written.
     pub(super) fn struct_at(
         &mut self,
-        base: &ast::Expr,
-        args: &[ast::Type],
-        span: Span,
+        base: &next::Expr,
+        args: Option<next::GenericArgs>,
+        _span: Span,
         pre: &mut Vec<TStmt>,
     ) -> Option<Ty> {
-        let ExprKind::Name(n) = &base.kind else {
+        let next::Expr::Name(n) = base else {
             return None;
         };
-        if self.lookup(n).is_some() || self.d.struct_named(self.b.module, n).is_none() {
+        let n = n.ident()?;
+        if self.lookup(n.text()).is_some() {
             return None;
         }
-        let t = ast::Type {
-            kind: TypeKind::Named {
-                name: ast::Name {
-                    text: n.clone(),
-                    span: base.span,
-                },
-                args: args.to_vec(),
-            },
-            span: base.span,
-        };
-        Some(self.body_ty(&t, span, pre)).filter(|t| matches!(t, Ty::Struct(..)))
+        let d = self.struct_named(self.b.module, n.text())?;
+        let written: Vec<next::GenericArg> = args.map(|g| g.args().collect()).unwrap_or_default();
+        let mut a = Vec::new();
+        for t in written {
+            let next::GenericArg::Type(t) = t else {
+                return None;
+            };
+            a.push(self.body_ty_open(&t, &[], pre, true));
+        }
+        let (d, a) = decls::struct_args(self.tables, d, a);
+        let sets = (0..self.shapes.n_sets(d)).map(|_| self.new_set()).collect();
+        Some(Ty::Struct(d, a, sets))
     }
     /// A struct type whose constructor takes `n` fields.
     pub(super) fn built_from(&self, t: &Ty, n: usize) -> bool {
-        matches!(t, Ty::Struct(s, ..) if self.d.s(*s).fields.len() == n)
+        matches!(t, Ty::Struct(s, ..) if self.items.s(*s).fields.len() == n)
     }
     /// `D.m`: the `@member(m)` struct at `D` (R06).
     fn member_type(&self, d: &Ty, m: &str) -> Option<Ty> {
-        let &id = self.d.member_types.get(&self.d.sym(m)?)?;
-        (self.d.s(id).n_sets == 0).then(|| Ty::Struct(id, vec![d.clone()], Vec::new()))
+        let id = self.shapes.member(self.syms.get(m)?)?;
+        (self.items.s(id).n_sets == 0).then(|| Ty::Struct(id, vec![d.clone()], Vec::new()))
     }
     /// `D(x)`: the position of `x`, checked; a library domain (`Cell((0, 2))` of a product)
     /// converts by its `Into` impl.
-    pub(super) fn domain_from(&mut self, dty: Ty, x: &ast::Expr, span: Span) -> TExpr {
+    pub(super) fn domain_from(&mut self, dty: Ty, x: &next::Expr, span: Span) -> TExpr {
         if let Ty::Struct(..) = dty {
             return self.convert(dty, x, span, Origin::Convert);
         }
-        let v = match dty {
-            Ty::Dom(i) if self.domains[i].chars => {
+        let v = match &dty {
+            Ty::Dom(i) if self.domains[&i].chars => {
                 let c = self.expr(x, Some(&Ty::Char));
                 let c = self.coerce(c, &Ty::Char);
                 TExpr {
@@ -428,47 +455,40 @@ impl Cx<'_> {
     }
     /// A name that is a domain: one declared in a body, or a type parameter used as one.
     pub(super) fn domain_named(&self, n: &str) -> Option<Ty> {
+        let sym = self.b.syms.of(self.syms, n);
         // A fn's own type parameter is nearer than any domain declared outside it.
-        if let Some(p) = self.b.generics.iter().position(|g| g == n) {
+        if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
             return Some(Ty::Param(p));
         }
-        if let Some(t @ Ty::Struct(..)) = self.b.doms.get(n) {
+        if let Some(t @ Ty::Struct(..)) = sym.and_then(|s| self.b_doms().get(&s)) {
             return Some(t.clone());
         }
         // `type Cell = (Row, Col)` names the product domain too (R04.2.10).
-        if let Some(decls::Named::Alias(_)) = self.d.named(self.b.module, n) {
-            let written = ast::Type {
-                kind: ast::TypeKind::Named {
-                    name: ast::Name {
-                        text: n.to_string(),
-                        span: Span::default(),
-                    },
-                    args: Vec::new(),
-                },
-                span: Span::default(),
+        if let Some(decls::Named::Alias(id)) = self.named(self.b.module, n) {
+            let scoped = |n: &str| self.owned_named(n);
+            let at = decls::BodyScope {
+                tables: self.tables,
+                names: self.names,
+                syms: &self.b.syms.over(self.syms),
+                m: self.b.module,
+                generics: &self.b.generics,
+                doms: self.b_doms(),
+                scoped: &scoped,
+                item: Some(self.b.item.clone()),
             };
-            let (gs, doms) = (&self.b.generics, &self.b.doms);
-            let (t, _) = decls::body_type(
-                self.d,
-                self.d,
-                self.b.module,
-                gs,
-                doms,
-                &|n: &str| self.owned_named(n),
-                &written,
-            );
+            let (t, _) = decls::alias_type(&at, id, Vec::new());
             return Some(t).filter(|t| self.is_domain(t));
         }
         // So does a struct that is a domain by its impl: a payload-free enum (R04.2.22).
-        if let Some(decls::Named::Struct(s)) = self.d.named(self.b.module, n) {
+        if let Some(decls::Named::Struct(s)) = self.named(self.b.module, n) {
             let t = Ty::Struct(s, Vec::new(), Vec::new());
-            if self.d.s(s).generics.is_empty() && self.is_domain(&t) {
+            if self.items.s(s).generics.is_empty() && self.is_domain(&t) {
                 return Some(t);
             }
         }
-        if let Some(&Ty::Dom(i)) = self.b.doms.get(n) {
-            if self.b.decl.is_none() && self.domains[i].name.is_empty() {
-                self.early.set(Some(i));
+        if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
+            if self.b.decl.is_none() && self.domains[&i].name.is_empty() {
+                self.early.set(Some(i.clone()));
             }
             return Some(Ty::Dom(i));
         }
@@ -477,10 +497,10 @@ impl Cx<'_> {
     /// `lo..hi`, `lo..=hi` and `lo..hi by k` as a value: core's `Range` (R01.8.4).
     pub(super) fn range_value(
         &mut self,
-        lo: Option<&ast::Expr>,
-        hi: Option<&ast::Expr>,
+        lo: Option<&next::Expr>,
+        hi: Option<&next::Expr>,
         inclusive: bool,
-        step: Option<&ast::Expr>,
+        step: Option<&next::Expr>,
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
@@ -518,18 +538,71 @@ impl Cx<'_> {
     pub(super) fn range_from(
         &mut self,
         first: TExpr,
-        hi: &ast::Expr,
+        hi: &next::Expr,
         inclusive: bool,
-        step: Option<&ast::Expr>,
+        step: Option<&next::Expr>,
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
         let diagnosed = self.errors.len();
         let (args, d) = match self.ord_ends(&first.ty, step) {
             Some(ord) => self.domain_range(first, hi, inclusive, want, ord, span),
-            None => (self.int_ends(first, hi, inclusive, step, span), Ty::Int),
+            None => match self.endpoint_struct(&first.ty) {
+                Some(Ty::Struct(d, targs, sets)) => {
+                    let ends = (first, hi);
+                    return self.endpoint_range(ends, inclusive, step, (d, targs, sets), span);
+                }
+                _ => (self.int_ends(first, hi, inclusive, step, span), Ty::Int),
+            },
         };
         self.range_built(args, d, diagnosed, span)
+    }
+    /// The struct `lo..hi` builds from ends of type `t`: the associated type of `t`'s
+    /// `@role(endpoint)` impl (decision 456). `None` for `Int` ends and a domain's positions,
+    /// which take `range_literal`.
+    fn endpoint_struct(&self, t: &Ty) -> Option<Ty> {
+        let tr = self.rows.role_trait(Role::Endpoint)?;
+        let t = self.shallow(t);
+        let int_like = matches!(t, Ty::Int | Ty::Range(..) | Ty::Dom(_));
+        if int_like || matches!(t, Ty::Error | Ty::Var(_) | Ty::Param(_)) {
+            return None;
+        }
+        let impls = self.impls();
+        let any = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        let (k, targs) = impls.best(&t, &any).into_iter().next()?;
+        let sub = Subst {
+            tys: &targs,
+            sets: &[],
+        };
+        Some(sub.ty(impls.imp(k).trait_.args.last()?))
+    }
+    /// `lo..hi` over an endpoint whose range has no positions: its struct from the two ends. Such
+    /// a range has no excluded end to include and nothing to step, so `..=` and `by` are E0302.
+    fn endpoint_range(
+        &mut self,
+        (lo, hi): (TExpr, &next::Expr),
+        inclusive: bool,
+        step: Option<&next::Expr>,
+        (d, targs, sets): (StructId, Vec<Ty>, Vec<SetTy>),
+        span: Span,
+    ) -> TExpr {
+        let t = lo.ty.clone();
+        let hi = self.expr(hi, Some(&t));
+        let hi = self.coerce(hi, &t);
+        if inclusive || step.is_some() {
+            let shown = self.show(&t);
+            let what = if inclusive { "`..=`" } else { "`by`" };
+            let code = cpl_diag::codes::TYPE_MISMATCH;
+            let msg =
+                format!("a range of `{shown}` ends has no positions, so it cannot take {what}");
+            self.err(span, Msg::verdict(code, msg));
+            return Self::error_node(span);
+        }
+        let args = [CallArg::held(None, lo, span), CallArg::held(None, hi, span)];
+        self.construct(d, targs, sets, &args, span, None)
     }
     /// The range of positions `args` of `d`, unless checking its ends found errors.
     fn range_built(&mut self, args: Vec<TExpr>, d: Ty, diagnosed: usize, span: Span) -> TExpr {
@@ -542,10 +615,10 @@ impl Cx<'_> {
     /// starts at 0 or the domain's first value (R01.8.4, R04.4.8, R04.4.10).
     fn open_ends(
         &mut self,
-        lo: Option<&ast::Expr>,
-        hi: Option<&ast::Expr>,
+        lo: Option<&next::Expr>,
+        hi: Option<&next::Expr>,
         inclusive: bool,
-        step: Option<&ast::Expr>,
+        step: Option<&next::Expr>,
         want: Option<&Ty>,
         span: Span,
     ) -> Result<(Vec<TExpr>, Ty), Box<TExpr>> {
@@ -622,7 +695,8 @@ impl Cx<'_> {
             let shown = self.show(&t);
             let code = cpl_diag::codes::TYPE_MISMATCH;
             let msg = format!("an open range's end is an `Int` or a domain value, not `{shown}`");
-            self.err(given.span, Msg::verdict(code, msg));
+            let at = self.at(given);
+            self.err(at, Msg::verdict(code, msg));
             return Err(Box::new(Self::error_node(span)));
         }
         let v = self.coerce(v, &Ty::Int);
@@ -641,14 +715,14 @@ impl Cx<'_> {
     }
     /// How a range's ends give their positions, when they are values of a domain: a declared
     /// domain's value is its ordinal, and any other type's comes from its `Domain` impl or bound.
-    pub(super) fn ord_ends(&self, t: &Ty, step: Option<&ast::Expr>) -> Option<Ends> {
-        let tr = self.d.roles().domain?;
+    pub(super) fn ord_ends(&self, t: &Ty, step: Option<&next::Expr>) -> Option<Ends> {
+        let tr = self.rows.role_trait(Role::Positions)?;
         if step.is_some() {
             return None;
         }
         match self.shallow(t) {
             Ty::Dom(_) => Some(Ends::Dom),
-            t @ Ty::Struct(..) if self.d.has_impl(&t, tr) => {
+            t @ Ty::Struct(..) if self.impls().has_impl(&t, tr) => {
                 self.domain_method(DomainOp::Ord).map(Ends::Ord)
             }
             Ty::Param(p) if self.bound_traits(p).iter().any(|b| b.tr == tr) => {
@@ -672,9 +746,9 @@ impl Cx<'_> {
     fn int_ends(
         &mut self,
         first: TExpr,
-        hi: &ast::Expr,
+        hi: &next::Expr,
         inclusive: bool,
-        step: Option<&ast::Expr>,
+        step: Option<&next::Expr>,
         span: Span,
     ) -> Vec<TExpr> {
         let lo = self.int_end(first);
@@ -709,14 +783,27 @@ impl Cx<'_> {
     fn int_end(&mut self, v: TExpr) -> TExpr {
         if !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..) | Ty::Error) {
             let t = self.show(&v.ty);
-            self.err(v.span, Unbuilt::RangeOfEnds { ty: t });
+            match self.rows.role_trait(Role::Endpoint) {
+                // Ends whose type has no `@role(endpoint)` impl make no range.
+                Some(_) => {
+                    let code = cpl_diag::codes::TYPE_MISMATCH;
+                    let msg = format!("a range's ends cannot be `{t}`: it has no `Endpoint` impl");
+                    self.err(v.span, Msg::verdict(code, msg));
+                }
+                None => self.err(v.span, Unbuilt::RangeOfEnds { ty: t }),
+            }
             return Self::error_node(v.span);
         }
         self.coerce(v, &Ty::Int)
     }
     /// Std's `@role(range_literal)` fn `(lo, hi, step)` over positions of `d`.
     fn range_of(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
-        let r = self.marked_call(self.d.sugar.range_literal, "range_literal", args, span);
+        let r = self.marked_call(
+            self.rows.role_fn(Role::RangeLiteral),
+            "range_literal",
+            args,
+            span,
+        );
         let want = match self.shallow(&r.ty) {
             Ty::Struct(id, _, sets) => Ty::Struct(id, vec![d], sets),
             t => t,
@@ -727,7 +814,7 @@ impl Cx<'_> {
     pub(super) fn domain_at(&mut self, d: Ty, x: TExpr, span: Span) -> TExpr {
         let opt = self.optional_ty(d.clone());
         let mk = |kind, ty| TExpr { kind, ty, span };
-        let tmp = self.bind("$at", Ty::Int);
+        let tmp = self.temp("$at", Ty::Int);
         let read = || mk(TK::Var(tmp), Ty::Int);
         let has = mk(TK::DomHas(d.clone(), Box::new(read())), Ty::Bool);
         let pos = mk(
@@ -764,13 +851,26 @@ impl Cx<'_> {
     pub(super) fn domain_value(&mut self, d: Ty, span: Span) -> TExpr {
         self.ord_piece(None, None, d, span)
     }
+    /// `..` where a `Range<d>` is taken: `d`'s whole range, or for `Int`, which has no count,
+    /// 0 to `Int.MAX`, as `..hi` starts and `lo..` ends (R01.8.4).
+    pub(super) fn full_range(&mut self, d: Ty, span: Span) -> TExpr {
+        if self.shallow(&d) != Ty::Int {
+            return self.domain_value(d, span);
+        }
+        let int = |n| TExpr {
+            kind: TK::Int(n),
+            ty: Ty::Int,
+            span,
+        };
+        self.range_of(vec![int(0), int(i64::MAX), int(1)], Ty::Int, span)
+    }
     /// `j..i` with ends of a type that implements `Domain`, as cuts: the range of them, or, for
     /// a half-open range of cuts where a `Range<D>` is wanted, the piece of `D`'s positions
     /// between them (R04.4.1, R04.4.4).
     fn domain_range(
         &mut self,
         lo: TExpr,
-        hi: &ast::Expr,
+        hi: &next::Expr,
         inclusive: bool,
         want: Option<&Ty>,
         ord: Ends,
@@ -813,7 +913,7 @@ impl Cx<'_> {
     /// `D`, when `t` is the `@role(cuts)` struct of `D`.
     pub(super) fn cut_domain(&self, t: &Ty) -> Option<Ty> {
         match self.shallow(t) {
-            Ty::Struct(c, of, _) if Some(c) == self.d.roles().cut => {
+            Ty::Struct(c, of, _) if Some(c) == self.role_structs.role_struct(Role::Cuts) => {
                 of.first().map(|d| self.shallow(d))
             }
             _ => None,
@@ -864,16 +964,16 @@ impl Cx<'_> {
     }
     /// The fn of core's `Domain` whose body is the intrinsic `op`.
     fn domain_method(&self, op: DomainOp) -> Option<DomainFn> {
-        let tr = self.d.roles().domain?;
-        let ms = &self.d.t(tr).methods;
+        let tr = self.rows.role_trait(Role::Positions)?;
+        let ms = &self.items.t(tr).methods;
         let (n, &m) = ms
             .iter()
-            .find(|(_, &m)| self.d.f(m).intrinsic == Some(Intrinsic::Domain(op)))?;
+            .find(|(_, &m)| self.items.f(m).intrinsic == Some(Intrinsic::Domain(op)))?;
         let r = decls::TraitRef {
             tr,
             args: Vec::new(),
         };
-        Some((r, self.d.text(*n).to_string(), m))
+        Some((r, self.items.text(*n).to_string(), m))
     }
     /// `v.ord` of a value whose type implements `Domain`, through the trait.
     fn ordinal(&mut self, v: TExpr, ord: &DomainFn) -> TExpr {
@@ -882,7 +982,7 @@ impl Cx<'_> {
         self.reach(m);
         self.b
             .obligations
-            .push((v.ty.clone(), r.clone(), span, Origin::Bound));
+            .push((v.ty.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(r.tr, &method),
@@ -890,6 +990,7 @@ impl Cx<'_> {
                 method,
                 self_ty: Box::new(v.ty.clone()),
                 targs: Box::default(),
+                sets: Box::default(),
                 recv: Some(Box::new(TArg::Value(v))),
                 args: Vec::new(),
             },
@@ -902,9 +1003,13 @@ impl Cx<'_> {
         let (r, n, m) = count;
         self.b
             .obligations
-            .push((d.clone(), r.clone(), span, Origin::Bound));
-        let name = ast::Name { text: n, span };
-        self.static_call(d, r, m, &name, None, span)
+            .push((d.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
+        let name = Called {
+            text: &n,
+            sym: self.syms.get(&n),
+            span,
+        };
+        self.static_call(d, r, m, name, None, span)
     }
 }
 /// A fn of core's `Domain`: the trait, the fn's name in it, and the fn.
@@ -915,9 +1020,8 @@ impl Cx<'_> {
     pub(super) fn is_position(&self, t: &Ty) -> bool {
         match self.shallow(t) {
             Ty::Dom(_) => true,
-            Ty::Param(i) => {
-                (self.bound_traits(i).iter()).any(|b| Some(b.tr) == self.d.roles().domain)
-            }
+            Ty::Param(i) => (self.bound_traits(i).iter())
+                .any(|b| Some(b.tr) == self.rows.role_trait(Role::Positions)),
             _ => false,
         }
     }
@@ -925,10 +1029,10 @@ impl Cx<'_> {
     /// reached here so the impl an instance runs is checked (R04.2.15).
     pub(super) fn position_int(&mut self, e: TExpr) -> TExpr {
         if matches!(self.shallow(&e.ty), Ty::Param(_)) {
-            let d = self.d;
-            let ord = (d.roles().domain.iter())
-                .flat_map(|tr| d.t(*tr).methods.values())
-                .find(|&&m| d.f(m).intrinsic == Some(Intrinsic::Domain(DomainOp::Ord)));
+            let items = self.items;
+            let ord = (self.rows.role_trait(Role::Positions).iter())
+                .flat_map(|tr| items.t(*tr).methods.values())
+                .find(|&&m| items.f(m).intrinsic == Some(Intrinsic::Domain(DomainOp::Ord)));
             if let Some(&m) = ord {
                 self.reach(m);
             }
@@ -963,8 +1067,8 @@ impl Cx<'_> {
             _ => {
                 let v = if lp { &l } else { &r };
                 let name = self.show(&v.ty);
-                let text =
-                    cpl_diag::msgs::check::BAD_OPERANDS_ON_A_POSITION.say(&[&op.text(), &name]);
+                let text = cpl_diag::msgs::check::BAD_OPERANDS_ON_A_POSITION
+                    .say(&[&op.to_string(), &name]);
                 self.err(span, Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text));
                 Ok(Self::error_node(span))
             }

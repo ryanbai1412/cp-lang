@@ -38,14 +38,16 @@ def pub_names():
 def todo_split():
     body = test = 0
     for m in modules():
-        in_test = False
+        in_test = filler = False
         for line in text(m).split("\n"):
+            # The `@role(todo)` filler is the trap itself (R11.6), not a stub.
+            was_filler, filler = filler, line.strip() == "@role(todo)"
             if line.strip() == "@test":
                 in_test = True
                 continue
             if in_test and line.strip() and not line[0].isspace() and not line.startswith("fn "):
                 in_test = False
-            if TODO.search(line):
+            if TODO.search(line) and not was_filler:
                 test += in_test
                 body += not in_test
     print(f"todo-split: {body} in library bodies, {test} in @test fns, {body + test} total")

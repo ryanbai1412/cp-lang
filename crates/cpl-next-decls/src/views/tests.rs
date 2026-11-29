@@ -12,7 +12,7 @@ impl Summaries for OneSummary {
     fn global_set(&self, _: GlobalId, _: usize) -> Option<&SetTy> {
         None
     }
-    fn added_at(&self, _: usize) -> Option<&(FnRef, usize)> {
+    fn added_at(&self, _: cpl_next_ir::ty::AddedId) -> Option<&(FnRef, usize)> {
         None
     }
 }
@@ -34,15 +34,20 @@ fn a_summary_view_is_a_map_or_the_checkers_adds() {
 }
 
 #[test]
-fn the_declarations_are_the_signatures_and_scope_views() {
+fn the_declarations_are_the_signatures_view() {
     let mut d = Decls::default();
     let f = d.syms.intern("f");
     let names = HashMap::from([(f, Named::Fn(FnId(0)))]);
     d.views.push(std::sync::Arc::new(names));
-    let (sigs, scope): (&dyn Signatures, &dyn Scope) = (&d, &d);
-    assert!(sigs.impls_of(TraitId(0)).is_empty());
-    assert_eq!(scope.named(ModId(0), "f"), Some(Named::Fn(FnId(0))));
-    assert_eq!(scope.named(ModId(0), "g"), None);
+    let sigs: &dyn Signatures = &d;
+    assert!(sigs.traits_with(f).is_empty());
+    assert!(crate::decls::Impls::of(&d)
+        .ranked_impls(TraitId(0))
+        .map(|(k, _)| k)
+        .collect::<Vec<_>>()
+        .is_empty());
+    assert_eq!(d.named(ModId(0), "f"), Some(Named::Fn(FnId(0))));
+    assert_eq!(d.named(ModId(0), "g"), None);
 }
 
 #[test]

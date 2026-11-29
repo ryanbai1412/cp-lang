@@ -25,7 +25,7 @@ an input it read has changed. Nothing else in the compiler holds state.
 ```text
 input   file_text(FileId) -> Text, config() -> Config         set by the snapshot
 query   syntax(FileId)              -> SyntaxFile              contract 1
-query   items(FileId)               -> ItemList                names, kinds, ItemIds, no bodies
+query   items(FileId, module)       -> ItemList                names, kinds, ItemIds, no bodies
 query   scope(ModId)                -> Scope                   what each name in a module means
 query   signature(ItemId)           -> Signature               contract 2, never reads a body
 query   impls(TraitId)              -> ImplIndex               coherence, per trait
@@ -34,8 +34,8 @@ query   body(ItemId)                -> TypedBody + diagnostics contract 3, reads
 query   summary(ItemId)             -> Summary                 lends and effects, from the signature only
 query   generic(ItemId)             -> GenericFn               contract 4
 query   instance(ItemId, TypeArgs)  -> InstanceFn              contract 5
-query   program(Job)                -> Program                 own's lend marks, link, own's checks, canonical, optimized
-query   cpp(Job, Profile)           -> CppFile
+query   program(BuildKey)                -> Program                 own's lend marks, link, own's checks, canonical, optimized
+query   cpp(BuildKey, Profile)           -> CppFile
 query   spans(ItemId)               -> SpanTable               local node index -> place in the file
 ```
 
@@ -47,8 +47,21 @@ database, so a new snapshot shares every answer the edit did not touch.
 
 - An `ItemId` is a path: module, item name, and a disambiguator for
   impls and repeated names (`impl Show for V`, the k-th top-level
-  statement block). It never depends on byte offsets or on the order
-  in which modules were loaded, so the same program gives the same IDs.
+  statement block), plus the file that holds the module. It never
+  depends on byte offsets or on the order in which modules were
+  loaded, so the same program gives the same IDs. The file is part of
+  its identity (equality and hash), so two programs' `main`s, or two
+  `cp.toml`s' `kit.m`, are different items in one session's database;
+  what a person reads (diagnostics, `m.name` paths, dump-ir) is
+  `module.name`, never the file (lanes I and J, 2026-11-27).
+- `items(FileId, module)` reads a file as a module, so a file one
+  program opens as its root and another uses as a library is two
+  modules. A library module's file is `module_file(root, module)`,
+  over the `Libraries(root)` input a session reads from `cp.toml`.
+  A query never writes an input: the loader returns the library files
+  its database lacks, the session reads them and asks again, a bound
+  of one round per file, and a file still missing is an unknown
+  module.
 - A node inside a body is `(ItemId, local index)`. Spans inside a body
   are relative to the item's start. The absolute place is the separate
   `spans` query, which is the only thing a blank line above the item
@@ -171,7 +184,7 @@ refusal or an error type is local to the body that produced it.
 ## Whole-program steps
 
 Ownership's lend marks before link and its checks after (contract 4), linking, canonicalization, optimization and C++
-emission need the whole program. They are queries keyed by the `Job`
+emission need the whole program. They are queries keyed by the `BuildKey`
 (contract 9's round 5), and they read per-item answers. They are on
 the idle and build paths only. They never report an error the typing
 path did not (`representation.md`: whole-program steps do not reject).
@@ -190,8 +203,8 @@ took something from them.
 | `optimized(instance)` | its canonical IR, the program's `opt::Shared` (the join of every instance's part: globals an `AddrOf` reaches, globals a fn other than the entry writes or names), and for each callee it inlined that callee's key and hash | its own body, a body it inlined, or an instance starting or stopping touching a global that way |
 | `bytecode(instance)` | `optimized(instance)` | the same as `optimized` |
 | `cpp_fn(instance)` | `optimized(instance)` | the same as `optimized` |
-| `program(Job)` | every instance's key, `owned` and `optimized` | any instance's key changing, or one added or gone |
-| `cpp(Job, Profile)` | every `cpp_fn` in instance order | any `cpp_fn` changing |
+| `program(BuildKey)` | every instance's key, `owned` and `optimized` | any instance's key changing, or one added or gone |
+| `cpp(BuildKey, Profile)` | every `cpp_fn` in instance order | any `cpp_fn` changing |
 
 - The optimizer records each callee it inlined, with that callee's
   key and hash, the way rustc keeps a per-unit inlining record. The
@@ -290,9 +303,9 @@ became takes `&Decls` or a map of every fn.
 | `tyconv::body_type` | a plain fn over the two views | `Scope`, `Signatures` |
 | `lower::lower` | `generic(ItemId)`: lowers one typed body | `body(ItemId)`, `Signatures` |
 | `own::lent::mark` | `lent(ItemId)`: one generic fn's lend marks | `generic(ItemId)`, callees' `Signatures` |
-| `link::link` | `program(Job)`, a whole-program step (above): it keeps the job as its key but reads only per-item answers | `Generics` after `lent`, `Summaries`, `Signatures` |
+| `link::link` | `program(BuildKey)`, a whole-program step (above): it keeps the job as its key but reads only per-item answers | `Generics` after `lent`, `Summaries`, `Signatures` |
 | `own::inst::check` | `owned(instance)`: one instance's ownership diagnostics and settled places | that instance, callees' `Summaries` |
-| `own::link` | the `program(Job)` query itself: it runs the per-item queries and link | the views above |
+| `own::link` | the `program(BuildKey)` query itself: it runs the per-item queries and link | the views above |
 
 What `Whole` holds moves to items, and lowered IR carries no front-end
 table beside its fns. Link reads each fact by id from a per-item query:
@@ -330,6 +343,16 @@ Order:
 1. The views and their map implementations in `cpl-next-decls`. Then
    `cycles`, `plain`, `fresh_dom`, `supertraits_unmet` and `body_type`
    read them. That takes the counter from 13 to 6.
+   `Decls` implementing a view is the stand-in until the database serves
+   it per query: `next_views_served_by_decls` counts those impls, shrinks
+   only, and reaches 0 at the incremental landing. The `decls(root)` query
+   (`linked::Declared`) answers the whole `Decls`, compared by content:
+   ids and spans are item-relative and syms are numbered in name order, so
+   a body edit leaves it equal and its readers keep their answers. It does
+   not lower the counter: a view leaves it only when a per-key query
+   (scope, signatures, impls) serves it in place of the impl. The checker's `Cx`
+   holds only views (`Items`, `ImplChoice`, `Names`, `Shapes`, `RoleRows`,
+   `FnFacts`, `DomFacts`, `Consts`, `Bodies`) and `Syms`, never `&Decls`.
 2. `body(ItemId)` (step 3 below).
 3. `generic(ItemId)` and `lent(ItemId)`. `Whole` goes: `domain`,
    `global` and `diagnostics` replace its fields one by one, each
@@ -381,7 +404,7 @@ appended when a body first reads it.
    answers its own diagnostics and, apart, its deferred ones: those of
    a library fn reached only through a trait, said only if an instance
    runs it. `generic(ItemId)` answers lower's for a quiet fn the same
-   way. `program(Job)` answers which fns its instances run, and the
+   way. `program(BuildKey)` answers which fns its instances run, and the
    facade joins each item's diagnostics with the deferred ones of each
    fn that runs. Lower's copy of the checker's, `Checked::deferred` and
    link's `l.errors.extend(c.deferred(g))` are deleted: link says only

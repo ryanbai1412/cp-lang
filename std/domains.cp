@@ -5,6 +5,7 @@
 //! example: `Int.nth(3) == 3 and 5.next! == 6`
 use std.ranges.{Range, range_of}
 use std.raw.{check_range}
+use std.memo.{MemoTable}
 use std.seq.{Seq}
 
 @role(variant_check)
@@ -24,6 +25,8 @@ pub trait Domain:
     @get fn range() -> Range<Self> = Self.all
     /// `D.nth(k)`: the position `k` steps into its walk; traps past its end (R04.2.9).
     fn nth(k: Int) -> Self = @intrinsic("dom_nth")
+    /// `D.try_nth(k)`: the position `k` steps into its walk, or `None` past either end (R04.2.32).
+    fn try_nth(k: Int) -> ?Self = if 0 <= k and k < Self.count: Some(Self.nth(k)) else: None
     /// `D.mask(xs)`: a `[D]Bool` marking the positions `xs` yields (R04.2.1).
     fn mask<S: Seq<Self>>(xs: S) -> [Self]Bool:
         var m: [Self]Bool = false
@@ -42,9 +45,7 @@ pub trait Ordered(Domain):
     /// `D.wrap(k)`: the position `k` steps into its walk, Euclidean mod `D.count` (R04.2.13).
     fn wrap(k: Int) -> Self = Self.nth((k % Self.count + Self.count) % Self.count)
     /// `v.next(k)`: the position `k` after `v` in the walk, or `None` past its end (R04.3.1).
-    @get fn next(self, k: Int = 1) -> ?Self:
-        let o = self.ord + k
-        if 0 <= o and o < Self.count: Some(Self.nth(o)) else: None
+    @get fn next(self, k: Int = 1) -> ?Self = Self.try_nth(self.ord + k)
     /// `v.prev(k)`: the position `k` before `v` in the walk, or `None` past its start (R04.3.1).
     @get fn prev(self, k: Int = 1) -> ?Self = self.next(-k)
     /// `v.l`: the cut just before `v`; `v.l(k)`, the left cut of the `k` positions ending at `v`
@@ -78,8 +79,9 @@ impl<T: Index> Domain for T:
         check_range(0 <= k and k < T.count)
         k
 
-/// `Int` is a domain: its integers are its positions (R04.2.18).
-impl Domain for Int
+/// `Int` is a domain: its integers are its positions (R04.2.18), every one of them.
+impl Domain for Int:
+    fn try_nth(k: Int) -> ?Int = Some(k)
 
 impl Ordered for Int:
     fn at(x: Int) -> ?Int = x
@@ -110,29 +112,28 @@ impl<A: Finite, B: Finite, C: Finite, E: Finite> Finite for (A, B, C, E)
 pub struct MemoArray<K: Domain + Finite, V>:
     /// Each position's result by its ordinal, once one is kept; empty until the first `set`.
     pub var slots: List<?V> = []
-    pub fn get(self, k: K) -> ?V = if slots.len == 0: None else: slots[k.ord]
-    pub fn set(mut self, k: K, v: V):
+
+impl<K: Domain + Finite, V> MemoTable<K, V> for MemoArray<K, V>:
+    fn get(self, k: K) -> ?V = if slots.len == 0: None else: slots[k.ord]
+    fn set(mut self, k: K, v: V):
         if slots.len == 0: slots = List.filled(K.count, None)
         slots[k.ord] = Some(v)
 
 /// A cut of `D`: the place between two neighbouring positions, or at either end, with `k`
 /// positions before it. `D.cuts` names its type and, as a value, the domain of them (R04.2.5).
+/// Its one field is `k`, so it prints as that integer (R04.2.16, R10.3.5).
 @member(cuts)
 @role(cuts)
 pub struct Cut<D: Domain>:
     k: Int
 
-    /// A cut prints as its integer (R04.2.16).
-    pub fn write(self):
-        write(k)
-
     /// `c.l`: the position just before `c`, or `None` at the start (R04.3.2).
     @get pub fn l(self) -> ?D:
-        if k == 0: None else: Some(D.nth(k - 1))
+        D.try_nth(k - 1)
 
     /// `c.r`: the position just after `c`, or `None` at the end (R04.3.2).
     @get pub fn r(self) -> ?D:
-        if k == D.count: None else: Some(D.nth(k))
+        D.try_nth(k)
 
 /// A domain's cuts are a domain, one more than its positions, walked in order; a cut's integer
 /// is how many positions come before it, whatever the base (R04.2.5, R04.2.16, R04.2.17).

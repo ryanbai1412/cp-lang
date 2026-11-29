@@ -1,11 +1,17 @@
 //! Records `(lo: Int, hi: V)` (R02.5.2). Each list of field names, in order, is one generic core
 //! struct `(lo:, hi:)<A, B>`, so two record types are equal exactly when their field names, order
 //! and types are, and fields, constructors, patterns and derived `Eq` and `Ord` are a struct's.
-use crate::decls::{fills, Role};
+use crate::attrs::Decorator;
+use crate::decls::forms::{
+    AssocForm, AttrForm, BodyForm, BoundForm, FieldForm, FnForm, ImplForm, ParamForm, StructForm,
+    TraitForm, TyForm,
+};
+use crate::decls::{form_fills, Role};
+use crate::sym::{Sym, Syms};
 use cpl_diag::Span;
-use cpl_syntax::ast::{self, ExprKind, FnDecl, StmtKind, TypeKind};
-use cpl_syntax::decorators::Mark;
-use cpl_syntax::visit::{self, Visitor};
+use cpl_next_ir::ops::{DomainOp, Intrinsic};
+use cpl_next_ir::prim::Prim;
+use cpl_next_syntax::ast::{self as next, AstNode as _};
 use std::collections::{BTreeSet, HashMap};
 
 /// The struct a record with these fields is: `(lo:, hi:)`.
@@ -26,113 +32,100 @@ pub fn row_name<S: AsRef<str>>(fields: &[S]) -> String {
 
 /// Every row bound any module writes, by its field names.
 pub fn rows(mods: &[crate::modules::Module]) -> Vec<Vec<String>> {
-    let mut v = Rows(BTreeSet::new());
-    for crate::modules::Item { id: _, stmts } in mods.iter().flat_map(|m| m.items.iter()) {
-        stmts.iter().for_each(|s| visit::walk_stmt(s, &mut v));
-    }
-    v.0.into_iter().collect()
-}
-
-struct Rows(BTreeSet<Vec<String>>);
-
-impl Visitor for Rows {
-    fn stmt(&mut self, s: &ast::Stmt) {
-        let bounds = match &s.kind {
-            StmtKind::Fn(f) => &f.bounds,
-            StmtKind::Struct(sd) => &sd.bounds,
-            StmtKind::Impl { bounds, .. } | StmtKind::Trait { bounds, .. } => bounds,
-            _ => return,
-        };
-        for t in bounds.iter().flat_map(|b| &b.traits) {
-            if let TypeKind::Row(fs) = &t.kind {
-                self.0
-                    .insert(fs.iter().map(|(n, _)| n.text.clone()).collect());
-            }
+    let mut out = BTreeSet::new();
+    for t in all_of::<next::RecordType>(mods) {
+        let fs: Vec<_> = t.fields().collect();
+        if fs.iter().any(|f| f.is_rest() && f.ty().is_none()) {
+            out.insert(field_names(&fs));
         }
     }
+    out.into_iter().collect()
+}
+
+/// Each node of kind `N` anywhere in `mods`' items, bodies too.
+fn all_of<N: next::AstNode>(mods: &[crate::modules::Module]) -> Vec<N> {
+    (mods.iter().flat_map(|m| m.items.iter()))
+        .flat_map(|it| {
+            it.item
+                .syntax()
+                .descendants()
+                .filter_map(N::cast)
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// A record type's written field names, in order; a rest and a `domain C` binder have none.
+fn field_names(fs: &[next::RecordTypeField]) -> Vec<String> {
+    (fs.iter().filter(|f| !f.is_rest()))
+        .filter_map(|f| f.name())
+        .map(|n| n.text().to_string())
+        .collect()
+}
+
+fn token_texts(ts: &[cpl_next_syntax::tree::SyntaxToken]) -> Vec<String> {
+    ts.iter().map(|t| t.text().to_string()).collect()
 }
 
 /// `pub trait (u:, w:, ..)<A, B>: @get fn u(self) -> A; @get fn w(self) -> B` for each row: a
 /// trait of `@get` members only, so each record shape with those fields meets it by its fields.
-pub fn row_traits(rows: &[Vec<String>], span: Span) -> Vec<ast::Stmt> {
-    let nm = |text: String| ast::Name { text, span };
+pub fn row_traits(rows: &[Vec<String>], syms: &mut Syms, span: Span) -> Vec<TraitForm> {
     (rows.iter())
         .filter(|fs| fs.len() <= 26)
         .map(|fs| {
-            let generics: Vec<ast::Name> = (b'A'..)
-                .take(fs.len())
-                .map(|c| nm((c as char).to_string()))
+            let generics = capitals(syms, fs.len());
+            let methods = (fs.iter().enumerate())
+                .map(|(i, f)| {
+                    let f = syms.intern(f);
+                    // A trait's parameter 0 is `Self`, so its own start at 1.
+                    crate::synth::field_requirement(f, TyForm::Param(i + 1), span, syms)
+                })
                 .collect();
-            let getters = (fs.iter().zip(&generics)).map(|(f, g)| {
-                let ty = ast::Type {
-                    kind: TypeKind::Named {
-                        name: g.clone(),
-                        args: Vec::new(),
-                    },
-                    span,
-                };
-                let mut get = crate::synth::field_requirement(f, ty, span);
-                get.public = true;
-                get
-            });
-            ast::Stmt {
-                kind: StmtKind::Trait {
-                    name: nm(row_name(fs)),
-                    generic_defaults: vec![None; fs.len()],
-                    generics: generics.clone(),
-                    supers: Vec::new(),
-                    body: ast::Block {
-                        stmts: getters.collect(),
-                        span,
-                    },
-                    alias: false,
-                    bounds: Vec::new(),
-                },
-                span,
-                decorators: vec![record_mark(span)],
+            TraitForm {
+                name: syms.intern(&row_name(fs)),
                 public: true,
+                attrs: Vec::new(),
+                record: true,
+                alias: false,
+                generic_defaults: vec![None; fs.len()],
+                generics,
+                supers: Vec::new(),
+                wheres: Vec::new(),
+                assoc: Vec::new(),
+                methods,
+                laws: Vec::new(),
+                span,
             }
         })
         .collect()
 }
 
-/// The mark a record's synthesized struct carries, which no source can write (E0107).
-fn record_mark(span: Span) -> ast::Decorator {
-    marker(Mark::Record, span)
-}
-
-/// The mark `@m` on a declaration the compiler writes.
-pub(crate) fn marker(m: Mark, span: Span) -> ast::Decorator {
-    ast::Decorator {
-        directive: false,
-        mark: Some(m),
-        name: ast::Name {
-            text: m.name().to_string(),
-            span,
-        },
-        args: Vec::new(),
-        span,
-    }
+/// `A`, `B`, ..: a made declaration's type parameters, single capitals as the derived impls'
+/// bounds expect.
+fn capitals(syms: &mut Syms, n: usize) -> Vec<Sym> {
+    (b'A'..)
+        .take(n)
+        .map(|c| syms.intern(&(c as char).to_string()))
+        .collect()
 }
 
 /// Each fn with a last `..xs` parameter, by name, with the labels of its other parameters: the
 /// arguments of a call by any other names are the record `xs` is (R06.1.5).
 pub fn variadics(mods: &[crate::modules::Module]) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    for crate::modules::Item { id: _, stmts } in mods.iter().flat_map(|m| m.items.iter()) {
-        for s in stmts {
-            let StmtKind::Fn(f) = &s.kind else {
-                continue;
-            };
-            if f.params.last().is_some_and(|p| p.variadic) {
-                let labels = f
-                    .params
-                    .iter()
-                    .map(|p| &p.label.as_ref().unwrap_or(&p.name).text);
-                out.entry(f.name.text.clone())
-                    .or_default()
-                    .extend(labels.cloned());
-            }
+    for it in mods.iter().flat_map(|m| m.items.iter()) {
+        let Some(next::Decl::Fn(f)) = it.item.decl() else {
+            continue;
+        };
+        let ps: Vec<next::Param> = f
+            .params()
+            .iter()
+            .flat_map(|l| l.params().collect::<Vec<_>>())
+            .collect();
+        if ps.last().is_some_and(|p| p.is_variadic()) {
+            let labels = (ps.iter()).filter_map(|p| p.label().or_else(|| p.name()));
+            let name = f.name().map_or(String::new(), |n| n.text().to_string());
+            (out.entry(name).or_default()).extend(labels.map(|t| t.text().to_string()));
         }
     }
     out
@@ -144,11 +137,42 @@ pub fn shapes(
     mods: &[crate::modules::Module],
     variadics: &HashMap<String, Vec<String>>,
 ) -> Vec<Vec<String>> {
-    let mut v = Shapes(BTreeSet::new(), variadics, BTreeSet::new());
-    for crate::modules::Item { id: _, stmts } in mods.iter().flat_map(|m| m.items.iter()) {
-        stmts.iter().for_each(|s| visit::walk_stmt(s, &mut v));
+    let mut out = BTreeSet::new();
+    for t in all_of::<next::RecordType>(mods) {
+        let fs: Vec<_> = t.fields().collect();
+        if !fs.iter().any(|f| f.is_rest()) {
+            out.insert(field_names(&fs));
+        }
     }
-    v.0.into_iter().collect()
+    for e in all_of::<next::RecordExpr>(mods) {
+        if e.rest().is_none() {
+            out.insert(
+                e.fields()
+                    .filter_map(|f| f.name())
+                    .map(|n| n.text().to_string())
+                    .collect(),
+            );
+        }
+    }
+    // The named arguments of a call to a variadic fn past its own labels are the record its
+    // `..xs` is (R06.1.5).
+    for c in all_of::<next::CallExpr>(mods) {
+        let Some(next::Expr::Name(n)) = c.callee() else {
+            continue;
+        };
+        let Some(fixed) = n.ident().and_then(|n| variadics.get(n.text())) else {
+            continue;
+        };
+        let named: Vec<String> = (c.args().iter().flat_map(|a| a.args().collect::<Vec<_>>()))
+            .filter_map(|a| a.label())
+            .map(|l| l.text().to_string())
+            .filter(|l| !fixed.contains(l))
+            .collect();
+        if !named.is_empty() {
+            out.insert(named);
+        }
+    }
+    out.into_iter().collect()
 }
 
 /// A `without` form, `(to: _, e: _, ..R without (u, v))`: the fields it adds, then those it drops.
@@ -156,12 +180,27 @@ pub type Form = (Vec<String>, Vec<String>);
 
 /// Every `without` form any module writes, in a type or a value.
 pub fn forms(mods: &[crate::modules::Module]) -> Vec<Form> {
-    let none = HashMap::new();
-    let mut v = Shapes(BTreeSet::new(), &none, BTreeSet::new());
-    for crate::modules::Item { id: _, stmts } in mods.iter().flat_map(|m| m.items.iter()) {
-        stmts.iter().for_each(|s| visit::walk_stmt(s, &mut v));
+    let mut out = BTreeSet::new();
+    for t in all_of::<next::RecordType>(mods) {
+        let fs: Vec<_> = t.fields().collect();
+        if let Some(rest) = fs.iter().find(|f| f.is_rest() && f.ty().is_some()) {
+            out.insert((field_names(&fs), token_texts(&rest.removed())));
+        }
     }
-    v.2.into_iter().collect()
+    for e in all_of::<next::RecordExpr>(mods)
+        .into_iter()
+        .filter(|e| !e.is_update())
+    {
+        if let Some(rest) = e.rest() {
+            let added = e
+                .fields()
+                .filter_map(|f| f.name())
+                .map(|n| n.text().to_string())
+                .collect();
+            out.insert((added, token_texts(&rest.removed())));
+        }
+    }
+    out.into_iter().collect()
 }
 
 /// The trait a form is, `(to:, e:, ..without u, v)`: met by each record with the fields it drops
@@ -202,103 +241,64 @@ pub fn derived(forms: &[Form], shapes: &[Vec<String>]) -> Vec<Vec<String>> {
     made.into_iter().collect()
 }
 
-fn gen_names(prefix: &str, n: usize) -> Vec<String> {
-    (0..n).map(|k| format!("{prefix}{k}")).collect()
-}
-
-fn self_param(n: &str, ty: Option<ast::Type>, span: Span) -> ast::Param {
-    ast::Param {
-        mutable: false,
-        variadic: false,
-        lazy: false,
-        named_only: false,
-        label: None,
-        name: ast::Name {
-            text: n.to_string(),
-            span,
-        },
-        ty,
-        default: None,
-        span,
-    }
-}
-
-fn member_fn(
-    name: &str,
-    params: Vec<ast::Param>,
-    ret: ast::Type,
-    body: ast::FnBody,
-    span: Span,
-) -> ast::Stmt {
-    ast::Stmt {
-        kind: StmtKind::Fn(FnDecl {
-            name: ast::Name {
-                text: name.to_string(),
-                span,
-            },
-            generics: Vec::new(),
-            bounds: Vec::new(),
-            params,
-            ret: Some(ret),
-            lends: None,
-            uses: Vec::new(),
-            body,
-            sig_span: span,
-        }),
-        span,
-        decorators: Vec::new(),
-        public: true,
-    }
-}
-
 /// `pub trait (to:, e:, ..without u, v)<P0, P1>: type R; fn R(self, to: P0, e: P1) -> Self.R`
 /// for each form, `R` its `without_member`.
-pub fn without_traits(forms: &[Form], span: Span) -> Vec<ast::Stmt> {
-    let nm = |text: &str| ast::Name {
-        text: text.to_string(),
-        span,
-    };
+pub fn without_traits(forms: &[Form], syms: &mut Syms, span: Span) -> Vec<TraitForm> {
     (forms.iter())
         .map(|form| {
-            let m = without_member(form);
-            let ps = gen_names("P", form.0.len());
-            let mut params = vec![self_param("self", None, span)];
-            params.extend(
-                (form.0.iter().zip(&ps))
-                    .map(|(f, p)| self_param(f, Some(ast::Type::named(p, span)), span)),
-            );
-            let assoc = ast::Stmt {
-                kind: StmtKind::TypeAlias {
-                    name: nm(&m),
-                    generics: Vec::new(),
-                    ty: ast::Type {
-                        kind: TypeKind::Error,
-                        span,
-                    },
-                    bounds: Vec::new(),
-                },
-                span,
+            let m = syms.intern(&without_member(form));
+            let this = syms.intern("self");
+            let self_param = |name: Sym, ty: Option<TyForm>| ParamForm {
+                name,
+                label: name,
+                ty,
+                is_self: name == this,
+                mutable: false,
+                named_only: false,
+                variadic: false,
+                default: None,
                 decorators: Vec::new(),
-                public: true,
-            };
-            let ret = ast::Type::named(&format!("Self.{m}"), span);
-            let build = member_fn(&m, params, ret, ast::FnBody::None, span);
-            ast::Stmt {
-                kind: StmtKind::Trait {
-                    name: nm(&without_name(form)),
-                    generic_defaults: vec![None; ps.len()],
-                    generics: ps.iter().map(|p| nm(p)).collect(),
-                    supers: Vec::new(),
-                    body: ast::Block {
-                        stmts: vec![assoc, build],
-                        span,
-                    },
-                    alias: false,
-                    bounds: Vec::new(),
-                },
                 span,
-                decorators: vec![record_mark(span)],
+                name_span: span,
+            };
+            let mut params = vec![self_param(this, None)];
+            for (i, f) in form.0.iter().enumerate() {
+                params.push(self_param(syms.intern(f), Some(TyForm::Param(i + 1))));
+            }
+            let build = FnForm {
+                value_params: Vec::new(),
+                name: m,
                 public: true,
+                attrs: Vec::new(),
+                generics: Vec::new(),
+                bounds: Vec::new(),
+                params,
+                ret: Some(TyForm::SelfAssoc(m)),
+                yields: false,
+                lends: None,
+                uses: Vec::new(),
+                body: BodyForm::None,
+                span,
+            };
+            let n = form.0.len();
+            TraitForm {
+                name: syms.intern(&without_name(form)),
+                public: true,
+                attrs: Vec::new(),
+                record: true,
+                alias: false,
+                generics: (0..n).map(|i| syms.intern(&format!("P{i}"))).collect(),
+                generic_defaults: vec![None; n],
+                supers: Vec::new(),
+                wheres: Vec::new(),
+                assoc: vec![AssocForm {
+                    name: m,
+                    bounds: Vec::new(),
+                    default: None,
+                }],
+                methods: vec![build],
+                laws: Vec::new(),
+                span,
             }
         })
         .collect()
@@ -309,89 +309,81 @@ pub fn without_traits(forms: &[Form], span: Span) -> Vec<ast::Stmt> {
 pub fn without_impls(
     forms: &[Form],
     shapes: &[Vec<String>],
+    syms: &mut Syms,
     span: Span,
-) -> Vec<(String, ast::Stmt)> {
-    let nm = |text: &str| ast::Name {
-        text: text.to_string(),
-        span,
-    };
-    let ex = |kind| ast::Expr { kind, span };
+) -> Vec<(String, ImplForm)> {
     let mut out = Vec::new();
+    let this = syms.intern("self");
     for form in forms {
-        let m = without_member(form);
-        let ps = gen_names("P", form.0.len());
+        let m = syms.intern(&without_member(form));
+        let tr = syms.intern(&without_name(form));
+        let np = form.0.len();
         for fs in shapes {
             let Some(made) = without_shape(form, fs) else {
                 continue;
             };
-            let fts = gen_names("F", fs.len());
+            // The impl's parameters: `P0..` for the form's added fields, then `F0..` for the
+            // record's own.
+            let mut generics: Vec<Sym> = (0..np).map(|i| syms.intern(&format!("P{i}"))).collect();
+            generics.extend((0..fs.len()).map(|i| syms.intern(&format!("F{i}"))));
             let ty_of = |f: &String| match form.0.iter().position(|p| p == f) {
-                Some(k) => ast::Type::named(&ps[k], span),
-                None => ast::Type::named(&fts[fs.iter().position(|x| x == f).unwrap_or(0)], span),
+                Some(k) => TyForm::Param(k),
+                None => TyForm::Param(np + fs.iter().position(|x| x == f).unwrap_or(0)),
             };
-            let made_ty = ast::Type {
-                kind: TypeKind::Record(made.iter().map(|f| (nm(f), ty_of(f))).collect()),
-                span,
-            };
-            let value = |f: &String| match form.0.contains(f) {
-                true => ex(ExprKind::Name(f.clone())),
-                false => ex(ExprKind::Field {
-                    base: Box::new(ex(ExprKind::Name("self".to_string()))),
-                    name: nm(f),
-                }),
-            };
-            let body = ex(ExprKind::Record(
-                made.iter().map(|f| (nm(f), value(f))).collect(),
-            ));
-            let mut params = vec![self_param("self", None, span)];
-            params.extend(
-                (form.0.iter().zip(&ps))
-                    .map(|(f, p)| self_param(f, Some(ast::Type::named(p, span)), span)),
-            );
-            let assoc = ast::Stmt {
-                kind: StmtKind::TypeAlias {
-                    name: nm(&m),
-                    generics: Vec::new(),
-                    ty: made_ty.clone(),
-                    bounds: Vec::new(),
-                },
-                span,
+            let made_ty = TyForm::Record(made.iter().map(|f| (syms.intern(f), ty_of(f))).collect());
+            let param = |name: Sym, ty: Option<TyForm>| ParamForm {
+                name,
+                label: name,
+                ty,
+                is_self: name == this,
+                mutable: false,
+                named_only: false,
+                variadic: false,
+                default: None,
                 decorators: Vec::new(),
+                span,
+                name_span: span,
+            };
+            let mut params = vec![param(this, None)];
+            for (k, f) in form.0.iter().enumerate() {
+                params.push(param(syms.intern(f), Some(TyForm::Param(k))));
+            }
+            let added = form.0.iter().map(|f| syms.intern(f)).collect();
+            let kept = (made.iter())
+                .filter(|f| !form.0.contains(f))
+                .map(|f| syms.intern(f))
+                .collect();
+            let build = FnForm {
+                value_params: Vec::new(),
+                name: m,
                 public: true,
-            };
-            let build = member_fn(&m, params, made_ty, ast::FnBody::Expr(body), span);
-            let kind = StmtKind::Impl {
-                trait_name: Some(ast::Type {
-                    kind: TypeKind::Named {
-                        name: nm(&without_name(form)),
-                        args: ps.iter().map(|p| ast::Type::named(p, span)).collect(),
-                    },
-                    span,
-                }),
-                target: ast::Type {
-                    kind: TypeKind::Record(
-                        (fs.iter().zip(&fts))
-                            .map(|(f, t)| (nm(f), ast::Type::named(t, span)))
-                            .collect(),
-                    ),
-                    span,
-                },
-                bounds: (ps.iter().chain(&fts))
-                    .map(|p| ast::Bound {
-                        name: nm(p),
-                        traits: Vec::new(),
-                    })
-                    .collect(),
-                body: ast::Block {
-                    stmts: vec![assoc, build],
-                    span,
-                },
-            };
-            let imp = ast::Stmt {
-                kind,
+                attrs: Vec::new(),
+                generics: Vec::new(),
+                bounds: Vec::new(),
+                params,
+                ret: Some(made_ty.clone()),
+                yields: false,
+                lends: None,
+                uses: Vec::new(),
+                body: BodyForm::Synth(crate::synth::SynthBody::Without { added, kept }),
                 span,
-                decorators: Vec::new(),
-                public: false,
+            };
+            let imp = ImplForm {
+                attrs: Vec::new(),
+                generics,
+                bounds: Vec::new(),
+                trait_: Some(TyForm::Named(tr, (0..np).map(TyForm::Param).collect())),
+                self_ty: TyForm::Record(
+                    (fs.iter().enumerate())
+                        .map(|(k, f)| (syms.intern(f), TyForm::Param(np + k)))
+                        .collect(),
+                ),
+                assoc: vec![(m, span, made_ty)],
+                methods: vec![build],
+                lets: Vec::new(),
+                derived: false,
+                trait_home: None,
+                span,
             };
             out.push((name(fs), imp));
         }
@@ -400,197 +392,90 @@ pub fn without_impls(
 }
 
 /// `pub struct (lo:, hi:)<A, B>: pub lo: A, pub hi: B` for each shape.
-pub fn structs(shapes: &[Vec<String>], span: Span) -> Vec<ast::Stmt> {
-    let nm = |text: String| ast::Name { text, span };
+pub fn structs(shapes: &[Vec<String>], syms: &mut Syms, span: Span) -> Vec<StructForm> {
     (shapes.iter())
         .filter(|fs| fs.len() <= 26)
         .map(|fs| {
-            // Type parameters are single capitals, as the derived impls' bounds expect.
-            let generics: Vec<ast::Name> = (b'A'..)
-                .take(fs.len())
-                .map(|c| nm((c as char).to_string()))
-                .collect();
-            let fields = (fs.iter().zip(&generics))
-                .map(|(f, g)| ast::FieldDecl {
-                    name: nm(f.clone()),
-                    ty: ast::Type {
-                        kind: TypeKind::Named {
-                            name: g.clone(),
-                            args: Vec::new(),
-                        },
-                        span,
-                    },
-                    default: None,
-                    // A record's fields are assignable through a `var` that holds it (R02.1.1).
-                    mutable: true,
-                    cached: false,
-                    bits: false,
+            let generics = capitals(syms, fs.len());
+            let fields = (fs.iter().enumerate())
+                .map(|(i, f)| FieldForm {
+                    name: syms.intern(f),
+                    ty: TyForm::Param(i),
                     public: true,
+                    // A record's fields are assignable through a `var` that holds it (R02.1.1).
+                    var: true,
+                    attrs: Vec::new(),
+                    default: None,
+                    span,
                 })
                 .collect();
-            ast::Stmt {
-                kind: StmtKind::Struct(ast::StructDecl {
-                    name: nm(name(fs)),
-                    generic_defaults: vec![None; fs.len()],
-                    generics,
-                    bounds: Vec::new(),
-                    fields,
-                    methods: Vec::new(),
-                }),
-                span,
-                decorators: vec![record_mark(span)],
+            StructForm {
+                value_params: Vec::new(),
+                name: syms.intern(&name(fs)),
                 public: true,
+                attrs: Vec::new(),
+                record: true,
+                generic_defaults: vec![None; fs.len()],
+                generics,
+                bounds: Vec::new(),
+                fields,
+                methods: Vec::new(),
+                laws: Vec::new(),
+                lets: Vec::new(),
+                consts: Vec::new(),
+                domains: Vec::new(),
+                span,
             }
         })
         .collect()
-}
-
-struct Shapes<'v>(
-    BTreeSet<Vec<String>>,
-    &'v HashMap<String, Vec<String>>,
-    BTreeSet<Form>,
-);
-
-fn texts(ns: &[ast::Name]) -> Vec<String> {
-    ns.iter().map(|n| n.text.clone()).collect()
-}
-
-impl Shapes<'_> {
-    fn ty(&mut self, t: &ast::Type) {
-        match &t.kind {
-            TypeKind::Record(fs) => {
-                self.0
-                    .insert(fs.iter().map(|(n, _)| n.text.clone()).collect());
-                fs.iter().for_each(|(_, t)| self.ty(t));
-            }
-            TypeKind::Row(fs) => fs.iter().for_each(|(_, t)| self.ty(t)),
-            TypeKind::RowWithout {
-                prefix,
-                base,
-                removed,
-            } => {
-                let added = prefix.iter().map(|(n, _)| n.text.clone()).collect();
-                self.2.insert((added, texts(removed)));
-                prefix.iter().for_each(|(_, t)| self.ty(t));
-                self.ty(base);
-            }
-            TypeKind::Named { args: ts, .. } | TypeKind::Tuple(ts) => {
-                ts.iter().for_each(|t| self.ty(t))
-            }
-            TypeKind::Array { index, elem } => {
-                index.iter().for_each(|t| self.ty(t));
-                self.ty(elem);
-            }
-            TypeKind::Fn { params, ret } => {
-                params.iter().for_each(|t| self.ty(t));
-                self.ty(ret);
-            }
-            TypeKind::Optional(t) | TypeKind::Mut(t) | TypeKind::Yields(t) => self.ty(t),
-            _ => {}
-        }
-    }
-    fn fn_decl(&mut self, f: &FnDecl) {
-        let params = f.params.iter().filter_map(|p| p.ty.as_ref());
-        for t in params.chain(&f.ret).chain(f.lends.as_ref().map(|l| &l.ty)) {
-            self.ty(t);
-        }
-    }
-}
-
-impl Visitor for Shapes<'_> {
-    fn stmt(&mut self, s: &ast::Stmt) {
-        match &s.kind {
-            StmtKind::Let { ty: Some(t), .. } | StmtKind::Const { ty: Some(t), .. } => self.ty(t),
-            StmtKind::Fn(f) => self.fn_decl(f),
-            StmtKind::Struct(sd) => sd.fields.iter().for_each(|f| self.ty(&f.ty)),
-            StmtKind::TypeAlias { ty, .. } => self.ty(ty),
-            StmtKind::Impl { target, .. } => self.ty(target),
-            _ => {}
-        }
-    }
-    fn expr(&mut self, e: &ast::Expr) {
-        match &e.kind {
-            ExprKind::Record(fs) => {
-                self.0
-                    .insert(fs.iter().map(|(n, _)| n.text.clone()).collect());
-            }
-            ExprKind::Call { callee, args } => {
-                let ExprKind::Name(n) = &callee.kind else {
-                    return;
-                };
-                let Some(fixed) = self.1.get(n) else {
-                    return;
-                };
-                let named: Vec<String> = (args.iter())
-                    .filter_map(|a| a.name.as_ref().map(|n| &n.text))
-                    .filter(|n| !fixed.contains(n))
-                    .cloned()
-                    .collect();
-                if !named.is_empty() {
-                    self.0.insert(named);
-                }
-            }
-            ExprKind::Without {
-                prefix, removed, ..
-            } => {
-                let added = prefix.iter().map(|(n, _)| n.text.clone()).collect();
-                self.2.insert((added, texts(removed)));
-            }
-            ExprKind::Generic { args, .. } => args.iter().for_each(|t| self.ty(t)),
-            ExprKind::Table { domains, .. } => domains.iter().for_each(|t| self.ty(t)),
-            ExprKind::Lambda {
-                param_tys, ret_ty, ..
-            } => param_tys
-                .iter()
-                .flatten()
-                .chain(ret_ty)
-                .for_each(|t| self.ty(t)),
-            _ => {}
-        }
-    }
 }
 
 /// The `@role(positions)` trait, in whichever module declares it, and the names of its members marked
 /// `dom_count`, `dom_nth` and `dom_ord`: what a domain the compiler declares implements, with
 /// the `@role(order)` trait, whose members all have bodies.
 pub struct Positions {
-    pub tr: String,
-    pub order: Option<String>,
-    pub count: String,
-    pub nth: String,
-    pub ord: String,
+    /// The `@role(positions)` trait.
+    pub tr: Sym,
+    /// The `@role(order)` trait.
+    pub order: Option<Sym>,
+    pub count: Sym,
+    pub nth: Sym,
+    pub ord: Sym,
 }
 
-pub fn positions<'a>(stmts: impl IntoIterator<Item = &'a ast::Stmt>) -> Option<Positions> {
+/// The positions trait's members, by the intrinsic each one's body is (R04.2.11).
+pub fn positions(forms: &[&crate::decls::forms::Form]) -> Option<Positions> {
+    use crate::decls::forms::{intrinsic_name, BodyForm};
+    use cpl_next_syntax::ast::{Expr, FnBody};
     let (mut marks, mut order) = (None, None);
-    for s in stmts {
-        if fills(s, Role::Positions) {
-            marks = Some(s);
-        }
-        if let (true, StmtKind::Trait { name, .. }) = (fills(s, Role::Order), &s.kind) {
-            order = Some(name.text.clone());
+    for f in forms {
+        if let crate::decls::forms::Form::Trait(t) = f {
+            if form_fills(&t.attrs, Role::Positions) {
+                marks = Some(t);
+            }
+            if form_fills(&t.attrs, Role::Order) {
+                order = Some(t.name);
+            }
         }
     }
-    let Some(StmtKind::Trait { name: tr, body, .. }) = marks.map(|s| &s.kind) else {
-        return None;
-    };
-    let member = |id: &str| {
-        body.stmts.iter().find_map(|s| match &s.kind {
-            StmtKind::Fn(f) => match &f.body {
-                ast::FnBody::Expr(e) if matches!(&e.kind, ExprKind::Intrinsic(i) if i == id) => {
-                    Some(f.name.text.clone())
-                }
-                _ => None,
-            },
+    let t = marks?;
+    let member = |op: DomainOp| {
+        t.methods.iter().find_map(|m| match &m.body {
+            BodyForm::Written(FnBody::Expr(Expr::Intrinsic(i)))
+                if intrinsic_name(i).and_then(|id| Intrinsic::named(&id))
+                    == Some(Intrinsic::Domain(op)) =>
+            {
+                Some(m.name)
+            }
             _ => None,
         })
     };
     Some(Positions {
-        tr: tr.text.clone(),
+        tr: t.name,
         order,
-        count: member("dom_count")?,
-        nth: member("dom_nth")?,
-        ord: member("dom_ord")?,
+        count: member(DomainOp::Count)?,
+        nth: member(DomainOp::Nth)?,
+        ord: member(DomainOp::Ord)?,
     })
 }
 
@@ -598,149 +483,123 @@ pub fn positions<'a>(stmts: impl IntoIterator<Item = &'a ast::Stmt>) -> Option<P
 /// field fastest, as core's tuples are (R04.2.10): per shape, `impl<A: Domain, ..> Domain for
 /// (lo: A, ..)` giving the members the `@role(positions)` trait marks `dom_count`, `dom_nth` and
 /// `dom_ord`.
-pub fn domain_impls<'a>(
-    stmts: impl IntoIterator<Item = &'a ast::Stmt>,
+pub fn domain_impls(
+    positions: Option<&Positions>,
     shapes: &[Vec<String>],
+    syms: &mut Syms,
     span: Span,
-) -> Vec<(String, ast::Stmt)> {
-    let Some(Positions {
-        tr,
-        order,
-        count,
-        nth,
-        ord,
-    }) = positions(stmts)
-    else {
+) -> Vec<(String, ImplForm)> {
+    use crate::synth::SynthBody;
+    let Some(p) = positions else {
         return Vec::new();
     };
-    let tr = ast::Name { text: tr, span };
-    let nm = |text: &str| ast::Name {
-        text: text.to_string(),
-        span,
-    };
-    let named = |text: &str| ast::Type {
-        kind: TypeKind::Named {
-            name: nm(text),
-            args: Vec::new(),
-        },
-        span,
-    };
-    let ex = |kind| ast::Expr { kind, span };
-    let field = |base: ast::Expr, f: &str| {
-        ex(ExprKind::Field {
-            base: Box::new(base),
-            name: nm(f),
-        })
-    };
-    let bin = |op, lhs, rhs| {
-        ex(ExprKind::Binary {
-            op,
-            op_span: span,
-            lhs: Box::new(lhs),
-            rhs: Box::new(rhs),
-        })
-    };
-    let size = |g: &str| field(ex(ExprKind::Name(g.to_string())), &count);
-    let param = |n: &str, ty: Option<ast::Type>| ast::Param {
-        mutable: false,
-        variadic: false,
-        lazy: false,
-        named_only: false,
-        label: None,
-        name: nm(n),
-        ty,
-        default: None,
-        span,
-    };
-    let get = || marker(Mark::Get, span);
-    let method = |getter: bool, name: &str, params, ret, body| ast::Stmt {
-        kind: StmtKind::Fn(FnDecl {
-            name: nm(name),
-            generics: Vec::new(),
-            bounds: Vec::new(),
-            params,
-            ret: Some(ret),
-            lends: None,
-            uses: Vec::new(),
-            body: ast::FnBody::Expr(body),
-            sig_span: span,
-        }),
-        span,
-        decorators: if getter { vec![get()] } else { Vec::new() },
-        public: false,
-    };
+    let (count, nth, ord) = (p.count, p.nth, p.ord);
+    let tr = p.tr;
+    let this = syms.intern("self");
+    let int = syms.intern(Prim::Int.name());
+    let k = syms.intern("k");
     let mut out = Vec::new();
     for fs in shapes.iter().filter(|fs| !fs.is_empty() && fs.len() <= 26) {
-        let gs: Vec<String> = (b'A'..)
-            .take(fs.len())
-            .map(|c| (c as char).to_string())
-            .collect();
-        let record = ast::Type {
-            kind: TypeKind::Record(fs.iter().zip(&gs).map(|(f, g)| (nm(f), named(g))).collect()),
+        let generics = capitals(syms, fs.len());
+        let fields: Vec<Sym> = fs.iter().map(|f| syms.intern(f)).collect();
+        let record = TyForm::Record(
+            (fields.iter().enumerate())
+                .map(|(i, f)| (*f, TyForm::Param(i)))
+                .collect(),
+        );
+        let param = |name: Sym, ty: Option<TyForm>| ParamForm {
+            name,
+            label: name,
+            ty,
+            is_self: name == this,
+            mutable: false,
+            named_only: false,
+            variadic: false,
+            default: None,
+            decorators: Vec::new(),
             span,
+            name_span: span,
         };
-        let total = (gs.iter().map(|g| size(g))).reduce(|a, b| bin(ast::BinOp::Mul, a, b));
-        // Field `i` is `k / (the sizes after it) % its size`.
-        let parts = (fs.iter().enumerate()).map(|(i, f)| {
-            let after =
-                (gs[i + 1..].iter().map(|g| size(g))).reduce(|a, b| bin(ast::BinOp::Mul, a, b));
-            let k = ex(ExprKind::Name("k".to_string()));
-            let k = after.map_or(k.clone(), |a| bin(ast::BinOp::Div, k, a));
-            let k = if i == 0 {
-                k
-            } else {
-                bin(ast::BinOp::Rem, k, size(&gs[i]))
+        let method =
+            |getter: bool, name: Sym, params: Vec<ParamForm>, ret: TyForm, body: SynthBody| {
+                FnForm {
+                    value_params: Vec::new(),
+                    name,
+                    public: false,
+                    attrs: match getter {
+                        true => vec![AttrForm {
+                            attr: Decorator::Get,
+                            node: None,
+                        }],
+                        false => Vec::new(),
+                    },
+                    generics: Vec::new(),
+                    bounds: Vec::new(),
+                    params,
+                    ret: Some(ret),
+                    yields: false,
+                    lends: None,
+                    uses: Vec::new(),
+                    body: BodyForm::Synth(body),
+                    span,
+                }
             };
-            let at = ex(ExprKind::Call {
-                callee: Box::new(field(ex(ExprKind::Name(gs[i].clone())), &nth)),
-                args: vec![ast::Arg {
-                    name: None,
-                    mutable: false,
-                    value: k,
-                }],
-            });
-            (nm(f), at)
-        });
-        let parts = ex(ExprKind::Record(parts.collect()));
-        let ord_of = |f: &str| field(field(ex(ExprKind::Name("self".to_string())), f), &ord);
-        let rank = (fs.iter().zip(&gs).skip(1)).fold(ord_of(&fs[0]), |o, (f, g)| {
-            bin(ast::BinOp::Add, bin(ast::BinOp::Mul, o, size(g)), ord_of(f))
-        });
-        let Some(total) = total else { continue };
-        let body = vec![
-            method(true, &count, Vec::new(), named("Int"), total),
+        let methods = vec![
+            method(
+                true,
+                count,
+                Vec::new(),
+                TyForm::Named(int, Vec::new()),
+                SynthBody::ProductCount { count, n: fs.len() },
+            ),
             method(
                 false,
-                &nth,
-                vec![param("k", Some(named("Int")))],
+                nth,
+                vec![param(k, Some(TyForm::Named(int, Vec::new())))],
                 record.clone(),
-                parts,
+                SynthBody::ProductNth {
+                    nth,
+                    count,
+                    fields: fields.clone(),
+                },
             ),
-            method(true, &ord, vec![param("self", None)], named("Int"), rank),
+            method(
+                true,
+                ord,
+                vec![param(this, None)],
+                TyForm::Named(int, Vec::new()),
+                SynthBody::ProductOrd {
+                    ord,
+                    count,
+                    fields: fields.clone(),
+                },
+            ),
         ];
         // `impl<A: tr, ..> tr for (lo: A, ..)`.
-        let imp = |tr: &str, body| ast::Stmt {
-            kind: StmtKind::Impl {
-                trait_name: Some(named(tr)),
-                target: record.clone(),
-                bounds: (gs.iter())
-                    .map(|g| ast::Bound {
-                        name: nm(g),
-                        traits: vec![named(tr)],
-                    })
-                    .collect(),
-                body: ast::Block { stmts: body, span },
-            },
+        let imp = |tr: Sym, methods: Vec<FnForm>| ImplForm {
+            attrs: Vec::new(),
+            generics: generics.clone(),
+            bounds: (generics.iter())
+                .map(|g| BoundForm {
+                    param: *g,
+                    tr: TyForm::Named(tr, Vec::new()),
+                })
+                .collect(),
+            trait_: Some(TyForm::Named(tr, Vec::new())),
+            self_ty: record.clone(),
+            assoc: Vec::new(),
+            methods,
+            lets: Vec::new(),
+            derived: false,
+            trait_home: None,
             span,
-            decorators: Vec::new(),
-            public: false,
         };
         // A record of ordered domains is ordered, as a tuple of them is (R04.2.31).
-        if let Some(o) = &order {
+        if let Some(o) = &p.order {
+            let o = *o;
             out.push((name(fs), imp(o, Vec::new())));
         }
-        let imp = imp(&tr.text, body);
-        out.push((name(fs), imp));
+        out.push((name(fs), imp(tr, methods)));
     }
     out
 }

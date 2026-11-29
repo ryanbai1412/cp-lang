@@ -79,6 +79,7 @@ impl Input:
     /// The index in `tags` of the variant the next token names (R10.2.1): one `Char` when every
     /// tag is one letter, so a column of them reads packed or spaced, else a whole token, which
     /// names an integer tag when it is that integer (`01` names `1`). None named fails, giving 0.
+    @role(variant_tag)
     pub fn variant(mut self, tags: List<Str>) -> Int:
         var letters = true
         for t in tags:
@@ -127,8 +128,9 @@ impl Input:
         if self.text == None: stdin_token(ok)
         elif not ok: self.failed = true
 
-    /// Traps R0502 unless `ok`, from standard input: a value held to a contract (R10.2.2).
-    fn holds(mut self, ok: Bool):
+    /// Traps R0502 unless `ok`, from standard input: a value held to a contract (R10.2.2). An
+    /// impl holds what it read to its type's contract with it, as `Perm<V>` does a permutation.
+    pub fn holds(mut self, ok: Bool):
         if self.text == None: stdin_holds(ok)
         elif not ok: self.failed = true
 
@@ -303,7 +305,7 @@ impl<D: Ordered> Read for Range<D>:
         let lo = input.position<D>().ord
         let hi = input.position<D>().ord
         input.holds(lo <= hi)
-        Range(lo, hi - lo + 1, 1)
+        Range(lo, hi, 1)
 
 /// A tuple reads its parts in order (R10.2.1).
 impl<A: Read, B: Read> Read for Tuple2<A, B>:

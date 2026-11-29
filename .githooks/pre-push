@@ -11,10 +11,13 @@ fail() { echo "pre-push: $*" >&2; exit 1; }
 
 # The build and ratchet gate only pushes to main; a branch push (shared WIP such as
 # lane-j-decls) runs only the cheap checks, no heavier than the commit hook.
-to_main=0 to_lane=0
-while read -r _ _ remote_ref _; do
-    [ "$remote_ref" = refs/heads/main ] && to_main=1
-    [ "$remote_ref" = refs/heads/lane-j-check ] && to_lane=1
+to_main=0
+to_lane=0
+lane_tip=
+main_sha=
+while read -r _ local_sha remote_ref remote_sha; do
+    [ "$remote_ref" = refs/heads/main ] && to_main=1 && main_sha=$local_sha
+    [ "$remote_ref" = refs/heads/lane-j-check ] && to_lane=1 && lane_tip=$remote_sha
 done
 
 # 1. Merge conflict markers anywhere in tracked files.
@@ -60,7 +63,74 @@ if [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1; then
     cargo fmt --all --check >/dev/null 2>&1 || fail "not formatted; run: cargo fmt --all"
 fi
 
+# 2a. Only the landing queue (scripts/lane-queue.sh) pushes to lane-j-check, one push at a
+# time, so no lane loses a race to another's gate run (coordinator 04:34). A lane hands its
+# work in on a queue branch; the gates below run in the queue's push.
+if [ "$to_lane" = 1 ] && [ "${CPL_LANE_QUEUE:-}" != 1 ]; then
+    fail "hand lane-j-check work to the queue: git push origin HEAD:refs/heads/queue/<lane>-<name> (scripts/lane-queue.sh lands it)"
+fi
+
+# 2b'. A lane-j-check tip that doesn't build blocks, so a bisect never meets one (37 such
+# first-parent commits cost D's 03:30 bisect): the same check as a push to main. Clippy's
+# warnings block in each crate the push touches, so no lane's pre-commit fails on another
+# lane's warning (fe900547d and ba676477a held D's push, 04:12).
+if [ "$to_lane" = 1 ] && [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1; then
+    cargo check -q --workspace --all-targets || fail "lane-j-check's tip doesn't build: cargo check --workspace --all-targets failed"
+    just lane-clippy "$lane_tip" ||
+        fail "clippy warns in a crate this push touches: just lane-clippy $lane_tip"
+fi
+
+# 2d. lane-j-check's ratchet, shrink-only against the tip this push replaces (coordinator 02:38):
+# a counter that rises fails, and so does a new commit with no `Lane:` trailer or a
+# `Skipped: ratchet` one. Main's full --check replaces it before the slice-1 switch.
+if [ "$to_lane" = 1 ] && [ -f scripts/debt-ratchet.py ] && command -v uv >/dev/null 2>&1; then
+    CPL_RATCHET_LANE="$lane_tip" uv run --quiet python scripts/debt-ratchet.py --check ||
+        fail "lane-j-check's ratchet (above): remove what rose, or add the commit's Lane: trailer"
+fi
+
 [ "$to_main" = 1 ] || exit 0
+
+# A rebase skips pre-commit, so the generated files it carries (END-STATE.md, STATUS.md, the
+# stdlib skill, gen.toml's pre-commit tier) can be stale. Regenerate them (about 2 s), commit
+# them on top with HEAD's Lane:/Domain:, and push that instead of refusing (coordinator 20:04
+# 11-28). Git still reports this push as failed, since the nested one replaced it.
+if [ "${CPL_PREPUSH_NESTED:-}" != 1 ] && [ "$main_sha" = "$(git rev-parse HEAD)" ] && [ -f scripts/gen.py ] &&
+    command -v uv >/dev/null 2>&1 && git diff --quiet && git diff --cached --quiet; then
+    untracked=$(git ls-files --others --exclude-standard)
+    # A failing writer (the traits gate lacking cases) still lets the others' output through.
+    uv run --quiet python scripts/gen.py --commit-tier >/dev/null 2>&1 ||
+        echo "pre-push: some generated files didn't regenerate; run: uv run python scripts/gen.py --check" >&2
+    made=$(comm -13 <(echo "$untracked" | sort) <(git ls-files --others --exclude-standard | sort))
+    git add -u
+    [ -z "$made" ] || echo "$made" | git add --pathspec-from-file=-
+    if ! git diff --cached --quiet; then
+        git commit -q --no-verify -m "plan: regenerate generated files" \
+            -m "$(git log -1 --format='%(trailers:key=Domain)%(trailers:key=Lane)')"
+        echo "pre-push: regenerated $(git diff --name-only HEAD~ | tr '\n' ' ')into $(git rev-parse --short HEAD); pushing that" >&2
+        CPL_PREPUSH_NESTED=1 git push "$1" HEAD:main || fail "the push with the regenerated files failed (above)"
+        fail "pushed $(git rev-parse --short HEAD) with the regenerated files in place of this push; nothing is left to push"
+    fi
+fi
+
+# The heavy gates below pass once per lane diff: after a rebase onto a newer main whose commits
+# touch none of the lane's files, the same diff's pass stands and they don't re-run (coordinator
+# 19:59 11-28). CI gates every main tip in full either way. CPL_PREPUSH_RERUN=1 runs them anyway.
+pass_dir="$(git rev-parse --git-common-dir)/cpl-prepush-pass"
+lane_base=
+if git rev-parse -q --verify origin/main >/dev/null 2>&1; then
+    lane_base=$(git merge-base origin/main HEAD)
+    if [ "${CPL_PREPUSH_RERUN:-}" != 1 ] &&
+        was=$(python3 scripts/check_cache.py lane-pass check "$pass_dir" "$lane_base"); then
+        echo "pre-push: this diff passed the gates on ${was:0:9}; main since touches none of its files, so they don't re-run"
+        exit 0
+    fi
+fi
+
+# Emitted C++ under ASan and UBSan, for a change to the C++ backend or an op table.
+if git rev-parse -q --verify origin/main >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1 &&
+    git diff --name-only origin/main...HEAD -- crates/cpl-next-cpp '*/ops.rs' | grep -q .; then
+    scripts/cpp-smoke.sh || fail "emitted C++ fails ASan/UBSan on a smoke case (above): scripts/cpp-smoke.sh"
+fi
 
 # 3. Cheap workspace build check (warm ~1-3s) so broken rebases never hit main.
 if [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1; then
@@ -72,3 +142,5 @@ fi
 if [ -f scripts/debt-ratchet.py ] && command -v uv >/dev/null 2>&1; then
     uv run --quiet python scripts/debt-ratchet.py --check || fail "debt-ratchet --check failed (above); fix it before pushing"
 fi
+
+[ -z "$lane_base" ] || python3 scripts/check_cache.py lane-pass save "$pass_dir" "$lane_base"

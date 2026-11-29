@@ -1,26 +1,30 @@
 //! A trace is one run over the db's build: calls, places and steps from its event stream.
 use super::*;
-use crate::linked::{Shared, StdLib, WorldOf};
-use crate::Std;
-use cpl_contract::{FileId, World};
+use crate::linked::set_std;
+use cpl_contract::FileId;
 use cpl_next_db::items::Source;
+use cpl_next_decls::modules;
 use cpl_next_ir::build::Checks;
 
 const SRC: &str = "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
 total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n";
 
-fn db_with(text: &str) -> (Db, Job) {
+fn db_with(text: &str) -> (Db, BuildKey) {
     let db = Db::default();
     let f = FileId::new("main.cp");
     db.set::<Source>(f.clone(), text.into()).unwrap();
-    db.set::<StdLib>((), Shared(Arc::new(Std::read()))).unwrap();
-    db.set::<WorldOf>((), World::Closed).unwrap();
-    let job = Job {
+    set_std(
+        &db,
+        &modules::std_texts(std::path::Path::new(modules::STD_DIR)),
+    )
+    .unwrap();
+    let job = BuildKey {
         root: f,
         events: false,
         bodies: false,
         judge: None,
         checks: Checks::CHECKED,
+        entry: cpl_next_ir::build::Entry::Program,
     };
     (db, job)
 }

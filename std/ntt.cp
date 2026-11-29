@@ -9,10 +9,10 @@
 //! for any other `Mod` or `Int`, FFT for `F64`), and `cpl explain` names it. `cyclic: Bool = false`:
 //! - linear (`cyclic: false`): length `a.len + b.len - 1` (or `[]` if either input is empty)
 //! - cyclic (`cyclic: true`): requires `a.len == b.len`, length `n = a.len`, index `(i + j) % n`.
-use std.algebra.{Monoid, Semiring}
+use std.algebra.{FromOp, Monoid, Semiring}
 use std.math.{abs, acos, cos, sin, is_pow2, primitive_root, bit, gcd, lcm, isqrt, popcount, trunc, bit_ceil, ctz}
 use std.mod.{Mod}
-use std.seq.{collect, all}
+use std.seq.{all, collect, sum}
 
 fn bit_reverse<T>(mut a: List<T>):
     let n = a.len
@@ -98,11 +98,17 @@ pub fn ntt<P>(mut a: List<Mod<P>>, inverse: Bool = false, bit_reversed: Bool = f
 /// it fast: convex for `min`, concave for `max`. `Neither` asks for the \(O(n m)\) loop by name.
 pub enum Curved = Both | Right | Neither
 
+/// The path `convolve` takes for an index op: an \(O(n \log n)\) transform (`Linear` for `+`,
+/// `Xor`, `Or`, `And` for the bitwise ops), or `Loop`, the \(O(n m)\) loop through `at`.
+pub enum Transform = Loop | Linear | Xor | Or | And
+
 /// A custom index op for `convolve(on:)`: `a[i] * b[j]` lands at `at(i, j)`, or nowhere when it
 /// is `None`; the output has `len(a.len, b.len)` entries. User libraries implement it the same way.
 pub trait IndexOp:
     fn len(self, na: Int, nb: Int) -> Int
     fn at(self, i: Int, j: Int) -> ?Int
+    /// The transform this op's type has; an op without one is walked by `at`.
+    @get fn transform(self) -> Transform = Transform.Loop
 
 /// The index op of a subset convolution: `i | j` over disjoint pairs `i & j == 0`.
 pub struct Disjoint
@@ -115,6 +121,46 @@ impl IndexOp for Disjoint:
 
 /// `on: subset` in `convolve`.
 pub const subset = Disjoint()
+
+/// A fn op, `on: +` or any `(i, j) => ..`: `a[i] * b[j]` lands at `on(i, j)`, over
+/// `a.len + b.len - 1` entries.
+impl IndexOp for (Int, Int) -> Int:
+    fn len(self, na: Int, nb: Int) -> Int = na + nb - 1
+    fn at(self, i: Int, j: Int) -> ?Int = Some(self(i, j))
+
+/// `on: +`, the default: the polynomial product, by the value type's fast product when it has one.
+impl IndexOp for type_of(+):
+    fn len(self, na: Int, nb: Int) -> Int = na + nb - 1
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i + j)
+    @get fn transform(self) -> Transform = Transform.Linear
+
+/// `on: ^`: a xor convolution over equal power-of-two lengths, by the Walsh-Hadamard transform.
+impl IndexOp for type_of(^):
+    fn len(self, na: Int, nb: Int) -> Int = na
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i ^ j)
+    @get fn transform(self) -> Transform = Transform.Xor
+
+/// `on: |`: an or convolution over equal power-of-two lengths, by subset sums.
+impl IndexOp for type_of(|):
+    fn len(self, na: Int, nb: Int) -> Int = na
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i | j)
+    @get fn transform(self) -> Transform = Transform.Or
+
+/// `on: &`: an and convolution over equal power-of-two lengths, by superset sums.
+impl IndexOp for type_of(&):
+    fn len(self, na: Int, nb: Int) -> Int = na
+    fn at(self, i: Int, j: Int) -> ?Int = Some(i & j)
+    @get fn transform(self) -> Transform = Transform.And
+
+/// `on: gcd` indexes from 1: position 0 contributes nothing, over `max(a.len, b.len)` entries.
+impl IndexOp for type_of(gcd):
+    fn len(self, na: Int, nb: Int) -> Int = max(na, nb)
+    fn at(self, i: Int, j: Int) -> ?Int = if i == 0 or j == 0: None else: Some(gcd(i, j))
+
+/// `on: lcm` indexes from 1 like `gcd`; values at or past `max(a.len, b.len)` are dropped.
+impl IndexOp for type_of(lcm):
+    fn len(self, na: Int, nb: Int) -> Int = max(na, nb)
+    fn at(self, i: Int, j: Int) -> ?Int = if i == 0 or j == 0: None else: Some(lcm(i, j))
 
 /// The convolution of `a` and `b`: `c[on(i, j)]` is the `over.add` of every `over.mul(a[i], b[j])`.
 ///
@@ -146,57 +192,50 @@ pub const subset = Disjoint()
 /// example: `convolve([0, 1, 1, 1], [0, 1, 1, 1], on: lcm) == [0, 1, 3, 3]`
 /// example: `convolve([0, 1, 3], [0, 2, 5], over: Semiring(min, +), shape: Both) == [0, 1, 3, 5, 8]`
 /// example: `let e: List<Int> = []; convolve([1, 2], e) == []`
-pub fn convolve<T: Add + Sub + Mul + Zero, O, R>(
+pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T>>(
     a: List<T>,
     b: List<T>,
     on: O = +,
-    over: R = Semiring(+, *),
+    over: Semiring<A, M> = Semiring(+, *),
     shape: ?Curved = None,
     cyclic: Bool = false,
-) -> List<T> where T: One + Ord:
+) -> List<T> where T: One + Ord + Clone + Div:
     let na = a.len
     let nb = b.len
     if cyclic:
         assert na == nb, "cyclic convolution requires equal-length inputs"
     if not (same(over.add, +) and same(over.mul, *)):
         return semiring_convolve(a, b, over, shape)
-    if same(on, ^) or same(on, |) or same(on, &):
+    let t = on.transform
+    if t == Transform.Xor or t == Transform.Or or t == Transform.And:
         assert na == nb and na.is_pow2, "a bitwise convolution needs equal power-of-two lengths"
         var fa = a.clone()
         var fb = b.clone()
-        if same(on, ^):
+        if t == Transform.Xor:
             fwht(mut fa)
             fwht(mut fb)
-        elif same(on, |):
+        elif t == Transform.Or:
             sos(mut fa)
             sos(mut fb)
         else:
             sos(mut fa, over: Sup)
             sos(mut fb, over: Sup)
         for i in 0..na: fa[i] *= fb[i]
-        if same(on, ^): fwht(mut fa, inverse: true)
-        elif same(on, |): sos(mut fa, inverse: true)
+        if t == Transform.Xor: fwht(mut fa, inverse: true)
+        elif t == Transform.Or: sos(mut fa, inverse: true)
         else: sos(mut fa, over: Sup, inverse: true)
         return fa
     if na == 0 or nb == 0: return []
     if T: FastProduct:
-        if same(on, +):
+        if t == Transform.Linear:
             if let c = T.product(a, b):
                 if not cyclic: return c
                 return [if k + na < c.len: c[k] + c[k + na] else: c[k] for k in 0..na]
-    let by_divisor = same(on, gcd) or same(on, lcm)
-    var n_out = if by_divisor: max(na, nb) elif cyclic: na else: na + nb - 1
-    if O: IndexOp:
-        n_out = on.len(na, nb)
+    let n_out = if cyclic: na else: on.len(na, nb)
     var out = List.filled(n_out, T.zero)
     for i in 0..na:
         for j in 0..nb:
-            var at: ?Int = None
-            if O: IndexOp:
-                at = on.at(i, j)
-            elif not by_divisor or (i > 0 and j > 0):
-                at = on(i, j)
-            if let k0 = at:
+            if let k0 = on.at(i, j):
                 let k = if cyclic and k0 >= 0: k0 % na else: k0
                 if 0 <= k < n_out:
                     out[k] = out[k] + a[i] * b[j]
@@ -462,7 +501,7 @@ fn fft(mut re: List<F64>, mut im: List<F64>):
 
 /// `convolve` over another semiring: `out[i + j]` folds `over.mul(a[i], b[j])` with `over.add`.
 /// `shape: Both` merges slopes (both inputs convex for `min`, concave for `max`, `mul` is `+`).
-fn semiring_convolve<T: Add + Sub + Ord, R>(a: List<T>, b: List<T>, over: R, shape: ?Curved) -> List<T>:
+fn semiring_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, over: Semiring<A, M>, shape: ?Curved) -> List<T>:
     if a.is_empty or b.is_empty: return []
     let add = Monoid<T>.of(over.add)
     let mul = Monoid<T>.of(over.mul)
@@ -506,7 +545,7 @@ pub enum SosOver = Sub | Sup
 /// example: `var a = [1, 2, 3, 4]; sos(mut a); a == [1, 3, 4, 10]`
 /// example: `var a = [1, 2, 3, 4]; sos(mut a, over: Sup); a == [10, 6, 7, 4]`
 /// example: `var a = [1, 3, 4, 10]; sos(mut a, inverse: true); a == [1, 2, 3, 4]`
-pub fn sos<S: IndexedMut>(mut a: S, over: SosOver = Sub, inverse: Bool = false):
+pub fn sos<S: IndexedMut<K, T>, K, T: Add + Sub>(mut a: S, over: SosOver = Sub, inverse: Bool = false):
     let n = a.len
     let ks = a.keys
     assert n.is_pow2, "sos requires a power-of-two length"

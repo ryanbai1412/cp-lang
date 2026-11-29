@@ -1,14 +1,16 @@
-"""Mutation testing over std/*.cp: plant one small bug in std, rerun std's own suites.
+"""Mutation testing over std/*.cp: plant one small bug in std, rerun std's own cases.
 
 A mutant is one edit at one std code line: a comparison loosened or flipped, `and`
 for `or`, `+` for `-`, `true` for `false`, a `not` dropped. It is written to a scratch
-copy of std/ that `CPL_STD_DIR` points the tools at, so no rebuild is needed. The
-suites closest to the edit run first and the run stops at the first case that passed
-on the clean std and now fails (caught): the file's own `@test` fns, the doc examples of the enclosing item, the
-file's `spec/conformance/std-<file>/` cases, the `spec/conformance/std-models/` cases
-naming a type of the file or the item, then every doc example of the file. A mutant
-whose newly failing cases all fail to compile is unviable; one past its time limit
-timed out; neither is scored. Driven by `scripts/mutation-score.py --std`.
+copy of std/ that `cpl-next --std` reads, so no rebuild is needed. std/ is written for
+cpl-next, so its cases run there: the file's `spec/conformance/std-<file>/` cases, then
+the `spec/conformance/std-models/` cases naming a type or item of the file.
+
+A module is measured only when every one of its cases passes on unmutated std; any other
+module is `unmeasured`, with its mutant count, and none of its mutants is scored. A mutant
+is caught when a case gives a wrong output, a wrong trap or a wrong exit against that
+passing run; one cpl-next rejects, refuses or fails inside on is unviable, one past its
+time limit timed out, and neither is scored. Driven by `scripts/mutation-score.py --std`.
 """
 from __future__ import annotations
 
@@ -18,9 +20,9 @@ import queue
 import re
 import shutil
 import subprocess
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 STD = ROOT / "std"
@@ -156,22 +158,6 @@ def shard(mutants: list, spec: str | None) -> list:
     return mutants[k::n] if k < n else []
 
 
-def test_argv(cpl: Path | str, file: str) -> list[str]:
-    """`cpl test std/<file>`, run from the folder holding the std copy: only a path that
-    reads `std/<file>` checks as std's own module; any other path re-imports it and clashes."""
-    return [str(cpl), "test", f"std/{file}"]
-
-
-def test_cases(out: str, code: int) -> dict:
-    """{fn: pass|fail|timeout} from `cpl test` on a std file; {"*": error} when it did not
-    compile. A fn cut by the time limit timed out: it did not fail an assertion."""
-    cases = {m.group(2): "pass" if m.group(1) == "ok" else "timeout" if m.group(3) else "fail"
-             for m in re.finditer(r"^\s*(ok|FAIL)\s+\S*?::(\w+)(: still running after)?", out, re.M)}
-    if not cases and code:
-        return {"*": "error" if "error[E" in out else "fail"}
-    return cases
-
-
 def test_fn_lines(lines: list[str]) -> set[int]:
     """0-based lines of the `@test` fns: test code, not std code, so never a mutant site."""
     out, inside = set(), False
@@ -185,127 +171,162 @@ def test_fn_lines(lines: list[str]) -> set[int]:
     return out
 
 
-class BaselineRed(Exception):
-    """A suite slice fails on unmutated std, so it cannot judge a mutant."""
+EXPECT = re.compile(r"^// expect: (.*)$", re.M)
+INPUT = re.compile(r'^// input: "(.*)"$', re.M)
+ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
+# `cpl-next`'s exits: a run, a rejected program, a trap. Any other is a refusal (4) or a
+# failure inside cpl-next, which says nothing of the mutant.
+RAN, REJECTED, TRAPPED = 0, 1, 3
+
+
+def unescape(text: str) -> str:
+    return re.sub(r"\\(.)", lambda m: ESCAPES.get(m.group(1), "\\" + m.group(1)), text)
+
+
+def expectation(text: str) -> tuple[str, str | None]:
+    """A case's `// expect:` line: ("ok", output or None), or (code, None) for an E or R code."""
+    m = EXPECT.search(text)
+    header = m.group(1).strip() if m else ""
+    ok = re.match(r'ok(?:, output "(.*)")?$', header)
+    if ok:
+        return "ok", None if ok.group(1) is None else unescape(ok.group(1))
+    return (header.split() or [""])[0], None
+
+
+class Run(NamedTuple):
+    """One `cpl-next` run: its exit (None past the time limit), stdout and stderr."""
+    code: int | None
+    out: str
+    err: str
+
+    def trap(self) -> list[str]:
+        return [line for line in self.err.splitlines() if line.startswith("trap:")]
+
+
+def meets(run: Run, want: tuple[str, str | None]) -> bool:
+    """Whether a run on unmutated std gives what its case expects."""
+    kind, out = want
+    if kind == "ok":
+        return run.code == RAN and (out is None or run.out.rstrip("\n") == out.rstrip("\n"))
+    if kind.startswith("R"):
+        return run.code == TRAPPED and kind in run.err
+    if kind.startswith("E"):
+        return run.code == REJECTED and kind in run.out + run.err
+    return False
+
+
+def verdict(clean: Run, got: Run) -> str:
+    """A mutant's run against the case's passing run: same, caught (a wrong output, trap or
+    exit), timeout, or unviable (rejected where the case ran, refused, or a failure inside)."""
+    if got.code is None:
+        return "timeout"
+    if got.code not in (RAN, REJECTED, TRAPPED) or got.code == REJECTED != clean.code:
+        return "unviable"
+    if got.code != clean.code:
+        return "caught"
+    if got.code == REJECTED:
+        return "same"
+    return "same" if (got.out, got.trap()) == (clean.out, clean.trap()) else "caught"
+
+
+class Case(NamedTuple):
+    name: str
+    path: Path
+    input: str
+    want: tuple[str, str | None]
 
 
 class Runner:
-    """Runs one suite slice against a std directory and returns {case: status}."""
+    """Runs a module's cases on cpl-next against a std directory."""
 
-    def __init__(self, conform: str, cpl: str, timeout: float = 120):
-        self.conform, self.cpl, self.timeout = conform, cpl, timeout
-        self.baseline: dict[tuple, dict | None] = {}
+    def __init__(self, cpl_next: str, timeout: float = 120):
+        self.cpl_next, self.timeout = cpl_next, timeout
         self.base = STD
         self.texts: list[tuple[Path, str, set[str]]] = []
-        self.types: dict[str, set[str]] = {}
-        self.has_tests: dict[str, bool] = {}
-        self.found: dict[tuple, list[Path]] = {}
+        self.found: dict[str, list[Case]] = {}
+        self.baseline: dict[str, dict[str, Run] | None] = {}
+        self.why: dict[str, str] = {}
 
-    def slices(self, m: dict) -> list[tuple]:
-        stem = Path(m["file"]).stem
-        if m["file"] not in self.has_tests:
-            self.has_tests[m["file"]] = "@test" in (STD / m["file"]).read_text(encoding="utf-8")
-        out = [("test", m["file"])] if self.has_tests[m["file"]] else []
-        out += [("docs", f"{m['file']}#{m['item']}")] if m["item"] else []
-        if (ROOT / f"spec/conformance/std-{stem}").is_dir():
-            out.append(("conformance", f"std-{stem}/"))
-        out += [("model", p.name) for p in self.models(m)]
-        out.append(("docs", f"{m['file']}#"))
-        return out
+    def cases(self, file: str) -> list[Case]:
+        """The file's conformance cases, then the models naming a type or item of it."""
+        if file not in self.found:
+            out = []
+            for p in sorted((ROOT / f"spec/conformance/std-{Path(file).stem}").glob("*.cp")):
+                text = p.read_text(encoding="utf-8")
+                given = p.with_suffix(".in")
+                m = INPUT.search(text)
+                stdin = given.read_text(encoding="utf-8") if given.is_file() else unescape(m.group(1)) if m else ""
+                out.append(Case(str(p.relative_to(ROOT)), p, stdin, expectation(text)))
+            for p in self.models(file):
+                out += [Case(f"{p.relative_to(ROOT)}@{seed}", p, f"{seed} 300\n", ("ok", "ok")) for seed in range(1, 6)]
+            self.found[file] = out
+        return self.found[file]
 
-    def models(self, m: dict) -> list[Path]:
-        key = (m["file"], m["item"])
-        if key not in self.found:
-            if not self.texts:
-                for p in sorted(MODELS.glob("*.cp")):
-                    text = p.read_text(encoding="utf-8")
-                    self.texts.append((p, text, set(re.findall(r"^// (?:model|brute): (\w+)", text, re.M))))
-            if m["file"] not in self.types:
-                self.types[m["file"]] = set(TYPE.findall((STD / m["file"]).read_text(encoding="utf-8")))
-            names = self.types[m["file"]] | ({m["item"]} if m["item"] else set())
-            self.found[key] = [p for p, text, named in self.texts if named & names or (
-                m["item"] and re.search(rf"\b{re.escape(m['item'])}\b", text))]
-        return self.found[key]
+    def models(self, file: str) -> list[Path]:
+        if not self.texts:
+            for p in sorted(MODELS.glob("*.cp")):
+                text = p.read_text(encoding="utf-8")
+                self.texts.append((p, text, set(re.findall(r"^// (?:model|brute): (\w+)", text, re.M))))
+        lines = (STD / file).read_text(encoding="utf-8").split("\n")
+        items = {m.group(1) or m.group(2) for m in map(ITEM.match, lines) if m}
+        names = set(TYPE.findall("\n".join(lines))) | items
+        return [p for p, text, named in self.texts if named & names]
 
-    def run(self, sl: tuple, std: Path, limit: float) -> dict | None:
-        """{case: status} of one slice; None when the run crashed; "timeout" when over `limit`."""
-        env = {**os.environ, "CPL_STD_DIR": str(std), "RUST_MIN_STACK": str(64 << 20)}
-        kind, what = sl
+    def run(self, case: Case, std: Path, limit: float) -> Run:
+        env = {**os.environ, "RUST_MIN_STACK": str(64 << 20)}
         try:
-            if kind == "model":
-                return self.model(MODELS / what, env, limit)
-            if kind == "test":
-                r = subprocess.run(test_argv(self.cpl, what), cwd=std.parent, env=env,
-                                   capture_output=True, text=True, timeout=limit)
-                return test_cases(r.stdout + r.stderr, r.returncode)
-            with tempfile.TemporaryDirectory() as tmp:
-                save = Path(tmp) / "r.json"
-                subprocess.run([self.conform, kind, what, "--save", str(save)], cwd=ROOT, env=env,
-                               capture_output=True, timeout=limit)
-                if not save.is_file():
-                    return None
-                return json.loads(save.read_text())["suites"][kind]["cases"]
+            r = subprocess.run([self.cpl_next, str(case.path), "--std", str(std)], input=case.input, cwd=ROOT,
+                               env=env, capture_output=True, text=True, timeout=limit)
+            return Run(r.returncode, r.stdout, r.stderr)
         except subprocess.TimeoutExpired:
-            return {"*": "timeout"}
+            return Run(None, "", "")
 
-    def model(self, path: Path, env: dict, limit: float) -> dict:
-        out = {}
-        for seed in range(1, 6):
-            r = subprocess.run([self.cpl, "run", str(path)], input=f"{seed} 300\n", cwd=ROOT, env=env,
-                               capture_output=True, text=True, timeout=limit)
-            ok = r.returncode == 0 and r.stdout.strip() == "ok"
-            out[f"{path.name}@{seed}"] = "pass" if ok else ("error" if "error[E" in r.stderr else "fail")
-        return out
-
-    def clean(self, sl: tuple) -> dict:
-        """The slice's cases on unmutated std. A spec case std does not meet yet judges
-        nothing; a red std @test, or a slice that timed out or crashed, stops the run:
-        it would score its mutants for a reason that is not the mutant."""
-        if sl not in self.baseline:
-            base = self.run(sl, self.base, self.timeout)
-            bad = {k: v for k, v in ({"*": "crash"} if base is None else base).items()
-                   if v in ("timeout", "crash") or sl[0] == "test" and v != "pass"}
-            if bad:
-                raise BaselineRed(f"{' '.join(sl)} is red on unmutated std: {bad}")
-            self.baseline[sl] = base
-        return self.baseline[sl]
+    def clean(self, file: str) -> dict[str, Run] | None:
+        """Each case's run on unmutated std; None, the module unmeasured, when it has no case
+        or one fails there."""
+        if file not in self.baseline:
+            runs = {c.name: self.run(c, self.base, self.timeout) for c in self.cases(file)}
+            red = [c.name for c in self.cases(file) if not meets(runs[c.name], c.want)]
+            self.why[file] = f"{red[0]} fails on unmutated std" if red else "it has no case"
+            self.baseline[file] = runs if runs and not red else None
+        return self.baseline[file]
 
     def outcome(self, m: dict, std: Path) -> str:
-        """CaughtMutant, MissedMutant, Unviable or Timeout for mutant `m` written into `std`."""
+        """CaughtMutant, MissedMutant, Unviable or Timeout for mutant `m` written into `std`;
+        `m`'s module is measured (`clean` is not None)."""
+        clean = self.clean(m["file"])
         seen: set[str] = set()
-        for sl in self.slices(m):
-            passed = {k for k, v in self.clean(sl).items() if v == "pass"}
-            got = self.run(sl, std, self.timeout)
-            if got is None:
+        for c in self.cases(m["file"]):
+            v = verdict(clean[c.name], self.run(c, std, self.timeout))
+            if v == "caught":
                 return "CaughtMutant"
-            whole = got.get("*", "missing")
-            broke = set(got.get(k, whole) for k in passed if got.get(k) != "pass")
-            if broke - {"error", "timeout"}:
-                return "CaughtMutant"
-            seen |= broke
-        return "Timeout" if "timeout" in seen else "Unviable" if seen else "MissedMutant"
-
-
-# `cpl test`'s 2 s judge limit is for one run on an idle machine: a std @test near it times out
-# under the run's parallel load. A copy's cp.toml widens it; the run's own timeout still ends a hang.
-TEST_CP_TOML = "[judge.generic]\ntime_ms = 20000\n"
+            seen.add(v)
+        return "Timeout" if "timeout" in seen else "Unviable" if "unviable" in seen else "MissedMutant"
 
 
 def copy_std(root: Path) -> Path:
-    """A scratch std/ under `root`, beside the cp.toml its @tests are timed by."""
+    """A scratch std/ under `root`."""
     std = root / "std"
     shutil.rmtree(std, ignore_errors=True)
     shutil.copytree(STD, std)
-    (root / "cp.toml").write_text(TEST_CP_TOML, encoding="utf-8")
     return std
 
 
 def run_all(mutants: list[dict], runner: Runner, jobs: int, out: Path) -> dict:
-    """Score every mutant; writes and returns cargo-mutants-shaped outcomes."""
+    """Score every mutant of a measured module; writes and returns cargo-mutants-shaped
+    outcomes, with `unmeasured`: {file: mutants} for the rest."""
     out.mkdir(parents=True, exist_ok=True)
     runner.base = copy_std(out / "std-base")
+    files = list(dict.fromkeys(m["file"] for m in mutants))
     with ThreadPoolExecutor(max_workers=max(jobs, 1)) as pool:
-        list(pool.map(runner.clean, dict.fromkeys(sl for m in mutants for sl in runner.slices(m))))
+        list(pool.map(runner.clean, files))
+    unmeasured: dict[str, int] = {}
+    for m in mutants:
+        if runner.clean(m["file"]) is None:
+            unmeasured[m["file"]] = unmeasured.get(m["file"], 0) + 1
+    for file, n in unmeasured.items():
+        print(f"unmeasured: {file} ({n} mutant(s)): {runner.why.get(file, 'no baseline')}", flush=True)
+    measured = [m for m in mutants if m["file"] not in unmeasured]
     free: queue.Queue[Path] = queue.Queue()
     for k in range(max(jobs, 1)):
         free.put(copy_std(out / f"std-{k}"))
@@ -323,9 +344,9 @@ def run_all(mutants: list[dict], runner: Runner, jobs: int, out: Path) -> dict:
             free.put(std)
 
     keys = {"CaughtMutant": "caught", "MissedMutant": "missed", "Timeout": "timeout", "Unviable": "unviable"}
-    result: dict = {v: 0 for v in keys.values()} | {"outcomes": []}
+    result: dict = {v: 0 for v in keys.values()} | {"unmeasured": unmeasured, "outcomes": []}
     with ThreadPoolExecutor(max_workers=max(jobs, 1)) as pool:
-        for m, summary in pool.map(one, mutants):
+        for m, summary in pool.map(one, measured):
             result[keys[summary]] += 1
             result["outcomes"].append({"scenario": {"Mutant": {"name": m["name"]}}, "summary": summary})
             print(f"{summary}: {m['name']}", flush=True)

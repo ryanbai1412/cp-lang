@@ -59,7 +59,13 @@ impl Parser<'_> {
                     self.while_stmt()
                 }
             }
-            T::Match => self.match_expr(),
+            // A `match` written as a statement is an expression statement, so a block counts
+            // it among its statements and takes it as its value when it comes last.
+            T::Match => {
+                self.start(NodeKind::ExprStmt);
+                self.match_expr();
+                self.finish();
+            }
             T::Unchecked => self.headed(NodeKind::UncheckedStmt, |_| {}),
             T::Ident if self.word() == Some(Contextual::Repeat) && self.nth(1) != T::Eq => {
                 self.headed(NodeKind::RepeatStmt, |p| p.expr())
@@ -97,10 +103,10 @@ impl Parser<'_> {
             }
             _ => {
                 self.simple();
-                while self.eat(T::Semi) {
-                    if !matches!(self.peek(), T::Newline | T::Eof | T::Dedent) {
-                        self.simple();
-                    }
+                // `a; b` is two statements; a `;` that ends the line is the end_line error.
+                while self.at(T::Semi) && !matches!(self.nth(1), T::Newline | T::Eof | T::Dedent) {
+                    self.bump();
+                    self.simple();
                 }
                 self.end_line();
             }
@@ -226,8 +232,19 @@ impl Parser<'_> {
         self.finish();
     }
 
+    /// A capitalized name alone first in a `let`'s tuple, `let (C, comp) = e`, binds a domain as
+    /// `domain C` does (R02.9.3).
+    fn bare_domain(&self, n: usize) -> bool {
+        let text = self.nth_text(n);
+        self.nth(n) == T::Ident
+            && self.nth(n + 1) == T::Comma
+            && text.starts_with(|c: char| c.is_ascii_uppercase())
+            && text != "None"
+    }
+
     pub(super) fn let_stmt(&mut self, at: Checkpoint) {
-        if self.at(T::Let) && self.nth(1) == T::LParen && self.nth(2) == T::Domain {
+        let fresh = self.nth(2) == T::Domain || self.bare_domain(2);
+        if self.at(T::Let) && self.nth(1) == T::LParen && fresh {
             return self.domain_let();
         }
         self.start_at(at, NodeKind::LetStmt);
@@ -290,14 +307,34 @@ impl Parser<'_> {
             self.stmts_until(T::Dedent);
             self.want(T::Dedent, "the end of the block");
         } else if colon && !matches!(self.peek(), T::Newline | T::Eof | T::Dedent) {
-            self.simple();
+            self.inline_stmt();
             while self.eat(T::Semi) {
-                self.simple();
+                self.inline_stmt();
             }
         } else if colon {
             self.error_here(codes::EXPECTED_TOKEN, "a statement after `:`");
         }
         self.finish();
+    }
+
+    /// A one-line body's statement (R01.2.3): a simple one, or an `if`, `while` or `for`
+    /// whose body is one line too (`for i in xs: if c: yield i`).
+    fn inline_stmt(&mut self) {
+        match self.peek() {
+            T::If => self.if_clauses(NodeKind::IfStmt, Self::block),
+            T::While => self.while_stmt(),
+            T::For => self.for_stmt(),
+            T::Match => {
+                self.start(NodeKind::ExprStmt);
+                self.match_expr();
+                self.finish();
+            }
+            T::Unchecked => self.headed(NodeKind::UncheckedStmt, |_| {}),
+            T::Ident if self.word() == Some(Contextual::Repeat) && self.nth(1) != T::Eq => {
+                self.headed(NodeKind::RepeatStmt, |p| p.expr())
+            }
+            _ => self.simple(),
+        }
     }
 
     /// `if c <body> (elif c <body>)* (else <body>)?`, as a statement with
@@ -607,9 +644,38 @@ impl Parser<'_> {
                 ));
             self.block();
         } else if self.want(T::FatArrow, "`=>` and the arm's value") {
-            self.arm_body();
+            if self.semi_run_ahead() {
+                // `p => a; b`: the statements on the line are the arm's block (R01.2.5).
+                self.start(NodeKind::Block);
+                self.inline_stmt();
+                while self.eat(T::Semi) {
+                    self.inline_stmt();
+                }
+                self.finish();
+            } else {
+                self.arm_body();
+            }
         }
         self.finish();
+    }
+
+    /// Whether the rest of the line is statements joined by `;`: one outside brackets, with
+    /// more on the line after it.
+    fn semi_run_ahead(&self) -> bool {
+        let mut depth = 0u32;
+        let mut n = 0;
+        loop {
+            match self.nth(n) {
+                T::Newline | T::Eof | T::Dedent | T::Indent => return false,
+                T::LParen | T::LBracket | T::LBrace => depth += 1,
+                T::RParen | T::RBracket | T::RBrace => depth = depth.saturating_sub(1),
+                T::Semi if depth == 0 => {
+                    return !matches!(self.nth(n + 1), T::Newline | T::Eof | T::Dedent)
+                }
+                _ => {}
+            }
+            n += 1;
+        }
     }
 
     /// An arm's or a lambda's body: an expression or an assignment on the

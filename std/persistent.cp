@@ -5,12 +5,12 @@
 //!
 //! Each update copies only the \(O(\log n)\) nodes on the root-to-leaf path and returns a
 //! new `Version` handle. All earlier versions remain readable in \(O(\log n)\).
-use std.algebra.{Action, Monoid}
+use std.algebra.{Action, FromOp, Monoid}
 use std.marks.{Id}
 use std.hash.{splitmix64}
 use std.math.{bit_width}
 use std.range.{Len, ends}
-use std.seq.{each, Seq, deduped, all}
+use std.seq.{each, Seq, deduped, all, sorted}
 
 /// An append-only node pool for persistent structures, held by the user: `alloc` returns a 4-byte
 /// `Id<T>`, and a node never changes after it is allocated, so every version that shares it stays
@@ -148,7 +148,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
     /// empty: `var t = PersistentSegTree<0..0, Int>(min); t.all(t.base) == Int.MAX`
     /// traps: when both `a:` and `fill:` are given
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.all(t.base) == 6`
-    pub fn new<M>(op: M, a: ?[D]T = None, fill: ?T = None) -> PersistentSegTree<D, T>:
+    pub fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> PersistentSegTree<D, T>:
         let m = Monoid<T>.of(op)
         var pst = PersistentSegTree(m, [0], [0], [m.id], 0)
         if let init = a:
@@ -371,9 +371,10 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
         hi: Version<PersistentSegTree<D, T>>,
         lo: Version<PersistentSegTree<D, T>>,
         k: Int,
-    ) -> ?D:
+    ) -> ?D where T: Ord + FromInt:
         assert k >= 0, "`diff_kth` needs `k >= 0`"
-        var (a, b, nl, nr, rem) = (hi.root, lo.root, 0, D.count, k)
+        var (a, b, nl, nr) = (hi.root, lo.root, 0, D.count)
+        var rem = T.from_int(k)
         if D.count == 0 or val[a] - val[b] <= rem: return None
         while nr - nl > 1:
             let mid = (nl + nr) / 2
@@ -383,7 +384,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
                 b = left[b]
                 nr = mid
             else:
-                rem -= c
+                rem = rem - c
                 a = right[a]
                 b = right[b]
                 nl = mid
@@ -407,7 +408,7 @@ pub struct RangeKth<D, T>:
     /// order: queries take ranges of `a`'s domain
     /// traps: never
     /// example: `RangeKth([5, 1, 4, 2]).kth(0..4, 0) == 1`
-    pub fn new(a: [D]T) -> RangeKth<D, T>:
+    pub fn new(a: [D]T) -> RangeKth<D, T> where T: Ord:
         let vals = deduped(sorted([a[i] for i in D]))
         let m = vals.len
         var rk = RangeKth(vals, [KthNode(0, 0, 0)], [0])
@@ -504,7 +505,7 @@ pub struct RangeKth<D, T>:
     /// empty: `RangeKth([5, 1, 4]).count_le(1..1, 9) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `RangeKth([5, 1, 4, 2]).count_le(0..4, 4) == 3`
-    pub fn count_le(self, r: Range<D>, x: T) -> Int:
+    pub fn count_le(self, r: Range<D>, x: T) -> Int where T: Ord:
         let (lo, hi) = r.ends
         if lo == hi or vals.is_empty: return 0
         let pos = self.upper_val(x)
@@ -516,7 +517,7 @@ pub struct RangeKth<D, T>:
     /// empty: `RangeKth([5, 1, 4]).count_lt(1..1, 9) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `RangeKth([5, 1, 4, 2]).count_lt(0..4, 4) == 2`
-    pub fn count_lt(self, r: Range<D>, x: T) -> Int:
+    pub fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord:
         let (lo, hi) = r.ends
         if lo == hi or vals.is_empty: return 0
         self.count_prefix(roots[lo], roots[hi], 0, vals.len, self.lower_val(x))
@@ -1023,7 +1024,7 @@ impl<D: Domain, T, F> Versioned<D, T> for PersistentLazySegTree<D, T, F>:
 impl<D: Domain, T> Versioned<D, T> for PersistentArray<D, T>:
     fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> T = self.get(v, i)
 
-impl Show for VersionWithin<S, D, T: Show>:
+impl Show for VersionWithin<S: Versioned<D, T>, D: Domain, T: Show>:
     /// The version's values in key order, space-separated.
     ///
     /// example: `domain P = 0..3; var t = PersistentLazySegTree<P, Int, Int>(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [P] i => i.ord + 1); let v = t.apply(t.base, P(1)..=P(2), 1); "{v.within(t)}" == "1 3 4"`

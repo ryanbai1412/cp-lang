@@ -5,20 +5,29 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
 
 - **Traps** (checked builds) print the rule, the place and local values
   in source terms (positions in the file's base, ranges by name), plus
-  the call trace. Output written so far is flushed first (Rtrace.1).
+  the call trace. A place's line is a line of the program's own file.
+  Output written so far is flushed first (Rtrace.1).
 - **`cpl run d input --trace`** writes one HTML file: every top-level
   statement and part call with its inputs and result, each read token
   with the value it became and the line that consumed it, and
   collapsible loops. A filter keeps a long run small: `--trace SPEC`
   records only the named fns, `--watch var` only the steps where `var`
   changes, `--depth n` only calls up to that depth, `--from n` and
-  `--last n` a window, and `--test spec` some multitest cases (Rtrace.2).
+  `--last n` a window, and `--test spec` some multitest cases. A trace
+  follows the program's own file: entering and leaving each fn it
+  declares, and each write it makes to one of its globals (Rtrace.2).
 - **Values in a trace** are shown as `write` writes them, through std's
   `@role(trace)` fns (§11.6). A `Bool` or a `?T`, which are not `Show`
   (see R10.3), still show: `true` or `false`, and `none` or the value held;
   a `HashMap` or `HashSet`, not `Show` since its order is undefined
   (R10.3.8), shows as a `Map` or `Set` writes, in its table's order
   (Rtrace.7).
+- **A range in a trace** shows by its ends, `lo..=last`, with ` by step`
+  when its step is not 1, and an empty range shows nothing, so `let r =
+  0..` shows `0..=9223372036854775806` instead of every value. A struct or
+  tuple holding a range shows it the same way, and `write` and `print`
+  still write every value (R10.3). One std fn, `traced`, sets `Fmt.ends`
+  for this on every runner (Rtrace.8).
 - **Replay one call**: `cpl replay d --trace d.trace.html --step n` runs
   the call open at step `n` of a recorded run again with the fn as the
   file has it now, on the same arguments, globals and input, and prints

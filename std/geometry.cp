@@ -14,7 +14,7 @@
 //!   up to `1e12`), and `convex_hull_3d` orientation tests <= `4.8e28` fit `I128`.
 
 use std.bag.{SortedMap, SortedSet}
-use std.seq.{each, Seq, collect, reversed, all, any}
+use std.seq.{each, Seq, collect, reversed, all, any, first}
 use std.hashmap.{Counter, push}
 use std.range.{Len, first_true, last_true}
 use std.math.{abs, atan2, cos, sin, sqrt}
@@ -1379,7 +1379,7 @@ pub fn hull_line_intersect(hull: List<Pt>, a: Pt, b: Pt) -> ?(Int, Int):
     let nd = (b - a).perp
     let hi = hull_extreme(hull, nd)
     let lo = hull_extreme(hull, -nd)
-    let side = k => (hull[k % n] - a).dot128(nd)
+    let side = (k: Int) => (hull[k % n] - a).dot128(nd)
     if side(hi) <= I128(0) or side(lo) >= I128(0): return None
     let down = last_where(hi, (lo - hi) % n, k => side(k) > I128(0)) % n
     let up = last_where(lo, (hi - lo) % n, k => side(k) < I128(0)) % n
@@ -2690,14 +2690,14 @@ pub fn any_segments_meet(segs: List<(a: Pt, b: Pt)>, strict: Bool = false) -> ?(
         let id = ev.id
         if ev.kind == 1:
             if not strict:
-                if let v = last_vert_id and last_vert_x == cur_x and last_vert_hi >= lo[id].y:
+                if let v = last_vert_id, last_vert_x == cur_x and last_vert_hi >= lo[id].y:
                     return Some((min(v, id), max(v, id)))
                 if last_vert_id == None or last_vert_x != cur_x or hi[id].y > last_vert_hi:
                     last_vert_x = cur_x
                     last_vert_hi = hi[id].y
                     last_vert_id = Some(id)
             let above = sh_first_above_y(root, cur_x, lo[id].y, strict, left_ch, right_ch, lo, hi)
-            if let cand = above and segments_meet(lo[id], hi[id], lo[cand], hi[cand], strict:):
+            if let cand = above, segments_meet(lo[id], hi[id], lo[cand], hi[cand], strict:):
                 return Some((min(id, cand), max(id, cand)))
         elif (not strict and ev.kind == 0) or (strict and ev.kind == 2):
             let lo_id = lo[id]
@@ -2878,7 +2878,7 @@ pub struct PointSet:
 
     fn take(mut self, v: Int, y: Range<Int>, mut out: List<Int>):
         var j = self.find((lo[v]..hi[v]).first_true(s => ys[s] >= Int(y.start)) ?? hi[v])
-        while j < hi[v] and ys[j] < y.end:
+        while j < hi[v] and ys[j] < Int(y.end):
             let id = ids[j]
             if alive[id]:
                 alive[id] = false
@@ -2977,8 +2977,8 @@ pub fn rects_union_area(rects: List<Rect>) -> Int:
     var ev: List<(x: Int, k: Int, lo: Int, hi: Int)> = []
     for r in rects:
         if r.is_empty: continue
-        ys.push(r.Int(y.start))
-        ys.push(r.Int(y.end))
+        ys.push(Int(r.y.start))
+        ys.push(Int(r.y.end))
     ys.sort()
     var u: List<Int> = []
     for y in ys:
@@ -2987,10 +2987,10 @@ pub fn rects_union_area(rects: List<Rect>) -> Int:
     if ys.len < 2: return 0
     for r in rects:
         if r.is_empty: continue
-        let lo = lower_idx(ys, r.Int(y.start))
-        let hi = lower_idx(ys, r.Int(y.end))
-        ev.push((x: r.Int(x.start), k: 1, lo:, hi:))
-        ev.push((x: r.Int(x.end), k: -1, lo:, hi:))
+        let lo = lower_idx(ys, Int(r.y.start))
+        let hi = lower_idx(ys, Int(r.y.end))
+        ev.push((x: Int(r.x.start), k: 1, lo:, hi:))
+        ev.push((x: Int(r.x.end), k: -1, lo:, hi:))
     ev.sort()
     let m = ys.len - 1
     var cnt = List.filled(4 * m, 0)
@@ -3171,7 +3171,7 @@ fn locate_planar(ps: List<Pt>, edges: List<(Int, Int)>, queries: List<Pt>) -> Li
             out.push(None)
             continue
         var f = below[i].0
-        while let g = f and outer[g]: f = parent[g]
+        while let g = f, outer[g]: f = parent[g]
         out.push(f)
     out
 

@@ -10,6 +10,27 @@ fn root() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
 }
 
+/// The std the host gives, as web/scripts/give-std.mjs does: the frozen copy
+/// the old pipeline reads, never the live `std/`.
+const HOST_STD: &str = "crates/cpl-check/frozen/std";
+
+fn host_std(module: &str) -> String {
+    std::fs::read_to_string(root().join(HOST_STD).join(format!("{module}.cp"))).unwrap()
+}
+
+/// The modules under `dir`, by name (`"geo/hull"`).
+fn modules_under(dir: &Path, prefix: &str, out: &mut Vec<String>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_stem().unwrap().to_string_lossy();
+        if path.is_dir() {
+            modules_under(&path, &format!("{prefix}{name}/"), out);
+        } else if path.extension().is_some_and(|ext| ext == "cp") {
+            out.push(format!("{prefix}{name}"));
+        }
+    }
+}
+
 fn has(value: &Value, text: &str) -> bool {
     value.to_string().contains(text)
 }
@@ -56,6 +77,15 @@ fn a_program_checks_and_runs_once_the_host_gives_the_std_it_needs() {
     let source = std::fs::read_to_string(programs.join("batch33_splitmix64.cp")).unwrap();
     let input = std::fs::read(programs.join("batch33_splitmix64.in")).unwrap();
     let expected = std::fs::read_to_string(programs.join("batch33_splitmix64.out")).unwrap();
+    // The host's std is the one this compiler indexes: each of its modules
+    // is taken. Live `std/` has modules (`std.mem`) it has never heard of.
+    let mut modules = Vec::new();
+    modules_under(&root().join(HOST_STD), "", &mut modules);
+    let mut every = Playground::with_embedded_std();
+    for module in &modules {
+        let given = every.provide_std(module, &host_std(module));
+        assert!(!has(&given, "error"), "{module}: {given}");
+    }
     let mut playground = Playground::with_embedded_std();
     playground.lsp(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#);
     let uri = "file:///main.cp";
@@ -131,7 +161,7 @@ fn a_program_checks_and_runs_once_the_host_gives_the_std_it_needs() {
             break;
         }
         for module in needed {
-            let text = std::fs::read_to_string(root().join(format!("std/{module}.cp"))).unwrap();
+            let text = host_std(&module);
             assert_eq!(
                 playground.provide_std(&module, &text).to_string(),
                 r#"{"changed":true}"#
@@ -140,7 +170,7 @@ fn a_program_checks_and_runs_once_the_host_gives_the_std_it_needs() {
         }
     }
     for (item, module) in offered_items {
-        let text = std::fs::read_to_string(root().join(format!("std/{module}.cp"))).unwrap();
+        let text = host_std(module);
         playground.provide_std(module, &text);
         let resolve = obj([
             ("jsonrpc", "2.0".into()),
@@ -182,7 +212,7 @@ fn a_program_checks_and_runs_once_the_host_gives_the_std_it_needs() {
         };
         for module in needed {
             let module = module.as_str().unwrap_or_default();
-            let text = std::fs::read_to_string(root().join(format!("std/{module}.cp"))).unwrap();
+            let text = host_std(module);
             playground.provide_std(module, &text);
         }
     }

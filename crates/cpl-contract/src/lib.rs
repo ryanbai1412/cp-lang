@@ -1,34 +1,25 @@
 //! The data contracts 0 and 9 pass between a tool, the facade and the pipeline: one
 //! definition each, so the facade's API names the same types whichever pipeline answers it.
 
+pub use cpl_diag::FileId;
 use cpl_diag::Span;
+pub use cpl_prim::Prim;
 use std::sync::Arc;
 
-/// A file of a snapshot: its path, as the tool was given it. Stable for
-/// the life of a session.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-pub struct FileId(Arc<str>);
-
-impl FileId {
-    pub fn new(path: &str) -> FileId {
-        FileId(Arc::from(path))
-    }
-
-    pub fn path(&self) -> &str {
-        &self.0
-    }
-}
-
-impl From<&str> for FileId {
-    fn from(path: &str) -> FileId {
-        FileId::new(path)
-    }
-}
-
-impl AsRef<str> for FileId {
-    fn as_ref(&self) -> &str {
-        self.path()
-    }
+/// How far a file is taken before its diagnostics are reported.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Layer {
+    /// Syntax, names and types: what one file says on its own.
+    Typed,
+    /// Everything `run` and `build` would reject: the typed layer, then the
+    /// whole program each of the file's roles (solution, `@interactor`,
+    /// `@alt`, `@gen`, `@check`) makes.
+    Program,
+    /// The program layer of a file taken as a program even when it only
+    /// declares (a library module, which `Program` leaves to the programs
+    /// that use it), and with what is not built yet named: what judges an
+    /// automatic fix, which must not break a file for any use.
+    Built,
 }
 
 /// A file's exact text.
@@ -81,55 +72,54 @@ pub enum Typed {
     Other,
 }
 
-/// A core primitive type (contract 9's `Type::prim`), each by the name a program writes: the
-/// one list the checker reads core type names from. Std's types are not here; a tool reaches
-/// them through `Type::decl` and `Type::implements`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Prim {
-    Int,
-    Bool,
-    Char,
-    U64,
-    I128,
-    F64,
+/// Which program of a file to build.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Root {
+    /// The file's statements, top to bottom.
+    Program,
+    /// One `@test`, by name.
+    Test(String),
+    /// The `@interactor` fn, by name: the judge's side of a conversation.
+    Interactor(String),
+    /// The `@alt(program)` fn, by name, where the solution is called.
+    Alt(String),
+    /// The `@check` fn, by name.
+    Checker(String),
+    /// The `@gen` fn, by name, at a size.
+    Generator(String, i64),
+    /// The `@gen` fn, by name, reading its parameters from the input; the
+    /// number is the line its call is reported at.
+    GeneratorRead(String, u32),
+    /// The file's `law`s, each sampled.
+    Laws,
 }
 
-impl Prim {
-    pub const ALL: [Prim; 6] = [
-        Prim::Int,
-        Prim::Bool,
-        Prim::Char,
-        Prim::U64,
-        Prim::I128,
-        Prim::F64,
-    ];
+/// What to build from a file.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Job {
+    pub root: Root,
+    /// Start every `@cached` field empty, as a first call finds it.
+    pub cold_caches: bool,
+}
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Prim::Int => "Int",
-            Prim::Bool => "Bool",
-            Prim::Char => "Char",
-            Prim::U64 => "U64",
-            Prim::I128 => "I128",
-            Prim::F64 => "F64",
+impl Job {
+    pub fn of(root: Root) -> Job {
+        Job {
+            root,
+            cold_caches: false,
         }
     }
 
-    /// The core type a program writes as `name`.
-    pub fn named(name: &str) -> Option<Prim> {
-        Prim::ALL.into_iter().find(|p| p.name() == name)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Prim;
-
-    #[test]
-    fn each_core_type_is_found_by_the_name_it_is_written() {
-        for p in Prim::ALL {
-            assert_eq!(Prim::named(p.name()), Some(p));
+    /// The file with every `@cached` field starting empty.
+    pub fn cold() -> Job {
+        Job {
+            root: Root::Program,
+            cold_caches: true,
         }
-        assert_eq!(Prim::named("Str"), None);
+    }
+
+    /// The file as `cpl run` runs it.
+    pub fn program() -> Job {
+        Job::of(Root::Program)
     }
 }

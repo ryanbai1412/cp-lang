@@ -104,7 +104,7 @@ Dynamic binary bitwise XOR trie multiset over non-negative `bits`-bit integers (
 - `fn mex_xor(self, x: Int = 0) -> Int` — \(O(\mathit{bits})\); The smallest non-negative integer not present under XOR mask `x` (mex of `{y ^ x}`); `2^bits` when every value is present.; traps: when `x` is not in `0..2^bits`
 - `fn clear(mut self)` — \(O(1)\); Remove all elements and the global mask, keeping `bits` and the reserved pool.
 
-## `struct BitTrieArena<W>`
+## `struct BitTrieArena<const W: Int>`
 
 The node store shared by every `BitTrie<W>` built in it: one `List` of nodes, each a count and two optional children.
 
@@ -113,7 +113,7 @@ Fields: `nodes: List<BitTrieNode>`.
 - `fn new(cap: Len = 0) -> BitTrieArena<W>` — \(O(1)\); An empty arena with room for `cap` nodes before it reallocates.; traps: when `cap < 0` or `cap >= 2^31`
 - `@get fn node_count(self) -> Int` — \(O(1)\); The number of nodes held, over every trie built in the arena.
 
-## `struct BitTrie<W>`
+## `struct BitTrie<const W: Int>`
 
 A multiset of `W`-bit integers (values in `0..2^W`) as a binary trie with a count per node, read from the top bit down.
 

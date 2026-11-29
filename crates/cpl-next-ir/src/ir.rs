@@ -182,6 +182,15 @@ impl Intr {
         matches!(self, Intr::Unset)
     }
     /// The operation that wraps where this one traps on overflow; itself if it cannot overflow.
+    /// What `a op b` holding says of `a` and `b`: that they differ (`!=`, `Some(true)`) or
+    /// are equal (`==`, `Some(false)`).
+    pub fn differs(self) -> Option<bool> {
+        match self {
+            Intr::Ne => Some(true),
+            Intr::Eq => Some(false),
+            _ => None,
+        }
+    }
     pub fn wrapping(self) -> Intr {
         match self {
             Intr::Add => Intr::AddWrap,
@@ -384,6 +393,9 @@ pub struct Expr<T> {
 #[derive(Clone, Debug)]
 pub enum EK<T> {
     Int(i64),
+    /// A body's read of a value parameter `P` of type `T` (`Mod<P>`'s modulus), an `Int`.
+    /// Link gives it the constant its instance's argument holds, so no instance keeps it.
+    TypeValue(T),
     /// An `F64` constant, by its bits.
     F64(u64),
     Bool(bool),
@@ -448,6 +460,9 @@ pub enum Target<T> {
         self_ty: T,
         /// The fn's own type arguments, after `Self` and the trait's.
         targs: Vec<T>,
+        /// The fn's own set arguments, as `FnRef::sets` before its result's: the impl's fn
+        /// takes them after the impl's own.
+        sets: Vec<SetTy>,
         /// The call's result type, whose function types carry the sets it passes the impl.
         ret: T,
         /// The trait's fn's context copy, as `FnRef::ctx`: the impl's copy under the same values.
@@ -637,7 +652,11 @@ pub fn visit_types<'f>(
             match &e.kind {
                 EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
                 EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
-                EK::DomLen(t) | EK::DomLo(t) | EK::DomHeld(t) | EK::DomCounted(t) => (self.ty)(t),
+                EK::DomLen(t)
+                | EK::DomLo(t)
+                | EK::DomHeld(t)
+                | EK::DomCounted(t)
+                | EK::TypeValue(t) => (self.ty)(t),
                 EK::HasBound(t, _, args) => {
                     (self.ty)(t);
                     args.iter().for_each(&mut *self.ty);
@@ -758,6 +777,7 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
             | EK::DomLo(_)
             | EK::DomHeld(_)
             | EK::DomCounted(_)
+            | EK::TypeValue(_)
             | EK::HasBound(..) => {}
         }
     }
@@ -908,6 +928,7 @@ pub fn pure<T>(e: &Expr<T>) -> bool {
         | EK::DomLo(_)
         | EK::DomHeld(_)
         | EK::DomCounted(_)
+        | EK::TypeValue(_)
         | EK::HasBound(..) => true,
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().all(pure),
         EK::Inject(x) | EK::MakeUnion(_, x) => pure(x),

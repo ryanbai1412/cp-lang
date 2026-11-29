@@ -40,11 +40,24 @@ impl Pl {
 pub enum Step {
     Field(usize),
     Key(i64),
+    /// An element at the key a local holds: apart from another only where the walk knows the
+    /// two keys differ (`if i != j`, R05.8.2).
+    At(Root),
 }
 /// A summary through a call that recurses on a field (`Desc<Desc<T>>`'s `lt` calling `T`'s) would
 /// name ever deeper places; past this depth it names the place holding them, which overlaps all.
 fn overlap(a: &Pl, b: &Pl) -> bool {
-    a.root == b.root && a.path.iter().zip(&b.path).all(|(x, y)| x == y)
+    let same = |x: &Step, y: &Step| x == y || matches!((x, y), (Step::At(_), _) | (_, Step::At(_)));
+    a.root == b.root && a.path.iter().zip(&b.path).all(|(x, y)| same(x, y))
+}
+/// Whether `a` and `b` are elements at keys the walk knows differ: `ne` holds the pairs of
+/// locals a condition proved unequal.
+fn apart(ne: &[(Root, Root)], a: &Pl, b: &Pl) -> bool {
+    let first = a.path.iter().zip(&b.path).find(|(x, y)| x != y);
+    match first {
+        Some((Step::At(x), Step::At(y))) => ne.contains(&(*x, *y)) || ne.contains(&(*y, *x)),
+        _ => false,
+    }
 }
 
 #[derive(Default, Clone, PartialEq, Debug)]
@@ -53,6 +66,8 @@ struct Fx {
     writes: BTreeSet<Pl>,
     /// Lent to something that is still running when this fn yields or lends.
     held: BTreeSet<Pl>,
+    /// Cells lent by a lender's region (`mut a[i]`), so a second one is a second lend (R05.8.2).
+    cells: BTreeSet<Pl>,
     /// Function values it calls whose set is a parameter of the fn.
     calls: BTreeSet<SetTy>,
     /// It yields a value that borrows its own locals, so a walk's item lends from the walk.
@@ -63,6 +78,7 @@ impl Fx {
         self.reads.extend(o.reads.iter().cloned());
         self.writes.extend(o.writes.iter().cloned());
         self.held.extend(o.held.iter().cloned());
+        self.cells.extend(o.cells.iter().cloned());
         self.calls.extend(o.calls.iter().cloned());
         self.yields_own |= o.yields_own;
     }
@@ -225,10 +241,12 @@ pub fn before(
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     tys: &mut [Ty],
     globals: &[(String, bool)],
+    fields: &HashMap<cpl_next_ir::ids::ItemId, cpl_next_ir::whole::ItemChecked>,
 ) -> Before {
     use cpl_next_ir::verify::{all, Stage};
     let mutable: Vec<bool> = globals.iter().map(|(_, m)| *m).collect();
-    let generic = all(funcs.values(), Stage::Generic, &[], tys.len());
+    let mut generic = all(funcs.values(), Stage::Generic, &[], tys.len());
+    generic.extend(cpl_next_ir::verify::fields(fields.values()));
     lent::mark(d, funcs, tys, &mutable);
     let mut cache = inst::cache_calls(d, funcs);
     // A trait's required method has no body to check; each impl's has its own.

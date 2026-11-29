@@ -5,6 +5,7 @@ Rule: handbook/design/sources-of-truth.md#generated-never-written.
     uv run python scripts/gen.py --check       fail if a pre-commit one is stale (commit tier)
     uv run python scripts/gen.py --check --ci  also the ci ones (slow, or need a tool)
     uv run python scripts/gen.py --only NAME   one entry
+    uv run python scripts/gen.py --commit-tier rewrite only the pre-commit ones (pre-push, in about 2 s)
     uv run python scripts/gen.py --list        print each entry's files
 
 A `check = "diff"` entry is checked by rerunning its writer and comparing the
@@ -76,7 +77,7 @@ def main(argv):
         for e in entries():
             print(f"{e['name']:13} {e['tier']:10} {' '.join(e['files'])}")
         return 0
-    tiers = {"pre-commit"} | ({"ci"} if ci or not check else set())
+    tiers = {"pre-commit"} | ({"ci"} if ci or not (check or "--commit-tier" in argv) else set())
     failed = []
     for e in entries():
         if (only and e["name"] != only) or (not only and e["tier"] not in tiers):

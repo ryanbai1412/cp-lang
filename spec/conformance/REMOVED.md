@@ -3,6 +3,10 @@
 A conformance case or new-pipeline test leaves only with a line here naming it and why
 (`scripts/debt-ratchet.py`, `next_cases_removed`).
 
+- `spec/conformance/core-12/aka-on-an-operator-trait-keeps-own-methods.cp`: replaced by
+  `aka-on-an-operator-fn-keeps-own-methods.cp`. `@aka(pow)` moved from the `@operator` trait to
+  the fn its operator calls (R12.13.2), so the case follows the decorator; the program and its
+  expected output are the same.
 - `crates/cpl-next/tests/programs/a_own_19_generic_return_moves.cp`: renamed to
   `a_own_19_generic_return_lends.cp`. It expected `id(b)` to move `b`, but R05.5.3 says a
   generic fn's result that holds its argument lends it; today's `cpl` agrees and prints `2 1`.
@@ -24,3 +28,20 @@ A conformance case or new-pipeline test leaves only with a line here naming it a
   case compares the whole Int cuts, `(8..8).l` and `(4..4).l`, where the old one printed one
   side (8 and 3). It adds the domain `last: true` search. `real-bsearch-is-a-range-method.cp`
   covers the real search in its own right.
+- `spec/conformance/core-07/rev-iter-is-walked-not-called.cp`: renamed to
+  `rev-iter-resolves-through-seq.cp` (lane D, 392c836ab). It wanted E0203 for `a.rev.iter()`,
+  old cpl's name-list privilege on std types; R08.1.4 finds Rev's `impl Seq` method, so the case
+  expects `ok` and prints `4 1 3` on the interpreter, engine and C++.
+- `spec/conformance/core-08/concrete-extension-beats-std-generic.cp`: renamed to
+  `extension-hidden-by-trait-default.cp` (lane A, daa312025). `sum` is a `@free_form` default
+  method of `Seq` (decision 486), and R08.1.4 finds a member before an extension fn, so the
+  extension is hidden: E0701.
+- `spec/conformance/std-seq/drop-negative-traps.cp`, `spec/conformance/std-seq/min-k-negative-traps.cp`,
+  `spec/conformance/std-seq/step-of-zero-traps.cp` and `spec/conformance/std-seq/windows-zero-traps.cp`:
+  renamed to `*-is-rejected.cp` (lane J,
+  0bb387920). Each passes a literal, a constant out of the range type, which R04.4.24 and
+  decision 608 make E0902 at the same span, not the R0201 trap.
+- `spec/conformance/core-06/gen-alias-own-impl.cp`: renamed to `gen-struct-own-impl.cp`.
+  Decision 702 makes a transparent alias no impl head (R02.6.2), since `type Order<W> = [W]W`'s
+  impl would be every `[W]W`'s; the case declares `struct Order<W>(p: [W]W)` and checks the same
+  thing, that a program type's own `Random` impl is the one `gen` and `cpl stress` draw with.

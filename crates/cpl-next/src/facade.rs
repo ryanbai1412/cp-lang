@@ -2,22 +2,24 @@
 //! checks, builds and runs a program, over an immutable [`Snapshot`]. Each answer is computed
 //! once, on the first query that needs it, and never changes.
 
-pub use cpl_contract::{Definition, FileId, Text, World};
+pub use cpl_contract::{Definition, FileId, Layer, Text, World};
 use cpl_contract::{Hover, Typed};
+use cpl_diag::Diagnostic;
 use cpl_next_decls::modules;
-use cpl_next_ir::build::Judge;
+use cpl_next_ir::build::{Build, Judge};
 use std::collections::HashMap;
-use std::sync::{Arc, OnceLock};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-pub use cpl_next_ir::build::Checks;
+pub use cpl_next_ir::build::{Checks, Entry};
 
-use crate::linked::{roots, Built, Job, Linked, Shared, StdLib, WorldOf};
+use crate::linked::{BuildKey, Built, Linked, StdLib};
 use crate::{
     bound_line, dumped, items, std_unchecked, types, units, Compiled, Diag, Form, Front, IrStage,
     Item, Outcome, Roots, Stage, Std, Type, TypedAt, Unit,
 };
 use cpl_next_db::db::{Db, DbError};
-use cpl_next_db::items::Source;
+use cpl_next_db::items::{Libraries, ModuleFile, Source};
 
 /// The only input of every query (contract 0): the files, where the libraries they use are
 /// found, and std. Cheap to clone; equal snapshots give equal answers.
@@ -29,7 +31,10 @@ struct Held {
     /// In the order of their ids, each once.
     files: Vec<(FileId, Text)>,
     world: World,
-    std: Arc<Std>,
+    /// Std's texts by module name, the core first.
+    std: StdTexts,
+    /// The directory std's texts are read from, std's library root.
+    std_dir: PathBuf,
     events: bool,
     bodies: bool,
     judge: Option<Judge>,
@@ -42,7 +47,8 @@ impl Snapshot {
         Snapshot(Arc::new(Held {
             files: Vec::new(),
             world,
-            std: Arc::new(Std::read()),
+            std: modules::std_texts(Path::new(modules::STD_DIR)).into(),
+            std_dir: PathBuf::from(modules::STD_DIR),
             events: false,
             bodies: false,
             judge: None,
@@ -64,9 +70,10 @@ impl Snapshot {
         self.changed(|h| h.files.retain(|(f, _)| f != file))
     }
 
-    /// This snapshot checked against `std`, which whoever builds the snapshot read.
-    pub fn with_std_lib(&self, std: Arc<Std>) -> Snapshot {
-        self.changed(|h| h.std = std)
+    /// This snapshot checked against the std in the directory `dir`, read now.
+    pub fn with_std_dir(&self, dir: &Path) -> Snapshot {
+        let std: StdTexts = modules::std_texts(dir).into();
+        self.changed(|h| (h.std, h.std_dir) = (std, dir.to_path_buf()))
     }
 
     pub fn text(&self, file: &FileId) -> Option<&Text> {
@@ -82,12 +89,6 @@ impl Snapshot {
 
     pub fn world(&self) -> World {
         self.0.world
-    }
-
-    /// Where the libraries `file` uses are: the `cp.toml` at or above it on disk, or none
-    /// past std in a closed world.
-    fn roots(&self, file: &FileId) -> Roots {
-        roots(self.0.world, file)
     }
 
     /// Its runs report the semantic events, for trace.
@@ -121,15 +122,6 @@ impl Snapshot {
         change(&mut held);
         Snapshot(Arc::new(held))
     }
-}
-
-/// How far down the layers a diagnostic query looks.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Layer {
-    /// Syntax, declarations, the typed tree and lowering: what each unit says on its own.
-    Typed,
-    /// And what ownership and link find in the whole program.
-    Program,
 }
 
 /// What a program's diagnostics say about it, the one exit rule every tool reads.
@@ -181,6 +173,11 @@ impl Program {
         self.0.cpp()
     }
 
+    /// Everything that decides how the program runs, as text (`Compiled::emitted`).
+    pub fn emitted(&self) -> String {
+        self.0.emitted()
+    }
+
     /// A run of all of `input` under the judge's limits, for any engine.
     pub fn input(&self, input: &str) -> cpl_next_ir::run::RunInput {
         self.0.input(input)
@@ -210,15 +207,52 @@ struct PerFile {
     types: OnceLock<Vec<TypedAt>>,
 }
 
+/// Where the libraries `file` uses are: `h`'s std, then the `cp.toml` at or above it on disk,
+/// or none past std in a closed world.
+fn roots(h: &Held, file: &FileId) -> Roots {
+    let std = Roots::std_at(&h.std_dir);
+    match h.world {
+        World::Disk => {
+            let dir = Path::new(file.path())
+                .parent()
+                .filter(|d| !d.as_os_str().is_empty());
+            std.with_libs(dir.unwrap_or(Path::new(".")))
+        }
+        World::Closed => std,
+    }
+}
+
+/// What a session and every session [`Session::at`] makes from it share: one database, the
+/// snapshot files its inputs hold now, and the library files it read from disk.
+#[derive(Default)]
+struct Work {
+    db: Db,
+    files: Vec<(FileId, Text)>,
+    read: Vec<FileId>,
+    /// The std texts last set, so an unchanged std is not compared text by text again.
+    std: Option<StdTexts>,
+}
+
+type StdTexts = Arc<[(String, Arc<str>)]>;
+
+impl Work {
+    /// The std of `h`, set as the database's inputs and read through `std()`.
+    fn std(&mut self, h: &Held) -> Result<Arc<Std>, DbError> {
+        if !self.std.as_ref().is_some_and(|s| Arc::ptr_eq(s, &h.std)) {
+            crate::linked::set_std(&self.db, &h.std)?;
+            self.std = Some(h.std.clone());
+        }
+        Ok(self.db.get::<StdLib>(&())?.0)
+    }
+}
+
 /// The answers for one snapshot, per file. A file the snapshot does not hold is no program and
 /// says nothing.
 pub struct Session {
     snapshot: Snapshot,
     /// In the order of the snapshot's files.
     files: Vec<PerFile>,
-    db: Db,
-    /// Whether the database took every input the snapshot holds.
-    inputs: Result<(), DbError>,
+    work: Arc<Mutex<Work>>,
 }
 
 impl Session {
@@ -229,17 +263,59 @@ impl Session {
             .iter()
             .map(|_| PerFile::default())
             .collect();
-        let (db, h) = (Db::default(), &snapshot.0);
-        let inputs = (h.files.iter())
-            .try_for_each(|(f, t)| db.set::<Source>(f.clone(), t.clone()))
-            .and_then(|()| db.set::<StdLib>((), Shared(h.std.clone())))
-            .and_then(|()| db.set::<WorldOf>((), h.world));
         Session {
             snapshot,
             files,
-            db,
-            inputs,
+            work: Arc::default(),
         }
+    }
+
+    /// A session for `snapshot` sharing this one's database: an answer whose inputs are the
+    /// same in both is computed once. This session still answers for its own snapshot.
+    pub fn at(&self, snapshot: Snapshot) -> Session {
+        Session {
+            work: self.work.clone(),
+            ..Session::open(snapshot)
+        }
+    }
+
+    /// The shared database with its inputs this session's snapshot, holding every file the
+    /// program `root` uses that can be read. Only the inputs that differ from what it held
+    /// change: a file's text that changed, a file that went, a library file that changed on
+    /// disk.
+    fn work(&self, root: &FileId) -> Result<MutexGuard<'_, Work>, DbError> {
+        let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
+        let h = &self.snapshot.0;
+        if w.files != h.files {
+            let held = |f: &FileId| h.files.binary_search_by(|(g, _)| g.cmp(f)).is_ok();
+            let mut read = Vec::new();
+            for f in std::mem::take(&mut w.read).into_iter().filter(|f| !held(f)) {
+                match std::fs::read_to_string(f.path()) {
+                    Ok(text) => w.db.set::<Source>(f.clone(), text.into())?,
+                    Err(_) => w.db.remove::<Source>(&f)?,
+                }
+                read.push(f);
+            }
+            for (f, _) in w.files.iter().filter(|(f, _)| !held(f)) {
+                w.db.remove::<Source>(f)?;
+                w.db.remove::<Libraries>(f)?;
+            }
+            for (f, t) in &h.files {
+                w.db.set::<Source>(f.clone(), t.clone())?;
+                (w.db).set::<Libraries>(f.clone(), roots(h, f).libraries())?;
+            }
+            (w.files, w.read) = (h.files.clone(), read);
+        }
+        let std = w.std(h)?;
+        let lacks = || {
+            modules::load(&w.db, &std, root)
+                .missing
+                .into_iter()
+                .map(|(_, p)| p)
+        };
+        let read = crate::read_missing(&w.db, || lacks().collect())?;
+        w.read.extend(read);
+        Ok(w)
     }
 
     pub fn snapshot(&self) -> &Snapshot {
@@ -254,19 +330,20 @@ impl Session {
     }
 
     /// `file` as a program, or every diagnostic that stops it, in layer order.
-    pub fn program(&self, file: &str) -> Result<Arc<Program>, Arc<[Diag]>> {
+    pub fn program(&self, file: &str, entry: &Entry) -> Result<Arc<Program>, Arc<[Diag]>> {
         let Some((id, _, _)) = self.file(file) else {
             return Err(Arc::from(Vec::new()));
         };
         let h = &self.snapshot.0;
-        let job = Job {
+        let job = BuildKey {
             root: id.clone(),
             events: h.events,
             bodies: h.bodies,
             judge: h.judge.clone(),
             checks: h.checks,
+            entry: entry.clone(),
         };
-        match (self.inputs.clone()).and_then(|()| self.db.get::<Linked>(&job)) {
+        match self.work(id).and_then(|w| w.db.get::<Linked>(&job)) {
             Ok(Built(built)) => built,
             Err(e) => Err(Arc::from(vec![Diag::internal(&e)])),
         }
@@ -276,7 +353,7 @@ impl Session {
     /// fns the program instantiates, by name, and each later stage's in instance order, which
     /// is what a call names.
     pub fn ir(&self, file: &str, stage: IrStage) -> Result<String, Arc<[Diag]>> {
-        let program = || self.program(file);
+        let program = || self.program(file, &Entry::Program);
         Ok(match stage {
             IrStage::Raw => {
                 let p = program()?;
@@ -296,11 +373,17 @@ impl Session {
             IrStage::Optimized => dumped(&program()?.0.opt),
             // Ownership's own record, so also for a program ownership rejects.
             IrStage::Borrows => {
-                let Some((id, text, _)) = self.file(file) else {
+                let Some((id, _, _)) = self.file(file) else {
                     return Err(Arc::from(Vec::new()));
                 };
-                let (h, roots) = (&self.snapshot.0, self.snapshot.roots(id));
-                let mut f = crate::front(&h.std, text, &roots, h.judge.as_ref(), h.checks);
+                let Ok(mut w) = self.work(id) else {
+                    return Err(Arc::from(Vec::new()));
+                };
+                let h = &self.snapshot.0;
+                let std = w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
+                let mut f =
+                    crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks))
+                        .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
                 match crate::back(&mut f, false) {
                     Some((prog, _, binds)) => {
                         let globals: Vec<String> =
@@ -315,40 +398,56 @@ impl Session {
         })
     }
 
-    /// Every diagnostic of `file`, up to `upto`.
-    pub fn diagnostics(&self, file: &str, upto: Layer) -> Vec<Diag> {
-        let Err(all) = self.program(file) else {
+    /// Every diagnostic of `file`, up to `upto`. `Built` says what `Program` does: every file
+    /// is built here as the program it roots, a library module too.
+    pub fn diagnostics(&self, file: impl AsRef<str>, upto: Layer) -> Vec<Diagnostic> {
+        let Err(all) = self.program(file.as_ref(), &Entry::Program) else {
             return Vec::new();
         };
         let whole = |d: &&Diag| matches!(d.stage, Stage::Own | Stage::Link);
         (all.iter())
-            .filter(|d| upto == Layer::Program || !whole(d))
-            .cloned()
+            .filter(|d| upto != Layer::Typed || !whole(d))
+            .map(Diag::diagnostic)
             .collect()
     }
 
     /// Each fn `file` declares and each of its statements, with its diagnostics, and every
     /// diagnostic of it: the editor's view of a program that need not compile.
     pub fn units(&self, file: &str) -> (&[Unit], &[Diag]) {
-        let Some((id, text, f)) = self.file(file) else {
+        let Some((id, _, f)) = self.file(file) else {
             return (&[], &[]);
         };
         let (units, diags) = f.units.get_or_init(|| {
             let h = &self.snapshot.0;
-            let roots = self.snapshot.roots(id);
-            units(&h.std, text, &roots, h.judge.as_ref(), h.checks)
+            match self.work(id) {
+                Ok(mut w) => match w.std(h) {
+                    Ok(std) => units(&w.db, &std, id, h.judge.as_ref(), h.checks),
+                    Err(e) => (Vec::new(), vec![Diag::internal(&e)]),
+                },
+                Err(e) => (Vec::new(), vec![Diag::internal(&e)]),
+            }
         });
         (units, diags)
     }
 
+    /// The std check errors `file` reaches only through a trait, by module: an impl outside the
+    /// program is checked quietly (check/lib.rs `reach`), so a program never says them.
+    pub fn quiet_errors(&self, file: &str) -> Vec<(String, usize)> {
+        self.front(file).map_or_else(Vec::new, crate::quiet_errors)
+    }
+
     /// `file`'s checked front half, which hover, definition and types read.
     fn front(&self, file: &str) -> Option<&Front> {
-        let (id, text, f) = self.file(file)?;
-        Some(f.front.get_or_init(|| {
-            let h = &self.snapshot.0;
-            let roots = self.snapshot.roots(id);
-            crate::front(&h.std, text, &roots, h.judge.as_ref(), h.checks)
-        }))
+        let (id, _, f) = self.file(file)?;
+        if let Some(front) = f.front.get() {
+            return Some(front);
+        }
+        let mut w = self.work(id).ok()?;
+        let h = &self.snapshot.0;
+        let std = w.std(h).ok()?;
+        let front =
+            crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks)).ok()?;
+        Some(f.front.get_or_init(|| front))
     }
 
     /// The item the name at byte `at` of `file` names, if it names one.
@@ -439,8 +538,19 @@ impl Session {
         let (id, _, _) = self.file(file)?;
         let path = match item.module.as_str() {
             modules::PROGRAM => file.to_string(),
-            m => (self.snapshot.roots(id).path(m))
-                .map_or_else(|| modules::std_path(m), |p| p.display().to_string()),
+            m => {
+                // A module std read ahead is at its place in std; any other is its root's file.
+                let file = (self.work(id)).and_then(|mut w| {
+                    match w.std(&self.snapshot.0)?.module_names().any(|n| n == m) {
+                        true => Ok(None),
+                        false => w.db.get::<ModuleFile>(&(id.clone(), m.into())),
+                    }
+                });
+                match file {
+                    Ok(Some(f)) => f.path().to_string(),
+                    _ => modules::std_path(m),
+                }
+            }
         };
         Some(Definition {
             path,
@@ -452,11 +562,15 @@ impl Session {
     /// a program reaches (suite 4).
     pub fn std_unchecked(&self) -> Vec<(String, Vec<Diag>)> {
         let h = &self.snapshot.0;
-        std_unchecked(&h.std, h.judge.as_ref(), h.checks)
+        let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
+        match w.std(h) {
+            Ok(std) => std_unchecked(&std, h.judge.as_ref(), h.checks),
+            Err(e) => vec![(modules::STD.into(), vec![Diag::internal(&e)])],
+        }
     }
 
     pub fn verdict(&self, file: &str) -> Verdict {
-        let Err(ds) = self.program(file) else {
+        let Err(ds) = self.program(file, &Entry::Program) else {
             return Verdict::Accepted;
         };
         let syntax = |d: &Diag| d.stage == Stage::Syntax && !d.is_refusal();
@@ -477,3 +591,6 @@ fn word_at(text: &str, at: usize) -> Option<(usize, &str)> {
     let w = &text[start..end];
     (w.chars().next()?.is_ascii_alphabetic() || w.starts_with('_')).then_some((start, w))
 }
+
+#[cfg(test)]
+mod tests;

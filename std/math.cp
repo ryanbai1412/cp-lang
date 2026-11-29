@@ -842,7 +842,9 @@ pub fn factor(x: 1..) -> List<(Int, Int)>:
     primes.sort()
     var out = List<(Int, Int)>()
     for p in primes:
-        if not out.is_empty and out.last!.0 == p: out.last! = (p, out.last!.1 + 1)
+        if not out.is_empty and out.last!.0 == p:
+            let k = out.len - 1
+            out[k] = (p, out[k].1 + 1)
         else: out.push((p, 1))
     out
 
@@ -1788,12 +1790,6 @@ pub struct Ratio(pub p: Int, q: Int):
         let g = gcd(p, q)
         if q < 0: Ratio(-p / g, -q / g) else: Ratio(p / g, q / g)
 
-    /// `n` as the fraction `n / 1`.
-    ///
-    /// cost: \(O(1)\)
-    /// traps: never
-    /// example: `Ratio.from_int(3) == Ratio(3, 1)`
-    pub fn from_int(n: Int) -> Ratio = Ratio.new(n, 1)
 
     /// The multiplicative inverse `q / p`, sign moved to the numerator.
     ///
@@ -1826,6 +1822,14 @@ pub struct Ratio(pub p: Int, q: Int):
     /// example: `Ratio(-1, 2).abs == Ratio(1, 2)`
     @get pub fn abs(self) -> Ratio = Ratio.new(abs(p), q)
 
+impl FromInt for Ratio:
+    /// `n` as the fraction `n / 1`.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `Ratio.from_int(3) == Ratio(3, 1)`
+    fn from_int(n: Int) -> Ratio = Ratio.new(n, 1)
+
 impl Add for Ratio:
     fn add(a, b) = Ratio.new(a.p * b.q + b.p * a.q, a.q * b.q)
 
@@ -1849,20 +1853,6 @@ impl Show for Ratio:
 
 /// \(O(n)\) storage in base-10^9 limbs. Arbitrary-precision signed integer.
 pub struct BigInt(neg: Bool, limbs: List<Int>):
-    /// `x` as a `BigInt`.
-    ///
-    /// cost: \(O(1)\)
-    /// traps: never
-    /// example: `BigInt.from_int(-42).to_str() == "-42"`
-    pub fn from_int(x: Int) -> BigInt:
-        var limbs: List<Int> = []
-        var y = x
-        while y != 0:
-            let r = y % BIG_BASE
-            let d = if y < 0 and r != 0: BIG_BASE - r else: r
-            limbs.push(d)
-            y = if y < 0 and r != 0: y / BIG_BASE + 1 else: y / BIG_BASE
-        BigInt(neg: x < 0, limbs:)
 
     /// Parse a decimal integer: an optional leading `-`, then one or more digits.
     ///
@@ -1943,6 +1933,22 @@ pub struct BigInt(neg: Bool, limbs: List<Int>):
         while not y.limbs.is_empty:
             (x, y) = (y, x.divmod(y).1)
         x
+
+impl FromInt for BigInt:
+    /// `x` as a `BigInt`.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `BigInt.from_int(-42).to_str() == "-42"`
+    fn from_int(x: Int) -> BigInt:
+        var limbs: List<Int> = []
+        var y = x
+        while y != 0:
+            let r = y % BIG_BASE
+            let d = if y < 0 and r != 0: BIG_BASE - r else: r
+            limbs.push(d)
+            y = if y < 0 and r != 0: y / BIG_BASE + 1 else: y / BIG_BASE
+        BigInt(neg: x < 0, limbs:)
 
 impl Add for BigInt:
     fn add(a, b) = big_add(a, b.neg, b.limbs)
@@ -2139,7 +2145,7 @@ fn bit_reads_one_bit():
     assert not 10.bit(0) and not 10.bit(2) and not 10.bit(40) and not 10.bit(64)
     for _ in 0..100:
         let x = rand(0, 1 << 40)
-        assert sum(1 << i for i in 0..41 if x.bit(i)) == x
+        assert [1 << i for i in 0..41 if x.bit(i)].sum() == x
 
 @test
 fn digits_are_lowest_first():
@@ -2148,7 +2154,7 @@ fn digits_are_lowest_first():
     for _ in 0..100:
         let (x, base) = (rand(0, 1 << 40), rand(2, 16))
         let ds = x.digits(base)
-        assert sum(ds[i] * base ** i for i in 0..ds.len) == x and all(0 <= d < base for d in ds)
+        assert (0..ds.len).sum(i => ds[i] * base ** i) == x and ds.all(d => 0 <= d < base)
 
 @test
 fn sign_is_minus_one_zero_or_one():
@@ -2177,7 +2183,7 @@ fn factor_agrees_with_sieve_and_handles_big_semiprimes():
     for _ in 0..100:
         let x = rand(1, 1_000_000_000_000)
         let f = factor(x)
-        assert all(is_prime(q) for (q, _) in f)
+        assert f.all(e => is_prime(e.0))
         var back = 1
         for (q, e) in f: back *= q ** e
         assert back == x
@@ -2188,7 +2194,7 @@ fn factor_agrees_with_sieve_and_handles_big_semiprimes():
     assert factor(1) == []
     for x in [9_223_372_036_854_775_783, 3_037_000_493 * 3_037_000_453, 9_223_372_036_854_775_807]:
         let f = factor(x)
-        assert all(is_prime(q) for (q, _) in f)
+        assert f.all(e => is_prime(e.0))
         var back = 1
         for (q, e) in f: back *= q ** e
         assert back == x
@@ -2203,7 +2209,7 @@ fn pow_mod_phi_and_primitive_roots():
     )
     let s = Sieve(300)
     for x in 1..300:
-        assert phi(x) == count(gcd(x, k) == 1 for k in 1..=x)
+        assert phi(x) == (1..=x).count(k => gcd(x, k) == 1)
         assert s.phi(x) == phi(x)
         let f = factor(x)
         let mu = if f.any(fe => fe.1 > 1): 0 elif f.len % 2 == 0: 1 else: -1
@@ -2211,13 +2217,13 @@ fn pow_mod_phi_and_primitive_roots():
     assert primitive_root(998244353) == 3 and primitive_root(1_000_000_007) == 5 and primitive_root(2) == 1
     for p in [3, 5, 7, 11, 13, 41, 71]:
         let g = primitive_root(p)
-        assert all(pow_mod(g, (p - 1) / q, p) != 1 for (q, _) in factor(p - 1))
+        assert factor(p - 1).all(e => pow_mod(g, (p - 1) / e.0, p) != 1)
 
 @test
 fn floor_sum_agrees_with_the_loop_for_every_sign():
     for _ in 0..400:
         let (n, m, a, b) = (rand(0, 30), rand(1, 20), rand(-40, 40), rand(-40, 40))
-        assert floor_sum(n, m, a, b) == sum((a * i + b) / m for i in 0..n)
+        assert floor_sum(n, m, a, b) == (0..n).sum(i => (a * i + b) / m)
     assert floor_sum(1_000_000_000, 1_000_000_007, 998_244_353, 123_456_789) == 499122172130479402
 
 @test
@@ -2246,7 +2252,7 @@ fn sieve_tables_and_multiplicative_agree():
         assert mus[x] == s.mobius(x)
         let ds = divisors(x)
         assert dcnt[x] == ds.len and mult_d[x] == dcnt[x]
-        assert dsum[x] == sum(ds)
+        assert dsum[x] == ds.sum()
 
 @test
 fn mod_log_and_mod_sqrt_match_brute_force():

@@ -1,10 +1,10 @@
 //! Sequences: reductions, scans, runs, searching, permutations, monotone stacks, and compression.
 //!
-//! start: `sum`, `max`, `runs`, `compress`, `min`
+//! start: `count`, `max`, `runs`, `compress`, `min`
 //! example: `[1, 2, 3].sum(of: x => x * x) == 14`
 //!
 //! - Reductions & extrema: `prod`, `is_sorted`, `min`/`max` (with `by:`), `argmax`/`argmin` (with `by:`).
-//! - Binary & unimodal search: moved to `std.search` (`ternary_max`/`ternary_min`, `Range<F64>.bsearch`/`peak`/`valley`, `parallel_bsearch`).
+//! - Binary & unimodal search: moved to `std.search` (`ternary_max`/`ternary_min`, `RealRange.bsearch`/`peak`/`valley`, `parallel_bsearch`).
 //! - Sorted lookup: `first_ge`/`first_gt`/`last_le`/`last_lt` (with optional `by:`), returning `?D` on `[D]T`, `?Int` on `List<T>`, and `?(K, V)` on `Map<K, V>`.
 //! - Runs, chunking & windows: `runs` (with `by:` or `link:`), `buckets`, `windows`, `chunks`, `adjacent`, `pairs`, `with_prev`, `cyclic_pairs`, `zip`.
 //! - Scans & folds: `scan` (`.rev.scan` for suffixes); the fold of everything but `i` is `op(pre[i.l], suf[i.r])` over `a.scan(op)` and `a.rev.scan(op)`.
@@ -18,189 +18,87 @@ use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
 use std.prefix.{Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
-use std.rand.{shuffle}
-use std.raw.{check_key}
+use std.raw.{check_key, check_range}
 
-/// Every value of `V` once, in some order. `cpl stress` makes and shrinks it as a permutation.
-@stress(perm)
-pub type Perm<V> = [V]V
+/// Every value of `V` once, in some order: a struct, not an alias of `[V]V`, so its impls
+/// (`Random` draws a permutation) are not every `[V]V`'s (decision 702). Reading one checks it.
+pub struct Perm<V>(p: [V]V):
+    /// \(O(n)\). The permutation `v -> p[v]`; traps unless every value of `V` appears once.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `domain V = 0..0; let p: [V]V = []; Perm(p).len == 0`
+    /// traps: when `p` repeats a value
+    /// example: `domain V = 0..3; let p: [V]V = [2, 0, 1]; Perm(p)[V(0)] == V(2)`
+    pub fn new(p: [V]V) -> Perm<V>:
+        check_range(bijective(p))
+        Perm<V>(p)
 
-/// Product of all elements of `self` (`T.one` when empty). Works on any `Seq` (`Str`, `List`, `[D]T`, `Range`, views) of `Int`, `Mod<P>`, `F64`.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.prod() == 1`
-/// traps: never (overflow wraps in release, traps in debug)
-/// example: `[2, 3, 4].prod() == 24`
-pub fn prod<S: Seq<T>, T>(self: S) -> T where T: One:
-    var out = T.one
-    for x in self: out *= x
-    out
+    /// `p` as it is, already known to be a permutation.
+    fn known(p: [V]V) -> Perm<V> = Perm<V>(p)
 
-/// Sum of all elements (`T.zero` when empty), on any `Seq` of a type with `+`; `of:` maps each
-/// element first (`xs.sum(of: x => x * x)`). \(O(n)\).
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.sum() == 0`
-/// traps: never (overflow wraps in release, traps in debug)
-/// example: `[1, 2, 3].sum(of: x => x * x) == 14`
-pub fn sum<S: Seq<T>, T, U: Zero + Add>(self: S, of: T -> U = x => x) -> U:
-    var out = U.zero
-    for x in self: out += of(x)
-    out
+    /// \(O(n)\). The inverse permutation: `q[p[v]] == v`.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `domain V = 0..0; let p: [V]V = []; Perm(p).inverse().len == 0`
+    /// traps: never
+    /// example: `domain V = 0..3; let p: [V]V = [2, 0, 1]; Perm(p).inverse()[V(2)] == V(0)`
+    pub fn inverse(self) -> Perm<V> = Perm<V>(self.p.inverse())
 
-/// The average of `of` over the elements as `F64`; `None` when empty.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.mean() == None`
-/// traps: never
-/// example: `[1, 2].mean() == Some(1.5)`
-pub fn mean<S: Seq<T>, T>(self: S, of: T -> F64 = x => F64(x)) -> ?F64:
-    var total = 0.0
-    var n = 0
-    for x in self:
-        total += of(x)
-        n += 1
-    if n == 0: return None
-    Some(total / F64(n))
+    /// \(O(n)\). The cycles, by smallest element; each starts there and follows the permutation.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `domain V = 0..0; let p: [V]V = []; Perm(p).cycles().len == 0`
+    /// traps: never
+    /// example: `domain V = 0..3; let p: [V]V = [1, 0, 2]; Perm(p).cycles().len == 2`
+    pub fn cycles(self) -> List<List<V>> = self.p.perm_cycles()
+
+/// `p` takes every value of `V` once.
+fn bijective<V: Domain>(p: [V]V) -> Bool:
+    var seen: [V]Bool = false
+    for v in V:
+        if seen[p[v]]: return false
+        seen[p[v]] = true
+    true
+
+/// `Perm<V>` reads `V.count` values, in walk order, held to being a permutation: a repeat traps
+/// R0502, and is `None` under `read(from:)` (R10.2.2).
+impl<V: Domain + Read> Read for Perm<V>:
+    fn read(mut input: Input) -> Perm<V>:
+        let p: [V]V = input.read()
+        let ok = bijective(p)
+        input.holds(ok)
+        Perm<V>.known(if ok: p else: [V] v => v)
+
+impl<V: Domain> Seq<V> for Perm<V>:
+    fn iter(self) -> yields V:
+        for v in V: yield self.p[v]
+
+impl<V: Domain> Bidir<V> for Perm<V>:
+    fn iter_rev(self) -> yields V:
+        for v in V.rev: yield self.p[v]
+
+impl<V: Domain> Sized for Perm<V>:
+    @get fn len(self) -> Int = V.count
+
+impl<V: Domain> Keyed<V, V> for Perm<V>:
+    fn items(self) -> yields (V, V):
+        for v in V: yield (v, self.p[v])
+
+impl<V: Domain> Positional<V> for Perm<V>:
+    fn nth(self, k: Int) -> V = self.p.nth(k)
+
+impl<V: Domain> IndexGet<V, V> for Perm<V>:
+    fn at(self, v: V) -> V = self.p[v]
+
+impl<V: Domain> Indexed<V, V> for Perm<V>:
+    @get fn keys(self) -> Range<V> = V
+
+impl Show for Perm<V: Show>:
+    fn show(p) = "{p.p}"
 
 /// Which of several equal best elements an extreme returns: `Ties.First` or `Ties.Last` in
 /// sequence order. `a.max(by: f, ties: Ties.Last)` is the rightmost maximum.
 pub enum Ties = First | Last
-
-/// The least element by `by`, the first on ties (`ties: Ties.Last` for the last); `None` when empty.
-///
-/// A method call (`s.min()`) picks this fold; a plain call with two values (`min(a, b)`) is the core binary `min`. `a.keys.min(by: i => a[i])`
-/// is argmin. \(O(n)\).
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.min() == None`
-/// ties: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
-/// traps: never
-/// example: `[3, 1, 1].min() == Some(1)`
-/// example: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
-/// example: `[(1, 'a'), (1, 'b')].min(by: .0, ties: Ties.Last) == Some((1, 'b'))`
-@lint(chmin_chmax_if, from: "x = min(x, e)", to: "x min= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "x = min(e, x)", to: "x min= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if e < x: x = e", to: "x min= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if x > e: x = e", to: "x min= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if e <= x: x = e", to: "x min= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if x >= e: x = e", to: "x min= e", holes: "x, e")
-@lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] < a[j]:\n        j = i", to: "var j = self.min(by: i => a[i])!", holes: "a")
-@lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] < a[j]:\n    j = i", to: "var j = self.min(by: i => a[i])!", holes: "a")
-@lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = min(x, y)", to: "let x = self.min()", holes: "v", when: "v >= 1000000000")
-@lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y < x:\n        x = y", to: "let x = self.min()", holes: "v", when: "v >= 1000000000")
-@lint(sort_for_extreme, from: "self.sorted()[0]", to: "self.min()!")
-@lint(sort_for_extreme, from: "self.sorted().first!", to: "self.min()!")
-@lint(sort_for_extreme, from: "self.sorted(by: by)[0]", to: "self.min(by: by)!")
-@lint(sort_for_extreme, from: "self.sorted(by: by).first!", to: "self.min(by: by)!")
-pub fn min<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
-    let last = ties == Ties.Last
-    var best: ?T = None
-    for x in self:
-        if let b = best:
-            if by(x) < by(b) or (last and by(x) == by(b)): best = Some(x)
-        else: best = Some(x)
-    best
-
-/// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
-/// when empty.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.max() == None`
-/// ties: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
-/// traps: never
-/// example: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
-/// example: `[(2, 'a'), (2, 'b')].max(by: .0, ties: Ties.Last) == Some((2, 'b'))`
-@lint(chmin_chmax_if, from: "x = max(x, e)", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "x = max(e, x)", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if e > x: x = e", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if x < e: x = e", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if e >= x: x = e", to: "x max= e", holes: "x, e")
-@lint(chmin_chmax_if, from: "if x <= e: x = e", to: "x max= e", holes: "x, e")
-@lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
-@lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
-@lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = max(x, y)", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
-@lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y > x:\n        x = y", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
-@lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
-@lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
-pub fn max<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
-    let last = ties == Ties.Last
-    var best: ?T = None
-    for x in self:
-        if let b = best:
-            if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x)
-        else: best = Some(x)
-    best
-
-/// The least and greatest elements by `by` in one pass, the first of each on ties; `None` when
-/// empty.
-///
-/// A method call (`s.minmax()`) picks this fold; a plain call with two values (`minmax(a, b)`) orders the pair. \(O(n)\).
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.minmax() == None`
-/// ties: `[(1, 'a'), (2, 'b'), (1, 'c'), (2, 'd')].minmax(by: .0) == Some(((1, 'a'), (2, 'b')))`
-/// traps: never
-/// example: `[5, 1, 4].minmax() == Some((1, 5))`
-/// example: `[(2, 'a'), (1, 'b'), (2, 'c')].minmax(by: .0) == Some(((1, 'b'), (2, 'a')))`
-pub fn minmax<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(T, T):
-    var best: ?(T, T) = None
-    for x in self:
-        if let (lo, hi) = best:
-            if by(x) < by(lo): best = Some((x, hi))
-            elif by(x) > by(hi): best = Some((lo, x))
-        else: best = Some((x, x))
-    best
-
-/// How many elements satisfy `p` (every element without `p`).
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.count() == 0`
-/// traps: never
-/// example: `[1, 2, 3, 4].count(x => x % 2 == 0) == 2`
-/// example: `[1, 2, 3].pairs().count() == 3`
-pub fn count<S: Seq<T>, T>(self: S, p: T -> Bool = _ => true) -> Int:
-    var n = 0
-    for x in self:
-        if p(x): n += 1
-    n
-
-/// Whether some element satisfies `p`; stops at the first.
-///
-/// cost: \(O(n)\), stopping at the first match
-/// empty: `let a: List<Int> = []; not a.any(x => x > 0)`
-/// traps: never
-/// example: `[1, 2].any(x => x > 1) == true`
-pub fn any<S: Seq<T>, T>(self: S, p: T -> Bool) -> Bool:
-    for x in self:
-        if p(x): return true
-    false
-
-/// Whether every element satisfies `p`; stops at the first that doesn't.
-///
-/// cost: \(O(n)\), stopping at the first failure
-/// empty: `let a: List<Int> = []; a.all(x => x > 0) == true`
-/// traps: never
-/// example: `[1, 2].all(x => x > 1) == false`
-pub fn all<S: Seq<T>, T>(self: S, p: T -> Bool) -> Bool:
-    for x in self:
-        if not p(x): return false
-    true
-
-/// Whether `self` is non-decreasing (optionally under key `by:`). Works on any `Seq`.
-/// A single element is sorted too.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.is_sorted() == true`
-/// traps: never
-/// example: `[1, 1, 2].is_sorted() == true`
-pub fn is_sorted<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> Bool:
-    var prev: ?K = None
-    for x in self:
-        let k = by(x)
-        if let p = prev, k < p: return false
-        prev = k
-    true
 
 // --- Adapters, ends, and sorting (R07.2.8, R07.4) ---
 
@@ -290,6 +188,15 @@ pub fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> ?T:
         if p(x): return Some(x)
     None
 
+/// Sorts `self` in place by the comparator `cmp`, a strict weak order; `by:` and `cmp:`
+/// don't combine (E0310).
+///
+/// cost: \(O(n \log n)\) calls of `cmp`
+/// traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
+/// example: `var a = [(3, 1), (1, 2), (2, 2)]; a.sort(cmp: (p, q) => p.0 * q.1 < q.0 * p.1); a == [(1, 2), (2, 2), (3, 1)]`
+pub fn sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S; cmp: (T, T) -> Bool):
+    sort_cmp(mut self, cmp)
+
 // `sort(cmp:)`'s body, apart so that no key type is solved for it: `T` needs no `Ord`.
 fn sort_cmp<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, before: (T, T) -> Bool):
     let n = self.len
@@ -315,9 +222,8 @@ fn sort_cmp<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, before: (T, T) -> Bo
 /// example: `var a = [(1, 'b'), (0, 'z'), (1, 'a')]; a.sort(by: p => p.0); a == [(0, 'z'), (1, 'b'), (1, 'a')]`
 /// example: `var a = [(3, 1), (1, 2), (2, 2)]; a.sort(cmp: (p, q) => p.0 * q.1 < q.0 * p.1); a == [(1, 2), (2, 2), (3, 1)]`
 /// example: `var a = [2, 1]; a.sort(cmp: (x, y) => x <= y); a == [1, 2]` (traps R0001)
-/// example: `var a = [2, 1]; a.sort(by: x => x, cmp: (x, y) => x < y); a == [1, 2]` (error E0309)
-pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> K = x => x, cmp: ?((T, T) -> Bool) = None):
-    if let before = cmp: return sort_cmp(mut self, before)
+/// example: `var a = [2, 1]; a.sort(by: x => x, cmp: (x, y) => x < y); a == [1, 2]` (error E0310)
+pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> K = x => x):
     // One buffer: each key with its position, heap-sorted in place (ties go by
     // position, so the order is stable), then the elements moved by its cycles.
     let n = self.len
@@ -399,10 +305,20 @@ fn merge_runs<E>(src: List<E>, mut dst: List<E>, w: Int, before: (E, E) -> Bool)
 /// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
 @lint(argsort_loop, from: "[(xs[i], i) for i in self].sorted()", to: "self.sorted(by: i => xs[i])", holes: "xs")
 @lint(argsort_loop, from: "for i in self:\n    p.push((xs[i], i))\nlet s = p.sorted()", to: "let s = self.sorted(by: i => xs[i])", holes: "xs, p")
-pub fn sorted<S: Seq<T>, T, K: Ord>(self: S; by: T -> K = x => x, cmp: ?((T, T) -> Bool) = None) -> List<T>:
+pub fn sorted<S: Seq<T>, T, K: Ord>(self: S; by: T -> K = x => x) -> List<T>:
     var out: List<T> = self.collect()
-    if let before = cmp: sort_cmp(mut out, before)
-    else: sort(mut out, by:)
+    sort(mut out, by:)
+    out
+
+/// A new list of the elements ordered by the comparator `cmp`, a strict weak order; `by:` and
+/// `cmp:` don't combine (E0310).
+///
+/// cost: \(O(n \log n)\) calls of `cmp`
+/// traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
+/// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
+pub fn sorted<S: Seq<T>, T>(self: S; cmp: (T, T) -> Bool) -> List<T>:
+    var out: List<T> = self.collect()
+    sort_cmp(mut out, cmp)
     out
 
 /// \(O(n)\). A new list of the elements in reverse order; `self.rev` walks them without copying.
@@ -450,21 +366,6 @@ pub fn dedup<T: Eq>(mut self: List<T>):
             self[n] = self[i]
             n += 1
     while self.len > n: let _ = self.pop()
-
-/// `self` without each value equal to the one before it: the value form of `dedup`, as `sorted` is of `sort`.
-/// Works on any `Seq`. \(O(n)\) time without hashing.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.deduped() == []`
-/// order: first of each run, in input order; a new `List`, keyed from 0
-/// traps: never
-/// example: `[1, 1, 2, 1].deduped() == [1, 2, 1]`
-pub fn deduped<S: Seq<T>, T: Eq>(self: S) -> List<T>:
-    var out: List<T> = []
-    for x in self:
-        if out.is_empty or out.last! != x:
-            out.push(x)
-    out
 
 /// \(O(n)\). The positions holding a new strict maximum, left to right: the first position, then
 /// each one greater than everything before it. `record_highs(by: f)` compares `f(x)`.
@@ -765,7 +666,7 @@ pub fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, v: V) -> V:
 /// cost: \(O(\log n)\), plus one call of `f`
 /// traps: never
 /// example: `var c: Map<Char, Int> = Map(); c.update('x', 0, v => v + 1); c['x'] == 1`
-pub fn update<K: Ord, V>(mut self: Map<K, V>, k: K, init: V, f: fn(V) -> V):
+pub fn update<K: Ord, V>(mut self: Map<K, V>, k: K, init: V, f: V -> V):
     self[k] = f(self.get(k) ?? init)
 
 /// Add every element of `o` to `self` in place: `self | o`, named as on `Bitset`.
@@ -839,21 +740,12 @@ pub fn rotate_right<S: IndexedMut>(mut self: S, k: Int, range: ?Range<Int> = Non
 /// traps: never
 /// example: `[1, 2, 3].rotated_left(-1) == [3, 1, 2]`
 pub fn rotated_left<S: Seq<T>, T>(self: S, k: Int) -> List<T>:
-    let n = self.len
-    if n <= 1: return self.collect()
+    let a: List<T> = self.collect()
+    let n = a.len
+    if n <= 1: return a
     let s = k % n
-    if s == 0: return self.collect()
-    var out: List<T> = []
-    out.reserve(n)
-    var head: List<T> = []
-    head.reserve(s)
-    var idx = 0
-    for x in self:
-        if idx < s: head.push(x)
-        else: out.push(x)
-        idx += 1
-    for x in head: out.push(x)
-    out
+    if s == 0: return a
+    [a.nth((i + s) % n) for i in 0..n]
 
 /// A new list rotated right by `k`. Works on any `Seq`.
 ///
@@ -931,6 +823,7 @@ pub fn prev_permutation<S: IndexedMut<D, T>, D: Domain, T: Ord>(mut self: S) -> 
 /// traps: never
 /// example: `[r.len for r in "aabccc".runs()] == [2, 1, 3]`
 /// example: `[r.len for r in [1, 2, 4, 5, 6].runs(link: (x, y) => y == x + 1)] == [2, 3]`
+@on_destructure("each run is a slice, so it can't be taken apart into {n} names", fix: ".map(r => (r.first!, r.len))")
 pub fn runs<S: Indexed<D, T>, D: Domain, T, K: Eq>(
     self: S,
     by: T -> K = x => x,
@@ -1025,9 +918,9 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// traps: when `val` was not compressed
     /// example: `let (domain C, xs) = compress([30, 10]); xs.index_of(30) == C.last!`
     /// trap: `let (domain C, xs) = compress([30, 10]); xs.index_of(20)`
-    pub fn index_of(self, val: T) -> D:
+    pub fn index_of(self, val: T) -> D where T: Ord:
         let i = vals.first_ge(val)
-        if let k = i and vals[k] == val: return k
+        if let k = i, vals[k] == val: return k
         assert false, "`index_of` is for a value that was compressed"
         i!
 
@@ -1036,7 +929,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `compress([30, 10]).1.try_index_of(20) == None`
-    pub fn try_index_of(self, val: T) -> ?D:
+    pub fn try_index_of(self, val: T) -> ?D where T: Ord:
         if let i = vals.first_ge(val), vals[i] == val: i else: None
 
     /// Whether `val` is one of the compressed values.
@@ -1044,7 +937,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `compress([30, 10]).1.contains(10) == true`
-    pub fn contains(self, val: T) -> Bool = self.try_index_of(val) != None
+    pub fn contains(self, val: T) -> Bool where T: Ord = self.try_index_of(val) != None
 
     /// The first index whose value is `>= val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1053,7 +946,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 30, 30]); xs.first_ge(30) == Some(C.last!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.first_ge(20) == Some(C.last!)`
-    pub fn first_ge(self, val: T) -> ?D = vals.first_ge(val)
+    pub fn first_ge(self, val: T) -> ?D where T: Ord = vals.first_ge(val)
 
     /// The first index whose value is `> val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1062,7 +955,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 10, 30]); xs.first_gt(10) == Some(C.last!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.first_gt(30) == None`
-    pub fn first_gt(self, val: T) -> ?D = vals.first_gt(val)
+    pub fn first_gt(self, val: T) -> ?D where T: Ord = vals.first_gt(val)
 
     /// The last index whose value is `<= val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1071,7 +964,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 30, 30]); xs.last_le(30) == Some(C.last!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.last_le(20) == Some(C.first!)`
-    pub fn last_le(self, val: T) -> ?D = vals.last_le(val)
+    pub fn last_le(self, val: T) -> ?D where T: Ord = vals.last_le(val)
 
     /// The last index whose value is `< val`, or `None`.
     /// Ties can't arise: the compressed values are distinct.
@@ -1080,7 +973,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// ties: `let (domain C, xs) = compress([10, 10, 30]); xs.last_lt(30) == Some(C.first!)`
     /// traps: never
     /// example: `let (domain C, xs) = compress([10, 30]); xs.last_lt(10) == None`
-    pub fn last_lt(self, val: T) -> ?D = vals.last_lt(val)
+    pub fn last_lt(self, val: T) -> ?D where T: Ord = vals.last_lt(val)
 
 /// Coordinate compression: `let (domain C, xs) = compress(all)` sorts the values, drops the
 /// duplicates and binds a fresh domain `C` for them.
@@ -1093,7 +986,7 @@ pub struct Compressed<D, T>(vals: [D]T):
 /// order: increasing values, indexed by the fresh domain `C`
 /// traps: never
 /// example: `let (domain C, xs) = compress([30, 10, 30]); xs.len == 2 and xs.index_of(30) == C.last!`
-pub fn compress<S: Seq, T: Ord>(self: S) -> (domain C, Compressed<C, T>):
+pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>):
     var raw: List<T> = self.collect()
     raw.sort()
     var uniq: List<T> = []
@@ -1155,38 +1048,6 @@ pub fn covering<P, D>(self: [P]Range<D>, r: Range<D>) -> Range<P>:
     assert at_i == r.l and at_j == r.r, "covering: an end of the range is not a cut"
     span(P.cuts(i), P.cuts(j))
 
-/// The first `f(x)` that is not `None`, stopping there; `None` if every one is.
-/// \(O(1)\) per element walked.
-///
-/// cost: \(O(n)\), \(O(1)\) per element walked, stopping at the first `Some`
-/// empty: `let a: List<Int> = []; a.first_some(x => Some(x)) == None`
-/// ties: `[1, 2].first_some(x => Some(x * 10)) == Some(10)`
-/// traps: never
-/// example: `[1, 4, 9].first_some(x => if x > 3: Some(x * 10) else: None) == Some(40)`
-pub fn first_some<S: Seq<T>, T, U>(self: S, f: T -> ?U) -> ?U:
-    for x in self:
-        let y = f(x)
-        if y.is_some: return y
-    None
-
-/// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
-/// least `ok` integer. \(O(k)\) for a first match at position \(k\).
-///
-/// cost: \(O(k)\) calls of `p` for a first match at position \(k\)
-/// empty: `let a: List<Int> = []; a.find(x => x > 0) == None`
-/// ties: `[(1, 'a'), (1, 'b')].find(p => p.0 == 1) == Some((1, 'a'))`
-/// traps: never
-/// example: `(1..=10).find(x => x * x > 20) == Some(5)`
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
-@lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
-@lint(manual_mex, from: "while seen[m]:\n    m += 1", to: "(lo..=hi).find(m => not seen[m])", holes: "seen, m")
-pub fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> ?T:
-    for x in self:
-        if p(x): return Some(x)
-    None
-
 /// Gives the items of a list a fresh domain, so arrays over them are index-safe:
 /// `let (domain Arc, arcs) = [...].with_domain()`. Moves the list, \(O(1)\).
 ///
@@ -1217,7 +1078,26 @@ pub fn cycle<D>(self: [D]D, from: D) -> yields D:
 
 // ---- Keyed sorted lookup, ordered Map 4-lookups, and List/Array helpers
 
-/// First index in sorted `self` with `by(self[i]) > target`, or `None`.
+/// How many leading elements of sorted `s` have `by(x) < target`, or `<= target` when `past`.
+fn sorted_cut<S: Positional<T>, T, J: Ord>(s: S, target: J, by: T -> J, past: Bool) -> Int =
+    (0..s.len).first_true(m => if past: by(s.nth(m)) > target else: by(s.nth(m)) >= target) ?? s.len
+
+/// The key of the first element of sorted `self` with `by(x) >= target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
+///
+/// cost: \(O(\log n)\)
+/// empty: `let a: List<Int> = []; a.first_ge(3) == None`
+/// ties: `[3, 3, 4].first_ge(3) == Some(0)`
+/// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+/// otherwise unsorted input gives an unspecified key
+/// example: `[1, 3, 3, 5].first_ge(2) == Some(1)`
+/// example: `[1, 3, 3, 5].first_ge(6) == None`
+pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, false)
+    if i < self.len: Some(self.keys.nth(i)) else: None
+
+/// The key of the first element of sorted `self` with `by(x) > target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
 ///
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.first_gt(3) == None`
@@ -1225,21 +1105,38 @@ pub fn cycle<D>(self: [D]D, from: D) -> yields D:
 /// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].first_gt(3) == Some(3)`
-pub fn first_gt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D:
-    let lo = (0..D.count).first_true(m => by(self[D.nth(m)]) > target) ?? D.count
-    if lo < D.count: Some(D.nth(lo)) else: None
+/// example: `"abbd".first_gt('b') == Some(3)`
+pub fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, true)
+    if i < self.len: Some(self.keys.nth(i)) else: None
 
-/// Last index in sorted `self` with `by(self[i]) < target`, or `None`.
+/// The key of the last element of sorted `self` with `by(x) <= target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
+///
+/// cost: \(O(\log n)\)
+/// empty: `let a: List<Int> = []; a.last_le(3) == None`
+/// ties: `[3, 3, 4].last_le(3) == Some(1)`
+/// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
+/// otherwise unsorted input gives an unspecified key
+/// example: `[1, 3, 3, 5].last_le(4) == Some(2)`
+/// example: `"abbd".last_le('c') == Some(2)`
+pub fn last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, true)
+    if i > 0: Some(self.keys.nth(i - 1)) else: None
+
+/// The key of the last element of sorted `self` with `by(x) < target`, or `None`: an index
+/// on a `List` or `Str`, a `D` on `[D]T`.
 ///
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.last_lt(3) == None`
-/// ties: `[2, 3, 3].last_lt(3) == Some(0)`
+/// ties: `[3, 3, 4].last_lt(4) == Some(1)`
 /// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].last_lt(3) == Some(0)`
-pub fn last_lt<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> ?D:
-    let lo = (0..D.count).first_true(m => by(self[D.nth(m)]) >= target) ?? D.count
-    if lo > 0: Some(D.nth(lo - 1)) else: None
+/// example: `[1, 3, 3, 5].last_lt(1) == None`
+pub fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> J = x => x) -> ?K:
+    let i = sorted_cut(self, target, by, false)
+    if i > 0: Some(self.keys.nth(i - 1)) else: None
 
 // ---- Permutations, monotone stack, and sliding-window extrema
 
@@ -1308,41 +1205,6 @@ pub fn perm_pow<V>(p: [V]V, k: 0..) -> [V]V:
         for j in 0..m:
             out[cyc[j]] = cyc[(j + shift) % m]
     out
-
-/// Number of inversions: pairs `(i, j)` with `i < j` and `a[i] > a[j]`. Works on any `Seq`.
-///
-/// cost: \(O(n \log n)\)
-/// empty: `let a: List<Int> = []; a.inversions() == 0`
-/// ties: `[2, 2, 1].inversions() == 2`
-/// traps: never
-/// example: `[3, 1, 2].inversions() == 2`
-/// example: `inversions([3, 1, 2]) == 2`
-@lint(inversions_by_fenwick, from: "var bit = Fenwick<C, Int>()\nvar inv = 0\nfor i in I:\n    let id = comp.index_of(self[i])\n    inv += i.ord - bit.prefix(id.r)\n    bit.add(id, 1)", to: "let inv = self.inversions()", holes: "C, I, comp")
-pub fn inversions<S: Seq<T>, T: Ord>(self: S) -> Int:
-    var cur: List<T> = self.collect()
-    let n = cur.len
-    var tmp = cur.clone()
-    var total = 0
-    var w = 1
-    while w < n:
-        var lo = 0
-        while lo < n:
-            let mid = if lo + w < n: lo + w else: n
-            let hi = if lo + 2 * w < n: lo + 2 * w else: n
-            var (i, j, k) = (lo, mid, lo)
-            while i < mid or j < hi:
-                if j == hi or (i < mid and not (cur[j] < cur[i])):
-                    tmp[k] = cur[i]
-                    i += 1
-                else:
-                    total += mid - i
-                    tmp[k] = cur[j]
-                    j += 1
-                k += 1
-            lo = hi
-        (cur, tmp) = (tmp, cur)
-        w *= 2
-    total
 
 /// Swap two positions of a domain array in place; safely a no-op when `i == j`.
 /// An empty array has no key, so no call is possible.
@@ -1448,6 +1310,377 @@ pub trait Seq<T>:
     /// example: `Heap([3, 1, 2]).each().collect() == [1, 2, 3]`
     fn each(self) -> yields T:
         for x in self.iter(): yield x
+    /// Sum of all elements (`T.zero` when empty), on any `Seq` of a type with `+`; `of:` maps each
+    /// element first (`xs.sum(of: x => x * x)`). \(O(n)\).
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.sum() == 0`
+    /// traps: never (overflow wraps in release, traps in debug)
+    /// example: `[1, 2, 3].sum(of: x => x * x) == 14`
+    @free_form
+    fn sum<U: Zero + Add>(self, of: T -> U = x => x) -> U:
+        var out = U.zero
+        for x in self: out += of(x)
+        out
+    /// Product of all elements of `self` (`T.one` when empty). Works on any `Seq` (`Str`, `List`, `[D]T`, `Range`, views) of `Int`, `Mod<P>`, `F64`.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.prod() == 1`
+    /// traps: never (overflow wraps in release, traps in debug)
+    /// example: `[2, 3, 4].prod() == 24`
+    @free_form
+    fn prod(self) -> T where T: One + Mul:
+        var out = T.one
+        for x in self: out *= x
+        out
+    /// The average of `of` over the elements as `F64`; `None` when empty.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.mean() == None`
+    /// traps: never
+    /// example: `[1, 2].mean() == Some(1.5)`
+    @free_form
+    fn mean(self, of: T -> F64 = x => F64(x)) -> ?F64:
+        var total = 0.0
+        var n = 0
+        for x in self:
+            total += of(x)
+            n += 1
+        if n == 0: return None
+        Some(total / F64(n))
+    /// The least element by `by`, the first on ties (`ties: Ties.Last` for the last); `None` when empty.
+    ///
+    /// A method call (`s.min()`) picks this fold; a plain call with two values (`min(a, b)`) is the core binary `min`. `a.keys.min(by: i => a[i])`
+    /// is argmin. \(O(n)\).
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.min() == None`
+    /// ties: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
+    /// traps: never
+    /// example: `[3, 1, 1].min() == Some(1)`
+    /// example: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
+    /// example: `[(1, 'a'), (1, 'b')].min(by: .0, ties: Ties.Last) == Some((1, 'b'))`
+    @lint(chmin_chmax_if, from: "x = min(x, e)", to: "x min= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "x = min(e, x)", to: "x min= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if e < x: x = e", to: "x min= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if x > e: x = e", to: "x min= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if e <= x: x = e", to: "x min= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if x >= e: x = e", to: "x min= e", holes: "x, e")
+    @lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] < a[j]:\n        j = i", to: "var j = self.min(by: i => a[i])!", holes: "a")
+    @lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] < a[j]:\n    j = i", to: "var j = self.min(by: i => a[i])!", holes: "a")
+    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = min(x, y)", to: "let x = self.min()", holes: "v", when: "v >= 1000000000")
+    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y < x:\n        x = y", to: "let x = self.min()", holes: "v", when: "v >= 1000000000")
+    @lint(sort_for_extreme, from: "self.sorted()[0]", to: "self.min()!")
+    @lint(sort_for_extreme, from: "self.sorted().first!", to: "self.min()!")
+    @lint(sort_for_extreme, from: "self.sorted(by: by)[0]", to: "self.min(by: by)!")
+    @lint(sort_for_extreme, from: "self.sorted(by: by).first!", to: "self.min(by: by)!")
+    fn min<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
+        let last = ties == Ties.Last
+        var best: ?T = None
+        for x in self:
+            if let b = best:
+                if by(x) < by(b) or (last and by(x) == by(b)): best = Some(x)
+            else: best = Some(x)
+        best
+    /// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
+    /// when empty.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.max() == None`
+    /// ties: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
+    /// traps: never
+    /// example: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
+    /// example: `[(2, 'a'), (2, 'b')].max(by: .0, ties: Ties.Last) == Some((2, 'b'))`
+    @lint(chmin_chmax_if, from: "x = max(x, e)", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "x = max(e, x)", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if e > x: x = e", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if x < e: x = e", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if e >= x: x = e", to: "x max= e", holes: "x, e")
+    @lint(chmin_chmax_if, from: "if x <= e: x = e", to: "x max= e", holes: "x, e")
+    @lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
+    @lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
+    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = max(x, y)", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
+    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y > x:\n        x = y", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
+    @lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
+    @lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
+    fn max<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
+        let last = ties == Ties.Last
+        var best: ?T = None
+        for x in self:
+            if let b = best:
+                if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x)
+            else: best = Some(x)
+        best
+    /// How many elements satisfy `p` (every element without `p`).
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.count() == 0`
+    /// traps: never
+    /// example: `[1, 2, 3, 4].count(x => x % 2 == 0) == 2`
+    /// example: `[1, 2, 3].pairs().count() == 3`
+    @free_form
+    fn count(
+        self,
+        @reject(when: T = Bool, "`count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`", code: E0303)
+        p: T -> Bool = _ => true,
+    ) -> Int:
+        var n = 0
+        for x in self:
+            if p(x): n += 1
+        n
+    /// The least and greatest elements by `by` in one pass, the first of each on ties; `None` when
+    /// empty.
+    ///
+    /// A method call (`s.minmax()`) picks this fold; a plain call with two values (`minmax(a, b)`) orders the pair. \(O(n)\).
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.minmax() == None`
+    /// ties: `[(1, 'a'), (2, 'b'), (1, 'c'), (2, 'd')].minmax(by: .0) == Some(((1, 'a'), (2, 'b')))`
+    /// traps: never
+    /// example: `[5, 1, 4].minmax() == Some((1, 5))`
+    /// example: `[(2, 'a'), (1, 'b'), (2, 'c')].minmax(by: .0) == Some(((1, 'b'), (2, 'a')))`
+    fn minmax<K: Ord>(self, by: T -> K = x => x) -> ?(T, T):
+        var best: ?(T, T) = None
+        for x in self:
+            if let (lo, hi) = best:
+                if by(x) < by(lo): best = Some((x, hi))
+                elif by(x) > by(hi): best = Some((lo, x))
+            else: best = Some((x, x))
+        best
+    /// Whether some element satisfies `p`; stops at the first.
+    ///
+    /// cost: \(O(n)\), stopping at the first match
+    /// empty: `let a: List<Int> = []; not a.any(x => x > 0)`
+    /// traps: never
+    /// example: `[1, 2].any(x => x > 1) == true`
+    @free_form
+    fn any(self, p: T -> Bool) -> Bool:
+        for x in self:
+            if p(x): return true
+        false
+    /// Whether every element satisfies `p`; stops at the first that doesn't.
+    ///
+    /// cost: \(O(n)\), stopping at the first failure
+    /// empty: `let a: List<Int> = []; a.all(x => x > 0) == true`
+    /// traps: never
+    /// example: `[1, 2].all(x => x > 1) == false`
+    @free_form
+    fn all(self, p: T -> Bool) -> Bool:
+        for x in self:
+            if not p(x): return false
+        true
+    /// Whether `self` is non-decreasing (optionally under key `by:`). Works on any `Seq`.
+    /// A single element is sorted too.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.is_sorted() == true`
+    /// traps: never
+    /// example: `[1, 1, 2].is_sorted() == true`
+    @free_form
+    fn is_sorted<K: Ord>(self, by: T -> K = x => x) -> Bool:
+        var prev: ?K = None
+        for x in self:
+            let k = by(x)
+            if let p = prev, k < p: return false
+            prev = k
+        true
+    /// The first `f(x)` that is not `None`, stopping there; `None` if every one is.
+    /// \(O(1)\) per element walked.
+    ///
+    /// cost: \(O(n)\), \(O(1)\) per element walked, stopping at the first `Some`
+    /// empty: `let a: List<Int> = []; a.first_some(x => Some(x)) == None`
+    /// ties: `[1, 2].first_some(x => Some(x * 10)) == Some(10)`
+    /// traps: never
+    /// example: `[1, 4, 9].first_some(x => if x > 3: Some(x * 10) else: None) == Some(40)`
+    @free_form
+    fn first_some<U>(self, f: T -> ?U) -> ?U:
+        for x in self:
+            let y = f(x)
+            if y.is_some: return y
+        None
+    /// \(O(n)\). Minimum element (under `by:`) together with its multiplicity, or `None` when empty.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.min_count() == None`
+    /// ties: `[(1, 'a'), (3, 'b'), (1, 'c')].min_count(by: .0) == Some((val: (1, 'a'), count: 2))`
+    /// traps: never
+    /// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
+    @free_form
+    fn min_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int):
+        var best: ?(T, K) = None
+        var count = 0
+        for x in self:
+            let k = by(x)
+            if let (_, b) = best:
+                if k < b:
+                    best = Some((x, k))
+                    count = 1
+                elif k == b: count += 1
+            else:
+                best = Some((x, k))
+                count = 1
+        if let (v, _) = best: Some((val: v, count:)) else: None
+    /// \(O(n)\). Maximum element (under `by:`) together with its multiplicity, or `None` when empty.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.max_count() == None`
+    /// ties: `[(3, 'a'), (1, 'b'), (3, 'c')].max_count(by: .0) == Some((val: (3, 'a'), count: 2))`
+    /// traps: never
+    /// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
+    @free_form
+    fn max_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int):
+        var best: ?(T, K) = None
+        var count = 0
+        for x in self:
+            let k = by(x)
+            if let (_, b) = best:
+                if b < k:
+                    best = Some((x, k))
+                    count = 1
+                elif k == b: count += 1
+            else:
+                best = Some((x, k))
+                count = 1
+        if let (v, _) = best: Some((val: v, count:)) else: None
+    /// The value held by more than half the elements, with its count, or `None`.
+    ///
+    /// Only `eq` is asked, never order or hashing, so it works with an equality oracle (Fischer-Salzberg: one
+    /// pass builds a chain with no two neighbours equal, a second counts its last value).
+    ///
+    /// cost: at most \(\lfloor 3n/2 \rfloor\) calls of `eq`; \(O(n)\) memory
+    /// empty: `let a: List<Int> = []; a.majority() == None`
+    /// traps: never
+    /// example: `[2, 1, 2].majority() == Some((val: 2, count: 2))`
+    @free_form
+    fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int):
+        var chain: List<T> = []
+        var same: List<T> = []
+        for x in self:
+            if chain.len == 0 or not eq(chain.last!, x):
+                chain.push(x)
+                if let y = same.pop(): chain.push(y)
+            else: same.push(x)
+        let c = chain.last else: return None
+        var spare = same.len
+        var count = same.len + 1
+        var i = chain.len - 3
+        while i >= 0:
+            if eq(c, chain[i]):
+                count += 1
+                i -= 2
+            elif spare == 0: return None
+            else:
+                spare -= 1
+                i -= 1
+        if 2 * count > chain.len + same.len: Some((val: c, count:)) else: None
+    /// \(O(n)\). Seeded left fold into an arbitrary accumulator `Acc`, `init` first.
+    ///
+    /// cost: \(O(n)\) calls of `f`
+    /// empty: `let a: List<Int> = []; a.fold_from(7, (s, x) => s * 10 + x) == 7`
+    /// traps: never
+    /// example: `[1, 2, 3].fold_from(0, (s, x) => s * 10 + x) == 123`
+    @free_form
+    fn fold_from<Acc>(self, init: Acc, f: (Acc, T) -> Acc) -> Acc:
+        var acc = init
+        for x in self: acc = f(acc, x)
+        acc
+    /// Number of inversions: pairs `(i, j)` with `i < j` and `a[i] > a[j]`. Works on any `Seq`.
+    ///
+    /// cost: \(O(n \log n)\)
+    /// empty: `let a: List<Int> = []; a.inversions() == 0`
+    /// ties: `[2, 2, 1].inversions() == 2`
+    /// traps: never
+    /// example: `[3, 1, 2].inversions() == 2`
+    /// example: `inversions([3, 1, 2]) == 2`
+    @lint(inversions_by_fenwick, from: "var bit = Fenwick<C, Int>()\nvar inv = 0\nfor i in I:\n    let id = comp.index_of(self[i])\n    inv += i.ord - bit.prefix(id.r)\n    bit.add(id, 1)", to: "let inv = self.inversions()", holes: "C, I, comp")
+    @free_form
+    fn inversions(self) -> Int where T: Ord + Clone:
+        var cur: List<T> = self.collect()
+        let n = cur.len
+        var tmp = cur.clone()
+        var total = 0
+        var w = 1
+        while w < n:
+            var lo = 0
+            while lo < n:
+                let mid = if lo + w < n: lo + w else: n
+                let hi = if lo + 2 * w < n: lo + 2 * w else: n
+                var (i, j, k) = (lo, mid, lo)
+                while i < mid or j < hi:
+                    if j == hi or (i < mid and not (cur[j] < cur[i])):
+                        tmp[k] = cur[i]
+                        i += 1
+                    else:
+                        total += mid - i
+                        tmp[k] = cur[j]
+                        j += 1
+                    k += 1
+                lo = hi
+            (cur, tmp) = (tmp, cur)
+            w *= 2
+        total
+    /// \(O(n)\). Seedless left fold returning `None` on empty (never traps).
+    ///
+    /// cost: \(O(n)\) calls of `f`
+    /// empty: `let a: List<Int> = []; a.reduce((x, y) => x * y) == None`
+    /// traps: never
+    /// example: `[3, 4].reduce((a, b) => a * b) == Some(12)`
+    @free_form
+    fn reduce(self, f: (T, T) -> T) -> ?T:
+        var acc: ?T = None
+        for x in self:
+            if let a = acc: acc = Some(f(a, x))
+            else: acc = Some(x)
+        acc
+    /// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
+    /// least `ok` integer. \(O(k)\) for a first match at position \(k\).
+    ///
+    /// cost: \(O(k)\) calls of `p` for a first match at position \(k\)
+    /// empty: `let a: List<Int> = []; a.find(x => x > 0) == None`
+    /// ties: `[(1, 'a'), (1, 'b')].find(p => p.0 == 1) == Some((1, 'a'))`
+    /// traps: never
+    /// example: `(1..=10).find(x => x * x > 20) == Some(5)`
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
+    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
+    @lint(manual_mex, from: "while seen[m]:\n    m += 1", to: "(lo..=hi).find(m => not seen[m])", holes: "seen, m")
+    @free_form
+    fn find(self, p: T -> Bool) -> ?T:
+        for x in self:
+            if p(x): return Some(x)
+        None
+    /// \(O(n)\). The elements folded left to right with `op`: `op(op(op(id, x0), x1), x2)`. `op` is
+    /// anything `Monoid.of` accepts (`+`, `*`, `^`, `|`, `&`, `max`, `min`, `gcd`, `or`, `and`, a
+    /// `Monoid`), so the empty fold is its identity. A fn without an identity is `reduce(f)`, and a fold
+    /// into another type is `fold_from(init, f)` (decision 550).
+    ///
+    /// cost: \(O(n)\) calls of `op`
+    /// empty: `let a: List<Int> = []; a.fold(+) == 0`
+    /// traps: never (an `op` without a known identity is a compile-time error)
+    /// example: `[1, 2, 3].fold(+) == 6`
+    /// example: `[3, 9, 6].fold(gcd) == 3`
+    @free_form
+    fn fold<M: FromOp<T>>(self, op: M) -> T:
+        let m = Monoid<T>.of(op)
+        var acc = m.id
+        for x in self: acc = m.op(acc, x)
+        acc
+    /// `self` without each value equal to the one before it: the value form of `dedup`, as `sorted` is of `sort`.
+    /// Works on any `Seq`. \(O(n)\) time without hashing.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.deduped() == []`
+    /// order: first of each run, in input order; a new `List`, keyed from 0
+    /// traps: never
+    /// example: `[1, 1, 2, 1].deduped() == [1, 2, 1]`
+    @free_form
+    fn deduped(self) -> List<T> where T: Eq:
+        var out: List<T> = []
+        for x in self:
+            if out.is_empty or out.last! != x:
+                out.push(x)
+        out
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
@@ -1471,6 +1704,8 @@ pub trait Keyed<D, T>: Seq<T>:
 pub trait Sized:
     /// The element count.
     @get fn len(self) -> Int
+    /// Whether it has no elements: `len == 0`.
+    @get fn is_empty(self) -> Bool = self.len == 0
 
 /// The element count of any `Sized` value, as a call: `len(xs)` is `xs.len`.
 ///
@@ -1740,7 +1975,7 @@ pub struct Rev<S>(base: S):
     /// cost: \(O(1)\)
     /// traps: unless `0 <= k < self.len`
     /// example: `[1, 2, 3].rev.nth(0) == 3`
-    pub fn nth<T>(self, k: Int) -> T = self.src.nth(self.src.len - 1 - k)
+    pub fn nth<D, T>(self, k: Int) -> T where S: Indexed<D, T> = self.src.nth(self.src.len - 1 - k)
 
     /// \(O(1)\). The cut after key `i` in this walk: the source's cut before it (R07.4.14).
     ///
@@ -2158,7 +2393,7 @@ pub fn step<S: Indexed<K, T>, K, T>(self: S, k: 1..) -> Stepped<S, T>:
 
 /// \(O(1)\) to make. The view `s.step(k)`: `s` walked `k` elements at a time from position
 /// `from`, keys unchanged.
-pub struct Stepped<S, T>(pub src: S, pub k: Int, pub from: Int = 0):
+pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 0):
     /// \(O(1)\). How many elements the walk visits: `ceil((src.len - from) / k)`, or 0.
     ///
     /// cost: \(O(1)\)
@@ -2196,7 +2431,7 @@ pub struct Stepped<S, T>(pub src: S, pub k: Int, pub from: Int = 0):
     /// cost: \(O(1)\)
     /// traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
     /// example: `[10, 20, 30, 40, 50].step(2).at(4) == 50`
-    pub fn at<K>(self, i: K) -> T:
+    pub fn at<K>(self, i: K) -> T where S: Indexed<K, T>:
         assert i in self.keys
         src.at(i)
 
@@ -2205,7 +2440,7 @@ pub struct Stepped<S, T>(pub src: S, pub k: Int, pub from: Int = 0):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `4 in [10, 20, 30, 40, 50].step(2).keys and not (1 in [10, 20, 30, 40, 50].step(2).keys)`
-    @get pub fn keys(self) -> StepKeys:
+    @get pub fn keys<K>(self) -> StepKeys where S: Indexed<K, T>:
         StepKeys(if src.len == 0: 0 else: src.keys.first!.ord, src.len, k, from)
 
 /// The keys a `step(k)` view visits, made by its `keys`: of the `n` source keys from position
@@ -2264,37 +2499,52 @@ pub fn collect<S: Seq<T>, T>(self: S) -> List<T>:
     out
 
 /// `self` with keys attached, so it is `Keyed`: walking it still gives values, `.items`
-/// gives `(key, x)`, and `argmax`/`find` answer with keys.
-///
-/// By default the k-th element gets
-/// the k-th key of `keys` (`0..` is a counter: `for (i, x) in g.keyed().items`); with `by:`
-/// each key is `by(x)` (`dfs(s).keyed(by: v => v)`). Passing both is an error. \(O(1)\) to make.
+/// gives `(key, x)`, and `argmax`/`find` answer with keys. The k-th element gets the k-th key
+/// of `keys`; `0..` is a counter: `for (i, x) in g.keyed().items`. `keyed(by:)` keys each
+/// element by a fn of it instead.
 ///
 /// cost: \(O(1)\) to make, \(O(1)\) per step
 /// empty: `let a: List<Int> = []; a.keyed().items.collect() == []`
-/// order: input order, with the k-th key of `keys` or `by(x)`
-/// traps: when both `keys` and `by` are given; when `keys` runs out first
+/// order: input order, with the k-th key of `keys`
+/// traps: when `keys` runs out first
 /// example: `"ab".keyed().items.collect() == [(0, 'a'), (1, 'b')]`
-pub fn keyed<S: Seq<T>, I: Indexed, T, K>(
-    self: S,
-    keys: I = 0..,
-    by: ?(T -> K) = None,
-) -> Keys<S, I, T, K> = Keys(self, keys, by)
+/// example: `[3, 1].keyed(keys: 5..).items.collect() == [(5, 3), (6, 1)]`
+pub fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> Keys<S, I, T, K> = Keys(self, keys)
 
-/// The view `keyed` returns.
-pub struct Keys<S, I, T, K>(pub src: S, pub keys: I, by: ?(T -> K))
+/// `self` keyed by a fn of each element: `.items` gives `(by(x), x)`, so
+/// `dfs(s).keyed(by: v => v)` answers `find` with vertices.
+///
+/// cost: \(O(1)\) to make, what `by` costs per step
+/// empty: `let a: List<Int> = []; a.keyed(by: x => x * 2).items.collect() == []`
+/// order: input order, with `by(x)` as the key
+/// traps: never
+/// example: `[3, 1].keyed(by: x => x * 10).items.collect() == [(30, 3), (10, 1)]`
+pub fn keyed<S: Seq<T>, T, K>(self: S; by: T -> K) -> KeyedBy<S, T, K> = KeyedBy(self, by)
 
-impl Seq<T> for Keys<S, I, T, K>:
+/// The view `keyed(keys:)` returns.
+pub struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I)
+
+impl<S: Seq<T>, I: Positional<K>, T, K> Seq<T> for Keys<S, I, T, K>:
     fn iter(self) -> yields T:
         for x in src: yield x
 
-impl Keyed<K, T> for Keys<S, I, T, K>:
+impl<S: Seq<T>, I: Positional<K>, T, K> Keyed<K, T> for Keys<S, I, T, K>:
     fn items(self) -> yields (K, T):
         var j = 0
         for x in src:
-            if by != None: yield (by!(x), x)
-            else: yield (keys.nth(j), x)
+            yield (keys.nth(j), x)
             j += 1
+
+/// The view `keyed(by:)` returns.
+pub struct KeyedBy<S: Seq<T>, T, K>(pub src: S, by: T -> K)
+
+impl<S: Seq<T>, T, K> Seq<T> for KeyedBy<S, T, K>:
+    fn iter(self) -> yields T:
+        for x in src: yield x
+
+impl<S: Seq<T>, T, K> Keyed<K, T> for KeyedBy<S, T, K>:
+    fn items(self) -> yields (K, T):
+        for x in src: yield (by(x), x)
 
 /// \(O(1)\) per step. Yield leading elements while `keep(x)` holds, stopping at the first failure.
 ///
@@ -2474,121 +2724,6 @@ pub fn contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool:
     false
 
 
-/// \(O(n)\). Seedless left fold returning `None` on empty (never traps).
-///
-/// cost: \(O(n)\) calls of `f`
-/// empty: `let a: List<Int> = []; a.reduce((x, y) => x * y) == None`
-/// traps: never
-/// example: `[3, 4].reduce((a, b) => a * b) == Some(12)`
-pub fn reduce<S: Seq<T>, T>(self: S, f: (T, T) -> T) -> ?T:
-    var acc: ?T = None
-    for x in self:
-        if let a = acc: acc = Some(f(a, x))
-        else: acc = Some(x)
-    acc
-
-/// \(O(n)\). The elements folded left to right with `op`: `op(op(op(id, x0), x1), x2)`. `op` is
-/// anything `Monoid.of` accepts (`+`, `*`, `^`, `|`, `&`, `max`, `min`, `gcd`, `or`, `and`, a
-/// `Monoid`), so the empty fold is its identity. A fn without an identity is `reduce(f)`, and a fold
-/// into another type is `fold_from(init, f)` (decision 550).
-///
-/// cost: \(O(n)\) calls of `op`
-/// empty: `let a: List<Int> = []; a.fold(+) == 0`
-/// traps: never (an `op` without a known identity is a compile-time error)
-/// example: `[1, 2, 3].fold(+) == 6`
-/// example: `[3, 9, 6].fold(gcd) == 3`
-pub fn fold<S: Seq<T>, T, M: FromOp<T>>(self: S, op: M) -> T:
-    let m = Monoid<T>.of(op)
-    var acc = m.id
-    for x in self: acc = m.op(acc, x)
-    acc
-
-/// \(O(n)\). Seeded left fold into an arbitrary accumulator `Acc`, `init` first.
-///
-/// cost: \(O(n)\) calls of `f`
-/// empty: `let a: List<Int> = []; a.fold_from(7, (s, x) => s * 10 + x) == 7`
-/// traps: never
-/// example: `[1, 2, 3].fold_from(0, (s, x) => s * 10 + x) == 123`
-pub fn fold_from<S: Seq<T>, T, Acc>(self: S, init: Acc, f: (Acc, T) -> Acc) -> Acc:
-    var acc = init
-    for x in self: acc = f(acc, x)
-    acc
-
-/// \(O(n)\). Maximum element (under `by:`) together with its multiplicity, or `None` when empty.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.max_count() == None`
-/// ties: `[(3, 'a'), (1, 'b'), (3, 'c')].max_count(by: .0) == Some((val: (3, 'a'), count: 2))`
-/// traps: never
-/// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
-pub fn max_count<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(val: T, count: Int):
-    var best: ?(T, K) = None
-    var count = 0
-    for x in self:
-        let k = by(x)
-        if let (_, b) = best:
-            if b < k:
-                best = Some((x, k))
-                count = 1
-            elif k == b: count += 1
-        else:
-            best = Some((x, k))
-            count = 1
-    if let (v, _) = best: Some((val: v, count:)) else: None
-
-/// \(O(n)\). Minimum element (under `by:`) together with its multiplicity, or `None` when empty.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.min_count() == None`
-/// ties: `[(1, 'a'), (3, 'b'), (1, 'c')].min_count(by: .0) == Some((val: (1, 'a'), count: 2))`
-/// traps: never
-/// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
-pub fn min_count<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(val: T, count: Int):
-    var best: ?(T, K) = None
-    var count = 0
-    for x in self:
-        let k = by(x)
-        if let (_, b) = best:
-            if k < b:
-                best = Some((x, k))
-                count = 1
-            elif k == b: count += 1
-        else:
-            best = Some((x, k))
-            count = 1
-    if let (v, _) = best: Some((val: v, count:)) else: None
-
-/// The value held by more than half the elements, with its count, or `None`.
-///
-/// Only `eq` is asked, never order or hashing, so it works with an equality oracle (Fischer-Salzberg: one
-/// pass builds a chain with no two neighbours equal, a second counts its last value).
-///
-/// cost: at most \(\lfloor 3n/2 \rfloor\) calls of `eq`; \(O(n)\) memory
-/// empty: `let a: List<Int> = []; a.majority() == None`
-/// traps: never
-/// example: `[2, 1, 2].majority() == Some((val: 2, count: 2))`
-pub fn majority<S: Seq<T>, T>(self: S, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int):
-    var chain: List<T> = []
-    var same: List<T> = []
-    for x in self:
-        if chain.len == 0 or not eq(chain.last!, x):
-            chain.push(x)
-            if let y = same.pop(): chain.push(y)
-        else: same.push(x)
-    let c = chain.last else: return None
-    var spare = same.len
-    var count = same.len + 1
-    var i = chain.len - 3
-    while i >= 0:
-        if eq(c, chain[i]):
-            count += 1
-            i -= 2
-        elif spare == 0: return None
-        else:
-            spare -= 1
-            i -= 1
-    if 2 * count > chain.len + same.len: Some((val: c, count:)) else: None
-
 /// \(O(n \log n)\), \(O(n)\) memory. Group elements by an ordered key; `of:` keeps a projection of each element (`pairs.group(by: .0, of: .1)`). When the key is a domain, `a.map(key).buckets()` keys the result by that domain instead.
 ///
 /// cost: \(O(n \log n)\), \(O(n)\) memory
@@ -2758,7 +2893,7 @@ pub fn count_in<D, T, K>(self: [D]T, r: Range<K>, by: T -> K = x => x) -> Int:
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 3].sorted_union([2, 3]) == [1, 2, 3]`
-pub fn sorted_union<A: Indexed, B: Indexed, T: Eq>(self: A, b: B) -> List<T>:
+pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len or j < b.len:
@@ -2777,7 +2912,7 @@ pub fn sorted_union<A: Indexed, B: Indexed, T: Eq>(self: A, b: B) -> List<T>:
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_intersect([2, 2, 4]) == [2, 2]`
-pub fn sorted_intersect<A: Indexed, B: Indexed, T>(self: A, b: B) -> List<T>:
+pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len and j < b.len:
@@ -2798,7 +2933,7 @@ pub fn sorted_intersect<A: Indexed, B: Indexed, T>(self: A, b: B) -> List<T>:
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_diff([2]) == [1, 2, 3]`
-pub fn sorted_diff<A: Indexed, B: Indexed, T>(self: A, b: B) -> List<T>:
+pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>:
     var out: List<T> = []
     var j = 0
     for i in 0..self.len:
@@ -2923,7 +3058,7 @@ pub fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq>(self: A, b: B) -> Bool
 /// empty: `"".is_subsequence("abc") == true`
 /// traps: never
 /// example: `"ace".is_subsequence("abcde") == true`
-pub fn is_subsequence<S: Seq<T>, N: Indexed, T>(self: S, of: N) -> Bool:
+pub fn is_subsequence<S: Seq<T>, N: Indexed<K, T>, K, T: Eq>(self: S, of: N) -> Bool:
     var j = 0
     for x in self:
         while j < of.len and of.nth(j) != x: j += 1
@@ -3184,7 +3319,7 @@ pub fn lis<D, T, K: Ord>(self: [D]T, strict: Bool = true, by: T -> K = x => x) -
 /// order: increasing `(i, j)`
 /// traps: never
 /// example: `lcs("abc", "acb").len == 2`
-pub fn lcs<A: Indexed, B: Indexed, T>(a: A, b: B) -> List<(Int, Int)>:
+pub fn lcs<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(a: A, b: B) -> List<(Int, Int)>:
     let (n, m) = (a.len, b.len)
     var f: [n + 1, m + 1]Int = 0
     for i in 0..n:
@@ -4236,7 +4371,7 @@ pub struct Ring<D, T>(pub src: [D]T):
                 best = Some(l)
                 st.pop(src[D.nth(l % n)])
                 l += 1
-            if let b = best and n <= t < b + n:
+            if let b = best, n <= t < b + n:
                 out[D.nth(t - n)] = Some(RingSlice<D, T>(rr: self.span(D.nth(b % n), t - b + 1)))
         out
 
@@ -4496,13 +4631,6 @@ fn ring_steps_wrap_both_ways():
     assert r.step(V(1), 7) == V(2) and r.step(V(2), -8) == V(0)
     assert r.from(V(1)).collect() == [V(1), V(2), V(0)]
 
-/// `gen<Perm<V>>()`: every permutation of `V` equally likely.
-impl<V> Random for Perm<V>:
-    fn gen() -> Perm<V>:
-        var p: [V]V = [V] v => v
-        shuffle(mut p)
-        p
-
 @test
 fn views_and_trackers_walk_and_show():
     let a = [5, 6, 7, 8]
@@ -4579,18 +4707,18 @@ impl Show for Rect<R, C, T: Show>:
     fn gap(self, mut out: Str):
         out.push('\n')
 
-impl Seq<T> for Stepped<S, T>:
+impl<S: Positional<T>, T> Seq<T> for Stepped<S, T>:
     fn iter(self) -> yields T:
         for j in 0..self.len: yield self.nth(j)
 
-impl Bidir<T> for Stepped<S, T>:
+impl<S: Positional<T>, T> Bidir<T> for Stepped<S, T>:
     fn iter_rev(self) -> yields T:
         var j = self.len
         while j > 0:
             j -= 1
             yield self.nth(j)
 
-impl Show for Stepped<S, T: Show>:
+impl<S: Positional<T>, T: Show> Show for Stepped<S, T>:
     fn show(v):
         var out = ""
         var first = true

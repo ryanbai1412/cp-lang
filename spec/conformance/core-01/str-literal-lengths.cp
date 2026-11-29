@@ -1,0 +1,9 @@
+// expect: ok, output "0 \n1 a\n19 0123456789abcdefghi\n20 0123456789abcdefghij\n21 0123456789abcdefghijk\n100 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\n3\n6 t\tq\"\\A"
+// rule: 01.4.3
+// A string literal holds every byte it spells, at any length, an escaped NUL among them.
+let xs = ["", "a", "0123456789abcdefghi", "0123456789abcdefghij", "0123456789abcdefghijk", "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"]
+for x in xs:
+    print(x.len, x)
+print("a\0b".len)
+let e = "t\tq\"\\\x41"
+print(e.len, e)

@@ -1,9 +1,9 @@
 //! What `cpl-next` and the tests' `cpl-next-oracle` read from their arguments alike: the file,
 //! the judge, the std, the compile and what a run writes to stderr.
-use cpl_next::facade::{Program, Session, Snapshot, Verdict, World};
-use cpl_next::{Form, Std};
+use cpl_next::facade::{Entry, Program, Session, Snapshot, Verdict, World};
+use cpl_next::Form;
 use cpl_next_ir::build::Judge;
-use cpl_next_ir::run::Limits;
+use cpl_next_ir::run::{HostFailure, Limits, EXIT_REFUSED, EXIT_REJECTED};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -24,11 +24,13 @@ pub fn on_run_stack<T: Send>(limits: Limits, f: impl FnOnce() -> T + Send) -> T 
         match spawned {
             Ok(t) => t.join().unwrap_or_else(|_| std::process::exit(101)),
             Err(e) => {
+                let refused = HostFailure::Refused;
                 eprintln!(
-                    "cpl-next: this machine will not give the run the judge's {} MB stack: {e}",
+                    "cpl-next: {}: {} MB: {e}",
+                    refused.line(),
                     limits.stack >> 20
                 );
-                std::process::exit(2);
+                std::process::exit(refused.exit());
             }
         }
     })
@@ -68,7 +70,7 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
         std::process::exit(2);
     });
     let mut snapshot = judged(
-        (Snapshot::new(World::Disk).with_std_lib(Arc::new(std_in_use(args)))).with_file(path, &src),
+        std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src),
         args,
     );
     if has(args, "--trace") {
@@ -78,13 +80,13 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
         snapshot = snapshot.with_bodies();
     }
     let session = Session::open(snapshot);
-    match session.program(path) {
+    match session.program(path, &Entry::Program) {
         Ok(c) => c,
         Err(ds) => {
             for d in ds.iter() {
                 match has(args, "--json") {
                     true => println!("{}", d.json()),
-                    false => println!("{d}"),
+                    false => eprintln!("{d}"),
                 }
             }
             std::process::exit(code(session.verdict(path)));
@@ -92,12 +94,13 @@ pub fn program(args: &[String], usage: &str) -> Arc<Program> {
     }
 }
 
-/// 1: the program is rejected. 4: refused, which says nothing about the program.
+/// 1: the program is rejected. 4: refused, which says nothing about the program, never the
+/// built C++'s `EXIT_HOST_OVERFLOW` (6) for a host stack it outgrew.
 pub fn code(v: Verdict) -> i32 {
     match v {
         Verdict::Accepted => 0,
-        Verdict::Rejected => 1,
-        Verdict::Refused => 4,
+        Verdict::Rejected => EXIT_REJECTED,
+        Verdict::Refused => EXIT_REFUSED,
     }
 }
 
@@ -141,11 +144,11 @@ pub fn judge_given(j: &str) -> Option<(&str, u64)> {
     Some((name, mb.parse().ok()?))
 }
 
-/// The std this binary was built with, or the directory `--std DIR` names.
-pub fn std_in_use(args: &[String]) -> Std {
+/// `snapshot` checked against the std `--std DIR` names, or against the one it read.
+pub fn std_in_use(snapshot: Snapshot, args: &[String]) -> Snapshot {
     let at = args.iter().position(|a| a == "--std");
     match at.and_then(|i| args.get(i + 1)) {
-        Some(dir) => Std::read_dir(Path::new(dir)),
-        None => Std::read(),
+        Some(dir) => snapshot.with_std_dir(Path::new(dir)),
+        None => snapshot,
     }
 }

@@ -153,6 +153,57 @@ pub struct Storage {
     pub len: u64,
     pub cells: Vec<u64>,
 }
+
+/// The most host bytes a C++ frame of a fn on a call cycle takes per byte
+/// `Layouts::call_words` charges it, g++ -O2: 4.36 measured over the corpus, with a
+/// third again for code not in it (decision 715; the run_stack test holds it).
+pub const HOST_PER_COUNTED: u64 = 6;
+/// The same under -fsanitize=address,undefined: 44.6 measured, on the run_stack test's
+/// recursion that prints (30.4 over the corpus), with the same margin rounded up.
+pub const HOST_PER_COUNTED_ASAN: u64 = 64;
+/// Host stack past the counted frames: the runtime's own calls under the deepest CP call.
+pub const HOST_SLACK: u64 = 1 << 20;
+/// Bytes of host stack one call of the reference interpreter takes, at most.
+pub const ORACLE_CALL_BYTES: u64 = 1 << 14;
+pub const ORACLE_MIN_DEPTH: usize = 128;
+/// The exit codes of `cpl-next` and the C++ it builds (spec/tools/cli.md), one table so a
+/// script, stress or the judge reading `cpl run`'s code never mistakes one end for another.
+/// 2 is also `HostFailure::Refused`'s; the reference interpreter's test-only 5 is not here.
+pub const EXIT_REJECTED: i32 = 1;
+pub const EXIT_TRAPPED: i32 = 3;
+pub const EXIT_REFUSED: i32 = 4;
+pub const EXIT_HOST_OVERFLOW: i32 = 6;
+/// How a run ends when its host, not the program, fails it, with the exit code and line the
+/// engine and the C++ give: a host stack the machine will not give, or one the run outgrew.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HostFailure {
+    Refused,
+    Overflow,
+}
+impl HostFailure {
+    pub fn exit(self) -> i32 {
+        match self {
+            HostFailure::Refused => 2,
+            HostFailure::Overflow => EXIT_HOST_OVERFLOW,
+        }
+    }
+    /// Its line on stderr, without the program's name.
+    pub fn line(self) -> &'static str {
+        match self {
+            HostFailure::Refused => "this machine will not give the run its host stack",
+            HostFailure::Overflow => "host stack overflow",
+        }
+    }
+    /// The overflow's whole line on a host stack of `got` bytes, of the `wanted` the run asked:
+    /// a contestant tells a stack cut short from their own recursion by it.
+    pub fn overflow_line(got: u64, wanted: u64) -> String {
+        let (got, wanted) = (got >> 20, wanted >> 20);
+        let over = HostFailure::Overflow.line();
+        format!(
+            "{over}: the run got {got} MB of the {wanted} MB of host stack it wanted (not R0601)"
+        )
+    }
+}
 /// What a run may use (contract 0's `Limits`).
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
@@ -166,6 +217,31 @@ impl Limits {
     /// The words of stack a run has.
     pub fn stack_words(&self) -> u64 {
         self.stack / 8
+    }
+    /// Bytes of host stack the C++ runs `main` on: `HOST_PER_COUNTED` (`HOST_PER_COUNTED_ASAN`
+    /// under ASan) bytes a counted byte, so the count runs out first (decision 715).
+    pub fn host_stack(&self, asan: bool) -> u64 {
+        let per = if asan {
+            HOST_PER_COUNTED_ASAN
+        } else {
+            HOST_PER_COUNTED
+        };
+        self.stack.saturating_mul(per).saturating_add(HOST_SLACK)
+    }
+    /// The host stacks the C++ asks for in turn while the machine refuses: `host_stack`, then
+    /// half of the last, never below `stack` (decision 715).
+    pub fn host_tries(&self, asan: bool) -> Vec<u64> {
+        let mut tries = vec![self.host_stack(asan)];
+        while let Some(&last) = tries.last().filter(|&&n| n > self.stack) {
+            tries.push((last / 2).max(self.stack));
+        }
+        tries
+    }
+    /// The reference interpreter's depth cap: `ORACLE_CALL_BYTES` of its host stack a call,
+    /// `ORACLE_MIN_DEPTH` calls at least (decision 703).
+    pub fn oracle_depth(&self) -> usize {
+        usize::try_from(self.stack / ORACLE_CALL_BYTES)
+            .map_or(usize::MAX, |d| d.max(ORACLE_MIN_DEPTH))
     }
     /// A run on `judge`: its memory, and a stack as large; with no judge, the generic judge's
     /// 256 MB. The snapshot names the judge (contract 0), so every backend reads it from there.

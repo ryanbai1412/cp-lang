@@ -5,11 +5,11 @@ use cpl_next_check::*;
 use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_ir::build::{CheckName, Checks};
-use cpl_next_ir::ids::{ItemId, SourceId};
+use cpl_next_ir::ids::{FileId, ItemId, SourceId};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_syntax::ast::{BinOp, CmpOp};
+use cpl_next_syntax::ops::{BinOp, CmpOp};
 use std::collections::{BTreeSet, HashMap};
 
 pub struct Generic {
@@ -73,6 +73,9 @@ struct Lw<'a> {
     origins: Vec<u32>,
     /// The checks kept where the code being lowered is (`TStmt::Checks`, R09.4).
     kept: Checks,
+    /// The result type of the fn or lambda being lowered: a value returned as another type is
+    /// held, then read as it.
+    ret: Ty,
 }
 
 pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) -> Generic {
@@ -84,13 +87,13 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         adds: cpl_next_ir::ty::SetAdds {
             params: typed.param_adds.clone(),
             calls: typed.call_adds.clone(),
-            live: typed.call_live.clone(),
             globals: typed.global_adds.clone(),
         },
         whole: whole(d, typed),
         quiet: Default::default(),
     };
     let mut lw = Lw {
+        ret: Ty::Unit,
         d,
         typed,
         intrinsic_values: Vec::new(),
@@ -111,7 +114,7 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
         in_main: true,
         key: FuncKey::Main,
         case: None,
-        off: ItemId::file(cpl_next_decls::modules::PROGRAM.into()),
+        off: nowhere().item,
         src,
         made: false,
         sites: fresh_sites().0,
@@ -191,11 +194,13 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
             }
         }
         let mut body = Vec::new();
+        lw.ret = tf.ret.clone();
         let v = lw.expr(&tf.body, &mut body);
         // A body that ends in `return` or a trap has no value of its own. (The design wants a
         // "never" type here.)
         if ends(&body) {
         } else if tf.ret != Ty::Unit {
+            let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
             body.push(Stmt::Return(Some(v)));
         } else {
             lw.effect(v, &mut body);
@@ -299,16 +304,34 @@ pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) ->
     out
 }
 
+/// The traits domain `i` has impl rows of: decls' rows for the domains it declares, the
+/// checker's `rows` for the rest.
+fn dom_impls(
+    d: &Decls,
+    rows: &[cpl_next_decls::decls::ImplDecl],
+    i: &cpl_next_ir::ty::DomId,
+) -> Vec<cpl_next_ir::ty::TraitId> {
+    let impls = cpl_next_decls::decls::Impls { items: d, rows };
+    let dom = cpl_next_ir::ty::Ty::Dom(i.clone());
+    (d.roles.domain.into_iter().chain(d.roles.order))
+        .filter(|&tr| impls.trait_impls(tr).any(|(_, im)| im.for_ == dom))
+        .collect()
+}
+
 fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
     use cpl_next_ir::whole::{Dom, Global, Whole};
     Whole {
         domains: (typed.domains.iter())
-            .map(|d| Dom {
-                name: d.name.clone(),
-                len: d.len,
-                lo: d.lo,
-                owner: d.owner,
-                counted: d.counted,
+            .map(|(i, x)| {
+                let dom = Dom {
+                    name: x.name.clone(),
+                    len: x.len,
+                    lo: x.lo,
+                    owner: x.owner,
+                    counted: x.counted,
+                    impls: dom_impls(d, &typed.dom_rows, i),
+                };
+                (i.clone(), dom)
             })
             .collect(),
         globals: (typed.globals.iter())
@@ -317,11 +340,8 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
                 top: g.top,
             })
             .collect(),
-        program_fns: (0..d.fns.len())
-            .map(FnId)
-            .filter(|f| d.of_program(d.f(*f).module))
-            .collect(),
         ctx_impls: typed.ctx_impls.clone(),
+        items: typed.items.clone(),
     }
 }
 
@@ -724,6 +744,7 @@ impl Lw<'_> {
                 recv,
                 self_ty,
                 targs,
+                sets,
                 args,
                 ctx,
             } => {
@@ -739,6 +760,7 @@ impl Lw<'_> {
                         method: method.clone(),
                         self_ty,
                         targs: targs.to_vec(),
+                        sets: sets.to_vec(),
                         ret: e.ty.clone(),
                         ctx: *ctx,
                     },
@@ -956,11 +978,12 @@ impl Lw<'_> {
                     mk(EK::Unit)
                 } else {
                     let t = self.temp(ty.clone());
-                    // A branch of no value in an `if` of one leaves, so it has nothing to store.
-                    if a.ty != Ty::Unit {
+                    // A branch of no value in an `if` of one leaves, as does one whose statements
+                    // end, so it has nothing to store.
+                    if a.ty != Ty::Unit && !ends(&sa) {
                         sa.push(Stmt::Assign(Place::Local(t), va));
                     }
-                    if b.ty != Ty::Unit {
+                    if b.ty != Ty::Unit && !ends(&sb) {
                         sb.push(Stmt::Assign(Place::Local(t), vb));
                     }
                     out.push(Stmt::If(cv, sa, sb));
@@ -982,6 +1005,7 @@ impl Lw<'_> {
                 v
             }
             TK::DomLen(t) => mk(EK::DomLen(t.clone())),
+            TK::TypeValue(t) => mk(EK::TypeValue(t.clone())),
             TK::DomCounted(t) => mk(EK::DomCounted(t.clone())),
             TK::HasBound(t, r) => mk(EK::HasBound(t.clone(), r.tr, r.args.clone())),
             TK::Ordinal(x) => {
@@ -1008,15 +1032,24 @@ impl Lw<'_> {
                     return int(v.kind);
                 }
                 // A parameter may be a domain that is a struct, as `Cut<D>`: its `ord` says it.
-                let v = match (&x.ty, self.d.roles.domain) {
-                    (Ty::Param(_), Some(tr)) => {
+                use cpl_next_ir::ops::{DomainOp, Intrinsic};
+                let ord = Some(Intrinsic::Domain(DomainOp::Ord));
+                let member = match (&x.ty, self.d.roles.domain) {
+                    (Ty::Param(_), Some(tr)) => (self.d.traits[tr.0].methods.iter())
+                        .find(|&(_, &m)| self.d.f(m).intrinsic == ord)
+                        .map(|(&n, _)| (tr, self.d.text(n).to_string())),
+                    _ => None,
+                };
+                let v = match member {
+                    Some((tr, method)) => {
                         let ord = Target::Trait {
                             tr,
                             args: Vec::new(),
-                            method: "ord".to_string(),
+                            method,
                             self_ty: x.ty.clone(),
                             ret: Ty::Int,
                             targs: Vec::new(),
+                            sets: Vec::new(),
                             ctx: 0,
                         };
                         self.spill(int(EK::Call(ord, vec![Arg::Value(v)], site)), out)
@@ -1196,6 +1229,10 @@ impl Lw<'_> {
             TStmt::Let(v, e) => {
                 let val = self.expr(e, out);
                 let place = self.bind(*v);
+                // A value that never comes (`let x: Int = todo`) leaves nothing to store.
+                if ends(out) {
+                    return;
+                }
                 match place.clone() {
                     Place::Local(l) => out.push(Stmt::Let(l, val)),
                     p => out.push(Stmt::Assign(p, val)),
@@ -1206,6 +1243,9 @@ impl Lw<'_> {
                 let val = self.expr(e, out);
                 let val = self.spill(val, out);
                 let place = self.place(p, out);
+                if ends(out) {
+                    return;
+                }
                 out.push(Stmt::Assign(place.clone(), val));
                 held(&e.ty, place, out);
             }
@@ -1300,9 +1340,12 @@ impl Lw<'_> {
             TStmt::Return(e) => {
                 let v = e.as_ref().map(|e| {
                     let v = self.expr(e, out);
+                    let v = returned(&mut self.locals, &self.ret, v, out);
                     self.spill(v, out)
                 });
-                out.push(Stmt::Return(v));
+                if !ends(out) {
+                    out.push(Stmt::Return(v));
+                }
             }
             TStmt::Assert(c, msg, span, kind) => {
                 let cv = self.expr(c, out);
@@ -1445,6 +1488,7 @@ impl Lw<'_> {
                         method: method.clone(),
                         self_ty: r.map_or(Ty::Error, Self::self_ty),
                         targs: Vec::new(),
+                        sets: Vec::new(),
                         ret: Ty::Unit,
                         ctx: 0,
                     },
@@ -1463,11 +1507,25 @@ impl Lw<'_> {
     }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
     fn lambda(&mut self, id: LambdaId, params: &[usize], body: &TExpr) -> Vec<Expr<Ty>> {
-        let info = &self.typed.lambdas[id.0];
+        let info = &self.typed.lambdas[&id];
         let mut used = BTreeSet::new();
         let mut bound: BTreeSet<VarRef> = BTreeSet::new();
         free_vars(body, self.in_main, &mut used, &mut bound);
         used.extend(self.group_free.get(&id).into_iter().flatten().copied());
+        // A nested fn this lambda names, outside its own group, is rebuilt here from what that
+        // fn's group reads, so the lambda holds those too.
+        let mut named = BTreeSet::new();
+        body.each(&mut |x| {
+            if let TK::Itself(g) = x.kind {
+                named.insert(g);
+            }
+        });
+        for g in named
+            .iter()
+            .filter(|g| **g != id && !info.group.contains(g))
+        {
+            used.extend(self.group_free.get(g).into_iter().flatten().copied());
+        }
         let saved_remap = self.remap.clone();
         let param_refs: Vec<VarRef> = params
             .iter()
@@ -1543,14 +1601,17 @@ impl Lw<'_> {
         self.remap = remap;
         let was_main = self.in_main;
         let mut stmts = Vec::new();
+        let ret = std::mem::replace(&mut self.ret, info.ret.clone());
         let v = self.expr(body, &mut stmts);
         self.selves.pop();
         if ends(&stmts) {
         } else if info.ret != Ty::Unit {
+            let v = returned(&mut self.locals, &self.ret, v, &mut stmts);
             stmts.push(Stmt::Return(Some(v)));
         } else {
             self.effect(v, &mut stmts);
         }
+        self.ret = ret;
         self.in_main = was_main;
         let names = self.names(&[], true);
         let vars = self.vars(&[], true);
@@ -1560,7 +1621,10 @@ impl Lw<'_> {
         let (sites, origins) = self.swap_sites(outer_sites);
         self.lambdas.push(Func {
             key: FuncKey::Lambda(id),
-            name: format!("lambda{}", id.0),
+            name: match id.owner {
+                Some(f) => format!("lambda{}_{}_{}", f.0, id.copy, id.n),
+                None => format!("lambda_{}_{}", id.copy, id.n),
+            },
             params: fparams,
             n_captures: caps.len(),
             names,
@@ -1689,11 +1753,16 @@ fn breaks(stmts: &[Stmt<Ty>]) -> bool {
     })
 }
 
+/// The place of what no item holds: the program's file as a whole.
+fn nowhere() -> SourceId {
+    let program = cpl_next_decls::modules::PROGRAM;
+    ItemId::file(FileId::new(program), program.into()).at(Span::default())
+}
+
 /// A fn's site tables before its first site: site 0, which has no place.
 /// Site 0 is the fn as a whole: where its calls enter and leave, and where compiler-made code is.
 fn fresh_sites() -> (Vec<SourceId>, Vec<u32>) {
-    let nowhere = ItemId::file(cpl_next_decls::modules::PROGRAM.into()).at(Span::default());
-    (vec![nowhere], vec![0])
+    (vec![nowhere()], vec![0])
 }
 
 /// Whether `e` names a place: a variable, or a field of one.
@@ -1718,4 +1787,20 @@ fn held(t: &Ty) -> Option<Expr<Ty>> {
         kind,
         ty: Ty::Int,
     })
+}
+
+/// `v` returned as `ret`, the result's type. A body domain the result names as its fresh `C`
+/// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
+fn returned(locals: &mut Vec<Ty>, ret: &Ty, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+    if v.ty == *ret {
+        return v;
+    }
+    locals.push(v.ty.clone());
+    let (t, site) = (locals.len() - 1, v.site);
+    out.push(Stmt::Let(t, v));
+    Expr {
+        site,
+        kind: EK::Copy(Place::Local(t)),
+        ty: ret.clone(),
+    }
 }

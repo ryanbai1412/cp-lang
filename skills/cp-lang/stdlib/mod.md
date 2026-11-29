@@ -6,14 +6,13 @@ Modular arithmetic and counting.   `Mod<P>` is a number modulo a constant `P`: t
 
 In prelude (no `use` needed): `Comb`, `Mod`.
 
-## `struct Mod<P>(pub v: 0..P)`
+## `struct Mod<const P: Int>(pub v: 0..P)`
 
 An integer modulo the constant `P`, always stored in `0..P`.
 
 - `fn new(x: Int) -> Mod<P>` — \(O(1)\); Any `Int`, reduced into `0..P` by Euclidean remainder: `Mod<7>(-1)` is 6.
 - `fn try_inv(self) -> ?Mod<P>` — \(O(\log P)\); The multiplicative inverse when `gcd(v, P) == 1`, or `None` otherwise.
 - `fn inv(self) -> Mod<P>` — \(O(\log P)\); The multiplicative inverse, by the extended Euclidean algorithm (so `P` need not be prime).; traps: when `gcd(v, P) != 1`
-- `fn from_int(x: Int) -> Mod<P>` — \(O(1)\); Lift an `Int` to `Mod<P>`; the same reduction as `new`.
 - `fn sqrt(self) -> ?Mod<P>` — \(O(\log^2 P)\); A square root modulo the prime `P` (Tonelli-Shanks), or `None` when there is None.; traps: when `P` is not prime
 - `fn log(self, target: Mod<P>) -> ?Int` — \(O(\sqrt P)\); The least `k >= 0` with `self ** k == target` (baby-step giant-step), or `None`.
 - `fn inv_all(xs: List<Mod<P>>) -> List<Mod<P>>` — \(O(n + \log P)\); The inverse of every element of `xs`, with one `inv` in all (Montgomery's trick).; traps: when any element has `gcd(v, P) != 1` (in particular 0)

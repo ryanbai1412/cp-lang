@@ -285,7 +285,7 @@ pub struct FlowGraph<V>:
                 while active[top].is_empty:
                     if top == 0: return -excess[s]
                     top -= 1
-                let u = active[top].pop()
+                let u = active[top].pop()!
                 while excess[u] > 0:
                     if next[u] == head[u].len:
                         height[u] = Int.MAX
@@ -362,7 +362,7 @@ pub struct FlowGraph<V>:
                         next[u] += 1
                 else:
                     if path.is_empty: return 0
-                    let a = path.pop()
+                    let a = path.pop()!
                     u = to[a.rev.id]
                     next[u] += 1
         let amount = min(most, [left[a.id] for a in path].min()!)
@@ -1389,7 +1389,7 @@ pub fn gomory_hu<V, E>(edges: [E](u: V, v: V, w: Int)) -> List<(u: V, v: V, w: I
     for e in E: g.add_both(edges[e].u, edges[e].v, edges[e].w)
     var parent: [V]V = V.first!
     var tree = List<(u: V, v: V, w: Int)>()
-    for i in V.after(V.first!):
+    for i in V.first!.after:
         g.reset()
         let w = g.max_flow(i, parent[i])
         let side = g.min_cut(i)

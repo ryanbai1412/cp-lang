@@ -1,8 +1,8 @@
-//! `trace(Job, input)` (contract 8, handbook/design/next/events.md): one run of the db's
-//! `program(Job)` built with events, as the recording tools read through methods. Each step
+//! `trace(BuildKey, input)` (contract 8, handbook/design/next/events.md): one run of the db's
+//! `program(BuildKey)` built with events, as the recording tools read through methods. Each step
 //! is an event of the stream and its `At`; only `source_of` turns a site into a place in a
 //! file.
-use crate::linked::{Built, Job, Linked};
+use crate::linked::{BuildKey, Built, Linked};
 use crate::{Diag, Form, Outcome};
 use cpl_next_db::db::Db;
 use cpl_next_ir::ir::EventKind;
@@ -81,8 +81,8 @@ impl Recording {
 }
 
 /// `job`'s program run on `input`, its events reported, or every diagnostic that stops it.
-pub fn trace(db: &Db, job: &Job, input: &str) -> Result<Recording, Arc<[Diag]>> {
-    let job = Job {
+pub fn trace(db: &Db, job: &BuildKey, input: &str) -> Result<Recording, Arc<[Diag]>> {
+    let job = BuildKey {
         events: true,
         ..job.clone()
     };

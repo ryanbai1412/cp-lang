@@ -178,6 +178,27 @@ impl LiteralWord {
         let i = LITERAL_WORDS.iter().position(|w| *w == text)?;
         Some([LiteralWord::True, LiteralWord::False, LiteralWord::None][i])
     }
+
+    /// How the word is written: `None` is `None`.
+    pub fn text(self) -> &'static str {
+        LITERAL_WORDS[self as usize]
+    }
+}
+
+/// What a v2.1 spelling of the optional is now: `some(x)` the option role's present pattern,
+/// `none` the literal word `None`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum OldOptional {
+    Present,
+    Absent,
+}
+
+/// What `text` is now, when it is a v2.1 spelling of the optional (decision 157).
+pub fn removed_optional_spelling(text: &str) -> Option<OldOptional> {
+    crate::grammar::REMOVED_OPTIONAL_SPELLINGS
+        .iter()
+        .find(|(word, _)| *word == text)
+        .map(|(_, now)| *now)
 }
 
 /// What to write instead of a word that v2.1 reserved and v2.2 does not.

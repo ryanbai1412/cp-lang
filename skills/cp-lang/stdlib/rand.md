@@ -4,11 +4,19 @@
 
 Random numbers from a seed: the same seed gives the same numbers in `cpl run` and in the built C++. `Rng(seed)` is a splitmix64 stream: \(O(1)\) per draw.
 
-In prelude (no `use` needed): `Random`, `shuffle`.
+In prelude (no `use` needed): `Gen`, `Random`, `shuffle`.
 
 ## `trait Random`
 
 A type `gen<T>(..)` draws: `gen<T>(args)` is `T.gen(args)`, so a user type with `impl Random` is drawn like a std one, and an impl may take named options (R06.4.3).
+
+## `trait Uniform(Domain)`
+
+How a domain draws: `gen<V>()` is a position drawn uniformly, `V.nth(rand(0, V.count - 1))`, so a range type `gen<1..=9>()` draws as `rand(1, 9)` does.
+
+## `trait Gen`
+
+A value a draw is made from: `gen(x)` is `x.gen()` (R06.4.3).
 
 ## `struct Rng(var s: U64)`
 
@@ -19,10 +27,10 @@ A seeded random source, for a run you can replay: `Rng.new(seed)` gives the same
 - `fn int(mut self, lo: Int, hi: Int) -> Int` — \(O(1)\); A uniformly random integer in `lo..=hi`, both ends inclusive, from one `next()`.; traps: when `lo > hi`
 - `fn float(mut self) -> F64` — \(O(1)\); A uniformly random `F64` in `[0, 1)`: the top 53 bits of `next()` times `2^-53`.
 - `fn chance(mut self, p: F64) -> Bool` — \(O(1)\); True with probability `p`: `float() < p`.
-- `fn pick<S: Indexed<D, T>, D: Domain, T>(mut self, xs: S) -> ?T` — \(O(1)\); A uniformly random element of `xs`: `xs` at position `int(0..xs.len)`.
+- `fn pick<S: Positional<T>, T>(mut self, xs: S) -> ?T` — \(O(1)\); A uniformly random element of `xs`: `xs` at position `int(0..xs.len)`.
 - `fn shuffle<S: IndexedMut>(mut self, mut a: S)` — \(O(n)\); Shuffle `a` in place, uniformly (Fisher-Yates).
 - `fn perm<D>(mut self) -> [D]D` — \(O(n)\); A uniformly random permutation of the domain `D`, as a `[D]D`.
-- `fn sample<S: Indexed<D, T>, D: Domain, T>(mut self, k: Int, from: S) -> List<T>` — \(O(\lvert \mathit{from} \rvert)\); `k` elements of `from` at distinct positions, chosen uniformly, in random order.; traps: when `k` is not in `0..=from.len`
+- `fn sample<S: Positional<T>, T>(mut self, k: Int, from: S) -> List<T>` — \(O(\lvert \mathit{from} \rvert)\); `k` elements of `from` at distinct positions, chosen uniformly, in random order.; traps: when `k` is not in `0..=from.len`
 
 ## Functions
 

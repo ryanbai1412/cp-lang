@@ -50,6 +50,7 @@ struct Region<'a> {
     fp: usize,
     body: &'a [Stmt<CTy>],
     var: usize,
+    args: &'a [Arg<CTy>],
 }
 struct Frame<'a> {
     locals: Vec<V>,
@@ -80,7 +81,7 @@ struct Machine<'a> {
 }
 type R<T> = Result<T, Trap>;
 
-/// A run past the depth cap (16 KB of host stack a call, 128 calls at least): no run to compare.
+/// A run past the depth cap (`Limits::oracle_depth`): no run to compare.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TooDeep;
 
@@ -96,7 +97,7 @@ pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome,
         at: 0,
         cur: 0,
         room: Room::new(p, input.limits),
-        deep: usize::try_from(input.limits.stack >> 14).map_or(usize::MAX, |d| d.max(128)),
+        deep: input.limits.oracle_depth(),
         too_deep: false,
     };
     let trap = m.call(p.main, Vec::new(), None).err().map(|t| Trap {
@@ -177,6 +178,17 @@ impl<'a> Machine<'a> {
             .collect();
         Ok((ret, back, exit))
     }
+    /// Contract 4 (a `lend` point): the lender's lent parameters and the region's lent places
+    /// trade what they hold, around the region's code.
+    fn lent_back(&mut self, fp: usize, r: Region<'a>) -> R<()> {
+        let funcs: &'a [Func<CTy>] = self.funcs;
+        let lent = funcs[self.frames[fp].f].params.iter().filter(|p| p.1);
+        for ((l, _), p) in lent.zip(lent_places(r.args)) {
+            let v = std::mem::take(&mut self.frames[fp].locals[*l]);
+            self.frames[fp].locals[*l] = std::mem::replace(self.place(r.fp, p)?, v);
+        }
+        Ok(())
+    }
     fn place(&mut self, fp: usize, p: &Place) -> R<&mut V> {
         Ok(match p {
             Place::Local(i) => &mut self.frames[fp].locals[*i],
@@ -237,11 +249,7 @@ impl<'a> Machine<'a> {
         Ok(vals)
     }
     fn hand_back(&mut self, args: &'a [Arg<CTy>], fp: usize, back: Vec<V>) -> R<()> {
-        let lent = args.iter().filter_map(|a| match a {
-            Arg::Lend(p) => Some(p),
-            Arg::Value(_) | Arg::View(_) => None,
-        });
-        for (p, v) in lent.zip(back) {
+        for (p, v) in lent_places(args).zip(back) {
             *self.place(fp, p)? = v;
         }
         Ok(())
@@ -340,6 +348,7 @@ impl<'a> Machine<'a> {
                             fp,
                             body,
                             var: *var,
+                            args,
                         }),
                     )?;
                     self.at = here;
@@ -372,10 +381,12 @@ impl<'a> Machine<'a> {
                     };
                     let v = std::mem::take(self.place(fp, p)?);
                     self.frames[r.fp].locals[r.var] = v;
+                    self.lent_back(fp, r)?;
                     let (here, was) = (self.at, self.cur);
                     self.cur = r.fp;
                     let flow = self.block(r.body, r.fp)?;
                     (self.at, self.cur) = (here, was);
+                    self.lent_back(fp, r)?;
                     let v = std::mem::take(&mut self.frames[r.fp].locals[r.var]);
                     *self.place(fp, p)? = v;
                     // The rest of the lender still runs; the caller leaves after it.
@@ -452,7 +463,7 @@ impl<'a> Machine<'a> {
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
                 return broken("a domain value the link step did not resolve")
             }
-            EK::HasBound(..) => return broken("a bound test the link step did not decide"),
+            EK::HasBound(..) | EK::TypeValue(_) => return broken("a node the link step removes"),
             EK::Pass(..) => return broken("a place passed before ownership decided how"),
             EK::Copy(p) | EK::Lent(p) => self.place(fp, p)?.clone(),
             EK::AddrOf(p) => match p {
@@ -634,4 +645,11 @@ fn value(s: ops::Scalar) -> V {
         ops::Scalar::Bool(b) => V::Bool(b),
         ops::Scalar::Char(c) => V::Char(c),
     }
+}
+
+fn lent_places(args: &[Arg<CTy>]) -> impl Iterator<Item = &Place> {
+    args.iter().filter_map(|a| match a {
+        Arg::Lend(p) => Some(p),
+        Arg::Value(_) | Arg::View(_) => None,
+    })
 }

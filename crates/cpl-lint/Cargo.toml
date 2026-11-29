@@ -11,6 +11,7 @@ cpl-config.workspace = true
 cpl-facade.workspace = true
 cpl-diag.workspace = true
 cpl-json.workspace = true
+cpl-next-syntax.workspace = true
 cpl-syntax.workspace = true
 
 [dev-dependencies]

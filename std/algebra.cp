@@ -16,8 +16,8 @@ use std.math.{gcd}
 /// `op(a, b)` folds `a` on the left of `b`, which matters when it does not commute.
 /// The laws are checked by `laws_hold(m, samples)`.
 pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> T = unreversed):
-    law assoc(a: T, b: T, c: T) = op(op(a, b), c) == op(a, op(b, c))
-    law ident(a: T) = op(id, a) == a and op(a, id) == a
+    law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
+    law ident(a: T) where T: Eq = op(id, a) == a and op(a, id) == a
 
     /// The monoid a structure was handed: what its [`FromOp`] impl gives. A `Monoid` is itself,
     /// and a bare operator brings its identity: zero for `+`, `^`, `|` and `gcd`, one for `*`,
@@ -52,7 +52,7 @@ pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> T = unreverse
 
 /// A monoid whose `op(a, b) == op(b, a)` is stated; [`Monoid.commutative`] makes one.
 pub struct Comm<T>(pub m: Monoid<T>):
-    law comm(a: T, b: T) = m.op(a, b) == m.op(b, a)
+    law comm(a: T, b: T) where T: Eq = m.op(a, b) == m.op(b, a)
 
 
 impl<T> Op<T> for Comm<T>:
@@ -109,6 +109,12 @@ impl<T: BitOr + Zero> FromOp<T> for type_of(|):
 
 impl<T: BitAnd + Ones> FromOp<T> for type_of(&):
     fn monoid(self) -> Monoid<T> = Monoid(T.ones, (a, b) => a & b, x => x)
+
+impl FromOp<Bool> for type_of(and):
+    fn monoid(self) -> Monoid<Bool> = Monoid(true, (a, b) => a and b, x => x)
+
+impl FromOp<Bool> for type_of(or):
+    fn monoid(self) -> Monoid<Bool> = Monoid(false, (a, b) => a or b, x => x)
 
 impl FromOp<Int> for type_of(gcd):
     fn monoid(self) -> Monoid<Int> = Monoid(0, (a, b) => gcd(a, b), x => x)
@@ -177,12 +183,12 @@ pub struct Action<T, F>(
     pub replaces: ?(F -> Bool) = None,
     pub compose_in: ?((mut F, F) -> ()) = None,
 ):
-    law ident(a: T) = apply(id, a, 1) == a
-    law replace(f: F, a: T, b: T) = not (replaces ?? (_ => false))(f) or apply(f, a, 1) == apply(f, b, 1)
-    law commute(f: F, g: F, a: T) = not commutes or apply(compose(f, g), a, 1) == apply(compose(g, f), a, 1)
+    law ident(a: T) where T: Eq = apply(id, a, 1) == a
+    law replace(f: F, a: T, b: T) where T: Eq = not (replaces ?? (_ => false))(f) or apply(f, a, 1) == apply(f, b, 1)
+    law commute(f: F, g: F, a: T) where T: Eq = not commutes or apply(compose(f, g), a, 1) == apply(compose(g, f), a, 1)
     // `compose(f, g)` applies `g` first, then `f`.
-    law composes(f: F, g: F, a: T) = apply(compose(f, g), a, 1) == apply(f, apply(g, a, 1), 1)
-    law composes_in_place(f: F, g: F, a: T) = apply(self.composed_in(f, g), a, 1) == apply(compose(f, g), a, 1)
+    law composes(f: F, g: F, a: T) where T: Eq = apply(compose(f, g), a, 1) == apply(f, apply(g, a, 1), 1)
+    law composes_in_place(f: F, g: F, a: T) where T: Eq = apply(self.composed_in(f, g), a, 1) == apply(compose(f, g), a, 1)
 
     /// A lazy action of tags `F` on values `T` folded with `over`.
     ///
@@ -237,18 +243,18 @@ impl<T, F> Acts<T, F> for Action<T, F>:
     fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, F> = self
 
 impl<T> Acts<T, T> for AddAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, T> where T: Zero:
+    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, T> where T: Zero + Add + Mul<Int>:
         if sums: return Action(T.zero, (nf, of) => nf + of, (f, v, span) => v + f * span, over, true)
         Action(T.zero, (nf, of) => nf + of, (f, v, span) => v + f, over, true)
 
 impl<T> Acts<T, ?T> for AssignAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, ?T>:
+    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, ?T> where T: Mul<Int>:
         let set: ?((?T) -> Bool) = Some(f => f != None)
         if sums: return Action(None, (nf, of) => nf ?? of, (f, v, span) => if let x = f: x * span else: v, over, false, set)
         Action(None, (nf, of) => nf ?? of, (f, v, span) => f ?? v, over, false, set)
 
 impl<T> Acts<T, (T, T)> for AffineAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, (T, T)> where T: One + Zero = Action(
+    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, (T, T)> where T: One + Zero + Add + Mul + Mul<Int> = Action(
         (T.one, T.zero),
         (nf, of) => (nf.0 * of.0, nf.0 * of.1 + nf.1),
         (f, v, span) => f.0 * v + f.1 * span,
@@ -256,16 +262,12 @@ impl<T> Acts<T, (T, T)> for AffineAction:
     )
 
 impl<T> Acts<T, (set: ?T, add: T)> for AssignAddAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, (set: ?T, add: T)> where T: Zero:
+    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, (set: ?T, add: T)> where T: Zero + Add + Mul<Int>:
         let keep: ?T = None
         let id = (set: keep, add: T.zero)
         let set: ?((set: ?T, add: T) -> Bool) = Some(f => f.set != None)
         if sums: return Action(id, (nf, of) => if let _ = nf.set: nf else: (set: of.set, add: of.add + nf.add), (f, v, span) => if let x = f.set: x * span + f.add * span else: v + f.add * span, over, false, set)
         Action(id, (nf, of) => if let _ = nf.set: nf else: (set: of.set, add: of.add + nf.add), (f, v, span) => if let x = f.set: x + f.add else: v + f.add, over, false, set)
-
-impl<T> Acts<T, Bool> for FlipAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, Bool> =
-        Action(false, (nf, of) => nf != of, (f, v, span) => if f: T(v.flipped, v.now) else: v, over, true)
 
 /// `x` with its order reversed. Build it with `desc(x)`.
 pub struct Desc<T>(pub x: T)
@@ -421,7 +423,7 @@ impl Reversible for MaxSub:
 /// `join` resolves ties itself, so every grouping of the same elements gives the same `at`.
 ///
 /// ties: `domain D = 0..5; let s = MaxSubAt.of(D(0), 0) + MaxSubAt.of(D(1), 1) + MaxSubAt.of(D(2), -5) + MaxSubAt.of(D(3), 1) + MaxSubAt.of(D(4), 0); s.at == D(0).l..D(1).r`
-pub struct MaxSubAt<D>(
+pub struct MaxSubAt<D: Ordered>(
     has: Bool,
     pub best: Int,
     pub at: Range<D>,
@@ -459,7 +461,7 @@ pub struct MaxSubAt<D>(
         if not b.has: return a
         var (best, at) = (a.best, a.at)
         if wider_best(b.best, b.at, best, at): (best, at) = (b.best, b.at)
-        let cross = a.suf_start..b.pre_end
+        let cross: Range<D> = a.suf_start..b.pre_end
         if wider_best(a.suf + b.pre, cross, best, at): (best, at) = (a.suf + b.pre, cross)
         let longer_pre = a.total + b.pre >= a.pre
         let longer_suf = a.suf + b.total >= b.suf
@@ -498,7 +500,7 @@ pub struct MaxSubAt<D>(
     /// example: `domain D = 0..3; MaxSubAt<D>.monoid().id.try_best == None`
     pub fn monoid() -> Monoid<MaxSubAt<D>> = Monoid(MaxSubAt<D>.zero, (a, b) => MaxSubAt.join(a, b))
 
-impl<D> Add for MaxSubAt<D>:
+impl<D: Ordered> Add for MaxSubAt<D>:
     fn add(a, b) = MaxSubAt.join(a, b)
 
 fn wider_best<D>(s: Int, r: Range<D>, t: Int, q: Range<D>) -> Bool =
@@ -507,7 +509,7 @@ fn wider_best<D>(s: Int, r: Range<D>, t: Int, q: Range<D>) -> Bool =
 /// \(O(1)\) construction. Associative operation without an identity, for non-empty folds
 /// (`SparseTable`, `DisjointSparseTable`, `SegTree.try_fold`).
 pub struct Semigroup<T>(pub op: (T, T) -> T):
-    law assoc(a: T, b: T, c: T) = op(op(a, b), c) == op(a, op(b, c))
+    law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
 
     /// \(O(1)\). The op on `?T` with `None` as identity: a `Monoid` any structure takes.
     ///
@@ -519,9 +521,9 @@ pub struct Semigroup<T>(pub op: (T, T) -> T):
 /// \(O(1)\) construction. Associative operation with identity and inverse (`inv`),
 /// for generalized Fenwick trees and difference structures.
 pub struct Group<T>(pub id: T, pub op: (T, T) -> T, pub inv: T -> T):
-    law assoc(a: T, b: T, c: T) = op(op(a, b), c) == op(a, op(b, c))
-    law ident(a: T) = op(id, a) == a and op(a, id) == a
-    law inverse(a: T) = op(a, inv(a)) == id and op(inv(a), a) == id
+    law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
+    law ident(a: T) where T: Eq = op(id, a) == a and op(a, id) == a
+    law inverse(a: T) where T: Eq = op(a, inv(a)) == id and op(inv(a), a) == id
 
     /// The group a structure was handed: a `Group` is itself, `+` brings zero and negation, `^`
     /// brings zero and itself as inverse. Any other fn needs `Group(id, op, inv)`.
@@ -573,7 +575,7 @@ pub struct MinCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[MinCount.of(v) for v in [3, 1, 1]].fold(MinCount.monoid()).count == 2`
-    pub fn monoid() -> Monoid<MinCount<T>> = Monoid(MinCount.zero, (a, b) => MinCount.join(a, b), x => x)
+    pub fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded = Monoid(MinCount.zero, (a, b) => MinCount.join(a, b), x => x)
 
 
 /// The empty fold, `+`'s identity: the far end of `T` (as `Monoid.of(min)`) with count 0.
@@ -609,7 +611,7 @@ pub struct MaxCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[MaxCount.of(v) for v in [3, 1, 3]].fold(MaxCount.monoid()).count == 2`
-    pub fn monoid() -> Monoid<MaxCount<T>> = Monoid(MaxCount.zero, (a, b) => MaxCount.join(a, b), x => x)
+    pub fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded = Monoid(MaxCount.zero, (a, b) => MaxCount.join(a, b), x => x)
 
 
 /// The empty fold, `+`'s identity: the low end of `T` (as `Monoid.of(max)`) with count 0.
@@ -628,14 +630,14 @@ pub struct Affine<T: Mul>(pub a: T, pub b: T):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `Affine<Int>.id().eval(7) == 7`
-    pub fn id() -> Affine<T> = Affine(Monoid<T>.of(*).id, Monoid<T>.of(+).id)
+    pub fn id() -> Affine<T> where T: Add + One + Zero = Affine(Monoid<T>.of(*).id, Monoid<T>.of(+).id)
 
     /// `a * x + b`.
     ///
     /// cost: \(O(1)\)
     /// traps: never (overflow wraps in release, traps in debug)
     /// example: `Affine(2, 3).eval(5) == 13`
-    pub fn eval(self, x: T) -> T = a * x + b
+    pub fn eval(self, x: T) -> T where T: Add = a * x + b
 
     /// `f` first, then `g`: the map `x -> g.eval(f.eval(x))`, which is
     /// `Affine(g.a * f.a, g.a * f.b + g.b)`.
@@ -644,7 +646,7 @@ pub struct Affine<T: Mul>(pub a: T, pub b: T):
     /// traps: never (overflow wraps in release, traps in debug)
     /// example: `Affine.then(Affine(2, 0), Affine(1, 1)).eval(5) == 11`
     /// example: `Affine.then(Affine(1, 1), Affine(2, 0)).eval(5) == 12`
-    pub fn then(f: Affine<T>, g: Affine<T>) -> Affine<T> = Affine(g.a * f.a, g.a * f.b + g.b)
+    pub fn then(f: Affine<T>, g: Affine<T>) -> Affine<T> where T: Add = Affine(g.a * f.a, g.a * f.b + g.b)
 
     /// `Monoid(Affine.id(), Affine.then)`: a fold applies the leftmost map first, so a segment tree
     /// over maps answers "push `x` through positions `l..r` in order".
@@ -652,7 +654,7 @@ pub struct Affine<T: Mul>(pub a: T, pub b: T):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[Affine(1, 1), Affine(2, 0)].fold(Affine.monoid()).eval(5) == 12`
-    pub fn monoid() -> Monoid<Affine<T>> = Monoid(Affine<T>.id(), (f, g) => Affine.then(f, g))
+    pub fn monoid() -> Monoid<Affine<T>> where T: Add + One + Zero = Monoid(Affine<T>.id(), (f, g) => Affine.then(f, g))
 
 @test
 fn bare_operators_bring_their_identity():
@@ -846,15 +848,15 @@ pub trait HasInv<T>:
 
 /// Law: `op(a, b) == op(b, a)`. Lets folds reorder and tags skip push-down.
 pub trait Commutative<T>: Op<T>:
-    law comm(a: T, b: T) = self.op(a, b) == self.op(b, a)
+    law comm(a: T, b: T) where T: Eq = self.op(a, b) == self.op(b, a)
 
 /// Law: `op(a, a) == a`. Lets `SparseTable` overlap halves.
 pub trait Idempotent<T>: Op<T>:
-    law idem(a: T) = self.op(a, a) == a
+    law idem(a: T) where T: Eq = self.op(a, a) == a
 
 /// Law: `op(a, b)` is `a` or `b`. Lets sliding folds use a monotone deque.
 pub trait Selective<T>: Idempotent<T>:
-    law select(a: T, b: T) = self.op(a, b) == a or self.op(a, b) == b
+    law select(a: T, b: T) where T: Eq = self.op(a, b) == a or self.op(a, b) == b
 
 /// One operation per component of a tuple (positional) or record (named): `op((a0, a1),
 /// (b0, b1)) == (m0(a0, b0), m1(a1, b1))`. The identity is the tuple of identities, and the
@@ -943,7 +945,7 @@ fn pow_matches_repeated_op():
         assert pow(3, k, op: *) == mul and pow(3, k, op: +) == total
         assert pow(Affine(2, 1), k, op: Affine.monoid()).eval(5) == aff.eval(5)
 
-impl Show for Each<Ms>:
+impl Show for Each<S>:
     /// How many ops it combines, as `each of n ops`.
     ///
     /// example: `"{each(+, max)}" == "each of 2 ops"`

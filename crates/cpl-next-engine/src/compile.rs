@@ -582,6 +582,9 @@ struct Lending<'a> {
     chain: u32,
     /// The lending of the caller, when it is itself an inlined lender.
     outer: Option<Box<Lending<'a>>>,
+    /// The caller's lent places and the parameters holding them, which the region body
+    /// has back while it runs (contract 7, LendOut).
+    lent: Vec<(Spot, Reg, u32)>,
 }
 
 impl Fc<'_> {
@@ -1093,6 +1096,7 @@ impl Fc<'_> {
                 self.fail("a domain value the link step did not resolve")
             }
             EK::HasBound(..) => self.fail("a bound test the link step did not decide"),
+            EK::TypeValue(_) => self.fail("a value parameter's read the link step did not give"),
             EK::Call(Target::Inst(f), args, site) if let Some(op) = self.funcs[*f].fast => {
                 self.intr(op, args, self.origin(*site), &e.ty, d)
             }
@@ -1305,7 +1309,12 @@ impl Fc<'_> {
         let Some(rs) = self.operands(args) else {
             return self.fail("a lent operand");
         };
-        let wide = sig.args[0] == ops::Operand::I128;
+        let wide = sig.arg == ops::Operand::I128;
+        let second = match args.get(1) {
+            Some(Arg::Value(v)) => ops::Operand::of(&v.ty),
+            Some(Arg::View(p) | Arg::Lend(p)) => ops::Operand::of(&self.place_ty(p)),
+            None => ops::Operand::Other,
+        };
         let code = match *rs.as_slice() {
             [a] => Op::Unary { op, sig, d, a },
             [a, b] => {
@@ -1317,7 +1326,7 @@ impl Fc<'_> {
                         d,
                         a,
                         b,
-                        narrow: sig.args[1].words() == 1,
+                        narrow: second.words() == 1,
                     },
                     (true, Kind::Int | Kind::Bool | Kind::U64 | Kind::F64) => {
                         Op::Cmp { op, d, a, b, kind }
@@ -1517,6 +1526,9 @@ impl<'a> Fc<'a> {
         let n = self.size(&ty);
         let at = self.spot(p);
         self.take(l.var, at, n);
+        for &(p, s, m) in &l.lent {
+            self.put(p, s, m);
+        }
         let save = self.temp(1);
         self.ops.push(Op::Enter { origin: 0, save });
         let off = std::mem::replace(&mut self.off, std::mem::take(&mut l.off));
@@ -1536,6 +1548,9 @@ impl<'a> Fc<'a> {
         self.loops = loops;
         self.exits = exits;
         self.ops.push(Op::Restore { save });
+        for &(p, s, m) in &l.lent {
+            self.take(s, p, m);
+        }
         self.put(at, l.var, n);
         self.ops.push(Op::Zero { d: l.var, n });
         self.lending = Some(l);
@@ -1561,6 +1576,7 @@ impl<'a> Fc<'a> {
                     f: self.f,
                     chain: self.chain,
                     outer: lent_to.map(Box::new),
+                    lent: Vec::new(),
                 }),
                 None,
             ),
@@ -1635,6 +1651,10 @@ impl<'a> Fc<'a> {
             let p = self.spot(p);
             self.take(to, p, n);
             back.push((p, to, n));
+        }
+        let mut lending = lending;
+        if let Some(l) = lending.as_mut() {
+            l.lent = back.clone();
         }
         let off = std::mem::replace(&mut self.off, off);
         let caller = std::mem::replace(&mut self.f, g);

@@ -52,8 +52,10 @@ def report(out_dir: Path, least: float | None = None) -> int:
     for name in missed_names(outcomes):
         print(f"missed: {name}")
     pct = "n/a" if s["score"] is None else f"{s['score']:.1%}"
+    unmeasured = sum(outcomes.get("unmeasured", {}).values())
     print(f"mutation-score: {pct} ({s['caught']} caught, {s['missed']} missed, "
-          f"{s['timeout']} timeout, {s['unviable']} unviable)")
+          f"{s['timeout']} timeout, {s['unviable']} unviable"
+          + (f", {unmeasured} unmeasured" if unmeasured else "") + ")")
     return below(s, least)
 
 
@@ -108,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--std", action="store_true",
                         help="mutate std/*.cp and score std's own suites (scripts/std_mutants.py)")
     parser.add_argument("--bin", type=Path, default=ROOT / "target/release",
-                        help="with --std: the directory holding the cpl and cpl-conform to run")
+                        help="with --std: the directory holding the cpl-next to run")
     args = parser.parse_args(argv)
     if args.report:
         return report(args.report, args.min)
@@ -141,12 +143,7 @@ def std_main(args) -> int:
     print(f"mutation-score: {len(mutants)} std mutant(s)", flush=True)
     if not mutants:
         return 0
-    runner = sm.Runner(str(args.bin / "cpl-conform"), str(args.bin / "cpl"))
-    try:
-        sm.run_all(mutants, runner, int(args.jobs), out)
-    except sm.BaselineRed as red:
-        print(f"mutation-score: ERROR: {red}; fix it, or run fewer --jobs if it only timed out")
-        return 2
+    sm.run_all(mutants, sm.Runner(str(args.bin / "cpl-next")), int(args.jobs), out)
     return report(out, args.min)
 
 

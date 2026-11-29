@@ -4,7 +4,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::layout::{Layouts, Shape};
 use cpl_next_ir::ops;
 use cpl_next_ir::prog::{CTy, Program};
-use cpl_next_ir::run::Limits;
+use cpl_next_ir::run::{HostFailure, Limits};
 use std::collections::{HashMap, HashSet};
 
 /// Appends formatted text to a `String`.
@@ -21,10 +21,8 @@ macro_rules! put_line {
     }};
 }
 
-/// The runtime up to `cpl_trap`. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
-/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
-/// run's host stack is.
-const RUNTIME_HEAD: &str = r#"#include <cstdint>
+/// GLUE: the host headers the runtime and the emitted program use.
+const GLUE_INCLUDES: &str = r#"#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cerrno>
@@ -35,23 +33,14 @@ const RUNTIME_HEAD: &str = r#"#include <cstdint>
 #include <new>
 #include <vector>
 #include <string>
-struct cpl_unit {};
-struct cpl_char { uint8_t code; };
-/// A Bool cell: `std::vector<bool>` packs bits, so its cells could not be lent as `bool&`.
-struct cpl_bool_cell {
-    bool v;
-    cpl_bool_cell(bool b = false) : v(b) {}
-    operator bool&() { return v; }
-    operator bool() const { return v; }
-};
-template <class T> struct cpl_raw : std::vector<T> {
-    using std::vector<T>::vector;
-};
-template <> struct cpl_raw<bool> : std::vector<cpl_bool_cell> {
-    using std::vector<cpl_bool_cell>::vector;
-};
-// The innermost line of the user's file that is running (`ir::Site`).
-static int cpl_at = 0;
+"#;
+
+/// GLUE: the trace buffer, where an event showing a value captures what is written instead of
+/// stdout (`cpl_capture`), and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
+/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
+/// run's host stack is.
+const GLUE_TRAP: &str = r#"// The innermost line of the user's file that is running (`ir::Site`).
+static int cpl_at = 0; static std::string* cpl_capture = nullptr;
 static char cpl_tb[1 << 16]; static size_t cpl_tn = 0;
 static void cpl_tflush() { if (cpl_tn && write(2, cpl_tb, cpl_tn)) {} cpl_tn = 0; }
 static void cpl_tput(const char* p, size_t n) { if (cpl_tn + n > sizeof cpl_tb) cpl_tflush(); if (n > sizeof cpl_tb) { if (write(2, p, n)) {} } else { memcpy(cpl_tb + cpl_tn, p, n); cpl_tn += n; } }
@@ -67,29 +56,21 @@ CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
 }
 "#;
 
-/// How many times `Limits::stack` of host stack the C++ runs on: a C++ frame takes more than
-/// the words `run::Stack` charges it (about 5 times under ASan), and the count must run out first.
-const HOST_STACK: u64 = 16;
-
-/// The rest of the runtime, after the trap table `ops::cpp_trap_table` writes.
+/// GLUE: a fault's trap, the stack's count and its guard, after the trap table
+/// `ops::cpp_trap_table` writes.
 /// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
 /// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
 /// call's words back as it leaves.
-const RUNTIME: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
+const GLUE_STACK: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
 static uint64_t cpl_sp = 0;
+static int cpl_host_got = 0;
 struct cpl_frame { uint64_t was; ~cpl_frame() { cpl_sp = was; } };
 static char cpl_altstack[1 << 16];
 __attribute__((no_sanitize_address)) static void cpl_segv(int) {
-    // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`), by hand.
-    const char* code = cpl_faults[CPL_STACK_EXHAUSTED][0];
-    const char* msg = cpl_faults[CPL_STACK_EXHAUSTED][1];
-    cpl_tput("trap: ", 6); cpl_tput(code, strlen(code)); cpl_tput(": line ", 7);
-    char d[12]; int n = 0;
-    for (int v = cpl_at; v || !n; v /= 10) d[n++] = (char)('0' + v % 10);
-    while (n) cpl_tput(&d[--n], 1);
-    cpl_tput(": ", 2); cpl_tput(msg, strlen(msg)); cpl_tput("\n", 1);
+    // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`).
+    cpl_tput(CPL_HOST_OVERFLOW[cpl_host_got], strlen(CPL_HOST_OVERFLOW[cpl_host_got]));
     cpl_tflush();
-    _exit(3);
+    _exit(CPL_HOST_OVERFLOW_EXIT);
 }
 #ifdef __SANITIZE_ADDRESS__
 extern "C" const char* __asan_default_options() { return "handle_segv=0:handle_sigbus=0:use_sigaltstack=0"; }
@@ -105,38 +86,60 @@ static void cpl_guard_stack() {
 /// The runtime's storage and input, after the rows `ops::cpp_runtime` writes.
 fn runtime(limits: &Limits) -> String {
     let (table, rows, rand) = (ops::cpp_trap_table(), ops::cpp_runtime(), ops::cpp_rand());
+    let refused = HostFailure::Refused;
+    let host = |asan: bool| {
+        let (tries, wanted) = (limits.host_tries(asan), limits.host_stack(asan));
+        let lines: Vec<String> = (tries.iter())
+            .map(|&got| format!("{:?}", HostFailure::overflow_line(got, wanted) + "\n"))
+            .collect();
+        let sizes: Vec<String> = tries.iter().map(|n| format!("{n}ULL")).collect();
+        format!(
+            "static const int CPL_HOST_TRIED = {};\nstatic const uint64_t CPL_HOST_TRIES[] = {{{}}};\n\
+             static const char* const CPL_HOST_OVERFLOW[] = {{{}}};\n",
+            tries.len(),
+            sizes.join(", "),
+            lines.join(", ")
+        )
+    };
     let memory = format!(
-        "static const int64_t CPL_MEMORY = {}LL;\nstatic const uint64_t CPL_STACK_ROOM = {}ULL;\n",
+        "static const int64_t CPL_MEMORY = {}LL;\nstatic const uint64_t CPL_STACK_ROOM = {}ULL;\n\
+         #ifdef __SANITIZE_ADDRESS__\n{}#else\n{}#endif\n\
+         static const char* const CPL_HOST_REFUSED = {:?}; static const int CPL_HOST_REFUSED_EXIT = {};\n\
+         static const int CPL_HOST_OVERFLOW_EXIT = {};\n",
         limits.memory,
-        limits.stack_words()
+        limits.stack_words(),
+        host(true),
+        host(false),
+        format!("{}: {} MB\n", refused.line(), limits.stack >> 20),
+        refused.exit(),
+        HostFailure::Overflow.exit()
     );
-    format!("{RUNTIME_HEAD}{memory}{table}{rand}{RUNTIME}{rows}{RUNTIME_STORAGE}")
+    // `Unit` is laid out as nothing (`Shape::Zero`), as a struct with no parts is.
+    let unit = no_parts("cpl_unit");
+    // A Bool cell is a struct of its one Bool, as `std::vector<bool>` packs bits so its cells
+    // could not be lent as `bool&`.
+    let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
+    format!(
+        "{GLUE_INCLUDES}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
+         {GLUE_INPUT}{GLUE_THUNK}"
+    )
 }
 
-const RUNTIME_STORAGE: &str = r#"template <class T> static inline cpl_raw<T> cpl_raw_new(int64_t n, const T& fill, int64_t cell) {
-    return cpl_raw<T>(cpl_storage_size(n, cell, CPL_MEMORY), fill);
+/// A struct with no parts: one laid out as a word or nothing (`Shape::Zero`).
+fn no_parts(n: &str) -> String {
+    format!("struct {n} {{ }};")
 }
-static inline cpl_raw<cpl_char> cpl_raw_text(const char* s, size_t n) {
-    cpl_raw<cpl_char> r(n);
-    for (size_t i = 0; i < n; i++) r[i].code = (uint8_t)s[i];
-    return r;
+
+/// A struct of `fs`, its parts in the layout table's order.
+fn with_parts(n: &str, fs: &[String]) -> String {
+    format!("struct {n} {{ {} }};", fs.join(" "))
 }
-static inline uint64_t cpl_f64_bits(double x) { uint64_t b; memcpy(&b, &x, 8); return b; }
-template <class T> static inline T cpl_get(const cpl_raw<T>& r, int64_t i) {
-    return r[cpl_read_cell(i, (int64_t)r.size())];
-}
-template <class T> static inline T cpl_take(cpl_raw<T>& r, int64_t i) {
-    return std::move(r[cpl_read_cell(i, (int64_t)r.size())]);
-}
-template <class R> static inline R cpl_raw_cap(int64_t n, int64_t cell) {
-    return R(cpl_storage_size(n, cell, CPL_MEMORY));
-}
-template <class T> static inline cpl_unit cpl_set(cpl_raw<T>& r, int64_t i, const T& x) {
-    r[cpl_write_cell(i, (int64_t)r.size())] = x;
-    return cpl_unit{};
-}
-static inline bool cpl_is_space(int c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
-// The input so far, read as the program asks for it (`ops::Input` keeps the same rules).
+
+/// The C++ type of a cell of Bool storage, and the part of it that is the Bool.
+const BOOL_CELL: &str = "cpl_bool_cell";
+
+/// GLUE: stdin, filled as the program asks for it.
+const GLUE_INPUT: &str = r#"// The input so far, read as the program asks for it (`ops::Input` keeps the same rules).
 static std::string cpl_in;
 static size_t cpl_in_at = 0; static bool cpl_in_ended = false;
 // Whether byte `j` past the read position is in; waiting for it hands over the output (R10.4).
@@ -150,23 +153,10 @@ static __attribute__((noinline)) bool cpl_fill(size_t j) {
     }
     return cpl_in_at + j < cpl_in.size();
 }
-static inline bool cpl_has(size_t j) { return __builtin_expect(cpl_in_at + j < cpl_in.size(), 1) || cpl_fill(j); }
-static inline int64_t cpl_peek_byte(int64_t k) { return k >= 0 && cpl_has((size_t)k) ? (int64_t)(unsigned char)cpl_in[cpl_in_at + (size_t)k] : -1; }
-static inline bool cpl_input_left() { int64_t k = 0; while (cpl_is_space((int)cpl_peek_byte(k))) k++; return cpl_peek_byte(k) >= 0; }
-static inline int64_t cpl_read_byte() { return cpl_has(0) ? (int64_t)(unsigned char)cpl_in[cpl_in_at++] : -1; }
-static inline int64_t cpl_read() {
-    size_t n, s, e, k;
-    do {
-        n = cpl_in.size();
-        for (s = cpl_in_at; s < n && cpl_is_space(cpl_in[s]); s++) {}
-        for (e = s; e < n && !cpl_is_space(cpl_in[e]); e++) {}
-        for (k = e; k < n && (cpl_in[k] == ' ' || cpl_in[k] == '\t' || cpl_in[k] == '\r'); k++) {}
-    } while (k == n && !cpl_in_ended && (cpl_fill(n - cpl_in_at), true));
-    cpl_in_at = k == n ? n : cpl_in[k] == '\n' ? k + 1 : e;
-    if (s == e) cpl_fail(CPL_BAD_INT_TOKEN);
-    return cpl_int_token(cpl_in.substr(s, e - s));
-}
-// The caller's code handed to a generator or lender that calls itself: two words, not owning.
+"#;
+
+/// GLUE: a generator's thunk.
+const GLUE_THUNK: &str = r#"// The caller's code handed to a generator or lender that calls itself: two words, not owning.
 // Used only there; elsewhere the callee is a template and the code is inlined.
 template <class T> struct cpl_body {
     void* env;
@@ -174,9 +164,6 @@ template <class T> struct cpl_body {
     template <class L> cpl_body(L& l) : env(&l), fn([](void* e, T x) -> int { return (*static_cast<L*>(e))(static_cast<T>(x)); }) {}
     int operator()(T x) const { return fn(env, static_cast<T>(x)); }
 };
-// While an event shows a value, what is written goes to the event instead of stdout.
-static std::string* cpl_capture = nullptr;
-static inline cpl_unit cpl_out(const cpl_raw<cpl_char>& r, int64_t n) { size_t k = (size_t)(n < 0 ? 0 : n < (int64_t)r.size() ? n : (int64_t)r.size()); if (cpl_capture) cpl_capture->append((const char*)r.data(), k); else fwrite(r.data(), 1, k, stdout); return {}; }
 "#;
 
 /// What `break`, `continue` and `return` mean at a point in the output.
@@ -216,6 +203,8 @@ struct Emit<'a> {
     cells: HashMap<CTy, i64>,
     /// The origins of the fn being printed (`Func::origins`).
     origins: std::cell::Cell<&'a [u32]>,
+    /// The local types of the fn being printed (`Func::locals`).
+    locals: std::cell::Cell<&'a [CTy]>,
     /// The line of the user's file each origin is on: origin `o`'s is `lines[o - 1]`.
     lines: &'a [u32],
 }
@@ -274,6 +263,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         lays: Layouts::default(),
         cells: HashMap::new(),
         origins: std::cell::Cell::new(&[]),
+        locals: std::cell::Cell::new(&[]),
         lines,
     };
     for f in funcs {
@@ -327,10 +317,10 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
                 let fs: Vec<String> = (fs.iter().enumerate())
                     .map(|(i, (_, f))| format!("{} f{i};", part(*f)))
                     .collect();
-                put_line!(s, "struct {n} {{ {} }};", fs.join(" "));
+                put_line!(s, "{}", with_parts(&n, &fs));
             }
             // A struct, closure or fn value laid out as a word or nothing has no parts.
-            Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "struct {n} {{ }};"),
+            Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "{}", no_parts(&n)),
         }
     }
     e.lays = lays;
@@ -363,6 +353,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
             put_line!(s, "    {} cpl_ret{{}};", e.names[&f.ret]);
         }
         e.origins.set(&f.origins);
+        e.locals.set(&f.locals);
         e.block(&f.body, 1, &mut s, &mut label, ctx);
         if f.region.is_some() {
             put_line!(s, "    return cpl_code;");
@@ -374,15 +365,13 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         put_line!(s, "}}");
     }
     // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a
-    // thread with `HOST_STACK` times as much host stack, halving while the host refuses it, so
-    // the count, not the host, says when.
+    // thread with `Limits::host_stack` of host stack, so the count, not the host, says when; a
+    // machine that will not give it, or a run that outgrows it anyway, is a `HostFailure`.
     let base = stack.base();
     put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {base}ULL; f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
     put_line!(
         s,
-        "int main() {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    for (size_t n = (size_t){}ULL; ; n /= 2) {{\n        pthread_attr_setstacksize(&a, n);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) break;\n        if (n <= (size_t){}ULL) {{ cpl_main(nullptr); return 0; }}\n    }}\n    pthread_join(t, nullptr); return 0; }}",
-        limits.stack.saturating_mul(HOST_STACK),
-        limits.stack
+        "int main() {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{\n        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }}\n    }}\n    fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
     );
     s
 }
@@ -415,7 +404,7 @@ impl Emit<'_> {
         }
     }
     /// Definition order for C++: a type comes after every type it holds by value. Storage
-    /// (`cpl_raw<T>`) and references need only T's declaration, which is what lets a
+    /// (`std::vector<T>`) and references need only T's declaration, which is what lets a
     /// function value reach itself through a list.
     fn by_value_order(&self) -> Vec<CTy> {
         fn visit(e: &Emit, t: &CTy, done: &mut HashSet<CTy>, out: &mut Vec<CTy>) {
@@ -521,12 +510,14 @@ impl Emit<'_> {
                 "int64_t".to_string()
             }
             CTy::Bool => "bool".to_string(),
-            CTy::Char => "cpl_char".to_string(),
+            CTy::Char => "uint8_t".to_string(),
             CTy::U64 => "uint64_t".to_string(),
             CTy::I128 => "__int128".to_string(),
             CTy::F64 => "double".to_string(),
-            CTy::Unit => "cpl_unit".to_string(),
-            CTy::Raw(e) => format!("cpl_raw<{}>", self.name(e)),
+            // A constant argument only names an instance: no value has it as its type.
+            CTy::Unit | CTy::Const(_) => "cpl_unit".to_string(),
+            CTy::Raw(e) if **e == CTy::Bool => format!("std::vector<{BOOL_CELL}>"),
+            CTy::Raw(e) => format!("std::vector<{}>", self.name(e)),
             CTy::Ref(e) => format!("{}*", self.name(e)),
             CTy::Lent(e) => format!("{} const*", self.name(e)),
             CTy::Struct(..) => {
@@ -606,7 +597,36 @@ impl Emit<'_> {
             Place::Field(b, i) => format!("{}.f{i}", self.place(b)),
             Place::Variant(b, i) => format!("{}.v{i}", self.place(b)),
             Place::Deref(b) | Place::Through(b) => format!("(*{})", self.place(b)),
-            Place::Slot(b, l) => format!("{}[l{l}]", self.place(b)),
+            Place::Slot(b, l) => format!("{}[l{l}]{}", self.place(b), self.cell_part(p)),
+        }
+    }
+    /// The type of the value at `p`, as the layout table gives its parts.
+    fn place_ty(&self, p: &Place) -> CTy {
+        match p {
+            Place::Local(l) => self.locals.get()[*l].clone(),
+            Place::Global(g) => self.p.globals[*g].clone(),
+            Place::Field(b, i) | Place::Variant(b, i) => {
+                let t = self.place_ty(b);
+                (self.lays.get(self.p.rep(t.unlent())))
+                    .and_then(|l| self.lays.part(l, *i))
+                    .map_or(CTy::Error, |(_, l)| self.lays.ty[l as usize].clone())
+            }
+            Place::Deref(b) => match self.place_ty(b).unlent() {
+                CTy::Ref(t) => (**t).clone(),
+                _ => CTy::Error,
+            },
+            Place::Through(b) => self.place_ty(b).unlent().clone(),
+            Place::Slot(b, _) => match self.place_ty(b).unlent() {
+                CTy::Raw(e) => (**e).clone(),
+                _ => CTy::Error,
+            },
+        }
+    }
+    /// What follows a cell of the storage at `p`'s base to name its value: a Bool cell's Bool.
+    fn cell_part(&self, p: &Place) -> &'static str {
+        match p {
+            Place::Slot(..) if self.place_ty(p) == CTy::Bool => ".f0",
+            _ => "",
         }
     }
     fn arg(&self, a: &Arg<CTy>) -> String {
@@ -647,13 +667,18 @@ impl Emit<'_> {
                     .map(|b| format!("\\x{b:02x}"))
                     .collect::<Vec<_>>()
                     .join("\"\"");
-                format!("cpl_raw_text(\"{lit}\", {})", t.len())
+                let ty = &self.names[&e.ty];
+                format!(
+                    "[] {{ std::string_view s(\"{lit}\", {}); return {ty}(s.begin(), s.end()); }}()",
+                    t.len()
+                )
             }
             EK::Unit => "cpl_unit{}".to_string(),
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
                 "/* unresolved domain value */".to_string()
             }
             EK::HasBound(..) => "/* undecided bound test */".to_string(),
+            EK::TypeValue(_) => "/* ungiven value parameter */".to_string(),
             EK::Copy(p) => self.place(p),
             EK::Lent(p) => format!("(&{})", self.place(p)),
             EK::AddrOf(p) => format!("(&{})", self.place(p)),
@@ -696,7 +721,31 @@ impl Emit<'_> {
                     Some(Arg::Value(x)) => ops::Operand::of(&x.ty),
                     _ => ops::Operand::Other,
                 };
-                let mut text = ops::cpp_text(*op, first).replace("$*", &a.join(", "));
+                // The storage an op makes or reaches: its result's type, else its first operand's.
+                let raw = match (&e.ty, args.first()) {
+                    (CTy::Raw(x), _) => Some((**x).clone()),
+                    (_, Some(Arg::Value(x))) => match x.ty.unlent() {
+                        CTy::Raw(x) => Some((**x).clone()),
+                        _ => None,
+                    },
+                    (_, Some(Arg::View(p) | Arg::Lend(p))) => match self.place_ty(p).unlent() {
+                        CTy::Raw(x) => Some((**x).clone()),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                let bool_cell = raw == Some(CTy::Bool);
+                let mut text =
+                    ops::cpp_text(*op, first).replace("$>", if bool_cell { ".f0" } else { "" });
+                for (k, x) in a.iter().enumerate() {
+                    let cell = if bool_cell {
+                        format!("{BOOL_CELL}{{{x}}}")
+                    } else {
+                        x.clone()
+                    };
+                    text = text.replace(&format!("$<{k}"), &cell);
+                }
+                text = text.replace("$*", &a.join(", "));
                 for (k, x) in a.iter().enumerate().rev() {
                     text = text.replace(&format!("${k}"), x);
                 }
@@ -972,19 +1021,31 @@ fn recursive_regions(funcs: &[Func<CTy>]) -> Vec<bool> {
 /// these computes a value; every other helper is an `ops` row's or on its way to one.
 pub const GLUE: &[&str] = &[
     "cpl_at",
+    "cpl_capture",
     "cpl_tb",
+    "cpl_tn",
     "cpl_tput",
     "cpl_tflush",
     "CPL_NORETURN",
     "cpl_trap",
+    "cpl_fail",
     "cpl_segv",
     "cpl_altstack",
     "__asan_default_options",
     "cpl_guard_stack",
+    "cpl_host_got",
     "cpl_sp",
     "cpl_frame",
+    "cpl_in",
+    "cpl_in_at",
+    "cpl_in_ended",
+    "cpl_fill",
     "cpl_body",
 ];
+
+/// The runtime's GLUE, which `next_cpp_glue_lines` counts apart from its value runtime.
+#[cfg(test)]
+const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
 
 #[cfg(test)]
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
@@ -1000,15 +1061,96 @@ mod tests {
     /// Every `GLUE` name is one the runtime defines.
     #[test]
     fn the_glue_is_the_runtimes() {
-        let all = [
-            RUNTIME_HEAD,
-            RUNTIME,
-            RUNTIME_STORAGE,
-            &runtime(&Limits::default()),
-        ]
-        .concat();
+        let glue = GLUE_TEXT.concat();
         for g in GLUE {
-            assert!(all.contains(g), "{g}");
+            assert!(glue.contains(g), "{g}");
+        }
+    }
+
+    /// No GLUE line computes a value: the `cpl_` names it uses are GLUE's own (and the
+    /// trap table `cpl_fail` reads), never a value helper's, an op row's or a CP value type's, so its
+    /// arithmetic and container calls are on its own state; and each name it defines is on the
+    /// frozen `GLUE` list (decision 715's GLUE ruling).
+    #[test]
+    fn no_glue_line_computes_a_value() {
+        let names = |text: &str| -> Vec<String> {
+            let b = text.as_bytes();
+            let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+            let mut out = Vec::new();
+            let mut i = 0;
+            while i < b.len() {
+                if text[i..].starts_with("cpl_") && (i == 0 || !word(b[i - 1])) {
+                    let n = b[i..].iter().take_while(|&&c| word(c)).count();
+                    out.push(text[i..i + n].to_string());
+                    i += n;
+                } else {
+                    i += 1;
+                }
+            }
+            out
+        };
+        // No value type, value helper or op row is on the list.
+        let value = no_parts("cpl_unit")
+            + &with_parts(BOOL_CELL, &[])
+            + &ops::cpp_runtime()
+            + &ops::cpp_rand();
+        // A runtime line defines the first `cpl_` name of a `static`, `struct` or noreturn head.
+        let defined: Vec<String> = value
+            .lines()
+            .map(|l| l.trim_start())
+            .map(|l| {
+                if l.starts_with("template <") {
+                    l.split_once("> ").map_or(l, |x| x.1)
+                } else {
+                    l
+                }
+            })
+            .filter(|l| {
+                ["static", "struct", "CPL_NORETURN"]
+                    .iter()
+                    .any(|h| l.starts_with(h))
+            })
+            .filter_map(|l| names(l).into_iter().next())
+            .collect();
+        for g in GLUE {
+            assert!(
+                !defined.iter().any(|d| d == g),
+                "{g} is on the GLUE list but the value runtime defines it"
+            );
+        }
+        let table = names(&ops::cpp_trap_table());
+        for text in GLUE_TEXT {
+            for (k, line) in text.lines().enumerate() {
+                for n in names(line) {
+                    assert!(
+                        GLUE.contains(&n.as_str()) || table.contains(&n),
+                        "GLUE line {k} names {n}, not GLUE's: {line}"
+                    );
+                }
+            }
+        }
+        // Nor does GLUE name an op: no `cpl_` name any op of `ops.rs` is spelt with, but the
+        // GLUE state (the input so far) an input op reads.
+        let kinds = [
+            ops::Operand::Int,
+            ops::Operand::U64,
+            ops::Operand::I128,
+            ops::Operand::F64,
+            ops::Operand::Bool,
+            ops::Operand::Char,
+            ops::Operand::Other,
+        ];
+        let glue = names(&GLUE_TEXT.concat());
+        for &(name, i) in ops::INTRINSICS {
+            let Some(op) = i.op() else { continue };
+            for k in kinds {
+                for n in names(&ops::cpp_text(op, k)) {
+                    assert!(
+                        GLUE.contains(&n.as_str()) || !glue.contains(&n),
+                        "GLUE names {n}, which op {name} is spelt with"
+                    );
+                }
+            }
         }
     }
 
@@ -1044,6 +1186,17 @@ mod tests {
             Ok(v) => format!("{v}\n"),
             Err(f) => format!("trap: {}: line 0: {}\n", f.code(), f.message()),
         }
+    }
+
+    /// An op as the emitter spells it on `Int` storage.
+    fn spell(op: Intr, args: &[&str]) -> String {
+        let mut s = (ops::cpp_text(op, ops::Operand::Other).replace("$>", ""))
+            .replace("$W", "INT64_C(8)")
+            .replace("$T", "std::vector<int64_t>");
+        for (k, x) in args.iter().enumerate() {
+            s = s.replace(&format!("$<{k}"), x).replace(&format!("${k}"), x);
+        }
+        s
     }
 
     #[test]
@@ -1096,16 +1249,23 @@ mod tests {
             );
             case(
                 format!(
-                    "printf(\"%zu\\n\", cpl_raw_new(INT64_C({a}), INT64_C(0), INT64_C(8)).size());"
+                    "printf(\"%zu\\n\", {}.size());",
+                    spell(Intr::RawNew, &[&format!("INT64_C({a})"), "INT64_C(0)"])
                 ),
                 expect(ops::storage_size(a, 8, memory)),
             );
             case(
-                format!("printf(\"%d\\n\", (int)cpl_get(cpl_raw<int64_t>(3, 7), INT64_C({a})));"),
+                format!(
+                    "std::vector<int64_t> r(3, 7); printf(\"%d\\n\", (int){});",
+                    spell(Intr::RawGet, &["r", &format!("INT64_C({a})")])
+                ),
                 expect(ops::cell(a, 3, false).map(|_| 7)),
             );
             case(
-                format!("cpl_raw<int64_t> r(3); cpl_set(r, INT64_C({a}), INT64_C(7)); printf(\"7\\n\");"),
+                format!(
+                    "std::vector<int64_t> r(3); {}; printf(\"7\\n\");",
+                    spell(Intr::RawSet, &["r", &format!("INT64_C({a})"), "INT64_C(7)"])
+                ),
                 expect(ops::cell(a, 3, true).map(|_| 7)),
             );
         }
@@ -1295,9 +1455,43 @@ mod tests {
                 want,
             );
         }
+        for t in [
+            "",
+            " ",
+            "12 34",
+            " 7 \t\r\nx",
+            "ab\n",
+            "\t\r \n\n",
+            "x  \r",
+            "-5\r\n",
+        ] {
+            let (b, n) = (t.as_bytes(), t.len());
+            let v = format!("std::string_view({t:?}, {n})");
+            for i in 0..=n {
+                for (f, r) in [
+                    ("skip_space", ops::skip_space(b, i)),
+                    ("skip_word", ops::skip_word(b, i)),
+                    ("skip_blank", ops::skip_blank(b, i)),
+                ] {
+                    case(format!("printf(\"%zu\\n\", cpl_{f}({v}, {i}));"), expect(r));
+                }
+                for k in i..=n {
+                    case(
+                        format!("printf(\"%zu\\n\", cpl_after_token({v}, {i}, {k}));"),
+                        expect(ops::after_token(b, i, k)),
+                    );
+                }
+            }
+        }
+        for n in [i64::MIN + 1, -1, 0, 1, 2, 3, 4, i64::MAX] {
+            case(
+                format!("printf(\"%zu\\n\", cpl_out_len({n}LL, 3));"),
+                expect(ops::out_len(n, 3)),
+            );
+        }
         for c in 0..=u8::MAX {
             case(
-                format!("printf(\"%d\\n\", (int)cpl_is_space({c}));"),
+                format!("printf(\"%d\\n\", (int)cpl_space({c}));"),
                 format!("{}\n", i32::from(ops::is_space(c))),
             );
         }

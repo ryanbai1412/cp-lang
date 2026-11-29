@@ -9,6 +9,7 @@
 //! compiler. A library module says what it uses: only the program being
 //! checked or run gets the prelude.
 
+@role(prelude)
 use std.algebra.{
     Each,
     Action,
@@ -216,8 +217,9 @@ use std.mo.{mo}
 use std.mod.{Comb, Mod}
 use std.opt.{and_then, is_none_or, is_some_and}
 use std.prefix.{Diff, Prefix, scan}
-use std.rand.{shuffle, Random}
-use std.range.{Len, RingRange}
+use std.rand.{shuffle, Gen, Random}
+use std.range.{Len, RealRange, RingRange}
+use std.raw.{todo}
 use std.search.{
     split_best,
     ternary_max,
@@ -227,6 +229,7 @@ use std.search.{
 }
 use std.segtree.{SegTree}
 use std.window.{Sweep, Undo, Undoing, Window, track, undoing, window_fold}
+use std.memo.{MemoTable}
 use std.seq.{
     Bidir,
     Compressed,

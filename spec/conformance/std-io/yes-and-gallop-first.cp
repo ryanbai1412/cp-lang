@@ -1,6 +1,6 @@
 // expect: ok, output "YES NO Impossible ans=YES\n8 10 1000000007\nYES"
 use std.search.{gallop_first}
-fn show<T>(o: ?T) -> Str = match o:
+fn show<T: Show>(o: ?T) -> Str = match o:
     Some(x) => "{x}"
     None => "none"
 print(yes(true), yes(false), yes(false, answers: ("Possible", "Impossible")), "ans={yes(true)}")

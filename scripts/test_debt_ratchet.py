@@ -10,6 +10,14 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
+# A commit hook's environment must not reach the tests, however they are started: its GIT_DIR
+# and GIT_INDEX_FILE would point every scratch repo's git at the real one (D 18:28), and its
+# CPL_PRE_COMMIT=1 turns a refused raise into a warning (coordinator 19:51 11-28: 3/3 red in
+# pre-commit, green alone). A test that wants one of these sets it itself.
+for _k in [k for k in os.environ if k.startswith("GIT_")] + ["CPL_PRE_COMMIT", "CPL_COMMIT_PROGRESS",
+                                                            "CPL_RAISE", "CPL_REGRESSED"]:
+    os.environ.pop(_k, None)
+
 PKGS = "corpus/problems"
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -50,7 +58,8 @@ class DebtRatchetTest(unittest.TestCase):
         )
         # stdlib var named todo is NOT a stub; std `= todo` IS a stub
         (root / "stdlib/dp.cp").write_text("var todo = [1]\ntodo.push(2)\n")
-        (root / "std/seq.cp").write_text("pub fn foo() = todo\nfn bar():\n    todo\n")
+        # std's `@role(todo)` filler is the trap, not a stub
+        (root / "std/seq.cp").write_text("pub fn foo() = todo\nfn bar():\n    todo\n@role(todo)\npub fn todo() = todo\n")
         (root / "crates/cpl-cli/tests/pending/case1.cp").write_text("print(1)\n")
 
     def test_corpus_test_files_counts_every_test_file(self) -> None:
@@ -281,6 +290,15 @@ class DebtRatchetTest(unittest.TestCase):
         self.assertEqual(warns, [])
         self.assertEqual(len(notes), 4)
 
+    def test_a_facade_disagreement_only_the_old_facade_is_wrong_on_does_not_count(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, f"{dr.NEXT_TESTS}/facade-disagreements.tsv",
+                        "a.cp\tdiagnostics(Typed)\tE0201@3\t-\told\told wrong\n"
+                        "b.cp\tdiagnostics(Program)\t-\tE0302@4\tJ\tnext wrong\n")
+            self.assertEqual(dr.facade_disagreements(root), ["b.cp\tdiagnostics(Program)"])
+            self.assertIn("facade_disagreements_ids", dr.ID_SETS)
+
     def _write(self, root: Path, rel: str, text: str) -> None:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text)
@@ -316,6 +334,28 @@ class DebtRatchetTest(unittest.TestCase):
                         "pub trait Checked {\n    fn deferred(&self, f: FnId) -> &[Msg];\n}\n")
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-ir/src/msg.rs: link's Inputs reaches "
                                                          "Msg via Inputs -> Checked -> Msg"])
+
+    def test_next_iteration_caps_counts_numeric_consts_in_link_and_own(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-link/src/lib.rs",
+                        "const SETTLE: usize = 64;\nconst MSG: &str = \"x\";\npub(crate) const N: u32 = 1_000;\n")
+            self._write(root, "crates/cpl-next-own/src/inst.rs", "fn f() {}\n")
+            self.assertEqual(dr.next_iteration_caps(root),
+                             ["crates/cpl-next-link/src/lib.rs:1", "crates/cpl-next-link/src/lib.rs:3"])
+
+    def test_next_link_checker_reads_follows_the_data_not_type_names(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-decls/src/views.rs",
+                        "pub trait Checked {\n    fn domain(&self, d: DomId) -> &Dom;\n}\n")
+            self._write(root, "crates/cpl-next-link/src/lib.rs",
+                        "fn a(c: &dyn Checked) {\n    let x = held.c.domain(d);\n    // c.domain(d)\n"
+                        "    let w: &Answers = y;\n    let z = self.domains(d);\n}\n")
+            self.assertEqual(dr.next_link_checker_reads(root),
+                             ["crates/cpl-next-link/src/lib.rs:2", "crates/cpl-next-link/src/lib.rs:4"])
+            self._write(root, "crates/cpl-next-decls/src/views.rs", "pub trait Items {}\n")
+            self.assertEqual(dr.next_link_checker_reads(root), ["crates/cpl-next-link/src/lib.rs:4"])
 
     def test_link_reads_check_resolves_a_name_in_the_crates_link_reaches(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -369,6 +409,20 @@ class DebtRatchetTest(unittest.TestCase):
                         'if n == "todo" {}\n// n == "x"\n"Some" => 1,\n| "a" | "b" => 2,\nmatches!(k, Name(n) if n == "on")\nif s.eq("print") {}\nlet m = "text";\nif a == b {}\n')
             self.assertEqual(dr.next_name_compares(root), [f"crates/cpl-next-check/src/lib.rs:{i}" for i in (1, 3, 4, 5, 6)])
 
+    def test_name_compares_count_every_spelling_of_one_check(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-check/src/lib.rs",
+                        'if n == "todo" {}\nif "todo" == n {}\nstatic TODO: &str = "todo";\nif n == TODO {}\n'
+                        'if n.eq_ignore_ascii_case("todo") {}\nif ["todo", "x"].contains(&n) {}\n'
+                        'if n == "to\\x64o" {}\nif n == concat!("to", "do") {}\n'
+                        'let t = syms.intern("Int");\nlet k = syms.intern("k");\nlet s = syms.intern("self");\n'
+                        'self.method_call(p, "variant", v);\nfor f in ["sep", "precision"] {}\n'
+                        '"some" if n == 1 => "Some",\nself.operator_trait("by", true, t);\n'
+                        '#[cfg(test)]\nmod tests {\n    fn t() { assert!(n == "todo"); }\n}\n')
+            self.assertEqual([int(x.rsplit(":", 1)[1]) for x in dr.next_name_compares(root)],
+                             [1, 2, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15])
+
     def test_library_gates_count_each_call_and_its_wrapper(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -376,6 +430,57 @@ class DebtRatchetTest(unittest.TestCase):
                         "fn items_only(m: M) -> bool { m.is_library() }\n// is_library\nif items_only(m) {}\nlet x = 1;\n")
             self.assertEqual(dr.next_library_gates(root), ["crates/cpl-next-decls/src/lib.rs:1",
                                                            "crates/cpl-next-decls/src/lib.rs:3"])
+
+    def test_library_gates_follow_a_renamed_helper_and_count_origin_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-check/src/lib.rs",
+                        "pub fn of_program(&self, m: ModId) -> bool {\n    walk(m)\n}\n"
+                        "fn quiet(d: &D, m: ModId) -> bool {\n    let x = 1;\n    !d.of_program(m)\n}\n"
+                        "fn hush(d: &D, m: ModId) -> bool { quiet(d, m) }\n"
+                        "if hush(d, m) {}\n"
+                        "let lib = |m: &str| m.split_once('.').is_some_and(|(l, _)| l == \"std\");\n"
+                        "if lib(m) {}\n"
+                        "match at == PROGRAM {}\n"
+                        "if p.starts_with(\"std.\") {}\n"
+                        "let p = \"std.prelude\";\n"
+                        "fn total(d: &D) -> u32 { 3 }\n"
+                        "let s = \"stdin\";\n")
+            self.assertEqual([int(x.rsplit(":", 1)[1]) for x in dr.next_library_gates(root)],
+                             [6, 8, 9, 10, 11, 12, 13, 14])
+
+    def test_entry_rules_leave_library_gates_only_with_a_spec_row(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "spec/core/11.md", "A module is named so. (R11.1.3)\n")
+            self._write(root, "crates/cpl-next-decls/src/lib.rs",
+                        "if m == PROGRAM {} // entry rule (R11.1.3)\nif m == PROGRAM {} // entry rule (R9.9)\n"
+                        "if m == PROGRAM {}\n")
+            self.assertEqual(dr.next_entry_rules(root), ["crates/cpl-next-decls/src/lib.rs:1"])
+            self.assertEqual(dr.next_library_gates(root), ["crates/cpl-next-decls/src/lib.rs:2",
+                                                           "crates/cpl-next-decls/src/lib.rs:3"])
+
+    def test_debug_text_logic_counts_debug_text_read_back_not_shown(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-ir/src/lib.rs",
+                        "fn name(f: F) -> String {\n    let text = format!(\"{f:?}\");\n    let end = text.find(' ');\n}\n"
+                        "for c in format!(\"{f:?}\").chars() {}\n"
+                        "fs.sort_by_cached_key(|f| format!(\"{:?}\", f.key));\n"
+                        "let e = Error::Cycle {\n    key: format!(\"{key:?}\"),\n};\nreturn (r.ok_or(e), 1);\n"
+                        "panic!(\"bad {x:?}\");\n"
+                        "let t = x.map(|f| format!(\"{:?}\", f.body));\nlet t = self.kept_text(&t);\n")
+            self.assertEqual([int(x.rsplit(":", 1)[1]) for x in dr.next_debug_text_logic(root)], [2, 5, 6, 12])
+
+    def test_host_stack_grow_and_std_eager_errors_count_each(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-engine/src/lib.rs",
+                        "stacker::maybe_grow(1, 2, || f())\n// stacker::grow\nlet g = grow(3);\n")
+            self._write(root, "crates/cpl-next/tests/std-unchecked.tsv", "std.a\t2\nstd.b\t0\nstd.c\t1\n")
+            self.assertEqual(dr.next_host_stack_grow(root), ["crates/cpl-next-engine/src/lib.rs:1"])
+            self.assertEqual(dr.next_std_eager_errors(root),
+                             ["std.a: diagnostic 1", "std.a: diagnostic 2", "std.c: diagnostic 1"])
 
     def test_crate_deps_see_renamed_and_table_dependencies(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -401,6 +506,107 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual((dr.next_wrong_accepts(root), dr.next_split(root)), (["c.cp"], []))
             os.utime(run, (0, 0))
             self.assertEqual(dr.next_wrong_accepts(root), ["a.cp"])
+
+    def test_check_fast_leaves_the_slow_counters_to_ci_even_on_ci(self) -> None:
+        seen = []
+
+        def measure(root, max_lines, only=None):
+            seen.append(only)
+            raise SystemExit(0)
+
+        with mock.patch.object(dr, "measure", measure), mock.patch.dict(os.environ, {"CI": "1"}):
+            with self.assertRaises(SystemExit):
+                dr.main(["--check", "--fast"])
+            with self.assertRaises(SystemExit):
+                dr.main(["--check"])
+        self.assertTrue(seen[0] and not seen[0] & set(dr.SLOW_COUNTERS) and "next_list_disorder" in seen[0])
+        self.assertIsNone(seen[1])
+
+    def test_a_lane_signs_no_row_of_its_own_and_a_ceiling_only_comes_down(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=dr._git_env(), capture_output=True)
+            row = lambda n: f'[[ceiling]]\ncounter = "next_x"\nbranch = "main"\ncount = {n}\nwhy = "w"\n'
+            git("init", "-q")
+            self._write(root, dr.SIGNOFFS, row(10))
+            git("add", "-A"); git("commit", "-qm", "base"); git("branch", "base")
+            self._write(root, dr.SIGNOFFS, row(12))
+            git("commit", "-qam", "plan: raise", "-m", "Lane: G")
+            self.assertEqual(len(dr.ceiling_raises(root, "base")), 1)
+            self._write(root, dr.SIGNOFFS, row(9))
+            git("commit", "-qam", "plan: lower", "-m", "Lane: G")
+            self.assertEqual(len(dr.ceiling_raises(root, "base")), 1)
+            self.assertEqual(dr.ceiling_raises(root, "HEAD~1"), [])
+            raise_row = lambda c: f'[[raise]]\ncounter = "{c}"\nold = 1\nnew = 2\nwhy = "w"\n'
+            for counter, refused in (("next_x", 0), ("next_reference_evaluator_lines", 1)):
+                self._write(root, dr.SIGNOFFS, row(9) + raise_row(counter))
+                git("commit", "-qam", "plan: raise row", "-m", "Lane: G")
+                self.assertEqual(len(dr.ceiling_raises(root, "HEAD~1")), refused, counter)
+            for counter, refused in (("next_x", 0), ("next_cpp_glue_lines", 1)):
+                git("commit", "-q", "--allow-empty", "-m", "plan: raise", "-m", f"Raise: {counter} 1 -> 2\nLane: G")
+                self.assertEqual(len(dr.ceiling_raises(root, "HEAD~1")), refused, counter)
+            for by, own in (("G", True), ("lane G", True), ("lane-g", True), ("coordinator", False)):
+                self.assertEqual(dr.self_signed(root, "HEAD", {"signed_by": by}), own, by)
+
+    def test_a_raise_row_signs_the_move_the_json_makes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=dr._git_env(), capture_output=True)
+            sha = lambda: subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
+                                         env=dr._git_env()).stdout.strip()
+            git("init", "-q")
+            (root / "scripts").mkdir(); (root / "plan").mkdir()
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 25\n}\n')
+            git("add", "-A"); git("commit", "-qm", "base"); git("branch", "base")
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 33\n}\n')
+            git("commit", "-qam", "factory: raise")
+            raised = sha()
+            for new, bad in ((31, 1), (33, 0)):
+                (root / dr.SIGNOFFS).write_text(f'[[raise]]\ncounter = "next_x"\nold = 25\nnew = {new}\n'
+                                                f'sha = "{raised[:12]}"\nwhy = "w"\n')
+                git("add", "-A"); git("commit", "-qm", "plan: sign")
+                got = dr.raise_rows_off_json(root, "HEAD~1")
+                self.assertEqual(len(got), bad, got)
+
+    def test_a_raise_trailer_needs_its_signed_row_and_baseline_move(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=dr._git_env(), capture_output=True)
+            git("init", "-q")
+            (root / "scripts").mkdir()
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 14,\n  "next_y": 1\n}\n')
+            git("add", "-A"); git("commit", "-qm", "base"); git("branch", "base")
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 35,\n  "next_y": 1\n}\n')
+            git("commit", "-qam", "factory: lists", "-m", "Raise: next_x 14 -> 35: a run\nRaise: next_y 1 -> 2: a run")
+            got = dr.unsigned_raise_trailers(root, "base")
+            self.assertEqual(len(got), 3)
+            self.assertTrue(any("next_x 14 -> 35` has no signed" in g for g in got))
+            self.assertTrue(any("next_y 1 -> 2` does not move" in g for g in got))
+            (root / "plan").mkdir()
+            (root / dr.SIGNOFFS).write_text('[[raise]]\ncounter = "next_x"\nold = 14\nnew = 35\nwhy = "w"\n')
+            git("add", "-A"); git("commit", "-qm", "plan: sign")
+            got = dr.unsigned_raise_trailers(root, "base")
+            self.assertFalse(any("next_x" in g for g in got))
+
+    def test_a_repeated_or_unsorted_list_row_is_a_hard_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / dr.NEXT_TESTS
+            tests.mkdir(parents=True)
+            (tests / "passing.txt").write_text("core-01/a.cp\ncore-01/b.cp\ncore-01/b.cp\n")
+            (tests / "wrong.tsv").write_text("core-01/d.cp\twrong-output\tx\ncore-01/c.cp\twrong-reject\ty\n")
+            (tests / "refused-unbuilt.tsv").write_text("core-01/e.cp\tJ\tz\n")
+            # One case is on several facade rows, a query each.
+            (tests / "facade-disagreements.tsv").write_text("core-01/f.cp\tdiagnostics\t-\t-\tJ\tnext wrong\n"
+                                                            "core-01/f.cp\ttypes\t-\t-\tJ\tnext wrong\n")
+            self.assertEqual(dr.next_list_disorder(root), [
+                "passing.txt:3: core-01/b.cp again",
+                "wrong.tsv:2: core-01/c.cp sorts before core-01/d.cp",
+            ])
+            self.assertIn("next_list_disorder", dr.HARD_ZERO)
 
     def test_a_case_on_two_lists_is_counted_once_per_extra_list(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -514,6 +720,85 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 5, got)
             self.assertTrue(all("adds 1 lines to the frozen old pipeline" in g for g in got[:1] + got[2:]), got)
 
+    def test_a_signed_row_travels_in_the_commit_it_signs(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True,
+                                            text=True).stdout
+            commit = lambda m: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", m)
+            git("init", "-q")
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\nfn c() {}\n")
+            self._write(root, "src/x.rs", "fn x() {}\n")
+            git("add", "-A"); commit("base")
+            base = git("rev-parse", "HEAD").strip()
+            # The code change and its two rows, in one commit: each row names the commit's patch id
+            # (the whole commit for the raise, the frozen paths for the frozen row), which the rows
+            # themselves don't change.
+            self._write(root, "src/x.rs", "fn x() {}\nfn y() {}\n")
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\n")
+            git("add", "-A")
+            whole = subprocess.run(["git", "patch-id", "--stable"], env=env, capture_output=True, text=True,
+                                   input=git("diff", "--cached")).stdout.split()[0]
+            frozen = subprocess.run(["git", "patch-id", "--stable"], env=env, capture_output=True, text=True,
+                                    input=git("diff", "--cached", "--", "crates/cpl-check")).stdout.split()[0]
+            signed = 'signed_by = "coordinator"\nsigned_at = "2026-11-28 15:00 PST"\n'
+            self._write(root, dr.SIGNOFFS,
+                        f'[[raise]]\ncounter = "next_x"\nold = 1\nnew = 2\nwhy = "w"\npatch_id = "{whole}"\n{signed}'
+                        f'[[frozen]]\npatch_id = "{frozen}"\nsha = "s"\nwhy = "a move"\n{signed}')
+            git("add", "-A"); commit("check: move a out, with its rows")
+            self.assertEqual(dr.commit_patch_id(root, "HEAD"), whole)
+            with mock.patch.object(dr, "signoffs", lambda r: {}), mock.patch.object(dr, "FROZEN_PIN", base):
+                self.assertEqual(dr.carried(root, base)[1], [])
+                self.assertIsNone(dr.signed_raise(root, base, "next_x", 1, 2))
+                self.assertEqual(dr.frozen_edits(root, base), [])
+                self.assertTrue(dr.signed_rows_only(root, "HEAD"))
+                # A row that doesn't say who signed it, and when, admits nothing.
+                self._write(root, dr.SIGNOFFS, f'[[raise]]\ncounter = "next_x"\nold = 1\nnew = 2\n'
+                                               f'why = "w"\npatch_id = "{whole}"\n')
+                git("add", "-A"); commit("plan: an unsigned row")
+                self.assertIn("lacks signed_by, signed_at", dr.carried(root, base)[1][0])
+                # Once main holds the row, a branch merging main carries it no more.
+                held = dr.tomllib.loads(git("show", f"HEAD~1:{dr.SIGNOFFS}"))
+                held["raise"] += dr.tomllib.loads((root / dr.SIGNOFFS).read_text())["raise"]
+                with mock.patch.object(dr, "signoffs", lambda r: held):
+                    self.assertEqual(dr.carried(root, base), ({}, []))
+
+    def test_a_frozen_row_admits_only_a_commit_that_lowers_the_old_pipeline(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True)
+            commit = lambda m: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", m)
+            git("init", "-q")
+            self._write(root, "crates/cpl-check/src/a.rs", "fn a() {}\nfn b() {}\nfn c() {}\n")
+            git("add", "-A"); commit("base")
+            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, env=env,
+                                  capture_output=True, text=True).stdout.strip()
+            # A move out: one line re-exports what three defined.
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\n")
+            commit("check: move a out")
+            # A fix: one line in, none out.
+            self._write(root, "crates/cpl-check/src/a.rs", "pub use cpl_diag::a;\nfn fixed() {}\n")
+            commit("check: fix")
+            def pid(rev: str) -> str:
+                diff = subprocess.run(["git", "show", rev, "--", "crates/cpl-check"], cwd=root, env=env,
+                                      capture_output=True).stdout
+                return subprocess.run(["git", "patch-id", "--stable"], input=diff,
+                                      capture_output=True).stdout.split()[0].decode()
+            at = "2026-11-28 15:00 PST"
+            rows = {"frozen": [{"patch_id": pid("HEAD~1"), "signed_at": at},
+                               {"patch_id": pid("HEAD"), "signed_at": at}]}
+            with mock.patch.object(dr, "FROZEN_PIN", base), mock.patch.object(dr, "signoffs", lambda r: rows):
+                got = dr.frozen_edits(root, base)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("admits only a commit that lowers the old pipeline's lines", got[0])
+            self.assertIn("adds 1 and deletes 0", got[0])
+            # A row signed before the rule (no signed_at) still admits what it did.
+            old = {"frozen": [{"patch_id": pid("HEAD~1")}, {"patch_id": pid("HEAD")}]}
+            with mock.patch.object(dr, "FROZEN_PIN", base), mock.patch.object(dr, "signoffs", lambda r: old):
+                self.assertEqual(dr.frozen_edits(root, base), [])
+
     def test_frozen_edits_freeze_the_old_parser_and_the_facade_not_the_shared_lexer(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -554,8 +839,12 @@ class DebtRatchetTest(unittest.TestCase):
             commit("check(next): c\n\nSkipped: full suite and list regeneration")
             self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { d() }\n")
             commit("check(next): d\n\nSkipped: handbook edit, none needed")
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { f() }\n")
+            commit("check(next): f\n\nSkipped: handbook edit, it lists no new term")
             self._write(root, "docs/a.md", "b\n")
             commit("docs: b\n\nSkipped: ratchet, docs only")
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { e() }\n")
+            commit("check(next): e\n\nSkipped: pre-commit ratchet, red at base on next_core_checks (abcdef1)")
             got = dr.skipped_ratchet(root, base)
             self.assertEqual(len(got), 2)
             self.assertTrue(all("skips the ratchet" in g for g in got))
@@ -589,6 +878,102 @@ class DebtRatchetTest(unittest.TestCase):
             got = dr.unlaned(root, base)
             self.assertEqual(len(got), 2, got)
             self.assertTrue(all("no `Lane:` trailer" in g for g in got))
+
+    def test_regressed_names_a_cause_that_lands_with_the_change(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            tests = root / dr.NEXT_TESTS
+            tests.mkdir(parents=True)
+            (tests / "passing.txt").write_text("core-01/a.cp\n")
+            git("add", "-A"); commit("base")
+            git("branch", "base")
+            self._write(root, "crates/cpl-next/src/a.rs", "fn a() {}\n")
+            git("add", "-A"); commit("check(next): a\n\nLane: J")
+            lane = head()
+            (tests / "passing.txt").write_text("")
+            # next-lists-from-run writes error-typed.txt with the rest: it is one of the lists.
+            (tests / "error-typed.txt").write_text("core-01/a.cp\n")
+            git("add", "-A")
+            commit(f"factory(next): lists\n\nRegressed: core-01/a.cp {lane}\n"
+                   f"Regressed: core-01/b.cp 0123456789ab\nLane: G")
+            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/a.cp"})
+            # A code commit names its own regression too, not only a regeneration.
+            self._write(root, "crates/cpl-next/src/a.rs", "fn a() { b() }\n")
+            git("add", "-A"); commit(f"check(next): b\n\nRegressed: core-01/c.cp {lane}\nLane: J")
+            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/a.cp", "core-01/c.cp"})
+
+    def test_a_lane_merge_row_admits_only_the_lane_commits_it_names(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() {}\n")
+            git("add", "-A"); commit("base")
+            base = head()
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { b() }\n")
+            commit("check(next): b\n\nDomain: compiler\nSkipped: debt-ratchet, lists later\n"
+                   "Lane-for: 0123456789 J, signed off by coordinator")
+            tip = head()
+            self._write(root, dr.SIGNOFFS, f'[[lane_merge]]\ntip = "{tip}"\nmain = "{base}"\nlane = "J"\n'
+                        f'why = "the lane, merged once"\n')
+            git("add", "-A"); commit("plan: admit the lane\n\nDomain: infra\nLane: G")
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { c() }\n")
+            commit("check(next): c\n\nDomain: compiler\nSkipped: debt-ratchet, lists later")
+            later = head()
+            for check in (dr.unlaned, dr.skipped_ratchet):
+                got = check(root, base)
+                self.assertEqual([g[:9] for g in got], [later[:9]], (check, got))
+
+    def test_a_lane_merge_row_counts_in_the_land_that_carries_it(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() {}\n")
+            git("add", "-A"); commit("base")
+            base = head()
+            self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { b() }\n")
+            commit("check(next): b\n\nDomain: compiler\nSkipped: debt-ratchet, lists later")
+            tip = head()
+            row = (f'[[lane_merge]]\ntip = "{tip}"\nmain = "{base}"\nlane = "J"\nwhy = "merged once"\n')
+            self._write(root, dr.SIGNOFFS, row)
+            git("add", "-A"); commit("plan: admit the lane\n\nDomain: infra\nLane: G")
+            # The row is on no origin/main yet: unsigned it admits nothing, signed it rides the land.
+            git("update-ref", "refs/remotes/origin/main", base)
+            self.assertEqual([g[:9] for g in dr.skipped_ratchet(root, base)], [tip[:9]])
+            self._write(root, dr.SIGNOFFS, row + 'signed_by = "coordinator"\nsigned_at = 2026-11-28T15:50:00-08:00\n')
+            git("add", "-A"); commit("plan: sign it\n\nDomain: infra\nLane: G")
+            for check in (dr.unlaned, dr.skipped_ratchet):
+                self.assertEqual(check(root, base), [], check)
+
+    def test_an_unbuilt_refusal_is_counted_with_its_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            tests = root / dr.NEXT_TESTS
+            tests.mkdir(parents=True)
+            (tests / "refused-unbuilt.tsv").write_text("core-01/a.cp\tJ\tcheck: slice: x\n")
+            self.assertEqual(dr.next_unbuilt_refusals(root), ["core-01/a.cp: J"])
+
+    def test_a_row_naming_a_commit_no_ref_holds_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, "a.txt", "a\n")
+            git("add", "-A"); commit("base")
+            here = head()
+            self._write(root, dr.SIGNOFFS, f'[[lane_for]]\nsha = "{here[:9]}"\nlane = "G"\nwhy = "x"\n\n'
+                        '[[lane_for]]\nsha = "0123456789"\nlane = "G"\nwhy = "y"\n')
+            got = dr.signoffs_off_ref(root)
+            self.assertEqual(len(got), 1, got)
+            self.assertIn("0123456789", got[0])
+
+    def test_a_ceiling_row_sets_where_the_counter_ends(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, head = self._repo(root)
+            self._write(root, dr.SIGNOFFS, '[[ceiling]]\ncounter = "c"\nbranch = "main"\ncount = 583\nwhy = "x"\n')
+            git("add", "-A"); commit("base")
+            self.assertEqual(dr.ceiling(root, "c", 589), 583)
+            self.assertEqual(dr.ceiling(root, "other", 589), 589)
 
     def test_only_a_signoffs_row_gives_a_pushed_commit_its_lane(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -1259,6 +1644,20 @@ class DebtRatchetTest(unittest.TestCase):
                     mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
                 self.assertEqual(dr.main(["--zero", "--root", str(root)]), 0)
 
+    def test_glue_raw_strings_count_apart_from_the_value_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            src = root / "crates/cpl-next/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                'const GLUE_TRAP: &str = r#"static int cpl_at = 0;\nstatic void cpl_trap();\n"#;\n'
+                'const RUNTIME_X: &str = r#"static int cpl_x() {\n  return 1;\n}\n"#;\n'
+            )
+            rel = "crates/cpl-next/src/lib.rs"
+            self.assertEqual(dr.next_cpp_glue_lines(root), [f"{rel}:1", f"{rel}:2"])
+            self.assertEqual(dr.next_cpp_runtime_lines(root), [f"{rel}:4", f"{rel}:5", f"{rel}:6"])
+            self.assertIn("next_cpp_glue_lines", dr.CEILINGS)
+
     def test_the_evadable_counters_see_the_spellings_the_audit_found(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -1304,6 +1703,29 @@ class DebtRatchetTest(unittest.TestCase):
                 dr.COUNTERS["next_b"] = ("b", lambda r: [], True)
                 self.assertEqual(dr.main(["--zero", "--prefix", "next_", "--root", str(root)]), 0)
                 self.assertEqual(dr.main(["--zero", "--root", str(root)]), 1)
+
+    def test_zero_takes_a_ceiling_counter_at_its_ceiling_and_fails_it_above(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_repo(root)
+            at = ["x"] * 3
+            fake = {"next_oracle": ("o", lambda r: at, True)}
+            ratchet = root / "ratchet.json"
+            ratchet.write_text('{"next_oracle": 3}')
+            run = ["--zero", "--prefix", "next_", "--root", str(root), "--ratchet", str(ratchet)]
+            with mock.patch.dict(dr.COUNTERS, fake, clear=True), \
+                    mock.patch.object(dr, "CEILINGS", frozenset({"next_oracle"})), \
+                    mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
+                self.assertEqual(dr.main(run), 0)
+                at.append("y")
+                self.assertEqual(dr.main(run), 1)
+            with mock.patch.dict(dr.COUNTERS, fake, clear=True), \
+                    mock.patch.object(dr, "rs_over_cap", lambda r, m: {}):
+                self.assertEqual(dr.main(run), 1)
+
+    def test_the_oracle_s_lines_end_at_a_ceiling_not_at_zero(self) -> None:
+        self.assertIn("next_reference_evaluator_lines", dr.CEILINGS)
+        self.assertNotIn("next_reference_evaluator_lines", dr.HARD_ZERO)
 
     def test_retry_calls_and_poll_sleeps(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1418,6 +1840,11 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertTrue(any("lacks or mistypes old" in g for g in got), got)
             self._write(root, "plan/signoffs.toml", '[[frozen]]\npatch_id = "p"\nsha = "s"\nwhy = "w"\n')
             self.assertEqual(dr.signoffs_malformed(root), [])
+            ceiling = '[[ceiling]]\ncounter = "next_x"\nbranch = "main"\ncount = 590\nwhy = "w"\n'
+            self._write(root, "plan/signoffs.toml", ceiling)
+            self.assertEqual(dr.signoffs_malformed(root), [])
+            self._write(root, "plan/signoffs.toml", ceiling.replace("590", '"590"'))
+            self.assertIn("lacks or mistypes count", dr.signoffs_malformed(root)[0])
 
     def test_a_time_boxed_raise_leaves_its_ids_out_until_it_lapses(self) -> None:
         import datetime
@@ -1545,29 +1972,6 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.unexplained_bumps(root, {"skip_lists": 3}, ref="main"),
                              ["skip_lists: reached 0 on main; a counter at 0 is never raised"])
 
-    def test_a_number_lowered_by_hand_is_refused_and_restoring_it_is_not_a_raise(self) -> None:
-        # f1b1dd166 set vm_fallbacks 62 -> 1 with 62 still in the source.
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
-                                            check=True, capture_output=True, env=dr._git_env())
-            git("init", "-q", "-b", "main")
-            self._write(root, "scripts/debt-ratchet.json", json.dumps({"vm_fallbacks": 62}))
-            git("add", "-A")
-            git("commit", "-qm", "base")
-            self.assertEqual([e.split(":")[0] for e in dr.hand_lowered(root, {"vm_fallbacks": 1}, {"vm_fallbacks": 62}, ref="main")],
-                             ["vm_fallbacks"])
-            self.assertEqual(dr.hand_lowered(root, {"vm_fallbacks": 59}, {"vm_fallbacks": 59}, ref="main"), [])
-            self._write(root, "scripts/debt-ratchet.json", json.dumps({"vm_fallbacks": 1}))
-            git("commit", "-qam", "lowered by hand")
-            self.assertEqual(dr.unexplained_bumps(root, {"vm_fallbacks": 62}, ref="main", upstream={"vm_fallbacks": 62}), [])
-            self.assertEqual([b.split(":")[0] for b in dr.unexplained_bumps(root, {"vm_fallbacks": 63}, ref="main",
-                                                                              upstream={"vm_fallbacks": 62})],
-                             ["vm_fallbacks"])
-            self.assertEqual(len(dr.unexplained_bumps(root, {"vm_fallbacks": 62}, ref="main")), 1)
-            bumps = dr.unexplained_bumps(root, {"vm_fallbacks": 61}, ref="main")
-            self.assertIn("vm_fallbacks", dr.upstream_counters({"vm_fallbacks": 61}, {"vm_fallbacks": 61}, bumps))
-
     def test_a_file_entering_the_near_cap_list_is_a_raise(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1633,14 +2037,86 @@ class DebtRatchetTest(unittest.TestCase):
                 "handbook/domains/x.md:6 no such check scripts/gone.py: c",
             ])
 
-    def test_hard_zero_counters_fail_on_any_instance_and_never_rise(self) -> None:
-        name = sorted(dr.HARD_ZERO)[0]
-        errs, _, _ = dr.evaluate({name: 1}, {name: 5})
-        self.assertEqual(len(errs), 1)
-        self.assertIn("must stay at 0", errs[0])
-        errs, _, _ = dr.evaluate({name: 1}, {})
-        self.assertEqual(len(errs), 1)
-        self.assertEqual(dr.inherited_baseline({name: 0}, {name: 3})[name], 0)
+    def test_a_regressed_case_admits_each_of_its_facade_rows(self) -> None:
+        ids = {"a.cp\tdiagnostics(Program)", "a.cp\tdiagnostics(Typed)", "b.cp\t*", "c.cp"}
+        self.assertEqual(dr.unadmitted(ids, {"a.cp", "c.cp"}), {"b.cp\t*"})
+
+    def test_a_recount_row_moves_a_ceiling_only_with_its_measurement(self) -> None:
+        rows = ('[[ceiling]]\ncounter = "next_cpp_glue_lines"\nbranch = "main"\ncount = 68\nwhy = "w"\n'
+                'signed_at = 2026-11-28T15:18:00-08:00\n'
+                '[[recount]]\ncounter = "next_cpp_glue_lines"\nold = 68\nnew = 190\nsha = "abc"\nwhy = "w"\n'
+                'signed_at = 2026-11-28T20:10:00-08:00\n')
+        load = lambda text: mock.patch.object(dr, "signoffs", lambda r: __import__("tomllib").loads(text))
+        with load(rows):
+            self.assertEqual(dr.ceiling(Path("."), "next_cpp_glue_lines", 0), 190)
+        later = ('[[ceiling]]\ncounter = "next_cpp_glue_lines"\nbranch = "main"\ncount = 180\nwhy = "w"\n'
+                 'signed_at = 2026-11-28T21:00:00-08:00\n')
+        with load(rows + later):
+            self.assertEqual(dr.ceiling(Path("."), "next_cpp_glue_lines", 0), 180)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=env, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            self._write(root, "scripts/debt-ratchet.py", "def next_cpp_glue_lines(root):\n    return []\n")
+            git("add", "-A"), git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            self._write(root, "x.txt", "x\n"), git("add", "-A"), git("commit", "-qm", "no measurement change")
+            plain = git("rev-parse", "HEAD")
+            self._write(root, "scripts/debt-ratchet.py", "def next_cpp_glue_lines(root):\n    return [1]\n")
+            git("commit", "-qam", "recount")
+            measuring = git("rev-parse", "HEAD")
+            row = lambda sha, new=190: load(f'[[recount]]\ncounter = "next_cpp_glue_lines"\nold = 68\nnew = {new}\n'
+                                            f'sha = "{sha}"\nwhy = "w"\n')
+            with row(measuring):
+                self.assertIsNone(dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 190))
+                self.assertIn("ask the coordinator", dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 200))
+            with row(plain):
+                self.assertIn("doesn't change how", dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 190))
+            with row("0" * 40):
+                self.assertIn("not in", dr.signed_recount(root, base, "next_cpp_glue_lines", 68, 190))
+
+    def test_a_decision_citation_names_a_headed_decision(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True)
+            git("init", "-q")
+            self._write(root, "decisions.md", "## 7. A\n\n## 8. B\n")
+            self._write(root, "spec/a.md", "per decision 7\n")
+            self._write(root, "plan/signoffs.toml", "[[raise]]\ndecision = 9\n")
+            git("add", "-A")
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+            base = dr._git(root, "rev-parse", "HEAD")[0]
+            self.assertEqual(dr.decision_dangling_cites(root), ["plan/signoffs.toml:2: decision 9"])
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                "-m", "spec: x\n\nPer decision 8 and decision 12.")
+            self.assertEqual(len(dr.dangling_decision_commits(root, base)), 1)
+
+    def test_red_at_base_names_a_counter_and_its_commit_and_never_soundness(self) -> None:
+        ok = "x\n\nSkipped: pre-commit ratchet, red at base on next_core_checks (73cdac278)"
+        self.assertEqual(dr.red_at_base_errors(ok), [])
+        for bad in ("red at base on core-01/x", "red at base on next_core_checks",
+                    "red at base on next_wrong_outputs (73cdac278)",
+                    "red at base on next_wrong_accepts (73cdac278)",
+                    "red at base on next_core_checks (73cdac278), ASan in core-01"):
+            self.assertEqual(len(dr.red_at_base_errors(f"x\n\nSkipped: pre-commit ratchet, {bad}")), 1, bad)
+
+    def test_a_count_below_its_baseline_is_an_error_until_lowered(self) -> None:
+        self.assertEqual(dr.slack({"next_wrong": 3}, {"next_wrong": 3}), [])
+        (err,) = dr.slack({"next_wrong": 2}, {"next_wrong": 3})
+        self.assertIn("--update next_wrong", err)
+
+    def test_a_zero_with_counter_is_hard_zero_once_its_dependency_is_zero(self) -> None:
+        for name, dep in dr.ZERO_WITH.items():
+            errs, _, _ = dr.evaluate({name: 1, dep: 3}, {name: 2, dep: 3})
+            self.assertEqual(errs, [])
+            errs, _, _ = dr.evaluate({name: 1, dep: 0}, {name: 2, dep: 3})
+            self.assertEqual(len(errs), 1)
+            self.assertIn(f"{dep} is 0", errs[0])
+            errs, _, _ = dr.evaluate({name: 0, dep: 0}, {name: 2, dep: 3})
+            self.assertEqual(errs, [])
 
     def test_an_unverified_dream_fails_the_ratchet(self) -> None:
         self.assertIn("dream_unverified", dr.HARD_ZERO)
@@ -1696,14 +2172,6 @@ class DebtRatchetTest(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^HARD_ZERO\s*[|:]?=", src, re.M)), 1,
                          "add zero counters to the one HARD_ZERO frozenset, never rebind it")
         self.assertIsInstance(dr.HARD_ZERO, frozenset)
-
-    def test_mains_paid_debt_is_mains_unless_this_change_adds_more(self) -> None:
-        n = "lint_name_matchers"
-        self.assertIn(n, dr.HARD_ZERO)
-        self.assertEqual(dr.mains_paid_debt({n: 3}, {n: 3}), {n})
-        self.assertEqual(dr.mains_paid_debt({n: 4}, {n: 3}), set())
-        self.assertEqual(dr.mains_paid_debt({n: 1}, {}), set())
-        self.assertIn(n, dr.upstream_counters({n: 1}, {n: 0}, []))
 
     def test_every_zero_baseline_is_hard_zero(self) -> None:
         baseline = json.loads(dr.DEFAULT_RATCHET.read_text(encoding="utf-8"))
@@ -2157,33 +2625,69 @@ class DebtRatchetTest(unittest.TestCase):
                     self.assertEqual(dr.main(args), code)
                 self.assertEqual(json.loads(ratchet.read_text())["allow_attrs"], 5 if code else 4)
 
-    def test_debt_already_on_main_is_not_this_changes_error(self):
-        base = {"ir_reinfer": 10, "rs_file_size_allowlist": {"a.rs": 2100}}
-        main = {"ir_reinfer": 12, "rs_file_size_allowlist": {"a.rs": 2200}}
-        eff = dr.inherited_baseline(base, main)
-        same = {"ir_reinfer": 12, "rs_file_size_allowlist": {"a.rs": 2200}}
-        self.assertEqual(dr.evaluate(same, eff)[0], [])
-        more = {"ir_reinfer": 13, "rs_file_size_allowlist": {"a.rs": 2201}}
-        self.assertEqual(len(dr.evaluate(more, eff)[0]), 2)
-        self.assertEqual(base["ir_reinfer"], 10)
+    def test_lane_holds_every_counter_at_the_tip_it_replaces(self):
+        committed = {"ir_reinfer": 20, "rs_file_size_allowlist": {"a.rs": 2100}}
+        tip = {"ir_reinfer": 12, "rs_file_size_allowlist": {"a.rs": 2000}}
+        eff = dr.lane_baseline(committed, tip)
+        self.assertEqual(dr.evaluate(dict(tip), eff)[0], [])
+        # Under the committed number but over the tip's: a rise, so it fails.
+        self.assertEqual(len(dr.evaluate({"ir_reinfer": 13, "rs_file_size_allowlist": {"a.rs": 2001}}, eff)[0]), 2)
 
-    def test_check_fails_debt_already_on_main_unless_lowered(self):
+    def test_lane_trailers_are_judged_only_on_commits_since_the_tip(self):
         with tempfile.TemporaryDirectory() as d:
-            ratchet = Path(d, "r.json")
-            ratchet.write_text(json.dumps({"ir_reinfer": 10, "rs_file_size_allowlist": {}}))
-            now = {"ir_reinfer": 12, "rs_file_size_allowlist": {}}
-            for name, fake in (("measure", lambda *a, **k: dict(now)), ("measure_upstream", lambda *a, **k: dict(now)),
-                               ("unexplained_bumps", lambda *a, **k: []), ("hand_lowered", lambda *a, **k: [])):
-                self.enterContext(mock.patch.object(dr, name, fake))
-            argv = ["--check", "--root", d, "--ratchet", str(ratchet)]
-            # Main's debt fails a push that doesn't lower it, strict or not.
-            for strict in ("", "1"):
-                with mock.patch.dict(os.environ, {"CPL_RATCHET_STRICT": strict}):
-                    self.assertEqual(dr.main(argv), 1)
-            # A push that lowers it goes through off main.
-            self.enterContext(mock.patch.object(dr, "measure", lambda *a, **k: {**now, "ir_reinfer": 11}))
-            with mock.patch.dict(os.environ, {"CPL_RATCHET_STRICT": ""}):
-                self.assertEqual(dr.main(argv), 0)
+            root = Path(d)
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True,
+                                            env=dr._git_env())
+            commit = lambda msg: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-aqm", msg)
+            git("init", "-q")
+            (root / "crates/cpl-next/src").mkdir(parents=True)
+            src = root / "crates/cpl-next/src/lib.rs"
+            src.write_text("// 0\n")
+            git("add", ".")
+            commit("check: old, unlaned")
+            git("branch", "tip")
+            src.write_text("// 1\n")
+            commit("check: laned\n\nLane: J")
+            self.assertEqual(dr.unlaned(root, "tip") + dr.skipped_ratchet(root, "tip"), [])
+            src.write_text("// 2\n")
+            commit("check: skips\n\nLane: J\nSkipped: ratchet, in a hurry")
+            src.write_text("// 3\n")
+            commit("check: new, unlaned")
+            self.assertEqual(len(dr.skipped_ratchet(root, "tip")), 1)
+            self.assertEqual(len(dr.unlaned(root, "tip")), 1)
+            # The lane gate judges every commit since the tip, not only the pipeline's.
+            (root / "notes.md").write_text("x\n")
+            git("add", "notes.md")
+            commit("docs: off the pipeline, unlaned")
+            self.assertEqual(len(dr.lane_trailers(root, "tip")), 3)
+            git("update-ref", "refs/remotes/origin/main", "HEAD~1")
+            self.assertEqual(len(dr.lane_trailers(root, "tip")), 1)
+
+    def test_a_lane_commit_is_held_to_the_lane_commit_it_builds_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True,
+                                            env=dr._git_env())
+            commit = lambda msg: git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-aqm", msg)
+            git("init", "-q")
+            (root / "a.md").write_text("0\n")
+            git("add", ".")
+            commit("docs: main")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            self.enterContext(mock.patch.dict(os.environ, {"CI": ""}))
+            self.assertIsNone(dr.lane_base(root))
+            git("update-ref", "refs/remotes/origin/lane-j-check", "HEAD")
+            # A tree of main's alone is main's: the lane gate is not its.
+            self.assertIsNone(dr.lane_base(root))
+            (root / "a.md").write_text("1\n")
+            commit("docs: lane\n\nLane: J")
+            git("update-ref", "refs/remotes/origin/lane-j-check", "HEAD")
+            lane = git("rev-parse", "HEAD").stdout.decode().strip()
+            (root / "a.md").write_text("2\n")
+            commit("docs: mine\n\nLane: G")
+            self.assertEqual(dr.lane_base(root), lane)
+            with mock.patch.dict(os.environ, {"CI": "1"}):
+                self.assertIsNone(dr.lane_base(root))
 
     def test_last_touched_never_blames_a_shallow_clones_boundary(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -2406,11 +2910,14 @@ class DebtRatchetTest(unittest.TestCase):
     def test_next_std_names_skips_a_variants_own_label(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._write(root, "std/seq.cp", "pub fn check(self) -> Bool = true\npub fn link() = ()\n")
+            self._write(root, "std/seq.cp",
+                        "pub fn check(self) -> Bool = true\npub fn link() = ()\npub fn from_int(n: Int) = ()\n")
             self._write(root, "crates/cpl-next/src/lib.rs",
-                        'Stage::Check => "check",\nStage::Own => "link",\nif name == "check" {}\n')
+                        'Stage::Check => "check",\nStage::Own => "link",\nif name == "check" {}\n'
+                        'Role::FromInt => "from_int",\nRole::Pack => "from_int",\n')
             self.assertEqual(dr.next_std_names(root),
-                             ["crates/cpl-next/src/lib.rs:2: link", "crates/cpl-next/src/lib.rs:3: check"])
+                             ["crates/cpl-next/src/lib.rs:2: link", "crates/cpl-next/src/lib.rs:3: check",
+                              "crates/cpl-next/src/lib.rs:5: from_int"])
 
     def test_next_std_names_skips_a_querys_name(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -2666,17 +3173,6 @@ class DebtRatchetTest(unittest.TestCase):
         undocumented = {"crate_edges": ["a -> b", "c -> a"], "a4_edges": ["a -> b"]}
         self.assertNotIn("crate_edges", dr.improved(undocumented, baseline))
 
-    def test_a_file_entering_the_near_cap_band_fails(self) -> None:
-        baseline = {"rs_near_cap": ["a.rs"], "rs_file_size_allowlist": {"big.rs": 2400}}
-        actual = {"rs_near_cap": ["big.rs", "new.rs"], "rs_file_size_allowlist": {}}
-        errs, _, notes = dr.evaluate(actual, baseline)
-        self.assertEqual(len(errs), 1)
-        self.assertIn("new.rs", errs[0])
-        self.assertIn("a.rs: left the near-cap band", notes)
-        self.assertIn("rs_near_cap", dr.improved(actual, baseline))
-        eff = dr.inherited_baseline(baseline, {"rs_near_cap": ["new.rs"]})
-        self.assertEqual(dr.evaluate(actual, eff)[0], [])
-
     def test_not_passing_may_rise_by_the_cases_a_change_adds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2713,6 +3209,80 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.next_whole_program_inputs(root),
                              [f"crates/cpl-next-check/src/lib.rs:{i}" for i in (1, 4, 7, 12, 15)])
             self.assertEqual(len(dr.next_cpp_runtime_lines(root)), 2)
+
+    def test_check_relay_sites_count_the_deferred_store_and_the_checkers_quiet_branch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for c, text in {
+                "cpl-next-check": "pub deferred: HashMap<FnId, Vec<Msg>>,\nlet quiet = !of_program;\n"
+                "through_trait: Vec<FnId>,\n// deferred in a comment\nlet deferred_count = 0;\n",
+                "cpl-next-link": "l.errors.extend(c.deferred(g).iter().cloned());\nlet quiet = 1;\n",
+                "cpl-next-ir": "pub struct Deferred(Vec<Msg>);\n",
+                "cpl-check": "pub deferred: Vec<Msg>,\n",
+            }.items():
+                (root / f"crates/{c}/src").mkdir(parents=True)
+                (root / f"crates/{c}/src/lib.rs").write_text(text)
+            (root / "crates/cpl-next-check/src/tests.rs").write_text("let deferred = 1;\n")
+            self.assertEqual(dr.next_check_relay_sites(root), [
+                "crates/cpl-next-check/src/lib.rs:1",
+                "crates/cpl-next-check/src/lib.rs:2",
+                "crates/cpl-next-check/src/lib.rs:3",
+                "crates/cpl-next-ir/src/lib.rs:1",
+                "crates/cpl-next-link/src/lib.rs:1",
+            ])
+
+    def test_check_whole_entries_count_whole_answers_and_the_whole_decls(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-check/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                "pub fn new(\n    d: &'a Decls,\n    bodies: &'a dyn views::Bodies,\n) -> Self {}\n"
+                "pub fn finish(self) -> Typed {\n"
+                "pub fn body(&mut self, id: FnId) -> TypedFn {}\n"
+                "pub fn kept(&self) -> Option<Typed> {}\n"
+                "pub fn read(names: &dyn views::Names, rows: &dyn Rows) {}\n"
+                "pub struct Run<'a> {\n    pub d: &'a decls::Decls,\n    pub n: &'a NamedDecls,\n}\n"
+                "pub type Table = Arc<Decls>;\n"
+                "fn private(d: &Decls) -> Typed {}\n"
+                "// pub fn commented(d: &Decls) -> Typed {}\n"
+            )
+            self.assertEqual(dr.next_check_whole_entries(root), [
+                "crates/cpl-next-check/src/lib.rs:1: fn new: the whole Decls",
+                "crates/cpl-next-check/src/lib.rs:5: fn finish: answers the whole program",
+                "crates/cpl-next-check/src/lib.rs:10: field d: the whole Decls",
+                "crates/cpl-next-check/src/lib.rs:13: type Table: the whole Decls",
+            ])
+
+    def test_check_program_params_count_each_shape_in_the_checkers_pub_signatures(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-check/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                "pub fn check(d: &Decls, program: Program) -> Typed {}\n"
+                "pub fn top(&mut self, id: ItemId) {}\n"
+                "pub struct Run<'a> {\n"
+                "    pub main: &'a [ItemId],\n"
+                "    pub module: ModId,\n"
+                "    pub roots: Vec<ModId>,\n"
+                "    pub fns: Vec<FnId>,\n"
+                "    values: &'a [(ItemId, String, Expr)],\n"
+                "}\n"
+                "pub type Values = Vec<(ItemId, String, next::Expr)>;\n"
+                "pub type Keys = Vec<(ItemId, Sym)>;\n"
+                "pub fn value(\n    &mut self,\n    item: ItemId,\n    name: String,\n) {}\n"
+                "pub fn named(&mut self, item: ItemId, name: Sym) {}\n"
+                "fn private(program: Program, main: &[ItemId]) {}\n"
+                "// pub fn commented(program: Program) {}\n"
+            )
+            self.assertEqual(dr.check_program_params(root), [
+                "crates/cpl-next-check/src/lib.rs:1: fn check: Program",
+                "crates/cpl-next-check/src/lib.rs:4: field main: list of ids",
+                "crates/cpl-next-check/src/lib.rs:6: field roots: list of ids",
+                "crates/cpl-next-check/src/lib.rs:10: type Values: ItemId beside a String",
+                "crates/cpl-next-check/src/lib.rs:12: fn value: ItemId beside a String",
+            ])
 
     def test_whole_program_inputs_count_holders_their_fields_and_their_methods(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -2761,17 +3331,6 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next/src/facade.rs:5", "crates/cpl-next-check/src/a.rs:4",
                 "crates/cpl-next-link/src/lib.rs:2", "crates/cpl-next-link/src/lib.rs:4"]))
 
-    def test_debt_already_on_main_fails_a_push_that_does_not_lower_it(self) -> None:
-        label = lambda n: f"{dr.COUNTERS[n][0]}: increased"
-        hard = sorted(dr.HARD_ZERO)[0]
-        soft = "next_std_names"
-        case = "next_wrong_accepts"
-        errors = [label(hard), label(soft), label(case)]
-        self.assertEqual(dr.waived(errors, [], {hard: 1, soft: 54, case: 29}, {hard: 1, soft: 54, case: 29}),
-                         [label(hard), label(soft)])
-        self.assertEqual(dr.waived(errors, [], {hard: 1, soft: 53, case: 29}, {hard: 1, soft: 54, case: 29}),
-                         [label(hard)])
-
     def test_whole_program_inputs_count_dyn_views_failing_lane_is_key_rule(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2790,6 +3349,47 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.next_whole_program_inputs(root),
                              [f"crates/cpl-next-decls/src/lib.rs:{i}" for i in (19, 21)])
 
+    def _view_impl_counted(self, body: str, extra: str = "") -> list[str]:
+        """The holder lines next_whole_program_inputs counts when `View::dom` on `A` has `body`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-decls/src"
+            src.mkdir(parents=True)
+            text = (
+                "pub struct Whole {\n    doms: Vec<Dom>,\n}\n"
+                "impl Whole {\n"
+                "    pub fn dom(&self, d: DomId) -> &Dom {\n        &self.doms[d.0]\n    }\n"
+                "    pub fn scan(&self, d: DomId) -> &Dom {\n        self.doms.iter().find(|x| x.id == d).unwrap()\n    }\n"
+                "}\n"
+                "pub trait View {\n    fn dom(&self, d: DomId) -> &Dom;\n}\n"
+                "struct A<'a> {\n    whole: &'a Whole,\n}\n"
+                + extra +
+                "impl View for A<'_> {\n    fn dom(&self, d: DomId) -> &Dom {\n        " + body + "\n    }\n}\n"
+            )
+            (src / "lib.rs").write_text(text)
+            lines = text.splitlines()
+            def at(needle: str) -> str:
+                return f"crates/cpl-next-decls/src/lib.rs:{[i for i, l in enumerate(lines, 1) if needle in l][-1]}"
+            self.at = at
+            return dr.next_whole_program_inputs(root)
+
+    def test_whole_program_inputs_pass_a_view_impl_reading_its_key_alone(self) -> None:
+        got = self._view_impl_counted("self.whole.dom(d)")
+        self.assertEqual(got, [self.at("whole: &'a Whole")])
+
+    def test_whole_program_inputs_count_a_view_impl_calling_a_counted_method(self) -> None:
+        fill = "impl A<'_> {\n    fn fill(&self) -> &Dom {\n        self.whole.dom(DomId(0))\n    }\n}\n"
+        got = self._view_impl_counted("self.fill()", fill)
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn fill"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_count_a_view_impl_reaching_a_whole_method_that_iterates(self) -> None:
+        got = self._view_impl_counted("self.whole.scan(d)")
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
+    def test_whole_program_inputs_count_a_view_impl_with_a_loop(self) -> None:
+        got = self._view_impl_counted("for x in &self.whole.doms { if x.id == d { return x; } } self.whole.dom(d)")
+        self.assertEqual(got, sorted([self.at("whole: &'a Whole"), self.at("fn dom(&self, d: DomId) -> &Dom {")]))
+
     def test_decls_const_op_arms_count_operator_arms_not_literal_kinds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2805,6 +3405,27 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next-decls/src/decls/tyconv.rs:5", "crates/cpl-next-decls/src/decls/tyconv.rs:7",
                 "crates/cpl-next-decls/src/decls/tyconv.rs:8"])
             self.assertIn("decls_const_op_arms", dr.HARD_ZERO)
+
+    def test_catalogue_next_markers_count_marked_codes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "spec").mkdir()
+            (root / "spec/diagnostics.md").write_text(
+                "A *(next)* code is emitted by cpl-next only.\n| E0325 | a | b |\n"
+                "| E0326 | range_end_var *(next)* | c |\n| E0327 | d *next* | e |\n")
+            self.assertEqual(dr.catalogue_next_markers(root), ["spec/diagnostics.md:3"])
+
+    def test_raw_int_range_alternation_counts_either_order_outside_ir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for c in ("cpl-next-check", "cpl-next-ir"):
+                (root / "crates" / c / "src").mkdir(parents=True)
+                (root / "crates" / c / "src/lib.rs").write_text(
+                    "Ty::Range(..) | Ty::RangeOf(_) => 1,\nt @ (Ty::RangeOf(_) | Ty::Range(..)) => 2,\n"
+                    "Ty::Range(..) | Ty::RangeTo(..) => 3,\nt if t.is_int_range() => 4,\n"
+                    "Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeEnds { .. } => 5,\n")
+            self.assertEqual(dr.raw_int_range_alternation(root),
+                             ["crates/cpl-next-check/src/lib.rs:1", "crates/cpl-next-check/src/lib.rs:2"])
 
     def test_synthetic_name_tests_count_only_dollar_prefix_tests_in_the_checker(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -2832,6 +3453,66 @@ class DebtRatchetTest(unittest.TestCase):
                 "fn a(c: &dyn ImplChoice, t: &dyn Tabled) {}\n"
             )
             self.assertEqual(dr.next_whole_program_inputs(root), ["crates/cpl-next-decls/src/lib.rs:9"])
+
+    def test_a_view_keyed_by_a_role_decorator_or_key_slice_is_a_view_unless_it_lists_every_marked_item(self) -> None:
+        ok = ["fn role_trait(&self, r: Role) -> Option<TraitId>;",
+              "fn role_member(&self, m: RoleMember) -> Option<(Sym, FuncId)>;",
+              "fn marked(&self, f: FnId, d: attrs::Decorator) -> bool;",
+              "fn marked_at(&self, f: FnId, d: Decorator) -> &[usize];",
+              "fn record(&self, fields: &[Sym]) -> Option<StructId>;",
+              "fn with_defaults_of(&self, s: StructId, args: &[Ty]) -> Ty;",
+              "fn sized(&self, t: Ty) -> u32;",
+              "fn sized_at(&self, t: &'a ir::Ty) -> u32;"]
+        bad = ["fn role_fns(&self, r: Vec<Role>) -> Vec<FuncId>;",
+               "fn marked_fns(&self, d: &[Decorator]) -> Vec<FuncId>;",
+               "fn record(&self, fields: Vec<Sym>) -> Option<StructId>;",
+               "fn with_defaults_of(&self, s: StructId, args: &[TyTable]) -> Ty;",
+               "fn sized(&self, t: HashMap<Ty, u32>) -> u32;",
+               "fn flagged(&self, b: bool) -> Vec<FuncId>;",
+               "fn all_roles(&self, r: Role) -> Vec<FuncId>;",
+               "fn role_fns(&self, r: Role) -> Vec<FuncId>;",
+               "fn role_fns(&self, r: Role) -> &[FnId];",
+               "fn marked_fns(&self, d: attrs::Decorator) -> &'a [FnId];",
+               "fn marked_iter(&self, d: Decorator) -> impl Iterator<Item = FnId>;"]
+        for sig in ok:
+            self.assertTrue(dr._view_method_ok(sig), sig)
+        for sig in bad:
+            self.assertFalse(dr._view_method_ok(sig), sig)
+
+    def test_global_numberings_count_ids_given_at_a_program_tables_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/cpl-next-decls/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                "fn a(d: &mut D) { let id = FnId(d.fns.len()); }\n"
+                "fn b(d: &mut D) { own.insert(n, ConstId(d.consts.len())); }\n"
+                "fn c(&mut self) { let next = self.dom_ids.len(); }\n"
+                "fn g(d: &D) { rows.iter().skip(d.top_ranges.len()); }\n"
+                "// FnId(d.fns.len()) in a comment\n"
+                "fn e(v: &[u8]) -> usize { v.len() }\n"
+                "fn f(id: FnId) -> FnId { FnId(id.0 + 1) }\n")
+            self.assertEqual(dr.next_global_numberings(root), [
+                "crates/cpl-next-decls/src/lib.rs:1",
+                "crates/cpl-next-decls/src/lib.rs:2",
+                "crates/cpl-next-decls/src/lib.rs:3",
+                "crates/cpl-next-decls/src/lib.rs:4"])
+
+    def test_a_view_keyed_by_a_name_is_a_view_only_where_it_answers_that_names_sym_or_id(self) -> None:
+        ok = ["fn get(&self, text: &str) -> Option<Sym>;",
+              "fn named(&self, n: &str) -> Option<FuncId>;",
+              "fn local(&self, m: ModId, n: &'a str) -> Option<decls::StructId>;",
+              "fn interned(&self, text: &str) -> Sym {"]
+        bad = ["fn ty_named(&self, n: &str) -> Option<Ty>;",
+               "fn fns_named(&self, n: &str) -> &[FnId];",
+               "fn fns_named(&self, n: &str) -> Vec<FnId>;",
+               "fn decl_named(&self, n: &str) -> Option<&FnDecl>;",
+               "fn get(&self, text: String) -> Option<Sym>;",
+               "fn get(&self, texts: &[&str]) -> Option<Sym>;"]
+        for sig in ok:
+            self.assertTrue(dr._view_method_ok(sig), sig)
+        for sig in bad:
+            self.assertFalse(dr._view_method_ok(sig), sig)
 
     def test_audit_counters_find_soundness_core_checks_ownership_and_foreign_deps(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -2877,6 +3558,12 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.next_hidden_const_evaluators(root),
                              ["crates/cpl-next-lower/src/c.rs:1", "crates/cpl-next-lower/src/c.rs:2"])
             (root / "crates/cpl-next-lower/src/c.rs").unlink()
+            self._write(root, "crates/cpl-next-decls/src/v.rs",
+                        "impl Names for Decls {}\nimpl<'a> views::Items for crate::decls::Decls {}\n"
+                        "    impl Names for Decls {}\nimpl Names for DeclsView {}\nimpl Decls {}\n")
+            self.assertEqual(dr.next_views_served_by_decls(root),
+                             ["crates/cpl-next-decls/src/v.rs:1", "crates/cpl-next-decls/src/v.rs:2"])
+            (root / "crates/cpl-next-decls/src/v.rs").unlink()
             (root / "crates/cpl-next-check").mkdir(parents=True)
             (root / "crates/cpl-next-check/Cargo.toml").write_text(
                 '[dependencies]\ncpl-syntax.workspace = true\ncpl-judge.workspace = true\ncpl-next-ir.workspace = true\n')
@@ -2955,6 +3642,46 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next-engine/src/compile.rs:2", "crates/cpl-next-engine/src/compile.rs:4",
                 "crates/cpl-next-engine/src/exec.rs:1", "crates/cpl-next-cpp/src/emit.rs:1"])
 
+    def test_impl_solvers_are_walks_that_fit_heads_and_keep_one(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "crates/cpl-next-decls/src/impls.rs",
+                        "fn best_in(&self, t: &Ty) -> Vec<u8> {\n"
+                        "    let found: Vec<_> = (self.trait_impls(r.tr))\n"
+                        "        .filter_map(|(k, im)| self.args_in(im, t, w, CAP)).collect();\n"
+                        "    found.iter().min();\n"
+                        "}\n"
+                        "fn has(&self, t: &Ty) -> bool {\n"
+                        "    let one = self.d.from_op.iter().find(|m| m.ok);\n"
+                        "    (self.impls_of(tr)).any(|im| self.fits_impl(im, t).is_some())\n"
+                        "}\n")
+            self._write(root, "crates/cpl-next-link/src/lib.rs",
+                        "fn bound_only(&mut self, bt: &CTy) {\n"
+                        "    for m in d.impls().ranked_impls(r.tr).map(|(k, _)| d.imp(k)) {\n"
+                        "        if !fit_cty(&m.for_, bt, &mut b) {\n"
+                        "            continue;\n"
+                        "        }\n"
+                        "        break;\n"
+                        "    }\n"
+                        "}\n"
+                        "fn reach(&mut self, t: TraitId) {\n"
+                        "    for (_, im) in d.trait_impls(t) {\n"
+                        "        self.reached.push(im.methods[0]);\n"
+                        "    }\n"
+                        "}\n")
+            self._write(root, "crates/cpl-next-check/src/oblige.rs",
+                        "fn param_impl(&self, r: &TraitRef) -> Option<ImplIdx> {\n"
+                        "    let mut found = (self.impls().trait_impls(r.tr))\n"
+                        "        .filter(|(_, im)| matches!(im.for_, Ty::Param(_)));\n"
+                        "    found.next()\n"
+                        "}\n")
+            self._write(root, "crates/cpl-next-check/src/oblige_tests.rs",
+                        "fn picks(&self) {\n    self.trait_impls(t).find(|im| fit(&im.for_, t));\n}\n")
+            self.assertEqual(dr.next_impl_solvers(root), [
+                "crates/cpl-next-check/src/oblige.rs:1 param_impl",
+                "crates/cpl-next-decls/src/impls.rs:1 best_in",
+                "crates/cpl-next-link/src/lib.rs:1 bound_only"])
+
     def test_name_keys_and_structural_link_edge(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2969,6 +3696,11 @@ class DebtRatchetTest(unittest.TestCase):
                                                              "crates/cpl-next-check/src/domain.rs:5",
                                                              "crates/cpl-next-check/src/domain.rs:6",
                                                              "crates/cpl-next-check/src/domain.rs:7"])
+            self._write(root, "crates/cpl-next-check/src/unify.rs",
+                        'fn run_shown(&self, p: &str, m: &str) -> String {\n    format!("{p}.{m}")\n}\n'
+                        'fn bind_slot(&mut self, p: &str, m: &str) {\n    let k = format!("{p}.{m}");\n}\n')
+            self.assertEqual([k for k in dr.next_check_name_keys(root) if "unify" in k],
+                             ["crates/cpl-next-check/src/unify.rs:5"])
             self._write(root, "crates/cpl-next-link/Cargo.toml", "[dependencies]\ncpl-next-check.workspace = true\n")
             self._write(root, "crates/cpl-next-lower/Cargo.toml", "[dependencies]\ncpl-next-check.workspace = true\n")
             self.assertEqual(dr.link_reads_check(root), ["crates/cpl-next-link/Cargo.toml: reaches the checker "
@@ -3088,7 +3820,8 @@ class DebtRatchetTest(unittest.TestCase):
             (root / "other.md").write_text("x\n")
             git("add", "-A")
             git("commit", "-qm", "factory: lists and more", "-m", f"Regressed: core-01/ok {cause}")
-            self.assertEqual(len(dr.set_swaps(root, "base")), 4)
+            # Any commit names its regression, not only a regeneration (coordinator 18:01 11-28).
+            self.assertEqual(len(dr.set_swaps(root, "base")), 3)
             (tests / "masked.txt").write_text("core-01/rej.cp\n")
             (root / "plan").mkdir()
             (root / "plan/END-STATE.md").write_text("written from the lists\n")
@@ -3096,18 +3829,19 @@ class DebtRatchetTest(unittest.TestCase):
             git("commit", "-qm", "factory: regenerate", "-m",
                 f"Regressed: core-01/eq.cp {cause}\nRegressed: core-01/acc.cp {cause}\nRegressed: core-01/rej.cp 0123456789ab")
             self.assertEqual([s.split(":")[0] for s in dr.set_swaps(root, "base")], ["core-01/rej.cp"])
-            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/eq.cp", "core-01/acc.cp"})
+            self.assertEqual(dr.regressed_named(root, "base"), {"core-01/eq.cp", "core-01/acc.cp", "core-01/ok.cp"})
             (root / "spec/conformance/core-01").mkdir(parents=True)
             (root / "spec/conformance/core-01/ok.cp").write_text("print(1)\n")
             (tests / "passing.txt").write_text("")
-            self.assertIn("core-01/ok.cp: passes on base, refused here",
-                          [s.split(";")[0] for s in dr.set_swaps(root, "base")])
+            # "factory: lists and more" named it already.
+            self.assertNotIn("core-01/ok.cp: passes on base, refused here",
+                             [s.split(";")[0] for s in dr.set_swaps(root, "base")])
             git("add", str(tests / "passing.txt"))
             with mock.patch.dict(os.environ, {"CPL_REGRESSED": f"core-01/ok.cp {cause};core-01/rej.cp {cause}"}):
                 self.assertEqual(dr.set_swaps(root, "base"), [])
             git("add", "-A")
             with mock.patch.dict(os.environ, {"CPL_REGRESSED": f"core-01/ok.cp {cause}"}):
-                self.assertEqual(len(dr.set_swaps(root, "base")), 2)
+                self.assertEqual([s.split(":")[0] for s in dr.set_swaps(root, "base")], ["core-01/rej.cp"])
 
     def test_a_pass_a_fresh_run_lost_fails_though_the_lists_hold_it(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

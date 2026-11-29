@@ -11,7 +11,7 @@ In prelude (no `use` needed): `Flip`.
 Paired aggregate `(now, flipped)` for range-toggle / complement updates (`SegTree(op, a, act: flip)`).
 
 - `fn of(on: Bool, x: T, id: T) -> Flip<T>` — \(O(1)\); The leaf for one element that is currently `on` or off: `Flip(x, id)` when `on`, else `Flip(id, x)`.
-- `fn op<M>(m: M) -> Monoid<Flip<T>>` — \(O(1)\); The monoid on pairs that folds both halves with `m` independently: `op(a, b) == Flip(m(a.now, b.now), m(a.flipped, b.flipped))`, identity `Flip(id, id)` with `id` from `Monoid.of(m)`.; traps: never (an `m` without a known identity is a compile-time error)
+- `fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>>` — \(O(1)\); The monoid on pairs that folds both halves with `m` independently: `op(a, b) == Flip(m(a.now, b.now), m(a.flipped, b.flipped))`, identity `Flip(id, id)` with `id` from `Monoid.of(m)`.; traps: never (an `m` without a known identity is a compile-time error)
 
 ## `struct LazyTreap<T, F>(apply_fn: (T, Int, F) -> T, split_fn: (F, Int) -> (F, F), compose_fn: (F, F) -> F, before_fn: (T, T) -> Bool, mirror_fn: (F, Int) -> F)`
 
@@ -58,7 +58,7 @@ A sequence of `T` that folds any run with a monoid, under lazy range tags and ra
 
 Fields: `val: List<E>`, `own: List<?F>`, `fwd: List<T>`, `bwd: List<T>`, `tag: List<?F>`, `rev: List<Bool>`, `rng: Rng`.
 
-- `fn new<M, S: Seq<E>>(op: M, xs: S = List<E>(), act: ?Action<T, F> = None, mirror: ?(T -> T) = None, lift: E -> T = x => x) -> SeqFold<T, F, E>` — \(O(n)\) expected; The sequence `xs` folded with `op`, a bare operator (`+`, `*`, `min`, `max`, ...) or a `Monoid(id, op)`, which need not commute.
+- `fn new<M: FromOp<T>, S: Seq<E>>(op: M, xs: S = List<E>(), act: ?Action<T, F> = None, mirror: ?(T -> T) = None, lift: E -> T = x => x) -> SeqFold<T, F, E>` — \(O(n)\) expected; The sequence `xs` folded with `op`, a bare operator (`+`, `*`, `min`, `max`, ...) or a `Monoid(id, op)`, which need not commute.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of elements.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the sequence has no elements.
 - `@get fn items(self) -> yields T` — \(O(n)\) to make, \(O(1)\) per step; Each element in position order, with every tag and reversal applied; the treap is unchanged.
@@ -76,7 +76,7 @@ Fields: `val: List<E>`, `own: List<?F>`, `fwd: List<T>`, `bwd: List<T>`, `tag: L
 
 ## Functions
 
-- `fn flip_action<T, M>(m: M) -> Action<Flip<T>, Bool>` — \(O(1)\); The range-toggle action on `Flip<T>` values over `m`: the tag is a `Bool`, `true` swaps `now` and `flipped`, `false` is the identity, and tags compose by exclusive or.
+- `fn flip_action<T, M>(m: M) -> Action<Flip<T>, Bool>`
 
 ## Example
 

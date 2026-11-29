@@ -4,6 +4,7 @@
 //! the types here, so an error reads the same on the command line and in the
 //! editor (`plan/30-compiler.md` 3.7).
 
+mod file;
 mod fix;
 pub mod habits;
 pub mod json;
@@ -15,7 +16,8 @@ mod source;
 pub mod usage;
 pub mod view;
 
-pub use fix::{import_edit, splice, splice_fixes};
+pub use file::FileId;
+pub use fix::{import_edit, splice, splice_fixes, use_edit};
 pub use registry::{lookup, CodeInfo, REGISTRY};
 pub use render::{render, render_all};
 pub use source::{LineCol, LineIndex};
@@ -229,6 +231,10 @@ pub mod codes {
     pub const FIELD_BOUND_FROM_INPUT: Code = Code("E0316");
     /// `fn f(c: 1..=m)` with `var m`: only a top-level `let` may end a type (R02.10.3).
     pub const RANGE_END_VAR: Code = Code("E0326");
+    /// A `@memo_table(word)` struct with no impl of `MemoTable`: nothing fills the table's `get`
+    /// and `set` (R06.4.1).
+    pub const MEMO_TABLE_WITHOUT_IMPL: Code = Code("E0327");
+    pub const BAD_TOOL_FN: Code = Code("E0328");
     /// `@get fn f(self, k: Int)`: a getter's parameters all need defaults (R02.6.6).
     pub const GETTER_NEEDS_DEFAULTS: Code = Code("E0317");
     /// A `match` arm after one that matches everything (R01.7.3).

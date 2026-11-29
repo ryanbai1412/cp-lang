@@ -60,4 +60,27 @@ impl Checks {
 pub struct Build {
     pub judge: Option<Judge>,
     pub checks: Checks,
+    pub entry: Entry,
+}
+
+impl Build {
+    /// A build of the file's top level.
+    pub fn program(judge: Option<Judge>, checks: Checks) -> Build {
+        Build {
+            judge,
+            checks,
+            entry: Entry::Program,
+        }
+    }
+}
+
+/// Where a build's run starts: the subset of contract 9's `Job` cpl-next builds today, each
+/// variant the `cpl_contract::Root` of its name. A commit that builds another root adds its
+/// variant, and the one that builds the last replaces this with `Job`.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum Entry {
+    /// The file's top level.
+    Program,
+    /// The `@test` fn of this name, after the file's top-level declarations (R06.4.17).
+    Test(String),
 }

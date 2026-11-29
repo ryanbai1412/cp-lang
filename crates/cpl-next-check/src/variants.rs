@@ -1,12 +1,17 @@
 //! Structs and enums as values: building them, their variants, and `match` (R02.6, R02.7).
-use super::expr::{block, Formal};
+use super::call::CallArg;
+use super::call::Formal;
+use super::expr::block;
+use super::stmt::arm_leaves;
 use super::*;
+use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_syntax::SyntaxToken;
 
 impl Cx<'_> {
     /// `T(x)` for a core type or a payload-free enum `T`: `x`'s impl of the `@role(convert)` trait at
     /// `T` (R04.2.28, R02.7); a position's `Int` is its integer.
-    pub(super) fn convert(&mut self, to: Ty, x: &ast::Expr, span: Span, why: Origin) -> TExpr {
+    pub(super) fn convert(&mut self, to: Ty, x: &next::Expr, span: Span, why: Origin) -> TExpr {
         let v = self.expr(x, None);
         self.convert_value(to, v, span, why)
     }
@@ -16,9 +21,8 @@ impl Cx<'_> {
         if to == Ty::Int {
             // Until `Domain` is a trait type parameters meet by bounds, a parameter is a domain.
             let bounded = match self.shallow(&v.ty) {
-                Ty::Param(i) => {
-                    (self.bound_traits(i).iter()).any(|b| Some(b.tr) == self.d.roles().convert)
-                }
+                Ty::Param(i) => (self.bound_traits(i).iter())
+                    .any(|b| Some(b.tr) == self.rows.role_trait(Role::Convert)),
                 _ => false,
             };
             if !bounded && matches!(self.shallow(&v.ty), Ty::Dom(_) | Ty::Param(_)) {
@@ -26,18 +30,18 @@ impl Cx<'_> {
             }
         }
         if let (Ty::Char, Ty::Dom(i)) = (&to, self.shallow(&v.ty)) {
-            if self.domains[i].chars {
+            if self.domains[&i].chars {
                 let code = self.position_int(v);
                 return mk(TK::CharOf(Box::new(code)), Ty::Char);
             }
         }
         let v = match self.shallow(&v.ty) {
-            Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..) => self.coerce(v, &Ty::Int),
+            t if t.is_int_range() => self.coerce(v, &Ty::Int),
             _ => v,
         };
-        let conv = self.d.roles().convert.and_then(|tr| {
-            let (m, f) = self.d.t(tr).methods.iter().next()?;
-            Some((tr, self.d.text(*m).to_string(), *f))
+        let conv = self.rows.role_trait(Role::Convert).and_then(|tr| {
+            let (m, f) = self.items.t(tr).methods.iter().next()?;
+            Some((tr, self.items.text(*m).to_string(), *f))
         });
         let Some((tr, method, f)) = conv else {
             self.err(span, Unbuilt::ConversionWithoutConvert);
@@ -50,7 +54,7 @@ impl Cx<'_> {
         };
         self.b
             .obligations
-            .push((v.ty.clone(), r.clone(), span, why));
+            .push((v.ty.clone(), r.clone(), self.b.item.at(span), why));
         mk(
             TK::CallTrait {
                 ctx: self.trait_ctx(r.tr, &method),
@@ -58,6 +62,7 @@ impl Cx<'_> {
                 method,
                 self_ty: Box::new(v.ty.clone()),
                 targs: Box::default(),
+                sets: Box::default(),
                 recv: Some(Box::new(TArg::Value(v))),
                 args: Vec::new(),
             },
@@ -68,8 +73,8 @@ impl Cx<'_> {
     pub(super) fn plain_enum(&self, t: &Ty) -> Option<StructId> {
         match self.shallow(t) {
             Ty::Struct(id, ..) => {
-                let vs = &self.d.s(id).variants;
-                let plain = vs.iter().all(|(_, p)| self.d.s(*p).fields.is_empty());
+                let vs = &self.items.s(id).variants;
+                let plain = vs.iter().all(|(_, p)| self.items.s(*p).fields.is_empty());
                 (!vs.is_empty() && plain).then_some(id)
             }
             _ => None,
@@ -78,7 +83,7 @@ impl Cx<'_> {
     /// Which variant an enum value is, from 0 in declaration order.
     pub(super) fn enum_tag(&mut self, x: TExpr) -> TExpr {
         let (span, ty) = (x.span, x.ty.clone());
-        let tmp = self.bind("$enum", ty.clone());
+        let tmp = self.temp("$enum", ty.clone());
         let var = TExpr {
             kind: TK::Var(tmp),
             ty,
@@ -101,7 +106,7 @@ impl Cx<'_> {
         d: StructId,
         targs: Vec<Ty>,
         sets: Vec<SetTy>,
-        args: &[ast::Arg],
+        args: &[CallArg],
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
@@ -117,16 +122,19 @@ impl Cx<'_> {
             let open = (0..sets.len()).map(|_| self.new_set()).collect();
             self.unify(&Ty::Struct(d, targs.clone(), open), &w);
         }
-        let s = self.d.s(d);
+        let s = self.items.s(d);
         let sub = Subst {
             tys: &targs,
             sets: &sets,
         };
-        let named = super::expr::named_params(&s.generics, &sub);
+        let generics: Vec<Sym> = (s.generics.iter())
+            .map(|g| self.b.syms.intern(self.syms, g))
+            .collect();
+        let named = super::expr::named_params(&generics, &sub);
         let formals: Vec<Formal> = (s.fields.iter().zip(&s.defaults))
             .map(|((n, t), e)| Formal {
-                label: self.d.text(*n),
-                name: self.d.text(*n),
+                label: self.items.text(*n),
+                name: self.items.text(*n),
                 written: None,
                 ty: sub.ty(t),
                 mutable: false,
@@ -134,24 +142,104 @@ impl Cx<'_> {
                 variadic: false,
                 default: e
                     .as_ref()
-                    .map(|e| (e, s.module, s.item.clone(), named.clone())),
+                    .map(|e| (e, s.module, s.item.clone(), named.clone(), Some(d))),
+                reject: None,
             })
             .collect();
-        let (pre, fields) = self.args(args, &formals, span);
+        // A constructor's parameters are not `mut`, so it lends no index.
+        let (mut pre, fields, _) = self.args(args, &formals, span);
         let fields = (fields.into_iter())
             .map(|a| match a {
                 TArg::Value(v) | TArg::Mut(v) => v,
             })
             .collect();
-        let ty = Ty::Struct(d, targs, sets);
-        block(
-            pre,
+        let made = TExpr {
+            kind: TK::Struct(fields),
+            ty: Ty::Struct(d, targs, sets),
+            span,
+        };
+        let mut needs = Vec::new();
+        super::oblige::struct_bounds(self.items, &made.ty, false, &mut needs);
+        let at = self.b.item.at(span);
+        (self.b.obligations).extend(
+            needs
+                .into_iter()
+                .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),
+        );
+        // `Wrap(xs)` for `struct Wrap(xs: ..): domain Idx = 0..xs.len`: the new value is held, its
+        // size read from its fields as the struct's body declares it, and its fresh `Idx` takes
+        // those ends, so each value made has its own (R04b.1.7).
+        let s = self.items.s(d);
+        let made = if s.owned.is_empty() {
+            made
+        } else {
+            let owned = s.owned.clone();
+            let (ty, span) = (made.ty.clone(), made.span);
+            let blank = self.b.syms.intern(self.syms, "");
+            let unnamed = vec![blank; self.b.generics.len()];
+            let module = std::mem::replace(&mut self.b.module, s.module);
+            let item = std::mem::replace(&mut self.b.item, s.item.clone());
+            let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
+            let generics = std::mem::replace(&mut self.b.generics, unnamed);
+            let held = self.temp("$made", ty.clone());
+            pre.push(TStmt::Let(held, made));
+            let self_local = self.b.self_local.take();
+            let outer = self.b.made.replace(held);
+            for (k, c, size) in owned {
+                let at = self.at(&size);
+                let ends = match &size {
+                    next::Expr::Range(r) if r.step().is_none() && r.walk().is_none() => r
+                        .lo()
+                        .zip(r.hi())
+                        .map(|(lo, hi)| (lo, hi, r.is_inclusive())),
+                    _ => None,
+                };
+                let Some((lo, hi, inclusive)) = ends else {
+                    self.err(
+                        at,
+                        Unbuilt::DomainKind {
+                            kind: crate::kind_name(&size),
+                        },
+                    );
+                    continue;
+                };
+                let (lo, end, ..) = self.domain_ends(&lo, &hi, inclusive);
+                let lo = self.hold(lo, "$lo", &mut pre);
+                let Ty::Dom(i) = c.clone() else {
+                    continue;
+                };
+                let var = |r| TExpr {
+                    kind: TK::Var(r),
+                    ty: Ty::Int,
+                    span: at,
+                };
+                let (to_lo, to_len) = (self.domains[&i].lo, self.domains[&i].len);
+                let len = TExpr {
+                    kind: TK::Bin(BinOp::Sub, Box::new(end), Box::new(lo.clone())),
+                    ty: Ty::Int,
+                    span: at,
+                };
+                pre.push(TStmt::Assign(var(to_lo), lo));
+                pre.push(TStmt::Assign(var(to_len), len));
+                if let Ty::Struct(_, targs, _) = &ty {
+                    if let Some(t) = targs.get(k) {
+                        self.unify(t, &c);
+                    }
+                }
+            }
+            self.b.module = module;
+            self.b.item = item;
+            self.b.scopes = scopes;
+            self.b.self_local = self_local;
+            self.b.made = outer;
+            self.b.generics = generics;
             TExpr {
-                kind: TK::Struct(fields),
+                kind: TK::Var(held),
                 ty,
                 span,
-            },
-        )
+            }
+        };
+        block(pre, made)
     }
 
     /// `e with f: v` and `(..e, f: v)`: a copy of `e` with those fields replaced (R02.5.3). `e`
@@ -161,45 +249,38 @@ impl Cx<'_> {
     /// rest, met by each record with those fields (R08.4.1).
     pub(super) fn without(
         &mut self,
-        prefix: &[(ast::Name, ast::Expr)],
-        base: &ast::Expr,
-        removed: &[ast::Name],
+        prefix: &[next::RecordField],
+        rest: &next::RecordRest,
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
+        let Some(base) = rest.expr() else {
+            return Self::error_node(span);
+        };
+        let fields: Vec<(SyntaxToken, Option<next::Expr>)> = (prefix.iter())
+            .filter_map(|f| Some((f.name()?, f.value())))
+            .collect();
+        let text =
+            |ts: &mut dyn Iterator<Item = &SyntaxToken>| ts.map(|t| t.text().to_string()).collect();
         let form = (
-            prefix.iter().map(|(n, _)| n.text.clone()).collect(),
-            removed.iter().map(|n| n.text.clone()).collect(),
+            text(&mut fields.iter().map(|(n, _)| n)),
+            text(&mut rest.removed().iter()),
         );
-        let name = ast::Name {
-            text: cpl_next_decls::records::without_member(&form),
-            span,
-        };
-        let callee = ast::Expr {
-            kind: ast::ExprKind::Field {
-                base: Box::new(base.clone()),
-                name,
-            },
-            span,
-        };
-        let args = (prefix.iter())
-            .map(|(_, e)| ast::Arg {
-                name: None,
-                mutable: false,
-                value: e.clone(),
+        let args: Vec<CallArg> = (fields.into_iter())
+            .map(|(n, value)| {
+                let at = value.as_ref().map_or_else(|| n.span(), |v| self.at(v));
+                CallArg::labelled(Some(n.text().to_string()), value, at)
             })
             .collect();
-        let kind = ast::ExprKind::Call {
-            callee: Box::new(callee),
-            args,
-        };
-        self.expr(&ast::Expr { kind, span }, want)
+        let name = cpl_next_decls::records::without_member(&form);
+        let name = super::member::Called::written(self.syms, &name, span);
+        self.member(&base, name, Some(&args), span, want, &[])
     }
 
     pub(super) fn record_update(
         &mut self,
-        base: &ast::Expr,
-        updates: &[(ast::Name, ast::Expr)],
+        base: &next::Expr,
+        updates: &[next::RecordField],
         span: Span,
     ) -> TExpr {
         let error = TExpr {
@@ -220,23 +301,28 @@ impl Cx<'_> {
             );
             return error;
         };
-        let names = self.d.field_names(s);
+        let names = self.field_names(s);
         let ty = b.ty.clone();
         let (mut pre, read) = self.held(b);
         let mut given: Vec<Option<TExpr>> = vec![None; names.len()];
-        for (n, e) in updates {
-            let Some(k) = names.iter().position(|m| *m == n.text) else {
+        for f in updates {
+            let Some(n) = f.name() else { continue };
+            let Some(k) = names.iter().position(|m| *m == n.text()) else {
                 let code = cpl_diag::codes::UNKNOWN_FIELD;
                 let t = self.show(&ty);
                 self.err(
-                    n.span,
-                    Msg::verdict(code, format!("`{t}` has no field `{}`", n.text)),
+                    n.span(),
+                    Msg::verdict(code, format!("`{t}` has no field `{}`", n.text())),
                 );
                 continue;
             };
-            let v = self.expr(e, Some(&tys[k]));
+            // `f:` alone is `f: f`.
+            let v = match f.value() {
+                Some(e) => self.expr(&e, Some(&tys[k])),
+                None => self.name(n.text(), n.span()),
+            };
             let v = self.coerce(v, &tys[k]);
-            let tmp = self.bind("$with", tys[k].clone());
+            let tmp = self.temp("$with", tys[k].clone());
             pre.push(TStmt::Let(tmp, v));
             let v = TExpr {
                 kind: TK::Var(tmp),
@@ -246,8 +332,8 @@ impl Cx<'_> {
             if given[k].replace(v).is_some() {
                 let code = cpl_diag::codes::DUPLICATE_DEFINITION;
                 self.err(
-                    n.span,
-                    Msg::verdict(code, format!("field `{}` is given twice", n.text)),
+                    n.span(),
+                    Msg::verdict(code, format!("field `{}` is given twice", n.text())),
                 );
             }
         }
@@ -276,14 +362,14 @@ impl Cx<'_> {
         e: StructId,
         i: usize,
         mut targs: Vec<Ty>,
-        args: &[ast::Arg],
+        args: &[CallArg],
         span: Span,
     ) -> TExpr {
-        let s = self.d.s(e);
+        let s = self.items.s(e);
         let fresh = s.generics.len().saturating_sub(targs.len());
         targs.extend((0..fresh).map(|_| self.new_ty()));
         let p = s.variants[i].1;
-        if self.d.s(p).n_sets > 0 {
+        if self.items.s(p).n_sets > 0 {
             self.err(span, Unbuilt::FnValueInVariant);
         }
         let payload = self.construct(p, targs.clone(), Vec::new(), args, span, None);
@@ -310,23 +396,23 @@ impl Cx<'_> {
         let Some(Ty::Struct(e, ..)) = want.map(|t| self.shallow(t)) else {
             return None;
         };
-        let i = self.d.variant(e, n)?;
+        let i = self.variant_named(e, n)?;
         (!self.nearer(n)).then_some((e, i))
     }
     pub(super) fn scoped_variant(&self, n: &str) -> Option<(StructId, usize)> {
         if self.nearer(n)
             || self.domain_named(n).is_some()
             || matches!(
-                self.d.named(self.b.module, n),
+                self.named(self.b.module, n),
                 Some(decls::Named::Fn(_) | decls::Named::Struct(_) | decls::Named::Const(_))
             )
         {
             return None;
         }
         let mut found: Vec<(StructId, usize)> =
-            (self.d.names(self.b.module).into_iter().map(|(_, x)| x))
+            (self.names.names(self.b.module).into_iter().map(|(_, x)| x))
                 .filter_map(|x| match x {
-                    decls::Named::Struct(e) => Some((e, self.d.variant(e, n)?)),
+                    decls::Named::Struct(e) => Some((e, self.variant_named(e, n)?)),
                     _ => None,
                 })
                 .collect();
@@ -340,16 +426,13 @@ impl Cx<'_> {
 
     /// `match x: arms`: the first arm whose pattern `x` matches and whose guard holds, with the
     /// names it binds in scope; every value is met by an arm (R02.7.2, R02.7.4, R01.10).
-    pub(super) fn match_(
-        &mut self,
-        scrut: &ast::Expr,
-        arms: &[ast::Arm],
-        want: Option<&Ty>,
-        span: Span,
-    ) -> TExpr {
+    pub(super) fn match_(&mut self, m: &next::MatchExpr, want: Option<&Ty>, span: Span) -> TExpr {
         use super::pattern::Space;
         let mk = |kind, ty| TExpr { kind, ty, span };
-        let x = self.expr(scrut, None);
+        let Some(scrut) = m.scrutinee() else {
+            return Self::error_node(span);
+        };
+        let x = self.expr(&scrut, None);
         let xt = self.shallow(&x.ty);
         self.b.scopes.push(HashMap::new());
         let (stmts, whole) = self.held(x);
@@ -360,14 +443,17 @@ impl Cx<'_> {
         let was_joining = self.b.joining;
         let mut rows: Vec<Vec<Space>> = Vec::new();
         let mut built: Vec<(Option<TExpr>, bool, TExpr)> = Vec::new();
-        for arm in arms {
+        for arm in m.arms() {
+            let (Some(pat), Some(arm_body)) = (arm.pattern(), arm.body()) else {
+                continue;
+            };
             self.b.scopes.push(HashMap::new());
             let mut binds = Vec::new();
             let seen = self.errors.len();
-            let test = self.refute(&arm.pat, &whole, false, &mut binds);
+            let test = self.refute(&pat, &whole, false, &mut binds);
             // A pattern in error says nothing of which values the arms meet.
             counted &= self.errors.len() == seen;
-            let space = self.space(&arm.pat, &xt);
+            let space = self.space(&pat, &xt);
             if known
                 && self
                     .useful(
@@ -378,19 +464,19 @@ impl Cx<'_> {
                     .is_none()
             {
                 self.err(
-                    arm.pat.span,
+                    self.at(&pat),
                     Msg::verdict(
                         cpl_diag::codes::UNREACHABLE_ARM,
                         "this arm never runs: the arms before it match everything it does",
                     ),
                 );
             }
-            let guard = arm.guard.as_ref().map(|g| self.bool_cond(g));
-            let body = self.block(&arm.body, ty.as_ref());
+            let guard = arm.guard().map(|g| self.bool_cond(&g));
+            let body = self.arm_body(&arm_body, ty.as_ref());
             self.b.scopes.pop();
             // An arm that leaves gives no value, so it says nothing of the match's type.
             let body = match &ty {
-                _ if arm.body.leaves() => body,
+                _ if arm_leaves(&arm_body, &|n| self.traps(n)) => body,
                 Some(t) if self.shallow(t) != Ty::Unit => self.coerce(body, t),
                 Some(_) => body,
                 // With no expected type, the arms meet in a type of their own, as an `if`'s do.
@@ -455,5 +541,44 @@ impl Cx<'_> {
         }
         self.b.scopes.pop();
         mk(TK::Block(stmts, Some(Box::new(tail))), ty)
+    }
+}
+
+/// The `@role(from_int)` trait and its fn, when struct `t` has an impl of it.
+pub(super) fn int_conversion(
+    rows: &dyn views::RoleRows,
+    impls: Impls,
+    t: &Ty,
+) -> Option<(TraitId, String, FnId)> {
+    let tr = rows.role_trait(Role::FromInt)?;
+    let own = |im: &decls::ImplDecl| !im.blanket() && impls.fits_impl(im, t).is_some();
+    if !matches!(t, Ty::Struct(..)) || !impls.impls_of(tr).any(own) {
+        return None;
+    }
+    let (m, f) = impls.items.t(tr).methods.iter().next()?;
+    Some((tr, impls.items.text(*m).to_string(), *f))
+}
+
+/// `to`'s `from_int` of `Int` value `v`, the call of trait `r`'s fn `method` in copy `ctx`.
+pub(super) fn from_int_call(
+    r: decls::TraitRef,
+    method: String,
+    ctx: u32,
+    v: TExpr,
+    to: Ty,
+) -> TExpr {
+    TExpr {
+        span: v.span,
+        kind: TK::CallTrait {
+            ctx,
+            tr: r,
+            method,
+            self_ty: Box::new(to.clone()),
+            targs: Box::default(),
+            sets: Box::default(),
+            recv: None,
+            args: vec![TArg::Value(v)],
+        },
+        ty: to,
     }
 }

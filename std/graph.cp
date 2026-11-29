@@ -18,7 +18,7 @@
 //! Customizing a graph is a lambda over `g.out(u)`; nothing is rebuilt.
 //! Unreachable is `None`. Whole-graph algorithms need `V: Domain`.
 use std.range.{Len}
-use std.algebra.{Monoid, Semiring}
+use std.algebra.{FromOp, Monoid, Semiring}
 use std.bitset.{Bitset}
 use std.deque.{Deque}
 use std.dsu.{Dsu}
@@ -26,8 +26,7 @@ use std.heap.{Heap, MinHeap}
 use std.math.{abs, gcd, popcount, ctz}
 use std.opt.{is_none_or}
 use std.rand.{Random, shuffle}
-use std.range.{Len}
-use std.seq.{each, collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any}
+use std.seq.{each, collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any, first, sorted}
 
 /// \(O(\deg u)\) per walk of `out(u)`.
 /// What every graph algorithm walks: the arcs out of `u`. Implemented by
@@ -52,7 +51,7 @@ pub trait Target<V>:
     /// traps: never
     /// example: `domain V = 0..3; V(2).to == 2`
     /// example: `domain V = 0..3; let a: (to: V, w: Int) = (to: 1, w: 7); a.to == 1`
-    @get fn to(self) -> V = self
+    @get fn to(self) -> V
 
 impl<V: Domain> Target<V> for V:
     @get fn to(self) -> V = self
@@ -135,7 +134,7 @@ pub type EdgeArc<V, E, R> = (to: V, e: E, ..R without (u, v))
 /// `f(a)` (or `f(u, a)`), `.to` and `.e` passed through. Nothing is stored.
 pub struct Reweighted<V, E, A, W>(g: Graph<V, A>, f: A -> W)
 
-impl<V: Domain, E, A: Target<V>, W> Next<V> for Reweighted<V, E, A, W>:
+impl<V: Domain, E, A: Target<V> + (e: E, ..), W> Next<V> for Reweighted<V, E, A, W>:
     type Arc = (to: V, e: E, w: W)
 
     /// The arcs out of `u` as `(to:, e:, w: f(a))`.
@@ -524,7 +523,7 @@ impl<V: Domain, A: Target<V>> Next<V> for Graph<V, A>:
 /// `ready`, a vertex is removable when `ready(v)` holds instead: the queue starts with the
 /// ready vertices in vertex order, and after removing `u` each arc `a` calls
 /// `on_remove(u, a)` and then appends `a.to` if it is ready and not yet queued. Each vertex
-/// is removed at most once. For a vertexless closure graph, pass the domain: `peel::<V>(u =>
+/// is removed at most once. For a vertexless closure graph, pass the domain: `peel<V>(u =>
 /// ...)`.
 ///
 /// Ties go FIFO: the initial vertices in vertex order, later ones in the order their last arc is walked.
@@ -576,7 +575,7 @@ pub fn peel<V, G: Next<V>>(
 
 /// A topological order (every arc goes forward in it), or `None` if there is a directed
 /// cycle: a `peel` that removed every vertex. For a vertexless closure graph, pass the
-/// domain: `topo::<V>(u => ...)`.
+/// domain: `topo<V>(u => ...)`.
 ///
 /// Ties are those of `peel` (FIFO, in-degree-zero vertices in vertex order); `smallest_topo` gives the least order.
 ///
@@ -817,7 +816,7 @@ pub fn condense<V, C>(g: Next<V>, comp: [V]C) -> [C]List<(to: C)>:
 /// order: `C` by smallest vertex; `comp` keyed by `V`
 /// traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 1)]; let (domain C, comp) = two_edge_components(Graph.undirected(es)); comp[1] == comp[2] and comp[0] != comp[1]`
-pub fn two_edge_components<V, E>(g: EdgedNext<V, E>) -> (domain C, comp: [V]C):
+pub fn two_edge_components<V, E: Domain>(g: EdgedNext<V, E>) -> (domain C, comp: [V]C):
     let is_bridge = bridges(g)
     var cid: [V]?Int = None
     var k = 0
@@ -961,14 +960,14 @@ fn csr_keeps_edge_ids_and_order():
         (u: V(4), v: V(1)),
     ][e.ord]
     let g = Graph.directed(edges)
-    assert [a.to.label for a in g.out(V(1))] == [2, 3]
-    assert [a.e.label for a in g.out(V(1))] == [1, 2]
+    assert [Int(a.to) for a in g.out(V(1))] == [2, 3]
+    assert [Int(a.e) for a in g.out(V(1))] == [1, 2]
     assert g.deg(V(2)) == 0 and g.deg(V(4)) == 1
     let t = g.transpose()
-    assert [a.to.label for a in t.out(V(2))] == [1, 3]
-    assert [a.e.label for a in t.out(V(2))] == [1, 3]
+    assert [Int(a.to) for a in t.out(V(2))] == [1, 3]
+    assert [Int(a.e) for a in t.out(V(2))] == [1, 3]
     let u = Graph.undirected(edges)
-    assert [a.to.label for a in u.out(V(1))] == [2, 3, 4]
+    assert [Int(a.to) for a in u.out(V(1))] == [2, 3, 4]
     assert sum(u.deg(v) for v in V) == 8
 
 @test
@@ -1153,7 +1152,7 @@ fn two_color_finds_a_colouring_or_an_odd_cycle():
             for (u, v) in es: assert side[u] != side[v]
 
 @test
-fn vertexless_closure_graphs_with_turbofish():
+fn vertexless_closure_graphs_with_type_args():
     domain V = 0..6
     // arcs u -> u + 1 and u -> u + 2, given only as a closure
     let order = peel<V>(
@@ -1217,8 +1216,8 @@ pub struct Paths<V, W: Add, A>:
     /// order: keyed by `V`; each list in arc order; unreached vertices get `[]`
     /// traps: never
     /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let t = bfs(g, from: [V(0)]).tight(g); t[0] == [1, 2] and t[2] == [3] and t[3] == []`
-    pub fn tight<>(self, g: Next<V>) -> [V]List<A> where W: One:
-        var res: [V]List<A> = []
+    pub fn tight<G: Next<V>>(self, g: G) -> [V]List<G.Arc> where W: One + Eq:
+        var res: [V]List<G.Arc> = []
         for u in V:
             if let du = dist[u]:
                 for a in g.out(u):
@@ -1398,7 +1397,7 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d > dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
-pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M>(
+pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M: FromOp<W>>(
     g: G,
     from: Seq<(V, W)>,
     step: M = (+),
@@ -1469,7 +1468,7 @@ pub fn fixed_cost_paths<S, M, W: Add + Ord + Zero>(
         for j in 0..moves.len:
             while at[j] < order.len:
                 let s = order[at[j]]
-                if let t = step(moves[j], s) and dist[t] == None:
+                if let t = step(moves[j], s), dist[t] == None:
                     let d = dist[s]! + price[j]
                     if let b = best:
                         if d < b.d: best = (d:, j:, t:)
@@ -1551,7 +1550,7 @@ pub fn bellman_ford<V, W: Add + Ord, G: WeightedNext<V, W>>(
 /// traps: never
 /// example: `domain V = 0..3; var d: [V, V]?Int = None; d[0, 1] = Some(4); d[1, 2] = Some(1); d[0, 2] = Some(7); floyd_warshall(mut d) and d[0, 2] == Some(5) and d[2, 0] == None and d[1, 1] == Some(0)`
 /// example: `domain V = 0..2; var d: [V, V]?Int = None; d[0, 1] = Some(1); d[1, 0] = Some(-3); not floyd_warshall(mut d)`
-pub fn floyd_warshall<V, W, R>(mut d: [V, V]?W, over: R = Semiring(min, +)) -> Bool:
+pub fn floyd_warshall<V, W: Eq, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> Bool:
     let add = Monoid<W>.of(over.add)
     let mul = Monoid<W>.of(over.mul)
     let one = mul.id
@@ -1590,7 +1589,7 @@ pub fn floyd_warshall<V, W, R>(mut d: [V, V]?W, over: R = Semiring(min, +)) -> B
 /// empty: `domain V = 0..0; let d: [V, V]?Int = None; d.closure() == Some(d)`
 /// traps: never
 /// example: `domain V = 0..2; var d: [V, V]?Int = None; d[0, 1] = Some(2); let c = d.closure()!; c[0, 1] == Some(2) and c[0, 0] == Some(0) and c[1, 0] == None`
-pub fn closure<V, W, R>(self: [V, V]?W, over: R = Semiring(min, +)) -> ?[V, V]?W:
+pub fn closure<V, W: Clone + Eq, A: FromOp<W>, M: FromOp<W>>(self: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> ?[V, V]?W:
     var d = self.clone()
     if floyd_warshall(mut d, over:): Some(d) else: None
 
@@ -1778,7 +1777,7 @@ pub struct Lit<X>(pub x: X, pub value: Bool):
 
 /// A conjunction of two-literal clauses over the variables `X`. Every clause is \(O(1)\)
 /// to add; `solve` is \(O(\lvert X \rvert + \mathit{clauses})\).
-pub struct TwoSat<X>:
+pub struct TwoSat<X: Domain>:
     /// Implications between literal nodes: node `2 * i` is "variable i is false",
     /// `2 * i + 1` "is true"; variables past `X.count` are helpers of `at_most_one`.
     pub imp: List<List<Int>>
@@ -1878,7 +1877,7 @@ pub struct TwoSat<X>:
         imp[a ^ 1].push(b)
         imp[b ^ 1].push(a)
 
-fn lit_node<X>(l: Lit<X>) -> Int = 2 * l.x.ord + Int(l.value)
+fn lit_node<X: Domain>(l: Lit<X>) -> Int = 2 * l.x.ord + Int(l.value)
 
 @test
 fn paths_witness_their_distances():
@@ -2050,7 +2049,7 @@ fn follows<V: Eq>(edges: List<(V, V)>, walk: List<Int>, directed: Bool, start: V
         else: return false
     true
 
-fn has_walk<V>(edges: List<(V, V)>, directed: Bool) -> Bool:
+fn has_walk<V: Eq>(edges: List<(V, V)>, directed: Bool) -> Bool:
     if edges.is_empty: return true
     for (u, v) in edges:
         for s in (if directed: [u] else: [u, v]):
@@ -2185,7 +2184,7 @@ fn dfs_walk<V, G: Next<V>>(
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; reachable(g, from: [V(0)]).collect() == [0, 1, 3, 2]`
 /// example: `domain V = 0..5; let g: [V]List<V> = [[1], [0, 2], [1], [], []]; reachable(complement(g), from: [V(0)]).collect() == [0, 2, 3, 4, 1]`
 /// example: `domain V = 0..3; let g: [V]List<V> = [[], [0], []]; reachable(g, from: [V(1), V(2)]).collect() == [1, 0, 2]`
-pub fn reachable<V, G: Next<V>, S: Seq>(g: G, from: S) -> yields V:
+pub fn reachable<V, G: Next<V>, S: Seq<V>>(g: G, from: S) -> yields V:
     var seen: [V]Bool = false
     if G: ReachesUnvisited:
         var unvisited = V.collect()
@@ -2376,7 +2375,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, t
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 2, v: 0, w: 1), (u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; negative_cycle(Graph.directed(es))!.len == 2`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -1)]; negative_cycle(Graph.directed(es)) == None`
-pub fn negative_cycle<V, W: Add + Zero, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc>:
+pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc>:
     var dist: [V]W = W.zero
     var par: [V]?V = None
     var par_arc: [V]?G.Arc = None
@@ -2529,7 +2528,7 @@ pub fn smallest_topo<V>(g: Next<V>) -> ?List<V>:
 /// traps: never
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) == Some([0, 1, 1, 2])`
 /// example: `domain V = 0..2; let g: [V]List<V> = [[1], [0]]; dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) == None`
-pub fn dag_fold<V, T, M, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T:
+pub fn dag_fold<V, T, M: FromOp<T>, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T:
     let ord = topo(g) ?? return None
     let k = Monoid<T>.of(op)
     var val = [V] v => init(v)
@@ -2543,10 +2542,10 @@ pub fn dag_fold<V, T, M, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, 
 /// `None` if the graph has a cycle anywhere.
 ///
 /// cost: \(O(n + m)\)
-/// empty: `domain V = 0..3; let g: [V]List<V> = [[1], [2], []]; count_paths::<Int>(g, from: List<V>()) == Some([0, 0, 0])`
+/// empty: `domain V = 0..3; let g: [V]List<V> = [[1], [2], []]; count_paths<Int>(g, from: List<V>()) == Some([0, 0, 0])`
 /// order: keyed by `V`
 /// traps: on overflow of `T`, as its arithmetic does
-/// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; count_paths::<Int>(g, from: [V(0)]) == Some([1, 1, 1, 2])`
+/// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; count_paths<Int>(g, from: [V(0)]) == Some([1, 1, 1, 2])`
 pub fn count_paths<T: Add + Zero + One, V>(g: Next<V>, from: Seq<V>) -> ?[V]T:
     let ord = topo(g) ?? return None
     var dp: [V]T = T.zero
@@ -2944,7 +2943,7 @@ trait ReachesUnvisited<V>:
     // O(|unvisited| + deg u). `mark` is scratch, all `None` at first, shared across calls.
     fn reach_unvisited(self, u: V, unvisited: List<V>, mut mark: [V]?V) -> (List<V>, List<V>)
 
-impl<V: Domain, G> Next<V> for Complement<V, G>:
+impl<V: Domain, G: Next<V>> Next<V> for Complement<V, G>:
     type Arc = V
 
     /// Every `v != u` that `missing.out(u)` does not reach.
@@ -2960,7 +2959,7 @@ impl<V: Domain, G> Next<V> for Complement<V, G>:
             if v != u and not gone[v]: yield v
 
 // Each kept vertex but `u` is paid by an arc of `missing`, so a search is O(|V| + m).
-impl ReachesUnvisited<V> for Complement<V, G>:
+impl<V: Domain, G: Next<V>> ReachesUnvisited<V> for Complement<V, G>:
     fn reach_unvisited(self, u: V, unvisited: List<V>, mut mark: [V]?V) -> (List<V>, List<V>):
         mark[u] = Some(u)
         for a in self.missing.out(u): mark[a.to] = Some(u)
@@ -3248,7 +3247,7 @@ pub fn de_bruijn(k: 1.., n: Int) -> List<Int>:
 pub fn kruskal<V, E, W, R: (u: V, v: V, w: W, ..), K: Ord>(
     edges: [E]R,
     by: R -> K = e => e.w,
-) -> (total: W, take: [E]Bool) where W: Zero:
+) -> (total: W, take: [E]Bool) where W: Zero + Add:
     var order = E.collect()
     order.sort(by: e => by(edges[e]))
     var dsu = Dsu<V>()
@@ -3269,7 +3268,7 @@ pub fn kruskal<V, E, W, R: (u: V, v: V, w: W, ..), K: Ord>(
 /// ties: `domain V = 0..3; var w: [V, V]?Int = None; w[0, 1] = Some(1); w[1, 0] = Some(1); w[0, 2] = Some(1); w[2, 0] = Some(1); w[1, 2] = Some(1); w[2, 1] = Some(1); prim(w) == Some((total: 2, parent: [None, Some(0), Some(0)]))`
 /// traps: never
 /// example: `domain V = 0..3; var w: [V, V]?Int = None; w[0, 1] = Some(1); w[1, 0] = Some(1); w[1, 2] = Some(2); w[2, 1] = Some(2); w[0, 2] = Some(5); w[2, 0] = Some(5); prim(w) == Some((total: 3, parent: [None, Some(0), Some(1)]))`
-pub fn prim<V, W: Ord + Zero>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
+pub fn prim<V, W: Ord + Zero + Add>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
     var parent: [V]?V = None
     var best: [V]?W = None
     var done: [V]Bool = false
@@ -3317,7 +3316,7 @@ pub fn prim<V, W: Ord + Zero>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
 /// ```
 pub fn boruvka<V, C, W>(
     cheapest: ([V]Int) -> List<?(u: V, v: V, w: W)>
-) -> (total: W, edges: List<(u: V, v: V)>) where W: Zero:
+) -> (total: W, edges: List<(u: V, v: V)>) where W: Zero + Add:
     var total = W.zero
     var edges = List<(u: V, v: V)>()
     if V.count <= 1: return (total:, edges:)
@@ -3358,7 +3357,7 @@ pub fn boruvka<V, C, W>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 1), (u: 1, v: 2, w: 1)]; arborescence(es, root: V(0)) == Some((total: 2, parent: [None, Some(2), Some(1)]))`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 1, v: 0, w: 1)]; arborescence(es, root: V(0)) == None`
-pub fn arborescence<V, E, W: Add + Sub + Zero, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
+pub fn arborescence<V, E, W: Add + Sub + Zero + Ord, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
     total: W,
     parent: [V]?E,
 ):
@@ -3463,7 +3462,7 @@ fn arb_push<W: Add + Sub + Zero>(mut h: ArbHeap<W>, a: Int):
     if h.r[a] >= 0: h.lazy[h.r[a]] += d
     h.lazy[a] = W.zero
 
-fn arb_merge<W: Add + Sub + Ord>(mut h: ArbHeap<W>, a: Int, b: Int) -> Int:
+fn arb_merge<W: Add + Sub + Ord + Zero>(mut h: ArbHeap<W>, a: Int, b: Int) -> Int:
     if a < 0: return b
     if b < 0: return a
     arb_push(mut h, a)
@@ -3605,7 +3604,7 @@ pub struct Functional<V>:
     /// empty: `domain V = 0..0; let nx: [V]V = []; Functional(nx).next == []`
     /// traps: never
     /// example: `domain V = 0..5; let nx: [V]V = [1, 2, 0, 0, 3]; Functional(nx).cycle_len(4) == 3`
-    pub fn new(next: [V]V) -> Functional<V>:
+    pub fn new<S: Indexed<V, V>>(next: S) -> Functional<V>:
         let n = V.count
         var root: List<Len> = List.filled(n, 0)
         var depth: List<Len> = List.filled(n, 0)
@@ -3647,7 +3646,7 @@ pub struct Functional<V>:
                 state[u] = 2
                 let j = jump[p]
                 jump[u] = if depth[p] - depth[j] == depth[j] - depth[jump[j]]: jump[j] else: p
-        Functional(next.clone(), root, depth, cyc, pos, ring, cstart, jump)
+        Functional([V] v => next[v], root, depth, cyc, pos, ring, cstart, jump)
 
     /// Does `v` lie on a cycle?
     ///
@@ -3927,7 +3926,7 @@ pub fn only<V, G: Next<V>>(
     Only(self, keep, from)
 
 /// `g.only(keep)`; see `only`. Implements every arc capability `G` has.
-pub struct Only<V, G>(g: G, keep: V -> Bool, from: V -> Bool):
+pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
     /// The arcs out of `u` the view keeps: None when `u` is dropped, else those whose `to` is
     /// kept.
     ///
@@ -4014,7 +4013,7 @@ impl<V: Domain, A: Target<V>> Random for Graph<V, A>:
             if not directed: pairs.push((from: v, arc: reversed_arc(a, u)))
         Graph.of(pairs)
 
-impl Show for Reweighted<V, E, A, W: Show>:
+impl<V: Domain, E, A: Target<V> + (e: E, ..), W: Show> Show for Reweighted<V, E, A, W>:
     /// Every arc as `u->v:w`, space-separated in vertex then arc order; `no arcs` for none.
     ///
     /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; "{Graph.directed(es).weighted(a => 5)}" == "0->1:5"`
@@ -4042,7 +4041,7 @@ impl Show for Only<V: Domain, G: Next<V>>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for Complement<V, G>:
+impl<V: Domain, G: Next<V>> Show for Complement<V, G>:
     /// Every arc of the complement as `u->v`, space-separated in vertex then arc order; `no arcs`
     /// for none.
     ///
@@ -4057,7 +4056,7 @@ impl Show for Complement<V, G>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for Paths<V, W: Show, A>:
+impl Show for Paths<V, W: Add + Show, A>:
     fn show(p):
         var out = ""
         for (v, d) in p.iter():

@@ -230,7 +230,10 @@ So `-x ** 2` is `-(x ** 2)`, `not a == b` is `not (a == b)`, and
   either reading is a common slip. (R01.5.6)
 - `and` and `or` short-circuit: they evaluate their right side only when the left side does
   not decide the result, like `??`: `j < m and a[j] > 0` never reads
-  `a[j]` when `j == m`. (R01.5.7, permits)
+  `a[j]` when `j == m`. As a value (R01.5.5) each is std's eager fn of two
+  `Bool`s, `logical_and` or `logical_or` (`@operator("and")`, R06.4.12), so
+  `xs.fold(and)` evaluates every element; only the written `a and b`
+  short-circuits. (R01.5.7, permits)
 
 ## 1.6 Statements
 
@@ -374,8 +377,9 @@ match dir: L => -1, R => 1, U => 0, D => 0  // one-line match
   step a domain and a reversed walk. A stepped range is a value like any range: it walks
   both ways (`(1..=n by 2).rev` starts from the last value it reaches) and
   its `len`, `first` and `last` are \(O(1)\). An open range's end is an
-  `Int` or a domain value: `lo..` runs to `Int.MAX` or the end of `lo`'s
-  domain and `..hi` starts at 0 or the domain's first value, so `1.0..`
+  `Int` or a domain value: `lo..` runs to `Int.MAX`, excluded as in
+  `lo..hi`, or the end of `lo`'s domain, and its `len` traps only when it
+  passes `Int.MAX`; `..hi` starts at 0 or the domain's first value, so `1.0..`
   or `..'z'` is E0302. A range of `I128` or of `U64` values has both ends
   written; its end is held wider than its values, so `U64(0)..=U64(-1)`
   ends one past `U64`'s greatest value and its `len` traps only when it
@@ -572,7 +576,19 @@ give the position, what the `for`s bind: `v`, or over several `for`s or a
 pattern the tuple of the names bound, in order, so
 `argmax(g[i, j] for i in R, j in C)` is a `?(R, C)`. A generator is only ever a call
 argument: `(f(x) for x in xs).max()` is E0103, with `max(f(x) for x in xs)`
-as the fix. A `mut`
+as the fix. A trait's method with `self` marked `@free_form` has the plain
+spelling too: `f(x, ..)` is `x.f(..)`, found by method lookup on `x`
+(R08.1.4), so a type's own override is the call and a generator `x` is the
+sequence. The name `f` is in scope wherever the trait is, by `use` or the
+prelude (R11.2.3), at the trait's level: a trait the module declares gives
+a name no import hides, an imported trait an imported name, a prelude trait
+a prelude name. A `use m.{f}` slice names it as one of `m`'s names when a
+`pub` trait of `m` declares the method, an imported name like any other,
+so code that imports a fold by name keeps it after the fold moves into its
+trait. At that level a fn of the name the module declares wins,
+while an explicit import of the name, or another trait's `@free_form`
+method of it, makes `f` ambiguous (E0701). `@free_form` on
+anything else is E0505. A `mut`
 parameter is marked `mut` at the call too (`link(mut d, a, b)`), except
 for the receiver of a method call. (R01.10.1)
 

@@ -106,6 +106,7 @@ name = "cpl-contract"
 version = "0.3.0"
 dependencies = [
  "cpl-diag",
+ "cpl-prim",
 ]
 
 [[package]]
@@ -203,6 +204,7 @@ dependencies = [
  "cpl-facade",
  "cpl-fmt",
  "cpl-json",
+ "cpl-next-syntax",
  "cpl-syntax",
 ]
 
@@ -235,6 +237,7 @@ dependencies = [
  "cpl-contract",
  "cpl-diag",
  "cpl-env",
+ "cpl-facade",
  "cpl-json",
  "cpl-judge",
  "cpl-next-check",
@@ -248,7 +251,6 @@ dependencies = [
  "cpl-next-lower",
  "cpl-next-own",
  "cpl-next-syntax",
- "cpl-syntax",
  "cpl-wait",
  "mimalloc",
 ]
@@ -260,7 +262,7 @@ dependencies = [
  "cpl-diag",
  "cpl-next-decls",
  "cpl-next-ir",
- "cpl-syntax",
+ "cpl-next-syntax",
 ]
 
 [[package]]
@@ -286,11 +288,10 @@ name = "cpl-next-decls"
 version = "0.3.0"
 dependencies = [
  "cpl-config",
- "cpl-contract",
  "cpl-diag",
+ "cpl-next-db",
  "cpl-next-ir",
  "cpl-next-syntax",
- "cpl-syntax",
 ]
 
 [[package]]
@@ -311,7 +312,6 @@ dependencies = [
 name = "cpl-next-ir"
 version = "0.3.0"
 dependencies = [
- "cpl-contract",
  "cpl-diag",
  "cpl-prim",
 ]
@@ -323,7 +323,6 @@ dependencies = [
  "cpl-diag",
  "cpl-next-decls",
  "cpl-next-ir",
- "cpl-syntax",
 ]
 
 [[package]]
@@ -334,7 +333,7 @@ dependencies = [
  "cpl-next-check",
  "cpl-next-decls",
  "cpl-next-ir",
- "cpl-syntax",
+ "cpl-next-syntax",
 ]
 
 [[package]]

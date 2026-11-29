@@ -1,13 +1,16 @@
 //! Trait bounds a call must meet (R08.1.2): each is met by the caller's own bounds or by one
 //! impl, and meeting it fixes the trait's arguments, so `sorted<S: Seq<T>, T>` learns `T`.
 use super::*;
+use cpl_next_decls::decls::ImplIdx;
+use cpl_next_decls::decls::Role;
+use cpl_next_ir::ids::SourceId;
 use cpl_next_ir::unbuilt::Unbuilt;
 use decls::TraitRef;
 
 impl Cx<'_> {
     /// The bounds `f`'s type arguments must meet at this call.
     pub(super) fn oblige(&mut self, f: &FnRef, span: Span) {
-        let fd = self.d.f(f.decl);
+        let fd = self.items.f(f.decl);
         let sub = Subst {
             tys: &f.targs,
             sets: &f.sets,
@@ -19,15 +22,38 @@ impl Cx<'_> {
             };
             self.b
                 .obligations
-                .push((f.targs[*i].clone(), r, span, Origin::Bound));
+                .push((f.targs[*i].clone(), r, self.b.item.at(span), Origin::Bound));
         }
     }
     /// Meets each bound whose type is known by now; `last` drops those never known.
+    /// A trait's default fn's body takes each defaulted associated type as its default
+    /// (R08.1.9): `fn cut(self) -> Self.Cut = Wrap(self)` under `type Cut = Wrap<Self, T>`.
+    pub(super) fn assumed_defaults(&self, f: &decls::FnDecl) -> Option<Vec<Ty>> {
+        let Some(Owner::Trait(t)) = f.owner else {
+            return None;
+        };
+        if !matches!(f.body, decls::Body::Written | decls::Body::Value) {
+            return None;
+        }
+        let td = self.items.t(t);
+        let first = td.defaults.len() + 1 - td.assoc.len();
+        let mut tys: Vec<Ty> = (0..f.generics.len().max(td.defaults.len() + 1))
+            .map(Ty::Param)
+            .collect();
+        let mut any = false;
+        for p in first..=td.defaults.len() {
+            if let Some(d) = &td.defaults[p - 1] {
+                tys[p] = d.clone();
+                any = true;
+            }
+        }
+        any.then_some(tys)
+    }
     pub(super) fn solve(&mut self, last: bool) {
         if last {
             // A variable only an omitted default's type leaves open takes `Int`, as a literal
             // does (R08.2.11): `K` of `fn new<K: Ord>(by: ?(T -> K) = None)` called without `by`.
-            let mut open = std::mem::take(&mut self.b.defaulted);
+            let mut open = std::mem::take(&mut self.b.omitted);
             while let Some(t) = open.pop() {
                 match self.shallow(&t) {
                     v @ Ty::Var(_) => {
@@ -45,6 +71,9 @@ impl Cx<'_> {
                 }
             }
         }
+        // A bound met again in one solve holds only as decls' search of impls finds it, which
+        // ends: blanket impls that lead back to the bound with no base impl leave it unmet.
+        let mut met: Vec<(Ty, TraitRef)> = Vec::new();
         loop {
             let pending = std::mem::take(&mut self.b.obligations);
             // A bound met by an impl may leave the impl's own bounds: they count as progress too.
@@ -67,34 +96,62 @@ impl Cx<'_> {
                     };
                     // Its arguments are `open`'s own, not the zonked `t`'s: an open part of it
                     // stays open, with its sets.
-                    let targs = vec![Ty::Error; self.d.imp(k).generics.len()];
-                    if self.take_impl(k, targs, &r, span, Some(&open)) {
+                    let targs = vec![Ty::Error; self.impls().imp(k).generics.len()];
+                    if self.take_impl(k, targs, &r, span.clone(), Some(&open)) {
                         continue;
                     }
                 }
-                match self.meet(&t, &open, &r, span) {
-                    Some(true) => {}
+                let args: Vec<Ty> = r.args.iter().map(|a| self.zonk(a)).collect();
+                let known = !self.unknown(&t) && !args.iter().any(|a| self.unknown(a));
+                let key = (known && !self.items.t(r.tr).alias)
+                    .then(|| (t.clone(), TraitRef { tr: r.tr, args }));
+                let found = if !key.as_ref().is_some_and(|k| met.contains(k)) {
+                    self.meet(&t, &open, &r, span.clone())
+                } else if self.impls().holds(&t, &r) {
+                    continue;
+                } else {
+                    Some(false)
+                };
+                match found {
+                    Some(true) => met.extend(key),
                     Some(false) if self.mentions_error(&t) => self.poison(&r),
                     Some(false) => {
                         self.poison(&r);
-                        let tr = self.d.t(r.tr).name.clone();
+                        let tr = self.items.t(r.tr).name.clone();
                         let shown = self.show(&t);
-                        let record = matches!(&t, Ty::Struct(d, ..) if self.d.s(*d).record);
-                        if record {
+                        // A row trait no impl gives is met by a record's fields alone (R08.4.1).
+                        if self.items.t(r.tr).row {
+                            let text = self.row_missing(&t, &r, &shown);
+                            let msg = Msg::verdict(cpl_diag::codes::ROW_MISSING_FIELD, text);
+                            self.err_help_at(span, msg, None);
+                            continue;
+                        }
+                        if let Some((f, ft)) = unmet_field(self.items, &self.impls(), &t, &r) {
+                            let text = format!("`{shown}` does not implement `{tr}`");
+                            let msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+                            let help = format!(
+                                "`{tr}` is derived field by field, and field `{}: {}` does not implement it",
+                                self.items.text(f),
+                                self.show(&ft)
+                            );
+                            self.err_help_at(span, msg, Some(help));
+                            continue;
+                        }
+                        if matches!(&t, Ty::Struct(d, ..) if self.items.s(*d).record) {
                             let msg = Unbuilt::FieldwiseTrait { ty: shown, tr };
-                            self.err(span, msg);
+                            self.err_help_at(span, msg, None);
                             continue;
                         }
                         // A type no impl converts to has no `T(x)` at all; one some impl converts to
                         // takes only what converts (`List(5)` is a mismatch, `Deque(xs)` is not a call).
                         let converts = why == Origin::Construct
-                            && (self.d.impls_of(r.tr)).any(|im| {
+                            && (self.impls().impls_of(r.tr)).any(|im| {
                                 matches!((&im.trait_.args[..], self.shallow(&r.args[0])),
                                     ([Ty::Struct(a, ..)], Ty::Struct(b, ..)) if *a == b)
                             });
                         if why == Origin::Construct && !converts {
                             let to = match self.shallow(&r.args[0]) {
-                                Ty::Struct(d, ..) => self.d.s(d).name.clone(),
+                                Ty::Struct(d, ..) => self.items.s(d).name.clone(),
                                 t => self.show(&t),
                             };
                             let msg = Msg::verdict(
@@ -104,7 +161,7 @@ impl Cx<'_> {
                             let help = format!(
                                 "`{to}`'s `new` takes nothing, and `{shown}` has no `impl {tr}<{to}>` to convert it"
                             );
-                            self.err_help(span, msg, Some(help));
+                            self.err_help_at(span.clone(), msg, Some(help));
                             continue;
                         }
                         if matches!(why, Origin::Convert | Origin::Construct) {
@@ -116,11 +173,11 @@ impl Cx<'_> {
                                 format!("expected `{to}`, found `{shown}`"),
                             );
                             let to_text = matches!(self.shallow(&r.args[0]),
-                                Ty::Struct(s, ..) if Some(s) == self.d.sugar.str);
+                                Ty::Struct(s, ..) if Some(s) == self.role_structs.role_struct(decls::Role::Str));
                             // A value's text is its `Show`; the fix writes `"{x}"` (decision 678).
                             if to_text {
-                                let at = self.b.item.at(span);
-                                let call = self.text(span);
+                                let at = span.clone();
+                                let call = self.text(span.span);
                                 let arg = (call.find('(').zip(call.rfind(')')))
                                     .map(|(a, b)| call[a + 1..b].trim())
                                     .filter(|a| !a.is_empty() && !a.contains(['"', '{', '}']));
@@ -140,19 +197,19 @@ impl Cx<'_> {
                             let help = format!(
                                 "`{shown}` converts to `{to}` only by its own impl: write `impl {tr}<{to}> for {shown}`"
                             );
-                            self.err_help(span, msg, Some(help));
+                            self.err_help_at(span.clone(), msg, Some(help));
                             continue;
                         }
                         // Named at its root: `print(xs)` on a `List<?Int>` is `?Int` lacking
                         // `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
-                        let (root, rr) = self.d.unmet_root(&t, &r);
-                        let (shown, tr) = (self.show(&root), &self.d.t(rr.tr).name);
-                        let said = &self.d.t(rr.tr).unimplemented;
+                        let (root, rr) = self.impls().unmet_root(&t, &r);
+                        let (shown, tr) = (self.show(&root), &self.items.t(rr.tr).name);
+                        let said = &self.items.t(rr.tr).unimplemented;
                         let code = said.code.unwrap_or(cpl_diag::codes::MISSING_IMPL);
                         let help = (said.help.as_ref()).map(|h| h.replace("{T}", &shown));
                         let msg =
                             Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
-                        self.err_help(span, msg, help);
+                        self.err_help_at(span.clone(), msg, help);
                     }
                     None => {
                         self.b.obligations.push((t, r, span, why));
@@ -184,26 +241,17 @@ impl Cx<'_> {
     /// The impls of `r` that fit `t`, of the most specific rank: one written for the type
     /// beats a blanket one (R08.1.2). `Int` has `Into<Char>` and `Into<U64>`: the trait's
     /// arguments, where known, choose among them.
-    fn fitting(&self, t: &Ty, r: &TraitRef) -> Vec<(usize, Vec<Ty>)> {
-        let want: Vec<Ty> = (self.d.t(r.tr).inputs(&r.args).iter())
-            .map(|a| self.zonk(a))
-            .collect();
-        let mut found: Vec<(usize, Vec<Ty>)> = (self.d.trait_impls(r.tr))
-            .filter_map(|(k, im)| Some((k, self.d.impl_args_for(im, t, &want)?)))
-            .filter(|(k, _)| {
-                !self.d.imp(*k).blanket() || self.d.fits_impl(self.d.imp(*k), t).is_some()
-            })
-            .collect();
-        let rank = |k: &usize| self.d.impl_rank(self.d.imp(*k));
-        if let Some(best) = found.iter().map(|(k, _)| rank(k)).min() {
-            found.retain(|(k, _)| rank(k) == best);
-        }
-        found
+    fn fitting(&self, t: &Ty, r: &TraitRef) -> Vec<(ImplIdx, Vec<Ty>)> {
+        let r = TraitRef {
+            tr: r.tr,
+            args: r.args.iter().map(|a| self.zonk(a)).collect(),
+        };
+        self.impls().best(t, &r)
     }
     /// The bounds type parameter `i` states for `r`'s trait whose arguments fit `r`'s:
     /// `T: Cv<Int> + Cv<Bool>` meets `T: Cv<?U>` by both until `?U` is known.
     fn stated(&self, i: usize, r: &TraitRef) -> Vec<TraitRef> {
-        let tr = self.d.t(r.tr);
+        let tr = self.items.t(r.tr);
         (self.bound_traits(i).into_iter())
             .filter(|h| h.tr == r.tr)
             .filter(|h| {
@@ -211,35 +259,51 @@ impl Cx<'_> {
             })
             .collect()
     }
-    fn ambiguous(&mut self, t: &Ty, r: &TraitRef, n: usize, span: Span) {
-        let (tr, shown) = (self.d.t(r.tr).name.clone(), self.show(t));
+    fn ambiguous(&mut self, t: &Ty, r: &TraitRef, n: usize, span: SourceId) {
+        let (tr, shown) = (self.items.t(r.tr).name.clone(), self.show(t));
         let msg = Msg::verdict(
             cpl_diag::codes::AMBIGUOUS_METHOD,
             format!("`{shown}` has {n} impls of `{tr}` that fit here: write the trait's arguments"),
         );
-        self.err(span, msg);
+        self.err_help_at(span, msg, None);
+    }
+    /// The one impl, of a bound on `v`, for a fn type of `arity` parameters (R08.1.4).
+    pub(super) fn fn_impl(&self, v: usize, arity: usize) -> Option<(ImplIdx, TraitRef)> {
+        let bounds: Vec<TraitRef> = (self.b.obligations.iter())
+            .filter(|(t, ..)| self.shallow(t) == Ty::Var(v))
+            .map(|(_, r, ..)| r.clone())
+            .collect();
+        // Any fn type of that arity: the impls that apply to it, headed ones first (R08.1.4).
+        let probe = Ty::Fn(
+            vec![Ty::Error; arity],
+            Box::new(Ty::Error),
+            SetTy::Closed(Vec::new()),
+        );
+        let impls = self.impls();
+        let found: Vec<(ImplIdx, TraitRef)> = (bounds.iter())
+            .flat_map(|r| {
+                let any = TraitRef {
+                    tr: r.tr,
+                    args: Vec::new(),
+                };
+                (impls.best(&probe, &any).into_iter())
+                    .filter(|(k, _)| !impls.imp(*k).blanket())
+                    .map(move |(k, _)| (k, r.clone()))
+            })
+            .collect();
+        let [(k, r)] = &found[..] else {
+            return None;
+        };
+        Some((*k, r.clone()))
     }
     /// The fn type a lambda of `arity` parameters given for `v` is: the one impl of a trait
     /// bounding `v` that targets a fn type of that arity (`impl<T> Op<T> for (T, T) -> T`), its
     /// parameters fixed by the bound's arguments. `v` becomes that fn type, so the lambda passes
     /// as a value of it.
     pub(super) fn fn_impl_for(&mut self, v: usize, arity: usize) -> Option<Ty> {
-        let d = self.d;
-        let bounds: Vec<TraitRef> = (self.b.obligations.iter())
-            .filter(|(t, ..)| self.shallow(t) == Ty::Var(v))
-            .map(|(_, r, ..)| r.clone())
-            .collect();
-        let found: Vec<(usize, &TraitRef)> = (bounds.iter())
-            .flat_map(|r| {
-                (d.trait_impls(r.tr))
-                    .filter(|(_, im)| matches!(&im.for_, Ty::Fn(ps, ..) if ps.len() == arity))
-                    .map(move |(k, _)| (k, r))
-            })
-            .collect();
-        let [(k, r)] = found[..] else {
-            return None;
-        };
-        let im = d.imp(k);
+        let (k, r) = self.fn_impl(v, arity)?;
+        let impls = self.impls();
+        let im = impls.imp(k).clone();
         let Ty::Fn(ps, ret, _) = &im.for_ else {
             return None;
         };
@@ -263,9 +327,9 @@ impl Cx<'_> {
         let t = self.shallow(t);
         matches!(t, Ty::Var(_))
             && (self.b.obligations.iter()).any(|(o, r, ..)| {
-                (Some(r.tr) == self.d.roles().domain && self.shallow(o) == t)
+                (Some(r.tr) == self.rows.role_trait(Role::Positions) && self.shallow(o) == t)
                     || (r.args.iter().enumerate())
-                        .any(|(j, a)| self.shallow(a) == t && self.d.arg_may_be_domain(r.tr, j))
+                        .any(|(j, a)| self.shallow(a) == t && self.facts.arg_may_be_domain(r.tr, j))
             })
     }
     /// Whether a pending bound is on the inference variable `v`: it, not a default, fixes `v`.
@@ -303,8 +367,28 @@ impl Cx<'_> {
         }
     }
     /// Whether `t` meets `r`, or `None` while `t` is not known. `open` is `t` before zonking.
-    fn meet(&mut self, t: &Ty, open: &Ty, r: &TraitRef, span: Span) -> Option<bool> {
-        let tr = self.d.t(r.tr);
+    /// Why `t` misses the row trait `r`: the first field it lacks, or that it is no record.
+    fn row_missing(&self, t: &Ty, r: &TraitRef, shown: &str) -> String {
+        let tr = &self.items.t(r.tr).name;
+        let sd = match t {
+            Ty::Struct(d, ..) if self.items.s(*d).record => self.items.s(*d),
+            _ => return format!("`{tr}` needs a record, but this is `{shown}`"),
+        };
+        // The first in declaration order, so the message is the same each run.
+        let missing = (self.items.t(r.tr).methods.iter())
+            .filter(|(n, f)| self.items.f(**f).getter && sd.fields.iter().all(|(g, _)| g != *n))
+            .min_by_key(|(_, f)| **f);
+        match missing.map(|(n, _)| n) {
+            Some(n) => {
+                let n = self.syms.text(*n);
+                format!("`{tr}` needs a record with `{n}`, but `{shown}` has no `{n}`")
+            }
+            None => format!("`{shown}` does not have the fields `{tr}` needs"),
+        }
+    }
+
+    fn meet(&mut self, t: &Ty, open: &Ty, r: &TraitRef, span: SourceId) -> Option<bool> {
+        let tr = self.items.t(r.tr);
         if tr.alias {
             let sub = Subst {
                 tys: &r.args,
@@ -320,14 +404,14 @@ impl Cx<'_> {
             self.b.obligations.extend(
                 needs
                     .into_iter()
-                    .map(|n| (t.clone(), n, span, Origin::Bound)),
+                    .map(|n| (t.clone(), n, span.clone(), Origin::Bound)),
             );
             return Some(true);
         }
         // A bound the fn states is met as stated; otherwise a parameter meets a trait through a
         // blanket impl whose bounds it meets (`impl<D: Domain> Eq for D`), like any other type.
         if let Ty::Param(i) = t {
-            let tr = self.d.t(r.tr);
+            let tr = self.items.t(r.tr);
             let mut have = self.bound_traits(*i).into_iter().filter(|h| h.tr == r.tr);
             let mut fitting = self.stated(*i, r);
             fitting.dedup();
@@ -344,17 +428,19 @@ impl Cx<'_> {
                 );
                 let help = "write the trait's arguments, or keep one of the bounds".to_string();
                 let msg = Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, text);
-                self.err_help(span, msg, Some(help));
+                self.err_help_at(span, msg, Some(help));
                 return Some(true);
             }
             let Some(h) = fitting.pop().or_else(|| have.next()) else {
                 let i = *i;
                 return Some(match self.param_impl(i, r) {
                     Some(k) => {
-                        let im = self.d.imp(k);
-                        let mut targs: Vec<Ty> =
-                            im.generics.iter().map(|_| self.new_ty()).collect();
-                        if let Ty::Param(p) = im.for_ {
+                        let (n, for_) = {
+                            let im = self.impls().imp(k);
+                            (im.generics.len(), im.for_.clone())
+                        };
+                        let mut targs: Vec<Ty> = (0..n).map(|_| self.new_ty()).collect();
+                        if let Ty::Param(p) = for_ {
                             targs[p] = Ty::Param(i);
                         }
                         self.take_impl(k, targs, r, span, None)
@@ -364,9 +450,15 @@ impl Cx<'_> {
             };
             return Some(h.args.iter().zip(&r.args).all(|(a, b)| self.unify(a, b)));
         }
-        // Every declared domain meets `Domain` and `Ordered`; any other type by an impl.
-        if self.d.core_domain_trait(r.tr) && matches!(t, Ty::Dom(_)) {
-            return Some(true);
+        // A record meets a row trait with no impl for it by its fields, each field's type its
+        // argument (R08.4.1).
+        if self.items.t(r.tr).row && !matches!(t, Ty::Error) && self.fitting(t, r).is_empty() {
+            let Some(fs) = self.impls().row_fields(t, r) else {
+                return Some(false);
+            };
+            return Some(
+                (fs.iter()).all(|(i, ft)| r.args.get(*i).is_none_or(|a| self.unify(a, ft))),
+            );
         }
         match t {
             Ty::Error => Some(true),
@@ -376,7 +468,7 @@ impl Cx<'_> {
                 if found.len() > 1 {
                     // `want` is zonked, an open argument read as an error: the bound's own
                     // arguments say whether it is still open.
-                    let inputs = self.d.t(r.tr).inputs(&r.args);
+                    let inputs = self.items.t(r.tr).inputs(&r.args);
                     if self.unknown(t) || inputs.iter().any(|a| self.unknown(a)) {
                         return None;
                     }
@@ -388,8 +480,10 @@ impl Cx<'_> {
                 };
                 // The impl's arguments are `open`'s own parts where it has them, so a fn set
                 // still filling (a call's result) stays the bound's set, not a copy of it now.
-                let live =
-                    (self.d.impl_args(self.d.imp(k), &self.followed(open))).unwrap_or_default();
+                let live = (self
+                    .impls()
+                    .impl_args(self.impls().imp(k), &self.followed(open)))
+                .unwrap_or_default();
                 for (a, l) in targs.iter_mut().zip(live) {
                     if l != Ty::Error {
                         *a = l;
@@ -403,17 +497,17 @@ impl Cx<'_> {
     /// are the bound's, as its type is `open`'s when that is still open.
     fn take_impl(
         &mut self,
-        k: usize,
+        k: ImplIdx,
         targs: Vec<Ty>,
         r: &TraitRef,
-        span: Span,
+        span: SourceId,
         open: Option<&Ty>,
     ) -> bool {
         // A parameter the type does not fix (`impl Keyed<Int, T> for Str`) is fixed by the bound.
         let targs: Vec<Ty> = (targs.into_iter())
             .map(|a| if a == Ty::Error { self.new_ty() } else { a })
             .collect();
-        let im = self.d.imp(k);
+        let im = self.impls().imp(k);
         let sub = Subst {
             tys: &targs,
             sets: &[],
@@ -429,9 +523,11 @@ impl Cx<'_> {
             })
             .collect();
         let for_ = sub.ty(&im.for_);
-        self.b
-            .obligations
-            .extend(needs.into_iter().map(|(t, b)| (t, b, span, Origin::Bound)));
+        self.b.obligations.extend(
+            needs
+                .into_iter()
+                .map(|(t, b)| (t, b, span.clone(), Origin::Bound)),
+        );
         let open = match (open.map(|t| self.shallow(t)), for_) {
             (Some(Ty::Struct(_, have, _)), Ty::Struct(_, want, _)) => {
                 have.into_iter().zip(want).collect()
@@ -444,7 +540,7 @@ impl Cx<'_> {
     /// The one blanket impl of `r` with trait arguments whose bounds on its target parameter
     /// `i`'s own bounds name: `S: Seq<T>` meets `Into<List<T>>` by
     /// `impl<S: Seq<T>, T> Into<List<T>> for S`; the bounds fix the impl's other parameters.
-    fn param_impl(&self, i: usize, r: &TraitRef) -> Option<usize> {
+    fn param_impl(&self, i: usize, r: &TraitRef) -> Option<ImplIdx> {
         let have: Vec<TraitId> = self.bound_traits(i).iter().map(|h| h.tr).collect();
         // Its trait's arguments fit too: `S: Seq<T>` converts to `List<T>` by
         // `impl<S: Seq<T>, T> Into<List<T>> for S`, not by `Into<Str>`'s blanket.
@@ -456,41 +552,57 @@ impl Cx<'_> {
             };
             (im.trait_.args.iter().zip(&r.args)).all(|(a, b)| self.fits(&sub.ty(a), b))
         };
-        let mut found = (self.d.trait_impls(r.tr)).filter(|(_, im)| {
-            !im.trait_.args.is_empty()
-                && matches!(im.for_, Ty::Param(_))
-                && fit(im)
-                && (im.bounds.iter())
-                    .filter(|(k, _)| im.for_ == Ty::Param(*k))
-                    .all(|(_, b)| have.contains(&b.tr))
-        });
-        let (k, _) = found.next()?;
-        found.next().is_none().then_some(k)
+        let impls = self.impls();
+        let any = TraitRef {
+            tr: r.tr,
+            args: Vec::new(),
+        };
+        let found: Vec<ImplIdx> = (impls.best_given(&Ty::Param(i), &any, &have).into_iter())
+            .map(|(k, _)| k)
+            .filter(|&k| {
+                let im = impls.imp(k);
+                !im.trait_.args.is_empty() && im.blanket() && fit(im)
+            })
+            .collect();
+        let [k] = found[..] else {
+            return None;
+        };
+        Some(k)
     }
     /// The one impl of `r` for a struct whose arguments are still open, by its head alone.
-    fn head_impl(&self, t: &Ty, r: &TraitRef) -> Option<(usize, Vec<Ty>)> {
-        let mut found = (self.d.impls.iter().enumerate())
-            .filter(|(_, im)| im.trait_.tr == r.tr && !im.blanket())
-            .filter_map(|(k, im)| Some((k, self.d.fits_impl(im, t)?)));
-        let one = found.next()?;
-        found.next().is_none().then_some(one)
+    fn head_impl(&self, t: &Ty, r: &TraitRef) -> Option<(ImplIdx, Vec<Ty>)> {
+        let impls = self.impls();
+        let headed = |im: &decls::ImplDecl| !im.blanket() && impls.fits_impl(im, t).is_some();
+        if (impls.trait_impls(r.tr))
+            .filter(|(_, im)| headed(im))
+            .count()
+            != 1
+        {
+            return None;
+        }
+        let any = TraitRef {
+            tr: r.tr,
+            args: Vec::new(),
+        };
+        (impls.best(t, &any).into_iter()).find(|(k, _)| !impls.imp(*k).blanket())
     }
     /// Whether type parameter `i` meets `tr` through a blanket impl whose bounds its own bounds
     /// meet: `impl<D: Domain> Eq for D` gives every `D: Domain` its `==`.
     /// A domain parameter (`Decls::domain_params`) meets `Domain` and what `Domain` gives.
     pub(super) fn blanket(&self, i: usize, tr: TraitId) -> bool {
         let mut have: Vec<TraitId> = self.bound_traits(i).iter().map(|h| h.tr).collect();
-        let dom = (self.b.decl).and_then(|f| self.d.domain_params.get(&f));
-        if dom.is_some_and(|ds| ds.contains(&i)) {
-            have.extend(self.d.roles().domain);
+        if (self.b.decl).is_some_and(|f| self.facts.domain_params(f).contains(&i)) {
+            have.extend(self.rows.role_trait(Role::Positions));
         }
-        let ordered = (self.b.decl).and_then(|f| self.d.ordered_params.get(&f));
-        if ordered.is_some_and(|ds| ds.contains(&i)) {
-            have.extend(self.d.roles().order);
+        if (self.b.decl).is_some_and(|f| self.facts.ordered_params(f).contains(&i)) {
+            have.extend(self.rows.role_trait(Role::Order));
         }
         // Blankets chain: `impl<D: Domain + Eq> Ord for D` holds once `impl<D: Domain> Eq for D`
         // has given `Eq`.
-        let blankets: Vec<&decls::ImplDecl> = (self.d.impls.iter())
+        let unheaded = self.items.impl_traits(&Ty::Param(0));
+        let blankets: Vec<&decls::ImplDecl> = (unheaded.iter())
+            .flat_map(|&t| self.items.impls_by_trait(t))
+            .map(|&k| self.items.imp(k))
             .filter(|im| im.trait_.args.is_empty() && matches!(im.for_, Ty::Param(_)))
             .collect();
         loop {
@@ -514,38 +626,49 @@ impl Cx<'_> {
     }
     /// The traits the fn being checked bounds its type parameter `i` by, with their supertraits (R08.1.1).
     /// `if T: Tr<A>:`: a test of `T` against the bound, which each instance decides (R08.2.9).
-    pub(super) fn has_bound(&mut self, param: &ast::Name, bound: &ast::Type, span: Span) -> TExpr {
+    pub(super) fn has_bound(&mut self, c: &next::BoundCond, span: Span) -> TExpr {
         let error = TExpr {
             kind: TK::Error,
             ty: Ty::Error,
             span,
         };
         let mut pre = Vec::new();
-        let tested = ast::Type {
-            kind: ast::TypeKind::Named {
-                name: param.clone(),
-                args: Vec::new(),
-            },
-            span: param.span,
+        let Some(subject) = c.subject() else {
+            return error;
         };
-        let t = self.body_ty(&tested, span, &mut pre);
-        let ast::TypeKind::Named { name, args } = &bound.kind else {
+        let t = self.body_ty(&subject, &mut pre);
+        let mut bounds = c
+            .bound()
+            .into_iter()
+            .flat_map(|b| b.types().collect::<Vec<_>>());
+        let (Some(next::Type::Path(bound)), None) = (bounds.next(), bounds.next()) else {
             self.err(span, Unbuilt::BoundNotNamed);
             return error;
         };
-        let Some(decls::Named::Trait(tr)) = self.d.named(self.b.module, &name.text) else {
+        let name: Vec<String> = bound.segments().map(|s| s.text().to_string()).collect();
+        let name = name.join(".");
+        let found = self
+            .syms
+            .get(&name)
+            .and_then(|n| self.names.named(self.b.module, n));
+        let Some(decls::Named::Trait(tr)) = found else {
             let code = cpl_diag::codes::UNKNOWN_TYPE;
-            self.err(
-                bound.span,
-                Msg::verdict(code, format!("unknown trait `{}`", name.text)),
-            );
+            let at = self.at(&bound);
+            self.err(at, Msg::verdict(code, format!("unknown trait `{name}`")));
             return error;
         };
-        let args = args
-            .iter()
-            .map(|a| self.body_ty(a, span, &mut pre))
-            .collect();
-        let r = self.d.with_defaults(TraitRef { tr, args }, &t);
+        let written: Vec<next::GenericArg> = bound
+            .generic_args()
+            .map_or_else(Vec::new, |g| g.args().collect());
+        let mut args = Vec::new();
+        for a in written {
+            let next::GenericArg::Type(a) = a else {
+                self.err(span, Unbuilt::BoundNotNamed);
+                return error;
+            };
+            args.push(self.body_ty_open(&a, &[], &mut pre, true));
+        }
+        let r = decls::with_defaults(self.items, TraitRef { tr, args }, &t);
         if t == Ty::Error {
             return error;
         }
@@ -564,16 +687,15 @@ impl Cx<'_> {
         let Some(decl) = self.b.decl else {
             return Vec::new();
         };
-        let mut traits: Vec<TraitRef> = (self.d.f(decl).bounds.iter())
+        let mut traits: Vec<TraitRef> = (self.items.f(decl).bounds.iter())
             .filter(|(pi, _)| *pi == i)
             .map(|(_, r)| r.clone())
             .collect();
-        let dom = implied && (self.d.domain_params.get(&decl)).is_some_and(|ds| ds.contains(&i));
-        let ordered =
-            implied && (self.d.ordered_params.get(&decl)).is_some_and(|ds| ds.contains(&i));
+        let dom = implied && self.facts.domain_params(decl).contains(&i);
+        let ordered = implied && self.facts.ordered_params(decl).contains(&i);
         let implied = [
-            self.d.roles().domain.filter(|_| dom),
-            self.d.roles().order.filter(|_| ordered),
+            self.rows.role_trait(Role::Positions).filter(|_| dom),
+            self.rows.role_trait(Role::Order).filter(|_| ordered),
         ];
         for tr in implied.into_iter().flatten() {
             let r = TraitRef {
@@ -592,7 +714,7 @@ impl Cx<'_> {
         let mut k = 0;
         while k < traits.len() {
             let r = traits[k].clone();
-            for sup in &self.d.t(r.tr).supers {
+            for sup in &self.items.t(r.tr).supers {
                 let sub = Subst {
                     tys: &r.args,
                     sets: &[],
@@ -608,5 +730,56 @@ impl Cx<'_> {
             k += 1;
         }
         traits
+    }
+}
+
+/// The first field of struct `t` whose type does not meet `@derive` trait `r`, with that type:
+/// why `t` has no derived impl of it (R08.1.6).
+fn unmet_field(
+    items: &dyn Items,
+    impls: &decls::Impls<'_>,
+    t: &Ty,
+    r: &TraitRef,
+) -> Option<(Sym, Ty)> {
+    let Ty::Struct(s, targs, _) = t else {
+        return None;
+    };
+    if !items.t(r.tr).derived {
+        return None;
+    }
+    let sub = Subst {
+        tys: targs,
+        sets: &[],
+    };
+    (items.s(*s).fields.iter())
+        .map(|(n, ft)| (*n, sub.ty(ft)))
+        .find(|(_, ft)| !impls.holds(ft, r))
+}
+
+/// The bounds the arguments of each struct in `t` must meet, `deep` into its arguments too:
+/// `Hold<Int, Str>` asks `Str: Tagged<Int>` of `struct Hold<T, A: Tagged<T>>` (R08.2.1). A
+/// domain its body makes is its own, never asked.
+pub(super) fn struct_bounds(items: &dyn Items, t: &Ty, deep: bool, out: &mut Vec<(Ty, TraitRef)>) {
+    let go = |t: &Ty, out: &mut Vec<(Ty, TraitRef)>| {
+        if deep {
+            struct_bounds(items, t, deep, out);
+        }
+    };
+    match t {
+        Ty::Struct(d, ts, sets) => {
+            let s = items.s(*d);
+            let sub = Subst { tys: ts, sets };
+            for (i, r) in &s.bounds {
+                if s.owned.iter().any(|o| o.0 == *i) || ts.len() <= *i {
+                    continue;
+                }
+                let args = r.args.iter().map(|a| sub.ty(a)).collect();
+                out.push((ts[*i].clone(), TraitRef { tr: r.tr, args }));
+            }
+            ts.iter().for_each(|t| go(t, out));
+        }
+        Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) => go(e, out),
+        Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| go(t, out)),
+        _ => {}
     }
 }

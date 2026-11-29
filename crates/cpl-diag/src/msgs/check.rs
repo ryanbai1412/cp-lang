@@ -2,6 +2,15 @@
 //! about a checked program.
 
 super::msgs! {
+    /// R06.4.17: the tool calls the fn with no arguments and keeps no result.
+    BAD_TOOL_FN_TAKES = BAD_TOOL_FN, "`@{}` fn `{}` takes the parameter `{}`, but `cpl {}` calls it with no arguments and keeps no result";
+    BAD_TOOL_FN_RETURNS = BAD_TOOL_FN, "`@{}` fn `{}` returns `{}`, but `cpl {}` calls it with no arguments and keeps no result";
+    BAD_TOOL_FN_HELP = BAD_TOOL_FN, "a `@{}` fn takes no parameters and returns `()`; check what it computes with `assert` (R06.4.17)";
+    /// R02.9.7: a `_` in a result is fixed by the body's value, which a call of the fn itself
+    /// cannot give.
+    RET_HOLE_CALLS_ITSELF = UNKNOWN_TYPE, "`{}` calls itself, so the `_` in its result has nothing to fix it";
+    RET_HOLE_CALL_EACH_OTHER = UNKNOWN_TYPE, "{} call each other, so the `_` in their results has nothing to fix it";
+    RET_HOLE_HELP = UNKNOWN_TYPE, "a fn whose result leaves a `_` cannot reach itself (R02.9.7): recurse in a helper whose result is written out, and declare the domain in the outer fn";
     A_SECOND_DIRECTIVE = UNEXPECTED_TOKEN, "a second `@!{}`";
     WITH_NOT_FIRST = WITH_NOT_FIRST, "a bare `with` line comes first in its block; indent what it covers under `with ...:`";
     /// Decision 469: those default bodies were written for the trait's own default.
@@ -11,6 +20,8 @@ super::msgs! {
     IMPORTED_TWICE = DUPLICATE_DEFINITION, "`{}` is already imported by `use` in this file";
     WIDE_ARRAY = WIDE_ARRAY, "`{}` stores 8-byte `Int`s, but every value written into it is in {}..={}";
     PADDING = PADDING, "each element holds {} bytes of data in {}, so {} of this {} MB array is padding";
+    /// Decision 111: a comprehension filter's `x is p` is a value; `if let` binds for the element.
+    IS_BINDS_ONLY_ITS_TEST = UNRESOLVED_NAME, "`{} is {}` binds only inside its own test; to bind for the element write `if let {} = {}` (decision 111)";
     LET_NOT_HOISTED = UNRESOLVED_NAME, "`{}` is not visible here: a `let` is visible only from line {} on, and lambdas are not hoisted";
     /// Its code is the walk's kind: a lazy chain or a generator.
     WALKED_TWICE = CHAIN_WALKED_TWICE, "`{}` is {}, and this walks it a second time";

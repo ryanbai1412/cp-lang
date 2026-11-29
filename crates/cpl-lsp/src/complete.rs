@@ -201,13 +201,13 @@ pub fn completion(cursor: &Cursor, std: &mut StdLib, trigger: Option<char>) -> V
         return use_completion(cursor, std, path, word);
     }
     if head.ends_with("@!") {
-        return DIRECTIVES
+        return cpl_next_syntax::grammar::DIRECTIVES
             .iter()
             .map(|(name, detail)| item_json(&plain(name, Kind::Keyword, (*detail).into(), ""), 0))
             .collect();
     }
     if head.ends_with('@') {
-        return cpl_syntax::decorators::DECORATORS
+        return cpl_next_syntax::grammar::DECORATORS
             .iter()
             .map(|(name, detail)| item_json(&plain(name, Kind::Keyword, (*detail).into(), ""), 0))
             .collect();
@@ -246,20 +246,6 @@ pub fn completion(cursor: &Cursor, std: &mut StdLib, trigger: Option<char>) -> V
     items
 }
 
-/// `xs.sorted(b|`: each parameter of the open call that no argument gives
-/// yet, offered as `name:`, the named-only ones first.
-/// The file-level directives, `@!name`, in force from their line down.
-const DIRECTIVES: &[(&str, &str)] = &[
-    (
-        "multitest",
-        "file directive: loop over t test cases below, with fresh scope",
-    ),
-    (
-        "interactive",
-        "file directive: every print is flushed, for an interactive judge",
-    ),
-];
-
 /// The text after `with lint(` while the cursor is inside its parentheses.
 fn lint_args(line: &str) -> Option<&str> {
     let at = line.rfind("lint(")?;
@@ -282,6 +268,8 @@ fn lint_completion(args: &str) -> Vec<Value> {
         .collect()
 }
 
+/// `xs.sorted(b|`: each parameter of the open call that no argument gives
+/// yet, offered as `name:`, the named-only ones first.
 fn argument_names(cursor: &Cursor, std: &mut StdLib, offset: usize) -> Vec<Value> {
     let text = &*cursor.analysis.text;
     let Some(item) = item_at(cursor.analysis, cursor.offset) else {

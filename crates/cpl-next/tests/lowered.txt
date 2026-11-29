@@ -1,2 +1,0 @@
-core-12/intrinsic-not-in-table.cp
-core-12/intrinsic-unknown-name.cp

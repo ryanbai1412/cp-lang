@@ -5,6 +5,9 @@ use crate::prog::Holds;
 /// A fn declaration: an index into `Decls::fns`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct FnId(pub usize);
+/// A value the program's top level binds under one name: an index into `Decls::top_values`.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct TopValueId(pub usize);
 /// A struct declaration: an index into `Decls::structs`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct StructId(pub usize);
@@ -12,9 +15,90 @@ pub struct StructId(pub usize);
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TraitId(pub usize);
 pub type LocalId = usize;
-/// A lambda is named by the unit it sits in and its span there.
+/// A lambda is named by the fn it sits in (`None` for the top level), the context copy of that
+/// fn, and which of that body's lambdas it is: what checks it, not the order bodies are checked.
+/// Printed `LambdaId(owner:copy:n)`, the owner blank at the top level, and read back by
+/// [`str::parse`] from the part inside the parentheses.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct LambdaId {
+    pub owner: Option<FnId>,
+    pub copy: u32,
+    pub n: u32,
+}
+
+impl std::fmt::Debug for LambdaId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let owner = self.owner.map(|o| o.0.to_string()).unwrap_or_default();
+        write!(f, "LambdaId({owner}:{}:{})", self.copy, self.n)
+    }
+}
+
+impl std::str::FromStr for LambdaId {
+    type Err = ();
+    /// `owner:copy:n` as [`LambdaId`]'s `Debug` prints it inside the parentheses.
+    fn from_str(s: &str) -> Result<Self, ()> {
+        let mut parts = s.split(':');
+        let mut next = || parts.next().ok_or(());
+        let owner = match next()? {
+            "" => None,
+            o => Some(FnId(o.parse().map_err(|_| ())?)),
+        };
+        let copy = next()?.parse().map_err(|_| ())?;
+        let n = next()?.parse().map_err(|_| ())?;
+        match parts.next() {
+            None => Ok(LambdaId { owner, copy, n }),
+            Some(_) => Err(()),
+        }
+    }
+}
+
+/// A call passing sets, named as a lambda is: by the fn it sits in, the context copy, and
+/// which of that body's set-passing calls it is.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct LambdaId(pub usize);
+pub struct AddedId {
+    pub owner: Option<FnId>,
+    pub copy: u32,
+    pub n: u32,
+}
+
+/// A domain's identity: the item that declares it, the body of that item's that declares it
+/// (`None` for its signatures), and its place among those. Declaring a domain elsewhere
+/// renames none, so an item's answers keep their domains across edits.
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct DomId {
+    pub item: crate::ids::ItemId,
+    pub body: Option<DomBody>,
+    pub nth: u32,
+}
+
+/// `program.V#0`, or `program.f@0.0#1` for a body's: what a message names a domain by.
+impl std::fmt::Display for DomId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let item = &self.item;
+        write!(f, "{}", item.module)?;
+        if !item.name.is_empty() {
+            write!(f, ".{}", item.name)?;
+        }
+        if let Some(b) = self.body {
+            write!(f, "@{}.{}", b.fn_at, b.copy)?;
+        }
+        write!(f, "#{}", self.nth)
+    }
+}
+
+impl std::fmt::Debug for DomId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(self, f)
+    }
+}
+
+/// The body a domain is declared in: its fn's place among its item's fns (`u32::MAX` for the
+/// item's own statements), and which context copy of it is checked (R09.1.3).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct DomBody {
+    pub fn_at: u32,
+    pub copy: u32,
+}
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Ty {
@@ -32,6 +116,17 @@ pub enum Ty {
     /// a domain type, give or take a constant (`dep: [V]0..=V.count`). A store checks it against `D.m` where
     /// it is made, so it keeps the end a struct's arguments give it (R03.1.4).
     RangeTo(Box<Ty>, FnId, i64, i64),
+    /// `lo..hi` with an end that is a value parameter (`0..P` of `Mod<P>`, R03.5.1). Built only
+    /// through [`Ty::range_ends`], which gives `Range` once both ends are singletons, so a fully
+    /// substituted type never holds it.
+    RangeEnds {
+        lo: End,
+        hi: End,
+        inclusive: bool,
+    },
+    /// A constant as a value parameter's argument: `998_244_353` of `Mod<998_244_353>`, a
+    /// type of its own and never a range (R08.2.4).
+    Const(ConstArg),
     Bool,
     /// An ASCII character, `0..=127`, one byte.
     Char,
@@ -58,11 +153,86 @@ pub enum Ty {
     Clo(Box<CloRef>),
     Param(usize),
     /// A domain declared in a body: `domain V = 0..n`. Its size is a run-time value.
-    Dom(usize),
+    Dom(DomId),
     Var(usize),
     Error,
 }
+/// An end of a [`Ty::RangeEnds`]: a constant, or a type that names one value (a parameter whose
+/// argument is a singleton range, `Mod<7>`'s `7..=7`).
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum End {
+    Lit(i64),
+    Of(Box<Ty>),
+    /// A value the program's top level binds with `let`, fixed before any fn runs (R02.10.3),
+    /// and the range its own type declares, which bounds what the end can be.
+    Global {
+        id: TopValueId,
+        within: (i64, i64),
+    },
+}
+
+impl End {
+    fn value(&self) -> Option<i64> {
+        match self {
+            End::Lit(k) => Some(*k),
+            End::Of(t) => t.singleton(),
+            End::Global { .. } => None,
+        }
+    }
+
+    /// The least and greatest value the end can be: a constant is itself, a top-level value
+    /// lies in its declared range; `None` for a parameter's that is not yet known.
+    pub fn bounds(&self) -> Option<(i64, i64)> {
+        match self {
+            End::Global { within, .. } => Some(*within),
+            e => e.value().map(|k| (k, k)),
+        }
+    }
+}
+
 impl Ty {
+    /// Whether the type is a range type of `Int`s: its value is an `Int`, checked into the
+    /// range as it is stored (R03.1.4).
+    pub fn is_int_range(&self) -> bool {
+        matches!(
+            self,
+            Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..) | Ty::RangeEnds { .. }
+        )
+    }
+
+    /// The one value a singleton range type holds: `7` of `Mod<7>`'s argument `7..=7`.
+    pub fn singleton(&self) -> Option<i64> {
+        match self {
+            Ty::Range(a, b) if a == b => Some(*a),
+            _ => None,
+        }
+    }
+
+    /// The range `lo..hi` (`..=` when `inclusive`), as `Range` when both ends are known values.
+    pub fn range_ends(lo: End, hi: End, inclusive: bool) -> Ty {
+        let hi_at = hi
+            .value()
+            .and_then(|b| if inclusive { Some(b) } else { b.checked_sub(1) });
+        match (lo.value(), hi_at) {
+            (Some(a), Some(b)) => Ty::Range(a, b),
+            _ => Ty::RangeEnds { lo, hi, inclusive },
+        }
+    }
+
+    /// The values a range type proves its value lies in, from its ends' own bounds: what a
+    /// store of it needs no check for, and the width that holds it.
+    pub fn proven(&self) -> Option<(i64, i64)> {
+        match self {
+            Ty::Range(a, b) => Some((*a, *b)),
+            Ty::RangeEnds { lo, hi, inclusive } => {
+                let (a, _) = lo.bounds()?;
+                let (_, b) = hi.bounds()?;
+                Some((a, if *inclusive { b } else { b.checked_sub(1)? }))
+            }
+            _ => None,
+        }
+    }
+
     /// R1 before instancing (`prog::holds` after it): what a value of this type holds, where
     /// `fields` gives a struct's field types. A fn value holds an address, as it captures heap
     /// values by reference (R05.10.1-2); a type parameter could be a heap type.
@@ -72,6 +242,7 @@ impl Ty {
             | Ty::Range(..)
             | Ty::RangeOf(_)
             | Ty::RangeTo(..)
+            | Ty::RangeEnds { .. }
             | Ty::Bool
             | Ty::Char
             | Ty::U64
@@ -107,7 +278,7 @@ pub enum SetTy {
     Param(usize),
     /// "Whatever the fn a call reaches adds to its `slot`-th set argument": `call_adds[i]` is
     /// that call and slot (`SetAdds`), a fn's result slots after its own sets. Resolved per instance.
-    AddedAt(usize),
+    AddedAt(AddedId),
     /// In a signature: the k-th function type of the result. A call passes its set for it after
     /// the fn's own, so the body sees `Param(n_sets + k)`.
     RetSlot(usize),
@@ -123,10 +294,9 @@ pub enum SetTy {
 pub struct SetAdds {
     /// What `f`'s body adds to its `slot`-th set.
     pub params: std::collections::HashMap<(FnId, usize), SetTy>,
-    /// `AddedAt(i)`'s call and slot.
-    pub calls: Vec<(FnRef, usize)>,
-    /// Whether `AddedAt(i)`'s callee may add anything there; one that cannot adds nothing.
-    pub live: Vec<bool>,
+    /// Each `AddedAt`'s call and slot, for a call whose callee may add anything there; one that
+    /// cannot is left out and adds nothing.
+    pub calls: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
     /// What the program puts in `Global(g, k)`.
     pub globals: std::collections::HashMap<(usize, usize), SetTy>,
 }
@@ -181,6 +351,14 @@ pub enum CloRef {
     Lambda(LambdaId, Vec<Ty>, Vec<SetTy>),
 }
 
+/// A value parameter's argument: its value, or before check resolves it, the constant
+/// expression written for it (`1e9 + 7`), evaluated once through `Consts::value`.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum ConstArg {
+    Int(i64),
+    At(crate::ids::SourceId),
+}
+
 /// Substitution of type and set parameters.
 pub struct Subst<'a> {
     pub tys: &'a [Ty],
@@ -193,6 +371,20 @@ impl Subst<'_> {
             Ty::Param(i) => self.tys.get(*i).cloned().unwrap_or(Ty::Error),
             Ty::Raw(e) => Ty::Raw(Box::new(self.ty(e))),
             Ty::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(self.ty(d)), *m, *lo, *k),
+            Ty::RangeEnds { lo, hi, inclusive } => {
+                let end = |e: &End| match e {
+                    End::Lit(k) => End::Lit(*k),
+                    End::Of(t) => match self.ty(t) {
+                        Ty::Const(ConstArg::Int(k)) => End::Lit(k),
+                        t => End::Of(Box::new(t)),
+                    },
+                    End::Global { id, within } => End::Global {
+                        id: *id,
+                        within: *within,
+                    },
+                };
+                Ty::range_ends(end(lo), end(hi), *inclusive)
+            }
             Ty::Ref(e) => Ty::Ref(Box::new(self.ty(e))),
             Ty::Lent(e) => Ty::Lent(Box::new(self.ty(e))),
             Ty::Mut(e) => Ty::Mut(Box::new(self.ty(e))),
@@ -254,6 +446,10 @@ pub fn params_in(t: &Ty, out: &mut std::collections::BTreeSet<usize>) {
         Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
             params_in(e, out)
         }
+        Ty::RangeEnds { lo, hi, .. } => [lo, hi].into_iter().for_each(|e| match e {
+            End::Of(t) => params_in(t, out),
+            End::Lit(_) | End::Global { .. } => {}
+        }),
         Ty::Struct(_, ts, _) => ts.iter().for_each(|t| params_in(t, out)),
         Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| params_in(t, out)),
         _ => {}
@@ -285,8 +481,8 @@ pub fn map_slots(t: &Ty, f: &dyn Fn(usize) -> SetTy) -> Ty {
 
 impl Ty {
     /// The core type `p` is.
-    pub fn of_prim(p: cpl_contract::Prim) -> Ty {
-        use cpl_contract::Prim;
+    pub fn of_prim(p: crate::prim::Prim) -> Ty {
+        use crate::prim::Prim;
         match p {
             Prim::Int => Ty::Int,
             Prim::Bool => Ty::Bool,
@@ -298,12 +494,15 @@ impl Ty {
     }
 
     /// The core type this is, if it is one: `Int` for an integer of any range.
-    pub fn prim(&self) -> Option<cpl_contract::Prim> {
-        use cpl_contract::Prim;
+    pub fn prim(&self) -> Option<crate::prim::Prim> {
+        use crate::prim::Prim;
         Some(match self {
-            Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::AnyRange(_) | Ty::RangeTo(..) => {
-                Prim::Int
-            }
+            Ty::Int
+            | Ty::Range(..)
+            | Ty::RangeOf(_)
+            | Ty::AnyRange(_)
+            | Ty::RangeTo(..)
+            | Ty::RangeEnds { .. } => Prim::Int,
             Ty::Bool => Prim::Bool,
             Ty::Char => Prim::Char,
             Ty::U64 => Prim::U64,
@@ -317,6 +516,25 @@ impl Ty {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `0..P` of `Mod<P>` instanced at `P = 7` is the range `0..=6`; an end still a parameter
+    /// keeps the other end's constant as a literal.
+    #[test]
+    fn a_constant_argument_ends_a_range_as_a_literal() {
+        let ends = |lo, hi| Ty::RangeEnds {
+            lo,
+            hi,
+            inclusive: false,
+        };
+        let p = |i| End::Of(Box::new(Ty::Param(i)));
+        let seven = [Ty::Const(ConstArg::Int(7)), Ty::Param(1)];
+        let sub = Subst {
+            tys: &seven,
+            sets: &[],
+        };
+        assert_eq!(sub.ty(&ends(End::Lit(0), p(0))), Ty::Range(0, 6));
+        assert_eq!(sub.ty(&ends(p(0), p(1))), ends(End::Lit(7), p(1)));
+    }
 
     #[test]
     fn a_fn_value_holds_an_address_and_is_copied() {

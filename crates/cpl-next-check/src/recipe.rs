@@ -2,6 +2,7 @@
 //! it, which reruns it from the start (R07.6.2).
 use super::expr::block;
 use super::*;
+use cpl_next_decls::decls::Role;
 
 impl Cx<'_> {
     /// `gen(args)` as a value: the `@role(recipe)` struct around a closure whose body walks
@@ -9,12 +10,12 @@ impl Cx<'_> {
     /// what it names as long as it is held.
     pub(super) fn recipe(&mut self, mut pre: Vec<TStmt>, call: TExpr) -> TExpr {
         let span = call.span;
-        let Some(gen) = self.d.roles().recipe else {
+        let Some(gen) = self.role_structs.role_struct(Role::Recipe) else {
             return block(pre, call);
         };
         let (callee, recv, args, elem) = match call.kind {
             TK::Call { f, recv, args } => {
-                let Some((false, elem)) = self.d.f(f.decl).region.clone() else {
+                let Some((false, elem)) = self.items.f(f.decl).region.clone() else {
                     return block(
                         pre,
                         TExpr {
@@ -34,8 +35,8 @@ impl Cx<'_> {
                 args,
                 ..
             } => {
-                let m = self.d.member(&self.d.t(tr.tr).methods, &method);
-                let Some((false, elem)) = m.and_then(|m| self.d.f(m).region.clone()) else {
+                let m = self.method_in(&self.items.t(tr.tr).methods, &method);
+                let Some((false, elem)) = m.and_then(|m| self.items.f(m).region.clone()) else {
                     return TExpr {
                         kind: TK::Error,
                         ty: Ty::Error,
@@ -56,10 +57,10 @@ impl Cx<'_> {
         let mut hold = |c: &mut Self, a: TArg| match a {
             TArg::Value(v)
                 if !matches!(v.kind, TK::Var(_))
-                    || v.ty.copied(&cpl_next_decls::fields::fields(c.d)) =>
+                    || v.ty.copied(&cpl_next_decls::fields::fields(c.items)) =>
             {
                 let ty = v.ty.clone();
-                let t = c.bind("$arg", ty.clone());
+                let t = c.temp("$arg", ty.clone());
                 pre.push(TStmt::Let(t, v));
                 TArg::Value(TExpr {
                     kind: TK::Var(t),
@@ -72,7 +73,7 @@ impl Cx<'_> {
         let recv = recv.map(|r| Box::new(hold(self, *r)));
         let args = args.into_iter().map(|a| hold(self, a)).collect();
         self.b.scopes.push(HashMap::new());
-        let var = self.bind("$item", elem.clone());
+        let var = self.temp("$item", elem.clone());
         self.b.scopes.pop();
         let unit = |kind| TExpr {
             kind,
@@ -109,12 +110,14 @@ impl Cx<'_> {
             ty: self.lambda_ty(id),
             span,
         };
-        let sets: Vec<SetTy> = (0..self.d.s(gen).n_sets).map(|_| self.new_set()).collect();
+        let sets: Vec<SetTy> = (0..self.items.s(gen).n_sets)
+            .map(|_| self.new_set())
+            .collect();
         let field = Subst {
             tys: std::slice::from_ref(&elem),
             sets: &sets,
         }
-        .ty(&self.d.s(gen).fields[0].1);
+        .ty(&self.items.s(gen).fields[0].1);
         let ty = Ty::Struct(gen, vec![elem], sets);
         let field = self.fresh_sets(&field);
         let run = self.coerce(lambda, &field);
@@ -131,10 +134,10 @@ impl Cx<'_> {
     /// Fn item `f` as a value. A `-> yields T` fn's is the fn that gives the value of a call
     /// held, `(ps) => f(ps)`, so calling it makes a generator value (R07.6.2).
     pub(super) fn fn_item_value(&mut self, f: FnRef, span: Span) -> TExpr {
-        let generator = matches!(self.d.f(f.decl).region, Some((false, _)));
+        let generator = matches!(self.items.f(f.decl).region, Some((false, _)));
         let (ps, _) = self.clo_sig(&CloRef::Item(f.clone()));
         if !generator
-            || self.d.roles().recipe.is_none()
+            || self.role_structs.role_struct(Role::Recipe).is_none()
             || ps.iter().any(|p| matches!(p, Ty::Mut(_)))
         {
             return TExpr {
@@ -155,7 +158,7 @@ impl Cx<'_> {
         let mut ids = Vec::new();
         let mut args = Vec::new();
         for (i, t) in ps.iter().enumerate() {
-            let v = self.bind(&format!("$param{i}"), t.clone());
+            let v = self.temp(&format!("$param{i}"), t.clone());
             let (VarRef::Local(l) | VarRef::Global(l)) = v;
             ids.push(l);
             args.push(TArg::Value(TExpr {
@@ -176,7 +179,9 @@ impl Cx<'_> {
         };
         let body = self.recipe(Vec::new(), call);
         self.b.scopes.pop();
-        self.lambdas[id.0].ret = body.ty.clone();
+        if let Some(l) = self.lambdas.get_mut(&id) {
+            l.ret = body.ty.clone();
+        }
         TExpr {
             kind: TK::Lambda {
                 id,
@@ -191,7 +196,9 @@ impl Cx<'_> {
     /// The element a `for` over a generator value walks.
     pub(super) fn recipe_walk(&mut self, e: &TExpr) -> Option<Ty> {
         match self.shallow(&e.ty) {
-            Ty::Struct(s, targs, _) if Some(s) == self.d.roles().recipe => targs.first().cloned(),
+            Ty::Struct(s, targs, _) if Some(s) == self.role_structs.role_struct(Role::Recipe) => {
+                targs.first().cloned()
+            }
             _ => None,
         }
     }
@@ -201,8 +208,7 @@ impl Cx<'_> {
         &mut self,
         elem: Ty,
         g: TExpr,
-        name: &str,
-        body: &ast::Block,
+        each: impl FnOnce(&mut Self, Ty) -> (VarRef, TExpr),
         out: &mut Vec<TStmt>,
     ) {
         let Ty::Struct(s, targs, sets) = self.shallow(&g.ty) else {
@@ -212,17 +218,14 @@ impl Cx<'_> {
             tys: &targs,
             sets: &sets,
         }
-        .ty(&self.d.s(s).fields[0].1);
+        .ty(&self.items.s(s).fields[0].1);
         let span = g.span;
         let run = TExpr {
             kind: TK::Field(Box::new(g), 0),
             ty: fty,
             span,
         };
-        self.b.scopes.push(HashMap::new());
-        let var = self.bind(name, elem);
-        let body = self.block(body, None);
-        self.b.scopes.pop();
+        let (var, body) = each(self, elem);
         out.push(TStmt::Region {
             callee: Callee::Value(Box::new(run)),
             recv: None,

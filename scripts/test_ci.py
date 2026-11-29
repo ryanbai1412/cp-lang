@@ -502,7 +502,7 @@ class TailTest(unittest.TestCase):
         for ci_env, profile in (("", "release"), ("true", "ci")):
             code, ev, out, _, _, _ = self._part("fmt", env={"CI": ci_env})
             cpl = str(ci.target_dir() / profile / "cpl").replace(str(ci.ROOT) + "/", "")
-            self.assertEqual(ev[-3:], [f"cargo build -q --profile {profile} -p cpl-cli",
+            self.assertEqual(ev[-3:], [f"cargo build -q --profile {profile} -p cpl-cli -p cpl-next",
                                        f"scripts/fmt_check.py --cpl {cpl}", "save fmt_corpus"])
             self.assertIn("check: fmt part passed in", out)
 

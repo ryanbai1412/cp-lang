@@ -8,12 +8,12 @@ use cpl_next_decls::views::Answers;
 use cpl_next_decls::{decls::Decls, modules::Loaded};
 use cpl_next_engine::Stop;
 use cpl_next_ir::build::{Build, Checks};
-use cpl_next_ir::ids::ItemId;
+use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::ops::{Fault, Scalar};
 use cpl_next_ir::prog::CTy;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_syntax::ast;
-use cpl_syntax::visit::{walk_expr, Visitor};
+use cpl_next_syntax::ast::{self as next, AstNode};
+use cpl_next_syntax::TokenKind;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 
@@ -28,7 +28,7 @@ type Value = Result<Option<Scalar>, ConstError>;
 pub(crate) struct Evaluator<'a> {
     d: &'a Decls,
     loaded: &'a Loaded,
-    main: &'a [(ItemId, ast::Stmt)],
+    main: Vec<(ItemId, next::Item)>,
     done: RefCell<HashMap<Key, Value>>,
     busy: RefCell<HashSet<Key>>,
     /// The expressions read while they were being worked out.
@@ -40,11 +40,15 @@ pub(crate) struct Evaluator<'a> {
 }
 
 impl<'a> Evaluator<'a> {
-    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded, main: &'a [(ItemId, ast::Stmt)]) -> Self {
+    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded) -> Self {
         Evaluator {
             d,
             loaded,
-            main,
+            main: (d.statements.iter())
+                .filter_map(|id| {
+                    Some((id.clone(), cpl_next_decls::views::Bodies::item(loaded, id)?))
+                })
+                .collect(),
             done: RefCell::default(),
             busy: RefCell::default(),
             cyclic: RefCell::default(),
@@ -59,67 +63,71 @@ impl<'a> Evaluator<'a> {
     fn batch(&self) -> HashMap<Key, Value> {
         let mut bound = HashSet::new();
         let mut consts = HashSet::new();
-        for (_, s) in self.main {
-            match &s.kind {
-                ast::StmtKind::Let { pat, .. } => {
-                    if let ast::PatternKind::Name(n) = &pat.kind {
-                        bound.insert(n.as_str());
+        for (_, s) in &self.main {
+            match (s.stmt(), s.decl()) {
+                (Some(next::Stmt::Let(l)), _) => {
+                    let mut pats = l.patterns();
+                    if let (Some(p), None) = (pats.next(), pats.next()) {
+                        bound.extend(check::plain_name(&p));
                     }
                 }
-                ast::StmtKind::Domain { name, .. } => {
-                    bound.insert(name.text.as_str());
+                (_, Some(next::Decl::Domain(dom))) => {
+                    bound.extend(dom.name().map(|n| n.text().to_string()));
                 }
-                ast::StmtKind::Const { name, .. } => {
-                    consts.insert(name.text.as_str());
+                (_, Some(next::Decl::Const(c))) => {
+                    consts.extend(c.name().map(|n| n.text().to_string()));
                 }
                 _ => {}
             }
         }
-        let mut admitted = HashSet::new();
-        let mut stmts = Vec::new();
+        let mut admitted: HashSet<String> = HashSet::new();
         let mut keys = Vec::new();
-        for (k, s) in self.main {
-            let closed = |e: &ast::Expr, admitted: &HashSet<&str>| {
-                (names(e).iter()).all(|n| {
-                    admitted.contains(n.as_str())
-                        || !(bound.contains(n.as_str()) || consts.contains(n.as_str()))
-                })
+        for (k, s) in &self.main {
+            let closed = |e: &next::Expr, admitted: &HashSet<String>| {
+                (names(e).iter())
+                    .all(|n| admitted.contains(n) || !(bound.contains(n) || consts.contains(n)))
             };
-            match &s.kind {
-                ast::StmtKind::Const {
-                    name,
-                    generics,
-                    init: Some(init),
-                    ..
-                } if generics.is_empty() && closed(init, &admitted) => {
-                    stmts.push((k.clone(), binding(&name.text, init)));
-                    keys.push((k.clone(), init.span));
-                    admitted.insert(name.text.as_str());
+            match s.decl() {
+                Some(next::Decl::Const(c)) => {
+                    let (Some(name), Some(init)) = (c.name(), c.value()) else {
+                        continue;
+                    };
+                    if closed(&init, &admitted) {
+                        keys.push((k.clone(), init.syntax().span()));
+                        admitted.insert(name.text().to_string());
+                    }
                 }
-                ast::StmtKind::Domain { def, .. } => {
-                    let ends: Vec<&ast::Expr> = match &def.kind {
-                        ast::ExprKind::Range {
-                            lo: Some(lo),
-                            hi: Some(hi),
-                            step: None,
-                            ..
-                        } => vec![lo, hi],
-                        ast::ExprKind::List(xs) if xs.len() == 1 => vec![&xs[0]],
+                Some(next::Decl::Domain(dom)) => {
+                    let ends: Vec<next::Expr> = match dom.size() {
+                        Some(next::Expr::Range(r)) if r.step().is_none() => {
+                            match (r.lo(), r.hi()) {
+                                (Some(lo), Some(hi)) => vec![lo, hi],
+                                _ => vec![],
+                            }
+                        }
+                        Some(next::Expr::List(l)) => {
+                            let xs: Vec<next::Expr> = l.elems().collect();
+                            if xs.len() == 1 {
+                                xs
+                            } else {
+                                vec![]
+                            }
+                        }
                         _ => vec![],
                     };
                     for e in ends.into_iter().filter(|e| closed(e, &admitted)) {
-                        stmts.push((k.clone(), binding("$value", e)));
-                        keys.push((k.clone(), e.span));
+                        keys.push((k.clone(), e.syntax().span()));
                     }
                 }
                 _ => {}
             }
         }
-        if stmts.is_empty() {
+        if keys.is_empty() {
             return HashMap::new();
         }
+        let values: Vec<SourceId> = keys.iter().map(|(k, span)| k.at(*span)).collect();
         self.batching.set(true);
-        let ran = self.execute(&stmts, stmts.len());
+        let ran = self.execute(&[], &values);
         self.batching.set(false);
         match ran {
             Ran::Values(vs) => keys.into_iter().zip(vs.into_iter().map(Ok)).collect(),
@@ -127,35 +135,50 @@ impl<'a> Evaluator<'a> {
         }
     }
 
+    /// The expression at `at`, in any module's item.
+    fn expr_at(&self, at: &SourceId) -> Option<next::Expr> {
+        let item = (self.loaded.modules.iter())
+            .flat_map(|m| m.items.iter())
+            .find(|i| i.id == at.item)?;
+        (item.item.syntax().descendants())
+            .filter_map(next::Expr::cast)
+            .find(|e| e.syntax().span() == at.span)
+    }
+
     /// `e` checked, lowered and linked as the value of a program of its own, after the
     /// program's constants it names that have values, then run on the engine.
-    fn run(&self, item: &ItemId, e: &ast::Expr) -> Value {
+    fn run(&self, item: &ItemId, e: &next::Expr) -> Value {
         let named = names(e);
-        let mut stmts = Vec::new();
-        for (k, s) in self.main {
-            if let ast::StmtKind::Const {
-                name,
-                generics,
-                init: Some(init),
-                ..
-            } = &s.kind
-            {
-                if generics.is_empty()
-                    && named.contains(&name.text)
-                    && matches!(check::Consts::value(self, k, init), Ok(Some(_)))
+        let mut items = Vec::new();
+        for (k, s) in &self.main {
+            let Some(next::Decl::Const(c)) = s.decl() else {
+                continue;
+            };
+            if let (Some(name), Some(init)) = (c.name(), c.value()) {
+                let read = (k.clone(), init.syntax().span());
+                if named.contains(name.text()) && self.busy.borrow().contains(&read) {
+                    self.cyclic.borrow_mut().insert(read);
+                    continue;
+                }
+                if named.contains(name.text())
+                    && matches!(
+                        check::Consts::value(self, k.at(init.syntax().span())),
+                        Ok(Some(_))
+                    )
                 {
-                    stmts.push((k.clone(), s.clone()));
+                    items.push(k.clone());
                 }
             }
         }
-        stmts.push((item.clone(), binding("$value", e)));
+        let span = e.syntax().span();
+        let value = [item.at(span)];
         let failed = |code, text: String| {
             Err(ConstError::Failed(Box::new(Msg::at(
-                item.at(e.span),
+                item.at(span),
                 Msg::verdict(code, text),
             ))))
         };
-        match self.execute(&stmts, 1) {
+        match self.execute(&items, &value) {
             Ran::Values(mut vs) => Ok(vs.pop().flatten()),
             // What the engine cannot run yet runs at start-up instead.
             Ran::Open | Ran::Stop(Stop::Input) => Err(ConstError::Open),
@@ -182,23 +205,25 @@ impl<'a> Evaluator<'a> {
         }
     }
 
-    /// Runs the program `stmts` on the engine: the values of the globals its last `lets`
-    /// top-level `let`s bind.
-    fn execute(&self, stmts: &[(ItemId, ast::Stmt)], lets: usize) -> Ran {
-        let t = check::check(
+    /// Runs the program of items `main` then the expressions at `values`, each bound by a
+    /// top-level `let`, on the engine: the values of the globals those `let`s bind.
+    fn execute(&self, main: &[ItemId], values: &[SourceId]) -> Ran {
+        let lets = values.len();
+        let mut c = crate::checker(
             self.d,
-            stmts,
             self.loaded,
             self,
-            &[],
             // A constant is worked out in the compiler, so each check costs nothing there and
             // one that fails is a compile error, whatever checks the build keeps at run time.
-            Build {
-                judge: None,
-                checks: Checks::CHECKED,
-            },
+            Build::program(None, Checks::CHECKED),
+            None,
             &check::Ids::default(),
+            main,
         );
+        for at in values {
+            c.value(at.clone());
+        }
+        let t = c.finish();
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
         if (t.errors.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
@@ -221,19 +246,30 @@ impl<'a> Evaluator<'a> {
             .map(|g| (g.name.clone(), g.mutable))
             .collect();
         let d = self.d;
-        let before = own::before(d, &mut low.funcs, &mut low.globals, &names);
+        // A field naming the constant being worked out is still open here; link says so if
+        // what the constant reads lays that struct out.
+        let before = own::before(d, &mut low.funcs, &mut low.globals, &names, &HashMap::new());
         let (fns, tys) = (&low.funcs, &low.globals[..]);
         let checked = Answers {
             whole: &low.whole,
             globals: tys,
         };
         let v = inst::Inputs {
-            sigs: d,
+            items: d,
+            names: d,
+            marks: d,
             fns,
             sums: &low.adds,
             checked: &checked,
+            rows: &t.dom_rows,
         };
-        let mut prog = inst::link(v, &crate::roots(fns, tys.len()), false);
+        // Only what the constants read is linked: a fn whose signature names a constant still
+        // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.
+        let roots = inst::Roots {
+            fns: Default::default(),
+            globals: (0..tys.len()).map(cpl_next_ir::whole::GlobalId).collect(),
+        };
+        let mut prog = inst::link(v, &roots, false);
         if (crate::ran(&prog).into_iter())
             .any(|id| t.deferred.contains_key(&id) || !low.quiet.of(id).is_empty())
         {
@@ -282,70 +318,75 @@ fn scalar(ty: Option<&CTy>, w: &[u64]) -> Option<Scalar> {
 }
 
 impl check::Consts for Evaluator<'_> {
-    fn value(&self, item: &ItemId, e: &ast::Expr) -> Value {
+    /// One asked for by a check run to work out another constant, and decided at run time, is
+    /// that outer check's to say.
+    fn value(&self, at: SourceId) -> Value {
         if self.batching.get() {
-            return Err(ConstError::Open);
+            return Err(ConstError::Pending);
         }
-        let key = (item.clone(), e.span);
+        let key = (at.item.clone(), at.span);
         if let Some(v) = self.done.borrow().get(&key) {
-            return v.clone();
+            return pending(&self.busy.borrow(), v.clone());
         }
         if self.batch.borrow().is_none() {
             let b = self.batch();
             *self.batch.borrow_mut() = Some(b);
         }
         if let Some(v) = self.batch.borrow().as_ref().and_then(|b| b.get(&key)) {
-            return v.clone();
+            return pending(&self.busy.borrow(), v.clone());
         }
+        // A check run to work out this constant that asks for it again (a signature's
+        // `Mod<P>` while `P` is worked out) has no value for it yet; only reading it is a cycle.
         if !self.busy.borrow_mut().insert(key.clone()) {
-            self.cyclic.borrow_mut().insert(key);
-            return Err(ConstError::Open);
+            return Err(ConstError::Pending);
         }
-        let mut v = self.run(item, e);
+        let mut v = match self.expr_at(&at) {
+            // A literal is its value: no program is checked to read it (std's `NTT_P1`, which
+            // its own signatures' `Mod<NTT_P1>` ask for while std is checked).
+            Some(next::Expr::Literal(l))
+                if l.token().is_some_and(|t| t.kind() == TokenKind::Int) =>
+            {
+                let t = l.token().map(|t| t.text().to_string()).unwrap_or_default();
+                Ok(cpl_next_syntax::literal::int_value(&t)
+                    .and_then(|v| i64::try_from(v).ok())
+                    .map(Scalar::Int))
+            }
+            Some(e) => self.run(&at.item, &e),
+            None => {
+                let what = "a constant's expression is not in its item";
+                Err(ConstError::Failed(Box::new(Msg::at(
+                    at.clone(),
+                    Msg::internal(what),
+                ))))
+            }
+        };
         self.busy.borrow_mut().remove(&key);
         if self.cyclic.borrow_mut().remove(&key) {
             let msg = Msg::verdict(
                 codes::DEFINITION_CYCLE,
                 "this constant reads itself while it is worked out, so it has no value",
             );
-            v = Err(ConstError::Failed(Box::new(Msg::at(item.at(e.span), msg))));
+            v = Err(ConstError::Failed(Box::new(Msg::at(at, msg))));
         }
         self.done.borrow_mut().insert(key, v.clone());
-        v
+        pending(&self.busy.borrow(), v)
     }
 }
 
-/// `let name = e`: a statement whose value a run reads.
-fn binding(name: &str, e: &ast::Expr) -> ast::Stmt {
-    ast::Stmt {
-        kind: ast::StmtKind::Let {
-            mutable: false,
-            pat: ast::Pattern {
-                kind: ast::PatternKind::Name(name.to_string()),
-                span: e.span,
-            },
-            ty: None,
-            init: Some(e.clone()),
-            otherwise: None,
-            guard: None,
-        },
-        span: e.span,
-        decorators: Vec::new(),
-        public: false,
+/// A constant decided at run time, asked for by a check run to work out other constants
+/// (`busy` is not empty), is that outer check's to say.
+fn pending<K>(busy: &HashSet<K>, v: Value) -> Value {
+    match v {
+        Err(ConstError::Open) if !busy.is_empty() => Err(ConstError::Pending),
+        v => v,
     }
 }
 
 /// The names `e` reads.
-fn names(e: &ast::Expr) -> HashSet<String> {
-    struct Names(HashSet<String>);
-    impl Visitor for Names {
-        fn expr(&mut self, e: &ast::Expr) {
-            if let ast::ExprKind::Name(n) = &e.kind {
-                self.0.insert(n.clone());
-            }
-        }
-    }
-    let mut v = Names(HashSet::new());
-    walk_expr(e, &mut v);
-    v.0
+fn names(e: &next::Expr) -> HashSet<String> {
+    (e.syntax().descendants())
+        .filter_map(next::NameRef::cast)
+        .filter_map(|n| n.ident())
+        .map(|t| t.text().to_string())
+        .collect()
 }

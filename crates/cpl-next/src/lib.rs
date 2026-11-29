@@ -11,9 +11,13 @@ pub mod facade;
 pub mod linked;
 pub mod trace;
 
+use cpl_contract::FileId;
 use cpl_next_check as check;
 use cpl_next_cpp as cpp;
+use cpl_next_db::db::{Db, DbError};
+use cpl_next_db::items::Source;
 use cpl_next_decls::views::Answers;
+use cpl_next_decls::views::MarkSearches;
 use cpl_next_decls::{decls, diag, modules};
 use cpl_next_ir::build::{Build, Checks, Judge};
 use cpl_next_ir::ids::{ItemId, SourceId};
@@ -27,6 +31,7 @@ pub use diag::Kind;
 pub use diag::Unbuilt;
 pub use modules::{Roots, Std};
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 pub use cpl_next_ir::run::{Outcome, Trap};
 
@@ -186,6 +191,25 @@ fn overlaps(a: cpl_diag::Span, b: cpl_diag::Span) -> bool {
     a.start < b.end.max(b.start + 1) && b.start < a.end.max(a.start + 1)
 }
 
+/// A fn's unit: from its signature, whose place `at` is, to the end of its body.
+fn fn_extent(db: &Db, at: &SourceId) -> SourceId {
+    use cpl_next_syntax::ast::{self, AstNode};
+    let item = db
+        .get::<cpl_next_db::items::ItemOf>(&at.item)
+        .ok()
+        .flatten();
+    let end = item.and_then(|i| {
+        (cpl_next_syntax::SyntaxNode::new_root(i.green).descendants())
+            .filter_map(ast::FnDecl::cast)
+            .find(|f| f.signature_span().start == at.span.start)
+            .map(|f| f.syntax().span().end)
+    });
+    at.item.at(cpl_diag::Span::new(
+        at.span.start,
+        end.unwrap_or(at.span.end),
+    ))
+}
+
 /// Whether two places share a byte of one item.
 fn overlaps_in(a: &SourceId, b: &SourceId) -> bool {
     a.item == b.item && overlaps(a.span, b.span)
@@ -274,10 +298,9 @@ pub(crate) struct Front {
     loaded: modules::Loaded,
     /// What the parser could not read; a later layer says nothing there.
     rejected: Vec<SourceId>,
-    d: decls::Decls,
+    d: std::sync::Arc<decls::Decls>,
     t: check::Typed,
     g: lower::Generic,
-    main: Vec<(ItemId, cpl_syntax::ast::Stmt)>,
     diags: Vec<Diag>,
 }
 
@@ -295,6 +318,65 @@ fn staged(
         .filter(|m| stage == Stage::Syntax || !unread(m))
         .map(|e| Diag::new(stage, e, loaded))
         .collect()
+}
+
+/// A check of the program `d` collected, given its items `top` in order and the bodies it checks
+/// whether or not a reference reaches them: the program's fns, the trace role's (which events
+/// reach after checking, contract 8), and with `library` every fn that library module declares.
+pub(crate) fn checker<'a>(
+    d: &'a decls::Decls,
+    bodies: &'a dyn cpl_next_decls::views::Bodies,
+    consts: &'a dyn check::Consts,
+    build: Build,
+    library: Option<decls::ModId>,
+    prior: &check::Ids,
+    top: &[ItemId],
+) -> check::Checker<'a> {
+    let v = check::Views {
+        items: d,
+        names: d,
+        item_errors: d,
+        facts: d,
+        rows: d,
+        marks: d,
+        role_structs: d,
+        shapes: d,
+        methods: d,
+        doms: d,
+        tables: d,
+        top: d,
+        syms: &d.syms,
+        program: d.program,
+    };
+    let mut c = check::Checker::new(v, bodies, consts, build, prior, d.top_ranges.len());
+    for k in &d.dom_keys {
+        c.declared_dom(k.clone());
+    }
+    for (i, name) in &d.fresh_doms {
+        c.fresh_dom(i.clone(), name);
+    }
+    for (at, code, msg) in &d.misdeclared {
+        c.misdeclared(at.clone(), *code, msg.clone());
+    }
+    for (id, at) in &d.test_fns {
+        c.test_fn(*id, at.clone());
+    }
+    for id in top {
+        c.top(id.clone());
+    }
+    for s in (0..d.structs.len()).map(ty::StructId) {
+        if d.seen(d.structs[s.0].module) {
+            c.sized(s);
+        }
+        c.fields(s);
+    }
+    for id in (0..d.fns.len()).map(ty::FnId) {
+        let m = d.f(id).module;
+        if Some(m) == library || d.of_program(m) || MarkSearches::traces(d, id) {
+            c.body(id);
+        }
+    }
+    c
 }
 
 /// The declared fns `prog` runs, once each, in the order link made their instances: what the
@@ -326,18 +408,21 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         .map(|g| (g.name.clone(), g.mutable))
         .collect();
     let g = &mut f.g;
-    let d = &f.d;
-    let before = own::before(d, &mut g.funcs, &mut g.globals, &names);
+    let d = &*f.d;
+    let before = own::before(d, &mut g.funcs, &mut g.globals, &names, &g.whole.items);
     let (fns, tys) = (&g.funcs, &g.globals[..]);
     let checked = Answers {
         whole: &g.whole,
         globals: tys,
     };
     let v = inst::Inputs {
-        sigs: d,
+        items: d,
+        names: d,
+        marks: d,
         fns,
         sums: &g.adds,
         checked: &checked,
+        rows: &f.t.dom_rows,
     };
     let mut prog = inst::link(v, &roots(fns, tys.len()), events);
     let mut quiet = Vec::new();
@@ -356,8 +441,8 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
 }
 
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
-fn front(std: &Std, user_src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {
-    let loaded = modules::load(std, user_src, roots);
+fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Result<Front, DbError> {
+    let loaded = modules::load(db, std, root);
     // What the parser could not read is checked as error nodes; a later layer says nothing
     // on what the parser rejected, and every other unit is checked as if it were alone.
     let rejected: Vec<SourceId> = (loaded.poisoned.iter().cloned())
@@ -365,64 +450,105 @@ fn front(std: &Std, user_src: &str, roots: &Roots, judge: Option<&Judge>, checks
         .collect();
     let diags = |stage, es: &[diag::Msg]| staged(stage, es, &loaded, &rejected);
     let mut out = diags(Stage::Syntax, &loaded.errors);
-    let (d, main) = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+    // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
+    let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
-    let values = consts::Evaluator::new(&d, &loaded, &main);
-    let t = check::check(
+    let values = consts::Evaluator::new(&d, &loaded);
+    let t = checker(
         &d,
-        &main,
         &loaded,
         &values,
-        &[],
-        Build {
-            judge: judge.cloned(),
-            checks,
-        },
+        build.clone(),
+        None,
         &check::Ids::default(),
-    );
+        &d.statements,
+    )
+    .finish();
     out.extend(diags(Stage::Check, &t.errors));
     let g = lower::lower(&d, &t, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
-    Front {
+    Ok(Front {
         loaded,
         rejected,
         d,
         t,
         g,
-        main,
         diags: out,
+    })
+}
+
+/// Reads into `db` each file `missing` says a load lacks, from disk, until a pass reads
+/// none: what is still missing then cannot be read, and the load says so. Each pass but the
+/// last reads a file `db` lacked, so there are at most as many passes as files. It sets
+/// inputs, so no query calls it. Returns the files it read.
+pub(crate) fn read_missing(
+    db: &Db,
+    missing: impl Fn() -> Vec<PathBuf>,
+) -> Result<Vec<FileId>, DbError> {
+    let mut read = Vec::new();
+    loop {
+        let before = read.len();
+        for path in missing() {
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                let file = FileId::new(&path.display().to_string());
+                db.set::<Source>(file.clone(), text.into())?;
+                read.push(file);
+            }
+        }
+        if read.len() == before {
+            return Ok(read);
+        }
     }
 }
 
 /// Each std module and the diagnostics it has when every one of its fns is checked, not
 /// only those a program reaches: std as a program (suite 4 of plan/end-state.toml).
+/// The deferred errors of `f`'s quiet fns but those of a record's derived impls, counted by
+/// the module each is in (`next_std_quiet_errors`).
+pub(crate) fn quiet_errors(f: &Front) -> Vec<(String, usize)> {
+    let d = &*f.d;
+    let derived = |id: ty::FnId| {
+        matches!(d.f(id).owner, Some(decls::Owner::Impl(i))
+            if matches!(d.impls[i].for_, ty::Ty::Struct(s, ..) if d.s(s).record))
+    };
+    let mut by: std::collections::BTreeMap<String, usize> = Default::default();
+    for (id, ms) in f.t.deferred.iter().filter(|(id, _)| !derived(**id)) {
+        *by.entry(d.module_names[d.f(*id).module.0].clone())
+            .or_default() += ms.len();
+    }
+    by.into_iter().collect()
+}
+
 pub(crate) fn std_unchecked(
     std: &Std,
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<(String, Vec<Diag>)> {
+    let db = &Db::default();
     (std.module_names())
-        .filter(|m| *m != "std.prelude")
+        .filter(|m| Some(*m) != std.prelude_module.as_deref())
         .map(|m| {
-            let loaded = modules::load(std, &format!("use {m}\n"), &Roots::std());
-            let (d, main) =
-                decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+            // The program that only uses `m`, in a file named for it.
+            let root = FileId::new(m);
+            let loaded = match db.set::<Source>(root.clone(), format!("use {m}\n").into()) {
+                Ok(()) => modules::load(db, std, &root),
+                Err(e) => return (m.to_string(), vec![Diag::internal(&e)]),
+            };
+            let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
             let at = (d.module_names.iter())
                 .position(|n| n == m)
                 .map(decls::ModId);
-            let values = consts::Evaluator::new(&d, &loaded, &main);
-            let t = check::check(
+            let values = consts::Evaluator::new(&d, &loaded);
+            let t = checker(
                 &d,
-                &main,
                 &loaded,
                 &values,
-                &at.into_iter().collect::<Vec<_>>(),
-                Build {
-                    judge: judge.cloned(),
-                    checks,
-                },
+                Build::program(judge.cloned(), checks),
+                at,
                 &check::Ids::default(),
-            );
+                &d.statements,
+            )
+            .finish();
             let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(
                 Stage::Check,
                 &t.errors,
@@ -442,14 +568,13 @@ pub(crate) fn std_unchecked(
 
 /// `events` adds the semantic events to the program, for both the interpreter and the C++.
 pub(crate) fn compile(
+    db: &Db,
     std: &Std,
-    user_src: &str,
-    roots: &Roots,
+    root: &FileId,
     events: bool,
-    judge: Option<&Judge>,
-    checks: Checks,
+    build: &Build,
 ) -> Result<Compiled, Vec<Diag>> {
-    let mut f = front(std, user_src, roots, judge, checks);
+    let mut f = front(db, std, root, build).map_err(|e| vec![Diag::internal(&e)])?;
     let Some((mut prog, own, _)) = back(&mut f, events) else {
         return Err(f.diags);
     };
@@ -471,7 +596,10 @@ pub(crate) fn compile(
             whole: &f.g.whole,
             globals: &f.g.globals,
         };
-        inst::add_events(&mut prog, &answers);
+        inst::add_events(&mut prog, &*f.d, &*f.d, &answers);
+        if !prog.errors.is_empty() {
+            return Err(link(&prog.errors));
+        }
     }
     let canon =
         inst::canonicalize(&mut prog, &cpl_next_own::expand_calls).map_err(|es| link(&es))?;
@@ -499,7 +627,7 @@ pub(crate) fn compile(
         canon,
         opt,
         proved,
-        limits: Limits::of(judge),
+        limits: Limits::of(build.judge.as_ref()),
     })
 }
 
@@ -576,15 +704,15 @@ pub(crate) struct TypedAt {
     pub(crate) span: cpl_diag::Span,
     ty: ty::Ty,
     /// The type parameters in scope where it is.
-    generics: Vec<String>,
+    generics: Vec<cpl_next_decls::sym::Sym>,
 }
 
 /// Each expression the program's own text holds.
 pub(crate) fn types(f: &Front) -> Vec<TypedAt> {
-    use cpl_next_decls::views::Signatures;
+    use cpl_next_decls::views::Items;
     let mut out = Vec::new();
     // A typed expression's span is from the start of the item it is in.
-    let mut add = |item: &ItemId, generics: &[String], e: &check::TExpr| {
+    let mut add = |item: &ItemId, generics: &[cpl_next_decls::sym::Sym], e: &check::TExpr| {
         let at = item.at(e.span);
         out.push(TypedAt {
             span: f.loaded.text_of(&at).span(&at),
@@ -603,7 +731,7 @@ pub(crate) fn types(f: &Front) -> Vec<TypedAt> {
         }
     }
     for (id, typed) in &f.t.fns {
-        let fd = Signatures::f(&f.d, *id);
+        let fd = Items::f(&*f.d, *id);
         if let Some(it) = ours(&fd.span.item) {
             typed.body.each(&mut |e| add(&it, &fd.generics, e));
         }
@@ -617,7 +745,7 @@ pub(crate) fn types(f: &Front) -> Vec<TypedAt> {
 pub struct Type<'s> {
     front: &'s Front,
     ty: &'s ty::Ty,
-    generics: &'s [String],
+    generics: &'s [cpl_next_decls::sym::Sym],
 }
 
 impl<'s> Type<'s> {
@@ -641,7 +769,14 @@ impl<'s> Type<'s> {
     /// As a diagnostic writes it.
     pub fn text(&self) -> String {
         let f = self.front;
-        check::show_ty(&f.d, &f.t.domains, self.generics, &|t| t.clone(), self.ty)
+        check::show_ty(
+            &*f.d,
+            f.d.roles.option,
+            &f.t.domains,
+            self.generics,
+            &|t| t.clone(),
+            self.ty,
+        )
     }
 
     /// An integer's ends, `None` where it has none the checker knows.
@@ -658,17 +793,17 @@ impl<'s> Type<'s> {
     /// The domain it is a position of, by name.
     pub fn domain(&self) -> Option<&'s str> {
         match self.shown() {
-            ty::Ty::Dom(d) => (self.front.t.domains.get(*d)).map(|d| d.name.as_str()),
+            ty::Ty::Dom(d) => (self.front.t.domains.get(d)).map(|d| d.name.as_str()),
             _ => None,
         }
     }
 
     /// The struct or enum it is an instance of.
     pub fn decl(&self) -> Option<Item> {
-        use cpl_next_decls::views::Signatures;
+        use cpl_next_decls::views::Items;
         match self.shown() {
             ty::Ty::Struct(id, ..) => {
-                let s = Signatures::s(&self.front.d, *id);
+                let s = Items::s(&*self.front.d, *id);
                 Some(item_of(self.front, &item_start(&s.item), false))
             }
             _ => None,
@@ -678,10 +813,10 @@ impl<'s> Type<'s> {
     /// Whether it implements the trait the program's scope names `name`, as the checker's
     /// impl lookup answers (the Signatures view).
     pub fn implements(&self, name: &str) -> bool {
-        use cpl_next_decls::views::{Scope, Signatures};
-        let d = &self.front.d;
-        match Scope::named(d, d.program, name) {
-            Some(decls::Named::Trait(tr)) => Signatures::has_impl(d, self.shown(), tr),
+        use cpl_next_decls::views::Names;
+        let d = &*self.front.d;
+        match d.syms.get(name).and_then(|s| Names::named(d, d.program, s)) {
+            Some(decls::Named::Trait(tr)) => decls::Impls::of(d).has_impl(self.shown(), tr),
             _ => false,
         }
     }
@@ -689,12 +824,12 @@ impl<'s> Type<'s> {
     /// What a `.` after a value of this type can name: its fields, its own fns, and the fns of
     /// each impl the checker's lookup finds for it, by name.
     pub fn members(&self) -> Vec<(String, Item)> {
-        use cpl_next_decls::views::Signatures;
+        use cpl_next_decls::views::Items;
         let (f, ty) = (self.front, self.shown());
         let mut out = Vec::new();
-        let fn_item = |id| item_of(f, &Signatures::f(&f.d, id).span, true);
+        let fn_item = |id| item_of(f, &Items::f(&*f.d, id).span, true);
         if let ty::Ty::Struct(id, ..) = ty {
-            let s = Signatures::s(&f.d, *id);
+            let s = Items::s(&*f.d, *id);
             for ((name, _), at) in s.fields.iter().zip(&s.field_at) {
                 out.push((f.d.text(*name).to_string(), item_of(f, at, false)));
             }
@@ -705,10 +840,10 @@ impl<'s> Type<'s> {
             );
         }
         for i in 0..f.d.impls.len() {
-            let im = Signatures::imp(&f.d, i);
+            let im = Items::imp(&*f.d, i);
             if !im.replaced
-                && Signatures::impl_args(&f.d, im, ty).is_some()
-                && Signatures::has_impl(&f.d, ty, im.trait_.tr)
+                && decls::Impls::of(&*f.d).impl_args(im, ty).is_some()
+                && decls::Impls::of(&*f.d).has_impl(ty, im.trait_.tr)
             {
                 out.extend(
                     im.methods
@@ -762,6 +897,7 @@ fn bound_line(p: &inst::Program, globals: &[String], b: &own::Bound) -> String {
             match s {
                 own::Step::Field(k) => out.push_str(&format!(".{k}")),
                 own::Step::Key(k) => out.push_str(&format!("[{k}]")),
+                own::Step::At(r) => out.push_str(&format!("[{r:?}]")),
             }
         }
         out
@@ -778,13 +914,16 @@ fn bound_line(p: &inst::Program, globals: &[String], b: &own::Bound) -> String {
 /// What `compile` checks and lowers, unit by unit, and every diagnostic: the editor's view of a
 /// program that need not compile.
 pub(crate) fn units(
+    db: &Db,
     std: &Std,
-    user_src: &str,
-    roots: &Roots,
+    root: &FileId,
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<Unit>, Vec<Diag>) {
-    let mut f = front(std, user_src, roots, judge, checks);
+    let mut f = match front(db, std, root, &Build::program(judge.cloned(), checks)) {
+        Ok(f) => f,
+        Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
+    };
     if let Some((_, own, _)) = back(&mut f, false) {
         f.diags.extend(own);
         f.diags.sort_by_key(|d| d.stage);
@@ -793,23 +932,33 @@ pub(crate) fn units(
         let fd = f.d.f(*id);
         // A derived impl's methods are made, not written: they are the struct's.
         let derived = matches!(fd.owner, Some(decls::Owner::Impl(i)) if f.d.impls[i].derived);
-        f.d.of_program(fd.module)
-            && !derived
-            && fd.intrinsic.is_none()
-            && !matches!(fd.body, cpl_syntax::ast::FnBody::None)
+        f.d.of_program(fd.module) && !derived && fd.intrinsic.is_none() && !fd.bodiless()
     });
     let fns = fns.map(|id| {
         let fd = f.d.f(id);
         let lowered = f.g.funcs.contains_key(&ir::FuncKey::Decl(id));
-        (Some(fd.name.clone()), fd.span.clone(), lowered)
+        (Some(fd.name.clone()), fn_extent(db, &fd.span), lowered)
     });
-    let statements = (f.main.iter()).map(|(off, s)| {
-        let span = off.at(s.span);
-        (None, span, f.g.funcs.contains_key(&ir::FuncKey::Main))
-    });
+    let statements = (f.d.statements.iter())
+        .filter_map(|id| {
+            Some((
+                id.clone(),
+                cpl_next_decls::views::Bodies::item(&f.loaded, id)?,
+            ))
+        })
+        .map(|(off, s)| {
+            let span = off.at(cpl_next_syntax::ast::AstNode::syntax(&s).span());
+            (None, span, f.g.funcs.contains_key(&ir::FuncKey::Main))
+        });
     let units = (fns.chain(statements))
         .map(|(name, span, lowered)| {
-            let local = f.loaded.text_of(&span).span(&span);
+            let module = f.loaded.text_of(&span);
+            let mut local = module.span(&span);
+            // A statement owns its line's end, where what it is missing is said.
+            let at_end = module.text.as_bytes().get(local.end as usize);
+            if name.is_none() && at_end == Some(&b'\n') {
+                local.end += 1;
+            }
             let diags = (f.diags.iter())
                 .filter(|d| {
                     (d.at.as_ref())
@@ -900,6 +1049,32 @@ impl Compiled {
 
     pub fn cpp(&self) -> String {
         cpp::emit(&self.prog, &self.opt, &self.lines, &self.limits)
+    }
+
+    /// Each form's code, the program's tables, what a run may use and the C++, in one fixed
+    /// order: two programs whose text agrees run alike on any input.
+    pub fn emitted(&self) -> String {
+        fn sorted<K: Ord + std::fmt::Debug, V: std::fmt::Debug>(m: &HashMap<K, V>) -> String {
+            let mut kv: Vec<_> = m.iter().collect();
+            kv.sort_by(|a, b| a.0.cmp(b.0));
+            format!("{kv:?}\n")
+        }
+        let p = &self.prog;
+        [
+            format!("{:?}\n{:?}\n{:?}\n", p.insts, self.canon, self.opt),
+            sorted(&p.index),
+            sorted(&p.shown),
+            sorted(&p.structs),
+            sorted(&p.sums),
+            sorted(&p.shares),
+            format!(
+                "{} {:?}\n{:?}\n{:?}\n",
+                p.main, p.globals, p.origins, p.errors
+            ),
+            format!("{:?}\n{:?}\n", self.lines, self.limits),
+            self.cpp(),
+        ]
+        .concat()
     }
 
     /// Every `@fast` fn runs its CP body instead of its op, which is what the fn means; the

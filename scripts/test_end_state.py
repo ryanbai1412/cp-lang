@@ -16,6 +16,12 @@ class StateTest(unittest.TestCase):
         self.assertNotIn("other", left)
         self.assertIn("None.", end_state.render([], {"next_split": 0}))
 
+    def test_a_ceiling_counter_is_never_left(self) -> None:
+        n = next(iter(end_state.CEILINGS))
+        left = end_state.render([], {n: 590, "next_wrong": 1}).split("## New-pipeline debt left")[1]
+        self.assertNotIn(f"| `{n}` |", left)
+        self.assertIn("| `next_wrong` | 1 |", left)
+
     def test_done_needs_every_number_at_its_target(self) -> None:
         suite = {"numbers": [{"counter": "a", "target": 0}, {"counter": "b", "target": 0}]}
         self.assertEqual(end_state.state(suite, {"a": 0, "b": 0})[0], "done")

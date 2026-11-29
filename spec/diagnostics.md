@@ -17,6 +17,13 @@ domains, `E04` mutation, `E05` unsupported and removed, `E06` lending,
 `E07` traits and generics, `E08` contexts, checks and fresh types, `E09`
 numbers and layout; `W` warnings; `L` lints; `R` runtime traps.
 
+A message writes a type as the program does. An anonymous domain (an
+integer range or a counted `[n]` used as an array dimension, R04.4.30)
+has no name, so a message writes its ends where the program writes them,
+as literals and names: `Array<0..n, Int>`, `Array<1..=k + 1, Int>`. When
+an end is anything else, such as a call, the message says `a range with
+run-time ends`: `Array<a range with run-time ends, Int>`.
+
 ## Errors
 
 | Code | Name | Example message and fix |
@@ -69,6 +76,8 @@ numbers and layout; `W` warnings; `L` lints; `R` runtime traps.
 | E0324 | not_a_fn_item | `type_of(sq)`: `sq` is a `let`, not a fn item, so it has no type of its own; declare it with `fn sq(...)`, or write its fn type `(Int) -> Int` (R08.1.10) |
 | E0325 | bad_stress | an `@stress` on anything but a type alias, or with anything but one bare kind of `perm`, `tree`, `simple`, `connected`, `dag` and `digraph` (decision 25.32) |
 | E0326 | range_end_var *(next)* | a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let` (R02.10.3) |
+| E0327 | memo_table_without_impl *(next)* | `@memo_table(slow)` on `Slow`, which has no impl of `MemoTable`; write `impl MemoTable<K, R> for Slow<K, R>:` holding its `get` and `set` (R06.4.1) |
+| E0328 | bad_tool_fn *(next)* | `@test fn t(x: Int)`: a `@test` fn takes no parameters and returns `()`, since `cpl test` calls it with none and keeps no result; the message names the decorator and the parameter or result (R06.4.17) |
 | E0401 | assign_to_let | `x` is a `let`, so it can't be assigned |
 | E0402 | missing_mut_at_call | write `mut seen` at the call |
 | E0403 | mut_of_immutable | `a` is a `let`, so it can't be passed as `mut` |
@@ -98,6 +107,7 @@ numbers and layout; `W` warnings; `L` lints; `R` runtime traps.
 | E0704 | row_missing_field | the record lacks field `w` required by `(w: W, ..)` |
 | E0705 | law_unsupported_specialization | `Fenwick` (or any type without an `act` parameter) takes no `act:`; use `SegTree(op, a, act:)` |
 | E0706 | empty_fold_no_identity | folding with `Op` gives `?T`; unwrap or pass a `Monoid` |
+| E0707 | not_a_trait_member *(retired)* | never shipped: a name an `impl Trait` body has that the trait lacks is E0203 (R08.1.2) |
 | E0801 | context_not_constant | `with` needs a compile-time value; for a runtime modulus use `type Z = Mod(p)` |
 | E0802 | with_not_first | a bare `with` line must come first in its block |
 | E0803 | question_in_condition | `x?` in a condition; write `... ?? false` |

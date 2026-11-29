@@ -6,7 +6,7 @@ use std::sync::Arc;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub struct Sym(pub u32);
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct Syms {
     ids: Arc<HashMap<String, Sym>>,
     texts: Arc<Vec<String>>,
@@ -22,11 +22,34 @@ impl Syms {
         Arc::make_mut(&mut self.ids).insert(text.to_string(), s);
         s
     }
+    /// How many names are interned; the next fresh `Sym` is this one.
+    pub fn len(&self) -> usize {
+        self.texts.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.texts.is_empty()
+    }
     /// The id of a name some declaration gave, or `None` when none did.
     pub fn get(&self, text: &str) -> Option<Sym> {
         self.ids.get(text).copied()
     }
     pub fn text(&self, s: Sym) -> &str {
         &self.texts[s.0 as usize]
+    }
+}
+
+/// Where a type's names find their ids: the declarations', and in a body also its own names,
+/// such as a domain it declares.
+pub trait SymLookup {
+    fn get(&self, text: &str) -> Option<Sym>;
+    fn text(&self, s: Sym) -> &str;
+}
+
+impl SymLookup for Syms {
+    fn get(&self, text: &str) -> Option<Sym> {
+        Syms::get(self, text)
+    }
+    fn text(&self, s: Sym) -> &str {
+        Syms::text(self, s)
     }
 }

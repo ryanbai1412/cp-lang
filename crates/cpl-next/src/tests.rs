@@ -3,6 +3,45 @@ use cpl_next_ir::ir::{Place, Stmt};
 use cpl_next_ir::prog::CTy;
 use modules::PROGRAM;
 
+/// `src` as the program, alone in a database with the libraries `roots` names.
+fn alone(std: &Std, src: &str, roots: &Roots) -> (Db, FileId) {
+    let (db, root) = (Db::default(), FileId::new(PROGRAM));
+    let texts = modules::std_texts(std::path::Path::new(modules::STD_DIR));
+    crate::linked::set_std(&db, &texts).unwrap();
+    db.set::<Source>(root.clone(), src.into()).unwrap();
+    (db.set::<cpl_next_db::items::Libraries>(root.clone(), roots.libraries())).unwrap();
+    let lacks = || modules::load(&db, std, &root).missing.into_iter();
+    read_missing(&db, || lacks().map(|(_, p)| p).collect()).unwrap();
+    (db, root)
+}
+
+fn front(std: &Std, src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {
+    let (db, root) = alone(std, src, roots);
+    crate::front(&db, std, &root, &Build::program(judge.cloned(), checks)).unwrap()
+}
+
+fn compile(
+    std: &Std,
+    src: &str,
+    roots: &Roots,
+    events: bool,
+    judge: Option<&Judge>,
+    checks: Checks,
+) -> Result<Compiled, Vec<Diag>> {
+    let (db, root) = alone(std, src, roots);
+    crate::compile(
+        &db,
+        std,
+        &root,
+        events,
+        &Build::program(judge.cloned(), checks),
+    )
+}
+
+mod decls_query;
+mod events;
+mod libraries;
+mod reach;
 mod run_io;
 mod stack;
 
@@ -57,7 +96,10 @@ fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
     let lent = "enum Q = Ask(s: Str) | Skip\nfn get(x: Q) -> Str:\n    match x:\n        Ask(s) => s\n        Skip => \"none\"\nprint(get(Q.Ask(\"ab\")))\n";
     let s =
         Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", lent));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     assert!(
         (diags.iter()).any(|d| matches!(
             d.kind,
@@ -360,6 +402,23 @@ fn derived_impls_declare_parameters_of_any_name() {
     assert_eq!(c.run("").output, "1\n");
 }
 
+/// An impl `let`'s value is read for the domain parameters its fn needs, as a written body is:
+/// `let count = 1 << B.count` makes `B` a domain parameter, so `B.count` needs no written bound.
+#[test]
+fn an_impl_lets_value_gives_its_parameter_an_implied_domain() {
+    let src = "struct Sub<B>(bits: Int)\nimpl Index for Sub<B>:\n    let count = 1 << B.count\n    @get fn ord(self) -> Int = bits\n    fn nth(k: Int) -> Sub<B> = Sub(k)\ndomain V = 0..3\nprint(Sub<V>.count)\n";
+    let c = compile(
+        &Std::read(),
+        src,
+        &Roots::std(),
+        true,
+        None,
+        Checks::CHECKED,
+    )
+    .expect("compiles");
+    assert_eq!(raw(&c).output, "8\n");
+}
+
 /// Std read once is a value no program changes: programs compiled one after another
 /// against it each get what they get against a std of their own.
 #[test]
@@ -410,22 +469,12 @@ fn facts_leave_out_only_the_checks_they_prove() {
     let at = |body: &str| proved(&format!("{head}{body}\n"));
     assert_eq!(
         at("for i in 0..n: walk.push(n - i)"),
-        [
-            (RangeStore, 3),
-            (RangeStore, 3),
-            (RangeStore, 4),
-            (RangeStore, 4)
-        ]
+        [(RangeStore, 4), (RangeStore, 4)]
     );
-    assert_eq!(
-        at("for i in 0..=n: walk.push(n - i)"),
-        [(RangeStore, 3), (RangeStore, 3), (RangeStore, 4)]
-    );
+    assert_eq!(at("for i in 0..=n: walk.push(n - i)"), [(RangeStore, 4)]);
     assert_eq!(
         at("for i in 0..n: nxt[i] = i + 1"),
         [
-            (RangeStore, 3),
-            (RangeStore, 3),
             (Key, 4),
             (Key, 4),
             (Key, 4),
@@ -435,14 +484,7 @@ fn facts_leave_out_only_the_checks_they_prove() {
     );
     assert_eq!(
         at("for i in 0..n: nxt[i + 1] = i"),
-        [
-            (RangeStore, 3),
-            (RangeStore, 3),
-            (Key, 4),
-            (Key, 4),
-            (RangeStore, 4),
-            (RangeStore, 4)
-        ]
+        [(Key, 4), (Key, 4), (RangeStore, 4), (RangeStore, 4)]
     );
 }
 
@@ -517,12 +559,22 @@ fn diagnostic_is_placed_in_the_program() {
     );
 }
 
+/// A bound a default's expression leaves is placed in the default, not by the caller's item
+/// (R06.1.5).
+#[test]
+fn a_defaults_bound_is_placed_in_the_default() {
+    let src = "fn g<T>(xs: List<T>, of: T -> F64 = x => F64(x)) -> F64 = 0.0\nprint(g([\"a\"]))\n";
+    let d = &diags(src)[0];
+    let at = d.at.as_ref().expect("placed");
+    assert_eq!((at.file.as_str(), at.line, at.col), (PROGRAM, 1, 42), "{d}");
+}
+
 /// A fn refused as declared is that one refusal: its body and its calls say nothing more.
 #[test]
 fn a_refused_fn_is_one_refusal() {
-    let src = "@memo(map)\nfn f(n: Int) -> Int = n + nope\nprint(f(3) + 1, f(true).len)\n";
+    let src = "@cache\nfn f(n: Int) -> Int = n + nope\nprint(f(3) + 1, f(true).len)\n";
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
-    assert_eq!(ds, ["decls: program:1:1: slice: decorator `@memo`"]);
+    assert_eq!(ds, ["decls: program:1:1: slice: decorator `@cache`"]);
 }
 
 /// A diagnostic is data: its code, its place in its file and, for a refusal, the feature.
@@ -552,120 +604,17 @@ fn a_diagnostic_is_its_code_place_and_feature() {
 /// text: a refusal re-reported by its text alone was an empty E9999 (core-01/mod-pow).
 #[test]
 fn a_refusal_prints_its_feature_text() {
-    let src = "type Z = Mod<1000000007>\nlet x: Z = 3\nlet f = (y: Z) => y\nprint(x)\n";
+    let src = "type Z = Str of \"01\"\nlet x: Z = \"0\"\nlet f = (y: Z) => y\nprint(x)\n";
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
     assert!(ds.iter().all(|d| !d.contains("E9999")), "{ds:?}");
     let typed = |line: u32| format!("check: program:{line}:");
     for line in [2, 3] {
         let at = ds.iter().find(|d| d.starts_with(&typed(line)));
         assert!(
-            at.is_some_and(|d| d.contains("slice: type Value")),
+            at.is_some_and(|d| d.contains("slice: type Alphabet")),
             "line {line}: {ds:?}"
         );
     }
-}
-
-/// A `[libs]` module fills roles as std does: its second `@role(cuts)` struct, beside core's
-/// `Cut`, is a duplicate (R06.4.12).
-#[test]
-fn a_library_second_marked_declaration_is_a_duplicate() {
-    let dir = std::env::temp_dir().join(format!("cpl-marker-{}", std::process::id()));
-    std::fs::create_dir_all(dir.join("kit")).unwrap();
-    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
-    let lib = "@role(cuts)\npub struct MyCut:\n    k: Int\npub fn one() -> Int = 1\n";
-    std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
-    let src = "use kit.m.{one}\nprint(one())\n";
-    let got = compile(
-        &Std::read(),
-        src,
-        &Roots::from(&dir),
-        false,
-        None,
-        Checks::CHECKED,
-    );
-    std::fs::remove_dir_all(&dir).unwrap();
-    let ds: Vec<String> = got
-        .err()
-        .expect("rejected")
-        .iter()
-        .map(|d| d.to_string())
-        .collect();
-    assert!(
-        ds.iter()
-            .any(|d| d.contains("E0202: a second declaration marked `@role(cuts)`")),
-        "{ds:?}"
-    );
-}
-
-/// A library's misdeclarations are a program's errors, said at once: two fns of one name and
-/// one label set (R06.1.6), and a `@get` fn with a parameter that has no default (R02.6.6).
-#[test]
-fn a_library_misdeclaration_is_said_as_a_programs() {
-    let dir = std::env::temp_dir().join(format!("cpl-misdeclared-{}", std::process::id()));
-    std::fs::create_dir_all(dir.join("kit")).unwrap();
-    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
-    let cases = [
-        (
-            "pub fn f(x: Int) -> Int = x\npub fn f(x: Str) -> Int = 0\npub fn one() -> Int = 1\n",
-            "E0702",
-        ),
-        (
-            "pub struct T(pub k: Int):\n    @get pub fn at(self, i: Int) -> Int = self.k + i\npub fn one() -> Int = 1\n",
-            "E0317",
-        ),
-    ];
-    for (lib, code) in cases {
-        std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
-        let got = compile(
-            &Std::read(),
-            "use kit.m.{one}\nprint(one())\n",
-            &Roots::from(&dir),
-            false,
-            None,
-            Checks::CHECKED,
-        );
-        let ds: Vec<String> = (got.err().expect("rejected").iter())
-            .map(|d| d.to_string())
-            .collect();
-        assert!(ds.iter().any(|d| d.contains(code)), "{code}: {ds:?}");
-    }
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
-/// A library fn reached only through a trait, whose body has a type error, lowers that part to
-/// a trap; a build that reaches it reports the error and is not clean, and one that does not
-/// reach it runs.
-#[test]
-fn a_build_reaching_an_untyped_library_body_reports_it() {
-    let dir = std::env::temp_dir().join(format!("cpl-untyped-{}", std::process::id()));
-    std::fs::create_dir_all(dir.join("kit")).unwrap();
-    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
-    let lib = "pub struct W:\n    pub v: Int\n\nimpl Show for W:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        out.append(nope)\n";
-    std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
-    let run = |src: &str| {
-        compile(
-            &Std::read(),
-            src,
-            &Roots::from(&dir),
-            false,
-            None,
-            Checks::CHECKED,
-        )
-    };
-    let reached = run("use kit.m.{W}\nprint(W(1))\n");
-    let unreached = run("use kit.m.{W}\nprint(W(1).v)\n");
-    std::fs::remove_dir_all(&dir).unwrap();
-    let ds: Vec<String> = (reached.err().expect("rejected").iter())
-        .map(|d| d.to_string())
-        .collect();
-    assert!(
-        ds.iter().any(|d| d.contains("unknown name `nope`")),
-        "{ds:?}"
-    );
-    // The checker says it, for the build: link carries no diagnostic in.
-    assert!(!ds.iter().any(|d| d.starts_with("link:")), "{ds:?}");
-    let c = unreached.expect("an untyped body it never reaches leaves it clean");
-    assert_eq!(c.run("").output, "1\n");
 }
 
 /// A `let .. else` of an error binds its name to the error: its uses say nothing more.
@@ -1018,21 +967,20 @@ fn types_told_apart_by_domains_share_a_representation() {
 fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
     let std = Std::read();
     let typed = |src: &str, prior: &check::Ids| {
-        let loaded = modules::load(&std, src, &Roots::std());
-        let (d, main) = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
-        let values = consts::Evaluator::new(&d, &loaded, &main);
-        let t = check::check(
+        let (db, root) = alone(&std, src, &Roots::std());
+        let loaded = modules::load(&db, &std, &root);
+        let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+        let values = consts::Evaluator::new(&d, &loaded);
+        let t = checker(
             &d,
-            &main,
             &loaded,
             &values,
-            &[],
-            Build {
-                judge: None,
-                checks: Checks::CHECKED,
-            },
+            Build::program(None, Checks::CHECKED),
+            None,
             prior,
-        );
+            &d.statements,
+        )
+        .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let bodies: std::collections::HashMap<String, String> = (t.fns.iter())
             .filter(|(id, _)| {
@@ -1054,11 +1002,12 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
         assert_eq!(was[f], now[f], "{f}");
     }
     assert_ne!(was["edited"], now["edited"]);
-    // Numbered afresh, the edit's new lambda and call move the others' ids.
+    // Lambdas and set-passing calls are named by the body that makes them, so even a check
+    // that starts with no prior numbering leaves the others' ids alone.
     let (fresh, _) = typed(&after, &check::Ids::default());
-    assert!(["apply_twice", "left", "right"]
-        .iter()
-        .any(|f| was[*f] != fresh[*f]));
+    for f in ["apply_twice", "left", "right"] {
+        assert_eq!(was[f], fresh[f], "{f}");
+    }
 }
 
 /// A body that puts a function in a global's set leaves a body that reads the global typed the
@@ -1073,21 +1022,20 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
         )
     };
     let top = |src: &str| {
-        let loaded = modules::load(&std, src, &Roots::std());
-        let (d, main) = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
-        let values = consts::Evaluator::new(&d, &loaded, &main);
-        let t = check::check(
+        let (db, root) = alone(&std, src, &Roots::std());
+        let loaded = modules::load(&db, &std, &root);
+        let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+        let values = consts::Evaluator::new(&d, &loaded);
+        let t = checker(
             &d,
-            &main,
             &loaded,
             &values,
-            &[],
-            Build {
-                judge: None,
-                checks: Checks::CHECKED,
-            },
+            Build::program(None, Checks::CHECKED),
+            None,
             &check::Ids::default(),
-        );
+            &d.statements,
+        )
+        .finish();
         let ours = |m: &&cpl_next_decls::diag::Msg| {
             m.at.as_ref()
                 .is_some_and(|a| &*a.item.module == modules::PROGRAM)
@@ -1119,14 +1067,16 @@ fn a_session_answers_from_its_snapshot() {
     let (ok, bad) = (Session::open(ok), Session::open(bad));
     assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
     assert_eq!(
-        ok.program("program.cp").map(|p| p.run("").output).ok(),
+        ok.program("program.cp", &cpl_next_ir::build::Entry::Program)
+            .map(|p| p.run("").output)
+            .ok(),
         Some("3\n".into())
     );
     assert_eq!(bad.verdict("program.cp"), Verdict::Rejected);
     let said: Vec<_> = (bad.diagnostics("program.cp", Layer::Typed).iter())
-        .map(|d| d.code())
+        .map(|d| d.code.0)
         .collect();
-    assert_eq!(said, [Some("E0201")]);
+    assert_eq!(said, ["E0201"]);
     assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
 }
 
@@ -1317,7 +1267,9 @@ fn type_at_reads_the_typed_tree() {
     use crate::facade::{Session, Snapshot};
     let src = "fn twice(n: Int) -> Int:\n    n * 2\n\nlet b = 3 < 4\nlet c = twice(3)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    assert!(s.program("program.cp").is_ok());
+    assert!(s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .is_ok());
     let at = |text: &str| {
         s.type_at("program.cp", src.find(text).unwrap() as u32)
             .map(|t| t.text())
@@ -1387,7 +1339,10 @@ fn assigning_a_let_offers_var() {
     use crate::facade::{Session, Snapshot};
     let src = "let total = 1\nfn bump() -> Int:\n    total = 2\n    total\nprint(bump())\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::ASSIGN_TO_LET))
         .expect("E0405");
@@ -1405,7 +1360,10 @@ fn a_question_in_a_condition_offers_none_as_false() {
     use crate::facade::{Session, Snapshot};
     let src = "fn first(xs: List<Int>) -> ?Bool:\n    if xs.first()? > 0:\n        return true\n    false\nprint(first([1]))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::QUESTION_IN_CONDITION))
         .unwrap_or_else(|| panic!("{diags:?}"));
@@ -1422,7 +1380,10 @@ fn an_unknown_std_name_offers_its_use_line() {
     use crate::facade::{Session, Snapshot};
     let src = "// mo\nprint(mo_order(3))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(
             |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::UNRESOLVED_NAME),
@@ -1440,7 +1401,10 @@ fn an_unknown_name_offers_the_closest_in_scope() {
     use crate::facade::{Session, Snapshot};
     let src = "let total = 1\nprint(totl)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(
             |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::UNRESOLVED_NAME),
@@ -1511,14 +1475,17 @@ fn a_lends_without_its_arrow_offers_to_insert_it() {
     use crate::facade::{Session, Snapshot};
     let src = "domain V = 1..=4\nvar a: [V]Int = 0\nfn get(xs: [V]Int, l: V) lends Int = xs[l]\nprint(get(a, 1))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
-        .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::EXPECTED_TOKEN))
+        .find(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::REMOVED_SYNTAX))
         .unwrap_or_else(|| panic!("{diags:?}"));
     let fix = d.fixes.first().expect("a fix");
     let ((span, new), mut fixed) = (&fix.edits[0], src.to_string());
     fixed.replace_range(span.start as usize..span.end as usize, new);
-    assert_eq!(fix.title, "insert `->`");
+    assert_eq!(fix.title, "write `-> lends`");
     assert!(
         fixed.contains("fn get(xs: [V]Int, l: V) -> lends Int = xs[l]"),
         "{fixed}"
@@ -1654,305 +1621,6 @@ with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
     );
 }
 
-/// Events name their statement by its fn and site, the same on the interpreter and the engine,
-/// and `At` lines two runs up by call path and visit, not by position in the stream.
-#[test]
-fn events_carry_sites_and_line_up_by_at() {
-    use cpl_next_ir::ir::EventKind;
-    use cpl_next_ir::run::{at, RunInput};
-    let src = "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
-total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
-    let funcs = c.form(Form::Raw).1;
-    let (p, fs) = c.form(Form::Raw);
-    let (two, three) = (
-        cpl_next_interp::run(p, fs, RunInput::fixed("2")).expect("within the oracle\'s depth"),
-        cpl_next_interp::run(p, fs, RunInput::fixed("3")).expect("within the oracle\'s depth"),
-    );
-    assert_eq!(two.events, c.run("2").events);
-    let ats = |o: &Outcome| at(&o.events, funcs);
-    let (a2, a3) = (ats(&two), ats(&three));
-    assert!(
-        a3.starts_with(&a2[..a2.len() - 1]),
-        "a longer run shares the shorter one's start"
-    );
-    let adds: Vec<_> = (two.events.iter().zip(&a2))
-        .filter(|(e, _)| e.kind == EventKind::Enter && funcs[e.func as usize].name == "add")
-        .map(|(_, a)| a)
-        .collect();
-    assert_eq!(adds.len(), 2);
-    assert_ne!(
-        adds[0].call, adds[1].call,
-        "each call of `bump` is its own call path"
-    );
-    assert_eq!((adds[0].nth, adds[0].site.item.name.as_ref()), (0, "add"));
-    let writes = (two.events.iter().zip(&a2)).filter(
-        |(e, _)| matches!(&e.kind, EventKind::Write { shown, .. } if shown.as_ref() == "total"),
-    );
-    let sites: Vec<_> = writes.map(|(_, a)| a.site.clone()).collect();
-    assert_eq!(sites.len(), 3);
-    assert_eq!(
-        sites[1], sites[2],
-        "both writes in `bump` are one statement"
-    );
-    assert_ne!(sites[0], sites[1]);
-}
-
-/// A trace shows the writes the user's file makes to its top-level bindings, and none of
-/// std's, though std's are set in the same top level.
-#[test]
-fn a_trace_shows_only_the_users_writes() {
-    use cpl_next_ir::ir::EventKind;
-    let src = "var t = 1\nt = t + 1\nprint(t)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
-    let o = c.run("");
-    let written: Vec<_> = (o.events.iter())
-        .filter_map(|e| match &e.kind {
-            EventKind::Write { shown, .. } => Some(format!("{shown} {}", e.vals.join(" "))),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(written, ["t 1", "t 2"]);
-}
-
-/// No std privilege (§11.6): a std module that fills no role, copied under a `[libs]` path,
-/// checks and runs each of its cases as std's own does, given by `use` the names the prelude
-/// gives.
-#[test]
-fn a_std_module_copied_into_a_library_behaves_as_std() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let std = Std::read();
-    let prelude = std::fs::read_to_string(root.join("std/prelude.cp")).unwrap();
-    let dir = std::env::temp_dir().join(format!("cpl-no-privilege-{}", std::process::id()));
-    std::fs::create_dir_all(dir.join("kit")).unwrap();
-    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
-    let said = |src: &str, roots: &Roots| -> String {
-        let shown = match compile(&std, src, roots, false, None, Checks::CHECKED) {
-            Ok(c) => {
-                let (a, b) = (raw(&c), c.run(""));
-                format!(
-                    "{}{:?}|{}{:?}",
-                    a.output,
-                    a.trap.is_some(),
-                    b.output,
-                    b.trap.is_some()
-                )
-            }
-            Err(ds) => ds.iter().map(|d| format!("{d}\n")).collect(),
-        };
-        shown.replace("kit.", "std.").replace("kit/", "std/")
-    };
-    let mut ran = 0;
-    for m in ["dsu", "fenwick"] {
-        let text = std::fs::read_to_string(root.join(format!("std/{m}.cp"))).unwrap();
-        assert!(
-            !text.contains("@role("),
-            "std.{m} fills no role, so its copy is all of it"
-        );
-        std::fs::write(dir.join(format!("kit/{m}.cp")), text).unwrap();
-        let given: Vec<&str> = (prelude.lines())
-            .find_map(|l| l.strip_prefix(&format!("use std.{m}.{{")))
-            .map(|l| l.trim_end_matches('}').split(", ").collect())
-            .unwrap_or_default();
-        let cases = root.join(format!("spec/conformance/std-{m}"));
-        let mut paths: Vec<_> = (std::fs::read_dir(cases).unwrap())
-            .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|x| x == "cp"))
-            .collect();
-        paths.sort();
-        for path in paths {
-            let src = std::fs::read_to_string(&path).unwrap();
-            if src.contains("// file:") {
-                continue;
-            }
-            let moved = src.replace(&format!("std.{m}.{{"), &format!("kit.{m}.{{"));
-            let named: Vec<&str> = (given.iter().copied())
-                .filter(|n| {
-                    !moved
-                        .lines()
-                        .any(|l| l.contains(&format!("kit.{m}.")) && l.contains(n))
-                })
-                .collect();
-            // The `use` takes a header comment's line, so every line keeps its number.
-            let moved = match named.is_empty() {
-                true => moved,
-                false => moved.replacen(
-                    "// ",
-                    &format!("use kit.{m}.{{{}}} // ", named.join(", ")),
-                    1,
-                ),
-            };
-            assert_eq!(
-                said(&src, &Roots::from(&dir)),
-                said(&moved, &Roots::from(&dir)),
-                "{}",
-                path.display()
-            );
-            ran += 1;
-        }
-    }
-    std::fs::remove_dir_all(&dir).unwrap();
-    assert!(ran > 30, "{ran} cases");
-}
-
-/// An event shows a `Bool` and a `?T`, which are not `Show` (R10.3), through std's other trace
-/// fns: `true` or `false`, and `none` or the value held (Rtrace.7), alike on the interpreter,
-/// the engine and the C++.
-/// Two `@role(trace)` fns whose parameters take one type are E0202: an event's value has one
-/// text (§11.6).
-#[test]
-fn two_trace_fns_taking_one_type_are_said() {
-    let src =
-        "@role(trace)\nfn mine(x: Bool) uses io = write(\"b\")\nvar b = false\nprint(yes(b))\n";
-    let got = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    );
-    let said: Vec<_> = (got.err().expect("rejected").iter())
-        .map(|d| d.code())
-        .collect();
-    assert_eq!(said, [Some("E0202")]);
-}
-
-#[test]
-fn an_event_shows_a_bool_and_an_option() {
-    let src = "var b = false\nb = true\nvar o: ?Int = None\no = Some(3)\nprint(yes(b), o ?? 0)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
-    let want = [["false"], ["true"], ["none"], ["3"]];
-    for o in [raw(&c), c.run("")] {
-        assert_eq!(o.output, "YES 3\n");
-        assert_eq!(
-            o.events.iter().map(|e| e.vals.clone()).collect::<Vec<_>>(),
-            want
-        );
-    }
-    let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
-        &["-std=c++17", "-O1", "-w", "-x", "c++"],
-    )
-    .expect("g++ builds it");
-    let ran = std::process::Command::new(bin).output().expect("runs");
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), "YES 3\n");
-    assert_eq!(
-        String::from_utf8_lossy(&ran.stderr),
-        "ev set b false\nev set b true\nev set o none\nev set o 3\n"
-    );
-}
-
-/// An event shows a `HashMap` and a `HashSet`, which are not `Show` (R10.3.8), through std.hash's
-/// trace fns: as a `Map` and a `Set` write, in table order (Rtrace.7), alike on the interpreter,
-/// the engine and the C++.
-#[test]
-fn an_event_shows_a_hash_map_and_set() {
-    let src = "var h = HashMap([(1, 10), (2, 20)])\nvar s = HashSet([3, 4])\nprint(h.len, s.len)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
-    let want = [["1 10\n2 20"], ["3 4"]];
-    for o in [raw(&c), c.run("")] {
-        assert_eq!(o.output, "2 2\n");
-        assert_eq!(
-            o.events.iter().map(|e| e.vals.clone()).collect::<Vec<_>>(),
-            want
-        );
-    }
-    let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
-        &["-std=c++17", "-O1", "-w", "-x", "c++"],
-    )
-    .expect("g++ builds it");
-    let ran = std::process::Command::new(bin).output().expect("runs");
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), "2 2\n");
-    assert_eq!(
-        String::from_utf8_lossy(&ran.stderr),
-        "ev set h 1 10\n2 20\nev set s 3 4\n"
-    );
-}
-
-/// An event shows a value as `write` gives it, through std's `traced`: a struct by its own
-/// `Show`, a list by std's, and a `Bool`, which is not `Show` (R10.3), by `traced_bool`. The `Show`
-/// it runs places no events, alike on the interpreter, the engine and the C++.
-#[test]
-fn an_event_shows_a_value_as_write_does() {
-    use cpl_next_ir::ir::EventKind;
-    let src = "struct P:\n    x: Int\nimpl Show for P:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        \
-out.push('P')\nvar best = [1, 2]\nfn f(n: Int, p: P, ok: Bool) -> List<Int>:\n    \
-return [n, p.x]\nbest = f(3, P(x: 4), true)\nprint(best.len)\n";
-    let c = compile(
-        &Std::read(),
-        src,
-        &Roots::std(),
-        true,
-        None,
-        Checks::CHECKED,
-    )
-    .expect("compiles");
-    let shown = |o: &Outcome| -> Vec<String> {
-        (o.events.iter())
-            .map(|e| match &e.kind {
-                EventKind::Enter => format!("enter {:?}", e.vals),
-                EventKind::Exit => format!("exit {:?}", e.vals),
-                EventKind::Write { shown, .. } => format!("set {shown} {:?}", e.vals),
-            })
-            .collect()
-    };
-    let want = [
-        r#"set best ["1 2"]"#,
-        r#"enter ["3", "P", "true"]"#,
-        r#"exit ["3 4"]"#,
-        r#"set best ["3 4"]"#,
-    ];
-    for o in [raw(&c), c.run("")] {
-        assert_eq!(o.output, "2\n");
-        assert_eq!(shown(&o), want);
-    }
-    let (bin, _) = cxx::build(
-        c.cpp().as_bytes(),
-        &["-std=c++17", "-O1", "-w", "-x", "c++"],
-    )
-    .expect("g++ builds it");
-    let ran = std::process::Command::new(bin).output().expect("runs");
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), "2\n");
-    assert_eq!(
-        String::from_utf8_lossy(&ran.stderr),
-        "ev set best 1 2\nev enter f 3 P true\nev exit f 3 4\nev set best 3 4\n"
-    );
-}
-
 /// Each fn is listed under the item that writes it, a struct's methods under the struct's
 /// item, so a per-item query finds an item's fns and each fn's item.
 #[test]
@@ -1961,7 +1629,7 @@ fn each_item_lists_the_fns_it_writes() {
     let src = "struct P:\n    x: Int\n    fn get(self) -> Int = self.x\nfn twice(p: P) -> Int = p.get() * 2\nprint(twice(P(3)))\n";
     let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let d = &f.d;
+    let d = &*f.d;
     let named = |n: &str| {
         let mut ids = (0..d.fns.len()).map(FnId);
         ids.find(|&i| d.f(i).name == n && d.f(i).module == d.program)
@@ -2044,7 +1712,7 @@ fn the_snapshot_says_which_checks_a_build_keeps() {
     let file = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
     let ran = |s: &Snapshot| {
         Session::open(s.clone())
-            .program("program.cp")
+            .program("program.cp", &cpl_next_ir::build::Entry::Program)
             .map(|p| p.run(""))
     };
     let release = ran(&file.with_checks(Checks::NONE)).expect("compiles");
@@ -2064,7 +1732,10 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
     use crate::facade::{Session, Snapshot};
     let src = "struct W<T>:\n    pub var buf: List<T>\n    pub var n: Int\n\nimpl<T> W<T>:\n    pub fn take(mut self) -> W<T>:\n        let out = W(buf, n)\n        buf = []\n        out\n\nvar q = W([1, 2], 2)\nprint(q.take().n)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let diags = s.program("program.cp").err().expect("refused");
+    let diags = s
+        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .err()
+        .expect("refused");
     let d = (diags.iter())
         .find(
             |d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::USED_WHILE_LENT),

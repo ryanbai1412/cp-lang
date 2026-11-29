@@ -41,6 +41,9 @@ SLOW_TESTS = (
     "recovery_scoreboard",
     "fix_it_scoreboard",
     "committed_scoreboard_ratchet",
+    # Both facades on every conformance case, 14 min unsharded: the lists@ parts run it
+    # by shard.
+    "both_facades_answer_every_case_alike",
 )
 # Tests split into `<name>_<shard>` shards: --fast leaves every shard to --full.
 SLOW_SHARDED_TESTS = ("every_port_compiles_with_every_judges_flags",)
@@ -998,8 +1001,8 @@ class Tail:
                 # Its 20 s bar is on the cpl users run; CI restores main's `ci`-profile
                 # target/ for this part (setup-rust target: release).
                 profile = release_profile(env)
-                if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli"]):
-                    raise Failed(f"cargo build --profile {profile} -p cpl-cli failed")
+                if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli", "-p", "cpl-next"]):
+                    raise Failed(f"cargo build --profile {profile} -p cpl-cli -p cpl-next failed")
                 cpl = str(target_dir() / profile / "cpl")
                 if self.call([sys.executable, "scripts/fmt_check.py", "--cpl", cpl]):
                     raise Failed("cpl fmt is unstable or changes meaning; rerun: scripts/fmt_check.py")
@@ -1023,6 +1026,10 @@ class Tail:
                          env={**os.environ, "CPL_NEXT_SHARD": g["shard"]}):
                 raise Failed(f"cases are off the lists; rerun: CPL_NEXT_SHARD={g['shard']} "
                              f"cargo nextest run -p cpl-next --test programs {LISTS_TEST}")
+            if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "facade_agreement", "--profile",
+                          "gate", "--no-fail-fast"], env={**os.environ, "CPL_NEXT_SHARD": g["shard"]}):
+                raise Failed(f"the facades' disagreements are off their list; rerun: CPL_NEXT_SHARD={g['shard']} "
+                             f"cargo nextest run -p cpl-next --test facade_agreement")
             return f"lists@{g['shard']} part"
         if g["kind"] == "ratchet":
             # The ratchet's case-id gates read the committed lists, which the lists@ parts check.
@@ -1053,8 +1060,8 @@ class Tail:
         base = env.get("CPL_STD_MUTANTS_BASE") or env.get("CHECK_BASE") or "origin/main"
         self.step(f"std mutants since {base} (scripts/mutation-score.py --std --since {base} --min 1.0)")
         profile = release_profile(env)
-        if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-next"]):
-            raise Failed(f"cargo build --profile {profile} -p cpl-cli -p cpl-conform -p cpl-next failed")
+        if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-next", "--bin", "cpl-next"]):
+            raise Failed(f"cargo build --profile {profile} -p cpl-next --bin cpl-next failed")
         argv = [sys.executable, "scripts/mutation-score.py", "--std", "--since", base, "--min", "1.0",
                 "--bin", str(target_dir() / profile), "-j", str(os.cpu_count() or 2)]
         if self.call(argv):

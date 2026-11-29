@@ -3,12 +3,12 @@
 use super::*;
 
 impl<'a> Cx<'a> {
-    pub(super) fn zonk_arg(&self, a: &mut TArg) {
+    pub(super) fn zonk_arg(&mut self, a: &mut TArg) {
         match a {
             TArg::Value(e) | TArg::Mut(e) => self.zonk_expr(e),
         }
     }
-    pub(super) fn zonk_stmt(&self, s: &mut TStmt) {
+    pub(super) fn zonk_stmt(&mut self, s: &mut TStmt) {
         match s {
             TStmt::Let(_, e) | TStmt::Expr(e) | TStmt::Assert(e, ..) => self.zonk_expr(e),
             TStmt::Assign(a, b) | TStmt::While(a, b) => {
@@ -23,7 +23,6 @@ impl<'a> Cx<'a> {
             TStmt::Return(e) => {
                 if let Some(e) = e {
                     self.zonk_expr(e);
-                    self.as_body.borrow_mut().result(e);
                 }
             }
             TStmt::Break | TStmt::Continue | TStmt::Item(_) | TStmt::Checks(_) => {}
@@ -56,7 +55,7 @@ impl<'a> Cx<'a> {
             }
         }
     }
-    pub(super) fn zonk_expr(&self, e: &mut TExpr) {
+    pub(super) fn zonk_expr(&mut self, e: &mut TExpr) {
         e.ty = self.zonk(&e.ty);
         match &mut e.kind {
             TK::Field(b, _)
@@ -76,7 +75,7 @@ impl<'a> Cx<'a> {
             | TK::ToI128(b)
             | TK::DomOrd(b)
             | TK::Ordinal(b) => self.zonk_expr(b),
-            TK::DomLen(t) | TK::DomCounted(t) => *t = self.zonk(t),
+            TK::DomLen(t) | TK::DomCounted(t) | TK::TypeValue(t) => *t = self.zonk(t),
             TK::HasBound(t, r) => {
                 *t = self.zonk(t);
                 for a in &mut r.args {
@@ -88,7 +87,24 @@ impl<'a> Cx<'a> {
                 self.zonk_expr(b);
             }
             TK::Call { f, recv, args } => {
+                let open = (0..f.targs.len()).find(|&i| {
+                    matches!(self.shallow(&f.targs[i]), Ty::Var(_))
+                        && super::call::only_in_result(self.items, self.rows, f.decl, i)
+                });
+                if let Some(i) = open {
+                    let at = self.b.item.at(e.span);
+                    self.b.unsolved.push((at, f.decl, i));
+                }
+                let holes = |g: &FnId| self.facts.ret_hole(*g);
+                if let Some(g) = self.b.decl.filter(|g| holes(g) && holes(&f.decl)) {
+                    let at = self.b.item.at(e.span);
+                    self.ret_calls.push((g, at, f.decl));
+                }
                 *f = self.zonk_fnref(f);
+                if !f.targs.is_empty() {
+                    let at = self.b.item.at(e.span);
+                    (self.generic_calls).push((self.b.decl, at, f.decl, f.targs.clone()));
+                }
                 if let Some(r) = recv {
                     self.zonk_arg(r);
                 }
@@ -99,12 +115,14 @@ impl<'a> Cx<'a> {
                 recv,
                 self_ty,
                 targs,
+                sets,
                 args,
                 ..
             } => {
                 tr.args = tr.args.iter().map(|a| self.zonk(a)).collect();
                 **self_ty = self.zonk(self_ty);
                 *targs = targs.iter().map(|a| self.zonk(a)).collect();
+                *sets = sets.iter().map(|s| self.zonk_set(s)).collect();
                 if let Some(r) = recv {
                     self.zonk_arg(r);
                 }
@@ -115,11 +133,7 @@ impl<'a> Cx<'a> {
                 args.iter_mut().for_each(|a| self.zonk_arg(a));
             }
             TK::Struct(fs) => fs.iter_mut().for_each(|a| self.zonk_expr(a)),
-            TK::Lambda { body, .. } => {
-                self.as_body.borrow_mut().lambdas += 1;
-                self.zonk_expr(body);
-                self.as_body.borrow_mut().lambdas -= 1;
-            }
+            TK::Lambda { body, .. } => self.zonk_expr(body),
             TK::FnItem(f) => *f = self.zonk_fnref(f),
             TK::Bin(_, a, b) | TK::Cmp(_, a, b) | TK::Slot(a, b) => {
                 self.zonk_expr(a);

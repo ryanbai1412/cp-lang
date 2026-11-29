@@ -44,10 +44,24 @@ impl Ord for Frac:
   type's impl of each supertrait with no impl of its own; each member of a
   supertrait it serves has a body there or a default, else E0606 names the
   member, and one that writes a supertrait's members beside another impl of
-  that supertrait is E0202. (R08.1.1)
+  that supertrait is E0202. An impl gives each member the trait has no
+  default for that applies to it, else E0606. A default `= self` (`@get fn
+  to(self) -> V = self`) applies only to an impl whose `Self` is the
+  member's type: a bodiless `impl Target<Int> for Int` takes it, and `impl
+  Target<Int> for Str` without `to` is E0606 naming both types. Only an
+  impl, or a record by its fields, meets such a trait; a type with no impl
+  does not (decision 714). (R08.1.1)
 - `impl Trait for T` implements it; `impl A + B for T` is shorthand for
   two impls. One impl per (trait, type), declared with the trait or the
-  type. Blanket impls are allowed (`impl<T: Add> Add for ?T`). (R08.1.2)
+  type. Blanket impls are allowed (`impl<T: Add> Add for ?T`); an impl is
+  blanket when its head is a bare type parameter. An impl applies to a type
+  when its head fits it and, for a blanket impl, its bounds hold. Among the
+  impls that apply, the top rank (R08.1.9) is chosen; two of one rank whose
+  heads may meet are E0202 where declared, whatever their bounds. A chosen
+  impl with a written head whose bounds fail is E0606, never a fall back to
+  an impl of a lower rank. Its body holds only the members of the trait
+  and its supertraits: any other name is E0203 (`Sized` has no fn `totl`), with the closest member or
+  a move to `impl T:` as help. (R08.1.2)
 - Inherent methods (`impl T:` or methods in a struct body) live in the
   type's module only. (R08.1.3)
 - Method lookup: inherent first, then traits in scope that the type
@@ -61,10 +75,10 @@ impl Ord for Frac:
   calls a `fn contains(self: [0..2]Int, i: Int, x: Int)`. Of the
   candidates, one is chosen when it is more specific than every other:
   `A` is more specific than `B` when `B`'s `self` binds to `A`'s and not
-  the other way, so `self: Range<F64>` beats `self: Range<D>` and
+  the other way, so `self: Range<Int>` beats `self: Range<D>` and
   `[V]List<V>` beats `[D]T`. A concrete `self` beats a bare `self: S`
   whose bounds it meets: `self: Str` beats `self: S` with
-  `S: Indexed<D, T>`, and `self: Range<Int>` beats std's `sum<S: Seq<T>>`.
+  `S: Indexed<D, T>`, and `self: Range<Int>` beats `self: S` with `S: Seq<T>`.
   Two bare `self: S` are never more or less specific. Two equally specific
   candidates are an ambiguity error in different modules (E0701); in one
   module the second declaration is E0702 when the two overlap, that is
@@ -72,8 +86,8 @@ impl Ord for Frac:
   by parameter after `self`, with every bound met (`x: T` with `T: Eq`
   takes no lambda, so it and `p: T -> Bool` don't overlap). The relation
   is the same within a module and across modules. One precedence order
-  picks among the candidates: a member of the receiver's type, declared
-  or catalog, beats any extension fn; at equal specificity, a fn the
+  picks among the candidates: a member of the receiver's type, inherent
+  or a method of a trait it has an impl of, beats any extension fn; at equal specificity, a fn the
   calling module declares beats an imported one, from std or any other
   library; two candidates that tie at one level are E0701. Members are found
   before extension fns, so an extension fn with a `self` of its own
@@ -81,10 +95,11 @@ impl Ord for Frac:
   called; that call is E0701, naming the member (`fn sum(self: List<Int>)`
   beside `List.sum`), with help to rename the fn or call it as a plain
   fn. The error belongs to the module that declares the fn: a file that
-  imports it calls the member with no error, and a fn a catalog member
-  stands for (std's own `first_gt` behind `List.first_gt`) hides nothing.
-  To give a type its own cost, override the trait method instead
-  (decision 486). (R08.1.4)
+  imports it calls the member with no error. So `fn sum(self: Range<Int>)`
+  beside std's `Seq.sum` is E0701: a closed-form `Range` sum is the
+  `impl Seq` override of `Seq.sum`, not an extension fn. To give a type its own cost, override the trait method instead
+  (decision 486). A `@free_form` method's plain call `f(x, ..)` is the
+  method call `x.f(..)` and picks by these same rules (R01.10.1). (R08.1.4)
 - Operators are trait methods (`Add`, `Sub`, `Mul`, `Div`, `Rem` with
   `Rhs` and `Out`, `Neg`, `BitAnd`, ..., `Index`, `By`, `Ord`, `Eq`, `Hash`,
   `Show`, `Read`, `Unwrap`). `Eq<Rhs = Self>` and `Ord<Rhs = Self>` take
@@ -115,7 +130,9 @@ impl Ord for Frac:
   implemented" and to each law, so `SegTree(f, a)` with a non-associative
   `f` says what to write. `@on_unimplemented(code: E0311, "...{T}...")`
   on a trait gives a missing impl that code in place of E0606 and the
-  message as its help, `{T}` the type shown; each part is optional.
+  message as its help, `{T}` the type shown; each part is optional. A
+  fn's `@reject(when: T = Type, "..", code: C)` on a defaulted parameter
+  says the same of a default that is wrong for some types (R06.4.17).
   (R08.1.8)
 - **An impl chooses each associated type** its trait declares, with
   `type Name = T` in its body, and impls of one trait for different kinds
@@ -127,16 +144,31 @@ impl Ord for Frac:
   (decision 456). A bare operator takes the impl for a struct with a
   `@from_op` static fn (`Monoid.of` in std) and becomes that fn's call.
   A fn type is a type an impl may be for, and an impl may
-  cover every domain (`impl<domain D> Search for D`) beside one for a
-  concrete type (`impl Search for F64`). A generic fn names the choice as
+  cover every domain (`impl<domain D> Endpoint for D`) beside one for a
+  concrete type (`impl Endpoint for F64`). A generic fn names the choice as
   `M.Name` (R08.2.7), and its body is checked against the bound alone
   (R08.2.2): it can't assume `M.Name` is one type, so `fn f<B: Box>(b: B) ->
   Int = b.get()` is E0302. A trait may give an associated type a default
   (`type Item = Int`): an impl that leaves it out gets the default, and
   `type Item = T` in the impl overrides it, so adding a defaulted
   associated type breaks no existing impl (decision 469). An impl that
-  leaves out one with no default is E0606 naming it. Two impls that apply to one type are
-  E0202 (R08.1.2), so a type has one choice. (R08.1.9)
+  leaves out one with no default is E0606 naming it. A default fn's body takes
+  each defaulted associated type its signature names as that default, so
+  an impl that writes one gives each such fn, else E0606 at the written
+  type naming the fn (decision 469). What a trait says of an associated
+  type (`type Cut: Walk<T> = Wrap<Self, T>`) is checked where an impl
+  chooses the type, so a generic impl's fns assume it of a bound's
+  associated type and choosing that impl never asks it again: `impl
+  Walk<T> for Wrap<S: Walk<T>, T>` meets `Wrap<One, Int>: Walk<Int>` by
+  `One: Walk<Int>` alone. A bound is met only through impls, each asked
+  by the one before, ending at impls with no unmet bound; a cycle meets
+  nothing, so `impl<T: Tr2> Tr for T` beside `impl<T: Tr> Tr2 for T` gives
+  `Int` neither, E0606 (decision 724). Two impls that apply to one type are
+  E0202 (R08.1.2), so a type has one choice. A struct-body method is
+  checked once against the struct's own bounds too: `G.Arc` in `struct
+  Only<V, G>` with no bound on `G` is E0204 naming the bound it needs,
+  however each instance's `G` is bound, so the struct declares `G: Next<V>`
+  (decision 723). (R08.1.9)
 - **Each fn item has a type of its own**, written `type_of(f)` for a
   `fn` declared anywhere: a type of size zero that coerces to the fn's
   type wherever one is wanted, so `var g = mn` then `g = mx`, `[mx, mn]`
@@ -150,6 +182,13 @@ impl Ord for Frac:
   the fn itself is passed at a bound, its impl is the one chosen, while a
   closure or another fn of the same type is not. Two impls of one trait
   for one item are E0202. (R08.1.11)
+- **Inside a fn a trait owns**, a default, a law or one without `self`, a
+  bare name is looked up in the locals and parameters first, then in the
+  trait's own members without `self`, a supertrait's included, as
+  `Self.name` would find them, then in the scopes around the trait. So a
+  law or default writes `op(a, b)` for `Self.op(a, b)`, a parameter named
+  `op` is still the parameter, and a module's `fn op` is hidden inside the
+  trait (decision 684). (R08.1.12)
 
 `cmp(a, b)` is the three-way comparison of two `Ord` values, an
 `Ordering` (`Less`, `Equal`, `Greater`); `desc(x)` flips an order.
@@ -168,14 +207,20 @@ struct Pair<A, B = Int>: a: A, b: B
   a parameter type: `g: WeightedNext<V, W>` means "some type
   implementing it" (decision 146). A method's bounds, its own and its
   impl's (`impl<F: Tag> S<F>`), are checked at each call as a free fn's
-  are: `s.apply(x)` with a `NoTags` for `F` is E0606. (R08.2.1)
+  are: `s.apply(x)` with a `NoTags` for `F` is E0606. A struct's own
+  bounds (`struct Hold<T, A: Tagged<T>>`) are checked where a value of it
+  is built and where its type is written in a body: `Hold<Int, Str>` is
+  E0606 when `Str` is no `Tagged<Int>`. (R08.2.1)
 - Generic bodies are checked once against their bounds, at definition;
   errors point at the generic or the call, never inside an
   instantiation. (R08.2.2)
 - Everything is monomorphized; there are no vtables and no `dyn`. (R08.2.3)
 - A generic fn may not reach itself, directly or mutually, at a type that
   grows on every call: `wrap([x], n - 1)` inside `wrap<T>` would need
-  `wrap<List<T>>`, `wrap<List<List<T>>>` and so on (E0319). (R08.2.10)
+  `wrap<List<T>>`, `wrap<List<List<T>>>` and so on (E0319). The same holds
+  for the closures it is given: `solve(half, g)` inside `solve`, where `g`
+  captures `solve`'s own function argument, would need a new `solve` for
+  each closure wrapped around the last (E0319). (R08.2.10)
 - A fn value with unwritten parameter types (an operator such as `+`, an
   overload set such as `max`, or `(a, b) => a * b + 1`) given to a type
   parameter nothing else fixes takes `Int` parameters, as a literal does:
@@ -187,7 +232,18 @@ struct Pair<A, B = Int>: a: A, b: B
   (R08.2.11)
 - `domain` is a kind on type parameters; `const N: Int` parameters take
   compile-time values (`Mod<998244353>`, `SegTree<0..=4e9>`); range
-  types are types and may be arguments. (R08.2.4)
+  types are types and may be arguments. A type writes its value
+  parameters, `struct Mod<const P: Int>(pub v: 0..P)`; a fn's or an
+  impl's is inferred from where it is passed, as the domain kind is
+  (`fn inv<P>(x: Mod<P>)`, `impl Show for Mod<P>`). The argument is a
+  constant: a literal, a `const`'s name or an expression of those
+  (`Mod<1e9 + 7>`), and the body reads the parameter as that `Int`
+  (`x % P`). A value read when the program runs is not one: `Mod<p>`
+  with a `p` from input is E0302, with a fix that writes
+  `type Z = Mod(p)`, the runtime modulus (decision 232). Neither is a
+  range type: `5..=5` is a type, so `Mod<5..=5>` is E0302, never
+  `Mod<5>`. Likewise a type is not a value, nor a value a type
+  (decision 688). (R08.2.4)
 - Type-parameter defaults fill omitted trailing arguments. Explicit arguments on a static call, `SegTree<V, Int>.of(max, f)` or `Box<Int>.empty()`, fix those parameters before inference, with the defaults filling the rest, so they decide the result type as they do on a constructor. A generic `fn` or type named as a value with its arguments, `id<Int>` or `Pair<Int>`, is the closure that calls it with them, as `id` alone is; a name without type parameters takes none (E0302). (R08.2.5)
 - **Trait aliases** name a bundle of bounds:
   `trait WeightedNext<V, W> = Next<V> where Arc: Target<V> + Weighted<W>`. (R08.2.6)
@@ -200,7 +256,9 @@ struct Pair<A, B = Int>: a: A, b: B
   laws select a specialization (`lib/ops-ranges.md`). A trait's args are
   part of the bound tested: inside `fn pick<T, M: Op<T>>`,
   `if M: Selective<T>:` holds only when `M` implements `Selective` at this
-  `T`, and the branch it guards sees `M: Selective<T>`. `if const cond:` branches on a compile-time
+  `T`, and the branch it guards sees `M: Selective<T>`. The `else` branch is
+  checked once, generically, without the bound, so `o.lab()` there on an
+  unbounded `O` is E0203. `if const cond:` branches on a compile-time
   value; `while const` is an error, since a `while` test runs every round. (R08.2.9)
 
 ## 8.3 Laws
@@ -233,6 +291,11 @@ trait Commutative<T>: Op<T>:
   the impl's args and calls the impl's fns: `impl Op<Int> for S` gives
   `S(0).laws` over `List<Int>`. A struct or impl that writes its own `laws`
   keeps it. (R08.3.5)
+- Laws are never assumed, but each law's body is type-checked like a trait
+  default: once, for every instance, as a `Bool`. What it needs of a type
+  parameter it states, `law select(a: T, b: T) where T: Eq = ...`, so `==`
+  on a `T` with no `Eq` bound is E0606, and a body that is not a `Bool` is
+  E0302 (decision 683). (R08.3.6)
 
 ## 8.4 Record row types (trial)
 

@@ -7,24 +7,24 @@ impl Cx<'_> {
     /// A bare operator (`+`) wanted as a value of an open type a bound constrains, or of a struct
     /// with a `@from_op` fn: its trait's fn item. Wanted as a fn, or by an open type nothing
     /// bounds (R08.2.11), it stays the lambda it is written as.
-    pub(super) fn op_item(&mut self, e: &ast::Expr, want: Option<&Ty>) -> Option<TExpr> {
-        let ExprKind::Lambda { body, .. } = &e.kind else {
-            return None;
-        };
-        let ExprKind::Binary { op, op_span, .. } = &body.kind else {
-            return None;
-        };
+    pub(super) fn op_item(&mut self, op: BinOp, want: Option<&Ty>, span: Span) -> Option<TExpr> {
         let open = match want.map(|w| self.shallow(w)) {
-            Some(Ty::Var(v)) => self.obliged(v),
+            // Where a bound is met by a fn type and no `@from_op` struct, the operator is the fn
+            // it is written as, typed by that impl as a lambda is (R08.1.9).
+            Some(Ty::Var(v)) => {
+                self.obliged(v) && (self.op_struct_meets(v) || self.fn_impl(v, 2).is_none())
+            }
             Some(Ty::Struct(s, ..)) => self.op_struct_fn(s).is_some(),
             _ => false,
         };
-        let m = (self.d.operator_fn(op.text(), true)).filter(|_| open && *op_span == e.span)?;
+        let m = (self.syms.get(&op.to_string()))
+            .and_then(|op| self.rows.binary_operator(op))
+            .filter(|_| open)?;
         let f = self.fnref(m, Vec::new(), Vec::new());
         Some(TExpr {
             kind: TK::FnItem(f.clone()),
             ty: Ty::Clo(Box::new(CloRef::Item(f))),
-            span: e.span,
+            span,
         })
     }
     /// The body of trait fn `m` with none of its own: the call of `Self`'s impl of it.
@@ -35,12 +35,12 @@ impl Cx<'_> {
             ty,
             span,
         };
-        let fd = self.d.f(m);
+        let fd = self.items.f(m);
         let recv = (self.b.self_local).map(|l| Box::new(TArg::Value(var(l, Ty::Param(0)))));
         let args = (params.iter().zip(&fd.params))
             .map(|(&l, p)| TArg::Value(var(l, p.ty.clone())))
             .collect();
-        let n = self.d.t(tr).defaults.len();
+        let n = self.items.t(tr).defaults.len();
         TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr, &fd.name),
@@ -51,6 +51,7 @@ impl Cx<'_> {
                 method: fd.name.clone(),
                 self_ty: Box::new(Ty::Param(0)),
                 targs: (n + 1..fd.generics.len()).map(Ty::Param).collect(),
+                sets: Box::default(),
                 recv,
                 args,
             },
@@ -59,12 +60,20 @@ impl Cx<'_> {
         }
     }
     fn op_struct_fn(&self, s: StructId) -> Option<FnId> {
-        (self.d.from_op.iter().copied())
-            .find(|f| self.d.f(*f).owner == Some(decls::Owner::Struct(s)))
+        self.marks.marked_from_op(s).first().copied()
+    }
+    /// Whether a `@from_op` fn's struct has an impl of a bound on `v`.
+    fn op_struct_meets(&self, v: usize) -> bool {
+        (self.bounds_on(v).iter()).any(|tr| {
+            (self.impls().impls_of(*tr)).any(|im| {
+                matches!(im.for_, Ty::Struct(d, ..) if !self.marks.marked_from_op(d).is_empty())
+            })
+        })
     }
     /// Whether some impl of `tr` is for `t`'s own type.
     pub(super) fn has_impl(&self, t: &Ty, tr: TraitId) -> bool {
-        (self.d.impls_of(tr)).any(|im| !im.blanket() && self.d.fits_impl(im, t).is_some())
+        (self.impls().impls_of(tr))
+            .any(|im| !im.blanket() && self.impls().fits_impl(im, t).is_some())
     }
     /// The traits open type `v` is bound by so far.
     fn bounds_on(&self, v: usize) -> Vec<TraitId> {
@@ -77,8 +86,7 @@ impl Cx<'_> {
     fn is_operator(&self, t: &Ty) -> bool {
         let Ty::Clo(c) = t else { return false };
         let CloRef::Item(f) = &**c else { return false };
-        (self.d.operators.iter())
-            .any(|(_, tr)| self.d.f(f.decl).owner == Some(decls::Owner::Trait(*tr)))
+        matches!(self.items.f(f.decl).owner, Some(decls::Owner::Trait(tr)) if self.rows.is_operator_trait(tr))
     }
     /// The `@from_op` fn whose struct has an impl of a bound on `v` that `item` has none of (any
     /// bound, for a bare operator, which always takes the struct's impl), and whose bounds on its
@@ -88,11 +96,19 @@ impl Cx<'_> {
         let missing: Vec<TraitId> = (self.bounds_on(v).into_iter())
             .filter(|tr| op || !self.has_impl(item, *tr))
             .collect();
-        (self.d.from_op.iter().copied()).find(|&m| {
-            let fd = self.d.f(m);
-            let Some(decls::Owner::Struct(s)) = fd.owner else {
-                return false;
-            };
+        // The `@from_op` fns of the structs with an impl of a missing bound, in declaration order.
+        let mut by = Vec::new();
+        for tr in &missing {
+            for im in self.impls().impls_of(*tr) {
+                if let Ty::Struct(s, ..) = &im.for_ {
+                    by.extend_from_slice(self.marks.marked_from_op(*s));
+                }
+            }
+        }
+        by.sort();
+        by.dedup();
+        by.into_iter().find(|&m| {
+            let fd = self.items.f(m);
             let meets = match fd.params.first().map(|p| &p.ty) {
                 Some(Ty::Param(i)) => (fd.bounds.iter())
                     .filter(|(j, _)| j == i)
@@ -100,9 +116,6 @@ impl Cx<'_> {
                 _ => false,
             };
             meets
-                && missing.iter().any(|tr| {
-                    (self.d.impls_of(*tr)).any(|im| matches!(im.for_, Ty::Struct(d, ..) if d == s))
-                })
         })
     }
     /// A fn value given for `v` with no impl of a bound on `v` for its own type is the fn type
@@ -136,7 +149,7 @@ impl Cx<'_> {
             tys: &f.targs,
             sets: &f.sets,
         }
-        .ty(&self.d.f(m).params[0].ty);
+        .ty(&self.items.f(m).params[0].ty);
         self.unify(&ret, want);
         self.oblige(&f, span);
         let arg = self.coerce(e, &param);

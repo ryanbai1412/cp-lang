@@ -44,7 +44,8 @@ import re
 import subprocess
 import sys
 import tempfile
-from typing import Iterator
+import time
+from typing import Callable, Iterator
 import tomllib
 import zlib
 from collections import defaultdict
@@ -159,14 +160,16 @@ def stdlib_todo(root: Path) -> list[str]:
     for sub in ("std", "stdlib"):
         for path_str in sorted(glob.glob(str(root / sub / "*.cp"))):
             p = Path(path_str)
-            in_test = False
+            in_test = filler = False
             for i, line in enumerate(_lines(p), 1):
+                # The `@role(todo)` filler is the trap itself (R11.6), not a stub.
+                was_filler, filler = filler, line.strip() == "@role(todo)"
                 if line.strip() == "@test":
                     in_test = True
                     continue
                 if in_test and line.strip() and not line[0].isspace() and not line.startswith("fn "):
                     in_test = False
-                if TODO_STUB_RE.search(line):
+                if TODO_STUB_RE.search(line) and not was_filler:
                     out.append(f"{_rel(root, p)}:{i}" + (" @test" if in_test else ""))
     return out
 
@@ -1017,10 +1020,49 @@ def _git_ignored(root: Path, paths: list[str]) -> set[str]:
 
 
 def decision_dup_numbers(root: Path) -> list[str]:
-    """Decision numbers used by more than one `## N.` heading in decisions.md."""
+    """Decision numbers used by more than one `## N.` heading in decisions.md: hard-zero, since
+    a merge heads a number twice silently. A lane's later entry takes a reserved number; after
+    merging main, a `(reserved, ...)` stub beside its decision is deleted."""
     path = root / "decisions.md"
     nums = re.findall(r"^##\s+(\d+)\.", path.read_text() if path.exists() else "", re.M)
     return sorted({n for n in nums if nums.count(n) > 1}, key=int)
+
+
+# `decision N` or a signoffs row's `decision = N` (coordinator 19:41 11-28: lanes took 722 twice).
+DECISION_CITE_RE = re.compile(r"\b[Dd]ecisions?:?\s+(\d{2,4})\b|^\s*decision\s*=\s*(\d+)", re.M)
+DECISION_CITE_SUFFIXES = (".md", ".toml", ".cp", ".txt", ".rs", ".py", ".sh", ".yml", ".ts", ".js")
+
+
+def _decision_numbers(root: Path) -> set[str]:
+    path = root / "decisions.md"
+    return set(re.findall(r"^##\s+(\d+)\.", path.read_text() if path.exists() else "", re.M))
+
+
+def decision_dangling_cites(root: Path) -> list[str]:
+    """Each `decision N` cited in a tracked file (research/ and corpus/ aside) that no `## N.`
+    heading in decisions.md has: a citation must name the decision it means."""
+    heads, out = _decision_numbers(root), []
+    for rel in _git(root, "ls-files"):
+        if not rel.endswith(DECISION_CITE_SUFFIXES) or rel.startswith(("research/", "corpus/")):
+            continue
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for m in DECISION_CITE_RE.finditer(text):
+            n = m.group(1) or m.group(2)
+            if n not in heads:
+                out.append(f"{rel}:{text.count(chr(10), 0, m.start()) + 1}: decision {n}")
+    return out
+
+
+def dangling_decision_commits(root: Path, base: str) -> list[str]:
+    """Each `decision N` a commit message in `base..HEAD` cites that decisions.md here does not head."""
+    heads = _decision_numbers(root)
+    return [f"{sha[:9]}: cites decision {n}, which decisions.md does not head"
+            for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+            for m in DECISION_CITE_RE.finditer("\n".join(_git(root, "log", "-1", "--format=%B", sha)))
+            for n in [m.group(1) or m.group(2)] if n not in heads]
 
 
 def lint_dup_helpers(root: Path) -> list[str]:
@@ -1397,6 +1439,36 @@ def next_std_unchecked(root: Path) -> list[str]:
     return [f"{m}: {n.strip()} diagnostics" for m, n in rows if n.strip() != "0"]
 
 
+def next_unbuilt_refusals(root: Path) -> list[str]:
+    """Cases main judged wrong that cpl-next now refuses on an unbuilt slice (decision 718):
+    `refused-unbuilt.tsv` lists each with its owning lane, so a refusal moved from wrong.tsv is
+    still counted, shrink-only, until its slice is built and the case leaves the file."""
+    listed = root / NEXT_TESTS / "refused-unbuilt.tsv"
+    rows = [l.split("\t") for l in _lines(listed) if l.strip()] if listed.is_file() else []
+    return [f"{r[0]}: {r[1] if len(r) > 1 else '?'}" for r in rows]
+
+
+def next_std_quiet_errors(root: Path) -> list[str]:
+    """Std check errors a program never says: an impl outside the program, reached through its
+    trait, is checked quietly (check/lib.rs `reach`) and its errors deferred. `tests/std_quiet.rs`
+    keeps `std-quiet.tsv` equal to what `print(1)` hides; at 0 the quiet branch is deleted."""
+    listed = root / NEXT_TESTS / "std-quiet.tsv"
+    rows = [l.split("\t") for l in _lines(listed) if l.strip()] if listed.is_file() else []
+    return [f"{m}: error {i + 1}" for m, n in rows for i in range(int(n))]
+
+
+CONST_EVAL_RE = re.compile(r"\bimpl(?:<[^>]*>)?\s+[\w:]*\bConsts\s+for\b|\buse\s+[\w:]*ops::\{[^}]*\bfold\b|\bops::fold\(")
+
+
+def next_const_evaluators(root: Path) -> list[str]:
+    """Files of the new pipeline that work out a constant expression's value at compile time: the
+    shared `Consts` evaluator check owns (cpl-next consts.rs, decision 688), and each place that
+    folds syntax through `ops::fold` itself (a range type's end, a jagged parameter's reach).
+    Two evaluators can disagree on what is constant; at 1 every constant goes through `Consts`."""
+    return [_rel(root, p) for p in _rs_files(root, *_next_srcs(root), tests=False)
+            if any(CONST_EVAL_RE.search(l.split("//")[0]) for l in _lines(p))]
+
+
 def next_core_privilege(root: Path) -> list[str]:
     """Checks in the new pipeline that give core's module a power no other library has
     (`is_library`): core is a library like any other, so 0 is when its types and traits live
@@ -1441,8 +1513,19 @@ NEXT_TRAIT_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?trait\s+(\w+)(?:<[^{:]
 # A view method's key: an item id, a `Sym`, an impl or call index (lane I's rule), or a
 # concrete `Ty` by value, which belongs to no item and is compared by structure, never an
 # arena index or an interner's first-asked order (coordinator ruling 20:52, link's `impl_for`).
-NEXT_VIEW_KEY_RE = re.compile(r"^&?(?:'\w+\s+)?(?:\w+::)*(?:\w+Id|FuncKey|Sym|Ty|usize|u32|u16|u8)$")
+# A closed enum of keys, decls' `Role` or attrs' `Decorator`, is a key like an id, and a slice
+# of `Sym`s or `Ty`s is one compound key (`record(&[Sym])`), never a table (lanes I and J,
+# coordinator ruling 22:07). A `Vec`, a map, a `bool` or text is not a key.
+NEXT_VIEW_KEY_RE = re.compile(r"^&?(?:'\w+\s+)?(?:\w+::)*(?:\w+Id|FuncKey|Sym|Ty|Role|RoleMember|Decorator|usize|u32|u16|u8)$")
+NEXT_VIEW_SLICE_KEY_RE = re.compile(r"^&(?:'\w+\s+)?\[(?:\w+::)*(?:Sym|Ty)\]$")
 NEXT_VIEW_TABLE_RE = re.compile(r"\b(?:str|String|HashMap|BTreeMap|HashSet|Vec|Decls|Typed|Loaded|Whole|Generic|Deferred|SetAdds)\b|\[")
+# A closed enum of keys alone, and the list answer that makes such a method every marked item.
+NEXT_VIEW_ENUM_KEY_RE = re.compile(r"^&?(?:'\w+\s+)?(?:\w+::)*(?:Role|RoleMember|Decorator)$")
+# A name's text, a key only for an interner or scope lookup answering that one name's `Sym` or id
+# (coordinator ruling 14:57 PST 11-28).
+NEXT_VIEW_NAME_KEY_RE = re.compile(r"^&(?:'\w+\s+)?str$")
+NEXT_VIEW_NAME_ANSWER_RE = re.compile(r"^\s*(?:Option<\s*)?(?:\w+::)*(?:Sym|\w+Id)\s*>?\s*[;{]?\s*$")
+NEXT_VIEW_LIST_RE = re.compile(r"^\s*(?:&(?:'\w+\s+)?\[|(?:\w+::)*(?:Vec|HashSet|BTreeSet)\b|impl\s+Iterator\b)")
 
 
 def _params(sig: str) -> list[str]:
@@ -1473,14 +1556,24 @@ def _params(sig: str) -> list[str]:
 
 def _view_method_ok(sig: str) -> bool:
     """Lane I's rule for one view method: it takes at least one key, every key is an id, a
-    `Sym` or a concrete `Ty` (never text or a table), and it answers that key alone, never
-    every item of a kind."""
+    `Sym`, a concrete `Ty`, a `Role`, `RoleMember` or `Decorator`, or a slice of `Sym`s or `Ty`s (never
+    a table), and it answers that key alone, never every item of a kind. A name's `&str` is a key
+    only where the answer is that name's `Sym` or id, `Option`al or not: an interner or scope
+    lookup (coordinator ruling 14:57 PST 11-28); text answering a type, a list or a decl fails. A method keyed by a
+    closed enum alone that answers a list (`marked_fns(Decorator) -> &[FnId]`, `role_fns(Role)`)
+    is every item a mark names, a scan of all items in a key's dress, so it fails (coordinator
+    ruling 07:17, review-20); `marked(f, d) -> bool` and `role_trait(r) -> Option<_>` pass."""
     name = re.search(r"fn\s+(\w+)", sig).group(1)
     if re.match(r"(?:all|every)(?:_|$)", name) or name.endswith("_all"):
         return False
     keys = _params(sig)
     ret = sig.split("->", 1)[1] if "->" in sig else ""
-    return bool(keys) and all(NEXT_VIEW_KEY_RE.match(k) and not NEXT_VIEW_TABLE_RE.search(k) for k in keys) \
+    if keys and all(NEXT_VIEW_ENUM_KEY_RE.match(k) for k in keys) and NEXT_VIEW_LIST_RE.search(ret):
+        return False
+    named = NEXT_VIEW_NAME_ANSWER_RE.match(ret) is not None
+    return bool(keys) and all(NEXT_VIEW_SLICE_KEY_RE.match(k)
+                              or named and NEXT_VIEW_NAME_KEY_RE.match(k)
+                              or NEXT_VIEW_KEY_RE.match(k) and not NEXT_VIEW_TABLE_RE.search(k) for k in keys) \
         and not re.search(r"\b(?:%s)\b" % "|".join(NEXT_WHOLE_PROGRAM_TYPES), ret)
 
 
@@ -1512,6 +1605,72 @@ def _view_traits(files: dict[str, list[str]]) -> dict[str, bool]:
     return {t: passes(t) for t in found}
 
 
+# `impl Trait for Holder`, naming the trait.
+NEXT_TRAIT_IMPL_RE = re.compile(r"^\s*impl\b(?:\s*<[^{]*?>)?\s+(?:\w+::)*(\w+)(?:<[^{]*?>)?\s+for\s+")
+# What a keyed read may do to the value it reaches: look its key up, and adapt the one answer.
+NEXT_KEYED_LOOKUPS = frozenset({"get", "contains", "contains_key"})
+NEXT_KEYED_ADAPTERS = frozenset({"copied", "cloned", "map", "map_or", "as_ref", "as_deref", "as_slice",
+                                 "unwrap_or", "unwrap_or_default", "is_some", "is_none"})
+NEXT_SCAN_RE = re.compile(r"\b(?:for|while|loop)\b|\.(?:iter|iter_mut|into_iter|values|values_mut|keys|drain)\s*\(|\bbatch\s*\(")
+
+
+def _keyed_reads(files: dict[str, list[str]], structs: list, impls: list, types: tuple[str, ...],
+                 holders: set[str]):
+    """The coordinator's 10:41 rule (measurement change) for a view trait's method implemented on a
+    holder: it reads the whole program by its key alone when its body, followed through every
+    self-method and every method of a field's type it calls, only looks its key up: a map or set
+    `get`/`contains` by it, a vector index by its id, or a call to a method this rule passes.
+    A loop, an `iter`/`values`/`keys`, a `batch()`-style fill, a free fn call, a call to a counted
+    method (a holder's own self-method), or an answer naming checker `Msg`s (link's relay of
+    checker output, review-20) is a read of the whole."""
+    fields: dict[str, dict[str, str]] = {}
+    for name, rel, i, j in structs:
+        for line in files[rel][i + 1:j + 1]:
+            if m := re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*(.+?),?\s*$", line.split("//")[0]):
+                ty = re.findall(r"\b[A-Z]\w*", m.group(2))
+                if ty:
+                    fields.setdefault(name, {})[m.group(1)] = ty[0]
+    methods: dict[tuple[str, str], tuple[str, int]] = {}
+    for name, rel, i, j in impls:
+        if re.match(NEXT_TRAIT_IMPL_RE, files[rel][i]):
+            continue
+        for k in range(i + 1, j + 1):
+            if m := re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)", files[rel][k]):
+                methods.setdefault((name, m.group(1)), (rel, k))
+    def keyed(rel: str, k: int, owner: str, seen: frozenset) -> bool:
+        if (rel, k) in seen:
+            return True
+        lines = files[rel]
+        text = " ".join(l.split("//")[0] for l in lines[k:_block(lines, k) + 1])
+        head, _, body = text.partition("{")
+        ret = head.split("->", 1)[1] if "->" in head else ""
+        if re.search(r"\bMsg\b", ret) or NEXT_SCAN_RE.search(body):
+            return False
+        params = set(re.findall(r"(\w+)\s*:(?!:)", head.split("->")[0][head.find("(") + 1:]))
+        for ix in re.findall(r"\[([^\[\]]*)\]", body):
+            if ix.strip() and not re.fullmatch(r"\s*(\w+)(?:\.0)?\s*", ix) or ix.strip().split(".")[0] not in params | {""}:
+                return False
+        for call in re.finditer(r"(\.)?\b([a-z_]\w*)\s*\(", body):
+            name = call.group(2)
+            chain = re.search(r"\bself((?:\.\w+)*)\.$", body[:call.start(2)])
+            if not chain:
+                if call.group(1) and name in NEXT_KEYED_ADAPTERS | NEXT_KEYED_LOOKUPS:
+                    continue
+                return False
+            ty = owner
+            for f in [x for x in chain.group(1).split(".") if x]:
+                ty = fields.get(ty, {}).get(f, "")
+            if (ty, name) in methods:
+                if ty in holders:
+                    return False
+                if not keyed(*methods[(ty, name)], ty, seen | {(rel, k)}):
+                    return False
+            elif name not in NEXT_KEYED_LOOKUPS or ty == owner:
+                return False
+        return True
+    return keyed
+
+
 def next_whole_program_inputs(root: Path) -> list[str]:
     """Each place the new pipeline holds a whole-program value (shortcut audit S2, condition 2
     of the 15:00 review): `Decls`, `Typed`, `Loaded`, `Whole` or `Generic` by reference
@@ -1528,6 +1687,28 @@ def next_whole_program_inputs(root: Path) -> list[str]:
     return _holding_lines(root, NEXT_WHOLE_PROGRAM_TYPES, "", views=True)
 
 
+NEXT_NUMBERING_RE = re.compile(r"\b[A-Z]\w*Id\(\s*(?:\w+\.)+len\(\)|\b(?:dom_ids|top_ranges)\.len\(\)")
+
+
+def next_global_numberings(root: Path) -> list[str]:
+    """Each place the new pipeline numbers an item by a program-wide table's length: an id
+    `XId(table.len())` given at the table's end, the domains `dom_ids.len()` numbers and the
+    ranges numbered after the program's `top_ranges.len()`, so
+    adding one item anywhere renumbers every one after it and defeats per-item caching
+    (coordinator ruling 15:01 PST 11-28). Keyed by item, each goes. At its baseline, by id:
+    FnId 13 (cpl-next-decls decls.rs, each fn's `FnId(d.fns.len())`), StructId 1 and TraitId 1
+    (decls/names.rs), ConstId 2 (decls/names.rs, decls/collect.rs), ContextId 1
+    (decls/collect.rs), and `Ty::Dom` 3: decls.rs's `new_dom`, decls/impls.rs's rows made, and
+    the facade sizing the checker's domains (cpl-next lib.rs); top ranges 2: decls.rs's
+    signature ranges after them and the facade sizing the checker's ranges."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        for i, line in enumerate(_lines(p), 1):
+            if not line.lstrip().startswith("//") and NEXT_NUMBERING_RE.search(line):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
 def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool = False) -> list[str]:
     """`next_whole_program_inputs`'s rule for the values `types`, counted in files under
     `within`; holders are found in every cpl-next* crate. With `views`, a `&dyn` of a trait
@@ -1535,7 +1716,8 @@ def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool 
     files = {}
     for p in _rs_files(root, *_next_srcs(root), tests=False):
         files[_rel(root, p)] = list(_lines(p))
-    failing = tuple(sorted(t for t, ok in _view_traits(files).items() if not ok)) if views else ()
+    passing = _view_traits(files) if views else {}
+    failing = tuple(sorted(t for t, ok in passing.items() if not ok))
     by_ref, owned = _whole_res(types, failing)
     def code(line: str) -> str:
         return "" if line.lstrip().startswith("//") else line.split("->")[0]
@@ -1608,6 +1790,7 @@ def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool 
            if (rel, k) not in own and holds(line, rel)}
     out |= {(rel, i) for name, rel, i, j in structs if name in holders and tuple_holds(files[rel][i], rel)}
     held = sorted(set(types) | set(holders))
+    keyed = _keyed_reads(files, structs, impls, types, set(holders))
     for name, rel, i, j in impls:
         # A builder returning its own struct with one more plain setting reads nothing.
         handed = re.compile(r"\b(?:%s)\b" % "|".join(t for t in held if t != name))
@@ -1628,6 +1811,9 @@ def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool 
                 continue
             ret = head.split("->", 1)[1] if "->" in head else ""
             builds = re.fullmatch(r"\s*(?:Self|%s)(?:<[^>]*>)?\s*" % name, ret)
+            view = re.match(NEXT_TRAIT_IMPL_RE, lines[i])
+            if view and passing.get(view.group(1)) and keyed(rel, k, name, frozenset()):
+                continue
             if any(handed.search(t) for t in _params(head)) or not builds:
                 out.add((rel, k))
     return [f"{rel}:{k + 1}" for rel, k in sorted(out) if rel.startswith(within)]
@@ -1641,9 +1827,10 @@ def _next_file_lines(root: Path, rel: str) -> list[str]:
 
 
 def next_reference_evaluator_lines(root: Path) -> list[str]:
-    """Code lines of the new pipeline's reference interpreter: one evaluator (the engine)
-    serves constant evaluation, the prover and runs, so this reaches 0 once the engine agrees
-    on every case."""
+    """Code lines of the new pipeline's reference interpreter, the test oracle that never ships
+    (decision 20 of handbook/design/next/decisions.md): one evaluator (the engine) serves
+    constant evaluation, the prover and runs. It is in `CEILINGS`: it ends at the count recorded, not 0,
+    so nothing is won by gutting the oracle."""
     src = root / "crates/cpl-next-interp/src"
     return [l for f in _rs_files(root, "crates/cpl-next-interp/src", tests=False) if src.is_dir()
             for l in _next_file_lines(root, _rel(root, f))]
@@ -1837,6 +2024,28 @@ def next_synthetic_name_tests(root: Path) -> list[str]:
     return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, src)
             for i, l in enumerate(_lines(p), 1) if pat.search(l)] if src.is_dir() else []
 
+RAW_INT_RANGE_RE = re.compile(
+    r"Ty::Range\([^)]*\)\s*\|\s*Ty::RangeOf\b|Ty::RangeOf\([^)]*\)\s*\|\s*Ty::Range\(")
+
+
+def raw_int_range_alternation(root: Path) -> list[str]:
+    """A `Ty::Range(..) | Ty::RangeOf(_)` alternation, either order, in a cpl-next crate other than
+    ir: whether a type is an integer range is `Ty::is_int_range()`, ir's one answer, so no layer
+    spells the variants out again (coordinator ruling; lane D's 064893a7e). A pattern that also
+    names `RangeEnds` is an exhaustive match's arm, which must name every variant (4f05a2b37)."""
+    return [f"{_rel(root, p)}:{i}"
+            for d in sorted((root / "crates").glob("cpl-next*")) if d.name != "cpl-next-ir"
+            for p in _rs_files(root, _rel(root, d / "src"))
+            for i, l in enumerate(_lines(p), 1) if RAW_INT_RANGE_RE.search(l) and "RangeEnds" not in l]
+
+def catalogue_next_markers(root: Path) -> list[str]:
+    """A code row the error catalogue marks `*(next)*` (the legend doesn't count): a code only cpl-next emits, whose trigger
+    cpl-cli's catalogue test runs through cpl-next because old cpl is frozen (coordinator ruling
+    21:36; lane D's E0326). The switch landing makes cpl-next the `cpl`, so this goes to 0."""
+    cat = root / "spec/diagnostics.md"
+    return [f"spec/diagnostics.md:{i}" for i, l in enumerate(_lines(cat), 1)
+            if l.startswith("|") and "*(next)*" in l] if cat.is_file() else []
+
 
 DECLS_OP_ARM_RE = re.compile(r"\bTokenKind::(?:Plus|Minus|Star|StarStar|Slash|SlashSlash|Percent|Shl|Shr|"
                              r"Amp|Pipe|Caret|Tilde)\b[^=]*=>")
@@ -1850,11 +2059,20 @@ def decls_const_op_arms(root: Path) -> list[str]:
             for i, l in enumerate(_lines(p), 1) if DECLS_OP_ARM_RE.search(l)]
 
 
+NEXT_INCLUDED_CP_RE = re.compile(r'include_str!\(\s*"([^"]*\.cp)"')
+
+
 def next_core_standin_lines(root: Path) -> list[str]:
-    """Lines of `crates/cpl-next/std.cp`, the private stand-in for core: std loads like any
-    library through the module loader, so this reaches 0 when core lives in std/."""
-    p = root / "crates/cpl-next/std.cp"
-    return [f"crates/cpl-next/std.cp:{i}" for i, l in enumerate(_lines(p), 1) if l.strip()] if p.is_file() else []
+    """Lines of CP Lang source the new pipeline compiles into itself (`include_str!` of a `.cp`
+    file), a private stand-in for a library: core is `std/core.cp`, loaded by the module loader
+    like the rest of std (decision 721), so this stays 0."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        for m in NEXT_INCLUDED_CP_RE.finditer(p.read_text(encoding="utf-8")):
+            cp = (p.parent / m.group(1)).resolve()
+            if cp.is_file():
+                out += [f"{_rel(root, cp)}:{i}" for i, l in enumerate(_lines(cp), 1) if l.strip()]
+    return out
 
 
 NEXT_RAW_OPEN_RE = re.compile(r'\br(#*)"')
@@ -1865,10 +2083,13 @@ NEXT_INCLUDED_CPP_RE = re.compile(r'include_str!\(\s*"[^"]*\.(?:h|hpp|cpp|cc|inc
 NEXT_TEST_MOD_RE = re.compile(r"^\s*mod \w+ \{")
 
 
-def next_cpp_runtime_lines(root: Path) -> list[str]:
-    """Lines of C++ written by hand inside the new emitter (its raw-string runtime): each runtime
-    operation is a CP std body or an `ops` table entry, so C++ cannot disagree with the engine."""
-    out, inside, close = [], False, ""
+NEXT_GLUE_RAW_RE = re.compile(r'\bconst GLUE_\w+: &str = r#*"')
+
+
+def _next_cpp_raw_lines(root: Path, glue: bool) -> list[str]:
+    """Lines of C++ written by hand inside the new emitter (its raw strings), GLUE's (a raw string
+    a `const GLUE_*` holds) or the value runtime's (every other)."""
+    out, inside, close, in_glue = [], False, "", False
     for p in _rs_files(root, *_next_srcs(root), tests=False):
         rel = _rel(root, p)
         lines = _lines(p)
@@ -1881,15 +2102,32 @@ def next_cpp_runtime_lines(root: Path) -> list[str]:
                 continue
             # A raw string of any hash count (`r"`, `r#"`, `r##"`), not only `r#"` (shortcut audit).
             m = None if inside else NEXT_RAW_OPEN_RE.search(l)
+            if m:
+                in_glue = bool(NEXT_GLUE_RAW_RE.search(l))
             if inside or m:
-                if l.strip():
+                # A string's closing line alone (`"#;`) holds no C++.
+                if l.strip() and l.strip().rstrip(";") != close and in_glue == glue:
                     out.append(f"{rel}:{i}")
                 if m:
                     close = '"' + m.group(1)
                 inside = close not in (l[m.end():] if m else l)
-            if NEXT_INCLUDED_CPP_RE.search(l):
+            if NEXT_INCLUDED_CPP_RE.search(l) and not glue:
                 out.append(f"{rel}:{i}: include_str")
     return out
+
+
+def next_cpp_runtime_lines(root: Path) -> list[str]:
+    """Lines of hand-written C++ value runtime inside the new emitter: each runtime operation is
+    a CP std body or an `ops` table entry, so C++ cannot disagree with the engine. GLUE, which
+    computes no value, is `next_cpp_glue_lines` (coordinator 14:54 11-28). Reaches 0."""
+    return _next_cpp_raw_lines(root, glue=False)
+
+
+def next_cpp_glue_lines(root: Path) -> list[str]:
+    """Lines of the new emitter's C++ GLUE (`const GLUE_*` raw strings): includes, trace, trap,
+    stack, signals, stdin fill and thunk plumbing, which compute no value (cpl-next-cpp's
+    `no_glue_line_computes_a_value`). In `CEILINGS`: it only falls (coordinator 14:54, 15:18 11-28)."""
+    return _next_cpp_raw_lines(root, glue=True)
 
 
 def next_wrong_accepts(root: Path) -> list[str]:
@@ -1973,6 +2211,28 @@ def next_listed_twice(root: Path) -> list[str]:
     return out
 
 
+def next_list_disorder(root: Path) -> list[str]:
+    """Rows of a committed case list that repeat a case or break byte order: each list is one
+    run's, written sorted by case, so either is a hand edit or a merge, and a repeated row in
+    passing.txt panics the list test before it runs a case (1761473d6, coordinator 18:07 11-28).
+    facade-disagreements.tsv's case is its case and query."""
+    out = []
+    for name, cols in (("passing.txt", 1), ("wrong.tsv", 1), ("refused-unbuilt.tsv", 1),
+                       ("facade-disagreements.tsv", 2)):
+        path = root / NEXT_TESTS / name
+        last = None
+        for n, l in enumerate(_lines(path) if path.is_file() else [], 1):
+            if not l.strip():
+                continue
+            key = "\t".join(c.strip() for c in l.split("\t")[:cols])
+            if last is not None and key == last:
+                out.append(f"{name}:{n}: {key} again")
+            elif last is not None and key < last:
+                out.append(f"{name}:{n}: {key} sorts before {last}")
+            last = key
+    return out
+
+
 # Counters gated by case, not count: one fixed and one newly broken keep the count,
 # and for a soundness hole or a split run that swap is the regression (07:00 trend audit).
 ID_SETS = {"next_wrong_accepts_ids": next_wrong_accepts, "next_split_ids": next_split,
@@ -2021,6 +2281,16 @@ def next_hidden_const_evaluators(root: Path) -> list[str]:
             for i, l in enumerate(_lines(p), 1) if pat.search(l)]
 
 
+def next_views_served_by_decls(root: Path) -> list[str]:
+    """Views the whole `Decls` implements (incremental.md, "Order" step 1): each `impl <view> for
+    Decls`. `decls(root)` answers the whole `Decls`, so a reader of one view depends on every
+    declaration; a view served by its own per-key query (scope, signatures, impls) replaces the
+    impl. Shrinks only; target 0."""
+    pat = re.compile(r"^impl(?:<[^>]*>)?\s+[A-Za-z_:]+\s+for\s+(?:crate::decls::|decls::)?Decls\b")
+    return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, *_next_srcs(root), tests=False)
+            for i, l in enumerate(_lines(p), 1) if pat.search(l)]
+
+
 def event_labels(root: Path) -> list[str]:
     """New-pipeline events named by a label string: `Stmt::Event(format!(..), ..)`, or a backend
     matching one apart as `Event(label, ..)`. An event is a typed point (kind, fn, site) that the facade
@@ -2039,42 +2309,175 @@ def trace_old_interp_uses(root: Path) -> list[str]:
             for i, l in enumerate(_lines(p), 1) if "cpl_interp::trace" in l]
 
 
+def _spelled(line: str) -> str:
+    """`line` with each string literal written as the text it holds: `concat!("to", "do")` is
+    `"todo"`, and `"to\\x64o"` or `"to\\u{64}o"` is `"todo"`, so a name is one spelling to match."""
+    line = re.sub(r'concat!\(\s*("(?:[^"\\]|\\.)*"(?:\s*,\s*"(?:[^"\\]|\\.)*")*)\s*,?\s*\)',
+                  lambda m: '"' + "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1))) + '"', line)
+
+    def decode(m: re.Match[str]) -> str:
+        body = re.sub(r"\\x([0-9A-Fa-f]{2})", lambda e: chr(int(e.group(1), 16)), m.group(0))
+        return re.sub(r"\\u\{([0-9A-Fa-f]{1,6})\}", lambda e: chr(int(e.group(1), 16)), body)
+    return re.sub(r'"(?:[^"\\]|\\.)*"', decode, line)
+
+
 def next_name_compares(root: Path) -> list[str]:
-    """Places new-pipeline code compares source text against a fixed identifier: `== "print"`,
-    a `"Some" =>` match arm, `matches!(.., "todo")`, `.eq("on")`. Each is the compiler knowing a
-    name, decorator or variant instead of an id or a declared role; `next_std_names` only saw
-    literals equal to std declarations (11:00 blind audit). Intrinsic ids and primitive type
-    names count too until they are table data; the target is a role table std fills."""
+    """Places new-pipeline code compares source text against a fixed identifier, or builds code
+    by one: `== "print"` or `"print" ==`, a `"Some" =>` match arm, `matches!(.., "todo")`,
+    `.eq("on")`, `.eq_ignore_ascii_case("on")`, `["a", "b"].contains(&n)`, `for f in ["a"]`, a
+    `const` or `static` spelling a name, and `intern("Int")`, `operator_trait("by")` or
+    `method_call(.., "get")`. A literal counts however it is spelled (`concat!`, `\\x` and `\\u{}`
+    escapes), and test code does not count. Each is the compiler knowing a name,
+    decorator or variant instead of an id or a declared role; `next_std_names` only saw literals
+    equal to std declarations (11:00 blind audit), and this missed six of eight spellings of one
+    check (17:00 blind audit). Intrinsic ids and primitive type names count too until they are
+    table data; the target is a role table std fills."""
+    lit = r'"[A-Za-z_]\w*"'
     # A match arm with a fixed name anywhere in its pattern (`Some("x") =>`, `("x", _) =>`),
     # and a keyed lookup by one (`.get("x")`), are the same comparison (shortcut audit).
-    pat = re.compile(r'(?:==|!=)\s*"[A-Za-z_]\w*"|^\s*(?:\|\s*)?[^=|]*"[A-Za-z_]\w*"[^=]*(?:\|.*)?=>'
-                     r'|matches!\([^)]*"[A-Za-z_]\w*"|\.eq\(\s*"[A-Za-z_]\w*"\s*\)'
-                     r'|\.(?:get|get_mut|contains_key|remove|entry)\(\s*"[A-Za-z_]\w*"\s*\)')
+    pat = re.compile(rf'(?:==|!=)\s*&?{lit}|{lit}\s*(?:==|!=)|^\s*(?:\|\s*)?[^=|]*{lit}[^=]*(?:\|.*)?=>'
+                     rf'|matches!\([^)]*{lit}|\.(?:eq|ne|eq_ignore_ascii_case)\(\s*&?{lit}\s*\)'
+                     rf'|\.(?:get|get_mut|contains_key|remove|entry|contains)\(\s*&?{lit}\s*\)'
+                     rf'|^\s*(?:\|\s*)?[^=|]*{lit}[^=]*?\sif\s.*=>'
+                     rf'|\[[^\]]*{lit}[^\]]*\]\s*(?:\.iter\(\))?\s*\.(?:contains|any)\(|\bin\s*&?\[[^\]]*{lit}')
+    # Code built by name: a symbol, type, member or call the compiler writes as text. A binder it
+    # invents (`intern("k")`) or a keyword (`intern("self")`) is not a name it knows.
+    built = re.compile(r'\b(?:intern|named|ty|member|method|method_call|variant|operator_trait)\((?:[^()]|\([^()]*\))*?'
+                       r'"(?!(?:self|Self|_)")([A-Za-z_]\w+)"|\bmethod:\s*"([A-Za-z_]\w+)"')
     # A prefix test for std's modules (`starts_with("std.")`) is the same knowing by text, and so
     # is any compare against a constant spelling a name (`const CORE: &str = "core"`, `== CORE`).
     std_prefix = re.compile(r'\.(?:starts_with|strip_prefix|ends_with|strip_suffix)\(\s*"std\b')
     files = list(_rs_files(root, *_next_srcs(root), tests=False))
     named = sorted({m.group(1) for p in files for l in _lines(p)
-                    if (m := re.match(r'\s*(?:pub(?:\([^)]*\))? )?const ([A-Z][A-Z0-9_]*): &(?:\'static )?str = '
-                                      r'"[A-Za-z_]\w*";', l))})
+                    if (m := re.match(r'\s*(?:pub(?:\([^)]*\))? )?(?:const|static) ([A-Z][A-Z0-9_]*): '
+                                      r'&(?:\'static )?str = "[A-Za-z_]\w*";', _spelled(l)))})
     name = r"\b(?:{0})\b(?![.(\w])".format("|".join(named))
-    by_const = re.compile(rf'(?:==|!=)\s*&?(?:\w+::)*{name}|^\s*(?:\|\s*)?(?:\w+::)*{name}\s*(?:\|.*)?=>'
-                          rf'|matches!\([^)]*{name}|\.(?:eq|starts_with|strip_prefix|get|contains_key)'
-                          rf'\(\s*&?(?:\w+::)*{name}\s*\)') if named else None
+    by_const = re.compile(rf'(?:==|!=)\s*&?(?:\w+::)*{name}|(?:\w+::)*{name}\s*(?:==|!=)'
+                          rf'|^\s*(?:\|\s*)?(?:\w+::)*{name}\s*(?:\|.*)?=>|matches!\([^)]*{name}'
+                          rf'|\.(?:eq|ne|eq_ignore_ascii_case|starts_with|strip_prefix|get|contains_key|contains)'
+                          rf'\(\s*&?(?:\w+::)*{name}\s*\)|\[[^\]]*{name}[^\]]*\]\s*\.contains\(') if named else None
     return [f"{_rel(root, p)}:{i}" for p in files
-            for i, l in enumerate(_lines(p), 1)
+            for i, l in ((i, _spelled(l)) for i, l in _ungated_lines(_lines(p)))
             if not l.lstrip().startswith("//")
-            and (pat.search(l) or std_prefix.search(l) or (by_const and by_const.search(l)))]
+            and (pat.search(l) or built.search(l) or std_prefix.search(l) or (by_const and by_const.search(l)))]
+
+
+def next_domain_fiat(root: Path) -> list[str]:
+    """Places new-pipeline code lets a domain meet a trait with no impl: `core_domain_trait`, or a
+    `Ty::Dom(_)`/`CTy::Dom(_)` guard that answers an impl question by the type's kind. Every
+    domain has real `Domain` and `Ordered` rows (S11), so the target is 0."""
+    pat = re.compile(r"\bcore_domain_trait\b|matches!\([^)]*\bC?Ty::Dom\(_\)\)\s*(?:\{|&&|\|\|)"
+                     r"|C?Ty::Dom\(_\)\s+if\b")
+    return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, *_next_srcs(root), tests=False)
+            for i, l in enumerate(_lines(p), 1)
+            if not l.lstrip().startswith("//") and pat.search(l)]
+
+
+# Predicates that ask where a module came from (a library, the program, the prelude, std).
+LIBRARY_GATE_SEEDS = ("is_library", "items_only", "of_program", "is_prelude", "is_std", "is_std_module",
+                      "from_std", "in_std")
+# Asking it without a predicate: a module path against PROGRAM or std's root name STD, or a
+# dotted std literal.
+LIBRARY_ORIGIN_RE = re.compile(r"[=!]=\s*(?:PROGRAM|STD)\b|\b(?:PROGRAM|STD)\s*[=!]=|\"std(?:\.[\w.]*)?\""
+                               r"|starts_with\((?:\"std|STD\b)")
+# Lines that name std without asking about a module: the root name's one definition, which the
+# comparisons above count every use of, and a query's tracing label.
+LIBRARY_NAMING_RE = re.compile(r"\bconst\s+(?:STD|NAME)\s*:")
+LIBRARY_HELPER_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)[^{;]*->\s*bool\b|^\s*let\s+(\w+)\s*=\s*(?:move\s*)?\|")
+
+
+# An entry rule: a line asking whether a module is the program's own file where a spec row says
+# "the program's own file", citing that row.
+ENTRY_RULE_RE = re.compile(r"//.*\bentry rule \((R[\w.]+)\)")
+
+
+def _library_gate_lines(root: Path) -> list[tuple[str, int, bool]]:
+    """Each line asking where a module came from (see `next_library_gates`), and whether it is an
+    entry rule citing a spec row that exists."""
+    raw = {_rel(root, p): _lines(p) for p in _rs_files(root, *_next_srcs(root), tests=False)}
+    files = {rel: [l.split("//")[0] for l in lines] for rel, lines in raw.items()}
+    spec = "".join(p.read_text(encoding="utf-8") for p in sorted((root / "spec").rglob("*.md")))
+    cited = lambda l: bool((m := ENTRY_RULE_RE.search(l)) and f"({m.group(1)})" in spec)
+    gates = set(LIBRARY_GATE_SEEDS)
+    asks = lambda l: (LIBRARY_ORIGIN_RE.search(l) and not LIBRARY_NAMING_RE.search(l)) or any(re.search(rf"(?<![\w:])\.?{g}\s*\(", l)
+                                                        and not re.search(rf"\bfn\s+{g}\b", l) for g in gates)
+    while True:
+        found = {m.group(1) or m.group(2)
+                 for lines in files.values() for i, l in enumerate(lines)
+                 if (m := LIBRARY_HELPER_RE.match(l)) and (m.group(1) or m.group(2)) not in gates
+                 and any(asks(x) for x in lines[i:_block(lines, i) + 1])}
+        if not found:
+            break
+        gates |= found
+    return [(rel, i, cited(raw[rel][i - 1])) for rel, lines in files.items() for i, l in enumerate(lines, 1)
+            if asks(l)]
 
 
 def next_library_gates(root: Path) -> list[str]:
-    """Places new-pipeline code asks whether a module is a library (`is_library`), or wraps that
-    question (`items_only`): a decorator or rule only std may use is std privilege under a new
-    name (09:00 blind audit). Each call counts, so renaming the gate or hiding it in a helper keeps
-    the count; it drops only as callers go."""
+    """Places new-pipeline code asks where a module came from: a call to a module-origin predicate
+    (`LIBRARY_GATE_SEEDS`), a `bool` helper or closure whose body asks one (found to a fixpoint, so
+    hiding the question in a helper or renaming it keeps the count), a module compared with
+    `PROGRAM` or `STD`, or a dotted std literal (`"std.prelude"`, `starts_with("std.")`). A rule
+    only std may use is std privilege under a new name (09:00 blind audit; audit #18): this drops
+    only as the questions go. A predicate's own `fn` line doesn't count; each line asking does,
+    unless it is an entry rule (`next_entry_rules`)."""
+    return [f"{rel}:{i}" for rel, i, entry in _library_gate_lines(root) if not entry]
+
+
+def next_entry_rules(root: Path) -> list[str]:
+    """Lines asking whether a module is the program's own file, each marked `// entry rule (R..)`
+    with a spec row that exists: the program's lines, its inline modules' names, what a trace
+    follows. They are the entry's semantics, not std privilege, so `next_library_gates` leaves
+    them out; a new one needs a spec row saying the program's own file (decision 725)."""
+    return [f"{rel}:{i}" for rel, i, entry in _library_gate_lines(root) if entry]
+
+
+DEBUG_FMT_RE = re.compile(r"\b(?:format|write)!\([^;]*:#?\?\}")
+# What code does to a String when it reads it rather than shows it.
+DEBUG_READ_RE = r"\.(?:find|rfind|chars|split\w*|starts_with|ends_with|contains|strip_\w+|trim\w*)\(|\[\.\.|\bkept_text\(|[=!]="
+
+
+def next_debug_text_logic(root: Path) -> list[str]:
+    """Places new-pipeline code reads `{:?}` text back as data: slices a variant name out of it,
+    walks its chars, compares it, sorts or keys by it (link's kept-text identity, `kind_name`,
+    `Unbuilt::variant`). Debug output is for a person (a message, a panic, a dump); logic reads an
+    id, a field or a table (audit #18 (2)). Counts the formatting line when that line, or the
+    next few lines using the String it binds, reads it."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        lines = [l.split("//")[0] for l in _lines(p)]
+        for i, l in enumerate(lines):
+            if not DEBUG_FMT_RE.search(l):
+                continue
+            if re.search(DEBUG_READ_RE + r"|sort_by(?:_cached)?_key", l.split("format!")[-1].split(")")[-1]) \
+                    or re.search(r"sort_by(?:_cached)?_key|\)\s*\.(?:chars|find|split)", l):
+                out.append(f"{_rel(root, p)}:{i + 1}")
+                continue
+            start = next((j for j in range(i, max(i - 4, -1), -1) if re.match(r"\s*let\s", lines[j])), None)
+            bound = start is not None and re.match(r"\s*let\s+(?:mut\s+)?(\w+)", lines[start])
+            if bound and any(re.search(rf"\b{bound.group(1)}\s*(?:{DEBUG_READ_RE})|kept_text\(&?{bound.group(1)}\)|\b{bound.group(1)}\[",
+                                       x) for x in lines[i + 1:i + 7]):
+                out.append(f"{_rel(root, p)}:{i + 1}")
+    return out
+
+
+def next_host_stack_grow(root: Path) -> list[str]:
+    """Calls that grow the host stack (`stacker::maybe_grow`/`grow`) in the new pipeline: a run
+    that recurses on Rust's stack has a depth the program can't see. The engine's frames live on
+    its own stack (F's engine frame stack), so each call goes."""
     return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, *_next_srcs(root), tests=False)
             for i, l in enumerate(_lines(p), 1)
-            if not l.lstrip().startswith("//") and re.search(r"\b(?:is_library|items_only)\b", l)]
+            if not l.lstrip().startswith("//") and re.search(r"\bstacker::(?:maybe_)?grow\b|\bmaybe_grow\(", l)]
+
+
+def next_std_eager_errors(root: Path) -> list[str]:
+    """Each diagnostic checking every std fn finds (`std-unchecked.tsv`, kept equal to the run by
+    `tests/std_modules.rs`): std checks as an ordinary library only when this is 0.
+    `next_std_unchecked` counts the modules; this counts what is wrong in them, so fixing one of a
+    module's 53 errors shows."""
+    listed = root / NEXT_TESTS / "std-unchecked.tsv"
+    rows = [l.split("\t") for l in _lines(listed) if l.strip()] if listed.is_file() else []
+    return [f"{m}: diagnostic {k + 1}" for m, n in rows for k in range(int(n.strip() or 0))]
 
 
 NEXT_OWN_DECIDERS_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))? )?fn (\w*(?:lend|drop)\w*)")
@@ -2390,6 +2793,52 @@ def next_facade_split(root: Path) -> list[str]:
     return out
 
 
+def facade_disagreements(root: Path) -> list[str]:
+    """Answers the two facades give differently on a spec conformance case, by case and query,
+    where cpl-next is the one off the case's expected answer, or the case does not decide
+    (`tests/facade_agreement.rs` keeps `facade-disagreements.tsv` equal to what it finds). A
+    row owned by `old`, where only the old facade is wrong, does not count. It must reach 0
+    before cpl-next answers for cpl-facade (refactor #5, coordinator 2026-11-28)."""
+    path = root / NEXT_TESTS / "facade-disagreements.tsv"
+    rows = [l.split("\t") for l in _lines(path) if l.strip()] if path.is_file() else []
+    return [f"{r[0]}\t{r[1]}" for r in rows if len(r) > 4 and r[4] != "old"]
+
+
+ID_SETS["facade_disagreements_ids"] = facade_disagreements
+
+
+def _sites_by_text(root: Path, sites: list[str]) -> list[str]:
+    """`path:line` sites as `path: <the line's text>`, an id an edit above it keeps (a repeat of
+    the same text in the file gets ` #2`, ` #3`, ...)."""
+    out, seen = [], {}
+    for site in sites:
+        path, _, rest = site.partition(":")
+        line = rest.split(":", 1)[0]
+        n = int(line) if line.isdigit() else 0
+        lines = _lines(root / path) if n else []
+        key = f"{path}: {lines[n - 1].strip() if 0 < n <= len(lines) else rest}"
+        seen[key] = seen.get(key, 0) + 1
+        out.append(key if seen[key] == 1 else f"{key} #{seen[key]}")
+    return out
+
+
+# Per-id gates where a total hides a new site behind one that left (review-26 item 2).
+def next_whole_program_inputs_ids(root: Path) -> list[str]:
+    return _sites_by_text(root, next_whole_program_inputs(root))
+
+
+def next_link_checker_reads_ids(root: Path) -> list[str]:
+    return _sites_by_text(root, next_link_checker_reads(root))
+
+
+def next_unbuilt_refusals_ids(root: Path) -> list[str]:
+    return [e.rsplit(": ", 1)[0] for e in next_unbuilt_refusals(root)]
+
+
+for _f in (next_whole_program_inputs_ids, next_link_checker_reads_ids, next_unbuilt_refusals_ids):
+    ID_SETS[_f.__name__] = _f
+
+
 NEXT_RUN_CONTRACTS = ("00-snapshot.md", "07-execution.md", "08-events.md")
 
 
@@ -2485,34 +2934,40 @@ def wrong_to_refused(root: Path, ref: str) -> list[str]:
     text = (root / "decisions.md").read_text(encoding="utf-8") if (root / "decisions.md").is_file() else ""
     # Only a numbered decision (`## N.`) names a case: a mention anywhere else is not a ruling.
     named = "".join(re.split(r"(?m)^(?=## \d+\.)", text)[1:]) if re.search(r"(?m)^## \d+\.", text) else ""
-    return sorted(c for c in was_wrong - now if c in cases and f"`{c}`" not in named)
+    # Or refused-unbuilt.tsv lists it with its owner, where next_unbuilt_refusals counts it.
+    unbuilt = {l.split("\t")[0].strip() for l in _lines(root / NEXT_TESTS / "refused-unbuilt.tsv") if l.strip()} \
+        if (root / NEXT_TESTS / "refused-unbuilt.tsv").is_file() else set()
+    return sorted(c for c in was_wrong - now if c in cases and f"`{c}`" not in named and c not in unbuilt)
 
 
 def regressed_named(root: Path, ref: str) -> set[str]:
     """Case ids a list-regeneration commit since `ref` names in a `Regressed: <case> <sha>`
-    trailer, with `sha` already on `ref`: a run that finds a regression records it, so the
-    lists never hold one back. A commit touching anything but the lists (and plan/END-STATE.md,
-    which `scripts/end-state.py` writes from them) names nothing."""
-    lists = {f"{NEXT_TESTS}/{n}" for n in ("passing.txt", "wrong.tsv", "masked.txt", "too-deep.txt", "lowered.txt", "std-unchecked.tsv")}
-    lists.add("plan/END-STATE.md")
+    trailer, with `sha` on `ref` or in the change itself: a run that finds a regression records it, so the
+    lists never hold one back. Any commit may name one, the one that causes it or a later
+    regeneration (coordinator 18:01 11-28: a lane's own fix commit was refused for naming it)."""
     base = (_git(root, "merge-base", ref, "HEAD") or [ref])[0]
     given = []
     for sha in _git(root, "rev-list", f"{base}..HEAD"):
-        files = set(_git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha))
-        if files and files <= lists:
-            given += _git(root, "log", "-1", "--format=%(trailers:key=Regressed,valueonly,separator=%x0a)", sha)
+        given += _git(root, "log", "-1", "--format=%(trailers:key=Regressed,valueonly,separator=%x0a)", sha)
     # The commit being made: pre-commit runs before its message exists, so CPL_REGRESSED names
-    # its trailers (commit-msg writes them in) when what it stages is only the lists.
-    staged = set(_git(root, "diff", "--cached", "--name-only"))
-    if staged and staged <= lists:
+    # its trailers (commit-msg writes them in).
+    if _git(root, "diff", "--cached", "--name-only"):
         given += os.environ.get("CPL_REGRESSED", "").replace(";", "\n").splitlines()
     named = set()
     for t in given:
         case, _, cause = t.strip().partition(" ")
-        if case and cause.strip() and subprocess.run(["git", "merge-base", "--is-ancestor", cause.strip(), ref], cwd=root,
-                                                     env=_git_env(), capture_output=True).returncode == 0:
+        # The cause is on `ref`, or lands with this change (a merged lane's commit, coordinator 15:54 11-28).
+        if case and cause.strip() and any(
+                subprocess.run(["git", "merge-base", "--is-ancestor", cause.strip(), tip], cwd=root,
+                               env=_git_env(), capture_output=True).returncode == 0 for tip in (ref, "HEAD")):
             named.add(case if case.endswith(".cp") else case + ".cp")
     return named
+
+
+def unadmitted(ids: set[str], admitted: set[str]) -> set[str]:
+    """`ids` whose case no `Regressed:` names. An id may add a column after its case (a facade
+    row is `case<TAB>layer`), and naming the case admits each of its rows."""
+    return {i for i in ids if i.split("\t", 1)[0] not in admitted}
 
 
 def set_swaps(root: Path, ref: str) -> list[str]:
@@ -2620,8 +3075,7 @@ def next_std_names(root: Path) -> list[str]:
     at most NEXT_WRAPPER_LINES lines whose body names one (`list_struct()`, `is_str(t)`). The design
     has no privileged std: the library says what a declaration is (a marker or a trait), and the
     compiler reads that, so this reaches 0."""
-    std = root / "crates/cpl-next/std.cp"
-    sources = [*([std] if std.is_file() else []), *sorted((root / "std").glob("**/*.cp"))]
+    sources = sorted((root / "std").glob("**/*.cp"))
     names = {"print", "write", "read"}
     for f in sources:
         text = f.read_text(encoding="utf-8")
@@ -2647,8 +3101,10 @@ def next_std_names(root: Path) -> list[str]:
             hits = [n for n in RUST_STR_RE.findall(line) if n in names and not (table and n in bound[rel])]
             if table and line.strip().startswith("];"):
                 table = None
-            # A display arm naming its own variant (`Stage::Check => "check"`) is the compiler's label.
-            if (arm := NEXT_LABEL_ARM_RE.match(line)) and hits == [arm.group(1).lower()]:
+            # A display arm naming its own variant (`Stage::Check => "check"`, `Role::FromInt =>
+            # "from_int"`) is the compiler's label.
+            if (arm := NEXT_LABEL_ARM_RE.match(line)) and len(hits) == 1 and hits[0] in (
+                    arm.group(1).lower(), re.sub(r"(?<!^)(?=[A-Z])", "_", arm.group(1)).lower()):
                 hits = []
             # A query's name (`const NAME: &'static str = "parse";`) labels its recompute count.
             if NEXT_QUERY_NAME_RE.match(line):
@@ -3756,6 +4212,7 @@ CI_ONLY_WORKFLOWS = {
 # Jobs that write to main or stage binaries for other jobs, inside checking workflows.
 CI_ONLY_JOBS = {
     "ci.yml:regen": "commits regenerated files to main",
+    "ci.yml:lists": "commits the case lists its lists@ shards measured to main",
     "ci.yml:tests-build": "archives the test binaries the `tests` shards run",
 }
 CI_CHECK = re.compile(r"(^|[\s;&|(])\./gradlew\b|(^|[\s;&|(])(\./)?(scripts|editors|research|bench|crates)/\S+\.(sh|py|lua|el|mjs|js)\b|cargo (test|nextest|run)\b"
@@ -4044,6 +4501,136 @@ def next_handoff_side_fields(root: Path) -> list[str]:
     return out
 
 
+def _split_top(text: str) -> list[str]:
+    """`text` split at its commas outside brackets."""
+    parts, depth, cur = [], 0, ""
+    for ch in text:
+        depth += 1 if ch in "<([" else -1 if ch in ">)]" else 0
+        if ch == "," and depth == 0:
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    return [x for x in parts + [cur.strip()] if x]
+
+
+def _pub_sigs(lines: list[str]) -> list[tuple[int, str, str, list[str]]]:
+    """Each pub fn, pub field and pub type alias in `lines`, as (line, kind, name, types): a fn's
+    parameter types (`self` left out), a field's or alias's one type."""
+    out = []
+    in_struct = False
+    for i, line in enumerate(lines):
+        code = line.split("//")[0]
+        if re.match(r"\s*pub(?:\([^)]*\))?\s+struct\s+\w+[^;(]*\{\s*$", code):
+            in_struct = True
+            continue
+        if in_struct:
+            if code.startswith("}"):
+                in_struct = False
+            elif f := re.match(r"\s*pub(?:\([^)]*\))?\s+(\w+):\s*(.+?),?\s*$", code):
+                out.append((i + 1, "field", f.group(1), [f.group(2)]))
+            continue
+        if t := re.match(r"\s*pub(?:\([^)]*\))?\s+type\s+(\w+)(?:<[^=]*>)?\s*=\s*(.+?);", code):
+            out.append((i + 1, "type", t.group(1), [t.group(2)]))
+            continue
+        m = re.match(r"\s*pub(?:\([^)]*\))?\s+(?:const\s+|unsafe\s+)?fn\s+(\w+)", code)
+        if not m:
+            continue
+        sig, k = "", i
+        while k < len(lines):
+            sig += " " + lines[k].split("//")[0]
+            if re.search(r"\)\s*(?:->[^{;]*)?(?:where[^{;]*)?[{;]", sig):
+                break
+            k += 1
+        start = sig.index("(", sig.index(m.group(1)) + len(m.group(1)))
+        depth, end = 0, start
+        for j in range(start, len(sig)):
+            depth += 1 if sig[j] in "<([" else -1 if sig[j] in ">)]" else 0
+            if depth == 0:
+                end = j
+                break
+        params = [p.split(":", 1)[1].strip() for p in _split_top(sig[start + 1:end]) if ":" in p]
+        out.append((i + 1, "fn", m.group(1), params))
+    return out
+
+
+def _program_shape(ty: str) -> str | None:
+    """Which whole-program shape type `ty` holds, if any: `Program`, a slice or Vec of ItemId
+    or ModId, or a tuple pairing an ItemId with a String."""
+    ty = re.sub(r"\s+", "", ty)
+    if re.search(r"\bProgram\b", ty):
+        return "Program"
+    if re.search(r"(?:\[|Vec<)(?:\w+::)*(?:ItemId|ModId)[\];>]", ty):
+        return "list of ids"
+    for inner in re.findall(r"\(([^()]*)\)", ty):
+        elems = [re.sub(r"^&(?:'\w+)?", "", e).split("::")[-1] for e in _split_top(inner)]
+        if "ItemId" in elems and ({"String", "str"} & set(elems)):
+            return "ItemId beside a String"
+    return None
+
+
+def check_program_params(root: Path) -> list[str]:
+    """Each pub fn parameter, pub field or pub type alias of the checker whose type holds a whole
+    program's items (audit #18 item 2): `Program`, a slice or Vec of ItemId or ModId, or a tuple
+    pairing an ItemId with a String, and each pub fn taking an ItemId and a String apart. The
+    checker answers one item at a time (`Checker::top(ItemId)`, `body(FnId)`), keyed by id, and
+    the database runs the loop (handbook/design/next/incremental.md), so this reaches 0."""
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
+        rel = _rel(root, p)
+        for line, kind, name, types in _pub_sigs(_lines(p)):
+            shapes = [s for s in map(_program_shape, types) if s]
+            bare = [re.sub(r"^&(?:'\w+)?|\s", "", t).split("::")[-1] for t in types]
+            if kind == "fn" and "ItemId" in bare and ({"String", "str"} & set(bare)):
+                shapes.append("ItemId beside a String")
+            out += [f"{rel}:{line}: {kind} {name}: {s}" for s in dict.fromkeys(shapes)]
+    return out
+
+
+def next_check_whole_entries(root: Path) -> list[str]:
+    """Each pub fn of the checker that answers the whole program at once, returning `Typed`, and
+    each pub fn parameter, pub field or pub type alias that holds the whole declaration table
+    (`Decls`) rather than a view of it. The checker's entries are to be `body(FnId)` and its
+    kin, each returning that item's own answer and reading declarations through views, so this
+    reaches 0 (per-item checker S4)."""
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
+        rel, lines = _rel(root, p), _lines(p)
+        for line, kind, name, types in _pub_sigs(lines):
+            if any(re.search(r"(?<![\w:])(?:\w+::)*Decls\b", t) for t in types):
+                out.append(f"{rel}:{line}: {kind} {name}: the whole Decls")
+            if kind == "fn":
+                sig, k = "", line - 1
+                while k < len(lines) and not re.search(r"[{;]", sig):
+                    sig += " " + lines[k].split("//")[0]
+                    k += 1
+                ret = re.search(r"\)\s*->\s*([^{;]+?)\s*(?:where\b|[{;])", sig)
+                if ret and re.fullmatch(r"(?:\w+::)*Typed", ret.group(1).strip()):
+                    out.append(f"{rel}:{line}: fn {name}: answers the whole program")
+    return out
+
+
+def next_check_relay_sites(root: Path) -> list[str]:
+    """Lines of the new pipeline that hold back or relay the checker's diagnostics: each naming
+    the `deferred` store (`Typed::deferred`, `Deferred`, `Answers::deferred`, link's
+    `c.deferred(g)`), and each of the checker's quiet branch (`quiet`, `quiet_fns`,
+    `through_trait`), which decides whose errors are deferred. Each `body(FnId)` answer is to
+    carry its own diagnostics and the driver to pick which answers it reports, so link says only
+    link errors and this reaches 0 (per-item checker S4)."""
+    store = re.compile(r"\b(?:deferred|Deferred)\b")
+    branch = re.compile(r"\b(?:quiet|quiet_fns|through_trait)\b")
+    out = []
+    for src in sorted(root.glob("crates/cpl-next*/src")):
+        check = src.parent.name == "cpl-next-check"
+        for p in _rs_files(root, _rel(root, src), tests=False):
+            rel = _rel(root, p)
+            for i, line in enumerate(_lines(p), 1):
+                code = line.split("//", 1)[0]
+                if store.search(code) or (check and branch.search(code)):
+                    out.append(f"{rel}:{i}")
+    return out
+
+
 def next_check_set_facts(root: Path) -> list[str]:
     """Sites in the checker that build a function-value set fact, `SetTy::Global` or
     `SetTy::AddedAt` (shortcut audit S25): which closures a set holds is a link-time fact
@@ -4159,6 +4746,58 @@ def link_reads_check(root: Path) -> list[str]:
     return out
 
 
+# The carriers of checker output a link line may name: the checked program, its answers, an item's
+# checked facts and the relayed diagnostics.
+LINK_CHECKER_CARRIERS = ("Whole", "Answers", "ItemChecked", "Deferred")
+
+
+def next_link_checker_reads(root: Path) -> list[str]:
+    """Each line of cpl-next-link that reads checker output, by the data, not by type names
+    (review-25 item 1): a call of any method the `Checked` view declares (cpl-next-decls
+    views.rs), through whatever binding or field holds it, or a naming of a carrier of checker
+    output (`LINK_CHECKER_CARRIERS`). Link reads only decls and IR, so it goes to 0. At its
+    baseline, 11: lib.rs's struct fields (`checked`), a global's type (`global_ty`), a domain's
+    owner, name, impls and counted (`domain` x5), a global's `top` (`global` x2) and a context's
+    copy (`ctx_impl`); events.rs's global (`global`)."""
+    views = root / "crates/cpl-next-decls/src/views.rs"
+    methods: set[str] = set()
+    if views.is_file():
+        lines = list(_lines(views))
+        for i, line in enumerate(lines):
+            if re.match(r"\s*pub trait Checked\b", line):
+                methods |= {m.group(1) for x in lines[i + 1:_block(lines, i) + 1]
+                            if (m := re.match(r"\s*fn (\w+)", x))}
+    call = re.compile(r"\.(?:%s)\(" % "|".join(sorted(methods))) if methods else None
+    carrier = re.compile(r"\b(?:%s)\b" % "|".join(LINK_CHECKER_CARRIERS))
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-link/src", tests=False):
+        for i, line in enumerate(_lines(p), 1):
+            code = line.split("//")[0]
+            if call and call.search(code) or carrier.search(code):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
+def next_iteration_caps(root: Path) -> list[str]:
+    """Each numeric `const` in cpl-next-link and cpl-next-own (review-25 item 2): a cap on a loop's
+    rounds or an instance count stands in for a fixpoint that ends by itself, and is wrong for
+    the program that needs one more."""
+    cap = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?const\s+\w+\s*:\s*(?:[ui](?:8|16|32|64|128|size))\s*=\s*[\d_]+\s*;")
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-link/src", "crates/cpl-next-own/src", tests=False):
+        out += [f"{_rel(root, p)}:{i}" for i, line in enumerate(_lines(p), 1) if cap.match(line)]
+    return out
+
+
+def next_error_truncations(root: Path) -> list[str]:
+    """Each `errors.truncate(` in the new checker (review-26 item 5): a probe that checks, then drops
+    what it found, asks a question the checker should answer without diagnosing. Reaches 0."""
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
+        out += [f"{_rel(root, p)}:{i}" for i, line in enumerate(_lines(p), 1) if "errors.truncate(" in line]
+    return out
+
+
 def _crate_deps(root: Path) -> dict[str, list[str]]:
     """Each workspace crate's normal `cpl-*` dependencies (not dev or build), by package name.
     `cargo metadata` resolves renames (`x = { package = "cpl-next-check" }`) and
@@ -4210,16 +4849,66 @@ AFTER_LOWER_CRATES = ("cpl-next-own", "cpl-next-link", "cpl-next-cpp", "cpl-next
 # A scope key built from another name (`{d}$lo`, `{b}.{field}`): meaning carried in a string.
 # `{lo}..={hi}` shows a range type and is no key. Positional holes (`{}`, `{0}`) count too.
 NEXT_NAME_KEY_RE = re.compile(r'format!\("\{(?:[a-z_]\w*|\d*)\}(?:\$|\.(?!\.))')
+NEXT_FN_NAME_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)")
+# A fn that only spells a type or value for a reader (`run_shown`, `fmt`): its text is never a key.
+NEXT_SHOWN_FN_RE = re.compile(r"(?:^|_)(?:shown?|fmt|display)(?:_|$)")
 
 
 def next_check_name_keys(root: Path) -> list[str]:
     """Checker lines that build a binding or lookup key by formatting another name (`{d}$lo`,
     `{b}.{field}`): a domain's slots or a scoped member found by spelling, not by an id bound in
     scope, so a rename, shadow or nesting bug becomes a wrong domain. 0 is every such slot an id."""
-    return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, "crates/cpl-next-check/src", tests=False)
-            if not p.name.endswith("_tests.rs")
-            for i, l in enumerate(_lines(p), 1) if not l.lstrip().startswith("//") and NEXT_NAME_KEY_RE.search(l)]
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
+        if p.name.endswith("_tests.rs"):
+            continue
+        fn = ""
+        for i, l in enumerate(_lines(p), 1):
+            if m := NEXT_FN_NAME_RE.match(l):
+                fn = m.group(1)
+            if not l.lstrip().startswith("//") and NEXT_NAME_KEY_RE.search(l) and not NEXT_SHOWN_FN_RE.search(fn):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
 
+
+# S11: a walk of one trait's impls, a fit of an impl's head against a type, and a keep of one.
+IMPL_WALK_RE = re.compile(r"\b(?:trait_impls|impls_of|ranked_impls)\(|\.impls\.iter\(\)")
+IMPL_ASKS_RE = re.compile(r"\.(?:any|all|count)\(")
+IMPL_FIT_RE = re.compile(r"\b(?:fits_impl|impl_args_for|impl_args|args_in|head_fits|fit|fit_cty)\(|"
+                         r"matches!\(&?\w+\.for_, Ty::(?:Fn|Param)\b")
+IMPL_KEEP_RE = re.compile(r"\.(?:find|find_map|min|max|min_by_key|max_by_key|position)\(|\.next\(\)|"
+                          r"\blet \[|\bbreak;")
+
+
+def _walk_chain(text: str, at: int) -> str:
+    """The method chain a walk starts at `at`: up to its statement's `;` or a loop's `{`."""
+    depth = 0
+    for i in range(at, len(text)):
+        c = text[i]
+        depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(c, 0)
+        if depth <= 0 and c in ";{":
+            return text[at:i]
+        if c == "{" or c == "}":
+            depth += 1 if c == "{" else -1
+    return text[at:]
+
+
+def next_impl_solvers(root: Path) -> list[str]:
+    """Non-test cpl-next fns that walk a trait's impls, fit their heads against a type and keep
+    one (S11): each is a second answer to "which impl applies" beside decls `Impls::best_in`,
+    free to disagree with it on rank, blankets or bounds. A walk whose chain ends in `.any`,
+    `.all` or `.count` asks only whether one exists. 1 is every choice made by `best_in`."""
+    out = []
+    for p, line, name, body in _fn_bodies(root):
+        rel = _rel(root, p)
+        if not rel.startswith("crates/cpl-next") or p.name.endswith("_tests.rs"):
+            continue
+        text = "\n".join(body)
+        if not (IMPL_FIT_RE.search(text) and IMPL_KEEP_RE.search(text)):
+            continue
+        if any(not IMPL_ASKS_RE.search(_walk_chain(text, m.start())) for m in IMPL_WALK_RE.finditer(text)):
+            out.append(f"{rel}:{line} {name}")
+    return out
 
 NEXT_TEXT_KEYED_RE = re.compile(
     r"\b(?:HashMap|HashSet|BTreeMap|BTreeSet)<\s*(?:String|&(?:'\w+\s+)?str|Box<str>|Arc<str>|Rc<str>)\s*[,>]"
@@ -4966,6 +5655,8 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "crates/cpl-next/tests/lowered.txt": ("next_lowered", "core", "deleted: programs.rs fails on any error only lowering finds"),
     "crates/cpl-next/tests/error-typed.txt": ("next_error_typed", "core", "deleted: the verifier refuses any instance holding an error type"),
     "crates/cpl-next/tests/std-unchecked.tsv": ("next_std_unchecked", "core", "deleted: std_modules.rs fails on any std module that does not compile"),
+    "crates/cpl-next/tests/refused-unbuilt.tsv": ("next_unbuilt_refusals", "core", "deleted: each case's slice is built, so it is wrong or passing again"),
+    "crates/cpl-next/tests/std-quiet.tsv": ("next_std_quiet_errors", "core", "deleted: std_quiet.rs fails on any std error a program hides"),
     "crates/cpl-next/tests/wrong.tsv": ("next_wrong", "core", "deleted: programs.rs fails on any wrong case"),
     "crates/cpl-next/tests/masked.txt": ("next_masked", "core", "deleted: no refusal hides a verdict beside it"),
     "crates/cpl-next/tests/too-deep.txt": ("next_oracle_too_deep", "core", "deleted: the oracle runs every case"),
@@ -5066,10 +5757,17 @@ def rust_idiom_lints(root: Path) -> list[str]:
     return out
 
 
-HARD_ZERO = frozenset({"frozen_std_drift", "next_oracle_too_deep", "decls_const_op_arms", "next_standin_notes", "next_old_parser_accepts_unruled", "next_listed_twice", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
+# Counters that end at a shrink-only ceiling, not at 0: the count each branch records in
+# debt-ratchet.json, which only falls. `--zero` and the end state take them at or under it.
+# The oracle stays, small (decision 20 of handbook/design/next/decisions.md); the C++ GLUE is the
+# host plumbing no `ops` row has a meaning for.
+CEILINGS = frozenset({"next_reference_evaluator_lines", "next_cpp_glue_lines"})
+
+HARD_ZERO = frozenset({"next_oracle_too_deep", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
+    "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
-    "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "host_stack_deps", "tool_compiler_deps", "end_state_broken", "next_cases_removed",
+    "host_stack_deps", "unreferenced_scripts", "explain_copy_mismatches", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
     "cpp_deep_copies", "conformance_wrong_output", "cpp_sunk_copies",
     "habit_matchers", "corpus_fmt_dirty", "judge_tables", "v02_port_files", "reviews_uncapped", "lint_std_names", "cpl_env_reads", "dead_code_allows",
     "lint_name_matchers", "lint_type_syntax", "domain_member_names",
@@ -5121,6 +5819,10 @@ HARD_ZERO = frozenset({"frozen_std_drift", "next_oracle_too_deep", "decls_const_
 })
 # Paid down to the one place the thing lives: above the floor fails, with no baseline.
 HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
+# name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
+# on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
+# compiles (Lane A, coordinator 23:42).
+ZERO_WITH = {"next_library_gates": "next_std_unchecked"}
 
 # name -> (label, measure, ratcheted). Informational counts are shown, never gated.
 COUNTERS = {
@@ -5180,6 +5882,7 @@ COUNTERS = {
     "unreferenced_scripts": ("files under scripts/ nothing else names (Infra)", unreferenced_scripts, True),
     "tests_unrun": ("workspace Rust tests no CI tier runs", tests_unrun, True),
     "decision_dup_numbers": ("decision numbers headed twice in decisions.md", decision_dup_numbers, True),
+    "decision_dangling_cites": ("`decision N` citations no decisions.md heading has (target 0)", decision_dangling_cites, True),
     "lint_dup_helpers": ("helper fns copied across lint rule files", lint_dup_helpers, True),
     "plan_delta_lines": ("lines of notes under plan/domains/*/delta", plan_delta_lines, True),
     "why_written_twice": ("reasoning written in two homes, or rationale under spec/", why_written_twice, True),
@@ -5208,12 +5911,19 @@ COUNTERS = {
     "next_old_parser_accepts_unruled": ("old-parser accepts citing no decision or not expecting E0503/E0504 (Core)", next_old_parser_accepts_unruled, True),
     "next_error_typed": ("programs cases linking an instance that holds an error type (Core)", next_error_typed, True),
     "next_std_unchecked": ("std modules the new pipeline does not compile, every fn checked (Core)", next_std_unchecked, True),
+    "next_unbuilt_refusals": ("cases main judged wrong that cpl-next refuses on an unbuilt slice, each with its owner (Core)", next_unbuilt_refusals, True),
+    "next_std_quiet_errors": ("std check errors a program hides by checking library impls quietly (Core)", next_std_quiet_errors, True),
+    "next_const_evaluators": ("new-pipeline files that evaluate a constant expression, the shared Consts evaluator among them (Core)", next_const_evaluators, True),
     "next_core_privilege": ("checks giving core's module powers no library has in the new pipeline (Core)", next_core_privilege, True),
     "next_whole_program_inputs": ("new-pipeline params, fields, closures and holder-struct methods that hold a whole-program value (Core)", next_whole_program_inputs, True),
+    "next_global_numberings": ("new-pipeline ids numbered by a program-wide table's length (Core)", next_global_numberings, True),
     "next_handoff_side_fields": ("fields reaching link beside the IR, through any struct or tuple of the handoff (Core)", next_handoff_side_fields, True),
+    "next_check_relay_sites": ("lines holding back or relaying checker diagnostics: the deferred store and the quiet branch (Core)", next_check_relay_sites, True),
+    "next_check_whole_entries": ("checker pub fns answering the whole program (-> Typed) and pub params, fields and types holding the whole Decls rather than a view (Core)", next_check_whole_entries, True),
+    "check_program_params": ("checker pub params, fields and types holding a whole program's items: Program, a list of ids, an ItemId beside a String (Core)", check_program_params, True),
     "next_check_set_facts": ("checker sites building a function-value set fact link should own (Core)", next_check_set_facts, True),
     "next_snapshot_keyed_queries": ("facade answers memoized per whole snapshot, not per item (Core)", next_snapshot_keyed_queries, True),
-    "next_reference_evaluator_lines": ("code lines of the new pipeline's reference interpreter (Core)", next_reference_evaluator_lines, True),
+    "next_reference_evaluator_lines": ("code lines of the new pipeline's reference interpreter, the test oracle (Core; ceiling, not 0)", next_reference_evaluator_lines, True),
     "next_harness_refusals": ("sites in the new harness that answer refused themselves instead of the pipeline (Core; target 0)", next_harness_refusals, True),
     "next_oracle_callers": ("non-test callers of the new pipeline's reference interpreter, the tests' oracle (Core)", next_oracle_callers, True),
     "next_layout_outside_table": ("lines in the new engine or C++ emitter that read struct fields or union members around the IR's one layout table (Core)", next_layout_outside_table, True),
@@ -5221,22 +5931,40 @@ COUNTERS = {
     "next_source_text_guards": ("new-pipeline guards that read Rust source as text through include_str! (Core)", next_source_text_guards, True),
     "decls_const_op_arms": ("per-operator TokenKind arms in cpl-next-decls, which evaluates constants through ir's ops (Core)", decls_const_op_arms, True),
     "next_synthetic_name_tests": ("cpl-next checker tests of a name's text for the synthetic `$` (Core)", next_synthetic_name_tests, True),
+    "raw_int_range_alternation": (
+        "`Ty::Range(..) | Ty::RangeOf(_)` spelled out in cpl-next outside ir, not `is_int_range()` (Core)",
+        raw_int_range_alternation,
+        True,
+    ),
+    "catalogue_next_markers": (
+        "error codes the catalogue marks `*(next)*`, emitted only by cpl-next until the switch (Core)",
+        catalogue_next_markers,
+        True,
+    ),
     "next_op_arms_outside_ir": ("new-pipeline `Intr::` match arms outside cpl-next-ir that are not a back end's machine primitive, or a primitive a back end lacks (Core)", next_op_arms_outside_ir, True),
     "next_repr_second_defs": ("new-pipeline definitions of a representation predicate (unlent, plain, stores) outside the IR's one classifier (Core)", next_repr_second_defs, True),
     "next_core_standin_lines": ("lines of the new pipeline's private core stand-in std.cp (Core)", next_core_standin_lines, True),
-    "next_cpp_runtime_lines": ("lines of hand-written C++ runtime in the new emitter (Core)", next_cpp_runtime_lines, True),
+    "next_cpp_runtime_lines": ("lines of hand-written C++ value runtime in the new emitter (Core)", next_cpp_runtime_lines, True),
+    "next_cpp_glue_lines": ("lines of the new emitter's C++ GLUE, computing no value (Core; ceiling, not 0)", next_cpp_glue_lines, True),
     "next_split": ("cases whose interpreter, engine and C++ runs disagree: one source of semantics broken (Core)", next_split, True),
     "next_wrong_accepts": ("cases the new pipeline accepts that must be rejected: soundness holes (Core)", next_wrong_accepts, True),
     "next_wrong_outputs": ("cases that run but print a wrong answer or miss a note: wrong answers judged as accepted (Core)", next_wrong_outputs, True),
     "next_listed_twice": ("cases on two committed verdict lists: the lists contradict themselves (Core)", next_listed_twice, True),
+    "next_list_disorder": ("rows of a committed case list repeated or out of order (Core)", next_list_disorder, True),
     "next_late_rejects": ("cases the spec accepts that link or own rejects with a user code: unbuilt features said as errors (Core)", next_late_rejects, True),
     "next_core_checks": ("new-pipeline code singling out core or a std module by id or name (Core)", next_core_checks, True),
     "next_ignored_settings": ("new-pipeline settings accepted and then ignored: an empty arm over source names (Core)", next_ignored_settings, True),
     "next_hidden_const_evaluators": ("constant evaluators outside cpl-next-consts, over the whole program (Core)", next_hidden_const_evaluators, True),
+    "next_views_served_by_decls": ("views the whole Decls implements, not a per-key query (Core)", next_views_served_by_decls, True),
     "event_labels": ("new-pipeline events named by a label string instead of a typed point (Core)", event_labels, True),
     "trace_old_interp_uses": ("tool and facade lines reading the old interpreter's trace (Core)", trace_old_interp_uses, True),
     "next_name_compares": ("new-pipeline comparisons of source text against a fixed identifier: names known by text (Core)", next_name_compares, True),
+    "next_domain_fiat": ("new-pipeline code letting a domain meet a trait with no impl row (Core)", next_domain_fiat, True),
     "next_library_gates": ("new-pipeline checks of whether a module is a library: std-only rules (Core)", next_library_gates, True),
+    "next_entry_rules": ("new-pipeline rules for the program's own file, each citing its spec row (Core)", next_entry_rules, True),
+    "next_debug_text_logic": ("new-pipeline logic reading `{:?}` text as data (Core)", next_debug_text_logic, True),
+    "next_host_stack_grow": ("new-pipeline host-stack growth calls (Core)", next_host_stack_grow, True),
+    "next_std_eager_errors": ("diagnostics checking every std fn finds (Core)", next_std_eager_errors, True),
     "next_ownership_outside_own": ("new-pipeline fns outside cpl-next-own deciding a lend or drop (Core)", next_ownership_outside_own, True),
     "next_weak_oracle_passes": ("new-pipeline passing cases whose oracle is exit 1 or ok without output (Core)", next_weak_oracle_passes, True),
     "syntax_std_names": ("string literals in cpl-syntax and cpl-next-syntax naming a std type (Core)", syntax_std_names, True),
@@ -5246,6 +5974,7 @@ COUNTERS = {
     "next_asks_refused": ("conformance cases refused for a header the new harness does not judge (Core)", next_asks_refused, True),
     "next_layer_foreign_deps": ("compiler layer crates depending on a tool or build crate (Core)", next_layer_foreign_deps, True),
     "next_facade_split": ("facade queries the two facades do not share, and second Session/Snapshot types (Core)", next_facade_split, True),
+    "facade_disagreements": ("facade query answers cpl-next gives off-spec or undecided where cpl-facade differs (Core)", facade_disagreements, True),
     "next_run_api_unbuilt": ("contract 0/7/8 run and event members with no cpl-next counterpart (Core)", next_run_api_unbuilt, True),
     "old_parser_lines": ("code lines of the old parser `cpl-syntax/src/parser*`, deleted when the lossless tree's parser lands (Core; target 0)",
                          old_parser_lines, True),
@@ -5258,9 +5987,13 @@ COUNTERS = {
     "own_databases": ("Database built outside cpl-check", own_databases, True),
     "ir_reinfer": ("lowering re-inferring a type the checker's facts give", ir_reinfer, True),
     "next_check_name_keys": ("checker keys built by formatting another name, not an id (Core)", next_check_name_keys, True),
+    "next_impl_solvers": ("cpl-next fns that walk impls and fit heads to pick one, beside Impls::best_in (Core)", next_impl_solvers, True),
     "next_string_keyed_maps": ("new-pipeline tables keyed by a name's text after resolution, not an id (S4, Core)", next_string_keyed_maps, True),
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
+    "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
+    "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),
+    "next_link_checker_reads": ("lines of the new pipeline's linker reading checker output, by the data: a `Checked` view call or a carrier of checker output (Core; target 0)", next_link_checker_reads, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
     "stress_hand_json": ("hand-built JSON in cpl-stress and cpl-wasm", stress_hand_json, True),
     "helper_env_vars": ("CPL_* helper side channels beyond CPL_SEED", helper_env_vars, True),
@@ -5471,7 +6204,27 @@ def improved(actual: dict, baseline: dict) -> list[str]:
     return names
 
 
-def evaluate(actual: dict, baseline: dict) -> tuple[list[str], list[str], list[str]]:
+def admitted_ids(root: Path) -> Callable[[str, str], bool]:
+    """Whether an id new to an id set is admitted on any push, not only through a regeneration's
+    `--update` (coordinator 18:01 11-28): a commit since main names its case in
+    `Regressed: <case> <sha>`, or a signed `[[raise]]` row of the set's counter lists it in `ids`."""
+    named = regressed_named(root, "origin/main") if _git(root, "rev-parse", "-q", "--verify", "origin/main") else set()
+    signed: dict[str, set[str]] = {}
+    for row in signoffs(root).get("raise", []):
+        signed.setdefault(str(row.get("counter")), set()).update(row.get("ids") or [])
+    return lambda key, i: (i in signed.get(key, set()) or i in signed.get(key.removesuffix("_ids"), set())
+                           or i.split("\t")[0].split(":")[0] in named)
+
+
+def slack(actual: dict, baseline: dict) -> list[str]:
+    """The error for counters measuring below their baselines: tight baselines (review-26 item 1)."""
+    names = improved(actual, baseline)
+    return [f"{' '.join(names)}: measure below the baseline; lower it in this commit (`--tighten`, "
+            f"or `--update {' '.join(names)}`) so no regression hides in the slack"] if names else []
+
+
+def evaluate(actual: dict, baseline: dict,
+             admit: Callable[[str, str], bool] = lambda key, i: False) -> tuple[list[str], list[str], list[str]]:
     """Return (errors, warnings, notes) comparing `actual` against `baseline`.
 
     A counter or the edge list missing from the baseline is not checked yet.
@@ -5501,6 +6254,10 @@ def evaluate(actual: dict, baseline: dict) -> tuple[list[str], list[str], list[s
             continue
         if name in HARD_ZERO and int(actual.get(name, 0)) > 0:
             errors.append(f"{label}: {actual[name]} found; this debt is paid off and must stay at 0 "
+                          f"(`--list {name}` shows them)")
+            continue
+        if (dep := ZERO_WITH.get(name)) and dep in actual and int(actual[dep]) == 0 and int(actual.get(name, 0)) > 0:
+            errors.append(f"{label}: {actual[name]} found; {dep} is 0, so this must be 0 too "
                           f"(`--list {name}` shows them)")
             continue
         if not gated or name not in actual:
@@ -5556,6 +6313,7 @@ def evaluate(actual: dict, baseline: dict) -> tuple[list[str], list[str], list[s
     for key in ID_SETS:
         if key in baseline and key in actual:
             known, now = set(baseline[key]), set(actual[key])
+            now = {i for i in now if not admit(key, i)}
             for case in sorted(now - known):
                 errors.append(f"{case}: new in {key} (a fix elsewhere keeps the count, not this case; fix it, "
                               f"or `--update {key}` with a Regressed: line naming the case and its commit)")
@@ -5618,44 +6376,6 @@ def remeasured(root: Path, base: str, name: str) -> bool:
     return bool(paths) and bool(_git(root, "diff", "--name-only", base, "--", *paths))
 
 
-def upstream_counters(actual: dict, baseline: dict, bumps: list[str]) -> set[str]:
-    """The counters main must be measured for: those over their baseline (main's
-    debt or this change's) and those raised (a restore of a number lowered by hand
-    passes only if main measures it; 0e6b20d67's 1 -> 61 was refused unmeasured)."""
-    over = {n for n, (_, _, g) in COUNTERS.items() if g and n in baseline and n in actual
-            and n not in HARD_ZERO and n not in HARD_FLOOR and int(actual[n]) > int(baseline[n])}
-    paid = {n for n in HARD_ZERO | set(HARD_FLOOR) if int(actual.get(n, 0)) > HARD_FLOOR.get(n, 0)}
-    return over | paid | ({b.partition(":")[0] for b in bumps} & set(COUNTERS))
-
-
-def waived(errors: list[str], mine: list[str], actual: dict, upstream: dict) -> list[str]:
-    """The errors main already has that still fail this push: one leak must not spread to every
-    lane (17:00 trend audit). A hard zero always fails; any other counter over its baseline on
-    main fails unless this change lowers it. A case counter measured by a full run is CI's on
-    main and never blocks a push (Ryan's 16:00 ruling)."""
-    def num(v) -> int:
-        return len(v) if isinstance(v, (list, tuple, set, dict)) else int(v)
-    out = []
-    for e in errors:
-        if e in mine:
-            continue
-        name = next((n for n in COUNTERS if e.startswith(f"{COUNTERS[n][0]}: ")), None)
-        if name is None or name in HARD_ZERO or name in HARD_FLOOR:
-            out.append(e)
-        elif name not in RUN_MEASURED + CASE_COUNTED and name not in CI_ONLY and name in upstream \
-                and num(actual[name]) >= num(upstream[name]):
-            out.append(e)
-    return out
-
-
-def mains_paid_debt(actual: dict, upstream: dict) -> set[str]:
-    """Hard-zero (and hard-floor) counters over their limit here by no more than main already
-    measures: main's red, which its owner fixes and CI on main still fails, not this change's.
-    A change that adds one more fails, so a red main never makes every land skip the gate."""
-    return {n for n in HARD_ZERO | set(HARD_FLOOR)
-            if HARD_FLOOR.get(n, 0) < int(actual.get(n, 0)) <= int(upstream.get(n, -1))}
-
-
 def unhidden_wrong(root: Path, ref: str) -> list[str]:
     """Cases `ref` refused that this tree lists wrong: a refusal no longer hides their wrong
     verdict, so each admits one to `next_wrong`. A case `ref` passed, or one it lacks, never does."""
@@ -5690,9 +6410,17 @@ def signoffs(root: Path) -> dict:
 
 
 SIGNOFF_FIELDS = {"lane_for": {"sha": str, "lane": str, "why": str},
+                  # A lane merged whole: its commits `tip` reaches and `main` does not (`lane_merged`).
+                  "lane_merge": {"tip": str, "main": str, "lane": str, "why": str},
                   "raise": {"counter": str, "old": int, "new": int, "why": str},
                   "frozen": {"patch_id": str, "sha": str, "why": str},
-                  "budget_raise": {"crate": str, "old": int, "new": int, "why": str}}
+                  "budget_raise": {"crate": str, "old": int, "new": int, "why": str},
+                  # A `CEILINGS` counter's end on a branch: the count it stops at instead of 0.
+                  "ceiling": {"counter": str, "branch": str, "count": int, "why": str},
+                  # A measurement correction that shows debt already there: the commit `sha` that
+                  # changes how `counter` is measured moves it `old` -> `new` (coordinator 19:58
+                  # 11-28). Not a raise, so a `CEILINGS` counter takes one too (`ceiling`).
+                  "recount": {"counter": str, "old": int, "new": int, "sha": str, "why": str}}
 # Fields a row may add: a raise names its commit, and a time-boxed one the case ids it admits, when
 # it lapses, and the branch whose merge (after `since`) ends it (`timeboxed`).
 SIGNOFF_OPTIONAL = {"raise": {"sha": str, "patch_id": str, "ids": list, "expires": datetime.datetime,
@@ -5726,6 +6454,82 @@ def signoffs_malformed(root: Path) -> list[str]:
                 out.append(f"{SIGNOFFS}: [[{kind}]] row {n} mistypes {', '.join(odd)}")
             if isinstance(row, dict) and "ids" in row and "expires" not in row:
                 out.append(f"{SIGNOFFS}: [[{kind}]] row {n} admits ids with no `expires`")
+    return out
+
+
+def ceiling(root: Path, name: str, recorded: int, branch: str = "main") -> int:
+    """Where a `CEILINGS` counter ends on `branch`: its signed `[[ceiling]]` row's count, the
+    coordinator's number, not whatever debt-ratchet.json records (review-24 item 3); the
+    recorded count only for a counter with no row."""
+    rows = [r for r in signoffs(root).get("ceiling", []) if r.get("counter") == name and r.get("branch") == branch]
+    # A signed recount restarts the ceiling at its count: earlier [[ceiling]] rows measured otherwise.
+    recounts = sorted((str(r.get("signed_at", "")), int(r["new"])) for r in signoffs(root).get("recount", [])
+                      if r.get("counter") == name)
+    if recounts:
+        rows = [r for r in rows if str(r.get("signed_at", "")) > recounts[-1][0]]
+        return min([recounts[-1][1], *(int(r["count"]) for r in rows)])
+    return min(int(r["count"]) for r in rows) if rows else recorded
+
+
+def remeasured_by(root: Path, sha: str, name: str) -> bool:
+    """Whether commit `sha` changes the code that measures `name`."""
+    fn = COUNTERS[name][1].__name__ if name in COUNTERS else None
+    if not fn:
+        return False
+    at = lambda ref: subprocess.run(["git", "-C", str(root), "show", f"{ref}:scripts/debt-ratchet.py"],
+                                    capture_output=True, text=True, env=_git_env()).stdout
+    before, after = at(f"{sha}^"), at(sha)
+    return bool(after) and _measuring_code(before, fn) != _measuring_code(after, fn)
+
+
+def ceiling_raises(root: Path, base: str) -> list[str]:
+    """Each commit in `base..HEAD` whose `[[ceiling]]` row sets a counter's count on a branch
+    above the lowest its rows set before, or whose `[[raise]]` row or `Raise:` trailer raises a
+    `CEILINGS` counter: a ceiling only comes down, never by a row (17:00 audit: the interpreter's
+    was raised 3 times in a day; coordinator 18:31 11-28)."""
+    out = []
+    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
+        shown = subprocess.run(["git", "-C", str(root), "show", f"{sha}^:{SIGNOFFS}"], capture_output=True,
+                               text=True, env=_git_env())
+        try:
+            before = tomllib.loads(shown.stdout).get("ceiling", []) if shown.returncode == 0 else []
+        except tomllib.TOMLDecodeError:
+            before = []
+        for kind, row in added_rows(root, sha):
+            was = [int(r["count"]) for r in before if kind == "ceiling" and
+                   (r.get("counter"), r.get("branch")) == (row.get("counter"), row.get("branch"))]
+            if was and int(row.get("count", 0)) > min(was):
+                out.append(f"{sha[:9]}: raises {row.get('counter')}'s [[ceiling]] on {row.get('branch')} "
+                           f"from {min(was)} to {row.get('count')}; a ceiling only comes down")
+            if kind == "raise" and row.get("counter") in CEILINGS:
+                out.append(f"{sha[:9]}: its [[raise]] row raises {row['counter']}, a ceiling; "
+                           f"a ceiling only comes down")
+    return out + [f"{sha}: its `Raise: {name}` raises a ceiling; a ceiling only comes down"
+                  for sha, name, _ in raises(root, base) if name in CEILINGS]
+
+
+def signoffs_off_ref(root: Path) -> list[str]:
+    """Rows of this tree's `SIGNOFFS` naming a `sha` that no pushed ref and not HEAD holds: a row
+    signs a commit that reaches main, never one left on a local branch or rewritten away
+    (review-24 item 3)."""
+    path = root / SIGNOFFS
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except tomllib.TOMLDecodeError:
+        return []
+    out = []
+    for kind, rows in data.items():
+        for row in rows if isinstance(rows, list) else []:
+            sha = str(row.get("sha", "")).strip() if isinstance(row, dict) else ""
+            # A row with a `patch_id` is matched by it, which a rebase keeps; its `sha` only notes
+            # where the commit was first made.
+            if not sha or str(row.get("patch_id", "")).strip():
+                continue
+            held = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=root,
+                                  env=_git_env(), capture_output=True).returncode == 0 or \
+                bool(_git(root, "branch", "-r", "--contains", sha, env=_git_env()))
+            if not held:
+                out.append(f"{SIGNOFFS}: a [[{kind}]] row names {sha}, which no pushed ref or HEAD holds")
     return out
 
 
@@ -5775,18 +6579,77 @@ def owner_approved(sha: str) -> bool:
 
 def signoff_edits(root: Path, base: str) -> list[str]:
     """Commits in `base..HEAD` that main doesn't hold and that edit `SIGNOFF_PATHS`, on any
-    branch: only a PR a code owner approves changes them (`owner_approved`), so a lane never
-    signs its own debt off."""
+    branch, other than ones only adding rows that say who signed them and when
+    (`signed_rows_only`) or merged in a PR a code owner approved (`owner_approved`)."""
     # CI on main has origin/main at the pushed tip, so there it would hide the push itself.
     main = ["--not", "origin/main"] if os.environ.get("GITHUB_REF") != "refs/heads/main" and \
         _git(root, "rev-parse", "-q", "--verify", "origin/main", env=_git_env()) else []
     return [f"{sha[:9]}: edits {SIGNOFFS} or its CODEOWNERS; only a PR its code owner approves may, "
             f"so send the row to the coordinator"
             for sha in _git(root, "rev-list", f"{base}..HEAD", *main, "--", *SIGNOFF_PATHS, env=_git_env())
-            if not owner_approved(sha)]
+            if not owner_approved(sha) and not signed_rows_only(root, sha)]
 
 
-SKIPPED_RATCHET_RE = re.compile(r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists?)\b", re.M | re.I)
+# "list" alone is an ordinary word ("a list of ...", coordinator 18:01 11-28); only skipping the
+# lists' regeneration skips a measurement.
+SKIPPED_RATCHET_RE = re.compile(
+    r"^Skipped:.*\b(ratchet|debt-ratchet|full suite|lists? regen\w*|regenerat\w* (?:of )?(?:the )?lists?)\b",
+    re.M | re.I)
+# `Skipped: pre-commit ratchet, red at base on <id>` (coordinator 17:42 11-28): the hook was
+# skipped because main's tip already fails on someone else's id, and CI's ratchet still
+# measures this commit's tip, so it skips no measurement.
+RED_AT_BASE_RE = re.compile(r"^Skipped:.*\bred at base\b", re.I)
+
+
+# Never skipped as red at base: soundness, whoever broke it (review-26 item 3).
+NEVER_RED_AT_BASE = frozenset({"next_wrong_outputs", "next_wrong_accepts"})
+RED_AT_BASE_FORM_RE = re.compile(r"\bred at base on (\w+) \(([0-9a-f]{7,40})\)", re.I)
+SANITIZER_RE = re.compile(r"\b(?:asan|ubsan|sanitiz\w*)\b", re.I)
+
+
+def red_at_base_errors(body: str) -> list[str]:
+    """Each `Skipped: ... red at base` line that may not skip (review-26 item 3): only a counter's
+    red, naming the commit that made base red (`red at base on <counter> (<sha>)`), and never a
+    soundness counter or a sanitizer failure."""
+    out = []
+    for l in body.splitlines():
+        if not RED_AT_BASE_RE.search(l):
+            continue
+        m = RED_AT_BASE_FORM_RE.search(l)
+        if SANITIZER_RE.search(l):
+            out.append(f"`{l.strip()}`: a sanitizer failure is never red at base; fix it or revert its cause")
+        elif not m or m.group(1) not in COUNTERS:
+            out.append(f"`{l.strip()}`: say `red at base on <counter> (<sha that made base red>)`")
+        elif m.group(1) in NEVER_RED_AT_BASE:
+            out.append(f"`{l.strip()}`: {m.group(1)} is soundness, never skipped as red at base")
+    return out
+
+
+def red_at_base_trailers(root: Path, base: str) -> list[str]:
+    """`red_at_base_errors` of each commit in `base..HEAD`, and each named sha no ref holds."""
+    out = []
+    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD"):
+        body = "\n".join(_git(root, "log", "-1", "--format=%B", sha))
+        out += [f"{sha[:9]}: {e}" for e in red_at_base_errors(body)]
+        for m in RED_AT_BASE_FORM_RE.finditer(body):
+            if not _git(root, "rev-parse", "--verify", "-q", f"{m.group(2)}^{{commit}}"):
+                out.append(f"{sha[:9]}: red at base names {m.group(2)}, which is no commit here")
+    return out
+
+
+def skips_ratchet(body: str) -> bool:
+    """Whether a commit message has a `Skipped:` trailer that skips the ratchet, other than the
+    red-at-base one AGENTS.md's direct-push rule asks for."""
+    return any(SKIPPED_RATCHET_RE.search(l) and not RED_AT_BASE_RE.search(l) for l in body.splitlines())
+
+
+def lane_merged(root: Path, base: str) -> set[str]:
+    """The commits a `[[lane_merge]]` row admits to the `Skipped:` and `Lane:` checks: those its
+    `tip` reaches and its `main` does not. Both are fixed commits, so no later commit is ever one
+    (coordinator 15:50 11-28: lane-j-check's history from before those rules, merged once). The
+    row lands with the merge it admits (`carried`), as a raise row does."""
+    rows = [*signoffs(root).get("lane_merge", []), *carried(root, base)[0].get("lane_merge", [])]
+    return {sha for r in rows for sha in _git(root, "rev-list", str(r["tip"]), "--not", str(r["main"]))}
 
 
 def skipped_ratchet(root: Path, base: str) -> list[str]:
@@ -5796,10 +6659,11 @@ def skipped_ratchet(root: Path, base: str) -> list[str]:
     paths = [str(p.relative_to(root)) for p in sorted((root / "crates").glob("cpl-next*"))]
     if not paths:
         return []
+    merged = lane_merged(root, base)
     return [f"{sha[:9]}: touches the new pipeline and skips the ratchet in a `Skipped:` trailer; "
             f"run it (CI's lists jobs do)"
             for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
-            if SKIPPED_RATCHET_RE.search("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
+            if sha not in merged and skips_ratchet("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
 
 
 # A pushed commit with no `Lane:` gets its lane from a `[[lane_for]]` row in `SIGNOFFS`, never a
@@ -5811,9 +6675,10 @@ def lanes_for(root: Path, base: str) -> tuple[dict[str, str], list[str]]:
     """The commits `SIGNOFFS` gives a lane to, as {sha prefix: lane}, and each `Lane-for:`
     trailer in `base..HEAD` refused: a commit message is no authority."""
     given = {str(r["sha"]): str(r["lane"]) for r in signoffs(root).get("lane_for", [])}
+    merged = lane_merged(root, base)
     bad = [f"{sha[:9]}: `Lane-for: {m.group(1).strip()}` in a commit message gives no lane; the "
            f"coordinator adds a [[lane_for]] row to {SIGNOFFS}"
-           for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+           for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD") if sha not in merged
            for m in LANE_FOR_RE.finditer("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
     return given, bad
 
@@ -5828,11 +6693,12 @@ def unlaned(root: Path, base: str) -> list[str]:
     if not paths:
         return lanes_for(root, base)[1]
     given, bad = lanes_for(root, base)
+    merged = lane_merged(root, base)
     return bad + [f"{sha[:9]}: touches the new pipeline or std with no `Lane:` trailer; add the lane "
                   f"that lands it (`git commit --amend`, or set CPL_LANE; a pushed one takes a "
                   f"[[lane_for]] row in {SIGNOFFS})"
                   for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
-                  if not any(sha.startswith(g) for g in given)
+                  if sha not in merged and not any(sha.startswith(g) for g in given)
                   and not any(l.strip() for l in _git(root, "log", "-1", "--format=%(trailers:key=Lane,valueonly)", sha))]
 
 
@@ -5880,6 +6746,72 @@ def raises(root: Path, base: str) -> list[tuple[str, str, str]]:
 GENERATED_ON_LAND = ("plan/END-STATE.md",)
 
 
+def commit_patch_id(root: Path, sha: str) -> str:
+    """`git patch-id --stable` of `sha` but `GENERATED_ON_LAND` and `SIGNOFFS`: what a row names
+    its commit by. A rebase keeps it, and a row travelling in the commit it signs leaves it alone."""
+    diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", ".",
+                           *(f":!{f}" for f in (*GENERATED_ON_LAND, SIGNOFFS))], capture_output=True).stdout
+    got = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
+    return got[0].decode() if got else ""
+
+
+# Who signed a row that travels with its commit, and when (the coordinator's message).
+SIGNED = ("signed_by", "signed_at")
+
+
+def self_signed(root: Path, sha: str, row: dict) -> bool:
+    """Whether `row`'s `signed_by` names a lane in `sha`'s `Lane:` trailers: a lane does not
+    sign its own raise."""
+    by = re.sub(r"^lane[ -]", "", str(row.get("signed_by", "")).strip().lower())
+    lanes = _git(root, "log", "-1", "--format=%(trailers:key=Lane,valueonly,separator=%x0a)", sha)
+    return any(by == re.sub(r"^lane[ -]", "", l.strip().lower()) for l in lanes if l.strip())
+
+
+def carried(root: Path, base: str) -> tuple[dict[str, list[dict]], list[str]]:
+    """The rows commits in `base..HEAD` add to `SIGNOFFS`, so a signoff lands with the commit it
+    signs instead of in a land of its own (coordinator 14:47 11-28), and what is wrong with them.
+    Each still names its commit (`raising_commit`, `frozen_edits`) and says who signed it and
+    when (`SIGNED`), as main's rows say why."""
+    rows: dict[str, list[dict]] = {}
+    bad = []
+    # Main's rows are main's: a branch that merges main carries none of them.
+    held = signoffs(root)
+    for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
+        for kind, row in ((k, r) for k, r in added_rows(root, sha) if r not in held.get(k, [])):
+            missing = [f for f in SIGNED if not str(row.get(f, "")).strip()]
+            if missing:
+                bad.append(f"{sha[:9]}: its [[{kind}]] row lacks {', '.join(missing)}; a row that "
+                           f"travels with its commit says who signed it and when")
+            elif self_signed(root, sha, row):
+                bad.append(f"{sha[:9]}: its [[{kind}]] row is signed by {row['signed_by']!r}, the lane "
+                           f"that commits it; another signs a lane's row (17:00 audit, 2a9a3f219)")
+            else:
+                rows.setdefault(kind, []).append(row)
+    return rows, bad
+
+
+def added_rows(root: Path, sha: str) -> list[tuple[str, dict]]:
+    """(kind, row) for each row `sha` adds to `SIGNOFFS` or changes in it."""
+    def at(ref: str) -> dict:
+        shown = subprocess.run(["git", "-C", str(root), "show", f"{ref}:{SIGNOFFS}"], capture_output=True,
+                               text=True, env=_git_env())
+        try:
+            return tomllib.loads(shown.stdout) if shown.returncode == 0 else {}
+        except tomllib.TOMLDecodeError:
+            return {}
+    before, after = at(f"{sha}^"), at(sha)
+    return [(kind, r) for kind, new in after.items() if isinstance(new, list)
+            for r in new if isinstance(r, dict) and r not in before.get(kind, [])]
+
+
+def signed_rows_only(root: Path, sha: str) -> bool:
+    """Whether `sha`'s edit to `SIGNOFF_PATHS` only adds rows that say who signed them and when."""
+    touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *SIGNOFF_PATHS)
+    added = added_rows(root, sha)
+    return touched == [SIGNOFFS] and bool(added) and \
+        all(str(r.get(f, "")).strip() for _, r in added for f in SIGNED)
+
+
 def raising_commit(root: Path, base: str, row: dict) -> bool:
     """Whether the commit a `[[raise]]` row names is in `base..HEAD`: by `sha`, or by `patch_id`
     (`git patch-id --stable` of the whole commit but `GENERATED_ON_LAND`), which a rebase onto a new
@@ -5888,13 +6820,61 @@ def raising_commit(root: Path, base: str, row: dict) -> bool:
     sha, pid = str(row.get("sha", "")).strip(), str(row.get("patch_id", "")).strip()
     if sha and any(s.startswith(sha) for s in shas):
         return True
-    for s in shas if pid else []:
-        diff = subprocess.run(["git", "-C", str(root), "show", s, "--", ".",
-                               *(f":!{f}" for f in GENERATED_ON_LAND)], capture_output=True).stdout
-        got = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
-        if got and got[0].decode() == pid:
-            return True
-    return False
+    return bool(pid) and any(commit_patch_id(root, s) == pid for s in shas)
+
+
+def unsigned_raise_trailers(root: Path, base: str) -> list[str]:
+    """Each `Raise: <name> <old> -> <new>` trailer in `base..HEAD` with no signed `[[raise]]` row
+    for those numbers, or whose commit does not move `name` from `old` to `new` in
+    debt-ratchet.json: a trailer is a claim, the row and the baseline are the raise (review-25 (b):
+    7abcb6e5a's `Raise: next_wrong_outputs 14 -> 35` had neither)."""
+    out = []
+    rows = [*signoffs(root).get("raise", []), *carried(root, base)[0].get("raise", [])]
+    for at, name, rest in raises(root, base):
+        if at == "this commit":
+            continue
+        m = re.match(r"(\d+)\s*->\s*(\d+)", rest)
+        if not m:
+            out.append(f"{at}: `Raise: {name}` names no `<old> -> <new>`")
+            continue
+        old, new = int(m.group(1)), int(m.group(2))
+        if not any(r.get("counter") == name and (int(r.get("old", -1)), int(r.get("new", -1))) == (old, new)
+                   for r in rows):
+            out.append(f"{at}: `Raise: {name} {old} -> {new}` has no signed [[raise]] row in {SIGNOFFS}")
+        diff = _git(root, "show", "--format=", at, "--", "scripts/debt-ratchet.json")
+        if not (any(re.fullmatch(rf'-\s*"{re.escape(name)}": {old},?', l) for l in diff)
+                and any(re.fullmatch(rf'\+\s*"{re.escape(name)}": {new},?', l) for l in diff)):
+            out.append(f"{at}: `Raise: {name} {old} -> {new}` does not move {name} from {old} to {new} "
+                       f"in scripts/debt-ratchet.json")
+    return out
+
+
+def _baseline_at(root: Path, ref: str, name: str) -> int | None:
+    """`name`'s count in scripts/debt-ratchet.json at `ref`, or None."""
+    m = re.search(rf'"{re.escape(name)}": (\d+)', "\n".join(_git(root, "show", f"{ref}:scripts/debt-ratchet.json")))
+    return int(m.group(1)) if m else None
+
+
+def raise_rows_off_json(root: Path, base: str) -> list[str]:
+    """Each `[[raise]]` row a commit in `base..HEAD` adds whose `old`/`new` are not what
+    scripts/debt-ratchet.json says before and at the commit it names: a row signs the move the
+    baseline makes (coordinator 18:59: 598a67c2d signed 25 -> 31 while the json read 33)."""
+    out = []
+    shas = _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+    for at in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
+        for kind, row in added_rows(root, at):
+            if kind != "raise" or not str(row.get("counter", "")).strip():
+                continue
+            name, sha, pid = row["counter"], str(row.get("sha", "")).strip(), str(row.get("patch_id", "")).strip()
+            named = (_git(root, "rev-parse", "--verify", "-q", f"{sha}^{{commit}}") or [None])[0] if sha else \
+                next((s for s in shas if pid and commit_patch_id(root, s) == pid), None)
+            if named is None:
+                continue
+            was, now = _baseline_at(root, f"{named}^", name), _baseline_at(root, named, name)
+            if (was, now) != (int(row.get("old", -1)), int(row.get("new", -1))):
+                out.append(f"{at[:9]}: its [[raise]] row signs {name} {row.get('old')} -> {row.get('new')}, but "
+                           f"{named[:9]} moves scripts/debt-ratchet.json's {name} {was} -> {now}")
+    return out
 
 
 def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: bool = False) -> str | None:
@@ -5911,7 +6891,8 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: 
     if selfsigned:
         return (f"`Raise: {name}` signs itself in {selfsigned[0]}'s message; a raise is valid only as "
                 f"a [[raise]] row in {SIGNOFFS}")
-    rows = [r for r in signoffs(root).get("raise", []) if r.get("counter") == name]
+    rows = [r for r in [*signoffs(root).get("raise", []), *carried(root, base)[0].get("raise", [])]
+            if r.get("counter") == name]
     if not rows:
         return (f"remove the new debt instead, or ask the coordinator for a [[raise]] row in {SIGNOFFS}: "
                 f'counter = "{name}", old = {old}, new = {new}, why = "<reason>"')
@@ -5935,12 +6916,38 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: 
     return None
 
 
+def signed_recount(root: Path, base: str, name: str, old: int, new: int, pending: bool = False) -> str | None:
+    """None when a signed `[[recount]]` row of `SIGNOFFS` moves `name` from `old` to `new` for a
+    commit in `base..HEAD` that changes how `name` is measured (`remeasured_by`): a re-measure
+    says what it showed and who agreed, as a raise does (audit 9). Else what is missing."""
+    rows = [r for r in [*signoffs(root).get("recount", []), *carried(root, base)[0].get("recount", [])]
+            if r.get("counter") == name and (int(r.get("old", -1)), int(r.get("new", -1))) == (old, new)]
+    if not rows:
+        return (f"this change re-measures {name} ({old} -> {new}); ask the coordinator for a [[recount]] "
+                f'row in {SIGNOFFS}: counter = "{name}", old = {old}, new = {new}, sha = "<measuring commit>", '
+                f'why = "<what the new count sees>"')
+    row = next((r for r in rows if raising_commit(root, base, r)), rows[0])
+    if not str(row.get("why", "")).strip():
+        return f"{SIGNOFFS}'s recount of {name} gives no reason (`why`)"
+    if not raising_commit(root, base, row):
+        if pending or os.environ.get("CPL_PRE_COMMIT"):
+            return None
+        return f"{SIGNOFFS}'s recount of {name} is for {row.get('sha')}, which is not in {base[:9]}..HEAD"
+    if not remeasured_by(root, str(row["sha"]), name):
+        return f"{SIGNOFFS}'s recount of {name} names {str(row['sha'])[:9]}, which doesn't change how it is measured"
+    return None
+
+
 def frozen_edits(root: Path, base: str) -> list[str]:
     """Commits in `base..HEAD` that add lines to the frozen old pipeline (migration rule 9: no
     fixes, no features). `old_pipeline_lines` only sees the net, so a fix that deletes more than
     it adds passes it; this sees each commit. No trailer excuses one: the only commits that may
     add lines put each old-crate file they touch back as it was at `FROZEN_PIN`, or vendor
-    `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case."""
+    `FROZEN_STD`, the pinned std the old pipeline reads. A fix goes to a conformance case.
+    A signed `[[frozen]]` row admits only a commit that lowers the old pipeline's lines (a move
+    or a deletion, as human_bytes's): a frozen-checker gap a spec fix exposes reverts that fix or
+    marks its case for the old pipeline, never adds to the frozen code (13:00 audit, rule 8);
+    rows from before the rule carry no `signed_at`, and keep admitting what they did."""
     paths = [f"crates/{c}" for c in FROZEN_CRATES]
     def restores(sha: str) -> bool:
         touched = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", *paths)
@@ -5955,10 +6962,11 @@ def frozen_edits(root: Path, base: str) -> list[str]:
         repins = all(f.startswith(f"{FROZEN_STD}/") for f in touched) and bool(tree) \
             and blob(sha, FROZEN_STD) == tree.group(1) != blob(f"{sha}^", FROZEN_STD)
         return bool(touched) and (pins or repins or all(blob(sha, f) == blob(FROZEN_PIN, f) for f in touched))
-    def admitted(sha: str) -> bool:
+    def admitting(sha: str) -> list[dict]:
         diff = subprocess.run(["git", "-C", str(root), "show", sha, "--", *paths], capture_output=True).stdout
         pid = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
-        return bool(pid) and pid[0].decode() in {str(r["patch_id"]) for r in signoffs(root).get("frozen", [])}
+        rows = [*signoffs(root).get("frozen", []), *carried(root, base)[0].get("frozen", [])]
+        return [r for r in rows if pid and str(r.get("patch_id")) == pid[0].decode()]
     out = []
     for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths):
         # A shallow clone's oldest commit has no parent here, so `show` would count the whole
@@ -5970,9 +6978,18 @@ def frozen_edits(root: Path, base: str) -> list[str]:
             continue
         rows = [l.split("\t") for l in _git(root, "show", "--numstat", "--format=", sha, "--", *paths)]
         added = sum(int(r[0]) for r in rows if r[0].isdigit())
-        if added and not restores(sha) and not admitted(sha):
+        deleted = sum(int(r[1]) for r in rows if len(r) > 1 and r[1].isdigit())
+        if not added or restores(sha):
+            continue
+        rows = admitting(sha)
+        if not rows:
             out.append(f"{sha[:9]}: adds {added} lines to the frozen old pipeline; send the fix to a "
                        f"conformance case the new pipeline must pass")
+        # A row with no `signed_at` was signed before the rule (13:00 audit), for what it admitted.
+        elif deleted <= added and any(str(r.get("signed_at", "")).strip() for r in rows):
+            out.append(f"{sha[:9]}: its [[frozen]] row admits only a commit that lowers the old "
+                       f"pipeline's lines, and this adds {added} and deletes {deleted}; revert the "
+                       f"spec fix that exposed the gap, or mark its case for the old pipeline")
     return out
 
 
@@ -6027,6 +7044,8 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
     if os.environ.get("GITHUB_REF") in ("refs/heads/main", "refs/heads/lane-j-check"):
         moved += signoff_edits(root, base)
     moved += signoffs_malformed(root)
+    moved += signoffs_off_ref(root)
+    moved += carried(root, base)[1]
     moved += skipped_ratchet(root, base)
     moved += unlaned(root, base)
     moved += set_swaps(root, ref)
@@ -6049,7 +7068,7 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
     # and the tree now answers wrong (an exposure, `unhidden_wrong`) is named there too.
     admitted = regressed_named(root, ref)
     raised += [(k, k) for k in ID_SETS
-               if k in old and set(baseline.get(k, [])) - set(old[k]) - set(mine.get(k, [])) - admitted]
+               if k in old and unadmitted(set(baseline.get(k, [])) - set(old[k]) - set(mine.get(k, [])), admitted)]
     # A new case the new pipeline cannot run yet is a case added, not a
     # case broken (`passing.txt` and `next_wrong` hold those), so each admits one.
     added = len([l for l in _git(root, "diff", "--name-only", "--diff-filter=A", ref, "--", "spec/conformance",
@@ -6071,7 +7090,8 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
             f"{baseline.get(n, baseline.get('rs_file_size_allowlist', {}).get(n))}); {need}"
             for n, key in raised
             for need in [raise_evidence(root, base, n) if n in RUN_MEASURED
-                         else None if remeasured(root, base, key)
+                         else (signed_recount(root, base, n, old[n], baseline[n], pending) if n in CEILINGS
+                               else None) if remeasured(root, base, key)
                          else signed_raise(root, base, n, old[n], baseline[n], pending) if n in COUNTERS
                          else stale] if need]
 
@@ -6089,24 +7109,78 @@ def hand_lowered(root: Path, baseline: dict, actual: dict, ref: str = "origin/ma
             and isinstance(actual.get(n), int) and actual[n] > v]
 
 
-def inherited_baseline(baseline: dict, upstream: dict) -> dict:
-    """`baseline` raised to what `upstream` (main) already measures, so a check
-    fails only on debt this tree adds on top of main."""
+def lane_baseline(baseline: dict, upstream: dict) -> dict:
+    """lane-j-check's baseline: what the tip a push replaces measures, never a committed file an
+    edit could lower (coordinator 02:38). Each gated counter, file size and id set is held at the
+    tip's, so anything that rises fails; soundness counters included, with no "already on main"."""
     eff = json.loads(json.dumps(baseline))
     for name, (_, _, gated) in COUNTERS.items():
-        if name in HARD_ZERO:
-            eff[name] = 0
-        elif name in HARD_FLOOR:
-            eff[name] = HARD_FLOOR[name]
-        elif gated and name in eff and name in upstream:
-            eff[name] = max(int(eff[name]), int(upstream[name]))
-    allow = eff.setdefault("rs_file_size_allowlist", {})
-    for rel, lines in upstream.get("rs_file_size_allowlist", {}).items():
-        allow[rel] = max(allow.get(rel, 0), lines)
+        if gated and name in upstream:
+            eff[name] = int(upstream[name])
+    eff["rs_file_size_allowlist"] = dict(upstream.get("rs_file_size_allowlist", {}))
     for key in ("crate_edges", "rs_near_cap", *ID_SETS):
-        if key in eff and key in upstream:
-            eff[key] = sorted(set(eff[key]) | set(upstream[key]))
+        if key in upstream:
+            eff[key] = sorted(upstream[key])
     return eff
+
+
+LANE_COUNT = "cpl-lane-ratchet.json"
+
+
+def lane_verdict(root: Path, max_rs_lines: int, baseline: dict, actual: dict, full: list[str],
+                 lane: str) -> list[str]:
+    """lane-j-check's shrink-only gate against `lane`, the tip the push replaces: a counter above
+    the tip's fails, and so does any commit since it with no `Lane:` trailer or a
+    `Skipped: ratchet` one (`unexplained_bumps` over `lane..HEAD`). `full`, main's strict
+    --check here, is kept for scripts/hourly.py: it must reach 0 before the slice-1 switch."""
+    head = (_git(root, "rev-parse", "-q", "--verify", "HEAD", env=_git_env()) or [""])[0]
+    common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir", env=_git_env())
+    if common:
+        Path(common[0], LANE_COUNT).write_text(json.dumps(
+            {"sha": head, "errors": len(full), "at": int(time.time())}) + "\n", encoding="utf-8")
+    try:
+        upstream = measure_upstream(root, max_rs_lines, ref=lane, only=set(actual))
+    except UpstreamUnknown as e:
+        return [f"could not measure {lane} ({e}), so nothing shows this push adds no debt"]
+    if upstream is None:
+        up = _git(root, "rev-parse", "-q", "--verify", lane, env=_git_env())
+        return [] if up and up[0] == head else [f"{lane} is not a commit here: fetch it"]
+    errors = evaluate(actual, lane_baseline(baseline, upstream), admitted_ids(root))[0]
+    held = tuple(f"{COUNTERS[n][0]}: " for n in HARD_ZERO | set(HARD_FLOOR) | set(ZERO_WITH)
+                 if n in upstream and int(actual.get(n, 0)) <= int(upstream[n]))
+    errors = [e for e in errors if not e.startswith(held)] if held else errors
+    return (errors + lane_trailers(root, lane) + unexplained_bumps(root, baseline, lane, upstream)
+            + hand_lowered(root, baseline, actual, lane))
+
+
+def lane_base(root: Path) -> str | None:
+    """The lane-j-check commit HEAD builds on, when HEAD holds lane commits main doesn't: off CI,
+    a commit there is held shrink-only to it, as a push is to the tip it replaces, so a commit
+    that adds no error needs neither --no-verify nor a `Skipped:` (coordinator 03:27)."""
+    if os.environ.get("CI") or not _git(root, "rev-parse", "-q", "--verify", "origin/lane-j-check",
+                                        env=_git_env()):
+        return None
+    base = _git(root, "merge-base", "HEAD", "origin/lane-j-check", env=_git_env())
+    main = ["--not", "origin/main"] if _git(root, "rev-parse", "-q", "--verify", "origin/main", env=_git_env()) else []
+    lane_only = base and _git(root, "rev-list", "-1", base[0], *main, env=_git_env())
+    return base[0] if lane_only else None
+
+
+def lane_trailers(root: Path, lane: str) -> list[str]:
+    """Every commit since `lane` that main does not already hold, whatever it touches: one
+    with no `Lane:` trailer, or one whose `Skipped:` names the ratchet, fails (coordinator 02:38).
+    A pushed commit takes its lane only from a protected signoff row, never a later trailer."""
+    main = ["--not", "origin/main"] if _git(root, "rev-parse", "-q", "--verify", "origin/main", env=_git_env()) else []
+    shas = _git(root, "rev-list", "--no-merges", f"{lane}..HEAD", *main, env=_git_env())
+    out = []
+    for sha in shas:
+        body = "\n".join(_git(root, "log", "-1", "--format=%B", sha, env=_git_env()))
+        lanes = _git(root, "log", "-1", "--format=%(trailers:key=Lane,valueonly)", sha, env=_git_env())
+        if not any(l.strip() for l in lanes):
+            out.append(f"{sha[:9]}: no `Lane:` trailer; amend it in (or set CPL_LANE) before pushing")
+        if skips_ratchet(body):
+            out.append(f"{sha[:9]}: its `Skipped:` names the ratchet; lane-j-check never skips it")
+    return out
 
 
 class UpstreamUnknown(Exception):
@@ -6190,6 +7264,8 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--tighten", action="store_true",
                        help="--check, then lower each improved entry to its measured value (land.sh runs it).")
     group.add_argument("--show", nargs="*", metavar="NAME", help="Print `name count` for counters.")
+    group.add_argument("--message", type=Path, metavar="FILE",
+                       help="Check a commit message's `Skipped: ... red at base` lines (commit-msg runs it).")
     group.add_argument("--list", metavar="NAME", help="Print the offenders behind one counter.")
     group.add_argument("--authority", metavar="BASE",
                        help="Fail on a commit since BASE that edits the frozen crates or the signoffs "
@@ -6202,9 +7278,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prefix", default="", metavar="PREFIX",
                         help="With --zero, only the counters named PREFIX...: `--zero --prefix next_` is the "
                              "stage-5 switch's gate (handbook/design/next/migration.md rule 14).")
+    parser.add_argument("--fast", action="store_true",
+                        help="With --check: leave SLOW_COUNTERS to CI too, even on CI (well under a minute).")
     parser.add_argument("--ratchet", type=Path, default=DEFAULT_RATCHET, help="Path to debt-ratchet.json.")
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root.")
     args = parser.parse_args(argv)
+    if args.message:
+        errs = red_at_base_errors(args.message.read_text(encoding="utf-8"))
+        for e in errs:
+            print(f"commit-msg: {e}", file=sys.stderr)
+        return 1 if errs else 0
 
     max_lines = DEFAULT_MAX_RS_LINES
     if args.ratchet.is_file():
@@ -6232,10 +7315,13 @@ def main(argv: list[str] | None = None) -> int:
             except MeasureError as e:
                 print(f"debt-ratchet: {n} ERROR {e}")
                 failed += 1
-        left = {n: c for n, c in left.items() if c}
+        recorded = json.loads(args.ratchet.read_text(encoding="utf-8")) if args.ratchet.is_file() else {}
+        target = {n: ceiling(args.root, n, int(recorded.get(n, 0))) if n in CEILINGS else 0 for n in left}
+        left = {n: c for n, c in left.items() if c > target[n]}
         for n, c in left.items():
-            print(f"debt-ratchet: {n} {c} (target 0; `--list {n}` shows them)")
-        print(f"debt-ratchet: {len(left)} counter(s) above 0" if left else "debt-ratchet: every counter at 0")
+            print(f"debt-ratchet: {n} {c} (target {target[n]}; `--list {n}` shows them)")
+        print(f"debt-ratchet: {len(left)} counter(s) above target" if left
+              else "debt-ratchet: every counter at its target")
         return 1 if left or failed else 0
 
     if args.show is not None or args.list:
@@ -6298,32 +7384,29 @@ def main(argv: list[str] | None = None) -> int:
     # (culprit.yml names the commit): they cost minutes whenever cpl changed, and a case
     # measurement never blocks a land.
     local = None if os.environ.get("CI") or os.environ.get("CPL_RATCHET_ALL") else set(COUNTERS) - set(CI_ONLY)
+    if args.fast:
+        local = (local if local is not None else set(COUNTERS)) - set(CI_ONLY) - set(SLOW_COUNTERS)
     actual = measure(args.root, max_lines, local)
-    errors, warnings, notes = evaluate(actual, baseline)
+    errors, warnings, notes = evaluate(actual, baseline, admitted_ids(args.root))
+    # Tight baselines (review-26 item 1): a count below its baseline is lowered in the commit that
+    # lowers it, so a regression elsewhere can't rise into the slack unseen.
+    if not args.tighten:
+        errors += slack(actual, baseline)
     # On main, HEAD is origin/main: CI names the tip it last saw instead.
     ref = os.environ.get("CPL_RATCHET_BASE") or "origin/main"
     bumps = unexplained_bumps(args.root, baseline, ref)
-    # CI on main sets CPL_RATCHET_STRICT: there every counter over its baseline is main's own
-    # debt and fails, rather than being waved through as "already on main".
-    if (errors or bumps) and not os.environ.get("CPL_RATCHET_STRICT"):
-        try:
-            # Only the counters over their baseline can be main's, not this change's.
-            upstream = measure_upstream(args.root, max_lines, only=upstream_counters(actual, baseline, bumps))
-        except UpstreamUnknown as e:
-            # Unable to tell main's debt from this change's: warn, and leave
-            # the verdict to CI on main rather than block a commit.
-            warnings += [f"could not measure origin/main ({e}); not blocking: {e2}" for e2 in errors]
-            upstream, errors = None, []
-        if upstream is not None:
-            mine = evaluate(actual, inherited_baseline(baseline, upstream))[0]
-            labels = tuple(f"{COUNTERS[n][0]}: " for n in mains_paid_debt(actual, upstream))
-            mine = [e for e in mine if not e.startswith(labels)] if labels else mine
-            mine += waived(errors, mine, actual, upstream)
-            warnings += [f"already on main, not from this change (infra fixes it): {e}"
-                         for e in errors if e not in mine]
-            errors = mine
-            bumps = unexplained_bumps(args.root, baseline, ref, upstream)
-    errors += bumps + hand_lowered(args.root, baseline, actual, ref)
+    # A push to lane-j-check names the tip it replaces, and a commit on it the lane commit it
+    # builds on: the shrink-only gate, until slice 1.
+    if lane := os.environ.get("CPL_RATCHET_LANE") or lane_base(args.root):
+        full = errors + bumps + hand_lowered(args.root, baseline, actual, ref)
+        errors, bumps, warnings = lane_verdict(args.root, max_lines, baseline, actual, full, lane), [], \
+            warnings + [f"main's --check finds {len(full)} errors here; 0 before the slice-1 switch"]
+    if not lane:
+        errors += bumps + hand_lowered(args.root, baseline, actual, ref)
+    at_base = (_git(args.root, "merge-base", ref, "HEAD") or [ref])[0]
+    errors += red_at_base_trailers(args.root, at_base) + dangling_decision_commits(args.root, at_base)
+    errors += unsigned_raise_trailers(args.root, at_base) + ceiling_raises(args.root, at_base) + \
+            raise_rows_off_json(args.root, at_base)
 
     # Name the last commits to touch a grown file, so its owner is pinged
     # rather than whoever pushes next.

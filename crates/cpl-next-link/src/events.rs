@@ -1,50 +1,122 @@
 //! Contract 8's event points, placed on instance IR after the link step.
 use cpl_next_decls::modules::PROGRAM;
-use cpl_next_decls::views::Checked;
+use cpl_next_decls::views::{Checked, Items, Names};
 use cpl_next_ir::ids::SourceId;
 use cpl_next_ir::ir::*;
 use cpl_next_ir::prog::{CTy, InstKey, Program};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+/// The fns of the user's file that `insts` are instances of: where event points report entering
+/// and leaving, and whose parameters and results trace instances show (contract 8).
+pub(crate) fn program_fns(
+    names: &dyn Names,
+    items: &dyn Items,
+    insts: &[Func<CTy>],
+) -> HashSet<cpl_next_ir::ty::FnId> {
+    let fns = insts.iter().filter_map(|f| match &f.key {
+        FuncKey::Decl(id) | FuncKey::Ctx(id, _) => Some(*id),
+        _ => None,
+    });
+    fns.filter(|f| names.of_program(items.f(*f).module)) // entry rule (Rtrace.2)
+        .collect()
+}
 
 /// Contract 8: event points, placed on instance IR after the link step, only when asked for.
 /// They are not in generic IR and are not uses for ownership. Reported here: entering and
 /// leaving a fn of the user's file, and each write the user's file makes to one of its
 /// top-level bindings. A value an event shows is the text the `trace` role's fn that link
 /// picked for its type writes for it (`Program::shown`); a type with none shows nothing.
-pub fn add_events(p: &mut Program, checked: &dyn Checked) {
+pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items, checked: &dyn Checked) {
+    let mine = program_fns(names, items, &p.insts);
     let shows = Shows {
         checked,
+        mine: &mine,
         index: &p.index,
         shown: &p.shown,
     };
     for (i, f) in p.insts.iter_mut().enumerate() {
-        let func = i as u32;
-        let user = match &f.key {
-            FuncKey::Decl(id) | FuncKey::Ctx(id, _) => {
-                checked.in_program(*id) && f.region.is_none()
-            }
-            _ => false,
-        };
         let body = std::mem::take(&mut f.body);
-        let mut placer = Placer {
-            shows: &shows,
-            sites: &f.sites,
-            locals: &mut f.locals,
-            user,
-            func,
-        };
-        let mut body = placer.block(body);
-        if user {
-            let args = (f.params[f.n_captures..].iter())
-                .filter_map(|(l, _)| shows.of(&f.locals[*l], Place::Local(*l)))
-                .collect();
-            body.insert(0, point(EventKind::Enter, func, 0, args));
-            if f.ret == CTy::Unit {
-                body.push(point(EventKind::Exit, func, 0, vec![]));
+        let mut locals = std::mem::take(&mut f.locals);
+        f.body = place(&shows, i, f, body, &mut locals);
+        f.locals = locals;
+    }
+    crate::hand_events(p, checked);
+}
+
+/// The instances each instance's events call, which `add_events` places after ownership: link
+/// hands them the domain sizes they need with the rest (`thread_values`).
+pub(crate) fn shown_by(
+    p: &Program,
+    mine: &HashSet<cpl_next_ir::ty::FnId>,
+    checked: &dyn Checked,
+) -> Vec<BTreeSet<usize>> {
+    let shows = Shows {
+        checked,
+        mine,
+        index: &p.index,
+        shown: &p.shown,
+    };
+    fn called(b: &[Stmt<CTy>], out: &mut BTreeSet<usize>) {
+        for s in b {
+            match s {
+                Stmt::Event(ev) => out.extend(ev.vals.iter().filter_map(|v| match &v.kind {
+                    EK::Call(Target::Inst(j), _, _) => Some(*j),
+                    _ => None,
+                })),
+                Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
+                    called(a, out);
+                    called(b2, out);
+                }
+                Stmt::Switch(_, arms) => arms.iter().for_each(|a| called(a, out)),
+                Stmt::Region { body, .. } => called(body, out),
+                _ => {}
             }
         }
-        f.body = body;
     }
+    (p.insts.iter().enumerate())
+        .map(|(i, f)| {
+            let mut out = BTreeSet::new();
+            called(
+                &place(&shows, i, f, f.body.clone(), &mut f.locals.clone()),
+                &mut out,
+            );
+            out
+        })
+        .collect()
+}
+
+/// `body`, instance `i`'s, with its event points; `locals` is its locals, which a returned
+/// value's local is added to.
+fn place(
+    shows: &Shows,
+    i: usize,
+    f: &Func<CTy>,
+    body: Vec<Stmt<CTy>>,
+    locals: &mut Vec<CTy>,
+) -> Vec<Stmt<CTy>> {
+    let func = i as u32;
+    let user = match &f.key {
+        FuncKey::Decl(id) | FuncKey::Ctx(id, _) => shows.mine.contains(id) && f.region.is_none(),
+        _ => false,
+    };
+    let mut placer = Placer {
+        shows,
+        sites: &f.sites,
+        locals,
+        user,
+        func,
+    };
+    let mut body = placer.block(body);
+    if user {
+        let args = (f.params[f.n_captures..].iter())
+            .filter_map(|(l, _)| shows.of(&placer.locals[*l], Place::Local(*l)))
+            .collect();
+        body.insert(0, point(EventKind::Enter, func, 0, args));
+        if f.ret == CTy::Unit {
+            body.push(point(EventKind::Exit, func, 0, vec![]));
+        }
+    }
+    body
 }
 
 fn point(kind: EventKind, func: u32, site: Site, vals: Vec<Expr<CTy>>) -> Stmt<CTy> {
@@ -58,6 +130,8 @@ fn point(kind: EventKind, func: u32, site: Site, vals: Vec<Expr<CTy>>) -> Stmt<C
 
 struct Shows<'a> {
     checked: &'a dyn Checked,
+    /// The user's fns (`program_fns`).
+    mine: &'a HashSet<cpl_next_ir::ty::FnId>,
     index: &'a HashMap<InstKey, usize>,
     shown: &'a HashMap<CTy, InstKey>,
 }
@@ -121,7 +195,7 @@ impl Placer<'_> {
                     out.push(Stmt::Assign(Place::Global(g), e));
                     let mine = site != 0
                         && (self.sites.get(site as usize))
-                            .is_some_and(|at| &*at.item.module == PROGRAM);
+                            .is_some_and(|at| &*at.item.module == PROGRAM); // entry rule (Rtrace.2)
                     match global {
                         Some(x) if x.top && mine && !x.name.contains('$') => {
                             let kind = EventKind::Write {

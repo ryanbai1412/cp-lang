@@ -4,15 +4,54 @@
 //! start: `shuffle`, `Rng`, `Rng.next`
 //! example: `var a = [3, 1, 2]; shuffle(mut a); a.sorted() == [1, 2, 3]`
 
+use std.seq.{IndexedMut, Perm, Positional, swap_idx}
+
 /// A type `gen<T>(..)` draws: `gen<T>(args)` is `T.gen(args)`, so a user type with `impl Random`
-/// is drawn like a std one, and an impl may take named options (R06.4.3).
+/// is drawn like a std one, and an impl may take named options (R06.4.3). A `gen()` with no type
+/// draws the type its value goes to: `let x: 1..=9 = gen()`. A struct, record or tuple with no
+/// impl of its own draws each field in declaration order (decision 709).
+@role(random)
+@derive
 pub trait Random:
     /// A value of `Self` drawn from the program's `rand` stream, within its contract.
     fn gen() -> Self
 
 /// `gen<Bool>()`: `true` or `false`, each with chance 1/2.
 impl Random for Bool:
-    fn gen() -> Bool = gen(0..=1) == 1
+    fn gen() -> Bool = rand(0, 1) == 1
+
+/// How a domain draws: `gen<V>()` is a position drawn uniformly, `V.nth(rand(0, V.count - 1))`,
+/// so a range type `gen<1..=9>()` draws as `rand(1, 9)` does. Each declared domain and each enum
+/// without payloads has an impl of this and a `Random` whose `gen` is this one, registered once
+/// beside its `Domain` row; its own written `Random` impl replaces that row (decision 702).
+@role(uniform)
+pub trait Uniform(Domain):
+    fn gen() -> Self = drawn<Self>()
+
+/// `gen<1..=9>()`: a range type draws as a declared domain does.
+impl Random for _..=_:
+    fn gen() -> Self = drawn<Self>()
+
+fn drawn<D: Domain>() -> D = D.nth(rand(0, D.count - 1))
+
+/// `gen<[V]1..=9>()`: one draw of `E` per key, in `D`'s walk order.
+impl<D: Domain, E: Random> Random for [D]E:
+    fn gen() -> [D]E = [D] _ => E.gen()
+
+/// A value a draw is made from: `gen(x)` is `x.gen()` (R06.4.3). `Random` draws a type, `gen<T>()`;
+/// `Gen` draws from a value, `gen(1..=8)`.
+pub trait Gen:
+    /// What one draw gives.
+    type Out
+    /// One value drawn from `self` on the program's `rand` stream.
+    fn gen(self) -> Self.Out
+
+/// `gen(lo..=hi)`, `gen(lo..hi)`, `gen(lo..=hi by k)`: a position of the range drawn uniformly,
+/// `r.nth(rand(0, r.len - 1))`, so `gen(lo..=hi)` draws as `rand(lo, hi)` does. An empty range
+/// traps as `rand` does.
+impl<D: Domain> Gen for Range<D>:
+    type Out = D
+    fn gen(self) -> D = self.nth(rand(0, self.len - 1))
 
 /// Shuffle `a` in place, uniformly (Fisher-Yates), drawing from the program's `rand` stream.
 ///
@@ -27,6 +66,13 @@ impl Random for Bool:
 /// example: `var a = [9]; shuffle(mut a); a == [9]`
 pub fn shuffle<S: IndexedMut>(mut a: S):
     for i in (1..a.len).rev: a.swap_idx(i, rand(0, i))
+
+/// `gen<Perm<V>>()`: every permutation of `V` equally likely.
+impl<V> Random for Perm<V>:
+    fn gen() -> Perm<V>:
+        var p: [V]V = [V] v => v
+        shuffle(mut p)
+        Perm(p)
 
 /// A seeded random source, for a run you can replay: `Rng.new(seed)` gives the same stream each
 /// time, and `int`, `float`, `chance`, `pick`, `shuffle`, `perm` and `sample` draw from it.
@@ -101,9 +147,9 @@ pub struct Rng(var s: U64):
     /// example: `var r = Rng(1); r.pick([7]) == Some(7)`
     /// example: `var r = Rng(1); let x = r.pick([4, 5, 6])!; 4 <= x and x <= 6`
     /// example: `let e: List<Int> = []; var r = Rng(1); r.pick(e) == None`
-    pub fn pick<S: Indexed<D, T>, D: Domain, T>(mut self, xs: S) -> ?T:
+    pub fn pick<S: Positional<T>, T>(mut self, xs: S) -> ?T:
         if xs.len == 0: return None
-        Some(xs.at(self.int(0, xs.len - 1)))
+        Some(xs.nth(self.int(0, xs.len - 1)))
     /// Shuffle `a` in place, uniformly (Fisher-Yates).
     ///
     /// For `i` from `a.len - 1` down to `1`, swap positions `i` and `int(0..=i)`. Positions are
@@ -143,12 +189,12 @@ pub struct Rng(var s: U64):
     /// example: `var r = Rng(9); r.sample(3, from: [5, 6, 7]).sorted() == [5, 6, 7]`
     /// example: `var r = Rng(9); r.sample(0, from: [5, 6, 7]) == []`
     /// example: `var r = Rng(9); r.sample(2, from: [1, 1, 1]) == [1, 1]`
-    pub fn sample<S: Indexed<D, T>, D: Domain, T>(mut self, k: Int, from: S) -> List<T>:
+    pub fn sample<S: Positional<T>, T>(mut self, k: Int, from: S) -> List<T>:
         let n = from.len
         assert 0 <= k <= n
         var pos = List(0..n)
         for i in 0..k: pos.swap_idx(i, self.int(i, n - 1))
-        [from.at(pos[i]) for i in 0..k]
+        [from.nth(pos[i]) for i in 0..k]
 
 impl Show for Rng:
     /// Its state, as `rng state s`; generators with equal states give equal streams.

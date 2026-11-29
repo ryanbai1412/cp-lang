@@ -29,10 +29,11 @@ pub use file::{parse, NodeKind, SyntaxFile};
 pub use items::{split_items, ItemRange};
 pub use lexer::{lex, Lexed};
 pub use parser::{parse_expr, parse_stmts};
-pub use token::{arg_labels, removed_keyword, Token, TokenKind, KEYWORDS, LITERAL_WORDS};
+pub use token::{
+    arg_labels, removed_keyword, removed_optional_spelling, LiteralWord, OldOptional, Token,
+    TokenKind, KEYWORDS, LITERAL_WORDS,
+};
 pub use tree::{GreenNode, GreenToken, SyntaxElement, SyntaxNode, SyntaxToken};
 
-#[cfg(test)]
-mod fall_through_tests;
 #[cfg(test)]
 mod tests;

@@ -32,12 +32,23 @@ are the input spec:
     print(n)
 ```
 
-- `gen<Perm<V>>()` draws a uniformly random permutation: a `Perm<V>` is a `[V]V`, drawn
-  by the `Random` impl over the alias. `gen<Rooted<V>>(shape:)` takes a `TreeShape`, `Random`
+- `gen<Perm<V>>()` draws a uniformly random permutation through `Perm`'s own `Random` impl:
+  `Perm<V>` is a struct over a `[V]V` (decision 702), so `gen<[V]V>()` still draws each element. `gen<Rooted<V>>(shape:)` takes a `TreeShape`, `Random`
   by default; its variants read bare there, as an expected enum's do (R02.7.1).
+- `gen` is ordinary std (decision 702): `gen<T>(..)`, and a `gen()` that takes `T` from where
+  its value goes, call `std.rand.Random`'s static `gen`; `gen(x)` calls `std.rand.Gen`'s
+  `x.gen()`. No compiler table names it.
+- `gen(r)` for a range `lo..hi`, `lo..=hi` or a stepped one draws a position uniformly as
+  `r.nth(rand(0, r.len - 1))`, so `gen(lo..=hi)` is `rand(lo, hi)`, the same draw on the same
+  stream.
 - `gen<V>()` for a domain `V` draws a position uniformly, in \(O(1)\) as
-  `V.nth(rand(0, V.count - 1))`; a record or tuple type such as
-  `gen<(to: V, w: 1..=9)>()` draws each field in order.
+  `V.nth(rand(0, V.count - 1))`, through the `Random` row every declared domain gets; a type's
+  own impl beats it (R08.1.9). `gen<[V]E>()` draws each element in `V`'s order. A struct,
+  record or tuple type with no `Random` impl of its own, such as `gen<(V, 0..3)>()` or
+  `gen<(to: V, w: 1..=9)>()`, draws each field by its type's `gen()` in declaration order:
+  `Random` is `@derive` (R08.1.6), so a field whose type has no `Random` leaves the struct
+  without one, and E0606 names that field. An enum gets no derived `Random`; one without
+  payloads is drawn as a domain (decision 709).
 - `gen<T>(args)` for any other named type is `T.gen(args)`: a type is drawn by its
   `std.rand.Random` impl, a user type like a std one, and its `gen` may take named
   options (`fn gen(far: Bool = false) -> Pt`). A type without one has no `gen` to call.
