@@ -98,7 +98,6 @@ pub enum Unbuilt {
     LetElse {
         ty: String,
     },
-    ForForm,
     ChecksValue,
     ChecksField,
     MultitestArg,
@@ -143,7 +142,7 @@ pub enum Unbuilt {
 }
 
 impl Unbuilt {
-    /// The variant's name (`ForForm`): what `next_refusal_kinds` counts and `--json` reports.
+    /// The variant's name (`ChecksValue`): what `next_refusal_kinds` counts and `--json` reports.
     pub fn variant(&self) -> String {
         let debug = format!("{self:?}");
         let end = debug.find([' ', '{', '(']).unwrap_or(debug.len());
@@ -207,7 +206,6 @@ impl fmt::Display for Unbuilt {
             IfLet { ty } => write!(f, "`if let` on a `{ty}`"),
             Condition => write!(f, "unsupported condition"),
             LetElse { ty } => write!(f, "let-else on a `{ty}`"),
-            ForForm => write!(f, "`for` takes `name in lo..hi`"),
             ChecksValue => write!(f, "a `checks` value other than `on` or `off`"),
             ChecksField => write!(f, "this `with checks(...)` field"),
             MultitestArg => write!(f, "an argument of `@!multitest` other than `until_eof`"),

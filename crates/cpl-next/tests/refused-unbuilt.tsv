@@ -1,7 +1,6 @@
 core-01/comprehension-is-binding-not-seen-later.cp	J	check: program:5:25: slice: expression Is
 core-01/comprehension-is-binds-in-its-and-chain.cp	J	check: program:5:30: slice: expression Is
 core-01/double-index.cp	J	check: program:3:10: slice: type Value
-core-01/rejected-spellings-replacements-run.cp	J	check: program:8:1: slice: `for` takes `name in lo..hi`
 core-04/pieces-of-a-domain-take-its-cuts.cp	J	check: program:6:14: E0301: a `P` indexes a `[piece.D]` array: index it with a `piece.D`
 core-04/product-result-indexed-by-parts.cp	J	check: slice: a top-level domain that is not declared
 core-04/tuple-with-subset-is-a-domain.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
@@ -9,20 +8,16 @@ core-11/member-private-field-outside-module.cp	J	check: program:13:7: E0207: `y`
 core-11/member-private-method-outside-module.cp	J	check: program:13:7: E0207: `secret` is private to module `m`
 core-12/keyed-argmax.cp	A	check: std.seq:2308:26: slice: library fn `items` does not check yet: `I` does not implement `Indexed`
 lints/std-declares-idiom-lints.cp	J	a lint
-std-dp/interval-ranges-deque-game.cp	J	check: program:8:11: E0204: unknown type `I.ranges`
 std-graph/bfs-lambda-over-grid-cells.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-multi-source.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-over-named-product-domain.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-over-product-domain-with-walls.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-path-to-source.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-unreachable.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
-std-graph/reachable-dedup-sources.cp	J	check: std.graph:2201:17: slice: `for` takes `name in lo..hi`
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
 std-lazy/rope-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
-std-models/flow-network.cp	J	check: std.flow:1441:13: slice: `for` takes `name in lo..hi`
 std-models/wavelet-matrix.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
 std-seq/keyed-by-answers-with-the-key.cp	A	check: std.seq:2308:26: slice: library fn `items` does not check yet: `I` does not implement `Indexed`
-std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	J	check: program:8:28: E0302: expected `List<Int>`, found `Array<0..=1, Int>`
 traits/Show/Complement--show.cp	A	check: std.graph:2958:18: slice: library fn `out` does not check yet: `G` has no member `out`
 traits/Show/Compressed--show.cp	J	check: slice: a top-level domain that is not declared
 traits/Show/Convex--show.cp	A	check: std.lazy:798:22: slice: library fn `walk` does not check yet: expected `Int`, found `()`

@@ -33,7 +33,7 @@ impl Cx<'_> {
                 hits: 0,
             });
         }
-        let before: Vec<u32> = self.b.loop_frames.iter().map(|f| f.hits).collect();
+        let before = self.frame_hits();
         let was = self.b.framed.replace(span.start);
         self.stmt(s, out);
         self.b.framed = was;
@@ -42,8 +42,25 @@ impl Cx<'_> {
         } else {
             None
         };
-        // A labelled break from in here to a loop around it leaves the loop this sits in too.
-        let left: Vec<VarRef> = (self.b.loop_frames.iter().zip(&before))
+        self.leave_broken(&before, span, out);
+        if let (Some(f), Some(e)) = (own, else_body) {
+            let b = self.block(&e, None);
+            let clear = TExpr {
+                kind: TK::Not(Box::new(read(f.flag, span))),
+                ty: Ty::Bool,
+                span,
+            };
+            out.push(TStmt::Expr(when(clear, b, span)));
+        }
+    }
+    /// How many `break`s leave each loop around here so far.
+    pub(super) fn frame_hits(&self) -> Vec<u32> {
+        self.b.loop_frames.iter().map(|f| f.hits).collect()
+    }
+    /// A break from an inner loop to a loop around it (counted since `before`) leaves the
+    /// loop this sits in too.
+    pub(super) fn leave_broken(&mut self, before: &[u32], span: Span, out: &mut Vec<TStmt>) {
+        let left: Vec<VarRef> = (self.b.loop_frames.iter().zip(before))
             .filter(|(f, b)| f.hits > **b)
             .map(|(f, _)| f.flag)
             .collect();
@@ -54,15 +71,6 @@ impl Cx<'_> {
                 span,
             };
             out.push(TStmt::Expr(when(read(flag, span), then, span)));
-        }
-        if let (Some(f), Some(e)) = (own, else_body) {
-            let b = self.block(&e, None);
-            let clear = TExpr {
-                kind: TK::Not(Box::new(read(f.flag, span))),
-                ty: Ty::Bool,
-                span,
-            };
-            out.push(TStmt::Expr(when(clear, b, span)));
         }
     }
     /// `break`, or `break 'name` to the loop of that label around it.
