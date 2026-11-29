@@ -3696,6 +3696,7 @@ traits/IndexGet/List--at.cp
 traits/IndexGet/Map--at.cp
 traits/IndexGet/Mapped--at.cp
 traits/IndexGet/Perm--at.cp
+traits/IndexGet/Prefix--at.cp
 traits/IndexGet/Range--at.cp
 traits/IndexGet/Rebased--at.cp
 traits/IndexGet/Row--at.cp

@@ -1801,6 +1801,14 @@ impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
         for v in D.rev:
             yield self.through(v)
 
+/// A `Prefix` reads by cut, the fold left of it, and by position, the fold through it
+/// (R07.1.6).
+impl<D: Ordered, T> IndexGet<Cut<D>, T> for Prefix<D, T>:
+    fn at(self, c: Cut<D>) -> T = self.prefix(c)
+
+impl<D: Ordered, T> IndexGet<D, T> for Prefix<D, T>:
+    fn at(self, v: D) -> T = self.through(v)
+
 /// A sized sequence read in \(O(1)\) by walk position: `s.nth(k)` is the element `k` steps into
 /// the walk. Every `Indexed` is one, and so is the `.rev` of one, which is what `zip`'s later
 /// arguments need (R07.6.4).

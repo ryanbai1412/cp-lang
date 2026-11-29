@@ -240,8 +240,8 @@ pub struct Prefix<D: Ordered, T>:
 
     /// `p[c]`: the sum of everything left of cut `c`, the same as `prefix(c)`.
     ///
-    /// At a position `v`, `p[v]` is the sum through `v`, the same as `p[v.r]` (R07.1.6). On `Int` keys an index is the
-    /// cut (decision 349). On a suffix table (`a.rev.scan(f)`), `p[c]` folds everything right of `c`.
+    /// At a position `v`, `p[v]` is the sum through `v`, the same as `p[v.r]` (R07.1.6). A count reads by
+    /// `cut(k)` (decision 507). On a suffix table (`a.rev.scan(f)`), `p[c]` folds everything right of `c`.
     ///
     /// cost: \(O(1)\)
     /// traps: never
@@ -799,7 +799,7 @@ fn one_d_sums_match_brute():
     for l in V.cuts:
         for r in V.cuts:
             if r < l: continue
-            let want = sum(a[i] for i in V if l <= i.l and i.r <= r)
+            let want = [a[i] for i in V if l <= i.l and i.r <= r].sum()
             assert p.fold(l..r) == want
             assert p.prefix(r) - p.prefix(l) == want
     for i in V: assert p.fold(i..=i) == a[i]
@@ -827,7 +827,7 @@ fn a_plain_range_and_list_take_plain_ints():
     let p = Prefix<Int>(xs)
     for lo in 0..=5:
         for hi in lo..=5:
-            let want = sum(xs[i] for i in lo..hi)
+            let want = [xs[i] for i in lo..hi].sum()
             assert p.fold(lo..hi) == want
             assert p.cut(hi) - p.cut(lo) == want
 
@@ -887,7 +887,7 @@ fn filling_1d_forward_and_reverse_match_brute():
     for k in (0..7).rev:
         let i = V.nth(k)
         b.set(i, a[i])
-        let want = sum(a[j] for j in i..=V.last!)
+        let want = [a[j] for j in i..=V.last!].sum()
         assert b.fold(i..=V.last!) == want
         assert b.fold(V.last!.r..V.last!.r) == 0
 
@@ -927,15 +927,15 @@ fn filling_list_forward_and_reverse_match_brute():
 @test
 fn scan_folds_every_prefix():
     let p = [3, 1, 4, 1, 5].scan(+)
-    assert [p.prefix(i) for i in 0..=5] == [0, 3, 4, 8, 9, 14]
+    assert [p.cut(i) for i in 0..=5] == [0, 3, 4, 8, 9, 14]
     let q = [3, 1, 4, 1, 5].scan(max, from: Int.MIN)
-    assert [q.prefix(i) for i in 1..=5] == [3, 3, 4, 4, 5]
+    assert [q.cut(i) for i in 1..=5] == [3, 3, 4, 4, 5]
     for _ in 0..50:
         let xs = [rand(-9, 9) for _ in 0..rand(1, 12)]
         let sums = xs.scan(+)
-        for i in 0..=xs.len: assert sums.prefix(i) == sum(xs[j] for j in 0..i)
+        for i in 0..=xs.len: assert sums.cut(i) == [xs[j] for j in 0..i].sum()
         for l in 0..=xs.len:
-            for r in l..=xs.len: assert sums.fold(l..r) == sum(xs[j] for j in l..r)
+            for r in l..=xs.len: assert sums.fold(l..r) == [xs[j] for j in l..r].sum()
 
 @test
 fn suffix_scan_matches_right_to_left_fold():
@@ -953,7 +953,7 @@ fn rev_scan_folds_every_suffix():
     let a = [V] _ => rand(-9, 9)
     let s = Prefix<V, Int>.of_rev_scan(a, +, None)
     let m = Prefix<V, Int>.of_rev_scan(a, max, None)
-    assert s.all == sum(a[i] for i in V)
+    assert s.all == [a[i] for i in V].sum()
     for c in V.cuts:
         let right = [a[i] for i in V if c <= i.l]
         assert s[c] == right.sum()
@@ -962,7 +962,7 @@ fn rev_scan_folds_every_suffix():
         assert m[c] == (right.max() ?? Monoid<Int>.of(max).id)
         for d in V.cuts:
             if d < c: continue
-            assert s.fold(c..d) == sum(a[i] for i in V if c <= i.l and i.r <= d)
+            assert s.fold(c..d) == [a[i] for i in V if c <= i.l and i.r <= d].sum()
 
 impl<D: Ordered, T: Add + Sub + Zero + Show> Show for SweepAdd<D, T>:
     fn show(s) = "{s.current}"
