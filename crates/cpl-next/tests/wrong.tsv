@@ -669,7 +669,6 @@ std-models/augbag.cp	wrong-reject	check: std.bag:2097:27: E0302: expected `K`, f
 std-models/bag.cp	wrong-reject	check: std.bag:364:32: E0302: expected `K`, found `Cut<K>`
 std-models/beats.cp	wrong-reject	own: program:17:17: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/bitset.cp	timeout	the interpreter passed 10 s
-std-models/counter.cp	wrong-reject	check: program:85:30: E0305: `Counter<Int, Int>` is not indexed: it has no `Indexed` impl
 std-models/derive.cp	wrong-reject	check: std.derive:83:14: E0201: unknown name `fields`
 std-models/dp-opt.cp	wrong-reject	check: program:55:44: E0806: nothing here says what `None` is an optional of; write the type
 std-models/dsu-parity-potential.cp	wrong-reject	check: program:78:72: E0201: unknown name `sorted`

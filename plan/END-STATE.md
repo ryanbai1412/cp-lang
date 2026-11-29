@@ -30,7 +30,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 7 | Engine agreement | unmeasured | `next_wrong` 1,108 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
+| 7 | Engine agreement | unmeasured | `next_wrong` 1,107 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
 | 8 | Sanitized C++ | unmeasured | no number yet for: accepted cases whose C++ is not sanitizer-clean and warning-free on GCC and Clang |
 | 9 | IR stage contracts | unmeasured | no number yet for: cases a stage verifier rejects |
 | 10 | Traps | unmeasured | no number yet for: trap code by operation cells that differ between engines |
@@ -105,7 +105,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_not_passing` | 1,572 |
 | `next_old_parser_accepts` | 1 |
 | `next_refusal_kinds` | 59 |
-| `next_refused` | 410 |
+| `next_refused` | 411 |
 | `next_run_api_unbuilt` | 73 |
 | `next_snapshot_keyed_queries` | 5 |
 | `next_source_text_guards` | 3 |
@@ -115,11 +115,11 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_std_unchecked` | 18 |
 | `next_std_whole_inputs` | 20 |
 | `next_string_keyed_maps` | 78 |
-| `next_unbuilt_refusals` | 87 |
+| `next_unbuilt_refusals` | 88 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
 | `next_whole_program_inputs` | 128 |
-| `next_wrong` | 1,108 |
+| `next_wrong` | 1,107 |
 | `next_wrong_accepts` | 1 |
 | `next_wrong_outputs` | 35 |
 
