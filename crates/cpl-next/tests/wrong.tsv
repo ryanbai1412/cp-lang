@@ -653,7 +653,6 @@ std-prefix/filling-types-come-with-prefix.cp	wrong-reject	check: program:3:8: E0
 std-prefix/grid-prefix-takes-two-ranges.cp	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<Tuple2<R, C>>`, found `Range<Int>`
 std-prefix/prefix-bodies.cp	wrong-reject	check: program:7:39: E0201: no `FillOrder` in scope
 std-prefix/prefix-on-grid-is-2d.cp	wrong-reject	check: program:6:7: E0303: expected 1 arguments, found 2
-std-prefix/prefix-over-list.cp	wrong-reject	link: std.domains:18:10: E0301: `Int` has no count, so `count` at `Int` reads none (`D.count`, `for v in D`); ask `D.has_count` first, or key by a domain
 std-prefix/prefix-suffix-fold-whole.cp	wrong-reject	check: program:4:9: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/rev-scan-all-reads-the-first-cut.cp	wrong-reject	check: program:5:45: E0305: `Prefix<K, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/rev-scan-folds-right-of-each-cut.cp	wrong-reject	check: program:7:23: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl

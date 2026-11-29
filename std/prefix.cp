@@ -136,9 +136,10 @@ pub struct Prefix<D: Ordered, T>:
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.all == 6`
     pub fn new(a: [D]T) -> Prefix<D, T> where T: Add + Zero:
-        var p: [D.cuts]T = T.zero
+        let ks = a.keys
+        var p = [ks.start..=ks.end] _ => T.zero
         var rises = true
-        for i in D:
+        for i in ks:
             p[i.r] = p[i.l] + a[i]
             if T: Ord:
                 if a[i] < T.zero: rises = false
@@ -294,7 +295,8 @@ pub struct Prefix<D: Ordered, T>:
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.all == 6`
     @get pub fn all(self) -> T:
-        self.p[D.cuts.nth(if back: 0 else: D.count)]
+        let ks = self.p.keys
+        self.p[if back: ks.first! else: ks.last!]
 
     /// The first cut `b` with `prefix(b) >= target`, or `None` when even `all` is smaller.
     ///
