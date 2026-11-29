@@ -3665,6 +3665,12 @@ def explain_copy_mismatches(root: Path) -> list[str]:
     cases = sorted((root / "spec" / "conformance").rglob("*.cp"))
     if not cases:
         return []
+    # Old explain and its C++ read the frozen std; a head measured with the live std/ against a
+    # base measured with the frozen one moves ids neither side's code moved (lane I, 08:34 11-29).
+    std_dir = os.environ.get("CPL_STD_DIR")
+    if std_dir and Path(std_dir).resolve() != (root / FROZEN_STD).resolve():
+        raise MeasureError(f"explain copies: CPL_STD_DIR is {std_dir}, not {root / FROZEN_STD}; "
+                           f"the old pipeline is measured with its frozen std only")
     cpl = str(_built_cpl(root).resolve())
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import concurrent.futures

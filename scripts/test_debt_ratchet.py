@@ -380,6 +380,14 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(got, ["4", "11", "15", "20"])
             self.assertIn("next_lower_relay_fields", dr.NO_RAISE)
 
+    def test_explain_copies_refuse_a_std_dir_other_than_the_frozen_one(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "spec/conformance/a/b.cp", "fn main() {}\n")
+            with mock.patch.dict(os.environ, {"CPL_STD_DIR": str(root / "std")}):
+                with self.assertRaises(dr.MeasureError):
+                    dr.explain_copy_mismatches(root)
+
     def test_next_iteration_caps_counts_numeric_consts_in_link_and_own(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
