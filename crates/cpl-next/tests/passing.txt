@@ -446,6 +446,7 @@ core-03/window-plus-over-ranged-is-int.cp
 core-04/a-domain-counts-a-list-of-elements.cp
 core-04/a-domain-over-a-float-is-a-type-error.cp
 core-04/a-domain-over-a-plain-struct-is-a-type-error.cp
+core-04/a-list-given-to-an-array-parameter-is-keyed-before-the-loop-body.cp
 core-04/a-none-written-two-indexes-down-is-the-inner-cells-optional.cp
 core-04/a-part-or-a-built-value-returned.cp
 core-04/a1-walk-fold.cp
