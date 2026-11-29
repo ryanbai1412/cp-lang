@@ -59,6 +59,7 @@ impl<'a> Cx<'a> {
                 n,
             };
             self.added.insert(at, (f.clone(), slot));
+            self.b.records.1.push(at);
             let m = Member::Sub(SetTy::AddedAt(at));
             match self.shallow_set(s) {
                 SetTy::Var(v) => {
@@ -97,6 +98,16 @@ impl<'a> Cx<'a> {
             }
         }
     }
+    /// Each global's type written out once the top level closes, so a body reads the top
+    /// level's answer, not its variables. One left open stays as it is: no later body solves it.
+    pub(super) fn settle_globals(&mut self) {
+        for g in 0..self.globals.len() {
+            let t = self.globals[g].ty.clone();
+            if super::unify::ground(&self.followed(&t)) {
+                self.globals[g].ty = self.zonk(&t);
+            }
+        }
+    }
     /// `ms` join what fn `k.0`'s set parameter `k.1` holds, as this body gives them.
     pub(super) fn param_add(&mut self, k: (FnId, usize), ms: impl IntoIterator<Item = Member>) {
         self.param_adds.entry(k).or_default().extend(ms);
@@ -111,20 +122,22 @@ impl<'a> Cx<'a> {
     /// lambdas' types, its calls' sets, and the members it gave fns' and globals' sets. No later
     /// body solves its variables (`next_foreign_binds`), so these are final once it closes.
     pub(super) fn settle_records(&mut self) {
-        let (owner, copy) = (self.b.decl, self.copy);
-        let mut lambdas = std::mem::take(&mut self.lambdas);
-        for (_, l) in (lambdas.iter_mut()).filter(|(id, _)| id.owner == owner && id.copy == copy) {
+        let (lambdas, calls) = std::mem::take(&mut self.b.records);
+        for id in lambdas {
+            let Some(mut l) = self.lambdas.remove(&id) else {
+                continue;
+            };
             l.params = l.params.iter().map(|t| self.zonk(t)).collect();
             l.ret = self.zonk(&l.ret);
             l.yields = l.yields.as_ref().map(|t| self.zonk(t));
+            self.lambdas.insert(id, l);
         }
-        self.lambdas = lambdas;
-        let mut added = std::mem::take(&mut self.added);
-        for (_, (f, _)) in (added.iter_mut()).filter(|(at, _)| at.owner == owner && at.copy == copy)
-        {
-            *f = self.zonk_fnref(f);
+        for at in calls {
+            if let Some((f, slot)) = self.added.remove(&at) {
+                let f = self.zonk_fnref(&f);
+                self.added.insert(at, (f, slot));
+            }
         }
-        self.added = added;
         let (mut fns, mut globals) = std::mem::take(&mut self.b.added_to);
         fns.sort_unstable_by_key(|(f, j)| (self.items.fn_place(*f), *j));
         fns.dedup();
@@ -180,6 +193,7 @@ impl<'a> Cx<'a> {
             n,
         };
         self.lambdas.insert(id, info);
+        self.b.records.0.push(id);
         id
     }
     /// A lambda made from its parameters, result and body (R06.1): a written `(a, b) => e`, a

@@ -47,9 +47,6 @@ impl<'a> Cx<'a> {
         let inst = std::mem::replace(&mut self.inst, inst);
         let kept = std::mem::replace(&mut self.checks_kept, self.checks);
         let tf = self.check_fn(f, Vec::new());
-        if let Some(done) = &self.inst {
-            self.inst_done = done.iter().map(|t| self.concrete(t)).collect();
-        }
         (self.copy, self.inst, self.b, self.checks_kept) = (copy, inst, outer, kept);
         tf
     }
@@ -73,6 +70,9 @@ impl<'a> Cx<'a> {
         SetTy::Var(self.sets.len() - 1)
     }
     pub(super) fn root(&self, mut v: usize) -> usize {
+        if v < self.b.base.1 || in_closed(&self.closed.1, v) {
+            self.read_foreign();
+        }
         while let SetVar::Link(n) = &self.sets[v] {
             v = *n;
         }
@@ -81,13 +81,13 @@ impl<'a> Cx<'a> {
     pub(super) fn shallow(&self, t: &Ty) -> Ty {
         let mut t = t.clone();
         loop {
+            if let Ty::Var(v) = &t {
+                self.note_read(*v);
+            }
             let next = match &t {
                 Ty::Var(v) => match &self.tys[*v] {
                     Some(n) => n,
-                    None => {
-                        self.read_open(*v, self.b.base.0, &self.closed.0);
-                        break t;
-                    }
+                    None => break t,
                 },
                 // An instance copy reads its type parameters as their arguments (R08.2.13).
                 Ty::Param(i) => match self.inst.as_ref().and_then(|a| a.get(*i)) {
@@ -112,12 +112,10 @@ impl<'a> Cx<'a> {
     pub(super) fn shallow_var(&self, t: &Ty) -> Ty {
         let mut t = t.clone();
         while let Ty::Var(v) = t {
+            self.note_read(v);
             match &self.tys[v] {
                 Some(n) => t = n.clone(),
-                None => {
-                    self.read_open(v, self.b.base.0, &self.closed.0);
-                    break;
-                }
+                None => break,
             }
         }
         t
@@ -143,11 +141,16 @@ impl<'a> Cx<'a> {
             t => self.zonk(&t),
         }
     }
-    /// Notes a read of open variable `x`: one of another body (`own_var`) is counted.
-    fn read_open(&self, x: usize, base: usize, closed: &[std::ops::Range<usize>]) {
-        if x < base || in_closed(closed, x) {
-            self.b.foreign_reads.set(self.b.foreign_reads.get() + 1);
+    /// Notes a read of type variable `v`: one of another body is counted (`next_foreign_reads`).
+    fn note_read(&self, v: usize) {
+        if v < self.b.base.0 || in_closed(&self.closed.0, v) {
+            self.read_foreign();
         }
+    }
+    /// A read of another body's variable, solved or not: what this body means would then
+    /// depend on that body's store, not on its answer.
+    fn read_foreign(&self) {
+        self.b.foreign_reads.set(self.b.foreign_reads.get() + 1);
     }
     pub(super) fn shallow_set(&self, s: &SetTy) -> SetTy {
         match s {
@@ -155,10 +158,7 @@ impl<'a> Cx<'a> {
                 let r = self.root(*v);
                 match &self.sets[r] {
                     SetVar::Bound(b) => b.clone(),
-                    _ => {
-                        self.read_open(r, self.b.base.1, &self.closed.1);
-                        SetTy::Var(r)
-                    }
+                    _ => SetTy::Var(r),
                 }
             }
             other => other.clone(),

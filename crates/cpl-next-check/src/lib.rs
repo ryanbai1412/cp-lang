@@ -777,9 +777,11 @@ struct Body {
     base: (usize, usize),
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,
-    /// Reads of another body's still open variables: what this body means then depends on
-    /// what a body checked later solves them to (`Cx::shallow`).
+    /// Reads of another body's variables, solved or not: what this body means then depends on
+    /// that body's store, not its answer (`Cx::shallow`, `Cx::root`).
     foreign_reads: std::cell::Cell<u32>,
+    /// The lambdas and set-passing calls this body made, written out as it closes.
+    records: (Vec<LambdaId>, Vec<AddedId>),
     /// The fns' and globals' sets this body gave members (`param_adds`, `global_adds`).
     added_to: AddedTo,
     /// The impl search's answers this body asked for: index sites ask again and again.
@@ -807,6 +809,7 @@ impl Body {
             base: (0, 0),
             foreign: 0,
             foreign_reads: std::cell::Cell::new(0),
+            records: Default::default(),
             added_to: (Vec::new(), Vec::new()),
             impl_memo: decls::ImplMemo::default(),
             index_reads: Default::default(),
@@ -858,6 +861,54 @@ impl Body {
             ),
             module,
         }
+    }
+}
+
+/// What a body keeps of its own while another body is checked inside it: each body's
+/// variables start at its `base`, and what it left to decide at its close stays its own.
+struct Outer {
+    base: (usize, usize),
+    foreign: u32,
+    foreign_reads: u32,
+    added_to: AddedTo,
+    records: (Vec<LambdaId>, Vec<AddedId>),
+    rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
+    unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
+    defaulted: Vec<(StructId, Vec<Ty>)>,
+    omitted: Vec<Ty>,
+    obligations: Vec<(Ty, decls::TraitRef, cpl_next_ir::ids::SourceId, Origin)>,
+    list_doms: Vec<(Ty, usize, Span)>,
+}
+
+impl Body {
+    /// Opens a body inside this one, its variables from `base` on.
+    fn open(&mut self, base: (usize, usize)) -> Outer {
+        Outer {
+            base: std::mem::replace(&mut self.base, base),
+            foreign: std::mem::take(&mut self.foreign),
+            foreign_reads: self.foreign_reads.replace(0),
+            added_to: std::mem::take(&mut self.added_to),
+            records: std::mem::take(&mut self.records),
+            rejects: std::mem::take(&mut self.rejects),
+            unsolved: std::mem::take(&mut self.unsolved),
+            defaulted: std::mem::take(&mut self.defaulted),
+            omitted: std::mem::take(&mut self.omitted),
+            obligations: std::mem::take(&mut self.obligations),
+            list_doms: std::mem::take(&mut self.list_doms),
+        }
+    }
+    /// The base of the body `open` opened, now closed; the body around it is back.
+    fn reopen_base(&mut self, o: &Outer) -> (usize, usize) {
+        std::mem::replace(&mut self.base, o.base)
+    }
+    /// Gives the body around the closed one back what `open` kept.
+    fn reopen(&mut self, o: Outer) {
+        self.base = o.base;
+        self.foreign = o.foreign;
+        self.foreign_reads.set(o.foreign_reads);
+        (self.added_to, self.records) = (o.added_to, o.records);
+        (self.rejects, self.unsolved, self.defaulted) = (o.rejects, o.unsolved, o.defaulted);
+        (self.omitted, self.obligations, self.list_doms) = (o.omitted, o.obligations, o.list_doms);
     }
 }
 
@@ -1393,6 +1444,7 @@ impl<'a> Checker<'a> {
         }
         cx.own_global_sets();
         cx.settle_records();
+        cx.settle_globals();
         let mut todo = todo;
         // In the order the collector made them, so a program over std checks as one collection would.
         todo.sort_by_key(|id| std::cmp::Reverse((items.f(*id).made, items.fn_place(*id))));
@@ -1877,14 +1929,14 @@ impl<'a> Cx<'a> {
         let n = std::mem::take(&mut self.b.foreign);
         let r = self.b.foreign_reads.replace(0);
         let solved = format!("{whose}'s check solved {n} variables of another body's check");
-        let read = format!("{whose}'s check read {r} open variables of another body's check");
+        let read = format!("{whose}'s check read another body's variables {r} times");
         [(n > 0).then_some(solved), (r > 0).then_some(read)]
             .into_iter()
             .flatten()
             .collect()
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
-        let outer_base = std::mem::replace(&mut self.b.base, (self.tys.len(), self.sets.len()));
+        let outer = self.b.open((self.tys.len(), self.sets.len()));
         // An instance copy solves its own variables for what its caller left open, and the
         // caller takes the answer (`check_instance`): each body stays its own store.
         let mut inst = self.inst.take();
@@ -1892,9 +1944,6 @@ impl<'a> Cx<'a> {
             *t = self.fresh_open(t);
         }
         self.inst = inst;
-        let outer_foreign = std::mem::take(&mut self.b.foreign);
-        let outer_reads = self.b.foreign_reads.replace(0);
-        let outer_added = std::mem::take(&mut self.b.added_to);
         let errs = self.errors.len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
@@ -2100,16 +2149,18 @@ impl<'a> Cx<'a> {
         self.b.n_sets = 0;
         self.b.self_local = None;
         self.b.scopes = vec![HashMap::new()];
-        let (tys, sets) = std::mem::replace(&mut self.b.base, outer_base);
+        // An instance's arguments as its check fixed them, read while its variables are its own.
+        if let Some(done) = &self.inst {
+            self.inst_done = done.iter().map(|t| self.concrete(t)).collect();
+        }
+        let (tys, sets) = self.b.reopen_base(&outer);
         unify::close(&mut self.closed.0, tys..self.tys.len());
         unify::close(&mut self.closed.1, sets..self.sets.len());
         for text in self.foreign_text(&format!("`{}`", f.name)) {
             self.errors
                 .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
         }
-        self.b.foreign = outer_foreign;
-        self.b.foreign_reads.set(outer_reads);
-        self.b.added_to = outer_added;
+        self.b.reopen(outer);
         out
     }
 }

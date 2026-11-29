@@ -2260,14 +2260,14 @@ def next_foreign_binds(root: Path) -> list[str]:
     return [l.split("\t")[0] for l in _lines(wrong) if FOREIGN_BIND in l] if wrong.is_file() else []
 
 
-# The text `Cx::check_fn` reports when a body's check read another body's open variables.
-FOREIGN_READ = "open variables of another body's check"
+# The text `Cx::check_fn` reports when a body's check read another body's variables.
+FOREIGN_READ = "read another body's variables"
 
 
 def next_foreign_reads(root: Path) -> list[str]:
-    """Cases whose check read another body's still open type or set variables (`Cx::shallow`):
-    what such a body means depends on what a body checked later solves them to, so its answer
-    is not its own (L2)."""
+    """Cases whose check read another body's type or set variables, solved or not
+    (`Cx::shallow`, `Cx::root`): what such a body means depends on that body's store rather than
+    its answer, so it is not its own (L2)."""
     wrong = _wrong_rows_path(root)
     return [l.split("\t")[0] for l in _lines(wrong) if FOREIGN_READ in l] if wrong.is_file() else []
 
@@ -6258,7 +6258,7 @@ COUNTERS = {
     "next_global_numberings": ("new-pipeline ids numbered by a program-wide table's length (Core)", next_global_numberings, True),
     "next_std_whole_inputs": ("new-pipeline places making or holding all of std as one value (Core)", next_std_whole_inputs, True),
     "next_foreign_binds": ("cases where a body's check solved another body's variables (Core)", next_foreign_binds, True),
-    "next_foreign_reads": ("cases where a body's check read another body's open variables (Core)", next_foreign_reads, True),
+    "next_foreign_reads": ("cases where a body's check read another body's variables, solved or not (Core)", next_foreign_reads, True),
     "next_own_before_sites": ("new-pipeline ownership passes run before link (Core)", next_own_before_sites, True),
     "next_handoff_side_fields": ("fields reaching link beside the IR, through any struct or tuple of the handoff (Core)", next_handoff_side_fields, True),
     "next_check_relay_sites": ("lines holding back or relaying checker diagnostics: the deferred store and the quiet branch (Core)", next_check_relay_sites, True),
