@@ -54,5 +54,25 @@ class Merge(unittest.TestCase):
                 nlfr.merge([a, b])
 
 
+
+class Sync(unittest.TestCase):
+    SETS = {"facade_disagreements_ids": None, "next_split_ids": None, "other_ids": None}
+
+    def test_shrinks_tighten_new_ids_get_trailers_and_rises_stay_red(self):
+        baseline = {"next_wrong": 10, "next_refused": 5, "facade_disagreements": 2,
+                    "facade_disagreements_ids": ["a.cp\tq", "b.cp\tq"], "next_split": 1, "next_split_ids": ["s.cp"],
+                    "other_ids": ["x"]}
+        actual = {"next_wrong": 9, "next_refused": 7, "facade_disagreements": 2,
+                  "facade_disagreements_ids": ["a.cp\tq", "c.cp\tq"], "next_split": 0, "next_split_ids": [],
+                  "other_ids": ["y"]}
+        out, trailers, red = nlfr.sync(baseline, actual, self.SETS, {"next_refused"}, "abc123456", {"c.cp": "E"})
+        self.assertEqual(out["next_wrong"], 9)
+        self.assertEqual(out["next_refused"], 5)
+        self.assertEqual(out["facade_disagreements_ids"], ["a.cp\tq", "c.cp\tq"])
+        self.assertEqual((out["next_split"], out["next_split_ids"]), (0, []))
+        self.assertEqual(out["other_ids"], ["x"])
+        self.assertEqual(trailers, ["Regressed: c.cp abc123456 (E)"])
+        self.assertEqual(red, ["next_refused 5 -> 7"])
+
 if __name__ == "__main__":
     unittest.main()

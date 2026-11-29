@@ -9,6 +9,8 @@ a regeneration names the run it came from and never a hand edit. Fails unless ev
 there and no case is in two of them.
 """
 import argparse
+import importlib.util
+import json
 import subprocess
 import sys
 import tempfile
@@ -57,10 +59,57 @@ def merge(dirs: list[Path]) -> dict[str, str]:
     return out
 
 
+# The counters a case list decides, and their id sets: written from the run with the lists
+# (coordinator 07:39), so no list commit leaves its baselines behind.
+LIST_COUNTERS = ("next_not_passing", "next_wrong", "next_wrong_outputs", "next_wrong_accepts",
+                 "next_error_typed", "next_split", "next_refused", "next_late_rejects",
+                 "next_lowered", "next_oracle_too_deep", "facade_disagreements")
+
+
+def ratchet():
+    spec = importlib.util.spec_from_file_location("debt_ratchet", ROOT / "scripts/debt-ratchet.py")
+    dr = importlib.util.module_from_spec(spec)
+    sys.modules["debt_ratchet"] = dr
+    spec.loader.exec_module(dr)
+    return dr
+
+
+def owners(root: Path) -> dict[str, str]:
+    """facade-disagreements.tsv's owner column, by case."""
+    path = root / "crates/cpl-next/tests/facade-disagreements.tsv"
+    rows = [l.split("\t") for l in path.read_text(encoding="utf-8").splitlines() if l] if path.is_file() else []
+    return {r[0]: r[4] for r in rows if len(r) > 4}
+
+
+def sync(baseline: dict, actual: dict, id_sets, no_raise, sha: str, owner: dict[str, str]) -> tuple[dict, list[str], list[str]]:
+    """The json after a list write: every list counter that shrank is tightened, an id set takes the
+    run's ids (each new one named by a `Regressed:` trailer the commit must carry), and a rise in a
+    counter with no id set stays main's red, reported, never raised here."""
+    out = json.loads(json.dumps(baseline))
+    trailers, red = [], []
+    for key in sorted(k for k in id_sets if k.removesuffix("_ids") in LIST_COUNTERS and k in baseline):
+        new = sorted(set(actual.get(key, [])) - set(baseline[key]))
+        out[key] = sorted(actual.get(key, []))
+        for i in new:
+            case = i.split("\t")[0]
+            trailers.append(f"Regressed: {case} {sha} ({owner.get(case, 'owner?')})")
+    for name in LIST_COUNTERS:
+        if name not in baseline or name not in actual:
+            continue
+        now, was = int(actual[name]), int(baseline[name])
+        if now < was or (now > was and f"{name}_ids" in out and name not in no_raise):
+            out[name] = now
+        elif now > was:
+            red.append(f"{name} {was} -> {now}")
+    return out, sorted(set(trailers)), red
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("run")
     ap.add_argument("--dir", type=Path, help="shards already downloaded here (no gh)")
+    ap.add_argument("--sha", help="the commit the run measured (default: the run's head, from gh)")
+    ap.add_argument("--trailers", type=Path, help="write the commit's trailers here, one per line")
     args = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         dirs = sorted(p for p in args.dir.glob("**/shard-*") if p.is_dir()) if args.dir \
@@ -70,7 +119,22 @@ def main() -> int:
         old = (LISTS / name).read_text(encoding="utf-8") if (LISTS / name).is_file() else ""
         (LISTS / name).write_text(text, encoding="utf-8")
         print(f"{name}: {len(old.splitlines())} -> {len(text.splitlines())} rows")
-    print(f"next-lists-from-run: lists written from run {args.run}; name it in the commit (List-run: {args.run})")
+    sha = args.sha or subprocess.run(["gh", "run", "view", args.run, "--json", "headSha", "-q", ".headSha"],
+                                     capture_output=True, text=True, check=True).stdout.strip()
+    dr = ratchet()
+    path = ROOT / "scripts/debt-ratchet.json"
+    baseline = json.loads(path.read_text(encoding="utf-8"))
+    actual = dr.measure(ROOT, int(baseline.get("max_rs_lines", dr.DEFAULT_MAX_RS_LINES)), set(LIST_COUNTERS))
+    out, trailers, red = sync(baseline, actual, dr.ID_SETS, dr.NO_RAISE, sha[:9], owners(ROOT))
+    path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    msg = [f"List-run: {args.run}", *trailers]
+    if args.trailers:
+        args.trailers.write_text("".join(f"{t}\n" for t in msg), encoding="utf-8")
+    print("next-lists-from-run: lists and scripts/debt-ratchet.json written from run "
+          f"{args.run}; commit both, with these trailers (a new row's owner bisects it to its commit):")
+    print("\n".join(f"  {t}" for t in msg))
+    for r in red:
+        print(f"next-lists-from-run: main's red, not raised (name its owner): {r}")
     return 0
 
 

@@ -617,14 +617,19 @@ jobs:
           path: ${{ runner.temp }}/lists
       - name: Write and push the lists
         run: |
-          uv run --quiet python scripts/next-lists-from-run.py "${{ github.run_id }}" --dir "$RUNNER_TEMP/lists" ||
+          uv run --quiet python scripts/next-lists-from-run.py "${{ github.run_id }}" --dir "$RUNNER_TEMP/lists" \
+            --sha "${{ github.sha }}" --trailers "$RUNNER_TEMP/trailers" ||
             { echo "::notice::not every lists@ shard finished; the next main run writes the lists"; exit 0; }
-          git diff --quiet -- crates/cpl-next/tests && { echo "the lists are current"; exit 0; }
-          git diff --stat -- crates/cpl-next/tests
+          git diff --quiet -- crates/cpl-next/tests scripts/debt-ratchet.json && { echo "the lists are current"; exit 0; }
+          git diff --stat -- crates/cpl-next/tests scripts/debt-ratchet.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -am "factory(next): write the case lists from ci run ${{ github.run_id }}" \
-            -m "What run ${{ github.run_id }}'s 16 lists@ shards measured on ${{ github.sha }}." -m "Domain: infra" --trailer "List-run: ${{ github.run_id }}"
+          # The lists and their json baselines go in one commit, with a Regressed: line per new id.
+          { echo "factory(next): write the case lists from ci run ${{ github.run_id }}"; echo
+            echo "What run ${{ github.run_id }}'s 16 lists@ shards measured on ${{ github.sha }}, with the"
+            echo "scripts/debt-ratchet.json baselines they decide."; echo
+            cat "$RUNNER_TEMP/trailers"; echo "Lane: G"; echo "Domain: infra"; } > "$RUNNER_TEMP/msg"
+          git commit -q -a -F "$RUNNER_TEMP/msg"
           # One attempt: a lost race means a newer tip, whose own run writes its lists.
           if ! { git pull -q --rebase origin main && git push -q origin HEAD:main; }; then
             [ ! -d .git/rebase-merge ] || git rebase --abort
