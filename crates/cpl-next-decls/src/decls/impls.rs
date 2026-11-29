@@ -823,27 +823,68 @@ pub(super) fn supertraits_unmet(
 fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {
     a == b || (items.t(a).supers.iter()).any(|s| implies(items, s.tr, b))
 }
-/// Whether one type could fit both impl headers. A bare parameter and a written type don't: the
-/// impl for the written type is more specific and is the one chosen (R08.1.2).
-pub(super) fn overlap(a: &Ty, b: &Ty) -> bool {
-    match (a, b) {
-        (Ty::Param(_), Ty::Param(_)) => true,
-        (Ty::Param(_), _) | (_, Ty::Param(_)) => false,
-        _ => same_shape(a, b),
+/// Whether one type could fit both impl headers with the trait arguments each gives it. A bare
+/// parameter and a written type don't: the impl for the written type is more specific and is the
+/// one chosen (R08.1.2). Otherwise one substitution of both impls' parameters must make the
+/// headers and the arguments equal, so `IndexGet<Cut<D>, T>` and `IndexGet<D, T>` for
+/// `Prefix<D, T>` never meet.
+pub(super) fn may_meet(a: (&Ty, &[Ty]), b: (&Ty, &[Ty])) -> bool {
+    if matches!(a.0, Ty::Param(_)) != matches!(b.0, Ty::Param(_)) {
+        return false;
     }
+    let mut m = Meet::default();
+    m.unify((false, a.0), (true, b.0))
+        && a.1.len() == b.1.len()
+        && (a.1.iter().zip(b.1)).all(|(x, y)| m.unify((false, x), (true, y)))
 }
-/// Whether one type could be both, a parameter fitting anything.
-pub(super) fn same_shape(a: &Ty, b: &Ty) -> bool {
-    match (a, b) {
-        (Ty::Param(_), _) | (_, Ty::Param(_)) => true,
-        (Ty::Raw(x), Ty::Raw(y)) | (Ty::Ref(x), Ty::Ref(y)) | (Ty::Mut(x), Ty::Mut(y)) => {
-            same_shape(x, y)
+/// A substitution of two impls' parameters, each named by its impl's side and its number.
+#[derive(Default)]
+struct Meet<'a> {
+    bound: HashMap<(bool, usize), (bool, &'a Ty)>,
+}
+impl<'a> Meet<'a> {
+    fn resolve(&self, (s, t): (bool, &'a Ty)) -> (bool, &'a Ty) {
+        match t {
+            Ty::Param(p) => self
+                .bound
+                .get(&(s, *p))
+                .map_or((s, t), |&u| self.resolve(u)),
+            _ => (s, t),
         }
-        (Ty::Struct(d1, x, _), Ty::Struct(d2, y, _)) => {
-            d1 == d2 && x.iter().zip(y).all(|(x, y)| same_shape(x, y))
+    }
+    fn unify(&mut self, a: (bool, &'a Ty), b: (bool, &'a Ty)) -> bool {
+        let ((sa, a), (sb, b)) = (self.resolve(a), self.resolve(b));
+        match (a, b) {
+            (Ty::Param(p), Ty::Param(q)) if (sa, p) == (sb, q) => true,
+            (Ty::Param(p), _) => self.bind((sa, *p), (sb, b)),
+            (_, Ty::Param(q)) => self.bind((sb, *q), (sa, a)),
+            (Ty::Raw(x), Ty::Raw(y)) | (Ty::Ref(x), Ty::Ref(y)) | (Ty::Mut(x), Ty::Mut(y)) => {
+                self.unify((sa, x), (sb, y))
+            }
+            (Ty::Struct(d1, x, _), Ty::Struct(d2, y, _)) => {
+                d1 == d2
+                    && x.len() == y.len()
+                    && x.iter().zip(y).all(|(x, y)| self.unify((sa, x), (sb, y)))
+            }
+            (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
+            _ => a == b,
         }
-        (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
-        _ => a == b,
+    }
+    fn bind(&mut self, v: (bool, usize), t: (bool, &'a Ty)) -> bool {
+        if self.occurs(v, t) {
+            return false;
+        }
+        self.bound.insert(v, t);
+        true
+    }
+    fn occurs(&self, v: (bool, usize), t: (bool, &'a Ty)) -> bool {
+        let (s, t) = self.resolve(t);
+        match t {
+            Ty::Param(q) => (s, *q) == v,
+            Ty::Raw(x) | Ty::Ref(x) | Ty::Mut(x) => self.occurs(v, (s, x)),
+            Ty::Struct(_, xs, _) => xs.iter().any(|x| self.occurs(v, (s, x))),
+            _ => false,
+        }
     }
 }
 

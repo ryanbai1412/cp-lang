@@ -1293,6 +1293,8 @@ core-08/impl-missing-an-associated-type.cp
 core-08/impl-op-trait-beside-variant.cp
 core-08/impl-shapes-for-a-graph.cp
 core-08/impls-choosing-two-types-for-one-type.cp
+core-08/impls-whose-trait-args-meet-at-one-type-clash.cp
+core-08/impls-whose-trait-args-never-meet-are-two.cp
 core-08/imported-fns-of-equal-specificity-ambiguous.cp
 core-08/importer-of-a-hidden-fn-calls-the-member-release.cp
 core-08/importer-of-a-hidden-fn-calls-the-member.cp
@@ -3135,8 +3137,11 @@ std-poly/bell-table-zero-is-one.cp
 std-poly/bernoulli-table-zero-is-one.cp
 std-poly/partition-table-zero-is-one.cp
 std-poly/stirling1-row-negative-traps.cp
+std-prefix/first-ge-at-total.cp
+std-prefix/first-ge-negative-element-traps.cp
 std-prefix/list-shape-prefix-was-cut.cp
 std-prefix/own-fill-order-is-not-replaced.cp
+std-prefix/scan-of-list-int-is-cut.cp
 std-prefix/was-diff1-names-diff.cp
 std-rand/chance-pick.cp
 std-rand/derive-draws-a-5-tuple.cp

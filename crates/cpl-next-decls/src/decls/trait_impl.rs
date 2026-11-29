@@ -1,7 +1,7 @@
 //! Pass two for a trait impl, read from its form: its parameters, header, associated types,
 //! bounds and methods, checked against the impls already made (R08.1).
 use super::forms::{FnForm, Form, ImplForm, TyForm};
-use super::impls::{overlap, same_shape};
+use super::impls::may_meet;
 use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
@@ -274,11 +274,11 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let rank = d.rank_of(&head, &ibounds);
     let clashes = |d: &Decls, im: &ImplDecl| {
         im.trait_.tr == tref.tr
-            && overlap(&im.for_, &head)
             && d.impl_rank(im) == rank
-            && (d.traits[tref.tr].inputs(&im.trait_.args).iter())
-                .zip(d.traits[tref.tr].inputs(&tref.args))
-                .all(|(x, y)| same_shape(x, y))
+            && may_meet(
+                (&im.for_, d.traits[tref.tr].inputs(&im.trait_.args)),
+                (&head, d.traits[tref.tr].inputs(&tref.args)),
+            )
     };
     // A transparent alias is the type it names everywhere, so an impl for it would be one for
     // every value of that type (R02.6.2).

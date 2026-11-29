@@ -779,8 +779,6 @@ std-prefix/filling-read-past-the-written-cells-traps.cp	wrong-reject	check: prog
 std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp	wrong-reject	check: program:7:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/filling-reads-like-a-built-prefix.cp	wrong-reject	check: program:8:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/filling-types-come-with-prefix.cp	wrong-reject	check: program:3:8: E0204: unknown type `FillPrefix`
-std-prefix/first-ge-at-total.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `scan`
-std-prefix/first-ge-negative-element-traps.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `scan`
 std-prefix/grid-prefix-takes-two-ranges.cp	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<Tuple2<R, C>>`, found `Range<Int>`
 std-prefix/prefix-bodies.cp	wrong-reject	check: program:7:39: E0201: unknown name `FillOrder`
 std-prefix/prefix-on-grid-is-2d.cp	wrong-reject	check: program:6:7: E0303: expected 1 arguments, found 2
@@ -798,7 +796,6 @@ std-prefix/scan-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 5, got
 std-prefix/scan-int-index-is-cut.cp	wrong-reject	check: program:8:10: E0203: `List<Int>` has no member `scan`
 std-prefix/scan-max-of-bounded.cp	wrong-reject	check: program:7:7: E0305: `Prefix<I, 1..=9>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-min-range-fold-traps.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `scan`
-std-prefix/scan-of-list-int-is-cut.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `scan`
 std-prefix/scan-owns-its-table.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `scan`
 std-prefix/scan-prefix-ends.cp	wrong-reject	check: program:2:9: E0203: `List<Int>` has no member `scan`
 std-prefix/scan-range-array-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 6, got: check: program:6:23: E0305: `Prefix<0..=2, Int>` is not indexed: it has no `Indexed` impl
