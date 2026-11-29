@@ -72,10 +72,7 @@ impl<'a> Cx<'a> {
             _ => {
                 // `s[i].cnt = v`: `cnt` is written in the cell `s`'s `IndexedMut` lends.
                 let lent = super::index::cell_path(target).and_then(|(ix, n)| {
-                    let (seen, owed) = (self.errors.len(), self.b.obligations.len());
-                    let probe = self.expr_as_typed(target, None);
-                    self.errors.truncate(seen);
-                    self.b.obligations.truncate(owed);
+                    let probe = self.probe(target);
                     Some((ix, super::index::lent_fields(&probe, n)?))
                 });
                 if let Some((ix, fields)) = lent {
@@ -142,10 +139,7 @@ impl<'a> Cx<'a> {
             let target_at = self.at(&target);
             // `s[i].f = v`: the value runs before the index lends the cell (R11).
             let v = super::index::cell_path(&target).map(|_| {
-                let (seen, owed) = (self.errors.len(), self.b.obligations.len());
-                let probe = self.expr_as_typed(&target, None);
-                self.errors.truncate(seen);
-                self.b.obligations.truncate(owed);
+                let probe = self.probe(&target);
                 let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe.ty);
                 self.hoist(&value, (want, true), "$rhs", out)
             });
@@ -335,6 +329,15 @@ impl<'a> Cx<'a> {
         let val = mk(TK::Field(Box::new(read), 1), ty.clone());
         mk(TK::Block(out, Some(Box::new(val))), ty)
     }
+    /// `place` typed for its shape alone, as a write reads it before checking it: the write says
+    /// its diagnostics, so the probe's are dropped.
+    fn probe(&mut self, place: &next::Expr) -> TExpr {
+        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let probe = self.expr_as_typed(place, None);
+        self.errors.truncate(seen);
+        self.b.obligations.truncate(owed);
+        probe
+    }
     /// The type of what `place` holds once filled: a keyed container's element, or what the
     /// optional holds. Read from a probe whose diagnostics are dropped; the fill says them.
     fn filled_ty(&mut self, place: &next::Expr) -> Ty {
@@ -497,16 +500,9 @@ impl<'a> Cx<'a> {
 
     /// `place min= value` (`max=` when `max`) as a `Bool`: true when the place strictly
     /// improved. A `None` place takes a present value; a `None` value changes nothing.
-    pub(super) fn keep(
-        &mut self,
-        place: TExpr,
-        max: bool,
-        value: &next::Expr,
-        span: Span,
-    ) -> TExpr {
+    pub(super) fn keep(&mut self, place: TExpr, max: bool, v: TExpr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let op = if max { CmpOp::Gt } else { CmpOp::Lt };
-        let v = self.expr(value, Some(&place.ty));
         let v = self.coerce(v, &place.ty);
         let tmp = self.temp("$keep", place.ty.clone());
         let read = mk(TK::Var(tmp), place.ty.clone());
@@ -554,9 +550,12 @@ impl<'a> Cx<'a> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let t = self.temp("$kept", Ty::Bool);
         let mut out = vec![TStmt::Let(t, mk(TK::Bool(false), Ty::Bool))];
+        // The value is read whole before the place is lent, as any assignment's is (R01.6.4).
+        let probe = self.probe(target);
+        let v = self.hoist(value, (Some(&probe.ty), true), "$rhs", &mut out);
         self.b.kept = Some(t);
         self.write(target, span, &mut out, |cx, place| {
-            let k = cx.keep(place, max, value, span);
+            let k = cx.keep(place, max, v, span);
             Self::kept(cx.b.kept, k)
         });
         self.b.kept = None;

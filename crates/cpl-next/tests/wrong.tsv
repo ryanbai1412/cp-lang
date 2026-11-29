@@ -399,7 +399,7 @@ next/o11_gen_through_fn_value_writes.cp	wrong-error	wanted E0602 on line 11, got
 next/o12_gen_in_gen_body_writes_outer.cp	wrong-error	wanted E0602 on line 11, got: own: program:10:5: E0602: `xs` is lent to `dbl` for the whole loop, and the loop body writes it
 next/o14_gen_local_struct_field_alias.cp	wrong-error	wanted E0602 on line 9, got: own: program:8:5: E0602: `w` is lent to `each` for the whole loop, and the loop body writes it
 next/o21_lender_assign_reads_same.cp	wrong-error	wanted E0604 on line 13, got: own: program:13:15: E0602: `s` is lent to `at` for writing while its cell is in use, and this uses it
-next/o22_lender_body_writes_lender_self.cp	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0602: `s` is lent to `at` for writing while its cell is in use, and this uses it
+next/o22_lender_body_writes_lender_self.cp	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0601: `s` is lent twice, once for writing: this writes it while its cell is lent
 next/o27_mut_global_callee_reads_same.cp	wrong-error	wanted E0601 on line 6, got: own: program:6:1: E0602: `a` is lent for writing, and the call also reaches it another way
 next/t04_selfcapture.cp	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
 next/t20_walk_and_push.cp	wrong-error	wanted E0602 on line 7, got: own: program:6:1: E0602: `log` is lent to `each` for the whole loop, and the loop body writes it
@@ -512,11 +512,7 @@ std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	wrong-reject	check: 
 std-graph/bfs01-bad-weight-traps.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/bfs01-empty-from.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/bounds-met-by-shape-glob-import.cp	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/bridges-parallel-edges.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/bridges-single-edge.cp	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/count-paths-unreachable-zero.cp	wrong-reject	check: std.graph:2551:26: E0302: expected `List<V>`, found `()`
-std-graph/cut-vertices-path-middle.cp	wrong-reject	own: std.graph:886:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/cut-vertices-star.cp	wrong-reject	own: std.graph:886:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/dag-fold-self-loop-is-none.cp	wrong-reject	check: std.graph:2533:26: E0302: expected `List<V>`, found `()`
 std-graph/dag-fold-single-vertex.cp	wrong-reject	check: std.graph:2533:26: E0302: expected `List<V>`, found `()`
 std-graph/dial-source-and-unreachable.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
@@ -546,7 +542,6 @@ std-graph/paths-index.cp	wrong-reject	check: std.graph: E0204: unknown type `G.A
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	wrong-reject	check: std.graph:2569:24: E0301: a `comp.T` indexes a `[C]` array: index it with a `C`
 std-graph/record-arc-fields-satisfy-graph-traits.cp	wrong-reject	check: std.graph: E0204: unknown type `G.Arc`
 std-graph/reweighted-runs-std-next-impl.cp	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
-std-graph/scc-times.cp	wrong-reject	own: std.graph:2700:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/small.cp	wrong-reject	check: program:7:7: E0305: `Graph<V, V>` is not indexed: it has no `Indexed` impl
 std-graph/spanning-forest-two-components.cp	wrong-trap	trap: R0403: line 6: a part with a type error ran
 std-graph/target-and-next-answer-every-graph-form.cp	wrong-reject	check: program:17:9: E0304: `Range<Tuple2<R, R>>` cannot be called
@@ -571,22 +566,13 @@ std-hashmap/ordered-member-on-hash-map-needs-map.cp	wrong-output	missing ["a Has
 std-hashmap/ordered-member-on-hash-set-needs-set.cp	wrong-output	missing ["a HashSet has no order; use Set"]
 std-hashmap/reserve-keeps-entries.cp	wrong-reject	check: program:6:7: E0305: `Counter<Int, Int>` is not indexed: it has no `Indexed` impl
 std-hashmap/table-keys-a-map.cp	wrong-reject	check: program:10:1: E0606: `Array<Tuple2<R, C>, ?P>` does not implement `Ord`
-std-heap/meld-heap-add-all-empty.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
-std-heap/meld-heap-add-all-survives-push.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 std-heap/meld-heap-meld-either-way.cp	wrong-reject	check: program:24:28: E0403: a `mut self` method needs a place
-std-heap/meld-heap-meld-empty.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
-std-heap/meld-heap-of-a-non-add-type.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 std-heap/meld-heaps-fresh-per-test-case.cp	wrong-reject	check: program:14:8: E0309: `%` on a position of `$range23` takes its integer first, as `Int(v)`
-std-heap/meld-heaps-reserve-keeps-heaps.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
-std-heap/meld-heaps-reuse-fresh-per-test-case.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 std-heap/meld-heaps-reuse-popped-nodes.cp	wrong-reject	check: program:29:20: E0302: this is not a place that can be assigned or lent
 std-heap/meld-heaps-share-a-pool.cp	wrong-reject	check: program:13:19: E0302: this is not a place that can be assigned or lent
 std-heap/meld-heaps-skew-spine-stays-iterative.cp	wrong-reject	check: program:23:29: E0203: `is_sorted` is a method: call it with `()`
-std-heap/meld-stale-copy-after-reuse-traps.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
-std-heap/meld-stale-copy-traps.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 std-heap/minmaxheap-stress.cp	timeout	the interpreter passed 10 s
 std-heap/minmaxheap-take-1.cp	wrong-reject	own: std.heap:715:15: E0602: `self` is written here while `out`, which borrows it, is still used
-std-heap/push-all-takes-any-seq.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 std-heap/settle-matches-brute.cp	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
 std-interval/assign-point-returns-old.cp	wrong-reject	check: std.interval:169:9: E0606: `T` does not implement `Eq`
 std-interval/interval-bodies.cp	wrong-reject	check: std.interval:324:35: E0203: `D` has no member `l`
@@ -1035,15 +1021,11 @@ traits/Show/EulerTourTree--show.cp	wrong-reject	check: std.tree:3528:17: E0606: 
 traits/Show/FlowGraph--show.cp	wrong-reject	check: std.flow:366:28: E0606: `?Arc` does not implement `Bidir`
 traits/Show/Hash2D--show.cp	wrong-reject	check: std.strings:1714:36: E0302: expected `List<Int>`, found `List<0..=1000000009>`
 traits/Show/Hash61--show.cp	wrong-reject	check: std.strings:1833:12: E0203: `R` has no member `is_empty`
-traits/Show/HistoricBeatsSegTree--show.cp	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 traits/Show/Interner--show.cp	wrong-reject	own: program:4:27: E0603: a value that borrows `w` is stored in `t`, which outlives `w`
 traits/Show/IntervalMap--show.cp	wrong-reject	check: std.interval:127:24: E0203: `D` has no member `l`
 traits/Show/KmpAutomaton--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 traits/Show/LazyEulerTourTree--show.cp	wrong-reject	check: std.tree:3659:30: E0302: this is not a place that can be assigned or lent
 traits/Show/LazyTreap--show.cp	wrong-reject	check: std.lazy:580:23: E0302: expected `Int`, found `()`
-traits/Show/Meld--show.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
-traits/Show/MeldHeap--show.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
-traits/Show/MeldHeaps--show.cp	wrong-reject	own: std.heap:1205:27: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
 traits/Show/MergeTree--show.cp	wrong-reject	check: std.segtree:1748:27: E0606: `Z` does not implement `One`
 traits/Show/MergeTrees--show.cp	wrong-reject	check: std.segtree:1748:27: E0606: `Z` does not implement `One`
 traits/Show/MonoStack--show.cp	wrong-reject	check: std.seq:3392:32: E0606: `T` does not implement `Ord`
