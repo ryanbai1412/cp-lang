@@ -776,8 +776,6 @@ std-ntt/convolve-with-empty.cp	wrong-reject	check: std.ntt:161:18: E0203: `R` ha
 std-ntt/fwht-inverse-not-divisible-traps.cp	wrong-output	wanted R0401 on line 4, ran to the end
 std-ntt/max-plus-shape-right-matches-the-loop.cp	wrong-reject	check: std.ntt:161:18: E0203: `R` has no member `add`
 std-ntt/online.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
-std-ntt/sos-empty-traps.cp	wrong-reject	check: std.ntt:520:31: E0606: `2.hidden` does not implement `Add`
-std-ntt/sos-not-power-of-two-traps.cp	wrong-reject	check: std.ntt:520:31: E0606: `2.hidden` does not implement `Add`
 std-opt/and-then-chains-optionals.cp	wrong-reject	check: program:3:52: E0806: nothing here says what `None` is an optional of; write the type
 std-persistent/persistent-bodies.cp	wrong-reject	check: std.persistent:377:47: E0302: expected `T`, found `Int`
 std-persistent/persistent-versions-match-brute.cp	wrong-reject	own: program:11:56: E0608: `a0` was moved into another binding; use `.clone()` there to keep both

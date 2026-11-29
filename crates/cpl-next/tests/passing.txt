@@ -3090,7 +3090,9 @@ std-ntt/fwht-and-sos-take-a-mask-table.cp
 std-ntt/fwht-length-one.cp
 std-ntt/index-op-is-chosen-by-the-op-type.cp
 std-ntt/ntt.cp
+std-ntt/sos-empty-traps.cp
 std-ntt/sos-length-one.cp
+std-ntt/sos-not-power-of-two-traps.cp
 std-opt/a-niche-packed-field-lends-to-a-read-only-param.cp
 std-opt/is-none-or-skips-the-predicate-on-none.cp
 std-opt/is-some-and-skips-the-predicate-on-none.cp
