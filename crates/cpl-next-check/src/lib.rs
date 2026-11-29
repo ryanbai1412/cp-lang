@@ -92,8 +92,9 @@ impl TExpr {
         };
         match &self.kind {
             TK::Int(_) | TK::Float(_) | TK::Bool(_) | TK::Unit | TK::Var(_) | TK::FnItem(_) => {}
-            TK::Itself(_) | TK::ReadInt | TK::DomLen(_) | TK::DomCounted(_) | TK::TypeValue(_) => {}
-            TK::HasBound(..) | TK::Text(_) | TK::Unset | TK::Error => {}
+            TK::Itself(_) | TK::ReadInt | TK::DomLen(_) | TK::DomCounted(_) => {}
+            TK::DomHasCount(_) | TK::TypeValue(_) | TK::Unset | TK::Error => {}
+            TK::HasBound(..) | TK::Text(_) => {}
             TK::Call { recv, args, .. } | TK::CallTrait { recv, args, .. } => {
                 (recv.iter().map(|r| arg(r)))
                     .chain(args.iter().map(arg))
@@ -230,6 +231,8 @@ pub enum TK {
     TypeValue(Ty),
     /// Whether a domain type is declared by a count alone: `D.counted` (R10.2.2).
     DomCounted(Ty),
+    /// `D.has_count`, which the link step answers from the layout (R04b.1.5).
+    DomHasCount(Ty),
     /// `D(i)`: an Int becomes a value of the domain, checked.
     DomFrom(Ty, Box<TExpr>, CheckKind),
     /// An Int as a cut of the domain: how many positions come before it, checked (R04.4.25).
@@ -736,9 +739,9 @@ struct Body {
     /// capture of the fn must be among them (R06.1.7).
     ahead: Vec<(LambdaId, String, Span, std::collections::BTreeSet<VarRef>)>,
     nested: Option<LambdaId>,
-    /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
-    /// its statement fixes it, `D` is the list's positions `0..n` (R04.4.30).
-    list_doms: Vec<(Ty, usize, Span)>,
+    /// Each list made a `[D]T` whose `D` nothing has fixed yet: unless its statement fixes it,
+    /// `D` is a literal's positions `0..n` (R04.4.30), else `Int` (R04b.1.5).
+    list_doms: Vec<(Ty, Option<usize>, Span)>,
     /// Each call whose type argument was still unknown when the body was zonked, by where the
     /// call is, its fn and the parameter: nothing fixed it, so the call is E0806 (R01.3.4).
     unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
