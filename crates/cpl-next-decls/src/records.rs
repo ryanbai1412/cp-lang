@@ -9,6 +9,8 @@ use crate::decls::forms::{
 use crate::decls::{form_fills, Role};
 use crate::sym::{Sym, Syms};
 use cpl_diag::Span;
+use cpl_next_ir::ops::{DomainOp, Intrinsic};
+use cpl_next_ir::prim::Prim;
 use cpl_next_syntax::ast::{self as next, AstNode as _};
 use std::collections::{BTreeSet, HashMap};
 
@@ -457,10 +459,11 @@ pub fn positions(forms: &[&crate::decls::forms::Form]) -> Option<Positions> {
         }
     }
     let t = marks?;
-    let member = |id: &str| {
+    let member = |op: DomainOp| {
         t.methods.iter().find_map(|m| match &m.body {
             BodyForm::Written(FnBody::Expr(Expr::Intrinsic(i)))
-                if intrinsic_name(i).as_deref() == Some(id) =>
+                if intrinsic_name(i).and_then(|id| Intrinsic::named(&id))
+                    == Some(Intrinsic::Domain(op)) =>
             {
                 Some(m.name)
             }
@@ -470,9 +473,9 @@ pub fn positions(forms: &[&crate::decls::forms::Form]) -> Option<Positions> {
     Some(Positions {
         tr: t.name,
         order,
-        count: member("dom_count")?,
-        nth: member("dom_nth")?,
-        ord: member("dom_ord")?,
+        count: member(DomainOp::Count)?,
+        nth: member(DomainOp::Nth)?,
+        ord: member(DomainOp::Ord)?,
     })
 }
 
@@ -493,7 +496,7 @@ pub fn domain_impls(
     let (count, nth, ord) = (p.count, p.nth, p.ord);
     let tr = p.tr;
     let this = syms.intern("self");
-    let int = syms.intern("Int");
+    let int = syms.intern(Prim::Int.name());
     let k = syms.intern("k");
     let mut out = Vec::new();
     for fs in shapes.iter().filter(|fs| !fs.is_empty() && fs.len() <= 26) {

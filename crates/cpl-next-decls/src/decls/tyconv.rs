@@ -330,7 +330,7 @@ pub(super) fn core_types(syms: &mut Syms) -> HashMap<Sym, CoreType> {
     let mut out: HashMap<Sym, CoreType> = (cpl_next_ir::prim::Prim::ALL.into_iter())
         .map(|p| (syms.intern(p.name()), CoreType::Prim(p)))
         .collect();
-    out.insert(syms.intern("Raw"), CoreType::Raw);
+    out.insert(syms.intern(cpl_next_ir::prim::RAW), CoreType::Raw);
     out
 }
 

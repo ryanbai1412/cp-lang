@@ -467,7 +467,7 @@ impl Reader<'_> {
             let written = l.params();
             let written = written.iter().flat_map(|p| p.params().collect::<Vec<_>>());
             let params: Vec<ParamForm> = written.map(|p| self.param(&p)).collect();
-            let bool_ = self.syms.intern("Bool");
+            let bool_ = self.syms.intern(cpl_next_ir::prim::Prim::Bool.name());
             Some(FnForm {
                 name: self.sym(l.name()),
                 public: false,

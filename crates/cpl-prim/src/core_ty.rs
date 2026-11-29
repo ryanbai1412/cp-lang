@@ -1,6 +1,9 @@
 //! Core's primitive types, by the names a program writes them: below the pipeline and the
 //! contract alike, which both name them.
 
+/// Core's raw buffer type `Raw<T>`, by the name a program writes: generic, so not a [`Prim`].
+pub const RAW: &str = "Raw";
+
 /// A core primitive type (contract 9's `Type::prim`), each by the name a program writes: the
 /// one list the checker reads core type names from. Std's types are not here; a tool reaches
 /// them through `Type::decl` and `Type::implements`.

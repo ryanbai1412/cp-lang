@@ -3,7 +3,7 @@
 //! what each computes and the C++ it emits live with the engines that read this.
 
 mod core_ty;
-pub use core_ty::Prim;
+pub use core_ty::{Prim, RAW};
 
 /// A scalar type a primitive takes or gives, as its table cells write it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

@@ -1032,12 +1032,20 @@ impl Lw<'_> {
                     return int(v.kind);
                 }
                 // A parameter may be a domain that is a struct, as `Cut<D>`: its `ord` says it.
-                let v = match (&x.ty, self.d.roles.domain) {
-                    (Ty::Param(_), Some(tr)) => {
+                use cpl_next_ir::ops::{DomainOp, Intrinsic};
+                let ord = Some(Intrinsic::Domain(DomainOp::Ord));
+                let member = match (&x.ty, self.d.roles.domain) {
+                    (Ty::Param(_), Some(tr)) => (self.d.traits[tr.0].methods.iter())
+                        .find(|&(_, &m)| self.d.f(m).intrinsic == ord)
+                        .map(|(&n, _)| (tr, self.d.text(n).to_string())),
+                    _ => None,
+                };
+                let v = match member {
+                    Some((tr, method)) => {
                         let ord = Target::Trait {
                             tr,
                             args: Vec::new(),
-                            method: "ord".to_string(),
+                            method,
                             self_ty: x.ty.clone(),
                             ret: Ty::Int,
                             targs: Vec::new(),
