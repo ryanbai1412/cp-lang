@@ -6,9 +6,13 @@ Sequences: reductions, scans, runs, searching, permutations, monotone stacks, an
 
 In prelude (no `use` needed): `Anchor`, `Bidir`, `Compressed`, `Indexed`, `Keyed`, `Perm`, `Positional`, `Rev`, `RingSlice`, `Seq`, `Sized`, `Slice`, `Stepped`, `Ties`, `Track`, `adjacent`, `all`, `any`, `buckets`, `chain`, `chunks`, `compress`, `count`, `cyclic_pairs`, `dedup`, `deduped`, `distinct`, `drop_while`, `each`, `equal_range`, `find`, `first_gt`, `flat_map`, `flatten`, `get_or_insert`, `group`, `inverse`, `inversions`, `is_sorted`, `is_subsequence`, `iterate`, `last_lt`, `len`, `lis`, `next_permutation`, `pairs`, `partition`, `prev_permutation`, `prod`, `product`, `reduce`, `reverse`, `reversed`, `rotate_left`, `rotate_right`, `rotated_left`, `rotated_right`, `runs`, `select`, `span`, `step`, `sum`, `take_while`, `windows`, `zip`.
 
-## Types & Constants
+## `struct Perm<V>(p: [V]V)`
 
-- `type Perm<V> = [V]V` — Every value of `V` once, in some order.
+Every value of `V` once, in some order: a struct, not an alias of `[V]V`, so its impls (`Random` draws a permutation) are not every `[V]V`'s (decision 702).
+
+- `fn new(p: [V]V) -> Perm<V>` — \(O(n)\); traps: when `p` repeats a value
+- `fn inverse(self) -> Perm<V>` — \(O(n)\)
+- `fn cycles(self) -> List<List<V>>` — \(O(n)\)
 
 ## `enum Ties`
 

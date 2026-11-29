@@ -113,7 +113,7 @@ The complement of `missing` over a domain `V`: an arc `u -> v` for every `v != u
 
 \(O(n)\) build: the functional graph `v -> next[v]` (every vertex one out-arc).
 
-- `fn new(next: [V]V) -> Functional<V>` — \(O(n)\); The functional graph `v -> next[v]` (every vertex has one out-arc), with its cycles, tails and one jump pointer per vertex (`O(n)` memory, `O(log n)` walks).
+- `fn new<S: Indexed<V, V>>(next: S) -> Functional<V>` — \(O(n)\); The functional graph `v -> next[v]` (every vertex has one out-arc), with its cycles, tails and one jump pointer per vertex (`O(n)` memory, `O(log n)` walks).
 - `fn on_cycle(self, v: V) -> Bool` — \(O(1)\); Does `v` lie on a cycle?
 - `fn root_of(self, v: V) -> V` — \(O(1)\); The first cycle vertex reached from `v` (`v` itself on a cycle): the root of the in-tree hanging off the cycle that holds `v`.
 - `fn depth(self, v: V) -> Int` — \(O(1)\); The steps from `v` to `root_of(v)`; `0` on a cycle.

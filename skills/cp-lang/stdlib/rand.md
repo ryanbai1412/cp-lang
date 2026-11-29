@@ -4,11 +4,19 @@
 
 Random numbers from a seed: the same seed gives the same numbers in `cpl run` and in the built C++. `Rng(seed)` is a splitmix64 stream: \(O(1)\) per draw.
 
-In prelude (no `use` needed): `Random`, `shuffle`.
+In prelude (no `use` needed): `Gen`, `Random`, `shuffle`.
 
 ## `trait Random`
 
 A type `gen<T>(..)` draws: `gen<T>(args)` is `T.gen(args)`, so a user type with `impl Random` is drawn like a std one, and an impl may take named options (R06.4.3).
+
+## `trait Uniform(Domain)`
+
+How a domain draws: `gen<V>()` is a position drawn uniformly, `V.nth(rand(0, V.count - 1))`, so a range type `gen<1..=9>()` draws as `rand(1, 9)` does.
+
+## `trait Gen`
+
+A value a draw is made from: `gen(x)` is `x.gen()` (R06.4.3).
 
 ## `struct Rng(var s: U64)`
 
