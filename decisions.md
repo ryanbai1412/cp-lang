@@ -10102,3 +10102,16 @@ old case.
   needs its return type written`).
 - **Scope.** cpl-next and old cpl agree on the code; the text differs because a fresh domain's
   type cannot be written. Coordinator, 18:15 and 18:20 PST 11-28.
+
+## 721. Core is `std/core.cp`, the module marked `@role(core)` (compiler, 2026-11-28)
+
+- **Call.** Core, the names every module sees without a `use` and the home of each record
+  shape's struct (R02.5.2), is an ordinary std module, `std.core`, found by `@role(core)`
+  above its first `use` (R11.6.1), as `std.prelude` is by `@role(prelude)`. The compiler
+  loads it with std's other modules and knows it only by that role, never by its name or its
+  place in the load order.
+- **Why.** Core was a private stand-in, `crates/cpl-next/std.cp`, compiled into the binary and
+  held at module 0, so a library could not see or replace what it declared (principle "small
+  core, no privileged stdlib"; coordinator blind audit, 15:00 PST 11-28). Its text is
+  unchanged, so every program means what it meant.
+- **Scope.** cpl-next. `std_unchecked` now checks `std.core` like any std module.

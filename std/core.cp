@@ -1,5 +1,8 @@
-// Core: what every module names unimported, each a `pub use` of an ordinary std module. A
-// library declares nothing here that it could not declare in its own file.
+//! The core: what every module, library or program, names without a `use` (R11.6), each a
+//! `pub use` of an ordinary std module, and the home of the structs record shapes are
+//! (R02.5.2). It declares nothing a library could not declare in its own file.
+
+@role(core)
 use std.ops.{Eq, Ord, Add, Sub, Mul, Div, Rem, Pow, Neg, BitXor, BitOr, BitAnd, Contains, Zero, One, FromInt, Bounded}
 /// The traits of `==`, `<`, `+` and the other operators, and of `T.zero`, `T.one` (R08.1.5).
 pub use std.ops.{Eq, Ord, Add, Sub, Mul, Div, Rem, Pow, Neg, BitXor, BitOr, BitAnd, Contains, Zero, One, FromInt, Bounded}

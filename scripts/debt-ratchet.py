@@ -2022,11 +2022,20 @@ def decls_const_op_arms(root: Path) -> list[str]:
             for i, l in enumerate(_lines(p), 1) if DECLS_OP_ARM_RE.search(l)]
 
 
+NEXT_INCLUDED_CP_RE = re.compile(r'include_str!\(\s*"([^"]*\.cp)"')
+
+
 def next_core_standin_lines(root: Path) -> list[str]:
-    """Lines of `crates/cpl-next/std.cp`, the private stand-in for core: std loads like any
-    library through the module loader, so this reaches 0 when core lives in std/."""
-    p = root / "crates/cpl-next/std.cp"
-    return [f"crates/cpl-next/std.cp:{i}" for i, l in enumerate(_lines(p), 1) if l.strip()] if p.is_file() else []
+    """Lines of CP Lang source the new pipeline compiles into itself (`include_str!` of a `.cp`
+    file), a private stand-in for a library: core is `std/core.cp`, loaded by the module loader
+    like the rest of std (decision 721), so this stays 0."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        for m in NEXT_INCLUDED_CP_RE.finditer(p.read_text(encoding="utf-8")):
+            cp = (p.parent / m.group(1)).resolve()
+            if cp.is_file():
+                out += [f"{_rel(root, cp)}:{i}" for i, l in enumerate(_lines(cp), 1) if l.strip()]
+    return out
 
 
 NEXT_RAW_OPEN_RE = re.compile(r'\br(#*)"')
@@ -2963,8 +2972,7 @@ def next_std_names(root: Path) -> list[str]:
     at most NEXT_WRAPPER_LINES lines whose body names one (`list_struct()`, `is_str(t)`). The design
     has no privileged std: the library says what a declaration is (a marker or a trait), and the
     compiler reads that, so this reaches 0."""
-    std = root / "crates/cpl-next/std.cp"
-    sources = [*([std] if std.is_file() else []), *sorted((root / "std").glob("**/*.cp"))]
+    sources = sorted((root / "std").glob("**/*.cp"))
     names = {"print", "write", "read"}
     for f in sources:
         text = f.read_text(encoding="utf-8")
@@ -5643,7 +5651,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"next_oracle_too_deep", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege",
+HARD_ZERO = frozenset({"next_oracle_too_deep", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",

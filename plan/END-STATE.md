@@ -85,8 +85,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_check_set_facts` | 11 |
 | `next_check_whole_entries` | 1 |
 | `next_const_evaluators` | 3 |
-| `next_core_checks` | 15 |
-| `next_core_standin_lines` | 43 |
+| `next_core_checks` | 1 |
 | `next_cpp_runtime_lines` | 13 |
 | `next_debug_text_logic` | 4 |
 | `next_error_typed` | 5 |
@@ -98,10 +97,10 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_impl_solvers` | 1 |
 | `next_iteration_caps` | 1 |
 | `next_late_rejects` | 50 |
-| `next_library_gates` | 22 |
+| `next_library_gates` | 20 |
 | `next_link_checker_reads` | 11 |
 | `next_masked` | 57 |
-| `next_name_compares` | 23 |
+| `next_name_compares` | 22 |
 | `next_not_passing` | 1,639 |
 | `next_old_parser_accepts` | 1 |
 | `next_refusal_kinds` | 59 |

@@ -93,6 +93,12 @@ fn layer(
         None => usize::MAX,
     });
     d.module_names = mods.iter().map(|m| m.name.clone()).collect();
+    if base.is_none() {
+        d.core = (mods.iter())
+            .position(|m| crate::modules::module_role(&m.items) == Some(Role::Core))
+            .map(ModId);
+    }
+    let core = d.core;
     d.of_std = match base {
         None => vec![true; n],
         Some(b) => {
@@ -166,10 +172,11 @@ fn layer(
     // The core's `use` lines, for its view made again over a program's records.
     let mut imports: Vec<(ModId, UseForm)> = match from {
         0 => Vec::new(),
-        _ => (mods[CORE.0].items.iter())
-            .filter_map(|it| match it.item.decl() {
+        _ => (core.iter())
+            .flat_map(|&c| mods[c.0].items.iter().map(move |it| (c, it)))
+            .filter_map(|(c, it)| match it.item.decl() {
                 Some(cpl_next_syntax::ast::Decl::Use(u)) => {
-                    Some((CORE, UseForm::read(it.item.is_pub(), &u)))
+                    Some((c, UseForm::read(it.item.is_pub(), &u)))
                 }
                 _ => None,
             })
@@ -206,7 +213,8 @@ fn layer(
     // A record is the program's when a module it loads writes it.
     for (shape, by) in base.iter().flat_map(|b| &b.writers) {
         if !by.iter().any(|m| d.seen(*m)) && !written.contains(shape) {
-            if let Some(Named::Struct(s)) = own[CORE.0].get(&crate::records::name(shape)) {
+            let core_own = core.and_then(|c| own[c.0].get(&crate::records::name(shape)));
+            if let Some(Named::Struct(s)) = core_own {
                 d.unseen_records.insert(*s);
             }
         }
@@ -223,7 +231,7 @@ fn layer(
     // The core's generated declarations: each new record shape's struct, row trait and
     // `without` trait (R02.5.2, R08.4.1), as forms of the core's first item.
     let at = Span::new(0, 0);
-    let records: Vec<(ItemId, Form)> = match mods[CORE.0].items.first() {
+    let records: Vec<(ItemId, Form)> = match core.and_then(|c| mods[c.0].items.first()) {
         Some(it) => {
             let syms = &mut d.syms;
             let mut fs: Vec<Form> = (crate::records::structs(&new_shapes, syms, at).into_iter())
@@ -268,7 +276,7 @@ fn layer(
     for (mi, fs) in forms_of.iter().enumerate() {
         // Std's modules get only what a program's records add.
         let ours = mi >= from;
-        let made_here = match (mi == CORE.0, ours) {
+        let made_here = match (Some(ModId(mi)) == core, ours) {
             (true, _) => module_derived(&records, &each, &cmp, &mut d.syms),
             (false, true) => module_derived(fs, &each, &cmp, &mut d.syms),
             (false, false) => Vec::new(),
@@ -276,7 +284,7 @@ fn layer(
         let mut made: Vec<(ItemId, String, Form, Asks)> = (made_here.into_iter())
             .map(|(i, n, s, caches)| (i, n, Form::Impl(s), Asks::Fields { caches }))
             .collect();
-        if let (true, Some((id, _))) = (mi == CORE.0, records.first()) {
+        if let (true, Some((id, _))) = (Some(ModId(mi)) == core, records.first()) {
             let syms = &mut d.syms;
             let impls = crate::records::domain_impls(positions.as_ref(), &new_shapes, syms, at);
             made.extend(impls.into_iter().map(|(n, imp)| {
@@ -339,7 +347,9 @@ fn layer(
     }
     // Each enum as structs: its own and one per variant (R02.7).
     let mut synth: Vec<Vec<(ItemId, Form)>> = vec![Vec::new(); mods.len()];
-    synth[CORE.0].extend(records.iter().cloned());
+    if let Some(c) = core {
+        synth[c.0].extend(records.iter().cloned());
+    }
     for mi in from..mods.len() {
         let mut twice = Vec::new();
         super::attr_rules::form_lints(&read[mi], &d.syms, &mut twice);
@@ -506,7 +516,7 @@ fn layer(
             let record = |n: &Named| matches!(n, Named::Struct(s) if d.structs[s.0].record);
             let found = own[mi]
                 .get(name)
-                .or_else(|| own[CORE.0].get(name).filter(|n| record(n)));
+                .or_else(|| core.and_then(|c| own[c.0].get(name)).filter(|n| record(n)));
             let n = match s {
                 Form::Impl(imp) => match &imp.self_ty {
                     TyForm::Named(_, args) => args.len(),
@@ -537,6 +547,7 @@ fn layer(
         imports: &imports,
         prelude,
         within: &within,
+        core,
     };
     remake_views(&mut d, &sc, from, core_too, false);
     // A product's record is a core struct, so the program's domains are placed once the views are.
@@ -568,6 +579,7 @@ fn layer(
                 imports: &imports,
                 prelude,
                 within: &within,
+                core,
             };
             let mut v = outer_view(&sc, m.0, in_program[m.0], None, None);
             let outside = v.get(&name).copied();
@@ -657,6 +669,7 @@ fn layer(
                     imports: &imports,
                     prelude,
                     within: &within,
+                    core,
                 };
                 remake_views(&mut d, &sc, from, core_too, false);
             }
@@ -771,6 +784,7 @@ fn layer(
         imports: &imports,
         prelude,
         within: &within,
+        core,
     };
     remake_views(&mut d, &sc, from, core_too, true);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
@@ -897,7 +911,7 @@ fn by_sym<X, C: FromIterator<(Sym, X)>>(
 /// program's views miss are kept with their module the `first` time each is made.
 fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: bool) {
     for mi in 0..sc.names.len() {
-        if mi < from && !(mi == CORE.0 && core_too) {
+        if mi < from && !(Some(ModId(mi)) == d.core && core_too) {
             continue;
         }
         let mut missed = Vec::new();

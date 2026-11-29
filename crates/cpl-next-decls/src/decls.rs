@@ -44,9 +44,6 @@ pub(crate) use tyconv::{by_arity, fields_of_record, fill_defaults, record_of, un
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord, Default)]
 pub struct ModId(pub usize);
 
-/// The core's module: the language's own declarations, seen by every module.
-pub const CORE: ModId = ModId(0);
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SelfMode {
     None,
@@ -520,10 +517,11 @@ pub enum Role {
     FromInt,
     Random,
     Uniform,
+    Core,
 }
 
 impl Role {
-    pub const ALL: [Role; 32] = [
+    pub const ALL: [Role; 33] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -556,6 +554,7 @@ impl Role {
         Role::FromInt,
         Role::Random,
         Role::Uniform,
+        Role::Core,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -593,6 +592,7 @@ impl Role {
             Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
             Role::Random => "random",
             Role::Uniform => "uniform",
+            Role::Core => "core",
         }
     }
 }
@@ -722,6 +722,9 @@ pub struct Decls {
     /// `pub`: `m.f` outside it.
     pub exports: Vec<Arc<HashMap<Sym, (Named, bool)>>>,
     pub program: ModId,
+    /// The module marked `@role(core)`: what every module names unimported, and the home of
+    /// record structs (R02.5.2, R11.6).
+    pub core: Option<ModId>,
     /// The program's top-level items in order: its statements, constants and `@memo(word)` fns.
     pub statements: Vec<ItemId>,
     /// Per library module, what it uses outside its fns that the slice does not build.
@@ -1154,6 +1157,7 @@ struct Scopes<'a> {
     imports: &'a [(ModId, forms::UseForm)],
     prelude: &'a HashMap<String, String>,
     within: &'a [Option<ModId>],
+    core: Option<ModId>,
 }
 
 fn view(
@@ -1183,6 +1187,7 @@ fn outer_view(
         imports,
         prelude,
         within,
+        core,
     } = *sc;
     let index = |m: &str| names.iter().position(|n| n == m);
     let export = |t: usize, n: &str| exported(sc, t, n);
@@ -1196,9 +1201,9 @@ fn outer_view(
         }
     }
     // Every other module uses what the core exports, as if by `use core.*`.
-    if mi != CORE.0 {
-        for n in exports(sc, CORE.0) {
-            if let Some(x) = export(CORE.0, &n) {
+    if let Some(core) = core.map(|c| c.0).filter(|&c| c != mi) {
+        for n in exports(sc, core) {
+            if let Some(x) = export(core, &n) {
                 v.insert(n, x);
             }
         }

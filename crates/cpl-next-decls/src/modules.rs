@@ -5,6 +5,7 @@
 //! one the prelude names (R11.3), or one a loaded module's own `use` lines name. A method
 //! resolves on its receiver's type, wherever the program spells it (R11.3.4). Libraries get
 //! no prelude (R11.3.1).
+use crate::decls::Role;
 use crate::diag::Msg;
 use cpl_diag::Span;
 use cpl_next_db::db::Db;
@@ -151,6 +152,8 @@ pub struct Std {
     prelude: HashMap<String, String>,
     /// The module marked `@role(prelude)`, whose `use`s every program has (R11.6).
     pub prelude_module: Option<String>,
+    /// The module marked `@role(core)`, which every module uses (R11.6).
+    core: Option<usize>,
 }
 
 impl Std {
@@ -199,7 +202,13 @@ impl Std {
             .map(|(i, p)| (p.text.name.clone(), i))
             .collect::<HashMap<_, _>>();
         let mut prelude = HashMap::new();
-        if let Some(p) = modules.iter().find(|p| is_prelude(&p.items)) {
+        let marked = |r| {
+            modules
+                .iter()
+                .position(|p| module_role(&p.items) == Some(r))
+        };
+        let core = marked(Role::Core);
+        if let Some(p) = marked(Role::Prelude).map(|i| &modules[i]) {
             for (module, u, _) in uses(&p.items) {
                 for n in u.names().iter().flat_map(ast::UseNames::names) {
                     prelude.insert(n.text().to_string(), module.clone());
@@ -207,23 +216,22 @@ impl Std {
             }
         }
         let decls = crate::decls::prepare(&modules.iter().map(Parsed::module).collect::<Vec<_>>());
-        let prelude_module = (modules.iter())
-            .find(|p| is_prelude(&p.items))
-            .map(|p| p.text.name.clone());
+        let prelude_module = marked(Role::Prelude).map(|i| modules[i].text.name.clone());
         Std {
             modules,
             index,
             decls,
             prelude,
             prelude_module,
+            core,
         }
     }
     pub fn decls(&self) -> &crate::decls::Prepared {
         &self.decls
     }
-    /// Std's modules by name, the core not among them.
+    /// Std's modules by name.
     pub fn module_names(&self) -> impl Iterator<Item = &str> {
-        self.modules[1..].iter().map(|p| p.text.name.as_str())
+        self.modules.iter().map(|p| p.text.name.as_str())
     }
 }
 
@@ -276,7 +284,6 @@ impl Loaded {
     }
 }
 
-pub const CORE: &str = "core";
 pub const PROGRAM: &str = "program";
 
 /// Where each library's modules are: the roots the nearest `cp.toml` at or above the program
@@ -287,16 +294,11 @@ pub struct Roots(Vec<(String, PathBuf)>);
 /// made, so a std edit needs no rebuild (`cpl-next --std DIR` names another).
 pub const STD_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../std");
 
-/// Std's texts in the directory `root` by module name: the core first, then std's modules by
-/// name. Each is the `Source` of its `std_file`.
+/// Std's texts in the directory `root`, by module name. Each is the `Source` of its `std_file`.
 pub fn std_texts(root: &Path) -> Vec<(String, Arc<str>)> {
-    const CORE_TEXT: &str = include_str!("../../cpl-next/std.cp");
     let mut files = read_dir_modules(root);
     files.sort();
-    let files = files.into_iter().map(|(m, t)| (m, Arc::from(t)));
-    std::iter::once((CORE.to_string(), Arc::from(CORE_TEXT)))
-        .chain(files)
-        .collect()
+    files.into_iter().map(|(m, t)| (m, Arc::from(t))).collect()
 }
 
 /// The file std module `name`'s text is the `Source` of.
@@ -368,12 +370,13 @@ impl Roots {
 }
 
 /// Each `use` line's module, the line, and where it is written.
-/// Whether a module is marked `@role(prelude)`: a decorator above its first `use` (R11.6).
-fn is_prelude(items: &[Item]) -> bool {
+/// The role a module fills, as `@role(prelude)` or `@role(core)`: a decorator above its first
+/// `use` (R11.6).
+pub fn module_role(items: &[Item]) -> Option<Role> {
     let Some(ast::Decl::Use(u)) = items.first().and_then(|it| it.item.decl()) else {
-        return false;
+        return None;
     };
-    let marked = u.decorators().any(|x| {
+    let role = u.decorators().find_map(|x| {
         let attr = x
             .name()
             .and_then(|n| crate::attrs::Decorator::live(n.text()));
@@ -382,9 +385,9 @@ fn is_prelude(items: &[Item]) -> bool {
                 attr,
                 node: Some(x),
             })
-        }) == Some(crate::decls::Role::Prelude)
+        })
     });
-    marked
+    role
 }
 
 fn uses(items: &[Item]) -> impl Iterator<Item = (String, ast::UseDecl, SourceId)> + '_ {
@@ -589,7 +592,12 @@ pub fn load(db: &Db, std: &Std, root: &FileId) -> Loaded {
     let mut got: Vec<Got> = Vec::new();
     let mut missing: Vec<(String, Option<SourceId>)> = Vec::new();
     // The core's traits name std types (`Ord`'s `cmp` returns `std.algebra`'s `Ordering`).
-    queue.extend(uses(&std.modules[0].items).map(|(to, _, _)| (to, None)));
+    let core = std.core.map(|c| &std.modules[c].items);
+    queue.extend(
+        core.into_iter()
+            .flat_map(|c| uses(c))
+            .map(|(to, _, _)| (to, None)),
+    );
     while let Some((m, at)) = queue.pop_front() {
         if !seen.insert(m.clone()) {
             continue;
@@ -637,7 +645,9 @@ pub fn load(db: &Db, std: &Std, root: &FileId) -> Loaded {
     let mut texts: Vec<Text> = std.modules.iter().map(|p| p.text.clone()).collect();
     let mut modules: Vec<Module> = std.modules.iter().map(Parsed::module).collect();
     let mut seen = vec![false; modules.len()];
-    seen[0] = true;
+    if let Some(c) = std.core {
+        seen[c] = true;
+    }
     let mut poisoned = Vec::new();
     let mut unread = |p: &Parsed, errors: &mut Vec<Msg>| {
         errors.extend(p.unread.0.iter().cloned());

@@ -161,6 +161,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `uniform` | `Uniform` | the trait whose default `gen` draws a domain's position uniformly, `Self.nth(rand(0, Self.count - 1))` |
 | `variant_tag` | `Input`'s `variant` | the read a derived `Read` of an enum picks its variant with, by the variants' tags (R10.2.1) |
 | `prelude` | the module `std.prelude` | the names every program sees without a `use` (§11.3) |
+| `core` | the module `std.core` | the names every module, library or program, sees without a `use`, and the module the struct of each record shape is declared in (R02.5.2) |
 
 The operator and literal markers of R06.4.12 (`@operator("op")`,
 `@literal("[]")` and the rest) are the grammar's other roles. The
@@ -183,7 +184,8 @@ Rules:
   one method, `iteration` a trait whose `iter` yields its elements,
   `positions`, `order`, `convert`, `counted` and `range_bounds` traits, `recipe` a generic
   struct with one fn-typed field, `print`,
-  `write` and `todo` fns, and `prelude` a module (`@role(prelude)` at its top). A filler
+  `write` and `todo` fns, and `prelude` and `core` modules (the marker above
+  the module's first `use`). A filler
   of the wrong shape is E0606 at the marker.
 - Syntax whose role has no filler in the program is E0201, naming the role
   and the marker that fills it.
