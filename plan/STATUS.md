@@ -339,7 +339,7 @@ Process costing more than 10% of a change is skipped with a trailer
 | 2026-11-29 | stdlib | 14 |
 | 2026-11-29 | none | 9 |
 | 2026-11-29 | infra | 25 |
-| 2026-11-29 | compiler | 33 |
+| 2026-11-29 | compiler | 34 |
 | 2026-11-29 | check | 1 |
 | 2026-11-28 | tools | 12 |
 | 2026-11-28 | stdlib | 10 |

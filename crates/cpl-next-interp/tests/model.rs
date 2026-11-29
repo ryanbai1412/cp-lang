@@ -310,7 +310,7 @@ fn model_reads_int_tokens_as_ops_does() {
         let digits: String = (0..1 + g.next() % 25)
             .map(|_| char::from(b'0' + (g.next() % 10) as u8))
             .collect();
-        let junk = if g.next() % 8 == 0 { "x" } else { "" };
+        let junk = if g.next().is_multiple_of(8) { "x" } else { "" };
         tokens.push(format!("{sign}{digits}{junk}"));
     }
     let both = |t| {
