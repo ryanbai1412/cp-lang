@@ -10,7 +10,7 @@ Import: `use std.ranges.{...}`.
 
 `lo..hi by step` as a value: `n` values from `lo`, `step` apart.
 
-Fields: `lo: Int`, `n: Int`, `by: Int`.
+Fields: `lo: Int`, `hi: Int`, `by: Int`.
 
 - `@get fn len(self) -> Int`
 - `@get fn start(self) -> Cut<D>` — The cut before its first value, of a range walked forwards by one (R04.3.1).
@@ -25,8 +25,6 @@ Fields: `lo: Int`, `n: Int`, `by: Int`.
 - `fn take(self, k: Int) -> Range<D>` — Its first `k` values: a range again (R07.4.11).
 
 ## `trait Endpoint`
-
-The type of a range's ends picks what `lo..hi` is (decision 456): `Range<D>` over a domain's positions, `RealRange` over reals.
 
 ## Functions
 
