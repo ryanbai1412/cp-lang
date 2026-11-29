@@ -34,6 +34,7 @@ struct Link<'a> {
     c: &'a dyn Checked,
     global_rows: &'a [Global],
     domains: &'a BTreeMap<DomId, Dom>,
+    ctx_impls: &'a HashMap<(u32, FnId), u32>,
     generic: &'a dyn Generics,
     adds: &'a dyn Summaries,
     keys: Vec<InstKey>,
@@ -195,6 +196,9 @@ pub struct Inputs<'a> {
     pub global_rows: &'a [Global],
     /// Each domain's lowered row, by id.
     pub domains: &'a BTreeMap<DomId, Dom>,
+    /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
+    /// (R09.1.3): `(k, impl fn)` to that fn's copy.
+    pub ctx_impls: &'a HashMap<(u32, FnId), u32>,
     /// The `Domain` and `Ordered` rows of each domain the check declared.
     pub rows: &'a [cpl_next_decls::decls::ImplDecl],
 }
@@ -219,6 +223,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         c,
         global_rows: v.global_rows,
         domains: v.domains,
+        ctx_impls: v.ctx_impls,
         generic,
         adds: v.sums,
         keys: Vec::new(),
@@ -882,7 +887,7 @@ impl Link<'_> {
         let FuncKey::Decl(g) = k.func else { return };
         let copy = match Some(g) == trait_fn {
             true => Some(ctx),
-            false => self.c.ctx_impl(ctx, g),
+            false => self.ctx_impls.get(&(ctx, g)).copied(),
         };
         if let (Some(c), true) = (copy, ctx != 0) {
             k.func = FuncKey::Ctx(g, c);

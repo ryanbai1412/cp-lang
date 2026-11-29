@@ -381,8 +381,6 @@ pub trait Bodies {
 /// `checked(ItemId)`: what the checker answered about one item that link reads by id. No
 /// method lists a whole table, so link reads only the items it instantiates.
 pub trait Checked {
-    /// The context copy of `f` that runs under context copy `ctx` of a trait's fn.
-    fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32>;
     /// What checking answered of item `id`.
     fn checked(&self, id: &cpl_next_ir::ids::ItemId) -> Option<&cpl_next_ir::whole::ItemChecked>;
 }
@@ -802,9 +800,6 @@ impl Summaries for SetAdds {
 }
 
 impl Checked for Answers<'_> {
-    fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32> {
-        self.whole.ctx_impls.get(&(ctx, f)).copied()
-    }
     fn checked(&self, id: &cpl_next_ir::ids::ItemId) -> Option<&cpl_next_ir::whole::ItemChecked> {
         self.whole.items.get(id)
     }

@@ -454,6 +454,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         global_tys: tys,
         global_rows: &g.whole.globals,
         domains: &g.whole.domains,
+        ctx_impls: &g.whole.ctx_impls,
         rows: &f.t.dom_rows,
     };
     let mut prog = inst::link(v, &roots(fns, tys.len()), events);

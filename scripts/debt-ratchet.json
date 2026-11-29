@@ -340,7 +340,7 @@
   "next_core_standin_lines": 0,
   "next_cpp_runtime_lines": 0,
   "link_reads_check": 0,
-  "next_link_checker_reads": 2,
+  "next_link_checker_reads": 1,
   "next_split": 2,
   "next_wrong_accepts": 1,
   "next_core_checks": 1,
@@ -3032,8 +3032,7 @@
     "crates/cpl-next/src/lib.rs: t: check::Typed,"
   ],
   "next_link_checker_reads_ids": [
-    "crates/cpl-next-link/src/lib.rs: (c.checked(&d.s(s).item).and_then(|i| i.fields.get(&s))).map(Vec::as_slice)",
-    "crates/cpl-next-link/src/lib.rs: false => self.c.ctx_impl(ctx, g),"
+    "crates/cpl-next-link/src/lib.rs: (c.checked(&d.s(s).item).and_then(|i| i.fields.get(&s))).map(Vec::as_slice)"
   ],
   "next_unbuilt_refusals_ids": [
     "core-01/comprehension-is-binding-not-seen-later.cp",
