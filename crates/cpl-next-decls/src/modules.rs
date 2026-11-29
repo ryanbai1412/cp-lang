@@ -281,8 +281,8 @@ fn std_reads(db: &Db) -> Result<StdReads, DbError> {
     Ok((mods, reads))
 }
 
-/// Whether `std_decls` interns std's declaration keys in reverse (`prepare_renumbered`), so a
-/// test can show no output depends on an id's number.
+/// Whether `std_decls` counts std's ids from the other end (`prepare_renumbered`), so a test
+/// can show no output depends on an id's number.
 pub struct StdKeysReversed;
 impl Input for StdKeysReversed {
     type Key = ();

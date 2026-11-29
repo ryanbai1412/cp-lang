@@ -121,8 +121,10 @@ pub struct Keyed<I, T> {
     /// Each row's number.
     nos: Layer<u32>,
     ids: Interner<ItemKey>,
-    /// Each number's row; `u32::MAX` for one interned ahead of its row (a seeded test).
-    pos: Layer<u32>,
+    /// The layer's modules: the place of each is what its keys are numbered under.
+    places: Arc<[String]>,
+    /// Each number's row, by its place and its place in it; `u32::MAX` for one with no row yet.
+    pos: Vec<Arc<Vec<u32>>>,
     /// How many rows each item has: the next one's `at`.
     ats: Arc<HashMap<ItemId, u32>>,
     id: std::marker::PhantomData<I>,
@@ -134,7 +136,8 @@ impl<I, T> Default for Keyed<I, T> {
             rows: Layer::default(),
             nos: Layer::default(),
             ids: Interner::default(),
-            pos: Layer::default(),
+            places: Arc::default(),
+            pos: Vec::new(),
             ats: Arc::default(),
             id: std::marker::PhantomData,
         }
@@ -147,6 +150,7 @@ impl<I, T: Clone> Clone for Keyed<I, T> {
             rows: self.rows.clone(),
             nos: self.nos.clone(),
             ids: self.ids.clone(),
+            places: self.places.clone(),
             pos: self.pos.clone(),
             ats: self.ats.clone(),
             id: std::marker::PhantomData,
@@ -162,16 +166,25 @@ impl<I: Numbered, T: PartialEq> PartialEq for Keyed<I, T> {
 }
 
 impl<I: Numbered, T> Keyed<I, T> {
-    /// Keys interned before any row, in the order given: a test's renumbering.
-    pub fn seeded(keys: impl IntoIterator<Item = ItemKey>) -> Self {
-        let mut ids = Interner::default();
-        for k in keys {
-            ids.intern(&k);
-        }
+    /// None yet; `reversed`, every number counted from the other end (a test's renumbering).
+    pub fn counted(reversed: bool) -> Self {
         Keyed {
-            ids,
+            ids: if reversed {
+                Interner::reversed()
+            } else {
+                Interner::default()
+            },
             ..Keyed::default()
         }
+    }
+    /// Numbers each module's keys under its place in `modules`.
+    pub fn place(&mut self, modules: &[String]) {
+        self.places = modules.into();
+    }
+    fn place_of(&self, k: &ItemKey) -> u32 {
+        let p = self.places.iter().position(|m| **m == *k.item.module);
+        assert!(p.is_some(), "{k:?} is in no module of the layer");
+        p.unwrap_or(0) as u32
     }
     pub fn len(&self) -> usize {
         self.rows.len()
@@ -189,7 +202,8 @@ impl<I: Numbered, T> Keyed<I, T> {
     /// The id the next row `item` writes will have once pushed.
     pub fn next_id(&mut self, item: &ItemId) -> I {
         let k = self.next_key(item);
-        I::of(self.ids.intern(&k))
+        let p = self.place_of(&k);
+        I::of(self.ids.intern(p, &k))
     }
     pub fn key(&self, i: I) -> &ItemKey {
         self.ids.key(i.no())
@@ -202,13 +216,17 @@ impl<I: Numbered, T> Keyed<I, T> {
         *Arc::make_mut(&mut self.ats)
             .entry(item.clone())
             .or_default() += 1;
-        let n = self.ids.intern(&k);
-        let at = n.0 as usize;
-        while self.pos.len() <= at {
-            self.pos.push(u32::MAX);
+        let n = self.ids.intern(self.place_of(&k), &k);
+        let (p, l) = self.ids.place(n);
+        while self.pos.len() <= p {
+            self.pos.push(Arc::default());
         }
-        assert_eq!(self.pos[at], u32::MAX, "a second row at {k:?}");
-        self.pos[at] = self.rows.len() as u32;
+        let pos = Arc::make_mut(&mut self.pos[p]);
+        while pos.len() <= l {
+            pos.push(u32::MAX);
+        }
+        assert_eq!(pos[l], u32::MAX, "a second row at {k:?}");
+        pos[l] = self.rows.len() as u32;
         self.nos.push(n.0);
         self.rows.push(t);
         I::of(n)
@@ -233,7 +251,8 @@ impl<I: Numbered, T> Keyed<I, T> {
             rows: self.rows.frozen(),
             nos: self.nos.frozen(),
             ids: self.ids.frozen(),
-            pos: self.pos.frozen(),
+            places: self.places,
+            pos: self.pos,
             ats: self.ats,
             id: std::marker::PhantomData,
         }
@@ -247,7 +266,10 @@ impl<I: Numbered, T> Keyed<I, T> {
         self.row(i)
     }
     fn row(&self, i: I) -> usize {
-        let p = self.pos[i.no().0 as usize];
+        let (p, l) = self.ids.place(i.no());
+        let p = (self.pos.get(p).and_then(|v| v.get(l)))
+            .copied()
+            .unwrap_or(u32::MAX);
         assert_ne!(p, u32::MAX, "{:?} has no row", self.ids.key(i.no()));
         p as usize
     }

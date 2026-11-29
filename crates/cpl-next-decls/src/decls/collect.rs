@@ -7,7 +7,6 @@ use super::trait_impl::Asks;
 use super::*;
 use crate::attrs::Decorator;
 use crate::synth::{enum_structs, module_derived};
-use cpl_next_ir::ids::ItemKey;
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::ast::AstNode as _;
@@ -42,7 +41,7 @@ pub fn prepare(mods: &[crate::modules::Module]) -> Prepared {
 
 /// Std's declarations from `mods` and each one's `reads`, the same modules read alone.
 pub fn prepare_read(mods: &[crate::modules::Module], reads: &[Arc<ModuleRead>]) -> Prepared {
-    prepare_seeded(mods, reads, &Seeds::default())
+    prepare_std(mods, reads, false)
 }
 
 fn reads(mods: &[crate::modules::Module]) -> Vec<Arc<ModuleRead>> {
@@ -51,38 +50,19 @@ fn reads(mods: &[crate::modules::Module]) -> Vec<Arc<ModuleRead>> {
         .collect()
 }
 
-/// The keys of each kind interned before any declaration is built: none, but in a test.
-#[derive(Default)]
-struct Seeds {
-    fns: Vec<ItemKey>,
-    structs: Vec<ItemKey>,
-    traits: Vec<ItemKey>,
-    consts: Vec<ItemKey>,
-    contexts: Vec<ItemKey>,
-}
-
 /// Std's declarations as [`prepare`] makes them, but with every fn, struct, trait, const and
-/// context key interned in the reverse of the order they are built in, before any is built: a
+/// context number counted from the other end, its module's place and its place in it alike: a
 /// test that ids' numbers order nothing (contracts/02-declarations.md, "Ids").
 pub fn prepare_renumbered(mods: &[crate::modules::Module]) -> Prepared {
-    let first = prepare(mods);
-    let rev = |ks: Vec<&ItemKey>| ks.into_iter().rev().cloned().collect();
-    let seeds = Seeds {
-        fns: rev(first.d.fns.keys().collect()),
-        structs: rev(first.d.structs.keys().collect()),
-        traits: rev(first.d.traits.keys().collect()),
-        consts: rev(first.d.consts.keys().collect()),
-        contexts: rev(first.d.contexts.keys().collect()),
-    };
-    prepare_seeded(mods, &reads(mods), &seeds)
+    prepare_std(mods, &reads(mods), true)
 }
 
-fn prepare_seeded(
+fn prepare_std(
     mods: &[crate::modules::Module],
     reads: &[Arc<ModuleRead>],
-    seeds: &Seeds,
+    reversed: bool,
 ) -> Prepared {
-    let std = StdStart { reads, seeds };
+    let std = StdStart { reads, reversed };
     let (mut std, _) = layer(None, Some(&std), mods, &[], &HashMap::new());
     let variadics = crate::records::variadics(mods);
     for mi in 0..mods.len() {
@@ -121,12 +101,10 @@ pub fn collect(
     d
 }
 
-/// The declarations of `mods` past `base`'s, over `base`'s; with no base, std's own, with
-/// `seeds`' keys interned first.
-/// What std's own layer starts from: each module read alone, and the keys interned first.
+/// What std's own layer starts from: each module read alone, and whether its ids count down.
 struct StdStart<'a> {
     reads: &'a [Arc<ModuleRead>],
-    seeds: &'a Seeds,
+    reversed: bool,
 }
 
 /// A layer of declarations: a program's over std's prepared `base`, or `std`'s own.
@@ -137,17 +115,16 @@ fn layer(
     seen: &[bool],
     prelude: &HashMap<String, String>,
 ) -> (Prepared, Vec<ItemId>) {
-    let none = Seeds::default();
-    let seeds = std.map_or(&none, |s| s.seeds);
+    let reversed = std.is_some_and(|s| s.reversed);
     let from = base.map_or(0, |b| b.d.module_names.len());
     let mut d = match base {
         Some(b) => b.d.clone(),
         None => Decls {
-            fns: Keyed::seeded(seeds.fns.iter().cloned()),
-            structs: Keyed::seeded(seeds.structs.iter().cloned()),
-            traits: Keyed::seeded(seeds.traits.iter().cloned()),
-            consts: Keyed::seeded(seeds.consts.iter().cloned()),
-            contexts: Keyed::seeded(seeds.contexts.iter().cloned()),
+            fns: Keyed::counted(reversed),
+            structs: Keyed::counted(reversed),
+            traits: Keyed::counted(reversed),
+            consts: Keyed::counted(reversed),
+            contexts: Keyed::counted(reversed),
             ..Decls::default()
         },
     };
@@ -162,6 +139,14 @@ fn layer(
         None => usize::MAX,
     });
     d.module_names = mods.iter().map(|m| m.name.clone()).collect();
+    // Each module's keys are numbered under its place, so its ids are the same whatever the
+    // modules before it declare (contracts/02-declarations.md, "Ids").
+    let m = &d.module_names;
+    d.fns.place(m);
+    d.structs.place(m);
+    d.traits.place(m);
+    d.consts.place(m);
+    d.contexts.place(m);
     if base.is_none() {
         d.core = (mods.iter())
             .position(|m| crate::modules::module_role(&m.items) == Some(Role::Core))

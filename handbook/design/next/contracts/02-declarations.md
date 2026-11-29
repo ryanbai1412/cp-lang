@@ -70,14 +70,18 @@ fn solve(type_: Type, bound: Bound, env: Bounds) -> Result<ImplChoice, NoImpl | 
 
 - A fn, struct, trait, const or context id is an `ItemNo`: the number an append-only
   `Interner` gave its `ItemKey` (its item, and its place among that item's declarations of
-  its kind) the first time it saw it. The number depends on what was interned before, so:
+  its kind), made of its module's place among the layer's modules and the key's place among
+  that module's keys, first seen first. A module's numbers so never depend on what the
+  modules before it declare, and a module's declarations made alone are numbered as in the
+  whole. The number still depends on what was interned before, so:
   - an id is `Copy`, `Eq` and `Hash`, with no `Ord` and no `Display`;
   - order goes through the declarations (`cpl_next_ir::order::Keys`: where each was built,
     module order then the order it is written in), never through the number;
   - no output iterates a hash map or set keyed by an id; it sorts first, by `Keys`;
   - nothing is kept by an id: what persists names the `ItemId`.
-- Checked by: a test that interns every std key in reverse before building std, and gets
-  the same C++, stdout and diagnostics byte for byte for programs over it.
+- Checked by: a test that counts every std number from the other end (the last place
+  first, and the last key in it), and gets the same C++, stdout and diagnostics byte for
+  byte for programs over it.
 
 ## Checked by
 
