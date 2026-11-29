@@ -2,7 +2,7 @@
 //! edit leaves the answer equal, so its readers keep theirs, and a signature edit changes it.
 use crate::linked::{set_std, Declared};
 use cpl_contract::FileId;
-use cpl_next_db::db::Db;
+use cpl_next_db::db::{Db, Query};
 use cpl_next_db::items::Source;
 use cpl_next_decls::modules::{self, PROGRAM};
 use std::path::Path;
@@ -65,4 +65,17 @@ fn equal_programs_from_two_databases_give_equal_decls() {
         );
         assert!(x == y && !Arc::ptr_eq(&x.0, &y.0), "{src}");
     }
+}
+
+/// An edit to one std module parses that module again and no other.
+#[test]
+fn a_std_edit_parses_only_its_module() {
+    let (db, root) = held(BASE);
+    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    db.get::<Declared>(&root).unwrap();
+    let (name, text) = texts.last().unwrap();
+    let edited: Arc<str> = format!("{text}\n").into();
+    db.set::<Source>(modules::std_file(name), edited).unwrap();
+    db.get::<Declared>(&root).unwrap();
+    assert_eq!(db.computed()[modules::StdParsed::NAME], texts.len() + 1);
 }

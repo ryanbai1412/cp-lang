@@ -1709,6 +1709,23 @@ def next_global_numberings(root: Path) -> list[str]:
     return out
 
 
+NEXT_STD_WHOLE_RE = re.compile(
+    r"\bStd::(?:from_db|read|read_dir)\(|Shared<Std>|Arc<Std>|:\s*&Std\b|->\s*Std\b")
+
+
+def next_std_whole_inputs(root: Path) -> list[str]:
+    """Each place the new pipeline makes or holds all of std as one value: `Std::from_db`,
+    `Std::read`/`read_dir`, a `&Std` param and `Shared<Std>`/`Arc<Std>`, so an edit to one std module remakes every module's answer. Std per-module inputs
+    (`std_parsed`/`std_decls` by module, their union in `StdModules` order; coordinator, 11-28)
+    take each away; the count only shrinks, to 0."""
+    out = []
+    for p in _rs_files(root, *_next_srcs(root), tests=False):
+        for i, line in enumerate(_lines(p), 1):
+            if not line.lstrip().startswith("//") and NEXT_STD_WHOLE_RE.search(line):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
 def _holding_lines(root: Path, types: tuple[str, ...], within: str, views: bool = False) -> list[str]:
     """`next_whole_program_inputs`'s rule for the values `types`, counted in files under
     `within`; holders are found in every cpl-next* crate. With `views`, a `&dyn` of a trait
@@ -4727,6 +4744,7 @@ NEXT_WHOLE_PIPELINE_RE = re.compile(r"(?<![\w.])(?:crate::)?(?:compile|front|bac
 
 
 TYPE_ITEM_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+(\w+)")
+IMPL_ITEM_RE = re.compile(r"^\s*(?:unsafe\s+)?impl\b")
 # Diagnostics: the checker's, and its relay of them, are checker data wherever they are defined.
 CHECKER_RELAYS = ("Deferred", "Msg")
 
@@ -4749,8 +4767,11 @@ def _link_input_checker_types(root: Path) -> list[str]:
     for p in _rs_files(root, *_next_srcs(root), tests=False):
         rel = _rel(root, p)
         lines = list(_lines(p))
+        # An impl's associated types (a query's `type Value = X;`) name no type of their own.
+        in_impl = {j for i, line in enumerate(lines) if IMPL_ITEM_RE.match(line)
+                   for j in range(i + 1, _block(lines, i) + 1)}
         for i, line in enumerate(lines):
-            if m := TYPE_ITEM_RE.match(line):
+            if i not in in_impl and (m := TYPE_ITEM_RE.match(line)):
                 body = " ".join(x.split("//")[0] for x in lines[i:_block(lines, i) + 1])
                 names = set(re.findall(r"\b[A-Z]\w*", body)) - {m.group(1)}
                 defs.setdefault(m.group(1), []).append((rel.split("/")[1], rel, names))
@@ -5972,6 +5993,7 @@ COUNTERS = {
     "next_core_privilege": ("checks giving core's module powers no library has in the new pipeline (Core)", next_core_privilege, True),
     "next_whole_program_inputs": ("new-pipeline params, fields, closures and holder-struct methods that hold a whole-program value (Core)", next_whole_program_inputs, True),
     "next_global_numberings": ("new-pipeline ids numbered by a program-wide table's length (Core)", next_global_numberings, True),
+    "next_std_whole_inputs": ("new-pipeline places making or holding all of std as one value (Core)", next_std_whole_inputs, True),
     "next_foreign_binds": ("cases where a body's check solved another body's variables (Core)", next_foreign_binds, True),
     "next_handoff_side_fields": ("fields reaching link beside the IR, through any struct or tuple of the handoff (Core)", next_handoff_side_fields, True),
     "next_check_relay_sites": ("lines holding back or relaying checker diagnostics: the deferred store and the quiet branch (Core)", next_check_relay_sites, True),
