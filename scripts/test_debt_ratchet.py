@@ -866,7 +866,7 @@ class DebtRatchetTest(unittest.TestCase):
                                    capture_output=True, text=True).stdout.strip()
             self.assertFalse(any(g.startswith(lexer) for g in got), got)
 
-    def test_skipped_ratchet_flags_new_pipeline_commits_that_skip_it(self) -> None:
+    def test_skipped_ratchet_flags_every_commit_that_skips_it(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             env = dr._git_env()
@@ -891,7 +891,8 @@ class DebtRatchetTest(unittest.TestCase):
             self._write(root, "crates/cpl-next-check/src/a.rs", "fn a() { e() }\n")
             commit("check(next): e\n\nSkipped: pre-commit ratchet, red at base on next_core_checks (abcdef1)")
             got = dr.skipped_ratchet(root, base)
-            self.assertEqual(len(got), 2)
+            # b, c, the docs-only one and the red-at-base one: no path and no reason skips it.
+            self.assertEqual(len(got), 4)
             self.assertTrue(all("skips the ratchet" in g for g in got))
 
     def _repo(self, root: Path):
@@ -1967,9 +1968,9 @@ class DebtRatchetTest(unittest.TestCase):
             pid = subprocess.run(["git", "patch-id", "--stable"], input=diff, capture_output=True).stdout.split()
             with rows('[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\nsha = "0000000"\n'):
                 self.assertIn("which is not in", said()[0])
-                # The commit being made isn't in the range yet: pre-commit only warns.
+                # Pre-commit is held to it as the push and CI are (07:00 audit (9)).
                 with mock.patch.dict(os.environ, {"CPL_PRE_COMMIT": "1"}):
-                    self.assertEqual(said(), [])
+                    self.assertIn("which is not in", said()[0])
             if pid:
                 with rows(f'[[raise]]\ncounter = "external_crates"\nold = 5\nnew = 6\nwhy = "w"\npatch_id = "{pid[0].decode()}"\n'):
                     self.assertEqual(said(), [])

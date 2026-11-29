@@ -7163,17 +7163,16 @@ def lane_merged(root: Path, base: str) -> set[str]:
 
 
 def skipped_ratchet(root: Path, base: str) -> list[str]:
-    """Commits in `base..HEAD` that touch the new pipeline (`crates/cpl-next*`) and name the
-    ratchet, its lists or the full suite in a `Skipped:` trailer: those are what the ratchet
-    measures, so it is never skipped for them (the 11 AM blind audit found 23 in 435)."""
-    paths = [str(p.relative_to(root)) for p in sorted((root / "crates").glob("cpl-next*"))]
-    if not paths:
-        return []
+    """Commits in `base..HEAD` that name the ratchet, its lists or the full suite in a `Skipped:`
+    trailer, red at base or not: a `Skipped:` never bypasses a debt-ratchet gate (building.md;
+    07:00 audit (10)). A land meets main's red as a warning (`base_red`, `base_drift`), so no
+    commit needs to skip it."""
     merged = lane_merged(root, base)
-    return [f"{sha[:9]}: touches the new pipeline and skips the ratchet in a `Skipped:` trailer; "
-            f"run it (CI's lists jobs do)"
-            for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", *paths)
-            if sha not in merged and skips_ratchet("\n".join(_git(root, "log", "-1", "--format=%B", sha)))]
+    return [f"{sha[:9]}: skips the ratchet in a `Skipped:` trailer; a Skipped: never bypasses it, "
+            f"so run it (main's own red is a warning, not this commit's)"
+            for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+            if sha not in merged and any(SKIPPED_RATCHET_RE.search(l) for l in
+                                         _git(root, "log", "-1", "--format=%B", sha))]
 
 
 # A pushed commit with no `Lane:` gets its lane from a `[[lane_for]]` row in `SIGNOFFS`, never a
@@ -7415,8 +7414,8 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: 
     (`old` its baseline) and lane-j-check (`old` the lane tip's count). Only the coordinator's
     rows count, so no lane admits its own debt: a `Raise:` that signs itself in a commit message
     is refused, and a hard-zero counter is never raised. The commit being made is not in
-    `base..HEAD` yet, so pre-commit (CPL_PRE_COMMIT) and `--update` (`pending`) only warn that
-    its raise is pending; the push and the queue gate check it. Else what is missing."""
+    `base..HEAD` yet, so `--update` (`pending`) only warns that its raise is pending; pre-commit,
+    the push and CI check it alike (07:00 audit (9)). Else what is missing."""
     if name in HARD_ZERO or name in HARD_FLOOR:
         return f"{name} is hard-zero; it is never raised (remove the debt)"
     if name in NO_RAISE:
@@ -7441,7 +7440,7 @@ def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: 
     if not (str(row.get("sha", "")).strip() or str(row.get("patch_id", "")).strip()):
         return f"{SIGNOFFS}'s raise of {name} names no commit (`sha` or `patch_id`)"
     if not raising_commit(root, base, row):
-        if pending or os.environ.get("CPL_PRE_COMMIT"):
+        if pending:
             print(f"debt-ratchet: WARNING: unsigned raise pending: {name} {old} -> {new} is signed for "
                   f"{row.get('sha') or row.get('patch_id')}, checked at push", file=sys.stderr)
             return None
@@ -7464,7 +7463,7 @@ def signed_recount(root: Path, base: str, name: str, old: int, new: int, pending
     if not str(row.get("why", "")).strip():
         return f"{SIGNOFFS}'s recount of {name} gives no reason (`why`)"
     if not raising_commit(root, base, row):
-        if pending or os.environ.get("CPL_PRE_COMMIT"):
+        if pending:
             return None
         return f"{SIGNOFFS}'s recount of {name} is for {row.get('sha')}, which is not in {base[:9]}..HEAD"
     if not remeasured_by(root, str(row["sha"]), name):
