@@ -85,7 +85,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_check_set_facts` | 11 |
 | `next_check_whole_entries` | 2 |
 | `next_const_evaluators` | 3 |
-| `next_core_checks` | 14 |
+| `next_core_checks` | 15 |
 | `next_core_privilege` | 1 |
 | `next_core_standin_lines` | 43 |
 | `next_cpp_runtime_lines` | 125 |
