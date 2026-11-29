@@ -2,10 +2,11 @@
 //!
 //! start: `SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`
 //! example: `SegTree(+, [1, 2, 3]).all == 6`
-use std.algebra.{Action, Acts, FromOp, Monoid}
+use std.algebra.{Action, Acts, FromOp, Monoid, add, affine, assign}
 use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
+use std.seq.{count, sum}
 
 type Pos = 0..=2_000_000_000
 
