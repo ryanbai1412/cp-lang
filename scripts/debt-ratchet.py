@@ -6649,6 +6649,34 @@ def unsigned_raise_trailers(root: Path, base: str) -> list[str]:
     return out
 
 
+def _baseline_at(root: Path, ref: str, name: str) -> int | None:
+    """`name`'s count in scripts/debt-ratchet.json at `ref`, or None."""
+    m = re.search(rf'"{re.escape(name)}": (\d+)', "\n".join(_git(root, "show", f"{ref}:scripts/debt-ratchet.json")))
+    return int(m.group(1)) if m else None
+
+
+def raise_rows_off_json(root: Path, base: str) -> list[str]:
+    """Each `[[raise]]` row a commit in `base..HEAD` adds whose `old`/`new` are not what
+    scripts/debt-ratchet.json says before and at the commit it names: a row signs the move the
+    baseline makes (coordinator 18:59: 598a67c2d signed 25 -> 31 while the json read 33)."""
+    out = []
+    shas = _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+    for at in _git(root, "rev-list", "--no-merges", f"{base}..HEAD", "--", SIGNOFFS):
+        for kind, row in added_rows(root, at):
+            if kind != "raise" or not str(row.get("counter", "")).strip():
+                continue
+            name, sha, pid = row["counter"], str(row.get("sha", "")).strip(), str(row.get("patch_id", "")).strip()
+            named = (_git(root, "rev-parse", "--verify", "-q", f"{sha}^{{commit}}") or [None])[0] if sha else \
+                next((s for s in shas if pid and commit_patch_id(root, s) == pid), None)
+            if named is None:
+                continue
+            was, now = _baseline_at(root, f"{named}^", name), _baseline_at(root, named, name)
+            if (was, now) != (int(row.get("old", -1)), int(row.get("new", -1))):
+                out.append(f"{at[:9]}: its [[raise]] row signs {name} {row.get('old')} -> {row.get('new')}, but "
+                           f"{named[:9]} moves scripts/debt-ratchet.json's {name} {was} -> {now}")
+    return out
+
+
 def signed_raise(root: Path, base: str, name: str, old: int, new: int, pending: bool = False) -> str | None:
     """None when a `[[raise]]` row of `SIGNOFFS` raises `name` from `old` to `new` with its
     reason (`why`), for a commit in `base..HEAD` (`raising_commit`). The one check for main
@@ -7142,7 +7170,8 @@ def main(argv: list[str] | None = None) -> int:
     if not lane:
         errors += bumps + hand_lowered(args.root, baseline, actual, ref)
     at_base = (_git(args.root, "merge-base", ref, "HEAD") or [ref])[0]
-    errors += unsigned_raise_trailers(args.root, at_base) + ceiling_raises(args.root, at_base)
+    errors += unsigned_raise_trailers(args.root, at_base) + ceiling_raises(args.root, at_base) + \
+            raise_rows_off_json(args.root, at_base)
 
     # Name the last commits to touch a grown file, so its owner is pinged
     # rather than whoever pushes next.

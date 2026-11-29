@@ -526,6 +526,27 @@ class DebtRatchetTest(unittest.TestCase):
             for by, own in (("G", True), ("lane G", True), ("lane-g", True), ("coordinator", False)):
                 self.assertEqual(dr.self_signed(root, "HEAD", {"signed_by": by}), own, by)
 
+    def test_a_raise_row_signs_the_move_the_json_makes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root,
+                                            check=True, env=dr._git_env(), capture_output=True)
+            sha = lambda: subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
+                                         env=dr._git_env()).stdout.strip()
+            git("init", "-q")
+            (root / "scripts").mkdir(); (root / "plan").mkdir()
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 25\n}\n')
+            git("add", "-A"); git("commit", "-qm", "base"); git("branch", "base")
+            (root / "scripts/debt-ratchet.json").write_text('{\n  "next_x": 33\n}\n')
+            git("commit", "-qam", "factory: raise")
+            raised = sha()
+            for new, bad in ((31, 1), (33, 0)):
+                (root / dr.SIGNOFFS).write_text(f'[[raise]]\ncounter = "next_x"\nold = 25\nnew = {new}\n'
+                                                f'sha = "{raised[:12]}"\nwhy = "w"\n')
+                git("add", "-A"); git("commit", "-qm", "plan: sign")
+                got = dr.raise_rows_off_json(root, "HEAD~1")
+                self.assertEqual(len(got), bad, got)
+
     def test_a_raise_trailer_needs_its_signed_row_and_baseline_move(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
