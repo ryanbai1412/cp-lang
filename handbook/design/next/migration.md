@@ -138,8 +138,9 @@ one commit; it grows until it accepts every program. While it grows:
 - it is reachable from the test harness only (rule 5);
 - its accepted counts are published and may only rise; the gate
   fails on a drop;
-- its end date is set from the measured rate of its first week:
-  **2026-11-27, end of day**, a pace target, not a quality trade (Ryan, 2026-11-26: the end state is what counts; first set to 2026-12-06 from the measured rate);
+- it closes on its exits, not on a date: the 2026-11-27 pace target passed
+  with the structure unfinished, and Ryan's rule stands (2026-11-26: the end
+  state is what counts). The phases left are in "Path from here" below;
 - today's checker, lowering, interpreter and emitter are frozen by
   the `old_pipeline_lines` ratchet, which may only fall (rule 9);
 - the tree-walker's removal is part of its exit, not a later cleanup.
@@ -194,7 +195,7 @@ every row is ready. A subcommand that needs no compiler (`setup`,
 
 | Order | Subcommands | Queries | Blocked on |
 |---|---|---|---|
-| 1 | `check`, `check --json`, `fix` | diagnostics, verdict, fixes | stage 3's exit (cpl-next today: 2,674 passing, 1,518 wrong, 165 masked); `fix` needs every fix the old checker offers carried on cpl-next's `Diag` |
+| 1 | `check`, `check --json`, `fix` | diagnostics, verdict, fixes | stage 3's exit (`next_not_passing`, `next_wrong` and `next_masked` in plan/END-STATE.md); `fix` needs every fix the old checker offers carried on cpl-next's `Diag` |
 | 2 | `run` with fixed input, `test`, `watch`, `bench` | run with `RunInput`, `Stop`, `Limits`; entry roots (`@test`, `@alt`, `@check`, interactor) | the engine runs `&str` to an `Outcome`, with no `Stop` (time limit, cancel), no stack limit, no streamed output and no interactive input; cpl-next has no entry roots, only library `Roots` |
 | 3 | `build`, `judge`, `submit` | C++ with `Checks` and a profile; size bar | `cpl-next-cpp` emits one program with no `Checks` levels and no profile; the C++ size bar (END-STATE #15) on its output |
 | 4 | `run --trace`, `explain`, `interact`, replay, `dap` | events, windows, replay of one call, frames | the engine's events (the engine gap: these ship in the switching landing); ring buffer and window (`last_steps`, `from_step`); frames for DAP; locals at a trap for `explain`; owner lane E (`tools-trace/trace-shows-a-bool-and-an-option.cp` is refused on it) |
@@ -231,6 +232,22 @@ once, onto the new tree, not onto today's tree first.
 
 **Not yet in the plan.** Pinned start commits and sizes for stages 3
 and 4. Neither has an estimate anyone has measured.
+
+## Path from here
+
+Set 2026-11-29 from main's code and lists. Each phase ends on counters, not dates;
+sizes are relative (S, M, L).
+
+| Phase | Work | Exit | Size |
+|---|---|---|---|
+| 1. Structure | link drives the per-instance query and the old instance walk goes; lower stops relaying check's facts to link (domains, bindings and set insertions become IR, closed by link); ownership once after link, behind one driver; std and user libraries checked a group at a time by one cached query | `next_whole_program_inputs`, `next_link_typed_fields`, `next_lower_relay_fields`, `next_retained_check_state`, `next_own_before_sites`, `next_check_owned_decisions`, `next_library_gates` at 0 | M |
+| 2. Conformance | the not-passing cases, taken by feature cluster (view/owned coercion, operators over optionals and lists, refused features, error codes and lines, engine and C++ outputs), each the general way | `next_not_passing`, `next_wrong`, `next_refused` at 0 | L |
+| 3. Facade rows | rows 1 to 7 of "Switching `cpl` onto cpl-next", alongside phase 2; row 4 decides the switch date | `facade_today_uses` 0; the conformance harness names no old crate | L |
+| 4. Switch | one landing: cpl-next behind the facade, the old crates and the switching checklist deleted | `old_pipeline_lines` 0 | M |
+| 5. End state proved | a number for every unmeasured suite in plan/END-STATE.md, built before work toward it, started now | every suite `done` | M |
+
+Phase 1 comes first because phases 2 and 3 would otherwise build on the
+whole-program and relayed state it deletes.
 
 ## Cost per language feature
 
