@@ -1028,6 +1028,43 @@ def decision_dup_numbers(root: Path) -> list[str]:
     return sorted({n for n in nums if nums.count(n) > 1}, key=int)
 
 
+# `decision N` or a signoffs row's `decision = N` (coordinator 19:41 11-28: lanes took 722 twice).
+DECISION_CITE_RE = re.compile(r"\b[Dd]ecisions?:?\s+(\d{2,4})\b|^\s*decision\s*=\s*(\d+)", re.M)
+DECISION_CITE_SUFFIXES = (".md", ".toml", ".cp", ".txt", ".rs", ".py", ".sh", ".yml", ".ts", ".js")
+
+
+def _decision_numbers(root: Path) -> set[str]:
+    path = root / "decisions.md"
+    return set(re.findall(r"^##\s+(\d+)\.", path.read_text() if path.exists() else "", re.M))
+
+
+def decision_dangling_cites(root: Path) -> list[str]:
+    """Each `decision N` cited in a tracked file (research/ and corpus/ aside) that no `## N.`
+    heading in decisions.md has: a citation must name the decision it means."""
+    heads, out = _decision_numbers(root), []
+    for rel in _git(root, "ls-files"):
+        if not rel.endswith(DECISION_CITE_SUFFIXES) or rel.startswith(("research/", "corpus/")):
+            continue
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for m in DECISION_CITE_RE.finditer(text):
+            n = m.group(1) or m.group(2)
+            if n not in heads:
+                out.append(f"{rel}:{text.count(chr(10), 0, m.start()) + 1}: decision {n}")
+    return out
+
+
+def dangling_decision_commits(root: Path, base: str) -> list[str]:
+    """Each `decision N` a commit message in `base..HEAD` cites that decisions.md here does not head."""
+    heads = _decision_numbers(root)
+    return [f"{sha[:9]}: cites decision {n}, which decisions.md does not head"
+            for sha in _git(root, "rev-list", "--no-merges", f"{base}..HEAD")
+            for m in DECISION_CITE_RE.finditer("\n".join(_git(root, "log", "-1", "--format=%B", sha)))
+            for n in [m.group(1) or m.group(2)] if n not in heads]
+
+
 def lint_dup_helpers(root: Path) -> list[str]:
     """Helper fns defined in more than one lint rule file (each rule's `check` excepted)."""
     where = defaultdict(list)
@@ -5811,6 +5848,7 @@ COUNTERS = {
     "unreferenced_scripts": ("files under scripts/ nothing else names (Infra)", unreferenced_scripts, True),
     "tests_unrun": ("workspace Rust tests no CI tier runs", tests_unrun, True),
     "decision_dup_numbers": ("decision numbers headed twice in decisions.md", decision_dup_numbers, True),
+    "decision_dangling_cites": ("`decision N` citations no decisions.md heading has (target 0)", decision_dangling_cites, True),
     "lint_dup_helpers": ("helper fns copied across lint rule files", lint_dup_helpers, True),
     "plan_delta_lines": ("lines of notes under plan/domains/*/delta", plan_delta_lines, True),
     "why_written_twice": ("reasoning written in two homes, or rationale under spec/", why_written_twice, True),
@@ -7287,7 +7325,7 @@ def main(argv: list[str] | None = None) -> int:
     if not lane:
         errors += bumps + hand_lowered(args.root, baseline, actual, ref)
     at_base = (_git(args.root, "merge-base", ref, "HEAD") or [ref])[0]
-    errors += red_at_base_trailers(args.root, at_base)
+    errors += red_at_base_trailers(args.root, at_base) + dangling_decision_commits(args.root, at_base)
     errors += unsigned_raise_trailers(args.root, at_base) + ceiling_raises(args.root, at_base) + \
             raise_rows_off_json(args.root, at_base)
 

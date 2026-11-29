@@ -3796,5 +3796,6 @@
     "traits/Sub/Mat--sub.cp",
     "traits/Versioned/PersistentArray--get.cp",
     "traits/Versioned/PersistentLazySegTree--get.cp"
-  ]
+  ],
+  "decision_dangling_cites": 11
 }

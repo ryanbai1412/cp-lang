@@ -2023,6 +2023,23 @@ class DebtRatchetTest(unittest.TestCase):
                 "handbook/domains/x.md:6 no such check scripts/gone.py: c",
             ])
 
+    def test_a_decision_citation_names_a_headed_decision(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            env = dr._git_env()
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, env=env, capture_output=True)
+            git("init", "-q")
+            self._write(root, "decisions.md", "## 7. A\n\n## 8. B\n")
+            self._write(root, "spec/a.md", "per decision 7\n")
+            self._write(root, "plan/signoffs.toml", "[[raise]]\ndecision = 9\n")
+            git("add", "-A")
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+            base = dr._git(root, "rev-parse", "HEAD")[0]
+            self.assertEqual(dr.decision_dangling_cites(root), ["plan/signoffs.toml:2: decision 9"])
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                "-m", "spec: x\n\nPer decision 8 and decision 12.")
+            self.assertEqual(len(dr.dangling_decision_commits(root, base)), 1)
+
     def test_red_at_base_names_a_counter_and_its_commit_and_never_soundness(self) -> None:
         ok = "x\n\nSkipped: pre-commit ratchet, red at base on next_core_checks (73cdac278)"
         self.assertEqual(dr.red_at_base_errors(ok), [])
