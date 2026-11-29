@@ -44,6 +44,7 @@ pub trait Gen:
     /// What one draw gives.
     type Out
     /// One value drawn from `self` on the program's `rand` stream.
+    @free_form
     fn gen(self) -> Self.Out
 
 /// `gen(lo..=hi)`, `gen(lo..hi)`, `gen(lo..=hi by k)`: a position of the range drawn uniformly,

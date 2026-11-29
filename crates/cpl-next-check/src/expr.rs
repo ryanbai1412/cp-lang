@@ -885,6 +885,9 @@ impl<'a> Cx<'a> {
         if let Some(e) = self.filled(n, want, span) {
             return e;
         }
+        if let Some(e) = self.overloaded_value(n, want, span) {
+            return e;
+        }
         match self.defaulted_fn_value(n, span, want) {
             Some(v) => v,
             None => self.name(n, span),
@@ -1142,9 +1145,13 @@ impl<'a> Cx<'a> {
             (_, Some(n)) if unbound(self, n) && self.b.made_type(self.syms, n).is_some() => {
                 self.call_named(n, &[], &args, span, want)
             }
-            (_, Some(n)) if self.declared(n) => self.call_named(n, &[], &args, span, want),
+            (_, Some(n)) if self.declared(n) && !self.self_form_unfit(n, &args) => {
+                self.call_named(n, &[], &args, span, want)
+            }
             // `Box<Int>(5)`, `List<Int>()`: the written type arguments come first.
-            (next::Expr::Generic(g), _) if self.declared_base(g).is_some() => {
+            (next::Expr::Generic(g), _)
+                if (self.declared_base(g)).is_some_and(|n| !self.self_form_unfit(&n, &args)) =>
+            {
                 let n = self.declared_base(g).unwrap_or_default();
                 let targs: Vec<next::Type> = super::member::written_types(g);
                 self.call_named(&n, &targs, &args, span, want)
@@ -1167,6 +1174,20 @@ impl<'a> Cx<'a> {
                     Some((n, f)) => self.call_by_return(t, f, &n, &args, span),
                     None => Self::error_node(span),
                 }
+            }
+            // `gen()` beside `gen(x)` with no type to draw: neither form is the call.
+            (next::Expr::Name(_), Some(n))
+                if self.self_form_unfit(n, &args) && self.returned_by(&callee).is_some() =>
+            {
+                let text = format!("`{n}()` has no type to draw: nothing says which type it is");
+                let help =
+                    format!("write the type, `{n}<Int>()`, or where it goes, `let x: Int = {n}()`");
+                self.err_help(
+                    span,
+                    Msg::verdict(cpl_diag::codes::UNSUPPORTED, text),
+                    Some(help),
+                );
+                Self::error_node(span)
             }
             _ => {
                 let c = self.expr(&callee, None);
@@ -1360,6 +1381,12 @@ impl<'a> Cx<'a> {
     }
 
     /// A name the program declares, not a local or a field of `self`.
+    /// Whether a call of `n` giving no positional argument passes over `n`'s `@free_form` method,
+    /// whose `self` is its first, for a trait fn chosen by the type it returns (R06.1.6).
+    fn self_form_unfit(&self, n: &str, args: &[CallArg]) -> bool {
+        args.iter().all(|a| a.label.is_some())
+            && (self.syms.get(n)).is_some_and(|s| self.names.free_form(self.b.module, s).is_some())
+    }
     pub(super) fn declared(&self, n: &str) -> bool {
         self.lookup(n).is_none()
             && self.itself(n, Span::new(0, 0)).is_none()

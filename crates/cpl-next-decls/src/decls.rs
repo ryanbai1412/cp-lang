@@ -20,6 +20,7 @@ mod impls;
 mod inherent;
 mod layer;
 mod names;
+mod overload;
 mod structs;
 mod trait_impl;
 mod tyconv;
@@ -33,6 +34,9 @@ pub use impls::{
     with_defaults, Choice, ImplIdx, Impls,
 };
 pub use layer::{Keyed, Layer};
+pub use overload::{
+    overload, positional_overlap, positional_range, required_labels, takes_call, takes_positional,
+};
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
@@ -1030,8 +1034,8 @@ impl Decls {
     pub fn required_labels(&self, d: FnId) -> Vec<&str> {
         required_labels(self, d)
     }
-    pub fn overload(&self, first: FnId, given: &[&str]) -> Option<FnId> {
-        overload(self, self, first, given)
+    pub fn overload(&self, first: FnId, given: &[&str], args: (usize, bool)) -> Option<FnId> {
+        overload(self, self, first, given, args)
     }
     pub fn s(&self, d: StructId) -> &StructDecl {
         &self.structs[d]
@@ -2192,38 +2196,6 @@ pub(crate) fn form_role(x: &forms::AttrForm) -> Option<Role> {
 /// Whether a declaration with these attributes fills role `r`.
 pub(crate) fn form_fills(attrs: &[forms::AttrForm], r: Role) -> bool {
     attrs.iter().any(|x| form_role(x) == Some(r))
-}
-
-pub fn required_labels(items: &dyn crate::views::Items, d: FnId) -> Vec<&str> {
-    let ps = &items.f(d).params;
-    // A parameter after `..xs` is given only by its label, like one after `;`.
-    let after = ps
-        .iter()
-        .position(|p| p.variadic)
-        .map_or(ps.len(), |i| i + 1);
-    let mut ls: Vec<&str> = (ps.iter().enumerate())
-        .filter(|(i, p)| (p.named_only || *i >= after) && p.default.is_none())
-        .map(|(_, p)| p.label.as_str())
-        .collect();
-    ls.sort_unstable();
-    ls
-}
-
-/// The fn of `first`'s name a call giving the labels `given` takes: the one whose required
-/// labels it gives and that has every label it gives (R06.1.6). None when no overload fits:
-/// the call is the named-argument error (E0310).
-pub fn overload(
-    items: &dyn crate::views::Items,
-    facts: &dyn crate::views::FnFacts,
-    first: FnId,
-    given: &[&str],
-) -> Option<FnId> {
-    let rest = facts.overloads(first);
-    let fits = |f: FnId| {
-        let has = |l: &&str| items.f(f).params.iter().any(|p| p.label == *l);
-        required_labels(items, f).iter().all(|l| given.contains(l)) && given.iter().all(has)
-    };
-    (std::iter::once(first).chain(rest.iter().copied())).find(|f| fits(*f))
 }
 
 /// A fn's `@on_destructure("..", fix: "..")` (R02.5.5): a message, an optional `code:` and

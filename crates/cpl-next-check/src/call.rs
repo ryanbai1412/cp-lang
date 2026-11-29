@@ -225,16 +225,64 @@ impl Cx<'_> {
         }
         out
     }
+    /// A bare name of overloaded fns as a value (R06.1.6): the one form whose count of
+    /// positional parameters the wanted fn type takes, else an error naming the forms. `None`
+    /// for a name of one form.
+    pub(super) fn overloaded_value(
+        &mut self,
+        n: &str,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> Option<TExpr> {
+        let first = self.fn_named(self.b.module, n)?;
+        let rest = self.facts.overloads(first);
+        if rest.is_empty() {
+            return None;
+        }
+        let forms: Vec<FnId> = std::iter::once(first).chain(rest.iter().copied()).collect();
+        let arity = match want.map(|w| self.shallow(w)) {
+            Some(Ty::Fn(ps, ..)) => Some(ps.len()),
+            _ => None,
+        };
+        let fits: Vec<FnId> = (forms.iter().copied())
+            .filter(|&f| {
+                let fd = self.items.f(f);
+                let own = usize::from(fd.self_ty.is_some() && fd.self_mode != SelfMode::None);
+                decls::required_labels(self.items, f).is_empty()
+                    && (arity.and_then(|k| k.checked_sub(own)))
+                        .is_some_and(|k| decls::takes_positional(fd, k))
+            })
+            .collect();
+        if let [f] = fits[..] {
+            let f = self.fnref(f, Vec::new(), Vec::new());
+            return Some(self.fn_item_value(f, span));
+        }
+        let shown: Vec<String> = (forms.iter())
+            .map(|&f| {
+                let ps: Vec<&str> = (self.items.f(f).params.iter())
+                    .map(|p| p.name.as_str())
+                    .collect();
+                format!("`{n}({})`", ps.join(", "))
+            })
+            .collect();
+        let text = format!("`{n}` names {} fns: {}", forms.len(), shown.join(", "));
+        let help = format!("say which by the fn type it goes to: `let f: (Int, Int) -> Int = {n}`");
+        let msg = Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, text);
+        self.err_help(span, msg, Some(help));
+        Some(Self::error_node(span))
+    }
     /// The overload of `first`'s name the labels `args` give pick, or the named-argument error
     /// (E0310) when no overload takes them all (R06.1.6).
     pub(super) fn overload_for(
         &mut self,
         first: FnId,
         args: &[CallArg],
+        by_name: bool,
         span: Span,
     ) -> Option<FnId> {
         let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
-        let found = decls::overload(self.items, self.facts, first, &given);
+        let positional = args.iter().filter(|a| a.label.is_none()).count();
+        let found = decls::overload(self.items, self.facts, first, &given, (positional, by_name));
         if found.is_none() {
             let labels: Vec<String> = given.iter().map(|l| format!("`{l}:`")).collect();
             let text = format!(
@@ -258,7 +306,7 @@ impl Cx<'_> {
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         if let Named::Fn(first) = named {
-            match self.overload_for(first, args, span) {
+            match self.overload_for(first, args, true, span) {
                 Some(f) => named = Named::Fn(f),
                 None => return Self::error_node(span),
             }

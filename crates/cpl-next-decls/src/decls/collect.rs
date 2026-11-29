@@ -787,8 +787,11 @@ fn layer(
                         // or methods alike: the first stands for the name (R06.1.6).
                         let free = d.f(first).self_ty.is_some() == d.f(fid).self_ty.is_some();
                         let rest = d.overloads.get(&first).map_or(&[][..], Vec::as_slice);
-                        let clash = (std::iter::once(&first).chain(rest))
-                            .any(|o| d.required_labels(*o) == d.required_labels(fid));
+                        // ..or whose counts of positional arguments never meet.
+                        let clash = (std::iter::once(&first).chain(rest)).any(|o| {
+                            d.required_labels(*o) == d.required_labels(fid)
+                                && positional_overlap(d.f(*o), d.f(fid))
+                        });
                         if free && !clash {
                             own[mi].insert(name, Named::Fn(first));
                             Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(first));

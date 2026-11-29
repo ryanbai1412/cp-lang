@@ -168,17 +168,28 @@ impl<'a> Impls<'a> {
         }
     }
     pub fn lookup_member(&self, recv: &Ty, name: Sym) -> Option<Member> {
+        self.lookup_member_by(recv, name, |_| true)
+    }
+    /// [`Self::lookup_member`], passing over a method `pick` refuses: a call of two positional
+    /// arguments skips the inherent `take()` for a `take(self, k)` (R06.1.6).
+    pub fn lookup_member_by(
+        &self,
+        recv: &Ty,
+        name: Sym,
+        pick: impl Fn(&FnDecl) -> bool,
+    ) -> Option<Member> {
         if let Ty::Struct(d, targs, sets) = recv {
             let s = self.items.s(*d);
             if let Some(i) = field(self.items, *d, name) {
                 let sub = Subst { tys: targs, sets };
                 return Some(Member::Field(i, sub.ty(&s.fields[i].1)));
             }
-            if let Some(m) = s.methods.get(&name).copied() {
+            let own = s.methods.get(&name).copied();
+            if let Some(m) = own.filter(|m| pick(self.items.f(*m))) {
                 return Some(Member::Method(m, targs.clone(), sets.clone()));
             }
         }
-        self.impl_member(recv, name, None)
+        self.impl_member_with(recv, name, None, pick)
     }
     /// The fn `name` of an impl for `recv`, of trait `trait_` when one is given,
     /// or the trait's default when the impl does not write it (R08.1.2).

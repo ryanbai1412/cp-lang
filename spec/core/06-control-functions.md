@@ -47,12 +47,25 @@ fn solve(n: Int, mut seen: [V]Bool; limit: Int = 10) -> ?Int:
   fields in written order (`each(sum: +, hi: max)` gets `(sum: +, hi: max)`),
   and one call does not mix the two (decision 324). Options are always
   named (`by:`, `desc`), never `_by` twins (decision 60). (R06.1.5)
-- No overloading by type: one name and label set has one generic
-  signature (decision 127). Fns of one name whose required labels (the
-  named-only ones with no default) differ are overloads: a call takes the
-  one whose labels it gives, a call fitting none is the named-argument
-  error, and two of one label set clash (E0702). Operators are functions:
-  `fn (a: Frac) + (b: Frac) -> Frac`. (R06.1.6)
+- No overloading by type: one name, label set and count of positional
+  arguments has one generic signature (decision 127). Fns of one name are
+  overloads when their required labels (the named-only ones with no
+  default) differ, or their counts of positional parameters (those with no
+  default at least, all of them at most) never meet: a call takes the one
+  whose labels it gives and whose count its positional arguments fit, in
+  ordinary member and fn lookup, so `xs.take()` is List's own `take()` and
+  `xs.take(2)` passes over it to `take(self, k)`. A call fitting none is
+  the named-argument error, and two whose labels and counts both meet
+  clash (E0702). A bare name of overloaded fns is the form whose count the
+  wanted fn type's parameters fit (`let f: (Int, Int) -> Int = area`);
+  with no fn type wanted it is E0701 naming the forms. A trait's
+  `@free_form` method (R01.10.1) is a form of its count with `self` the
+  first, and a trait fn without `self` chosen by the type it returns a
+  form taking none, so `gen(1..=8)` is `Gen.gen` and `gen<Int>()` is
+  `Random.gen`. Only counts and labels choose: forms one scope gives a
+  name clash by them whatever the name, and a program's own `fn gen`
+  shadows every form std gives `gen` (R11.2.3) (decision 728).
+  Operators are functions: `fn (a: Frac) + (b: Frac) -> Frac`. (R06.1.6)
 - Functions hoist within their block; every capture must be initialized
   before the first call. A `fn` below `@!multitest` is in the per-test
   body and captures that case's names (R10.1.1). (R06.1.7)
