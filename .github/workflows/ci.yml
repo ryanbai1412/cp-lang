@@ -133,6 +133,12 @@ jobs:
           cap=${{ (matrix.part == 'ratchet' || startsWith(matrix.part, 'lists@')) && 17 || 11 }}
           timeout $((cap * 60 + 20)) just check || { s=$?; [ "$s" != 124 ] || { touch "$RUNNER_TEMP/cut-short"
             echo "::error::the gate passed $cap min; the last ==> step above is the slow one"; }; exit "$s"; }
+      # cpl-next's emitted C++ under ASan and UBSan on about 20 cases (coordinator 19:14:
+      # 2214937d4's read past a string literal reached main with no gate catching it).
+      - name: C++ sanitizer smoke
+        if: matrix.part == 'checks'
+        timeout-minutes: 8
+        run: just cpp-smoke
       - name: Memory, swap and CPU during the gate (MB; si/so swapping, wa I/O wait), and its busiest processes
         if: ${{ !cancelled() }}
         run: "[ ! -f \"$RUNNER_TEMP/vmstat.log\" ] || cat \"$RUNNER_TEMP/vmstat.log\" \"$RUNNER_TEMP/top.log\""

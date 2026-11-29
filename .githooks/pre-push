@@ -89,6 +89,12 @@ fi
 
 [ "$to_main" = 1 ] || exit 0
 
+# Emitted C++ under ASan and UBSan, for a change to the C++ backend or an op table.
+if git rev-parse -q --verify origin/main >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1 &&
+    git diff --name-only origin/main...HEAD -- crates/cpl-next-cpp '*/ops.rs' | grep -q .; then
+    scripts/cpp-smoke.sh || fail "emitted C++ fails ASan/UBSan on a smoke case (above): scripts/cpp-smoke.sh"
+fi
+
 # 3. Cheap workspace build check (warm ~1-3s) so broken rebases never hit main.
 if [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1; then
     cargo check -q --workspace --all-targets || fail "cargo check --workspace --all-targets failed"

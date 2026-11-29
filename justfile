@@ -124,6 +124,10 @@ vim-stress-loop cpl="target/debug/cpl":
 # Every workflow and action parses, with valid expressions, action inputs and shellcheck-clean
 # run scripts (CI: the
 # checks gate). A workflow GitHub can't parse runs no jobs, so nothing else reports it.
+# cpl-next's emitted C++ under ASan and UBSan on about 20 smoke cases (scripts/cpp-smoke.sh).
+cpp-smoke:
+    scripts/cpp-smoke.sh
+
 workflow-lint:
     command -v shellcheck >/dev/null || { echo "workflow-lint: needs shellcheck on PATH"; exit 1; }
     actionlint
