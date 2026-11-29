@@ -443,6 +443,23 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next-link/src/lib.rs:1: const LIMIT",
             ])
 
+    def test_next_fnid_in_answers_counts_ids_numbered_by_program_order(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-ir/src/ty.rs", "\n".join([
+                "pub struct FnId(pub crate::ids::ItemNo);",
+                "pub struct TopValueId(pub usize);",          # 2 counted
+                "pub enum SetTy {",
+                "    Global(usize, usize),",                  # 4 counted
+                "    // Global(usize) in a comment",
+                "}",
+            ]) + "\n")
+            self._write(root, "crates/cpl-next-check/src/lib.rs", "Global(usize),\n")
+            self.assertEqual(dr.next_fnid_in_answers(root), [
+                "crates/cpl-next-ir/src/ty.rs:2",
+                "crates/cpl-next-ir/src/ty.rs:4",
+            ])
+
     def test_next_retained_check_state_counts_cx_fields_a_query_object_keeps(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

@@ -83,11 +83,14 @@ driver); `Instances.answers` becomes the `instance` query. The driver
 ### Keys and ids
 
 Every id an answer holds is a place inside something keyed by value.
-Nothing load-ordered (`FnId`, `ModId`, a program counter) appears in an
-answer; `FnId` stays a load-local index the views use. `Ty` is in every
-key and answer, so `Ty` names items by `ItemKey` (or the database's
-interning of it), never by `ItemNo`: `Ty::Struct`'s `StructId` and the fn
-in `Ty::RangeTo` change with it (ids.rs:57-62 says why `ItemNo` can't stay).
+Nothing load-ordered (`ModId`, a top-level value's index, a program
+counter) appears in an answer. `Ty` is in every key and answer, so `Ty`
+names items by value: `ItemNo` is the hash of its `ItemKey` alone
+(ids.rs, the idea of rustc's `DefPathHash`), and two keys with one number
+are an internal error, so `FnId`, `StructId` and `TraitId` in `Ty::Struct`,
+`Ty::RangeTo`, `LambdaId` and `FnRef` are by value. `next_fnid_in_answers`
+counts what is still numbered by order: `TopValueId`'s index and the
+`Global` slots.
 
 ```rust
 // cpl-next-check
@@ -265,8 +268,10 @@ measurement-change row.
 ### 1. Keys, ids and answers from inputs (W2, W12, W13, W14)
 
 1a. Keys and ids by value: `BodyKey`, `AnswerKey`, `LambdaId`, `CallId`,
-`MadeDom` as above; `CtxSetting` interned. Delete `ids.next_copy`,
-`FnId` in `LambdaId`/`AddedId`/`FnRef`, `ret(FnId)`.
+`MadeDom` as above; `CtxSetting` interned. Delete `ids.next_copy` (done:
+a copy is the hash of its body's key and type arguments) and `ret(FnId)`;
+name a top-level value by its item, not its index, and a global's set slot
+by that value.
 
 1b. `BodyInputs` as database queries over Arc-owned views. `answer`
 builds a fresh `Cx` for one key and reads only these. What the seed

@@ -5224,6 +5224,23 @@ def next_retained_check_tables(root: Path) -> list[str]:
             if holds_cx(ty) or (ty in cx and copies[st] >= 3)]
 
 
+NEXT_ORDERED_ID_RE = re.compile(r"\bTopValueId\(pub usize\)|\bGlobal\(usize\b|\bModId\b|\bnext_copy\b")
+
+
+def next_fnid_in_answers(root: Path) -> list[str]:
+    """Each id in the IR's types (what answers and keys are made of) that numbers a thing by its
+    place in a program-wide sequence, not by value (structure.md S1, "Keys and ids"): a
+    top-level value's index (`TopValueId(pub usize)`), a global's slot (`Global(usize`), a
+    `ModId`, a copy counter. `FnId`, `StructId` and `TraitId` aren't counted: they wrap the
+    stable hash of an `ItemKey`. Target 0."""
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-ir/src", tests=False):
+        for i, line in enumerate(_lines(p), 1):
+            if NEXT_ORDERED_ID_RE.search(line.split("//")[0]):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
 # structure.md's Delete lines (S11), qualified: (crate, kind, container, name), "*" for any crate.
 # A kind is `struct` (or enum), `fn`, `const` (or static), `field` of a container struct, or
 # `variant` of a container enum.
@@ -6434,7 +6451,7 @@ NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_ac
                       "next_whole_program_inputs", "next_const_evaluators", "next_library_gates",
                       "next_ownership_outside_own", "next_hidden_generic_copies",
                       "next_driver_relay_fields", "next_retained_check_tables",
-                      "next_phase1_leftovers"})
+                      "next_phase1_leftovers", "next_fnid_in_answers"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6628,6 +6645,7 @@ COUNTERS = {
     "next_check_owned_decisions": ("`TK::Owned` the new checker builds, deciding a move or copy that is ownership's (Core, owner H; target 0)", next_check_owned_decisions, True),
     "next_retained_check_state": ("fields of the checker's context a query object holds past finish(), keeping a finished program's check state alive (Core, owner C; target 0)", next_retained_check_state, True),
     "next_retained_check_tables": ("checker struct fields besides Cx's own holding a whole check: a Cx, or a copy of one of its tables (Core; structure.md S2; target 0)", next_retained_check_tables, True),
+    "next_fnid_in_answers": ("ids in the IR's types numbered by a place in a program-wide sequence: a top-level value's index, a global's slot, a ModId, a copy counter (Core; structure.md S1; target 0)", next_fnid_in_answers, True),
     "next_phase1_leftovers": ("definitions structure.md's Delete lines remove still in the new pipeline, by qualified place (Core; structure.md S11; target 0)", next_phase1_leftovers, True),
     "next_driver_relay_fields": ("fields of link's `Inputs` the driver fills from check's verdicts with no lower in between (Core; structure.md S4; target 0)", next_driver_relay_fields, True),
     "next_lower_relay_fields": ("reads of the checker's `Typed` that the new pipeline's lower relays into `Generic` fields rather than lowers from statements, the path that would forge next_link_typed_fields (Core, owner D/C; target 0)", next_lower_relay_fields, True),
