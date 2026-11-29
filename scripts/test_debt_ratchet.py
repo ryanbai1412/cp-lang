@@ -380,6 +380,34 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(got, ["4", "11", "15", "20"])
             self.assertIn("next_lower_relay_fields", dr.NO_RAISE)
 
+    def test_next_retained_check_state_counts_cx_fields_a_query_object_keeps(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-check/src/lib.rs", "\n".join([
+                "struct Cx<'a> {",
+                "    items: &'a dyn Items,",
+                "    /// The types.",
+                "    tys: Vec<Option<Ty>>,",
+                "    lambdas: HashMap<LambdaId, LambdaInfo>,",
+                "}",
+                "pub struct Checker<'a> {",
+                "    cx: Cx<'a>,",
+                "}",
+            ]) + "\n")
+            self._write(root, "crates/cpl-next-check/src/instances.rs", "\n".join([
+                "pub struct Instances<'a> {",
+                "    cx: Cx<'a>,",
+                "    answers: HashMap<Key, Answer>,",
+                "}",
+                "pub struct Asked<'a> {",
+                "    cx: &'a Cx<'a>,",
+                "}",
+            ]) + "\n")
+            self.assertEqual(dr.next_retained_check_state(root),
+                             ["crates/cpl-next-check/src/instances.rs:2: Cx.tys",
+                              "crates/cpl-next-check/src/instances.rs:2: Cx.lambdas"])
+            self.assertIn("next_retained_check_state", dr.NO_RAISE)
+
     def test_explain_copies_refuse_a_std_dir_other_than_the_frozen_one(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

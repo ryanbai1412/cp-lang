@@ -5127,6 +5127,51 @@ def next_link_typed_fields(root: Path) -> list[str]:
     return out
 
 
+RETAINED_HOLDER_RE = re.compile(r"^\s*(?:pub(?:\([\w:]+\))?\s+)?struct\s+(\w+)\b")
+RETAINED_FIELD_RE = re.compile(r"^\s*(?:pub(?:\([\w:]+\))?\s+)?(\w+)\s*:\s*(.+?),?\s*$")
+
+
+def _body_fields(lines: list[str], at: int) -> list[tuple[int, str, str]]:
+    """The (line, name, type) of each field of the struct whose `struct` line is `lines[at]`."""
+    out = []
+    for i in range(at + 1, len(lines)):
+        l = lines[i]
+        if l.startswith("}"):
+            break
+        t = l.strip()
+        if t.startswith(("//", "#")) or not t:
+            continue
+        if m := RETAINED_FIELD_RE.match(l):
+            out.append((i + 1, m.group(1), m.group(2)))
+    return out
+
+
+def next_retained_check_state(root: Path) -> list[str]:
+    """Each owned field of the checker's context (`Cx`: its tys/sets, globals, lambdas,
+    param_adds, requires, ids, ...) that a struct other than the checker itself holds by value, so a
+    query object (today `Instances`, which `finish()` returns) keeps a finished program's check
+    state alive (coordinator 08:39 11-29). Borrowed views (`&'a dyn ...`) are not state. Owner C;
+    target 0 once an instance is answered from per-body inputs."""
+    src = root / "crates/cpl-next-check/src"
+    files = [p for p in _rs_files(root, "crates/cpl-next-check/src", tests=False)
+             if not p.name.endswith("_tests.rs")] if src.is_dir() else []
+    cx: list[tuple[int, str, str]] = []
+    holders: list[tuple[Path, int]] = []
+    for p in files:
+        lines = _lines(p)
+        for i, l in enumerate(lines):
+            m = RETAINED_HOLDER_RE.match(l)
+            if not m or not l.rstrip().endswith("{"):
+                continue
+            fields = _body_fields(lines, i)
+            if m.group(1) == "Cx":
+                cx = fields
+            elif m.group(1) != "Checker":
+                holders += [(p, n) for n, _, ty in fields if re.match(r"Cx\s*<", ty)]
+    owned = [name for _, name, ty in cx if not ty.startswith("&")]
+    return [f"{_rel(root, p)}:{n}: Cx.{name}" for p, n in holders for name in owned]
+
+
 def next_lower_relay_fields(root: Path) -> list[str]:
     """Each read of the checker's `Typed` that lower relays into a `Generic` field rather than
     lowers from a statement (coordinator 08:16 11-29): an initializer of the `Generic` literal
@@ -6244,7 +6289,7 @@ HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
 # down.
 NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_accepts", "next_refused",
                       "facade_disagreements", "explain_copy_mismatches",
-                      "next_lower_relay_fields"})
+                      "next_lower_relay_fields", "next_retained_check_state"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6435,6 +6480,7 @@ COUNTERS = {
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
     "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
+    "next_retained_check_state": ("fields of the checker's context a query object holds past finish(), keeping a finished program's check state alive (Core, owner C; target 0)", next_retained_check_state, True),
     "next_lower_relay_fields": ("reads of the checker's `Typed` that the new pipeline's lower relays into `Generic` fields rather than lowers from statements, the path that would forge next_link_typed_fields (Core, owner D/C; target 0)", next_lower_relay_fields, True),
     "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),
     "next_link_typed_fields": ("fields of the new pipeline's linker's inputs the facade fills from checker output (`Whole`, `Typed`), by provenance (Core, owner D; target 0)", next_link_typed_fields, True),
