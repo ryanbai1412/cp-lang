@@ -719,6 +719,10 @@ struct Body {
     rhs_extent: Option<Span>,
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
+    /// The first type and set variables this body made: those below are other bodies'.
+    base: (usize, usize),
+    /// How many of other bodies' variables this body's check solved: a checker bug (L2).
+    foreign: u32,
 }
 
 impl Body {
@@ -733,6 +737,8 @@ impl Body {
             assumed: Vec::new(),
             rhs_extent: None,
             frames: Vec::new(),
+            base: (0, 0),
+            foreign: 0,
             doms,
             types: HashMap::new(),
             block_doms: Vec::new(),
@@ -1789,6 +1795,8 @@ impl<'a> Cx<'a> {
         self.solve(true);
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
+        let outer_base = std::mem::replace(&mut self.b.base, (self.tys.len(), self.sets.len()));
+        let outer_foreign = std::mem::take(&mut self.b.foreign);
         let errs = self.errors.len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
@@ -1989,6 +1997,16 @@ impl<'a> Cx<'a> {
         self.b.n_sets = 0;
         self.b.self_local = None;
         self.b.scopes = vec![HashMap::new()];
+        self.b.base = outer_base;
+        let foreign = std::mem::replace(&mut self.b.foreign, outer_foreign);
+        if foreign > 0 {
+            let text = format!(
+                "`{}`'s check solved {foreign} variables of another body's check",
+                f.name
+            );
+            self.errors
+                .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
+        }
         out
     }
 }

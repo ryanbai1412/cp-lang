@@ -62,6 +62,7 @@ impl<'a> Cx<'a> {
             let m = Member::Sub(SetTy::AddedAt(at));
             match self.shallow_set(s) {
                 SetTy::Var(v) => {
+                    self.own_set(v);
                     if let super::SetVar::Root(ms) = &mut self.sets[v] {
                         ms.push(m);
                     }

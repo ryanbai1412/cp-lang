@@ -253,11 +253,26 @@ impl<'a> Cx<'a> {
             p => p,
         }
     }
+    /// Notes a binding of type variable `x`. One made before the body at hand began is another
+    /// body's, which this body's check must not solve: each body is its own store (L2).
+    pub(super) fn own_var(&mut self, x: usize) {
+        if x < self.b.base.0 {
+            self.b.foreign += 1;
+        }
+    }
+    /// `own_var` for set variable `x`.
+    pub(super) fn own_set(&mut self, x: usize) {
+        if x < self.b.base.1 {
+            self.b.foreign += 1;
+        }
+    }
     pub(super) fn unify_set(&mut self, a: &SetTy, b: &SetTy) -> bool {
         let (a, b) = (self.shallow_set(a), self.shallow_set(b));
         match (a, b) {
             (SetTy::Var(x), SetTy::Var(y)) => {
                 if x != y {
+                    self.own_set(x);
+                    self.own_set(y);
                     // Both are roots: `shallow_set` followed the links.
                     let was = std::mem::replace(&mut self.sets[x], SetVar::Link(y));
                     if let (SetVar::Root(ms), SetVar::Root(into)) = (was, &mut self.sets[y]) {
@@ -270,6 +285,7 @@ impl<'a> Cx<'a> {
                 // A variable with members cannot become someone else's set: the members would be lost.
                 let empty = matches!(&self.sets[x], SetVar::Root(ms) if ms.is_empty());
                 if empty {
+                    self.own_set(x);
                     self.sets[x] = SetVar::Bound(other);
                 } else if let (SetTy::Param(j), Some(g)) = (&other, self.b.decl) {
                     // The fn's own set parameter, which each call passes: the variable's members
@@ -337,6 +353,7 @@ impl<'a> Cx<'a> {
             (Ty::Var(x), Ty::Var(y)) if x == y => true,
             // An unknown solved by the error node is that error: what it reaches says nothing more.
             (Ty::Var(x), Ty::Error) | (Ty::Error, Ty::Var(x)) => {
+                self.own_var(*x);
                 self.tys[*x] = Some(Ty::Error);
                 true
             }
@@ -345,6 +362,7 @@ impl<'a> Cx<'a> {
             (Ty::Var(x), _) => {
                 let ok = !self.occurs(*x, &b);
                 if ok {
+                    self.own_var(*x);
                     self.tys[*x] = Some(b);
                 }
                 ok
@@ -352,6 +370,7 @@ impl<'a> Cx<'a> {
             (_, Ty::Var(y)) => {
                 let ok = !self.occurs(*y, &a);
                 if ok {
+                    self.own_var(*y);
                     self.tys[*y] = Some(a);
                 }
                 ok

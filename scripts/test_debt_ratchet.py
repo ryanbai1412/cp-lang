@@ -3499,6 +3499,20 @@ class DebtRatchetTest(unittest.TestCase):
                 "crates/cpl-next-decls/src/lib.rs:3",
                 "crates/cpl-next-decls/src/lib.rs:4"])
 
+    def test_foreign_binds_count_cases_the_checker_says_solved_another_bodys_variables(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / dr.NEXT_TESTS
+            tests.mkdir(parents=True)
+            (tests / "wrong.tsv").write_text(
+                "a/x.cp\twrong-reject\tcheck: E9999: `f`'s check solved 2 " + dr.FOREIGN_BIND + "\n"
+                "a/y.cp\twrong-reject\tcheck: E0302: no type\n")
+            self.assertEqual(dr.next_foreign_binds(root), ["a/x.cp"])
+
+    def test_foreign_binds_read_the_text_the_checker_reports(self) -> None:
+        src = (Path(__file__).resolve().parents[1] / "crates/cpl-next-check/src/lib.rs").read_text()
+        self.assertIn(dr.FOREIGN_BIND, src)
+
     def test_a_view_keyed_by_a_name_is_a_view_only_where_it_answers_that_names_sym_or_id(self) -> None:
         ok = ["fn get(&self, text: &str) -> Option<Sym>;",
               "fn named(&self, n: &str) -> Option<FuncId>;",

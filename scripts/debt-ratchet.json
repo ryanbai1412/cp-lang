@@ -3142,5 +3142,6 @@
     "traits/Versioned/PersistentLazySegTree--get.cp"
   ],
   "decision_dangling_cites": 11,
-  "next_engine_op_variants": 47
+  "next_engine_op_variants": 47,
+  "next_foreign_binds": 0
 }
