@@ -22,7 +22,7 @@ pub(crate) fn mark(
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
     mutable: &[bool],
-) {
+) -> Holds {
     let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
     cpl_next_ir::order::sort_in(&mut keys, d);
     let mut h = Holds::default();
@@ -41,12 +41,13 @@ pub(crate) fn mark(
             settle(d, f, globals);
         }
     }
+    h
 }
 
 /// What the fns marked so far lend, kept across bodies so each body is marked once, when it
 /// is first asked for, callees first.
 #[derive(Default)]
-pub(crate) struct Holds {
+pub struct Holds {
     /// Each fn's declared parameter types, receiver first, and its result type.
     sigs: HashMap<FnId, Sig>,
     /// What each generator or lender hands the caller's code.
@@ -80,6 +81,30 @@ impl Holds {
         });
         if let Some((_, y)) = &f.region {
             self.yields.entry(id).or_insert_with(|| y.clone());
+        }
+    }
+    /// Marks the bodies an instance made when link reached it (its copy and its lambdas): the
+    /// copy first, then each lambda no marked body made, each settled.
+    pub fn made(
+        &mut self,
+        d: &dyn Signatures,
+        funcs: &mut HashMap<FuncKey, Func<Ty>>,
+        globals: &mut [Ty],
+        mutable: &[bool],
+    ) {
+        let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
+        cpl_next_ir::order::sort_in(&mut keys, d);
+        keys.sort_by_key(|k| matches!(k, FuncKey::Lambda(_)));
+        for k in &keys {
+            self.add(funcs, k);
+        }
+        for k in &keys {
+            self.answer(d, funcs, globals, mutable, k);
+        }
+        for k in &keys {
+            if let Some(f) = funcs.get_mut(k) {
+                settle(d, f, globals);
+            }
         }
     }
     /// Marks `k` and each body it calls not marked yet: the per-body answer `mark` asks for.
@@ -122,19 +147,17 @@ impl Holds {
 /// puts there (R05.7.6), so all its values have one form.
 fn settle(d: &dyn Signatures, f: &mut Func<Ty>, globals: &[Ty]) {
     // The fields of each struct the fn builds, for the values settled into them.
-    let mut built = HashSet::new();
+    let mut fields: HashMap<StructId, Vec<Ty>> = HashMap::new();
     visit_types(
         f,
         &mut |t| {
             if let Ty::Struct(s, ..) = t.unlent() {
-                built.insert(*s);
+                (fields.entry(*s))
+                    .or_insert_with(|| d.s(*s).fields.iter().map(|(_, t)| t.clone()).collect());
             }
         },
         &mut |_| {},
     );
-    let fields: HashMap<StructId, Vec<Ty>> = (built.into_iter())
-        .map(|s| (s, d.s(s).fields.iter().map(|(_, t)| t.clone()).collect()))
-        .collect();
     while settle_block(&fields, &mut f.body, &mut f.locals, &f.names, globals) {}
 }
 

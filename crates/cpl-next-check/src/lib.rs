@@ -36,7 +36,7 @@ pub use free::{free_vars, group_free};
 mod from_op;
 mod index;
 mod instances;
-pub use instances::{InstanceAnswer, Instances};
+pub use instances::{BodyAnswer, InstanceAnswer, Instances};
 mod labels;
 mod lambda;
 mod list;
@@ -1558,10 +1558,7 @@ impl<'a> Checker<'a> {
                 Some(id) => (id, false),
                 None => match cx.through_trait.pop() {
                     Some(id) => (id, true),
-                    None => match cx.instances(&main_out, &mut ctx_fns) {
-                        true => continue,
-                        false => break,
-                    },
+                    None => break,
                 },
             };
             let f = items.f(id);

@@ -378,9 +378,10 @@ impl Session {
                 };
                 let h = &self.snapshot.0;
                 w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
-                let mut f = crate::front(&w.db, id, &Build::program(h.judge.clone(), h.checks))
+                let build = Build::program(h.judge.clone(), h.checks);
+                let mut f = crate::front(&w.db, id, &build, Some(false))
                     .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
-                match crate::back(&mut f, false) {
+                match crate::back(&mut f) {
                     Some((prog, _, owned)) => {
                         let globals: Vec<String> =
                             f.t.globals.iter().map(|g| g.name.clone()).collect();
@@ -455,7 +456,8 @@ impl Session {
         let mut w = self.work(id).ok()?;
         let h = &self.snapshot.0;
         w.std(h).ok()?;
-        let front = crate::front(&w.db, id, &Build::program(h.judge.clone(), h.checks)).ok()?;
+        let build = Build::program(h.judge.clone(), h.checks);
+        let front = crate::front(&w.db, id, &build, None).ok()?;
         Some(f.front.get_or_init(|| front))
     }
 

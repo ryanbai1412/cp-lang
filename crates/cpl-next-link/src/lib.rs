@@ -24,6 +24,61 @@ mod share;
 pub use canon::canonicalize;
 pub use events::add_events;
 
+/// What link reaches that the program's lowering did not make, each checked, lowered and
+/// marked when link first reaches it.
+pub trait Demand {
+    /// The instance of `g`, a fn walking a type parameter's fields (R08.2.13), at `targs`,
+    /// reached from the body of `by`: its copy and the bodies it made (the copy and its
+    /// lambdas), or `None` where `g` is not checked per instance.
+    fn instance(&self, g: FnId, targs: &[Ty], by: FuncKey) -> Option<(u64, Vec<Func<Ty>>)>;
+    /// The body `k` names, a declared fn or a context copy, with the lambdas it makes; none
+    /// where there is nothing to check.
+    fn body(&self, k: FuncKey) -> Vec<Func<Ty>>;
+}
+
+/// Nothing made on demand: the program's own lowering is all there is.
+pub struct NoDemand;
+
+impl Demand for NoDemand {
+    fn instance(&self, _: FnId, _: &[Ty], _: FuncKey) -> Option<(u64, Vec<Func<Ty>>)> {
+        None
+    }
+    fn body(&self, _: FuncKey) -> Vec<Func<Ty>> {
+        Vec::new()
+    }
+}
+
+enum Body<'a> {
+    Given(&'a Func<Ty>),
+    Made(std::rc::Rc<Func<Ty>>),
+}
+
+impl std::ops::Deref for Body<'_> {
+    type Target = Func<Ty>;
+    fn deref(&self) -> &Func<Ty> {
+        match self {
+            Body::Given(f) => f,
+            Body::Made(f) => f,
+        }
+    }
+}
+
+impl<'a> Link<'a> {
+    /// The generic IR of `k`, lowered with the program or made when link first asked for it.
+    fn body(&self, k: &FuncKey) -> Option<Body<'a>> {
+        if let Some(f) = self.generic.generic(k) {
+            return Some(Body::Given(f));
+        }
+        if self.asked_bodies.borrow_mut().insert(k.clone()) {
+            let mut made = self.made.borrow_mut();
+            for f in self.demand.body(k.clone()) {
+                made.insert(f.key.clone(), std::rc::Rc::new(f));
+            }
+        }
+        self.made.borrow().get(k).map(|f| Body::Made(f.clone()))
+    }
+}
+
 struct Link<'a> {
     d: &'a dyn Items,
     names: &'a dyn Names,
@@ -36,6 +91,13 @@ struct Link<'a> {
     domains: &'a BTreeMap<DomId, Dom>,
     ctx_impls: &'a HashMap<(u64, FnId), u64>,
     generic: &'a dyn Generics,
+    demand: &'a dyn Demand,
+    /// The bodies `demand` made, and the keys it was asked for.
+    made: std::cell::RefCell<HashMap<FuncKey, std::rc::Rc<Func<Ty>>>>,
+    asked_bodies: std::cell::RefCell<HashSet<FuncKey>>,
+    asked: HashMap<(FnId, Vec<Ty>), Option<u64>>,
+    /// The instance being made, whose body asks for the instances it calls.
+    linking: FuncKey,
     adds: &'a dyn Summaries,
     keys: Vec<InstKey>,
     index: HashMap<InstKey, usize>,
@@ -192,6 +254,8 @@ pub struct Inputs<'a> {
     /// The `trace` role's fns, every one of which an events build instances.
     pub marks: &'a dyn Marks,
     pub fns: &'a dyn Generics,
+    /// The instances of fns walking a type parameter's fields, checked as link reaches them.
+    pub demand: &'a dyn Demand,
     pub sums: &'a dyn Summaries,
     /// Each struct's lowered layout: its fields' types, constants settled.
     pub structs: &'a HashMap<StructId, Vec<Ty>>,
@@ -229,6 +293,11 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         domains: v.domains,
         ctx_impls: v.ctx_impls,
         generic,
+        demand: v.demand,
+        made: Default::default(),
+        asked_bodies: Default::default(),
+        asked: HashMap::new(),
+        linking: FuncKey::Main,
         adds: v.sums,
         keys: Vec::new(),
         index: HashMap::new(),
@@ -304,10 +373,11 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     loop {
         while next < l.keys.len() {
             let key = l.keys[next].clone();
-            let Some(f) = generic.generic(&key.func) else {
+            let Some(body) = l.body(&key.func) else {
                 l.errors.push(unlowered(&key.func));
                 break;
             };
+            let f = &*body;
             *made.entry(key.func.decl()).or_insert(0usize) += 1;
             if made[&key.func.decl()] > LIMIT {
                 // R08.2.10's edges stop at a trait's fn; until they follow it to the impl, this
@@ -355,6 +425,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
                 deps: &[],
                 targ_deps: &[],
             };
+            l.linking = key.func.clone();
             let mut inst = match item_value(d, &key) {
                 true => value_only(f),
                 false => l.instance(f, &env),
@@ -375,10 +446,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     // Instances made while typing the globals.
     while insts.len() < l.keys.len() && made.values().all(|n| *n <= LIMIT) {
         let key = l.keys[insts.len()].clone();
-        let Some(f) = generic.generic(&key.func) else {
+        let Some(body) = l.body(&key.func) else {
             l.errors.push(unlowered(&key.func));
             break;
         };
+        let f = &*body;
+        l.linking = key.func.clone();
         let env = Env {
             targs: &key.targs,
             sets: &key.sets,
@@ -712,14 +785,14 @@ impl Link<'_> {
                             CTy::Fn(_, _, ms) => ms.clone(),
                             _ => continue,
                         };
-                        let generic = self.generic;
                         for k in keys {
                             if caps.contains_key(&k) || self.captures_busy.contains(&k) {
                                 continue;
                             }
-                            let Some(f) = generic.generic(&k.func) else {
+                            let Some(body) = self.body(&k.func) else {
                                 continue;
                             };
+                            let f = &*body;
                             self.captures_busy.insert(k.clone());
                             let env = Env {
                                 targs: &k.targs,
@@ -826,9 +899,10 @@ impl Link<'_> {
         let FuncKey::Decl(g) = k.func else {
             return k;
         };
-        let Some(f) = self.generic.generic(&k.func) else {
+        let Some(body) = self.body(&k.func) else {
             return k;
         };
+        let f = &*body;
         let none = Env {
             targs: &[],
             sets: &[],
@@ -836,7 +910,8 @@ impl Link<'_> {
             deps: &[],
             targ_deps: &[],
         };
-        for (targs, c) in f.instances.clone() {
+        let instances = f.instances.clone();
+        for (targs, c) in instances {
             // `Lent` marks a slot, not a type: an instance is the same at a lent argument.
             let at: Vec<Ty> = targs.iter().map(|t| self.targ(t, &none).to_ty()).collect();
             if at
@@ -849,7 +924,29 @@ impl Link<'_> {
                 };
             }
         }
-        k
+        let ask = (g, k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>());
+        let c = match self.asked.get(&ask) {
+            Some(c) => *c,
+            None => {
+                let made = self.demand.instance(g, &ask.1, self.linking.clone());
+                let c = made.map(|(c, fs)| {
+                    let mut made = self.made.borrow_mut();
+                    for f in fs {
+                        made.insert(f.key.clone(), std::rc::Rc::new(f));
+                    }
+                    c
+                });
+                self.asked.insert(ask, c);
+                c
+            }
+        };
+        match c {
+            Some(c) => InstKey {
+                func: FuncKey::Ctx(g, c),
+                ..k
+            },
+            None => k,
+        }
     }
     /// The set parameters a fn's generic IR names anywhere. A lambda's set argument counts only
     /// where that lambda names it: a set a nested closure is given but never uses is no set the
@@ -858,8 +955,9 @@ impl Link<'_> {
         if let Some(u) = self.named.get(&k) {
             return u.clone();
         }
+        let body = self.body(&k);
         let (mut tys, mut sets) = (Vec::new(), Vec::new());
-        if let Some(f) = self.generic.generic(&k) {
+        if let Some(f) = &body {
             visit_types(f, &mut |t| tys.push(t), &mut |s| sets.push(s));
         }
         let mut n = Named::default();
@@ -905,8 +1003,8 @@ impl Link<'_> {
                     deps: &[],
                     targ_deps: &[],
                 };
-                let guards = (self.generic.generic(&FuncKey::Lambda(*id)))
-                    .map_or_else(Vec::new, |f| f.guards.clone());
+                let guards =
+                    (self.body(&FuncKey::Lambda(*id))).map_or_else(Vec::new, |f| f.guards.clone());
                 if (guards.iter())
                     .any(|(t, tr, args, taken)| self.has_bound(t, *tr, args, &at) != *taken)
                 {

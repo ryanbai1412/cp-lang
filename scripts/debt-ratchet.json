@@ -3570,7 +3570,7 @@
   "next_check_owned_decisions": 3,
   "next_driver_relay_fields": 12,
   "next_retained_check_tables": 10,
-  "next_phase1_leftovers": 41,
+  "next_phase1_leftovers": 36,
   "next_fnid_in_answers": 2,
   "next_hash_order_reads": 56
 }

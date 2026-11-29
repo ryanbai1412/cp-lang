@@ -327,6 +327,120 @@ pub(crate) struct Front {
     t: check::Typed,
     g: lower::Generic,
     diags: Vec<Diag>,
+    /// The program linked, where it checked clean and the caller asked for it.
+    linked: Option<inst::Program>,
+}
+
+/// What link reaches that the program's lowering did not make: the instances of fns walking a
+/// type parameter's fields (R08.2.13), and the bodies and context copies only those reach, each
+/// checked, lowered and marked when link first reaches it.
+struct Demanded<'a, 'c> {
+    items: &'a dyn cpl_next_decls::views::Signatures,
+    facts: &'a dyn cpl_next_decls::views::FnFacts,
+    lines: &'a dyn cpl_next_decls::views::Lines,
+    /// The fns checked per instance, and the fns checked so far.
+    per_instance: std::collections::BTreeSet<cpl_next_ir::ids::ItemKey>,
+    checked: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
+    rows: Vec<check::Local>,
+    checks: Checks,
+    instances: std::cell::RefCell<check::Instances<'c>>,
+    holds: std::cell::RefCell<own::Holds>,
+    /// The globals' types as lowered, and as ownership marked them; which are `var`s.
+    tys: Vec<ty::Ty>,
+    marked: std::cell::RefCell<Vec<ty::Ty>>,
+    mutable: Vec<bool>,
+    lambdas: std::cell::RefCell<HashMap<ty::LambdaId, check::LambdaInfo>>,
+    /// Each instance made, by its copy's key: its fn and type arguments, the chain a growth
+    /// through the instances asking for it is said along.
+    chain: std::cell::RefCell<HashMap<ir::FuncKey, (ty::FnId, Vec<ty::Ty>)>>,
+    /// What checking and lowering them said, and the bodies made.
+    said: std::cell::RefCell<(Vec<diag::Msg>, Vec<diag::Msg>)>,
+    made: std::cell::RefCell<Vec<ir::Func<ty::Ty>>>,
+}
+
+impl Demanded<'_, '_> {
+    /// `tf`, `g`'s body checked as `k`, lowered and marked: its fn and the lambdas it makes.
+    fn lowered(
+        &self,
+        k: ir::FuncKey,
+        g: ty::FnId,
+        tf: &check::TypedFn,
+        lambdas: Vec<(ty::LambdaId, check::LambdaInfo)>,
+    ) -> Vec<ir::Func<ty::Ty>> {
+        let mut all = self.lambdas.borrow_mut();
+        all.extend(lambdas);
+        let checked = |f: ty::FnId| self.checked.borrow().contains(&f);
+        let v = lower::ItemIn {
+            items: self.items,
+            facts: self.facts,
+            lines: self.lines,
+            globals: &self.tys,
+            rows: &self.rows,
+            checked: &checked,
+            lambdas: &all,
+            checks: self.checks,
+        };
+        let l = lower::lower_copy(&v, k, g, tf, false);
+        drop(all);
+        self.said.borrow_mut().1.extend(l.errors);
+        let mut bodies: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
+            l.funcs.into_iter().map(|f| (f.key.clone(), f)).collect();
+        let mut marked = self.marked.borrow_mut();
+        (self.holds.borrow_mut()).made(self.items, &mut bodies, &mut marked, &self.mutable);
+        let mut keys: Vec<ir::FuncKey> = bodies.keys().cloned().collect();
+        cpl_next_ir::order::sort_in(&mut keys, self.items);
+        let out: Vec<_> = keys.iter().filter_map(|k| bodies.remove(k)).collect();
+        self.made.borrow_mut().extend(out.iter().cloned());
+        out
+    }
+}
+
+impl inst::Demand for Demanded<'_, '_> {
+    fn instance(
+        &self,
+        g: ty::FnId,
+        targs: &[ty::Ty],
+        by: ir::FuncKey,
+    ) -> Option<(u64, Vec<ir::Func<ty::Ty>>)> {
+        let mut instances = self.instances.borrow_mut();
+        let key = instances.body_key(g);
+        if !self.per_instance.contains(&key.fn_) {
+            return None;
+        }
+        let by = (self.chain.borrow().get(&by)).map(|(h, ts)| (instances.body_key(*h), ts.clone()));
+        let at = self.items.f(g).item.at(cpl_diag::Span::default());
+        let a = instances.answer(&key, targs, by.as_ref(), at);
+        self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
+        let c = a.copy?;
+        let k = ir::FuncKey::Ctx(g, c);
+        self.chain
+            .borrow_mut()
+            .insert(k.clone(), (g, targs.to_vec()));
+        let Some(tf) = a.typed.clone() else {
+            return Some((c, Vec::new()));
+        };
+        let lambdas = a.lambdas.clone();
+        drop(instances);
+        Some((c, self.lowered(k, g, &tf, lambdas)))
+    }
+    fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
+        let (g, a) = {
+            let mut instances = self.instances.borrow_mut();
+            match k {
+                ir::FuncKey::Decl(g) => (g, instances.body(g)),
+                ir::FuncKey::Ctx(g, c) => (g, instances.copy(g, c)),
+                _ => return Vec::new(),
+            }
+        };
+        let Some(a) = a else {
+            return Vec::new();
+        };
+        self.said.borrow_mut().0.extend(a.msgs);
+        if let ir::FuncKey::Decl(g) = k {
+            self.checked.borrow_mut().insert(g);
+        }
+        self.lowered(k, g, &a.typed, a.lambdas)
+    }
 }
 
 /// `es`, said by `stage`, but for what lies where the parser could not read.
@@ -428,27 +542,11 @@ pub(crate) fn roots(fns: &HashMap<ir::FuncKey, ir::Func<ty::Ty>>, globals: usize
 
 /// Link, then ownership on the linked instances (contract 4), where the program checked clean:
 /// the program, its copies settled, and ownership's diagnostics.
-fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
-    if !(f.loaded.errors.is_empty() && f.t.errors.is_empty() && f.d.errors.is_empty()) {
-        return None;
-    }
+fn back(f: &mut Front) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
+    let mut prog = f.linked.take()?;
     let g = &mut f.g;
     let d = &*f.d;
-    own::before(d, &mut g.funcs, &mut g.globals);
     let fns = &g.funcs;
-    let v = inst::Inputs {
-        items: d,
-        names: d,
-        marks: d,
-        fns,
-        sums: &g.adds,
-        structs: &g.structs,
-        globals: &g.globals,
-        domains: &g.whole.domains,
-        ctx_impls: &g.ctx_impls,
-        rows: &f.t.dom_rows,
-    };
-    let mut prog = inst::link(v, &roots(fns, g.globals.len()), events);
     let mut quiet = Vec::new();
     for id in ran(&prog) {
         if let Some(ms) = f.t.deferred.get(&id) {
@@ -470,7 +568,8 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::O
 }
 
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
-fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
+/// `link` asks for the program linked where it checked clean, with events or not.
+fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Front, DbError> {
     let loaded = modules::load(db, root);
     // What the parser could not read is checked as error nodes; a later layer says nothing
     // on what the parser rejected, and every other unit is checked as if it were alone.
@@ -483,7 +582,7 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
     let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
     let values = consts::Evaluator::new(&d, &loaded);
-    let t = checker(
+    let (t, instances) = checker(
         &d,
         &loaded,
         &values,
@@ -492,11 +591,60 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
         &check::Ids::default(),
         &d.statements,
     )
-    .finish()
-    .0;
+    .finish();
     out.extend(diags(Stage::Check, &t.errors));
-    let g = lower::lower(&d, &t, &values, &loaded);
+    let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
+    let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
+    let linked = match link {
+        Some(events) if clean => {
+            let holds = own::before(&*d, &mut g.funcs, &mut g.globals);
+            let demand = Demanded {
+                items: &*d,
+                facts: &*d,
+                lines: &loaded,
+                per_instance: t.per_instance.clone(),
+                checked: std::cell::RefCell::new(t.fns.keys().copied().collect()),
+                rows: t.globals.clone(),
+                checks: t.checks,
+                instances: std::cell::RefCell::new(instances),
+                holds: std::cell::RefCell::new(holds),
+                tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
+                marked: std::cell::RefCell::new(g.globals.iter().map(|g| g.ty.clone()).collect()),
+                mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
+                lambdas: std::cell::RefCell::new(t.lambdas.clone()),
+                chain: Default::default(),
+                said: Default::default(),
+                made: Default::default(),
+            };
+            let v = inst::Inputs {
+                items: &*d,
+                names: &*d,
+                marks: &*d,
+                fns: &g.funcs,
+                demand: &demand,
+                sums: &g.adds,
+                structs: &g.structs,
+                globals: &g.globals,
+                domains: &g.whole.domains,
+                ctx_impls: &g.ctx_impls,
+                rows: &t.dom_rows,
+            };
+            let prog = inst::link(v, &roots(&g.funcs, g.globals.len()), events);
+            let (checked, lowered) = demand.said.into_inner();
+            g.funcs.extend(
+                demand
+                    .made
+                    .into_inner()
+                    .into_iter()
+                    .map(|f| (f.key.clone(), f)),
+            );
+            out.extend(diags(Stage::Check, &checked));
+            out.extend(diags(Stage::Lower, &lowered));
+            (checked.is_empty() && lowered.is_empty()).then_some(prog)
+        }
+        _ => None,
+    };
     Ok(Front {
         loaded,
         rejected,
@@ -504,6 +652,7 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
         t,
         g,
         diags: out,
+        linked,
     })
 }
 
@@ -708,8 +857,8 @@ pub(crate) fn compile(
     events: bool,
     build: &Build,
 ) -> Result<Compiled, Vec<Diag>> {
-    let mut f = front(db, root, build).map_err(|e| vec![Diag::internal(&e)])?;
-    let Some((mut prog, own, _)) = back(&mut f, events) else {
+    let mut f = front(db, root, build, Some(events)).map_err(|e| vec![Diag::internal(&e)])?;
+    let Some((mut prog, own, _)) = back(&mut f) else {
         return Err(f.diags);
     };
     f.diags.extend(own);
@@ -1050,11 +1199,16 @@ pub(crate) fn units(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<Unit>, Vec<Diag>) {
-    let mut f = match front(db, root, &Build::program(judge.cloned(), checks)) {
+    let mut f = match front(
+        db,
+        root,
+        &Build::program(judge.cloned(), checks),
+        Some(false),
+    ) {
         Ok(f) => f,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
     };
-    if let Some((_, own, _)) = back(&mut f, false) {
+    if let Some((_, own, _)) = back(&mut f) {
         f.diags.extend(own);
         f.diags.sort_by_key(|d| d.stage);
     }

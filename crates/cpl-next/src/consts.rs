@@ -222,7 +222,7 @@ impl<'a> Evaluator<'a> {
         for at in values {
             c.value(at.clone());
         }
-        let t = c.finish().0;
+        let (t, instances) = c.finish();
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
         if (t.errors.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
@@ -244,13 +244,31 @@ impl<'a> Evaluator<'a> {
         let d = self.d;
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
-        own::before(d, &mut low.funcs, &mut low.globals);
-        let fns = &low.funcs;
+        let holds = own::before(d, &mut low.funcs, &mut low.globals);
+        let demand = crate::Demanded {
+            items: d,
+            facts: d,
+            lines: self.loaded,
+            per_instance: t.per_instance.clone(),
+            checked: std::cell::RefCell::new(t.fns.keys().copied().collect()),
+            rows: t.globals.clone(),
+            checks: t.checks,
+            instances: std::cell::RefCell::new(instances),
+            holds: std::cell::RefCell::new(holds),
+            tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
+            marked: std::cell::RefCell::new(low.globals.iter().map(|g| g.ty.clone()).collect()),
+            mutable: low.globals.iter().map(|g| g.row.mutable).collect(),
+            lambdas: std::cell::RefCell::new(t.lambdas.clone()),
+            chain: Default::default(),
+            said: Default::default(),
+            made: Default::default(),
+        };
         let v = inst::Inputs {
             items: d,
             names: d,
             marks: d,
-            fns,
+            fns: &low.funcs,
+            demand: &demand,
             sums: &low.adds,
             structs: &low.structs,
             globals: &low.globals,
@@ -267,12 +285,23 @@ impl<'a> Evaluator<'a> {
                 .collect(),
         };
         let mut prog = inst::link(v, &roots, false);
+        let (checked, lowered) = demand.said.into_inner();
+        low.funcs.extend(
+            demand
+                .made
+                .into_inner()
+                .into_iter()
+                .map(|f| (f.key.clone(), f)),
+        );
+        if !(checked.is_empty() && lowered.is_empty()) {
+            return Ran::Open;
+        }
         if (crate::ran(&prog).into_iter())
             .any(|id| t.deferred.contains_key(&id) || !low.quiet.of(id).is_empty())
         {
             return Ran::Open;
         }
-        let owned = own::after(d, &mut prog, fns);
+        let owned = own::after(d, &mut prog, &low.funcs);
         if !owned.errors.is_empty() {
             return Ran::Open;
         }

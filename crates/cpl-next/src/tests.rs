@@ -23,7 +23,7 @@ fn program(db: &Db, src: &str, roots: &Roots) -> FileId {
 
 fn front(src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {
     let (db, root) = alone(src, roots);
-    crate::front(&db, &root, &Build::program(judge.cloned(), checks)).unwrap()
+    crate::front(&db, &root, &Build::program(judge.cloned(), checks), None).unwrap()
 }
 
 fn compile(
@@ -964,6 +964,30 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
     assert_eq!(was, now);
 }
 
+/// The type arguments of each instance of `name` link made for `src`, and its copy.
+fn linked(src: &str, name: &str) -> Vec<(Vec<cpl_next_ir::ty::Ty>, u64)> {
+    let (db, root) = alone(src, &Roots::std());
+    let f = crate::front(
+        &db,
+        &root,
+        &Build::program(None, Checks::CHECKED),
+        Some(false),
+    )
+    .unwrap();
+    let prog = f.linked.expect("linked");
+    let mut out: Vec<_> = (prog.index.keys())
+        .filter_map(|k| match k.func {
+            cpl_next_ir::ir::FuncKey::Ctx(g, c) if f.d.f(g).name == name => {
+                Some((k.targs.iter().map(|t| t.to_ty()).collect::<Vec<_>>(), c))
+            }
+            _ => None,
+        })
+        .collect();
+    out.sort_by_key(|(ts, c)| (format!("{ts:?}"), *c));
+    out.dedup();
+    out
+}
+
 /// A copy check answers once the program is checked (R08.2.13) sees the program's globals and
 /// lambdas, and its answer brings the ones its own body makes, each a new id.
 #[test]
@@ -992,9 +1016,9 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
         let key = instances.body_key(n);
-        let made: Vec<_> = (t.ids.insts.keys())
-            .filter(|(b, _)| *b == key)
-            .map(|(_, ts)| ts.clone())
+        let made: Vec<_> = linked(&format!("{walk}\n{main}\n"), "n")
+            .into_iter()
+            .map(|(ts, _)| ts)
             .collect();
         let Some(ts) = ask else {
             return (made, Vec::new(), Vec::new());
@@ -1017,95 +1041,45 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
     );
 }
 
-/// Each context copy lowered by itself, from per-item inputs as link's facade lowers the copy
-/// an instance check answers, is the copy and lambdas the whole program's lowering makes.
+/// Each instance link reaches of a fn walking a type parameter's fields is checked and lowered
+/// when link first reaches it, with the lambdas its body makes.
 #[test]
-fn a_copy_lowered_alone_is_the_one_lower_makes() {
+fn each_instance_link_reaches_is_lowered_with_its_lambdas() {
     let src = "fn n<Ss>(..xs: Ss) -> Int:\n    let up = (a: Int) => a + 1\n    var k = 0\n    for f in fields(xs): k += up(f.len)\n    k\n\nprint(n([4], [5, 6]), n([1]))\n";
     let (db, root) = alone(src, &Roots::std());
-    let loaded = modules::load(&db, &root);
-    let d = decls::collect(
-        &db.get::<modules::StdDecls>(&()).unwrap().0,
-        &loaded.modules,
-        &loaded.seen,
-        &loaded.prelude,
-    );
-    let values = consts::Evaluator::new(&d, &loaded);
-    let t = checker(
-        &d,
-        &loaded,
-        &values,
-        Build::program(None, Checks::CHECKED),
-        &[],
-        &check::Ids::default(),
-        &d.statements,
+    let f = crate::front(
+        &db,
+        &root,
+        &Build::program(None, Checks::CHECKED),
+        Some(false),
     )
-    .finish()
-    .0;
-    assert!(t.errors.is_empty(), "{:?}", t.errors);
-    assert!(t.ctx_fns.len() >= 2, "{}", t.ctx_fns.len());
-    let whole = cpl_next_lower::lower(&d, &t, &values, &loaded);
-    let checked = |f| t.fns.contains_key(&f);
-    let tys: Vec<_> = t.globals.iter().map(|g| g.ty.clone()).collect();
-    let v = cpl_next_lower::ItemIn {
-        items: &d,
-        facts: &d,
-        lines: &loaded,
-        globals: &tys,
-        rows: &t.globals,
-        checked: &checked,
-        lambdas: &t.lambdas,
-        checks: t.checks,
-    };
-    for (k, g, tf) in &t.ctx_fns {
-        let key = cpl_next_ir::ir::FuncKey::Ctx(*g, *k);
-        let l = cpl_next_lower::lower_copy(&v, key.clone(), *g, tf, t.quiet.contains(g));
-        assert!(l.errors.is_empty(), "{:?}", l.errors);
-        assert!(l.funcs.len() >= 2, "{}", l.funcs.len());
-        assert!(l.funcs.iter().any(|f| f.key == key));
-        for f in &l.funcs {
-            assert_eq!(format!("{f:?}"), format!("{:?}", whole.funcs[&f.key]));
-        }
+    .unwrap();
+    assert!(f.diags.is_empty(), "{:?}", f.diags);
+    let made = linked(src, "n");
+    assert_eq!(made.len(), 2, "{made:?}");
+    for (_, c) in &made {
+        let copy = (f.g.funcs.keys())
+            .find(|k| matches!(k, cpl_next_ir::ir::FuncKey::Ctx(_, k) if k == c))
+            .expect("the copy is lowered");
+        let lambda = (f.g.funcs.values()).any(|l| l.maker.as_ref() == Some(copy));
+        assert!(lambda, "{copy:?} has no lambda");
     }
 }
 
-/// An instance copy (R08.2.13) is kept under where its body is written and its type
-/// arguments, never the `FnId` naming it in one compile: a fn added before it leaves its key.
+/// An instance copy (R08.2.13) is numbered by where its body is written and its type
+/// arguments, never the `FnId` naming it in one compile: a fn added before it leaves its copy.
 #[test]
 fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
-    let keys = |src: &str| -> Vec<(check::BodyKey, String)> {
-        let (db, root) = alone(src, &Roots::std());
-        let loaded = modules::load(&db, &root);
-        let d = decls::collect(
-            &db.get::<modules::StdDecls>(&()).unwrap().0,
-            &loaded.modules,
-            &loaded.seen,
-            &loaded.prelude,
-        );
-        let values = consts::Evaluator::new(&d, &loaded);
-        let t = checker(
-            &d,
-            &loaded,
-            &values,
-            Build::program(None, Checks::CHECKED),
-            &[],
-            &check::Ids::default(),
-            &d.statements,
-        )
-        .finish()
-        .0;
-        assert!(t.errors.is_empty(), "{:?}", t.errors);
-        let mut keys: Vec<_> = (t.ids.insts.keys())
-            .map(|(b, ts)| (b.clone(), format!("{ts:?}")))
-            .collect();
-        keys.sort();
-        keys
+    let keys = |src: &str| -> Vec<(String, u64)> {
+        (linked(src, "n").into_iter())
+            .map(|(ts, c)| (format!("{ts:?}"), c))
+            .collect()
     };
     let walk =
         "fn n<Ss>(..xs: Ss) -> Int:\n    var k = 0\n    for f in fields(xs): k += f.len\n    k\n";
     let run = "print(n([4], [5, 6]))\n";
     let was = keys(&format!("{walk}\n{run}"));
-    assert!(was.iter().any(|(b, _)| &*b.fn_.item.name == "n"), "{was:?}");
+    assert!(!was.is_empty(), "{was:?}");
     let now = keys(&format!("fn before() -> Int = 1\n\n{walk}\n{run}"));
     assert_eq!(was, now);
 }
@@ -1140,10 +1114,7 @@ fn an_instance_asked_twice_is_checked_once() {
         let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
         let key = instances.body_key(n);
         assert!(t.per_instance.contains(&key.fn_), "{:?}", t.per_instance);
-        let made: Vec<_> = (t.ids.insts.iter())
-            .filter(|((b, _), _)| *b == key)
-            .map(|((_, ts), k)| (ts.clone(), *k))
-            .collect();
+        let made = linked(src, "n");
         let Some(ts) = ask else {
             return (made, Vec::new());
         };
@@ -1164,7 +1135,9 @@ fn an_instance_asked_twice_is_checked_once() {
         &format!("{walk}\nprint(n([4], [5, 6]))\n"),
         Some(ts.clone()),
     );
-    assert_eq!(again, vec![(Some(*k), false, 0); 2]);
+    // The program's check made no copy: link asked for it, and an answer asked again is the
+    // first one, the same copy link made.
+    assert_eq!(again, vec![(Some(*k), true, 0); 2]);
     let (none, fresh) = check(&format!("{walk}\nprint(1)\n"), Some(ts.clone()));
     assert!(none.is_empty(), "{none:?}");
     let [(Some(c), true, 0), (Some(d), true, 0)] = &fresh[..] else {
