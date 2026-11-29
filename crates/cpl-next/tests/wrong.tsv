@@ -618,10 +618,6 @@ std-ntt/fwht-inverse-not-divisible-traps.cp	wrong-output	wanted R0401 on line 4,
 std-ntt/max-plus-shape-right-matches-the-loop.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
 std-ntt/online.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 std-opt/and-then-chains-optionals.cp	wrong-reject	check: program:3:52: E0806: nothing here says what `None` is an optional of; write the type
-std-persistent/persistent-bodies.cp	wrong-reject	own: program:17:52: E0608: `a3` was moved into another binding; use `.clone()` there to keep both
-std-persistent/persistent-versions-match-brute.cp	wrong-reject	own: program:11:56: E0608: `a0` was moved into another binding; use `.clone()` there to keep both
-std-persistent/persistent-walks-match-brute.cp	wrong-reject	own: program:13:14: E0608: `a` was moved into another binding; use `.clone()` there to keep both
-std-persistent/versions-live-in-the-value.cp	wrong-reject	own: program:7:41: E0608: `z` was moved into another binding; use `.clone()` there to keep both
 std-poly/advanced-free-fns-match-brute.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`
 std-poly/basics.cp	wrong-reject	check: std.poly:1036:20: E0606: `T` does not implement `Clone`
 std-poly/big.cp	wrong-reject	check: std.ntt:244:42: E0302: expected `A`, found `B`

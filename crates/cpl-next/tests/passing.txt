@@ -756,6 +756,8 @@ core-05/a-view-a-fn-makes-keeps-its-closure-whose-captures-are-read-per-call.cp
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp
 core-05/amp-mut-param-is-rejected.cp
+core-05/an-argument-to-an-optional-parameter-is-lent-as-to-a-plain-one.cp
+core-05/an-argument-to-an-optional-parameter-lent-and-lent-mut-in-one-call.cp
 core-05/an-attribute-off-the-trust-list-is-rejected.cp
 core-05/assign-an-elements-field-from-a-mut-self-call.cp
 core-05/bits-field-user-struct.cp
@@ -3378,11 +3380,15 @@ std-pair/symmetric-fills-both-halves.cp
 std-pair/two-positions-index-a-pair-table.cp
 std-persistent/parena-get-out-of-range-traps.cp
 std-persistent/parena-handles-stay-valid.cp
+std-persistent/persistent-bodies.cp
+std-persistent/persistent-versions-match-brute.cp
+std-persistent/persistent-walks-match-brute.cp
 std-persistent/pmultiset-fresh-per-test-case.cp
 std-persistent/pmultiset-matches-brute.cp
 std-persistent/reserve-keeps-versions.cp
 std-persistent/version-of-another-structure-rejected.cp
 std-persistent/versions-fresh-per-test-case.cp
+std-persistent/versions-live-in-the-value.cp
 std-poly/bell-table-n-at-modulus-traps.cp
 std-poly/bell-table-zero-is-one.cp
 std-poly/bernoulli-table-zero-is-one.cp

@@ -262,6 +262,23 @@ impl Walk<'_> {
             None => self.spilled.remove(&temp),
         };
     }
+    /// The place an argument `Some(x)` passes to an optional parameter: a parameter is lent
+    /// (R4), so the place is read by the call as a plain argument is, not moved into it.
+    fn present_place<'e>(&self, v: &'e Expr<CTy>) -> Option<&'e Place> {
+        let (EK::MakeStruct(xs), CTy::Struct(s, ..)) = (&v.kind, &v.ty) else {
+            return None;
+        };
+        match &xs[..] {
+            [Expr {
+                kind: EK::Bool(true),
+                ..
+            }, Expr {
+                kind: EK::Copy(p) | EK::Pass(p, ..),
+                ..
+            }] if Some(*s) == self.d.role_struct(Role::Option) => Some(p),
+            _ => None,
+        }
+    }
     /// A call whose result lends its first argument: at a literal key it reaches only that cell.
     fn cell_call(&self, cs: &[usize]) -> bool {
         !cs.is_empty() && cs.iter().all(|c| self.lends(*c).contains(&0))
@@ -787,7 +804,7 @@ impl Walk<'_> {
                 Arg::View(p) | Arg::Lend(p) => self.lent_pl(p),
                 Arg::Value(v) => match &v.kind {
                     EK::Copy(p) | EK::Pass(p, ..) => self.lent_pl(p),
-                    _ => None,
+                    _ => self.present_place(v).and_then(|p| self.lent_pl(p)),
                 },
             })
             .collect();
@@ -1060,6 +1077,9 @@ impl Walk<'_> {
                 ),
             ) = (keeps.contains(&i), a)
             {
+                if self.present_place(v).is_some() {
+                    continue;
+                }
                 self.take(v);
             }
         }
