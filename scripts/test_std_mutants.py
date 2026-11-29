@@ -44,85 +44,77 @@ class SitesTest(unittest.TestCase):
         self.assertEqual(sorted(x for k in range(3) for x in sm.shard(ms, f"{k}/3")), ms)
         self.assertEqual(sm.shard(ms, None), ms)
 
-    def test_cpl_test_names_the_file_as_std_reads_it(self) -> None:
-        self.assertEqual(sm.test_argv("cpl", "algebra.cp"), ["cpl", "test", "std/algebra.cp"])
-
-    def test_cpl_test_output(self) -> None:
-        out = "  ok   std/a.cp::one\n  FAIL /t/a.cp::two: assertion failed\n1 passed, 1 failed\n"
-        self.assertEqual(sm.test_cases(out, 1), {"one": "pass", "two": "fail"})
-        self.assertEqual(sm.test_cases("error[E0101]: no such name", 1), {"*": "error"})
-        self.assertEqual(sm.test_cases("", 0), {})
-
-    def test_a_fn_cut_by_the_time_limit_times_out(self) -> None:
-        out = "  FAIL std/bag.cp::big: still running after the 2000 ms time limit\n0 passed, 1 failed\n"
-        self.assertEqual(sm.test_cases(out, 1), {"big": "timeout"})
+    def test_a_case_says_what_it_expects(self) -> None:
+        self.assertEqual(sm.expectation('// expect: ok, output "1\\n2"\n'), ("ok", "1\n2"))
+        self.assertEqual(sm.expectation("// expect: ok\n"), ("ok", None))
+        self.assertEqual(sm.expectation("// expect: R0201 (checked)\n"), ("R0201", None))
 
 
 class CopyTest(unittest.TestCase):
-    def test_a_copy_times_its_tests_by_a_wider_judge_limit(self) -> None:
+    def test_a_copy_holds_every_std_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             std = sm.copy_std(Path(tmp) / "c")
             self.assertEqual(sorted(p.name for p in std.glob("*.cp")), sorted(p.name for p in sm.STD.glob("*.cp")))
-            self.assertIn("time_ms = 20000", (std.parent / "cp.toml").read_text())
 
 
-class SliceTest(unittest.TestCase):
-    def test_a_file_without_tests_has_no_test_slice(self) -> None:
-        r = sm.Runner("conform", "cpl")
-        bare = next(p.name for p in sorted(sm.STD.glob("*.cp")) if "@test" not in p.read_text())
-        tested = next(p.name for p in sorted(sm.STD.glob("*.cp")) if "@test" in p.read_text())
-        self.assertNotIn(("test", bare), r.slices({"file": bare, "item": None}))
-        self.assertIn(("test", tested), r.slices({"file": tested, "item": None}))
+OK = sm.Run(0, "3\n", "")
 
 
 class FakeRunner(sm.Runner):
+    """Cases a, b of module m.cp; `clean` and `mutant` give each case's run."""
+
     def __init__(self, clean: dict, mutant: dict) -> None:
-        super().__init__("conform", "cpl")
+        super().__init__("cpl-next")
         self.results = {"clean": clean, "mutant": mutant}
 
-    def slices(self, m):
-        return list(self.results["clean"])
+    def cases(self, file):
+        return [sm.Case(n, Path(n), "", ("ok", "3")) for n in self.results["clean"]]
 
-    def run(self, sl, std, limit):
-        return self.results["clean" if std == self.base else "mutant"].get(sl)
+    def run(self, case, std, limit):
+        return self.results["clean" if std == self.base else "mutant"][case.name]
+
+
+class MeasuredTest(unittest.TestCase):
+    def test_a_module_red_on_clean_std_is_unmeasured_with_its_count_never_killed(self) -> None:
+        r = FakeRunner({"a": sm.Run(1, "", "E0302"), "b": OK}, {"a": sm.Run(3, "", "trap: R0101"), "b": OK})
+        with tempfile.TemporaryDirectory() as tmp:
+            got = sm.run_all([{"file": "m.cp", "line": 1, "text": "x", "name": f"m{k}"} for k in range(3)],
+                             r, 1, Path(tmp))
+        self.assertEqual(got["unmeasured"], {"m.cp": 3})
+        self.assertEqual((got["caught"], got["missed"], got["outcomes"]), (0, 0, []))
+
+    def test_a_module_with_no_case_is_unmeasured(self) -> None:
+        self.assertIsNone(FakeRunner({}, {}).clean("m.cp"))
 
 
 class OutcomeTest(unittest.TestCase):
-    def outcome(self, clean, mutant) -> str:
-        return FakeRunner(clean, mutant).outcome({}, Path("/scratch"))
+    def outcome(self, mutant: dict) -> str:
+        return FakeRunner({"a": OK, "b": OK}, mutant).outcome({"file": "m.cp"}, Path("/scratch"))
 
-    def test_a_case_green_on_clean_std_that_fails_catches(self) -> None:
-        clean = {("a",): {"x": "pass"}, ("b",): {"y": "pass"}}
-        self.assertEqual(self.outcome(clean, {("a",): {"x": "pass"}, ("b",): {"y": "fail"}}), "CaughtMutant")
-        self.assertEqual(self.outcome(clean, {("a",): {"x": "pass"}, ("b",): {}}), "CaughtMutant")
-        self.assertEqual(self.outcome(clean, {("a",): None, ("b",): {"y": "pass"}}), "CaughtMutant")
+    def test_a_refusal_or_a_failure_inside_cpl_next_is_no_kill(self) -> None:
+        for bad in (sm.Run(4, "", "refused"), sm.Run(101, "", "panicked"), sm.Run(-11, "", "")):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.outcome({"a": bad, "b": OK}), "Unviable")
+        self.assertEqual(self.outcome({"a": sm.Run(1, "", "E0302"), "b": OK}), "Unviable")
 
-    def test_a_spec_case_red_on_clean_std_catches_nothing(self) -> None:
-        clean = {("a",): {"x": "fail"}, ("b",): {"y": "pass"}}
-        self.assertEqual(self.outcome(clean, {("a",): {"x": "fail"}, ("b",): {"y": "pass"}}), "MissedMutant")
+    def test_a_wrong_output_trap_or_exit_kills(self) -> None:
+        for bad in (sm.Run(0, "4\n", ""), sm.Run(3, "3\n", "trap: R0101"), sm.Run(3, "", "")):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.outcome({"a": OK, "b": bad}), "CaughtMutant")
+        self.assertEqual(self.outcome({"a": sm.Run(4, "", ""), "b": sm.Run(0, "", "")}), "CaughtMutant")
 
-    def test_a_red_std_test_or_a_slow_or_crashed_slice_stops_the_run(self) -> None:
-        green = {"y": "pass"}
-        for sl, red in ((("test", "a.cp"), {"x": "fail"}), (("a",), {"x": "timeout"}),
-                        (("a",), {"*": "timeout"}), (("a",), None)):
-            with self.subTest(red=red), self.assertRaises(sm.BaselineRed):
-                self.outcome({sl: red, ("b",): green}, {sl: red, ("b",): green})
-
-    def test_an_empty_clean_suite_judges_nothing(self) -> None:
-        clean = {("a",): {}, ("b",): {"y": "pass"}}
-        self.assertEqual(self.outcome(clean, {("a",): {}, ("b",): {"y": "pass"}}), "MissedMutant")
-        self.assertEqual(self.outcome(clean, {("a",): {}, ("b",): {"y": "fail"}}), "CaughtMutant")
-
-    def test_compile_errors_alone_are_unviable(self) -> None:
-        clean = {("a",): {"x": "pass"}, ("b",): {"y": "pass"}}
-        self.assertEqual(self.outcome(clean, {("a",): {"*": "error"}, ("b",): {"y": "error"}}), "Unviable")
-        self.assertEqual(self.outcome(clean, {("a",): {"x": "error"}, ("b",): {"y": "fail"}}), "CaughtMutant")
+    def test_the_same_runs_miss(self) -> None:
+        self.assertEqual(self.outcome({"a": OK, "b": OK}), "MissedMutant")
 
     def test_a_hang_times_out(self) -> None:
-        clean = {("a",): {"x": "pass"}, ("b",): {"y": "pass"}}
-        self.assertEqual(self.outcome(clean, {("a",): {"*": "timeout"}, ("b",): {"y": "pass"}}), "Timeout")
-        self.assertEqual(self.outcome(clean, {("a",): {"x": "timeout"}, ("b",): {"y": "pass"}}), "Timeout")
-        self.assertEqual(self.outcome(clean, {("a",): {"x": "timeout"}, ("b",): {"y": "fail"}}), "CaughtMutant")
+        self.assertEqual(self.outcome({"a": sm.Run(None, "", ""), "b": OK}), "Timeout")
+
+    def test_a_run_meets_its_case(self) -> None:
+        self.assertTrue(sm.meets(OK, ("ok", "3")))
+        self.assertFalse(sm.meets(OK, ("ok", "4")))
+        self.assertTrue(sm.meets(sm.Run(3, "", "trap: R0201: line 2"), ("R0201", None)))
+        self.assertTrue(sm.meets(sm.Run(1, "", "check: program:1:1: E0302: x"), ("E0302", None)))
+        self.assertFalse(sm.meets(sm.Run(4, "", "E0302"), ("E0302", None)))
 
 
 if __name__ == "__main__":

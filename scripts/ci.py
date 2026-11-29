@@ -1060,8 +1060,8 @@ class Tail:
         base = env.get("CPL_STD_MUTANTS_BASE") or env.get("CHECK_BASE") or "origin/main"
         self.step(f"std mutants since {base} (scripts/mutation-score.py --std --since {base} --min 1.0)")
         profile = release_profile(env)
-        if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-next"]):
-            raise Failed(f"cargo build --profile {profile} -p cpl-cli -p cpl-conform -p cpl-next failed")
+        if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-next", "--bin", "cpl-next"]):
+            raise Failed(f"cargo build --profile {profile} -p cpl-next --bin cpl-next failed")
         argv = [sys.executable, "scripts/mutation-score.py", "--std", "--since", base, "--min", "1.0",
                 "--bin", str(target_dir() / profile), "-j", str(os.cpu_count() or 2)]
         if self.call(argv):
