@@ -734,6 +734,7 @@ core-04/zip-view-sizes-and-walks-back.cp
 core-05/a-closure-calling-a-method-holds-what-the-method-adds.cp
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp
+core-05/a-dropped-unused-local-keeps-loop-moves-legal.cp
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp
 core-05/a-let-lists-element-cannot-be-assigned.cp
