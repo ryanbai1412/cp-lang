@@ -317,7 +317,6 @@ core-12/intrinsic-math-matches-on-both-engines.cp	wrong-reject	check: program:8:
 core-12/intrinsic-popcount-counts-a-subset.cp	wrong-reject	check: program:8:7: E0203: `Range<Subset<W>>` has no member `full`
 core-12/view-of-a-temporary.cp	wrong-reject	own: program:6:9: E0603: `r` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 core-13/big-runtime-array.cp	timeout	the interpreter passed 10 s
-core-13/deep-recursion.cp	timeout	the C++ passed 10 s
 core-13/fn-field-captures-a-struct-built-later.cp	wrong-reject	check: std.lazy:52:13: E0606: `M` does not implement `FromOp`
 core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	wrong-reject	own: program:13:16: E0603: `best` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 core-13/recursive-fn-cold-branch-own-frame.cp	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
