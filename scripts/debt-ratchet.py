@@ -6241,12 +6241,12 @@ SLOW_COUNTERS = ("explain_copy_mismatches", "std_model_gaps", "std_default_model
                  "corpus_walkers")
 
 
-def _counts(names: list[str], root: Path) -> dict[str, int]:
-    """Each counter's count, measured in forked processes: serially they take
+def _counts(names: list[str], root: Path, count=_count) -> dict:
+    """Each counter's count (or `count`'s answer), measured in forked processes: serially they take
     longer than the commit tier's whole budget."""
     jobs = min(len(names), os.cpu_count() or 1)
     if jobs < 2 or not hasattr(os, "fork"):
-        return {n: _count(n, root) for n in names}
+        return {n: count(n, root) for n in names}
     import multiprocessing
     import traceback
     ctx = multiprocessing.get_context("fork")
@@ -6261,7 +6261,7 @@ def _counts(names: list[str], root: Path) -> dict[str, int]:
     def work() -> None:
         while (n := todo.get()) is not None:
             try:
-                results.put((n, _count(n, root), None))
+                results.put((n, count(n, root), None))
             except BaseException:
                 results.put((n, None, traceback.format_exc()))
 
@@ -6279,6 +6279,119 @@ def _counts(names: list[str], root: Path) -> dict[str, int]:
     if failures:
         raise RuntimeError("debt-ratchet: a counter failed\n" + "\n".join(failures))
     return {n: counts[n] for n in names}
+
+
+def _traced_count(name: str, root: Path) -> dict:
+    """`_count` plus what the counter read under `root`: files opened or stat'ed, directories
+    listed, `git ls-files` pathspecs, and whether it ran anything else (`opaque`: git log, cpl,
+    cargo), whose inputs can't be named. `--check --changed` remeasures by it."""
+    import builtins
+    import io as _io
+    r = os.path.realpath(root)
+    reads = {"files": set(), "dirs": set(), "specs": set(), "opaque": False}
+    depth = [0]
+
+    def rel(p) -> str | None:
+        try:
+            p = os.path.realpath(os.fsdecode(p) if isinstance(p, bytes) else os.fspath(p))
+        except TypeError:
+            return None
+        return os.path.relpath(p, r) if os.path.commonpath([p, r]) == r else None
+
+    def noting(orig, kind):
+        def f(path=".", *a, **k):
+            if isinstance(path, (str, bytes, os.PathLike)) and (x := rel(path)) is not None:
+                reads[kind].add(x)
+            return orig(path, *a, **k)
+        return f
+
+    def run(orig):
+        def f(args, *a, **k):
+            argv = [os.fspath(x) for x in (args if isinstance(args, (list, tuple)) else [args])]
+            if argv[:1] == ["git"] and "ls-files" in argv:
+                reads["specs"].update([x for x in argv[argv.index("ls-files") + 1:] if not x.startswith("-")] or [""])
+            else:
+                reads["opaque"] = True
+            depth[0] += 1
+            try:
+                return orig(args, *a, **k)
+            finally:
+                depth[0] -= 1
+        return f
+
+    def popen(orig):
+        class P(orig):
+            def __init__(self, *a, **k):
+                if not depth[0]:
+                    reads["opaque"] = True
+                super().__init__(*a, **k)
+        return P
+
+    saved = (builtins.open, _io.open, os.scandir, os.listdir, os.stat, subprocess.run, subprocess.Popen)
+    opener = noting(builtins.open, "files")
+    builtins.open = _io.open = opener
+    os.scandir, os.listdir = noting(os.scandir, "dirs"), noting(os.listdir, "dirs")
+    os.stat = noting(os.stat, "files")
+    subprocess.run, subprocess.Popen = run(subprocess.run), popen(subprocess.Popen)
+    try:
+        n = _count(name, root)
+    finally:
+        builtins.open, _io.open, os.scandir, os.listdir, os.stat, subprocess.run, subprocess.Popen = saved
+    return {"count": n, "opaque": reads["opaque"], **{k: sorted(reads[k]) for k in ("files", "dirs", "specs")}}
+
+
+def _moved_by(changed: list[str], reads: dict) -> bool:
+    """Whether a counter that read `reads` can count differently once `changed` differ: one of
+    them is a file it read, sits in a directory it listed (the root's own files only for the
+    root), or matches a pathspec it listed."""
+    import fnmatch
+    for f in changed:
+        if f in reads["files"]:
+            return True
+        parts = f.split("/")
+        if any("/".join(parts[:i]) in reads["dirs"] for i in range(1, len(parts))) or (
+                len(parts) == 1 and "." in reads["dirs"]):
+            return True
+        for spec in reads["specs"]:
+            if spec in ("", ".") or fnmatch.fnmatch(f, spec) or f.startswith(spec.rstrip("/") + "/"):
+                return True
+    return False
+
+
+def changed_check(root: Path, names: list[str], ref: str = "origin/main") -> int:
+    """`--check --changed`: only the counters this tree's diff from its base on `ref` can move,
+    measured in seconds; the rest keep the base's committed count. What each counter reads is
+    traced once per base and kept in target/check-cache. Opaque counters (they run git log, cpl,
+    cargo) and the id sets are left to the full --check, which pre-push still runs."""
+    base = (_git(root, "merge-base", ref, "HEAD") or [""])[0]
+    if not base:
+        print(f"debt-ratchet: no merge base with {ref}", file=sys.stderr)
+        return 2
+    script = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
+    cache = root / "target/check-cache" / f"ratchet-reads-{base[:12]}-{script}.json"
+    traced = json.loads(cache.read_text()) if cache.is_file() else {}
+    if missing := [n for n in names if n not in traced]:
+        print(f"debt-ratchet: tracing what {len(missing)} counters read (once per base)", file=sys.stderr)
+        traced.update(_counts(missing, root, count=_traced_count))
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(traced))
+    changed = sorted(set(_git(root, "diff", "--name-only", base)) | set(_git(root, "ls-files", "--others", "--exclude-standard")))
+    try:
+        was = json.loads("\n".join(_git(root, "show", f"{base}:scripts/debt-ratchet.json")))
+    except ValueError:
+        was = {}
+    opaque = sorted(n for n in names if traced[n]["opaque"])
+    todo = [n for n in names if not traced[n]["opaque"] and _moved_by(changed, traced[n])]
+    now = _counts(todo, root) if todo else {}
+    rose = 0
+    for n in todo:
+        if now[n] != was.get(n):
+            rose += now[n] > was.get(n, 0)
+            print(f"{n}: {was.get(n)} -> {now[n]}")
+    print(f"debt-ratchet --changed: {len(changed)} file(s) from {base[:9]}; measured {len(todo)} of "
+          f"{len(names)} counters; left to --check: {len(opaque)} that run tools ({', '.join(opaque)}), and the id sets",
+          file=sys.stderr)
+    return 1 if rose else 0
 
 
 def measure(root: Path = ROOT, max_rs_lines: int = DEFAULT_MAX_RS_LINES, only: set[str] | None = None) -> dict:
@@ -7420,6 +7533,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prefix", default="", metavar="PREFIX",
                         help="With --zero, only the counters named PREFIX...: `--zero --prefix next_` is the "
                              "stage-5 switch's gate (handbook/design/next/migration.md rule 14).")
+    parser.add_argument("--changed", action="store_true",
+                        help="With --check: in seconds, print only the counters this diff from origin/main moves.")
     parser.add_argument("--fast", action="store_true",
                         help="With --check: leave SLOW_COUNTERS to CI too, even on CI (well under a minute).")
     parser.add_argument("--ratchet", type=Path, default=DEFAULT_RATCHET, help="Path to debt-ratchet.json.")
@@ -7540,6 +7655,9 @@ def main(argv: list[str] | None = None) -> int:
     local = None if os.environ.get("CI") or os.environ.get("CPL_RATCHET_ALL") else set(COUNTERS) - set(CI_ONLY)
     if args.fast:
         local = (local if local is not None else set(COUNTERS)) - set(CI_ONLY) - set(SLOW_COUNTERS)
+    if args.changed:
+        return changed_check(args.root, [n for n, (_, _, gated) in COUNTERS.items() if gated and (local is None or n in local)],
+                             os.environ.get("CPL_RATCHET_BASE") or "origin/main")
     actual = measure(args.root, max_lines, local)
     errors, warnings, notes = evaluate(actual, baseline, admitted_ids(args.root))
     # Tight baselines (review-26 item 1): a count below its baseline is lowered in the commit that

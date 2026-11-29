@@ -4063,3 +4063,46 @@ class LedgerChangesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChangedCheckTest(unittest.TestCase):
+    """`--check --changed` remeasures a counter only when the diff touches what it read."""
+
+    def test_a_counter_is_traced_by_what_it_reads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "std").mkdir()
+            (root / "std/a.cp").write_text("x\n")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+
+            def counter(r):
+                (r / "std/a.cp").read_text()
+                list((r / "std").iterdir())
+                (r / "plan/none.toml").is_file()
+                dr._git(r, "ls-files", "corpus/*.cp")
+                return ["one"]
+
+            with mock.patch.dict(dr.COUNTERS, {"t": ("", counter, True)}):
+                got = dr._traced_count("t", root)
+            self.assertEqual(got["count"], 1)
+            self.assertIn("std/a.cp", got["files"])
+            self.assertIn("plan/none.toml", got["files"])
+            self.assertIn("std", got["dirs"])
+            self.assertEqual(got["specs"], ["corpus/*.cp"])
+            self.assertFalse(got["opaque"])
+
+            def runs_git_log(r):
+                return dr._git(r, "log", "-1")
+
+            with mock.patch.dict(dr.COUNTERS, {"t": ("", runs_git_log, True)}):
+                self.assertTrue(dr._traced_count("t", root)["opaque"])
+
+    def test_only_a_change_to_what_it_read_moves_a_counter(self):
+        reads = {"files": ["std/a.cp", "plan/none.toml"], "dirs": ["std"], "specs": ["corpus/*/port.cp"]}
+        self.assertTrue(dr._moved_by(["std/a.cp"], reads))
+        self.assertTrue(dr._moved_by(["std/new.cp"], reads))
+        self.assertTrue(dr._moved_by(["std/sub/new.cp"], reads))
+        self.assertTrue(dr._moved_by(["plan/none.toml"], reads))
+        self.assertTrue(dr._moved_by(["corpus/p1/port.cp"], reads))
+        self.assertFalse(dr._moved_by(["crates/x/src/lib.rs", "corpus/p1/dream.cp", "README.md"], reads))
+        self.assertTrue(dr._moved_by(["README.md"], {**reads, "dirs": ["."]}))
