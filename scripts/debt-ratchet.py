@@ -4686,6 +4686,15 @@ def next_iteration_caps(root: Path) -> list[str]:
     return out
 
 
+def next_error_truncations(root: Path) -> list[str]:
+    """Each `errors.truncate(` in the new checker (review-26 item 5): a probe that checks, then drops
+    what it found, asks a question the checker should answer without diagnosing. Reaches 0."""
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
+        out += [f"{_rel(root, p)}:{i}" for i, line in enumerate(_lines(p), 1) if "errors.truncate(" in line]
+    return out
+
+
 def _crate_deps(root: Path) -> dict[str, list[str]]:
     """Each workspace crate's normal `cpl-*` dependencies (not dev or build), by package name.
     `cargo metadata` resolves renames (`x = { package = "cpl-next-check" }`) and
@@ -5877,6 +5886,7 @@ COUNTERS = {
     "next_string_keyed_maps": ("new-pipeline tables keyed by a name's text after resolution, not an id (S4, Core)", next_string_keyed_maps, True),
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
+    "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
     "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core; target 0)", next_iteration_caps, True),
     "next_link_checker_reads": ("lines of the new pipeline's linker reading checker output, by the data: a `Checked` view call or a carrier of checker output (Core; target 0)", next_link_checker_reads, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
