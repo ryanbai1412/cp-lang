@@ -4,11 +4,11 @@
 //! instance (`Target::Inst`), and a call through a fn value calls each closure of its set, so
 //! nothing here widens a set or folds a trait's impls.
 use crate::escape::escape;
-use crate::lends;
 use crate::{overlap, Fx, Pl, Root, Step};
 use cpl_diag::codes;
 use cpl_next_decls::decls::{Owner, Role, SelfMode};
 use cpl_next_decls::diag::Msg;
+use cpl_next_decls::views::lends;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
@@ -76,7 +76,7 @@ pub(crate) struct Walk<'a> {
     pub copies: BTreeSet<(usize, Site)>,
     /// The reads R05.2.2's type-parameter copy makes a deep copy of at a heap instance.
     hidden: BTreeSet<(usize, Site)>,
-    pub last: crate::Last,
+    pub last: cpl_next_ir::last::Last,
     pub report: bool,
     pub errors: Vec<Msg>,
     /// Each binding's sources where the reporting walk binds it (`cpl-next --dump-own`).
@@ -1638,7 +1638,7 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) 
         receivers,
         copies: BTreeSet::new(),
         hidden: BTreeSet::new(),
-        last: crate::Last::default(),
+        last: cpl_next_ir::last::Last::default(),
         pending: vec![],
         built: HashMap::new(),
         report: false,
@@ -1674,7 +1674,7 @@ impl Walk<'_> {
     fn instance(&mut self, i: usize) -> Summary {
         self.cur = i;
         let f = &self.p.insts[i];
-        self.last = crate::Last::new(&f.body);
+        self.last = cpl_next_ir::last::Last::new(&f.body);
         self.lent.clear();
         self.moved.clear();
         self.decl.clear();

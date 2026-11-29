@@ -6,8 +6,8 @@
 //! lends each place it reads for the call, and a closure is lent each binding it holds the
 //! address of that nothing can reassign (R05.10.1). The marks then follow the values: a call's result,
 //! a struct's type arguments, the locals they are bound to and a closure's captures.
-use crate::lends;
 use cpl_next_decls::decls::SelfMode;
+use cpl_next_decls::views::lends;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, Place, Stmt, Target, EK,
@@ -209,7 +209,7 @@ struct Fr {
     /// The temps a variadic argument is spilled to before its call: their struct is a pack.
     packs: BTreeSet<usize>,
     params: Vec<usize>,
-    last: crate::Last,
+    last: cpl_next_ir::last::Last,
 }
 
 impl Lw<'_> {
@@ -320,7 +320,7 @@ impl Lw<'_> {
                 packs.insert(*l);
             }
         });
-        let last = crate::Last::new(&f.body);
+        let last = cpl_next_ir::last::Last::new(&f.body);
         let mut fr = Fr {
             locals: std::mem::take(&mut f.locals),
             names: f.names.clone(),
