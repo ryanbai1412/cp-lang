@@ -193,34 +193,6 @@ impl Cx<'_> {
         i
     }
     /// An array axis's or a list's range: a domain no declaration names, so no name finds it.
-    /// A list only the run knows the length of, where `[D]T` is wanted and nothing has fixed
-    /// `D`: held once, so `D` can be its positions `0..len` (R04.4.30).
-    pub(super) fn held_list_dom(&mut self, xs: &mut TExpr, out: &mut Vec<TStmt>) -> Option<DomId> {
-        let tr = self.rows.role_trait(Role::Counted)?;
-        if !self.has_impl(&xs.ty, tr) {
-            return None;
-        }
-        // A variable is read where it is; any other value is held first, so it runs once.
-        if !matches!(xs.kind, TK::Var(_)) {
-            let (span, ty) = (xs.span, xs.ty.clone());
-            let v = self.temp("$listed", ty.clone());
-            let read = TExpr {
-                kind: TK::Var(v),
-                ty,
-                span,
-            };
-            out.push(TStmt::Let(v, std::mem::replace(xs, read)));
-        }
-        let span = xs.span;
-        let count = self.count_of(tr, xs.clone(), out)?;
-        let zero = TExpr {
-            kind: TK::Int(0),
-            ty: Ty::Int,
-            span,
-        };
-        let (lo, end, within) = self.typed_ends(zero, count, false);
-        Some(self.declare_anonymous(lo, end, within, Shown::RunTimeEnds, span, out))
-    }
     pub(super) fn declare_anonymous(
         &mut self,
         lo: TExpr,

@@ -694,7 +694,6 @@ core-04/rebased-str-indexes-from-zero.cp
 core-04/record-fits-named-product.cp
 core-04/record-with-swapped-names-is-no-position.cp
 core-04/reversed-range-empty.cp
-core-04/run-time-list-gives-an-open-domain-its-positions.cp
 core-04/runtime-domain-literal-between-traps.cp
 core-04/runtime-domain-literal-past-max.cp
 core-04/scalar-fill-wrong-type.cp

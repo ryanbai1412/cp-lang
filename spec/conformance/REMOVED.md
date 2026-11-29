@@ -45,3 +45,6 @@ A conformance case or new-pipeline test leaves only with a line here naming it a
   Decision 702 makes a transparent alias no impl head (R02.6.2), since `type Order<W> = [W]W`'s
   impl would be every `[W]W`'s; the case declares `struct Order<W>(p: [W]W)` and checks the same
   thing, that a program type's own `Random` impl is the one `gen` and `cpl stress` draw with.
+- `spec/conformance/core-04/run-time-list-gives-an-open-domain-its-positions.cp`: removed with the
+  revert of a691d6ed9 (d5cdefa6e). A run-time list's positions as an open `[D]T`'s domain come
+  back with R04.4.30's `Int` positions for a domain with run-time ends, and the case with them.
