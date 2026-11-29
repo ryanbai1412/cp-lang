@@ -237,11 +237,12 @@ pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> K =
             end -= 1
             a.swap_idx(0, end)
         sift_keyed(mut a, i, end)
+    var to = [a[j].1 for j in 0..n]
     for s in 0..n:
         var cur = s
-        while a[cur].1 >= 0:
-            let next = a[cur].1
-            a[cur] = (a[cur].0, -1)
+        while to[cur] >= 0:
+            let next = to[cur]
+            to[cur] = -1
             if next == s: break
             self.swap_idx(cur, next)
             cur = next
@@ -1233,9 +1234,7 @@ pub fn swap_at<D, T>(mut self: [D]T, i: D, j: D):
 pub fn swap_idx<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int, j: Int):
     let (a, b) = (self.keys.nth(i), self.keys.nth(j))
     if i == j: return
-    let t = self[a]
-    self[a] = self[b]
-    self[b] = t
+    (self[a], self[b]) = (self[b], self[a])
 
 /// `self` cut or padded with `fill` to length `n`: `a.resized(size, Z(0))` instead of
 /// `[if i < a.len: a[i] else: Z(0) for i in 0..size]`. Works on any `Indexed` sequence. \(O(n)\).
