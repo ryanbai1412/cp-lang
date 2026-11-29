@@ -400,8 +400,8 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: never
     /// example: `var c = Counter.of([1]); let d = c.take(); c.is_empty and d[1] == 1`
     pub fn take(mut self) -> Counter<K, V>:
-        let out = Counter(0, m, init)
-        m = HashMap<K, V>()
+        var out = Counter(0, HashMap<K, V>(), init)
+        swap(mut out.m, mut m)
         out
 
     /// Merge all entries from `other` into `self` by adding values (emptying `other`).
