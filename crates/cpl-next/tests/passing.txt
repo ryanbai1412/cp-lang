@@ -1111,10 +1111,16 @@ core-07/range-slice-outside-traps.cp
 core-07/record-literal-compared-takes-other-side-type.cp
 core-07/reducer-over-yields-getter-with-capture.cp
 core-07/rev-does-not-satisfy-indexed.cp
+core-07/rev-drop-in-walk-order.cp
+core-07/rev-drop-last-in-walk-order.cp
+core-07/rev-items-keep-source-keys.cp
 core-07/rev-iter-resolves-through-seq.cp
 core-07/rev-of-a-generator-needs-bidir.cp
 core-07/rev-of-slice-is-not-indexable.cp
+core-07/rev-pieces-cut-in-walk-order.cp
 core-07/rev-runs-is-not-indexed.cp
+core-07/rev-take-in-walk-order.cp
+core-07/rev-take-last-in-walk-order.cp
 core-07/rev-traits-come-from-std-impls.cp
 core-07/rev-view-is-not-indexable.cp
 core-07/rotate.cp
@@ -2908,6 +2914,7 @@ std-journeys/subset.cp
 std-journeys/window.cp
 std-lazy/flip-op-folds-both-halves.cp
 std-lazy/flip-op-identity.cp
+std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp
 std-lazy/seq-fold-matches-brute.cp
 std-marks/arena-alloc-1.cp
 std-marks/arena-clear-1.cp
@@ -3225,6 +3232,7 @@ std-seq/reduce-1.cp
 std-seq/rekey-length-mismatch-traps.cp
 std-seq/rekey-std-body-over-declared-domain.cp
 std-seq/rev-getter-view-lends-its-source.cp
+std-seq/rev-piece-walks-backward.cp
 std-seq/rev-view-lends-its-source.cp
 std-seq/rev-view-shows-in-walk-order.cp
 std-seq/rfind-no-match.cp
@@ -3246,6 +3254,7 @@ std-seq/seq-u11-group-by-key.cp
 std-seq/seq-u12-sort-by-key.cp
 std-seq/seq-u14-windows-and-pairs.cp
 std-seq/seq-u15-zip-and-items.cp
+std-seq/seq-u16-rev-keeps-keys.cp
 std-seq/seq-u18-aggregates-every-shape.cp
 std-seq/seq-u19-distinct-sorted.cp
 std-seq/seq-u20-first-some.cp
@@ -3301,6 +3310,7 @@ std-seq/step-views-keep-element-type.cp
 std-seq/strview-runs.cp
 std-seq/sum-1.cp
 std-seq/sum-of-has-the-mapped-type.cp
+std-seq/sum-of-rev-piece.cp
 std-seq/take-last-k.cp
 std-seq/take-last-past-len.cp
 std-seq/take-view-lends-its-source.cp
@@ -3323,6 +3333,7 @@ std-seq/zip-of-two-element-types.cp
 std-seq/zip-rev-shorter-later-arg.cp
 std-seq/zip-second-view-lends-its-source.cp
 std-seq/zip-slice-walks-from-view-start.cp
+std-slope/slide-max-reversed-traps.cp
 std-sparse/idempotent-sum-false.cp
 std-sparse/sparse-bodies.cp
 std-spec/guess-at-extends-a-recurrence.cp
@@ -3485,6 +3496,7 @@ traits/Bidir/Filtered--iter_rev.cp
 traits/Bidir/LinkedList--iter_rev.cp
 traits/Bidir/List--iter_rev.cp
 traits/Bidir/Mapped--iter_rev.cp
+traits/Bidir/Prefix--iter_rev.cp
 traits/Bidir/Range--iter_rev.cp
 traits/Bidir/Rebased--iter_rev.cp
 traits/Bidir/Rev--iter_rev.cp
