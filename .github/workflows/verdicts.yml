@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
         with:
-          target: dev
+          target: release
       - name: cpl-next's programs cases, a sixteenth of them
         timeout-minutes: 15
         run: just verdicts-shard ${{ matrix.shard }}

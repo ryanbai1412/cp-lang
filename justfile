@@ -360,8 +360,10 @@ script-tests:
 verdicts-shard shard:
     #!/usr/bin/env bash
     set -euo pipefail
-    cargo build -q -p cpl-cli -p cpl-next
-    if ! CPL_NEXT_SHARD="{{shard}}/16" cargo test -q -p cpl-next --test programs every_case_is_where_the_lists_say -- --exact; then
+    # Optimized, as scripts/ci.py's release_profile: CI restores main's `ci`-profile target/.
+    profile=$([ -n "${CI:-}" ] && echo ci || echo release)
+    cargo build -q --profile "$profile" -p cpl-cli -p cpl-next
+    if ! CPL_NEXT_SHARD="{{shard}}/16" cargo test -q --profile "$profile" -p cpl-next --test programs every_case_is_where_the_lists_say -- --exact; then
         echo "verdicts-shard: cases are off the committed lists; publishing what they are"
     fi
     ls -d target/cpl-next/shard-"{{shard}}"-of-16/
