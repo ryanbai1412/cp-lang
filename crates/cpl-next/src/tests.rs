@@ -875,6 +875,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
+            &loaded.group_of(modules::PROGRAM),
         );
         let values = consts::Evaluator::new(&d, &loaded);
         let t = checker(
@@ -882,7 +883,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            &[],
+            &crate::program_group(&loaded),
             prior,
             &d.statements,
         )
@@ -929,6 +930,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
+            &loaded.group_of(modules::PROGRAM),
         );
         let values = consts::Evaluator::new(&d, &loaded);
         let t = checker(
@@ -936,7 +938,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            &[],
+            &crate::program_group(&loaded),
             prior,
             &d.statements,
         )
@@ -977,6 +979,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
+            &loaded.group_of(modules::PROGRAM),
         );
         let values = consts::Evaluator::new(&d, &loaded);
         let (t, mut instances) = checker(
@@ -984,7 +987,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            &[],
+            &crate::program_group(&loaded),
             &check::Ids::default(),
             &d.statements,
         )
@@ -1029,6 +1032,7 @@ fn a_copy_lowered_alone_is_the_one_lower_makes() {
         &loaded.modules,
         &loaded.seen,
         &loaded.prelude,
+        &loaded.group_of(modules::PROGRAM),
     );
     let values = consts::Evaluator::new(&d, &loaded);
     let t = checker(
@@ -1036,7 +1040,7 @@ fn a_copy_lowered_alone_is_the_one_lower_makes() {
         &loaded,
         &values,
         Build::program(None, Checks::CHECKED),
-        &[],
+        &crate::program_group(&loaded),
         &check::Ids::default(),
         &d.statements,
     )
@@ -1081,6 +1085,7 @@ fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
+            &loaded.group_of(modules::PROGRAM),
         );
         let values = consts::Evaluator::new(&d, &loaded);
         let t = checker(
@@ -1088,7 +1093,7 @@ fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            &[],
+            &crate::program_group(&loaded),
             &check::Ids::default(),
             &d.statements,
         )
@@ -1124,6 +1129,7 @@ fn an_instance_asked_twice_is_checked_once() {
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
+            &loaded.group_of(modules::PROGRAM),
         );
         let values = consts::Evaluator::new(&d, &loaded);
         let (t, mut instances) = checker(
@@ -1131,7 +1137,7 @@ fn an_instance_asked_twice_is_checked_once() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            &[],
+            &crate::program_group(&loaded),
             &check::Ids::default(),
             &d.statements,
         )
@@ -1191,6 +1197,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
+            &loaded.group_of(modules::PROGRAM),
         );
         let values = consts::Evaluator::new(&d, &loaded);
         let t = checker(
@@ -1198,7 +1205,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &loaded,
             &values,
             Build::program(None, Checks::CHECKED),
-            &[],
+            &crate::program_group(&loaded),
             &check::Ids::default(),
             &d.statements,
         )

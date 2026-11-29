@@ -74,6 +74,7 @@ pub(crate) fn prepare_group(db: &Db, c: usize) -> Result<Prepared, DbError> {
         &[],
         &empty,
         kind,
+        &[],
     )
     .0)
 }
@@ -92,7 +93,16 @@ pub(crate) fn prepare_by_groups(db: &Db) -> Result<Prepared, DbError> {
     let none = vec![false; mods.len()];
     let empty = HashMap::new();
     let kind = Kind::Std(Derives::Rest);
-    let (mut std, _) = layer(Some(&whole), Some(&std), &mods, &none, &[], &empty, kind);
+    let (mut std, _) = layer(
+        Some(&whole),
+        Some(&std),
+        &mods,
+        &none,
+        &[],
+        &empty,
+        kind,
+        &[],
+    );
     std.d = std::mem::take(&mut std.d).by_place_frozen();
     std.own = std::mem::take(&mut std.own).frozen();
     std.public = std::mem::take(&mut std.public).frozen();

@@ -24,7 +24,7 @@ core-02/counted-array-as-list.cp	wrong-reject	check: program:7:13: E0302: expect
 core-02/counted-arrays-share-keys.cp	wrong-reject	check: program:8:33: E0301: a `0..n` indexes a `[0..n]` array: index it with a `0..n`
 core-02/fresh-domain-bare-field-beside-struct-escapes.cp	wrong-error	wanted E0313 on line 8, got: check: program:8:28: E0302: expected `List<Int>`, found `Array<P, Int>`
 core-02/generic-bound-to-a-range-element-has-its-ends.cp	wrong-reject	check: program:6:34: E0606: `T.MAX` needs a bound on `T` that gives `MAX`, and `T` has none (R08.2.2)
-core-02/implicit-type-param.cp	wrong-reject	decls: E0204: unknown type `T`
+core-02/implicit-type-param.cp	wrong-reject	decls: program: E0204: unknown type `T`
 core-02/large-local-array.cp	wrong-reject	check: program:4:27: E0302: expected `Array<0..=3999999, Int>`, found `Array<0..4000000, Int>`
 core-02/lends-not-in-types.cp	wrong-error	wanted E0105 on line 6, got: syntax: program:6:8: E0103: expected a type, found `lends`
 core-02/lift-add.cp	wrong-reject	check: program:5:7: E0606: `?Int` does not implement `Add`
@@ -50,7 +50,7 @@ core-02/str-slices-concat.cp	wrong-reject	check: program:5:7: E0606: `Slice<Str>
 core-02/struct-defaults.cp	wrong-reject	check: program:8:7: E0203: `Tally` has no member `top`
 core-02/struct-methods.cp	wrong-reject	check: program:6:27: E0203: `C` has no member `n`
 core-02/tagged-variant-prints.cp	wrong-output	wanted "Q 3", got "Q\n"
-core-02/top-level-var-cannot-end-a-type.cp	wrong-error	wanted E0326 on line 6, got: decls: E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
+core-02/top-level-var-cannot-end-a-type.cp	wrong-error	wanted E0326 on line 6, got: decls: program: E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	wrong-reject	own: program:11:5: E0603: this returns a value that borrows `q`: `q` is lent by the caller; return a `.clone()`
 core-03/annotation-widens-fresh-read.cp	wrong-reject	check: program:5:17: E0302: expected `Array<0..n, Int>`, found `Array<0..n, 0..=5>`
 core-03/fenwick-range-elements-widen.cp	wrong-reject	check: program:6:7: E0606: `1..=1000000000` does not implement `Add`
@@ -62,7 +62,7 @@ core-03/narrow-array-no-wide-lint.cp	wrong-reject	check: program:3:27: E0302: ex
 core-03/narrow-sum-past-32-bits.cp	wrong-reject	check: program:3:21: E0302: expected `Array<0..=2, 0..=2000000000>`, found `Array<0..3, Int>`
 core-03/narrow-sum-past-u32-same-answer.cp	wrong-reject	check: program:3:21: E0302: expected `Array<0..=1, 0..=4000000000>`, found `Array<0..2, Int>`
 core-03/no-u8.cp	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `U8`
-core-03/no-user-niche-trait.cp	wrong-error	wanted E0204 on line 4, got: decls: E0204: unknown trait `Niche`
+core-03/no-user-niche-trait.cp	wrong-error	wanted E0204 on line 4, got: decls: program: E0204: unknown trait `Niche`
 core-03/range-store-traps.cp	wrong-reject	check: program:3:19: E0302: expected `Array<0..=2, 0..=9>`, found `Array<0..3, Int>`
 core-03/range-type-param-conversion-traps.cp	wrong-reject	check: program:5:9: E0606: `K` does not implement `Hash`
 core-03/range-type-param-converts.cp	wrong-reject	check: program:5:9: E0606: `K` does not implement `Hash`
@@ -131,7 +131,7 @@ core-05/exercise-20-segtree-lent-from-ws.cp	wrong-reject	check: program:13:1: E0
 core-05/exercise-26-return-slice-without-lends.cp	wrong-error	wanted E0603 on line 4, got: check: program:4:39: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
 core-05/exercise-27-lends-from-wrong-param.cp	wrong-error	wanted E0603 on line 3, got: check: program:3:61: E0302: expected `List<Int>`, found `Slice<List<Int>>`
 core-05/exercise-30-nested-fn-writes-var.cp	wrong-reject	check: program:15:24: E0305: `Graph<V, (to: V, e: E)>` is not indexed: it has no `Indexed` impl
-core-05/exercise-33-lends-result-loop-writes-source.cp	wrong-error	wanted E0602 on line 10, got: decls: E0204: unknown type `Filter`
+core-05/exercise-33-lends-result-loop-writes-source.cp	wrong-error	wanted E0602 on line 10, got: decls: program: E0204: unknown type `Filter`
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	wrong-reject	check: program:7:16: E0302: expected `a range with run-time ends`, found `Int`
 core-05/file-body-var-holds-lent.cp	wrong-reject	check: program:9:16: E0302: expected `Str`, found `Slice<Str>`
 core-05/filter-map-walk-lends-parent.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
@@ -141,7 +141,7 @@ core-05/get-of-a-stored-field-lends-it.cp	wrong-reject	own: program:7:44: E0603:
 core-05/lends-fn-returns-view.cp	wrong-reject	check: program:4:47: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
 core-05/lends-rest-of-block-returns.cp	wrong-reject	check: program:4:47: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
 core-05/lends-result-freezes-source.cp	wrong-error	wanted E0602 on line 7, got: check: program:4:47: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
-core-05/lent-generator-blocks-overlapping-write.cp	wrong-error	wanted E0602 on line 8, got: decls: E0204: unknown type `Seq`
+core-05/lent-generator-blocks-overlapping-write.cp	wrong-error	wanted E0602 on line 8, got: decls: program: E0204: unknown type `Seq`
 core-05/lent-var-reassigned-from-itself.cp	wrong-reject	check: program:11:16: E0302: expected `Slice<List<Int>>`, found `Slice<Slice<List<Int>>>`
 core-05/let-field-survives-push-then-reassign.cp	wrong-reject	own: program:9:20: E0602: `s` is written here while `old`, which borrows it, is still used
 core-05/let-field-then-conditional-reassign.cp	wrong-reject	own: program:9:18: E0602: `s` is written here while `old`, which borrows it, is still used
@@ -258,7 +258,7 @@ core-08/no-dyn.cp	wrong-error	wanted E0501 on line 3, got: syntax: program:3:13:
 core-08/no-higher-kinded.cp	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0103: expected `>` to close the generic parameters, found `<`
 core-08/no-inheritance.cp	wrong-error	wanted E0501 on line 4, got: syntax: program:4:11: E0103: expected `:` and the field's type, found `)`
 core-08/no-macros.cp	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0107: expected the end of the line, found a name
-core-08/no-orphan-impl-of-an-imported-trait.cp	wrong-error	wanted E0501 on line 5, got: decls: E0204: unknown trait `Monoid`
+core-08/no-orphan-impl-of-an-imported-trait.cp	wrong-error	wanted E0501 on line 5, got: decls: program: E0204: unknown trait `Monoid`
 core-08/numbers-char-and-bool-meet-the-constant-traits.cp	wrong-reject	check: program:10:39: E0606: `T` has no `impl Eq`, which `==` needs (R08.1.5)
 core-08/op-through-fn-param.cp	wrong-reject	check: program:4:43: E0606: `(T, T) -> T` does not implement `FromOp`
 core-08/operator-compound.cp	wrong-reject	check: program:6:1: E0606: `V2` does not implement `Add`
@@ -345,7 +345,7 @@ next/c_where_02_member_where_on_a_concrete_type_needs_an_impl.cp	bad-header	`// 
 next/d_range_04_constant_end_overflow_traps.cp	bad-header	`// expect: R0202` needs the line it points at to end with `// <- here`
 next/d_range_06_value_param_end_store_checked.cp	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
 next/d_range_08_global_let_end_narrowing_traps.cp	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
-next/d_range_09_global_var_end_rejected.cp	wrong-error	wanted E0326 on line 5, got: decls: E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
+next/d_range_09_global_var_end_rejected.cp	wrong-error	wanted E0326 on line 5, got: decls: program: E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
 next/d_range_11_global_let_end_const_below_rejected.cp	bad-header	`// expect: E0902` needs the line it points at to end with `// <- here`
 next/d_range_12_global_let_end_const_above_rejected.cp	bad-header	`// expect: E0902` needs the line it points at to end with `// <- here`
 next/d_range_13_body_end_const_above_rejected.cp	bad-header	`// expect: E0902` needs the line it points at to end with `// <- here`
@@ -636,7 +636,7 @@ std-prefix/scan-prefix-ends.cp	wrong-reject	check: program:3:16: E0302: expected
 std-prefix/scan-range-array-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 6, got: check: program:6:23: E0305: `Prefix<0..=2, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-sums-are-int.cp	wrong-reject	check: program:6:11: E0606: `1..=1000000000` does not implement `Add`
 std-prefix/scan-walks-its-running-folds.cp	wrong-reject	check: program:13:19: E0203: `Rev<List<Int>>` has no member `scan`
-std-prefix/was-prefix2-names-prefix.cp	wrong-error	wanted E0204 on line 3, got: decls: E0204: unknown type `Prefix2`
+std-prefix/was-prefix2-names-prefix.cp	wrong-error	wanted E0204 on line 3, got: decls: program: E0204: unknown type `Prefix2`
 std-prefix/word-on-strings-names-the-written-type.cp	wrong-error	wanted E0606 on line 4, got: check: program:4:9: E0201: no `prefix` in scope
 std-rand/perm-into-declared-domain.cp	wrong-reject	check: program:6:14: E0606: `V` does not implement `Hash`
 std-rand/perm-is-a-permutation.cp	wrong-reject	check: program:6:7: E0606: `V` does not implement `Hash`

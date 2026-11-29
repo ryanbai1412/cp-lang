@@ -58,7 +58,13 @@ impl Query for Declared {
     fn compute(db: &Db, root: &FileId) -> Result<Same<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = modules::load(db, root);
-        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
+        let d = decls::collect(
+            &std.0,
+            &l.modules,
+            &l.seen,
+            &l.prelude,
+            &l.group_of(modules::PROGRAM),
+        );
         Ok(Same(Arc::new(d)))
     }
 }

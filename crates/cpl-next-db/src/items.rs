@@ -52,6 +52,39 @@ impl Query for ModuleFile {
     }
 }
 
+/// `library_module(file)`: the library module `file` is under the `[libs]` its `Libraries`
+/// name (`m.cp` in the directory they call `kit` is `kit.m`), the one whose `ModuleFile` it is;
+/// `None` for a file no `[libs]` holds, a program.
+pub struct LibraryModule;
+impl Query for LibraryModule {
+    type Key = FileId;
+    type Value = Option<Arc<str>>;
+    const NAME: &'static str = "library_module";
+    fn compute(db: &Db, file: &FileId) -> Result<Self::Value, DbError> {
+        let libs = db.input::<Libraries>(file)?.unwrap_or_default();
+        let path = std::path::Path::new(file.path());
+        for (lib, dir) in libs.iter() {
+            let Ok(rel) = path.strip_prefix(dir) else {
+                continue;
+            };
+            let stem = rel.with_extension("");
+            let parts: Option<Vec<&str>> = stem.iter().map(|p| p.to_str()).collect();
+            let Some(parts) = parts.filter(|p| !p.is_empty()) else {
+                continue;
+            };
+            let module: Arc<str> = format!("{lib}.{}", parts.join(".")).into();
+            if db
+                .get::<ModuleFile>(&(file.clone(), module.clone()))?
+                .as_ref()
+                == Some(file)
+            {
+                return Ok(Some(module));
+            }
+        }
+        Ok(None)
+    }
+}
+
 /// The name an item's id carries: what it declares, an operator fn's operator, an impl's head
 /// (`impl Ord for Pair`), or none for a block of top-level statements.
 fn item_name(item: &ast::Item) -> String {

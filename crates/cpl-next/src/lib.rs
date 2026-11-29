@@ -8,6 +8,7 @@
 
 mod consts;
 pub mod facade;
+pub mod groups;
 pub mod interact;
 pub mod linked;
 pub mod trace;
@@ -345,15 +346,22 @@ fn staged(
         .collect()
 }
 
+/// The modules a build of the program checks whole: the program and its inline modules.
+pub(crate) fn program_group(loaded: &modules::Loaded) -> Vec<decls::ModId> {
+    (loaded.group_of(modules::PROGRAM).into_iter())
+        .map(decls::ModId)
+        .collect()
+}
+
 /// A check of the program `d` collected, given its items `top` in order and the bodies it checks
-/// whether or not a reference reaches them: the program's fns, the trace role's (which events
-/// reach after checking, contract 8), and every fn the modules `library` names declare.
+/// whether or not a reference reaches them: every fn the modules of `group` declare, checked
+/// whole (R11.2.6), and the trace role's (which events reach after checking, contract 8).
 pub(crate) fn checker<'a>(
     d: &'a decls::Decls,
     bodies: &'a dyn cpl_next_decls::views::Bodies,
     consts: &'a dyn check::Consts,
     build: Build,
-    library: &[decls::ModId],
+    group: &[decls::ModId],
     prior: &check::Ids,
     top: &[ItemId],
 ) -> check::Checker<'a> {
@@ -372,6 +380,7 @@ pub(crate) fn checker<'a>(
         top: d,
         syms: &d.syms,
         program: d.program,
+        group: group.to_vec(),
     };
     let mut c = check::Checker::new(v, bodies, consts, build, prior);
     for k in &d.dom_keys {
@@ -400,7 +409,7 @@ pub(crate) fn checker<'a>(
     }
     for id in d.fns.ids() {
         let m = d.f(id).module;
-        if library.contains(&m) || d.of_program(m) || MarkSearches::traces(d, id) {
+        if group.contains(&m) || MarkSearches::traces(d, id) {
             c.body(id);
         }
     }
@@ -483,12 +492,13 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
     let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
     let values = consts::Evaluator::new(&d, &loaded);
+    let group = program_group(&loaded);
     let t = checker(
         &d,
         &loaded,
         &values,
         build.clone(),
-        &[],
+        &group,
         &check::Ids::default(),
         &d.statements,
     )
@@ -618,11 +628,17 @@ pub(crate) fn std_group_unchecked(
         .filter(|&i| Some(&index.names[i]) != index.prelude_module.as_ref())
         .collect();
     let loaded = modules::load_std(db);
-    let d = decls::collect(&std.0, &loaded.modules, &loaded.seen, &loaded.prelude);
-    let at: Vec<decls::ModId> = (own.iter())
-        .filter_map(|&i| d.module_names.iter().position(|n| *n == index.names[i]))
-        .map(decls::ModId)
+    let places: Vec<usize> = (own.iter())
+        .filter_map(|&i| loaded.modules.iter().position(|m| m.name == index.names[i]))
         .collect();
+    let d = decls::collect(
+        &std.0,
+        &loaded.modules,
+        &loaded.seen,
+        &loaded.prelude,
+        &places,
+    );
+    let at: Vec<decls::ModId> = places.into_iter().map(decls::ModId).collect();
     let values = consts::Evaluator::new(&d, &loaded);
     let build = Build::program(judge.cloned(), checks);
     let t = checker(
@@ -670,10 +686,15 @@ fn std_unchecked_in(
         Ok(s) => s,
         Err(e) => return vec![Diag::internal(&e)],
     };
-    let d = decls::collect(&std.0, &loaded.modules, &loaded.seen, &loaded.prelude);
-    let at = (d.module_names.iter())
-        .position(|n| n == m)
-        .map(decls::ModId);
+    let place = loaded.modules.iter().position(|x| x.name == m);
+    let d = decls::collect(
+        &std.0,
+        &loaded.modules,
+        &loaded.seen,
+        &loaded.prelude,
+        place.as_slice(),
+    );
+    let at = place.map(decls::ModId);
     let values = consts::Evaluator::new(&d, &loaded);
     let t = checker(
         &d,
@@ -1058,11 +1079,12 @@ pub(crate) fn units(
         f.diags.extend(own);
         f.diags.sort_by_key(|d| d.stage);
     }
+    let group = program_group(&f.loaded);
     let fns = f.d.fns.ids().filter(|id| {
         let fd = f.d.f(*id);
         // A derived impl's methods are made, not written: they are the struct's.
         let derived = matches!(fd.owner, Some(decls::Owner::Impl(i)) if f.d.impls[i].derived);
-        f.d.of_program(fd.module) && !derived && fd.intrinsic.is_none() && !fd.bodiless()
+        group.contains(&fd.module) && !derived && fd.intrinsic.is_none() && !fd.bodiless()
     });
     let fns = fns.map(|id| {
         let fd = f.d.f(id);

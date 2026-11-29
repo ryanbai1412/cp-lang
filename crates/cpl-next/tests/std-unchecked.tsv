@@ -9,12 +9,12 @@ std.default	0
 std.deque	0
 std.derive	3
 std.domains	0
-std.dp	6
+std.dp	7
 std.dsu	0
 std.fenwick	0
 std.flow	4
 std.geometry	3
-std.graph	16
+std.graph	17
 std.grid	0
 std.hash	0
 std.hashmap	0

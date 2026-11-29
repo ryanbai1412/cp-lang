@@ -19,7 +19,7 @@ use crate::{
     Item, Outcome, Roots, Stage, Type, TypedAt, Unit,
 };
 use cpl_next_db::db::{Db, DbError};
-use cpl_next_db::items::{Libraries, ModuleFile, Source};
+use cpl_next_db::items::{Libraries, LibraryModule, ModuleFile, Source};
 
 /// The only input of every query (contract 0): the files, where the libraries they use are
 /// found, and std. Cheap to clone; equal snapshots give equal answers.
@@ -408,17 +408,47 @@ impl Session {
         })
     }
 
-    /// Every diagnostic of `file`, up to `upto`. `Built` says what `Program` does: every file
-    /// is built here as the program it roots, a library module too.
+    /// Every diagnostic of `file`, up to `upto`: a library module's are its group's, every one
+    /// of its bodies checked (R11.2.6); a program's are its build's, as `Program` says them.
     pub fn diagnostics(&self, file: impl AsRef<str>, upto: Layer) -> Vec<Diagnostic> {
-        let Err(all) = self.program(file.as_ref(), &Entry::Program) else {
-            return Vec::new();
+        let all = match self.library_diagnostics(file.as_ref()) {
+            Some(ds) => ds,
+            None => match self.program(file.as_ref(), &Entry::Program) {
+                Ok(_) => return Vec::new(),
+                Err(all) => all.to_vec(),
+            },
         };
         let whole = |d: &&Diag| matches!(d.stage, Stage::Own | Stage::Link);
         (all.iter())
             .filter(|d| upto != Layer::Typed || !whole(d))
             .map(Diag::diagnostic)
             .collect()
+    }
+
+    /// The diagnostics of the group of library module `file`, checked whole; `None` when `file`
+    /// is no library module.
+    pub(crate) fn library_diagnostics(&self, file: &str) -> Option<Vec<Diag>> {
+        let (id, _, _) = self.file(file)?;
+        let h = &self.snapshot.0;
+        let got = self.work(id).and_then(|w| {
+            let Some(m) = w.db.get::<LibraryModule>(id)? else {
+                return Ok(None);
+            };
+            let names = w.db.get::<crate::groups::LibModules>(id)?;
+            let Some(c) = names.iter().position(|n| **n == *m) else {
+                return Ok(None);
+            };
+            let key = (
+                crate::groups::GroupKey::lib(id.clone(), c),
+                h.judge.clone(),
+                h.checks,
+            );
+            let crate::linked::Shared(got) = w.db.get::<crate::groups::GroupBodies>(&key)?;
+            Ok(Some(
+                got.iter().flat_map(|(_, ds)| ds.iter().cloned()).collect(),
+            ))
+        });
+        got.unwrap_or_else(|e| Some(vec![Diag::internal(&e)]))
     }
 
     /// Each fn `file` declares and each of its statements, with its diagnostics, and every

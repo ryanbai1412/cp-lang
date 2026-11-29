@@ -580,6 +580,7 @@ struct Cx<'a> {
     syms: &'a Syms,
     /// The program's module.
     program: ModId,
+    group: Vec<ModId>,
     /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
     top_keys: Vec<(ItemId, Sym)>,
     /// Each block's `@memo` fn checked so far.
@@ -1010,6 +1011,9 @@ pub struct Views<'a> {
     pub syms: &'a Syms,
     /// The program's module.
     pub program: ModId,
+    /// The modules checked whole: their fns' and impls' errors are said whether or not a
+    /// check reaches them (R11.2.6).
+    pub group: Vec<ModId>,
 }
 
 impl<'a> Checker<'a> {
@@ -1041,6 +1045,7 @@ impl<'a> Checker<'a> {
             top,
             syms,
             program,
+            group,
         } = v;
         let top_values = top.top_values(program);
         let cx = Cx {
@@ -1070,6 +1075,7 @@ impl<'a> Checker<'a> {
             tables,
             syms,
             program,
+            group,
             top_keys: (top_values.iter())
                 .map(|t| (t.item.clone(), t.name))
                 .collect(),
@@ -1841,7 +1847,7 @@ impl<'a> Cx<'a> {
             for im in live_impls(d, t) {
                 if let Some(m) = self.method_in(&im.methods, &f.name) {
                     let made = matches!(im.for_, Ty::Struct(s, ..) if d.s(s).record);
-                    let quiet = !names.of_program(im.module) || made;
+                    let quiet = !self.group.contains(&im.module) || made;
                     match im.for_ {
                         Ty::Struct(s, ..)
                             if matches!(d.f(m).body, decls::Body::Synth(_))

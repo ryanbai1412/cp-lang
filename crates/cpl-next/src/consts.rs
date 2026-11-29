@@ -208,6 +208,7 @@ impl<'a> Evaluator<'a> {
     /// top-level `let`, on the engine: the values of the globals those `let`s bind.
     fn execute(&self, main: &[ItemId], values: &[SourceId]) -> Ran {
         let lets = values.len();
+        let group = crate::program_group(self.loaded);
         let mut c = crate::checker(
             self.d,
             self.loaded,
@@ -215,7 +216,7 @@ impl<'a> Evaluator<'a> {
             // A constant is worked out in the compiler, so each check costs nothing there and
             // one that fails is a compile error, whatever checks the build keeps at run time.
             Build::program(None, Checks::CHECKED),
-            &[],
+            &group,
             &check::Ids::default(),
             main,
         );

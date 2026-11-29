@@ -374,7 +374,7 @@
     "core-04/char-domain-word-read.cp",
     "std-strings/string-algorithms-over-domain-array.cp"
   ],
-  "next_library_gates": 6,
+  "next_library_gates": 2,
   "next_entry_rules": 4,
   "next_debug_text_logic": 4,
   "next_host_stack_grow": 0,

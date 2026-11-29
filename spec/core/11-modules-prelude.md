@@ -57,6 +57,14 @@ use lib.treap  // the contestant's library root, from cp.toml
   called functions and used generic instances cost bytes
   (`tools/bundle.md`). Library code is specialized where it is used, so
   it is as fast as code in the file. (R11.2.4)
+- Every module is checked whole, once, in its group (the modules
+  that read one another), the same way for std, a `cp.toml` library
+  and the program, and with the same answer whichever program imports
+  it. What is said depends on the command: `cpl check` of a library
+  and the editor say every error of its groups; a build says the
+  program's own and those of the library bodies the program runs, so
+  an error in a library fn no program reaches never fails a build.
+  (R11.2.6)
 
 ## 11.3 The prelude
 

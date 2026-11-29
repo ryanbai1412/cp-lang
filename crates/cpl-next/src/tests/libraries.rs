@@ -69,6 +69,7 @@ fn std_modules_are_those_of_std_layer() {
         &loaded.modules,
         &loaded.seen,
         &loaded.prelude,
+        &loaded.group_of(modules::PROGRAM),
     );
     let of = |name: &str| {
         let i = (d.module_names.iter()).position(|m| m == name);
@@ -235,4 +236,99 @@ fn a_std_module_copied_into_a_library_behaves_as_std() {
     let made = db.computed();
     assert_eq!(made.get("std_group"), Some(&groups), "{made:?}");
     assert_eq!(made.get("std_decls"), Some(&1), "{made:?}");
+}
+
+/// A library module's group is checked whole over what it reads, whichever program imports it:
+/// an error in a body no program reaches is its group's to say, once (R11.2.6).
+#[test]
+fn a_library_group_says_an_unreached_bodys_error_once() {
+    let dir = std::env::temp_dir().join(format!("cpl-lib-group-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("kit")).unwrap();
+    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
+    let lib = "pub struct W:\n    pub v: Int\n\nimpl Show for W:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        out.append(nope)\n";
+    std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
+    let (db, root) = alone("use kit.m.{W}\nprint(W(1).v)\n", &Roots::from(&dir));
+    std::fs::remove_dir_all(&dir).unwrap();
+    let libs = db.get::<crate::groups::LibModules>(&root).unwrap();
+    assert_eq!(&libs[..], ["kit.m".to_string()]);
+    let key = (crate::groups::GroupKey::lib(root, 0), None, Checks::CHECKED);
+    let crate::linked::Shared(got) = db.get::<crate::groups::GroupBodies>(&key).unwrap();
+    let ds: Vec<String> = (got.iter())
+        .flat_map(|(_, ds)| ds.iter().map(|d| d.to_string()))
+        .collect();
+    let nope = ds.iter().filter(|d| d.contains("no `nope` in scope"));
+    assert_eq!(nope.count(), 1, "{ds:?}");
+}
+
+/// `cpl check` of a library module says its group's errors, an unreached body's too, while a
+/// program that never runs that body builds clean (R11.2.6).
+#[test]
+fn checking_a_library_module_says_an_unreached_bodys_error() {
+    use crate::facade::{Layer, Session, Snapshot, World};
+    let dir = std::env::temp_dir().join(format!("cpl-lib-check-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("kit")).unwrap();
+    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
+    let lib = "pub struct W:\n    pub v: Int\n\nimpl Show for W:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        out.append(nope)\n";
+    let (m, main) = (dir.join("kit/m.cp"), dir.join("main.cp"));
+    std::fs::write(&m, lib).unwrap();
+    let (m, main) = (m.display().to_string(), main.display().to_string());
+    let snapshot = (Snapshot::new(World::Disk).with_file(&m, lib))
+        .with_file(&main, "use kit.m.{W}\nprint(W(1).v)\n");
+    let s = Session::open(snapshot);
+    let said: Vec<String> = (s.diagnostics(&m, Layer::Program).iter())
+        .map(|d| d.message.clone())
+        .collect();
+    let built = s.diagnostics(&main, Layer::Program);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let nope = said.iter().filter(|d| d.contains("no `nope` in scope"));
+    assert_eq!(nope.count(), 1, "{said:?}");
+    assert!(built.is_empty(), "{built:?}");
+}
+
+/// A library's group says the same, byte for byte, checked alone from its own file as under
+/// either program that imports it (R11.2.6).
+#[test]
+fn a_library_group_says_the_same_alone_and_under_each_program() {
+    use crate::facade::{Session, Snapshot, World};
+    let dir = std::env::temp_dir().join(format!("cpl-lib-same-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("kit")).unwrap();
+    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
+    let n = "pub fn twice(x: Int) -> Int = x * 2\n\npub fn lost() -> Int = gone + 1\n";
+    let m = "use kit.n.{twice}\n\npub struct W:\n    pub v: Int\n\npub fn quad(x: Int) -> Int = twice(twice(x))\n\nimpl Show for W:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        out.append(nope)\n";
+    std::fs::write(dir.join("kit/n.cp"), n).unwrap();
+    std::fs::write(dir.join("kit/m.cp"), m).unwrap();
+    let file = dir.join("kit/m.cp").display().to_string();
+    let s = Session::open(Snapshot::new(World::Disk).with_file(&file, m));
+    let alone: Vec<String> = (s
+        .library_diagnostics(&file)
+        .expect("a library module")
+        .iter())
+    .map(|d| d.to_string())
+    .collect();
+    let under = |src: &str| {
+        let (db, root) = super::alone(src, &Roots::from(&dir));
+        let libs = db.get::<crate::groups::LibModules>(&root).unwrap();
+        let c = libs
+            .iter()
+            .position(|l| l == "kit.m")
+            .expect("kit.m is read");
+        let key = (crate::groups::GroupKey::lib(root, c), None, Checks::CHECKED);
+        let crate::linked::Shared(got) = db.get::<crate::groups::GroupBodies>(&key).unwrap();
+        (got.iter()
+            .flat_map(|(_, ds)| ds.iter().map(|d| d.to_string())))
+        .collect::<Vec<_>>()
+    };
+    let one = under("use kit.m.{W}\nprint(W(1).v)\n");
+    let two = under("use kit.n.{twice}\nuse kit.m.{quad}\nprint(quad(twice(1)))\n");
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(
+        alone.iter().any(|d| d.contains("no `nope` in scope")),
+        "{alone:?}"
+    );
+    assert!(
+        !alone.iter().any(|d| d.contains("gone")),
+        "kit.n's error is its group's: {alone:?}"
+    );
+    assert_eq!(alone, one);
+    assert_eq!(alone, two);
 }

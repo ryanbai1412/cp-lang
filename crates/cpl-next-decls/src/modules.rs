@@ -475,6 +475,21 @@ pub struct Loaded {
 }
 
 impl Loaded {
+    /// The modules checked whole with module `root`: it and the inline modules within it
+    /// (R11.2.6), by place.
+    pub fn group_of(&self, root: &str) -> Vec<usize> {
+        let place = |n: &str| self.modules.iter().position(|m| m.name == n);
+        let of_root = |mut i: usize| loop {
+            if self.modules[i].name == root {
+                return true;
+            }
+            match self.modules[i].within.as_deref().and_then(place) {
+                Some(w) => i = w,
+                None => return false,
+            }
+        };
+        (0..self.modules.len()).filter(|&i| of_root(i)).collect()
+    }
     /// The text of the module `at` is in.
     pub fn text_of(&self, at: &SourceId) -> &Text {
         let i = self.index.get(&*at.item.module).copied();
@@ -779,6 +794,17 @@ fn unread(item: &SyntaxNode) -> impl Iterator<Item = Span> {
 /// re-parses only the file it touches. It only reads `db`: a file without a `Source` is in
 /// `Loaded::missing`.
 pub fn load(db: &Db, root: &FileId) -> Loaded {
+    load_from(db, root, None)
+}
+
+/// Library module `module`, under the roots `db`'s `Libraries(root)` names, and every module it
+/// reaches, with an empty program: what its group is checked over whole, the same whichever
+/// program imports it (R11.2.6).
+pub fn load_library(db: &Db, root: &FileId, module: &str) -> Loaded {
+    load_from(db, root, Some(module))
+}
+
+fn load_from(db: &Db, root: &FileId, library: Option<&str>) -> Loaded {
     enum Got {
         Std(usize),
         Lib(Parsed),
@@ -799,7 +825,11 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
         .collect();
     let prelude = std.prelude.clone();
     let mut missing_files: Vec<(String, PathBuf)> = Vec::new();
-    let program = Parsed::read(db, root.clone(), PROGRAM).unwrap_or_else(|| {
+    let read = match library {
+        Some(_) => Some(Parsed::empty(PROGRAM, Default::default())),
+        None => Parsed::read(db, root.clone(), PROGRAM),
+    };
+    let program = read.unwrap_or_else(|| {
         missing_files.push((PROGRAM.into(), PathBuf::from(root.path())));
         Parsed::empty(PROGRAM, Default::default())
     });
@@ -812,6 +842,7 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
     let mut queue: VecDeque<(String, Option<SourceId>)> = uses(&program.items)
         .map(|(m, _, at)| (m, Some(at)))
         .collect();
+    queue.extend(library.map(|m| (m.to_string(), None)));
     let mut seen = HashSet::new();
     // A module and another its `use` lines name, and where.
     let mut edges: Vec<(String, String, Option<SourceId>)> = Vec::new();

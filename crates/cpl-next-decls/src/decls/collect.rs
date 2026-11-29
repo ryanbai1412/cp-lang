@@ -94,6 +94,7 @@ fn prepare_std(
         &[],
         &HashMap::new(),
         Kind::Std(Derives::Every),
+        &[],
     );
     std.d = std::mem::take(&mut std.d).by_place_frozen();
     std.own = std::mem::take(&mut std.own).frozen();
@@ -102,12 +103,14 @@ fn prepare_std(
 }
 
 /// A program's declarations over std's: `mods` are std's modules in their order, then the
-/// program's libraries and the program; `seen` says which of them the program loads.
+/// program's libraries and the program; `seen` says which of them the program loads, and
+/// `group` (by place) which are checked whole, whose declaration errors are said at once.
 pub fn collect(
     std: &Prepared,
     mods: &[crate::modules::Module],
     seen: &[bool],
     prelude: &HashMap<String, String>,
+    group: &[usize],
 ) -> Decls {
     let after_std: Vec<bool> = (0..mods.len())
         .map(|mi| mi >= std.d.module_names.len())
@@ -120,6 +123,7 @@ pub fn collect(
         seen,
         prelude,
         Kind::Program,
+        group,
     );
     let mut d = layer.d;
     d.statements = main;
@@ -188,6 +192,7 @@ fn layer(
     seen: &[bool],
     prelude: &HashMap<String, String>,
     kind: Kind,
+    group: &[usize],
 ) -> (Prepared, Vec<ItemId>) {
     let (is_program, derives) = match kind {
         Kind::Program => (true, Derives::Every),
@@ -1027,21 +1032,24 @@ fn layer(
             d.role_members.insert(m, found);
         }
     }
-    // The program's own declaration errors are said at once; every other module's stay with
-    // their item or module until the program reaches it. A fn whose refusal is said is the error.
+    // The checked group's declaration errors are said at once; every other module's stay with
+    // their item or module until a check reaches it (R11.2.6). A fn whose refusal is said is
+    // the error.
     let ours: Vec<bool> = (0..d.module_errors.len())
-        .map(|m| d.of_program(ModId(m)))
+        .map(|m| group.contains(&m))
         .collect();
     for i in d.structs.ids() {
         if ours[d.structs[i].module.0] {
             let errors = d.item_errors.structs.remove(&i).unwrap_or_default();
-            d.errors.extend(errors);
+            let m = d.module_names[d.structs[i].module.0].clone();
+            d.errors.extend(errors.into_iter().map(|e| e.in_module(&m)));
         }
     }
     for i in d.traits.ids() {
         if ours[d.traits[i].module.0] {
             let errors = d.item_errors.traits.remove(&i).unwrap_or_default();
-            d.errors.extend(errors);
+            let m = d.module_names[d.traits[i].module.0].clone();
+            d.errors.extend(errors.into_iter().map(|e| e.in_module(&m)));
         }
     }
     for i in d.fns.ids() {
@@ -1050,12 +1058,15 @@ fn layer(
         }
         if ours[d.fns[i].module.0] {
             let errors = d.item_errors.fns.remove(&i).unwrap_or_default();
-            d.errors.extend(errors);
+            let m = d.module_names[d.fns[i].module.0].clone();
+            d.errors.extend(errors.into_iter().map(|e| e.in_module(&m)));
         }
     }
     for m in (0..ours.len()).filter(|m| ours[*m]) {
         let errors = std::mem::take(&mut d.module_errors[m]);
-        d.errors.extend(errors);
+        let name = d.module_names[m].clone();
+        d.errors
+            .extend(errors.into_iter().map(|e| e.in_module(&name)));
     }
     d.rank_impls();
     d.marks_by = super::MarkIndex::of(&d);
