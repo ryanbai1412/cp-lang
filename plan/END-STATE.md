@@ -69,7 +69,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 26 | Facade queries agree | measured | `facade_disagreements` 3,106 → 0 |
+| 26 | Facade queries agree | measured | `facade_disagreements` 2,461 → 0 |
 
 ## New-pipeline debt left
 
