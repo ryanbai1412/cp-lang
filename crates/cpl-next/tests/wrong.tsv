@@ -823,7 +823,6 @@ std-segtree/stock-actions-fix-tags-through-acts.cp	wrong-reject	check: std.tree:
 std-segtree/tag-into-untagged-node-matches-brute.cp	wrong-reject	check: program:16:34: E0302: expected `(a: Int, b: Int)`, found `Tuple2<Int, Int>`
 std-segtree/typed-bare-op-first.cp	wrong-reject	check: std.segtree:100:52: E0302: expected `Range<Int>`, found `O`
 std-seq/adjacent-buckets-counting-sort-span.cp	wrong-reject	link: E9999: Optimized IR: lambda: a return of Int, not the result
-std-seq/array-inverse-missing-image-traps.cp	wrong-trap	wanted R0001 on line 4, got: trap: R0401: line 4: inverse requires domains of equal size
 std-seq/bsearch-cut-and-int-range-ends.cp	wrong-reject	check: program:4:1: E0606: `?Int` does not implement `Show`
 std-seq/bsearch-true-then-false-traps.cp	wrong-reject	check: program:4:7: E0203: `List<Int>` has no member `bsearch`
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	wrong-reject	check: std.seq:2735:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
@@ -834,8 +833,6 @@ std-seq/covering-matches-brute.cp	wrong-reject	check: program:12:30: E0301: a `P
 std-seq/cycle-on-list-literal.cp	wrong-reject	check: program:2:7: E0203: `List<Int>` has no member `cycle`
 std-seq/dedup-first-some-tally-group.cp	wrong-reject	check: program:8:7: E0305: `Counter<Char, Int>` is not indexed: it has no `Indexed` impl
 std-seq/every-view-keeps-the-traits-it-wraps.cp	wrong-reject	check: std.seq:1789:54: E0606: `S` does not implement `Indexed`
-std-seq/inverse-empty.cp	wrong-reject	check: program:3:7: E0203: `List<Int>` has no member `inverse`
-std-seq/inverse-not-bijection-traps.cp	wrong-reject	check: program:2:7: E0203: `List<Int>` has no member `inverse`
 std-seq/lis-and-cartesian-tree-match-brute.cp	wrong-reject	check: program:9:1: E0606: `?T3` does not implement `Show`
 std-seq/maximal-empty.cp	wrong-reject	check: program:4:7: E0203: `List<Int>` has no member `maximal`
 std-seq/maximal-window-sum.cp	wrong-reject	check: program:3:12: E0203: `List<Int>` has no member `maximal`
@@ -850,7 +847,6 @@ std-seq/minimal-never-ok-is-none.cp	wrong-reject	check: program:3:11: E0203: `Li
 std-seq/nearest-smaller-same-and-perm-bodies.cp	wrong-reject	check: program:7:1: E0606: `?T3` does not implement `Show`
 std-seq/next-smaller-by-desc-domain-values.cp	wrong-reject	check: program:8:1: E0606: `?I` does not implement `Show`
 std-seq/online-lis-mono-stack-rollback.cp	wrong-reject	check: program:31:52: E0203: `(u: Int, v: Int)` has no member `swap`
-std-seq/perm-inverse-list-domain.cp	wrong-reject	check: program:5:95: E0203: `List<Int>` has no member `inverse`
 std-seq/perm-rank-partition-and-inverse.cp	wrong-reject	check: program:16:1: E0606: `?T3` does not implement `Show`
 std-seq/permutations-lcs-radix-outermost.cp	wrong-reject	check: std.seq:2867:19: E0606: `T` does not implement `Clone`
 std-seq/pop-merge-partition-majority-bodies.cp	wrong-reject	check: std.seq:2839:23: E0606: `T` does not implement `Ord`
@@ -885,7 +881,6 @@ std-seq/seq-u38-prefix-excl-method.cp	wrong-reject	check: program:11:16: E0305: 
 std-seq/seq-u39-combined-scan.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `scan`
 std-seq/seq-u41-frequency-counts.cp	wrong-reject	check: program:4:7: E0305: `Counter<Int, Int>` is not indexed: it has no `Indexed` impl
 std-seq/seq-u47-sort-slice.cp	wrong-reject	check: program:4:1: E0403: a `mut self` method needs a place
-std-seq/seq-u49-permutation-tools.cp	wrong-reject	check: program:6:7: E0203: `List<Int>` has no member `perm_cycles`
 std-seq/seq-u51-linear-sorts.cp	wrong-reject	check: std.seq:2867:19: E0606: `T` does not implement `Clone`
 std-seq/seq-u54-merge-sorted.cp	wrong-reject	check: program:3:78: E0201: unknown name `merge_sorted`
 std-seq/seq-u57-unzip.cp	wrong-reject	check: program:4:20: E0302: expected `Int`, found `Tuple2<Int, Char>`
@@ -905,7 +900,6 @@ std-seq/swap-at-list-in-place.cp	wrong-reject	check: program:4:1: E0203: `List<I
 std-seq/swap-at-same-key.cp	wrong-reject	check: program:3:1: E0203: `List<Int>` has no member `swap_at`
 std-seq/take-drop-drop-last-clamped.cp	wrong-reject	check: program:7:7: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 std-seq/tally-unseen-reads-zero.cp	wrong-reject	check: program:4:7: E0305: `Counter<Char, Int>` is not indexed: it has no `Indexed` impl
-std-seq/valleys-match-brute.cp	wrong-reject	check: program:11:14: E0203: `List<Int>` has no member `valleys`
 std-seq/wrong-way-check-allows-constant-predicates.cp	wrong-reject	check: program:5:7: E0203: `List<Int>` has no member `bsearch`
 std-seq/zip-walks-a-stream-beside-positions.cp	wrong-reject	check: program:5:20: E0606: `()` does not implement `Seq`
 std-slope/concave-suffix-max-of-flat.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
@@ -978,7 +972,6 @@ std-tree/path-fold-without-rev-stops-naming-the-fix.cp	wrong-reject	check: std.t
 std-tree/rooted-single-long-paths.cp	wrong-reject	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
 std-window/sweep-empty-sits-at-its-cut.cp	wrong-reject	check: program:10:9: E0606: `Sum` does not implement `Track`
 std-window/sweep-move-feeds-track.cp	wrong-reject	check: program:10:10: E0606: `Sum` does not implement `Track`
-std-window/track-infers-element-from-sequence.cp	wrong-reject	check: program:4:12: E0203: `List<(w: Int)>` has no member `minimal`
 std-window/undoing-passed-straight-to-minimal.cp	wrong-reject	check: program:7:13: E0203: `List<Tuple2<V, V>>` has no member `minimal`
 std-window/window-fold-picks-op-strategy.cp	wrong-reject	check: program:6:7: E0606: `Gen<Int>` does not implement `Indexed`
 tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	wrong-reject	check: program:3:34: E0210: no intrinsic `long long s = 0; for (auto x : xs) s += x; return s;`; the table has raw_empty, raw_new, raw_get, raw_set, move_out, unset_cells, key_check, range_check, value_check, char_of, rand_word, read_byte, read_int, input_peek, token_check, input_check, input_left, code_of, u64_of, int_of_u64, i128_of, int_of_i128, f64_of_i128, i128_of_u64, u64_of_i128, f64_of, f64_bits, out, f64_parse, flush, popcount, abs, ctz, clz, bit_width, bit_ceil, sqrt, sin, cos, tan, asin, acos, atan2, hypot, exp, ln, floor, ceil, round, trunc, dom_count, dom_nth, dom_at, dom_counted, dom_ord

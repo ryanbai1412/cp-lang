@@ -10262,7 +10262,7 @@ and C's seven Rev cases once the Rev commit lands.
 - **Effect.** `ops::rules::int_token` strips either sign before it tells the two apart, and its C++ spelling no longer refuses a `+` past `Int`. `core-10/read-int-plus-past-int-traps.cp` pins it on 3 runners.
 - **Amended 2026-11-29.** A struct's static fns, `new` included, are forms like free fns, so `T(args)` takes the `new` its labels and count fit (R02.6.3), and two that meet are E0702 (`core-06/overloads-of-a-struct-new-that-meet-clash`). A form fits a call only when each of its parameters with no default is given: `pick(y: 5, tag: 0)` takes `pick(; y, tag)`, not `pick(x, y; tag)` with `x` missing (`core-06/a-label-never-fills-a-skipped-position`).
 
-## 730. An array over a range of `Int`s keeps its run; a domain's array keeps only its storage (check, 2026-11-28)
+## 735. An array over a range of `Int`s keeps its run; a domain's array keeps only its storage (check, 2026-11-28)
 
 - **Call.** R04b.1.5: `Array<D, T>` is std's `buf: Raw<T>` and `run: Run<D>`, `Run` a
   `@role(run)` struct of `lo` and `len`. One layout fact (`layout::keeps_run`) decides per
