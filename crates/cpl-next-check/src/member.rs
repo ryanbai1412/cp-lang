@@ -1176,13 +1176,19 @@ impl<'a> Cx<'a> {
         // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
         // (R05.3.3).
         let mutates = |m: FnId| self.items.f(m).self_mode == SelfMode::Mut;
-        let found = self.member_named(&self.recv_ty(&recv.ty), name.sym);
-        let lent = match (super::index::unparen(base.clone()), found) {
-            (next::Expr::Index(ix), Some(decls::Member::Method(m, ..)))
-                if self.errors.len() == errs && mutates(m) =>
-            {
-                ix
-            }
+        let rt = self.recv_ty(&recv.ty);
+        let taker = match self.member_named(&rt, name.sym) {
+            Some(decls::Member::Method(m, ..)) => Some(m),
+            Some(_) => None,
+            // `adj[u].sort()`: so is an element's, of a free fn whose `mut self` it fits.
+            None if matches!(recv.kind, TK::Elem(_)) => self.syms.get(name.text).and_then(|n| {
+                decls::shaped_member(self.items, self.methods, &rt, n)
+                    .or_else(|| decls::method_for(self.items, self.methods, n, &rt))
+            }),
+            None => None,
+        };
+        let lent = match (super::index::unparen(base.clone()), taker) {
+            (next::Expr::Index(ix), Some(m)) if self.errors.len() == errs && mutates(m) => ix,
             _ => return self.member_on(recv, name, call, span, want, written_targs),
         };
         let (mut pre, at) = (Vec::new(), self.at(&lent));
