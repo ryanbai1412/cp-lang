@@ -14,6 +14,12 @@ own="$(cd "$(git rev-parse --git-dir)" && pwd)"
 # scripts/ci.py lists here the commit-tier steps it has yet to finish.
 progress="$own/cpl-commit-progress.$$"
 trap 'rm -f "$out" "$progress"' EXIT
+# plan/END-STATE.md is generated from the tree (gen.toml): the commit carries it fresh, so a
+# direct push that skips land.sh never leaves main red on end_state_broken (coordinator 18:27).
+if [ -f "$root/scripts/end-state.py" ] && (cd "$root" && uv run --quiet python scripts/end-state.py >/dev/null 2>&1) &&
+    ! git -C "$root" diff --quiet -- plan/END-STATE.md; then
+    git -C "$root" add plan/END-STATE.md && echo "pre-commit: regenerated plan/END-STATE.md into the commit" >&2
+fi
 CPL_PRE_COMMIT=1 CPL_COMMIT_PROGRESS="$progress" timeout "$limit" "$root/scripts/check.sh" --commit 2>&1 | tee "$out"
 status=${PIPESTATUS[0]}
 if [ "$status" -ne 124 ]; then
