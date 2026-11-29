@@ -1106,6 +1106,7 @@ core-07/range-slice-outside-traps.cp
 core-07/record-literal-compared-takes-other-side-type.cp
 core-07/reducer-over-yields-getter-with-capture.cp
 core-07/rev-does-not-satisfy-indexed.cp
+core-07/rev-items-keep-source-keys.cp
 core-07/rev-iter-resolves-through-seq.cp
 core-07/rev-of-a-generator-needs-bidir.cp
 core-07/rev-of-slice-is-not-indexable.cp
@@ -3235,6 +3236,7 @@ std-seq/seq-u11-group-by-key.cp
 std-seq/seq-u12-sort-by-key.cp
 std-seq/seq-u14-windows-and-pairs.cp
 std-seq/seq-u15-zip-and-items.cp
+std-seq/seq-u16-rev-keeps-keys.cp
 std-seq/seq-u18-aggregates-every-shape.cp
 std-seq/seq-u19-distinct-sorted.cp
 std-seq/seq-u20-first-some.cp

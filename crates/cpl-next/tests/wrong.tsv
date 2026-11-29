@@ -241,15 +241,14 @@ core-07/range-sum-closed-form-exact-near-limit.cp	timeout	the interpreter passed
 core-07/range-sum-closed-form-traps-on-overflow.cp	timeout	the interpreter passed 10 s
 core-07/range-sum-is-ranges-own.cp	timeout	the interpreter passed 10 s
 core-07/rev-and-filter-keys-walk.cp	wrong-reject	check: program:5:19: E0203: `Rev<List<Int>>` has no member `keys`
-core-07/rev-drop-in-walk-order.cp	wrong-reject	check: program:6:24: E0606: `Rev<Slice<List<Int>>>` does not implement `Keyed`
-core-07/rev-drop-last-in-walk-order.cp	wrong-reject	check: program:6:24: E0606: `Rev<Slice<List<Int>>>` does not implement `Keyed`
+core-07/rev-drop-in-walk-order.cp	split	C++: exit Some(3):  ev set a 10 20 30
+core-07/rev-drop-last-in-walk-order.cp	split	C++: exit Some(3):  ev set a 10 20 30
 core-07/rev-is-a-nameable-view.cp	wrong-reject	check: program:8:62: E0606: `Rev<List<Int>>` does not implement `Keyed`
-core-07/rev-items-keep-source-keys.cp	wrong-reject	check: program:6:15: E0606: `Rev<Array<V, Int>>` does not implement `Keyed`
 core-07/rev-keeps-direction-through-generic-fn.cp	wrong-reject	check: program:10:7: E0606: `Rev<List<Int>>` does not implement `Keyed`
 core-07/rev-keeps-keys.cp	wrong-reject	check: program:6:27: E0203: `Rev<List<Int>>` has no member `keys`
-core-07/rev-pieces-cut-in-walk-order.cp	wrong-reject	check: program:9:24: E0606: `Rev<Slice<List<Int>>>` does not implement `Keyed`
-core-07/rev-take-in-walk-order.cp	wrong-reject	check: program:6:24: E0606: `Rev<Slice<List<Int>>>` does not implement `Keyed`
-core-07/rev-take-last-in-walk-order.cp	wrong-reject	check: program:6:24: E0606: `Rev<Slice<List<Int>>>` does not implement `Keyed`
+core-07/rev-pieces-cut-in-walk-order.cp	split	C++: exit Some(1):  =================================================================
+core-07/rev-take-in-walk-order.cp	split	C++: exit Some(3):  ev set a 10 20 30
+core-07/rev-take-last-in-walk-order.cp	split	C++: exit Some(3):  ev set a 10 20 30
 core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	wrong-reject	check: program:8:13: E0302: expected `Array<P, Int>`, found `Rev<Array<P, Int>>`
 core-07/rotate-needs-var.cp	wrong-error	wanted E0401 on line 5, got: check: program:5:1: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-07/run-items-literal-index-not-a-key.cp	wrong-error	wanted E0305 on line 6, got: check: program:5:15: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
@@ -928,7 +927,7 @@ std-seq/prelude-find-resolves-to-seq.cp	wrong-reject	check: std.strings:427:8: E
 std-seq/rebase-str-keys-from-zero.cp	wrong-reject	own: program:4:9: E0603: `t` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	wrong-reject	check: program:4:13: E0203: `List<_>` has no member `rekey`
 std-seq/rekey-takes-a-range-not-stepped-keys.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:27: E0203: `List<_>` has no member `rekey`
-std-seq/rev-piece-walks-backward.cp	wrong-reject	check: std.seq:1779:50: E0606: `S` does not implement `Indexed`
+std-seq/rev-piece-walks-backward.cp	split	C++: exit Some(1):  =================================================================
 std-seq/reverse-and-join-are-std-bodies.cp	wrong-reject	check: program:11:1: E0403: a `mut self` method needs a place
 std-seq/ring-one-item-next-prev.cp	wrong-reject	check: program:2:7: E0203: `List<Int>` has no member `ring`
 std-seq/ring-span-windows-cyclic-sum.cp	wrong-reject	check: program:6:9: E0203: `List<Int>` has no member `ring`
@@ -945,8 +944,7 @@ std-seq/seq-u08-scan-over-slice.cp	wrong-reject	check: program:3:7: E0203: `Slic
 std-seq/seq-u12-sort-by-key-cost.cp	timeout	the interpreter passed 10 s
 std-seq/seq-u13-sort-order-and-ranks.cp	wrong-reject	check: program:5:12: E0203: `List<Int>` has no member `inverse`
 std-seq/seq-u14-windows-and-pairs-cost.cp	timeout	the interpreter passed 10 s
-std-seq/seq-u16-rev-keeps-keys-cost.cp	wrong-reject	check: program:6:15: E0606: `Rev<List<Int>>` does not implement `Keyed`
-std-seq/seq-u16-rev-keeps-keys.cp	wrong-reject	check: program:5:15: E0606: `Rev<Array<I, Int>>` does not implement `Keyed`
+std-seq/seq-u16-rev-keeps-keys-cost.cp	timeout	the interpreter passed 10 s
 std-seq/seq-u17-slices-are-views-cost.cp	wrong-reject	check: program:10:10: E0302: expected `List<Int>`, found `Slice<List<Int>>`
 std-seq/seq-u17-slices-are-views.cp	wrong-reject	check: program:4:10: E0302: expected `List<Int>`, found `Slice<List<Int>>`
 std-seq/seq-u23-running-extreme.cp	wrong-reject	check: program:3:9: E0203: `List<Int>` has no member `scan`
@@ -975,7 +973,7 @@ std-seq/span-rejects-cuts-of-two-domains.cp	wrong-error	wanted E0301 on line 5, 
 std-seq/step-at-off-stride-traps.cp	wrong-trap	wanted R0101 on line 5, got: trap: R0401: line 5: assertion failed
 std-seq/step-keys-at-the-edges.cp	wrong-reject	check: program:6:86: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 std-seq/step-read-past-the-last-stride-traps.cp	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
-std-seq/sum-of-rev-piece.cp	wrong-reject	check: std.seq:1789:54: E0606: `S` does not implement `Indexed`
+std-seq/sum-of-rev-piece.cp	split	C++: exit Some(1):  =================================================================
 std-seq/swap-at-list-in-place.cp	wrong-reject	check: program:4:1: E0203: `List<Int>` has no member `swap_at`
 std-seq/swap-at-same-key.cp	wrong-reject	check: program:3:1: E0203: `List<Int>` has no member `swap_at`
 std-seq/take-drop-drop-last-clamped.cp	wrong-reject	check: program:7:7: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
