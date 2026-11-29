@@ -50,7 +50,7 @@ std.segtree	29
 std.seq	59
 std.show	0
 std.slope	0
-std.sparse	1
+std.sparse	0
 std.spec	0
 std.stream	0
 std.strings	42
