@@ -14,14 +14,21 @@ concurrency:
 jobs:
   bin:
     name: cpl and cpl-next for this SHA
-    runs-on: ubuntu-latest
+    # Lanes run these on Ubuntu 22.04 (glibc 2.35); an ubuntu-latest build needs glibc 2.39.
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
         with:
-          target: release
+          # Its own cache: main's target/ is built on ubuntu-latest, against the newer glibc.
+          key: bin-jammy
       - run: just bin-build target/bin
+      - name: Both run here, on the std beside them
+        run: |
+          printf 'print(1 + 2)\n' > "$RUNNER_TEMP/three.cp"
+          test "$(target/bin/bin/cpl-next "$RUNNER_TEMP/three.cp" --std target/bin/std)" = 3
+          test "$(CPL_STD_DIR=target/bin/frozen-std target/bin/bin/cpl run "$RUNNER_TEMP/three.cp")" = 3
       - uses: actions/upload-artifact@v4
         with:
           name: bin-${{ github.sha }}
