@@ -1379,7 +1379,7 @@ pub fn hull_line_intersect(hull: List<Pt>, a: Pt, b: Pt) -> ?(Int, Int):
     let nd = (b - a).perp
     let hi = hull_extreme(hull, nd)
     let lo = hull_extreme(hull, -nd)
-    let side = k => (hull[k % n] - a).dot128(nd)
+    let side = (k: Int) => (hull[k % n] - a).dot128(nd)
     if side(hi) <= I128(0) or side(lo) >= I128(0): return None
     let down = last_where(hi, (lo - hi) % n, k => side(k) > I128(0)) % n
     let up = last_where(lo, (hi - lo) % n, k => side(k) < I128(0)) % n
@@ -2878,7 +2878,7 @@ pub struct PointSet:
 
     fn take(mut self, v: Int, y: Range<Int>, mut out: List<Int>):
         var j = self.find((lo[v]..hi[v]).first_true(s => ys[s] >= Int(y.start)) ?? hi[v])
-        while j < hi[v] and ys[j] < y.end:
+        while j < hi[v] and ys[j] < Int(y.end):
             let id = ids[j]
             if alive[id]:
                 alive[id] = false
