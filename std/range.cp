@@ -231,6 +231,7 @@ pub fn back<D>(self: D, k: Int) -> ?D = self.offset(-k)
 pub struct RingRange<D>():
     pub at: ?D = None
     n: Len = 0
+    run: Run<D> = Run.of(0, 0)
 
     /// The number of positions in the run.
     ///
@@ -268,7 +269,7 @@ pub struct RingRange<D>():
     /// cost: \(O(1)\)
     /// traps: on an empty span
     /// example: `[1, 2, 3].ring.span(2, 2).end == 0`
-    @get pub fn end(self) -> D = D.nth((at!.ord + n - 1) % D.count)
+    @get pub fn end(self) -> D = run.key((run.cell(at!) + n - 1) % run.n)
 
     /// \(O(1)\) to make. Its positions in ring order.
     ///
@@ -277,7 +278,7 @@ pub struct RingRange<D>():
     /// traps: never
     /// example: `[1, 2, 3].ring.span(2, 2).keys.collect() == [2, 0]`
     @get pub fn keys(self) -> yields D:
-        for k in 0..n: yield D.nth((at!.ord + k) % D.count)
+        for k in 0..n: yield run.key((run.cell(at!) + k) % run.n)
 
 impl<D: Domain> Contains<D> for RingRange<D>:
     /// Whether position `i` is in the run, counting the wrap past the last position.
@@ -286,8 +287,8 @@ impl<D: Domain> Contains<D> for RingRange<D>:
     /// traps: never
     /// example: `[1, 2, 3].ring.span(2, 2).contains(0) == true`
     fn contains(self, i: D) -> Bool:
-        if n == 0: return false
-        (i.ord - at!.ord + D.count) % D.count < n
+        if n == 0 or not run.keys.contains(i): return false
+        (run.cell(i) - run.cell(at!) + run.n) % run.n < n
 
 impl Show for RingRange<D: Show>:
     fn show(v):

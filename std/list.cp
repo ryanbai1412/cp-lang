@@ -4,6 +4,7 @@
 //! start: `List`, `Str`, `Array`, `List.insert`, `List.remove`
 //! example: `var xs = [3, 1]; xs.push(2); xs[2] == 2 and xs.len == 3`
 use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
+use std.ranges.{range_of}
 use std.literal.{ListLiteral, Filled}
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed}
 
@@ -106,37 +107,92 @@ pub struct List<T>:
             raw_take(mut buf, i)
             raw_set(mut buf, i, x)
 
-/// `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
+/// The run of keys an array covers, the positions `lo..lo + len` of `D`, when `D` has no count
+/// of its own (R04b.1.5). Over a `D` with a count the layout gives it no words: the array covers
+/// all of `D`, and these ends are never read.
+@role(run)
+pub struct Run<D: Domain>:
+    lo: Int
+    len: Int
+
+    /// The run of `len` keys from position `lo`.
+    pub fn of(lo: Int, len: Int) -> Run<D> = Run(lo, len)
+
+    /// How many keys it holds: all of `D`'s when `D` has a count.
+    @get pub fn n(self) -> Int = if D.has_count: D.count else: len
+
+    /// The key in cell `c`.
+    pub fn key(self, c: Int) -> D = if D.has_count: D.nth(c) else: D.try_nth(lo + c)!
+
+    /// The cell of key `k`; traps outside the run (R04b.1.10).
+    pub fn cell(self, k: D) -> Int:
+        if D.has_count: k.ord
+        else:
+            let c = k.ord - lo
+            check_key(0 <= c and c < len)
+            c
+
+    /// Its keys, in order.
+    @get pub fn keys(self) -> Range<D> = if D.has_count: D else: range_of(lo, lo + len, 1)
+
+/// A run shows as its keys: `-3..2`.
+impl Show for Run<D: Show>:
+    fn show(r) = "{r.keys}"
+
+/// `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3). Over
+/// a `D` with no count of its own (`Int`) it covers a run of keys, `[r]T` (R04b.1.5).
 @role(array)
 pub struct Array<D: Domain, T>:
     buf: Raw<T>
+    pub run: Run<D>
 
-    @get pub fn len(self) -> Int:
-        D.count
+    @get pub fn len(self) -> Int = if D.has_count: D.count else: run.n
 
-    @get pub fn is_empty(self) -> Bool = D.count == 0
+    @get pub fn is_empty(self) -> Bool = self.len == 0
 
     pub fn filled(x: T) -> Array<D, T>:
-        Array(raw_new(D.count, x))
+        if D.has_count: Array(raw_new(D.count, x), Run(0, 0))
+        else:
+            assert false, "an array over a type with no count covers a run of keys: `[r] k => x`"
+            Array(raw_empty(), Run(0, 0))
 
     pub fn get(self, i: D) -> T:
-        raw_get(buf, i.ord)
+        raw_get(buf, if D.has_count: i.ord else: run.cell(i))
 
     pub fn each(self) -> yields T:
-        for i in 0..D.count: yield raw_get(buf, i)
+        for i in 0..self.len: yield raw_get(buf, i)
+
+    /// The key of cell `i`.
+    fn key(self, i: Int) -> D = run.key(i)
 
 /// Cell by cell, in walk order (R08.1.6).
 impl<D: Domain, T: Eq> Eq for Array<D, T>:
     fn eq(a, b):
-        for i in 0..D.count:
+        let same = if D.has_count: true else: a.len == b.len
+        if not same: return false
+        for i in 0..a.len:
             if raw_get(a.buf, i) != raw_get(b.buf, i): return false
         true
 
 /// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10).
 @coerce
 fn array_of_list<D: Domain, T>(xs: List<T>) -> [D]T:
-    assert xs.len == D.count, "a list for `[D]T` has one element per position"
-    Array(xs.buf)
+    if D.has_count:
+        assert xs.len == D.count, "a list for `[D]T` has one element per position"
+        Array(xs.buf, Run(0, 0))
+    else: Array(xs.buf, Run(0, xs.len))
+
+/// `[r] k => e` over a range `r` of `D`: the cells `[e for k in r]`, keyed by `r` (R04b.1.5).
+@role(table_on)
+fn table_on<D: Domain, T>(xs: List<T>, keys: Range<D>) -> [D]T:
+    if D.has_count:
+        assert keys.len == D.count, "a table over a domain's keys covers all of it: `[D] k => e`"
+        Array(xs.buf, Run(0, 0))
+    else:
+        let lo = keys.start.ord
+        let steps = if keys.len == 0: true else: keys.last!.ord - lo + 1 == keys.len
+        assert steps, "a table over a range with a step has gaps in its keys: rebase it first"
+        Array(xs.buf, Run(lo, keys.len))
 
 /// A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 @role(str)
@@ -243,10 +299,11 @@ impl Clone for Str:
     fn clone(a) = Str(a.chars)
 impl<D: Domain, T: Clone> Clone for Array<D, T>:
     fn clone(a):
-        if D.count == 0: return Array(raw_empty())
-        var buf = raw_new(D.count, raw_get(a.buf, 0).clone())
-        for i in 1..D.count: raw_set(mut buf, i, raw_get(a.buf, i).clone())
-        Array(buf)
+        let n = a.len
+        if n == 0: return Array(raw_empty(), a.run)
+        var buf = raw_new(n, raw_get(a.buf, 0).clone())
+        for i in 1..n: raw_set(mut buf, i, raw_get(a.buf, i).clone())
+        Array(buf, a.run)
 
 impl<T> ListLiteral<T> for List<T>:
     fn with_room(k: Int) -> List<T>:
@@ -289,16 +346,16 @@ impl IndexMut<Int, Char> for Str:
 impl IndexedMut<Int, Char> for Str
 impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
     fn items(self) -> yields (D, T):
-        for i in 0..D.count: yield (D.nth(i), raw_get(self.buf, i))
+        for i in 0..self.len: yield (self.key(i), raw_get(self.buf, i))
 impl<D: Domain, T> Positional<T> for Array<D, T>:
-    fn nth(self, k: Int) -> T = self.get(D.nth(k))
+    fn nth(self, k: Int) -> T = self.get(self.key(k))
 impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:
     fn at(self, i: D) -> T = self.get(i)
 impl<D: Domain, T> Indexed<D, T> for Array<D, T>:
-    @get fn keys(self) -> Range<D> = D
+    @get fn keys(self) -> Range<D> = self.run.keys
 impl<D: Domain, T> IndexMut<D, T> for Array<D, T>:
     fn at(mut self, i: D) -> lends mut T:
-        lend mut self.buf[i.ord]
+        lend mut self.buf[if D.has_count: i.ord else: self.run.cell(i)]
 impl<D: Domain, T> IndexedMut<D, T> for Array<D, T>
 
 /// `Str(s)`: a new word of the characters `s` walks, in walk order. \(O(n)\) (R07.8.1).

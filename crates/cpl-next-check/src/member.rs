@@ -4,6 +4,7 @@ use super::call::CallArg;
 use super::expr::block;
 use super::*;
 use cpl_next_decls::decls::Role;
+use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::unbuilt::Unbuilt;
 
 /// Whether a call with these arguments could be of `f`: `D.count(pred)` is not a call of the
@@ -775,6 +776,15 @@ impl<'a> Cx<'a> {
     ) -> TExpr {
         self.reach(m);
         let fd = self.items.f(m);
+        // No impl gives `D.has_count`: it is written out here, so the link step can pick the
+        // branch on it (R04b.1.5).
+        if call.is_none() && fd.intrinsic == Some(Intrinsic::Domain(DomainOp::HasCount)) {
+            return TExpr {
+                kind: TK::DomHasCount(self_ty),
+                ty: Ty::Bool,
+                span,
+            };
+        }
         if call.is_none() && !fd.getter {
             self.err(
                 span,

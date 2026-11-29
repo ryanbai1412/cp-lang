@@ -10283,3 +10283,18 @@ and C's seven Rev cases once the Rev commit lands.
 ## 738. (reserved, B: A bare operator at a bound is its own item when it has an impl of the bound)
 
 ## 739. (reserved, A: if let _ tests presence)
+
+## 730. An array over a range of `Int`s keeps its run; a domain's array keeps only its storage (check, 2026-11-28)
+
+- **Call.** R04b.1.5: `Array<D, T>` is std's `buf: Raw<T>` and `run: Run<D>`, `Run` a
+  `@role(run)` struct of `lo` and `len`. One layout fact (`layout::keeps_run`) decides per
+  instance whether the run takes words: `Int` keys keep both, a declared domain's take none,
+  and link folds `D.has_count` (with `D.count`, `k.ord`) so a domain array reads and checks no
+  run. A key outside `lo..lo + len` traps R0101 on every runner; `rekey` onto a range of
+  another length traps R0001, as an array value of the wrong count does.
+- **Why.** `[r] k => e` and `rekey` must keep the caller's keys (R04b.1.7), and `[K]T` with
+  `K = Int` had no count to index by. One `Array` with a run field keeps a single std
+  implementation; a second array type with a type redirect and name-based method choice in
+  link was refused as duplication.
+- **Cost.** Two words per run-keyed array; none for a domain array. Coordinator, 19:09 and
+  19:18 PST 11-28.

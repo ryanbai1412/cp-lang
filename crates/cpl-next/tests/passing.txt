@@ -461,15 +461,20 @@ core-04/array-dimension-starting-at-a-value-rejected.cp
 core-04/array-elements-do-not-widen.cp
 core-04/array-equals-short-list-literal-rejected.cp
 core-04/array-list-compare-record.cp
+core-04/array-ring-steps-wrap.cp
 core-04/array-value-declared-count-differs-rejected.cp
 core-04/b1-argmax-in-range.cp
 core-04/b1-array-slice-keys-are-positions.cp
 core-04/b1-rekey-domain.cp
+core-04/b1-rekey-generic-table.cp
+core-04/b1-rekey-length-mismatch.cp
+core-04/b1-rekey-list.cp
 core-04/b1-slice-first-and-nth-no-lint.cp
 core-04/b1-slice-in-keys-read.cp
 core-04/b1-slice-walk-by-nth-no-lint.cp
 core-04/b2-find-in-suffix.cp
 core-04/b3-items-are-keys.cp
+core-04/b5-z-function-keyed-slice.cp
 core-04/bare-dotdot-outside-index.cp
 core-04/bare-full-range-as-index-and-argument.cp
 core-04/bare-full-range-needs-a-place.cp
@@ -525,6 +530,7 @@ core-04/domain-subsets-needs-no-import.cp
 core-04/domain-through-a-value-is-a-domain.cp
 core-04/e1-list-copy-fix.cp
 core-04/e1-list-param-rejects-slice.cp
+core-04/e2-table-keyed-like-input.cp
 core-04/empty-array-literal-fits-empty-domain.cp
 core-04/empty-array-literal-short-rejected.cp
 core-04/empty-list-fills-every-cell.cp
@@ -635,6 +641,8 @@ core-04/position-ord-counts-from-zero.cp
 core-04/position-other-operators-need-int.cp
 core-04/position-plus-one.cp
 core-04/positions-are-ord.cp
+core-04/prefix-and-z-function-over-domain-array-and-range.cp
+core-04/prefix-function-keyed.cp
 core-04/prod-call-traps.cp
 core-04/prod-index-whole-or-parts.cp
 core-04/prod-nth-row-major.cp
@@ -689,6 +697,8 @@ core-04/rebase-keys-dont-mix.cp
 core-04/rebased-str-indexes-from-zero.cp
 core-04/record-fits-named-product.cp
 core-04/record-with-swapped-names-is-no-position.cp
+core-04/rekey-length-mismatch-traps.cp
+core-04/rekey-onto-range.cp
 core-04/reversed-range-empty.cp
 core-04/runtime-domain-literal-between-traps.cp
 core-04/runtime-domain-literal-past-max.cp
@@ -716,6 +726,7 @@ core-04/tuple-of-domains-indexes-pair-table.cp
 core-04/tuple-with-subset-is-a-domain.cp
 core-04/value-domain-has-domain-members.cp
 core-04/wrap-negative-is-euclidean.cp
+core-04/z-function-of-slice-keyed-like-input-traps.cp
 core-04/zip-keyed-by-first.cp
 core-04/zip-pairs-domains-rejected.cp
 core-04/zip-view-sizes-and-walks-back.cp
@@ -1132,6 +1143,7 @@ core-07/keys-in-keys-out.cp
 core-07/keys-survive-filter.cp
 core-07/last-bang-is-the-last-element.cp
 core-07/list-first-is-optional.cp
+core-07/list-key-domain-is-int.cp
 core-07/list-literal-of-range-is-one-element.cp
 core-07/list-of-view-is-fresh.cp
 core-07/list-param-takes-only-list.cp
@@ -1644,6 +1656,7 @@ core-11/enum-sees-later-domain.cp
 core-11/for-walks-a-bound-through-the-iteration-role.cp
 core-11/free-name-needs-import.cp
 core-11/items-hoist.cp
+core-11/lib-table-fns-need-no-import.cp
 core-11/library-module-uses-std.cp
 core-11/local-shadows-every-special-name.cp
 core-11/local-shadows-prelude.cp
@@ -3371,6 +3384,7 @@ std-seq/chunks-on-generic-indexed.cp
 std-seq/chunks-uneven-and-empty.cp
 std-seq/chunks-view-lends-its-source.cp
 std-seq/collect-1.cp
+std-seq/compose-empty.cp
 std-seq/count-1.cp
 std-seq/count-on-bools-counts-every-element.cp
 std-seq/deduped-edges.cp
@@ -3434,9 +3448,14 @@ std-seq/pairs-all-and-count-default.cp
 std-seq/pairs-method-view-lends-its-source.cp
 std-seq/pairs-view-lends-its-source.cp
 std-seq/partition-empty-and-all-kept.cp
+std-seq/perm-cycles-fixed-points.cp
+std-seq/perm-cycles-rejects-non-permutation.cp
 std-seq/perm-is-a-struct-not-every-array.cp
 std-seq/perm-pow-negative-traps.cp
+std-seq/perm-pow-zero-is-identity.cp
+std-seq/perm-rank-rejects-non-permutation.cp
 std-seq/perm-read-repeat-traps.cp
+std-seq/perm-sign-rejects-non-permutation.cp
 std-seq/pop-while-all.cp
 std-seq/positional-rev-and-domain-zip.cp
 std-seq/prelude-find-resolves-to-seq.cp
@@ -3448,6 +3467,7 @@ std-seq/range-mid-is-a-cut.cp
 std-seq/rebase-runs-std-rebased.cp
 std-seq/rebased-shows-its-elements.cp
 std-seq/reduce-1.cp
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp
 std-seq/rekey-length-mismatch-traps.cp
 std-seq/rekey-std-body-over-declared-domain.cp
 std-seq/rekey-takes-a-range-not-stepped-keys.cp
@@ -3600,6 +3620,8 @@ std-strings/palindromic-tree-pop-matches-fresh-build.cp
 std-strings/parse-int-bad-base-traps.cp
 std-strings/parse-int-signs-and-empty.cp
 std-strings/parse-int.cp
+std-strings/rank-range-empty-pattern.cp
+std-strings/rank-range-missing-pattern.cp
 std-strings/repeat-zero.cp
 std-strings/rolling-hash-combine-empty-right.cp
 std-strings/rolling-hash-combine-past-len.cp
@@ -3621,6 +3643,7 @@ std-strings/shift-and-empty-self.cp
 std-strings/split-trailing-and-leading.cp
 std-strings/split.cp
 std-strings/starts-ends-longer-pattern.cp
+std-strings/suffix-array-rank-range-find-count.cp
 std-strings/suffix-automaton-kth-negative-traps.cp
 std-strings/suffix-tree-edges-aa-and-distinct.cp
 std-strings/suffix-tree-edges-empty.cp
@@ -3710,6 +3733,7 @@ std-tree/rooted-unreachable-vertex-traps.cp
 std-tree/spanning-tree-is-bfs-from-first.cp
 std-tree/sub-at-matches-rerooting.cp
 std-tree/up-lift-changes-type.cp
+std-window/every-track-state-feeds-maximal.cp
 std-window/fn-type-mut-param.cp
 std-window/track-push-pop-back-to-init.cp
 std-window/track-push-pop-restores.cp
@@ -4033,6 +4057,7 @@ traits/Ordered/Cut--wrap.cp
 traits/Positional/Array--nth.cp
 traits/Positional/Col--nth.cp
 traits/Positional/Deque--nth.cp
+traits/Positional/Items--nth.cp
 traits/Positional/List--nth.cp
 traits/Positional/Mapped--nth.cp
 traits/Positional/Perm--nth.cp
@@ -4253,6 +4278,7 @@ traits/Show/StepKeys--show.cp
 traits/Show/Stepped--show.cp
 traits/Show/Str--show.cp
 traits/Show/Subset--show.cp
+traits/Show/SuffixArray--show.cp
 traits/Show/SweepAdd--show.cp
 traits/Show/Tuple1--show.cp
 traits/Show/Tuple10--show.cp

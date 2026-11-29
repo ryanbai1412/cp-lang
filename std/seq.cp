@@ -1164,7 +1164,9 @@ pub fn inverse<I, V>(self: [I]V) -> [V]I:
 /// order: keyed by `A`
 /// traps: never
 /// example: `domain D = 0..2; let f: [D]D = [1, 0]; let g: [D]Int = [5, 6]; compose(f, g) == [6, 5]`
-pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> [A]C = [A] a => g[f[a]]
+pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> [A]C:
+    let ks = f.keys
+    [ks] a => g[f[a]]
 
 /// Disjoint cycle decomposition of permutation `p`, each cycle starting at its smallest element.
 ///
@@ -1175,9 +1177,10 @@ pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> [A]C = [A] a => g[f[a]]
 /// example: `perm_cycles([1, 0, 2]) == [[0, 1], [2]]`
 /// trap: `perm_cycles([0, 0, 1])`
 pub fn perm_cycles<V>(self: [V]V) -> List<List<V>>:
-    var vis: [V]Bool = false
+    let ks = self.keys
+    var vis = [ks] _ => false
     var out: List<List<V>> = []
-    for start in V:
+    for start in ks:
         if vis[start]: continue
         var cyc: List<V> = []
         var u = start
@@ -1198,7 +1201,8 @@ pub fn perm_cycles<V>(self: [V]V) -> List<List<V>>:
 /// example: `perm_pow([1, 2, 0], 2) == [2, 0, 1]`
 pub fn perm_pow<V>(p: [V]V, k: 0..) -> [V]V:
     assert k >= 0, "perm_pow requires k >= 0"
-    var out = [V] v => v
+    let ks = p.keys
+    var out = [ks] v => v
     for cyc in perm_cycles(p):
         let m = cyc.len
         let shift = k % m
@@ -2093,7 +2097,7 @@ impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
 
 impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> (D, T):
-        let i = src.keys[k]
+        let i = src.keys.nth(k)
         (i, src.at(i))
 
 impl IndexGet<D, (D, T)> for Items<S: Indexed<D, T>>:
@@ -2501,8 +2505,8 @@ impl<K: Domain> Contains<K> for StepKeys:
 @lint(query_index_shift, from: "let (j, i, k): (T, 1..=n, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 @lint(query_index_shift, from: "let (j, k, i): (T, U, 1..=n) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 pub fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [K]T:
-    assert self.len == keys.len, "`rekey` needs one key per element"
-    [K] k => self.nth(k.ord - keys.start.ord)
+    check_range(self.len == keys.len)
+    [keys] k => self.nth(k.ord - keys.start.ord)
 
 /// The end of a lazy chain, materialized into the type the context expects, else a `List`.
 /// \(O(n)\), allocates.
@@ -3097,11 +3101,11 @@ pub fn is_subsequence<S: Seq<T>, N: Indexed<K, T>, K, T: Eq>(self: S, of: N) -> 
 /// example: `perm_rank([1, 0, 2]) == 2`
 /// trap: `perm_rank([0, 0, 1])`
 pub fn perm_rank<V>(self: [V]V) -> Int:
-    let n = V.count
+    let n = self.len
     var (seen, rank, fact) = (0, 0, 1)
     for k in (0..n).rev:
-        let v = self[V.nth(k)].ord
-        assert not seen.bit(v), "not a permutation: {self[V.nth(k)]} appears twice"
+        let v = self.run.cell(self.nth(k))
+        assert not seen.bit(v), "not a permutation: {self.nth(k)} appears twice"
         rank += popcount(seen & ((1 << v) - 1)) * fact
         fact *= n - k
         seen |= 1 << v
@@ -3148,9 +3152,10 @@ fn perm_rank_and_unrank_round_trip_at_twenty():
 /// example: `perm_sign([1, 0, 2]) == -1`
 /// trap: `perm_sign([0, 0, 1])`
 pub fn perm_sign<V>(self: [V]V) -> Int:
-    var seen: [V]Bool = false
+    let ks = self.keys
+    var seen = [ks] _ => false
     var sign = 1
-    for v in V:
+    for v in ks:
         if seen[v]: continue
         var (u, len) = (v, 0)
         while not seen[u]:
@@ -4197,36 +4202,41 @@ pub trait Track<T>:
 /// order: keyed by `D`, by right end (or left end with `Anchor.Start`)
 /// traps: never in release; debug traps when `ok` fails on a single element after a shrink
 /// example: `[1, 1, 2].maximal(state: Counter<Int, Int>(), ok: c => c.len <= 1).map(w => w.len) == [1, 2, 1]`
-pub fn maximal<D, T, St: Track<T>>(
+pub fn maximal<D: Domain, T, St: Track<T>>(
     self: [D]T,
     state: St,
     ok: St -> Bool,
     anchor: Anchor = Anchor.End,
 ) -> [D]Range<D>:
     let n = self.len
+    let ks = self.keys
     var st = state
-    var out: [D]Range<D> = D.cuts.nth(0)..D.cuts.nth(0)
+    var out: [D]Range<D> = [ks] k => Cut<D>(k.ord)..Cut<D>(k.ord)
     match anchor:
         Anchor.End =>
             var l = 0
             for r in 0..n:
-                st.push(self[D.nth(r)])
+                st.push(self[self.run.key(r)])
                 while l <= r and not ok(st):
-                    st.pop(self[D.nth(l)])
+                    st.pop(self[self.run.key(l)])
                     l += 1
-                out[D.nth(r)] = D.cuts.nth(l)..D.cuts.nth(r + 1)
+                out[self.run.key(r)] = cell_cut(self, l)..cell_cut(self, r + 1)
         Anchor.Start =>
             var l = 0
             for r in 0..n:
-                st.push(self[D.nth(r)])
+                st.push(self[self.run.key(r)])
                 while l <= r and not ok(st):
-                    out[D.nth(l)] = D.cuts.nth(l)..D.cuts.nth(r)
-                    st.pop(self[D.nth(l)])
+                    out[self.run.key(l)] = cell_cut(self, l)..cell_cut(self, r)
+                    st.pop(self[self.run.key(l)])
                     l += 1
             while l < n:
-                out[D.nth(l)] = D.cuts.nth(l)..D.cuts.nth(n)
+                out[self.run.key(l)] = cell_cut(self, l)..cell_cut(self, n)
                 l += 1
     out
+
+/// The cut before `a`'s cell `c`, or after its last cell when `c` is its length.
+fn cell_cut<D: Domain, T>(a: [D]T, c: Int) -> Cut<D> =
+    Cut(if c < a.len: a.run.key(c).ord else: a.run.key(a.len - 1).ord + 1)
 
 /// For each right end, the shortest piece ending there that is `ok` (its positions), or None,
 /// keyed by that
@@ -4291,7 +4301,9 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[1, 2, 3].ring.step(0, -1) == 2`
-    pub fn step(self, i: D, d: Int) -> D = D.nth(((i.ord + d) % D.count + D.count) % D.count)
+    pub fn step(self, i: D, d: Int) -> D:
+        let n = src.len
+        src.run.key(((src.run.cell(i) + d) % n + n) % n)
 
     /// The position after `i`, wrapping.
     ///
@@ -4316,7 +4328,7 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// traps: never
     /// example: `[1, 2, 3].ring.from(1).collect() == [1, 2, 0]`
     pub fn from(self, i: D) -> yields D:
-        for k in 0..D.count: yield self.step(i, k)
+        for k in 0..src.len: yield self.step(i, k)
 
     /// The `len` positions from `start` on, wrapping (`len <= n`).
     ///
@@ -4325,8 +4337,8 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// traps: when `len` is not in `0..=n`
     /// example: `[1, 2, 3].ring.span(2, 2).end == 0`
     pub fn span(self, start: D, len: Int) -> RingRange<D>:
-        assert 0 <= len <= D.count
-        RingRange<D>(at: Some(start), n: len)
+        assert 0 <= len <= src.len
+        RingRange<D>(at: Some(start), n: len, run: src.run)
 
     /// The n windows of `k` elements, one starting at each position, wrapping. \(O(n)\) to walk.
     /// An empty ring traps for every `k`: no `k` is in `1..=n`.
@@ -4340,7 +4352,7 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// traps: when `k` is not in `1..=n`
     /// example: `[1, 2, 3].ring.windows(2).count() == 3`
     pub fn windows(self, k: Int) -> RingWindows<D, T>:
-        assert 1 <= k <= D.count
+        assert 1 <= k <= src.len
         RingWindows(self, k)
 
     /// Two pointers round the cycle: for each position as the last element, the longest
@@ -4355,17 +4367,18 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// example: `[1, 1, 2].ring.maximal(state: Counter<Int, Int>(), ok: c => c.len <= 2).map(w => w.len) == [3, 3, 3]`
     /// ties: `[5, 5].ring.maximal(state: Counter<Int, Int>(), ok: c => c.len <= 1).map(w => w.len) == [2, 2]`
     pub fn maximal<St: Track<T>>(self, state: St, ok: St -> Bool) -> [D]RingSlice<D, T>:
-        let n = D.count
+        let n = src.len
         var st = state
         var out: List<RingSlice<D, T>> = []
         var l = 0
         for t in 0..2 * n:
-            st.push(src[D.nth(t % n)])
+            st.push(src[src.run.key(t % n)])
             while l <= t and (t - l + 1 > n or not ok(st)):
-                st.pop(src[D.nth(l % n)])
+                st.pop(src[src.run.key(l % n)])
                 l += 1
-            if t >= n: out.push(RingSlice<D, T>(rr: self.span(D.nth(l % n), t - l + 1)))
-        [D] i => out[i.ord]
+            if t >= n: out.push(RingSlice<D, T>(rr: self.span(src.run.key(l % n), t - l + 1)))
+        let ks = src.keys
+        [ks] i => out[src.run.cell(i)]
 
     /// For each position as the last element, the shortest wrapping piece ending there that is
     /// `ok`, or None. \(O(n)\) pushes and pops (two laps).
@@ -4378,22 +4391,23 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// example: `[2, 0, 1].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(2), Some(3), Some(3)]`
     /// ties: `[3, 3].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(1), Some(1)]`
     pub fn minimal<St: Track<T>>(self, state: St, ok: St -> Bool) -> [D]?RingSlice<D, T>:
-        let n = D.count
+        let n = src.len
         var st = state
-        var out: [D]?RingSlice<D, T> = [D] _ => None
+        let ks = src.keys
+        var out: [D]?RingSlice<D, T> = [ks] _ => None
         var l = 0
         var best: ?Int = None
         for t in 0..2 * n:
-            st.push(src[D.nth(t % n)])
+            st.push(src[src.run.key(t % n)])
             while l <= t and t - l + 1 > n:
-                st.pop(src[D.nth(l % n)])
+                st.pop(src[src.run.key(l % n)])
                 l += 1
             while l <= t and ok(st):
                 best = Some(l)
-                st.pop(src[D.nth(l % n)])
+                st.pop(src[src.run.key(l % n)])
                 l += 1
             if let b = best, n <= t < b + n:
-                out[D.nth(t - n)] = Some(RingSlice<D, T>(rr: self.span(D.nth(b % n), t - b + 1)))
+                out[src.run.key(t - n)] = Some(RingSlice<D, T>(rr: self.span(src.run.key(b % n), t - b + 1)))
         out
 
 /// A contiguous piece of a ring, possibly wrapping past the end, at most n elements.
@@ -4405,14 +4419,14 @@ pub struct RingWindows<D, T>(
 
 impl Seq<RingSlice<D, T>> for RingWindows<D, T>:
     fn iter(self) -> yields RingSlice<D, T>:
-        for i in D: yield RingSlice<D, T>(rr: src.span(i, k))
+        for i in src.src.keys: yield RingSlice<D, T>(rr: src.span(i, k))
 
 impl Bidir<RingSlice<D, T>> for RingWindows<D, T>:
     fn iter_rev(self) -> yields RingSlice<D, T>:
-        for j in (0..D.count).rev: yield RingSlice<D, T>(rr: src.span(D.nth(j), k))
+        for j in (0..src.src.len).rev: yield RingSlice<D, T>(rr: src.span(src.src.run.key(j), k))
 
 impl Sized for RingWindows<D, T>:
-    @get fn len(self) -> Int = D.count
+    @get fn len(self) -> Int = src.src.len
 
 impl<D, T> Seq<D> for RingSlice<D, T>:
     /// \(O(\mathit{len})\). Visit the window's positions in the source; read its elements as
