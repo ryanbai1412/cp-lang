@@ -14,7 +14,9 @@ use cpl_conform::conformance::{discover, header_values, parse_header, Expect};
 use cpl_diag::{LineIndex, Severity};
 use cpl_next::facade::{Entry, Layer, Session, Snapshot, World};
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::io::{BufRead, Write};
 use std::path::Path;
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
@@ -38,14 +40,9 @@ struct Case {
     text: String,
 }
 
-#[derive(Clone, Copy)]
-enum Side {
-    Old,
-    New,
-}
-
 enum Said {
-    Started(usize, Side),
+    /// cpl-next's facade started on the case (the old one's process keeps its own time).
+    Started(usize),
     Done(usize, Vec<String>),
 }
 
@@ -170,43 +167,175 @@ fn rows(
     out
 }
 
+/// What the old facade answers on the case at `path`: each query's answer and the case's tests.
+fn old_answers(
+    old: &mut cpl_facade::Session,
+    path: &str,
+    text: &str,
+) -> (Vec<Answer>, Vec<String>) {
+    old.set_file(path, text);
+    let mut olds: Vec<Answer> = (QUERIES.iter())
+        .map(|(_, l)| caught(|| errors(text, old.diagnostics(path, *l))))
+        .collect();
+    let tests = (old.roles(path)).map_or_else(Vec::new, |r| r.tests());
+    olds.push(caught(|| {
+        (tests.iter())
+            .flat_map(|t| {
+                let job = cpl_facade::Job::of(cpl_facade::Root::Test(t.clone()));
+                match old.program(path, &job) {
+                    Err(ds) => errors(text, ds),
+                    Ok(p) => BTreeSet::from([ran(
+                        t,
+                        cpl_facade::run_for(&p, &[], LIMIT).map(|(out, end)| {
+                            (end.is_ok(), String::from_utf8_lossy(&out).into_owned())
+                        }),
+                    )]),
+                }
+            })
+            .collect()
+    }));
+    old.remove_file(path);
+    (olds, tests)
+}
+
+/// Marks the child's answer lines among what the test harness prints.
+const ANSWER: &str = "\x1eold-facade ";
+
+/// The old facade in a process of its own (`old_facade_answers_cases_on_stdin`): a stack
+/// overflow in the frozen pipeline aborts, and in this process it would end the whole test.
+struct OldFacade {
+    child: Child,
+    ask: ChildStdin,
+    said: mpsc::Receiver<String>,
+}
+
+impl OldFacade {
+    fn start() -> OldFacade {
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "old_facade_answers_cases_on_stdin",
+                "--exact",
+                "--nocapture",
+                "-q",
+            ])
+            .env(cpl_env::FACADE_OLD_CHILD.name(), "1")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("the old facade's process starts");
+        let (ask, out) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
+        let (tx, said) = mpsc::channel();
+        std::thread::spawn(move || {
+            for line in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                if let Some(answer) = line.strip_prefix(ANSWER) {
+                    let _ = tx.send(answer.to_string());
+                }
+            }
+        });
+        OldFacade { child, ask, said }
+    }
+
+    /// The old facade's answers on `path`, or how its process failed to give them; a failed
+    /// process is replaced.
+    fn answers(&mut self, path: &str) -> Result<(Vec<Answer>, Vec<String>), &'static str> {
+        let sent = writeln!(self.ask, "{path}").and_then(|_| self.ask.flush());
+        let got = sent.ok().map(|_| self.said.recv_timeout(LIMIT));
+        let failed = match got {
+            Some(Ok(answer)) => return Ok(decode(&answer)),
+            Some(Err(mpsc::RecvTimeoutError::Timeout)) => "timeout",
+            _ => "crash",
+        };
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        *self = OldFacade::start();
+        Err(failed)
+    }
+}
+
+impl Drop for OldFacade {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn encode((answers, tests): &(Vec<Answer>, Vec<String>)) -> String {
+    use cpl_json::Value;
+    let answer = |a: &Answer| match a {
+        Err(()) => Value::Null,
+        Ok(a) => Value::Array(
+            a.iter()
+                .map(|(c, l)| vec![c.as_str().into(), (*l).into()].into())
+                .collect(),
+        ),
+    };
+    let tests = tests
+        .iter()
+        .map(|t| t.as_str().into())
+        .collect::<Vec<Value>>();
+    cpl_json::to_string(&cpl_json::obj([
+        (
+            "answers",
+            Value::Array(answers.iter().map(answer).collect()),
+        ),
+        ("tests", tests.into()),
+    ]))
+}
+
+fn decode(line: &str) -> (Vec<Answer>, Vec<String>) {
+    let v = cpl_json::parse(line).expect("the old facade's answer is JSON");
+    let pair = |p: &cpl_json::Value| {
+        let p = p.as_array().unwrap();
+        (p[0].as_str().unwrap().to_string(), p[1].as_u32().unwrap())
+    };
+    let answers = (v.at(&["answers"]).as_array().unwrap().iter())
+        .map(|a| a.as_array().map(|a| a.iter().map(pair).collect()).ok_or(()))
+        .collect();
+    let tests = (v.at(&["tests"]).as_array().unwrap().iter())
+        .map(|t| t.as_str().unwrap().to_string())
+        .collect();
+    (answers, tests)
+}
+
+/// The process `OldFacade` starts: for each case path on stdin, one line of the old facade's
+/// answers. Run any other way, it does nothing.
+#[test]
+fn old_facade_answers_cases_on_stdin() {
+    if !cpl_env::FACADE_OLD_CHILD.is_set() {
+        return;
+    }
+    let mut old = cpl_facade::Session::open(cpl_facade::Snapshot::new(World::Disk));
+    let mut out = std::io::stdout().lock();
+    for path in std::io::stdin().lock().lines().map_while(Result::ok) {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let answered = old_answers(&mut old, &path, &text);
+        writeln!(out, "{ANSWER}{}", encode(&answered)).unwrap();
+        out.flush().unwrap();
+    }
+}
+
 fn worker(
     cases: Arc<Vec<Case>>,
     snapshot: Snapshot,
     next: Arc<AtomicUsize>,
     tx: mpsc::Sender<Said>,
 ) {
-    let mut old = cpl_facade::Session::open(cpl_facade::Snapshot::new(World::Disk));
+    let mut old = OldFacade::start();
     let new = Session::open(snapshot);
     loop {
         let i = next.fetch_add(1, Ordering::Relaxed);
         let Some(case) = cases.get(i) else {
             return;
         };
-        let _ = tx.send(Said::Started(i, Side::Old));
-        old.set_file(&case.path, &case.text);
-        let mut olds: Vec<Answer> = (QUERIES.iter())
-            .map(|(_, l)| caught(|| errors(&case.text, old.diagnostics(&case.path, *l))))
-            .collect();
-        let tests = (old.roles(&case.path)).map_or_else(Vec::new, |r| r.tests());
-        olds.push(caught(|| {
-            (tests.iter())
-                .flat_map(|t| {
-                    let job = cpl_facade::Job::of(cpl_facade::Root::Test(t.clone()));
-                    match old.program(&case.path, &job) {
-                        Err(ds) => errors(&case.text, ds),
-                        Ok(p) => BTreeSet::from([ran(
-                            t,
-                            cpl_facade::run_for(&p, &[], LIMIT).map(|(out, end)| {
-                                (end.is_ok(), String::from_utf8_lossy(&out).into_owned())
-                            }),
-                        )]),
-                    }
-                })
-                .collect()
-        }));
-        old.remove_file(&case.path);
-        let _ = tx.send(Said::Started(i, Side::New));
+        let (olds, tests) = match old.answers(&case.path) {
+            Ok(answered) => answered,
+            Err(failed) => {
+                let row = format!("{}\t*\t{failed}\t?\told\told {failed}", case.id);
+                let _ = tx.send(Said::Done(i, vec![row]));
+                continue;
+            }
+        };
+        let _ = tx.send(Said::Started(i));
         let mut news: Vec<Answer> = (QUERIES.iter())
             .map(|(_, l)| caught(|| errors(&case.text, new.diagnostics(&case.path, *l))))
             .collect();
@@ -283,8 +412,8 @@ fn both_facades_answer_every_case_alike() {
     let mut settled = 0;
     while settled < cases.len() {
         match rx.recv_timeout(Duration::from_secs(1)) {
-            Ok(Said::Started(i, side)) if !late.contains(&i) => {
-                busy.insert(i, (side, Instant::now()));
+            Ok(Said::Started(i)) if !late.contains(&i) => {
+                busy.insert(i, Instant::now());
             }
             Ok(Said::Done(i, rows)) if !late.contains(&i) => {
                 busy.remove(&i);
@@ -296,16 +425,12 @@ fn both_facades_answer_every_case_alike() {
         // A facade stuck on a case keeps its thread; the case is recorded and a fresh worker
         // takes its place.
         let stuck: Vec<usize> = (busy.iter())
-            .filter(|(_, (_, t))| t.elapsed() > LIMIT)
+            .filter(|(_, t)| t.elapsed() > LIMIT)
             .map(|(i, _)| *i)
             .collect();
         for i in stuck {
-            let (side, _) = busy.remove(&i).unwrap();
-            let (old, new, owner, why) = match side {
-                Side::Old => ("timeout", "?", "old", "old timeout"),
-                Side::New => ("?", "timeout", "E", "next timeout"),
-            };
-            found.push(format!("{}\t*\t{old}\t{new}\t{owner}\t{why}", cases[i].id));
+            busy.remove(&i);
+            found.push(format!("{}\t*\t?\ttimeout\tE\tnext timeout", cases[i].id));
             late.insert(i);
             settled += 1;
             spawn();
