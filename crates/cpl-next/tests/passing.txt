@@ -753,6 +753,7 @@ core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp
 core-05/a-let-lists-element-has-no-cell-to-write.cp
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp
+core-05/a-view-a-fn-makes-keeps-its-closure-whose-captures-are-read-per-call.cp
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp
 core-05/amp-mut-param-is-rejected.cp
