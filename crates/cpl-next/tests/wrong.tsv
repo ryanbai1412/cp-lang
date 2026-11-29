@@ -79,7 +79,6 @@ core-04/array-value-run-time-count-differs-traps.cp	wrong-trap	wanted R0001 on l
 core-04/b1-rekey-slice.cp	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b2-find-in-suffix.cp	wrong-reject	check: std.strings:85:14: E0606: `Str` does not implement `Indexed`
 core-04/b4-prefix-of-range.cp	wrong-reject	check: program:5:9: E0203: `Slice<Array<V, Int>>` has no member `scan`
-core-04/b5-prefix-matches-keyed-slice.cp	wrong-reject	check: std.strings:525:8: E0203: `P` has no member `is_empty`
 core-04/bare-dotdot-in-index.cp	wrong-reject	check: program:7:7: E0302: expected `Tuple2<R, C>`, found `Tuple2<R, Range<C>>`
 core-04/bsearch-first-removed.cp	wrong-error	wanted E0503 on line 5, got: check: program:5:9: E0203: `Range<V>` has no member `bsearch_first`
 core-04/char-domain-word-read-outside-traps.cp	split	engine: exit Some(0): 0 ev set s 
@@ -764,8 +763,6 @@ std-prefix/scan-fn-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 5, 
 std-prefix/scan-fn-range-array-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 6, got: check: program:6:23: E0305: `Prefix<0..=2, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-index-by-another-domain.cp	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-int-index-is-an-error.cp	wrong-error	wanted E0320 on line 5, got: check: program:4:11: E0203: `List<Int>` has no member `scan`
-std-prefix/scan-int-index-is-cut.cp	wrong-reject	check: program:8:10: E0203: `List<Int>` has no member `scan`
-std-prefix/scan-max-of-bounded.cp	wrong-reject	check: program:7:7: E0305: `Prefix<I, 1..=9>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-min-range-fold-traps.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `scan`
 std-prefix/scan-owns-its-table.cp	wrong-reject	check: program:5:9: E0203: `List<Int>` has no member `scan`
 std-prefix/scan-prefix-ends.cp	wrong-reject	check: program:2:9: E0203: `List<Int>` has no member `scan`
@@ -899,11 +896,9 @@ std-seq/wrong-way-check-allows-constant-predicates.cp	wrong-reject	check: progra
 std-seq/zip-walks-a-stream-beside-positions.cp	wrong-reject	check: program:5:20: E0606: `()` does not implement `Seq`
 std-slope/concave-suffix-max-of-flat.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-slope/concave.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
-std-slope/convex-prefix-min-of-flat.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-slope/convex-suffix-min-of-flat.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-slope/hinges.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-slope/max-convolve-with-flat-zero.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
-std-slope/prefix-max-of-a-point.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-slope/slide-min-zero-width.cp	wrong-reject	check: std.lazy:798:22: E0302: expected `Int`, found `()`
 std-sparse/sparse2d-linear-rmq-match-brute.cp	wrong-reject	check: program:5:16: E0606: `T` does not implement `Show`
 std-strings/aho-words-at-root-is-empty.cp	wrong-reject	link: E9999: no impl provides `count` for this type
@@ -924,9 +919,6 @@ std-strings/manacher-radii-match-brute.cp	wrong-reject	check: std.strings:833:17
 std-strings/palindromes.cp	wrong-reject	check: std.strings:833:17: E0606: `K` does not implement `Index`
 std-strings/palindromic-tree-empty-root-lengths.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/palindromic-tree-pal-len-past-states-traps.cp	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/prefix-function-uniform.cp	wrong-reject	check: std.strings:402:12: E0203: `List<Int>` has no member `rekey`
-std-strings/prefix-matches-empty-pattern.cp	wrong-reject	check: std.strings:525:8: E0203: `P` has no member `is_empty`
-std-strings/prefix-matches-empty-self.cp	wrong-reject	check: std.strings:525:8: E0203: `P` has no member `is_empty`
 std-strings/rolling-hash-combine-past-len.cp	wrong-reject	check: std.strings:1602:12: E0203: `R` has no member `is_empty`
 std-strings/rolling-hash61-shares-its-base.cp	wrong-reject	check: std.strings:1833:12: E0203: `R` has no member `is_empty`
 std-strings/rolling.cp	wrong-reject	check: std.strings:1602:12: E0203: `R` has no member `is_empty`
@@ -946,9 +938,7 @@ std-strings/suffix-automaton-topo-order-empty.cp	wrong-reject	link: E9999: no im
 std-strings/trie-count-prefix-empty.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/trie-ends-at-duplicate-word.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/trie-nodes-size-a-per-node-table.cp	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/z-and-prefix-function-keep-generic-keys.cp	wrong-reject	check: std.strings:402:12: E0203: `List<Int>` has no member `rekey`
 std-strings/z-function-single-and-uniform.cp	wrong-reject	check: std.strings:388:5: E0203: `List<Int>` has no member `rekey`
-std-strings/z-prefix-matches-max-rotation.cp	wrong-reject	check: std.strings:525:8: E0203: `P` has no member `is_empty`
 std-subset/braces-are-not-a-subset.cp	wrong-error	wanted E0301 on line 4, got: check: program:4:6: E0302: expected `Subset<B>`, found `()`
 std-subset/generic-domain-subsets-are-std-subsets.cp	wrong-reject	check: program:10:12: E0606: `D` does not implement `Domain`
 std-timetree/add-range-steps.cp	wrong-output	wanted "7\nQuery 0\nApply 0\nQuery 1\nUndo\nApply 1\nQuery 2\nUndo", got "7\nQuery\nApply\nQuery\nUndo\nApply\nQuery\nUndo\n"
