@@ -9,11 +9,11 @@ std.default	0
 std.deque	0
 std.derive	11
 std.domains	0
-std.dp	6
+std.dp	2
 std.dsu	0
 std.fenwick	0
 std.flow	5
-std.geometry	5
+std.geometry	3
 std.graph	16
 std.grid	0
 std.hash	0
@@ -40,7 +40,7 @@ std.optional	0
 std.pair	0
 std.persistent	0
 std.poly	30
-std.prefix	40
+std.prefix	35
 std.rand	0
 std.range	0
 std.ranges	0
