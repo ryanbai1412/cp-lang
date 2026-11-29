@@ -581,6 +581,23 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
         }
     }
     let text = segs.iter().map(|s| s.text()).collect::<Vec<_>>().join(".");
+    // `G.Arc` of a parameter none of whose bounds gives it `Arc`: a generic body is checked
+    // against its declared bounds alone, never per instance (R08.1.9).
+    if let [p, m] = segs {
+        let param = |t: &str| cx.syms.get(t).is_some_and(|n| cx.generics.contains(&n));
+        if param(p.text()) && !param(&text) {
+            let span = p.span();
+            let (p, m) = (p.text(), m.text());
+            let msg = Msg::verdict(
+                cpl_diag::codes::UNKNOWN_TYPE,
+                format!(
+                    "unknown type `{text}`: no bound on `{p}` declares `type {m}`, so declare one where `{p}` is a parameter (`{p}: Trait` with `type {m}`) (R08.1.9)"
+                ),
+            );
+            errors.push(at(cx.item.as_ref(), span, msg));
+            return Ty::Error;
+        }
+    }
     match cx.syms.get(&text) {
         Some(n) => named(cx, n, a, errors),
         // `t.Pre`: a domain the binding `t` owns, which no declaration names (R02.9.3).

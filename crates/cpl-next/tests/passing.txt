@@ -996,6 +996,7 @@ core-08/generic-bound-allows-op.cp
 core-08/generic-checked-at-definition.cp
 core-08/generic-domain-position-step.cp
 core-08/generic-for-walks-a-domain-value.cp
+core-08/generic-impl-head-binds-field-method-and-assoc-type.cp
 core-08/generic-method-call.cp
 core-08/generic-non-domain-add-needs-bound.cp
 core-08/generic-operator-impl-result-binds-its-params.cp
@@ -1068,6 +1069,7 @@ core-08/static-fn-default-param.cp
 core-08/static-fn-explicit-args.cp
 core-08/struct-bound-only-params-bind-from-the-impl.cp
 core-08/struct-bound-reaches-method.cp
+core-08/struct-method-assoc-type-needs-a-struct-bound.cp
 core-08/supertrait-required.cp
 core-08/trait-alias-no-impl.cp
 core-08/trait-alias.cp

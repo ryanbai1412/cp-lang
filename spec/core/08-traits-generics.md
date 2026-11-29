@@ -148,7 +148,11 @@ impl Ord for Frac:
   `type Item = T` in the impl overrides it, so adding a defaulted
   associated type breaks no existing impl (decision 469). An impl that
   leaves out one with no default is E0606 naming it. Two impls that apply to one type are
-  E0202 (R08.1.2), so a type has one choice. (R08.1.9)
+  E0202 (R08.1.2), so a type has one choice. A struct-body method is
+  checked once against the struct's own bounds too: `G.Arc` in `struct
+  Only<V, G>` with no bound on `G` is E0204 naming the bound it needs,
+  however each instance's `G` is bound, so the struct declares `G: Next<V>`
+  (decision 718). (R08.1.9)
 - **Each fn item has a type of its own**, written `type_of(f)` for a
   `fn` declared anywhere: a type of size zero that coerces to the fn's
   type wherever one is wanted, so `var g = mn` then `g = mx`, `[mx, mn]`
