@@ -138,6 +138,59 @@ pub struct Mat<T>:
         for i in 0..n: d[i * n + i] = g.one
         Mat(n, n, d, Some(g))
 
+    fn sum_of(a: Mat<T>, b: Mat<T>) -> Mat<T> where T: Add:
+        assert a.rows == b.rows and a.cols == b.cols
+        Mat(a.rows, a.cols, [a.cells[i] + b.cells[i] for i in 0..a.cells.len])
+
+    fn difference_of(a: Mat<T>, b: Mat<T>) -> Mat<T> where T: Sub:
+        assert a.rows == b.rows and a.cols == b.cols
+        Mat(a.rows, a.cols, [a.cells[i] - b.cells[i] for i in 0..a.cells.len])
+
+    fn product_of(a: Mat<T>, b: Mat<T>) -> Mat<T>:
+        assert a.cols == b.rows, "matrix dimensions do not match for multiplication"
+        let (r, m, c) = (a.rows, a.cols, b.cols)
+        if T: Add:
+            if T: Mul:
+                if T: Zero:
+                    if a.ring == None:
+                        if T: Residue:
+                            if let out = residue_product(a.cells, b.cells, r, m, c): return Mat(r, c, out)
+                        var out = List.filled(r * c, T.zero)
+                        unchecked:
+                            for i in 0..r:
+                                let ai = i * m
+                                let oi = i * c
+                                for k in 0..m:
+                                    let f = a.cells[ai + k]
+                                    let bk = k * c
+                                    for j in 0..c: out[oi + j] = out[oi + j] + f * b.cells[bk + j]
+                        return Mat(r, c, out)
+        let g = a.ring!
+        if let flat = g.flat:
+            if let out = flat(
+                a.cells,
+                a.raw,
+                b.cells,
+                b.raw,
+                r,
+                m,
+                c,
+                g.most,
+            ): return Mat(r, c, [], a.ring, out)
+            if a.sentinel or b.sentinel:
+                return Mat<T>.product_of(Mat(r, m, a.data, a.ring), Mat(m, c, b.data, b.ring))
+        var acc = List.filled(r * c, g.zero)
+        for i in 0..r:
+            for k in 0..m:
+                let f = a.cells[i * m + k]
+                if T: Eq:
+                    if f == g.zero: continue
+                for j in 0..c: acc[i * c + j] = g.plus(
+                    acc[i * c + j],
+                    g.times(f, b.cells[k * c + j]),
+                )
+        Mat(r, c, acc, a.ring)
+
     /// Build a matrix from a list of equal-length rows: `grid[r][c]` is entry `(r, c)`.
     ///
     /// cost: \(O(\mathit{rows} \cdot \mathit{cols})\) time and space
@@ -672,62 +725,16 @@ impl<T: Eq> Eq for Mat<T>:
 ///
 /// trap: `Mat<Int>.zeros(2, 2) + Mat<Int>.zeros(2, 3)`
 impl<T: Add> Add for Mat<T>:
-    fn add(a, b):
-        assert a.rows == b.rows and a.cols == b.cols
-        Mat(a.rows, a.cols, [a.cells[i] + b.cells[i] for i in 0..a.cells.len])
+    fn add(a, b) = Mat<T>.sum_of(a, b)
 
 /// Entrywise; the shapes must match.
 ///
 /// trap: `Mat<Int>.zeros(2, 2) - Mat<Int>.zeros(3, 2)`
 impl<T: Sub> Sub for Mat<T>:
-    fn sub(a, b):
-        assert a.rows == b.rows and a.cols == b.cols
-        Mat(a.rows, a.cols, [a.cells[i] - b.cells[i] for i in 0..a.cells.len])
+    fn sub(a, b) = Mat<T>.difference_of(a, b)
 
 impl Mul for Mat<T>:
-    fn mul(a, b) -> Mat<T>:
-        assert a.cols == b.rows, "matrix dimensions do not match for multiplication"
-        let (r, m, c) = (a.rows, a.cols, b.cols)
-        if T: Add:
-            if T: Mul:
-                if T: Zero:
-                    if a.ring == None:
-                        if T: Residue:
-                            if let out = residue_product(a.cells, b.cells, r, m, c): return Mat(r, c, out)
-                        var out = List.filled(r * c, T.zero)
-                        unchecked:
-                            for i in 0..r:
-                                let ai = i * m
-                                let oi = i * c
-                                for k in 0..m:
-                                    let f = a.cells[ai + k]
-                                    let bk = k * c
-                                    for j in 0..c: out[oi + j] = out[oi + j] + f * b.cells[bk + j]
-                        return Mat(r, c, out)
-        let g = a.ring!
-        if let flat = g.flat:
-            if let out = flat(
-                a.cells,
-                a.raw,
-                b.cells,
-                b.raw,
-                r,
-                m,
-                c,
-                g.most,
-            ): return Mat(r, c, [], a.ring, out)
-            if a.sentinel or b.sentinel:
-                return Mat(r, m, a.data, a.ring) * Mat(m, c, b.data, b.ring)
-        var acc = List.filled(r * c, g.zero)
-        for i in 0..r:
-            for k in 0..m:
-                let f = a.cells[i * m + k]
-                if f == g.zero: continue
-                for j in 0..c: acc[i * c + j] = g.plus(
-                    acc[i * c + j],
-                    g.times(f, b.cells[k * c + j]),
-                )
-        Mat(r, c, acc, a.ring)
+    fn mul(a, b) -> Mat<T> = Mat<T>.product_of(a, b)
 
 /// `m ** e` for a square `m` and `e >= 0`, by repeated squaring.
 ///

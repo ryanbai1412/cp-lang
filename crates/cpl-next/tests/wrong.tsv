@@ -631,7 +631,6 @@ std-math/enumerate.cp	wrong-reject	check: program:3:48: E0302: expected `(q: Int
 std-math/mod-kth-root-zero-and-bad-k.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-math/primitive-root-composite-traps.cp	wrong-reject	check: std.math:845:51: E0302: this is not a place that can be assigned or lent
 std-math/sieve-primes-at-word-edges.cp	wrong-reject	check: program:14:8: E0203: `List<0..=2000000000>` has no member `to_list`
-std-matrix/bigger.cp	wrong-reject	check: std.matrix:37:9: E0606: `T` does not implement `Clone`
 std-matrix/bitmat.cp	wrong-reject	check: std.matrix:1428:17: E0201: unknown name `count`
 std-matrix/det-f64-not-square-traps.cp	wrong-reject	check: std.matrix:325:23: E0606: `T` does not implement `Eq`
 std-matrix/det-f64-singular-is-zero.cp	wrong-reject	check: std.matrix:325:23: E0606: `T` does not implement `Eq`

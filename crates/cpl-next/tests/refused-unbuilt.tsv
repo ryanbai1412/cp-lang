@@ -65,8 +65,6 @@ std-strings/rank-range-empty-pattern.cp	J	link: slice: `Domain.count` uses a typ
 std-strings/rank-range-missing-pattern.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array-keeps-elements.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array-rank-range-find-count.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-traits/Add/Mat--add.cp	A	check: std.matrix:677:9: slice: library fn `add` does not check yet: expected 2 arguments, found 3
-traits/Mul/Mat--mul.cp	A	check: std.matrix:696:93: slice: library fn `mul` does not check yet: expected 2 arguments, found 3
 traits/Positional/Items--nth.cp	J	link: slice: `Items.nth` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 traits/Show/Complement--show.cp	A	check: std.graph:2958:18: slice: library fn `out` does not check yet: `G` has no member `out`
 traits/Show/Compressed--show.cp	J	check: slice: a top-level domain that is not declared
@@ -83,6 +81,5 @@ traits/Show/SparseTable2D--show.cp	J	check: program:3:27: slice: type Value
 traits/Show/SuffixArray--show.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 traits/Show/Trie--show.cp	A	check: std.strings:2825:24: slice: library fn `each` does not check yet: `Range<A>` has no member `try_at`
 traits/Show/VersionWithin--show.cp	A	check: std.persistent:1032:18: slice: library fn `show` does not check yet: `S` does not implement `Versioned`
-traits/Sub/Mat--sub.cp	A	check: std.matrix:685:9: slice: library fn `sub` does not check yet: expected 2 arguments, found 3
 traits/Versioned/PersistentArray--get.cp	A	check: std.persistent:1032:18: slice: library fn `show` does not check yet: `S` does not implement `Versioned`
 traits/Versioned/PersistentLazySegTree--get.cp	A	check: std.persistent:1032:18: slice: library fn `show` does not check yet: `S` does not implement `Versioned`

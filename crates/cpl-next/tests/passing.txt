@@ -3023,6 +3023,7 @@ std-math/sieve-tables-at-zero.cp
 std-math/sign-pow2.cp
 std-math/splitmix64-at-zero.cp
 std-math/to-str.cp
+std-matrix/bigger.cp
 std-matrix/get-outside-columns-traps.cp
 std-mo/mo-bodies-match-brute.cp
 std-mo/mo-order-empty-and-single.cp
@@ -3513,6 +3514,7 @@ tools-trace/release-trap-flushes-output-first.cp
 tools-trace/trace-shows-a-range-by-its-ends.cp
 traits/Add/BigInt--add.cp
 traits/Add/List--add.cp
+traits/Add/Mat--add.cp
 traits/Add/MaxCount--add.cp
 traits/Add/MaxSub--add.cp
 traits/Add/MinCount--add.cp
@@ -3739,6 +3741,7 @@ traits/MemoTable/HashMap--set.cp
 traits/MemoTable/MemoArray--get.cp
 traits/MemoTable/MemoArray--set.cp
 traits/Mul/BigInt--mul.cp
+traits/Mul/Mat--mul.cp
 traits/Mul/MaxSub--mul.cp
 traits/Mul/Mod--mul.cp
 traits/Mul/Pt--mul.cp
@@ -4015,6 +4018,7 @@ traits/Sized/Str--len.cp
 traits/Sized/Zipped--len.cp
 traits/Sub/BigInt--sub.cp
 traits/Sub/Bitset--sub.cp
+traits/Sub/Mat--sub.cp
 traits/Sub/Mod--sub.cp
 traits/Sub/Pt--sub.cp
 traits/Sub/Pt3--sub.cp

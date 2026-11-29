@@ -28,7 +28,7 @@ std.literal	0
 std.map	0
 std.marks	0
 std.math	3
-std.matrix	38
+std.matrix	21
 std.mem	0
 std.memo	0
 std.mo	0
@@ -39,7 +39,7 @@ std.opt	0
 std.optional	0
 std.pair	0
 std.persistent	0
-std.poly	31
+std.poly	30
 std.prefix	50
 std.rand	0
 std.range	0
