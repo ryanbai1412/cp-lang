@@ -10314,4 +10314,23 @@ and C's seven Rev cases once the Rev commit lands.
 
 ## 742. (reserved, B: Impls apart where a bound never holds in the later impl's import closure)
 
-## 744. (reserved, E: A key closure may return a lend of its captures)
+## 744. A key closure may return a lend of its captures (ownership, 2026-11-29)
+
+- **Call.** A closure argument's result may be a read lend of its by-reference captures, live
+  until the callee returns, when that result's type is a type parameter of the callee (`K` in
+  `sort<K>(mut self: List<T>, by: T -> K)`) that occurs in no other parameter and not in the
+  callee's result. So `order.sort(by: f => raw[f])` sorts by heap keys with no copy, and the
+  captures are frozen for the call (R7). Inside the callee a `K` value is a lend of the closure's
+  captures: it may be compared, read, and held in locals, temporaries and containers that die at
+  return (keyed sort's `List<(K, Int)>`). Returning it, storing it in anything that outlives the
+  call (a `mut` parameter, a global, a captured struct) or moving it out is E0603 at the
+  callee's site, so std's `sort`, `min(by:)` and `max(by:)` are proved, not trusted. A callee
+  whose result holds `K` (`group(by:)` returning its keys), or that names `K` in another
+  parameter, keeps owned keys, and its closure needs a `.clone()`.
+- **Why.** Sorting indices by a heap key is the common idiom, and E0603 on it asked for one deep
+  copy per element where the call needs none. The signature already says that such a `K` has
+  nowhere to go past the call, so the cost stays visible without a new parameter mode, and no
+  inference crosses fn boundaries. C++ passes `K const&` through the inlined closure (R05.10.4).
+- **Reverse.** Keys are owned again; a closure returning a captured heap value needs `.clone()`.
+  Ruled by H (ownership); lands in own::after per instance. Until then
+  `std.geometry`'s `planar_walk_sorted` clones its face key.
