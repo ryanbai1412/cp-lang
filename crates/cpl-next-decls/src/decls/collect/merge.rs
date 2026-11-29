@@ -430,6 +430,7 @@ impl Decls {
             aliases,
             errors: Decls::plain(ds, |d| &d.errors),
             misdeclared: Decls::plain(ds, |d| &d.misdeclared),
+            absent: Decls::plain(ds, |d| &d.absent),
             rejected_bodies: ds
                 .iter()
                 .flat_map(|d| d.rejected_bodies.iter().copied())

@@ -1,7 +1,6 @@
 //! Pass two for a trait impl, read from its form: its parameters, header, associated types,
 //! bounds and methods, checked against the impls already made (R08.1).
 use super::forms::{FnForm, Form, ImplForm, TyForm};
-use super::impls::may_meet;
 use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
@@ -286,13 +285,10 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     // An impl for every record with some fields is not a blanket one: a record takes it over a
     // blanket impl it also meets (R08.4.5).
     let rank = d.rank_of(&head, &ibounds);
+    // Two impls whose heads meet are apart where a bound of one never holds: no impl this
+    // module sees, its own and those of the modules it reads, gives it there (R08.1.2).
     let clashes = |d: &Decls, im: &ImplDecl| {
-        im.trait_.tr == tref.tr
-            && d.impl_rank(im) == rank
-            && may_meet(
-                (&im.for_, d.traits[tref.tr].inputs(&im.trait_.args)),
-                (&head, d.traits[tref.tr].inputs(&tref.args)),
-            )
+        (d.meets(im, rank, &tref, &head, &ibounds)).is_some_and(|bs| d.never_held(bs).is_empty())
     };
     // A transparent alias is the type it names everywhere, so an impl for it would be one for
     // every value of that type (R02.6.2).
@@ -315,7 +311,23 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     }
     // Every written impl is made before any derived one, so it meets none.
     let written = id.is_none();
-    if (d.impls.iter()).any(|im| d.live(im) && !(written && im.derived) && clashes(d, im)) {
+    let mut absent = Vec::new();
+    let mut clash = false;
+    for im in (d.impls.iter()).filter(|im| d.live(im) && !(written && im.derived)) {
+        let Some(bs) = d.meets(im, rank, &tref, &head, &ibounds) else {
+            continue;
+        };
+        let apart = d.never_held(bs);
+        clash = apart.is_empty();
+        if clash {
+            break;
+        }
+        absent.push(Absent {
+            never: apart,
+            of: tref.tr,
+        });
+    }
+    if clash {
         // A type's own impl replaces its derived one (R08.1.6).
         if id.is_none() {
             d.misdeclared.push((
@@ -324,6 +336,29 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                 format!("a second impl of `{tname}` for one type (R08.1.2)"),
             ));
         }
+        return Made::Done;
+    }
+    // An impl that gives the last bound keeping two impls apart makes them meet: the clash is
+    // this impl's, wherever the two are declared (R08.1.2).
+    let given: Vec<Vec<bool>> = (d.absent.iter())
+        .map(|a| {
+            (a.never.iter())
+                .map(|(tr, t)| *tr == tref.tr && d.gives(&head, &ibounds, t, 4))
+                .collect()
+        })
+        .collect();
+    let met =
+        (d.absent.iter().zip(&given)).find(|(a, g)| !a.never.is_empty() && g.iter().all(|&x| x));
+    if let Some((a, _)) = met {
+        let of = &d.traits[a.of].name;
+        d.misdeclared.push((
+            at,
+            cpl_diag::codes::DUPLICATE_DEFINITION,
+            format!(
+                "this impl of `{tname}` gives the last bound that kept two impls of `{of}` \
+                 apart, so they meet (R08.1.2)"
+            ),
+        ));
         return Made::Done;
     }
     if d.traits[tref.tr].alias {
@@ -359,6 +394,11 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             d.impls[k].replaced = true;
         }
     }
+    for (a, g) in d.absent.iter_mut().zip(given) {
+        let mut g = g.into_iter();
+        a.never.retain(|_| !g.next().unwrap_or(false));
+    }
+    d.absent.extend(absent);
     let derived = id.is_some();
     let id = d.impls.next_id(&at.item);
     if !derived && !form.derived {

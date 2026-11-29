@@ -34,6 +34,66 @@ impl Decls {
     pub fn with_defaults(&self, r: TraitRef, self_ty: &Ty) -> TraitRef {
         with_defaults(self, r, self_ty)
     }
+    /// Whether an impl this module sees may give `tr` at `t`: its head fits `t` and its own
+    /// bounds may hold there, looked through four impls deep before it is taken to (R08.1.2).
+    pub(super) fn may_hold(&self, tr: TraitId, t: &Ty) -> bool {
+        self.may_hold_in(tr, t, 4)
+    }
+    fn may_hold_in(&self, tr: TraitId, t: &Ty, depth: usize) -> bool {
+        let td = &self.traits[tr];
+        depth == 0
+            || matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error)
+            || td.alias
+            || td.row
+            || td.derived
+            || (self.field_trait(tr)
+                && matches!(t, Ty::Struct(s, ..)
+                    if td.methods.keys().all(|&n| self.field(*s, self.text(n)).is_some())))
+            || (self.impls.iter()).any(|im| {
+                im.trait_.tr == tr
+                    && self.live(im)
+                    && self.gives(&im.for_, &im.bounds, t, depth - 1)
+            })
+    }
+    /// Whether an impl for `head` with `bounds` may give its trait at `t`.
+    pub(super) fn gives(
+        &self,
+        head: &Ty,
+        bounds: &[(usize, TraitRef)],
+        t: &Ty,
+        depth: usize,
+    ) -> bool {
+        let mut sub = HashMap::new();
+        bind(head, t, &mut sub)
+            && (bounds.iter())
+                .all(|(k, r)| sub.get(k).is_none_or(|u| self.may_hold_in(r.tr, u, depth)))
+    }
+    /// Where impl `im` and one of `tref` for `head` with `bounds` and rank `rank` meet, each
+    /// bound of either as the trait it asks there: `None` when they never meet.
+    pub(super) fn meets(
+        &self,
+        im: &ImplDecl,
+        rank: u8,
+        tref: &TraitRef,
+        head: &Ty,
+        bounds: &[(usize, TraitRef)],
+    ) -> Option<Vec<(TraitId, Ty)>> {
+        if im.trait_.tr != tref.tr || self.impl_rank(im) != rank {
+            return None;
+        }
+        let tr = &self.traits[tref.tr];
+        met_bounds(
+            (&im.for_, tr.inputs(&im.trait_.args), &im.bounds),
+            (head, tr.inputs(&tref.args), bounds),
+        )
+    }
+    /// The bounds of `bs` no impl this module sees may give: two impls that meet with one of
+    /// them left are apart (R08.1.2).
+    pub(super) fn never_held(&self, bs: Vec<(TraitId, Ty)>) -> Vec<(TraitId, Ty)> {
+        (bs.into_iter())
+            .filter(|(tr, t)| !self.may_hold(*tr, t))
+            .collect()
+    }
     /// A trait made only of bodiless `@get` members, met by fields of those names (R12.11.3).
     pub(super) fn field_trait(&self, tr: TraitId) -> bool {
         let t = &self.traits[tr];
@@ -499,6 +559,17 @@ impl<'a> Impls<'a> {
         if let Some(top) = found.iter().map(|f| f.0).min() {
             found.retain(|f| f.0 == top);
         }
+        // Two of one rank both fit only where a bound of one never holds, so the one whose
+        // bounds hold is the choice (R08.1.2).
+        if found.len() > 1 && cap > 0 {
+            let held: Vec<bool> = (found.iter())
+                .map(|f| self.bounds_hold(self.imp(f.1), &f.2, cap - 1))
+                .collect();
+            if held.iter().any(|&h| h) {
+                let mut held = held.into_iter();
+                found.retain(|_| held.next().unwrap_or(false));
+            }
+        }
         found.sort_by_key(|f| match f.1 {
             ImplIdx::Decl(i) => (0, self.items.impl_row(i)),
             ImplIdx::Row(j) => (1, j),
@@ -894,15 +965,68 @@ fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {
 /// parameter and a written type don't: the impl for the written type is more specific and is the
 /// one chosen (R08.1.2). Otherwise one substitution of both impls' parameters must make the
 /// headers and the arguments equal, so `IndexGet<Cut<D>, T>` and `IndexGet<D, T>` for
-/// `Prefix<D, T>` never meet.
-pub(super) fn may_meet(a: (&Ty, &[Ty]), b: (&Ty, &[Ty])) -> bool {
+/// `Prefix<D, T>` never meet. The answer is that substitution.
+fn meet<'a>(a: (&'a Ty, &'a [Ty]), b: (&'a Ty, &'a [Ty])) -> Option<Meet<'a>> {
     if matches!(a.0, Ty::Param(_)) != matches!(b.0, Ty::Param(_)) {
-        return false;
+        return None;
     }
     let mut m = Meet::default();
-    m.unify((false, a.0), (true, b.0))
+    let met = m.unify((false, a.0), (true, b.0))
         && a.1.len() == b.1.len()
-        && (a.1.iter().zip(b.1)).all(|(x, y)| m.unify((false, x), (true, y)))
+        && (a.1.iter().zip(b.1)).all(|(x, y)| m.unify((false, x), (true, y)));
+    met.then_some(m)
+}
+/// Where two impls' headers meet, each bound of either as the trait it asks of the type there,
+/// a parameter left open as itself: `None` when they never meet.
+fn met_bounds(
+    a: (&Ty, &[Ty], &[(usize, TraitRef)]),
+    b: (&Ty, &[Ty], &[(usize, TraitRef)]),
+) -> Option<Vec<(TraitId, Ty)>> {
+    let m = meet((a.0, a.1), (b.0, b.1))?;
+    let side = |s: bool, bs: &[(usize, TraitRef)]| {
+        (bs.iter())
+            .map(|(k, r)| (r.tr, m.var((s, *k))))
+            .collect::<Vec<_>>()
+    };
+    let mut out = side(false, a.2);
+    out.extend(side(true, b.2));
+    Some(out)
+}
+/// Whether `head` fits `t`, each of its parameters taking one type throughout.
+fn bind(head: &Ty, t: &Ty, sub: &mut HashMap<usize, Ty>) -> bool {
+    use Ty::*;
+    match (head, t) {
+        (Param(p), _) => match sub.get(p) {
+            Some(u) => could_fit(u, t),
+            None => {
+                sub.insert(*p, t.clone());
+                true
+            }
+        },
+        (Raw(a), Raw(b)) | (Ref(a), Ref(b)) | (Mut(a), Mut(b)) => bind(a, b, sub),
+        (Struct(d1, a, _), Struct(d2, b, _)) => {
+            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| bind(x, y, sub))
+        }
+        _ => could_fit(head, t),
+    }
+}
+/// Whether a type of `t`'s shape may be one an impl for `head` is for: a parameter on either
+/// side may be any type, and kinds of type this does not take apart may meet.
+pub(super) fn could_fit(head: &Ty, t: &Ty) -> bool {
+    use Ty::*;
+    match (head, t) {
+        (Param(_) | Var(_) | Error, _) | (_, Param(_) | Var(_) | Error) => true,
+        (Raw(a), Raw(b)) | (Ref(a), Ref(b)) | (Mut(a), Mut(b)) => could_fit(a, b),
+        (Struct(d1, a, _), Struct(d2, b, _)) => {
+            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| could_fit(x, y))
+        }
+        (Clo(x), Clo(y)) => same_item(x, y),
+        (Struct(..) | Raw(_) | Ref(_) | Mut(_) | Clo(_), _)
+        | (_, Struct(..) | Raw(_) | Ref(_) | Mut(_) | Clo(_))
+        | (Int | Bool | Char | U64 | I128 | F64 | Unit, _)
+        | (_, Int | Bool | Char | U64 | I128 | F64 | Unit) => head == t,
+        _ => true,
+    }
 }
 /// A substitution of two impls' parameters, each named by its impl's side and its number.
 #[derive(Default)]
@@ -935,6 +1059,24 @@ impl<'a> Meet<'a> {
             }
             (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
             _ => a == b,
+        }
+    }
+    /// Parameter `v` with the substitution applied all through.
+    fn var(&self, v: (bool, usize)) -> Ty {
+        (self.bound.get(&v)).map_or(Ty::Param(v.1), |&u| self.apply(u))
+    }
+    fn apply(&self, (s, t): (bool, &'a Ty)) -> Ty {
+        match t {
+            Ty::Param(p) => self.var((s, *p)),
+            Ty::Raw(x) => Ty::Raw(Box::new(self.apply((s, x)))),
+            Ty::Ref(x) => Ty::Ref(Box::new(self.apply((s, x)))),
+            Ty::Mut(x) => Ty::Mut(Box::new(self.apply((s, x)))),
+            Ty::Struct(d, xs, sets) => Ty::Struct(
+                *d,
+                xs.iter().map(|x| self.apply((s, x))).collect(),
+                sets.clone(),
+            ),
+            _ => t.clone(),
         }
     }
     fn bind(&mut self, v: (bool, usize), t: (bool, &'a Ty)) -> bool {

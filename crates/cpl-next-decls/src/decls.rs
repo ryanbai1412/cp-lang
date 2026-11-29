@@ -607,6 +607,14 @@ impl MarkIndex {
     }
 }
 
+/// Where two impls of `of` meet, the bounds no impl gave there, each a trait and the type it
+/// was asked of: while one is left, the two stay apart (R08.1.2).
+#[derive(Clone, PartialEq, Debug)]
+pub struct Absent {
+    pub never: Vec<(TraitId, Ty)>,
+    pub of: TraitId,
+}
+
 #[derive(Default, Clone, PartialEq)]
 pub struct Decls {
     pub fns: Keyed<FnId, FnDecl>,
@@ -664,6 +672,9 @@ pub struct Decls {
     pub errors: Vec<Msg>,
     /// Declarations the program gets wrong: where, the code, what is wrong.
     pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
+    /// Each bound that told two impls whose heads meet apart because no impl gave it there: an
+    /// impl that later does makes them meet (R08.1.2).
+    pub absent: Vec<Absent>,
     /// The fns whose body decls rejected, as an intrinsic not in the table: its error is said,
     /// and check reads no body for them.
     pub rejected_bodies: std::collections::HashSet<FnId>,

@@ -10326,7 +10326,23 @@ and C's seven Rev cases once the Rev commit lands.
 - **Reverse.** Show such values again only through a write that calls no program code.
   Lane E, default after 30 min.
 
-## 742. (reserved, B: Impls apart where a bound never holds in the later impl's import closure)
+## 742. Impls apart where a bound never holds in the later impl's import closure (check, 2026-11-29)
+
+- **Call.** Two impls of one trait and rank whose heads meet are two impls, not E0202, when a
+  bound of one never holds where they meet: no impl the later's module sees (its own and those
+  of the modules it reads, std's in std's order) may give that trait to that type. Decls
+  records the bounds that kept them apart; an impl that later gives the last of them makes the
+  two meet and is E0202 where it is declared, never at either of them. A program's impls never
+  re-judge std's pairs. (R08.1.2, R08.5.2)
+- **Why.** `max` and `min` fold `?T` with `None` as the identity (`FromOp<?T>` for
+  `T: Ord`) beside `FromOp<T>` for `T: Ord + Bounded`; the heads meet at `?T`, and `?T` has no
+  `Bounded`. Judging overlap by heads alone made the pair E0202, and giving `?T` a `Bounded`
+  with `MIN = MAX = None` was rejected. Coherence over the whole program would make std's
+  answer depend on each program and undo per-group std queries; the import closure keeps it
+  local, and no orphan impls means only the owner of the trait or the type can add the impl
+  that removes the premise.
+- **To reverse.** Drop `Absent` and the bound filter (`Decls::never_held`), so `Decls::meets`
+  alone is a clash, and delete std.algebra's `FromOp<?T>` impls for `max` and `min`.
 
 ## 744. A key closure may return a lend of its captures (ownership, 2026-11-29)
 

@@ -61,7 +61,12 @@ impl Ord for Frac:
   blanket when its head is a bare type parameter. An impl applies to a type
   when its head fits it and, for a blanket impl, its bounds hold. Among the
   impls that apply, the top rank (R08.1.9) is chosen; two of one rank whose
-  heads may meet are E0202 where declared, whatever their bounds. A chosen
+  heads may meet are E0202 where the later is declared, unless a bound of
+  one never holds where they meet: no impl the later's module sees (its own
+  and those of the modules it reads, std's in std's order) may give that
+  trait to that type, so no type takes both (`FromOp<T>` for `T: Bounded`
+  and `FromOp<?T>`). An impl that later gives the trait there makes the two
+  meet and is E0202 where it is declared, never at either of them. A chosen
   impl with a written head whose bounds fail is E0606, never a fall back to
   an impl of a lower rank. Its body holds only the members of the trait
   and its supertraits: any other name is E0203 (`Sized` has no fn `totl`), with the closest member or
@@ -369,7 +374,10 @@ let a2 = (..a, to: u)  // record update
 ## 8.5 What is deliberately missing
 
 - No inheritance, subclassing or default-method overriding chains. (R08.5.1)
-- No overloading by type, no implicit conversions, no orphan impls. (R08.5.2)
+- No overloading by type, no implicit conversions, no orphan impls: only
+  the module owning a trait or a type may give one to the other, so the
+  impl that makes two impls kept apart by a bound meet (R08.1.2) is that
+  owner's, and its E0202 is reported there. (R08.5.2)
 - No higher-kinded types; capability traits on sequences
   (`07-sequences.md`) and associated types cover the stdlib's needs. (R08.5.3)
 - No user-defined patterns (decision 132) and no macros. (R08.5.4)
