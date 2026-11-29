@@ -648,8 +648,6 @@ struct Cx<'a> {
     fns: HashMap<FnId, TypedFn>,
     /// Fns a reference reached, to be checked.
     reached: Vec<FnId>,
-    /// The leaves from inside a part of a value already reported (E0410).
-    left_parts: HashSet<cpl_next_ir::ids::SourceId>,
     /// Library fns reached only as a trait's impl, or from one: what they use that the slice
     /// does not build refuses only a program whose instances run them.
     through_trait: Vec<FnId>,
@@ -761,6 +759,8 @@ struct Body {
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
     /// `where` and a default's impl both ask of a call's type is one error.
     unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
+    /// The leaves from inside a part of a value this body already reported (E0410).
+    left_parts: HashSet<cpl_next_ir::ids::SourceId>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
     refused_names: std::collections::HashSet<String>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
@@ -865,6 +865,7 @@ impl Body {
             rejects: Vec::new(),
             calls: Vec::new(),
             unmet_said: Default::default(),
+            left_parts: Default::default(),
             refused_names: Default::default(),
             assigning: None,
             filter_is: None,
@@ -890,6 +891,7 @@ struct Outer {
     records: (Vec<LambdaId>, Vec<AddedId>),
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
     unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
+    left_parts: HashSet<cpl_next_ir::ids::SourceId>,
     unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
     defaulted: Vec<(StructId, Vec<Ty>)>,
     omitted: Vec<Ty>,
@@ -908,6 +910,7 @@ impl Body {
             records: std::mem::take(&mut self.records),
             rejects: std::mem::take(&mut self.rejects),
             unmet_said: std::mem::take(&mut self.unmet_said),
+            left_parts: std::mem::take(&mut self.left_parts),
             unsolved: std::mem::take(&mut self.unsolved),
             defaulted: std::mem::take(&mut self.defaulted),
             omitted: std::mem::take(&mut self.omitted),
@@ -927,6 +930,7 @@ impl Body {
         (self.adds, self.records) = (o.adds, o.records);
         (self.rejects, self.unsolved, self.defaulted) = (o.rejects, o.unsolved, o.defaulted);
         self.unmet_said = o.unmet_said;
+        self.left_parts = o.left_parts;
         (self.omitted, self.obligations, self.list_doms) = (o.omitted, o.obligations, o.list_doms);
     }
 }
@@ -1095,7 +1099,6 @@ impl<'a> Checker<'a> {
             named: Default::default(),
             unnamed: HashMap::new(),
             held: HashMap::new(),
-            left_parts: HashSet::new(),
             consts: HashMap::new(),
             const_busy: HashSet::new(),
             const_init: Vec::new(),

@@ -604,7 +604,7 @@ impl<'a> Cx<'a> {
     pub(super) fn leaves_from_parts(&mut self, node: &cpl_next_syntax::tree::SyntaxNode) {
         for (at, word) in cpl_next_syntax::visit::leaves_from_parts(node) {
             let site = self.b.item.at(at);
-            if !self.left_parts.insert(site) {
+            if !self.b.left_parts.insert(site) {
                 continue;
             }
             let text = cpl_diag::msgs::check::LEAVES_A_PART_OF_A_VALUE.say(&[&word]);
