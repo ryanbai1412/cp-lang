@@ -1,0 +1,58 @@
+name: verdicts
+
+# Each main push's cpl-next verdicts, published as refs/cpl-verdicts/<sha> (scripts/compare.py
+# reads them as a lane's base), so a lane's compare runs only its own side. ci.yml completes on
+# about one main push in ten (a newer push replaces its waiting run), so it can't be the source.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One group per SHA: no push's verdicts wait behind or replace another's.
+concurrency:
+  group: verdicts-${{ github.sha }}
+
+jobs:
+  shard:
+    name: verdicts (${{ matrix.shard }}/16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - name: cpl-next's programs cases, a sixteenth of them
+        timeout-minutes: 15
+        run: just verdicts-shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verdicts-${{ matrix.shard }}
+          path: target/cpl-next/shard-*/
+          retention-days: 14
+
+  publish:
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: just@1.59.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: verdicts-*
+          path: ${{ runner.temp }}/verdicts
+      - name: Publish refs/cpl-verdicts/${{ github.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          just verdicts-publish "$RUNNER_TEMP/verdicts" "${{ github.sha }}"

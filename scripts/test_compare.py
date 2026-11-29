@@ -27,6 +27,20 @@ class ReadRun(unittest.TestCase):
             compare.write_tsv(p, v)
             self.assertEqual(compare.read_tsv(p), v)
 
+    def test_a_sharded_run_is_read_whole_or_not_at_all(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            for i, case in ((1, "a.cp"), (2, "b.cp")):
+                d = t / f"verdicts-{i}" / f"shard-{i}-of-3"
+                d.mkdir(parents=True)
+                (d / "passing.txt").write_text(case + "\n")
+            self.assertEqual(compare.from_shards(t), {})
+            d = t / "verdicts-3" / "shard-3-of-3"
+            d.mkdir(parents=True)
+            (d / "wrong.tsv").write_text("c.cp\twrong-reject\tcheck: E0201\n")
+            self.assertEqual(compare.from_shards(t), {"a.cp": ("pass", ""), "b.cp": ("pass", ""),
+                                                      "c.cp": ("wrong-reject", "check: E0201")})
+
 
 class Diff(unittest.TestCase):
     def test_kinds_and_owner_of_the_answering_stage(self):
@@ -50,12 +64,15 @@ class Published(unittest.TestCase):
     def test_published_verdicts_merge_and_read_back_from_another_clone(self):
         import subprocess
         def git(cwd, *a):
-            return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+            return subprocess.run(["git", *a], cwd=cwd, env=compare.GIT_ENV, check=True, capture_output=True,
+                                  text=True).stdout.strip()
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             git(d, "init", "-q", "--bare", "origin.git")
             for lane in ("a", "b"):
                 git(d, "clone", "-q", str(d / "origin.git"), lane)
+                git(d / lane, "config", "user.name", "lane")
+                git(d / lane, "config", "user.email", "lane@example.invalid")
             sha = "0" * 40
             self.assertEqual(compare.fetch_published(sha, d / "a.tsv", d / "a"), {})
             self.assertTrue(compare.publish(sha, {"x": ("pass", "")}, d / "a"))

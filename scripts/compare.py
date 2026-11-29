@@ -4,12 +4,15 @@ cases whose verdict or detail differ in one TSV, each tagged with the lane ownin
 that answers it.
 
     uv run python scripts/compare.py [--only PARTS|FILE] [--base SHA] [--out FILE]
+    uv run python scripts/compare.py --publish-run DIR --base SHA   # verdicts.yml's last step
 
 `--only` takes `CPL_NEXT_ONLY`'s comma-separated id parts or a file of case ids, one per
 line; without it every case runs. The base (default: this tree's merge base with origin/main)
 is read from a cache by SHA ($CPL_COMPARE_CACHE, default ~/.cache/cpl-compare/<sha>/verdicts.tsv),
 filled from the verdicts any lane published for that SHA (`refs/cpl-verdicts/<sha>` on origin),
-else from that SHA's CI lists@ shards when its run kept them, else by running the cases the
+else from that SHA's CI lists@ shards when its run kept them, else (while that SHA's
+verdicts.yml run is still going) by waiting up to $CPL_COMPARE_WAIT seconds (default 900) for it
+to publish, else by running the cases the
 cache lacks on a worktree at the base, built in one cached target dir. What a base run adds is
 published back, so each main tip's cases run once across lanes, not once per lane. Diff rows:
 id, kind (regressed/fixed/changed, new to the tree, or unrun on the base), owner, base verdict, tip verdict, tip detail,
@@ -30,8 +33,15 @@ TEST = ["cargo", "test", "--release", "-q", "-p", "cpl-next", "--test", "program
 LANES = {"decls": "C", "syntax": "J", "check": "J", "own": "F", "lower": "H", "link": "D"}
 
 
+# A hook's GIT_DIR or GIT_INDEX_FILE must not redirect a git run in another clone; the
+# identity variables stay, so commit-tree still knows who it is.
+GIT_PLACES = ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR",
+              "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX")
+GIT_ENV = {k: v for k, v in os.environ.items() if k not in GIT_PLACES}
+
+
 def git(*args: str, cwd: Path = ROOT) -> str:
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(["git", *args], cwd=cwd, env=GIT_ENV, check=True, capture_output=True, text=True).stdout.strip()
 
 
 def owner(detail: str) -> str:
@@ -117,7 +127,7 @@ def verdicts_ref(sha: str) -> str:
 def fetch_published(sha: str, into: Path, cwd: Path = ROOT) -> dict[str, tuple[str, str]]:
     """The verdicts lanes have published for `sha`, written to `into`; {} when none are."""
     ref = verdicts_ref(sha)
-    if subprocess.run(["git", "fetch", "-q", "origin", f"+{ref}:{ref}"], cwd=cwd, capture_output=True).returncode:
+    if subprocess.run(["git", "fetch", "-q", "origin", f"+{ref}:{ref}"], cwd=cwd, env=GIT_ENV, capture_output=True).returncode:
         return {}
     into.parent.mkdir(parents=True, exist_ok=True)
     into.write_text(git("show", f"{ref}:verdicts.tsv", cwd=cwd) + "\n")
@@ -137,15 +147,45 @@ def publish(sha: str, verdicts: dict[str, tuple[str, str]], cwd: Path = ROOT) ->
             merged = Path(d) / "m.tsv"
             write_tsv(merged, verdicts | have)
             blob = git("hash-object", "-w", str(merged), cwd=cwd)
-            tree = subprocess.run(["git", "mktree"], cwd=cwd, input=f"100644 blob {blob}\tverdicts.tsv\n",
+            tree = subprocess.run(["git", "mktree"], cwd=cwd, env=GIT_ENV, input=f"100644 blob {blob}\tverdicts.tsv\n",
                                   capture_output=True, text=True, check=True).stdout.strip()
             parent = ["-p", ref] if have else []
             commit = git("commit-tree", tree, *parent, "-m", f"cpl-next verdicts at {sha}", cwd=cwd)
-            if not subprocess.run(["git", "push", "-q", "origin", f"{commit}:{ref}"], cwd=cwd,
+            if not subprocess.run(["git", "push", "-q", "origin", f"{commit}:{ref}"], cwd=cwd, env=GIT_ENV,
                                   capture_output=True).returncode:
                 git("update-ref", ref, commit, cwd=cwd)
                 return True
     return False
+
+
+def from_shards(found: Path) -> dict[str, tuple[str, str]]:
+    """The verdicts of a whole sharded run: every `shard-i-of-n` dir under `found`, {} unless
+    all n are there (a partial run would publish a base missing cases as if they were new)."""
+    shards = sorted({p.name: p for p in found.rglob("shard-*-of-*") if p.is_dir()}.items())
+    if not shards or len(shards) != int(shards[0][0].rsplit("-", 1)[-1]):
+        return {}
+    out: dict[str, tuple[str, str]] = {}
+    for _, s in shards:
+        out |= read_run(s)
+    return out
+
+
+def publishing(sha: str) -> bool:
+    """Whether `sha`'s verdicts.yml run is queued or running, so its verdicts are on the way."""
+    got = subprocess.run(["gh", "run", "list", "--commit", sha, "--workflow", "verdicts.yml", "--json",
+                          "status", "-q", ".[].status"], cwd=ROOT, capture_output=True, text=True)
+    return any(s in ("queued", "in_progress", "waiting", "pending") for s in got.stdout.split())
+
+
+def wait_published(sha: str, into: Path, wait: float) -> dict[str, tuple[str, str]]:
+    """`sha`'s verdicts once its verdicts.yml run publishes them, polled for up to `wait` s."""
+    end = time.time() + wait
+    while publishing(sha) and time.time() < end:
+        print(f"compare: waiting for {sha[:9]}'s verdicts.yml run to publish its verdicts", file=sys.stderr)
+        time.sleep(30)
+        if got := fetch_published(sha, into):
+            return got
+    return fetch_published(sha, into)
 
 
 def scrub(verdicts: dict[str, tuple[str, str]], *trees: Path) -> dict[str, tuple[str, str]]:
@@ -198,9 +238,19 @@ def main() -> int:
     ap.add_argument("--only", help="CPL_NEXT_ONLY parts, or a file of case ids")
     ap.add_argument("--base", help="the main SHA to compare against (default: merge base with origin/main)")
     ap.add_argument("--out", type=Path, help="the diff TSV (default target/compare/<base>.tsv)")
+    ap.add_argument("--publish-run", type=Path, metavar="DIR",
+                    help="publish the shard-i-of-n lists under DIR as --base's verdicts, and stop")
     a = ap.parse_args()
     t0 = time.time()
     base = git("rev-parse", a.base or git("merge-base", "origin/main", "HEAD"))
+    if a.publish_run:
+        got = from_shards(a.publish_run)
+        if not got:
+            sys.exit(f"compare: {a.publish_run} doesn't hold every shard of one run")
+        if not publish(base, got):
+            sys.exit(f"compare: could not publish {verdicts_ref(base)}")
+        print(f"compare: published {len(got)} verdicts as {verdicts_ref(base)}")
+        return 0
     cache = Path(os.environ.get("CPL_COMPARE_CACHE") or Path.home() / ".cache/cpl-compare")
     ids = None
     if a.only and Path(a.only).is_file():
@@ -213,7 +263,8 @@ def main() -> int:
     cached_path = cache / base / "verdicts.tsv"
     have = read_tsv(cached_path)
     if not have.keys() >= {i for i in tip if i in at_base}:
-        have |= fetch_published(base, cached_path) or from_ci(base, cached_path)
+        have |= (fetch_published(base, cached_path) or from_ci(base, cached_path)
+                 or wait_published(base, cached_path, float(os.environ.get("CPL_COMPARE_WAIT", "900"))))
     lacking = sorted(i for i in tip if i in at_base and i not in have)
     if lacking:
         print(f"compare: running {len(lacking)} cases on base {base[:9]} (cached in {cached_path})", file=sys.stderr)
