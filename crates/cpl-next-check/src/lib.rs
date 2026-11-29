@@ -736,6 +736,9 @@ struct Body {
     base: (usize, usize),
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,
+    /// Reads of another body's still open variables: what this body means then depends on
+    /// what a body checked later solves them to (`Cx::shallow`).
+    foreign_reads: std::cell::Cell<u32>,
 }
 
 impl Body {
@@ -752,6 +755,7 @@ impl Body {
             frames: Vec::new(),
             base: (0, 0),
             foreign: 0,
+            foreign_reads: std::cell::Cell::new(0),
             doms,
             types: HashMap::new(),
             block_doms: Vec::new(),
@@ -1277,7 +1281,7 @@ impl<'a> Checker<'a> {
             entry::call_root(&mut cx, r, &mut main_out);
         }
         cx.close_body();
-        if let Some(text) = cx.foreign_text("the top level") {
+        for text in cx.foreign_text("the top level") {
             cx.errors.push(Msg::internal(text));
         }
         if let Some((count, body)) = cases {
@@ -1804,13 +1808,20 @@ impl<'a> Cx<'a> {
         self.solve(true);
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.
-    fn foreign_text(&mut self, whose: &str) -> Option<String> {
+    fn foreign_text(&mut self, whose: &str) -> Vec<String> {
         let n = std::mem::take(&mut self.b.foreign);
-        (n > 0).then(|| format!("{whose}'s check solved {n} variables of another body's check"))
+        let r = self.b.foreign_reads.replace(0);
+        let solved = format!("{whose}'s check solved {n} variables of another body's check");
+        let read = format!("{whose}'s check read {r} open variables of another body's check");
+        [(n > 0).then_some(solved), (r > 0).then_some(read)]
+            .into_iter()
+            .flatten()
+            .collect()
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let outer_base = std::mem::replace(&mut self.b.base, (self.tys.len(), self.sets.len()));
         let outer_foreign = std::mem::take(&mut self.b.foreign);
+        let outer_reads = self.b.foreign_reads.replace(0);
         let errs = self.errors.len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
@@ -2014,11 +2025,12 @@ impl<'a> Cx<'a> {
         let (tys, sets) = std::mem::replace(&mut self.b.base, outer_base);
         unify::close(&mut self.closed.0, tys..self.tys.len());
         unify::close(&mut self.closed.1, sets..self.sets.len());
-        if let Some(text) = self.foreign_text(&format!("`{}`", f.name)) {
+        for text in self.foreign_text(&format!("`{}`", f.name)) {
             self.errors
                 .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
         }
         self.b.foreign = outer_foreign;
+        self.b.foreign_reads.set(outer_reads);
         out
     }
 }

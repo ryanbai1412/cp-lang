@@ -3130,5 +3130,6 @@
   "decision_dangling_cites": 11,
   "next_engine_op_variants": 40,
   "next_foreign_binds": 0,
-  "next_std_whole_inputs": 4
+  "next_std_whole_inputs": 4,
+  "next_foreign_reads": 0
 }

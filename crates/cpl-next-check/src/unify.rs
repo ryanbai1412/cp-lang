@@ -69,10 +69,19 @@ impl<'a> Cx<'a> {
         while let Ty::Var(v) = &t {
             match &self.tys[*v] {
                 Some(n) => t = n.clone(),
-                None => break,
+                None => {
+                    self.read_open(*v, self.b.base.0, &self.closed.0);
+                    break;
+                }
             }
         }
         t
+    }
+    /// Notes a read of open variable `x`: one of another body (`own_var`) is counted.
+    fn read_open(&self, x: usize, base: usize, closed: &[std::ops::Range<usize>]) {
+        if x < base || in_closed(closed, x) {
+            self.b.foreign_reads.set(self.b.foreign_reads.get() + 1);
+        }
     }
     pub(super) fn shallow_set(&self, s: &SetTy) -> SetTy {
         match s {
@@ -80,7 +89,10 @@ impl<'a> Cx<'a> {
                 let r = self.root(*v);
                 match &self.sets[r] {
                     SetVar::Bound(b) => b.clone(),
-                    _ => SetTy::Var(r),
+                    _ => {
+                        self.read_open(r, self.b.base.1, &self.closed.1);
+                        SetTy::Var(r)
+                    }
                 }
             }
             other => other.clone(),

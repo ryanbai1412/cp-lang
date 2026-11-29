@@ -170,9 +170,13 @@ impl<'a> Cx<'a> {
                 ds.into_iter().find(|d| mine.contains(d))
             };
             let mut found = local(&self.zonk(&ty)).map(|d| (d, "as the block's value".to_string()));
-            let before = self.b.locals[..locals_at]
-                .iter()
-                .chain(&self.globals[..globals_at]);
+            // A fn's block can't reach a global's type: that is the top level's, fixed there.
+            let globals = if self.b.decl.is_none() {
+                &self.globals[..globals_at]
+            } else {
+                &[]
+            };
+            let before = self.b.locals[..locals_at].iter().chain(globals);
             for l in before {
                 if found.is_some() {
                     break;
