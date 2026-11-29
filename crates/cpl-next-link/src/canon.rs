@@ -22,6 +22,7 @@ pub fn canonicalize(
             if expand(p, &mut f.body) > 0 {
                 bad.push("a call through a fn value of a member the program lacks".into());
             }
+            compact_locals(&mut f);
             f
         })
         .collect::<Vec<_>>();

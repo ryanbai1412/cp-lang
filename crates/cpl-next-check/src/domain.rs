@@ -727,7 +727,15 @@ impl Cx<'_> {
         let span = self.at(ix);
         let (e, shown) = match ix {
             next::Type::Range(r) => match r.expr()? {
-                next::Expr::Range(_) => return None,
+                // `[c..=d]` with ends of a type other than `Int` is a run of that type, as a
+                // named range is; an `Int` one counts from a number (R04.3.4).
+                e @ next::Expr::Range(_) => {
+                    let ty = self.probe(&e).ty;
+                    if !self.is_range(&ty) || self.int_range(&ty) {
+                        return None;
+                    }
+                    (self.expr_as_typed(&e, None), Shown::RunTimeEnds)
+                }
                 e => {
                     let shown = written_end(&e, false)
                         .map_or(Shown::RunTimeEnds, |h| Shown::Ends(format!("0..{h}")));
