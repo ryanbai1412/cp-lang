@@ -81,36 +81,39 @@ pub fn overload(
 /// when their required labels differ or their counts of positional arguments never meet, free
 /// fns or methods alike: the first stands for the name (R06.1.6). Otherwise says why the two
 /// can't both be, and `false`.
-pub(super) fn join_overloads(
-    d: &mut super::Decls,
-    first: FnId,
-    fid: FnId,
-    item: &cpl_next_ir::ids::ItemId,
-    span: cpl_diag::Span,
-) -> bool {
-    let free = d.f(first).self_ty.is_some() == d.f(fid).self_ty.is_some();
-    let rest = d.overloads.get(&first).map_or(&[][..], Vec::as_slice);
-    let clash = (std::iter::once(&first).chain(rest)).any(|o| {
-        d.required_labels(*o) == d.required_labels(fid) && positional_overlap(d.f(*o), d.f(fid))
-    });
-    if free && !clash {
-        d.overloads.entry(first).or_default().push(fid);
-        return true;
+impl super::Decls {
+    pub(super) fn join_overloads(
+        &mut self,
+        first: FnId,
+        fid: FnId,
+        item: &cpl_next_ir::ids::ItemId,
+        span: cpl_diag::Span,
+    ) -> bool {
+        let d = self;
+        let free = d.f(first).self_ty.is_some() == d.f(fid).self_ty.is_some();
+        let rest = d.overloads.get(&first).map_or(&[][..], Vec::as_slice);
+        let clash = (std::iter::once(&first).chain(rest)).any(|o| {
+            d.required_labels(*o) == d.required_labels(fid) && positional_overlap(d.f(*o), d.f(fid))
+        });
+        if free && !clash {
+            d.overloads.entry(first).or_default().push(fid);
+            return true;
+        }
+        let name = d.f(fid).name.clone();
+        // Two with a `self` and the same required labels are one method's overloads unless one
+        // call could take both (R08.1.4); that test isn't built.
+        if d.f(first).self_ty.is_some() && d.f(fid).self_ty.is_some() {
+            d.errors
+                .push(super::Unbuilt::MethodsOfOneName { name }.into());
+            return false;
+        }
+        // One name and one set of required labels is one fn: nothing is chosen by argument type
+        // (R02.11.3, R06.1.6).
+        d.misdeclared.push((
+            item.at(cpl_diag::Span::new(span.start, span.start)),
+            cpl_diag::codes::OVERLOAD_BY_TYPE,
+            format!("`{name}` is already a fn; one name is one fn"),
+        ));
+        false
     }
-    let name = d.f(fid).name.clone();
-    // Two with a `self` and the same required labels are one method's overloads unless one
-    // call could take both (R08.1.4); that test isn't built.
-    if d.f(first).self_ty.is_some() && d.f(fid).self_ty.is_some() {
-        d.errors
-            .push(super::Unbuilt::MethodsOfOneName { name }.into());
-        return false;
-    }
-    // One name and one set of required labels is one fn: nothing is chosen by argument type
-    // (R02.11.3, R06.1.6).
-    d.misdeclared.push((
-        item.at(cpl_diag::Span::new(span.start, span.start)),
-        cpl_diag::codes::OVERLOAD_BY_TYPE,
-        format!("`{name}` is already a fn; one name is one fn"),
-    ));
-    false
 }

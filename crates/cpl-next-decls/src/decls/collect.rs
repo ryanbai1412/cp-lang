@@ -853,7 +853,7 @@ fn layer(
                         d.methods.entry(f.name).or_default().push(fid);
                     }
                     if let Some(Named::Fn(first)) = before {
-                        if join_overloads(&mut d, first, fid, &item, f.span) {
+                        if d.join_overloads(first, fid, &item, f.span) {
                             own[mi].insert(name, Named::Fn(first));
                             Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(first));
                         }

@@ -173,7 +173,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         let fid = add_fn(d, mid, item.clone(), &f, within);
         match methods.get(&f.name) {
             Some(&first) => {
-                join_overloads(d, first, fid, item, f.span);
+                d.join_overloads(first, fid, item, f.span);
             }
             None => {
                 methods.insert(f.name, fid);

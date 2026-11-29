@@ -69,7 +69,7 @@ documented.
 | R05.9 | 9. Generators and views (R12) | supported |  |
 | R05.10 | 10. Closures and nested fns | supported |  |
 | R05.11 | 11. Top-level state | supported |  |
-| R06.1 | 6.1 Functions | supported |  |
+| R06.1 | The model in one paragraph | supported |  |
 | R06.2 | 6.2 Nested functions and lambdas | supported |  |
 | R06.3 | 6.3 Generators | supported |  |
 | R06.4 | 6.4 Decorators | supported |  |
