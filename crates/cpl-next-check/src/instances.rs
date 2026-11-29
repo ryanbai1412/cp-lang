@@ -397,7 +397,7 @@ impl Cx<'_> {
         let body = self.body_key(g, im);
         let k = copy_of(&body, Some(targs));
         self.ids.insts.insert((body.clone(), targs.to_vec()), k);
-        let (n, reported) = (self.errors.len(), self.reported.clone());
+        let n = self.errors.len();
         let outer = std::mem::take(&mut self.walk_errs);
         self.inst_stack.push((g, targs.to_vec()));
         let tf = self.nested(g, k, Some(targs.to_vec()));
@@ -413,7 +413,6 @@ impl Cx<'_> {
             .into_iter()
             .filter(|m| !self.errors.contains(m))
             .collect();
-        self.reported = reported;
         let mut said = std::mem::replace(&mut self.walk_errs, outer);
         said.extend(fresh);
         // Another call reached the same instance first: this check of it is that one's.

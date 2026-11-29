@@ -649,9 +649,8 @@ struct Cx<'a> {
     closed: (Vec<std::ops::Range<usize>>, Vec<std::ops::Range<usize>>),
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
     fns: HashMap<FnId, TypedFn>,
-    /// Fns a reference reached, to be checked; and the library places already reported.
+    /// Fns a reference reached, to be checked.
     reached: Vec<FnId>,
-    reported: HashSet<(u8, u64)>,
     /// The leaves from inside a part of a value already reported (E0410).
     left_parts: HashSet<cpl_next_ir::ids::SourceId>,
     /// Library fns reached only as a trait's impl, or from one: what they use that the slice
@@ -1100,7 +1099,6 @@ impl<'a> Checker<'a> {
             named: Default::default(),
             unnamed: HashMap::new(),
             held: HashMap::new(),
-            reported: HashSet::new(),
             left_parts: HashSet::new(),
             consts: HashMap::new(),
             const_busy: HashSet::new(),
@@ -1524,14 +1522,13 @@ impl<'a> Checker<'a> {
                 continue;
             }
             quiet_fns.insert(id);
-            let (n, reported) = (cx.errors.len(), cx.reported.clone());
+            let n = cx.errors.len();
             cx.reach(id);
             let named_before = cx.named.get_mut().1.len();
             let tf = cx.check_fn(id, Vec::new());
             cx.hold_names(id, named_before);
             cx.fns.insert(id, tf);
             let errors = cx.errors.split_off(n);
-            cx.reported = reported;
             let more = std::mem::take(&mut cx.reached);
             cx.through_trait.extend(more);
             if !errors.is_empty() {
@@ -1844,28 +1841,26 @@ impl<'a> Cx<'a> {
         }
         let module = names.module_name(f.module);
         let errors = self.item_errors;
-        let mut said = Vec::new();
-        if self.reported.insert((0, id.0 .0)) {
-            said.extend(errors.fn_errors(id).iter().cloned());
-        }
+        let mut said = errors.fn_errors(id).to_vec();
         if let Some(Owner::Struct(s)) = f.owner {
-            if self.reported.insert((1, s.0 .0)) {
-                said.extend(errors.struct_errors(s).iter().cloned());
-            }
+            said.extend(errors.struct_errors(s).iter().cloned());
         }
         let tr = match f.owner {
             Some(Owner::Trait(t)) => Some(t),
             Some(Owner::Impl(i)) => Some(d.imp(i).trait_.tr),
             _ => None,
         };
-        if let Some(t) = tr.filter(|t| self.reported.insert((3, t.0 .0))) {
+        if let Some(t) = tr {
             said.extend(errors.trait_errors(t).iter().cloned());
         }
-        if self.reported.insert((2, f.module.0 as u64)) {
-            said.extend(errors.module_errors(f.module).iter().cloned());
+        said.extend(errors.module_errors(f.module).iter().cloned());
+        // An item's errors are said once among the errors still said: a body whose errors are
+        // put aside (a quiet body, an instance's copy) takes them only if no one said them.
+        for e in said.into_iter().map(|e| e.in_module(module)) {
+            if !self.errors.contains(&e) {
+                self.errors.push(e);
+            }
         }
-        self.errors
-            .extend(said.into_iter().map(|e| e.in_module(module)));
     }
     /// E0409: a fn that gives a value gives one, or leaves, on every path through its body;
     /// `end` is where its body can end without one. Whether it was reported.
