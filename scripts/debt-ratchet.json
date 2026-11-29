@@ -330,7 +330,7 @@
   "next_core_privilege": 0,
   "next_whole_program_inputs": 120,
   "next_handoff_side_fields": 10,
-  "next_reference_evaluator_lines": 565,
+  "next_reference_evaluator_lines": 562,
   "next_oracle_callers": 0,
   "next_layout_outside_table": 0,
   "next_standin_notes": 0,
@@ -3883,5 +3883,6 @@
     "window.Window.push: `var w = Window(max); w.push(3); w.push(5); w.all == Some(5)`",
     "window.Window.push: `var w = Window(max); w.push(4, at: 0); w.push(1, at: 2); w.expire(before: 1); w.all == Some(1)`"
   ],
-  "next_misplaced_cases": 0
+  "next_misplaced_cases": 0,
+  "next_oracle_model_lines": 336
 }

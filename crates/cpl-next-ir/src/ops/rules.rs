@@ -82,8 +82,9 @@ kernels! {
         })
     }
         "int64_t r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_k_mul(r, a); if (b > 1) a = cpl_k_mul(a, a); } return r;"
-    shl(a: i64, b: i64) -> i64 { value(Some(a << b).filter(|s| *s >= 0 && s >> b == a)) }
-        "if (a > (INT64_MAX >> b)) cpl_fail(CPL_OVERFLOW); return a << b;"
+    // `a << b` is `a * 2^b` (R01.5.2): it overflows when shifting back loses a bit.
+    shl(a: i64, b: i64) -> i64 { let r = ((a as u64) << b) as i64; value(Some(r).filter(|r| r >> b == a)) }
+        "int64_t r = (int64_t)((uint64_t)a << b); if ((r >> b) != a || r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
     shr(a: i64, b: i64) -> i64 { Ok(a >> b) } "return a >> b;"
     band(a: i64, b: i64) -> i64 { value(Some(a & b)) }
         "int64_t r = a & b; if (r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
@@ -91,8 +92,8 @@ kernels! {
         "int64_t r = a ^ b; if (r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
     udiv(a: u64, b: u64) -> u64 { Ok(a / b) } "return a / b;"
     urem(a: u64, b: u64) -> u64 { Ok(a % b) } "return a % b;"
-    upow(a: u64, b: u64) -> u64 {
-        let (mut r, mut x, mut e) = (1u64, a, b);
+    upow(a: u64, b: i64) -> u64 {
+        let (mut r, mut x, mut e) = (1u64, a, b as u64);
         while e > 0 {
             if e & 1 == 1 {
                 r = r.wrapping_mul(x);
@@ -108,8 +109,8 @@ kernels! {
     add_wrap(a: i64, b: i64) -> i64 { Ok(a.wrapping_add(b)) } "return (int64_t)((uint64_t)a + (uint64_t)b);"
     sub_wrap(a: i64, b: i64) -> i64 { Ok(a.wrapping_sub(b)) } "return (int64_t)((uint64_t)a - (uint64_t)b);"
     mul_wrap(a: i64, b: i64) -> i64 { Ok(a.wrapping_mul(b)) } "return (int64_t)((uint64_t)a * (uint64_t)b);"
-    pow_wrap(a: i64, b: i64) -> i64 { upow(a as u64, b as u64).map(|w| w as i64) }
-        "return (int64_t)cpl_k_upow((uint64_t)a, (uint64_t)b);"
+    pow_wrap(a: i64, b: i64) -> i64 { upow(a as u64, b).map(|w| w as i64) }
+        "return (int64_t)cpl_k_upow((uint64_t)a, b);"
     shl_wrap(a: i64, b: i64) -> i64 { Ok(((a as u64) << b) as i64) } "return (int64_t)((uint64_t)a << b);"
     popcount(u: u64) -> i64 { Ok(i64::from(u.count_ones())) } "return __builtin_popcountll(u);"
     ctz(u: u64) -> i64 { Ok(i64::from(u.trailing_zeros())) } "return u ? __builtin_ctzll(u) : 64;"
@@ -163,10 +164,11 @@ kernels! {
         "if (a == I128_MIN) cpl_fail(CPL_OVERFLOW); return a < 0 ? -a : a;"
     wdiv(a: i128, b: i128) -> i128 { a.checked_div_euclid(b).ok_or(Fault::Overflow) }
         "if (a == I128_MIN && b == -1) cpl_fail(CPL_OVERFLOW); __int128 q = a / b, r = a % b; if (r < 0) q += b > 0 ? -1 : 1; return q;"
-    wrem(a: i128, b: i128) -> i128 { a.checked_rem_euclid(b).ok_or(Fault::Overflow) }
-        "if (a == I128_MIN && b == -1) cpl_fail(CPL_OVERFLOW); __int128 r = a % b; if (r < 0) r += b > 0 ? b : -b; return r;"
-    wshl(a: i128, b: i64) -> i128 { Some(a << b).filter(|s| *s >= 0 && s >> b == a).ok_or(Fault::Overflow) }
-        "if (a > (I128_MAX >> b)) cpl_fail(CPL_OVERFLOW); return a << b;"
+    // `MIN % -1` is 0 (R01.5.2), though C++'s `%` of it is undefined.
+    wrem(a: i128, b: i128) -> i128 { Ok(if b == -1 { 0 } else { a.rem_euclid(b) }) }
+        "if (b == -1) return 0; __int128 r = a % b; if (r < 0) r += b > 0 ? b : -b; return r;"
+    wshl(a: i128, b: i64) -> i128 { let r = ((a as u128) << b) as i128; Some(r).filter(|r| r >> b == a).ok_or(Fault::Overflow) }
+        "__int128 r = (__int128)((unsigned __int128)a << b); if ((r >> b) != a) cpl_fail(CPL_OVERFLOW); return r;"
     wshr(a: i128, b: i64) -> i128 { Ok(a >> b) } "return a >> b;"
     wband(a: i128, b: i128) -> i128 { Ok(a & b) } "return a & b;"
     wbor(a: i128, b: i128) -> i128 { Ok(a | b) } "return a | b;"
@@ -235,13 +237,14 @@ rows! {
     div(a: i64, b: i64) -> i64 [b == 0 => DivisionByZero] div;
     rem(a: i64, b: i64) -> i64 [b == 0 => DivisionByZero] rem;
     pow(a: i64, b: i64) -> i64 [b < 0 => NegativePower] pow;
-    shl(a: i64, b: i64) -> i64 [(b >> 6) != 0 => ShiftOutside, a < 0 => ShlNegative] shl;
+    shl(a: i64, b: i64) -> i64 [(b >> 6) != 0 => ShiftOutside] shl;
     shr(a: i64, b: i64) -> i64 [(b >> 6) != 0 => ShiftOutside] shr;
     band(a: i64, b: i64) -> i64 [] band;
     bxor(a: i64, b: i64) -> i64 [] bxor;
     udiv(a: u64, b: u64) -> u64 [b == 0 => DivisionByZero] udiv;
     urem(a: u64, b: u64) -> u64 [b == 0 => DivisionByZero] urem;
-    upow(a: u64, b: u64) -> u64 [] upow;
+    // A power's exponent is an `Int` on every type (std.ops `Pow`).
+    upow(a: u64, b: i64) -> u64 [b < 0 => NegativePower] upow;
     // A shift's amount is an `Int`, in 0..64 exactly when its bits past the sixth are zero,
     // and an ASCII code is one in 0..128.
     ushl(a: u64, b: i64) -> u64 [(b >> 6) != 0 => ShiftOutside] ushl;
@@ -251,7 +254,7 @@ rows! {
     sub_wrap(a: i64, b: i64) -> i64 [] sub_wrap;
     mul_wrap(a: i64, b: i64) -> i64 [] mul_wrap;
     pow_wrap(a: i64, b: i64) -> i64 [b < 0 => NegativePower] pow_wrap;
-    shl_wrap(a: i64, b: i64) -> i64 [(b >> 6) != 0 => ShiftOutside, a < 0 => ShlNegative] shl_wrap;
+    shl_wrap(a: i64, b: i64) -> i64 [(b >> 6) != 0 => ShiftOutside] shl_wrap;
     popcount(u: u64) -> i64 [] popcount;
     ctz(u: u64) -> i64 [] ctz;
     clz(u: u64) -> i64 [] clz;
@@ -300,7 +303,7 @@ rows! {
     wabs(a: i128) -> i128 [] wabs;
     wdiv(a: i128, b: i128) -> i128 [b == 0 => DivisionByZero] wdiv;
     wrem(a: i128, b: i128) -> i128 [b == 0 => DivisionByZero] wrem;
-    wshl(a: i128, b: i64) -> i128 [(b >> 7) != 0 => ShiftOutside, a < 0 => ShlNegative] wshl;
+    wshl(a: i128, b: i64) -> i128 [(b >> 7) != 0 => ShiftOutside] wshl;
     wshr(a: i128, b: i64) -> i128 [(b >> 7) != 0 => ShiftOutside] wshr;
     wband(a: i128, b: i128) -> i128 [] wband;
     wbor(a: i128, b: i128) -> i128 [] wbor;

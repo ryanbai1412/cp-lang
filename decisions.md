@@ -10211,3 +10211,16 @@ and C's seven Rev cases once the Rev commit lands.
 - **Call.** `cpl-next-decls`'s build script embeds every module of `std/` in the binary, and a snapshot starts from those texts. A host replaces them only by naming a directory (`cpl-next --std DIR`, `Snapshot::with_std_dir`), read when it is named. No run looks for a checkout, reads a path fixed at compile time, or reads a std file relative to the current directory. Std is not a library root: a std module the snapshot lacks is an unknown module, never a file to look for.
 - **Why.** The binary needed the checkout it was built in: it read `CARGO_MANIFEST_DIR/../../std` at run time and refused to run inside another checkout. Every input now comes through the snapshot. Coordinator, 23:00 trend audit, 11-28.
 - **Reverse.** Read std from a directory found at run time again.
+
+## 731. The oracle derives each scalar op from the spec, apart from `ops` (compiler, 2026-11-28)
+
+- **Call.** The reference interpreter computes scalar ops through its own `model.rs`, which is written from R01.5.2, R02.2, R03.4 and R09.3 and names nothing from `cpl_next_ir::ops`. It computes integers exactly in 256 bits, then applies the type's rule. `model_agrees_with_ops` runs it against `ops::scalar` on edge and seeded operands. A disagreement is fixed against the spec, with a corpus case, and never by bending the model. `F64` arithmetic and its fns (IEEE through Rust's `f64`, and the C library) are the one known shared source. `next_oracle_model_lines` is the model's own shrink-only ceiling, apart from `next_reference_evaluator_lines`.
+- **Why.** While the oracle read the same op rows as the engine and the C++, three-runner agreement could not catch a wrong meaning in `ops` (blind audit, 11-28).
+- **Reverse.** Route the oracle's scalar arm back through `ops::scalar` and delete `model.rs`.
+
+
+## 732. `<<` is `x * 2 ** k`; I128 `MIN % -1` is 0; a U64 power's exponent can't be negative (compiler, 2026-11-28)
+
+- **Call.** The oracle's spec-written model (decision 731) disagreed with `ops` in three places; each is now settled against the spec. (1) `x << k` is `x * 2 ** k` under `*`'s overflow rule: on `Int` and `I128` a result that doesn't fit traps R0202, a negative `x` included (`-1 << 3 == -8`). The old ShlNegative trap is gone. `wrapping_shl` wraps; `k` outside `0..64` (`0..128` on `I128`) traps per decision 21.6 (R01.5.10). The C++ shifts through the unsigned type and checks by shifting back, never a signed `<<` of a negative value. (2) I128 `MIN % -1` is 0, as R01.5.2's Euclidean rule gives, though C++'s `%` of it is undefined; `MIN / -1` still overflows. (3) `U64 ** k` with a negative `Int` `k` traps NegativePower, like `Int` and `I128` (decision 21.6).
+- **Why.** No spec row gave ShlNegative or a U64 power of a negative exponent, and the trap on `MIN % -1` contradicted R01.5.2. All three runners read `ops`, so they agreed on the wrong meaning until an independent derivation existed.
+- **Reverse.** Restore the `a < 0 => ShlNegative` guards and the I128 remainder's overflow, and pass a U64 power's exponent as its bits.

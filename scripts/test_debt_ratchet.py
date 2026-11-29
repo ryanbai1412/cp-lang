@@ -1740,6 +1740,16 @@ class DebtRatchetTest(unittest.TestCase):
 
     def test_the_oracle_s_lines_end_at_a_ceiling_not_at_zero(self) -> None:
         self.assertIn("next_reference_evaluator_lines", dr.CEILINGS)
+        self.assertIn("next_oracle_model_lines", dr.CEILINGS)
+        self.assertNotIn("next_oracle_model_lines", dr.HARD_ZERO)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            src = root / "crates/cpl-next-interp/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text("fn a() {}\n")
+            (src / "model.rs").write_text("// x\nfn b() {}\nfn c() { Intr::Add => 1 }\n")
+            self.assertEqual(len(dr.next_oracle_model_lines(root)), 2)
+            self.assertEqual(dr.next_reference_evaluator_lines(root), ["crates/cpl-next-interp/src/lib.rs:1"])
         self.assertNotIn("next_reference_evaluator_lines", dr.HARD_ZERO)
 
     def test_retry_calls_and_poll_sleeps(self) -> None:

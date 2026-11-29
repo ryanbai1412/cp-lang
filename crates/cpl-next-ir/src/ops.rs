@@ -27,7 +27,6 @@ pub enum Fault {
     DivisionByZero,
     NegativePower,
     ShiftOutside,
-    ShlNegative,
     NegativeSize,
     PastMemoryLimit,
     ReadOutside,
@@ -50,14 +49,13 @@ pub enum Fault {
 }
 
 /// The faults an operation raises by itself, in the order of the C++ runtime's trap table.
-pub const FAULTS: [Fault; 21] = [
+pub const FAULTS: [Fault; 20] = [
     Fault::Overflow,
     Fault::U64PastInt,
     Fault::CharPastAscii,
     Fault::DivisionByZero,
     Fault::NegativePower,
     Fault::ShiftOutside,
-    Fault::ShlNegative,
     Fault::NegativeSize,
     Fault::PastMemoryLimit,
     Fault::ReadOutside,
@@ -85,7 +83,6 @@ impl Fault {
             Fault::DivisionByZero => codes::DIVISION_BY_ZERO,
             Fault::NegativePower
             | Fault::ShiftOutside
-            | Fault::ShlNegative
             | Fault::NegativeSize
             | Fault::PastMemoryLimit
             | Fault::RangeCut
@@ -111,7 +108,6 @@ impl Fault {
             Fault::DivisionByZero => "division by zero",
             Fault::NegativePower => "a negative power",
             Fault::ShiftOutside => "a shift outside 0..64",
-            Fault::ShlNegative => "`<<` of a negative number",
             Fault::NegativeSize => "negative storage size",
             Fault::PastMemoryLimit => "storage larger than the memory limit",
             Fault::ReadOutside => "read outside storage",
@@ -181,7 +177,7 @@ pub fn word(op: Intr, a: u64, b: u64) -> Result<u64, Fault> {
         Intr::Mul => a.wrapping_mul(b),
         Intr::Div => return r::udiv(a, b),
         Intr::Rem => return r::urem(a, b),
-        Intr::Pow => return r::upow(a, b),
+        Intr::Pow => return r::upow(a, b as i64),
         Intr::Shl => return r::ushl(a, b as i64),
         Intr::Shr => return r::ushr(a, b as i64),
         Intr::BitAnd => a & b,
@@ -700,6 +696,7 @@ pub fn scalar(op: Intr, xs: &[Scalar]) -> Option<Result<Scalar, Fault>> {
         (_, &[S::F64(a), S::F64(b)]) => fl(float(op, f(a), f(b))),
         // An `Int` right side beside a wider left is a count or an exponent, as check typed it.
         (_, &[S::U64(a), S::Int(b)]) => word(op, a, b as u64).map(S::U64),
+        (I::Pow, &[S::U64(_), S::U64(_)]) => return None,
         (_, &[S::U64(a), S::U64(b)]) => word(op, a, b).map(S::U64),
         (_, &[S::Int(a), S::Int(b)]) => int(op, a, b).map(S::Int),
         (_, &[S::I128(a), S::Int(b)]) => wide(op, a, i128::from(b)).map(S::I128),

@@ -1861,7 +1861,18 @@ def next_reference_evaluator_lines(root: Path) -> list[str]:
     so nothing is won by gutting the oracle."""
     src = root / "crates/cpl-next-interp/src"
     return [l for f in _rs_files(root, "crates/cpl-next-interp/src", tests=False) if src.is_dir()
-            for l in _next_file_lines(root, _rel(root, f))]
+            and _rel(root, f) != ORACLE_MODEL for l in _next_file_lines(root, _rel(root, f))]
+
+
+# The oracle's spec-written meaning of each scalar op, the second derivation beside `ops`
+# (coordinator 22:42 11-28, option b): its own shrink-only ceiling.
+ORACLE_MODEL = "crates/cpl-next-interp/src/model.rs"
+
+
+def next_oracle_model_lines(root: Path) -> list[str]:
+    """Code lines of the reference interpreter's model, `model.rs`: each scalar op's meaning
+    written from the spec, never from `ops`. A ceiling: it ends at its recorded count."""
+    return _next_file_lines(root, ORACLE_MODEL) if (root / ORACLE_MODEL).is_file() else []
 
 
 # A verdict comes from the pipeline, never from the harness (shortcut audit S14).
@@ -1996,7 +2007,7 @@ def next_op_arms_outside_ir(root: Path) -> list[str]:
     seen = {b: set() for b in NEXT_OP_BACKENDS}
     for p in _rs_files(root, *_next_srcs(root), tests=False):
         rel = _rel(root, p)
-        if rel.startswith("crates/cpl-next-ir/"):
+        if rel.startswith("crates/cpl-next-ir/") or rel == ORACLE_MODEL:
             continue
         lines = _lines(p)
         for i, l in enumerate(lines, 1):
@@ -5882,7 +5893,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # debt-ratchet.json, which only falls. `--zero` and the end state take them at or under it.
 # The oracle stays, small (decision 20 of handbook/design/next/decisions.md); the C++ GLUE is the
 # host plumbing no `ops` row has a meaning for.
-CEILINGS = frozenset({"next_reference_evaluator_lines", "next_cpp_glue_lines"})
+CEILINGS = frozenset({"next_reference_evaluator_lines", "next_oracle_model_lines", "next_cpp_glue_lines"})
 
 HARD_ZERO = frozenset({"next_misplaced_cases", "next_global_numberings", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
@@ -6049,6 +6060,7 @@ COUNTERS = {
     "next_check_set_facts": ("checker sites building a function-value set fact link should own (Core)", next_check_set_facts, True),
     "next_snapshot_keyed_queries": ("facade answers memoized per whole snapshot, not per item (Core)", next_snapshot_keyed_queries, True),
     "next_reference_evaluator_lines": ("code lines of the new pipeline's reference interpreter, the test oracle (Core; ceiling, not 0)", next_reference_evaluator_lines, True),
+    "next_oracle_model_lines": ("code lines of the oracle's spec-written scalar op model, model.rs (Core; ceiling, not 0)", next_oracle_model_lines, True),
     "next_harness_refusals": ("sites in the new harness that answer refused themselves instead of the pipeline (Core; target 0)", next_harness_refusals, True),
     "next_oracle_callers": ("non-test callers of the new pipeline's reference interpreter, the tests' oracle (Core)", next_oracle_callers, True),
     "next_layout_outside_table": ("lines in the new engine or C++ emitter that read struct fields or union members around the IR's one layout table (Core)", next_layout_outside_table, True),

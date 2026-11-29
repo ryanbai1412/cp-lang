@@ -1,12 +1,17 @@
 //! Contract 7: the reference interpreter. Written for clarity, not speed. It
 //! runs raw instance IR (calls through function values are dynamic) and
 //! canonical IR (they are branches), so the two can be compared.
+//! Each scalar op's meaning is its own (`model`), written from the spec and not
+//! from `ops`; `F64` arithmetic and its fns (IEEE, the C library's) are the one
+//! source it shares with the engine and the C++ (decision 731).
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{self, Fault};
 use cpl_next_ir::prog::{CTy, Program};
 pub use cpl_next_ir::run::{Outcome, Trap};
 use cpl_next_ir::run::{Room, RunInput, Written};
 use std::rc::Rc;
+
+pub mod model;
 
 #[derive(Clone, Debug, Default)]
 pub enum V {
@@ -511,15 +516,11 @@ impl<'a> Machine<'a> {
     }
     fn intr(&mut self, op: Intr, args: &'a [Arg<CTy>], fp: usize, ty: &CTy) -> R<V> {
         if ops::on_scalars(op) {
-            let mut xs = [ops::Scalar::Bool(false); 2];
-            for (x, a) in xs.iter_mut().zip(args) {
-                *x =
-                    scalar(&self.arg(a, fp)?).map_or_else(|| broken("a non-scalar operand"), Ok)?;
-            }
-            let Some(v) = ops::scalar(op, &xs[..args.len().min(2)]) else {
+            let xs: Vec<V> = args.iter().map(|a| self.arg(a, fp)).collect::<R<_>>()?;
+            let Some(v) = model::scalar(op, &xs) else {
                 return broken("operands of kinds the operation does not take");
             };
-            return Ok(value(v?));
+            return v.map_err(|t| model::fault(t).into());
         }
         // A storage row's operands are stores, not scalars; `ops::machine` hands it back.
         if ops::MACHINE.contains(&op) && args.iter().all(|a| matches!(a, Arg::Value(_))) {

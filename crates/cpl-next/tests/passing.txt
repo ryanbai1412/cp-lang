@@ -85,6 +85,7 @@ core-01/guard-let-is-rejected.cp
 core-01/guarded-arm-not-exhaustive.cp
 core-01/hash-comment.cp
 core-01/header-binders.cp
+core-01/i128-lowest-div-minus-one-traps.cp
 core-01/if-elif-inline-expression.cp
 core-01/if-is-else-empty-takes-branch-type.cp
 core-01/if-let-chain-repeats-let-for-a-tuple.cp
@@ -174,6 +175,10 @@ core-01/scientific-fraction-is-int.cp
 core-01/second-for-in-a-comprehension-is-rejected.cp
 core-01/self-recursive-lambda.cp
 core-01/semicolon-ends-line.cp
+core-01/shift-amount-outside-traps.cp
+core-01/shl-is-exact-power-of-two.cp
+core-01/shl-negative-overflow-traps.cp
+core-01/shl-positive-overflow-traps.cp
 core-01/snake-case-value.cp
 core-01/space-indent-block.cp
 core-01/spec-block-dist-fn.cp
@@ -194,6 +199,7 @@ core-01/trailing-comma.cp
 core-01/tuple-field-chain.cp
 core-01/turbofish-is-rejected.cp
 core-01/type-args-capitalized.cp
+core-01/u64-power-negative-traps.cp
 core-01/unchecked-block-runs.cp
 core-01/unchecked-not-expression.cp
 core-01/unclosed-paren.cp

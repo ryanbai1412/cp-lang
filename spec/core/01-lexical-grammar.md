@@ -193,6 +193,10 @@ Tightest first:
 4. `*`, `/`, `%`
 5. `+`, `-`
 6. `<<`, `>>`
+   `x << k` is `x * 2 ** k`, with `*`'s overflow rule: on `Int` and `I128` a result
+   that doesn't fit traps (R0202), a negative `x` included, so `-1 << 3 == -8`;
+   `wrapping_shl` and `U64` wrap. `x >> k` is `x / 2 ** k` rounded down. `k` must be
+   in `0..64` (`0..128` on `I128`), else the shift traps (decision 21.6). (R01.5.10)
 7. `&`
 8. `^` (xor only; power is `**`)
 9. `|`
