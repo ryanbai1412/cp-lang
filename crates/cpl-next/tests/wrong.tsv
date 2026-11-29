@@ -96,11 +96,10 @@ core-04/grid-row-written-writes-the-grid.cp	wrong-reject	check: program:8:1: E03
 core-04/grid-rows-cols-views.cp	wrong-reject	check: program:9:14: E0301: an `Int` indexes a view keyed by `Col`: write `Col(i)`
 core-04/grid-rows-written-through.cp	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
 core-04/h-drop-take-keys.cp	wrong-reject	check: program:6:7: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
-core-04/h-keyed-counts-from-zero.cp	wrong-reject	check: std.seq:2308:26: E0606: `I` does not implement `Indexed`
+core-04/h-keyed-counts-from-zero.cp	wrong-trap	trap: R0202: line 5: integer overflow
 core-04/h-step-keeps-source-keys.cp	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-04/h-step-skipped-key-traps.cp	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-04/int-range-generic-nth-is-the-int.cp	wrong-reject	check: program:7:12: E0302: expected `Int`, found `Cut<D>`
-core-04/keyed-counter-is-not-a-key.cp	wrong-error	wanted E0301 on line 6, got: check: std.seq:2308:26: E0606: `I` does not implement `Indexed`
 core-04/library-domain-count-trap-names-sizing-site-release.cp	wrong-output	missing ["n <= 25 (line 13): too big", "note: kit/m.cp:8: inside `sized`"]
 core-04/library-domain-count-trap-names-sizing-site.cp	wrong-output	missing ["kit/m.cp:8: inside `sized`"]
 core-04/library-domain-nth-out-of-range.cp	timeout	the interpreter passed 10 s
@@ -914,6 +913,7 @@ std-seq/dedup-first-some-tally-group.cp	wrong-reject	check: program:8:7: E0305: 
 std-seq/every-view-keeps-the-traits-it-wraps.cp	wrong-reject	check: std.seq:1789:54: E0606: `S` does not implement `Indexed`
 std-seq/inverse-empty.cp	wrong-reject	check: program:3:7: E0203: `List<Int>` has no member `inverse`
 std-seq/inverse-not-bijection-traps.cp	wrong-reject	check: program:2:7: E0203: `List<Int>` has no member `inverse`
+std-seq/keyed-keys-form-counts-or-reads-given-keys.cp	wrong-trap	trap: R0202: line 9: integer overflow
 std-seq/lis-and-cartesian-tree-match-brute.cp	wrong-reject	check: program:9:1: E0606: `?T3` does not implement `Show`
 std-seq/maximal-empty.cp	wrong-reject	check: program:4:7: E0203: `List<Int>` has no member `maximal`
 std-seq/maximal-window-sum.cp	wrong-reject	check: program:3:12: E0203: `List<Int>` has no member `maximal`
@@ -1101,7 +1101,6 @@ traits/Bidir/Prefix--iter_rev.cp	wrong-reject	check: program:2:11: E0203: `List<
 traits/Div/Poly--div.cp	wrong-reject	check: std.poly:787:46: E0606: `T` does not implement `Clone`
 traits/Eq/Mat--eq.cp	wrong-reject	check: std.matrix:37:9: E0606: `T` does not implement `Clone`
 traits/FastProduct/Mod--product.cp	wrong-reject	check: program:7:8: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(m)`
-traits/Keyed/Keys--items.cp	wrong-reject	check: std.seq:2308:26: E0606: `I` does not implement `Indexed`
 traits/Mul/Poly--mul.cp	wrong-reject	check: std.poly:787:46: E0606: `T` does not implement `Clone`
 traits/Neg/Poly--neg.cp	wrong-reject	check: std.poly:787:46: E0606: `T` does not implement `Clone`
 traits/Next/Complement--out.cp	wrong-reject	check: std.graph:2958:18: E0203: `G` has no member `out`

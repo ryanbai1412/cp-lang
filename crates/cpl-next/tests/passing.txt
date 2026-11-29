@@ -554,6 +554,7 @@ core-04/int-range-cut-is-value.cp
 core-04/int-to-mod.cp
 core-04/into-int-generic-bound.cp
 core-04/into-int-reads-current-fields.cp
+core-04/keyed-counter-is-not-a-key.cp
 core-04/keys-of-domain-keyed-array.cp
 core-04/library-domain-cxx-names-apart.cp
 core-04/library-domain-generic-members.cp
@@ -1592,6 +1593,7 @@ core-12/intrinsic-not-in-table.cp
 core-12/intrinsic-runs-the-same-on-both-engines.cp
 core-12/intrinsic-unknown-name.cp
 core-12/intrinsic-wrong-signature.cp
+core-12/keyed-argmax.cp
 core-12/lends-return.cp
 core-12/lent-param-escapes.cp
 core-12/move-into-struct.cp
@@ -3149,6 +3151,8 @@ std-seq/items-last-is-a-pair.cp
 std-seq/items-of-a-cuts-table-walks.cp
 std-seq/items-view-lends-its-source.cp
 std-seq/iterate-1.cp
+std-seq/keyed-by-answers-with-the-key.cp
+std-seq/keyed-by-form-keys-by-a-fn.cp
 std-seq/last-of-an-empty-sequence-is-none.cp
 std-seq/last-through-bidir-on-each-sequence.cp
 std-seq/last-true-false-then-true-traps.cp
@@ -3610,6 +3614,7 @@ traits/Keyed/Array--items.cp
 traits/Keyed/Col--items.cp
 traits/Keyed/Filtered--items.cp
 traits/Keyed/Items--items.cp
+traits/Keyed/Keys--items.cp
 traits/Keyed/List--items.cp
 traits/Keyed/Map--items.cp
 traits/Keyed/Mapped--items.cp

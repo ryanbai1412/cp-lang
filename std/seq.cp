@@ -2499,37 +2499,52 @@ pub fn collect<S: Seq<T>, T>(self: S) -> List<T>:
     out
 
 /// `self` with keys attached, so it is `Keyed`: walking it still gives values, `.items`
-/// gives `(key, x)`, and `argmax`/`find` answer with keys.
-///
-/// By default the k-th element gets
-/// the k-th key of `keys` (`0..` is a counter: `for (i, x) in g.keyed().items`); with `by:`
-/// each key is `by(x)` (`dfs(s).keyed(by: v => v)`). Passing both is an error. \(O(1)\) to make.
+/// gives `(key, x)`, and `argmax`/`find` answer with keys. The k-th element gets the k-th key
+/// of `keys`; `0..` is a counter: `for (i, x) in g.keyed().items`. `keyed(by:)` keys each
+/// element by a fn of it instead.
 ///
 /// cost: \(O(1)\) to make, \(O(1)\) per step
 /// empty: `let a: List<Int> = []; a.keyed().items.collect() == []`
-/// order: input order, with the k-th key of `keys` or `by(x)`
-/// traps: when both `keys` and `by` are given; when `keys` runs out first
+/// order: input order, with the k-th key of `keys`
+/// traps: when `keys` runs out first
 /// example: `"ab".keyed().items.collect() == [(0, 'a'), (1, 'b')]`
-pub fn keyed<S: Seq<T>, I: Indexed, T, K>(
-    self: S,
-    keys: I = 0..,
-    by: ?(T -> K) = None,
-) -> Keys<S, I, T, K> = Keys(self, keys, by)
+/// example: `[3, 1].keyed(keys: 5..).items.collect() == [(5, 3), (6, 1)]`
+pub fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> Keys<S, I, T, K> = Keys(self, keys)
 
-/// The view `keyed` returns.
-pub struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I, by: ?(T -> K))
+/// `self` keyed by a fn of each element: `.items` gives `(by(x), x)`, so
+/// `dfs(s).keyed(by: v => v)` answers `find` with vertices.
+///
+/// cost: \(O(1)\) to make, what `by` costs per step
+/// empty: `let a: List<Int> = []; a.keyed(by: x => x * 2).items.collect() == []`
+/// order: input order, with `by(x)` as the key
+/// traps: never
+/// example: `[3, 1].keyed(by: x => x * 10).items.collect() == [(30, 3), (10, 1)]`
+pub fn keyed<S: Seq<T>, T, K>(self: S; by: T -> K) -> KeyedBy<S, T, K> = KeyedBy(self, by)
 
-impl<S: Seq<T>, I, T, K> Seq<T> for Keys<S, I, T, K>:
+/// The view `keyed(keys:)` returns.
+pub struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I)
+
+impl<S: Seq<T>, I: Positional<K>, T, K> Seq<T> for Keys<S, I, T, K>:
     fn iter(self) -> yields T:
         for x in src: yield x
 
-impl<S: Seq<T>, I, T, K> Keyed<K, T> for Keys<S, I, T, K>:
+impl<S: Seq<T>, I: Positional<K>, T, K> Keyed<K, T> for Keys<S, I, T, K>:
     fn items(self) -> yields (K, T):
         var j = 0
         for x in src:
-            if by != None: yield (by!(x), x)
-            else: yield (keys.nth(j), x)
+            yield (keys.nth(j), x)
             j += 1
+
+/// The view `keyed(by:)` returns.
+pub struct KeyedBy<S: Seq<T>, T, K>(pub src: S, by: T -> K)
+
+impl<S: Seq<T>, T, K> Seq<T> for KeyedBy<S, T, K>:
+    fn iter(self) -> yields T:
+        for x in src: yield x
+
+impl<S: Seq<T>, T, K> Keyed<K, T> for KeyedBy<S, T, K>:
+    fn items(self) -> yields (K, T):
+        for x in src: yield (by(x), x)
 
 /// \(O(1)\) per step. Yield leading elements while `keep(x)` holds, stopping at the first failure.
 ///
