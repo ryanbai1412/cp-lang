@@ -41,7 +41,7 @@ impl<'a> Cx<'a> {
     }
     /// `f`'s body checked as copy `copy` at `inst`, from inside the check of another body,
     /// which resumes after it.
-    pub(super) fn nested(&mut self, f: FnId, copy: u32, inst: Option<Vec<Ty>>) -> TypedFn {
+    pub(super) fn nested(&mut self, f: FnId, copy: u64, inst: Option<Vec<Ty>>) -> TypedFn {
         let outer = std::mem::replace(&mut self.b, Body::new(self.program));
         let copy = std::mem::replace(&mut self.copy, copy);
         let inst = std::mem::replace(&mut self.inst, inst);

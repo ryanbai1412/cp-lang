@@ -186,7 +186,7 @@ pub enum TK {
         sets: Box<[SetTy]>,
         args: Vec<TArg>,
         /// The trait's fn's context copy the call makes, as `FnRef::ctx` (R09.1.3).
-        ctx: u32,
+        ctx: u64,
     },
     CallValue {
         callee: Box<TExpr>,
@@ -465,7 +465,7 @@ pub struct Typed {
     pub fns: HashMap<FnId, TypedFn>,
     /// The copies of `uses` fns checked under context values a call gave them: `FnRef::ctx`
     /// `k` is the `k`-th (R09.1.4).
-    pub ctx_fns: Vec<(FnId, TypedFn)>,
+    pub ctx_fns: Vec<(u64, FnId, TypedFn)>,
     pub globals: Vec<Local>,
     pub main: Vec<TStmt>,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
@@ -542,22 +542,21 @@ fn put<T: Clone>(t: &mut Vec<T>, i: usize, x: T) {
 /// and context copies as before.
 #[derive(Clone, Default)]
 pub struct Ids {
-    keyed: HashMap<(Option<ItemKey>, u32, Table, u32), usize>,
+    keyed: HashMap<(Option<ItemKey>, u64, Table, u32), usize>,
     next: [usize; 4],
-    ctx: HashMap<BodyKey, u32>,
     /// The instance copies (R08.2.13), by body and type arguments (impl generics first, then
-    /// the fn's own), numbered with the context copies.
-    pub insts: HashMap<(BodyKey, Vec<Ty>), u32>,
-    /// The copies numbered so far, of either kind.
-    copies: u32,
+    /// the fn's own).
+    pub insts: HashMap<(BodyKey, Vec<Ty>), u64>,
 }
 
-impl Ids {
-    /// The number of the next context or instance copy.
-    fn next_copy(&mut self) -> u32 {
-        self.copies += 1;
-        self.copies
-    }
+/// The number of a context or instance copy of a body: a hash of its key and type arguments
+/// alone, so a copy is named the same whichever body asked for it first and in any load
+/// (structure.md, "Keys and ids"). 0 is the generic body.
+fn copy_of(key: &BodyKey, targs: Option<&[Ty]>) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = cpl_next_ir::ids::StableHasher::new(0);
+    (key, targs).hash(&mut h);
+    h.finish().max(1)
 }
 
 struct Cx<'a> {
@@ -612,7 +611,7 @@ struct Cx<'a> {
     /// The fn being checked's place among its item's fns, for the keys of its domains.
     fn_at: u32,
     /// The context copy of the fn being checked; 0 is the fn itself.
-    copy: u32,
+    copy: u64,
     /// The type arguments of the instance copy being checked (R08.2.13): each type parameter
     /// reads as its argument there.
     inst: Option<Vec<Ty>>,
@@ -620,7 +619,7 @@ struct Cx<'a> {
     /// call reaches is checked on its own (R08.2.13).
     per_instance: HashSet<FnId>,
     /// The instance copies checked from inside another body's check, for the driver to take.
-    inst_fns: Vec<(u32, FnId, TypedFn)>,
+    inst_fns: Vec<(u64, FnId, TypedFn)>,
     /// The type arguments the last instance copy was checked at, as it solved them.
     inst_done: Vec<Ty>,
     /// The instance copies being checked, outermost first: one reaching its own fn at a type
@@ -698,8 +697,8 @@ struct Cx<'a> {
     /// Each copy of a `uses` fn made so far, by the fn and the context values it is checked
     /// under; and those still to check.
     /// The context copies this check made, by `FnRef::ctx`.
-    ctx_made: HashSet<u32>,
-    ctx_pending: Vec<(FnId, u32, Vec<CtxFrame>, Vec<CtxSetting>)>,
+    ctx_made: HashSet<u64>,
+    ctx_pending: Vec<(FnId, u64, Vec<CtxFrame>, Vec<CtxSetting>)>,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
     /// `_` result its caller needs, R02.9.3) gets its own.
     b: Body,
@@ -1483,7 +1482,7 @@ impl<'a> Checker<'a> {
         cx.name_types(&main_out);
         let mut deferred: HashMap<FnId, Vec<Msg>> = HashMap::new();
         let mut quiet_fns = HashSet::new();
-        let mut ctx_fns: Vec<(u32, FnId, TypedFn)> = Vec::new();
+        let mut ctx_fns: Vec<(u64, FnId, TypedFn)> = Vec::new();
         loop {
             ctx_fns.append(&mut cx.inst_fns);
             loop {
@@ -1654,7 +1653,7 @@ impl<'a> Checker<'a> {
             domains: cx.domains.clone(),
             dom_rows: cx.dom_rows.clone(),
             fns: cx.fns.clone(),
-            ctx_fns: ctx_fns.into_iter().map(|(_, id, tf)| (id, tf)).collect(),
+            ctx_fns,
             globals,
             main: main_z,
             lambdas,
@@ -1711,7 +1710,7 @@ impl<'a> Cx<'a> {
     /// Which copy of `id` a call here makes: 0 when no context it `uses` is set around the
     /// call, else the one checked under the values set (R09.1.3, R09.1.4).
     /// The copy a call of trait `tr`'s fn `method` makes.
-    pub(crate) fn trait_ctx(&mut self, tr: TraitId, method: &str) -> u32 {
+    pub(crate) fn trait_ctx(&mut self, tr: TraitId, method: &str) -> u64 {
         match self.method_in(&self.items.t(tr).methods, method) {
             Some(m) => self.ctx_copy(m),
             None => 0,
@@ -1738,7 +1737,7 @@ impl<'a> Cx<'a> {
         }
     }
     /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.
-    pub(crate) fn ctx_copy(&mut self, id: FnId) -> u32 {
+    pub(crate) fn ctx_copy(&mut self, id: FnId) -> u64 {
         let around: Vec<CtxFrame> = self.b.frames.iter().rev().cloned().collect();
         let k = self.copy_under(id, &around);
         let f = self.items.f(id);
@@ -1752,7 +1751,7 @@ impl<'a> Cx<'a> {
         k
     }
     /// The copy of `id` checked under the innermost of `around` that it `uses`, or 0 for none.
-    fn copy_under(&mut self, id: FnId, around: &[CtxFrame]) -> u32 {
+    fn copy_under(&mut self, id: FnId, around: &[CtxFrame]) -> u64 {
         let f = self.items.f(id);
         let used: Vec<decls::ContextId> = (f.uses.iter())
             .filter_map(|n| match self.named(f.module, n) {
@@ -1780,14 +1779,7 @@ impl<'a> Cx<'a> {
             })
             .collect();
         key.frames.sort();
-        let k = match self.ids.ctx.get(&key) {
-            Some(k) => *k,
-            None => {
-                let k = self.ids.next_copy();
-                self.ids.ctx.insert(key.clone(), k);
-                k
-            }
-        };
+        let k = copy_of(&key, None);
         if self.ctx_made.insert(k) {
             self.ctx_pending.push((id, k, frames, key.frames));
         }

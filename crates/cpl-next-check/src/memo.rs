@@ -133,7 +133,7 @@ impl Cx<'_> {
                     [k] => k.clone(),
                     _ => mk(TK::Struct(ps.clone()), key_ty.clone()),
                 };
-                let call = |method: &str, recv: TArg, args: Vec<TArg>, ctx: u32, ty: Ty| {
+                let call = |method: &str, recv: TArg, args: Vec<TArg>, ctx: u64, ty: Ty| {
                     let kind = TK::CallTrait {
                         tr: tref.clone(),
                         method: method.to_string(),
@@ -217,7 +217,7 @@ impl Cx<'_> {
         let clear_fn = self.lambda_of(
             Vec::new(),
             Some(Ty::Unit),
-            LamBody::Ready(clear_body),
+            LamBody::Ready(Box::new(clear_body)),
             None,
             span,
         );

@@ -488,7 +488,7 @@ mod tests {
     #[test]
     fn a_fn_value_call_is_its_member_call() {
         let heap = CTy::Raw(Box::new(CTy::Int));
-        let key = |n: u32| InstKey {
+        let key = |n: u64| InstKey {
             func: cpl_next_ir::ir::FuncKey::Ctx(
                 cpl_next_ir::ty::FnId(cpl_next_ir::ids::ItemNo(0)),
                 n,

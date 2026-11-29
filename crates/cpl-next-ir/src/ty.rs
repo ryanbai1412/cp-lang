@@ -22,7 +22,7 @@ pub type LocalId = usize;
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct LambdaId {
     pub owner: Option<FnId>,
-    pub copy: u32,
+    pub copy: u64,
     pub n: u32,
 }
 
@@ -57,7 +57,7 @@ impl std::str::FromStr for LambdaId {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct AddedId {
     pub owner: Option<FnId>,
-    pub copy: u32,
+    pub copy: u64,
     pub n: u32,
 }
 
@@ -97,7 +97,7 @@ impl std::fmt::Debug for DomId {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct DomBody {
     pub fn_at: u32,
-    pub copy: u32,
+    pub copy: u64,
 }
 
 /// Which [`Ty::RangeOf`] a range is: one a signature writes with ends that read top-level
@@ -341,7 +341,7 @@ pub struct FnRef {
     pub sets: Vec<SetTy>,
     /// Which copy of a `uses` fn: 0 is the one under its contexts' defaults; `k` the one checked
     /// under the `k`-th distinct set of context values a call gave it (R09.1.4).
-    pub ctx: u32,
+    pub ctx: u64,
 }
 
 impl FnRef {

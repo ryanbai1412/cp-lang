@@ -11,7 +11,7 @@ pub enum FuncKey {
     Case,
     Decl(FnId),
     /// The `k`-th copy of a `uses` fn, checked under one set of context values (R09.1.4).
-    Ctx(FnId, u32),
+    Ctx(FnId, u64),
     Lambda(LambdaId),
 }
 impl FuncKey {
@@ -473,7 +473,7 @@ pub enum Target<T> {
         /// The call's result type, whose function types carry the sets it passes the impl.
         ret: T,
         /// The trait's fn's context copy, as `FnRef::ctx`: the impl's copy under the same values.
-        ctx: u32,
+        ctx: u64,
     },
     /// Instance IR: the instance to call.
     Inst(usize),
@@ -591,7 +591,7 @@ pub struct Func<T> {
     pub guards: Vec<Guard>,
     /// Of a fn whose body walks a type parameter's fields: each instance the checker checked
     /// on its own, by its type arguments, and the copy (`FuncKey::Ctx`) it is (R08.2.13).
-    pub instances: Vec<(Vec<T>, u32)>,
+    pub instances: Vec<(Vec<T>, u64)>,
     /// Set by link on an instance: per local, what its type is in the generic fn.
     pub declared: Vec<Declared>,
 }

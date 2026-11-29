@@ -124,7 +124,7 @@ impl Cx<'_> {
     pub(super) fn instances(
         &mut self,
         main: &[TStmt],
-        ctx_fns: &mut Vec<(u32, FnId, TypedFn)>,
+        ctx_fns: &mut Vec<(u64, FnId, TypedFn)>,
     ) -> bool {
         if self.per_instance.is_empty() {
             return false;
@@ -137,7 +137,7 @@ impl Cx<'_> {
             edges(&self.fns[&id].body, &self.items.f(id).item, &mut roots);
         }
         // An instance copy's calls are reached from the call that made it, not as roots.
-        let insts: HashSet<u32> = self.ids.insts.values().copied().collect();
+        let insts: HashSet<u64> = self.ids.insts.values().copied().collect();
         for (_, id, tf) in ctx_fns.iter().filter(|c| !insts.contains(&c.0)) {
             edges(&tf.body, &self.items.f(*id).item, &mut roots);
         }
@@ -160,7 +160,7 @@ impl Cx<'_> {
     }
     /// The fns that reach a fn walking a type parameter's fields through calls, a trait's
     /// member reaching each impl's.
-    fn reaching(&self, ctx_fns: &[(u32, FnId, TypedFn)]) -> HashSet<FnId> {
+    fn reaching(&self, ctx_fns: &[(u64, FnId, TypedFn)]) -> HashSet<FnId> {
         let mut calls: Vec<(FnId, Vec<FnId>)> = Vec::new();
         let bodies = (self.fns.iter().map(|(id, tf)| (*id, tf)))
             .chain(ctx_fns.iter().map(|(_, id, tf)| (*id, tf)));
@@ -241,7 +241,7 @@ impl Cx<'_> {
         im: Option<SourceId>,
         t: Vec<Ty>,
         w: &mut Walk,
-        ctx_fns: &mut Vec<(u32, FnId, TypedFn)>,
+        ctx_fns: &mut Vec<(u64, FnId, TypedFn)>,
     ) {
         let Some(root) = w.root.clone() else { return };
         if !w.reaching.contains(&g) {
@@ -383,8 +383,8 @@ impl Cx<'_> {
         im: Option<SourceId>,
         targs: &[Ty],
         at: &SourceId,
-        into: Option<&mut Vec<(u32, FnId, TypedFn)>>,
-    ) -> Option<u32> {
+        into: Option<&mut Vec<(u64, FnId, TypedFn)>>,
+    ) -> Option<u64> {
         let given = targs;
         let targs: Vec<Ty> = given.iter().map(|t| self.concrete(t)).collect();
         let targs = &targs[..];
@@ -395,7 +395,7 @@ impl Cx<'_> {
             return None;
         }
         let body = self.body_key(g, im);
-        let k = self.ids.next_copy();
+        let k = copy_of(&body, Some(targs));
         self.ids.insts.insert((body.clone(), targs.to_vec()), k);
         let (n, reported) = (self.errors.len(), self.reported.clone());
         let outer = std::mem::take(&mut self.walk_errs);
@@ -470,7 +470,7 @@ impl Cx<'_> {
 /// (R08.2.13).
 pub struct InstanceAnswer {
     /// The copy it is checked as; `None` where it reaches itself at a type that grows (E0319).
-    pub copy: Option<u32>,
+    pub copy: Option<u64>,
     /// Its body at the instance's types, when this answer made the copy: `None` with a copy is
     /// one another call made first.
     pub typed: Option<TypedFn>,

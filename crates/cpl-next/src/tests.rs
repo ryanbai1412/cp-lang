@@ -1057,8 +1057,8 @@ fn a_copy_lowered_alone_is_the_one_lower_makes() {
         lambdas: &t.lambdas,
         checks: t.checks,
     };
-    for (i, (g, tf)) in t.ctx_fns.iter().enumerate() {
-        let key = cpl_next_ir::ir::FuncKey::Ctx(*g, i as u32 + 1);
+    for (k, g, tf) in &t.ctx_fns {
+        let key = cpl_next_ir::ir::FuncKey::Ctx(*g, *k);
         let l = cpl_next_lower::lower_copy(&v, key.clone(), *g, tf, t.quiet.contains(g));
         assert!(l.errors.is_empty(), "{:?}", l.errors);
         assert!(l.funcs.len() >= 2, "{}", l.funcs.len());

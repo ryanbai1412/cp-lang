@@ -563,7 +563,7 @@ pub(super) fn int_conversion(
 pub(super) fn from_int_call(
     r: decls::TraitRef,
     method: String,
-    ctx: u32,
+    ctx: u64,
     v: TExpr,
     to: Ty,
 ) -> TExpr {

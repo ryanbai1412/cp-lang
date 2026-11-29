@@ -39,7 +39,7 @@ impl<'a> Cx<'a> {
     /// The id `key` names in its table, which holds `len`.
     pub(super) fn id_at(
         &mut self,
-        key: (Option<ItemKey>, u32, super::Table, u32),
+        key: (Option<ItemKey>, u64, super::Table, u32),
         len: usize,
     ) -> usize {
         let k = key.2 as usize;
@@ -450,7 +450,7 @@ impl<'a> Cx<'a> {
                     let e = f(cx, vals, ret);
                     out.push(TStmt::Expr(e));
                 }
-                LamBody::Ready(e) => out.push(TStmt::Expr(e)),
+                LamBody::Ready(e) => out.push(TStmt::Expr(*e)),
             }
             None
         })
@@ -462,7 +462,7 @@ impl<'a> Cx<'a> {
             LamBody::Fn(next::FnBody::Block(b)) => self.block(&b, Some(ret)),
             LamBody::Fn(next::FnBody::Expr(e)) => self.expr(&e, Some(ret)),
             LamBody::Built(f) => f(self, vals, ret),
-            LamBody::Ready(e) => e,
+            LamBody::Ready(e) => *e,
         }
     }
     /// A nested `fn`'s parameter types, each jagged one its reach (R06.4.1), and its result,
@@ -769,7 +769,7 @@ pub(super) enum LamBody<'b, 'a> {
     Fn(next::FnBody),
     Built(Builder<'b, 'a>),
     /// A body built before its lambda, which reads none of its parameters.
-    Ready(TExpr),
+    Ready(Box<TExpr>),
 }
 
 impl LamBody<'_, '_> {

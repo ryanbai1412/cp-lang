@@ -34,7 +34,7 @@ struct Link<'a> {
     structs_in: &'a HashMap<StructId, Vec<Ty>>,
     globals_in: &'a [GlobalDecl<Ty>],
     domains: &'a BTreeMap<DomId, Dom>,
-    ctx_impls: &'a HashMap<(u32, FnId), u32>,
+    ctx_impls: &'a HashMap<(u64, FnId), u64>,
     generic: &'a dyn Generics,
     adds: &'a dyn Summaries,
     keys: Vec<InstKey>,
@@ -201,7 +201,7 @@ pub struct Inputs<'a> {
     pub domains: &'a BTreeMap<DomId, Dom>,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
-    pub ctx_impls: &'a HashMap<(u32, FnId), u32>,
+    pub ctx_impls: &'a HashMap<(u64, FnId), u64>,
     /// The `Domain` and `Ordered` rows of each domain the check declared.
     pub rows: &'a [cpl_next_decls::decls::ImplDecl],
 }
@@ -938,7 +938,7 @@ impl Link<'_> {
         }
     }
     /// A trait's fn's context copy runs the picked fn's copy under the same values (R09.1.3).
-    fn in_copy(&self, k: &mut InstKey, trait_fn: Option<FnId>, ctx: u32) {
+    fn in_copy(&self, k: &mut InstKey, trait_fn: Option<FnId>, ctx: u64) {
         let FuncKey::Decl(g) = k.func else { return };
         let copy = match Some(g) == trait_fn {
             true => Some(ctx),

@@ -30,7 +30,7 @@ pub struct Generic {
     pub whole: cpl_next_ir::whole::Whole,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
-    pub ctx_impls: HashMap<(u32, FnId), u32>,
+    pub ctx_impls: HashMap<(u64, FnId), u64>,
     /// Lowering's own errors in each fn the checker reached only through a trait: the build
     /// says them if link makes an instance of the fn, as it does the checker's.
     pub quiet: cpl_next_ir::msg::Deferred,
@@ -178,8 +178,7 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     for f in lw.lambdas.drain(..) {
         out.funcs.insert(f.key.clone(), f);
     }
-    let copies = (typed.ctx_fns.iter().enumerate())
-        .map(|(k, (id, tf))| (FuncKey::Ctx(*id, k as u32 + 1), id, tf));
+    let copies = (typed.ctx_fns.iter()).map(|(k, id, tf)| (FuncKey::Ctx(*id, *k), id, tf));
     let all: Vec<_> = (typed.fns.iter())
         .map(|(id, tf)| (FuncKey::Decl(*id), id, tf))
         .chain(copies)
@@ -476,13 +475,13 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
 fn ctx_impls(
     d: &dyn Signatures,
     names: &dyn Names,
-    ctx_fns: &[(FnId, TypedFn)],
-) -> HashMap<(u32, FnId), u32> {
+    ctx_fns: &[(u64, FnId, TypedFn)],
+) -> HashMap<(u64, FnId), u64> {
     // A trait's fn's copy runs the picked impl's fn's copy under the same values: the
     // ones its own uses name (R09.1.3).
-    let copies: HashMap<(FnId, &[CtxSetting]), u32> = (ctx_fns.iter().enumerate())
-        .filter(|(_, (_, tf))| !tf.ctx.is_empty())
-        .map(|(k, (id, tf))| ((*id, tf.ctx.as_slice()), k as u32 + 1))
+    let copies: HashMap<(FnId, &[CtxSetting]), u64> = (ctx_fns.iter())
+        .filter(|(_, _, tf)| !tf.ctx.is_empty())
+        .map(|(k, id, tf)| ((*id, tf.ctx.as_slice()), *k))
         .collect();
     let mut out = HashMap::new();
     for (&(t, key), &k) in &copies {
