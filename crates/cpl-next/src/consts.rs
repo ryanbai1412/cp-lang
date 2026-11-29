@@ -4,7 +4,6 @@
 use crate::{check, diag::Msg, inst, lower, own};
 use check::ConstError;
 use cpl_diag::{codes, Code};
-use cpl_next_decls::views::Answers;
 use cpl_next_decls::{decls::Decls, modules::Loaded};
 use cpl_next_engine::Stop;
 use cpl_next_ir::build::{Build, Checks};
@@ -238,7 +237,7 @@ impl<'a> Evaluator<'a> {
         let Some(gs) = gs.get(gs.len().wrapping_sub(lets)..) else {
             return Ran::Open;
         };
-        let mut low = lower::lower(self.d, &t, self.loaded);
+        let mut low = lower::lower(self.d, &t, self, self.loaded);
         if !low.errors.is_empty() {
             return Ran::Open;
         }
@@ -247,14 +246,13 @@ impl<'a> Evaluator<'a> {
         // what the constant reads lays that struct out.
         let before = own::before(d, &mut low.funcs, &mut low.globals, &HashMap::new());
         let fns = &low.funcs;
-        let checked = Answers { whole: &low.whole };
         let v = inst::Inputs {
             items: d,
             names: d,
             marks: d,
             fns,
             sums: &low.adds,
-            checked: &checked,
+            structs: &low.structs,
             globals: &low.globals,
             domains: &low.whole.domains,
             ctx_impls: &low.whole.ctx_impls,

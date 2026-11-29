@@ -5092,6 +5092,24 @@ def next_link_checker_reads(root: Path) -> list[str]:
     return out
 
 
+def next_link_typed_fields(root: Path) -> list[str]:
+    """Each field of link's `Inputs` that the facade fills from check's output (coordinator 04:31
+    11-29): a `Whole` copy or a `Typed` table (`f.t`), not a fact lower computes or decls hold.
+    A type test of `Inputs` passes while one remains, so this counts by where the value comes
+    from. At its baseline, 6: `domains` and `ctx_impls` (`Whole`) and `rows` (`dom_rows`), at
+    both builds of `Inputs` (the program's link and the constant evaluator's)."""
+    start = re.compile(r"\binst::Inputs\s*\{")
+    typed = re.compile(r":\s*&?(?:\w+\.)?(?:whole\b|t\.)|\bTyped\b")
+    out = []
+    for p in _rs_files(root, "crates/cpl-next/src", tests=False):
+        lines = list(_lines(p))
+        for i, line in enumerate(lines):
+            if start.search(line.split("//")[0]):
+                out += [f"{_rel(root, p)}:{j + 1}" for j in range(i + 1, _block(lines, i) + 1)
+                        if typed.search(lines[j].split("//")[0])]
+    return out
+
+
 def next_iteration_caps(root: Path) -> list[str]:
     """Each numeric `const` in cpl-next-link and cpl-next-own (review-25 item 2): a cap on a loop's
     rounds or an instance count stands in for a fixpoint that ends by itself, and is wrong for
@@ -6100,7 +6118,7 @@ HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
-    "host_stack_deps", "unreferenced_scripts", "link_reads_check", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
+    "host_stack_deps", "unreferenced_scripts", "link_reads_check", "next_link_checker_reads", "tool_compiler_deps", "end_state_broken", "next_cases_removed", "check_program_params",
     "cpp_deep_copies", "conformance_wrong_output", "cpp_sunk_copies",
     "habit_matchers", "corpus_fmt_dirty", "judge_tables", "v02_port_files", "reviews_uncapped", "lint_std_names", "cpl_env_reads", "dead_code_allows",
     "lint_name_matchers", "lint_type_syntax", "domain_member_names",
@@ -6346,6 +6364,7 @@ COUNTERS = {
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
     "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
     "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),
+    "next_link_typed_fields": ("fields of the new pipeline's linker's inputs the facade fills from checker output (`Whole`, `Typed`), by provenance (Core, owner D; target 0)", next_link_typed_fields, True),
     "next_link_checker_reads": ("lines of the new pipeline's linker reading checker output, by the data: a `Checked` view call or a carrier of checker output (Core; target 0)", next_link_checker_reads, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
     "stress_hand_json": ("hand-built JSON in cpl-stress and cpl-wasm", stress_hand_json, True),

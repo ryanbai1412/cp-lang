@@ -11,7 +11,7 @@ use crate::sym::Sym;
 use cpl_next_ir::ir::{Func, FuncKey};
 use cpl_next_ir::msg::Msg;
 use cpl_next_ir::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
-use cpl_next_ir::whole::{GlobalId, Whole};
+use cpl_next_ir::whole::GlobalId;
 use cpl_next_syntax::grammar::{Decorator, RoleMember};
 use std::collections::HashMap;
 
@@ -378,18 +378,6 @@ pub trait Bodies {
     fn source(&self, at: &cpl_next_ir::ids::SourceId) -> &crate::modules::Text;
     /// The source text `at` covers.
     fn text(&self, at: &cpl_next_ir::ids::SourceId) -> &str;
-}
-
-/// `checked(ItemId)`: what the checker answered about one item that link reads by id. No
-/// method lists a whole table, so link reads only the items it instantiates.
-pub trait Checked {
-    /// What checking answered of item `id`.
-    fn checked(&self, id: &cpl_next_ir::ids::ItemId) -> Option<&cpl_next_ir::whole::ItemChecked>;
-}
-
-/// The lowered program's checker answers, until the query database answers each per item.
-pub struct Answers<'a> {
-    pub whole: &'a Whole,
 }
 
 /// `generic(ItemId)`: one fn's generic IR.
@@ -802,12 +790,6 @@ impl Summaries for SetAdds {
     }
     fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<&(FnRef, usize)> {
         self.calls.get(&c)
-    }
-}
-
-impl Checked for Answers<'_> {
-    fn checked(&self, id: &cpl_next_ir::ids::ItemId) -> Option<&cpl_next_ir::whole::ItemChecked> {
-        self.whole.items.get(id)
     }
 }
 

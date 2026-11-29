@@ -17,7 +17,6 @@ use cpl_next_check as check;
 use cpl_next_cpp as cpp;
 use cpl_next_db::db::{Db, DbError};
 use cpl_next_db::items::Source;
-use cpl_next_decls::views::Answers;
 use cpl_next_decls::views::MarkSearches;
 use cpl_next_decls::{decls, diag, modules};
 use cpl_next_ir::build::{Build, Checks, Judge};
@@ -435,16 +434,15 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
     }
     let g = &mut f.g;
     let d = &*f.d;
-    let before = own::before(d, &mut g.funcs, &mut g.globals, &g.whole.items);
+    let before = own::before(d, &mut g.funcs, &mut g.globals, &g.structs);
     let fns = &g.funcs;
-    let checked = Answers { whole: &g.whole };
     let v = inst::Inputs {
         items: d,
         names: d,
         marks: d,
         fns,
         sums: &g.adds,
-        checked: &checked,
+        structs: &g.structs,
         globals: &g.globals,
         domains: &g.whole.domains,
         ctx_impls: &g.whole.ctx_impls,
@@ -491,7 +489,7 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
     )
     .finish();
     out.extend(diags(Stage::Check, &t.errors));
-    let g = lower::lower(&d, &t, &loaded);
+    let g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
     Ok(Front {
         loaded,

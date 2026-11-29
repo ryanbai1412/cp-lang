@@ -46,18 +46,6 @@ pub struct Whole {
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
     pub ctx_impls: HashMap<(u32, FnId), u32>,
-    /// What checking answered of each top-level item, by its id.
-    pub items: HashMap<crate::ids::ItemId, ItemChecked>,
-}
-
-/// `checked(ItemId)`: what checking one top-level item answers that later layers read by the
-/// item's id.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ItemChecked {
-    /// Each struct the item declares (a variant's payload struct under its enum's item): its
-    /// fields' checked types in declaration order, each `ConstArg::At` settled (decision 688).
-    /// Link lays a struct out from these, not from its declaration.
-    pub fields: std::collections::HashMap<StructId, Vec<Ty>>,
 }
 
 impl Whole {

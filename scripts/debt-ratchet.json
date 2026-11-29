@@ -328,7 +328,7 @@
   "next_masked": 45,
   "next_refusal_kinds": 59,
   "next_core_privilege": 0,
-  "next_whole_program_inputs": 120,
+  "next_whole_program_inputs": 119,
   "next_handoff_side_fields": 9,
   "next_reference_evaluator_lines": 561,
   "next_oracle_callers": 0,
@@ -340,7 +340,7 @@
   "next_core_standin_lines": 0,
   "next_cpp_runtime_lines": 0,
   "link_reads_check": 0,
-  "next_link_checker_reads": 1,
+  "next_link_checker_reads": 0,
   "next_split": 5,
   "next_wrong_accepts": 1,
   "next_core_checks": 1,
@@ -2646,7 +2646,6 @@
     "crates/cpl-next-decls/src/decls/trait_impl.rs: not_members::d",
     "crates/cpl-next-decls/src/decls/trait_impl.rs: trait_impl",
     "crates/cpl-next-decls/src/decls/trait_impl.rs: trait_impl #2",
-    "crates/cpl-next-decls/src/views.rs: Answers::whole",
     "crates/cpl-next-link/src/lib.rs: Inputs::marks",
     "crates/cpl-next-link/src/lib.rs: link",
     "crates/cpl-next-lower/src/lib.rs: Lw::args",
@@ -2731,9 +2730,7 @@
     "crates/cpl-next/src/lib.rs: staged::loaded",
     "crates/cpl-next/src/lib.rs: types"
   ],
-  "next_link_checker_reads_ids": [
-    "crates/cpl-next-link/src/lib.rs: fields"
-  ],
+  "next_link_checker_reads_ids": [],
   "next_unbuilt_refusals_ids": [
     "core-01/comprehension-is-binding-not-seen-later.cp",
     "core-01/comprehension-is-binds-in-its-and-chain.cp",
@@ -3665,5 +3662,6 @@
     "spec/conformance/std-models/poly-algebra.cp: explain lists 9, the C++ makes 18",
     "spec/conformance/std-poly/subproduct-gcd-compose-inv-match-brute.cp: explain lists 5, the C++ makes 14"
   ],
-  "next_inner_facade_items": 57
+  "next_inner_facade_items": 57,
+  "next_link_typed_fields": 6
 }

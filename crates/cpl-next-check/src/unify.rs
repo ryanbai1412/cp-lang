@@ -1726,10 +1726,9 @@ fn value_end(t: &Ty, params: &[usize]) -> bool {
     matches!(t, Ty::Param(p) if params.contains(p))
 }
 
-/// A struct field's type as link lays it out: its constants worked out once, here, and
-/// one that is not an error said where it is written.
-pub(super) fn field_ty(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) -> Ty {
-    const_errors(values, t, errors);
+/// `t` with each constant argument that has a value replaced by it (decision 688): a struct
+/// field's type as lowering lays it out. `const_errors` says the ones that have none.
+pub fn settled(values: &dyn Consts, t: &Ty) -> Ty {
     consts_in(values, t)
 }
 fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {

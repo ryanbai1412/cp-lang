@@ -4,6 +4,7 @@ use cpl_diag::Span;
 use cpl_next_check::*;
 use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
+use cpl_next_decls::modules::Loaded;
 use cpl_next_ir::build::{CheckName, Checks};
 use cpl_next_ir::ids::{FileId, ItemId, SourceId};
 use cpl_next_ir::ir::ends;
@@ -17,6 +18,9 @@ pub struct Generic {
     pub funcs: HashMap<FuncKey, Func<Ty>>,
     /// Each global, by `GlobalId`: its type and its binding's facts.
     pub globals: Vec<GlobalDecl<Ty>>,
+    /// Each struct's layout: its fields' types in declaration order, each constant argument
+    /// settled (decision 688). Link lays a struct out from these, not from its declaration.
+    pub structs: HashMap<StructId, Vec<Ty>>,
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
@@ -82,10 +86,22 @@ struct Lw<'a> {
     ret: Ty,
 }
 
-pub fn lower(d: &Decls, typed: &Typed, src: &cpl_next_decls::modules::Loaded) -> Generic {
+pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Generic {
     let mut out = Generic {
         funcs: HashMap::new(),
         globals: Vec::new(),
+        // Each struct's fields as declared, the constants in them worked out by `values`.
+        structs: (d.structs.ids())
+            .map(|s| {
+                let fields = d.structs[s].fields.iter();
+                (
+                    s,
+                    fields
+                        .map(|(_, t)| cpl_next_check::settled(values, t))
+                        .collect(),
+                )
+            })
+            .collect(),
         errors: Vec::new(),
         untyped: Vec::new(),
         adds: cpl_next_ir::ty::SetAdds {
@@ -378,7 +394,6 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
             })
             .collect(),
         ctx_impls: typed.ctx_impls.clone(),
-        items: typed.items.clone(),
     }
 }
 

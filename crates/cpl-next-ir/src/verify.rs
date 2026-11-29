@@ -163,11 +163,11 @@ pub fn all<'a, T: StageTy + PartialEq + std::fmt::Debug + 'a>(
         .collect()
 }
 
-/// What check left unworked in the structs' field types (`ItemChecked::fields`), as `all`
-/// says it of a generic fn's types: one message per fault.
-pub fn fields<'a>(items: impl IntoIterator<Item = &'a crate::whole::ItemChecked>) -> Vec<Msg> {
-    let faults: std::collections::BTreeSet<_> = (items.into_iter())
-        .flat_map(|i| i.fields.values().flatten())
+/// What lowering left unworked in the structs' field types, as `all` says it of a generic fn's
+/// types: one message per fault.
+pub fn fields<'a>(structs: impl IntoIterator<Item = &'a Vec<Ty>>) -> Vec<Msg> {
+    let faults: std::collections::BTreeSet<_> = (structs.into_iter())
+        .flatten()
         .filter_map(|t| t.wrong(Stage::Generic))
         .collect();
     (faults.into_iter())

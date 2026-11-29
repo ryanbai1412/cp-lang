@@ -3,7 +3,7 @@
 use cpl_next_decls::decls::{Choice, ImplIdx, TraitRef};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::sym::Sym;
-use cpl_next_decls::views::{Checked, Generics, ImplChoice, Items, Marks, Names, Summaries};
+use cpl_next_decls::views::{Generics, ImplChoice, Items, Marks, Names, Summaries};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
@@ -31,7 +31,7 @@ struct Link<'a> {
     trace: &'a [FnId],
     /// Decls' one impl choice, each linked type asked as the checker's type it is (R08.1.2).
     choice: Choice<'a>,
-    c: &'a dyn Checked,
+    structs_in: &'a HashMap<StructId, Vec<Ty>>,
     globals_in: &'a [GlobalDecl<Ty>],
     domains: &'a BTreeMap<DomId, Dom>,
     ctx_impls: &'a HashMap<(u32, FnId), u32>,
@@ -87,17 +87,20 @@ fn member(d: &dyn Items, members: &HashMap<Sym, FnId>, name: &str) -> Option<FnI
     (members.iter()).find_map(|(n, f)| (d.text(*n) == name).then_some(*f))
 }
 
-/// Struct `s`'s fields' types as check worked them out: one keyed read of the answer of the
-/// item that declares it. Laying `s` out reports a missing answer.
-fn fields<'a>(d: &dyn Items, c: &'a dyn Checked, s: StructId) -> Option<&'a [Ty]> {
-    (c.checked(&d.s(s).item).and_then(|i| i.fields.get(&s))).map(Vec::as_slice)
+/// Struct `s`'s fields' types as lowering laid them out. Laying `s` out reports a missing one.
+fn fields(structs: &HashMap<StructId, Vec<Ty>>, s: StructId) -> Option<&[Ty]> {
+    structs.get(&s).map(Vec::as_slice)
 }
 
-fn held_params(d: &dyn Items, c: &dyn Checked, s: StructId) -> BTreeSet<usize> {
+fn held_params(
+    d: &dyn Items,
+    structs: &HashMap<StructId, Vec<Ty>>,
+    s: StructId,
+) -> BTreeSet<usize> {
     let mut out = BTreeSet::new();
     let payloads = d.s(s).variants.iter().map(|(_, p)| *p);
     (std::iter::once(s).chain(payloads))
-        .flat_map(|s| fields(d, c, s).unwrap_or_default())
+        .flat_map(|s| fields(structs, s).unwrap_or_default())
         .for_each(|t| params_in(t, &mut out));
     out
 }
@@ -190,7 +193,8 @@ pub struct Inputs<'a> {
     pub marks: &'a dyn Marks,
     pub fns: &'a dyn Generics,
     pub sums: &'a dyn Summaries,
-    pub checked: &'a dyn Checked,
+    /// Each struct's lowered layout: its fields' types, constants settled.
+    pub structs: &'a HashMap<StructId, Vec<Ty>>,
     /// The lowered globals, by `GlobalId`: types lent where ownership's before-pass marked them.
     pub globals: &'a [GlobalDecl<Ty>],
     /// Each domain's lowered row, by id.
@@ -210,7 +214,7 @@ pub struct Roots {
 
 /// A closure in a signature takes its set from the calls that reach the fn.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
-    let (d, c, generic) = (v.items, v.checked, v.fns);
+    let (d, generic) = (v.items, v.fns);
     let mut l = Link {
         d,
         names: v.names,
@@ -220,7 +224,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             rows: v.rows,
             memo: None,
         }),
-        c,
+        structs_in: v.structs,
         globals_in: v.globals,
         domains: v.domains,
         ctx_impls: v.ctx_impls,
@@ -542,7 +546,7 @@ impl Link<'_> {
             declared: (f.locals.iter())
                 .map(|t| {
                     Declared::of(t, &|s| {
-                        fields(self.d, self.c, s).unwrap_or_default().to_vec()
+                        fields(self.structs_in, s).unwrap_or_default().to_vec()
                     })
                 })
                 .collect(),
@@ -746,7 +750,7 @@ impl Link<'_> {
             Ty::Struct(d, ts, ss) => {
                 // A lend changes a struct only through a field that holds it: `Version<S>`
                 // keeps no `S`, so `Version<lent Arr>` is `Version<Arr>`.
-                let held = held_params(self.d, self.c, *d);
+                let held = held_params(self.d, self.structs_in, *d);
                 let ts: Vec<CTy> = (ts.iter().enumerate())
                     .map(|(i, t)| match self.targ(t, env) {
                         t if held.contains(&i) => t,
@@ -757,11 +761,11 @@ impl Link<'_> {
                 let out = CTy::Struct(*d, ts.clone(), ss.clone());
                 if !self.structs.contains_key(&out) {
                     self.structs.insert(out.clone(), Vec::new());
-                    let fields = match fields(self.d, self.c, *d) {
+                    let fields = match fields(self.structs_in, *d) {
                         Some(fs) => fs.to_vec(),
                         None => {
                             self.errors.push(Msg::internal(format!(
-                                "link laid out struct `{}`, which check gave no field types",
+                                "link laid out struct `{}`, which lowering gave no field types",
                                 self.d.s(*d).name
                             )));
                             Vec::new()

@@ -241,13 +241,13 @@ pub fn before(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [GlobalDecl<Ty>],
-    fields: &HashMap<cpl_next_ir::ids::ItemId, cpl_next_ir::whole::ItemChecked>,
+    structs: &HashMap<StructId, Vec<Ty>>,
 ) -> Before {
     use cpl_next_ir::verify::{all, Stage};
     let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
     let mut tys: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let mut generic = all(funcs.values(), Stage::Generic, &[], tys.len());
-    generic.extend(cpl_next_ir::verify::fields(fields.values()));
+    generic.extend(cpl_next_ir::verify::fields(structs.values()));
     lent::mark(d, funcs, &mut tys, &mutable);
     for (g, t) in globals.iter_mut().zip(tys) {
         g.ty = t;
