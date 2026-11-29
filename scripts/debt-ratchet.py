@@ -3621,6 +3621,7 @@ def explain_copy_mismatches(root: Path) -> list[str]:
         cache_path.write_text(json.dumps(cache))
     return sorted(f"{path}: explain lists {claimed}, the C++ makes {made}"
                   for path, claimed, made in rows if claimed != made)
+ID_SETS["explain_copy_mismatches_ids"] = explain_copy_mismatches
 
 
 _RUNS_CODE = re.compile(r"ExprKind::(Call|CallExpr)\(\.\.\)|ExprKind::Closure\(_\)")
@@ -6403,7 +6404,7 @@ def _count(name: str, root: Path) -> int:
     return len(COUNTERS[name][1](root))
 
 
-CI_ONLY = ("explain_copy_mismatches",)
+CI_ONLY: tuple[str, ...] = ()
 
 SLOW_COUNTERS = ("explain_copy_mismatches", "std_model_gaps", "std_default_model_gaps", "near_dup_fns", "corpus_no_statement", "unwrap_input", "written_twice",
                  "corpus_walkers")
@@ -6646,7 +6647,7 @@ def evaluate(actual: dict, baseline: dict,
             errors.append(f"{label}: {actual[name]} found; this debt is paid down to {HARD_FLOOR[name]} "
                           f"and must stay there (`--list {name}` shows them)")
             continue
-        if name in HARD_ZERO and int(actual.get(name, 0)) > 0:
+        if name in HARD_ZERO and int(actual.get(name, 0)) > held_at(name, baseline):
             errors.append(f"{label}: {actual[name]} found; this debt is paid off and must stay at 0 "
                           f"(`--list {name}` shows them)")
             continue
@@ -6661,7 +6662,7 @@ def evaluate(actual: dict, baseline: dict,
                 errors.append(f"{label}: gated counter with no baseline (`--update {name}` in the commit that adds it)")
             continue
         cur, base = int(actual[name]), int(baseline[name])
-        if name in HARD_ZERO and cur > 0:
+        if name in HARD_ZERO and cur > held_at(name, baseline):
             errors.append(f"{label}: {cur}, must be 0 (a hard gate, no baseline; `--list {name}` shows them)")
         elif cur > base:
             errors.append(
@@ -7494,7 +7495,8 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
                                     NEXT_TESTS + "/programs")
                  if l.endswith(".cp")])
     raised = [(n, key) for n, key in raised
-              if not (n == "next_not_passing" and baseline[n] - old[n] <= added)
+              if not corrects_falsified(root, ref, n, old.get(n), baseline.get(n))
+              and not (n == "next_not_passing" and baseline[n] - old[n] <= added)
               and not (n == "next_wrong" and baseline[n] - old[n] <= len(admitted & set(next_wrong(root))))
               and not (n == "next_wrong_accepts"
                        and baseline[n] - old[n] <= len(admitted & set(next_wrong_accepts(root))))
@@ -7513,6 +7515,25 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
                                else None) if remeasured(root, base, key)
                          else signed_raise(root, base, n, old[n], baseline[n], pending) if n in COUNTERS
                          else stale] if need]
+
+
+# Baselines set by hand below what the tree measured, each restored once by a commit whose
+# message says so: bdd60b6e5 set explain_copy_mismatches 3 -> 0 while CI_ONLY hid it (03:00 audit).
+FALSIFIED = {"explain_copy_mismatches": (0, 3, "Correction of a falsified baseline (bdd60b6e5)")}
+
+
+def held_at(name: str, baseline: dict) -> int:
+    """What a HARD_ZERO counter may stand at: 0, or a FALSIFIED one's restored baseline until it falls."""
+    return min(int(baseline.get(name, 0)), FALSIFIED[name][1]) if name in FALSIFIED else 0
+
+
+def corrects_falsified(root: Path, ref: str, name: str, old: object, new: object) -> bool:
+    """Whether `old -> new` is `FALSIFIED`'s restore of `name`, made by a commit in `ref..HEAD`
+    that names it (pre-commit, with no message yet, lets it through to the push's check)."""
+    if name not in FALSIFIED or FALSIFIED[name][:2] != (old, new):
+        return False
+    return bool(os.environ.get("CPL_PRE_COMMIT")) or FALSIFIED[name][2] in "\n".join(
+        _git(root, "log", "--format=%B", f"{ref}..HEAD"))
 
 
 def hand_lowered(root: Path, baseline: dict, actual: dict, ref: str = "origin/main") -> list[str]:
@@ -7803,7 +7824,7 @@ def main(argv: list[str] | None = None) -> int:
             print("debt-ratchet: refusing to write a baseline above origin/main (pull first, or remove the debt):\n  "
                   + "\n  ".join(bumps), file=sys.stderr)
             return 1
-        raised = [n for n in sorted(HARD_ZERO) if int(data.get(n, 0)) > 0]
+        raised = [n for n in sorted(HARD_ZERO) if int(data.get(n, 0)) > held_at(n, data)]
         raised += [n for n, floor in sorted(HARD_FLOOR.items()) if int(data.get(n, 0)) > floor]
         if raised:
             print(f"debt-ratchet: refusing to write hard-zero counters above 0: {', '.join(raised)} "

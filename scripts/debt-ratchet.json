@@ -310,7 +310,7 @@
   "ports_over_bar": 205,
   "perf_twins_stale": 4,
   "unreferenced_scripts": 0,
-  "explain_copy_mismatches": 0,
+  "explain_copy_mismatches": 3,
   "corpus_max_short": 0,
   "corpus_max_unread": 0,
   "dream_over_32kb": 3,
@@ -3943,5 +3943,10 @@
     "solutions/2026-11-23-6/windows/cf2289D.cp",
     "solutions/2026-11-23-6/windows/cf2289E.cp"
   ],
-  "next_own_before_sites": 2
+  "next_own_before_sites": 2,
+  "explain_copy_mismatches_ids": [
+    "spec/conformance/core-02/tuple-literal-keeps-a-local-two-items-read.cp: explain lists 2, the C++ makes 13",
+    "spec/conformance/std-models/poly-algebra.cp: explain lists 9, the C++ makes 18",
+    "spec/conformance/std-poly/subproduct-gcd-compose-inv-match-brute.cp: explain lists 5, the C++ makes 14"
+  ]
 }

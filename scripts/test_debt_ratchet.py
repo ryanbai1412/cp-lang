@@ -4021,8 +4021,24 @@ class DebtRatchetTest(unittest.TestCase):
 
 
 class CiOnlyCountersTest(unittest.TestCase):
+    def test_no_hard_zero_counter_is_left_to_ci(self) -> None:
+        # CI_ONLY hid explain_copy_mismatches at 3 while its baseline said 0 (03:00 audit).
+        self.assertFalse(set(dr.CI_ONLY) & dr.HARD_ZERO)
+
+    def test_a_falsified_baseline_is_restored_once_by_the_commit_naming_it(self) -> None:
+        with mock.patch.object(dr, "_git", return_value=["fix", dr.FALSIFIED["explain_copy_mismatches"][2]]), \
+                mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("CPL_PRE_COMMIT", None)
+            self.assertTrue(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 0, 3))
+            self.assertFalse(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 0, 4))
+            self.assertFalse(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 3, 4))
+            self.assertFalse(dr.corrects_falsified(Path("."), "main", "next_refused", 0, 3))
+        with mock.patch.object(dr, "_git", return_value=["an ordinary raise"]), \
+                mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("CPL_PRE_COMMIT", None)
+            self.assertFalse(dr.corrects_falsified(Path("."), "main", "explain_copy_mismatches", 0, 3))
+
     def test_a_counter_left_to_ci_is_never_tightened_from_its_absence(self) -> None:
-        self.assertIn("explain_copy_mismatches", dr.CI_ONLY)
         self.assertNotIn("explain_copy_mismatches",
                          dr.improved({"rs_file_size_allowlist": {}}, {"explain_copy_mismatches": 3}))
         self.assertEqual(dr.improved({"rs_file_size_allowlist": {}, "explain_copy_mismatches": 1},
@@ -4134,6 +4150,14 @@ class ExplainCacheKey(unittest.TestCase):
             keys = {dr.explain_cache_key(cpl, rules, d) for d in (None, str(t / "a"), str(t / "b"))}
             self.assertEqual(len(keys), 3)
             self.assertEqual(dr.explain_cache_key(cpl, rules, None), dr.explain_cache_key(cpl, rules, None))
+
+
+class HeldAtTest(unittest.TestCase):
+    def test_a_falsified_hard_zero_holds_at_its_restored_baseline_until_it_falls(self) -> None:
+        self.assertEqual(dr.held_at("explain_copy_mismatches", {"explain_copy_mismatches": 3}), 3)
+        self.assertEqual(dr.held_at("explain_copy_mismatches", {"explain_copy_mismatches": 1}), 1)
+        self.assertEqual(dr.held_at("explain_copy_mismatches", {"explain_copy_mismatches": 9}), 3)
+        self.assertEqual(dr.held_at("next_lowered", {"next_lowered": 3}), 0)
 
 
 if __name__ == "__main__":
