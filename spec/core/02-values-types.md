@@ -294,7 +294,8 @@ type Z = Mod(read<2..=1e9 + 7>())  // runtime modulus
   the block. Passing it to a call is always fine. (R02.9.2)
 - A function may return a fresh type existentially:
   `fn components(...) -> (domain P, [V]P)`; the caller binds it with
-  `let (domain P, ...) = ...`. User code can write such functions: the
+  `let (domain P, ...) = ...`, or with a capitalized name alone in that first
+  slot, `let (P, ...) = ...`; the other parts' types name `P`. User code can write such functions: the
   body returns a tuple whose `domain` slot is a domain declared in the
   body, `(J, [J] j => 0)`. A struct return may leave a domain parameter
   as `_`, `-> Rooted<V, _>`: the body's value fixes it, and the caller

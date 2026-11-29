@@ -232,8 +232,19 @@ impl Parser<'_> {
         self.finish();
     }
 
+    /// A capitalized name alone first in a `let`'s tuple, `let (C, comp) = e`, binds a domain as
+    /// `domain C` does (R02.9.3).
+    fn bare_domain(&self, n: usize) -> bool {
+        let text = self.nth_text(n);
+        self.nth(n) == T::Ident
+            && self.nth(n + 1) == T::Comma
+            && text.starts_with(|c: char| c.is_ascii_uppercase())
+            && text != "None"
+    }
+
     pub(super) fn let_stmt(&mut self, at: Checkpoint) {
-        if self.at(T::Let) && self.nth(1) == T::LParen && self.nth(2) == T::Domain {
+        let fresh = self.nth(2) == T::Domain || self.bare_domain(2);
+        if self.at(T::Let) && self.nth(1) == T::LParen && fresh {
             return self.domain_let();
         }
         self.start_at(at, NodeKind::LetStmt);

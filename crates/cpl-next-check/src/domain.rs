@@ -444,7 +444,8 @@ impl Cx<'_> {
         };
         let first = read(0, fields.first().cloned().unwrap_or(Ty::Error));
         let fresh = self.b.syms.intern(self.syms, name);
-        match self.bind_fresh(fresh, &first.ty, span, out) {
+        let tag = self.bind_fresh(fresh, &first.ty, span, out);
+        match tag {
             Some((c, i)) => {
                 let t = crate::pattern::retag(&ty, c, i);
                 let (VarRef::Local(k) | VarRef::Global(k)) = whole;
@@ -462,7 +463,10 @@ impl Cx<'_> {
         let whole_name = self.var_name(whole).to_string();
         for (k, p) in pats.iter().enumerate().map(|(k, p)| (k + 1, p)) {
             let field = names.get(k).cloned().unwrap_or_else(|| k.to_string());
-            let part = read(k, fields.get(k).cloned().unwrap_or(Ty::Error));
+            // A sibling's type names the fresh domain as `N` does: `[N]T`, not `[C]T`.
+            let ty = fields.get(k).cloned().unwrap_or(Ty::Error);
+            let ty = tag.map_or_else(|| ty.clone(), |(c, i)| crate::pattern::retag(&ty, c, i));
+            let part = read(k, ty);
             self.let_pattern(p, false, part, out);
             // `tree.Pre` is the domain the whole value owns as its `tree.Pre`.
             if let Some(n) = pattern_name(p) {

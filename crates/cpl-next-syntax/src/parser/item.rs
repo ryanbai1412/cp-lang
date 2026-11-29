@@ -863,12 +863,14 @@ impl Parser<'_> {
         self.finish();
     }
 
-    /// `let (domain N, i) = e`.
+    /// `let (domain N, i) = e`, or `let (N, i) = e`.
     pub(super) fn domain_let(&mut self) {
         self.start(NodeKind::DomainDecl);
         self.bump();
         self.bump();
-        self.bump();
+        if self.at(T::Domain) {
+            self.bump();
+        }
         self.name("the domain's name");
         while self.eat(T::Comma) {
             self.pattern();

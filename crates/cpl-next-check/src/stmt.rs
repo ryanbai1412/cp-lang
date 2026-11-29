@@ -272,7 +272,7 @@ impl<'a> Cx<'a> {
                     continue;
                 }
                 next::BlockEntry::Decl(d) => {
-                    self.local_decl(d);
+                    self.local_decl(d, out);
                     continue;
                 }
                 next::BlockEntry::Stmt(s) => s,
@@ -355,9 +355,18 @@ impl<'a> Cx<'a> {
     }
     /// A declaration written in a block that a block does not hold: what its name meant outside
     /// is shadowed, so its uses are the error, not another declaration's.
-    fn local_decl(&mut self, d: &next::Decl) {
+    fn local_decl(&mut self, d: &next::Decl, out: &mut Vec<TStmt>) {
         let span = self.at(d);
         let name = decl_name(d);
+        // `type Z = Mod<7>` in a body names its type for the rest of the body.
+        if let (next::Decl::TypeAlias(a), Some(n)) = (d, &name) {
+            if let (Some(t), None) = (a.ty(), a.generics()) {
+                let ty = self.body_ty(&t, out);
+                let sym = self.b.syms.intern(self.syms, n);
+                self.b.types.insert(sym, ty);
+                return;
+            }
+        }
         if let Some(n) = &name {
             self.b.refused_names.insert(n.clone());
             if self.b.decl.is_some() {
