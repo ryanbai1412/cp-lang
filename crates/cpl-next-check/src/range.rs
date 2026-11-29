@@ -179,6 +179,11 @@ impl Cx<'_> {
                 ty: Ty::Bool,
                 span,
             },
+            (DomainOp::HasCount, None) => TExpr {
+                kind: TK::DomHasCount(dty),
+                ty: Ty::Bool,
+                span,
+            },
             (DomainOp::Ord, Some(v)) => TExpr {
                 kind: TK::Ordinal(Box::new(v)),
                 ty: Ty::Int,
@@ -200,13 +205,26 @@ impl Cx<'_> {
         let mut pre = Vec::new();
         let dims: Vec<next::GenericArg> = t.dims().map(|d| d.args().collect()).unwrap_or_default();
         let mut parts = Vec::new();
+        let mut keys = None;
         for d in &dims {
             let next::GenericArg::Type(ix) = d else {
                 return self.refuse(span, Unbuilt::TableOverIndex);
             };
-            let ty = match self.array_axis(ix, &mut pre) {
-                Some(ty) => ty,
-                None => self.body_ty(ix, &mut pre),
+            let ty = match self.table_axis(ix, &mut pre) {
+                Some(Ok(k)) if dims.len() == 1 => {
+                    let ty = match self.shallow(&k.ty) {
+                        Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
+                        _ => Ty::Error,
+                    };
+                    keys = Some(k);
+                    ty
+                }
+                Some(Ok(_)) => return self.refuse(span, Unbuilt::TableOverIndex),
+                Some(Err(ty)) => ty,
+                None => match self.array_axis(ix, &mut pre) {
+                    Some(ty) => ty,
+                    None => self.body_ty(ix, &mut pre),
+                },
             };
             parts.push(ty);
         }
@@ -247,40 +265,49 @@ impl Cx<'_> {
             },
             _ => None,
         };
-        let walk = match &dty {
-            // An anonymous range's cells take any `Int` (R04.3.4), so its keys walk as `Int`s.
-            Ty::Dom(i) if self.domains[&i].anonymous() => {
-                let (lo, len) = (self.domains[&i].lo, self.domains[&i].len);
-                let var = |r| TExpr {
-                    kind: TK::Var(r),
-                    ty: Ty::Int,
-                    span,
-                };
-                let hi = TExpr {
-                    kind: TK::Bin(BinOp::Add, Box::new(var(lo)), Box::new(var(len))),
-                    ty: Ty::Int,
-                    span,
-                };
-                self.range_of(vec![var(lo), hi, int(1)], Ty::Int, span)
-            }
-            // And one ending at a domain's count: `[0..V.count - 1] i => ..` walks its written ends.
-            Ty::RangeTo(..) => match written_range {
-                Some(re) => {
-                    let (lo, hi) = (re.lo(), re.hi());
-                    let inclusive = re.is_inclusive();
-                    self.range_value(lo.as_ref(), hi.as_ref(), inclusive, None, None, span)
+        // A range value's keys walk as the range does: `[keys] k => ..`.
+        let walk = if let Some(k) = &keys {
+            k.clone()
+        } else {
+            match &dty {
+                // An anonymous range's cells take any `Int` (R04.3.4), so its keys walk as `Int`s.
+                Ty::Dom(i) if self.domains[&i].anonymous() => {
+                    let (lo, len) = (self.domains[&i].lo, self.domains[&i].len);
+                    let var = |r| TExpr {
+                        kind: TK::Var(r),
+                        ty: Ty::Int,
+                        span,
+                    };
+                    let hi = TExpr {
+                        kind: TK::Bin(BinOp::Add, Box::new(var(lo)), Box::new(var(len))),
+                        ty: Ty::Int,
+                        span,
+                    };
+                    self.range_of(vec![var(lo), hi, int(1)], Ty::Int, span)
                 }
-                None => return self.refuse(span, Unbuilt::TableOverIndex),
-            },
-            // So do a constant range's: `[0..3] i => ..`.
-            Ty::Range(lo, hi) => self.range_of(vec![int(*lo), int(*hi + 1), int(1)], Ty::Int, span),
-            // A domain, a type that implements `Domain` (`[V.cuts] c => ..`), or a parameter
-            // bound by it, walks its positions.
-            Ty::Dom(_) => self.domain_value(dty.clone(), span),
-            Ty::Struct(..) | Ty::Param(_) if self.is_domain(&dty) || self.domain_param(&dty) => {
-                self.domain_value(dty.clone(), span)
+                // And one ending at a domain's count: `[0..V.count - 1] i => ..` walks its written ends.
+                Ty::RangeTo(..) => match written_range {
+                    Some(re) => {
+                        let (lo, hi) = (re.lo(), re.hi());
+                        let inclusive = re.is_inclusive();
+                        self.range_value(lo.as_ref(), hi.as_ref(), inclusive, None, None, span)
+                    }
+                    None => return self.refuse(span, Unbuilt::TableOverIndex),
+                },
+                // So do a constant range's: `[0..3] i => ..`.
+                Ty::Range(lo, hi) => {
+                    self.range_of(vec![int(*lo), int(*hi + 1), int(1)], Ty::Int, span)
+                }
+                // A domain, a type that implements `Domain` (`[V.cuts] c => ..`), or a parameter
+                // bound by it, walks its positions.
+                Ty::Dom(_) => self.domain_value(dty.clone(), span),
+                Ty::Struct(..) | Ty::Param(_)
+                    if self.is_domain(&dty) || self.domain_param(&dty) =>
+                {
+                    self.domain_value(dty.clone(), span)
+                }
+                _ => return self.refuse(span, Unbuilt::TableOverIndex),
             }
-            _ => return self.refuse(span, Unbuilt::TableOverIndex),
         };
         // The cells' type, when the table is written where an array is expected.
         let cell = match want.map(|w| self.shallow(w)) {
@@ -298,6 +325,13 @@ impl Cx<'_> {
             Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
             _ => Ty::Error,
         };
+        // Over a range value the cells are keyed from its start (R04b.1.5).
+        if let Some(k) = keys {
+            let role = self.rows.role_fn(Role::TableOn);
+            let made = self.marked_call(role, "role(table_on)", vec![list, k], span);
+            let cells = self.coerce(made, &Ty::Struct(array, vec![dty, elem], sets));
+            return block(pre, cells);
+        }
         // Into an array over another anonymous range the cells convert as a list does, their
         // count checked, since such an array takes any `Int` (R04.3.4).
         let dty = match want.map(|w| self.shallow(w)) {

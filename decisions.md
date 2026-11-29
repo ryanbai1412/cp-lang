@@ -10261,3 +10261,18 @@ and C's seven Rev cases once the Rev commit lands.
 - **Why.** The oracle's own `read_int` (decision 731), written from the spec, found that the shared row called `+99999999999999999999` a bad token while `99999999999999999999` and `-99999999999999999999` were past `Int`. `+5` already read as 5 on every back end (`core-10/read-nonnegative-range-reads-every-spelling.cp`), so the sign is part of the token, and the spec had no sentence for the `Int` token at all.
 - **Effect.** `ops::rules::int_token` strips either sign before it tells the two apart, and its C++ spelling no longer refuses a `+` past `Int`. `core-10/read-int-plus-past-int-traps.cp` pins it on 3 runners.
 - **Amended 2026-11-29.** A struct's static fns, `new` included, are forms like free fns, so `T(args)` takes the `new` its labels and count fit (R02.6.3), and two that meet are E0702 (`core-06/overloads-of-a-struct-new-that-meet-clash`). A form fits a call only when each of its parameters with no default is given: `pick(y: 5, tag: 0)` takes `pick(; y, tag)`, not `pick(x, y; tag)` with `x` missing (`core-06/a-label-never-fills-a-skipped-position`).
+
+## 730. An array over a range of `Int`s keeps its run; a domain's array keeps only its storage (check, 2026-11-28)
+
+- **Call.** R04b.1.5: `Array<D, T>` is std's `buf: Raw<T>` and `run: Run<D>`, `Run` a
+  `@role(run)` struct of `lo` and `len`. One layout fact (`layout::keeps_run`) decides per
+  instance whether the run takes words: `Int` keys keep both, a declared domain's take none,
+  and link folds `D.has_count` (with `D.count`, `k.ord`) so a domain array reads and checks no
+  run. A key outside `lo..lo + len` traps R0101 on every runner; `rekey` onto a range of
+  another length traps R0001, as an array value of the wrong count does.
+- **Why.** `[r] k => e` and `rekey` must keep the caller's keys (R04b.1.7), and `[K]T` with
+  `K = Int` had no count to index by. One `Array` with a run field keeps a single std
+  implementation; a second array type with a type redirect and name-based method choice in
+  link was refused as duplication.
+- **Cost.** Two words per run-keyed array; none for a domain array. Coordinator, 19:09 and
+  19:18 PST 11-28.

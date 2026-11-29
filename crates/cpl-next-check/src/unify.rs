@@ -692,6 +692,14 @@ impl<'a> Cx<'a> {
     }
     fn coerce_by(&mut self, decl: FnId, e: TExpr, want: &Ty) -> TExpr {
         let span = e.span;
+        // A list's keys are its positions: met as a `[D]T` whose `D` nothing in its statement
+        // gives, it is keyed by `Int` (R04b.1.5), unless `D` is a literal's positions, below.
+        if let Ty::Struct(a, ts, _) = self.shallow(want) {
+            let key = ts.first().filter(|k| self.unknown(k)).cloned();
+            if let Some(k) = key.filter(|_| Some(a) == self.role_structs.role_struct(Role::Array)) {
+                self.b.list_doms.push((k, None, span));
+            }
+        }
         // A literal whose length differs from a constant count is wrong before it runs (R04.8.10).
         if let (Some(n), Ty::Struct(a, ts, _)) = (self.literal_len(&e), want) {
             let array = Some(*a) == self.role_structs.role_struct(Role::Array);
@@ -740,7 +748,7 @@ impl<'a> Cx<'a> {
                     .iter()
                     .any(|(b, r)| *b == i && Some(r.tr) == domain);
                 if positions && matches!(self.shallow(t), Ty::Var(_)) {
-                    self.b.list_doms.push((t.clone(), n, span));
+                    self.b.list_doms.push((t.clone(), Some(n), span));
                 }
             }
         }

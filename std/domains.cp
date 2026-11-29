@@ -19,6 +19,9 @@ pub trait Domain:
     /// `D.counted`: whether it is declared by a count alone (`domain E = [m]`), so `io.base`
     /// shifts it on input and output (R10.2.2).
     @get fn counted() -> Bool = @intrinsic("dom_counted")
+    /// `D.has_count`: whether it has a count of its own. `Int`, whose positions are all its
+    /// integers, has none, so an array keyed by it holds the run of keys it covers (R04b.1.5).
+    @get fn has_count() -> Bool = @intrinsic("dom_has_count")
     /// `D.all`: every position, in walk order (R04.2.30). A value's `s.all(p)` is another member.
     @get fn all() -> Range<Self> = range_of(0, Self.count, 1)
     /// `D.range`: the whole range, the same as `..` (R04.2.4).
