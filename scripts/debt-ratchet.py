@@ -6912,6 +6912,15 @@ def _baseline_at(root: Path, ref: str, name: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def zeroed_baselines(root: Path, base: str) -> tuple[list[str], list[str]]:
+    """Counters whose baseline is above 0 at `base` and 0 in the working tree, and those of them
+    with no HARD_ZERO entry: a zero without one can come back unnoticed (coordinator 21:25)."""
+    now = json.loads((root / "scripts/debt-ratchet.json").read_text())
+    zeroed = sorted(n for n, v in now.items()
+                    if n in COUNTERS and v == 0 and (_baseline_at(root, base, n) or 0) > 0)
+    return zeroed, [n for n in zeroed if n not in HARD_ZERO]
+
+
 def raise_rows_off_json(root: Path, base: str) -> list[str]:
     """Each `[[raise]]` row a commit in `base..HEAD` adds whose `old`/`new` are not what
     scripts/debt-ratchet.json says before and at the commit it names: a row signs the move the
@@ -7327,6 +7336,9 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--authority", metavar="BASE",
                        help="Fail on a commit since BASE that edits the frozen crates or the signoffs "
                             "unadmitted: pre-push runs it on a push to main or lane-j-check.")
+    group.add_argument("--zeroed", metavar="BASE",
+                       help="Print each counter whose baseline moved to 0 since BASE; fail if one has no "
+                            "HARD_ZERO entry (pre-push runs it).")
     group.add_argument("--frozen", metavar="BASE",
                        help="Fail on a commit since BASE that edits the frozen crates unadmitted: pre-push "
                             "runs it on a push to a PR branch, where the signoffs may change for review.")
@@ -7354,6 +7366,14 @@ def main(argv: list[str] | None = None) -> int:
         if name == "rs_over_cap":
             return [f"{k} {v}" for k, v in rs_over_cap(args.root, max_lines).items()]
         return COUNTERS[name][1](args.root)
+
+    if args.zeroed is not None:
+        zeroed, unheld = zeroed_baselines(args.root, args.zeroed)
+        print(" ".join(zeroed))
+        if unheld:
+            print(f"debt-ratchet: {', '.join(unheld)} reached 0 with no HARD_ZERO entry; add one so it "
+                  f"stays there", file=sys.stderr)
+        return 1 if unheld else 0
 
     if args.authority is not None or args.frozen is not None:
         since = args.authority or args.frozen

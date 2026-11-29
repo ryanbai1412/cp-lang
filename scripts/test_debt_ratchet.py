@@ -3980,5 +3980,18 @@ class CppRuntimeLinesTest(unittest.TestCase):
             self.assertEqual(dr.next_cpp_runtime_lines(root), ["crates/cpl-next-syntax/src/lexer.rs:2"])
 
 
+class ZeroedBaselinesTest(unittest.TestCase):
+    def test_a_baseline_reaching_zero_needs_a_hard_zero_entry(self):
+        held, loose = sorted(dr.HARD_ZERO)[0], next(n for n in dr.COUNTERS if n not in dr.HARD_ZERO)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "scripts/debt-ratchet.json").write_text(json.dumps({held: 0, loose: 0, "x": 0}))
+            with mock.patch.object(dr, "_baseline_at", lambda _r, _b, n: {held: 3, loose: 2}.get(n)):
+                self.assertEqual(dr.zeroed_baselines(root, "base"), (sorted([held, loose]), [loose]))
+            with mock.patch.object(dr, "_baseline_at", lambda _r, _b, n: 0):
+                self.assertEqual(dr.zeroed_baselines(root, "base"), ([], []))
+
+
 if __name__ == "__main__":
     unittest.main()
