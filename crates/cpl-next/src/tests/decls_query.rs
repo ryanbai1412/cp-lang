@@ -107,6 +107,37 @@ fn a_std_body_edit_reads_one_module_to_an_equal_answer() {
     assert_eq!(db.computed()[modules::StdRead::NAME], texts.len() + 1);
 }
 
+/// An edit off a std module's `use` lines leaves every module's `std_imports` answer equal,
+/// and an edit to one changes that module's.
+#[test]
+fn a_std_edit_off_its_uses_leaves_its_imports_equal() {
+    let (db, root) = held(BASE);
+    let texts = modules::std_texts(Path::new(modules::STD_DIR));
+    let imports = |db: &Db| -> Vec<modules::StdUses> {
+        (texts.iter())
+            .map(|(n, _)| db.get::<modules::StdImports>(n).unwrap())
+            .collect()
+    };
+    db.get::<Declared>(&root).unwrap();
+    let before = imports(&db);
+    let (name, text) = texts.iter().find(|(n, _)| n == "std.geometry").unwrap();
+    let body = text.replacen("    var a = a0\n", "    var a = a0 + 0\n", 1);
+    let sig = body.replacen("fn igcd(a0: Int, b0: Int)", "fn igcd(a0: Int, b0: I64)", 1);
+    for edited in [body, sig] {
+        db.set::<Source>(modules::std_file(name), edited.into())
+            .unwrap();
+        db.get::<Declared>(&root).unwrap();
+        for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(imports(&db))) {
+            assert!(*a == b && (n == name || Arc::ptr_eq(&a.0, &b.0)), "{n}");
+        }
+    }
+    let used = format!("use std.math.{{gcd}}\n{text}");
+    db.set::<Source>(modules::std_file(name), used.into())
+        .unwrap();
+    let i = texts.iter().position(|(n, _)| n == name).unwrap();
+    assert!(before[i] != imports(&db)[i]);
+}
+
 /// A signature edit in one std module changes that module's `std_read` answer.
 #[test]
 fn a_std_signature_edit_changes_its_read() {

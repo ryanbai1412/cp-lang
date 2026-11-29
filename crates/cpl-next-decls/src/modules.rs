@@ -195,6 +195,25 @@ impl Query for StdRead {
     }
 }
 
+/// `std_imports(module)`: each `use` line of std's module `module`, as the path it names and
+/// where. It reads only `use` lines, so an edit anywhere else gives an equal answer.
+pub struct StdImports;
+impl Query for StdImports {
+    type Key = String;
+    type Value = StdUses;
+    const NAME: &'static str = "std_imports";
+    fn compute(db: &Db, name: &String) -> Result<StdUses, DbError> {
+        let StdModule(p) = db.get::<StdParsed>(name)?;
+        Ok(StdUses(
+            uses(&p.items).map(|(to, _, at)| (to, at)).collect(),
+        ))
+    }
+}
+
+/// One std module's `use` lines, as `std_imports` reads them.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct StdUses(pub Arc<[(String, SourceId)]>);
+
 /// One std module's forms, as `std_read` reads them.
 #[derive(Clone, PartialEq, Eq)]
 pub struct StdForms(pub Arc<crate::decls::read::ModuleRead>);
@@ -689,13 +708,18 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
     };
     let mut got: Vec<Got> = Vec::new();
     let mut missing: Vec<(String, Option<SourceId>)> = Vec::new();
+    // A std module's `use` lines are its `std_imports`, which no edit off them changes.
+    let std_uses = |i: usize| {
+        db.get::<StdImports>(&std.names[i])
+            .map(|StdUses(u)| u.to_vec())
+    };
     // The core's traits name std types (`Ord`'s `cmp` returns `std.algebra`'s `Ordering`).
-    let core = std.core.map(|c| &std_modules[c].items);
-    queue.extend(
-        core.into_iter()
-            .flat_map(|c| uses(c))
-            .map(|(to, _, _)| (to, None)),
-    );
+    let core_uses = std.core.map(std_uses).unwrap_or(Ok(Vec::new()));
+    let core_uses = core_uses.unwrap_or_else(|e| {
+        errors.push(Msg::internal(e.to_string()));
+        Vec::new()
+    });
+    queue.extend(core_uses.into_iter().map(|(to, _)| (to, None)));
     while let Some((m, at)) = queue.pop_front() {
         if !seen.insert(m.clone()) {
             continue;
@@ -720,11 +744,14 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
             }
             continue;
         };
-        let items = match &g {
-            Got::Std(i) => &std_modules[*i].items,
-            Got::Lib(p) => &p.items,
+        let used = match &g {
+            Got::Std(i) => std_uses(*i).unwrap_or_else(|e| {
+                errors.push(Msg::internal(e.to_string()));
+                Vec::new()
+            }),
+            Got::Lib(p) => uses(&p.items).map(|(to, _, at)| (to, at)).collect(),
         };
-        for (to, _, at) in uses(items) {
+        for (to, at) in used {
             edges.push((m.clone(), to.clone(), Some(at)));
             queue.push_back((to, None));
         }
