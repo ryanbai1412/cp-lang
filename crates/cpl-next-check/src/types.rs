@@ -177,7 +177,13 @@ mod tests {
 
     #[test]
     fn a_type_follows_its_args_once_each_in_walk_order() {
-        let pair = |a: Ty, b: Ty| Ty::Struct(StructId(0), vec![a, b], Vec::new());
+        let pair = |a: Ty, b: Ty| {
+            Ty::Struct(
+                StructId(cpl_next_ir::ids::ItemNo(0)),
+                vec![a, b],
+                Vec::new(),
+            )
+        };
         let mut t = ItemTypes::default();
         let outer = pair(Ty::Int, pair(Ty::Bool, Ty::Int));
         assert_eq!(t.add(&outer), 3);

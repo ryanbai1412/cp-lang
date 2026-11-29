@@ -7,6 +7,18 @@ use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
 
 impl<'a> Cx<'a> {
+    /// The ends of range `r`; a signature's the top level has not filled yet has none.
+    pub(super) fn range_info(&self, r: &RangeRef) -> RangeInfo {
+        let unfilled = RangeInfo {
+            lo: None,
+            hi: None,
+            at: Span::new(0, 0),
+        };
+        match r {
+            RangeRef::Top(at) => self.top_ranges.get(at).cloned().unwrap_or(unfilled),
+            RangeRef::Body(i) => self.ranges[*i].clone(),
+        }
+    }
     /// What `f` returns, with the `_`s its body fixed (R02.9.3): a body not checked yet is
     /// checked now, for its result. A call inside that body's own check, through a cycle of
     /// such fns, reads the result as declared.
@@ -244,7 +256,7 @@ impl<'a> Cx<'a> {
                     .map(|c| Member::Clo(self.zonk_clo(c)))
                     .collect();
                 out.extend(subs.iter().map(|s| Member::Sub(self.zonk_set(s))));
-                out.sort();
+                cpl_next_ir::order::sort_in(&mut out, self.items);
                 out.dedup();
                 self.zonking.borrow_mut().truncate(mark);
                 SetTy::Closed(out)
@@ -253,11 +265,27 @@ impl<'a> Cx<'a> {
             p => p,
         }
     }
+    /// Notes a binding of type variable `x`. One made before the body at hand began, or by a
+    /// body checked to its end inside it, is another body's, which this body's check must not
+    /// solve: each body is its own store (L2).
+    pub(super) fn own_var(&mut self, x: usize) {
+        if x < self.b.base.0 || in_closed(&self.closed.0, x) {
+            self.b.foreign += 1;
+        }
+    }
+    /// `own_var` for set variable `x`.
+    pub(super) fn own_set(&mut self, x: usize) {
+        if x < self.b.base.1 || in_closed(&self.closed.1, x) {
+            self.b.foreign += 1;
+        }
+    }
     pub(super) fn unify_set(&mut self, a: &SetTy, b: &SetTy) -> bool {
         let (a, b) = (self.shallow_set(a), self.shallow_set(b));
         match (a, b) {
             (SetTy::Var(x), SetTy::Var(y)) => {
                 if x != y {
+                    self.own_set(x);
+                    self.own_set(y);
                     // Both are roots: `shallow_set` followed the links.
                     let was = std::mem::replace(&mut self.sets[x], SetVar::Link(y));
                     if let (SetVar::Root(ms), SetVar::Root(into)) = (was, &mut self.sets[y]) {
@@ -270,6 +298,7 @@ impl<'a> Cx<'a> {
                 // A variable with members cannot become someone else's set: the members would be lost.
                 let empty = matches!(&self.sets[x], SetVar::Root(ms) if ms.is_empty());
                 if empty {
+                    self.own_set(x);
                     self.sets[x] = SetVar::Bound(other);
                 } else if let (SetTy::Param(j), Some(g)) = (&other, self.b.decl) {
                     // The fn's own set parameter, which each call passes: the variable's members
@@ -337,6 +366,7 @@ impl<'a> Cx<'a> {
             (Ty::Var(x), Ty::Var(y)) if x == y => true,
             // An unknown solved by the error node is that error: what it reaches says nothing more.
             (Ty::Var(x), Ty::Error) | (Ty::Error, Ty::Var(x)) => {
+                self.own_var(*x);
                 self.tys[*x] = Some(Ty::Error);
                 true
             }
@@ -345,6 +375,7 @@ impl<'a> Cx<'a> {
             (Ty::Var(x), _) => {
                 let ok = !self.occurs(*x, &b);
                 if ok {
+                    self.own_var(*x);
                     self.tys[*x] = Some(b);
                 }
                 ok
@@ -352,6 +383,7 @@ impl<'a> Cx<'a> {
             (_, Ty::Var(y)) => {
                 let ok = !self.occurs(*y, &a);
                 if ok {
+                    self.own_var(*y);
                     self.tys[*y] = Some(a);
                 }
                 ok
@@ -802,7 +834,7 @@ impl<'a> Cx<'a> {
             _ => i.to_string(),
         };
         let range = match want {
-            Ty::RangeOf(r) => self.text(self.ranges[*r].at).to_string(),
+            Ty::RangeOf(r) => self.text(self.range_info(r).at).to_string(),
             _ => self.show(want),
         };
         self.err(
@@ -865,7 +897,8 @@ impl<'a> Cx<'a> {
             ),
             Ty::RangeOf(r) => {
                 let end = |e: Option<VarRef>| e.map(|e| mk(TK::Var(e), Ty::Int));
-                (end(self.ranges[r].lo), end(self.ranges[r].hi))
+                let r = self.range_info(&r);
+                (end(r.lo), end(r.hi))
             }
             Ty::RangeEnds { lo, hi, inclusive }
                 if ends_known(
@@ -1113,7 +1146,7 @@ impl<'a> Cx<'a> {
                     Some(v) => self.b.let_ranges.get(&v).copied(),
                     None => Some((open, open)),
                 };
-                let (lo, hi) = (self.ranges[*r].lo, self.ranges[*r].hi);
+                let RangeInfo { lo, hi, .. } = self.range_info(r);
                 let (least, most) = (held(lo, i64::MIN), held(hi, i64::MAX));
                 if let Some(done) = self.proved_store(&e, least, most, &want_s, span) {
                     return done;
@@ -1261,8 +1294,7 @@ impl<'a> Cx<'a> {
                         }
                     }
                     // Into the fn's own set parameter, which each call passes: the fn adds `a`.
-                    (_, SetTy::Param(j)) if self.b.decl.is_some() => {
-                        let g = self.b.decl.unwrap_or(FnId(0));
+                    (_, SetTy::Param(j)) if let Some(g) = self.b.decl => {
                         let m = Member::Sub(a.clone());
                         self.param_adds.entry((g, *j)).or_default().push(m);
                         TExpr {
@@ -1677,4 +1709,35 @@ pub(super) fn ret_cycles<K: Ord>(
     }
     out.sort_by_key(|set| set.first().map(|g| at(*g)));
     out
+}
+
+/// Whether `x` is a variable of a body in `closed` (ordered, disjoint).
+fn in_closed(closed: &[std::ops::Range<usize>], x: usize) -> bool {
+    let k = closed.partition_point(|r| r.end <= x);
+    closed.get(k).is_some_and(|r| r.contains(&x))
+}
+
+/// Records body `r` as checked to its end; the bodies checked inside it are part of it.
+pub(super) fn close(closed: &mut Vec<std::ops::Range<usize>>, r: std::ops::Range<usize>) {
+    while closed.last().is_some_and(|l| l.start >= r.start) {
+        closed.pop();
+    }
+    closed.push(r);
+}
+
+#[cfg(test)]
+mod closed_bodies {
+    use super::{close, in_closed};
+
+    #[test]
+    fn a_body_closed_around_others_holds_their_variables_and_its_own() {
+        let mut closed = Vec::new();
+        close(&mut closed, 0..3);
+        close(&mut closed, 5..7);
+        close(&mut closed, 8..9);
+        close(&mut closed, 4..10);
+        assert_eq!(closed, vec![0..3, 4..10]);
+        let held: Vec<usize> = (0..11).filter(|&x| in_closed(&closed, x)).collect();
+        assert_eq!(held, vec![0, 1, 2, 4, 5, 6, 7, 8, 9]);
+    }
 }

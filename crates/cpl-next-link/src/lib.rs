@@ -6,10 +6,11 @@ use cpl_next_decls::sym::Sym;
 use cpl_next_decls::views::{Checked, Generics, ImplChoice, Items, Marks, Names, Summaries};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
+use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::whole::{DomValue, GlobalId};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
@@ -41,7 +42,8 @@ struct Link<'a> {
     /// global's sets and each closed fn's own; the grown sets that read each one; and those
     /// whose sets they read have changed since they were grown.
     added: HashMap<Grown, Added>,
-    readers: HashMap<Grown, BTreeSet<Grown>>,
+    /// The sets that read each grown set, in the order they first read it.
+    readers: HashMap<Grown, Vec<Grown>>,
     stale: std::collections::VecDeque<Grown>,
     /// The sets being grown, innermost last; the reads being gathered for a callee's arguments;
     /// how many reads into a key's or a type's sets, and into a callee's key, are open; and
@@ -61,7 +63,7 @@ struct Link<'a> {
     /// The trace role's instance for each type an event shows (`Program::shown`).
     shown: HashMap<CTy, InstKey>,
     /// The closures whose captures are being read, so one met inside itself is not entered.
-    captures_busy: BTreeSet<InstKey>,
+    captures_busy: HashSet<InstKey>,
 }
 struct Env<'e> {
     targs: &'e [CTy],
@@ -226,7 +228,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         globals: Vec::new(),
         frame: Vec::new(),
         shown: HashMap::new(),
-        captures_busy: BTreeSet::new(),
+        captures_busy: HashSet::new(),
     };
     let none = Env {
         targs: &[],
@@ -250,7 +252,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         .filter(|k| matches!(k, FuncKey::Decl(f) if closed_fn(d, *f)))
         .cloned()
         .collect();
-    closed.sort();
+    closed.sort_by(|a, b| a.cmp_in(b, d));
     // Uncalled, a fn's sets are what its own body puts there, which may hold closures that
     // name those sets: grown from empty until they hold all of it.
     for func in closed {
@@ -407,7 +409,7 @@ impl Link<'_> {
         if fillers.is_empty() {
             return;
         }
-        let mut tys = BTreeSet::new();
+        let mut tys = Vec::new();
         let program = events::program_fns(self.names, self.d, insts);
         for i in insts {
             let mine =
@@ -421,7 +423,9 @@ impl Link<'_> {
             |g: usize| (self.c.global(GlobalId(g))).is_some_and(|x| x.top && !x.name.contains('$'));
         let tops = (self.globals.iter().enumerate()).filter(|(g, _)| top(*g));
         tys.extend(tops.map(|(_, t)| t.clone()));
-        let mut said = BTreeSet::new();
+        cpl_next_ir::order::sort_in(&mut tys, self.d);
+        tys.dedup();
+        let mut said = HashSet::new();
         for t in tys {
             let mut taking: Vec<(FnId, Vec<CTy>)> = Vec::new();
             for &f in &fillers {
@@ -652,7 +656,7 @@ impl Link<'_> {
                     // What each closure a value of `t` can hold captures, as its instance has
                     // them; one met inside its own captures is left out, so it holds storage.
                     let mut caps: HashMap<InstKey, Vec<CTy>> = HashMap::new();
-                    let mut seen = BTreeSet::new();
+                    let mut seen = HashSet::new();
                     let mut todo = vec![t.clone()];
                     while let Some(s) = todo.pop() {
                         if !seen.insert(s.clone()) {

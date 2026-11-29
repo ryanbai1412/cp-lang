@@ -50,9 +50,15 @@ What an `act:` argument is: a stock action or an `Action`, acting with tags `F` 
 
 `x` with its order reversed.
 
-## `trait Reversible`
+## `trait RangeFold<D, T>`
 
 A folded value that can be read from the other end.
+
+## `trait RangeApply<D, F>`
+
+A structure that applies an update `F` to every position of a range of `D`: `SegTree` built with `act:`.
+
+## `trait Reversible`
 
 ## `struct MaxSub(has: Bool, pub best: Int, pub total: Int, pub pre: Int, pub suf: Int)`
 

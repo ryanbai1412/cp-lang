@@ -75,6 +75,14 @@ class DomainOf(unittest.TestCase):
             self.assertIn("no Lane: trailer", no_lane.exception.stderr)
             git("commit", "-qam", "docs: say who", "-m", "Domain: docs\nLane: E")
             self.assertEqual(git("log", "-1", "--format=%(trailers:key=Lane,valueonly)").stdout.strip(), "E")
+            # A `red at base` skip runs the ratchet's message check from the repo root,
+            # with or without a Domain: trailer already given.
+            with open(f"{tmp}/scripts/debt-ratchet.py", "w", encoding="utf-8") as f:
+                f.write("import sys\nopen('ratchet-ran', 'w').write(sys.argv[2])\n")
+            with open(f"{tmp}/other.md", "a", encoding="utf-8") as f:
+                f.write("v\n")
+            git("commit", "-qam", "docs: say when", "-m", "Domain: docs\nLane: E\nSkipped: pre-push, red at base on x (abc1234)")
+            self.assertTrue(os.path.exists(f"{tmp}/ratchet-ran"))
 
 
 if __name__ == "__main__":

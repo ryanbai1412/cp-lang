@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Pushes can keep replacing main's waiting run, so a scheduled full run in
+  # its own group gives main a finished verdict at least every 30 min.
+  schedule:
+    - cron: "*/30 * * * *"
 
 permissions:
   contents: read
@@ -20,9 +24,10 @@ env:
 # On main a started run always finishes, and at most one more waits: a newer
 # push replaces the waiting run, so CI checks the newest tip next instead of
 # queueing every commit; the infra sheriff bisects a red run's range. A newer
-# push to a pull request cancels the older run.
+# push to a pull request cancels the older run. The 30-min scheduled run has
+# its own group, so no push replaces it and main always gets a finished verdict.
 concurrency:
-  group: ci-queue-${{ github.ref }}
+  group: ci-queue-${{ github.ref }}${{ github.event_name == 'schedule' && '-schedule' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -170,7 +175,7 @@ jobs:
       # cut short keeps all it restored: it never reached the rest. A red conform
       # part ran every case, so it trims (6 untrimmed parts held 3.1 GB).
       - name: Drop the g++ builds this part didn't use
-        if: always()
+        if: always() && env.CXX_SINCE != ''
         run: "[ -f \"$RUNNER_TEMP/cut-short\" ] || just cxx-trim \"$CXX_SINCE\""
       - uses: actions/cache/save@v4
         if: always()
@@ -338,7 +343,7 @@ jobs:
       # it restored, so 5 shards of 1.78 GB filled the 10 GB and evicted every conform:diff
       # and acceptance cache, whose parts then built cold past their caps (run 46140296444).
       - name: Drop the g++ builds this part didn't use
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.CXX_SINCE != '' }}
         run: just cxx-trim "$CXX_SINCE"
       - uses: actions/cache/save@v4
         if: ${{ !cancelled() }}
@@ -759,7 +764,7 @@ jobs:
       # both of theirs: 16 shards of 160-610 MB took 5.7 GB of the 10 GB. A
       # shard cut short keeps all it restored: it never reached the rest.
       - name: Drop the builds and cases this shard didn't use
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.CXX_SINCE != '' }}
         run: "[ -f \"$RUNNER_TEMP/cut-short\" ] || just cxx-trim \"$CXX_SINCE\" --dir ~/.cache/cpl/cxx/corpus --dir target/corpus-generators --dir target/corpus-tests"
       - uses: actions/cache/save@v4
         if: ${{ !cancelled() }}
@@ -829,7 +834,7 @@ jobs:
             || { s=$?; [ "$s" != 124 ] || touch "$RUNNER_TEMP/cut-short"; exit "$s"; }
       # Only the builds this shard used (8 shards held 2.8 GB); a shard cut short keeps all.
       - name: Drop the builds this shard didn't use
-        if: always()
+        if: always() && env.CXX_SINCE != ''
         run: "[ -f \"$RUNNER_TEMP/cut-short\" ] || just cxx-trim \"$CXX_SINCE\" --dir ~/.cache/cpl/cxx/corpus"
       - uses: actions/cache/save@v4
         if: always()

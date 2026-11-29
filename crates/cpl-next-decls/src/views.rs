@@ -190,10 +190,8 @@ impl ItemErrors for Decls {
 
 /// One declared item by its id: a layer that reads only these holds no whole-program value.
 pub trait Items: Texts {
-    /// The `i`-th signature range ending at top-level `let`s (R02.10.3).
-    fn top_range(&self, i: u32) -> &crate::decls::TopRange;
     /// The signature ranges filled after the top-level `let` of `item`.
-    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> &[u32];
+    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> Vec<&crate::decls::TopRange>;
     fn f(&self, id: FnId) -> &FnDecl;
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
@@ -216,6 +214,13 @@ pub trait Items: Texts {
     /// The traits with an impl whose head may fit `t`, ascending, each once: a struct's own
     /// impls and the impls headed by anything else (a type not known yet may fit every impl).
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId>;
+    /// Where context `c` was built, as `Keys` places a fn: what orders contexts.
+    /// Where each declaration was built: module order, then the order it is written in,
+    /// whatever number its id got (contracts/02-declarations.md, "Ids").
+    fn fn_place(&self, f: FnId) -> usize;
+    fn struct_place(&self, s: StructId) -> usize;
+    fn trait_place(&self, t: TraitId) -> usize;
+    fn context_place(&self, c: crate::decls::ContextId) -> usize;
 }
 
 /// `signature(ItemId)`: what an item declares, never its body.
@@ -400,29 +405,29 @@ pub trait Generics {
 }
 
 impl Items for Decls {
-    fn top_range(&self, i: u32) -> &crate::decls::TopRange {
-        &self.top_ranges[i as usize]
-    }
-    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> &[u32] {
-        self.ranges_after.get(item).map_or(&[], Vec::as_slice)
+    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> Vec<&crate::decls::TopRange> {
+        let after = self.ranges_after.get(item).map_or(&[][..], Vec::as_slice);
+        (after.iter())
+            .filter_map(|at| self.top_ranges.iter().find(|r| r.at == *at))
+            .collect()
     }
     fn f(&self, id: FnId) -> &FnDecl {
-        &self.fns[id.0]
+        &self.fns[id]
     }
     fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Sym {
         self.top_values[g.0].name
     }
     fn s(&self, id: StructId) -> &StructDecl {
-        &self.structs[id.0]
+        &self.structs[id]
     }
     fn t(&self, id: TraitId) -> &TraitDecl {
-        &self.traits[id.0]
+        &self.traits[id]
     }
     fn imp(&self, i: usize) -> &ImplDecl {
         &self.impls[i]
     }
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl {
-        &self.contexts[id.0]
+        &self.contexts[id]
     }
     fn impls_by_trait(&self, tr: TraitId) -> &[usize] {
         self.impls_by_trait.get(&tr).map_or(&[], Vec::as_slice)
@@ -439,6 +444,18 @@ impl Items for Decls {
     fn fns_of(&self, item: &cpl_next_ir::ids::ItemId) -> &[FnId] {
         Decls::fns_of(self, item)
     }
+    fn fn_place(&self, f: FnId) -> usize {
+        self.fns.row_of(f)
+    }
+    fn struct_place(&self, s: StructId) -> usize {
+        self.structs.row_of(s)
+    }
+    fn trait_place(&self, t: TraitId) -> usize {
+        self.traits.row_of(t)
+    }
+    fn context_place(&self, c: crate::decls::ContextId) -> usize {
+        self.contexts.row_of(c)
+    }
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId> {
         let mut out: Vec<TraitId> = match t {
             Ty::Var(_) | Ty::Error => self.impls_by_trait.keys().copied().collect(),
@@ -448,7 +465,7 @@ impl Items for Decls {
                 .collect(),
             _ => self.impls_unheaded.clone(),
         };
-        out.sort();
+        out.sort_by_key(|&tr| self.traits.row_of(tr));
         out.dedup();
         out
     }
@@ -459,9 +476,8 @@ impl Signatures for Decls {
         self.syms.get(text)
     }
     fn traits_with(&self, name: Sym) -> Vec<TraitId> {
-        (0..self.traits.len())
-            .map(TraitId)
-            .filter(|tr| self.traits[tr.0].methods.contains_key(&name))
+        (self.traits.ids())
+            .filter(|tr| self.traits[tr].methods.contains_key(&name))
             .collect()
     }
 }
@@ -481,7 +497,7 @@ impl TypeTables for Decls {
         &self.aliases[id.0]
     }
     fn konst(&self, id: ConstId) -> &LibConst {
-        &self.consts[id.0]
+        &self.consts[id]
     }
     fn top_value(
         &self,
@@ -495,8 +511,7 @@ impl TypeTables for Decls {
     }
     fn getter(&self, m: crate::sym::Sym) -> Option<FnId> {
         let tr = self.roles.domain?;
-        (self.member(&self.traits[tr.0].methods, self.syms.text(m)))
-            .filter(|f| self.fns[f.0].getter)
+        (self.member(&self.traits[tr].methods, self.syms.text(m))).filter(|f| self.fns[f].getter)
     }
 }
 
@@ -624,13 +639,13 @@ impl Shapes for Decls {
         self.struct_sets.get(&s).copied().unwrap_or(0)
     }
     fn value_params(&self, s: StructId) -> &[usize] {
-        &self.structs[s.0].value_params
+        &self.structs[s].value_params
     }
     fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
         self.struct_defaults.get(&s)
     }
     fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
-        crate::decls::owned_params(&self.structs[s.0])
+        crate::decls::owned_params(&self.structs[s])
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {
         crate::decls::by_arity(&self.struct_arity, s, n)
@@ -645,13 +660,13 @@ impl Shapes for Decls {
         crate::decls::fields_of_record(&self.records, &self.syms, s)
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
-        self.structs[s.0].fields.iter().map(|(f, _)| *f).collect()
+        self.structs[s].fields.iter().map(|(f, _)| *f).collect()
     }
     fn member(&self, m: Sym) -> Option<StructId> {
         self.member_types.get(&m).copied()
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
-        (self.structs[e.0].variants.iter()).position(|(v, _)| *v == name)
+        (self.structs[e].variants.iter()).position(|(v, _)| *v == name)
     }
 }
 
@@ -666,7 +681,7 @@ impl FnFacts for Decls {
         self.domain_params.get(&f).map_or(&[], Vec::as_slice)
     }
     fn value_params(&self, f: FnId) -> &[usize] {
-        &self.fns[f.0].value_params
+        &self.fns[f].value_params
     }
     fn ordered_params(&self, f: FnId) -> &[usize] {
         self.ordered_params.get(&f).map_or(&[], Vec::as_slice)
@@ -766,10 +781,7 @@ impl Methods for Decls {
         self.methods.get(&name).map_or(&[], Vec::as_slice)
     }
     fn shaped(&self, s: StructId, name: Sym) -> &[FnId] {
-        self.structs[s.0]
-            .shaped
-            .get(&name)
-            .map_or(&[], Vec::as_slice)
+        self.structs[s].shaped.get(&name).map_or(&[], Vec::as_slice)
     }
     fn traits_declaring(&self, name: Sym) -> Vec<TraitId> {
         Signatures::traits_with(self, name)
@@ -777,10 +789,7 @@ impl Methods for Decls {
     fn renamed_from(&self, name: Sym) -> Vec<FnId> {
         let name = self.syms.text(name);
         let named = |f: &FnDecl| f.aka.iter().chain(&f.was).any(|n| n == name);
-        (0..self.fns.len())
-            .map(FnId)
-            .filter(|f| named(&self.fns[f.0]))
-            .collect()
+        (self.fns.ids()).filter(|f| named(&self.fns[f])).collect()
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
         self.trait_fns(tr)
@@ -825,3 +834,21 @@ impl Generics for HashMap<FuncKey, Func<Ty>> {
 
 #[cfg(test)]
 mod tests;
+
+/// Ids ordered through a reader of the declarations' places.
+macro_rules! keys_of {
+    ($($view:ident),*) => {$(
+        impl cpl_next_ir::order::Keys for dyn $view + '_ {
+            fn fn_place(&self, f: FnId) -> usize {
+                Items::fn_place(self, f)
+            }
+            fn struct_place(&self, s: StructId) -> usize {
+                Items::struct_place(self, s)
+            }
+            fn trait_place(&self, t: TraitId) -> usize {
+                Items::trait_place(self, t)
+            }
+        }
+    )*};
+}
+keys_of!(Items, Signatures);

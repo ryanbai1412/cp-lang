@@ -48,7 +48,7 @@ std.raw	0
 std.read	0
 std.search	0
 std.segtree	21
-std.seq	57
+std.seq	49
 std.show	0
 std.slope	0
 std.sparse	0
@@ -57,6 +57,6 @@ std.stream	0
 std.strings	42
 std.subset	0
 std.timetree	0
-std.tree	44
+std.tree	41
 std.tuple	0
 std.window	0

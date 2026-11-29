@@ -1999,7 +1999,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.take(2)) == [3, 2]`
-    pub fn take(self, k: Len) -> Rev<Slice<S>> = self.src.take_last(k).rev
+    pub fn take<D, T>(self, k: Len) -> Rev<Slice<S>> where S: Indexed<D, T> = self.src.take_last(k).rev
 
     /// \(O(1)\). All but the first `min(k, len)` elements in walk order, as a reversed view:
     /// the source without its last `k`, walked backwards.
@@ -2009,7 +2009,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.drop(1)) == [2, 1]`
-    pub fn drop(self, k: Len = 1) -> Rev<Slice<S>> = self.src.drop_last(k).rev
+    pub fn drop<D, T>(self, k: Len = 1) -> Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop_last(k).rev
 
     /// \(O(1)\). The last `min(k, len)` elements in walk order, as a reversed view:
     /// the source's first `k`, walked backwards.
@@ -2019,7 +2019,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.take_last(2)) == [2, 1]`
-    pub fn take_last(self, k: Len) -> Rev<Slice<S>> = self.src.take(k).rev
+    pub fn take_last<D, T>(self, k: Len) -> Rev<Slice<S>> where S: Indexed<D, T> = self.src.take(k).rev
 
     /// \(O(1)\). All but the last `min(k, len)` elements in walk order, as a reversed view:
     /// the source without its first `k`, walked backwards.
@@ -2029,7 +2029,7 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.drop_last(1)) == [3, 2]`
-    pub fn drop_last(self, k: Len = 1) -> Rev<Slice<S>> = self.src.drop(k).rev
+    pub fn drop_last<D, T>(self, k: Len = 1) -> Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop(k).rev
 
 impl Positional<T> for Rev<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> T = self.src.nth(self.src.len - 1 - k)
@@ -2044,6 +2044,19 @@ impl Bidir<T> for Rev<S: Bidir<T>>:
 
 impl Sized for Rev<S: Sized>:
     @get fn len(self) -> Int = self.src.len
+
+impl Keyed<D, T> for Rev<S: Indexed<D, T>>:
+    /// \(O(\mathit{len})\). Visit every element with its source key, in walk order: the
+    /// source's last key first (R07.3.2).
+    ///
+    /// cost: \(O(\mathit{len})\)
+    /// empty: `let a: List<Int> = []; a.rev.items.collect() == []`
+    /// order: decreasing key
+    /// traps: never
+    /// example: `[5, 6, 7].rev.items.collect() == [(2, 7), (1, 6), (0, 5)]`
+    fn items(self) -> yields (D, T):
+        let s = self.src
+        for k in s.keys.rev: yield (k, s[k])
 
 /// \(O(1)\) to make. The view `s.items`: `(key, element)` pairs in `s`'s order.
 pub struct Items<S>(

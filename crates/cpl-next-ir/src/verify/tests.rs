@@ -303,7 +303,7 @@ fn a_value_parameters_read_is_gone_after_link() {
     let at = ItemId::file(crate::ids::FileId::new("m"), "m".into()).at(cpl_diag::Span::new(0, 0));
     let mut f = kept(Ty::Int);
     f.locals[0] = Ty::Struct(
-        crate::ty::StructId(0),
+        crate::ty::StructId(crate::ids::ItemNo(0)),
         vec![Ty::Const(ConstArg::At(at))],
         vec![],
     );

@@ -4,7 +4,7 @@ use crate::msg::Msg;
 use crate::ty::*;
 use std::collections::HashMap;
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum CTy {
     Int,
     Bool,
@@ -96,7 +96,7 @@ fn clo_ref(k: &InstKey) -> Option<CloRef> {
         FuncKey::Main | FuncKey::Case => None,
     }
 }
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct InstKey {
     pub func: FuncKey,
     pub targs: Vec<CTy>,
@@ -276,7 +276,7 @@ mod tests {
     /// fit: the struct and its arguments, a range's ends, and the getter a `RangeTo` names.
     #[test]
     fn to_ty_keeps_what_an_impl_head_fits() {
-        let s = crate::ty::StructId(3);
+        let s = crate::ty::StructId(crate::ids::ItemNo(3));
         let cs = [
             CTy::Int,
             CTy::U64,
@@ -288,8 +288,18 @@ mod tests {
             CTy::Dom(dom(2)),
             CTy::Range(0, 5),
             CTy::Range(0, 6),
-            CTy::RangeTo(Box::new(CTy::Dom(dom(1))), FnId(4), 0, 1),
-            CTy::RangeTo(Box::new(CTy::Dom(dom(1))), FnId(5), 0, 1),
+            CTy::RangeTo(
+                Box::new(CTy::Dom(dom(1))),
+                FnId(crate::ids::ItemNo(4)),
+                0,
+                1,
+            ),
+            CTy::RangeTo(
+                Box::new(CTy::Dom(dom(1))),
+                FnId(crate::ids::ItemNo(5)),
+                0,
+                1,
+            ),
         ];
         let ts: Vec<Ty> = cs.iter().map(CTy::to_ty).collect();
         for (i, a) in ts.iter().enumerate() {
@@ -300,7 +310,7 @@ mod tests {
         assert_eq!(ts[4], Ty::Struct(s, vec![Ty::Int], vec![]));
         assert_eq!(
             ts[10],
-            Ty::RangeTo(Box::new(Ty::Dom(dom(1))), FnId(4), 0, 1)
+            Ty::RangeTo(Box::new(Ty::Dom(dom(1))), FnId(crate::ids::ItemNo(4)), 0, 1)
         );
         // A constant argument is a type of its own, never the singleton range of its value.
         let k = CTy::Const(5).to_ty();
@@ -337,7 +347,7 @@ mod tests {
     #[test]
     fn a_view_is_copied_but_lends() {
         let caps = |_: &InstKey| None;
-        let view = CTy::Struct(StructId(0), vec![], vec![]);
+        let view = CTy::Struct(StructId(crate::ids::ItemNo(0)), vec![], vec![]);
         let parts = |t: &CTy| match t {
             CTy::Struct(..) => vec![CTy::Ref(Box::new(CTy::Raw(Box::new(CTy::Int)))), CTy::Int],
             _ => Vec::new(),

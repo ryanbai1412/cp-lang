@@ -229,6 +229,13 @@ impl Std {
     pub fn decls(&self) -> &crate::decls::Prepared {
         &self.decls
     }
+    /// This std with its declarations' keys interned in reverse (`prepare_renumbered`).
+    pub fn renumbered() -> Std {
+        let mut std = Std::read();
+        let mods: Vec<_> = std.modules.iter().map(Parsed::module).collect();
+        std.decls = crate::decls::prepare_renumbered(&mods);
+        std
+    }
     /// Std's modules by name.
     pub fn module_names(&self) -> impl Iterator<Item = &str> {
         self.modules.iter().map(|p| p.text.name.as_str())

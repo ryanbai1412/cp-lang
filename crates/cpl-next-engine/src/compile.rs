@@ -16,28 +16,6 @@ pub(crate) const INHERIT: u32 = u32::MAX;
 /// A call origin kept in its chain register, set by a block outside.
 pub(crate) const SAVED: u32 = u32::MAX - 1;
 
-/// How a word prints, compares and shows in an event.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Kind {
-    Int,
-    Bool,
-    Char,
-    U64,
-    F64,
-    Other,
-}
-fn kind(t: &CTy) -> Kind {
-    match t {
-        CTy::Int | CTy::Dom(_) => Kind::Int,
-        CTy::Bool => Kind::Bool,
-        CTy::Char => Kind::Char,
-        CTy::U64 => Kind::U64,
-        CTy::F64 => Kind::F64,
-        CTy::Lent(t) => kind(t),
-        _ => Kind::Other,
-    }
-}
-
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Leave {
     Break,
@@ -89,48 +67,14 @@ pub(crate) enum Op {
         d: Reg,
         t: u32,
     },
-    Int {
+    /// A scalar operation, an ops row: `ops::kernel` chose how its registers' words are read
+    /// (`I128`s are two words, low first) and `ops` computes it. `b` is unread for one operand.
+    Row {
         op: Intr,
+        k: ops::Kernel,
         d: Reg,
         a: Reg,
         b: Reg,
-    },
-    Word {
-        op: Intr,
-        d: Reg,
-        a: Reg,
-        b: Reg,
-    },
-    /// An `I128` operation. `I128`s are two words, low first: `d`, `a`, and `b` unless `op`
-    /// is a shift, whose amount is an `Int`.
-    /// `b` is one word when `narrow` (a shift count).
-    Wide {
-        op: Intr,
-        d: Reg,
-        a: Reg,
-        b: Reg,
-        narrow: bool,
-    },
-    /// A scalar operation of one operand, which `ops::unary` computes.
-    Unary {
-        op: Intr,
-        sig: ops::Sig,
-        d: Reg,
-        a: Reg,
-    },
-    /// A comparison of two `I128`s.
-    WideCmp {
-        op: Intr,
-        d: Reg,
-        a: Reg,
-        b: Reg,
-    },
-    Cmp {
-        op: Intr,
-        d: Reg,
-        a: Reg,
-        b: Reg,
-        kind: Kind,
     },
     At {
         origin: u32,
@@ -264,12 +208,6 @@ pub(crate) enum Op {
     },
     RandWord {
         d: Reg,
-    },
-    Float {
-        op: Intr,
-        d: Reg,
-        a: Reg,
-        b: Reg,
     },
     Fail {
         rule: &'static str,
@@ -1312,38 +1250,24 @@ impl Fc<'_> {
         let Some(rs) = self.operands(args) else {
             return self.fail("a lent operand");
         };
-        let wide = sig.arg == ops::Operand::I128;
         let second = match args.get(1) {
-            Some(Arg::Value(v)) => ops::Operand::of(&v.ty),
-            Some(Arg::View(p) | Arg::Lend(p)) => ops::Operand::of(&self.place_ty(p)),
-            None => ops::Operand::Other,
+            Some(Arg::Value(v)) => Some(ops::Operand::of(&v.ty)),
+            Some(Arg::View(p) | Arg::Lend(p)) => Some(ops::Operand::of(&self.place_ty(p))),
+            None => None,
         };
-        let code = match *rs.as_slice() {
-            [a] => Op::Unary { op, sig, d, a },
-            [a, b] => {
-                let kind = kind(first_ty);
-                match (ops::compares(op), kind) {
-                    (true, _) if wide => Op::WideCmp { op, d, a, b },
-                    (false, _) if wide => Op::Wide {
-                        op,
-                        d,
-                        a,
-                        b,
-                        narrow: second.words() == 1,
-                    },
-                    (true, Kind::Int | Kind::Bool | Kind::U64 | Kind::F64) => {
-                        Op::Cmp { op, d, a, b, kind }
-                    }
-                    (true, _) => Op::Fail {
-                        rule: "comparison of a value of another kind",
-                    },
-                    (false, Kind::U64) => Op::Word { op, d, a, b },
-                    (false, Kind::F64) => Op::Float { op, d, a, b },
-                    (false, _) => Op::Int { op, d, a, b },
-                }
+        let (a, b) = match *rs.as_slice() {
+            [a] => (a, 0),
+            [a, b] => (a, b),
+            _ => {
+                return self.ops.push(Op::Fail {
+                    rule: "a scalar operation of another arity",
+                })
             }
-            _ => Op::Fail {
-                rule: "a scalar operation of another arity",
+        };
+        let code = match ops::kernel(op, sig.arg, second) {
+            Some(k) => Op::Row { op, k, d, a, b },
+            None => Op::Fail {
+                rule: "comparison of a value of another kind",
             },
         };
         self.ops.push(code);

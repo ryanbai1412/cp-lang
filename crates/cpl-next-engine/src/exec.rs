@@ -765,69 +765,44 @@ impl M<'_> {
                     self.heap[h as usize].rc += 1;
                     self.stack[r(d)] = u64::from(h);
                 }
-                Op::Int { op, d, a, b } => {
-                    let v = ops::int(op, self.stack[r(a)] as i64, self.stack[r(b)] as i64)?;
-                    self.stack[r(d)] = v as u64;
-                }
-                Op::Word { op, d, a, b } => {
-                    self.stack[r(d)] = ops::word(op, self.stack[r(a)], self.stack[r(b)])?;
-                }
-                Op::Wide {
-                    op,
-                    d,
-                    a,
-                    b,
-                    narrow,
-                } => {
-                    let y = if narrow {
-                        i128::from(self.stack[r(b)] as i64)
-                    } else {
-                        wide(&self.stack, r(b))
-                    };
-                    let v = ops::wide(op, wide(&self.stack, r(a)), y)?;
-                    set_wide(&mut self.stack, r(d), v);
-                }
-                Op::WideCmp { op, d, a, b } => {
-                    let (x, y) = (wide(&self.stack, r(a)), wide(&self.stack, r(b)));
-                    self.stack[r(d)] = u64::from(ops::compare(op, x, y)?);
-                }
-                Op::Unary { op, sig, d, a } => {
-                    let hi = if sig.arg.words() == 2 {
-                        self.stack[r(a) + 1]
-                    } else {
-                        0
-                    };
-                    let v = ops::unary(op, sig, [self.stack[r(a)], hi])?;
-                    let n = sig.res.words();
-                    self.stack[r(d)..r(d) + n].copy_from_slice(&v[..n]);
-                }
-                Op::Float { op, d, a, b } => {
-                    let (x, y) = (
-                        f64::from_bits(self.stack[r(a)]),
-                        f64::from_bits(self.stack[r(b)]),
-                    );
-                    self.stack[r(d)] = ops::float(op, x, y)?.to_bits();
-                }
-                Op::Cmp {
-                    op,
-                    d,
-                    a,
-                    b,
-                    kind: Kind::F64,
-                } => {
-                    let (x, y) = (
-                        f64::from_bits(self.stack[r(a)]),
-                        f64::from_bits(self.stack[r(b)]),
-                    );
-                    self.stack[r(d)] = u64::from(ops::compare_float(op, x, y)?);
-                }
-                Op::Cmp { op, d, a, b, kind } => {
-                    let (x, y) = (self.stack[r(a)], self.stack[r(b)]);
-                    let (x, y) = match kind {
-                        Kind::Int => (i128::from(x as i64), i128::from(y as i64)),
-                        _ => (i128::from(x), i128::from(y)),
-                    };
-                    self.stack[r(d)] = u64::from(ops::compare(op, x, y)?);
+                Op::Row { op, k, d, a, b } => {
+                    let (d, a, b, s) = (r(d), r(a), r(b), &mut self.stack);
+                    let f = f64::from_bits;
+                    match k {
+                        ops::Kernel::Int => s[d] = ops::int(op, s[a] as i64, s[b] as i64)? as u64,
+                        ops::Kernel::Word => s[d] = ops::word(op, s[a], s[b])?,
+                        ops::Kernel::Float => s[d] = ops::float(op, f(s[a]), f(s[b]))?.to_bits(),
+                        ops::Kernel::Wide { narrow } => {
+                            let y = if narrow {
+                                i128::from(s[b] as i64)
+                            } else {
+                                wide(s, b)
+                            };
+                            let v = ops::wide(op, wide(s, a), y)?;
+                            set_wide(s, d, v);
+                        }
+                        ops::Kernel::WideCmp => {
+                            s[d] = u64::from(ops::compare(op, wide(s, a), wide(s, b))?);
+                        }
+                        ops::Kernel::Cmp(ops::Operand::F64) => {
+                            s[d] = u64::from(ops::compare_float(op, f(s[a]), f(s[b]))?);
+                        }
+                        ops::Kernel::Cmp(o) => {
+                            let (x, y) = match o {
+                                ops::Operand::Int => {
+                                    (i128::from(s[a] as i64), i128::from(s[b] as i64))
+                                }
+                                _ => (i128::from(s[a]), i128::from(s[b])),
+                            };
+                            s[d] = u64::from(ops::compare(op, x, y)?);
+                        }
+                        ops::Kernel::Unary(sig) => {
+                            let hi = if sig.arg.words() == 2 { s[a + 1] } else { 0 };
+                            let v = ops::unary(op, sig, [s[a], hi])?;
+                            let n = sig.res.words();
+                            s[d..d + n].copy_from_slice(&v[..n]);
+                        }
+                    }
                 }
                 Op::At { origin } => self.at = origin,
                 Op::Enter { origin, save } => self.stack[r(save)] = u64::from(self.enter(origin)),
@@ -1179,7 +1154,7 @@ mod tests {
         }
         let _typed: [fn(&Op) -> bool; 2] = [plumbing, not_an_op];
         let (plumbing, fail) = (named("plumbing"), named("not_an_op"));
-        assert_eq!((plumbing.len(), fail.len()), (34, 1), "read the matches");
+        assert_eq!((plumbing.len(), fail.len()), (35, 1), "read the matches");
         let variants = variants();
         assert!(variants.len() > 30, "found the Op enum: {variants:?}");
         for v in &variants {

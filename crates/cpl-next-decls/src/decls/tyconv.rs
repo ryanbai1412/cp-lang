@@ -5,7 +5,7 @@ use super::forms::TyForm;
 use super::*;
 use crate::ops::{bin_intr, fold, un_intr};
 use crate::views::{Names, RoleStructs, Shapes, Texts, TypeTables};
-use cpl_next_ir::ids::ItemId;
+use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::ty::{ConstArg, End};
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::ast::{self as next, AstNode, Expr, GenericArg, Type};
@@ -813,8 +813,8 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
             return Ty::RangeTo(Box::new(d), m, lo, k);
         }
     }
-    if let Some(i) = top_range(cx, re) {
-        return Ty::RangeOf(i);
+    if let Some(at) = top_range(cx, re) {
+        return Ty::RangeOf(cpl_next_ir::ty::RangeRef::Top(at));
     }
     match var_end(cx, [lo.as_ref(), hi.as_ref()]) {
         Some(m) => errors.push(m),
@@ -863,10 +863,9 @@ fn var_end(cx: &TyCx, ends: [Option<&Expr>; 2]) -> Option<Msg> {
     Some(Msg::verdict(cpl_diag::codes::RANGE_END_VAR, msg))
 }
 
-/// A signature's range whose ends read top-level `let`s (R02.10.3): its slot among the top
-/// level's ranges, which the top level fills once, after those `let`s. One reading a `var` is
-/// [`var_end`]'s.
-fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<usize> {
+/// A signature's range whose ends read top-level `let`s (R02.10.3): where it is written, the key
+/// the top level fills it by, once, after those `let`s. One reading a `var` is [`var_end`]'s.
+fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
     let (item, cell) = cx.item.as_ref().zip(cx.top_ranges)?;
     let names: Vec<Sym> = (re.syntax().descendants())
         .filter_map(next::NameRef::cast)
@@ -888,17 +887,14 @@ fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<usize> {
     }
     let at = item.at(re.syntax().span());
     let mut rows = cell.borrow_mut();
-    Some(match rows.iter().position(|r| r.at == at) {
-        Some(i) => i,
-        None => {
-            rows.push(TopRange {
-                at,
-                range: re.clone(),
-                reads,
-            });
-            rows.len() - 1
-        }
-    })
+    if !rows.iter().any(|r| r.at == at) {
+        rows.push(TopRange {
+            at: at.clone(),
+            range: re.clone(),
+            reads,
+        });
+    }
+    Some(at)
 }
 
 /// The integer a constant expression is: literals, `+ - *`, and a `const` written as one
@@ -1212,8 +1208,8 @@ impl BodyScope<'_> {
 /// The tables as decls has built them so far, for the types it converts while building the rest.
 pub(super) struct Tables {
     aliases: Layer<AliasDecl>,
-    consts: Layer<LibConst>,
-    structs: Layer<StructDecl>,
+    consts: Keyed<ConstId, LibConst>,
+    structs: Keyed<StructId, StructDecl>,
     pub(super) values: Arc<Vec<TopValue>>,
     pub(super) syms: Syms,
     ops: Arc<Vec<(Sym, FnId)>>,
@@ -1264,7 +1260,7 @@ impl TypeTables for Tables {
         &self.aliases[id.0]
     }
     fn konst(&self, id: ConstId) -> &LibConst {
-        &self.consts[id.0]
+        &self.consts[id]
     }
     fn core_type(&self, n: Sym) -> Option<CoreType> {
         self.core.get(&n).copied()
@@ -1292,13 +1288,13 @@ impl Shapes for Tables {
         self.struct_sets.get(&s).copied().unwrap_or(0)
     }
     fn value_params(&self, s: StructId) -> &[usize] {
-        &self.structs[s.0].value_params
+        &self.structs[s].value_params
     }
     fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
         self.struct_defaults.get(&s)
     }
     fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
-        crate::decls::owned_params(&self.structs[s.0])
+        crate::decls::owned_params(&self.structs[s])
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {
         by_arity(&self.struct_arity, s, n)
@@ -1313,13 +1309,13 @@ impl Shapes for Tables {
         fields_of_record(&self.records, &self.syms, s)
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
-        self.structs[s.0].fields.iter().map(|(f, _)| *f).collect()
+        self.structs[s].fields.iter().map(|(f, _)| *f).collect()
     }
     fn member(&self, m: Sym) -> Option<StructId> {
         self.members.get(&m).copied()
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
-        (self.structs[e.0].variants.iter()).position(|(v, _)| *v == name)
+        (self.structs[e].variants.iter()).position(|(v, _)| *v == name)
     }
 }
 

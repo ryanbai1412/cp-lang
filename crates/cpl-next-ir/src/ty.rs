@@ -3,23 +3,23 @@
 use crate::prog::Holds;
 
 /// A fn declaration: an index into `Decls::fns`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct FnId(pub usize);
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct FnId(pub crate::ids::ItemNo);
 /// A value the program's top level binds under one name: an index into `Decls::top_values`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TopValueId(pub usize);
 /// A struct declaration: an index into `Decls::structs`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct StructId(pub usize);
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct StructId(pub crate::ids::ItemNo);
 /// A trait declaration: an index into `Decls::traits`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct TraitId(pub usize);
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct TraitId(pub crate::ids::ItemNo);
 pub type LocalId = usize;
 /// A lambda is named by the fn it sits in (`None` for the top level), the context copy of that
 /// fn, and which of that body's lambdas it is: what checks it, not the order bodies are checked.
 /// Printed `LambdaId(owner:copy:n)`, the owner blank at the top level, and read back by
 /// [`str::parse`] from the part inside the parentheses.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct LambdaId {
     pub owner: Option<FnId>,
     pub copy: u32,
@@ -28,7 +28,7 @@ pub struct LambdaId {
 
 impl std::fmt::Debug for LambdaId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let owner = self.owner.map(|o| o.0.to_string()).unwrap_or_default();
+        let owner = self.owner.map(|o| o.0 .0.to_string()).unwrap_or_default();
         write!(f, "LambdaId({owner}:{}:{})", self.copy, self.n)
     }
 }
@@ -41,7 +41,7 @@ impl std::str::FromStr for LambdaId {
         let mut next = || parts.next().ok_or(());
         let owner = match next()? {
             "" => None,
-            o => Some(FnId(o.parse().map_err(|_| ())?)),
+            o => Some(FnId(crate::ids::ItemNo(o.parse().map_err(|_| ())?))),
         };
         let copy = next()?.parse().map_err(|_| ())?;
         let n = next()?.parse().map_err(|_| ())?;
@@ -54,7 +54,7 @@ impl std::str::FromStr for LambdaId {
 
 /// A call passing sets, named as a lambda is: by the fn it sits in, the context copy, and
 /// which of that body's set-passing calls it is.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct AddedId {
     pub owner: Option<FnId>,
     pub copy: u32,
@@ -100,7 +100,15 @@ pub struct DomBody {
     pub copy: u32,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+/// Which [`Ty::RangeOf`] a range is: one a signature writes with ends that read top-level
+/// `let`s, by where it is written (R02.10.3), or the `n`-th a body writes.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum RangeRef {
+    Top(crate::ids::SourceId),
+    Body(usize),
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Ty {
     Int,
     /// `lo..=hi` with constant ends: an `Int` that a slot of this type is promised to hold. A
@@ -108,7 +116,7 @@ pub enum Ty {
     Range(i64, i64),
     /// A range written in a body with an end that is a run-time value: `1..=n`. Each one written
     /// is a type of its own; its ends are values held where it is written (`check::RangeInfo`).
-    RangeOf(usize),
+    RangeOf(RangeRef),
     /// `_..=_` as an impl's type: every range type and never `Int`. It binds the impl's
     /// parameter `i`, which its body names `Self`, to the range type it is for.
     AnyRange(usize),
@@ -159,7 +167,7 @@ pub enum Ty {
 }
 /// An end of a [`Ty::RangeEnds`]: a constant, or a type that names one value (a parameter whose
 /// argument is a singleton range, `Mod<7>`'s `7..=7`).
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum End {
     Lit(i64),
     Of(Box<Ty>),
@@ -271,7 +279,7 @@ impl Ty {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub enum SetTy {
     Var(usize),
     /// The i-th implicit set parameter of the enclosing fn or struct.
@@ -296,7 +304,7 @@ pub struct SetAdds {
     pub params: std::collections::HashMap<(FnId, usize), SetTy>,
     /// Each `AddedAt`'s call and slot, for a call whose callee may add anything there; one that
     /// cannot is left out and adds nothing.
-    pub calls: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
+    pub calls: std::collections::HashMap<AddedId, (FnRef, usize)>,
     /// What the program puts in `Global(g, k)`.
     pub globals: std::collections::HashMap<(usize, usize), SetTy>,
 }
@@ -316,13 +324,13 @@ impl std::fmt::Debug for SetTy {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Member {
     Clo(CloRef),
     Sub(SetTy),
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct FnRef {
     pub decl: FnId,
     pub targs: Vec<Ty>,
@@ -344,7 +352,7 @@ impl FnRef {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum CloRef {
     Item(FnRef),
     /// A lambda, with the type and set arguments of the fn it sits in.
@@ -539,14 +547,14 @@ mod tests {
     #[test]
     fn a_fn_value_holds_an_address_and_is_copied() {
         let fields = |t: &Ty| match t {
-            Ty::Struct(StructId(0), ..) => {
+            Ty::Struct(StructId(crate::ids::ItemNo(0)), ..) => {
                 vec![Ty::Int, Ty::Fn(vec![], Box::new(Ty::Int), SetTy::Var(0))]
             }
             Ty::Struct(..) => vec![Ty::Raw(Box::new(Ty::Int))],
             _ => vec![],
         };
-        let with_fn = Ty::Struct(StructId(0), vec![], vec![]);
-        let with_raw = Ty::Struct(StructId(1), vec![], vec![]);
+        let with_fn = Ty::Struct(StructId(crate::ids::ItemNo(0)), vec![], vec![]);
+        let with_raw = Ty::Struct(StructId(crate::ids::ItemNo(1)), vec![], vec![]);
         assert_eq!(Ty::Int.holds(&fields, 0), Holds::Nothing);
         assert_eq!(with_fn.holds(&fields, 0), Holds::Address);
         assert!(with_fn.copied(&fields));
@@ -554,3 +562,17 @@ mod tests {
         assert!(!with_raw.copied(&fields) && !Ty::Param(0).copied(&fields));
     }
 }
+
+macro_rules! numbered {
+    ($($t:ident),*) => {$(
+        impl crate::ids::Numbered for $t {
+            fn no(self) -> crate::ids::ItemNo {
+                self.0
+            }
+            fn of(n: crate::ids::ItemNo) -> Self {
+                $t(n)
+            }
+        }
+    )*};
+}
+numbered!(FnId, StructId, TraitId);

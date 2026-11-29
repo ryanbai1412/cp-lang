@@ -1,11 +1,11 @@
 //! What a nested fn reads from around it, on the typed tree.
 use super::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 /// What each nested fn a block binds reads from around it, together with what its siblings do:
 /// a sibling's value is rebuilt from the same captures (R05.10.5).
 pub fn group_free(
-    lambdas: &BTreeMap<LambdaId, LambdaInfo>,
+    lambdas: &std::collections::HashMap<LambdaId, LambdaInfo>,
     top: bool,
     ss: &[TStmt],
 ) -> HashMap<LambdaId, BTreeSet<VarRef>> {

@@ -4,7 +4,7 @@ use super::*;
 
 /// A set grown to a fixpoint: what call `c` adds under one instance's values (or under a closed
 /// fn's own grown sets), a global's, or a closed fn's own.
-#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Grown {
     Added(AddedId, Vec<CTy>, Vec<CSet>, Option<FnId>),
     Global(usize, usize),
@@ -14,7 +14,7 @@ pub(super) enum Grown {
 /// A grown set: what it holds so far, the grown sets it read and how, and the reads its
 /// callee's arguments came from, kept to grow it again.
 pub(super) struct Added {
-    set: BTreeSet<InstKey>,
+    set: HashSet<InstKey>,
     reads: Vec<(Grown, Read)>,
     deps: Vec<Vec<(Grown, Read)>>,
     targ_deps: Vec<(Grown, Read)>,
@@ -22,7 +22,7 @@ pub(super) struct Added {
 
 /// How a grown set reads another: as its own members, inside a key or a type it holds, or only
 /// to find a callee (its value reaches nothing held).
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(super) enum Read {
     Members,
     Inside,
@@ -58,12 +58,14 @@ impl Link<'_> {
     /// The closures a set holds, made into no instances. A read while sets are being grown is
     /// one inside a key or a type.
     pub(super) fn set_of(&mut self, s: &SetTy, env: &Env) -> CSet {
-        let mut out = BTreeSet::new();
+        let mut out = HashSet::new();
         let inner = usize::from(!self.growing.is_empty());
         self.nest += inner;
         self.set_into(s, env, &mut out);
         self.nest -= inner;
-        out.into_iter().collect()
+        let mut v: CSet = out.into_iter().collect();
+        cpl_next_ir::order::sort_in(&mut v, self.d);
+        v
     }
     /// The closures a set holds, for this instance. Sorted, so the same set is the same type everywhere.
     /// Only the outermost read makes instances: one inside an added set may be under sets that
@@ -81,7 +83,7 @@ impl Link<'_> {
     /// grown when first met, from what the sets it reads hold so far (one still being grown
     /// holds what it held), and grown again whenever one of those changes, until none does.
     /// The outermost read waits for that, so it reads the fixpoint.
-    fn grow(&mut self, at: Grown, env: &Env, out: &mut BTreeSet<InstKey>) {
+    fn grow(&mut self, at: Grown, env: &Env, out: &mut HashSet<InstKey>) {
         if self.held_itself {
             return;
         }
@@ -89,7 +91,7 @@ impl Link<'_> {
             self.added.insert(
                 at.clone(),
                 Added {
-                    set: BTreeSet::new(),
+                    set: HashSet::new(),
                     reads: Vec::new(),
                     deps: env.deps.to_vec(),
                     targ_deps: env.targ_deps.to_vec(),
@@ -140,7 +142,7 @@ impl Link<'_> {
             nest: self.nest,
             lookup: self.lookup,
         });
-        let mut got = BTreeSet::new();
+        let mut got = HashSet::new();
         match at {
             Grown::Added(c, ..) => self.added_by(*c, env, &mut got),
             // A global is the top level's: what the program puts in it names no fn's parameters.
@@ -165,8 +167,8 @@ impl Link<'_> {
         let Some(Frame { mut reads, .. }) = self.growing.pop() else {
             return;
         };
-        reads.sort();
-        reads.dedup();
+        let mut met = HashSet::new();
+        reads.retain(|r| met.insert(r.clone()));
         let Some(a) = self.added.get_mut(at) else {
             return;
         };
@@ -175,14 +177,14 @@ impl Link<'_> {
         a.set = got;
         for (g, _) in old {
             if let Some(r) = self.readers.get_mut(&g) {
-                r.remove(at);
+                r.retain(|x| x != at);
             }
         }
         for (g, _) in &reads {
-            self.readers
-                .entry(g.clone())
-                .or_default()
-                .insert(at.clone());
+            let r = self.readers.entry(g.clone()).or_default();
+            if !r.contains(at) {
+                r.push(at.clone());
+            }
         }
         if changed {
             let stale = self.readers.get(at).cloned().unwrap_or_default();
@@ -307,7 +309,7 @@ impl Link<'_> {
     }
     /// What the callee of call `c` adds to the set it is passed there, under `env`: its sets
     /// read as the caller's arguments they are.
-    fn added_by(&mut self, c: AddedId, env: &Env, out: &mut BTreeSet<InstKey>) {
+    fn added_by(&mut self, c: AddedId, env: &Env, out: &mut HashSet<InstKey>) {
         let Some((f, slot)) = self.adds.added_at(c).cloned() else {
             return;
         };
@@ -342,7 +344,7 @@ impl Link<'_> {
             self.set_into(&s, &inner, out);
         }
     }
-    pub(super) fn set_into(&mut self, s: &SetTy, env: &Env, out: &mut BTreeSet<InstKey>) {
+    pub(super) fn set_into(&mut self, s: &SetTy, env: &Env, out: &mut HashSet<InstKey>) {
         match s {
             SetTy::Param(i) => match env.own {
                 Some(f) => self.grow(Grown::Own(f, *i), env, out),

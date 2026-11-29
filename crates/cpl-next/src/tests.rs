@@ -1625,13 +1625,12 @@ with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
 /// item, so a per-item query finds an item's fns and each fn's item.
 #[test]
 fn each_item_lists_the_fns_it_writes() {
-    use cpl_next_ir::ty::FnId;
     let src = "struct P:\n    x: Int\n    fn get(self) -> Int = self.x\nfn twice(p: P) -> Int = p.get() * 2\nprint(twice(P(3)))\n";
     let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let d = &*f.d;
     let named = |n: &str| {
-        let mut ids = (0..d.fns.len()).map(FnId);
+        let mut ids = d.fns.ids();
         ids.find(|&i| d.f(i).name == n && d.f(i).module == d.program)
             .unwrap()
     };
@@ -1749,4 +1748,26 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
         d.help.as_deref().is_some_and(|h| h.contains("`.take()`")),
         "{d:?}"
     );
+}
+
+/// An id's number orders nothing: with std's keys interned in reverse, so every std fn,
+/// struct, trait, const and context has another number, programs compile to the same C++,
+/// print the same and say the same (contracts/02-declarations.md, "Ids").
+#[test]
+fn ids_numbered_in_reverse_change_no_output() {
+    let std = Std::read();
+    let renumbered = Std::renumbered();
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/conformance/");
+    for case in [
+        "core-13/struct-fn-field-one-closure-no-std-function.cp",
+        "std-algebra/closure-op-keeps-std-self-fns.cp",
+        "core-08/trait-bare-name-param-wins.cp",
+        "core-08/fn-type-impl-has-trait-default-methods.cp",
+        "core-04/library-domain-generic-members.cp",
+        "core-08/getter-trait-param-through-seq-element.cp",
+        "core-08/impl-choice-must-meet-the-associated-type-bound.cp",
+    ] {
+        let src = std::fs::read_to_string(format!("{root}{case}")).expect(case);
+        assert_eq!(outcome(&std, &src), outcome(&renumbered, &src), "{case}");
+    }
 }

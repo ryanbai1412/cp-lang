@@ -20,19 +20,23 @@ mod impls;
 mod inherent;
 mod layer;
 mod names;
+mod overload;
 mod structs;
 mod trait_impl;
 mod tyconv;
 mod value_params;
 use crate::views::Shapes;
-pub use collect::{body_of, collect, factor_name, prepare, Prepared};
+pub use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared};
 use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 pub use impls::{
     borrowed_default, domain_rows, hidden_member, impl_rank, method_for, self_fits, shaped_member,
     with_defaults, Choice, ImplIdx, Impls,
 };
-pub use layer::Layer;
+pub use layer::{Keyed, Layer};
+pub use overload::{
+    overload, positional_overlap, positional_range, required_labels, takes_call, takes_positional,
+};
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
@@ -253,7 +257,7 @@ pub struct TraitRef {
     pub args: Vec<Ty>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct ConstId(pub usize);
+pub struct ConstId(pub cpl_next_ir::ids::ItemNo);
 /// A value the program's top level binds under one name, `let m = ..` or `var m = ..`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TopValue {
@@ -294,8 +298,8 @@ pub struct ContextDecl {
     pub name: String,
     pub fields: Vec<forms::FieldForm>,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct ContextId(pub usize);
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct ContextId(pub cpl_next_ir::ids::ItemNo);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct AliasId(pub usize);
@@ -659,9 +663,9 @@ impl MarkIndex {
             _ => None,
         };
         let mut m = MarkIndex::default();
-        let own = |f: &FnId| head(d.fns[f.0].self_ty.as_ref());
+        let own = |f: &FnId| head(d.fns[f].self_ty.as_ref());
         for &f in &d.index_fns {
-            let fd = &d.fns[f.0];
+            let fd = &d.fns[f];
             let ret = head(Some(&fd.ret));
             if ret.is_some() && ret != own(&f) {
                 m.index_views.extend(ret);
@@ -684,7 +688,7 @@ impl MarkIndex {
             }
         }
         for &f in &d.coercions {
-            let fd = &d.fns[f.0];
+            let fd = &d.fns[f];
             if let (Some(h), Some(w)) =
                 (head(fd.params.first().map(|p| &p.ty)), head(Some(&fd.ret)))
             {
@@ -694,13 +698,13 @@ impl MarkIndex {
             }
         }
         for &f in &d.from_op {
-            if let Some(Owner::Struct(s)) = d.fns[f.0].owner {
+            if let Some(Owner::Struct(s)) = d.fns[f].owner {
                 m.from_op.entry(s).or_default().push(f);
             }
         }
         m.trace = d.roles.trace.iter().copied().collect();
         for &f in &d.pattern_fns {
-            if let Some(s) = head(Some(&d.fns[f.0].ret)) {
+            if let Some(s) = head(Some(&d.fns[f].ret)) {
                 m.pattern_of.entry(s).or_insert(f);
             }
         }
@@ -710,12 +714,12 @@ impl MarkIndex {
 
 #[derive(Default, Clone, PartialEq)]
 pub struct Decls {
-    pub fns: Layer<FnDecl>,
+    pub fns: Keyed<FnId, FnDecl>,
     /// The fns each item writes, so a per-item query finds them: a struct's item holds its
     /// methods, and `FnDecl::item` is the way back.
     pub item_fns: HashMap<ItemId, Vec<FnId>>,
-    pub structs: Layer<StructDecl>,
-    pub traits: Layer<TraitDecl>,
+    pub structs: Keyed<StructId, StructDecl>,
+    pub traits: Keyed<TraitId, TraitDecl>,
     pub impls: Layer<ImplDecl>,
     /// Per module, what each name means there: the core's names, then the prelude's (the
     /// program only, R11.3.1), then its own and what its `use` lines import (R11.2.3).
@@ -742,8 +746,8 @@ pub struct Decls {
     pub item_errors: ItemErrors,
     /// Why each `Named::Refused` library item is not built.
     pub refused: Vec<Unbuilt>,
-    pub consts: Layer<LibConst>,
-    pub contexts: Layer<ContextDecl>,
+    pub consts: Keyed<ConstId, LibConst>,
+    pub contexts: Keyed<ContextId, ContextDecl>,
     pub struct_sets: Arc<HashMap<StructId, usize>>,
     /// `struct SegTree<D, T, F = Int>`: each struct's default type arguments, in its parameters.
     pub struct_defaults: Arc<HashMap<StructId, Vec<Option<Ty>>>>,
@@ -767,10 +771,10 @@ pub struct Decls {
     pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
     /// The fns whose body decls rejected, as an intrinsic not in the table: its error is said,
     /// and check reads no body for them.
-    pub rejected_bodies: std::collections::BTreeSet<FnId>,
+    pub rejected_bodies: std::collections::HashSet<FnId>,
     /// The fns refused as declared (a decorator the slice lacks): the refusal is the error, so
     /// check reads neither their body nor their calls.
-    pub refused_fns: std::collections::BTreeSet<FnId>,
+    pub refused_fns: std::collections::HashSet<FnId>,
     /// Each module's public free fns with a `self`, by name: a method call finds them with no
     /// import (R11.3.4).
     pub methods: HashMap<Sym, Vec<FnId>>,
@@ -789,10 +793,10 @@ pub struct Decls {
     dom_seen: HashSet<cpl_next_ir::ty::DomId>,
     /// How many of `dom_keys` have their `Domain` and `Ordered` rows in `impls`.
     pub dom_rows_made: usize,
-    /// The signatures' ranges ending at top-level `let`s: `Ty::RangeOf(i)` is the `i`-th.
+    /// The signatures' ranges ending at top-level `let`s, each the `Ty::RangeOf` of its `at`.
     pub top_ranges: Arc<Vec<TopRange>>,
     /// By the item of the top-level `let` each reads last, the `top_ranges` filled after it.
-    pub ranges_after: Arc<HashMap<ItemId, Vec<u32>>>,
+    pub ranges_after: Arc<HashMap<ItemId, Vec<SourceId>>>,
     /// The enums without payloads that have their `Uniform` and `Random` rows in `impls`.
     pub enum_rows: Vec<StructId>,
     /// How many domains each item has made.
@@ -850,7 +854,7 @@ pub struct Decls {
     pub top_dom_names: HashMap<cpl_next_ir::ty::DomId, Sym>,
     /// Each `@free_form` trait method, with its trait and name: `f(x, ..)` is `x.f(..)` in a
     /// module whose view has the trait (R01.10.1).
-    pub free_forms: BTreeMap<FnId, (TraitId, Sym)>,
+    pub free_forms: HashMap<FnId, (TraitId, Sym)>,
     /// Per module, whether the program loads it: std's others are declared but out of sight.
     pub seen: Vec<bool>,
     /// The records std writes and no module the program loads does: out of sight with their impls.
@@ -930,10 +934,10 @@ impl Decls {
     }
     /// A trait's fns in the order it declares them, the role each plays in a literal (R01.8.8).
     pub fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
-        let mut fns: Vec<_> = (self.traits[tr.0].methods.iter())
+        let mut fns: Vec<_> = (self.traits[tr].methods.iter())
             .map(|(&n, &m)| (n, m))
             .collect();
-        fns.sort_by_key(|&(_, m)| m);
+        fns.sort_by_key(|&(_, m)| self.fns[m].at);
         fns
     }
     /// The fn an `@operator` trait's operator calls: its first declared, `lt` of `Ord`'s
@@ -942,8 +946,8 @@ impl Decls {
         (self.operator_method_of(tr)).map(|(n, m)| (self.text(n), m))
     }
     pub(crate) fn operator_method_of(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        (self.traits[tr.0].methods.iter())
-            .min_by_key(|&(_, &m)| m)
+        (self.traits[tr].methods.iter())
+            .min_by_key(|&(_, &m)| self.fns[m].at)
             .map(|(&n, &m)| (n, m))
     }
     /// Each binary operator's fn, for `type_of(+)`.
@@ -952,7 +956,7 @@ impl Decls {
         let Some(tr) = self.roles.domain else {
             return Arc::default();
         };
-        let ms = self.traits[tr.0].methods.iter();
+        let ms = self.traits[tr].methods.iter();
         Arc::new(
             // A range type ends at a count: a static getter giving an `Int`.
             ms.filter(|(_, f)| {
@@ -979,7 +983,7 @@ impl Decls {
     /// Trait `tr`'s yielding method every impl writes, or with `own` the one with a default
     /// body that an impl may write its own of.
     pub(crate) fn walk_of(&self, tr: TraitId, own: bool) -> Option<(Sym, FnId)> {
-        (self.traits[tr.0].methods.iter())
+        (self.traits[tr].methods.iter())
             .find(|(_, f)| self.f(**f).region.is_some() && self.f(**f).bodiless() != own)
             .map(|(&n, &f)| (n, f))
     }
@@ -1005,7 +1009,7 @@ impl Decls {
     /// Which of struct `s`'s fields is named `name`.
     pub fn field(&self, s: StructId, name: &str) -> Option<usize> {
         let name = self.sym(name)?;
-        (self.structs[s.0].fields.iter()).position(|(f, _)| *f == name)
+        (self.structs[s].fields.iter()).position(|(f, _)| *f == name)
     }
     /// The names of struct `s`'s fields, in order.
     pub fn field_names(&self, s: StructId) -> Vec<String> {
@@ -1024,17 +1028,17 @@ impl Decls {
         self.item_fns.get(item).map_or(&[], Vec::as_slice)
     }
     pub fn f(&self, d: FnId) -> &FnDecl {
-        &self.fns[d.0]
+        &self.fns[d]
     }
     /// Its required labels: those of the named-only parameters with no default, sorted.
     pub fn required_labels(&self, d: FnId) -> Vec<&str> {
         required_labels(self, d)
     }
-    pub fn overload(&self, first: FnId, given: &[&str]) -> Option<FnId> {
-        overload(self, self, first, given)
+    pub fn overload(&self, first: FnId, given: &[&str], args: (usize, bool)) -> Option<FnId> {
+        overload(self, self, first, given, args)
     }
     pub fn s(&self, d: StructId) -> &StructDecl {
-        &self.structs[d.0]
+        &self.structs[d]
     }
     /// E0207 and its fix, when member `m` (named `name`) of a struct is private to a module
     /// other than `at` (R11.1.4).
@@ -1141,7 +1145,7 @@ impl Decls {
             _ => self.impls_unheaded.push(im.trait_.tr),
         }
         let mut names: Vec<Sym> = im.methods.keys().copied().collect();
-        names.extend(self.traits[im.trait_.tr.0].methods.keys());
+        names.extend(self.traits[im.trait_.tr].methods.keys());
         names.sort();
         names.dedup();
         for n in names {
@@ -1437,6 +1441,7 @@ fn trait_typed(
 fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: Within) -> FnId {
     use crate::attrs::{DeclKind, Decorator};
     use forms::{BodyForm, TyForm};
+    let fid: FnId = d.fns.next_id(&item);
     let Within {
         owner,
         generics: outer,
@@ -1493,7 +1498,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let self_name = outer_self.is_some().then(|| d.syms.intern("Self"));
     let tables = d.tables();
     let rows = std::cell::RefCell::new(Vec::new());
-    let top_ranges = std::cell::RefCell::new((*d.top_ranges).clone());
+    let top_ranges = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &named,
@@ -1769,18 +1774,18 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             .collect()
     };
     if has(Decorator::Index) {
-        d.index_fns.push(FnId(d.fns.len()));
+        d.index_fns.push(fid);
     }
     for x in f.attrs.iter().filter(|x| x.attr == Decorator::FreeForm) {
         match owner {
             Some(Owner::Trait(tr)) if self_mode != SelfMode::None => {
-                d.free_forms.insert(FnId(d.fns.len()), (tr, f.name));
+                d.free_forms.insert(fid, (tr, f.name));
             }
             _ => errors.push(Msg::at(attr_at(x), attr_rules::free_form_misplaced())),
         }
     }
     if has(Decorator::FromOp) {
-        d.from_op.push(FnId(d.fns.len()));
+        d.from_op.push(fid);
     }
     for x in f.attrs.iter().filter(|x| x.attr == Decorator::Operator) {
         let Some(text) = x.str_arg() else {
@@ -1803,19 +1808,19 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 format!("a second fn marked `@operator(\"{text}\")`"),
             ))
         } else {
-            d.op_fns.push((op, FnId(d.fns.len())));
+            d.op_fns.push((op, fid));
             None
         };
         errors.extend(msg.map(|m| Msg::at(attr_at(x), m)));
     }
     let coerce = has(Decorator::Coerce);
     if coerce {
-        d.coercions.push(FnId(d.fns.len()));
+        d.coercions.push(fid);
     }
     if has(Decorator::Pattern) {
-        d.pattern_fns.push(FnId(d.fns.len()));
+        d.pattern_fns.push(fid);
     }
-    let id = FnId(d.fns.len());
+    let id = fid;
     for x in f.attrs.iter().filter(|x| x.attr == Decorator::Role) {
         let role = form_role(x);
         if let Some(Role::Trace) = role {
@@ -1852,7 +1857,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         collect::once(slot, id, dup, &mut d.errors);
     }
     if has(Decorator::Input) {
-        d.input_fns.push(FnId(d.fns.len()));
+        d.input_fns.push(fid);
     }
     if getter && params.iter().any(|p| p.default.is_none()) {
         let msg = format!(
@@ -1864,10 +1869,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     }
     if !binders.is_empty() {
         let slots = binders.iter().map(|b| b.0).collect();
-        d.fresh_slots.push((FnId(d.fns.len()), slots));
+        d.fresh_slots.push((fid, slots));
     }
     if matches!(&f.ret, Some(TyForm::Written(t)) if tyconv::has_hole(t)) {
-        d.ret_holes.push(FnId(d.fns.len()));
+        d.ret_holes.push(fid);
     }
     let intrinsic =
         match &f.body {
@@ -1895,7 +1900,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                         .say(&[&n, &ids.join(", ")]);
                     let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
                     d.misdeclared.push((item.at(span), code, msg));
-                    d.rejected_bodies.insert(FnId(d.fns.len()));
+                    d.rejected_bodies.insert(fid);
                 }
                 // A type parameter stands for the entry's types; each call's are checked.
                 let fits = |ty: &Ty, want: &str| {
@@ -1920,70 +1925,75 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let on_destructure = on_destructure(&item, f, &ret, &region, &mut errors);
     let fns = d.item_fns.entry(item.clone()).or_default();
     let at = fns.len() as u32;
-    fns.push(FnId(d.fns.len()));
+    fns.push(fid);
     let body = match &f.body {
         BodyForm::Written(_) => Body::Written,
         BodyForm::Value(_) => Body::Value,
         BodyForm::Synth(b) => Body::Synth(b.clone()),
         BodyForm::None => Body::None,
     };
-    d.fns.push(FnDecl {
-        made: (0, 0),
-        at,
-        name: fname.clone(),
-        owner,
-        self_mode,
-        self_name: d.syms.text(self_name).to_string(),
-        self_ty,
-        value_params: value_params::positions(&f.value_params, &generics),
-        generics,
-        bounds,
-        params,
-        labels: (f.params.iter())
-            .filter(|p| p.named_only)
-            .map(|p| d.syms.text(p.label).to_string())
-            .collect(),
-        ret,
-        n_sets,
-        n_ret_sets,
-        region,
-        lends,
-        uses: f.uses.iter().map(|n| d.syms.text(*n).to_string()).collect(),
-        body,
-        intrinsic,
-        fast: words(Decorator::Fast).into_iter().next(),
-        getter,
-        public: f.public,
-        same_keys,
-        aka: words(Decorator::Aka),
-        was: words(Decorator::Was),
-        on_destructure,
-        span: item.at(f.span),
-        item,
-        module: m,
-    });
-    let id = FnId(d.fns.len() - 1);
+    d.fns.push(
+        &item.clone(),
+        FnDecl {
+            made: (0, 0),
+            at,
+            name: fname.clone(),
+            owner,
+            self_mode,
+            self_name: d.syms.text(self_name).to_string(),
+            self_ty,
+            value_params: value_params::positions(&f.value_params, &generics),
+            generics,
+            bounds,
+            params,
+            labels: (f.params.iter())
+                .filter(|p| p.named_only)
+                .map(|p| d.syms.text(p.label).to_string())
+                .collect(),
+            ret,
+            n_sets,
+            n_ret_sets,
+            region,
+            lends,
+            uses: f.uses.iter().map(|n| d.syms.text(*n).to_string()).collect(),
+            body,
+            intrinsic,
+            fast: words(Decorator::Fast).into_iter().next(),
+            getter,
+            public: f.public,
+            same_keys,
+            aka: words(Decorator::Aka),
+            was: words(Decorator::Was),
+            on_destructure,
+            span: item.at(f.span),
+            item,
+            module: m,
+        },
+    );
+    let id = fid;
     // A method marked `@test` is no test: `cpl test` runs free fns only.
     if owner.is_none() && has(Decorator::Test) {
-        d.test_fns.push((id, d.fns[id.0].span.clone()));
+        d.test_fns.push((id, d.fns[id].span.clone()));
     }
     if owner.is_none() && has(Decorator::Interactor) {
-        d.interactor_fns.push((id, d.fns[id.0].span.clone()));
+        d.interactor_fns.push((id, d.fns[id].span.clone()));
     }
     if !errors.is_empty() {
         d.item_errors.fns.insert(id, errors);
     }
-    let rows = top_ranges.into_inner();
-    for (i, r) in rows.iter().enumerate().skip(d.top_ranges.len()) {
+    for r in top_ranges.into_inner() {
+        if d.top_ranges.iter().any(|t| t.at == r.at) {
+            continue;
+        }
         let last = (r.reads.iter())
             .filter_map(|&s| top_value(&d.top_values, s))
             .max();
         if let Some(g) = last {
             let item = d.top_values[g.0].item.clone();
-            (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(i as u32);
+            (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(r.at.clone());
         }
+        Arc::make_mut(&mut d.top_ranges).push(r);
     }
-    d.top_ranges = Arc::new(rows);
     id
 }
 
@@ -2153,11 +2163,11 @@ fn hidden_params(
 ) -> Hidden {
     let mut hidden = Vec::new();
     for &(param, j, tr, written) in heads {
-        let n = d.traits[tr.0].defaults.len();
-        let first_assoc = n - d.traits[tr.0].assoc.len();
-        if written < n && (written >= first_assoc || d.traits[tr.0].defaults[written].is_none()) {
+        let n = d.traits[tr].defaults.len();
+        let first_assoc = n - d.traits[tr].assoc.len();
+        if written < n && (written >= first_assoc || d.traits[tr].defaults[written].is_none()) {
             let k = generics.len();
-            let assoc = d.traits[tr.0].assoc.clone();
+            let assoc = d.traits[tr].assoc.clone();
             for p in written..n {
                 let name = match p.checked_sub(n - assoc.len()) {
                     Some(a) => format!("{}.{}", d.syms.text(param), assoc[a]),
@@ -2188,38 +2198,6 @@ pub(crate) fn form_role(x: &forms::AttrForm) -> Option<Role> {
 /// Whether a declaration with these attributes fills role `r`.
 pub(crate) fn form_fills(attrs: &[forms::AttrForm], r: Role) -> bool {
     attrs.iter().any(|x| form_role(x) == Some(r))
-}
-
-pub fn required_labels(items: &dyn crate::views::Items, d: FnId) -> Vec<&str> {
-    let ps = &items.f(d).params;
-    // A parameter after `..xs` is given only by its label, like one after `;`.
-    let after = ps
-        .iter()
-        .position(|p| p.variadic)
-        .map_or(ps.len(), |i| i + 1);
-    let mut ls: Vec<&str> = (ps.iter().enumerate())
-        .filter(|(i, p)| (p.named_only || *i >= after) && p.default.is_none())
-        .map(|(_, p)| p.label.as_str())
-        .collect();
-    ls.sort_unstable();
-    ls
-}
-
-/// The fn of `first`'s name a call giving the labels `given` takes: the one whose required
-/// labels it gives and that has every label it gives (R06.1.6). None when no overload fits:
-/// the call is the named-argument error (E0310).
-pub fn overload(
-    items: &dyn crate::views::Items,
-    facts: &dyn crate::views::FnFacts,
-    first: FnId,
-    given: &[&str],
-) -> Option<FnId> {
-    let rest = facts.overloads(first);
-    let fits = |f: FnId| {
-        let has = |l: &&str| items.f(f).params.iter().any(|p| p.label == *l);
-        required_labels(items, f).iter().all(|l| given.contains(l)) && given.iter().all(has)
-    };
-    (std::iter::once(first).chain(rest.iter().copied())).find(|f| fits(*f))
 }
 
 /// A fn's `@on_destructure("..", fix: "..")` (R02.5.5): a message, an optional `code:` and

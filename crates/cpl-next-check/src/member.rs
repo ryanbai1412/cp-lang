@@ -103,6 +103,21 @@ impl<'a> Cx<'a> {
     pub(super) fn member_named(&self, rt: &Ty, name: Option<Sym>) -> Option<decls::Member> {
         self.impls().lookup_member(rt, name?)
     }
+    /// The member `name` a call with `call`'s arguments takes: a method whose count of
+    /// positional parameters the call does not fit is passed over for one that fits (R06.1.6).
+    pub(super) fn member_called(
+        &self,
+        rt: &Ty,
+        name: Option<Sym>,
+        call: Option<&[CallArg]>,
+    ) -> Option<decls::Member> {
+        let given: Vec<&str> = (call.into_iter().flatten())
+            .filter_map(|a| a.label.as_deref())
+            .collect();
+        let n = call.map(|a| a.iter().filter(|a| a.label.is_none()).count());
+        let fits = |fd: &decls::FnDecl| n.is_none_or(|n| decls::takes_call(fd, n, &given));
+        self.impls().lookup_member_by(rt, name?, fits)
+    }
     /// A receiver's type with its arguments resolved, so an impl's other parameters follow from
     /// them (`K` of `Slice<S>` from `S`'s impl of `Indexed<K, T>`).
     pub(super) fn recv_ty(&self, t: &Ty) -> Ty {
@@ -676,10 +691,13 @@ impl<'a> Cx<'a> {
         let Some(n) = &bare_name(callee) else {
             return None;
         };
-        if self.lookup(n).is_some() || self.named(self.b.module, n).is_some() {
+        let sym = self.syms.get(n)?;
+        // A `@free_form` method of the name takes a `self`, so a call by the type it returns is
+        // the other form (R06.1.6): `gen<Int>()` beside `gen(1..=8)`.
+        let free_form = self.names.free_form(self.b.module, sym).is_some();
+        if self.lookup(n).is_some() || (self.named(self.b.module, n).is_some() && !free_form) {
             return None;
         }
-        let sym = self.syms.get(n)?;
         let found = (self.names.names(self.b.module).into_iter().map(|(_, x)| x))
             .filter_map(|x| match x {
                 decls::Named::Trait(tr) => Some(tr),
@@ -690,7 +708,7 @@ impl<'a> Cx<'a> {
                 let fd = self.items.f(m);
                 (fd.self_mode == SelfMode::None && fd.ret == Ty::Param(0)).then_some((tr, m))
             })
-            .min_by_key(|(tr, _)| tr.0)?;
+            .min_by_key(|(tr, _)| self.items.trait_place(*tr))?;
         Some((n.clone(), found))
     }
     /// `gen<T>(args)`: `T.gen(args)`, through `T`'s impl of the trait that declares it.
@@ -1266,12 +1284,12 @@ impl<'a> Cx<'a> {
         }
         // Members are found before extension fns: two impls that give `name` leave the call to
         // say which (R08.1.2, R08.1.4).
-        if !matches!(rt, Ty::Param(_)) && self.member_named(&rt, name.sym).is_none() {
+        if !matches!(rt, Ty::Param(_)) && self.member_called(&rt, name.sym, call).is_none() {
             let choices = (self.syms.get(name.text)).map_or_else(Vec::new, |sym| {
                 self.impls().impl_choices(&rt, sym, None, |_| true)
             });
             let mut trs: Vec<TraitId> = choices.iter().map(|c| c.0.tr).collect();
-            trs.sort_by_key(|t| t.0);
+            trs.sort_by_key(|&t| self.items.trait_place(t));
             trs.dedup();
             match trs[..] {
                 // One trait at several arguments: the bound picks the impl once they are known.
@@ -1309,7 +1327,8 @@ impl<'a> Cx<'a> {
                 _ => {}
             }
         }
-        if self.is_ambiguous(self.b.module, name.text) && self.member_named(&rt, name.sym).is_none()
+        if self.is_ambiguous(self.b.module, name.text)
+            && self.member_called(&rt, name.sym, call).is_none()
         {
             self.two_imports(name.text, name.span);
             return TExpr {
@@ -1319,7 +1338,7 @@ impl<'a> Cx<'a> {
             };
         }
         // A free fn whose `self` the receiver fits extends it; members are found first (R08.1.4).
-        let ext = match self.member_named(&rt, name.sym) {
+        let ext = match self.member_called(&rt, name.sym, call) {
             None => ((self.syms.get(name.text))
                 .and_then(|n| decls::shaped_member(self.items, self.methods, &rt, n))
                 .map(decls::Named::Fn))
@@ -1344,10 +1363,12 @@ impl<'a> Cx<'a> {
             }
         };
         let ext = match (ext, call) {
-            (Some(decls::Named::Fn(f)), Some(args)) => match self.overload_for(f, args, span) {
-                Some(f) => Some(decls::Named::Fn(f)),
-                None => return Self::error_node(span),
-            },
+            (Some(decls::Named::Fn(f)), Some(args)) => {
+                match self.overload_for(f, args, false, span) {
+                    Some(f) => Some(decls::Named::Fn(f)),
+                    None => return Self::error_node(span),
+                }
+            }
             (ext, _) => ext,
         };
         if let Some(decls::Named::Fn(fid)) = ext {
@@ -1391,7 +1412,10 @@ impl<'a> Cx<'a> {
                 }
             }
         }
-        let found = self.member_named(&rt, name.sym);
+        // A member no form of which fits, and no extension fn, is still the member: its call
+        // says what is wrong.
+        let found =
+            (self.member_called(&rt, name.sym, call)).or_else(|| self.member_named(&rt, name.sym));
         let at = self.b.module;
         let hidden = (found.as_ref())
             .and_then(|x| self.operator_by_name(x, recv.span, name, call))

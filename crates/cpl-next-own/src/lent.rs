@@ -13,7 +13,7 @@ use cpl_next_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, Place, Stmt, Target, EK,
 };
 use cpl_next_ir::ty::*;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Marks what each generic fn lends, its lambdas through the fn they are written in;
 /// `mutable` says which globals are `var`s.
@@ -40,7 +40,7 @@ pub(crate) fn mark(
         .filter(|k| !matches!(k, FuncKey::Lambda(_)))
         .cloned()
         .collect();
-    keys.sort();
+    cpl_next_ir::order::sort_in(&mut keys, d);
     let mut copies: HashMap<FnId, Vec<FuncKey>> = HashMap::new();
     for k in &keys {
         if let Some(id) = k.decl() {
@@ -55,8 +55,8 @@ pub(crate) fn mark(
         funcs,
         globals,
         mutable,
-        done: BTreeSet::new(),
-        marked: BTreeSet::new(),
+        done: HashSet::new(),
+        marked: HashSet::new(),
     };
     for k in keys {
         w.decl_func(&k);
@@ -66,12 +66,12 @@ pub(crate) fn mark(
         .filter(|k| matches!(k, FuncKey::Lambda(id) if !w.done.contains(id)))
         .cloned()
         .collect();
-    rest.sort();
+    cpl_next_ir::order::sort_in(&mut rest, w.d);
     for k in rest {
         w.func(&k, Vec::new());
     }
     // The fields of each struct a fn builds, for the values settled into them.
-    let mut built = BTreeSet::new();
+    let mut built = HashSet::new();
     for f in funcs.values() {
         visit_types(
             f,
@@ -183,9 +183,9 @@ struct Lw<'a> {
     funcs: &'a mut HashMap<FuncKey, Func<Ty>>,
     globals: &'a mut [Ty],
     mutable: &'a [bool],
-    done: BTreeSet<LambdaId>,
+    done: HashSet<LambdaId>,
     /// The declared fns marked or being marked.
-    marked: BTreeSet<FuncKey>,
+    marked: HashSet<FuncKey>,
 }
 
 /// One fn being marked: its locals and the parameters its result holds.

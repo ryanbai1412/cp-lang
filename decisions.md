@@ -10184,3 +10184,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Scope.** cpl-next only. The old pipeline refuses to build an `@interactor` as C++ and accepts
   any signature, so agreement rows where it refuses are `old wrong`. cpl-next refuses a judge
   under `@!multitest` as unbuilt for now. Coordinator, 18:06 and 18:11 PST 11-28.
+
+## 728. Overloads may differ by the count of positional arguments (check, 2026-11-28)
+
+- **Call.** R06.1.6 is amended: fns of one name are overloads when their required label sets differ or their positional counts (required at least, all at most) never meet. A call takes the form its labels and positional count fit, in ordinary member and fn lookup: a method whose count does not fit is passed over, so List's inherent `take()` and `take(self, k)` coexist. Two forms whose label sets and counts both meet are E0702 at the declaration. A bare overloaded name takes the form the wanted fn type's parameter count fits; with none wanted it is E0701 naming the forms. A `@free_form` trait method and a trait fn chosen by its return type are forms of the name too, so `Gen.gen(self)` is `@free_form` and `gen(x)` coexists with `gen<T>()`. No name is special: forms one scope gives a name clash by count and labels, and a program's own fn shadows every std form of its name (R11.2.3).
+- **Why.** Inherent move-out `x.take()` on List, Str, Deque, the heaps, maps and bags has to coexist with `Seq.take(self, k)`; `xs.take(2)` was E0303 while old cpl picked by arity. Counting arguments is visible at the call and never depends on a type, so the no-overloading-by-type rule (decision 127) stands.
+- **Reverse.** One positional count per name: rename `take(self, k)` or the move-out `take()`.

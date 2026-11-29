@@ -2,7 +2,7 @@
 //!
 //! start: `Fenwick`, `RangeFenwick`, `DualFenwick`, `Fenwick2D`
 //! example: `Fenwick([1, 2, 3]).all == 6`
-use std.algebra.{Group}
+use std.algebra.{Group, Monoid, RangeFold}
 use std.seq.{deduped, sum}
 use std.range.{Len, ends}
 use std.math.{bit_ceil}
@@ -784,3 +784,8 @@ fn an_empty_sparse_fold_is_zero_even_over_infinities():
     f.build()
     f.add(1, 1, 1.0 / 0.0)
     assert abs(f.fold(5..5, 3..10)) < 1e-9 and abs(f.fold(3..5, 3..3)) < 1e-9
+
+/// A Fenwick tree folds with `+`, which commutes, so a path read backwards is the same sum.
+impl<D, T: Add + Sub + Zero> RangeFold<D, T> for Fenwick<D, T>:
+    @get fn monoid(self) -> Monoid<T> = Monoid(T.zero, (a, b) => a + b, x => x)
+    fn fold(self, r: Range<D>) -> T = self.fold(r)

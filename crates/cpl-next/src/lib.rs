@@ -282,8 +282,33 @@ fn dumped<'a, T: std::fmt::Debug + 'a>(fs: impl IntoIterator<Item = &'a ir::Func
     fs.into_iter().map(|f| format!("{f:#?}\n")).collect()
 }
 
+/// `p`'s tables, each sorted by its keys in `items`' order: the part of `emitted` that is
+/// hash maps, fixed once where the declarations are at hand.
+fn tables(p: &inst::Program, items: &dyn cpl_next_decls::views::Items) -> String {
+    use cpl_next_ir::order::Ordered;
+    use std::fmt::Debug;
+    fn by_key<K: Ordered + Debug, V: Debug>(
+        m: &HashMap<K, V>,
+        items: &dyn cpl_next_decls::views::Items,
+    ) -> String {
+        let mut kv: Vec<(&K, &V)> = m.iter().collect();
+        kv.sort_by(|a, b| a.0.cmp_in(b.0, items));
+        format!("{kv:?}\n")
+    }
+    [
+        by_key(&p.index, items),
+        by_key(&p.shown, items),
+        by_key(&p.structs, items),
+        by_key(&p.sums, items),
+        by_key(&p.shares, items),
+    ]
+    .concat()
+}
+
 pub(crate) struct Compiled {
     prog: inst::Program,
+    /// The program's tables, each in the declarations' order (`emitted`).
+    tables: String,
     /// The line of the user's file each of the program's origins is on (`Program::origins`).
     lines: Vec<u32>,
     canon: Vec<ir::Func<inst::CTy>>,
@@ -349,7 +374,7 @@ pub(crate) fn checker<'a>(
         syms: &d.syms,
         program: d.program,
     };
-    let mut c = check::Checker::new(v, bodies, consts, build, prior, d.top_ranges.len());
+    let mut c = check::Checker::new(v, bodies, consts, build, prior);
     for k in &d.dom_keys {
         c.declared_dom(k.clone());
     }
@@ -368,13 +393,13 @@ pub(crate) fn checker<'a>(
     for id in top {
         c.top(id.clone());
     }
-    for s in (0..d.structs.len()).map(ty::StructId) {
-        if d.seen(d.structs[s.0].module) {
+    for s in d.structs.ids() {
+        if d.seen(d.structs[s].module) {
             c.sized(s);
         }
         c.fields(s);
     }
-    for id in (0..d.fns.len()).map(ty::FnId) {
+    for id in d.fns.ids() {
         let m = d.f(id).module;
         if Some(m) == library || d.of_program(m) || MarkSearches::traces(d, id) {
             c.body(id);
@@ -625,7 +650,9 @@ pub(crate) fn compile(
     let lines = (prog.origins.iter())
         .map(|o| f.loaded.program_line(o))
         .collect();
+    let items: &dyn cpl_next_decls::views::Items = &*f.d;
     Ok(Compiled {
+        tables: tables(&prog, items),
         prog,
         lines,
         canon,
@@ -689,7 +716,7 @@ pub(crate) fn items(f: &Front) -> HashMap<String, Item> {
             decls::Named::Fn(id) => f.d.f(id).span.clone(),
             decls::Named::Struct(id) => item_start(&f.d.s(id).item),
             decls::Named::Alias(id) => f.d.alias(id).at.clone(),
-            decls::Named::Const(id) => item_start(&f.d.consts[id.0].item),
+            decls::Named::Const(id) => item_start(&f.d.consts[id].item),
             _ => return None,
         })
     };
@@ -932,7 +959,7 @@ pub(crate) fn units(
         f.diags.extend(own);
         f.diags.sort_by_key(|d| d.stage);
     }
-    let fns = (0..f.d.fns.len()).map(ty::FnId).filter(|id| {
+    let fns = f.d.fns.ids().filter(|id| {
         let fd = f.d.f(*id);
         // A derived impl's methods are made, not written: they are the struct's.
         let derived = matches!(fd.owner, Some(decls::Owner::Impl(i)) if f.d.impls[i].derived);
@@ -1058,19 +1085,10 @@ impl Compiled {
     /// Each form's code, the program's tables, what a run may use and the C++, in one fixed
     /// order: two programs whose text agrees run alike on any input.
     pub fn emitted(&self) -> String {
-        fn sorted<K: Ord + std::fmt::Debug, V: std::fmt::Debug>(m: &HashMap<K, V>) -> String {
-            let mut kv: Vec<_> = m.iter().collect();
-            kv.sort_by(|a, b| a.0.cmp(b.0));
-            format!("{kv:?}\n")
-        }
         let p = &self.prog;
         [
             format!("{:?}\n{:?}\n{:?}\n", p.insts, self.canon, self.opt),
-            sorted(&p.index),
-            sorted(&p.shown),
-            sorted(&p.structs),
-            sorted(&p.sums),
-            sorted(&p.shares),
+            self.tables.clone(),
             format!(
                 "{} {:?}\n{:?}\n{:?}\n",
                 p.main, p.globals, p.origins, p.errors

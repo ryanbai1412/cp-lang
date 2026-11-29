@@ -416,7 +416,7 @@ impl Cx<'_> {
                     _ => None,
                 })
                 .collect();
-        found.sort_by_key(|f| f.0 .0);
+        found.sort_by_key(|f| self.items.struct_place(f.0));
         found.dedup();
         match found[..] {
             [one] => Some(one),

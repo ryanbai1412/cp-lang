@@ -1035,7 +1035,7 @@ impl Lw<'_> {
                 use cpl_next_ir::ops::{DomainOp, Intrinsic};
                 let ord = Some(Intrinsic::Domain(DomainOp::Ord));
                 let member = match (&x.ty, self.d.roles.domain) {
-                    (Ty::Param(_), Some(tr)) => (self.d.traits[tr.0].methods.iter())
+                    (Ty::Param(_), Some(tr)) => (self.d.traits[tr].methods.iter())
                         .find(|&(_, &m)| self.d.f(m).intrinsic == ord)
                         .map(|(&n, _)| (tr, self.d.text(n).to_string())),
                     _ => None,
@@ -1514,12 +1514,14 @@ impl Lw<'_> {
         used.extend(self.group_free.get(&id).into_iter().flatten().copied());
         // A nested fn this lambda names, outside its own group, is rebuilt here from what that
         // fn's group reads, so the lambda holds those too.
-        let mut named = BTreeSet::new();
+        let mut named = Vec::new();
         body.each(&mut |x| {
             if let TK::Itself(g) = x.kind {
-                named.insert(g);
+                named.push(g);
             }
         });
+        cpl_next_ir::order::sort_in(&mut named, self.d as &dyn cpl_next_decls::views::Items);
+        named.dedup();
         for g in named
             .iter()
             .filter(|g| **g != id && !info.group.contains(g))
@@ -1622,7 +1624,12 @@ impl Lw<'_> {
         self.lambdas.push(Func {
             key: FuncKey::Lambda(id),
             name: match id.owner {
-                Some(f) => format!("lambda{}_{}_{}", f.0, id.copy, id.n),
+                Some(f) => format!(
+                    "lambda{}_{}_{}",
+                    cpl_next_decls::views::Items::fn_place(self.d, f),
+                    id.copy,
+                    id.n
+                ),
                 None => format!("lambda_{}_{}", id.copy, id.n),
             },
             params: fparams,
@@ -1714,10 +1721,10 @@ enum Cap {
 /// What a trap's call stack calls a declared fn: its name after its owner's, `Box.at`.
 fn shown_name(d: &Decls, fd: &FnDecl) -> String {
     let owner = match &fd.owner {
-        Some(Owner::Struct(s)) => Some(&d.structs[s.0].name),
-        Some(Owner::Trait(t)) => Some(&d.traits[t.0].name),
+        Some(Owner::Struct(s)) => Some(&d.structs[s].name),
+        Some(Owner::Trait(t)) => Some(&d.traits[t].name),
         Some(Owner::Impl(i)) => match &d.impls[*i].for_ {
-            Ty::Struct(s, ..) => Some(&d.structs[s.0].name),
+            Ty::Struct(s, ..) => Some(&d.structs[s].name),
             _ => None,
         },
         None => None,

@@ -4,7 +4,7 @@
 use crate::ty::*;
 use std::sync::Arc;
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum FuncKey {
     Main,
     /// The code below `@!multitest`: one test case. A `return` in it ends the case.

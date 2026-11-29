@@ -354,6 +354,7 @@ impl Cx<'_> {
             });
         }
         for x in open.into_inner() {
+            self.own_var(x);
             self.tys[x] = Some(Ty::Error);
         }
     }
@@ -377,7 +378,7 @@ impl Cx<'_> {
         // The first in declaration order, so the message is the same each run.
         let missing = (self.items.t(r.tr).methods.iter())
             .filter(|(n, f)| self.items.f(**f).getter && sd.fields.iter().all(|(g, _)| g != *n))
-            .min_by_key(|(_, f)| **f);
+            .min_by_key(|(_, f)| self.items.fn_place(**f));
         match missing.map(|(n, _)| n) {
             Some(n) => {
                 let n = self.syms.text(*n);

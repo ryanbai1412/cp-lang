@@ -66,6 +66,19 @@ fn solve(type_: Type, bound: Bound, env: Bounds) -> Result<ImplChoice, NoImpl | 
   this `List`"). It asks for a marker or an impl.
 - No consumer may resolve a member by its own search.
 
+## Ids
+
+- A fn, struct, trait, const or context id is an `ItemNo`: the number an append-only
+  `Interner` gave its `ItemKey` (its item, and its place among that item's declarations of
+  its kind) the first time it saw it. The number depends on what was interned before, so:
+  - an id is `Copy`, `Eq` and `Hash`, with no `Ord` and no `Display`;
+  - order goes through the declarations (`cpl_next_ir::order::Keys`: where each was built,
+    module order then the order it is written in), never through the number;
+  - no output iterates a hash map or set keyed by an id; it sorts first, by `Keys`;
+  - nothing is kept by an id: what persists names the `ItemId`.
+- Checked by: a test that interns every std key in reverse before building std, and gets
+  the same C++, stdout and diagnostics byte for byte for programs over it.
+
 ## Checked by
 
 - Compiler-held: later layers get `DeclId`s, not names; the name table

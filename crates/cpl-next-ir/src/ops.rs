@@ -592,6 +592,61 @@ pub fn sig(op: Intr, first: Operand) -> Sig {
     Sig { arg: first, res }
 }
 
+/// How a back end that holds scalars in register words runs a scalar operation: the kernel
+/// that takes its operands' words, and so how many words each takes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kernel {
+    /// Two one-word integers: `int`.
+    Int,
+    /// Two `U64`s: `word`.
+    Word,
+    /// Two `F64`s: `float`.
+    Float,
+    /// An `I128` and a second operand of one word (`narrow`, a shift count) or two: `wide`.
+    Wide { narrow: bool },
+    /// Two `I128`s compared: `compare`.
+    WideCmp,
+    /// Two one-word values of this kind compared: `compare`, or `compare_float`.
+    Cmp(Operand),
+    /// One operand: `unary`.
+    Unary(Sig),
+}
+
+impl Kernel {
+    /// The register words of the first operand, of the second (0: none) and of the result.
+    pub fn words(self) -> [usize; 3] {
+        match self {
+            Kernel::Wide { narrow } => [2, if narrow { 1 } else { 2 }, 2],
+            Kernel::WideCmp => [2, 2, 1],
+            Kernel::Unary(s) => [s.arg.words(), 0, s.res.words()],
+            _ => [1, 1, 1],
+        }
+    }
+}
+
+/// The kernel for `op` on a first operand of kind `first` and a second of kind `second`
+/// (`None`: one operand); `None` when no kernel takes these kinds.
+pub fn kernel(op: Intr, first: Operand, second: Option<Operand>) -> Option<Kernel> {
+    use Operand as O;
+    let wide = first == O::I128;
+    Some(match (second, compares(op)) {
+        (None, _) => Kernel::Unary(sig(op, first)),
+        (Some(_), true) if wide => Kernel::WideCmp,
+        (Some(s), false) if wide => Kernel::Wide {
+            narrow: s.words() == 1,
+        },
+        (Some(_), true) => match first {
+            O::Int | O::Bool | O::U64 | O::F64 => Kernel::Cmp(first),
+            _ => return None,
+        },
+        (Some(_), false) => match first {
+            O::U64 => Kernel::Word,
+            O::F64 => Kernel::Float,
+            _ => Kernel::Int,
+        },
+    })
+}
+
 /// The value of kind `k` that register words `w` hold.
 pub fn load(k: Operand, w: [u64; 2]) -> Option<Scalar> {
     Some(match k {

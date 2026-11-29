@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Enforces the commit subject convention in AGENTS.md: `area: summary`.
+root="$(git rev-parse --show-toplevel)"
 subject="$(grep -v '^#' "$1" | head -1)"
 areas='syntax|check|codegen|interp|stdlib|diag|lsp|editors|fmt|lint|stress|judge|tools|cli|docs|site|design|spec|plan|port|frictions|bench|factory|ci|deps|revert'
 case "$subject" in
@@ -15,7 +16,6 @@ fi
 # missing trailer is added from $CPL_DOMAIN or the one plan/domains/<d>/ the
 # commit touches; when neither says, warn rather than refuse.
 if ! git interpret-trailers --parse "$1" | grep -q '^Domain: '; then
-    root="$(git rev-parse --show-toplevel)"
     # shellcheck disable=SC2046
     d="$(python3 "$root/scripts/domain_of.py" $(git diff --cached --name-only))"
     if [ -n "$d" ]; then
