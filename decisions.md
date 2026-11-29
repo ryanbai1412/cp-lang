@@ -10115,3 +10115,8 @@ old case.
   core, no privileged stdlib"; coordinator blind audit, 15:00 PST 11-28). Its text is
   unchanged, so every program means what it meant.
 - **Scope.** cpl-next. `std_unchecked` now checks `std.core` like any std module.
+## 722. R08.2.10 follows closures: a fn passing itself a closure that holds its own function argument is E0319 (check, 2026-11-28)
+
+- **Call.** The checker's growing-instantiation graph (check/growing.rs) has an edge for each set argument a call passes, as well as each type argument, weighted by how many types or closures deeper the caller's parameter sits. A lambda carries only the sets its body names, as link keys it. A cycle that comes back deeper is E0319 at its first call: t05's `solve(half, depth + 1, g)`, with `g = (x: Int) => f(x) + first`, now says so. A call through a trait's fn is not yet followed to the impl it reaches. Link's per-fn instance limit (`LIMIT`) stays as the backstop and reports E0319 at the fn, not as an internal error, until the graph follows dispatch through H's per-impl body query (`BodyKey { at_impl }`). Weighting an impl head's parameters as shallower, through one node per trait fn, flagged std.grid's `Show` impls, because a default method merges every impl's `Self`.
+- **Why.** Everything monomorphizes (R08.2.3). Link stopped t05 only after 400 copies of one fn, with an internal error naming no call.
+- **Reverse.** Drop the set edges; link's limit catches t05 again.

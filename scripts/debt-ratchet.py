@@ -5919,7 +5919,7 @@ COUNTERS = {
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
     "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
-    "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core; target 0)", next_iteration_caps, True),
+    "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),
     "next_link_checker_reads": ("lines of the new pipeline's linker reading checker output, by the data: a `Checked` view call or a carrier of checker output (Core; target 0)", next_link_checker_reads, True),
     "string_keyed_maps": ("name-keyed HashMaps in cpl-check, not NameMap", string_keyed_maps, True),
     "stress_hand_json": ("hand-built JSON in cpl-stress and cpl-wasm", stress_hand_json, True),

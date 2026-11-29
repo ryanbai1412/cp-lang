@@ -193,7 +193,10 @@ struct Pair<A, B = Int>: a: A, b: B
 - Everything is monomorphized; there are no vtables and no `dyn`. (R08.2.3)
 - A generic fn may not reach itself, directly or mutually, at a type that
   grows on every call: `wrap([x], n - 1)` inside `wrap<T>` would need
-  `wrap<List<T>>`, `wrap<List<List<T>>>` and so on (E0319). (R08.2.10)
+  `wrap<List<T>>`, `wrap<List<List<T>>>` and so on (E0319). The same holds
+  for the closures it is given: `solve(half, g)` inside `solve`, where `g`
+  captures `solve`'s own function argument, would need a new `solve` for
+  each closure wrapped around the last (E0319). (R08.2.10)
 - A fn value with unwritten parameter types (an operator such as `+`, an
   overload set such as `max`, or `(a, b) => a * b + 1`) given to a type
   parameter nothing else fixes takes `Int` parameters, as a literal does:

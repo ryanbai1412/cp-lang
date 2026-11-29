@@ -1167,6 +1167,7 @@ core-07/zip-domain-stops-at-shorter-list-and-rev.cp
 core-07/zip-pairs-by-walk.cp
 core-07/zip-takes-a-rev.cp
 core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp
+core-08/a-closure-wrapped-twice-is-two-instances.cp
 core-08/a-fn-item-passes-for-its-own-type-of.cp
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp
 core-08/a-range-type-impl-reads-each-list-item.cp
@@ -1230,6 +1231,7 @@ core-08/getter-impl-on-builtin-type.cp
 core-08/getter-trait-param-from-record-field.cp
 core-08/getter-trait-param-through-seq-element.cp
 core-08/getter-trait-struct-opt-in.cp
+core-08/growth-through-a-trait-fn-is-an-error.cp
 core-08/has-bound-generic-impl.cp
 core-08/if-bound-builtin-impl.cp
 core-08/if-bound-field-trait-record.cp
@@ -2475,6 +2477,7 @@ next/r05_range_read_contract.cp
 next/t01_basic.cp
 next/t02_fnfield.cp
 next/t03_list_of_fns.cp
+next/t05_recursive_closure.cp
 next/t06_overflow.cp
 next/t07_index.cp
 next/t08_div.cp

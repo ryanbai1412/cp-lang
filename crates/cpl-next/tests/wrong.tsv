@@ -430,7 +430,6 @@ next/o21_lender_assign_reads_same.cp	wrong-error	wanted E0604 on line 13, got: o
 next/o22_lender_body_writes_lender_self.cp	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0602: `s` is lent to `at` for writing while its cell is in use, and this uses it
 next/o27_mut_global_callee_reads_same.cp	wrong-error	wanted E0601 on line 6, got: own: program:6:1: E0602: `a` is lent for writing, and the call also reaches it another way
 next/t04_selfcapture.cp	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
-next/t05_recursive_closure.cp	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
 next/t20_walk_and_push.cp	wrong-error	wanted E0602 on line 7, got: own: program:6:1: E0602: `log` is lent to `each` for the whole loop, and the loop body writes it
 next/t24_dual_reassign.cp	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
 next/t28_cap_ref2.cp	wrong-reject	own: program:7:5: E0602: `cnt` is written here while `inc`, which borrows it, is still used

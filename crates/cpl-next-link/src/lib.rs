@@ -288,7 +288,19 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             };
             *made.entry(key.func.decl()).or_insert(0usize) += 1;
             if made[&key.func.decl()] > LIMIT {
-                l.errors.push(Msg::internal(format!("instantiation does not end: `{}` makes a new copy of itself at every level, which the checker's growing-type rule (R08.2.10) does not see (a function passed to its own recursive call, wrapped in a new closure)", f.name)));
+                // R08.2.10's edges stop at a trait's fn; until they follow it to the impl, this
+                // limit is what finds growth through dispatch.
+                let text =
+                    cpl_diag::msgs::ir::GROWING_INSTANTIATION_THROUGH_A_TRAIT.say(&[&f.name]);
+                let m = Msg::verdict(cpl_diag::codes::GROWING_INSTANTIATION, text);
+                let decl = key
+                    .func
+                    .decl()
+                    .or_else(|| f.maker.as_ref().and_then(FuncKey::decl));
+                l.errors.push(match decl {
+                    Some(g) => Msg::at(d.f(g).span.clone(), m),
+                    None => m,
+                });
                 break;
             }
             // A fn used at a domain declared in its own body: inside that instance the type
