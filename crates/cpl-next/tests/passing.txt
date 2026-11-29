@@ -2965,6 +2965,7 @@ std-models/math-round.cp
 std-models/math-trig.cp
 std-models/memo-array.cp
 std-models/merge-segs.cp
+std-models/ntt-index-op-transform.cp
 std-models/opt.cp
 std-models/pair.cp
 std-models/persistent-array.cp
