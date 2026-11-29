@@ -295,21 +295,6 @@ pub fn dedup<T: Eq>(mut self: List<T>):
             n += 1
     while self.len > n: let _ = self.pop()
 
-/// `self` without each value equal to the one before it: the value form of `dedup`, as `sorted` is of `sort`.
-/// Works on any `Seq`. \(O(n)\) time without hashing.
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.deduped() == []`
-/// order: first of each run, in input order; a new `List`, keyed from 0
-/// traps: never
-/// example: `[1, 1, 2, 1].deduped() == [1, 2, 1]`
-pub fn deduped<S: Seq<T>, T: Eq>(self: S) -> List<T>:
-    var out: List<T> = []
-    for x in self:
-        if out.is_empty or out.last! != x:
-            out.push(x)
-    out
-
 /// \(O(n)\). The positions holding a new strict maximum, left to right: the first position, then
 /// each one greater than everything before it. `record_highs(by: f)` compares `f(x)`.
 ///
@@ -1573,6 +1558,21 @@ pub trait Seq<T>:
         var acc = m.id
         for x in self: acc = m.op(acc, x)
         acc
+    /// `self` without each value equal to the one before it: the value form of `dedup`, as `sorted` is of `sort`.
+    /// Works on any `Seq`. \(O(n)\) time without hashing.
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.deduped() == []`
+    /// order: first of each run, in input order; a new `List`, keyed from 0
+    /// traps: never
+    /// example: `[1, 1, 2, 1].deduped() == [1, 2, 1]`
+    @free_form
+    fn deduped(self) -> List<T> where T: Eq:
+        var out: List<T> = []
+        for x in self:
+            if out.is_empty or out.last! != x:
+                out.push(x)
+        out
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
