@@ -8,14 +8,6 @@ pub use cpl_next_ir::run::{Outcome, Trap};
 use cpl_next_ir::run::{Room, RunInput, Written};
 use std::rc::Rc;
 
-/// What a `Raw<T>` holds. Integers are stored flat, so storage of a hundred million of them
-/// costs what it costs in the C++.
-#[derive(Clone, Debug)]
-pub enum Store {
-    Ints(Vec<i64>),
-    Any(Vec<V>),
-}
-
 #[derive(Clone, Debug, Default)]
 pub enum V {
     #[default]
@@ -28,7 +20,7 @@ pub enum V {
     F64(f64),
     Agg(Vec<V>),
     /// Storage is shared until written, so a copy costs nothing until then.
-    Raw(Rc<Store>),
+    Raw(Rc<Vec<V>>),
     Clo(usize, Vec<V>),
     /// A `var` in a frame still on the stack (`None`: a global).
     Ref(Option<usize>, usize),
@@ -215,15 +207,10 @@ impl<'a> Machine<'a> {
                 let V::Raw(r) = self.place(fp, b)? else {
                     return broken("a cell of a value that is not storage");
                 };
-                // A cell handed out as a place holds a value, so integer storage widens to values.
-                let s = Rc::make_mut(r);
-                if let Store::Ints(xs) = s {
-                    *s = Store::Any(std::mem::take(xs).into_iter().map(V::Int).collect());
-                }
-                let Store::Any(xs) = s else {
-                    return broken("storage that did not widen");
-                };
-                match usize::try_from(i).ok().and_then(|i| xs.get_mut(i)) {
+                match usize::try_from(i)
+                    .ok()
+                    .and_then(|i| Rc::make_mut(r).get_mut(i))
+                {
                     Some(v) => v,
                     None => return broken("a cell outside its storage"),
                 }
@@ -422,7 +409,7 @@ impl<'a> Machine<'a> {
         }
     }
     /// The storage a lent operand names, to take from or write.
-    fn lent_raw(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<&mut Rc<Store>> {
+    fn lent_raw(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<&mut Rc<Vec<V>>> {
         match a {
             Arg::Lend(p) => match self.place(fp, p)? {
                 V::Raw(r) => Ok(r),
@@ -436,10 +423,7 @@ impl<'a> Machine<'a> {
         let (n, V::Raw(r)) = (self.int(&args[1], fp)?, self.arg(&args[0], fp)?) else {
             return broken("text of non-storage");
         };
-        let Store::Any(cs) = &*r else {
-            return broken("text of storage of another kind");
-        };
-        Ok(ops::text(n, cs.iter().map(scalar))?)
+        Ok(ops::text(n, r.iter().map(scalar))?)
     }
     fn int(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<i64> {
         match self.arg(a, fp)? {
@@ -452,7 +436,7 @@ impl<'a> Machine<'a> {
             EK::Int(i) => V::Int(*i),
             EK::F64(b) => V::F64(f64::from_bits(*b)),
             EK::Bool(b) => V::Bool(*b),
-            EK::Text(t) => V::Raw(Rc::new(Store::Any(t.bytes().map(V::Char).collect()))),
+            EK::Text(t) => V::Raw(Rc::new(t.bytes().map(V::Char).collect())),
             EK::Unit => V::Unit,
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
                 return broken("a domain value the link step did not resolve")
@@ -555,7 +539,7 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(match op {
-            Intr::RawEmpty => V::Raw(Rc::new(Store::Any(Vec::new()))),
+            Intr::RawEmpty => V::Raw(Rc::default()),
             Intr::RawNew | Intr::RawCap => {
                 let n = self.int(&args[0], fp)?;
                 let fill = match op {
@@ -563,30 +547,20 @@ impl<'a> Machine<'a> {
                     _ => V::Unit,
                 };
                 let n = self.room.cells(self.p, ty, n)?;
-                V::Raw(Rc::new(match fill {
-                    V::Int(x) => Store::Ints(vec![x; n]),
-                    fill => Store::Any(vec![fill; n]),
-                }))
+                V::Raw(Rc::new(vec![fill; n]))
             }
             Intr::RawTake => {
                 let i = self.int(&args[1], fp)?;
-                match Rc::make_mut(self.lent_raw(&args[0], fp)?) {
-                    Store::Ints(xs) => V::Int(xs[ops::cell(i, xs.len(), false)?]),
-                    Store::Any(xs) => {
-                        let i = ops::cell(i, xs.len(), false)?;
-                        std::mem::replace(&mut xs[i], V::Unit)
-                    }
-                }
+                let xs = Rc::make_mut(self.lent_raw(&args[0], fp)?);
+                let i = ops::cell(i, xs.len(), false)?;
+                std::mem::take(&mut xs[i])
             }
             Intr::RawGet => {
                 let V::Raw(r) = self.arg(&args[0], fp)? else {
                     return broken("read of non-storage");
                 };
                 let i = self.int(&args[1], fp)?;
-                match &*r {
-                    Store::Ints(xs) => V::Int(xs[ops::cell(i, xs.len(), false)?]),
-                    Store::Any(xs) => xs[ops::cell(i, xs.len(), false)?].clone(),
-                }
+                r[ops::cell(i, r.len(), false)?].clone()
             }
             Intr::Out => {
                 let text = self.text(args, fp)?;
@@ -597,13 +571,9 @@ impl<'a> Machine<'a> {
             Intr::RawSet => {
                 let i = self.int(&args[1], fp)?;
                 let x = self.arg(&args[2], fp)?;
-                match (Rc::make_mut(self.lent_raw(&args[0], fp)?), x) {
-                    (Store::Ints(xs), V::Int(x)) => {
-                        ops::cell(i, xs.len(), true).map(|i| xs[i] = x)?
-                    }
-                    (Store::Any(xs), x) => ops::cell(i, xs.len(), true).map(|i| xs[i] = x)?,
-                    (Store::Ints(_), _) => return broken("a non-integer in integer storage"),
-                }
+                let xs = Rc::make_mut(self.lent_raw(&args[0], fp)?);
+                let i = ops::cell(i, xs.len(), true)?;
+                xs[i] = x;
                 V::Unit
             }
             _ => return broken("a scalar operation outside `ops::scalar`"),
