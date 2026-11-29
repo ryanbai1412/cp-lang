@@ -716,6 +716,57 @@ impl Cx<'_> {
             _ => None,
         }
     }
+    /// A table's axis written as a value, `[keys] k => ..` or `[s.keys] k => ..`. A range of a
+    /// type other than `Int` gives the keys its array covers, held once (R04b.1.5); an `Int`
+    /// range or a count is a domain of its own, as `array_axis` gives.
+    pub(super) fn table_axis(
+        &mut self,
+        ix: &next::Type,
+        out: &mut Vec<TStmt>,
+    ) -> Option<Result<TExpr, Ty>> {
+        let span = self.at(ix);
+        let (e, shown) = match ix {
+            next::Type::Range(r) => match r.expr()? {
+                next::Expr::Range(_) => return None,
+                e => {
+                    let shown = written_end(&e, false)
+                        .map_or(Shown::RunTimeEnds, |h| Shown::Ends(format!("0..{h}")));
+                    (self.expr_as_typed(&e, None), shown)
+                }
+            },
+            next::Type::Path(p) => {
+                let segs: Vec<SyntaxToken> = p.segments().collect();
+                let [n] = &segs[..] else {
+                    return None;
+                };
+                let n = n.text();
+                if p.generic_args().is_some()
+                    || self.lookup(n).is_none()
+                    || self.domain_named(n).is_some()
+                {
+                    return None;
+                }
+                (self.name(n, span), Shown::Ends(format!("0..{n}")))
+            }
+            _ => return None,
+        };
+        if !self.is_range(&e.ty) || self.int_range(&e.ty) {
+            let zero = TExpr {
+                kind: TK::Int(0),
+                ty: Ty::Int,
+                span,
+            };
+            return Some(Err(self.axis_domain(zero, e, false, shown, span, out)));
+        }
+        let ty = e.ty.clone();
+        let v = self.temp("$keys", ty.clone());
+        out.push(TStmt::Let(v, e));
+        Some(Ok(TExpr {
+            kind: TK::Var(v),
+            ty,
+            span,
+        }))
+    }
     /// An axis `[lo..hi]` with a value end, or a count `[n]`: a domain of its own.
     pub(super) fn value_axis(
         &mut self,
