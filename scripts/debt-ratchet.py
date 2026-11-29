@@ -5127,6 +5127,23 @@ def next_link_typed_fields(root: Path) -> list[str]:
     return out
 
 
+# A built `TK::Owned(...)`, not a pattern binding one (`TK::Owned(b)`).
+CHECK_OWNED_RE = re.compile(r"\bTK::Owned\((?!\s*\w+\s*\))")
+
+
+def next_check_owned_decisions(root: Path) -> list[str]:
+    """Each `TK::Owned` the checker builds: whether a value is moved or copied is ownership's
+    to decide (cpl-next-own), not the checker's (coordinator 08:51 11-29). Owner H; target 0."""
+    out = []
+    for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
+        if p.name.endswith("_tests.rs"):
+            continue
+        for i, l in enumerate(_lines(p), 1):
+            if not l.lstrip().startswith("//") and CHECK_OWNED_RE.search(l):
+                out.append(f"{_rel(root, p)}:{i}")
+    return out
+
+
 RETAINED_HOLDER_RE = re.compile(r"^\s*(?:pub(?:\([\w:]+\))?\s+)?struct\s+(\w+)\b")
 RETAINED_FIELD_RE = re.compile(r"^\s*(?:pub(?:\([\w:]+\))?\s+)?(\w+)\s*:\s*(.+?),?\s*$")
 
@@ -6289,7 +6306,8 @@ HARD_FLOOR = {"config_schemas": 1}  # cpl-config, the one cp.toml reader
 # down.
 NO_RAISE = frozenset({"old_pipeline_lines", "next_wrong_outputs", "next_wrong_accepts", "next_refused",
                       "facade_disagreements", "explain_copy_mismatches",
-                      "next_lower_relay_fields", "next_retained_check_state"})
+                      "next_lower_relay_fields", "next_retained_check_state",
+                      "next_check_owned_decisions"})
 # name -> the counter whose 0 makes it hard-zero: the library gate and core's privilege left
 # on lane-j-check (d2e40c3a7) are is_library and its callers, which go once every std module
 # compiles (Lane A, coordinator 23:42).
@@ -6480,6 +6498,7 @@ COUNTERS = {
     "host_stack_deps": ("manifest lines naming `stacker`, which grows the host stack (Core)", host_stack_deps, True),
     "link_reads_check": ("checker types and diagnostics the new pipeline's linker's inputs reach by the type graph (Core)", link_reads_check, True),
     "next_error_truncations": ("probes in the new checker that diagnose, then drop what they found (`errors.truncate`) (Core; target 0)", next_error_truncations, True),
+    "next_check_owned_decisions": ("`TK::Owned` the new checker builds, deciding a move or copy that is ownership's (Core, owner H; target 0)", next_check_owned_decisions, True),
     "next_retained_check_state": ("fields of the checker's context a query object holds past finish(), keeping a finished program's check state alive (Core, owner C; target 0)", next_retained_check_state, True),
     "next_lower_relay_fields": ("reads of the checker's `Typed` that the new pipeline's lower relays into `Generic` fields rather than lowers from statements, the path that would forge next_link_typed_fields (Core, owner D/C; target 0)", next_lower_relay_fields, True),
     "next_iteration_caps": ("numeric loop and instance caps in the new pipeline's linker and ownership, standing in for a fixpoint (Core, owner D; target 0; 1 left: link's LIMIT, the backstop for growth through trait dispatch until R08.2.10's edges follow a trait's fn to its impl, decision 722)", next_iteration_caps, True),

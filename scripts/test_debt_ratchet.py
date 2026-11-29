@@ -400,6 +400,20 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(len(got), 2)
             self.assertIn("the debt is paid", got[0])
 
+    def test_next_check_owned_decisions_counts_built_owned_not_patterns(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "crates/cpl-next-check/src/assign.rs", "\n".join([
+                "let kind = TK::Owned(Box::new(v));",
+                "    | TK::Owned(b)",
+                "// TK::Owned(Box::new(x)) in a comment",
+                "TK::Field(e, _) | TK::Owned(e) => {",
+                "kind: TK::Owned(place.into()),",
+            ]) + "\n")
+            self.assertEqual(dr.next_check_owned_decisions(root),
+                             ["crates/cpl-next-check/src/assign.rs:1", "crates/cpl-next-check/src/assign.rs:5"])
+            self.assertIn("next_check_owned_decisions", dr.NO_RAISE)
+
     def test_next_retained_check_state_counts_cx_fields_a_query_object_keeps(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
