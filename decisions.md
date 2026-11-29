@@ -10311,3 +10311,5 @@ and C's seven Rev cases once the Rev commit lands.
   could cost a pass over the source at every write. A trace never changes a run.
 - **Reverse.** Show such values again only through a write that calls no program code.
   Lane E, default after 30 min.
+
+## 742. (reserved, B: Impls apart where a bound never holds in the later impl's import closure)
