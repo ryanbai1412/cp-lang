@@ -1774,14 +1774,14 @@ fn compact_locals(f: &mut Func<CTy>) {
         }
     });
     f.params.iter_mut().for_each(|(l, _)| *l = to[*l]);
+    // A per-local list may stop short: the locals past its end take its default.
     fn keep<T>(v: &mut Vec<T>, used: &[bool]) {
-        if v.len() == used.len() {
-            let mut i = 0;
-            v.retain(|_| (used[i], i += 1).0);
-        }
+        let mut i = 0;
+        v.retain(|_| (used.get(i).copied().unwrap_or(true), i += 1).0);
     }
     keep(&mut f.locals, &used);
     keep(&mut f.names, &used);
+    keep(&mut f.temps, &used);
     keep(&mut f.vars, &used);
     keep(&mut f.declared, &used);
 }
