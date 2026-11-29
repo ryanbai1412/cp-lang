@@ -215,7 +215,7 @@ impl<'a> Evaluator<'a> {
             // A constant is worked out in the compiler, so each check costs nothing there and
             // one that fails is a compile error, whatever checks the build keeps at run time.
             Build::program(None, Checks::CHECKED),
-            None,
+            &[],
             &check::Ids::default(),
             main,
         );

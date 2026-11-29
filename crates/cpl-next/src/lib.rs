@@ -347,13 +347,13 @@ fn staged(
 
 /// A check of the program `d` collected, given its items `top` in order and the bodies it checks
 /// whether or not a reference reaches them: the program's fns, the trace role's (which events
-/// reach after checking, contract 8), and with `library` every fn that library module declares.
+/// reach after checking, contract 8), and every fn the modules `library` names declare.
 pub(crate) fn checker<'a>(
     d: &'a decls::Decls,
     bodies: &'a dyn cpl_next_decls::views::Bodies,
     consts: &'a dyn check::Consts,
     build: Build,
-    library: Option<decls::ModId>,
+    library: &[decls::ModId],
     prior: &check::Ids,
     top: &[ItemId],
 ) -> check::Checker<'a> {
@@ -400,7 +400,7 @@ pub(crate) fn checker<'a>(
     }
     for id in d.fns.ids() {
         let m = d.f(id).module;
-        if Some(m) == library || d.of_program(m) || MarkSearches::traces(d, id) {
+        if library.contains(&m) || d.of_program(m) || MarkSearches::traces(d, id) {
             c.body(id);
         }
     }
@@ -488,7 +488,7 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
         &loaded,
         &values,
         build.clone(),
-        None,
+        &[],
         &check::Ids::default(),
         &d.statements,
     )
@@ -549,30 +549,112 @@ pub(crate) fn quiet_errors(f: &Front) -> Vec<(String, usize)> {
     by.into_iter().collect()
 }
 
-/// Checks each of `db`'s std modules as the program that only uses it, in a file named for
-/// it, which it sets and removes again.
+/// Each of `db`'s std modules' diagnostics, in `StdModules` order: its group's bodies checked
+/// over std alone, each group once.
 pub(crate) fn std_unchecked(
     db: &Db,
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<(String, Vec<Diag>)> {
+    let groups = match db.get::<modules::StdComponents>(&()) {
+        Ok(x) => x,
+        Err(e) => return vec![(modules::STD.into(), vec![Diag::internal(&e)])],
+    };
     let index = match db.get::<modules::StdIndexed>(&()) {
         Ok(x) => x,
         Err(e) => return vec![(modules::STD.into(), vec![Diag::internal(&e)])],
     };
-    (index.names.iter())
-        .filter(|m| Some(*m) != index.prelude_module.as_ref())
-        .map(|m| {
+    let mut by = vec![Vec::new(); index.names.len()];
+    for (m, ds) in (0..groups.len()).flat_map(|c| std_group_unchecked(db, c, judge, checks)) {
+        by[m] = ds;
+    }
+    (index.names.iter().zip(by))
+        .filter(|(m, _)| Some(*m) != index.prelude_module.as_ref())
+        .map(|(m, ds)| (m.clone(), ds))
+        .collect()
+}
+
+/// Checks each of `db`'s std modules as the program that only uses it, in a file named for
+/// it, which it sets and removes again: what each group checked alone must say.
+#[cfg(test)]
+pub(crate) fn std_unchecked_by_module(
+    db: &Db,
+    judge: Option<&Judge>,
+    checks: Checks,
+) -> Vec<(usize, Vec<Diag>)> {
+    let index = match db.get::<modules::StdIndexed>(&()) {
+        Ok(x) => x,
+        Err(e) => return vec![(0, vec![Diag::internal(&e)])],
+    };
+    (index.names.iter().enumerate())
+        .filter(|(_, m)| Some(*m) != index.prelude_module.as_ref())
+        .map(|(i, m)| {
             let root = FileId::new(m);
             let ds = std_unchecked_in(db, &root, m, judge, checks);
             match db.remove::<Source>(&root) {
-                Ok(()) => (m.to_string(), ds),
-                Err(e) => (m.to_string(), vec![Diag::internal(&e)]),
+                Ok(()) => (i, ds),
+                Err(e) => (i, vec![Diag::internal(&e)]),
             }
         })
         .collect()
 }
 
+/// The diagnostics of std group `c`'s own modules, by `StdModules` place: every
+/// body of the group checked over std alone, with no program to reach or to slice it.
+pub(crate) fn std_group_unchecked(
+    db: &Db,
+    c: usize,
+    judge: Option<&Judge>,
+    checks: Checks,
+) -> Vec<(usize, Vec<Diag>)> {
+    let got = (db.get::<modules::StdIndexed>(&()))
+        .and_then(|i| Ok((i, db.get::<modules::StdComponents>(&())?)))
+        .and_then(|(i, g)| Ok((i, g, db.get::<modules::StdDecls>(&())?)));
+    let (index, groups, std) = match got {
+        Ok(x) => x,
+        Err(e) => return vec![(0, vec![Diag::internal(&e)])],
+    };
+    let own: Vec<usize> = (groups[c].modules.iter().copied())
+        .filter(|&i| Some(&index.names[i]) != index.prelude_module.as_ref())
+        .collect();
+    let loaded = modules::load_std(db);
+    let d = decls::collect(&std.0, &loaded.modules, &loaded.seen, &loaded.prelude);
+    let at: Vec<decls::ModId> = (own.iter())
+        .filter_map(|&i| d.module_names.iter().position(|n| *n == index.names[i]))
+        .map(decls::ModId)
+        .collect();
+    let values = consts::Evaluator::new(&d, &loaded);
+    let build = Build::program(judge.cloned(), checks);
+    let t = checker(
+        &d,
+        &loaded,
+        &values,
+        build,
+        &at,
+        &check::Ids::default(),
+        &[],
+    )
+    .finish()
+    .0;
+    let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
+        .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
+        .collect();
+    let of = |d: &Diag| (d.at.as_ref().map(|a| a.file.clone())).or(d.module.clone());
+    (own.into_iter())
+        .map(|i| {
+            let m = index.names[i].as_str();
+            (
+                i,
+                ds.iter()
+                    .filter(|d| of(d).as_deref() == Some(m))
+                    .cloned()
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+#[cfg(test)]
 fn std_unchecked_in(
     db: &Db,
     root: &FileId,
@@ -598,7 +680,7 @@ fn std_unchecked_in(
         &loaded,
         &values,
         Build::program(judge.cloned(), checks),
-        at,
+        at.as_slice(),
         &check::Ids::default(),
         &d.statements,
     )
