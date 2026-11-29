@@ -116,6 +116,10 @@ vars! {
     /// Comma-separated parts of case ids: cpl-next's conformance test runs only the cases whose
     /// id holds one, for a quick local loop; the commit gate and CI always run every case.
     NEXT_ONLY = "CPL_NEXT_ONLY";
+    /// A file of case ids, one per line: cpl-next's conformance test runs exactly those cases
+    /// (`scripts/compare.py` passes it the cases it compares); like `CPL_NEXT_ONLY`, a quick
+    /// loop's, never the gate's.
+    NEXT_CASES = "CPL_NEXT_CASES";
     /// `i/n`: cpl-next's conformance test runs the i-th of n shards of the cases, split by a hash
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
     /// the full run.

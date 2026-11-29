@@ -5,7 +5,7 @@
 | Kind | Process |
 | Owner | infra |
 | Status | Active |
-| Describes | `scripts/land.sh`, `scripts/check.sh`, `.githooks/`, `.github/workflows/ci.yml`, `culprit.yml` |
+| Describes | `scripts/land.sh`, `scripts/compare.sh`, `scripts/check.sh`, `.githooks/`, `.github/workflows/ci.yml`, `culprit.yml` |
 
 How a commit gets onto main, what checks it, and what happens when main goes
 red.
@@ -34,6 +34,23 @@ scripts/land.sh
   when a commit grew `cpl_lsp` 544 B gz past its budget.
 - Work lands straight on main. There are no pull requests and no review
   gate.
+
+## Compare a change against main
+
+```sh
+scripts/compare.sh --only core-07,std-search   # or a file of case ids, one per line
+# compare: 212 cases against 87190e8b9 in 95 s: 1 regressed, 3 fixed; target/compare/87190e8b9abc.tsv
+```
+
+- It runs cpl-next's programs test on this tree and on its merge base with
+  `origin/main`, and writes one TSV of the cases whose verdict or detail
+  differ: regressed, fixed, changed, new, or unrun on the base, each tagged
+  with the lane owning the stage that answers it. It exits 1 on a
+  regression.
+- The base's verdicts are cached by SHA (`~/.cache/cpl-compare`), filled
+  from that SHA's CI `lists@` shards when its run kept all 16, else by
+  running only the missing cases on a cached worktree and target dir.
+- `CPL_NEXT_CASES=<file>` runs the programs test on exactly the listed cases.
 
 ## The queue
 

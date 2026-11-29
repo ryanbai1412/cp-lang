@@ -1297,10 +1297,23 @@ fn every_case_is_where_the_lists_say() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let mut cases = all_cases();
-    let only = cpl_env::NEXT_ONLY.text();
-    if let Some(only) = &only {
+    let listed = cpl_env::NEXT_CASES.text().map(|f| {
+        let ids = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("CPL_NEXT_CASES={f}: {e}"));
+        ids.lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(String::from)
+            .collect::<std::collections::BTreeSet<_>>()
+    });
+    let only = cpl_env::NEXT_ONLY
+        .text()
+        .or(listed.as_ref().map(|_| String::new()));
+    if let Some(ids) = &listed {
+        cases.retain(|(id, _)| ids.contains(id));
+    }
+    if let Some(only) = cpl_env::NEXT_ONLY.text() {
         cases.retain(|(id, _)| only.split(',').any(|part| id.contains(part)));
-    } else {
+    } else if listed.is_none() {
         assert!(
             cases.len() > 4000,
             "only {} cases: the conformance suite was not found",
