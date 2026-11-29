@@ -442,3 +442,13 @@ patch_id = "04db07d73ec9dea42c081f2189bd18a31d40a074"
 why = "std-models/counter.cp (same case as next_unbuilt_refusals 87->88): link refusal in Counter.add, std.hashmap:364; link gap predates 608ee0f42; exit: D's link fix; owner D"
 signed_by = "coordinator"
 signed_at = 2026-11-28T21:56:00-08:00
+
+[[raise]]
+counter = "next_whole_program_inputs_ids"
+old = 120
+new = 120
+ids = ["crates/cpl-next-decls/src/decls/collect.rs: fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, first: bool) {"]
+why = "same site, parameter `from: usize` -> `building: &[bool]`, count unchanged (120); exit: std_sigs step 3 drops the d: &mut Decls holder; owner I"
+expires = 2026-12-05T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-28T23:44:33-08:00
