@@ -465,3 +465,89 @@ impl Cx<'_> {
         }
     }
 }
+
+/// What check says of one instance link reaches of a fn walking a type parameter's fields
+/// (R08.2.13).
+pub struct InstanceAnswer {
+    /// The copy it is checked as; `None` where it reaches itself at a type that grows (E0319).
+    pub copy: Option<u32>,
+    /// Its body at the instance's types, when this answer made the copy: `None` with a copy is
+    /// one another call made first.
+    pub typed: Option<TypedFn>,
+    pub msgs: Vec<Msg>,
+}
+
+/// The instances link asks for once the program is checked, each checked once: an instance
+/// asked again is its first answer.
+pub struct Instances<'a> {
+    cx: Cx<'a>,
+    answers: HashMap<(BodyKey, Vec<Ty>), InstanceAnswer>,
+    /// The instance whose body asked for each: the chain a growth is said along.
+    by: HashMap<(BodyKey, Vec<Ty>), (BodyKey, Vec<Ty>)>,
+}
+
+impl<'a> Instances<'a> {
+    pub(super) fn new(cx: Cx<'a>) -> Self {
+        Instances {
+            cx,
+            answers: HashMap::new(),
+            by: HashMap::new(),
+        }
+    }
+    /// The key of `f`'s own body, checked under no context.
+    pub fn body_key(&self, f: FnId) -> BodyKey {
+        self.cx.body_key(f, None)
+    }
+    /// The instance of `key` at `targs`, asked by the call `at` in `demanded_by`'s body.
+    pub fn answer(
+        &mut self,
+        key: &BodyKey,
+        targs: &[Ty],
+        demanded_by: Option<&(BodyKey, Vec<Ty>)>,
+        at: SourceId,
+    ) -> &InstanceAnswer {
+        let k = (key.clone(), targs.to_vec());
+        if !self.answers.contains_key(&k) {
+            if let Some(d) = demanded_by {
+                self.by.insert(k.clone(), d.clone());
+            }
+            let a = self.check(&k, at);
+            self.answers.insert(k.clone(), a);
+        }
+        &self.answers[&k]
+    }
+    fn check(&mut self, k: &(BodyKey, Vec<Ty>), at: SourceId) -> InstanceAnswer {
+        let cx = &mut self.cx;
+        let Some(g) = k.0.fn_id(cx.items) else {
+            let (copy, typed, msgs) = (None, None, Vec::new());
+            return InstanceAnswer { copy, typed, msgs };
+        };
+        // One the program's own check made is that copy.
+        if let Some(&old) = cx.ids.insts.get(k) {
+            let (copy, typed, msgs) = (Some(old), None, Vec::new());
+            return InstanceAnswer { copy, typed, msgs };
+        }
+        // Each asker was answered before what it asks, so the chain ends.
+        let mut stack = Vec::new();
+        let mut up = self.by.get(k);
+        while let Some(d) = up {
+            stack.extend(d.0.fn_id(cx.items).map(|h| (h, d.1.clone())));
+            up = self.by.get(d);
+        }
+        stack.reverse();
+        let (n, m) = (cx.errors.len(), cx.growth.len());
+        cx.inst_stack = stack;
+        let mut made = Vec::new();
+        let copy = cx.check_instance(g, k.0.at_impl.clone(), &k.1, &at, Some(&mut made));
+        cx.inst_stack.clear();
+        let mut msgs = cx.errors.split_off(n);
+        let growth = cx.growth.split_off(m);
+        let code = cpl_diag::codes::GROWING_INSTANTIATION;
+        // R08.2.10 said already that these calls grow.
+        if !cx.errors.iter().any(|m| m.code == code) {
+            msgs.extend(growth);
+        }
+        let typed = made.pop().map(|(_, _, tf)| tf);
+        InstanceAnswer { copy, typed, msgs }
+    }
+}

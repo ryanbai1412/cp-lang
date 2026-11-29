@@ -492,7 +492,8 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
         &check::Ids::default(),
         &d.statements,
     )
-    .finish();
+    .finish()
+    .0;
     out.extend(diags(Stage::Check, &t.errors));
     let g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
@@ -601,7 +602,8 @@ fn std_unchecked_in(
         &check::Ids::default(),
         &d.statements,
     )
-    .finish();
+    .finish()
+    .0;
     let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(
         Stage::Check,
         &t.errors,

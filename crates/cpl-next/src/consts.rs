@@ -222,7 +222,7 @@ impl<'a> Evaluator<'a> {
         for at in values {
             c.value(at.clone());
         }
-        let t = c.finish();
+        let t = c.finish().0;
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
         if (t.errors.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {

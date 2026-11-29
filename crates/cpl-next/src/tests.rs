@@ -885,7 +885,8 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             prior,
             &d.statements,
         )
-        .finish();
+        .finish()
+        .0;
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let bodies: std::collections::HashMap<String, String> = (t.fns.iter())
             .filter(|(id, _)| {
@@ -938,7 +939,8 @@ fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
             &check::Ids::default(),
             &d.statements,
         )
-        .finish();
+        .finish()
+        .0;
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let mut keys: Vec<_> = (t.ids.insts.keys())
             .map(|(b, ts)| (b.clone(), format!("{ts:?}")))
@@ -953,6 +955,69 @@ fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
     assert!(was.iter().any(|(b, _)| &*b.fn_.item.name == "n"), "{was:?}");
     let now = keys(&format!("fn before() -> Int = 1\n\n{walk}\n{run}"));
     assert_eq!(was, now);
+}
+
+/// An instance link asks for once the program is checked is checked once: asked again, it is
+/// the first answer, and one the program's own check made is that copy, with no body again.
+#[test]
+fn an_instance_asked_twice_is_checked_once() {
+    let walk =
+        "fn n<Ss>(..xs: Ss) -> Int:\n    var k = 0\n    for f in fields(xs): k += f.len\n    k\n";
+    let check = |src: &str, ask: Option<Vec<cpl_next_ir::ty::Ty>>| {
+        let (db, root) = alone(src, &Roots::std());
+        let loaded = modules::load(&db, &root);
+        let d = decls::collect(
+            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
+        let values = consts::Evaluator::new(&d, &loaded);
+        let (t, mut instances) = checker(
+            &d,
+            &loaded,
+            &values,
+            Build::program(None, Checks::CHECKED),
+            None,
+            &check::Ids::default(),
+            &d.statements,
+        )
+        .finish();
+        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
+        let key = instances.body_key(n);
+        assert!(t.per_instance.contains(&key.fn_), "{:?}", t.per_instance);
+        let made: Vec<_> = (t.ids.insts.iter())
+            .filter(|((b, _), _)| *b == key)
+            .map(|((_, ts), k)| (ts.clone(), *k))
+            .collect();
+        let Some(ts) = ask else {
+            return (made, Vec::new());
+        };
+        let at = d.f(n).item.at(cpl_diag::Span::default());
+        let answers: Vec<_> = (0..2)
+            .map(|_| {
+                let a = instances.answer(&key, &ts, None, at.clone());
+                (a.copy, a.typed.is_some(), a.msgs.len())
+            })
+            .collect();
+        (made, answers)
+    };
+    let (made, _) = check(&format!("{walk}\nprint(n([4], [5, 6]))\n"), None);
+    let [(ts, k)] = &made[..] else {
+        panic!("{made:?}")
+    };
+    let (_, again) = check(
+        &format!("{walk}\nprint(n([4], [5, 6]))\n"),
+        Some(ts.clone()),
+    );
+    assert_eq!(again, vec![(Some(*k), false, 0); 2]);
+    let (none, fresh) = check(&format!("{walk}\nprint(1)\n"), Some(ts.clone()));
+    assert!(none.is_empty(), "{none:?}");
+    let [(Some(c), true, 0), (Some(d), true, 0)] = &fresh[..] else {
+        panic!("{fresh:?}")
+    };
+    assert_eq!(c, d);
 }
 
 /// A body that puts a function in a global's set leaves a body that reads the global typed the
@@ -984,7 +1049,8 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &check::Ids::default(),
             &d.statements,
         )
-        .finish();
+        .finish()
+        .0;
         let ours = |m: &&cpl_next_decls::diag::Msg| {
             m.at.as_ref()
                 .is_some_and(|a| &*a.item.module == modules::PROGRAM)

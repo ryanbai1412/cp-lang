@@ -36,6 +36,7 @@ pub use free::{free_vars, group_free};
 mod from_op;
 mod index;
 mod instances;
+pub use instances::{InstanceAnswer, Instances};
 mod labels;
 mod lambda;
 mod list;
@@ -356,6 +357,7 @@ struct AsBody {
     /// Each such `C` and the body domain it is.
     doms: Vec<(DomId, DomId)>,
 }
+#[derive(Clone)]
 pub struct TypedFn {
     pub self_local: Option<LocalId>,
     pub params: Vec<LocalId>,
@@ -488,6 +490,8 @@ pub struct Typed {
     /// The library fns reached only through a trait: what is wrong in one is said if it runs.
     pub quiet: HashSet<FnId>,
     pub ids: Ids,
+    /// The fns each instance of which link reaches is checked on its own (R08.2.13).
+    pub per_instance: std::collections::BTreeSet<ItemKey>,
 }
 
 enum SetVar {
@@ -1268,7 +1272,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Checks the bodies the given items reach, and answers the whole.
-    pub fn finish(self) -> Typed {
+    pub fn finish(self) -> (Typed, Instances<'a>) {
         let Checker {
             mut cx,
             errs,
@@ -1646,11 +1650,14 @@ impl<'a> Checker<'a> {
                 unify::const_errors(cx.values, t, &mut cx.errors);
             }
         }
-        Typed {
+        let per_instance = (cx.per_instance.iter())
+            .map(|f| cx.body_key(*f, None).fn_)
+            .collect();
+        let typed = Typed {
             checks: cx.checks,
             domains: std::mem::take(&mut cx.domains),
             dom_rows: std::mem::take(&mut cx.dom_rows),
-            fns: std::mem::take(&mut cx.fns),
+            fns: cx.fns.clone(),
             ctx_fns: ctx_fns.into_iter().map(|(_, id, tf)| (id, tf)).collect(),
             globals,
             main: main_z,
@@ -1658,11 +1665,13 @@ impl<'a> Checker<'a> {
             param_adds,
             global_adds,
             call_adds,
-            errors: cx.errors,
+            errors: cx.errors.clone(),
             deferred,
             quiet: quiet_fns,
-            ids: cx.ids,
-        }
+            ids: cx.ids.clone(),
+            per_instance,
+        };
+        (typed, Instances::new(cx))
     }
 }
 
