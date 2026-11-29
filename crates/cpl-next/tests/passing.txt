@@ -2602,6 +2602,7 @@ std-algebra/action-compose-new-on-old.cp
 std-algebra/char-folds-by-max-and-min.cp
 std-algebra/closure-op-keeps-std-self-fns.cp
 std-algebra/cmp-ordering.cp
+std-algebra/counts.cp
 std-algebra/default-operator-argument.cp
 std-algebra/group-of-and-point-action.cp
 std-algebra/min-count-folds-with-plus.cp

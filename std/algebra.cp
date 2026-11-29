@@ -590,7 +590,7 @@ pub struct MinCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[MinCount.of(v) for v in [3, 1, 1]].fold(MinCount.monoid()).count == 2`
-    pub fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded = Monoid(MinCount.zero, (a, b) => MinCount.join(a, b), x => x)
+    pub fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded = Monoid(MinCount<T>.zero, (a, b) => MinCount<T>.join(a, b), x => x)
 
 
 /// The empty fold, `+`'s identity: the far end of `T` (as `Monoid.of(min)`) with count 0.
@@ -626,7 +626,7 @@ pub struct MaxCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[MaxCount.of(v) for v in [3, 1, 3]].fold(MaxCount.monoid()).count == 2`
-    pub fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded = Monoid(MaxCount.zero, (a, b) => MaxCount.join(a, b), x => x)
+    pub fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded = Monoid(MaxCount<T>.zero, (a, b) => MaxCount<T>.join(a, b), x => x)
 
 
 /// The empty fold, `+`'s identity: the low end of `T` (as `Monoid.of(max)`) with count 0.

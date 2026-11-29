@@ -428,7 +428,6 @@ std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	wrong-reject	che
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	wrong-reject	check: program:5:8: E0201: unknown name `laws_hold`
 std-algebra/a-summary-type-is-not-a-fold-op.cp	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: unknown name `MaxSub`
 std-algebra/affine.cp	wrong-reject	check: std.algebra:644:36: E0606: `T` does not implement `Add`
-std-algebra/counts.cp	wrong-reject	check: std.algebra:618:53: E0201: unknown name `MaxCount`
 std-algebra/each-fuses-ops-per-component.cp	wrong-reject	check: program:3:29: E0201: unknown name `each`
 std-algebra/each-monoid-components.cp	wrong-reject	check: program:8:37: E0201: unknown name `each`
 std-algebra/each-named-components.cp	wrong-reject	check: program:5:18: E0201: unknown name `each`
