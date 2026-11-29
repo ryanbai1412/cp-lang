@@ -6,7 +6,7 @@ use std::sync::Arc;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub struct Sym(pub u32);
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct Syms {
     ids: Arc<HashMap<String, Sym>>,
     texts: Arc<Vec<String>>,

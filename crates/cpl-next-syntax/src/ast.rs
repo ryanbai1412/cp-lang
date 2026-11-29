@@ -23,6 +23,14 @@ macro_rules! nodes {
         #[derive(Clone, Debug)]
         pub struct $name(SyntaxNode);
 
+        /// The same syntax at the same place in its root: an item's, read per item.
+        impl PartialEq for $name {
+            fn eq(&self, other: &Self) -> bool {
+                self.0.same_as(&other.0)
+            }
+        }
+        impl Eq for $name {}
+
         impl AstNode for $name {
             fn cast(node: SyntaxNode) -> Option<Self> {
                 (node.kind() == NodeKind::$name).then_some(Self(node))
@@ -38,7 +46,7 @@ macro_rules! nodes {
 macro_rules! category {
     ($(#[$doc:meta])* $name:ident { $($variant:ident($node:ident)),* $(,)? }) => {
         $(#[$doc])*
-        #[derive(Clone, Debug)]
+        #[derive(Clone, Debug, PartialEq, Eq)]
         pub enum $name {
             $($variant($node)),*
         }

@@ -119,6 +119,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_string_keyed_maps` | 79 |
 | `next_syntax_old_refs` | 817 |
 | `next_unbuilt_refusals` | 77 |
+| `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
 | `next_whole_program_inputs` | 185 |
 | `next_wrong` | 1,454 |

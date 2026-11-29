@@ -3348,6 +3348,12 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(dr.next_hidden_const_evaluators(root),
                              ["crates/cpl-next-lower/src/c.rs:1", "crates/cpl-next-lower/src/c.rs:2"])
             (root / "crates/cpl-next-lower/src/c.rs").unlink()
+            self._write(root, "crates/cpl-next-decls/src/v.rs",
+                        "impl Names for Decls {}\nimpl<'a> views::Items for crate::decls::Decls {}\n"
+                        "    impl Names for Decls {}\nimpl Names for DeclsView {}\nimpl Decls {}\n")
+            self.assertEqual(dr.next_views_served_by_decls(root),
+                             ["crates/cpl-next-decls/src/v.rs:1", "crates/cpl-next-decls/src/v.rs:2"])
+            (root / "crates/cpl-next-decls/src/v.rs").unlink()
             (root / "crates/cpl-next-check").mkdir(parents=True)
             (root / "crates/cpl-next-check/Cargo.toml").write_text(
                 '[dependencies]\ncpl-syntax.workspace = true\ncpl-judge.workspace = true\ncpl-next-ir.workspace = true\n')

@@ -10,7 +10,7 @@ use cpl_next_syntax::ast::{self, AstNode};
 
 /// A type as a declaration writes it: the tree's own node for a written one; for a made one, the
 /// parts the conversion of a written one reaches once its names resolve.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum TyForm {
     Written(ast::Type),
     /// The declaration's own type parameter, by index.
@@ -26,14 +26,14 @@ pub enum TyForm {
 }
 
 /// `T: Tr<A>`: the bounded parameter and the trait it must have.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct BoundForm {
     pub param: Sym,
     pub tr: TyForm,
 }
 
 /// A decorator read once, at its node: what it is and the node, for its arguments and span.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AttrForm {
     pub attr: Decorator,
     pub node: Option<ast::Decorator>,
@@ -125,7 +125,7 @@ pub struct FnForm {
     pub span: Span,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct FieldForm {
     pub name: Sym,
     pub ty: TyForm,

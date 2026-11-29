@@ -2235,6 +2235,16 @@ def next_hidden_const_evaluators(root: Path) -> list[str]:
             for i, l in enumerate(_lines(p), 1) if pat.search(l)]
 
 
+def next_views_served_by_decls(root: Path) -> list[str]:
+    """Views the whole `Decls` implements (incremental.md, "Order" step 1): each `impl <view> for
+    Decls`. `decls(root)` answers the whole `Decls`, so a reader of one view depends on every
+    declaration; a view served by its own per-key query (scope, signatures, impls) replaces the
+    impl. Shrinks only; target 0."""
+    pat = re.compile(r"^impl(?:<[^>]*>)?\s+[A-Za-z_:]+\s+for\s+(?:crate::decls::|decls::)?Decls\b")
+    return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, *_next_srcs(root), tests=False)
+            for i, l in enumerate(_lines(p), 1) if pat.search(l)]
+
+
 def event_labels(root: Path) -> list[str]:
     """New-pipeline events named by a label string: `Stmt::Event(format!(..), ..)`, or a backend
     matching one apart as `Event(label, ..)`. An event is a typed point (kind, fn, site) that the facade
@@ -5754,6 +5764,7 @@ COUNTERS = {
     "next_core_checks": ("new-pipeline code singling out core or a std module by id or name (Core)", next_core_checks, True),
     "next_ignored_settings": ("new-pipeline settings accepted and then ignored: an empty arm over source names (Core)", next_ignored_settings, True),
     "next_hidden_const_evaluators": ("constant evaluators outside cpl-next-consts, over the whole program (Core)", next_hidden_const_evaluators, True),
+    "next_views_served_by_decls": ("views the whole Decls implements, not a per-key query (Core)", next_views_served_by_decls, True),
     "event_labels": ("new-pipeline events named by a label string instead of a typed point (Core)", event_labels, True),
     "trace_old_interp_uses": ("tool and facade lines reading the old interpreter's trace (Core)", trace_old_interp_uses, True),
     "next_name_compares": ("new-pipeline comparisons of source text against a fixed identifier: names known by text (Core)", next_name_compares, True),

@@ -8,6 +8,7 @@ use crate::{compile, Diag, Std};
 use cpl_contract::FileId;
 use cpl_next_db::db::{Db, DbError, Input, Query};
 use cpl_next_db::items::Source;
+use cpl_next_decls::decls::{self, Decls};
 use cpl_next_decls::modules;
 use cpl_next_ir::build::{Build, Checks, Entry, Judge};
 use std::sync::Arc;
@@ -42,6 +43,39 @@ impl<T> PartialEq for Shared<T> {
 }
 
 impl<T> Eq for Shared<T> {}
+
+/// A value compared by what it holds, so an equal recompute leaves its readers' answers.
+pub struct Same<T>(pub Arc<T>);
+
+impl<T> Clone for Same<T> {
+    fn clone(&self) -> Self {
+        Same(self.0.clone())
+    }
+}
+
+impl<T: PartialEq> PartialEq for Same<T> {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0) || *self.0 == *other.0
+    }
+}
+
+impl<T: PartialEq> Eq for Same<T> {}
+
+/// `decls(root)`: the declarations of the program at `root` and of the std it loads. Its
+/// answer holds ids and spans relative to their items, so an edit inside a body leaves it equal
+/// and a signature edit changes it.
+pub struct Declared;
+impl Query for Declared {
+    type Key = FileId;
+    type Value = Same<Decls>;
+    const NAME: &'static str = "decls";
+    fn compute(db: &Db, root: &FileId) -> Result<Same<Decls>, DbError> {
+        let std = db.get::<StdLib>(&())?;
+        let l = modules::load(db, &std.0, root);
+        let d = decls::collect(std.0.decls(), &l.modules, &l.seen, &l.prelude);
+        Ok(Same(Arc::new(d)))
+    }
+}
 
 /// Std's modules by name, the core first: each one's text is the `Source` of its `std_file`.
 pub struct StdModules;

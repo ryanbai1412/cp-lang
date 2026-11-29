@@ -569,7 +569,7 @@ fn layer(
             if let Some(x) = outside {
                 v.insert(name.clone(), x);
             }
-            let v = v.into_iter().map(|(n, x)| (d.syms.intern(&n), x)).collect();
+            let v = by_sym(&mut d.syms, v);
             AliasDecl {
                 name,
                 module: m,
@@ -875,6 +875,17 @@ fn layer(
 
 /// Each module's view, made again where this layer changes it: every module's for std, and for
 /// a program its own modules' and, when its records add to the core, the core's. The names the
+/// `names` keyed by their syms, interned in name order: a map's own order differs run to run,
+/// and the syms, so the declarations, must not.
+fn by_sym<X, C: FromIterator<(Sym, X)>>(
+    syms: &mut crate::sym::Syms,
+    names: impl IntoIterator<Item = (String, X)>,
+) -> C {
+    let mut ns: Vec<(String, X)> = names.into_iter().collect();
+    ns.sort_by(|a, b| a.0.cmp(&b.0));
+    ns.into_iter().map(|(n, x)| (syms.intern(&n), x)).collect()
+}
+
 /// program's views miss are kept with their module the `first` time each is made.
 fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: bool) {
     for mi in 0..sc.names.len() {
@@ -888,11 +899,11 @@ fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: 
         let mut ambiguous = HashSet::new();
         let v = view(sc, mi, whole, e, &mut ambiguous);
         d.module_errors[mi].extend(missed);
-        let mut v: View = v.into_iter().map(|(n, x)| (d.syms.intern(&n), x)).collect();
-        let mut ambiguous: HashSet<Sym> = ambiguous.iter().map(|n| d.syms.intern(n)).collect();
+        let mut v: View = by_sym(&mut d.syms, v);
+        let ambiguous: Vec<(Sym, ())> = by_sym(&mut d.syms, ambiguous.into_iter().map(|n| (n, ())));
+        let mut ambiguous: HashSet<Sym> = ambiguous.into_iter().map(|(s, ())| s).collect();
         free_names(d, sc, mi, &mut v, &mut ambiguous);
-        let exports = export_map(sc, mi).into_iter();
-        let exports = Arc::new(exports.map(|(n, x)| (d.syms.intern(&n), x)).collect());
+        let exports = Arc::new(by_sym(&mut d.syms, export_map(sc, mi)));
         d.exports
             .resize(d.exports.len().max(mi + 1), Arc::default());
         d.exports[mi] = exports;
@@ -906,11 +917,15 @@ fn remake_views(d: &mut Decls, sc: &Scopes, from: usize, core_too: bool, first: 
                 d.ambiguous.push(ambiguous);
             }
         }
-        for (w, (home, name)) in &d.memo_homes {
-            let name = d.syms.text(*name);
-            let t = (*home < sc.own.len()).then(|| sc.own[*home].get(name).copied());
+        let mut homes: Vec<(Sym, usize, Sym)> = (d.memo_homes.iter())
+            .map(|(w, (home, name))| (*w, *home, *name))
+            .collect();
+        homes.sort_by(|a, b| d.syms.text(a.0).cmp(d.syms.text(b.0)));
+        for (w, home, name) in homes {
+            let name = d.syms.text(name);
+            let t = (home < sc.own.len()).then(|| sc.own[home].get(name).copied());
             if let Some(t) = t.flatten() {
-                let key = d.syms.intern(&crate::synth::memo_key(d.syms.text(*w)));
+                let key = d.syms.intern(&crate::synth::memo_key(d.syms.text(w)));
                 Arc::make_mut(&mut d.views[mi]).insert(key, t);
             }
         }

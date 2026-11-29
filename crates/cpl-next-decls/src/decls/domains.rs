@@ -222,7 +222,9 @@ pub(super) fn domain_params(
     }
     // A struct's parameter that one of its methods treats as a domain is one in all of them.
     let mut of_struct: HashMap<StructId, Vec<usize>> = HashMap::new();
-    for (f, ds) in &d.domain_params {
+    let mut by_fn: Vec<(&FnId, &Vec<usize>)> = d.domain_params.iter().collect();
+    by_fn.sort_by_key(|(f, _)| f.0);
+    for (f, ds) in by_fn {
         if let Some(Owner::Struct(s)) = d.fns[f.0].owner {
             let n = d.structs[s.0].generics.len();
             let js = of_struct.entry(s).or_default();

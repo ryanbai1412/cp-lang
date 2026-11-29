@@ -345,7 +345,12 @@ Order:
    read them. That takes the counter from 13 to 6.
    `Decls` implementing a view is the stand-in until the database serves
    it per query: `next_views_served_by_decls` counts those impls, shrinks
-   only, and reaches 0 at the incremental landing. The checker's `Cx`
+   only, and reaches 0 at the incremental landing. The `decls(root)` query
+   (`linked::Declared`) answers the whole `Decls`, compared by content:
+   ids and spans are item-relative and syms are numbered in name order, so
+   a body edit leaves it equal and its readers keep their answers. It does
+   not lower the counter: a view leaves it only when a per-key query
+   (scope, signatures, impls) serves it in place of the impl. The checker's `Cx`
    holds only views (`Items`, `ImplChoice`, `Names`, `Shapes`, `RoleRows`,
    `FnFacts`, `DomFacts`, `Consts`, `Bodies`) and `Syms`, never `&Decls`.
 2. `body(ItemId)` (step 3 below).

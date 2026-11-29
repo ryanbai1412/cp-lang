@@ -54,7 +54,7 @@ pub enum SelfMode {
 
 /// The body a fn has. The body itself is its item's, read per item, so an edit to one body leaves
 /// every signature as it was.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Body {
     Written,
     /// An impl's `let count = e`: the value its getter gives (R04.2.26).
@@ -65,7 +65,7 @@ pub enum Body {
     None,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct FnDecl {
     pub name: String,
     /// The struct, trait or impl it sits in.
@@ -133,7 +133,7 @@ impl FnDecl {
         matches!(self.body, Body::None)
     }
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Param {
     pub name: String,
     /// The name a call gives it by: its label, else its name.
@@ -152,7 +152,7 @@ pub struct Param {
     /// is the range those ends reach. A call checks the argument into it (R06.4.1).
     pub written: Option<cpl_next_syntax::ast::Type>,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct StructDecl {
     pub name: String,
     /// A record's struct, `(lo:, hi:)` (R02.5.2), shown and matched by its fields.
@@ -192,7 +192,7 @@ pub struct StructDecl {
     /// constructor makes, and the size read from the new value's fields (R04b.1.7).
     pub owned: Vec<(usize, Ty, cpl_next_syntax::ast::Expr)>,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct TraitDecl {
     pub name: String,
     pub module: ModId,
@@ -217,7 +217,7 @@ pub struct TraitDecl {
 }
 /// `@on_unimplemented(code: E0311, "...{T}...")` on a trait: the code a missing impl reports in
 /// place of E0606, and the help it adds, `{T}` the type shown (R08.1.8).
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Unimplemented {
     pub code: Option<cpl_diag::Code>,
     pub help: Option<String>,
@@ -227,7 +227,7 @@ pub struct Unimplemented {
 
 /// `@reject(when: T = Bool, "..", code: E0303)` on a defaulted parameter: a call that takes the
 /// default where each `when` type parameter is its type is that error, said there (R06.4.17).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Reject {
     /// Each condition: the fn's type parameter, by index, and the type it is.
     pub when: Vec<(usize, Ty)>,
@@ -250,7 +250,7 @@ pub struct TraitRef {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ConstId(pub usize);
 /// A value the program's top level binds under one name, `let m = ..` or `var m = ..`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TopValue {
     pub name: Sym,
     pub item: ItemId,
@@ -264,7 +264,7 @@ pub fn top_value(values: &[TopValue], name: Sym) -> Option<TopValueId> {
 }
 
 /// A library's `const NAME[: T] = init`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LibConst {
     pub module: ModId,
     pub name: String,
@@ -283,7 +283,7 @@ pub enum CoreType {
 
 /// `context opt:` with its fields and their defaults (R09.1): values a `with` line sets for the
 /// rest of a block, read as `opt.k`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ContextDecl {
     pub module: ModId,
     pub name: String,
@@ -296,7 +296,7 @@ pub struct ContextId(pub usize);
 pub struct AliasId(pub usize);
 /// `type Name<G> = T`: `T` is read in its module's names, where `Name` itself means what it means
 /// outside (R02.6.2).
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct AliasDecl {
     pub name: String,
     pub module: ModId,
@@ -348,7 +348,7 @@ impl Decls {
 }
 /// A signature's range type with an end that is a top-level `let` (R02.10.3): one range for the
 /// whole run, whose ends the top level evaluates once, after the `let`s they read have run.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct TopRange {
     /// Where the type is written: the key its `Ty::RangeOf` index is found by.
     pub at: SourceId,
@@ -356,7 +356,7 @@ pub struct TopRange {
     /// The top-level `let`s its ends read.
     pub reads: Vec<Sym>,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct ImplDecl {
     pub trait_: TraitRef,
     pub generics: Vec<String>,
@@ -403,7 +403,7 @@ pub enum Owner {
 /// The declarations std marks as what a literal or a type's syntax is: `[a, b]` is a `@role(list)`,
 /// `"s"` is a `@role(str)` made by the `@role(str_literal)` fn, `?T` is the `@optional` struct, `[D]T` the
 /// `@role(array)` one, and `lo..hi` the `@role(range_literal)` fn's result.
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, PartialEq)]
 pub struct Sugar {
     pub list: Option<StructId>,
     pub str: Option<StructId>,
@@ -414,7 +414,7 @@ pub struct Sugar {
 }
 
 /// The declarations filling the language roles, each found by its `@role(name)` (R11.6.1).
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct Roles {
     /// `?T`, `Some` and `None`: the struct `Optional<T>`.
     pub option: Option<StructId>,
@@ -585,7 +585,7 @@ impl Role {
 /// it: a fn's signature when a call reaches it, a struct's fields when the program does, and a
 /// trait's library impls when one of its fns is reached. Held apart from the items, which the
 /// layers after the checker read, so no diagnostic reaches them.
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct ItemErrors {
     pub fns: HashMap<FnId, Vec<Msg>>,
     pub structs: HashMap<StructId, Vec<Msg>>,
@@ -606,7 +606,7 @@ impl ItemErrors {
 
 /// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
 /// struct it is for, not by the mark alone (decisions.md 686): built once a layer declares its fns.
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct MarkIndex {
     /// Per struct, the `@index` fns whose `self` is that struct or no struct, in declaration order.
     pub index_on: HashMap<StructId, Vec<FnId>>,
@@ -675,7 +675,7 @@ impl MarkIndex {
     }
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq)]
 pub struct Decls {
     pub fns: Layer<FnDecl>,
     /// The fns each item writes, so a per-item query finds them: a struct's item holds its

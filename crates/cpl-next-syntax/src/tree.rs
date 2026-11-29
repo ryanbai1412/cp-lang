@@ -224,6 +224,12 @@ impl SyntaxNode {
         &self.0.green
     }
 
+    /// The same text at the same offset in its root, whichever parse made it: an unchanged
+    /// item's node after an edit elsewhere, where `==` compares one parse's nodes.
+    pub fn same_as(&self, other: &SyntaxNode) -> bool {
+        self.0.offset == other.0.offset && self.0.green == other.0.green
+    }
+
     pub fn kind(&self) -> NodeKind {
         self.0.green.kind()
     }

@@ -298,7 +298,7 @@ pub(crate) struct Front {
     loaded: modules::Loaded,
     /// What the parser could not read; a later layer says nothing there.
     rejected: Vec<SourceId>,
-    d: decls::Decls,
+    d: std::sync::Arc<decls::Decls>,
     t: check::Typed,
     g: lower::Generic,
     diags: Vec<Diag>,
@@ -413,7 +413,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         .map(|g| (g.name.clone(), g.mutable))
         .collect();
     let g = &mut f.g;
-    let d = &f.d;
+    let d = &*f.d;
     let before = own::before(d, &mut g.funcs, &mut g.globals, &names, &g.whole.items);
     let (fns, tys) = (&g.funcs, &g.globals[..]);
     let checked = Answers {
@@ -446,7 +446,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
 }
 
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
-fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Front {
+fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Result<Front, DbError> {
     let loaded = modules::load(db, std, root);
     // What the parser could not read is checked as error nodes; a later layer says nothing
     // on what the parser rejected, and every other unit is checked as if it were alone.
@@ -455,7 +455,8 @@ fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Front {
         .collect();
     let diags = |stage, es: &[diag::Msg]| staged(stage, es, &loaded, &rejected);
     let mut out = diags(Stage::Syntax, &loaded.errors);
-    let d = decls::collect(std.decls(), &loaded.modules, &loaded.seen, &loaded.prelude);
+    // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
+    let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
     let values = consts::Evaluator::new(&d, &loaded);
     let t = checker(
@@ -471,14 +472,14 @@ fn front(db: &Db, std: &Std, root: &FileId, build: &Build) -> Front {
     out.extend(diags(Stage::Check, &t.errors));
     let g = lower::lower(&d, &t, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
-    Front {
+    Ok(Front {
         loaded,
         rejected,
         d,
         t,
         g,
         diags: out,
-    }
+    })
 }
 
 /// Reads into `db` each file `missing` says a load lacks, from disk, until a pass reads
@@ -510,7 +511,7 @@ pub(crate) fn read_missing(
 /// The deferred errors of `f`'s quiet fns but those of a record's derived impls, counted by
 /// the module each is in (`next_std_quiet_errors`).
 pub(crate) fn quiet_errors(f: &Front) -> Vec<(String, usize)> {
-    let d = &f.d;
+    let d = &*f.d;
     let derived = |id: ty::FnId| {
         matches!(d.f(id).owner, Some(decls::Owner::Impl(i))
             if matches!(d.impls[i].for_, ty::Ty::Struct(s, ..) if d.s(s).record))
@@ -578,7 +579,7 @@ pub(crate) fn compile(
     events: bool,
     build: &Build,
 ) -> Result<Compiled, Vec<Diag>> {
-    let mut f = front(db, std, root, build);
+    let mut f = front(db, std, root, build).map_err(|e| vec![Diag::internal(&e)])?;
     let Some((mut prog, own, _)) = back(&mut f, events) else {
         return Err(f.diags);
     };
@@ -600,7 +601,7 @@ pub(crate) fn compile(
             whole: &f.g.whole,
             globals: &f.g.globals,
         };
-        inst::add_events(&mut prog, &f.d, &f.d, &answers);
+        inst::add_events(&mut prog, &*f.d, &*f.d, &answers);
         if !prog.errors.is_empty() {
             return Err(link(&prog.errors));
         }
@@ -735,7 +736,7 @@ pub(crate) fn types(f: &Front) -> Vec<TypedAt> {
         }
     }
     for (id, typed) in &f.t.fns {
-        let fd = Items::f(&f.d, *id);
+        let fd = Items::f(&*f.d, *id);
         if let Some(it) = ours(&fd.span.item) {
             typed.body.each(&mut |e| add(&it, &fd.generics, e));
         }
@@ -774,7 +775,7 @@ impl<'s> Type<'s> {
     pub fn text(&self) -> String {
         let f = self.front;
         check::show_ty(
-            &f.d,
+            &*f.d,
             f.d.roles.option,
             &f.t.domains,
             self.generics,
@@ -807,7 +808,7 @@ impl<'s> Type<'s> {
         use cpl_next_decls::views::Items;
         match self.shown() {
             ty::Ty::Struct(id, ..) => {
-                let s = Items::s(&self.front.d, *id);
+                let s = Items::s(&*self.front.d, *id);
                 Some(item_of(self.front, &item_start(&s.item), false))
             }
             _ => None,
@@ -818,7 +819,7 @@ impl<'s> Type<'s> {
     /// impl lookup answers (the Signatures view).
     pub fn implements(&self, name: &str) -> bool {
         use cpl_next_decls::views::Names;
-        let d = &self.front.d;
+        let d = &*self.front.d;
         match d.syms.get(name).and_then(|s| Names::named(d, d.program, s)) {
             Some(decls::Named::Trait(tr)) => decls::Impls::of(d).has_impl(self.shown(), tr),
             _ => false,
@@ -831,9 +832,9 @@ impl<'s> Type<'s> {
         use cpl_next_decls::views::Items;
         let (f, ty) = (self.front, self.shown());
         let mut out = Vec::new();
-        let fn_item = |id| item_of(f, &Items::f(&f.d, id).span, true);
+        let fn_item = |id| item_of(f, &Items::f(&*f.d, id).span, true);
         if let ty::Ty::Struct(id, ..) = ty {
-            let s = Items::s(&f.d, *id);
+            let s = Items::s(&*f.d, *id);
             for ((name, _), at) in s.fields.iter().zip(&s.field_at) {
                 out.push((f.d.text(*name).to_string(), item_of(f, at, false)));
             }
@@ -844,10 +845,10 @@ impl<'s> Type<'s> {
             );
         }
         for i in 0..f.d.impls.len() {
-            let im = Items::imp(&f.d, i);
+            let im = Items::imp(&*f.d, i);
             if !im.replaced
-                && decls::Impls::of(&f.d).impl_args(im, ty).is_some()
-                && decls::Impls::of(&f.d).has_impl(ty, im.trait_.tr)
+                && decls::Impls::of(&*f.d).impl_args(im, ty).is_some()
+                && decls::Impls::of(&*f.d).has_impl(ty, im.trait_.tr)
             {
                 out.extend(
                     im.methods
@@ -923,7 +924,10 @@ pub(crate) fn units(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<Unit>, Vec<Diag>) {
-    let mut f = front(db, std, root, &Build::program(judge.cloned(), checks));
+    let mut f = match front(db, std, root, &Build::program(judge.cloned(), checks)) {
+        Ok(f) => f,
+        Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
+    };
     if let Some((_, own, _)) = back(&mut f, false) {
         f.diags.extend(own);
         f.diags.sort_by_key(|d| d.stage);

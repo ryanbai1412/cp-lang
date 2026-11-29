@@ -879,7 +879,7 @@ pub fn jagged(params: &[(String, Option<next::Type>)]) -> Vec<Option<((i64, i64)
 /// derives or desugars, and check types it into the fn's body through ordinary resolution, from
 /// one per-field typed expansion. Std's bodies over `fields(a)` replace these and reuse that
 /// expansion.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum SynthBody {
     /// `a.x == b.x and ..` over the compared fields, through the `==` operator's trait (R08.1.6).
     EqFields(Vec<Sym>),

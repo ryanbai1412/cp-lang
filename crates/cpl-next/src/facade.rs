@@ -378,7 +378,8 @@ impl Session {
                 let h = &self.snapshot.0;
                 let std = w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
                 let mut f =
-                    crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks));
+                    crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks))
+                        .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
                 match crate::back(&mut f, false) {
                     Some((prog, _, binds)) => {
                         let globals: Vec<String> =
@@ -440,9 +441,9 @@ impl Session {
         let mut w = self.work(id).ok()?;
         let h = &self.snapshot.0;
         let std = w.std(h).ok()?;
-        Some(f.front.get_or_init(|| {
-            crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks))
-        }))
+        let front =
+            crate::front(&w.db, &std, id, &Build::program(h.judge.clone(), h.checks)).ok()?;
+        Some(f.front.get_or_init(|| front))
     }
 
     /// The item the name at byte `at` of `file` names, if it names one.

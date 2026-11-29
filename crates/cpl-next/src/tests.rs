@@ -6,6 +6,8 @@ use modules::PROGRAM;
 /// `src` as the program, alone in a database with the libraries `roots` names.
 fn alone(std: &Std, src: &str, roots: &Roots) -> (Db, FileId) {
     let (db, root) = (Db::default(), FileId::new(PROGRAM));
+    let texts = modules::std_texts(std::path::Path::new(modules::STD_DIR));
+    crate::linked::set_std(&db, &texts).unwrap();
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db.set::<cpl_next_db::items::Libraries>(root.clone(), roots.libraries())).unwrap();
     let lacks = || modules::load(&db, std, &root).missing.into_iter();
@@ -15,7 +17,7 @@ fn alone(std: &Std, src: &str, roots: &Roots) -> (Db, FileId) {
 
 fn front(std: &Std, src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Front {
     let (db, root) = alone(std, src, roots);
-    crate::front(&db, std, &root, &Build::program(judge.cloned(), checks))
+    crate::front(&db, std, &root, &Build::program(judge.cloned(), checks)).unwrap()
 }
 
 fn compile(
@@ -36,6 +38,7 @@ fn compile(
     )
 }
 
+mod decls_query;
 mod events;
 mod libraries;
 mod reach;
@@ -1626,7 +1629,7 @@ fn each_item_lists_the_fns_it_writes() {
     let src = "struct P:\n    x: Int\n    fn get(self) -> Int = self.x\nfn twice(p: P) -> Int = p.get() * 2\nprint(twice(P(3)))\n";
     let f = front(&Std::read(), src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let d = &f.d;
+    let d = &*f.d;
     let named = |n: &str| {
         let mut ids = (0..d.fns.len()).map(FnId);
         ids.find(|&i| d.f(i).name == n && d.f(i).module == d.program)
