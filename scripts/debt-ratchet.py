@@ -2617,8 +2617,15 @@ LIBRARY_GATE_SEEDS = ("is_library", "items_only", "of_program", "is_prelude", "i
                       "from_std", "in_std")
 # Asking it without a predicate: a module path against PROGRAM or std's root name STD, or a
 # dotted std literal.
-LIBRARY_ORIGIN_RE = re.compile(r"[=!]=\s*(?:PROGRAM|STD)\b|\b(?:PROGRAM|STD)\s*[=!]=|\"std(?:\.[\w.]*)?\""
-                               r"|starts_with\((?:\"std|STD\b)")
+LIBRARY_ORIGIN_RE = re.compile(r"[=!]=\s*\*?(?:\w+::)*(?:PROGRAM|STD)\b|\b(?:PROGRAM|STD)\s*[=!]=|\"std(?:\.[\w.]*)?\""
+                               r"|starts_with\((?:\"std|STD\b)"
+                               # A module against the program's own (`m == d.program`), the sentinel
+                               # a layer with no program sets, and a layer told it builds std.
+                               r"|[=!]=\s*(?:\w+\.)+program\b|\b(?:\w+\.)+program\s*[=!]=|\bModId\(usize::MAX\)"
+                               r"|\bKind::Std\b|\bis_program\b")
+# A name a block-free `let` binds from an answer to the question (`let quiet =
+# !names.of_program(m)`): each later line of its fn reading it asks again.
+LIBRARY_FLAG_RE = re.compile(r"^\s*let\s+(?:mut\s+)?(?:\(([^)]*)\)|(\w+))")
 # Lines that name std without asking about a module: the root name's one definition, which the
 # comparisons above count every use of, and a query's tracing label.
 LIBRARY_NAMING_RE = re.compile(r"\bconst\s+(?:STD|NAME)\s*:")
@@ -2648,15 +2655,37 @@ def _library_gate_lines(root: Path) -> list[tuple[str, int, bool]]:
         if not found:
             break
         gates |= found
-    return [(rel, i, cited(raw[rel][i - 1])) for rel, lines in files.items() for i, l in enumerate(lines, 1)
-            if asks(l)]
+    out = []
+    for rel, lines in files.items():
+        asked = {i for i, l in enumerate(lines) if asks(l)}
+        direct = set(asked)
+        for i, l in enumerate(lines):
+            m = LIBRARY_FLAG_RE.match(l)
+            if not m or not m.group(2):
+                continue
+            end = next((k for k in range(i, len(lines)) if lines[k].rstrip().endswith(";")), i)
+            ask = [k for k in direct if i <= k <= end]
+            if "{" in "".join(lines[i:end + 1]) or not ask or any(cited(raw[rel][k]) for k in ask):
+                continue
+            n = m.group(2)
+            top = next((k for k in range(i, -1, -1) if re.match(r"\s*(?:pub(?:\([^)]*\))?\s+)?fn\s", lines[k])), i)
+            for k in range(end + 1, _block(lines, top) + 1):
+                if re.match(rf"\s*let\s+(?:mut\s+)?{n}\b", lines[k]):
+                    break
+                if re.search(rf"(?<![\w.]){n}\b", lines[k]):
+                    asked.add(k)
+        out += [(rel, i + 1, cited(raw[rel][i])) for i in sorted(asked)]
+    return out
 
 
 def next_library_gates(root: Path) -> list[str]:
     """Places new-pipeline code asks where a module came from: a call to a module-origin predicate
     (`LIBRARY_GATE_SEEDS`), a `bool` helper or closure whose body asks one (found to a fixpoint, so
     hiding the question in a helper or renaming it keeps the count), a module compared with
-    `PROGRAM` or `STD`, or a dotted std literal (`"std.prelude"`, `starts_with("std.")`). A rule
+    `PROGRAM`, `STD` or the program's own module (`m == d.program`), the no-program sentinel
+    `ModId(usize::MAX)`, a layer told it builds std (`Kind::Std`, `is_program`), a later read of a
+    name a `let` binds from one of these, or a dotted std literal (`"std.prelude"`,
+    `starts_with("std.")`). A rule
     only std may use is std privilege under a new name (09:00 blind audit; audit #18): this drops
     only as the questions go. A predicate's own `fn` line doesn't count; each line asking does,
     unless it is an entry rule (`next_entry_rules`)."""

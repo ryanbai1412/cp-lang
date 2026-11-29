@@ -593,6 +593,29 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual([int(x.rsplit(":", 1)[1]) for x in dr.next_library_gates(root)],
                              [6, 8, 9, 10, 11, 12, 13, 14])
 
+    def test_library_gates_count_program_compares_and_names_bound_from_them(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "spec/core/11.md", "A module is named so. (R11.1.3)\n")
+            self._write(root, "crates/cpl-next-check/src/lib.rs", "\n".join([
+                "fn f(d: &D, m: ModId) {",
+                "    let quiet = !d.of_program(m) || made;",      # 2 counted
+                "    if quiet {}",                                # 3 counted
+                "    let own = at == PROGRAM; // entry rule (R11.1.3)",
+                "    match own {}",
+                "    if m == d.program {}",                       # 6 counted
+                "    let quiet = 1;",
+                "    take(quiet);",
+                "}",
+                "fn g() {",
+                "    take(quiet);",
+                "    let kind = Kind::Std(Derives::Rest);",       # 12 counted
+                "    let p = ModId(usize::MAX);",                 # 13 counted
+                "}",
+            ]) + "\n")
+            self.assertEqual([int(x.rsplit(":", 1)[1]) for x in dr.next_library_gates(root)],
+                             [2, 3, 6, 12, 13])
+
     def test_entry_rules_leave_library_gates_only_with_a_spec_row(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
