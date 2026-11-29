@@ -46,6 +46,9 @@ pub(crate) struct Walk<'a> {
     /// What each binding of a heap value borrows: written while it is used is E0602 (a fn
     /// value's captures are not frozen, R10).
     pub frozen: HashMap<Root, BTreeSet<Pl>>,
+    /// A binding a pattern bound from an enum's payload, and that place: the binding is its
+    /// copy, so writing the place leaves it as it was (R05.3.2).
+    pub payloads: HashMap<Root, BTreeSet<Pl>>,
     /// A write to what a binding borrows, said if that binding is used later (E0602).
     pub pending: Vec<(Root, u32, Code, String)>,
     /// Parameters of a type parameter's type the fn stores where they outlive the call.
@@ -330,6 +333,7 @@ impl Walk<'_> {
     fn bind(&mut self, r: Root) {
         self.pending.retain(|x| x.0 != r);
         self.frozen.remove(&r);
+        self.payloads.remove(&r);
         self.next += 1;
         self.decl.insert(r, (self.scopes.clone(), self.next));
     }
@@ -375,6 +379,23 @@ impl Walk<'_> {
             );
         }
     }
+    /// Notes `r` as a copy of the payload `e` reads, directly or through a temp (`payloads`).
+    fn copies_payload(&mut self, r: Root, e: &Expr<CTy>) {
+        let EK::Copy(p) = &e.kind else {
+            self.payloads.remove(&r);
+            return;
+        };
+        let held = match self.pl(p) {
+            Some(q) if payload_read(e) => BTreeSet::from([q]),
+            Some(q) if q.path.is_empty() => self.payloads.get(&q.root).cloned().unwrap_or_default(),
+            _ => BTreeSet::new(),
+        };
+        if held.is_empty() {
+            self.payloads.remove(&r);
+        } else {
+            self.payloads.insert(r, held);
+        }
+    }
     /// A write to `p`: an error if a binding that borrows it is used later.
     fn wrote(&mut self, site: u32, p: &Pl) {
         self.wrote_via(site, p, &BTreeSet::new())
@@ -384,7 +405,11 @@ impl Walk<'_> {
         let n = self.root_name(p.root);
         let hit: Vec<Root> = (self.frozen.iter())
             .filter(|(b, srcs)| {
-                **b != p.root && !via.contains(*b) && srcs.iter().any(|s| overlap(s, p))
+                let copied = self.payloads.get(*b);
+                **b != p.root
+                    && !via.contains(*b)
+                    && (srcs.iter())
+                        .any(|s| overlap(s, p) && !copied.is_some_and(|c| c.contains(s)))
             })
             .map(|(b, _)| *b)
             .collect();
@@ -1045,6 +1070,7 @@ impl Walk<'_> {
                 }
                 let uses = self.closure_bound(Root::Local(*l), e);
                 self.bind(Root::Local(*l));
+                self.copies_payload(Root::Local(*l), e);
                 let mut src = self.sources(e);
                 if self.var(Root::Local(*l)) && self.elem_read(e) {
                     src.retain(|p| {
@@ -1133,6 +1159,9 @@ impl Walk<'_> {
                         if self.cur == self.p.main && !self.decl.contains_key(&q.root) {
                             self.bind(q.root);
                         }
+                    }
+                    if q.path.is_empty() {
+                        self.copies_payload(q.root, e);
                     }
                     let mut what = self.sources(e);
                     if q.path.is_empty() && self.var(q.root) && self.elem_read(e) {
@@ -1466,6 +1495,7 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[(String, bool)]) -> Owned {
         borrowed: BTreeSet::new(),
         consts: HashMap::new(),
         frozen: HashMap::new(),
+        payloads: HashMap::new(),
         kept: BTreeSet::new(),
         closure_params: BTreeSet::new(),
         caps: HashMap::new(),
@@ -1517,6 +1547,7 @@ impl Walk<'_> {
         self.scopes.clear();
         self.pending.clear();
         self.frozen.clear();
+        self.payloads.clear();
         self.kept.clear();
         self.caps.clear();
         self.spilled.clear();
@@ -1980,6 +2011,18 @@ fn site_of(b: &[Stmt<CTy>], hit: &dyn Fn(&Expr<CTy>) -> bool) -> Option<usize> {
         }
         Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => None,
     })
+}
+
+/// A read of a place inside an enum's payload (`Place::Variant`), as a pattern binds one.
+fn payload_read(e: &Expr<CTy>) -> bool {
+    fn inside(p: &Place) -> bool {
+        match p {
+            Place::Variant(..) => true,
+            Place::Field(b, _) => inside(b),
+            _ => false,
+        }
+    }
+    matches!(&e.kind, EK::Copy(p) if inside(p))
 }
 
 /// The local a value is a copy of, through widening a fn value's closure set.
