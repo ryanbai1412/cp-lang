@@ -628,6 +628,15 @@ jobs:
             [ ! -d .git/rebase-merge ] || git rebase --abort
             echo "::notice::main moved on; its run writes the lists"
           fi
+      # next_misplaced_cases is held at zero: this tip's cases off its lists make it red, even
+      # when the step above wrote them, so drift is a red main and not a silent regen.
+      - name: Every case is where this tip's lists say
+        run: |
+          rows=$(cat "$RUNNER_TEMP"/lists/*/shard-*/misplaced.txt 2>/dev/null | sort -u)
+          [ -z "$rows" ] && { echo "no case is misplaced"; exit 0; }
+          echo "::error::next_misplaced_cases: $(printf '%s\n' "$rows" | wc -l) cases are off this tip's lists"
+          printf '%s\n' "$rows"
+          exit 1
 
   # Milestone 1 acceptance: rejudge every committed acceptance-run solution
   # (research/acceptance/solutions/) with the release cpl and the

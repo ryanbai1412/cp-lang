@@ -2290,6 +2290,19 @@ def next_wrong_outputs(root: Path) -> list[str]:
     return _wrong_ids(root, "wrong-output")
 
 
+def next_misplaced_cases(root: Path) -> list[str]:
+    """Cases a full programs run (or its lists@ shards) found off the committed lists: each
+    `misplaced.txt` row is one, written by `every_case_is_where_the_lists_say`. Held at zero, so
+    main is red until the lists are written from a run, instead of drifting until someone
+    regenerates them (23:00 blind audit: 252 at 0b5602965). Only a run newer than HEAD counts;
+    without one (most local checks) there is nothing to count."""
+    head = _git(root, "log", "-1", "--format=%ct")
+    since = int(head[0]) if head and head[0].isdigit() else 0
+    runs = [root / "target/cpl-next/misplaced.txt", *sorted((root / "target/cpl-next").glob("shard-*/misplaced.txt"))]
+    return sorted({l.split("cpl-finding: every_case_is_where_the_lists_say ", 1)[-1]
+                   for p in runs if p.is_file() and p.stat().st_mtime >= since for l in _lines(p) if l.strip()})
+
+
 def next_listed_twice(root: Path) -> list[str]:
     """Cases on two of the committed passing, wrong and masked lists. One run writes them, so a
     case is on one at most; a second listing is a hand edit or a merge, and the lists then say
@@ -5871,7 +5884,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"next_global_numberings", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
+HARD_ZERO = frozenset({"next_misplaced_cases", "next_global_numberings", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
@@ -6062,6 +6075,7 @@ COUNTERS = {
     "next_split": ("cases whose interpreter, engine and C++ runs disagree: one source of semantics broken (Core)", next_split, True),
     "next_wrong_accepts": ("cases the new pipeline accepts that must be rejected: soundness holes (Core)", next_wrong_accepts, True),
     "next_wrong_outputs": ("cases that run but print a wrong answer or miss a note: wrong answers judged as accepted (Core)", next_wrong_outputs, True),
+    "next_misplaced_cases": ("cases a programs run found off the committed lists: lists not yet written from a run (Core)", next_misplaced_cases, True),
     "next_listed_twice": ("cases on two committed verdict lists: the lists contradict themselves (Core)", next_listed_twice, True),
     "next_list_disorder": ("rows of a committed case list repeated or out of order (Core)", next_list_disorder, True),
     "next_late_rejects": ("cases the spec accepts that link or own rejects with a user code: unbuilt features said as errors (Core)", next_late_rejects, True),

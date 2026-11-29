@@ -3882,5 +3882,6 @@
     "window.Window.pop: `var w = Window(min); w.push(1); w.push(2); w.pop(1); w.all == Some(2)`",
     "window.Window.push: `var w = Window(max); w.push(3); w.push(5); w.all == Some(5)`",
     "window.Window.push: `var w = Window(max); w.push(4, at: 0); w.push(1, at: 2); w.expire(before: 1); w.all == Some(1)`"
-  ]
+  ],
+  "next_misplaced_cases": 0
 }

@@ -6,6 +6,7 @@ import os
 import subprocess
 import re
 import tempfile
+import time
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -4106,3 +4107,20 @@ class ChangedCheckTest(unittest.TestCase):
         self.assertTrue(dr._moved_by(["corpus/p1/port.cp"], reads))
         self.assertFalse(dr._moved_by(["crates/x/src/lib.rs", "corpus/p1/dream.cp", "README.md"], reads))
         self.assertTrue(dr._moved_by(["README.md"], {**reads, "dirs": ["."]}))
+
+
+class MisplacedCasesTest(unittest.TestCase):
+    """next_misplaced_cases counts a run's misplaced.txt rows, only when the run is newer than HEAD."""
+
+    def test_a_run_newer_than_head_counts_its_rows_and_its_shards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runs = root / "target/cpl-next"
+            (runs / "shard-1-of-2").mkdir(parents=True)
+            row = "cpl-finding: every_case_is_where_the_lists_say {} wrong-reject +1\n"
+            (runs / "misplaced.txt").write_text(row.format("core-01/a"))
+            (runs / "shard-1-of-2/misplaced.txt").write_text(row.format("std-seq/b") + row.format("core-01/a"))
+            with mock.patch.object(dr, "_git", return_value=["0"]):
+                self.assertEqual(dr.next_misplaced_cases(root), ["core-01/a wrong-reject +1", "std-seq/b wrong-reject +1"])
+            with mock.patch.object(dr, "_git", return_value=[str(int(time.time()) + 60)]):
+                self.assertEqual(dr.next_misplaced_cases(root), [])

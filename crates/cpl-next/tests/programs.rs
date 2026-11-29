@@ -1600,6 +1600,9 @@ fn every_case_is_where_the_lists_say() {
     // One row per misplaced case, so a land onto a main whose lists are already stale is
     // refused for the rows it adds, not let through as "red at the base too" (new_reds.py).
     off.iter().for_each(|l| println!("{}", finding(l)));
+    // What debt-ratchet's next_misplaced_cases and main's lists job count.
+    let misplaced: String = off.iter().map(|l| format!("{}\n", finding(l))).collect();
+    std::fs::write(found.join("misplaced.txt"), misplaced).unwrap();
     assert!(
         off.is_empty(),
         "{} of {} cases are not where the lists say (what was found is in {}):\n{}",
