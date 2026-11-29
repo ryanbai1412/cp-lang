@@ -190,10 +190,8 @@ impl ItemErrors for Decls {
 
 /// One declared item by its id: a layer that reads only these holds no whole-program value.
 pub trait Items: Texts {
-    /// The `i`-th signature range ending at top-level `let`s (R02.10.3).
-    fn top_range(&self, i: u32) -> &crate::decls::TopRange;
     /// The signature ranges filled after the top-level `let` of `item`.
-    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> &[u32];
+    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> Vec<&crate::decls::TopRange>;
     fn f(&self, id: FnId) -> &FnDecl;
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
@@ -407,11 +405,11 @@ pub trait Generics {
 }
 
 impl Items for Decls {
-    fn top_range(&self, i: u32) -> &crate::decls::TopRange {
-        &self.top_ranges[i as usize]
-    }
-    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> &[u32] {
-        self.ranges_after.get(item).map_or(&[], Vec::as_slice)
+    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> Vec<&crate::decls::TopRange> {
+        let after = self.ranges_after.get(item).map_or(&[][..], Vec::as_slice);
+        (after.iter())
+            .filter_map(|at| self.top_ranges.iter().find(|r| r.at == *at))
+            .collect()
     }
     fn f(&self, id: FnId) -> &FnDecl {
         &self.fns[id]

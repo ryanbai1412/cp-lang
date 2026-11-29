@@ -100,6 +100,14 @@ pub struct DomBody {
     pub copy: u32,
 }
 
+/// Which [`Ty::RangeOf`] a range is: one a signature writes with ends that read top-level
+/// `let`s, by where it is written (R02.10.3), or the `n`-th a body writes.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum RangeRef {
+    Top(crate::ids::SourceId),
+    Body(usize),
+}
+
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Ty {
     Int,
@@ -108,7 +116,7 @@ pub enum Ty {
     Range(i64, i64),
     /// A range written in a body with an end that is a run-time value: `1..=n`. Each one written
     /// is a type of its own; its ends are values held where it is written (`check::RangeInfo`).
-    RangeOf(usize),
+    RangeOf(RangeRef),
     /// `_..=_` as an impl's type: every range type and never `Int`. It binds the impl's
     /// parameter `i`, which its body names `Self`, to the range type it is for.
     AnyRange(usize),

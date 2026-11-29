@@ -7,6 +7,18 @@ use cpl_next_decls::decls::Role;
 use cpl_next_ir::unbuilt::Unbuilt;
 
 impl<'a> Cx<'a> {
+    /// The ends of range `r`; a signature's the top level has not filled yet has none.
+    pub(super) fn range_info(&self, r: &RangeRef) -> RangeInfo {
+        let unfilled = RangeInfo {
+            lo: None,
+            hi: None,
+            at: Span::new(0, 0),
+        };
+        match r {
+            RangeRef::Top(at) => self.top_ranges.get(at).cloned().unwrap_or(unfilled),
+            RangeRef::Body(i) => self.ranges[*i].clone(),
+        }
+    }
     /// What `f` returns, with the `_`s its body fixed (R02.9.3): a body not checked yet is
     /// checked now, for its result. A call inside that body's own check, through a cycle of
     /// such fns, reads the result as declared.
@@ -822,7 +834,7 @@ impl<'a> Cx<'a> {
             _ => i.to_string(),
         };
         let range = match want {
-            Ty::RangeOf(r) => self.text(self.ranges[*r].at).to_string(),
+            Ty::RangeOf(r) => self.text(self.range_info(r).at).to_string(),
             _ => self.show(want),
         };
         self.err(
@@ -885,7 +897,8 @@ impl<'a> Cx<'a> {
             ),
             Ty::RangeOf(r) => {
                 let end = |e: Option<VarRef>| e.map(|e| mk(TK::Var(e), Ty::Int));
-                (end(self.ranges[r].lo), end(self.ranges[r].hi))
+                let r = self.range_info(&r);
+                (end(r.lo), end(r.hi))
             }
             Ty::RangeEnds { lo, hi, inclusive }
                 if ends_known(
@@ -1133,7 +1146,7 @@ impl<'a> Cx<'a> {
                     Some(v) => self.b.let_ranges.get(&v).copied(),
                     None => Some((open, open)),
                 };
-                let (lo, hi) = (self.ranges[*r].lo, self.ranges[*r].hi);
+                let RangeInfo { lo, hi, .. } = self.range_info(r);
                 let (least, most) = (held(lo, i64::MIN), held(hi, i64::MAX));
                 if let Some(done) = self.proved_store(&e, least, most, &want_s, span) {
                     return done;

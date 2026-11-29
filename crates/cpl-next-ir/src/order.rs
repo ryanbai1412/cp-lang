@@ -169,10 +169,8 @@ impl Ordered for Ty {
         };
         match (self, o) {
             (Range(a, b), Range(c, d)) => (a, b).cmp(&(c, d)),
-            (RangeOf(a), RangeOf(b))
-            | (AnyRange(a), AnyRange(b))
-            | (Param(a), Param(b))
-            | (Var(a), Var(b)) => a.cmp(b),
+            (RangeOf(a), RangeOf(b)) => a.cmp(b),
+            (AnyRange(a), AnyRange(b)) | (Param(a), Param(b)) | (Var(a), Var(b)) => a.cmp(b),
             (RangeTo(a, f, x, y), RangeTo(b, g, z, w)) => (a.cmp_in(b, k))
                 .then_with(|| f.cmp_in(g, k))
                 .then_with(|| (x, y).cmp(&(z, w))),

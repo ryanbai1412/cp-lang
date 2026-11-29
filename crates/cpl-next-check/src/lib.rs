@@ -11,6 +11,7 @@ use cpl_next_decls::{diag, kind_name, modules, records};
 use cpl_next_ir::build::{Build, CheckName, Checks, Entry};
 use cpl_next_ir::ids::ItemId;
 use cpl_next_ir::order::Ordered;
+use cpl_next_ir::ty::RangeRef;
 pub use cpl_next_ir::ty::{DomBody, DomId};
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::{ir, ops, ty};
@@ -583,6 +584,9 @@ struct Cx<'a> {
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
     none_lets: HashSet<VarRef>,
     ranges: Vec<RangeInfo>,
+    /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
+    /// top level fills them (R02.10.3).
+    top_ranges: HashMap<cpl_next_ir::ids::SourceId, RangeInfo>,
     /// The results whose `_`s an earlier check of their bodies fixed (R02.9.3), and the ones
     /// this check fixes.
     found_ret: HashMap<FnId, Ty>,
@@ -859,15 +863,13 @@ pub struct Views<'a> {
 }
 
 impl<'a> Checker<'a> {
-    /// A check over `v`, with `top_ranges` the ranges ending at top-level `let`s their
-    /// signatures name.
+    /// A check over `v`.
     pub fn new(
         v: Views<'a>,
         bodies: &'a dyn views::Bodies,
         consts: &'a dyn Consts,
         build: Build,
         prior: &Ids,
-        top_ranges: usize,
     ) -> Self {
         let Build {
             judge,
@@ -941,15 +943,8 @@ impl<'a> Checker<'a> {
             fresh_eq: Vec::new(),
             as_body: Default::default(),
             none_lets: HashSet::new(),
-            // A signature's ranges ending at top-level `let`s are the first ones (R02.10.3).
-            ranges: vec![
-                RangeInfo {
-                    lo: None,
-                    hi: None,
-                    at: Span::new(0, 0)
-                };
-                top_ranges
-            ],
+            ranges: Vec::new(),
+            top_ranges: HashMap::new(),
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),
             closed: (Vec::new(), Vec::new()),

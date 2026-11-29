@@ -793,10 +793,10 @@ pub struct Decls {
     dom_seen: HashSet<cpl_next_ir::ty::DomId>,
     /// How many of `dom_keys` have their `Domain` and `Ordered` rows in `impls`.
     pub dom_rows_made: usize,
-    /// The signatures' ranges ending at top-level `let`s: `Ty::RangeOf(i)` is the `i`-th.
+    /// The signatures' ranges ending at top-level `let`s, each the `Ty::RangeOf` of its `at`.
     pub top_ranges: Arc<Vec<TopRange>>,
     /// By the item of the top-level `let` each reads last, the `top_ranges` filled after it.
-    pub ranges_after: Arc<HashMap<ItemId, Vec<u32>>>,
+    pub ranges_after: Arc<HashMap<ItemId, Vec<SourceId>>>,
     /// The enums without payloads that have their `Uniform` and `Random` rows in `impls`.
     pub enum_rows: Vec<StructId>,
     /// How many domains each item has made.
@@ -1498,7 +1498,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let self_name = outer_self.is_some().then(|| d.syms.intern("Self"));
     let tables = d.tables();
     let rows = std::cell::RefCell::new(Vec::new());
-    let top_ranges = std::cell::RefCell::new((*d.top_ranges).clone());
+    let top_ranges = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &named,
@@ -1981,17 +1981,19 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     if !errors.is_empty() {
         d.item_errors.fns.insert(id, errors);
     }
-    let rows = top_ranges.into_inner();
-    for (i, r) in rows.iter().enumerate().skip(d.top_ranges.len()) {
+    for r in top_ranges.into_inner() {
+        if d.top_ranges.iter().any(|t| t.at == r.at) {
+            continue;
+        }
         let last = (r.reads.iter())
             .filter_map(|&s| top_value(&d.top_values, s))
             .max();
         if let Some(g) = last {
             let item = d.top_values[g.0].item.clone();
-            (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(i as u32);
+            (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(r.at.clone());
         }
+        Arc::make_mut(&mut d.top_ranges).push(r);
     }
-    d.top_ranges = Arc::new(rows);
     id
 }
 

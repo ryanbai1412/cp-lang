@@ -374,7 +374,7 @@ pub(crate) fn checker<'a>(
         syms: &d.syms,
         program: d.program,
     };
-    let mut c = check::Checker::new(v, bodies, consts, build, prior, d.top_ranges.len());
+    let mut c = check::Checker::new(v, bodies, consts, build, prior);
     for k in &d.dom_keys {
         c.declared_dom(k.clone());
     }

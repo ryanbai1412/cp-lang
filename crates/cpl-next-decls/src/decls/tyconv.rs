@@ -5,7 +5,7 @@ use super::forms::TyForm;
 use super::*;
 use crate::ops::{bin_intr, fold, un_intr};
 use crate::views::{Names, RoleStructs, Shapes, Texts, TypeTables};
-use cpl_next_ir::ids::ItemId;
+use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::ty::{ConstArg, End};
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::ast::{self as next, AstNode, Expr, GenericArg, Type};
@@ -813,8 +813,8 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
             return Ty::RangeTo(Box::new(d), m, lo, k);
         }
     }
-    if let Some(i) = top_range(cx, re) {
-        return Ty::RangeOf(i);
+    if let Some(at) = top_range(cx, re) {
+        return Ty::RangeOf(cpl_next_ir::ty::RangeRef::Top(at));
     }
     match var_end(cx, [lo.as_ref(), hi.as_ref()]) {
         Some(m) => errors.push(m),
@@ -863,10 +863,9 @@ fn var_end(cx: &TyCx, ends: [Option<&Expr>; 2]) -> Option<Msg> {
     Some(Msg::verdict(cpl_diag::codes::RANGE_END_VAR, msg))
 }
 
-/// A signature's range whose ends read top-level `let`s (R02.10.3): its slot among the top
-/// level's ranges, which the top level fills once, after those `let`s. One reading a `var` is
-/// [`var_end`]'s.
-fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<usize> {
+/// A signature's range whose ends read top-level `let`s (R02.10.3): where it is written, the key
+/// the top level fills it by, once, after those `let`s. One reading a `var` is [`var_end`]'s.
+fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
     let (item, cell) = cx.item.as_ref().zip(cx.top_ranges)?;
     let names: Vec<Sym> = (re.syntax().descendants())
         .filter_map(next::NameRef::cast)
@@ -888,17 +887,14 @@ fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<usize> {
     }
     let at = item.at(re.syntax().span());
     let mut rows = cell.borrow_mut();
-    Some(match rows.iter().position(|r| r.at == at) {
-        Some(i) => i,
-        None => {
-            rows.push(TopRange {
-                at,
-                range: re.clone(),
-                reads,
-            });
-            rows.len() - 1
-        }
-    })
+    if !rows.iter().any(|r| r.at == at) {
+        rows.push(TopRange {
+            at: at.clone(),
+            range: re.clone(),
+            reads,
+        });
+    }
+    Some(at)
 }
 
 /// The integer a constant expression is: literals, `+ - *`, and a `const` written as one

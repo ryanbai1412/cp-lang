@@ -2903,7 +2903,7 @@
     "traits/Versioned/PersistentLazySegTree--get.cp\tdiagnostics(Program)",
     "traits/Versioned/PersistentSegTree--get.cp\tdiagnostics(Program)"
   ],
-  "next_global_numberings": 2,
+  "next_global_numberings": 0,
   "next_cpp_glue_lines": 68,
   "next_list_disorder": 0,
   "next_views_served_by_decls": 15,
