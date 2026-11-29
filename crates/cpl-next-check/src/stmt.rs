@@ -347,11 +347,14 @@ impl<'a> Cx<'a> {
         if unit && self.cell_method(e, out) {
             return None;
         }
+        let (mark, at) = (self.b.list_doms.len(), out.len());
         let v = self.expr(e, want);
-        Some(match want {
+        let v = match want {
             Some(w) if self.shallow(w) != Ty::Unit => self.coerce(v, w),
             _ => v,
-        })
+        };
+        self.settle_list_doms(mark, at, out);
+        Some(v)
     }
     /// A declaration written in a block that a block does not hold: what its name meant outside
     /// is shadowed, so its uses are the error, not another declaration's.
@@ -1267,11 +1270,23 @@ impl<'a> Cx<'a> {
         let outer = std::mem::replace(&mut self.b.rhs_extent, extent);
         self.stmt_kind(s, out);
         self.b.rhs_extent = outer;
+        self.settle_list_doms(mark, at, out);
+    }
+    /// The `D`s of the lists met since `mark` that nothing fixed: a literal's positions, a
+    /// domain declared at `at`, or `Int` (R04.4.30, R04b.1.5).
+    fn settle_list_doms(&mut self, mark: usize, at: usize, out: &mut Vec<TStmt>) {
         let mut pre = Vec::new();
-        for (d, n, span) in self.b.list_doms.split_off(mark) {
+        let mut doms = self.b.list_doms.split_off(mark);
+        // A literal's count decides `D` before the `Int` a list of unknown length gives.
+        doms.sort_by_key(|(_, n, _)| n.is_none());
+        for (d, n, span) in doms {
             if !matches!(self.shallow(&d), Ty::Var(_)) {
                 continue;
             }
+            let Some(n) = n else {
+                self.unify(&d, &Ty::Int);
+                continue;
+            };
             let int = |k: usize| TExpr {
                 kind: TK::Int(k as _),
                 ty: Ty::Int,

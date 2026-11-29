@@ -399,15 +399,6 @@ signed_by = "coordinator"
 signed_at = 2026-11-28T17:51:00-08:00
 
 [[raise]]
-counter = "next_unbuilt_refusals"
-old = 77
-new = 88
-patch_id = "94397ca302030acbd51ebc84b7992289b70d82d2"
-why = "wrong-reject E0203 → honest Domain.count slice refusal; shrinks with [K]-over-range build (R04b.1.5); net wrong -12 (6f0ee1a91); owner J; ids: core-04/array-ring-steps-wrap.cp, core-04/b1-rekey-generic-table.cp, core-04/b1-rekey-length-mismatch.cp, core-04/b1-rekey-list.cp, core-04/b5-z-function-keyed-slice.cp, core-04/e2-table-keyed-like-input.cp, core-04/prefix-and-z-function-over-domain-array-and-range.cp, core-04/prefix-function-keyed.cp, core-04/rekey-length-mismatch-traps.cp, core-04/rekey-onto-range.cp, core-04/z-function-of-slice-keyed-like-input-traps.cp"
-signed_by = "coordinator"
-signed_at = 2026-11-28T18:21:00-08:00
-
-[[raise]]
 counter = "next_reference_evaluator_lines"
 old = 590
 new = 605
@@ -442,3 +433,21 @@ patch_id = "04db07d73ec9dea42c081f2189bd18a31d40a074"
 why = "std-models/counter.cp (same case as next_unbuilt_refusals 87->88): link refusal in Counter.add, std.hashmap:364; link gap predates 608ee0f42; exit: D's link fix; owner D"
 signed_by = "coordinator"
 signed_at = 2026-11-28T21:56:00-08:00
+
+[[raise]]
+counter = "next_wrong"
+old = 1106
+new = 1125
+patch_id = "feb314bf59989d23e41f01f913b7427621f2a4d2"
+why = "[K] deletes the DomLen refusal: 21 refused cases now reach real gaps (18 Counter E0601 std.hashmap:366 lend region; bridges x2 E0602 std.graph:1676; suffix_array E0603 std.strings:1064; prefix-over-list Cut<Int>), net of 2 fixed (6f0ee1a91s); exit: Js lend-region IR fix then the other 3; owner J"
+signed_by = "coordinator"
+signed_at = 2026-11-28T22:08:00-08:00
+
+[[raise]]
+counter = "next_late_rejects"
+old = 50
+new = 71
+patch_id = "feb314bf59989d23e41f01f913b7427621f2a4d2"
+why = "[K] deletes the DomLen refusal: 21 refused cases now reach real gaps (18 Counter E0601 std.hashmap:366 lend region; bridges x2 E0602 std.graph:1676; suffix_array E0603 std.strings:1064; prefix-over-list Cut<Int>), net of 2 fixed (6f0ee1a91s); exit: Js lend-region IR fix then the other 3; owner J"
+signed_by = "coordinator"
+signed_at = 2026-11-28T22:08:00-08:00

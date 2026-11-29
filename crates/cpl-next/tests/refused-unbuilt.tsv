@@ -2,23 +2,10 @@ core-01/comprehension-is-binding-not-seen-later.cp	J	check: program:5:25: slice:
 core-01/comprehension-is-binds-in-its-and-chain.cp	J	check: program:5:30: slice: expression Is
 core-01/double-index.cp	J	check: program:3:10: slice: type Value
 core-01/rejected-spellings-replacements-run.cp	J	check: program:8:1: slice: `for` takes `name in lo..hi`
-core-04/array-ring-steps-wrap.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-core-04/b1-rekey-generic-table.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-core-04/b1-rekey-length-mismatch.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-core-04/b1-rekey-list.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-core-04/b5-z-function-keyed-slice.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-core-04/e2-table-keyed-like-input.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-04/pieces-of-a-domain-take-its-cuts.cp	J	check: program:6:14: E0301: a `P` indexes a `[piece.D]` array: index it with a `piece.D`
-core-04/prefix-and-z-function-over-domain-array-and-range.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-core-04/prefix-function-keyed.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-04/product-result-indexed-by-parts.cp	J	check: slice: a top-level domain that is not declared
-core-04/rekey-length-mismatch-traps.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-core-04/rekey-onto-range.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-04/tuple-with-subset-is-a-domain.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
-core-04/z-function-of-slice-keyed-like-input-traps.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
-core-07/list-key-domain-is-int.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-core-11/lib-table-fns-need-no-import.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-11/member-private-field-outside-module.cp	J	check: program:13:7: E0207: `y` is private to module `m`
 core-11/member-private-method-outside-module.cp	J	check: program:13:7: E0207: `secret` is private to module `m`
 core-12/keyed-argmax.cp	A	check: std.seq:2308:26: slice: library fn `items` does not check yet: `I` does not implement `Indexed`
@@ -30,48 +17,18 @@ std-graph/bfs-over-named-product-domain.cp	A	check: std.graph:4063:23: slice: li
 std-graph/bfs-over-product-domain-with-walls.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-path-to-source.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
 std-graph/bfs-unreachable.cp	A	check: std.graph:4063:23: slice: library fn `show` does not check yet: `W` does not implement `Add`
-std-graph/bridges-parallel-edges.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-graph/bridges-single-edge.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-graph/reachable-dedup-sources.cp	J	check: std.graph:2201:17: slice: `for` takes `name in lo..hi`
-std-hashmap/counter-add-2.cp	J	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-contains-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-is_empty-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-items-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-keys-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-len-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-most_common-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-most_common-2.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-new-1.cp	J	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-of-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-remove-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-shows-in-key-order.cp	J	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-total-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-values-1.cp	J	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
 std-lazy/rope-matches-brute.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
-std-models/counter.cp	D	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-models/flow-network.cp	J	check: std.flow:1441:13: slice: `for` takes `name in lo..hi`
 std-models/wavelet-matrix.cp	A	check: std.segtree:1972:28: slice: library fn `show` does not check yet: a range's ends cannot be `?D`: it has no `Endpoint` impl
-std-prefix/prefix-over-list.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/compose-empty.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/keyed-by-answers-with-the-key.cp	A	check: std.seq:2308:26: slice: library fn `items` does not check yet: `I` does not implement `Indexed`
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	J	check: program:8:28: E0302: expected `List<Int>`, found `Array<0..=1, Int>`
-std-seq/perm-cycles-fixed-points.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/perm-cycles-rejects-non-permutation.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/perm-pow-zero-is-identity.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/perm-rank-rejects-non-permutation.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/perm-sign-rejects-non-permutation.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/rank-range-empty-pattern.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/rank-range-missing-pattern.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/suffix-array-keeps-elements.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/suffix-array-rank-range-find-count.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 traits/Add/Mat--add.cp	A	check: std.matrix:677:9: slice: library fn `add` does not check yet: expected 2 arguments, found 3
 traits/Mul/Mat--mul.cp	A	check: std.matrix:696:93: slice: library fn `mul` does not check yet: expected 2 arguments, found 3
-traits/Positional/Items--nth.cp	J	link: slice: `Items.nth` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 traits/Show/Complement--show.cp	A	check: std.graph:2958:18: slice: library fn `out` does not check yet: `G` has no member `out`
 traits/Show/Compressed--show.cp	J	check: slice: a top-level domain that is not declared
 traits/Show/Convex--show.cp	A	check: std.lazy:798:22: slice: library fn `walk` does not check yet: expected `Int`, found `()`
-traits/Show/Counter--show.cp	J	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 traits/Show/DualFenwick--show.cp	A	check: std.fenwick:719:22: slice: library fn `show` does not check yet: `T` does not implement `Add`
 traits/Show/Fenwick--show.cp	A	check: std.fenwick:693:22: slice: library fn `show` does not check yet: `T` does not implement `Add`
 traits/Show/Fenwick2D--show.cp	A	check: std.fenwick:707:26: slice: library fn `show` does not check yet: `T` does not implement `Add`
@@ -80,7 +37,6 @@ traits/Show/Paths--show.cp	A	check: std.graph:4063:23: slice: library fn `show` 
 traits/Show/Reweighted--show.cp	A	check: std.graph:4025:22: slice: library fn `show` does not check yet: `A` does not implement `Target`
 traits/Show/Rope--show.cp	A	check: std.lazy:1680:9: slice: library fn `show` does not check yet: `D` does not implement `Domain`
 traits/Show/SparseTable2D--show.cp	J	check: program:3:27: slice: type Value
-traits/Show/SuffixArray--show.cp	J	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 traits/Show/Trie--show.cp	A	check: std.strings:2825:24: slice: library fn `each` does not check yet: `Range<A>` has no member `try_at`
 traits/Show/VersionWithin--show.cp	A	check: std.persistent:1032:18: slice: library fn `show` does not check yet: `S` does not implement `Versioned`
 traits/Sub/Mat--sub.cp	A	check: std.matrix:685:9: slice: library fn `sub` does not check yet: expected 2 arguments, found 3

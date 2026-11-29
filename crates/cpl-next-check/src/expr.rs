@@ -264,9 +264,9 @@ impl<'a> Cx<'a> {
         // An impl parameter only a bound names that the receiver's type cannot fix (`K` of
         // `impl<S: Indexed<K, T>, K, T>` on a `Slice<S>` of a type parameter) is left to the bound.
         let mut targs: Vec<Ty> = (given_tys.into_iter())
-            .map(|t| match t {
-                Ty::Error => self.new_ty(),
-                t => t,
+            .map(|t| match self.mentions_error(&t) {
+                true => self.new_ty(),
+                false => t,
             })
             .collect();
         while targs.len() < f.generics.len() {

@@ -31,7 +31,11 @@ in user helpers and in library code.
 5. **An array can cover any run of keys.** `[r]T` for a range `r` of `K` is
    indexed by `K` and valid on `r`, so `[s.keys].filled(0)` is a table shaped like
    `s`. A declared domain's array covers the whole domain, as before.
-   `[0..=n]Int` is the case we already have, where `K` is `Int`. (R04b.1.5)
+   `[0..=n]Int` is the case we already have, where `K` is `Int`. An array whose
+   keys have no count of their own (`Int`) keeps its run's low end and length
+   beside its storage, two words, and checks each key against them; a declared
+   domain's array keeps only its storage, since the domain fixes its keys.
+   (R04b.1.5)
 6. **Materializing counts from 0.**
    - `.collect()`, `.sorted()`, `List(w)` and `Str(w)` build a new
      sequence keyed from 0 (decision 186), like any new order.
