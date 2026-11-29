@@ -178,7 +178,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         };
         add_fn(d, mid, item.clone(), l, within);
     }
-    let ctor = d.member(&methods, "new");
+    let ctor = d.member(&methods, cpl_next_syntax::grammar::CONSTRUCTOR);
     let cached = |f: &FieldForm| f.attrs.iter().any(|a| a.attr == Decorator::Cache);
     let sdecl = &mut d.structs[id.0];
     sdecl.fields = fields;
