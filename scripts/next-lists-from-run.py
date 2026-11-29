@@ -16,8 +16,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LISTS = ROOT / "crates/cpl-next/tests"
-# The lists every_case_is_where_the_lists_say compares and writes, each a case id per row first.
-NAMES = ("passing.txt", "wrong.tsv", "masked.txt", "lowered.txt", "error-typed.txt")
+# The lists every_case_is_where_the_lists_say and both_facades_answer_every_case_alike compare
+# and write, each a case id per row first (the facades' a row per case and query).
+NAMES = ("passing.txt", "wrong.tsv", "masked.txt", "lowered.txt", "error-typed.txt",
+         "facade-disagreements.tsv")
 
 
 def shards(run: str, into: Path) -> list[Path]:
@@ -36,19 +38,22 @@ def merge(dirs: list[Path]) -> dict[str, str]:
                  + ", ".join(d.name for d in dirs))
     out = {}
     for name in NAMES:
-        rows: dict[str, str] = {}
+        rows: dict[str, list[str]] = {}
         for d in dirs:
             path = d / name
             if not path.is_file():
                 sys.exit(f"next-lists-from-run: {d.name} has no {name}")
+            mine: dict[str, list[str]] = {}
             for line in path.read_text(encoding="utf-8").splitlines():
-                if not line:
-                    continue
-                case = line.split("\t", 1)[0]
+                if line:
+                    mine.setdefault(line.split("\t", 1)[0], []).append(line)
+            for case, lines in mine.items():
                 if case in rows:
                     sys.exit(f"next-lists-from-run: {case} is in {name} of two shards")
-                rows[case] = line
-        out[name] = "".join(rows[c] + "\n" for c in sorted(rows, key=lambda c: c.encode()))
+                rows[case] = lines
+        # facade_agreement sorts its rows (a case's several queries) as whole lines.
+        lines = [line for case in rows for line in rows[case]]
+        out[name] = "".join(line + "\n" for line in sorted(lines, key=lambda r: r.encode()))
     return out
 
 

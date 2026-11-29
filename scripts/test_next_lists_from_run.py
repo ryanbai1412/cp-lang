@@ -26,6 +26,14 @@ class Merge(unittest.TestCase):
             self.assertEqual(got["passing.txt"], "core-01/a.cp\ncore-01/a_b.cp\ncore-01/z.cp\nnext/b.cp\n")
             self.assertEqual(got["wrong.tsv"], "core-02/a.cp\twrong-accept\tx\n")
 
+    def test_a_cases_facade_rows_stay_together_in_line_order(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            dirs = [shard(t, 1, 2, facade_disagreements_tsv="b.cp\ttype\tx\nb.cp\tdiagnostics\ty\n"),
+                    shard(t, 2, 2, facade_disagreements_tsv="a.cp\t*\tz\n")]
+            self.assertEqual(nlfr.merge(dirs)["facade-disagreements.tsv"],
+                             "a.cp\t*\tz\nb.cp\tdiagnostics\ty\nb.cp\ttype\tx\n")
+
     def test_a_missing_shard_fails(self):
         with tempfile.TemporaryDirectory() as t:
             with self.assertRaises(SystemExit):
