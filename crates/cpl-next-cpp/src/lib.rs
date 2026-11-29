@@ -117,6 +117,8 @@ fn runtime(limits: &Limits) -> String {
     // `Unit` is laid out as nothing (`Shape::Zero`), as a struct with no parts is.
     let input = cpl_next_ir::ops::CPP_INPUT;
     let unit = no_parts("cpl_unit");
+    // A field laid out in no words is not declared; its place is this one value of its type.
+    let unit = unit + "template <class T> T cpl_zero{};\n";
     // A Bool cell is a struct of its one Bool, as `std::vector<bool>` packs bits so its cells
     // could not be lent as `bool&`.
     let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
@@ -315,7 +317,9 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
                 );
             }
             Shape::Struct(fs) => {
+                // A field in no words is not declared (`cpl_zero` is its place).
                 let fs: Vec<String> = (fs.iter().enumerate())
+                    .filter(|(_, (_, f))| lays.size[*f as usize] > 0)
                     .map(|(i, (_, f))| format!("{} f{i};", part(*f)))
                     .collect();
                 put_line!(s, "{}", with_parts(&n, &fs));
@@ -595,11 +599,22 @@ impl Emit<'_> {
         match p {
             Place::Local(l) => format!("l{l}"),
             Place::Global(g) => format!("g{g}"),
-            Place::Field(b, i) => format!("{}.f{i}", self.place(b)),
+            Place::Field(b, i) => match self.zero_part(&self.place_ty(b), *i) {
+                Some(t) => format!("cpl_zero<{}>", self.names[&t]),
+                None => format!("{}.f{i}", self.place(b)),
+            },
             Place::Variant(b, i) => format!("{}.v{i}", self.place(b)),
             Place::Deref(b) | Place::Through(b) => format!("(*{})", self.place(b)),
             Place::Slot(b, l) => format!("{}[l{l}]{}", self.place(b), self.cell_part(p)),
         }
+    }
+    /// The type of struct `t`'s field `i` when the layout gives it no words.
+    fn zero_part(&self, t: &CTy, i: usize) -> Option<CTy> {
+        let t = self.p.rep(t.unlent());
+        let l = (self.lays.get(t))
+            .filter(|l| matches!(self.lays.shape[*l as usize], Shape::Struct(_)))?;
+        let (_, f) = self.lays.part(l, i)?;
+        (self.lays.size[f as usize] == 0).then(|| self.lays.ty[f as usize].clone())
     }
     /// The type of the value at `p`, as the layout table gives its parts.
     fn place_ty(&self, p: &Place) -> CTy {
@@ -675,7 +690,7 @@ impl Emit<'_> {
                 )
             }
             EK::Unit => "cpl_unit{}".to_string(),
-            EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
+            EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(..) => {
                 "/* unresolved domain value */".to_string()
             }
             EK::HasBound(..) => "/* undecided bound test */".to_string(),
@@ -687,15 +702,26 @@ impl Emit<'_> {
             EK::MakeStruct(xs) if self.fields(&e.ty).is_some() => {
                 // A lent slot filled from a lent place gets the pointer, not what it points at.
                 let fs = self.fields(&e.ty).unwrap_or_default();
-                let xs: Vec<String> = (xs.iter().zip(&fs))
-                    .map(|(x, f)| match (&x.kind, f) {
+                let (mut kept, mut dropped) = (Vec::new(), String::new());
+                for (i, (x, f)) in xs.iter().zip(&fs).enumerate() {
+                    if self.zero_part(&e.ty, i).is_some() {
+                        if !pure(x) {
+                            dropped += &format!("(void)({}), ", self.expr(x));
+                        }
+                        continue;
+                    }
+                    kept.push(match (&x.kind, f) {
                         (EK::Copy(Place::Deref(q) | Place::Through(q)), CTy::Lent(_)) => {
                             self.place(q)
                         }
                         _ => self.expr(x),
-                    })
-                    .collect();
-                format!("{}{{{}}}", self.names[&e.ty], xs.join(", "))
+                    });
+                }
+                let made = format!("{}{{{}}}", self.names[&e.ty], kept.join(", "));
+                match dropped.is_empty() {
+                    true => made,
+                    false => format!("({dropped}{made})"),
+                }
             }
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
                 format!("{}{{{}}}", self.names[&e.ty], list(xs))

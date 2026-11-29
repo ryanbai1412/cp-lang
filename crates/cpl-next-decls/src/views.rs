@@ -114,6 +114,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         Role::Str => sugar.str,
         Role::Map => sugar.map,
         Role::Array => sugar.array,
+        Role::Run => roles.run,
         _ => None,
     }
 }
@@ -546,6 +547,7 @@ impl RoleRows for Decls {
             Role::VariantTag => self.roles.variant_tag,
             Role::StrLiteral => self.sugar.str_literal,
             Role::RangeLiteral => self.sugar.range_literal,
+            Role::TableOn => self.sugar.table_on,
             _ => None,
         }
     }
