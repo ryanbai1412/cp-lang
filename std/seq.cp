@@ -1293,7 +1293,7 @@ pub trait Seq<T>:
     fn iter(self) -> yields T
     /// What `take` and `drop` return: a lazy `Clipped` walk, unless the type gives an \(O(1)\)
     /// view (`Slice` on an `Indexed`, a range again on a range) (R07.7.3).
-    type Taken = Clipped<Self, T>
+    type Taken: Seq<T> = Clipped<Self, T>
     /// The first `min(k, len)` elements: an \(O(1)\) view on an `Indexed`, otherwise a walk that
     /// pulls at most `k` elements from `self` (R07.7.3).
     ///
@@ -1733,7 +1733,7 @@ pub trait Bidir<T>: Seq<T>:
     fn iter_rev(self) -> yields T
     /// What `.rev` returns: `RevWalk`, a walk from the end and nothing more, unless the type
     /// keeps its keys reversed (`Rev` on an `Indexed`, a range again on a range) (R07.4.7).
-    type Reversed = RevWalk<Self>
+    type Reversed: Seq<T> = RevWalk<Self>
     /// \(O(1)\). A view walking `self` backwards. Keys survive: `.items` and `.keys` give source keys,
     /// only the walk order changes, so `a.rev[i]` is a compile error and `a.rev.nth(0)` is the last
     /// element (decision 496).
