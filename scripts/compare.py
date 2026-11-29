@@ -8,8 +8,10 @@ that answers it.
 `--only` takes `CPL_NEXT_ONLY`'s comma-separated id parts or a file of case ids, one per
 line; without it every case runs. The base (default: this tree's merge base with origin/main)
 is read from a cache by SHA ($CPL_COMPARE_CACHE, default ~/.cache/cpl-compare/<sha>/verdicts.tsv),
-filled from that SHA's CI lists@ shards when its run kept them, else by running the cases the
-cache lacks on a worktree at the base, built in one cached target dir. Diff rows:
+filled from the verdicts any lane published for that SHA (`refs/cpl-verdicts/<sha>` on origin),
+else from that SHA's CI lists@ shards when its run kept them, else by running the cases the
+cache lacks on a worktree at the base, built in one cached target dir. What a base run adds is
+published back, so each main tip's cases run once across lanes, not once per lane. Diff rows:
 id, kind (regressed/fixed/changed, new to the tree, or unrun on the base), owner, base verdict, tip verdict, tip detail,
 base detail.
 """
@@ -108,6 +110,54 @@ def from_ci(sha: str, into: Path) -> dict[str, tuple[str, str]]:
     return {}
 
 
+def verdicts_ref(sha: str) -> str:
+    return f"refs/cpl-verdicts/{sha}"
+
+
+def fetch_published(sha: str, into: Path, cwd: Path = ROOT) -> dict[str, tuple[str, str]]:
+    """The verdicts lanes have published for `sha`, written to `into`; {} when none are."""
+    ref = verdicts_ref(sha)
+    if subprocess.run(["git", "fetch", "-q", "origin", f"+{ref}:{ref}"], cwd=cwd, capture_output=True).returncode:
+        return {}
+    into.parent.mkdir(parents=True, exist_ok=True)
+    into.write_text(git("show", f"{ref}:verdicts.tsv", cwd=cwd) + "\n")
+    return read_tsv(into)
+
+
+def publish(sha: str, verdicts: dict[str, tuple[str, str]], cwd: Path = ROOT) -> bool:
+    """Push `verdicts` (merged with what is already published) as `sha`'s, so the next lane
+    comparing against it runs none of them. A rejected push (another lane published first)
+    is fetched, merged and retried; never forced."""
+    ref = verdicts_ref(sha)
+    for _ in range(3):
+        with tempfile.TemporaryDirectory() as d:
+            have = fetch_published(sha, Path(d) / "v.tsv", cwd)
+            if have.keys() >= verdicts.keys():
+                return True
+            merged = Path(d) / "m.tsv"
+            write_tsv(merged, verdicts | have)
+            blob = git("hash-object", "-w", str(merged), cwd=cwd)
+            tree = subprocess.run(["git", "mktree"], cwd=cwd, input=f"100644 blob {blob}\tverdicts.tsv\n",
+                                  capture_output=True, text=True, check=True).stdout.strip()
+            parent = ["-p", ref] if have else []
+            commit = git("commit-tree", tree, *parent, "-m", f"cpl-next verdicts at {sha}", cwd=cwd)
+            if not subprocess.run(["git", "push", "-q", "origin", f"{commit}:{ref}"], cwd=cwd,
+                                  capture_output=True).returncode:
+                git("update-ref", ref, commit, cwd=cwd)
+                return True
+    return False
+
+
+def scrub(verdicts: dict[str, tuple[str, str]], *trees: Path) -> dict[str, tuple[str, str]]:
+    """Details with the checkout's own paths cut, so they read the same from any tree and
+    publish no home path."""
+    def cut(d: str) -> str:
+        for t in trees:
+            d = d.replace(f"{t}/", "")
+        return d
+    return {i: (v, cut(d)) for i, (v, d) in verdicts.items()}
+
+
 def base_tree(cache: Path, sha: str) -> Path:
     wt = cache / "worktree"
     if not (wt / ".git").exists():
@@ -161,13 +211,19 @@ def main() -> int:
 
     at_base = case_ids_at(base)
     cached_path = cache / base / "verdicts.tsv"
-    have = read_tsv(cached_path) or from_ci(base, cached_path)
+    have = read_tsv(cached_path)
+    if not have.keys() >= {i for i in tip if i in at_base}:
+        have |= fetch_published(base, cached_path) or from_ci(base, cached_path)
     lacking = sorted(i for i in tip if i in at_base and i not in have)
     if lacking:
         print(f"compare: running {len(lacking)} cases on base {base[:9]} (cached in {cached_path})", file=sys.stderr)
         wt = base_tree(cache, base)
-        have |= {i: v for i, v in run(wt, cache / "target", lacking, None).items() if i in set(lacking)}
+        ran = scrub(run(wt, cache / "target", lacking, None), wt, Path.home())
+        have |= {i: v for i, v in ran.items() if i in set(lacking)}
         write_tsv(cached_path, have)
+        if not publish(base, have):
+            print(f"compare: could not publish {verdicts_ref(base)}; the next lane reruns these", file=sys.stderr)
+    tip = scrub(tip, ROOT, Path.home())
 
     rows = diff(have, tip, at_base)
     out = a.out or ROOT / "target/compare" / f"{base[:12]}.tsv"

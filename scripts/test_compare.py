@@ -42,3 +42,28 @@ class Diff(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Published(unittest.TestCase):
+    """A base's verdicts are published once and read back by the next lane."""
+
+    def test_published_verdicts_merge_and_read_back_from_another_clone(self):
+        import subprocess
+        def git(cwd, *a):
+            return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            git(d, "init", "-q", "--bare", "origin.git")
+            for lane in ("a", "b"):
+                git(d, "clone", "-q", str(d / "origin.git"), lane)
+            sha = "0" * 40
+            self.assertEqual(compare.fetch_published(sha, d / "a.tsv", d / "a"), {})
+            self.assertTrue(compare.publish(sha, {"x": ("pass", "")}, d / "a"))
+            self.assertTrue(compare.publish(sha, {"y": ("refused", "check: E0602")}, d / "b"))
+            got = compare.fetch_published(sha, d / "c.tsv", d / "a")
+            self.assertEqual(got, {"x": ("pass", ""), "y": ("refused", "check: E0602")})
+            self.assertTrue(compare.publish(sha, {"x": ("pass", "")}, d / "b"))
+
+    def test_scrub_cuts_the_checkouts_paths(self):
+        got = compare.scrub({"x": ("refused", "check: /h/u/wt/spec/a.cp:3: E0602")}, Path("/h/u/wt"))
+        self.assertEqual(got, {"x": ("refused", "check: spec/a.cp:3: E0602")})
