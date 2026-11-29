@@ -263,6 +263,7 @@ impl<'a> Evaluator<'a> {
             checked: &checked,
             global_tys: tys,
             global_rows: &low.whole.globals,
+            domains: &low.whole.domains,
             rows: &t.dom_rows,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still

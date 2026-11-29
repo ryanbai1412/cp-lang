@@ -453,6 +453,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         checked: &checked,
         global_tys: tys,
         global_rows: &g.whole.globals,
+        domains: &g.whole.domains,
         rows: &f.t.dom_rows,
     };
     let mut prog = inst::link(v, &roots(fns, tys.len()), events);
@@ -644,8 +645,7 @@ pub(crate) fn compile(
         return Err(link(&prog.errors));
     }
     if events {
-        let answers = cpl_next_decls::views::Answers { whole: &f.g.whole };
-        inst::add_events(&mut prog, &*f.d, &*f.d, &answers);
+        inst::add_events(&mut prog, &*f.d, &*f.d);
         if !prog.errors.is_empty() {
             return Err(link(&prog.errors));
         }

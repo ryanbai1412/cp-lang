@@ -9,8 +9,8 @@ use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
-use cpl_next_ir::whole::{DomValue, Global, GlobalId};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use cpl_next_ir::whole::{Dom, DomValue, Global, GlobalId};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
@@ -33,6 +33,7 @@ struct Link<'a> {
     choice: Choice<'a>,
     c: &'a dyn Checked,
     global_rows: &'a [Global],
+    domains: &'a BTreeMap<DomId, Dom>,
     generic: &'a dyn Generics,
     adds: &'a dyn Summaries,
     keys: Vec<InstKey>,
@@ -192,6 +193,8 @@ pub struct Inputs<'a> {
     pub global_tys: &'a [Ty],
     /// Each global's lowered name and top-levelness, by `GlobalId`.
     pub global_rows: &'a [Global],
+    /// Each domain's lowered row, by id.
+    pub domains: &'a BTreeMap<DomId, Dom>,
     /// The `Domain` and `Ordered` rows of each domain the check declared.
     pub rows: &'a [cpl_next_decls::decls::ImplDecl],
 }
@@ -215,6 +218,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         }),
         c,
         global_rows: v.global_rows,
+        domains: v.domains,
         generic,
         adds: v.sums,
         keys: Vec::new(),
@@ -324,12 +328,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             key.targs.iter().for_each(|t| doms_of(t, &mut doms));
             if let Some(d) = doms
                 .iter()
-                .find(|d| owner.is_some() && c.domain(&(*d).clone()).owner == owner)
+                .find(|d| owner.is_some() && v.domains[*d].owner == owner)
             {
                 l.errors.push(
                     Unbuilt::DomainTypeArg {
                         func: f.name.clone(),
-                        domain: Some(c.domain(&d.clone()).name.clone()),
+                        domain: Some(v.domains[d].name.clone()),
                     }
                     .into(),
                 );
@@ -389,6 +393,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         main,
         globals,
         global_rows: v.global_rows.to_vec(),
+        domains: v.domains.clone(),
         structs: l.structs,
         sums: l.sums,
         shares: HashMap::new(),
@@ -399,7 +404,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     number_origins(&mut p);
     if p.errors.is_empty() {
         let mine = events.then(|| events::program_fns(v.names, v.items, &p.insts));
-        thread_values(&mut p, c, mine.as_ref());
+        thread_values(&mut p, mine.as_ref());
     }
     if p.errors.is_empty() {
         check_finite(&mut p);
@@ -1066,7 +1071,7 @@ impl Link<'_> {
     }
     /// Whether `t` is a domain meeting `tr` with no impl: its rows travel with it in `Whole` (S11).
     fn dom_row(&self, t: &CTy, tr: TraitId) -> bool {
-        matches!(t, CTy::Dom(i) if self.c.domain(&i.clone()).impls.contains(&tr))
+        matches!(t, CTy::Dom(i) if self.domains[i].impls.contains(&tr))
     }
     /// Whether `t` meets trait `tr` at `args` in this instance: an impl applies, or the type
     /// meets the trait without one (a domain, for `Domain`).
@@ -1221,7 +1226,7 @@ impl Link<'_> {
                 _ => EK::Int(0),
             },
             EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
-                CTy::Dom(d) => self.c.domain(&d).counted,
+                CTy::Dom(d) => self.domains[&d].counted,
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
@@ -1346,12 +1351,11 @@ fn check_finite(p: &mut Program) {
 /// functions need which is a whole-program question, so the link step answers it.
 fn thread_values(
     p: &mut Program,
-    c: &dyn Checked,
     events: Option<&std::collections::HashSet<cpl_next_ir::ty::FnId>>,
 ) {
     let n = p.insts.len();
-    let rows = p.global_rows.clone();
-    let own = |key: &FuncKey, v: DomValue| own_place(c, &rows, key, v);
+    let (doms, rows) = (p.domains.clone(), p.global_rows.clone());
+    let own = |key: &FuncKey, v: DomValue| own_place(&doms, &rows, key, v);
     fn uses(
         b: &[Stmt<CTy>],
         doms: &mut BTreeSet<DomValue>,
@@ -1523,10 +1527,15 @@ fn thread_values(
 }
 
 /// Where instance `key` can read a domain's value without being handed it.
-fn own_place(c: &dyn Checked, rows: &[Global], key: &FuncKey, v: DomValue) -> Option<Place> {
+fn own_place(
+    doms: &BTreeMap<DomId, Dom>,
+    rows: &[Global],
+    key: &FuncKey,
+    v: DomValue,
+) -> Option<Place> {
     use cpl_next_ir::whole::VarRef;
     let (DomValue::Len(d) | DomValue::Lo(d)) = &v;
-    let dom = c.domain(d);
+    let dom = &doms[d];
     let var = match v {
         DomValue::Len(_) => dom.len,
         DomValue::Lo(_) => dom.lo,
@@ -1678,11 +1687,11 @@ impl Rw<'_> {
 
 /// Hands each event call `events::add_events` placed the domain sizes its instance takes, as
 /// `thread_values` hands every other call.
-pub(crate) fn hand_events(p: &mut Program, c: &dyn Checked) {
-    let rows = p.global_rows.clone();
+pub(crate) fn hand_events(p: &mut Program) {
+    let (doms, rows) = (p.domains.clone(), p.global_rows.clone());
     for i in 0..p.insts.len() {
         let key = p.insts[i].key.clone();
-        let own_place = |v| own_place(c, &rows, &key, v);
+        let own_place = |v| own_place(&doms, &rows, &key, v);
         let rw = Rw {
             hidden: &p.hidden,
             index: &p.index,

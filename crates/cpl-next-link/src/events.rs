@@ -1,6 +1,6 @@
 //! Contract 8's event points, placed on instance IR after the link step.
 use cpl_next_decls::modules::PROGRAM;
-use cpl_next_decls::views::{Checked, Items, Names};
+use cpl_next_decls::views::{Items, Names};
 use cpl_next_ir::ids::SourceId;
 use cpl_next_ir::ir::*;
 use cpl_next_ir::prog::{CTy, InstKey, Program};
@@ -26,7 +26,7 @@ pub(crate) fn program_fns(
 /// leaving a fn of the user's file, and each write the user's file makes to one of its
 /// top-level bindings. A value an event shows is the text the `trace` role's fn that link
 /// picked for its type writes for it (`Program::shown`); a type with none shows nothing.
-pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items, checked: &dyn Checked) {
+pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items) {
     let mine = program_fns(names, items, &p.insts);
     let rows = p.global_rows.clone();
     let shows = Shows {
@@ -41,7 +41,7 @@ pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items, checked
         f.body = place(&shows, i, f, body, &mut locals);
         f.locals = locals;
     }
-    crate::hand_events(p, checked);
+    crate::hand_events(p);
 }
 
 /// The instances each instance's events call, which `add_events` places after ownership: link

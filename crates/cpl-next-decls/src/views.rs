@@ -11,7 +11,7 @@ use crate::sym::Sym;
 use cpl_next_ir::ir::{Func, FuncKey};
 use cpl_next_ir::msg::Msg;
 use cpl_next_ir::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
-use cpl_next_ir::whole::{Dom, DomId, GlobalId, Whole};
+use cpl_next_ir::whole::{GlobalId, Whole};
 use cpl_next_syntax::grammar::{Decorator, RoleMember};
 use std::collections::HashMap;
 
@@ -381,8 +381,6 @@ pub trait Bodies {
 /// `checked(ItemId)`: what the checker answered about one item that link reads by id. No
 /// method lists a whole table, so link reads only the items it instantiates.
 pub trait Checked {
-    /// `domain(DomId)`.
-    fn domain(&self, d: &DomId) -> &Dom;
     /// The context copy of `f` that runs under context copy `ctx` of a trait's fn.
     fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32>;
     /// What checking answered of item `id`.
@@ -804,9 +802,6 @@ impl Summaries for SetAdds {
 }
 
 impl Checked for Answers<'_> {
-    fn domain(&self, d: &DomId) -> &Dom {
-        self.whole.dom(d)
-    }
     fn ctx_impl(&self, ctx: u32, f: FnId) -> Option<u32> {
         self.whole.ctx_impls.get(&(ctx, f)).copied()
     }
