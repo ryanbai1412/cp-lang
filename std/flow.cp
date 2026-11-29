@@ -279,7 +279,10 @@ pub struct FlowGraph<V>:
         // t is never active: a vertex is queued only when its excess leaves 0
         excess[t] = 1
         count[0] = n - 1
-        for a in head[s]: self.push(a, left[a.id], mut excess, mut active, height)
+        // By position: `push` writes `self`, so `head[s]` can't stay lent across the loop.
+        for i in 0..head[s].len:
+            let a = head[s][i]
+            self.push(a, left[a.id], mut excess, mut active, height)
         var top = 0
         unchecked:
             while true:

@@ -2886,6 +2886,7 @@ std-flow/min-cost-flow-negative-cost.cp
 std-flow/min-cut-source-side.cp
 std-flow/new-flow-graph-has-no-arcs.cp
 std-flow/new-flow-graph-over-product-has-no-arcs.cp
+std-flow/push-relabel-matches-dinic.cp
 std-geometry/area2-128-empty-and-huge.cp
 std-geometry/area2-orientation.cp
 std-geometry/arg-equal-for-the-same-direction.cp
