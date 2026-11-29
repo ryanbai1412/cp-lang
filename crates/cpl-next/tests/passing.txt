@@ -1351,6 +1351,7 @@ core-08/no-orphan-impl.cp
 core-08/no-record-subtyping.cp
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp
 core-08/one-generic-fn-at-four-types.cp
+core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp
 core-08/operator-missing.cp
 core-08/overloaded-fn-value-defaults-to-int.cp
 core-08/own-module-fn-beats-equal-imported.cp
@@ -3059,6 +3060,7 @@ std-math/splitmix64-at-zero.cp
 std-math/to-str.cp
 std-matrix/bigger.cp
 std-matrix/get-outside-columns-traps.cp
+std-matrix/of-nested-rows-counts-walks.cp
 std-mo/mo-bodies-match-brute.cp
 std-mo/mo-order-empty-and-single.cp
 std-mo/mo-order-on-int-ranges.cp
@@ -3869,6 +3871,7 @@ traits/Positional/Row--nth.cp
 traits/Positional/Slice--nth.cp
 traits/Positional/Str--nth.cp
 traits/Positional/Zipped--nth.cp
+traits/Pow/Mat--pow.cp
 traits/Pow/Mod--pow.cp
 traits/Random/Bool--gen.cp
 traits/Random/Perm--gen.cp

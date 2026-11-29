@@ -510,10 +510,18 @@ impl Cx<'_> {
         let targs: Vec<Ty> = (targs.into_iter())
             .map(|a| if a == Ty::Error { self.new_ty() } else { a })
             .collect();
+        // A set the impl's head holds (a struct's fn-typed field) is the bound's, whatever it is.
+        let n_sets = {
+            let im = self.impls().imp(k);
+            let mut n = set_params(&im.for_);
+            im.trait_.args.iter().for_each(|a| n = n.max(set_params(a)));
+            n
+        };
+        let sets: Vec<SetTy> = (0..n_sets).map(|_| self.new_set()).collect();
         let im = self.impls().imp(k);
         let sub = Subst {
             tys: &targs,
-            sets: &[],
+            sets: &sets,
         };
         let args: Vec<Ty> = im.trait_.args.iter().map(|a| sub.ty(a)).collect();
         let needs: Vec<(Ty, TraitRef)> = (im.bounds.iter())
@@ -785,5 +793,25 @@ pub(super) fn struct_bounds(items: &dyn Items, t: &Ty, deep: bool, out: &mut Vec
         Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) => go(e, out),
         Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| go(t, out)),
         _ => {}
+    }
+}
+
+/// One past the highest set parameter `t` holds.
+fn set_params(t: &Ty) -> usize {
+    let set = |s: &SetTy| match s {
+        SetTy::Param(i) => i + 1,
+        _ => 0,
+    };
+    match t {
+        Ty::Struct(_, ts, ss) => (ts.iter().map(set_params))
+            .chain(ss.iter().map(set))
+            .max()
+            .unwrap_or(0),
+        Ty::Fn(ps, r, s) => (ps.iter().map(set_params))
+            .chain([set_params(r), set(s)])
+            .max()
+            .unwrap_or(0),
+        Ty::Raw(e) | Ty::Mut(e) | Ty::Ref(e) | Ty::Lent(e) => set_params(e),
+        _ => 0,
     }
 }
