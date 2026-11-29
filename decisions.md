@@ -10366,3 +10366,5 @@ and C's seven Rev cases once the Rev commit lands.
   `std.geometry`'s `planar_walk_sorted` clones its face key.
 
 ## 745. (reserved, B: Discrete ranges built by Stepped.range; U64/I128 ranges are WideRange)
+
+## 746. (reserved, B: A blanket impl meeting an impl its bounds cover is E0202 at the later)
