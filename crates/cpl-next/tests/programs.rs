@@ -1197,9 +1197,19 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
 #[test]
 fn a_case_past_its_limit_is_a_timeout() {
     let passing = list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/passing.txt"));
+    // A case that runs: a rejected one never reaches the limit, so its worker waits for the
+    // next case and the wait below never ends (it hung `nextest` at 1257c5c13).
     let (_, path) = (all_cases().into_iter())
-        .find(|(id, _)| passing.contains_key(id))
-        .expect("a passing case");
+        .find(|(id, path)| {
+            passing.contains_key(id)
+                && std::fs::read_to_string(path).is_ok_and(|src| {
+                    matches!(
+                        cpl_conform::conformance::parse_header(&src),
+                        Ok(Expect::Ok | Expect::OkOutput(_))
+                    )
+                })
+        })
+        .expect("a passing case that runs");
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("past-limit")
         .join(std::process::id().to_string());
@@ -1207,6 +1217,15 @@ fn a_case_past_its_limit_is_a_timeout() {
     std::fs::write(dir.join("in"), b"").unwrap();
     let mut w = Worker::keeping(Duration::ZERO, None);
     assert!(!w.finished(&path, &dir));
+    // The worker's stdout closes when it stops; a worker still answering never does.
+    assert!(
+        matches!(
+            w.done.recv_timeout(Duration::from_secs(60)),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+        ),
+        "the worker never stopped on {}",
+        path.display()
+    );
     w.child.wait().expect("the worker exits");
     assert!(
         dir.join("timeout").is_file(),
