@@ -6096,44 +6096,6 @@ def remeasured(root: Path, base: str, name: str) -> bool:
     return bool(paths) and bool(_git(root, "diff", "--name-only", base, "--", *paths))
 
 
-def upstream_counters(actual: dict, baseline: dict, bumps: list[str]) -> set[str]:
-    """The counters main must be measured for: those over their baseline (main's
-    debt or this change's) and those raised (a restore of a number lowered by hand
-    passes only if main measures it; 0e6b20d67's 1 -> 61 was refused unmeasured)."""
-    over = {n for n, (_, _, g) in COUNTERS.items() if g and n in baseline and n in actual
-            and n not in HARD_ZERO and n not in HARD_FLOOR and int(actual[n]) > int(baseline[n])}
-    paid = {n for n in HARD_ZERO | set(HARD_FLOOR) if int(actual.get(n, 0)) > HARD_FLOOR.get(n, 0)}
-    return over | paid | ({b.partition(":")[0] for b in bumps} & set(COUNTERS))
-
-
-def waived(errors: list[str], mine: list[str], actual: dict, upstream: dict) -> list[str]:
-    """The errors main already has that still fail this push: one leak must not spread to every
-    lane (17:00 trend audit). A hard zero always fails; any other counter over its baseline on
-    main fails unless this change lowers it. A case counter measured by a full run is CI's on
-    main and never blocks a push (Ryan's 16:00 ruling)."""
-    def num(v) -> int:
-        return len(v) if isinstance(v, (list, tuple, set, dict)) else int(v)
-    out = []
-    for e in errors:
-        if e in mine:
-            continue
-        name = next((n for n in COUNTERS if e.startswith(f"{COUNTERS[n][0]}: ")), None)
-        if name is None or name in HARD_ZERO or name in HARD_FLOOR:
-            out.append(e)
-        elif name not in RUN_MEASURED + CASE_COUNTED and name not in CI_ONLY and name in upstream \
-                and num(actual[name]) >= num(upstream[name]):
-            out.append(e)
-    return out
-
-
-def mains_paid_debt(actual: dict, upstream: dict) -> set[str]:
-    """Hard-zero (and hard-floor) counters over their limit here by no more than main already
-    measures: main's red, which its owner fixes and CI on main still fails, not this change's.
-    A change that adds one more fails, so a red main never makes every land skip the gate."""
-    return {n for n in HARD_ZERO | set(HARD_FLOOR)
-            if HARD_FLOOR.get(n, 0) < int(actual.get(n, 0)) <= int(upstream.get(n, -1))}
-
-
 def unhidden_wrong(root: Path, ref: str) -> list[str]:
     """Cases `ref` refused that this tree lists wrong: a refusal no longer hides their wrong
     verdict, so each admits one to `next_wrong`. A case `ref` passed, or one it lacks, never does."""
@@ -6648,26 +6610,6 @@ def hand_lowered(root: Path, baseline: dict, actual: dict, ref: str = "origin/ma
             and isinstance(actual.get(n), int) and actual[n] > v]
 
 
-def inherited_baseline(baseline: dict, upstream: dict) -> dict:
-    """`baseline` raised to what `upstream` (main) already measures, so a check
-    fails only on debt this tree adds on top of main."""
-    eff = json.loads(json.dumps(baseline))
-    for name, (_, _, gated) in COUNTERS.items():
-        if name in HARD_ZERO:
-            eff[name] = 0
-        elif name in HARD_FLOOR:
-            eff[name] = HARD_FLOOR[name]
-        elif gated and name in eff and name in upstream:
-            eff[name] = max(int(eff[name]), int(upstream[name]))
-    allow = eff.setdefault("rs_file_size_allowlist", {})
-    for rel, lines in upstream.get("rs_file_size_allowlist", {}).items():
-        allow[rel] = max(allow.get(rel, 0), lines)
-    for key in ("crate_edges", "rs_near_cap", *ID_SETS):
-        if key in eff and key in upstream:
-            eff[key] = sorted(set(eff[key]) | set(upstream[key]))
-    return eff
-
-
 def lane_baseline(baseline: dict, upstream: dict) -> dict:
     """lane-j-check's baseline: what the tip a push replaces measures, never a committed file an
     edit could lower (coordinator 02:38). Each gated counter, file size and id set is held at the
@@ -6945,26 +6887,6 @@ def main(argv: list[str] | None = None) -> int:
         full = errors + bumps + hand_lowered(args.root, baseline, actual, ref)
         errors, bumps, warnings = lane_verdict(args.root, max_lines, baseline, actual, full, lane), [], \
             warnings + [f"main's --check finds {len(full)} errors here; 0 before the slice-1 switch"]
-    # CI on main sets CPL_RATCHET_STRICT: there every counter over its baseline is main's own
-    # debt and fails, rather than being waved through as "already on main".
-    elif (errors or bumps) and not os.environ.get("CPL_RATCHET_STRICT"):
-        try:
-            # Only the counters over their baseline can be main's, not this change's.
-            upstream = measure_upstream(args.root, max_lines, only=upstream_counters(actual, baseline, bumps))
-        except UpstreamUnknown as e:
-            # Unable to tell main's debt from this change's: warn, and leave
-            # the verdict to CI on main rather than block a commit.
-            warnings += [f"could not measure origin/main ({e}); not blocking: {e2}" for e2 in errors]
-            upstream, errors = None, []
-        if upstream is not None:
-            mine = evaluate(actual, inherited_baseline(baseline, upstream))[0]
-            labels = tuple(f"{COUNTERS[n][0]}: " for n in mains_paid_debt(actual, upstream))
-            mine = [e for e in mine if not e.startswith(labels)] if labels else mine
-            mine += waived(errors, mine, actual, upstream)
-            warnings += [f"already on main, not from this change (infra fixes it): {e}"
-                         for e in errors if e not in mine]
-            errors = mine
-            bumps = unexplained_bumps(args.root, baseline, ref, upstream)
     if not lane:
         errors += bumps + hand_lowered(args.root, baseline, actual, ref)
 
