@@ -204,6 +204,15 @@ impl Cx<'_> {
         }
     }
     /// Whether `head`, where the body is, names an `@pattern` fn: `Some`.
+    /// The name of the `@pattern` fn a pattern over `?T` calls: std's `Some`, as declared.
+    pub(super) fn present_name(&self) -> String {
+        let opt = self
+            .role_structs
+            .role_struct(cpl_next_decls::decls::Role::Option);
+        present_ctor(self.marks, self.items, opt)
+            .unwrap_or_default()
+            .to_string()
+    }
     fn present_pattern(&self, head: &str) -> bool {
         (self.fn_named(self.b.module, head))
             .is_some_and(|f| self.rows.marked(f, Decorator::Pattern))
@@ -475,13 +484,14 @@ impl Cx<'_> {
     ) -> Option<TExpr> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let mut head = path[path.len() - 1].text();
+        let present = self.present_name();
         // `some(p)` on an optional is read as `Some(p)` once its E0503 is said.
         if path.len() == 1
             && !self.present_pattern(head)
             && self.optional_of(&v.ty).is_some()
             && self.old_optional_spelling(head, path[0].span())
         {
-            head = "Some";
+            head = &present;
         }
         if path.len() == 1 && self.present_pattern(head) {
             let Some(inner) = self.optional_of(&v.ty) else {
@@ -908,8 +918,9 @@ impl Cx<'_> {
         }
     }
     fn ctor_space(&self, path: &[SyntaxToken], args: &[next::Pattern], t: &Ty) -> Space {
+        let present = self.present_name();
         let head = match path[path.len() - 1].text() {
-            "some" if path.len() == 1 && !self.present_pattern("some") => "Some",
+            "some" if path.len() == 1 && !self.present_pattern("some") => &present,
             h => h,
         };
         if let (Some(inner), [p]) = (self.optional_of(t), args) {
@@ -968,7 +979,7 @@ impl Cx<'_> {
         if let Some(inner) = self.optional_of(t) {
             return Some(vec![
                 ("None".into(), Vec::new()),
-                ("Some".into(), vec![inner]),
+                (self.present_name(), vec![inner]),
             ]);
         }
         if let Some((e, ts)) = self.enum_of(t) {
@@ -1138,4 +1149,14 @@ pub(super) fn bind_name(p: &next::PathPat) -> Option<SyntaxToken> {
         Some(PathForm::Bind(n)) => Some(n),
         _ => None,
     }
+}
+
+/// The `@pattern` fn whose result is the optional struct `opt` (R06.4): the fn `Some(p)`
+/// matches through, found by its mark, not its name.
+fn present_ctor<'a>(
+    marks: &dyn views::MarkSearches,
+    items: &'a dyn Items,
+    opt: Option<StructId>,
+) -> Option<&'a str> {
+    Some(items.f(marks.pattern_of(opt?)?).name.as_str())
 }

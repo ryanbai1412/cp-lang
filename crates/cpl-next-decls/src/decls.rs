@@ -633,6 +633,8 @@ pub struct MarkIndex {
     pub from_op: HashMap<StructId, Vec<FnId>>,
     /// The fns filling the trace role.
     pub trace: HashSet<FnId>,
+    /// The first `@pattern` fn whose result is each struct.
+    pub pattern_of: HashMap<StructId, FnId>,
 }
 
 impl MarkIndex {
@@ -682,6 +684,11 @@ impl MarkIndex {
             }
         }
         m.trace = d.roles.trace.iter().copied().collect();
+        for &f in &d.pattern_fns {
+            if let Some(s) = head(Some(&d.fns[f.0].ret)) {
+                m.pattern_of.entry(s).or_insert(f);
+            }
+        }
         m
     }
 }

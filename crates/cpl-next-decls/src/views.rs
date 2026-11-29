@@ -91,6 +91,8 @@ pub trait MarkSearches {
     fn marked_from_op(&self, s: StructId) -> &[FnId];
     /// Whether `f` fills the trace role: events reach it after checking (contract 8).
     fn traces(&self, f: FnId) -> bool;
+    /// The `@pattern` fn whose result is `s`: the one a pattern over an `s` matches through.
+    fn pattern_of(&self, s: StructId) -> Option<FnId>;
 }
 
 /// The structs filling the language roles, which a written type converts through: `?T` the
@@ -590,6 +592,9 @@ impl MarkSearches for Decls {
     }
     fn traces(&self, f: FnId) -> bool {
         self.marks_by.trace.contains(&f)
+    }
+    fn pattern_of(&self, s: StructId) -> Option<FnId> {
+        self.marks_by.pattern_of.get(&s).copied()
     }
 }
 
