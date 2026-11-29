@@ -1330,6 +1330,7 @@ core-10/bool-var-not-print.cp
 core-10/counted-domain-base.cp
 core-10/crlf-input-tokens.cp
 core-10/crlf-read-line-drops-cr.cp
+core-10/derived-read-of-a-domain-field.cp
 core-10/explicit-domain-not-shifted.cp
 core-10/explicit-ends-print-unshifted.cp
 core-10/f64-read-is-correctly-rounded.cp
@@ -1392,6 +1393,7 @@ core-10/print-sep-past-64k-keeps-order-interp.cp
 core-10/print-sep-past-64k-keeps-order.cp
 core-10/print-str-is-one-word.cp
 core-10/print-view-honours-sep.cp
+core-10/range-field-in-variant-reads-two-ends.cp
 core-10/rb1-q25-optional-not-print.cp
 core-10/rb1-q39-bool-not-print.cp
 core-10/read-after-read-all.cp

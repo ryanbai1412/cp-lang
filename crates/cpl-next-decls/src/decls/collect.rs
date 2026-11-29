@@ -659,6 +659,9 @@ fn layer(
                 }
                 (Form::Impl(form), id) => match &form.trait_ {
                     Some(tr) => {
+                        // A derived impl asks its fields' types for the trait, and a domain's
+                        // `Domain` and `Ordered` impls are rows: make the ones declared so far.
+                        d.add_domain_rows();
                         let of = super::trait_impl::Of {
                             mid,
                             item: &item,

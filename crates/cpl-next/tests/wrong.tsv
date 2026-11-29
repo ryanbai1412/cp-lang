@@ -365,7 +365,6 @@ core-10/multitest-missing-count.cp	wrong-trap	wanted R0501 on line 4, got: trap:
 core-10/multitest-shape.cp	wrong-trap	trap: R0501: line 4: expected an integer in the input
 core-10/print-shapes.cp	wrong-output	wanted "ab\ncd\n1 2\n3\n3 1 2 3", got "abcd\n1 2\n3\n3 1 2 3\n"
 core-10/ragged-read-names-pair-domain.cp	wrong-error	wanted E0105 on line 5, got: syntax: program:5:17: E0103: expected `]` to close the dimensions, found `in`
-core-10/range-field-in-variant-reads-two-ends.cp	wrong-reject	check: program:9:9: E0606: `Q` does not implement `Read`
 core-10/read-bool-is-not-a-token.cp	wrong-error	wanted E0315 on line 4, got: check: program:4:15: E0606: `Bool` does not implement `Read`
 core-10/read-i128-too-big-traps-release.cp	wrong-output	missing ["`170141183460469231731687303715884105728` does not fit in an `I128`"]
 core-10/read-i128-too-big-traps.cp	wrong-output	missing ["`170141183460469231731687303715884105728` does not fit in an `I128`"]
