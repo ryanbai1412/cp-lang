@@ -6126,7 +6126,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_oracle_model_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global_numberings", "next_std_whole_inputs", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
+HARD_ZERO = frozenset({"signoffs_untagged", "next_check_whole_entries", "next_misplaced_cases", "next_global_numberings", "next_std_whole_inputs", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",
@@ -7656,6 +7656,46 @@ def base_red(root: Path, max_rs_lines: int, actual: dict, errors: list[str], war
             warnings + [f"main's red at {base[:9]}, not this land's: {e}" for e in errors if e.startswith(held)])
 
 
+def base_drift(root: Path, max_rs_lines: int, actual: dict, baseline: dict, errors: list[str],
+               warnings: list[str], ref: str) -> tuple[list[str], list[str]]:
+    """An id new to a set, or a counter below its baseline, that the land's merge base on `ref`
+    measures too is main's drift (a list commit that left its json behind), not the land's
+    (coordinator 07:58): a warning owned by whoever regenerates main's lists. The land answers
+    only for ids its own tree adds and for counts it lowers below its base. On main itself (base
+    is HEAD) every error stays."""
+    base = (_git(root, "merge-base", ref, "HEAD") or [""])[0]
+    head = (_git(root, "rev-parse", "-q", "--verify", "HEAD") or [""])[0]
+    below = [e for e in errors if ": measure below the baseline;" in e]
+    new_ids = [(e, m.group(1), m.group(2)) for e in errors
+               if (m := re.match(r"^(.*): new in (\S+) \(", e)) and m.group(2) in ID_SETS]
+    if not base or base == head or not (below or new_ids):
+        return errors, warnings
+    names = {n for e in below for n in e.split(": measure below", 1)[0].split()} | {k for _, _, k in new_ids}
+    try:
+        up = _measure_at(root, base, max_rs_lines, names)
+    except UpstreamUnknown:
+        return errors, warnings
+
+    def lowered_here(n: str) -> bool:
+        if n not in up:
+            return True
+        if isinstance(actual.get(n), list):
+            return bool(set(up[n]) - set(actual[n]))
+        return int(actual.get(n, 0)) < int(up[n])
+    kept, moved = [], []
+    for e in errors:
+        if e in below:
+            mine = [n for n in e.split(": measure below", 1)[0].split() if lowered_here(n)]
+            theirs = [n for n in e.split(": measure below", 1)[0].split() if not lowered_here(n)]
+            kept += slack({n: actual[n] for n in mine}, {n: baseline[n] for n in mine}) if mine else []
+            moved += [f"{' '.join(theirs)}: below the baseline at {base[:9]} too"] if theirs else []
+        elif any(e == x and case in set(up.get(key, [])) for x, case, key in new_ids):
+            moved.append(e)
+        else:
+            kept.append(e)
+    return kept, warnings + [f"main's drift at {base[:9]}, not this land's: {e}" for e in moved]
+
+
 def lane_baseline(baseline: dict, upstream: dict) -> dict:
     """lane-j-check's baseline: what the tip a push replaces measures, never a committed file an
     edit could lower (coordinator 02:38). Each gated counter, file size and id set is held at the
@@ -7969,6 +8009,8 @@ def main(argv: list[str] | None = None) -> int:
     # lowers it, so a regression elsewhere can't rise into the slack unseen.
     if not args.tighten:
         errors += slack(actual, baseline)
+        if not (os.environ.get("CPL_RATCHET_LANE") or lane_base(args.root)):
+            errors, warnings = base_drift(args.root, max_lines, actual, baseline, errors, warnings, ref)
     # On main, HEAD is origin/main: CI names the tip it last saw instead.
     ref = os.environ.get("CPL_RATCHET_BASE") or "origin/main"
     bumps = unexplained_bumps(args.root, baseline, ref)

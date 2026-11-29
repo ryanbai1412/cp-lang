@@ -4196,6 +4196,42 @@ class BaseRedTest(unittest.TestCase):
         self.assertEqual(len(errors), 2)
 
 
+
+class BaseDriftTest(unittest.TestCase):
+    def _run(self, actual, baseline, up, errors):
+        def git(root, *a, **k):
+            return ["base0000000"] if a[0] == "merge-base" else ["head0000000"]
+        with mock.patch.object(dr, "_git", git), mock.patch.object(dr, "_measure_at", lambda *a, **k: up):
+            return dr.base_drift(Path("."), 0, actual, baseline, errors, [], "origin/main")
+
+    def test_ids_and_slack_already_at_base_are_main_drift(self) -> None:
+        key = next(iter(dr.ID_SETS))
+        errors = [f"a.cp\tq: new in {key} (a fix elsewhere ...)",
+                  f"next_wrong {key}: measure below the baseline; lower it in this commit (x)"]
+        actual = {"next_wrong": 9, key: ["a.cp\tq"]}
+        baseline = {"next_wrong": 10, key: ["b.cp\tq"]}
+        up = {"next_wrong": 9, key: ["a.cp\tq"]}
+        errs, warns = self._run(actual, baseline, up, errors)
+        self.assertEqual(errs, [])
+        self.assertEqual(len(warns), 2, warns)
+
+    def test_what_the_land_moves_stays_an_error(self) -> None:
+        key = next(iter(dr.ID_SETS))
+        errors = [f"c.cp\tq: new in {key} (a fix elsewhere ...)",
+                  "next_wrong: measure below the baseline; lower it in this commit (x)"]
+        actual = {"next_wrong": 8, key: ["c.cp\tq"]}
+        baseline = {"next_wrong": 10, key: []}
+        up = {"next_wrong": 9, key: []}
+        errs, _ = self._run(actual, baseline, up, errors)
+        self.assertEqual(len(errs), 2, errs)
+        self.assertIn("next_wrong: measure below", errs[1])
+
+    def test_main_itself_keeps_every_error(self) -> None:
+        errors = ["next_wrong: measure below the baseline; lower it in this commit (x)"]
+        with mock.patch.object(dr, "_git", lambda *a, **k: ["same"]):
+            errs, _ = dr.base_drift(Path("."), 0, {"next_wrong": 1}, {"next_wrong": 2}, errors, [], "origin/main")
+        self.assertEqual(errs, errors)
+
 if __name__ == "__main__":
     unittest.main()
 
