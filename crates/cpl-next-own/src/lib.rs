@@ -7,7 +7,7 @@
 //! function value is the join of the closures its set can hold; a set that is a parameter
 //! of the fn stays symbolic in the summary and is filled in at each call.
 use cpl_next_decls::views::Signatures;
-use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, GlobalDecl, Place, Site, Stmt, EK};
+use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, GlobalDecl, Place, Site, Stmt, Target, EK};
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::ty::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -109,6 +109,15 @@ pub(crate) fn place_copies(p: &mut Program, copies: &BTreeSet<(usize, Site)>) {
 /// The last read of an owned local's heap value moves it (R05.5.3): `EK::Move`. A local whose
 /// address a closure or a lent slot holds, or a param the caller keeps, is only ever copied.
 fn mark_moves(p: &mut Program) {
+    // Per fn, its params the caller keeps: a `var` param is a lend and a viewed one is read
+    // where the caller has it, so an argument passed to either is never moved.
+    let kept: Vec<Vec<bool>> = (p.insts.iter())
+        .map(|f| {
+            (f.params.iter().zip(&f.views))
+                .map(|(&(_, lent), &v)| lent || v)
+                .collect()
+        })
+        .collect();
     let mut insts = std::mem::take(&mut p.insts);
     for f in &mut insts {
         let movable: Vec<bool> = (0..f.locals.len())
@@ -123,12 +132,12 @@ fn mark_moves(p: &mut Program) {
             })
             .collect();
         let mut last = Last::new(&f.body);
-        moves_in(&mut f.body, &mut last, &movable);
+        moves_in(&mut f.body, &mut last, &movable, &kept);
     }
     p.insts = insts;
 }
 /// Marks the moves in `b`, its statements stepped through in `Last`'s order.
-fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool]) {
+fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool], kept: &[Vec<bool>]) {
     for s in b {
         last.stmt(s);
         let lasts: Vec<usize> = (last.here.iter())
@@ -139,33 +148,48 @@ fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool]) {
             // C++ already moves a returned local.
             Stmt::Return(Some(e)) if matches!(e.kind, EK::Copy(Place::Local(_))) => {}
             Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
-                moves_expr(e, &lasts)
+                moves_expr(e, &lasts, kept)
             }
             _ => {}
         }
         match s {
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                moves_in(x, last, movable);
-                moves_in(y, last, movable);
+                moves_in(x, last, movable, kept);
+                moves_in(y, last, movable, kept);
             }
-            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| moves_in(a, last, movable)),
-            Stmt::Region { body, .. } => moves_in(body, last, movable),
+            Stmt::Switch(_, arms) => arms
+                .iter_mut()
+                .for_each(|a| moves_in(a, last, movable, kept)),
+            Stmt::Region { body, .. } => moves_in(body, last, movable, kept),
             _ => {}
         }
     }
 }
-fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize]) {
+fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &[Vec<bool>]) {
     match &mut e.kind {
         EK::Copy(Place::Local(l)) if lasts.contains(l) => e.kind = EK::Move(Place::Local(*l)),
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
-            xs.iter_mut().for_each(|x| moves_expr(x, lasts))
+            xs.iter_mut().for_each(|x| moves_expr(x, lasts, kept))
         }
-        EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => moves_expr(x, lasts),
+        EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => moves_expr(x, lasts, kept),
+        EK::Call(t, xs, _) => {
+            let keeps = match t {
+                Target::Inst(f) => kept.get(*f).map_or(&[][..], |k| k.as_slice()),
+                _ => &[],
+            };
+            for (k, a) in xs.iter_mut().enumerate() {
+                if let Arg::Value(v) = a {
+                    if !keeps.get(k).copied().unwrap_or(false) {
+                        moves_expr(v, lasts, kept);
+                    }
+                }
+            }
+        }
         // A fn value called is read where it is (`canonicalize`), so only its args move.
-        EK::Intr(_, xs, _) | EK::Call(_, xs, _) | EK::CallValue(_, xs, _) => {
+        EK::Intr(_, xs, _) | EK::CallValue(_, xs, _) => {
             for a in xs {
                 if let Arg::Value(v) = a {
-                    moves_expr(v, lasts);
+                    moves_expr(v, lasts, kept);
                 }
             }
         }

@@ -734,6 +734,7 @@ core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp
 core-05/a-let-lists-element-has-no-cell-to-write.cp
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp
+core-05/a-var-param-at-a-last-read-is-lent-not-moved.cp
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp
 core-05/amp-mut-param-is-rejected.cp
@@ -2803,6 +2804,7 @@ std-dp/monotone-minima-empty-shapes.cp
 std-dp/monotone-minima-negative-traps.cp
 std-dp/monotone-minima-ties-take-leftmost.cp
 std-dsu/dsu-cache-find.cp
+std-dsu/dsu-components-of-a-temporary.cp
 std-dsu/dsu-empty-domain-no-roots.cp
 std-dsu/dsu-of-a-size-is-rejected.cp
 std-dsu/dsu-undo-to-undone-mark-traps.cp
