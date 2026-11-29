@@ -600,11 +600,17 @@ impl Walk<'_> {
                                 // A view cut from a temporary holds it (R07.5.10).
                                 let viewed = (k == 0 && self.receivers.contains(i))
                                     || self.declares_lends(*i);
-                                let cut_here = (self.pl(p))
-                                    .filter(|q| {
-                                        fresh(&self.made, &self.spilled, &self.lent, q.root)
-                                    })
-                                    .filter(|_| viewed && !self.p.copied(&e.ty));
+                                let fresh_here = (self.pl(p)).filter(|q| {
+                                    fresh(&self.made, &self.spilled, &self.lent, q.root)
+                                });
+                                // A part read out (`mk()[1]`) is no view: the temporary's one
+                                // read is its last, so the part moves out (R05.5.3).
+                                let view = self.declares_lends(*i) || self.holds_lend(&e.ty);
+                                if fresh_here.is_some() && viewed && !view {
+                                    continue;
+                                }
+                                let cut_here =
+                                    fresh_here.filter(|_| viewed && !self.p.copied(&e.ty));
                                 // An owned binding read for the last time moves in, with what
                                 // it borrows (R05.5.3); a temporary a view is cut from does not.
                                 if let (Place::Local(l), None) = (p, &cut_here) {
