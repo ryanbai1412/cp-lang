@@ -329,9 +329,9 @@ impl<'a> Cx<'a> {
         let val = mk(TK::Field(Box::new(read), 1), ty.clone());
         mk(TK::Block(out, Some(Box::new(val))), ty)
     }
-    /// `place` typed for its shape alone, as a write reads it before checking it: the write says
-    /// its diagnostics, so the probe's are dropped.
-    fn probe(&mut self, place: &next::Expr) -> TExpr {
+    /// `e` typed for its shape alone, read before the form it decides is checked: that check
+    /// says the diagnostics, so the probe's are dropped.
+    pub(super) fn probe(&mut self, place: &next::Expr) -> TExpr {
         let (seen, owed) = (self.errors.len(), self.b.obligations.len());
         let probe = self.expr_as_typed(place, None);
         self.errors.truncate(seen);

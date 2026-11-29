@@ -490,6 +490,8 @@ core-04/cut-range-table.cp
 core-04/cuts-call-traps.cp
 core-04/cuts-call.cp
 core-04/cuts-domain-has-range.cp
+core-04/cuts-of-int-key-a-run.cp
+core-04/cuts-of-int-run-key-above-traps.cp
 core-04/d1-literal-slice-index-lint.cp
 core-04/d1-literal-slice-index-traps.cp
 core-04/d1-raw-int-into-domain-slice.cp
@@ -3227,6 +3229,7 @@ std-prefix/first-ge-at-total.cp
 std-prefix/first-ge-negative-element-traps.cp
 std-prefix/list-shape-prefix-was-cut.cp
 std-prefix/own-fill-order-is-not-replaced.cp
+std-prefix/prefix-over-list.cp
 std-prefix/scan-of-list-int-is-cut.cp
 std-prefix/was-diff1-names-diff.cp
 std-rand/chance-pick.cp
