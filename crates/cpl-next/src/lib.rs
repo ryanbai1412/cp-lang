@@ -469,6 +469,119 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::O
     Some((prog, diags, owned))
 }
 
+/// Link asks for each instance of a fn whose body walks a type parameter's fields
+/// (`Typed::per_instance`, R08.2.13); check answers each key once, lower lowers the answer as
+/// that instance's copy, and link runs again, until it asks for no new key. The keys asked
+/// only grow and are finitely many (a growth is said, E0319, and makes no copy), so it ends.
+/// Returns what check and lower said of the answers.
+fn answer_instances(
+    d: &decls::Decls,
+    lines: &dyn cpl_next_decls::views::Lines,
+    t: &mut check::Typed,
+    g: &mut lower::Generic,
+    instances: &mut check::Instances,
+) -> (Vec<diag::Msg>, Vec<diag::Msg>) {
+    let mut asked = std::collections::HashSet::new();
+    let mut copies: HashMap<ir::FuncKey, (check::BodyKey, Vec<ty::Ty>)> = HashMap::new();
+    let (mut checked, mut lowered) = (Vec::new(), Vec::new());
+    loop {
+        let (mut funcs, mut globals) = (g.funcs.clone(), g.globals.clone());
+        own::before(d, &mut funcs, &mut globals, &g.structs);
+        let v = inst::Inputs {
+            items: d,
+            names: d,
+            marks: d,
+            fns: &funcs,
+            sums: &g.adds,
+            structs: &g.structs,
+            globals: &globals,
+            domains: &g.domains,
+            ctx_impls: &g.ctx_impls,
+            rows: &g.dom_rows,
+        };
+        let prog = inst::link(v, &roots(&funcs, globals.len()), false);
+        let mut keys: Vec<(&inst::InstKey, usize)> =
+            prog.index.iter().map(|(k, i)| (k, *i)).collect();
+        keys.sort_by_key(|(_, i)| *i);
+        let mut new = false;
+        for (k, i) in keys {
+            let ir::FuncKey::Decl(f) = k.func else {
+                continue;
+            };
+            let key = instances.body_key(f);
+            let targs: Vec<ty::Ty> = k.targs.iter().map(inst::CTy::to_ty).collect();
+            if !t.per_instance.contains(&key.fn_) || !asked.insert((key.clone(), targs.clone())) {
+                continue;
+            }
+            new = true;
+            let (by, at) = demander(&prog, i, &copies);
+            let at = at.unwrap_or_else(|| d.f(f).item.at(Default::default()));
+            let a = instances.answer(&key, &targs, by.as_ref(), at);
+            checked.extend(a.msgs.iter().cloned());
+            let Some(copy) = a.copy else {
+                continue;
+            };
+            let (typed, made) = (a.typed.clone(), a.lambdas.clone());
+            if let Some(func) = g.funcs.get_mut(&ir::FuncKey::Decl(f)) {
+                if !func.instances.iter().any(|(ts, _)| *ts == targs) {
+                    func.instances.push((targs.clone(), copy));
+                }
+            }
+            copies.insert(ir::FuncKey::Ctx(f, copy), (key, targs));
+            let Some(tf) = typed else {
+                continue;
+            };
+            t.lambdas.extend(made);
+            let tys: Vec<ty::Ty> = t.globals.iter().map(|g| g.ty.clone()).collect();
+            let fns = &t.fns;
+            let is_checked = |f: ty::FnId| fns.contains_key(&f);
+            let v = lower::ItemIn {
+                items: d,
+                facts: d,
+                lines,
+                globals: &tys,
+                rows: &t.globals,
+                checked: &is_checked,
+                lambdas: &t.lambdas,
+                checks: t.checks,
+            };
+            let l = lower::lower_copy(&v, ir::FuncKey::Ctx(f, copy), f, &tf, t.quiet.contains(&f));
+            g.funcs
+                .extend(l.funcs.into_iter().map(|func| (func.key.clone(), func)));
+            g.errors.extend(l.errors.iter().cloned());
+            lowered.extend(l.errors);
+            g.quiet.add(f, l.quiet);
+            g.untyped.extend(l.untyped);
+            lower::add_domains(d, g, l.domains, l.rows_at);
+        }
+        if !new {
+            return (checked, lowered);
+        }
+    }
+}
+
+/// The answered copy whose body first asked, along `Program::demanded_by`, for instance `i`,
+/// with its key, and the call that asked for `i`.
+fn demander(
+    prog: &inst::Program,
+    i: usize,
+    copies: &HashMap<ir::FuncKey, (check::BodyKey, Vec<ty::Ty>)>,
+) -> (Option<(check::BodyKey, Vec<ty::Ty>)>, Option<SourceId>) {
+    let mut at = None;
+    let mut up = prog.demanded_by.get(i).copied().flatten();
+    while let Some((c, site)) = up {
+        let made = prog.insts.get(c);
+        if at.is_none() {
+            at = made.and_then(|f| f.sites.get(site as usize)).cloned();
+        }
+        if let Some(k) = made.and_then(|f| copies.get(&f.key)) {
+            return (Some(k.clone()), at);
+        }
+        up = prog.demanded_by.get(c).copied().flatten();
+    }
+    (None, at)
+}
+
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
 fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
     let loaded = modules::load(db, root);
@@ -483,20 +596,28 @@ fn front(db: &Db, root: &FileId, build: &Build) -> Result<Front, DbError> {
     let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
     let values = consts::Evaluator::new(&d, &loaded);
-    let t = checker(
+    let ids = check::Ids::default();
+    let (mut t, mut instances) = checker(
         &d,
         &loaded,
         &values,
         build.clone(),
         &[],
-        &check::Ids::default(),
+        &ids,
         &d.statements,
     )
-    .finish()
-    .0;
+    .finish();
     out.extend(diags(Stage::Check, &t.errors));
-    let g = lower::lower(&d, &t, &values, &loaded);
+    let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
+    let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
+    if clean && !t.per_instance.is_empty() {
+        let (checked, lowered) = answer_instances(&d, &loaded, &mut t, &mut g, &mut instances);
+        out.extend(diags(Stage::Check, &checked));
+        out.extend(diags(Stage::Lower, &lowered));
+        t.errors.extend(checked);
+    }
+    drop(instances);
     Ok(Front {
         loaded,
         rejected,

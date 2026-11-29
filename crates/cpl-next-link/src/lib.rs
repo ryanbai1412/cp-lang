@@ -41,6 +41,10 @@ struct Link<'a> {
     adds: &'a dyn Summaries,
     keys: Vec<InstKey>,
     index: HashMap<InstKey, usize>,
+    /// For each key, the instance whose body first asked for it and the site there.
+    demanded_by: Vec<Option<(usize, u32)>>,
+    /// The instance being made, whose body's calls ask for the keys interned now.
+    cur: Option<usize>,
     structs: HashMap<CTy, Vec<CTy>>,
     sums: HashMap<CTy, Vec<CTy>>,
     /// What each call adds to the set it passes (`SetTy::AddedAt`), per instance's values, each
@@ -234,6 +238,8 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         adds: v.sums,
         keys: Vec::new(),
         index: HashMap::new(),
+        demanded_by: Vec::new(),
+        cur: None,
         structs: HashMap::new(),
         sums: HashMap::new(),
         added: HashMap::new(),
@@ -359,7 +365,10 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             };
             let mut inst = match item_value(d, &key) {
                 true => value_only(f),
-                false => l.instance(f, &env),
+                false => {
+                    l.cur = Some(next);
+                    l.instance(f, &env)
+                }
             };
             if selfless(d, &key) {
                 inst.body.clear();
@@ -390,7 +399,10 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         };
         let mut inst = match item_value(d, &key) {
             true => value_only(f),
-            false => l.instance(f, &env),
+            false => {
+                l.cur = Some(insts.len());
+                l.instance(f, &env)
+            }
         };
         if selfless(d, &key) {
             inst.body.clear();
@@ -411,6 +423,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         origins: Vec::new(),
         hidden: Vec::new(),
         errors: l.errors,
+        demanded_by: l.demanded_by,
     };
     number_origins(&mut p);
     if p.errors.is_empty() {
@@ -641,9 +654,14 @@ impl Link<'_> {
         }
     }
     fn intern(&mut self, k: InstKey) -> usize {
+        self.intern_at(k, 0)
+    }
+    /// Key `k`, asked for by the call at site `at` of the instance being made, if any.
+    fn intern_at(&mut self, k: InstKey, at: u32) -> usize {
         if let Some(i) = self.index.get(&k) {
             return *i;
         }
+        self.demanded_by.push(self.cur.map(|c| (c, at)));
         self.keys.push(k.clone());
         self.index.insert(k, self.keys.len() - 1);
         self.keys.len() - 1
@@ -1337,7 +1355,9 @@ impl Link<'_> {
                     };
                     match (intr, key) {
                         (Some(op), _) => EK::Intr(op, args, *at),
-                        (None, Some(k)) => EK::Call(Target::Inst(self.intern(k)), args, *at),
+                        (None, Some(k)) => {
+                            EK::Call(Target::Inst(self.intern_at(k, *at)), args, *at)
+                        }
                         // A call nothing runs (a method of a type nothing fixes) still has its type.
                         (None, None) => EK::Intr(Intr::Unset, Vec::new(), *at),
                     }

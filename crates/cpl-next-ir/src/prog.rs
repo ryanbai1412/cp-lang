@@ -126,6 +126,9 @@ pub struct Program {
     /// Each instance's hidden leading params: the domain value each is handed, and its local.
     pub hidden: Vec<Vec<(crate::whole::DomValue, usize)>>,
     pub errors: Vec<Msg>,
+    /// For each instance, the instance whose body first called it and that call's site in
+    /// it (`Func::sites`); `None` for a root. The chain a growth is said along (E0319).
+    pub demanded_by: Vec<Option<(usize, u32)>>,
 }
 impl Program {
     /// Where origin `o` is; `None` for 0.
