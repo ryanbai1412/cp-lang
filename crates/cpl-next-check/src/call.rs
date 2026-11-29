@@ -136,8 +136,9 @@ impl Cx<'_> {
     }
     /// Each call zonked that took a `@reject`ed default where each `when` type is the one named:
     /// that error, at the call (R06.4.17).
-    /// One the enclosing fn's type parameters leave open is that fn's requirement.
-    pub(super) fn rejected_defaults(&mut self) {
+    /// One the enclosing fn's type parameters leave open is that fn's requirement, answered.
+    pub(super) fn rejected_defaults(&mut self) -> Vec<Requirement> {
+        let mut out = Vec::new();
         let mut taken = std::mem::take(&mut self.b.rejects);
         taken.dedup_by(|a, b| a.0 == b.0);
         for (at, r) in taken {
@@ -148,35 +149,58 @@ impl Cx<'_> {
                 Some(true) => self.errors.push(Msg::at(at, Msg::verdict(r.code, r.text))),
                 Some(false) => {}
                 None => {
-                    if let Some(g) = self.b.decl {
+                    if self.b.decl.is_some() {
                         let r = Requirement::Rejected {
                             when,
                             code: r.code,
                             text: r.text,
                             origin: at,
                         };
-                        let rs = self.requires.entry(g).or_default();
-                        if !rs.contains(&r) {
-                            rs.push(r);
+                        if !out.contains(&r) {
+                            out.push(r);
                         }
                     }
                 }
             }
         }
+        out
     }
     /// Each generic call of a fn that requires a rejection decides it with the call's type
     /// arguments: the error at the call, labelled where the default is taken, when each `when`
     /// holds, and else the caller's own requirement while its parameters leave it open, until
     /// no fn learns one more. A requirement only grows its types through a call at a growing
     /// type, which is its own error (R08.2.10), so the rounds stop there.
-    pub(super) fn inherited_rejects(&mut self) -> Vec<(Option<FnId>, Msg)> {
-        let calls = std::mem::take(&mut self.generic_calls);
+    /// Read from the answers alone: each body's own requirements and generic calls, the top
+    /// level's calls last; each fn's answer ends with what it requires, inherited included.
+    pub(super) fn inherited_rejects(
+        fns: &mut HashMap<FnId, TypedFn>,
+        copies: &[(u64, FnId, TypedFn)],
+        top: &[(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)],
+    ) -> Vec<(Option<FnId>, Msg)> {
+        let mut ids: Vec<FnId> = fns.keys().copied().collect();
+        ids.sort_by_key(|g| cpl_next_ir::ids::Numbered::no(*g).0);
+        let mut requires: HashMap<FnId, Vec<Requirement>> = HashMap::new();
+        let mut calls = Vec::new();
+        let bodies = (ids.iter().map(|g| (*g, &fns[g]))).chain(copies.iter().map(|c| (c.1, &c.2)));
+        for (g, tf) in bodies {
+            let rs = requires.entry(g).or_default();
+            for r in &tf.requires {
+                if !rs.contains(r) {
+                    rs.push(r.clone());
+                }
+            }
+            calls.extend((tf.calls.iter()).map(|(at, f, t)| (Some(g), at.clone(), *f, t.clone())));
+        }
+        calls.extend(
+            top.iter()
+                .map(|(at, f, t)| (None, at.clone(), *f, t.clone())),
+        );
         let mut said = HashSet::new();
         let mut out = Vec::new();
         for _ in 0..=calls.len() {
             let mut grew = false;
             for (caller, at, callee, targs) in &calls {
-                let Some(reqs) = self.requires.get(callee).cloned() else {
+                let Some(reqs) = requires.get(callee).cloned() else {
                     continue;
                 };
                 let sub = Subst {
@@ -210,7 +234,7 @@ impl Cx<'_> {
                                 text,
                                 origin,
                             };
-                            let rs = self.requires.entry(*g).or_default();
+                            let rs = requires.entry(*g).or_default();
                             if !rs.contains(&r) {
                                 rs.push(r);
                                 grew = true;
@@ -221,6 +245,11 @@ impl Cx<'_> {
             }
             if !grew {
                 break;
+            }
+        }
+        for g in &ids {
+            if let (Some(rs), Some(tf)) = (requires.remove(g), fns.get_mut(g)) {
+                tf.requires = rs;
             }
         }
         out

@@ -368,6 +368,8 @@ pub struct TypedFn {
     pub region: Option<(bool, Ty)>,
     /// What each call must meet, over its own type parameters, that its body could not decide.
     pub requires: Vec<Requirement>,
+    /// Each call of a generic fn the body makes: where, the callee, its type arguments.
+    pub calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
     /// For a context copy: the values it is checked under, by context key and field, in
     /// that order (R09.1.4); empty for the fn itself and for an instance copy.
     pub ctx: Vec<CtxSetting>,
@@ -624,10 +626,6 @@ struct Cx<'a> {
     /// any body is checked so a fn's range type may end at it wherever the fn is (R02.10.3).
     top_slots: Vec<LocalId>,
     param_adds: HashMap<(FnId, usize), Vec<Member>>,
-    /// Each fn's requirements its calls decide (`TypedFn::requires`).
-    requires: HashMap<FnId, Vec<Requirement>>,
-    /// Each call of a generic fn: the fn it sits in, where, the callee, its type arguments.
-    generic_calls: Vec<(Option<FnId>, cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
     /// What the top level and each body put in a global's set (`SetTy::Global`).
     global_adds: HashMap<(usize, usize), Vec<Member>>,
     /// `SetTy::AddedAt(i)`'s call and the slot of the set it passes there.
@@ -767,6 +765,8 @@ struct Body {
     /// Each call that took a `@reject`ed default, by where it is: an error once the types it
     /// names are known to hold (R06.4.17).
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
+    /// Each call of a generic fn zonked so far: where, the callee, its type arguments.
+    calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
     refused_names: std::collections::HashSet<String>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
@@ -869,6 +869,7 @@ impl Body {
             unsolved: Vec::new(),
             omitted: Vec::new(),
             rejects: Vec::new(),
+            calls: Vec::new(),
             refused_names: Default::default(),
             assigning: None,
             filter_is: None,
@@ -1080,8 +1081,6 @@ impl<'a> Checker<'a> {
             global_names: HashMap::new(),
             top_slots: (0..top_values.len()).collect(),
             param_adds: HashMap::new(),
-            requires: HashMap::new(),
-            generic_calls: Vec::new(),
             global_adds: HashMap::new(),
             added: Default::default(),
             domains: Domains::default(),
@@ -1568,7 +1567,8 @@ impl<'a> Checker<'a> {
         }
         cx.unfixed_targs(errs);
         cx.rejected_defaults();
-        for (caller, m) in cx.inherited_rejects() {
+        let top_calls = std::mem::take(&mut cx.b.calls);
+        for (caller, m) in Cx::inherited_rejects(&mut cx.fns, &ctx_fns, &top_calls) {
             match caller.filter(|g| quiet_fns.contains(g)) {
                 Some(g) => deferred.entry(g).or_default().push(m),
                 None => cx.errors.push(m),
@@ -1596,11 +1596,6 @@ impl<'a> Checker<'a> {
             let mut msg = Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
             msg.help = Some(cpl_diag::msgs::check::RET_HOLE_HELP.say(&[]));
             cx.errors.push(msg);
-        }
-        for (g, rs) in &cx.requires {
-            if let Some(tf) = cx.fns.get_mut(g) {
-                tf.requires = rs.clone();
-            }
         }
         ctx_fns.sort_by_key(|c| c.0);
         let mut globals = cx.globals.clone();
@@ -1906,12 +1901,12 @@ impl<'a> Cx<'a> {
     /// Marks the types `stmts` name, a tree zonked once it is whole, as named. Only the naming
     /// is kept: the calls this zonk records are recorded again by the tree's own zonk.
     fn name_types(&mut self, stmts: &[TStmt]) {
-        let (calls, unsolved) = (self.generic_calls.len(), self.b.unsolved.len());
+        let (calls, unsolved) = (self.b.calls.len(), self.b.unsolved.len());
         let ret_calls = self.ret_calls.len();
         for mut s in stmts.iter().cloned() {
             self.zonk_stmt(&mut s);
         }
-        self.generic_calls.truncate(calls);
+        self.b.calls.truncate(calls);
         self.ret_calls.truncate(ret_calls);
         self.b.unsolved.truncate(unsolved);
     }
@@ -1968,6 +1963,7 @@ impl<'a> Cx<'a> {
         }
         self.inst = inst;
         let errs = self.errors.len();
+        let calls0 = self.b.calls.len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
         let f = d.f(id);
@@ -2155,13 +2151,15 @@ impl<'a> Cx<'a> {
             ret,
             region: self.b.region.take(),
             requires: Vec::new(),
+            calls: Vec::new(),
             ctx: Vec::new(),
         };
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
         self.settle_records();
         self.unfixed_targs(errs);
-        self.rejected_defaults();
+        out.requires = self.rejected_defaults();
+        out.calls = self.b.calls.split_off(calls0);
         self.b.decl = None;
         self.made = top_made;
         self.b.module = self.program;
