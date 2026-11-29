@@ -235,6 +235,20 @@ conformance *args:
 next-lists-from-run run:
     uv run python scripts/next-lists-from-run.py {{run}}
 
+# This tree's cpl and cpl-next with the std each reads, in one dir (bin.yml keeps main's per SHA).
+bin-build out="target/bin":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo build --profile ci --bin cpl --bin cpl-next
+    rm -rf "{{out}}" && mkdir -p "{{out}}/bin"
+    cp target/ci/cpl target/ci/cpl-next "{{out}}/bin/"
+    cp -r std "{{out}}/std"
+    cp -r crates/cpl-check/frozen/std "{{out}}/frozen-std"
+
+# Main's cpl and cpl-next as CI built them at SHA, run on that SHA's std; prints their dir.
+prebuilt sha:
+    uv run python scripts/prebuilt.py {{sha}}
+
 # Install local git pre-commit and commit-msg hooks.
 hooks:
     scripts/install-hooks.sh

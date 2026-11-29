@@ -1,0 +1,29 @@
+name: bin
+
+# Each main push's cpl and cpl-next, with the std each reads, kept 14 days as the artifact
+# bin-<sha>: scripts/prebuilt.py fetches them, so a bisect or compare step builds nothing.
+# ci.yml completes on about one main push in ten (it queues one run), so it can't be the source.
+on:
+  push:
+    branches: [main]
+
+# One group per SHA: no push's build waits behind or replaces another's.
+concurrency:
+  group: bin-${{ github.sha }}
+
+jobs:
+  bin:
+    name: cpl and cpl-next for this SHA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: release
+      - run: just bin-build target/bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ github.sha }}
+          path: target/bin
+          retention-days: 14
