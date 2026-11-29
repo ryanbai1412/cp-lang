@@ -1954,6 +1954,7 @@ pub fn after(d: &dyn Signatures, p: &mut Program, before: crate::Before) -> Owne
             ..Owned::default()
         };
     }
+    crate::ends::end_lends(p);
     let fast = callees(&p.insts);
     p.errors
         .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
