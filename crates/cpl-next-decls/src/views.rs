@@ -211,7 +211,7 @@ pub trait Items: Texts {
     /// Context `id`, declared by `context` (R09.1.1).
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl;
     /// The name of top-level value `g`, for showing a range type that ends at it.
-    fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Sym;
+    fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Option<Sym>;
     /// The impls of `tr`, by index, in order, found or not (see `live`).
     fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId];
     /// The impls of `tr` in the order a type takes them, once they are ranked.
@@ -404,8 +404,8 @@ impl Items for Decls {
     fn f(&self, id: FnId) -> &FnDecl {
         &self.fns[id]
     }
-    fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Sym {
-        self.top_values[g.0].name
+    fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Option<Sym> {
+        (self.top_values.iter()).find(|v| v.id == g).map(|v| v.name)
     }
     fn s(&self, id: StructId) -> &StructDecl {
         &self.structs[id]
@@ -499,8 +499,8 @@ impl TypeTables for Decls {
         &self,
         name: crate::sym::Sym,
     ) -> Option<(cpl_next_ir::ty::TopValueId, crate::decls::TopValue)> {
-        let g = crate::decls::top_value(&self.top_values, name)?;
-        Some((g, self.top_values[g.0].clone()))
+        let v = crate::decls::top_value(&self.top_values, name)?;
+        Some((v.id, v.clone()))
     }
     fn operator(&self, op: crate::sym::Sym) -> Option<FnId> {
         self.operator_fn_of(op, true)
@@ -730,7 +730,7 @@ impl Names for Decls {
     }
     fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_next_ir::ty::TopValueId> {
         (m == self.program)
-            .then(|| crate::decls::top_value(&self.top_values, name))
+            .then(|| crate::decls::top_value(&self.top_values, name).map(|v| v.id))
             .flatten()
     }
     fn names(&self, m: ModId) -> Vec<(Sym, Named)> {

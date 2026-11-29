@@ -306,8 +306,14 @@ fn layer(
     }
     if is_program {
         let values = (read[n - 1].iter())
-            .filter_map(|(item, f)| top_value_of(&mut d.syms, item, f))
-            .collect();
+            .filter_map(|(item, f)| top_value_of(&mut d.syms, salt, item, f))
+            .collect::<Vec<_>>();
+        let ids: std::collections::HashSet<_> = values.iter().map(|v| v.id).collect();
+        assert_eq!(
+            ids.len(),
+            values.len(),
+            "internal error: two top-level values hash to one id"
+        );
         d.top_values = Arc::new(values);
     }
     let (mut own, mut public) = match base {
@@ -1598,7 +1604,12 @@ fn read_forms(syms: &mut crate::sym::Syms, m: &crate::modules::Module) -> ReadFo
 }
 
 /// What a top-level `let` binds, when it binds one name: what `top_values` holds.
-fn top_value_of(syms: &mut crate::sym::Syms, item: &ItemId, form: &Form) -> Option<TopValue> {
+fn top_value_of(
+    syms: &mut crate::sym::Syms,
+    salt: u64,
+    item: &ItemId,
+    form: &Form,
+) -> Option<TopValue> {
     use cpl_next_syntax::ast::{Pattern, Stmt};
     let Form::Stmt(Stmt::Let(l)) = form else {
         return None;
@@ -1609,6 +1620,7 @@ fn top_value_of(syms: &mut crate::sym::Syms, item: &ItemId, form: &Form) -> Opti
             let segs: Vec<_> = p.segments().collect();
             match segs.as_slice() {
                 [n] => Some(TopValue {
+                    id: TopValueId(cpl_next_ir::ids::ItemNo::of_key(salt, item)),
                     name: syms.intern(n.text()),
                     item: item.clone(),
                     mutable: l.is_var() || p.is_var(),

@@ -64,6 +64,16 @@ pub struct ItemKey {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ItemNo(pub u64);
 
+impl ItemNo {
+    /// `k`'s number under `salt`, unchecked: a caller that numbers without an [`Interner`]
+    /// rejects two keys with one number itself.
+    pub fn of_key<K: std::hash::Hash + ?Sized>(salt: u64, k: &K) -> ItemNo {
+        let mut h = StableHasher::new(salt);
+        k.hash(&mut h);
+        ItemNo(std::hash::Hasher::finish(&h))
+    }
+}
+
 /// FNV-1a over what a key's `Hash` writes, then a splitmix64 finish: the same for a key in
 /// every run of one compiler build, unlike `std`'s randomly keyed hasher.
 pub struct StableHasher(u64);
@@ -146,9 +156,7 @@ impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
         if let Some(n) = self.get(k) {
             return n;
         }
-        let mut h = StableHasher::new(self.salt);
-        k.hash(&mut h);
-        let n = ItemNo(std::hash::Hasher::finish(&h));
+        let n = ItemNo::of_key(self.salt, k);
         assert!(
             self.find(n).is_none(),
             "internal error: two keys hash to {n:?}"

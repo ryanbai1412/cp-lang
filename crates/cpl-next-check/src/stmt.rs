@@ -85,7 +85,7 @@ impl<'a> Cx<'a> {
     fn top_at(&self, name: &str) -> Option<usize> {
         let sym = self.b.syms.of(self.syms, name);
         let item = &self.b.item;
-        (self.top_keys.iter()).position(|(i, n)| i == item && Some(*n) == sym)
+        (self.top_keys.iter()).position(|(i, n, _)| i == item && Some(*n) == sym)
     }
     /// A slot the checker made and holds by its id: no name in scope reaches it. `role` is
     /// only what a trace shows; storage with no name is a temporary to ownership.
@@ -412,7 +412,7 @@ impl<'a> Cx<'a> {
         };
         let sym = self.b.syms.of(self.syms, &n);
         let item = self.b.item.clone();
-        let top = (self.top_keys.iter()).position(|(i, s)| *i == item && Some(*s) == sym);
+        let top = (self.top_keys.iter()).position(|(i, s, _)| *i == item && Some(*s) == sym);
         self.through_cell(
             root,
             keys,

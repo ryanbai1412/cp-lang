@@ -88,9 +88,9 @@ counter) appears in an answer. `Ty` is in every key and answer, so `Ty`
 names items by value: `ItemNo` is the hash of its `ItemKey` alone
 (ids.rs, the idea of rustc's `DefPathHash`), and two keys with one number
 are an internal error, so `FnId`, `StructId` and `TraitId` in `Ty::Struct`,
-`Ty::RangeTo`, `LambdaId` and `FnRef` are by value. `next_fnid_in_answers`
-counts what is still numbered by order: `TopValueId`'s index and the
-`Global` slots.
+`Ty::RangeTo`, `LambdaId` and `FnRef` are by value, and `TopValueId` in
+`End::Global` is its item's hash. `next_fnid_in_answers` counts what is
+still numbered by order: the `Global` slots.
 
 ```rust
 // cpl-next-check

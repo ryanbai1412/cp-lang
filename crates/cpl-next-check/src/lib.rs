@@ -569,7 +569,7 @@ struct Cx<'a> {
     /// The program's module.
     program: ModId,
     /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
-    top_keys: Vec<(ItemId, Sym)>,
+    top_keys: Vec<(ItemId, Sym, cpl_next_ir::ty::TopValueId)>,
     /// Each block's `@memo` fn checked so far.
     /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
     dom_rows: Vec<ImplDecl>,
@@ -1059,7 +1059,7 @@ impl<'a> Checker<'a> {
             syms,
             program,
             top_keys: (top_values.iter())
-                .map(|t| (t.item.clone(), t.name))
+                .map(|t| (t.item.clone(), t.name, t.id))
                 .collect(),
             dom_rows: Vec::new(),
             tys: Vec::new(),
@@ -1543,7 +1543,7 @@ impl<'a> Checker<'a> {
         // run leaves out the program's `let`s); one left unfilled with no refusal to explain it
         // is a checker ordering bug, reported rather than read as `Error`.
         if cx.errors.is_empty() {
-            for ((item, name), &g) in cx.top_keys.iter().zip(&cx.top_slots) {
+            for ((item, name, _), &g) in cx.top_keys.iter().zip(&cx.top_slots) {
                 if top.contains(item) && !left_out.contains(item) && cx.globals[g].ty == Ty::Error {
                     let what = format!(
                         "`{}`'s global was never filled by its `let`",

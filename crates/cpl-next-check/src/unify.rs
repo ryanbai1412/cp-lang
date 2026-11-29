@@ -953,7 +953,16 @@ impl<'a> Cx<'a> {
         }
         let at = match end {
             End::Lit(k) => return lit(*k),
-            End::Global { id, .. } => mk(TK::Var(VarRef::Global(self.top_slots[id.0]))),
+            End::Global { id, .. } => match (self.top_keys.iter()).position(|t| t.2 == *id) {
+                Some(i) => mk(TK::Var(VarRef::Global(self.top_slots[i]))),
+                None => {
+                    self.err(
+                        span,
+                        Msg::internal("a range ends at a top-level value no `let` binds"),
+                    );
+                    return Self::error_node(span);
+                }
+            },
             End::Of(t)
                 if value_end(
                     &self.shallow(t),
@@ -1548,7 +1557,8 @@ pub fn show_ty(
             let end = |e: &cpl_next_ir::ty::End| match e {
                 cpl_next_ir::ty::End::Lit(k) => k.to_string(),
                 cpl_next_ir::ty::End::Of(t) => show(t),
-                cpl_next_ir::ty::End::Global { id, .. } => items.text(items.top_name(*id)).into(),
+                cpl_next_ir::ty::End::Global { id, .. } => (items.top_name(*id))
+                    .map_or_else(|| format!("{id:?}"), |s| items.text(s).into()),
             };
             let dots = if inclusive { "..=" } else { ".." };
             format!("{}{dots}{}", end(&lo), end(&hi))

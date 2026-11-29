@@ -1272,8 +1272,8 @@ impl TypeTables for Tables {
         self.core.get(&n).copied()
     }
     fn top_value(&self, name: Sym) -> Option<(TopValueId, TopValue)> {
-        let g = top_value(&self.values, name)?;
-        Some((g, self.values[g.0].clone()))
+        let v = top_value(&self.values, name)?;
+        Some((v.id, v.clone()))
     }
     fn operator(&self, op: Sym) -> Option<FnId> {
         self.ops.iter().find(|(o, _)| *o == op).map(|&(_, f)| f)

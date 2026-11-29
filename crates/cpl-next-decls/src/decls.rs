@@ -268,6 +268,7 @@ pub struct ConstId(pub cpl_next_ir::ids::ItemNo);
 /// A value the program's top level binds under one name, `let m = ..` or `var m = ..`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TopValue {
+    pub id: TopValueId,
     pub name: Sym,
     pub item: ItemId,
     pub mutable: bool,
@@ -275,8 +276,8 @@ pub struct TopValue {
     pub within: (i64, i64),
 }
 /// The top-level value `name` is, the last one bound under it.
-pub fn top_value(values: &[TopValue], name: Sym) -> Option<TopValueId> {
-    values.iter().rposition(|v| v.name == name).map(TopValueId)
+pub fn top_value(values: &[TopValue], name: Sym) -> Option<&TopValue> {
+    values.iter().rev().find(|v| v.name == name)
 }
 
 /// A library's `const NAME[: T] = init`.
@@ -1882,10 +1883,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             continue;
         }
         let last = (r.reads.iter())
-            .filter_map(|&s| top_value(&d.top_values, s))
+            .filter_map(|&s| d.top_values.iter().rposition(|v| v.name == s))
             .max();
         if let Some(g) = last {
-            let item = d.top_values[g.0].item.clone();
+            let item = d.top_values[g].item.clone();
             (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(r.at.clone());
         }
         Arc::make_mut(&mut d.top_ranges).push(r);

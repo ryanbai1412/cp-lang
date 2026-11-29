@@ -33,15 +33,7 @@ macro_rules! plain {
         }
     )*};
 }
-plain!(
-    i64,
-    u32,
-    usize,
-    bool,
-    crate::ty::DomId,
-    crate::ty::TopValueId,
-    crate::ty::ConstArg
-);
+plain!(i64, u32, usize, bool, crate::ty::DomId, crate::ty::ConstArg);
 
 impl Ordered for FnId {
     fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> Ordering {
@@ -148,8 +140,9 @@ impl Ordered for End {
         match (self, o) {
             (End::Lit(a), End::Lit(b)) => a.cmp(b),
             (End::Of(a), End::Of(b)) => a.cmp_in(b, k),
+            // An item's number has no meaning as an order, but it is the same in every load.
             (End::Global { id: a, within: x }, End::Global { id: b, within: y }) => {
-                (a, x).cmp(&(b, y))
+                (a.0 .0, x).cmp(&(b.0 .0, y))
             }
             _ => rank(self).cmp(&rank(o)),
         }
