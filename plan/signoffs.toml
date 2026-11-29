@@ -33,49 +33,53 @@ sha = "9c099f408"
 why = "restores shipped cpl after 9ad9cbbd1 changed cpl-syntax; old pipeline must keep working until the switch (coordinator, 18:47)"
 
 [[frozen]]
-patch_id = "432f878dd7b09e2e7f410ae1556e879f0295c19e"
-sha = "25e709fde"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
-
-[[frozen]]
-patch_id = "a731fa8784324410ac7ee424a889113c813049d7"
-sha = "32e772b22"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
-
-[[frozen]]
 patch_id = "9a8d2b13353570de5f678d8d6bda61620b289d88"
 sha = "1ef236668"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); labels moved verbatim to arg_labels; alone it fails E0603, fixed by A's f5e32946c; old-pipeline-same of f5e32946c against 1ef236668^: 3907 same, 6 with other C++ but the same run; coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); labels moved verbatim to arg_labels; alone it fails E0603, fixed by A's f5e32946c; old-pipeline-same of f5e32946c against 1ef236668^: 3907 same, 6 with other C++ but the same run; coordinator 03:32 11-28; frozen-path diff +1/-26, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "8425f6c4b54f869d9becd699b51a682c0b56d0df"
 sha = "7f9d65faf"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +6/-105, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "39fe60ed9c7e768f803906ec082629eea347e463"
 sha = "f5e32946c"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +5/-5, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "f3f7c4eb645f44e4728f4c478f866d96595acfec"
 sha = "70145624c"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +27/-52, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "e09c33ad24346f5a2f80df86a228f3263f9994b2"
 sha = "c8e1b1bab"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); FmtSpec/FmtKind moved verbatim; old-pipeline-same against its parent: 3935 cases byte-identical; coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); FmtSpec/FmtKind moved verbatim; old-pipeline-same against its parent: 3935 cases byte-identical; coordinator 03:32 11-28; frozen-path diff +1/-60, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "ba5927012730231ec50dd8a4af4aec6f31e9ee91"
 sha = "13142d2ec"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); coordinator 03:32 11-28; frozen-path diff +2/-42, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "2acc6195d58dc02b47b8c7513e965dfe157ad73b"
 sha = "fb18097c7"
-why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); doc comment only (R02.10.3 -> R02.10.4); coordinator 03:32 11-28"
+why = "verbatim move into cpl-next-syntax or doc cite; old-pipeline-same 3936/3936 at base 2098206e8 (J, 03:31 11-28); doc comment only (R02.10.3 -> R02.10.4); coordinator 03:32 11-28; frozen-path diff +1/-1, a move into cpl-next-syntax lowering old_pipeline_lines (15:00 audit)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
 
 [[frozen]]
 patch_id = "d178419674d0e5fc12f28348fb8ce71a080b5b27"
@@ -301,3 +305,46 @@ lane = "J"
 why = "lane-j-check merged into main once (freeze step 2): its commits from before the Skipped:/Lane: rules pass those two checks only; no later commit is reachable from tip"
 signed_by = "coordinator"
 signed_at = "2026-11-28T15:50-08:00"
+
+[[frozen]]
+patch_id = "76f359961a250dcaf1d064d2bcb149ac02fe885e"
+sha = "3ae033b91"
+why = "reverts 25e709fde and 32e772b22, the frozen parser's lowercase type arguments (a feature, migration rule 9); expr.rs frozen-path diff +4/-5; the id<Int>-without-call cases are `engines: next`"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
+
+[[raise]]
+counter = "next_syntax_old_refs"
+old = 846
+new = 847
+sha = "468a37a59"
+why = "a reset, not new debt: 4c06ec030 wrote 846 from a stale merge, e0a673865 measured 852, and main measures 847; 468a37a59 puts the baseline back at main's measured 847"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
+
+[[raise]]
+counter = "next_whole_program_inputs"
+old = 600
+new = 762
+sha = "90b0731d3"
+why = "measured on the merged tip: lane-j-check's whole-program params reach main through the merge; I's follow-up (762 -> 186) is the next land on main, before anything else (15:00 blind audit item 3)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T16:30:00-08:00
+
+[[raise]]
+counter = "catalogue_next_markers"
+old = 1
+new = 3
+sha = "90b0731d3"
+why = "two catalogue codes cpl-next alone emits until the switch, from lane-j-check's merge; owner J (coordinator 15:50 ruling C)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T15:50:00-08:00
+
+[[raise]]
+counter = "next_core_checks"
+old = 14
+new = 15
+sha = "90b0731d3"
+why = "Names::exporters filters ModId != CORE (cpl-next-decls views.rs); J's decls-fact fix lands on main after the merge (coordinator 15:42 and 15:54)"
+signed_by = "coordinator"
+signed_at = 2026-11-28T15:54:00-08:00
