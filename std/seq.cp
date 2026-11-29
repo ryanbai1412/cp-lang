@@ -1533,6 +1533,17 @@ pub trait Seq<T>:
                 spare -= 1
                 i -= 1
         if 2 * count > chain.len + same.len: Some((val: c, count:)) else: None
+    /// \(O(n)\). Seeded left fold into an arbitrary accumulator `Acc`, `init` first.
+    ///
+    /// cost: \(O(n)\) calls of `f`
+    /// empty: `let a: List<Int> = []; a.fold_from(7, (s, x) => s * 10 + x) == 7`
+    /// traps: never
+    /// example: `[1, 2, 3].fold_from(0, (s, x) => s * 10 + x) == 123`
+    @free_form
+    fn fold_from<Acc>(self, init: Acc, f: (Acc, T) -> Acc) -> Acc:
+        var acc = init
+        for x in self: acc = f(acc, x)
+        acc
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
@@ -2586,17 +2597,6 @@ pub fn fold<S: Seq<T>, T, M: FromOp<T>>(self: S, op: M) -> T:
     let m = Monoid<T>.of(op)
     var acc = m.id
     for x in self: acc = m.op(acc, x)
-    acc
-
-/// \(O(n)\). Seeded left fold into an arbitrary accumulator `Acc`, `init` first.
-///
-/// cost: \(O(n)\) calls of `f`
-/// empty: `let a: List<Int> = []; a.fold_from(7, (s, x) => s * 10 + x) == 7`
-/// traps: never
-/// example: `[1, 2, 3].fold_from(0, (s, x) => s * 10 + x) == 123`
-pub fn fold_from<S: Seq<T>, T, Acc>(self: S, init: Acc, f: (Acc, T) -> Acc) -> Acc:
-    var acc = init
-    for x in self: acc = f(acc, x)
     acc
 
 /// \(O(n \log n)\), \(O(n)\) memory. Group elements by an ordered key; `of:` keeps a projection of each element (`pairs.group(by: .0, of: .1)`). When the key is a domain, `a.map(key).buckets()` keys the result by that domain instead.
