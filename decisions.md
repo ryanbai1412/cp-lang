@@ -10311,8 +10311,6 @@ and C's seven Rev cases once the Rev commit lands.
   could cost a pass over the source at every write. A trace never changes a run.
 - **Reverse.** Show such values again only through a write that calls no program code.
   Lane E, default after 30 min.
-## 739. (reserved, A: if let _ tests presence)
-
 ## 740. An array over a range of `Int`s keeps its run; a domain's array keeps only its storage (check, 2026-11-28)
 
 - **Call.** R04b.1.5: `Array<D, T>` is std's `buf: Raw<T>` and `run: Run<D>`, `Run` a
