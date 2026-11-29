@@ -138,6 +138,24 @@ impl<T: Ord + Bounded> FromOp<T> for type_of(min):
     fn monoid(self) -> Monoid<T> = Monoid(T.MAX, (a, b) => min(a, b), x => x)
     fn extreme(self) -> ?Extreme = Some(Extreme.Min)
 
+/// `max` and `min` over `?T` have `None` as their identity, so `T` needs no bound for one
+/// (R02.4.6). No impl gives `?_` `Bounded`, so these never meet the two above (R08.1.2).
+impl<T: Ord> FromOp<?T> for type_of(max):
+    fn monoid(self) -> Monoid<?T> = Monoid(None, (a, b) => present(a, b, (x, y) => max(x, y)), x => x)
+    fn extreme(self) -> ?Extreme = Some(Extreme.Max)
+
+impl<T: Ord> FromOp<?T> for type_of(min):
+    fn monoid(self) -> Monoid<?T> = Monoid(None, (a, b) => present(a, b, (x, y) => min(x, y)), x => x)
+    fn extreme(self) -> ?Extreme = Some(Extreme.Min)
+
+/// `f` of `a` and `b` when both are present, else whichever is (R02.4.6).
+fn present<T>(a: ?T, b: ?T, f: (T, T) -> T) -> ?T:
+    if let Some(x) = a:
+        if let Some(y) = b:
+            return Some(f(x, y))
+        return Some(x)
+    b
+
 /// What a structure handed an invertible operation folds with: its group. `+` brings zero and
 /// negation, `^` zero and itself as inverse, and a `Group` is its own.
 pub trait GroupOp<T>:

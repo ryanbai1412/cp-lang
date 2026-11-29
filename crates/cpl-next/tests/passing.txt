@@ -1243,6 +1243,7 @@ core-08/a-closure-wrapped-twice-is-two-instances.cp
 core-08/a-fn-item-passes-for-its-own-type-of.cp
 core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp
+core-08/a-program-impl-leaves-std-impls-apart.cp
 core-08/a-range-type-impl-reads-each-list-item.cp
 core-08/a-range-type-is-not-a-value-argument.cp
 core-08/a-signature-value-argument-is-a-constant.cp
