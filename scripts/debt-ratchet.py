@@ -7035,13 +7035,18 @@ SIGNOFF_FIELDS = {"lane_for": {"sha": str, "lane": str, "why": str},
                   # A measurement correction that shows debt already there: the commit `sha` that
                   # changes how `counter` is measured moves it `old` -> `new` (coordinator 19:58
                   # 11-28). Not a raise, so a `CEILINGS` counter takes one too (`ceiling`).
-                  "recount": {"counter": str, "old": int, "new": int, "sha": str, "why": str}}
+                  "recount": {"counter": str, "old": int, "new": int, "sha": str, "why": str},
+                  # Debt a raise let into a NO_RAISE counter before it was one (coordinator 08:40
+                  # 11-29): owed by `owner` until the counter is back at `paid_at`, its pre-raise
+                  # count; the row goes then (`owed_rows`).
+                  "owed": {"counter": str, "paid_at": int, "owner": str, "why": str}}
 # Fields a row may add: a raise names its commit, and a time-boxed one the case ids it admits, when
 # it lapses, and the branch whose merge (after `since`) ends it (`timeboxed`).
 SIGNOFF_OPTIONAL = {"raise": {"sha": str, "patch_id": str, "ids": list, "expires": datetime.datetime,
                               "until_merge_of": str, "since": str, "kind": str,
                               "decision": int},
-                    "budget_raise": {"restores": str}}
+                    "budget_raise": {"restores": str},
+                    "owed": {"sha": str, "patch_id": str, "cases": list, "until": str}}
 
 
 def signoffs_malformed(root: Path) -> list[str]:
@@ -7069,6 +7074,22 @@ def signoffs_malformed(root: Path) -> list[str]:
                 out.append(f"{SIGNOFFS}: [[{kind}]] row {n} mistypes {', '.join(odd)}")
             if isinstance(row, dict) and "ids" in row and "expires" not in row:
                 out.append(f"{SIGNOFFS}: [[{kind}]] row {n} admits ids with no `expires`")
+    return out
+
+
+def owed_rows(root: Path, recorded: dict) -> list[str]:
+    """What is wrong with `SIGNOFFS`' `[[owed]]` rows: one for a counter that may be raised (debt
+    there is a signed `[[raise]]`, not owed), or one still standing once the counter's `recorded`
+    count is back at its `paid_at` (delete the row: the debt is paid)."""
+    out = []
+    for n, row in enumerate(signoffs(root).get("owed", []), 1):
+        name = row.get("counter")
+        if name not in NO_RAISE:
+            out.append(f"{SIGNOFFS}: [[owed]] row {n} names {name}, which is no NO_RAISE counter")
+        elif isinstance(recorded.get(name), int) and isinstance(row.get("paid_at"), int) \
+                and recorded[name] <= row["paid_at"]:
+            out.append(f"{SIGNOFFS}: [[owed]] row {n}: {name} is {recorded[name]}, at or below its "
+                       f"paid_at {row['paid_at']}; the debt is paid, delete the row")
     return out
 
 
@@ -7698,6 +7719,8 @@ def unexplained_bumps(root: Path, baseline: dict, ref: str = "origin/main",
     if os.environ.get("GITHUB_REF") in ("refs/heads/main", "refs/heads/lane-j-check"):
         moved += signoff_edits(root, base)
     moved += signoffs_malformed(root)
+    moved += owed_rows(root, json.loads((root / "scripts/debt-ratchet.json").read_text())
+                       if (root / "scripts/debt-ratchet.json").is_file() else {})
     moved += signoffs_off_ref(root)
     moved += carried(root, base)[1]
     moved += skipped_ratchet(root, base)

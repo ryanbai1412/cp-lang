@@ -380,6 +380,26 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual(got, ["4", "11", "15", "20"])
             self.assertIn("next_lower_relay_fields", dr.NO_RAISE)
 
+    def test_an_owed_row_stands_until_its_no_raise_counter_is_paid(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            git, commit, _ = self._repo(root)
+            self._write(root, "plan/signoffs.toml", "\n".join([
+                "[[owed]]",
+                'counter = "next_refused"', "paid_at = 410", 'owner = "D"', 'why = "counter.cp"',
+                'cases = ["std-models/counter.cp"]',
+                "[[owed]]",
+                'counter = "next_not_passing"', "paid_at = 1", 'owner = "D"', 'why = "x"',
+            ]) + "\n")
+            git("add", "-A"); commit("base")
+            self.assertEqual(dr.signoffs_malformed(root), [])
+            got = dr.owed_rows(root, {"next_refused": 420, "next_not_passing": 5})
+            self.assertEqual(len(got), 1)
+            self.assertIn("no NO_RAISE counter", got[0])
+            got = dr.owed_rows(root, {"next_refused": 410})
+            self.assertEqual(len(got), 2)
+            self.assertIn("the debt is paid", got[0])
+
     def test_next_retained_check_state_counts_cx_fields_a_query_object_keeps(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
