@@ -10370,3 +10370,5 @@ and C's seven Rev cases once the Rev commit lands.
 ## 746. (reserved, B: A blanket impl meeting an impl its bounds cover is E0202 at the later)
 
 ## 747. (reserved, F: The C++'s host stack comes from each program's emitted frame bounds)
+
+## 748. (reserved, F: The reference interpreter's calls are heap frames; it has no depth cap)
