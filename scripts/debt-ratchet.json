@@ -373,7 +373,8 @@
     "core-04/char-domain-word-read-outside-traps.cp",
     "core-04/char-domain-word-read.cp"
   ],
-  "next_library_gates": 12,
+  "next_library_gates": 8,
+  "next_entry_rules": 4,
   "next_debug_text_logic": 4,
   "next_host_stack_grow": 0,
   "next_std_eager_errors": 534,

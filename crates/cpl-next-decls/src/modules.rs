@@ -273,7 +273,8 @@ impl Loaded {
     }
     /// The program's 1-based line `at` is on; 0 outside the program.
     pub fn program_line(&self, at: &SourceId) -> u32 {
-        match &*at.item.module == PROGRAM {
+        let own = &*at.item.module == PROGRAM; // entry rule (Rtrace.1)
+        match own {
             true => {
                 (self.text_of(at))
                     .line_col(self.text_of(at).span(at).start)
@@ -513,7 +514,8 @@ fn take_mod(
     inline: &mut Vec<(String, String, Arc<Items>)>,
 ) {
     let name = m.name().map_or(String::new(), |t| t.text().to_string());
-    let module = match at == PROGRAM {
+    let own = at == PROGRAM; // entry rule (R11.1.3)
+    let module = match own {
         true => name,
         false => format!("{at}.{name}"),
     };

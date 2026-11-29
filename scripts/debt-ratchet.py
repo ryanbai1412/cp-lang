@@ -2386,15 +2386,18 @@ LIBRARY_NAMING_RE = re.compile(r"\bconst\s+(?:STD|NAME)\s*:")
 LIBRARY_HELPER_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)[^{;]*->\s*bool\b|^\s*let\s+(\w+)\s*=\s*(?:move\s*)?\|")
 
 
-def next_library_gates(root: Path) -> list[str]:
-    """Places new-pipeline code asks where a module came from: a call to a module-origin predicate
-    (`LIBRARY_GATE_SEEDS`), a `bool` helper or closure whose body asks one (found to a fixpoint, so
-    hiding the question in a helper or renaming it keeps the count), a module compared with
-    `PROGRAM`, or a dotted std literal (`"std.prelude"`, `starts_with("std.")`). A rule only std
-    may use is std privilege under a new name (09:00 blind audit; audit #18): this drops only as
-    the questions go. A predicate's own `fn` line doesn't count; each line asking does."""
-    files = {_rel(root, p): [l.split("//")[0] for l in _lines(p)]
-             for p in _rs_files(root, *_next_srcs(root), tests=False)}
+# An entry rule: a line asking whether a module is the program's own file where a spec row says
+# "the program's own file", citing that row.
+ENTRY_RULE_RE = re.compile(r"//.*\bentry rule \((R[\w.]+)\)")
+
+
+def _library_gate_lines(root: Path) -> list[tuple[str, int, bool]]:
+    """Each line asking where a module came from (see `next_library_gates`), and whether it is an
+    entry rule citing a spec row that exists."""
+    raw = {_rel(root, p): _lines(p) for p in _rs_files(root, *_next_srcs(root), tests=False)}
+    files = {rel: [l.split("//")[0] for l in lines] for rel, lines in raw.items()}
+    spec = "".join(p.read_text(encoding="utf-8") for p in sorted((root / "spec").rglob("*.md")))
+    cited = lambda l: bool((m := ENTRY_RULE_RE.search(l)) and f"({m.group(1)})" in spec)
     gates = set(LIBRARY_GATE_SEEDS)
     asks = lambda l: (LIBRARY_ORIGIN_RE.search(l) and not LIBRARY_NAMING_RE.search(l)) or any(re.search(rf"(?<![\w:])\.?{g}\s*\(", l)
                                                         and not re.search(rf"\bfn\s+{g}\b", l) for g in gates)
@@ -2406,7 +2409,27 @@ def next_library_gates(root: Path) -> list[str]:
         if not found:
             break
         gates |= found
-    return [f"{rel}:{i}" for rel, lines in files.items() for i, l in enumerate(lines, 1) if asks(l)]
+    return [(rel, i, cited(raw[rel][i - 1])) for rel, lines in files.items() for i, l in enumerate(lines, 1)
+            if asks(l)]
+
+
+def next_library_gates(root: Path) -> list[str]:
+    """Places new-pipeline code asks where a module came from: a call to a module-origin predicate
+    (`LIBRARY_GATE_SEEDS`), a `bool` helper or closure whose body asks one (found to a fixpoint, so
+    hiding the question in a helper or renaming it keeps the count), a module compared with
+    `PROGRAM` or `STD`, or a dotted std literal (`"std.prelude"`, `starts_with("std.")`). A rule
+    only std may use is std privilege under a new name (09:00 blind audit; audit #18): this drops
+    only as the questions go. A predicate's own `fn` line doesn't count; each line asking does,
+    unless it is an entry rule (`next_entry_rules`)."""
+    return [f"{rel}:{i}" for rel, i, entry in _library_gate_lines(root) if not entry]
+
+
+def next_entry_rules(root: Path) -> list[str]:
+    """Lines asking whether a module is the program's own file, each marked `// entry rule (R..)`
+    with a spec row that exists: the program's lines, its inline modules' names, what a trace
+    follows. They are the entry's semantics, not std privilege, so `next_library_gates` leaves
+    them out; a new one needs a spec row saying the program's own file (decision 725)."""
+    return [f"{rel}:{i}" for rel, i, entry in _library_gate_lines(root) if entry]
 
 
 DEBUG_FMT_RE = re.compile(r"\b(?:format|write)!\([^;]*:#?\?\}")
@@ -5932,6 +5955,7 @@ COUNTERS = {
     "next_name_compares": ("new-pipeline comparisons of source text against a fixed identifier: names known by text (Core)", next_name_compares, True),
     "next_domain_fiat": ("new-pipeline code letting a domain meet a trait with no impl row (Core)", next_domain_fiat, True),
     "next_library_gates": ("new-pipeline checks of whether a module is a library: std-only rules (Core)", next_library_gates, True),
+    "next_entry_rules": ("new-pipeline rules for the program's own file, each citing its spec row (Core)", next_entry_rules, True),
     "next_debug_text_logic": ("new-pipeline logic reading `{:?}` text as data (Core)", next_debug_text_logic, True),
     "next_host_stack_grow": ("new-pipeline host-stack growth calls (Core)", next_host_stack_grow, True),
     "next_std_eager_errors": ("diagnostics checking every std fn finds (Core)", next_std_eager_errors, True),

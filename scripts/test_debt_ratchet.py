@@ -449,6 +449,17 @@ class DebtRatchetTest(unittest.TestCase):
             self.assertEqual([int(x.rsplit(":", 1)[1]) for x in dr.next_library_gates(root)],
                              [6, 8, 9, 10, 11, 12, 13, 14])
 
+    def test_entry_rules_leave_library_gates_only_with_a_spec_row(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write(root, "spec/core/11.md", "A module is named so. (R11.1.3)\n")
+            self._write(root, "crates/cpl-next-decls/src/lib.rs",
+                        "if m == PROGRAM {} // entry rule (R11.1.3)\nif m == PROGRAM {} // entry rule (R9.9)\n"
+                        "if m == PROGRAM {}\n")
+            self.assertEqual(dr.next_entry_rules(root), ["crates/cpl-next-decls/src/lib.rs:1"])
+            self.assertEqual(dr.next_library_gates(root), ["crates/cpl-next-decls/src/lib.rs:2",
+                                                           "crates/cpl-next-decls/src/lib.rs:3"])
+
     def test_debug_text_logic_counts_debug_text_read_back_not_shown(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

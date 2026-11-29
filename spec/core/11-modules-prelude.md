@@ -25,7 +25,9 @@ chapters' main tables (decision 150), so a contestant never writes a
   `context`, `marker`) and `use` lines. `pub` marks exports; everything
   else is private to the file. (R11.1.2)
 - An inline module `mod name:` groups items inside any file, for parts a
-  contestant wants to stress alone or a grader entry (`@grader mod`). (R11.1.3)
+  contestant wants to stress alone or a grader entry (`@grader mod`). One
+  in the program's own file is the module `name`; one in module `a.b` is
+  `a.b.name`. (R11.1.3)
 - A struct's or enum's fields and methods are private to the module that
   declares them unless marked `pub`, the same rule as top-level names.
   Outside it, naming a non-`pub` member is E0207, whose fix adds `pub`;

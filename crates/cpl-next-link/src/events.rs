@@ -17,7 +17,7 @@ pub(crate) fn program_fns(
         FuncKey::Decl(id) | FuncKey::Ctx(id, _) => Some(*id),
         _ => None,
     });
-    fns.filter(|f| names.of_program(items.f(*f).module))
+    fns.filter(|f| names.of_program(items.f(*f).module)) // entry rule (Rtrace.2)
         .collect()
 }
 
@@ -195,7 +195,7 @@ impl Placer<'_> {
                     out.push(Stmt::Assign(Place::Global(g), e));
                     let mine = site != 0
                         && (self.sites.get(site as usize))
-                            .is_some_and(|at| &*at.item.module == PROGRAM);
+                            .is_some_and(|at| &*at.item.module == PROGRAM); // entry rule (Rtrace.2)
                     match global {
                         Some(x) if x.top && mine && !x.name.contains('$') => {
                             let kind = EventKind::Write {

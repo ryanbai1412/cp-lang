@@ -5,14 +5,17 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
 
 - **Traps** (checked builds) print the rule, the place and local values
   in source terms (positions in the file's base, ranges by name), plus
-  the call trace. Output written so far is flushed first (Rtrace.1).
+  the call trace. A place's line is a line of the program's own file.
+  Output written so far is flushed first (Rtrace.1).
 - **`cpl run d input --trace`** writes one HTML file: every top-level
   statement and part call with its inputs and result, each read token
   with the value it became and the line that consumed it, and
   collapsible loops. A filter keeps a long run small: `--trace SPEC`
   records only the named fns, `--watch var` only the steps where `var`
   changes, `--depth n` only calls up to that depth, `--from n` and
-  `--last n` a window, and `--test spec` some multitest cases (Rtrace.2).
+  `--last n` a window, and `--test spec` some multitest cases. A trace
+  follows the program's own file: entering and leaving each fn it
+  declares, and each write it makes to one of its globals (Rtrace.2).
 - **Values in a trace** are shown as `write` writes them, through std's
   `@role(trace)` fns (§11.6). A `Bool` or a `?T`, which are not `Show`
   (see R10.3), still show: `true` or `false`, and `none` or the value held;
