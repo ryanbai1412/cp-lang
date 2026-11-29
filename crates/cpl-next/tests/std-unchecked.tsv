@@ -37,7 +37,7 @@ std.ops	0
 std.opt	0
 std.optional	0
 std.pair	0
-std.persistent	11
+std.persistent	0
 std.poly	31
 std.prefix	50
 std.rand	0
