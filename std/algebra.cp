@@ -88,6 +88,15 @@ pub trait FromOp<T>:
     fn monoid(self) -> Monoid<T>
     /// Whether the operation is `+`, so an addition action scales a tag by the span it covers.
     fn sums(self) -> Bool = false
+    /// Whether the operation is `*`, so a semiring of `+` and it is a number type's own.
+    fn multiplies(self) -> Bool = false
+    /// Which extreme the operation keeps, when it is `min` or `max`: a tropical semiring's add.
+    fn extreme(self) -> ?Extreme = None
+
+/// The extreme `min` (`Min`) or `max` (`Max`) keeps, as `FromOp.extreme` reports it.
+///
+/// example: `max.extreme() == Some(Extreme.Max)`
+pub enum Extreme = Min | Max
 
 impl<T> FromOp<T> for Monoid<T>:
     fn monoid(self) -> Monoid<T> = self
@@ -101,6 +110,7 @@ impl<T: Add + Zero> FromOp<T> for type_of(+):
 
 impl<T: Mul + One> FromOp<T> for type_of(*):
     fn monoid(self) -> Monoid<T> = Monoid(T.one, (a, b) => a * b, x => x)
+    fn multiplies(self) -> Bool = true
 
 impl<T: BitXor + Zero> FromOp<T> for type_of(^):
     fn monoid(self) -> Monoid<T> = Monoid(T.zero, (a, b) => a ^ b, x => x)
@@ -122,9 +132,11 @@ impl FromOp<Int> for type_of(gcd):
 
 impl<T: Ord + Bounded> FromOp<T> for type_of(max):
     fn monoid(self) -> Monoid<T> = Monoid(T.MIN, (a, b) => max(a, b), x => x)
+    fn extreme(self) -> ?Extreme = Some(Extreme.Max)
 
 impl<T: Ord + Bounded> FromOp<T> for type_of(min):
     fn monoid(self) -> Monoid<T> = Monoid(T.MAX, (a, b) => min(a, b), x => x)
+    fn extreme(self) -> ?Extreme = Some(Extreme.Min)
 
 /// What a structure handed an invertible operation folds with: its group. `+` brings zero and
 /// negation, `^` zero and itself as inverse, and a `Group` is its own.

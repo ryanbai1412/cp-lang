@@ -2633,6 +2633,7 @@ std-algebra/cmp-ordering.cp
 std-algebra/counts.cp
 std-algebra/default-operator-argument.cp
 std-algebra/flip-action-composes-by-parity.cp
+std-algebra/from-op-names-its-op-through-a-bound.cp
 std-algebra/group-of-and-point-action.cp
 std-algebra/min-count-folds-with-plus.cp
 std-algebra/minmax-is-a-std-fn.cp
@@ -3223,6 +3224,7 @@ std-models/fenwick.cp
 std-models/flatmap.cp
 std-models/flush.cp
 std-models/folds.cp
+std-models/from-op.cp
 std-models/gen-fields.cp
 std-models/grid.cp
 std-models/indexed-heap.cp
@@ -3874,7 +3876,9 @@ traits/FromInt/Mod--from_int.cp
 traits/FromInt/Poly--from_int.cp
 traits/FromInt/Ratio--from_int.cp
 traits/FromOp/Comm--monoid.cp
+traits/FromOp/Monoid--extreme.cp
 traits/FromOp/Monoid--monoid.cp
+traits/FromOp/Monoid--multiplies.cp
 traits/FromOp/Monoid--sums.cp
 traits/Gen/Range--gen.cp
 traits/GroupOp/Group--group.cp

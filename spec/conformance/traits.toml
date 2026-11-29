@@ -5153,6 +5153,20 @@ print(yes(m.sums()), m.monoid().id)
 """
 out = "NO 0"
 
+[case."FromOp/Monoid/multiplies"]
+code = """
+let m = Monoid<Int>(1, (a, b) => a * b)
+print(yes(m.multiplies()), m.monoid().op(2, 3))
+"""
+out = "NO 6"
+
+[case."FromOp/Monoid/extreme"]
+code = """
+let m = Monoid<Int>(Int.MIN, (a, b) => max(a, b))
+print(yes(m.extreme() == None), m.monoid().op(2, 3))
+"""
+out = "YES 3"
+
 [case."Indexed/List/cut_after"]
 code = """
 let a = [5, 6, 7, 8]
