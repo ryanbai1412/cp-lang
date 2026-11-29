@@ -572,7 +572,14 @@ impl<'a> Cx<'a> {
         tests_of(e.clone(), &mut tests);
         self.b.scopes.push(HashMap::new());
         let t = self.cond_in(&tests, span);
-        self.b.scopes.pop();
+        let scope = self.b.scopes.pop().unwrap_or_default();
+        let first = tests.iter().find_map(|t| match t {
+            Test::Match(p, v, _) => Some((self.at(v), self.at(p))),
+            _ => None,
+        });
+        if let (Some(names), Some((v, p))) = (&mut self.b.filter_is, first) {
+            names.extend(scope.into_keys().map(|n| (n, v, p)));
+        }
         t
     }
     /// A comprehension filter's `if cond:` around what `then` checks, its `let` names in scope.
@@ -583,9 +590,14 @@ impl<'a> Cx<'a> {
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
+        let outer = self.b.filter_is.replace(Vec::new());
         let test = self.cond_binding(cond, false);
+        let own = std::mem::replace(&mut self.b.filter_is, outer).unwrap_or_default();
+        let mark = self.b.is_only.len();
+        self.b.is_only.extend(own);
         let mut body = Vec::new();
         then(self, &mut body);
+        self.b.is_only.truncate(mark);
         self.b.scopes.pop();
         let unit = |kind| TExpr {
             kind,

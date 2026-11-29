@@ -35,6 +35,7 @@ core-01/compare-chain-stops-at-a-false-link.cp
 core-01/compound-assign-is-not-a-value.cp
 core-01/comprehension-filter-commas-and-clauses.cp
 core-01/comprehension-filter-if-let.cp
+core-01/comprehension-is-binding-not-seen-later.cp
 core-01/comprehension-is-binds-in-its-and-chain.cp
 core-01/comprehension-over-generic-type-filters.cp
 core-01/comprehension-several-for-clauses.cp

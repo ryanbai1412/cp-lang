@@ -11,6 +11,8 @@ super::msgs! {
     IMPORTED_TWICE = DUPLICATE_DEFINITION, "`{}` is already imported by `use` in this file";
     WIDE_ARRAY = WIDE_ARRAY, "`{}` stores 8-byte `Int`s, but every value written into it is in {}..={}";
     PADDING = PADDING, "each element holds {} bytes of data in {}, so {} of this {} MB array is padding";
+    /// Decision 111: a comprehension filter's `x is p` is a value; `if let` binds for the element.
+    IS_BINDS_ONLY_ITS_TEST = UNRESOLVED_NAME, "`{} is {}` binds only inside its own test; to bind for the element write `if let {} = {}` (decision 111)";
     LET_NOT_HOISTED = UNRESOLVED_NAME, "`{}` is not visible here: a `let` is visible only from line {} on, and lambdas are not hoisted";
     /// Its code is the walk's kind: a lazy chain or a generator.
     WALKED_TWICE = CHAIN_WALKED_TWICE, "`{}` is {}, and this walks it a second time";

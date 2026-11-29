@@ -594,7 +594,16 @@ impl<'a> Cx<'a> {
                 cpl_diag::codes::UNRESOLVED_NAME,
                 format!("unknown name `{n}`"),
             );
-            if let Some(fix) = self.import_fix(n, span) {
+            let own = (self.b.is_only.iter().rev()).find(|o| o.0 == n);
+            if let Some(&(_, v, p)) = own {
+                let (x, p, test) = (self.text(v), self.text(p), v.to(p));
+                msg.help =
+                    Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
+                msg.fixes.push(cpl_next_ir::msg::Fix {
+                    title: format!("write `let {p} = {x}`"),
+                    edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
+                });
+            } else if let Some(fix) = self.import_fix(n, span) {
                 msg.fixes.push(fix);
             } else if let Some(near) = self.closest_name(n) {
                 msg.help = Some(format!("did you mean `{near}`?"));

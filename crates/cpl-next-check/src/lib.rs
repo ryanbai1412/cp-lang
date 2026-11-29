@@ -665,6 +665,12 @@ struct Body {
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
     refused_names: std::collections::HashSet<String>,
+    /// While a comprehension's filter is checked, each name an `is` in it binds, with the
+    /// `is`'s value and pattern: the names are the test's own (decision 111).
+    filter_is: Option<Vec<(String, Span, Span)>>,
+    /// Those names while what the filter guards is checked: a use of one is told to bind it
+    /// with `if let` (decision 111).
+    is_only: Vec<(String, Span, Span)>,
     /// Set while converting the branches of an `if` into their common type: sets are joined, never merged.
     joining: bool,
     item: ItemId,
@@ -726,6 +732,8 @@ impl Body {
             omitted: Vec::new(),
             rejects: Vec::new(),
             refused_names: Default::default(),
+            filter_is: None,
+            is_only: Vec::new(),
             nested: None,
             joining: false,
             item: ItemId::file(
