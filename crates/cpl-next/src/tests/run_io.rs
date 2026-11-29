@@ -198,10 +198,12 @@ fn the_last_token_reads_with_no_newline_after_it() {
 }
 
 /// An event whose value traps while it is shown is not written, on the engine and in the C++:
-/// the trap starts its own line, after the whole events before it.
+/// the trap starts its own line, after the whole events before it. `q`'s own `Show` traps; a
+/// map view would not do, since a trace shows no value that holds a fn (Rtrace.9).
 #[test]
 fn an_event_whose_value_traps_is_not_written() {
-    let src = "let a = [0, 1, 2]\nlet m = a.map(x => 10 / x)\nprint(m.drop(1))\n";
+    let src = "struct Q(d: Int)\nimpl Show for Q:\n    fn show(self) -> Str = \"{10 / d}\"\n\
+let a = 1\nlet q = Q(0)\nprint(a)\n";
     let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let o = c.run("");
     assert_eq!(o.trap.as_ref().map(|t| t.code()), Some("R0203"));
@@ -217,7 +219,7 @@ fn an_event_whose_value_traps_is_not_written() {
         .filter(|l| !l.starts_with("call stack: "))
         .collect();
     let (trap, evs) = lines.split_last().expect("a trap line");
-    assert!(trap.starts_with("trap: R0203: line 2:"), "{err}");
+    assert!(trap.starts_with("trap: R0203: line 3:"), "{err}");
     assert!(
         evs.iter()
             .all(|l| l.starts_with("ev ") && !l.contains("trap:")),
