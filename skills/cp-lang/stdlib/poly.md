@@ -10,7 +10,7 @@ In prelude (no `use` needed): `binomial_transform`, `eval`.
 
 \(O(n)\) storage.
 
-- `fn new(c: List<T>) -> Poly<T>` — \(O(n)\); A polynomial with coefficients `c`, lowest degree first, stored as given (trailing zeros kept, so `len` is `c.len`).
+- `fn new(c: List<T>) -> Poly<T> where T: Clone` — \(O(n)\); A polynomial with coefficients `c`, lowest degree first, stored as given (trailing zeros kept, so `len` is `c.len`).
 - `@get fn zero() -> Poly<T>` — \(O(1)\); The zero polynomial `0`, with no coefficients.
 - `@get fn one() -> Poly<T> where T: One` — \(O(1)\); The constant polynomial `1`.
 - `@get fn x() -> Poly<T> where T: Zero + One` — \(O(1)\); The indeterminate `x`: coefficients `[0, 1]`.
@@ -31,7 +31,7 @@ In prelude (no `use` needed): `binomial_transform`, `eval`.
 - `fn pow(self, k: Int, n: Int) -> Poly<T> where T: Add + Mul + One + Sub + Zero + Eq + FromInt` — \(O(n \log n \log k)\) for a `FastProduct` `T` (\(O(\log k)\) truncated `*`), else \(O(n^2 \log k)\); the free `pow` on `List<Mod<P>>` is \(O(n \log n)\) by `exp(k log)`; The formal power `self(x)^k mod x^n`, as the free `pow`.; traps: as the free `pow`: `n < 0`, or `k < 0` with `self.at(0) == 0`
 - `fn sqrt(self, n: Len) -> ?Poly<T> where T: Zero + One + Eq + FromInt` — Newton doubling over `*` and `inv`: \(O(n \log n)\) for a `FastProduct` `T`, else \(O(n^2 \log n)\), plus one `T.sqrt()`; The formal square root mod `x^n`, or `None`, as the free `sqrt`.; traps: when `n < 0` or `n >= 2^31`; needs a `T.sqrt() -> ?T` (as `Mod<P>` has)
 - `fn eval(self, x: T) -> T where T: Zero + Add + Mul` — \(O(n)\); The value at `x` by Horner's rule.
-- `fn shift(self, c: T) -> Poly<T> where T: One + Add + Mul + Sub` — \(O(n \log^2 n)\) for a `FastProduct` `T`, else \(O(n^2)\); The Taylor shift `self(x + c)`, as `taylor_shift`.; traps: over `Int`, when a coefficient of some `(x + c)^m` or a partial sum overflows, even if
+- `fn shift(self, c: T) -> Poly<T> where T: One + Zero + Add + Mul + Sub` — \(O(n \log^2 n)\) for a `FastProduct` `T`, else \(O(n^2)\); The Taylor shift `self(x + c)`, as `taylor_shift`.; traps: over `Int`, when a coefficient of some `(x + c)^m` or a partial sum overflows, even if
 
 ## `struct SubproductTree<P>`
 
