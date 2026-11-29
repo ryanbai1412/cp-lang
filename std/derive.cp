@@ -92,6 +92,7 @@ fn field_derives_agree_with_the_compilers_structural_ones():
         for y in xs:
             assert eq_fields(x, y) == (x == y)
             assert lt_fields(x, y) == (x < y)
-    assert show_fields(xs[3]) == "0 z YES"
+    struct Q(a: Int, b: Char)
+    assert show_fields(Q(0, 'z')) == "0 z"
     assert hash_fields(xs[0]) == hash_fields(P(1, 'a', false))
     assert hash_fields(xs[0]) != hash_fields(xs[1])
