@@ -1652,6 +1652,19 @@ pub trait Seq<T>:
             (cur, tmp) = (tmp, cur)
             w *= 2
         total
+    /// \(O(n)\). Seedless left fold returning `None` on empty (never traps).
+    ///
+    /// cost: \(O(n)\) calls of `f`
+    /// empty: `let a: List<Int> = []; a.reduce((x, y) => x * y) == None`
+    /// traps: never
+    /// example: `[3, 4].reduce((a, b) => a * b) == Some(12)`
+    @free_form
+    fn reduce(self, f: (T, T) -> T) -> ?T:
+        var acc: ?T = None
+        for x in self:
+            if let a = acc: acc = Some(f(a, x))
+            else: acc = Some(x)
+        acc
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
@@ -2679,19 +2692,6 @@ pub fn contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool:
         if y == x: return true
     false
 
-
-/// \(O(n)\). Seedless left fold returning `None` on empty (never traps).
-///
-/// cost: \(O(n)\) calls of `f`
-/// empty: `let a: List<Int> = []; a.reduce((x, y) => x * y) == None`
-/// traps: never
-/// example: `[3, 4].reduce((a, b) => a * b) == Some(12)`
-pub fn reduce<S: Seq<T>, T>(self: S, f: (T, T) -> T) -> ?T:
-    var acc: ?T = None
-    for x in self:
-        if let a = acc: acc = Some(f(a, x))
-        else: acc = Some(x)
-    acc
 
 /// \(O(n)\). The elements folded left to right with `op`: `op(op(op(id, x0), x1), x2)`. `op` is
 /// anything `Monoid.of` accepts (`+`, `*`, `^`, `|`, `&`, `max`, `min`, `gcd`, `or`, `and`, a
