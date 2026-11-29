@@ -8,7 +8,7 @@
 //! built-in `HashMap<Int, V>` overhead matters.
 use std.algebra.{desc}
 use std.range.{Len}
-use std.seq.{Seq, Track, sum}
+use std.seq.{IndexGet, Seq, Track, sum}
 use std.hash.{Hash, HashMap, HashSet, splitmix64}
 
 // Slot states: 0 = empty, 1 = occupied; `remove` uses backward-shift deletion (no tombstones).
@@ -484,6 +484,10 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// example: `Counter.of([2, 1, 2]).values.sorted() == [1, 2]`
     @get pub fn values(self) -> yields V:
         for (_, v) in m.items: yield v
+
+/// `c[k]`: the count of `k`, `init` when absent, read without inserting.
+impl<K: Hash + Eq, V: Add + Eq + Default> IndexGet<K, V> for Counter<K, V>:
+    fn at(self, k: K) -> V = self.get(k)
 
 impl<K: Hash + Eq, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
     /// Whether `k` currently has a stored entry.

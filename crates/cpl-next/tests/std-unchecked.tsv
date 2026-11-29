@@ -12,11 +12,11 @@ std.dp	33
 std.dsu	0
 std.fenwick	53
 std.flow	11
-std.geometry	10
+std.geometry	9
 std.graph	34
 std.grid	0
 std.hash	0
-std.hashmap	3
+std.hashmap	0
 std.heap	0
 std.interval	32
 std.io	0
