@@ -368,7 +368,7 @@ pub struct TypedFn {
     pub region: Option<(bool, Ty)>,
     /// What each call must meet, over its own type parameters, that its body could not decide.
     pub requires: Vec<Requirement>,
-    /// Each call of a generic fn the body makes: where, the callee, its type arguments.
+    /// Each call the body makes: where, the callee, its type arguments.
     pub calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
     /// For a context copy: the values it is checked under, by context key and field, in
     /// that order (R09.1.4); empty for the fn itself and for an instance copy.
@@ -650,8 +650,6 @@ struct Cx<'a> {
     /// The type and set variables of each body checked to its end, in order and disjoint: a
     /// later check solving one of them changes a closed body's answer (`own_var`).
     closed: (Vec<std::ops::Range<usize>>, Vec<std::ops::Range<usize>>),
-    /// Each call one `_`-result fn's body makes of another: caller, site, callee (R02.9.7).
-    ret_calls: Vec<(FnId, cpl_next_ir::ids::SourceId, FnId)>,
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
     fns: HashMap<FnId, TypedFn>,
     /// Fns a reference reached, to be checked; and the library places already reported.
@@ -765,7 +763,7 @@ struct Body {
     /// Each call that took a `@reject`ed default, by where it is: an error once the types it
     /// names are known to hold (R06.4.17).
     rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
-    /// Each call of a generic fn zonked so far: where, the callee, its type arguments.
+    /// Each call zonked so far: where, the callee, its type arguments.
     calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
     refused_names: std::collections::HashSet<String>,
@@ -1092,7 +1090,6 @@ impl<'a> Checker<'a> {
             found_ret: HashMap::new(),
             ret_busy: Vec::new(),
             closed: (Vec::new(), Vec::new()),
-            ret_calls: Vec::new(),
             fns: HashMap::new(),
             reached: Vec::new(),
             through_trait: Vec::new(),
@@ -1574,9 +1571,20 @@ impl<'a> Checker<'a> {
                 None => cx.errors.push(m),
             }
         }
-        for members in unify::ret_cycles(&cx.ret_calls, |f| items.f(f).span.clone()) {
+        // Each call one `_`-result fn's body makes of another: caller, site, callee (R02.9.7).
+        let holes = |g: &FnId| cx.facts.ret_hole(*g);
+        let mut ids: Vec<FnId> = cx.fns.keys().copied().collect();
+        ids.sort_by_key(|g| cpl_next_ir::ids::Numbered::no(*g).0);
+        let bodies =
+            (ids.iter().map(|g| (*g, &cx.fns[g]))).chain(ctx_fns.iter().map(|c| (c.1, &c.2)));
+        let ret_calls: Vec<(FnId, cpl_next_ir::ids::SourceId, FnId)> = (bodies
+            .filter(|(g, _)| holes(g)))
+        .flat_map(|(g, tf)| (tf.calls.iter()).map(move |(at, f, _)| (g, at.clone(), *f)))
+        .filter(|(_, _, f)| holes(f))
+        .collect();
+        for members in unify::ret_cycles(&ret_calls, |f| items.f(f).span.clone()) {
             let inside = |f: &FnId| members.contains(f);
-            let Some(at) = (cx.ret_calls.iter())
+            let Some(at) = (ret_calls.iter())
                 .filter(|(g, _, f)| inside(g) && inside(f))
                 .map(|c| c.1.clone())
                 .min()
@@ -1902,12 +1910,10 @@ impl<'a> Cx<'a> {
     /// is kept: the calls this zonk records are recorded again by the tree's own zonk.
     fn name_types(&mut self, stmts: &[TStmt]) {
         let (calls, unsolved) = (self.b.calls.len(), self.b.unsolved.len());
-        let ret_calls = self.ret_calls.len();
         for mut s in stmts.iter().cloned() {
             self.zonk_stmt(&mut s);
         }
         self.b.calls.truncate(calls);
-        self.ret_calls.truncate(ret_calls);
         self.b.unsolved.truncate(unsolved);
     }
     /// `tf` with every variable replaced by what it was solved to.

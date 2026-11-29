@@ -189,10 +189,11 @@ impl Cx<'_> {
                     rs.push(r.clone());
                 }
             }
-            calls.extend((tf.calls.iter()).map(|(at, f, t)| (Some(g), at.clone(), *f, t.clone())));
+            let generic = tf.calls.iter().filter(|c| !c.2.is_empty());
+            calls.extend(generic.map(|(at, f, t)| (Some(g), at.clone(), *f, t.clone())));
         }
         calls.extend(
-            top.iter()
+            (top.iter().filter(|c| !c.2.is_empty()))
                 .map(|(at, f, t)| (None, at.clone(), *f, t.clone())),
         );
         let mut said = HashSet::new();

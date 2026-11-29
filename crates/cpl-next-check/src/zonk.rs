@@ -112,16 +112,9 @@ impl<'a> Cx<'a> {
                     let at = self.b.item.at(e.span);
                     self.b.unsolved.push((at, f.decl, i));
                 }
-                let holes = |g: &FnId| self.facts.ret_hole(*g);
-                if let Some(g) = self.b.decl.filter(|g| holes(g) && holes(&f.decl)) {
-                    let at = self.b.item.at(e.span);
-                    self.ret_calls.push((g, at, f.decl));
-                }
                 *f = self.zonk_fnref(f);
-                if !f.targs.is_empty() {
-                    let at = self.b.item.at(e.span);
-                    self.b.calls.push((at, f.decl, f.targs.clone()));
-                }
+                let at = self.b.item.at(e.span);
+                self.b.calls.push((at, f.decl, f.targs.clone()));
                 if let Some(r) = recv {
                     self.zonk_arg(r);
                 }
