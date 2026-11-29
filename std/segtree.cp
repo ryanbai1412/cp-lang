@@ -1842,7 +1842,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// empty: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.sum(t, D(3)..D(3)) == 0`
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.set(mut t, D(6), 2); p.sum(t, D(0)..D(4)) == 5 and p.sum(t, D(4)..D(4)) == 0`
-    pub fn sum(self, t: MergeTree<D>, r: Range<D>) -> Z:
+    pub fn sum(self, t: MergeTree<D>, r: Range<D>) -> Z where Z: Zero + One:
         let (lo, hi) = r.ends
         if lo == 0: self.prefix(t.root, hi) else: self.part(t.root, 0, D.count, lo, hi)
 
@@ -1851,7 +1851,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// cost: \(O(\log \lvert D \rvert)\)
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.get(t, D(3)) == 5 and p.get(t, D(4)) == 0`
-    pub fn get(self, t: MergeTree<D>, x: D) -> Z = self.part(t.root, 0, D.count, x.ord, x.ord + 1)
+    pub fn get(self, t: MergeTree<D>, x: D) -> Z where Z: Zero = self.part(t.root, 0, D.count, x.ord, x.ord + 1)
 
     /// The sum of every value of `t`.
     ///
@@ -1890,7 +1890,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
         leaf: (Z, Z, Z, Z) -> Z,
         pre_a: Z = Z.zero,
         pre_b: Z = Z.zero,
-    ) -> MergeTree<D> =
+    ) -> MergeTree<D> where Z: Zero + One =
         MergeTree(self.join(a.root, b.root, 0, D.count, pre_a, pre_b, leaf))
 
 impl Show for MergeSeg<D>:
@@ -1935,7 +1935,7 @@ impl Show for SegTree<D, T: Show, F>:
         var out = ""
         for i in 0..D.count():
             if not out.is_empty: out += " "
-            out += "{s.get(D.at(i))}"
+            out += "{s.get(D(i))}"
         out
 
 impl Show for MergeSortTree<D, T: Show>:
@@ -1949,7 +1949,7 @@ impl Show for MergeSortTree<D, T: Show>:
             out += "{t.data[t.beg[t.size + i]]}"
         out
 
-impl Show for SegTree2D<R, C, T>:
+impl Show for SegTree2D<R, C, T: Show>:
     /// Every cell's value, space-separated within a row, rows separated by ` / `.
     ///
     /// example: `var g = SegTree2D<0..2, 0..2, Int>(+, fill: 1); g.set(1, 0, 7); "{g}" == "1 1 / 7 1"`
@@ -1959,7 +1959,7 @@ impl Show for SegTree2D<R, C, T>:
             if r > 0: out += " / "
             for c in 0..C.count:
                 if c > 0: out += " "
-                out += "{g.get(R.at(r), C.at(c))}"
+                out += "{g.get(R(r), C(c))}"
         out
 
 impl Show for WaveletMatrix<D>:
@@ -1970,10 +1970,10 @@ impl Show for WaveletMatrix<D>:
         var out = ""
         for i in 0..D.count:
             if not out.is_empty: out += " "
-            out += "{w.kth(D.at(i)..=D.at(i), 0)!}"
+            out += "{w.kth(D(i)..=D(i), 0)!}"
         out
 
-impl Show for DynamicOrderTree<D, T>:
+impl Show for DynamicOrderTree<D, T: Show>:
     /// The current values, space-separated in position order.
     ///
     /// example: `var t = DynamicOrderTree([3, 1, 4]); t.set(2, 9); "{t}" == "3 1 9"`
@@ -1981,7 +1981,7 @@ impl Show for DynamicOrderTree<D, T>:
         var out = ""
         for i in 0..t.n:
             if not out.is_empty: out += " "
-            out += "{t.get(D.at(i))}"
+            out += "{t.get(D(i))}"
         out
 
 fn affine_onto(mut old: (Int, Int), new: (Int, Int)):

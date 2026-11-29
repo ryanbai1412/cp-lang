@@ -48,7 +48,7 @@ impl<T> Acts<Flip<T>, Bool> for FlipAction:
     fn action(self, over: Monoid<Flip<T>>, sums: Bool) -> Action<Flip<T>, Bool> =
         Action(false, (nf, of) => nf != of, (f, v, span) => if f: Flip(v.flipped, v.now) else: v, over, true)
 
-pub fn flip_action<T, M>(m: M) -> Action<Flip<T>, Bool>:
+pub fn flip_action<T, M: FromOp<T>>(m: M) -> Action<Flip<T>, Bool>:
     let k = Monoid<T>.of(m)
     Action<Flip<T>, Bool>(
         id: false,
@@ -155,7 +155,7 @@ fn stock_actions_obey_their_laws():
         assert act_laws(sum_add, ts, fs)
         assert act_laws(Action<Int, Int>.of(add, min), ts, fs)
         assert act_laws(Action<Int, Int>.of(add, max), ts, fs)
-        let gs = [None, Some(-4), Some(0), Some(6)]
+        let gs: List<?Int> = [None, Some(-4), Some(0), Some(6)]
         assert act_laws(Action<Int, ?Int>.of(assign, +), ts, gs)
         assert act_laws(Action<Int, ?Int>.of(assign, min), ts, gs)
         assert act_laws(Action<Int, ?Int>.of(assign, max), ts, gs)
@@ -1596,7 +1596,7 @@ fn lazy_treap_split_splice_and_erase_match_brute_and_keep_the_arena_small():
     for _ in 0..120:
         let k = rand(0, t.len)
         var u = t.split_at(k)
-        assert t.to_list() == ref[0..k] and u.to_list() == ref[k..]
+        assert t.to_list() == List(ref[0..k]) and u.to_list() == List(ref[k..])
         if rand(0, 1) == 0:
             u.apply_all(1)
             for j in k..ref.len: ref[j] += 1
@@ -1641,7 +1641,7 @@ fn lazy_treap_slope_trick_and_implicit_ops_match_brute():
                 break
         ref.insert(pos, x)
         assert tr.len == ref.len
-        assert tr.take(5) == ref[0..min(5, ref.len)]
+        assert tr.take(5) == List(ref[0..min(5, ref.len)])
     assert tr.to_list() == ref
 
     // 2. Implicit sequence treap with position-independent range add + insert_at + get.
@@ -1674,7 +1674,7 @@ fn flip_action_toggles_ranges():
     st.apply(I(0)..I(3), true)
     assert st.all.now == 2
 
-impl Show for Rope<D, T: Show>:
+impl Show for Rope<D: Domain, T: Show>:
     /// The current values in position order, space-separated, read through `to_array` without
     /// pushing any tag down.
     ///

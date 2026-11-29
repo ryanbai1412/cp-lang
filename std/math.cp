@@ -2104,7 +2104,7 @@ fn division_helpers_round_the_right_way():
 @test
 fn sieve_and_factorizations_agree():
     let s = Sieve(200)
-    assert s.primes[0..10] == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+    assert s.primes[0..10].collect() == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
     assert s.primes.len == 46
     for x in 1..=200:
         assert s.factor(x) == factor(x)

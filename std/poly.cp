@@ -1514,7 +1514,7 @@ fn eval_div_shift_mpe_laws():
     assert pl.len == roots.len + 1
     assert pl[roots.len] == Z(1)
     for x in roots: assert eval(pl, x) == Z(0)
-    assert eval(pl, Z(100)) == prod(Z(100) - x for x in roots)
+    assert eval(pl, Z(100)) == [Z(100) - x for x in roots].prod()
 
     let c = Z(17)
     let sh = taylor_shift(a, c)
@@ -1631,7 +1631,7 @@ fn lagrange_and_interpolate_laws():
     for x in [Z(0), Z(7), Z(20), Z(123_456)]: assert lagrange_at(ys_a, x) == eval(a, x)
     let xs_s = [Z(i * 3 + 1) for i in 0..12]
     let ys_s = [eval(a[0..12], x) for x in xs_s]
-    assert interpolate(xs_s, ys_s) == a[0..12]
+    assert interpolate(xs_s, ys_s) == a[0..12].collect()
     let poly_big = [Z((i * 19 + 7) % 101) for i in 0..70]
     let xs_b = [Z(i * 5 + 2) for i in 0..70]
     let ys_b = eval_all(poly_big, xs_b)
@@ -1671,7 +1671,7 @@ fn poly_walks_coefficients_and_shows():
     assert p.items.collect() == [(0, 1), (1, 0), (2, 3)] and "{p}" == "1 0 3"
     assert Poly<Int>([]).is_empty and "{Poly<Int>([])}" == ""
 
-impl Show for Poly<T: Show>:
+impl Show for Poly<T: Show + Div>:
     fn show(v):
         var out = ""
         for (_, x) in v.items:

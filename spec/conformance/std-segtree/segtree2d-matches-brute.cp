@@ -13,7 +13,7 @@ var rng = Rng(4)
 var a: [R, C]Int = 0
 for r in R:
     for c in C: a[r, c] = rng.int(-9, 9)
-var h = SegTree2D<R, C, Int>(max, a: a)
+var h = SegTree2D<R, C, Int>(max, a: a.clone())
 var ok = true
 for _ in 0..200:
     let r = rng.int(0, 2)

@@ -14,7 +14,7 @@ var rng = Rng(seed0)
 var a: [R, C]Int = 0
 for r in R:
     for c in C: a[r, c] = rng.int(-9, 9)
-var g = SegTree2D<R, C, Int>(+, a: a)
+var g = SegTree2D<R, C, Int>(+, a: a.clone())
 var bad = ""
 for k in 0..n:
     let (r, c, x) = (R(rng.int(0, 4)), C(rng.int(0, 6)), rng.int(-9, 9))
