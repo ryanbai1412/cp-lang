@@ -3697,6 +3697,15 @@ class DebtRatchetTest(unittest.TestCase):
                 "cpl-facade Session::pub fn b(&self)", "cpl-facade Session::pub fn d(&self) -> u8",
                 "cpl-next Session::pub fn d(&self) -> u16", "crates/cpl-next/src/facade.rs:8"])
 
+    def test_next_hidden_generic_copies(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(dr.next_hidden_generic_copies(root), [])
+            self._write(root, "crates/cpl-next/tests/hidden-generic-copies.txt",
+                        "std.list:40\treserve\n\nstd.seq:1189\tperm_cycles\n")
+            self.assertEqual(dr.next_hidden_generic_copies(root),
+                             ["std.list:40\treserve", "std.seq:1189\tperm_cycles"])
+
     def test_next_inner_facade_items(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

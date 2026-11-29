@@ -1431,6 +1431,17 @@ def next_error_typed(root: Path) -> list[str]:
     return [l.strip() for l in _lines(listed) if l.strip()] if listed.is_file() else []
 
 
+def next_hidden_generic_copies(root: Path) -> list[str]:
+    """Copies the program text doesn't show (coordinator 05:29 11-29): each std or case site where
+    own's type-parameter copy rule (R05.2.2) copies a value that is a heap value in its instance,
+    in C++ a deep copy. The end state is one ownership rule for generic and concrete code, so
+    own::after classifies each read for its instance's type. `src/tests.rs`
+    (`hidden_generic_copies_are_listed`) keeps `hidden-generic-copies.txt` equal to what own
+    finds; hard zero at the end state."""
+    listed = root / NEXT_TESTS / "hidden-generic-copies.txt"
+    return [l.strip() for l in _lines(listed) if l.strip()] if listed.is_file() else []
+
+
 def next_std_unchecked(root: Path) -> list[str]:
     """Std modules the new pipeline does not compile: checking every fn of the module, not
     only those a program reaches, gives a diagnostic in it. `tests/std_modules.rs` keeps
@@ -6004,6 +6015,7 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "tests/old-parser-accepts.txt": ("next_old_parser_accepts", "core", "deleted in stage 5's switching landing, with the old parser that accepts these forms"),
     "crates/cpl-next/tests/lowered.txt": ("next_lowered", "core", "deleted: programs.rs fails on any error only lowering finds"),
     "crates/cpl-next/tests/error-typed.txt": ("next_error_typed", "core", "deleted: the verifier refuses any instance holding an error type"),
+    "crates/cpl-next/tests/hidden-generic-copies.txt": ("next_hidden_generic_copies", "core", "deleted: own classifies each read of a type parameter's value for its instance's type"),
     "crates/cpl-next/tests/std-unchecked.tsv": ("next_std_unchecked", "core", "deleted: std_modules.rs fails on any std module that does not compile"),
     "web/doc-examples-failing.tsv": ("next_doc_examples_failing", "site", "deleted: gen-ref.mjs fails on any std example cpl-next refuses or gets wrong"),
     "crates/cpl-next/tests/refused-unbuilt.tsv": ("next_unbuilt_refusals", "core", "deleted: each case's slice is built, so it is wrong or passing again"),
@@ -6266,6 +6278,8 @@ COUNTERS = {
     "next_old_parser_accepts": ("rejected-form cases cpl-next accepts through the old parser, each ruled (Core; reported)", next_old_parser_accepts, False),
     "next_old_parser_accepts_unruled": ("old-parser accepts citing no decision or not expecting E0503/E0504 (Core)", next_old_parser_accepts_unruled, True),
     "next_error_typed": ("programs cases linking an instance that holds an error type (Core)", next_error_typed, True),
+    "next_hidden_generic_copies": ("sites where own copies a type parameter's value that is a heap value in its instance (Core; target 0)",
+                                   next_hidden_generic_copies, True),
     "next_std_unchecked": ("std modules the new pipeline does not compile, every fn checked (Core)", next_std_unchecked, True),
     "next_unbuilt_refusals": ("cases main judged wrong that cpl-next refuses on an unbuilt slice, each with its owner (Core)", next_unbuilt_refusals, True),
     "next_doc_examples_failing": ("std doc examples cpl-next refuses or gets wrong, each with its module's lane (Site)", next_doc_examples_failing, True),

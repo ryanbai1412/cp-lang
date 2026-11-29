@@ -19,7 +19,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 1 | Spec conformance | unmeasured | `next_not_passing` 1,333 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
+| 1 | Spec conformance | unmeasured | `next_not_passing` 1,295 → 0, `conformance_failing` 16 → 0; no number yet for: cases short of 6,000; cases the other engines of the new pipeline do not pass |
 | 2 | Feature-by-context matrix | unmeasured | no number yet for: cells of the feature-by-context matrix with no case |
 | 3 | Corpus | unmeasured | no number yet for: corpus programs not accepted on every engine |
 | 4 | Std as a program | measured | `ir_builtin_names` 108 → 0, `prelude_privilege` 21 → 0, `std_names_outside_rt` 75 → 0, `backend_std_names` 8 → 0, `next_std_unchecked` 17 → 0 |
@@ -30,7 +30,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 7 | Engine agreement | unmeasured | `next_wrong` 866 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
+| 7 | Engine agreement | unmeasured | `next_wrong` 821 → 0, `next_op_arms_outside_ir` 0 → 0; no number yet for: splits on generated programs each night; engines beyond the interpreter and the C++ |
 | 8 | Sanitized C++ | unmeasured | no number yet for: accepted cases whose C++ is not sanitizer-clean and warning-free on GCC and Clang |
 | 9 | IR stage contracts | unmeasured | no number yet for: cases a stage verifier rejects |
 | 10 | Traps | unmeasured | no number yet for: trap code by operation cells that differ between engines |
@@ -69,7 +69,7 @@ measured, by a mutation score or a matrix with no empty cell.
 
 | # | Suite | State | Numbers, now → target |
 |---|---|---|---|
-| 26 | Facade queries agree | measured | `facade_disagreements` 2,153 → 0 |
+| 26 | Facade queries agree | measured | `facade_disagreements` 2,090 → 0 |
 
 ## New-pipeline debt left
 
@@ -97,6 +97,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_handoff_side_fields` | 9 |
 | `next_harness_refusals` | 4 |
 | `next_hidden_const_evaluators` | 2 |
+| `next_hidden_generic_copies` | 25 |
 | `next_impl_solvers` | 1 |
 | `next_inner_facade_items` | 57 |
 | `next_iteration_caps` | 1 |
@@ -105,7 +106,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_link_typed_fields` | 4 |
 | `next_masked` | 45 |
 | `next_name_compares` | 17 |
-| `next_not_passing` | 1,333 |
+| `next_not_passing` | 1,295 |
 | `next_old_parser_accepts` | 1 |
 | `next_own_before_sites` | 2 |
 | `next_per_instance_checks` | 1 |
@@ -123,9 +124,9 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |
 | `next_whole_program_inputs` | 119 |
-| `next_wrong` | 866 |
+| `next_wrong` | 821 |
 | `next_wrong_accepts` | 1 |
-| `next_wrong_outputs` | 36 |
+| `next_wrong_outputs` | 31 |
 
 ## What each suite must be
 

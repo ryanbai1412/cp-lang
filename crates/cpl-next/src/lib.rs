@@ -428,7 +428,7 @@ pub(crate) fn roots(fns: &HashMap<ir::FuncKey, ir::Func<ty::Ty>>, globals: usize
 
 /// Link, then ownership on the linked instances (contract 4), where the program checked clean:
 /// the program, its copies settled, and ownership's diagnostics.
-fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<own::Bound>)> {
+fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
     if !(f.loaded.errors.is_empty() && f.t.errors.is_empty() && f.d.errors.is_empty()) {
         return None;
     }
@@ -457,11 +457,16 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, Vec<ow
         quiet.extend(staged(Stage::Lower, g.quiet.of(id), &f.loaded, &f.rejected));
     }
     if !quiet.is_empty() {
-        return Some((prog, quiet, Vec::new()));
+        return Some((prog, quiet, own::Owned::default()));
     }
-    let owned = own::after(d, &mut prog, before);
-    let diags = staged(Stage::Own, &owned.errors, &f.loaded, &f.rejected);
-    Some((prog, diags, owned.binds))
+    let mut owned = own::after(d, &mut prog, before);
+    let diags = staged(
+        Stage::Own,
+        &std::mem::take(&mut owned.errors),
+        &f.loaded,
+        &f.rejected,
+    );
+    Some((prog, diags, owned))
 }
 
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).

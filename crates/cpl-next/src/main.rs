@@ -8,7 +8,9 @@
 //!
 //! `cpl-next --dump-own FILE` (`dump-ir --stage borrows`) prints, for each binding ownership's
 //! reporting walk binds, the places a write to which conflicts with it (`frozen`) and the places
-//! it lends (`lent`), even when ownership rejects the program.
+//! it lends (`lent`), even when ownership rejects the program;
+//! then a `hidden copy {module}:{line}\t{fn}` row for each site where it copies a type
+//! parameter's value that is a heap value in its instance (`next_hidden_generic_copies`).
 //!
 //! The reference interpreter, the oracle the tests hold the engine and the C++ to, is not in
 //! this binary: the tests run it through `cpl-next-oracle`.

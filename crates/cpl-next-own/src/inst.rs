@@ -74,6 +74,8 @@ pub(crate) struct Walk<'a> {
     /// The instances that are methods: what their result views is cut from the receiver.
     pub receivers: BTreeSet<usize>,
     pub copies: BTreeSet<(usize, Site)>,
+    /// The reads R05.2.2's type-parameter copy makes a deep copy of at a heap instance.
+    hidden: BTreeSet<(usize, Site)>,
     pub last: crate::Last,
     pub report: bool,
     pub errors: Vec<Msg>,
@@ -704,6 +706,17 @@ impl Walk<'_> {
     fn take(&mut self, e: &Expr<CTy>) {
         let Some(e) = self.unpass(e) else { return };
         let e = &*e;
+        let reads = match &e.kind {
+            EK::MakeStruct(xs) => &xs[..],
+            _ => std::slice::from_ref(e),
+        };
+        for x in reads {
+            if let EK::Copy(p @ Place::Field(..)) = &x.kind {
+                if self.generic_field(p) && !self.p.plain(&x.ty) {
+                    self.hidden.insert((self.cur, x.site));
+                }
+            }
+        }
         // A struct built from `a.xs` (a record update among them) moves the path (R12.11.4).
         if let EK::MakeStruct(xs) = &e.kind {
             return xs.iter().for_each(|x| self.take_path(x));
@@ -735,12 +748,14 @@ impl Walk<'_> {
         }
         // A value of a type parameter's type is copied by each instance that must (R05.2.2).
         let generic = matches!(q.root, Root::Local(l) if self.of_param(l));
-        if self.decl.contains_key(&q.root)
-            && !generic
+        let moves = self.decl.contains_key(&q.root)
             && !self.borrowed.contains(&q.root)
             && !self.lent.contains_key(&q.root)
-            && !self.p.plain(&e.ty)
-        {
+            && !self.p.plain(&e.ty);
+        if moves && generic {
+            self.hidden.insert((self.cur, e.site));
+        }
+        if moves && !generic {
             // R05.10.2: a value that still holds a lend of it can't outlive the move (E0602).
             let n = self.root_name(q.root);
             let users: Vec<Root> = (self.lent.iter())
@@ -1622,6 +1637,7 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) 
         literals,
         receivers,
         copies: BTreeSet::new(),
+        hidden: BTreeSet::new(),
         last: crate::Last::default(),
         pending: vec![],
         built: HashMap::new(),
@@ -1650,6 +1666,7 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) 
         errors: w.errors,
         copies: w.copies,
         binds: w.binds,
+        hidden_generic_copies: w.hidden,
     }
 }
 
@@ -1887,6 +1904,9 @@ pub struct Owned {
     pub errors: Vec<Msg>,
     pub copies: BTreeSet<(usize, Site)>,
     pub binds: Vec<Bound>,
+    /// Each (instance, site) where a value of a type parameter's type, a heap value in that
+    /// instance, is copied rather than moved or lent (R05.2.2): `next_hidden_generic_copies`.
+    pub hidden_generic_copies: BTreeSet<(usize, Site)>,
 }
 
 /// `r`'s binding in instance `inst`, if it freezes or lends any place.

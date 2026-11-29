@@ -381,11 +381,25 @@ impl Session {
                 let mut f = crate::front(&w.db, id, &Build::program(h.judge.clone(), h.checks))
                     .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
                 match crate::back(&mut f, false) {
-                    Some((prog, _, binds)) => {
+                    Some((prog, _, owned)) => {
                         let globals: Vec<String> =
                             f.t.globals.iter().map(|g| g.name.clone()).collect();
-                        (binds.iter())
+                        // Where own copies a type parameter's value that is a heap value in
+                        // its instance: `next_hidden_generic_copies`' rows.
+                        let mut hidden: Vec<String> = (owned.hidden_generic_copies.iter())
+                            .map(|&(i, site)| {
+                                let fun = &prog.insts[i];
+                                let at = &fun.sites[site as usize];
+                                let m = f.loaded.text_of(at);
+                                let (line, _) = m.line_col(m.span(at).start);
+                                format!("hidden copy {}:{line}\t{}\n", m.name, fun.name)
+                            })
+                            .collect();
+                        hidden.sort();
+                        hidden.dedup();
+                        (owned.binds.iter())
                             .map(|b| bound_line(&prog, &globals, b))
+                            .chain(hidden)
                             .collect()
                     }
                     None => return Err(Arc::from(f.diags)),
