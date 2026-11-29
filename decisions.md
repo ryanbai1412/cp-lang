@@ -10277,3 +10277,5 @@ and C's seven Rev cases once the Rev commit lands.
   each module alone.
 - **Reverse.** Drop `by_place` and keep the one pass's rows, with the whole-std prepare.
   Coordinator, 00:56 PST 11-29.
+
+## 737. (reserved, A: an impl assumes its struct's bounds)
