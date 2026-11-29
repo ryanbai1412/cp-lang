@@ -100,26 +100,6 @@ impl Show for Perm<V: Show>:
 /// sequence order. `a.max(by: f, ties: Ties.Last)` is the rightmost maximum.
 pub enum Ties = First | Last
 
-/// The least and greatest elements by `by` in one pass, the first of each on ties; `None` when
-/// empty.
-///
-/// A method call (`s.minmax()`) picks this fold; a plain call with two values (`minmax(a, b)`) orders the pair. \(O(n)\).
-///
-/// cost: \(O(n)\)
-/// empty: `let a: List<Int> = []; a.minmax() == None`
-/// ties: `[(1, 'a'), (2, 'b'), (1, 'c'), (2, 'd')].minmax(by: .0) == Some(((1, 'a'), (2, 'b')))`
-/// traps: never
-/// example: `[5, 1, 4].minmax() == Some((1, 5))`
-/// example: `[(2, 'a'), (1, 'b'), (2, 'c')].minmax(by: .0) == Some(((1, 'b'), (2, 'a')))`
-pub fn minmax<S: Seq<T>, T, K: Ord>(self: S, by: T -> K = x => x) -> ?(T, T):
-    var best: ?(T, T) = None
-    for x in self:
-        if let (lo, hi) = best:
-            if by(x) < by(lo): best = Some((x, hi))
-            elif by(x) > by(hi): best = Some((lo, x))
-        else: best = Some((x, x))
-    best
-
 /// Whether some element satisfies `p`; stops at the first.
 ///
 /// cost: \(O(n)\), stopping at the first match
@@ -1567,6 +1547,25 @@ pub trait Seq<T>:
         for x in self:
             if p(x): n += 1
         n
+    /// The least and greatest elements by `by` in one pass, the first of each on ties; `None` when
+    /// empty.
+    ///
+    /// A method call (`s.minmax()`) picks this fold; a plain call with two values (`minmax(a, b)`) orders the pair. \(O(n)\).
+    ///
+    /// cost: \(O(n)\)
+    /// empty: `let a: List<Int> = []; a.minmax() == None`
+    /// ties: `[(1, 'a'), (2, 'b'), (1, 'c'), (2, 'd')].minmax(by: .0) == Some(((1, 'a'), (2, 'b')))`
+    /// traps: never
+    /// example: `[5, 1, 4].minmax() == Some((1, 5))`
+    /// example: `[(2, 'a'), (1, 'b'), (2, 'c')].minmax(by: .0) == Some(((1, 'b'), (2, 'a')))`
+    fn minmax<K: Ord>(self, by: T -> K = x => x) -> ?(T, T):
+        var best: ?(T, T) = None
+        for x in self:
+            if let (lo, hi) = best:
+                if by(x) < by(lo): best = Some((x, hi))
+                elif by(x) > by(hi): best = Some((lo, x))
+            else: best = Some((x, x))
+        best
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
 /// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
