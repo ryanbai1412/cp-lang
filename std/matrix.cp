@@ -8,7 +8,7 @@
 //! type with `T.zero`, `T.one`, exact `==`, and `/` (such as `Mod<P>` for prime `P`).
 //! Over an ordered `T` such as `F64` elimination pivots on the largest `abs` entry and treats an
 //! entry within the `eps:` argument of zero as zero.
-use std.algebra.{Monoid, Semiring}
+use std.algebra.{Extreme, FromOp, Monoid, Semiring}
 use std.math.{abs, mul_mod, bit, ceil_div}
 use std.mod.{Mod, Residue}
 use std.rand.{Rng}
@@ -36,29 +36,38 @@ pub struct Mat<T>:
         if self.sentinel: return [ring!.peek!(raw[i]) for i in 0..rows * cols]
         cells.collect()
 
-    /// A matrix from a 2-D table, multiplied under `over` (default `Semiring(+, *)`):
-    /// `Mat(over: Semiring(min, +), d)`. `m * m2`, `m ** k` and a `SegTree(*, ...)` of
-    /// matrices all use it. \(O(\mathit{rows} \cdot \mathit{cols})\).
+    /// A matrix from a 2-D table, multiplied under `T`'s own `+` and `*`. `m * m2`, `m ** k` and
+    /// a `SegTree(*, ...)` of matrices all use them. \(O(\mathit{rows} \cdot \mathit{cols})\).
     ///
     /// Row `i` is `R`'s `i`-th position and column `j` is `C`'s `j`-th, so `get(i, j)` reads
     /// `a[R.nth(i), C.nth(j)]`; the matrix has `|R|` rows and `|C|` columns. The keys are not kept.
-    ///
-    /// Under any other `over:` the entries are `?W`, `None` being the semiring's zero (no path):
-    /// `Mat(over: Semiring(min, +), d)` with `d: [V, V]?Int` multiplies shortest walks.
     ///
     /// cost: \(O(\mathit{rows} \cdot \mathit{cols})\) time and space
     /// empty: `domain R = 0..0; domain C = 0..3; let m = Mat([R, C] (r, c) => Int(c)); m.rows == 0 and m.cols == 3`
     /// traps: never
     ///
     /// example: `domain R = 0..2; domain C = 0..3; Mat([R, C] (r, c) => 10 * Int(r) + Int(c)).get(1, 2) == 12`
-    /// example: `domain V = 0..2; let m = Mat([V, V] (i, j) => if i == j: None else: Some(Int(i) + 1), over: Semiring(min, +)); (m * m).get(0, 0) == Some(3)`
-    pub fn new<R, C, S>(a: [R, C]T, over: S = Semiring(+, *)) -> Mat<T>:
+    pub fn new<R, C>(a: [R, C]T) -> Mat<T>:
         var d = List<T>()
         for r in R:
             for c in C: d.push(a[r, c])
-        let ring: ?Ring<T> = ring_of(over)
-        if let raw = Mat<T>.sentinel_of(ring, d): return Mat(R.count, C.count, [], ring, raw)
-        Mat(R.count, C.count, d, ring)
+        Mat(R.count, C.count, d)
+
+    /// A matrix from a 2-D table, multiplied under the semiring `over`: `Mat(d, over:
+    /// Semiring(min, +))`. The entries are `?W` for `over`'s ops on `W`, `None` being the semiring's zero (no
+    /// path): with `d: [V, V]?Int` it multiplies shortest walks. A plain entry type has no `over:`
+    /// (it is a compile error naming [`Lifted`]); leave it out for its own `+` and `*`.
+    ///
+    /// cost: \(O(\mathit{rows} \cdot \mathit{cols})\) time and space
+    /// empty: `domain R = 0..0; domain C = 0..3; let m = Mat([R, C] (r, c) => Some(Int(c)), over: Semiring(min, +)); m.rows == 0 and m.cols == 3`
+    /// traps: never
+    ///
+    /// example: `domain V = 0..2; let m = Mat([V, V] (i, j) => if i == j: None else: Some(Int(i) + 1), over: Semiring(min, +)); (m * m).get(0, 0) == Some(3)`
+    pub fn new<R, C, W, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>:
+        var d = List<T>()
+        for r in R:
+            for c in C: d.push(a[r, c])
+        Mat<T>.under(R.count, C.count, d, T.cast(lift_ring<W, A, M>(over)))
 
     /// A matrix from a list of equal-length rows: `Mat<Z>.of(adj)` for an adjacency table read
     /// as nested lists. Row `i` is `rows[i]`.
@@ -75,19 +84,29 @@ pub struct Mat<T>:
             for x in row: d.push(x)
         Mat(rows.len, cols, d)
 
-    /// A `rows x cols` matrix with every entry `fill`, multiplied under `over` (default
-    /// `Semiring(+, *)`).
+    /// A `rows x cols` matrix with every entry `fill`, multiplied under `T`'s own `+` and `*`.
     ///
     /// cost: \(O(\mathit{rows} \cdot \mathit{cols})\) time and space
     /// traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
     /// example: `Mat<Int>.filled(2, 3, 7).get(1, 2) == 7`
-    /// example: `Mat<?Int>.filled(2, 2, None, over: Semiring(min, +)).get(0, 1) == None`
-    pub fn filled<S>(rows: Len, cols: Len, fill: T, over: S = Semiring(+, *)) -> Mat<T>:
+    pub fn filled(rows: Len, cols: Len, fill: T) -> Mat<T>:
         assert rows >= 0 and cols >= 0, "Mat.filled requires rows >= 0 and cols >= 0"
-        let cells = List.filled(rows * cols, fill)
-        let ring: ?Ring<T> = ring_of(over)
-        if let raw = Mat<T>.sentinel_of(ring, cells): return Mat(rows, cols, [], ring, raw)
-        Mat(rows, cols, cells, ring)
+        Mat(rows, cols, List.filled(rows * cols, fill))
+
+    /// A `rows x cols` matrix with every entry `fill`, multiplied under the semiring `over`; the
+    /// entries are `?W`, as for `Mat(over:)`.
+    ///
+    /// cost: \(O(\mathit{rows} \cdot \mathit{cols})\) time and space
+    /// traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
+    /// example: `Mat<?Int>.filled(2, 2, None, over: Semiring(min, +)).get(0, 1) == None`
+    pub fn filled<W, A: FromOp<W>, M: FromOp<W>>(rows: Len, cols: Len, fill: T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>:
+        assert rows >= 0 and cols >= 0, "Mat.filled requires rows >= 0 and cols >= 0"
+        Mat<T>.under(rows, cols, List.filled(rows * cols, fill), T.cast(lift_ring<W, A, M>(over)))
+
+    // A matrix of `cells` under `g`, in its sentinel form when it has one and every entry converts.
+    fn under(rows: Int, cols: Int, cells: List<T>, g: Ring<T>) -> Mat<T>:
+        if let raw = Mat<T>.sentinel_of(Some(g), cells): return Mat(rows, cols, [], Some(g), raw)
+        Mat(rows, cols, cells, Some(g))
 
     // `cells` in `ring`'s sentinel form, when the ring has one and every entry converts.
     fn sentinel_of(ring: ?Ring<T>, cells: List<T>) -> ?List<Int>:
@@ -323,17 +342,26 @@ pub struct Mat<T>:
             for j in 0..cols: out[i] = g.plus(out[i], g.times(cells[i * cols + j], v[j]))
         out
 
-    /// The matrix-multiplication monoid for `n x n` matrices under `over` (usable in `SegTree`):
-    /// identity the semiring's identity matrix, op `*`, which is associative but not commutative.
+    /// The matrix-multiplication monoid for `n x n` matrices under `T`'s own `+` and `*` (usable
+    /// in `SegTree`): identity the identity matrix, op `*`, which is associative but not
+    /// commutative.
     ///
     /// cost: \(O(n^2)\) time and space (for the identity)
     /// traps: when `n < 0`
     /// example: `let m = Mat<Int>.product(2); m.op(m.id, Mat<Int>.from_rows([[1, 2], [3, 4]])).get(1, 1) == 4`
-    /// example: `let m = Mat<?Int>.product(2, over: Semiring(min, +)); m.id.get(0, 0) == Some(0) and m.id.get(0, 1) == None`
-    pub fn product<S>(n: 0.., over: S = Semiring(+, *)) -> Monoid<Mat<T>>:
+    pub fn product(n: 0..) -> Monoid<Mat<T>>:
         assert n >= 0
-        let r: ?Ring<T> = ring_of(over)
-        Monoid(Mat<T>.unit(n, r), (x, y) => x * y)
+        Monoid(Mat<T>.unit(n, None), (x, y) => x * y)
+
+    /// The matrix-multiplication monoid for `n x n` matrices under the semiring `over`, on `?W`
+    /// entries as for `Mat(over:)`: identity the semiring's identity matrix.
+    ///
+    /// cost: \(O(n^2)\) time and space (for the identity)
+    /// traps: when `n < 0`
+    /// example: `let m = Mat<?Int>.product(2, over: Semiring(min, +)); m.id.get(0, 0) == Some(0) and m.id.get(0, 1) == None`
+    pub fn product<W, A: FromOp<W>, M: FromOp<W>>(n: 0.., over: Semiring<A, M>) -> Monoid<Mat<T>> where T: Lifted<W>:
+        assert n >= 0
+        Monoid(Mat<T>.unit(n, Some(T.cast(lift_ring<W, A, M>(over)))), (x, y) => x * y)
 
     fn mag(x: T) -> T where T: Zero + Ord + Sub = if x < T.zero: T.zero - x else: x
 
@@ -486,10 +514,9 @@ pub struct Mat<T>:
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).solve([1, 0]) == None`
     /// example: `let x = Mat<F64>.from_rows([[2.0, 1.0], [4.0, 3.0]]).solve([3.0, 7.0], eps: 1e-9)!; abs(x[0] - 1.0) < 1e-9 and abs(x[1] - 1.0) < 1e-9`
     /// example: `Mat<F64>.from_rows([[1.0, 2.0], [2.0, 4.0]]).solve([1.0, 0.0], eps: 1e-9) == None`
-    pub fn solve(self, b: List<T>, eps: ?T = None) -> ?List<T> where T: One + Zero:
-        let res = self.solve_space(b, eps)
-        if res == None: return None
-        res!.0
+    pub fn solve(self, b: List<T>, eps: ?T = None) -> ?List<T> where T: One + Zero + Div + Eq + Mul + Sub:
+        if let r = self.solve_space(b, eps): return r.0
+        None
 
     /// The multiplicative inverse of a square matrix over a field, or `None` if singular, by
     /// Gauss-Jordan elimination.
@@ -794,23 +821,28 @@ struct Ring<T>:
     /// so its first product reads it as it is, like a product's result.
     var form: ?(List<T> -> ?List<Int>) = None
 
-fn same<A, B>(a: A, b: B) -> Bool = a == b
+/// An entry type a `Mat(over: Semiring(add, mul))` multiplies under: `?W` for an `add` and a
+/// `mul` on `W`, `None` being the semiring's zero, absorbing under `mul`. A plain entry type
+/// multiplies under its own `+` and `*`, so a matrix of it leaves `over:` out.
+pub trait Lifted<W>:
+    /// The semiring `g` on `?W` as one on this entry type, which is `?W`.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `Mat<?Int>.filled(1, 1, Some(2), over: Semiring(max, +)).get(0, 0) == Some(2)`
+    fn cast(g: Ring<?W>) -> Ring<Self>
 
-fn ring_of<T, S>(over: S) -> ?Ring<T>:
-    if same(over.add, +) and same(over.mul, *): return None
-    if T: Add:
-        let add = Monoid<T>.of(over.add)
-        let mul = Monoid<T>.of(over.mul)
-        Some(Ring(add.id, mul.id, add.op, mul.op))
-    else:
-        Some(lift_ring(over))
+impl<W> Lifted<W> for ?W:
+    fn cast(g: Ring<?W>) -> Ring<?W> = g
 
-fn lift_ring<W, S>(over: S) -> Ring<?W>:
+// The semiring `over` on `?W`, with the flat tropical product when `over` is max-plus or
+// min-plus over a `W` that has one.
+fn lift_ring<W, A: FromOp<W>, M: FromOp<W>>(over: Semiring<A, M>) -> Ring<?W>:
     var g = lifted(Monoid<W>.of(over.add), Monoid<W>.of(over.mul))
     if W: TropicalProduct:
-        if same(over.mul, +):
-            g.most = same(over.add, max)
-            if g.most or same(over.add, min):
+        if over.mul.sums():
+            if let e = over.add.extreme():
+                g.most = e == Extreme.Max
                 g.flat = Some(
                     (
                         a: List<?W>,
@@ -1154,7 +1186,7 @@ pub struct MatPow<T>:
     /// example: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(0, [1, 0]) == [1, 0]`
     pub fn apply_pow(self, e: Int, v: List<T>) -> List<T> where T: Zero:
         assert 0 <= e and (e == 0 or e < (1 << _pw.len))
-        var out = v.clone()
+        var out = v
         for k in 0.._pw.len:
             if e.bit(k): out = _pw[k].mul_vec(out)
         out

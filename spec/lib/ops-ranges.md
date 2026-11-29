@@ -382,6 +382,11 @@ let ways = Mat(adj) ** k                        // number of walks: (+, *)
 ```
 
 - `Mat<T>(over: S)` multiplies under `S`; `m * m2` is `S.mul`-of-`S.add`.
+- Under an `over:` other than `Semiring(+, *)` the entries are `?W`, with
+  `None` as `S.add`'s identity (no path). Plain entries there are a compile
+  error naming the bound they lack, `Lifted` (E0606):
+  `Mat(d, over: Semiring(min, +))` with `d: [V, V]Int` is rejected; write
+  `d: [V, V]?Int`.
   `det`, `inverse` and `rank` need a field (`Mod<P>`, `F64`), and exist only
   then.
 - Floyd–Warshall is the closure of a `(min, +)`-like semiring: `step:` is

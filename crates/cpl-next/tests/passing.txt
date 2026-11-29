@@ -3170,6 +3170,7 @@ std-matrix/inverse-f64-singular-none.cp
 std-matrix/mul-vec-wrong-length-traps.cp
 std-matrix/mul-vec-zero-columns.cp
 std-matrix/of-nested-rows-counts-walks.cp
+std-matrix/plain-entries-under-a-non-default-semiring-name-lifted.cp
 std-matrix/rank-f64-tiny-pivot.cp
 std-matrix/transpose-of-a-row.cp
 std-mo/mo-bodies-match-brute.cp
