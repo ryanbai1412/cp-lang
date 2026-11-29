@@ -5,6 +5,7 @@ use cpl_next_decls::diag::Msg;
 use cpl_next_decls::sym::Sym;
 use cpl_next_decls::views::{Generics, ImplChoice, Items, Marks, Names, Summaries};
 use cpl_next_ir::ir::*;
+use cpl_next_ir::layout::keeps_run;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::*;
@@ -26,6 +27,10 @@ pub use events::add_events;
 
 struct Link<'a> {
     d: &'a dyn Items,
+    /// The `@role(run)` struct (R04b.1.5).
+    run: Option<StructId>,
+    /// Whether the instance being linked asks the count of a type with none (`Int`).
+    no_count: bool,
     names: &'a dyn Names,
     /// The `trace` role's fns (contract 8).
     trace: &'a [FnId],
@@ -191,6 +196,8 @@ pub struct Inputs<'a> {
     pub names: &'a dyn Names,
     /// The `trace` role's fns, every one of which an events build instances.
     pub marks: &'a dyn Marks,
+    /// The role structs: `@role(run)`'s, whose words the layout decides (R04b.1.5).
+    pub roles: &'a dyn cpl_next_decls::views::RoleStructs,
     pub fns: &'a dyn Generics,
     pub sums: &'a dyn Summaries,
     /// Each struct's lowered layout: its fields' types, constants settled.
@@ -219,6 +226,8 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         d,
         names: v.names,
         trace: v.marks.role_fns(cpl_next_decls::decls::Role::Trace),
+        run: v.roles.role_struct(cpl_next_decls::decls::Role::Run),
+        no_count: false,
         choice: Choice::new(cpl_next_decls::decls::Impls {
             items: d,
             rows: v.rows,
@@ -359,6 +368,19 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
                 true => value_only(f),
                 false => l.instance(f, &env),
             };
+            // `D.count` or `for v in D` at `D = Int`: `Int` has no count (R04b.1.5).
+            if std::mem::take(&mut l.no_count) {
+                let msg = format!(
+                    "`Int` has no count, so `{}` at `Int` reads none (`D.count`, `for v in D`); ask `D.has_count` first, or key by a domain",
+                    f.name
+                );
+                let msg = Msg::verdict(cpl_diag::codes::WRONG_DOMAIN, msg);
+                l.errors.push(match owner {
+                    Some(o) => Msg::at(d.f(o).span.clone(), msg),
+                    None => msg,
+                });
+                break;
+            }
             if selfless(d, &key) {
                 inst.body.clear();
             }
@@ -521,7 +543,7 @@ impl Link<'_> {
             })
             .collect();
         self.frame = locals.clone();
-        Func {
+        let mut f = Func {
             key: f.key.clone(),
             name: f.name.clone(),
             params: f.params.clone(),
@@ -550,7 +572,9 @@ impl Link<'_> {
                     })
                 })
                 .collect(),
-        }
+        };
+        compact_locals(&mut f);
+        f
     }
     /// `e.v` through a row bound `R: (u: V, v: V, ..)`: a record meets the row trait by its
     /// fields (R08.4.1), so at this instance's record the getter is the read of field `v`.
@@ -600,6 +624,12 @@ impl Link<'_> {
             Some(CTy::Lent(_)) => Place::Through(Box::new(f)),
             _ => f,
         }))
+    }
+    /// Whether `t` is a `@role(run)` struct whose keys have a count of their own, so the layout
+    /// gives it no words (R04b.1.5).
+    fn run_dropped(&self, t: &CTy) -> bool {
+        matches!(t, CTy::Struct(s, ts, _) if Some(*s) == self.run
+            && ts.first().is_some_and(|k| !keeps_run(k)))
     }
     /// `p` read through each lent slot on its path.
     fn place(&self, p: &Place) -> Place {
@@ -778,7 +808,10 @@ impl Link<'_> {
                         deps: &[],
                         targ_deps: &[],
                     };
-                    let fs = fields.iter().map(|t| self.ty(t, &inner)).collect();
+                    let fs = match self.run_dropped(&out) {
+                        true => Vec::new(),
+                        false => fields.iter().map(|t| self.ty(t, &inner)).collect(),
+                    };
                     self.structs.insert(out.clone(), fs);
                     let own: Vec<Ty> = (0..ts.len()).map(Ty::Param).collect();
                     let payloads: Vec<CTy> = (self.d.s(*d).variants.clone().iter())
@@ -966,87 +999,94 @@ impl Link<'_> {
         k.sets.resize(fd.n_sets + fd.n_ret_sets, CSet::default());
     }
     fn block(&mut self, b: &[Stmt<Ty>], env: &Env) -> Vec<Stmt<CTy>> {
-        b.iter()
-            .map(|s| match s {
-                Stmt::Let(l, e) => Stmt::Let(*l, self.expr(e, env)),
-                Stmt::Assign(p, e) => Stmt::Assign(p.clone(), self.expr(e, env)),
-                Stmt::Expr(e) => Stmt::Expr(self.expr(e, env)),
-                Stmt::Fact(e) => Stmt::Fact(self.expr(e, env)),
-                // A bound test is decided here; the branch it does not take is never linked,
-                // so it may call what only the bound gives (R08.2.9).
-                Stmt::If(c, a, b) => match &c.kind {
-                    EK::HasBound(t, tr, args) => {
-                        let v = self.has_bound(t, *tr, args, env);
-                        let cond = Expr {
-                            kind: EK::Bool(v),
-                            ty: self.ty(&c.ty, env),
-                            site: c.site,
-                        };
-                        match v {
-                            true => Stmt::If(cond, self.block(a, env), Vec::new()),
-                            false => Stmt::If(cond, Vec::new(), self.block(b, env)),
-                        }
-                    }
-                    _ => Stmt::If(self.expr(c, env), self.block(a, env), self.block(b, env)),
-                },
-                Stmt::Loop(a, b, s) => Stmt::Loop(self.block(a, env), self.block(b, env), *s),
-                Stmt::Switch(c, arms) => Stmt::Switch(
-                    self.expr(c, env),
-                    arms.iter().map(|a| self.block(a, env)).collect(),
-                ),
-                Stmt::Break => Stmt::Break,
-                Stmt::Continue => Stmt::Continue,
-                Stmt::Return(e) => Stmt::Return(e.as_ref().map(|e| self.expr(e, env))),
-                Stmt::Check {
-                    kind,
-                    cond,
-                    msg,
-                    site,
-                } => Stmt::Check {
-                    kind: *kind,
-                    cond: self.expr(cond, env),
-                    msg: msg.clone(),
-                    site: *site,
-                },
-                Stmt::Yield(e) => Stmt::Yield(self.expr(e, env)),
-                Stmt::LendOut(p) => Stmt::LendOut(p.clone()),
-                Stmt::Drop(p) => Stmt::Drop(p.clone()),
-                Stmt::Event(ev) => Stmt::Event(EventPoint {
-                    kind: ev.kind.clone(),
-                    func: ev.func,
-                    site: ev.site,
-                    vals: ev.vals.iter().map(|v| self.expr(v, env)).collect(),
-                }),
-                Stmt::Region {
-                    target,
-                    args,
-                    var,
-                    lend,
-                    body,
-                    site,
-                    body_site,
-                } => {
-                    let args = args.iter().map(|a| self.arg(a, env)).collect();
-                    let body = self.block(body, env);
-                    let target = match target {
-                        Target::Value(c) => Some(Target::Value(Box::new(self.expr(c, env)))),
-                        t => self.target(t, env).map(Target::Inst),
-                    };
-                    match target {
-                        Some(target) => Stmt::Region {
-                            target,
-                            args,
-                            var: *var,
-                            lend: *lend,
-                            body,
-                            site: *site,
-                            body_site: *body_site,
-                        },
-                        None => Stmt::Break,
-                    }
+        let mut out = Vec::new();
+        for s in b {
+            // A bound test, or whether a type has a count, is decided here, and only the branch
+            // it takes is linked, in place: it may call what only the bound gives (R08.2.9), and
+            // an array keyed by `Int` never links the branch that asks for its count (R04b.1.5).
+            if let Stmt::If(c, a, e) = s {
+                let taken = match &c.kind {
+                    EK::HasBound(t, tr, args) => Some(self.has_bound(t, *tr, args, env)),
+                    EK::DomCounted(t, CountFact::Own) => Some(!keeps_run(&self.targ(t, env))),
+                    _ => None,
+                };
+                if let Some(v) = taken {
+                    out.extend(self.block(if v { a } else { e }, env));
+                    continue;
                 }
-            })
-            .collect()
+            }
+            out.push(self.stmt(s, env));
+        }
+        out
+    }
+    fn stmt(&mut self, s: &Stmt<Ty>, env: &Env) -> Stmt<CTy> {
+        match s {
+            Stmt::Let(l, e) => Stmt::Let(*l, self.expr(e, env)),
+            Stmt::Assign(p, e) => Stmt::Assign(p.clone(), self.expr(e, env)),
+            Stmt::Expr(e) => Stmt::Expr(self.expr(e, env)),
+            Stmt::Fact(e) => Stmt::Fact(self.expr(e, env)),
+            // A bound test is decided here; the branch it does not take is never linked,
+            // so it may call what only the bound gives (R08.2.9).
+            Stmt::If(c, a, b) => {
+                Stmt::If(self.expr(c, env), self.block(a, env), self.block(b, env))
+            }
+            Stmt::Loop(a, b, s) => Stmt::Loop(self.block(a, env), self.block(b, env), *s),
+            Stmt::Switch(c, arms) => Stmt::Switch(
+                self.expr(c, env),
+                arms.iter().map(|a| self.block(a, env)).collect(),
+            ),
+            Stmt::Break => Stmt::Break,
+            Stmt::Continue => Stmt::Continue,
+            Stmt::Return(e) => Stmt::Return(e.as_ref().map(|e| self.expr(e, env))),
+            Stmt::Check {
+                kind,
+                cond,
+                msg,
+                site,
+            } => Stmt::Check {
+                kind: *kind,
+                cond: self.expr(cond, env),
+                msg: msg.clone(),
+                site: *site,
+            },
+            Stmt::Yield(e) => Stmt::Yield(self.expr(e, env)),
+            Stmt::LendOut(p) => Stmt::LendOut(p.clone()),
+            Stmt::Drop(p) => Stmt::Drop(p.clone()),
+            Stmt::Event(ev) => Stmt::Event(EventPoint {
+                kind: ev.kind.clone(),
+                func: ev.func,
+                site: ev.site,
+                vals: ev.vals.iter().map(|v| self.expr(v, env)).collect(),
+            }),
+            Stmt::Region {
+                target,
+                args,
+                var,
+                lend,
+                body,
+                site,
+                body_site,
+            } => {
+                let args = args.iter().map(|a| self.arg(a, env)).collect();
+                let body = self.block(body, env);
+                let target = match target {
+                    Target::Value(c) => Some(Target::Value(Box::new(self.expr(c, env)))),
+                    t => self.target(t, env).map(Target::Inst),
+                };
+                match target {
+                    Some(target) => Stmt::Region {
+                        target,
+                        args,
+                        var: *var,
+                        lend: *lend,
+                        body,
+                        site: *site,
+                        body_site: *body_site,
+                    },
+                    None => Stmt::Break,
+                }
+            }
+        }
     }
     /// The instance a call reaches. A method of a bound is resolved here, now that the type is known.
     fn target(&mut self, t: &Target<Ty>, env: &Env) -> Option<usize> {
@@ -1124,7 +1164,7 @@ impl Link<'_> {
             deps: &[],
             targ_deps: &[],
         };
-        let binds = (c.binds.iter().zip(head))
+        let binds: Vec<CTy> = (c.binds.iter().zip(head))
             .map(|(b, h)| h.unwrap_or_else(|| self.targ(b, &none)))
             .collect();
         Some((c.imp, binds))
@@ -1287,7 +1327,10 @@ impl Link<'_> {
                     let more = int(EK::Int(k - lo + 1));
                     EK::Intr(Intr::Add, vec![Arg::Value(int(of)), Arg::Value(more)], 0)
                 }
-                t => EK::DomLen(t),
+                t => {
+                    self.no_count |= keeps_run(&t);
+                    EK::DomLen(t)
+                }
             },
             EK::DomLo(t) => match self.targ(t, env) {
                 CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _) => EK::Int(lo),
@@ -1297,11 +1340,16 @@ impl Link<'_> {
                 CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _) => EK::Int(lo),
                 _ => EK::Int(0),
             },
-            EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
+            EK::DomCounted(t, CountFact::Alone) => EK::Bool(match self.targ(t, env) {
                 CTy::Dom(d) => self.domains[&d].counted,
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
+            EK::DomCounted(t, CountFact::Own) => EK::Bool(!keeps_run(&self.targ(t, env))),
+            // A run over keys with a count of their own keeps nothing: its ends are the type's.
+            EK::MakeStruct(xs) if self.run_dropped(&ty) && xs.iter().all(pure) => {
+                EK::MakeStruct(Vec::new())
+            }
             EK::MakeStruct(xs) => EK::MakeStruct(xs.iter().map(|x| self.expr(x, env)).collect()),
             EK::MakeClosure(xs) => EK::MakeClosure(xs.iter().map(|x| self.expr(x, env)).collect()),
             EK::Inject(x) => EK::Inject(Box::new(self.expr(x, env))),
@@ -1433,14 +1481,12 @@ fn thread_values(
         doms: &mut BTreeSet<DomValue>,
         calls: &mut BTreeSet<usize>,
         p: &Program,
-        bad: &mut bool,
     ) {
         fn ex(
             e: &Expr<CTy>,
             doms: &mut BTreeSet<DomValue>,
             calls: &mut BTreeSet<usize>,
             p: &Program,
-            bad: &mut bool,
         ) {
             match &e.kind {
                 EK::DomLen(CTy::Dom(d)) => {
@@ -1449,30 +1495,29 @@ fn thread_values(
                 EK::DomLo(CTy::Dom(d)) => {
                     doms.insert(DomValue::Lo(d.clone()));
                 }
-                EK::DomLen(_) => *bad = true,
-                EK::MakeStruct(xs) => xs.iter().for_each(|x| ex(x, doms, calls, p, bad)),
+                EK::MakeStruct(xs) => xs.iter().for_each(|x| ex(x, doms, calls, p)),
                 EK::MakeClosure(xs) => {
                     if let CTy::Clo(k) = &e.ty {
                         calls.insert(p.index[&**k]);
                     }
-                    xs.iter().for_each(|x| ex(x, doms, calls, p, bad));
+                    xs.iter().for_each(|x| ex(x, doms, calls, p));
                 }
-                EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => ex(x, doms, calls, p, bad),
+                EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => ex(x, doms, calls, p),
                 EK::Intr(_, args, _) | EK::Call(_, args, _) => {
                     if let EK::Call(Target::Inst(j), _, _) = &e.kind {
                         calls.insert(*j);
                     }
                     for a in args {
                         if let Arg::Value(v) = a {
-                            ex(v, doms, calls, p, bad);
+                            ex(v, doms, calls, p);
                         }
                     }
                 }
                 EK::CallValue(c, args, _) => {
-                    ex(c, doms, calls, p, bad);
+                    ex(c, doms, calls, p);
                     for a in args {
                         if let Arg::Value(v) = a {
-                            ex(v, doms, calls, p, bad);
+                            ex(v, doms, calls, p);
                         }
                     }
                 }
@@ -1482,23 +1527,23 @@ fn thread_values(
         for s in b {
             match s {
                 Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
-                    ex(e, doms, calls, p, bad)
+                    ex(e, doms, calls, p)
                 }
-                Stmt::Check { cond, .. } => ex(cond, doms, calls, p, bad),
+                Stmt::Check { cond, .. } => ex(cond, doms, calls, p),
                 Stmt::If(c, a, b2) => {
-                    ex(c, doms, calls, p, bad);
-                    uses(a, doms, calls, p, bad);
-                    uses(b2, doms, calls, p, bad);
+                    ex(c, doms, calls, p);
+                    uses(a, doms, calls, p);
+                    uses(b2, doms, calls, p);
                 }
                 Stmt::Loop(a, b2, _) => {
-                    uses(a, doms, calls, p, bad);
-                    uses(b2, doms, calls, p, bad);
+                    uses(a, doms, calls, p);
+                    uses(b2, doms, calls, p);
                 }
                 Stmt::Switch(c, arms) => {
-                    ex(c, doms, calls, p, bad);
-                    arms.iter().for_each(|a| uses(a, doms, calls, p, bad));
+                    ex(c, doms, calls, p);
+                    arms.iter().for_each(|a| uses(a, doms, calls, p));
                 }
-                Stmt::Yield(e) => ex(e, doms, calls, p, bad),
+                Stmt::Yield(e) => ex(e, doms, calls, p),
                 Stmt::Region {
                     target, args, body, ..
                 } => {
@@ -1507,10 +1552,10 @@ fn thread_values(
                     }
                     for a in args {
                         if let Arg::Value(v) = a {
-                            ex(v, doms, calls, p, bad);
+                            ex(v, doms, calls, p);
                         }
                     }
-                    uses(body, doms, calls, p, bad);
+                    uses(body, doms, calls, p);
                 }
                 _ => {}
             }
@@ -1518,11 +1563,8 @@ fn thread_values(
     }
     let mut direct = vec![BTreeSet::new(); n];
     let mut calls = vec![BTreeSet::new(); n];
-    let mut bad = None;
     for i in 0..n {
-        let mut b = false;
-        uses(&p.insts[i].body, &mut direct[i], &mut calls[i], p, &mut b);
-        bad = bad.or(b.then_some(i));
+        uses(&p.insts[i].body, &mut direct[i], &mut calls[i], p);
     }
     if let Some(mine) = events {
         let shown = events::shown_by(p, mine);
@@ -1530,12 +1572,6 @@ fn thread_values(
             .iter_mut()
             .zip(shown)
             .for_each(|(js, ev)| js.extend(ev));
-    }
-    if let Some(i) = bad {
-        let func = p.insts[i].shown.clone();
-        p.errors
-            .push(Unbuilt::DomainTypeArg { func, domain: None }.into());
-        return;
     }
     // What each instance must be handed: what it or anything it calls uses, less what it can read itself.
     let mut needs: Vec<BTreeSet<DomValue>> = vec![BTreeSet::new(); n];
@@ -1778,6 +1814,43 @@ pub(crate) fn hand_events(p: &mut Program) {
             ));
         }
     }
+}
+
+/// Drops the locals no statement names, a branch link left out or a temp lowering no longer
+/// needs, and renumbers the rest, so a frame holds only what runs.
+fn compact_locals(f: &mut Func<CTy>) {
+    let mut used = vec![false; f.locals.len()];
+    f.params.iter().for_each(|(l, _)| used[*l] = true);
+    cpl_next_ir::ir::visit_places(&mut f.body, &mut |p| {
+        if let Place::Local(l) = p.root_mut() {
+            used[*l] = true;
+        }
+    });
+    if used.iter().all(|u| *u) {
+        return;
+    }
+    let mut to = vec![0; used.len()];
+    let mut n = 0;
+    for (i, _) in used.iter().enumerate().filter(|(_, u)| **u) {
+        to[i] = n;
+        n += 1;
+    }
+    cpl_next_ir::ir::visit_places(&mut f.body, &mut |p| {
+        if let Place::Local(l) = p.root_mut() {
+            *l = to[*l];
+        }
+    });
+    f.params.iter_mut().for_each(|(l, _)| *l = to[*l]);
+    fn keep<T>(v: &mut Vec<T>, used: &[bool]) {
+        if v.len() == used.len() {
+            let mut i = 0;
+            v.retain(|_| (used[i], i += 1).0);
+        }
+    }
+    keep(&mut f.locals, &used);
+    keep(&mut f.names, &used);
+    keep(&mut f.vars, &used);
+    keep(&mut f.declared, &used);
 }
 
 /// Whether a type a fn's parameter is written as, in the fn's type parameters, is `t`: binds them.

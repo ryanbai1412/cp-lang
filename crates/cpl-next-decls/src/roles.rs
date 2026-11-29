@@ -24,6 +24,8 @@ pub enum Role {
     Map,
     Array,
     Cuts,
+    Run,
+    TableOn,
     StrLiteral,
     RangeLiteral,
     Interpolation,
@@ -41,7 +43,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 35] = [
+    pub const ALL: [Role; 37] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -63,6 +65,8 @@ impl Role {
         Role::Map,
         Role::Array,
         Role::Cuts,
+        Role::Run,
+        Role::TableOn,
         Role::StrLiteral,
         Role::RangeLiteral,
         Role::Interpolation,
@@ -102,6 +106,8 @@ impl Role {
             Role::Map => "map",
             Role::Array => "array",
             Role::Cuts => "cuts",
+            Role::Run => "run",
+            Role::TableOn => "table_on",
             Role::StrLiteral => "str_literal",
             Role::RangeLiteral => "range_literal",
             Role::Interpolation => "interpolation",

@@ -1188,6 +1188,9 @@ pub enum DomainOp {
     At,
     Counted,
     Ord,
+    /// Whether the type has a count of its own, so an array keyed by it keeps no run
+    /// (`layout::keeps_run`, R04b.1.5).
+    HasCount,
 }
 
 /// What a std fn declared `= @intrinsic(id)` is: an IR operation, or a domain's.
@@ -1314,6 +1317,7 @@ pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("dom_at", Intrinsic::Domain(DomainOp::At)),
     ("dom_counted", Intrinsic::Domain(DomainOp::Counted)),
     ("dom_ord", Intrinsic::Domain(DomainOp::Ord)),
+    ("dom_has_count", Intrinsic::Domain(DomainOp::HasCount)),
 ];
 
 #[cfg(test)]

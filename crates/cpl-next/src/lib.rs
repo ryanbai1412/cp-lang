@@ -440,6 +440,7 @@ fn back(f: &mut Front, events: bool) -> Option<(inst::Program, Vec<Diag>, own::O
         items: d,
         names: d,
         marks: d,
+        roles: d,
         fns,
         sums: &g.adds,
         structs: &g.structs,

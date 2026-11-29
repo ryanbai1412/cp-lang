@@ -184,7 +184,7 @@ fn site_of<T>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
             | EK::DomLen(_)
             | EK::DomLo(_)
             | EK::DomHeld(_)
-            | EK::DomCounted(_)
+            | EK::DomCounted(..)
             | EK::HasBound(..) => None,
         }
     }
