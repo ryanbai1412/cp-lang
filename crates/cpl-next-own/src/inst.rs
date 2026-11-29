@@ -1275,7 +1275,13 @@ impl Walk<'_> {
                 self.reads(c, fx);
                 let before = self.moved.clone();
                 // Each branch knows what its condition says differs, while neither is assigned.
-                let (yes, no, outer) = (unequal(c).0, unequal(c).1, self.ne.clone());
+                let (
+                    Unequal {
+                        holds: yes,
+                        fails: no,
+                    },
+                    outer,
+                ) = (unequal(c), self.ne.clone());
                 self.ne.extend(yes);
                 self.block(a, fx);
                 let after_a = std::mem::replace(&mut self.moved, before);
@@ -1993,9 +1999,16 @@ fn closure_param(params: &BTreeSet<usize>, a: &Arg<CTy>) -> bool {
     }
 }
 
-/// The pairs of locals condition `c` proves unequal where it holds and where it fails:
-/// `i != j` and `i == j`.
-fn unequal(c: &Expr<CTy>) -> (Option<(Root, Root)>, Option<(Root, Root)>) {
+/// The pair of locals a condition proves unequal where it holds (`i != j`) and where it fails
+/// (`i == j`).
+#[derive(Default)]
+struct Unequal {
+    holds: Option<(Root, Root)>,
+    fails: Option<(Root, Root)>,
+}
+
+/// The pairs of locals condition `c` proves unequal where it holds and where it fails.
+fn unequal(c: &Expr<CTy>) -> Unequal {
     let local = |a: &Arg<CTy>| match a {
         Arg::Value(Expr {
             kind: EK::Copy(p) | EK::Pass(p, ..),
@@ -2008,15 +2021,21 @@ fn unequal(c: &Expr<CTy>) -> (Option<(Root, Root)>, Option<(Root, Root)>) {
         _ => None,
     };
     let EK::Intr(op, args, _) = &c.kind else {
-        return (None, None);
+        return Unequal::default();
     };
     let pair = match &args[..] {
         [a, b] => local(a).zip(local(b)),
         _ => None,
     };
     match op.differs() {
-        Some(true) => (pair, None),
-        Some(false) => (None, pair),
-        None => (None, None),
+        Some(true) => Unequal {
+            holds: pair,
+            fails: None,
+        },
+        Some(false) => Unequal {
+            holds: None,
+            fails: pair,
+        },
+        None => Unequal::default(),
     }
 }
