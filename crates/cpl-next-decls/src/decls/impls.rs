@@ -67,7 +67,8 @@ impl Decls {
     }
     /// The rows of each domain decls declared since the last call (`domain_rows`).
     pub(super) fn add_domain_rows(&mut self) {
-        for k in self.dom_keys[self.dom_rows_made..].to_vec() {
+        for at in self.dom_rows_made..self.dom_keys.len() {
+            let k = self.dom_keys[at].clone();
             let item = k.item.clone();
             let module = (self.module_names.iter())
                 .position(|m| **m == *item.module)

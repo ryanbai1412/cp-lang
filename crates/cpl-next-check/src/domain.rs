@@ -897,3 +897,58 @@ fn written_end(e: &next::Expr, inner: bool) -> Option<String> {
         _ => return None,
     })
 }
+
+/// The domains a check knows, by key. One the check has not declared yet reads as nameless,
+/// with no ends: a top-level domain before its statement runs.
+#[derive(Clone, Default)]
+pub struct Domains(std::collections::BTreeMap<DomId, DomInfo>);
+
+static UNDECLARED: DomInfo = DomInfo {
+    name: String::new(),
+    len: VarRef::Global(usize::MAX),
+    lo: VarRef::Global(usize::MAX),
+    within: (None, None),
+    owner: None,
+    count: None,
+    chars: false,
+    counted: false,
+    shown: Shown::Name,
+};
+
+impl Domains {
+    pub fn get(&self, k: &DomId) -> Option<&DomInfo> {
+        self.0.get(k)
+    }
+    /// Each domain, in the keys' order.
+    pub fn iter(&self) -> impl Iterator<Item = (&DomId, &DomInfo)> {
+        self.0.iter()
+    }
+}
+
+impl std::ops::Index<&DomId> for Domains {
+    type Output = DomInfo;
+    fn index(&self, k: &DomId) -> &DomInfo {
+        self.0.get(k).unwrap_or(&UNDECLARED)
+    }
+}
+
+impl std::ops::Index<&&DomId> for Domains {
+    type Output = DomInfo;
+    fn index(&self, k: &&DomId) -> &DomInfo {
+        &self[*k]
+    }
+}
+
+impl std::ops::IndexMut<&DomId> for Domains {
+    fn index_mut(&mut self, k: &DomId) -> &mut DomInfo {
+        self.0
+            .entry(k.clone())
+            .or_insert_with(|| UNDECLARED.clone())
+    }
+}
+
+impl std::ops::IndexMut<&&DomId> for Domains {
+    fn index_mut(&mut self, k: &&DomId) -> &mut DomInfo {
+        &mut self[*k]
+    }
+}

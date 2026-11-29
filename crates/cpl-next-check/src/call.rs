@@ -22,7 +22,7 @@ pub(super) struct CallArg {
 #[derive(Clone)]
 pub(super) enum ArgValue {
     Written(next::Expr),
-    Checked(TExpr),
+    Checked(Box<TExpr>),
     /// `f(by:)`: the variable its label names.
     Punned,
     /// The parser found it missing and has said so.
@@ -60,7 +60,7 @@ impl CallArg {
     pub(super) fn held(label: Option<String>, v: TExpr, at: Span) -> CallArg {
         CallArg {
             label,
-            value: ArgValue::Checked(v),
+            value: ArgValue::Checked(Box::new(v)),
             mutable: false,
             at,
         }
@@ -83,7 +83,7 @@ impl Cx<'_> {
     pub(super) fn arg_expr(&mut self, a: &CallArg, want: Option<&Ty>) -> TExpr {
         match &a.value {
             ArgValue::Written(x) => self.expr(x, want),
-            ArgValue::Checked(v) => v.clone(),
+            ArgValue::Checked(v) => (**v).clone(),
             ArgValue::Punned => self.punned(a, want),
             ArgValue::Missing => Self::error_node(a.at),
         }
@@ -1398,13 +1398,13 @@ impl Cx<'_> {
                 // A place checked already and lent `mut` (a made fn's `mut out`).
                 let place = matches!(v.kind, TK::Var(_) | TK::Field(..));
                 if pmut && a.mutable && place && self.unify(&v.ty, pty) {
-                    return TArg::Mut(v.clone());
+                    return TArg::Mut((**v).clone());
                 }
                 if pmut {
                     let text = "an argument checked already is given to a `mut` parameter";
                     self.err(a.at, Msg::internal(text));
                 }
-                let v = self.lift_item(v.clone(), pty);
+                let v = self.lift_item((**v).clone(), pty);
                 return TArg::Value(self.coerce(v, pty));
             }
             ArgValue::Punned if pmut => {
