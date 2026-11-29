@@ -1192,14 +1192,10 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
     out
 }
 
-/// A case the worker stops at its limit leaves a `timeout` file, so the harness calls it a
-/// timeout rather than rerunning the forms it never wrote and judging them under that load.
-#[test]
-fn a_case_past_its_limit_is_a_timeout() {
+/// The first case in passing.txt whose header says it runs (`Ok` or `OkOutput`).
+fn a_passing_case_that_runs() -> PathBuf {
     let passing = list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/passing.txt"));
-    // A case that runs: a rejected one never reaches the limit, so its worker waits for the
-    // next case and the wait below never ends (it hung `nextest` at 1257c5c13).
-    let (_, path) = (all_cases().into_iter())
+    (all_cases().into_iter())
         .find(|(id, path)| {
             passing.contains_key(id)
                 && std::fs::read_to_string(path).is_ok_and(|src| {
@@ -1209,7 +1205,17 @@ fn a_case_past_its_limit_is_a_timeout() {
                     )
                 })
         })
-        .expect("a passing case that runs");
+        .map(|(_, path)| path)
+        .expect("a passing case that runs")
+}
+
+/// A case the worker stops at its limit leaves a `timeout` file, so the harness calls it a
+/// timeout rather than rerunning the forms it never wrote and judging them under that load.
+#[test]
+fn a_case_past_its_limit_is_a_timeout() {
+    // A rejected case never reaches the limit, so its worker waits for the next case and the
+    // wait below never ends (it hung `nextest` at 1257c5c13).
+    let path = a_passing_case_that_runs();
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("past-limit")
         .join(std::process::id().to_string());
@@ -1239,10 +1245,9 @@ fn a_case_past_its_limit_is_a_timeout() {
 /// `kept`.
 #[test]
 fn a_kept_run_gives_what_the_run_gave() {
-    let passing = list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/passing.txt"));
-    let (_, path) = (all_cases().into_iter())
-        .find(|(id, _)| passing.contains_key(id))
-        .expect("a passing case");
+    // A rejected case keeps nothing: only a run is kept (`kept = None` once passing.txt's first
+    // row became an E0410 rejection).
+    let path = a_passing_case_that_runs();
     let key = format!("test-{}", std::process::id());
     let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("kept")
