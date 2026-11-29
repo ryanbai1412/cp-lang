@@ -56,12 +56,6 @@ pub struct Comm<T>(pub m: Monoid<T>):
     law comm(a: T, b: T) where T: Eq = m.op(a, b) == m.op(b, a)
 
 
-impl<T> Op<T> for Comm<T>:
-    type Fold = T
-    fn op(self, a: T, b: T) -> T = m.op(a, b)
-    fn folds(self) -> Monoid<T> = m
-    fn lift(self, x: T) -> T = x
-
 impl<T> HasId<T> for Comm<T>:
     @get fn id(self) = m.id
 
@@ -859,12 +853,6 @@ pub trait Op<T>:
     /// The fold of the single value `x`.
     fn lift(self, x: T) -> Self.Fold = Some(x)
 
-impl<T> Op<T> for Monoid<T>:
-    type Fold = T
-    fn op(self, a: T, b: T) -> T = self.op(a, b)
-    fn folds(self) -> Monoid<T> = self
-    fn lift(self, x: T) -> T = x
-
 impl<T> Op<T> for Group<T>:
     type Fold = T
     fn op(self, a: T, b: T) -> T = self.op(a, b)
@@ -876,6 +864,14 @@ impl<T> Op<T> for Semigroup<T>:
     fn op(self, a: T, b: T) -> T = self.op(a, b)
     fn folds(self) -> Monoid<?T> = self.opt()
     fn lift(self, x: T) -> ?T = Some(x)
+
+/// A bare operator or any other value with a `FromOp` monoid is an op that folds to `T`
+/// (decision 456): `SegTree(+, a)` folds to `Int`, `SegTree(f, a)` for a closure to `?Int`.
+impl<T, M: FromOp<T>> Op<T> for M:
+    type Fold = T
+    fn op(self, a: T, b: T) -> T = self.monoid().op(a, b)
+    fn folds(self) -> Monoid<T> = self.monoid()
+    fn lift(self, x: T) -> T = x
 
 impl<T> Op<T> for (T, T) -> T:
     type Fold = ?T

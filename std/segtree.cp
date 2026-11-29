@@ -2,7 +2,7 @@
 //!
 //! start: `SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`
 //! example: `SegTree(+, [1, 2, 3]).all == 6`
-use std.algebra.{Action, Acts, FromOp, Monoid, RangeApply, RangeFold, add, affine, assign}
+use std.algebra.{Action, Acts, FromOp, Monoid, Op, RangeApply, RangeFold, add, affine, assign}
 use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
@@ -62,8 +62,8 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
 
     /// A tree over `D` folding with `op`: built from `a`, filled with `fill`, or holding the identity
     /// everywhere when neither is given. `op` is a bare operator (`+`, `*`, `^`, `&`, `|`, `min`,
-    /// `max`, `gcd`) or a `Monoid(id, op)`.
-    /// For an op with no identity, build over `op.opt()` and `Some` cells; each fold is then `None` when empty.
+    /// `max`, `gcd`), a `Monoid(id, op)`, or an op with no identity such as a closure, whose tree
+    /// holds `?T` and folds to `None` over an empty range (`Op.Fold`, decision 456).
     /// `act:` adds range tags, and `over: lo..hi` covers a huge `Int` range: each is its own form below.
     ///
     /// cost: \(O(\lvert D \rvert)\)
@@ -73,8 +73,8 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
     /// example: `SegTree(+, [1, 2, 3]).all == 6`
     /// example: `SegTree<0..4, Int>(max, fill: 5).fold(1..3) == 5`
     /// example: `SegTree<0..4, Int>(+).all == 0`
-    pub fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, T, F> =
-        SegTree<D, T, F>.build(Monoid<T>.of(op), a, fill)
+    pub fn new<E, M: Op<E>>(op: M, a: ?[D]E = None, fill: ?E = None) -> SegTree<D, M.Fold, F> =
+        SegTree<D, M.Fold, F>.build(op, a, fill)
 
     /// A tree folding with `op` that also takes range tags `act:` (`apply`, `apply_all`). When the
     /// action commutes (the stock `add`, or `commutes: true`) `apply` skips push-down, which
@@ -232,14 +232,16 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
         if x < mid: self.pull_path(lc[p], nl, mid, x) else: self.pull_path(rc[p], mid, nr, x)
         self.pull_node(p, lc[p], rc[p], self.width(p, nl, nr))
 
-    fn build(m: Monoid<T>, a: ?[D]T, fill: ?T) -> SegTree<D, T, F>:
+    fn build<E, M: Op<E>>(op: M, a: ?[D]E, fill: ?E) -> SegTree<D, M.Fold, F>:
+        let m = op.folds()
         let size = bit_ceil(D.count())
         var t = List.filled(2 * size, m.id)
         if let init = a:
             assert fill == None, "pass either `a` or `fill`, not both"
-            for i in 0..D.count(): t[size + i] = init[D.at(i)]
+            for i in 0..D.count(): t[size + i] = op.lift(init[D.at(i)])
         elif let v = fill:
-            for i in 0..D.count(): t[size + i] = v
+            let w = op.lift(v)
+            for i in 0..D.count(): t[size + i] = w
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
         SegTree(m, t, [], [], size, 0, None, None)
 
