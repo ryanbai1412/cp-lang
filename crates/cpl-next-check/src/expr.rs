@@ -1753,8 +1753,8 @@ impl Cx<'_> {
     /// with the fix `cpl migrate` applies. False for any other name.
     pub(super) fn old_optional_spelling(&mut self, n: &str, span: Span) -> bool {
         let new = match n {
-            "some" => "Some",
-            "none" => "None",
+            "some" => self.present_name(),
+            "none" => "None".to_string(),
             _ => return false,
         };
         let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);
