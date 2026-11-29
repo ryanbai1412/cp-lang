@@ -572,6 +572,9 @@ impl<'a> Cx<'a> {
         // `type P = Pair<Int>` then `P.new(..)`: the struct's own fn before a trait's.
         if let (Ty::Struct(d, given, _), Some(args)) = (&t, call) {
             if let Some(m) = member_of(&self.items.s(*d).methods, name) {
+                let Some(m) = self.overload_for(m, args, false, span) else {
+                    return Some(Self::error_node(span));
+                };
                 let f = self.fnref(m, given.clone(), Vec::new());
                 return Some(self.call_fn(f, None, args, span, None));
             }
@@ -1157,6 +1160,9 @@ impl<'a> Cx<'a> {
                     .map(|t| self.body_ty_open(t, &[], &mut pre, true))
                     .collect();
                 let given = self.shapes.with_defaults_of(d, &given);
+                let Some(m) = self.overload_for(m, args, false, span) else {
+                    return Self::error_node(span);
+                };
                 let f = self.fnref(m, given, Vec::new());
                 let call = self.call_fn(f, None, args, span, want);
                 return block(pre, call);
