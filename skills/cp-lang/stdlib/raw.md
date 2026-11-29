@@ -4,7 +4,7 @@
 
 `Raw<T>`: a run of cells with no length or bounds, what `List`, `Str` and `Array` store their values in. Each fn is one machine operation; the checked types build on them.
 
-In prelude (no `use` needed): `todo`.
+In prelude (no `use` needed): `fields`, `todo`.
 
 ## Functions
 
@@ -17,3 +17,4 @@ In prelude (no `use` needed): `todo`.
 - `fn check_key(ok: Bool)` — Traps R0101 unless `ok`: a read at a key the sequence doesn't have (R07.2.17).
 - `fn check_range(ok: Bool)` — Traps unless `ok`: a range that is not inside the sequence it slices.
 - `fn todo()` — `todo`: a stub's body, of any type, that traps R0402 where it is reached (R01.6.7).
+- `fn fields<Ts>(..xs: Ts) -> Ts` — `for f in fields(x)` and `P(e for f in fields(..))`: a walk of a value's fields, unrolled into one copy of its body per field (R08.2.12).

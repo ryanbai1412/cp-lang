@@ -3760,6 +3760,7 @@ traits/Div/Vec3--div.cp
 traits/Domain/Cut--all.cp
 traits/Domain/Cut--count.cp
 traits/Domain/Cut--counted.cp
+traits/Domain/Cut--has_count.cp
 traits/Domain/Cut--nth.cp
 traits/Domain/Cut--ord.cp
 traits/Domain/Cut--range.cp
@@ -4143,6 +4144,7 @@ traits/Show/Rev--show.cp
 traits/Show/Rng--show.cp
 traits/Show/RollbackArray--show.cp
 traits/Show/Row--show.cp
+traits/Show/Run--show.cp
 traits/Show/Set--show.cp
 traits/Show/Settle--show.cp
 traits/Show/Slice--show.cp
