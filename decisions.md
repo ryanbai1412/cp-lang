@@ -10280,7 +10280,11 @@ and C's seven Rev cases once the Rev commit lands.
 
 ## 737. (reserved, A: an impl assumes its struct's bounds)
 
-## 738. (reserved, B: A bare operator at a bound is its own item when it has an impl of the bound)
+## 738. A bare operator at a bound is its own item when it has an impl of the bound (check, 2026-11-29)
+
+- **Call.** A bare operator (`+`) given where a bound is wanted takes its own item's impl of that bound when it has one (`impl FromOp<T> for type_of(+)`), the same as any fn item. Only at a bound its item has no impl of does it take the impl of a struct with a `@from_op` fn and become that fn's call (`Monoid.of(+)` for `Op`, decision 456). So `fn s<M: FromOp<Int>>(op: M) -> Bool = op.sums()` gives `true` for `s(+)`.
+- **Why.** The operator always took the struct's impl, so `+` at `FromOp` became `Monoid.of(+)`, whose `sums()` is the trait default `false`. Typed op identity (`sums`, `multiplies`, `extreme` in std.matrix and std.ntt) read the default and silently took the slow path. Treating an operator like any fn item removes a special case.
+- **Reverse.** Make a bare operator take the `@from_op` struct's impl at every bound again.
 
 ## 739. (reserved, A: if let _ tests presence)
 

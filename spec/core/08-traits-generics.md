@@ -145,8 +145,11 @@ impl Ord for Frac:
   generic `SegTree(op, a)` folds `T` over a monoid and `?T` over a closure
   (`max`/`min` are monoids with `Fold = T` over a bounded `T`, and `?T`
   otherwise, chosen by one impl with `if T: Bounded:`; decision 602)
-  (decision 456). A bare operator takes the impl for a struct with a
-  `@from_op` static fn (`Monoid.of` in std) and becomes that fn's call.
+  (decision 456). A bare operator at a bound its own item has no impl of
+  takes the impl for a struct with a `@from_op` static fn (`Monoid.of` in
+  std) and becomes that fn's call; at one it has an impl of (`impl
+  FromOp<T> for type_of(+)`), it is its own item, as any fn item is, so
+  `op.sums()` on `+` through `M: FromOp<Int>` runs that impl's `sums`.
   A fn type is a type an impl may be for, and an impl may
   cover every domain (`impl<domain D> Endpoint for D`) beside one for a
   concrete type (`impl Endpoint for F64`). A generic fn names the choice as
