@@ -10,7 +10,11 @@ impl Cx<'_> {
     /// bounds (R08.2.11), it stays the lambda it is written as.
     pub(super) fn op_item(&mut self, op: BinOp, want: Option<&Ty>, span: Span) -> Option<TExpr> {
         let open = match want.map(|w| self.shallow(w)) {
-            Some(Ty::Var(v)) => self.obliged(v),
+            // Where a bound is met by a fn type and no `@from_op` struct, the operator is the fn
+            // it is written as, typed by that impl as a lambda is (R08.1.9).
+            Some(Ty::Var(v)) => {
+                self.obliged(v) && (self.op_struct_meets(v) || self.fn_impl(v, 2).is_none())
+            }
             Some(Ty::Struct(s, ..)) => self.op_struct_fn(s).is_some(),
             _ => false,
         };
@@ -59,6 +63,19 @@ impl Cx<'_> {
     fn op_struct_fn(&self, s: StructId) -> Option<FnId> {
         (self.marks.marked_fns(Decorator::FromOp).iter().copied())
             .find(|f| self.items.f(*f).owner == Some(decls::Owner::Struct(s)))
+    }
+    /// Whether a `@from_op` fn's struct has an impl of a bound on `v`.
+    fn op_struct_meets(&self, v: usize) -> bool {
+        let bounds = self.bounds_on(v);
+        (self.marks.marked_fns(Decorator::FromOp).iter()).any(|&m| {
+            let Some(decls::Owner::Struct(s)) = self.items.f(m).owner else {
+                return false;
+            };
+            (bounds.iter()).any(|tr| {
+                (self.impls().impls_of(*tr))
+                    .any(|im| matches!(im.for_, Ty::Struct(d, ..) if d == s))
+            })
+        })
     }
     /// Whether some impl of `tr` is for `t`'s own type.
     pub(super) fn has_impl(&self, t: &Ty, tr: TraitId) -> bool {
