@@ -1771,10 +1771,11 @@ impl Cx<'_> {
     /// `some` and `none`, the optional spellings before `Some` and `None` (decision 157): E0503
     /// with the fix `cpl migrate` applies. False for any other name.
     pub(super) fn old_optional_spelling(&mut self, n: &str, span: Span) -> bool {
-        let new = match n {
-            "some" => self.present_name(),
-            "none" => cpl_next_syntax::LiteralWord::None.text().to_string(),
-            _ => return false,
+        use cpl_next_syntax::{removed_optional_spelling, LiteralWord, OldOptional};
+        let new = match removed_optional_spelling(n) {
+            Some(OldOptional::Present) => self.present_name(),
+            Some(OldOptional::Absent) => LiteralWord::None.text().to_string(),
+            None => return false,
         };
         let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);
         let mut msg = Msg::verdict(cpl_diag::codes::REMOVED_SYNTAX, text);

@@ -43,6 +43,12 @@ pub const KEYWORD_KINDS: &[(&str, TokenKind)] = &[
 
 /// What to write instead of a word that v2.1 reserved and v2.2 does not.
 /// The word itself is an ordinary name now.
+/// The words v2.1 spelled the optional with (decision 157), and what each is now.
+pub const REMOVED_OPTIONAL_SPELLINGS: &[(&str, crate::token::OldOptional)] = &[
+    ("some", crate::token::OldOptional::Present),
+    ("none", crate::token::OldOptional::Absent),
+];
+
 pub const REMOVED_KEYWORDS: &[(&str, &str)] = &[
     (
         "defer",

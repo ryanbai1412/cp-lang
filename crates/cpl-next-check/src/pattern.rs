@@ -4,7 +4,7 @@ use super::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::literal::{char_value, int_value};
-use cpl_next_syntax::{LiteralWord, SyntaxToken, TokenKind};
+use cpl_next_syntax::{LiteralWord, OldOptional, SyntaxToken, TokenKind};
 
 /// A pattern as far as covering goes: what it matches of a value's shape.
 #[derive(Clone, Debug)]
@@ -920,7 +920,12 @@ impl Cx<'_> {
     fn ctor_space(&self, path: &[SyntaxToken], args: &[next::Pattern], t: &Ty) -> Space {
         let present = self.present_name();
         let head = match path[path.len() - 1].text() {
-            "some" if path.len() == 1 && !self.present_pattern("some") => &present,
+            h if path.len() == 1
+                && cpl_next_syntax::removed_optional_spelling(h) == Some(OldOptional::Present)
+                && !self.present_pattern(h) =>
+            {
+                &present
+            }
             h => h,
         };
         if let (Some(inner), [p]) = (self.optional_of(t), args) {
