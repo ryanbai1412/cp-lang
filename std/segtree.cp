@@ -1266,7 +1266,7 @@ pub struct WaveletMatrix<D>:
     /// traps: when some value is negative
     /// example: `WaveletMatrix([3, 1, 4, 1, 5]).kth(0..5, 2) == Some(3)`
     pub fn new(a: [D]Int) -> WaveletMatrix<D>:
-        var cur = [a[i] for i in D]
+        var cur = [x for x in a]
         let n = cur.len
         var top = 0
         for v in cur:
