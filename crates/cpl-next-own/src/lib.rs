@@ -317,7 +317,7 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
 }
 
 pub use inst::{after, Bound, Owned};
-pub use lent::Holds;
+pub use lent::{Holds, Pull};
 
 /// Ownership before link (contract 4): marks what the generic fns lend (`lent`), since link
 /// keys an instance by those marks, and checks the `@cache` rule and that every path through a
@@ -327,10 +327,11 @@ pub fn before(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [GlobalDecl<Ty>],
+    pull: &dyn Pull,
 ) -> Holds {
     let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
     let mut tys: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
-    let h = lent::mark(d, funcs, &mut tys, &mutable);
+    let h = lent::mark(d, funcs, &mut tys, &mutable, pull);
     for (g, t) in globals.iter_mut().zip(tys) {
         g.ty = t;
     }

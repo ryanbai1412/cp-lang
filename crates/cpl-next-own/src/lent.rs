@@ -15,13 +15,20 @@ use cpl_next_ir::ir::{
 use cpl_next_ir::ty::*;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+/// Where a fn's body comes from when a call names a fn not lowered yet: its body as lowered,
+/// unmarked, with the lambdas it makes; nothing for a fn with no body.
+pub trait Pull {
+    fn pull(&self, f: FnId) -> Vec<Func<Ty>>;
+}
+
 /// Marks what each generic fn lends, its lambdas through the fn they are written in;
-/// `mutable` says which globals are `var`s.
+/// `mutable` says which globals are `var`s. A callee not in `funcs` is pulled in, marked first.
 pub(crate) fn mark(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
     mutable: &[bool],
+    pull: &dyn Pull,
 ) -> Holds {
     let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
     cpl_next_ir::order::sort_in(&mut keys, d);
@@ -30,18 +37,54 @@ pub(crate) fn mark(
         h.add(funcs, k);
     }
     for k in keys.iter().filter(|k| !matches!(k, FuncKey::Lambda(_))) {
-        h.answer(d, funcs, globals, mutable, k);
+        h.answer(d, funcs, globals, mutable, pull, k);
     }
     // A lambda no fn makes (nothing reaches it) is still marked on its own.
     for k in keys.iter().filter(|k| matches!(k, FuncKey::Lambda(_))) {
-        h.answer(d, funcs, globals, mutable, k);
+        h.answer(d, funcs, globals, mutable, pull, k);
     }
+    settle_all(d, funcs, globals);
+    h
+}
+
+/// Settles every body in `funcs`: those given and those pulled in for them.
+fn settle_all(d: &dyn Signatures, funcs: &mut HashMap<FuncKey, Func<Ty>>, globals: &[Ty]) {
+    let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
+    cpl_next_ir::order::sort_in(&mut keys, d);
     for k in &keys {
         if let Some(f) = funcs.get_mut(k) {
             settle(d, f, globals);
         }
     }
-    h
+}
+
+/// Notes body `f`, lowered as `k`: a declared fn's first copy gives the signature its callers
+/// read until its body is marked.
+fn note(
+    sigs: &mut HashMap<FnId, Sig>,
+    yields: &mut HashMap<FnId, Ty>,
+    copies: &mut HashMap<FnId, Vec<FuncKey>>,
+    k: &FuncKey,
+    f: &Func<Ty>,
+) {
+    let Some(id) = k.decl() else {
+        return;
+    };
+    if matches!(k, FuncKey::Lambda(_)) {
+        return;
+    }
+    let copies = copies.entry(id).or_default();
+    if copies.contains(k) {
+        return;
+    }
+    copies.push(k.clone());
+    sigs.entry(id).or_insert_with(|| {
+        let ps = f.params.iter().map(|(l, _)| f.locals[*l].clone()).collect();
+        (ps, f.ret.clone())
+    });
+    if let Some((_, y)) = &f.region {
+        yields.entry(id).or_insert_with(|| y.clone());
+    }
 }
 
 /// What the fns marked so far lend, kept across bodies so each body is marked once, when it
@@ -58,29 +101,21 @@ pub struct Holds {
     done: HashSet<LambdaId>,
     /// The declared fns marked or being marked.
     marked: HashSet<FuncKey>,
+    /// The fns a call asked to be pulled in.
+    pulled: HashSet<FnId>,
 }
 
 impl Holds {
+    /// Whether body `k` was lowered and noted already, given or pulled in for a caller.
+    pub fn has(&self, k: &FuncKey) -> bool {
+        k.decl()
+            .is_some_and(|id| self.copies.get(&id).is_some_and(|c| c.contains(k)))
+    }
     /// Notes the lowered body `k`: a declared fn's first copy gives the signature its callers
     /// read until its body is marked.
     pub(crate) fn add(&mut self, funcs: &HashMap<FuncKey, Func<Ty>>, k: &FuncKey) {
-        let (Some(id), Some(f)) = (k.decl(), funcs.get(k)) else {
-            return;
-        };
-        if matches!(k, FuncKey::Lambda(_)) {
-            return;
-        }
-        let copies = self.copies.entry(id).or_default();
-        if copies.contains(k) {
-            return;
-        }
-        copies.push(k.clone());
-        self.sigs.entry(id).or_insert_with(|| {
-            let ps = f.params.iter().map(|(l, _)| f.locals[*l].clone()).collect();
-            (ps, f.ret.clone())
-        });
-        if let Some((_, y)) = &f.region {
-            self.yields.entry(id).or_insert_with(|| y.clone());
+        if let Some(f) = funcs.get(k) {
+            note(&mut self.sigs, &mut self.yields, &mut self.copies, k, f);
         }
     }
     /// Marks the bodies an instance made when link reached it (its copy and its lambdas): the
@@ -91,6 +126,7 @@ impl Holds {
         funcs: &mut HashMap<FuncKey, Func<Ty>>,
         globals: &mut [Ty],
         mutable: &[bool],
+        pull: &dyn Pull,
     ) {
         let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
         cpl_next_ir::order::sort_in(&mut keys, d);
@@ -99,13 +135,9 @@ impl Holds {
             self.add(funcs, k);
         }
         for k in &keys {
-            self.answer(d, funcs, globals, mutable, k);
+            self.answer(d, funcs, globals, mutable, pull, k);
         }
-        for k in &keys {
-            if let Some(f) = funcs.get_mut(k) {
-                settle(d, f, globals);
-            }
-        }
+        settle_all(d, funcs, globals);
     }
     /// Marks `k` and each body it calls not marked yet: the per-body answer `mark` asks for.
     pub(crate) fn answer(
@@ -114,10 +146,13 @@ impl Holds {
         funcs: &mut HashMap<FuncKey, Func<Ty>>,
         globals: &mut [Ty],
         mutable: &[bool],
+        pull: &dyn Pull,
         k: &FuncKey,
     ) {
         let mut w = Lw {
             d,
+            pull,
+            pulled: std::mem::take(&mut self.pulled),
             sigs: std::mem::take(&mut self.sigs),
             yields: std::mem::take(&mut self.yields),
             copies: std::mem::take(&mut self.copies),
@@ -139,6 +174,7 @@ impl Holds {
         self.copies = w.copies;
         self.done = w.done;
         self.marked = w.marked;
+        self.pulled = w.pulled;
     }
 }
 
@@ -235,6 +271,8 @@ type Sig = (Vec<Ty>, Ty);
 
 struct Lw<'a> {
     d: &'a dyn Signatures,
+    pull: &'a dyn Pull,
+    pulled: HashSet<FnId>,
     /// Each fn's declared parameter types, receiver first, and its result type.
     sigs: HashMap<FnId, Sig>,
     /// What each generator or lender hands the caller's code.
@@ -339,8 +377,21 @@ impl Lw<'_> {
             }
         }
     }
+    /// Pulls in the body of a fn a call names that is not lowered yet, so its signature is read
+    /// from it as from any other.
+    fn pull_in(&mut self, id: FnId) {
+        if self.copies.contains_key(&id) || !self.pulled.insert(id) {
+            return;
+        }
+        for f in self.pull.pull(id) {
+            let k = f.key.clone();
+            note(&mut self.sigs, &mut self.yields, &mut self.copies, &k, &f);
+            self.funcs.entry(k).or_insert(f);
+        }
+    }
     /// Marks the fn a call names before the call reads its result type.
     fn callee(&mut self, id: FnId) {
+        self.pull_in(id);
         for k in self.copies.get(&id).cloned().unwrap_or_default() {
             match self.stack.iter().position(|s| *s == k) {
                 Some(i) => {
@@ -595,6 +646,9 @@ impl Lw<'_> {
                 Arg::View(_) | Arg::Lend(_) => {}
             }),
             EK::Call(target, args, _) => {
+                if let Target::Fn(f) = target {
+                    self.pull_in(f.decl);
+                }
                 self.args(fr, target, args);
                 self.target(fr, target, args);
                 if let Target::Fn(f) = target {

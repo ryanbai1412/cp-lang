@@ -246,7 +246,6 @@ impl<'a> Evaluator<'a> {
         let d = self.d;
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
-        let holds = own::before(d, &mut low.funcs, &mut low.globals);
         let ids = check::Ids::default();
         let fresh = || {
             let build = Build::program(None, Checks::CHECKED);
@@ -286,9 +285,9 @@ impl<'a> Evaluator<'a> {
             lines: self.loaded,
             rows: t.globals.clone(),
             checks: t.checks,
-            holds: std::cell::RefCell::new(holds),
+            holds: Default::default(),
             tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
-            marked: std::cell::RefCell::new(low.globals.iter().map(|g| g.ty.clone()).collect()),
+            marked: Default::default(),
             mutable: low.globals.iter().map(|g| g.row.mutable).collect(),
             lambdas: std::cell::RefCell::new(t.lambdas.clone()),
             chain: Default::default(),
@@ -298,6 +297,7 @@ impl<'a> Evaluator<'a> {
             adds: std::cell::RefCell::new(t.adds.clone()),
             adds_from: Default::default(),
         };
+        demand.mark_program(&mut low.funcs, &mut low.globals);
         for (_, g, tf) in &t.ctx_fns {
             demand.diagnose(*g, tf);
         }

@@ -519,8 +519,11 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 Arg::View(Place::Local(l)) if *l < self.f.locals.len() => &self.f.locals[*l],
                 _ => continue,
             };
-            if g.locals.get(p).is_some_and(|t| t != given) {
-                self.bad(format!("{}'s param {k} given a {given:?}", g.shown));
+            if let Some(want) = g.locals.get(p).filter(|t| *t != given) {
+                self.bad(format!(
+                    "{}'s param {k}, a {want:?}, given a {given:?}",
+                    g.shown
+                ));
             }
         }
     }

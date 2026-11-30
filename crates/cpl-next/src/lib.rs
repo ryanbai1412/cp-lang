@@ -401,10 +401,11 @@ impl Demanded<'_> {
         tf: &check::TypedFn,
         lambdas: Vec<(ty::LambdaId, check::LambdaInfo)>,
     ) -> Vec<ir::Func<ty::Ty>> {
-        self.lowered_by(lambdas, |v| lower::lower_copy(v, k, g, tf))
+        self.marked_in(self.raw_by(lambdas, |v| lower::lower_copy(v, k, g, tf)))
     }
-    /// What `lower` lowers, given the lambdas checked with it, marked: its fns and lambdas.
-    fn lowered_by(
+    /// What `lower` lowers, given the lambdas checked with it, not marked yet: its fns and
+    /// lambdas.
+    fn raw_by(
         &self,
         lambdas: impl IntoIterator<Item = (ty::LambdaId, check::LambdaInfo)>,
         lower: impl FnOnce(&lower::ItemIn) -> lower::Lowered,
@@ -425,10 +426,16 @@ impl Demanded<'_> {
         let l = lower(&v);
         drop(all);
         self.said.borrow_mut().1.extend(l.errors);
+        l.funcs
+    }
+    /// Bodies lowered, marked with each callee they reach not lowered yet, which is pulled in
+    /// and marked first: all of them.
+    fn marked_in(&self, fs: Vec<ir::Func<ty::Ty>>) -> Vec<ir::Func<ty::Ty>> {
         let mut bodies: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
-            l.funcs.into_iter().map(|f| (f.key.clone(), f)).collect();
+            fs.into_iter().map(|f| (f.key.clone(), f)).collect();
         let mut marked = self.marked.borrow_mut();
-        (self.holds.borrow_mut()).made(self.items, &mut bodies, &mut marked, &self.mutable);
+        let mut holds = self.holds.borrow_mut();
+        holds.made(self.items, &mut bodies, &mut marked, &self.mutable, self);
         let mut keys: Vec<ir::FuncKey> = bodies.keys().cloned().collect();
         cpl_next_ir::order::sort_in(&mut keys, self.items);
         let out: Vec<_> = keys.iter().filter_map(|k| bodies.remove(k)).collect();
@@ -542,6 +549,32 @@ impl inst::Demand for Demanded<'_> {
         self.domains.borrow().get(k).cloned().unwrap_or_default()
     }
     fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
+        if self.holds.borrow().has(&k) {
+            return Vec::new();
+        }
+        self.marked_in(self.raw(k))
+    }
+}
+
+impl own::Pull for Demanded<'_> {
+    fn pull(&self, f: ty::FnId) -> Vec<ir::Func<ty::Ty>> {
+        self.raw(ir::FuncKey::Decl(f))
+    }
+}
+
+impl Demanded<'_> {
+    /// Marks the program's own lowered bodies and globals, pulling in each callee they reach.
+    fn mark_program(
+        &self,
+        funcs: &mut HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
+        globals: &mut [ir::GlobalDecl<ty::Ty>],
+    ) {
+        let holds = own::before(self.items, funcs, globals, self);
+        *self.holds.borrow_mut() = holds;
+        *self.marked.borrow_mut() = globals.iter().map(|g| g.ty.clone()).collect();
+    }
+    /// Body `k` answered and lowered, not marked yet, with what its answer says said.
+    fn raw(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
         let (g, a) = match k {
             ir::FuncKey::Decl(g) => (g, (self.body)(g)),
             ir::FuncKey::Ctx(g, c) => {
@@ -557,7 +590,7 @@ impl inst::Demand for Demanded<'_> {
                 };
                 self.take_adds(k.clone(), &a.adds);
                 let lambdas = a.lambdas.clone();
-                return self.lowered_by(lambdas, |v| lower::lower_const(v, c, &a.row, &a.typed));
+                return self.raw_by(lambdas, |v| lower::lower_const(v, c, &a.row, &a.typed));
             }
             _ => return Vec::new(),
         };
@@ -569,7 +602,7 @@ impl inst::Demand for Demanded<'_> {
         self.ask(&a.copies);
         self.take_adds(k.clone(), &a.adds);
         self.take_domains(&k, &a.domains);
-        self.lowered(k, g, &a.typed, a.lambdas.clone())
+        self.raw_by(a.lambdas.clone(), |v| lower::lower_copy(v, k, g, &a.typed))
     }
 }
 
@@ -806,7 +839,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Check, &t.errors));
     let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
-    let holds = own::before(&*d, &mut g.funcs, &mut g.globals);
     let konst = |c| {
         let a = db.get::<linked::ConstValue>(&(root.clone(), c));
         a.ok().flatten().map(|s| s.0)
@@ -843,9 +875,9 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         lines: &loaded,
         rows: t.globals.clone(),
         checks: t.checks,
-        holds: std::cell::RefCell::new(holds),
+        holds: Default::default(),
         tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
-        marked: std::cell::RefCell::new(g.globals.iter().map(|g| g.ty.clone()).collect()),
+        marked: Default::default(),
         mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
         lambdas: std::cell::RefCell::new(t.lambdas.clone()),
         chain: Default::default(),
@@ -855,6 +887,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         adds: std::cell::RefCell::new(t.adds.clone()),
         adds_from: Default::default(),
     };
+    demand.mark_program(&mut g.funcs, &mut g.globals);
     for (_, g, tf) in &t.ctx_fns {
         demand.diagnose(*g, tf);
     }
