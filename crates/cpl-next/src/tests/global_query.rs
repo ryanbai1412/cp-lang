@@ -23,7 +23,14 @@ fn answers(src: &str, order: &[usize]) -> Vec<<Global as cpl_next_db::db::Query>
         .collect();
     let mut got = vec![None; ids.len()];
     for &i in order {
-        got[i] = Some(db.get::<Global>(&(root.clone(), ids[i])).unwrap());
+        got[i] = Some(
+            db.get::<Global>(&(
+                root.clone(),
+                cpl_next_ir::build::Build::program(None, cpl_next_ir::build::Checks::CHECKED),
+                ids[i],
+            ))
+            .unwrap(),
+        );
     }
     got.into_iter().map(Option::unwrap).collect()
 }

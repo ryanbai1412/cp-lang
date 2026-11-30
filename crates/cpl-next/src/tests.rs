@@ -959,6 +959,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let mut by: Vec<(String, Vec<String>)> = (d.fns.ids())
             .filter(|id| ["left", "right"].contains(&&*d.f(*id).name))
+            .filter(|id| d.of_program(d.f(*id).module))
             .filter_map(|id| answered(&db, &root, id).map(|f| (id, f)))
             .map(|(id, f)| {
                 let shown = format!("{:?}", f.locals);

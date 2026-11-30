@@ -427,6 +427,12 @@ impl<'a> Reached<'a> {
             asks.entry(c.copy()).or_insert_with(|| c.clone());
         }
     }
+    /// The context copies asked so far, in the order their fns are declared.
+    fn asked(&self) -> Vec<(ty::FnId, u64)> {
+        let mut out: Vec<_> = self.asks.borrow().keys().copied().collect();
+        out.sort_by_key(|(g, c)| (cpl_next_decls::views::Items::fn_place(self.items, *g), *c));
+        out
+    }
     fn copy_ask(&self, g: ty::FnId, c: u64) -> Option<check::CopyAsk> {
         self.asks.borrow().get(&(g, c)).cloned()
     }
@@ -816,6 +822,27 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
             said.take(reached.said(&inst::Reach::Body(k.clone())));
             said_keys.insert(k);
             fn_bodies.push((id, a));
+        }
+    }
+    // So is each context copy of those fns the top level or their bodies ask for, and each one
+    // those copies ask for in turn.
+    loop {
+        let fresh: Vec<ir::FuncKey> = (reached.asked().into_iter())
+            .filter(|(g, _)| said_keys.contains(&ir::FuncKey::Decl(*g)))
+            .map(|(g, c)| ir::FuncKey::Ctx(g, c))
+            .filter(|k| !said_keys.contains(k))
+            .collect();
+        if fresh.is_empty() {
+            break;
+        }
+        for k in fresh {
+            if let Some(r) = inst::Reachable::body(&reached, &k) {
+                root_fns.extend(r.funcs.iter().map(|f| f.key.clone()));
+                inst::join_adds(&mut adds, &r.adds);
+                written.extend(r.funcs.iter().cloned());
+            }
+            said.take(reached.said(&inst::Reach::Body(k.clone())));
+            said_keys.insert(k);
         }
     }
     let Said { checked, lowered } = std::mem::take(&mut said);

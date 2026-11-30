@@ -7,7 +7,6 @@ use check::ConstError;
 use cpl_diag::{codes, Code};
 use cpl_next_decls::{decls::Decls, modules::Loaded};
 use cpl_next_engine::Stop;
-use cpl_next_ir::build::{Build, Checks};
 use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_ir::ops::{Fault, Scalar};
 use cpl_next_ir::prog::CTy;
@@ -218,14 +217,17 @@ impl<'a> Evaluator<'a> {
                 consts: self,
                 keyed: self.keyed,
             },
-            Build::program(None, Checks::CHECKED),
+            self.keyed.build().clone(),
             &check::Ids::default(),
             Some(crate::Seed { top: main }),
         );
         for at in values {
             c.value(at.clone());
         }
-        let t = c.finish();
+        let mut t = c.finish();
+        // The `@reject` requirements of the generic calls the run makes, as the program's build
+        // decides them.
+        t.errors.extend(check::top_decided(self.keyed, &t.calls));
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
         if (t.errors.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
@@ -249,7 +251,7 @@ impl<'a> Evaluator<'a> {
         // what the constant reads lays that struct out.
         // A constant's run reads the same keyed answers as the program's, under the build
         // constants are worked out in.
-        let build = Build::program(None, Checks::CHECKED);
+        let build = self.keyed.build().clone();
         crate::mark_top(d, &mut low, &self.keyed.lends());
         let reached = crate::Reached::new(self.keyed, &build, d, &t.copies, &low);
         let top_doms = lower::lowered_doms(d, &t.domains);
