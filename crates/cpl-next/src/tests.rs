@@ -877,11 +877,15 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let values = consts::Evaluator::new(&d, &loaded);
+        let rets = crate::linked::DbRets::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &rets);
         let t = checker(
             &d,
             &loaded,
-            &values,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
             Build::program(None, Checks::CHECKED),
             &[],
             prior,
@@ -931,11 +935,15 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let values = consts::Evaluator::new(&d, &loaded);
+        let rets = crate::linked::DbRets::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &rets);
         let t = checker(
             &d,
             &loaded,
-            &values,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
             Build::program(None, Checks::CHECKED),
             &[],
             prior,
@@ -1003,11 +1011,15 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let values = consts::Evaluator::new(&d, &loaded);
+        let rets = crate::linked::DbRets::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &rets);
         let (t, mut instances) = checker(
             &d,
             &loaded,
-            &values,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
             Build::program(None, Checks::CHECKED),
             &[],
             &check::Ids::default(),
@@ -1100,11 +1112,15 @@ fn an_instance_asked_twice_is_checked_once() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let values = consts::Evaluator::new(&d, &loaded);
+        let rets = crate::linked::DbRets::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &rets);
         let (t, mut instances) = checker(
             &d,
             &loaded,
-            &values,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
             Build::program(None, Checks::CHECKED),
             &[],
             &check::Ids::default(),
@@ -1166,11 +1182,15 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let values = consts::Evaluator::new(&d, &loaded);
+        let rets = crate::linked::DbRets::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &rets);
         let t = checker(
             &d,
             &loaded,
-            &values,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
             Build::program(None, Checks::CHECKED),
             &[],
             &check::Ids::default(),
@@ -1990,7 +2010,8 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
         &loaded.seen,
         &loaded.prelude,
     );
-    let values = consts::Evaluator::new(&d, &loaded);
+    let rets = crate::linked::DbRets::program(&db, &root);
+    let values = consts::Evaluator::new(&d, &loaded, &rets);
     let mine: Vec<_> = (d.fns.ids())
         .filter(|f| d.of_program(d.f(*f).module) && d.f(*f).owner.is_none())
         .collect();
@@ -1998,7 +2019,10 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
         let mut c = checker(
             &d,
             &loaded,
-            &values,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
             Build::program(None, Checks::CHECKED),
             &[],
             &check::Ids::default(),

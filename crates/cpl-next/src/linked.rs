@@ -122,11 +122,15 @@ impl Query for Tops {
     fn compute(db: &Db, root: &FileId) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = modules::load(db, root);
-        let values = crate::consts::Evaluator::new(&d, &loaded);
+        let rets = DbRets::program(db, root);
+        let values = crate::consts::Evaluator::new(&d, &loaded, &rets);
         let c = crate::checker(
             &d,
             &loaded,
-            &values,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
             Build::program(None, Checks::CHECKED),
             &[],
             &crate::check::Ids::default(),
@@ -146,11 +150,111 @@ impl Query for ConstValue {
     fn compute(db: &Db, (root, c): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = modules::load(db, root);
-        let values = crate::consts::Evaluator::new(&d, &loaded);
+        let rets = DbRets::program(db, root);
+        let values = crate::consts::Evaluator::new(&d, &loaded, &rets);
         let build = Build::program(None, Checks::CHECKED);
         let ids = crate::check::Ids::default();
-        let checker = crate::checker(&d, &loaded, &values, build, &[], &ids, &[]);
+        let checker = crate::checker(
+            &d,
+            &loaded,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
+            build,
+            &[],
+            &ids,
+            &[],
+        );
         Ok(checker.finish_const(*c).map(|a| Shared(Arc::new(a))))
+    }
+}
+
+/// The declarations a `ret` answer is checked over: the program at a root and the std it
+/// loads, or std alone, as a std group's own check reads it.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum Scope {
+    Program(FileId),
+    Std,
+}
+
+/// `std_decls()`: the declarations of std alone, every module loaded.
+pub struct StdDeclared;
+impl Query for StdDeclared {
+    type Key = ();
+    type Value = Same<Decls>;
+    const NAME: &'static str = "std_declared";
+    fn compute(db: &Db, (): &()) -> Result<Same<Decls>, DbError> {
+        let std = db.get::<StdDecls>(&())?;
+        let l = modules::load_std(db);
+        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
+        Ok(Same(Arc::new(d)))
+    }
+}
+
+/// `ret(scope, f)`: the result the body of `-> _` fn `f` fixes (R02.9.3), from a check of that
+/// body alone (structure.md change 1b), so a caller's answer does not depend on which bodies were
+/// checked before it. Every fn of a cycle of them answers `None`, its result as declared,
+/// whichever was asked first; the check says the cycle's error (R02.9.7).
+pub struct Ret;
+impl Query for Ret {
+    type Key = (Scope, cpl_next_ir::ty::FnId);
+    type Value = Option<cpl_next_ir::ty::Ty>;
+    const NAME: &'static str = "ret";
+    fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let (d, loaded) = match scope {
+            Scope::Program(root) => (db.get::<Declared>(root)?.0, modules::load(db, root)),
+            Scope::Std => (db.get::<StdDeclared>(&())?.0, modules::load_std(db)),
+        };
+        let rets = DbRets {
+            db,
+            scope: scope.clone(),
+        };
+        let values = crate::consts::Evaluator::new(&d, &loaded, &rets);
+        let build = Build::program(None, Checks::CHECKED);
+        let ids = crate::check::Ids::default();
+        let checker = crate::checker(
+            &d,
+            &loaded,
+            crate::check::Answers {
+                consts: &values,
+                rets: &rets,
+            },
+            build,
+            &[],
+            &ids,
+            &[],
+        );
+        Ok(checker.finish_ret(*f))
+    }
+    fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
+        Some(None)
+    }
+}
+
+/// The `ret` answers of `scope`, as a check reads them.
+pub(crate) struct DbRets<'a> {
+    db: &'a Db,
+    scope: Scope,
+}
+impl<'a> DbRets<'a> {
+    pub(crate) fn program(db: &'a Db, root: &FileId) -> Self {
+        DbRets {
+            db,
+            scope: Scope::Program(root.clone()),
+        }
+    }
+    pub(crate) fn std(db: &'a Db) -> Self {
+        DbRets {
+            db,
+            scope: Scope::Std,
+        }
+    }
+}
+impl crate::check::Rets for DbRets<'_> {
+    fn ret(&self, f: cpl_next_ir::ty::FnId) -> Option<cpl_next_ir::ty::Ty> {
+        // An input missing is said by the check that reads the same input.
+        self.db.get::<Ret>(&(self.scope.clone(), f)).ok().flatten()
     }
 }
 

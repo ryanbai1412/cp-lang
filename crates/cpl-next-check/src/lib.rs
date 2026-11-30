@@ -588,6 +588,8 @@ struct Cx<'a> {
     dom_rows: Vec<ImplDecl>,
     /// What a constant expression's value is, worked out by the driver's evaluator.
     values: &'a dyn Consts,
+    /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
+    rets: &'a dyn Rets,
     /// The loaded modules the spans index, offset by `item`.
     /// Set variables being written out, to catch a set that contains itself.
     zonking: std::cell::RefCell<Vec<usize>>,
@@ -898,6 +900,22 @@ struct CtxFrame {
     value: next::Expr,
 }
 
+/// The answers of other keys a check reads (structure.md change 1b).
+#[derive(Clone, Copy)]
+pub struct Answers<'a> {
+    pub consts: &'a dyn Consts,
+    pub rets: &'a dyn Rets,
+}
+
+/// The results the bodies of fns declared `-> _` fix (R02.9.3): the `ret` query (structure.md
+/// change 1b). Each is answered by a check of that body alone, so a caller's answer does not
+/// depend on which bodies were checked before it; every fn of a cycle of them answers `None`.
+pub trait Rets {
+    /// The result `f`'s body fixes, with no `_` left: `None` when it fixes none, `f` declares
+    /// none to fix or `f` is in a cycle of such fns, whose calls read the result as declared.
+    fn ret(&self, f: FnId) -> Option<Ty>;
+}
+
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
 /// incremental.md`). The driver works each out by running it on the engine, the one evaluator,
 /// so the checker holds no evaluator of its own and does not depend on the engine.
@@ -963,7 +981,7 @@ impl<'a> Checker<'a> {
     pub fn new(
         v: Views<'a>,
         bodies: &'a dyn views::Bodies,
-        consts: &'a dyn Consts,
+        answers: Answers<'a>,
         build: Build,
         prior: &Ids,
     ) -> Self {
@@ -990,7 +1008,8 @@ impl<'a> Checker<'a> {
         } = v;
         let top_values = top.top_values(program);
         let cx = Cx {
-            values: consts,
+            values: answers.consts,
+            rets: answers.rets,
             checks_kept: checks,
             checks,
             ctx_made: HashSet::new(),
@@ -1207,6 +1226,13 @@ impl<'a> Checker<'a> {
         self.todo.retain(|f| keep(*f));
     }
 
+    /// The result `f`'s body fixes, checked alone by a checker that checks nothing else
+    /// (structure.md change 1b, `ret`).
+    pub fn finish_ret(mut self, f: FnId) -> Option<Ty> {
+        self.todo.clear();
+        let tf = self.cx.nested(f, 0, None);
+        unify::ground(&tf.ret).then_some(tf.ret)
+    }
     /// Library const `c` checked alone, by a checker that checks nothing else (structure.md
     /// change 1b, `const_value`): the same answer whichever body reads it.
     pub fn finish_const(mut self, c: cpl_next_ir::ids::ItemNo) -> Option<ConstAnswer> {

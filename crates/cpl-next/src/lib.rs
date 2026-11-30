@@ -489,7 +489,7 @@ fn staged(
 pub(crate) fn checker<'a>(
     d: &'a decls::Decls,
     bodies: &'a dyn cpl_next_decls::views::Bodies,
-    consts: &'a dyn check::Consts,
+    answers: check::Answers<'a>,
     build: Build,
     library: &[decls::ModId],
     prior: &check::Ids,
@@ -511,7 +511,7 @@ pub(crate) fn checker<'a>(
         syms: &d.syms,
         program: d.program,
     };
-    let mut c = check::Checker::new(v, bodies, consts, build, prior);
+    let mut c = check::Checker::new(v, bodies, answers, build, prior);
     for k in &d.dom_keys {
         c.declared_dom(k.clone());
     }
@@ -605,11 +605,15 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
     let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
-    let values = consts::Evaluator::new(&d, &loaded);
+    let rets = linked::DbRets::program(db, root);
+    let values = consts::Evaluator::new(&d, &loaded, &rets);
     let (t, instances) = checker(
         &d,
         &loaded,
-        &values,
+        crate::check::Answers {
+            consts: &values,
+            rets: &rets,
+        },
         build.clone(),
         &[],
         &check::Ids::default(),
@@ -786,9 +790,8 @@ pub(crate) fn std_group_unchecked(
     checks: Checks,
 ) -> Vec<(usize, Vec<Diag>)> {
     let got = (db.get::<modules::StdIndexed>(&()))
-        .and_then(|i| Ok((i, db.get::<modules::StdComponents>(&())?)))
-        .and_then(|(i, g)| Ok((i, g, db.get::<modules::StdDecls>(&())?)));
-    let (index, groups, std) = match got {
+        .and_then(|i| Ok((i, db.get::<modules::StdComponents>(&())?)));
+    let (index, groups) = match got {
         Ok(x) => x,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
     };
@@ -796,17 +799,24 @@ pub(crate) fn std_group_unchecked(
         .filter(|&i| Some(&index.names[i]) != index.prelude_module.as_ref())
         .collect();
     let loaded = modules::load_std(db);
-    let d = decls::collect(&std.0, &loaded.modules, &loaded.seen, &loaded.prelude);
+    let d = match db.get::<linked::StdDeclared>(&()) {
+        Ok(d) => d.0,
+        Err(e) => return vec![(0, vec![Diag::internal(&e)])],
+    };
     let at: Vec<decls::ModId> = (own.iter())
         .filter_map(|&i| d.module_names.iter().position(|n| *n == index.names[i]))
         .map(decls::ModId)
         .collect();
-    let values = consts::Evaluator::new(&d, &loaded);
+    let rets = linked::DbRets::std(db);
+    let values = consts::Evaluator::new(&d, &loaded, &rets);
     let build = Build::program(judge.cloned(), checks);
     let t = checker(
         &d,
         &loaded,
-        &values,
+        crate::check::Answers {
+            consts: &values,
+            rets: &rets,
+        },
         build,
         &at,
         &check::Ids::default(),
@@ -844,19 +854,22 @@ fn std_unchecked_in(
         Ok(()) => modules::load(db, root),
         Err(e) => return vec![Diag::internal(&e)],
     };
-    let std = match db.get::<modules::StdDecls>(&()) {
-        Ok(s) => s,
+    let d = match db.get::<linked::Declared>(root) {
+        Ok(d) => d.0,
         Err(e) => return vec![Diag::internal(&e)],
     };
-    let d = decls::collect(&std.0, &loaded.modules, &loaded.seen, &loaded.prelude);
     let at = (d.module_names.iter())
         .position(|n| n == m)
         .map(decls::ModId);
-    let values = consts::Evaluator::new(&d, &loaded);
+    let rets = linked::DbRets::program(db, root);
+    let values = consts::Evaluator::new(&d, &loaded, &rets);
     let t = checker(
         &d,
         &loaded,
-        &values,
+        crate::check::Answers {
+            consts: &values,
+            rets: &rets,
+        },
         Build::program(judge.cloned(), checks),
         at.as_slice(),
         &check::Ids::default(),

@@ -19,19 +19,14 @@ impl<'a> Cx<'a> {
             RangeRef::Body(i) => self.ranges[i].clone(),
         }
     }
-    /// What `f` returns, with the `_`s its body fixed (R02.9.3): a body not checked yet is
-    /// checked now, for its result. A call inside that body's own check, through a cycle of
-    /// such fns, reads the result as declared.
+    /// What `f` returns, with the `_`s its body fixed (R02.9.3), read from the `ret` answer;
+    /// a fn of a cycle of such fns reads the result as declared.
     pub(super) fn decl_ret(&mut self, f: FnId) -> Ty {
         let decl = self.items.f(f);
         let checkable =
             !matches!(decl.body, cpl_next_decls::decls::Body::None) && decl.intrinsic.is_none();
-        let fresh = !self.fns.contains_key(&f) && !self.ret_busy.contains(&f);
-        if self.facts.ret_hole(f) && checkable && fresh {
-            self.check_now(f);
-        }
-        self.found_ret(f)
-            .unwrap_or_else(|| self.items.f(f).ret.clone())
+        let fixed = (self.facts.ret_hole(f) && checkable).then(|| self.rets.ret(f));
+        fixed.flatten().unwrap_or_else(|| decl.ret.clone())
     }
     /// The result whose `_`s `f`'s checked body fixed (R02.9.3), read from its answer.
     pub(super) fn found_ret(&self, f: FnId) -> Option<Ty> {

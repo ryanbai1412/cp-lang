@@ -27,6 +27,7 @@ type Value = Result<Option<Scalar>, ConstError>;
 pub(crate) struct Evaluator<'a> {
     d: &'a Decls,
     loaded: &'a Loaded,
+    rets: &'a dyn check::Rets,
     main: Vec<(ItemId, next::Item)>,
     done: RefCell<HashMap<Key, Value>>,
     busy: RefCell<HashSet<Key>>,
@@ -39,10 +40,11 @@ pub(crate) struct Evaluator<'a> {
 }
 
 impl<'a> Evaluator<'a> {
-    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded) -> Self {
+    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded, rets: &'a dyn check::Rets) -> Self {
         Evaluator {
             d,
             loaded,
+            rets,
             main: (d.statements.iter())
                 .filter_map(|id| {
                     Some((id.clone(), cpl_next_decls::views::Bodies::item(loaded, id)?))
@@ -211,7 +213,10 @@ impl<'a> Evaluator<'a> {
         let mut c = crate::checker(
             self.d,
             self.loaded,
-            self,
+            check::Answers {
+                consts: self,
+                rets: self.rets,
+            },
             // A constant is worked out in the compiler, so each check costs nothing there and
             // one that fails is a compile error, whatever checks the build keeps at run time.
             Build::program(None, Checks::CHECKED),
@@ -248,7 +253,11 @@ impl<'a> Evaluator<'a> {
         let konst = |c| {
             let build = Build::program(None, Checks::CHECKED);
             let ids = check::Ids::default();
-            let checker = crate::checker(d, self.loaded, self, build, &[], &ids, &[]);
+            let answers = check::Answers {
+                consts: self,
+                rets: self.rets,
+            };
+            let checker = crate::checker(d, self.loaded, answers, build, &[], &ids, &[]);
             checker.finish_const(c).map(std::sync::Arc::new)
         };
         let demand = crate::Demanded {
