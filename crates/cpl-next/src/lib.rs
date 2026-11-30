@@ -372,8 +372,9 @@ struct Demanded<'a> {
     lines: &'a dyn cpl_next_decls::views::Lines,
     rows: Vec<check::Local>,
     checks: Checks,
-    /// What each fn lends its callers, from its own body marked (`lend_sig`).
+    /// What each fn lends its callers, from its own body marked (`lends`).
     lends: &'a dyn own::LendSigs,
+    lowered: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<lower::Lowered>>,
     /// The bodies given to link so far, each given once.
     given: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
     /// The globals' types as lowered, and as the top level's marks left them; which are `var`s.
@@ -402,6 +403,8 @@ pub(crate) struct Asks<'a> {
         &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
     pub(crate) body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
     pub(crate) lends: &'a dyn own::LendSigs,
+    /// A fn's own body lowered alone from its `body` answer (`lowered`).
+    pub(crate) lowered: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<lower::Lowered>>,
     pub(crate) copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
     pub(crate) instance: &'a dyn Fn(
         &check::BodyKey,
@@ -442,6 +445,7 @@ impl<'a> Demanded<'a> {
             rows: t.globals.clone(),
             checks: t.checks,
             lends: asks.lends,
+            lowered: asks.lowered,
             given: Default::default(),
             tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
             marked: Default::default(),
@@ -680,6 +684,13 @@ impl Demanded<'_> {
         self.ask(&a.copies);
         self.take_adds(k.clone(), &a.adds);
         self.take_domains(&k, &a.domains);
+        if let ir::FuncKey::Decl(g) = k {
+            let Some(l) = (self.lowered)(g) else {
+                return Vec::new();
+            };
+            self.said.borrow_mut().1.extend(l.errors.iter().cloned());
+            return l.funcs.clone();
+        }
         self.raw_by(a.lambdas.clone(), |v| lower::lower_copy(v, k, g, &a.typed))
     }
 }
@@ -923,6 +934,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Lower, &g.errors));
     let konst = |c| keyed.const_answer(c);
     let body = |f| keyed.body_answer(build, f);
+    let lowered = |f| keyed.lowered_answer(build, f);
     let copy = |a: &check::CopyAsk| keyed.copy_answer(build, a);
     let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
         keyed.instance_answer(build, k, ts, chain)
@@ -932,6 +944,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         konst: &konst,
         body: &body,
         lends: &lends,
+        lowered: &lowered,
         copy: &copy,
         instance: &instance,
     };

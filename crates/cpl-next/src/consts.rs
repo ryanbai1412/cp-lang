@@ -253,6 +253,7 @@ impl<'a> Evaluator<'a> {
         let keyed = self.keyed;
         let konst = |c| keyed.const_answer(c);
         let body = |f| keyed.body_answer(&build, f);
+        let lowered = |f| keyed.lowered_answer(&build, f);
         let copy = |a: &check::CopyAsk| keyed.copy_answer(&build, a);
         let instance = |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
             keyed.instance_answer(&build, k, ts, chain)
@@ -262,6 +263,7 @@ impl<'a> Evaluator<'a> {
             konst: &konst,
             body: &body,
             lends: &lends,
+            lowered: &lowered,
             copy: &copy,
             instance: &instance,
         };

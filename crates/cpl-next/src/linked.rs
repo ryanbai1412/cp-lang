@@ -400,16 +400,59 @@ impl Query for Lends {
     const FIXPOINT: bool = true;
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
-        let loaded = match scope {
-            Scope::Program(root) => modules::load(db, root),
-            Scope::Std => modules::load_std(db),
-        };
         let a = db
             .get::<Body>(&(scope.clone(), build.clone(), *tops, *f))?
             .map(|s| s.0);
         let Some(a) = a else {
             return Ok(None);
         };
+        let Some(low) = db.get::<Lowered>(&(scope.clone(), build.clone(), *tops, *f))? else {
+            return Ok(None);
+        };
+        let tys: Vec<cpl_next_ir::ty::Ty> = a.globals.iter().map(|g| g.ty.clone()).collect();
+        let marked = match (scope, tops) {
+            (Scope::Program(root), true) => {
+                db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?
+            }
+            _ => None,
+        };
+        let mut globals = marked.unwrap_or(tys);
+        let mutable: Vec<bool> = a.globals.iter().map(|g| g.mutable).collect();
+        let mut group = (low.0.funcs.iter().cloned())
+            .map(|f| (f.key.clone(), f))
+            .collect();
+        let lends = DbLends {
+            db,
+            scope: scope.clone(),
+            build: build.clone(),
+            tops: *tops,
+        };
+        let mut sigs = crate::lend_marks(&*d, &mut group, &mut globals, &mutable, &lends);
+        Ok(sigs.remove(f))
+    }
+    fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
+        Some(None)
+    }
+}
+
+/// `lowered(scope, build, tops, f)`: fn `f`'s body lowered from its own `body` answer alone, as
+/// generic IR not marked yet: its fn, the lambdas it makes and lowering's errors (structure.md
+/// S3: lower is a fn of one answer).
+pub struct Lowered;
+impl Query for Lowered {
+    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Value = Option<Shared<crate::lower::Lowered>>;
+    const NAME: &'static str = "lowered";
+    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), *tops, *f))? else {
+            return Ok(None);
+        };
+        let d = declared(db, scope)?;
+        let loaded = match scope {
+            Scope::Program(root) => modules::load(db, root),
+            Scope::Std => modules::load_std(db),
+        };
+        let a = a.0;
         let tys: Vec<cpl_next_ir::ty::Ty> = a.globals.iter().map(|g| g.ty.clone()).collect();
         let lambdas: std::collections::HashMap<_, _> = a.lambdas.iter().cloned().collect();
         let checked = |g| crate::check::has_body(&*d, g);
@@ -425,28 +468,7 @@ impl Query for Lends {
         };
         let key = cpl_next_ir::ir::FuncKey::Decl(*f);
         let low = crate::lower::lower_copy(&v, key, *f, &a.typed);
-        let marked = match (scope, tops) {
-            (Scope::Program(root), true) => {
-                db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?
-            }
-            _ => None,
-        };
-        let mut globals = marked.unwrap_or(tys);
-        let mutable: Vec<bool> = a.globals.iter().map(|g| g.mutable).collect();
-        let mut group = (low.funcs.into_iter())
-            .map(|f| (f.key.clone(), f))
-            .collect();
-        let lends = DbLends {
-            db,
-            scope: scope.clone(),
-            build: build.clone(),
-            tops: *tops,
-        };
-        let mut sigs = crate::lend_marks(&*d, &mut group, &mut globals, &mutable, &lends);
-        Ok(sigs.remove(f))
-    }
-    fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
-        Some(None)
+        Ok(Some(Shared(Arc::new(low))))
     }
 }
 
@@ -601,6 +623,15 @@ impl<'a> DbKeyed<'a> {
     ) -> Option<Arc<crate::check::BodyAnswer>> {
         let key = (self.scope.clone(), build.clone(), self.tops, f);
         self.db.get::<Body>(&key).ok().flatten().map(|s| s.0)
+    }
+    /// Fn `f`'s body under `build` lowered alone (`lowered`).
+    pub(crate) fn lowered_answer(
+        &self,
+        build: &Build,
+        f: cpl_next_ir::ty::FnId,
+    ) -> Option<Arc<crate::lower::Lowered>> {
+        let key = (self.scope.clone(), build.clone(), self.tops, f);
+        self.db.get::<Lowered>(&key).ok().flatten().map(|s| s.0)
     }
     /// The context copy `ask` under `build`, checked alone from its ask.
     pub(crate) fn copy_answer(
