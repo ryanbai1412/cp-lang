@@ -530,3 +530,14 @@ expires = 2026-12-07T00:00:00-08:00
 signed_by = "coordinator"
 signed_at = 2026-11-30T14:56:00-08:00
 hmac = "da4d97cafba0956ec45dd9fb26825bf85ec6032ea17f1c30496b4921b76a057d"
+
+[[raise]]
+counter = "next_own_before_sites"
+old = 1
+new = 4
+patch_id = "0a4d1e86d5147d6be3ba0839a1cec782e6383a63"
+why = "no new debt: the detector counted the own::lend_marks wrapper and not its 3 callers (Reached::marked_in, mark_top, the lowered-group query), found by the 15:00 trend audit; the 3 were already there; exit: ownership decided once after link (change 5); owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T15:22:00-08:00
+hmac = "f56e1cfbaee64de327e2a36c48c96edc40edd582e311c8446e3a9e2eeaf205b1"

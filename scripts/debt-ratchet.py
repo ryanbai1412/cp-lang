@@ -2301,13 +2301,29 @@ def next_own_before_sites(root: Path) -> list[str]:
     """Each place the new pipeline runs ownership other than its one pass after link
     (`own::after`): today `own::lend_marks`, which marks one body's lends before link so link
     keys an instance by them, each body reading its callees' `lends` answers. It goes when
-    link keys instances on per-body lend facts and own marks nothing before link (change 5)."""
-    out = []
-    for p in _rs_files(root, *_next_srcs(root), tests=False):
-        for i, line in enumerate(_lines(p), 1):
-            if not line.lstrip().startswith("//") and NEXT_OWN_BEFORE_RE.search(line):
-                out.append(f"{_rel(root, p)}:{i}")
-    return out
+    link keys instances on per-body lend facts and own marks nothing before link (change 5).
+    A wrapper fn around such a call counts each place that calls it too (15:00 trend audit:
+    one wrapper hid its 4 callers)."""
+    files = {p: list(_lines(p)) for p in _rs_files(root, *_next_srcs(root), tests=False)}
+    code = lambda l: "" if l.lstrip().startswith("//") else l.split("//")[0]
+    out, wrappers = [], set()
+    fn_re = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)")
+    for p, lines in files.items():
+        for i, line in enumerate(lines):
+            if NEXT_OWN_BEFORE_RE.search(code(line)):
+                out.append(f"{_rel(root, p)}:{i + 1}")
+                for h in range(i, -1, -1):
+                    if (m := fn_re.match(lines[h])) and _block(lines, h) >= i:
+                        wrappers.add(m.group(1))
+                        break
+    if wrappers:
+        call = re.compile(rf"(?<![\w:])(?:crate::|super::)?(?:{'|'.join(sorted(wrappers))})\s*\(")
+        for p, lines in files.items():
+            for i, line in enumerate(lines):
+                c = code(line)
+                if call.search(c) and not fn_re.match(c):
+                    out.append(f"{_rel(root, p)}:{i + 1}")
+    return sorted(set(out))
 
 
 def _wrong_rows_path(root: Path) -> Path:
@@ -5178,7 +5194,12 @@ def next_link_typed_fields(root: Path) -> list[str]:
     from. At its baseline, 6: `domains` and `ctx_impls` (`Whole`) and `rows` (`dom_rows`), at
     both builds of `Inputs` (the program's link and the constant evaluator's)."""
     start = re.compile(r"\binst::Inputs\s*\{")
-    typed = re.compile(r":\s*&?(?:\w+\.)?(?:whole\b|t\.)|\bTyped\b")
+    typed = re.compile(rf":\s*&?(?:\w+\.)?(?:whole\b|t\.)|\b{CHECK_ANSWER}\b")
+    # The anchor is the checker's answer types: with none left to find, this reads 0 by
+    # blindness, not by fact (15:00 trend audit), so it says so.
+    check = "\n".join(l for q in _rs_files(root, "crates/cpl-next-check/src", tests=False) for l in _lines(q))
+    if not re.search(rf"\bpub struct {CHECK_ANSWER}\b", check):
+        return ["crates/cpl-next-check/src: no checker answer type (the anchor moved; update this counter)"]
     out = []
     for p in _rs_files(root, "crates/cpl-next/src", tests=False):
         lines = list(_lines(p))

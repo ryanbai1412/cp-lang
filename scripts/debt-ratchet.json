@@ -3545,7 +3545,7 @@
     "solutions/2026-11-23-6/windows/cf2289D.cp",
     "solutions/2026-11-23-6/windows/cf2289E.cp"
   ],
-  "next_own_before_sites": 1,
+  "next_own_before_sites": 4,
   "explain_copy_mismatches_ids": [
     "spec/conformance/core-02/tuple-literal-keeps-a-local-two-items-read.cp: explain lists 2, the C++ makes 13",
     "spec/conformance/std-models/poly-algebra.cp: explain lists 9, the C++ makes 18",
