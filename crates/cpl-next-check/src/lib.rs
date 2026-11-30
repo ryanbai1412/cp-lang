@@ -34,6 +34,7 @@ mod free;
 mod growing;
 mod requires;
 pub use free::{free_vars, group_free};
+pub use growing::{expansive, Grows};
 pub use requires::{inherited, ret_cycle, Inherited, Uses};
 mod answers;
 mod from_op;
@@ -940,6 +941,8 @@ pub trait Keyed {
     fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;
     /// The error of the cycle of `_`-result fns `f` is the first fn of (R02.9.7, `ret_cycle`).
     fn ret_cycle(&self, f: FnId) -> Option<Msg>;
+    /// The E0319 errors of `f`'s calls that are a growing cycle's first (R08.2.10, `expansive`).
+    fn expansive(&self, f: FnId) -> Vec<Msg>;
 }
 
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
@@ -1257,7 +1260,7 @@ impl<'a> Checker<'a> {
 
     /// Checks the bodies the given items reach, and answers the whole.
     pub fn finish(self) -> Typed {
-        let (mut t, cx) = self.finished();
+        let (mut t, mut cx) = self.finished();
         let keyed = cx.keyed;
         let mut ids: Vec<FnId> = (t.fns.keys().copied())
             .chain(t.ctx_fns.iter().map(|c| c.1))
@@ -1283,6 +1286,12 @@ impl<'a> Checker<'a> {
                     false => t.errors.push(m),
                 }
             }
+        }
+        for &g in &ids {
+            t.errors.extend(keyed.expansive(g));
+        }
+        if !(t.errors.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
+            t.errors.append(&mut cx.growth);
         }
         let requires = |f: FnId| (keyed.inherited(f)).map_or(Vec::new(), |i| i.requires.clone());
         t.errors
@@ -1627,10 +1636,6 @@ impl<'a> Checker<'a> {
         let global_adds = (cx.global_adds.clone().into_iter())
             .map(|(k, ms)| (k, SetTy::Closed(ms)))
             .collect();
-        cx.growing_instantiation();
-        if !(cx.errors.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
-            cx.errors.append(&mut cx.growth);
-        }
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
             cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
         }

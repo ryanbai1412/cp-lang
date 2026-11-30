@@ -277,8 +277,7 @@ impl Query for Uses {
             }
         };
         let hole = |g| cpl_next_decls::views::FnFacts::ret_hole(&*d, g);
-        let uses =
-            |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a.typed, &*d, &hole);
+        let uses = |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a, &*d, &hole);
         Ok(a.map(|a| Same(Arc::new(uses(a)))))
     }
 }
@@ -322,6 +321,24 @@ impl Query for RetCycle {
                 .map(|s| s.0)
         };
         Ok(crate::check::ret_cycle(*f, &uses))
+    }
+}
+
+/// `expansive(scope, f)`: the E0319 errors of `f`'s calls that are a growing cycle's first
+/// (R08.2.10), from the bodies `f`'s calls reach.
+pub struct Expansive;
+impl Query for Expansive {
+    type Key = (Scope, cpl_next_ir::ty::FnId);
+    type Value = Vec<cpl_next_decls::diag::Msg>;
+    const NAME: &'static str = "expansive";
+    fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let uses = |g| {
+            (db.get::<Uses>(&(scope.clone(), g)))
+                .ok()
+                .flatten()
+                .map(|s| s.0)
+        };
+        Ok(crate::check::expansive(*f, &uses))
     }
 }
 
@@ -409,6 +426,10 @@ impl<'a> DbKeyed<'a> {
     }
 }
 impl crate::check::Keyed for DbKeyed<'_> {
+    fn expansive(&self, f: cpl_next_ir::ty::FnId) -> Vec<cpl_next_decls::diag::Msg> {
+        let got = self.db.get::<Expansive>(&(self.scope.clone(), f));
+        got.unwrap_or_default()
+    }
     fn ret(&self, f: cpl_next_ir::ty::FnId) -> Option<cpl_next_ir::ty::Ty> {
         // An input missing is said by the check that reads the same input.
         self.db.get::<Ret>(&(self.scope.clone(), f)).ok().flatten()

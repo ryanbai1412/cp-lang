@@ -14,11 +14,13 @@ pub struct Uses {
     /// The fn's name and where it is declared, as a cycle's error names it.
     pub name: String,
     pub span: cpl_next_ir::ids::SourceId,
+    pub grows: Vec<super::growing::Grows>,
 }
 
 impl Uses {
-    /// Fn `f`'s body `tf`; `ret_hole` says which fns have a `_` result.
-    pub fn of(f: FnId, tf: &TypedFn, items: &dyn Items, ret_hole: &dyn Fn(FnId) -> bool) -> Uses {
+    /// Fn `f`'s body answer `a`; `ret_hole` says which fns have a `_` result.
+    pub fn of(f: FnId, a: &BodyAnswer, items: &dyn Items, ret_hole: &dyn Fn(FnId) -> bool) -> Uses {
+        let tf = &a.typed;
         let holes = (tf.calls.iter())
             .filter(|c| ret_hole(f) && ret_hole(c.1))
             .map(|(at, g, _)| (at.clone(), *g))
@@ -29,6 +31,7 @@ impl Uses {
             holes,
             name: items.f(f).name.clone(),
             span: items.f(f).span.clone(),
+            grows: a.grows.clone(),
         }
     }
 }

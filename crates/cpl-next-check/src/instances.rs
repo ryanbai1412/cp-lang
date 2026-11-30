@@ -273,6 +273,8 @@ pub struct BodyAnswer {
     pub copies: Vec<CopyAsk>,
     /// The members its body gives sets, and its calls' `AddedAt`s (`settle_records`).
     pub adds: cpl_next_ir::ty::SetAdds,
+    /// Each call passing a parameter of its fn on, as `expansive` reads it (R08.2.10).
+    pub grows: Vec<super::growing::Grows>,
 }
 
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
@@ -307,6 +309,7 @@ impl Cx<'_> {
             lambdas,
             copies: self.asked_copies(),
             adds: self.own_adds(),
+            grows: Vec::new(),
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.

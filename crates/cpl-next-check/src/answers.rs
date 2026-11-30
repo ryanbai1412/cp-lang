@@ -25,7 +25,9 @@ impl Checker<'_> {
         let n = cx.errors.len();
         let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
         let typed = cx.check_fn(g, Vec::new());
-        Some(cx.answered(typed, n, &had))
+        let mut a = cx.answered(typed, n, &had);
+        a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
+        Some(a)
     }
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
     pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {

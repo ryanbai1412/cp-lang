@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashSet};
 
 /// A type parameter or a set parameter of a fn.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-enum Slot {
+pub enum Slot {
     Ty(usize),
     Set(usize),
 }
@@ -133,39 +133,50 @@ impl Named<'_> {
     }
 }
 
+/// One call of a body passing a parameter of its fn on to a callee's, as `expansive` reads it:
+/// how much deeper it sits there, and the error it is when it is a cycle's first growing call.
+#[derive(Clone, PartialEq)]
+pub struct Grows {
+    pub from: (FnId, Slot),
+    pub to: (FnId, Slot),
+    pub grows: i64,
+    pub msg: Option<Msg>,
+}
+
 impl Cx<'_> {
-    /// R08.2.10: each call passes its caller's type and set parameters to the callee's, as
-    /// themselves or inside a larger type or closure. A cycle of calls that comes back deeper
-    /// makes a new instance on every round, so its first such call is E0319. A call through a
-    /// trait's fn is not followed to the impl it reaches yet: link's instance limit is the backstop.
-    pub(super) fn growing_instantiation(&mut self) {
-        let items = self.items;
-        let mut callers: Vec<FnId> = self.fns.keys().copied().collect();
-        callers.sort_by_key(|&f| items.fn_place(f));
+    /// Each call of `caller`'s `body` passing a parameter on (`generic_calls`), with the error it
+    /// is when it is the first growing call of its cycle (R08.2.10); `own` are its lambdas.
+    pub(super) fn grows_of(
+        &mut self,
+        caller: FnId,
+        body: &TExpr,
+        own: &[(LambdaId, LambdaInfo)],
+    ) -> Vec<Grows> {
         let mut bodies = HashMap::new();
-        for f in self.fns.values() {
-            f.body.each(&mut |e| {
-                if let TK::Lambda { id, body, .. } = &e.kind {
-                    bodies.insert(*id, &**body);
-                }
-            });
-        }
+        body.each(&mut |e| {
+            if let TK::Lambda { id, body, .. } = &e.kind {
+                bodies.insert(*id, &**body);
+            }
+        });
+        let mut infos = self.lambdas.clone();
+        infos.extend(own.iter().cloned());
         let mut named = Named {
             bodies,
-            lambdas: &self.lambdas,
+            lambdas: &infos,
             memo: HashMap::new(),
         };
-        let edges: Vec<Edge> = (callers.iter())
-            .flat_map(|&caller| generic_calls(caller, &self.fns[&caller].body, &mut named))
-            .collect();
-        for e in growing_calls(&edges) {
-            let (Some((span, t)), (caller, slot)) = (&e.at, e.from) else {
-                continue;
-            };
-            let (caller_d, callee) = (items.f(caller), items.f(e.to.0));
-            self.b.item = caller_d.item.clone();
-            self.b.generics = caller_d.generics.clone();
-            let name = &callee.name;
+        let edges = generic_calls(caller, body, &mut named);
+        drop(named);
+        let items = self.items;
+        let (item, generics) = (self.b.item.clone(), self.b.generics.clone());
+        let mut out = Vec::new();
+        for e in edges {
+            let msg = e.at.as_ref().map(|(span, t)| {
+                let slot = e.from.1;
+                let (caller_d, callee) = (items.f(caller), items.f(e.to.0));
+                self.b.item = caller_d.item.clone();
+                self.b.generics = caller_d.generics.clone();
+                let name = &callee.name;
             let (text, help) = match (t, slot) {
                 (Some(t), Slot::Ty(i)) => {
                     let (outer, inner) = (self.show(&Ty::Param(i)), self.show(t));
@@ -179,10 +190,55 @@ impl Cx<'_> {
                     (text, "a generic fn is compiled once per set of closures it is given: pass the closure on as it is, or keep what grows in a value of one fixed type (R08.2.10)")
                 }
             };
-            let code = cpl_diag::codes::GROWING_INSTANTIATION;
-            self.err_help(*span, Msg::verdict(code, text), Some(help.to_string()));
+                let code = cpl_diag::codes::GROWING_INSTANTIATION;
+                let mut m = Msg::at(self.b.item.at(*span), Msg::verdict(code, text));
+                m.help = Some(help.to_string());
+                m
+            });
+            out.push(Grows {
+                from: e.from,
+                to: e.to,
+                grows: e.grows,
+                msg,
+            });
         }
+        self.b.item = item;
+        self.b.generics = generics;
+        out
     }
+}
+
+/// R08.2.10: the E0319 errors of `f`'s own calls, each the first growing call of a cycle of
+/// generic calls, read from the answers of the bodies `f`'s calls reach (structure.md change
+/// 1b, `expansive`): the same whichever fn of the cycle is asked first. A call through a
+/// trait's fn is not followed to the impl it reaches yet: link's instance limit is the backstop.
+pub fn expansive(f: FnId, uses: &dyn Fn(FnId) -> Option<std::sync::Arc<Uses>>) -> Vec<Msg> {
+    let (mut seen, mut todo) = (HashSet::from([f]), vec![f]);
+    let mut got = Vec::new();
+    while let Some(g) = todo.pop() {
+        let Some(u) = uses(g) else { continue };
+        for e in &u.grows {
+            if seen.insert(e.to.0) {
+                todo.push(e.to.0);
+            }
+        }
+        got.push(u);
+    }
+    // In the order the bodies are written, as the first growing call of a cycle is chosen.
+    got.sort_by(|a, b| a.span.cmp(&b.span));
+    let all: Vec<&Grows> = got.iter().flat_map(|u| u.grows.iter()).collect();
+    let edges: Vec<Edge> = (all.iter())
+        .map(|g| Edge {
+            from: g.from,
+            to: g.to,
+            grows: g.grows,
+            at: g.msg.as_ref().map(|_| (Span::default(), None)),
+        })
+        .collect();
+    (growing_calls(&edges).into_iter())
+        .filter(|&i| all[i].from.0 == f)
+        .filter_map(|i| all[i].msg.clone())
+        .collect()
 }
 
 /// `generic_calls(f)`: each parameter of `caller` that a call in its generic `body` passes on to
@@ -220,7 +276,7 @@ fn generic_calls(caller: FnId, body: &TExpr, named: &mut Named) -> Vec<Edge> {
 
 /// The first call written in each cycle of edges that comes back deeper: a strongly connected
 /// part of the graph with a cycle of positive total `grows` (Bellman-Ford, longest paths).
-fn growing_calls(edges: &[Edge]) -> Vec<&Edge> {
+fn growing_calls(edges: &[Edge]) -> Vec<usize> {
     let mut nodes: Vec<Node> = edges.iter().flat_map(|e| [e.from, e.to]).collect();
     let mut met = HashSet::new();
     nodes.retain(|n| met.insert(*n));
@@ -232,7 +288,7 @@ fn growing_calls(edges: &[Edge]) -> Vec<&Edge> {
     let part = parts(&out);
     let mut found = Vec::new();
     let mut seen = BTreeSet::new();
-    for e in edges {
+    for (i, e) in edges.iter().enumerate() {
         let p = part[index[&e.from]];
         if part[index[&e.to]] != p || e.grows <= 0 || e.at.is_none() || !seen.insert(p) {
             continue;
@@ -262,7 +318,7 @@ fn growing_calls(edges: &[Edge]) -> Vec<&Edge> {
             }
         };
         if grows {
-            found.push(e);
+            found.push(i);
         }
     }
     found
