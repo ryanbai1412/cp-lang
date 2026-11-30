@@ -906,7 +906,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
-        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        assert!(t.msgs.is_empty(), "{:?}", t.msgs);
         let bodies: std::collections::HashMap<String, String> = (d.fns.ids())
             .filter(|id| ["apply_twice", "left", "edited", "right"].contains(&&*d.f(*id).name))
             .filter_map(|id| answered(&db, &root, id).map(|f| (id, f)))
@@ -956,7 +956,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
-        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        assert!(t.msgs.is_empty(), "{:?}", t.msgs);
         let mut by: Vec<(String, Vec<String>)> = (d.fns.ids())
             .filter(|id| ["left", "right"].contains(&&*d.f(*id).name))
             .filter(|id| d.of_program(d.f(*id).module))
@@ -1033,7 +1033,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
-        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        assert!(t.msgs.is_empty(), "{:?}", t.msgs);
         let n = (d.fns.ids())
             .find(|id| d.f(*id).name == "n" && d.of_program(d.f(*id).module))
             .expect("n");
@@ -1059,7 +1059,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
         .finish_instance(&key, &ts, &[]);
         assert!(a.msgs.is_empty(), "{:?}", a.msgs);
         assert!(a.typed.is_some(), "{:?}", a.copy);
-        let had: Vec<_> = t.lambdas.keys().copied().collect();
+        let had: Vec<_> = t.lambdas.iter().map(|(id, _)| *id).collect();
         (made, had, a.lambdas.iter().map(|(id, _)| *id).collect())
     };
     let (made, _, _) = run("print(n([4], [5, 6]))", None);
@@ -1147,7 +1147,7 @@ fn an_instance_asked_twice_is_checked_once() {
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
-        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        assert!(t.msgs.is_empty(), "{:?}", t.msgs);
         let n = (d.fns.ids())
             .find(|id| d.f(*id).name == "n" && d.of_program(d.f(*id).module))
             .expect("n");
@@ -1241,7 +1241,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             m.at.as_ref()
                 .is_some_and(|a| &*a.item.module == modules::PROGRAM)
         };
-        let ours: Vec<_> = t.errors.iter().filter(ours).collect();
+        let ours: Vec<_> = t.msgs.iter().filter(ours).collect();
         assert!(ours.is_empty(), "{ours:?}");
         let top = (d.fns.ids()).find(|id| d.f(*id).name == "top");
         let shown = top.and_then(|id| answered(&db, &root, id));
@@ -2070,7 +2070,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let ours = |m: &&cpl_next_decls::diag::Msg| {
         (m.at.as_ref()).is_some_and(|a| &*a.item.module == modules::PROGRAM)
     };
-    let errors: Vec<_> = whole.errors.iter().filter(ours).collect();
+    let errors: Vec<_> = whole.msgs.iter().filter(ours).collect();
     assert!(errors.is_empty(), "{errors:?}");
     assert_eq!(mine.len(), 8);
     let answer = |db: &Db, root: &FileId, f: ty::FnId| {

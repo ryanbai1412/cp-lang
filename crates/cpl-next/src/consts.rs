@@ -227,13 +227,13 @@ impl<'a> Evaluator<'a> {
         let mut t = c.finish();
         // The `@reject` requirements of the generic calls the run makes, as the program's build
         // decides them.
-        t.errors.extend(check::top_decided(self.keyed, &t.calls));
+        t.msgs.extend(check::top_decided(self.keyed, &t.typed.calls));
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
-        if (t.errors.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
+        if (t.msgs.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
             return Ran::Open;
         }
-        let gs: Vec<usize> = (t.main.iter())
+        let gs: Vec<usize> = (t.stmts().iter())
             .filter_map(|s| match s {
                 check::TStmt::Let(check::VarRef::Global(g), _) => Some(*g),
                 _ => None,
@@ -242,7 +242,7 @@ impl<'a> Evaluator<'a> {
         let Some(gs) = gs.get(gs.len().wrapping_sub(lets)..) else {
             return Ran::Open;
         };
-        let mut low = lower::lower(self.d, &t, self, self.loaded);
+        let mut low = lower::lower(self.d, &t, self.keyed.build().checks, self, self.loaded);
         if !low.errors.is_empty() {
             return Ran::Open;
         }

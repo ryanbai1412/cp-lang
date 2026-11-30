@@ -288,6 +288,16 @@ pub struct BodyAnswer {
     pub domains: Vec<(DomId, super::DomInfo)>,
 }
 
+impl BodyAnswer {
+    /// The statements of a top level's answer, `main`'s body; none for a fn's.
+    pub fn stmts(&self) -> &[super::TStmt] {
+        match &self.typed.body.kind {
+            super::TK::Block(stmts, _) => stmts,
+            _ => &[],
+        }
+    }
+}
+
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct CopyAsk {
@@ -387,8 +397,10 @@ impl Cx<'_> {
 
 /// The lambdas checked since `had`.
 pub(super) fn made_lambdas(cx: &Cx, had: &HashSet<LambdaId>) -> Vec<(LambdaId, LambdaInfo)> {
-    (cx.lambdas.iter())
+    let mut made: Vec<_> = (cx.lambdas.iter())
         .filter(|(id, _)| !had.contains(id))
         .map(|(id, l)| (*id, l.clone()))
-        .collect()
+        .collect();
+    made.sort_by_key(|(id, _)| *id);
+    made
 }

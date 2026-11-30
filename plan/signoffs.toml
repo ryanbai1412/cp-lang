@@ -485,3 +485,25 @@ expires = 2026-12-07T00:00:00-08:00
 signed_by = "coordinator"
 signed_at = 2026-11-30T13:41:12-08:00
 hmac = "6e927f4efb8f414f6f915af1334d49c2a1399c9c4d56c4d99da42088a910a376"
+
+[[raise]]
+counter = "next_lower_relay_fields"
+old = 1
+new = 3
+patch_id = "b972936ee0d018f7f510dbf580e2584cab1e6799"
+why = "no new debt: the detector looked for a Generic { .. } literal after d3deea97c renamed it Top, and for a typed: &Typed parameter; it now finds lower's checker-answer parameter by type and the Top literal, and sees adds, domains and the globals zip that were already there; exit: link reads each answer's adds and domains by key and lower's Top goes; owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T13:55:25-08:00
+hmac = "468d0b6a1023dce7d9723b437bb5f5afa63934835bb4e4325f19a0cde8503a4c"
+
+[[raise]]
+counter = "next_phase1_leftovers"
+old = 21
+new = 23
+patch_id = "b972936ee0d018f7f510dbf580e2584cab1e6799"
+why = "no new debt: the leftover list named Generic's fields after d3deea97c renamed it Top; it now names Top, whose adds and domains were already there; exit: delete lower's Top; owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T13:55:25-08:00
+hmac = "6f1cc5900ef5e442002dd10480c9eec77fd1f65cae08b975a124d575688be661"

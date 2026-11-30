@@ -100,30 +100,36 @@ pub fn fields(d: &dyn cpl_next_decls::views::Items, values: &dyn Consts, s: Stru
         .collect()
 }
 
-pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Top {
+/// The top level's answer lowered: its body is `main`, its locals the globals.
+pub fn lower(d: &Decls, top: &BodyAnswer, checks: Checks, values: &dyn Consts, src: &Loaded) -> Top {
     let mut out = Top {
         funcs: HashMap::new(),
         globals: Vec::new(),
         errors: Vec::new(),
         untyped: Vec::new(),
-        adds: typed.adds.clone(),
-        domains: lowered_doms(d, &typed.domains),
+        adds: top.adds.clone(),
+        domains: (top.domains.iter())
+            .map(|(i, x)| (i.clone(), lowered_dom(d, i, x)))
+            .collect(),
     };
+    let rows = &top.typed.locals;
+    let main = top.stmts();
+    let lambdas: HashMap<LambdaId, LambdaInfo> = top.lambdas.iter().cloned().collect();
     let checked = |f: FnId| cpl_next_check::has_body(d, f);
-    let tys: Vec<Ty> = typed.globals.iter().map(|g| g.ty.clone()).collect();
+    let tys: Vec<Ty> = rows.iter().map(|g| g.ty.clone()).collect();
     let v = ItemIn {
         items: d,
         facts: d,
         lines: src,
         globals: &tys,
-        rows: &typed.globals,
+        rows,
         checked: &checked,
-        lambdas: &typed.lambdas,
-        checks: typed.checks,
+        lambdas: &lambdas,
+        checks,
     };
     let mut lw = lw(&v);
     let mut body = Vec::new();
-    for s in &typed.main {
+    for s in main {
         lw.stmt(s, &mut body);
     }
     let (sites, origins) = lw.take_sites();
@@ -166,7 +172,7 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Top
     }
     out.errors = lw.errors;
     out.untyped = lw.untyped;
-    out.globals = (lw.globals.into_iter().zip(&typed.globals))
+    out.globals = (lw.globals.into_iter().zip(&top.typed.locals))
         .map(|(ty, g)| GlobalDecl {
             ty,
             row: GlobalRow {

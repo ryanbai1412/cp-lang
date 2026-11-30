@@ -326,7 +326,7 @@ pub(crate) struct Front {
     /// What the parser could not read; a later layer says nothing there.
     rejected: Vec<SourceId>,
     d: std::sync::Arc<decls::Decls>,
-    t: std::sync::Arc<check::Typed>,
+    t: std::sync::Arc<check::BodyAnswer>,
     /// The top level lowered and marked, and the bodies it and link reached, as lowered.
     top: Arc<lower::Top>,
     written: Vec<ir::Func<ty::Ty>>,
@@ -789,8 +789,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let keyed = linked::DbKeyed::program(db, root, build);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
-    out.extend(diags(Stage::Check, &t.errors));
-    let top_decided = check::top_decided(&keyed, &t.calls);
+    out.extend(diags(Stage::Check, &t.msgs));
+    let top_decided = check::top_decided(&keyed, &t.typed.calls);
     out.extend(diags(Stage::Check, &top_decided));
     let top = db
         .get::<linked::MarkedTop>(&(root.clone(), build.clone()))?
@@ -848,7 +848,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let Said { checked, lowered } = std::mem::take(&mut said);
     out.extend(diags(Stage::Check, &checked));
     out.extend(diags(Stage::Lower, &lowered));
-    let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
+    let clean = loaded.errors.is_empty() && t.msgs.is_empty() && d.errors.is_empty();
     let clean = clean && top_decided.is_empty();
     let clean = clean && checked.is_empty() && lowered.is_empty();
     let linked = match link {
@@ -880,7 +880,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         }
         _ => None,
     };
-    let mut domains = t.domains.clone();
+    let mut domains = check::Domains::default();
+    domains.extend(t.domains.iter().cloned());
     for (_, a) in &fn_bodies {
         domains.extend(a.domains.iter().cloned());
     }
@@ -1022,9 +1023,9 @@ pub(crate) fn std_group_unchecked(
         Some(crate::Seed { top: &[] }),
     )
     .finish();
-    t.errors.extend(check::top_decided(&keyed, &t.calls));
+    t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
     let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
-        .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
+        .chain(staged(Stage::Check, &t.msgs, &loaded, &[]))
         .chain(staged(Stage::Check, &said, &loaded, &[]))
         .collect();
     let of = |d: &Diag| (d.at.as_ref().map(|a| a.file.clone())).or(d.module.clone());
@@ -1084,9 +1085,9 @@ fn std_unchecked_in(
         Some(crate::Seed { top: &d.statements }),
     )
     .finish();
-    t.errors.extend(check::top_decided(&keyed, &t.calls));
+    t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
     let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
-        .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
+        .chain(staged(Stage::Check, &t.msgs, &loaded, &[]))
         .chain(staged(Stage::Check, &said, &loaded, &[]));
     let own = |d: &Diag| {
         d.at.as_ref()
@@ -1251,7 +1252,7 @@ pub(crate) fn types(f: &Front) -> Vec<TypedAt> {
     let ours = |item: &ItemId| (*item.module == *modules::PROGRAM).then(|| item.clone());
     // Each run of top-level statements follows the `Item` naming the item it is from.
     let mut item = None;
-    for s in &f.t.main {
+    for s in f.t.stmts() {
         match (s, &item) {
             (check::TStmt::Item(it), _) => item = ours(it),
             (s, Some(it)) => s.each(&mut |e| add(it, &[], e)),

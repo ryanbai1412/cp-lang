@@ -480,28 +480,6 @@ impl DomInfo {
     }
 }
 
-#[derive(PartialEq)]
-pub struct Typed {
-    /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
-    pub checks: Checks,
-    pub domains: Domains,
-    /// The context copies the top level calls (R09.1.4), each its own copy answer.
-    pub copies: Vec<CopyAsk>,
-    pub globals: Vec<Local>,
-    /// Each top-level value and its global's row, as the whole top level leaves it: what a
-    /// body checked on its own reads for a top-level value (`global`).
-    pub values: Vec<(cpl_next_ir::ty::TopValueId, Local)>,
-    pub main: Vec<TStmt>,
-    pub lambdas: HashMap<LambdaId, LambdaInfo>,
-    /// What the top level and the copies it checked put in sets: each fn's set parameters,
-    /// each global's sets, and each call passing a set argument (`SetTy::AddedAt`).
-    pub adds: cpl_next_ir::ty::SetAdds,
-    pub errors: Vec<Msg>,
-    /// The top level's calls at their type arguments, which decide the `@reject`ed defaults
-    /// their callees take (R06.4.17, `top_decided`).
-    pub calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
-}
-
 enum SetVar {
     Link(usize),
     Root(Vec<Member>),
@@ -1221,16 +1199,17 @@ impl<'a> Checker<'a> {
         self.values.push(at);
     }
 
-    /// Checks the bodies the given items reach, and answers the whole.
-    pub fn finish(self) -> Typed {
+    /// The top level's answer: `main` as a body, its locals the globals (each `binds` the
+    /// top-level value it holds), its calls those `top_decided` reads.
+    pub fn finish(self) -> BodyAnswer {
         let (mut t, mut cx) = self.finished();
-        if !(t.errors.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
-            t.errors.append(&mut cx.growth);
+        if !(t.msgs.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
+            t.msgs.append(&mut cx.growth);
         }
         t
     }
 
-    fn finished(self) -> (Typed, Cx<'a>) {
+    fn finished(self) -> (BodyAnswer, Cx<'a>) {
         let Checker {
             mut cx,
             errs,
@@ -1469,7 +1448,6 @@ impl<'a> Checker<'a> {
         for g in &mut globals {
             g.ty = cx.zonk(&g.ty);
         }
-        let lambdas = cx.lambdas.clone();
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
             cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
         }
@@ -1486,22 +1464,32 @@ impl<'a> Checker<'a> {
                 l.binds = Some(k.2);
             }
         }
-        let values = (cx.top_keys.iter().zip(&cx.top_slots))
-            .filter_map(|(k, &g)| Some((k.2, globals.get(g)?.clone())))
-            .collect();
-        let typed = Typed {
-            checks: cx.checks,
-            domains: cx.domains.clone(),
-            copies,
-            globals,
-            values,
+        let typed = TypedFn {
+            self_local: None,
+            params: Vec::new(),
+            locals: globals,
+            body: TExpr {
+                kind: TK::Block(main_z, None),
+                ty: Ty::Unit,
+                span: Span::default(),
+            },
+            ret: Ty::Unit,
+            region: None,
+            requires: Vec::new(),
             calls: cx.b.calls.clone(),
-            main: main_z,
-            lambdas,
-            adds,
-            errors: cx.errors.clone(),
+            ctx: Vec::new(),
         };
-        (typed, cx)
+        let top = BodyAnswer {
+            typed,
+            msgs: cx.errors.clone(),
+            lambdas: instances::made_lambdas(&cx, &HashSet::new()),
+            copies,
+            adds,
+            grows: Vec::new(),
+            per_instance: false,
+            domains: cx.domains.since(&Domains::default()),
+        };
+        (top, cx)
     }
 }
 

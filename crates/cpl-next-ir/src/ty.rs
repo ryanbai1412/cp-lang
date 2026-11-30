@@ -3,7 +3,7 @@
 use crate::prog::Holds;
 
 /// A fn declaration: an index into `Decls::fns`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct FnId(pub crate::ids::ItemNo);
 /// A value the program's top level binds under one name, numbered by its item (`ItemNo`), so
 /// not by its place in `Decls::top_values`.
@@ -17,7 +17,7 @@ pub struct StructId(pub crate::ids::ItemNo);
 pub struct TraitId(pub crate::ids::ItemNo);
 pub type LocalId = usize;
 /// The body what a check makes sits in: the top level, a fn, or a library const's initializer.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum BodyOf {
     Top,
     Fn(FnId),
@@ -28,7 +28,7 @@ pub enum BodyOf {
 /// lambdas it is: what checks it, not the order bodies are checked. Printed
 /// `LambdaId(owner:copy:n)`, the owner blank at the top level and `c` and its number for a
 /// const, and read back by [`str::parse`] from the part inside the parentheses.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct LambdaId {
     pub owner: BodyOf,
     pub copy: u64,

@@ -101,7 +101,7 @@ impl Query for Linked {
 pub struct Top;
 impl Query for Top {
     type Key = (FileId, Build);
-    type Value = Shared<crate::check::Typed>;
+    type Value = Shared<crate::check::BodyAnswer>;
     const NAME: &'static str = "top";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
@@ -132,7 +132,9 @@ impl Query for Tops {
     const NAME: &'static str = "tops";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let top = db.get::<Top>(&(root.clone(), build.clone()))?;
-        Ok(top.0.values.clone().into())
+        Ok((top.0.typed.locals.iter())
+            .filter_map(|l| Some((l.binds?, l.clone())))
+            .collect())
     }
 }
 
@@ -540,7 +542,7 @@ impl Query for LoweredTop {
         let keyed = DbKeyed::program(db, root, build);
         let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
         Ok(Shared(Arc::new(crate::lower::lower(
-            &d, &t, &values, &loaded,
+            &d, &t, build.checks, &values, &loaded,
         ))))
     }
 }

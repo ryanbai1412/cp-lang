@@ -2612,7 +2612,9 @@ def next_text_after_resolve(root: Path) -> list[str]:
 
 # The whole-program bundles between layers (structure.md 1b and 2): every field is an answer the
 # query database should hold per key instead.
-NEXT_BUNDLES = (("crates/cpl-next-check/src/lib.rs", "Typed"), ("crates/cpl-next-lower/src/lib.rs", "Top"))
+# The checker's `Typed` went in the top-answer commit: the top level's answer is a `BodyAnswer`,
+# keyed like every body's (the top level is one item, structure.md S4).
+NEXT_BUNDLES = (("crates/cpl-next-lower/src/lib.rs", "Top"),)
 
 
 def next_bundle_fields(root: Path) -> list[str]:
@@ -2623,14 +2625,16 @@ def next_bundle_fields(root: Path) -> list[str]:
     before it existed). This reaches 0 when both are deleted."""
     out = []
     for rel, name in NEXT_BUNDLES:
-        inside = False
+        inside = found = False
         for i, l in enumerate(_lines(root / rel), 1):
             if re.match(rf'pub struct {name}\b.*\{{\s*$', l):
-                inside = True
+                inside = found = True
             elif inside and l.startswith("}"):
                 break
             elif inside and re.match(r'\s{4}pub\s+\w+:', l):
                 out.append(f"{rel}:{i}")
+        if not found:
+            out.append(f"{rel}: no `pub struct {name}`; drop it from NEXT_BUNDLES if deleted, else point the counter at its new name")
     return out
 
 
@@ -5330,7 +5334,7 @@ PHASE1_LEFTOVERS = (
     + [("cpl-next-check", "variant", "TK", "Owned")]
     + [("cpl-next-ir", "struct", None, n) for n in ("SetAdds", "Whole", "Summaries")]
     + [("cpl-next-ir", "field", "Func", n) for n in ("temps", "instances")]
-    + [("cpl-next-lower", "field", "Generic", n) for n in ("ctx_impls", "domains", "structs", "adds")]
+    + [("cpl-next-lower", "field", "Top", n) for n in ("ctx_impls", "domains", "structs", "adds")]
     + [("*", "const", None, n) for n in ("LIMIT", "SETTLE")]
     + [("cpl-next-own", "struct", None, "Before"), ("cpl-next-own", "fn", None, "before"),
        ("cpl-next-own", "fn", None, "mark")]
@@ -5384,31 +5388,33 @@ def next_lower_relay_fields(root: Path) -> list[str]:
     = ...` reading `typed.`, and a `for` over `typed.` that writes `out.` and lowers nothing
     (no use of `lw`). A relay forges `next_link_typed_fields` and `link_reads_check` by passing checker
     output through lower, so this counts by provenance. Owner D/C; target 0."""
-    sig = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)\s*\(.*\btyped:\s*&Typed\b")
+    sig = re.compile(rf"^(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)\s*\(.*\b(\w+):\s*&{CHECK_ANSWER}\b")
     field = re.compile(r"^\s*\w+\s*:")
-    call = re.compile(r"\b(\w+)\s*\([^)]*\btyped\b(?!\.)")
     code = lambda l: l.split("//")[0]
     out = []
     for p in _rs_files(root, "crates/cpl-next-lower/src", tests=False):
         lines = list(_lines(p))
         fns = {m.group(1): i for i, l in enumerate(lines) if (m := sig.match(l))}
+        params = {m.group(1): m.group(2) for l in lines if (m := sig.match(l))}
         hit = lambda j: out.append(f"{_rel(root, p)}:{j + 1}")
-        for i in fns.values():
+        for f, i in fns.items():
+            t = params[f] + "."
+            call = re.compile(rf"\b(\w+)\s*\([^)]*\b{params[f]}\b(?!\.)")
             end = _block(lines, i)
             j = i + 1
             while j <= end:
                 c = code(lines[j])
-                if re.search(r"\bGeneric\s*\{", c):
+                if re.search(r"\b(?:Generic|Top)\s*\{", c):
                     lit = _block(lines, j)
                     for k in range(j + 1, lit + 1):
                         ck = code(lines[k])
-                        if field.match(ck) and "typed." in ck:
+                        if field.match(ck) and t in ck:
                             hit(k)
                         for name in call.findall(ck):
                             if name in fns:
                                 h = fns[name]
                                 for m in range(h + 1, _block(lines, h) + 1):
-                                    if "typed." in code(lines[m]):
+                                    if params[name] + "." in code(lines[m]):
                                         hit(m)
                     j = lit + 1
                     continue
@@ -5416,11 +5422,11 @@ def next_lower_relay_fields(root: Path) -> list[str]:
                     k = j
                     while k < end and not code(lines[k]).rstrip().endswith(";"):
                         k += 1
-                    if any("typed." in code(lines[x]) for x in range(j, k + 1)):
+                    if any(t in code(lines[x]) for x in range(j, k + 1)):
                         hit(j)
                     j = k + 1
                     continue
-                if re.match(r"^\s*for\b.*\bin\b.*\btyped\.", c):
+                if re.match(rf"^\s*for\b.*\bin\b.*\b{params[f]}\.", c):
                     body = [code(lines[x]) for x in range(j + 1, _block(lines, j) + 1)]
                     if any(re.search(r"\bout\.", b) for b in body) and not any(re.search(r"\blw\b", b) for b in body):
                         hit(j)
@@ -5431,6 +5437,8 @@ def next_lower_relay_fields(root: Path) -> list[str]:
 # What check decided, read where link's inputs are built: the checker's `Typed` (`f.t.`,
 # `typed.`), or a field of lower's `Top` that lower copies from `Typed` unchanged.
 CHECK_READ_RE = r"\b(?:\w+\.)?t\.\w+|\btyped\."
+# The checker's answers lower takes by reference; its parameter of one is a check verdict.
+CHECK_ANSWER = r"(?:Typed|BodyAnswer|TypedFn|ConstAnswer|InstanceAnswer)"
 LOWER_TOP = "crates/cpl-next-lower/src/lib.rs"
 
 
@@ -5442,11 +5450,15 @@ def lower_copied_fields(root: Path) -> list[str] | None:
     if not p.is_file():
         return None
     lines = list(_lines(p))
+    sig = re.compile(rf"^(?:pub(?:\([^)]*\))?\s+)?fn\s+\w+\s*\(.*\b(\w+):\s*&{CHECK_ANSWER}\b")
+    param = None
     for i, l in enumerate(lines):
-        if re.search(r"=\s*Top\s*\{", l.split("//")[0]):
+        if m := sig.match(l):
+            param = m.group(1)
+        if param and re.search(r"=\s*Top\s*\{", l.split("//")[0]):
             body = [lines[k].split("//")[0] for k in range(i + 1, _block(lines, i) + 1)]
             return [m.group(1) for c in body
-                    if (m := re.match(r"^\s*(\w+)\s*:\s*typed\.(\w+)(?:\.clone\(\))?\s*,?\s*$", c))]
+                    if (m := re.match(rf"^\s*(\w+)\s*:\s*{param}\.(\w+)(?:\.clone\(\))?\s*,?\s*$", c))]
     return None
 
 
