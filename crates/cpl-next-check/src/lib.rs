@@ -1314,14 +1314,15 @@ impl<'a> Checker<'a> {
         (typed, Instances::new(cx))
     }
 
-    /// `finish`, and the global top-level value `id` binds as the check left it: what a body
-    /// checked on its own reads for that value (structure.md change 1b, `global`).
-    pub fn finish_global(self, id: cpl_next_ir::ty::TopValueId) -> Option<(LocalId, Ty)> {
+    /// Each top-level value, the global it binds and that global's type, as the whole top level
+    /// leaves them: what a body checked on its own reads for a top-level value (structure.md
+    /// change 1b, `global`). A later statement can still fix a value's type (`var v = []` then
+    /// `v.push(3)`), so this is the whole top level's answer, not a prefix's.
+    pub fn finish_tops(self) -> Vec<(cpl_next_ir::ty::TopValueId, LocalId, Ty)> {
         let (typed, cx) = self.finished();
-        let slot = (cx.top_keys.iter())
-            .position(|k| k.2 == id)
-            .map(|i| cx.top_slots[i])?;
-        Some((slot, typed.globals.get(slot)?.ty.clone()))
+        (cx.top_keys.iter().zip(&cx.top_slots))
+            .filter_map(|(k, &g)| Some((k.2, g, typed.globals.get(g)?.ty.clone())))
+            .collect()
     }
 
     fn finished(self) -> (Typed, Cx<'a>) {

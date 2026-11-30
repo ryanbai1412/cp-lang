@@ -112,34 +112,40 @@ impl Query for Linked {
     }
 }
 
-/// `global(root, id)`: the global the program's top-level value `id` binds and its type, as the
-/// top level up to that value's `let` leaves it. A body checked on its own reads a top-level
-/// value through this (structure.md change 1b), so its answer does not depend on which bodies
-/// were checked before it.
-pub struct Global;
-impl Query for Global {
-    type Key = (FileId, cpl_next_ir::ty::TopValueId);
-    type Value = Option<(usize, cpl_next_ir::ty::Ty)>;
-    const NAME: &'static str = "global";
-    fn compute(db: &Db, (root, id): &Self::Key) -> Result<Self::Value, DbError> {
+/// `tops(root)`: each of the program's top-level values, the global it binds and its type, from
+/// one check of the whole top level (a later statement can still fix a value's type).
+pub struct Tops;
+impl Query for Tops {
+    type Key = FileId;
+    type Value = Arc<[(cpl_next_ir::ty::TopValueId, usize, cpl_next_ir::ty::Ty)]>;
+    const NAME: &'static str = "tops";
+    fn compute(db: &Db, root: &FileId) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
-        let Some(v) = d.top_values.iter().find(|v| v.id == *id) else {
-            return Ok(None);
-        };
-        let Some(end) = d.statements.iter().position(|s| *s == v.item) else {
-            return Ok(None);
-        };
         let loaded = modules::load(db, root);
         let values = crate::consts::Evaluator::new(&d, &loaded);
         let c = crate::checker(
             &d,
             &loaded,
             &values,
-            crate::Build::program(None, cpl_next_ir::build::Checks::CHECKED),
+            Build::program(None, Checks::CHECKED),
             &[],
             &crate::check::Ids::default(),
-            &d.statements[..=end],
+            &d.statements,
         );
-        Ok(c.finish_global(*id))
+        Ok(c.finish_tops().into())
+    }
+}
+
+/// `global(root, id)`: the global the program's top-level value `id` binds and its type. A body
+/// checked on its own reads a top-level value through this (structure.md change 1b), so its
+/// answer does not depend on which bodies were checked before it.
+pub struct Global;
+impl Query for Global {
+    type Key = (FileId, cpl_next_ir::ty::TopValueId);
+    type Value = Option<(usize, cpl_next_ir::ty::Ty)>;
+    const NAME: &'static str = "global";
+    fn compute(db: &Db, (root, id): &Self::Key) -> Result<Self::Value, DbError> {
+        let tops = db.get::<Tops>(root)?;
+        Ok(tops.iter().find(|t| t.0 == *id).map(|t| (t.1, t.2.clone())))
     }
 }

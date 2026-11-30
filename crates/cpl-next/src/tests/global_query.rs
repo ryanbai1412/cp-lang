@@ -1,4 +1,4 @@
-//! `global(root, id)` answers a top-level value from the top level up to its `let`, so a body
+//! `global(root, id)` answers a top-level value from the whole top level's check, so a body
 //! checked on its own reads the same type whichever bodies or values were asked for first.
 use crate::linked::{set_std, Declared, Global};
 use cpl_contract::FileId;
@@ -46,7 +46,14 @@ fn the_order_values_are_asked_in_leaves_answers_equal() {
 }
 
 #[test]
-fn a_later_statement_leaves_an_earlier_value_equal() {
+fn an_unrelated_later_statement_leaves_a_value_equal() {
     let later = format!("{BASE}let s = big\n");
     assert_eq!(answers(BASE, &[0, 1]), answers(&later, &[0, 1, 2])[..2]);
+}
+
+#[test]
+fn a_later_statement_fixes_an_earlier_values_type() {
+    let got = answers("var v = []\nv.push(3)\n", &[0]);
+    let t = format!("{:?}", got[0].as_ref().unwrap().1);
+    assert!(!t.contains("Error"), "{t}");
 }
