@@ -3569,9 +3569,9 @@
   "next_check_owned_decisions": 3,
   "next_driver_relay_fields": 6,
   "next_retained_check_tables": 7,
-  "next_phase1_leftovers": 33,
+  "next_phase1_leftovers": 32,
   "next_fnid_in_answers": 2,
-  "next_hash_order_reads": 56,
+  "next_hash_order_reads": 54,
   "next_text_after_resolve": 0,
-  "next_bundle_fields": 24
+  "next_bundle_fields": 23
 }

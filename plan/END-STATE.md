@@ -82,7 +82,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 |---|---|
 | `next_acceptance_failures` | 53 |
 | `next_asks_refused` | 7 |
-| `next_bundle_fields` | 24 |
+| `next_bundle_fields` | 23 |
 | `next_check_owned_decisions` | 3 |
 | `next_check_relay_sites` | 28 |
 | `next_check_set_facts` | 11 |
@@ -100,7 +100,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_fnid_in_answers` | 2 |
 | `next_handoff_side_fields` | 8 |
 | `next_harness_refusals` | 4 |
-| `next_hash_order_reads` | 56 |
+| `next_hash_order_reads` | 54 |
 | `next_hidden_const_evaluators` | 2 |
 | `next_hidden_generic_copies` | 25 |
 | `next_impl_solvers` | 1 |
@@ -116,7 +116,7 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_old_parser_accepts` | 1 |
 | `next_own_before_sites` | 2 |
 | `next_per_instance_checks` | 1 |
-| `next_phase1_leftovers` | 33 |
+| `next_phase1_leftovers` | 32 |
 | `next_refusal_kinds` | 59 |
 | `next_refused` | 420 |
 | `next_retained_check_tables` | 7 |
