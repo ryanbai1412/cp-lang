@@ -596,17 +596,22 @@ fn staged(
         .collect()
 }
 
-/// A check of the program `d` collected, given its items `top` in order and the bodies it checks
-/// whether or not a reference reaches them: the program's fns, the trace role's (which events
-/// reach after checking, contract 8), and every fn the modules `library` names declare.
+/// What of the program a whole check seeds: the library modules whose every fn it checks, and
+/// the top-level items it checks in order. A keyed answer's check seeds nothing and checks only
+/// what its answer asks for (structure.md change 1b).
+pub(crate) struct Seed<'s> {
+    pub library: &'s [decls::ModId],
+    pub top: &'s [ItemId],
+}
+
+/// A check over `d`: the declared domains, and with `seed` the program's items and bodies.
 pub(crate) fn checker<'a>(
     d: &'a decls::Decls,
     bodies: &'a dyn cpl_next_decls::views::Bodies,
     answers: check::Answers<'a>,
     build: Build,
-    library: &[decls::ModId],
     prior: &check::Ids,
-    top: &[ItemId],
+    seed: Option<Seed>,
 ) -> check::Checker<'a> {
     let v = check::Views {
         items: d,
@@ -631,6 +636,9 @@ pub(crate) fn checker<'a>(
     for (i, name) in &d.fresh_doms {
         c.fresh_dom(i.clone(), name);
     }
+    let Some(Seed { library, top }) = seed else {
+        return c;
+    };
     for (at, code, msg) in &d.misdeclared {
         c.misdeclared(at.clone(), *code, msg.clone());
     }
@@ -728,9 +736,11 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
             keyed: &keyed,
         },
         build.clone(),
-        &[],
         &check::Ids::default(),
-        &d.statements,
+        Some(crate::Seed {
+            library: &[],
+            top: &d.statements,
+        }),
     )
     .finish();
     out.extend(diags(Stage::Check, &t.errors));
@@ -954,9 +964,11 @@ pub(crate) fn std_group_unchecked(
             keyed: &keyed,
         },
         build,
-        &at,
         &check::Ids::default(),
-        &[],
+        Some(crate::Seed {
+            library: &at,
+            top: &[],
+        }),
     )
     .finish();
     let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
@@ -1006,9 +1018,11 @@ fn std_unchecked_in(
             keyed: &keyed,
         },
         Build::program(judge.cloned(), checks),
-        at.as_slice(),
         &check::Ids::default(),
-        &d.statements,
+        Some(crate::Seed {
+            library: at.as_slice(),
+            top: &d.statements,
+        }),
     )
     .finish();
     let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(

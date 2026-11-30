@@ -887,9 +887,11 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             prior,
-            &d.statements,
+            Some(crate::Seed {
+                library: &[],
+                top: &d.statements,
+            }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -944,9 +946,11 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             prior,
-            &d.statements,
+            Some(crate::Seed {
+                library: &[],
+                top: &d.statements,
+            }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -1019,9 +1023,11 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             &check::Ids::default(),
-            &d.statements,
+            Some(crate::Seed {
+                library: &[],
+                top: &d.statements,
+            }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -1042,9 +1048,11 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             &check::Ids::default(),
-            &[],
+            Some(crate::Seed {
+                library: &[],
+                top: &[],
+            }),
         )
         .finish_instance(&key, &ts, &[]);
         assert!(a.msgs.is_empty(), "{:?}", a.msgs);
@@ -1131,9 +1139,11 @@ fn an_instance_asked_twice_is_checked_once() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             &check::Ids::default(),
-            &d.statements,
+            Some(crate::Seed {
+                library: &[],
+                top: &d.statements,
+            }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -1154,9 +1164,11 @@ fn an_instance_asked_twice_is_checked_once() {
                         keyed: &keyed,
                     },
                     Build::program(None, Checks::CHECKED),
-                    &[],
                     &check::Ids::default(),
-                    &[],
+                    Some(crate::Seed {
+                        library: &[],
+                        top: &[],
+                    }),
                 )
                 .finish_instance(&key, &ts, &[]);
                 (a.copy, a.typed.is_some(), a.msgs.len())
@@ -1212,9 +1224,11 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             &check::Ids::default(),
-            &d.statements,
+            Some(crate::Seed {
+                library: &[],
+                top: &d.statements,
+            }),
         )
         .finish();
         let ours = |m: &&cpl_next_decls::diag::Msg| {
@@ -2043,9 +2057,11 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             &check::Ids::default(),
-            top,
+            Some(crate::Seed {
+                library: &[],
+                top: top,
+            }),
         );
         c.retain_bodies(only);
         c.finish()

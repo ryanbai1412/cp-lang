@@ -217,12 +217,12 @@ impl<'a> Evaluator<'a> {
                 consts: self,
                 keyed: self.keyed,
             },
-            // A constant is worked out in the compiler, so each check costs nothing there and
-            // one that fails is a compile error, whatever checks the build keeps at run time.
             Build::program(None, Checks::CHECKED),
-            &[],
             &check::Ids::default(),
-            main,
+            Some(crate::Seed {
+                library: &[],
+                top: main,
+            }),
         );
         for at in values {
             c.value(at.clone());
@@ -257,7 +257,17 @@ impl<'a> Evaluator<'a> {
                 consts: self,
                 keyed: self.keyed,
             };
-            crate::checker(d, self.loaded, answers, build, &[], &ids, &[])
+            crate::checker(
+                d,
+                self.loaded,
+                answers,
+                build,
+                &ids,
+                Some(crate::Seed {
+                    library: &[],
+                    top: &[],
+                }),
+            )
         };
         let konst = |c| fresh().finish_const(c).map(std::sync::Arc::new);
         let body = |f| fresh().finish_body(f).map(std::sync::Arc::new);

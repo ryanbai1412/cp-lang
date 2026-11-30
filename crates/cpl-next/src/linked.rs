@@ -132,9 +132,11 @@ impl Query for Tops {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &[],
             &crate::check::Ids::default(),
-            &d.statements,
+            Some(crate::Seed {
+                library: &[],
+                top: &d.statements,
+            }),
         );
         Ok(c.finish_tops().into())
     }
@@ -162,9 +164,8 @@ impl Query for ConstValue {
                 keyed: &keyed,
             },
             build,
-            &[],
             &ids,
-            &[],
+            None,
         );
         Ok(checker.finish_const(*c).map(|a| Shared(Arc::new(a))))
     }
@@ -218,9 +219,8 @@ impl Query for Ret {
                 keyed: &keyed,
             },
             build,
-            &[],
             &ids,
-            &[],
+            None,
         );
         Ok(checker.finish_ret(*f))
     }
@@ -270,15 +270,16 @@ impl Query for Uses {
                         keyed: &keyed,
                     },
                     Build::program(None, Checks::CHECKED),
-                    &[],
                     &ids,
-                    &[],
+                    None,
                 );
                 (checker.finish_body(*f).map(Arc::new), d)
             }
         };
         let hole = |g| cpl_next_decls::views::FnFacts::ret_hole(&*d, g);
-        Ok(a.map(|a| Same(Arc::new(crate::check::Uses::of(*f, &a.typed, &hole)))))
+        let uses =
+            |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a.typed, &*d, &hole);
+        Ok(a.map(|a| Same(Arc::new(uses(a)))))
     }
 }
 
@@ -314,17 +315,13 @@ impl Query for RetCycle {
     type Value = Option<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "ret_cycle";
     fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
-        let d: Arc<Decls> = match scope {
-            Scope::Program(root) => db.get::<Declared>(root)?.0,
-            Scope::Std => db.get::<StdDeclared>(&())?.0,
-        };
         let uses = |g| {
             (db.get::<Uses>(&(scope.clone(), g)))
                 .ok()
                 .flatten()
                 .map(|s| s.0)
         };
-        Ok(crate::check::ret_cycle(*f, &uses, &*d))
+        Ok(crate::check::ret_cycle(*f, &uses))
     }
 }
 
@@ -382,9 +379,8 @@ fn fresh<T>(
             keyed: &keyed,
         },
         build.clone(),
-        &[],
         &ids,
-        &[],
+        None,
     );
     Ok(answer(checker))
 }
