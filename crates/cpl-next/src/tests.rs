@@ -893,7 +893,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
         );
         let build = Build::program(None, Checks::CHECKED);
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
-        let values = consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let t = checker(
             &d,
             &loaded,
@@ -943,7 +943,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
         );
         let build = Build::program(None, Checks::CHECKED);
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
-        let values = consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let t = checker(
             &d,
             &loaded,
@@ -1020,7 +1020,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
         );
         let build = Build::program(None, Checks::CHECKED);
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
-        let values = consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let t = checker(
             &d,
             &loaded,
@@ -1133,7 +1133,7 @@ fn an_instance_asked_twice_is_checked_once() {
         );
         let build = Build::program(None, Checks::CHECKED);
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
-        let values = consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let t = checker(
             &d,
             &loaded,
@@ -1223,7 +1223,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
         );
         let build = Build::program(None, Checks::CHECKED);
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
-        let values = consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let t = checker(
             &d,
             &loaded,
@@ -2050,7 +2050,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     );
     let build = Build::program(None, Checks::CHECKED);
     let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
-    let values = consts::Evaluator::new(&d, &loaded, &keyed);
+    let values = keyed.values();
     let mine: Vec<_> = (d.fns.ids())
         .filter(|f| d.of_program(d.f(*f).module) && d.f(*f).owner.is_none())
         .collect();
@@ -2090,4 +2090,20 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let out = "10 2 15 6.2831853072 3\n";
     assert_eq!((c.run("").output, raw(&c).output), (out.into(), out.into()));
+}
+
+#[test]
+fn a_constant_cycle_is_said_once_whatever_its_order() {
+    use crate::facade::{Layer, Session, Snapshot};
+    for src in [
+        "const A = B + 1\nconst B = A + 1\nprint(A)\n",
+        "const B = A + 1\nconst A = B + 1\nprint(B)\n",
+    ] {
+        let s =
+            Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
+        let said: Vec<_> = (s.diagnostics("program.cp", Layer::Typed).iter())
+            .map(|d| d.code.0)
+            .collect();
+        assert_eq!(said, ["E0209", "E0209"], "{src}");
+    }
 }

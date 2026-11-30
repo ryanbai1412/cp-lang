@@ -928,7 +928,7 @@ pub trait Consts {
 }
 
 /// Why an expression has no value at compile time.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ConstError {
     /// It reads something decided at run time.
     Open,

@@ -861,7 +861,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
     let keyed = linked::DbKeyed::program(db, root, build);
-    let values = consts::Evaluator::new(&d, &loaded, &keyed);
+    let values = keyed.values();
     let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
     out.extend(diags(Stage::Check, &t.msgs));
     let top_decided = check::top_decided(&keyed, &t.typed.calls);
@@ -1065,7 +1065,7 @@ pub(crate) fn std_group_unchecked(
         .collect();
     let build = Build::program(judge.cloned(), checks);
     let keyed = linked::DbKeyed::std(db, &build);
-    let values = consts::Evaluator::new(&d, &loaded, &keyed);
+    let values = keyed.values();
     let fns = (d.fns.ids())
         .filter(|&id| at.contains(&d.f(id).module))
         .collect();
@@ -1126,7 +1126,7 @@ fn std_unchecked_in(
         .map(decls::ModId);
     let build = Build::program(judge.cloned(), checks);
     let keyed = linked::DbKeyed::program(db, root, &build);
-    let values = consts::Evaluator::new(&d, &loaded, &keyed);
+    let values = keyed.values();
     let scope = linked::Scope::Program(root.clone());
     let fns = (d.fns.ids())
         .filter(|&id| at == Some(d.f(id).module))

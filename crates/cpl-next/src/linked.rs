@@ -107,7 +107,7 @@ impl Query for Top {
         let d = db.get::<Declared>(root)?.0;
         let loaded = modules::load(db, root);
         let keyed = DbKeyed::alone(db, Scope::Program(root.clone()), build);
-        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let c = crate::checker(
             &d,
             &loaded,
@@ -153,7 +153,7 @@ impl Query for ConstValue {
         };
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
-        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let ids = crate::check::Ids::default();
         let checker = crate::checker(
             &d,
@@ -167,6 +167,51 @@ impl Query for ConstValue {
             None,
         );
         Ok(checker.finish_const(*c).map(|a| Shared(Arc::new(a))))
+    }
+}
+
+/// `const_at(scope, build, tops, at)`: the value of the program's constant expression at `at`
+/// (`consts::const_at`). A run that asks for it again, a signature's `Mod<P>` while `P` is
+/// worked out, reads it as pending, and the cycle settles from there.
+pub struct ConstAt;
+impl Query for ConstAt {
+    type Key = (Scope, Build, bool, cpl_next_ir::ids::SourceId);
+    type Value = crate::consts::Value;
+    const NAME: &'static str = "const_at";
+    fn compute(db: &Db, (scope, build, tops, at): &Self::Key) -> Result<Self::Value, DbError> {
+        crate::consts::const_at(db, scope, build, *tops, at)
+    }
+    fn bottom(_: &Self::Key) -> Option<Self::Value> {
+        Some(Err(crate::check::ConstError::Pending))
+    }
+}
+
+/// `const_batch(scope, build, tops)`: the constants and domain ends that read only each other,
+/// worked out by one run (`consts::const_batch`).
+pub struct ConstBatch;
+impl Query for ConstBatch {
+    type Key = (Scope, Build, bool);
+    type Value = Arc<std::collections::BTreeMap<crate::consts::Key, crate::consts::Value>>;
+    const NAME: &'static str = "const_batch";
+    fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
+        Ok(Arc::new(crate::consts::const_batch(
+            db, scope, build, *tops,
+        )?))
+    }
+}
+
+/// `const_reads(scope, key)`: the constants the one at `key` reads by name, at any depth
+/// (`consts::const_reads`); a cycle of them grows from none.
+pub struct ConstReads;
+impl Query for ConstReads {
+    type Key = (Scope, crate::consts::Key);
+    type Value = Arc<std::collections::BTreeSet<crate::consts::Key>>;
+    const NAME: &'static str = "const_reads";
+    fn compute(db: &Db, (scope, key): &Self::Key) -> Result<Self::Value, DbError> {
+        Ok(Arc::new(crate::consts::const_reads(db, scope, key)?))
+    }
+    fn bottom(_: &Self::Key) -> Option<Self::Value> {
+        Some(Arc::default())
     }
 }
 
@@ -215,7 +260,7 @@ impl Query for Ret {
         };
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
-        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         let ids = crate::check::Ids::default();
         let checker = crate::checker(
             &d,
@@ -540,7 +585,7 @@ impl Query for LoweredTop {
         let loaded = modules::load(db, root);
         let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
         let keyed = DbKeyed::program(db, root, build);
-        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+        let values = keyed.values();
         Ok(Shared(Arc::new(crate::lower::lower(
             &d,
             &t,
@@ -634,7 +679,7 @@ impl Query for LoweredCopy {
 }
 
 /// The declarations of `scope`: the program at its root with std, or std alone.
-fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
+pub(crate) fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
     Ok(match scope {
         Scope::Program(root) => db.get::<Declared>(root)?.0,
         Scope::Std => db.get::<StdDeclared>(&())?.0,
@@ -659,7 +704,7 @@ fn fresh_inside<T>(
     };
     keyed.chain = chain;
     keyed.tops &= tops;
-    let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+    let values = keyed.values();
     let ids = crate::check::Ids::default();
     let checker = crate::checker(
         &d,
@@ -691,10 +736,6 @@ pub(crate) struct DbKeyed<'a> {
     chain: Vec<(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)>,
 }
 impl<'a> DbKeyed<'a> {
-    /// The build the answers it asks for are checked under.
-    pub(crate) fn build(&self) -> &Build {
-        &self.build
-    }
     pub(crate) fn program(db: &'a Db, root: &FileId, build: &Build) -> Self {
         let (scope, tops, build) = (Scope::Program(root.clone()), true, build.clone());
         DbKeyed {
@@ -707,6 +748,23 @@ impl<'a> DbKeyed<'a> {
     }
     pub(crate) fn std(db: &'a Db, build: &Build) -> Self {
         DbKeyed::alone(db, Scope::Std, build)
+    }
+    /// The answers of `scope` under `build`, reading top-level values when `tops`.
+    pub(crate) fn scoped(db: &'a Db, scope: Scope, build: &Build, tops: bool) -> Self {
+        DbKeyed {
+            tops,
+            ..DbKeyed::alone(db, scope, build)
+        }
+    }
+    /// The constant values a check with these answers reads.
+    pub(crate) fn values(&self) -> crate::consts::Values<'a> {
+        crate::consts::Values {
+            db: self.db,
+            scope: self.scope.clone(),
+            build: self.build.clone(),
+            tops: self.tops,
+            ask: crate::consts::Ask::Alone,
+        }
     }
     fn alone(db: &'a Db, scope: Scope, build: &Build) -> Self {
         let (tops, build) = (false, build.clone());
