@@ -412,8 +412,9 @@ impl<'a> Demanded<'a> {
     pub(crate) fn new(
         asks: Asks<'a>,
         keyed: &'a dyn check::Keyed,
-        d: &'a decls::Decls,
-        lines: &'a modules::Loaded,
+        items: &'a dyn cpl_next_decls::views::Signatures,
+        facts: &'a dyn cpl_next_decls::views::FnFacts,
+        lines: &'a dyn cpl_next_decls::views::Lines,
         t: &check::Typed,
         g: &mut lower::Generic,
     ) -> Self {
@@ -429,8 +430,8 @@ impl<'a> Demanded<'a> {
             keyed,
             diagnosed: Default::default(),
             decided: Default::default(),
-            items: d,
-            facts: d,
+            items,
+            facts,
             lines,
             rows: t.globals.clone(),
             checks: t.checks,
@@ -926,7 +927,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         copy: &copy,
         instance: &instance,
     };
-    let demand = Demanded::new(asks, &keyed, &d, &loaded, &t, &mut g);
+    let demand = Demanded::new(asks, &keyed, &*d, &*d, &loaded, &t, &mut g);
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
     let mut fn_bodies = Vec::new();

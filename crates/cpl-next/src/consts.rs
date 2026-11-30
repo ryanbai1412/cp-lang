@@ -274,7 +274,7 @@ impl<'a> Evaluator<'a> {
             copy: &copy,
             instance: &instance,
         };
-        let demand = crate::Demanded::new(asks, self.keyed, d, self.loaded, &t, &mut low);
+        let demand = crate::Demanded::new(asks, self.keyed, d, d, self.loaded, &t, &mut low);
         let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,
