@@ -2283,9 +2283,9 @@ NEXT_OWN_BEFORE_RE = re.compile(r"\b(?:own|cpl_next_own)::(?!after\()[a-z_]+\(")
 
 def next_own_before_sites(root: Path) -> list[str]:
     """Each place the new pipeline runs ownership other than its one pass after link
-    (`own::after`): today `own::before`, which marks lends on generic IR so link keys an
-    instance by them. Ownership runs once, after link, and may split a linked instance by
-    lend mode (coordinator, 04:03 11-29); each call goes, to 0."""
+    (`own::after`): today `own::lend_marks`, which marks one body's lends before link so link
+    keys an instance by them, each body reading its callees' `lends` answers. It goes when
+    link keys instances on per-body lend facts and own marks nothing before link (change 5)."""
     out = []
     for p in _rs_files(root, *_next_srcs(root), tests=False):
         for i, line in enumerate(_lines(p), 1):

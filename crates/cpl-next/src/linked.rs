@@ -380,6 +380,106 @@ impl Query for Instance {
     }
 }
 
+/// `lends(scope, build, tops, f)`: what fn `f` lends its callers ([`own::LendSig`]),
+/// from its own body lowered and marked against what each fn it calls lends. A recursive cycle
+/// settles as the least fixpoint from no marks. `tops` says whether the body read the program's
+/// top-level values (`global`); the globals are then as the top level's marks left them.
+pub struct Lends;
+impl Query for Lends {
+    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Value = Option<crate::own::LendSig>;
+    const NAME: &'static str = "lends";
+    const FIXPOINT: bool = true;
+    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let d = declared(db, scope)?;
+        let loaded = match scope {
+            Scope::Program(root) => modules::load(db, root),
+            Scope::Std => modules::load_std(db),
+        };
+        let a = match tops {
+            true => db.get::<Body>(&(scope.clone(), build.clone(), *f))?.map(|s| s.0),
+            false => fresh_inside(db, scope, build, Vec::new(), false, |c| c.finish_body(*f))?
+                .map(Arc::new),
+        };
+        let Some(a) = a else {
+            return Ok(None);
+        };
+        let tys: Vec<cpl_next_ir::ty::Ty> = a.globals.iter().map(|g| g.ty.clone()).collect();
+        let lambdas: std::collections::HashMap<_, _> = a.lambdas.iter().cloned().collect();
+        let checked = |g| crate::check::has_body(&*d, g);
+        let v = crate::lower::ItemIn {
+            items: &*d,
+            facts: &*d,
+            lines: &loaded,
+            globals: &tys,
+            rows: &a.globals,
+            checked: &checked,
+            lambdas: &lambdas,
+            checks: build.checks,
+        };
+        let key = cpl_next_ir::ir::FuncKey::Decl(*f);
+        let low = crate::lower::lower_copy(&v, key, *f, &a.typed);
+        let marked = match (scope, tops) {
+            (Scope::Program(root), true) => db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?,
+            _ => None,
+        };
+        let mut globals = marked.unwrap_or(tys);
+        let mutable: Vec<bool> = a.globals.iter().map(|g| g.mutable).collect();
+        let mut group = (low.funcs.into_iter()).map(|f| (f.key.clone(), f)).collect();
+        let lends = DbLends {
+            db,
+            scope: scope.clone(),
+            build: build.clone(),
+            tops: *tops,
+        };
+        let mut sigs = crate::lend_marks(&*d, &mut group, &mut globals, &mutable, &lends);
+        Ok(sigs.remove(f))
+    }
+    fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
+        Some(None)
+    }
+}
+
+/// `marked_globals(root, build)`: the globals' types as the program's top level, lowered and
+/// marked, leaves them, for a body that reads them. It settles with the `lends` of the fns
+/// the top level calls, from no marks.
+pub struct MarkedGlobals;
+impl Query for MarkedGlobals {
+    type Key = (FileId, Build);
+    type Value = Option<Vec<cpl_next_ir::ty::Ty>>;
+    const NAME: &'static str = "marked_globals";
+    const FIXPOINT: bool = true;
+    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+        let d = db.get::<Declared>(root)?.0;
+        let loaded = modules::load(db, root);
+        let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
+        let keyed = DbKeyed::program(db, root, build);
+        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+        let mut g = crate::lower::lower(&d, &t, &values, &loaded);
+        let mut tys: Vec<cpl_next_ir::ty::Ty> = g.globals.iter().map(|g| g.ty.clone()).collect();
+        let mutable: Vec<bool> = g.globals.iter().map(|g| g.row.mutable).collect();
+        crate::lend_marks(&*d, &mut g.funcs, &mut tys, &mutable, &keyed.lends());
+        Ok(Some(tys))
+    }
+    fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
+        Some(None)
+    }
+}
+
+/// What each fn lends, as the `lends` answers of one scope and build say.
+pub(crate) struct DbLends<'a> {
+    db: &'a Db,
+    scope: Scope,
+    build: Build,
+    tops: bool,
+}
+impl crate::own::LendSigs for DbLends<'_> {
+    fn sig(&self, f: cpl_next_ir::ty::FnId) -> Option<crate::own::LendSig> {
+        let key = (self.scope.clone(), self.build.clone(), self.tops, f);
+        self.db.get::<Lends>(&key).ok().flatten()
+    }
+}
+
 /// The context copy `ask` checked alone. A copy's frames are expressions of the body that
 /// asks for it, so it is answered from the ask, not kept by key.
 pub(crate) fn copy_answer(
@@ -481,6 +581,17 @@ impl<'a> DbKeyed<'a> {
             tops,
             build,
             chain: Vec::new(),
+        }
+    }
+}
+impl<'a> DbKeyed<'a> {
+    /// What each fn lends, as the bodies this check asks for are answered.
+    pub(crate) fn lends(&self) -> DbLends<'a> {
+        DbLends {
+            db: self.db,
+            scope: self.scope.clone(),
+            build: self.build.clone(),
+            tops: self.tops,
         }
     }
 }

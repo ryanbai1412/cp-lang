@@ -1,11 +1,14 @@
-//! Which values are lent rather than moved in (R05.5.3), decided on generic IR between
-//! lowering and link: link makes one instance per mode, so it reads these marks to key them.
+//! Which values are lent rather than moved in (R05.5.3), marked on one body as it is lowered:
+//! link makes one instance per mode, so it reads these marks to key them.
 //!
 //! A held argument (`plain::lends`) that lives in a place lends its type argument; a fresh one
 //! is moved in. A struct literal stores a held parameter of its fn lent, a variadic pack
 //! lends each place it reads for the call, and a closure is lent each binding it holds the
 //! address of that nothing can reassign (R05.10.1). The marks then follow the values: a call's result,
 //! a struct's type arguments, the locals they are bound to and a closure's captures.
+//!
+//! A body reads what each fn it calls lends from that fn's own answer ([`LendSigs`]), so a
+//! body is marked alone; a recursive cycle of fns settles as the answers' least fixpoint.
 use cpl_next_decls::decls::SelfMode;
 use cpl_next_decls::views::lends;
 use cpl_next_decls::views::Signatures;
@@ -15,168 +18,82 @@ use cpl_next_ir::ir::{
 use cpl_next_ir::ty::*;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-/// Where a fn's body comes from when a call names a fn not lowered yet: its body as lowered,
-/// unmarked, with the lambdas it makes; nothing for a fn with no body.
-pub trait Pull {
-    fn pull(&self, f: FnId) -> Vec<Func<Ty>>;
+/// What a declared fn lends its callers: its parameter types as lowered, receiver first, its
+/// result type and what it hands the caller's code, each with the lent marks its body gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LendSig {
+    pub params: Vec<Ty>,
+    pub ret: Ty,
+    pub yields: Option<Ty>,
 }
 
-/// Marks what each generic fn lends, its lambdas through the fn they are written in;
-/// `mutable` says which globals are `var`s. A callee not in `funcs` is pulled in, marked first.
-pub(crate) fn mark(
+/// Each declared fn's [`LendSig`], answered from its own body marked; `None` for a fn with no
+/// body, and while a cycle it is in settles from nothing.
+pub trait LendSigs {
+    fn sig(&self, f: FnId) -> Option<LendSig>;
+}
+
+/// Marks one body group: a body and the lambdas it makes (the top level's, a fn's, or a
+/// copy's), each lambda through the fn it is written in; `globals` are the globals' types,
+/// marked where the group puts a lent value in one, and `mutable` says which are `var`s.
+/// Returns what each declared fn's body of the group lends its callers.
+pub fn mark(
     d: &dyn Signatures,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
     mutable: &[bool],
-    pull: &dyn Pull,
-) -> Holds {
+    sigs: &dyn LendSigs,
+) -> HashMap<FnId, LendSig> {
     let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
     cpl_next_ir::order::sort_in(&mut keys, d);
-    let mut h = Holds::default();
-    for k in &keys {
-        h.add(funcs, k);
-    }
+    let lowered: Vec<(FnId, Func<Ty>)> = (keys.iter())
+        .filter_map(|k| match k {
+            FuncKey::Decl(id) => Some((*id, funcs.get(k)?.clone())),
+            _ => None,
+        })
+        .collect();
+    let mut w = Lw {
+        d,
+        sigs,
+        funcs,
+        globals,
+        mutable,
+        done: HashSet::new(),
+    };
     for k in keys.iter().filter(|k| !matches!(k, FuncKey::Lambda(_))) {
-        h.answer(d, funcs, globals, mutable, pull, k);
+        w.decl_body(k);
     }
-    // A lambda no fn makes (nothing reaches it) is still marked on its own.
+    // A lambda no body of the group makes is still marked on its own.
     for k in keys.iter().filter(|k| matches!(k, FuncKey::Lambda(_))) {
-        h.answer(d, funcs, globals, mutable, pull, k);
+        w.func(k, Vec::new());
     }
-    settle_all(d, funcs, globals);
-    h
-}
-
-/// Settles every body in `funcs`: those given and those pulled in for them.
-fn settle_all(d: &dyn Signatures, funcs: &mut HashMap<FuncKey, Func<Ty>>, globals: &[Ty]) {
-    let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
-    cpl_next_ir::order::sort_in(&mut keys, d);
     for k in &keys {
         if let Some(f) = funcs.get_mut(k) {
             settle(d, f, globals);
         }
     }
+    (lowered.into_iter())
+        .filter_map(|(id, f)| Some((id, sig_of(&f, funcs.get(&FuncKey::Decl(id))?))))
+        .collect()
 }
 
-/// Notes body `f`, lowered as `k`: a declared fn's first copy gives the signature its callers
-/// read until its body is marked.
-fn note(
-    sigs: &mut HashMap<FnId, Sig>,
-    yields: &mut HashMap<FnId, Ty>,
-    copies: &mut HashMap<FnId, Vec<FuncKey>>,
-    k: &FuncKey,
-    f: &Func<Ty>,
-) {
-    let Some(id) = k.decl() else {
-        return;
+/// What fn body `lowered` lends, once marked as `marked`.
+fn sig_of(lowered: &Func<Ty>, marked: &Func<Ty>) -> LendSig {
+    let params = (lowered.params.iter())
+        .map(|(l, _)| lowered.locals[*l].clone())
+        .collect();
+    let yields = match (&lowered.region, &marked.region) {
+        (Some((_, y)), Some((_, m))) => Some(mark_lent(y, m)),
+        (Some((_, y)), None) => Some(y.clone()),
+        _ => None,
     };
-    if matches!(k, FuncKey::Lambda(_)) {
-        return;
-    }
-    let copies = copies.entry(id).or_default();
-    if copies.contains(k) {
-        return;
-    }
-    copies.push(k.clone());
-    sigs.entry(id).or_insert_with(|| {
-        let ps = f.params.iter().map(|(l, _)| f.locals[*l].clone()).collect();
-        (ps, f.ret.clone())
-    });
-    if let Some((_, y)) = &f.region {
-        yields.entry(id).or_insert_with(|| y.clone());
+    LendSig {
+        params,
+        ret: mark_lent(&lowered.ret, &marked.ret),
+        yields,
     }
 }
 
-/// What the fns marked so far lend, kept across bodies so each body is marked once, when it
-/// is first asked for, callees first.
-#[derive(Default)]
-pub struct Holds {
-    /// Each fn's declared parameter types, receiver first, and its result type.
-    sigs: HashMap<FnId, Sig>,
-    /// What each generator or lender hands the caller's code.
-    yields: HashMap<FnId, Ty>,
-    /// Each declared fn's copies, in the order they were added: its body, and one per set of
-    /// context values.
-    copies: HashMap<FnId, Vec<FuncKey>>,
-    done: HashSet<LambdaId>,
-    /// The declared fns marked or being marked.
-    marked: HashSet<FuncKey>,
-    /// The fns a call asked to be pulled in.
-    pulled: HashSet<FnId>,
-}
-
-impl Holds {
-    /// Whether body `k` was lowered and noted already, given or pulled in for a caller.
-    pub fn has(&self, k: &FuncKey) -> bool {
-        k.decl()
-            .is_some_and(|id| self.copies.get(&id).is_some_and(|c| c.contains(k)))
-    }
-    /// Notes the lowered body `k`: a declared fn's first copy gives the signature its callers
-    /// read until its body is marked.
-    pub(crate) fn add(&mut self, funcs: &HashMap<FuncKey, Func<Ty>>, k: &FuncKey) {
-        if let Some(f) = funcs.get(k) {
-            note(&mut self.sigs, &mut self.yields, &mut self.copies, k, f);
-        }
-    }
-    /// Marks the bodies an instance made when link reached it (its copy and its lambdas): the
-    /// copy first, then each lambda no marked body made, each settled.
-    pub fn made(
-        &mut self,
-        d: &dyn Signatures,
-        funcs: &mut HashMap<FuncKey, Func<Ty>>,
-        globals: &mut [Ty],
-        mutable: &[bool],
-        pull: &dyn Pull,
-    ) {
-        let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
-        cpl_next_ir::order::sort_in(&mut keys, d);
-        keys.sort_by_key(|k| matches!(k, FuncKey::Lambda(_)));
-        for k in &keys {
-            self.add(funcs, k);
-        }
-        for k in &keys {
-            self.answer(d, funcs, globals, mutable, pull, k);
-        }
-        settle_all(d, funcs, globals);
-    }
-    /// Marks `k` and each body it calls not marked yet: the per-body answer `mark` asks for.
-    pub(crate) fn answer(
-        &mut self,
-        d: &dyn Signatures,
-        funcs: &mut HashMap<FuncKey, Func<Ty>>,
-        globals: &mut [Ty],
-        mutable: &[bool],
-        pull: &dyn Pull,
-        k: &FuncKey,
-    ) {
-        let mut w = Lw {
-            d,
-            pull,
-            pulled: std::mem::take(&mut self.pulled),
-            sigs: std::mem::take(&mut self.sigs),
-            yields: std::mem::take(&mut self.yields),
-            copies: std::mem::take(&mut self.copies),
-            funcs,
-            globals,
-            mutable,
-            done: std::mem::take(&mut self.done),
-            marked: std::mem::take(&mut self.marked),
-            stack: Vec::new(),
-            trail: Vec::new(),
-            guesses: Vec::new(),
-        };
-        match k {
-            FuncKey::Lambda(_) => w.func(k, Vec::new()),
-            _ => w.decl_func(k),
-        }
-        self.sigs = w.sigs;
-        self.yields = w.yields;
-        self.copies = w.copies;
-        self.done = w.done;
-        self.marked = w.marked;
-        self.pulled = w.pulled;
-    }
-}
 
 /// Gives each value put in a binding the marks the binding took from another, back through
 /// the temps it was built in: a `None` it starts as is an option of the view a loop later
@@ -267,30 +184,13 @@ fn settle_value(
 }
 
 /// A fn's declared parameter types, receiver first, and its result type.
-type Sig = (Vec<Ty>, Ty);
-
 struct Lw<'a> {
     d: &'a dyn Signatures,
-    pull: &'a dyn Pull,
-    pulled: HashSet<FnId>,
-    /// Each fn's declared parameter types, receiver first, and its result type.
-    sigs: HashMap<FnId, Sig>,
-    /// What each generator or lender hands the caller's code.
-    yields: HashMap<FnId, Ty>,
-    /// Each declared fn's copies: its body, and one per set of context values.
-    copies: HashMap<FnId, Vec<FuncKey>>,
+    sigs: &'a dyn LendSigs,
     funcs: &'a mut HashMap<FuncKey, Func<Ty>>,
     globals: &'a mut [Ty],
     mutable: &'a [bool],
     done: HashSet<LambdaId>,
-    /// The declared fns marked or being marked.
-    marked: HashSet<FuncKey>,
-    /// The declared fns being marked, outermost first.
-    stack: Vec<FuncKey>,
-    /// Each fn marked since the outermost cycle still open, and its body as lowered.
-    trail: Vec<(FuncKey, Func<Ty>)>,
-    /// A result read from a fn still being marked: its place on `stack`, and what was read.
-    guesses: Vec<(usize, FnId, Option<Sig>, Option<Ty>)>,
 }
 
 /// One fn being marked: its locals and the parameters its result holds.
@@ -306,55 +206,8 @@ struct Fr {
 }
 
 impl Lw<'_> {
-    /// Marks a declared fn once, and then its result type in the signature its callers read:
-    /// a result that holds a place it lends is lent there (R05.6.1), whatever its type says.
-    /// A recursive cycle is marked again from its bodies as lowered until no result it read
-    /// from a member still being marked has changed: marks only grow, so this is the least
-    /// fixpoint, the same from whichever member the marking starts.
-    fn decl_func(&mut self, k: &FuncKey) {
-        if self.marked.contains(k) {
-            return;
-        }
-        let (at, t0, g0) = (self.stack.len(), self.trail.len(), self.guesses.len());
-        loop {
-            self.marked.insert(k.clone());
-            self.stack.push(k.clone());
-            self.keep(k);
-            self.decl_body(k);
-            self.stack.pop();
-            let stale = self.guesses[g0..].iter().any(|(i, id, sig, y)| {
-                *i == at && (self.sigs.get(id) != sig.as_ref() || self.yields.get(id) != y.as_ref())
-            });
-            if stale {
-                self.guesses.truncate(g0);
-                for (k, f) in self.trail.drain(t0..).rev() {
-                    if let FuncKey::Lambda(id) = k {
-                        self.done.remove(&id);
-                    }
-                    self.marked.remove(&k);
-                    self.funcs.insert(k, f);
-                }
-                continue;
-            }
-            let mut i = g0;
-            while i < self.guesses.len() {
-                match self.guesses[i].0 == at {
-                    true => drop(self.guesses.remove(i)),
-                    false => i += 1,
-                }
-            }
-            if self.guesses.len() == g0 {
-                self.trail.truncate(t0);
-            }
-            return;
-        }
-    }
-    /// Notes `k`'s body as lowered while a cycle it may belong to is open.
-    fn keep(&mut self, k: &FuncKey) {
-        if let (false, Some(f)) = (self.stack.is_empty(), self.funcs.get(k)) {
-            self.trail.push((k.clone(), f.clone()));
-        }
-    }
+    /// Marks a declared fn's body (or the top level's): its held parameters are those its
+    /// signature lends.
     fn decl_body(&mut self, k: &FuncKey) {
         let held = match k {
             FuncKey::Decl(id) | FuncKey::Ctx(id, _) => {
@@ -368,45 +221,8 @@ impl Lw<'_> {
             _ => Vec::new(),
         };
         self.func(k, held);
-        if let (Some(id), Some(f)) = (k.decl(), self.funcs.get(k)) {
-            if let Some((_, ret)) = self.sigs.get_mut(&id) {
-                *ret = mark_lent(ret, &f.ret);
-            }
-            if let (Some(y), Some((_, r))) = (self.yields.get_mut(&id), &f.region) {
-                *y = mark_lent(y, r);
-            }
-        }
     }
-    /// Pulls in the body of a fn a call names that is not lowered yet, so its signature is read
-    /// from it as from any other.
-    fn pull_in(&mut self, id: FnId) {
-        if self.copies.contains_key(&id) || !self.pulled.insert(id) {
-            return;
-        }
-        for f in self.pull.pull(id) {
-            let k = f.key.clone();
-            note(&mut self.sigs, &mut self.yields, &mut self.copies, &k, &f);
-            self.funcs.entry(k).or_insert(f);
-        }
-    }
-    /// Marks the fn a call names before the call reads its result type.
-    fn callee(&mut self, id: FnId) {
-        self.pull_in(id);
-        for k in self.copies.get(&id).cloned().unwrap_or_default() {
-            match self.stack.iter().position(|s| *s == k) {
-                Some(i) => {
-                    let guess = (
-                        i,
-                        id,
-                        self.sigs.get(&id).cloned(),
-                        self.yields.get(&id).cloned(),
-                    );
-                    self.guesses.push(guess);
-                }
-                None => self.decl_func(&k),
-            }
-        }
-    }
+
     fn func(&mut self, k: &FuncKey, held: Vec<usize>) {
         if let FuncKey::Lambda(id) = k {
             if !self.done.insert(*id) {
@@ -516,14 +332,13 @@ impl Lw<'_> {
                 self.target(fr, target, args);
                 // The caller's code binds what the callee hands it, with its marks.
                 if let Target::Fn(f) = target {
-                    self.callee(f.decl);
-                    if let (Some(y), Some(t)) = (self.yields.get(&f.decl), fr.locals.get_mut(*var))
-                    {
+                    let y = self.sigs.sig(f.decl).and_then(|s| s.yields);
+                    if let (Some(y), Some(t)) = (y, fr.locals.get_mut(*var)) {
                         let y = Subst {
                             tys: &f.targs,
                             sets: &f.sets,
                         }
-                        .ty(y);
+                        .ty(&y);
                         *t = mark_lent(t, &y).unlent().clone();
                     }
                 }
@@ -593,7 +408,7 @@ impl Lw<'_> {
         }
     }
     fn lent_targs(&self, fr: &Fr, f: &mut FnRef, args: &[Arg<Ty>]) {
-        let Some((ps, _)) = self.sigs.get(&f.decl) else {
+        let Some(LendSig { params: ps, .. }) = self.sigs.sig(f.decl) else {
             return;
         };
         let holds = lends(self.d, f.decl);
@@ -646,19 +461,15 @@ impl Lw<'_> {
                 Arg::View(_) | Arg::Lend(_) => {}
             }),
             EK::Call(target, args, _) => {
-                if let Target::Fn(f) = target {
-                    self.pull_in(f.decl);
-                }
                 self.args(fr, target, args);
                 self.target(fr, target, args);
                 if let Target::Fn(f) = target {
-                    self.callee(f.decl);
-                    if let Some((_, ret)) = self.sigs.get(&f.decl) {
+                    if let Some(LendSig { ret, .. }) = self.sigs.sig(f.decl) {
                         let ret = Subst {
                             tys: &f.targs,
                             sets: &f.sets,
                         }
-                        .ty(ret);
+                        .ty(&ret);
                         // A result held directly is its own storage, not a lent slot.
                         e.ty = mark_lent(&e.ty, &ret).unlent().clone();
                     }
@@ -727,7 +538,6 @@ impl Lw<'_> {
         if self.done.contains(&id) {
             return;
         }
-        self.keep(&k);
         let Some(f) = self.funcs.get_mut(&k) else {
             return;
         };

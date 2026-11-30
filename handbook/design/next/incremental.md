@@ -301,7 +301,7 @@ became takes `&Decls` or a map of every fn.
 | `impls::supertraits_unmet` | a diagnostic of `signature(impl)` | `impls(TraitId)` of each supertrait |
 | `tyconv::body_type` | a plain fn over the two views | `Scope`, `Signatures` |
 | `lower::lower` | `generic(ItemId)`: lowers one typed body | `body(ItemId)`, `Signatures` |
-| `own::lent::mark` | `lent(ItemId)`: one generic fn's lend marks | `generic(ItemId)`, callees' `Signatures` |
+| `own::lend_marks` | `lends(scope, build, tops, FnId)`: what one fn lends, from its body marked; a cycle settles as a least fixpoint. `marked_globals(root, build)`: the globals as the top level's marks leave them | `body(FnId)`, callees' `lends` |
 | `link::link` | `program(BuildKey)`, a whole-program step (above): it keeps the job as its key but reads only per-item answers | `Generics` after `lent`, `Summaries`, `Signatures` |
 | `own::inst::check` | `owned(instance)`: one instance's ownership diagnostics and settled places | that instance, callees' `Summaries` |
 | `own::link` | the `program(BuildKey)` query itself: it runs the per-item queries and link | the views above |

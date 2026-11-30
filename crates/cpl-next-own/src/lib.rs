@@ -1,13 +1,14 @@
 //! Ownership: what each instance link made reads, writes and holds, and which passed places
-//! are copies (spec chapter 5, R7, R9, R10, R12). Before link, `lent` decides which values are
-//! lent rather than moved, since link keys an instance by those marks; lowering makes none.
+//! are copies (spec chapter 5, R7, R9, R10, R12). Before link, `lend` marks which values are lent
+//! rather than moved on one body at a time, since link keys an instance by those marks; each body
+//! reads what its callees lend from their own answers.
 //!
 //! A fn's summary names the places it touches: top-level bindings and its own parameters,
 //! with the field path kept, so `p.a` and `p.b` do not overlap (R05.8.1). A call through a
 //! function value is the join of the closures its set can hold; a set that is a parameter
 //! of the fn stays symbolic in the summary and is filled in at each call.
 use cpl_next_decls::views::Signatures;
-use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, GlobalDecl, Place, Site, Stmt, Target, EK};
+use cpl_next_ir::ir::{sets, Arg, Expr, Func, FuncKey, Place, Site, Stmt, Target, EK};
 use cpl_next_ir::last::Last;
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::ty::*;
@@ -16,7 +17,7 @@ mod drops;
 mod escape;
 pub use drops::expand_calls;
 mod inst;
-mod lent;
+mod lend;
 mod pointers;
 
 /// The variable a place starts at: a top-level one, or a local of the instance.
@@ -317,27 +318,7 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
 }
 
 pub use inst::{after, Bound, Owned};
-pub use lent::{Holds, Pull};
-
-/// Ownership before link (contract 4): marks what the generic fns lend (`lent`), since link
-/// keys an instance by those marks, and checks the `@cache` rule and that every path through a
-/// lender lends (R05.6.3) on the bodies as written.
-/// `globals` is each lowered global; a lent mark goes on its type.
-pub fn before(
-    d: &dyn Signatures,
-    funcs: &mut HashMap<FuncKey, Func<Ty>>,
-    globals: &mut [GlobalDecl<Ty>],
-    pull: &dyn Pull,
-) -> Holds {
-    let mutable: Vec<bool> = globals.iter().map(|g| g.row.mutable).collect();
-    let mut tys: Vec<Ty> = globals.iter().map(|g| g.ty.clone()).collect();
-    let h = lent::mark(d, funcs, &mut tys, &mutable, pull);
-    for (g, t) in globals.iter_mut().zip(tys) {
-        g.ty = t;
-    }
-    h
-}
-
+pub use lend::{mark as lend_marks, LendSig, LendSigs};
 /// The `@cache` rule's and the lender rule's findings (R05.6.3) on the bodies as written.
 pub(crate) fn as_written(
     d: &dyn Signatures,

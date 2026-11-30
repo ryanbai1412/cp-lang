@@ -372,8 +372,11 @@ struct Demanded<'a> {
     lines: &'a dyn cpl_next_decls::views::Lines,
     rows: Vec<check::Local>,
     checks: Checks,
-    holds: std::cell::RefCell<own::Holds>,
-    /// The globals' types as lowered, and as ownership marked them; which are `var`s.
+    /// What each fn lends its callers, from its own body marked (`lend_sig`).
+    lends: &'a dyn own::LendSigs,
+    /// The bodies given to link so far, each given once.
+    given: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
+    /// The globals' types as lowered, and as the top level's marks left them; which are `var`s.
     tys: Vec<ty::Ty>,
     marked: std::cell::RefCell<Vec<ty::Ty>>,
     mutable: Vec<bool>,
@@ -398,6 +401,7 @@ pub(crate) struct Asks<'a> {
     pub(crate) konst:
         &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
     pub(crate) body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
+    pub(crate) lends: &'a dyn own::LendSigs,
     pub(crate) copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
     pub(crate) instance: &'a dyn Fn(
         &check::BodyKey,
@@ -437,7 +441,8 @@ impl<'a> Demanded<'a> {
             lines,
             rows: t.globals.clone(),
             checks: t.checks,
-            holds: Default::default(),
+            lends: asks.lends,
+            given: Default::default(),
             tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
             marked: Default::default(),
             mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
@@ -491,14 +496,13 @@ impl Demanded<'_> {
         self.said.borrow_mut().1.extend(l.errors);
         l.funcs
     }
-    /// Bodies lowered, marked with each callee they reach not lowered yet, which is pulled in
-    /// and marked first: all of them.
+    /// One body group lowered (a body and the lambdas it makes), marked against what each fn
+    /// it calls lends and the globals as the top level marked them.
     fn marked_in(&self, fs: Vec<ir::Func<ty::Ty>>) -> Vec<ir::Func<ty::Ty>> {
         let mut bodies: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
             fs.into_iter().map(|f| (f.key.clone(), f)).collect();
-        let mut marked = self.marked.borrow_mut();
-        let mut holds = self.holds.borrow_mut();
-        holds.made(self.items, &mut bodies, &mut marked, &self.mutable, self);
+        let mut globals = self.marked.borrow().clone();
+        lend_marks(self.items, &mut bodies, &mut globals, &self.mutable, self.lends);
         let mut keys: Vec<ir::FuncKey> = bodies.keys().cloned().collect();
         cpl_next_ir::order::sort_in(&mut keys, self.items);
         let out: Vec<_> = keys.iter().filter_map(|k| bodies.remove(k)).collect();
@@ -618,29 +622,27 @@ impl inst::Demand for Demanded<'_> {
         Some(ir::FuncKey::Ctx(g, c))
     }
     fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
-        if self.holds.borrow().has(&k) {
+        if !self.given.borrow_mut().insert(k.clone()) {
             return Vec::new();
         }
         self.marked_in(self.raw(k))
     }
 }
 
-impl own::Pull for Demanded<'_> {
-    fn pull(&self, f: ty::FnId) -> Vec<ir::Func<ty::Ty>> {
-        self.raw(ir::FuncKey::Decl(f))
-    }
-}
-
 impl Demanded<'_> {
-    /// Marks the program's own lowered bodies and globals, pulling in each callee they reach.
+    /// Marks the top level's lowered bodies and the globals it fills.
     fn mark_program(
         &self,
         funcs: &mut HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
         globals: &mut [ir::GlobalDecl<ty::Ty>],
     ) {
-        let holds = own::before(self.items, funcs, globals, self);
-        *self.holds.borrow_mut() = holds;
-        *self.marked.borrow_mut() = globals.iter().map(|g| g.ty.clone()).collect();
+        let mut tys: Vec<ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
+        lend_marks(self.items, funcs, &mut tys, &self.mutable, self.lends);
+        for (g, t) in globals.iter_mut().zip(&tys) {
+            g.ty = t.clone();
+        }
+        *self.given.borrow_mut() = funcs.keys().cloned().collect();
+        *self.marked.borrow_mut() = tys;
     }
     /// Body `k` answered and lowered, not marked yet, with what its answer says said.
     fn raw(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
@@ -713,6 +715,19 @@ impl Demanded<'_> {
             asks.entry(c.copy()).or_insert_with(|| c.clone());
         }
     }
+}
+
+/// Marks one body group lent where it lends (`own::lend_marks`), and says what each declared
+/// fn's body in it lends: the one place before link the new pipeline runs ownership, for the
+/// top level, each body link reaches and each `lends` answer.
+pub(crate) fn lend_marks(
+    d: &dyn cpl_next_decls::views::Signatures,
+    funcs: &mut HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
+    globals: &mut [ty::Ty],
+    mutable: &[bool],
+    sigs: &dyn own::LendSigs,
+) -> HashMap<ty::FnId, own::LendSig> {
+    own::lend_marks(d, funcs, globals, mutable, sigs)
 }
 
 /// `es`, said by `stage`, but for what lies where the parser could not read.
@@ -919,9 +934,11 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         );
         db.get::<linked::Instance>(&key).ok().map(|s| s.0)
     };
+    let lends = keyed.lends();
     let asks = Asks {
         konst: &konst,
         body: &body,
+        lends: &lends,
         copy: &copy,
         instance: &instance,
     };

@@ -27,7 +27,7 @@ type Value = Result<Option<Scalar>, ConstError>;
 pub(crate) struct Evaluator<'a> {
     d: &'a Decls,
     loaded: &'a Loaded,
-    keyed: &'a dyn check::Keyed,
+    keyed: &'a crate::linked::DbKeyed<'a>,
     main: Vec<(ItemId, next::Item)>,
     done: RefCell<HashMap<Key, Value>>,
     busy: RefCell<HashSet<Key>>,
@@ -40,7 +40,7 @@ pub(crate) struct Evaluator<'a> {
 }
 
 impl<'a> Evaluator<'a> {
-    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded, keyed: &'a dyn check::Keyed) -> Self {
+    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded, keyed: &'a crate::linked::DbKeyed<'a>) -> Self {
         Evaluator {
             d,
             loaded,
@@ -268,9 +268,11 @@ impl<'a> Evaluator<'a> {
         let instance = |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
             Some(std::sync::Arc::new(fresh().finish_instance(k, ts, chain)))
         };
+        let lends = self.keyed.lends();
         let asks = crate::Asks {
             konst: &konst,
             body: &body,
+            lends: &lends,
             copy: &copy,
             instance: &instance,
         };

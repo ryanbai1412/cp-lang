@@ -430,6 +430,14 @@ let owned = own(&d, &mut prog);
 //  - @cache, R05.6.3, lender checks per instance, each said once at the decl's site
 ```
 
+Step 5a (landed): the marks are made per body. `own::lend_marks` marks one body
+group (a body and the lambdas it makes) against what each fn it calls lends, read from that
+fn's `lends` answer; a recursive cycle settles as the database's least fixpoint, and the
+globals come from `marked_globals`, the top level marked. `own::before`, `Holds`, the `Pull`
+bridge and the hand-kept fixpoint are deleted. What is left: the marks are still made by own
+before link, as types, because `next_lent_outside_own` keeps every `Ty::Lent` in own; link
+keying on per-body lend facts (above) needs that rule restated first.
+
 A binding's kind is `LocalKind { User, Temp, Hoist }`: the checker's
 three copy decisions become `Hoist` locals read plainly, and R07.5.10
 reads `Temp`. Generic-IR verification moves into lower's verify.
