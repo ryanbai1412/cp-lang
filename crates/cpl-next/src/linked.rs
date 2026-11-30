@@ -229,6 +229,58 @@ impl Query for Ret {
     }
 }
 
+/// `body(root, build, f)`: fn `f`'s own body checked alone (structure.md change 1b), so link
+/// reads the same answer whichever bodies were checked before it.
+pub struct Body;
+impl Query for Body {
+    type Key = (FileId, Build, cpl_next_ir::ty::FnId);
+    type Value = Option<Shared<crate::check::BodyAnswer>>;
+    const NAME: &'static str = "body";
+    fn compute(db: &Db, (root, build, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let a = fresh(db, root, build, |c| c.finish_body(*f))?;
+        Ok(a.map(|a| Shared(Arc::new(a))))
+    }
+}
+
+/// The context copy `ask` checked alone. A copy's frames are expressions of the body that
+/// asks for it, so it is answered from the ask, not kept by key.
+pub(crate) fn copy_answer(
+    db: &Db,
+    root: &FileId,
+    build: &Build,
+    ask: &crate::check::CopyAsk,
+) -> Result<crate::check::BodyAnswer, DbError> {
+    fresh(db, root, build, |c| c.finish_copy(ask))
+}
+
+/// What `answer` makes of a fresh checker of the program at `root` that checks nothing it does
+/// not ask for.
+fn fresh<T>(
+    db: &Db,
+    root: &FileId,
+    build: &Build,
+    answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
+) -> Result<T, DbError> {
+    let d = db.get::<Declared>(root)?.0;
+    let loaded = modules::load(db, root);
+    let keyed = DbKeyed::program(db, root);
+    let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+    let ids = crate::check::Ids::default();
+    let checker = crate::checker(
+        &d,
+        &loaded,
+        crate::check::Answers {
+            consts: &values,
+            keyed: &keyed,
+        },
+        build.clone(),
+        &[],
+        &ids,
+        &[],
+    );
+    Ok(answer(checker))
+}
+
 /// The keyed answers of `scope`, as a check reads them.
 pub(crate) struct DbKeyed<'a> {
     db: &'a Db,

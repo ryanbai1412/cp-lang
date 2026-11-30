@@ -256,6 +256,8 @@ pub struct InstanceAnswer {
     pub msgs: Vec<Msg>,
     /// The lambdas its body makes, for the program's `Typed` it is lowered with.
     pub lambdas: Vec<(LambdaId, LambdaInfo)>,
+    /// The context copies its body asks for.
+    pub copies: Vec<CopyAsk>,
 }
 
 /// What check says of one fn's body, or one context copy of it, that link reaches and the
@@ -264,6 +266,48 @@ pub struct BodyAnswer {
     pub typed: TypedFn,
     pub msgs: Vec<Msg>,
     pub lambdas: Vec<(LambdaId, LambdaInfo)>,
+    /// The context copies its body asks for, each checked by its own answer.
+    pub copies: Vec<CopyAsk>,
+}
+
+/// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
+#[derive(Clone)]
+pub struct CopyAsk {
+    pub(super) id: FnId,
+    pub(super) k: u64,
+    pub(super) frames: Vec<CtxFrame>,
+    pub(super) key: Vec<CtxSetting>,
+}
+
+impl CopyAsk {
+    /// The fn and the copy it is checked as.
+    pub fn copy(&self) -> (FnId, u64) {
+        (self.id, self.k)
+    }
+}
+
+impl Cx<'_> {
+    /// What the check since `n` errors and the lambdas `had` says of `typed`.
+    pub(super) fn answered(
+        &mut self,
+        typed: TypedFn,
+        n: usize,
+        had: &HashSet<LambdaId>,
+    ) -> BodyAnswer {
+        let msgs = self.errors.split_off(n);
+        let lambdas = made_lambdas(self, had);
+        BodyAnswer {
+            typed,
+            msgs,
+            lambdas,
+            copies: self.asked_copies(),
+        }
+    }
+    fn asked_copies(&mut self) -> Vec<CopyAsk> {
+        (self.ctx_pending.drain(..))
+            .map(|(id, k, frames, key)| CopyAsk { id, k, frames, key })
+            .collect()
+    }
 }
 
 /// The lambdas checked since `had`.
@@ -323,6 +367,7 @@ impl<'a> Instances<'a> {
                 typed,
                 msgs,
                 lambdas,
+                copies: Vec::new(),
             };
         };
         // One the program's own check made is that copy.
@@ -334,6 +379,7 @@ impl<'a> Instances<'a> {
                 typed,
                 msgs,
                 lambdas,
+                copies: Vec::new(),
             };
         }
         // Each asker was answered before what it asks, so the chain ends.
@@ -365,56 +411,7 @@ impl<'a> Instances<'a> {
             typed,
             msgs,
             lambdas,
-        }
-    }
-    /// `g`'s own body, checked once when link first reaches it: `None` for one with no body
-    /// to check or checked already.
-    pub fn body(&mut self, g: FnId) -> Option<BodyAnswer> {
-        let cx = &mut self.cx;
-        let f = cx.items.f(g);
-        let of_trait = matches!(f.owner, Some(Owner::Trait(_)));
-        let lowered_intrinsic = f.intrinsic.is_some() && !of_trait;
-        let undeclared = matches!(f.body, decls::Body::None) && !of_trait;
-        if lowered_intrinsic || undeclared {
-            return None;
-        }
-        // One an instance's check needed first (its result type) is checked already.
-        if let Some(typed) = cx.fns.get(&g) {
-            let (typed, msgs, lambdas) = (typed.clone(), Vec::new(), Vec::new());
-            return Some(BodyAnswer {
-                typed,
-                msgs,
-                lambdas,
-            });
-        }
-        let n = cx.errors.len();
-        let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
-        let typed = cx.check_fn(g, Vec::new());
-        cx.fns.insert(g, typed.clone());
-        Some(self.answered(typed, n, &had))
-    }
-    /// `g`'s context copy `k`, made by a call checked since the program's check, checked once
-    /// when link first reaches it.
-    pub fn copy(&mut self, g: FnId, k: u64) -> Option<BodyAnswer> {
-        let cx = &mut self.cx;
-        let i = (cx.ctx_pending.iter()).position(|(id, c, ..)| *id == g && *c == k)?;
-        let (id, k, frames, key) = cx.ctx_pending.remove(i);
-        let n = cx.errors.len();
-        let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
-        cx.copy = k;
-        let mut typed = cx.check_fn(id, frames);
-        typed.ctx = key;
-        cx.copy = 0;
-        Some(self.answered(typed, n, &had))
-    }
-    fn answered(&mut self, typed: TypedFn, n: usize, had: &HashSet<LambdaId>) -> BodyAnswer {
-        let cx = &mut self.cx;
-        let msgs = cx.errors.split_off(n);
-        let lambdas = made_lambdas(cx, had);
-        BodyAnswer {
-            typed,
-            msgs,
-            lambdas,
+            copies: cx.asked_copies(),
         }
     }
 }

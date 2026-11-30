@@ -155,39 +155,9 @@ impl Cx<'_> {
             lambdas: &self.lambdas,
             memo: HashMap::new(),
         };
-        let mut edges = Vec::new();
-        for &caller in &callers {
-            let mut calls = Vec::new();
-            self.fns[&caller].body.each(&mut |e| calls.push(e));
-            for e in calls {
-                let mut pass =
-                    |named: &mut Named, to: FnId, j: Slot, t: Option<&Ty>, s: Option<&SetTy>| {
-                        let mut ps = Vec::new();
-                        t.iter().for_each(|t| named.ty(t, 0, &mut ps));
-                        s.iter().for_each(|s| named.set(s, 0, &mut ps));
-                        for (p, grows) in ps {
-                            let at = Some((e.span, t.cloned()));
-                            edges.push(Edge {
-                                from: (caller, p),
-                                to: (to, j),
-                                grows,
-                                at,
-                            });
-                        }
-                    };
-                match &e.kind {
-                    TK::Call { f, .. } | TK::FnItem(f) => {
-                        for (j, t) in f.targs.iter().enumerate() {
-                            pass(&mut named, f.decl, Slot::Ty(j), Some(t), None);
-                        }
-                        for (j, s) in f.sets.iter().enumerate() {
-                            pass(&mut named, f.decl, Slot::Set(j), None, Some(s));
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
+        let edges: Vec<Edge> = (callers.iter())
+            .flat_map(|&caller| generic_calls(caller, &self.fns[&caller].body, &mut named))
+            .collect();
         for e in growing_calls(&edges) {
             let (Some((span, t)), (caller, slot)) = (&e.at, e.from) else {
                 continue;
@@ -213,6 +183,39 @@ impl Cx<'_> {
             self.err_help(*span, Msg::verdict(code, text), Some(help.to_string()));
         }
     }
+}
+
+/// `generic_calls(f)`: each parameter of `caller` that a call in its generic `body` passes on to
+/// a callee's, with how much deeper it sits there (structure.md change 1b, `expansive`).
+fn generic_calls(caller: FnId, body: &TExpr, named: &mut Named) -> Vec<Edge> {
+    let mut edges = Vec::new();
+    let mut calls = Vec::new();
+    body.each(&mut |e| calls.push(e));
+    for e in calls {
+        let mut pass = |named: &mut Named, to: FnId, j: Slot, t: Option<&Ty>, s: Option<&SetTy>| {
+            let mut ps = Vec::new();
+            t.iter().for_each(|t| named.ty(t, 0, &mut ps));
+            s.iter().for_each(|s| named.set(s, 0, &mut ps));
+            for (p, grows) in ps {
+                let at = Some((e.span, t.cloned()));
+                edges.push(Edge {
+                    from: (caller, p),
+                    to: (to, j),
+                    grows,
+                    at,
+                });
+            }
+        };
+        if let TK::Call { f, .. } | TK::FnItem(f) = &e.kind {
+            for (j, t) in f.targs.iter().enumerate() {
+                pass(named, f.decl, Slot::Ty(j), Some(t), None);
+            }
+            for (j, s) in f.sets.iter().enumerate() {
+                pass(named, f.decl, Slot::Set(j), None, Some(s));
+            }
+        }
+    }
+    edges
 }
 
 /// The first call written in each cycle of edges that comes back deeper: a strongly connected

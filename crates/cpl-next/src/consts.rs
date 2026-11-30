@@ -250,18 +250,24 @@ impl<'a> Evaluator<'a> {
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
         let holds = own::before(d, &mut low.funcs, &mut low.globals);
-        let konst = |c| {
+        let ids = check::Ids::default();
+        let fresh = || {
             let build = Build::program(None, Checks::CHECKED);
-            let ids = check::Ids::default();
             let answers = check::Answers {
                 consts: self,
                 keyed: self.keyed,
             };
-            let checker = crate::checker(d, self.loaded, answers, build, &[], &ids, &[]);
-            checker.finish_const(c).map(std::sync::Arc::new)
+            crate::checker(d, self.loaded, answers, build, &[], &ids, &[])
         };
+        let konst = |c| fresh().finish_const(c).map(std::sync::Arc::new);
+        let body = |f| fresh().finish_body(f).map(std::sync::Arc::new);
+        let copy = |a: &check::CopyAsk| Some(fresh().finish_copy(a));
         let demand = crate::Demanded {
             konst: &konst,
+            body: &body,
+            copy: &copy,
+            asks: Default::default(),
+            program_said: t.fns.keys().copied().collect(),
             items: d,
             facts: d,
             lines: self.loaded,

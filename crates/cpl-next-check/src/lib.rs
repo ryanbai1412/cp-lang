@@ -36,7 +36,7 @@ pub use free::{free_vars, group_free};
 mod from_op;
 mod index;
 mod instances;
-pub use instances::{BodyAnswer, InstanceAnswer, Instances};
+pub use instances::{BodyAnswer, CopyAsk, InstanceAnswer, Instances};
 mod labels;
 mod lambda;
 mod list;
@@ -1241,6 +1241,34 @@ impl<'a> Checker<'a> {
         self.todo.clear();
         let tf = self.cx.nested(f, 0, None);
         unify::ground(&tf.ret).then_some(tf.ret)
+    }
+    /// Fn `g`'s own body checked alone, by a checker that checks nothing else (structure.md
+    /// change 1b, `body`): `None` for one with no body to check.
+    pub fn finish_body(mut self, g: FnId) -> Option<BodyAnswer> {
+        self.todo.clear();
+        let cx = &mut self.cx;
+        let f = cx.items.f(g);
+        let of_trait = matches!(f.owner, Some(Owner::Trait(_)));
+        let lowered_intrinsic = f.intrinsic.is_some() && !of_trait;
+        let undeclared = matches!(f.body, decls::Body::None) && !of_trait;
+        if lowered_intrinsic || undeclared {
+            return None;
+        }
+        let n = cx.errors.len();
+        let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
+        let typed = cx.check_fn(g, Vec::new());
+        Some(cx.answered(typed, n, &had))
+    }
+    /// The context copy `ask` checked alone, by a checker that checks nothing else.
+    pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {
+        self.todo.clear();
+        let cx = &mut self.cx;
+        let (n, had) = (cx.errors.len(), cx.lambdas.keys().copied().collect());
+        cx.copy = ask.k;
+        let mut typed = cx.check_fn(ask.id, ask.frames.clone());
+        typed.ctx = ask.key.clone();
+        cx.copy = 0;
+        cx.answered(typed, n, &had)
     }
     /// Library const `c` checked alone, by a checker that checks nothing else (structure.md
     /// change 1b, `const_value`): the same answer whichever body reads it.

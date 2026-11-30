@@ -339,6 +339,13 @@ pub(crate) struct Front {
 struct Demanded<'a, 'c> {
     /// A library const's answer, checked alone (`const_value`).
     konst: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
+    /// A fn's own body, checked alone (`body`), and a context copy, checked alone from its ask.
+    body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
+    copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
+    /// The context copies the answers so far ask for; `None` once answered.
+    asks: std::cell::RefCell<HashMap<(ty::FnId, u64), Option<check::CopyAsk>>>,
+    /// The fns the program's check checked, whose errors it said.
+    program_said: std::collections::HashSet<ty::FnId>,
     items: &'a dyn cpl_next_decls::views::Signatures,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
     lines: &'a dyn cpl_next_decls::views::Lines,
@@ -423,6 +430,7 @@ impl inst::Demand for Demanded<'_, '_> {
         let at = self.items.f(g).item.at(cpl_diag::Span::default());
         let a = instances.answer(&key, targs, by.as_ref(), at);
         self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
+        self.ask(&a.copies);
         let c = a.copy?;
         let k = ir::FuncKey::Ctx(g, c);
         self.chain
@@ -436,31 +444,45 @@ impl inst::Demand for Demanded<'_, '_> {
         Some((c, self.lowered(k, g, &tf, lambdas)))
     }
     fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
-        let (g, a) = {
-            let mut instances = self.instances.borrow_mut();
-            match k {
-                ir::FuncKey::Decl(g) => (g, instances.body(g)),
-                ir::FuncKey::Ctx(g, c) => (g, instances.copy(g, c)),
-                ir::FuncKey::Const(c) => {
-                    drop(instances);
-                    let Some(a) = (self.konst)(c) else {
-                        return Vec::new();
-                    };
-                    let lambdas = a.lambdas.clone();
-                    return self
-                        .lowered_by(lambdas, |v| lower::lower_const(v, c, &a.row, &a.typed));
-                }
-                _ => return Vec::new(),
+        let (g, a) = match k {
+            ir::FuncKey::Decl(g) => (g, (self.body)(g)),
+            ir::FuncKey::Ctx(g, c) => {
+                let ask = (self.asks.borrow_mut().get_mut(&(g, c))).and_then(Option::take);
+                (
+                    g,
+                    ask.and_then(|a| (self.copy)(&a)).map(std::sync::Arc::new),
+                )
             }
+            ir::FuncKey::Const(c) => {
+                let Some(a) = (self.konst)(c) else {
+                    return Vec::new();
+                };
+                let lambdas = a.lambdas.clone();
+                return self.lowered_by(lambdas, |v| lower::lower_const(v, c, &a.row, &a.typed));
+            }
+            _ => return Vec::new(),
         };
         let Some(a) = a else {
             return Vec::new();
         };
-        self.said.borrow_mut().0.extend(a.msgs);
+        if !matches!(k, ir::FuncKey::Decl(g) if self.program_said.contains(&g)) {
+            self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
+        }
+        self.ask(&a.copies);
         if let ir::FuncKey::Decl(g) = k {
             self.checked.borrow_mut().insert(g);
         }
-        self.lowered(k, g, &a.typed, a.lambdas)
+        self.lowered(k, g, &a.typed, a.lambdas.clone())
+    }
+}
+
+impl Demanded<'_, '_> {
+    /// Keeps each context copy `copies` asks for until link asks for its body.
+    fn ask(&self, copies: &[check::CopyAsk]) {
+        let mut asks = self.asks.borrow_mut();
+        for c in copies {
+            asks.entry(c.copy()).or_insert_with(|| Some(c.clone()));
+        }
     }
 }
 
@@ -628,8 +650,17 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 let a = db.get::<linked::ConstValue>(&(root.clone(), c));
                 a.ok().flatten().map(|s| s.0)
             };
+            let body = |f| {
+                let a = db.get::<linked::Body>(&(root.clone(), build.clone(), f));
+                a.ok().flatten().map(|s| s.0)
+            };
+            let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
             let demand = Demanded {
                 konst: &konst,
+                body: &body,
+                copy: &copy,
+                asks: Default::default(),
+                program_said: t.fns.keys().copied().collect(),
                 items: &*d,
                 facts: &*d,
                 lines: &loaded,

@@ -56,7 +56,7 @@ impl Checks {
 }
 
 /// What a build is for, as checking reads it: its judge and the checks it keeps (contract 0).
-#[derive(Clone, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct Build {
     pub judge: Option<Judge>,
     pub checks: Checks,
