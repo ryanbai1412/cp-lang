@@ -1,6 +1,7 @@
 //! Library consts: link gives each one a body reads a global and runs its initializer before
 //! main, after the initializers of the consts it reads.
 use super::*;
+use cpl_next_ir::whole::Named;
 
 impl Link<'_> {
     /// Gives each library const `f`'s body reads a global, the first time any body reads it.
@@ -20,11 +21,13 @@ impl Link<'_> {
                             | Place::Deref(b)
                             | Place::Slot(b, _)
                             | Place::Through(b) => p = b,
-                            Place::Const(c) => {
+                            Place::Named(Named::Const(c)) => {
                                 read.insert(*c);
                                 break;
                             }
-                            Place::Local(_) | Place::Global(_) => break,
+                            Place::Named(Named::Top(_)) | Place::Local(_) | Place::Global(_) => {
+                                break
+                            }
                         }
                     }
                 });

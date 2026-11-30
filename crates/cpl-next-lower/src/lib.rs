@@ -568,7 +568,7 @@ fn temps(
         let temp = match v {
             VarRef::Local(i) => locals.get(*i).copied(),
             VarRef::Global(g) => globals.get(*g).map(|g| g.temp),
-            VarRef::Const(_) => None,
+            VarRef::Named(_) => None,
         };
         if let (Some(temp), Some(slot)) = (temp, ts.get_mut(l)) {
             *slot = temp;
@@ -671,7 +671,7 @@ impl Lw<'_> {
             let name = match v {
                 VarRef::Local(i) => self.tnames.get(*i),
                 VarRef::Global(g) => self.rows.get(*g).map(|g| &g.name),
-                VarRef::Const(_) => None,
+                VarRef::Named(_) => None,
             };
             if let (Some(n), Some(slot)) = (name, ns.get_mut(l)) {
                 n.clone_into(slot);
@@ -688,7 +688,7 @@ impl Lw<'_> {
             let var = match v {
                 VarRef::Local(i) => self.var_locals.get(*i).copied(),
                 VarRef::Global(g) => self.rows.get(*g).map(|g| g.mutable),
-                VarRef::Const(_) => None,
+                VarRef::Named(_) => None,
             };
             if let (Some(var), Some(slot)) = (var, vs.get_mut(l)) {
                 *slot = var;
@@ -710,7 +710,7 @@ impl Lw<'_> {
         match v {
             VarRef::Local(i) => Place::Local(i),
             VarRef::Global(i) => Place::Global(i),
-            VarRef::Const(c) => Place::Const(c),
+            VarRef::Named(n) => Place::Named(n),
         }
     }
     /// Binds a new variable. At top level a block-local or lambda parameter becomes a local of main.
@@ -1690,7 +1690,7 @@ impl Lw<'_> {
                     (VarRef::Local(l), None) if !self.in_main => self.locals[*l].clone(),
                     (VarRef::Local(l), None) => self.locals.get(*l).cloned().unwrap_or(Ty::Error),
                     (VarRef::Global(g), None) => self.globals[*g].clone(),
-                    (VarRef::Const(_), None) => {
+                    (VarRef::Named(_), None) => {
                         self.errors
                             .push(Msg::internal("a const bound in a body".to_string()));
                         Ty::Error
@@ -1816,7 +1816,7 @@ impl Lw<'_> {
                         Ty::Error
                     }
                 },
-                VarRef::Const(_) => {
+                VarRef::Named(_) => {
                     self.errors
                         .push(Msg::internal("a const bound in a body".to_string()));
                     Ty::Error
@@ -1909,8 +1909,8 @@ impl Lw<'_> {
         let mut_locals = &self.mut_locals;
         let is_var = |v: &VarRef| match v {
             VarRef::Local(i) => mut_locals.get(*i).copied().unwrap_or(false),
-            VarRef::Global(_) => true,
-            VarRef::Const(_) => false,
+            VarRef::Global(_) | VarRef::Named(cpl_next_ir::whole::Named::Top(_)) => true,
+            VarRef::Named(cpl_next_ir::whole::Named::Const(_)) => false,
         };
         let by_ref = |v: &VarRef, p: Place<Ty>, ty: Ty| -> (VarRef, Place<Ty>, Ty, Cap) {
             let cap = if matches!(p, Place::Local(l) if self.by_addr.contains(&l)) {
@@ -1930,7 +1930,7 @@ impl Lw<'_> {
             (VarRef::Global(g), None) if !self.rows[*g].top => {
                 Some(by_ref(v, Place::Global(*g), self.rows[*g].ty.clone()))
             }
-            (VarRef::Global(_) | VarRef::Const(_), None) => None,
+            (VarRef::Global(_) | VarRef::Named(_), None) => None,
         })
         .collect()
     }

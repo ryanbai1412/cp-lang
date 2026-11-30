@@ -595,7 +595,7 @@ impl Emit<'_> {
         match p {
             Place::Local(l) => format!("l{l}"),
             Place::Global(g) => format!("g{g}"),
-            Place::Const(c) => match *c {},
+            Place::Named(c) => match *c {},
             Place::Field(b, i) => format!("{}.f{i}", self.place(b)),
             Place::Variant(b, i) => format!("{}.v{i}", self.place(b)),
             Place::Deref(b) | Place::Through(b) => format!("(*{})", self.place(b)),
@@ -607,7 +607,7 @@ impl Emit<'_> {
         match p {
             Place::Local(l) => self.locals.get()[*l].clone(),
             Place::Global(g) => self.p.globals[*g].clone(),
-            Place::Const(c) => match *c {},
+            Place::Named(c) => match *c {},
             Place::Field(b, i) | Place::Variant(b, i) => {
                 let t = self.place_ty(b);
                 (self.lays.get(self.p.rep(t.unlent())))

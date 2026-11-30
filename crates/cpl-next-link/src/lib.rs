@@ -35,6 +35,8 @@ pub trait Demand {
     /// The body `k` names, a declared fn or a context copy, with the lambdas it makes; none
     /// where there is nothing to check.
     fn body(&self, k: FuncKey) -> Vec<Func<Ty>>;
+    /// The global the program's top-level value `t` binds, which a body names by key.
+    fn top(&self, t: cpl_next_ir::ty::TopValueId) -> Option<usize>;
 }
 
 /// Nothing made on demand: the program's own lowering is all there is.
@@ -46,6 +48,9 @@ impl Demand for NoDemand {
     }
     fn body(&self, _: FuncKey) -> Vec<Func<Ty>> {
         Vec::new()
+    }
+    fn top(&self, _: cpl_next_ir::ty::TopValueId) -> Option<usize> {
+        None
     }
 }
 
@@ -710,7 +715,7 @@ impl Link<'_> {
                 }
             }
             Place::Slot(b, l) => Place::Slot(sub(b), *l),
-            Place::Local(_) | Place::Global(_) | Place::Const(_) => self.numbered(p),
+            Place::Local(_) | Place::Global(_) | Place::Named(_) => self.numbered(p),
         }
     }
     /// `p` with each const it names the global link gave it.
@@ -720,8 +725,11 @@ impl Link<'_> {
             Place::Local(l) => Place::Local(*l),
             Place::Global(g) => Place::Global(*g),
             // `reach_consts` numbered every const a body names before it is linked.
-            Place::Const(c) => {
+            Place::Named(cpl_next_ir::whole::Named::Const(c)) => {
                 Place::Global(self.consts.get(c).copied().unwrap_or(self.globals.len()))
+            }
+            Place::Named(cpl_next_ir::whole::Named::Top(t)) => {
+                Place::Global(self.demand.top(*t).unwrap_or(self.globals.len()))
             }
             Place::Field(b, i) => Place::Field(sub(b), *i),
             Place::Variant(b, i) => Place::Variant(sub(b), *i),
@@ -734,7 +742,7 @@ impl Link<'_> {
         match p {
             Place::Local(l) => self.frame.get(*l).cloned(),
             Place::Global(g) => self.globals.get(*g).cloned(),
-            Place::Const(c) => match *c {},
+            Place::Named(c) => match *c {},
             Place::Field(b, i) => self.structs.get(&self.place_ty(b)?)?.get(*i).cloned(),
             Place::Variant(b, i) => self.sums.get(&self.place_ty(b)?)?.get(*i).cloned(),
             Place::Deref(b) | Place::Through(b) | Place::Slot(b, _) => match self.place_ty(b)? {

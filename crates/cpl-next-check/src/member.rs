@@ -1557,7 +1557,8 @@ impl<'a> Cx<'a> {
         match v {
             VarRef::Local(k) => &self.b.locals[k],
             VarRef::Global(k) => &self.globals[k],
-            VarRef::Const(c) => &self.consts[&c].0,
+            VarRef::Named(cpl_next_ir::whole::Named::Const(c)) => &self.consts[&c].0,
+            VarRef::Named(cpl_next_ir::whole::Named::Top(t)) => &self.globals[self.top_slot(t)],
         }
     }
     /// The row of a binding this body made: never a const's, which its own check binds.
@@ -1565,14 +1566,14 @@ impl<'a> Cx<'a> {
         match v {
             VarRef::Local(k) => Some(&mut self.b.locals[k]),
             VarRef::Global(k) => Some(&mut self.globals[k]),
-            VarRef::Const(_) => None,
+            VarRef::Named(_) => None,
         }
     }
     /// The slot of a binding this body made (`bind`, `temp`): a local or a global, never a const.
     pub(super) fn bound_slot(v: VarRef) -> Option<LocalId> {
         match v {
             VarRef::Local(k) | VarRef::Global(k) => Some(k),
-            VarRef::Const(_) => None,
+            VarRef::Named(_) => None,
         }
     }
 }

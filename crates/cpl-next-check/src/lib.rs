@@ -2064,6 +2064,13 @@ impl<'a> Cx<'a> {
         self.b.locals = Vec::new();
         // What a local was known to hold belongs to the body that bound it (R02.10.2).
         (self.b.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
+        // A body names a top-level `let` by key: its known range carries over under that key.
+        for (k, &g) in self.top_keys.iter().zip(&self.top_slots) {
+            if let Some(&r) = self.b.let_ranges.get(&VarRef::Global(g)) {
+                let t = VarRef::Named(cpl_next_ir::whole::Named::Top(k.2));
+                self.b.let_ranges.insert(t, r);
+            }
+        }
         self.b.syms = BodySyms::default();
         self.b.scopes = vec![HashMap::new()];
         self.b.item = f.item.clone();

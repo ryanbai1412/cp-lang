@@ -7,7 +7,7 @@ use crate::prog::Holds;
 pub struct FnId(pub crate::ids::ItemNo);
 /// A value the program's top level binds under one name, numbered by its item (`ItemNo`), so
 /// not by its place in `Decls::top_values`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TopValueId(pub crate::ids::ItemNo);
 /// A struct declaration: an index into `Decls::structs`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

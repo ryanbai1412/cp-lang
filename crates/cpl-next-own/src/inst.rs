@@ -89,7 +89,7 @@ impl Walk<'_> {
         match p {
             Place::Local(l) => Some(Pl::whole(Root::Local(*l))),
             Place::Global(g) => Some(Pl::whole(Root::Global(*g))),
-            Place::Const(c) => match *c {},
+            Place::Named(c) => match *c {},
             Place::Field(b, i) | Place::Variant(b, i) => {
                 let mut q = self.pl(b)?;
                 q.path.push(Step::Field(*i));

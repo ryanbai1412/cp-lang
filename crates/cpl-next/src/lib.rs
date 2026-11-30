@@ -433,6 +433,9 @@ impl inst::Demand for Demanded<'_, '_> {
         drop(instances);
         Some((c, self.lowered(k, g, &tf, lambdas)))
     }
+    fn top(&self, t: ty::TopValueId) -> Option<usize> {
+        self.instances.borrow().top(t)
+    }
     fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
         let (g, a) = {
             let mut instances = self.instances.borrow_mut();

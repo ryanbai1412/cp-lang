@@ -377,16 +377,16 @@ impl CheckKind {
 /// What a stage's IR names a library const by: generic IR by its item, until link gives each
 /// one a global; after link, nothing, so no backend can be handed a const link has not numbered.
 pub trait IrStage {
-    type Const: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
+    type Named: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
 }
 /// The const a linked place can name: none.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum NoConst {}
+pub enum NoNamed {}
 impl IrStage for Ty {
-    type Const = crate::ids::ItemNo;
+    type Named = crate::whole::Named;
 }
 impl IrStage for crate::prog::CTy {
-    type Const = NoConst;
+    type Named = NoNamed;
 }
 use crate::prog::CTy;
 
@@ -395,7 +395,7 @@ pub enum Place<T: IrStage = CTy> {
     Local(usize),
     Global(usize),
     /// A library `const` before link numbers it a global.
-    Const(T::Const),
+    Named(T::Named),
     Field(Box<Place<T>>, usize),
     /// The payload of member `i`: an enum's variant, or in canonical IR a fn-value set's member.
     Variant(Box<Place<T>>, usize),
@@ -798,7 +798,7 @@ pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place
                 Place::Field(b, _) | Place::Variant(b, _) | Place::Deref(b) | Place::Through(b) => {
                     b
                 }
-                Place::Local(_) | Place::Global(_) | Place::Const(_) => break,
+                Place::Local(_) | Place::Global(_) | Place::Named(_) => break,
             };
         }
     }
@@ -946,7 +946,7 @@ impl<T: IrStage> Place<T> {
     pub fn local(&self) -> Option<usize> {
         match self {
             Place::Local(l) => Some(*l),
-            Place::Global(_) | Place::Const(_) => None,
+            Place::Global(_) | Place::Named(_) => None,
             Place::Field(b, _)
             | Place::Variant(b, _)
             | Place::Deref(b)
@@ -1031,7 +1031,7 @@ mod tests {
     use super::*;
 
     impl IrStage for () {
-        type Const = NoConst;
+        type Named = NoNamed;
     }
 
     /// Taking a local's address lets a call write it, but is no write of the local itself.

@@ -575,7 +575,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                     self.bad(format!("global {g} of {}", self.globals));
                 }
             }
-            Place::Const(c) => {
+            Place::Named(c) => {
                 if !matches!(self.stage, Stage::Generic) {
                     self.bad(format!("const {c:?} that link gave no global"));
                 }

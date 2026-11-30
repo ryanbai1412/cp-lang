@@ -915,6 +915,10 @@ impl<'a> Cx<'a> {
                 let v = &self.globals[*g];
                 v.top && !v.mutable && !v.synthetic
             }
+            TK::Var(VarRef::Named(cpl_next_ir::whole::Named::Top(t))) => {
+                let v = &self.globals[self.top_slot(*t)];
+                v.top && !v.mutable && !v.synthetic
+            }
             _ => false,
         }
     }

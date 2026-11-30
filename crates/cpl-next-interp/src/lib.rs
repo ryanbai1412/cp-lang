@@ -186,7 +186,7 @@ impl<'a> Machine<'a> {
         Ok(match p {
             Place::Local(i) => &mut self.frames[fp].locals[*i],
             Place::Global(i) => &mut self.globals[*i],
-            Place::Const(c) => match *c {},
+            Place::Named(c) => match *c {},
             Place::Field(b, i) => match self.place(fp, b)? {
                 V::Agg(fs) | V::Clo(_, fs) => &mut fs[*i],
                 _ => return broken("field of a value of another kind"),

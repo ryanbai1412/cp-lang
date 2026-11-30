@@ -6,8 +6,16 @@ use crate::ty::*;
 pub enum VarRef {
     Local(LocalId),
     Global(LocalId),
-    /// A library `const`, by its item: link gives it a global when an instance reads it.
+    /// A program-wide value by its key: link gives it a global.
+    Named(Named),
+}
+
+/// A program-wide value named by key until link numbers it: a library `const` (given a global
+/// when an instance reads it) or a top-level value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum Named {
     Const(crate::ids::ItemNo),
+    Top(crate::ty::TopValueId),
 }
 
 pub use crate::ty::DomId;

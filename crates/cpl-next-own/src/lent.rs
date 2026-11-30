@@ -795,7 +795,7 @@ fn through(p: &mut Place<Ty>, lent: &[usize]) {
         | Place::Deref(b)
         | Place::Through(b)
         | Place::Slot(b, _) => through(b, lent),
-        Place::Local(_) | Place::Global(_) | Place::Const(_) => {}
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => {}
     }
 }
 

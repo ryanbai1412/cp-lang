@@ -85,6 +85,11 @@ impl<'a> Cx<'a> {
     pub(super) fn top_code(&self) -> bool {
         self.b.decl.is_none() && !self.b.in_const
     }
+    /// The global the top-level value `t` binds, made before any body is checked.
+    pub(super) fn top_slot(&self, t: cpl_next_ir::ty::TopValueId) -> usize {
+        let i = (self.top_keys.iter()).position(|k| k.2 == t);
+        i.map_or(self.globals.len(), |i| self.top_slots[i])
+    }
     /// Which top-level value (R02.10.3) `name` bound by the current item is: its global was
     /// made before checking, found by item and Sym.
     fn top_at(&self, name: &str) -> Option<usize> {
@@ -130,6 +135,13 @@ impl<'a> Cx<'a> {
         // A field of `self` is nearer than a top-level binding, and only the program sees its own.
         if self.self_field(name).is_some() || self.b.module != self.program {
             return None;
+        }
+        // A body names a top-level value by key; only link gives it its global (structure.md 1b).
+        let sym = self.b.syms.of(self.syms, name);
+        let top = sym.and_then(|s| self.names.top_value(self.program, s));
+        if let (false, Some(t)) = (self.top_code(), top) {
+            let ty = self.globals[self.top_slot(t)].ty.clone();
+            return Some((VarRef::Named(cpl_next_ir::whole::Named::Top(t)), ty));
         }
         self.global_names
             .get(name)
