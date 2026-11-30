@@ -1,6 +1,7 @@
 //! The `const_value` query (`handbook/design/next/incremental.md`): a constant expression's
 //! value, worked out by running it on the engine, the one evaluator. The checker asks through
 //! `check::Consts`, so it holds no evaluator of its own.
+use crate::linked::DbKeyed;
 use crate::{check, diag::Msg, inst, lower, own};
 use check::ConstError;
 use cpl_diag::{codes, Code};
@@ -27,7 +28,7 @@ type Value = Result<Option<Scalar>, ConstError>;
 pub(crate) struct Evaluator<'a> {
     d: &'a Decls,
     loaded: &'a Loaded,
-    keyed: &'a crate::linked::DbKeyed<'a>,
+    keyed: &'a DbKeyed<'a>,
     main: Vec<(ItemId, next::Item)>,
     done: RefCell<HashMap<Key, Value>>,
     busy: RefCell<HashSet<Key>>,
@@ -40,11 +41,7 @@ pub(crate) struct Evaluator<'a> {
 }
 
 impl<'a> Evaluator<'a> {
-    pub(crate) fn new(
-        d: &'a Decls,
-        loaded: &'a Loaded,
-        keyed: &'a crate::linked::DbKeyed<'a>,
-    ) -> Self {
+    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded, keyed: &'a DbKeyed<'a>) -> Self {
         Evaluator {
             d,
             loaded,
