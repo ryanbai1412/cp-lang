@@ -269,8 +269,6 @@ pub struct Inputs<'a> {
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
     pub ctx_impls: &'a HashMap<(u64, FnId), u64>,
-    /// The `Domain` and `Ordered` rows of each domain the check declared.
-    pub rows: &'a [cpl_next_decls::decls::ImplDecl],
 }
 
 /// The items one build links: every lowered fn, and the program's globals in order.
@@ -282,13 +280,14 @@ pub struct Roots {
 /// A closure in a signature takes its set from the calls that reach the fn.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     let (d, generic) = (v.items, v.fns);
+    let rows: Vec<_> = v.domains.keys().flat_map(|k| d.dom_rows(k)).collect();
     let mut l = Link {
         d,
         names: v.names,
         trace: v.marks.role_fns(cpl_next_decls::decls::Role::Trace),
         choice: Choice::new(cpl_next_decls::decls::Impls {
             items: d,
-            rows: v.rows,
+            rows: &rows,
             memo: None,
         }),
         structs_in: v.structs,

@@ -186,7 +186,7 @@ impl Cx<'_> {
                 self.domains[i] = info;
                 i.clone()
             }
-            _ => self.add_domain(info, span),
+            _ => self.add_domain(info),
         };
         self.b.doms.insert(sym, Ty::Dom(i.clone()));
         self.b.block_doms.push(i.clone());
@@ -205,25 +205,18 @@ impl Cx<'_> {
         let name = format!("$range{}", self.dom_nth());
         let mut info = self.domain_info(&name, lo, end, within, span, out);
         info.shown = shown;
-        let i = self.add_domain(info, span);
+        let i = self.add_domain(info);
         self.b.block_doms.push(i.clone());
         i
     }
     /// Adds domain `info` with the impls every domain has (`domain_rows`), so a body's domain,
     /// a range's and a binding's own fresh one are domains through the same rows.
-    pub(super) fn add_domain(&mut self, info: DomInfo, span: Span) -> DomId {
+    pub(super) fn add_domain(&mut self, info: DomInfo) -> DomId {
         let i = self.dom_key();
         self.domains[&i] = info;
         // A key names one domain however often its body is checked.
         if !self.dom_rows.iter().any(|r| r.for_ == Ty::Dom(i.clone())) {
-            let rows = decls::domain_rows(
-                self.rows,
-                self.items,
-                i.clone(),
-                self.b.item.at(span),
-                self.b.module,
-            );
-            self.dom_rows.extend(rows);
+            self.dom_rows.extend(self.items.dom_rows(&i));
         }
         i
     }
@@ -339,7 +332,7 @@ impl Cx<'_> {
                     let shown = [name.as_str(), g.as_str()].join(".");
                     let lo = int(TK::Var(held));
                     let info = self.domain_info(&shown, lo, int(one_past), (None, None), span, out);
-                    let i = self.add_domain(info, span);
+                    let i = self.add_domain(info);
                     self.b.block_doms.push(i.clone());
                     given.push(Ty::Dom(i));
                 }

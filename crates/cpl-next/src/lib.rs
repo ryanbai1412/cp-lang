@@ -737,7 +737,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 globals: &g.globals,
                 domains: &g.whole.domains,
                 ctx_impls: &g.ctx_impls,
-                rows: &t.dom_rows,
             };
             let prog = inst::link(v, &roots(&g.funcs, g.globals.len()), events);
             let (checked, lowered) = demand.said.into_inner();

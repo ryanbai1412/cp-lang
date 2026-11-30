@@ -214,6 +214,10 @@ pub trait Items: Texts {
     fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Option<Sym>;
     /// The impls of `tr`, by index, in order, found or not (see `live`).
     fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId];
+    /// The impl rows domain `k` has beyond decls' own impls, made from its id alone: a
+    /// body's or a result's domain is a domain through the same rows (structure.md change 1b,
+    /// `domain`). Decls' impls already hold a declared domain's.
+    fn dom_rows(&self, k: &cpl_next_ir::ty::DomId) -> Vec<ImplDecl>;
     /// The impls of `tr` in the order a type takes them, once they are ranked.
     fn ranked(&self, tr: TraitId) -> Option<&[crate::decls::ImplId]>;
     /// The impls that write a fn named `name`, by index.
@@ -424,6 +428,13 @@ impl Items for Decls {
     }
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl {
         &self.contexts[id]
+    }
+    fn dom_rows(&self, k: &cpl_next_ir::ty::DomId) -> Vec<ImplDecl> {
+        if self.dom_keys.contains(k) {
+            return Vec::new();
+        }
+        let (at, module) = self.dom_home(k);
+        crate::decls::domain_rows(self, self, k.clone(), at, module)
     }
     fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId] {
         self.impls_by_trait.get(&tr).map_or(&[], Vec::as_slice)

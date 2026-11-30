@@ -738,7 +738,7 @@ impl Cx<'_> {
             span,
         };
         let info = self.domain_info(name, var(lo), end, (None, None), span, out);
-        self.add_domain(info, span)
+        self.add_domain(info)
     }
     /// The fresh domains `t`'s struct holds as its own parameters, each with that parameter's
     /// name: `Pre` of a `Rooted.new` result.

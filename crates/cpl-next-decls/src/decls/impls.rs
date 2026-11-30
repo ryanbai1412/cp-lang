@@ -118,7 +118,7 @@ impl Decls {
             .any(|&k| self.impls[k].for_ == *head && self.live(&self.impls[k]))
     }
     /// Where domain `k`'s rows are declared: its item, in its module.
-    fn dom_home(&self, k: &cpl_next_ir::ty::DomId) -> (SourceId, ModId) {
+    pub(crate) fn dom_home(&self, k: &cpl_next_ir::ty::DomId) -> (SourceId, ModId) {
         let module = (self.module_names.iter())
             .position(|m| **m == *k.item.module)
             .map_or(self.program, ModId);

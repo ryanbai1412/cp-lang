@@ -462,22 +462,27 @@ fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
     }
 }
 
-/// The traits domain `i` has impl rows of: decls' rows for the domains it declares, the
-/// checker's `rows` for the rest.
+/// The traits domain `i` has impl rows of: decls' rows for the domains it declares, the rows
+/// its id makes for the rest.
 fn dom_impls(
-    d: &Decls,
-    rows: &[cpl_next_decls::decls::ImplDecl],
+    d: &dyn cpl_next_decls::views::Items,
+    roles: &dyn cpl_next_decls::views::RoleRows,
     i: &cpl_next_ir::ty::DomId,
 ) -> Vec<cpl_next_ir::ty::TraitId> {
+    let rows = d.dom_rows(i);
     let impls = cpl_next_decls::decls::Impls {
         items: d,
-        rows,
+        rows: &rows,
         memo: None,
     };
     let dom = cpl_next_ir::ty::Ty::Dom(i.clone());
-    (d.roles.domain.into_iter().chain(d.roles.order))
-        .filter(|&tr| impls.trait_impls(tr).any(|(_, im)| im.for_ == dom))
-        .collect()
+    use cpl_next_decls::roles::Role;
+    (roles
+        .role_trait(Role::Positions)
+        .into_iter()
+        .chain(roles.role_trait(Role::Order)))
+    .filter(|&tr| impls.trait_impls(tr).any(|(_, im)| im.for_ == dom))
+    .collect()
 }
 
 fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
@@ -491,7 +496,7 @@ fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
                     lo: x.lo,
                     owner: x.owner,
                     counted: x.counted,
-                    impls: dom_impls(d, &typed.dom_rows, i),
+                    impls: dom_impls(d, d, i),
                 };
                 (i.clone(), dom)
             })

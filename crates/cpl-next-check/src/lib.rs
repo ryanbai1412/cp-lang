@@ -475,8 +475,6 @@ pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
     pub checks: Checks,
     pub domains: Domains,
-    /// The `Domain` and `Ordered` impls of each domain the check declared (decls' own aside).
-    pub dom_rows: Vec<ImplDecl>,
     pub fns: HashMap<FnId, TypedFn>,
     /// The copies of `uses` fns checked under context values a call gave them: `FnRef::ctx`
     /// `k` is the `k`-th (R09.1.4).
@@ -1657,7 +1655,6 @@ impl<'a> Checker<'a> {
         let typed = Typed {
             checks: cx.checks,
             domains: cx.domains.clone(),
-            dom_rows: cx.dom_rows.clone(),
             fns: cx.fns.clone(),
             ctx_fns,
             globals,
