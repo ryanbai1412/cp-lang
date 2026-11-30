@@ -1529,7 +1529,10 @@ NEXT_TRAIT_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?trait\s+(\w+)(?:<[^{:]
 # of `Sym`s or `Ty`s is one compound key (`record(&[Sym])`), never a table (lanes I and J,
 # coordinator ruling 22:07). A `Vec`, a map, a `bool` or text is not a key.
 NEXT_VIEW_KEY_RE = re.compile(r"^&?(?:'\w+\s+)?(?:\w+::)*(?:\w+Id|FuncKey|Sym|Ty|Role|RoleMember|Decorator|usize|u32|u16|u8)$")
-NEXT_VIEW_SLICE_KEY_RE = re.compile(r"^&(?:'\w+\s+)?\[(?:\w+::)*(?:Sym|Ty)\]$")
+# An instance's chain, the instances it was reached through, each a fn and its type arguments
+# (`&[(FnId, Vec<Ty>)]`), is one compound key the same way: link's `Reachable::instance` and the
+# `instance` answer are keyed by it (R08.2.10).
+NEXT_VIEW_SLICE_KEY_RE = re.compile(r"^&(?:'\w+\s+)?\[(?:(?:\w+::)*(?:Sym|Ty)|\(\s*(?:\w+::)*FnId\s*,\s*Vec<\s*(?:\w+::)*Ty\s*>\s*\))\]$")
 NEXT_VIEW_TABLE_RE = re.compile(r"\b(?:str|String|HashMap|BTreeMap|HashSet|Vec|Decls|Typed|Loaded|Whole|Generic|Deferred|SetAdds)\b|\[")
 # A closed enum of keys alone, and the list answer that makes such a method every marked item.
 NEXT_VIEW_ENUM_KEY_RE = re.compile(r"^&?(?:'\w+\s+)?(?:\w+::)*(?:Role|RoleMember|Decorator)$")

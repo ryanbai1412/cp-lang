@@ -705,7 +705,7 @@ fn a_lowered_local_keeps_its_name() {
         "fn f(xs: List<Int>) -> Int:\n    let total = xs[0] + xs[1]\n    total\nprint(f([1, 2]))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.g.funcs.values())
+    let g = (f.top.funcs.values().chain(&f.written))
         .find(|g| g.name == "f" && g.line != 0)
         .expect("f is lowered");
     assert_eq!(g.names.len(), g.locals.len());
@@ -719,7 +719,7 @@ fn a_lowered_expr_keeps_its_site() {
     let src = "fn f(xs: List<Int>) -> Int:\n    xs[0] + xs[1]\nprint(f([1, 2]))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.g.funcs.values())
+    let g = (f.top.funcs.values().chain(&f.written))
         .find(|g| g.name == "f" && g.line != 0)
         .expect("f is lowered");
     let ret = (g.body.iter())
@@ -741,7 +741,7 @@ fn a_lowered_loop_keeps_its_body_site() {
     let src = "fn f(n: Int) -> Int:\n    var i = 0\n    while i < n:\n        i += 1\n    i\nprint(f(3))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.g.funcs.values())
+    let g = (f.top.funcs.values().chain(&f.written))
         .find(|g| g.name == "f" && g.line != 0)
         .expect("f is lowered");
     let site = (g.body.iter())
@@ -759,7 +759,7 @@ fn a_lowered_walk_keeps_its_body_site() {
     let src = "fn f(xs: List<Int>) -> Int:\n    var s = 0\n    for x in xs:\n        s += x\n    s\nprint(f([1, 2]))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.g.funcs.values())
+    let g = (f.top.funcs.values().chain(&f.written))
         .find(|g| g.name == "f" && g.line != 0)
         .expect("f is lowered");
     let (site, body) = (g.body.iter())
@@ -1089,10 +1089,11 @@ fn each_instance_link_reaches_is_lowered_with_its_lambdas() {
     let made = linked(src, "n");
     assert_eq!(made.len(), 2, "{made:?}");
     for (_, c) in &made {
-        let copy = (f.g.funcs.keys())
+        let copy = (f.top.funcs.values().chain(&f.written).map(|g| &g.key))
             .find(|k| matches!(k, cpl_next_ir::ir::FuncKey::Ctx(_, k) if k == c))
             .expect("the copy is lowered");
-        let lambda = (f.g.funcs.values()).any(|l| l.maker.as_ref() == Some(copy));
+        let lambda =
+            (f.top.funcs.values().chain(&f.written)).any(|l| l.maker.as_ref() == Some(copy));
         assert!(lambda, "{copy:?} has no lambda");
     }
 }
@@ -1833,15 +1834,15 @@ fn a_lambda_names_the_copy_that_makes_it() {
     let src = "fn add(n: Int) -> Int uses io:\n    let h = (k: Int) => k + n + io.base\n    h(1)\nlet t = (k: Int) => k * 2\nprint(add(2), t(3))\nwith io(base: 1):\n    print(add(2))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let makers: Vec<ir::FuncKey> = (f.g.funcs.values())
+    let makers: Vec<ir::FuncKey> = (f.top.funcs.values().chain(&f.written))
         .filter(|g| matches!(g.key, ir::FuncKey::Lambda(_)) && g.line != 0)
         .filter(|g| {
-            f.g.funcs
-                .contains_key(g.maker.as_ref().expect("a lambda has a maker"))
+            let maker = g.maker.as_ref().expect("a lambda has a maker");
+            f.top.funcs.contains_key(maker) || f.written.iter().any(|w| &w.key == maker)
         })
         .filter_map(|g| g.maker.clone())
         .collect();
-    let add = (f.g.funcs.values())
+    let add = (f.top.funcs.values().chain(&f.written))
         .find(|g| g.name == "add" && g.line != 0)
         .and_then(|g| g.key.decl())
         .expect("add is lowered");

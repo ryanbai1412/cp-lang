@@ -543,9 +543,35 @@ fn lower_in(
     Ok(lower(&v))
 }
 
+/// `lowered_top(root, build)`: the program's top level lowered, unmarked.
+pub struct LoweredTop;
+impl Query for LoweredTop {
+    type Key = (FileId, Build);
+    type Value = Shared<crate::lower::Top>;
+    const NAME: &'static str = "lowered_top";
+    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+        let d = db.get::<Declared>(root)?.0;
+        let loaded = modules::load(db, root);
+        let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
+        let keyed = DbKeyed::program(db, root, build);
+        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+        Ok(Shared(Arc::new(crate::lower::lower(
+            &d, &t, &values, &loaded,
+        ))))
+    }
+}
+
+/// The program's top level lowered and marked lent where it lends ([`crate::mark_top`]).
+fn marked_top(db: &Db, root: &FileId, build: &Build) -> Result<crate::lower::Top, DbError> {
+    let d = db.get::<Declared>(root)?.0;
+    let mut top = (*db.get::<LoweredTop>(&(root.clone(), build.clone()))?.0).clone();
+    crate::mark_top(&*d, &mut top, &DbKeyed::program(db, root, build).lends());
+    Ok(top)
+}
+
 /// `marked_globals(root, build)`: the globals' types as the program's top level, lowered and
 /// marked, leaves them, for a body that reads them. It settles with the `lends` of the fns
-/// the top level calls, from no marks.
+/// the top level calls, from no marks; a value compared by structure, so the settling ends.
 pub struct MarkedGlobals;
 impl Query for MarkedGlobals {
     type Key = (FileId, Build);
@@ -553,19 +579,22 @@ impl Query for MarkedGlobals {
     const NAME: &'static str = "marked_globals";
     const FIXPOINT: bool = true;
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
-        let d = db.get::<Declared>(root)?.0;
-        let loaded = modules::load(db, root);
-        let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
-        let keyed = DbKeyed::program(db, root, build);
-        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
-        let mut g = crate::lower::lower(&d, &t, &values, &loaded);
-        let mut tys: Vec<cpl_next_ir::ty::Ty> = g.globals.iter().map(|g| g.ty.clone()).collect();
-        let mutable: Vec<bool> = g.globals.iter().map(|g| g.row.mutable).collect();
-        crate::lend_marks(&*d, &mut g.funcs, &mut tys, &mutable, &keyed.lends());
-        Ok(Some(tys))
+        let top = marked_top(db, root, build)?;
+        Ok(Some(top.globals.iter().map(|g| g.ty.clone()).collect()))
     }
     fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
         Some(None)
+    }
+}
+
+/// `marked_top(root, build)`: the top level lowered and marked, against the settled lends.
+pub struct MarkedTop;
+impl Query for MarkedTop {
+    type Key = (FileId, Build);
+    type Value = Shared<crate::lower::Top>;
+    const NAME: &'static str = "marked_top";
+    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+        Ok(Shared(Arc::new(marked_top(db, root, build)?)))
     }
 }
 

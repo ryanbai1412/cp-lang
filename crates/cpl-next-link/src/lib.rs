@@ -11,12 +11,13 @@ use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::Arc;
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
 use sets::{Added, Frame, Gather, Grown, Read};
 
+mod reach;
+pub use reach::{join_adds, Chain, NoBodies, Reach, Reachable, Reached};
 mod canon;
 mod consts;
 mod events;
@@ -25,81 +26,6 @@ mod sets;
 mod share;
 pub use canon::canonicalize;
 pub use events::add_events;
-
-/// One body group as link reaches it: its fns, each marked lent where it lends (the body
-/// and the lambdas it makes), the domains it declares, lowered, and what it gives sets.
-#[derive(Clone, Debug, Default)]
-pub struct Reached {
-    pub funcs: Vec<Func<Ty>>,
-    pub domains: Vec<(DomId, Dom)>,
-    pub adds: SetAdds,
-}
-
-/// The instances an instance was reached through, outermost first (R08.2.10).
-pub type Chain = Vec<(FnId, Vec<Ty>)>;
-
-/// The bodies link reaches beyond the program's own lowering, each one answer by its key
-/// that link asks for once. Nothing is said or kept here: what a reached body says is its
-/// answer's, read by the key link returns it under ([`Reach`]).
-pub trait Bodies {
-    /// The body `k` names: a declared fn, a context copy or a library const.
-    fn body(&self, k: &FuncKey) -> Option<Arc<Reached>>;
-    /// The instance of `g`, a fn walking a type parameter's fields (R08.2.13), at `targs`,
-    /// reached through `chain`: its copy and that copy's body, or `None` where `g` is not
-    /// checked per instance or its instance grows.
-    fn instance(
-        &self,
-        g: FnId,
-        targs: &[Ty],
-        chain: &[(FnId, Vec<Ty>)],
-    ) -> Option<(u64, Arc<Reached>)>;
-    /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
-    /// where `g` runs as declared.
-    fn impl_copy(&self, copy: &FuncKey, g: FnId) -> Option<FuncKey>;
-}
-
-/// What link reached beyond the program's own lowering, in the order it first asked.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Reach {
-    Body(FuncKey),
-    Instance(FnId, Vec<Ty>, Chain),
-}
-
-/// No body beyond the program's own lowering.
-pub struct NoBodies;
-
-impl Bodies for NoBodies {
-    fn body(&self, _: &FuncKey) -> Option<Arc<Reached>> {
-        None
-    }
-    fn instance(&self, _: FnId, _: &[Ty], _: &[(FnId, Vec<Ty>)]) -> Option<(u64, Arc<Reached>)> {
-        None
-    }
-    fn impl_copy(&self, _: &FuncKey, _: FnId) -> Option<FuncKey> {
-        None
-    }
-}
-
-/// `a`'s adds joined into `all`: a closed set takes the members of each that reaches it.
-fn join_adds(all: &mut SetAdds, a: &SetAdds) {
-    fn join<K: std::hash::Hash + Eq + Clone>(all: &mut HashMap<K, SetTy>, k: &K, s: &SetTy) {
-        match (all.get_mut(k), s) {
-            (Some(SetTy::Closed(ms)), SetTy::Closed(more)) => ms.extend(more.iter().cloned()),
-            (Some(_), _) => {}
-            (None, _) => {
-                all.insert(k.clone(), s.clone());
-            }
-        }
-    }
-    a.params
-        .iter()
-        .for_each(|(k, s)| join(&mut all.params, k, s));
-    a.globals
-        .iter()
-        .for_each(|(k, s)| join(&mut all.globals, k, s));
-    all.calls
-        .extend(a.calls.iter().map(|(k, c)| (*k, c.clone())));
-}
 
 enum Body<'a> {
     Given(&'a Func<Ty>),
@@ -165,7 +91,7 @@ struct Link<'a> {
     /// The rows of those domains, which `choice` finds impls among.
     rows: &'a cpl_next_decls::decls::Rows,
     generic: &'a dyn Generics,
-    bodies: &'a dyn Bodies,
+    bodies: &'a dyn Reachable,
     /// The bodies link made of what `bodies` gave, the keys it asked for, and what it reached
     /// beyond the program's lowering, in order.
     made: std::cell::RefCell<HashMap<FuncKey, std::rc::Rc<Func<Ty>>>>,
@@ -332,7 +258,7 @@ pub struct Inputs<'a> {
     pub marks: &'a dyn Marks,
     pub fns: &'a dyn Generics,
     /// The bodies beyond `fns` link reaches, each answered by its key.
-    pub bodies: &'a dyn Bodies,
+    pub bodies: &'a dyn Reachable,
     /// What the top level gives sets.
     pub adds: &'a SetAdds,
     /// Each struct's lowered layout: its fields' types, constants settled.

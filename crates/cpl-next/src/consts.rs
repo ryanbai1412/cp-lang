@@ -250,7 +250,8 @@ impl<'a> Evaluator<'a> {
         // A constant's run reads the same keyed answers as the program's, under the build
         // constants are worked out in.
         let build = Build::program(None, Checks::CHECKED);
-        let reached = crate::Reached::new(self.keyed, &build, d, &t, &mut low);
+        crate::mark_top(d, &mut low, &self.keyed.lends());
+        let reached = crate::Reached::new(self.keyed, &build, d, &t.copies, &low);
         let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,
@@ -275,8 +276,10 @@ impl<'a> Evaluator<'a> {
         if reach.iter().any(|r| reached.said(r) != Default::default()) {
             return Ran::Open;
         }
-        low.funcs.extend(crate::linked_bodies(&reached, &reach));
-        let owned = own::after(d, &mut prog, &low.funcs);
+        let reached_fns: Vec<_> = crate::linked_bodies(&reached, &reach)
+            .map(|(_, f)| f)
+            .collect();
+        let owned = own::after(d, &mut prog, low.funcs.values().chain(&reached_fns));
         if !owned.errors.is_empty() {
             return Ran::Open;
         }

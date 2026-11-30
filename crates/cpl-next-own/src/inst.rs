@@ -1822,19 +1822,19 @@ fn calls_in<'b, T: IrStage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
 /// R05.10.12: a method holding a lend into a `@cache` field of `self` calls no fn value, which
 /// could reach the struct and write the field under that lend. A rule on the body as written, so
 /// it reads generic IR: an uncalled method has no instance.
-pub(crate) fn cache_calls(d: &dyn Signatures, generic: &HashMap<FuncKey, Func<Ty>>) -> Vec<Msg> {
+pub(crate) fn cache_calls(d: &dyn Signatures, funcs: &[&Func<Ty>]) -> Vec<Msg> {
     use cpl_next_decls::decls::{Owner, SelfMode};
-    let mut keys: Vec<&FuncKey> = generic.keys().collect();
-    keys.sort_by(|a, b| cpl_next_ir::order::Ordered::cmp_in(*a, *b, d));
+    let mut fs = funcs.to_vec();
+    fs.sort_by(|a, b| cpl_next_ir::order::Ordered::cmp_in(&a.key, &b.key, d));
     let mut out = Vec::new();
-    for k in keys {
+    for g in fs {
+        let k = &g.key;
         let FuncKey::Decl(fid) = k else { continue };
         let fd = d.f(*fid);
         let (Some(Owner::Struct(s)), true) = (fd.owner, fd.self_mode != SelfMode::None) else {
             continue;
         };
         let cached = &d.s(s).cached;
-        let g = &generic[k];
         let Some(me) = g.params.first().map(|p| p.0) else {
             continue;
         };
@@ -1941,14 +1941,19 @@ pub struct Bound {
     pub lent: Vec<Pl>,
 }
 
-/// Ownership after link (contract 4): checks the instances link made, reporting what
-/// [`crate::before`] found on the generic fns too, then settles their passed places.
-pub fn after(d: &dyn Signatures, p: &mut Program, generic: &HashMap<FuncKey, Func<Ty>>) -> Owned {
+/// Ownership after link (contract 4): checks the instances link made, reporting with them what
+/// `written`, the bodies link reached as lowered, break as written ([`crate::as_written`]),
+/// then settles their passed places.
+pub fn after<'a>(
+    d: &dyn Signatures,
+    p: &mut Program,
+    written: impl IntoIterator<Item = &'a Func<Ty>>,
+) -> Owned {
+    let as_written = crate::as_written(d, written);
     use cpl_next_ir::verify::{all, callees, instances, Stage};
     // A program link rejected can be partial (it stops at an instantiation that does not
     // end), so ownership has nothing sound to walk; link's error is the answer.
     let linked = p.errors.is_empty();
-    let as_written = crate::as_written(d, generic);
     if !linked {
         return Owned {
             errors: as_written,

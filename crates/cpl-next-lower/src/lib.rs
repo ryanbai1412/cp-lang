@@ -17,7 +17,10 @@ use cpl_next_syntax::ops::{BinOp, CmpOp};
 pub use konst::lower_const;
 use std::collections::{BTreeSet, HashMap};
 
-pub struct Generic {
+#[derive(Clone)]
+/// The top level lowered: `main`, the case fn, the intrinsic values and lambdas it makes, and
+/// the globals. Each fn body is its own answer (`lower_copy`).
+pub struct Top {
     pub funcs: HashMap<FuncKey, Func<Ty>>,
     /// Each global, by `GlobalId`: its type and its binding's facts.
     pub globals: Vec<GlobalDecl<Ty>>,
@@ -93,8 +96,8 @@ pub fn fields(d: &dyn cpl_next_decls::views::Items, values: &dyn Consts, s: Stru
         .collect()
 }
 
-pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Generic {
-    let mut out = Generic {
+pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Top {
+    let mut out = Top {
         funcs: HashMap::new(),
         globals: Vec::new(),
         errors: Vec::new(),
