@@ -6,6 +6,8 @@ use crate::ty::*;
 pub enum VarRef {
     Local(LocalId),
     Global(LocalId),
+    /// A library `const`, by its item: link gives it a global when an instance reads it.
+    Const(crate::ids::ItemNo),
 }
 
 pub use crate::ty::DomId;

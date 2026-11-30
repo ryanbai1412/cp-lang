@@ -10,7 +10,7 @@ use cpl_next_decls::decls::SelfMode;
 use cpl_next_decls::views::lends;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{
-    visit_places, visit_types, Arg, Expr, Func, FuncKey, Place, Stmt, Target, EK,
+    visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Place, Stmt, Target, EK,
 };
 use cpl_next_ir::ty::*;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -752,7 +752,7 @@ impl Lw<'_> {
         }
     }
     /// The type of a place, a lent mark kept where a slot on its path holds one.
-    fn place_ty(&self, fr: &Fr, p: &Place) -> Option<Ty> {
+    fn place_ty(&self, fr: &Fr, p: &Place<Ty>) -> Option<Ty> {
         match p {
             Place::Local(l) => fr.locals.get(*l).cloned(),
             Place::Global(g) => self.globals.get(*g).cloned(),
@@ -780,7 +780,7 @@ impl Lw<'_> {
 }
 
 /// `p` reading each capture in `lent` through its lent slot rather than a reference.
-fn through(p: &mut Place, lent: &[usize]) {
+fn through(p: &mut Place<Ty>, lent: &[usize]) {
     if let Place::Deref(b) = p {
         if let Place::Local(c) = **b {
             if lent.contains(&c) {
@@ -795,7 +795,7 @@ fn through(p: &mut Place, lent: &[usize]) {
         | Place::Deref(b)
         | Place::Through(b)
         | Place::Slot(b, _) => through(b, lent),
-        Place::Local(_) | Place::Global(_) => {}
+        Place::Local(_) | Place::Global(_) | Place::Const(_) => {}
     }
 }
 
@@ -814,7 +814,7 @@ fn moves_in(fr: &Fr, a: &Arg<Ty>) -> bool {
         && !matches!(fr.locals.get(*l), Some(Ty::Lent(_)))
 }
 /// Whether an argument is read where the caller has it, not made fresh for the call.
-fn placed<T>(a: &Arg<T>) -> bool {
+fn placed<T: IrStage>(a: &Arg<T>) -> bool {
     match a {
         Arg::View(_) | Arg::Lend(_) => true,
         Arg::Value(v) => matches!(v.kind, EK::Pass(_, true, _)),

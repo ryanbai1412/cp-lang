@@ -13,7 +13,7 @@ pub struct Last {
     pub here: BTreeSet<usize>,
 }
 impl Last {
-    pub fn new<T: Clone>(b: &[Stmt<T>]) -> Last {
+    pub fn new<T: IrStage + Clone>(b: &[Stmt<T>]) -> Last {
         let mut lasts = vec![BTreeSet::new(); count(b)];
         let mut lets = BTreeMap::new();
         binds(b, &mut lets);
@@ -24,21 +24,21 @@ impl Last {
         }
     }
     /// Steps to `s`, the next statement of the walk: `here` is what it reads for the last time.
-    pub fn stmt<T: Clone>(&mut self, _: &Stmt<T>) {
+    pub fn stmt<T: IrStage + Clone>(&mut self, _: &Stmt<T>) {
         self.here = self.lasts.get(self.next).cloned().unwrap_or_default();
         self.next += 1;
     }
 }
 
 /// How many statements `b` holds, nested ones included.
-fn count<T>(b: &[Stmt<T>]) -> usize {
+fn count<T: IrStage>(b: &[Stmt<T>]) -> usize {
     b.iter()
         .map(|s| 1 + inner(s).iter().map(|b| count(b)).sum::<usize>())
         .sum()
 }
 
 /// The blocks a statement holds, in the order the walks visit them.
-fn inner<T>(s: &Stmt<T>) -> Vec<&[Stmt<T>]> {
+fn inner<T: IrStage>(s: &Stmt<T>) -> Vec<&[Stmt<T>]> {
     match s {
         Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => vec![a, b],
         Stmt::Switch(_, arms) => arms.iter().map(|a| a.as_slice()).collect(),
@@ -52,7 +52,7 @@ type Exits = (BTreeSet<usize>, BTreeSet<usize>);
 
 /// The locals live before `b`, whose first statement is number `at`, given those live after it;
 /// notes in `lasts` what each of its statements reads for the last time.
-fn live_block<T: Clone>(
+fn live_block<T: IrStage + Clone>(
     b: &[Stmt<T>],
     at: usize,
     mut live: BTreeSet<usize>,
@@ -72,7 +72,7 @@ fn live_block<T: Clone>(
     live
 }
 
-fn live_stmt<T: Clone>(
+fn live_stmt<T: IrStage + Clone>(
     s: &Stmt<T>,
     i: usize,
     after: BTreeSet<usize>,
@@ -140,7 +140,7 @@ fn live_stmt<T: Clone>(
 /// `break`, which goes to what is live `after` it. A local bound only inside the loop is a new
 /// binding each round (R05.7.1), so none of it is live at the top: a way that skips its `let`
 /// never reads it.
-fn cycle<T: Clone>(
+fn cycle<T: IrStage + Clone>(
     body: &[Stmt<T>],
     step: &[Stmt<T>],
     i: usize,
@@ -177,7 +177,7 @@ fn cycle<T: Clone>(
 type Lets = BTreeMap<usize, usize>;
 
 /// Counts in `n` the `let`s of `b`, nested blocks included.
-fn binds<T>(b: &[Stmt<T>], n: &mut Lets) {
+fn binds<T: IrStage>(b: &[Stmt<T>], n: &mut Lets) {
     for s in b {
         if let Stmt::Let(l, _) = s {
             *n.entry(*l).or_default() += 1;
@@ -187,7 +187,7 @@ fn binds<T>(b: &[Stmt<T>], n: &mut Lets) {
 }
 
 /// How many places in `b` each local is part of.
-fn uses<T: Clone>(b: &[Stmt<T>], n: &mut HashMap<usize, usize>) {
+fn uses<T: IrStage + Clone>(b: &[Stmt<T>], n: &mut HashMap<usize, usize>) {
     let mut b = b.to_vec();
     crate::ir::visit_places(&mut b, &mut |p| {
         if let Some(l) = p.local() {

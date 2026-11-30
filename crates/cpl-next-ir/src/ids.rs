@@ -61,7 +61,7 @@ pub struct ItemKey {
 /// before it (rustc's `DefPathHash` is the same idea). It has no order and no text; nothing is
 /// kept by it, and two keys with one number are an internal error at `intern`
 /// (contracts/02-declarations.md, "Ids").
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct ItemNo(pub u64);
 
 impl ItemNo {

@@ -11,7 +11,7 @@ use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::lends;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::ends;
-use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
+use cpl_next_ir::ir::{Arg, Expr, IrStage, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::ty::Ty;
@@ -89,6 +89,7 @@ impl Walk<'_> {
         match p {
             Place::Local(l) => Some(Pl::whole(Root::Local(*l))),
             Place::Global(g) => Some(Pl::whole(Root::Global(*g))),
+            Place::Const(c) => match *c {},
             Place::Field(b, i) | Place::Variant(b, i) => {
                 let mut q = self.pl(b)?;
                 q.path.push(Step::Field(*i));
@@ -1753,15 +1754,15 @@ fn fields_only(p: &Place) -> bool {
 /// Every call in a body: its target, and the fn value it calls through.
 type Calls<'b, T> = dyn FnMut(&'b Target<T>, Option<&'b Expr<T>>) + 'b;
 /// Every call in `b`; a call of a fn value is `Target::Case` with the value.
-fn calls_in<'b, T>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
-    fn args<'b, T>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
+fn calls_in<'b, T: IrStage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
+    fn args<'b, T: IrStage>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
         for a in xs {
             if let Arg::Value(v) = a {
                 expr(v, f)
             }
         }
     }
-    fn expr<'b, T>(e: &'b Expr<T>, f: &mut Calls<'b, T>) {
+    fn expr<'b, T: IrStage>(e: &'b Expr<T>, f: &mut Calls<'b, T>) {
         match &e.kind {
             EK::Call(t, xs, _) => {
                 f(t, None);
@@ -1837,7 +1838,7 @@ pub(crate) fn cache_calls(d: &dyn Signatures, generic: &HashMap<FuncKey, Func<Ty
         let Some(me) = g.params.first().map(|p| p.0) else {
             continue;
         };
-        let lends_cache = |p: &Place| {
+        let lends_cache = |p: &Place<Ty>| {
             let mut p = p;
             while let Place::Field(inner, i) = p {
                 if matches!(**inner, Place::Local(l) if l == me) {
@@ -1865,7 +1866,7 @@ pub(crate) fn cache_calls(d: &dyn Signatures, generic: &HashMap<FuncKey, Func<Ty
 }
 
 /// The sites of fn-value calls inside the regions of `b` that lend a place `lent` accepts.
-fn holding<T>(b: &[Stmt<T>], lent: &dyn Fn(&Place) -> bool, out: &mut Vec<u32>) {
+fn holding<T: IrStage>(b: &[Stmt<T>], lent: &dyn Fn(&Place<T>) -> bool, out: &mut Vec<u32>) {
     for s in b {
         match s {
             Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {

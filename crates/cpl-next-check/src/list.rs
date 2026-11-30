@@ -390,9 +390,8 @@ impl Cx<'_> {
         };
         self.b.scopes.push(HashMap::new());
         let var = self.temp("$map", ty.clone());
-        match var {
-            VarRef::Local(l) => self.b.locals[l].mutable = true,
-            VarRef::Global(g) => self.globals[g].mutable = true,
+        if let Some(r) = self.row_mut(var) {
+            r.mutable = true;
         }
         let mut stmts = vec![TStmt::Let(var, new)];
         for entry in m.entries() {

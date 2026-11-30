@@ -5,14 +5,16 @@
 use cpl_diag::codes;
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
-use cpl_next_ir::ir::{Arg, Expr, Func, FuncKey, Stmt, Target, EK};
+use cpl_next_ir::ir::{Arg, Expr, Func, FuncKey, IrStage, Stmt, Target, EK};
 use cpl_next_ir::prog::{CTy, InstKey, Program};
 
 /// A lender lends one place on every path through it: its one expression, or a `lend mut`
 /// (R05.6.3). A path that leaves without one would lose the caller's write.
-pub(crate) fn lenders_lend<'a, T: 'a>(funcs: impl IntoIterator<Item = &'a Func<T>>) -> Vec<Msg> {
+pub(crate) fn lenders_lend<'a, T: IrStage + 'a>(
+    funcs: impl IntoIterator<Item = &'a Func<T>>,
+) -> Vec<Msg> {
     /// Whether a path through `b` reaches its end, and whether one leaves the fn, unlent.
-    fn gap<T>(b: &[Stmt<T>]) -> (bool, bool) {
+    fn gap<T: IrStage>(b: &[Stmt<T>]) -> (bool, bool) {
         let (mut on, mut left) = (true, false);
         for s in b {
             if !on {
@@ -153,8 +155,8 @@ pub(crate) fn escape(d: &dyn Signatures, p: &Program) -> Vec<Msg> {
 }
 
 /// The site of the first expression of `b` that `hit` takes, outermost first.
-fn site_of<T>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
-    fn ex<T>(e: &Expr<T>, hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
+fn site_of<T: IrStage>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
+    fn ex<T: IrStage>(e: &Expr<T>, hit: &dyn Fn(&Expr<T>) -> bool) -> Option<usize> {
         if hit(e) {
             return Some(e.site as usize);
         }

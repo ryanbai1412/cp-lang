@@ -90,8 +90,8 @@ impl Cx<'_> {
         }
     }
     pub(super) fn library_const(&mut self, c: decls::ConstId, span: Span) -> Option<(VarRef, Ty)> {
-        if let Some(&g) = self.consts.get(&c) {
-            return Some((VarRef::Global(g), self.globals[g].ty.clone()));
+        if let Some((row, _)) = self.consts.get(&c.0) {
+            return Some((VarRef::Const(c.0), row.ty.clone()));
         }
         let k = self.tables.konst(c);
         if self.const_busy.contains(&c) {
@@ -134,9 +134,10 @@ impl Cx<'_> {
             std::mem::replace(&mut self.b.module, k.module),
         );
         // Its own body: no reader's variables reach the const's type, nor its variables the reader.
+        let was_const = std::mem::replace(&mut self.b.in_const, true);
         let outer = self.b.open();
         let errs = self.errors.len();
-        let mut out = vec![TStmt::Item(k.item.clone())];
+        let mut out = Vec::new();
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
         let mut e = self.expr(&k.init, want.as_ref());
         if let Some(t) = &want {
@@ -149,6 +150,10 @@ impl Cx<'_> {
         for s in &mut out {
             self.zonk_stmt(s);
         }
+        let mut locals = std::mem::take(&mut self.b.locals);
+        for l in &mut locals {
+            l.ty = self.zonk(&l.ty);
+        }
         self.settle_records();
         self.unfixed_targs(errs);
         self.rejected_defaults();
@@ -156,6 +161,7 @@ impl Cx<'_> {
             self.errors.push(Msg::internal(text));
         }
         self.b.reopen(outer);
+        self.b.in_const = was_const;
         (
             self.b.decl,
             self.b.generics,
@@ -176,23 +182,37 @@ impl Cx<'_> {
                 .filter(|(v, _)| matches!(v, VarRef::Global(_))),
         );
         self.b.let_ranges = ranges;
-        self.globals.push(Local {
+        self.name_types(&out);
+        let ty = e.ty.clone();
+        let row = Local {
             name: k.name.clone(),
-            ty: e.ty.clone(),
+            ty: ty.clone(),
             top: true,
             mutable: false,
             fixed: true,
             let_at: None,
             synthetic: false,
             temp: false,
-        });
-        let g = self.globals.len() - 1;
-        out.push(TStmt::Let(VarRef::Global(g), e));
-        self.name_types(&out);
-        self.const_init.extend(out);
-        self.consts.insert(c, g);
+        };
+        let body = TExpr {
+            span: e.span,
+            ty: ty.clone(),
+            kind: TK::Block(out, Some(Box::new(e))),
+        };
+        let init = TypedFn {
+            self_local: None,
+            params: Vec::new(),
+            locals,
+            body,
+            ret: ty.clone(),
+            region: None,
+            requires: Vec::new(),
+            calls: Vec::new(),
+            ctx: Vec::new(),
+        };
+        self.consts.insert(c.0, (row, init));
         self.const_busy.remove(&c);
-        Some((VarRef::Global(g), self.globals[g].ty.clone()))
+        Some((VarRef::Const(c.0), ty))
     }
 }
 

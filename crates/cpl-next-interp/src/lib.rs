@@ -186,6 +186,7 @@ impl<'a> Machine<'a> {
         Ok(match p {
             Place::Local(i) => &mut self.frames[fp].locals[*i],
             Place::Global(i) => &mut self.globals[*i],
+            Place::Const(c) => match *c {},
             Place::Field(b, i) => match self.place(fp, b)? {
                 V::Agg(fs) | V::Clo(_, fs) => &mut fs[*i],
                 _ => return broken("field of a value of another kind"),
@@ -208,10 +209,8 @@ impl<'a> Machine<'a> {
                 let V::Raw(r) = self.place(fp, b)? else {
                     return broken("a cell of a value that is not storage");
                 };
-                match usize::try_from(i)
-                    .ok()
-                    .and_then(|i| Rc::make_mut(r).get_mut(i))
-                {
+                // A negative index is past the end too.
+                match Rc::make_mut(r).get_mut(usize::try_from(i).unwrap_or(usize::MAX)) {
                     Some(v) => v,
                     None => return broken("a cell outside its storage"),
                 }

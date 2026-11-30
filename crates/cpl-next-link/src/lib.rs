@@ -17,6 +17,7 @@ use origins::number_origins;
 use sets::{Added, Frame, Gather, Grown, Read};
 
 mod canon;
+mod consts;
 mod events;
 mod origins;
 mod sets;
@@ -120,6 +121,11 @@ struct Link<'a> {
     held_itself: bool,
     /// The lambdas whose named sets are being read, so one met inside itself keeps all.
     named_busy: std::collections::HashSet<FuncKey>,
+    /// Each library const a body reads, by item, to the global link gave it; the rows of
+    /// those globals, after the program's; and the consts each generic body reads.
+    consts: BTreeMap<cpl_next_ir::ids::ItemNo, usize>,
+    const_rows: Vec<GlobalRow>,
+    const_reads: HashMap<FuncKey, BTreeSet<cpl_next_ir::ids::ItemNo>>,
     named: HashMap<FuncKey, BTreeSet<usize>>,
     errors: Vec<Msg>,
     globals: Vec<CTy>,
@@ -312,6 +318,9 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         lookup: 0,
         held_itself: false,
         named_busy: std::collections::HashSet::new(),
+        consts: BTreeMap::new(),
+        const_rows: Vec::new(),
+        const_reads: HashMap::new(),
         named: HashMap::new(),
         errors: Vec::new(),
         globals: Vec::new(),
@@ -401,7 +410,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             let owner = match &key.func {
                 FuncKey::Decl(f) | FuncKey::Ctx(f, _) => Some(*f),
                 FuncKey::Lambda(_) => f.maker.as_ref().and_then(FuncKey::decl),
-                FuncKey::Main | FuncKey::Case => None,
+                FuncKey::Main | FuncKey::Case | FuncKey::Const(_) => None,
             };
             let mut doms = Vec::new();
             key.targs.iter().for_each(|t| doms_of(t, &mut doms));
@@ -425,6 +434,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
                 deps: &[],
                 targ_deps: &[],
             };
+            l.reach_consts(&key.func, f);
             l.linking = key.func.clone();
             let mut inst = match item_value(d, &key) {
                 true => value_only(f),
@@ -442,7 +452,6 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         traced = true;
         l.trace_instances(&insts);
     }
-    let globals = l.globals.clone();
     // Instances made while typing the globals.
     while insts.len() < l.keys.len() && made.values().all(|n| *n <= LIMIT) {
         let key = l.keys[insts.len()].clone();
@@ -451,6 +460,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             break;
         };
         let f = &*body;
+        l.reach_consts(&key.func, f);
         l.linking = key.func.clone();
         let env = Env {
             targs: &key.targs,
@@ -468,13 +478,17 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         }
         insts.push(inst);
     }
+    l.init_consts(&mut insts, main);
+    let globals = l.globals.clone();
+    let mut global_rows: Vec<GlobalRow> = v.globals.iter().map(|g| g.row.clone()).collect();
+    global_rows.append(&mut l.const_rows);
     let mut p = Program {
         insts,
         index: l.index,
         shown: l.shown,
         main,
         globals,
-        global_rows: v.globals.iter().map(|g| g.row.clone()).collect(),
+        global_rows,
         domains: v.domains.clone(),
         structs: l.structs,
         sums: l.sums,
@@ -675,8 +689,8 @@ impl Link<'_> {
         }))
     }
     /// `p` read through each lent slot on its path.
-    fn place(&self, p: &Place) -> Place {
-        let sub = |b: &Place| Box::new(self.place(b));
+    fn place(&self, p: &Place<Ty>) -> Place {
+        let sub = |b: &Place<Ty>| Box::new(self.place(b));
         match p {
             Place::Field(b, i) => {
                 let f = Place::Field(sub(b), *i);
@@ -696,13 +710,31 @@ impl Link<'_> {
                 }
             }
             Place::Slot(b, l) => Place::Slot(sub(b), *l),
-            Place::Local(_) | Place::Global(_) => p.clone(),
+            Place::Local(_) | Place::Global(_) | Place::Const(_) => self.numbered(p),
+        }
+    }
+    /// `p` with each const it names the global link gave it.
+    fn numbered(&self, p: &Place<Ty>) -> Place {
+        let sub = |b: &Place<Ty>| Box::new(self.numbered(b));
+        match p {
+            Place::Local(l) => Place::Local(*l),
+            Place::Global(g) => Place::Global(*g),
+            // `reach_consts` numbered every const a body names before it is linked.
+            Place::Const(c) => {
+                Place::Global(self.consts.get(c).copied().unwrap_or(self.globals.len()))
+            }
+            Place::Field(b, i) => Place::Field(sub(b), *i),
+            Place::Variant(b, i) => Place::Variant(sub(b), *i),
+            Place::Deref(b) => Place::Deref(sub(b)),
+            Place::Slot(b, l) => Place::Slot(sub(b), *l),
+            Place::Through(b) => Place::Through(sub(b)),
         }
     }
     fn place_ty(&self, p: &Place) -> Option<CTy> {
         match p {
             Place::Local(l) => self.frame.get(*l).cloned(),
             Place::Global(g) => self.globals.get(*g).cloned(),
+            Place::Const(c) => match *c {},
             Place::Field(b, i) => self.structs.get(&self.place_ty(b)?)?.get(*i).cloned(),
             Place::Variant(b, i) => self.sums.get(&self.place_ty(b)?)?.get(*i).cloned(),
             Place::Deref(b) | Place::Through(b) | Place::Slot(b, _) => match self.place_ty(b)? {
@@ -1067,7 +1099,7 @@ impl Link<'_> {
         b.iter()
             .map(|s| match s {
                 Stmt::Let(l, e) => Stmt::Let(*l, self.expr(e, env)),
-                Stmt::Assign(p, e) => Stmt::Assign(p.clone(), self.expr(e, env)),
+                Stmt::Assign(p, e) => Stmt::Assign(self.numbered(p), self.expr(e, env)),
                 Stmt::Expr(e) => Stmt::Expr(self.expr(e, env)),
                 Stmt::Fact(e) => Stmt::Fact(self.expr(e, env)),
                 // A bound test is decided here; the branch it does not take is never linked,
@@ -1107,8 +1139,8 @@ impl Link<'_> {
                     site: *site,
                 },
                 Stmt::Yield(e) => Stmt::Yield(self.expr(e, env)),
-                Stmt::LendOut(p) => Stmt::LendOut(p.clone()),
-                Stmt::Drop(p) => Stmt::Drop(p.clone()),
+                Stmt::LendOut(p) => Stmt::LendOut(self.numbered(p)),
+                Stmt::Drop(p) => Stmt::Drop(self.numbered(p)),
                 Stmt::Event(ev) => Stmt::Event(EventPoint {
                     kind: ev.kind.clone(),
                     func: ev.func,
@@ -1331,7 +1363,7 @@ impl Link<'_> {
         match a {
             Arg::Value(v) => Arg::Value(self.expr(v, env)),
             Arg::View(p) => Arg::View(self.place(p)),
-            Arg::Lend(p) => Arg::Lend(p.clone()),
+            Arg::Lend(p) => Arg::Lend(self.numbered(p)),
         }
     }
     fn expr(&mut self, e: &Expr<Ty>, env: &Env) -> Expr<CTy> {
@@ -1357,7 +1389,7 @@ impl Link<'_> {
             // A value in a slot that isn't lent is copied (`Link::lent`).
             EK::Lent(p) if matches!(ty, CTy::Lent(_)) => EK::Lent(self.place(p)),
             EK::Lent(p) => EK::Copy(self.place(p)),
-            EK::AddrOf(p) => EK::AddrOf(p.clone()),
+            EK::AddrOf(p) => EK::AddrOf(self.numbered(p)),
             EK::Tag(p) => EK::Tag(self.place(p)),
             // A range with constant ends is the domain of its integers (R04.2.18).
             EK::DomLen(t) => match self.targ(t, env) {

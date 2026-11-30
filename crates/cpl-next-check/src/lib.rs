@@ -469,6 +469,8 @@ pub struct Typed {
     /// `k` is the `k`-th (R09.1.4).
     pub ctx_fns: Vec<(u64, FnId, TypedFn)>,
     pub globals: Vec<Local>,
+    /// Each library const the program reads, by item: its row and its initializer's body.
+    pub consts: Vec<(cpl_next_ir::ids::ItemNo, Local, TypedFn)>,
     pub main: Vec<TStmt>,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
     /// The closures a fn's body adds to its i-th set parameter, a callee's adds included.
@@ -657,10 +659,9 @@ struct Cx<'a> {
     /// of: that fn runs only on a value of its type, so what it names is named once that is.
     held: HashMap<StructId, Vec<StructId>>,
     /// Each library `const`'s global, once its initializer is checked.
-    consts: HashMap<decls::ConstId, LocalId>,
+    /// Each library const a body read: its row and its initializer, checked as its own body.
+    consts: HashMap<cpl_next_ir::ids::ItemNo, (Local, TypedFn)>,
     const_busy: HashSet<decls::ConstId>,
-    /// The code that sets them, first reads first, above the program's.
-    const_init: Vec<TStmt>,
     /// The checks kept where the code being checked is (R09.4).
     checks_kept: Checks,
     /// The checks the build keeps, where nothing in the code says otherwise.
@@ -687,6 +688,8 @@ struct Body {
     /// A block's `@memo` fn's `f.clear`, by the fn's binding (R06.4.1).
     memo_clears: HashMap<VarRef, VarRef>,
     decl: Option<FnId>,
+    /// A library const's initializer: a body of its own, with locals, though no fn's.
+    in_const: bool,
     generics: Vec<Sym>,
     n_sets: usize,
     locals: Vec<Local>,
@@ -830,6 +833,7 @@ impl Body {
             owned: HashMap::new(),
             memo_clears: HashMap::new(),
             decl: None,
+            in_const: false,
             generics: Vec::new(),
             n_sets: 0,
             locals: Vec::new(),
@@ -1158,7 +1162,6 @@ impl<'a> Checker<'a> {
             held: HashMap::new(),
             consts: HashMap::new(),
             const_busy: HashSet::new(),
-            const_init: Vec::new(),
             b: Body::new(program),
         };
         let errs = cx.errors.len();
@@ -1623,8 +1626,7 @@ impl<'a> Checker<'a> {
         let mut call_adds: Vec<_> = std::mem::take(&mut cx.added).into_iter().collect();
         call_adds.sort_by(|a, b| a.0.cmp_in(&b.0, items));
         // Zonk: every variable is replaced by what it was solved to.
-        let mut main_z = std::mem::take(&mut cx.const_init);
-        main_z.extend(main_out);
+        let mut main_z = main_out;
         for s in &mut main_z {
             if let TStmt::Item(off) = s {
                 cx.b.item = off.clone();
@@ -1716,6 +1718,13 @@ impl<'a> Checker<'a> {
             fns: cx.fns.clone(),
             ctx_fns,
             globals,
+            consts: {
+                let mut c: Vec<_> = (cx.consts.iter())
+                    .map(|(k, (r, f))| (*k, r.clone(), f.clone()))
+                    .collect();
+                c.sort_by_key(|x| x.0);
+                c
+            },
             main: main_z,
             lambdas,
             param_adds,

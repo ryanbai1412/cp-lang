@@ -2,11 +2,11 @@
 use super::*;
 use crate::ids::ItemId;
 
-fn e<T>(kind: EK<T>, ty: T) -> Expr<T> {
+fn e<T: IrStage>(kind: EK<T>, ty: T) -> Expr<T> {
     Expr { kind, ty, site: 0 }
 }
 
-fn func<T>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
+fn func<T: IrStage>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
     Func {
         key: FuncKey::Main,
         name: "t".into(),
@@ -36,7 +36,7 @@ fn func<T>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
 }
 
 /// `let x = 1; return x`.
-fn kept<T: Clone>(int: T) -> Func<T> {
+fn kept<T: IrStage + Clone>(int: T) -> Func<T> {
     let body = vec![
         Stmt::Let(0, e(EK::Int(1), int.clone())),
         Stmt::Return(Some(e(EK::Copy(Place::Local(0)), int.clone()))),
@@ -287,7 +287,7 @@ fn instances_refuse_a_call_or_return_not_of_the_result_type() {
 }
 
 /// `kept` with a value parameter's read first.
-fn read<T: Clone>(t: T) -> Func<T> {
+fn read<T: IrStage + Clone>(t: T) -> Func<T> {
     let mut f = kept(t);
     f.body.insert(
         0,

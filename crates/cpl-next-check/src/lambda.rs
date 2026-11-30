@@ -297,9 +297,7 @@ impl<'a> Cx<'a> {
                 Some(n) => self.bind(n, ty.clone()),
                 None => self.temp("$param", ty.clone()),
             };
-            match var {
-                VarRef::Local(id) | VarRef::Global(id) => ids.push(id),
-            }
+            ids.extend(Self::bound_slot(var));
             let read = TExpr {
                 kind: TK::Var(var),
                 ty,
@@ -567,16 +565,15 @@ impl<'a> Cx<'a> {
         };
         let var = self.let_bind(name, false, v.ty.clone(), v, span, out);
         if fd.name().is_none_or(|t| t.text() != name) {
-            match var {
-                VarRef::Local(l) => self.b.locals[l].synthetic = true,
-                VarRef::Global(g) => self.globals[g].synthetic = true,
+            if let Some(r) = self.row_mut(var) {
+                r.synthetic = true;
             }
         }
         Some(var)
     }
     /// The variables bound where the code being checked is.
     pub(super) fn names_set(&self) -> BTreeSet<VarRef> {
-        let top = self.b.decl.is_none();
+        let top = self.top_code();
         (self.b.scopes.iter().enumerate())
             .flat_map(|(i, s)| {
                 s.values().map(move |&l| match top && i == 0 {
@@ -610,7 +607,7 @@ impl<'a> Cx<'a> {
                 continue;
             };
             let (mut used, mut bound) = (BTreeSet::new(), BTreeSet::new());
-            free_vars(body, self.b.decl.is_none(), &mut used, &mut bound);
+            free_vars(body, self.top_code(), &mut used, &mut bound);
             let own = |v: &VarRef| matches!(v, VarRef::Local(l) | VarRef::Global(l) if params.contains(l));
             let free = used.difference(&bound).filter(|v| !own(v)).copied();
             caps.insert(*id, free.collect());
@@ -624,10 +621,7 @@ impl<'a> Cx<'a> {
                 .flat_map(|g| caps.get(g).into_iter().flatten())
                 .find(|v| !set.contains(v));
             if let Some(v) = unset {
-                let what = match v {
-                    VarRef::Local(l) => self.b.locals[*l].name.clone(),
-                    VarRef::Global(g) => self.globals[*g].name.clone(),
-                };
+                let what = self.row(*v).name.clone();
                 self.err(
                     span,
                     Msg::verdict(

@@ -1420,9 +1420,8 @@ impl Cx<'_> {
         let empty = self.text_value(String::new(), span);
         let ty = empty.ty.clone();
         let buf = self.temp("$str", ty.clone());
-        match buf {
-            VarRef::Local(l) => self.b.locals[l].mutable = true,
-            VarRef::Global(g) => self.globals[g].mutable = true,
+        if let Some(r) = self.row_mut(buf) {
+            r.mutable = true;
         }
         let read = mk(TK::Var(buf), ty.clone());
         let mut stmts = vec![TStmt::Let(buf, empty)];

@@ -2265,6 +2265,7 @@ next/n_const_01_value_worked_out_once.cp
 next/n_const_02_cycle_is_an_error.cp
 next/n_const_03_trap_is_a_compile_error.cp
 next/n_const_04_step_budget.cp
+next/n_const_05_std_const_read_by_an_instance.cp
 next/n_const_axis_range_type.cp
 next/n_const_hoists.cp
 next/n_const_range_decl.cp

@@ -13,6 +13,8 @@ pub enum FuncKey {
     /// The `k`-th copy of a `uses` fn, checked under one set of context values (R09.1.4).
     Ctx(FnId, u64),
     Lambda(LambdaId),
+    /// A library const's initializer, by its item: link runs it before main, into the const's global.
+    Const(crate::ids::ItemNo),
 }
 impl FuncKey {
     /// The declared fn it is a copy of.
@@ -309,16 +311,16 @@ impl EventKind {
 /// An event point: what it reports, where, and the values it shows. `func` and `site` name
 /// the statement it belongs to, `func`'s `sites[site]`, wherever the statement is moved to.
 #[derive(Clone, Debug)]
-pub struct EventPoint<T> {
+pub struct EventPoint<T: IrStage> {
     pub kind: EventKind,
     pub func: u32,
     pub site: Site,
     pub vals: Vec<Expr<T>>,
 }
 
-impl<T> EventPoint<T> {
+impl<T: IrStage> EventPoint<T> {
     /// What a trace line calls it.
-    pub fn label<U>(&self, funcs: &[Func<U>]) -> String {
+    pub fn label<U: IrStage>(&self, funcs: &[Func<U>]) -> String {
         self.kind.label(&funcs[self.func as usize].name)
     }
 }
@@ -372,30 +374,48 @@ impl CheckKind {
     }
 }
 
+/// What a stage's IR names a library const by: generic IR by its item, until link gives each
+/// one a global; after link, nothing, so no backend can be handed a const link has not numbered.
+pub trait IrStage {
+    type Const: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
+}
+/// The const a linked place can name: none.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum NoConst {}
+impl IrStage for Ty {
+    type Const = crate::ids::ItemNo;
+}
+impl IrStage for crate::prog::CTy {
+    type Const = NoConst;
+}
+use crate::prog::CTy;
+
 #[derive(Clone, Debug)]
-pub enum Place {
+pub enum Place<T: IrStage = CTy> {
     Local(usize),
     Global(usize),
-    Field(Box<Place>, usize),
+    /// A library `const` before link numbers it a global.
+    Const(T::Const),
+    Field(Box<Place<T>>, usize),
     /// The payload of member `i`: an enum's variant, or in canonical IR a fn-value set's member.
-    Variant(Box<Place>, usize),
+    Variant(Box<Place<T>>, usize),
     /// The variable a captured reference points at.
-    Deref(Box<Place>),
+    Deref(Box<Place<T>>),
     /// Cell `i` of the raw storage at the place, `i` the value of that local.
-    Slot(Box<Place>, usize),
+    Slot(Box<Place<T>>, usize),
     /// The value a lent slot or closure capture (`Ty::Lent`) points at.
-    Through(Box<Place>),
+    Through(Box<Place<T>>),
 }
 
 #[derive(Clone, Debug)]
-pub struct Expr<T> {
+pub struct Expr<T: IrStage> {
     pub kind: EK<T>,
     pub ty: T,
     /// The node it was lowered from, 0 for one the compiler made.
     pub site: Site,
 }
 #[derive(Clone, Debug)]
-pub enum EK<T> {
+pub enum EK<T: IrStage> {
     Int(i64),
     /// A body's read of a value parameter `P` of type `T` (`Mod<P>`'s modulus), an `Int`.
     /// Link gives it the constant its instance's argument holds, so no instance keeps it.
@@ -404,18 +424,18 @@ pub enum EK<T> {
     F64(u64),
     Bool(bool),
     Unit,
-    Copy(Place),
+    Copy(Place<T>),
     /// Ownership only: the last read of an owned local's heap value (R05.5.3). The C++ moves
     /// it out; the runtimes, whose storage is shared, read it as a `Copy`.
-    Move(Place),
+    Move(Place<T>),
     /// Instance IR before ownership only: a heap place passed to a call (R4, R11). Ownership
     /// makes it a copy taken here, or else a view from the call's start where `true`, or a read.
-    Pass(Place, bool, Site),
+    Pass(Place<T>, bool, Site),
     /// A reference to a `var`, for a closure to capture. The closure is then lent.
-    AddrOf(Place),
+    AddrOf(Place<T>),
     /// A heap parameter stored in a struct the fn returns, which lends it (R05.5.3): the slot
     /// points at the caller's value instead of copying it. A plain value is copied.
-    Lent(Place),
+    Lent(Place<T>),
     /// The characters of a string literal, as storage.
     Text(String),
     MakeStruct(Vec<Expr<T>>),
@@ -425,7 +445,7 @@ pub enum EK<T> {
     Widen(Box<Expr<T>>),
     /// Canonical IR only: member `i` of a set, and the tag of a set value.
     MakeUnion(usize, Box<Expr<T>>),
-    Tag(Place),
+    Tag(Place<T>),
     /// The size of a domain type. Resolved by the link step to a variable or a hidden parameter.
     DomLen(T),
     /// The integer of a domain type's first position. Resolved like `DomLen`.
@@ -445,15 +465,15 @@ pub enum EK<T> {
     CallValue(Box<Expr<T>>, Vec<Arg<T>>, Site),
 }
 #[derive(Clone, Debug)]
-pub enum Arg<T> {
+pub enum Arg<T: IrStage> {
     Value(Expr<T>),
     /// A place the callee reads where it is. Nothing writes it while the call runs.
-    View(Place),
+    View(Place<T>),
     /// A place the callee may write.
-    Lend(Place),
+    Lend(Place<T>),
 }
 #[derive(Clone, Debug)]
-pub enum Target<T> {
+pub enum Target<T: IrStage> {
     /// Generic IR: a declared fn with its type and set arguments.
     Fn(FnRef),
     /// Generic IR: the code of one test case.
@@ -481,9 +501,9 @@ pub enum Target<T> {
     Value(Box<Expr<T>>),
 }
 #[derive(Clone, Debug)]
-pub enum Stmt<T> {
+pub enum Stmt<T: IrStage> {
     Let(usize, Expr<T>),
-    Assign(Place, Expr<T>),
+    Assign(Place<T>, Expr<T>),
     Expr(Expr<T>),
     If(Expr<T>, Vec<Stmt<T>>, Vec<Stmt<T>>),
     /// `Loop(body, step, site)`: `continue` jumps to `step`; `site` is the source loop's body.
@@ -512,10 +532,10 @@ pub enum Stmt<T> {
         body_site: Site,
     },
     Yield(Expr<T>),
-    LendOut(Place),
+    LendOut(Place<T>),
     /// Ownership's release of the value a place holds: at an overwrite, or of a discarded
     /// value's temporary. The place holds no value after it until it is set again.
-    Drop(Place),
+    Drop(Place<T>),
     /// A point a trace reports. Placed on instance IR, on request only.
     Event(EventPoint<T>),
     /// A condition that holds here, which lowering states for the facts (a `for` variable at
@@ -545,7 +565,7 @@ pub struct GlobalRow {
 }
 
 #[derive(Clone, Debug)]
-pub struct Func<T> {
+pub struct Func<T: IrStage> {
     pub key: FuncKey,
     pub name: String,
     /// Local index and whether it is lent (`mut`) by the caller.
@@ -757,8 +777,8 @@ pub fn visit_types<'f>(
 /// Calls `f` on every place a block names, outermost first: read, written, lent, viewed or
 /// addressed. A `let`'s local and a region's variable come as `Place::Local`, and a local
 /// `f` leaves them is their new one.
-pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
-    fn local(l: &mut usize, f: &mut impl FnMut(&mut Place)) {
+pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place<T>)) {
+    fn local<T: IrStage>(l: &mut usize, f: &mut impl FnMut(&mut Place<T>)) {
         let mut p = Place::Local(*l);
         f(&mut p);
         if let Place::Local(x) = p {
@@ -766,7 +786,7 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
         }
     }
     /// A place, then the locals its slots index by.
-    fn place(p: &mut Place, f: &mut impl FnMut(&mut Place)) {
+    fn place<T: IrStage>(p: &mut Place<T>, f: &mut impl FnMut(&mut Place<T>)) {
         f(p);
         let mut at = p;
         loop {
@@ -778,11 +798,11 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
                 Place::Field(b, _) | Place::Variant(b, _) | Place::Deref(b) | Place::Through(b) => {
                     b
                 }
-                Place::Local(_) | Place::Global(_) => break,
+                Place::Local(_) | Place::Global(_) | Place::Const(_) => break,
             };
         }
     }
-    fn args<T>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Place)) {
+    fn args<T: IrStage>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Place<T>)) {
         for a in xs {
             match a {
                 Arg::Value(v) => expr(v, f),
@@ -790,7 +810,7 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
             }
         }
     }
-    fn expr<T>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Place)) {
+    fn expr<T: IrStage>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Place<T>)) {
         match &mut e.kind {
             EK::Copy(p)
             | EK::Move(p)
@@ -864,16 +884,16 @@ pub fn visit_places<T>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place)) {
 
 /// Whether `b` writes local `l` or lets anything else write it: assigns it or a part, lends
 /// it, takes its address or lends it out.
-pub fn writes<T>(b: &[Stmt<T>], l: usize) -> bool {
+pub fn writes<T: IrStage>(b: &[Stmt<T>], l: usize) -> bool {
     touches(b, l, Touch::Any)
 }
 /// Whether `b` itself writes local `l`: assigns it or a part, lends it or lends it out. Taking
 /// its address does not count.
-pub fn sets<T>(b: &[Stmt<T>], l: usize) -> bool {
+pub fn sets<T: IrStage>(b: &[Stmt<T>], l: usize) -> bool {
     touches(b, l, Touch::Set)
 }
 /// Whether `b` takes the address of local `l`, after which any call may write it.
-pub fn addressed<T>(b: &[Stmt<T>], l: usize) -> bool {
+pub fn addressed<T: IrStage>(b: &[Stmt<T>], l: usize) -> bool {
     touches(b, l, Touch::Addr)
 }
 /// Which touches of a local count: writes, address-takings, or both.
@@ -883,8 +903,8 @@ enum Touch {
     Addr,
     Any,
 }
-fn touches<T>(b: &[Stmt<T>], l: usize, all: Touch) -> bool {
-    let at = |p: &Place| all != Touch::Addr && p.local() == Some(l);
+fn touches<T: IrStage>(b: &[Stmt<T>], l: usize, all: Touch) -> bool {
+    let at = |p: &Place<T>| all != Touch::Addr && p.local() == Some(l);
     b.iter().any(|s| match s {
         Stmt::Let(x, e) => (all != Touch::Addr && *x == l) || touches_in(e, l, all),
         Stmt::Assign(p, e) => at(p) || touches_in(e, l, all),
@@ -900,7 +920,7 @@ fn touches<T>(b: &[Stmt<T>], l: usize, all: Touch) -> bool {
         Stmt::Break | Stmt::Continue => false,
     })
 }
-fn touches_in<T>(e: &Expr<T>, l: usize, all: Touch) -> bool {
+fn touches_in<T: IrStage>(e: &Expr<T>, l: usize, all: Touch) -> bool {
     match &e.kind {
         EK::AddrOf(p) | EK::Lent(p) => all != Touch::Set && p.local() == Some(l),
         EK::Intr(_, args, _) | EK::Call(_, args, _) => touches_args(args, l, all),
@@ -910,10 +930,10 @@ fn touches_in<T>(e: &Expr<T>, l: usize, all: Touch) -> bool {
         _ => false,
     }
 }
-pub fn writes_args<T>(args: &[Arg<T>], l: usize) -> bool {
+pub fn writes_args<T: IrStage>(args: &[Arg<T>], l: usize) -> bool {
     touches_args(args, l, Touch::Any)
 }
-fn touches_args<T>(args: &[Arg<T>], l: usize, all: Touch) -> bool {
+fn touches_args<T: IrStage>(args: &[Arg<T>], l: usize, all: Touch) -> bool {
     args.iter().any(|a| match a {
         Arg::Value(v) => touches_in(v, l, all),
         Arg::Lend(p) => all != Touch::Addr && p.local() == Some(l),
@@ -921,12 +941,12 @@ fn touches_args<T>(args: &[Arg<T>], l: usize, all: Touch) -> bool {
     })
 }
 
-impl Place {
+impl<T: IrStage> Place<T> {
     /// The local a place is part of.
     pub fn local(&self) -> Option<usize> {
         match self {
             Place::Local(l) => Some(*l),
-            Place::Global(_) => None,
+            Place::Global(_) | Place::Const(_) => None,
             Place::Field(b, _)
             | Place::Variant(b, _)
             | Place::Deref(b)
@@ -935,7 +955,7 @@ impl Place {
         }
     }
     /// The variable a place is part of.
-    pub fn root_mut(&mut self) -> &mut Place {
+    pub fn root_mut(&mut self) -> &mut Place<T> {
         match self {
             Place::Field(b, _)
             | Place::Variant(b, _)
@@ -949,7 +969,7 @@ impl Place {
 
 /// Whether evaluating `e` has no effect and cannot trap, so it may run earlier or later
 /// than written: lowering's sequencing and ownership's temporaries both order by it.
-pub fn pure<T>(e: &Expr<T>) -> bool {
+pub fn pure<T: IrStage>(e: &Expr<T>) -> bool {
     match &e.kind {
         EK::Int(_)
         | EK::F64(_)
@@ -983,7 +1003,7 @@ pub fn pure<T>(e: &Expr<T>) -> bool {
 
 /// The statements never run past their end: they end in a `return`, a check that always fails,
 /// or a branch each of whose ways ends.
-pub fn ends<T>(stmts: &[Stmt<T>]) -> bool {
+pub fn ends<T: IrStage>(stmts: &[Stmt<T>]) -> bool {
     match stmts.last() {
         Some(Stmt::Return(_)) => true,
         Some(Stmt::Check { cond, .. }) => matches!(cond.kind, EK::Bool(false)),
@@ -996,7 +1016,7 @@ pub fn ends<T>(stmts: &[Stmt<T>]) -> bool {
 }
 
 /// Whether a `break` in `stmts` can leave the loop around them.
-fn breaks<T>(stmts: &[Stmt<T>]) -> bool {
+fn breaks<T: IrStage>(stmts: &[Stmt<T>]) -> bool {
     stmts.iter().any(|s| match s {
         Stmt::Break => true,
         Stmt::If(_, a, b) => breaks(a) || breaks(b),
@@ -1009,6 +1029,10 @@ fn breaks<T>(stmts: &[Stmt<T>]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    impl IrStage for () {
+        type Const = NoConst;
+    }
 
     /// Taking a local's address lets a call write it, but is no write of the local itself.
     #[test]

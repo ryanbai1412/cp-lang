@@ -1,5 +1,6 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
+mod konst;
 use cpl_diag::Span;
 use cpl_next_check::*;
 use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
@@ -13,6 +14,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::ops::{BinOp, CmpOp};
+pub use konst::lower_const;
 use std::collections::{BTreeSet, HashMap};
 
 pub struct Generic {
@@ -184,14 +186,11 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         .chain(copies)
         .collect();
     for (key, id, tf) in all {
-        let l = lower_copy(&v, key, *id, tf, typed.quiet.contains(id));
+        let mut l = lower_copy(&v, key, *id, tf, typed.quiet.contains(id));
         if !l.quiet.is_empty() {
-            out.quiet.add(*id, l.quiet);
+            out.quiet.add(*id, std::mem::take(&mut l.quiet));
         }
-        lw.errors.extend(l.errors);
-        lw.untyped.extend(l.untyped);
-        out.funcs
-            .extend(l.funcs.into_iter().map(|f| (f.key.clone(), f)));
+        absorb(&mut out.funcs, &mut lw, l);
     }
     for ((body, targs), k) in &typed.ids.insts {
         let Some(g) = body.fn_id(d) else { continue };
@@ -255,25 +254,10 @@ pub struct Lowered {
 pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) -> Lowered {
     let mut lw = lw(v);
     let (items, facts) = (v.items, v.facts);
-    lw.in_main = false;
     let fd = items.f(g);
-    lw.key = key.clone();
-    lw.off = fd.item.clone();
-    lw.sites[0] = fd.item.at(Span::default());
+    start(&mut lw, key.clone(), &fd.item, tf);
     lw.made =
         matches!(fd.owner, Some(cpl_next_decls::decls::Owner::Impl(k)) if items.imp(k).derived);
-    lw.locals = tf.locals.iter().map(|l| l.ty.clone()).collect();
-    lw.fn_locals = lw.locals.clone();
-    lw.tnames = tf.locals.iter().map(|l| l.name.clone()).collect();
-    lw.ttemps = tf.locals.iter().map(|l| l.temp).collect();
-    // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
-    lw.mut_locals = tf
-        .locals
-        .iter()
-        .map(|l| l.mutable || !l.ty.copied(&cpl_next_decls::fields::fields(items)))
-        .collect();
-    lw.var_locals = tf.locals.iter().map(|l| l.mutable).collect();
-    lw.remap.clear();
     let mut params = Vec::new();
     if let Some(s) = tf.self_local {
         params.push((s, fd.self_mode == SelfMode::Mut || facts.writes_cache(g)));
@@ -286,18 +270,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) 
             lw.var_locals[*l] = true;
         }
     }
-    let mut body = Vec::new();
-    lw.ret = tf.ret.clone();
-    let v = lw.expr(&tf.body, &mut body);
-    // A body that ends in `return` or a trap has no value of its own. (The design wants a
-    // "never" type here.)
-    if ends(&body) {
-    } else if tf.ret != Ty::Unit {
-        let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
-        body.push(Stmt::Return(Some(v)));
-    } else {
-        lw.effect(v, &mut body);
-    }
+    let body = finish(&mut lw, tf);
     let mut said = std::mem::take(&mut lw.errors);
     let quiet = match quiet {
         true => (said.drain(..))
@@ -352,6 +325,49 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) 
         quiet,
         untyped: lw.untyped,
     }
+}
+
+/// Lowering of a body `tf` as `key`, written in item `off`: its locals as the check left them.
+fn start(lw: &mut Lw, key: FuncKey, off: &ItemId, tf: &TypedFn) {
+    lw.in_main = false;
+    lw.key = key;
+    lw.off = off.clone();
+    lw.sites[0] = off.at(Span::default());
+    lw.locals = tf.locals.iter().map(|l| l.ty.clone()).collect();
+    lw.fn_locals = lw.locals.clone();
+    lw.tnames = tf.locals.iter().map(|l| l.name.clone()).collect();
+    lw.ttemps = tf.locals.iter().map(|l| l.temp).collect();
+    // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
+    let fields = cpl_next_decls::fields::fields(lw.items);
+    lw.mut_locals = (tf.locals.iter())
+        .map(|l| l.mutable || !l.ty.copied(&fields))
+        .collect();
+    lw.var_locals = tf.locals.iter().map(|l| l.mutable).collect();
+    lw.remap.clear();
+}
+
+/// `tf`'s body lowered, ending in the return of its value.
+fn finish(lw: &mut Lw, tf: &TypedFn) -> Vec<Stmt<Ty>> {
+    let mut body = Vec::new();
+    lw.ret = tf.ret.clone();
+    let v = lw.expr(&tf.body, &mut body);
+    // A body that ends in `return` or a trap has no value of its own. (The design wants a
+    // "never" type here.)
+    if ends(&body) {
+    } else if tf.ret != Ty::Unit {
+        let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
+        body.push(Stmt::Return(Some(v)));
+    } else {
+        lw.effect(v, &mut body);
+    }
+    body
+}
+
+/// `l`'s fns added to `funcs`, and its errors and untyped expressions to `lw`'s.
+fn absorb(funcs: &mut HashMap<FuncKey, Func<Ty>>, lw: &mut Lw, l: Lowered) {
+    lw.errors.extend(l.errors);
+    lw.untyped.extend(l.untyped);
+    funcs.extend(l.funcs.into_iter().map(|f| (f.key.clone(), f)));
 }
 
 /// The intrinsics the code lowered so far names as values, each a fn calling its operation.
@@ -552,6 +568,7 @@ fn temps(
         let temp = match v {
             VarRef::Local(i) => locals.get(*i).copied(),
             VarRef::Global(g) => globals.get(*g).map(|g| g.temp),
+            VarRef::Const(_) => None,
         };
         if let (Some(temp), Some(slot)) = (temp, ts.get_mut(l)) {
             *slot = temp;
@@ -560,8 +577,8 @@ fn temps(
     ts
 }
 
-fn writes_nothing<T>(s: &Stmt<T>) -> bool {
-    fn quiet<T>(e: &Expr<T>) -> bool {
+fn writes_nothing<T: IrStage>(s: &Stmt<T>) -> bool {
+    fn quiet<T: IrStage>(e: &Expr<T>) -> bool {
         match &e.kind {
             EK::Intr(i, args, _) => {
                 !i.effectful() && args.iter().all(|a| matches!(a, Arg::Value(v) if quiet(v)))
@@ -575,7 +592,7 @@ fn writes_nothing<T>(s: &Stmt<T>) -> bool {
         _ => false,
     }
 }
-fn constant<T>(e: &Expr<T>) -> bool {
+fn constant<T: IrStage>(e: &Expr<T>) -> bool {
     matches!(e.kind, EK::Int(_) | EK::F64(_) | EK::Bool(_) | EK::Unit)
 }
 
@@ -654,6 +671,7 @@ impl Lw<'_> {
             let name = match v {
                 VarRef::Local(i) => self.tnames.get(*i),
                 VarRef::Global(g) => self.rows.get(*g).map(|g| &g.name),
+                VarRef::Const(_) => None,
             };
             if let (Some(n), Some(slot)) = (name, ns.get_mut(l)) {
                 n.clone_into(slot);
@@ -670,6 +688,7 @@ impl Lw<'_> {
             let var = match v {
                 VarRef::Local(i) => self.var_locals.get(*i).copied(),
                 VarRef::Global(g) => self.rows.get(*g).map(|g| g.mutable),
+                VarRef::Const(_) => None,
             };
             if let (Some(var), Some(slot)) = (var, vs.get_mut(l)) {
                 *slot = var;
@@ -681,7 +700,7 @@ impl Lw<'_> {
         self.locals.push(ty);
         self.locals.len() - 1
     }
-    fn var(&mut self, v: VarRef) -> Place {
+    fn var(&mut self, v: VarRef) -> Place<Ty> {
         if let Some(l) = self.remap.get(&v) {
             if self.by_addr.contains(l) {
                 return Place::Deref(Box::new(Place::Local(*l)));
@@ -691,10 +710,11 @@ impl Lw<'_> {
         match v {
             VarRef::Local(i) => Place::Local(i),
             VarRef::Global(i) => Place::Global(i),
+            VarRef::Const(c) => Place::Const(c),
         }
     }
     /// Binds a new variable. At top level a block-local or lambda parameter becomes a local of main.
-    fn bind(&mut self, v: VarRef) -> Place {
+    fn bind(&mut self, v: VarRef) -> Place<Ty> {
         self.var(v)
     }
     /// Makes an impure expression a statement of its own and returns a read of its result.
@@ -769,7 +789,7 @@ impl Lw<'_> {
         }
         done
     }
-    fn place(&mut self, e: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Place {
+    fn place(&mut self, e: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Place<Ty> {
         match &e.kind {
             TK::Var(v) => self.var(*v),
             TK::Field(b, i) => Place::Field(Box::new(self.place(b, out)), *i),
@@ -1410,7 +1430,7 @@ impl Lw<'_> {
     }
     fn stmt(&mut self, s: &TStmt, out: &mut Vec<Stmt<Ty>>) {
         /// A value of `lo..=hi` stored at `p` is in it, however it was made (R03.1.4).
-        fn held(ty: &Ty, p: Place, out: &mut Vec<Stmt<Ty>>) {
+        fn held(ty: &Ty, p: Place<Ty>, out: &mut Vec<Stmt<Ty>>) {
             let &Ty::Range(lo, hi) = ty else { return };
             let x = || Expr {
                 site: 0,
@@ -1491,7 +1511,7 @@ impl Lw<'_> {
                 let hiv = self.expr(hi, out);
                 let h = self.temp(Ty::Int);
                 out.push(Stmt::Let(h, hiv));
-                let read = |p: Place| Expr {
+                let read = |p: Place<Ty>| Expr {
                     site: 0,
                     kind: EK::Copy(p),
                     ty: Ty::Int,
@@ -1670,6 +1690,11 @@ impl Lw<'_> {
                     (VarRef::Local(l), None) if !self.in_main => self.locals[*l].clone(),
                     (VarRef::Local(l), None) => self.locals.get(*l).cloned().unwrap_or(Ty::Error),
                     (VarRef::Global(g), None) => self.globals[*g].clone(),
+                    (VarRef::Const(_), None) => {
+                        self.errors
+                            .push(Msg::internal("a const bound in a body".to_string()));
+                        Ty::Error
+                    }
                 };
                 let l = match (var, remapped) {
                     (_, Some(r)) => r,
@@ -1791,6 +1816,11 @@ impl Lw<'_> {
                         Ty::Error
                     }
                 },
+                VarRef::Const(_) => {
+                    self.errors
+                        .push(Msg::internal("a const bound in a body".to_string()));
+                    Ty::Error
+                }
             };
             let l = self.temp(ty);
             remap.insert(*b, l);
@@ -1870,7 +1900,7 @@ impl Lw<'_> {
     fn captured<'v>(
         &self,
         vars: impl Iterator<Item = &'v VarRef>,
-    ) -> Vec<(VarRef, Place, Ty, Cap)> {
+    ) -> Vec<(VarRef, Place<Ty>, Ty, Cap)> {
         // What the lambda reads from the fn around it: locals not bound inside it.
         // A binding inside a block is captured by value when the closure is made, at top level too:
         // a loop makes a new one each time round. Only the file's own top-level bindings are shared.
@@ -1880,8 +1910,9 @@ impl Lw<'_> {
         let is_var = |v: &VarRef| match v {
             VarRef::Local(i) => mut_locals.get(*i).copied().unwrap_or(false),
             VarRef::Global(_) => true,
+            VarRef::Const(_) => false,
         };
-        let by_ref = |v: &VarRef, p: Place, ty: Ty| -> (VarRef, Place, Ty, Cap) {
+        let by_ref = |v: &VarRef, p: Place<Ty>, ty: Ty| -> (VarRef, Place<Ty>, Ty, Cap) {
             let cap = if matches!(p, Place::Local(l) if self.by_addr.contains(&l)) {
                 Cap::Ptr
             } else if is_var(v) {
@@ -1899,12 +1930,12 @@ impl Lw<'_> {
             (VarRef::Global(g), None) if !self.rows[*g].top => {
                 Some(by_ref(v, Place::Global(*g), self.rows[*g].ty.clone()))
             }
-            (VarRef::Global(_), None) => None,
+            (VarRef::Global(_) | VarRef::Const(_), None) => None,
         })
         .collect()
     }
     /// The values a closure is made from: each capture read, or its address taken.
-    fn capture_args(caps: Vec<(VarRef, Place, Ty, Cap)>) -> Vec<Expr<Ty>> {
+    fn capture_args(caps: Vec<(VarRef, Place<Ty>, Ty, Cap)>) -> Vec<Expr<Ty>> {
         caps.into_iter()
             .map(|(_, p, ty, cap)| Expr {
                 site: 0,

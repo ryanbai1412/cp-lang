@@ -2,7 +2,7 @@
 //! how it stopped (contract 7).
 use crate::build::Judge;
 use crate::ids::SourceId;
-use crate::ir::{EventKind, Func, FuncKey, Site};
+use crate::ir::{EventKind, Func, FuncKey, IrStage, Site};
 use crate::layout::Layouts;
 use crate::ops::{self, Fault, Input};
 use crate::prog::{CTy, Program};
@@ -354,7 +354,7 @@ impl Written {
 
 impl Fired {
     /// Its trace line: `ev enter f 3`.
-    pub fn line<T>(&self, funcs: &[Func<T>]) -> String {
+    pub fn line<T: IrStage>(&self, funcs: &[Func<T>]) -> String {
         let mut s = format!("ev {}", self.kind.label(&funcs[self.func as usize].name));
         for v in &self.vals {
             s.push(' ');
@@ -375,7 +375,7 @@ pub struct At {
 }
 
 /// Each event's `At`, from the stream alone: an `Enter` opens a call and its `Exit` closes it.
-pub fn at<T>(events: &[Fired], funcs: &[Func<T>]) -> Vec<At> {
+pub fn at<T: IrStage>(events: &[Fired], funcs: &[Func<T>]) -> Vec<At> {
     struct Call {
         path: Vec<(u32, u32)>,
         calls: u32,
@@ -447,7 +447,7 @@ impl From<Fault> for Trap {
 /// A trap's call stack in the user's terms, from every call it left (`calls`: the fn and the
 /// origin running in it, innermost first), each origin shown by `line`. Std's fns are left out; past 32 calls, only the 16
 /// innermost and the 8 outermost are named.
-pub fn call_stack<T>(
+pub fn call_stack<T: IrStage>(
     funcs: &[Func<T>],
     calls: impl IntoIterator<Item = (usize, u32)>,
     line: impl Fn(u32) -> u32,

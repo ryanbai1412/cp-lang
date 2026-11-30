@@ -1293,6 +1293,7 @@ impl Fc<'_> {
                 Vec::new(),
                 self.p.globals[*g].clone(),
             ),
+            Place::Const(c) => match *c {},
             Place::Field(b, i) | Place::Variant(b, i) => {
                 let (mut root, mut steps, t) = self.walk(b);
                 let t = t.unlent().clone();

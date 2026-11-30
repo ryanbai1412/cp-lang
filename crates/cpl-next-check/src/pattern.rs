@@ -68,18 +68,13 @@ impl Cx<'_> {
     fn bind_as(&mut self, name: &str, ty: Ty, mutable: bool, at: Span) -> VarRef {
         let var = self.bind(name, ty);
         let let_at = (!mutable).then(|| self.let_keyword(at)).flatten();
-        let l = match var {
-            VarRef::Local(i) => &mut self.b.locals[i],
-            VarRef::Global(i) => &mut self.globals[i],
-        };
-        (l.mutable, l.fixed, l.let_at) = (mutable, !mutable, let_at);
+        if let Some(l) = self.row_mut(var) {
+            (l.mutable, l.fixed, l.let_at) = (mutable, !mutable, let_at);
+        }
         var
     }
     pub(super) fn var_name(&self, v: VarRef) -> &str {
-        match v {
-            VarRef::Local(i) => &self.b.locals[i].name,
-            VarRef::Global(i) => &self.globals[i].name,
-        }
+        &self.row(v).name
     }
     /// The enum `t` is, with its type arguments.
     fn enum_of(&self, t: &Ty) -> Option<(StructId, Vec<Ty>)> {
@@ -842,11 +837,9 @@ impl Cx<'_> {
             let i = self.fresh_from(&shown.collect::<Vec<_>>().join("."), &c, span, out);
             self.b.owned.insert((var, p), i.clone());
             let held = self.zonk(&self.var_ty(var));
-            let slot = match var {
-                VarRef::Local(k) => &mut self.b.locals[k].ty,
-                VarRef::Global(k) => &mut self.globals[k].ty,
-            };
-            *slot = retag(&held, &c, &i);
+            if let Some(r) = self.row_mut(var) {
+                r.ty = retag(&held, &c, &i);
+            }
         }
     }
     /// The result's `domain C` whose positions `t` is.

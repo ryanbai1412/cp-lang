@@ -450,10 +450,8 @@ impl Cx<'_> {
         match &tag {
             Some((c, i)) => {
                 let t = crate::pattern::retag(&ty, c, i);
-                let (VarRef::Local(k) | VarRef::Global(k)) = whole;
-                match self.b.decl.is_none() {
-                    true => self.globals[k].ty = t,
-                    false => self.b.locals[k].ty = t,
+                if let Some(r) = self.row_mut(whole) {
+                    r.ty = t;
                 }
             }
             None => self.err(span, Unbuilt::DomainPattern),

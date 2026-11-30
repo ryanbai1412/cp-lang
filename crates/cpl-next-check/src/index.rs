@@ -934,15 +934,8 @@ impl Cx<'_> {
     /// A binding the checker makes for its own use: no suggestion or fix names it.
     pub(super) fn temp(&mut self, role: &str, ty: Ty) -> VarRef {
         let v = self.bind(role, ty);
-        match v {
-            VarRef::Local(l) => {
-                self.b.locals[l].synthetic = true;
-                self.b.locals[l].temp = true;
-            }
-            VarRef::Global(g) => {
-                self.globals[g].synthetic = true;
-                self.globals[g].temp = true;
-            }
+        if let Some(row) = self.row_mut(v) {
+            (row.synthetic, row.temp) = (true, true);
         }
         v
     }

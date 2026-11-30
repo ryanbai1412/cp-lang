@@ -277,7 +277,9 @@ impl IrStage {
 }
 
 /// Each of `fs` as its `Debug` shows it, one after another.
-fn dumped<'a, T: std::fmt::Debug + 'a>(fs: impl IntoIterator<Item = &'a ir::Func<T>>) -> String {
+fn dumped<'a, T: ir::IrStage + std::fmt::Debug + 'a>(
+    fs: impl IntoIterator<Item = &'a ir::Func<T>>,
+) -> String {
     fs.into_iter().map(|f| format!("{f:#?}\n")).collect()
 }
 
@@ -367,6 +369,14 @@ impl Demanded<'_, '_> {
         tf: &check::TypedFn,
         lambdas: Vec<(ty::LambdaId, check::LambdaInfo)>,
     ) -> Vec<ir::Func<ty::Ty>> {
+        self.lowered_by(lambdas, |v| lower::lower_copy(v, k, g, tf, false))
+    }
+    /// What `lower` lowers, given the lambdas checked with it, marked: its fns and lambdas.
+    fn lowered_by(
+        &self,
+        lambdas: Vec<(ty::LambdaId, check::LambdaInfo)>,
+        lower: impl FnOnce(&lower::ItemIn) -> lower::Lowered,
+    ) -> Vec<ir::Func<ty::Ty>> {
         let mut all = self.lambdas.borrow_mut();
         all.extend(lambdas);
         let checked = |f: ty::FnId| self.checked.borrow().contains(&f);
@@ -380,7 +390,7 @@ impl Demanded<'_, '_> {
             lambdas: &all,
             checks: self.checks,
         };
-        let l = lower::lower_copy(&v, k, g, tf, false);
+        let l = lower(&v);
         drop(all);
         self.said.borrow_mut().1.extend(l.errors);
         let mut bodies: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
@@ -429,6 +439,13 @@ impl inst::Demand for Demanded<'_, '_> {
             match k {
                 ir::FuncKey::Decl(g) => (g, instances.body(g)),
                 ir::FuncKey::Ctx(g, c) => (g, instances.copy(g, c)),
+                ir::FuncKey::Const(c) => {
+                    let Some((row, tf)) = instances.konst(c) else {
+                        return Vec::new();
+                    };
+                    drop(instances);
+                    return self.lowered_by(Vec::new(), |v| lower::lower_const(v, c, &row, &tf));
+                }
                 _ => return Vec::new(),
             }
         };

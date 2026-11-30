@@ -1535,10 +1535,7 @@ impl<'a> Cx<'a> {
         let (clear, name) = match self.lookup(f) {
             Some((v, _)) => {
                 let c = *self.b.memo_clears.get(&v)?;
-                let name = match c {
-                    VarRef::Local(k) => &self.b.locals[k].name,
-                    VarRef::Global(k) => &self.globals[k].name,
-                };
+                let name = &self.row(c).name;
                 (Clear::Bound(c), name)
             }
             None => {
@@ -1553,9 +1550,29 @@ impl<'a> Cx<'a> {
     }
     /// The type a binding was given.
     pub(super) fn var_ty(&self, v: VarRef) -> Ty {
+        self.row(v).ty.clone()
+    }
+    /// The row a variable names: a body's local, a top-level global, or a library const's.
+    pub(super) fn row(&self, v: VarRef) -> &Local {
         match v {
-            VarRef::Local(k) => self.b.locals[k].ty.clone(),
-            VarRef::Global(k) => self.globals[k].ty.clone(),
+            VarRef::Local(k) => &self.b.locals[k],
+            VarRef::Global(k) => &self.globals[k],
+            VarRef::Const(c) => &self.consts[&c].0,
+        }
+    }
+    /// The row of a binding this body made: never a const's, which its own check binds.
+    pub(super) fn row_mut(&mut self, v: VarRef) -> Option<&mut Local> {
+        match v {
+            VarRef::Local(k) => Some(&mut self.b.locals[k]),
+            VarRef::Global(k) => Some(&mut self.globals[k]),
+            VarRef::Const(_) => None,
+        }
+    }
+    /// The slot of a binding this body made (`bind`, `temp`): a local or a global, never a const.
+    pub(super) fn bound_slot(v: VarRef) -> Option<LocalId> {
+        match v {
+            VarRef::Local(k) | VarRef::Global(k) => Some(k),
+            VarRef::Const(_) => None,
         }
     }
 }

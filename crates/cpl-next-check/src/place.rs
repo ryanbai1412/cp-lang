@@ -30,10 +30,7 @@ impl Cx<'_> {
             root = b;
         }
         let TK::Var(v) = &root.kind else { return None };
-        match v {
-            VarRef::Local(i) => self.b.locals[*i].let_at.clone(),
-            VarRef::Global(i) => self.globals[*i].let_at.clone(),
-        }
+        self.row(*v).let_at.clone()
     }
 
     /// `msg` about writing the `let` binding `name` that is the root of `place`, pointing at
@@ -55,10 +52,7 @@ impl Cx<'_> {
             root = b;
         }
         let TK::Var(v) = &root.kind else { return None };
-        let local = match v {
-            VarRef::Local(i) => &self.b.locals[*i],
-            VarRef::Global(i) => &self.globals[*i],
-        };
+        let local = self.row(*v);
         (local.fixed && !local.synthetic).then(|| local.name.clone())
     }
 

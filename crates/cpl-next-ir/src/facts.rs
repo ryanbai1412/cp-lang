@@ -130,7 +130,7 @@ struct Pass<'a> {
 
 fn root(p: &Place) -> Option<&Place> {
     match p {
-        Place::Local(_) | Place::Global(_) => Some(p),
+        Place::Local(_) | Place::Global(_) | Place::Const(_) => Some(p),
         Place::Field(b, _) | Place::Variant(b, _) | Place::Slot(b, _) => root(b),
         Place::Deref(_) | Place::Through(_) => None,
     }

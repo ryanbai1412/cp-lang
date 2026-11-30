@@ -120,11 +120,13 @@ impl Ordered for FuncKey {
             FuncKey::Decl(_) => 2,
             FuncKey::Ctx(..) => 3,
             FuncKey::Lambda(_) => 4,
+            FuncKey::Const(_) => 5,
         };
         match (self, o) {
             (FuncKey::Decl(a), FuncKey::Decl(b)) => a.cmp_in(b, k),
             (FuncKey::Ctx(a, x), FuncKey::Ctx(b, y)) => a.cmp_in(b, k).then_with(|| x.cmp(y)),
             (FuncKey::Lambda(a), FuncKey::Lambda(b)) => a.cmp_in(b, k),
+            (FuncKey::Const(a), FuncKey::Const(b)) => a.cmp(b),
             _ => rank(self).cmp(&rank(o)),
         }
     }

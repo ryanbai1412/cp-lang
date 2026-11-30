@@ -19,7 +19,7 @@ pub struct Callee {
 }
 
 /// Each instance of `fs` as a callee.
-pub fn callees<T>(fs: &[Func<T>]) -> Vec<Callee> {
+pub fn callees<T: IrStage>(fs: &[Func<T>]) -> Vec<Callee> {
     (fs.iter())
         .map(|f| Callee {
             fast: f.fast.is_some(),
@@ -46,7 +46,7 @@ pub enum Stage {
 }
 
 /// What a type in a fn's IR may not be at a stage.
-pub trait StageTy {
+pub trait StageTy: crate::ir::IrStage {
     fn wrong(&self, stage: Stage) -> Option<&'static str>;
 
     /// An error type, which a program that checked clean should not hold but does today
@@ -234,7 +234,7 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     v
 }
 
-struct V<'a, T> {
+struct V<'a, T: IrStage> {
     f: &'a Func<T>,
     stage: Stage,
     callees: &'a [Callee],
@@ -563,7 +563,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         }
     }
 
-    fn read(&mut self, p: &Place) {
+    fn read(&mut self, p: &Place<T>) {
         match p {
             Place::Local(l) => {
                 if self.local(*l) && !self.set[*l] {
@@ -573,6 +573,11 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             Place::Global(g) => {
                 if *g >= self.globals {
                     self.bad(format!("global {g} of {}", self.globals));
+                }
+            }
+            Place::Const(c) => {
+                if !matches!(self.stage, Stage::Generic) {
+                    self.bad(format!("const {c:?} that link gave no global"));
                 }
             }
             Place::Slot(b, i) => {

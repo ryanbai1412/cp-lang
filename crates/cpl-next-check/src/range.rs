@@ -487,7 +487,7 @@ impl Cx<'_> {
             }
         }
         if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
-            if self.b.decl.is_none() && self.domains[&i].name.is_empty() {
+            if self.top_code() && self.domains[&i].name.is_empty() {
                 self.early.set(Some(i.clone()));
             }
             return Some(Ty::Dom(i));

@@ -93,7 +93,7 @@ fn clo_ref(k: &InstKey) -> Option<CloRef> {
         FuncKey::Decl(f) => Some(item(f, 0)),
         FuncKey::Ctx(f, c) => Some(item(f, c)),
         FuncKey::Lambda(l) => Some(CloRef::Lambda(l, targs, sets)),
-        FuncKey::Main | FuncKey::Case => None,
+        FuncKey::Main | FuncKey::Case | FuncKey::Const(_) => None,
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]

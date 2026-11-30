@@ -89,9 +89,8 @@ impl Cx<'_> {
         // The table: made once here, and again by `clear`.
         let fresh = self.construct(table, targs.clone(), sets.clone(), &[], span, None);
         let table_v = self.temp("$memo", table_ty.clone());
-        match table_v {
-            VarRef::Local(l) => self.b.locals[l].mutable = true,
-            VarRef::Global(g) => self.globals[g].mutable = true,
+        if let Some(r) = self.row_mut(table_v) {
+            r.mutable = true;
         }
         out.push(TStmt::Let(table_v, fresh.clone()));
         // The body and `f` are one group: the body's `f` is the wrapper, which runs the body.
@@ -117,10 +116,7 @@ impl Cx<'_> {
         let Some(body) = self.nested_fn(fd, None, out) else {
             return;
         };
-        let body_ty = match body {
-            VarRef::Local(k) => self.b.locals[k].ty.clone(),
-            VarRef::Global(k) => self.globals[k].ty.clone(),
-        };
+        let body_ty = self.var_ty(body);
         let read = move |v: VarRef, ty: Ty| mk(TK::Var(v), ty);
         let (get_name, set_name) = (self.syms.text(get_name), self.syms.text(set_name));
         let (get_name, set_name) = (get_name.to_string(), set_name.to_string());
@@ -223,9 +219,8 @@ impl Cx<'_> {
         );
         // The program names it, as `f.clear`, so it is no temporary; no suggestion names it.
         let clear = self.bind(&cpl_next_decls::memo_clear_name(&name), clear_fn.ty.clone());
-        match clear {
-            VarRef::Local(l) => self.b.locals[l].synthetic = true,
-            VarRef::Global(g) => self.globals[g].synthetic = true,
+        if let Some(r) = self.row_mut(clear) {
+            r.synthetic = true;
         }
         out.push(TStmt::Let(clear, clear_fn));
         self.b.memo_clears.insert(f, clear);
@@ -261,8 +256,7 @@ impl Cx<'_> {
         let captured: std::collections::HashSet<String> = (names.into_iter())
             .filter(|n| !params.contains(n))
             .filter(|n| match self.lookup(n) {
-                Some((VarRef::Local(l), _)) => self.b.locals[l].mutable,
-                Some((VarRef::Global(g), _)) => self.globals[g].mutable,
+                Some((v, _)) => self.row(v).mutable,
                 None => false,
             })
             .collect();

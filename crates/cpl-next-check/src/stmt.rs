@@ -57,7 +57,7 @@ impl<'a> Cx<'a> {
             };
             self.global_names.insert(name.to_string(), g);
             VarRef::Global(g)
-        } else if self.b.decl.is_none() {
+        } else if self.top_code() {
             // A binding inside a top-level block lives in the globals too, under its scope.
             self.globals.push(Local {
                 name: name.to_string(),
@@ -78,7 +78,12 @@ impl<'a> Cx<'a> {
     }
     /// Whether a binding here is one of the program's top-level ones, not a block's in them.
     pub(super) fn at_top(&self) -> bool {
-        self.b.decl.is_none() && self.b.scopes.len() == self.b.top_depth
+        self.top_code() && self.b.scopes.len() == self.b.top_depth
+    }
+    /// Whether the code being checked is the program's top level (or a module's), whose
+    /// bindings are globals: not a fn's body nor a const's initializer.
+    pub(super) fn top_code(&self) -> bool {
+        self.b.decl.is_none() && !self.b.in_const
     }
     /// Which top-level value (R02.10.3) `name` bound by the current item is: its global was
     /// made before checking, found by item and Sym.
@@ -114,7 +119,7 @@ impl<'a> Cx<'a> {
     pub(super) fn lookup(&self, name: &str) -> Option<(VarRef, Ty)> {
         for (depth, s) in self.b.scopes.iter().enumerate().rev() {
             if let Some(id) = s.get(name) {
-                return Some(if self.b.decl.is_none() {
+                return Some(if self.top_code() {
                     let _ = depth;
                     (VarRef::Global(*id), self.globals[*id].ty.clone())
                 } else {
@@ -182,7 +187,7 @@ impl<'a> Cx<'a> {
             };
             let mut found = local(&self.zonk(&ty)).map(|d| (d, "as the block's value".to_string()));
             // A fn's block can't reach a global's type: that is the top level's, fixed there.
-            let globals = if self.b.decl.is_none() {
+            let globals = if self.top_code() {
                 &self.globals[..globals_at]
             } else {
                 &[]
@@ -384,7 +389,7 @@ impl<'a> Cx<'a> {
         }
         if let Some(n) = &name {
             self.b.refused_names.insert(n.clone());
-            if self.b.decl.is_some() {
+            if !self.top_code() {
                 self.bind(n, Ty::Error);
             }
         }
@@ -426,8 +431,9 @@ impl<'a> Cx<'a> {
                 if let (Some(i), VarRef::Global(g)) = (top, v) {
                     this.top_slots[i] = g;
                 }
-                let (VarRef::Local(id) | VarRef::Global(id)) = v;
-                this.scope().insert(n, id);
+                if let Some(id) = Self::bound_slot(v) {
+                    this.scope().insert(n, id);
+                }
                 inside(this, body);
             }),
         );
@@ -850,15 +856,8 @@ impl<'a> Cx<'a> {
             self.b.let_ranges.insert(var, r);
         }
         let let_at = (!mutable).then(|| self.let_keyword(span)).flatten();
-        match var {
-            VarRef::Local(i) => {
-                (self.b.locals[i].mutable, self.b.locals[i].fixed) = (mutable, !mutable);
-                self.b.locals[i].let_at = let_at;
-            }
-            VarRef::Global(i) => {
-                (self.globals[i].mutable, self.globals[i].fixed) = (mutable, !mutable);
-                self.globals[i].let_at = let_at;
-            }
+        if let Some(row) = self.row_mut(var) {
+            (row.mutable, row.fixed, row.let_at) = (mutable, !mutable, let_at);
         }
         let fresh = self.fresh_args(&v.ty);
         out.push(TStmt::Let(var, v));
@@ -1154,13 +1153,8 @@ impl<'a> Cx<'a> {
             span: at,
         }));
         let var = self.bind(name.text(), inner);
-        match var {
-            VarRef::Local(i) => {
-                (self.b.locals[i].mutable, self.b.locals[i].fixed) = (mutable, !mutable)
-            }
-            VarRef::Global(i) => {
-                (self.globals[i].mutable, self.globals[i].fixed) = (mutable, !mutable)
-            }
+        if let Some(row) = self.row_mut(var) {
+            (row.mutable, row.fixed) = (mutable, !mutable);
         }
         out.push(TStmt::Let(var, val));
     }

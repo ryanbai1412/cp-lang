@@ -367,6 +367,10 @@ impl<'a> Instances<'a> {
             lambdas,
         }
     }
+    /// Library const `c`'s global row and checked initializer, once a body's check read it.
+    pub fn konst(&self, c: cpl_next_ir::ids::ItemNo) -> Option<(Local, TypedFn)> {
+        self.cx.consts.get(&c).cloned()
+    }
     /// `g`'s own body, checked once when link first reaches it: `None` for one with no body
     /// to check or checked already.
     pub fn body(&mut self, g: FnId) -> Option<BodyAnswer> {
