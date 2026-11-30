@@ -47,15 +47,3 @@ pub struct Dom {
     pub impls: Vec<TraitId>,
 }
 
-/// The facts of the program as a whole that link reads beside its fns (contract 4).
-#[derive(Clone, Debug, Default)]
-pub struct Whole {
-    /// By `DomId`, in the keys' order.
-    pub domains: std::collections::BTreeMap<crate::ty::DomId, Dom>,
-}
-
-impl Whole {
-    pub fn dom(&self, d: &DomId) -> &Dom {
-        &self.domains[d]
-    }
-}

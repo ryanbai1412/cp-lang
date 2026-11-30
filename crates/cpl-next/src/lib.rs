@@ -878,6 +878,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Lower, &lowered));
     let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
     let clean = clean && checked.is_empty() && lowered.is_empty();
+    // The domains the top level declares; link adds each body's as it reaches it.
+    let top_doms = lower::lowered_doms(&*d, &t.domains);
     let linked = match link {
         Some(events) if clean => {
             let v = inst::Inputs {
@@ -889,7 +891,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 sums: &demand,
                 structs: &|s| lower::fields(&*d, &values, s),
                 globals: &g.globals,
-                domains: &g.whole.domains,
+                domains: &top_doms,
                 ctx_impls: &g.ctx_impls,
             };
             let prog = inst::link(v, &roots(&g.funcs, g.globals.len()), events);

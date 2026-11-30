@@ -24,8 +24,6 @@ pub struct Generic {
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
-    /// What link reads of the program beyond its fns.
-    pub whole: cpl_next_ir::whole::Whole,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
     pub ctx_impls: HashMap<(u64, FnId), u64>,
@@ -104,7 +102,6 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         globals: Vec::new(),
         errors: Vec::new(),
         untyped: Vec::new(),
-        whole: whole(d, typed),
         ctx_impls: ctx_impls(d, d, &typed.ctx_fns),
     };
     let checked = |f: FnId| cpl_next_check::has_body(d, f);
@@ -453,12 +450,12 @@ fn dom_impls(
     .collect()
 }
 
-fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
-    cpl_next_ir::whole::Whole {
-        domains: (typed.domains.iter())
-            .map(|(i, x)| (i.clone(), lowered_dom(d, i, x)))
-            .collect(),
-    }
+/// The domains `ds` declares, lowered, by id.
+pub fn lowered_doms(
+    d: &dyn Signatures,
+    ds: &Domains,
+) -> std::collections::BTreeMap<DomId, cpl_next_ir::whole::Dom> {
+    ds.iter().map(|(i, x)| (i.clone(), lowered_dom(d, i, x))).collect()
 }
 
 /// Domain `i` as link and the backends read it: its size and first position, and the traits

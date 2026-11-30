@@ -71,16 +71,20 @@ impl std::ops::Deref for Body<'_> {
 
 impl<'a> Link<'a> {
     /// The generic IR of `k`, lowered with the program or made when link first asked for it.
+    /// A body's domains come with it however it was lowered: by its key, the first time.
     fn body(&self, k: &FuncKey) -> Option<Body<'a>> {
-        if let Some(f) = self.generic.generic(k) {
-            return Some(Body::Given(f));
-        }
+        let given = self.generic.generic(k);
         if self.asked_bodies.borrow_mut().insert(k.clone()) {
-            let mut made = self.made.borrow_mut();
-            for f in self.demand.body(k.clone()) {
-                made.insert(f.key.clone(), std::rc::Rc::new(f));
+            if given.is_none() {
+                let mut made = self.made.borrow_mut();
+                for f in self.demand.body(k.clone()) {
+                    made.insert(f.key.clone(), std::rc::Rc::new(f));
+                }
             }
             self.absorb(k);
+        }
+        if let Some(f) = given {
+            return Some(Body::Given(f));
         }
         self.made.borrow().get(k).map(|f| Body::Made(f.clone()))
     }

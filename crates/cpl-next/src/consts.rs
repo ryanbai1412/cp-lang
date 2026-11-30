@@ -305,6 +305,7 @@ impl<'a> Evaluator<'a> {
         for (_, g, tf) in &t.ctx_fns {
             demand.diagnose(*g, tf);
         }
+        let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,
             names: d,
@@ -314,7 +315,7 @@ impl<'a> Evaluator<'a> {
             sums: &demand,
             structs: &|s| lower::fields(self.d, self, s),
             globals: &low.globals,
-            domains: &low.whole.domains,
+            domains: &top_doms,
             ctx_impls: &low.ctx_impls,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still
