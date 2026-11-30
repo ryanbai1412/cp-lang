@@ -268,39 +268,13 @@ impl<'a> Evaluator<'a> {
         let instance = |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
             Some(std::sync::Arc::new(fresh().finish_instance(k, ts, chain)))
         };
-        let demand = crate::Demanded {
+        let asks = crate::Asks {
             konst: &konst,
             body: &body,
             copy: &copy,
             instance: &instance,
-            program_insts: t.ids.insts.clone(),
-            answers: Default::default(),
-            asker: Default::default(),
-            asks: Default::default(),
-            keyed: self.keyed,
-            diagnosed: Default::default(),
-            decided: Default::default(),
-            items: d,
-            facts: d,
-            lines: self.loaded,
-            rows: t.globals.clone(),
-            checks: t.checks,
-            holds: Default::default(),
-            tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
-            marked: Default::default(),
-            mutable: low.globals.iter().map(|g| g.row.mutable).collect(),
-            lambdas: std::cell::RefCell::new(t.lambdas.clone()),
-            chain: Default::default(),
-            said: Default::default(),
-            domains: Default::default(),
-            made: Default::default(),
-            adds: std::cell::RefCell::new(t.adds.clone()),
-            adds_from: Default::default(),
         };
-        demand.mark_program(&mut low.funcs, &mut low.globals);
-        for (_, g, tf) in &t.ctx_fns {
-            demand.diagnose(*g, tf);
-        }
+        let demand = crate::Demanded::new(asks, self.keyed, d, self.loaded, &t, &mut low);
         let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,

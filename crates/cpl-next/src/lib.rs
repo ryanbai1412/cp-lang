@@ -392,6 +392,68 @@ struct Demanded<'a> {
     adds_from: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
 }
 
+/// The keyed answers link asks for, each checked alone: a library const's, a fn's body, a
+/// context copy's, and a fields-walking fn's instance given the instances reaching it.
+pub(crate) struct Asks<'a> {
+    pub(crate) konst:
+        &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
+    pub(crate) body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
+    pub(crate) copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
+    pub(crate) instance: &'a dyn Fn(
+        &check::BodyKey,
+        &[ty::Ty],
+        &[Asked],
+    ) -> Option<std::sync::Arc<check::InstanceAnswer>>,
+}
+
+impl<'a> Demanded<'a> {
+    /// What link asks for of the program whose top level checked as `t` and lowered as `g`:
+    /// `g`'s bodies and globals marked, and each context copy the top level made said.
+    pub(crate) fn new(
+        asks: Asks<'a>,
+        keyed: &'a dyn check::Keyed,
+        d: &'a decls::Decls,
+        lines: &'a modules::Loaded,
+        t: &check::Typed,
+        g: &mut lower::Generic,
+    ) -> Self {
+        let demand = Demanded {
+            konst: asks.konst,
+            body: asks.body,
+            copy: asks.copy,
+            instance: asks.instance,
+            program_insts: t.ids.insts.clone(),
+            answers: Default::default(),
+            asker: Default::default(),
+            asks: Default::default(),
+            keyed,
+            diagnosed: Default::default(),
+            decided: Default::default(),
+            items: d,
+            facts: d,
+            lines,
+            rows: t.globals.clone(),
+            checks: t.checks,
+            holds: Default::default(),
+            tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
+            marked: Default::default(),
+            mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
+            lambdas: std::cell::RefCell::new(t.lambdas.clone()),
+            chain: Default::default(),
+            said: Default::default(),
+            domains: Default::default(),
+            made: Default::default(),
+            adds: std::cell::RefCell::new(t.adds.clone()),
+            adds_from: Default::default(),
+        };
+        demand.mark_program(&mut g.funcs, &mut g.globals);
+        for (_, f, tf) in &t.ctx_fns {
+            demand.diagnose(*f, tf);
+        }
+        demand
+    }
+}
+
 impl Demanded<'_> {
     /// `tf`, `g`'s body checked as `k`, lowered and marked: its fn and the lambdas it makes.
     fn lowered(
@@ -858,39 +920,13 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         );
         db.get::<linked::Instance>(&key).ok().map(|s| s.0)
     };
-    let demand = Demanded {
+    let asks = Asks {
         konst: &konst,
         body: &body,
         copy: &copy,
         instance: &instance,
-        program_insts: t.ids.insts.clone(),
-        answers: Default::default(),
-        asker: Default::default(),
-        asks: Default::default(),
-        keyed: &keyed,
-        diagnosed: Default::default(),
-        decided: Default::default(),
-        items: &*d,
-        facts: &*d,
-        lines: &loaded,
-        rows: t.globals.clone(),
-        checks: t.checks,
-        holds: Default::default(),
-        tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
-        marked: Default::default(),
-        mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
-        lambdas: std::cell::RefCell::new(t.lambdas.clone()),
-        chain: Default::default(),
-        said: Default::default(),
-        domains: Default::default(),
-        made: Default::default(),
-        adds: std::cell::RefCell::new(t.adds.clone()),
-        adds_from: Default::default(),
     };
-    demand.mark_program(&mut g.funcs, &mut g.globals);
-    for (_, g, tf) in &t.ctx_fns {
-        demand.diagnose(*g, tf);
-    }
+    let demand = Demanded::new(asks, &keyed, &d, &loaded, &t, &mut g);
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
     let mut fn_bodies = Vec::new();
