@@ -981,7 +981,7 @@ impl Lw<'_> {
                     Target::Trait {
                         tr: tr.tr,
                         args: tr.args.clone(),
-                        method: method.clone(),
+                        method: *method,
                         self_ty,
                         targs: targs.to_vec(),
                         sets: sets.to_vec(),
@@ -1718,7 +1718,7 @@ impl Lw<'_> {
                     (Callee::Trait(tr, method), r) => Target::Trait {
                         tr: tr.tr,
                         args: tr.args.clone(),
-                        method: method.clone(),
+                        method: *method,
                         self_ty: r.map_or(Ty::Error, Self::self_ty),
                         targs: Vec::new(),
                         sets: Vec::new(),
