@@ -137,8 +137,9 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
     // The deepest f(n) the engine ran under a 64 MB run stack before it kept its own frame stack
     // (55b5db13f, host stack grown by `stacker`), less the one call the deepest f's `+` takes now
     // that an inlined call charges its words as the C++'s does (decision 703): its counted
-    // words, not the host, run out.
-    let most = 1_048_560;
+    // words, not the host, run out; plus 6 calls, the words of the 17 locals std's constants'
+    // initializers took in main's frame before each constant ran as its own body (b0ec71b3d).
+    let most = 1_048_566;
     let fits = on(256 << 10, most, 64 << 20, true).expect("ran");
     assert_eq!(said(&fits), (format!("{most}\n"), None));
     let over = on(256 << 10, most + 1, 64 << 20, true).expect("ran");
