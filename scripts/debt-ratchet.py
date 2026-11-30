@@ -1499,6 +1499,19 @@ NEXT_IMPL_RE = re.compile(r"^\s*impl\b(?:\s*<[^{]*?>)?\s+(?:[\w:<>,' &]+?\s+for\
 NEXT_FN_RE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+|async\s+|unsafe\s+)*fn\s+\w+")
 
 
+def _joined_sigs(lines: list[str]) -> list[str]:
+    """`lines` with each `fn` line replaced by its whole signature, joined up to the line that
+    opens its body or ends it, so a signature rustfmt wraps reads as one line."""
+    out = list(lines)
+    for i, l in enumerate(lines):
+        if re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s", l):
+            k = i
+            while k + 1 < len(lines) and not re.search(r"[{;]", lines[k].split("//")[0]):
+                k += 1
+            out[i] = " ".join(x.split("//")[0].strip() for x in lines[i:k + 1])
+    return out
+
+
 def _block(lines: list[str], start: int) -> int:
     """The index of the line closing the `{` block opened on `lines[start]`, or `start` for an
     item that ends at its `;` first."""
@@ -5400,8 +5413,9 @@ def next_lower_relay_fields(root: Path) -> list[str]:
     out = []
     for p in _rs_files(root, "crates/cpl-next-lower/src", tests=False):
         lines = list(_lines(p))
-        fns = {m.group(1): i for i, l in enumerate(lines) if (m := sig.match(l))}
-        params = {m.group(1): m.group(2) for l in lines if (m := sig.match(l))}
+        sigs = _joined_sigs(lines)
+        fns = {m.group(1): i for i, l in enumerate(sigs) if (m := sig.match(l))}
+        params = {m.group(1): m.group(2) for l in sigs if (m := sig.match(l))}
         hit = lambda j: out.append(f"{_rel(root, p)}:{j + 1}")
         for f, i in fns.items():
             t = params[f] + "."
@@ -5410,7 +5424,7 @@ def next_lower_relay_fields(root: Path) -> list[str]:
             j = i + 1
             while j <= end:
                 c = code(lines[j])
-                if re.search(r"\b(?:Generic|Top|Lowered)\s*\{", c) and "struct" not in c:
+                if re.search(r"\b(?:Generic|Top|Lowered)\s*\{", c) and "struct" not in c and "->" not in c:
                     lit = _block(lines, j)
                     # A local bound from the check answer and held by the literal relays it too.
                     held = set()
@@ -5469,8 +5483,9 @@ def lower_copied_fields(root: Path) -> list[str] | None:
     lines = list(_lines(p))
     sig = re.compile(rf"^(?:pub(?:\([^)]*\))?\s+)?fn\s+\w+\s*\(.*\b(\w+):\s*&{CHECK_ANSWER}\b")
     param = None
+    sigs = _joined_sigs(lines)
     for i, l in enumerate(lines):
-        if m := sig.match(l):
+        if m := sig.match(sigs[i]):
             param = m.group(1)
         c = l.split("//")[0]
         if param and "struct" not in c and re.search(r"(?:^|[=(]\s*)(?:Top|Lowered)\s*\{", c.strip()):
@@ -5507,6 +5522,19 @@ def next_driver_relay_fields(root: Path) -> list[str]:
                 c = lines[k].split("//")[0]
                 if re.match(r"^\s*\w+\s*:", c) and re.search(read, c.split(":", 1)[1]):
                     out.append(f"{_rel(root, p)}:{k + 1}")
+        # `Reached` builds link's `bodies` (and, with `Reached::link`, the `Inputs` themselves):
+        # each check verdict passed to it reaches link too.
+        for i, l in enumerate(lines):
+            c = l.split("//")[0]
+            if not (m := re.search(r"\bReached::new\(", c)):
+                continue
+            call, k = c[m.end():], i
+            while ";" not in call and k + 1 < len(lines):
+                k += 1
+                call += lines[k].split("//")[0]
+            args = _split_top(call[: call.rfind(")")])
+            if any(re.search(relay, a) for a in args):
+                out.append(f"{_rel(root, p)}:{i + 1}")
     return out
 
 

@@ -3,7 +3,7 @@
 use cpl_next_decls::decls::{Choice, ImplIdx, TraitRef};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::sym::Sym;
-use cpl_next_decls::views::{Generics, ImplChoice, Items, Marks, Names, Summaries};
+use cpl_next_decls::views::{Generics, ImplChoice, Items, Names, Summaries};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
@@ -255,7 +255,8 @@ pub struct Inputs<'a> {
     /// Which modules are the user's program: its fns' and bindings' events (contract 8).
     pub names: &'a dyn Names,
     /// The `trace` role's fns, every one of which an events build instances.
-    pub marks: &'a dyn Marks,
+    /// The fns filling `@role(trace)`.
+    pub trace: &'a [FnId],
     pub fns: &'a dyn Generics,
     /// The bodies beyond `fns` link reaches, each answered by its key.
     pub bodies: &'a dyn Reachable,
@@ -279,7 +280,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     let mut l = Link {
         d,
         names: v.names,
-        trace: v.marks.role_fns(cpl_next_decls::decls::Role::Trace),
+        trace: v.trace,
         choice: Choice::new(cpl_next_decls::decls::Impls {
             items: d,
             rows: Some(&rows),

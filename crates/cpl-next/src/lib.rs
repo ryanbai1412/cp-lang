@@ -362,6 +362,8 @@ pub(crate) struct Reached<'a> {
     /// The top level, a body like any other: its lowered fns as marked, the domains it
     /// declares and what it gives sets.
     top: Arc<inst::Reached>,
+    /// The top level's globals, lowered and marked.
+    globals: Vec<ir::GlobalDecl<ty::Ty>>,
 }
 
 impl<'a> Reached<'a> {
@@ -395,9 +397,33 @@ impl<'a> Reached<'a> {
                 domains,
                 adds: top.adds.clone(),
             }),
+            globals: low.globals.clone(),
         };
         r.ask(&top.copies);
         r
+    }
+    /// The run linked from its top level's fns, the fns `fns` and every global, with
+    /// events or not, `trace` the fns filling `@role(trace)`: the program and what link reached.
+    pub(crate) fn link(
+        &self,
+        trace: &[ty::FnId],
+        values: &dyn check::Consts,
+        fns: &[ir::FuncKey],
+        events: bool,
+    ) -> (inst::Program, Vec<inst::Reach>) {
+        let given: HashMap<ir::FuncKey, ir::Func<ty::Ty>> = (self.top.funcs.iter())
+            .map(|f| (f.key.clone(), f.clone()))
+            .collect();
+        let v = inst::Inputs {
+            items: self.items,
+            names: self.names,
+            trace,
+            fns: &given,
+            bodies: self,
+            structs: &|s| lower::fields(self.items, values, s),
+            globals: &self.globals,
+        };
+        inst::link(v, &roots(fns, self.globals.len()), events)
     }
     /// One body group lowered, marked against what each fn it calls lends and the globals
     /// as the top level marked them.
@@ -864,19 +890,12 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let clean = clean && checked.is_empty() && lowered.is_empty();
     let linked = match link {
         Some(events) if clean => {
-            let given: HashMap<ir::FuncKey, ir::Func<ty::Ty>> = (top.funcs.iter())
-                .map(|f| (f.key.clone(), f.clone()))
-                .collect();
-            let v = inst::Inputs {
-                items: &*d,
-                names: &*d,
-                marks: &*d,
-                fns: &given,
-                bodies: &reached,
-                structs: &|s| lower::fields(&*d, &values, s),
-                globals: &top.globals,
-            };
-            let (prog, reach) = inst::link(v, &roots(&root_fns, top.globals.len()), events);
+            let (prog, reach) = reached.link(
+                cpl_next_decls::views::Marks::role_fns(&*d, decls::Role::Trace),
+                &values,
+                &root_fns,
+                events,
+            );
             let fresh: Vec<inst::Reach> = (reach.into_iter())
                 .filter(|r| !matches!(r, inst::Reach::Body(k) if said_keys.contains(k)))
                 .collect();

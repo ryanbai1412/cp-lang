@@ -5,7 +5,6 @@ use cpl_diag::Span;
 use cpl_next_check::*;
 use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
-use cpl_next_decls::modules::Loaded;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::build::{CheckName, Checks};
 use cpl_next_ir::ids::{FileId, ItemId, SourceId};
@@ -92,7 +91,7 @@ pub fn lower(
     top: &BodyAnswer,
     checks: Checks,
     values: &dyn Consts,
-    src: &Loaded,
+    lines: &dyn cpl_next_decls::views::Lines,
 ) -> Lowered {
     let mut funcs: HashMap<FuncKey, Func<Ty>> = HashMap::new();
     let rows = &top.typed.locals;
@@ -103,7 +102,7 @@ pub fn lower(
     let v = ItemIn {
         items: d,
         facts: d,
-        lines: src,
+        lines,
         globals: &tys,
         rows,
         checked: &checked,

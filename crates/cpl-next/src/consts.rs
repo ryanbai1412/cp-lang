@@ -255,27 +255,14 @@ impl<'a> Evaluator<'a> {
         let build = self.keyed.build().clone();
         crate::mark_top(d, &mut low, &self.keyed.lends());
         let reached = crate::Reached::new(self.keyed, &build, d, &t, &low);
-        let fns: std::collections::HashMap<_, _> = (low.funcs.iter())
-            .map(|f| (f.key.clone(), f.clone()))
-            .collect();
-        let v = inst::Inputs {
-            items: d,
-            names: d,
-            marks: d,
-            fns: &fns,
-            bodies: &reached,
-            structs: &|s| lower::fields(self.d, self, s),
-            globals: &low.globals,
-        };
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.
-        let roots = inst::Roots {
-            fns: Default::default(),
-            globals: (0..low.globals.len())
-                .map(cpl_next_ir::whole::GlobalId)
-                .collect(),
-        };
-        let (mut prog, reach) = inst::link(v, &roots, false);
+        let (mut prog, reach) = reached.link(
+            cpl_next_decls::views::Marks::role_fns(d, cpl_next_decls::decls::Role::Trace),
+            self,
+            &[],
+            false,
+        );
         if reach.iter().any(|r| reached.said(r) != Default::default()) {
             return Ran::Open;
         }
