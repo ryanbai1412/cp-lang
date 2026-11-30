@@ -15,11 +15,7 @@ impl Checker<'_> {
     pub fn finish_body(mut self, g: FnId) -> Option<BodyAnswer> {
         self.todo.clear();
         let cx = &mut self.cx;
-        let f = cx.items.f(g);
-        let of_trait = matches!(f.owner, Some(Owner::Trait(_)));
-        let lowered_intrinsic = f.intrinsic.is_some() && !of_trait;
-        let undeclared = matches!(f.body, decls::Body::None) && !of_trait;
-        if lowered_intrinsic || undeclared {
+        if !has_body(cx.items, g) {
             return None;
         }
         let n = cx.errors.len();
@@ -89,4 +85,14 @@ impl Checker<'_> {
             adds: cx.own_adds(),
         }
     }
+}
+
+/// Whether fn `g` has a body of its own that is checked: not an intrinsic lowered as its
+/// operation, nor declared without one. A trait's fn is checked into its body either way.
+pub fn has_body(items: &dyn Items, g: FnId) -> bool {
+    let f = items.f(g);
+    let of_trait = matches!(f.owner, Some(Owner::Trait(_)));
+    let lowered_intrinsic = f.intrinsic.is_some() && !of_trait;
+    let undeclared = matches!(f.body, decls::Body::None) && !of_trait;
+    !(lowered_intrinsic || undeclared)
 }

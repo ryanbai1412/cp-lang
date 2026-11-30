@@ -37,6 +37,7 @@ pub use free::{free_vars, group_free};
 pub use growing::{expansive, Grows};
 pub use requires::{inherited, ret_cycle, Inherited, Uses};
 mod answers;
+pub use answers::has_body;
 mod from_op;
 mod index;
 mod instances;

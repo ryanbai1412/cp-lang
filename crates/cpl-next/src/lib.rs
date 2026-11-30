@@ -364,8 +364,6 @@ struct Demanded<'a> {
     items: &'a dyn cpl_next_decls::views::Signatures,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
     lines: &'a dyn cpl_next_decls::views::Lines,
-    /// The fns checked so far.
-    checked: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
     rows: Vec<check::Local>,
     checks: Checks,
     holds: std::cell::RefCell<own::Holds>,
@@ -405,7 +403,7 @@ impl Demanded<'_> {
     ) -> Vec<ir::Func<ty::Ty>> {
         let mut all = self.lambdas.borrow_mut();
         all.extend(lambdas);
-        let checked = |f: ty::FnId| self.checked.borrow().contains(&f);
+        let checked = |f: ty::FnId| check::has_body(self.items, f);
         let v = lower::ItemIn {
             items: self.items,
             facts: self.facts,
@@ -562,9 +560,6 @@ impl inst::Demand for Demanded<'_> {
         }
         self.ask(&a.copies);
         self.take_adds(k.clone(), &a.adds);
-        if let ir::FuncKey::Decl(g) = k {
-            self.checked.borrow_mut().insert(g);
-        }
         self.lowered(k, g, &a.typed, a.lambdas.clone())
     }
 }
@@ -781,7 +776,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 items: &*d,
                 facts: &*d,
                 lines: &loaded,
-                checked: std::cell::RefCell::new(t.fns.keys().copied().collect()),
                 rows: t.globals.clone(),
                 checks: t.checks,
                 holds: std::cell::RefCell::new(holds),

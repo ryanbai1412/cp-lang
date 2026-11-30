@@ -288,7 +288,6 @@ impl<'a> Evaluator<'a> {
             items: d,
             facts: d,
             lines: self.loaded,
-            checked: std::cell::RefCell::new(t.fns.keys().copied().collect()),
             rows: t.globals.clone(),
             checks: t.checks,
             holds: std::cell::RefCell::new(holds),

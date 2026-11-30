@@ -117,7 +117,7 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         ctx_impls: ctx_impls(d, d, &typed.ctx_fns),
         quiet: Default::default(),
     };
-    let checked = |f: FnId| typed.fns.contains_key(&f);
+    let checked = |f: FnId| cpl_next_check::has_body(d, f);
     let tys: Vec<Ty> = typed.globals.iter().map(|g| g.ty.clone()).collect();
     let v = ItemIn {
         items: d,
