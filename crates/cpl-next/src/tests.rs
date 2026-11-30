@@ -2061,10 +2061,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
             },
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
-            Some(crate::Seed {
-                library: &[],
-                top: top,
-            }),
+            Some(crate::Seed { library: &[], top }),
         );
         c.retain_bodies(only);
         c.finish()

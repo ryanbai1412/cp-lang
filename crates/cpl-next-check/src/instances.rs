@@ -325,7 +325,7 @@ impl Cx<'_> {
             globals: (self.global_adds.drain())
                 .map(|(k, ms)| (k, SetTy::Closed(ms)))
                 .collect(),
-            calls: self.added.drain().collect(),
+            calls: std::mem::take(&mut self.added),
         }
     }
     pub(super) fn asked_copies(&mut self) -> Vec<CopyAsk> {
