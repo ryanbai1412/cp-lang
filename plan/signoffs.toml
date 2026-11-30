@@ -452,3 +452,25 @@ why = "same site, parameter `from: usize` -> `building: &[bool]`, count unchange
 expires = 2026-12-05T00:00:00-08:00
 signed_by = "coordinator"
 signed_at = 2026-11-28T23:44:33-08:00
+
+[[raise]]
+counter = "next_handoff_side_fields"
+old = 1
+new = 6
+patch_id = "1bf1ec9c6a6142514ae63aea7eff8a59a736afaf"
+why = "no new debt: d3deea97c renamed lower's Generic to Top, which blinded the counter (and its baseline was lowered to the blind 1); the repaired detector sees Top's 6 side fields again, 2 of them the set adds and domains 314a321ca moved out of the driver; exit: delete Typed/Top relay fields in Phase 1; owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T13:39:58-08:00
+hmac = "0592f045edbcf4d8978430006956bfd181eba4edce5ceaf407789f0f87a0be1c"
+
+[[raise]]
+counter = "next_bundle_fields"
+old = 10
+new = 16
+patch_id = "1bf1ec9c6a6142514ae63aea7eff8a59a736afaf"
+why = "no new debt: same blind detector as next_handoff_side_fields 1->6; the repaired detector counts lower's Top beside check's Typed again; exit: delete Typed and Top's whole-program fields in Phase 1; owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T13:39:58-08:00
+hmac = "f7c7ccbd19feb423001a5858318bd92405f5cf3a2f8a70e6d44af9168af6f6c4"
