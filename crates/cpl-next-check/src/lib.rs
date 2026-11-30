@@ -34,7 +34,7 @@ mod free;
 mod growing;
 mod requires;
 pub use free::{free_vars, group_free};
-pub use requires::{inherited, Inherited, Uses};
+pub use requires::{inherited, ret_cycle, Inherited, Uses};
 mod answers;
 mod from_op;
 mod index;
@@ -938,6 +938,8 @@ pub trait Keyed {
     /// What fn `f`'s callers decide of the `@reject`ed defaults it takes, and what its own calls
     /// decide (R06.4.17, `requires`): `None` for a check that has no answer to read.
     fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;
+    /// The error of the cycle of `_`-result fns `f` is the first fn of (R02.9.7, `ret_cycle`).
+    fn ret_cycle(&self, f: FnId) -> Option<Msg>;
 }
 
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
@@ -1262,7 +1264,16 @@ impl<'a> Checker<'a> {
             .collect();
         ids.sort_by_key(|g| cpl_next_ir::ids::Numbered::no(*g).0);
         ids.dedup();
-        for g in ids {
+        for &g in &ids {
+            if cx.facts.ret_hole(g) {
+                t.errors.extend(keyed.ret_cycle(g));
+            }
+            // Only a generic call can decide a rejection the callee inherits.
+            let generic = |tf: &TypedFn| tf.calls.iter().any(|c| !c.2.is_empty());
+            let copies = t.ctx_fns.iter().filter(|c| c.1 == g).map(|c| &c.2);
+            if !t.fns.get(&g).into_iter().chain(copies).any(generic) {
+                continue;
+            }
             let Some(i) = keyed.inherited(g) else {
                 continue;
             };
@@ -1599,40 +1610,6 @@ impl<'a> Checker<'a> {
         }
         cx.unfixed_targs(errs);
         cx.rejected_defaults();
-        // Each call one `_`-result fn's body makes of another: caller, site, callee (R02.9.7).
-        let holes = |g: &FnId| cx.facts.ret_hole(*g);
-        let mut ids: Vec<FnId> = cx.fns.keys().copied().collect();
-        ids.sort_by_key(|g| cpl_next_ir::ids::Numbered::no(*g).0);
-        let bodies =
-            (ids.iter().map(|g| (*g, &cx.fns[g]))).chain(ctx_fns.iter().map(|c| (c.1, &c.2)));
-        let ret_calls: Vec<(FnId, cpl_next_ir::ids::SourceId, FnId)> = (bodies
-            .filter(|(g, _)| holes(g)))
-        .flat_map(|(g, tf)| (tf.calls.iter()).map(move |(at, f, _)| (g, at.clone(), *f)))
-        .filter(|(_, _, f)| holes(f))
-        .collect();
-        for members in unify::ret_cycles(&ret_calls, |f| items.f(f).span.clone()) {
-            let inside = |f: &FnId| members.contains(f);
-            let Some(at) = (ret_calls.iter())
-                .filter(|(g, _, f)| inside(g) && inside(f))
-                .map(|c| c.1.clone())
-                .min()
-            else {
-                continue;
-            };
-            let name = |m: &FnId| format!("`{}`", items.f(*m).name);
-            let text = match &members[..] {
-                [one] => cpl_diag::msgs::check::RET_HOLE_CALLS_ITSELF.say(&[&items.f(*one).name]),
-                [rest @ .., last] => {
-                    let rest: Vec<String> = rest.iter().map(name).collect();
-                    let named = format!("{} and {}", rest.join(", "), name(last));
-                    cpl_diag::msgs::check::RET_HOLE_CALL_EACH_OTHER.say(&[&named])
-                }
-                [] => continue,
-            };
-            let mut msg = Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
-            msg.help = Some(cpl_diag::msgs::check::RET_HOLE_HELP.say(&[]));
-            cx.errors.push(msg);
-        }
         ctx_fns.sort_by_key(|c| c.0);
         let mut globals = cx.globals.clone();
         for g in &mut globals {

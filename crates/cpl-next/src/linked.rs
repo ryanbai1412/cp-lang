@@ -250,10 +250,12 @@ impl Query for Uses {
     type Value = Option<Same<crate::check::Uses>>;
     const NAME: &'static str = "uses";
     fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
-        let a = match scope {
+        let (a, d) = match scope {
             Scope::Program(root) => {
+                // The `body` answer link's demand reads, so a body is checked once for both.
                 let build = Build::program(None, Checks::CHECKED);
-                fresh(db, root, &build, |c| c.finish_body(*f))?
+                let a = db.get::<Body>(&(root.clone(), build, *f))?;
+                (a.map(|s| s.0), db.get::<Declared>(root)?.0)
             }
             Scope::Std => {
                 let (d, loaded) = (db.get::<StdDeclared>(&())?.0, modules::load_std(db));
@@ -272,10 +274,11 @@ impl Query for Uses {
                     &ids,
                     &[],
                 );
-                checker.finish_body(*f)
+                (checker.finish_body(*f).map(Arc::new), d)
             }
         };
-        Ok(a.map(|a| Same(Arc::new(crate::check::Uses::of(&a.typed)))))
+        let hole = |g| cpl_next_decls::views::FnFacts::ret_hole(&*d, g);
+        Ok(a.map(|a| Same(Arc::new(crate::check::Uses::of(*f, &a.typed, &hole)))))
     }
 }
 
@@ -300,6 +303,28 @@ impl Query for Requires {
     }
     fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
         Some(Same(Arc::default()))
+    }
+}
+
+/// `ret_cycle(scope, f)`: the error of the cycle of `_`-result fns whose first fn is `f`
+/// (R02.9.7), from the bodies of the fns `f`'s result reaches.
+pub struct RetCycle;
+impl Query for RetCycle {
+    type Key = (Scope, cpl_next_ir::ty::FnId);
+    type Value = Option<cpl_next_decls::diag::Msg>;
+    const NAME: &'static str = "ret_cycle";
+    fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let d: Arc<Decls> = match scope {
+            Scope::Program(root) => db.get::<Declared>(root)?.0,
+            Scope::Std => db.get::<StdDeclared>(&())?.0,
+        };
+        let uses = |g| {
+            (db.get::<Uses>(&(scope.clone(), g)))
+                .ok()
+                .flatten()
+                .map(|s| s.0)
+        };
+        Ok(crate::check::ret_cycle(*f, &uses, &*d))
     }
 }
 
@@ -398,6 +423,10 @@ impl crate::check::Keyed for DbKeyed<'_> {
     ) -> Option<std::sync::Arc<crate::check::Inherited>> {
         let got = self.db.get::<Requires>(&(self.scope.clone(), f));
         got.ok().map(|s| s.0)
+    }
+    fn ret_cycle(&self, f: cpl_next_ir::ty::FnId) -> Option<cpl_next_decls::diag::Msg> {
+        let got = self.db.get::<RetCycle>(&(self.scope.clone(), f));
+        got.ok().flatten()
     }
     fn global(&self, t: cpl_next_ir::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {

@@ -4,20 +4,71 @@
 //! answers; the fns of one call cycle settle as the least fixpoint of each other's.
 use super::*;
 
-/// What one fn's body says to this: its own open requirements and its generic calls.
+/// What one fn's body says to this and to its `_` result's cycle: its own open requirements,
+/// its generic calls and, for a `_`-result fn, its calls of other such fns.
 #[derive(Clone, Default, PartialEq)]
 pub struct Uses {
     pub requires: Vec<Requirement>,
     pub calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
+    pub holes: Vec<(cpl_next_ir::ids::SourceId, FnId)>,
 }
 
 impl Uses {
-    pub fn of(tf: &TypedFn) -> Uses {
+    /// Fn `f`'s body `tf`; `ret_hole` says which fns have a `_` result.
+    pub fn of(f: FnId, tf: &TypedFn, ret_hole: &dyn Fn(FnId) -> bool) -> Uses {
+        let holes = (tf.calls.iter())
+            .filter(|c| ret_hole(f) && ret_hole(c.1))
+            .map(|(at, g, _)| (at.clone(), *g))
+            .collect();
         Uses {
             requires: tf.requires.clone(),
             calls: (tf.calls.iter().filter(|c| !c.2.is_empty()).cloned()).collect(),
+            holes,
         }
     }
+}
+
+/// R02.9.7: the error of the cycle of `_`-result fns that `f` is in, said by the cycle's first
+/// fn alone, so the cycle says it once whichever of its fns is asked first.
+pub fn ret_cycle(
+    f: FnId,
+    uses: &dyn Fn(FnId) -> Option<std::sync::Arc<Uses>>,
+    items: &dyn Items,
+) -> Option<Msg> {
+    let mut calls = Vec::new();
+    let (mut seen, mut todo) = (HashSet::from([f]), vec![f]);
+    while let Some(g) = todo.pop() {
+        let Some(u) = uses(g) else { continue };
+        for (at, h) in &u.holes {
+            calls.push((g, at.clone(), *h));
+            if seen.insert(*h) {
+                todo.push(*h);
+            }
+        }
+    }
+    let members = (unify::ret_cycles(&calls, |g| items.f(g).span.clone()).into_iter())
+        .find(|m| m.contains(&f))?;
+    if members.first() != Some(&f) {
+        return None;
+    }
+    let inside = |g: &FnId| members.contains(g);
+    let at = (calls.iter())
+        .filter(|(g, _, h)| inside(g) && inside(h))
+        .map(|c| c.1.clone())
+        .min()?;
+    let name = |m: &FnId| format!("`{}`", items.f(*m).name);
+    let text = match &members[..] {
+        [one] => cpl_diag::msgs::check::RET_HOLE_CALLS_ITSELF.say(&[&items.f(*one).name]),
+        [rest @ .., last] => {
+            let rest: Vec<String> = rest.iter().map(name).collect();
+            let named = format!("{} and {}", rest.join(", "), name(last));
+            cpl_diag::msgs::check::RET_HOLE_CALL_EACH_OTHER.say(&[&named])
+        }
+        [] => return None,
+    };
+    let mut msg = Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
+    msg.help = Some(cpl_diag::msgs::check::RET_HOLE_HELP.say(&[]));
+    Some(msg)
 }
 
 /// A fn's requirements, its callees' still open included, and the errors its calls decide.
