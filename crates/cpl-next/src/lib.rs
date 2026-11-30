@@ -336,371 +336,245 @@ pub(crate) struct Front {
     linked: Option<inst::Program>,
 }
 
-/// What link reaches that the program's lowering did not make: the instances of fns walking a
-/// type parameter's fields (R08.2.13), and the bodies and context copies only those reach, each
-/// checked, lowered and marked when link first reaches it.
 /// A fn and the type arguments an instance of it is asked at.
 type Asked = (ty::FnId, Vec<ty::Ty>);
-/// A body lowered alone from its answer, by its query; `None` where there is none to lower.
-type Lowering = Option<Arc<lower::Lowered>>;
 use std::sync::Arc;
 
-struct Demanded<'a> {
-    /// A library const's answer, checked alone (`const_value`).
-    konst: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
-    /// A fn's own body, checked alone (`body`), and a context copy, checked alone from its ask.
-    body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
-    copy: &'a dyn Fn(&check::CopyAsk) -> Option<Arc<check::BodyAnswer>>,
-    lowered_copy: &'a dyn Fn(&check::CopyAsk) -> Lowering,
-    /// A fields-walking fn's instance, checked alone, given the instances reaching it.
-    instance: &'a dyn Fn(
-        &check::BodyKey,
-        &[ty::Ty],
-        &[Asked],
-    ) -> Option<std::sync::Arc<check::InstanceAnswer>>,
-    /// Each instance's answer, and the instance whose body asked for it: the chain a growth
-    /// is said along.
-    answers: std::cell::RefCell<HashMap<Asked, Option<(Arc<check::InstanceAnswer>, Lowering)>>>,
-    asker: std::cell::RefCell<HashMap<Asked, Asked>>,
-    /// The context copies the answers so far ask for; `None` once answered.
-    asks: std::cell::RefCell<HashMap<(ty::FnId, u64), check::CopyAsk>>,
-    copied: std::cell::RefCell<std::collections::HashSet<(ty::FnId, u64)>>,
-    /// The keyed answers what is said of a fn beyond its body reads, and the fns said so far:
-    /// each fn once, and the `@reject`s a generic call decides once.
-    keyed: &'a dyn check::Keyed,
-    diagnosed: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
-    decided: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
+/// The bodies link reaches beyond the top level's lowering, each from its keyed answers: a
+/// fn's body, a context copy, a library const and a fields-walking fn's instance (R08.2.13),
+/// each lowered alone and marked lent where it lends. What each says is its answer's, read by
+/// the key link reached it under ([`Reached::said`]).
+pub(crate) struct Reached<'a> {
+    keyed: &'a linked::DbKeyed<'a>,
+    build: Build,
     items: &'a dyn cpl_next_decls::views::Signatures,
     names: &'a dyn cpl_next_decls::views::Names,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
-    /// What each fn lends its callers, from its own body marked (`lends`).
-    lends: &'a dyn own::LendSigs,
-    lowered: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<lower::Lowered>>,
-    lowered_instance: &'a dyn Fn(&check::BodyKey, &[ty::Ty], &[Asked]) -> Lowering,
-    lowered_const: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Lowering,
-    /// The bodies given to link so far, each given once.
-    given: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
+    lends: linked::DbLends<'a>,
+    /// The context copy each answer so far asks for, by the copy it names: the ask is the
+    /// copy's key, and a `Ctx` key names it by its hash.
+    asks: std::cell::RefCell<HashMap<(ty::FnId, u64), check::CopyAsk>>,
     /// The globals' types as the top level's marks left them; which are `var`s.
-    marked: std::cell::RefCell<Vec<ty::Ty>>,
+    marked: Vec<ty::Ty>,
     mutable: Vec<bool>,
-    /// Each instance made, by its copy's key: its fn and type arguments, the chain a growth
-    /// through the instances asking for it is said along.
-    chain: std::cell::RefCell<HashMap<ir::FuncKey, (ty::FnId, Vec<ty::Ty>)>>,
-    /// What checking and lowering them said, and the bodies made.
-    said: std::cell::RefCell<(Vec<diag::Msg>, Vec<diag::Msg>)>,
-    made: std::cell::RefCell<Vec<ir::Func<ty::Ty>>>,
-    /// The domains each body made so far declares, lowered, by the body's key.
-    domains: std::cell::RefCell<HashMap<ir::FuncKey, Vec<(ty::DomId, cpl_next_ir::whole::Dom)>>>,
-    /// What every body so far gives sets: the program's check's, then each answer's, taken once
-    /// by the key of the answer that gave it.
-    adds: std::cell::RefCell<ty::SetAdds>,
-    adds_from: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
 }
 
-/// The keyed answers link asks for, each checked alone: a library const's, a fn's body, a
-/// context copy's, and a fields-walking fn's instance given the instances reaching it.
-pub(crate) struct Asks<'a> {
-    pub(crate) konst:
-        &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
-    pub(crate) body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
-    pub(crate) lends: &'a dyn own::LendSigs,
-    /// A fn's own body lowered alone from its `body` answer (`lowered`).
-    pub(crate) lowered: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<lower::Lowered>>,
-    /// The copy a fields-walking fn's instance made, lowered alone (`lowered_instance`).
-    pub(crate) lowered_instance: &'a dyn Fn(&check::BodyKey, &[ty::Ty], &[Asked]) -> Lowering,
-    /// A library const's initializer, lowered alone (`lowered_const`).
-    pub(crate) lowered_const: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Lowering,
-    pub(crate) copy: &'a dyn Fn(&check::CopyAsk) -> Option<Arc<check::BodyAnswer>>,
-    /// A context copy lowered alone (`lowered_copy`).
-    pub(crate) lowered_copy: &'a dyn Fn(&check::CopyAsk) -> Lowering,
-    pub(crate) instance: &'a dyn Fn(
-        &check::BodyKey,
-        &[ty::Ty],
-        &[Asked],
-    ) -> Option<std::sync::Arc<check::InstanceAnswer>>,
-}
-
-impl<'a> Demanded<'a> {
-    /// What link asks for of the program whose top level checked as `t` and lowered as `g`:
-    /// `g`'s bodies and globals marked, and each context copy the top level made said.
+impl<'a> Reached<'a> {
+    /// The bodies of the program whose top level checked as `t` and lowered as `g` reaches,
+    /// under `build`: `g`'s bodies and globals marked first.
     pub(crate) fn new(
-        asks: Asks<'a>,
-        keyed: &'a dyn check::Keyed,
-        items: &'a dyn cpl_next_decls::views::Signatures,
-        names: &'a dyn cpl_next_decls::views::Names,
-        facts: &'a dyn cpl_next_decls::views::FnFacts,
+        keyed: &'a linked::DbKeyed<'a>,
+        build: &Build,
+        d: &'a decls::Decls,
         t: &check::Typed,
         g: &mut lower::Generic,
     ) -> Self {
-        let demand = Demanded {
-            konst: asks.konst,
-            body: asks.body,
-            copy: asks.copy,
-            instance: asks.instance,
-            answers: Default::default(),
-            asker: Default::default(),
-            asks: Default::default(),
-            copied: Default::default(),
+        let lends = keyed.lends();
+        let mutable: Vec<bool> = g.globals.iter().map(|g| g.row.mutable).collect();
+        let mut marked: Vec<ty::Ty> = g.globals.iter().map(|g| g.ty.clone()).collect();
+        lend_marks(d, &mut g.funcs, &mut marked, &mutable, &lends);
+        for (g, t) in g.globals.iter_mut().zip(&marked) {
+            g.ty = t.clone();
+        }
+        let r = Reached {
             keyed,
-            diagnosed: Default::default(),
-            decided: Default::default(),
-            items,
-            names,
-            facts,
-            lends: asks.lends,
-            lowered: asks.lowered,
-            lowered_instance: asks.lowered_instance,
-            lowered_const: asks.lowered_const,
-            lowered_copy: asks.lowered_copy,
-            given: Default::default(),
-            marked: Default::default(),
-            mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
-            chain: Default::default(),
-            said: Default::default(),
-            domains: Default::default(),
-            made: Default::default(),
-            adds: std::cell::RefCell::new(t.adds.clone()),
-            adds_from: Default::default(),
+            build: build.clone(),
+            items: d,
+            names: d,
+            facts: d,
+            lends,
+            asks: Default::default(),
+            marked,
+            mutable,
         };
-        demand.mark_program(&mut g.funcs, &mut g.globals);
-        demand.ask(&t.copies);
-        demand
+        r.ask(&t.copies);
+        r
     }
-}
-
-impl Demanded<'_> {
-    /// One body group lowered (a body and the lambdas it makes), marked against what each fn
-    /// it calls lends and the globals as the top level marked them.
-    fn marked_in(&self, fs: Vec<ir::Func<ty::Ty>>) -> Vec<ir::Func<ty::Ty>> {
+    /// One body group lowered, marked against what each fn it calls lends and the globals
+    /// as the top level marked them.
+    fn marked_in(&self, fs: &[ir::Func<ty::Ty>]) -> Vec<ir::Func<ty::Ty>> {
         let mut bodies: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
-            fs.into_iter().map(|f| (f.key.clone(), f)).collect();
-        let mut globals = self.marked.borrow().clone();
+            fs.iter().map(|f| (f.key.clone(), f.clone())).collect();
+        let mut globals = self.marked.clone();
         lend_marks(
             self.items,
             &mut bodies,
             &mut globals,
             &self.mutable,
-            self.lends,
+            &self.lends,
         );
         let mut keys: Vec<ir::FuncKey> = bodies.keys().cloned().collect();
         cpl_next_ir::order::sort_in(&mut keys, self.items);
-        let out: Vec<_> = keys.iter().filter_map(|k| bodies.remove(k)).collect();
-        self.made.borrow_mut().extend(out.iter().cloned());
-        out
+        keys.iter().filter_map(|k| bodies.remove(k)).collect()
     }
-}
-
-impl Demanded<'_> {
-    /// Answer `k`'s adds joined to the program's, once.
-    fn take_adds(&self, k: ir::FuncKey, a: &ty::SetAdds) {
-        if !self.adds_from.borrow_mut().insert(k) {
-            return;
-        }
-        fn join<K: std::hash::Hash + Eq + Clone>(
-            all: &mut HashMap<K, ty::SetTy>,
-            k: &K,
-            s: &ty::SetTy,
-        ) {
-            match (all.get_mut(k), s) {
-                (Some(ty::SetTy::Closed(ms)), ty::SetTy::Closed(more)) => {
-                    ms.extend(more.iter().cloned())
-                }
-                (Some(_), _) => {}
-                (None, _) => {
-                    all.insert(k.clone(), s.clone());
-                }
-            }
-        }
-        let mut all = self.adds.borrow_mut();
-        a.params
-            .iter()
-            .for_each(|(k, s)| join(&mut all.params, k, s));
-        a.globals
-            .iter()
-            .for_each(|(k, s)| join(&mut all.globals, k, s));
-        all.calls
-            .extend(a.calls.iter().map(|(k, c)| (*k, c.clone())));
-    }
-}
-
-/// The top level's set adds and every body's: a fn gives its own when link first reads them.
-impl cpl_next_decls::views::Summaries for Demanded<'_> {
-    fn adds(&self, f: ty::FnId, slot: usize) -> Option<ty::SetTy> {
-        if let Some(a) = (self.body)(f) {
-            self.take_adds(ir::FuncKey::Decl(f), &a.adds);
-        }
-        self.adds.borrow().params.get(&(f, slot)).cloned()
-    }
-    fn global_set(&self, g: cpl_next_ir::whole::GlobalId, k: usize) -> Option<ty::SetTy> {
-        self.adds.borrow().globals.get(&(g.0, k)).cloned()
-    }
-    fn added_at(&self, c: ty::AddedId) -> Option<(ty::FnRef, usize)> {
-        self.adds.borrow().calls.get(&c).cloned()
-    }
-}
-
-impl inst::Demand for Demanded<'_> {
-    fn instance(
+    fn reached(
         &self,
-        g: ty::FnId,
-        targs: &[ty::Ty],
-        by: ir::FuncKey,
-    ) -> Option<(u64, Vec<ir::Func<ty::Ty>>)> {
-        let key = check::body_key(self.items.f(g));
-        if !(self.body)(g).is_some_and(|a| a.per_instance) {
-            return None;
-        }
-        let ask: Asked = (g, targs.to_vec());
-        let k = |c| ir::FuncKey::Ctx(g, c);
-        let known = self.answers.borrow().get(&ask).cloned();
-        let a = match known {
-            Some(a) => a,
-            None => {
-                if let Some(d) = self.chain.borrow().get(&by) {
-                    self.asker.borrow_mut().insert(ask.clone(), d.clone());
-                }
-                // Each asker was answered before what it asks, so the chain ends.
-                let asker = self.asker.borrow();
-                let mut chain = Vec::new();
-                let mut up = asker.get(&ask);
-                while let Some(d) = up {
-                    chain.push(d.clone());
-                    up = asker.get(d);
-                }
-                drop(asker);
-                chain.reverse();
-                let a = (self.instance)(&key, targs, &chain)
-                    .map(|a| (a, (self.lowered_instance)(&key, targs, &chain)));
-                self.answers.borrow_mut().insert(ask.clone(), a.clone());
-                a
-            }
-        }?;
-        let (a, low) = a;
-        self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
-        self.ask(&a.copies);
-        let c = a.copy?;
-        self.take_domains(&k(c), &a.domains);
-        self.take_adds(k(c), &a.adds);
-        self.chain.borrow_mut().insert(k(c), ask);
-        let Some(l) = low else {
-            return Some((c, Vec::new()));
-        };
-        self.said.borrow_mut().1.extend(l.errors.iter().cloned());
-        Some((c, self.marked_in(l.funcs.clone())))
-    }
-    fn domains(&self, k: &ir::FuncKey) -> Vec<(ty::DomId, cpl_next_ir::whole::Dom)> {
-        self.domains.borrow().get(k).cloned().unwrap_or_default()
-    }
-    fn impl_copy(&self, copy: ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
-        let ir::FuncKey::Ctx(t, c) = copy else {
-            return None;
-        };
-        let ask = self.asks.borrow().get(&(t, c)).cloned()?;
-        let a = check::impl_ask(self.items, self.names, &ask, g)?;
-        self.ask(std::slice::from_ref(&a));
-        let (g, c) = a.copy();
-        Some(ir::FuncKey::Ctx(g, c))
-    }
-    fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
-        if !self.given.borrow_mut().insert(k.clone()) {
-            return Vec::new();
-        }
-        self.marked_in(self.raw(k))
-    }
-}
-
-impl Demanded<'_> {
-    /// Marks the top level's lowered bodies and the globals it fills.
-    fn mark_program(
-        &self,
-        funcs: &mut HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
-        globals: &mut [ir::GlobalDecl<ty::Ty>],
-    ) {
-        let mut tys: Vec<ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
-        lend_marks(self.items, funcs, &mut tys, &self.mutable, self.lends);
-        for (g, t) in globals.iter_mut().zip(&tys) {
-            g.ty = t.clone();
-        }
-        *self.given.borrow_mut() = funcs.keys().cloned().collect();
-        *self.marked.borrow_mut() = tys;
-    }
-    /// Body `k` answered and lowered, not marked yet, with what its answer says said.
-    fn raw(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
-        let mut asked = None;
-        let (g, a) = match k {
-            ir::FuncKey::Decl(g) => (g, (self.body)(g)),
-            ir::FuncKey::Ctx(g, c) => {
-                asked = (self.asks.borrow().get(&(g, c)).cloned())
-                    .filter(|_| self.copied.borrow_mut().insert((g, c)));
-                (g, asked.as_ref().and_then(|a| (self.copy)(a)))
-            }
-            ir::FuncKey::Const(c) => {
-                let (Some(a), Some(l)) = ((self.konst)(c), (self.lowered_const)(c)) else {
-                    return Vec::new();
-                };
-                self.take_adds(k.clone(), &a.adds);
-                self.said.borrow_mut().1.extend(l.errors.iter().cloned());
-                return l.funcs.clone();
-            }
-            _ => return Vec::new(),
-        };
-        let Some(a) = a else {
-            return Vec::new();
-        };
-        self.say(a.msgs.iter().cloned());
-        self.diagnose(g, &a.typed);
-        self.ask(&a.copies);
-        self.take_adds(k.clone(), &a.adds);
-        self.take_domains(&k, &a.domains);
-        let l = match (&k, &asked) {
-            (ir::FuncKey::Decl(g), _) => (self.lowered)(*g),
-            (_, Some(ask)) => (self.lowered_copy)(ask),
-            _ => None,
-        };
-        let Some(l) = l else {
-            return Vec::new();
-        };
-        self.said.borrow_mut().1.extend(l.errors.iter().cloned());
-        l.funcs.clone()
-    }
-}
-
-impl Demanded<'_> {
-    /// Says each of `ms` not said already: an item's own errors come with each body reaching it.
-    fn say(&self, ms: impl IntoIterator<Item = diag::Msg>) {
-        let said = &mut self.said.borrow_mut().0;
-        for m in ms {
-            if !said.contains(&m) {
-                said.push(m);
-            }
-        }
-    }
-    /// Says what is said of fn `g` beyond body `tf`'s own errors: once per fn, and the
-    /// `@reject`s its generic calls decide once.
-    fn diagnose(&self, g: ty::FnId, tf: &check::TypedFn) {
-        if self.diagnosed.borrow_mut().insert(g) {
-            self.say(fn_said(self.keyed, self.facts, g));
-        }
-        let decides = decided(self.keyed, g, tf);
-        if !decides.is_empty() && self.decided.borrow_mut().insert(g) {
-            self.say(decides);
-        }
-    }
-    /// Keeps the domains an answer declares, lowered, for link.
-    fn take_domains(&self, k: &ir::FuncKey, ds: &[(ty::DomId, check::DomInfo)]) {
-        let lowered = ds
+        low: Option<&lower::Lowered>,
+        ds: &[(ty::DomId, check::DomInfo)],
+        adds: &ty::SetAdds,
+    ) -> Arc<inst::Reached> {
+        let domains = ds
             .iter()
             .map(|(i, x)| (i.clone(), lower::lowered_dom(self.items, i, x)));
-        self.domains
-            .borrow_mut()
-            .insert(k.clone(), lowered.collect());
+        Arc::new(inst::Reached {
+            funcs: low.map_or_else(Vec::new, |l| self.marked_in(&l.funcs)),
+            domains: domains.collect(),
+            adds: adds.clone(),
+        })
     }
-    /// Keeps each context copy `copies` asks for until link asks for its body.
+    /// Keeps each context copy `copies` asks for, by the copy it names.
     fn ask(&self, copies: &[check::CopyAsk]) {
         let mut asks = self.asks.borrow_mut();
         for c in copies {
             asks.entry(c.copy()).or_insert_with(|| c.clone());
         }
+    }
+    fn copy_ask(&self, g: ty::FnId, c: u64) -> Option<check::CopyAsk> {
+        self.asks.borrow().get(&(g, c)).cloned()
+    }
+    /// What reaching `r` says: its answer's errors and what is said of its fn beyond them, then
+    /// lowering's errors.
+    pub(crate) fn said(&self, r: &inst::Reach) -> (Vec<diag::Msg>, Vec<diag::Msg>) {
+        let (keyed, build) = (self.keyed, &self.build);
+        let errors = |l: Option<Arc<lower::Lowered>>| l.map_or_else(Vec::new, |l| l.errors.clone());
+        let of_fn = |g: ty::FnId, msgs: &[diag::Msg], tf: &check::TypedFn| {
+            let mut out = msgs.to_vec();
+            out.extend(fn_said(keyed, self.facts, g));
+            out.extend(decided(keyed, g, tf));
+            out
+        };
+        match r {
+            inst::Reach::Body(ir::FuncKey::Decl(g)) => match keyed.body_answer(build, *g) {
+                Some(a) => (
+                    of_fn(*g, &a.msgs, &a.typed),
+                    errors(keyed.lowered_answer(build, *g)),
+                ),
+                None => Default::default(),
+            },
+            inst::Reach::Body(ir::FuncKey::Ctx(g, c)) => {
+                let Some(ask) = self.copy_ask(*g, *c) else {
+                    return Default::default();
+                };
+                match keyed.copy_answer(build, &ask) {
+                    Some(a) => (
+                        of_fn(*g, &a.msgs, &a.typed),
+                        errors(keyed.lowered_copy(build, &ask)),
+                    ),
+                    None => Default::default(),
+                }
+            }
+            inst::Reach::Body(ir::FuncKey::Const(c)) => match keyed.const_answer(*c) {
+                Some(_) => (Vec::new(), errors(keyed.lowered_const(*c))),
+                None => Default::default(),
+            },
+            inst::Reach::Body(_) => Default::default(),
+            inst::Reach::Instance(g, targs, chain) => {
+                if !keyed.body_answer(build, *g).is_some_and(|a| a.per_instance) {
+                    return Default::default();
+                }
+                let key = check::body_key(self.items.f(*g));
+                let Some(a) = keyed.instance_answer(build, &key, targs, chain) else {
+                    return Default::default();
+                };
+                let lowered = match a.copy {
+                    Some(_) => errors(keyed.lowered_instance(build, &key, targs, chain)),
+                    None => Vec::new(),
+                };
+                (a.msgs.clone(), lowered)
+            }
+        }
+    }
+}
+
+impl inst::Bodies for Reached<'_> {
+    fn body(&self, k: &ir::FuncKey) -> Option<Arc<inst::Reached>> {
+        let (keyed, build) = (self.keyed, &self.build);
+        match k {
+            ir::FuncKey::Decl(g) => {
+                let a = keyed.body_answer(build, *g)?;
+                self.ask(&a.copies);
+                let l = keyed.lowered_answer(build, *g);
+                Some(self.reached(l.as_deref(), &a.domains, &a.adds))
+            }
+            ir::FuncKey::Ctx(g, c) => {
+                let ask = self.copy_ask(*g, *c)?;
+                let a = keyed.copy_answer(build, &ask)?;
+                self.ask(&a.copies);
+                let l = keyed.lowered_copy(build, &ask);
+                Some(self.reached(l.as_deref(), &a.domains, &a.adds))
+            }
+            ir::FuncKey::Const(c) => {
+                let (a, l) = (keyed.const_answer(*c)?, keyed.lowered_const(*c)?);
+                Some(Arc::new(inst::Reached {
+                    funcs: l.funcs.clone(),
+                    domains: Vec::new(),
+                    adds: a.adds.clone(),
+                }))
+            }
+            _ => None,
+        }
+    }
+    fn instance(
+        &self,
+        g: ty::FnId,
+        targs: &[ty::Ty],
+        chain: &[Asked],
+    ) -> Option<(u64, Arc<inst::Reached>)> {
+        let (keyed, build) = (self.keyed, &self.build);
+        if !keyed.body_answer(build, g).is_some_and(|a| a.per_instance) {
+            return None;
+        }
+        let key = check::body_key(self.items.f(g));
+        let a = keyed.instance_answer(build, &key, targs, chain)?;
+        self.ask(&a.copies);
+        let c = a.copy?;
+        let l = keyed.lowered_instance(build, &key, targs, chain);
+        Some((c, self.reached(l.as_deref(), &a.domains, &a.adds)))
+    }
+    fn impl_copy(&self, copy: &ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
+        let ir::FuncKey::Ctx(t, c) = copy else {
+            return None;
+        };
+        let ask = self.copy_ask(*t, *c)?;
+        let a = check::impl_ask(self.items, self.names, &ask, g)?;
+        self.ask(std::slice::from_ref(&a));
+        let (g, c) = a.copy();
+        Some(ir::FuncKey::Ctx(g, c))
+    }
+}
+
+/// The bodies link reached beyond the program's lowering, by key: ownership reads them as
+/// written.
+pub(crate) fn linked_bodies<'r>(
+    reached: &'r Reached,
+    reach: &'r [inst::Reach],
+) -> impl Iterator<Item = (ir::FuncKey, ir::Func<ty::Ty>)> + 'r {
+    use inst::Bodies;
+    reach.iter().flat_map(move |r| {
+        let got = match r {
+            inst::Reach::Body(k) => reached.body(k),
+            inst::Reach::Instance(g, ts, chain) => reached.instance(*g, ts, chain).map(|x| x.1),
+        };
+        got.into_iter()
+            .flat_map(|r| r.funcs.clone())
+            .map(|f| (f.key.clone(), f))
+    })
+}
+
+/// What reached bodies say, each checked error once.
+#[derive(Default)]
+struct Said {
+    checked: Vec<diag::Msg>,
+    lowered: Vec<diag::Msg>,
+}
+impl Said {
+    fn take(&mut self, (checked, lowered): (Vec<diag::Msg>, Vec<diag::Msg>)) {
+        for m in checked {
+            if !self.checked.contains(&m) {
+                self.checked.push(m);
+            }
+        }
+        self.lowered.extend(lowered);
     }
 }
 
@@ -902,31 +776,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Check, &top_decided));
     let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
-    let konst = |c| keyed.const_answer(c);
-    let body = |f| keyed.body_answer(build, f);
-    let lowered = |f| keyed.lowered_answer(build, f);
-    let lowered_instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
-        keyed.lowered_instance(build, k, ts, chain)
-    };
-    let lowered_const = |c| keyed.lowered_const(c);
-    let lowered_copy = |a: &check::CopyAsk| keyed.lowered_copy(build, a);
-    let copy = |a: &check::CopyAsk| keyed.copy_answer(build, a);
-    let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
-        keyed.instance_answer(build, k, ts, chain)
-    };
-    let lends = keyed.lends();
-    let asks = Asks {
-        konst: &konst,
-        body: &body,
-        lends: &lends,
-        lowered: &lowered,
-        lowered_instance: &lowered_instance,
-        lowered_const: &lowered_const,
-        lowered_copy: &lowered_copy,
-        copy: &copy,
-        instance: &instance,
-    };
-    let demand = Demanded::new(asks, &keyed, &*d, &*d, &*d, &t, &mut g);
+    let reached = Reached::new(&keyed, build, &d, &t, &mut g);
+    let mut said = Said::default();
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
     let mut fn_bodies = Vec::new();
@@ -935,14 +786,17 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         if !program || !answered_alone(&*d, id) {
             continue;
         }
-        if let Some(a) = body(id) {
-            inst::Demand::body(&demand, ir::FuncKey::Decl(id));
+        if let Some(a) = keyed.body_answer(build, id) {
+            let k = ir::FuncKey::Decl(id);
+            if let Some(r) = inst::Bodies::body(&reached, &k) {
+                g.funcs
+                    .extend(r.funcs.iter().map(|f| (f.key.clone(), f.clone())));
+            }
+            said.take(reached.said(&inst::Reach::Body(k)));
             fn_bodies.push((id, a));
         }
     }
-    let made = |demand: &Demanded| demand.made.take().into_iter().map(|f| (f.key.clone(), f));
-    g.funcs.extend(made(&demand));
-    let (checked, lowered) = demand.said.take();
+    let Said { checked, lowered } = std::mem::take(&mut said);
     out.extend(diags(Stage::Check, &checked));
     out.extend(diags(Stage::Lower, &lowered));
     let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
@@ -957,15 +811,18 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 names: &*d,
                 marks: &*d,
                 fns: &g.funcs,
-                demand: &demand,
-                sums: &demand,
+                bodies: &reached,
+                adds: &t.adds,
                 structs: &|s| lower::fields(&*d, &values, s),
                 globals: &g.globals,
                 domains: &top_doms,
             };
-            let prog = inst::link(v, &roots(&g.funcs, g.globals.len()), events);
-            g.funcs.extend(made(&demand));
-            let (checked, lowered) = demand.said.take();
+            let (prog, reach) = inst::link(v, &roots(&g.funcs, g.globals.len()), events);
+            for r in &reach {
+                said.take(reached.said(r));
+            }
+            g.funcs.extend(linked_bodies(&reached, &reach));
+            let Said { checked, lowered } = said;
             out.extend(diags(Stage::Check, &checked));
             out.extend(diags(Stage::Lower, &lowered));
             (checked.is_empty() && lowered.is_empty()).then_some(prog)

@@ -11,6 +11,7 @@ use cpl_next_ir::ty::*;
 use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
@@ -25,39 +26,79 @@ mod share;
 pub use canon::canonicalize;
 pub use events::add_events;
 
-/// What link reaches that the program's lowering did not make, each checked, lowered and
-/// marked when link first reaches it.
-pub trait Demand {
-    /// The instance of `g`, a fn walking a type parameter's fields (R08.2.13), at `targs`,
-    /// reached from the body of `by`: its copy and the bodies it made (the copy and its
-    /// lambdas), or `None` where `g` is not checked per instance.
-    fn instance(&self, g: FnId, targs: &[Ty], by: FuncKey) -> Option<(u64, Vec<Func<Ty>>)>;
-    /// The body `k` names, a declared fn or a context copy, with the lambdas it makes; none
-    /// where there is nothing to check.
-    fn body(&self, k: FuncKey) -> Vec<Func<Ty>>;
-    /// The domains the body `k` it made declares, each lowered.
-    fn domains(&self, k: &FuncKey) -> Vec<(DomId, Dom)>;
-    /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
-    /// where `g` runs as declared.
-    fn impl_copy(&self, copy: FuncKey, g: FnId) -> Option<FuncKey>;
+/// One body group as link reaches it: its fns, each marked lent where it lends (the body
+/// and the lambdas it makes), the domains it declares, lowered, and what it gives sets.
+#[derive(Clone, Debug, Default)]
+pub struct Reached {
+    pub funcs: Vec<Func<Ty>>,
+    pub domains: Vec<(DomId, Dom)>,
+    pub adds: SetAdds,
 }
 
-/// Nothing made on demand: the program's own lowering is all there is.
-pub struct NoDemand;
+/// The instances an instance was reached through, outermost first (R08.2.10).
+pub type Chain = Vec<(FnId, Vec<Ty>)>;
 
-impl Demand for NoDemand {
-    fn instance(&self, _: FnId, _: &[Ty], _: FuncKey) -> Option<(u64, Vec<Func<Ty>>)> {
+/// The bodies link reaches beyond the program's own lowering, each one answer by its key
+/// that link asks for once. Nothing is said or kept here: what a reached body says is its
+/// answer's, read by the key link returns it under ([`Reach`]).
+pub trait Bodies {
+    /// The body `k` names: a declared fn, a context copy or a library const.
+    fn body(&self, k: &FuncKey) -> Option<Arc<Reached>>;
+    /// The instance of `g`, a fn walking a type parameter's fields (R08.2.13), at `targs`,
+    /// reached through `chain`: its copy and that copy's body, or `None` where `g` is not
+    /// checked per instance or its instance grows.
+    fn instance(
+        &self,
+        g: FnId,
+        targs: &[Ty],
+        chain: &[(FnId, Vec<Ty>)],
+    ) -> Option<(u64, Arc<Reached>)>;
+    /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
+    /// where `g` runs as declared.
+    fn impl_copy(&self, copy: &FuncKey, g: FnId) -> Option<FuncKey>;
+}
+
+/// What link reached beyond the program's own lowering, in the order it first asked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Reach {
+    Body(FuncKey),
+    Instance(FnId, Vec<Ty>, Chain),
+}
+
+/// No body beyond the program's own lowering.
+pub struct NoBodies;
+
+impl Bodies for NoBodies {
+    fn body(&self, _: &FuncKey) -> Option<Arc<Reached>> {
         None
     }
-    fn body(&self, _: FuncKey) -> Vec<Func<Ty>> {
-        Vec::new()
-    }
-    fn domains(&self, _: &FuncKey) -> Vec<(DomId, Dom)> {
-        Vec::new()
-    }
-    fn impl_copy(&self, _: FuncKey, _: FnId) -> Option<FuncKey> {
+    fn instance(&self, _: FnId, _: &[Ty], _: &[(FnId, Vec<Ty>)]) -> Option<(u64, Arc<Reached>)> {
         None
     }
+    fn impl_copy(&self, _: &FuncKey, _: FnId) -> Option<FuncKey> {
+        None
+    }
+}
+
+/// `a`'s adds joined into `all`: a closed set takes the members of each that reaches it.
+fn join_adds(all: &mut SetAdds, a: &SetAdds) {
+    fn join<K: std::hash::Hash + Eq + Clone>(all: &mut HashMap<K, SetTy>, k: &K, s: &SetTy) {
+        match (all.get_mut(k), s) {
+            (Some(SetTy::Closed(ms)), SetTy::Closed(more)) => ms.extend(more.iter().cloned()),
+            (Some(_), _) => {}
+            (None, _) => {
+                all.insert(k.clone(), s.clone());
+            }
+        }
+    }
+    a.params
+        .iter()
+        .for_each(|(k, s)| join(&mut all.params, k, s));
+    a.globals
+        .iter()
+        .for_each(|(k, s)| join(&mut all.globals, k, s));
+    all.calls
+        .extend(a.calls.iter().map(|(k, c)| (*k, c.clone())));
 }
 
 enum Body<'a> {
@@ -81,28 +122,32 @@ impl<'a> Link<'a> {
     fn body(&self, k: &FuncKey) -> Option<Body<'a>> {
         let given = self.generic.generic(k);
         if self.asked_bodies.borrow_mut().insert(k.clone()) {
-            if given.is_none() {
-                let mut made = self.made.borrow_mut();
-                for f in self.demand.body(k.clone()) {
-                    made.insert(f.key.clone(), std::rc::Rc::new(f));
+            if let Some(r) = self.bodies.body(k) {
+                if given.is_none() {
+                    let mut made = self.made.borrow_mut();
+                    for f in &r.funcs {
+                        made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
+                    }
+                    self.reached.borrow_mut().push(Reach::Body(k.clone()));
                 }
+                self.absorb(&r);
             }
-            self.absorb(k);
         }
         if let Some(f) = given {
             return Some(Body::Given(f));
         }
         self.made.borrow().get(k).map(|f| Body::Made(f.clone()))
     }
-    /// Takes the domains the body `k` that `demand` made declares, each with its rows.
-    fn absorb(&self, k: &FuncKey) {
+    /// Takes the domains a reached body declares, each with its rows, and what it gives sets.
+    fn absorb(&self, r: &Reached) {
         let mut doms = self.domains.borrow_mut();
-        for (i, dom) in self.demand.domains(k) {
-            if !doms.contains_key(&i) {
-                self.rows.extend(self.d.dom_rows(&i));
+        for (i, dom) in &r.domains {
+            if !doms.contains_key(i) {
+                self.rows.extend(self.d.dom_rows(i));
             }
-            doms.insert(i, dom);
+            doms.insert(i.clone(), dom.clone());
         }
+        join_adds(&mut self.adds.borrow_mut(), &r.adds);
     }
 }
 
@@ -120,14 +165,21 @@ struct Link<'a> {
     /// The rows of those domains, which `choice` finds impls among.
     rows: &'a cpl_next_decls::decls::Rows,
     generic: &'a dyn Generics,
-    demand: &'a dyn Demand,
-    /// The bodies `demand` made, and the keys it was asked for.
+    bodies: &'a dyn Bodies,
+    /// The bodies link made of what `bodies` gave, the keys it asked for, and what it reached
+    /// beyond the program's lowering, in order.
     made: std::cell::RefCell<HashMap<FuncKey, std::rc::Rc<Func<Ty>>>>,
     asked_bodies: std::cell::RefCell<HashSet<FuncKey>>,
+    reached: std::cell::RefCell<Vec<Reach>>,
+    /// Each instance copy made, by its key: its fn and type arguments; and each instance asked,
+    /// with the instance whose body asked for it: the chain a growth is said along.
+    made_by: HashMap<FuncKey, (FnId, Vec<Ty>)>,
+    asker: HashMap<(FnId, Vec<Ty>), (FnId, Vec<Ty>)>,
     asked: HashMap<(FnId, Vec<Ty>), Option<u64>>,
     /// The instance being made, whose body asks for the instances it calls.
     linking: FuncKey,
-    adds: &'a dyn Summaries,
+    /// What every body reached so far gives sets: the top level's, then each body's.
+    adds: std::cell::RefCell<SetAdds>,
     keys: Vec<InstKey>,
     index: HashMap<InstKey, usize>,
     structs: HashMap<CTy, Vec<CTy>>,
@@ -279,9 +331,10 @@ pub struct Inputs<'a> {
     /// The `trace` role's fns, every one of which an events build instances.
     pub marks: &'a dyn Marks,
     pub fns: &'a dyn Generics,
-    /// The instances of fns walking a type parameter's fields, checked as link reaches them.
-    pub demand: &'a dyn Demand,
-    pub sums: &'a dyn Summaries,
+    /// The bodies beyond `fns` link reaches, each answered by its key.
+    pub bodies: &'a dyn Bodies,
+    /// What the top level gives sets.
+    pub adds: &'a SetAdds,
     /// Each struct's lowered layout: its fields' types, constants settled.
     pub structs: &'a dyn Fn(StructId) -> Vec<Ty>,
     /// The lowered globals, by `GlobalId`: types lent where ownership's before-pass marked them.
@@ -297,7 +350,8 @@ pub struct Roots {
 }
 
 /// A closure in a signature takes its set from the calls that reach the fn.
-pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
+/// Returns the program and what it reached beyond `v.fns`.
+pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     let (d, generic) = (v.items, v.fns);
     let rows: cpl_next_decls::decls::Rows = v.domains.keys().flat_map(|k| d.dom_rows(k)).collect();
     let mut l = Link {
@@ -314,12 +368,15 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         domains: std::cell::RefCell::new(v.domains.clone()),
         rows: &rows,
         generic,
-        demand: v.demand,
+        bodies: v.bodies,
         made: Default::default(),
         asked_bodies: Default::default(),
+        reached: Default::default(),
+        made_by: HashMap::new(),
+        asker: HashMap::new(),
         asked: HashMap::new(),
         linking: FuncKey::Main,
-        adds: v.sums,
+        adds: std::cell::RefCell::new(v.adds.clone()),
         keys: Vec::new(),
         index: HashMap::new(),
         structs: HashMap::new(),
@@ -501,6 +558,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     let globals = l.globals.clone();
     let mut global_rows: Vec<GlobalRow> = v.globals.iter().map(|g| g.row.clone()).collect();
     global_rows.append(&mut l.const_rows);
+    let reached = l.reached.take();
     let mut p = Program {
         insts,
         index: l.index,
@@ -524,7 +582,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     if p.errors.is_empty() {
         check_finite(&mut p);
     }
-    p
+    (p, reached)
 }
 
 impl Link<'_> {
@@ -947,13 +1005,27 @@ impl Link<'_> {
         let c = match self.asked.get(&ask) {
             Some(c) => *c,
             None => {
-                let made = self.demand.instance(g, &ask.1, self.linking.clone());
-                let c = made.map(|(c, fs)| {
-                    self.absorb(&FuncKey::Ctx(g, c));
+                if let Some(by) = self.made_by.get(&self.linking) {
+                    self.asker.insert(ask.clone(), by.clone());
+                }
+                // Each asker was asked before what it asks, so the chain ends.
+                let mut chain = Vec::new();
+                let mut up = self.asker.get(&ask);
+                while let Some(d) = up {
+                    chain.push(d.clone());
+                    up = self.asker.get(d);
+                }
+                chain.reverse();
+                let reach = Reach::Instance(g, ask.1.clone(), chain.clone());
+                self.reached.borrow_mut().push(reach);
+                let made = self.bodies.instance(g, &ask.1, &chain);
+                let c = made.map(|(c, r)| {
+                    self.absorb(&r);
                     let mut made = self.made.borrow_mut();
-                    for f in fs {
-                        made.insert(f.key.clone(), std::rc::Rc::new(f));
+                    for f in &r.funcs {
+                        made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
                     }
+                    self.made_by.insert(FuncKey::Ctx(g, c), ask.clone());
                     c
                 });
                 self.asked.insert(ask, c);
@@ -1063,7 +1135,7 @@ impl Link<'_> {
         }
         let copy = match Some(g) == trait_fn {
             true => Some(FuncKey::Ctx(g, ctx)),
-            false => trait_fn.and_then(|t| self.demand.impl_copy(FuncKey::Ctx(t, ctx), g)),
+            false => trait_fn.and_then(|t| self.bodies.impl_copy(&FuncKey::Ctx(t, ctx), g)),
         };
         if let Some(c) = copy {
             k.func = c;
@@ -1071,7 +1143,8 @@ impl Link<'_> {
     }
     /// What `f`'s body adds to its set `slot`.
     fn adds(&self, f: FnId, slot: usize) -> Option<SetTy> {
-        self.adds.adds(f, slot)
+        self.body(&FuncKey::Decl(f));
+        self.adds.borrow().adds(f, slot)
     }
     /// An impl's fn takes the sets its caller passes for its result after the impl's own.
     fn with_ret_sets(&self, k: &mut InstKey, ret: Vec<CSet>) {

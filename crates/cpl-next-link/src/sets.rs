@@ -147,7 +147,8 @@ impl Link<'_> {
             Grown::Added(c, ..) => self.added_by(*c, env, &mut got),
             // A global is the top level's: what the program puts in it names no fn's parameters.
             Grown::Global(g, k) => {
-                if let Some(s) = self.adds.global_set(GlobalId(*g), *k) {
+                let set = self.adds.borrow().global_set(GlobalId(*g), *k);
+                if let Some(s) = set {
                     let top = Env {
                         targs: &[],
                         sets: &[],
@@ -319,7 +320,7 @@ impl Link<'_> {
     /// What the callee of call `c` adds to the set it is passed there, under `env`: its sets
     /// read as the caller's arguments they are.
     fn added_by(&mut self, c: AddedId, env: &Env, out: &mut HashSet<InstKey>) {
-        let Some((f, slot)) = self.adds.added_at(c) else {
+        let Some((f, slot)) = self.adds.borrow().added_at(c) else {
             return;
         };
         self.lookup += 1;

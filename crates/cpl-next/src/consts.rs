@@ -250,41 +250,15 @@ impl<'a> Evaluator<'a> {
         // A constant's run reads the same keyed answers as the program's, under the build
         // constants are worked out in.
         let build = Build::program(None, Checks::CHECKED);
-        let keyed = self.keyed;
-        let konst = |c| keyed.const_answer(c);
-        let body = |f| keyed.body_answer(&build, f);
-        let lowered = |f| keyed.lowered_answer(&build, f);
-        let lowered_instance =
-            |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
-                keyed.lowered_instance(&build, k, ts, chain)
-            };
-        let lowered_const = |c| keyed.lowered_const(c);
-        let lowered_copy = |a: &check::CopyAsk| keyed.lowered_copy(&build, a);
-        let copy = |a: &check::CopyAsk| keyed.copy_answer(&build, a);
-        let instance = |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
-            keyed.instance_answer(&build, k, ts, chain)
-        };
-        let lends = self.keyed.lends();
-        let asks = crate::Asks {
-            konst: &konst,
-            body: &body,
-            lends: &lends,
-            lowered: &lowered,
-            lowered_instance: &lowered_instance,
-            lowered_const: &lowered_const,
-            lowered_copy: &lowered_copy,
-            copy: &copy,
-            instance: &instance,
-        };
-        let demand = crate::Demanded::new(asks, self.keyed, d, d, d, &t, &mut low);
+        let reached = crate::Reached::new(self.keyed, &build, d, &t, &mut low);
         let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,
             names: d,
             marks: d,
             fns: &low.funcs,
-            demand: &demand,
-            sums: &demand,
+            bodies: &reached,
+            adds: &t.adds,
             structs: &|s| lower::fields(self.d, self, s),
             globals: &low.globals,
             domains: &top_doms,
@@ -297,18 +271,11 @@ impl<'a> Evaluator<'a> {
                 .map(cpl_next_ir::whole::GlobalId)
                 .collect(),
         };
-        let mut prog = inst::link(v, &roots, false);
-        let (checked, lowered) = demand.said.into_inner();
-        low.funcs.extend(
-            demand
-                .made
-                .into_inner()
-                .into_iter()
-                .map(|f| (f.key.clone(), f)),
-        );
-        if !(checked.is_empty() && lowered.is_empty()) {
+        let (mut prog, reach) = inst::link(v, &roots, false);
+        if reach.iter().any(|r| reached.said(r) != Default::default()) {
             return Ran::Open;
         }
+        low.funcs.extend(crate::linked_bodies(&reached, &reach));
         let owned = own::after(d, &mut prog, &low.funcs);
         if !owned.errors.is_empty() {
             return Ran::Open;
