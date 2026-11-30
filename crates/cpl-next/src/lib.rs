@@ -549,6 +549,7 @@ impl inst::Demand for Demanded<'_> {
                 let Some(a) = (self.konst)(c) else {
                     return Vec::new();
                 };
+                self.take_adds(k.clone(), &a.adds);
                 let lambdas = a.lambdas.clone();
                 return self.lowered_by(lambdas, |v| lower::lower_const(v, c, &a.row, &a.typed));
             }

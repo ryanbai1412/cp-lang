@@ -368,6 +368,8 @@ pub struct ConstAnswer {
     pub row: Local,
     pub typed: TypedFn,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
+    /// The members its initializer gives sets, and its calls' `AddedAt`s.
+    pub adds: cpl_next_ir::ty::SetAdds,
 }
 
 #[derive(Clone)]

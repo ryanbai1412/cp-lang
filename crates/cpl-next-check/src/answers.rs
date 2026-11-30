@@ -49,6 +49,7 @@ impl Checker<'_> {
             row,
             typed,
             lambdas,
+            adds: self.cx.own_adds(),
         })
     }
 
