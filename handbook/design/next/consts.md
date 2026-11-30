@@ -26,7 +26,8 @@ evaluation reads the old tree, and every constant re-lowers the program.
 - Its compute reads the expression's lowered fn from `generic(ItemId)`,
   and each constant it names as that constant's own `const_value`.
   Then it runs own and the engine's `eval` under `BUDGET` steps.
-- A cycle is the db's: `Query::recover` answers `Err(Cycle)`, so the
+- A cycle is the db's: `const_value` has no `Query::bottom`, so a cycle
+  answers `Err(Cycle)` and the
   evaluator's in-progress set goes. A const cycle is an error whatever
   the order it is met in.
 - The checker reaches it only through the `Consts` trait, which the db

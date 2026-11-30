@@ -11,7 +11,7 @@ use std::thread::ThreadId;
 /// Why the database could not answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DbError {
-    /// A query met its own key while computing it and defines no answer for that cycle.
+    /// A query met its own key while computing it, and its answer may not depend on itself.
     Cycle { query: &'static str, key: String },
     /// A table held answers of another type than its query's.
     Table { of: &'static str },
@@ -33,18 +33,16 @@ pub trait Query: 'static {
     /// The name a count of recomputations reports.
     const NAME: &'static str;
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError>;
-    /// The answer for a key of a cycle; `None` for a query whose answers never depend on
-    /// themselves, whose cycle is an error. A cycle is every key between a key's two entries,
-    /// and every key that read one of theirs before the cycle settled: whichever key was asked
-    /// first, the same keys. `least` is true for the cycle's least key (by query name, then
-    /// key), the one whose answer says the cycle's error, so it is said once and the same way.
-    fn recover(_key: &Self::Key, _least: bool) -> Option<Self::Value> {
+    /// The least answer a cycle of this query's keys grows from, for a query whose answer may
+    /// depend on itself. A cycle is every key between a key's two entries, and every key that
+    /// read one of theirs before the cycle settled: whichever key was asked first, the same
+    /// keys. They are recomputed, from this answer and then from each other's last answers,
+    /// until none changes, so the result is the least fixpoint whatever the order; only for
+    /// answers that only grow from it. `None`, the default, for every other query: a cycle
+    /// through it is an error at each of its keys.
+    fn bottom(_key: &Self::Key) -> Option<Self::Value> {
         None
     }
-    /// A cycle's keys of this query are recomputed, from `recover` and then from each other's
-    /// last answers, until none changes, instead of each taking `recover`. Only for answers
-    /// that only grow from `recover`'s, so the result is the least fixpoint, whatever the order.
-    const FIXPOINT: bool = false;
 }
 
 /// An input: a key the snapshot sets, read like a query.
@@ -96,6 +94,9 @@ struct Active {
     head: usize,
     /// The keys of its cycle that finished above it, settled when its head finishes.
     members: Vec<Box<dyn Member>>,
+    /// The first error an answer it read held: its own answer then, whatever its compute
+    /// made of the read.
+    fault: Option<DbError>,
 }
 
 impl Active {
@@ -105,6 +106,7 @@ impl Active {
             key: Box::new(key),
             head: usize::MAX,
             members: Vec::new(),
+            fault: None,
         }
     }
 }
@@ -124,8 +126,8 @@ trait Member: Send {
     /// least key is the same in every run and every demand order.
     fn order(&self) -> (&'static str, u64);
     fn fixpoint(&self) -> bool;
-    /// Answers its key `recover(key, least)`, or the cycle error when it has none.
-    fn fall_back(&self, db: &Db, least: bool);
+    /// Answers its key the cycle error.
+    fn fall_back(&self, db: &Db);
     /// Recomputes its key from the others' answers; whether the answer changed.
     fn again(&self, db: &Db) -> bool;
     fn seal(&self, db: &Db);
@@ -163,6 +165,21 @@ impl State {
             self.threads.remove(&me);
         }
         (deps, active, depth)
+    }
+    /// Fails the query being computed on this thread with `e`, an error an answer it read held.
+    fn fault(&mut self, e: &DbError) {
+        let me = std::thread::current().id();
+        if let Some(a) = self.threads.get_mut(&me).and_then(|s| s.active.last_mut()) {
+            a.fault.get_or_insert_with(|| e.clone());
+        }
+    }
+}
+
+/// A compute's answer, failed by the first error an answer it read held.
+fn faulted<V>(value: Result<V, DbError>, active: Option<&Active>) -> Result<V, DbError> {
+    match active.and_then(|a| a.fault.clone()) {
+        Some(e) if value.is_ok() => Err(e),
+        _ => value,
     }
 }
 
@@ -266,6 +283,16 @@ impl Db {
 
     /// Query `Q`'s answer for `key`, recomputed only if something it read changed.
     pub fn get<Q: Query>(&self, key: &Q::Key) -> Answer<Q> {
+        let value = self.read_cycle::<Q>(key);
+        if let Err(e) = &value {
+            self.lock().fault(e);
+        }
+        value
+    }
+
+    /// `key`'s answer, as `get` gives it, for a reader that says a cycle through `Q` itself: a
+    /// cycle error it reads leaves the reader's own answer as its compute makes it.
+    pub fn read_cycle<Q: Query>(&self, key: &Q::Key) -> Answer<Q> {
         let (value, _) = self.fetch::<Q>(key);
         let k = key.clone();
         let dep: Dep = Arc::new(move |db: &Db| db.fetch::<Q>(&k).1);
@@ -292,13 +319,13 @@ impl Db {
                 .iter()
                 .position(|a| a.t == t && a.key.downcast_ref::<Q::Key>() == Some(key));
             if let Some(d) = again {
-                let Some(first) = Q::recover(key, false) else {
-                    drop(st);
-                    return (Err(cycle_error::<Q>(key)), u64::MAX);
-                };
                 if stack.settling == 0 {
                     stack.mark(d);
                 }
+                let Some(first) = Q::bottom(key) else {
+                    drop(st);
+                    return (Err(cycle_error::<Q>(key)), u64::MAX);
+                };
                 let so_far = (Self::table::<Q::Key, Answer<Q>>(&mut st, t).ok())
                     .and_then(|table| table.get(key))
                     .filter(|m| m.provisional.is_some())
@@ -364,6 +391,7 @@ impl Db {
         let value = Q::compute(self, key);
         let mut st = self.lock();
         let (deps, active, depth) = st.pop();
+        let value = faulted(value, active.as_ref());
         let changed = match &held {
             Some((old, _, _, changed)) if *old == value => *changed,
             _ => rev,
@@ -406,17 +434,15 @@ impl Db {
         }
     }
 
-    /// Answers a finished cycle's keys the same whichever was asked first: each takes its
-    /// query's `recover`, the least key saying the error, or, for a `FIXPOINT` query, is
-    /// recomputed from the others until none changes.
+    /// Answers a finished cycle's keys the same whichever was asked first: a key of a query
+    /// with a `bottom` answer is recomputed from the others until none changes, and any other
+    /// key is the cycle error.
     fn settle(&self, mut members: Vec<Box<dyn Member>>) {
         members.sort_by_cached_key(|m| m.order());
         members.dedup_by_key(|m| m.order());
         self.lock().stack().settling += 1;
-        for (i, m) in members.iter().enumerate() {
-            if !m.fixpoint() {
-                m.fall_back(self, i == 0);
-            }
+        for m in members.iter().filter(|m| !m.fixpoint()) {
+            m.fall_back(self);
         }
         while (members.iter().filter(|m| m.fixpoint()))
             .fold(false, |changed, m| m.again(self) | changed)
@@ -458,14 +484,10 @@ impl<Q: Query> Member for MemberOf<Q> {
         (Q::NAME, std::hash::Hasher::finish(&h))
     }
     fn fixpoint(&self) -> bool {
-        Q::FIXPOINT && Q::recover(&self.0, false).is_some()
+        Q::bottom(&self.0).is_some()
     }
-    fn fall_back(&self, db: &Db, least: bool) {
-        db.put::<Q>(
-            &self.0,
-            Q::recover(&self.0, least).ok_or_else(|| cycle_error::<Q>(&self.0)),
-            None,
-        );
+    fn fall_back(&self, db: &Db) {
+        db.put::<Q>(&self.0, Err(cycle_error::<Q>(&self.0)), None);
     }
     fn again(&self, db: &Db) -> bool {
         {
@@ -477,8 +499,8 @@ impl<Q: Query> Member for MemberOf<Q> {
             *st.computed.entry(Q::NAME).or_default() += 1;
         }
         let value = Q::compute(db, &self.0);
-        let (deps, ..) = db.lock().pop();
-        db.put::<Q>(&self.0, value, Some(deps))
+        let (deps, active, _) = db.lock().pop();
+        db.put::<Q>(&self.0, faulted(value, active.as_ref()), Some(deps))
     }
     fn seal(&self, db: &Db) {
         let mut st = db.lock();
@@ -542,10 +564,20 @@ mod tests {
         fn compute(db: &Db, k: &u32) -> Result<u32, DbError> {
             Ok(db.get::<Loop>(&(k ^ 1))? + 1)
         }
-        /// Keys 0 and 1 meet each other with an answer for the cycle, 100 at the least key,
-        /// which says its error; 2 and 3 with none.
-        fn recover(k: &u32, least: bool) -> Option<u32> {
-            (*k < 2).then_some(if least { 100 } else { 0 })
+    }
+    /// Reads `Loop`'s cycle as no answer: by `get`, or by `read_cycle`, as a reader that says
+    /// the cycle itself.
+    struct Swallow;
+    impl Query for Swallow {
+        type Key = bool;
+        type Value = u32;
+        const NAME: &'static str = "swallow";
+        fn compute(db: &Db, says: &bool) -> Result<u32, DbError> {
+            let got = match says {
+                true => db.read_cycle::<Loop>(&0),
+                false => db.get::<Loop>(&0),
+            };
+            Ok(got.unwrap_or(0))
         }
     }
     /// The nodes reachable from a node of the graph 0 -> 1, 1 -> 0, 1 -> 2, 3 -> 1.
@@ -554,7 +586,6 @@ mod tests {
         type Key = u32;
         type Value = Vec<u32>;
         const NAME: &'static str = "reach";
-        const FIXPOINT: bool = true;
         fn compute(db: &Db, k: &u32) -> Result<Vec<u32>, DbError> {
             let next: &[u32] = match k {
                 0 => &[1],
@@ -570,7 +601,7 @@ mod tests {
             out.dedup();
             Ok(out)
         }
-        fn recover(_: &u32, _: bool) -> Option<Vec<u32>> {
+        fn bottom(_: &u32) -> Option<Vec<u32>> {
             Some(Vec::new())
         }
     }
@@ -630,23 +661,7 @@ mod tests {
         assert_eq!((n(&db, "total"), n(&db, "twice")), (3, 2));
     }
 
-    /// Every key of a cycle takes its recovery answer, the least key the one that says the
-    /// error, whichever key was asked first.
-    #[test]
-    fn a_cycle_is_answered_the_same_whichever_key_is_asked_first() {
-        let answers = [0, 1].map(|first| {
-            let db = Db::default();
-            db.get::<Loop>(&first).unwrap();
-            (db.get::<Loop>(&0), db.get::<Loop>(&1))
-        });
-        assert_eq!(answers[0], answers[1]);
-        let (a, b) = answers[0].clone();
-        let mut said = [a.unwrap(), b.unwrap()];
-        said.sort();
-        assert_eq!(said, [0, 100]);
-    }
-
-    /// A `FIXPOINT` query's cycle is recomputed until it stops growing, to the same answers
+    /// A cycle of a query with a `bottom` answer is recomputed until it stops growing, to the same answers
     /// whichever key was asked first, and a key outside the cycle reads the settled answers.
     #[test]
     fn a_fixpoint_cycle_settles_to_the_same_answers_in_any_order() {
@@ -662,15 +677,35 @@ mod tests {
         }
     }
 
-    /// A cycle through a query that defines no answer for one is an error, not a stop.
+    /// A cycle through a query that may not read itself is an error at each of its keys,
+    /// whichever key was asked first.
     #[test]
-    fn a_cycle_without_a_recovery_answer_is_an_error() {
-        let db = Db::default();
-        let cycle = DbError::Cycle {
-            query: "loop",
-            key: "2".into(),
+    fn a_cycle_is_an_error_at_each_key_whichever_is_asked_first() {
+        let cycle = |k: u32| {
+            Err(DbError::Cycle {
+                query: "loop",
+                key: k.to_string(),
+            })
         };
-        assert_eq!(db.get::<Loop>(&2), Err(cycle));
+        for first in [0, 1] {
+            let db = Db::default();
+            assert_eq!(db.get::<Loop>(&first), cycle(first));
+            assert_eq!(
+                [db.get::<Loop>(&0), db.get::<Loop>(&1)],
+                [cycle(0), cycle(1)]
+            );
+        }
+    }
+
+    #[test]
+    fn a_cycle_error_read_fails_its_reader_unless_the_reader_says_it() {
+        let db = Db::default();
+        let cycle = Err(DbError::Cycle {
+            query: "loop",
+            key: "0".to_string(),
+        });
+        assert_eq!(db.get::<Swallow>(&false), cycle);
+        assert_eq!(db.get::<Swallow>(&true), Ok(0));
     }
 
     /// Holds its first caller inside `compute` until a second thread has read the same key.

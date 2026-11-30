@@ -247,8 +247,12 @@ are independent, so the database checks them on a thread pool.
 ## The engine
 
 The engine is the repo's own `cpl-next-db`: early cutoff, and cycles
-that either recover (`Query::recover`) or settle as a least fixpoint
-(`Query::FIXPOINT`). Only the crate that wires the layers together
+that settle as a least fixpoint from a query's `Query::bottom` answer,
+or, for a query that has none, are an error at each of their keys,
+never a quiet default. A query that reads an error answers it too,
+whatever its compute made of the read, unless it reads with
+`Db::read_cycle` to say the cycle itself (`ret`'s readers, R02.9.7).
+Only the crate that wires the layers together
 depends on it.
 
 Layer crates do not depend on the database. Each exports plain functions
