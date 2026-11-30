@@ -507,3 +507,14 @@ expires = 2026-12-07T00:00:00-08:00
 signed_by = "coordinator"
 signed_at = 2026-11-30T13:55:25-08:00
 hmac = "6f1cc5900ef5e442002dd10480c9eec77fd1f65cae08b975a124d575688be661"
+
+[[raise]]
+counter = "next_whole_program_inputs_ids"
+old = 86
+new = 84
+ids = ["crates/cpl-next-lower/src/lib.rs: lower::d"]
+why = "no new debt: rustfmt wrapped lower's signature in f495fbe70, so its &Decls param is keyed lower::d in place of lower; the count falls 86 -> 84 (link takes the trace fns, not Marks; lower takes Lines, not Loaded); exit: lower reads per-item views, not Decls; owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T15:10:00-08:00
+hmac = "714da5ff228fc9967b10f35ee1b642874b8cfcdc58329175b07f1c88b98a5e23"
