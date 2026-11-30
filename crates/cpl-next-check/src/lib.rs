@@ -1310,6 +1310,21 @@ impl<'a> Checker<'a> {
 
     /// Checks the bodies the given items reach, and answers the whole.
     pub fn finish(self) -> (Typed, Instances<'a>) {
+        let (typed, cx) = self.finished();
+        (typed, Instances::new(cx))
+    }
+
+    /// `finish`, and the global top-level value `id` binds as the check left it: what a body
+    /// checked on its own reads for that value (structure.md change 1b, `global`).
+    pub fn finish_global(self, id: cpl_next_ir::ty::TopValueId) -> Option<(LocalId, Ty)> {
+        let (typed, cx) = self.finished();
+        let slot = (cx.top_keys.iter())
+            .position(|k| k.2 == id)
+            .map(|i| cx.top_slots[i])?;
+        Some((slot, typed.globals.get(slot)?.ty.clone()))
+    }
+
+    fn finished(self) -> (Typed, Cx<'a>) {
         let Checker {
             mut cx,
             errs,
@@ -1711,7 +1726,7 @@ impl<'a> Checker<'a> {
             ids: cx.ids.clone(),
             per_instance,
         };
-        (typed, Instances::new(cx))
+        (typed, cx)
     }
 }
 

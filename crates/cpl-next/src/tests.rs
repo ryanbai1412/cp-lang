@@ -39,6 +39,7 @@ fn compile(
 
 mod decls_query;
 mod events;
+mod global_query;
 mod libraries;
 mod reach;
 mod run_io;
