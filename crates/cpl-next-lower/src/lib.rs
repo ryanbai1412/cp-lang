@@ -27,6 +27,10 @@ pub struct Top {
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
+    /// The members the top level gives fns' and globals' sets.
+    pub adds: SetAdds,
+    /// The domains the top level declares, as link and the backends read them.
+    pub domains: std::collections::BTreeMap<DomId, cpl_next_ir::whole::Dom>,
 }
 
 struct Lw<'a> {
@@ -102,6 +106,8 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Top
         globals: Vec::new(),
         errors: Vec::new(),
         untyped: Vec::new(),
+        adds: typed.adds.clone(),
+        domains: lowered_doms(d, &typed.domains),
     };
     let checked = |f: FnId| cpl_next_check::has_body(d, f);
     let tys: Vec<Ty> = typed.globals.iter().map(|g| g.ty.clone()).collect();

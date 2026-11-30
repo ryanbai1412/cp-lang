@@ -254,17 +254,16 @@ impl<'a> Evaluator<'a> {
         let build = self.keyed.build().clone();
         crate::mark_top(d, &mut low, &self.keyed.lends());
         let reached = crate::Reached::new(self.keyed, &build, d, &t.copies, &low);
-        let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,
             names: d,
             marks: d,
             fns: &low.funcs,
             bodies: &reached,
-            adds: &t.adds,
+            adds: &low.adds,
             structs: &|s| lower::fields(self.d, self, s),
             globals: &low.globals,
-            domains: &top_doms,
+            domains: &low.domains,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.

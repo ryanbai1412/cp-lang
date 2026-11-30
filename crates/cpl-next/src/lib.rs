@@ -803,7 +803,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let mut root_fns: Vec<ir::FuncKey> = top.funcs.keys().cloned().collect();
     // What the top level and each program body give sets, before link reads any set: a body
     // link reaches later can add to a global an earlier one reads.
-    let mut adds = t.adds.clone();
+    let mut adds = top.adds.clone();
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
     let mut fn_bodies = Vec::new();
@@ -851,8 +851,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
     let clean = clean && top_decided.is_empty();
     let clean = clean && checked.is_empty() && lowered.is_empty();
-    // The domains the top level declares; link adds each body's as it reaches it.
-    let top_doms = lower::lowered_doms(&*d, &t.domains);
     let linked = match link {
         Some(events) if clean => {
             let v = inst::Inputs {
@@ -864,7 +862,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 adds: &adds,
                 structs: &|s| lower::fields(&*d, &values, s),
                 globals: &top.globals,
-                domains: &top_doms,
+                // The top level's; link adds each body's as it reaches it.
+                domains: &top.domains,
             };
             let (prog, reach) = inst::link(v, &roots(&root_fns, top.globals.len()), events);
             let fresh: Vec<inst::Reach> = (reach.into_iter())
