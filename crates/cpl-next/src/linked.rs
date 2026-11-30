@@ -8,9 +8,8 @@ use crate::{compile, Diag};
 use cpl_contract::FileId;
 use cpl_next_db::db::{Db, DbError, Query};
 use cpl_next_db::items::Source;
-use cpl_next_decls::decls::{self, Decls};
+use cpl_next_decls::modules;
 pub use cpl_next_decls::modules::set_std;
-use cpl_next_decls::modules::{self, StdDecls};
 use cpl_next_ir::build::{Build, Checks, Entry, Judge};
 use std::sync::Arc;
 
@@ -29,22 +28,7 @@ pub struct BuildKey {
 }
 
 pub use cpl_next_db::db::Shared;
-
-/// `decls(root)`: the declarations of the program at `root` and of the std it loads. Its
-/// answer holds ids and spans relative to their items, so an edit inside a body leaves it equal
-/// and a signature edit changes it.
-pub struct Declared;
-impl Query for Declared {
-    type Key = FileId;
-    type Value = Shared<Decls>;
-    const NAME: &'static str = "decls";
-    fn compute(db: &Db, root: &FileId) -> Result<Shared<Decls>, DbError> {
-        let std = db.get::<StdDecls>(&())?;
-        let l = modules::load(db, root);
-        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
-        Ok(Shared(Arc::new(d)))
-    }
-}
+pub use cpl_next_decls::queries::{declared, loaded, Declared, Scope, StdDeclared};
 
 /// A built program, or every diagnostic that stops it, in layer order. Two builds are the
 /// same answer only as the same allocation, so a rebuilt program counts as changed.
@@ -147,10 +131,7 @@ impl Query for ConstValue {
     const NAME: &'static str = "const_value";
     fn compute(db: &Db, (scope, build, c): &Self::Key) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
-        let loaded = match scope {
-            Scope::Program(root) => modules::load(db, root),
-            Scope::Std => modules::load_std(db),
-        };
+        let loaded = loaded(db, scope);
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
         let values = keyed.values();
@@ -243,28 +224,6 @@ impl Query for ConstReads {
     }
 }
 
-/// The declarations a `ret` answer is checked over: the program at a root and the std it
-/// loads, or std alone, as a std group's own check reads it.
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
-pub enum Scope {
-    Program(FileId),
-    Std,
-}
-
-/// `std_decls()`: the declarations of std alone, every module loaded.
-pub struct StdDeclared;
-impl Query for StdDeclared {
-    type Key = ();
-    type Value = Shared<Decls>;
-    const NAME: &'static str = "std_declared";
-    fn compute(db: &Db, (): &()) -> Result<Shared<Decls>, DbError> {
-        let std = db.get::<StdDecls>(&())?;
-        let l = modules::load_std(db);
-        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
-        Ok(Shared(Arc::new(d)))
-    }
-}
-
 /// An answer a check reads. A key's missing input is answered `None` and said by the check
 /// that reads the same input. An error the answer holds, a cycle through a query that may not
 /// read itself, fails the reading query too (`Db::get`), so the check reads it as none.
@@ -315,10 +274,7 @@ impl Query for PerInstance {
     const NAME: &'static str = "per_instance";
     fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
-        let loaded = match scope {
-            Scope::Program(root) => modules::load(db, root),
-            Scope::Std => modules::load_std(db),
-        };
+        let loaded = loaded(db, scope);
         if !crate::check::walks_fields(&*d, &*d, &*d, &loaded, *f) {
             return Ok(false);
         }
@@ -583,10 +539,7 @@ fn lower_in(
 ) -> Result<crate::lower::Lowered, DbError> {
     let globals = &read_globals(db, scope, build, tops)?[..];
     let d = declared(db, scope)?;
-    let loaded = match scope {
-        Scope::Program(root) => modules::load(db, root),
-        Scope::Std => modules::load_std(db),
-    };
+    let loaded = loaded(db, scope);
     let tys: Vec<cpl_next_ir::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let checked = |g| crate::check::has_body(&*d, g);
     let v = crate::lower::ItemIn {
@@ -704,14 +657,6 @@ impl Query for LoweredCopy {
         })?;
         Ok(Shared(Arc::new(low)))
     }
-}
-
-/// The declarations of `scope`: the program at its root with std, or std alone.
-pub(crate) fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
-    Ok(match scope {
-        Scope::Program(root) => db.get::<Declared>(root)?.0,
-        Scope::Std => db.get::<StdDeclared>(&())?.0,
-    })
 }
 
 /// What `answer` makes of a fresh checker of `scope` that checks nothing it does not ask for,

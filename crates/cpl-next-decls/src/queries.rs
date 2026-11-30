@@ -1,0 +1,61 @@
+//! The declarations layer's queries: what a check, lowering or link reads of a scope's
+//! declarations, each keyed by the scope it is of.
+use crate::decls::{self, Decls};
+use crate::modules::{self, StdDecls};
+use cpl_next_db::db::{Db, DbError, Query, Shared};
+use cpl_next_ir::ids::FileId;
+use std::sync::Arc;
+
+/// The declarations an answer is checked over: the program at a root and the std it loads,
+/// or std alone, as a std group's own check reads it.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum Scope {
+    Program(FileId),
+    Std,
+}
+
+/// `decls(root)`: the declarations of the program at `root` and of the std it loads. Its
+/// answer holds ids and spans relative to their items, so an edit inside a body leaves it equal
+/// and a signature edit changes it.
+pub struct Declared;
+impl Query for Declared {
+    type Key = FileId;
+    type Value = Shared<Decls>;
+    const NAME: &'static str = "decls";
+    fn compute(db: &Db, root: &FileId) -> Result<Shared<Decls>, DbError> {
+        let std = db.get::<StdDecls>(&())?;
+        let l = modules::load(db, root);
+        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
+        Ok(Shared(Arc::new(d)))
+    }
+}
+
+/// `std_decls()`: the declarations of std alone, every module loaded.
+pub struct StdDeclared;
+impl Query for StdDeclared {
+    type Key = ();
+    type Value = Shared<Decls>;
+    const NAME: &'static str = "std_declared";
+    fn compute(db: &Db, (): &()) -> Result<Shared<Decls>, DbError> {
+        let std = db.get::<StdDecls>(&())?;
+        let l = modules::load_std(db);
+        let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
+        Ok(Shared(Arc::new(d)))
+    }
+}
+
+/// The declarations of `scope`: the program at its root with std, or std alone.
+pub fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
+    Ok(match scope {
+        Scope::Program(root) => db.get::<Declared>(root)?.0,
+        Scope::Std => db.get::<StdDeclared>(&())?.0,
+    })
+}
+
+/// The modules `scope` loads, for the lines and bodies a check reads.
+pub fn loaded(db: &Db, scope: &Scope) -> modules::Loaded {
+    match scope {
+        Scope::Program(root) => modules::load(db, root),
+        Scope::Std => modules::load_std(db),
+    }
+}
