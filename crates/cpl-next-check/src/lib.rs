@@ -484,8 +484,6 @@ pub struct Typed {
     /// `k` is the `k`-th (R09.1.4).
     pub ctx_fns: Vec<(u64, FnId, TypedFn)>,
     pub globals: Vec<Local>,
-    /// Each library const the program reads, by item: its row and its initializer's body.
-    pub consts: Vec<(cpl_next_ir::ids::ItemNo, Local, TypedFn)>,
     pub main: Vec<TStmt>,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
     /// What the top level and the copies it checked put in sets: each fn's set parameters,
@@ -1500,13 +1498,6 @@ impl<'a> Checker<'a> {
             domains: cx.domains.clone(),
             ctx_fns,
             globals,
-            consts: {
-                let mut c: Vec<_> = (cx.consts.iter())
-                    .map(|(k, (r, f))| (*k, r.clone(), f.clone()))
-                    .collect();
-                c.sort_by_key(|x| x.0);
-                c
-            },
             main: main_z,
             lambdas,
             adds,
