@@ -219,9 +219,7 @@ impl<'a> Evaluator<'a> {
             },
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
-            Some(crate::Seed {
-                top: main,
-            }),
+            Some(crate::Seed { top: main }),
         );
         for at in values {
             c.value(at.clone());
@@ -262,9 +260,7 @@ impl<'a> Evaluator<'a> {
                 answers,
                 build,
                 &ids,
-                Some(crate::Seed {
-                    top: &[],
-                }),
+                Some(crate::Seed { top: &[] }),
             )
         };
         let konst = |c| fresh().finish_const(c).map(std::sync::Arc::new);

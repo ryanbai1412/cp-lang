@@ -6,8 +6,15 @@ use modules::PROGRAM;
 /// `src` as the program, alone in a database with the libraries `roots` names.
 /// Fn `f`'s body as its keyed answer checks it alone in the program at `root`.
 fn answered(db: &Db, root: &FileId, f: ty::FnId) -> Option<check::TypedFn> {
-    let key = (crate::linked::Scope::Program(root.clone()), Build::program(None, Checks::CHECKED), f);
-    db.get::<crate::linked::Body>(&key).ok().flatten().map(|a| a.0.typed.clone())
+    let key = (
+        crate::linked::Scope::Program(root.clone()),
+        Build::program(None, Checks::CHECKED),
+        f,
+    );
+    db.get::<crate::linked::Body>(&key)
+        .ok()
+        .flatten()
+        .map(|a| a.0.typed.clone())
 }
 
 fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
@@ -894,9 +901,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             },
             Build::program(None, Checks::CHECKED),
             prior,
-            Some(crate::Seed {
-                top: &d.statements,
-            }),
+            Some(crate::Seed { top: &d.statements }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -951,9 +956,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             },
             Build::program(None, Checks::CHECKED),
             prior,
-            Some(crate::Seed {
-                top: &d.statements,
-            }),
+            Some(crate::Seed { top: &d.statements }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -1028,9 +1031,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             },
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
-            Some(crate::Seed {
-                top: &d.statements,
-            }),
+            Some(crate::Seed { top: &d.statements }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -1054,9 +1055,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             },
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
-            Some(crate::Seed {
-                top: &[],
-            }),
+            Some(crate::Seed { top: &[] }),
         )
         .finish_instance(&key, &ts, &[]);
         assert!(a.msgs.is_empty(), "{:?}", a.msgs);
@@ -1144,9 +1143,7 @@ fn an_instance_asked_twice_is_checked_once() {
             },
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
-            Some(crate::Seed {
-                top: &d.statements,
-            }),
+            Some(crate::Seed { top: &d.statements }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
@@ -1155,7 +1152,8 @@ fn an_instance_asked_twice_is_checked_once() {
             .expect("n");
         let key = check::body_key(d.f(n));
         let build = Build::program(None, Checks::CHECKED);
-        let body = db.get::<crate::linked::Body>(&(crate::linked::Scope::Program(root.clone()), build, n));
+        let body =
+            db.get::<crate::linked::Body>(&(crate::linked::Scope::Program(root.clone()), build, n));
         let body = body.unwrap().expect("n has a body");
         assert!(body.0.per_instance, "n walks a type parameter's fields");
         let made = linked(src, "n");
@@ -1173,9 +1171,7 @@ fn an_instance_asked_twice_is_checked_once() {
                     },
                     Build::program(None, Checks::CHECKED),
                     &check::Ids::default(),
-                    Some(crate::Seed {
-                        top: &[],
-                    }),
+                    Some(crate::Seed { top: &[] }),
                 )
                 .finish_instance(&key, &ts, &[]);
                 (a.copy, a.typed.is_some(), a.msgs.len())
@@ -1232,9 +1228,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             },
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
-            Some(crate::Seed {
-                top: &d.statements,
-            }),
+            Some(crate::Seed { top: &d.statements }),
         )
         .finish();
         let ours = |m: &&cpl_next_decls::diag::Msg| {

@@ -719,7 +719,9 @@ fn decided(keyed: &dyn check::Keyed, g: ty::FnId, tf: &check::TypedFn) -> Vec<di
     if !tf.calls.iter().any(|c| !c.2.is_empty()) {
         return Vec::new();
     }
-    keyed.inherited(g).map_or_else(Vec::new, |i| i.decided.clone())
+    keyed
+        .inherited(g)
+        .map_or_else(Vec::new, |i| i.decided.clone())
 }
 
 /// Each of `fns` in `scope`, answered alone and said: its body's errors and what is said of it
@@ -798,63 +800,61 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         },
         build.clone(),
         &check::Ids::default(),
-        Some(crate::Seed {
-            top: &d.statements,
-        }),
+        Some(crate::Seed { top: &d.statements }),
     )
     .finish();
     out.extend(diags(Stage::Check, &t.errors));
     let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
     let holds = own::before(&*d, &mut g.funcs, &mut g.globals);
-        let konst = |c| {
-            let a = db.get::<linked::ConstValue>(&(root.clone(), c));
-            a.ok().flatten().map(|s| s.0)
-        };
-        let body = |f| {
-            let a = db.get::<linked::Body>(&(linked::Scope::Program(root.clone()), build.clone(), f));
-            a.ok().flatten().map(|s| s.0)
-        };
-        let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
-        let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
-            let key = (
-                root.clone(),
-                build.clone(),
-                k.clone(),
-                ts.to_vec(),
-                chain.to_vec(),
-            );
-            db.get::<linked::Instance>(&key).ok().map(|s| s.0)
-        };
+    let konst = |c| {
+        let a = db.get::<linked::ConstValue>(&(root.clone(), c));
+        a.ok().flatten().map(|s| s.0)
+    };
+    let body = |f| {
+        let a = db.get::<linked::Body>(&(linked::Scope::Program(root.clone()), build.clone(), f));
+        a.ok().flatten().map(|s| s.0)
+    };
+    let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
+    let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
+        let key = (
+            root.clone(),
+            build.clone(),
+            k.clone(),
+            ts.to_vec(),
+            chain.to_vec(),
+        );
+        db.get::<linked::Instance>(&key).ok().map(|s| s.0)
+    };
     let demand = Demanded {
-            konst: &konst,
-            body: &body,
-            copy: &copy,
-            instance: &instance,
-            program_insts: t.ids.insts.clone(),
-            answers: Default::default(),
-            asker: Default::default(),
-            asks: Default::default(),
-            keyed: &keyed,
-            diagnosed: Default::default(),
-            decided: Default::default(),
-            items: &*d,
-            facts: &*d,
-            lines: &loaded,
-            rows: t.globals.clone(),
-            checks: t.checks,
-            holds: std::cell::RefCell::new(holds),
-            tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
-            marked: std::cell::RefCell::new(g.globals.iter().map(|g| g.ty.clone()).collect()),
-            mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
-            lambdas: std::cell::RefCell::new(t.lambdas.clone()),
-            chain: Default::default(),
-            said: Default::default(),
-            domains: Default::default(),
-            made: Default::default(),
-            adds: std::cell::RefCell::new(t.adds.clone()),
-            adds_from: Default::default(),
-        };
+        konst: &konst,
+        body: &body,
+        copy: &copy,
+        instance: &instance,
+        program_insts: t.ids.insts.clone(),
+        answers: Default::default(),
+        asker: Default::default(),
+        asks: Default::default(),
+        keyed: &keyed,
+        diagnosed: Default::default(),
+        decided: Default::default(),
+        items: &*d,
+        facts: &*d,
+        lines: &loaded,
+        rows: t.globals.clone(),
+        checks: t.checks,
+        holds: std::cell::RefCell::new(holds),
+        tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
+        marked: std::cell::RefCell::new(g.globals.iter().map(|g| g.ty.clone()).collect()),
+        mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
+        lambdas: std::cell::RefCell::new(t.lambdas.clone()),
+        chain: Default::default(),
+        said: Default::default(),
+        domains: Default::default(),
+        made: Default::default(),
+        adds: std::cell::RefCell::new(t.adds.clone()),
+        adds_from: Default::default(),
+    };
     for (_, g, tf) in &t.ctx_fns {
         demand.diagnose(*g, tf);
     }
@@ -1025,7 +1025,9 @@ pub(crate) fn std_group_unchecked(
     let keyed = linked::DbKeyed::std(db);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let build = Build::program(judge.cloned(), checks);
-    let fns = (d.fns.ids()).filter(|&id| at.contains(&d.f(id).module)).collect();
+    let fns = (d.fns.ids())
+        .filter(|&id| at.contains(&d.f(id).module))
+        .collect();
     let said = match said_alone(db, (&linked::Scope::Std, &build), &*d, &*d, &keyed, fns) {
         Ok(said) => said,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
@@ -1039,9 +1041,7 @@ pub(crate) fn std_group_unchecked(
         },
         build,
         &check::Ids::default(),
-        Some(crate::Seed {
-            top: &[],
-        }),
+        Some(crate::Seed { top: &[] }),
     )
     .finish();
     let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
@@ -1086,7 +1086,9 @@ fn std_unchecked_in(
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let build = Build::program(judge.cloned(), checks);
     let scope = linked::Scope::Program(root.clone());
-    let fns = (d.fns.ids()).filter(|&id| at == Some(d.f(id).module)).collect();
+    let fns = (d.fns.ids())
+        .filter(|&id| at == Some(d.f(id).module))
+        .collect();
     let said = match said_alone(db, (&scope, &build), &*d, &*d, &keyed, fns) {
         Ok(said) => said,
         Err(e) => return vec![Diag::internal(&e)],
@@ -1100,9 +1102,7 @@ fn std_unchecked_in(
         },
         build,
         &check::Ids::default(),
-        Some(crate::Seed {
-            top: &d.statements,
-        }),
+        Some(crate::Seed { top: &d.statements }),
     )
     .finish();
     let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())

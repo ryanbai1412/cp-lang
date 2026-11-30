@@ -46,4 +46,3 @@ pub struct Dom {
     /// The traits its impl rows are of, `Domain` and `Ordered` (S11): what link reads for it.
     pub impls: Vec<TraitId>,
 }
-

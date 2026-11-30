@@ -455,7 +455,9 @@ pub fn lowered_doms(
     d: &dyn Signatures,
     ds: &Domains,
 ) -> std::collections::BTreeMap<DomId, cpl_next_ir::whole::Dom> {
-    ds.iter().map(|(i, x)| (i.clone(), lowered_dom(d, i, x))).collect()
+    ds.iter()
+        .map(|(i, x)| (i.clone(), lowered_dom(d, i, x)))
+        .collect()
 }
 
 /// Domain `i` as link and the backends read it: its size and first position, and the traits

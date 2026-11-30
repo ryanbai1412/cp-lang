@@ -133,9 +133,7 @@ impl Query for Tops {
             },
             Build::program(None, Checks::CHECKED),
             &crate::check::Ids::default(),
-            Some(crate::Seed {
-                top: &d.statements,
-            }),
+            Some(crate::Seed { top: &d.statements }),
         );
         Ok(c.finish_tops().into())
     }
@@ -350,7 +348,9 @@ pub(crate) fn copy_answer(
     build: &Build,
     ask: &crate::check::CopyAsk,
 ) -> Result<crate::check::BodyAnswer, DbError> {
-    fresh(db, &Scope::Program(root.clone()), build, |c| c.finish_copy(ask))
+    fresh(db, &Scope::Program(root.clone()), build, |c| {
+        c.finish_copy(ask)
+    })
 }
 
 /// The declarations of `scope`: the program at its root with std, or std alone.
