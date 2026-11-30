@@ -354,8 +354,6 @@ struct Demanded<'a> {
         &[ty::Ty],
         &[Asked],
     ) -> Option<std::sync::Arc<check::InstanceAnswer>>,
-    /// The instances the program's own check made, which its lowering has.
-    program_insts: HashMap<(check::BodyKey, Vec<ty::Ty>), u64>,
     /// Each instance's answer, and the instance whose body asked for it: the chain a growth
     /// is said along.
     answers: std::cell::RefCell<HashMap<Asked, Option<std::sync::Arc<check::InstanceAnswer>>>>,
@@ -426,7 +424,6 @@ impl<'a> Demanded<'a> {
             body: asks.body,
             copy: asks.copy,
             instance: asks.instance,
-            program_insts: t.ids.insts.clone(),
             answers: Default::default(),
             asker: Default::default(),
             asks: Default::default(),
@@ -453,9 +450,6 @@ impl<'a> Demanded<'a> {
             adds_from: Default::default(),
         };
         demand.mark_program(&mut g.funcs, &mut g.globals);
-        for (_, f, tf) in &t.insts {
-            demand.diagnose(*f, tf);
-        }
         demand.ask(&t.copies);
         demand
     }
@@ -575,10 +569,6 @@ impl inst::Demand for Demanded<'_> {
         }
         let ask: Asked = (g, targs.to_vec());
         let k = |c| ir::FuncKey::Ctx(g, c);
-        if let Some(&c) = self.program_insts.get(&(key.clone(), targs.to_vec())) {
-            self.chain.borrow_mut().insert(k(c), ask);
-            return Some((c, Vec::new()));
-        }
         let known = self.answers.borrow().get(&ask).cloned();
         let a = match known {
             Some(a) => a,
@@ -902,7 +892,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
     let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
-    let keyed = linked::DbKeyed::program(db, root);
+    let keyed = linked::DbKeyed::program(db, root, build);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
     out.extend(diags(Stage::Check, &t.errors));
@@ -919,7 +909,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
     let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
         let key = (
-            root.clone(),
+            linked::Scope::Program(root.clone()),
             build.clone(),
             k.clone(),
             ts.to_vec(),
@@ -1097,9 +1087,9 @@ pub(crate) fn std_group_unchecked(
         .filter_map(|&i| d.module_names.iter().position(|n| *n == index.names[i]))
         .map(decls::ModId)
         .collect();
-    let keyed = linked::DbKeyed::std(db);
-    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let build = Build::program(judge.cloned(), checks);
+    let keyed = linked::DbKeyed::std(db, &build);
+    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let fns = (d.fns.ids())
         .filter(|&id| at.contains(&d.f(id).module))
         .collect();
@@ -1157,9 +1147,9 @@ fn std_unchecked_in(
     let at = (d.module_names.iter())
         .position(|n| n == m)
         .map(decls::ModId);
-    let keyed = linked::DbKeyed::program(db, root);
-    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let build = Build::program(judge.cloned(), checks);
+    let keyed = linked::DbKeyed::program(db, root, &build);
+    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let scope = linked::Scope::Program(root.clone());
     let fns = (d.fns.ids())
         .filter(|&id| at == Some(d.f(id).module))

@@ -877,11 +877,11 @@ fn types_told_apart_by_domains_share_a_representation() {
 }
 
 /// A body an edit leaves alone checks to the same typed body, with the lambdas and set calls
-/// it makes keeping the ids the earlier check gave them (`check`'s `prior`). The edit changes
-/// the body's length; spans count from each item's start, and a blank line parts items.
+/// it makes keeping their ids: each is named by the body that makes it. The edit changes the
+/// body's length; spans count from each item's start, and a blank line parts items.
 #[test]
 fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
-    let typed = |src: &str, prior: &check::Ids| {
+    let typed = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
         let loaded = modules::load(&db, &root);
         let d = decls::collect(
@@ -890,7 +890,8 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let build = Build::program(None, Checks::CHECKED);
+        let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
@@ -899,8 +900,8 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
                 consts: &values,
                 keyed: &keyed,
             },
-            Build::program(None, Checks::CHECKED),
-            prior,
+            build,
+            &check::Ids::default(),
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
@@ -910,7 +911,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             .filter_map(|id| answered(&db, &root, id).map(|f| (id, f)))
             .map(|(id, f)| (d.f(id).name.clone(), format!("{:?}", (&f.body, &f.ret))))
             .collect();
-        (bodies, t.ids)
+        bodies
     };
     let program = |b: &str| {
         format!(
@@ -918,25 +919,19 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
         )
     };
     let after = program("    g(n) * apply_twice((z) => z, 2) + 100");
-    let (was, ids) = typed(&program("    g(n) * 2"), &check::Ids::default());
-    let (now, _) = typed(&after, &ids);
+    let was = typed(&program("    g(n) * 2"));
+    let now = typed(&after);
     for f in ["apply_twice", "left", "right"] {
         assert_eq!(was[f], now[f], "{f}");
     }
     assert_ne!(was["edited"], now["edited"]);
-    // Lambdas and set-passing calls are named by the body that makes them, so even a check
-    // that starts with no prior numbering leaves the others' ids alone.
-    let (fresh, _) = typed(&after, &check::Ids::default());
-    for f in ["apply_twice", "left", "right"] {
-        assert_eq!(was[f], fresh[f], "{f}");
-    }
 }
 
 /// A body's ranges keep the ids an earlier check gave them under where the body is written,
 /// not its `FnId`: a fn added before them renumbers every `FnId` and moves none of them.
 #[test]
 fn a_fn_added_before_others_leaves_their_range_ids() {
-    let ranges = |src: &str, prior: &check::Ids| {
+    let ranges = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
         let loaded = modules::load(&db, &root);
         let d = decls::collect(
@@ -945,7 +940,8 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let build = Build::program(None, Checks::CHECKED);
+        let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
@@ -954,8 +950,8 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
                 consts: &values,
                 keyed: &keyed,
             },
-            Build::program(None, Checks::CHECKED),
-            prior,
+            build,
+            &check::Ids::default(),
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
@@ -972,13 +968,13 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             })
             .collect();
         by.sort();
-        (by, t.ids)
+        by
     };
     let fns = "fn left(n: Int) -> Int:\n    let a: 0..n = 0\n    let b: 0..n = 0\n    a + b\n\nfn right(n: Int) -> Int:\n    let c: 0..n = 0\n    c\n\nprint(left(3), right(4))\n";
-    let (was, ids) = ranges(fns, &check::Ids::default());
+    let was = ranges(fns);
     assert!(was.iter().all(|(_, r)| !r.is_empty()), "{was:?}");
     let before = "fn before(n: Int) -> Int:\n    let z: 0..n = 0\n    z\n\n";
-    let (now, _) = ranges(&format!("{before}{fns}"), &ids);
+    let now = ranges(&format!("{before}{fns}"));
     assert_eq!(was, now);
 }
 
@@ -1020,7 +1016,8 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let build = Build::program(None, Checks::CHECKED);
+        let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
@@ -1132,7 +1129,8 @@ fn an_instance_asked_twice_is_checked_once() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let build = Build::program(None, Checks::CHECKED);
+        let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
@@ -1217,7 +1215,8 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let build = Build::program(None, Checks::CHECKED);
+        let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
@@ -2043,7 +2042,8 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
         &loaded.seen,
         &loaded.prelude,
     );
-    let keyed = crate::linked::DbKeyed::program(&db, &root);
+    let build = Build::program(None, Checks::CHECKED);
+    let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let mine: Vec<_> = (d.fns.ids())
         .filter(|f| d.of_program(d.f(*f).module) && d.f(*f).owner.is_none())

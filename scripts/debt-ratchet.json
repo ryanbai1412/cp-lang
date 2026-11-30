@@ -3560,14 +3560,14 @@
   "next_inner_facade_items": 55,
   "next_link_typed_fields": 0,
   "next_hidden_generic_copies": 25,
-  "next_lower_relay_fields": 2,
+  "next_lower_relay_fields": 1,
   "next_retained_check_state": 0,
   "next_check_owned_decisions": 3,
   "next_driver_relay_fields": 2,
-  "next_retained_check_tables": 4,
-  "next_phase1_leftovers": 23,
+  "next_retained_check_tables": 3,
+  "next_phase1_leftovers": 22,
   "next_fnid_in_answers": 2,
-  "next_hash_order_reads": 52,
+  "next_hash_order_reads": 51,
   "next_text_after_resolve": 0,
-  "next_bundle_fields": 15
+  "next_bundle_fields": 13
 }

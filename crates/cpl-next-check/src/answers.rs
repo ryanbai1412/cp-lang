@@ -25,6 +25,14 @@ impl Checker<'_> {
         a.per_instance = cx.per_instance.contains(&g);
         Some(a)
     }
+    /// Whether fn `f`'s body walks a type parameter's fields (R08.2.13, `per_instance`),
+    /// checked alone and without asking for its calls' instances, which do not decide it.
+    pub fn finish_walks(mut self, f: FnId) -> bool {
+        let cx = &mut self.cx;
+        cx.walks_only = true;
+        cx.check_fn(f, Vec::new());
+        cx.per_instance.contains(&f)
+    }
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
     pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {
         let cx = &mut self.cx;
@@ -69,13 +77,15 @@ impl Checker<'_> {
         cx.inst_stack = chain.to_vec();
         let before = cx.domains.clone();
         let mut made = Vec::new();
-        let copy = cx.check_instance(g, key.at_impl.clone(), targs, &at, Some(&mut made));
+        let got = cx.check_instance(g, key.at_impl.clone(), targs, &at, &mut made);
+        let (copy, fixed) = got.map_or((None, Vec::new()), |(c, f)| (Some(c), f));
         let mut msgs = std::mem::take(&mut cx.errors);
         msgs.append(&mut cx.growth);
         let typed = made.pop().map(|(_, _, tf)| tf);
         let lambdas = instances::made_lambdas(cx, &had);
         InstanceAnswer {
             copy,
+            fixed,
             typed,
             msgs,
             lambdas,
@@ -94,4 +104,36 @@ pub fn has_body(items: &dyn Items, g: FnId) -> bool {
     let lowered_intrinsic = f.intrinsic.is_some() && !of_trait;
     let undeclared = matches!(f.body, decls::Body::None) && !of_trait;
     !(lowered_intrinsic || undeclared)
+}
+
+/// Whether fn `f`'s body calls the `fields` role's fn (R08.2.13): only such a body can walk a
+/// type parameter's fields, so only it is checked for `per_instance`. A local that shadows the
+/// name still counts, which costs that check and nothing else.
+pub fn walks_fields(
+    items: &dyn views::Signatures,
+    names: &dyn views::Names,
+    rows: &dyn views::RoleRows,
+    bodies: &dyn views::Bodies,
+    f: FnId,
+) -> bool {
+    let Some(fields) = rows.role_fn(Role::Fields) else {
+        return false;
+    };
+    let d = items.f(f);
+    let body = (bodies.item(&d.item)).and_then(|it| decls::body_of(items, f, &it));
+    let node = match &body {
+        Some(next::FnBody::Block(b)) => b.syntax().clone(),
+        Some(next::FnBody::Expr(e)) => e.syntax().clone(),
+        None => return false,
+    };
+    node.descendants().filter_map(next::Expr::cast).any(|e| {
+        let next::Expr::Call(c) = e else {
+            return false;
+        };
+        let Some(next::Expr::Name(n)) = c.callee() else {
+            return false;
+        };
+        let named = (n.ident()).and_then(|i| items.sym(i.text()));
+        named.and_then(|s| names.fn_named(d.module, s)) == Some(fields)
+    })
 }

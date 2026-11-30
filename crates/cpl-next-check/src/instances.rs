@@ -133,7 +133,7 @@ impl Cx<'_> {
     /// parameter's fields at type arguments that walk decides (`chain`'s `T`, what it yields)
     /// has its instance checked now, so what the instance fixes reaches this body's types.
     pub(super) fn demand_open(&mut self, calls: Vec<(Edge, SourceId)>) {
-        for (e, at) in calls {
+        for (e, _) in calls {
             let Edge::Fn(g, t) = e;
             // What the call passes in must be settled first: an instance checked over a literal's
             // open type would pick that type's impls by itself.
@@ -142,16 +142,19 @@ impl Cx<'_> {
             if !settled || !t.iter().any(|t| self.open_now(t, true)) {
                 continue;
             }
-            let f = self.items.f(g);
-            let checkable =
-                !matches!(f.body, cpl_next_decls::decls::Body::None) && f.intrinsic.is_none();
-            if checkable && !self.fns.contains_key(&g) && !self.ret_busy.contains(&g) {
-                self.check_now(g);
+            if self.walks_only || !self.keyed.per_instance(g) {
+                continue;
             }
             let key: Vec<Ty> = t.iter().map(|t| self.concrete(t)).collect();
-            let body = self.body_key(g, None);
-            if self.per_instance.contains(&g) && !self.ids.insts.contains_key(&(body, key)) {
-                self.check_instance(g, None, &t, &at, None);
+            // A walk calling itself at the types it is checked at is that same instance.
+            if (self.inst_stack.iter()).any(|(h, ts)| *h == g && *ts == key) {
+                continue;
+            }
+            let Some(a) = self.keyed.instance(g, &key) else {
+                continue;
+            };
+            for (t, f) in t.iter().zip(&a.fixed) {
+                self.unify(t, f);
             }
         }
     }
@@ -163,8 +166,8 @@ impl Cx<'_> {
         im: Option<SourceId>,
         targs: &[Ty],
         at: &SourceId,
-        into: Option<&mut Vec<(u64, FnId, TypedFn)>>,
-    ) -> Option<u64> {
+        into: &mut Vec<(u64, FnId, TypedFn)>,
+    ) -> Option<(u64, Vec<Ty>)> {
         let given = targs;
         let targs: Vec<Ty> = given.iter().map(|t| self.concrete(t)).collect();
         let targs = &targs[..];
@@ -197,13 +200,10 @@ impl Cx<'_> {
         said.extend(fresh);
         // Another call reached the same instance first: this check of it is that one's.
         if let Some(&old) = self.ids.insts.get(&(body.clone(), fixed.clone())) {
-            return Some(old);
+            return Some((old, fixed));
         }
         self.ids.insts.insert((body, fixed.clone()), k);
-        match into {
-            Some(v) => v.push((k, g, tf)),
-            None => self.inst_fns.push((k, g, tf)),
-        }
+        into.push((k, g, tf));
         let name = self.items.f(g).name.clone();
         let shown: Vec<String> = fixed.iter().map(|t| self.show(t)).collect();
         let label = format!("this call checks `{name}` at `{}`", shown.join(", "));
@@ -214,7 +214,7 @@ impl Cx<'_> {
                 self.errors.push(m);
             }
         }
-        Some(k)
+        Some((k, fixed))
     }
     /// A walk reached again at larger type arguments than it is being checked at: its
     /// instances would never end (R08.2.13).
@@ -251,6 +251,9 @@ impl Cx<'_> {
 pub struct InstanceAnswer {
     /// The copy it is checked as; `None` where it reaches itself at a type that grows (E0319).
     pub copy: Option<u64>,
+    /// Its type arguments as its check fixed them, which the call that reached it unifies
+    /// with its own.
+    pub fixed: Vec<Ty>,
     /// Its body at the instance's types, when this answer made the copy: `None` with a copy is
     /// one another call made first.
     pub typed: Option<TypedFn>,

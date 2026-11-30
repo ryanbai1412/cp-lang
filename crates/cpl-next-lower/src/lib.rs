@@ -140,7 +140,6 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
             maker: None,
             shown: "top level".into(),
             guards: Vec::new(),
-            instances: Vec::new(),
             declared: Vec::new(),
             fast: None,
         },
@@ -155,16 +154,6 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     );
     for f in lw.lambdas.drain(..) {
         out.funcs.insert(f.key.clone(), f);
-    }
-    for (k, id, tf) in &typed.insts {
-        let l = lower_copy(&v, FuncKey::Ctx(*id, *k), *id, tf);
-        absorb(&mut out.funcs, &mut lw, l);
-    }
-    for ((body, targs), k) in &typed.ids.insts {
-        let Some(g) = body.fn_id(d) else { continue };
-        if let Some(f) = out.funcs.get_mut(&FuncKey::Decl(g)) {
-            f.instances.push((targs.clone(), *k));
-        }
     }
     out.errors = lw.errors;
     out.untyped = lw.untyped;
@@ -268,7 +257,6 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         maker: None,
         shown: shown_name(items, fd),
         guards: Vec::new(),
-        instances: Vec::new(),
         declared: Vec::new(),
         fast: fd.fast.as_deref().map(|n| {
             Intr::named(n).unwrap_or_else(|| {
@@ -325,13 +313,6 @@ fn finish(lw: &mut Lw, tf: &TypedFn) -> Vec<Stmt<Ty>> {
     body
 }
 
-/// `l`'s fns added to `funcs`, and its errors and untyped expressions to `lw`'s.
-fn absorb(funcs: &mut HashMap<FuncKey, Func<Ty>>, lw: &mut Lw, l: Lowered) {
-    lw.errors.extend(l.errors);
-    lw.untyped.extend(l.untyped);
-    funcs.extend(l.funcs.into_iter().map(|f| (f.key.clone(), f)));
-}
-
 /// The intrinsics the code lowered so far names as values, each a fn calling its operation.
 fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
     let mut made = Vec::new();
@@ -372,7 +353,6 @@ fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
             ret: fd.ret.clone(),
             region: None,
             guards: Vec::new(),
-            instances: Vec::new(),
             declared: Vec::new(),
             fast: None,
             line: lw.lines.program_line(&fd.span),
@@ -1583,7 +1563,6 @@ impl Lw<'_> {
                     maker: None,
                     shown: "case".into(),
                     guards: Vec::new(),
-                    instances: Vec::new(),
                     declared: Vec::new(),
                     fast: None,
                 });
@@ -1824,7 +1803,6 @@ impl Lw<'_> {
             maker: Some(self.key.clone()),
             shown: "lambda".into(),
             guards: self.guards.clone(),
-            instances: Vec::new(),
             declared: Vec::new(),
             fast: None,
         });

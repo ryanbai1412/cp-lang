@@ -40,7 +40,6 @@ pub fn lower_const(v: &ItemIn, c: cpl_next_ir::ids::ItemNo, row: &Local, tf: &Ty
         maker: None,
         shown: row.name.clone(),
         guards: Vec::new(),
-        instances: Vec::new(),
         declared: Vec::new(),
         fast: None,
     };

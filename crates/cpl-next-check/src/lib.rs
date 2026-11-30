@@ -40,6 +40,7 @@ pub use answers::has_body;
 mod from_op;
 mod index;
 mod instances;
+pub use answers::walks_fields;
 pub use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer};
 mod labels;
 mod lambda;
@@ -480,9 +481,6 @@ pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
     pub checks: Checks,
     pub domains: Domains,
-    /// The instances the top level checked where it called them, since what they fix is part
-    /// of its own inference.
-    pub insts: Vec<(u64, FnId, TypedFn)>,
     /// The context copies the top level calls (R09.1.4), each its own copy answer.
     pub copies: Vec<CopyAsk>,
     pub globals: Vec<Local>,
@@ -495,7 +493,6 @@ pub struct Typed {
     /// each global's sets, and each call passing a set argument (`SetTy::AddedAt`).
     pub adds: cpl_next_ir::ty::SetAdds,
     pub errors: Vec<Msg>,
-    pub ids: Ids,
 }
 
 enum SetVar {
@@ -628,8 +625,9 @@ struct Cx<'a> {
     /// The fns whose body walks or builds a type parameter's fields: each instance a concrete
     /// call reaches is checked on its own (R08.2.13).
     per_instance: HashSet<FnId>,
-    /// The instance copies checked from inside another body's check, for the driver to take.
-    inst_fns: Vec<(u64, FnId, TypedFn)>,
+    /// Whether this check only asks which fns walk a type parameter's fields, so its calls'
+    /// instances are not asked for (`finish_walks`).
+    walks_only: bool,
     /// The type arguments the last instance copy was checked at, as it solved them.
     inst_done: Vec<Ty>,
     /// The instance copies being checked, outermost first: one reaching its own fn at a type
@@ -661,8 +659,6 @@ struct Cx<'a> {
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
     /// top level fills them (R02.10.3).
     top_ranges: HashMap<cpl_next_ir::ids::SourceId, RangeInfo>,
-    /// The fns whose `_` result is being fixed by checking their bodies, innermost last.
-    ret_busy: Vec<FnId>,
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
     fns: HashMap<FnId, TypedFn>,
     /// Each library `const`'s global, once its initializer is checked.
@@ -920,6 +916,12 @@ pub trait Keyed {
     fn ret_cycle(&self, f: FnId) -> Option<Msg>;
     /// The E0319 errors of `f`'s calls that are a growing cycle's first (R08.2.10, `expansive`).
     fn expansive(&self, f: FnId) -> Vec<Msg>;
+    /// Whether fn `f`'s body walks a type parameter's fields, so each concrete call of it
+    /// checks its own instance (R08.2.13, `per_instance`).
+    fn per_instance(&self, f: FnId) -> bool;
+    /// Fn `g`'s instance at concrete `targs` (R08.2.13), checked alone and reached through the
+    /// instances this check is inside (`instance`): `None` for a check with none to read.
+    fn instance(&self, g: FnId, targs: &[Ty]) -> Option<std::sync::Arc<InstanceAnswer>>;
 }
 
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
@@ -1023,7 +1025,7 @@ impl<'a> Checker<'a> {
             per_instance: HashSet::new(),
             walk_errs: Vec::new(),
             growth: Vec::new(),
-            inst_fns: Vec::new(),
+            walks_only: false,
             inst_done: Vec::new(),
             inst_stack: Vec::new(),
             items,
@@ -1069,7 +1071,6 @@ impl<'a> Checker<'a> {
             none_lets: HashSet::new(),
             ranges: HashMap::new(),
             top_ranges: HashMap::new(),
-            ret_busy: Vec::new(),
             fns: HashMap::new(),
             consts: HashMap::new(),
             const_busy: HashSet::new(),
@@ -1426,7 +1427,6 @@ impl<'a> Checker<'a> {
         cx.own_global_sets();
         cx.settle_records();
         cx.settle_globals();
-        let mut insts = std::mem::take(&mut cx.inst_fns);
         let copies = cx.asked_copies();
         // Every top value's global is filled by its `let` when that `let` ran here (a constant's
         // run leaves out the program's `let`s); one left unfilled with no refusal to explain it
@@ -1454,7 +1454,6 @@ impl<'a> Checker<'a> {
         }
         cx.unfixed_targs(errs);
         cx.rejected_defaults();
-        insts.sort_by_key(|c| c.0);
         let mut globals = cx.globals.clone();
         for g in &mut globals {
             g.ty = cx.zonk(&g.ty);
@@ -1482,7 +1481,6 @@ impl<'a> Checker<'a> {
         let typed = Typed {
             checks: cx.checks,
             domains: cx.domains.clone(),
-            insts,
             copies,
             globals,
             values,
@@ -1490,7 +1488,6 @@ impl<'a> Checker<'a> {
             lambdas,
             adds,
             errors: cx.errors.clone(),
-            ids: cx.ids.clone(),
         };
         (typed, cx)
     }

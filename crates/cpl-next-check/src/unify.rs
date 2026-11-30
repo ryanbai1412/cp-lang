@@ -33,13 +33,6 @@ impl<'a> Cx<'a> {
         let tf = self.fns.get(&f).filter(|_| self.facts.ret_hole(f))?;
         ground(&tf.ret).then(|| tf.ret.clone())
     }
-    /// Checks `f`'s body now, from inside the check of the body at hand.
-    pub(super) fn check_now(&mut self, f: FnId) {
-        self.ret_busy.push(f);
-        let tf = self.nested(f, 0, None);
-        self.ret_busy.pop();
-        self.fns.insert(f, tf);
-    }
     /// `f`'s body checked as copy `copy` at `inst`, from inside the check of another body,
     /// which resumes after it.
     pub(super) fn nested(&mut self, f: FnId, copy: u64, inst: Option<Vec<Ty>>) -> TypedFn {

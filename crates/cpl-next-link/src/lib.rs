@@ -231,7 +231,6 @@ fn value_only(f: &Func<Ty>) -> Func<CTy> {
         shown: f.shown.clone(),
         guards: Vec::new(),
         fast: None,
-        instances: Vec::new(),
         declared: Vec::new(),
     }
 }
@@ -649,7 +648,6 @@ impl Link<'_> {
             shown: f.shown.clone(),
             guards: Vec::new(),
             fast: f.fast,
-            instances: Vec::new(),
             declared: (f.locals.iter())
                 .map(|t| Declared::of(t, self.structs_in))
                 .collect(),
@@ -942,30 +940,8 @@ impl Link<'_> {
         let FuncKey::Decl(g) = k.func else {
             return k;
         };
-        let Some(body) = self.body(&k.func) else {
+        if self.body(&k.func).is_none() {
             return k;
-        };
-        let f = &*body;
-        let none = Env {
-            targs: &[],
-            sets: &[],
-            own: None,
-            deps: &[],
-            targ_deps: &[],
-        };
-        let instances = f.instances.clone();
-        for (targs, c) in instances {
-            // `Lent` marks a slot, not a type: an instance is the same at a lent argument.
-            let at: Vec<Ty> = targs.iter().map(|t| self.targ(t, &none).to_ty()).collect();
-            if at
-                .iter()
-                .eq(k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>().iter())
-            {
-                return InstKey {
-                    func: FuncKey::Ctx(g, c),
-                    ..k
-                };
-            }
         }
         let ask = (g, k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>());
         let c = match self.asked.get(&ask) {
