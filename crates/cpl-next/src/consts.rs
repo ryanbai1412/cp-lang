@@ -220,7 +220,6 @@ impl<'a> Evaluator<'a> {
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
             Some(crate::Seed {
-                library: &[],
                 top: main,
             }),
         );
@@ -264,7 +263,6 @@ impl<'a> Evaluator<'a> {
                 build,
                 &ids,
                 Some(crate::Seed {
-                    library: &[],
                     top: &[],
                 }),
             )
@@ -284,7 +282,9 @@ impl<'a> Evaluator<'a> {
             answers: Default::default(),
             asker: Default::default(),
             asks: Default::default(),
-            program_said: t.fns.keys().copied().collect(),
+            keyed: self.keyed,
+            diagnosed: Default::default(),
+            decided: Default::default(),
             items: d,
             facts: d,
             lines: self.loaded,
@@ -302,6 +302,9 @@ impl<'a> Evaluator<'a> {
             adds: std::cell::RefCell::new(low.adds.clone()),
             adds_from: Default::default(),
         };
+        for (_, g, tf) in &t.ctx_fns {
+            demand.diagnose(*g, tf);
+        }
         let v = inst::Inputs {
             items: d,
             names: d,
@@ -332,11 +335,6 @@ impl<'a> Evaluator<'a> {
                 .map(|f| (f.key.clone(), f)),
         );
         if !(checked.is_empty() && lowered.is_empty()) {
-            return Ran::Open;
-        }
-        if (crate::ran(&prog).into_iter())
-            .any(|id| t.deferred.contains_key(&id) || !low.quiet.of(id).is_empty())
-        {
             return Ran::Open;
         }
         let owned = own::after(d, &mut prog, &low.funcs);

@@ -30,9 +30,6 @@ pub struct Generic {
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
     /// (R09.1.3): `(k, impl fn)` to that fn's copy.
     pub ctx_impls: HashMap<(u64, FnId), u64>,
-    /// Lowering's own errors in each fn the checker reached only through a trait: the build
-    /// says them if link makes an instance of the fn, as it does the checker's.
-    pub quiet: cpl_next_ir::msg::Deferred,
 }
 
 struct Lw<'a> {
@@ -115,7 +112,6 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         },
         whole: whole(d, typed),
         ctx_impls: ctx_impls(d, d, &typed.ctx_fns),
-        quiet: Default::default(),
     };
     let checked = |f: FnId| cpl_next_check::has_body(d, f);
     let tys: Vec<Ty> = typed.globals.iter().map(|g| g.ty.clone()).collect();
@@ -173,16 +169,8 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     for f in lw.lambdas.drain(..) {
         out.funcs.insert(f.key.clone(), f);
     }
-    let copies = (typed.ctx_fns.iter()).map(|(k, id, tf)| (FuncKey::Ctx(*id, *k), id, tf));
-    let all: Vec<_> = (typed.fns.iter())
-        .map(|(id, tf)| (FuncKey::Decl(*id), id, tf))
-        .chain(copies)
-        .collect();
-    for (key, id, tf) in all {
-        let mut l = lower_copy(&v, key, *id, tf, typed.quiet.contains(id));
-        if !l.quiet.is_empty() {
-            out.quiet.add(*id, std::mem::take(&mut l.quiet));
-        }
+    for (k, id, tf) in &typed.ctx_fns {
+        let l = lower_copy(&v, FuncKey::Ctx(*id, *k), *id, tf);
         absorb(&mut out.funcs, &mut lw, l);
     }
     for ((body, targs), k) in &typed.ids.insts {
@@ -236,17 +224,16 @@ pub struct ItemIn<'a> {
 }
 
 /// One body lowered as `key`: its fn, the lambdas it makes and the intrinsic fns it names as
-/// values, each keyed for link to merge, with lowering's errors, said or kept quiet.
+/// values, each keyed for link to merge, with lowering's errors.
 pub struct Lowered {
     pub funcs: Vec<Func<Ty>>,
     pub errors: Vec<Msg>,
-    pub quiet: Vec<Msg>,
     pub untyped: Vec<SourceId>,
 }
 
 /// Body `tf` of `g` lowered as `key` (`Decl(g)`, or `Ctx(g, copy)` for the copy an instance
-/// check answered, R08.2.13); `quiet` keeps its errors for link to say if it makes an instance.
-pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) -> Lowered {
+/// check answered, R08.2.13).
+pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
     let mut lw = lw(v);
     let (items, facts) = (v.items, v.facts);
     let fd = items.f(g);
@@ -267,12 +254,6 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) 
     }
     let body = finish(&mut lw, tf);
     let mut said = std::mem::take(&mut lw.errors);
-    let quiet = match quiet {
-        true => (said.drain(..))
-            .map(|e| e.from_layer(cpl_next_ir::msg::Stage::Lower.name()))
-            .collect(),
-        false => Vec::new(),
-    };
     let (sites, origins) = lw.take_sites();
     let func = Func {
         key,
@@ -317,7 +298,6 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn, quiet: bool) 
     Lowered {
         funcs,
         errors: said,
-        quiet,
         untyped: lw.untyped,
     }
 }

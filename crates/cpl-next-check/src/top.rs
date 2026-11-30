@@ -149,7 +149,6 @@ impl Cx<'_> {
         let own = std::mem::replace(&mut self.b, reader);
         let tops = own.let_ranges.into_iter();
         (self.b.let_ranges).extend(tops.filter(|(v, _)| matches!(v, VarRef::Global(_))));
-        self.name_types(&out);
         let ty = e.ty.clone();
         let row = Local {
             binds: None,

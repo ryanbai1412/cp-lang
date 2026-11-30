@@ -328,6 +328,9 @@ pub(crate) struct Front {
     d: std::sync::Arc<decls::Decls>,
     t: check::Typed,
     g: lower::Generic,
+    /// Each program fn's body, answered alone, and the domains the top level and they declare.
+    fn_bodies: Vec<(ty::FnId, std::sync::Arc<check::BodyAnswer>)>,
+    domains: check::Domains,
     diags: Vec<Diag>,
     /// The program linked, where it checked clean and the caller asked for it.
     linked: Option<inst::Program>,
@@ -359,8 +362,11 @@ struct Demanded<'a> {
     asker: std::cell::RefCell<HashMap<Asked, Asked>>,
     /// The context copies the answers so far ask for; `None` once answered.
     asks: std::cell::RefCell<HashMap<(ty::FnId, u64), Option<check::CopyAsk>>>,
-    /// The fns the program's check checked, whose errors it said.
-    program_said: std::collections::HashSet<ty::FnId>,
+    /// The keyed answers what is said of a fn beyond its body reads, and the fns said so far:
+    /// each fn once, and the `@reject`s a generic call decides once.
+    keyed: &'a dyn check::Keyed,
+    diagnosed: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
+    decided: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
     items: &'a dyn cpl_next_decls::views::Signatures,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
     lines: &'a dyn cpl_next_decls::views::Lines,
@@ -395,7 +401,7 @@ impl Demanded<'_> {
         tf: &check::TypedFn,
         lambdas: Vec<(ty::LambdaId, check::LambdaInfo)>,
     ) -> Vec<ir::Func<ty::Ty>> {
-        self.lowered_by(lambdas, |v| lower::lower_copy(v, k, g, tf, false))
+        self.lowered_by(lambdas, |v| lower::lower_copy(v, k, g, tf))
     }
     /// What `lower` lowers, given the lambdas checked with it, marked: its fns and lambdas.
     fn lowered_by(
@@ -464,14 +470,11 @@ impl Demanded<'_> {
     }
 }
 
-/// The program's set adds and every answer's link reached: a fn the program's check did not
-/// check gives its own when link first reads them.
+/// The top level's set adds and every body's: a fn gives its own when link first reads them.
 impl cpl_next_decls::views::Summaries for Demanded<'_> {
     fn adds(&self, f: ty::FnId, slot: usize) -> Option<ty::SetTy> {
-        if !self.program_said.contains(&f) {
-            if let Some(a) = (self.body)(f) {
-                self.take_adds(ir::FuncKey::Decl(f), &a.adds);
-            }
+        if let Some(a) = (self.body)(f) {
+            self.take_adds(ir::FuncKey::Decl(f), &a.adds);
         }
         self.adds.borrow().params.get(&(f, slot)).cloned()
     }
@@ -561,9 +564,8 @@ impl inst::Demand for Demanded<'_> {
         let Some(a) = a else {
             return Vec::new();
         };
-        if !matches!(k, ir::FuncKey::Decl(g) if self.program_said.contains(&g)) {
-            self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
-        }
+        self.say(a.msgs.iter().cloned());
+        self.diagnose(g, &a.typed);
         self.ask(&a.copies);
         self.take_adds(k.clone(), &a.adds);
         self.take_domains(&k, &a.domains);
@@ -572,6 +574,26 @@ impl inst::Demand for Demanded<'_> {
 }
 
 impl Demanded<'_> {
+    /// Says each of `ms` not said already: an item's own errors come with each body reaching it.
+    fn say(&self, ms: impl IntoIterator<Item = diag::Msg>) {
+        let said = &mut self.said.borrow_mut().0;
+        for m in ms {
+            if !said.contains(&m) {
+                said.push(m);
+            }
+        }
+    }
+    /// Says what is said of fn `g` beyond body `tf`'s own errors: once per fn, and the
+    /// `@reject`s its generic calls decide once.
+    fn diagnose(&self, g: ty::FnId, tf: &check::TypedFn) {
+        if self.diagnosed.borrow_mut().insert(g) {
+            self.say(fn_said(self.keyed, self.facts, g));
+        }
+        let decides = decided(self.keyed, g, tf);
+        if !decides.is_empty() && self.decided.borrow_mut().insert(g) {
+            self.say(decides);
+        }
+    }
     /// Keeps the domains an answer declares, lowered, for link.
     fn take_domains(&self, k: &ir::FuncKey, ds: &[(ty::DomId, check::DomInfo)]) {
         let lowered = ds
@@ -610,7 +632,6 @@ fn staged(
 /// the top-level items it checks in order. A keyed answer's check seeds nothing and checks only
 /// what its answer asks for (structure.md change 1b).
 pub(crate) struct Seed<'s> {
-    pub library: &'s [decls::ModId],
     pub top: &'s [ItemId],
 }
 
@@ -646,7 +667,7 @@ pub(crate) fn checker<'a>(
     for (i, name) in &d.fresh_doms {
         c.fresh_dom(i.clone(), name);
     }
-    let Some(Seed { library, top }) = seed else {
+    let Some(Seed { top }) = seed else {
         return c;
     };
     for (at, code, msg) in &d.misdeclared {
@@ -667,24 +688,65 @@ pub(crate) fn checker<'a>(
         }
         c.fields(s);
     }
-    for id in d.fns.ids() {
-        let m = d.f(id).module;
-        if library.contains(&m) || d.of_program(m) || MarkSearches::traces(d, id) {
-            c.body(id);
-        }
-    }
     c
 }
 
-/// The declared fns `prog` runs, once each, in the order link made their instances: what the
-/// checker and lowering left to say of a fn reached only through a trait (`Typed::deferred`,
-/// `Generic::quiet`) is said for these alone.
-fn ran(prog: &inst::Program) -> Vec<ty::FnId> {
-    let mut said = std::collections::HashSet::new();
-    (prog.insts.iter())
-        .filter_map(|f| f.key.decl())
-        .filter(|f| said.insert(*f))
-        .collect()
+/// Whether fn `id`'s body is answered as soon as its module is checked. A made fn (a record's
+/// impls, a derived one) and one of an impl that is not live are answered once link reaches them.
+fn answered_alone(d: &dyn cpl_next_decls::views::Items, id: ty::FnId) -> bool {
+    let f = d.f(id);
+    let later = |i: decls::ImplId| {
+        let made = matches!(d.imp(i).for_, ty::Ty::Struct(s, ..) if d.s(s).record);
+        !d.live(i) || made
+    };
+    !matches!(f.body, decls::Body::Synth(_))
+        && !matches!(f.owner, Some(decls::Owner::Impl(i)) if later(i))
+}
+
+/// What is said of fn `g` beyond its body's own errors: its `_` result's call cycle and its
+/// growing instantiations.
+fn fn_said(
+    keyed: &dyn check::Keyed,
+    facts: &dyn cpl_next_decls::views::FnFacts,
+    g: ty::FnId,
+) -> Vec<diag::Msg> {
+    let cycle = facts.ret_hole(g).then(|| keyed.ret_cycle(g)).flatten();
+    cycle.into_iter().chain(keyed.expansive(g)).collect()
+}
+
+/// The `@reject`ed defaults body `tf` of `g` decides for its callees. Only a generic call can.
+fn decided(keyed: &dyn check::Keyed, g: ty::FnId, tf: &check::TypedFn) -> Vec<diag::Msg> {
+    if !tf.calls.iter().any(|c| !c.2.is_empty()) {
+        return Vec::new();
+    }
+    keyed.inherited(g).map_or_else(Vec::new, |i| i.decided.clone())
+}
+
+/// Each of `fns` in `scope`, answered alone and said: its body's errors and what is said of it
+/// beyond them, each once.
+fn said_alone(
+    db: &Db,
+    (scope, build): (&linked::Scope, &Build),
+    items: &dyn cpl_next_decls::views::Items,
+    facts: &dyn cpl_next_decls::views::FnFacts,
+    keyed: &dyn check::Keyed,
+    fns: Vec<ty::FnId>,
+) -> Result<Vec<diag::Msg>, DbError> {
+    let mut said: Vec<diag::Msg> = Vec::new();
+    for id in fns.into_iter().filter(|&id| answered_alone(items, id)) {
+        let Some(a) = db.get::<linked::Body>(&(scope.clone(), build.clone(), id))? else {
+            continue;
+        };
+        let more = (a.0.msgs.iter().cloned())
+            .chain(fn_said(keyed, facts, id))
+            .chain(decided(keyed, id, &a.0.typed));
+        for m in more {
+            if !said.contains(&m) {
+                said.push(m);
+            }
+        }
+    }
+    Ok(said)
 }
 
 /// A whole build's link roots: every fn of `fns` and the first `globals` globals.
@@ -699,19 +761,8 @@ pub(crate) fn roots(fns: &HashMap<ir::FuncKey, ir::Func<ty::Ty>>, globals: usize
 /// the program, its copies settled, and ownership's diagnostics.
 fn back(f: &mut Front) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
     let mut prog = f.linked.take()?;
-    let g = &mut f.g;
     let d = &*f.d;
-    let fns = &g.funcs;
-    let mut quiet = Vec::new();
-    for id in ran(&prog) {
-        if let Some(ms) = f.t.deferred.get(&id) {
-            quiet.extend(staged(Stage::Check, ms, &f.loaded, &f.rejected));
-        }
-        quiet.extend(staged(Stage::Lower, g.quiet.of(id), &f.loaded, &f.rejected));
-    }
-    if !quiet.is_empty() {
-        return Some((prog, quiet, own::Owned::default()));
-    }
+    let fns = &f.g.funcs;
     let mut owned = own::after(d, &mut prog, fns);
     let diags = staged(
         Stage::Own,
@@ -748,7 +799,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         build.clone(),
         &check::Ids::default(),
         Some(crate::Seed {
-            library: &[],
             top: &d.statements,
         }),
     )
@@ -756,56 +806,80 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Check, &t.errors));
     let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
+    let holds = own::before(&*d, &mut g.funcs, &mut g.globals);
+        let konst = |c| {
+            let a = db.get::<linked::ConstValue>(&(root.clone(), c));
+            a.ok().flatten().map(|s| s.0)
+        };
+        let body = |f| {
+            let a = db.get::<linked::Body>(&(linked::Scope::Program(root.clone()), build.clone(), f));
+            a.ok().flatten().map(|s| s.0)
+        };
+        let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
+        let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
+            let key = (
+                root.clone(),
+                build.clone(),
+                k.clone(),
+                ts.to_vec(),
+                chain.to_vec(),
+            );
+            db.get::<linked::Instance>(&key).ok().map(|s| s.0)
+        };
+    let demand = Demanded {
+            konst: &konst,
+            body: &body,
+            copy: &copy,
+            instance: &instance,
+            program_insts: t.ids.insts.clone(),
+            answers: Default::default(),
+            asker: Default::default(),
+            asks: Default::default(),
+            keyed: &keyed,
+            diagnosed: Default::default(),
+            decided: Default::default(),
+            items: &*d,
+            facts: &*d,
+            lines: &loaded,
+            rows: t.globals.clone(),
+            checks: t.checks,
+            holds: std::cell::RefCell::new(holds),
+            tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
+            marked: std::cell::RefCell::new(g.globals.iter().map(|g| g.ty.clone()).collect()),
+            mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
+            lambdas: std::cell::RefCell::new(t.lambdas.clone()),
+            chain: Default::default(),
+            said: Default::default(),
+            domains: Default::default(),
+            made: Default::default(),
+            adds: std::cell::RefCell::new(g.adds.clone()),
+            adds_from: Default::default(),
+        };
+    for (_, g, tf) in &t.ctx_fns {
+        demand.diagnose(*g, tf);
+    }
+    // Each body of the program's own fns and of the library fns a mark search traces is answered
+    // and said, linked or not.
+    let mut fn_bodies = Vec::new();
+    for id in d.fns.ids() {
+        let program = d.of_program(d.f(id).module) || MarkSearches::traces(&*d, id);
+        if !program || !answered_alone(&*d, id) {
+            continue;
+        }
+        if let Some(a) = body(id) {
+            inst::Demand::body(&demand, ir::FuncKey::Decl(id));
+            fn_bodies.push((id, a));
+        }
+    }
+    let made = |demand: &Demanded| demand.made.take().into_iter().map(|f| (f.key.clone(), f));
+    g.funcs.extend(made(&demand));
+    let (checked, lowered) = demand.said.take();
+    out.extend(diags(Stage::Check, &checked));
+    out.extend(diags(Stage::Lower, &lowered));
     let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
+    let clean = clean && checked.is_empty() && lowered.is_empty();
     let linked = match link {
         Some(events) if clean => {
-            let holds = own::before(&*d, &mut g.funcs, &mut g.globals);
-            let konst = |c| {
-                let a = db.get::<linked::ConstValue>(&(root.clone(), c));
-                a.ok().flatten().map(|s| s.0)
-            };
-            let body = |f| {
-                let a = db.get::<linked::Body>(&(root.clone(), build.clone(), f));
-                a.ok().flatten().map(|s| s.0)
-            };
-            let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
-            let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
-                let key = (
-                    root.clone(),
-                    build.clone(),
-                    k.clone(),
-                    ts.to_vec(),
-                    chain.to_vec(),
-                );
-                db.get::<linked::Instance>(&key).ok().map(|s| s.0)
-            };
-            let demand = Demanded {
-                konst: &konst,
-                body: &body,
-                copy: &copy,
-                instance: &instance,
-                program_insts: t.ids.insts.clone(),
-                answers: Default::default(),
-                asker: Default::default(),
-                asks: Default::default(),
-                program_said: t.fns.keys().copied().collect(),
-                items: &*d,
-                facts: &*d,
-                lines: &loaded,
-                rows: t.globals.clone(),
-                checks: t.checks,
-                holds: std::cell::RefCell::new(holds),
-                tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
-                marked: std::cell::RefCell::new(g.globals.iter().map(|g| g.ty.clone()).collect()),
-                mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
-                lambdas: std::cell::RefCell::new(t.lambdas.clone()),
-                chain: Default::default(),
-                said: Default::default(),
-                domains: Default::default(),
-                made: Default::default(),
-                adds: std::cell::RefCell::new(g.adds.clone()),
-                adds_from: Default::default(),
-            };
             let v = inst::Inputs {
                 items: &*d,
                 names: &*d,
@@ -819,26 +893,26 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 ctx_impls: &g.ctx_impls,
             };
             let prog = inst::link(v, &roots(&g.funcs, g.globals.len()), events);
-            let (checked, lowered) = demand.said.into_inner();
-            g.funcs.extend(
-                demand
-                    .made
-                    .into_inner()
-                    .into_iter()
-                    .map(|f| (f.key.clone(), f)),
-            );
+            g.funcs.extend(made(&demand));
+            let (checked, lowered) = demand.said.take();
             out.extend(diags(Stage::Check, &checked));
             out.extend(diags(Stage::Lower, &lowered));
             (checked.is_empty() && lowered.is_empty()).then_some(prog)
         }
         _ => None,
     };
+    let mut domains = t.domains.clone();
+    for (_, a) in &fn_bodies {
+        domains.extend(a.domains.iter().cloned());
+    }
     Ok(Front {
         loaded,
         rejected,
         d,
         t,
         g,
+        fn_bodies,
+        domains,
         diags: out,
         linked,
     })
@@ -870,22 +944,6 @@ pub(crate) fn read_missing(
 
 /// Each std module and the diagnostics it has when every one of its fns is checked, not
 /// only those a program reaches: std as a program (suite 4 of plan/end-state.toml).
-/// The deferred errors of `f`'s quiet fns but those of a record's derived impls, counted by
-/// the module each is in (`next_std_quiet_errors`).
-pub(crate) fn quiet_errors(f: &Front) -> Vec<(String, usize)> {
-    let d = &*f.d;
-    let derived = |id: ty::FnId| {
-        matches!(d.f(id).owner, Some(decls::Owner::Impl(i))
-            if matches!(d.impls[i].for_, ty::Ty::Struct(s, ..) if d.s(s).record))
-    };
-    let mut by: std::collections::BTreeMap<String, usize> = Default::default();
-    for (id, ms) in f.t.deferred.iter().filter(|(id, _)| !derived(**id)) {
-        *by.entry(d.module_names[d.f(*id).module.0].clone())
-            .or_default() += ms.len();
-    }
-    by.into_iter().collect()
-}
-
 /// Each of `db`'s std modules' diagnostics, in `StdModules` order: its group's bodies checked
 /// over std alone, each group once.
 pub(crate) fn std_unchecked(
@@ -965,6 +1023,11 @@ pub(crate) fn std_group_unchecked(
     let keyed = linked::DbKeyed::std(db);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let build = Build::program(judge.cloned(), checks);
+    let fns = (d.fns.ids()).filter(|&id| at.contains(&d.f(id).module)).collect();
+    let said = match said_alone(db, (&linked::Scope::Std, &build), &*d, &*d, &keyed, fns) {
+        Ok(said) => said,
+        Err(e) => return vec![(0, vec![Diag::internal(&e)])],
+    };
     let t = checker(
         &d,
         &loaded,
@@ -975,13 +1038,13 @@ pub(crate) fn std_group_unchecked(
         build,
         &check::Ids::default(),
         Some(crate::Seed {
-            library: &at,
             top: &[],
         }),
     )
     .finish();
     let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
         .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
+        .chain(staged(Stage::Check, &said, &loaded, &[]))
         .collect();
     let of = |d: &Diag| (d.at.as_ref().map(|a| a.file.clone())).or(d.module.clone());
     (own.into_iter())
@@ -1019,6 +1082,13 @@ fn std_unchecked_in(
         .map(decls::ModId);
     let keyed = linked::DbKeyed::program(db, root);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
+    let build = Build::program(judge.cloned(), checks);
+    let scope = linked::Scope::Program(root.clone());
+    let fns = (d.fns.ids()).filter(|&id| at == Some(d.f(id).module)).collect();
+    let said = match said_alone(db, (&scope, &build), &*d, &*d, &keyed, fns) {
+        Ok(said) => said,
+        Err(e) => return vec![Diag::internal(&e)],
+    };
     let t = checker(
         &d,
         &loaded,
@@ -1026,20 +1096,16 @@ fn std_unchecked_in(
             consts: &values,
             keyed: &keyed,
         },
-        Build::program(judge.cloned(), checks),
+        build,
         &check::Ids::default(),
         Some(crate::Seed {
-            library: at.as_slice(),
             top: &d.statements,
         }),
     )
     .finish();
-    let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(
-        Stage::Check,
-        &t.errors,
-        &loaded,
-        &[],
-    ));
+    let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
+        .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
+        .chain(staged(Stage::Check, &said, &loaded, &[]));
     let own = |d: &Diag| {
         d.at.as_ref()
             .map(|a| a.file.as_str())
@@ -1210,10 +1276,10 @@ pub(crate) fn types(f: &Front) -> Vec<TypedAt> {
             _ => {}
         }
     }
-    for (id, typed) in &f.t.fns {
+    for (id, a) in &f.fn_bodies {
         let fd = Items::f(&*f.d, *id);
         if let Some(it) = ours(&fd.span.item) {
-            typed.body.each(&mut |e| add(&it, &fd.generics, e));
+            a.typed.body.each(&mut |e| add(&it, &fd.generics, e));
         }
     }
     out
@@ -1252,7 +1318,7 @@ impl<'s> Type<'s> {
         check::show_ty(
             &*f.d,
             f.d.roles.option,
-            &f.t.domains,
+            &f.domains,
             self.generics,
             &|t| t.clone(),
             self.ty,
@@ -1273,7 +1339,7 @@ impl<'s> Type<'s> {
     /// The domain it is a position of, by name.
     pub fn domain(&self) -> Option<&'s str> {
         match self.shown() {
-            ty::Ty::Dom(d) => (self.front.t.domains.get(d)).map(|d| d.name.as_str()),
+            ty::Ty::Dom(d) => (self.front.domains.get(d)).map(|d| d.name.as_str()),
             _ => None,
         }
     }

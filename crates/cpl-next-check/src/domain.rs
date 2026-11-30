@@ -925,6 +925,10 @@ impl Domains {
         self.0.get(k)
     }
     /// Each domain, in the keys' order.
+    /// Adds the domains another check declared or settled.
+    pub fn extend(&mut self, more: impl IntoIterator<Item = (DomId, DomInfo)>) {
+        self.0.extend(more);
+    }
     pub fn iter(&self) -> impl Iterator<Item = (&DomId, &DomInfo)> {
         self.0.iter()
     }

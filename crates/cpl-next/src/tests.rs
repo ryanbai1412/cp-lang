@@ -4,6 +4,12 @@ use cpl_next_ir::prog::CTy;
 use modules::PROGRAM;
 
 /// `src` as the program, alone in a database with the libraries `roots` names.
+/// Fn `f`'s body as its keyed answer checks it alone in the program at `root`.
+fn answered(db: &Db, root: &FileId, f: ty::FnId) -> Option<check::TypedFn> {
+    let key = (crate::linked::Scope::Program(root.clone()), Build::program(None, Checks::CHECKED), f);
+    db.get::<crate::linked::Body>(&key).ok().flatten().map(|a| a.0.typed.clone())
+}
+
 fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
     let db = Db::default();
     crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
@@ -889,17 +895,15 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             Build::program(None, Checks::CHECKED),
             prior,
             Some(crate::Seed {
-                library: &[],
                 top: &d.statements,
             }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
-        let bodies: std::collections::HashMap<String, String> = (t.fns.iter())
-            .filter(|(id, _)| {
-                ["apply_twice", "left", "edited", "right"].contains(&&*d.f(**id).name)
-            })
-            .map(|(id, f)| (d.f(*id).name.clone(), format!("{:?}", (&f.body, &f.ret))))
+        let bodies: std::collections::HashMap<String, String> = (d.fns.ids())
+            .filter(|id| ["apply_twice", "left", "edited", "right"].contains(&&*d.f(*id).name))
+            .filter_map(|id| answered(&db, &root, id).map(|f| (id, f)))
+            .map(|(id, f)| (d.f(id).name.clone(), format!("{:?}", (&f.body, &f.ret))))
             .collect();
         (bodies, t.ids)
     };
@@ -948,20 +952,20 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             Build::program(None, Checks::CHECKED),
             prior,
             Some(crate::Seed {
-                library: &[],
                 top: &d.statements,
             }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
-        let mut by: Vec<(String, Vec<String>)> = (t.fns.iter())
-            .filter(|(id, _)| ["left", "right"].contains(&&*d.f(**id).name))
+        let mut by: Vec<(String, Vec<String>)> = (d.fns.ids())
+            .filter(|id| ["left", "right"].contains(&&*d.f(*id).name))
+            .filter_map(|id| answered(&db, &root, id).map(|f| (id, f)))
             .map(|(id, f)| {
                 let shown = format!("{:?}", f.locals);
                 let ids = (shown.split("RangeOf(Body(").skip(1))
                     .map(|r| r.split(')').next().unwrap_or("").to_string())
                     .collect();
-                (d.f(*id).name.clone(), ids)
+                (d.f(id).name.clone(), ids)
             })
             .collect();
         by.sort();
@@ -1025,13 +1029,14 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
             Some(crate::Seed {
-                library: &[],
                 top: &d.statements,
             }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
-        let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
+        let n = (d.fns.ids())
+            .find(|id| d.f(*id).name == "n" && d.of_program(d.f(*id).module))
+            .expect("n");
         let key = check::body_key(d.f(n));
         let made: Vec<_> = linked(&format!("{walk}\n{main}\n"), "n")
             .into_iter()
@@ -1050,7 +1055,6 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
             Some(crate::Seed {
-                library: &[],
                 top: &[],
             }),
         )
@@ -1141,16 +1145,17 @@ fn an_instance_asked_twice_is_checked_once() {
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
             Some(crate::Seed {
-                library: &[],
                 top: &d.statements,
             }),
         )
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
-        let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
+        let n = (d.fns.ids())
+            .find(|id| d.f(*id).name == "n" && d.of_program(d.f(*id).module))
+            .expect("n");
         let key = check::body_key(d.f(n));
         let build = Build::program(None, Checks::CHECKED);
-        let body = db.get::<crate::linked::Body>(&(root.clone(), build, n));
+        let body = db.get::<crate::linked::Body>(&(crate::linked::Scope::Program(root.clone()), build, n));
         let body = body.unwrap().expect("n has a body");
         assert!(body.0.per_instance, "n walks a type parameter's fields");
         let made = linked(src, "n");
@@ -1169,7 +1174,6 @@ fn an_instance_asked_twice_is_checked_once() {
                     Build::program(None, Checks::CHECKED),
                     &check::Ids::default(),
                     Some(crate::Seed {
-                        library: &[],
                         top: &[],
                     }),
                 )
@@ -1229,7 +1233,6 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             Build::program(None, Checks::CHECKED),
             &check::Ids::default(),
             Some(crate::Seed {
-                library: &[],
                 top: &d.statements,
             }),
         )
@@ -1240,9 +1243,9 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
         };
         let ours: Vec<_> = t.errors.iter().filter(ours).collect();
         assert!(ours.is_empty(), "{ours:?}");
-        (t.fns.iter())
-            .find(|(id, _)| d.f(**id).name == "top")
-            .map(|(_, f)| format!("{:?}", (&f.body, &f.ret)))
+        let top = (d.fns.ids()).find(|id| d.f(*id).name == "top");
+        let shown = top.and_then(|id| answered(&db, &root, id));
+        shown.map(|f| format!("{:?}", (&f.body, &f.ret)))
     };
     let (adds, reads) = (program("    h = (x: Int) => x + 1\n"), program(""));
     assert!(top(&adds).is_some());
@@ -2051,59 +2054,38 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let mine: Vec<_> = (d.fns.ids())
         .filter(|f| d.of_program(d.f(*f).module) && d.f(*f).owner.is_none())
         .collect();
-    let typed = |only: &dyn Fn(ty::FnId) -> bool, top: &[ItemId]| {
-        let mut c = checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
-                consts: &values,
-                keyed: &keyed,
-            },
-            Build::program(None, Checks::CHECKED),
-            &check::Ids::default(),
-            Some(crate::Seed { library: &[], top }),
-        );
-        c.retain_bodies(only);
-        c.finish()
-    };
-    let whole = typed(&|_| true, &d.statements);
-    // Without the closing `print`, the top level reaches no fn: only `only`'s bodies are asked.
-    let quiet = &d.statements[..d.statements.len() - 1];
+    let whole = checker(
+        &d,
+        &loaded,
+        crate::check::Answers {
+            consts: &values,
+            keyed: &keyed,
+        },
+        Build::program(None, Checks::CHECKED),
+        &check::Ids::default(),
+        Some(crate::Seed { top: &d.statements }),
+    )
+    .finish();
     let ours = |m: &&cpl_next_decls::diag::Msg| {
         (m.at.as_ref()).is_some_and(|a| &*a.item.module == modules::PROGRAM)
     };
     let errors: Vec<_> = whole.errors.iter().filter(ours).collect();
     assert!(errors.is_empty(), "{errors:?}");
     assert_eq!(mine.len(), 8);
-    let answer = |t: &check::Typed, f: ty::FnId| {
-        t.fns.get(&f).map(|tf| format!("{:?}", (&tf.body, &tf.ret)))
+    let answer = |db: &Db, root: &FileId, f: ty::FnId| {
+        answered(db, root, f).map(|tf| format!("{:?}", (&tf.body, &tf.ret)))
     };
-    for &f in &mine {
-        let alone = typed(&|g| g == f || !d.of_program(d.f(g).module), quiet);
-        assert!(answer(&whole, f).is_some(), "{}", d.f(f).name);
-        assert!(alone.fns.len() < whole.fns.len(), "{}", d.f(f).name);
-        assert_eq!(answer(&alone, f), answer(&whole, f), "{}", d.f(f).name);
-        // A library const is its own body: the same answer whichever body read it first.
-        for (c, row, init) in &alone.consts {
-            let mut same = whole.consts.iter().filter(|w| w.0 == *c);
-            let w = same.next().expect("the whole program reads it too");
-            assert_eq!(
-                format!("{:?}", (row, &init.body, &init.ret)),
-                format!("{:?}", (&w.1, &w.2.body, &w.2.ret))
-            );
-        }
+    // Every body answered in declaration order, then each asked first of a fresh database, and
+    // all asked in reverse: a body's answer is the same whichever is asked first.
+    let forward: Vec<_> = mine.iter().map(|&f| answer(&db, &root, f)).collect();
+    for (&f, a) in mine.iter().zip(&forward) {
+        assert!(a.is_some(), "{}", d.f(f).name);
+        let (first, at) = alone(src, &Roots::std());
+        assert_eq!(&answer(&first, &at, f), a, "{}", d.f(f).name);
     }
-    // Each fn checked with only itself and the fns declared after it.
-    for (i, &f) in mine.iter().enumerate() {
-        let after = &mine[i..];
-        let t = typed(
-            &|g| after.contains(&g) || !d.of_program(d.f(g).module),
-            quiet,
-        );
-        assert_eq!(answer(&t, f), answer(&whole, f), "{}", d.f(f).name);
-        // With no top-level statement checked, a value reads as `global` answers it.
-        let bare = typed(&|g| g == f || !d.of_program(d.f(g).module), &[]);
-        assert_eq!(answer(&bare, f), answer(&whole, f), "{}", d.f(f).name);
+    let (back, at) = alone(src, &Roots::std());
+    for (&f, a) in mine.iter().zip(&forward).rev() {
+        assert_eq!(&answer(&back, &at, f), a, "{}", d.f(f).name);
     }
     let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let out = "10 2 15 6.2831853072 3\n";

@@ -481,7 +481,6 @@ pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
     pub checks: Checks,
     pub domains: Domains,
-    pub fns: HashMap<FnId, TypedFn>,
     /// The copies of `uses` fns checked under context values a call gave them: `FnRef::ctx`
     /// `k` is the `k`-th (R09.1.4).
     pub ctx_fns: Vec<(u64, FnId, TypedFn)>,
@@ -498,10 +497,6 @@ pub struct Typed {
     /// (`SetTy::AddedAt`). A call whose callee cannot add anything there is left out.
     pub call_adds: HashMap<AddedId, (FnRef, usize)>,
     pub errors: Vec<Msg>,
-    /// The errors of each library fn reached only through a trait, said if an instance runs it.
-    pub deferred: HashMap<FnId, Vec<Msg>>,
-    /// The library fns reached only through a trait: what is wrong in one is said if it runs.
-    pub quiet: HashSet<FnId>,
     pub ids: Ids,
 }
 
@@ -672,21 +667,6 @@ struct Cx<'a> {
     ret_busy: Vec<FnId>,
     /// Each fn's checked body, by the driver or by a caller needing its `_` result.
     fns: HashMap<FnId, TypedFn>,
-    /// Fns a reference reached, to be checked.
-    reached: Vec<FnId>,
-    /// Library fns reached only as a trait's impl, or from one: what they use that the slice
-    /// does not build refuses only a program whose instances run them.
-    through_trait: Vec<FnId>,
-    /// The trait fns whose impls' members are queued already.
-    fanned_out: HashSet<FnId>,
-    /// The types a checked tree has named, in the order they were first named, and the made
-    /// fns of a type's derived impls a trait fn reached before any tree named the type: only
-    /// a named type's values can reach them.
-    named: std::cell::RefCell<(HashSet<StructId>, Vec<StructId>)>,
-    unnamed: HashMap<StructId, Vec<(FnId, bool)>>,
-    /// The types a library fn reached only through a trait named, by the type it is a member
-    /// of: that fn runs only on a value of its type, so what it names is named once that is.
-    held: HashMap<StructId, Vec<StructId>>,
     /// Each library `const`'s global, once its initializer is checked.
     /// Each library const a body read: its row and its initializer, checked as its own body.
     consts: HashMap<cpl_next_ir::ids::ItemNo, (Local, TypedFn)>,
@@ -979,7 +959,6 @@ pub struct Checker<'a> {
     errs: usize,
     top: Vec<ItemId>,
     values: Vec<cpl_next_ir::ids::SourceId>,
-    todo: Vec<FnId>,
     structs: Vec<StructId>,
     /// A tool build's root: its tool, the fn name it asks for, and that fn if the program has it.
     root: Option<entry::Rooted>,
@@ -1094,12 +1073,6 @@ impl<'a> Checker<'a> {
             top_ranges: HashMap::new(),
             ret_busy: Vec::new(),
             fns: HashMap::new(),
-            reached: Vec::new(),
-            through_trait: Vec::new(),
-            fanned_out: HashSet::new(),
-            named: Default::default(),
-            unnamed: HashMap::new(),
-            held: HashMap::new(),
             consts: HashMap::new(),
             const_busy: HashSet::new(),
             b: Body::new(program),
@@ -1110,7 +1083,6 @@ impl<'a> Checker<'a> {
             errs,
             top: Vec::new(),
             values: Vec::new(),
-            todo: Vec::new(),
             structs: Vec::new(),
             root: match entry {
                 Entry::Program => None,
@@ -1235,60 +1207,10 @@ impl<'a> Checker<'a> {
         self.values.push(at);
     }
 
-    /// Fn `id`'s body. A made fn (a record's impls, a derived one) and one of an impl that is not
-    /// live are checked once a reference reaches them.
-    pub fn body(&mut self, id: FnId) {
-        let items = self.cx.items;
-        let f = items.f(id);
-        if matches!(f.body, decls::Body::Synth(_)) {
-            return;
-        }
-        let later = |i: decls::ImplId| {
-            let s = matches!(items.imp(i).for_, Ty::Struct(s, ..) if items.s(s).record);
-            !items.live(i) || s
-        };
-        if !matches!(f.owner, Some(Owner::Impl(i)) if later(i)) {
-            self.todo.push(id);
-        }
-    }
-
-    /// Keeps only the bodies `keep` asks for: a body answered alone (structure.md S1).
-    pub fn retain_bodies(&mut self, keep: &dyn Fn(FnId) -> bool) {
-        self.todo.retain(|f| keep(*f));
-    }
-
     /// Checks the bodies the given items reach, and answers the whole.
     pub fn finish(self) -> Typed {
         let (mut t, mut cx) = self.finished();
         let keyed = cx.keyed;
-        let mut ids: Vec<FnId> = (t.fns.keys().copied())
-            .chain(t.ctx_fns.iter().map(|c| c.1))
-            .collect();
-        ids.sort_by_key(|g| cpl_next_ir::ids::Numbered::no(*g).0);
-        ids.dedup();
-        for &g in &ids {
-            if cx.facts.ret_hole(g) {
-                t.errors.extend(keyed.ret_cycle(g));
-            }
-            // Only a generic call can decide a rejection the callee inherits.
-            let generic = |tf: &TypedFn| tf.calls.iter().any(|c| !c.2.is_empty());
-            let copies = t.ctx_fns.iter().filter(|c| c.1 == g).map(|c| &c.2);
-            if !t.fns.get(&g).into_iter().chain(copies).any(generic) {
-                continue;
-            }
-            let Some(i) = keyed.inherited(g) else {
-                continue;
-            };
-            for m in i.decided.iter().cloned() {
-                match t.quiet.contains(&g) {
-                    true => t.deferred.entry(g).or_default().push(m),
-                    false => t.errors.push(m),
-                }
-            }
-        }
-        for &g in &ids {
-            t.errors.extend(keyed.expansive(g));
-        }
         if !(t.errors.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
             t.errors.append(&mut cx.growth);
         }
@@ -1303,8 +1225,7 @@ impl<'a> Checker<'a> {
     /// change 1b, `global`). A later statement can still fix a value's type (`var v = []` then
     /// `v.push(3)`), so this is the whole top level's answer, not a prefix's; no fn body is
     /// checked for it.
-    pub fn finish_tops(mut self) -> Vec<(cpl_next_ir::ty::TopValueId, Local)> {
-        self.todo.clear();
+    pub fn finish_tops(self) -> Vec<(cpl_next_ir::ty::TopValueId, Local)> {
         let (typed, cx) = self.finished();
         (cx.top_keys.iter().zip(&cx.top_slots))
             .filter_map(|(k, &g)| Some((k.2, typed.globals.get(g)?.clone())))
@@ -1317,7 +1238,6 @@ impl<'a> Checker<'a> {
             errs,
             top,
             values,
-            todo,
             structs,
             root,
         } = self;
@@ -1520,75 +1440,17 @@ impl<'a> Checker<'a> {
         cx.own_global_sets();
         cx.settle_records();
         cx.settle_globals();
-        let mut todo = todo;
-        // In the order the collector made them, so a program over std checks as one collection would.
-        todo.sort_by_key(|id| std::cmp::Reverse((items.f(*id).made, items.fn_place(*id))));
-        cx.name_types(&main_out);
-        let mut deferred: HashMap<FnId, Vec<Msg>> = HashMap::new();
-        let mut quiet_fns = HashSet::new();
         let mut ctx_fns: Vec<(u64, FnId, TypedFn)> = Vec::new();
         loop {
             ctx_fns.append(&mut cx.inst_fns);
-            loop {
-                let fresh = std::mem::take(&mut cx.named.get_mut().1);
-                if fresh.is_empty() {
-                    break;
-                }
-                for (m, quiet) in fresh.iter().flat_map(|s| cx.unnamed.remove(s)).flatten() {
-                    match quiet {
-                        true => cx.through_trait.push(m),
-                        false => cx.reached.push(m),
-                    }
-                }
-                let named = cx.named.get_mut();
-                for s in fresh.iter().flat_map(|s| cx.held.remove(s)).flatten() {
-                    if named.0.insert(s) {
-                        named.1.push(s);
-                    }
-                }
-            }
-            todo.append(&mut cx.reached);
-            if let Some((id, k, frames, key)) = cx.ctx_pending.pop() {
-                cx.copy = k;
-                let mut tf = cx.check_fn(id, frames);
-                tf.ctx = key;
-                cx.copy = 0;
-                ctx_fns.push((k, id, tf));
-                continue;
-            }
-            let (id, quiet) = match todo.pop() {
-                Some(id) => (id, false),
-                None => match cx.through_trait.pop() {
-                    Some(id) => (id, true),
-                    None => break,
-                },
+            let Some((id, k, frames, key)) = cx.ctx_pending.pop() else {
+                break;
             };
-            let f = items.f(id);
-            // A trait's fn whose body is an intrinsic is checked into that operation on `Self`.
-            let of_trait = matches!(f.owner, Some(Owner::Trait(_)));
-            let lowered_intrinsic = f.intrinsic.is_some() && !of_trait;
-            let undeclared = matches!(f.body, decls::Body::None) && !of_trait;
-            if cx.fns.contains_key(&id) || lowered_intrinsic || undeclared {
-                continue;
-            }
-            if !quiet {
-                let tf = cx.check_fn(id, Vec::new());
-                cx.fns.insert(id, tf);
-                continue;
-            }
-            quiet_fns.insert(id);
-            let n = cx.errors.len();
-            cx.reach(id);
-            let named_before = cx.named.get_mut().1.len();
-            let tf = cx.check_fn(id, Vec::new());
-            cx.hold_names(id, named_before);
-            cx.fns.insert(id, tf);
-            let errors = cx.errors.split_off(n);
-            let more = std::mem::take(&mut cx.reached);
-            cx.through_trait.extend(more);
-            if !errors.is_empty() {
-                deferred.insert(id, errors);
-            }
+            cx.copy = k;
+            let mut tf = cx.check_fn(id, frames);
+            tf.ctx = key;
+            cx.copy = 0;
+            ctx_fns.push((k, id, tf));
         }
         // Every top value's global is filled by its `let` when that `let` ran here (a constant's
         // run leaves out the program's `let`s); one left unfilled with no refusal to explain it
@@ -1605,7 +1467,6 @@ impl<'a> Checker<'a> {
                 }
             }
         }
-        let call_live = cx.adds_live();
         let mut call_adds: Vec<_> = std::mem::take(&mut cx.added).into_iter().collect();
         call_adds.sort_by(|a, b| a.0.cmp_in(&b.0, items));
         // Zonk: every variable is replaced by what it was solved to.
@@ -1624,10 +1485,7 @@ impl<'a> Checker<'a> {
             g.ty = cx.zonk(&g.ty);
         }
         let lambdas = cx.lambdas.clone();
-        let call_adds = (call_adds.into_iter())
-            .zip(call_live)
-            .filter_map(|(call, live)| live.then_some(call))
-            .collect();
+        let call_adds = call_adds.into_iter().collect();
         // Each written out by the body that gave it members (`settle_records`).
         let param_adds = (cx.param_adds.clone().into_iter())
             .map(|(k, ms)| (k, SetTy::Closed(ms)))
@@ -1654,7 +1512,6 @@ impl<'a> Checker<'a> {
         let typed = Typed {
             checks: cx.checks,
             domains: cx.domains.clone(),
-            fns: cx.fns.clone(),
             ctx_fns,
             globals,
             consts: {
@@ -1670,8 +1527,6 @@ impl<'a> Checker<'a> {
             global_adds,
             call_adds,
             errors: cx.errors.clone(),
-            deferred,
-            quiet: quiet_fns,
             ids: cx.ids.clone(),
         };
         (typed, cx)
@@ -1789,67 +1644,9 @@ impl<'a> Cx<'a> {
         k
     }
 
-    /// A call reaches a fn that adds closures to a set argument, so the set it passes gains
-    /// them: a set the caller owns takes them as a member, and a set parameter of the caller
-    /// passes them on to its own callers. Run to a fixpoint once every body is checked.
-    /// Which calls' callees may add to the set they are passed there, read from the summaries
-    /// alone (`param_adds`): no body is checked again.
-    fn adds_live(&self) -> Vec<bool> {
-        // Each call, in `added`'s order: `None` if its callee always may add, else the calls
-        // whose liveness makes it live.
-        let mut keys: Vec<AddedId> = self.added.keys().copied().collect();
-        cpl_next_ir::order::sort_in(&mut keys, self.items);
-        let deps: Vec<Option<Vec<usize>>> = (keys.iter().map(|k| &self.added[k]))
-            .map(|(f, slot)| {
-                let fd = self.items.f(f.decl);
-                if matches!(fd.owner, Some(Owner::Trait(_))) && *slot >= fd.n_sets {
-                    return None;
-                }
-                let mut on = Vec::new();
-                for m in self.param_adds.get(&(f.decl, *slot)).into_iter().flatten() {
-                    match m {
-                        Member::Sub(SetTy::AddedAt(c)) => {
-                            on.extend(keys.binary_search_by(|k| k.cmp_in(c, self.items)).ok())
-                        }
-                        _ => return None,
-                    }
-                }
-                Some(on)
-            })
-            .collect();
-        let mut live = vec![false; keys.len()];
-        loop {
-            let next: Vec<bool> = (deps.iter())
-                .map(|d| d.as_ref().is_none_or(|d| d.iter().any(|&i| live[i])))
-                .collect();
-            if next == live {
-                return live;
-            }
-            live = next;
-        }
-    }
     pub(crate) fn reach(&mut self, id: FnId) {
         let (d, names) = (self.items, self.names);
         let f = d.f(id);
-        self.reached.push(id);
-        if let Some(Owner::Trait(t)) = f.owner.filter(|_| self.fanned_out.insert(id)) {
-            for im in live_impls(d, t) {
-                if let Some(m) = self.method_in(&im.methods, &f.name) {
-                    let made = matches!(im.for_, Ty::Struct(s, ..) if d.s(s).record);
-                    let quiet = !names.of_program(im.module) || made;
-                    match im.for_ {
-                        Ty::Struct(s, ..)
-                            if matches!(d.f(m).body, decls::Body::Synth(_))
-                                && !self.named.borrow().0.contains(&s) =>
-                        {
-                            self.unnamed.entry(s).or_default().push((m, quiet))
-                        }
-                        _ if quiet => self.through_trait.push(m),
-                        _ => self.reached.push(m),
-                    }
-                }
-            }
-        }
         let module = names.module_name(f.module);
         let errors = self.item_errors;
         let mut said = errors.fn_errors(id).to_vec();
@@ -1891,40 +1688,6 @@ impl<'a> Cx<'a> {
         true
     }
 
-    /// Holds the types quiet fn `id`'s body named after the first `before` until the type
-    /// `id` is a member of is named, when that is a struct not named yet.
-    fn hold_names(&mut self, id: FnId, before: usize) {
-        let d = self.items;
-        let of = match d.f(id).owner {
-            Some(Owner::Struct(s)) => Some(s),
-            Some(Owner::Impl(k)) => match d.imp(k).for_ {
-                Ty::Struct(s, ..) => Some(s),
-                _ => None,
-            },
-            _ => None,
-        };
-        let named = self.named.get_mut();
-        // Named before this body was, not by it: its own `self` names it.
-        let live = |s: &StructId| named.0.contains(s) && !named.1[before..].contains(s);
-        let Some(of) = of.filter(|s| !live(s)) else {
-            return;
-        };
-        let new = named.1.split_off(before);
-        for s in &new {
-            named.0.remove(s);
-        }
-        self.held.entry(of).or_default().extend(new);
-    }
-    /// Marks the types `stmts` name, a tree zonked once it is whole, as named. Only the naming
-    /// is kept: the calls this zonk records are recorded again by the tree's own zonk.
-    fn name_types(&mut self, stmts: &[TStmt]) {
-        let (calls, unsolved) = (self.b.calls.len(), self.b.unsolved.len());
-        for mut s in stmts.iter().cloned() {
-            self.zonk_stmt(&mut s);
-        }
-        self.b.calls.truncate(calls);
-        self.b.unsolved.truncate(unsolved);
-    }
     /// `tf` with every variable replaced by what it was solved to.
     /// A domain returned as the result's fresh `C` is `C` in the body (R02.9.3), so the body's
     /// types name it once, as the body domain, whose ends it reads; the result stays `C`.

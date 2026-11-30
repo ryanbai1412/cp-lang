@@ -1469,15 +1469,6 @@ def next_doc_examples_failing(root: Path) -> list[str]:
     return [f"{r[0]}: {r[1] if len(r) > 1 else '?'}" for r in rows]
 
 
-def next_std_quiet_errors(root: Path) -> list[str]:
-    """Std check errors a program never says: an impl outside the program, reached through its
-    trait, is checked quietly (check/lib.rs `reach`) and its errors deferred. `tests/std_quiet.rs`
-    keeps `std-quiet.tsv` equal to what `print(1)` hides; at 0 the quiet branch is deleted."""
-    listed = root / NEXT_TESTS / "std-quiet.tsv"
-    rows = [l.split("\t") for l in _lines(listed) if l.strip()] if listed.is_file() else []
-    return [f"{m}: error {i + 1}" for m, n in rows for i in range(int(n))]
-
-
 CONST_EVAL_RE = re.compile(r"\bimpl(?:<[^>]*>)?\s+[\w:]*\bConsts\s+for\b|\buse\s+[\w:]*ops::\{[^}]*\bfold\b|\bops::fold\(")
 
 
@@ -5388,7 +5379,7 @@ def next_lower_relay_fields(root: Path) -> list[str]:
     lowers from a statement (coordinator 08:16 11-29): an initializer of the `Generic` literal
     reading `typed.`, a read of `typed.` in a helper that literal calls with `typed`, an `out.<f>
     = ...` reading `typed.`, and a `for` over `typed.` that writes `out.` and lowers nothing
-    (`lw.`). A relay forges `next_link_typed_fields` and `link_reads_check` by passing checker
+    (no use of `lw`). A relay forges `next_link_typed_fields` and `link_reads_check` by passing checker
     output through lower, so this counts by provenance. Owner D/C; target 0."""
     sig = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?fn\s+(\w+)\s*\(.*\btyped:\s*&Typed\b")
     field = re.compile(r"^\s*\w+\s*:")
@@ -5428,7 +5419,7 @@ def next_lower_relay_fields(root: Path) -> list[str]:
                     continue
                 if re.match(r"^\s*for\b.*\bin\b.*\btyped\.", c):
                     body = [code(lines[x]) for x in range(j + 1, _block(lines, j) + 1)]
-                    if any(re.search(r"\bout\.", b) for b in body) and not any("lw." in b for b in body):
+                    if any(re.search(r"\bout\.", b) for b in body) and not any(re.search(r"\blw\b", b) for b in body):
                         hit(j)
                 j += 1
     return sorted(set(out), key=lambda r: (r.rsplit(":", 1)[0], int(r.rsplit(":", 1)[1])))
@@ -6354,7 +6345,6 @@ LISTS: dict[str, tuple[str | None, str, str]] = {
     "crates/cpl-next/tests/std-unchecked.tsv": ("next_std_unchecked", "core", "deleted: std_modules.rs fails on any std module that does not compile"),
     "web/doc-examples-failing.tsv": ("next_doc_examples_failing", "site", "deleted: gen-ref.mjs fails on any std example cpl-next refuses or gets wrong"),
     "crates/cpl-next/tests/refused-unbuilt.tsv": ("next_unbuilt_refusals", "core", "deleted: each case's slice is built, so it is wrong or passing again"),
-    "crates/cpl-next/tests/std-quiet.tsv": ("next_std_quiet_errors", "core", "deleted: std_quiet.rs fails on any std error a program hides"),
     "crates/cpl-next/tests/wrong.tsv": ("next_wrong", "core", "deleted: programs.rs fails on any wrong case"),
     "crates/cpl-next/tests/masked.txt": ("next_masked", "core", "deleted: no refusal hides a verdict beside it"),
     "crates/cpl-next/tests/too-deep.txt": ("next_oracle_too_deep", "core", "deleted: the oracle runs every case"),
@@ -6627,7 +6617,6 @@ COUNTERS = {
     "next_std_unchecked": ("std modules the new pipeline does not compile, every fn checked (Core)", next_std_unchecked, True),
     "next_unbuilt_refusals": ("cases main judged wrong that cpl-next refuses on an unbuilt slice, each with its owner (Core)", next_unbuilt_refusals, True),
     "next_doc_examples_failing": ("std doc examples cpl-next refuses or gets wrong, each with its module's lane (Site)", next_doc_examples_failing, True),
-    "next_std_quiet_errors": ("std check errors a program hides by checking library impls quietly (Core)", next_std_quiet_errors, True),
     "next_const_evaluators": ("new-pipeline files that evaluate a constant expression, the shared Consts evaluator among them (Core)", next_const_evaluators, True),
     "next_core_privilege": ("checks giving core's module powers no library has in the new pipeline (Core)", next_core_privilege, True),
     "next_whole_program_inputs": ("new-pipeline params, fields, closures and holder-struct methods that hold a whole-program value (Core)", next_whole_program_inputs, True),

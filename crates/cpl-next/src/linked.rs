@@ -134,7 +134,6 @@ impl Query for Tops {
             Build::program(None, Checks::CHECKED),
             &crate::check::Ids::default(),
             Some(crate::Seed {
-                library: &[],
                 top: &d.statements,
             }),
         );
@@ -233,11 +232,11 @@ impl Query for Ret {
 /// reads the same answer whichever bodies were checked before it.
 pub struct Body;
 impl Query for Body {
-    type Key = (FileId, Build, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, cpl_next_ir::ty::FnId);
     type Value = Option<Shared<crate::check::BodyAnswer>>;
     const NAME: &'static str = "body";
-    fn compute(db: &Db, (root, build, f): &Self::Key) -> Result<Self::Value, DbError> {
-        let a = fresh(db, root, build, |c| c.finish_body(*f))?;
+    fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let a = fresh(db, scope, build, |c| c.finish_body(*f))?;
         Ok(a.map(|a| Shared(Arc::new(a))))
     }
 }
@@ -250,32 +249,10 @@ impl Query for Uses {
     type Value = Option<Same<crate::check::Uses>>;
     const NAME: &'static str = "uses";
     fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
-        let (a, d) = match scope {
-            Scope::Program(root) => {
-                // The `body` answer link's demand reads, so a body is checked once for both.
-                let build = Build::program(None, Checks::CHECKED);
-                let a = db.get::<Body>(&(root.clone(), build, *f))?;
-                (a.map(|s| s.0), db.get::<Declared>(root)?.0)
-            }
-            Scope::Std => {
-                let (d, loaded) = (db.get::<StdDeclared>(&())?.0, modules::load_std(db));
-                let keyed = DbKeyed::std(db);
-                let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
-                let ids = crate::check::Ids::default();
-                let checker = crate::checker(
-                    &d,
-                    &loaded,
-                    crate::check::Answers {
-                        consts: &values,
-                        keyed: &keyed,
-                    },
-                    Build::program(None, Checks::CHECKED),
-                    &ids,
-                    None,
-                );
-                (checker.finish_body(*f).map(Arc::new), d)
-            }
-        };
+        // The `body` answer link's demand reads, so a body is checked once for both.
+        let build = Build::program(None, Checks::CHECKED);
+        let a = db.get::<Body>(&(scope.clone(), build, *f))?.map(|s| s.0);
+        let d = declared(db, scope)?;
         let hole = |g| cpl_next_decls::views::FnFacts::ret_hole(&*d, g);
         let uses = |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a, &*d, &hole);
         Ok(a.map(|a| Same(Arc::new(uses(a)))))
@@ -359,7 +336,8 @@ impl Query for Instance {
         db: &Db,
         (root, build, k, targs, chain): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let a = fresh(db, root, build, |c| c.finish_instance(k, targs, chain))?;
+        let scope = Scope::Program(root.clone());
+        let a = fresh(db, &scope, build, |c| c.finish_instance(k, targs, chain))?;
         Ok(Shared(Arc::new(a)))
     }
 }
@@ -372,20 +350,29 @@ pub(crate) fn copy_answer(
     build: &Build,
     ask: &crate::check::CopyAsk,
 ) -> Result<crate::check::BodyAnswer, DbError> {
-    fresh(db, root, build, |c| c.finish_copy(ask))
+    fresh(db, &Scope::Program(root.clone()), build, |c| c.finish_copy(ask))
 }
 
-/// What `answer` makes of a fresh checker of the program at `root` that checks nothing it does
-/// not ask for.
+/// The declarations of `scope`: the program at its root with std, or std alone.
+fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
+    Ok(match scope {
+        Scope::Program(root) => db.get::<Declared>(root)?.0,
+        Scope::Std => db.get::<StdDeclared>(&())?.0,
+    })
+}
+
+/// What `answer` makes of a fresh checker of `scope` that checks nothing it does not ask for.
 fn fresh<T>(
     db: &Db,
-    root: &FileId,
+    scope: &Scope,
     build: &Build,
     answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
 ) -> Result<T, DbError> {
-    let d = db.get::<Declared>(root)?.0;
-    let loaded = modules::load(db, root);
-    let keyed = DbKeyed::program(db, root);
+    let d = declared(db, scope)?;
+    let (loaded, keyed) = match scope {
+        Scope::Program(root) => (modules::load(db, root), DbKeyed::program(db, root)),
+        Scope::Std => (modules::load_std(db), DbKeyed::std(db)),
+    };
     let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
     let ids = crate::check::Ids::default();
     let checker = crate::checker(
