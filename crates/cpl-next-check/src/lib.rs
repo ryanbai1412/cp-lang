@@ -331,6 +331,8 @@ pub struct Local {
     /// Storage no binding of the program names (a checker's slot or temporary, a `_`
     /// parameter): ownership treats it as a temporary.
     pub temp: bool,
+    /// The top-level value (R02.10.3) whose global it is, which a body names by key.
+    pub binds: Option<cpl_next_ir::ty::TopValueId>,
 }
 /// Trait `tr`'s impls the program keeps, in decls.
 fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a ImplDecl> + 'a {
@@ -341,6 +343,7 @@ fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a
 /// The global a top-level value's `let` binds, before its type is known.
 fn top_global(syms: &Syms, t: &cpl_next_decls::decls::TopValue) -> Local {
     Local {
+        binds: None,
         name: syms.text(t.name).to_string(),
         ty: Ty::Error,
         top: true,
@@ -1101,6 +1104,7 @@ impl<'a> Checker<'a> {
         // A result's `domain C` keeps its ends in one static slot per declaration site (R02.9.4).
         let slot = |cx: &mut Cx, role: &str| {
             cx.globals.push(Local {
+                binds: None,
                 name: role.to_string(),
                 ty: Ty::Int,
                 top: true,
@@ -1647,6 +1651,11 @@ impl<'a> Checker<'a> {
         let per_instance = (cx.per_instance.iter())
             .map(|f| cx.body_key(*f, None).fn_)
             .collect();
+        for (k, &g) in cx.top_keys.iter().zip(&cx.top_slots) {
+            if let Some(l) = globals.get_mut(g) {
+                l.binds = Some(k.2);
+            }
+        }
         let typed = Typed {
             checks: cx.checks,
             domains: cx.domains.clone(),

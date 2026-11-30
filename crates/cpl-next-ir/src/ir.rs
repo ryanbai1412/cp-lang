@@ -562,6 +562,8 @@ pub struct GlobalRow {
     pub top: bool,
     pub mutable: bool,
     pub temp: bool,
+    /// The top-level value (R02.10.3) the global holds, which a body names by key.
+    pub binds: Option<crate::ty::TopValueId>,
 }
 
 #[derive(Clone, Debug)]

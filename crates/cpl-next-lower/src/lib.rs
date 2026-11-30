@@ -208,6 +208,7 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
                 top: g.top,
                 mutable: g.mutable,
                 temp: g.temp,
+                binds: g.binds,
             },
         })
         .collect();

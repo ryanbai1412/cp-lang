@@ -152,6 +152,7 @@ impl Cx<'_> {
         self.name_types(&out);
         let ty = e.ty.clone();
         let row = Local {
+            binds: None,
             name: k.name.clone(),
             ty: ty.clone(),
             top: true,

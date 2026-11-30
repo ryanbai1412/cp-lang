@@ -68,6 +68,7 @@ impl Link<'_> {
             top,
             mutable,
             temp,
+            binds: None,
         });
         self.consts.insert(c, g);
         if made.is_some() {

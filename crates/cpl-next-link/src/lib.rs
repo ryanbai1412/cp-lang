@@ -35,8 +35,6 @@ pub trait Demand {
     /// The body `k` names, a declared fn or a context copy, with the lambdas it makes; none
     /// where there is nothing to check.
     fn body(&self, k: FuncKey) -> Vec<Func<Ty>>;
-    /// The global the program's top-level value `t` binds, which a body names by key.
-    fn top(&self, t: cpl_next_ir::ty::TopValueId) -> Option<usize>;
 }
 
 /// Nothing made on demand: the program's own lowering is all there is.
@@ -48,9 +46,6 @@ impl Demand for NoDemand {
     }
     fn body(&self, _: FuncKey) -> Vec<Func<Ty>> {
         Vec::new()
-    }
-    fn top(&self, _: cpl_next_ir::ty::TopValueId) -> Option<usize> {
-        None
     }
 }
 
@@ -129,6 +124,8 @@ struct Link<'a> {
     /// Each library const a body reads, by item, to the global link gave it; the rows of
     /// those globals, after the program's; and the consts each generic body reads.
     consts: BTreeMap<cpl_next_ir::ids::ItemNo, usize>,
+    /// Each top-level value's global, as its row says.
+    tops: HashMap<cpl_next_ir::ty::TopValueId, usize>,
     const_rows: Vec<GlobalRow>,
     const_reads: HashMap<FuncKey, BTreeSet<cpl_next_ir::ids::ItemNo>>,
     named: HashMap<FuncKey, BTreeSet<usize>>,
@@ -319,6 +316,9 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         held_itself: false,
         named_busy: std::collections::HashSet::new(),
         consts: BTreeMap::new(),
+        tops: (v.globals.iter().enumerate())
+            .filter_map(|(g, d)| Some((d.row.binds?, g)))
+            .collect(),
         const_rows: Vec::new(),
         const_reads: HashMap::new(),
         named: HashMap::new(),
@@ -725,7 +725,7 @@ impl Link<'_> {
                 Place::Global(self.consts.get(c).copied().unwrap_or(self.globals.len()))
             }
             Place::Named(cpl_next_ir::whole::Named::Top(t)) => {
-                Place::Global(self.demand.top(*t).unwrap_or(self.globals.len()))
+                Place::Global(self.tops.get(t).copied().unwrap_or(self.globals.len()))
             }
             Place::Field(b, i) => Place::Field(sub(b), *i),
             Place::Variant(b, i) => Place::Variant(sub(b), *i),

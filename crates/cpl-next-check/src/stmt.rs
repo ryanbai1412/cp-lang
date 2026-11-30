@@ -19,6 +19,7 @@ impl<'a> Cx<'a> {
     }
     pub(super) fn add_local(&mut self, name: &str, ty: Ty) -> LocalId {
         self.b.locals.push(Local {
+            binds: None,
             name: name.to_string(),
             ty,
             top: false,
@@ -36,6 +37,7 @@ impl<'a> Cx<'a> {
     pub(super) fn bind(&mut self, name: &str, ty: Ty) -> VarRef {
         if self.at_top() {
             let local = Local {
+                binds: None,
                 name: name.to_string(),
                 ty,
                 top: true,
@@ -60,6 +62,7 @@ impl<'a> Cx<'a> {
         } else if self.top_code() {
             // A binding inside a top-level block lives in the globals too, under its scope.
             self.globals.push(Local {
+                binds: None,
                 name: name.to_string(),
                 ty,
                 top: false,
@@ -101,6 +104,7 @@ impl<'a> Cx<'a> {
     /// only what a trace shows; storage with no name is a temporary to ownership.
     pub(super) fn slot(&mut self, ty: Ty, role: &str) -> VarRef {
         let local = Local {
+            binds: None,
             name: role.to_string(),
             ty,
             top: self.at_top(),
