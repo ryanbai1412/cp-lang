@@ -30,6 +30,11 @@ macro_rules! nodes {
             }
         }
         impl Eq for $name {}
+        impl std::hash::Hash for $name {
+            fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+                self.0.same_hash(h)
+            }
+        }
 
         impl AstNode for $name {
             fn cast(node: SyntaxNode) -> Option<Self> {
@@ -46,7 +51,7 @@ macro_rules! nodes {
 macro_rules! category {
     ($(#[$doc:meta])* $name:ident { $($variant:ident($node:ident)),* $(,)? }) => {
         $(#[$doc])*
-        #[derive(Clone, Debug, PartialEq, Eq)]
+        #[derive(Clone, Debug, PartialEq, Eq, Hash)]
         pub enum $name {
             $($variant($node)),*
         }

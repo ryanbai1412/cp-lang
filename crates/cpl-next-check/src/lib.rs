@@ -888,7 +888,7 @@ impl Body {
 }
 
 /// One field a `with` line set, read as `ctx.field` in the rest of its block.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 struct CtxFrame {
     ctx: decls::ContextId,
     field: String,

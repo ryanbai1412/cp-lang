@@ -350,7 +350,8 @@ struct Demanded<'a> {
     konst: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
     /// A fn's own body, checked alone (`body`), and a context copy, checked alone from its ask.
     body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
-    copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
+    copy: &'a dyn Fn(&check::CopyAsk) -> Option<Arc<check::BodyAnswer>>,
+    lowered_copy: &'a dyn Fn(&check::CopyAsk) -> Lowering,
     /// A fields-walking fn's instance, checked alone, given the instances reaching it.
     instance: &'a dyn Fn(
         &check::BodyKey,
@@ -372,9 +373,6 @@ struct Demanded<'a> {
     items: &'a dyn cpl_next_decls::views::Signatures,
     names: &'a dyn cpl_next_decls::views::Names,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
-    lines: &'a dyn cpl_next_decls::views::Lines,
-    rows: Vec<check::Local>,
-    checks: Checks,
     /// What each fn lends its callers, from its own body marked (`lends`).
     lends: &'a dyn own::LendSigs,
     lowered: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<lower::Lowered>>,
@@ -382,11 +380,9 @@ struct Demanded<'a> {
     lowered_const: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Lowering,
     /// The bodies given to link so far, each given once.
     given: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
-    /// The globals' types as lowered, and as the top level's marks left them; which are `var`s.
-    tys: Vec<ty::Ty>,
+    /// The globals' types as the top level's marks left them; which are `var`s.
     marked: std::cell::RefCell<Vec<ty::Ty>>,
     mutable: Vec<bool>,
-    lambdas: std::cell::RefCell<HashMap<ty::LambdaId, check::LambdaInfo>>,
     /// Each instance made, by its copy's key: its fn and type arguments, the chain a growth
     /// through the instances asking for it is said along.
     chain: std::cell::RefCell<HashMap<ir::FuncKey, (ty::FnId, Vec<ty::Ty>)>>,
@@ -414,7 +410,9 @@ pub(crate) struct Asks<'a> {
     pub(crate) lowered_instance: &'a dyn Fn(&check::BodyKey, &[ty::Ty], &[Asked]) -> Lowering,
     /// A library const's initializer, lowered alone (`lowered_const`).
     pub(crate) lowered_const: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Lowering,
-    pub(crate) copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
+    pub(crate) copy: &'a dyn Fn(&check::CopyAsk) -> Option<Arc<check::BodyAnswer>>,
+    /// A context copy lowered alone (`lowered_copy`).
+    pub(crate) lowered_copy: &'a dyn Fn(&check::CopyAsk) -> Lowering,
     pub(crate) instance: &'a dyn Fn(
         &check::BodyKey,
         &[ty::Ty],
@@ -431,7 +429,6 @@ impl<'a> Demanded<'a> {
         items: &'a dyn cpl_next_decls::views::Signatures,
         names: &'a dyn cpl_next_decls::views::Names,
         facts: &'a dyn cpl_next_decls::views::FnFacts,
-        lines: &'a dyn cpl_next_decls::views::Lines,
         t: &check::Typed,
         g: &mut lower::Generic,
     ) -> Self {
@@ -450,18 +447,14 @@ impl<'a> Demanded<'a> {
             items,
             names,
             facts,
-            lines,
-            rows: t.globals.clone(),
-            checks: t.checks,
             lends: asks.lends,
             lowered: asks.lowered,
             lowered_instance: asks.lowered_instance,
             lowered_const: asks.lowered_const,
+            lowered_copy: asks.lowered_copy,
             given: Default::default(),
-            tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
             marked: Default::default(),
             mutable: g.globals.iter().map(|g| g.row.mutable).collect(),
-            lambdas: std::cell::RefCell::new(t.lambdas.clone()),
             chain: Default::default(),
             said: Default::default(),
             domains: Default::default(),
@@ -476,31 +469,6 @@ impl<'a> Demanded<'a> {
 }
 
 impl Demanded<'_> {
-    /// What `lower` lowers, given the lambdas checked with it, not marked yet: its fns and
-    /// lambdas.
-    fn raw_by(
-        &self,
-        lambdas: impl IntoIterator<Item = (ty::LambdaId, check::LambdaInfo)>,
-        lower: impl FnOnce(&lower::ItemIn) -> lower::Lowered,
-    ) -> Vec<ir::Func<ty::Ty>> {
-        let mut all = self.lambdas.borrow_mut();
-        all.extend(lambdas);
-        let checked = |f: ty::FnId| check::has_body(self.items, f);
-        let v = lower::ItemIn {
-            items: self.items,
-            facts: self.facts,
-            lines: self.lines,
-            globals: &self.tys,
-            rows: &self.rows,
-            checked: &checked,
-            lambdas: &all,
-            checks: self.checks,
-        };
-        let l = lower(&v);
-        drop(all);
-        self.said.borrow_mut().1.extend(l.errors);
-        l.funcs
-    }
     /// One body group lowered (a body and the lambdas it makes), marked against what each fn
     /// it calls lends and the globals as the top level marked them.
     fn marked_in(&self, fs: Vec<ir::Func<ty::Ty>>) -> Vec<ir::Func<ty::Ty>> {
@@ -658,15 +626,13 @@ impl Demanded<'_> {
     }
     /// Body `k` answered and lowered, not marked yet, with what its answer says said.
     fn raw(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
+        let mut asked = None;
         let (g, a) = match k {
             ir::FuncKey::Decl(g) => (g, (self.body)(g)),
             ir::FuncKey::Ctx(g, c) => {
-                let ask = (self.asks.borrow().get(&(g, c)).cloned())
+                asked = (self.asks.borrow().get(&(g, c)).cloned())
                     .filter(|_| self.copied.borrow_mut().insert((g, c)));
-                (
-                    g,
-                    ask.and_then(|a| (self.copy)(&a)).map(std::sync::Arc::new),
-                )
+                (g, asked.as_ref().and_then(|a| (self.copy)(a)))
             }
             ir::FuncKey::Const(c) => {
                 let (Some(a), Some(l)) = ((self.konst)(c), (self.lowered_const)(c)) else {
@@ -686,14 +652,16 @@ impl Demanded<'_> {
         self.ask(&a.copies);
         self.take_adds(k.clone(), &a.adds);
         self.take_domains(&k, &a.domains);
-        if let ir::FuncKey::Decl(g) = k {
-            let Some(l) = (self.lowered)(g) else {
-                return Vec::new();
-            };
-            self.said.borrow_mut().1.extend(l.errors.iter().cloned());
-            return l.funcs.clone();
-        }
-        self.raw_by(a.lambdas.clone(), |v| lower::lower_copy(v, k, g, &a.typed))
+        let l = match (&k, &asked) {
+            (ir::FuncKey::Decl(g), _) => (self.lowered)(*g),
+            (_, Some(ask)) => (self.lowered_copy)(ask),
+            _ => None,
+        };
+        let Some(l) = l else {
+            return Vec::new();
+        };
+        self.said.borrow_mut().1.extend(l.errors.iter().cloned());
+        l.funcs.clone()
     }
 }
 
@@ -941,6 +909,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         keyed.lowered_instance(build, k, ts, chain)
     };
     let lowered_const = |c| keyed.lowered_const(c);
+    let lowered_copy = |a: &check::CopyAsk| keyed.lowered_copy(build, a);
     let copy = |a: &check::CopyAsk| keyed.copy_answer(build, a);
     let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
         keyed.instance_answer(build, k, ts, chain)
@@ -953,10 +922,11 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         lowered: &lowered,
         lowered_instance: &lowered_instance,
         lowered_const: &lowered_const,
+        lowered_copy: &lowered_copy,
         copy: &copy,
         instance: &instance,
     };
-    let demand = Demanded::new(asks, &keyed, &*d, &*d, &*d, &loaded, &t, &mut g);
+    let demand = Demanded::new(asks, &keyed, &*d, &*d, &*d, &t, &mut g);
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
     let mut fn_bodies = Vec::new();

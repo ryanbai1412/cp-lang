@@ -259,6 +259,7 @@ impl<'a> Evaluator<'a> {
                 keyed.lowered_instance(&build, k, ts, chain)
             };
         let lowered_const = |c| keyed.lowered_const(c);
+        let lowered_copy = |a: &check::CopyAsk| keyed.lowered_copy(&build, a);
         let copy = |a: &check::CopyAsk| keyed.copy_answer(&build, a);
         let instance = |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
             keyed.instance_answer(&build, k, ts, chain)
@@ -271,10 +272,11 @@ impl<'a> Evaluator<'a> {
             lowered: &lowered,
             lowered_instance: &lowered_instance,
             lowered_const: &lowered_const,
+            lowered_copy: &lowered_copy,
             copy: &copy,
             instance: &instance,
         };
-        let demand = crate::Demanded::new(asks, self.keyed, d, d, d, self.loaded, &t, &mut low);
+        let demand = crate::Demanded::new(asks, self.keyed, d, d, d, &t, &mut low);
         let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,

@@ -288,7 +288,7 @@ pub struct BodyAnswer {
 }
 
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct CopyAsk {
     pub(super) id: FnId,
     pub(super) k: u64,

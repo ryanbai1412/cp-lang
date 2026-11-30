@@ -230,6 +230,13 @@ impl SyntaxNode {
         self.0.offset == other.0.offset && self.0.green == other.0.green
     }
 
+    /// A hash agreeing with [`SyntaxNode::same_as`]: where it sits and how wide it is.
+    pub fn same_hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        use std::hash::Hash;
+        self.0.offset.hash(h);
+        self.0.green.width().hash(h);
+    }
+
     pub fn kind(&self) -> NodeKind {
         self.0.green.kind()
     }

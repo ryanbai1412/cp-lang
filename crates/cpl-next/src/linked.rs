@@ -583,16 +583,36 @@ impl crate::own::LendSigs for DbLends<'_> {
     }
 }
 
-/// The context copy `ask` checked alone. A copy's frames are expressions of the body that
-/// asks for it, so it is answered from the ask, not kept by key.
-fn copy_answer(
-    db: &Db,
-    scope: &Scope,
-    build: &Build,
-    tops: bool,
-    ask: &crate::check::CopyAsk,
-) -> Result<crate::check::BodyAnswer, DbError> {
-    fresh_inside(db, scope, build, Vec::new(), tops, |c| c.finish_copy(ask))
+/// `copy(scope, build, tops, ask)`: the context copy `ask` names checked alone. A copy's frames
+/// are expressions of the body that asks for it, so its key is the ask.
+pub struct CopyBody;
+impl Query for CopyBody {
+    type Key = (Scope, Build, bool, crate::check::CopyAsk);
+    type Value = Shared<crate::check::BodyAnswer>;
+    const NAME: &'static str = "copy";
+    fn compute(db: &Db, (scope, build, tops, ask): &Self::Key) -> Result<Self::Value, DbError> {
+        let a = fresh_inside(db, scope, build, Vec::new(), *tops, |c| c.finish_copy(ask))?;
+        Ok(Shared(Arc::new(a)))
+    }
+}
+
+/// `lowered_copy(..)`: the context copy `ask` names lowered from its `copy` answer alone.
+pub struct LoweredCopy;
+impl Query for LoweredCopy {
+    type Key = <CopyBody as Query>::Key;
+    type Value = Shared<crate::lower::Lowered>;
+    const NAME: &'static str = "lowered_copy";
+    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let a = db.get::<CopyBody>(key)?.0;
+        let (scope, build, tops, ask) = key;
+        let (g, c) = ask.copy();
+        let lambdas = a.lambdas.iter().cloned().collect();
+        let k = cpl_next_ir::ir::FuncKey::Ctx(g, c);
+        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
+            crate::lower::lower_copy(v, k, g, &a.typed)
+        })?;
+        Ok(Shared(Arc::new(low)))
+    }
 }
 
 /// The declarations of `scope`: the program at its root with std, or std alone.
@@ -740,8 +760,18 @@ impl<'a> DbKeyed<'a> {
         &self,
         build: &Build,
         ask: &crate::check::CopyAsk,
-    ) -> Option<crate::check::BodyAnswer> {
-        copy_answer(self.db, &self.scope, build, self.tops, ask).ok()
+    ) -> Option<Arc<crate::check::BodyAnswer>> {
+        let key = (self.scope.clone(), build.clone(), self.tops, ask.clone());
+        self.db.get::<CopyBody>(&key).ok().map(|s| s.0)
+    }
+    /// The context copy `ask` under `build`, lowered alone (`lowered_copy`).
+    pub(crate) fn lowered_copy(
+        &self,
+        build: &Build,
+        ask: &crate::check::CopyAsk,
+    ) -> Option<Arc<crate::lower::Lowered>> {
+        let key = (self.scope.clone(), build.clone(), self.tops, ask.clone());
+        self.db.get::<LoweredCopy>(&key).ok().map(|s| s.0)
     }
     /// The instance of `k` at `targs` under `build`, reached through `chain` (`instance`).
     pub(crate) fn instance_answer(
