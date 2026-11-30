@@ -67,7 +67,7 @@ driver); `Instances.answers` becomes the `instance` query. The driver
 | A domain written in a signature, at the top level, a struct's domain parameter, a `domain C` result, a `_` hole | decls, `domain(DomId)`; its size and start are decl-owned statics, written by the code at the declaration site | link's domain table | copied from check, seeded by the facade |
 | A domain a body makes | that body, as `Stmt::Domain` over two of its locals | link, when it instantiates the body | a side table |
 | A binding's slot, name, `var`, kind (user, temporary, hoist) | lowered IR (`Func.locals`, `names`, `vars`, `kinds`) | own, link, backends | `Typed.globals` copied by lower; one `temps` flag serving two rules |
-| A global's type | decls when written; the global's own initializer, `body(BodyKey::init(g))`, when inferred | `global(GlobalId)` | the whole top-level body's answer |
+| A global's type | decls when written; the top level's one answer, `top(root, build)`, when inferred, since a later statement can fix it (`var v = []` then `v.push(3)`, Ryan 11-29) | `global(TopValueId)` | each `let`'s initializer alone; a body's check |
 | A body's types and locals | check, `body(BodyKey)` | lower | read by link |
 | What a body puts in a set | check, as set flows in the body's own terms | lower writes them on the `Func`; link closes them | settled by check |
 | Which params and captures a body holds by address (its lend facts) | the body: check answers them, lower writes `Func.holds` | link keys instances on them | inferred by own before link |

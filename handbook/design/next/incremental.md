@@ -246,12 +246,12 @@ are independent, so the database checks them on a thread pool.
 
 ## The engine
 
-We use `salsa`, the query engine rust-analyzer is built on, rather
-than writing one. It already has early cutoff, durability, cancellation
-and parallel queries. Only the crate that wires the layers together
+The engine is the repo's own `cpl-next-db`: early cutoff, and cycles
+that either recover (`Query::recover`) or settle as a least fixpoint
+(`Query::FIXPOINT`). Only the crate that wires the layers together
 depends on it.
 
-Layer crates do not depend on `salsa`. Each exports plain functions
+Layer crates do not depend on the database. Each exports plain functions
 over small views: `check_body(sigs: &dyn Signatures, item: &ItemSyntax)
 -> TypedBody`. `Signatures` is a trait in `cpl-next-decls`; the
 database implements it by calling the `signature` query, and a test
@@ -260,8 +260,7 @@ database is the only place that knows what depends on what.
 
 ## How it is checked
 
-- **Build graph:** no layer crate depends on `salsa` or on the database
-  crate.
+- **Build graph:** no layer crate depends on the database crate.
 - **Count gate** (contract 9's): a fixed list of edits to fixed files,
   each with the number of bodies rechecked, signatures recomputed and
   instances made. The table above is its first rows; a change that
@@ -415,16 +414,10 @@ appended when a body first reads it.
 
 6. Diagnostics are a query (trend audit #15, item 3), after `body(ItemId)`
    and before link reads per-item answers in step 5. `body(ItemId)`
-   answers its own diagnostics and, apart, its deferred ones: those of
-   a library fn reached only through a trait, said only if an instance
-   runs it. `generic(ItemId)` answers lower's for a quiet fn the same
-   way. `program(BuildKey)` answers which fns its instances run, and the
-   facade joins each item's diagnostics with the deferred ones of each
-   fn that runs. Lower's copy of the checker's, `Checked::deferred` and
-   link's `l.errors.extend(c.deferred(g))` are deleted: link says only
-   its own, and the build joins the checker's `Typed.deferred` and
-   lower's `Generic.quiet` for each fn of link's instances (`reached`),
-   to become the query. Decls keeps an item's own errors in
+   answers its own diagnostics; nothing is deferred (structure.md
+   change 7). The reporter says a program item's always, and a library
+   body's once link reaches it, each message once. Link says only its
+   own. Decls keeps an item's own errors in
    `Decls.item_errors`, not in the `FnDecl`, `StructDecl` or
    `TraitDecl` link reads. `link_reads_check` walks the type graph
    from link's `Inputs`, through struct fields, enum variants and
