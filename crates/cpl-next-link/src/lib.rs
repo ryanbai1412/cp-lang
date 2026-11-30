@@ -1065,7 +1065,7 @@ impl Link<'_> {
     }
     /// What `f`'s body adds to its set `slot`.
     fn adds(&self, f: FnId, slot: usize) -> Option<SetTy> {
-        self.adds.adds(f, slot).cloned()
+        self.adds.adds(f, slot)
     }
     /// An impl's fn takes the sets its caller passes for its result after the impl's own.
     fn with_ret_sets(&self, k: &mut InstKey, ret: Vec<CSet>) {

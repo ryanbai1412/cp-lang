@@ -381,6 +381,10 @@ struct Demanded<'a> {
     /// What checking and lowering them said, and the bodies made.
     said: std::cell::RefCell<(Vec<diag::Msg>, Vec<diag::Msg>)>,
     made: std::cell::RefCell<Vec<ir::Func<ty::Ty>>>,
+    /// What every body so far gives sets: the program's check's, then each answer's, taken once
+    /// by the key of the answer that gave it.
+    adds: std::cell::RefCell<ty::SetAdds>,
+    adds_from: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
 }
 
 impl Demanded<'_> {
@@ -428,6 +432,58 @@ impl Demanded<'_> {
     }
 }
 
+impl Demanded<'_> {
+    /// Answer `k`'s adds joined to the program's, once.
+    fn take_adds(&self, k: ir::FuncKey, a: &ty::SetAdds) {
+        if !self.adds_from.borrow_mut().insert(k) {
+            return;
+        }
+        fn join<K: std::hash::Hash + Eq + Clone>(
+            all: &mut HashMap<K, ty::SetTy>,
+            k: &K,
+            s: &ty::SetTy,
+        ) {
+            match (all.get_mut(k), s) {
+                (Some(ty::SetTy::Closed(ms)), ty::SetTy::Closed(more)) => {
+                    ms.extend(more.iter().cloned())
+                }
+                (Some(_), _) => {}
+                (None, _) => {
+                    all.insert(k.clone(), s.clone());
+                }
+            }
+        }
+        let mut all = self.adds.borrow_mut();
+        a.params
+            .iter()
+            .for_each(|(k, s)| join(&mut all.params, k, s));
+        a.globals
+            .iter()
+            .for_each(|(k, s)| join(&mut all.globals, k, s));
+        all.calls
+            .extend(a.calls.iter().map(|(k, c)| (*k, c.clone())));
+    }
+}
+
+/// The program's set adds and every answer's link reached: a fn the program's check did not
+/// check gives its own when link first reads them.
+impl cpl_next_decls::views::Summaries for Demanded<'_> {
+    fn adds(&self, f: ty::FnId, slot: usize) -> Option<ty::SetTy> {
+        if !self.program_said.contains(&f) {
+            if let Some(a) = (self.body)(f) {
+                self.take_adds(ir::FuncKey::Decl(f), &a.adds);
+            }
+        }
+        self.adds.borrow().params.get(&(f, slot)).cloned()
+    }
+    fn global_set(&self, g: cpl_next_ir::whole::GlobalId, k: usize) -> Option<ty::SetTy> {
+        self.adds.borrow().globals.get(&(g.0, k)).cloned()
+    }
+    fn added_at(&self, c: ty::AddedId) -> Option<(ty::FnRef, usize)> {
+        self.adds.borrow().calls.get(&c).cloned()
+    }
+}
+
 impl inst::Demand for Demanded<'_> {
     fn instance(
         &self,
@@ -470,6 +526,7 @@ impl inst::Demand for Demanded<'_> {
         self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
         self.ask(&a.copies);
         let c = a.copy?;
+        self.take_adds(k(c), &a.adds);
         self.chain.borrow_mut().insert(k(c), ask);
         let Some(tf) = a.typed.clone() else {
             return Some((c, Vec::new()));
@@ -504,6 +561,7 @@ impl inst::Demand for Demanded<'_> {
             self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
         }
         self.ask(&a.copies);
+        self.take_adds(k.clone(), &a.adds);
         if let ir::FuncKey::Decl(g) = k {
             self.checked.borrow_mut().insert(g);
         }
@@ -725,6 +783,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 chain: Default::default(),
                 said: Default::default(),
                 made: Default::default(),
+                adds: std::cell::RefCell::new(g.adds.clone()),
+                adds_from: Default::default(),
             };
             let v = inst::Inputs {
                 items: &*d,
@@ -732,7 +792,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 marks: &*d,
                 fns: &g.funcs,
                 demand: &demand,
-                sums: &g.adds,
+                sums: &demand,
                 structs: &|s| lower::fields(&*d, &values, s),
                 globals: &g.globals,
                 domains: &g.whole.domains,

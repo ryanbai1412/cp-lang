@@ -259,6 +259,8 @@ pub struct InstanceAnswer {
     pub lambdas: Vec<(LambdaId, LambdaInfo)>,
     /// The context copies its body asks for.
     pub copies: Vec<CopyAsk>,
+    /// The members its body gives sets, and its calls' `AddedAt`s (`settle_records`).
+    pub adds: cpl_next_ir::ty::SetAdds,
 }
 
 /// What check says of one fn's body, or one context copy of it, that link reaches and the
@@ -269,6 +271,8 @@ pub struct BodyAnswer {
     pub lambdas: Vec<(LambdaId, LambdaInfo)>,
     /// The context copies its body asks for, each checked by its own answer.
     pub copies: Vec<CopyAsk>,
+    /// The members its body gives sets, and its calls' `AddedAt`s (`settle_records`).
+    pub adds: cpl_next_ir::ty::SetAdds,
 }
 
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
@@ -302,6 +306,19 @@ impl Cx<'_> {
             msgs,
             lambdas,
             copies: self.asked_copies(),
+            adds: self.own_adds(),
+        }
+    }
+    /// What this checker's one body gave sets, written out as it closed: the answer's adds.
+    pub(super) fn own_adds(&mut self) -> cpl_next_ir::ty::SetAdds {
+        cpl_next_ir::ty::SetAdds {
+            params: (self.param_adds.drain())
+                .map(|(k, ms)| (k, SetTy::Closed(ms)))
+                .collect(),
+            globals: (self.global_adds.drain())
+                .map(|(k, ms)| (k, SetTy::Closed(ms)))
+                .collect(),
+            calls: self.added.drain().collect(),
         }
     }
     pub(super) fn asked_copies(&mut self) -> Vec<CopyAsk> {

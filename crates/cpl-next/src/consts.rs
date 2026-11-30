@@ -290,6 +290,8 @@ impl<'a> Evaluator<'a> {
             chain: Default::default(),
             said: Default::default(),
             made: Default::default(),
+            adds: std::cell::RefCell::new(low.adds.clone()),
+            adds_from: Default::default(),
         };
         let v = inst::Inputs {
             items: d,
@@ -297,7 +299,7 @@ impl<'a> Evaluator<'a> {
             marks: d,
             fns: &low.funcs,
             demand: &demand,
-            sums: &low.adds,
+            sums: &demand,
             structs: &|s| lower::fields(self.d, self, s),
             globals: &low.globals,
             domains: &low.whole.domains,

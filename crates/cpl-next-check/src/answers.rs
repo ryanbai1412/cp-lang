@@ -82,6 +82,7 @@ impl Checker<'_> {
             msgs,
             lambdas,
             copies: cx.asked_copies(),
+            adds: cx.own_adds(),
         }
     }
 }

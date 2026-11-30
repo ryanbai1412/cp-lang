@@ -340,12 +340,12 @@ impl TopLevel for Decls {
 /// `summary(ItemId)`: what a fn's body adds to its set parameters, read without checking it.
 pub trait Summaries {
     /// What `f`'s body adds to its `slot`-th set parameter, if anything.
-    fn adds(&self, f: FnId, slot: usize) -> Option<&SetTy>;
+    fn adds(&self, f: FnId, slot: usize) -> Option<SetTy>;
     /// What the top level puts in the `k`-th set of global `g`'s type.
-    fn global_set(&self, g: GlobalId, k: usize) -> Option<&SetTy>;
+    fn global_set(&self, g: GlobalId, k: usize) -> Option<SetTy>;
     /// The call and result slot whose sets a `SetTy::AddedAt(c)` names; none for a call in
     /// code that never runs.
-    fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<&(FnRef, usize)>;
+    fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<(FnRef, usize)>;
 }
 
 /// The impl one trait's call takes at one type: its index and the type arguments its head binds.
@@ -805,14 +805,14 @@ impl Methods for Decls {
 }
 
 impl Summaries for SetAdds {
-    fn adds(&self, f: FnId, slot: usize) -> Option<&SetTy> {
-        self.params.get(&(f, slot))
+    fn adds(&self, f: FnId, slot: usize) -> Option<SetTy> {
+        self.params.get(&(f, slot)).cloned()
     }
-    fn global_set(&self, g: GlobalId, k: usize) -> Option<&SetTy> {
-        self.globals.get(&(g.0, k))
+    fn global_set(&self, g: GlobalId, k: usize) -> Option<SetTy> {
+        self.globals.get(&(g.0, k)).cloned()
     }
-    fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<&(FnRef, usize)> {
-        self.calls.get(&c)
+    fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<(FnRef, usize)> {
+        self.calls.get(&c).cloned()
     }
 }
 
