@@ -365,7 +365,7 @@ impl AstNode for GenericArg {
 }
 
 /// A fn's body: a block, or the value after `=`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum FnBody {
     Block(Block),
     Expr(Expr),

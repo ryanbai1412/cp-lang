@@ -10,7 +10,7 @@ use crate::ty::{params_in, ConstArg, End, SetTy, Ty};
 
 /// What a call site may assume of the instance it calls: whether it is an operator
 /// (`Func::fast`), and which of its params it views (`Func::views`).
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Callee {
     pub fast: bool,
     pub views: Vec<bool>,

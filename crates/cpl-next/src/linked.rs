@@ -30,36 +30,19 @@ pub struct BuildKey {
 
 pub use cpl_next_db::db::Shared;
 
-/// A value compared by what it holds, so an equal recompute leaves its readers' answers.
-pub struct Same<T>(pub Arc<T>);
-
-impl<T> Clone for Same<T> {
-    fn clone(&self) -> Self {
-        Same(self.0.clone())
-    }
-}
-
-impl<T: PartialEq> PartialEq for Same<T> {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0) || *self.0 == *other.0
-    }
-}
-
-impl<T: PartialEq> Eq for Same<T> {}
-
 /// `decls(root)`: the declarations of the program at `root` and of the std it loads. Its
 /// answer holds ids and spans relative to their items, so an edit inside a body leaves it equal
 /// and a signature edit changes it.
 pub struct Declared;
 impl Query for Declared {
     type Key = FileId;
-    type Value = Same<Decls>;
+    type Value = Shared<Decls>;
     const NAME: &'static str = "decls";
-    fn compute(db: &Db, root: &FileId) -> Result<Same<Decls>, DbError> {
+    fn compute(db: &Db, root: &FileId) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = modules::load(db, root);
         let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
-        Ok(Same(Arc::new(d)))
+        Ok(Shared(Arc::new(d)))
     }
 }
 
@@ -197,13 +180,13 @@ pub enum Scope {
 pub struct StdDeclared;
 impl Query for StdDeclared {
     type Key = ();
-    type Value = Same<Decls>;
+    type Value = Shared<Decls>;
     const NAME: &'static str = "std_declared";
-    fn compute(db: &Db, (): &()) -> Result<Same<Decls>, DbError> {
+    fn compute(db: &Db, (): &()) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = modules::load_std(db);
         let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
-        Ok(Same(Arc::new(d)))
+        Ok(Shared(Arc::new(d)))
     }
 }
 
@@ -290,7 +273,7 @@ impl Query for Body {
 pub struct Uses;
 impl Query for Uses {
     type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
-    type Value = Option<Same<crate::check::Uses>>;
+    type Value = Option<Shared<crate::check::Uses>>;
     const NAME: &'static str = "uses";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
         // The `body` answer at the same `tops`, so a body is checked once for both.
@@ -301,7 +284,7 @@ impl Query for Uses {
         let d = declared(db, scope)?;
         let hole = |g| cpl_next_decls::views::FnFacts::ret_hole(&*d, g);
         let uses = |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a, &*d, &hole);
-        Ok(a.map(|a| Same(Arc::new(uses(a)))))
+        Ok(a.map(|a| Shared(Arc::new(uses(a)))))
     }
 }
 
@@ -311,20 +294,20 @@ impl Query for Uses {
 pub struct Requires;
 impl Query for Requires {
     type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
-    type Value = Same<crate::check::Inherited>;
+    type Value = Shared<crate::check::Inherited>;
     const NAME: &'static str = "requires";
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
         let Some(uses) = db.get::<Uses>(key)? else {
-            return Ok(Same(Arc::default()));
+            return Ok(Shared(Arc::default()));
         };
         let callee = |g| {
             let got = db.get::<Requires>(&(key.0.clone(), key.1.clone(), key.2, g));
             got.map_or_else(|_| Vec::new(), |s| s.0.requires.clone())
         };
-        Ok(Same(Arc::new(crate::check::inherited(&uses.0, &callee))))
+        Ok(Shared(Arc::new(crate::check::inherited(&uses.0, &callee))))
     }
     fn bottom(_: &Self::Key) -> Option<Self::Value> {
-        Some(Same(Arc::default()))
+        Some(Shared(Arc::default()))
     }
 }
 

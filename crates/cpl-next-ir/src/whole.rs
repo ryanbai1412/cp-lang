@@ -34,7 +34,7 @@ pub enum DomValue {
 }
 
 /// A domain: the variables that hold its size and the integer of its first position.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Dom {
     pub name: String,
     pub len: VarRef,

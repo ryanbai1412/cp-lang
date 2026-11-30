@@ -905,7 +905,7 @@ fn written_end(e: &next::Expr, inner: bool) -> Option<String> {
 
 /// The domains a check knows, by key. One the check has not declared yet reads as nameless,
 /// with no ends: a top-level domain before its statement runs.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Domains(std::collections::BTreeMap<DomId, DomInfo>);
 
 static UNDECLARED: DomInfo = DomInfo {

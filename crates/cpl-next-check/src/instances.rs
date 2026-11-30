@@ -247,7 +247,7 @@ impl Cx<'_> {
 
 /// What check says of one instance link reaches of a fn walking a type parameter's fields
 /// (R08.2.13).
-#[derive(Default)]
+#[derive(Default, PartialEq)]
 pub struct InstanceAnswer {
     /// The copy it is checked as; `None` where it reaches itself at a type that grows (E0319).
     pub copy: Option<u64>,
@@ -270,6 +270,7 @@ pub struct InstanceAnswer {
 
 /// What check says of one fn's body, or one context copy of it, that link reaches and the
 /// program's check did not: its body, what is wrong in it, and the lambdas it makes.
+#[derive(PartialEq)]
 pub struct BodyAnswer {
     pub typed: TypedFn,
     pub msgs: Vec<Msg>,

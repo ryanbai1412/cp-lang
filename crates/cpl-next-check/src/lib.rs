@@ -85,7 +85,7 @@ enum Origin {
 
 pub use cpl_next_ir::whole::VarRef;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TExpr {
     pub kind: TK,
     pub ty: Ty,
@@ -165,7 +165,7 @@ impl TStmt {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum TK {
     Int(i64),
     /// An `F64` literal, by its bits.
@@ -268,7 +268,7 @@ pub enum TK {
     Payload(Box<TExpr>, usize),
     Error,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum TArg {
     Value(TExpr),
     /// A place lent for the call.
@@ -276,7 +276,7 @@ pub enum TArg {
 }
 /// What a `Region` calls: a fn, or a method of a type parameter's bound whose impl each
 /// instance picks.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Callee {
     Fn(FnRef),
     Trait(TraitRef, Sym),
@@ -284,7 +284,7 @@ pub enum Callee {
     Value(Box<TExpr>),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum TStmt {
     Let(VarRef, TExpr),
     Assign(TExpr, TExpr),
@@ -370,6 +370,7 @@ struct AsBody {
     doms: Vec<(DomId, DomId)>,
 }
 /// A library const's answer: its global's row, its checked initializer and the lambdas in it.
+#[derive(PartialEq)]
 pub struct ConstAnswer {
     pub row: Local,
     pub typed: TypedFn,
@@ -378,7 +379,7 @@ pub struct ConstAnswer {
     pub adds: cpl_next_ir::ty::SetAdds,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct TypedFn {
     pub self_local: Option<LocalId>,
     pub params: Vec<LocalId>,
@@ -408,7 +409,7 @@ pub enum Requirement {
         origin: cpl_next_ir::ids::SourceId,
     },
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct LambdaInfo {
     pub params: Vec<Ty>,
     pub ret: Ty,
@@ -479,6 +480,7 @@ impl DomInfo {
     }
 }
 
+#[derive(PartialEq)]
 pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
     pub checks: Checks,

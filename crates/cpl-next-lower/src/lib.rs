@@ -17,7 +17,7 @@ use cpl_next_syntax::ops::{BinOp, CmpOp};
 pub use konst::lower_const;
 use std::collections::{BTreeSet, HashMap};
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 /// The top level lowered: `main`, the case fn, the intrinsic values and lambdas it makes, and
 /// the globals. Each fn body is its own answer (`lower_copy`).
 pub struct Top {
@@ -210,6 +210,7 @@ pub struct ItemIn<'a> {
 
 /// One body lowered as `key`: its fn, the lambdas it makes and the intrinsic fns it names as
 /// values, each keyed for link to merge, with lowering's errors.
+#[derive(PartialEq)]
 pub struct Lowered {
     pub funcs: Vec<Func<Ty>>,
     pub errors: Vec<Msg>,

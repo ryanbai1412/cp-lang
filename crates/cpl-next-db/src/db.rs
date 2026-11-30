@@ -512,7 +512,8 @@ impl<Q: Query> Member for MemberOf<Q> {
     }
 }
 
-/// A value the snapshot shares, the same only as the same allocation.
+/// A value the snapshot shares, compared by what it holds, so an equal recompute leaves its
+/// readers' answers (early cutoff). A float that is not equal to itself only reruns readers.
 pub struct Shared<T>(pub std::sync::Arc<T>);
 
 impl<T> Clone for Shared<T> {
@@ -521,13 +522,13 @@ impl<T> Clone for Shared<T> {
     }
 }
 
-impl<T> PartialEq for Shared<T> {
+impl<T: PartialEq> PartialEq for Shared<T> {
     fn eq(&self, other: &Self) -> bool {
-        std::sync::Arc::ptr_eq(&self.0, &other.0)
+        std::sync::Arc::ptr_eq(&self.0, &other.0) || *self.0 == *other.0
     }
 }
 
-impl<T> Eq for Shared<T> {}
+impl<T: PartialEq> Eq for Shared<T> {}
 
 #[cfg(test)]
 mod tests {

@@ -310,7 +310,7 @@ impl EventKind {
 
 /// An event point: what it reports, where, and the values it shows. `func` and `site` name
 /// the statement it belongs to, `func`'s `sites[site]`, wherever the statement is moved to.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct EventPoint<T: IrStage> {
     pub kind: EventKind,
     pub func: u32,
@@ -390,7 +390,7 @@ impl IrStage for crate::prog::CTy {
 }
 use crate::prog::CTy;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Place<T: IrStage = CTy> {
     Local(usize),
     Global(usize),
@@ -407,14 +407,14 @@ pub enum Place<T: IrStage = CTy> {
     Through(Box<Place<T>>),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Expr<T: IrStage> {
     pub kind: EK<T>,
     pub ty: T,
     /// The node it was lowered from, 0 for one the compiler made.
     pub site: Site,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum EK<T: IrStage> {
     Int(i64),
     /// A body's read of a value parameter `P` of type `T` (`Mod<P>`'s modulus), an `Int`.
@@ -464,7 +464,7 @@ pub enum EK<T: IrStage> {
     Call(Target<T>, Vec<Arg<T>>, Site),
     CallValue(Box<Expr<T>>, Vec<Arg<T>>, Site),
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Arg<T: IrStage> {
     Value(Expr<T>),
     /// A place the callee reads where it is. Nothing writes it while the call runs.
@@ -472,7 +472,7 @@ pub enum Arg<T: IrStage> {
     /// A place the callee may write.
     Lend(Place<T>),
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Target<T: IrStage> {
     /// Generic IR: a declared fn with its type and set arguments.
     Fn(FnRef),
@@ -500,7 +500,7 @@ pub enum Target<T: IrStage> {
     /// Generic IR: the closure a generator value holds (R07.6.2); its set picks the instance.
     Value(Box<Expr<T>>),
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Stmt<T: IrStage> {
     Let(usize, Expr<T>),
     Assign(Place<T>, Expr<T>),
@@ -566,7 +566,7 @@ pub struct GlobalRow {
     pub binds: Option<crate::ty::TopValueId>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Func<T: IrStage> {
     pub key: FuncKey,
     pub name: String,

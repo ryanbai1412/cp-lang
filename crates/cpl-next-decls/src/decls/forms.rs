@@ -78,7 +78,7 @@ impl AttrForm {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum BodyForm {
     /// A written body; its syntax only where decls reads it (`body_read`), else the checker
     /// reads it from the item (`body_of`).
@@ -103,7 +103,7 @@ impl BodyForm {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ParamForm {
     pub name: Sym,
     pub label: Sym,
@@ -120,7 +120,7 @@ pub struct ParamForm {
     pub name_span: Span,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct FnForm {
     pub name: Sym,
     pub public: bool,
@@ -150,7 +150,7 @@ pub struct FieldForm {
     pub span: Span,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct StructForm {
     pub name: Sym,
     pub public: bool,
@@ -174,7 +174,7 @@ pub struct StructForm {
 }
 
 /// A variant: its payload's fields and the `@tag` it reads and prints as (R02.7.2).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct VariantForm {
     pub name: Sym,
     pub name_span: Span,
@@ -183,7 +183,7 @@ pub struct VariantForm {
     pub span: Span,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct EnumForm {
     pub name: Sym,
     pub public: bool,
@@ -194,14 +194,14 @@ pub struct EnumForm {
     pub span: Span,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AssocForm {
     pub name: Sym,
     pub bounds: Vec<TyForm>,
     pub default: Option<TyForm>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TraitForm {
     pub name: Sym,
     pub public: bool,
@@ -223,7 +223,7 @@ pub struct TraitForm {
 
 /// A struct's or impl's `let n = e` member: an impl's is the value its getter `n` gives
 /// (R04.2.26).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LetForm {
     pub name: Sym,
     pub span: Span,
@@ -231,7 +231,7 @@ pub struct LetForm {
     pub value: Option<ast::Expr>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ImplForm {
     pub attrs: Vec<AttrForm>,
     pub generics: Vec<Sym>,
@@ -250,7 +250,7 @@ pub struct ImplForm {
     pub span: Span,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AliasForm {
     pub name: Sym,
     pub public: bool,
@@ -261,7 +261,7 @@ pub struct AliasForm {
 }
 
 /// `use std.rand.Rng`, `use m.{a, b}`, `use m.*`, `use m as n` (R11.2.1).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct UseForm {
     pub public: bool,
     pub path: Vec<String>,
@@ -285,7 +285,7 @@ impl UseForm {
 }
 
 /// What one item declares, as its form.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Form {
     Fn(FnForm),
     Struct(StructForm),

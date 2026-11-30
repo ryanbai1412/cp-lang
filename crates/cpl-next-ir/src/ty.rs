@@ -327,7 +327,7 @@ pub enum SetTy {
 
 /// The closures each fn's body adds to its set parameters, and each call (`AddedAt`) that
 /// takes what its callee adds: lowering hands them from the checker to link.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct SetAdds {
     /// What `f`'s body adds to its `slot`-th set.
     pub params: std::collections::HashMap<(FnId, usize), SetTy>,
