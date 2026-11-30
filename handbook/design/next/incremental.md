@@ -386,6 +386,20 @@ fns it reaches; and its diagnostics (`diagnostics(ItemId)`). A library
 `const` becomes its own item with its own global, not a global
 appended when a body first reads it.
 
+## From a from-scratch review (2026-11-29)
+
+- **Bodies hold no positions.** Typed trees and IR carry body-local
+  node numbers only. A body's source map (its nodes' offsets from the
+  item start) is its own query beside `spans`, so a comment or
+  reformat inside a fn changes that map and stops: no re-lowering,
+  re-optimizing or re-emitting.
+- **Signatures per item.** `signature(ItemId)` is what a body reads,
+  never the whole `decls(root)`, so a signature edit reaches only the
+  bodies that name the item.
+- **User answers outlive the process.** A per-project daemon, or the
+  database on disk keyed like std's, so `cpl run` and stress loops
+  reuse the user's unchanged bodies, not only std's.
+
 ## Order of work
 
 1. Item paths and item-relative spans, with the `spans` query. This is

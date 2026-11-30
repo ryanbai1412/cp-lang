@@ -302,6 +302,28 @@ fn instance(db: &Db, k: &BodyKey, targs: &[Ty]) -> Arc<InstanceAnswer> {   // a 
 Delete: `Seed`, `Instances`, `Cx`'s whole-check fields, `inherited_rejects`,
 `ret_cycles`, `reported`, `unmet_said`, `hold_names`. Test: S1, S2.
 
+From a from-scratch review (2026-11-29), five choices above kept today's
+shape; 1b takes the from-scratch one instead:
+
+- **Values by id, slots by link.** A top-level value, a library const
+  and a lambda are named by a stable id in every answer
+  (`VarRef::Top(TopValueId)`, `VarRef::Const(ItemNo)`, a `LambdaId` of
+  its body and index). Only link turns ids into global slots and
+  instances. `global` answers a type, never a slot number.
+- **A const is an item with a body.** Its initializer is checked as its
+  own body, lowered once as `FuncKey::Const`, and link sets its global
+  before main, after the consts it reads (R01.6.1). The compile-time
+  evaluator (change 6) reads the same answer.
+- **Inputs and inference are two types.** `Cx` splits into `Inputs`
+  (borrowed views and the keyed queries above, read-only) and `Infer`
+  (one body's variables, locals and errors). `Cx::for_body` is a new
+  `Infer` over shared `Inputs`, so no field is whole-program by accident.
+- **Signatures per item.** `signature(ItemId)` replaces reading one
+  `decls(root)`, so a signature edit reaches only the bodies that name it.
+- **Bodies hold no positions.** Typed trees and IR carry body-local node
+  numbers; positions live in the body's source map (`incremental.md`,
+  "Identity"), so a comment or reformat inside a fn stops at that map.
+
 ### 2. Link asks for instances; the old walk goes (W1, W9 in part)
 
 ```rust
@@ -469,12 +491,26 @@ S8, std alone vs whole, a build reaching an untyped library body.
 - Growth through a trait call follows the call to the impl it picks
   (R08.2.10). Then `LIMIT` goes.
 
+### 9. Types that forbid the wrong state
+
+- **IR typed by stage.** Places and calls get one type per stage:
+  generic (`Place::Const`, calls by `FuncKey`), instance (only globals
+  link numbered, only instances) and canonical. A backend can't be
+  handed a place link has not numbered, so the backends' `unreachable!`
+  arms and the verifiers' checks for such places go; verifiers keep
+  checking what a type can't.
+- **Deterministic by construction.** A map whose iteration reaches an
+  answer, IR or output is ordered (`BTreeMap`, or insertion order of a
+  deterministic walk). A lint rejects iterating a `HashMap` in
+  `cpl-next*`; `next_hash_order_reads` reaches 0 and the lint replaces it.
+
 ## Order
 
 ```text
 0 counters ─▶ 1a keys, ids ─▶ 1b answers from inputs ─▶ 2 link asks ─▶ 3 domains, fields ─▶ 4 sets ─▶ 8c no cap
                                                                    └─▶ 5 own once ─▶ 6 one driver
-7 groups, 8a impls, 8b ranges: after 0, independent of 1 to 6
+7 groups, 8a impls, 8b ranges, 9b ordered maps: after 0, independent of 1 to 6
+9a IR typed by stage: after 2, since link owns numbering
 ```
 
 1a comes before S1's test, since S1 compares ids. 2 needs answers with
@@ -504,6 +540,21 @@ facts from bodies, which 1b answers.
   facade; nothing needs a whole build.
 - **Events and the debugger** are placed on instance IR by link
   (contract 8) and need nothing from check.
+
+Phase 2, from the same from-scratch review:
+
+- **Users see only the checker's diagnostics.** An internal error any
+  program reaches (today bare `fn h() -> _` gets an optimized-IR
+  `E9999`) is a checker bug. A fuzz test over mutated corpus programs
+  fails on any internal error.
+- **Layering by types and crates.** Each counter that can become a crate
+  dependency or a type does; a grep counter stays only where nothing
+  else sees the violation, since names can be gamed.
+- **Fields-walk without re-checking.** Study whether checking a generic
+  body once and expanding the walk in lower or link replaces
+  per-instance checks. It may need language decisions.
+- **One pipeline.** The old compiler goes at the switch; until then
+  every gate that compares against it is a cost.
 
 ## Decided in review
 
