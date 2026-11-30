@@ -136,6 +136,24 @@ impl Query for Tops {
     }
 }
 
+/// `const_value(root, c)`: library const `c` checked alone, whichever body reads it
+/// (structure.md change 1b).
+pub struct ConstValue;
+impl Query for ConstValue {
+    type Key = (FileId, cpl_next_ir::ids::ItemNo);
+    type Value = Option<Shared<crate::check::ConstAnswer>>;
+    const NAME: &'static str = "const_value";
+    fn compute(db: &Db, (root, c): &Self::Key) -> Result<Self::Value, DbError> {
+        let d = db.get::<Declared>(root)?.0;
+        let loaded = modules::load(db, root);
+        let values = crate::consts::Evaluator::new(&d, &loaded);
+        let build = Build::program(None, Checks::CHECKED);
+        let ids = crate::check::Ids::default();
+        let checker = crate::checker(&d, &loaded, &values, build, &[], &ids, &[]);
+        Ok(checker.finish_const(*c).map(|a| Shared(Arc::new(a))))
+    }
+}
+
 /// `global(root, id)`: the global the program's top-level value `id` binds and its type. A body
 /// checked on its own reads a top-level value through this (structure.md change 1b), so its
 /// answer does not depend on which bodies were checked before it.

@@ -337,6 +337,8 @@ pub(crate) struct Front {
 /// type parameter's fields (R08.2.13), and the bodies and context copies only those reach, each
 /// checked, lowered and marked when link first reaches it.
 struct Demanded<'a, 'c> {
+    /// A library const's answer, checked alone (`const_value`).
+    konst: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
     items: &'a dyn cpl_next_decls::views::Signatures,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
     lines: &'a dyn cpl_next_decls::views::Lines,
@@ -374,7 +376,7 @@ impl Demanded<'_, '_> {
     /// What `lower` lowers, given the lambdas checked with it, marked: its fns and lambdas.
     fn lowered_by(
         &self,
-        lambdas: Vec<(ty::LambdaId, check::LambdaInfo)>,
+        lambdas: impl IntoIterator<Item = (ty::LambdaId, check::LambdaInfo)>,
         lower: impl FnOnce(&lower::ItemIn) -> lower::Lowered,
     ) -> Vec<ir::Func<ty::Ty>> {
         let mut all = self.lambdas.borrow_mut();
@@ -443,11 +445,13 @@ impl inst::Demand for Demanded<'_, '_> {
                 ir::FuncKey::Decl(g) => (g, instances.body(g)),
                 ir::FuncKey::Ctx(g, c) => (g, instances.copy(g, c)),
                 ir::FuncKey::Const(c) => {
-                    let Some((row, tf)) = instances.konst(c) else {
+                    drop(instances);
+                    let Some(a) = (self.konst)(c) else {
                         return Vec::new();
                     };
-                    drop(instances);
-                    return self.lowered_by(Vec::new(), |v| lower::lower_const(v, c, &row, &tf));
+                    let lambdas = a.lambdas.clone();
+                    return self
+                        .lowered_by(lambdas, |v| lower::lower_const(v, c, &a.row, &a.typed));
                 }
                 _ => return Vec::new(),
             }
@@ -619,7 +623,12 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let linked = match link {
         Some(events) if clean => {
             let holds = own::before(&*d, &mut g.funcs, &mut g.globals);
+            let konst = |c| {
+                let a = db.get::<linked::ConstValue>(&(root.clone(), c));
+                a.ok().flatten().map(|s| s.0)
+            };
             let demand = Demanded {
+                konst: &konst,
                 items: &*d,
                 facts: &*d,
                 lines: &loaded,

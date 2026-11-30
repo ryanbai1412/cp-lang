@@ -367,14 +367,10 @@ impl<'a> Instances<'a> {
             lambdas,
         }
     }
-    /// Library const `c`'s global row and checked initializer, once a body's check read it.
     /// The global the program's top-level value `t` binds.
     pub fn top(&self, t: cpl_next_ir::ty::TopValueId) -> Option<usize> {
         let i = (self.cx.top_keys.iter()).position(|k| k.2 == t)?;
         Some(self.cx.top_slots[i])
-    }
-    pub fn konst(&self, c: cpl_next_ir::ids::ItemNo) -> Option<(Local, TypedFn)> {
-        self.cx.consts.get(&c).cloned()
     }
     /// `g`'s own body, checked once when link first reaches it: `None` for one with no body
     /// to check or checked already.

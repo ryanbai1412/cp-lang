@@ -245,7 +245,14 @@ impl<'a> Evaluator<'a> {
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
         let holds = own::before(d, &mut low.funcs, &mut low.globals);
+        let konst = |c| {
+            let build = Build::program(None, Checks::CHECKED);
+            let ids = check::Ids::default();
+            let checker = crate::checker(d, self.loaded, self, build, &[], &ids, &[]);
+            checker.finish_const(c).map(std::sync::Arc::new)
+        };
         let demand = crate::Demanded {
+            konst: &konst,
             items: d,
             facts: d,
             lines: self.loaded,

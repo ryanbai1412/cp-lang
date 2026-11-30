@@ -359,6 +359,13 @@ struct AsBody {
     /// Each such `C` and the body domain it is.
     doms: Vec<(DomId, DomId)>,
 }
+/// A library const's answer: its global's row, its checked initializer and the lambdas in it.
+pub struct ConstAnswer {
+    pub row: Local,
+    pub typed: TypedFn,
+    pub lambdas: HashMap<LambdaId, LambdaInfo>,
+}
+
 #[derive(Clone)]
 pub struct TypedFn {
     pub self_local: Option<LocalId>,
@@ -1198,6 +1205,20 @@ impl<'a> Checker<'a> {
     /// Keeps only the bodies `keep` asks for: a body answered alone (structure.md S1).
     pub fn retain_bodies(&mut self, keep: &dyn Fn(FnId) -> bool) {
         self.todo.retain(|f| keep(*f));
+    }
+
+    /// Library const `c` checked alone, by a checker that checks nothing else (structure.md
+    /// change 1b, `const_value`): the same answer whichever body reads it.
+    pub fn finish_const(mut self, c: cpl_next_ir::ids::ItemNo) -> Option<ConstAnswer> {
+        self.todo.clear();
+        self.cx.library_const(decls::ConstId(c), Span::default())?;
+        let (row, typed) = self.cx.consts.get(&c).cloned()?;
+        let lambdas = self.cx.lambdas.clone();
+        Some(ConstAnswer {
+            row,
+            typed,
+            lambdas,
+        })
     }
 
     /// Checks the bodies the given items reach, and answers the whole.
