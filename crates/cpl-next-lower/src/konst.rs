@@ -49,7 +49,6 @@ pub fn lower_const(v: &ItemIn, c: cpl_next_ir::ids::ItemNo, row: &Local, tf: &Ty
     Lowered {
         funcs,
         errors: std::mem::take(&mut lw.errors),
-        untyped: lw.untyped,
         globals: Vec::new(),
     }
 }

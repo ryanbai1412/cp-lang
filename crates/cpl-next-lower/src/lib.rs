@@ -53,7 +53,6 @@ struct Lw<'a> {
     /// What each nested fn of the blocks being lowered reads from around it, its group's together.
     group_free: HashMap<LambdaId, BTreeSet<VarRef>>,
     errors: Vec<Msg>,
-    untyped: Vec<SourceId>,
     in_main: bool,
     /// The fn copy, top level or case being lowered: the maker of each lambda written in it.
     key: FuncKey,
@@ -181,7 +180,6 @@ pub fn lower(
     Lowered {
         funcs: keys.iter().filter_map(|k| funcs.remove(k)).collect(),
         errors,
-        untyped: lw.untyped,
         globals,
     }
 }
@@ -207,8 +205,6 @@ pub struct ItemIn<'a> {
 pub struct Lowered {
     pub funcs: Vec<Func<Ty>>,
     pub errors: Vec<Msg>,
-    /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
-    pub untyped: Vec<SourceId>,
     /// The top level's globals, by `GlobalId`: each one's type and its binding's facts. None
     /// for a fn body, whose locals are its fn's.
     pub globals: Vec<GlobalDecl<Ty>>,
@@ -280,7 +276,6 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
     Lowered {
         funcs,
         errors: said,
-        untyped: lw.untyped,
         globals: Vec::new(),
     }
 }
@@ -398,7 +393,6 @@ fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
         selves: Vec::new(),
         group_free: HashMap::new(),
         errors: Vec::new(),
-        untyped: Vec::new(),
         in_main: true,
         key: FuncKey::Main,
         case: None,
@@ -834,7 +828,6 @@ impl Lw<'_> {
             // What the checker could not type traps where it runs (contract 4); the checker
             // said why, and a build that reaches it is not clean.
             TK::Error => {
-                (self.untyped).push(self.off.at(e.span));
                 out.push(Stmt::Check {
                     kind: CheckKind::Untyped,
                     cond: mk(EK::Bool(false)),

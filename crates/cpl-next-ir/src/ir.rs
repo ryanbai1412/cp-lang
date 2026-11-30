@@ -776,6 +776,34 @@ pub fn visit_types<'f>(
 /// Calls `f` on every place a block names, outermost first: read, written, lent, viewed or
 /// addressed. A `let`'s local and a region's variable come as `Place::Local`, and a local
 /// `f` leaves them is their new one.
+/// Where `f` runs code the checker could not type: each `CheckKind::Untyped` trap's site.
+pub fn untyped_sites<T: IrStage>(f: &Func<T>) -> Vec<&crate::ids::SourceId> {
+    fn block<'f, T: IrStage>(b: &'f [Stmt<T>], out: &mut Vec<Site>) {
+        for s in b {
+            match s {
+                Stmt::Check {
+                    kind: CheckKind::Untyped,
+                    site,
+                    ..
+                } => out.push(*site),
+                Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
+                    block(x, out);
+                    block(y, out);
+                }
+                Stmt::Switch(_, arms) => arms.iter().for_each(|a| block(a, out)),
+                Stmt::Region { body, .. } => block(body, out),
+                _ => {}
+            }
+        }
+    }
+    let mut sites = Vec::new();
+    block(&f.body, &mut sites);
+    sites
+        .iter()
+        .filter_map(|s| f.sites.get(*s as usize))
+        .collect()
+}
+
 pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place<T>)) {
     fn local<T: IrStage>(l: &mut usize, f: &mut impl FnMut(&mut Place<T>)) {
         let mut p = Place::Local(*l);

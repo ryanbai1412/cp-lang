@@ -1569,10 +1569,8 @@ pub(crate) fn units(
                 name,
                 span: local,
                 diags,
-                untyped: f
-                    .top
-                    .untyped
-                    .iter()
+                untyped: (f.top.funcs.iter().chain(&f.written))
+                    .flat_map(ir::untyped_sites)
                     .filter(|u| overlaps_in(u, &span))
                     .count(),
                 lowered,
