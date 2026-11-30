@@ -518,3 +518,15 @@ expires = 2026-12-07T00:00:00-08:00
 signed_by = "coordinator"
 signed_at = 2026-11-30T15:10:00-08:00
 hmac = "714da5ff228fc9967b10f35ee1b642874b8cfcdc58329175b07f1c88b98a5e23"
+
+[[raise]]
+counter = "next_whole_program_inputs_ids"
+old = 83
+new = 83
+patch_id = "1de4499bb985d5b1e911dd67c49fa980f56bf422"
+ids = ["crates/cpl-next/src/consts.rs: Run::batch", "crates/cpl-next/src/consts.rs: Run::d", "crates/cpl-next/src/consts.rs: Run::execute", "crates/cpl-next/src/consts.rs: Run::loaded", "crates/cpl-next/src/consts.rs: Run::new::d", "crates/cpl-next/src/consts.rs: Run::new::loaded", "crates/cpl-next/src/consts.rs: Run::run", "crates/cpl-next/src/consts.rs: Run::values"]
+why = "no new debt: the constants' Evaluator is deleted for the const_at, const_batch and const_reads queries; the run that remains holds the same Decls and Loaded, so its 8 entries are Evaluator's 8 under the name Run; the count stays 83; exit: a run's check and lowering become keyed queries; owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T16:20:00-08:00
+hmac = "8de53eb0127df40e50479ea8d5fe94496cbd949fd07c9537f581c53327e58cd2"
