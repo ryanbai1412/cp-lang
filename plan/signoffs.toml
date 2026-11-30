@@ -528,5 +528,5 @@ ids = ["crates/cpl-next/src/consts.rs: Run::batch", "crates/cpl-next/src/consts.
 why = "no new debt: the constants' Evaluator is deleted for the const_at, const_batch and const_reads queries; the run that remains holds the same Decls and Loaded, so its 8 entries are Evaluator's 8 under the name Run; the count stays 83; exit: a run's check and lowering become keyed queries; owner coordinator"
 expires = 2026-12-07T00:00:00-08:00
 signed_by = "coordinator"
-signed_at = 2026-11-30T16:20:00-08:00
-hmac = "8de53eb0127df40e50479ea8d5fe94496cbd949fd07c9537f581c53327e58cd2"
+signed_at = 2026-11-30T14:56:00-08:00
+hmac = "da4d97cafba0956ec45dd9fb26825bf85ec6032ea17f1c30496b4921b76a057d"
