@@ -493,6 +493,9 @@ pub struct Typed {
     /// each global's sets, and each call passing a set argument (`SetTy::AddedAt`).
     pub adds: cpl_next_ir::ty::SetAdds,
     pub errors: Vec<Msg>,
+    /// The top level's calls at their type arguments, which decide the `@reject`ed defaults
+    /// their callees take (R06.4.17, `top_decided`).
+    pub calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
 }
 
 enum SetVar {
@@ -899,6 +902,17 @@ pub struct Answers<'a> {
     pub keyed: &'a dyn Keyed,
 }
 
+/// What the top level's calls decide of the `@reject`ed defaults their callees take
+/// (R06.4.17), read from the callees' answers: said by the reader of the top answer, so that
+/// answer reads no body's, and no body read inside it reads the top level back.
+pub fn top_decided(
+    keyed: &dyn Keyed,
+    calls: &[(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)],
+) -> Vec<Msg> {
+    let requires = |f: FnId| (keyed.inherited(f)).map_or(Vec::new(), |i| i.requires.clone());
+    requires::decided_at_top(calls, &requires)
+}
+
 /// The answers of other bodies a check reads by key (structure.md change 1b), so its answer
 /// does not depend on which bodies were checked before it.
 pub trait Keyed {
@@ -1209,13 +1223,9 @@ impl<'a> Checker<'a> {
     /// Checks the bodies the given items reach, and answers the whole.
     pub fn finish(self) -> Typed {
         let (mut t, mut cx) = self.finished();
-        let keyed = cx.keyed;
         if !(t.errors.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
             t.errors.append(&mut cx.growth);
         }
-        let requires = |f: FnId| (keyed.inherited(f)).map_or(Vec::new(), |i| i.requires.clone());
-        t.errors
-            .extend(requires::decided_at_top(&cx.b.calls, &requires));
         t
     }
 
@@ -1484,6 +1494,7 @@ impl<'a> Checker<'a> {
             copies,
             globals,
             values,
+            calls: cx.b.calls.clone(),
             main: main_z,
             lambdas,
             adds,

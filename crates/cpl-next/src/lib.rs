@@ -896,6 +896,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
     out.extend(diags(Stage::Check, &t.errors));
+    let top_decided = check::top_decided(&keyed, &t.calls);
+    out.extend(diags(Stage::Check, &top_decided));
     let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
     let konst = |c| {
@@ -943,6 +945,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Check, &checked));
     out.extend(diags(Stage::Lower, &lowered));
     let clean = loaded.errors.is_empty() && t.errors.is_empty() && d.errors.is_empty();
+    let clean = clean && top_decided.is_empty();
     let clean = clean && checked.is_empty() && lowered.is_empty();
     // The domains the top level declares; link adds each body's as it reaches it.
     let top_doms = lower::lowered_doms(&*d, &t.domains);
@@ -1097,7 +1100,7 @@ pub(crate) fn std_group_unchecked(
         Ok(said) => said,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
     };
-    let t = checker(
+    let mut t = checker(
         &d,
         &loaded,
         crate::check::Answers {
@@ -1109,6 +1112,7 @@ pub(crate) fn std_group_unchecked(
         Some(crate::Seed { top: &[] }),
     )
     .finish();
+    t.errors.extend(check::top_decided(&keyed, &t.calls));
     let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
         .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
         .chain(staged(Stage::Check, &said, &loaded, &[]))
@@ -1158,7 +1162,7 @@ fn std_unchecked_in(
         Ok(said) => said,
         Err(e) => return vec![Diag::internal(&e)],
     };
-    let t = checker(
+    let mut t = checker(
         &d,
         &loaded,
         crate::check::Answers {
@@ -1170,6 +1174,7 @@ fn std_unchecked_in(
         Some(crate::Seed { top: &d.statements }),
     )
     .finish();
+    t.errors.extend(check::top_decided(&keyed, &t.calls));
     let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
         .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
         .chain(staged(Stage::Check, &said, &loaded, &[]));
