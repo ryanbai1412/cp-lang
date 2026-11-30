@@ -397,7 +397,9 @@ impl Query for Lends {
             Scope::Std => modules::load_std(db),
         };
         let a = match tops {
-            true => db.get::<Body>(&(scope.clone(), build.clone(), *f))?.map(|s| s.0),
+            true => db
+                .get::<Body>(&(scope.clone(), build.clone(), *f))?
+                .map(|s| s.0),
             false => fresh_inside(db, scope, build, Vec::new(), false, |c| c.finish_body(*f))?
                 .map(Arc::new),
         };
@@ -420,12 +422,16 @@ impl Query for Lends {
         let key = cpl_next_ir::ir::FuncKey::Decl(*f);
         let low = crate::lower::lower_copy(&v, key, *f, &a.typed);
         let marked = match (scope, tops) {
-            (Scope::Program(root), true) => db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?,
+            (Scope::Program(root), true) => {
+                db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?
+            }
             _ => None,
         };
         let mut globals = marked.unwrap_or(tys);
         let mutable: Vec<bool> = a.globals.iter().map(|g| g.mutable).collect();
-        let mut group = (low.funcs.into_iter()).map(|f| (f.key.clone(), f)).collect();
+        let mut group = (low.funcs.into_iter())
+            .map(|f| (f.key.clone(), f))
+            .collect();
         let lends = DbLends {
             db,
             scope: scope.clone(),

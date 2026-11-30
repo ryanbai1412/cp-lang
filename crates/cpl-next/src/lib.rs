@@ -502,7 +502,13 @@ impl Demanded<'_> {
         let mut bodies: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
             fs.into_iter().map(|f| (f.key.clone(), f)).collect();
         let mut globals = self.marked.borrow().clone();
-        lend_marks(self.items, &mut bodies, &mut globals, &self.mutable, self.lends);
+        lend_marks(
+            self.items,
+            &mut bodies,
+            &mut globals,
+            &self.mutable,
+            self.lends,
+        );
         let mut keys: Vec<ir::FuncKey> = bodies.keys().cloned().collect();
         cpl_next_ir::order::sort_in(&mut keys, self.items);
         let out: Vec<_> = keys.iter().filter_map(|k| bodies.remove(k)).collect();

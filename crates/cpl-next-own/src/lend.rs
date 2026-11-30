@@ -94,7 +94,6 @@ fn sig_of(lowered: &Func<Ty>, marked: &Func<Ty>) -> LendSig {
     }
 }
 
-
 /// Gives each value put in a binding the marks the binding took from another, back through
 /// the temps it was built in: a `None` it starts as is an option of the view a loop later
 /// puts there (R05.7.6), so all its values have one form.

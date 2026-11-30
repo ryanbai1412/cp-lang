@@ -40,7 +40,11 @@ pub(crate) struct Evaluator<'a> {
 }
 
 impl<'a> Evaluator<'a> {
-    pub(crate) fn new(d: &'a Decls, loaded: &'a Loaded, keyed: &'a crate::linked::DbKeyed<'a>) -> Self {
+    pub(crate) fn new(
+        d: &'a Decls,
+        loaded: &'a Loaded,
+        keyed: &'a crate::linked::DbKeyed<'a>,
+    ) -> Self {
         Evaluator {
             d,
             loaded,
