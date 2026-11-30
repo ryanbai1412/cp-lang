@@ -328,7 +328,7 @@ pub(crate) struct Front {
     d: std::sync::Arc<decls::Decls>,
     t: std::sync::Arc<check::BodyAnswer>,
     /// The top level lowered and marked, and the bodies it and link reached, as lowered.
-    top: Arc<lower::Top>,
+    top: Arc<lower::Lowered>,
     written: Vec<ir::Func<ty::Ty>>,
     /// Each program fn's body, answered alone, and the domains the top level and they declare.
     fn_bodies: Vec<(ty::FnId, std::sync::Arc<check::BodyAnswer>)>,
@@ -359,6 +359,9 @@ pub(crate) struct Reached<'a> {
     /// The globals' types as the top level's marks left them; which are `var`s.
     marked: Vec<ty::Ty>,
     mutable: Vec<bool>,
+    /// The top level, a body like any other: its lowered fns as marked, the domains it
+    /// declares and what it gives sets.
+    top: Arc<inst::Reached>,
 }
 
 impl<'a> Reached<'a> {
@@ -368,12 +371,15 @@ impl<'a> Reached<'a> {
         keyed: &'a linked::DbKeyed<'a>,
         build: &Build,
         d: &'a decls::Decls,
-        copies: &[check::CopyAsk],
-        top: &lower::Top,
+        top: &check::BodyAnswer,
+        low: &lower::Lowered,
     ) -> Self {
         let lends = keyed.lends();
-        let mutable: Vec<bool> = top.globals.iter().map(|g| g.row.mutable).collect();
-        let marked: Vec<ty::Ty> = top.globals.iter().map(|g| g.ty.clone()).collect();
+        let mutable: Vec<bool> = low.globals.iter().map(|g| g.row.mutable).collect();
+        let marked: Vec<ty::Ty> = low.globals.iter().map(|g| g.ty.clone()).collect();
+        let domains = (top.domains.iter())
+            .map(|(i, x)| (i.clone(), lower::lowered_dom(d, i, x)))
+            .collect();
         let r = Reached {
             keyed,
             build: build.clone(),
@@ -384,8 +390,13 @@ impl<'a> Reached<'a> {
             asks: Default::default(),
             marked,
             mutable,
+            top: Arc::new(inst::Reached {
+                funcs: low.funcs.clone(),
+                domains,
+                adds: top.adds.clone(),
+            }),
         };
-        r.ask(copies);
+        r.ask(&top.copies);
         r
     }
     /// One body group lowered, marked against what each fn it calls lends and the globals
@@ -494,6 +505,7 @@ impl inst::Reachable for Reached<'_> {
     fn body(&self, k: &ir::FuncKey) -> Option<Arc<inst::Reached>> {
         let (keyed, build) = (self.keyed, &self.build);
         match k {
+            ir::FuncKey::Main => Some(self.top.clone()),
             ir::FuncKey::Decl(g) => {
                 let a = keyed.body_answer(build, *g)?;
                 self.ask(&a.copies);
@@ -569,12 +581,16 @@ pub(crate) fn linked_bodies<'r>(
 /// call lends.
 pub(crate) fn mark_top(
     d: &dyn cpl_next_decls::views::Signatures,
-    top: &mut lower::Top,
+    top: &mut lower::Lowered,
     lends: &dyn own::LendSigs,
 ) {
     let mutable: Vec<bool> = top.globals.iter().map(|g| g.row.mutable).collect();
     let mut marked: Vec<ty::Ty> = top.globals.iter().map(|g| g.ty.clone()).collect();
-    lend_marks(d, &mut top.funcs, &mut marked, &mutable, lends);
+    let order: Vec<ir::FuncKey> = top.funcs.iter().map(|f| f.key.clone()).collect();
+    let mut by_key: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
+        (top.funcs.drain(..)).map(|f| (f.key.clone(), f)).collect();
+    lend_marks(d, &mut by_key, &mut marked, &mutable, lends);
+    top.funcs = order.iter().filter_map(|k| by_key.remove(k)).collect();
     for (g, t) in top.globals.iter_mut().zip(&marked) {
         g.ty = t.clone();
     }
@@ -762,7 +778,7 @@ pub(crate) fn roots(fns: &[ir::FuncKey], globals: usize) -> inst::Roots {
 fn back(f: &mut Front) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
     let mut prog = f.linked.take()?;
     let d = &*f.d;
-    let mut owned = own::after(d, &mut prog, f.top.funcs.values().chain(&f.written));
+    let mut owned = own::after(d, &mut prog, f.top.funcs.iter().chain(&f.written));
     let diags = staged(
         Stage::Own,
         &std::mem::take(&mut owned.errors),
@@ -796,14 +812,11 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         .get::<linked::MarkedTop>(&(root.clone(), build.clone()))?
         .0;
     out.extend(diags(Stage::Lower, &top.errors));
-    let reached = Reached::new(&keyed, build, &d, &t.copies, &top);
+    let reached = Reached::new(&keyed, build, &d, &t, &top);
     let mut said = Said::default();
     let mut said_keys: std::collections::HashSet<ir::FuncKey> = Default::default();
     let mut written: Vec<ir::Func<ty::Ty>> = Vec::new();
-    let mut root_fns: Vec<ir::FuncKey> = top.funcs.keys().cloned().collect();
-    // What the top level and each program body give sets, before link reads any set: a body
-    // link reaches later can add to a global an earlier one reads.
-    let mut adds = top.adds.clone();
+    let mut root_fns: Vec<ir::FuncKey> = top.funcs.iter().map(|f| f.key.clone()).collect();
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
     let mut fn_bodies = Vec::new();
@@ -816,7 +829,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
             let k = ir::FuncKey::Decl(id);
             if let Some(r) = inst::Reachable::body(&reached, &k) {
                 root_fns.extend(r.funcs.iter().map(|f| f.key.clone()));
-                inst::join_adds(&mut adds, &r.adds);
                 written.extend(r.funcs.iter().cloned());
             }
             said.take(reached.said(&inst::Reach::Body(k.clone())));
@@ -838,7 +850,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         for k in fresh {
             if let Some(r) = inst::Reachable::body(&reached, &k) {
                 root_fns.extend(r.funcs.iter().map(|f| f.key.clone()));
-                inst::join_adds(&mut adds, &r.adds);
                 written.extend(r.funcs.iter().cloned());
             }
             said.take(reached.said(&inst::Reach::Body(k.clone())));
@@ -853,17 +864,17 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let clean = clean && checked.is_empty() && lowered.is_empty();
     let linked = match link {
         Some(events) if clean => {
+            let given: HashMap<ir::FuncKey, ir::Func<ty::Ty>> = (top.funcs.iter())
+                .map(|f| (f.key.clone(), f.clone()))
+                .collect();
             let v = inst::Inputs {
                 items: &*d,
                 names: &*d,
                 marks: &*d,
-                fns: &top.funcs,
+                fns: &given,
                 bodies: &reached,
-                adds: &adds,
                 structs: &|s| lower::fields(&*d, &values, s),
                 globals: &top.globals,
-                // The top level's; link adds each body's as it reaches it.
-                domains: &top.domains,
             };
             let (prog, reach) = inst::link(v, &roots(&root_fns, top.globals.len()), events);
             let fresh: Vec<inst::Reach> = (reach.into_iter())
@@ -1469,7 +1480,8 @@ pub(crate) fn units(
     let fns = fns.map(|id| {
         let fd = f.d.f(id);
         let k = ir::FuncKey::Decl(id);
-        let lowered = f.top.funcs.contains_key(&k) || f.written.iter().any(|w| w.key == k);
+        let lowered =
+            f.top.funcs.iter().any(|w| w.key == k) || f.written.iter().any(|w| w.key == k);
         (Some(fd.name.clone()), fn_extent(db, &fd.span), lowered)
     });
     let statements = (f.d.statements.iter())
@@ -1481,7 +1493,11 @@ pub(crate) fn units(
         })
         .map(|(off, s)| {
             let span = off.at(cpl_next_syntax::ast::AstNode::syntax(&s).span());
-            (None, span, f.top.funcs.contains_key(&ir::FuncKey::Main))
+            (
+                None,
+                span,
+                f.top.funcs.iter().any(|w| w.key == ir::FuncKey::Main),
+            )
         });
     let units = (fns.chain(statements))
         .map(|(name, span, lowered)| {

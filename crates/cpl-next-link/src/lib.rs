@@ -259,14 +259,10 @@ pub struct Inputs<'a> {
     pub fns: &'a dyn Generics,
     /// The bodies beyond `fns` link reaches, each answered by its key.
     pub bodies: &'a dyn Reachable,
-    /// What the top level gives sets.
-    pub adds: &'a SetAdds,
     /// Each struct's lowered layout: its fields' types, constants settled.
     pub structs: &'a dyn Fn(StructId) -> Vec<Ty>,
     /// The lowered globals, by `GlobalId`: types lent where ownership's before-pass marked them.
     pub globals: &'a [GlobalDecl<Ty>],
-    /// Each domain's lowered row, by id.
-    pub domains: &'a BTreeMap<DomId, Dom>,
 }
 
 /// The items one build links: every lowered fn, and the program's globals in order.
@@ -279,7 +275,7 @@ pub struct Roots {
 /// Returns the program and what it reached beyond `v.fns`.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     let (d, generic) = (v.items, v.fns);
-    let rows: cpl_next_decls::decls::Rows = v.domains.keys().flat_map(|k| d.dom_rows(k)).collect();
+    let rows: cpl_next_decls::decls::Rows = std::iter::empty().collect();
     let mut l = Link {
         d,
         names: v.names,
@@ -291,7 +287,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         }),
         structs_in: v.structs,
         globals_in: v.globals,
-        domains: std::cell::RefCell::new(v.domains.clone()),
+        domains: Default::default(),
         rows: &rows,
         generic,
         bodies: v.bodies,
@@ -302,7 +298,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         asker: HashMap::new(),
         asked: HashMap::new(),
         linking: FuncKey::Main,
-        adds: std::cell::RefCell::new(v.adds.clone()),
+        adds: Default::default(),
         keys: Vec::new(),
         index: HashMap::new(),
         structs: HashMap::new(),
@@ -329,6 +325,11 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         shown: HashMap::new(),
         captures_busy: HashSet::new(),
     };
+    // What the top level and every root body give sets and the domains they declare, before
+    // link reads any set: a body reached later can add to a global an earlier one reads.
+    for k in std::iter::once(&FuncKey::Main).chain(&roots.fns) {
+        l.body(k);
+    }
     let none = Env {
         targs: &[],
         sets: &[],

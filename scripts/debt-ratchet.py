@@ -2612,9 +2612,10 @@ def next_text_after_resolve(root: Path) -> list[str]:
 
 # The whole-program bundles between layers (structure.md 1b and 2): every field is an answer the
 # query database should hold per key instead.
-# The checker's `Typed` went in the top-answer commit: the top level's answer is a `BodyAnswer`,
-# keyed like every body's (the top level is one item, structure.md S4).
-NEXT_BUNDLES = (("crates/cpl-next-lower/src/lib.rs", "Top"),)
+# Both bundles are gone: the top level's check answer is a `BodyAnswer` and its lowered answer
+# a `Lowered`, keyed like every body's (the top level is one item, structure.md S4). A new
+# whole-program struct between layers goes here.
+NEXT_BUNDLES = ()
 
 
 def next_bundle_fields(root: Path) -> list[str]:
@@ -4836,6 +4837,11 @@ def _struct_fields(root: Path, srcs: list[str]) -> dict[str, list[tuple[str, str
     return out
 
 
+# What lower hands link: each body's `Lowered` (the top level's too; lower's whole-program `Top`
+# until it was deleted).
+HANDOFF = "Lowered"
+
+
 def next_handoff_side_fields(root: Path) -> list[str]:
     """Every field that reaches link beside the IR (shortcut audit S18): each field of lowering's
     `Top` (`Generic` until d3deea97c) other than its fns and its own messages, where a field's type is a struct of
@@ -4846,8 +4852,8 @@ def next_handoff_side_fields(root: Path) -> list[str]:
     if not (root / "crates/cpl-next-lower/src/lib.rs").is_file():
         return []
     structs = _struct_fields(root, ["crates/cpl-next-ir/src", "crates/cpl-next-lower/src"])
-    if "Top" not in structs:
-        return ["crates/cpl-next-lower/src/lib.rs: no `pub struct Top` (the handoff moved; update this counter)"]
+    if HANDOFF not in structs:
+        return [f"crates/cpl-next-lower/src/lib.rs: no `pub struct {HANDOFF}` (the handoff moved; update this counter)"]
     out, seen = [], set()
 
     def walk(owner: str, field: str, ty: str, at: str) -> None:
@@ -4863,9 +4869,9 @@ def next_handoff_side_fields(root: Path) -> list[str]:
             for f, t, w in structs[n]:
                 walk(n, f, t, w)
 
-    for f, t, w in structs["Top"]:
+    for f, t, w in structs[HANDOFF]:
         if f not in HANDOFF_OWN_FIELDS:
-            walk("Top", f, t, w)
+            walk(HANDOFF, f, t, w)
     return out
 
 
@@ -5404,11 +5410,22 @@ def next_lower_relay_fields(root: Path) -> list[str]:
             j = i + 1
             while j <= end:
                 c = code(lines[j])
-                if re.search(r"\b(?:Generic|Top)\s*\{", c):
+                if re.search(r"\b(?:Generic|Top|Lowered)\s*\{", c) and "struct" not in c:
                     lit = _block(lines, j)
+                    # A local bound from the check answer and held by the literal relays it too.
+                    held = set()
+                    for x in range(i + 1, j):
+                        if m := re.match(r"^\s*let\s+(?:mut\s+)?(\w+)\b[^=]*=", code(lines[x])):
+                            k = x
+                            while k < j and not code(lines[k]).rstrip().endswith(";"):
+                                k += 1
+                            if any(t in code(lines[y]) for y in range(x, k + 1)):
+                                held.add(m.group(1))
                     for k in range(j + 1, lit + 1):
                         ck = code(lines[k])
                         if field.match(ck) and t in ck:
+                            hit(k)
+                        elif (m := re.match(r"^\s*(\w+)\s*(?::\s*(\w+)\s*)?,?\s*$", ck)) and (m.group(2) or m.group(1)) in held:
                             hit(k)
                         for name in call.findall(ck):
                             if name in fns:
@@ -5436,7 +5453,7 @@ def next_lower_relay_fields(root: Path) -> list[str]:
 
 # What check decided, read where link's inputs are built: the checker's `Typed` (`f.t.`,
 # `typed.`), or a field of lower's `Top` that lower copies from `Typed` unchanged.
-CHECK_READ_RE = r"\b(?:\w+\.)?t\.\w+|\btyped\."
+CHECK_READ_RE = r"\b(?:\w+\.)?t\.\w+|\btyped\.|&t\b(?!\.)"
 # The checker's answers lower takes by reference; its parameter of one is a check verdict.
 CHECK_ANSWER = r"(?:Typed|BodyAnswer|TypedFn|ConstAnswer|InstanceAnswer)"
 LOWER_TOP = "crates/cpl-next-lower/src/lib.rs"
@@ -5455,7 +5472,8 @@ def lower_copied_fields(root: Path) -> list[str] | None:
     for i, l in enumerate(lines):
         if m := sig.match(l):
             param = m.group(1)
-        if param and re.search(r"=\s*Top\s*\{", l.split("//")[0]):
+        c = l.split("//")[0]
+        if param and "struct" not in c and re.search(r"(?:^|[=(]\s*)(?:Top|Lowered)\s*\{", c.strip()):
             body = [lines[k].split("//")[0] for k in range(i + 1, _block(lines, i) + 1)]
             return [m.group(1) for c in body
                     if (m := re.match(rf"^\s*(\w+)\s*:\s*{param}\.(\w+)(?:\.clone\(\))?\s*,?\s*$", c))]
@@ -5470,7 +5488,7 @@ def next_driver_relay_fields(root: Path) -> list[str]:
     where the value comes from, not what the field is called. Target 0."""
     copied = lower_copied_fields(root)
     if copied is None:
-        return [f"{LOWER_TOP}: no `Top {{ .. }}` constructor; point the counter at what replaced it"]
+        return [f"{LOWER_TOP}: no `Lowered {{ .. }}` constructor in the fn taking a check answer; point the counter at what replaced it"]
     relay = CHECK_READ_RE + (rf"|\.(?:{'|'.join(map(re.escape, copied))})\b" if copied else "")
     out = []
     for p in _rs_files(root, *[d for d in _next_srcs(root) if "cpl-next-link" not in d], tests=False):
@@ -5481,7 +5499,9 @@ def next_driver_relay_fields(root: Path) -> list[str]:
             start = next((j for j in range(i, -1, -1) if re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s", lines[j])), 0)
             bound = [m.group(1) for j in range(start, i)
                      if (m := re.match(r"^\s*let\s+(?:mut\s+)?(\w+)\s*(?::[^=]*)?=(.*)", lines[j].split("//")[0]))
-                     and re.search(relay, m.group(2))]
+                     and re.search(relay, m.group(2))
+                     # What lower returns is lowered, whatever check answer it read.
+                     and not re.match(r"\s*(?:crate::)?lower::\w+\(", m.group(2))]
             read = relay + (rf"|&?\b(?:{'|'.join(bound)})\b(?!\s*\()" if bound else "")
             for k in range(i + 1, _block(lines, i) + 1):
                 c = lines[k].split("//")[0]

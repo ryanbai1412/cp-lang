@@ -326,10 +326,12 @@ shape; 1b takes the from-scratch one instead:
 - **No whole-program bundles.** `Typed` (every body, globals, domains,
   lambdas) and `Generic` (every fn, `whole`, `adds`, `ctx_impls`) are
   deleted, not slimmed: each layer reads per-item answers from the
-  database. `Typed` is gone: the top level's answer is a `BodyAnswer`
-  like any body's (`main` its body, the globals its locals). Lower's `Top`
-  (`Generic` renamed) remains; `next_bundle_fields` counts its fields;
-  target 0.
+  database. Both are gone: the top level's check answer is a `BodyAnswer`
+  like any body's (`main` its body, the globals its locals), and its
+  lowered answer a `Lowered` (with the globals). Link reads the top level
+  as the body `Main`, and takes what every root body gives sets and the
+  domains it declares before it reads any set. `next_bundle_fields` stays
+  at 0.
 
 ### 2. Link asks for instances; the old walk goes (W1, W9 in part)
 

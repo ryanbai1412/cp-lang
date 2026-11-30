@@ -17,22 +17,6 @@ use cpl_next_syntax::ops::{BinOp, CmpOp};
 pub use konst::lower_const;
 use std::collections::{BTreeSet, HashMap};
 
-#[derive(Clone, PartialEq)]
-/// The top level lowered: `main`, the case fn, the intrinsic values and lambdas it makes, and
-/// the globals. Each fn body is its own answer (`lower_copy`).
-pub struct Top {
-    pub funcs: HashMap<FuncKey, Func<Ty>>,
-    /// Each global, by `GlobalId`: its type and its binding's facts.
-    pub globals: Vec<GlobalDecl<Ty>>,
-    pub errors: Vec<Msg>,
-    /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
-    pub untyped: Vec<SourceId>,
-    /// The members the top level gives fns' and globals' sets.
-    pub adds: SetAdds,
-    /// The domains the top level declares, as link and the backends read them.
-    pub domains: std::collections::BTreeMap<DomId, cpl_next_ir::whole::Dom>,
-}
-
 struct Lw<'a> {
     items: &'a dyn Signatures,
     /// Whether a fn has a checked body of its own.
@@ -101,17 +85,16 @@ pub fn fields(d: &dyn cpl_next_decls::views::Items, values: &dyn Consts, s: Stru
 }
 
 /// The top level's answer lowered: its body is `main`, its locals the globals.
-pub fn lower(d: &Decls, top: &BodyAnswer, checks: Checks, values: &dyn Consts, src: &Loaded) -> Top {
-    let mut out = Top {
-        funcs: HashMap::new(),
-        globals: Vec::new(),
-        errors: Vec::new(),
-        untyped: Vec::new(),
-        adds: top.adds.clone(),
-        domains: (top.domains.iter())
-            .map(|(i, x)| (i.clone(), lowered_dom(d, i, x)))
-            .collect(),
-    };
+/// What it gives sets and the domains it declares are the top answer's, which link reads as
+/// it reads every body's.
+pub fn lower(
+    d: &Decls,
+    top: &BodyAnswer,
+    checks: Checks,
+    values: &dyn Consts,
+    src: &Loaded,
+) -> Lowered {
+    let mut funcs: HashMap<FuncKey, Func<Ty>> = HashMap::new();
     let rows = &top.typed.locals;
     let main = top.stmts();
     let lambdas: HashMap<LambdaId, LambdaInfo> = top.lambdas.iter().cloned().collect();
@@ -133,7 +116,7 @@ pub fn lower(d: &Decls, top: &BodyAnswer, checks: Checks, values: &dyn Consts, s
         lw.stmt(s, &mut body);
     }
     let (sites, origins) = lw.take_sites();
-    out.funcs.insert(
+    funcs.insert(
         FuncKey::Main,
         Func {
             key: FuncKey::Main,
@@ -160,19 +143,18 @@ pub fn lower(d: &Decls, top: &BodyAnswer, checks: Checks, values: &dyn Consts, s
         },
     );
     if let Some(c) = lw.case.take() {
-        out.funcs.insert(FuncKey::Case, c);
+        funcs.insert(FuncKey::Case, c);
     }
-    out.funcs.extend(
+    funcs.extend(
         value_intrinsics(&mut lw)
             .into_iter()
             .map(|f| (f.key.clone(), f)),
     );
     for f in lw.lambdas.drain(..) {
-        out.funcs.insert(f.key.clone(), f);
+        funcs.insert(f.key.clone(), f);
     }
-    out.errors = lw.errors;
-    out.untyped = lw.untyped;
-    out.globals = (lw.globals.into_iter().zip(&top.typed.locals))
+    let mut errors = lw.errors;
+    let globals: Vec<GlobalDecl<Ty>> = (lw.globals.into_iter().zip(&top.typed.locals))
         .map(|(ty, g)| GlobalDecl {
             ty,
             row: GlobalRow {
@@ -187,17 +169,22 @@ pub fn lower(d: &Decls, top: &BodyAnswer, checks: Checks, values: &dyn Consts, s
     // Generic IR is verified as lowered, before any later layer marks it (contract 3).
     use cpl_next_ir::verify::{self, Stage};
     let order: &dyn cpl_next_decls::views::Signatures = d;
-    let mut keys: Vec<FuncKey> = out.funcs.keys().cloned().collect();
+    let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
     cpl_next_ir::order::sort_in(&mut keys, order);
-    let fs = keys.iter().map(|k| &out.funcs[k]);
-    let bad = verify::all(fs, Stage::Generic, &[], out.globals.len());
+    let fs = keys.iter().map(|k| &funcs[k]);
+    let bad = verify::all(fs, Stage::Generic, &[], globals.len());
     let mut ss: Vec<StructId> = d.structs.ids().collect();
     cpl_next_ir::order::sort_in(&mut ss, order);
     let laid: Vec<Vec<Ty>> = ss.iter().map(|s| fields(d, values, *s)).collect();
     let fields = verify::fields(laid.iter());
-    out.errors.extend(bad);
-    out.errors.extend(fields);
-    out
+    errors.extend(bad);
+    errors.extend(fields);
+    Lowered {
+        funcs: keys.iter().filter_map(|k| funcs.remove(k)).collect(),
+        errors,
+        untyped: lw.untyped,
+        globals,
+    }
 }
 
 /// What lowering one body reads beyond the body, each answered by its key: the items it names,
@@ -215,12 +202,17 @@ pub struct ItemIn<'a> {
 }
 
 /// One body lowered as `key`: its fn, the lambdas it makes and the intrinsic fns it names as
-/// values, each keyed for link to merge, with lowering's errors.
-#[derive(PartialEq)]
+/// values, each keyed for link to merge, with lowering's errors. The top level's is `main`,
+/// the case fn and what they make, in IR order, with the globals.
+#[derive(Clone, PartialEq)]
 pub struct Lowered {
     pub funcs: Vec<Func<Ty>>,
     pub errors: Vec<Msg>,
+    /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
+    /// The top level's globals, by `GlobalId`: each one's type and its binding's facts. None
+    /// for a fn body, whose locals are its fn's.
+    pub globals: Vec<GlobalDecl<Ty>>,
 }
 
 /// Body `tf` of `g` lowered as `key` (`Decl(g)`, or `Ctx(g, copy)` for the copy an instance
@@ -290,6 +282,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         funcs,
         errors: said,
         untyped: lw.untyped,
+        globals: Vec::new(),
     }
 }
 

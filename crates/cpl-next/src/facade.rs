@@ -359,7 +359,7 @@ impl Session {
                 };
                 let reached: std::collections::HashSet<_> =
                     p.0.prog.insts.iter().map(|f| &f.key).collect();
-                let mut fs: Vec<_> = (front.top.funcs.values().chain(&front.written))
+                let mut fs: Vec<_> = (front.top.funcs.iter().chain(&front.written))
                     .filter(|f| reached.contains(&f.key))
                     .collect();
                 fs.sort_by_cached_key(|f| (f.name.clone(), format!("{:?}", f.key)));

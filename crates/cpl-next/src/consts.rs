@@ -227,7 +227,8 @@ impl<'a> Evaluator<'a> {
         let mut t = c.finish();
         // The `@reject` requirements of the generic calls the run makes, as the program's build
         // decides them.
-        t.msgs.extend(check::top_decided(self.keyed, &t.typed.calls));
+        t.msgs
+            .extend(check::top_decided(self.keyed, &t.typed.calls));
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
         if (t.msgs.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
@@ -253,17 +254,18 @@ impl<'a> Evaluator<'a> {
         // constants are worked out in.
         let build = self.keyed.build().clone();
         crate::mark_top(d, &mut low, &self.keyed.lends());
-        let reached = crate::Reached::new(self.keyed, &build, d, &t.copies, &low);
+        let reached = crate::Reached::new(self.keyed, &build, d, &t, &low);
+        let fns: std::collections::HashMap<_, _> = (low.funcs.iter())
+            .map(|f| (f.key.clone(), f.clone()))
+            .collect();
         let v = inst::Inputs {
             items: d,
             names: d,
             marks: d,
-            fns: &low.funcs,
+            fns: &fns,
             bodies: &reached,
-            adds: &low.adds,
             structs: &|s| lower::fields(self.d, self, s),
             globals: &low.globals,
-            domains: &low.domains,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.
@@ -280,7 +282,7 @@ impl<'a> Evaluator<'a> {
         let reached_fns: Vec<_> = crate::linked_bodies(&reached, &reach)
             .map(|(_, f)| f)
             .collect();
-        let owned = own::after(d, &mut prog, low.funcs.values().chain(&reached_fns));
+        let owned = own::after(d, &mut prog, low.funcs.iter().chain(&reached_fns));
         if !owned.errors.is_empty() {
             return Ran::Open;
         }

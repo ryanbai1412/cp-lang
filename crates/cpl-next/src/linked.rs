@@ -533,7 +533,7 @@ fn lower_in(
 pub struct LoweredTop;
 impl Query for LoweredTop {
     type Key = (FileId, Build);
-    type Value = Shared<crate::lower::Top>;
+    type Value = Shared<crate::lower::Lowered>;
     const NAME: &'static str = "lowered_top";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
@@ -542,13 +542,17 @@ impl Query for LoweredTop {
         let keyed = DbKeyed::program(db, root, build);
         let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
         Ok(Shared(Arc::new(crate::lower::lower(
-            &d, &t, build.checks, &values, &loaded,
+            &d,
+            &t,
+            build.checks,
+            &values,
+            &loaded,
         ))))
     }
 }
 
 /// The program's top level lowered and marked lent where it lends ([`crate::mark_top`]).
-fn marked_top(db: &Db, root: &FileId, build: &Build) -> Result<crate::lower::Top, DbError> {
+fn marked_top(db: &Db, root: &FileId, build: &Build) -> Result<crate::lower::Lowered, DbError> {
     let d = db.get::<Declared>(root)?.0;
     let mut top = (*db.get::<LoweredTop>(&(root.clone(), build.clone()))?.0).clone();
     crate::mark_top(&*d, &mut top, &DbKeyed::program(db, root, build).lends());
@@ -576,7 +580,7 @@ impl Query for MarkedGlobals {
 pub struct MarkedTop;
 impl Query for MarkedTop {
     type Key = (FileId, Build);
-    type Value = Shared<crate::lower::Top>;
+    type Value = Shared<crate::lower::Lowered>;
     const NAME: &'static str = "marked_top";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Shared(Arc::new(marked_top(db, root, build)?)))

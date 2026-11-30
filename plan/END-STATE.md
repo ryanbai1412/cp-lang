@@ -82,7 +82,6 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 |---|---|
 | `next_acceptance_failures` | 53 |
 | `next_asks_refused` | 7 |
-| `next_bundle_fields` | 6 |
 | `next_check_owned_decisions` | 3 |
 | `next_check_relay_sites` | 2 |
 | `next_check_set_facts` | 10 |
@@ -90,14 +89,14 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_core_checks` | 1 |
 | `next_debug_text_logic` | 4 |
 | `next_doc_examples_failing` | 754 |
-| `next_driver_relay_fields` | 4 |
+| `next_driver_relay_fields` | 2 |
 | `next_engine_op_variants` | 40 |
 | `next_entry_rules` | 4 |
 | `next_error_truncations` | 9 |
 | `next_error_typed` | 5 |
 | `next_facade_split` | 34 |
 | `next_fnid_in_answers` | 2 |
-| `next_handoff_side_fields` | 6 |
+| `next_handoff_side_fields` | 2 |
 | `next_harness_refusals` | 4 |
 | `next_hash_order_reads` | 51 |
 | `next_hidden_const_evaluators` | 2 |
@@ -107,14 +106,14 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_iteration_caps` | 1 |
 | `next_late_rejects` | 65 |
 | `next_library_gates` | 5 |
-| `next_lower_relay_fields` | 3 |
+| `next_lower_relay_fields` | 1 |
 | `next_masked` | 45 |
 | `next_name_compares` | 17 |
 | `next_not_passing` | 1,294 |
 | `next_old_parser_accepts` | 1 |
 | `next_own_before_sites` | 1 |
 | `next_per_instance_checks` | 1 |
-| `next_phase1_leftovers` | 23 |
+| `next_phase1_leftovers` | 21 |
 | `next_refusal_kinds` | 59 |
 | `next_refused` | 420 |
 | `next_run_api_unbuilt` | 73 |
