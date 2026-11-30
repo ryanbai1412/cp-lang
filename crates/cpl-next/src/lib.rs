@@ -326,7 +326,7 @@ pub(crate) struct Front {
     /// What the parser could not read; a later layer says nothing there.
     rejected: Vec<SourceId>,
     d: std::sync::Arc<decls::Decls>,
-    t: check::Typed,
+    t: std::sync::Arc<check::Typed>,
     g: lower::Generic,
     /// Each program fn's body, answered alone, and the domains the top level and they declare.
     fn_bodies: Vec<(ty::FnId, std::sync::Arc<check::BodyAnswer>)>,
@@ -887,18 +887,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Decls, &d.errors));
     let keyed = linked::DbKeyed::program(db, root);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
-    let t = checker(
-        &d,
-        &loaded,
-        crate::check::Answers {
-            consts: &values,
-            keyed: &keyed,
-        },
-        build.clone(),
-        &check::Ids::default(),
-        Some(crate::Seed { top: &d.statements }),
-    )
-    .finish();
+    let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
     out.extend(diags(Stage::Check, &t.errors));
     let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));

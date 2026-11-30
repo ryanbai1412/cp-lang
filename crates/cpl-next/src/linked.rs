@@ -112,14 +112,15 @@ impl Query for Linked {
     }
 }
 
-/// `tops(root)`: each of the program's top-level values, the global it binds and its type, from
-/// one check of the whole top level (a later statement can still fix a value's type).
-pub struct Tops;
-impl Query for Tops {
-    type Key = FileId;
-    type Value = Arc<[(cpl_next_ir::ty::TopValueId, crate::check::Local)]>;
-    const NAME: &'static str = "tops";
-    fn compute(db: &Db, root: &FileId) -> Result<Self::Value, DbError> {
+/// `top(root, build)`: the program's top level, checked as one answer, since a later statement
+/// can still fix an earlier value's type (`var v = []` then `v.push(3)`). No fn body is checked
+/// for it; each is its own `body` answer.
+pub struct Top;
+impl Query for Top {
+    type Key = (FileId, Build);
+    type Value = Shared<crate::check::Typed>;
+    const NAME: &'static str = "top";
+    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = modules::load(db, root);
         let keyed = DbKeyed::alone(db, Scope::Program(root.clone()));
@@ -131,11 +132,24 @@ impl Query for Tops {
                 consts: &values,
                 keyed: &keyed,
             },
-            Build::program(None, Checks::CHECKED),
+            build.clone(),
             &crate::check::Ids::default(),
             Some(crate::Seed { top: &d.statements }),
         );
-        Ok(c.finish_tops().into())
+        Ok(Shared(Arc::new(c.finish())))
+    }
+}
+
+/// `tops(root)`: each of the program's top-level values, the global it binds and its type, from
+/// the top level's answer.
+pub struct Tops;
+impl Query for Tops {
+    type Key = FileId;
+    type Value = Arc<[(cpl_next_ir::ty::TopValueId, crate::check::Local)]>;
+    const NAME: &'static str = "tops";
+    fn compute(db: &Db, root: &FileId) -> Result<Self::Value, DbError> {
+        let top = db.get::<Top>(&(root.clone(), Build::program(None, Checks::CHECKED)))?;
+        Ok(top.0.values.clone().into())
     }
 }
 

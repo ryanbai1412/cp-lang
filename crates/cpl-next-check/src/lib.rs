@@ -484,6 +484,9 @@ pub struct Typed {
     /// `k` is the `k`-th (R09.1.4).
     pub ctx_fns: Vec<(u64, FnId, TypedFn)>,
     pub globals: Vec<Local>,
+    /// Each top-level value and its global's row, as the whole top level leaves it: what a
+    /// body checked on its own reads for a top-level value (`global`).
+    pub values: Vec<(cpl_next_ir::ty::TopValueId, Local)>,
     pub main: Vec<TStmt>,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
     /// What the top level and the copies it checked put in sets: each fn's set parameters,
@@ -1213,18 +1216,6 @@ impl<'a> Checker<'a> {
         t
     }
 
-    /// Each top-level value, the global it binds and that global's type, as the whole top level
-    /// leaves them: what a body checked on its own reads for a top-level value (structure.md
-    /// change 1b, `global`). A later statement can still fix a value's type (`var v = []` then
-    /// `v.push(3)`), so this is the whole top level's answer, not a prefix's; no fn body is
-    /// checked for it.
-    pub fn finish_tops(self) -> Vec<(cpl_next_ir::ty::TopValueId, Local)> {
-        let (typed, cx) = self.finished();
-        (cx.top_keys.iter().zip(&cx.top_slots))
-            .filter_map(|(k, &g)| Some((k.2, typed.globals.get(g)?.clone())))
-            .collect()
-    }
-
     fn finished(self) -> (Typed, Cx<'a>) {
         let Checker {
             mut cx,
@@ -1493,11 +1484,15 @@ impl<'a> Checker<'a> {
                 l.binds = Some(k.2);
             }
         }
+        let values = (cx.top_keys.iter().zip(&cx.top_slots))
+            .filter_map(|(k, &g)| Some((k.2, globals.get(g)?.clone())))
+            .collect();
         let typed = Typed {
             checks: cx.checks,
             domains: cx.domains.clone(),
             ctx_fns,
             globals,
+            values,
             main: main_z,
             lambdas,
             adds,
