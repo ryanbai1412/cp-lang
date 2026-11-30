@@ -4962,7 +4962,7 @@ def next_check_whole_entries(root: Path) -> list[str]:
     each pub fn parameter, pub field or pub type alias that holds the whole declaration table
     (`Decls`) rather than a view of it. The checker's entries are to be `body(FnId)` and its
     kin, each returning that item's own answer and reading declarations through views, so this
-    reaches 0 (per-item checker S4)."""
+    reaches 0 (per-item checker S4) once the `Typed` bundle is deleted (`next_bundle_fields`)."""
     out = []
     for p in _rs_files(root, "crates/cpl-next-check/src", tests=False):
         rel, lines = _rel(root, p), _lines(p)
@@ -4975,7 +4975,9 @@ def next_check_whole_entries(root: Path) -> list[str]:
                     sig += " " + lines[k].split("//")[0]
                     k += 1
                 ret = re.search(r"\)\s*->\s*([^{;]+?)\s*(?:where\b|[{;])", sig)
-                if ret and re.fullmatch(r"(?:\w+::)*Typed", ret.group(1).strip()):
+                # A tuple holding `Typed` answers the whole program too (`finish` returned
+                # `(Typed, Instances)` when this was set at 0).
+                if ret and re.search(r"(?<![\w:])(?:\w+::)*Typed\b", ret.group(1)):
                     out.append(f"{rel}:{line}: fn {name}: answers the whole program")
     return out
 
@@ -6459,7 +6461,7 @@ def rust_idiom_lints(root: Path) -> list[str]:
 # host plumbing no `ops` row has a meaning for.
 CEILINGS = frozenset({"next_reference_evaluator_lines", "next_oracle_model_lines", "next_cpp_glue_lines"})
 
-HARD_ZERO = frozenset({"signoffs_untagged", "next_check_whole_entries", "next_misplaced_cases", "next_global_numberings", "next_std_whole_inputs", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
+HARD_ZERO = frozenset({"signoffs_untagged", "next_misplaced_cases", "next_global_numberings", "next_std_whole_inputs", "next_oracle_too_deep", "next_foreign_binds", "next_foreign_reads", "next_cpp_runtime_lines", "next_syntax_old_refs", "next_std_names", "next_old_syntax_analyses", "next_lowered", "next_host_stack_grow", "next_core_privilege", "next_core_standin_lines",
     "frozen_std_drift", "decision_dup_numbers", "raw_int_range_alternation", "next_synthetic_name_tests", "decls_const_op_arms", "next_standin_notes", "next_domain_fiat", "next_old_parser_accepts_unruled", "next_listed_twice", "next_list_disorder", "next_repr_second_defs", "next_op_arms_outside_ir", "next_ownership_outside_own", "next_layer_foreign_deps",
     "next_oracle_callers", "next_ignored_settings", "event_labels","next_layout_outside_table", 
     "fast_unchecked", "next_lent_outside_own", "next_backend_owns_reads", "next_check_name_keys",

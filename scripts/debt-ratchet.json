@@ -436,7 +436,7 @@
   "std_default_model_gaps": 18,
   "check_program_params": 0,
   "next_check_relay_sites": 28,
-  "next_check_whole_entries": 0,
+  "next_check_whole_entries": 1,
   "next_const_evaluators": 3,
   "host_stack_deps": 0,
   "next_oracle_too_deep": 0,
