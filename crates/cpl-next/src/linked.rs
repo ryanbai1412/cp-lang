@@ -257,7 +257,9 @@ impl Query for PerInstance {
         if !crate::check::walks_fields(&*d, &*d, &*d, &loaded, *f) {
             return Ok(false);
         }
-        fresh(db, scope, build, |c| c.finish_walks(*f))
+        // Whether a body walks a type parameter's fields reads no top-level value's type, and
+        // the top level asks it, so it reads none: `global` would read the top level back.
+        fresh_inside(db, scope, build, Vec::new(), false, |c| c.finish_walks(*f))
     }
 }
 
@@ -371,7 +373,7 @@ impl Query for Instance {
     ) -> Result<Self::Value, DbError> {
         let mut inside = chain.clone();
         inside.extend(k.fn_id(&*declared(db, scope)?).map(|g| (g, targs.clone())));
-        let a = fresh_inside(db, scope, build, inside, |c| {
+        let a = fresh_inside(db, scope, build, inside, true, |c| {
             c.finish_instance(k, targs, chain)
         })?;
         Ok(Shared(Arc::new(a)))
@@ -406,15 +408,17 @@ fn fresh<T>(
     build: &Build,
     answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
 ) -> Result<T, DbError> {
-    fresh_inside(db, scope, build, Vec::new(), answer)
+    fresh_inside(db, scope, build, Vec::new(), true, answer)
 }
 
-/// [`fresh`], for a check inside the instances `chain`, outermost first.
+/// [`fresh`], for a check inside the instances `chain`, outermost first, that reads the
+/// program's top-level values (`global`) when `tops`.
 fn fresh_inside<T>(
     db: &Db,
     scope: &Scope,
     build: &Build,
     chain: Vec<(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)>,
+    tops: bool,
     answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
 ) -> Result<T, DbError> {
     let d = declared(db, scope)?;
@@ -423,6 +427,7 @@ fn fresh_inside<T>(
         Scope::Std => (modules::load_std(db), DbKeyed::std(db, build)),
     };
     keyed.chain = chain;
+    keyed.tops &= tops;
     let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
     let ids = crate::check::Ids::default();
     let checker = crate::checker(

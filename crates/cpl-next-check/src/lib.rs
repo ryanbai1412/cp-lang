@@ -662,8 +662,6 @@ struct Cx<'a> {
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
     /// top level fills them (R02.10.3).
     top_ranges: HashMap<cpl_next_ir::ids::SourceId, RangeInfo>,
-    /// Each fn's checked body, by the driver or by a caller needing its `_` result.
-    fns: HashMap<FnId, TypedFn>,
     /// Each library `const`'s global, once its initializer is checked.
     /// Each library const a body read: its row and its initializer, checked as its own body.
     consts: HashMap<cpl_next_ir::ids::ItemNo, (Local, TypedFn)>,
@@ -1085,7 +1083,6 @@ impl<'a> Checker<'a> {
             none_lets: HashSet::new(),
             ranges: HashMap::new(),
             top_ranges: HashMap::new(),
-            fns: HashMap::new(),
             consts: HashMap::new(),
             const_busy: HashSet::new(),
             b: Body::new(program),
@@ -1767,7 +1764,7 @@ impl<'a> Cx<'a> {
         let n = f.n_sets;
         self.b.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
-        let ret = self.found_ret(id).unwrap_or_else(|| assume(&d.f(id).ret));
+        let ret = assume(&d.f(id).ret);
         let holes = self.facts.ret_hole(id) && !unify::ground(&ret);
         let ret = if holes { self.open_holes(&ret) } else { ret };
         self.b.ret = map_slots(&ret, &|k| SetTy::Param(n + k));

@@ -28,11 +28,6 @@ impl<'a> Cx<'a> {
         let fixed = (self.facts.ret_hole(f) && checkable).then(|| self.keyed.ret(f));
         fixed.flatten().unwrap_or_else(|| decl.ret.clone())
     }
-    /// The result whose `_`s `f`'s checked body fixed (R02.9.3), read from its answer.
-    pub(super) fn found_ret(&self, f: FnId) -> Option<Ty> {
-        let tf = self.fns.get(&f).filter(|_| self.facts.ret_hole(f))?;
-        ground(&tf.ret).then(|| tf.ret.clone())
-    }
     /// `f`'s body checked as copy `copy` at `inst`, from inside the check of another body,
     /// which resumes after it.
     pub(super) fn nested(&mut self, f: FnId, copy: u64, inst: Option<Vec<Ty>>) -> TypedFn {
