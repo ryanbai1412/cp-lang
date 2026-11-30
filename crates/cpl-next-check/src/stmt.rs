@@ -83,7 +83,7 @@ impl<'a> Cx<'a> {
     /// Whether the code being checked is the program's top level (or a module's), whose
     /// bindings are globals: not a fn's body nor a const's initializer.
     pub(super) fn top_code(&self) -> bool {
-        self.b.decl.is_none() && !self.b.in_const
+        self.b.decl.is_none() && self.b.konst.is_none()
     }
     /// The global the top-level value `t` binds, made before any body is checked.
     pub(super) fn top_slot(&self, t: cpl_next_ir::ty::TopValueId) -> usize {

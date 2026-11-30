@@ -137,7 +137,10 @@ impl Cx<'_> {
             std::mem::replace(&mut self.b.module, k.module),
         );
         // Its own body: no reader's variables reach the const's type, nor its variables the reader.
-        let was_const = std::mem::replace(&mut self.b.in_const, true);
+        let was_const = self.b.konst.replace(c.0);
+        // Its lambdas, ranges and set calls are numbered from its own start, whoever read it.
+        let made = std::mem::take(&mut self.made);
+        let copy = std::mem::replace(&mut self.copy, 0);
         let outer = self.b.open();
         let errs = self.errors.len();
         let mut out = Vec::new();
@@ -164,7 +167,8 @@ impl Cx<'_> {
             self.errors.push(Msg::internal(text));
         }
         self.b.reopen(outer);
-        self.b.in_const = was_const;
+        self.b.konst = was_const;
+        (self.made, self.copy) = (made, copy);
         (
             self.b.decl,
             self.b.generics,

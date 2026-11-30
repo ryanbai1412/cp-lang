@@ -839,7 +839,7 @@ impl Cx<'_> {
         let n = self.made[super::Table::Range as usize];
         self.made[super::Table::Range as usize] += 1;
         let id = cpl_next_ir::ty::BodyRange {
-            owner: self.b.decl,
+            owner: self.body_of(),
             copy: self.copy,
             n,
         };

@@ -24,6 +24,15 @@ impl<'a> Cx<'a> {
             nth,
         }
     }
+    /// The body being checked, which owns what it makes.
+    pub(super) fn body_of(&self) -> cpl_next_ir::ty::BodyOf {
+        use cpl_next_ir::ty::BodyOf;
+        match (self.b.konst, self.b.decl) {
+            (Some(c), _) => BodyOf::Const(c),
+            (None, Some(f)) => BodyOf::Fn(f),
+            (None, None) => BodyOf::Top,
+        }
+    }
     /// The place among this body's domains the next one it declares takes.
     pub(super) fn dom_nth(&self) -> u32 {
         self.made[super::Table::Domain as usize]
@@ -35,7 +44,7 @@ impl<'a> Cx<'a> {
             let n = self.made[super::Table::Added as usize];
             self.made[super::Table::Added as usize] += 1;
             let at = AddedId {
-                owner: self.b.decl,
+                owner: self.body_of(),
                 copy: self.copy,
                 n,
             };
@@ -177,7 +186,7 @@ impl<'a> Cx<'a> {
         let n = self.made[super::Table::Lambda as usize];
         self.made[super::Table::Lambda as usize] += 1;
         let id = LambdaId {
-            owner: self.b.decl,
+            owner: self.body_of(),
             copy: self.copy,
             n,
         };

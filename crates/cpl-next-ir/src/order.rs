@@ -82,6 +82,22 @@ impl<T: Ordered> Ordered for Option<T> {
     }
 }
 
+impl Ordered for crate::ty::BodyOf {
+    fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> Ordering {
+        use crate::ty::BodyOf::{Const, Fn, Top};
+        let rank = |b: &Self| match b {
+            Top => 0,
+            Fn(_) => 1,
+            Const(_) => 2,
+        };
+        match (self, o) {
+            (Fn(a), Fn(b)) => a.cmp_in(b, k),
+            (Const(a), Const(b)) => a.cmp(b),
+            _ => rank(self).cmp(&rank(o)),
+        }
+    }
+}
+
 impl Ordered for LambdaId {
     fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> Ordering {
         (self.owner.cmp_in(&o.owner, k)).then_with(|| (self.copy, self.n).cmp(&(o.copy, o.n)))

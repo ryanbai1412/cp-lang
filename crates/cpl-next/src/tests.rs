@@ -2024,6 +2024,15 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
         assert!(answer(&whole, f).is_some(), "{}", d.f(f).name);
         assert!(alone.fns.len() < whole.fns.len(), "{}", d.f(f).name);
         assert_eq!(answer(&alone, f), answer(&whole, f), "{}", d.f(f).name);
+        // A library const is its own body: the same answer whichever body read it first.
+        for (c, row, init) in &alone.consts {
+            let mut same = whole.consts.iter().filter(|w| w.0 == *c);
+            let w = same.next().expect("the whole program reads it too");
+            assert_eq!(
+                format!("{:?}", (row, &init.body, &init.ret)),
+                format!("{:?}", (&w.1, &w.2.body, &w.2.ret))
+            );
+        }
     }
     // Each fn checked with only itself and the fns declared after it.
     for (i, &f) in mine.iter().enumerate() {

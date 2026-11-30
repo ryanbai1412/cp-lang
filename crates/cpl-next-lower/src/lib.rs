@@ -1869,8 +1869,11 @@ impl Lw<'_> {
         self.lambdas.push(Func {
             key: FuncKey::Lambda(id),
             name: match id.owner {
-                Some(f) => format!("lambda{}_{}_{}", self.items.fn_place(f), id.copy, id.n),
-                None => format!("lambda_{}_{}", id.copy, id.n),
+                BodyOf::Fn(f) => {
+                    format!("lambda{}_{}_{}", self.items.fn_place(f), id.copy, id.n)
+                }
+                BodyOf::Top => format!("lambda_{}_{}", id.copy, id.n),
+                BodyOf::Const(c) => format!("lambda_c{}_{}_{}", c.0, id.copy, id.n),
             },
             params: fparams,
             n_captures: caps.len(),

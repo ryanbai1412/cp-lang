@@ -16,20 +16,32 @@ pub struct StructId(pub crate::ids::ItemNo);
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct TraitId(pub crate::ids::ItemNo);
 pub type LocalId = usize;
-/// A lambda is named by the fn it sits in (`None` for the top level), the context copy of that
-/// fn, and which of that body's lambdas it is: what checks it, not the order bodies are checked.
-/// Printed `LambdaId(owner:copy:n)`, the owner blank at the top level, and read back by
-/// [`str::parse`] from the part inside the parentheses.
+/// The body what a check makes sits in: the top level, a fn, or a library const's initializer.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum BodyOf {
+    Top,
+    Fn(FnId),
+    Const(crate::ids::ItemNo),
+}
+
+/// A lambda is named by the body it sits in, the context copy of that body, and which of its
+/// lambdas it is: what checks it, not the order bodies are checked. Printed
+/// `LambdaId(owner:copy:n)`, the owner blank at the top level and `c` and its number for a
+/// const, and read back by [`str::parse`] from the part inside the parentheses.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct LambdaId {
-    pub owner: Option<FnId>,
+    pub owner: BodyOf,
     pub copy: u64,
     pub n: u32,
 }
 
 impl std::fmt::Debug for LambdaId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let owner = self.owner.map(|o| o.0 .0.to_string()).unwrap_or_default();
+        let owner = match self.owner {
+            BodyOf::Top => String::new(),
+            BodyOf::Fn(o) => o.0 .0.to_string(),
+            BodyOf::Const(c) => format!("c{}", c.0),
+        };
         write!(f, "LambdaId({owner}:{}:{})", self.copy, self.n)
     }
 }
@@ -41,8 +53,11 @@ impl std::str::FromStr for LambdaId {
         let mut parts = s.split(':');
         let mut next = || parts.next().ok_or(());
         let owner = match next()? {
-            "" => None,
-            o => Some(FnId(crate::ids::ItemNo(o.parse().map_err(|_| ())?))),
+            "" => BodyOf::Top,
+            o => match o.strip_prefix('c') {
+                Some(c) => BodyOf::Const(crate::ids::ItemNo(c.parse().map_err(|_| ())?)),
+                None => BodyOf::Fn(FnId(crate::ids::ItemNo(o.parse().map_err(|_| ())?))),
+            },
         };
         let copy = next()?.parse().map_err(|_| ())?;
         let n = next()?.parse().map_err(|_| ())?;
@@ -57,7 +72,7 @@ impl std::str::FromStr for LambdaId {
 /// which of that body's set-passing calls it is.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct AddedId {
-    pub owner: Option<FnId>,
+    pub owner: BodyOf,
     pub copy: u64,
     pub n: u32,
 }
@@ -113,7 +128,7 @@ pub enum RangeRef {
 /// level), the context copy, and which of that body's ranges it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct BodyRange {
-    pub owner: Option<FnId>,
+    pub owner: BodyOf,
     pub copy: u64,
     pub n: u32,
 }
@@ -560,6 +575,26 @@ mod tests {
         };
         assert_eq!(sub.ty(&ends(End::Lit(0), p(0))), Ty::Range(0, 6));
         assert_eq!(sub.ty(&ends(p(0), p(1))), ends(End::Lit(7), p(1)));
+    }
+
+    /// A lambda's id reads back from its printed form, whichever body owns it.
+    #[test]
+    fn a_lambda_id_reads_back_what_it_prints() {
+        let no = crate::ids::ItemNo(5);
+        let ids = [
+            (BodyOf::Top, ":2:3"),
+            (BodyOf::Fn(FnId(no)), "5:2:3"),
+            (BodyOf::Const(no), "c5:2:3"),
+        ];
+        for (owner, text) in ids {
+            let id = LambdaId {
+                owner,
+                copy: 2,
+                n: 3,
+            };
+            assert_eq!(format!("{id:?}"), format!("LambdaId({text})"));
+            assert_eq!(text.parse::<LambdaId>(), Ok(id), "{text}");
+        }
     }
 
     #[test]

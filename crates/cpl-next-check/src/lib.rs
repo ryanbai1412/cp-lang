@@ -691,7 +691,8 @@ struct Body {
     memo_clears: HashMap<VarRef, VarRef>,
     decl: Option<FnId>,
     /// A library const's initializer: a body of its own, with locals, though no fn's.
-    in_const: bool,
+    /// The library const whose initializer this body is.
+    konst: Option<cpl_next_ir::ids::ItemNo>,
     generics: Vec<Sym>,
     n_sets: usize,
     locals: Vec<Local>,
@@ -835,7 +836,7 @@ impl Body {
             owned: HashMap::new(),
             memo_clears: HashMap::new(),
             decl: None,
-            in_const: false,
+            konst: None,
             generics: Vec::new(),
             n_sets: 0,
             locals: Vec::new(),
