@@ -714,9 +714,8 @@ struct Body {
     ret: Ty,
     /// What the fn being checked yields or lends.
     region: Option<(bool, Ty)>,
-    /// How many loops enclose the statement being checked, and a marker for `For`'s two-step entry.
+    /// How many loops enclose the statement being checked.
     loops: u32,
-    in_for: bool,
     /// The loop depth a `fields` walk's body is checked at, which no `break` may leave.
     fields_at: Option<u32>,
     /// The loops around this point that have a label or an `else:`, innermost last.
@@ -852,7 +851,6 @@ impl Body {
             ret: Ty::Unit,
             region: None,
             loops: 0,
-            in_for: false,
             loop_frames: Vec::new(),
             framed: None,
             fields_at: None,

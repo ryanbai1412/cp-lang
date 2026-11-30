@@ -107,41 +107,20 @@ impl Cx<'_> {
             return None;
         }
         self.const_busy.insert(c);
-        // Checked as top-level code of its module, whatever body first read it.
-        let mut ranges = self.b.let_ranges.clone();
-        (self.b.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
-        let body = (
-            self.b.decl.take(),
-            std::mem::take(&mut self.b.generics),
-            std::mem::take(&mut self.b.n_sets),
-            std::mem::take(&mut self.b.locals),
-            std::mem::replace(&mut self.b.scopes, vec![HashMap::new(), HashMap::new()]),
-            self.b.self_local.take(),
-            std::mem::replace(&mut self.b.ret, Ty::Unit),
-            self.b.region.take(),
-            (
-                std::mem::take(&mut self.b.loops),
-                std::mem::take(&mut self.b.in_for),
-            ),
-            (
-                std::mem::take(&mut self.b.allow_region),
-                self.b.recur.take(),
-            ),
-            (
-                std::mem::take(&mut self.b.selves),
-                std::mem::take(&mut self.b.group),
-            ),
-            (std::mem::take(&mut self.b.ahead), self.b.nested.take()),
-            std::mem::take(&mut self.b.joining),
-            std::mem::replace(&mut self.b.item, k.item.clone()),
-            std::mem::replace(&mut self.b.module, k.module),
-        );
-        // Its own body: no reader's variables reach the const's type, nor its variables the reader.
-        let was_const = self.b.konst.replace(c.0);
+        // Its own body, checked as top-level code of its module whatever body first read it:
+        // no reader's variables, domains or scopes reach the const, nor the const's the reader.
+        let mut own = Body::new(k.module);
+        own.item = k.item.clone();
+        own.konst = Some(c.0);
+        own.scopes.push(HashMap::new());
+        own.let_ranges = (self.b.let_ranges.iter())
+            .filter(|(v, _)| matches!(v, VarRef::Global(_)))
+            .map(|(v, r)| (*v, *r))
+            .collect();
+        let reader = std::mem::replace(&mut self.b, own);
         // Its lambdas, ranges and set calls are numbered from its own start, whoever read it.
         let made = std::mem::take(&mut self.made);
         let copy = std::mem::replace(&mut self.copy, 0);
-        let outer = self.b.open();
         let errs = self.errors.len();
         let mut out = Vec::new();
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
@@ -166,29 +145,10 @@ impl Cx<'_> {
         for text in self.foreign_text(&format!("const `{}`", k.name)) {
             self.errors.push(Msg::internal(text));
         }
-        self.b.reopen(outer);
-        self.b.konst = was_const;
         (self.made, self.copy) = (made, copy);
-        (
-            self.b.decl,
-            self.b.generics,
-            self.b.n_sets,
-            self.b.locals,
-            self.b.scopes,
-        ) = (body.0, body.1, body.2, body.3, body.4);
-        (self.b.self_local, self.b.ret, self.b.region) = (body.5, body.6, body.7);
-        (
-            (self.b.loops, self.b.in_for),
-            (self.b.allow_region, self.b.recur),
-        ) = (body.8, body.9);
-        ((self.b.selves, self.b.group), (self.b.ahead, self.b.nested)) = (body.10, body.11);
-        (self.b.joining, self.b.item, self.b.module) = (body.12, body.13, body.14);
-        let tops = std::mem::take(&mut self.b.let_ranges);
-        ranges.extend(
-            tops.into_iter()
-                .filter(|(v, _)| matches!(v, VarRef::Global(_))),
-        );
-        self.b.let_ranges = ranges;
+        let own = std::mem::replace(&mut self.b, reader);
+        let tops = own.let_ranges.into_iter();
+        (self.b.let_ranges).extend(tops.filter(|(v, _)| matches!(v, VarRef::Global(_))));
         self.name_types(&out);
         let ty = e.ty.clone();
         let row = Local {
