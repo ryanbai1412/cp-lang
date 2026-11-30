@@ -2601,6 +2601,21 @@ def next_name_compares(root: Path) -> list[str]:
             and (pat.search(l) or built.search(l) or std_prefix.search(l) or (by_const and by_const.search(l)))]
 
 
+def next_text_after_resolve(root: Path) -> list[str]:
+    """Places a layer after the checker knows a member by its text: an IR field holding a resolved
+    name as a `String` (`method: String`), or lowering, link, ownership or a backend comparing a
+    symbol's text (`d.text(n) == name`). After resolution a member is an id; comparing its text
+    there resolves it again by name, which `next_name_compares` (literals only) does not see
+    (17:00 blind audit). This reaches 0."""
+    after = [f"crates/{c}/src" for c in ("cpl-next-ir", "cpl-next-lower", "cpl-next-link",
+                                          "cpl-next-own", "cpl-next-cpp", "cpl-next-engine",
+                                          "cpl-next-interp")]
+    field = re.compile(r'^\s*(?:pub\s+)?(?:method|field|member):\s*String\b')
+    compare = re.compile(r'\.text\([^()]*\)\s*(?:==|!=)|(?:==|!=)\s*[\w.]*\.text\(')
+    return [f"{_rel(root, p)}:{i}" for p in _rs_files(root, *after, tests=False)
+            for i, l in _ungated_lines(_lines(p)) if field.search(l) or compare.search(l)]
+
+
 def next_domain_fiat(root: Path) -> list[str]:
     """Places new-pipeline code lets a domain meet a trait with no impl: `core_domain_trait`, or a
     `Ty::Dom(_)`/`CTy::Dom(_)` guard that answers an impl question by the type's kind. Every
@@ -6644,6 +6659,7 @@ COUNTERS = {
     "event_labels": ("new-pipeline events named by a label string instead of a typed point (Core)", event_labels, True),
     "trace_old_interp_uses": ("tool and facade lines reading the old interpreter's trace (Core)", trace_old_interp_uses, True),
     "next_name_compares": ("new-pipeline comparisons of source text against a fixed identifier: names known by text (Core)", next_name_compares, True),
+    "next_text_after_resolve": ("new-pipeline layers after the checker that know a member by its text (Core)", next_text_after_resolve, True),
     "next_domain_fiat": ("new-pipeline code letting a domain meet a trait with no impl row (Core)", next_domain_fiat, True),
     "next_library_gates": ("new-pipeline checks of whether a module is a library: std-only rules (Core)", next_library_gates, True),
     "next_entry_rules": ("new-pipeline rules for the program's own file, each citing its spec row (Core)", next_entry_rules, True),
