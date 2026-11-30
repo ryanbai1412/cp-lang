@@ -746,7 +746,7 @@ fn said_alone(
 /// A whole build's link roots: every fn of `fns` and the first `globals` globals.
 pub(crate) fn roots(fns: &[ir::FuncKey], globals: usize) -> inst::Roots {
     inst::Roots {
-        fns: fns.iter().cloned().collect(),
+        fns: fns.to_vec(),
         globals: (0..globals).map(cpl_next_ir::whole::GlobalId).collect(),
     }
 }
