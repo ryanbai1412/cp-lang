@@ -1196,6 +1196,11 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Keeps only the bodies `keep` asks for: a body answered alone (structure.md S1).
+    pub fn retain_bodies(&mut self, keep: &dyn Fn(FnId) -> bool) {
+        self.todo.retain(|f| keep(*f));
+    }
+
     /// Checks the bodies the given items reach, and answers the whole.
     pub fn finish(self) -> (Typed, Instances<'a>) {
         let (typed, cx) = self.finished();

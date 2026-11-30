@@ -1974,3 +1974,67 @@ fn a_while_let_binding_is_new_each_round() {
     assert_eq!(raw(&c).output, "0\n1\n2\n");
     assert_eq!(c.run("").output, "0\n1\n2\n");
 }
+
+/// S1 (structure.md): a fn's checked body is the same answered alone as in the whole program's
+/// check, whatever else is checked with it. Each fn here reads another's answer: a callee's
+/// result's fresh domain (`-> S<_>`), a top-level value a later statement types, a lambda, a
+/// library constant.
+#[test]
+fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
+    let src = "use std.geometry.{PI}\nvar v = []\nv.push(3)\nfn a() -> Int = b() + 1\nfn b() -> Int = v[0] + 1\nfn c(n: Int) -> Int = a() * n\nfn d() -> F64 = PI * 2.0\nfn e() -> Int = [1, 2].map(x => x + 1)[0]\nfn f() -> Int = [3].map(y => y * a())[0]\nstruct S<P>:\n    pub at: [P]Int\nfn make(k: Int) -> S<_>:\n    domain P = 0..k\n    S<P>([P] p => p.ord * 2)\nfn g() -> Int = make(3).at.len\nprint(c(2), e(), f(), d(), g())\n";
+    let (db, root) = alone(src, &Roots::std());
+    let loaded = modules::load(&db, &root);
+    let d = decls::collect(
+        &db.get::<modules::StdDecls>(&()).unwrap().0,
+        &loaded.modules,
+        &loaded.seen,
+        &loaded.prelude,
+    );
+    let values = consts::Evaluator::new(&d, &loaded);
+    let mine: Vec<_> = (d.fns.ids())
+        .filter(|f| d.of_program(d.f(*f).module) && d.f(*f).owner.is_none())
+        .collect();
+    let typed = |only: &dyn Fn(ty::FnId) -> bool, top: &[ItemId]| {
+        let mut c = checker(
+            &d,
+            &loaded,
+            &values,
+            Build::program(None, Checks::CHECKED),
+            &[],
+            &check::Ids::default(),
+            top,
+        );
+        c.retain_bodies(only);
+        c.finish().0
+    };
+    let whole = typed(&|_| true, &d.statements);
+    // Without the closing `print`, the top level reaches no fn: only `only`'s bodies are asked.
+    let quiet = &d.statements[..d.statements.len() - 1];
+    let ours = |m: &&cpl_next_decls::diag::Msg| {
+        (m.at.as_ref()).is_some_and(|a| &*a.item.module == modules::PROGRAM)
+    };
+    let errors: Vec<_> = whole.errors.iter().filter(ours).collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(mine.len(), 8);
+    let answer = |t: &check::Typed, f: ty::FnId| {
+        t.fns.get(&f).map(|tf| format!("{:?}", (&tf.body, &tf.ret)))
+    };
+    for &f in &mine {
+        let alone = typed(&|g| g == f || !d.of_program(d.f(g).module), quiet);
+        assert!(answer(&whole, f).is_some(), "{}", d.f(f).name);
+        assert!(alone.fns.len() < whole.fns.len(), "{}", d.f(f).name);
+        assert_eq!(answer(&alone, f), answer(&whole, f), "{}", d.f(f).name);
+    }
+    // Each fn checked with only itself and the fns declared after it.
+    for (i, &f) in mine.iter().enumerate() {
+        let after = &mine[i..];
+        let t = typed(
+            &|g| after.contains(&g) || !d.of_program(d.f(g).module),
+            quiet,
+        );
+        assert_eq!(answer(&t, f), answer(&whole, f), "{}", d.f(f).name);
+    }
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    let out = "10 2 15 6.2831853072 3\n";
+    assert_eq!((c.run("").output, raw(&c).output), (out.into(), out.into()));
+}
