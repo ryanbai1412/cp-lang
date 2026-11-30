@@ -274,7 +274,7 @@ impl<'a> Evaluator<'a> {
             copy: &copy,
             instance: &instance,
         };
-        let demand = crate::Demanded::new(asks, self.keyed, d, d, self.loaded, &t, &mut low);
+        let demand = crate::Demanded::new(asks, self.keyed, d, d, d, self.loaded, &t, &mut low);
         let top_doms = lower::lowered_doms(d, &t.domains);
         let v = inst::Inputs {
             items: d,
@@ -286,7 +286,6 @@ impl<'a> Evaluator<'a> {
             structs: &|s| lower::fields(self.d, self, s),
             globals: &low.globals,
             domains: &top_doms,
-            ctx_impls: &low.ctx_impls,
         };
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.

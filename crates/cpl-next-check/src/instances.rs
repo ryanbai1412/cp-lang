@@ -300,6 +300,46 @@ impl CopyAsk {
     }
 }
 
+/// The copy of impl fn `m` that the trait fn's copy `ask` runs (R09.1.3): `m` checked under
+/// the values of `ask` that its own `uses` name, or `None` where it uses none of them.
+pub fn impl_ask(
+    items: &dyn views::Signatures,
+    names: &dyn views::Names,
+    ask: &CopyAsk,
+    m: FnId,
+) -> Option<CopyAsk> {
+    let f = items.f(m);
+    let used: Vec<decls::ContextId> = (f.uses.iter())
+        .filter_map(
+            |n| match items.sym(n).and_then(|n| names.named(f.module, n)) {
+                Some(Named::Context(c)) => Some(c),
+                _ => None,
+            },
+        )
+        .collect();
+    let frames: Vec<CtxFrame> = (ask.frames.iter())
+        .filter(|x| used.contains(&x.ctx))
+        .cloned()
+        .collect();
+    if frames.is_empty() {
+        return None;
+    }
+    let mut key = body_key(f);
+    key.frames = (frames.iter())
+        .map(|x| {
+            let c = items.context_key(x.ctx).clone();
+            (c, x.field.clone(), top::konst(&x.value))
+        })
+        .collect();
+    key.frames.sort();
+    Some(CopyAsk {
+        id: m,
+        k: copy_of(&key, None),
+        frames,
+        key: key.frames,
+    })
+}
+
 impl Cx<'_> {
     /// What the check since `n` errors and the lambdas `had` says of `typed`.
     pub(super) fn answered(

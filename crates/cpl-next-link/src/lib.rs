@@ -37,6 +37,9 @@ pub trait Demand {
     fn body(&self, k: FuncKey) -> Vec<Func<Ty>>;
     /// The domains the body `k` it made declares, each lowered.
     fn domains(&self, k: &FuncKey) -> Vec<(DomId, Dom)>;
+    /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
+    /// where `g` runs as declared.
+    fn impl_copy(&self, copy: FuncKey, g: FnId) -> Option<FuncKey>;
 }
 
 /// Nothing made on demand: the program's own lowering is all there is.
@@ -51,6 +54,9 @@ impl Demand for NoDemand {
     }
     fn domains(&self, _: &FuncKey) -> Vec<(DomId, Dom)> {
         Vec::new()
+    }
+    fn impl_copy(&self, _: FuncKey, _: FnId) -> Option<FuncKey> {
+        None
     }
 }
 
@@ -113,7 +119,6 @@ struct Link<'a> {
     domains: std::cell::RefCell<BTreeMap<DomId, Dom>>,
     /// The rows of those domains, which `choice` finds impls among.
     rows: &'a cpl_next_decls::decls::Rows,
-    ctx_impls: &'a HashMap<(u64, FnId), u64>,
     generic: &'a dyn Generics,
     demand: &'a dyn Demand,
     /// The bodies `demand` made, and the keys it was asked for.
@@ -284,9 +289,6 @@ pub struct Inputs<'a> {
     pub globals: &'a [GlobalDecl<Ty>],
     /// Each domain's lowered row, by id.
     pub domains: &'a BTreeMap<DomId, Dom>,
-    /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
-    /// (R09.1.3): `(k, impl fn)` to that fn's copy.
-    pub ctx_impls: &'a HashMap<(u64, FnId), u64>,
 }
 
 /// The items one build links: every lowered fn, and the program's globals in order.
@@ -312,7 +314,6 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         globals_in: v.globals,
         domains: std::cell::RefCell::new(v.domains.clone()),
         rows: &rows,
-        ctx_impls: v.ctx_impls,
         generic,
         demand: v.demand,
         made: Default::default(),
@@ -1081,12 +1082,15 @@ impl Link<'_> {
     /// A trait's fn's context copy runs the picked fn's copy under the same values (R09.1.3).
     fn in_copy(&self, k: &mut InstKey, trait_fn: Option<FnId>, ctx: u64) {
         let FuncKey::Decl(g) = k.func else { return };
+        if ctx == 0 {
+            return;
+        }
         let copy = match Some(g) == trait_fn {
-            true => Some(ctx),
-            false => self.ctx_impls.get(&(ctx, g)).copied(),
+            true => Some(FuncKey::Ctx(g, ctx)),
+            false => trait_fn.and_then(|t| self.demand.impl_copy(FuncKey::Ctx(t, ctx), g)),
         };
-        if let (Some(c), true) = (copy, ctx != 0) {
-            k.func = FuncKey::Ctx(g, c);
+        if let Some(c) = copy {
+            k.func = c;
         }
     }
     /// What `f`'s body adds to its set `slot`.

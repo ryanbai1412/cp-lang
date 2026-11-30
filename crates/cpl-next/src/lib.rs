@@ -361,13 +361,15 @@ struct Demanded<'a> {
     answers: std::cell::RefCell<HashMap<Asked, Option<std::sync::Arc<check::InstanceAnswer>>>>,
     asker: std::cell::RefCell<HashMap<Asked, Asked>>,
     /// The context copies the answers so far ask for; `None` once answered.
-    asks: std::cell::RefCell<HashMap<(ty::FnId, u64), Option<check::CopyAsk>>>,
+    asks: std::cell::RefCell<HashMap<(ty::FnId, u64), check::CopyAsk>>,
+    copied: std::cell::RefCell<std::collections::HashSet<(ty::FnId, u64)>>,
     /// The keyed answers what is said of a fn beyond its body reads, and the fns said so far:
     /// each fn once, and the `@reject`s a generic call decides once.
     keyed: &'a dyn check::Keyed,
     diagnosed: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
     decided: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
     items: &'a dyn cpl_next_decls::views::Signatures,
+    names: &'a dyn cpl_next_decls::views::Names,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
     lines: &'a dyn cpl_next_decls::views::Lines,
     rows: Vec<check::Local>,
@@ -413,6 +415,7 @@ impl<'a> Demanded<'a> {
         asks: Asks<'a>,
         keyed: &'a dyn check::Keyed,
         items: &'a dyn cpl_next_decls::views::Signatures,
+        names: &'a dyn cpl_next_decls::views::Names,
         facts: &'a dyn cpl_next_decls::views::FnFacts,
         lines: &'a dyn cpl_next_decls::views::Lines,
         t: &check::Typed,
@@ -427,10 +430,12 @@ impl<'a> Demanded<'a> {
             answers: Default::default(),
             asker: Default::default(),
             asks: Default::default(),
+            copied: Default::default(),
             keyed,
             diagnosed: Default::default(),
             decided: Default::default(),
             items,
+            names,
             facts,
             lines,
             rows: t.globals.clone(),
@@ -448,9 +453,10 @@ impl<'a> Demanded<'a> {
             adds_from: Default::default(),
         };
         demand.mark_program(&mut g.funcs, &mut g.globals);
-        for (_, f, tf) in &t.ctx_fns {
+        for (_, f, tf) in &t.insts {
             demand.diagnose(*f, tf);
         }
+        demand.ask(&t.copies);
         demand
     }
 }
@@ -611,6 +617,16 @@ impl inst::Demand for Demanded<'_> {
     fn domains(&self, k: &ir::FuncKey) -> Vec<(ty::DomId, cpl_next_ir::whole::Dom)> {
         self.domains.borrow().get(k).cloned().unwrap_or_default()
     }
+    fn impl_copy(&self, copy: ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
+        let ir::FuncKey::Ctx(t, c) = copy else {
+            return None;
+        };
+        let ask = self.asks.borrow().get(&(t, c)).cloned()?;
+        let a = check::impl_ask(self.items, self.names, &ask, g)?;
+        self.ask(std::slice::from_ref(&a));
+        let (g, c) = a.copy();
+        Some(ir::FuncKey::Ctx(g, c))
+    }
     fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
         if self.holds.borrow().has(&k) {
             return Vec::new();
@@ -641,7 +657,8 @@ impl Demanded<'_> {
         let (g, a) = match k {
             ir::FuncKey::Decl(g) => (g, (self.body)(g)),
             ir::FuncKey::Ctx(g, c) => {
-                let ask = (self.asks.borrow_mut().get_mut(&(g, c))).and_then(Option::take);
+                let ask = (self.asks.borrow().get(&(g, c)).cloned())
+                    .filter(|_| self.copied.borrow_mut().insert((g, c)));
                 (
                     g,
                     ask.and_then(|a| (self.copy)(&a)).map(std::sync::Arc::new),
@@ -703,7 +720,7 @@ impl Demanded<'_> {
     fn ask(&self, copies: &[check::CopyAsk]) {
         let mut asks = self.asks.borrow_mut();
         for c in copies {
-            asks.entry(c.copy()).or_insert_with(|| Some(c.clone()));
+            asks.entry(c.copy()).or_insert_with(|| c.clone());
         }
     }
 }
@@ -916,7 +933,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         copy: &copy,
         instance: &instance,
     };
-    let demand = Demanded::new(asks, &keyed, &*d, &*d, &loaded, &t, &mut g);
+    let demand = Demanded::new(asks, &keyed, &*d, &*d, &*d, &loaded, &t, &mut g);
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
     let mut fn_bodies = Vec::new();
@@ -951,7 +968,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 structs: &|s| lower::fields(&*d, &values, s),
                 globals: &g.globals,
                 domains: &top_doms,
-                ctx_impls: &g.ctx_impls,
             };
             let prog = inst::link(v, &roots(&g.funcs, g.globals.len()), events);
             g.funcs.extend(made(&demand));

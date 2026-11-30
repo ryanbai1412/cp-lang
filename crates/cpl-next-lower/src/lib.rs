@@ -6,9 +6,9 @@ use cpl_next_check::*;
 use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::modules::Loaded;
-use cpl_next_decls::views::{Names, Signatures};
+use cpl_next_decls::views::Signatures;
 use cpl_next_ir::build::{CheckName, Checks};
-use cpl_next_ir::ids::{FileId, ItemId, ItemKey, SourceId};
+use cpl_next_ir::ids::{FileId, ItemId, SourceId};
 use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ty::*;
@@ -24,9 +24,6 @@ pub struct Generic {
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
-    /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
-    /// (R09.1.3): `(k, impl fn)` to that fn's copy.
-    pub ctx_impls: HashMap<(u64, FnId), u64>,
 }
 
 struct Lw<'a> {
@@ -102,7 +99,6 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         globals: Vec::new(),
         errors: Vec::new(),
         untyped: Vec::new(),
-        ctx_impls: ctx_impls(d, d, &typed.ctx_fns),
     };
     let checked = |f: FnId| cpl_next_check::has_body(d, f);
     let tys: Vec<Ty> = typed.globals.iter().map(|g| g.ty.clone()).collect();
@@ -160,7 +156,7 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     for f in lw.lambdas.drain(..) {
         out.funcs.insert(f.key.clone(), f);
     }
-    for (k, id, tf) in &typed.ctx_fns {
+    for (k, id, tf) in &typed.insts {
         let l = lower_copy(&v, FuncKey::Ctx(*id, *k), *id, tf);
         absorb(&mut out.funcs, &mut lw, l);
     }
@@ -475,49 +471,6 @@ pub fn lowered_dom(
         counted: x.counted,
         impls: dom_impls(d, d, i),
     }
-}
-
-/// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
-/// (R09.1.3): `(k, impl fn)` to that fn's copy.
-fn ctx_impls(
-    d: &dyn Signatures,
-    names: &dyn Names,
-    ctx_fns: &[(u64, FnId, TypedFn)],
-) -> HashMap<(u64, FnId), u64> {
-    // A trait's fn's copy runs the picked impl's fn's copy under the same values: the
-    // ones its own uses name (R09.1.3).
-    let copies: HashMap<(FnId, &[CtxSetting]), u64> = (ctx_fns.iter())
-        .filter(|(_, _, tf)| !tf.ctx.is_empty())
-        .map(|(k, id, tf)| ((*id, tf.ctx.as_slice()), *k))
-        .collect();
-    let mut out = HashMap::new();
-    for (&(t, key), &k) in &copies {
-        let Some(Owner::Trait(tr)) = d.f(t).owner else {
-            continue;
-        };
-        let name = d.sym(&d.f(t).name);
-        for &i in (d.impls_by_trait(tr).iter()).filter(|&&i| d.live(i)) {
-            let Some(m) = name.and_then(|n| d.imp(i).methods.get(&n).copied()) else {
-                continue;
-            };
-            let f = d.f(m);
-            let used: Vec<&ItemKey> = (f.uses.iter())
-                .filter_map(|n| match d.sym(n).and_then(|n| names.named(f.module, n)) {
-                    Some(cpl_next_decls::decls::Named::Context(c)) => Some(d.context_key(c)),
-                    _ => None,
-                })
-                .collect();
-            let mine: Vec<CtxSetting> = key
-                .iter()
-                .filter(|s| used.contains(&&s.0))
-                .cloned()
-                .collect();
-            if let Some(&km) = copies.get(&(m, mine.as_slice())) {
-                out.insert((k, m), km);
-            }
-        }
-    }
-    out
 }
 
 impl Lw<'_> {

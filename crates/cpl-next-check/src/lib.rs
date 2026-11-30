@@ -40,7 +40,7 @@ pub use answers::has_body;
 mod from_op;
 mod index;
 mod instances;
-pub use instances::{BodyAnswer, CopyAsk, InstanceAnswer};
+pub use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer};
 mod labels;
 mod lambda;
 mod list;
@@ -480,9 +480,11 @@ pub struct Typed {
     /// The checks the build keeps where no `with checks(..)` says otherwise (contract 0).
     pub checks: Checks,
     pub domains: Domains,
-    /// The copies of `uses` fns checked under context values a call gave them: `FnRef::ctx`
-    /// `k` is the `k`-th (R09.1.4).
-    pub ctx_fns: Vec<(u64, FnId, TypedFn)>,
+    /// The instances the top level checked where it called them, since what they fix is part
+    /// of its own inference.
+    pub insts: Vec<(u64, FnId, TypedFn)>,
+    /// The context copies the top level calls (R09.1.4), each its own copy answer.
+    pub copies: Vec<CopyAsk>,
     pub globals: Vec<Local>,
     /// Each top-level value and its global's row, as the whole top level leaves it: what a
     /// body checked on its own reads for a top-level value (`global`).
@@ -1424,18 +1426,8 @@ impl<'a> Checker<'a> {
         cx.own_global_sets();
         cx.settle_records();
         cx.settle_globals();
-        let mut ctx_fns: Vec<(u64, FnId, TypedFn)> = Vec::new();
-        loop {
-            ctx_fns.append(&mut cx.inst_fns);
-            let Some((id, k, frames, key)) = cx.ctx_pending.pop() else {
-                break;
-            };
-            cx.copy = k;
-            let mut tf = cx.check_fn(id, frames);
-            tf.ctx = key;
-            cx.copy = 0;
-            ctx_fns.push((k, id, tf));
-        }
+        let mut insts = std::mem::take(&mut cx.inst_fns);
+        let copies = cx.asked_copies();
         // Every top value's global is filled by its `let` when that `let` ran here (a constant's
         // run leaves out the program's `let`s); one left unfilled with no refusal to explain it
         // is a checker ordering bug, reported rather than read as `Error`.
@@ -1462,7 +1454,7 @@ impl<'a> Checker<'a> {
         }
         cx.unfixed_targs(errs);
         cx.rejected_defaults();
-        ctx_fns.sort_by_key(|c| c.0);
+        insts.sort_by_key(|c| c.0);
         let mut globals = cx.globals.clone();
         for g in &mut globals {
             g.ty = cx.zonk(&g.ty);
@@ -1490,7 +1482,8 @@ impl<'a> Checker<'a> {
         let typed = Typed {
             checks: cx.checks,
             domains: cx.domains.clone(),
-            ctx_fns,
+            insts,
+            copies,
             globals,
             values,
             main: main_z,
