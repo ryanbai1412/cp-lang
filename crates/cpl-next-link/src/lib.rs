@@ -49,20 +49,25 @@ impl<'a> Link<'a> {
         let given = self.generic.generic(k);
         if self.asked_bodies.borrow_mut().insert(k.clone()) {
             if let Some(r) = self.bodies.body(k) {
-                if given.is_none() {
-                    let mut made = self.made.borrow_mut();
-                    for f in &r.funcs {
-                        made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
-                    }
-                    self.reached.borrow_mut().push(Reach::Body(k.clone()));
-                }
-                self.absorb(&r);
+                self.take(k, &r);
             }
         }
         if let Some(f) = given {
             return Some(Body::Given(f));
         }
         self.made.borrow().get(k).map(|f| Body::Made(f.clone()))
+    }
+    /// Takes body `k` as reached: its fns, where the program's lowering did not give them, and
+    /// what it declares and gives sets.
+    fn take(&self, k: &FuncKey, r: &Reached) {
+        if self.generic.generic(k).is_none() {
+            let mut made = self.made.borrow_mut();
+            for f in &r.funcs {
+                made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
+            }
+            self.reached.borrow_mut().push(Reach::Body(k.clone()));
+        }
+        self.absorb(r);
     }
     /// Takes the domains a reached body declares, each with its rows, and what it gives sets.
     fn absorb(&self, r: &Reached) {
@@ -85,7 +90,8 @@ struct Link<'a> {
     /// Decls' one impl choice, each linked type asked as the checker's type it is (R08.1.2).
     choice: Choice<'a>,
     structs_in: &'a dyn Fn(StructId) -> Vec<Ty>,
-    globals_in: &'a [GlobalDecl<Ty>],
+    /// The top level's answer, which holds the globals.
+    top: std::sync::Arc<Reached>,
     /// Each domain's lowered row, the program's and those of the bodies link made.
     domains: std::cell::RefCell<BTreeMap<DomId, Dom>>,
     /// The rows of those domains, which `choice` finds impls among.
@@ -262,8 +268,6 @@ pub struct Inputs<'a> {
     pub bodies: &'a dyn Reachable,
     /// Each struct's lowered layout: its fields' types, constants settled.
     pub structs: &'a dyn Fn(StructId) -> Vec<Ty>,
-    /// The lowered globals, by `GlobalId`: types lent where ownership's before-pass marked them.
-    pub globals: &'a [GlobalDecl<Ty>],
 }
 
 /// The items one build links: every lowered fn, and the program's globals in order.
@@ -277,6 +281,7 @@ pub struct Roots {
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     let (d, generic) = (v.items, v.fns);
     let rows: cpl_next_decls::decls::Rows = std::iter::empty().collect();
+    let top = v.bodies.body(&FuncKey::Main).unwrap_or_default();
     let mut l = Link {
         d,
         names: v.names,
@@ -287,7 +292,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             memo: None,
         }),
         structs_in: v.structs,
-        globals_in: v.globals,
+        top: top.clone(),
         domains: Default::default(),
         rows: &rows,
         generic,
@@ -314,7 +319,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         held_itself: false,
         named_busy: std::collections::HashSet::new(),
         consts: BTreeMap::new(),
-        tops: (v.globals.iter().enumerate())
+        tops: (top.globals.iter().enumerate())
             .filter_map(|(g, d)| Some((d.row.binds?, g)))
             .collect(),
         const_rows: Vec::new(),
@@ -328,7 +333,9 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     };
     // What the top level and every root body give sets and the domains they declare, before
     // link reads any set: a body reached later can add to a global an earlier one reads.
-    for k in std::iter::once(&FuncKey::Main).chain(&roots.fns) {
+    l.asked_bodies.borrow_mut().insert(FuncKey::Main);
+    l.take(&FuncKey::Main, &top);
+    for k in &roots.fns {
         l.body(k);
     }
     let none = Env {
@@ -339,7 +346,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         targ_deps: &[],
     };
     l.globals = (roots.globals.iter())
-        .map(|g| l.ty(&v.globals[g.0].ty, &none).unlent().clone())
+        .map(|g| l.ty(&top.globals[g.0].ty, &none).unlent().clone())
         .collect();
     let main = l.intern(InstKey {
         func: FuncKey::Main,
@@ -484,7 +491,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     }
     l.init_consts(&mut insts, main);
     let globals = l.globals.clone();
-    let mut global_rows: Vec<GlobalRow> = v.globals.iter().map(|g| g.row.clone()).collect();
+    let mut global_rows: Vec<GlobalRow> = top.globals.iter().map(|g| g.row.clone()).collect();
     global_rows.append(&mut l.const_rows);
     let reached = l.reached.take();
     let mut p = Program {
@@ -534,7 +541,7 @@ impl Link<'_> {
                 tys.extend(params.chain([&i.ret]).map(|t| t.unlent().clone()));
             }
         }
-        let top = |g: usize| (self.globals_in.get(g)).is_some_and(|x| x.row.top && !x.row.temp);
+        let top = |g: usize| (self.top.globals.get(g)).is_some_and(|x| x.row.top && !x.row.temp);
         let tops = (self.globals.iter().enumerate()).filter(|(g, _)| top(*g));
         tys.extend(tops.map(|(_, t)| t.clone()));
         cpl_next_ir::order::sort_in(&mut tys, self.d);

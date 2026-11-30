@@ -374,8 +374,6 @@ pub(crate) struct Reached<'a> {
     /// The top level, a body like any other: its lowered fns as marked, the domains it
     /// declares and what it gives sets.
     top: Arc<inst::Reached>,
-    /// The top level's globals, lowered and marked.
-    globals: Vec<ir::GlobalDecl<ty::Ty>>,
 }
 
 impl<'a> Reached<'a> {
@@ -427,8 +425,8 @@ impl<'a> Reached<'a> {
                 funcs: low.funcs.clone(),
                 domains,
                 adds: top.adds.clone(),
+                globals: low.globals.clone(),
             }),
-            globals: low.globals.clone(),
         };
         r.ask(&top.copies);
         r
@@ -452,9 +450,8 @@ impl<'a> Reached<'a> {
             fns: &given,
             bodies: self,
             structs: &|s| lower::fields(self.items, values, s),
-            globals: &self.globals,
         };
-        inst::link(v, &roots(fns, self.globals.len()), events)
+        inst::link(v, &roots(fns, self.top.globals.len()), events)
     }
     /// One body group lowered, marked against what each fn it calls lends and the globals
     /// as the top level marked them.
@@ -486,6 +483,7 @@ impl<'a> Reached<'a> {
             funcs: low.map_or_else(Vec::new, |l| self.marked_in(&l.funcs)),
             domains: domains.collect(),
             adds: adds.clone(),
+            globals: Vec::new(),
         })
     }
     /// Keeps each context copy `copies` asks for, by the copy it names.
@@ -582,6 +580,7 @@ impl inst::Reachable for Reached<'_> {
                     funcs: l.funcs.clone(),
                     domains: Vec::new(),
                     adds: a.adds.clone(),
+                    globals: Vec::new(),
                 }))
             }
             _ => None,

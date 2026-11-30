@@ -1,6 +1,6 @@
 //! What link reaches beyond the program's own lowering, each body answered by its key.
 
-use cpl_next_ir::ir::{Func, FuncKey};
+use cpl_next_ir::ir::{Func, FuncKey, GlobalDecl};
 use cpl_next_ir::ty::{DomId, FnId, SetAdds, SetTy, Ty};
 use cpl_next_ir::whole::Dom;
 use std::collections::HashMap;
@@ -13,6 +13,9 @@ pub struct Reached {
     pub funcs: Vec<Func<Ty>>,
     pub domains: Vec<(DomId, Dom)>,
     pub adds: SetAdds,
+    /// The top level's globals, by `GlobalId`: each one's type and its binding's facts. Empty
+    /// for any other body, whose locals are its fn's.
+    pub globals: Vec<GlobalDecl<Ty>>,
 }
 
 /// The instances an instance was reached through, outermost first (R08.2.10).
