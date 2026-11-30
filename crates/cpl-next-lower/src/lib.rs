@@ -1263,7 +1263,7 @@ impl Lw<'_> {
                 ) {
                     (Ty::Param(_), Some(tr)) => (self.items.t(tr).methods.iter())
                         .find(|&(_, &m)| self.items.f(m).intrinsic == ord)
-                        .map(|(&n, _)| (tr, self.items.text(n).to_string())),
+                        .map(|(&n, _)| (tr, n)),
                     _ => None,
                 };
                 let v = match member {

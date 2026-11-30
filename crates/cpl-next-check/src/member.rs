@@ -825,7 +825,7 @@ impl<'a> Cx<'a> {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, name.text),
                 tr,
-                method: name.text.to_string(),
+                method: Sym::of(name.text),
                 recv: None,
                 self_ty: Box::new(self_ty),
                 targs: tys[outer..].into(),
@@ -990,7 +990,7 @@ impl<'a> Cx<'a> {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, name.text),
                 tr: tr.clone(),
-                method: name.text.to_string(),
+                method: Sym::of(name.text),
                 recv: Some(Box::new(recv)),
                 self_ty: Box::new(rt.clone()),
                 targs: tys[outer..].into(),

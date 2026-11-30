@@ -21,8 +21,8 @@ impl<'a> Cx<'a> {
         }
         // `for x in g.out(u)` through a bound on `g`'s type parameter; a bound's value
         // (`s.keys`) walks as the value it returns.
-        let yields = |tr: &TraitRef, m: &str| {
-            (self.method_in(&self.items.t(tr.tr).methods, m))
+        let yields = |tr: &TraitRef, m: Sym| {
+            (self.items.t(tr.tr).methods.get(&m).copied())
                 .is_some_and(|m| self.items.f(m).region.is_some())
         };
         call = match call.kind {
@@ -32,7 +32,7 @@ impl<'a> Cx<'a> {
                 recv: Some(recv),
                 args,
                 ..
-            } if yields(&tr, &method) => {
+            } if yields(&tr, method) => {
                 return self.trait_walk((tr, method, recv, args), pats, body, span, out);
             }
             kind => TExpr { kind, ..call },
@@ -90,13 +90,13 @@ impl<'a> Cx<'a> {
     /// impl each instance picks runs the body.
     fn trait_walk(
         &mut self,
-        (tr, method, recv, args): (TraitRef, String, Box<TArg>, Vec<TArg>),
+        (tr, method, recv, args): (TraitRef, Sym, Box<TArg>, Vec<TArg>),
         pats: &[next::Pattern],
         body: impl FnOnce(&mut Self, TExpr, &mut Vec<TStmt>),
         span: Span,
         out: &mut Vec<TStmt>,
     ) {
-        let Some(m) = self.method_in(&self.items.t(tr.tr).methods, &method) else {
+        let Some(m) = self.items.t(tr.tr).methods.get(&method).copied() else {
             return self.err(
                 span,
                 Msg::internal("a bound's walk names no fn of its trait"),
@@ -140,9 +140,7 @@ impl<'a> Cx<'a> {
         span: Span,
         out: &mut Vec<TStmt>,
     ) {
-        let walk = (self.rows.role_trait(Role::Iteration))
-            .and_then(|tr| self.rows.walk(tr))
-            .map(|(n, m)| (self.syms.text(n).to_string(), m));
+        let walk = (self.rows.role_trait(Role::Iteration)).and_then(|tr| self.rows.walk(tr));
         let found = (self.bound_traits(p).into_iter())
             .find(|tr| Some(tr.tr) == self.rows.role_trait(Role::Iteration))
             .zip(walk);

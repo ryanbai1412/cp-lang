@@ -217,7 +217,7 @@ impl<'a> Cx<'a> {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, &method),
                 tr,
-                method,
+                method: Sym::of(&method),
                 self_ty: Box::new(self_ty.clone()),
                 targs: Box::default(),
                 sets: Box::default(),
@@ -413,7 +413,7 @@ impl<'a> Cx<'a> {
                     TK::CallTrait {
                         ctx: self.trait_ctx(tr.tr, method),
                         tr: tr.clone(),
-                        method: method.to_string(),
+                        method: Sym::of(method),
                         self_ty: Box::new(recv.ty.clone()),
                         targs: Box::default(),
                         sets: Box::default(),

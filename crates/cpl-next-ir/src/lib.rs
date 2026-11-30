@@ -14,6 +14,7 @@ pub mod order;
 pub mod prim;
 pub mod prog;
 pub mod run;
+pub mod sym;
 pub mod ty;
 pub mod unbuilt;
 pub mod verify;

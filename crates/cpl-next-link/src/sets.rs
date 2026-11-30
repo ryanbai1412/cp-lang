@@ -272,7 +272,8 @@ impl Link<'_> {
         match self.d.f(f.decl).owner {
             Some(cpl_next_decls::decls::Owner::Trait(tr)) => {
                 let (st, args) = f.targs.split_first()?;
-                let method = self.d.f(f.decl).name.clone();
+                let methods = &self.d.t(tr).methods;
+                let method = (methods.iter()).find_map(|(&n, &m)| (m == f.decl).then_some(n))?;
                 let (k, head) = self.gather(|l| l.trait_key(&tr, args, &method, st, env));
                 let mut k = k?;
                 self.in_copy(&mut k, Some(f.decl), f.ctx);

@@ -483,7 +483,7 @@ pub enum Target<T: IrStage> {
         tr: TraitId,
         /// The trait's arguments, which pick among a type's impls of it (`Into<Char>`).
         args: Vec<T>,
-        method: String,
+        method: crate::sym::Sym,
         self_ty: T,
         /// The fn's own type arguments, after `Self` and the trait's.
         targs: Vec<T>,

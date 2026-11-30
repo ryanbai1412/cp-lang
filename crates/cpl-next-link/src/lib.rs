@@ -155,11 +155,6 @@ struct Env<'e> {
 const LIMIT: usize = 400;
 
 /// The type parameters of `s` that a field of it, or of one of its variants, holds.
-/// The member of `members` named `name`, the method an IR call names by its text.
-fn member(d: &dyn Items, members: &HashMap<Sym, FnId>, name: &str) -> Option<FnId> {
-    (members.iter()).find_map(|(n, f)| (d.text(*n) == name).then_some(*f))
-}
-
 /// Struct `s`'s fields' types as lowering laid them out. Laying `s` out reports a missing one.
 fn fields(structs: &HashMap<StructId, Vec<Ty>>, s: StructId) -> Option<&[Ty]> {
     structs.get(&s).map(Vec::as_slice)
@@ -672,14 +667,15 @@ impl Link<'_> {
         if !sd.record {
             return None;
         }
-        let i = (sd.fields.iter()).position(|(n, _)| self.d.text(*n) == method)?;
+        let i = (sd.fields.iter()).position(|(n, _)| *n == *method)?;
         let Some(Arg::Value(Expr {
             kind: EK::Copy(p) | EK::Pass(p, ..),
             ..
         })) = args.first()
         else {
             self.errors.push(Msg::internal(format!(
-                "a row getter `{method}` reads a record that is no place"
+                "a row getter `{}` reads a record that is no place",
+                self.d.text(*method)
             )));
             return Some(EK::Intr(Intr::Unset, Vec::new(), at));
         };
@@ -1211,7 +1207,7 @@ impl Link<'_> {
             } => {
                 let mut k = self.trait_key(tr, args, method, self_ty, env)?;
                 k.targs.extend(targs.iter().map(|t| self.targ(t, env)));
-                let tm = member(self.d, &self.d.t(*tr).methods, method);
+                let tm = self.d.t(*tr).methods.get(method).copied();
                 self.in_copy(&mut k, tm, *ctx);
                 if let (Some(g), Some(tm)) = (k.func.decl(), tm) {
                     // The picked fn's own sets follow its impl's, as the trait fn's do its own.
@@ -1290,7 +1286,7 @@ impl Link<'_> {
         &mut self,
         tr: &TraitId,
         args: &[Ty],
-        method: &str,
+        method: &Sym,
         self_ty: &Ty,
         env: &Env,
     ) -> Option<InstKey> {
@@ -1301,7 +1297,7 @@ impl Link<'_> {
         &mut self,
         tr: &TraitId,
         args: &[Ty],
-        method: &str,
+        method: &Sym,
         self_ty: &Ty,
         env: &Env,
     ) -> Option<InstKey> {
@@ -1321,7 +1317,7 @@ impl Link<'_> {
         // what an impl leaves to the default, and what a type meeting the trait without
         // an impl (a domain, for `Domain`) runs.
         let default = |trait_args: Vec<CTy>| {
-            (member(d, &d.t(*tr).methods, method))
+            (d.t(*tr).methods.get(method).copied())
                 .filter(|&tm| !d.f(tm).bodiless())
                 .map(|tm| InstKey {
                     func: FuncKey::Decl(tm),
@@ -1332,7 +1328,7 @@ impl Link<'_> {
         let found = match self.chosen(*tr, args, &st, env) {
             Some((k, binds)) => {
                 let im = self.choice.impls.imp(k);
-                match member(d, &im.methods, method) {
+                match im.methods.get(method).copied() {
                     Some(m) if cpl_next_decls::decls::borrowed_default(d, im, m) => Some(InstKey {
                         func: FuncKey::Decl(m),
                         targs: vec![st.clone()],
@@ -1362,7 +1358,8 @@ impl Link<'_> {
         };
         if found.is_none() {
             self.errors.push(Msg::internal(format!(
-                "no impl provides `{method}` for this type"
+                "no impl provides `{}` for this type",
+                d.text(*method)
             )));
         }
         found

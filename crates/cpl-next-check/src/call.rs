@@ -762,7 +762,7 @@ impl Cx<'_> {
                 kind: TK::CallTrait {
                     ctx: self.trait_ctx(tr.tr, name),
                     tr: tr.clone(),
-                    method: name.to_string(),
+                    method: Sym::of(name),
                     self_ty: Box::new(recv.ty.clone()),
                     targs: Box::default(),
                     sets: Box::default(),

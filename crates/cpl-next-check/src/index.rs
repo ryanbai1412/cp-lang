@@ -648,7 +648,7 @@ impl Cx<'_> {
             self.reach(m);
             let mut tys = vec![b.ty.clone()];
             tys.extend(tr.args.iter().cloned());
-            (Callee::Trait(tr, read.to_string()), m, tys, Vec::new())
+            (Callee::Trait(tr, Sym::of(read)), m, tys, Vec::new())
         } else {
             let Some(decls::Member::Method(m, ts, ss)) = self
                 .syms

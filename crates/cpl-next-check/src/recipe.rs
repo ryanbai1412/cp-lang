@@ -35,7 +35,7 @@ impl Cx<'_> {
                 args,
                 ..
             } => {
-                let m = self.method_in(&self.items.t(tr.tr).methods, &method);
+                let m = self.items.t(tr.tr).methods.get(&method).copied();
                 let Some((false, elem)) = m.and_then(|m| self.items.f(m).region.clone()) else {
                     return TExpr {
                         kind: TK::Error,

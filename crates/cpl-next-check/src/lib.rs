@@ -178,7 +178,7 @@ pub enum TK {
     /// `T.zero`, a fn without `self` (`recv: None`).
     CallTrait {
         tr: TraitRef,
-        method: String,
+        method: Sym,
         recv: Option<Box<TArg>>,
         self_ty: Box<Ty>,
         /// The fn's own type arguments, after `Self` and the trait's (`S` of `fn mask<S>`).
@@ -274,7 +274,7 @@ pub enum TArg {
 #[derive(Clone, Debug)]
 pub enum Callee {
     Fn(FnRef),
-    Trait(TraitRef, String),
+    Trait(TraitRef, Sym),
     /// A generator value's closure (R07.6.2).
     Value(Box<TExpr>),
 }

@@ -132,7 +132,7 @@ impl Cx<'_> {
                 let call = |method: &str, recv: TArg, args: Vec<TArg>, ctx: u64, ty: Ty| {
                     let kind = TK::CallTrait {
                         tr: tref.clone(),
-                        method: method.to_string(),
+                        method: Sym::of(method),
                         recv: Some(Box::new(recv)),
                         self_ty: Box::new(table_ty.clone()),
                         targs: Box::new([]),

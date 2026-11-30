@@ -128,7 +128,6 @@ list is empty (`handbook/design/next/migration.md` rule 14); `debt-ratchet.py --
 | `next_std_quiet_errors` | 21 |
 | `next_std_unchecked` | 15 |
 | `next_string_keyed_maps` | 74 |
-| `next_text_after_resolve` | 3 |
 | `next_unbuilt_refusals` | 85 |
 | `next_views_served_by_decls` | 15 |
 | `next_weak_oracle_passes` | 7 |

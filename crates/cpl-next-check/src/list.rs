@@ -79,7 +79,7 @@ impl Cx<'_> {
         let call = TK::CallTrait {
             ctx: self.trait_ctx(tr.tr, &new),
             tr: tr.clone(),
-            method: new,
+            method: Sym::of(&new),
             recv: None,
             self_ty: Box::new(lty.clone()),
             targs: Box::new([]),
@@ -126,7 +126,7 @@ impl Cx<'_> {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(l.tr.tr, &l.push),
                 tr: l.tr.clone(),
-                method: l.push.clone(),
+                method: Sym::of(&l.push),
                 recv: Some(Box::new(TArg::Mut(l.read.clone()))),
                 self_ty: Box::new(l.read.ty.clone()),
                 targs: Box::new([]),

@@ -987,7 +987,7 @@ impl Cx<'_> {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(r.tr, &method),
                 tr: r,
-                method,
+                method: Sym::of(&method),
                 self_ty: Box::new(v.ty.clone()),
                 targs: Box::default(),
                 sets: Box::default(),
