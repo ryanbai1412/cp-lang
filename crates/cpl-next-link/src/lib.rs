@@ -338,9 +338,10 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         sets: vec![],
     });
     // Every closed fn of the program is an instance too, called or not, so ownership checks
-    // each one once; a backend emits only what main reaches.
+    // each one once; a backend emits only what main reaches. A root's body is the program's
+    // lowering or the one link asks for.
     let mut closed: Vec<FuncKey> = (roots.fns.iter())
-        .filter(|k| generic.generic(k).is_some_and(|g| g.line != 0))
+        .filter(|k| l.body(k).is_some_and(|g| g.line != 0))
         .filter(|k| matches!(k, FuncKey::Decl(f) if closed_fn(d, *f)))
         .cloned()
         .collect();
