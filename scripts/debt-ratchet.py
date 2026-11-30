@@ -2612,13 +2612,13 @@ def next_text_after_resolve(root: Path) -> list[str]:
 
 # The whole-program bundles between layers (structure.md 1b and 2): every field is an answer the
 # query database should hold per key instead.
-NEXT_BUNDLES = (("crates/cpl-next-check/src/lib.rs", "Typed"), ("crates/cpl-next-lower/src/lib.rs", "Generic"))
+NEXT_BUNDLES = (("crates/cpl-next-check/src/lib.rs", "Typed"), ("crates/cpl-next-lower/src/lib.rs", "Top"))
 
 
 def next_bundle_fields(root: Path) -> list[str]:
     """Fields of the whole-program bundles one layer hands the next (`NEXT_BUNDLES`): the checker's
-    `Typed` (every fn's body, the globals, domains and lambda tables) and lowering's `Generic`
-    (every fn, `whole`, `adds`, `ctx_impls`). The database holds each answer by its key, so both
+    `Typed` (every fn's body, the globals, domains and lambda tables) and lowering's whole-program
+    `Top` (its fns, globals, set adds and domains; `Generic` until d3deea97c). The database holds each answer by its key, so both
     structs go (structure.md 1b and 2; 17:00 trend audit: a design commit named this counter
     before it existed). This reaches 0 when both are deleted."""
     out = []
@@ -4834,7 +4834,7 @@ def _struct_fields(root: Path, srcs: list[str]) -> dict[str, list[tuple[str, str
 
 def next_handoff_side_fields(root: Path) -> list[str]:
     """Every field that reaches link beside the IR (shortcut audit S18): each field of lowering's
-    `Generic` other than its fns and its own messages, where a field's type is a struct of
+    `Top` (`Generic` until d3deea97c) other than its fns and its own messages, where a field's type is a struct of
     `cpl-next-ir` or `cpl-next-lower` each field of that, as far as it goes. A new side struct
     is counted field by field, and a collection or tuple as one table. Each becomes a per-item
     answer link reads by id (`domain(ItemId)`, `global(ItemId)`, `diagnostics(ItemId)`,
@@ -4842,8 +4842,8 @@ def next_handoff_side_fields(root: Path) -> list[str]:
     if not (root / "crates/cpl-next-lower/src/lib.rs").is_file():
         return []
     structs = _struct_fields(root, ["crates/cpl-next-ir/src", "crates/cpl-next-lower/src"])
-    if "Generic" not in structs:
-        return ["crates/cpl-next-lower/src/lib.rs: no `pub struct Generic` (the handoff moved; update this counter)"]
+    if "Top" not in structs:
+        return ["crates/cpl-next-lower/src/lib.rs: no `pub struct Top` (the handoff moved; update this counter)"]
     out, seen = [], set()
 
     def walk(owner: str, field: str, ty: str, at: str) -> None:
@@ -4859,9 +4859,9 @@ def next_handoff_side_fields(root: Path) -> list[str]:
             for f, t, w in structs[n]:
                 walk(n, f, t, w)
 
-    for f, t, w in structs["Generic"]:
+    for f, t, w in structs["Top"]:
         if f not in HANDOFF_OWN_FIELDS:
-            walk("Generic", f, t, w)
+            walk("Top", f, t, w)
     return out
 
 
@@ -6678,7 +6678,7 @@ COUNTERS = {
     "trace_old_interp_uses": ("tool and facade lines reading the old interpreter's trace (Core)", trace_old_interp_uses, True),
     "next_name_compares": ("new-pipeline comparisons of source text against a fixed identifier: names known by text (Core)", next_name_compares, True),
     "next_text_after_resolve": ("new-pipeline layers after the checker that know a member by its text (Core)", next_text_after_resolve, True),
-    "next_bundle_fields": ("fields of the whole-program bundles between layers, Typed and Generic (Core)", next_bundle_fields, True),
+    "next_bundle_fields": ("fields of the whole-program bundles between layers, Typed and lower's Top (Core)", next_bundle_fields, True),
     "next_domain_fiat": ("new-pipeline code letting a domain meet a trait with no impl row (Core)", next_domain_fiat, True),
     "next_library_gates": ("new-pipeline checks of whether a module is a library: std-only rules (Core)", next_library_gates, True),
     "next_entry_rules": ("new-pipeline rules for the program's own file, each citing its spec row (Core)", next_entry_rules, True),
