@@ -10,7 +10,6 @@ use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
 use cpl_next_ir::build::{Build, CheckName, Checks, Entry};
 use cpl_next_ir::ids::{ItemId, ItemKey};
-use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::RangeRef;
 pub use cpl_next_ir::ty::{DomBody, DomId};
 use cpl_next_ir::unbuilt::Unbuilt;
@@ -489,13 +488,9 @@ pub struct Typed {
     pub consts: Vec<(cpl_next_ir::ids::ItemNo, Local, TypedFn)>,
     pub main: Vec<TStmt>,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
-    /// The closures a fn's body adds to its i-th set parameter, a callee's adds included.
-    pub param_adds: HashMap<(FnId, usize), SetTy>,
-    /// What the program puts in each global's set, `SetTy::Global(g, k)`.
-    pub global_adds: HashMap<(usize, usize), SetTy>,
-    /// Each call passing a set argument whose callee may add to it, and that argument's slot
-    /// (`SetTy::AddedAt`). A call whose callee cannot add anything there is left out.
-    pub call_adds: HashMap<AddedId, (FnRef, usize)>,
+    /// What the top level and the copies it checked put in sets: each fn's set parameters,
+    /// each global's sets, and each call passing a set argument (`SetTy::AddedAt`).
+    pub adds: cpl_next_ir::ty::SetAdds,
     pub errors: Vec<Msg>,
     pub ids: Ids,
 }
@@ -1467,8 +1462,7 @@ impl<'a> Checker<'a> {
                 }
             }
         }
-        let mut call_adds: Vec<_> = std::mem::take(&mut cx.added).into_iter().collect();
-        call_adds.sort_by(|a, b| a.0.cmp_in(&b.0, items));
+        let adds = cx.own_adds();
         // Zonk: every variable is replaced by what it was solved to.
         let mut main_z = main_out;
         for s in &mut main_z {
@@ -1485,14 +1479,6 @@ impl<'a> Checker<'a> {
             g.ty = cx.zonk(&g.ty);
         }
         let lambdas = cx.lambdas.clone();
-        let call_adds = call_adds.into_iter().collect();
-        // Each written out by the body that gave it members (`settle_records`).
-        let param_adds = (cx.param_adds.clone().into_iter())
-            .map(|(k, ms)| (k, SetTy::Closed(ms)))
-            .collect();
-        let global_adds = (cx.global_adds.clone().into_iter())
-            .map(|(k, ms)| (k, SetTy::Closed(ms)))
-            .collect();
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
             cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
         }
@@ -1523,9 +1509,7 @@ impl<'a> Checker<'a> {
             },
             main: main_z,
             lambdas,
-            param_adds,
-            global_adds,
-            call_adds,
+            adds,
             errors: cx.errors.clone(),
             ids: cx.ids.clone(),
         };

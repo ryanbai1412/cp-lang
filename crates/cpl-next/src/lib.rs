@@ -852,7 +852,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
             said: Default::default(),
             domains: Default::default(),
             made: Default::default(),
-            adds: std::cell::RefCell::new(g.adds.clone()),
+            adds: std::cell::RefCell::new(t.adds.clone()),
             adds_from: Default::default(),
         };
     for (_, g, tf) in &t.ctx_fns {

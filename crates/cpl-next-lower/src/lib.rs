@@ -24,7 +24,6 @@ pub struct Generic {
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
-    pub adds: cpl_next_ir::ty::SetAdds,
     /// What link reads of the program beyond its fns.
     pub whole: cpl_next_ir::whole::Whole,
     /// For a call of a trait's fn's `k`-th context copy, the copy of each impl's fn it runs
@@ -105,11 +104,6 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
         globals: Vec::new(),
         errors: Vec::new(),
         untyped: Vec::new(),
-        adds: cpl_next_ir::ty::SetAdds {
-            params: typed.param_adds.clone(),
-            calls: typed.call_adds.clone(),
-            globals: typed.global_adds.clone(),
-        },
         whole: whole(d, typed),
         ctx_impls: ctx_impls(d, d, &typed.ctx_fns),
     };
