@@ -338,6 +338,18 @@ pub(crate) struct Front {
     linked: Option<inst::Program>,
 }
 
+/// What [`Reached`] reads of the declarations: signatures, names and fn facts.
+pub(crate) trait Views:
+    cpl_next_decls::views::Signatures + cpl_next_decls::views::Names + cpl_next_decls::views::FnFacts
+{
+}
+impl<T> Views for T where
+    T: cpl_next_decls::views::Signatures
+        + cpl_next_decls::views::Names
+        + cpl_next_decls::views::FnFacts
+{
+}
+
 /// A fn and the type arguments an instance of it is asked at.
 type Asked = (ty::FnId, Vec<ty::Ty>);
 use std::sync::Arc;
@@ -367,12 +379,32 @@ pub(crate) struct Reached<'a> {
 }
 
 impl<'a> Reached<'a> {
-    /// The bodies of the program whose top level, lowered and marked as `top` ([`mark_top`]),
-    /// asks for the context copies `copies`, reaches under `build`.
-    pub(crate) fn new(
+    /// The bodies the program at `root` reaches under `build`, its top level read by key
+    /// like every other body.
+    pub(crate) fn program<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
         build: &Build,
-        d: &'a decls::Decls,
+        d: &'a D,
+        root: &FileId,
+    ) -> Result<Self, DbError> {
+        let (top, low) = keyed.top_of(root)?;
+        Ok(Self::of(keyed, build, d, &top, &low))
+    }
+    /// The bodies a run whose top level is checked as `top` and lowered and marked as `low`
+    /// ([`mark_top`]) reaches under `build`.
+    pub(crate) fn new<D: Views + 'a>(
+        keyed: &'a linked::DbKeyed<'a>,
+        build: &Build,
+        d: &'a D,
+        top: &check::BodyAnswer,
+        low: &lower::Lowered,
+    ) -> Self {
+        Self::of(keyed, build, d, top, low)
+    }
+    fn of<D: Views + 'a>(
+        keyed: &'a linked::DbKeyed<'a>,
+        build: &Build,
+        d: &'a D,
         top: &check::BodyAnswer,
         low: &lower::Lowered,
     ) -> Self {
@@ -838,7 +870,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         .get::<linked::MarkedTop>(&(root.clone(), build.clone()))?
         .0;
     out.extend(diags(Stage::Lower, &top.errors));
-    let reached = Reached::new(&keyed, build, &d, &t, &top);
+    let reached = Reached::program(&keyed, build, &*d, root)?;
     let mut said = Said::default();
     let mut said_keys: std::collections::HashSet<ir::FuncKey> = Default::default();
     let mut written: Vec<ir::Func<ty::Ty>> = Vec::new();

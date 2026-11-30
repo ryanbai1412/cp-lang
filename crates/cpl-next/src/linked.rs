@@ -720,6 +720,18 @@ impl<'a> DbKeyed<'a> {
     }
 }
 impl<'a> DbKeyed<'a> {
+    /// The program at `root`'s top level under this build: its `top` answer, and that answer
+    /// lowered and marked (`marked_top`).
+    pub(crate) fn top_of(
+        &self,
+        root: &FileId,
+    ) -> Result<(Arc<crate::check::BodyAnswer>, Arc<crate::lower::Lowered>), DbError> {
+        let key = (root.clone(), self.build.clone());
+        Ok((
+            self.db.get::<Top>(&key)?.0,
+            self.db.get::<MarkedTop>(&key)?.0,
+        ))
+    }
     /// Library const `c`'s answer (`const_value`).
     pub(crate) fn const_answer(
         &self,
