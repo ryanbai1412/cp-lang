@@ -26,16 +26,29 @@ pub(crate) const BUDGET: u64 = 10_000_000;
 pub(crate) type Key = (ItemId, cpl_diag::Span);
 pub(crate) type Value = Result<Option<Scalar>, ConstError>;
 
-/// How a check reads the constant values it asks for.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Ask {
-    /// As they are: a check of the program or of a body.
-    Alone,
-    /// From inside the run working out another constant: one decided at run time is that
-    /// outer check's to say.
-    Run,
-    /// From inside the run working out the batch: none has a value yet.
-    Batch,
+/// Where a check reads constant values from: alone, or inside the runs working out other
+/// constants.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct Within {
+    /// The constants whose runs the check is inside, in order: an outer run decides each, so
+    /// each reads as pending here, and so does one decided at run time.
+    pub(crate) running: Vec<Key>,
+    /// Inside the batch's run, where no constant has a value yet.
+    pub(crate) batch: bool,
+}
+
+impl Within {
+    /// Inside the run working out the constant at `key` too.
+    fn and(&self, key: Key) -> Within {
+        let mut running = self.running.clone();
+        if let Err(i) = running.binary_search(&key) {
+            running.insert(i, key);
+        }
+        Within {
+            running,
+            batch: false,
+        }
+    }
 }
 
 /// The constant values the checks of one scope read under one build, each its `const_at`
@@ -45,22 +58,24 @@ pub(crate) struct Values<'a> {
     pub(crate) scope: Scope,
     pub(crate) build: Build,
     pub(crate) tops: bool,
-    pub(crate) ask: Ask,
+    pub(crate) within: Within,
 }
 
 impl check::Consts for Values<'_> {
     fn value(&self, at: SourceId) -> Value {
-        if self.ask == Ask::Batch {
+        let running = &self.within.running;
+        if self.within.batch || running.contains(&(at.item.clone(), at.span)) {
             return Err(ConstError::Pending);
         }
         let key = (
             self.scope.clone(),
             self.build.clone(),
             self.tops,
+            running.clone(),
             at.clone(),
         );
         match self.db.get::<linked::ConstAt>(&key) {
-            Ok(Err(ConstError::Open)) if self.ask == Ask::Run => Err(ConstError::Pending),
+            Ok(Err(ConstError::Open)) if !running.is_empty() => Err(ConstError::Pending),
             Ok(v) => v,
             Err(e) => Err(ConstError::Failed(Box::new(Msg::at(
                 at,
@@ -68,6 +83,85 @@ impl check::Consts for Values<'_> {
             )))),
         }
     }
+}
+
+/// A constant's run: the program of items `main` then the expressions at `values`, each bound
+/// by a top-level `let`, checked within `within`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct RunKey {
+    pub(crate) scope: Scope,
+    pub(crate) build: Build,
+    pub(crate) tops: bool,
+    pub(crate) within: Within,
+    pub(crate) main: Vec<ItemId>,
+    pub(crate) values: Vec<SourceId>,
+}
+
+impl RunKey {
+    fn new(
+        scope: &Scope,
+        build: &Build,
+        tops: bool,
+        within: Within,
+        main: &[ItemId],
+        values: &[SourceId],
+    ) -> Self {
+        RunKey {
+            scope: scope.clone(),
+            build: build.clone(),
+            tops,
+            within,
+            main: main.to_vec(),
+            values: values.to_vec(),
+        }
+    }
+    fn values<'a>(&self, db: &'a Db) -> Values<'a> {
+        Values {
+            db,
+            scope: self.scope.clone(),
+            build: self.build.clone(),
+            tops: self.tops,
+            within: self.within.clone(),
+        }
+    }
+}
+
+/// `run_top(run)`: a run's top level, checked as one answer, with the `@reject` requirements
+/// of the generic calls it makes as the program's build decides them.
+pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError> {
+    let d = linked::declared(db, &k.scope)?;
+    let loaded = load(db, &k.scope);
+    let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
+    let consts = k.values(db);
+    let mut c = crate::checker(
+        &d,
+        &loaded,
+        check::Answers {
+            consts: &consts,
+            keyed: &keyed,
+        },
+        k.build.clone(),
+        &check::Ids::default(),
+        Some(crate::Seed { top: &k.main }),
+    );
+    for at in &k.values {
+        c.value(at.clone());
+    }
+    let mut t = c.finish();
+    t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
+    Ok(t)
+}
+
+/// `marked_run_top(run)`: a run's top level lowered and marked lent where it lends
+/// ([`crate::mark_top`]).
+pub(crate) fn marked_run_top(db: &Db, k: &RunKey) -> Result<lower::Lowered, DbError> {
+    let d = linked::declared(db, &k.scope)?;
+    let loaded = load(db, &k.scope);
+    let t = db.get::<linked::RunTop>(k)?.0;
+    let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
+    let mut low = lower::lower(&d, &t, k.build.checks, &k.values(db), &loaded);
+    crate::mark_top(&*d, &mut low, &keyed.lends());
+    Ok(low)
 }
 
 /// The program's top-level items, each with its syntax: what a constant's run is made of.
@@ -91,6 +185,7 @@ pub(crate) fn const_at(
     scope: &Scope,
     build: &Build,
     tops: bool,
+    running: &[Key],
     at: &SourceId,
 ) -> Result<Value, DbError> {
     let key = (at.item.clone(), at.span);
@@ -121,7 +216,7 @@ pub(crate) fn const_at(
     }
     let d = linked::declared(db, scope)?;
     let loaded = load(db, scope);
-    let r = Run::new(db, &d, &loaded, scope, build, tops);
+    let r = Run::new(db, &d, &loaded, scope, build, tops, running);
     Ok(match expr_at(&loaded, at) {
         // A literal is its value: no program is checked to read it (std's `NTT_P1`, which
         // its own signatures' `Mod<NTT_P1>` ask for while std is checked).
@@ -131,7 +226,7 @@ pub(crate) fn const_at(
                 .and_then(|v| i64::try_from(v).ok())
                 .map(Scalar::Int))
         }
-        Some(e) => r.run(&at.item, &e),
+        Some(e) => r.run(&at.item, &e)?,
         None => Err(ConstError::Failed(Box::new(Msg::at(
             at.clone(),
             Msg::internal("a constant's expression is not in its item"),
@@ -148,7 +243,7 @@ pub(crate) fn const_batch(
 ) -> Result<BTreeMap<Key, Value>, DbError> {
     let d = linked::declared(db, scope)?;
     let loaded = load(db, scope);
-    Ok(Run::new(db, &d, &loaded, scope, build, tops).batch())
+    Run::new(db, &d, &loaded, scope, build, tops, &[]).batch()
 }
 
 /// `const_reads(scope, key)`: the program's constants the one at `key` reads, at any depth,
@@ -188,14 +283,14 @@ fn expr_at(items: &dyn Bodies, at: &SourceId) -> Option<next::Expr> {
 }
 
 /// What a constant's run reads: the scope's declarations and items, and the answers of `scope`
-/// under `build`.
+/// under `build`, inside the runs working out `running`.
 struct Run<'a> {
     db: &'a Db,
     d: &'a Decls,
-    loaded: &'a Loaded,
     scope: &'a Scope,
     build: &'a Build,
     tops: bool,
+    running: &'a [Key],
     main: Vec<(ItemId, next::Item)>,
 }
 
@@ -203,37 +298,28 @@ impl<'a> Run<'a> {
     fn new(
         db: &'a Db,
         d: &'a Decls,
-        loaded: &'a Loaded,
+        loaded: &Loaded,
         scope: &'a Scope,
         build: &'a Build,
         tops: bool,
+        running: &'a [Key],
     ) -> Self {
         let main = statements(&d.statements, loaded);
         Run {
             db,
             d,
-            loaded,
             scope,
             build,
             tops,
+            running,
             main,
-        }
-    }
-    /// The answers a run reads, as `ask` reads them.
-    fn values(&self, ask: Ask) -> Values<'a> {
-        Values {
-            db: self.db,
-            scope: self.scope.clone(),
-            build: self.build.clone(),
-            tops: self.tops,
-            ask,
         }
     }
 
     /// The values of the program's constants and top-level domain ends that read only each
     /// other, worked out by one run: each is a `let` of a program of its own. Empty when that
     /// run does not finish; each is then worked out alone.
-    fn batch(&self) -> BTreeMap<Key, Value> {
+    fn batch(&self) -> Result<BTreeMap<Key, Value>, DbError> {
         let mut bound = HashSet::new();
         let mut consts = HashSet::new();
         for (_, s) in &self.main {
@@ -296,19 +382,40 @@ impl<'a> Run<'a> {
             }
         }
         if keys.is_empty() {
-            return BTreeMap::new();
+            return Ok(BTreeMap::new());
         }
         let values: Vec<SourceId> = keys.iter().map(|(k, span)| k.at(*span)).collect();
-        match self.execute(&[], &values, Ask::Batch) {
-            Ran::Values(vs) => keys.into_iter().zip(vs.into_iter().map(Ok)).collect(),
-            Ran::Open | Ran::Stop(_) => BTreeMap::new(),
-        }
+        let within = Within {
+            running: vec![],
+            batch: true,
+        };
+        Ok(
+            match self.execute(RunKey::new(
+                self.scope,
+                self.build,
+                self.tops,
+                within,
+                &[],
+                &values,
+            ))? {
+                Some(Ok(vs)) => keys.into_iter().zip(vs.into_iter().map(Ok)).collect(),
+                None | Some(Err(_)) => BTreeMap::new(),
+            },
+        )
     }
 
     /// `e` checked, lowered and linked as the value of a program of its own, after the
     /// program's constants it names that have values, then run on the engine.
-    fn run(&self, item: &ItemId, e: &next::Expr) -> Value {
+    fn run(&self, item: &ItemId, e: &next::Expr) -> Result<Value, DbError> {
         let named = names(e);
+        let span = e.syntax().span();
+        let outer = Within {
+            running: self.running.to_vec(),
+            batch: false,
+        };
+        let within = outer.and((item.clone(), span));
+        let values = RunKey::new(self.scope, self.build, self.tops, within.clone(), &[], &[])
+            .values(self.db);
         let mut items = Vec::new();
         for (k, s) in &self.main {
             let Some(next::Decl::Const(c)) = s.decl() else {
@@ -317,7 +424,7 @@ impl<'a> Run<'a> {
             if let (Some(name), Some(init)) = (c.name(), c.value()) {
                 if named.contains(name.text())
                     && matches!(
-                        check::Consts::value(&self.values(Ask::Run), k.at(init.syntax().span())),
+                        check::Consts::value(&values, k.at(init.syntax().span())),
                         Ok(Some(_))
                     )
                 {
@@ -325,7 +432,6 @@ impl<'a> Run<'a> {
                 }
             }
         }
-        let span = e.syntax().span();
         let value = [item.at(span)];
         let failed = |code, text: String| {
             Err(ConstError::Failed(Box::new(Msg::at(
@@ -333,14 +439,14 @@ impl<'a> Run<'a> {
                 Msg::verdict(code, text),
             ))))
         };
-        match self.execute(&items, &value, Ask::Run) {
-            Ran::Values(mut vs) => Ok(vs.pop().flatten()),
+        Ok(match self.execute(RunKey::new(self.scope, self.build, self.tops, within, &items, &value))? {
+            Some(Ok(mut vs)) => Ok(vs.pop().flatten()),
             // What the engine cannot run yet runs at start-up instead.
-            Ran::Open | Ran::Stop(Stop::Input) => Err(ConstError::Open),
-            Ran::Stop(Stop::Trap(t)) if matches!(t.fault, Fault::Internal(_)) => {
+            None | Some(Err(Stop::Input)) => Err(ConstError::Open),
+            Some(Err(Stop::Trap(t))) if matches!(t.fault, Fault::Internal(_)) => {
                 Err(ConstError::Open)
             }
-            Ran::Stop(Stop::Trap(t)) => {
+            Some(Err(Stop::Trap(t))) => {
                 let what = if t.msg.is_empty() {
                     t.fault.message().to_string()
                 } else {
@@ -351,43 +457,23 @@ impl<'a> Run<'a> {
                     format!("working out this constant traps: {what}"),
                 )
             }
-            Ran::Stop(Stop::Budget) => failed(
+            Some(Err(Stop::Budget)) => failed(
                 codes::CONST_BUDGET,
                 format!(
                     "working out this constant took more than {BUDGET} steps; compute it at run time with `let`"
                 ),
             ),
-        }
+        })
     }
 
-    /// Runs the program of items `main` then the expressions at `values`, each bound by a
-    /// top-level `let`, on the engine: the values of the globals those `let`s bind.
-    fn execute(&self, main: &[ItemId], values: &[SourceId], ask: Ask) -> Ran {
-        let lets = values.len();
-        let keyed = DbKeyed::scoped(self.db, self.scope.clone(), self.build, self.tops);
-        let consts = self.values(ask);
-        let mut c = crate::checker(
-            self.d,
-            self.loaded,
-            check::Answers {
-                consts: &consts,
-                keyed: &keyed,
-            },
-            self.build.clone(),
-            &check::Ids::default(),
-            Some(crate::Seed { top: main }),
-        );
-        for at in values {
-            c.value(at.clone());
-        }
-        let mut t = c.finish();
-        // The `@reject` requirements of the generic calls the run makes, as the program's build
-        // decides them.
-        t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
+    /// Runs `run` on the engine: the values of the globals its `let`s bind, or none when it is
+    /// not a program this run can build.
+    fn execute(&self, run: RunKey) -> Result<Option<Result<Vec<Option<Scalar>>, Stop>>, DbError> {
+        let t = self.db.get::<linked::RunTop>(&run)?.0;
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
         if (t.msgs.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
-            return Ran::Open;
+            return Ok(None);
         }
         let gs: Vec<usize> = (t.stmts().iter())
             .filter_map(|s| match s {
@@ -395,21 +481,19 @@ impl<'a> Run<'a> {
                 _ => None,
             })
             .collect();
-        let Some(gs) = gs.get(gs.len().wrapping_sub(lets)..) else {
-            return Ran::Open;
+        let Some(gs) = gs.get(gs.len().wrapping_sub(run.values.len())..) else {
+            return Ok(None);
         };
-        let mut low = lower::lower(self.d, &t, self.build.checks, &consts, self.loaded);
+        let low = self.db.get::<linked::MarkedRunTop>(&run)?.0;
         if !low.errors.is_empty() {
-            return Ran::Open;
+            return Ok(None);
         }
         let d = self.d;
+        let keyed = DbKeyed::scoped(self.db, self.scope.clone(), self.build, self.tops);
+        let consts = run.values(self.db);
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
-        // A constant's run reads the same keyed answers as the program's, under the build
-        // constants are worked out in.
-        let build = self.build.clone();
-        crate::mark_top(d, &mut low, &keyed.lends());
-        let reached = crate::Reached::new(&keyed, &build, d, &t, &low);
+        let reached = crate::Reached::run(&keyed, self.build, d, &run)?;
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.
         let (mut prog, reach) = reached.link(
@@ -419,38 +503,29 @@ impl<'a> Run<'a> {
             false,
         );
         if reach.iter().any(|r| reached.said(r) != Default::default()) {
-            return Ran::Open;
+            return Ok(None);
         }
         let reached_fns: Vec<_> = crate::linked_bodies(&reached, &reach)
             .map(|(_, f)| f)
             .collect();
         let owned = own::after(d, &mut prog, low.funcs.iter().chain(&reached_fns));
         if !owned.errors.is_empty() {
-            return Ran::Open;
+            return Ok(None);
         }
         let Ok(canon) = inst::canonicalize(&mut prog, &cpl_next_own::expand_calls) else {
-            return Ran::Open;
+            return Ok(None);
         };
         if !prog.errors.is_empty() {
-            return Ran::Open;
+            return Ok(None);
         }
-        match cpl_next_engine::eval(&prog, &canon, gs, BUDGET) {
-            Ok(words) => Ran::Values(
+        Ok(Some(cpl_next_engine::eval(&prog, &canon, gs, BUDGET).map(
+            |words| {
                 (gs.iter().zip(words))
                     .map(|(&g, w)| scalar(prog.globals.get(g), &w))
-                    .collect(),
-            ),
-            Err(stop) => Ran::Stop(stop),
-        }
+                    .collect()
+            },
+        )))
     }
-}
-
-/// What running a program of constants made of them.
-enum Ran {
-    /// It is not a program this run can build.
-    Open,
-    Stop(Stop),
-    Values(Vec<Option<Scalar>>),
 }
 
 /// The value the words `w` of a global of type `ty` hold, if it is a scalar.

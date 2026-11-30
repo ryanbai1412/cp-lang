@@ -171,18 +171,46 @@ impl Query for ConstValue {
 }
 
 /// `const_at(scope, build, tops, at)`: the value of the program's constant expression at `at`
-/// (`consts::const_at`). A run that asks for it again, a signature's `Mod<P>` while `P` is
-/// worked out, reads it as pending, and the cycle settles from there.
+/// (`consts::const_at`), read inside the runs working out `running`.
 pub struct ConstAt;
 impl Query for ConstAt {
-    type Key = (Scope, Build, bool, cpl_next_ir::ids::SourceId);
+    type Key = (
+        Scope,
+        Build,
+        bool,
+        Vec<crate::consts::Key>,
+        cpl_next_ir::ids::SourceId,
+    );
     type Value = crate::consts::Value;
     const NAME: &'static str = "const_at";
-    fn compute(db: &Db, (scope, build, tops, at): &Self::Key) -> Result<Self::Value, DbError> {
-        crate::consts::const_at(db, scope, build, *tops, at)
+    fn compute(
+        db: &Db,
+        (scope, build, tops, running, at): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
+        crate::consts::const_at(db, scope, build, *tops, running, at)
     }
-    fn bottom(_: &Self::Key) -> Option<Self::Value> {
-        Some(Err(crate::check::ConstError::Pending))
+}
+
+/// `run_top(run)`: a constant's run's top level, checked as one answer (`consts::run_top`).
+pub(crate) struct RunTop;
+impl Query for RunTop {
+    type Key = crate::consts::RunKey;
+    type Value = Shared<crate::check::BodyAnswer>;
+    const NAME: &'static str = "run_top";
+    fn compute(db: &Db, run: &Self::Key) -> Result<Self::Value, DbError> {
+        Ok(Shared(Arc::new(crate::consts::run_top(db, run)?)))
+    }
+}
+
+/// `marked_run_top(run)`: a constant's run's top level lowered and marked
+/// (`consts::marked_run_top`).
+pub(crate) struct MarkedRunTop;
+impl Query for MarkedRunTop {
+    type Key = crate::consts::RunKey;
+    type Value = Shared<crate::lower::Lowered>;
+    const NAME: &'static str = "marked_run_top";
+    fn compute(db: &Db, run: &Self::Key) -> Result<Self::Value, DbError> {
+        Ok(Shared(Arc::new(crate::consts::marked_run_top(db, run)?)))
     }
 }
 
@@ -763,7 +791,7 @@ impl<'a> DbKeyed<'a> {
             scope: self.scope.clone(),
             build: self.build.clone(),
             tops: self.tops,
-            ask: crate::consts::Ask::Alone,
+            within: crate::consts::Within::default(),
         }
     }
     fn alone(db: &'a Db, scope: Scope, build: &Build) -> Self {
@@ -780,6 +808,16 @@ impl<'a> DbKeyed<'a> {
 impl<'a> DbKeyed<'a> {
     /// The program at `root`'s top level under this build: its `top` answer, and that answer
     /// lowered and marked (`marked_top`).
+    /// A constant's run's top level: its answer, and its lowering marked.
+    pub(crate) fn run_of(
+        &self,
+        run: &crate::consts::RunKey,
+    ) -> Result<(Arc<crate::check::BodyAnswer>, Arc<crate::lower::Lowered>), DbError> {
+        Ok((
+            self.db.get::<RunTop>(run)?.0,
+            self.db.get::<MarkedRunTop>(run)?.0,
+        ))
+    }
     pub(crate) fn top_of(
         &self,
         root: &FileId,

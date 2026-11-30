@@ -390,16 +390,15 @@ impl<'a> Reached<'a> {
         let (top, low) = keyed.top_of(root)?;
         Ok(Self::of(keyed, build, d, &top, &low))
     }
-    /// The bodies a run whose top level is checked as `top` and lowered and marked as `low`
-    /// ([`mark_top`]) reaches under `build`.
-    pub(crate) fn new<D: Views + 'a>(
+    /// The bodies a constant's run reaches.
+    pub(crate) fn run<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
         build: &Build,
         d: &'a D,
-        top: &check::BodyAnswer,
-        low: &lower::Lowered,
-    ) -> Self {
-        Self::of(keyed, build, d, top, low)
+        run: &consts::RunKey,
+    ) -> Result<Self, DbError> {
+        let (top, low) = keyed.run_of(run)?;
+        Ok(Self::of(keyed, build, d, &top, &low))
     }
     fn of<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
