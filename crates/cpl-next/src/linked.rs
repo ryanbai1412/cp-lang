@@ -242,6 +242,67 @@ impl Query for Body {
     }
 }
 
+/// `uses(scope, f)`: fn `f`'s own body checked alone, as `requires` reads it: its own open
+/// `@reject` requirements and its generic calls.
+pub struct Uses;
+impl Query for Uses {
+    type Key = (Scope, cpl_next_ir::ty::FnId);
+    type Value = Option<Same<crate::check::Uses>>;
+    const NAME: &'static str = "uses";
+    fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let a = match scope {
+            Scope::Program(root) => {
+                let build = Build::program(None, Checks::CHECKED);
+                fresh(db, root, &build, |c| c.finish_body(*f))?
+            }
+            Scope::Std => {
+                let (d, loaded) = (db.get::<StdDeclared>(&())?.0, modules::load_std(db));
+                let keyed = DbKeyed::std(db);
+                let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
+                let ids = crate::check::Ids::default();
+                let checker = crate::checker(
+                    &d,
+                    &loaded,
+                    crate::check::Answers {
+                        consts: &values,
+                        keyed: &keyed,
+                    },
+                    Build::program(None, Checks::CHECKED),
+                    &[],
+                    &ids,
+                    &[],
+                );
+                checker.finish_body(*f)
+            }
+        };
+        Ok(a.map(|a| Same(Arc::new(crate::check::Uses::of(&a.typed)))))
+    }
+}
+
+/// `requires(scope, f)`: what `f`'s callers decide of the `@reject`ed defaults it takes, its
+/// callees' still open at its type parameters included (R06.4.17). The fns of a call cycle
+/// settle together, as the least fixpoint from none.
+pub struct Requires;
+impl Query for Requires {
+    type Key = (Scope, cpl_next_ir::ty::FnId);
+    type Value = Same<crate::check::Inherited>;
+    const NAME: &'static str = "requires";
+    const FIXPOINT: bool = true;
+    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let Some(uses) = db.get::<Uses>(key)? else {
+            return Ok(Same(Arc::default()));
+        };
+        let callee = |g| {
+            let got = db.get::<Requires>(&(key.0.clone(), g));
+            got.map_or(Vec::new(), |s| s.0.requires.clone())
+        };
+        Ok(Same(Arc::new(crate::check::inherited(&uses.0, &callee))))
+    }
+    fn recover(_: &Self::Key, _: bool) -> Option<Self::Value> {
+        Some(Same(Arc::default()))
+    }
+}
+
 /// The instance of a fn walking a type parameter's fields (R08.2.13) at its type arguments,
 /// checked alone, reached through the instances `chain` names (`finish_instance`).
 pub struct Instance;
@@ -330,6 +391,13 @@ impl crate::check::Keyed for DbKeyed<'_> {
     fn ret(&self, f: cpl_next_ir::ty::FnId) -> Option<cpl_next_ir::ty::Ty> {
         // An input missing is said by the check that reads the same input.
         self.db.get::<Ret>(&(self.scope.clone(), f)).ok().flatten()
+    }
+    fn inherited(
+        &self,
+        f: cpl_next_ir::ty::FnId,
+    ) -> Option<std::sync::Arc<crate::check::Inherited>> {
+        let got = self.db.get::<Requires>(&(self.scope.clone(), f));
+        got.ok().map(|s| s.0)
     }
     fn global(&self, t: cpl_next_ir::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {

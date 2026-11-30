@@ -32,7 +32,9 @@ mod expr;
 mod fields;
 mod free;
 mod growing;
+mod requires;
 pub use free::{free_vars, group_free};
+pub use requires::{inherited, Inherited, Uses};
 mod answers;
 mod from_op;
 mod index;
@@ -933,6 +935,9 @@ pub trait Keyed {
     /// The row of the program's top-level value `t` as the whole top level's check leaves it
     /// (`global`): `None` for a check that works it out itself.
     fn global(&self, t: cpl_next_ir::ty::TopValueId) -> Option<Local>;
+    /// What fn `f`'s callers decide of the `@reject`ed defaults it takes, and what its own calls
+    /// decide (R06.4.17, `requires`): `None` for a check that has no answer to read.
+    fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;
 }
 
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
@@ -1250,7 +1255,28 @@ impl<'a> Checker<'a> {
 
     /// Checks the bodies the given items reach, and answers the whole.
     pub fn finish(self) -> Typed {
-        self.finished().0
+        let (mut t, cx) = self.finished();
+        let keyed = cx.keyed;
+        let mut ids: Vec<FnId> = (t.fns.keys().copied())
+            .chain(t.ctx_fns.iter().map(|c| c.1))
+            .collect();
+        ids.sort_by_key(|g| cpl_next_ir::ids::Numbered::no(*g).0);
+        ids.dedup();
+        for g in ids {
+            let Some(i) = keyed.inherited(g) else {
+                continue;
+            };
+            for m in i.decided.iter().cloned() {
+                match t.quiet.contains(&g) {
+                    true => t.deferred.entry(g).or_default().push(m),
+                    false => t.errors.push(m),
+                }
+            }
+        }
+        let requires = |f: FnId| (keyed.inherited(f)).map_or(Vec::new(), |i| i.requires.clone());
+        t.errors
+            .extend(requires::decided_at_top(&cx.b.calls, &requires));
+        t
     }
 
     /// Each top-level value, the global it binds and that global's type, as the whole top level
@@ -1573,13 +1599,6 @@ impl<'a> Checker<'a> {
         }
         cx.unfixed_targs(errs);
         cx.rejected_defaults();
-        let top_calls = std::mem::take(&mut cx.b.calls);
-        for (caller, m) in Cx::inherited_rejects(&mut cx.fns, &ctx_fns, &top_calls) {
-            match caller.filter(|g| quiet_fns.contains(g)) {
-                Some(g) => deferred.entry(g).or_default().push(m),
-                None => cx.errors.push(m),
-            }
-        }
         // Each call one `_`-result fn's body makes of another: caller, site, callee (R02.9.7).
         let holes = |g: &FnId| cx.facts.ret_hole(*g);
         let mut ids: Vec<FnId> = cx.fns.keys().copied().collect();

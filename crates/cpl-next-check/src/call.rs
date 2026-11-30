@@ -165,96 +165,6 @@ impl Cx<'_> {
         }
         out
     }
-    /// Each generic call of a fn that requires a rejection decides it with the call's type
-    /// arguments: the error at the call, labelled where the default is taken, when each `when`
-    /// holds, and else the caller's own requirement while its parameters leave it open, until
-    /// no fn learns one more. A requirement only grows its types through a call at a growing
-    /// type, which is its own error (R08.2.10), so the rounds stop there.
-    /// Read from the answers alone: each body's own requirements and generic calls, the top
-    /// level's calls last; each fn's answer ends with what it requires, inherited included.
-    pub(super) fn inherited_rejects(
-        fns: &mut HashMap<FnId, TypedFn>,
-        copies: &[(u64, FnId, TypedFn)],
-        top: &[(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)],
-    ) -> Vec<(Option<FnId>, Msg)> {
-        let mut ids: Vec<FnId> = fns.keys().copied().collect();
-        ids.sort_by_key(|g| cpl_next_ir::ids::Numbered::no(*g).0);
-        let mut requires: HashMap<FnId, Vec<Requirement>> = HashMap::new();
-        let mut calls = Vec::new();
-        let bodies = (ids.iter().map(|g| (*g, &fns[g]))).chain(copies.iter().map(|c| (c.1, &c.2)));
-        for (g, tf) in bodies {
-            let rs = requires.entry(g).or_default();
-            for r in &tf.requires {
-                if !rs.contains(r) {
-                    rs.push(r.clone());
-                }
-            }
-            let generic = tf.calls.iter().filter(|c| !c.2.is_empty());
-            calls.extend(generic.map(|(at, f, t)| (Some(g), at.clone(), *f, t.clone())));
-        }
-        calls.extend(
-            (top.iter().filter(|c| !c.2.is_empty()))
-                .map(|(at, f, t)| (None, at.clone(), *f, t.clone())),
-        );
-        let mut said = HashSet::new();
-        let mut out = Vec::new();
-        for _ in 0..=calls.len() {
-            let mut grew = false;
-            for (caller, at, callee, targs) in &calls {
-                let Some(reqs) = requires.get(callee).cloned() else {
-                    continue;
-                };
-                let sub = Subst {
-                    tys: targs,
-                    sets: &[],
-                };
-                for Requirement::Rejected {
-                    when,
-                    code,
-                    text,
-                    origin,
-                } in reqs
-                {
-                    let when: Vec<(Ty, Ty)> = (when.iter())
-                        .map(|(t, is)| (sub.ty(t), is.clone()))
-                        .collect();
-                    match rejects(&when) {
-                        Some(true) if said.insert((at.clone(), origin.clone())) => {
-                            let m = Msg {
-                                labels: vec![(origin, "the default refused here".to_string())],
-                                ..Msg::at(at.clone(), Msg::verdict(code, text))
-                            };
-                            out.push((*caller, m));
-                        }
-                        Some(_) => {}
-                        None => {
-                            let Some(g) = caller else { continue };
-                            let r = Requirement::Rejected {
-                                when,
-                                code,
-                                text,
-                                origin,
-                            };
-                            let rs = requires.entry(*g).or_default();
-                            if !rs.contains(&r) {
-                                rs.push(r);
-                                grew = true;
-                            }
-                        }
-                    }
-                }
-            }
-            if !grew {
-                break;
-            }
-        }
-        for g in &ids {
-            if let (Some(rs), Some(tf)) = (requires.remove(g), fns.get_mut(g)) {
-                tf.requires = rs;
-            }
-        }
-        out
-    }
     /// A bare name of overloaded fns as a value (R06.1.6): the one form whose count of
     /// positional parameters the wanted fn type takes, else an error naming the forms. `None`
     /// for a name of one form.
@@ -1727,7 +1637,7 @@ impl Cx<'_> {
 
 /// Whether a rejection holds: each `when` type is the one named; it cannot, one is not and no
 /// type parameter of the fn it sits in could make it so; `None` when those leave it open.
-fn rejects(when: &[(Ty, Ty)]) -> Option<bool> {
+pub(super) fn rejects(when: &[(Ty, Ty)]) -> Option<bool> {
     fn could_be(t: &Ty, is: &Ty) -> bool {
         match (t, is) {
             (Ty::Param(_), _) => true,
