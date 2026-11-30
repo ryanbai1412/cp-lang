@@ -2616,6 +2616,30 @@ def next_text_after_resolve(root: Path) -> list[str]:
             for i, l in _ungated_lines(_lines(p)) if field.search(l) or compare.search(l)]
 
 
+# The whole-program bundles between layers (structure.md 1b and 2): every field is an answer the
+# query database should hold per key instead.
+NEXT_BUNDLES = (("crates/cpl-next-check/src/lib.rs", "Typed"), ("crates/cpl-next-lower/src/lib.rs", "Generic"))
+
+
+def next_bundle_fields(root: Path) -> list[str]:
+    """Fields of the whole-program bundles one layer hands the next (`NEXT_BUNDLES`): the checker's
+    `Typed` (every fn's body, the globals, domains and lambda tables) and lowering's `Generic`
+    (every fn, `whole`, `adds`, `ctx_impls`). The database holds each answer by its key, so both
+    structs go (structure.md 1b and 2; 17:00 trend audit: a design commit named this counter
+    before it existed). This reaches 0 when both are deleted."""
+    out = []
+    for rel, name in NEXT_BUNDLES:
+        inside = False
+        for i, l in enumerate(_lines(root / rel), 1):
+            if re.match(rf'pub struct {name}\b.*\{{\s*$', l):
+                inside = True
+            elif inside and l.startswith("}"):
+                break
+            elif inside and re.match(r'\s{4}pub\s+\w+:', l):
+                out.append(f"{rel}:{i}")
+    return out
+
+
 def next_domain_fiat(root: Path) -> list[str]:
     """Places new-pipeline code lets a domain meet a trait with no impl: `core_domain_trait`, or a
     `Ty::Dom(_)`/`CTy::Dom(_)` guard that answers an impl question by the type's kind. Every
@@ -6660,6 +6684,7 @@ COUNTERS = {
     "trace_old_interp_uses": ("tool and facade lines reading the old interpreter's trace (Core)", trace_old_interp_uses, True),
     "next_name_compares": ("new-pipeline comparisons of source text against a fixed identifier: names known by text (Core)", next_name_compares, True),
     "next_text_after_resolve": ("new-pipeline layers after the checker that know a member by its text (Core)", next_text_after_resolve, True),
+    "next_bundle_fields": ("fields of the whole-program bundles between layers, Typed and Generic (Core)", next_bundle_fields, True),
     "next_domain_fiat": ("new-pipeline code letting a domain meet a trait with no impl row (Core)", next_domain_fiat, True),
     "next_library_gates": ("new-pipeline checks of whether a module is a library: std-only rules (Core)", next_library_gates, True),
     "next_entry_rules": ("new-pipeline rules for the program's own file, each citing its spec row (Core)", next_entry_rules, True),

@@ -3573,5 +3573,6 @@
   "next_phase1_leftovers": 36,
   "next_fnid_in_answers": 2,
   "next_hash_order_reads": 56,
-  "next_text_after_resolve": 3
+  "next_text_after_resolve": 3,
+  "next_bundle_fields": 26
 }
