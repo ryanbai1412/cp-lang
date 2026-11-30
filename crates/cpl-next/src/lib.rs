@@ -334,8 +334,9 @@ pub(crate) struct Front {
     fn_bodies: Vec<(ty::FnId, std::sync::Arc<check::BodyAnswer>)>,
     domains: check::Domains,
     diags: Vec<Diag>,
-    /// The program linked, where it checked clean and the caller asked for it.
-    linked: Option<inst::Program>,
+    /// The program linked and its ownership decided, where it checked clean and the caller
+    /// asked for it.
+    linked: Option<(inst::Program, own::Owned)>,
 }
 
 /// What [`Reached`] reads of the declarations: signatures, names and fn facts.
@@ -433,7 +434,23 @@ impl<'a> Reached<'a> {
     }
     /// The run linked from its top level's fns, the fns `fns` and every global, with
     /// events or not, `trace` the fns filling `@role(trace)`: the program and what link reached.
-    pub(crate) fn link(
+    /// The run linked from its top level's fns, the fns `fns` and every global, and its
+    /// ownership decided once, after link, over the top level and every body link reached:
+    /// the program, what link reached and ownership's answer. Every build reaches its
+    /// program this way.
+    pub(crate) fn build(
+        &self,
+        trace: &[ty::FnId],
+        values: &dyn check::Consts,
+        fns: &[ir::FuncKey],
+        events: bool,
+    ) -> (inst::Program, Vec<inst::Reach>, own::Owned) {
+        let (mut prog, reach) = self.link(trace, values, fns, events);
+        let bodies: Vec<ir::Func<ty::Ty>> = linked_bodies(self, &reach).map(|(_, f)| f).collect();
+        let owned = own::after(self.items, &mut prog, self.top.funcs.iter().chain(&bodies));
+        (prog, reach, owned)
+    }
+    fn link(
         &self,
         trace: &[ty::FnId],
         values: &dyn check::Consts,
@@ -832,9 +849,7 @@ pub(crate) fn roots(fns: &[ir::FuncKey], globals: usize) -> inst::Roots {
 /// Link, then ownership on the linked instances (contract 4), where the program checked clean:
 /// the program, its copies settled, and ownership's diagnostics.
 fn back(f: &mut Front) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
-    let mut prog = f.linked.take()?;
-    let d = &*f.d;
-    let mut owned = own::after(d, &mut prog, f.top.funcs.iter().chain(&f.written));
+    let (prog, mut owned) = f.linked.take()?;
     let diags = staged(
         Stage::Own,
         &std::mem::take(&mut owned.errors),
@@ -920,7 +935,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let clean = clean && checked.is_empty() && lowered.is_empty();
     let linked = match link {
         Some(events) if clean => {
-            let (prog, reach) = reached.link(
+            let (prog, reach, owned) = reached.build(
                 cpl_next_decls::views::Marks::role_fns(&*d, decls::Role::Trace),
                 &values,
                 &root_fns,
@@ -936,7 +951,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
             let Said { checked, lowered } = said;
             out.extend(diags(Stage::Check, &checked));
             out.extend(diags(Stage::Lower, &lowered));
-            (checked.is_empty() && lowered.is_empty()).then_some(prog)
+            (checked.is_empty() && lowered.is_empty()).then_some((prog, owned))
         }
         _ => None,
     };
@@ -1158,6 +1173,28 @@ fn std_unchecked_in(
     ds.filter(own).collect()
 }
 
+/// A linked program, its ownership decided, as canonical IR: the one way a program's and a
+/// constant's builds reach the engine and the C++. Link's messages stop it, then, with
+/// `events`, the semantic events are added, and what canonicalizing says stops it too.
+pub(crate) fn canonical(
+    names: &dyn cpl_next_decls::views::Names,
+    items: &dyn cpl_next_decls::views::Items,
+    prog: &mut inst::Program,
+    events: bool,
+) -> Result<Vec<ir::Func<cpl_next_ir::prog::CTy>>, Vec<diag::Msg>> {
+    if events && prog.errors.is_empty() {
+        inst::add_events(prog, names, items);
+    }
+    if !prog.errors.is_empty() {
+        return Err(prog.errors.clone());
+    }
+    let canon = inst::canonicalize(prog, &cpl_next_own::expand_calls)?;
+    if !prog.errors.is_empty() {
+        return Err(prog.errors.clone());
+    }
+    Ok(canon)
+}
+
 /// `events` adds the semantic events to the program, for both the interpreter and the C++.
 pub(crate) fn compile(
     db: &Db,
@@ -1179,17 +1216,7 @@ pub(crate) fn compile(
             .map(|e| Diag::new(Stage::Link, e, &f.loaded))
             .collect()
     };
-    if !prog.errors.is_empty() {
-        return Err(link(&prog.errors));
-    }
-    if events {
-        inst::add_events(&mut prog, &*f.d, &*f.d);
-        if !prog.errors.is_empty() {
-            return Err(link(&prog.errors));
-        }
-    }
-    let canon =
-        inst::canonicalize(&mut prog, &cpl_next_own::expand_calls).map_err(|es| link(&es))?;
+    let canon = canonical(&*f.d, &*f.d, &mut prog, events).map_err(|es| link(&es))?;
     let (opt, proved) = cpl_next_ir::opt::optimize(&canon, &prog);
     {
         use cpl_next_ir::verify::{accounted, instances, Stage};

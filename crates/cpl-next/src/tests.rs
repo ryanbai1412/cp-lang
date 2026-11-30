@@ -990,7 +990,7 @@ fn linked(src: &str, name: &str) -> Vec<(Vec<cpl_next_ir::ty::Ty>, u64)> {
         Some(false),
     )
     .unwrap();
-    let prog = f.linked.expect("linked");
+    let (prog, _) = f.linked.expect("linked");
     let mut out: Vec<_> = (prog.index.keys())
         .filter_map(|k| match k.func {
             cpl_next_ir::ir::FuncKey::Ctx(g, c) if f.d.f(g).name == name => {

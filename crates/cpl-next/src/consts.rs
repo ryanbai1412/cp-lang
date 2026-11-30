@@ -2,7 +2,7 @@
 //! value, worked out by running it on the engine, the one evaluator. The checker asks through
 //! `check::Consts`, so it holds no evaluator of its own.
 use crate::linked::{self, DbKeyed, Scope};
-use crate::{check, diag::Msg, inst, lower, own};
+use crate::{check, diag::Msg, lower};
 use check::ConstError;
 use cpl_diag::{codes, Code};
 use cpl_next_db::db::{Db, DbError};
@@ -496,7 +496,7 @@ impl<'a> Run<'a> {
         let reached = crate::Reached::run(&keyed, self.build, d, &run)?;
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.
-        let (mut prog, reach) = reached.link(
+        let (mut prog, reach, owned) = reached.build(
             cpl_next_decls::views::Marks::role_fns(d, cpl_next_decls::decls::Role::Trace),
             &consts,
             &[],
@@ -505,19 +505,12 @@ impl<'a> Run<'a> {
         if reach.iter().any(|r| reached.said(r) != Default::default()) {
             return Ok(None);
         }
-        let reached_fns: Vec<_> = crate::linked_bodies(&reached, &reach)
-            .map(|(_, f)| f)
-            .collect();
-        let owned = own::after(d, &mut prog, low.funcs.iter().chain(&reached_fns));
         if !owned.errors.is_empty() {
             return Ok(None);
         }
-        let Ok(canon) = inst::canonicalize(&mut prog, &cpl_next_own::expand_calls) else {
+        let Ok(canon) = crate::canonical(d, d, &mut prog, false) else {
             return Ok(None);
         };
-        if !prog.errors.is_empty() {
-            return Ok(None);
-        }
         Ok(Some(cpl_next_engine::eval(&prog, &canon, gs, BUDGET).map(
             |words| {
                 (gs.iter().zip(words))
