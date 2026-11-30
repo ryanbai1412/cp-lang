@@ -474,3 +474,14 @@ expires = 2026-12-07T00:00:00-08:00
 signed_by = "coordinator"
 signed_at = 2026-11-30T13:39:58-08:00
 hmac = "f7c7ccbd19feb423001a5858318bd92405f5cf3a2f8a70e6d44af9168af6f6c4"
+
+[[raise]]
+counter = "next_driver_relay_fields"
+old = 2
+new = 4
+patch_id = "f383fccfec4d1bdb8399b0999418479a1a3f642e"
+why = "no new debt: the counter now follows where a value comes from instead of field names; it drops lowered globals and finds bodies: &reached (built from check's t.copies) in both drivers and the program driver's local adds; exit: link reads reached bodies and adds from lowered answers, not Reached over t.copies; owner coordinator"
+expires = 2026-12-07T00:00:00-08:00
+signed_by = "coordinator"
+signed_at = 2026-11-30T13:41:12-08:00
+hmac = "6e927f4efb8f414f6f915af1334d49c2a1399c9c4d56c4d99da42088a910a376"

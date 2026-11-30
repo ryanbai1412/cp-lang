@@ -5429,23 +5429,51 @@ def next_lower_relay_fields(root: Path) -> list[str]:
 
 
 # What check decided, read where link's inputs are built: the checker's `Typed` (`f.t.`,
-# `typed.`) or a `Generic` field that carries check's verdicts past lowering.
-DRIVER_RELAY_RE = re.compile(r"\b(?:\w+\.)?t\.\w+|\btyped\.|\.(?:adds|ctx_impls|whole|structs|globals)\b")
+# `typed.`), or a field of lower's `Top` that lower copies from `Typed` unchanged.
+CHECK_READ_RE = r"\b(?:\w+\.)?t\.\w+|\btyped\."
+LOWER_TOP = "crates/cpl-next-lower/src/lib.rs"
+
+
+def lower_copied_fields(root: Path) -> list[str] | None:
+    """The fields lower's `Top { .. }` constructor fills with a `typed.` field as it is
+    (`adds: typed.adds.clone()`): check's verdict passed on, not lowered. None when the
+    constructor is gone, so a rename fails the counter instead of blinding it."""
+    p = root / LOWER_TOP
+    if not p.is_file():
+        return None
+    lines = list(_lines(p))
+    for i, l in enumerate(lines):
+        if re.search(r"=\s*Top\s*\{", l.split("//")[0]):
+            body = [lines[k].split("//")[0] for k in range(i + 1, _block(lines, i) + 1)]
+            return [m.group(1) for c in body
+                    if (m := re.match(r"^\s*(\w+)\s*:\s*typed\.(\w+)(?:\.clone\(\))?\s*,?\s*$", c))]
+    return None
 
 
 def next_driver_relay_fields(root: Path) -> list[str]:
     """Each field of a link `Inputs { .. }` literal outside link that reads a check verdict
     (structure.md S4; G's review): the driver relays check to link with no lower in between,
-    which `next_lower_relay_fields` and `link_reads_check` can't see. Target 0."""
+    which `next_lower_relay_fields` and `link_reads_check` can't see. A verdict is read from
+    `Typed`, from a `Top` field lower copies from it unchanged, or from a local bound to either:
+    where the value comes from, not what the field is called. Target 0."""
+    copied = lower_copied_fields(root)
+    if copied is None:
+        return [f"{LOWER_TOP}: no `Top {{ .. }}` constructor; point the counter at what replaced it"]
+    relay = CHECK_READ_RE + (rf"|\.(?:{'|'.join(map(re.escape, copied))})\b" if copied else "")
     out = []
     for p in _rs_files(root, *[d for d in _next_srcs(root) if "cpl-next-link" not in d], tests=False):
         lines = list(_lines(p))
         for i, l in enumerate(lines):
             if not re.search(r"\b(?:inst|link|cpl_next_link)::Inputs\s*\{", l.split("//")[0]):
                 continue
+            start = next((j for j in range(i, -1, -1) if re.match(r"^\s*(?:pub(?:\([^)]*\))?\s+)?fn\s", lines[j])), 0)
+            bound = [m.group(1) for j in range(start, i)
+                     if (m := re.match(r"^\s*let\s+(?:mut\s+)?(\w+)\s*(?::[^=]*)?=(.*)", lines[j].split("//")[0]))
+                     and re.search(relay, m.group(2))]
+            read = relay + (rf"|&?\b(?:{'|'.join(bound)})\b(?!\s*\()" if bound else "")
             for k in range(i + 1, _block(lines, i) + 1):
                 c = lines[k].split("//")[0]
-                if re.match(r"^\s*\w+\s*:", c) and DRIVER_RELAY_RE.search(c.split(":", 1)[1]):
+                if re.match(r"^\s*\w+\s*:", c) and re.search(read, c.split(":", 1)[1]):
                     out.append(f"{_rel(root, p)}:{k + 1}")
     return out
 

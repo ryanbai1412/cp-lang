@@ -3563,7 +3563,7 @@
   "next_lower_relay_fields": 1,
   "next_retained_check_state": 0,
   "next_check_owned_decisions": 3,
-  "next_driver_relay_fields": 2,
+  "next_driver_relay_fields": 4,
   "next_retained_check_tables": 3,
   "next_phase1_leftovers": 21,
   "next_fnid_in_answers": 2,
