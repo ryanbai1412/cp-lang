@@ -606,7 +606,13 @@ impl<'a> Impls<'a> {
         let Some(memo) = self.memo else {
             return self.search(t, r, cap, how);
         };
-        let key = (r.clone(), t.clone(), cap, heads, self.rows.map_or(0, Rows::len));
+        let key = (
+            r.clone(),
+            t.clone(),
+            cap,
+            heads,
+            self.rows.map_or(0, Rows::len),
+        );
         if let Some(a) = memo.0.borrow().get(&key) {
             return a.clone();
         }

@@ -574,8 +574,12 @@ impl inst::Demand for Demanded<'_> {
 impl Demanded<'_> {
     /// Keeps the domains an answer declares, lowered, for link.
     fn take_domains(&self, k: &ir::FuncKey, ds: &[(ty::DomId, check::DomInfo)]) {
-        let lowered = ds.iter().map(|(i, x)| (i.clone(), lower::lowered_dom(self.items, i, x)));
-        self.domains.borrow_mut().insert(k.clone(), lowered.collect());
+        let lowered = ds
+            .iter()
+            .map(|(i, x)| (i.clone(), lower::lowered_dom(self.items, i, x)));
+        self.domains
+            .borrow_mut()
+            .insert(k.clone(), lowered.collect());
     }
     /// Keeps each context copy `copies` asks for until link asks for its body.
     fn ask(&self, copies: &[check::CopyAsk]) {
