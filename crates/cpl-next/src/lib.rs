@@ -860,7 +860,7 @@ fn said_alone(
 ) -> Result<Vec<diag::Msg>, DbError> {
     let mut said: Vec<diag::Msg> = Vec::new();
     for id in fns.into_iter().filter(|&id| answered_alone(items, id)) {
-        let Some(a) = db.get::<linked::Body>(&(scope.clone(), build.clone(), id))? else {
+        let Some(a) = db.get::<linked::Body>(&(scope.clone(), build.clone(), true, id))? else {
             continue;
         };
         let more = (a.0.msgs.iter().cloned())
@@ -921,24 +921,11 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Check, &top_decided));
     let mut g = lower::lower(&d, &t, &values, &loaded);
     out.extend(diags(Stage::Lower, &g.errors));
-    let konst = |c| {
-        let a = db.get::<linked::ConstValue>(&(root.clone(), c));
-        a.ok().flatten().map(|s| s.0)
-    };
-    let body = |f| {
-        let a = db.get::<linked::Body>(&(linked::Scope::Program(root.clone()), build.clone(), f));
-        a.ok().flatten().map(|s| s.0)
-    };
-    let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
+    let konst = |c| keyed.const_answer(c);
+    let body = |f| keyed.body_answer(build, f);
+    let copy = |a: &check::CopyAsk| keyed.copy_answer(build, a);
     let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
-        let key = (
-            linked::Scope::Program(root.clone()),
-            build.clone(),
-            k.clone(),
-            ts.to_vec(),
-            chain.to_vec(),
-        );
-        db.get::<linked::Instance>(&key).ok().map(|s| s.0)
+        keyed.instance_answer(build, k, ts, chain)
     };
     let lends = keyed.lends();
     let asks = Asks {

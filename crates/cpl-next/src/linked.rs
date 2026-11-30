@@ -157,14 +157,17 @@ impl Query for Tops {
 /// (structure.md change 1b).
 pub struct ConstValue;
 impl Query for ConstValue {
-    type Key = (FileId, cpl_next_ir::ids::ItemNo);
+    type Key = (Scope, cpl_next_ir::ids::ItemNo);
     type Value = Option<Shared<crate::check::ConstAnswer>>;
     const NAME: &'static str = "const_value";
-    fn compute(db: &Db, (root, c): &Self::Key) -> Result<Self::Value, DbError> {
-        let d = db.get::<Declared>(root)?.0;
-        let loaded = modules::load(db, root);
+    fn compute(db: &Db, (scope, c): &Self::Key) -> Result<Self::Value, DbError> {
+        let d = declared(db, scope)?;
+        let loaded = match scope {
+            Scope::Program(root) => modules::load(db, root),
+            Scope::Std => modules::load_std(db),
+        };
         let build = Build::program(None, Checks::CHECKED);
-        let keyed = DbKeyed::alone(db, Scope::Program(root.clone()), &build);
+        let keyed = DbKeyed::alone(db, scope.clone(), &build);
         let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
         let ids = crate::check::Ids::default();
         let checker = crate::checker(
@@ -263,15 +266,17 @@ impl Query for PerInstance {
     }
 }
 
-/// `body(root, build, f)`: fn `f`'s own body checked alone (structure.md change 1b), so link
-/// reads the same answer whichever bodies were checked before it.
+/// `body(scope, build, tops, f)`: fn `f`'s own body checked alone (structure.md change 1b), so
+/// link reads the same answer whichever bodies were checked before it. `tops` says whether it
+/// reads the program's top-level values (`global`); a constant's run reads them only where the
+/// check asking for it does.
 pub struct Body;
 impl Query for Body {
-    type Key = (Scope, Build, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
     type Value = Option<Shared<crate::check::BodyAnswer>>;
     const NAME: &'static str = "body";
-    fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
-        let a = fresh(db, scope, build, |c| c.finish_body(*f))?;
+    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+        let a = fresh_inside(db, scope, build, Vec::new(), *tops, |c| c.finish_body(*f))?;
         Ok(a.map(|a| Shared(Arc::new(a))))
     }
 }
@@ -286,7 +291,9 @@ impl Query for Uses {
     fn compute(db: &Db, (scope, f): &Self::Key) -> Result<Self::Value, DbError> {
         // The `body` answer link's demand reads, so a body is checked once for both.
         let build = Build::program(None, Checks::CHECKED);
-        let a = db.get::<Body>(&(scope.clone(), build, *f))?.map(|s| s.0);
+        let a = db
+            .get::<Body>(&(scope.clone(), build, true, *f))?
+            .map(|s| s.0);
         let d = declared(db, scope)?;
         let hole = |g| cpl_next_decls::views::FnFacts::ret_hole(&*d, g);
         let uses = |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a, &*d, &hole);
@@ -361,6 +368,7 @@ impl Query for Instance {
     type Key = (
         Scope,
         Build,
+        bool,
         crate::check::BodyKey,
         Vec<cpl_next_ir::ty::Ty>,
         Vec<(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)>,
@@ -369,11 +377,11 @@ impl Query for Instance {
     const NAME: &'static str = "instance";
     fn compute(
         db: &Db,
-        (scope, build, k, targs, chain): &Self::Key,
+        (scope, build, tops, k, targs, chain): &Self::Key,
     ) -> Result<Self::Value, DbError> {
         let mut inside = chain.clone();
         inside.extend(k.fn_id(&*declared(db, scope)?).map(|g| (g, targs.clone())));
-        let a = fresh_inside(db, scope, build, inside, true, |c| {
+        let a = fresh_inside(db, scope, build, inside, *tops, |c| {
             c.finish_instance(k, targs, chain)
         })?;
         Ok(Shared(Arc::new(a)))
@@ -396,13 +404,9 @@ impl Query for Lends {
             Scope::Program(root) => modules::load(db, root),
             Scope::Std => modules::load_std(db),
         };
-        let a = match tops {
-            true => db
-                .get::<Body>(&(scope.clone(), build.clone(), *f))?
-                .map(|s| s.0),
-            false => fresh_inside(db, scope, build, Vec::new(), false, |c| c.finish_body(*f))?
-                .map(Arc::new),
-        };
+        let a = db
+            .get::<Body>(&(scope.clone(), build.clone(), *tops, *f))?
+            .map(|s| s.0);
         let Some(a) = a else {
             return Ok(None);
         };
@@ -488,15 +492,14 @@ impl crate::own::LendSigs for DbLends<'_> {
 
 /// The context copy `ask` checked alone. A copy's frames are expressions of the body that
 /// asks for it, so it is answered from the ask, not kept by key.
-pub(crate) fn copy_answer(
+fn copy_answer(
     db: &Db,
-    root: &FileId,
+    scope: &Scope,
     build: &Build,
+    tops: bool,
     ask: &crate::check::CopyAsk,
 ) -> Result<crate::check::BodyAnswer, DbError> {
-    fresh(db, &Scope::Program(root.clone()), build, |c| {
-        c.finish_copy(ask)
-    })
+    fresh_inside(db, scope, build, Vec::new(), tops, |c| c.finish_copy(ask))
 }
 
 /// The declarations of `scope`: the program at its root with std, or std alone.
@@ -507,17 +510,8 @@ fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
     })
 }
 
-/// What `answer` makes of a fresh checker of `scope` that checks nothing it does not ask for.
-fn fresh<T>(
-    db: &Db,
-    scope: &Scope,
-    build: &Build,
-    answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
-) -> Result<T, DbError> {
-    fresh_inside(db, scope, build, Vec::new(), true, answer)
-}
-
-/// [`fresh`], for a check inside the instances `chain`, outermost first, that reads the
+/// What `answer` makes of a fresh checker of `scope` that checks nothing it does not ask for,
+/// inside the instances `chain`, outermost first, that reads the
 /// program's top-level values (`global`) when `tops`.
 fn fresh_inside<T>(
     db: &Db,
@@ -591,6 +585,50 @@ impl<'a> DbKeyed<'a> {
     }
 }
 impl<'a> DbKeyed<'a> {
+    /// Library const `c`'s answer (`const_value`).
+    pub(crate) fn const_answer(
+        &self,
+        c: cpl_next_ir::ids::ItemNo,
+    ) -> Option<Arc<crate::check::ConstAnswer>> {
+        let got = self.db.get::<ConstValue>(&(self.scope.clone(), c));
+        got.ok().flatten().map(|s| s.0)
+    }
+    /// Fn `f`'s body under `build`, read as this check reads the top level (`body`).
+    pub(crate) fn body_answer(
+        &self,
+        build: &Build,
+        f: cpl_next_ir::ty::FnId,
+    ) -> Option<Arc<crate::check::BodyAnswer>> {
+        let key = (self.scope.clone(), build.clone(), self.tops, f);
+        self.db.get::<Body>(&key).ok().flatten().map(|s| s.0)
+    }
+    /// The context copy `ask` under `build`, checked alone from its ask.
+    pub(crate) fn copy_answer(
+        &self,
+        build: &Build,
+        ask: &crate::check::CopyAsk,
+    ) -> Option<crate::check::BodyAnswer> {
+        copy_answer(self.db, &self.scope, build, self.tops, ask).ok()
+    }
+    /// The instance of `k` at `targs` under `build`, reached through `chain` (`instance`).
+    pub(crate) fn instance_answer(
+        &self,
+        build: &Build,
+        k: &crate::check::BodyKey,
+        targs: &[cpl_next_ir::ty::Ty],
+        chain: &[(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)],
+    ) -> Option<Arc<crate::check::InstanceAnswer>> {
+        let (scope, tops) = (self.scope.clone(), self.tops);
+        let key = (
+            scope,
+            build.clone(),
+            tops,
+            k.clone(),
+            targs.to_vec(),
+            chain.to_vec(),
+        );
+        self.db.get::<Instance>(&key).ok().map(|s| s.0)
+    }
     /// What each fn lends, as the bodies this check asks for are answered.
     pub(crate) fn lends(&self) -> DbLends<'a> {
         DbLends {
@@ -614,7 +652,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
         let d = declared(self.db, &self.scope).ok()?;
         let body = crate::check::body_key(cpl_next_decls::views::Items::f(&*d, g));
         let (scope, build, chain) = (self.scope.clone(), self.build.clone(), self.chain.clone());
-        let key = (scope, build, body, targs.to_vec(), chain);
+        let key = (scope, build, self.tops, body, targs.to_vec(), chain);
         self.db.get::<Instance>(&key).ok().map(|s| s.0)
     }
     fn expansive(&self, f: cpl_next_ir::ty::FnId) -> Vec<cpl_next_decls::diag::Msg> {

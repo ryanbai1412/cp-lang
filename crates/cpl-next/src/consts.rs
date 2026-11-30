@@ -250,27 +250,15 @@ impl<'a> Evaluator<'a> {
         let d = self.d;
         // A field naming the constant being worked out is still open here; link says so if
         // what the constant reads lays that struct out.
-        let ids = check::Ids::default();
-        let fresh = || {
-            let build = Build::program(None, Checks::CHECKED);
-            let answers = check::Answers {
-                consts: self,
-                keyed: self.keyed,
-            };
-            crate::checker(
-                d,
-                self.loaded,
-                answers,
-                build,
-                &ids,
-                Some(crate::Seed { top: &[] }),
-            )
-        };
-        let konst = |c| fresh().finish_const(c).map(std::sync::Arc::new);
-        let body = |f| fresh().finish_body(f).map(std::sync::Arc::new);
-        let copy = |a: &check::CopyAsk| Some(fresh().finish_copy(a));
+        // A constant's run reads the same keyed answers as the program's, under the build
+        // constants are worked out in.
+        let build = Build::program(None, Checks::CHECKED);
+        let keyed = self.keyed;
+        let konst = |c| keyed.const_answer(c);
+        let body = |f| keyed.body_answer(&build, f);
+        let copy = |a: &check::CopyAsk| keyed.copy_answer(&build, a);
         let instance = |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
-            Some(std::sync::Arc::new(fresh().finish_instance(k, ts, chain)))
+            keyed.instance_answer(&build, k, ts, chain)
         };
         let lends = self.keyed.lends();
         let asks = crate::Asks {

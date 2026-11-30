@@ -9,6 +9,7 @@ fn answered(db: &Db, root: &FileId, f: ty::FnId) -> Option<check::TypedFn> {
     let key = (
         crate::linked::Scope::Program(root.clone()),
         Build::program(None, Checks::CHECKED),
+        true,
         f,
     );
     db.get::<crate::linked::Body>(&key)
@@ -1150,8 +1151,12 @@ fn an_instance_asked_twice_is_checked_once() {
             .expect("n");
         let key = check::body_key(d.f(n));
         let build = Build::program(None, Checks::CHECKED);
-        let body =
-            db.get::<crate::linked::Body>(&(crate::linked::Scope::Program(root.clone()), build, n));
+        let body = db.get::<crate::linked::Body>(&(
+            crate::linked::Scope::Program(root.clone()),
+            build,
+            true,
+            n,
+        ));
         let body = body.unwrap().expect("n has a body");
         assert!(body.0.per_instance, "n walks a type parameter's fields");
         let made = linked(src, "n");
