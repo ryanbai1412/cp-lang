@@ -400,16 +400,11 @@ impl Query for Lends {
     const FIXPOINT: bool = true;
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
-        let a = db
-            .get::<Body>(&(scope.clone(), build.clone(), *tops, *f))?
-            .map(|s| s.0);
-        let Some(a) = a else {
-            return Ok(None);
-        };
         let Some(low) = db.get::<Lowered>(&(scope.clone(), build.clone(), *tops, *f))? else {
             return Ok(None);
         };
-        let tys: Vec<cpl_next_ir::ty::Ty> = a.globals.iter().map(|g| g.ty.clone()).collect();
+        let read = read_globals(db, scope, *tops)?;
+        let tys: Vec<cpl_next_ir::ty::Ty> = read.iter().map(|g| g.ty.clone()).collect();
         let marked = match (scope, tops) {
             (Scope::Program(root), true) => {
                 db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?
@@ -417,7 +412,7 @@ impl Query for Lends {
             _ => None,
         };
         let mut globals = marked.unwrap_or(tys);
-        let mutable: Vec<bool> = a.globals.iter().map(|g| g.mutable).collect();
+        let mutable: Vec<bool> = read.iter().map(|g| g.mutable).collect();
         let mut group = (low.0.funcs.iter().cloned())
             .map(|f| (f.key.clone(), f))
             .collect();
@@ -447,29 +442,105 @@ impl Query for Lowered {
         let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), *tops, *f))? else {
             return Ok(None);
         };
-        let d = declared(db, scope)?;
-        let loaded = match scope {
-            Scope::Program(root) => modules::load(db, root),
-            Scope::Std => modules::load_std(db),
-        };
         let a = a.0;
-        let tys: Vec<cpl_next_ir::ty::Ty> = a.globals.iter().map(|g| g.ty.clone()).collect();
-        let lambdas: std::collections::HashMap<_, _> = a.lambdas.iter().cloned().collect();
-        let checked = |g| crate::check::has_body(&*d, g);
-        let v = crate::lower::ItemIn {
-            items: &*d,
-            facts: &*d,
-            lines: &loaded,
-            globals: &tys,
-            rows: &a.globals,
-            checked: &checked,
-            lambdas: &lambdas,
-            checks: build.checks,
-        };
         let key = cpl_next_ir::ir::FuncKey::Decl(*f);
-        let low = crate::lower::lower_copy(&v, key, *f, &a.typed);
+        let lambdas = a.lambdas.iter().cloned().collect();
+        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
+            crate::lower::lower_copy(v, key, *f, &a.typed)
+        })?;
         Ok(Some(Shared(Arc::new(low))))
     }
+}
+
+/// `lowered_instance(..)`: the copy an `instance` answer made, lowered from that answer alone;
+/// `None` where it made none (another call made the copy first, or it grows).
+pub struct LoweredInstance;
+impl Query for LoweredInstance {
+    type Key = <Instance as Query>::Key;
+    type Value = Option<Shared<crate::lower::Lowered>>;
+    const NAME: &'static str = "lowered_instance";
+    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let a = db.get::<Instance>(key)?.0;
+        let (scope, build, tops, k, _, _) = key;
+        let d = declared(db, scope)?;
+        let (Some(c), Some(tf), Some(g)) = (a.copy, &a.typed, k.fn_id(&*d)) else {
+            return Ok(None);
+        };
+        let lambdas = a.lambdas.iter().cloned().collect();
+        let k = cpl_next_ir::ir::FuncKey::Ctx(g, c);
+        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
+            crate::lower::lower_copy(v, k, g, tf)
+        })?;
+        Ok(Some(Shared(Arc::new(low))))
+    }
+}
+
+/// `lowered_const(scope, c)`: library const `c`'s initializer lowered from its `const_value`
+/// answer alone, to run before main into the const's global.
+pub struct LoweredConst;
+impl Query for LoweredConst {
+    type Key = (Scope, cpl_next_ir::ids::ItemNo);
+    type Value = Option<Shared<crate::lower::Lowered>>;
+    const NAME: &'static str = "lowered_const";
+    fn compute(db: &Db, (scope, c): &Self::Key) -> Result<Self::Value, DbError> {
+        let Some(a) = db.get::<ConstValue>(&(scope.clone(), *c))? else {
+            return Ok(None);
+        };
+        let a = a.0;
+        let build = Build::program(None, Checks::CHECKED);
+        // A library const is checked alone, reading no top-level value (`const_value`).
+        let low = lower_in(db, scope, &build, false, &a.lambdas, |v| {
+            crate::lower::lower_const(v, *c, &a.row, &a.typed)
+        })?;
+        Ok(Some(Shared(Arc::new(low))))
+    }
+}
+
+/// The globals a check of `scope` reads, by global: each top-level value as `global` answers
+/// it where the check reads the top level (`tops`), else as written, its type not known.
+fn read_globals(db: &Db, scope: &Scope, tops: bool) -> Result<Vec<crate::check::Local>, DbError> {
+    let d = declared(db, scope)?;
+    let program = cpl_next_decls::views::TopLevel::top_values(&*d, d.program);
+    let mut out = Vec::new();
+    for t in program {
+        let read = match (scope, tops) {
+            (Scope::Program(root), true) => db.get::<Global>(&(root.clone(), t.id))?,
+            _ => None,
+        };
+        out.push(read.unwrap_or_else(|| crate::check::top_global(&d.syms, t)));
+    }
+    Ok(out)
+}
+
+/// What `lower` makes of one answer of `scope`: lowered against the globals as that answer read
+/// them (`tops`) and the lambdas it checked.
+fn lower_in(
+    db: &Db,
+    scope: &Scope,
+    build: &Build,
+    tops: bool,
+    lambdas: &std::collections::HashMap<cpl_next_ir::ty::LambdaId, crate::check::LambdaInfo>,
+    lower: impl FnOnce(&crate::lower::ItemIn) -> crate::lower::Lowered,
+) -> Result<crate::lower::Lowered, DbError> {
+    let globals = &read_globals(db, scope, tops)?[..];
+    let d = declared(db, scope)?;
+    let loaded = match scope {
+        Scope::Program(root) => modules::load(db, root),
+        Scope::Std => modules::load_std(db),
+    };
+    let tys: Vec<cpl_next_ir::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
+    let checked = |g| crate::check::has_body(&*d, g);
+    let v = crate::lower::ItemIn {
+        items: &*d,
+        facts: &*d,
+        lines: &loaded,
+        globals: &tys,
+        rows: globals,
+        checked: &checked,
+        lambdas,
+        checks: build.checks,
+    };
+    Ok(lower(&v))
 }
 
 /// `marked_globals(root, build)`: the globals' types as the program's top level, lowered and
@@ -632,6 +703,37 @@ impl<'a> DbKeyed<'a> {
     ) -> Option<Arc<crate::lower::Lowered>> {
         let key = (self.scope.clone(), build.clone(), self.tops, f);
         self.db.get::<Lowered>(&key).ok().flatten().map(|s| s.0)
+    }
+    /// The copy the instance of `k` at `targs` made, lowered alone (`lowered_instance`).
+    pub(crate) fn lowered_instance(
+        &self,
+        build: &Build,
+        k: &crate::check::BodyKey,
+        targs: &[cpl_next_ir::ty::Ty],
+        chain: &[(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)],
+    ) -> Option<Arc<crate::lower::Lowered>> {
+        let (scope, tops) = (self.scope.clone(), self.tops);
+        let key = (
+            scope,
+            build.clone(),
+            tops,
+            k.clone(),
+            targs.to_vec(),
+            chain.to_vec(),
+        );
+        self.db
+            .get::<LoweredInstance>(&key)
+            .ok()
+            .flatten()
+            .map(|s| s.0)
+    }
+    /// Library const `c`'s initializer lowered alone (`lowered_const`).
+    pub(crate) fn lowered_const(
+        &self,
+        c: cpl_next_ir::ids::ItemNo,
+    ) -> Option<Arc<crate::lower::Lowered>> {
+        let got = self.db.get::<LoweredConst>(&(self.scope.clone(), c));
+        got.ok().flatten().map(|s| s.0)
     }
     /// The context copy `ask` under `build`, checked alone from its ask.
     pub(crate) fn copy_answer(

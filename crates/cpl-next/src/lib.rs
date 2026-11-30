@@ -341,6 +341,9 @@ pub(crate) struct Front {
 /// checked, lowered and marked when link first reaches it.
 /// A fn and the type arguments an instance of it is asked at.
 type Asked = (ty::FnId, Vec<ty::Ty>);
+/// A body lowered alone from its answer, by its query; `None` where there is none to lower.
+type Lowering = Option<Arc<lower::Lowered>>;
+use std::sync::Arc;
 
 struct Demanded<'a> {
     /// A library const's answer, checked alone (`const_value`).
@@ -356,7 +359,7 @@ struct Demanded<'a> {
     ) -> Option<std::sync::Arc<check::InstanceAnswer>>,
     /// Each instance's answer, and the instance whose body asked for it: the chain a growth
     /// is said along.
-    answers: std::cell::RefCell<HashMap<Asked, Option<std::sync::Arc<check::InstanceAnswer>>>>,
+    answers: std::cell::RefCell<HashMap<Asked, Option<(Arc<check::InstanceAnswer>, Lowering)>>>,
     asker: std::cell::RefCell<HashMap<Asked, Asked>>,
     /// The context copies the answers so far ask for; `None` once answered.
     asks: std::cell::RefCell<HashMap<(ty::FnId, u64), check::CopyAsk>>,
@@ -375,6 +378,8 @@ struct Demanded<'a> {
     /// What each fn lends its callers, from its own body marked (`lends`).
     lends: &'a dyn own::LendSigs,
     lowered: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<lower::Lowered>>,
+    lowered_instance: &'a dyn Fn(&check::BodyKey, &[ty::Ty], &[Asked]) -> Lowering,
+    lowered_const: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Lowering,
     /// The bodies given to link so far, each given once.
     given: std::cell::RefCell<std::collections::HashSet<ir::FuncKey>>,
     /// The globals' types as lowered, and as the top level's marks left them; which are `var`s.
@@ -405,6 +410,10 @@ pub(crate) struct Asks<'a> {
     pub(crate) lends: &'a dyn own::LendSigs,
     /// A fn's own body lowered alone from its `body` answer (`lowered`).
     pub(crate) lowered: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<lower::Lowered>>,
+    /// The copy a fields-walking fn's instance made, lowered alone (`lowered_instance`).
+    pub(crate) lowered_instance: &'a dyn Fn(&check::BodyKey, &[ty::Ty], &[Asked]) -> Lowering,
+    /// A library const's initializer, lowered alone (`lowered_const`).
+    pub(crate) lowered_const: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Lowering,
     pub(crate) copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
     pub(crate) instance: &'a dyn Fn(
         &check::BodyKey,
@@ -446,6 +455,8 @@ impl<'a> Demanded<'a> {
             checks: t.checks,
             lends: asks.lends,
             lowered: asks.lowered,
+            lowered_instance: asks.lowered_instance,
+            lowered_const: asks.lowered_const,
             given: Default::default(),
             tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
             marked: Default::default(),
@@ -465,16 +476,6 @@ impl<'a> Demanded<'a> {
 }
 
 impl Demanded<'_> {
-    /// `tf`, `g`'s body checked as `k`, lowered and marked: its fn and the lambdas it makes.
-    fn lowered(
-        &self,
-        k: ir::FuncKey,
-        g: ty::FnId,
-        tf: &check::TypedFn,
-        lambdas: Vec<(ty::LambdaId, check::LambdaInfo)>,
-    ) -> Vec<ir::Func<ty::Ty>> {
-        self.marked_in(self.raw_by(lambdas, |v| lower::lower_copy(v, k, g, tf)))
-    }
     /// What `lower` lowers, given the lambdas checked with it, not marked yet: its fns and
     /// lambdas.
     fn raw_by(
@@ -600,23 +601,24 @@ impl inst::Demand for Demanded<'_> {
                 }
                 drop(asker);
                 chain.reverse();
-                let a = (self.instance)(&key, targs, &chain);
+                let a = (self.instance)(&key, targs, &chain)
+                    .map(|a| (a, (self.lowered_instance)(&key, targs, &chain)));
                 self.answers.borrow_mut().insert(ask.clone(), a.clone());
                 a
             }
         }?;
+        let (a, low) = a;
         self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
         self.ask(&a.copies);
         let c = a.copy?;
         self.take_domains(&k(c), &a.domains);
         self.take_adds(k(c), &a.adds);
         self.chain.borrow_mut().insert(k(c), ask);
-        let Some(tf) = a.typed.clone() else {
+        let Some(l) = low else {
             return Some((c, Vec::new()));
         };
-        let lambdas = a.lambdas.clone();
-        let k = k(c);
-        Some((c, self.lowered(k, g, &tf, lambdas)))
+        self.said.borrow_mut().1.extend(l.errors.iter().cloned());
+        Some((c, self.marked_in(l.funcs.clone())))
     }
     fn domains(&self, k: &ir::FuncKey) -> Vec<(ty::DomId, cpl_next_ir::whole::Dom)> {
         self.domains.borrow().get(k).cloned().unwrap_or_default()
@@ -667,12 +669,12 @@ impl Demanded<'_> {
                 )
             }
             ir::FuncKey::Const(c) => {
-                let Some(a) = (self.konst)(c) else {
+                let (Some(a), Some(l)) = ((self.konst)(c), (self.lowered_const)(c)) else {
                     return Vec::new();
                 };
                 self.take_adds(k.clone(), &a.adds);
-                let lambdas = a.lambdas.clone();
-                return self.raw_by(lambdas, |v| lower::lower_const(v, c, &a.row, &a.typed));
+                self.said.borrow_mut().1.extend(l.errors.iter().cloned());
+                return l.funcs.clone();
             }
             _ => return Vec::new(),
         };
@@ -935,6 +937,10 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let konst = |c| keyed.const_answer(c);
     let body = |f| keyed.body_answer(build, f);
     let lowered = |f| keyed.lowered_answer(build, f);
+    let lowered_instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
+        keyed.lowered_instance(build, k, ts, chain)
+    };
+    let lowered_const = |c| keyed.lowered_const(c);
     let copy = |a: &check::CopyAsk| keyed.copy_answer(build, a);
     let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
         keyed.instance_answer(build, k, ts, chain)
@@ -945,6 +951,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         body: &body,
         lends: &lends,
         lowered: &lowered,
+        lowered_instance: &lowered_instance,
+        lowered_const: &lowered_const,
         copy: &copy,
         instance: &instance,
     };

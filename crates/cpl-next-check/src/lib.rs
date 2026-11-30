@@ -346,7 +346,9 @@ fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a
         .map(move |&k| items.imp(k))
 }
 /// The global a top-level value's `let` binds, before its type is known.
-fn top_global(syms: &Syms, t: &cpl_next_decls::decls::TopValue) -> Local {
+/// The global top-level value `t` binds, as a check that does not read the top level's answer
+/// sees it: its type not known.
+pub fn top_global(syms: &Syms, t: &cpl_next_decls::decls::TopValue) -> Local {
     Local {
         binds: None,
         name: syms.text(t.name).to_string(),

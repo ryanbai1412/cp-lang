@@ -285,8 +285,6 @@ pub struct BodyAnswer {
     pub per_instance: bool,
     /// The domains its body declares or settles, each by its key.
     pub domains: Vec<(DomId, super::DomInfo)>,
-    /// Each top-level value as the body read it, by global: what it is lowered against.
-    pub globals: Vec<Local>,
 }
 
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
@@ -365,7 +363,6 @@ impl Cx<'_> {
             grows: Vec::new(),
             per_instance: false,
             domains: self.domains.since(before),
-            globals: self.globals.clone(),
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.
