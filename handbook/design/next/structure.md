@@ -323,6 +323,10 @@ shape; 1b takes the from-scratch one instead:
 - **Bodies hold no positions.** Typed trees and IR carry body-local node
   numbers; positions live in the body's source map (`incremental.md`,
   "Identity"), so a comment or reformat inside a fn stops at that map.
+- **No whole-program bundles.** `Typed` (every body, globals, domains,
+  lambdas) and `Generic` (every fn, `whole`, `adds`, `ctx_impls`) are
+  deleted, not slimmed: each layer reads per-item answers from the
+  database. `next_bundle_fields` counts the fields of both; target 0.
 
 ### 2. Link asks for instances; the old walk goes (W1, W9 in part)
 
@@ -498,7 +502,10 @@ S8, std alone vs whole, a build reaching an untyped library body.
   link numbered, only instances) and canonical. A backend can't be
   handed a place link has not numbered, so the backends' `unreachable!`
   arms and the verifiers' checks for such places go; verifiers keep
-  checking what a type can't.
+  checking what a type can't. Types too: the checker infers in its own
+  type, with variables; answers and IR carry a closed `Ty` with no
+  `Var`, and the fields-walk's `Field(ty, k)` exists only in instance
+  types.
 - **Deterministic by construction.** A map whose iteration reaches an
   answer, IR or output is ordered (`BTreeMap`, or insertion order of a
   deterministic walk). A lint rejects iterating a `HashMap` in
