@@ -20,8 +20,9 @@ impl Checker<'_> {
         }
         let n = cx.errors.len();
         let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
+        let before = cx.domains.clone();
         let typed = cx.check_fn(g, Vec::new());
-        let mut a = cx.answered(typed, n, &had);
+        let mut a = cx.answered(typed, n, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
         a.per_instance = cx.per_instance.contains(&g);
         Some(a)
@@ -31,11 +32,12 @@ impl Checker<'_> {
         self.todo.clear();
         let cx = &mut self.cx;
         let (n, had) = (cx.errors.len(), cx.lambdas.keys().copied().collect());
+        let before = cx.domains.clone();
         cx.copy = ask.k;
         let mut typed = cx.check_fn(ask.id, ask.frames.clone());
         typed.ctx = ask.key.clone();
         cx.copy = 0;
-        cx.answered(typed, n, &had)
+        cx.answered(typed, n, &had, &before)
     }
     /// Library const `c` checked alone, by a checker that checks nothing else (structure.md
     /// change 1b, `const_value`): the same answer whichever body reads it.
@@ -70,6 +72,7 @@ impl Checker<'_> {
         let at = cx.items.f(g).item.at(Span::default());
         let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
         cx.inst_stack = chain.to_vec();
+        let before = cx.domains.clone();
         let mut made = Vec::new();
         let copy = cx.check_instance(g, key.at_impl.clone(), targs, &at, Some(&mut made));
         let mut msgs = std::mem::take(&mut cx.errors);
@@ -83,6 +86,7 @@ impl Checker<'_> {
             lambdas,
             copies: cx.asked_copies(),
             adds: cx.own_adds(),
+            domains: cx.domains.since(&before),
         }
     }
 }

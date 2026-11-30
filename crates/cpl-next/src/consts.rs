@@ -297,6 +297,7 @@ impl<'a> Evaluator<'a> {
             lambdas: std::cell::RefCell::new(t.lambdas.clone()),
             chain: Default::default(),
             said: Default::default(),
+            domains: Default::default(),
             made: Default::default(),
             adds: std::cell::RefCell::new(low.adds.clone()),
             adds_from: Default::default(),

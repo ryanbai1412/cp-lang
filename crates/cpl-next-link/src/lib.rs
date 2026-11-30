@@ -35,6 +35,8 @@ pub trait Demand {
     /// The body `k` names, a declared fn or a context copy, with the lambdas it makes; none
     /// where there is nothing to check.
     fn body(&self, k: FuncKey) -> Vec<Func<Ty>>;
+    /// The domains the body `k` it made declares, each lowered.
+    fn domains(&self, k: &FuncKey) -> Vec<(DomId, Dom)>;
 }
 
 /// Nothing made on demand: the program's own lowering is all there is.
@@ -45,6 +47,9 @@ impl Demand for NoDemand {
         None
     }
     fn body(&self, _: FuncKey) -> Vec<Func<Ty>> {
+        Vec::new()
+    }
+    fn domains(&self, _: &FuncKey) -> Vec<(DomId, Dom)> {
         Vec::new()
     }
 }
@@ -75,8 +80,19 @@ impl<'a> Link<'a> {
             for f in self.demand.body(k.clone()) {
                 made.insert(f.key.clone(), std::rc::Rc::new(f));
             }
+            self.absorb(k);
         }
         self.made.borrow().get(k).map(|f| Body::Made(f.clone()))
+    }
+    /// Takes the domains the body `k` that `demand` made declares, each with its rows.
+    fn absorb(&self, k: &FuncKey) {
+        let mut doms = self.domains.borrow_mut();
+        for (i, dom) in self.demand.domains(k) {
+            if !doms.contains_key(&i) {
+                self.rows.extend(self.d.dom_rows(&i));
+            }
+            doms.insert(i, dom);
+        }
     }
 }
 
@@ -89,7 +105,10 @@ struct Link<'a> {
     choice: Choice<'a>,
     structs_in: &'a dyn Fn(StructId) -> Vec<Ty>,
     globals_in: &'a [GlobalDecl<Ty>],
-    domains: &'a BTreeMap<DomId, Dom>,
+    /// Each domain's lowered row, the program's and those of the bodies link made.
+    domains: std::cell::RefCell<BTreeMap<DomId, Dom>>,
+    /// The rows of those domains, which `choice` finds impls among.
+    rows: &'a cpl_next_decls::decls::Rows,
     ctx_impls: &'a HashMap<(u64, FnId), u64>,
     generic: &'a dyn Generics,
     demand: &'a dyn Demand,
@@ -275,19 +294,20 @@ pub struct Roots {
 /// A closure in a signature takes its set from the calls that reach the fn.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
     let (d, generic) = (v.items, v.fns);
-    let rows: Vec<_> = v.domains.keys().flat_map(|k| d.dom_rows(k)).collect();
+    let rows: cpl_next_decls::decls::Rows = v.domains.keys().flat_map(|k| d.dom_rows(k)).collect();
     let mut l = Link {
         d,
         names: v.names,
         trace: v.marks.role_fns(cpl_next_decls::decls::Role::Trace),
         choice: Choice::new(cpl_next_decls::decls::Impls {
             items: d,
-            rows: &rows,
+            rows: Some(&rows),
             memo: None,
         }),
         structs_in: v.structs,
         globals_in: v.globals,
-        domains: v.domains,
+        domains: std::cell::RefCell::new(v.domains.clone()),
+        rows: &rows,
         ctx_impls: v.ctx_impls,
         generic,
         demand: v.demand,
@@ -411,12 +431,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
             key.targs.iter().for_each(|t| doms_of(t, &mut doms));
             if let Some(d) = doms
                 .iter()
-                .find(|d| owner.is_some() && v.domains[*d].owner == owner)
+                .find(|d| owner.is_some() && l.domains.borrow()[*d].owner == owner)
             {
                 l.errors.push(
                     Unbuilt::DomainTypeArg {
                         func: f.name.clone(),
-                        domain: Some(v.domains[d].name.clone()),
+                        domain: Some(l.domains.borrow()[d].name.clone()),
                     }
                     .into(),
                 );
@@ -484,7 +504,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> Program {
         main,
         globals,
         global_rows,
-        domains: v.domains.clone(),
+        domains: l.domains.take(),
         structs: l.structs,
         sums: l.sums,
         shares: HashMap::new(),
@@ -948,6 +968,7 @@ impl Link<'_> {
             None => {
                 let made = self.demand.instance(g, &ask.1, self.linking.clone());
                 let c = made.map(|(c, fs)| {
+                    self.absorb(&FuncKey::Ctx(g, c));
                     let mut made = self.made.borrow_mut();
                     for f in fs {
                         made.insert(f.key.clone(), std::rc::Rc::new(f));
@@ -1247,7 +1268,7 @@ impl Link<'_> {
     }
     /// Whether `t` is a domain meeting `tr` with no impl: its rows travel with it in `Whole` (S11).
     fn dom_row(&self, t: &CTy, tr: TraitId) -> bool {
-        matches!(t, CTy::Dom(i) if self.domains[i].impls.contains(&tr))
+        matches!(t, CTy::Dom(i) if self.domains.borrow()[i].impls.contains(&tr))
     }
     /// Whether `t` meets trait `tr` at `args` in this instance: an impl applies, or the type
     /// meets the trait without one (a domain, for `Domain`).
@@ -1415,7 +1436,7 @@ impl Link<'_> {
                 _ => EK::Int(0),
             },
             EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
-                CTy::Dom(d) => self.domains[&d].counted,
+                CTy::Dom(d) => self.domains.borrow()[&d].counted,
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),

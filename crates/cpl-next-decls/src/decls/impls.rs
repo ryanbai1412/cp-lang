@@ -225,9 +225,79 @@ impl Decls {
 #[derive(Clone, Copy)]
 pub struct Impls<'a> {
     pub items: &'a dyn Items,
-    pub rows: &'a [ImplDecl],
+    pub rows: Option<&'a Rows>,
     /// The answers of the one impl search a caller keeps, when it keeps them.
     pub memo: Option<&'a ImplMemo>,
+}
+
+/// The impl rows the layer checking or linking bodies adds, each domain's as it is first
+/// seen. Rows are only ever added, and a row once added stays where it is, so a lookup can lend
+/// out the rows it found while later bodies add more.
+#[derive(Default)]
+pub struct Rows {
+    len: std::cell::Cell<usize>,
+    head: std::cell::OnceCell<Box<RowGroup>>,
+}
+
+/// One domain's rows, added together, and the groups added after it.
+struct RowGroup {
+    rows: Box<[ImplDecl]>,
+    next: std::cell::OnceCell<Box<RowGroup>>,
+}
+
+impl Rows {
+    pub fn len(&self) -> usize {
+        self.len.get()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    /// Adds `rows` after every row added before.
+    pub fn extend(&self, rows: Vec<ImplDecl>) {
+        if rows.is_empty() {
+            return;
+        }
+        self.len.set(self.len() + rows.len());
+        let mut at = &self.head;
+        while let Some(g) = at.get() {
+            at = &g.next;
+        }
+        let _ = at.set(Box::new(RowGroup {
+            rows: rows.into_boxed_slice(),
+            next: Default::default(),
+        }));
+    }
+    pub fn iter(&self) -> impl Iterator<Item = &ImplDecl> + Clone {
+        std::iter::successors(self.head.get(), |g| g.next.get()).flat_map(|g| g.rows.iter())
+    }
+    /// The group holding row `j`, and `j`'s place in it: the last group where `j` is past them all.
+    fn group_of(&self, mut j: usize) -> (&[ImplDecl], usize) {
+        let mut last: &[ImplDecl] = &[];
+        for g in std::iter::successors(self.head.get(), |g| g.next.get()) {
+            if j < g.rows.len() {
+                return (&g.rows, j);
+            }
+            j -= g.rows.len();
+            last = &g.rows;
+        }
+        (last, j)
+    }
+}
+
+impl std::ops::Index<usize> for Rows {
+    type Output = ImplDecl;
+    fn index(&self, j: usize) -> &ImplDecl {
+        let (rows, at) = self.group_of(j);
+        &rows[at]
+    }
+}
+
+impl FromIterator<ImplDecl> for Rows {
+    fn from_iter<I: IntoIterator<Item = ImplDecl>>(rows: I) -> Rows {
+        let out = Rows::default();
+        out.extend(rows.into_iter().collect());
+        out
+    }
 }
 
 /// The one impl search's answers (`best_in`), each kept by the trait reference and the type it
@@ -249,7 +319,7 @@ impl<'a> Impls<'a> {
     pub fn of(items: &'a dyn Items) -> Impls<'a> {
         Impls {
             items,
-            rows: &[],
+            rows: None,
             memo: None,
         }
     }
@@ -259,7 +329,7 @@ impl<'a> Impls<'a> {
         tr: TraitId,
     ) -> impl Iterator<Item = (ImplIdx, &'a ImplDecl)> + Clone {
         let items = self.items;
-        let rows = (self.rows.iter().enumerate())
+        let rows = (self.rows.into_iter().flat_map(Rows::iter).enumerate())
             .filter(move |(_, im)| im.trait_.tr == tr)
             .map(|(j, im)| (ImplIdx::Row(j), im));
         (items.impls_by_trait(tr).iter())
@@ -271,7 +341,10 @@ impl<'a> Impls<'a> {
     pub fn imp(&self, k: ImplIdx) -> &'a ImplDecl {
         match k {
             ImplIdx::Decl(i) => self.items.imp(i),
-            ImplIdx::Row(j) => &self.rows[j],
+            ImplIdx::Row(j) => match self.rows {
+                Some(rows) => &rows[j],
+                None => &[][j],
+            },
         }
     }
     pub fn lookup_member(&self, recv: &Ty, name: Sym) -> Option<Member> {
@@ -343,7 +416,7 @@ impl<'a> Impls<'a> {
             .filter(|&&k| self.items.live(k))
             .map(|&k| self.items.imp(k))
             .chain(
-                (self.rows.iter())
+                (self.rows.into_iter().flat_map(Rows::iter))
                     .filter(|im| (self.items.t(im.trait_.tr).methods).contains_key(&name)),
             );
         let mut found: Vec<(u8, TraitRef, Member)> = Vec::new();
@@ -484,7 +557,7 @@ impl<'a> Impls<'a> {
     /// `impls_of`, each with its index.
     pub fn ranked_impls(&self, tr: TraitId) -> impl Iterator<Item = (ImplIdx, &'a ImplDecl)> {
         let items = self.items;
-        let rows = (self.rows.iter().enumerate())
+        let rows = (self.rows.into_iter().flat_map(Rows::iter).enumerate())
             .filter(move |(_, im)| im.trait_.tr == tr)
             .map(|(j, im)| (ImplIdx::Row(j), im));
         let ranked = items.ranked(tr);
@@ -533,7 +606,7 @@ impl<'a> Impls<'a> {
         let Some(memo) = self.memo else {
             return self.search(t, r, cap, how);
         };
-        let key = (r.clone(), t.clone(), cap, heads, self.rows.len());
+        let key = (r.clone(), t.clone(), cap, heads, self.rows.map_or(0, Rows::len));
         if let Some(a) = memo.0.borrow().get(&key) {
             return a.clone();
         }
@@ -854,7 +927,7 @@ impl ImplChoice for Choice<'_> {
     }
     fn impls_on(&self, t: &Ty) -> Vec<(TraitId, Chosen)> {
         let mut trs = self.impls.items.impl_traits(t);
-        trs.extend(self.impls.rows.iter().map(|im| im.trait_.tr));
+        trs.extend((self.impls.rows.into_iter().flat_map(Rows::iter)).map(|im| im.trait_.tr));
         trs.sort_by_key(|&tr| self.impls.items.trait_place(tr));
         trs.dedup();
         trs.into_iter()
@@ -1351,7 +1424,7 @@ mod tests {
         let d = &std.0.d;
         let c = Choice::new(Impls {
             items: d,
-            rows: &[],
+            rows: None,
             memo: None,
         });
         let into = trait_named(d, "Into");
@@ -1383,7 +1456,7 @@ mod tests {
         let ask = |order: Vec<usize>| {
             let c = Choice::new(Impls {
                 items: d,
-                rows: &[],
+                rows: None,
                 memo: None,
             });
             let mut got: Vec<_> = (order.into_iter())
@@ -1399,7 +1472,7 @@ mod tests {
         assert_eq!(found, [true, true, true, true, true, false, false]);
         let fresh = Impls {
             items: d,
-            rows: &[],
+            rows: None,
             memo: None,
         };
         assert!(fwd

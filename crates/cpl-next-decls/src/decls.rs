@@ -34,7 +34,7 @@ use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 pub use impls::{
     borrowed_default, domain_rows, hidden_member, impl_rank, method_for, self_fits, shaped_member,
-    with_defaults, Choice, ImplIdx, ImplMemo, Impls,
+    with_defaults, Choice, ImplIdx, ImplMemo, Impls, Rows,
 };
 pub use layer::{Keyed, Layer};
 pub use overload::{

@@ -261,6 +261,8 @@ pub struct InstanceAnswer {
     pub copies: Vec<CopyAsk>,
     /// The members its body gives sets, and its calls' `AddedAt`s (`settle_records`).
     pub adds: cpl_next_ir::ty::SetAdds,
+    /// The domains its body declares or settles, each by its key.
+    pub domains: Vec<(DomId, super::DomInfo)>,
 }
 
 /// What check says of one fn's body, or one context copy of it, that link reaches and the
@@ -278,6 +280,8 @@ pub struct BodyAnswer {
     /// Whether it walks a type parameter's fields, so each instance link reaches is checked
     /// on its own (R08.2.13).
     pub per_instance: bool,
+    /// The domains its body declares or settles, each by its key.
+    pub domains: Vec<(DomId, super::DomInfo)>,
 }
 
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
@@ -303,6 +307,7 @@ impl Cx<'_> {
         typed: TypedFn,
         n: usize,
         had: &HashSet<LambdaId>,
+        before: &super::Domains,
     ) -> BodyAnswer {
         let msgs = self.errors.split_off(n);
         let lambdas = made_lambdas(self, had);
@@ -314,6 +319,7 @@ impl Cx<'_> {
             adds: self.own_adds(),
             grows: Vec::new(),
             per_instance: false,
+            domains: self.domains.since(before),
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.

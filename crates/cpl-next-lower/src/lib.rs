@@ -463,10 +463,10 @@ fn dom_impls(
     roles: &dyn cpl_next_decls::views::RoleRows,
     i: &cpl_next_ir::ty::DomId,
 ) -> Vec<cpl_next_ir::ty::TraitId> {
-    let rows = d.dom_rows(i);
+    let rows: cpl_next_decls::decls::Rows = d.dom_rows(i).into_iter().collect();
     let impls = cpl_next_decls::decls::Impls {
         items: d,
-        rows: &rows,
+        rows: Some(&rows),
         memo: None,
     };
     let dom = cpl_next_ir::ty::Ty::Dom(i.clone());
@@ -480,21 +480,27 @@ fn dom_impls(
 }
 
 fn whole(d: &Decls, typed: &Typed) -> cpl_next_ir::whole::Whole {
-    use cpl_next_ir::whole::{Dom, Whole};
-    Whole {
+    cpl_next_ir::whole::Whole {
         domains: (typed.domains.iter())
-            .map(|(i, x)| {
-                let dom = Dom {
-                    name: x.name.clone(),
-                    len: x.len,
-                    lo: x.lo,
-                    owner: x.owner,
-                    counted: x.counted,
-                    impls: dom_impls(d, d, i),
-                };
-                (i.clone(), dom)
-            })
+            .map(|(i, x)| (i.clone(), lowered_dom(d, i, x)))
             .collect(),
+    }
+}
+
+/// Domain `i` as link and the backends read it: its size and first position, and the traits
+/// it meets through its rows (S11).
+pub fn lowered_dom(
+    d: &dyn Signatures,
+    i: &cpl_next_ir::ty::DomId,
+    x: &cpl_next_check::DomInfo,
+) -> cpl_next_ir::whole::Dom {
+    cpl_next_ir::whole::Dom {
+        name: x.name.clone(),
+        len: x.len,
+        lo: x.lo,
+        owner: x.owner,
+        counted: x.counted,
+        impls: dom_impls(d, d, i),
     }
 }
 

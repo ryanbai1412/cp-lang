@@ -428,7 +428,7 @@ struct RangeInfo {
     /// Where the type is written.
     at: Span,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct DomInfo {
     pub name: String,
     /// The variable that holds its size.
@@ -452,7 +452,7 @@ pub struct DomInfo {
 }
 
 /// What a message calls a domain.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum Shown {
     Name,
     /// An anonymous domain's ends as written (`0..n`), when each is a literal or a name.
@@ -603,7 +603,7 @@ struct Cx<'a> {
     top_keys: Vec<(ItemId, Sym, cpl_next_ir::ty::TopValueId)>,
     /// Each block's `@memo` fn checked so far.
     /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
-    dom_rows: Vec<ImplDecl>,
+    dom_rows: cpl_next_decls::decls::Rows,
     /// What a constant expression's value is, worked out by the driver's evaluator.
     values: &'a dyn Consts,
     /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
@@ -1066,7 +1066,7 @@ impl<'a> Checker<'a> {
             top_keys: (top_values.iter())
                 .map(|t| (t.item.clone(), t.name, t.id))
                 .collect(),
-            dom_rows: Vec::new(),
+            dom_rows: Default::default(),
             zonking: Default::default(),
             cyclic: Default::default(),
             early: Default::default(),
@@ -1728,7 +1728,7 @@ impl<'a> Cx<'a> {
     pub(crate) fn impls(&self) -> Impls<'_> {
         Impls {
             items: self.items,
-            rows: &self.dom_rows,
+            rows: Some(&self.dom_rows),
             memo: Some(&self.b.impl_memo),
         }
     }

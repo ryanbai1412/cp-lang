@@ -378,6 +378,8 @@ struct Demanded<'a> {
     /// What checking and lowering them said, and the bodies made.
     said: std::cell::RefCell<(Vec<diag::Msg>, Vec<diag::Msg>)>,
     made: std::cell::RefCell<Vec<ir::Func<ty::Ty>>>,
+    /// The domains each body made so far declares, lowered, by the body's key.
+    domains: std::cell::RefCell<HashMap<ir::FuncKey, Vec<(ty::DomId, cpl_next_ir::whole::Dom)>>>,
     /// What every body so far gives sets: the program's check's, then each answer's, taken once
     /// by the key of the answer that gave it.
     adds: std::cell::RefCell<ty::SetAdds>,
@@ -523,6 +525,7 @@ impl inst::Demand for Demanded<'_> {
         self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
         self.ask(&a.copies);
         let c = a.copy?;
+        self.take_domains(&k(c), &a.domains);
         self.take_adds(k(c), &a.adds);
         self.chain.borrow_mut().insert(k(c), ask);
         let Some(tf) = a.typed.clone() else {
@@ -531,6 +534,9 @@ impl inst::Demand for Demanded<'_> {
         let lambdas = a.lambdas.clone();
         let k = k(c);
         Some((c, self.lowered(k, g, &tf, lambdas)))
+    }
+    fn domains(&self, k: &ir::FuncKey) -> Vec<(ty::DomId, cpl_next_ir::whole::Dom)> {
+        self.domains.borrow().get(k).cloned().unwrap_or_default()
     }
     fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
         let (g, a) = match k {
@@ -560,11 +566,17 @@ impl inst::Demand for Demanded<'_> {
         }
         self.ask(&a.copies);
         self.take_adds(k.clone(), &a.adds);
+        self.take_domains(&k, &a.domains);
         self.lowered(k, g, &a.typed, a.lambdas.clone())
     }
 }
 
 impl Demanded<'_> {
+    /// Keeps the domains an answer declares, lowered, for link.
+    fn take_domains(&self, k: &ir::FuncKey, ds: &[(ty::DomId, check::DomInfo)]) {
+        let lowered = ds.iter().map(|(i, x)| (i.clone(), lower::lowered_dom(self.items, i, x)));
+        self.domains.borrow_mut().insert(k.clone(), lowered.collect());
+    }
     /// Keeps each context copy `copies` asks for until link asks for its body.
     fn ask(&self, copies: &[check::CopyAsk]) {
         let mut asks = self.asks.borrow_mut();
@@ -785,6 +797,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 lambdas: std::cell::RefCell::new(t.lambdas.clone()),
                 chain: Default::default(),
                 said: Default::default(),
+                domains: Default::default(),
                 made: Default::default(),
                 adds: std::cell::RefCell::new(g.adds.clone()),
                 adds_from: Default::default(),

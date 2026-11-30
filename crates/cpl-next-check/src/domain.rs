@@ -928,6 +928,13 @@ impl Domains {
     pub fn iter(&self) -> impl Iterator<Item = (&DomId, &DomInfo)> {
         self.0.iter()
     }
+    /// The domains a check declared or settled since `before`: what one body's answer owns.
+    pub fn since(&self, before: &Domains) -> Vec<(DomId, DomInfo)> {
+        (self.0.iter())
+            .filter(|(k, v)| before.0.get(*k) != Some(*v))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect()
+    }
 }
 
 impl std::ops::Index<&DomId> for Domains {
