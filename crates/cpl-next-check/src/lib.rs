@@ -502,8 +502,6 @@ pub struct Typed {
     /// The library fns reached only through a trait: what is wrong in one is said if it runs.
     pub quiet: HashSet<FnId>,
     pub ids: Ids,
-    /// The fns each instance of which link reaches is checked on its own (R08.2.13).
-    pub per_instance: std::collections::BTreeSet<ItemKey>,
 }
 
 enum SetVar {
@@ -1647,9 +1645,6 @@ impl<'a> Checker<'a> {
                 unify::const_errors(cx.values, t, &mut cx.errors);
             }
         }
-        let per_instance = (cx.per_instance.iter())
-            .map(|f| cx.body_key(*f, None).fn_)
-            .collect();
         for (k, &g) in cx.top_keys.iter().zip(&cx.top_slots) {
             if let Some(l) = globals.get_mut(g) {
                 l.binds = Some(k.2);
@@ -1677,7 +1672,6 @@ impl<'a> Checker<'a> {
             deferred,
             quiet: quiet_fns,
             ids: cx.ids.clone(),
-            per_instance,
         };
         (typed, cx)
     }

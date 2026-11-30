@@ -364,8 +364,7 @@ struct Demanded<'a> {
     items: &'a dyn cpl_next_decls::views::Signatures,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
     lines: &'a dyn cpl_next_decls::views::Lines,
-    /// The fns checked per instance, and the fns checked so far.
-    per_instance: std::collections::BTreeSet<cpl_next_ir::ids::ItemKey>,
+    /// The fns checked so far.
     checked: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
     rows: Vec<check::Local>,
     checks: Checks,
@@ -492,7 +491,7 @@ impl inst::Demand for Demanded<'_> {
         by: ir::FuncKey,
     ) -> Option<(u64, Vec<ir::Func<ty::Ty>>)> {
         let key = check::body_key(self.items.f(g));
-        if !self.per_instance.contains(&key.fn_) {
+        if !(self.body)(g).is_some_and(|a| a.per_instance) {
             return None;
         }
         let ask: Asked = (g, targs.to_vec());
@@ -782,7 +781,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 items: &*d,
                 facts: &*d,
                 lines: &loaded,
-                per_instance: t.per_instance.clone(),
                 checked: std::cell::RefCell::new(t.fns.keys().copied().collect()),
                 rows: t.globals.clone(),
                 checks: t.checks,

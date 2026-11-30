@@ -275,6 +275,9 @@ pub struct BodyAnswer {
     pub adds: cpl_next_ir::ty::SetAdds,
     /// Each call passing a parameter of its fn on, as `expansive` reads it (R08.2.10).
     pub grows: Vec<super::growing::Grows>,
+    /// Whether it walks a type parameter's fields, so each instance link reaches is checked
+    /// on its own (R08.2.13).
+    pub per_instance: bool,
 }
 
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
@@ -310,6 +313,7 @@ impl Cx<'_> {
             copies: self.asked_copies(),
             adds: self.own_adds(),
             grows: Vec::new(),
+            per_instance: false,
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.

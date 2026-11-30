@@ -1149,7 +1149,10 @@ fn an_instance_asked_twice_is_checked_once() {
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
         let key = check::body_key(d.f(n));
-        assert!(t.per_instance.contains(&key.fn_), "{:?}", t.per_instance);
+        let build = Build::program(None, Checks::CHECKED);
+        let body = db.get::<crate::linked::Body>(&(root.clone(), build, n));
+        let body = body.unwrap().expect("n has a body");
+        assert!(body.0.per_instance, "n walks a type parameter's fields");
         let made = linked(src, "n");
         let Some(ts) = ask else {
             return (made, Vec::new());

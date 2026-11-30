@@ -27,6 +27,7 @@ impl Checker<'_> {
         let typed = cx.check_fn(g, Vec::new());
         let mut a = cx.answered(typed, n, &had);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
+        a.per_instance = cx.per_instance.contains(&g);
         Some(a)
     }
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
