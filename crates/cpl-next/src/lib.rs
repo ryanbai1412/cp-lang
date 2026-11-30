@@ -733,7 +733,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 fns: &g.funcs,
                 demand: &demand,
                 sums: &g.adds,
-                structs: &g.structs,
+                structs: &|s| lower::fields(&*d, &values, s),
                 globals: &g.globals,
                 domains: &g.whole.domains,
                 ctx_impls: &g.ctx_impls,

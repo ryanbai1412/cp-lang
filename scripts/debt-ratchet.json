@@ -329,7 +329,7 @@
   "next_refusal_kinds": 59,
   "next_core_privilege": 0,
   "next_whole_program_inputs": 90,
-  "next_handoff_side_fields": 9,
+  "next_handoff_side_fields": 8,
   "next_reference_evaluator_lines": 559,
   "next_oracle_callers": 0,
   "next_layout_outside_table": 0,
@@ -3567,11 +3567,11 @@
   "next_lower_relay_fields": 7,
   "next_retained_check_state": 0,
   "next_check_owned_decisions": 3,
-  "next_driver_relay_fields": 10,
+  "next_driver_relay_fields": 8,
   "next_retained_check_tables": 7,
-  "next_phase1_leftovers": 34,
+  "next_phase1_leftovers": 33,
   "next_fnid_in_answers": 2,
   "next_hash_order_reads": 56,
   "next_text_after_resolve": 0,
-  "next_bundle_fields": 25
+  "next_bundle_fields": 24
 }

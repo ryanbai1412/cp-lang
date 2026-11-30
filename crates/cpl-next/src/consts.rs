@@ -298,7 +298,7 @@ impl<'a> Evaluator<'a> {
             fns: &low.funcs,
             demand: &demand,
             sums: &low.adds,
-            structs: &low.structs,
+            structs: &|s| lower::fields(self.d, self, s),
             globals: &low.globals,
             domains: &low.whole.domains,
             ctx_impls: &low.ctx_impls,

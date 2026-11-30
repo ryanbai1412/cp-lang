@@ -21,9 +21,6 @@ pub struct Generic {
     pub funcs: HashMap<FuncKey, Func<Ty>>,
     /// Each global, by `GlobalId`: its type and its binding's facts.
     pub globals: Vec<GlobalDecl<Ty>>,
-    /// Each struct's layout: its fields' types in declaration order, each constant argument
-    /// settled (decision 688). Link lays a struct out from these, not from its declaration.
-    pub structs: HashMap<StructId, Vec<Ty>>,
     pub errors: Vec<Msg>,
     /// Each expression the checker could not type (an error node), in the offset space of the loaded modules.
     pub untyped: Vec<SourceId>,
@@ -97,22 +94,18 @@ struct Lw<'a> {
     ret: Ty,
 }
 
+/// Struct `s`'s fields as declared, the constants in them worked out by `values` (decision
+/// 688): link asks each struct's by its id.
+pub fn fields(d: &dyn cpl_next_decls::views::Items, values: &dyn Consts, s: StructId) -> Vec<Ty> {
+    (d.s(s).fields.iter())
+        .map(|(_, t)| cpl_next_check::settled(values, t))
+        .collect()
+}
+
 pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Generic {
     let mut out = Generic {
         funcs: HashMap::new(),
         globals: Vec::new(),
-        // Each struct's fields as declared, the constants in them worked out by `values`.
-        structs: (d.structs.ids())
-            .map(|s| {
-                let fields = d.structs[s].fields.iter();
-                (
-                    s,
-                    fields
-                        .map(|(_, t)| cpl_next_check::settled(values, t))
-                        .collect(),
-                )
-            })
-            .collect(),
         errors: Vec::new(),
         untyped: Vec::new(),
         adds: cpl_next_ir::ty::SetAdds {
@@ -219,9 +212,10 @@ pub fn lower(d: &Decls, typed: &Typed, values: &dyn Consts, src: &Loaded) -> Gen
     cpl_next_ir::order::sort_in(&mut keys, order);
     let fs = keys.iter().map(|k| &out.funcs[k]);
     let bad = verify::all(fs, Stage::Generic, &[], out.globals.len());
-    let mut ss: Vec<StructId> = out.structs.keys().copied().collect();
+    let mut ss: Vec<StructId> = d.structs.ids().collect();
     cpl_next_ir::order::sort_in(&mut ss, order);
-    let fields = verify::fields(ss.iter().map(|s| &out.structs[s]));
+    let laid: Vec<Vec<Ty>> = ss.iter().map(|s| fields(d, values, *s)).collect();
+    let fields = verify::fields(laid.iter());
     out.errors.extend(bad);
     out.errors.extend(fields);
     out
