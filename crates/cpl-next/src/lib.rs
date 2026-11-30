@@ -602,14 +602,14 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
     let d = db.get::<linked::Declared>(root)?.0;
     out.extend(diags(Stage::Decls, &d.errors));
-    let rets = linked::DbRets::program(db, root);
-    let values = consts::Evaluator::new(&d, &loaded, &rets);
+    let keyed = linked::DbKeyed::program(db, root);
+    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let (t, instances) = checker(
         &d,
         &loaded,
         crate::check::Answers {
             consts: &values,
-            rets: &rets,
+            keyed: &keyed,
         },
         build.clone(),
         &[],
@@ -804,15 +804,15 @@ pub(crate) fn std_group_unchecked(
         .filter_map(|&i| d.module_names.iter().position(|n| *n == index.names[i]))
         .map(decls::ModId)
         .collect();
-    let rets = linked::DbRets::std(db);
-    let values = consts::Evaluator::new(&d, &loaded, &rets);
+    let keyed = linked::DbKeyed::std(db);
+    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let build = Build::program(judge.cloned(), checks);
     let t = checker(
         &d,
         &loaded,
         crate::check::Answers {
             consts: &values,
-            rets: &rets,
+            keyed: &keyed,
         },
         build,
         &at,
@@ -858,14 +858,14 @@ fn std_unchecked_in(
     let at = (d.module_names.iter())
         .position(|n| n == m)
         .map(decls::ModId);
-    let rets = linked::DbRets::program(db, root);
-    let values = consts::Evaluator::new(&d, &loaded, &rets);
+    let keyed = linked::DbKeyed::program(db, root);
+    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let t = checker(
         &d,
         &loaded,
         crate::check::Answers {
             consts: &values,
-            rets: &rets,
+            keyed: &keyed,
         },
         Build::program(judge.cloned(), checks),
         at.as_slice(),

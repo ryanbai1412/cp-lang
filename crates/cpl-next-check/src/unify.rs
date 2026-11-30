@@ -25,7 +25,7 @@ impl<'a> Cx<'a> {
         let decl = self.items.f(f);
         let checkable =
             !matches!(decl.body, cpl_next_decls::decls::Body::None) && decl.intrinsic.is_none();
-        let fixed = (self.facts.ret_hole(f) && checkable).then(|| self.rets.ret(f));
+        let fixed = (self.facts.ret_hole(f) && checkable).then(|| self.keyed.ret(f));
         fixed.flatten().unwrap_or_else(|| decl.ret.clone())
     }
     /// The result whose `_`s `f`'s checked body fixed (R02.9.3), read from its answer.

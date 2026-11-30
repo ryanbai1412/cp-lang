@@ -877,14 +877,14 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let rets = crate::linked::DbRets::program(&db, &root);
-        let values = consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
             &[],
@@ -935,14 +935,14 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let rets = crate::linked::DbRets::program(&db, &root);
-        let values = consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
             &[],
@@ -1011,14 +1011,14 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let rets = crate::linked::DbRets::program(&db, &root);
-        let values = consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let (t, mut instances) = checker(
             &d,
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
             &[],
@@ -1112,14 +1112,14 @@ fn an_instance_asked_twice_is_checked_once() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let rets = crate::linked::DbRets::program(&db, &root);
-        let values = consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let (t, mut instances) = checker(
             &d,
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
             &[],
@@ -1182,14 +1182,14 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &loaded.seen,
             &loaded.prelude,
         );
-        let rets = crate::linked::DbRets::program(&db, &root);
-        let values = consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = crate::linked::DbKeyed::program(&db, &root);
+        let values = consts::Evaluator::new(&d, &loaded, &keyed);
         let t = checker(
             &d,
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
             &[],
@@ -2010,8 +2010,8 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
         &loaded.seen,
         &loaded.prelude,
     );
-    let rets = crate::linked::DbRets::program(&db, &root);
-    let values = consts::Evaluator::new(&d, &loaded, &rets);
+    let keyed = crate::linked::DbKeyed::program(&db, &root);
+    let values = consts::Evaluator::new(&d, &loaded, &keyed);
     let mine: Vec<_> = (d.fns.ids())
         .filter(|f| d.of_program(d.f(*f).module) && d.f(*f).owner.is_none())
         .collect();
@@ -2021,7 +2021,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
             &[],
@@ -2066,6 +2066,9 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
             quiet,
         );
         assert_eq!(answer(&t, f), answer(&whole, f), "{}", d.f(f).name);
+        // With no top-level statement checked, a value reads as `global` answers it.
+        let bare = typed(&|g| g == f || !d.of_program(d.f(g).module), &[]);
+        assert_eq!(answer(&bare, f), answer(&whole, f), "{}", d.f(f).name);
     }
     let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let out = "10 2 15 6.2831853072 3\n";

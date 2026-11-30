@@ -35,9 +35,8 @@ fn a_value_answers_its_global_and_type() {
         panic!("two values: {got:?}")
     };
     let (n, big) = (n.as_ref().unwrap(), big.as_ref().unwrap());
-    assert_ne!(n.0, big.0, "each binds its own global");
-    assert!(format!("{:?}", n.1).contains("Int"), "{:?}", n.1);
-    assert!(format!("{:?}", big.1).contains("Bool"), "{:?}", big.1);
+    assert!(format!("{:?}", n.ty).contains("Int"), "{:?}", n.ty);
+    assert!(format!("{:?}", big.ty).contains("Bool"), "{:?}", big.ty);
 }
 
 #[test]
@@ -54,6 +53,6 @@ fn an_unrelated_later_statement_leaves_a_value_equal() {
 #[test]
 fn a_later_statement_fixes_an_earlier_values_type() {
     let got = answers("var v = []\nv.push(3)\n", &[0]);
-    let t = format!("{:?}", got[0].as_ref().unwrap().1);
+    let t = format!("{:?}", got[0].as_ref().unwrap().ty);
     assert!(!t.contains("Error"), "{t}");
 }

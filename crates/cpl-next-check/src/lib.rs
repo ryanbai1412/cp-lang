@@ -314,7 +314,7 @@ pub enum TStmt {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Local {
     pub name: String,
     pub ty: Ty,
@@ -592,7 +592,7 @@ struct Cx<'a> {
     /// What a constant expression's value is, worked out by the driver's evaluator.
     values: &'a dyn Consts,
     /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
-    rets: &'a dyn Rets,
+    keyed: &'a dyn Keyed,
     /// The loaded modules the spans index, offset by `item`.
     /// Set variables being written out, to catch a set that contains itself.
     zonking: std::cell::RefCell<Vec<usize>>,
@@ -907,16 +907,19 @@ struct CtxFrame {
 #[derive(Clone, Copy)]
 pub struct Answers<'a> {
     pub consts: &'a dyn Consts,
-    pub rets: &'a dyn Rets,
+    pub keyed: &'a dyn Keyed,
 }
 
-/// The results the bodies of fns declared `-> _` fix (R02.9.3): the `ret` query (structure.md
-/// change 1b). Each is answered by a check of that body alone, so a caller's answer does not
-/// depend on which bodies were checked before it; every fn of a cycle of them answers `None`.
-pub trait Rets {
-    /// The result `f`'s body fixes, with no `_` left: `None` when it fixes none, `f` declares
-    /// none to fix or `f` is in a cycle of such fns, whose calls read the result as declared.
+/// The answers of other bodies a check reads by key (structure.md change 1b), so its answer
+/// does not depend on which bodies were checked before it.
+pub trait Keyed {
+    /// The result the body of `-> _` fn `f` fixes (R02.9.3), checked alone, with no `_` left:
+    /// `None` when it fixes none, `f` declares none to fix or `f` is in a cycle of such fns,
+    /// whose calls read the result as declared.
     fn ret(&self, f: FnId) -> Option<Ty>;
+    /// The row of the program's top-level value `t` as the whole top level's check leaves it
+    /// (`global`): `None` for a check that works it out itself.
+    fn global(&self, t: cpl_next_ir::ty::TopValueId) -> Option<Local>;
 }
 
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
@@ -1012,7 +1015,7 @@ impl<'a> Checker<'a> {
         let top_values = top.top_values(program);
         let cx = Cx {
             values: answers.consts,
-            rets: answers.rets,
+            keyed: answers.keyed,
             checks_kept: checks,
             checks,
             ctx_made: HashSet::new(),
@@ -1053,7 +1056,9 @@ impl<'a> Checker<'a> {
             made: [0; 4],
             fn_at: u32::MAX,
             copy: 0,
-            globals: top_values.iter().map(|t| top_global(syms, t)).collect(),
+            globals: (top_values.iter())
+                .map(|t| (answers.keyed.global(t.id)).unwrap_or_else(|| top_global(syms, t)))
+                .collect(),
             global_names: HashMap::new(),
             top_slots: (0..top_values.len()).collect(),
             param_adds: HashMap::new(),
@@ -1260,11 +1265,13 @@ impl<'a> Checker<'a> {
     /// Each top-level value, the global it binds and that global's type, as the whole top level
     /// leaves them: what a body checked on its own reads for a top-level value (structure.md
     /// change 1b, `global`). A later statement can still fix a value's type (`var v = []` then
-    /// `v.push(3)`), so this is the whole top level's answer, not a prefix's.
-    pub fn finish_tops(self) -> Vec<(cpl_next_ir::ty::TopValueId, LocalId, Ty)> {
+    /// `v.push(3)`), so this is the whole top level's answer, not a prefix's; no fn body is
+    /// checked for it.
+    pub fn finish_tops(mut self) -> Vec<(cpl_next_ir::ty::TopValueId, Local)> {
+        self.todo.clear();
         let (typed, cx) = self.finished();
         (cx.top_keys.iter().zip(&cx.top_slots))
-            .filter_map(|(k, &g)| Some((k.2, g, typed.globals.get(g)?.ty.clone())))
+            .filter_map(|(k, &g)| Some((k.2, typed.globals.get(g)?.clone())))
             .collect()
     }
 

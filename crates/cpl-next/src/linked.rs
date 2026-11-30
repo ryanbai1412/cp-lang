@@ -117,19 +117,19 @@ impl Query for Linked {
 pub struct Tops;
 impl Query for Tops {
     type Key = FileId;
-    type Value = Arc<[(cpl_next_ir::ty::TopValueId, usize, cpl_next_ir::ty::Ty)]>;
+    type Value = Arc<[(cpl_next_ir::ty::TopValueId, crate::check::Local)]>;
     const NAME: &'static str = "tops";
     fn compute(db: &Db, root: &FileId) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = modules::load(db, root);
-        let rets = DbRets::program(db, root);
-        let values = crate::consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = DbKeyed::alone(db, Scope::Program(root.clone()));
+        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
         let c = crate::checker(
             &d,
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
             &[],
@@ -150,8 +150,8 @@ impl Query for ConstValue {
     fn compute(db: &Db, (root, c): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = modules::load(db, root);
-        let rets = DbRets::program(db, root);
-        let values = crate::consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = DbKeyed::alone(db, Scope::Program(root.clone()));
+        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
         let build = Build::program(None, Checks::CHECKED);
         let ids = crate::check::Ids::default();
         let checker = crate::checker(
@@ -159,7 +159,7 @@ impl Query for ConstValue {
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             build,
             &[],
@@ -206,11 +206,8 @@ impl Query for Ret {
             Scope::Program(root) => (db.get::<Declared>(root)?.0, modules::load(db, root)),
             Scope::Std => (db.get::<StdDeclared>(&())?.0, modules::load_std(db)),
         };
-        let rets = DbRets {
-            db,
-            scope: scope.clone(),
-        };
-        let values = crate::consts::Evaluator::new(&d, &loaded, &rets);
+        let keyed = DbKeyed::alone(db, scope.clone());
+        let values = crate::consts::Evaluator::new(&d, &loaded, &keyed);
         let build = Build::program(None, Checks::CHECKED);
         let ids = crate::check::Ids::default();
         let checker = crate::checker(
@@ -218,7 +215,7 @@ impl Query for Ret {
             &loaded,
             crate::check::Answers {
                 consts: &values,
-                rets: &rets,
+                keyed: &keyed,
             },
             build,
             &[],
@@ -232,29 +229,40 @@ impl Query for Ret {
     }
 }
 
-/// The `ret` answers of `scope`, as a check reads them.
-pub(crate) struct DbRets<'a> {
+/// The keyed answers of `scope`, as a check reads them.
+pub(crate) struct DbKeyed<'a> {
     db: &'a Db,
     scope: Scope,
+    /// Whether a top-level value reads as `global` answers it. The whole top level's check,
+    /// and the checks it may ask for (`ret`, `const_value`), work out the values themselves: a
+    /// `_` result is a body's domain and a library const reads no program value, so neither
+    /// answer depends on a value's type.
+    tops: bool,
 }
-impl<'a> DbRets<'a> {
+impl<'a> DbKeyed<'a> {
     pub(crate) fn program(db: &'a Db, root: &FileId) -> Self {
-        DbRets {
-            db,
-            scope: Scope::Program(root.clone()),
-        }
+        let (scope, tops) = (Scope::Program(root.clone()), true);
+        DbKeyed { db, scope, tops }
     }
     pub(crate) fn std(db: &'a Db) -> Self {
-        DbRets {
-            db,
-            scope: Scope::Std,
-        }
+        DbKeyed::alone(db, Scope::Std)
+    }
+    fn alone(db: &'a Db, scope: Scope) -> Self {
+        let tops = false;
+        DbKeyed { db, scope, tops }
     }
 }
-impl crate::check::Rets for DbRets<'_> {
+impl crate::check::Keyed for DbKeyed<'_> {
     fn ret(&self, f: cpl_next_ir::ty::FnId) -> Option<cpl_next_ir::ty::Ty> {
         // An input missing is said by the check that reads the same input.
         self.db.get::<Ret>(&(self.scope.clone(), f)).ok().flatten()
+    }
+    fn global(&self, t: cpl_next_ir::ty::TopValueId) -> Option<crate::check::Local> {
+        let Scope::Program(root) = &self.scope else {
+            return None;
+        };
+        let asked = self.tops.then(|| self.db.get::<Global>(&(root.clone(), t)));
+        asked?.ok().flatten()
     }
 }
 
@@ -264,10 +272,10 @@ impl crate::check::Rets for DbRets<'_> {
 pub struct Global;
 impl Query for Global {
     type Key = (FileId, cpl_next_ir::ty::TopValueId);
-    type Value = Option<(usize, cpl_next_ir::ty::Ty)>;
+    type Value = Option<crate::check::Local>;
     const NAME: &'static str = "global";
     fn compute(db: &Db, (root, id): &Self::Key) -> Result<Self::Value, DbError> {
         let tops = db.get::<Tops>(root)?;
-        Ok(tops.iter().find(|t| t.0 == *id).map(|t| (t.1, t.2.clone())))
+        Ok(tops.iter().find(|t| t.0 == *id).map(|t| t.1.clone()))
     }
 }
