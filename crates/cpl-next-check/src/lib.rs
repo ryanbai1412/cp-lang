@@ -36,7 +36,7 @@ pub use free::{free_vars, group_free};
 mod from_op;
 mod index;
 mod instances;
-pub use instances::{BodyAnswer, CopyAsk, InstanceAnswer, Instances};
+pub use instances::{BodyAnswer, CopyAsk, InstanceAnswer};
 mod labels;
 mod lambda;
 mod list;
@@ -552,6 +552,18 @@ pub struct Ids {
     /// The instance copies (R08.2.13), by body and type arguments (impl generics first, then
     /// the fn's own).
     pub insts: HashMap<(BodyKey, Vec<Ty>), u64>,
+}
+
+/// The key of fn `d`'s own body, checked under no context.
+pub fn body_key(d: &decls::FnDecl) -> BodyKey {
+    BodyKey {
+        fn_: ItemKey {
+            item: d.item.clone(),
+            at: d.at,
+        },
+        frames: Vec::new(),
+        at_impl: None,
+    }
 }
 
 /// The number of a context or instance copy of a body: a hash of its key and type arguments
@@ -1284,10 +1296,42 @@ impl<'a> Checker<'a> {
         })
     }
 
+    /// The instance of `key` at `targs` (R08.2.13) checked alone, by a checker that checks
+    /// nothing else (structure.md change 1b, `instance`). `chain` is the instances link reached
+    /// it through, outermost first: one of the same fn at smaller type arguments is a growth,
+    /// said along the chain.
+    pub fn finish_instance(
+        mut self,
+        key: &BodyKey,
+        targs: &[Ty],
+        chain: &[(FnId, Vec<Ty>)],
+    ) -> InstanceAnswer {
+        self.todo.clear();
+        let cx = &mut self.cx;
+        let Some(g) = key.fn_id(cx.items) else {
+            return InstanceAnswer::default();
+        };
+        let at = cx.items.f(g).item.at(Span::default());
+        let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
+        cx.inst_stack = chain.to_vec();
+        let mut made = Vec::new();
+        let copy = cx.check_instance(g, key.at_impl.clone(), targs, &at, Some(&mut made));
+        let mut msgs = std::mem::take(&mut cx.errors);
+        msgs.append(&mut cx.growth);
+        let typed = made.pop().map(|(_, _, tf)| tf);
+        let lambdas = instances::made_lambdas(cx, &had);
+        InstanceAnswer {
+            copy,
+            typed,
+            msgs,
+            lambdas,
+            copies: cx.asked_copies(),
+        }
+    }
+
     /// Checks the bodies the given items reach, and answers the whole.
-    pub fn finish(self) -> (Typed, Instances<'a>) {
-        let (typed, cx) = self.finished();
-        (typed, Instances::new(cx))
+    pub fn finish(self) -> Typed {
+        self.finished().0
     }
 
     /// Each top-level value, the global it binds and that global's type, as the whole top level
@@ -1776,14 +1820,9 @@ impl<'a> Cx<'a> {
     }
     /// `f`'s body, checked for the impl written at `at_impl` when that impl does not write it.
     pub(crate) fn body_key(&self, f: FnId, at_impl: Option<cpl_next_ir::ids::SourceId>) -> BodyKey {
-        let d = self.items.f(f);
         BodyKey {
-            fn_: ItemKey {
-                item: d.item.clone(),
-                at: d.at,
-            },
-            frames: Vec::new(),
             at_impl,
+            ..body_key(self.items.f(f))
         }
     }
     /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.

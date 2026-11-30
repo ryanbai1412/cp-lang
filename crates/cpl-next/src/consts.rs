@@ -227,7 +227,7 @@ impl<'a> Evaluator<'a> {
         for at in values {
             c.value(at.clone());
         }
-        let (t, instances) = c.finish();
+        let t = c.finish();
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
         if (t.errors.iter()).any(|m| m.refusal != Some(Unbuilt::UndeclaredTopDomain)) {
@@ -262,10 +262,17 @@ impl<'a> Evaluator<'a> {
         let konst = |c| fresh().finish_const(c).map(std::sync::Arc::new);
         let body = |f| fresh().finish_body(f).map(std::sync::Arc::new);
         let copy = |a: &check::CopyAsk| Some(fresh().finish_copy(a));
+        let instance = |k: &check::BodyKey, ts: &[cpl_next_ir::ty::Ty], chain: &[crate::Asked]| {
+            Some(std::sync::Arc::new(fresh().finish_instance(k, ts, chain)))
+        };
         let demand = crate::Demanded {
             konst: &konst,
             body: &body,
             copy: &copy,
+            instance: &instance,
+            program_insts: t.ids.insts.clone(),
+            answers: Default::default(),
+            asker: Default::default(),
             asks: Default::default(),
             program_said: t.fns.keys().copied().collect(),
             items: d,
@@ -275,7 +282,6 @@ impl<'a> Evaluator<'a> {
             checked: std::cell::RefCell::new(t.fns.keys().copied().collect()),
             rows: t.globals.clone(),
             checks: t.checks,
-            instances: std::cell::RefCell::new(instances),
             holds: std::cell::RefCell::new(holds),
             tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
             marked: std::cell::RefCell::new(low.globals.iter().map(|g| g.ty.clone()).collect()),

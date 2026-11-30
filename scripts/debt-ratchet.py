@@ -5209,9 +5209,9 @@ def _body_fields(lines: list[str], at: int) -> list[tuple[int, str, str]]:
 def next_retained_check_state(root: Path) -> list[str]:
     """Each owned field of the checker's context (`Cx`: its tys/sets, globals, lambdas,
     param_adds, requires, ids, ...) that a struct other than the checker itself holds by value, so a
-    query object (today `Instances`, which `finish()` returns) keeps a finished program's check
-    state alive (coordinator 08:39 11-29). Borrowed views (`&'a dyn ...`) are not state. Owner C;
-    target 0 once an instance is answered from per-body inputs."""
+    query object keeps a finished program's check state alive (coordinator 08:39 11-29;
+    `Instances` held one until each instance was answered by a fresh checker). Borrowed views
+    (`&'a dyn ...`) are not state. Owner C; target 0, reached."""
     src = root / "crates/cpl-next-check/src"
     files = [p for p in _rs_files(root, "crates/cpl-next-check/src", tests=False)
              if not p.name.endswith("_tests.rs")] if src.is_dir() else []

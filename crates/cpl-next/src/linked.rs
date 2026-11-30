@@ -242,6 +242,28 @@ impl Query for Body {
     }
 }
 
+/// The instance of a fn walking a type parameter's fields (R08.2.13) at its type arguments,
+/// checked alone, reached through the instances `chain` names (`finish_instance`).
+pub struct Instance;
+impl Query for Instance {
+    type Key = (
+        FileId,
+        Build,
+        crate::check::BodyKey,
+        Vec<cpl_next_ir::ty::Ty>,
+        Vec<(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)>,
+    );
+    type Value = Shared<crate::check::InstanceAnswer>;
+    const NAME: &'static str = "instance";
+    fn compute(
+        db: &Db,
+        (root, build, k, targs, chain): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
+        let a = fresh(db, root, build, |c| c.finish_instance(k, targs, chain))?;
+        Ok(Shared(Arc::new(a)))
+    }
+}
+
 /// The context copy `ask` checked alone. A copy's frames are expressions of the body that
 /// asks for it, so it is answered from the ask, not kept by key.
 pub(crate) fn copy_answer(

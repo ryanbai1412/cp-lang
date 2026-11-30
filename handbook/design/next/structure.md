@@ -22,7 +22,7 @@ row was read on main.
 | # | Today | Where | Why it is wrong |
 |---|---|---|---|
 | W1 | Check finds generic instances itself, walking the whole program from its top calls (`Walk`, `Cx::instances`, `reaching`, `explore`, `instance_of`) inside its fixpoint loop | check `instances.rs`, `lib.rs` | Instances are link's fact (contract 5). One edit rechecks everything |
-| W2 | `Instances::answer` keeps the finished check context, or a copied `Seed` of it | `instances.rs` | An answer depends on every body checked before it |
+| W2 | `Instances::answer` keeps the finished check context, or a copied `Seed` of it. Fixed: link's bodies, context copies and instances are each answered by a fresh checker (`body`, `instance`) | `instances.rs` | An answer depends on every body checked before it |
 | W3 | Lower and the driver relay check's verdicts to link: `Func.instances`, `ctx_impls`, the domain table, `dom_rows`, global rows, struct field types (`Generic.structs`), settled set adds | lower `lib.rs`; `cpl-next/src/lib.rs:441-450` (`rows: &f.t.dom_rows` goes straight from check to link) | Two layers own each fact |
 | W4 | Check settles function-value sets for the program (`param_adds`, `call_adds`, `global_adds`, keyed by `FnId`) | check set fixpoint, `lib.rs:473-478` | Sets are closed over instances, which only link has |
 | W5 | Ownership runs twice: `own::before` on generic IR, `own::after` on instances | own `lib.rs:300-336`, `inst.rs` | Ownership decides once, after link |

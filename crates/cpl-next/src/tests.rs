@@ -891,8 +891,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
             prior,
             &d.statements,
         )
-        .finish()
-        .0;
+        .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let bodies: std::collections::HashMap<String, String> = (t.fns.iter())
             .filter(|(id, _)| {
@@ -949,8 +948,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
             prior,
             &d.statements,
         )
-        .finish()
-        .0;
+        .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let mut by: Vec<(String, Vec<String>)> = (t.fns.iter())
             .filter(|(id, _)| ["left", "right"].contains(&&*d.f(**id).name))
@@ -1013,7 +1011,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
         );
         let keyed = crate::linked::DbKeyed::program(&db, &root);
         let values = consts::Evaluator::new(&d, &loaded, &keyed);
-        let (t, mut instances) = checker(
+        let t = checker(
             &d,
             &loaded,
             crate::check::Answers {
@@ -1028,7 +1026,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
-        let key = instances.body_key(n);
+        let key = check::body_key(d.f(n));
         let made: Vec<_> = linked(&format!("{walk}\n{main}\n"), "n")
             .into_iter()
             .map(|(ts, _)| ts)
@@ -1036,8 +1034,19 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
         let Some(ts) = ask else {
             return (made, Vec::new(), Vec::new());
         };
-        let at = d.f(n).item.at(cpl_diag::Span::default());
-        let a = instances.answer(&key, &ts, None, at);
+        let a = checker(
+            &d,
+            &loaded,
+            crate::check::Answers {
+                consts: &values,
+                keyed: &keyed,
+            },
+            Build::program(None, Checks::CHECKED),
+            &[],
+            &check::Ids::default(),
+            &[],
+        )
+        .finish_instance(&key, &ts, &[]);
         assert!(a.msgs.is_empty(), "{:?}", a.msgs);
         assert!(a.typed.is_some(), "{:?}", a.copy);
         let had: Vec<_> = t.lambdas.keys().copied().collect();
@@ -1114,7 +1123,7 @@ fn an_instance_asked_twice_is_checked_once() {
         );
         let keyed = crate::linked::DbKeyed::program(&db, &root);
         let values = consts::Evaluator::new(&d, &loaded, &keyed);
-        let (t, mut instances) = checker(
+        let t = checker(
             &d,
             &loaded,
             crate::check::Answers {
@@ -1129,16 +1138,27 @@ fn an_instance_asked_twice_is_checked_once() {
         .finish();
         assert!(t.errors.is_empty(), "{:?}", t.errors);
         let n = *(t.fns.keys()).find(|id| d.f(**id).name == "n").expect("n");
-        let key = instances.body_key(n);
+        let key = check::body_key(d.f(n));
         assert!(t.per_instance.contains(&key.fn_), "{:?}", t.per_instance);
         let made = linked(src, "n");
         let Some(ts) = ask else {
             return (made, Vec::new());
         };
-        let at = d.f(n).item.at(cpl_diag::Span::default());
         let answers: Vec<_> = (0..2)
             .map(|_| {
-                let a = instances.answer(&key, &ts, None, at.clone());
+                let a = checker(
+                    &d,
+                    &loaded,
+                    crate::check::Answers {
+                        consts: &values,
+                        keyed: &keyed,
+                    },
+                    Build::program(None, Checks::CHECKED),
+                    &[],
+                    &check::Ids::default(),
+                    &[],
+                )
+                .finish_instance(&key, &ts, &[]);
                 (a.copy, a.typed.is_some(), a.msgs.len())
             })
             .collect();
@@ -1152,8 +1172,8 @@ fn an_instance_asked_twice_is_checked_once() {
         &format!("{walk}\nprint(n([4], [5, 6]))\n"),
         Some(ts.clone()),
     );
-    // The program's check made no copy: link asked for it, and an answer asked again is the
-    // first one, the same copy link made.
+    // The program's check made no copy: link asked for it, and each fresh answer is the same
+    // copy link made.
     assert_eq!(again, vec![(Some(*k), true, 0); 2]);
     let (none, fresh) = check(&format!("{walk}\nprint(1)\n"), Some(ts.clone()));
     assert!(none.is_empty(), "{none:?}");
@@ -1196,8 +1216,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
             &check::Ids::default(),
             &d.statements,
         )
-        .finish()
-        .0;
+        .finish();
         let ours = |m: &&cpl_next_decls::diag::Msg| {
             m.at.as_ref()
                 .is_some_and(|a| &*a.item.module == modules::PROGRAM)
@@ -2029,7 +2048,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
             top,
         );
         c.retain_bodies(only);
-        c.finish().0
+        c.finish()
     };
     let whole = typed(&|_| true, &d.statements);
     // Without the closing `print`, the top level reaches no fn: only `only`'s bodies are asked.

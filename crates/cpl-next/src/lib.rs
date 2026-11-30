@@ -336,12 +336,27 @@ pub(crate) struct Front {
 /// What link reaches that the program's lowering did not make: the instances of fns walking a
 /// type parameter's fields (R08.2.13), and the bodies and context copies only those reach, each
 /// checked, lowered and marked when link first reaches it.
-struct Demanded<'a, 'c> {
+/// A fn and the type arguments an instance of it is asked at.
+type Asked = (ty::FnId, Vec<ty::Ty>);
+
+struct Demanded<'a> {
     /// A library const's answer, checked alone (`const_value`).
     konst: &'a dyn Fn(cpl_next_ir::ids::ItemNo) -> Option<std::sync::Arc<check::ConstAnswer>>,
     /// A fn's own body, checked alone (`body`), and a context copy, checked alone from its ask.
     body: &'a dyn Fn(ty::FnId) -> Option<std::sync::Arc<check::BodyAnswer>>,
     copy: &'a dyn Fn(&check::CopyAsk) -> Option<check::BodyAnswer>,
+    /// A fields-walking fn's instance, checked alone, given the instances reaching it.
+    instance: &'a dyn Fn(
+        &check::BodyKey,
+        &[ty::Ty],
+        &[Asked],
+    ) -> Option<std::sync::Arc<check::InstanceAnswer>>,
+    /// The instances the program's own check made, which its lowering has.
+    program_insts: HashMap<(check::BodyKey, Vec<ty::Ty>), u64>,
+    /// Each instance's answer, and the instance whose body asked for it: the chain a growth
+    /// is said along.
+    answers: std::cell::RefCell<HashMap<Asked, Option<std::sync::Arc<check::InstanceAnswer>>>>,
+    asker: std::cell::RefCell<HashMap<Asked, Asked>>,
     /// The context copies the answers so far ask for; `None` once answered.
     asks: std::cell::RefCell<HashMap<(ty::FnId, u64), Option<check::CopyAsk>>>,
     /// The fns the program's check checked, whose errors it said.
@@ -354,7 +369,6 @@ struct Demanded<'a, 'c> {
     checked: std::cell::RefCell<std::collections::HashSet<ty::FnId>>,
     rows: Vec<check::Local>,
     checks: Checks,
-    instances: std::cell::RefCell<check::Instances<'c>>,
     holds: std::cell::RefCell<own::Holds>,
     /// The globals' types as lowered, and as ownership marked them; which are `var`s.
     tys: Vec<ty::Ty>,
@@ -369,7 +383,7 @@ struct Demanded<'a, 'c> {
     made: std::cell::RefCell<Vec<ir::Func<ty::Ty>>>,
 }
 
-impl Demanded<'_, '_> {
+impl Demanded<'_> {
     /// `tf`, `g`'s body checked as `k`, lowered and marked: its fn and the lambdas it makes.
     fn lowered(
         &self,
@@ -414,33 +428,54 @@ impl Demanded<'_, '_> {
     }
 }
 
-impl inst::Demand for Demanded<'_, '_> {
+impl inst::Demand for Demanded<'_> {
     fn instance(
         &self,
         g: ty::FnId,
         targs: &[ty::Ty],
         by: ir::FuncKey,
     ) -> Option<(u64, Vec<ir::Func<ty::Ty>>)> {
-        let mut instances = self.instances.borrow_mut();
-        let key = instances.body_key(g);
+        let key = check::body_key(self.items.f(g));
         if !self.per_instance.contains(&key.fn_) {
             return None;
         }
-        let by = (self.chain.borrow().get(&by)).map(|(h, ts)| (instances.body_key(*h), ts.clone()));
-        let at = self.items.f(g).item.at(cpl_diag::Span::default());
-        let a = instances.answer(&key, targs, by.as_ref(), at);
+        let ask: Asked = (g, targs.to_vec());
+        let k = |c| ir::FuncKey::Ctx(g, c);
+        if let Some(&c) = self.program_insts.get(&(key.clone(), targs.to_vec())) {
+            self.chain.borrow_mut().insert(k(c), ask);
+            return Some((c, Vec::new()));
+        }
+        let known = self.answers.borrow().get(&ask).cloned();
+        let a = match known {
+            Some(a) => a,
+            None => {
+                if let Some(d) = self.chain.borrow().get(&by) {
+                    self.asker.borrow_mut().insert(ask.clone(), d.clone());
+                }
+                // Each asker was answered before what it asks, so the chain ends.
+                let asker = self.asker.borrow();
+                let mut chain = Vec::new();
+                let mut up = asker.get(&ask);
+                while let Some(d) = up {
+                    chain.push(d.clone());
+                    up = asker.get(d);
+                }
+                drop(asker);
+                chain.reverse();
+                let a = (self.instance)(&key, targs, &chain);
+                self.answers.borrow_mut().insert(ask.clone(), a.clone());
+                a
+            }
+        }?;
         self.said.borrow_mut().0.extend(a.msgs.iter().cloned());
         self.ask(&a.copies);
         let c = a.copy?;
-        let k = ir::FuncKey::Ctx(g, c);
-        self.chain
-            .borrow_mut()
-            .insert(k.clone(), (g, targs.to_vec()));
+        self.chain.borrow_mut().insert(k(c), ask);
         let Some(tf) = a.typed.clone() else {
             return Some((c, Vec::new()));
         };
         let lambdas = a.lambdas.clone();
-        drop(instances);
+        let k = k(c);
         Some((c, self.lowered(k, g, &tf, lambdas)))
     }
     fn body(&self, k: ir::FuncKey) -> Vec<ir::Func<ty::Ty>> {
@@ -476,7 +511,7 @@ impl inst::Demand for Demanded<'_, '_> {
     }
 }
 
-impl Demanded<'_, '_> {
+impl Demanded<'_> {
     /// Keeps each context copy `copies` asks for until link asks for its body.
     fn ask(&self, copies: &[check::CopyAsk]) {
         let mut asks = self.asks.borrow_mut();
@@ -626,7 +661,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Decls, &d.errors));
     let keyed = linked::DbKeyed::program(db, root);
     let values = consts::Evaluator::new(&d, &loaded, &keyed);
-    let (t, instances) = checker(
+    let t = checker(
         &d,
         &loaded,
         crate::check::Answers {
@@ -655,10 +690,24 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 a.ok().flatten().map(|s| s.0)
             };
             let copy = |a: &check::CopyAsk| linked::copy_answer(db, root, build, a).ok();
+            let instance = |k: &check::BodyKey, ts: &[ty::Ty], chain: &[Asked]| {
+                let key = (
+                    root.clone(),
+                    build.clone(),
+                    k.clone(),
+                    ts.to_vec(),
+                    chain.to_vec(),
+                );
+                db.get::<linked::Instance>(&key).ok().map(|s| s.0)
+            };
             let demand = Demanded {
                 konst: &konst,
                 body: &body,
                 copy: &copy,
+                instance: &instance,
+                program_insts: t.ids.insts.clone(),
+                answers: Default::default(),
+                asker: Default::default(),
                 asks: Default::default(),
                 program_said: t.fns.keys().copied().collect(),
                 items: &*d,
@@ -668,7 +717,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 checked: std::cell::RefCell::new(t.fns.keys().copied().collect()),
                 rows: t.globals.clone(),
                 checks: t.checks,
-                instances: std::cell::RefCell::new(instances),
                 holds: std::cell::RefCell::new(holds),
                 tys: t.globals.iter().map(|g| g.ty.clone()).collect(),
                 marked: std::cell::RefCell::new(g.globals.iter().map(|g| g.ty.clone()).collect()),
@@ -850,8 +898,7 @@ pub(crate) fn std_group_unchecked(
         &check::Ids::default(),
         &[],
     )
-    .finish()
-    .0;
+    .finish();
     let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
         .chain(staged(Stage::Check, &t.errors, &loaded, &[]))
         .collect();
@@ -903,8 +950,7 @@ fn std_unchecked_in(
         &check::Ids::default(),
         &d.statements,
     )
-    .finish()
-    .0;
+    .finish();
     let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter()).chain(staged(
         Stage::Check,
         &t.errors,
