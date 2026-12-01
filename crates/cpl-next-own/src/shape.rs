@@ -48,6 +48,10 @@ pub(crate) trait Shape<T: Stage> {
     fn named(&self, _: &T::Named) -> Option<usize> {
         None
     }
+    /// How many domain sizes link hands body `i` ahead of its declared arguments.
+    fn hidden(&self, _: usize) -> usize {
+        0
+    }
 }
 
 impl Shape<CTy> for Program {
@@ -59,6 +63,9 @@ impl Shape<CTy> for Program {
     }
     fn main(&self) -> usize {
         self.main
+    }
+    fn hidden(&self, i: usize) -> usize {
+        self.hidden.get(i).map_or(0, Vec::len)
     }
     fn global(&self, g: usize) -> Option<&CTy> {
         self.globals.get(g)

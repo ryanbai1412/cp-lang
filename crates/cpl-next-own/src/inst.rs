@@ -253,16 +253,6 @@ impl<T: Stage> Walk<'_, T> {
             None => self.spilled.remove(&temp),
         };
     }
-    /// A call whose result lends its first argument: at a literal key it reaches only that cell.
-    fn cell_call(&self, cs: &[usize]) -> bool {
-        !cs.is_empty() && cs.iter().all(|c| self.lends(*c).contains(&0))
-    }
-    fn declares_lends(&self, i: usize) -> bool {
-        match self.p.get(i).map(|f| &f.key) {
-            Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => self.d.declares_lends(*f),
-            _ => false,
-        }
-    }
     fn var(&self, r: Root) -> bool {
         match r {
             Root::Local(l) => self.f().vars.get(l).copied().unwrap_or(false),
@@ -603,13 +593,6 @@ impl<T: Stage> Walk<'_, T> {
         out.retain(|p| !self.temp(p.root));
         out.extend(cut);
         out
-    }
-    /// The arguments an instance's result lends, receiver first (R05.5.3).
-    fn lends(&self, i: usize) -> BTreeSet<usize> {
-        match self.p.get(i).map(|f| &f.key) {
-            Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => self.d.lends(*f),
-            _ => BTreeSet::new(),
-        }
     }
     fn reads(&mut self, e: &Expr<T>, fx: &mut Fx) {
         match &e.kind {

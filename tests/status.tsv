@@ -12197,9 +12197,18 @@ std-flow/cancel-cycles-no-negative-cycle.cp	run	canonical	pass
 std-flow/cancel-cycles-no-negative-cycle.cp	run	cpp	pass	
 std-flow/cancel-cycles-no-negative-cycle.cp	run	engine	pass	
 std-flow/cancel-cycles-no-negative-cycle.cp	run	interp	pass	
-std-flow/circulation-infeasible-none.cp	check	next	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
-std-flow/circulation-lo-above-hi-traps.cp	check	next	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
-std-flow/circulation-zero-lower-bounds.cp	check	next	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
+std-flow/circulation-infeasible-none.cp	check	next	pass	
+std-flow/circulation-infeasible-none.cp	run	canonical	pass	
+std-flow/circulation-infeasible-none.cp	run	engine	pass	
+std-flow/circulation-infeasible-none.cp	run	interp	pass	
+std-flow/circulation-lo-above-hi-traps.cp	check	next	pass	
+std-flow/circulation-lo-above-hi-traps.cp	run	canonical	pass	
+std-flow/circulation-lo-above-hi-traps.cp	run	engine	pass	
+std-flow/circulation-lo-above-hi-traps.cp	run	interp	pass	
+std-flow/circulation-zero-lower-bounds.cp	check	next	pass	
+std-flow/circulation-zero-lower-bounds.cp	run	canonical	pass	
+std-flow/circulation-zero-lower-bounds.cp	run	engine	pass	
+std-flow/circulation-zero-lower-bounds.cp	run	interp	pass	
 std-flow/matching-big.cp	check	next	pass	
 std-flow/matching-big.cp	run	canonical	pass	
 std-flow/matching-big.cp	run	engine	pass	
@@ -12215,8 +12224,14 @@ std-flow/matroid-intersection-weight-is-a-plain-closure.cp	run	canonical	pass
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp	run	cpp	pass	
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp	run	engine	pass	
 std-flow/matroid-intersection-weight-is-a-plain-closure.cp	run	interp	pass	
-std-flow/max-closure-and-gomory-hu-match-brute.cp	check	next	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
-std-flow/max-closure-fixed-domain-guard.cp	check	next	wrong-reject	own: std.flow:131:28: E0602: `self` is written here while `level`, which borrows it, is still used
+std-flow/max-closure-and-gomory-hu-match-brute.cp	check	next	pass	
+std-flow/max-closure-and-gomory-hu-match-brute.cp	run	canonical	pass	
+std-flow/max-closure-and-gomory-hu-match-brute.cp	run	engine	pass	
+std-flow/max-closure-and-gomory-hu-match-brute.cp	run	interp	pass	
+std-flow/max-closure-fixed-domain-guard.cp	check	next	pass	
+std-flow/max-closure-fixed-domain-guard.cp	run	canonical	pass	
+std-flow/max-closure-fixed-domain-guard.cp	run	engine	pass	
+std-flow/max-closure-fixed-domain-guard.cp	run	interp	pass	
 std-flow/max-flow-same-endpoints.cp	check	next	pass	
 std-flow/max-flow-same-endpoints.cp	run	canonical	pass	
 std-flow/max-flow-same-endpoints.cp	run	cpp	pass	
@@ -14334,7 +14349,7 @@ std-models/flatmap.cp	run	engine	pass
 std-models/flatmap.cp	run	interp	pass	
 std-models/flip.cp	check	next	timeout	the interpreter passed 10 s
 std-models/flow-matching.cp	check	next	timeout	the interpreter passed 10 s
-std-models/flow-network.cp	check	next	wrong-reject	own: std.flow:282:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
+std-models/flow-network.cp	check	next	timeout	the interpreter passed 10 s
 std-models/flush.cp	check	next	pass	
 std-models/flush.cp	run	canonical	pass	
 std-models/flush.cp	run	engine	pass	

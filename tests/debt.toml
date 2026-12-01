@@ -26,7 +26,7 @@ renewals = 0
 
 [[debt]]
 item = "status: std-models/flow-network.cp check next"
-reason = "std checks now, so own reaches std.seq map's lent fn result (E0603)"
+reason = "checks and runs untraced in 2.7 s on a debug build; the traced oracle run passes the 10 s limit"
 opened = "2026-12-01"
 step = "p1.5a"
 renewals = 0

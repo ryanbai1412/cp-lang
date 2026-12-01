@@ -1,8 +1,26 @@
-//! What a value passed where a call's result lends it leaves the result holding.
+//! What a call's result lends, and what a value passed where it lends leaves it holding.
 
 use super::*;
 
 impl<T: Stage> Walk<'_, T> {
+    /// A call whose result lends its first argument: at a literal key it reaches only that cell.
+    pub(super) fn cell_call(&self, cs: &[usize]) -> bool {
+        let lends_first = |c: &usize| self.lends(*c).contains(&self.p.hidden(*c));
+        !cs.is_empty() && cs.iter().all(lends_first)
+    }
+    pub(super) fn declares_lends(&self, i: usize) -> bool {
+        let key = self.p.get(i).map(|f| &f.key);
+        matches!(key, Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) if self.d.declares_lends(*f))
+    }
+    /// The arguments an instance's result lends, receiver first, after the domain sizes link
+    /// hands it (R05.5.3).
+    pub(super) fn lends(&self, i: usize) -> BTreeSet<usize> {
+        let Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) = self.p.get(i).map(|f| &f.key) else {
+            return BTreeSet::new();
+        };
+        let hidden = self.p.hidden(i);
+        self.d.lends(*f).into_iter().map(|k| k + hidden).collect()
+    }
     /// The sources a value `v` passed as argument `k` of instance `i`, whose result `e` lends it,
     /// leaves `e` holding: in `out`, or in `cut` where they die with the statement (R07.5.10).
     pub(super) fn lent_value(
@@ -26,7 +44,8 @@ impl<T: Stage> Walk<'_, T> {
         // signature says `lends` (a fixed-size grid).
         let heap = !self.p.plain(&v.ty) || self.declares_lends(i);
         // A view cut from a temporary holds it (R07.5.10).
-        let viewed = (k == 0 && self.receivers.contains(&i)) || self.declares_lends(i);
+        let viewed =
+            (k == self.p.hidden(i) && self.receivers.contains(&i)) || self.declares_lends(i);
         // A place passed in to be viewed is read where the call is: it stays, so never moves in.
         let read = if let EK::Copy(p) = &v.kind {
             Some((p, true))
