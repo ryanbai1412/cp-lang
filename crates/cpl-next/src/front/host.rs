@@ -1,7 +1,7 @@
 //! What the driver reads from the host: a std directory a host names and the libraries a
 //! `cp.toml` lists. The compiler's layers read no files; these answers become inputs.
 
-use cpl_next_decls::modules::{Roots, SOURCE_EXT, STD};
+use cpl_next_decls::modules::{SOURCE_EXT, STD};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -63,6 +63,7 @@ pub fn libs(dir: &Path) -> Vec<(String, PathBuf)> {
 }
 
 /// `std` and the libraries a `cp.toml` at or above `dir` names.
-pub fn roots_from(dir: &Path) -> Roots {
-    Roots::std().with(libs(dir))
+#[cfg(test)]
+pub fn roots_from(dir: &Path) -> cpl_next_decls::modules::Roots {
+    cpl_next_decls::modules::Roots::std().with(libs(dir))
 }
