@@ -32,6 +32,19 @@ pub struct SyntaxError { at: Span, kind: SyntaxErrorKind, habit: Option<HabitId>
 - `Missing` nodes: an expected but absent child is a zero-width `Missing` node, so `f(a, |)`
   has an argument node for completion to anchor on and every accessor is total.
 
+## 2a. Data flow
+
+```text
+file text -> lex (whole file, linear, no allocation per token) -> Lexed { tokens, trivia }
+  -> split_items (top-level item boundaries from tokens + indentation; robust to broken bodies)
+  -> parse_item per item (independent, parallel natively) -> ItemTree (lossless, Missing nodes)
+  -> SyntaxFile { items } -> items queries (item_tree) and tools (fmt, lint, LSP tokens)
+edit -> relex the file -> re-split -> reparse only items whose text changed (others reused by hash)
+```
+
+Item-relative spans (db.md section 10) mean an edit above an item does not change that item's
+tree, only its file offset.
+
 ## 3. Recovery rules
 
 - Error at the first token that cannot continue (not the sync point).
@@ -57,8 +70,12 @@ pub struct SyntaxError { at: Span, kind: SyntaxErrorKind, habit: Option<HabitId>
 
 ## 6. Budgets
 
-Parse 10 MB/s single thread (measured about 10 MB/s with 4 threads today); a 500-line file
-reparse < 2 ms.
+| What | Budget | Measured |
+|---|---|---|
+| parse throughput | 10 MB/s single thread (today about 10 MB/s with 4 threads) | nightly; blocking: allocations per KB |
+| reparse a 500-line file after a one-line edit | < 2 ms (one item reparsed) | blocking counter: items reparsed per edit = 1 |
+| tree teardown | no per-node `Arc` drop cost (S-body-cost: drops were 7–12% of check) | nightly profile |
+| crate size | < 6,000 lines | G4 |
 
 ## 7. Alternatives
 

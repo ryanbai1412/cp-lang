@@ -51,6 +51,42 @@ Invariants: total (every node has a type); accepted means complete (no Error wit
 diagnostic at it or a dependency); generic bodies checked once against bounds; std gets no
 path not available to user code (no `std.` string compares; G-level grep check).
 
+## 4a. Interface
+
+```rust
+pub fn body(db: &Db, item: ItemId) -> Arc<TypedBody>;          // query; generic bodies once
+pub fn facts(db: &Db, item: ItemId) -> Arc<ItemFacts>;         // ranges, loop bounds, reps, cost inputs
+pub fn input_model(db: &Db, root: ItemId) -> Arc<InputModel>;  // read sites -> types and bounds
+pub fn type_text(db: &Db, ty: TypeId) -> String;              // the only type printer
+pub enum Resolution { Local(LocalId), Item(ItemId), Member(MemberRef), Op(OpId), Error }
+pub enum Coercion { Widen(TypeId), View(ViewKind), Deref, Call(ItemId) }
+```
+
+Inputs it may read: syntax trees, items queries (`scope`, `signature`, `lookup_member`,
+`solve`, `role`). Outputs: the queries above. `ItemFacts` is plain data with no checker types
+leaking (`TypeId` resolves through `type_text` or api).
+
+## 4b. Invariants (checked)
+
+1. Total: every expression node in `types`; every name/member/call/operator in `resolved`.
+2. Accepted means complete: no `Error` type or resolution without a diagnostic at it or at a
+   dependency (O3 count gate over std, corpus, conformance; zero).
+3. Item firewall: `body(i)` reads no other body (db records reads; test asserts).
+4. Generic bodies are checked once against their bounds, never per instance.
+5. No std-specific branches: no comparison against std names (G3); std powers via `role`.
+6. One type printer: no other crate formats a `Type` (G3 scan).
+
+## 4c. Errors
+
+- Every failure yields `Error` for the node and one diagnostic at the root cause; uses of an
+  `Error` value stay silent (poisoning), so one mistake gives one error (`diag.one-per-cause`).
+- The first error on a broken line is the one a contestant would fix first: syntax before
+  names before types before bounds (`diag.first-on-broken-line`), ordered by `CauseKey`.
+- `Unbuilt` (a construct the checker does not support yet) is a distinct diagnostic code that
+  the status file records as `unbuilt`, never a wrong error; target count zero (95 sites today).
+- Internal invariant failures (unification on a cyclic type, missing signature) become a
+  `CompilerBug` diagnostic with the item, not a panic.
+
 ## 5. Testing the checker in isolation
 
 - A `check` harness: source in, printed typed body (types at marked nodes, resolutions,
@@ -62,8 +98,12 @@ path not available to user code (no `std.` string compares; G-level grep check).
 
 ## 6. Budgets
 
-- `body(item)` for a 50-line fn: < 2 ms; `signature`: < 0.2 ms; total 200-line program over the
-  std artifact < 50 ms (db design, cold budget 150 ms).
+| What | Budget | Measured |
+|---|---|---|
+| `body(item)`, 50-line fn | < 2 ms | nightly; blocking: unifications and `solve` calls per body (counter) |
+| 200-line program, std artifact loaded | < 50 ms | nightly (`front.check-latency` total 150 ms cold) |
+| corpus front end | p95 < 100 ms, max < 500 ms | nightly (`front.corpus-latency`; today 3.98 s on 1,008 lines, mostly parse and teardown per S-body-cost) |
+| crate size | < 15,000 lines in 6 layer modules (today 23.3k flat) | G4 |
 
 ## 7. Alternatives
 

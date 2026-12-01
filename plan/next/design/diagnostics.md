@@ -31,6 +31,16 @@ pub struct Diagnostic {
 - Arguments are typed (`Type`, `Name`, `Span`, `Int`), so the renderer formats types with the one
   type printer and the JSON keeps structure.
 
+## 2a. Data flow
+
+```text
+each query (syntax, items, check, own::check, link) returns (answer, Vec<Diagnostic>)
+  -> api collects for the requested depth: sort by place then code, keep first per CauseKey,
+     drop errors inside a region whose syntax failed
+  -> render once: text (CLI, LSP message), JSON (api schema), learn/rule links from the registry
+fixes: Diagnostic.fixes -> api edit engine -> CLI `fix`, LSP code actions, playground
+```
+
 ## 3. One error per root cause
 
 - **Poison, don't guess.** When an expression fails, its type becomes `Error`; every rule that
@@ -71,6 +81,34 @@ pub struct Diagnostic {
 - Every `at` and label resolves to a span in a file of the snapshot.
 - No two diagnostics with the same `CauseKey` survive collection.
 - Diagnostics are a function of the snapshot (order sorted by place, then code).
+
+## 7a. Budgets
+
+| What | Budget | Measured |
+|---|---|---|
+| cascade rate over seeded single mistakes | <= 2% (more than one error for one mistake) | nightly over I5; blocking sample, ratcheted |
+| first error on the broken line | >= 99.5% of seeded mistakes | same |
+| collection + rendering for 100 diagnostics | < 1 ms | blocking counter: no type printing outside render |
+| registry coverage | 100% of codes have a case and a doc example | blocking (O10) |
+
+## 7b. Tests
+
+- Every code: one hand case asserting code, line, column, rule and fix text (I1 × O1).
+- Seeded mistakes (I5, including foreign-language habits): exactly one error, on the mistaken
+  line; two independent mistakes give exactly two errors.
+- Every `Safe` fix applied over the corpus mutants: error gone, no new error (O9).
+- Registry equals `spec/diagnostics.md` (generated, O10); CLI, LSP and playground render the
+  same text for the same diagnostic (one renderer, checked on a sample).
+- Errors never point into std when the user's code is at fault (`std_spans`).
+
+## 7c. Alternatives
+
+| Option | Verdict |
+|---|---|
+| Free-form `String` messages per stage (today in parts) | rejected: no registry sync, no typed JSON, tools assemble text |
+| Report everything, let the editor filter | rejected: cascades are the most common complaint; `diag.one-per-cause` |
+| Error-recovery by guessing types (insert likely type) | rejected: guessed types produce confident wrong follow-on errors; poison instead |
+| Per-tool renderers | rejected: same text everywhere is a requirement (`editor.same-answers`) |
 
 ## Journey findings
 

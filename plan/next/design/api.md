@@ -76,6 +76,19 @@ pub type Answer<T> = Result<T, Cancelled>;              // every query can be ca
 - Positions are `Span { file: FileId, start: u32, end: u32 }` in bytes. Conversion to
   line/column (UTF-8 for CLI and JSON, UTF-16 for LSP) is one `LineIndex` in the api.
 
+## 3a. Data flow
+
+```text
+tool event (keystroke, command, page action) -> Workspace::apply(Change) (single writer)
+  -> Snapshot (cheap clone) -> FileApi / ProgramApi method -> db queries (memoized, cancellable)
+  -> plain result types -> tool renders (LSP protocol, CLI text/JSON, wasm JSON)
+newer apply -> outstanding readers get Err(Cancelled) at the next query boundary
+program requests (run, build, trace, stress) -> ProgramApi(root, BuildSpec/Job) -> link/opt/backends
+```
+
+Tools hold no compiler state beyond a `Workspace` and snapshots, so two tools on the same text
+cannot disagree.
+
 ## 4. Modules (one per need)
 
 ```rust
@@ -180,6 +193,19 @@ Plain data, `Clone + Eq + Debug + ToJson + FromJson`:
 - Typing-path queries read one unit plus the signatures it names; their cost does not grow with
   the file (checked by the O7 count gate on fixed edits).
 - `cpl-api` builds without any tool crate; a change in a tool never rebuilds it.
+
+## 8a. Tests
+
+- Contract: every public method has cases through the case runner (cursor directives map one
+  to one onto `FileApi` methods); the JSON schema is generated and diffed (O10).
+- Same answers: CLI, LSP and wasm adapters asked the same question on corpus positions give
+  equal results (O2), blocking sample, nightly all.
+- Robustness: every method on every prefix and mutant of corpus files returns without panic and
+  with spans inside the file (O3).
+- Cancellation and determinism: a write during a long request yields `Cancelled`; repeated
+  requests on one snapshot return equal values; native and wasm equal.
+- Edit engine: random edit sets apply or are rejected for overlap, and applied fixes never add
+  errors (O9).
 
 ## 9. Alternatives
 

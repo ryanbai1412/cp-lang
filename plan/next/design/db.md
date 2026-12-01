@@ -23,6 +23,23 @@ Serves (owned elsewhere): `editor.same-answers`, `site.wasm-pure`, `loop.focused
 High-durability inputs let revalidation skip everything that depends only on them in O(1)
 after a low-durability change.
 
+## 2a. Interface
+
+```rust
+pub struct Db { /* inputs, memo tables, revision, cancel flag, counters */ }
+pub trait Query { type Key: Hash + Eq + Clone; type Value: Eq + Clone; fn compute(db: &Db, key: &Self::Key) -> Self::Value; }
+impl Db {
+    pub fn get<Q: Query>(&self, key: Q::Key) -> Result<Q::Value, Cancelled>;
+    pub fn set_file(&mut self, file: FileId, text: Arc<str>);       // low durability
+    pub fn set_config(&mut self, cfg: Arc<Config>);                 // medium
+    pub fn load_artifact(&mut self, lib: LibId, bytes: Artifact);   // high
+    pub fn counters(&self) -> &Counters;                            // O7
+}
+```
+
+Compiler crates define queries with `Query` impls; only the driver registers them; only the
+api holds a `Db`. Keys are stable ids (item paths, instance keys), never positions.
+
 ## 3. Query graph (granularity is the item, keyed by a stable path, not by position)
 
 ```text
@@ -62,6 +79,24 @@ generic_ir* + job ─> instances(job) ─> link(job) ─> opt(job) ─> {engine_
   sets a cancel flag; readers check it at every query boundary and unwind with `Cancelled`.
 - Native: independent `body_check`s run in parallel. Wasm: single thread, same answers.
 - No query reads the clock, environment, files or threads directly (G2).
+
+## 5a. Invariants
+
+1. Purity: a query's value depends only on its key and the values of queries it read (G2 bans
+   clock, env, fs, threads, random, `HashMap` iteration order in compiler crates).
+2. Incremental equals fresh: after any edit sequence, every answer equals a new `Db`'s.
+3. Early cutoff is by value equality; values implement `Eq` structurally (no pointer identity).
+4. A reader sees one revision: no answer mixes inputs from two revisions.
+5. Cycles are detected and reported as a diagnostic on the participating items (recursive
+   signature inference), never a hang or stack overflow.
+
+## 5b. Errors
+
+- Cancellation: `Err(Cancelled)` unwinds to the api; it is not an error to users.
+- A panicking query: the api catches it, records a crash bundle with the query key, and returns
+  `CompilerBug` for that request; the memo entry is not written, so the next request retries.
+- Corrupt or mismatched artifact: discarded and rebuilt from source; logged in counters.
+- Cycle: `Cycle(Vec<QueryKey>)` turned into a diagnostic by the query that owns the cycle head.
 
 ## 6. Observability
 

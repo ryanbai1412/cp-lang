@@ -51,6 +51,19 @@ owned ─opt─> optimized                   inline, check elimination, scalar r
 - Budgets: emitted C++ median <= 32 KB, max <= 64 KB over the corpus (`cpp.size`); link + opt
   < 100 ms for a 500-line program.
 
+## 5a. Errors
+
+- Lowering, instantiation, canonicalization and optimization never produce user diagnostics:
+  every rejection belongs to check or `own::check` (the typing path). A verifier failure after a
+  pass is a `CompilerBug { stage: <pass> }` with the item or instance key and the IR excerpt.
+- Link is the one whole-program step that may still find an error (an unreachable-in-check
+  representation conflict); each such error carries the user's call chain and is counted with a
+  target of zero.
+- Unsupported construct during lowering is `Unbuilt` with the source place (status `unbuilt`),
+  never a panic.
+- A pass hitting its fuel limit (inlining, fixed points) stops, keeps the last verified IR and
+  records the limit in its `Report`; output stays correct, only less optimized.
+
 ## 6. Tests
 
 - Verifier on every corpus program at every stage (C).
