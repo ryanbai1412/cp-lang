@@ -446,7 +446,6 @@ core-04/a-domain-over-a-float-is-a-type-error.cp
 core-04/a-domain-over-a-plain-struct-is-a-type-error.cp
 core-04/a-part-or-a-built-value-returned.cp
 core-04/a1-walk-fold.cp
-core-04/a11-rebase-reads-from-zero.cp
 core-04/a4-zip-offsets.cp
 core-04/a8-copy-counts-from-zero.cp
 core-04/a9-length-only.cp

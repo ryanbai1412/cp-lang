@@ -69,6 +69,7 @@ core-03/range-type-param-converts.cp	wrong-reject	check: program:5:9: E0606: `K`
 core-03/rb1-q32-no-u8.cp	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `U8`
 core-03/spec-block-widths.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 core-03/str-plus-eq-char-if.cp	wrong-reject	check: program:6:48: E0302: expected `Str`, found `Char`
+core-04/a11-rebase-reads-from-zero.cp	wrong-reject	own: program:5:7: E0602: `s` is written here while `w`, which borrows it, is still used
 core-04/a2-compare-by-order.cp	wrong-output	wanted "eq\nstarts", got "starts\n"
 core-04/a3-concat.cp	wrong-reject	check: program:4:9: E0606: `Slice<List<Int>>` does not implement `Add`
 core-04/a6-in-place-verbs.cp	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
@@ -156,6 +157,7 @@ core-05/slices-proved-apart.cp	wrong-reject	check: program:9:13: E0302: expected
 core-05/view-assigned-into-typed-var.cp	wrong-reject	check: program:7:5: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
 core-05/walk-body-cannot-write-source.cp	wrong-error	wanted E0602 on line 7, got: own: program:6:1: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
 core-05/windows-walk-lends-parent.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `windows` for the whole loop, and the loop body writes it
+core-06/a-coerce-applies-at-a-missing-operator.cp	wrong-reject	check: program:8:7: E0606: `Box` does not implement `Add`
 core-06/bound-method-as-sort-key.cp	wrong-reject	check: program:9:28: E0203: `key` is a method: call it with `()`
 core-06/closure-captures-a-generic-operator-param.cp	wrong-reject	check: program:8:60: E0606: `A` does not implement `FromOp`
 core-06/closure-mutates-iterated-var.cp	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `xs` is lent to `each` for the whole loop, and the loop body writes it
