@@ -658,7 +658,7 @@ pub struct Mat<T>:
                 let pi = ps[i]
                 for j in 0..i + 1: next[j] = next[j] - coef * pi[j]
             ps.push(next)
-        ps[n]
+        ps[n].take()
 
     /// The Pfaffian of an even-order skew-symmetric matrix over a field, with the sign convention
     /// `pf([[0, a], [-a, 0]]) == a`; `pf(A)^2 == det(A)`. Only the entries above the diagonal are read;

@@ -91,7 +91,7 @@
 "crates/cpl-next-check/src/expr.rs" = 1925
 "crates/cpl-next-check/src/lambda.rs" = 850
 "crates/cpl-next-check/src/lib.rs" = 2000
-"crates/cpl-next-check/src/member.rs" = 1625
+"crates/cpl-next-check/src/member.rs" = 1600
 "crates/cpl-next-check/src/pattern.rs" = 1175
 "crates/cpl-next-check/src/range.rs" = 1100
 "crates/cpl-next-check/src/stmt.rs" = 1975
@@ -146,7 +146,6 @@
 "crates/cpl-next-check/src/loops.rs::for_loop" = 100
 "crates/cpl-next-check/src/member.rs::member" = 240
 "crates/cpl-next-check/src/member.rs::member_on" = 260
-"crates/cpl-next-check/src/member.rs::type_static" = 90
 "crates/cpl-next-check/src/memo.rs::memo_fn" = 200
 "crates/cpl-next-check/src/name.rs::name" = 130
 "crates/cpl-next-check/src/oblige.rs::meet" = 100
