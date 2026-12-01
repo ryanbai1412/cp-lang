@@ -2615,6 +2615,7 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	check	next	pass
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	canonical	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	engine	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	interp	pass	
+core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	wrong-accept	wanted E0608 on line 6, ran and printed: 1 1
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	check	next	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	canonical	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	engine	pass	
@@ -2622,6 +2623,10 @@ core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	interp	pass
 core-05/a-let-lists-element-cannot-be-assigned.cp	check	next	pass	
 core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp	check	next	pass	
 core-05/a-let-lists-element-has-no-cell-to-write.cp	check	next	pass	
+core-05/a-main-file-top-level-var-is-allowed.cp	check	next	pass	
+core-05/a-main-file-top-level-var-is-allowed.cp	run	canonical	pass	
+core-05/a-main-file-top-level-var-is-allowed.cp	run	engine	pass	
+core-05/a-main-file-top-level-var-is-allowed.cp	run	interp	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	check	next	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	canonical	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	engine	pass	
@@ -4089,6 +4094,7 @@ core-07/materialize.cp	check	next	pass
 core-07/materialize.cp	run	canonical	pass	
 core-07/materialize.cp	run	engine	pass	
 core-07/materialize.cp	run	interp	pass	
+core-07/max-key-is-the-argmax-spelling.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
 core-07/min-k-max-k.cp	check	next	wrong-reject	check: std.seq:2795:13: E0606: `K` does not implement `Ord`
 core-07/min-max-optional-first-tie.cp	check	next	pass	
 core-07/min-max-optional-first-tie.cp	run	canonical	pass	
@@ -6260,6 +6266,10 @@ core-12/word-on-a-user-item-runs.cp	check	next	pass
 core-12/word-on-a-user-item-runs.cp	run	canonical	pass	
 core-12/word-on-a-user-item-runs.cp	run	engine	pass	
 core-12/word-on-a-user-item-runs.cp	run	interp	pass	
+core-13/a-field-nothing-reads-is-not-observable.cp	check	next	pass	
+core-13/a-field-nothing-reads-is-not-observable.cp	run	canonical	pass	
+core-13/a-field-nothing-reads-is-not-observable.cp	run	engine	pass	
+core-13/a-field-nothing-reads-is-not-observable.cp	run	interp	pass	
 core-13/big-runtime-array.cp	check	next	timeout	the interpreter passed 10 s
 core-13/build-over-32kb-fails-on-every-judge.cp	check	next	unbuilt	`cpl build -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-13/build-warns-near-size-limit.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
