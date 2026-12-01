@@ -992,6 +992,22 @@ fn layer(
         .flat_map(|im| supertraits_unmet(&lookup, im))
         .collect();
     d.misdeclared.extend(unmet);
+    // Two `trace` fillers that may take one type clash where declared, not when a run shows
+    // a value of it (R11.6.1).
+    let trace = d.roles.trace.clone();
+    for (i, &b) in trace.iter().enumerate() {
+        if let Some(&a) = trace[..i]
+            .iter()
+            .find(|&&a| super::trait_impl::traces_meet(&d, a, b))
+        {
+            let msg = format!(
+                "a second `@role(trace)` fn taking the values `{}` takes",
+                d.fns[a].name
+            );
+            let at = d.fns[b].span.clone();
+            (d.misdeclared).push((at, cpl_diag::codes::DUPLICATE_DEFINITION, msg));
+        }
+    }
     // A program's lookups go through only the impls it sees.
     let dead: HashSet<ImplId> = (d.impls.ids().zip(d.impls.iter()))
         .filter(|(_, im)| !d.live(im))

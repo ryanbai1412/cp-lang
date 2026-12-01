@@ -654,3 +654,24 @@ impl Written {
         }
     }
 }
+
+/// Whether `trace` fillers `a` and `b` may take one type: their parameters meet and no
+/// bound either asks there is one no impl may give (R11.6.1).
+pub(super) fn traces_meet(d: &Decls, a: FnId, b: FnId) -> bool {
+    let (fa, fb) = (&d.fns[a], &d.fns[b]);
+    let (Some(pa), Some(pb)) = (fa.params.first(), fb.params.first()) else {
+        return false;
+    };
+    let mut m = super::impls::Meet::default();
+    if !m.unify((false, &pa.ty), (true, &pb.ty)) {
+        return false;
+    }
+    let side = |s: bool, bs: &[(usize, TraitRef)]| {
+        (bs.iter())
+            .map(|(k, r)| (r.tr, m.var((s, *k))))
+            .collect::<Vec<_>>()
+    };
+    let mut bs = side(false, &fa.bounds);
+    bs.extend(side(true, &fb.bounds));
+    d.never_held(bs).is_empty()
+}

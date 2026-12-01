@@ -1103,7 +1103,7 @@ pub(super) fn could_fit(head: &Ty, t: &Ty) -> bool {
 }
 /// A substitution of two impls' parameters, each named by its impl's side and its number.
 #[derive(Default)]
-struct Meet<'a> {
+pub(super) struct Meet<'a> {
     bound: HashMap<(bool, usize), (bool, &'a Ty)>,
 }
 impl<'a> Meet<'a> {
@@ -1116,7 +1116,7 @@ impl<'a> Meet<'a> {
             _ => (s, t),
         }
     }
-    fn unify(&mut self, a: (bool, &'a Ty), b: (bool, &'a Ty)) -> bool {
+    pub(super) fn unify(&mut self, a: (bool, &'a Ty), b: (bool, &'a Ty)) -> bool {
         let ((sa, a), (sb, b)) = (self.resolve(a), self.resolve(b));
         match (a, b) {
             (Ty::Param(p), Ty::Param(q)) if (sa, p) == (sb, q) => true,
@@ -1135,7 +1135,7 @@ impl<'a> Meet<'a> {
         }
     }
     /// Parameter `v` with the substitution applied all through.
-    fn var(&self, v: (bool, usize)) -> Ty {
+    pub(super) fn var(&self, v: (bool, usize)) -> Ty {
         (self.bound.get(&v)).map_or(Ty::Param(v.1), |&u| self.apply(u))
     }
     fn apply(&self, (s, t): (bool, &'a Ty)) -> Ty {

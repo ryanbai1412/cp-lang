@@ -41,7 +41,7 @@
 "crates/cpl-next-decls/src/decls/tyconv.rs" = 1450
 "crates/cpl-next-engine/src/compile.rs" = 1675
 "crates/cpl-next-engine/src/peep.rs" = 1425
-"crates/cpl-next-link/src/lib.rs" = 2025
+"crates/cpl-next-link/src/lib.rs" = 2000
 "crates/cpl-next-lower/src/lib.rs" = 1950
 "crates/cpl-next-own/src/inst.rs" = 1975
 "crates/cpl-next-syntax/src/ast.rs" = 2350
@@ -92,7 +92,7 @@
 "crates/cpl-next-ir/src/prog.rs" = 6
 "crates/cpl-next-ir/src/run.rs" = 2
 "crates/cpl-next-link/src/events.rs" = 5
-"crates/cpl-next-link/src/lib.rs" = 38
+"crates/cpl-next-link/src/lib.rs" = 37
 "crates/cpl-next-link/src/origins.rs" = 1
 "crates/cpl-next-link/src/reach.rs" = 1
 "crates/cpl-next-link/src/sets.rs" = 10

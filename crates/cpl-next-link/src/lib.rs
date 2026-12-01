@@ -523,8 +523,8 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
 impl Link<'_> {
     /// Contract 8: for the type of each value an event can show, a parameter or result of a fn
     /// of the user's file or a top-level binding, the instance of the one `trace` role fn whose
-    /// parameter takes it. A type no such fn takes gets none, and its events show no value; two
-    /// that take one type are E0202. Nor does a type that holds a fn, such as a map view:
+    /// parameter takes it (decls rejects two that may take one type). A type no such fn takes
+    /// gets none, and its events show no value. Nor does a type that holds a fn, such as a map view:
     /// showing it could run the program's code, and a trace never changes a run (Rtrace.9).
     fn trace_instances(&mut self, insts: &[Func<CTy>]) {
         let fillers = self.trace.to_vec();
@@ -547,7 +547,6 @@ impl Link<'_> {
         cpl_next_ir::order::sort_in(&mut tys, self.d);
         tys.dedup();
         tys.retain(|t| !self.holds_fn(t, &mut HashSet::new()));
-        let mut said = HashSet::new();
         for t in tys {
             let mut taking: Vec<(FnId, Vec<CTy>)> = Vec::new();
             for &f in &fillers {
@@ -575,20 +574,9 @@ impl Link<'_> {
                     taking.push((f, targs));
                 }
             }
-            let Some((first, targs)) = taking.first().cloned() else {
+            let Some((first, targs)) = taking.into_iter().next() else {
                 continue;
             };
-            for (again, _) in &taking[1..] {
-                if said.insert((first, *again)) {
-                    let msg = format!(
-                        "a second `@role(trace)` fn taking the values `{}` takes",
-                        self.d.fn_name(first)
-                    );
-                    let at = self.d.fn_span(*again);
-                    let code = cpl_diag::codes::DUPLICATE_DEFINITION;
-                    self.errors.push(Msg::at(at, Msg::verdict(code, msg)));
-                }
-            }
             let key = InstKey {
                 func: FuncKey::Decl(first),
                 targs,
