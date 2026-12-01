@@ -78,24 +78,20 @@ pub fn uncovered(root: &Path) -> Vec<String> {
         .collect()
 }
 
-/// Cases whose `run interp` and `run engine` verdicts differ (an `unbuilt` interpreter row,
-/// a case past its depth, is no disagreement).
+/// Cases another engine runs apart from the interpreter. A `run engine` or `run canonical` row
+/// is judged against the interpreter's own run, not the expectation: `pass` means equal exit,
+/// stdout and stderr (so the same first trap code), and `split` means they differ.
 pub fn disagreements(status: &str) -> Vec<String> {
-    let mut by: BTreeMap<&str, (Option<&str>, Option<&str>)> = BTreeMap::new();
-    for l in status.lines().skip(1) {
-        if let [case, "run", config, verdict, ..] = l.split('\t').collect::<Vec<_>>()[..] {
-            let e = by.entry(case).or_default();
-            match config {
-                "interp" => e.0 = Some(verdict),
-                "engine" => e.1 = Some(verdict),
-                _ => {}
-            }
-        }
-    }
-    (by.into_iter())
-        .filter(|(_, (i, e))| matches!((i, e), (Some(i), Some(e)) if *i != "unbuilt" && i != e))
-        .map(|(c, _)| c.to_string())
-        .collect()
+    let split = |l: &&str| {
+        matches!(
+            l.split('\t').collect::<Vec<_>>()[..],
+            [_, "run", "engine" | "canonical", "split", ..]
+        )
+    };
+    let cases: BTreeSet<&str> = (status.lines().skip(1).filter(split))
+        .filter_map(|l| l.split('\t').next())
+        .collect();
+    cases.into_iter().map(String::from).collect()
 }
 
 pub fn disagreeing(root: &Path) -> Vec<String> {
@@ -115,8 +111,9 @@ mod tests {
             cited("// expect: ok\n// rule: 01.7.6 R02.1\nlet x\n// rule: 9.9\n"),
             BTreeSet::from(["01.7.6".to_string(), "02.1".to_string()])
         );
-        let status = "h\na\trun\tinterp\tpass\t\na\trun\tengine\twrong-trap\t\n\
-                      b\trun\tinterp\tunbuilt\t\nb\trun\tengine\tpass\t\nc\trun\tinterp\tpass\t\n";
-        assert_eq!(disagreements(status), ["a"]);
+        let status = "h\na\trun\tinterp\tpass\t\na\trun\tengine\tsplit\tengine: exit\n\
+                      b\trun\tinterp\twrong-output\t\nb\trun\tengine\tpass\t\n\
+                      c\trun\tcanonical\tsplit\t\nc\trun\tengine\tsplit\t\nd\trun\tcpp\tsplit\t\n";
+        assert_eq!(disagreements(status), ["a", "c"]);
     }
 }

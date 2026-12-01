@@ -81,41 +81,11 @@
 "crates/cpl-next/src/lib.rs" = 13
 
 [engine-disagree]
-"core-01/semicolons.cp" = 1
-"core-02/str-len-runtime-bound-rejects.cp" = 1
-"core-02/tagged-variant-prints.cp" = 1
-"core-04/a2-compare-by-order.cp" = 1
-"core-04/array-value-run-time-count-differs-traps.cp" = 1
 "core-04/char-domain-word-read-outside-traps.cp" = 1
 "core-04/char-domain-word-read.cp" = 1
-"core-04/library-domain-count-trap-names-sizing-site-release.cp" = 1
-"core-04/library-domain-count-trap-names-sizing-site.cp" = 1
-"core-04/range-bound-from-capped-lets.cp" = 1
-"core-04/second-position-of-a-user-index-is-checked-too.cp" = 1
-"core-07/map-index-read-absent-traps.cp" = 1
-"core-09/assert-of-only-a-key-test-traps-as-an-index.cp" = 1
-"core-09/asserts-on-block-traps-in-release.cp" = 1
-"core-10/graph-from-edge-records.cp" = 1
-"core-10/multitest-missing-count.cp" = 1
-"core-10/multitest-shape.cp" = 1
-"core-10/print-shapes.cp" = 1
-"core-10/read-i128-too-big-traps-release.cp" = 1
-"core-10/read-i128-too-big-traps.cp" = 1
-"next/n_cut_window.cp" = 1
-"std-bag/range-view-at-the-edges.cp" = 1
-"std-dp/dp-bodies.cp" = 1
-"std-matrix/f64-identity-from-zero-and-one.cp" = 1
-"std-ntt/fwht-inverse-not-divisible-traps.cp" = 1
-"std-search/bsearch-found-follows-the-range-type.cp" = 1
-"std-seq/array-inverse-missing-image-traps.cp" = 1
-"std-seq/sort-cmp-not-strict-weak-order-traps.cp" = 1
-"std-seq/step-at-off-stride-traps.cp" = 1
 "std-strings/string-algorithms-over-domain-array.cp" = 1
-"std-timetree/add-range-steps.cp" = 1
-"std-tree/arcs-keep-edge-fields.cp" = 1
 "std-window/every-track-state-feeds-maximal.cp" = 1
 "std-window/track-infers-element-from-sequence.cp" = 1
-"tools-trace/trap-flushes-output-and-shows-locals.cp" = 1
 
 [file-size]
 "crates/cpl-next-check/src/call.rs" = 1750

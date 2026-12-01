@@ -69,8 +69,9 @@ id = "case.agree"
 step = "p1.2"
 tier = "blocking"
 oracle = "interp and engine give equal bytes and equal first failing CheckId on every blocking case; C++ -O0 on affected cases plus a rotating 10% hash sample"
-# Verdict agreement: arch engine-disagree (35 seeded). Byte and first-CheckId comparison: not yet.
-built = false
+# Built: each engine/canonical row compares exit, stdout and stderr (the first trap code) with
+# the interpreter's run; arch engine-disagree ratchets the split rows. C++: every case in CI.
+built = true
 
 [[check]]
 id = "bench.cpp-speed"
