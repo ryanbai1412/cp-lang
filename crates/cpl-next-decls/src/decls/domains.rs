@@ -239,36 +239,7 @@ pub(super) fn domain_params(
             d.domain_params.insert(k, added);
         }
     }
-    // A struct's parameter that one of its methods treats as a domain is one in all of them.
-    let mut of_struct: HashMap<StructId, Vec<usize>> = HashMap::new();
-    let mut by_fn: Vec<(&FnId, &Vec<usize>)> = d.domain_params.iter().collect();
-    by_fn.sort_by_key(|(f, _)| d.fns.row_of(**f));
-    for (f, ds) in by_fn {
-        if let Some(Owner::Struct(s)) = d.fns[f].owner {
-            let n = d.structs[s].generics.len();
-            let js = of_struct.entry(s).or_default();
-            js.extend(
-                ds.iter()
-                    .filter(|&&j| j < n && !js.contains(&j))
-                    .collect::<Vec<_>>(),
-            );
-        }
-    }
-    for r in from..d.fns.len() {
-        let k = d.fns.id_at(r);
-        let Some(Owner::Struct(s)) = d.fns[k].owner else {
-            continue;
-        };
-        let Some(js) = of_struct.get(&s) else {
-            continue;
-        };
-        let ds = d.domain_params.entry(k).or_default();
-        for &j in js {
-            if !ds.contains(&j) {
-                ds.push(j);
-            }
-        }
-    }
+    by_struct(d, from, &|k| bodies.get(&k), domain);
     // Through bounds, until no trait's or fn's domain parameters grow.
     loop {
         // A trait's parameter is a domain when one of its methods uses it as one, or when it is
@@ -310,4 +281,143 @@ pub(super) fn domain_params(
         }
     }
     d.domain_params.retain(|_, ds| !ds.is_empty());
+}
+
+/// Each struct a body names with one of `f`'s parameters among its type arguments (`Dsu<V>()`,
+/// `var s: Dsu<V>`): the struct's name, the place `k` and the parameter `i`.
+fn struct_places(
+    d: &Decls,
+    f: &FnDecl,
+    body: Option<&cpl_next_syntax::ast::FnBody>,
+) -> Vec<(String, usize, usize)> {
+    use cpl_next_syntax::ast::{self as next, AstNode, GenericArg, Type};
+    let mut out = Vec::new();
+    let Some(body) = body else {
+        return out;
+    };
+    let node = match body {
+        next::FnBody::Block(b) => b.syntax().clone(),
+        next::FnBody::Expr(e) => e.syntax().clone(),
+    };
+    let lone = |p: &next::PathType| {
+        let segs: Vec<_> = p.segments().collect();
+        (segs.len() == 1).then(|| segs[0].text().to_string())
+    };
+    for n in node.descendants() {
+        let (name, args) = if let Some(g) = next::GenericExpr::cast(n.clone()) {
+            let Some(next::Expr::Name(b)) = g.base() else {
+                continue;
+            };
+            let Some(t) = b.ident() else {
+                continue;
+            };
+            (t.text().to_string(), g.args())
+        } else if let Some(p) = next::PathType::cast(n) {
+            let Some(name) = lone(&p) else {
+                continue;
+            };
+            (name, p.generic_args())
+        } else {
+            continue;
+        };
+        for (k, a) in args
+            .iter()
+            .flat_map(|g| g.args().collect::<Vec<_>>())
+            .enumerate()
+        {
+            let GenericArg::Type(Type::Path(p)) = a else {
+                continue;
+            };
+            let i = (p.generic_args().is_none())
+                .then(|| lone(&p))
+                .flatten()
+                .and_then(|n| d.syms.get(&n))
+                .and_then(|s| f.generics.iter().position(|g| *g == s));
+            if let Some(i) = i {
+                out.push((name.clone(), k, i));
+            }
+        }
+    }
+    out
+}
+
+/// A parameter the body puts in a struct's domain place is one: `Dsu<V>()`, whose methods walk
+/// `V`.
+fn place_domains<'a>(
+    d: &mut Decls,
+    from: usize,
+    body_of: &dyn Fn(FnId) -> Option<&'a cpl_next_syntax::ast::FnBody>,
+    in_struct: &dyn Fn(StructId, usize) -> bool,
+    domain: TraitId,
+) {
+    let placed: Vec<Vec<(String, usize, usize)>> = (from..d.fns.len())
+        .map(|r| d.fns.id_at(r))
+        .map(|k| struct_places(d, &d.fns[k], body_of(k)))
+        .collect();
+    for (r, uses) in (from..).zip(&placed) {
+        let k = d.fns.id_at(r);
+        let m = d.fns[k].module;
+        let domain_place = |n: &str, j: usize| {
+            d.struct_named(m, n)
+                .is_some_and(|s| in_struct(s, j) || domain_param_of(d, s, j, domain))
+        };
+        let more: Vec<usize> = (uses.iter())
+            .filter(|(n, j, _)| domain_place(n, *j))
+            .map(|(_, _, i)| *i)
+            .collect();
+        if more.is_empty() {
+            continue;
+        }
+        let ds = d.domain_params.entry(k).or_default();
+        for i in more {
+            if !ds.contains(&i) {
+                ds.push(i);
+            }
+        }
+    }
+}
+
+/// A struct's parameter that one of its methods treats as a domain is one in all of them, and in
+/// every fn whose body puts a parameter in that place.
+fn by_struct<'a>(
+    d: &mut Decls,
+    from: usize,
+    body_of: &dyn Fn(FnId) -> Option<&'a cpl_next_syntax::ast::FnBody>,
+    domain: TraitId,
+) {
+    let mut of_struct: HashMap<StructId, Vec<usize>> = HashMap::new();
+    let mut by_fn: Vec<(&FnId, &Vec<usize>)> = d.domain_params.iter().collect();
+    by_fn.sort_by_key(|(f, _)| d.fns.row_of(**f));
+    for (f, ds) in by_fn {
+        if let Some(Owner::Struct(s)) = d.fns[f].owner {
+            let n = d.structs[s].generics.len();
+            let js = of_struct.entry(s).or_default();
+            js.extend(
+                ds.iter()
+                    .filter(|&&j| j < n && !js.contains(&j))
+                    .collect::<Vec<_>>(),
+            );
+        }
+    }
+    for r in from..d.fns.len() {
+        let k = d.fns.id_at(r);
+        let Some(Owner::Struct(s)) = d.fns[k].owner else {
+            continue;
+        };
+        let Some(js) = of_struct.get(&s) else {
+            continue;
+        };
+        let ds = d.domain_params.entry(k).or_default();
+        for &j in js {
+            if !ds.contains(&j) {
+                ds.push(j);
+            }
+        }
+    }
+    let in_struct = |s, j| {
+        of_struct
+            .get(&s)
+            .is_some_and(|js: &Vec<usize>| js.contains(&j))
+    };
+    place_domains(d, from, body_of, &in_struct, domain);
 }

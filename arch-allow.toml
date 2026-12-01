@@ -178,7 +178,7 @@
 "crates/cpl-next-decls/src/decls/bounds.rs::bound_ref" = 100
 "crates/cpl-next-decls/src/decls/collect.rs::layer" = 880
 "crates/cpl-next-decls/src/decls/collect/merge.rs::merged" = 250
-"crates/cpl-next-decls/src/decls/domains.rs::domain_params" = 190
+"crates/cpl-next-decls/src/decls/domains.rs::domain_params" = 160
 "crates/cpl-next-decls/src/decls/names.rs::name_struct" = 140
 "crates/cpl-next-decls/src/decls/names.rs::name_trait" = 100
 "crates/cpl-next-decls/src/decls/structs.rs::struct_body" = 120

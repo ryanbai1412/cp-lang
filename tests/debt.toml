@@ -53,13 +53,6 @@ step = "p1.5a"
 renewals = 0
 
 [[debt]]
-item = "status: std-graph/closures-fixed-costs-and-until-match-dijkstra.cp check next"
-reason = "std.graph checks now, so the case reaches `e != skip` of a `?E` against an `E` param with no Eq bound"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
-
-[[debt]]
 item = "status: std-math/dirichlet-du-min25-match-brute.cp check next"
 reason = "std.math checks now, so the case runs and the debug interpreter passes 10 s"
 opened = "2026-12-01"

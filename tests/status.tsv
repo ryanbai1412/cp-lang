@@ -12600,7 +12600,10 @@ std-graph/closure-graph-vertex-from-seeds.cp	run	canonical	pass
 std-graph/closure-graph-vertex-from-seeds.cp	run	cpp	pass	
 std-graph/closure-graph-vertex-from-seeds.cp	run	engine	pass	
 std-graph/closure-graph-vertex-from-seeds.cp	run	interp	pass	
-std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	check	next	wrong-reject	check: program:78:26: E0606: `V` does not implement `Eq`
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	check	next	pass	
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	run	canonical	pass	
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	run	engine	pass	
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	run	interp	pass	
 std-graph/complement-of-complete-empty.cp	check	next	pass	
 std-graph/complement-of-complete-empty.cp	run	canonical	pass	
 std-graph/complement-of-complete-empty.cp	run	cpp	pass	
@@ -12891,7 +12894,7 @@ std-graph/topo-self-loop.cp	run	canonical	pass
 std-graph/topo-self-loop.cp	run	cpp	pass	
 std-graph/topo-self-loop.cp	run	engine	pass	
 std-graph/topo-self-loop.cp	run	interp	pass	
-std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	wrong-reject	check: program:11:26: E0606: `V` does not implement `Eq`
+std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	wrong-reject	check: program:20:12: E0606: `V` has no `impl Eq`, which `==` needs (R08.1.5)
 std-graph/triangles-none-on-square.cp	check	next	pass	
 std-graph/triangles-none-on-square.cp	run	canonical	pass	
 std-graph/triangles-none-on-square.cp	run	cpp	pass	
