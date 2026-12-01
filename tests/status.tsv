@@ -3099,6 +3099,10 @@ core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	check	next	pass
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	canonical	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	engine	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	interp	pass	
+core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	check	next	pass	
+core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	canonical	pass	
+core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	engine	pass	
+core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	interp	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	check	next	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	canonical	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	engine	pass	
@@ -14659,6 +14663,8 @@ std-models/poly-eval.cp	check	next	unbuilt	link: slice: `eval` uses a type argum
 std-models/poly-series.cp	check	next	wrong-reject	own: program:182:98: E0603: this returns a value that borrows `s`: `s` is gone when the fn returns
 std-models/poly-tables.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: this returns a value that borrows a local value: a local value is gone when the fn returns
 std-models/polygon-triangulate.cp	check	next	pass	
+std-models/polygon-triangulate.cp	run	canonical	pass	
+std-models/polygon-triangulate.cp	run	engine	pass	
 std-models/polygon-triangulate.cp	run	interp	pass	
 std-models/preferred-paths.cp	check	next	pass	
 std-models/preferred-paths.cp	run	canonical	pass	
@@ -15699,6 +15705,9 @@ std-seq/max-min-take-any-count.cp	run	engine	pass
 std-seq/max-min-take-any-count.cp	run	interp	pass	
 std-seq/maximal-empty.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-seq/maximal-window-sum.cp	check	next	pass	
+std-seq/maximal-window-sum.cp	run	canonical	pass	
+std-seq/maximal-window-sum.cp	run	engine	pass	
+std-seq/maximal-window-sum.cp	run	interp	pass	
 std-seq/mean-empty-none.cp	check	next	pass	
 std-seq/mean-empty-none.cp	run	canonical	pass	
 std-seq/mean-empty-none.cp	run	engine	pass	
@@ -15806,7 +15815,10 @@ std-seq/present-1.cp	run	cpp	pass
 std-seq/present-1.cp	run	engine	pass	
 std-seq/present-1.cp	run	interp	pass	
 std-seq/present-unwraps-pieces.cp	check	next	pass	
+std-seq/present-unwraps-pieces.cp	run	canonical	pass	
 std-seq/present-unwraps-pieces.cp	run	cpp	pass	
+std-seq/present-unwraps-pieces.cp	run	engine	pass	
+std-seq/present-unwraps-pieces.cp	run	interp	pass	
 std-seq/prev-permutation-at-first.cp	check	next	pass	
 std-seq/prev-permutation-at-first.cp	run	canonical	pass	
 std-seq/prev-permutation-at-first.cp	run	engine	pass	

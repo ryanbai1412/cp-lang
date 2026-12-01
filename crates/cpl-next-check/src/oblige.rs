@@ -415,8 +415,25 @@ impl Infer<'_> {
         }
     }
 
+    /// Whether `t` meets `Copy` (trait `copy`): a plain type, or a type parameter bound by it
+    /// or by a domain, whose values are positions (R05.2.4).
+    fn meets_copy(&self, t: &Ty, copy: TraitId) -> bool {
+        match t {
+            Ty::Param(k) => {
+                let dom = self.rows.role_trait(Role::Positions);
+                let bounds = self.bound_traits(*k);
+                bounds.iter().any(|b| b.tr == copy || Some(b.tr) == dom)
+            }
+            t => t.copied(&cpl_next_decls::fields::fields(self.items)),
+        }
+    }
+
     fn meet(&mut self, t: &Ty, open: &Ty, r: &TraitRef, span: SourceId) -> Option<bool> {
         let tr = self.items.t(r.tr);
+        // `Copy` is met by shape, never by an impl (R05.2.4).
+        if tr.plain {
+            return Some(self.meets_copy(t, r.tr));
+        }
         if tr.alias {
             let sub = Subst {
                 tys: &r.args,

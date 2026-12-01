@@ -5,7 +5,7 @@ use crate::inputs::Cx;
 use crate::shape::{Kind, Shape};
 use cpl_next_ir::ir::{Expr, Func, FuncKey, Target};
 use cpl_next_ty::ty::{CloRef, FnRef, Holds, Subst, Ty};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct Bodies<'a> {
     pub d: &'a dyn Cx,
@@ -14,6 +14,8 @@ pub(crate) struct Bodies<'a> {
     globals: Vec<Ty>,
     rows: &'a [cpl_next_ir::ir::GlobalRow],
     main: usize,
+    /// The type parameters plain in the body being walked (`Cx::copy_params`, R05.2.4).
+    copy: std::cell::RefCell<BTreeSet<usize>>,
 }
 
 impl<'a> Bodies<'a> {
@@ -35,6 +37,7 @@ impl<'a> Bodies<'a> {
             globals,
             rows,
             main,
+            copy: Default::default(),
         }
     }
     fn of_fn(&self, r: &FnRef) -> Option<usize> {
@@ -78,9 +81,23 @@ impl<'a> Bodies<'a> {
             },
             // A fn value is plain (R1); what it lends are its captures, walked where it is made.
             Ty::Fn(..) => Holds::Nothing,
-            // A caller's type argument may hold storage; at this body it is not known.
+            Ty::Param(k) if self.copy.borrow().contains(k) => Holds::Nothing,
+            // A type parameter is a heap value in its generic body (R05.2.4).
             Ty::Param(_) => Holds::Storage,
             Ty::Ref(_) | Ty::Lent(_) | Ty::Field(..) | Ty::Var(_) | Ty::Error => Holds::Address,
+        }
+    }
+
+    /// Whether a value of `t` can lend nothing: plain, with no fn value whose captures could.
+    fn lends_nothing(&self, t: &Ty, depth: usize) -> bool {
+        if let Ty::Fn(..) | Ty::Clo(_) = t {
+            self.captures_nothing(t)
+        } else if let Ty::Mut(t) = t {
+            self.lends_nothing(t, depth)
+        } else if let (Ty::Struct(..), true) = (t, depth < 16) {
+            (self.parts(t).iter()).all(|t| self.lends_nothing(t, depth + 1))
+        } else {
+            self.plain(t)
         }
     }
 }
@@ -100,6 +117,33 @@ impl Shape<Ty> for Bodies<'_> {
     }
     fn plain(&self, t: &Ty) -> bool {
         self.holds(t, 0) == Holds::Nothing
+    }
+    fn plain_keep(&self, t: &Target<Ty>, k: usize) -> bool {
+        let Target::Fn(r) = t else { return false };
+        let s = Subst {
+            tys: &r.targs,
+            sets: &r.sets,
+        };
+        (self.d.param_tys(r.decl).get(k)).is_some_and(|t| {
+            let mut ps = BTreeSet::new();
+            cpl_next_ty::ty::params_in(t, &mut ps);
+            !ps.is_empty() && self.lends_nothing(&s.ty(t), 0)
+        })
+    }
+    fn enter(&self, i: usize) {
+        // A closure's types are its maker's: the decl whose body made it names its parameters.
+        let mut at = self.funcs.get(i).copied();
+        let mut f = None;
+        for _ in 0..self.funcs.len() {
+            let Some(g) = at else { break };
+            if let Some(d) = g.key.decl() {
+                f = Some(d);
+                break;
+            }
+            let maker = g.maker.as_ref();
+            at = maker.and_then(|m| self.funcs.iter().copied().find(|h| &h.key == m));
+        }
+        *self.copy.borrow_mut() = f.map(|f| self.d.copy_params(f)).unwrap_or_default();
     }
     fn copied(&self, t: &Ty) -> bool {
         self.holds(t, 0) != Holds::Storage

@@ -6,9 +6,9 @@
 use std.ops.{Eq, Ord, Add, Sub, Mul, Div, Rem, Pow, Neg, BitXor, BitOr, BitAnd, Contains, Zero, One, FromInt, Bounded}
 /// The traits of `==`, `<`, `+` and the other operators, and of `T.zero`, `T.one` (R08.1.5).
 pub use std.ops.{Eq, Ord, Add, Sub, Mul, Div, Rem, Pow, Neg, BitXor, BitOr, BitAnd, Contains, Zero, One, FromInt, Bounded}
-use std.clone.{Clone}
+use std.clone.{Clone, Copy}
 /// `x.clone()` (R05.2.2).
-pub use std.clone.{Clone}
+pub use std.clone.{Clone, Copy}
 use std.convert.{Into}
 /// `T(x)` (R04.2.28).
 pub use std.convert.{Into}

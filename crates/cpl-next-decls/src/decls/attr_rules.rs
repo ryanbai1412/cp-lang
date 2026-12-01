@@ -500,6 +500,20 @@ pub fn unknown(item: &ItemId, x: &ast::Decorator, errors: &mut Vec<Msg>) {
     errors.push(Msg::at(item.at(n.span()), m));
 }
 
+/// The role a `@role(name)` attribute names, when `name` is one of R11.6.1's.
+pub(crate) fn form_role(x: &AttrForm) -> Option<Role> {
+    use cpl_next_syntax::ast::Expr;
+    if x.attr != crate::attrs::Decorator::Role {
+        return None;
+    }
+    let arg = x.node.as_ref()?.args()?.args().next()?.value()?;
+    let Expr::Name(n) = arg else {
+        return None;
+    };
+    let n = n.ident()?;
+    Role::ALL.into_iter().find(|r| r.name() == n.text())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

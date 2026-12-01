@@ -18,6 +18,7 @@ use cpl_next_ty::roles::Role;
 use cpl_next_ty::ty::Ty;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use unequal::{unequal, Unequal};
 
 /// What one instance does to its callers' places, by parameter position.
 #[derive(Clone, Default, PartialEq)]
@@ -522,7 +523,8 @@ impl<T: Stage> Walk<'_, T> {
                 let i = &self.p.direct(t).unwrap_or_default();
                 let lends = self.lends(*i);
                 for (k, a) in args.iter().enumerate() {
-                    if !lends.contains(&k) {
+                    // A result lends through a type parameter only where it is not plain (758).
+                    if !lends.contains(&k) || self.p.plain_keep(t, k) {
                         continue;
                     }
                     match &*self.settle_arg(a) {
@@ -576,10 +578,10 @@ impl<T: Stage> Walk<'_, T> {
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.reads(x, fx),
             EK::Call(t, args, _) => {
                 let cs = self.callees(t, None);
-                self.call(e.site, &cs, &[], self.cell_call(&cs), args, fx);
+                self.call(e.site, (&cs, Some(t)), &[], self.cell_call(&cs), args, fx);
             }
             EK::Intr(n, args, _) => {
-                self.call(e.site, &[], n.keeps(), false, args, fx);
+                self.call(e.site, (&[], None), n.keeps(), false, args, fx);
             }
             EK::CallValue(c, args, _) => {
                 self.reads(c, fx);
@@ -596,7 +598,7 @@ impl<T: Stage> Walk<'_, T> {
                         args = caps.into_iter().map(Arg::View).chain(args).collect();
                     }
                 }
-                self.call(e.site, &cs, &[], self.cell_call(&cs), &args, fx);
+                self.call(e.site, (&cs, None), &[], self.cell_call(&cs), &args, fx);
             }
             _ => {}
         }
@@ -684,7 +686,7 @@ impl<T: Stage> Walk<'_, T> {
     fn call(
         &mut self,
         site: u32,
-        cs: &[usize],
+        (cs, target): (&[usize], Option<&Target<T>>),
         kept: &[usize],
         cell: bool,
         args: &[Arg<T>],
@@ -727,7 +729,9 @@ impl<T: Stage> Walk<'_, T> {
             let Some(sum) = self.sums.get(c) else {
                 continue;
             };
-            keeps.extend(sum.keeps.iter().copied());
+            // A generic body keeps through its type parameters, which a call may make plain.
+            let plain = |k: &usize| target.is_some_and(|t| self.p.plain_keep(t, *k));
+            keeps.extend(sum.keeps.iter().copied().filter(|k| !plain(k)));
             let ps: Vec<usize> = self.body(*c).params.iter().map(|p| p.0).collect();
             let map = |p: &Pl| match p.root {
                 Root::Global(_) => Some(p.clone()),
@@ -1254,7 +1258,7 @@ impl<T: Stage> Walk<'_, T> {
             } => {
                 let cs = self.callees(target, None);
                 // Only a lender's item is a cell of what it is given (R05.8.2).
-                let (mut held, lent) = self.call(*site, &cs, &[], *lend, args, fx);
+                let (mut held, lent) = self.call(*site, (&cs, Some(target)), &[], *lend, args, fx);
                 if *lend {
                     fx.cells.extend(lent.iter().cloned());
                 }
@@ -1582,6 +1586,7 @@ pub(crate) use body::Body;
 mod cache;
 mod calls;
 mod lent;
+mod unequal;
 pub use after::after;
 pub(crate) use after::generic_insts;
 pub(crate) use cache::cache_calls;
@@ -1605,6 +1610,7 @@ impl<T: Stage> Walk<'_, T> {
     fn instance(&mut self, i: usize) -> Summary {
         self.cur = i;
         let p = self.p;
+        p.enter(i);
         let f = p.get(i).expect("a walked body");
         self.last = cpl_next_ir::last::Last::new(&f.body);
         self.b = Body::default();
@@ -1755,46 +1761,5 @@ fn closure_param<T: Stage>(params: &BTreeSet<usize>, a: &Arg<T>) -> bool {
         Arg::Value(e) => copy_of(e).is_some_and(|l| params.contains(&l)),
         Arg::View(Place::Local(l)) | Arg::Lend(Place::Local(l)) => params.contains(l),
         _ => false,
-    }
-}
-
-/// The pair of locals a condition proves unequal where it holds (`i != j`) and where it fails
-/// (`i == j`).
-#[derive(Default)]
-struct Unequal {
-    holds: Option<(Root, Root)>,
-    fails: Option<(Root, Root)>,
-}
-
-/// The pairs of locals condition `c` proves unequal where it holds and where it fails.
-fn unequal<T: Stage>(c: &Expr<T>) -> Unequal {
-    let local = |a: &Arg<T>| match a {
-        Arg::Value(Expr {
-            kind: EK::Copy(p) | EK::Pass(p, ..),
-            ..
-        }) => match p {
-            Place::Local(l) => Some(Root::Local(*l)),
-            Place::Global(g) => Some(Root::Global(*g)),
-            _ => None,
-        },
-        _ => None,
-    };
-    let EK::Intr(op, args, _) = &c.kind else {
-        return Unequal::default();
-    };
-    let pair = match &args[..] {
-        [a, b] => local(a).zip(local(b)),
-        _ => None,
-    };
-    match op.differs() {
-        Some(true) => Unequal {
-            holds: pair,
-            fails: None,
-        },
-        Some(false) => Unequal {
-            holds: None,
-            fails: pair,
-        },
-        None => Unequal::default(),
     }
 }

@@ -11,6 +11,14 @@ pub trait Clone:
     /// A deep copy of `self`: changing one never changes the other.
     fn clone(self) -> Self
 
+/// `T: Copy`: a value of `T` copies where it is used and never moves, so a generic body may
+/// use it again after binding or reading it. It holds for exactly the plain types (R1),
+/// decided by shape; no impl of it is written (R05.2.4).
+///
+/// example: `fn twice<T: Copy>(x: T) -> (T, T) = (x, x); twice(3) == (3, 3)`
+@role(plain)
+pub trait Copy
+
 impl Clone for Int:
     fn clone(a) = a
 impl Clone for Char:

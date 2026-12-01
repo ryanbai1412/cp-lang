@@ -44,6 +44,13 @@ pub(crate) trait Shape<T: Stage> {
     fn closure(&self, t: &T) -> Option<usize>;
     /// What local `l` of body `i` is declared as in its generic fn.
     fn declared(&self, i: usize, l: usize) -> cpl_next_ir::ir::Declared;
+    /// Whether a call to `t` keeps nothing of its `k`-th argument whatever its body keeps:
+    /// that parameter's type names a type parameter and is plain at the call (R05.5.3, 758).
+    fn plain_keep(&self, _: &Target<T>, _: usize) -> bool {
+        false
+    }
+    /// The walk enters body `i`: a generic body's types mean its own parameters there.
+    fn enter(&self, _: usize) {}
     /// The global a place names before link numbers it.
     fn named(&self, _: &T::Named) -> Option<usize> {
         None

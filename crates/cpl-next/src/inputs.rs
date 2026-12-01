@@ -27,6 +27,24 @@ impl cpl_next_ir::order::Keys for OwnView<'_> {
 }
 
 impl cpl_next_own::Cx for OwnView<'_> {
+    fn param_tys(&self, f: FnId) -> Vec<Ty> {
+        let fd = self.0.f(f);
+        let recv = (fd.self_mode != SelfMode::None).then_some(fd.self_ty.as_ref());
+        (recv
+            .flatten()
+            .into_iter()
+            .chain(fd.params.iter().map(|p| &p.ty)))
+        .cloned()
+        .collect()
+    }
+    fn copy_params(&self, f: FnId) -> BTreeSet<usize> {
+        let plain = [Role::Plain, Role::Positions].map(|r| self.0.role_trait(r));
+        let fd = self.0.f(f);
+        (fd.bounds.iter().chain(&fd.implied))
+            .filter(|(_, b)| plain.contains(&Some(b.tr)))
+            .map(|(i, _)| *i)
+            .collect()
+    }
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_next_decls::lends::lends(self.0, f)
     }

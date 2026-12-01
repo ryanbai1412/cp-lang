@@ -14,6 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub mod attr_rules;
+pub(crate) use attr_rules::form_role;
 mod bounds;
 mod collect;
 mod domains;
@@ -239,6 +240,8 @@ pub struct TraitDecl {
     pub row: bool,
     /// Marked `@derive`: a struct with no impl of its own gets one field by field (R08.1.6).
     pub derived: bool,
+    /// `@role(plain)`, `Copy`: met by exactly the plain types, by shape (R05.2.4).
+    pub plain: bool,
     /// Its members whose default is `= self`: an impl whose `Self` is the member's type takes
     /// it, and to any other impl the member is required (R08.1.1, decision 714).
     pub self_defaults: Vec<Sym>,
@@ -519,6 +522,8 @@ pub struct Roles {
     pub views: Option<TraitId>,
     /// The `@role(indexed)` trait: a read-only `[K]T` parameter takes any type meeting it (R07.5.11).
     pub indexed: Option<TraitId>,
+    /// `T: Copy`: holds for exactly the plain types, by shape, never by a written impl (R05.2.4).
+    pub plain: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches
@@ -2064,20 +2069,6 @@ fn hidden_params(
         }
     }
     hidden
-}
-
-/// The role a `@role(name)` attribute names, when `name` is one of R11.6.1's.
-pub(crate) fn form_role(x: &forms::AttrForm) -> Option<Role> {
-    use cpl_next_syntax::ast::Expr;
-    if x.attr != crate::attrs::Decorator::Role {
-        return None;
-    }
-    let arg = x.node.as_ref()?.args()?.args().next()?.value()?;
-    let Expr::Name(n) = arg else {
-        return None;
-    };
-    let n = n.ident()?;
-    Role::ALL.into_iter().find(|r| r.name() == n.text())
 }
 
 /// Whether a declaration with these attributes fills role `r`.

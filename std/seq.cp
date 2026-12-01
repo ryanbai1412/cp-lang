@@ -4212,7 +4212,7 @@ pub trait Track<T>:
 /// example: `[1, 1, 2].maximal(state: Counter<Int, Int>(), ok: c => c.len <= 1).map(w => w.len) == [1, 2, 1]`
 pub fn maximal<D, T, St: Track<T>>(
     self: [D]T,
-    state: St,
+    var state: St,
     ok: St -> Bool,
     anchor: Anchor = Anchor.End,
 ) -> [D]Range<D>:
@@ -4259,7 +4259,7 @@ pub fn maximal<D, T, St: Track<T>>(
 /// ```
 pub fn minimal<D, T, St: Track<T>>(
     self: [D]T,
-    state: St,
+    var state: St,
     ok: St -> Bool,
     anchor: Anchor = Anchor.End,
 ) -> [D]?Range<D>:
@@ -4367,7 +4367,7 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// traps: never
     /// example: `[1, 1, 2].ring.maximal(state: Counter<Int, Int>(), ok: c => c.len <= 2).map(w => w.len) == [3, 3, 3]`
     /// ties: `[5, 5].ring.maximal(state: Counter<Int, Int>(), ok: c => c.len <= 1).map(w => w.len) == [2, 2]`
-    pub fn maximal<St: Track<T>>(self, state: St, ok: St -> Bool) -> [D]RingSlice<D, T>:
+    pub fn maximal<St: Track<T>>(self, var state: St, ok: St -> Bool) -> [D]RingSlice<D, T>:
         let n = D.count
         var st = state
         var out: List<RingSlice<D, T>> = []
