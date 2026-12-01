@@ -1,6 +1,7 @@
 //! The links between the planning files that a machine can hold: every requirement's checks
 //! exist in `plan/next/checks.toml`, every check is whole, and every rule `AGENTS.md` states
-//! names the check that enforces it (checks req.linked and arch.agents-rules).
+//! names the check that enforces it, and every row of the testing design's capability grid
+//! names a check (checks req.linked, arch.agents-rules and grid.sync).
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -8,6 +9,7 @@ pub const CHECKS: &str = "plan/next/checks.toml";
 const REQUIREMENTS: &str = "plan/next/requirements.toml";
 const COMPONENTS: &str = "plan/next/design/components.toml";
 const AGENTS: &str = "AGENTS.md";
+const TESTING: &str = "plan/next/design/testing.md";
 const AGENTS_MAX_LINES: usize = 150;
 const CHECK_FIELDS: [&str; 5] = ["id", "step", "tier", "oracle", "built"];
 
@@ -154,9 +156,54 @@ pub fn errors(checks_text: &str, reqs_text: &str, agents: &str) -> Vec<String> {
     out
 }
 
+/// Grid rows of the testing design (section 2) whose last cell, `Check`, names no check in
+/// checks.toml. `—` marks a row the design itself says has no test (it is a review).
+pub fn grid_errors(testing: &str, checks_text: &str) -> Vec<String> {
+    let table = checks(checks_text);
+    let ids: BTreeSet<_> = table.iter().filter_map(|c| field(c, "id")).collect();
+    let mut out = Vec::new();
+    let mut rows = 0;
+    let grid = (testing.lines())
+        .skip_while(|l| !l.starts_with("## 2."))
+        .take_while(|l| !l.starts_with("## 3."));
+    for line in grid.filter(|l| l.starts_with("| ")) {
+        let cells: Vec<_> = line
+            .trim_end_matches('|')
+            .split('|')
+            .map(str::trim)
+            .collect();
+        if matches!(cells.get(1), Some(&("Failure" | "Feature" | "Id"))) {
+            if cells.last() != Some(&"Check") {
+                out.push(format!(
+                    "{TESTING}: grid table has no `Check` column: {line}"
+                ));
+            }
+            continue;
+        }
+        rows += 1;
+        let check = cells.last().copied().unwrap_or("");
+        if check == "—" {
+            continue;
+        }
+        let named = cited(check);
+        if named.is_empty() {
+            out.push(format!("{TESTING}: grid row names no check: {line}"));
+        }
+        out.extend(
+            (named.into_iter().filter(|c| !ids.contains(c.as_str())))
+                .map(|c| format!("{TESTING}: grid row cites {c}, which {CHECKS} lacks")),
+        );
+    }
+    if rows == 0 {
+        out.push(format!("{TESTING}: no capability grid rows under `## 2.`"));
+    }
+    out
+}
+
 pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
     let mut out = errors(&read(CHECKS), &read(REQUIREMENTS), &read(AGENTS));
+    out.extend(grid_errors(&read(TESTING), &read(CHECKS)));
     out.extend(unproven(
         &read(CHECKS),
         &read(REQUIREMENTS),
@@ -211,6 +258,18 @@ mod tests {
         assert!(errors("[[check]]\nid = \"z\"\n", "", agents)
             .iter()
             .any(|e| e.contains("no `step`")));
+    }
+
+    #[test]
+    fn every_grid_row_names_a_known_check() {
+        let doc = "## 1. M\n| Id | x | Check |\n## 2. Grid\n### 2.1 A\n\
+                   | Failure | Test | Check |\n|---|---|---|\n| f | t | a.b |\n| g | t | — |\n\
+                   ## 3. S\n| h | t | zz |\n";
+        assert_eq!(grid_errors(doc, CHECKS_OK), Vec::<String>::new());
+        let bad = doc.replace("| g | t | — |", "| g | t | c.d |\n| k | t | |");
+        assert_eq!(grid_errors(&bad, CHECKS_OK).len(), 2);
+        let no_col = "## 2. G\n| Failure | Test |\n| f | a.b |\n## 3.";
+        assert_eq!(grid_errors(no_col, CHECKS_OK).len(), 1);
     }
 
     #[test]

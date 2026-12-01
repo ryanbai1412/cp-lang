@@ -127,202 +127,202 @@ N nightly. `—` cells give the reason no test exists.
 
 ### 2.1 Front end: syntax, names, types
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Parser loses or reorders text | I2,I4,I5 × O4: print(parse(s)) == s byte for byte | C (sample F) | editor.incomplete-files, fmt.pure |
-| Parser panics or hangs on junk | I5 + coverage-guided fuzz × O3 (no panic, linear time) | C 10 s budget, N fuzz | editor.incomplete-files |
-| Broken file loses the rest of the tree | I5 × O3: every item after the broken one still has a declaration | C | editor.incomplete-files |
-| Valid program rejected | I1 accept cases × O1; I2 × O3 (zero errors) | C | lang.spec-conformance |
-| Invalid program accepted | I1 reject cases × O1; I5 with "must reject" operators × O3 | C | lang.spec-conformance |
-| Wrong type inferred | I1 × O1 `// type at $1: ...`; I2 × O2 (type stable under alpha-renaming locals, item reorder) | C | lang.spec-conformance |
-| Std is special-cased | — tested by guardrail G3 (no std name in compiler), not by cases | | lang.std-ordinary |
-| User library weaker than std | I1: every role/impl/lint/doc std declares, also declared by a test library, × O2 (same result) | C | lang.user-libraries-equal, std.user-impls-honoured |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Parser loses or reorders text | I2,I4,I5 × O4: print(parse(s)) == s byte for byte | C (sample F) | editor.incomplete-files, fmt.pure | case.parse-roundtrip |
+| Parser panics or hangs on junk | I5 + coverage-guided fuzz × O3 (no panic, linear time) | C 10 s budget, N fuzz | editor.incomplete-files | fuzz.parser |
+| Broken file loses the rest of the tree | I5 × O3: every item after the broken one still has a declaration | C | editor.incomplete-files | corpus.broken-files |
+| Valid program rejected | I1 accept cases × O1; I2 × O3 (zero errors) | C | lang.spec-conformance | case.conformance |
+| Invalid program accepted | I1 reject cases × O1; I5 with "must reject" operators × O3 | C | lang.spec-conformance | case.conformance |
+| Wrong type inferred | I1 × O1 `// type at $1: ...`; I2 × O2 (type stable under alpha-renaming locals, item reorder) | C | lang.spec-conformance | case.type-stable |
+| Std is special-cased | — tested by guardrail G3 (no std name in compiler), not by cases | | lang.std-ordinary | arch.std-names |
+| User library weaker than std | I1: every role/impl/lint/doc std declares, also declared by a test library, × O2 (same result) | C | lang.user-libraries-equal, std.user-impls-honoured | case.user-lib-parity |
 
 ### 2.2 Diagnostics
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Cascade of errors for one mistake | I5 × O6: errors per seeded mistake, rate of >1 ratcheted (target <= 2%) | C | diag.one-per-cause |
-| First error not on the broken line | I5 × O5 (mutation knows its line) × O6 ratchet (target >= 99.5%) | C | diag.first-on-broken-line |
-| Diagnostic lacks code, span, rule or fix | every diagnostic emitted anywhere in the run × O3 (code registered, span in file, rule id exists in spec, fix applies and re-checks clean) | C | diag.names-place-rule-fix |
-| Message unclear | I1 × O1 exact text for each code (one case per code) | C | diag.names-place-rule-fix |
-| Fix is wrong | every structured fix × O4: apply, re-check, error gone and no new error; "safe" fixes keep run output | C | fix.engine |
-| Suggestion names nothing real | every "did you mean" × O9 substitute and re-check | C | diag.names-place-rule-fix |
-| Error points into std or library internals | every pub std fn called with wrong argument shapes (generated) × O3 span in user file | C | diag.names-place-rule-fix, lang.std-ordinary |
-| Related place not shown | I1 × O1 label on the other declaration | C | diag.names-place-rule-fix |
-| Habits from C++/Python give bad errors | I5 with "foreign habit" operators (`i++`, `for (;;)`, `len(x)`, `&&`) × O1 per habit: the error names the CPL spelling | C | diag.names-place-rule-fix |
-| Code table drifts from spec | I12 × O10 diagnostic codes | H | diag.names-place-rule-fix |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Cascade of errors for one mistake | I5 × O6: errors per seeded mistake, rate of >1 ratcheted (target <= 2%) | C | diag.one-per-cause | metric.diag-cascade |
+| First error not on the broken line | I5 × O5 (mutation knows its line) × O6 ratchet (target >= 99.5%) | C | diag.first-on-broken-line | metric.diag-first-line |
+| Diagnostic lacks code, span, rule or fix | every diagnostic emitted anywhere in the run × O3 (code registered, span in file, rule id exists in spec, fix applies and re-checks clean) | C | diag.names-place-rule-fix | test.diag-registry |
+| Message unclear | I1 × O1 exact text for each code (one case per code) | C | diag.names-place-rule-fix | case.diag-text |
+| Fix is wrong | every structured fix × O4: apply, re-check, error gone and no new error; "safe" fixes keep run output | C | fix.engine | test.fix-applies |
+| Suggestion names nothing real | every "did you mean" × O9 substitute and re-check | C | diag.names-place-rule-fix | test.fix-applies |
+| Error points into std or library internals | every pub std fn called with wrong argument shapes (generated) × O3 span in user file | C | diag.names-place-rule-fix, lang.std-ordinary | case.std-call-spans |
+| Related place not shown | I1 × O1 label on the other declaration | C | diag.names-place-rule-fix | case.diag-text |
+| Habits from C++/Python give bad errors | I5 with "foreign habit" operators (`i++`, `for (;;)`, `len(x)`, `&&`) × O1 per habit: the error names the CPL spelling | C | diag.names-place-rule-fix | case.foreign-habits |
+| Code table drifts from spec | I12 × O10 diagnostic codes | H | diag.names-place-rule-fix | test.diag-registry |
 
 ### 2.3 Ownership
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Rule unimplemented | I1: per spec rule one accept and one reject case × O1; coverage check: every rule id has both | C | own.predictable |
-| Error cites wrong or several rules | I1 reject × O1 (exactly one rule id) | C | own.predictable |
-| Surprising copy or move | I2 × O7 hidden copies counted per program, ratchet | C | own.predictable, std.views-never-copy |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Rule unimplemented | I1: per spec rule one accept and one reject case × O1; coverage check: every rule id has both | C | own.predictable | case.ownership-rules |
+| Error cites wrong or several rules | I1 reject × O1 (exactly one rule id) | C | own.predictable | case.ownership-rules |
+| Surprising copy or move | I2 × O7 hidden copies counted per program, ratchet | C | own.predictable, std.views-never-copy | counter.hidden-copies |
 
 ### 2.4 Middle end: lower, link, optimise
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Malformed IR | every program in every run × O3 stage verifier after each pass (always on in tests) | C | engine.agree |
-| Optimisation changes meaning | I2,I7 × O2 opt on vs off | C | engine.agree, cpp.speed |
-| Debug and release differ | I2,I7 × O2 | N | build.debug-release-agree |
-| Optimisation missed | I1 `// ir: no bounds check in loop` × O1 on IR snapshot; I2 × O7 ops ratchet | C | cpp.speed |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Malformed IR | every program in every run × O3 stage verifier after each pass (always on in tests) | C | engine.agree | ir.seeded-invalid |
+| Optimisation changes meaning | I2,I7 × O2 opt on vs off | C | engine.agree, cpp.speed | case.opt-agree |
+| Debug and release differ | I2,I7 × O2 | N | build.debug-release-agree | case.debug-release |
+| Optimisation missed | I1 `// ir: no bounds check in loop` × O1 on IR snapshot; I2 × O7 ops ratchet | C | cpp.speed | case.ir-facts |
 
 ### 2.5 Backends
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Backends disagree | I1,I2,I7,I10 × O2 interp = engine = C++ (bytes and first failed check) | C: interp+engine all; C++ on smoke + changed; N: all | engine.agree |
-| Trap message in machine terms | I1 trap cases × O1 (line, check, locals named) | C | engine.trap-in-source-terms |
-| Needs a C++ compiler | the C tier's engine suites run in a job with no compiler on PATH | C | engine.no-cxx-needed |
-| Engine too slow | perf corpus × O7 ops (C), × O8 vs -O2 C++ (N) | C/N | engine.local-speed, cli.run-latency |
-| Views copy in engine | I1 view cases × O7 allocation count | C | std.views-never-copy |
-| Op semantics wrong at edges | generated matrix: every scalar op × edge and random operands × every place kind (local, field, element) × O2 against an independently written model of the op | C | engine.agree |
-| Resource limit ignored | I11 × judge memory and stack limits × O1 (traps R0601 / limit error naming the case, never killed by the OS) | C | engine.agree, cli.multitest-interactive |
-| Nondeterministic C++ | I2 × O2 emit twice, across thread counts and platforms, byte compare | C | cpp.deterministic |
-| C++ not portable / UB | I2,I7 × I9 (g++ judge versions, clang, -Wall -Werror subset, ASan/UBSan) | N (one compiler on smoke in C) | cpp.portable |
-| C++ too big | I2 × O6 emitted bytes, max per program and judge limit | C | cpp.size |
-| Explain lies about the C++ | I2 × O9 explain's copies, storage and checks match the emitted C++ | C | cost.visible |
-| Grader-style (IOI) build broken | I1 grader problems × O1 link against grader | C | cpp.portable |
-| C++ too slow | perf corpus vs matched hand-written C++ × O8; × O7 instruction count (cachegrind) | N; C counts on 20 programs | cpp.speed |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Backends disagree | I1,I2,I7,I10 × O2 interp = engine = C++ (bytes and first failed check) | C: interp+engine all; C++ on smoke + changed; N: all | engine.agree | case.agree |
+| Trap message in machine terms | I1 trap cases × O1 (line, check, locals named) | C | engine.trap-in-source-terms | case.trap-text |
+| Needs a C++ compiler | the C tier's engine suites run in a job with no compiler on PATH | C | engine.no-cxx-needed | case.no-cxx |
+| Engine too slow | perf corpus × O7 ops (C), × O8 vs -O2 C++ (N) | C/N | engine.local-speed, cli.run-latency | counter.engine-ops |
+| Views copy in engine | I1 view cases × O7 allocation count | C | std.views-never-copy | counter.view-allocs |
+| Op semantics wrong at edges | generated matrix: every scalar op × edge and random operands × every place kind (local, field, element) × O2 against an independently written model of the op | C | engine.agree | case.op-matrix |
+| Resource limit ignored | I11 × judge memory and stack limits × O1 (traps R0601 / limit error naming the case, never killed by the OS) | C | engine.agree, cli.multitest-interactive | case.limits |
+| Nondeterministic C++ | I2 × O2 emit twice, across thread counts and platforms, byte compare | C | cpp.deterministic | case.determinism |
+| C++ not portable / UB | I2,I7 × I9 (g++ judge versions, clang, -Wall -Werror subset, ASan/UBSan) | N (one compiler on smoke in C) | cpp.portable | cpp.sanitize |
+| C++ too big | I2 × O6 emitted bytes, max per program and judge limit | C | cpp.size | counter.check-work |
+| Explain lies about the C++ | I2 × O9 explain's copies, storage and checks match the emitted C++ | C | cost.visible | case.cost-facts |
+| Grader-style (IOI) build broken | I1 grader problems × O1 link against grader | C | cpp.portable | case.grader |
+| C++ too slow | perf corpus vs matched hand-written C++ × O8; × O7 instruction count (cachegrind) | N; C counts on 20 programs | cpp.speed | bench.cpp-speed |
 
 ### 2.6 Std
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Std does not check | every std module × O3 zero diagnostics | C | lang.std-ordinary |
-| Stated cost false | per std fn with a cost, I8 n = 10^6 × O8 within limit on each engine; × O7 op count growth fits the stated bound at 3 sizes | O7 C, O8 N | std.stated-costs |
-| Two ways to do one job | — design review; partly caught by doc generation listing duplicates | | std.one-vocabulary |
-| Vocabulary misses a sequence shape | generated matrix: every vocabulary fn × every sequence shape × O3 (checks) and O2 (same answer as on List) | C | std.one-vocabulary |
-| Std slow vs C++ | Library Checker set × O8 | N | std.library-checker-speed |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Std does not check | every std module × O3 zero diagnostics | C | lang.std-ordinary | std.clean |
+| Stated cost false | per std fn with a cost, I8 n = 10^6 × O8 within limit on each engine; × O7 op count growth fits the stated bound at 3 sizes | O7 C, O8 N | std.stated-costs | std.stated-costs |
+| Two ways to do one job | — design review; partly caught by doc generation listing duplicates | | std.one-vocabulary | — |
+| Vocabulary misses a sequence shape | generated matrix: every vocabulary fn × every sequence shape × O3 (checks) and O2 (same answer as on List) | C | std.one-vocabulary | case.vocab-matrix |
+| Std slow vs C++ | Library Checker set × O8 | N | std.library-checker-speed | bench.library-checker |
 
 ### 2.7 Incrementality and latency
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Stale answer after edit | I6 × O2 every query result after each edit = fresh database | C sample, N all | editor.same-answers |
-| Edit recomputes too much | I6 × O7 queries re-executed per keystroke, ratchet per edit kind | C | editor.keystroke-latency |
-| Slow check | 200-line file, corpus × O7 query/instruction counts (C), × O8 (N) | C/N | front.check-latency, front.corpus-latency, editor.keystroke-latency |
-| Cancellation ignored | I6 with concurrent edits × O3 (old request returns cancelled before the new one starts) | C | editor.keystroke-latency |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Stale answer after edit | I6 × O2 every query result after each edit = fresh database | C sample, N all | editor.same-answers | corpus.edit-fresh |
+| Edit recomputes too much | I6 × O7 queries re-executed per keystroke, ratchet per edit kind | C | editor.keystroke-latency | counter.edit-work |
+| Slow check | 200-line file, corpus × O7 query/instruction counts (C), × O8 (N) | C/N | front.check-latency, front.corpus-latency, editor.keystroke-latency | bench.check-cold |
+| Cancellation ignored | I6 with concurrent edits × O3 (old request returns cancelled before the new one starts) | C | editor.keystroke-latency | test.cancel |
 
 ### 2.8 Editor features (every feature gets hand cases, a corpus property and a broken-file variant)
 
-| Feature | Hand cases (I1 × O1) | Corpus property | Broken files (I4,I5) | Tier |
-|---|---|---|---|---|
-| Diagnostics | expected codes at markers | I2: none; I5: see 2.2 | I4: no error after the cursor except "incomplete" | C |
-| Hover | `// at $1: hover "List<Int>"` | I3 × O2: hover type = checker type at every expression; × O3 non-empty at every identifier | I4,I5 × O3 hover non-empty for names declared before the break | C sample, N all |
-| Hover cost / declaration | `hover contains "O(n log n)"` | I3 × O2 hover cost = `cpl explain` | — | C |
-| Completion | `complete contains sorted`, `complete excludes private` | I4 × O5: the real next identifier is offered; recall@1, @5 per context kind ratcheted | I4 is the broken-file variant by construction | C sample, N all |
-| Completion relevance | ordering cases | I4 × O6 mean rank ratchet | — | C |
-| Signature help | active parameter at each comma | I3 at every argument × O2 active param = checker's argument index | I4 inside unclosed call | C |
-| Definition | target span at markers | I3 × O3 every resolvable name resolves; × O2 target = checker's resolution; into std files | I5 | C |
-| References | full set at markers | I2 × O4 references(definition(x)) contains x for every use | — | C |
-| Rename | edits at markers | I2 × O4 rename to fresh name: re-checks clean, run output same; rename back = identity | — | C sample |
-| Inlay hints | expected hints | I3 × O2 hint type = checker type | — | C |
-| Quick fixes | per diagnostic code with a fix | see 2.2 fix row | — | C |
-| Semantic tokens | token kinds at markers | I2 × O3 tokens cover each name once, kinds match declaration kind | I4 | C |
-| Formatting | see 2.10 | | | |
-| Symbols / outline | expected tree | I2 × O3 every item appears once | I5 | C |
-| Protocol | transcripts: init, open/change/close, cancel, UTF-16 positions, shutdown | I6 random sessions × O3 (no crash, every request answered) | | C |
-| Same answers | — | I3 sample × O2 LSP = CLI `--json` = wasm for hover, diagnostics, definition | | C |
-| Clients | — | I9: start Neovim, VS Code, JetBrains headless, open a file, assert highlighting, a diagnostic, a completion, format | | N |
-| Highlighting grammars | — | I2 × O2 each generated editor grammar (TextMate, Vim, Emacs, tree-sitter) classifies tokens as the lexer does | | C |
-| Editor settings | — | I12 × O10 each plugin exposes exactly the settings the spec lists | | H |
-| Code lenses, commands, import, organize imports, type definition, implementations | one case each × O1 | I2 × O4 organize imports keeps meaning | | C |
+| Feature | Hand cases (I1 × O1) | Corpus property | Broken files (I4,I5) | Tier | Check |
+|---|---|---|---|---|---|
+| Diagnostics | expected codes at markers | I2: none; I5: see 2.2 | I4: no error after the cursor except "incomplete" | C | case.cursor |
+| Hover | `// at $1: hover "List<Int>"` | I3 × O2: hover type = checker type at every expression; × O3 non-empty at every identifier | I4,I5 × O3 hover non-empty for names declared before the break | C sample, N all | corpus.hover-types |
+| Hover cost / declaration | `hover contains "O(n log n)"` | I3 × O2 hover cost = `cpl explain` | — | C | case.cost-facts |
+| Completion | `complete contains sorted`, `complete excludes private` | I4 × O5: the real next identifier is offered; recall@1, @5 per context kind ratcheted | I4 is the broken-file variant by construction | C sample, N all | corpus.completion-replay |
+| Completion relevance | ordering cases | I4 × O6 mean rank ratchet | — | C | corpus.completion-replay |
+| Signature help | active parameter at each comma | I3 at every argument × O2 active param = checker's argument index | I4 inside unclosed call | C | corpus.signature-help |
+| Definition | target span at markers | I3 × O3 every resolvable name resolves; × O2 target = checker's resolution; into std files | I5 | C | corpus.definition |
+| References | full set at markers | I2 × O4 references(definition(x)) contains x for every use | — | C | corpus.references |
+| Rename | edits at markers | I2 × O4 rename to fresh name: re-checks clean, run output same; rename back = identity | — | C sample | corpus.rename |
+| Inlay hints | expected hints | I3 × O2 hint type = checker type | — | C | corpus.hover-types |
+| Quick fixes | per diagnostic code with a fix | see 2.2 fix row | — | C | test.fix-applies |
+| Semantic tokens | token kinds at markers | I2 × O3 tokens cover each name once, kinds match declaration kind | I4 | C | corpus.tokens |
+| Formatting | see 2.10 | | | | fmt.pure |
+| Symbols / outline | expected tree | I2 × O3 every item appears once | I5 | C | corpus.symbols |
+| Protocol | transcripts: init, open/change/close, cancel, UTF-16 positions, shutdown | I6 random sessions × O3 (no crash, every request answered) | | C | test.lsp-protocol |
+| Same answers | — | I3 sample × O2 LSP = CLI `--json` = wasm for hover, diagnostics, definition | | C | corpus.surfaces-agree |
+| Clients | — | I9: start Neovim, VS Code, JetBrains headless, open a file, assert highlighting, a diagnostic, a completion, format | | N | smoke.editor-clients |
+| Highlighting grammars | — | I2 × O2 each generated editor grammar (TextMate, Vim, Emacs, tree-sitter) classifies tokens as the lexer does | | C | test.grammars |
+| Editor settings | — | I12 × O10 each plugin exposes exactly the settings the spec lists | | H | test.editor-settings |
+| Code lenses, commands, import, organize imports, type definition, implementations | one case each × O1 | I2 × O4 organize imports keeps meaning | | C | case.cursor |
 
 Reqs: editor.features, editor.incomplete-files, editor.same-answers, editor.clients, cost.visible.
 
 ### 2.9 CLI and contest
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Command missing or wrong | per command, scripted session in a temp dir × O1 on stdout, files, exit code | C | cli.commands |
-| JSON drifts | every `--json` output × O3 validates against one schema; schema snapshot reviewed | C | cli.json |
-| Layout differs between commands | journey script: import → run → test → stress → submit on one dir × O3 (every command reads what the previous wrote) | C | cli.layout |
-| Multitest / interactive broken | I1 problems of each kind through run/test/stress/submit × O1 | C | cli.multitest-interactive |
-| Submit breaks against a judge | fake judge server × O1; real judges | C fake, N real (non-blocking) | cli.commands |
-| Config ignored | per `cp.toml` key one case × O1; unknown key × O1 error | C | cli.config |
-| Slow run | 200-line file on samples × O7 (C), O8 (N) | C/N | cli.run-latency |
-| Command fails unhelpfully | per command each failure mode (missing file, bad flag, no network) × O1 says why and what to do | C | cli.commands |
-| Environment breaks a command | I11 (CRLF, offline, no compiler, non-ASCII paths) × every command × O3 | C | cli.commands, engine.no-cxx-needed |
-| Command table drifts | I12 × O10 `--help` = spec command table; `--json` keys = spec | H | cli.commands, cli.json |
-| Crash leaves nothing to report | injected internal error × O3 a bug bundle is written, redacted | C | cli.commands |
-| Install / self-update broken | fake release on disk × O1 install, update, pin | N | release.platforms |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Command missing or wrong | per command, scripted session in a temp dir × O1 on stdout, files, exit code | C | cli.commands | test.cli-commands |
+| JSON drifts | every `--json` output × O3 validates against one schema; schema snapshot reviewed | C | cli.json | test.json-schema |
+| Layout differs between commands | journey script: import → run → test → stress → submit on one dir × O3 (every command reads what the previous wrote) | C | cli.layout | test.layout |
+| Multitest / interactive broken | I1 problems of each kind through run/test/stress/submit × O1 | C | cli.multitest-interactive | case.multitest-interactive |
+| Submit breaks against a judge | fake judge server × O1; real judges | C fake, N real (non-blocking) | cli.commands | test.submit-fake |
+| Config ignored | per `cp.toml` key one case × O1; unknown key × O1 error | C | cli.config | test.cli-config |
+| Slow run | 200-line file on samples × O7 (C), O8 (N) | C/N | cli.run-latency | bench.run-warm |
+| Command fails unhelpfully | per command each failure mode (missing file, bad flag, no network) × O1 says why and what to do | C | cli.commands | test.cli-commands |
+| Environment breaks a command | I11 (CRLF, offline, no compiler, non-ASCII paths) × every command × O3 | C | cli.commands, engine.no-cxx-needed | test.cli-env |
+| Command table drifts | I12 × O10 `--help` = spec command table; `--json` keys = spec | H | cli.commands, cli.json | test.cli-table |
+| Crash leaves nothing to report | injected internal error × O3 a bug bundle is written, redacted | C | cli.commands | test.bug-bundle |
+| Install / self-update broken | fake release on disk × O1 install, update, pin | N | release.platforms | test.install |
 
 ### 2.10 Fmt, lint, fix
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Fmt changes meaning | I2,I5 × O4: same tree modulo trivia; same diagnostics; same run output | C | fmt.pure |
-| Fmt not idempotent | I2,I5 × O4 fmt(fmt(s)) = fmt(s) | C | fmt.pure |
-| Fmt differs across surfaces | I2 sample × O2 CLI = LSP = wasm | C | fmt.pure |
-| Edit reformats untouched lines | I6 × O3 range format changes only the edited lines | C | fmt.pure |
-| Lint false positive / negative | per lint before / after / near_miss records × O1 | C | lint.records |
-| Lint noisy on real code | I2 × O6 lint hits on accepted corpus ratcheted down | C | lint.records |
-| Library lint weaker | a test library declares a lint with `@lint` × O2 behaves as a built-in | C | lint.library-declared |
-| Fix engines diverge | fix, lint fix, rename, codemod edits × O3 pass one edit validator | C | fix.engine |
-| Lint misses its bug in real code | plant each lint's bug into I2 programs × O5 the lint fires at the planted line | C | lint.records |
-| Lint claim false | lint witness inputs × O9 run the program on the witness, it fails | C | lint.records |
-| Lint/fmt slow the editor | I2 × O7 lint+fmt cost relative to check | C | editor.keystroke-latency |
-| Docs code blocks unformatted | every doc code block × O4 fmt is identity | C | fmt.pure, docs.generated |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Fmt changes meaning | I2,I5 × O4: same tree modulo trivia; same diagnostics; same run output | C | fmt.pure | fmt.pure |
+| Fmt not idempotent | I2,I5 × O4 fmt(fmt(s)) = fmt(s) | C | fmt.pure | fmt.pure |
+| Fmt differs across surfaces | I2 sample × O2 CLI = LSP = wasm | C | fmt.pure | corpus.surfaces-agree |
+| Edit reformats untouched lines | I6 × O3 range format changes only the edited lines | C | fmt.pure | fmt.range |
+| Lint false positive / negative | per lint before / after / near_miss records × O1 | C | lint.records | lint.records |
+| Lint noisy on real code | I2 × O6 lint hits on accepted corpus ratcheted down | C | lint.records | lint.noise |
+| Library lint weaker | a test library declares a lint with `@lint` × O2 behaves as a built-in | C | lint.library-declared | lint.library |
+| Fix engines diverge | fix, lint fix, rename, codemod edits × O3 pass one edit validator | C | fix.engine | arch.one-edit-engine |
+| Lint misses its bug in real code | plant each lint's bug into I2 programs × O5 the lint fires at the planted line | C | lint.records | lint.planted |
+| Lint claim false | lint witness inputs × O9 run the program on the witness, it fails | C | lint.records | lint.witness |
+| Lint/fmt slow the editor | I2 × O7 lint+fmt cost relative to check | C | editor.keystroke-latency | bench.keystroke |
+| Docs code blocks unformatted | every doc code block × O4 fmt is identity | C | fmt.pure, docs.generated | fmt.pure |
 
 ### 2.11 Stress, trace, debug
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Stress misses a bug | planted-bug programs (wrong vs brute) × O5 stress finds a counterexample in budget | C | debug.wrong-answer-loop |
-| Shrink not minimal | planted bugs × O6 shrunk input size ratchet | C | debug.wrong-answer-loop |
-| Generated input invalid | I10 × O2 the program's own reader accepts every generated input | C | debug.input-model |
-| Real-number or multitest answers misjudged | I1 checker cases × O1 | C | cli.multitest-interactive |
-| WA loop broken | the seven-step walkthrough as one script × O1 per step | C | debug.wrong-answer-loop |
-| Trace wrong or incomplete | I1 × O1 trace snapshot; I2 × O2 replaying trace reproduces output | C | debug.trace |
-| Replay too costly | perf corpus × O7 ops traced / untraced (C), O8 (N) | C/N | debug.replay-overhead |
-| DAP broken | DAP transcripts × O1 | C | debug.trace |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Stress misses a bug | planted-bug programs (wrong vs brute) × O5 stress finds a counterexample in budget | C | debug.wrong-answer-loop | stress.planted |
+| Shrink not minimal | planted bugs × O6 shrunk input size ratchet | C | debug.wrong-answer-loop | stress.planted |
+| Generated input invalid | I10 × O2 the program's own reader accepts every generated input | C | debug.input-model | case.input-model |
+| Real-number or multitest answers misjudged | I1 checker cases × O1 | C | cli.multitest-interactive | case.multitest-interactive |
+| WA loop broken | the seven-step walkthrough as one script × O1 per step | C | debug.wrong-answer-loop | test.wa-loop |
+| Trace wrong or incomplete | I1 × O1 trace snapshot; I2 × O2 replaying trace reproduces output | C | debug.trace | case.trace |
+| Replay too costly | perf corpus × O7 ops traced / untraced (C), O8 (N) | C/N | debug.replay-overhead | counter.trace-ops |
+| DAP broken | DAP transcripts × O1 | C | debug.trace | test.dap |
 
 ### 2.12 Docs, wasm, site, release
 
-| Failure | Test | Tier | Reqs |
-|---|---|---|---|
-| Doc example wrong | every example in handbook, spec, std docs is an I1 case | C | docs.generated |
-| Docs out of date | generated docs × O2 regenerated = committed | C | docs.generated |
-| Chapter missing | — review; requirements check lists the chapter files | | docs.chapters |
-| Stage impure | G2 guardrail; I2 sample × O2 native = wasm answers | C | site.wasm-pure |
-| Wasm too big | build × O6 gzipped size ratchet | C | site.wasm-size |
-| Playground broken | headless browser script: check, run, trace, stress, C++, reload keeps work, share link | N | site.playground |
-| Trace viewer broken | each demo trace page in a headless browser × O3 renders, no console error | N | debug.trace |
-| Not reproducible | build twice in different dirs × O2 byte compare; old pinned solution rebuild | N | release.reproducible |
-| Platform broken | I9 build and C tier on Linux/macOS/Windows | N | release.platforms |
-| Friend cannot finish | agent with only website and docs runs the 7 acceptance steps | N (weekly) | accept.friend-run |
+| Failure | Test | Tier | Reqs | Check |
+|---|---|---|---|---|
+| Doc example wrong | every example in handbook, spec, std docs is an I1 case | C | docs.generated | case.doc-examples |
+| Docs out of date | generated docs × O2 regenerated = committed | C | docs.generated | docs.fresh |
+| Chapter missing | — review; requirements check lists the chapter files | | docs.chapters | — |
+| Stage impure | G2 guardrail; I2 sample × O2 native = wasm answers | C | site.wasm-pure | arch.purity |
+| Wasm too big | build × O6 gzipped size ratchet | C | site.wasm-size | wasm.size |
+| Playground broken | headless browser script: check, run, trace, stress, C++, reload keeps work, share link | N | site.playground | smoke.playground |
+| Trace viewer broken | each demo trace page in a headless browser × O3 renders, no console error | N | debug.trace | smoke.trace-viewer |
+| Not reproducible | build twice in different dirs × O2 byte compare; old pinned solution rebuild | N | release.reproducible | release.reproducible |
+| Platform broken | I9 build and C tier on Linux/macOS/Windows | N | release.platforms | release.platforms |
+| Friend cannot finish | agent with only website and docs runs the 7 acceptance steps | N (weekly) | accept.friend-run | accept.friend-run |
 
 ### 2.13 Engineering guardrails (all hook or C; each runs in under 2 s)
 
-| Id | Check | Reqs |
-|---|---|---|
-| G1 | Crate edges equal the contracts table | eng.contracts-enforced, eng.guardrails |
-| G2 | Compiler crates use no fs, env, clock, threads | site.wasm-pure |
-| G3 | No std name in compiler crates | lang.std-ordinary |
-| G4 | File and function size caps; public surface snapshot per crate | eng.guardrails |
-| G5 | Ratchet files (status, metrics, allowlists, caps) only improve, each commit vs its parent; loosening only via a `tests/debt.toml` row | eng.ratchets-only-tighten, eng.status-only-improves |
-| G6 | Every test, script, workflow and case is reached by a declared suite; warnings are errors | eng.no-dead-weight |
-| G7 | Every requirement has a check, the check is a declared suite, the suite ran | eng.requirements-checked, eng.comprehensive-suite |
-| G8 | `AGENTS.md` under 150 lines, each rule names its check | eng.rules-short |
-| G9 | No second implementation: duplicate-symbol and shim patterns (e.g. two crates exporting the same fact) | eng.one-owner |
-| G10 | Suite budgets: a suite over budget fails C and names its slowest tests | ci.cost-visible, ci.blocking-time |
+| Id | Check | Reqs | Check |
+|---|---|---|---|
+| G1 | Crate edges equal the contracts table | eng.contracts-enforced, eng.guardrails | arch.contracts |
+| G2 | Compiler crates use no fs, env, clock, threads | site.wasm-pure | arch.purity |
+| G3 | No std name in compiler crates | lang.std-ordinary | arch.std-names |
+| G4 | File and function size caps; public surface snapshot per crate | eng.guardrails | arch.surface |
+| G5 | Ratchet files (status, metrics, allowlists, caps) only improve, each commit vs its parent; loosening only via a `tests/debt.toml` row | eng.ratchets-only-tighten, eng.status-only-improves | ratchet.per-commit |
+| G6 | Every test, script, workflow and case is reached by a declared suite; warnings are errors | eng.no-dead-weight | suite.declared |
+| G7 | Every requirement has a check, the check is a declared suite, the suite ran | eng.requirements-checked, eng.comprehensive-suite | req.linked |
+| G8 | `AGENTS.md` under 150 lines, each rule names its check | eng.rules-short | arch.agents-rules |
+| G9 | No second implementation: duplicate-symbol and shim patterns (e.g. two crates exporting the same fact) | eng.one-owner | arch.one-owner |
+| G10 | Suite budgets: a suite over budget fails C and names its slowest tests | ci.cost-visible, ci.blocking-time | ci.wall |
 
 Process requirements (`eng.single-owner-process`, `eng.plan-executable`) are checked by `xtask
 req` and `xtask exit`, not by tests.
 
 ### 2.14 Testing the tests
 
-| Failure | Test | Tier |
-|---|---|---|
-| A suite passes while the compiler is broken | mutation testing of compiler crates (cargo-mutants on changed functions), surviving-mutant count ratcheted | N |
-| A case expectation is vacuous | each I1 case header must constrain something (accept cases assert output or type; reject cases assert code and line) | C (lint on case headers) |
-| A requirement's check does not test it | — review at design time; G7 only proves existence | |
-| A syntax form never reaches a tool | I12 every syntax form × every tool suite × O3 the form occurs in at least one case of each tool | C |
-| The runner itself misreports | runner self-tests: a hanging case times out, an OOM case is named, a stale status row fails, a mid-run rebuild cannot change verdicts | C |
+| Failure | Test | Tier | Check |
+|---|---|---|---|
+| A suite passes while the compiler is broken | mutation testing of compiler crates (cargo-mutants on changed functions), surviving-mutant count ratcheted | N | mutation.sample |
+| A case expectation is vacuous | each I1 case header must constrain something (accept cases assert output or type; reject cases assert code and line) | C (lint on case headers) | case.headers |
+| A requirement's check does not test it | — review at design time; G7 only proves existence | | — |
+| A syntax form never reaches a tool | I12 every syntax form × every tool suite × O3 the form occurs in at least one case of each tool | C | forms.tools |
+| The runner itself misreports | runner self-tests: a hanging case times out, an OOM case is named, a stale status row fails, a mid-run rebuild cannot change verdicts | C | test.runner-self |
 
 ## 3. Shared infrastructure
 

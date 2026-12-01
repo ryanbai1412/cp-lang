@@ -421,3 +421,451 @@ step = "p2.11"
 tier = "nightly"
 oracle = "a full front-end-only corpus run takes < 3 min, one changed case < 10 s, a one-line compiler edit's rebuild < 20 s, on the reference box"
 built = false
+
+[[check]]
+id = "case.parse-roundtrip"
+step = "p2.2"
+tier = "blocking"
+oracle = "print(parse(s)) == s byte for byte on the corpus and broken files"
+built = false
+
+[[check]]
+id = "fuzz.parser"
+step = "p2.2"
+tier = "nightly"
+oracle = "coverage-guided parser fuzzing: no panic, time linear in input"
+built = false
+
+[[check]]
+id = "case.type-stable"
+step = "p1.8"
+tier = "blocking"
+oracle = "`// type at` cases pass, and inferred types are unchanged under alpha-renaming locals and reordering items"
+built = false
+
+[[check]]
+id = "case.diag-text"
+step = "p1.8"
+tier = "blocking"
+oracle = "one case per diagnostic code pins its exact text and related-place labels"
+built = false
+
+[[check]]
+id = "test.fix-applies"
+step = "p2.1"
+tier = "blocking"
+oracle = "every structured fix and did-you-mean, applied, re-checks with its error gone and none new; safe fixes keep run output"
+built = false
+
+[[check]]
+id = "case.std-call-spans"
+step = "p1.8"
+tier = "blocking"
+oracle = "every pub std fn called with generated wrong argument shapes reports its error in the user file"
+built = false
+
+[[check]]
+id = "case.foreign-habits"
+step = "p1.8"
+tier = "blocking"
+oracle = "each C++/Python habit (`i++`, `for (;;)`, `len(x)`, `&&`) gets an error naming the CPL spelling"
+built = false
+
+[[check]]
+id = "counter.hidden-copies"
+step = "p1.8"
+tier = "blocking"
+oracle = "hidden copies per case may only fall (tests/instances.tsv)"
+built = false
+
+[[check]]
+id = "case.opt-agree"
+step = "p1.8"
+tier = "blocking"
+oracle = "every case's output is the same with the optimizer on and off"
+built = false
+
+[[check]]
+id = "case.ir-facts"
+step = "p1.8"
+tier = "blocking"
+oracle = "`// ir:` headers (e.g. no bounds check in a loop) hold on the optimized IR"
+built = false
+
+[[check]]
+id = "case.trap-text"
+step = "p1.8"
+tier = "blocking"
+oracle = "trap cases pin the trap's line, check and named locals"
+built = false
+
+[[check]]
+id = "counter.engine-ops"
+step = "p1.8"
+tier = "blocking"
+oracle = "engine operations on the perf corpus may only fall"
+built = false
+
+[[check]]
+id = "counter.view-allocs"
+step = "p1.8"
+tier = "blocking"
+oracle = "view cases allocate nothing on the engine"
+built = false
+
+[[check]]
+id = "case.op-matrix"
+step = "p1.8"
+tier = "blocking"
+oracle = "every scalar op x edge and random operands x every place kind agrees with an independent model"
+built = false
+
+[[check]]
+id = "case.limits"
+step = "p2.3"
+tier = "blocking"
+oracle = "judge memory and stack limits trap with a limit error naming the case, never an OS kill"
+built = false
+
+[[check]]
+id = "cpp.sanitize"
+step = "p1.8"
+tier = "nightly"
+oracle = "emitted C++ builds on each judge g++ and clang with -Wall -Werror subset, and runs clean under ASan/UBSan"
+built = false
+
+[[check]]
+id = "case.grader"
+step = "p2.3"
+tier = "blocking"
+oracle = "IOI grader problems link against their grader and pass"
+built = false
+
+[[check]]
+id = "std.stated-costs"
+step = "p3"
+tier = "nightly"
+oracle = "each std fn's stated cost holds at n = 10^6 and its op count grows within the bound over 3 sizes"
+built = false
+
+[[check]]
+id = "case.vocab-matrix"
+step = "p3"
+tier = "blocking"
+oracle = "every vocabulary fn x every sequence shape checks and answers as on List"
+built = false
+
+[[check]]
+id = "bench.library-checker"
+step = "p3"
+tier = "nightly"
+oracle = "the Library Checker set within its time ratio of C++"
+built = false
+
+[[check]]
+id = "corpus.edit-fresh"
+step = "p2.1"
+tier = "blocking"
+oracle = "after each scripted edit every query answer equals a fresh database's"
+built = false
+
+[[check]]
+id = "test.cancel"
+step = "p2.4"
+tier = "blocking"
+oracle = "an old request returns cancelled before the new one starts under concurrent edits"
+built = false
+
+[[check]]
+id = "corpus.signature-help"
+step = "p2.2"
+tier = "blocking"
+oracle = "at every corpus argument the active parameter equals the checker's argument index"
+built = false
+
+[[check]]
+id = "corpus.definition"
+step = "p2.2"
+tier = "blocking"
+oracle = "every resolvable corpus name resolves, to the checker's target"
+built = false
+
+[[check]]
+id = "corpus.references"
+step = "p2.2"
+tier = "blocking"
+oracle = "references(definition(x)) contains x for every corpus use"
+built = false
+
+[[check]]
+id = "corpus.rename"
+step = "p2.2"
+tier = "blocking"
+oracle = "renaming to a fresh name re-checks clean with the same output; renaming back is the identity"
+built = false
+
+[[check]]
+id = "corpus.tokens"
+step = "p2.2"
+tier = "blocking"
+oracle = "semantic tokens cover each name once, with its declaration's kind"
+built = false
+
+[[check]]
+id = "corpus.symbols"
+step = "p2.2"
+tier = "blocking"
+oracle = "every corpus item appears once in symbols, broken files included"
+built = false
+
+[[check]]
+id = "test.lsp-protocol"
+step = "p2.4"
+tier = "blocking"
+oracle = "protocol transcripts pass and random sessions answer every request without a crash"
+built = false
+
+[[check]]
+id = "corpus.surfaces-agree"
+step = "p2.7"
+tier = "blocking"
+oracle = "LSP, CLI --json and wasm give the same hover, diagnostics, definition and fmt on a corpus sample"
+built = false
+
+[[check]]
+id = "test.grammars"
+step = "p2.4"
+tier = "blocking"
+oracle = "each generated editor grammar classifies tokens as the lexer does"
+built = false
+
+[[check]]
+id = "test.editor-settings"
+step = "p2.4"
+tier = "commit"
+oracle = "each editor plugin exposes exactly the settings the spec lists"
+built = false
+
+[[check]]
+id = "test.submit-fake"
+step = "p2.3"
+tier = "blocking"
+oracle = "submit against a fake judge server works end to end"
+built = false
+
+[[check]]
+id = "test.cli-config"
+step = "p2.3"
+tier = "blocking"
+oracle = "each cp.toml key has a case; an unknown key is an error"
+built = false
+
+[[check]]
+id = "test.cli-env"
+step = "p2.3"
+tier = "blocking"
+oracle = "every command works with CRLF, offline, no compiler and non-ASCII paths"
+built = false
+
+[[check]]
+id = "test.cli-table"
+step = "p2.3"
+tier = "commit"
+oracle = "--help and --json keys equal the spec's command table"
+built = false
+
+[[check]]
+id = "test.bug-bundle"
+step = "p2.3"
+tier = "blocking"
+oracle = "an injected internal error writes a redacted bug bundle"
+built = false
+
+[[check]]
+id = "test.install"
+step = "p3"
+tier = "nightly"
+oracle = "install, update and pin from a fake release on disk"
+built = false
+
+[[check]]
+id = "fmt.pure"
+step = "p2.7"
+tier = "blocking"
+oracle = "fmt keeps the tree modulo trivia, diagnostics and run output; it is idempotent; doc code blocks are formatted"
+built = false
+
+[[check]]
+id = "fmt.range"
+step = "p2.7"
+tier = "blocking"
+oracle = "range format changes only the edited lines"
+built = false
+
+[[check]]
+id = "lint.records"
+step = "p2.6"
+tier = "blocking"
+oracle = "each lint's before / after / near_miss records hold"
+built = false
+
+[[check]]
+id = "lint.noise"
+step = "p2.6"
+tier = "blocking"
+oracle = "lint hits on the accepted corpus may only fall"
+built = false
+
+[[check]]
+id = "lint.library"
+step = "p2.6"
+tier = "blocking"
+oracle = "a test library's `@lint` behaves as a built-in lint"
+built = false
+
+[[check]]
+id = "lint.planted"
+step = "p2.6"
+tier = "blocking"
+oracle = "each lint fires at its bug planted into corpus programs"
+built = false
+
+[[check]]
+id = "lint.witness"
+step = "p2.6"
+tier = "blocking"
+oracle = "each lint's witness input makes the flagged program fail"
+built = false
+
+[[check]]
+id = "stress.planted"
+step = "p2.5"
+tier = "blocking"
+oracle = "stress finds each planted bug within budget, shrunk input size may only fall"
+built = false
+
+[[check]]
+id = "test.wa-loop"
+step = "p2.5"
+tier = "blocking"
+oracle = "the seven-step wrong-answer walkthrough passes as one script"
+built = false
+
+[[check]]
+id = "case.trace"
+step = "p2.5"
+tier = "blocking"
+oracle = "trace snapshots match, and replaying a trace reproduces the output"
+built = false
+
+[[check]]
+id = "counter.trace-ops"
+step = "p2.5"
+tier = "blocking"
+oracle = "traced over untraced ops on the perf corpus may only fall"
+built = false
+
+[[check]]
+id = "test.dap"
+step = "p3"
+tier = "blocking"
+oracle = "DAP transcripts pass"
+built = false
+
+[[check]]
+id = "case.doc-examples"
+step = "p2.7"
+tier = "blocking"
+oracle = "every example in the handbook, spec and std docs runs as a case"
+built = false
+
+[[check]]
+id = "docs.fresh"
+step = "p2.7"
+tier = "blocking"
+oracle = "regenerated docs equal the committed ones"
+built = false
+
+[[check]]
+id = "wasm.size"
+step = "p2.7"
+tier = "blocking"
+oracle = "gzipped wasm size may only fall"
+built = false
+
+[[check]]
+id = "smoke.playground"
+step = "p3"
+tier = "nightly"
+oracle = "headless playground: check, run, trace, stress, C++, reload, share link"
+built = false
+
+[[check]]
+id = "smoke.trace-viewer"
+step = "p3"
+tier = "nightly"
+oracle = "each demo trace page renders with no console error"
+built = false
+
+[[check]]
+id = "release.reproducible"
+step = "p3"
+tier = "nightly"
+oracle = "two builds in different dirs are byte-identical"
+built = false
+
+[[check]]
+id = "release.platforms"
+step = "p3"
+tier = "nightly"
+oracle = "build and the blocking tier pass on Linux, macOS and Windows"
+built = false
+
+[[check]]
+id = "arch.surface"
+step = "p2.10"
+tier = "commit"
+oracle = "per-crate public surface snapshots change only with the commit that changes the contract"
+built = false
+
+[[check]]
+id = "arch.one-owner"
+step = "p2.10"
+tier = "commit"
+oracle = "each fact in guardrails.md's one-owner table has one implementing crate and fn; no second matcher, printer or lookup"
+built = false
+
+[[check]]
+id = "mutation.sample"
+step = "p2.10"
+tier = "nightly"
+oracle = "cargo-mutants on changed compiler fns; surviving mutants may only fall"
+built = false
+
+[[check]]
+id = "case.headers"
+step = "p1.8"
+tier = "commit"
+oracle = "every case header constrains something: accept cases output or type, reject cases code and line"
+built = false
+
+[[check]]
+id = "forms.tools"
+step = "p2.7"
+tier = "blocking"
+oracle = "every syntax form occurs in at least one case of each tool suite"
+built = false
+
+[[check]]
+id = "test.runner-self"
+step = "p1.8"
+tier = "blocking"
+oracle = "a hanging case times out, an OOM is named, a stale row fails, a mid-run rebuild can't change verdicts"
+built = false
+
+[[check]]
+id = "grid.sync"
+step = "p1.8"
+tier = "commit"
+oracle = "every row of testing.md's capability grid names a check in checks.toml, or `—` where the design says it is a review"
+built = true
