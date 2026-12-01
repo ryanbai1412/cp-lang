@@ -911,45 +911,48 @@ fn judged(
             );
         }
     }
-    let cpp = forms.cpp();
-    let bin = match cxx::build(cpp.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
-        Ok((bin, _)) => bin,
-        Err(e) => return done("no-cxx", e.lines().take(4).collect::<Vec<_>>().join(" | ")),
-    };
-    let judge = cpl_judge::resolve(path, text, None).ok();
-    let interactor = forms.judge_cpp();
-    let built = match &interactor {
-        Some(j) => match cxx::build(j.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
-            Ok((judge, _)) => run_judged(&bin, &judge, &forms.dir.join("in"), limit),
+    // `CPL_NEXT_FRONT`: a front-end loop compares the engines only, without building C++.
+    if !cpl_env::NEXT_FRONT.is_set() {
+        let cpp = forms.cpp();
+        let bin = match cxx::build(cpp.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
+            Ok((bin, _)) => bin,
             Err(e) => return done("no-cxx", e.lines().take(4).collect::<Vec<_>>().join(" | ")),
-        },
-        None => run_kept_on(&bin, judge.as_ref(), &input, limit),
-    };
-    if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
-        return done(v, d);
-    }
-    // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
-    fn judged(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
-        let lines = r.stderr.lines().filter(|l| !l.starts_with("call stack: "));
-        (r.status, &r.stdout, lines.collect())
-    }
-    // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
-    // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
-    let ended = |r: &Ran| (r.status, r.stdout.clone());
-    let agree = match &interactor {
-        Some(_) => ended(&raw) == ended(&built),
-        None => judged(&raw) == judged(&built),
-    };
-    if !agree {
-        return done(
-            "split",
-            format!(
-                "C++: exit {:?}: {} {}",
-                built.status,
-                first(&built.stdout),
-                first(&built.stderr)
-            ),
-        );
+        };
+        let judge = cpl_judge::resolve(path, text, None).ok();
+        let interactor = forms.judge_cpp();
+        let built = match &interactor {
+            Some(j) => match cxx::build(j.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
+                Ok((judge, _)) => run_judged(&bin, &judge, &forms.dir.join("in"), limit),
+                Err(e) => return done("no-cxx", e.lines().take(4).collect::<Vec<_>>().join(" | ")),
+            },
+            None => run_kept_on(&bin, judge.as_ref(), &input, limit),
+        };
+        if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
+            return done(v, d);
+        }
+        // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
+        fn judged(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
+            let lines = r.stderr.lines().filter(|l| !l.starts_with("call stack: "));
+            (r.status, &r.stdout, lines.collect())
+        }
+        // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
+        // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
+        let ended = |r: &Ran| (r.status, r.stdout.clone());
+        let agree = match &interactor {
+            Some(_) => ended(&raw) == ended(&built),
+            None => judged(&raw) == judged(&built),
+        };
+        if !agree {
+            return done(
+                "split",
+                format!(
+                    "C++: exit {:?}: {} {}",
+                    built.status,
+                    first(&built.stdout),
+                    first(&built.stderr)
+                ),
+            );
+        }
     }
     let trapped = raw.status == Some(3);
     match expect {

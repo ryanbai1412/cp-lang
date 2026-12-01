@@ -120,6 +120,9 @@ vars! {
     /// (`scripts/compare.py` passes it the cases it compares); like `CPL_NEXT_ONLY`, a quick
     /// loop's, never the gate's.
     NEXT_CASES = "CPL_NEXT_CASES";
+    /// Set (to anything): cpl-next's conformance test checks verdicts and the engines' runs but
+    /// builds no C++, for a quick front-end loop; never the gate's.
+    NEXT_FRONT = "CPL_NEXT_FRONT";
     /// `i/n`: cpl-next's conformance test runs the i-th of n shards of the cases, split by a hash
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
     /// the full run.
