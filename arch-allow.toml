@@ -227,7 +227,6 @@
 "crates/cpl-next/src/bin/cpl-next-oracle.rs" = 1
 "crates/cpl-next/src/consts.rs" = 6
 "crates/cpl-next/src/facade.rs" = 2
-"crates/cpl-next/src/front.rs" = 4
 "crates/cpl-next/src/front/items.rs" = 2
 "crates/cpl-next/src/inputs.rs" = 2
 "crates/cpl-next/src/lib.rs" = 2
