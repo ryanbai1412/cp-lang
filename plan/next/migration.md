@@ -14,7 +14,7 @@ L several days (Devin time).
 | m5 fmt | fmt reads the old tree (5 names) | - | S | low | cpl-fmt depends on cpl-next-syntax only; fmt use cases at baseline |
 | m6 tools | cli, contest, doc, stress, lsp, lint read the old AST (321 uses) | m4 | L | high | per tool: no `cpl_syntax`/`today::`; its use-case tests at baseline, or each loss listed in `baseline.tsv` with a requirement id |
 | m7 delete | old pipeline (about 210k lines), cpl-conform, old facade | m5, m6 | S | irreversible (git keeps it) | the crates are gone; arch forbids their names; `xtask req` passes |
-| m8 own | phase-1 ownership: keeps through `T`, two wip branches | m3 | M | med | std-own and own cases at or above baseline; both wip branches merged or deleted |
+| m8 phase 1 | every fact has one owner (`handbook/design/v2/12-reorder.md`): 757-761 in the walker (with both wip branches and keeps through `T`); lender-cell region, `min=` order and E0302 bugs; `fields` bounds (756); R7 legality per generic body, `own::after` only copies and drops | m3 | L | med | each 757-761 `gap` case flipped; every one-owner rule of design 01-06 has a mechanical check or a listed gap |
 | m9 latency | `print(1) --check` 0.70 s vs 150 ms | m3 | M | med | bench `front.check-latency` under 150 ms; corpus check in budget |
 | m10 shape | crate names differ from contracts; cpl-next holds a CLI, oracle and lists | m7 | M | low | crate names equal contract names; arch.toml derived from the contracts table |
 | m11 checks | 56 requirements, 0 checks built | m3 | L | med | `xtask req` reports every requirement's check built and run |
