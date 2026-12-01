@@ -198,6 +198,8 @@ pub trait Items: Texts {
     fn f(&self, id: FnId) -> &FnDecl;
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
+    /// Every struct, by id.
+    fn struct_ids(&self) -> Vec<StructId>;
     /// Impl `i`, an index into the program's impls.
     fn imp(&self, i: crate::decls::ImplId) -> &ImplDecl;
     /// Where impl `i` is among the impls, in the order they were built.
@@ -397,6 +399,9 @@ impl Items for Decls {
     }
     fn t(&self, id: TraitId) -> &TraitDecl {
         &self.traits[id]
+    }
+    fn struct_ids(&self) -> Vec<StructId> {
+        self.structs.ids().collect()
     }
     fn imp(&self, i: crate::decls::ImplId) -> &ImplDecl {
         &self.impls[i]

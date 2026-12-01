@@ -23,6 +23,12 @@ they differ.
 R1 → R2 → R3 → step 4 (checker independence) → R7 → R4 with R5 → R6 alongside;
 renames last.
 
+Phase 1 (every fact has one owner) ends when every ownership rule in 01–06
+has a mechanical check (a crate edge in `arch.toml`, visibility, a lint or a
+test such as the CLI/editor diagnostic differential), or is listed here as a
+known gap. Conformance is held at parity until then, not hill-climbed; the
+burn-down comes after, and these checks keep its fixes in the owning layer.
+
 ## Not adopted
 
 Per-crate `clippy.toml` files and `layer-lints`, `driver-thin`, `[owners]`

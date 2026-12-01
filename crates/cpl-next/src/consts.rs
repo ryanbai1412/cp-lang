@@ -159,7 +159,7 @@ pub(crate) fn marked_run_top(db: &Db, k: &RunKey) -> Result<lower::Lowered, DbEr
     let loaded = linked::loaded(db, &k.scope);
     let t = db.get::<linked::RunTop>(k)?.0;
     let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
-    let mut low = lower::lower(&d, &t, k.build.checks, &k.values(db), &loaded);
+    let mut low = lower::lower(&*d, &t, k.build.checks, &k.values(db), &loaded);
     crate::mark_top(&*d, &mut low, &keyed.lends());
     Ok(low)
 }

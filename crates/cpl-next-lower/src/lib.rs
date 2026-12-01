@@ -7,7 +7,7 @@ use cpl_next_base::ids::{FileId, ItemId, SourceId};
 use cpl_next_base::ops::{BinOp, CmpOp};
 use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_check::*;
-use cpl_next_decls::decls::{Decls, FnDecl, Owner, SelfMode};
+use cpl_next_decls::decls::{FnDecl, Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::ends;
@@ -87,7 +87,7 @@ pub fn fields(d: &dyn cpl_next_decls::views::Items, values: &dyn Consts, s: Stru
 /// What it gives sets and the domains it declares are the top answer's, which link reads as
 /// it reads every body's.
 pub fn lower(
-    d: &Decls,
+    d: &dyn LowerInputs,
     top: &BodyAnswer,
     checks: Checks,
     values: &dyn Consts,
@@ -172,7 +172,7 @@ pub fn lower(
     cpl_next_ir::order::sort_in(&mut keys, order);
     let fs = keys.iter().map(|k| &funcs[k]);
     let bad = verify::all(fs, Stage::Generic, &[], globals.len());
-    let mut ss: Vec<StructId> = d.structs.ids().collect();
+    let mut ss: Vec<StructId> = d.struct_ids();
     cpl_next_ir::order::sort_in(&mut ss, order);
     let laid: Vec<Vec<Ty>> = ss.iter().map(|s| fields(d, values, *s)).collect();
     let fields = verify::fields(laid.iter());
@@ -184,6 +184,10 @@ pub fn lower(
         globals,
     }
 }
+
+/// What lowering reads of the declarations: the items a body names and each fn's facts.
+pub trait LowerInputs: Signatures + cpl_next_decls::views::FnFacts {}
+impl<T: Signatures + cpl_next_decls::views::FnFacts + ?Sized> LowerInputs for T {}
 
 /// What lowering one body reads beyond the body, each answered by its key: the items it names,
 /// its lines, the globals' types as the top level left them, which fns have a checked body, the

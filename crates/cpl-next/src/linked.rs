@@ -668,7 +668,7 @@ impl Query for LoweredTop {
         let keyed = DbKeyed::program(db, root, build);
         let values = keyed.values();
         Ok(Shared(Arc::new(crate::lower::lower(
-            &d,
+            &*d,
             &t,
             build.checks,
             &values,
