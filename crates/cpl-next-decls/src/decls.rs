@@ -18,6 +18,7 @@ pub(crate) use attr_rules::form_role;
 mod bounds;
 mod collect;
 mod domains;
+mod fn_ty;
 pub(crate) mod forms;
 mod impls;
 mod indexed;
@@ -1464,10 +1465,11 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     }
     cx.doms = tyconv::Doms::of(&ret_doms);
     let receiver = (self_mode != SelfMode::None).then_some(self_name);
+    let lent = result::receiver_lent(f);
     let (ret, region, lends) =
         match result::of(&mut cx, f, receiver, &param_syms, &item, &mut errors) {
             Some(r) => (r.ret, r.region, r.lends),
-            None => (sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()), None, None),
+            None => (sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()), None, lent),
         };
     let n_ret_sets = (sig.as_ref().filter(|_| f.ret.is_none()))
         .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);

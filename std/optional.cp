@@ -31,7 +31,7 @@ pub struct Optional<T>:
 
 /// `Some(v)`: `v`, present (R01.5.6); `Some(p)` matches it (R01.7.1).
 @pattern
-pub fn Some<T>(v: T) -> ?T = v
+pub fn Some<T>(var v: T) -> ?T = v
 
 /// Both empty, or both holding equal values; `?T` is not `Ord` (R02.4.5).
 impl<T: Eq> Eq for Optional<T>:

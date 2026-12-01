@@ -261,7 +261,7 @@ pub struct RingRange<D>():
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[1, 2, 3].ring.span(2, 2).start == 2`
-    @get pub fn start(self) -> D = at!
+    @get pub fn start(self) -> lends D = at!
 
     /// \(O(1)\). The last position.
     ///

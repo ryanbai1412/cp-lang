@@ -434,29 +434,7 @@ pub(super) fn conv(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             None => Ty::Error,
         },
         Type::Array(a) => conv_array(cx, a, errors),
-        Type::Fn(f) => {
-            let ps = match f.param() {
-                Some(Type::Tuple(ts)) => (ts.elems().into_iter())
-                    .map(|(m, x)| {
-                        let x = conv(cx, &x, errors);
-                        if m {
-                            Ty::Mut(Box::new(x))
-                        } else {
-                            x
-                        }
-                    })
-                    .collect(),
-                Some(p) => vec![conv(cx, &p, errors)],
-                None => Vec::new(),
-            };
-            let r = match f.ret() {
-                Some(r) if r.is_yields() => unbuilt("Yields", errors),
-                Some(r) => r.ty().map_or(Ty::Unit, |r| conv(cx, &r, errors)),
-                None => Ty::Unit,
-            };
-            let set = slot(cx);
-            Ty::Fn(ps, Box::new(r), set)
-        }
+        Type::Fn(f) => super::fn_ty::conv_fn(cx, f, errors),
         Type::TypeOf(o) => item_of(cx, o, errors),
         Type::DomainBinder(b) => (b.name().and_then(|n| cx.syms.get(n.text())))
             .and_then(|s| cx.doms.get(&s).cloned())
@@ -733,7 +711,7 @@ fn unknown(n: &str, errors: &mut Vec<Msg>) -> Ty {
     Ty::Error
 }
 
-fn unbuilt(kind: &str, errors: &mut Vec<Msg>) -> Ty {
+pub(super) fn unbuilt(kind: &str, errors: &mut Vec<Msg>) -> Ty {
     errors.push(
         Unbuilt::Type {
             kind: kind.to_string(),

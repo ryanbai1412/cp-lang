@@ -747,7 +747,7 @@ impl Link<'_> {
             Ty::Raw(e) => CTy::Raw(Box::new(self.ty(e, env))),
             Ty::Ref(e) => CTy::Ref(Box::new(self.ty(e, env))),
             // The place a `mut` parameter is lent has the parameter's own type.
-            Ty::Mut(e) => self.ty(e, env),
+            Ty::Mut(e) | Ty::Lends(e) => self.ty(e, env),
             Ty::Lent(e) => match self.ty(e, env) {
                 CTy::Lent(t) => CTy::Lent(t),
                 t => {
@@ -1896,6 +1896,7 @@ impl<'t> Named<'t> {
             | Ty::Ref(t)
             | Ty::Lent(t)
             | Ty::Mut(t)
+            | Ty::Lends(t)
             | Ty::RangeTo(t, ..)
             | Ty::Field(t, _) => self.ty(t),
             Ty::Clo(c) => self.clo(c),

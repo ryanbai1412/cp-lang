@@ -256,13 +256,13 @@ impl<D: Domain> Contains<D> for Range<D>:
         holds(self, x.ord)
 /// `s[r]`: the view of `s` over the keys in `r`, made in O(1); traps R0101 unless `r` is a run of
 /// `s`'s keys (R07.4.6). An empty `r` is the empty view at its start.
-@index pub fn slice<S: Indexed<D, T>, D: Domain, T>(self: S, r: Range<D>) -> Slice<S>:
+@index pub fn slice<S: Indexed<D, T>, D: Domain, T>(self: S, r: Range<D>) -> lends Slice<S>:
     let (i, ok) = run_in(self.keys, r)
     check_key(ok)
     Slice(self, i, i + r.len)
 /// `s[lo..]`, `s[..hi]`, `s[..=hi]` and `s[..]`: an end left out is that end of `s`'s keys; traps
 /// R0101 unless the ends are keys of `s` in order, or its end (R07.4.6).
-@index pub fn slice_ends<S: Indexed<D, T>, D: Domain, T>(self: S, lo: ?D, hi: ?D, through: Bool) -> Slice<S>:
+@index pub fn slice_ends<S: Indexed<D, T>, D: Domain, T>(self: S, lo: ?D, hi: ?D, through: Bool) -> lends Slice<S>:
     let (i, j, ok) = cut_ends(self.keys, lo, hi, through)
     check_key(ok)
     Slice(self, i, j)

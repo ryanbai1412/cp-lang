@@ -174,6 +174,7 @@ impl Ordered for Ty {
             Var(_) => 22,
             Error => 23,
             Field(..) => 24,
+            Lends(_) => 25,
         };
         match (self, o) {
             (Range(a, b), Range(c, d)) => (a, b).cmp(&(c, d)),

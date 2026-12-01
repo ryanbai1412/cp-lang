@@ -347,7 +347,7 @@ impl Declared {
             match t {
                 Ty::Param(_) | Ty::Field(..) => true,
                 Ty::Struct(_, ts, _) => ts.iter().any(has),
-                Ty::Raw(t) | Ty::Ref(t) | Ty::Mut(t) | Ty::RangeTo(t, ..) => has(t),
+                Ty::Raw(t) | Ty::Ref(t) | Ty::Mut(t) | Ty::Lends(t) | Ty::RangeTo(t, ..) => has(t),
                 _ => false,
             }
         }

@@ -207,9 +207,9 @@ pub struct Rooted<V, Pre: Ordered, A>:
                     if not seen[v]:
                         seen[v] = true
                         par[v] = Some(u)
-                        in_arc[v] = Some(a)
                         dep[v] = dep[u] + 1
                         far[v] = far[u] + arc_len(a)
+                        in_arc[v] = Some(a)
                         bfs.push(v)
                 k1[u] = bfs.len
         assert bfs.len > 0 and bfs.len == V.count

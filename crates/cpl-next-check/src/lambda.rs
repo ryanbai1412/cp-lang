@@ -170,6 +170,7 @@ impl<'a> Infer<'a> {
             Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
                 self.sets_in(&e, out)
             }
+            Ty::Lends(e) => self.sets_in(&e, out),
             Ty::Struct(_, ts, ss) => {
                 ts.iter().for_each(|t| self.sets_in(t, out));
                 out.extend(ss);
@@ -225,7 +226,7 @@ impl<'a> Infer<'a> {
         // literal is (R08.2.11).
         let open = matches!(&expected, Some(Ty::Var(v)) if !self.obliged(*v));
         let (eps, er) = match &expected {
-            Some(Ty::Fn(ps, r, _)) => (Some(ps.clone()), Some((**r).clone())),
+            Some(Ty::Fn(ps, r, _)) => (Some(ps.clone()), Some(r.result().clone())),
             _ if open => (Some(vec![Ty::Int; params.len()]), None),
             _ => (None, None),
         };

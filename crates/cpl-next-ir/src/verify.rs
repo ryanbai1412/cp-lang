@@ -139,7 +139,7 @@ impl StageTy for Ty {
             Ty::Var(_) => Some("an unsolved type variable"),
             Ty::Const(ConstArg::At(_)) => Some("a constant argument check did not evaluate"),
             Ty::Lent(_) | Ty::Ref(_) => Some("a lend or reference chosen before ownership"),
-            Ty::Raw(t) | Ty::Mut(t) | Ty::RangeTo(t, ..) => t.wrong(Stage::Generic),
+            Ty::Raw(t) | Ty::Mut(t) | Ty::Lends(t) | Ty::RangeTo(t, ..) => t.wrong(Stage::Generic),
             Ty::RangeEnds { lo, hi, .. } => {
                 let ends = [lo, hi].map(|e| match e {
                     End::Of(t) => Some(&**t),

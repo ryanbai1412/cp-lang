@@ -341,7 +341,7 @@ impl<K, V> Map<K, V>:
 
 impl<K: Ord, V> Map<K, V>:
     /// `k`'s value, or `None` when `k` is absent.
-    pub fn get(self, k: K) -> ?V:
+    pub fn get(self, k: K) -> lends ?V:
         let i = t.find(k)
         if i < 0: None else: Some(t.vals[i])
 
@@ -378,7 +378,7 @@ impl<K: Ord, V> Contains<K> for Map<K, V>:
     fn contains(self, k: K) -> Bool = t.find(k) >= 0
 
 impl<K: Ord, V> IndexGet<K, V> for Map<K, V>:
-    fn at(self, k: K) -> V:
+    fn at(self, k: K) -> lends V:
         let i = t.find(k)
         check_key(i >= 0)
         t.vals[i]
