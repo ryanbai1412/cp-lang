@@ -12182,7 +12182,10 @@ std-flow/add-both-undirected.cp	check	next	pass
 std-flow/add-both-undirected.cp	run	canonical	pass	
 std-flow/add-both-undirected.cp	run	engine	pass	
 std-flow/add-both-undirected.cp	run	interp	pass	
-std-flow/arcs.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-flow/arcs.cp	check	next	pass	
+std-flow/arcs.cp	run	canonical	pass	
+std-flow/arcs.cp	run	engine	pass	
+std-flow/arcs.cp	run	interp	pass	
 std-flow/best-matching-matches-brute-force.cp	check	next	timeout	the interpreter passed 10 s
 std-flow/cancel-cycles-negative-cycle.cp	check	next	pass	
 std-flow/cancel-cycles-negative-cycle.cp	run	canonical	pass	
@@ -12746,7 +12749,10 @@ std-graph/graph-peel-method.cp	run	canonical	pass
 std-graph/graph-peel-method.cp	run	cpp	pass	
 std-graph/graph-peel-method.cp	run	engine	pass	
 std-graph/graph-peel-method.cp	run	interp	pass	
-std-graph/graph-transpose.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-graph/graph-transpose.cp	check	next	pass	
+std-graph/graph-transpose.cp	run	canonical	pass	
+std-graph/graph-transpose.cp	run	engine	pass	
+std-graph/graph-transpose.cp	run	interp	pass	
 std-graph/hops-single-vertex.cp	check	next	pass	
 std-graph/hops-single-vertex.cp	run	canonical	pass	
 std-graph/hops-single-vertex.cp	run	engine	pass	
@@ -14327,8 +14333,8 @@ std-models/flatmap.cp	run	cpp	pass
 std-models/flatmap.cp	run	engine	pass	
 std-models/flatmap.cp	run	interp	pass	
 std-models/flip.cp	check	next	timeout	the interpreter passed 10 s
-std-models/flow-matching.cp	check	next	wrong-reject	own: std.seq:117:72: E0603: this returns a value that borrows `p`: `p` is lent by the caller; return a `.clone()`
-std-models/flow-network.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/flow-matching.cp	check	next	timeout	the interpreter passed 10 s
+std-models/flow-network.cp	check	next	wrong-reject	own: std.flow:282:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
 std-models/flush.cp	check	next	pass	
 std-models/flush.cp	run	canonical	pass	
 std-models/flush.cp	run	engine	pass	
@@ -14354,10 +14360,10 @@ std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302
 std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
-std-models/geometry-planar.cp	check	next	wrong-reject	own: std.seq:1236:5: E0602: `self` is written here while `t`, which borrows it, is still used
-std-models/graph-cuts.cp	check	next	wrong-reject	own: std.graph:1680:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-models/graph-misc.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-models/graph-paths.cp	check	next	wrong-reject	own: std.graph:358:9: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/geometry-planar.cp	check	next	timeout	the interpreter passed 10 s
+std-models/graph-cuts.cp	check	next	timeout	the interpreter passed 10 s
+std-models/graph-misc.cp	check	next	timeout	the interpreter passed 10 s
+std-models/graph-paths.cp	check	next	timeout	the interpreter passed 10 s
 std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-models/grid.cp	check	next	pass	
@@ -14482,7 +14488,10 @@ std-models/merge-trees.cp	check	next	pass
 std-models/merge-trees.cp	run	canonical	pass	
 std-models/merge-trees.cp	run	engine	pass	
 std-models/merge-trees.cp	run	interp	pass	
-std-models/mo.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/mo.cp	check	next	pass	
+std-models/mo.cp	run	canonical	pass	
+std-models/mo.cp	run	engine	pass	
+std-models/mo.cp	run	interp	pass	
 std-models/mod.cp	check	next	pass	
 std-models/mod.cp	run	canonical	pass	
 std-models/mod.cp	run	engine	pass	
@@ -14578,7 +14587,10 @@ std-models/rng.cp	run	engine	pass
 std-models/rng.cp	run	interp	pass	
 std-models/rooted.cp	check	next	unbuilt	check: program:72:10: slice: derived `Eq` for `Visit<V, V>`
 std-models/rope.cp	check	next	wrong-reject	check: program:35:13: E0606: `Slice<List<Tuple2<Int, Int>>>` does not implement `Add`
-std-models/search.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/search.cp	check	next	pass	
+std-models/search.cp	run	canonical	pass	
+std-models/search.cp	run	engine	pass	
+std-models/search.cp	run	interp	pass	
 std-models/segtree.cp	check	next	wrong-reject	own: program:26:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/segtree2d.cp	check	next	wrong-reject	own: program:23:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/seq-fold.cp	check	next	timeout	the interpreter passed 10 s
@@ -14627,7 +14639,10 @@ std-models/sparse2d.cp	check	next	pass
 std-models/sparse2d.cp	run	canonical	pass	
 std-models/sparse2d.cp	run	engine	pass	
 std-models/sparse2d.cp	run	interp	pass	
-std-models/spec.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/spec.cp	check	next	pass	
+std-models/spec.cp	run	canonical	pass	
+std-models/spec.cp	run	engine	pass	
+std-models/spec.cp	run	interp	pass	
 std-models/strings-automata.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-models/strings-hash.cp	check	next	pass	
 std-models/strings-hash.cp	run	canonical	pass	
@@ -14653,7 +14668,10 @@ std-models/wavelet-matrix.cp	run	canonical	pass
 std-models/wavelet-matrix.cp	run	cpp	pass	
 std-models/wavelet-matrix.cp	run	engine	pass	
 std-models/wavelet-matrix.cp	run	interp	pass	
-std-models/window.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/window.cp	check	next	pass	
+std-models/window.cp	run	canonical	pass	
+std-models/window.cp	run	engine	pass	
+std-models/window.cp	run	interp	pass	
 std-models/write.cp	check	next	pass	
 std-models/write.cp	run	canonical	pass	
 std-models/write.cp	run	cpp	pass	
@@ -15612,7 +15630,7 @@ std-seq/pairs-all-and-count-default.cp	run	cpp	pass
 std-seq/pairs-all-and-count-default.cp	run	engine	pass	
 std-seq/pairs-all-and-count-default.cp	run	interp	pass	
 std-seq/pairs-method-view-lends-its-source.cp	check	next	pass	
-std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	check	next	unbuilt	check: program:8:28: E0302: expected `List<Int>`, found `Array<0..=1, Int>`
+std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	check	next	wrong-reject	check: program:8:28: E0302: expected `List<Int>`, found `Array<0..=1, Int>`
 std-seq/pairs-view-lends-its-source.cp	check	next	pass	
 std-seq/partition-empty-and-all-kept.cp	check	next	pass	
 std-seq/partition-empty-and-all-kept.cp	run	canonical	pass	

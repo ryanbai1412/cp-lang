@@ -65,3 +65,38 @@ reason = "std.geometry checks now, so the case runs and the debug interpreter pa
 opened = "2026-12-01"
 step = "p1.5a"
 renewals = 0
+
+[[debt]]
+item = "status: std-models/flow-matching.cp check next"
+reason = "own accepts std.seq/std.flow now, so the case runs; its traced debug runs pass 10 s (release passes in 3 s)"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
+
+[[debt]]
+item = "status: std-models/geometry-planar.cp check next"
+reason = "own accepts std.seq's swap now, so the case runs; its traced debug runs pass 10 s (release passes in 2 s)"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
+
+[[debt]]
+item = "status: std-models/graph-misc.cp check next"
+reason = "own accepts std.graph's `low` now, so the case runs; its traced debug runs pass 10 s (release passes in 1 s)"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
+
+[[debt]]
+item = "status: std-models/graph-paths.cp check next"
+reason = "own accepts `map(xs, f)` keeping `f` now, so the case runs; its traced debug runs pass 10 s (release passes in 2 s)"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
+
+[[debt]]
+item = "status: std-seq/pairs-of-rows-and-of-a-lazy-walk.cp check next"
+reason = "recorded `unbuilt` by the long-format move, but the checker rejects a row (`Array`) in a `List<List<Int>>` literal"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
