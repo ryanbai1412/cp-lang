@@ -1058,6 +1058,7 @@ mod cxx;
 mod tests {
     use super::*;
     use cpl_next_ir::ops::Fault;
+    use cpl_next_ty::intr::*;
     use std::fmt::Display;
 
     /// Every `GLUE` name is one the runtime defines.

@@ -9,6 +9,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
+use cpl_next_ty::intr::Intr;
 use cpl_next_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 

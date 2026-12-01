@@ -12,6 +12,7 @@ use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::*;
 use cpl_next_syntax::ops::{BinOp, CmpOp};
+use cpl_next_ty::intr::*;
 use cpl_next_ty::ty::*;
 pub use konst::lower_const;
 use std::collections::{BTreeSet, HashMap};
@@ -262,11 +263,13 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         guards: Vec::new(),
         declared: Vec::new(),
         fast: fd.fast.as_deref().map(|n| {
-            Intr::named(n).unwrap_or_else(|| {
-                let name = n.to_string();
-                lw.errors.push(Unbuilt::Intrinsic { name }.into());
-                Intr::RawGet
-            })
+            cpl_next_ir::ops::Intrinsic::named(n)
+                .and_then(cpl_next_ir::ops::Intrinsic::op)
+                .unwrap_or_else(|| {
+                    let name = n.to_string();
+                    lw.errors.push(Unbuilt::Intrinsic { name }.into());
+                    Intr::RawGet
+                })
         }),
     };
     said.append(&mut lw.errors);

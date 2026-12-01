@@ -9,6 +9,7 @@ use cpl_next_ir::ops::{self, Fault};
 use cpl_next_ir::prog::{CTy, Program};
 pub use cpl_next_ir::run::{Outcome, Trap};
 use cpl_next_ir::run::{Room, RunInput, Written};
+use cpl_next_ty::intr::*;
 use std::rc::Rc;
 
 pub mod model;

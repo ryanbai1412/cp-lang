@@ -6,7 +6,7 @@
 //! it mod 2^64. `F64` is IEEE through Rust's `f64` and its fns are the C library's: the one
 //! source this shares with the engine and the C++.
 use crate::V;
-use cpl_next_ir::ir::{FloatFn, Intr, Rounding};
+use cpl_next_ty::intr::{FloatFn, Intr, Rounding};
 use std::cmp::Ordering;
 
 /// Why an operation traps, in the spec's words.

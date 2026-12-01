@@ -282,6 +282,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-env",
  "cpl-next-ir",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -312,6 +313,7 @@ name = "cpl-next-engine"
 version = "0.3.0"
 dependencies = [
  "cpl-next-ir",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -319,6 +321,7 @@ name = "cpl-next-interp"
 version = "0.3.0"
 dependencies = [
  "cpl-next-ir",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -377,6 +380,7 @@ dependencies = [
 name = "cpl-next-ty"
 version = "0.3.0"
 dependencies = [
+ "cpl-diag",
  "cpl-next-base",
  "cpl-prim",
 ]

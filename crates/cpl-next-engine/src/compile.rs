@@ -6,6 +6,7 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::ops;
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ir::run::{Limits, Stack};
+use cpl_next_ty::intr::*;
 
 /// A word offset in the running frame.
 pub(crate) type Reg = u32;

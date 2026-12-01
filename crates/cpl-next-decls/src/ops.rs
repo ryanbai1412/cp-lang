@@ -1,9 +1,9 @@
 //! What a written operator computes: the one map from the surface operators to the IR's
 //! operations, which constant evaluation and lowering both read.
 
-use cpl_next_ir::ir::Intr;
 use cpl_next_ir::ops::{self, Operand};
 use cpl_next_syntax::ops::{BinOp, UnOp};
+use cpl_next_ty::intr::Intr;
 
 /// The checked operation a binary operator on scalars is; `None` for one that is not a
 /// single scalar operation (`and`, `or`, `??`, `<=>`).

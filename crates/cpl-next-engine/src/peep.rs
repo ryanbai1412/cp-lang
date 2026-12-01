@@ -1084,8 +1084,8 @@ fn renumber(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cpl_next_ir::ir::Intr;
     use cpl_next_ir::ops;
+    use cpl_next_ty::intr::Intr;
 
     fn not(d: Reg, a: Reg) -> Op {
         let sig = ops::sig(Intr::Not, ops::Operand::Bool);

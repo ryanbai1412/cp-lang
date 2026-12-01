@@ -200,7 +200,7 @@ fn block(c: &Code, b: usize, frame: u32, body: bool) -> Result<(), String> {
 }
 
 /// A row's kernel is the one `ops::kernel` chooses for its op: the widths `ops` reads and writes.
-fn row(op: cpl_next_ir::ir::Intr, k: ops::Kernel) -> Result<(), String> {
+fn row(op: cpl_next_ty::intr::Intr, k: ops::Kernel) -> Result<(), String> {
     if !ops::on_scalars(op) {
         return Err("a row of an op that is not on scalars".into());
     }
@@ -361,7 +361,7 @@ mod tests {
                 "names message",
                 vec![Op::Check {
                     c: 0,
-                    kind: cpl_next_ir::ir::CheckKind::Assert,
+                    kind: cpl_next_ty::intr::CheckKind::Assert,
                     origin: 1,
                     msg: 0,
                 }],

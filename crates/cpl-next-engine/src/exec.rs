@@ -218,7 +218,7 @@ impl M<'_> {
     #[inline(never)]
     fn machine(
         &mut self,
-        op: cpl_next_ir::ir::Intr,
+        op: cpl_next_ty::intr::Intr,
         d: Option<Reg>,
         a: Option<(Reg, ops::Operand)>,
         fp: usize,

@@ -9,4 +9,5 @@ publish.workspace = true
 cpl-next-ir.workspace = true
 
 [dev-dependencies]
+cpl-next-ty.workspace = true
 cpl-env.workspace = true

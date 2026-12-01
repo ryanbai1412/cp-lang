@@ -383,7 +383,7 @@ fn programs_against_one_std_are_as_if_each_were_alone() {
 }
 
 /// The checks optimized IR leaves out in the program's own code, by kind and line.
-fn proved(src: &str) -> Vec<(cpl_next_ir::ir::CheckKind, u32)> {
+fn proved(src: &str) -> Vec<(cpl_next_ty::intr::CheckKind, u32)> {
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let main = c.prog.main;
     (c.proved().iter())
@@ -401,7 +401,7 @@ fn proved(src: &str) -> Vec<(cpl_next_ir::ir::CheckKind, u32)> {
 /// `[0..n]` and `n - i` is in `1..=n`, but past the end of either it stays.
 #[test]
 fn facts_leave_out_only_the_checks_they_prove() {
-    use cpl_next_ir::ir::CheckKind::{Key, RangeStore};
+    use cpl_next_ty::intr::CheckKind::{Key, RangeStore};
     let head = "let n: 1..=10 = read()\nvar walk: List<1..=n> = []\nvar nxt: [0..n]0..=n = 0\n";
     let at = |body: &str| proved(&format!("{head}{body}\n"));
     assert_eq!(
@@ -431,7 +431,7 @@ fn facts_leave_out_only_the_checks_they_prove() {
 /// `a >= 0` stays, and the program still compiles and runs the same.
 #[test]
 fn a_proof_past_the_provers_steps_keeps_its_check() {
-    use cpl_next_ir::ir::CheckKind::RangeStore;
+    use cpl_next_ty::intr::CheckKind::RangeStore;
     let program = |width: usize| {
         let names: Vec<Vec<String>> = (0..5)
             .map(|d| (0..width).map(|k| format!("x{d}_{k}")).collect())
@@ -1769,7 +1769,7 @@ with checks(asserts: on):\n    assert z == 1, \"kept\"\nprint(2)\n";
     let c = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
     for o in [raw(&c), c.run("")] {
         assert_eq!(o.output, "0 0\n1\n");
-        let assert = cpl_next_ir::ops::Fault::Check(cpl_next_ir::ir::CheckKind::Assert);
+        let assert = cpl_next_ir::ops::Fault::Check(cpl_next_ty::intr::CheckKind::Assert);
         assert_eq!(o.trap.map(|t| t.fault), Some(assert));
     }
     let (bin, _) = cxx::build(

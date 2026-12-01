@@ -1,7 +1,6 @@
 //! Contract 3: declarations -> typed tree. Decides every type, target and
 //! conversion. Nothing after this infers anything.
 use crate::diag::Msg;
-use crate::ir::CheckKind;
 use crate::ty::*;
 use cpl_diag::Span;
 use cpl_next_base::build::{Build, CheckName, Checks, Entry};
@@ -11,11 +10,12 @@ use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, Role, Se
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
-use cpl_next_ir::{ir, ops};
+use cpl_next_ir::ops;
 use cpl_next_syntax::ast::{self as next, AstNode};
 use cpl_next_syntax::fall_through;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::ops::{BinOp, CmpOp, UnOp};
+use cpl_next_ty::intr::CheckKind;
 use cpl_next_ty::ty;
 use cpl_next_ty::ty::RangeRef;
 pub use cpl_next_ty::ty::{DomBody, DomId};
