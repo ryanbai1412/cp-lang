@@ -15,3 +15,20 @@ Decisions and evidence, newest last. One line each; details live in the commit.
 - 2026-12-01 Stage 3: every requirement has one owning design, generated from requirements.toml `component`; moved std.views-never-copy to std and lang.std-ordinary to check.
 - 2026-12-01 Ryan: old-solution compatibility across upgrades is out of scope for now (journeys F10 dropped).
 - 2026-12-01 Ryan: no users; no compatibility constraints anywhere (process.md standing constraint).
+
+## 2026-12-01: requirements name target components directly
+
+`requirements.toml` `component` now names one of the 20 components in `design/components.toml`
+(the legacy-name mapping is gone). Moved while doing it, each to the design that must make it
+true: `debug.trace`, `debug.replay-overhead` -> trace; `cli.run-latency` -> cli;
+`release.reproducible`, `release.platforms` -> distribution; `site.wasm-pure` -> web;
+`editor.keystroke-latency` -> lsp; `ci.blocking-time`, `accept.friend-run` -> testing;
+`std.library-checker-speed` -> std; `eng.single-owner-process` -> guardrails. Each design's
+`Requirements owned` line is generated (`tools/design_grid.py --fix`), so it cannot drift.
+`tools.md` is replaced by lsp, cli, fmt, lint, stress, trace, web and distribution designs.
+
+## 2026-12-01: role providers are per program, conflicts are errors
+
+A role (`@role(print)` etc.) has exactly one provider in a program's scope; two is a diagnostic
+with a `hiding` fix, none is a diagnostic naming the import. Rejected: first provider wins
+(silent, privileges import order) and std-preferred (violates "no privileged stdlib").
