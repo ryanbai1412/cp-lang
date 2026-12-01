@@ -320,7 +320,7 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
 }
 
 pub use inputs::Cx;
-pub use inst::{after, Bound, Owned};
+pub use inst::{lower, Bound, Owned};
 pub use lend::{mark as lend_marks, LendSig, LendSigs};
 /// What one body group, as written, breaks: the `@cache` rule (R05.10.12) and the lender
 /// rule (R05.6.3), read on generic IR one body at a time, so the editor says them as typed.
@@ -351,37 +351,69 @@ pub fn fns_called(funcs: &[&Func<Ty>]) -> BTreeSet<FnId> {
     out
 }
 
-/// What each body of a scope does to its callers' places, by key, settled once for the scopes
-/// that call into it.
+/// What each body does that its signature does not say, by key: what a closure does to its
+/// captures and what a main-program fn does to top-level state (decision 761). Read from bodies
+/// by design: a closure is part of the body that makes it, and the main program is one body.
+/// No call reads whether a callee body is legal or what it lends; that is its signature's.
 #[derive(Clone, Default, PartialEq)]
-pub struct Sums(std::collections::BTreeMap<cpl_next_ir::ir::FuncKey, inst::Summary>);
-impl Eq for Sums {}
+pub struct Effects(std::collections::BTreeMap<cpl_next_ir::ir::FuncKey, inst::Summary>);
+impl Eq for Effects {}
 
-/// The lend errors (E0602, E0603) of the bodies among `funcs` that name no type parameter,
-/// said per item before link (R7), each with its body's key; and what each body among `funcs`
-/// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies.
-pub fn item_lends(
+/// `effects(scc)`: what the bodies of `item` do through captures and to top-level state,
+/// settled over the calls among them; `callees`' bodies are read for their signatures only.
+pub fn effects(
     d: &dyn Cx,
-    outside: &Sums,
-    funcs: Vec<&Func<Ty>>,
+    item: Vec<&Func<Ty>>,
+    callees: Vec<&Func<Ty>>,
     globals: &[cpl_next_ir::ir::GlobalDecl<Ty>],
-) -> (
-    Sums,
-    Vec<(cpl_next_ir::ir::FuncKey, cpl_next_base::msg::Msg)>,
-) {
+) -> Effects {
+    let (effects, _) = walk_items(d, &Effects::default(), item, callees, globals, false);
+    effects
+}
+
+/// `own::check(item)`: the ownership errors of `item`'s bodies (a fn with the closures it
+/// makes, or the top level), each with its body's key. A generic body is checked once, here,
+/// with its type parameters heap values (R08.2.2); a call reads the callee's signature and
+/// what `effects` says it does to top-level state, never whether the callee's body is legal.
+/// The only ownership pass that says anything: lowering an instance assumes this passed.
+pub fn check(
+    d: &dyn Cx,
+    effects: &Effects,
+    item: Vec<&Func<Ty>>,
+    callees: Vec<&Func<Ty>>,
+    globals: &[cpl_next_ir::ir::GlobalDecl<Ty>],
+) -> Vec<(cpl_next_ir::ir::FuncKey, cpl_next_base::msg::Msg)> {
+    walk_items(d, effects, item, callees, globals, true).1
+}
+
+type Keyed = Vec<(cpl_next_ir::ir::FuncKey, cpl_next_base::msg::Msg)>;
+
+fn walk_items(
+    d: &dyn Cx,
+    effects: &Effects,
+    item: Vec<&Func<Ty>>,
+    callees: Vec<&Func<Ty>>,
+    globals: &[cpl_next_ir::ir::GlobalDecl<Ty>],
+    report: bool,
+) -> (Effects, Keyed) {
+    let mine: BTreeSet<_> = item.iter().map(|f| &f.key).collect();
+    let callees: Vec<&Func<Ty>> = callees
+        .into_iter()
+        .filter(|f| !mine.contains(&f.key))
+        .collect();
+    let outside = (callees.iter())
+        .map(|f| {
+            (
+                f.key.clone(),
+                effects.0.get(&f.key).cloned().unwrap_or_default(),
+            )
+        })
+        .collect();
     let tys = globals.iter().map(|g| g.ty.clone()).collect();
     let rows: Vec<_> = globals.iter().map(|g| g.row.clone()).collect();
+    let funcs = item.into_iter().chain(callees).collect();
     let b = generic::Bodies::new(d, funcs, tys, &rows);
-    // A type parameter's storage is the caller's (R05.5.3): its body's errors are instance-only.
-    let concrete = |i: usize| {
-        let mut ps = BTreeSet::new();
-        b.funcs[i].locals.iter().for_each(|t| params_in(t, &mut ps));
-        ps.is_empty()
-    };
-    let (sums, mut errors) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
-    for i in (0..b.funcs.len()).filter(|&i| concrete(i)) {
-        errors.extend(escape::escape_item(&b, i).into_iter().map(|m| (i, m)));
-    }
+    let (sums, errors) = inst::walk_items(d, &b, &rows, &outside, report);
     let keyed = errors.into_iter().map(|(i, m)| (b.funcs[i].key.clone(), m));
-    (Sums(sums), keyed.collect())
+    (Effects(sums), keyed.collect())
 }

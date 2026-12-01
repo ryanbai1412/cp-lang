@@ -13,7 +13,10 @@ use cpl_next_syntax::ast::AstNode as _;
 use cpl_next_syntax::grammar::RoleMember;
 
 mod merge;
+mod msgs;
 pub use merge::{prepare_by_groups, prepare_group, under, Cx};
+use msgs::module_var;
+pub(super) use msgs::{again, misplaced_role, once};
 
 /// What each module declares, by name, and which of those names it exports.
 type OwnNames = Layer<HashMap<String, Named>>;
@@ -683,6 +686,9 @@ fn layer(
                             fields: fields.clone(),
                         },
                     );
+                }
+                f if mid != d.program && module_var(item, f).is_some() => {
+                    d.module_errors[mi].extend(module_var(item, f))
                 }
                 other if mid != d.program => {
                     let e = Unbuilt::LibraryItem {
@@ -1383,35 +1389,6 @@ pub fn body_of(
 /// The name of product `P`'s `i`th factor when it is written as a range.
 pub fn factor_name(product: &str, i: usize) -> String {
     format!("{product}.{i}")
-}
-
-/// A marker names one declaration: a second, in any module, is a duplicate.
-pub(super) fn again(item: &ItemId, at: Span, n: &str) -> Msg {
-    let code = cpl_diag::codes::DUPLICATE_DEFINITION;
-    Msg::at(
-        item.at(at),
-        Msg::verdict(code, format!("a second declaration marked `@{n}`")),
-    )
-}
-pub(super) fn misplaced_role(item: &ItemId, at: SourceId, role: Option<Role>, kind: &str) -> Msg {
-    let msg = match role {
-        Some(r) => Msg::verdict(
-            cpl_diag::codes::TYPE_MISMATCH,
-            format!("`@role({})` is not filled by a {kind}", r.name()),
-        ),
-        None => Msg::verdict(
-            cpl_diag::codes::UNRESOLVED_NAME,
-            "`@role` names one of the roles of R11.6.1".to_string(),
-        ),
-    };
-    let _ = item;
-    Msg::at(at, msg)
-}
-pub(super) fn once<T>(slot: &mut Option<T>, id: T, dup: Msg, errors: &mut Vec<Msg>) {
-    match slot {
-        Some(_) => errors.push(dup),
-        None => *slot = Some(id),
-    }
 }
 
 /// The traits `==` and `<` call, with the method each calls and whether it is `==`: the

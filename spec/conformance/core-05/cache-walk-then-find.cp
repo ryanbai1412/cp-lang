@@ -11,6 +11,6 @@ struct Dsu:
 
     pub fn roots(self) -> Int:
         var c = 0
-        for p in self.parent:
-            if self.find(p) == p: c += 1 // <- here
+        for p in self.parent: // <- here
+            if self.find(p) == p: c += 1
         c

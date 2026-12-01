@@ -52,7 +52,7 @@ pub struct List<T>:
             raw_set(mut buf, j, x)
 
     /// `x` at position `i`, the elements from `i` on one later.
-    pub fn insert(mut self, i: Int, x: T):
+    pub fn insert(mut self, i: Int, var x: T):
         assert 0 <= i and i <= hi, "insert: a position past the end"
         self.push(x)
         var k = hi - 1
@@ -67,9 +67,9 @@ pub struct List<T>:
         hi -= 1
         raw_take(mut buf, hi)
 
-    pub fn extend(mut self, xs: List<T>):
+    pub fn extend(mut self, xs: List<T>) where T: Clone:
         self.reserve(hi + xs.len)
-        for x in xs: self.push(x)
+        for x in xs: self.push(x.clone())
 
     @get pub fn is_empty(self) -> Bool:
         hi == lo
@@ -77,7 +77,7 @@ pub struct List<T>:
     pub fn pop(mut self) -> ?T:
         if hi == 0: return None
         hi -= 1
-        Some(raw_get(buf, hi))
+        Some(raw_take(mut buf, hi))
 
     /// The list, moved out, with `[]` left in its place (R05.2): `xs[i].take()` moves an element
     /// out of a place that stays alive.
@@ -98,17 +98,17 @@ pub struct List<T>:
         hi = 0
 
     /// `k` elements: the first ones kept, any new ones `x` (seq/U58).
-    pub fn resize(mut self, k: Int, x: T):
+    pub fn resize(mut self, k: Int, x: T) where T: Clone:
         check_key(0 <= k)
         self.reserve(k)
-        while hi < k: self.push(x)
+        while hi < k: self.push(x.clone())
         self.truncate(k)
 
     /// Every element `x` (seq/U58).
-    pub fn fill(mut self, x: T):
+    pub fn fill(mut self, x: T) where T: Clone:
         for i in 0..hi:
             raw_take(mut buf, i)
-            raw_set(mut buf, i, x)
+            raw_set(mut buf, i, x.clone())
 
     /// An array's storage as a list: the same buffer and keys, lent, and no room to grow
     /// (R02.8.2).
@@ -294,7 +294,7 @@ impl<T> ListLiteral<T> for List<T>:
         xs.reserve(k)
         xs
 
-    fn push(mut self, x: T):
+    fn push(mut self, var x: T):
         if hi == cap: self.reserve(if cap == 0: 4 else: cap * 2)
         raw_set(mut buf, hi, x)
         hi += 1
@@ -356,8 +356,8 @@ impl Into<Str> for Char:
         out
 
 /// `List(s)`: a new list of `s`'s elements in walk order. \(O(n)\) (R07.8.1).
-impl<S: Seq<T>, T> Into<List<T>> for S:
+impl<S: Seq<T>, T: Clone> Into<List<T>> for S:
     fn into(self) -> List<T>:
         var xs = List<T>()
-        for x in self: xs.push(x)
+        for x in self: xs.push(x.clone())
         xs

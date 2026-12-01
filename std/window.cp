@@ -21,11 +21,11 @@ use std.seq.{Track, Indexed, collect}
 /// traps: when `k < 1`
 /// example: `[3, 1, 4, 1, 5].window_fold(2, max).collect() == [3, 4, 4, 5]`
 /// example: `[1, 2, 3].window_fold(2, +).collect() == [3, 5]`
-pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq, M: Op<T>>(self: S, k: 1.., op: M) -> yields T:
+pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq + Clone, M: Op<T>>(self: S, k: 1.., op: M) -> yields T:
     assert k >= 1, "a window holds at least one element"
     var w = Window<T, M>.new(op)
     for i in 0..self.len:
-        w.push(self.nth(i))
+        w.push(self.nth(i).clone())
         if i >= k: w.pop(self.nth(i - k))
         if i >= k - 1: yield w.all!
 
@@ -33,7 +33,7 @@ pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq, M: Op<T>>(self: S, k: 1..
 /// `all` is `None` when empty for every op today. `SegTree` already folds an empty bounded
 /// `max`/`min` to `T.MIN`/`T.MAX` (decision 602); `Window` takes the same rule when `all` becomes
 /// `M.Fold`, and `Window(max.opt())` is the fold that stays `None` when empty.
-pub struct Window<T, M: Op<T>>(op: M):
+pub struct Window<T: Clone, M: Op<T>>(op: M):
     var q: List<T>
     front: List<T>
     var olds: List<T>
@@ -61,7 +61,7 @@ pub struct Window<T, M: Op<T>>(op: M):
     /// example: `var w = Window(max); w.push(3); w.push(5); w.all == Some(5)`
     /// example: `var w = Window(max); w.push(4, at: 0); w.push(1, at: 2); w.expire(before: 1); w.all == Some(1)`
     /// trap: `var w = Window(max); w.push(4, at: 5); w.push(6, at: 7); w.expire(before: 6); w.push(1, at: 3)`
-    pub fn push(mut self, x: T, at: ?Int = None):
+    pub fn push(mut self, var x: T, at: ?Int = None):
         if let k = at:
             assert keys.len == q.len and oldkeys.len == olds.len, "`push(x, at:)` on a window with unkeyed elements"
             if keys.len > 0: assert k >= keys.last!, "`push(x, at:)` places never decrease"
@@ -139,10 +139,10 @@ pub struct Window<T, M: Op<T>>(op: M):
         for i in head..olds.len: yield olds[i]
         for x in q: yield x
 
-    fn push_back(mut self, x: T):
-        q.push(x)
+    fn push_back(mut self, var x: T):
         if let b = back: back = Some(op.op(b, x))
-        else: back = Some(x)
+        else: back = Some(x.clone())
+        q.push(x)
 
     fn flip(mut self):
         var k = q.len - 1
@@ -170,20 +170,20 @@ impl<T, M: Op<T>> Show for Window<T, M>:
     fn show(w) = "{w.len} elements"
 
 /// `push(x)` and `pop(x)` are `Window`'s own `push(x)` and `pop(x)`.
-impl<T: Eq, M: Op<T>> Track<T> for Window<T, M>:
-    fn push(mut self, x: T):
+impl<T: Eq + Clone, M: Op<T>> Track<T> for Window<T, M>:
+    fn push(mut self, var x: T):
         self.push_back(x)
     fn pop(mut self, x: T):
         self.drop_front(x)
 
 /// `push(x)` and `pop(x)` are the `Tracked`'s own `push(x)` and `pop(x)`.
 impl Track<T> for Tracked<S, T>:
-    fn push(mut self, x: T) = self.push(x)
+    fn push(mut self, var x: T) = self.push(x)
     fn pop(mut self, x: T) = self.pop(x)
 
 /// `push(x)` and `pop(x)` are the `Undoing`'s own `push(x)` and `pop(x)`.
 impl<S: Undo, T> Track<T> for Undoing<S, T>:
-    fn push(mut self, x: T) = self.push(x)
+    fn push(mut self, var x: T) = self.push(x)
     fn pop(mut self, x: T) = self.pop(x)
 
 /// A `Track` over any structure: `add(mut state, x)` applies an element at the back and
@@ -260,7 +260,7 @@ pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
     marks: List<Mark> = []
     var a_cnt: Int = 0
 
-    fn push_entry(mut self, x: T, b: Bool):
+    fn push_entry(mut self, var x: T, b: Bool):
         marks.push(state.mark())
         add(mut state, x)
         items.push(x)
@@ -272,7 +272,7 @@ pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
     /// cost: \(O(1)\) applications of `add` amortized
     /// traps: never (beyond what `add` traps on)
     /// example: `domain V = 0..3; var u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); u.push((V(0), V(1))); u.state.same(V(0), V(1))`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         self.push_entry(x, true)
 
     /// Drop the front element, which must be `x`. The element removed is the stored oldest one;

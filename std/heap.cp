@@ -15,7 +15,7 @@ use std.range.{Len}
 use std.seq.{Seq}
 use std.hash.{Hash, HashMap}
 
-impl<T: Ord> Seq<T> for Heap<T>:
+impl<T: Ord + Clone> Seq<T> for Heap<T>:
     fn iter(self) -> yields T:
         var rest = self.copied()
         for x in rest.drain(): yield x
@@ -43,7 +43,7 @@ pub struct Heap<T: Ord>:
     /// h.push(3)
     /// h.pop() == Some(3)
     /// ```
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> Heap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends Heap<T>:
         if let f = by: return Heap(xs: [], lt: Some((a, b) => f(a) < f(b)))
         Heap(xs: [], lt: None)
 
@@ -62,7 +62,7 @@ pub struct Heap<T: Ord>:
     /// var h = Heap.of([3, 1, 2], by: desc)
     /// h.pop() == Some(3)
     /// ```
-    pub fn of<K: Ord>(xs: List<T>, by: ?(T -> K) = None) -> Heap<T>:
+    pub fn of<K: Ord>(xs: List<T>, by: ?(T -> K) = None) -> lends Heap<T>:
         var h: Heap<T> = Heap.new(by:)
         h.xs = xs
         var i = h.xs.len / 2
@@ -124,36 +124,32 @@ pub struct Heap<T: Ord>:
         if let f = self.lt: return f(a, b)
         a < b
 
-    // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> Heap<T> = Heap(xs: self.xs.collect(), lt: self.lt)
+    // An owned copy to pop.
+    fn copied(self) -> Heap<T> where T: Clone = Heap(xs: self.xs.clone(), lt: self.lt)
 
-    // Moves a hole down instead of swapping: one write per level, as std::priority_queue.
     fn sift_down(mut self, start: Int):
         let n = self.xs.len
-        let x = self.xs[start]
         var i = start
         while 2 * i + 1 < n:
             var c = 2 * i + 1
             if c + 1 < n and self.less(self.xs[c + 1], self.xs[c]): c += 1
-            if not self.less(self.xs[c], x): break
-            self.xs[i] = self.xs[c]
+            if not self.less(self.xs[c], self.xs[i]): break
+            self.xs.swap(i, c)
             i = c
-        self.xs[i] = x
 
     /// Push `x` into the heap.
     ///
     /// cost: \(O(\log n)\), amortized over list growth
     /// traps: never
     /// example: `var h = Heap.of([5]); h.push(2); h.peek == Some(2)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         var i = self.xs.len
         self.xs.push(x)
         while i > 0:
             let p = (i - 1) / 2
-            if not self.less(x, self.xs[p]): break
-            self.xs[i] = self.xs[p]
+            if not self.less(self.xs[i], self.xs[p]): break
+            self.xs.swap(i, p)
             i = p
-        self.xs[i] = x
 
     /// Remove and return the smallest element, or `None` if the heap is empty.
     ///
@@ -166,11 +162,9 @@ pub struct Heap<T: Ord>:
     @lint(while_not_empty_pop, from: "while self.len != 0:\n    let x = self.pop()!\n    b", to: "while let x = self.pop():\n    b", holes: "x, b")
     pub fn pop(mut self) -> ?T:
         if self.xs.len == 0: return None
-        let top = self.xs[0]
-        let last = self.xs.pop()!
-        if self.xs.len > 0:
-            self.xs[0] = last
-            self.sift_down(0)
+        self.xs.swap(0, self.xs.len - 1)
+        let top = self.xs.pop()!
+        if self.xs.len > 0: self.sift_down(0)
         Some(top)
 
     /// Reserve backing storage for at least `cap` elements.
@@ -192,10 +186,11 @@ pub struct Heap<T: Ord>:
     /// example: `var h = Heap.of([2, 5]); h.push_pop(3) == 2 and h.peek == Some(3)`
     /// example: `var h = Heap.of([2]); h.push_pop(1) == 1 and h.peek == Some(2)`
     @lint(push_pop_pair, from: "self.push(x)\nlet y = self.pop()!", to: "let y = self.push_pop(x)")
-    pub fn push_pop(mut self, x: T) -> T:
+    pub fn push_pop(mut self, var x: T) -> T:
         if self.xs.len == 0 or not self.less(self.xs[0], x): return x
-        let top = self.xs[0]
-        self.xs[0] = x
+        self.xs.push(x)
+        self.xs.swap(0, self.xs.len - 1)
+        let top = self.xs.pop()!
         self.sift_down(0)
         top
 
@@ -209,12 +204,13 @@ pub struct Heap<T: Ord>:
     /// traps: never
     /// example: `var h = Heap.of([2, 5]); h.replace_top(9) == Some(2) and h.peek == Some(5)`
     /// example: `var h: Heap<Int> = Heap(); h.replace_top(4) == None and h.peek == Some(4)`
-    pub fn replace_top(mut self, x: T) -> ?T:
+    pub fn replace_top(mut self, var x: T) -> ?T:
         if self.xs.len == 0:
             self.xs.push(x)
             return None
-        let top = self.xs[0]
-        self.xs[0] = x
+        self.xs.push(x)
+        self.xs.swap(0, self.xs.len - 1)
+        let top = self.xs.pop()!
         self.sift_down(0)
         Some(top)
 
@@ -224,8 +220,8 @@ pub struct Heap<T: Ord>:
     /// empty: `var h = Heap.of([4]); h.push_all([]); h.len == 1`
     /// traps: never
     /// example: `var h = Heap.of([4]); h.push_all([3, 1]); h.peek == Some(1) and h.len == 3`
-    pub fn push_all(mut self, items: Seq<T>):
-        for x in items: self.push(x)
+    pub fn push_all(mut self, items: Seq<T>) where T: Clone:
+        for x in items: self.push(x.clone())
 
     /// Pop and yield all elements in ascending order, leaving the heap empty.
     ///
@@ -246,7 +242,7 @@ pub struct Heap<T: Ord>:
     pub fn drain(mut self) -> yields T:
         while let x = self.pop(): yield x
 
-impl<T: Ord> Seq<T> for ErasableHeap<T>:
+impl<T: Ord + Clone> Seq<T> for ErasableHeap<T>:
     /// Visit every active element in pop order; `for x in h` uses this.
     ///
     /// cost: \(O(n \log n)\) in total: it pops a copy, and `self` is unchanged
@@ -270,11 +266,11 @@ pub struct ErasableHeap<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(2); h.push(1); h.remove(1); h.pop() == Some(2)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> ErasableHeap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends ErasableHeap<T>:
         ErasableHeap(Heap.new(by:), Heap.new(by:))
 
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> ErasableHeap<T> = ErasableHeap(self.live.copied(), self.dead.copied())
+    fn copied(self) -> ErasableHeap<T> where T: Clone = ErasableHeap(self.live.copied(), self.dead.copied())
 
     /// Number of active elements in the heap.
     ///
@@ -327,7 +323,7 @@ pub struct ErasableHeap<T: Ord>:
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(4); h.peek() == Some(4)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         live.push(x)
 
     /// Schedule one copy of `x` for lazy removal (`x` must be present).
@@ -340,7 +336,7 @@ pub struct ErasableHeap<T: Ord>:
     /// cost: \(O(\log n)\)
     /// traps: never in release; debug traps when `x` is found not to be present
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(1); h.push(1); h.push(3); h.remove(1); h.pop() == Some(1) and h.pop() == Some(3)`
-    pub fn remove(mut self, x: T):
+    pub fn remove(mut self, var x: T):
         dead.push(x)
 
     /// Return the smallest active element, or `None` if empty.
@@ -524,7 +520,8 @@ pub struct IndexedHeap<D, K: Ord>:
     /// traps: never
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.set(V(1), 5); h.remove(V(1)) == Some(5) and h.remove(V(1)) == None`
     pub fn remove(mut self, v: D) -> ?K:
-        let old = keys[v]
+        var old: ?K = None
+        swap(mut old, mut keys[v])
         if old == None: return None
         let i = pos[v]
         let last = heap.len - 1
@@ -547,8 +544,7 @@ pub struct IndexedHeap<D, K: Ord>:
     pub fn pop(mut self) -> ?(D, K):
         if heap.len == 0: return None
         let v = heap[0]
-        let k = keys[v]!
-        self.remove(v)
+        let k = self.remove(v)!
         Some((v, k))
 
 impl<D: Domain, K: Ord> Contains<D> for IndexedHeap<D, K>:
@@ -563,7 +559,7 @@ impl<D: Domain, K: Ord> Contains<D> for IndexedHeap<D, K>:
 fn on_min_level(i: Int) -> Bool:
     bit_width(i + 1) % 2 == 1
 
-impl<T: Ord> Seq<T> for MinMaxHeap<T>:
+impl<T: Ord + Clone> Seq<T> for MinMaxHeap<T>:
     /// Visit every element from the smallest up; `for x in h` uses this.
     ///
     /// cost: \(O(n \log n)\) in total: it pops a copy, and `self` is unchanged
@@ -586,12 +582,12 @@ pub struct MinMaxHeap<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var h: MinMaxHeap<Int> = MinMaxHeap(); h.push(2); h.push(7); h.first == Some(2) and h.last == Some(7)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> MinMaxHeap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends MinMaxHeap<T>:
         if let f = by: return MinMaxHeap(_xs: [], lt: Some((a, b) => f(a) < f(b)))
         MinMaxHeap(_xs: [], lt: None)
 
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> MinMaxHeap<T> = MinMaxHeap(_xs: self._xs.collect(), lt: self.lt)
+    fn copied(self) -> MinMaxHeap<T> where T: Clone = MinMaxHeap(_xs: self._xs.clone(), lt: self.lt)
 
     /// Build a `MinMaxHeap<T>` from `xs` in linear time.
     ///
@@ -668,7 +664,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// cost: \(O(\log n)\), amortized over list growth
     /// traps: never
     /// example: `var h = MinMaxHeap.of([2, 5]); h.push(9); h.last == Some(9) and h.first == Some(2)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         _xs.push(x)
         let i = _xs.len - 1
         if i == 0: return
@@ -692,9 +688,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// example: `var h = MinMaxHeap.of([2, 5, 3]); h.pop_first() == Some(2) and h.first == Some(3)`
     pub fn pop_first(mut self) -> ?T:
         if _xs.len == 0: return None
-        let x = _xs[0]
-        self.remove_at(0)
-        Some(x)
+        Some(self.remove_at(0))
 
     /// Remove and return the largest element, or `None` if empty.
     ///
@@ -705,9 +699,7 @@ pub struct MinMaxHeap<T: Ord>:
     pub fn pop_last(mut self) -> ?T:
         if _xs.len == 0: return None
         let i = self.max_at()
-        let x = _xs[i]
-        self.remove_at(i)
-        Some(x)
+        Some(self.remove_at(i))
 
     /// Remove all elements.
     ///
@@ -723,18 +715,14 @@ pub struct MinMaxHeap<T: Ord>:
     /// traps: never
     /// example: `var h = MinMaxHeap.of([2]); let t = h.take(); h.is_empty and t.first == Some(2)`
     pub fn take(mut self) -> MinMaxHeap<T>:
-        let out = MinMaxHeap(_xs:, lt:)
-        _xs = []
-        out
+        MinMaxHeap(_xs: _xs.take(), lt:)
 
     fn less(self, a: T, b: T) -> Bool:
         if let f = lt: return f(a, b)
         a < b
 
     fn swap(mut self, i: Int, j: Int):
-        let t = _xs[i]
-        _xs[i] = _xs[j]
-        _xs[j] = t
+        _xs.swap(i, j)
 
     fn max_at(self) -> Int:
         if _xs.len <= 2: return _xs.len - 1
@@ -749,11 +737,12 @@ pub struct MinMaxHeap<T: Ord>:
             self.swap(i, g)
             i = g
 
-    fn remove_at(mut self, i: Int):
+    fn remove_at(mut self, i: Int) -> T:
         let n = _xs.len - 1
-        _xs[i] = _xs[n]
-        _xs.pop()
+        _xs.swap(i, n)
+        let x = _xs.pop()!
         if i < n: self.trickle_down(i)
+        x
 
     fn trickle_down(mut self, start: Int):
         let min_side = on_min_level(start)
@@ -794,7 +783,7 @@ impl<T: Ord> Seq<T> for MeldHeap<T>:
 /// when `T: Add`. `peek` / `top` is \(O(1)\); `push` and `pop` are \(O(\log n)\) amortized.
 /// `meld` copies the smaller heap's nodes; to meld many heaps (one per vertex or component) in
 /// \(O(\log n)\) with no copying, keep them in one `MeldHeaps` pool.
-pub struct MeldHeap<T: Ord>:
+pub struct MeldHeap<T: Ord + Clone>:
     var _pool: MeldHeaps<T> = MeldHeaps()
     var _h: Meld<T> = Meld()
 
@@ -803,7 +792,7 @@ pub struct MeldHeap<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var h: MeldHeap<Int> = MeldHeap(); h.push(3); h.push(1); h.pop() == Some(1)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> MeldHeap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends MeldHeap<T>:
         MeldHeap(_pool: MeldHeaps.new(by:))
 
     /// Build a `MeldHeap<T>` from `xs`.
@@ -862,7 +851,7 @@ pub struct MeldHeap<T: Ord>:
     /// cost: \(O(\log n)\) amortized
     /// traps: never
     /// example: `var h = MeldHeap.of([1, 5]); h.add_all(10); h.push(3); h.drain() == [3, 11, 15]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         _pool.push(mut _h, x)
 
     /// Push all elements of `items`.
@@ -872,7 +861,7 @@ pub struct MeldHeap<T: Ord>:
     /// traps: never
     /// example: `var h = MeldHeap.of([4]); h.push_all([3, 1]); h.drain() == [1, 3, 4]`
     pub fn push_all(mut self, items: Seq<T>):
-        for x in items: _pool.push(mut _h, x)
+        for x in items: _pool.push(mut _h, x.clone())
 
     /// Remove and return the smallest element, or `None` if empty.
     ///
@@ -1002,7 +991,7 @@ pub struct Meld<T>:
 /// A popped element's node is reused by a later push, so the pool holds one node per element
 /// live at its peak, not one per element ever pushed.
 /// Use `MeldHeap` for a few heaps that own their nodes.
-pub struct MeldHeaps<T: Ord>:
+pub struct MeldHeaps<T: Ord + Clone>:
     var _nodes: List<MeldNode<T>> = []
     // Per-node pending offsets, parallel to `_nodes`; empty until the first `add_all`.
     var _adds: List<?T> = []
@@ -1016,7 +1005,7 @@ pub struct MeldHeaps<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var p = MeldHeaps<Int>.new(by: x => -x); var h = p.of([1, 3]); p.pop(mut h) == Some(3)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> MeldHeaps<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends MeldHeaps<T>:
         if let f = by: return MeldHeaps(lt: Some((a, b) => f(a) < f(b)))
         MeldHeaps()
 
@@ -1026,13 +1015,16 @@ pub struct MeldHeaps<T: Ord>:
     /// empty: `var p = MeldHeaps<Int>(); let h = p.of([]); p.top(h) == None`
     /// traps: never
     /// example: `var p = MeldHeaps<Int>(); let h = p.of([4, 2, 3]); p.top(h) == Some(2)`
-    pub fn of(mut self, xs: List<T>) -> Meld<T>:
-        var q = [self.node(x) for x in xs]
+    pub fn of(mut self, var xs: List<T>) -> Meld<T>:
+        let len = xs.len
+        xs.reverse()
+        var q: List<Int> = []
+        while let x = xs.pop(): q.push(self.node(x))
         var i = 0
         while i + 1 < q.len:
             q.push(self.merge(q[i], q[i + 1]))
             i += 2
-        self.seal(if q.len > 0: q.last! else: -1, xs.len)
+        self.seal(if q.len > 0: q.last! else: -1, len)
 
     /// Preallocate room for `nodes` heap nodes in total (one per element live at once, as a
     /// popped element's node is reused), so later pushes do not regrow the pool. Changes no heap
@@ -1066,7 +1058,7 @@ pub struct MeldHeaps<T: Ord>:
     /// cost: \(O(\log n)\) amortized
     /// traps: when `h` is a stale copy (see `Meld`)
     /// example: `var p = MeldHeaps<Int>(); var h = Meld<Int>(); p.push(mut h, 3); p.push(mut h, 1); p.top(h) == Some(1) and h.len == 2`
-    pub fn push(mut self, mut h: Meld<T>, x: T):
+    pub fn push(mut self, mut h: Meld<T>, var x: T):
         self.check(h)
         let t = self.node(x)
         h = self.seal(self.merge(h._root, t), h._len + 1)
@@ -1162,8 +1154,8 @@ pub struct MeldHeaps<T: Ord>:
                 else: _nodes[up].r = at
             if n.r >= 0: stack.push((n.r, at, false))
             if n.l >= 0: stack.push((n.l, at, true))
-            _nodes.push(n)
-            if offsets: _adds.push(if from._adds.len > 0: from._adds[s] else: None)
+            _nodes.push(n.clone())
+            if offsets: _adds.push(if from._adds.len > 0: from._adds[s].clone() else: None)
         self.seal(base, h._len)
 
     // Drop every node; every earlier handle into the pool goes stale.
@@ -1188,7 +1180,7 @@ pub struct MeldHeaps<T: Ord>:
         if let f = lt: return f(a, b)
         a < b
 
-    fn node(mut self, x: T) -> Int:
+    fn node(mut self, var x: T) -> Int:
         if _free >= 0:
             let t = _free
             _free = _nodes[t].l
@@ -1336,7 +1328,7 @@ fn heap_of_and_erasable_and_indexed_heaps():
 /// `Heap<T>()`: pops the smallest first.
 pub type MinHeap<T> = Heap<T>
 
-impl<T: Ord> Seq<T> for MaxHeap<T>:
+impl<T: Ord + Clone> Seq<T> for MaxHeap<T>:
     /// Visit every element in pop order; `for x in h` uses this.
     ///
     /// cost: \(O(n \log n)\) in total: it pops a copy, and `self` is unchanged
@@ -1410,7 +1402,7 @@ pub struct MaxHeap<T: Ord>:
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var h = MaxHeap.of([2]); h.push(5); h.peek == Some(5)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         self.h.push(desc(x))
 
     /// Remove and return the largest element, or `None` when empty.
@@ -1454,7 +1446,7 @@ pub struct MaxHeap<T: Ord>:
     /// empty: `var h = MaxHeap.of([2]); h.push_all([]); h.len == 1 and h.peek == Some(2)`
     /// traps: never
     /// example: `var h = MaxHeap<Int>(); h.push_all([3, 8]); h.peek == Some(8)`
-    pub fn push_all(mut self, items: Seq<T>):
+    pub fn push_all(mut self, items: Seq<T>) where T: Clone:
         self.h.push_all([desc(x) for x in items])
 
     /// Pop and yield every element, largest first, leaving the heap empty.

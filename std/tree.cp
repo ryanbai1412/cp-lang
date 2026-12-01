@@ -831,9 +831,9 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// empty: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let seg = SegTree(+, t.reorder([1, 2, 4, 8, 16])); t.fold_path(3, 3, seg, edges: true) == 0`
     /// traps: when `a` and `b` are in different trees of a forest
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); let seg = SegTree(+, t.reorder([1, 2, 4, 8, 16])); t.fold_path(3, 2, seg) == 15 and t.fold_path(3, 2, seg, edges: true) == 14`
-    pub fn fold_path<S: RangeFold<Pre, T>, T>(self, a: V, b: V, ds: S, edges: Bool = false) -> T:
+    pub fn fold_path<S: RangeFold<Pre, T>, T: Clone>(self, a: V, b: V, ds: S, edges: Bool = false) -> T:
         let m = ds.monoid
-        var acc = m.id
+        var acc = m.id.clone()
         for c in self.chains(a, b, edges):
             let part = ds.fold(c.range)
             acc = m.op(acc, if c.rising: m.reversed(part) else: part)
@@ -2120,7 +2120,7 @@ pub struct Lift<V, T>(op: (T, T) -> T, identity: T):
 /// A forest that changes: `link` and `cut` edges, re-root anywhere, and fold or set vertex
 /// values along paths, by a link-cut tree (splay trees over preferred paths). Values fold
 /// with `op`, read backwards by its monoid's `rev` as for `Rooted.fold_path`. Every operation is amortized \(O(\log n)\).
-pub struct LinkCut<V, T>(m: Monoid<T>):
+pub struct LinkCut<V, T: Clone>(m: Monoid<T>):
     lc: [V]?V
     rc: [V]?V
     pa: [V]?V
@@ -2157,8 +2157,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
         if let p = pa[x]: lc[p] != Some(x) and rc[p] != Some(x) else: true
 
     fn turn(mut self, x: V):
-        let r = m.reversed(agg[x])
-        agg[x] = r
+        agg[x] = m.reversed(agg[x].clone())
         flip[x] = not flip[x]
 
     fn push(mut self, x: V):
@@ -2171,13 +2170,13 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
             flip[x] = false
 
     fn pull(mut self, x: V):
-        var s = val[x]
+        var s = val[x].clone()
         var k = 1
         if let c = lc[x]:
-            s = m.op(agg[c], s)
+            s = m.op(agg[c].clone(), s)
             k += cnt[c]
         if let c = rc[x]:
-            s = m.op(s, agg[c])
+            s = m.op(s, agg[c].clone())
             k += cnt[c]
         agg[x] = s
         cnt[x] = k
@@ -2451,7 +2450,7 @@ pub struct PreferredPaths<V>:
 /// a path and folds paths, under the same `Action` as `SegTree(op, a, act:)`. Reversing a path must not
 /// change how a tag acts, `apply(f, x.rev(), k) == apply(f, x, k).rev()`, which holds for every
 /// commutative `over`. Every operation is amortized \(O(\log n)\). Memory is about twice `LinkCut`'s.
-pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
+pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
     lc: [V]?V
     rc: [V]?V
     pa: [V]?V
@@ -2492,8 +2491,7 @@ pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
         if let p = pa[x]: lc[p] != Some(x) and rc[p] != Some(x) else: true
 
     fn turn(mut self, x: V):
-        let r = act.over.reversed(agg[x])
-        agg[x] = r
+        agg[x] = act.over.reversed(agg[x].clone())
         flip[x] = not flip[x]
 
     fn put(mut self, x: V, f: F):
@@ -2509,19 +2507,19 @@ pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
             if let c = lc[x]: self.turn(c)
             if let c = rc[x]: self.turn(c)
             flip[x] = false
-        let f = lz[x]
+        let f = lz[x].clone()
         if let c = lc[x]: self.put(c, f)
         if let c = rc[x]: self.put(c, f)
         lz[x] = act.id
 
     fn pull(mut self, x: V):
-        var s = val[x]
+        var s = val[x].clone()
         var k = 1
         if let c = lc[x]:
-            s = act.over.op(agg[c], s)
+            s = act.over.op(agg[c].clone(), s)
             k += cnt[c]
         if let c = rc[x]:
-            s = act.over.op(s, agg[c])
+            s = act.over.op(s, agg[c].clone())
             k += cnt[c]
         agg[x] = s
         cnt[x] = k
@@ -3386,7 +3384,7 @@ pub struct LcaTable<V>:
 /// (a balanced sequence of each tree's tour). Where `LinkCut` folds paths, this folds
 /// components. Values fold with `op`, which must commute. Every operation is expected
 /// \(O(\log n)\).
-pub struct EulerTourTree<V, T>(m: Monoid<T>):
+pub struct EulerTourTree<V, T: Clone>(m: Monoid<T>):
     val: [V]T
     // One splay node per vertex (node `v.ord`) and per arc of a tree edge; each tree is the
     // sequence of its tour. `agg` folds the vertex nodes below, `cnt` counts them.
@@ -3402,13 +3400,13 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     fn own(self, x: Int) -> T = if x < V.count: val[V.nth(x)] else: m.id
 
     fn pull(mut self, x: Int):
-        var s = self.own(x)
+        var s = self.own(x).clone()
         var k = if x < V.count: 1 else: 0
         if let c = lc[x]:
-            s = m.op(agg[c], s)
+            s = m.op(agg[c].clone(), s)
             k += cnt[c]
         if let c = rc[x]:
-            s = m.op(s, agg[c])
+            s = m.op(s, agg[c].clone())
             k += cnt[c]
         agg[x] = s
         cnt[x] = k
@@ -3636,7 +3634,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
         s
 
 /// `EulerTourTree` with updates to whole trees and subtrees under an action.
-pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
+pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
     val: [V]T
     // As in `EulerTourTree`, plus a pending tag per node.
     lc: List<?Int>
@@ -3659,19 +3657,19 @@ pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
         act.compose_onto(mut lz[x], f)
 
     fn push(mut self, x: Int):
-        let f = lz[x]
+        let f = lz[x].clone()
         if let c = lc[x]: self.put(c, f)
         if let c = rc[x]: self.put(c, f)
         lz[x] = act.id
 
     fn pull(mut self, x: Int):
-        var s = self.own(x)
+        var s = self.own(x).clone()
         var k = if x < V.count: 1 else: 0
         if let c = lc[x]:
-            s = act.over.op(agg[c], s)
+            s = act.over.op(agg[c].clone(), s)
             k += cnt[c]
         if let c = rc[x]:
-            s = act.over.op(s, agg[c])
+            s = act.over.op(s, agg[c].clone())
             k += cnt[c]
         agg[x] = s
         cnt[x] = k

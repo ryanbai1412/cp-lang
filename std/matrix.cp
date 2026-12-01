@@ -21,7 +21,7 @@ const RAND_HI = 2_000_000_000
 const WIEDEMANN_TRIES = 32
 
 /// A dense `rows x cols` matrix stored flat in row-major order.
-pub struct Mat<T>:
+pub struct Mat<T: Clone>:
     pub rows: Len
     pub cols: Len
     var cells: List<T>
@@ -76,12 +76,12 @@ pub struct Mat<T>:
     /// empty: `let e: List<List<Int>> = []; let m = Mat<Int>.of(e); m.rows == 0 and m.cols == 0`
     /// traps: when the rows differ in length
     /// example: `let m = Mat<Int>.of([[1, 2, 3], [4, 5, 6]]); m.get(1, 2) == 6 and m.get(0, 1) == 2`
-    pub fn of(rows: List<List<T>>) -> Mat<T>:
+    pub fn of(rows: List<List<T>>) -> Mat<T> where T: Clone:
         let cols = if rows.is_empty: 0 else: rows[0].len
         var d = List<T>()
         for row in rows:
             assert row.len == cols, "Mat.of requires rows of equal length"
-            for x in row: d.push(x)
+            for x in row: d.push(x.clone())
         Mat(rows.len, cols, d)
 
     /// A `rows x cols` matrix with every entry `fill`, multiplied under `T`'s own `+` and `*`.
@@ -216,14 +216,14 @@ pub struct Mat<T>:
     /// empty: `let m = Mat<Int>.from_rows([]); m.rows == 0 and m.cols == 0`
     /// traps: when the rows differ in length
     /// example: `Mat<Int>.from_rows([[1, 2], [3, 4]]).get(1, 0) == 3`
-    pub fn from_rows(grid: List<List<T>>) -> Mat<T>:
+    pub fn from_rows(grid: List<List<T>>) -> Mat<T> where T: Clone:
         let r = grid.len
         if r == 0: return Mat(0, 0, List<T>())
         let c = grid[0].len
         var d = List<T>()
         for row in grid:
             assert row.len == c, "all matrix rows must have equal length"
-            for x in row: d.push(x)
+            for x in row: d.push(x.clone())
         Mat(r, c, d)
 
     /// The entry at `(r, c)`, 0-based.

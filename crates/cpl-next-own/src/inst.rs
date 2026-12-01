@@ -3,7 +3,6 @@
 //! of its parameters and of globals (`Fx`), and which parameters it keeps. A call names its
 //! instance (`Target::Inst`), and a call through a fn value calls each closure of its set, so
 //! nothing here widens a set or folds a trait's impls.
-use crate::escape::escape;
 use crate::inputs::Cx;
 use crate::shape::{Kind, Shape, Stage};
 use crate::{overlap, Fx, Pl, Root, Step};
@@ -17,7 +16,7 @@ use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ty::roles::Role;
 use cpl_next_ty::ty::Ty;
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use unequal::{unequal, Unequal};
 
 /// What one instance does to its callers' places, by parameter position.
@@ -34,7 +33,7 @@ pub(crate) struct Walk<'a, T: Stage> {
     pub p: &'a dyn Shape<T>,
     /// Each global's name, and whether it is a `var` or a temporary.
     pub globals: &'a [cpl_next_ir::ir::GlobalRow],
-    pub sums: HashMap<usize, Summary>,
+    pub sums: BTreeMap<usize, Summary>,
     /// The instance being walked.
     pub cur: usize,
     pub next: u32,
@@ -49,6 +48,8 @@ pub(crate) struct Walk<'a, T: Stage> {
     hidden: BTreeSet<(usize, Site)>,
     pub last: cpl_next_ir::last::Last,
     pub report: bool,
+    /// Walking generic bodies for their errors (`check`), not instances for lowering.
+    pub generic: bool,
     pub errors: Vec<Msg>,
     /// Each binding's sources where the reporting walk binds it (`cpl-next --dump-own`).
     pub binds: Vec<Bound>,
@@ -111,40 +112,6 @@ impl<T: Stage> Walk<'_, T> {
     }
     /// R1, with a fn value plain: what it lends are its captures, held to R05.10.2 apart.
     /// A local the lowering made: it lives for one statement, holding what it was given.
-    /// Binds `r` to `e`; if `e` is a closure, records its captures and returns the file
-    /// body's bindings it reaches as globals (R05.10.2).
-    fn closure_bound(&mut self, r: Root, e: &Expr<T>) -> BTreeSet<Pl> {
-        let Some(c) = self.closure_caps(e) else {
-            return BTreeSet::new();
-        };
-        let mut uses = BTreeSet::new();
-        if let (true, Some(sum)) = (self.cur == self.p.main(), self.sums.get(&c.0)) {
-            let g = |p: &&Pl| matches!(p.root, Root::Global(_));
-            uses.extend(sum.fx.reads.iter().chain(&sum.fx.writes).filter(g).cloned());
-        }
-        self.b.caps.insert(r, c);
-        uses
-    }
-    fn closure_caps(&self, e: &Expr<T>) -> Option<(usize, Vec<Place<T>>)> {
-        match &e.kind {
-            EK::Inject(x) | EK::Widen(x) => self.closure_caps(x),
-            // A generator value is the closure it holds (R07.6.2).
-            EK::MakeStruct(xs) if self.walks(&e.ty) => {
-                xs.first().and_then(|x| self.closure_caps(x))
-            }
-            EK::MakeClosure(xs) => {
-                let i = self.p.closure(&e.ty)?;
-                let caps = (xs.iter())
-                    .map(|x| match &x.kind {
-                        EK::AddrOf(p) | EK::Copy(p) | EK::Lent(p) => Some(p.clone()),
-                        _ => None,
-                    })
-                    .collect::<Option<Vec<_>>>()?;
-                Some((i, caps))
-            }
-            _ => None,
-        }
-    }
     /// A field whose type, in the generic fn this instance comes from, is a type parameter.
     fn generic_field(&self, p: &Place<T>) -> bool {
         let Place::Field(b, i) = p else { return false };
@@ -426,22 +393,11 @@ impl<T: Stage> Walk<'_, T> {
     }
     /// Stores `what` into `storage`: a type-parameter parameter is the fn's to keep (R05.2.2),
     /// anything else lent is held to R8. A value lent from `storage` itself is free again.
-    fn store(&mut self, site: u32, storage: Root, mut what: BTreeSet<Pl>) {
-        what.retain(|p| p.root != storage);
-        // Storage with no declaration is a parameter's; a lowering temp is no storage of its own.
-        if !self.b.decl.contains_key(&storage) && !self.temp(storage) {
-            let ps: Vec<usize> = self.f().params.iter().map(|p| p.0).collect();
-            let own: Vec<usize> = (what.iter())
-                .filter_map(|p| match p.root {
-                    Root::Local(l) => ps.iter().position(|x| *x == l).filter(|_| self.of_param(l)),
-                    Root::Global(_) => None,
-                })
-                .collect();
-            what.retain(
-                |p| !matches!(p.root, Root::Local(l) if ps.contains(&l) && self.of_param(l)),
-            );
-            self.b.kept.extend(own);
+    fn store(&mut self, site: u32, mut storage: Root, mut what: BTreeSet<Pl>) {
+        while let Some(r) = self.b.cell_of.get(&storage) {
+            storage = *r;
         }
+        what.retain(|p| p.root != storage);
         self.keep(site, storage, &what);
     }
     /// The places the value of `e` lends: a borrowed binding, or what a binding was given.
@@ -483,24 +439,11 @@ impl<T: Stage> Walk<'_, T> {
         }
         match &e.kind {
             EK::Copy(p) | EK::Lent(p) | EK::AddrOf(p) | EK::Pass(p, ..) => {
-                if let Some(q) = self.pl(p) {
-                    out.extend(self.b.lent.get(&q.root).into_iter().flatten().cloned());
-                    // A plain value read out is a copy: it holds only what its binding was given.
-                    // So is a field of a type parameter's type: each instance copies it (R05.2.2).
-                    // A fn value read out of a borrowed binding still holds what it borrows.
-                    let fn_value = matches!(self.p.kind(&e.ty), Kind::FnValue);
-                    let copy = matches!(e.kind, EK::Copy(_))
-                        && (self.p.plain(&e.ty) && !fn_value || self.generic_field(p));
-                    if self.temp(q.root) || copy {
-                        return out;
-                    }
-                    if self.borrowed.contains(&q.root)
-                        || !q.path.is_empty()
-                        || !matches!(e.kind, EK::Copy(_))
-                    {
-                        out.insert(q);
-                    }
+                let (read, whole) = self.read_sources(e, p);
+                if whole {
+                    return read;
                 }
+                out = read;
             }
             // A field read into a struct moves into it (R05.2.2): it holds what the base holds.
             // A plain field or a type parameter's is a copy, as read anywhere (`sources(x)`).
@@ -517,7 +460,17 @@ impl<T: Stage> Walk<'_, T> {
                 }
                 _ => out.extend(self.sources(x)),
             }),
-            EK::MakeClosure(xs) => xs.iter().for_each(|x| out.extend(self.sources(x))),
+            EK::MakeClosure(xs) => xs.iter().for_each(|x| match self.moved_capture(x) {
+                Some(l) => out.extend(
+                    self.b
+                        .lent
+                        .get(&Root::Local(l))
+                        .into_iter()
+                        .flatten()
+                        .cloned(),
+                ),
+                None => out.extend(self.sources(x)),
+            }),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => out = self.sources(x),
             EK::Call(t, args, _) if self.p.direct(t).is_some() => {
                 let i = &self.p.direct(t).unwrap_or_default();
@@ -574,7 +527,14 @@ impl<T: Stage> Walk<'_, T> {
                     fx.reads.insert(q);
                 }
             }
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.reads(x, fx)),
+            EK::MakeStruct(xs) => xs.iter().for_each(|x| self.reads(x, fx)),
+            EK::MakeClosure(xs) => {
+                xs.iter().for_each(|x| self.reads(x, fx));
+                let moved: Vec<&Expr<T>> = (xs.iter())
+                    .filter(|x| self.moved_capture(x).is_some())
+                    .collect();
+                moved.into_iter().for_each(|x| self.take_path(x));
+            }
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.reads(x, fx),
             EK::Call(t, args, _) => {
                 let cs = self.callees(t, None);
@@ -647,16 +607,11 @@ impl<T: Stage> Walk<'_, T> {
             let n = self.root_name(q.root);
             return self.err(e.site, Msg::verdict(codes::USE_AFTER_MOVE, format!("{n} is top-level state this fn reads lent; binding it would move it out, so `.clone()` it")));
         }
-        // A value of a type parameter's type is copied by each instance that must (R05.2.2).
-        let generic = matches!(q.root, Root::Local(l) if self.of_param(l));
         let moves = self.b.decl.contains_key(&q.root)
             && !self.borrowed.contains(&q.root)
             && !self.b.lent.contains_key(&q.root)
             && !self.p.plain(&e.ty);
-        if moves && generic {
-            self.hidden.insert((self.cur, e.site));
-        }
-        if moves && !generic {
+        if moves {
             // R05.10.2: a value that still holds a lend of it can't outlive the move (E0602).
             let n = self.root_name(q.root);
             let users: Vec<Root> = (self.b.lent.iter())
@@ -726,12 +681,22 @@ impl<T: Stage> Walk<'_, T> {
             kept.iter().copied().collect::<BTreeSet<usize>>(),
         );
         for c in cs {
+            // A generic body keeps through its type parameters, which a call may make plain.
+            let plain = |k: &usize| target.is_some_and(|t| self.p.plain_keep(t, *k));
+            if self.declared_fn(*c) {
+                self.signature_call(*c, target, &places, &plain, (fx, &mut other, &mut keeps));
+                continue;
+            }
             let Some(sum) = self.sums.get(c) else {
                 continue;
             };
-            // A generic body keeps through its type parameters, which a call may make plain.
-            let plain = |k: &usize| target.is_some_and(|t| self.p.plain_keep(t, *k));
             keeps.extend(sum.keeps.iter().copied().filter(|k| !plain(k)));
+            // A `var` param owns its argument: the call keeps it (R4).
+            let own = self.body(*c).params.iter().enumerate();
+            keeps.extend(
+                own.filter(|(k, p)| p.1 == Mode::Own && !plain(k))
+                    .map(|(k, _)| k),
+            );
             let ps: Vec<usize> = self.body(*c).params.iter().map(|p| p.0).collect();
             let map = |p: &Pl| match p.root {
                 Root::Global(_) => Some(p.clone()),
@@ -758,7 +723,12 @@ impl<T: Stage> Walk<'_, T> {
             };
             captured.extend(tw.iter().filter(viewed).filter_map(|p| map(p)));
             fx.writes.extend(tw.into_iter().filter_map(map));
-            other.held.extend(sum.fx.held.iter().filter_map(map));
+            // A generator holds its arguments while it runs only if its items may lend them.
+            let items = target.is_some_and(|t| self.p.plain_items(t));
+            let held = |p: &&Pl| !items || matches!(p.root, Root::Global(_));
+            other
+                .held
+                .extend(sum.fx.held.iter().filter(held).filter_map(map));
         }
         // R05.10.3: a closure passed in may be called there; what it does to its captures the
         // call does another way.
@@ -911,23 +881,6 @@ impl<T: Stage> Walk<'_, T> {
             if !keeps.contains(&i) || copied[i] {
                 continue;
             }
-            // A parameter of a type parameter's type that a callee keeps is kept by this fn too,
-            // whatever its type is in this instance (R05.2.2).
-            let place = match a {
-                Arg::Value(Expr {
-                    kind: EK::Copy(p) | EK::Pass(p, ..),
-                    ..
-                })
-                | Arg::View(p)
-                | Arg::Lend(p) => Some(p),
-                Arg::Value(_) => None,
-            };
-            if let Some(Place::Local(l)) = place {
-                let ps: Vec<usize> = self.f().params.iter().map(|p| p.0).collect();
-                if let Some(at) = ps.iter().position(|x| x == l).filter(|_| self.of_param(*l)) {
-                    self.b.kept.insert(at);
-                }
-            }
             match a {
                 // A kept view is copied in: it holds what its place holds (R05.2.2).
                 Arg::View(p)
@@ -948,7 +901,10 @@ impl<T: Stage> Walk<'_, T> {
                     }
                     let Some(q) = self.pl(p) else { continue };
                     kept.extend(self.b.lent.get(&q.root).into_iter().flatten().cloned());
-                    if self.borrowed.contains(&q.root) || !q.path.is_empty() {
+                    // A part of an owned binding at its last use moves out of it (R05.5.3).
+                    let moves = matches!(q.root, Root::Local(l) if self.last.here.contains(&l))
+                        && self.b.decl.contains_key(&q.root);
+                    if self.borrowed.contains(&q.root) || !q.path.is_empty() && !moves {
                         kept.insert(q);
                     }
                 }
@@ -992,6 +948,27 @@ impl<T: Stage> Walk<'_, T> {
         held.extend(other.held.iter().cloned());
         fx.add(&other);
         (held, lent)
+    }
+    /// The arms of a `switch` on `c`: what any arm that falls through moves or leaves pending
+    /// holds after it.
+    fn switch(&mut self, c: &Expr<T>, arms: &[Vec<Stmt<T>>], fx: &mut Fx) {
+        self.reads(c, fx);
+        let before = self.b.moved.clone();
+        let mut all = before.clone();
+        let pending = self.b.pending.clone();
+        let mut after = std::mem::take(&mut self.b.pending);
+        for a in arms {
+            self.b.moved = before.clone();
+            self.b.pending = pending.clone();
+            self.block(a, fx);
+            if !ends(a) {
+                all.extend(self.b.moved.iter().cloned());
+                after.extend(std::mem::take(&mut self.b.pending));
+            }
+        }
+        self.b.moved = all;
+        self.b.pending = Vec::new();
+        self.b.join_pending(after);
     }
     fn stmt(&mut self, s: &Stmt<T>, fx: &mut Fx) {
         self.last.stmt(s);
@@ -1211,16 +1188,21 @@ impl<T: Stage> Walk<'_, T> {
                     outer,
                 ) = (unequal(c), self.b.ne.clone());
                 self.b.ne.extend(yes);
+                // A write in one way breaks a lend only for what runs after it, never the other way.
+                let pending = self.b.pending.clone();
                 self.block(a, fx);
                 let after_a = std::mem::replace(&mut self.b.moved, before);
+                let pending_a = std::mem::replace(&mut self.b.pending, pending);
                 let ne_a = std::mem::replace(&mut self.b.ne, outer.clone());
                 self.b.ne.extend(no);
                 self.block(b, fx);
                 // A way that ends moves nothing for what comes after the `if`.
                 if ends(b) {
                     self.b.moved = after_a;
+                    self.b.pending = pending_a;
                 } else if !ends(a) {
                     self.b.moved.extend(after_a);
+                    self.b.join_pending(pending_a);
                 }
                 let ne_b = std::mem::take(&mut self.b.ne);
                 self.b.ne = (outer.into_iter())
@@ -1233,19 +1215,7 @@ impl<T: Stage> Walk<'_, T> {
                 self.block(b, fx);
                 self.moved_in_loop(*site, at, &before);
             }
-            Stmt::Switch(c, arms) => {
-                self.reads(c, fx);
-                let before = self.b.moved.clone();
-                let mut all = before.clone();
-                for a in arms {
-                    self.b.moved = before.clone();
-                    self.block(a, fx);
-                    if !ends(a) {
-                        all.extend(self.b.moved.iter().cloned());
-                    }
-                }
-                self.b.moved = all;
-            }
+            Stmt::Switch(c, arms) => self.switch(c, arms, fx),
             // R12: the callee's lends are live for the walk, and the body runs inside the call.
             Stmt::Region {
                 target,
@@ -1261,6 +1231,13 @@ impl<T: Stage> Walk<'_, T> {
                 let (mut held, lent) = self.call(*site, (&cs, Some(target)), &[], *lend, args, fx);
                 if *lend {
                     fx.cells.extend(lent.iter().cloned());
+                    let of = args.iter().find_map(|a| match a {
+                        Arg::Lend(p) => self.pl(p).map(|q| q.root),
+                        _ => None,
+                    });
+                    if let Some(r) = of {
+                        self.b.cell_of.insert(Root::Local(*var), r);
+                    }
                 }
                 // A walk of a generator value uses it, and holds what it holds (R07.6.2).
                 if let Target::Value(x) = target {
@@ -1308,10 +1285,10 @@ impl<T: Stage> Walk<'_, T> {
                 };
                 self.bind(Root::Local(*var));
                 // The walk lends each item for one turn (R12).
-                let frame = cs
-                    .iter()
-                    .any(|c| self.sums.get(c).is_some_and(|s| s.fx.yields_own));
-                if frame || !self.p.plain(&self.f().locals[*var]) && !self.of_param(*var) {
+                if self.yields_own(&cs)
+                    || !self.p.plain(&self.f().locals[*var])
+                        && (self.generic || !self.of_param(*var))
+                {
                     self.borrowed.insert(Root::Local(*var));
                 }
                 let (at, before) = (self.next, self.b.moved.clone());
@@ -1430,6 +1407,11 @@ impl<T: Stage> Walk<'_, T> {
             _ => None,
         }
     }
+    /// Whether a local generator among `cs` yields what its own frame holds.
+    fn yields_own(&self, cs: &[usize]) -> bool {
+        let own = |c: &usize| self.sums.get(c).is_some_and(|s| s.fx.yields_own);
+        cs.iter().any(|c| !self.declared_fn(*c) && own(c))
+    }
     fn escapes(&mut self, e: &Expr<T>) {
         if self.cur == self.p.main() {
             return;
@@ -1446,12 +1428,10 @@ impl<T: Stage> Walk<'_, T> {
             .map(|p| p.root)
             .filter(|r| match r {
                 Root::Global(_) => false,
-                Root::Local(l) => {
-                    !ps.iter().position(|x| x == l).is_some_and(|i| lent.contains(&i))
-                        // A type-parameter value is a copy where an instance with a lent
-                        // argument keeps it (`EK::Lent` in link).
-                        && !(ps.contains(l) && self.of_param(*l))
-                }
+                Root::Local(l) => !ps
+                    .iter()
+                    .position(|x| x == l)
+                    .is_some_and(|i| lent.contains(&i)),
             })
             .collect();
         if let Some(r) = out.into_iter().next() {
@@ -1502,93 +1482,20 @@ fn fresh(
     made.contains(&r) && !spilled.contains_key(&r) && !lent.contains_key(&r)
 }
 
-/// Ownership of every instance link made: callees first, each summarized for its callers.
-/// A walk over `p`'s bodies, nothing settled yet.
-fn walker<'a, T: Stage>(
-    d: &'a dyn Cx,
-    p: &'a dyn Shape<T>,
-    globals: &'a [cpl_next_ir::ir::GlobalRow],
-) -> Walk<'a, T> {
-    let keyed = |pick: &dyn Fn(cpl_next_ty::ty::FnId) -> bool| -> BTreeSet<usize> {
-        (0..p.len())
-            .filter(|&i| match p.get(i).map(|f| &f.key) {
-                Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => pick(*f),
-                _ => false,
-            })
-            .collect()
-    };
-    // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
-    // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
-    let literals = keyed(&|f| d.literal_maker(f));
-    // A method's result is cut from its receiver; a fresh value passed to any other parameter
-    // moves in, unless the signature says the result `lends` it.
-    let receivers = keyed(&|f| d.has_receiver(f));
-    Walk {
-        d,
-        b: Body::default(),
-        p,
-        globals,
-        sums: HashMap::new(),
-        cur: p.main(),
-        next: 0,
-        borrowed: BTreeSet::new(),
-        literals,
-        receivers,
-        copies: BTreeSet::new(),
-        hidden: BTreeSet::new(),
-        last: cpl_next_ir::last::Last::default(),
-        report: false,
-        errors: vec![],
-        binds: vec![],
-    }
-}
-
-/// What the bodies among `b` that `outside` does not answer do to their callers' places,
-/// settled, and the lend errors of those `report` picks, each with its body.
-pub(crate) fn lends_of(
-    d: &dyn Cx,
-    b: &crate::generic::Bodies,
-    rows: &[cpl_next_ir::ir::GlobalRow],
-    outside: &std::collections::BTreeMap<FuncKey, Summary>,
-    report: &dyn Fn(usize) -> bool,
-) -> (
-    std::collections::BTreeMap<FuncKey, Summary>,
-    Vec<(usize, Msg)>,
-) {
-    let mut w = walker(d, b as &dyn Shape<Ty>, rows);
-    let key = |i: usize| &b.funcs[i].key;
-    for i in 0..b.funcs.len() {
-        if let Some(s) = outside.get(key(i)) {
-            w.sums.insert(i, s.clone());
-        }
-    }
-    let order: Vec<usize> = (w.order().into_iter())
-        .filter(|&i| !outside.contains_key(key(i)))
-        .collect();
-    w.settle(&order);
-    w.report = true;
-    let mut errors = Vec::new();
-    for &i in order.iter().filter(|&&i| report(i)) {
-        let n = w.errors.len();
-        w.instance(i);
-        errors.extend(w.errors.drain(n..).map(|m| (i, m)));
-    }
-    let sums = (order.iter())
-        .filter_map(|&i| Some((key(i).clone(), w.sums.get(&i)?.clone())))
-        .collect();
-    (sums, errors)
-}
-
-mod after;
+mod check;
+pub(crate) use check::walk_items;
+use check::walker;
 mod bind;
 mod body;
+mod lower;
 pub(crate) use body::Body;
 mod cache;
 mod calls;
+mod closure;
 mod lent;
 mod unequal;
-pub use after::after;
-pub(crate) use after::generic_insts;
+pub use lower::lower;
+
 pub(crate) use cache::cache_calls;
 pub(crate) use calls::calls_in;
 
@@ -1657,6 +1564,31 @@ impl<T: Stage> Walk<'_, T> {
         cut(&mut fx.writes);
         cut(&mut fx.held);
         fx.cells.clear();
+        // A declared fn's callers see its signature (decision 755): each parameter read, a `mut`
+        // one written whole, and, by a generator, held while it runs unless its items are plain
+        // at the call (R06.3.1). What it does to top-level `var`s stays its body's (decision 761).
+        if let (Some(g), 0) = (f.key.decl(), f.n_captures) {
+            let param = |p: &Pl| matches!(p.root, Root::Local(_));
+            fx.reads.retain(|p| !param(p));
+            fx.writes.retain(|p| !param(p));
+            fx.held.retain(|p| !param(p));
+            let generator = self.d.generator(g);
+            for (l, m) in &f.params {
+                let whole = Pl::whole(Root::Local(*l));
+                fx.reads.insert(whole.clone());
+                if *m == Mode::Mut {
+                    fx.writes.insert(whole.clone());
+                }
+                if generator && !p.plain(&f.locals[*l]) {
+                    fx.held.insert(whole);
+                }
+            }
+            fx.yields_own |= generator;
+            return Summary {
+                fx,
+                keeps: BTreeSet::new(),
+            };
+        }
         Summary {
             fx,
             // What the result lends is the caller's to keep, not kept by the call.
@@ -1675,7 +1607,6 @@ impl<T: Stage> Walk<'_, T> {
 /// site) are copies (`place_copies`).
 #[derive(Default)]
 pub struct Owned {
-    pub errors: Vec<Msg>,
     pub copies: BTreeSet<(usize, Site)>,
     pub binds: Vec<Bound>,
     /// Each (instance, site) where a value of a type parameter's type, a heap value in that

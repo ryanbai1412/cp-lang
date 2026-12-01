@@ -10,7 +10,7 @@ struct Slow<K: Eq, V>:
         for i in 0..ks.len:
             if ks[i] == k: return vs[i]
         None
-    fn set(mut self, k: K, v: V):
+    fn set(mut self, var k: K, var v: V):
         ks.push(k)
         vs.push(v)
 @memo(slow)

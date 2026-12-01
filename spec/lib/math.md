@@ -286,7 +286,7 @@ argument that can go out of sync with `a.len`.
 
 <!-- signatures: std/matrix.cp -->
 ```cp
-struct Mat<T>
+struct Mat<T: Clone>
     fn zeros(rows: Len, cols: Len) -> Mat<T>        // O(n m)
     fn identity(n: Len) -> Mat<T>                   // O(n^2)
     fn of(rows: List<List<T>>) -> Mat<T>            // O(n m)

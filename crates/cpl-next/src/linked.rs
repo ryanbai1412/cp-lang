@@ -380,78 +380,6 @@ impl Query for Growing {
     }
 }
 
-/// `item_lends(scope, build, tops)`: the lend errors of each body of `scope` that names no type
-/// parameter, by fn (`None`: the top level), said before link (R7), and what each of its bodies
-/// does to its callers' places, which a program's bodies read of std's.
-pub struct ItemLends;
-#[derive(Clone, PartialEq, Eq)]
-pub struct ItemLendsOf {
-    pub sums: cpl_next_own::Sums,
-    pub errors:
-        std::collections::BTreeMap<Option<cpl_next_ty::ty::FnId>, Vec<cpl_next_decls::diag::Msg>>,
-}
-impl Query for ItemLends {
-    type Key = (Scope, Build, bool);
-    type Value = Shared<ItemLendsOf>;
-    const NAME: &'static str = "item_lends";
-    fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
-        use cpl_next_ir::ir::FuncKey;
-        let d = declared(db, scope)?;
-        let mut groups: Vec<(Option<cpl_next_ty::ty::FnId>, Vec<cpl_next_ir::ir::Func<_>>)> =
-            Vec::new();
-        let marked_fns = |s: &Scope, g| -> Result<Option<Vec<_>>, DbError> {
-            let m = marked(db, &(s.clone(), build.clone(), *tops, g))?;
-            Ok(m.map(|(group, _)| group.into_values().collect()))
-        };
-        // Std's bodies are its authors' to keep sound; a program's read what the std fns they
-        // reach do to their places.
-        let Scope::Program(root) = scope else {
-            return Ok(Shared(Arc::new(ItemLendsOf {
-                sums: Default::default(),
-                errors: Default::default(),
-            })));
-        };
-        let std = db.get::<StdDeclared>(&())?.0;
-        let of_std: std::collections::BTreeSet<_> = std.fns.ids().collect();
-        let top = db.get::<MarkedTop>(&(root.clone(), build.clone()))?;
-        let globals = top.0.globals.clone();
-        groups.push((None, top.0.funcs.clone()));
-        for g in d.fns.ids().filter(|g| !of_std.contains(g)) {
-            groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
-        }
-        let mut seen = std::collections::BTreeSet::new();
-        let mut at = 0;
-        while at < groups.len() {
-            let fs: Vec<_> = groups[at].1.iter().collect();
-            at += 1;
-            for g in cpl_next_own::fns_called(&fs) {
-                if of_std.contains(&g) && seen.insert(g) {
-                    groups.extend(marked_fns(&Scope::Std, g)?.map(|l| (Some(g), l)));
-                }
-            }
-        }
-        let outside = cpl_next_own::Sums::default();
-        let mut owner: std::collections::HashMap<FuncKey, Option<cpl_next_ty::ty::FnId>> =
-            Default::default();
-        for (g, l) in &groups {
-            for f in l {
-                owner.entry(f.key.clone()).or_insert(*g);
-            }
-        }
-        let funcs = groups.iter().flat_map(|(_, l)| l.iter()).collect();
-        let view = crate::inputs::OwnView(&*d);
-        let (sums, said) = cpl_next_own::item_lends(&view, &outside, funcs, &globals);
-        let mut errors: std::collections::BTreeMap<_, Vec<_>> = Default::default();
-        for (k, m) in said {
-            errors
-                .entry(owner.get(&k).copied().flatten())
-                .or_default()
-                .push(m);
-        }
-        Ok(Shared(Arc::new(ItemLendsOf { sums, errors })))
-    }
-}
-
 /// `expansive(scope, f)`: the E0319 errors of `f`'s calls that are a growing cycle's first.
 pub struct Expansive;
 impl Query for Expansive {
@@ -512,7 +440,7 @@ type MarkedGroup = (
 );
 
 /// Fn `f`'s group lowered and marked against what each fn it calls lends, with the marks.
-fn marked(
+pub(crate) fn marked(
     db: &Db,
     (scope, build, tops, f): &(Scope, Build, bool, cpl_next_ty::ty::FnId),
 ) -> Result<Option<MarkedGroup>, DbError> {

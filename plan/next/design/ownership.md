@@ -231,7 +231,8 @@ domain bound (`own::lower` knows the kind), so owned domain arrays lose no check
 2 rule ids lack cases (`05.2.4`, `05.11.2`); 2 WIP branches of one commit each.
 
 Today vs this design, per step: kinds by right side (757) unbuilt; last-use capture moves (759)
-unbuilt; order-free storage (760) unbuilt; library top-level `var` (761) unbuilt; legality on
+built in `lend.rs` (capture) and `inst.rs` (`moved_capture`); order-free storage (760)
+unbuilt; library top-level `var` (761) unbuilt; legality on
 generic bodies (755) split between `lend.rs` (pre-link) and `inst.rs` (post-link, 1,910 lines),
 which moves wholly into `check`; `pointers.rs`, `drops.rs` map onto `lower` (b) and (c).
 

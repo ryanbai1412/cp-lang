@@ -97,7 +97,7 @@ impl<K: Ord, V> OrdTree<K, V>:
             return self.rot_left(t)
         t
 
-    fn node(mut self, k: K, v: V) -> Int:
+    fn node(mut self, var k: K, var v: V) -> Int:
         n += 1
         if let i = free.pop():
             keys[i] = k
@@ -113,7 +113,7 @@ impl<K: Ord, V> OrdTree<K, V>:
         height.push(1)
         keys.len - 1
 
-    fn ins(mut self, t: Int, k: K, v: V) -> Int:
+    fn ins(mut self, t: Int, var k: K, var v: V) -> Int:
         if t < 0: return self.node(k, v)
         if k < keys[t]:
             let c = self.ins(left[t], k, v)
@@ -127,7 +127,7 @@ impl<K: Ord, V> OrdTree<K, V>:
         self.balance(t)
 
     /// Sets `k`'s value to `v`, adding `k` when it is absent.
-    fn put(mut self, k: K, v: V):
+    fn put(mut self, var k: K, var v: V):
         let r = self.ins(root, k, v)
         root = r
 
@@ -252,13 +252,13 @@ impl<T> Set<T>:
 
 impl<T: Ord> Set<T>:
     /// Adds `x`; whether it was new.
-    pub fn insert(mut self, x: T) -> Bool:
+    pub fn insert(mut self, var x: T) -> Bool:
         if t.find(x) >= 0: return false
         t.put(x, ())
         true
 
     /// Adds `x`; whether it was new.
-    pub fn add(mut self, x: T) -> Bool:
+    pub fn add(mut self, var x: T) -> Bool:
         self.insert(x)
 
     /// Removes `x`; whether it was there.
@@ -383,16 +383,16 @@ impl<K: Ord, V> IndexGet<K, V> for Map<K, V>:
         check_key(i >= 0)
         t.vals[i]
 
-impl<K: Ord, V: Default> IndexMut<K, V> for Map<K, V>:
+impl<K: Ord + Clone, V: Default> IndexMut<K, V> for Map<K, V>:
     fn at(mut self, k: K) -> lends mut V:
         var i = t.find(k)
         if i < 0:
-            t.put(k, V.default())
+            t.put(k.clone(), V.default())
             i = t.find(k)
         lend mut self.t.vals[i]
 
 impl<K: Ord, V> IndexSet<K, V> for Map<K, V>:
-    fn set(mut self, k: K, v: V):
+    fn set(mut self, var k: K, var v: V):
         t.put(k, v)
 
 impl<K, V> Seq<(K, V)> for Map<K, V>:

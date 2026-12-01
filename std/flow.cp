@@ -2383,7 +2383,7 @@ pub fn matroid_intersection<E, A: Matroid<E>, B: Matroid<E> > (
 /// `can_swap(out, e)` whether `take - out + e` does. Graphic and colour (partition)
 /// matroids ship as `GraphicMatroid` and `ColorMatroid`.
 pub trait Matroid<E>:
-    fn rebuild(mut self, take: [E]Bool)
+    fn rebuild(mut self, var take: [E]Bool)
     fn can_add(self, e: E) -> Bool
     fn can_swap(self, out: E, e: E) -> Bool
 
@@ -2418,11 +2418,11 @@ pub struct GraphicMatroid<V, E>:
         )
 
 impl Matroid<E> for GraphicMatroid<V, E>:
-    fn rebuild(mut self, take: [E]Bool):
+    fn rebuild(mut self, var take: [E]Bool):
         self.take = take
         var adj: [V]List<E> = [V] _ => []
         for e in E:
-            if take[e]:
+            if self.take[e]:
                 adj[edges[e].u].push(e)
                 adj[edges[e].v].push(e)
         var seen: [V]Bool = false
@@ -2484,11 +2484,11 @@ pub struct ColorMatroid<E, C>:
         ColorMatroid(color, limit, [E] _ => false, [C] _ => 0)
 
 impl Matroid<E> for ColorMatroid<E, C>:
-    fn rebuild(mut self, take: [E]Bool):
-        self.take = take
+    fn rebuild(mut self, var take: [E]Bool):
         for c in C: used[c] = 0
         for e in E:
             if take[e]: used[color[e]] += 1
+        self.take = take
 
     fn can_add(self, e: E) -> Bool = not take[e] and used[color[e]] < limit[color[e]]
 

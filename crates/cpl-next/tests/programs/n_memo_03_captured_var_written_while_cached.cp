@@ -6,14 +6,14 @@
 struct Slow<K: Eq, V>:
     var ks: List<K> = []
     var vs: List<V> = []
-impl<K: Eq, V> MemoTable<K, V> for Slow<K, V>:
+impl<K: Eq + Clone, V: Clone> MemoTable<K, V> for Slow<K, V>:
     fn get(self, k: K) -> ?V:
         for i in 0..ks.len:
             if ks[i] == k: return vs[i]
         None
     fn set(mut self, k: K, v: V):
-        ks.push(k)
-        vs.push(v)
+        ks.push(k.clone())
+        vs.push(v.clone())
 fn f(n: Int) -> Int:
     var k = 1
     @memo(slow)

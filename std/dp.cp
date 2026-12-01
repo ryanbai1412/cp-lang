@@ -318,7 +318,7 @@ pub fn knuth(n: Len, cost: (Int, Int) -> Int) -> List<List<Int>>:
 /// traps: when `k < 0`, when `lambdas` is empty, or when no `λ` in `lambdas` gives a count of at most `k`
 /// example: `aliens(5, lam => (0..=10).map(c => (val: (c - 3) * (c - 3) + lam * c, count: c)).min(by: p => (p.val, p.count))!) == 4`
 /// trap: `aliens(0, lam => (val: lam, count: 1), lambdas: 0..5)`
-pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt + Endpoint>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?L.Range = None) -> L:
+pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt + Endpoint + Copy>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?L.Range = None) -> L:
     assert k >= 0
     let (one, two, lk) = (L.from_int(1), L.from_int(2), L.from_int(k))
     var lo = L.from_int(-1)
@@ -644,7 +644,7 @@ pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
     /// cost: \(O(1)\) amortized
     /// traps: when the slope goes back
     /// example: `var h = MonotoneHull<()>(min); h.add(Line(2, 0)); h.add(Line(-1, 3)); h.at(0) == Some(0) and h.at(2) == Some(1)`
-    pub fn add(mut self, line: Line, tag: P = ()):
+    pub fn add(mut self, line: Line, var tag: P = ()):
         let s = self.sign()
         let (k, m) = (s * line.k, s * line.m)
         let n = ks.len

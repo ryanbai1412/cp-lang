@@ -286,6 +286,16 @@ fn a_fn_signature_reads_through_its_views() {
 }
 
 #[test]
+fn a_bare_supertrait_before_the_members_colon_is_not_a_field() {
+    let d = decls("trait Target<V>: Clone:\n    fn to(self) -> V\ntrait At: to: Int\n");
+    let ast::Decl::Trait(t) = &d[0] else { panic!() };
+    assert_eq!(t.supertraits().unwrap().types().count(), 1);
+    assert_eq!(t.members().unwrap().fns().count(), 1);
+    let ast::Decl::Trait(at) = &d[1] else { panic!() };
+    assert!(at.supertraits().is_none());
+}
+
+#[test]
 fn members_fields_variants_and_impl_heads_read_through_their_views() {
     let src = "struct P(x: Int):\n    @cache\n    pub var y: ?Int = none\n    fn norm(self) -> Int: return self.x\nenum Op:\n    @tag(1)\n    Add(l: Int, r: Int)\n    Ask\ntrait Both = Eq + Ord\ntrait Seq(Eq):\n    type Elem\nimpl Seq for [V]Int:\n    type Elem = Int\nimpl P:\n    fn f(self) = 0\nuse lib.treap.{Treap, Node}\n";
     let d = decls(src);

@@ -16,6 +16,7 @@ use cpl_next_ir::ir::{
 use cpl_next_ty::ty::*;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+mod capture;
 mod shape;
 use shape::lent_shape;
 
@@ -206,6 +207,8 @@ struct Fr {
     packs: BTreeSet<usize>,
     params: Vec<usize>,
     last: cpl_next_ir::last::Last,
+    /// The locals an earlier closure here captured by reference: they never move into a later one.
+    captured: BTreeSet<usize>,
 }
 
 impl Lw<'_> {
@@ -254,6 +257,7 @@ impl Lw<'_> {
             packs,
             params: f.params.iter().map(|(l, _)| *l).collect(),
             last,
+            captured: BTreeSet::new(),
         };
         self.block(&mut fr, &mut f.body);
         f.locals = fr.locals;
@@ -458,7 +462,10 @@ impl Lw<'_> {
                 self.make_struct(fr, e, pack);
             }
             EK::MakeClosure(xs) => {
-                xs.iter_mut().for_each(|x| self.capture(fr, x));
+                let written = self.written_caps(&e.ty);
+                for (i, x) in xs.iter_mut().enumerate() {
+                    self.capture(fr, x, written.get(i).copied().unwrap_or(true));
+                }
                 if let Ty::Clo(c) = &e.ty {
                     if let CloRef::Lambda(id, ..) = **c {
                         self.lambda(fr, id, xs);
@@ -507,74 +514,6 @@ impl Lw<'_> {
             | EK::TypeValue(_)
             | EK::HasBound(..) => {}
         }
-    }
-    /// A capture keeps the marks of the place it reads, or points at. One that points at a
-    /// binding nothing can reassign is lent: the closure only reads it (R05.10.1).
-    fn capture(&mut self, fr: &mut Fr, x: &mut Expr<Ty>) {
-        // A binding whose address the closure holds is lent where nothing can reassign it, else
-        // held by reference (R05.10.1); an address a capture already holds is copied as it is.
-        if let EK::AddrOf(p) = &x.kind {
-            let var = match p {
-                Place::Local(l) => fr.vars.get(*l).copied(),
-                Place::Global(g) => self.mutable.get(*g).copied(),
-                _ => None,
-            };
-            let t = Box::new(x.ty.clone());
-            if var == Some(false) {
-                x.ty = Ty::Lent(t);
-                x.kind = EK::Lent(p.clone());
-            } else {
-                x.ty = Ty::Ref(t);
-            }
-        } else if let EK::Copy(Place::Local(l)) = &x.kind {
-            if let Some(t @ (Ty::Ref(_) | Ty::Lent(_))) = fr.locals.get(*l) {
-                x.ty = t.clone();
-                return;
-            }
-        }
-        match (&x.kind, &mut x.ty) {
-            (EK::AddrOf(p) | EK::Lent(p), Ty::Ref(t) | Ty::Lent(t)) => {
-                if let Some(u) = self.place_ty(fr, p) {
-                    **t = mark_lent(t, &u);
-                }
-            }
-            _ => self.expr(fr, x),
-        }
-    }
-    /// The lambda `id`, made here: its captures take the marks of what they hold, and the
-    /// parameters of the fn around it its result holds stay held in it.
-    fn lambda(&mut self, fr: &Fr, id: LambdaId, xs: &[Expr<Ty>]) {
-        let k = FuncKey::Lambda(id);
-        if self.done.contains(&id) {
-            return;
-        }
-        let Some(f) = self.funcs.get_mut(&k) else {
-            return;
-        };
-        let mut held = Vec::new();
-        let mut lent = Vec::new();
-        for (x, (c, _)) in xs.iter().zip(&f.params[..f.n_captures]) {
-            if let Some(t) = f.locals.get_mut(*c) {
-                if let Ty::Lent(_) = x.ty {
-                    *t = x.ty.clone();
-                    lent.push(*c);
-                } else if let Ty::Ref(_) = x.ty {
-                    *t = x.ty.clone();
-                } else {
-                    *t = mark_lent(t, &x.ty);
-                }
-            }
-            if let EK::Copy(Place::Local(l)) | EK::Lent(Place::Local(l)) = x.kind {
-                if fr.held.contains(&l) {
-                    held.push(*c);
-                }
-            }
-        }
-        // The body reads a lent capture where it points, not through a reference.
-        if !lent.is_empty() {
-            visit_places(&mut f.body, &mut |p| through(p, &lent));
-        }
-        self.func(&k, held);
     }
     /// A struct built from `e`'s fields: a held parameter of the fn is stored lent, as is a
     /// place a pack reads, and a field filled lent makes its type argument lent too.
@@ -650,6 +589,26 @@ impl Lw<'_> {
             },
             _ => None,
         }
+    }
+}
+
+/// `p` reading each capture in `owned` as the value it is rather than through a reference.
+fn direct(p: &mut Place<Ty>, owned: &[usize]) {
+    if let Place::Deref(b) = p {
+        if let Place::Local(c) = **b {
+            if owned.contains(&c) {
+                *p = Place::Local(c);
+                return;
+            }
+        }
+    }
+    match p {
+        Place::Field(b, _)
+        | Place::Variant(b, _)
+        | Place::Deref(b)
+        | Place::Through(b)
+        | Place::Slot(b, _) => direct(b, owned),
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => {}
     }
 }
 

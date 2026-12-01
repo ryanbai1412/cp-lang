@@ -101,7 +101,7 @@ pub struct IntervalMap<D: Ordered, T>:
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); m.runs == 3`
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); m.assign(1..3, 0); m.runs == 1`
     /// example: `var m = IntervalMap.from([1, 1, 2, 2]); var old: List<Int> = []; m.assign(1..3, 9, on_old: (_, v) => old.push(v)); old == [1, 2]`
-    pub fn assign(mut self, r: Range<D>, val: T, on_old: (Range<D>, T) -> () = (_, _) => ()) where T: Eq:
+    pub fn assign(mut self, r: Range<D>, val: T, on_old: (Range<D>, T) -> () = (_, _) => ()) where T: Eq + Clone:
         let (lo, hi) = r.ends
         if lo >= hi: return
         var new_lo = lo
@@ -113,12 +113,12 @@ pub struct IntervalMap<D: Ordered, T>:
                 on_old(r, seg.val)
                 if seg.val == val: return
                 if sl < lo:
-                    segs[sl] = (hi: lo, val: seg.val)
+                    segs[sl] = (hi: lo, val: seg.val.clone())
                     check_left = false
                 else:
                     let _ = segs.remove(lo)
                 if seg.hi > hi:
-                    segs[hi] = (hi: seg.hi, val: seg.val)
+                    segs[hi] = (hi: seg.hi, val: seg.val.clone())
                     check_right = false
                 if not check_left and not check_right:
                     segs[lo] = (hi:, val:)
@@ -129,7 +129,7 @@ pub struct IntervalMap<D: Ordered, T>:
                     if seg.val == val:
                         new_lo = sl
                     else:
-                        segs[sl] = (hi: lo, val: seg.val)
+                        segs[sl] = (hi: lo, val: seg.val.clone())
                     check_left = false
                 else:
                     let _ = segs.remove(lo)
@@ -163,7 +163,7 @@ pub struct IntervalMap<D: Ordered, T>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `D`
     /// example: `var m = IntervalMap.from([1, 2]); m.assign_point(0, 5) == 1 and m.get(0) == 5`
-    pub fn assign_point(mut self, i: D, val: T) -> T where T: Eq:
+    pub fn assign_point(mut self, i: D, val: T) -> T where T: Eq + Clone:
         var old: ?T = None
         fn record(_: Range<D>, v: T): old = v
         self.assign(i.l..i.r, val, on_old: record)
@@ -175,7 +175,7 @@ pub struct IntervalMap<D: Ordered, T>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `D`
     /// example: `var m = IntervalMap.from([1, 1]); m.set(1, 3); m.runs == 2`
-    pub fn set(mut self, i: D, val: T) where T: Eq:
+    pub fn set(mut self, i: D, val: T) where T: Eq + Clone:
         self.assign(i.l..i.r, val)
 
     /// Every run overlapping `r`, clipped to `r`, with its value. Clipping can make the first and

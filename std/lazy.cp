@@ -32,9 +32,9 @@ pub struct Flip<T>(pub now: T, pub flipped: T):
     /// traps: never (an `m` without a known identity is a compile-time error)
     /// example: `Flip.op(+).op(Flip(1, 0), Flip(0, 1)).now == 1`
     /// example: `Flip.op(+).id.flipped == 0`
-    pub fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>>:
+    pub fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>> where T: Clone:
         let b = Monoid<T>.of(m)
-        Monoid(Flip(b.id, b.id), (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
+        Monoid(Flip(b.id.clone(), b.id.clone()), (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
 
 impl<T> Acts<Flip<T>, Bool> for FlipAction:
     fn action(self, over: Monoid<Flip<T>>, sums: Bool) -> Action<Flip<T>, Bool> =
@@ -423,7 +423,7 @@ struct TreapNode<T, F>:
 /// (keep the sequences in one `LazyForest` to split and join in \(O(\log n)\)).
 /// Memory is \(O(n)\) in a contiguous node arena, compacted once dropped nodes outnumber the live ones;
 /// sizes and priorities are `0..2^31`, so a treap holds fewer than 2^31 elements.
-pub struct LazyTreap<T, F>(
+pub struct LazyTreap<T: Clone, F: Clone>(
     apply_fn: (T, Int, F) -> T,
     split_fn: (F, Int) -> (F, F),
     compose_fn: (F, F) -> F,
@@ -455,7 +455,7 @@ pub struct LazyTreap<T, F>(
     pub fn new(
         apply: (T, Int, F) -> T,
         compose: (F, F) -> F,
-        split: (F, Int) -> (F, F) = (f, _) => (f, f),
+        split: (F, Int) -> (F, F) = (f, _) => (f.clone(), f),
         before: (T, T) -> Bool = (_, _) => false,
         mirror: (F, Int) -> F = (f, _) => f,
     ) -> LazyTreap<T, F>:
@@ -603,10 +603,10 @@ pub struct LazyTreap<T, F>(
     /// ties: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f, before: (x, y) => x / 10 < y / 10); t.insert(12); t.insert(11); t.to_list() == [12, 11]`
     /// traps: when the treap already holds `2^31 - 1` elements
     /// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f, before: (x, y) => x < y); t.insert(3); t.insert(1); t.insert(2); t.to_list() == [1, 2, 3]`
-    pub fn insert(mut self, x: T):
+    pub fn insert(mut self, var x: T):
         let idx = nodes.len
         let p = self.priority()
-        nodes.push(TreapNode(None, None, p, 1, x, None, false))
+        nodes.push(TreapNode(None, None, p, 1, x.clone(), None, false))
         root = self.ins(root, idx, x, p)
 
     /// Append `x` at the end of the sequence.
@@ -614,7 +614,7 @@ pub struct LazyTreap<T, F>(
     /// cost: \(O(\log n)\) expected
     /// traps: when the treap already holds `2^31 - 1` elements
     /// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f); t.push(1); t.push(2); t.to_list() == [1, 2]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         let idx = nodes.len
         nodes.push(TreapNode(None, None, self.priority(), 1, x, None, false))
         root = self.merge(root, idx)
@@ -624,7 +624,7 @@ pub struct LazyTreap<T, F>(
     /// cost: \(O(\log n)\) expected
     /// traps: when `pos < 0` or `pos > len`
     /// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f); t.push(1); t.push(3); t.insert_at(1, 2); t.to_list() == [1, 2, 3]`
-    pub fn insert_at(mut self, pos: 0.., x: T):
+    pub fn insert_at(mut self, pos: 0.., var x: T):
         assert 0 <= pos <= self.len
         let idx = nodes.len
         nodes.push(TreapNode(None, None, self.priority(), 1, x, None, false))
@@ -690,7 +690,7 @@ pub struct LazyTreap<T, F>(
         let (b, c) = self.split_pos(bc, 1)
         root = self.merge(a, c)
         unchecked:
-            let v = nodes[b!].val
+            let v = nodes[b!].val.clone()
             self.tidy()
             return v
 
@@ -747,7 +747,7 @@ pub struct LazyTreap<T, F>(
         let n = src.nodes[i]
         let l = self.copy_from(src, n.l)
         let r = self.copy_from(src, n.r)
-        nodes.push(TreapNode(l, r, n.pri, n.sz, n.val, n.tag, n.rev))
+        nodes.push(TreapNode(l, r, n.pri, n.sz, n.val.clone(), n.tag.clone(), n.rev))
         nodes.len - 1
 
     /// Move every element of `other` onto the end of `self`, in order, leaving `other` empty. Both
@@ -819,7 +819,7 @@ pub struct LazyTreap<T, F>(
                 f2 = y
             self.walk(first, f1, flip, lim, mut out)
             if out.len < lim:
-                out.push(v)
+                out.push(v.clone())
                 self.walk(last, f2, flip, lim, mut out)
 
     /// The first `min(k, len)` elements in order, with pending tags applied. Reads without pushing
@@ -854,7 +854,7 @@ pub struct ForestSeq:
 /// copy the smaller side. It takes `LazyTreap`'s `apply`, `compose`, `split` and `mirror`, with
 /// the same meaning. \(O(\text{pushes})\) space: nodes are never freed, so memory grows with the
 /// elements pushed, not the elements kept.
-pub struct LazyForest<T, F>:
+pub struct LazyForest<T: Clone, F: Clone>:
     var t: LazyTreap<T, F>
     var roots: List<?Int> = []
 
@@ -866,7 +866,7 @@ pub struct LazyForest<T, F>:
     pub fn new(
         apply: (T, Int, F) -> T,
         compose: (F, F) -> F,
-        split: (F, Int) -> (F, F) = (f, _) => (f, f),
+        split: (F, Int) -> (F, F) = (f, _) => (f.clone(), f),
         mirror: (F, Int) -> F = (f, _) => f,
     ) -> LazyForest<T, F> = LazyForest<T, F>(t: LazyTreap<T, F>.new(apply, compose, split:, mirror:))
 
@@ -895,7 +895,7 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(\log n)\) expected
     /// traps: when `s` is not from this forest, or the forest reaches `2^31` nodes
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.push(s, 4); f.to_list(s) == [1, 2, 3, 4]`
-    pub fn push(mut self, s: ForestSeq, x: T):
+    pub fn push(mut self, s: ForestSeq, var x: T):
         t.root = self.at(s)
         t.push(x)
         roots[s.id] = t.root
@@ -970,7 +970,7 @@ pub struct LazyForest<T, F>:
 
 /// Implicit-key rope over a domain `D` supporting \(O(\log n)\) expected cut, paste, reverse, range
 /// tag `apply`, path queries, and point `get`. \(O(n)\) space.
-pub struct Rope<D, T>:
+pub struct Rope<D, T: Clone>:
     var n: Len
     mg: ?((T, T) -> T) = None
     val: List<T> = []
@@ -990,7 +990,7 @@ pub struct Rope<D, T>:
         sz[t] = self.size(ls[t]) + 1 + self.size(rs[t])
 
     // `val[t]` leaves out `tg[t]`, which reaches it only when `down` pushes the tag.
-    fn tag_node(mut self, t: Int, x: T):
+    fn tag_node(mut self, t: Int, var x: T):
         if t < 0: return
         if has[t]:
             if let m = mg: tg[t] = m(x, tg[t])
@@ -1008,9 +1008,9 @@ pub struct Rope<D, T>:
             if rs[t] >= 0: rv[rs[t]] = not rv[rs[t]]
             rv[t] = false
         if has[t]:
-            let x = tg[t]
-            self.tag_node(ls[t], x)
-            self.tag_node(rs[t], x)
+            let x = tg[t].clone()
+            self.tag_node(ls[t], x.clone())
+            self.tag_node(rs[t], x.clone())
             if let m = mg: val[t] = m(x, val[t])
             else: val[t] = x
             has[t] = false
@@ -1126,7 +1126,7 @@ pub struct Rope<D, T>:
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `var r = Rope([1, 2, 3], merge: (t, x) => t + x); r.apply(1..3, 10); r.to_array() == [1, 12, 13]`
     /// example: `var r = Rope([1, 2, 3]); r.apply(0..2, 7); r.to_array() == [7, 7, 3]`
-    pub fn apply(mut self, r: Range<D>, tag: T):
+    pub fn apply(mut self, r: Range<D>, var tag: T):
         if r.is_empty: return
         let (lo, hi) = (r.first!.ord, r.last!.ord + 1)
         let (a, bc) = self.split(root, lo)
@@ -1527,9 +1527,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
         if let mr = mirror:
             fwd[u] = mr(fwd[u])
             return
-        let t = fwd[u]
-        fwd[u] = bwd[u]
-        bwd[u] = t
+        swap(mut fwd[u], mut bwd[u])
 
     fn down(mut self, u: Int):
         if rev[u]:

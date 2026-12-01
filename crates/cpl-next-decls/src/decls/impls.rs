@@ -963,7 +963,7 @@ pub(super) fn supertraits_unmet(
         let tr = impls.items.t(im.trait_.tr);
         for sup in &tr.supers {
             let met = match &im.for_ {
-                Ty::Param(i) => im.bounds.iter().any(|(j, r)| j == i && r.tr == sup.tr),
+                Ty::Param(i) => param_has(impls, im, *i, sup.tr),
                 // Every range type meets the same impls.
                 Ty::AnyRange(_) => (impls
                     .ranked_impls(sup.tr)
@@ -997,23 +997,7 @@ pub(super) fn supertraits_unmet(
             };
             let met = match t {
                 // A parameter has it by its bound, or by a blanket impl its bounds meet.
-                Ty::Param(i) => {
-                    let has = |tr: TraitId| {
-                        (im.bounds.iter()).any(|(j, r)| j == i && implies(impls.items, r.tr, tr))
-                    };
-                    has(ab.tr)
-                        || (impls
-                            .ranked_impls(ab.tr)
-                            .map(|(k, _)| k)
-                            .collect::<Vec<_>>()
-                            .into_iter())
-                        .any(|o| match impls.imp(o).for_ {
-                            Ty::Param(k) => (impls.imp(o).bounds.iter())
-                                .filter(|(j, _)| *j == k)
-                                .all(|(_, r)| has(r.tr)),
-                            _ => false,
-                        })
-                }
+                Ty::Param(i) => param_has(impls, im, *i, ab.tr),
                 Ty::Error => true,
                 t => impls.has_impl(t, ab.tr),
             };
@@ -1033,6 +1017,24 @@ pub(super) fn supertraits_unmet(
         }
     }
     out
+}
+/// Whether `im`'s parameter `i` has trait `tr`: by its bound, or by a blanket impl its bounds
+/// meet (`impl<D: Domain> Clone for D` gives a `V: Domain` its `Clone`).
+fn param_has(impls: &Impls<'_>, im: &ImplDecl, i: usize, tr: TraitId) -> bool {
+    let has =
+        |tr: TraitId| (im.bounds.iter()).any(|(j, r)| *j == i && implies(impls.items, r.tr, tr));
+    has(tr)
+        || (impls
+            .ranked_impls(tr)
+            .map(|(k, _)| k)
+            .collect::<Vec<_>>()
+            .into_iter())
+        .any(|o| match impls.imp(o).for_ {
+            Ty::Param(k) => (impls.imp(o).bounds.iter())
+                .filter(|(j, _)| *j == k)
+                .all(|(_, r)| has(r.tr)),
+            _ => false,
+        })
 }
 /// Whether a bound of trait `a` gives trait `b`: it is `b`, or one of its supertraits gives it.
 fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {

@@ -731,11 +731,11 @@ impl Parser<'_> {
         if self.eat(T::LParen) {
             self.bound();
             self.want(T::RParen, "`)` to close the supertraits");
-        } else if self.at(T::Colon) && self.nth(1) == T::Ident && self.nth(2) != T::Colon {
+        } else if self.at(T::Colon) && self.nth(1) == T::Ident && !self.at_trait_fields() {
             self.bump();
             self.bound();
         }
-        if self.at(T::Colon) && self.nth(1) == T::Ident && self.nth(2) == T::Colon {
+        if self.at_trait_fields() {
             self.bump();
             self.field();
             while self.eat(T::Comma) {
@@ -745,6 +745,15 @@ impl Parser<'_> {
             self.members(|p| p.assoc_member(Self::field_at));
         }
         self.finish();
+    }
+
+    /// `: name: Ty, ..` on the header's line: a trait's fields. `: Clone:` then a new line is a
+    /// supertrait and the members.
+    fn at_trait_fields(&self) -> bool {
+        self.at(T::Colon)
+            && self.nth(1) == T::Ident
+            && self.nth(2) == T::Colon
+            && self.nth(3) != T::Newline
     }
 
     fn impl_decl(&mut self, at: Checkpoint) {

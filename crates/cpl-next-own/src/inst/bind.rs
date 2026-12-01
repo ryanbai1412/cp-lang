@@ -1,11 +1,12 @@
 //! What a binding holds besides its value's own storage: the lent value it re-lends
 //! (R05.3.6, R05.3.8) and the fields of a lent binding a struct is built from (R05.4.4).
 use super::Walk;
-use crate::shape::Stage;
+use crate::shape::{Kind, Stage};
 use crate::{Pl, Root};
 use cpl_diag::codes;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Expr, Place, EK};
+use std::collections::BTreeSet;
 
 impl<T: Stage> Walk<'_, T> {
     /// Whether binding `e` re-lends and owns nothing (R05.3.6, decision 757): `e` reads a heap
@@ -75,5 +76,44 @@ pub(super) fn fields_only<T: Stage>(p: &Place<T>) -> bool {
         Place::Local(_) | Place::Global(_) | Place::Named(_) => true,
         Place::Field(b, _) => fields_only(b),
         Place::Variant(..) | Place::Deref(_) | Place::Slot(..) | Place::Through(_) => false,
+    }
+}
+
+impl<T: Stage> Walk<'_, T> {
+    /// What reading place `p` as `e` holds: the lends of `p`'s binding, and `p` itself unless
+    /// the read is a copy or a move out; `true` when it is a copy or move, whose set is final.
+    pub(super) fn read_sources(&self, e: &Expr<T>, p: &Place<T>) -> (BTreeSet<Pl>, bool) {
+        let mut out = BTreeSet::new();
+        if let Some(q) = self.pl(p) {
+            out.extend(self.b.lent.get(&q.root).into_iter().flatten().cloned());
+            // A plain value read out is a copy: it holds only what its binding was given.
+            // So is a field of a type parameter's type: each instance copies it (R05.2.2).
+            // A fn value read out of a borrowed binding still holds what it borrows.
+            let fn_value = matches!(self.p.kind(&e.ty), Kind::FnValue);
+            let copy = matches!(e.kind, EK::Copy(_))
+                && (self.p.plain(&e.ty) && !fn_value || self.generic_field(p));
+            // A part read out of a binding that holds a lend views what it holds and
+            // owns nothing of the binding (R05.3.6).
+            let held = matches!(e.kind, EK::Copy(_))
+                && self.b.holds.contains(&q.root)
+                && !self.borrowed.contains(&q.root)
+                && self.b.lent.get(&q.root).is_some_and(|h| !h.is_empty());
+            // A part of an owned binding read at its last use moves out of it.
+            let moved = matches!(e.kind, EK::Copy(_) | EK::Pass(..))
+                && !q.path.is_empty()
+                && self.b.decl.contains_key(&q.root)
+                && !self.borrowed.contains(&q.root)
+                && matches!(q.root, Root::Local(l) if self.last.here.contains(&l));
+            if self.temp(q.root) || copy || held || moved {
+                return (out, true);
+            }
+            if self.borrowed.contains(&q.root)
+                || !q.path.is_empty()
+                || !matches!(e.kind, EK::Copy(_))
+            {
+                out.insert(q);
+            }
+        }
+        (out, false)
     }
 }

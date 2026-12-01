@@ -124,11 +124,26 @@ impl Shape<Ty> for Bodies<'_> {
             tys: &r.targs,
             sets: &r.sets,
         };
-        (self.d.param_tys(r.decl).get(k)).is_some_and(|t| {
-            let mut ps = BTreeSet::new();
-            cpl_next_ty::ty::params_in(t, &mut ps);
-            !ps.is_empty() && self.lends_nothing(&s.ty(t), 0)
+        // Lent only through type parameters, each plain at this call (decision 758).
+        (self.d.lends_through(r.decl, k)).is_some_and(|ps| {
+            !ps.is_empty()
+                && ps
+                    .iter()
+                    .all(|p| self.lends_nothing(&s.ty(&Ty::Param(*p)), 0))
         })
+    }
+    fn plain_items(&self, t: &Target<Ty>) -> bool {
+        let Target::Fn(r) = t else { return false };
+        let s = Subst {
+            tys: &r.targs,
+            sets: &r.sets,
+        };
+        let f = self
+            .funcs
+            .iter()
+            .find(|f| f.key.decl() == Some(r.decl) && f.n_captures == 0);
+        f.and_then(|f| f.region.as_ref())
+            .is_some_and(|(lend, t)| !lend && self.lends_nothing(&s.ty(t), 0))
     }
     fn enter(&self, i: usize) {
         // A closure's types are its maker's: the decl whose body made it names its parameters.
@@ -203,9 +218,12 @@ impl Shape<Ty> for Bodies<'_> {
     }
     fn declared(&self, i: usize, l: usize) -> cpl_next_ir::ir::Declared {
         let fields = |s| (self.d.fields(s).iter()).map(|(_, t)| t.clone()).collect();
-        (self.funcs.get(i).and_then(|f| f.locals.get(l))).map_or_else(Default::default, |t| {
-            cpl_next_ir::ir::Declared::of(t, &fields)
-        })
+        let mut d = (self.funcs.get(i).and_then(|f| f.locals.get(l)))
+            .map_or_else(Default::default, |t| {
+                cpl_next_ir::ir::Declared::of(t, &fields)
+            });
+        d.param_fields.clear();
+        d
     }
     fn named(&self, n: &cpl_next_ir::whole::Named) -> Option<usize> {
         let cpl_next_ir::whole::Named::Top(t) = n else {

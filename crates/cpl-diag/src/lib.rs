@@ -235,6 +235,8 @@ pub mod codes {
     /// and `set` (R06.4.1).
     pub const MEMO_TABLE_WITHOUT_IMPL: Code = Code("E0327");
     pub const BAD_TOOL_FN: Code = Code("E0328");
+    /// A top-level `var` in a module other than the main file (R05.11.2).
+    pub const MODULE_VAR: Code = Code("E0329");
     /// `@get fn f(self, k: Int)`: a getter's parameters all need defaults (R02.6.6).
     pub const GETTER_NEEDS_DEFAULTS: Code = Code("E0317");
     /// A `match` arm after one that matches everything (R01.7.3).

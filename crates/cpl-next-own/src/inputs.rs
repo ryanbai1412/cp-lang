@@ -8,10 +8,14 @@ use std::collections::BTreeSet;
 pub trait Cx: cpl_next_ir::order::Keys {
     /// The parameters, receiver first, whose values fn `f`'s result borrows (R05.6.1).
     fn lends(&self, f: FnId) -> BTreeSet<usize>;
+    /// The type parameters through which a call to `f` lends its `k`th parameter, receiver
+    /// first: empty when the signature declares it `lends`, `None` when it lends nothing
+    /// (decision 758).
+    fn lends_through(&self, f: FnId, k: usize) -> Option<BTreeSet<usize>>;
     /// Each parameter's declared type of fn `f`, receiver first.
     fn param_tys(&self, f: FnId) -> Vec<Ty>;
     /// The type parameters of fn `f` that are plain in its body: bound `Copy`, or a domain's
-    /// positions (R05.2.4).
+    /// positions (R05.2.4, R04.2).
     fn copy_params(&self, f: FnId) -> BTreeSet<usize>;
     /// Whether fn `f`'s signature writes `lends`.
     fn declares_lends(&self, f: FnId) -> bool;

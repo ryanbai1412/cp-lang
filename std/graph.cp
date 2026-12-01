@@ -43,7 +43,7 @@ pub trait Next<V>:
 
 /// \(O(1)\). Where an arc leads. A plain vertex is its own target, and a record
 /// with a `to: V` field is one (a field is a `@get`).
-pub trait Target<V>:
+pub trait Target<V>: Clone:
     /// The vertex an arc leads to. A plain vertex is its own target; a record's `to` field is
     /// its target.
     ///
@@ -64,7 +64,7 @@ impl<V: Domain> Target<V> for V:
     @get fn to(self) -> V = self
     fn retarget(self, v: V) -> V = v
 
-impl<V, R: (to: V, ..)> Target<V> for R:
+impl<V, R: (to: V, ..) + Clone> Target<V> for R:
     @get fn to(self) -> V = self.to
     fn retarget(self, v: V) -> R = (..self, to: v)
 
@@ -850,7 +850,7 @@ pub fn two_edge_components<V, E: Domain>(g: EdgedNext<V, E>) -> (domain C, comp:
 /// order: keyed by `V`
 /// traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; cut_vertices(Graph.undirected(es)) == [false, true, false]`
-pub fn cut_vertices<V, E: Eq>(g: EdgedNext<V, E>) -> [V]Bool:
+pub fn cut_vertices<V, E: Eq + Copy>(g: EdgedNext<V, E>) -> [V]Bool:
     var tin: [V]?Int = None
     var low: [V]Int = 0
     var is_cut: [V]Bool = false
@@ -1227,7 +1227,7 @@ pub struct Paths<V, W, A>:
                 for a in g.out(u):
                     if let dv = dist[a.to]:
                         if du + W.one == dv:
-                            res[u].push(a)
+                            res[u].push(a.clone())
         res
 
     /// Does some source reach `v`? `p[v] != None`.
@@ -1329,7 +1329,7 @@ pub fn bfs<V, G: Next<V>>(
             let v = a.to
             if dist[v] == None and enter(v, nd):
                 dist[v] = Some(nd)
-                back[v] = Some((from: u, via: a))
+                back[v] = Some((from: u, via: a.clone()))
                 q.push(v)
                 if until(v):
                     order.push(v)
@@ -1375,7 +1375,7 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
             let better = if let dv = dist[v]: nd < dv else: true
             if better:
                 dist[v] = Some(nd)
-                back[v] = Some((from: u, via: a))
+                back[v] = Some((from: u, via: a.clone()))
                 if w == 0: dq.push_front(v)
                 else: dq.push(v)
     Paths(dist:, back:, order:)
@@ -1431,7 +1431,7 @@ pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M: FromOp<W>>(
             let better = if let dv = dist[v]: nd < dv else: true
             if better:
                 dist[v] = Some(nd)
-                back[v] = Some((from: u, via: a))
+                back[v] = Some((from: u, via: a.clone()))
                 h.push((nd, v))
     Paths(dist:, back:, order:)
 
@@ -1520,7 +1520,7 @@ pub fn bellman_ford<V, W: Add + Ord, G: WeightedNext<V, W>>(
                     let nd = du + a.w
                     if dist[a.to] == None or nd < dist[a.to]!:
                         dist[a.to] = Some(nd)
-                        back[a.to] = Some((from: u, via: a))
+                        back[a.to] = Some((from: u, via: a.clone()))
                         changed = true
         if not changed: break
         if round == V.count - 1: return None
@@ -2274,7 +2274,7 @@ pub fn dial<V, G: WeightedNext<V, Int>>(
             let nd = cur + w
             if dist[a.to] == None or nd < dist[a.to]!:
                 dist[a.to] = Some(nd)
-                back[a.to] = Some((from: u, via: a))
+                back[a.to] = Some((from: u, via: a.clone()))
                 buckets[nd % nb].push(a.to)
                 in_q += 1
     Paths(dist, back, order)
@@ -2329,7 +2329,7 @@ pub fn johnson<V, W: Add + Sub + Ord + Zero>(g: WeightedNext<V, W>) -> ?[V, V]?W
 /// traps: on a negative weight
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: 1)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [1, 3, 5]`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 7)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [7]`
-pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, to: V, k: Int) -> List<W>:
+pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(g: WeightedNext<V, W>, from: Seq<V>, to: V, k: Int) -> List<W>:
     var ans = List<W>()
     if k <= 0: return ans
     var rev: [V]List<(V, W)> = []
@@ -2342,7 +2342,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, t
     var rpq = Heap<(W, V)>()
     rpq.push((W.zero, to))
     while let (d, u) = rpq.pop():
-        if h[u] != Some(d): continue
+        if h[u] == None or h[u]! != d: continue
         for (p, w) in rev[u]:
             let nd = d + w
             if h[p] == None or nd < h[p]!:
@@ -2359,7 +2359,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, t
         if cnt[u] >= k: continue
         cnt[u] += 1
         if u == to:
-            ans.push(d)
+            ans.push(d.clone())
             if ans.len == k: break
         for a in g.out(u):
             if let hv = h[a.to]:
@@ -2401,7 +2401,7 @@ pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g: G) -> ?L
     var cyc = List<G.Arc>()
     var v = start
     while true:
-        cyc.push(par_arc[v]!)
+        cyc.push(par_arc[v]!.clone())
         v = par[v]!
         if v == start: break
     reverse(mut cyc)
@@ -2700,7 +2700,8 @@ pub fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int:
                     dfs_i.pop()
                     if dfs_u.len > 0:
                         let p = dfs_u.last!
-                        low[p] min= low[u]
+                        let lu = low[u]
+                        low[p] min= lu
         var left_es = List<E>()
         var right_es = List<E>()
         var to_merge_u = List<Int>()
@@ -2779,7 +2780,8 @@ pub fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int:
                     dfs_i.pop()
                     if dfs_u.len > 0:
                         let p = dfs_u.last!
-                        low[p] min= low[u]
+                        let lu = low[u]
+                        low[p] min= lu
         var active = List<E>()
         for e in all_es:
             if comp[arcs[e].u.ord] == comp[arcs[e].v.ord]:
@@ -3361,7 +3363,7 @@ pub fn boruvka<V, C, W>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 1), (u: 1, v: 2, w: 1)]; arborescence(es, root: V(0)) == Some((total: 2, parent: [None, Some(2), Some(1)]))`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 1, v: 0, w: 1)]; arborescence(es, root: V(0)) == None`
-pub fn arborescence<V, E, W: Add + Sub + Zero + Ord, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
+pub fn arborescence<V, E, W: Add + Sub + Zero + Ord + Clone, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
     total: W,
     parent: [V]?E,
 ):
@@ -3402,7 +3404,7 @@ pub fn arborescence<V, E, W: Add + Sub + Zero + Ord, R: (u: V, v: V, w: W, ..)>(
             if heap[u] < 0: return None
             let top = heap[u]
             arb_push(mut h, top)
-            let w = h.w[top]
+            let w = h.w[top].clone()
             if h.l[top] >= 0: h.lazy[h.l[top]] -= w
             if h.r[top] >= 0: h.lazy[h.r[top]] -= w
             heap[u] = arb_merge(mut h, h.l[top], h.r[top])
@@ -3459,14 +3461,14 @@ struct ArbHeap<W>:
     var r: List<Int>
     var rank: List<Int>
 
-fn arb_push<W: Add + Sub + Zero>(mut h: ArbHeap<W>, a: Int):
-    let d = h.lazy[a]
+fn arb_push<W: Add + Sub + Zero + Clone>(mut h: ArbHeap<W>, a: Int):
+    let d = h.lazy[a].clone()
     h.w[a] += d
     if h.l[a] >= 0: h.lazy[h.l[a]] += d
     if h.r[a] >= 0: h.lazy[h.r[a]] += d
     h.lazy[a] = W.zero
 
-fn arb_merge<W: Add + Sub + Ord + Zero>(mut h: ArbHeap<W>, a: Int, b: Int) -> Int:
+fn arb_merge<W: Add + Sub + Ord + Zero + Clone>(mut h: ArbHeap<W>, a: Int, b: Int) -> Int:
     if a < 0: return b
     if b < 0: return a
     arb_push(mut h, a)
@@ -3977,7 +3979,7 @@ pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
                 for a in self.out(u):
                     if not filled:
                         for _ in 0..acc:
-                            tarcs.push(a)
+                            tarcs.push(a.clone())
                         filled = true
                     let v = a.to
                     let pos = cur[v]

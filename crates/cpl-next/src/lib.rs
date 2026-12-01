@@ -14,6 +14,7 @@ mod inputs;
 pub mod interact;
 pub mod linked;
 mod marks;
+mod owned;
 mod said;
 pub mod trace;
 
@@ -331,8 +332,6 @@ pub(crate) struct Compiled {
 /// Every layer through lowering, each run whatever an earlier one found (contracts 1-3).
 pub(crate) struct Front {
     loaded: modules::Loaded,
-    /// What the parser could not read; a later layer says nothing there.
-    rejected: Vec<SourceId>,
     d: std::sync::Arc<decls::Decls>,
     t: std::sync::Arc<check::BodyAnswer>,
     /// The top level lowered and marked, and the bodies it and link reached, as lowered.
@@ -456,7 +455,7 @@ impl<'a> Reached<'a> {
         events: bool,
     ) -> (inst::Program, Vec<inst::Reach>, own::Owned) {
         let (mut prog, reach) = self.link(trace, values, fns, events);
-        let owned = own::after(&inputs::OwnView(self.items), &mut prog);
+        let owned = own::lower(&inputs::OwnView(self.items), &mut prog);
         (prog, reach, owned)
     }
     fn link(
@@ -777,17 +776,10 @@ pub(crate) fn roots(fns: &[ir::FuncKey], globals: usize) -> inst::Roots {
     }
 }
 
-/// Link, then ownership on the linked instances (contract 4), where the program checked clean:
-/// the program, its copies settled, and ownership's diagnostics.
-fn back(f: &mut Front) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
-    let (prog, mut owned) = f.linked.take()?;
-    let diags = staged(
-        Stage::Own,
-        &std::mem::take(&mut owned.errors),
-        &f.loaded,
-        &f.rejected,
-    );
-    Some((prog, diags, owned))
+/// Link, then ownership's lowering of the linked instances (contract 4), where the program
+/// checked clean: the program, its copies settled, and where it copies.
+fn back(f: &mut Front) -> Option<(inst::Program, own::Owned)> {
+    f.linked.take()
 }
 
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
@@ -861,9 +853,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let Said { checked, lowered } = std::mem::take(&mut said);
     out.extend(diags(Stage::Check, &checked));
     out.extend(diags(Stage::Lower, &lowered));
-    let scope = linked::Scope::Program(root.clone());
-    let lends = db.get::<linked::ItemLends>(&(scope, build.clone(), true))?;
-    let lent: Vec<diag::Msg> = lends.0.errors.values().flatten().cloned().collect();
+    let lent = owned::own_errors(db, root, build)?;
     out.extend(diags(Stage::Own, &lent));
     let clean = loaded.errors.is_empty() && t.msgs.is_empty() && d.errors.is_empty();
     let clean = clean && top_decided.is_empty();
@@ -897,7 +887,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     }
     Ok(Front {
         loaded,
-        rejected,
         d,
         t,
         top,
@@ -1148,11 +1137,9 @@ pub(crate) fn compile(
     build: &Build,
 ) -> Result<Compiled, Vec<Diag>> {
     let mut f = front(db, root, build, Some(events)).map_err(|e| vec![Diag::internal(&e)])?;
-    let Some((mut prog, own, _)) = back(&mut f) else {
+    let Some((mut prog, _)) = back(&mut f) else {
         return Err(f.diags);
     };
-    f.diags.extend(own);
-    f.diags.sort_by_key(|d| d.stage);
     if !f.diags.is_empty() {
         return Err(f.diags);
     }
@@ -1479,7 +1466,7 @@ pub(crate) fn units(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<Unit>, Vec<Diag>) {
-    let mut f = match front(
+    let f = match front(
         db,
         root,
         &Build::program(judge.cloned(), checks),
@@ -1488,10 +1475,6 @@ pub(crate) fn units(
         Ok(f) => f,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
     };
-    if let Some((_, own, _)) = back(&mut f) {
-        f.diags.extend(own);
-        f.diags.sort_by_key(|d| d.stage);
-    }
     let fns = f.d.fns.ids().filter(|id| {
         let fd = f.d.f(*id);
         // A derived impl's methods are made, not written: they are the struct's.

@@ -54,7 +54,7 @@ pub struct PArena<T>:
     /// cost: \(O(1)\) amortized
     /// traps: when the arena already holds `2_000_000_001` nodes
     /// example: `var a = PArena<Str>(); a.alloc("p"); a.alloc("q").raw == 1`
-    pub fn alloc(mut self, x: T) -> Id<T>:
+    pub fn alloc(mut self, var x: T) -> Id<T>:
         _xs.push(x)
         Id(_xs.len - 1)
 
@@ -408,7 +408,7 @@ pub struct RangeKth<D, T>:
     /// order: queries take ranges of `a`'s domain
     /// traps: never
     /// example: `RangeKth([5, 1, 4, 2]).kth(0..4, 0) == 1`
-    pub fn new(a: [D]T) -> RangeKth<D, T> where T: Ord:
+    pub fn new(a: [D]T) -> RangeKth<D, T> where T: Ord + Clone:
         let vals = deduped(sorted([a[i] for i in D]))
         let m = vals.len
         var rk = RangeKth(vals, [KthNode(0, 0, 0)], [0])

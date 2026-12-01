@@ -156,8 +156,8 @@ pub fn map<S: Seq<T>, T, U>(self: S, f: T -> U) -> Mapped<S, T, U> = Mapped(self
 /// ties: `[(1, 'a'), (1, 'b')].first == Some((1, 'a'))`
 /// traps: never
 /// example: `[4, 5].first == Some(4)`
-@get pub fn first<S: Seq<T>, T>(self: S) -> ?T:
-    for x in self: return Some(x)
+@get pub fn first<S: Seq<T>, T: Clone>(self: S) -> ?T:
+    for x in self: return Some(x.clone())
     None
 
 /// \(O(1)\). The last element, `None` when empty. For the last element satisfying a predicate,
@@ -170,8 +170,8 @@ pub fn map<S: Seq<T>, T, U>(self: S, f: T -> U) -> Mapped<S, T, U> = Mapped(self
 /// traps: never
 /// example: `[4, 5].last == Some(5)`
 @lint(peek_then_pop, from: "let x = self.last!\nself.pop()", to: "let x = self.pop()!")
-@get pub fn last<S: Bidir<T>, T>(self: S) -> ?T:
-    for x in self.iter_rev(): return Some(x)
+@get pub fn last<S: Bidir<T>, T: Clone>(self: S) -> ?T:
+    for x in self.iter_rev(): return Some(x.clone())
     None
 
 /// The last element satisfying `p`, `None` if None does; walks backwards and stops there.
@@ -183,9 +183,9 @@ pub fn map<S: Seq<T>, T, U>(self: S, f: T -> U) -> Mapped<S, T, U> = Mapped(self
 /// example: `[1, 4, 2, 5].rfind(x => x % 2 == 0) == Some(2)`
 @lint(sentinel_scalar, from: "var x = -1\nfor i in self:\n    if c:\n        x = i", to: "let x = self.rfind(i => c)", holes: "c")
 @lint(sentinel_scalar, from: "var x: Int = -1\nfor i in self:\n    if c:\n        x = i", to: "let x: ?Int = self.rfind(i => c)", holes: "c")
-pub fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> ?T:
+pub fn rfind<S: Bidir<T>, T: Clone>(self: S, p: T -> Bool) -> ?T:
     for x in self.rev:
-        if p(x): return Some(x)
+        if p(x): return Some(x.clone())
     None
 
 /// Sorts `self` in place by the comparator `cmp`, a strict weak order; `by:` and `cmp:`
@@ -306,7 +306,7 @@ fn merge_runs<E>(src: List<E>, mut dst: List<E>, w: Int, before: (E, E) -> Bool)
 /// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
 @lint(argsort_loop, from: "[(xs[i], i) for i in self].sorted()", to: "self.sorted(by: i => xs[i])", holes: "xs")
 @lint(argsort_loop, from: "for i in self:\n    p.push((xs[i], i))\nlet s = p.sorted()", to: "let s = self.sorted(by: i => xs[i])", holes: "xs, p")
-pub fn sorted<S: Seq<T>, T, K: Ord>(self: S; by: T -> K = x => x) -> List<T>:
+pub fn sorted<S: Seq<T>, T: Clone, K: Ord>(self: S; by: T -> K = x => x) -> List<T>:
     var out: List<T> = self.collect()
     sort(mut out, by:)
     out
@@ -317,7 +317,7 @@ pub fn sorted<S: Seq<T>, T, K: Ord>(self: S; by: T -> K = x => x) -> List<T>:
 /// cost: \(O(n \log n)\) calls of `cmp`
 /// traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
 /// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
-pub fn sorted<S: Seq<T>, T>(self: S; cmp: (T, T) -> Bool) -> List<T>:
+pub fn sorted<S: Seq<T>, T: Clone>(self: S; cmp: (T, T) -> Bool) -> List<T>:
     var out: List<T> = self.collect()
     sort_cmp(mut out, cmp)
     out
@@ -330,7 +330,7 @@ pub fn sorted<S: Seq<T>, T>(self: S; cmp: (T, T) -> Bool) -> List<T>:
 /// traps: never
 /// example: `[1, 2, 3].reversed() == [3, 2, 1]`
 @lint(reverse_index, from: "[self[self.len - 1 - i] for i in 0..self.len]", to: "self.reversed()")
-pub fn reversed<S: Bidir<T>, T>(self: S) -> List<T> = self.rev.collect()
+pub fn reversed<S: Bidir<T>, T: Clone>(self: S) -> List<T> = self.rev.collect()
 
 /// \(O(n)\). Reverse `self` in place (or only the subrange `range` when given; prefer `self[l..r].reverse()`).
 /// Works on any `IndexedMut` (`List<T>`, `[D]T`, `MutView<T>`, `Str`).
@@ -409,11 +409,11 @@ pub fn distinct<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> Lis
 /// order: each list keeps input order
 /// traps: never
 /// example: `[1, 2, 3, 4].partition(x => x % 2 == 0) == ([2, 4], [1, 3])`
-pub fn partition<S: Seq<T>, T>(self: S, keep: T -> Bool) -> (List<T>, List<T>):
+pub fn partition<S: Seq<T>, T: Clone>(self: S, keep: T -> Bool) -> (List<T>, List<T>):
     var (yes, no): (List<T>, List<T>) = ([], [])
     for x in self:
-        if keep(x): yes.push(x)
-        else: no.push(x)
+        if keep(x): yes.push(x.clone())
+        else: no.push(x.clone())
     (yes, no)
 
 /// \(O(n)\) expected, \(O(n \log n)\) worst case, \(O(1)\) extra space. Introselect partitioning `self` in place
@@ -571,11 +571,11 @@ pub fn chunks<S: Indexed>(self: S, k: 1..) -> yields Slice<S>:
 @lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] >= self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
 @lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] == self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
 @lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] != self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
-@get pub fn adjacent<S: Seq<T>, T>(self: S) -> yields (T, T):
+@get pub fn adjacent<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):
     var prev: ?T = None
     for x in self:
         if let p = prev: yield (p, x)
-        prev = Some(x)
+        prev = Some(x.clone())
 
 /// Every pair `(x, y)` with `x` before `y`: `[10, 20, 30].pairs()` gives `(10, 20)`, `(10, 30)`,
 /// `(20, 30)`. \(O(n^2)\) to walk; for adjacent pairs use `adjacent`.
@@ -588,7 +588,7 @@ pub fn chunks<S: Indexed>(self: S, k: 1..) -> yields Slice<S>:
 /// see: `adjacent` for neighbours, `Pair<V>` for a table keyed by unordered pairs
 @lint(manual_pair_loop, from: "for i in 0..n:\n    for j in i + 1..n:\n        if self[i] + self[j] == t:\n            c += 1", to: "c += self.pairs().count(p => p.0 + p.1 == t)", holes: "n, t, c")
 @lint(manual_pair_loop, from: "for i in 0..self.len:\n    for j in i + 1..self.len:\n        if self[i] + self[j] == t:\n            c += 1", to: "c += self.pairs().count(p => p.0 + p.1 == t)", holes: "t, c")
-pub fn pairs<S: Seq<T>, T>(self: S) -> yields (T, T):
+pub fn pairs<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):
     let xs: List<T> = List(self)
     for i in 0..xs.len:
         for j in i + 1..xs.len: yield (xs[i], xs[j])
@@ -601,11 +601,11 @@ pub fn pairs<S: Seq<T>, T>(self: S) -> yields (T, T):
 /// order: left to right, starting with `(None, first)`
 /// traps: never
 /// example: `[10, 20].with_prev.collect() == [(None, 10), (Some(10), 20)]`
-@get pub fn with_prev<S: Seq<T>, T>(self: S) -> yields (?T, T):
+@get pub fn with_prev<S: Seq<T>, T: Clone>(self: S) -> yields (?T, T):
     var prev: ?T = None
     for x in self:
-        yield (prev, x)
-        prev = x
+        yield (prev.clone(), x.clone())
+        prev = Some(x.clone())
 
 /// Every element with the one after it, the last with the first: the
 /// sides of a polygon, the links of a ring. One pair `(x, x)` for a
@@ -618,13 +618,13 @@ pub fn pairs<S: Seq<T>, T>(self: S) -> yields (T, T):
 /// order: left to right, then `(last, first)`
 /// traps: never
 /// example: `[1, 2, 3].cyclic_pairs().collect() == [(1, 2), (2, 3), (3, 1)]`
-pub fn cyclic_pairs<S: Seq<T>, T>(self: S) -> yields (T, T):
+pub fn cyclic_pairs<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):
     var first_val: ?T = None
     var prev: ?T = None
     for x in self:
         if let p = prev: yield (p, x)
-        else: first_val = x
-        prev = x
+        else: first_val = x.clone()
+        prev = x.clone()
     if let p = prev, let f = first_val:
         yield (p, f)
 
@@ -647,11 +647,11 @@ pub fn zip<A: Seq<T>, B: Positional<U>, T, U>(a: A, b: B) -> Zipped<A, B, T, U> 
 /// order: the order of `self`, keyed from 0
 /// traps: never
 /// example: `[(1, 'a'), (2, 'b')].unzip() == ([1, 2], ['a', 'b'])`
-pub fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> (List<A>, List<B>):
+pub fn unzip<S: Seq<(A, B)>, A: Clone, B: Clone>(self: S) -> (List<A>, List<B>):
     var (xs, ys): (List<A>, List<B>) = ([], [])
     for (x, y) in self:
-        xs.push(x)
-        ys.push(y)
+        xs.push(x.clone())
+        ys.push(y.clone())
     (xs, ys)
 
 /// The value `m` holds for `k`, after storing `v` there if it held none: `ids.get_or_insert(name, ids.len)`
@@ -660,8 +660,8 @@ pub fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> (List<A>, List<B>):
 /// cost: \(O(\log n)\)
 /// traps: never
 /// example: `var m: Map<Str, Int> = Map(); m.get_or_insert("a", 7) == 7 and m.get_or_insert("a", 9) == 7`
-pub fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, v: V) -> V:
-    if not (k in self): self[k] = v
+pub fn get_or_insert<K: Ord + Clone, V>(mut self: Map<K, V>, k: K, var v: V) -> V:
+    if not (k in self): self[k.clone()] = v
     self[k]
 
 /// Replace the value under `k` by `f` of it, starting from `init` when `m` holds none:
@@ -743,7 +743,7 @@ pub fn rotate_right<S: IndexedMut>(mut self: S, k: Int, range: ?Range<Int> = Non
 /// order: a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 3].rotated_left(-1) == [3, 1, 2]`
-pub fn rotated_left<S: Seq<T>, T>(self: S, k: Int) -> List<T>:
+pub fn rotated_left<S: Seq<T>, T: Clone>(self: S, k: Int) -> List<T>:
     let a: List<T> = self.collect()
     let n = a.len
     if n <= 1: return a
@@ -758,7 +758,7 @@ pub fn rotated_left<S: Seq<T>, T>(self: S, k: Int) -> List<T>:
 /// order: a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 3].rotated_right(1) == [3, 1, 2]`
-pub fn rotated_right<S: Seq<T>, T>(self: S, k: Int) -> List<T>:
+pub fn rotated_right<S: Seq<T>, T: Clone>(self: S, k: Int) -> List<T>:
     rotated_left(self, -k)
 
 /// Step `self` to the next arrangement in sorted order, in place. Returns false, leaving `self`
@@ -990,7 +990,7 @@ pub struct Compressed<D, T>(vals: [D]T):
 /// order: increasing values, indexed by the fresh domain `C`
 /// traps: never
 /// example: `let (domain C, xs) = compress([30, 10, 30]); xs.len == 2 and xs.index_of(30) == C.last!`
-pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>):
+pub fn compress<S: Seq<T>, T: Ord + Clone>(self: S) -> (domain C, Compressed<C, T>):
     var raw: List<T> = self.collect()
     raw.sort()
     var uniq: List<T> = []
@@ -1256,7 +1256,7 @@ pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List
 pub fn pop_if<T>(
     mut self: List<T>,
     ok: T -> Bool,
-) -> ?T = if self.len > 0 and ok(self.last!): self.pop() else: None
+) -> ?T = if self.len > 0 and ok(self[self.len - 1]): self.pop() else: None
 
 /// \(O(\mathit{popped})\). Pop from the back while `ok` holds for the last element; the popped
 /// elements, last first. The back twin of `Deque.pop_front_while`.
@@ -1268,7 +1268,7 @@ pub fn pop_if<T>(
 /// example: `var s = [1, 4, 5]; s.pop_while(x => x > 3) == [5, 4] and s == [1]`
 pub fn pop_while<T>(mut self: List<T>, ok: T -> Bool) -> List<T>:
     var out: List<T> = []
-    while self.len > 0 and ok(self.last!): out.push(self.pop()!)
+    while self.len > 0 and ok(self[self.len - 1]): out.push(self.pop()!)
     out
 
 /// Move all elements out of `self` in \(O(1)\), leaving it empty.
@@ -1368,13 +1368,13 @@ pub trait Seq<T>:
     @lint(sort_for_extreme, from: "self.sorted().first!", to: "self.min()!")
     @lint(sort_for_extreme, from: "self.sorted(by: by)[0]", to: "self.min(by: by)!")
     @lint(sort_for_extreme, from: "self.sorted(by: by).first!", to: "self.min(by: by)!")
-    fn min<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
+    fn min<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T where T: Clone:
         let last = ties == Ties.Last
         var best: ?T = None
         for x in self:
             if let b = best:
-                if by(x) < by(b) or (last and by(x) == by(b)): best = Some(x)
-            else: best = Some(x)
+                if by(x) < by(b) or (last and by(x) == by(b)): best = Some(x.clone())
+            else: best = Some(x.clone())
         best
     /// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
     /// when empty.
@@ -1397,13 +1397,13 @@ pub trait Seq<T>:
     @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y > x:\n        x = y", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
     @lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
     @lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
-    fn max<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T:
+    fn max<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> ?T where T: Clone:
         let last = ties == Ties.Last
         var best: ?T = None
         for x in self:
             if let b = best:
-                if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x)
-            else: best = Some(x)
+                if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x.clone())
+            else: best = Some(x.clone())
         best
     /// How many elements satisfy `p` (every element without `p`).
     ///
@@ -1433,13 +1433,13 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[5, 1, 4].minmax() == Some((1, 5))`
     /// example: `[(2, 'a'), (1, 'b'), (2, 'c')].minmax(by: .0) == Some(((1, 'b'), (2, 'a')))`
-    fn minmax<K: Ord>(self, by: T -> K = x => x) -> ?(T, T):
+    fn minmax<K: Ord>(self, by: T -> K = x => x) -> ?(T, T) where T: Clone:
         var best: ?(T, T) = None
         for x in self:
             if let (lo, hi) = best:
-                if by(x) < by(lo): best = Some((x, hi))
-                elif by(x) > by(hi): best = Some((lo, x))
-            else: best = Some((x, x))
+                if by(x) < by(lo): best = Some((x.clone(), hi.clone()))
+                elif by(x) > by(hi): best = Some((lo.clone(), x.clone()))
+            else: best = Some((x.clone(), x.clone()))
         best
     /// Whether some element satisfies `p`; stops at the first.
     ///
@@ -1500,18 +1500,18 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
     @free_form
-    fn min_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int):
+    fn min_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int) where T: Clone:
         var best: ?(T, K) = None
         var count = 0
         for x in self:
             let k = by(x)
             if let (_, b) = best:
                 if k < b:
-                    best = Some((x, k))
+                    best = Some((x.clone(), k))
                     count = 1
                 elif k == b: count += 1
             else:
-                best = Some((x, k))
+                best = Some((x.clone(), k))
                 count = 1
         if let (v, _) = best: Some((val: v, count:)) else: None
     /// \(O(n)\). Maximum element (under `by:`) together with its multiplicity, or `None` when empty.
@@ -1522,18 +1522,18 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
     @free_form
-    fn max_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int):
+    fn max_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: Int) where T: Clone:
         var best: ?(T, K) = None
         var count = 0
         for x in self:
             let k = by(x)
             if let (_, b) = best:
                 if b < k:
-                    best = Some((x, k))
+                    best = Some((x.clone(), k))
                     count = 1
                 elif k == b: count += 1
             else:
-                best = Some((x, k))
+                best = Some((x.clone(), k))
                 count = 1
         if let (v, _) = best: Some((val: v, count:)) else: None
     /// The value held by more than half the elements, with its count, or `None`.
@@ -1546,14 +1546,14 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[2, 1, 2].majority() == Some((val: 2, count: 2))`
     @free_form
-    fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int):
+    fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int) where T: Clone:
         var chain: List<T> = []
         var same: List<T> = []
         for x in self:
             if chain.len == 0 or not eq(chain.last!, x):
-                chain.push(x)
+                chain.push(x.clone())
                 if let y = same.pop(): chain.push(y)
-            else: same.push(x)
+            else: same.push(x.clone())
         let c = chain.last else: return None
         var spare = same.len
         var count = same.len + 1
@@ -1620,11 +1620,11 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[3, 4].reduce((a, b) => a * b) == Some(12)`
     @free_form
-    fn reduce(self, f: (T, T) -> T) -> ?T:
+    fn reduce(self, f: (T, T) -> T) -> ?T where T: Clone:
         var acc: ?T = None
         for x in self:
             if let a = acc: acc = Some(f(a, x))
-            else: acc = Some(x)
+            else: acc = Some(x.clone())
         acc
     /// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
     /// least `ok` integer. \(O(k)\) for a first match at position \(k\).
@@ -1640,9 +1640,9 @@ pub trait Seq<T>:
     @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
     @lint(manual_mex, from: "while seen[m]:\n    m += 1", to: "(lo..=hi).find(m => not seen[m])", holes: "seen, m")
     @free_form
-    fn find(self, p: T -> Bool) -> ?T:
+    fn find(self, p: T -> Bool) -> ?T where T: Clone:
         for x in self:
-            if p(x): return Some(x)
+            if p(x): return Some(x.clone())
         None
     /// \(O(n)\). The elements folded left to right with `op`: `op(op(op(id, x0), x1), x2)`. `op` is
     /// anything `Monoid.of` accepts (`+`, `*`, `^`, `|`, `&`, `max`, `min`, `gcd`, `or`, `and`, a
@@ -1655,9 +1655,9 @@ pub trait Seq<T>:
     /// example: `[1, 2, 3].fold(+) == 6`
     /// example: `[3, 9, 6].fold(gcd) == 3`
     @free_form
-    fn fold<M: FromOp<T>>(self, op: M) -> T:
+    fn fold<M: FromOp<T>>(self, op: M) -> T where T: Clone:
         let m = Monoid<T>.of(op)
-        var acc = m.id
+        var acc = m.id.clone()
         for x in self: acc = m.op(acc, x)
         acc
     /// `self` without each value equal to the one before it: the value form of `dedup`, as `sorted` is of `sort`.
@@ -1669,11 +1669,11 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 1, 2, 1].deduped() == [1, 2, 1]`
     @free_form
-    fn deduped(self) -> List<T> where T: Eq:
+    fn deduped(self) -> List<T> where T: Eq + Clone:
         var out: List<T> = []
         for x in self:
             if out.is_empty or out.last! != x:
-                out.push(x)
+                out.push(x.clone())
         out
 
 /// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
@@ -1828,7 +1828,7 @@ pub trait IndexedMut<K, T>: Indexed<K, T> + IndexMut<K, T>
 /// its values need no default (spec 12, W8).
 @operator("[]=")
 pub trait IndexSet<K, T>:
-    fn set(mut self, k: K, v: T)
+    fn set(mut self, var k: K, var v: T)
 
 /// A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
 @role(indexed)
@@ -2249,7 +2249,7 @@ impl<S: Window> Window for Slice<S>:
 /// cost: \(O(n)\)
 /// traps: never
 /// example: `[5, 6, 7][1..].to_list() == [6, 7]`
-pub fn to_list<S: Indexed<K, T>, K, T>(self: Slice<S>) -> List<T> = self.collect()
+pub fn to_list<S: Indexed<K, T>, K, T: Clone>(self: Slice<S>) -> List<T> = self.collect()
 
 /// \(O(1)\) to make. `g[r]`: row `r` of a grid `[R, C]T`, a lent view keyed by the column
 /// domain, so its keys are `C`'s positions, not offsets from 0 (R04b.1.12).
@@ -2528,8 +2528,8 @@ pub fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [K]T:
 /// order: input order; the container the context expects, else a `List`
 /// traps: never
 /// example: `(1..4).map(x => x * x).collect() == [1, 4, 9]`
-pub fn collect<S: Seq<T>, T>(self: S) -> List<T>:
-    let out: List<T> = [x for x in self]
+pub fn collect<S: Seq<T>, T: Clone>(self: S) -> List<T>:
+    let out: List<T> = [x.clone() for x in self]
     out
 
 /// `self` with keys attached, so it is `Keyed`: walking it still gives values, `.items`
@@ -2658,10 +2658,10 @@ pub fn present<S: Seq<?U>, U>(self: S) -> yields U:
 /// order: input order
 /// traps: never
 /// example: `[Some(1), None].all_some() == None`
-pub fn all_some<S: Seq<?U>, U>(self: S) -> ?List<U>:
+pub fn all_some<S: Seq<?U>, U: Clone>(self: S) -> ?List<U>:
     var out: List<U> = []
     for x in self:
-        if let y = x: out.push(y)
+        if let y = x: out.push(y.clone())
         else: return None
     Some(out)
 
@@ -2709,11 +2709,11 @@ pub fn iterate<T>(from: ?T, step: T -> ?T) -> yields T:
 /// order: left to right, ending `(last, None)`
 /// traps: never
 /// example: `[1, 2].with_next().collect() == [(1, Some(2)), (2, None)]`
-pub fn with_next<S: Seq<T>, T>(self: S) -> yields (T, ?T):
+pub fn with_next<S: Seq<T>, T: Clone>(self: S) -> yields (T, ?T):
     var prev: ?T = None
     for x in self:
-        if let p = prev: yield (p, Some(x))
-        prev = Some(x)
+        if let p = prev: yield (p, Some(x.clone()))
+        prev = Some(x.clone())
     if let p = prev: yield (p, None)
 
 /// \(O(1)\) per step. Zero-alloc zipped view of equal-length sequences; traps if `a.len != b.len`.
@@ -2766,7 +2766,7 @@ pub fn contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool:
 /// traps: never
 /// example: `[(1, 'a'), (2, 'b'), (1, 'c')].group(by: p => p.0, of: p => p.1)[1] == ['a', 'c']`
 @lint(group_into_map, from: "for x in self:\n    (m[k] ??= []).push(v)", to: "let m = self.group(by: x => k, of: x => v)", holes: "m, k, v")
-pub fn group<S: Seq<T>, T, K: Ord, U>(self: S, by: T -> K, of: T -> U = x => x) -> Map<K, List<U>>:
+pub fn group<S: Seq<T>, T, K: Ord + Clone, U>(self: S, by: T -> K, of: T -> U = x => x) -> Map<K, List<U>>:
     var out = Map<K, List<U>>()
     for x in self:
         let k = by(x)
@@ -2782,7 +2782,7 @@ pub fn group<S: Seq<T>, T, K: Ord, U>(self: S, by: T -> K, of: T -> U = x => x) 
 /// order: unspecified; sort it when order matters
 /// traps: when `k < 0` or `k >= 2^31`; `k > n` gives every element
 /// example: `[5, 1, 4, 2].min_k(2).sorted() == [1, 2]`
-pub fn min_k<S: Seq<T>, T, K: Ord>(self: S, k: Len, by: T -> K = x => x) -> List<T>:
+pub fn min_k<S: Seq<T>, T: Clone, K: Ord>(self: S, k: Len, by: T -> K = x => x) -> List<T>:
     keep_k(self, k, by, (p, q) => p.0 < q.0 or (p.0 == q.0 and p.1 < q.1))
 
 /// \(O(n)\) expected, \(O(k)\) memory. `k` largest elements under `by:` (unordered; ties to earlier index).
@@ -2793,16 +2793,16 @@ pub fn min_k<S: Seq<T>, T, K: Ord>(self: S, k: Len, by: T -> K = x => x) -> List
 /// order: unspecified; sort it when order matters
 /// traps: when `k < 0` or `k >= 2^31`; `k > n` gives every element
 /// example: `[5, 1, 4, 2].max_k(2).sorted() == [4, 5]`
-pub fn max_k<S: Seq<T>, T, K: Ord>(self: S, k: Len, by: T -> K = x => x) -> List<T>:
+pub fn max_k<S: Seq<T>, T: Clone, K: Ord>(self: S, k: Len, by: T -> K = x => x) -> List<T>:
     keep_k(self, k, by, (p, q) => q.0 < p.0 or (p.0 == q.0 and p.1 < q.1))
 
 // the `k` first under `first` of `(key, index, element)`, in a buffer that never passes `2k`
-fn keep_k<S: Seq<T>, T, K>(self: S, k: Int, by: T -> K, first: ((K, Int, T), (K, Int, T)) -> Bool) -> List<T>:
+fn keep_k<S: Seq<T>, T: Clone, K>(self: S, k: Int, by: T -> K, first: ((K, Int, T), (K, Int, T)) -> Bool) -> List<T>:
     if k == 0: return []
     var ps: List<(K, Int, T)> = []
     var i = 0
     for x in self:
-        ps.push((by(x), i, x))
+        ps.push((by(x), i, x.clone()))
         i += 1
         if ps.len == 2 * k:
             select_with(mut ps, k - 1, first)
@@ -2810,7 +2810,10 @@ fn keep_k<S: Seq<T>, T, K>(self: S, k: Int, by: T -> K, first: ((K, Int, T), (K,
     if k < ps.len:
         select_with(mut ps, k - 1, first)
         ps.truncate(k)
-    [p.2 for p in ps]
+    var out: List<T> = []
+    while let p = ps.pop(): out.push(p.2)
+    out.reverse()
+    out
 
 /// \(O(n)\). Unstable in-place partition moving `keep(x)` elements to `0..mid`; returns `mid`.
 ///
@@ -2854,13 +2857,13 @@ pub fn stable_partition_in_place<S: IndexedMut<D, T>, D: Domain, T>(mut self: S,
 /// order: a new `List`, keyed from 0
 /// traps: never
 /// example: `[3, 5, 4].adjacent_diff() == [3, 2, -1]`
-pub fn adjacent_diff<S: Seq<T>, T: Sub>(self: S) -> List<T>:
+pub fn adjacent_diff<S: Seq<T>, T: Sub + Clone>(self: S) -> List<T>:
     var out: List<T> = []
     var prev: ?T = None
     for x in self:
         if let p = prev: out.push(x - p)
-        else: out.push(x)
-        prev = Some(x)
+        else: out.push(x.clone())
+        prev = Some(x.clone())
     out
 
 /// \(O(1)\). Explicit piece `Range<D>` between cuts `lo` and `hi` (explicit twin of `lo..hi` in decision 124; traps if `lo > hi`).
@@ -2927,12 +2930,12 @@ pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> K = x => x) 
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 3].sorted_union([2, 3]) == [1, 2, 3]`
-pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>:
+pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(self: A, b: B) -> List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len or j < b.len:
         let x = if j == b.len or (i < self.len and self.nth(i) < b.nth(j)): self.nth(i) else: b.nth(j)
-        if out.len == 0 or out.last! != x: out.push(x)
+        if out.len == 0 or out.last! != x: out.push(x.clone())
         if i < self.len and self.nth(i) == x: i += 1
         else: j += 1
     out
@@ -3072,17 +3075,17 @@ pub fn counting_sort<S: IndexedMut<D, T>, D: Domain, T, K>(mut self: S, by: T ->
 /// traps: never
 /// example: `[1, 2, 2].is_permutation([2, 1, 2]) == true`
 /// example: `[2, 0, 1].is_permutation(0..3) == true`
-pub fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq>(self: A, b: B) -> Bool:
+pub fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq + Clone>(self: A, b: B) -> Bool:
     var left = HashMap<T, Int>()
     var n = 0
     for x in self:
         let c = left.get(x)
-        left[x] = if c == None: 1 else: c! + 1
+        left[x.clone()] = if c == None: 1 else: c! + 1
         n += 1
     for y in b:
         let c = left.get(y)
         if c == None or c! == 0: return false
-        left[y] = c! - 1
+        left[y.clone()] = c! - 1
         n -= 1
     n == 0
 
@@ -3872,7 +3875,7 @@ fn cyclic_pairs_close_the_ring():
 /// traps: never
 /// example: `[3, 9, 2, 9].argmax() == Some(1)`
 /// example: `[3, 9, 2, 9].argmax(ties: Ties.Last) == Some(3)`
-pub fn argmax<S: Keyed<D, T>, D, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D:
+pub fn argmax<S: Keyed<D, T>, D: Copy, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D:
     let last = ties == Ties.Last
     var best: ?D = None
     var high: ?K = None
@@ -3891,7 +3894,7 @@ pub fn argmax<S: Keyed<D, T>, D, T, K: Ord>(self: S, by: T -> K = x => x, ties: 
 /// traps: never
 /// example: `[3, 1, 1].argmin() == Some(1)`
 /// example: `[3, 1, 1].argmin(ties: Ties.Last) == Some(2)`
-pub fn argmin<S: Keyed<D, T>, D, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D:
+pub fn argmin<S: Keyed<D, T>, D: Copy, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D:
     let last = ties == Ties.Last
     var best: ?D = None
     var low: ?K = None
@@ -4193,7 +4196,7 @@ pub enum Anchor = Start | End
 /// State a window can add to at the back and remove from at the front. `pop(x)` is passed the
 /// element leaving the front. `Window(op)`, `Counter<K, Int>`, `Tracked` and `Undoing` implement it.
 pub trait Track<T>:
-    fn push(mut self, x: T)
+    fn push(mut self, var x: T)
     fn pop(mut self, x: T)
 
 /// Two pointers: for each right end, the longest piece ending there that is `ok`, fed through

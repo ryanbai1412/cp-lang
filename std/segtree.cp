@@ -41,7 +41,7 @@ impl Positions for Int:
 /// non-commutative operations work. `SegTree<Int, T>(op, over: lo..hi)` covers a huge range
 /// instead, making nodes on first touch: every call is \(O(\log(hi - lo))\) and makes at most
 /// \(2 \log_2(hi - lo)\) nodes, so memory grows with the positions touched, not with `hi - lo`.
-pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
+pub struct SegTree<D: Positions, T, F: Clone = Int>(m: Monoid<T>):
     var t: List<T>
     var lz: List<F>
     var has_lz: List<Bool>
@@ -279,7 +279,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
         unchecked:
             if not has_lz[p]: return
             has_lz[p] = false
-            let f = lz[p]
+            let f = lz[p].clone()
             self.put(l, f, wl, leaf)
             self.put(r, f, wr, leaf)
 

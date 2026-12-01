@@ -3112,7 +3112,7 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	canonical	pass
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	cpp	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	engine	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	interp	pass	
-core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	wrong-accept	wanted E0608 on line 6, ran and printed: 1 1
+core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	check	next	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	canonical	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	cpp	pass	
@@ -3187,7 +3187,7 @@ core-05/cache-skipped-by-eq.cp	run	cpp	pass
 core-05/cache-skipped-by-eq.cp	run	engine	pass	
 core-05/cache-skipped-by-eq.cp	run	interp	pass	
 core-05/cache-skipped-by-ord-hash-print.cp	check	next	wrong-reject	check: program:12:1: E0606: `C` does not implement `Hash`
-core-05/cache-walk-then-find.cp	check	next	wrong-error	wanted E0602 on line 15, got: own: program:14:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
+core-05/cache-walk-then-find.cp	check	next	pass	
 core-05/cache-write-through-read-self.cp	check	next	pass	
 core-05/cache-write-through-read-self.cp	run	canonical	pass	
 core-05/cache-write-through-read-self.cp	run	cpp	pass	
@@ -3211,6 +3211,10 @@ core-05/clone-keeps-source.cp	check	next	pass
 core-05/clone-keeps-source.cp	run	canonical	pass	
 core-05/clone-keeps-source.cp	run	engine	pass	
 core-05/clone-keeps-source.cp	run	interp	pass	
+core-05/closure-after-another-capture-stays-lent.cp	check	next	pass	
+core-05/closure-after-another-capture-stays-lent.cp	run	canonical	pass	
+core-05/closure-after-another-capture-stays-lent.cp	run	engine	pass	
+core-05/closure-after-another-capture-stays-lent.cp	run	interp	pass	
 core-05/closure-arg-called.cp	check	next	pass	
 core-05/closure-arg-called.cp	run	canonical	pass	
 core-05/closure-arg-called.cp	run	cpp	pass	
@@ -3238,7 +3242,14 @@ core-05/closure-captures-locally.cp	run	interp	pass
 core-05/closure-capturing-a-parameter-not-returned.cp	check	next	pass	
 core-05/closure-capturing-a-view-keeps-its-source-lent.cp	check	next	pass	
 core-05/closure-lends-captured-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-05/closure-moves-heap-local-at-last-use.cp	check	next	wrong-reject	own: program:7:5: E0603: this returns a value that borrows `base`: `base` is gone when the fn returns
+core-05/closure-moved-in-is-returned-inside-a-list.cp	check	next	pass	
+core-05/closure-moved-in-is-returned-inside-a-list.cp	run	canonical	pass	
+core-05/closure-moved-in-is-returned-inside-a-list.cp	run	engine	pass	
+core-05/closure-moved-in-is-returned-inside-a-list.cp	run	interp	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	check	next	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	run	canonical	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	run	engine	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	run	interp	pass	
 core-05/closure-not-at-last-use-stays-lent.cp	check	next	pass	
 core-05/closure-over-a-local-var-is-lent.cp	check	next	pass	
 core-05/closure-param-read-twice.cp	check	next	pass	
@@ -3246,7 +3257,10 @@ core-05/closure-param-read-twice.cp	run	canonical	pass
 core-05/closure-param-read-twice.cp	run	cpp	pass	
 core-05/closure-param-read-twice.cp	run	engine	pass	
 core-05/closure-param-read-twice.cp	run	interp	pass	
-core-05/closure-reading-last-use-local-is-returned.cp	check	next	wrong-reject	own: program:7:5: E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
+core-05/closure-reading-last-use-local-is-returned.cp	check	next	pass	
+core-05/closure-reading-last-use-local-is-returned.cp	run	canonical	pass	
+core-05/closure-reading-last-use-local-is-returned.cp	run	engine	pass	
+core-05/closure-reading-last-use-local-is-returned.cp	run	interp	pass	
 core-05/closure-returned-by-move.cp	check	next	pass	
 core-05/closure-returned-by-move.cp	run	canonical	pass	
 core-05/closure-returned-by-move.cp	run	engine	pass	
@@ -3335,15 +3349,9 @@ core-05/exercise-26-return-slice-without-lends.cp	check	next	pass
 core-05/exercise-27-lends-from-wrong-param.cp	check	next	pass	
 core-05/exercise-29-same-field-mut-twice.cp	check	next	pass	
 core-05/exercise-30-nested-fn-writes-var.cp	check	next	pass	
-core-05/exercise-30-nested-fn-writes-var.cp	run	canonical	pass	
-core-05/exercise-30-nested-fn-writes-var.cp	run	engine	pass	
-core-05/exercise-30-nested-fn-writes-var.cp	run	interp	pass	
 core-05/exercise-31-move-while-captured.cp	check	next	pass	
 core-05/exercise-32-view-walked-twice-then-write.cp	check	next	pass	
-core-05/exercise-32-view-walked-twice-then-write.cp	run	canonical	pass	
 core-05/exercise-32-view-walked-twice-then-write.cp	run	cpp	pass	
-core-05/exercise-32-view-walked-twice-then-write.cp	run	engine	pass	
-core-05/exercise-32-view-walked-twice-then-write.cp	run	interp	pass	
 core-05/exercise-33-lends-result-loop-writes-source.cp	check	next	wrong-error	wanted E0602 on line 10, got: decls: E0204: unknown type `Filter`
 core-05/exercise-34-loop-writes-separate-clone.cp	check	next	pass	
 core-05/exercise-34-loop-writes-separate-clone.cp	run	canonical	pass	
@@ -3404,7 +3412,7 @@ core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	canonical	pass
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	cpp	pass	
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	engine	pass	
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	interp	pass	
-core-05/get-of-a-stored-field-lends-it.cp	check	next	wrong-reject	own: program:8:44: E0603: this returns a value that borrows `self`: `self` is lent by the caller; return a `.clone()`
+core-05/get-of-a-stored-field-lends-it.cp	check	next	wrong-reject	own: program:7:44: E0603: this returns a value that borrows `self`: `self` is lent by the caller; return a `.clone()`
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	check	next	pass	
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	run	canonical	pass	
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	run	cpp	pass	
@@ -3547,10 +3555,7 @@ core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	engine	pass
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	interp	pass	
 core-05/local-fn-reads-captures-in-place.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/local-fns-calling-each-other-capture-their-fn.cp	check	next	pass	
-core-05/local-fns-calling-each-other-capture-their-fn.cp	run	canonical	pass	
 core-05/local-fns-calling-each-other-capture-their-fn.cp	run	cpp	pass	
-core-05/local-fns-calling-each-other-capture-their-fn.cp	run	engine	pass	
-core-05/local-fns-calling-each-other-capture-their-fn.cp	run	interp	pass	
 core-05/local-memo-fn-recursing-through-its-wrapper.cp	check	next	pass	
 core-05/local-var-captured-by-reference.cp	check	next	pass	
 core-05/local-var-captured-by-reference.cp	run	canonical	pass	
@@ -3697,7 +3702,7 @@ core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	canonical	pass
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	cpp	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	engine	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	interp	pass	
-core-05/no-resize-while-place-lent.cp	check	next	wrong-error	wanted E0602 on line 5, got: own: program:5:1: E0601: `xs` is lent twice, once for writing: this writes it while its cell is lent
+core-05/no-resize-while-place-lent.cp	check	next	pass	
 core-05/op-assign-reads-its-own-place-first.cp	check	next	pass	
 core-05/op-assign-reads-its-own-place-first.cp	run	canonical	pass	
 core-05/op-assign-reads-its-own-place-first.cp	run	engine	pass	
@@ -3743,7 +3748,7 @@ core-05/plain-mut-and-var-parameters.cp	run	interp	pass
 core-05/plain-param-assigned-whole-is-rejected.cp	check	next	pass	
 core-05/plain-param-lent-mut-is-rejected.cp	check	next	pass	
 core-05/plain-tuple-copies.cp	check	next	wrong-reject	check: program:5:1: E0405: field `Tuple2._0` is fixed (not `var`) and cannot be assigned
-core-05/pop-while-place-lent.cp	check	next	wrong-error	wanted E0602 on line 6, got: check: program:8:1: E0606: `?List<Int>` does not implement `Show`
+core-05/pop-while-place-lent.cp	check	next	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	check	next	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	canonical	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	engine	pass	
@@ -3886,10 +3891,7 @@ core-05/take-into-other-index-loop.cp	run	engine	pass
 core-05/take-into-other-index-loop.cp	run	interp	pass	
 core-05/take-into-other-index-may-alias.cp	check	next	unbuilt	a lint
 core-05/take-leaves-the-empty-value.cp	check	next	pass	
-core-05/take-leaves-the-empty-value.cp	run	canonical	pass	
 core-05/take-leaves-the-empty-value.cp	run	cpp	pass	
-core-05/take-leaves-the-empty-value.cp	run	engine	pass	
-core-05/take-leaves-the-empty-value.cp	run	interp	pass	
 core-05/top-level-not-captured.cp	check	next	pass	
 core-05/top-level-not-captured.cp	run	canonical	pass	
 core-05/top-level-not-captured.cp	run	engine	pass	
@@ -4180,10 +4182,7 @@ core-06/generic-call-arguments-run-once.cp	run	cpp	pass
 core-06/generic-call-arguments-run-once.cp	run	engine	pass	
 core-06/generic-call-arguments-run-once.cp	run	interp	pass	
 core-06/generic-fn-as-a-value.cp	check	next	pass	
-core-06/generic-fn-as-a-value.cp	run	canonical	pass	
 core-06/generic-fn-as-a-value.cp	run	cpp	pass	
-core-06/generic-fn-as-a-value.cp	run	engine	pass	
-core-06/generic-fn-as-a-value.cp	run	interp	pass	
 core-06/generic-fn-as-key.cp	check	next	pass	
 core-06/generic-fn-as-key.cp	run	canonical	pass	
 core-06/generic-fn-as-key.cp	run	cpp	pass	
@@ -4478,14 +4477,8 @@ core-07/adapters-and-chains.cp	run	cpp	pass
 core-07/adapters-and-chains.cp	run	engine	pass	
 core-07/adapters-and-chains.cp	run	interp	pass	
 core-07/adjacent-of-any-seq.cp	check	next	pass	
-core-07/adjacent-of-any-seq.cp	run	canonical	pass	
-core-07/adjacent-of-any-seq.cp	run	engine	pass	
-core-07/adjacent-of-any-seq.cp	run	interp	pass	
 core-07/adjacent.cp	check	next	pass	
-core-07/adjacent.cp	run	canonical	pass	
 core-07/adjacent.cp	run	cpp	pass	
-core-07/adjacent.cp	run	engine	pass	
-core-07/adjacent.cp	run	interp	pass	
 core-07/and-or-operator-values-over-bools.cp	check	next	wrong-reject	check: program:7:33: E0302: expected `Int`, found `Bool`
 core-07/array-equals-list.cp	check	next	pass	
 core-07/array-equals-list.cp	run	canonical	pass	
@@ -4634,19 +4627,13 @@ core-07/flatten.cp	run	cpp	pass
 core-07/flatten.cp	run	engine	pass	
 core-07/flatten.cp	run	interp	pass	
 core-07/fold-a-generator.cp	check	next	pass	
-core-07/fold-a-generator.cp	run	canonical	pass	
 core-07/fold-a-generator.cp	run	cpp	pass	
-core-07/fold-a-generator.cp	run	engine	pass	
-core-07/fold-a-generator.cp	run	interp	pass	
 core-07/fold-by-a-fn-fixes-to-reduce.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/fold-from-folds-into-another-type.cp	check	next	pass	
 core-07/fold-from-folds-into-another-type.cp	run	canonical	pass	
 core-07/fold-from-folds-into-another-type.cp	run	engine	pass	
 core-07/fold-from-folds-into-another-type.cp	run	interp	pass	
 core-07/fold-identity-or-optional.cp	check	next	pass	
-core-07/fold-identity-or-optional.cp	run	canonical	pass	
-core-07/fold-identity-or-optional.cp	run	engine	pass	
-core-07/fold-identity-or-optional.cp	run	interp	pass	
 core-07/fold-method-and-free-forms.cp	check	next	pass	
 core-07/fold-method-and-free-forms.cp	run	canonical	pass	
 core-07/fold-method-and-free-forms.cp	run	cpp	pass	
@@ -4659,10 +4646,7 @@ core-07/fold-of-and-or-over-a-nonempty-list.cp	run	cpp	pass
 core-07/fold-of-and-or-over-a-nonempty-list.cp	run	engine	pass	
 core-07/fold-of-and-or-over-a-nonempty-list.cp	run	interp	pass	
 core-07/fold-of-and-or-over-empty-uses-identity.cp	check	next	pass	
-core-07/fold-of-and-or-over-empty-uses-identity.cp	run	canonical	pass	
 core-07/fold-of-and-or-over-empty-uses-identity.cp	run	cpp	pass	
-core-07/fold-of-and-or-over-empty-uses-identity.cp	run	engine	pass	
-core-07/fold-of-and-or-over-empty-uses-identity.cp	run	interp	pass	
 core-07/fold-seeded-fixes-to-fold-from.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/fold-with-init.cp	check	next	pass	
 core-07/fold-with-init.cp	run	canonical	pass	
@@ -4699,7 +4683,7 @@ core-07/generic-mut-int-keyed-array-stays-array.cp	run	canonical	pass
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	cpp	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	engine	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	interp	pass	
-core-07/generic-slice-generator-receiver-binds-source.cp	check	next	wrong-reject	check: program:7:46: E0302: expected `Int`, found `2.hidden`
+core-07/generic-slice-generator-receiver-binds-source.cp	check	next	wrong-reject	check: program:7:46: E0606: `2.hidden` does not implement `Clone`
 core-07/get-or-insert.cp	check	next	pass	
 core-07/get-or-insert.cp	run	canonical	pass	
 core-07/get-or-insert.cp	run	cpp	pass	
@@ -4735,10 +4719,7 @@ core-07/group.cp	run	canonical	pass
 core-07/group.cp	run	engine	pass	
 core-07/group.cp	run	interp	pass	
 core-07/heap-by-desc-lambda.cp	check	next	pass	
-core-07/heap-by-desc-lambda.cp	run	canonical	pass	
 core-07/heap-by-desc-lambda.cp	run	cpp	pass	
-core-07/heap-by-desc-lambda.cp	run	engine	pass	
-core-07/heap-by-desc-lambda.cp	run	interp	pass	
 core-07/held-window-first-last.cp	check	next	wrong-reject	check: program:6:7: E0305: `Gen<Slice<List<Int>>>` is not indexed: it has no `Indexed` impl
 core-07/impl-bound-gives-element.cp	check	next	pass	
 core-07/impl-bound-gives-element.cp	run	canonical	pass	
@@ -4818,10 +4799,7 @@ core-07/list-of-view-is-fresh.cp	run	engine	pass
 core-07/list-of-view-is-fresh.cp	run	interp	pass	
 core-07/list-param-takes-only-list.cp	check	next	pass	
 core-07/list-scan-indexed-by-count.cp	check	next	pass	
-core-07/list-scan-indexed-by-count.cp	run	canonical	pass	
 core-07/list-scan-indexed-by-count.cp	run	cpp	pass	
-core-07/list-scan-indexed-by-count.cp	run	engine	pass	
-core-07/list-scan-indexed-by-count.cp	run	interp	pass	
 core-07/map-calls-per-read.cp	check	next	pass	
 core-07/map-calls-per-read.cp	run	canonical	pass	
 core-07/map-calls-per-read.cp	run	cpp	pass	
@@ -4841,10 +4819,7 @@ core-07/map-index-write-inserts.cp	run	cpp	pass
 core-07/map-index-write-inserts.cp	run	engine	pass	
 core-07/map-index-write-inserts.cp	run	interp	pass	
 core-07/map-orders-keys-by-their-ord.cp	check	next	pass	
-core-07/map-orders-keys-by-their-ord.cp	run	canonical	pass	
 core-07/map-orders-keys-by-their-ord.cp	run	cpp	pass	
-core-07/map-orders-keys-by-their-ord.cp	run	engine	pass	
-core-07/map-orders-keys-by-their-ord.cp	run	interp	pass	
 core-07/map-view-drop-len-calls-none.cp	check	next	pass	
 core-07/map-view-drop-len-calls-none.cp	run	canonical	pass	
 core-07/map-view-drop-len-calls-none.cp	run	cpp	pass	
@@ -4871,14 +4846,8 @@ core-07/materialize.cp	run	engine	pass
 core-07/materialize.cp	run	interp	pass	
 core-07/max-key-is-the-argmax-spelling.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
 core-07/min-k-max-k.cp	check	next	pass	
-core-07/min-k-max-k.cp	run	canonical	pass	
-core-07/min-k-max-k.cp	run	engine	pass	
-core-07/min-k-max-k.cp	run	interp	pass	
 core-07/min-max-optional-first-tie.cp	check	next	pass	
-core-07/min-max-optional-first-tie.cp	run	canonical	pass	
-core-07/min-max-optional-first-tie.cp	run	engine	pass	
-core-07/min-max-optional-first-tie.cp	run	interp	pass	
-core-07/mut-alias-of-map-key-finds-it-once.cp	check	next	wrong-reject	own: program:10:8: E0601: `m` is lent twice, once for writing: this writes it while its cell is lent
+core-07/mut-alias-of-map-key-finds-it-once.cp	check	next	wrong-reject	own: program:10:8: E0602: `m` is lent to `at` while its cell is in use, and this writes it
 core-07/negative-literal-index-is-an-error.cp	check	next	pass	
 core-07/negative-literal-str-index-is-an-error.cp	check	next	pass	
 core-07/next-permutation.cp	check	next	pass	
@@ -4916,11 +4885,8 @@ core-07/product-pairs-every-x-with-every-y.cp	run	interp	pass
 core-07/product-second-argument-is-indexed.cp	check	next	pass	
 core-07/push-id-gives-the-new-index.cp	check	next	wrong-reject	check: program:5:9: E0203: `List<Node>` has no member `push_id`
 core-07/range-ends-answer-min-max-count.cp	check	next	pass	
-core-07/range-ends-answer-min-max-count.cp	run	canonical	pass	
 core-07/range-ends-answer-min-max-count.cp	run	cpp	pass	
-core-07/range-ends-answer-min-max-count.cp	run	engine	pass	
-core-07/range-ends-answer-min-max-count.cp	run	interp	pass	
-core-07/range-folds-are-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
+core-07/range-folds-are-ranges-own.cp	check	next	wrong-reject	own: std.seq:1376:71: E0603: a value that borrows `x` is stored in `best`, which outlives `x`
 core-07/range-has-no-source.cp	check	next	pass	
 core-07/range-in-brackets-help-names-list.cp	check	next	wrong-output	missing ["List(1..=n)"]
 core-07/range-indexed-not-view.cp	check	next	pass	
@@ -5060,10 +5026,7 @@ core-07/slice-literal-inside-keys-reads.cp	run	engine	pass
 core-07/slice-literal-inside-keys-reads.cp	run	interp	pass	
 core-07/slice-literal-outside-keys-rejected.cp	check	next	pass	
 core-07/slice-max-in-a-let-is-optional.cp	check	next	pass	
-core-07/slice-max-in-a-let-is-optional.cp	run	canonical	pass	
 core-07/slice-max-in-a-let-is-optional.cp	run	cpp	pass	
-core-07/slice-max-in-a-let-is-optional.cp	run	engine	pass	
-core-07/slice-max-in-a-let-is-optional.cp	run	interp	pass	
 core-07/slice-of-a-slice-past-its-keys-traps.cp	check	next	pass	
 core-07/slice-of-a-slice-past-its-keys-traps.cp	run	canonical	pass	
 core-07/slice-of-a-slice-past-its-keys-traps.cp	run	cpp	pass	
@@ -5104,10 +5067,7 @@ core-07/slice-view-then-write.cp	run	engine	pass
 core-07/slice-view-then-write.cp	run	interp	pass	
 core-07/sort-a-mut-slice.cp	check	next	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
 core-07/sort-ties-keep-input-order-every-way.cp	check	next	pass	
-core-07/sort-ties-keep-input-order-every-way.cp	run	canonical	pass	
 core-07/sort-ties-keep-input-order-every-way.cp	run	cpp	pass	
-core-07/sort-ties-keep-input-order-every-way.cp	run	engine	pass	
-core-07/sort-ties-keep-input-order-every-way.cp	run	interp	pass	
 core-07/sorted-checks.cp	check	next	pass	
 core-07/sorted-checks.cp	run	canonical	pass	
 core-07/sorted-checks.cp	run	engine	pass	
@@ -5184,10 +5144,7 @@ core-07/tally.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argum
 core-07/view-blocks-a-write-to-its-source.cp	check	next	pass	
 core-07/view-has-no-push.cp	check	next	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
 core-07/view-index-by-proven-key.cp	check	next	pass	
-core-07/view-index-by-proven-key.cp	run	canonical	pass	
 core-07/view-index-by-proven-key.cp	run	cpp	pass	
-core-07/view-index-by-proven-key.cp	run	engine	pass	
-core-07/view-index-by-proven-key.cp	run	interp	pass	
 core-07/view-is-not-a-list.cp	check	next	pass	
 core-07/view-key-outside-keys-traps.cp	check	next	pass	
 core-07/view-key-outside-keys-traps.cp	run	canonical	pass	
@@ -5374,18 +5331,12 @@ core-08/assoc-bound-met-through-a-supertrait-bound.cp	run	canonical	pass
 core-08/assoc-bound-met-through-a-supertrait-bound.cp	run	engine	pass	
 core-08/assoc-bound-met-through-a-supertrait-bound.cp	run	interp	pass	
 core-08/assoc-default-bound-met-through-its-default.cp	check	next	pass	
-core-08/assoc-default-bound-met-through-its-default.cp	run	canonical	pass	
 core-08/assoc-default-bound-met-through-its-default.cp	run	cpp	pass	
-core-08/assoc-default-bound-met-through-its-default.cp	run	engine	pass	
-core-08/assoc-default-bound-met-through-its-default.cp	run	interp	pass	
 core-08/assoc-default-names-trait-param.cp	check	next	pass	
 core-08/assoc-default-names-trait-param.cp	run	canonical	pass	
 core-08/assoc-default-names-trait-param.cp	run	engine	pass	
 core-08/assoc-default-names-trait-param.cp	run	interp	pass	
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	check	next	pass	
-core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	run	canonical	pass	
-core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	run	engine	pass	
-core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	run	interp	pass	
 core-08/assoc-projects-through-a-domain-blanket-impl.cp	check	next	pass	
 core-08/assoc-projects-through-a-domain-blanket-impl.cp	run	canonical	pass	
 core-08/assoc-projects-through-a-domain-blanket-impl.cp	run	engine	pass	
@@ -5447,9 +5398,6 @@ core-08/bodyless-domain-impl-takes-the-trait-default.cp	run	cpp	pass
 core-08/bodyless-domain-impl-takes-the-trait-default.cp	run	engine	pass	
 core-08/bodyless-domain-impl-takes-the-trait-default.cp	run	interp	pass	
 core-08/bound-element-pattern-binds-its-param.cp	check	next	pass	
-core-08/bound-element-pattern-binds-its-param.cp	run	canonical	pass	
-core-08/bound-element-pattern-binds-its-param.cp	run	engine	pass	
-core-08/bound-element-pattern-binds-its-param.cp	run	interp	pass	
 core-08/bound-only-params-bind-from-the-impl.cp	check	next	pass	
 core-08/bound-only-params-bind-from-the-impl.cp	run	canonical	pass	
 core-08/bound-only-params-bind-from-the-impl.cp	run	cpp	pass	
@@ -5516,7 +5464,7 @@ core-08/default-method-override-once.cp	run	canonical	pass
 core-08/default-method-override-once.cp	run	cpp	pass	
 core-08/default-method-override-once.cp	run	engine	pass	
 core-08/default-method-override-once.cp	run	interp	pass	
-core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	wrong-reject	check: program:9:42: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	wrong-reject	check: program:18:34: E0606: `T` does not implement `Clone`
 core-08/derive-needs-fields.cp	check	next	pass	
 core-08/derived-bounds-follow-field-impls.cp	check	next	pass	
 core-08/derived-bounds-follow-field-impls.cp	run	canonical	pass	
@@ -5541,10 +5489,7 @@ core-08/explicit-conversion.cp	run	cpp	pass
 core-08/explicit-conversion.cp	run	engine	pass	
 core-08/explicit-conversion.cp	run	interp	pass	
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	check	next	pass	
-core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	canonical	pass	
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	cpp	pass	
-core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	engine	pass	
-core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	run	interp	pass	
 core-08/extension-concrete-receiver-beats-generic-one.cp	check	next	wrong-reject	check: program:9:40: E0203: `Range<V>` has no member `first_true`
 core-08/extension-hidden-by-trait-default.cp	check	next	wrong-error	wanted E0701 on line 7, got: check: program:8:14: E0701: `(0..3).sum` never calls the `fn sum` that takes it: `Range.sum` is the type's own member, and members 
 core-08/f64-operators-are-trait-impls.cp	check	next	pass	
@@ -5625,9 +5570,6 @@ core-08/generic-domain-position-step.cp	run	cpp	pass
 core-08/generic-domain-position-step.cp	run	engine	pass	
 core-08/generic-domain-position-step.cp	run	interp	pass	
 core-08/generic-for-walks-a-domain-value.cp	check	next	pass	
-core-08/generic-for-walks-a-domain-value.cp	run	canonical	pass	
-core-08/generic-for-walks-a-domain-value.cp	run	engine	pass	
-core-08/generic-for-walks-a-domain-value.cp	run	interp	pass	
 core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	check	next	pass	
 core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	run	canonical	pass	
 core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	run	cpp	pass	
@@ -5978,9 +5920,6 @@ core-08/seq-supertraits-come-from-std.cp	run	interp	pass
 core-08/shared-bound-param-agrees.cp	check	next	wrong-reject	check: program:5:65: E0606: `A` does not implement `Domain`
 core-08/shared-bound-param-conflict-rejected.cp	check	next	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `Array<E, Int>` does not implement `Keyed`
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	check	next	pass	
-core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	canonical	pass	
-core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	engine	pass	
-core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	interp	pass	
 core-08/static-fn-default-param-mismatch.cp	check	next	pass	
 core-08/static-fn-default-param.cp	check	next	pass	
 core-08/static-fn-default-param.cp	run	canonical	pass	
@@ -6068,9 +6007,6 @@ core-08/trait-default-overridden-through-generic.cp	run	cpp	pass
 core-08/trait-default-overridden-through-generic.cp	run	engine	pass	
 core-08/trait-default-overridden-through-generic.cp	run	interp	pass	
 core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	check	next	pass	
-core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	run	canonical	pass	
-core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	run	engine	pass	
-core-08/trait-default-sees-its-assoc-default-inside-a-type.cp	run	interp	pass	
 core-08/trait-impl-for-f64-is-found-by-a-bound.cp	check	next	pass	
 core-08/trait-impl-for-f64-is-found-by-a-bound.cp	run	canonical	pass	
 core-08/trait-impl-for-f64-is-found-by-a-bound.cp	run	engine	pass	
@@ -7224,9 +7160,6 @@ core-11/use-std-paths.cp	run	engine	pass
 core-11/use-std-paths.cp	run	interp	pass	
 core-11/use-unknown-module.cp	check	next	pass	
 core-12/a-bound-reads-its-roles-off-the-trait.cp	check	next	pass	
-core-12/a-bound-reads-its-roles-off-the-trait.cp	run	canonical	pass	
-core-12/a-bound-reads-its-roles-off-the-trait.cp	run	engine	pass	
-core-12/a-bound-reads-its-roles-off-the-trait.cp	run	interp	pass	
 core-12/a-call-binds-what-a-bound-names.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 core-12/a-call-bound-result-is-checked.cp	check	next	pass	
 core-12/aka-on-a-user-fn-runs.cp	check	next	pass	
@@ -7340,10 +7273,7 @@ core-12/intrinsic-runs-the-same-on-both-engines.cp	run	interp	pass
 core-12/intrinsic-unknown-name.cp	check	next	pass	
 core-12/intrinsic-wrong-signature.cp	check	next	pass	
 core-12/keyed-argmax.cp	check	next	pass	
-core-12/keyed-argmax.cp	run	canonical	pass	
 core-12/keyed-argmax.cp	run	cpp	pass	
-core-12/keyed-argmax.cp	run	engine	pass	
-core-12/keyed-argmax.cp	run	interp	pass	
 core-12/lends-return.cp	check	next	pass	
 core-12/lends-return.cp	run	canonical	pass	
 core-12/lends-return.cp	run	cpp	pass	
@@ -8894,7 +8824,7 @@ next/a_io_06_print_list_and_value.cp	run	canonical	pass
 next/a_io_06_print_list_and_value.cp	run	cpp	pass	
 next/a_io_06_print_list_and_value.cp	run	engine	pass	
 next/a_io_06_print_list_and_value.cp	run	interp	pass	
-next/a_keep_01_generic_fn_keeps_its_arg.cp	check	next	wrong-error	wanted E0608 on line 9, got: own: program:8:1: E0608: `xs` is moved inside a loop, so the next turn would use it after the move
+next/a_keep_01_generic_fn_keeps_its_arg.cp	check	next	wrong-error	wanted E0608 on line 9, got: own: program:5:5: E0603: a value that borrows `x` is stored in `into`, which outlives `x`
 next/a_keep_02_kept_plain_and_moved_once.cp	check	next	pass	
 next/a_keep_02_kept_plain_and_moved_once.cp	run	canonical	pass	
 next/a_keep_02_kept_plain_and_moved_once.cp	run	cpp	pass	
@@ -8980,7 +8910,7 @@ next/a_own_03_write_while_view_in_lambda.cp	check	next	pass
 next/a_own_04_moved_while_captured.cp	check	next	pass	
 next/a_own_05_move_in_branch_then_use.cp	check	next	pass	
 next/a_own_06_move_in_loop.cp	check	next	wrong-error	wanted E0608 on line 8, got: own: program:7:5: E0608: `a` is moved inside a loop, so the next turn would use it after the move
-next/a_own_07_mut_arg_and_captured_write.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:7:5: E0601: `a` is passed to `lambda7113_0_0` and lent to it for writing in the same call
+next/a_own_07_mut_arg_and_captured_write.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:7:5: E0601: `a` is passed to `lambda7181_0_0` and lent to it for writing in the same call
 next/a_own_08_one_place_lent_mut_twice.cp	check	next	pass	
 next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	
 next/a_own_10_lent_closure_stored_through_mut_param.cp	check	next	pass	
@@ -8992,6 +8922,9 @@ next/a_own_13_value_param_callee_writes_source.cp	run	engine	pass
 next/a_own_13_value_param_callee_writes_source.cp	run	interp	pass	
 next/a_own_14_write_while_view_control.cp	check	next	pass	
 next/a_own_15_lambda_returns_borrowing_closure.cp	check	next	pass	
+next/a_own_15_lambda_returns_borrowing_closure.cp	run	canonical	pass	
+next/a_own_15_lambda_returns_borrowing_closure.cp	run	engine	pass	
+next/a_own_15_lambda_returns_borrowing_closure.cp	run	interp	pass	
 next/a_own_16_push_while_walked_in_lambda.cp	check	next	pass	
 next/a_own_17_lent_mut_twice_in_lambda.cp	check	next	pass	
 next/a_own_18_moved_while_captured_in_lambda.cp	check	next	pass	
@@ -9380,9 +9313,21 @@ next/d_synth_03_derived_eq.cp	run	engine	pass
 next/d_synth_03_derived_eq.cp	run	interp	pass	
 next/k01_escape_global_list.cp	check	next	pass	
 next/k02_escape_global_var.cp	check	next	pass	
+next/k02_escape_global_var.cp	run	canonical	pass	
+next/k02_escape_global_var.cp	run	engine	pass	
+next/k02_escape_global_var.cp	run	interp	pass	
 next/k03_escape_mut_param.cp	check	next	pass	
+next/k03_escape_mut_param.cp	run	canonical	pass	
+next/k03_escape_mut_param.cp	run	engine	pass	
+next/k03_escape_mut_param.cp	run	interp	pass	
 next/k04_escape_struct_ret.cp	check	next	pass	
+next/k04_escape_struct_ret.cp	run	canonical	pass	
+next/k04_escape_struct_ret.cp	run	engine	pass	
+next/k04_escape_struct_ret.cp	run	interp	pass	
 next/k05_escape_tuple_ret.cp	check	next	pass	
+next/k05_escape_tuple_ret.cp	run	canonical	pass	
+next/k05_escape_tuple_ret.cp	run	engine	pass	
+next/k05_escape_tuple_ret.cp	run	interp	pass	
 next/k06_loop_var_fresh.cp	check	next	pass	
 next/k07_loop_var_fresh_top.cp	check	next	pass	
 next/k08_counter_pair.cp	check	next	pass	
@@ -9539,10 +9484,7 @@ next/n_bound_01_if_bound_per_instance.cp	run	cpp	pass
 next/n_bound_01_if_bound_per_instance.cp	run	engine	pass	
 next/n_bound_01_if_bound_per_instance.cp	run	interp	pass	
 next/n_bound_01_impl_args_keep_their_sets.cp	check	next	pass	
-next/n_bound_01_impl_args_keep_their_sets.cp	run	canonical	pass	
 next/n_bound_01_impl_args_keep_their_sets.cp	run	cpp	pass	
-next/n_bound_01_impl_args_keep_their_sets.cp	run	engine	pass	
-next/n_bound_01_impl_args_keep_their_sets.cp	run	interp	pass	
 next/n_bound_02_for_walks_through_the_bound.cp	check	next	pass	
 next/n_bound_02_for_walks_through_the_bound.cp	run	canonical	pass	
 next/n_bound_02_for_walks_through_the_bound.cp	run	cpp	pass	
@@ -9728,7 +9670,7 @@ next/n_cut_window.cp	check	next	pass
 next/n_cut_window.cp	run	canonical	pass	
 next/n_cut_window.cp	run	cpp	pass	
 next/n_cut_window.cp	run	engine	pass	
-next/n_cut_window.cp	run	interp	wrong-trap	trap: R0102: line 9: a position past the domain's end
+next/n_cut_window.cp	run	interp	pass	
 next/n_default_01_names_type_params.cp	check	next	pass	
 next/n_default_01_names_type_params.cp	run	canonical	pass	
 next/n_default_01_names_type_params.cp	run	engine	pass	
@@ -10079,7 +10021,10 @@ next/n_i128_pow_past_int.cp	run	canonical	pass
 next/n_i128_pow_past_int.cp	run	cpp	pass	
 next/n_i128_pow_past_int.cp	run	engine	pass	
 next/n_i128_pow_past_int.cp	run	interp	pass	
-next/n_if_01_none_branch_takes_the_other_type.cp	check	next	wrong-reject	check: program:16:52: E0806: nothing here says what `None` is an optional of; write the type
+next/n_if_01_none_branch_takes_the_other_type.cp	check	next	pass	
+next/n_if_01_none_branch_takes_the_other_type.cp	run	canonical	pass	
+next/n_if_01_none_branch_takes_the_other_type.cp	run	engine	pass	
+next/n_if_01_none_branch_takes_the_other_type.cp	run	interp	pass	
 next/n_impl_01_inherent_outside_its_module.cp	check	next	pass	
 next/n_impl_03_trait_args_pick_the_impl.cp	check	next	pass	
 next/n_impl_03_trait_args_pick_the_impl.cp	run	canonical	pass	
@@ -10246,10 +10191,7 @@ next/n_lambda_04_context_fixes_params.cp	run	engine	pass
 next/n_lambda_04_context_fixes_params.cp	run	interp	pass	
 next/n_lambda_04_recursive.cp	check	next	wrong-reject	check: program:19:66: E0606: `Int` does not implement `Seq`
 next/n_lambda_05_nested_fn.cp	check	next	pass	
-next/n_lambda_05_nested_fn.cp	run	canonical	pass	
 next/n_lambda_05_nested_fn.cp	run	cpp	pass	
-next/n_lambda_05_nested_fn.cp	run	engine	pass	
-next/n_lambda_05_nested_fn.cp	run	interp	pass	
 next/n_lambda_06_match_joins_fns.cp	check	next	pass	
 next/n_lambda_06_match_joins_fns.cp	run	canonical	pass	
 next/n_lambda_06_match_joins_fns.cp	run	cpp	pass	
@@ -10312,9 +10254,6 @@ next/n_libdom_02_nth_outside_count_traps.cp	run	engine	pass
 next/n_libdom_02_nth_outside_count_traps.cp	run	interp	pass	
 next/n_libdom_03_count_reads_no_var.cp	check	next	pass	
 next/n_libdom_04_ordered_steps.cp	check	next	pass	
-next/n_libdom_04_ordered_steps.cp	run	canonical	pass	
-next/n_libdom_04_ordered_steps.cp	run	engine	pass	
-next/n_libdom_04_ordered_steps.cp	run	interp	pass	
 next/n_library_const.cp	check	next	pass	
 next/n_library_const.cp	run	canonical	pass	
 next/n_library_const.cp	run	cpp	pass	
@@ -10326,9 +10265,6 @@ next/n_library_module.cp	run	cpp	pass
 next/n_library_module.cp	run	engine	pass	
 next/n_library_module.cp	run	interp	pass	
 next/n_link_01_call_nothing_runs_keeps_its_type.cp	check	next	pass	
-next/n_link_01_call_nothing_runs_keeps_its_type.cp	run	canonical	pass	
-next/n_link_01_call_nothing_runs_keeps_its_type.cp	run	engine	pass	
-next/n_link_01_call_nothing_runs_keeps_its_type.cp	run	interp	pass	
 next/n_list_01_literal_joins_its_fns.cp	check	next	pass	
 next/n_list_01_literal_joins_its_fns.cp	run	canonical	pass	
 next/n_list_01_literal_joins_its_fns.cp	run	cpp	pass	
@@ -10407,9 +10343,6 @@ next/n_memo_01_a_marked_table_caches_a_fn.cp	run	cpp	pass
 next/n_memo_01_a_marked_table_caches_a_fn.cp	run	engine	pass	
 next/n_memo_01_a_marked_table_caches_a_fn.cp	run	interp	pass	
 next/n_memo_02_nested_memo_fn_per_block.cp	check	next	pass	
-next/n_memo_02_nested_memo_fn_per_block.cp	run	canonical	pass	
-next/n_memo_02_nested_memo_fn_per_block.cp	run	engine	pass	
-next/n_memo_02_nested_memo_fn_per_block.cp	run	interp	pass	
 next/n_memo_03_captured_var_written_while_cached.cp	check	next	pass	
 next/n_memo_04_clear_empties_the_cache.cp	check	next	pass	
 next/n_memo_04_clear_empties_the_cache.cp	run	canonical	pass	
@@ -10452,14 +10385,8 @@ next/n_nested_04_lambda_binds_inside_nested_fn.cp	run	cpp	pass
 next/n_nested_04_lambda_binds_inside_nested_fn.cp	run	engine	pass	
 next/n_nested_04_lambda_binds_inside_nested_fn.cp	run	interp	pass	
 next/n_nested_05_lambda_names_its_nested_fn.cp	check	next	pass	
-next/n_nested_05_lambda_names_its_nested_fn.cp	run	canonical	pass	
 next/n_nested_05_lambda_names_its_nested_fn.cp	run	cpp	pass	
-next/n_nested_05_lambda_names_its_nested_fn.cp	run	engine	pass	
-next/n_nested_05_lambda_names_its_nested_fn.cp	run	interp	pass	
 next/n_nested_fn_captures_borrowed_per_call.cp	check	next	pass	
-next/n_nested_fn_captures_borrowed_per_call.cp	run	canonical	pass	
-next/n_nested_fn_captures_borrowed_per_call.cp	run	engine	pass	
-next/n_nested_fn_captures_borrowed_per_call.cp	run	interp	pass	
 next/n_op_01_operator_traits.cp	check	next	wrong-reject	check: program:5:1: E0702: `` is already a fn; one name is one fn
 next/n_op_02_bit_operator_traits_and_one.cp	check	next	pass	
 next/n_op_02_bit_operator_traits_and_one.cp	run	canonical	pass	
@@ -10789,7 +10716,10 @@ next/n_slice_05_nested_view_keeps_source_keys.cp	run	canonical	pass
 next/n_slice_05_nested_view_keeps_source_keys.cp	run	cpp	pass	
 next/n_slice_05_nested_view_keeps_source_keys.cp	run	engine	pass	
 next/n_slice_05_nested_view_keeps_source_keys.cp	run	interp	pass	
-next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	check	next	timeout	the interpreter passed 10 s
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	check	next	pass	
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	run	canonical	pass	
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	run	engine	pass	
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	run	interp	pass	
 next/n_slice_07_range_cut_is_a_sub_range.cp	check	next	pass	
 next/n_slice_07_range_cut_is_a_sub_range.cp	run	canonical	pass	
 next/n_slice_07_range_cut_is_a_sub_range.cp	run	cpp	pass	
@@ -11053,7 +10983,7 @@ next/o17_lend_field_read_sibling.cp	run	interp	pass
 next/o18_lend_self_append.cp	check	next	pass	
 next/o20_lend_twice_scalar.cp	check	next	pass	
 next/o21_lender_assign_reads_same.cp	check	next	wrong-error	wanted E0604 on line 13, got: own: program:13:15: E0602: `s` is lent to `at` for writing while its cell is in use, and this uses it
-next/o22_lender_body_writes_lender_self.cp	check	next	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0601: `s` is lent twice, once for writing: this writes it while its cell is lent
+next/o22_lender_body_writes_lender_self.cp	check	next	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0602: `s` is lent to `at` while its cell is in use, and this writes it
 next/o23_lender_local_var_direct.cp	check	next	pass	
 next/o24_lender_nested_two_structs.cp	check	next	pass	
 next/o24_lender_nested_two_structs.cp	run	canonical	pass	
@@ -11137,7 +11067,10 @@ next/t02_fnfield.cp	check	next	pass
 next/t02_fnfield.cp	run	canonical	pass	
 next/t02_fnfield.cp	run	engine	pass	
 next/t02_fnfield.cp	run	interp	pass	
-next/t03_list_of_fns.cp	check	next	wrong-reject	own: program:7:1: E0602: `hs` is lent for writing, and the call also reaches it another way
+next/t03_list_of_fns.cp	check	next	pass	
+next/t03_list_of_fns.cp	run	canonical	pass	
+next/t03_list_of_fns.cp	run	engine	pass	
+next/t03_list_of_fns.cp	run	interp	pass	
 next/t04_selfcapture.cp	check	next	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
 next/t05_recursive_closure.cp	check	next	pass	
 next/t06_overflow.cp	check	next	pass	
@@ -11222,6 +11155,9 @@ next/t25_tuples.cp	run	cpp	pass
 next/t25_tuples.cp	run	engine	pass	
 next/t25_tuples.cp	run	interp	pass	
 next/t26_capture_escape.cp	check	next	pass	
+next/t26_capture_escape.cp	run	canonical	pass	
+next/t26_capture_escape.cp	run	engine	pass	
+next/t26_capture_escape.cp	run	interp	pass	
 next/t27_cap_ref.cp	check	next	pass	
 next/t27_cap_ref.cp	run	canonical	pass	
 next/t27_cap_ref.cp	run	engine	pass	
@@ -12415,7 +12351,10 @@ std-geometry/free-dot-and-cross-are-public.cp	check	next	pass
 std-geometry/free-dot-and-cross-are-public.cp	run	canonical	pass	
 std-geometry/free-dot-and-cross-are-public.cp	run	engine	pass	
 std-geometry/free-dot-and-cross-are-public.cp	run	interp	pass	
-std-geometry/half-planes.cp	check	next	timeout	the interpreter passed 10 s
+std-geometry/half-planes.cp	check	next	pass	
+std-geometry/half-planes.cp	run	canonical	pass	
+std-geometry/half-planes.cp	run	engine	pass	
+std-geometry/half-planes.cp	run	interp	pass	
 std-geometry/hull-extreme-empty-traps.cp	check	next	pass	
 std-geometry/hull-extreme-empty-traps.cp	run	canonical	pass	
 std-geometry/hull-extreme-empty-traps.cp	run	cpp	pass	
@@ -13108,15 +13047,9 @@ std-hashmap/counter-total-1.cp	check	next	unbuilt	link: slice: `Counter.add` use
 std-hashmap/counter-values-1.cp	check	next	unbuilt	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-hashmap/counts-keys-tuples-chars-and-generators.cp	check	next	wrong-reject	check: program:2:9: E0201: no `counts` in scope
 std-hashmap/flatmap-absorb-1.cp	check	next	pass	
-std-hashmap/flatmap-absorb-1.cp	run	canonical	pass	
 std-hashmap/flatmap-absorb-1.cp	run	cpp	pass	
-std-hashmap/flatmap-absorb-1.cp	run	engine	pass	
-std-hashmap/flatmap-absorb-1.cp	run	interp	pass	
 std-hashmap/flatmap-absorb-2.cp	check	next	pass	
-std-hashmap/flatmap-absorb-2.cp	run	canonical	pass	
 std-hashmap/flatmap-absorb-2.cp	run	cpp	pass	
-std-hashmap/flatmap-absorb-2.cp	run	engine	pass	
-std-hashmap/flatmap-absorb-2.cp	run	interp	pass	
 std-hashmap/flatmap-clear-1.cp	check	next	pass	
 std-hashmap/flatmap-clear-1.cp	run	canonical	pass	
 std-hashmap/flatmap-clear-1.cp	run	cpp	pass	
@@ -13184,10 +13117,7 @@ std-hashmap/flatmap-values-1.cp	run	canonical	pass
 std-hashmap/flatmap-values-1.cp	run	engine	pass	
 std-hashmap/flatmap-values-1.cp	run	interp	pass	
 std-hashmap/hash-receivers-take-their-unordered-members.cp	check	next	pass	
-std-hashmap/hash-receivers-take-their-unordered-members.cp	run	canonical	pass	
 std-hashmap/hash-receivers-take-their-unordered-members.cp	run	cpp	pass	
-std-hashmap/hash-receivers-take-their-unordered-members.cp	run	engine	pass	
-std-hashmap/hash-receivers-take-their-unordered-members.cp	run	interp	pass	
 std-hashmap/hashmap-of-a-list-is-rejected.cp	check	next	pass	
 std-hashmap/hashmap-of-an-int-is-rejected.cp	check	next	pass	
 std-hashmap/hashmap-of-pairs-builds.cp	check	next	pass	
@@ -13211,14 +13141,8 @@ std-hashmap/ordered-member-on-hash-set-needs-set.cp	check	next	wrong-output	miss
 std-hashmap/reserve-keeps-entries.cp	check	next	wrong-reject	check: program:8:1: E0305: `SortedMap<Int, Str>` has no `IndexedMut` impl, so `[]` on it is not a place
 std-hashmap/table-keys-a-map.cp	check	next	wrong-reject	check: program:10:1: E0606: `Array<Tuple2<R, C>, ?P>` does not implement `Ord`
 std-heap/drain-break-keeps-the-rest.cp	check	next	pass	
-std-heap/drain-break-keeps-the-rest.cp	run	canonical	pass	
 std-heap/drain-break-keeps-the-rest.cp	run	cpp	pass	
-std-heap/drain-break-keeps-the-rest.cp	run	engine	pass	
-std-heap/drain-break-keeps-the-rest.cp	run	interp	pass	
 std-heap/erasableheap-clear-1.cp	check	next	pass	
-std-heap/erasableheap-clear-1.cp	run	canonical	pass	
-std-heap/erasableheap-clear-1.cp	run	engine	pass	
-std-heap/erasableheap-clear-1.cp	run	interp	pass	
 std-heap/erasableheap-is_empty-1.cp	check	next	pass	
 std-heap/erasableheap-is_empty-1.cp	run	canonical	pass	
 std-heap/erasableheap-is_empty-1.cp	run	cpp	pass	
@@ -13230,39 +13154,21 @@ std-heap/erasableheap-len-1.cp	run	cpp	pass
 std-heap/erasableheap-len-1.cp	run	engine	pass	
 std-heap/erasableheap-len-1.cp	run	interp	pass	
 std-heap/erasableheap-new-1.cp	check	next	pass	
-std-heap/erasableheap-new-1.cp	run	canonical	pass	
 std-heap/erasableheap-new-1.cp	run	cpp	pass	
-std-heap/erasableheap-new-1.cp	run	engine	pass	
-std-heap/erasableheap-new-1.cp	run	interp	pass	
 std-heap/erasableheap-peek-1.cp	check	next	pass	
-std-heap/erasableheap-peek-1.cp	run	canonical	pass	
 std-heap/erasableheap-peek-1.cp	run	cpp	pass	
-std-heap/erasableheap-peek-1.cp	run	engine	pass	
-std-heap/erasableheap-peek-1.cp	run	interp	pass	
 std-heap/erasableheap-pop-1.cp	check	next	pass	
-std-heap/erasableheap-pop-1.cp	run	canonical	pass	
 std-heap/erasableheap-pop-1.cp	run	cpp	pass	
-std-heap/erasableheap-pop-1.cp	run	engine	pass	
-std-heap/erasableheap-pop-1.cp	run	interp	pass	
 std-heap/erasableheap-push-1.cp	check	next	pass	
-std-heap/erasableheap-push-1.cp	run	canonical	pass	
 std-heap/erasableheap-push-1.cp	run	cpp	pass	
-std-heap/erasableheap-push-1.cp	run	engine	pass	
-std-heap/erasableheap-push-1.cp	run	interp	pass	
 std-heap/erasableheap-remove-1.cp	check	next	pass	
-std-heap/erasableheap-remove-1.cp	run	canonical	pass	
 std-heap/erasableheap-remove-1.cp	run	cpp	pass	
-std-heap/erasableheap-remove-1.cp	run	engine	pass	
-std-heap/erasableheap-remove-1.cp	run	interp	pass	
 std-heap/erasableheap-take-1.cp	check	next	pass	
 std-heap/erasableheap-take-1.cp	run	canonical	pass	
 std-heap/erasableheap-take-1.cp	run	cpp	pass	
 std-heap/erasableheap-take-1.cp	run	engine	pass	
 std-heap/erasableheap-take-1.cp	run	interp	pass	
 std-heap/heap-clear-1.cp	check	next	pass	
-std-heap/heap-clear-1.cp	run	canonical	pass	
-std-heap/heap-clear-1.cp	run	engine	pass	
-std-heap/heap-clear-1.cp	run	interp	pass	
 std-heap/heap-is_empty-1.cp	check	next	pass	
 std-heap/heap-is_empty-1.cp	run	canonical	pass	
 std-heap/heap-is_empty-1.cp	run	cpp	pass	
@@ -13274,15 +13180,9 @@ std-heap/heap-len-1.cp	run	cpp	pass
 std-heap/heap-len-1.cp	run	engine	pass	
 std-heap/heap-len-1.cp	run	interp	pass	
 std-heap/heap-new-1.cp	check	next	pass	
-std-heap/heap-new-1.cp	run	canonical	pass	
 std-heap/heap-new-1.cp	run	cpp	pass	
-std-heap/heap-new-1.cp	run	engine	pass	
-std-heap/heap-new-1.cp	run	interp	pass	
 std-heap/heap-of-1.cp	check	next	pass	
-std-heap/heap-of-1.cp	run	canonical	pass	
 std-heap/heap-of-1.cp	run	cpp	pass	
-std-heap/heap-of-1.cp	run	engine	pass	
-std-heap/heap-of-1.cp	run	interp	pass	
 std-heap/heap-of-a-list-is-rejected.cp	check	next	pass	
 std-heap/heap-peek-1.cp	check	next	pass	
 std-heap/heap-peek-1.cp	run	canonical	pass	
@@ -13290,52 +13190,28 @@ std-heap/heap-peek-1.cp	run	cpp	pass
 std-heap/heap-peek-1.cp	run	engine	pass	
 std-heap/heap-peek-1.cp	run	interp	pass	
 std-heap/heap-pop-1.cp	check	next	pass	
-std-heap/heap-pop-1.cp	run	canonical	pass	
 std-heap/heap-pop-1.cp	run	cpp	pass	
-std-heap/heap-pop-1.cp	run	engine	pass	
-std-heap/heap-pop-1.cp	run	interp	pass	
 std-heap/heap-pop-empty-unwrap-traps.cp	check	next	pass	
-std-heap/heap-pop-empty-unwrap-traps.cp	run	canonical	pass	
 std-heap/heap-pop-empty-unwrap-traps.cp	run	cpp	pass	
-std-heap/heap-pop-empty-unwrap-traps.cp	run	engine	pass	
-std-heap/heap-pop-empty-unwrap-traps.cp	run	interp	pass	
 std-heap/heap-push-1.cp	check	next	pass	
 std-heap/heap-push-1.cp	run	canonical	pass	
 std-heap/heap-push-1.cp	run	engine	pass	
 std-heap/heap-push-1.cp	run	interp	pass	
 std-heap/heap-push-pop-on-empty.cp	check	next	pass	
-std-heap/heap-push-pop-on-empty.cp	run	canonical	pass	
 std-heap/heap-push-pop-on-empty.cp	run	cpp	pass	
-std-heap/heap-push-pop-on-empty.cp	run	engine	pass	
-std-heap/heap-push-pop-on-empty.cp	run	interp	pass	
 std-heap/heap-push_all-1.cp	check	next	pass	
 std-heap/heap-push_all-1.cp	run	canonical	pass	
 std-heap/heap-push_all-1.cp	run	engine	pass	
 std-heap/heap-push_all-1.cp	run	interp	pass	
 std-heap/heap-push_pop-1.cp	check	next	pass	
-std-heap/heap-push_pop-1.cp	run	canonical	pass	
 std-heap/heap-push_pop-1.cp	run	cpp	pass	
-std-heap/heap-push_pop-1.cp	run	engine	pass	
-std-heap/heap-push_pop-1.cp	run	interp	pass	
 std-heap/heap-push_pop-2.cp	check	next	pass	
-std-heap/heap-push_pop-2.cp	run	canonical	pass	
 std-heap/heap-push_pop-2.cp	run	cpp	pass	
-std-heap/heap-push_pop-2.cp	run	engine	pass	
-std-heap/heap-push_pop-2.cp	run	interp	pass	
 std-heap/heap-replace-top-on-empty.cp	check	next	pass	
-std-heap/heap-replace-top-on-empty.cp	run	canonical	pass	
 std-heap/heap-replace-top-on-empty.cp	run	cpp	pass	
-std-heap/heap-replace-top-on-empty.cp	run	engine	pass	
-std-heap/heap-replace-top-on-empty.cp	run	interp	pass	
 std-heap/heap-replace_top-1.cp	check	next	pass	
-std-heap/heap-replace_top-1.cp	run	canonical	pass	
 std-heap/heap-replace_top-1.cp	run	cpp	pass	
-std-heap/heap-replace_top-1.cp	run	engine	pass	
-std-heap/heap-replace_top-1.cp	run	interp	pass	
 std-heap/heap-replace_top-2.cp	check	next	pass	
-std-heap/heap-replace_top-2.cp	run	canonical	pass	
-std-heap/heap-replace_top-2.cp	run	engine	pass	
-std-heap/heap-replace_top-2.cp	run	interp	pass	
 std-heap/heap-reserve-1.cp	check	next	pass	
 std-heap/heap-reserve-1.cp	run	canonical	pass	
 std-heap/heap-reserve-1.cp	run	cpp	pass	
@@ -13409,45 +13285,24 @@ std-heap/indexedheap-set-1.cp	run	canonical	pass
 std-heap/indexedheap-set-1.cp	run	engine	pass	
 std-heap/indexedheap-set-1.cp	run	interp	pass	
 std-heap/max-heap-ties.cp	check	next	pass	
-std-heap/max-heap-ties.cp	run	canonical	pass	
-std-heap/max-heap-ties.cp	run	engine	pass	
-std-heap/max-heap-ties.cp	run	interp	pass	
 std-heap/meld-heap-add-all-empty.cp	check	next	pass	
 std-heap/meld-heap-add-all-empty.cp	run	canonical	pass	
 std-heap/meld-heap-add-all-empty.cp	run	cpp	pass	
 std-heap/meld-heap-add-all-empty.cp	run	engine	pass	
 std-heap/meld-heap-add-all-empty.cp	run	interp	pass	
 std-heap/meld-heap-add-all-survives-push.cp	check	next	pass	
-std-heap/meld-heap-add-all-survives-push.cp	run	canonical	pass	
 std-heap/meld-heap-add-all-survives-push.cp	run	cpp	pass	
-std-heap/meld-heap-add-all-survives-push.cp	run	engine	pass	
-std-heap/meld-heap-add-all-survives-push.cp	run	interp	pass	
 std-heap/meld-heap-each-keeps-offsets.cp	check	next	pass	
-std-heap/meld-heap-each-keeps-offsets.cp	run	canonical	pass	
-std-heap/meld-heap-each-keeps-offsets.cp	run	engine	pass	
-std-heap/meld-heap-each-keeps-offsets.cp	run	interp	pass	
 std-heap/meld-heap-meld-either-way.cp	check	next	pass	
-std-heap/meld-heap-meld-either-way.cp	run	canonical	pass	
 std-heap/meld-heap-meld-either-way.cp	run	cpp	pass	
-std-heap/meld-heap-meld-either-way.cp	run	engine	pass	
-std-heap/meld-heap-meld-either-way.cp	run	interp	pass	
 std-heap/meld-heap-meld-empty.cp	check	next	pass	
-std-heap/meld-heap-meld-empty.cp	run	canonical	pass	
 std-heap/meld-heap-meld-empty.cp	run	cpp	pass	
-std-heap/meld-heap-meld-empty.cp	run	engine	pass	
-std-heap/meld-heap-meld-empty.cp	run	interp	pass	
 std-heap/meld-heap-of-a-list-is-rejected.cp	check	next	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	check	next	pass	
-std-heap/meld-heap-of-a-non-add-type.cp	run	canonical	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	cpp	pass	
-std-heap/meld-heap-of-a-non-add-type.cp	run	engine	pass	
-std-heap/meld-heap-of-a-non-add-type.cp	run	interp	pass	
 std-heap/meld-heaps-fresh-per-test-case.cp	check	next	wrong-reject	check: program:14:8: E0309: `%` on a position of `0..k` takes its integer first, as `Int(v)`
 std-heap/meld-heaps-reserve-keeps-heaps.cp	check	next	pass	
-std-heap/meld-heaps-reserve-keeps-heaps.cp	run	canonical	pass	
 std-heap/meld-heaps-reserve-keeps-heaps.cp	run	cpp	pass	
-std-heap/meld-heaps-reserve-keeps-heaps.cp	run	engine	pass	
-std-heap/meld-heaps-reserve-keeps-heaps.cp	run	interp	pass	
 std-heap/meld-heaps-reuse-fresh-per-test-case.cp	check	next	pass	
 std-heap/meld-heaps-reuse-fresh-per-test-case.cp	run	canonical	pass	
 std-heap/meld-heaps-reuse-fresh-per-test-case.cp	run	engine	pass	
@@ -13458,24 +13313,12 @@ std-heap/meld-heaps-reuse-popped-nodes.cp	run	cpp	pass
 std-heap/meld-heaps-reuse-popped-nodes.cp	run	engine	pass	
 std-heap/meld-heaps-reuse-popped-nodes.cp	run	interp	pass	
 std-heap/meld-heaps-share-a-pool.cp	check	next	pass	
-std-heap/meld-heaps-share-a-pool.cp	run	canonical	pass	
-std-heap/meld-heaps-share-a-pool.cp	run	engine	pass	
-std-heap/meld-heaps-share-a-pool.cp	run	interp	pass	
 std-heap/meld-heaps-skew-spine-stays-iterative.cp	check	next	wrong-reject	check: program:23:29: E0203: `is_sorted` is a method: call it with `()`
 std-heap/meld-stale-copy-after-reuse-traps.cp	check	next	pass	
-std-heap/meld-stale-copy-after-reuse-traps.cp	run	canonical	pass	
-std-heap/meld-stale-copy-after-reuse-traps.cp	run	engine	pass	
-std-heap/meld-stale-copy-after-reuse-traps.cp	run	interp	pass	
 std-heap/meld-stale-copy-traps.cp	check	next	pass	
-std-heap/meld-stale-copy-traps.cp	run	canonical	pass	
 std-heap/meld-stale-copy-traps.cp	run	cpp	pass	
-std-heap/meld-stale-copy-traps.cp	run	engine	pass	
-std-heap/meld-stale-copy-traps.cp	run	interp	pass	
 std-heap/min-heap-empty-pop.cp	check	next	pass	
-std-heap/min-heap-empty-pop.cp	run	canonical	pass	
 std-heap/min-heap-empty-pop.cp	run	cpp	pass	
-std-heap/min-heap-empty-pop.cp	run	engine	pass	
-std-heap/min-heap-empty-pop.cp	run	interp	pass	
 std-heap/min-max-heap-of-a-list-is-rejected.cp	check	next	pass	
 std-heap/minmaxheap-clear-1.cp	check	next	pass	
 std-heap/minmaxheap-clear-1.cp	run	canonical	pass	
@@ -13516,19 +13359,10 @@ std-heap/minmaxheap-new-1.cp	run	cpp	pass
 std-heap/minmaxheap-new-1.cp	run	engine	pass	
 std-heap/minmaxheap-new-1.cp	run	interp	pass	
 std-heap/minmaxheap-of-1.cp	check	next	pass	
-std-heap/minmaxheap-of-1.cp	run	canonical	pass	
 std-heap/minmaxheap-of-1.cp	run	cpp	pass	
-std-heap/minmaxheap-of-1.cp	run	engine	pass	
-std-heap/minmaxheap-of-1.cp	run	interp	pass	
 std-heap/minmaxheap-pop_first-1.cp	check	next	pass	
-std-heap/minmaxheap-pop_first-1.cp	run	canonical	pass	
 std-heap/minmaxheap-pop_first-1.cp	run	cpp	pass	
-std-heap/minmaxheap-pop_first-1.cp	run	engine	pass	
-std-heap/minmaxheap-pop_first-1.cp	run	interp	pass	
 std-heap/minmaxheap-pop_last-1.cp	check	next	pass	
-std-heap/minmaxheap-pop_last-1.cp	run	canonical	pass	
-std-heap/minmaxheap-pop_last-1.cp	run	engine	pass	
-std-heap/minmaxheap-pop_last-1.cp	run	interp	pass	
 std-heap/minmaxheap-push-1.cp	check	next	pass	
 std-heap/minmaxheap-push-1.cp	run	canonical	pass	
 std-heap/minmaxheap-push-1.cp	run	cpp	pass	
@@ -13540,15 +13374,12 @@ std-heap/minmaxheap-reserve-1.cp	run	cpp	pass
 std-heap/minmaxheap-reserve-1.cp	run	engine	pass	
 std-heap/minmaxheap-reserve-1.cp	run	interp	pass	
 std-heap/minmaxheap-stress.cp	check	next	pass	
-std-heap/minmaxheap-stress.cp	run	canonical	pass	
 std-heap/minmaxheap-stress.cp	run	cpp	pass	
-std-heap/minmaxheap-stress.cp	run	engine	pass	
-std-heap/minmaxheap-stress.cp	run	interp	pass	
-std-heap/minmaxheap-take-1.cp	check	next	wrong-reject	own: std.heap:727:15: E0602: `self` is written here while `out`, which borrows it, is still used
+std-heap/minmaxheap-take-1.cp	check	next	pass	
+std-heap/minmaxheap-take-1.cp	run	canonical	pass	
+std-heap/minmaxheap-take-1.cp	run	engine	pass	
+std-heap/minmaxheap-take-1.cp	run	interp	pass	
 std-heap/push-all-takes-any-seq.cp	check	next	pass	
-std-heap/push-all-takes-any-seq.cp	run	canonical	pass	
-std-heap/push-all-takes-any-seq.cp	run	engine	pass	
-std-heap/push-all-takes-any-seq.cp	run	interp	pass	
 std-heap/settle-matches-brute.cp	check	next	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
 std-interval/assign-point-returns-old.cp	check	next	pass	
 std-interval/assign-point-returns-old.cp	run	canonical	pass	
@@ -13648,7 +13479,7 @@ std-journeys/dsu.cp	run	engine	pass
 std-journeys/dsu.cp	run	interp	pass	
 std-journeys/fenwick.cp	check	next	wrong-reject	check: program:7:16: E0302: expected `Cut<0..3>`, found `Cut<Int>`
 std-journeys/hash-map.cp	check	next	wrong-reject	check: program:12:7: E0304: `Gen<Tuple2<Char, Int>>` cannot be called
-std-journeys/seg-tree.cp	check	next	timeout	the interpreter passed 10 s
+std-journeys/seg-tree.cp	check	next	wrong-reject	own: std.segtree:331:23: E0603: a value that borrows `self` is stored in `acc`, which outlives `self`
 std-journeys/sorted-bag.cp	check	next	pass	
 std-journeys/sorted-bag.cp	run	canonical	pass	
 std-journeys/sorted-bag.cp	run	cpp	pass	
@@ -13698,14 +13529,20 @@ std-lazy/lazy-treap-insert-sorted-dups.cp	run	canonical	pass
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	cpp	pass	
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	engine	pass	
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	interp	pass	
-std-lazy/lazy-treap-reverse-matches-brute.cp	check	next	wrong-reject	own: program:49:12: E0608: `t` was moved into another binding; use `.clone()` there to keep both
+std-lazy/lazy-treap-reverse-matches-brute.cp	check	next	pass	
+std-lazy/lazy-treap-reverse-matches-brute.cp	run	canonical	pass	
+std-lazy/lazy-treap-reverse-matches-brute.cp	run	engine	pass	
+std-lazy/lazy-treap-reverse-matches-brute.cp	run	interp	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	check	next	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	canonical	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	cpp	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	engine	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	interp	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: program:7:1: E0603: a value that borrows `u` is stored in `t`, which outlives `u`
-std-lazy/lazytreap-bodies.cp	check	next	wrong-reject	own: program:8:24: E0608: `t` was moved into another binding; use `.clone()` there to keep both
+std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: program:7:1: E0602: `t` is written here while `u`, which borrows it, is still used
+std-lazy/lazytreap-bodies.cp	check	next	pass	
+std-lazy/lazytreap-bodies.cp	run	canonical	pass	
+std-lazy/lazytreap-bodies.cp	run	engine	pass	
+std-lazy/lazytreap-bodies.cp	run	interp	pass	
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	check	next	wrong-reject	own: program:28:13: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-lazy/rope-matches-brute.cp	check	next	wrong-reject	own: program:7:15: E0608: `a0` was moved into another binding; use `.clone()` there to keep both
 std-lazy/rope-query-path-reads-pending-tags.cp	check	next	pass	
@@ -13715,7 +13552,7 @@ std-lazy/rope-query-path-reads-pending-tags.cp	run	engine	pass
 std-lazy/rope-query-path-reads-pending-tags.cp	run	interp	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
-std-lazy/seq-fold-matches-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1549:9: E0602: `self` is written here while `x`, which borrows it, is still used
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
 std-marks/arena-alloc-1.cp	run	cpp	pass	
@@ -13805,7 +13642,7 @@ std-marks/interner-new-1.cp	run	canonical	pass
 std-marks/interner-new-1.cp	run	engine	pass	
 std-marks/interner-new-1.cp	run	interp	pass	
 std-marks/interner-of-a-list-is-rejected.cp	check	next	pass	
-std-marks/interner-prints-in-id-order.cp	check	next	wrong-reject	own: program:6:53: E0603: a value that borrows `w` is stored in `names`, which outlives `w`
+std-marks/interner-prints-in-id-order.cp	check	next	wrong-reject	own: std.marks:261:9: E0603: a value that borrows `k` is stored in `self`, which outlives `k`
 std-marks/interner-reserve-1.cp	check	next	pass	
 std-marks/interner-reserve-1.cp	run	canonical	pass	
 std-marks/interner-reserve-1.cp	run	engine	pass	
@@ -13880,7 +13717,7 @@ std-math/digits-base.cp	check	next	pass
 std-math/digits-base.cp	run	canonical	pass	
 std-math/digits-base.cp	run	engine	pass	
 std-math/digits-base.cp	run	interp	pass	
-std-math/dirichlet-du-min25-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-math/dirichlet-du-min25-match-brute.cp	check	next	wrong-reject	own: std.math:1481:9: E0608: `res` was moved into another binding; use `.clone()` there to keep both
 std-math/divisors-as-a-method.cp	check	next	pass	
 std-math/divisors-as-a-method.cp	run	canonical	pass	
 std-math/divisors-as-a-method.cp	run	cpp	pass	
@@ -14084,14 +13921,8 @@ std-matrix/det-f64-singular-is-zero.cp	run	cpp	pass
 std-matrix/det-f64-singular-is-zero.cp	run	engine	pass	
 std-matrix/det-f64-singular-is-zero.cp	run	interp	pass	
 std-matrix/elim.cp	check	next	pass	
-std-matrix/elim.cp	run	canonical	pass	
-std-matrix/elim.cp	run	engine	pass	
-std-matrix/elim.cp	run	interp	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	check	next	pass	
-std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	canonical	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	cpp	pass	
-std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	engine	pass	
-std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	interp	pass	
 std-matrix/f64-identity-from-zero-and-one.cp	check	next	pass	
 std-matrix/f64-identity-from-zero-and-one.cp	run	canonical	pass	
 std-matrix/f64-identity-from-zero-and-one.cp	run	cpp	pass	
@@ -14183,10 +14014,7 @@ std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	engine	pass
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	interp	pass	
 std-matrix/sum-adds-under-its-semiring.cp	check	next	wrong-reject	check: program:12:7: E0606: `?Int` does not implement `Zero`
 std-matrix/transpose-of-a-row.cp	check	next	pass	
-std-matrix/transpose-of-a-row.cp	run	canonical	pass	
 std-matrix/transpose-of-a-row.cp	run	cpp	pass	
-std-matrix/transpose-of-a-row.cp	run	engine	pass	
-std-matrix/transpose-of-a-row.cp	run	interp	pass	
 std-mo/mo-bodies-match-brute.cp	check	next	pass	
 std-mo/mo-bodies-match-brute.cp	run	canonical	pass	
 std-mo/mo-bodies-match-brute.cp	run	cpp	pass	
@@ -14439,7 +14267,7 @@ std-models/flatmap.cp	run	cpp	pass
 std-models/flatmap.cp	run	engine	pass	
 std-models/flatmap.cp	run	interp	pass	
 std-models/flip.cp	check	next	timeout	the interpreter passed 10 s
-std-models/flow-matching.cp	check	next	timeout	the interpreter passed 10 s
+std-models/flow-matching.cp	check	next	wrong-reject	own: std.flow:2488:21: E0603: a value that borrows `take` is stored in `self`, which outlives `take`
 std-models/flow-network.cp	check	next	pass	
 std-models/flow-network.cp	run	canonical	pass	
 std-models/flow-network.cp	run	engine	pass	
@@ -14487,7 +14315,7 @@ std-models/grid.cp	run	cpp	pass
 std-models/grid.cp	run	engine	pass	
 std-models/grid.cp	run	interp	pass	
 std-models/hash.cp	check	next	timeout	the interpreter passed 10 s
-std-models/heaps.cp	check	next	wrong-reject	own: std.heap:727:15: E0602: `self` is written here while `out`, which borrows it, is still used
+std-models/heaps.cp	check	next	wrong-reject	own: program:78:21: E0603: `h` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 std-models/historic-beats.cp	check	next	wrong-reject	own: program:16:10: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/indexed-heap.cp	check	next	pass	
 std-models/indexed-heap.cp	run	canonical	pass	
@@ -14520,7 +14348,7 @@ std-models/laws.cp	check	next	pass
 std-models/laws.cp	run	canonical	pass	
 std-models/laws.cp	run	engine	pass	
 std-models/laws.cp	run	interp	pass	
-std-models/lines.cp	check	next	timeout	the interpreter passed 10 s
+std-models/lines.cp	check	next	wrong-reject	own: std.dp:185:21: E0602: `self` is written here while `old`, which borrows it, is still used
 std-models/link-cut.cp	check	next	pass	
 std-models/link-cut.cp	run	canonical	pass	
 std-models/link-cut.cp	run	engine	pass	
@@ -14660,7 +14488,7 @@ std-models/persistent-version-within.cp	check	next	wrong-reject	own: program:11:
 std-models/pmultiset.cp	check	next	wrong-reject	check: program:40:25: E0606: `Slice<List<Int>>` does not implement `Add`
 std-models/poly-algebra.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: this returns a value that borrows a local value: a local value is gone when the fn returns
 std-models/poly-eval.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-std-models/poly-series.cp	check	next	wrong-reject	own: program:182:98: E0603: this returns a value that borrows `s`: `s` is gone when the fn returns
+std-models/poly-series.cp	check	next	wrong-reject	check: std.ntt:533:20: E0606: `T` does not implement `Clone`
 std-models/poly-tables.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: this returns a value that borrows a local value: a local value is gone when the fn returns
 std-models/polygon-triangulate.cp	check	next	pass	
 std-models/polygon-triangulate.cp	run	canonical	pass	
@@ -14720,7 +14548,7 @@ std-models/search.cp	run	engine	pass
 std-models/search.cp	run	interp	pass	
 std-models/segtree.cp	check	next	wrong-reject	own: program:26:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/segtree2d.cp	check	next	wrong-reject	own: program:23:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
-std-models/seq-fold.cp	check	next	timeout	the interpreter passed 10 s
+std-models/seq-fold.cp	check	next	wrong-reject	own: std.lazy:1391:26: E0602: `self` is written here while `out`, which borrows it, is still used
 std-models/seq-gens.cp	check	next	wrong-reject	check: program:80:59: E0203: `()` has no `iter`
 std-models/seq-len.cp	check	next	pass	
 std-models/seq-len.cp	run	canonical	pass	
@@ -14770,7 +14598,7 @@ std-models/spec.cp	check	next	pass
 std-models/spec.cp	run	canonical	pass	
 std-models/spec.cp	run	engine	pass	
 std-models/spec.cp	run	interp	pass	
-std-models/strings-automata.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-models/strings-automata.cp	check	next	wrong-reject	own: std.strings:3327:34: E0603: a value that borrows `w` is stored in `group`, which outlives `w`
 std-models/strings-hash.cp	check	next	pass	
 std-models/strings-hash.cp	run	canonical	pass	
 std-models/strings-hash.cp	run	cpp	pass	
@@ -15304,10 +15132,7 @@ std-segtree/of-explicit-args-decide-type.cp	run	engine	pass
 std-segtree/of-explicit-args-decide-type.cp	run	interp	pass	
 std-segtree/of-explicit-args-reject-wrong-fill.cp	check	next	pass	
 std-segtree/over-a-domains-cuts.cp	check	next	pass	
-std-segtree/over-a-domains-cuts.cp	run	canonical	pass	
 std-segtree/over-a-domains-cuts.cp	run	cpp	pass	
-std-segtree/over-a-domains-cuts.cp	run	engine	pass	
-std-segtree/over-a-domains-cuts.cp	run	interp	pass	
 std-segtree/over-makes-nodes-on-first-touch.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/refresh-after-two-writes.cp	check	next	pass	
 std-segtree/refresh-after-two-writes.cp	run	canonical	pass	
@@ -15317,12 +15142,9 @@ std-segtree/refresh-after-two-writes.cp	run	interp	pass
 std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	wrong-reject	link: E9999: internal: a function value is put in a set that lacks it
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/replacing-and-plain-actions-match-brute.cp	check	next	wrong-reject	own: program:12:26: E0608: `b` was moved into another binding; use `.clone()` there to keep both
-std-segtree/right-left-while-match-brute.cp	check	next	wrong-reject	own: program:1:1: E0608: `s` was moved into another binding; use `.clone()` there to keep both
+std-segtree/right-left-while-match-brute.cp	check	next	wrong-reject	own: std.segtree:331:23: E0603: a value that borrows `self` is stored in `acc`, which outlives `self`
 std-segtree/right-while-lends-str-parts.cp	check	next	pass	
-std-segtree/right-while-lends-str-parts.cp	run	canonical	pass	
 std-segtree/right-while-lends-str-parts.cp	run	cpp	pass	
-std-segtree/right-while-lends-str-parts.cp	run	engine	pass	
-std-segtree/right-while-lends-str-parts.cp	run	interp	pass	
 std-segtree/segtree-array-and-fill-traps.cp	check	next	pass	
 std-segtree/segtree-array-and-fill-traps.cp	run	canonical	pass	
 std-segtree/segtree-array-and-fill-traps.cp	run	engine	pass	
@@ -15333,11 +15155,8 @@ std-segtree/segtree-empty-fold-is-identity.cp	run	cpp	pass
 std-segtree/segtree-empty-fold-is-identity.cp	run	engine	pass	
 std-segtree/segtree-empty-fold-is-identity.cp	run	interp	pass	
 std-segtree/segtree-right-while-false-on-identity-traps.cp	check	next	pass	
-std-segtree/segtree-right-while-false-on-identity-traps.cp	run	canonical	pass	
 std-segtree/segtree-right-while-false-on-identity-traps.cp	run	cpp	pass	
-std-segtree/segtree-right-while-false-on-identity-traps.cp	run	engine	pass	
-std-segtree/segtree-right-while-false-on-identity-traps.cp	run	interp	pass	
-std-segtree/segtree-right-while-to-the-end.cp	check	next	wrong-reject	own: program:7:58: E0608: `s` was moved into another binding; use `.clone()` there to keep both
+std-segtree/segtree-right-while-to-the-end.cp	check	next	wrong-reject	own: std.segtree:331:23: E0603: a value that borrows `self` is stored in `acc`, which outlives `self`
 std-segtree/segtree2d-matches-brute.cp	check	next	wrong-reject	own: program:23:5: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/tag-into-untagged-node-matches-brute.cp	check	next	wrong-reject	own: program:26:29: E0608: `b` was moved into another binding; use `.clone()` there to keep both
@@ -15415,20 +15234,11 @@ std-seq/any-all-free-form-over-generator.cp	run	cpp	pass
 std-seq/any-all-free-form-over-generator.cp	run	engine	pass	
 std-seq/any-all-free-form-over-generator.cp	run	interp	pass	
 std-seq/argmax-on-slice-keys-from-source.cp	check	next	pass	
-std-seq/argmax-on-slice-keys-from-source.cp	run	canonical	pass	
 std-seq/argmax-on-slice-keys-from-source.cp	run	cpp	pass	
-std-seq/argmax-on-slice-keys-from-source.cp	run	engine	pass	
-std-seq/argmax-on-slice-keys-from-source.cp	run	interp	pass	
 std-seq/argmax-ties-and-empty.cp	check	next	pass	
-std-seq/argmax-ties-and-empty.cp	run	canonical	pass	
 std-seq/argmax-ties-and-empty.cp	run	cpp	pass	
-std-seq/argmax-ties-and-empty.cp	run	engine	pass	
-std-seq/argmax-ties-and-empty.cp	run	interp	pass	
 std-seq/argmin-over-a-domain.cp	check	next	pass	
-std-seq/argmin-over-a-domain.cp	run	canonical	pass	
 std-seq/argmin-over-a-domain.cp	run	cpp	pass	
-std-seq/argmin-over-a-domain.cp	run	engine	pass	
-std-seq/argmin-over-a-domain.cp	run	interp	pass	
 std-seq/array-inverse-missing-image-traps.cp	check	next	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	canonical	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	engine	pass	
@@ -15524,15 +15334,9 @@ std-seq/every-view-keeps-the-traits-it-wraps.cp	run	cpp	pass
 std-seq/every-view-keeps-the-traits-it-wraps.cp	run	engine	pass	
 std-seq/every-view-keeps-the-traits-it-wraps.cp	run	interp	pass	
 std-seq/extremes-ties-default-and-all-equal.cp	check	next	pass	
-std-seq/extremes-ties-default-and-all-equal.cp	run	canonical	pass	
 std-seq/extremes-ties-default-and-all-equal.cp	run	cpp	pass	
-std-seq/extremes-ties-default-and-all-equal.cp	run	engine	pass	
-std-seq/extremes-ties-default-and-all-equal.cp	run	interp	pass	
 std-seq/extremes-ties-last.cp	check	next	pass	
-std-seq/extremes-ties-last.cp	run	canonical	pass	
 std-seq/extremes-ties-last.cp	run	cpp	pass	
-std-seq/extremes-ties-last.cp	run	engine	pass	
-std-seq/extremes-ties-last.cp	run	interp	pass	
 std-seq/filter-and-map-views-show.cp	check	next	pass	
 std-seq/filter-and-map-views-show.cp	run	canonical	pass	
 std-seq/filter-and-map-views-show.cp	run	cpp	pass	
@@ -15582,7 +15386,7 @@ std-seq/group-by-euclidean-keys-ascending.cp	run	canonical	pass
 std-seq/group-by-euclidean-keys-ascending.cp	run	cpp	pass	
 std-seq/group-by-euclidean-keys-ascending.cp	run	engine	pass	
 std-seq/group-by-euclidean-keys-ascending.cp	run	interp	pass	
-std-seq/halve-subsequences-reserve-track.cp	check	next	wrong-reject	own: program:7:42: E0603: this returns a value that borrows `s`: `s` is gone when the fn returns
+std-seq/halve-subsequences-reserve-track.cp	check	next	unbuilt	link: slice: `Counter.add` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-seq/insert-at-len-appends.cp	check	next	pass	
 std-seq/insert-at-len-appends.cp	run	canonical	pass	
 std-seq/insert-at-len-appends.cp	run	cpp	pass	
@@ -15636,9 +15440,6 @@ std-seq/iterate-1.cp	run	canonical	pass
 std-seq/iterate-1.cp	run	engine	pass	
 std-seq/iterate-1.cp	run	interp	pass	
 std-seq/keyed-by-answers-with-the-key.cp	check	next	pass	
-std-seq/keyed-by-answers-with-the-key.cp	run	canonical	pass	
-std-seq/keyed-by-answers-with-the-key.cp	run	engine	pass	
-std-seq/keyed-by-answers-with-the-key.cp	run	interp	pass	
 std-seq/keyed-by-form-keys-by-a-fn.cp	check	next	pass	
 std-seq/keyed-by-form-keys-by-a-fn.cp	run	canonical	pass	
 std-seq/keyed-by-form-keys-by-a-fn.cp	run	cpp	pass	
@@ -15832,7 +15633,10 @@ std-seq/range-mid-is-a-cut.cp	check	next	pass
 std-seq/range-mid-is-a-cut.cp	run	canonical	pass	
 std-seq/range-mid-is-a-cut.cp	run	engine	pass	
 std-seq/range-mid-is-a-cut.cp	run	interp	pass	
-std-seq/rebase-runs-std-rebased.cp	check	next	wrong-reject	own: program:7:7: E0602: `a` is written here while `w`, which borrows it, is still used
+std-seq/rebase-runs-std-rebased.cp	check	next	pass	
+std-seq/rebase-runs-std-rebased.cp	run	canonical	pass	
+std-seq/rebase-runs-std-rebased.cp	run	engine	pass	
+std-seq/rebase-runs-std-rebased.cp	run	interp	pass	
 std-seq/rebase-str-keys-from-zero.cp	check	next	wrong-reject	own: program:4:9: E0603: `t` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 std-seq/rebased-shows-its-elements.cp	check	next	pass	
 std-seq/rebased-shows-its-elements.cp	run	canonical	pass	
@@ -15935,10 +15739,7 @@ std-seq/seq-u02-first-match-position.cp	run	canonical	pass
 std-seq/seq-u02-first-match-position.cp	run	engine	pass	
 std-seq/seq-u02-first-match-position.cp	run	interp	pass	
 std-seq/seq-u03-extreme-position.cp	check	next	pass	
-std-seq/seq-u03-extreme-position.cp	run	canonical	pass	
 std-seq/seq-u03-extreme-position.cp	run	cpp	pass	
-std-seq/seq-u03-extreme-position.cp	run	engine	pass	
-std-seq/seq-u03-extreme-position.cp	run	interp	pass	
 std-seq/seq-u04-extreme-value.cp	check	next	pass	
 std-seq/seq-u04-extreme-value.cp	run	canonical	pass	
 std-seq/seq-u04-extreme-value.cp	run	cpp	pass	
@@ -15972,7 +15773,7 @@ std-seq/seq-u12-sort-by-key.cp	run	cpp	pass
 std-seq/seq-u12-sort-by-key.cp	run	engine	pass	
 std-seq/seq-u12-sort-by-key.cp	run	interp	pass	
 std-seq/seq-u13-sort-order-and-ranks.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	timeout	the interpreter passed 10 s
+std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	wrong-reject	own: std.seq:578:16: E0603: a value that borrows `x` is stored in `prev`, which outlives `x`
 std-seq/seq-u14-windows-and-pairs.cp	check	next	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	canonical	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	engine	pass	
@@ -15983,8 +15784,8 @@ std-seq/seq-u15-zip-and-items.cp	run	cpp	pass
 std-seq/seq-u15-zip-and-items.cp	run	engine	pass	
 std-seq/seq-u15-zip-and-items.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	check	next	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	engine: events uncompared: traced past budget
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	check	next	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	canonical	pass	
@@ -16351,10 +16152,7 @@ std-seq/windows-view-lends-its-source.cp	check	next	pass
 std-seq/windows-zero-is-rejected.cp	check	next	pass	
 std-seq/wrong-way-check-allows-constant-predicates.cp	check	next	wrong-reject	check: program:5:1: E0606: `?a range with run-time ends` does not implement `ShowPart`
 std-seq/yields-method-and-argmin-take-their-types.cp	check	next	pass	
-std-seq/yields-method-and-argmin-take-their-types.cp	run	canonical	pass	
 std-seq/yields-method-and-argmin-take-their-types.cp	run	cpp	pass	
-std-seq/yields-method-and-argmin-take-their-types.cp	run	engine	pass	
-std-seq/yields-method-and-argmin-take-their-types.cp	run	interp	pass	
 std-seq/zip-exact-mixed-element-types.cp	check	next	pass	
 std-seq/zip-exact-mixed-element-types.cp	run	canonical	pass	
 std-seq/zip-exact-mixed-element-types.cp	run	cpp	pass	
@@ -16831,7 +16629,7 @@ std-timetree/timetree-add-range-matches-add-interval.cp	run	canonical	pass
 std-timetree/timetree-add-range-matches-add-interval.cp	run	cpp	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	engine	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	interp	pass	
-std-timetree/timetree-walk-1.cp	check	next	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Eq`
+std-timetree/timetree-walk-1.cp	check	next	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Clone`
 std-timetree/timetree-walk-matches-steps.cp	check	next	wrong-reject	check: program:10:25: E0606: `TimeStep` does not implement `Eq`
 std-tree/arcs-keep-edge-fields.cp	check	next	pass	
 std-tree/arcs-keep-edge-fields.cp	run	canonical	pass	
@@ -16852,7 +16650,7 @@ std-tree/centroids-single-vertex.cp	run	cpp	pass
 std-tree/centroids-single-vertex.cp	run	engine	pass	
 std-tree/centroids-single-vertex.cp	run	interp	pass	
 std-tree/dfs-tree.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	wrong-reject	own: std.tree:3929:9: E0602: `self` is written here while `s`, which borrows it, is still used
 std-tree/excl-fold-matches-folds-without-each-child.cp	check	next	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	canonical	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	cpp	pass	
@@ -17358,14 +17156,14 @@ tools-trace/trap-flushes-output-and-shows-locals.cp	run	canonical	pass
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	engine	pass	
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	interp	wrong-output	missing ["locals: xs = [1, 2, 3], i = 5"]
 traits/Acts/Action--action.cp	check	next	pass	
-traits/Acts/Action--action.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+traits/Acts/Action--action.cp	run	canonical	pass	
 traits/Acts/Action--action.cp	run	cpp	pass	
-traits/Acts/Action--action.cp	run	engine	pass	engine: events uncompared: traced past budget
+traits/Acts/Action--action.cp	run	engine	pass	
 traits/Acts/Action--action.cp	run	interp	pass	
 traits/Acts/AddAction--action.cp	check	next	timeout	the interpreter passed 10 s
 traits/Acts/AffineAction--action.cp	check	next	pass	
-traits/Acts/AffineAction--action.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
-traits/Acts/AffineAction--action.cp	run	engine	pass	engine: events uncompared: traced past budget
+traits/Acts/AffineAction--action.cp	run	canonical	pass	
+traits/Acts/AffineAction--action.cp	run	engine	pass	
 traits/Acts/AffineAction--action.cp	run	interp	pass	
 traits/Acts/AssignAction--action.cp	check	next	timeout	the interpreter passed 10 s
 traits/Acts/AssignAddAction--action.cp	check	next	timeout	the interpreter passed 10 s
@@ -17514,15 +17312,9 @@ traits/Bidir/Mapped--iter_rev.cp	run	cpp	pass
 traits/Bidir/Mapped--iter_rev.cp	run	engine	pass	
 traits/Bidir/Mapped--iter_rev.cp	run	interp	pass	
 traits/Bidir/Perm--iter_rev.cp	check	next	pass	
-traits/Bidir/Perm--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Perm--iter_rev.cp	run	cpp	pass	
-traits/Bidir/Perm--iter_rev.cp	run	engine	pass	
-traits/Bidir/Perm--iter_rev.cp	run	interp	pass	
 traits/Bidir/Prefix--iter_rev.cp	check	next	pass	
-traits/Bidir/Prefix--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Prefix--iter_rev.cp	run	cpp	pass	
-traits/Bidir/Prefix--iter_rev.cp	run	engine	pass	
-traits/Bidir/Prefix--iter_rev.cp	run	interp	pass	
 traits/Bidir/Range--iter_rev.cp	check	next	pass	
 traits/Bidir/Range--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Range--iter_rev.cp	run	cpp	pass	
@@ -17708,15 +17500,9 @@ traits/Contains/IndexedHeap--contains.cp	run	cpp	pass
 traits/Contains/IndexedHeap--contains.cp	run	engine	pass	
 traits/Contains/IndexedHeap--contains.cp	run	interp	pass	
 traits/Contains/Interner--contains.cp	check	next	pass	
-traits/Contains/Interner--contains.cp	run	canonical	pass	
 traits/Contains/Interner--contains.cp	run	cpp	pass	
-traits/Contains/Interner--contains.cp	run	engine	pass	
-traits/Contains/Interner--contains.cp	run	interp	pass	
 traits/Contains/IntervalSet--contains.cp	check	next	pass	
-traits/Contains/IntervalSet--contains.cp	run	canonical	pass	
 traits/Contains/IntervalSet--contains.cp	run	cpp	pass	
-traits/Contains/IntervalSet--contains.cp	run	engine	pass	
-traits/Contains/IntervalSet--contains.cp	run	interp	pass	
 traits/Contains/Map--contains.cp	check	next	pass	
 traits/Contains/Map--contains.cp	run	canonical	pass	
 traits/Contains/Map--contains.cp	run	cpp	pass	
@@ -17759,10 +17545,7 @@ traits/Contains/SortedSet--contains.cp	run	cpp	pass
 traits/Contains/SortedSet--contains.cp	run	engine	pass	
 traits/Contains/SortedSet--contains.cp	run	interp	pass	
 traits/Contains/SparseIntervalSet--contains.cp	check	next	pass	
-traits/Contains/SparseIntervalSet--contains.cp	run	canonical	pass	
 traits/Contains/SparseIntervalSet--contains.cp	run	cpp	pass	
-traits/Contains/SparseIntervalSet--contains.cp	run	engine	pass	
-traits/Contains/SparseIntervalSet--contains.cp	run	interp	pass	
 traits/Contains/SparseSet--contains.cp	check	next	pass	
 traits/Contains/SparseSet--contains.cp	run	canonical	pass	
 traits/Contains/SparseSet--contains.cp	run	engine	pass	
@@ -17805,9 +17588,6 @@ traits/Div/Mod--div.cp	run	canonical	pass
 traits/Div/Mod--div.cp	run	engine	pass	
 traits/Div/Mod--div.cp	run	interp	pass	
 traits/Div/Poly--div.cp	check	next	pass	
-traits/Div/Poly--div.cp	run	canonical	pass	
-traits/Div/Poly--div.cp	run	engine	pass	
-traits/Div/Poly--div.cp	run	interp	pass	
 traits/Div/Ratio--div.cp	check	next	pass	
 traits/Div/Ratio--div.cp	run	canonical	pass	
 traits/Div/Ratio--div.cp	run	engine	pass	
@@ -18159,10 +17939,7 @@ traits/IndexGet/Mapped--at.cp	run	cpp	pass
 traits/IndexGet/Mapped--at.cp	run	engine	pass	
 traits/IndexGet/Mapped--at.cp	run	interp	pass	
 traits/IndexGet/Perm--at.cp	check	next	pass	
-traits/IndexGet/Perm--at.cp	run	canonical	pass	
 traits/IndexGet/Perm--at.cp	run	cpp	pass	
-traits/IndexGet/Perm--at.cp	run	engine	pass	
-traits/IndexGet/Perm--at.cp	run	interp	pass	
 traits/IndexGet/Prefix--at.cp	check	next	pass	
 traits/IndexGet/Prefix--at.cp	run	canonical	pass	
 traits/IndexGet/Prefix--at.cp	run	engine	pass	
@@ -18287,10 +18064,7 @@ traits/Indexed/Mapped--keys.cp	run	cpp	pass
 traits/Indexed/Mapped--keys.cp	run	engine	pass	
 traits/Indexed/Mapped--keys.cp	run	interp	pass	
 traits/Indexed/Perm--keys.cp	check	next	pass	
-traits/Indexed/Perm--keys.cp	run	canonical	pass	
 traits/Indexed/Perm--keys.cp	run	cpp	pass	
-traits/Indexed/Perm--keys.cp	run	engine	pass	
-traits/Indexed/Perm--keys.cp	run	interp	pass	
 traits/Indexed/Range--keys.cp	check	next	pass	
 traits/Indexed/Range--keys.cp	run	canonical	pass	
 traits/Indexed/Range--keys.cp	run	cpp	pass	
@@ -18401,10 +18175,7 @@ traits/Keyed/Mapped--items.cp	run	cpp	pass
 traits/Keyed/Mapped--items.cp	run	engine	pass	
 traits/Keyed/Mapped--items.cp	run	interp	pass	
 traits/Keyed/Perm--items.cp	check	next	pass	
-traits/Keyed/Perm--items.cp	run	canonical	pass	
 traits/Keyed/Perm--items.cp	run	cpp	pass	
-traits/Keyed/Perm--items.cp	run	engine	pass	
-traits/Keyed/Perm--items.cp	run	interp	pass	
 traits/Keyed/Prefix--items.cp	check	next	pass	
 traits/Keyed/Prefix--items.cp	run	canonical	pass	
 traits/Keyed/Prefix--items.cp	run	cpp	pass	
@@ -18538,9 +18309,6 @@ traits/Mul/Mod--mul.cp	run	canonical	pass
 traits/Mul/Mod--mul.cp	run	engine	pass	
 traits/Mul/Mod--mul.cp	run	interp	pass	
 traits/Mul/Poly--mul.cp	check	next	pass	
-traits/Mul/Poly--mul.cp	run	canonical	pass	
-traits/Mul/Poly--mul.cp	run	engine	pass	
-traits/Mul/Poly--mul.cp	run	interp	pass	
 traits/Mul/Pt--mul.cp	check	next	pass	
 traits/Mul/Pt--mul.cp	run	canonical	pass	
 traits/Mul/Pt--mul.cp	run	engine	pass	
@@ -18623,10 +18391,7 @@ traits/Next/Graph--out.cp	run	cpp	pass
 traits/Next/Graph--out.cp	run	engine	pass	
 traits/Next/Graph--out.cp	run	interp	pass	
 traits/Next/Reweighted--out.cp	check	next	pass	
-traits/Next/Reweighted--out.cp	run	canonical	pass	
 traits/Next/Reweighted--out.cp	run	cpp	pass	
-traits/Next/Reweighted--out.cp	run	engine	pass	
-traits/Next/Reweighted--out.cp	run	interp	pass	
 traits/Op/Comm--folds.cp	check	next	pass	
 traits/Op/Comm--folds.cp	run	canonical	pass	
 traits/Op/Comm--folds.cp	run	cpp	pass	
@@ -18833,10 +18598,7 @@ traits/Positional/Mapped--nth.cp	run	cpp	pass
 traits/Positional/Mapped--nth.cp	run	engine	pass	
 traits/Positional/Mapped--nth.cp	run	interp	pass	
 traits/Positional/Perm--nth.cp	check	next	pass	
-traits/Positional/Perm--nth.cp	run	canonical	pass	
 traits/Positional/Perm--nth.cp	run	cpp	pass	
-traits/Positional/Perm--nth.cp	run	engine	pass	
-traits/Positional/Perm--nth.cp	run	interp	pass	
 traits/Positional/Range--nth.cp	check	next	pass	
 traits/Positional/Range--nth.cp	run	canonical	pass	
 traits/Positional/Range--nth.cp	run	cpp	pass	
@@ -19014,15 +18776,9 @@ traits/Seq/Array--iter.cp	run	cpp	pass
 traits/Seq/Array--iter.cp	run	engine	pass	
 traits/Seq/Array--iter.cp	run	interp	pass	
 traits/Seq/Array--majority.cp	check	next	pass	
-traits/Seq/Array--majority.cp	run	canonical	pass	
 traits/Seq/Array--majority.cp	run	cpp	pass	
-traits/Seq/Array--majority.cp	run	engine	pass	
-traits/Seq/Array--majority.cp	run	interp	pass	
 traits/Seq/Array--reduce.cp	check	next	pass	
-traits/Seq/Array--reduce.cp	run	canonical	pass	
 traits/Seq/Array--reduce.cp	run	cpp	pass	
-traits/Seq/Array--reduce.cp	run	engine	pass	
-traits/Seq/Array--reduce.cp	run	interp	pass	
 traits/Seq/AugSortedBag--each.cp	check	next	pass	
 traits/Seq/AugSortedBag--each.cp	run	canonical	pass	
 traits/Seq/AugSortedBag--each.cp	run	cpp	pass	
@@ -19097,10 +18853,7 @@ traits/Seq/Heap--iter.cp	run	cpp	pass
 traits/Seq/Heap--iter.cp	run	engine	pass	
 traits/Seq/Heap--iter.cp	run	interp	pass	
 traits/Seq/Interner--iter.cp	check	next	pass	
-traits/Seq/Interner--iter.cp	run	canonical	pass	
 traits/Seq/Interner--iter.cp	run	cpp	pass	
-traits/Seq/Interner--iter.cp	run	engine	pass	
-traits/Seq/Interner--iter.cp	run	interp	pass	
 traits/Seq/Items--iter.cp	check	next	pass	
 traits/Seq/Items--iter.cp	run	canonical	pass	
 traits/Seq/Items--iter.cp	run	engine	pass	
@@ -19156,19 +18909,13 @@ traits/Seq/PMultisetWithin--iter.cp	run	canonical	pass
 traits/Seq/PMultisetWithin--iter.cp	run	engine	pass	
 traits/Seq/PMultisetWithin--iter.cp	run	interp	pass	
 traits/Seq/Perm--iter.cp	check	next	pass	
-traits/Seq/Perm--iter.cp	run	canonical	pass	
 traits/Seq/Perm--iter.cp	run	cpp	pass	
-traits/Seq/Perm--iter.cp	run	engine	pass	
-traits/Seq/Perm--iter.cp	run	interp	pass	
 traits/Seq/PointSet--iter.cp	check	next	pass	
 traits/Seq/PointSet--iter.cp	run	canonical	pass	
 traits/Seq/PointSet--iter.cp	run	engine	pass	
 traits/Seq/PointSet--iter.cp	run	interp	pass	
 traits/Seq/Prefix--iter.cp	check	next	pass	
-traits/Seq/Prefix--iter.cp	run	canonical	pass	
 traits/Seq/Prefix--iter.cp	run	cpp	pass	
-traits/Seq/Prefix--iter.cp	run	engine	pass	
-traits/Seq/Prefix--iter.cp	run	interp	pass	
 traits/Seq/Range--iter.cp	check	next	pass	
 traits/Seq/Range--iter.cp	run	canonical	pass	
 traits/Seq/Range--iter.cp	run	cpp	pass	
@@ -19239,9 +18986,6 @@ traits/Seq/Subset--iter.cp	run	cpp	pass
 traits/Seq/Subset--iter.cp	run	engine	pass	
 traits/Seq/Subset--iter.cp	run	interp	pass	
 traits/Seq/VersionWithin--iter.cp	check	next	pass	
-traits/Seq/VersionWithin--iter.cp	run	canonical	pass	
-traits/Seq/VersionWithin--iter.cp	run	engine	pass	
-traits/Seq/VersionWithin--iter.cp	run	interp	pass	
 traits/Seq/XorTrie--iter.cp	check	next	pass	
 traits/Seq/XorTrie--iter.cp	run	canonical	pass	
 traits/Seq/XorTrie--iter.cp	run	cpp	pass	
@@ -19349,9 +19093,6 @@ traits/Show/Convex--show.cp	run	canonical	pass
 traits/Show/Convex--show.cp	run	engine	pass	
 traits/Show/Convex--show.cp	run	interp	pass	
 traits/Show/CostFlow--show.cp	check	next	pass	
-traits/Show/CostFlow--show.cp	run	canonical	pass	
-traits/Show/CostFlow--show.cp	run	engine	pass	
-traits/Show/CostFlow--show.cp	run	interp	pass	
 traits/Show/Counter--show.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 traits/Show/Deque--show.cp	check	next	pass	
 traits/Show/Deque--show.cp	run	canonical	pass	
@@ -19413,10 +19154,7 @@ traits/Show/Each--show.cp	run	canonical	pass
 traits/Show/Each--show.cp	run	engine	pass	
 traits/Show/Each--show.cp	run	interp	pass	
 traits/Show/ErasableHeap--show.cp	check	next	pass	
-traits/Show/ErasableHeap--show.cp	run	canonical	pass	
 traits/Show/ErasableHeap--show.cp	run	cpp	pass	
-traits/Show/ErasableHeap--show.cp	run	engine	pass	
-traits/Show/ErasableHeap--show.cp	run	interp	pass	
 traits/Show/EulerTourTree--show.cp	check	next	pass	
 traits/Show/EulerTourTree--show.cp	run	canonical	pass	
 traits/Show/EulerTourTree--show.cp	run	cpp	pass	
@@ -19437,15 +19175,9 @@ traits/Show/Filtered--show.cp	run	cpp	pass
 traits/Show/Filtered--show.cp	run	engine	pass	
 traits/Show/Filtered--show.cp	run	interp	pass	
 traits/Show/FlatMap--show.cp	check	next	pass	
-traits/Show/FlatMap--show.cp	run	canonical	pass	
 traits/Show/FlatMap--show.cp	run	cpp	pass	
-traits/Show/FlatMap--show.cp	run	engine	pass	
-traits/Show/FlatMap--show.cp	run	interp	pass	
 traits/Show/FlowGraph--show.cp	check	next	pass	
-traits/Show/FlowGraph--show.cp	run	canonical	pass	
 traits/Show/FlowGraph--show.cp	run	cpp	pass	
-traits/Show/FlowGraph--show.cp	run	engine	pass	
-traits/Show/FlowGraph--show.cp	run	interp	pass	
 traits/Show/ForestSeq--show.cp	check	next	pass	
 traits/Show/ForestSeq--show.cp	run	canonical	pass	
 traits/Show/ForestSeq--show.cp	run	cpp	pass	
@@ -19482,10 +19214,7 @@ traits/Show/Hash61--show.cp	run	cpp	pass
 traits/Show/Hash61--show.cp	run	engine	pass	
 traits/Show/Hash61--show.cp	run	interp	pass	
 traits/Show/Heap--show.cp	check	next	pass	
-traits/Show/Heap--show.cp	run	canonical	pass	
 traits/Show/Heap--show.cp	run	cpp	pass	
-traits/Show/Heap--show.cp	run	engine	pass	
-traits/Show/Heap--show.cp	run	interp	pass	
 traits/Show/HistoricBeatsSegTree--show.cp	check	next	pass	
 traits/Show/HistoricBeatsSegTree--show.cp	run	canonical	pass	
 traits/Show/HistoricBeatsSegTree--show.cp	run	engine	pass	
@@ -19498,17 +19227,11 @@ traits/Show/Input--show.cp	check	next	pass
 traits/Show/Input--show.cp	run	canonical	pass	
 traits/Show/Input--show.cp	run	engine	pass	
 traits/Show/Input--show.cp	run	interp	pass	
-traits/Show/Interner--show.cp	check	next	wrong-reject	own: program:4:27: E0603: a value that borrows `w` is stored in `t`, which outlives `w`
+traits/Show/Interner--show.cp	check	next	wrong-reject	own: std.marks:261:9: E0603: a value that borrows `k` is stored in `self`, which outlives `k`
 traits/Show/IntervalMap--show.cp	check	next	pass	
-traits/Show/IntervalMap--show.cp	run	canonical	pass	
 traits/Show/IntervalMap--show.cp	run	cpp	pass	
-traits/Show/IntervalMap--show.cp	run	engine	pass	
-traits/Show/IntervalMap--show.cp	run	interp	pass	
 traits/Show/IntervalSet--show.cp	check	next	pass	
-traits/Show/IntervalSet--show.cp	run	canonical	pass	
 traits/Show/IntervalSet--show.cp	run	cpp	pass	
-traits/Show/IntervalSet--show.cp	run	engine	pass	
-traits/Show/IntervalSet--show.cp	run	interp	pass	
 traits/Show/KmpAutomaton--show.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 traits/Show/LazyEulerTourTree--show.cp	check	next	pass	
 traits/Show/LazyEulerTourTree--show.cp	run	canonical	pass	
@@ -19525,18 +19248,12 @@ traits/Show/LazyTreap--show.cp	run	cpp	pass
 traits/Show/LazyTreap--show.cp	run	engine	pass	
 traits/Show/LazyTreap--show.cp	run	interp	pass	
 traits/Show/LiChao--show.cp	check	next	pass	
-traits/Show/LiChao--show.cp	run	canonical	pass	
-traits/Show/LiChao--show.cp	run	engine	pass	
-traits/Show/LiChao--show.cp	run	interp	pass	
 traits/Show/LineContainer--show.cp	check	next	pass	
 traits/Show/LineContainer--show.cp	run	canonical	pass	
 traits/Show/LineContainer--show.cp	run	engine	pass	
 traits/Show/LineContainer--show.cp	run	interp	pass	
 traits/Show/LinearRmq--show.cp	check	next	pass	
-traits/Show/LinearRmq--show.cp	run	canonical	pass	
 traits/Show/LinearRmq--show.cp	run	cpp	pass	
-traits/Show/LinearRmq--show.cp	run	engine	pass	
-traits/Show/LinearRmq--show.cp	run	interp	pass	
 traits/Show/LinkedList--show.cp	check	next	pass	
 traits/Show/LinkedList--show.cp	run	canonical	pass	
 traits/Show/LinkedList--show.cp	run	cpp	pass	
@@ -19575,25 +19292,13 @@ traits/Show/Matching--show.cp	run	canonical	pass
 traits/Show/Matching--show.cp	run	engine	pass	
 traits/Show/Matching--show.cp	run	interp	pass	
 traits/Show/MaxHeap--show.cp	check	next	pass	
-traits/Show/MaxHeap--show.cp	run	canonical	pass	
 traits/Show/MaxHeap--show.cp	run	cpp	pass	
-traits/Show/MaxHeap--show.cp	run	engine	pass	
-traits/Show/MaxHeap--show.cp	run	interp	pass	
 traits/Show/Meld--show.cp	check	next	pass	
-traits/Show/Meld--show.cp	run	canonical	pass	
 traits/Show/Meld--show.cp	run	cpp	pass	
-traits/Show/Meld--show.cp	run	engine	pass	
-traits/Show/Meld--show.cp	run	interp	pass	
 traits/Show/MeldHeap--show.cp	check	next	pass	
-traits/Show/MeldHeap--show.cp	run	canonical	pass	
 traits/Show/MeldHeap--show.cp	run	cpp	pass	
-traits/Show/MeldHeap--show.cp	run	engine	pass	
-traits/Show/MeldHeap--show.cp	run	interp	pass	
 traits/Show/MeldHeaps--show.cp	check	next	pass	
-traits/Show/MeldHeaps--show.cp	run	canonical	pass	
 traits/Show/MeldHeaps--show.cp	run	cpp	pass	
-traits/Show/MeldHeaps--show.cp	run	engine	pass	
-traits/Show/MeldHeaps--show.cp	run	interp	pass	
 traits/Show/MergeSeg--show.cp	check	next	pass	
 traits/Show/MergeSeg--show.cp	run	canonical	pass	
 traits/Show/MergeSeg--show.cp	run	cpp	pass	
@@ -19610,31 +19315,16 @@ traits/Show/MergeSortTree--show.cp	run	cpp	pass
 traits/Show/MergeSortTree--show.cp	run	engine	pass	
 traits/Show/MergeSortTree--show.cp	run	interp	pass	
 traits/Show/MergeTree--show.cp	check	next	pass	
-traits/Show/MergeTree--show.cp	run	canonical	pass	
-traits/Show/MergeTree--show.cp	run	engine	pass	
-traits/Show/MergeTree--show.cp	run	interp	pass	
 traits/Show/MergeTrees--show.cp	check	next	pass	
-traits/Show/MergeTrees--show.cp	run	canonical	pass	
-traits/Show/MergeTrees--show.cp	run	engine	pass	
-traits/Show/MergeTrees--show.cp	run	interp	pass	
 traits/Show/MinMaxHeap--show.cp	check	next	pass	
-traits/Show/MinMaxHeap--show.cp	run	canonical	pass	
-traits/Show/MinMaxHeap--show.cp	run	engine	pass	
-traits/Show/MinMaxHeap--show.cp	run	interp	pass	
 traits/Show/Mod--show.cp	check	next	pass	
 traits/Show/Mod--show.cp	run	canonical	pass	
 traits/Show/Mod--show.cp	run	cpp	pass	
 traits/Show/Mod--show.cp	run	engine	pass	
 traits/Show/Mod--show.cp	run	interp	pass	
 traits/Show/MongePath--show.cp	check	next	pass	
-traits/Show/MongePath--show.cp	run	canonical	pass	
 traits/Show/MongePath--show.cp	run	cpp	pass	
-traits/Show/MongePath--show.cp	run	engine	pass	
-traits/Show/MongePath--show.cp	run	interp	pass	
 traits/Show/MonoStack--show.cp	check	next	pass	
-traits/Show/MonoStack--show.cp	run	canonical	pass	
-traits/Show/MonoStack--show.cp	run	engine	pass	
-traits/Show/MonoStack--show.cp	run	interp	pass	
 traits/Show/MonotoneHull--show.cp	check	next	pass	
 traits/Show/MonotoneHull--show.cp	run	canonical	pass	
 traits/Show/MonotoneHull--show.cp	run	engine	pass	
@@ -19644,10 +19334,7 @@ traits/Show/OnlineHull--show.cp	run	canonical	pass
 traits/Show/OnlineHull--show.cp	run	engine	pass	
 traits/Show/OnlineHull--show.cp	run	interp	pass	
 traits/Show/OnlineLis--show.cp	check	next	pass	
-traits/Show/OnlineLis--show.cp	run	canonical	pass	
 traits/Show/OnlineLis--show.cp	run	cpp	pass	
-traits/Show/OnlineLis--show.cp	run	engine	pass	
-traits/Show/OnlineLis--show.cp	run	interp	pass	
 traits/Show/Only--show.cp	check	next	pass	
 traits/Show/Only--show.cp	run	canonical	pass	
 traits/Show/Only--show.cp	run	cpp	pass	
@@ -19687,14 +19374,8 @@ traits/Show/Paths--show.cp	run	cpp	pass
 traits/Show/Paths--show.cp	run	engine	pass	
 traits/Show/Paths--show.cp	run	interp	pass	
 traits/Show/Perm--show.cp	check	next	pass	
-traits/Show/Perm--show.cp	run	canonical	pass	
-traits/Show/Perm--show.cp	run	engine	pass	
-traits/Show/Perm--show.cp	run	interp	pass	
 traits/Show/PersistentArray--show.cp	check	next	pass	
-traits/Show/PersistentArray--show.cp	run	canonical	pass	
 traits/Show/PersistentArray--show.cp	run	cpp	pass	
-traits/Show/PersistentArray--show.cp	run	engine	pass	
-traits/Show/PersistentArray--show.cp	run	interp	pass	
 traits/Show/PersistentDsu--show.cp	check	next	pass	
 traits/Show/PersistentDsu--show.cp	run	canonical	pass	
 traits/Show/PersistentDsu--show.cp	run	cpp	pass	
@@ -19706,14 +19387,8 @@ traits/Show/PersistentDsuWithin--show.cp	run	cpp	pass
 traits/Show/PersistentDsuWithin--show.cp	run	engine	pass	
 traits/Show/PersistentDsuWithin--show.cp	run	interp	pass	
 traits/Show/PersistentLazySegTree--show.cp	check	next	pass	
-traits/Show/PersistentLazySegTree--show.cp	run	canonical	pass	
 traits/Show/PersistentLazySegTree--show.cp	run	cpp	pass	
-traits/Show/PersistentLazySegTree--show.cp	run	engine	pass	
-traits/Show/PersistentLazySegTree--show.cp	run	interp	pass	
 traits/Show/PersistentSegTree--show.cp	check	next	pass	
-traits/Show/PersistentSegTree--show.cp	run	canonical	pass	
-traits/Show/PersistentSegTree--show.cp	run	engine	pass	
-traits/Show/PersistentSegTree--show.cp	run	interp	pass	
 traits/Show/PointSet--show.cp	check	next	pass	
 traits/Show/PointSet--show.cp	run	canonical	pass	
 traits/Show/PointSet--show.cp	run	cpp	pass	
@@ -19725,10 +19400,7 @@ traits/Show/Poly--show.cp	run	cpp	pass
 traits/Show/Poly--show.cp	run	engine	pass	
 traits/Show/Poly--show.cp	run	interp	pass	
 traits/Show/PotentialDsu--show.cp	check	next	pass	
-traits/Show/PotentialDsu--show.cp	run	canonical	pass	
 traits/Show/PotentialDsu--show.cp	run	cpp	pass	
-traits/Show/PotentialDsu--show.cp	run	engine	pass	
-traits/Show/PotentialDsu--show.cp	run	interp	pass	
 traits/Show/Prefix--show.cp	check	next	pass	
 traits/Show/Prefix--show.cp	run	canonical	pass	
 traits/Show/Prefix--show.cp	run	engine	pass	
@@ -19812,23 +19484,14 @@ traits/Show/SegTree--show.cp	run	canonical	pass
 traits/Show/SegTree--show.cp	run	engine	pass	
 traits/Show/SegTree--show.cp	run	interp	pass	
 traits/Show/SegTree2D--show.cp	check	next	pass	
-traits/Show/SegTree2D--show.cp	run	canonical	pass	
-traits/Show/SegTree2D--show.cp	run	engine	pass	
-traits/Show/SegTree2D--show.cp	run	interp	pass	
 traits/Show/SemiRelaxedConvolve--show.cp	check	next	wrong-reject	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 traits/Show/SeqFold--show.cp	check	next	pass	
-traits/Show/SeqFold--show.cp	run	canonical	pass	
-traits/Show/SeqFold--show.cp	run	engine	pass	
-traits/Show/SeqFold--show.cp	run	interp	pass	
 traits/Show/Set--show.cp	check	next	pass	
 traits/Show/Set--show.cp	run	canonical	pass	
 traits/Show/Set--show.cp	run	engine	pass	
 traits/Show/Set--show.cp	run	interp	pass	
 traits/Show/Settle--show.cp	check	next	pass	
-traits/Show/Settle--show.cp	run	canonical	pass	
 traits/Show/Settle--show.cp	run	cpp	pass	
-traits/Show/Settle--show.cp	run	engine	pass	
-traits/Show/Settle--show.cp	run	interp	pass	
 traits/Show/Slice--show.cp	check	next	pass	
 traits/Show/Slice--show.cp	run	canonical	pass	
 traits/Show/Slice--show.cp	run	engine	pass	
@@ -19858,10 +19521,7 @@ traits/Show/SparseFenwick2D--show.cp	run	cpp	pass
 traits/Show/SparseFenwick2D--show.cp	run	engine	pass	
 traits/Show/SparseFenwick2D--show.cp	run	interp	pass	
 traits/Show/SparseIntervalMap--show.cp	check	next	pass	
-traits/Show/SparseIntervalMap--show.cp	run	canonical	pass	
 traits/Show/SparseIntervalMap--show.cp	run	cpp	pass	
-traits/Show/SparseIntervalMap--show.cp	run	engine	pass	
-traits/Show/SparseIntervalMap--show.cp	run	interp	pass	
 traits/Show/SparseIntervalSet--show.cp	check	next	pass	
 traits/Show/SparseIntervalSet--show.cp	run	canonical	pass	
 traits/Show/SparseIntervalSet--show.cp	run	engine	pass	
@@ -19958,15 +19618,9 @@ traits/Show/Tuple9--show.cp	run	cpp	pass
 traits/Show/Tuple9--show.cp	run	engine	pass	
 traits/Show/Tuple9--show.cp	run	interp	pass	
 traits/Show/Version--show.cp	check	next	pass	
-traits/Show/Version--show.cp	run	canonical	pass	
 traits/Show/Version--show.cp	run	cpp	pass	
-traits/Show/Version--show.cp	run	engine	pass	
-traits/Show/Version--show.cp	run	interp	pass	
 traits/Show/VersionWithin--show.cp	check	next	pass	
-traits/Show/VersionWithin--show.cp	run	canonical	pass	
 traits/Show/VersionWithin--show.cp	run	cpp	pass	
-traits/Show/VersionWithin--show.cp	run	engine	pass	
-traits/Show/VersionWithin--show.cp	run	interp	pass	
 traits/Show/WaveletMatrix--show.cp	check	next	pass	
 traits/Show/WaveletMatrix--show.cp	run	canonical	pass	
 traits/Show/WaveletMatrix--show.cp	run	cpp	pass	
@@ -20037,15 +19691,9 @@ traits/Sized/Mapped--len.cp	run	canonical	pass
 traits/Sized/Mapped--len.cp	run	engine	pass	
 traits/Sized/Mapped--len.cp	run	interp	pass	
 traits/Sized/Perm--is_empty.cp	check	next	pass	
-traits/Sized/Perm--is_empty.cp	run	canonical	pass	
 traits/Sized/Perm--is_empty.cp	run	cpp	pass	
-traits/Sized/Perm--is_empty.cp	run	engine	pass	
-traits/Sized/Perm--is_empty.cp	run	interp	pass	
 traits/Sized/Perm--len.cp	check	next	pass	
-traits/Sized/Perm--len.cp	run	canonical	pass	
 traits/Sized/Perm--len.cp	run	cpp	pass	
-traits/Sized/Perm--len.cp	run	engine	pass	
-traits/Sized/Perm--len.cp	run	interp	pass	
 traits/Sized/Range--len.cp	check	next	pass	
 traits/Sized/Range--len.cp	run	canonical	pass	
 traits/Sized/Range--len.cp	run	engine	pass	
@@ -20212,22 +19860,13 @@ traits/Undo/ParityDsu--undo_to.cp	run	canonical	pass
 traits/Undo/ParityDsu--undo_to.cp	run	engine	pass	
 traits/Undo/ParityDsu--undo_to.cp	run	interp	pass	
 traits/Undo/PotentialDsu--mark.cp	check	next	pass	
-traits/Undo/PotentialDsu--mark.cp	run	canonical	pass	
 traits/Undo/PotentialDsu--mark.cp	run	cpp	pass	
-traits/Undo/PotentialDsu--mark.cp	run	engine	pass	
-traits/Undo/PotentialDsu--mark.cp	run	interp	pass	
 traits/Undo/PotentialDsu--undo_to.cp	check	next	pass	
-traits/Undo/PotentialDsu--undo_to.cp	run	canonical	pass	
 traits/Undo/PotentialDsu--undo_to.cp	run	cpp	pass	
-traits/Undo/PotentialDsu--undo_to.cp	run	engine	pass	
-traits/Undo/PotentialDsu--undo_to.cp	run	interp	pass	
 traits/Versioned/PersistentArray--get.cp	check	next	pass	
-traits/Versioned/PersistentArray--get.cp	run	canonical	pass	
 traits/Versioned/PersistentArray--get.cp	run	cpp	pass	
-traits/Versioned/PersistentArray--get.cp	run	engine	pass	
-traits/Versioned/PersistentArray--get.cp	run	interp	pass	
-traits/Versioned/PersistentLazySegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(1458740171
-traits/Versioned/PersistentSegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(89791343565915
+traits/Versioned/PersistentLazySegTree--get.cp	check	next	wrong-reject	own: std.persistent:573:33: E0601: `self` is passed to `push_node` and lent to it for writing in the same call
+traits/Versioned/PersistentSegTree--get.cp	check	next	wrong-reject	own: std.persistent:169:9: E0603: a value that borrows `v` is stored in `self`, which outlives `v`
 traits/Zero/MaxSub--zero.cp	check	next	pass	
 traits/Zero/MaxSub--zero.cp	run	canonical	pass	
 traits/Zero/MaxSub--zero.cp	run	cpp	pass	

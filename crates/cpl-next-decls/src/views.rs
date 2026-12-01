@@ -240,7 +240,7 @@ pub trait Items: Texts {
 }
 
 /// `signature(ItemId)`: what an item declares, never its body.
-pub trait Signatures: TypeTables + Items + RoleRows {
+pub trait Signatures: TypeTables + Items + RoleRows + FnFacts {
     /// The id of a name written `text`, if any table holds it.
     fn sym(&self, text: &str) -> Option<crate::sym::Sym>;
     /// The traits that declare a method `name`, by id (`traits(name)`, indexed from the

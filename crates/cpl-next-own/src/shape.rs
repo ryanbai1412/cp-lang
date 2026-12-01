@@ -49,6 +49,13 @@ pub(crate) trait Shape<T: Stage> {
     fn plain_keep(&self, _: &Target<T>, _: usize) -> bool {
         false
     }
+    /// Whether what a generator call to `t` yields lends nothing at that call: its item type,
+    /// with the call's type arguments, is plain, so the walk holds none of its arguments.
+    fn plain_items(&self, t: &Target<T>) -> bool {
+        let f = self.direct(t).and_then(|i| self.get(i));
+        f.and_then(|f| f.region.as_ref())
+            .is_some_and(|(lend, t)| !lend && self.plain(t))
+    }
     /// The walk enters body `i`: a generic body's types mean its own parameters there.
     fn enter(&self, _: usize) {}
     /// The global a place names before link numbers it.

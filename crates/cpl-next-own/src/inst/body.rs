@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct Body<T: Stage> {
     /// Each local's provenance: the places its value lends (R6).
     pub lent: BTreeMap<Root, BTreeSet<Pl>>,
+    /// A lender's cell and the root of the place it is a cell of: `b[0] = x` stores into `b`.
+    pub cell_of: BTreeMap<Root, Root>,
     pub moved: BTreeSet<Pl>,
     /// Block nesting while walking, and each binding's scope path and order.
     pub scopes: Vec<u32>,
@@ -50,10 +52,22 @@ pub(crate) struct Body<T: Stage> {
 }
 
 // By hand: `derive` would ask `T: Default`, which no field needs.
+impl<T: Stage> Body<T> {
+    /// Joins the lends another way leaves pending: one per root, the first way's kept.
+    pub fn join_pending(&mut self, from: Vec<(Root, u32, Msg)>) {
+        for x in from {
+            if !self.pending.iter().any(|y| y.0 == x.0) {
+                self.pending.push(x);
+            }
+        }
+    }
+}
+
 impl<T: Stage> Default for Body<T> {
     fn default() -> Self {
         Body {
             lent: Default::default(),
+            cell_of: Default::default(),
             moved: Default::default(),
             decl: Default::default(),
             consts: Default::default(),

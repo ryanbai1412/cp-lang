@@ -113,11 +113,11 @@ pub struct MemoArray<K: Domain + Finite, V>:
     /// Each position's result by its ordinal, once one is kept; empty until the first `set`.
     pub var slots: List<?V> = []
 
-impl<K: Domain + Finite, V> MemoTable<K, V> for MemoArray<K, V>:
+impl<K: Domain + Finite, V: Clone> MemoTable<K, V> for MemoArray<K, V>:
     fn get(self, k: K) -> ?V = if slots.len == 0: None else: slots[k.ord]
     fn set(mut self, k: K, v: V):
         if slots.len == 0: slots = List.filled(K.count, None)
-        slots[k.ord] = Some(v)
+        slots[k.ord] = Some(v.clone())
 
 /// A cut of `D`: the place between two neighbouring positions, or at either end, with `k`
 /// positions before it. `D.cuts` names its type and, as a value, the domain of them (R04.2.5).

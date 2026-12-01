@@ -556,21 +556,22 @@ crates/cpl-next-own/src/drops.rs	fn expand_calls
 crates/cpl-next-own/src/inputs.rs	trait Cx
 crates/cpl-next-own/src/inst.rs	struct Bound
 crates/cpl-next-own/src/inst.rs	struct Owned
-crates/cpl-next-own/src/inst.rs	use after::after
-crates/cpl-next-own/src/inst/after.rs	fn after
+crates/cpl-next-own/src/inst.rs	use lower::lower
+crates/cpl-next-own/src/inst/lower.rs	fn lower
 crates/cpl-next-own/src/lend.rs	fn mark
 crates/cpl-next-own/src/lend.rs	struct LendSig
 crates/cpl-next-own/src/lend.rs	trait LendSigs
 crates/cpl-next-own/src/lib.rs	enum Root
 crates/cpl-next-own/src/lib.rs	enum Step
+crates/cpl-next-own/src/lib.rs	fn check
+crates/cpl-next-own/src/lib.rs	fn effects
 crates/cpl-next-own/src/lib.rs	fn fns_called
-crates/cpl-next-own/src/lib.rs	fn item_lends
 crates/cpl-next-own/src/lib.rs	fn written
+crates/cpl-next-own/src/lib.rs	struct Effects
 crates/cpl-next-own/src/lib.rs	struct Pl
-crates/cpl-next-own/src/lib.rs	struct Sums
 crates/cpl-next-own/src/lib.rs	use drops::expand_calls
 crates/cpl-next-own/src/lib.rs	use inputs::Cx
-crates/cpl-next-own/src/lib.rs	use inst::{after, Bound, Owned}
+crates/cpl-next-own/src/lib.rs	use inst::{lower, Bound, Owned}
 crates/cpl-next-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}
 crates/cpl-next-syntax/src/ast.rs	enum ArmBody
 crates/cpl-next-syntax/src/ast.rs	enum AssignOp
@@ -779,8 +780,6 @@ crates/cpl-next/src/linked.rs	struct Expansive
 crates/cpl-next/src/linked.rs	struct Global
 crates/cpl-next/src/linked.rs	struct Growing
 crates/cpl-next/src/linked.rs	struct Instance
-crates/cpl-next/src/linked.rs	struct ItemLends
-crates/cpl-next/src/linked.rs	struct ItemLendsOf
 crates/cpl-next/src/linked.rs	struct Lends
 crates/cpl-next/src/linked.rs	struct Linked
 crates/cpl-next/src/linked.rs	struct Lowered
@@ -800,6 +799,8 @@ crates/cpl-next/src/linked.rs	struct Uses
 crates/cpl-next/src/linked.rs	use cpl_next_db::db::Shared
 crates/cpl-next/src/linked.rs	use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared}
 crates/cpl-next/src/linked.rs	use crate::front::set_std
+crates/cpl-next/src/owned.rs	struct OwnCheck
+crates/cpl-next/src/owned.rs	struct OwnEffects
 crates/cpl-next/src/trace.rs	fn trace
 crates/cpl-next/src/trace.rs	struct Call
 crates/cpl-next/src/trace.rs	struct Recording

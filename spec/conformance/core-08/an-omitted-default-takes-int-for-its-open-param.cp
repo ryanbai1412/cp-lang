@@ -4,11 +4,11 @@
 // is typed, and `K: Ord` is met by `Int`.
 fn first<T, K: Ord>(xs: List<T>, by: ?(T -> K) = None) -> T:
     if let f = by:
-        var best = xs[0]
-        for x in xs:
-            if f(x) < f(best):
-                best = x
-        return best
+        var best = 0
+        for i in 0..xs.len:
+            if f(xs[i]) < f(xs[best]):
+                best = i
+        return xs[best]
     xs[0]
 var h = Heap<Int>()
 h.push(3)

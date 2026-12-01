@@ -192,3 +192,18 @@ fn a_std_signature_edit_changes_its_read() {
     let i = texts.iter().position(|(n, _)| n == name).unwrap();
     assert!(before[i] != std_reads(&db, &texts)[i]);
 }
+
+/// A module other than the main file may not declare a top-level `var` (R05.11.2).
+#[test]
+fn slow_a_module_top_level_var_is_e0329() {
+    let (db, root) = held(BASE);
+    let texts = crate::front::host::std_texts(None);
+    let (name, text) = texts.last().unwrap();
+    let edited: Arc<str> = format!("{text}\nvar shared_count = 0\n").into();
+    db.set::<Source>(modules::std_file(name), edited).unwrap();
+    db.get::<Declared>(&root).unwrap();
+    let std = db.get::<crate::linked::StdDeclared>(&()).unwrap().0;
+    let errors: Vec<_> = std.module_errors.iter().flatten().collect();
+    let codes: Vec<_> = errors.iter().map(|m| m.code).collect();
+    assert_eq!(codes, [cpl_diag::codes::MODULE_VAR], "{errors:?}");
+}

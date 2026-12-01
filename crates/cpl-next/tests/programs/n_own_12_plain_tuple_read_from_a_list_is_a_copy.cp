@@ -1,8 +1,8 @@
 // expect: ok, output "2 3"
 // rule: R05.2.1
 // A tuple of plain parts read out of a list is a copy that borrows nothing, so storing it in a
-// longer-lived list is fine, inside a generic too and for range-typed elements.
-fn walk<V>(from: List<V>) -> Int:
+// longer-lived list is fine, inside a generic too (`V: Copy`) and for range-typed elements.
+fn walk<V: Copy>(from: List<V>) -> Int:
     var order = List<V>()
     var q = List<V>()
     for s in from: q.push(s)

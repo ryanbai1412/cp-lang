@@ -108,16 +108,15 @@
 "crates/cpl-next-ir/src/ops.rs" = 1050
 "crates/cpl-next-link/src/lib.rs" = 1950
 "crates/cpl-next-lower/src/lib.rs" = 1900
-"crates/cpl-next-own/src/inst.rs" = 1775
-"crates/cpl-next-own/src/lend.rs" = 825
+"crates/cpl-next-own/src/inst.rs" = 1700
 "crates/cpl-next-syntax/src/ast.rs" = 2350
 "crates/cpl-next-syntax/src/lexer.rs" = 1625
 "crates/cpl-next-syntax/src/parser/expr.rs" = 1000
 "crates/cpl-next-syntax/src/parser/item.rs" = 900
 "crates/cpl-next-syntax/src/parser/tests.rs" = 1375
 "crates/cpl-next/src/front.rs" = 825
-"crates/cpl-next/src/lib.rs" = 1675
-"crates/cpl-next/src/linked.rs" = 1025
+"crates/cpl-next/src/lib.rs" = 1650
+"crates/cpl-next/src/linked.rs" = 975
 "crates/cpl-next/src/tests.rs" = 1375
 
 [fn-lines]
@@ -217,7 +216,7 @@
 "crates/cpl-next-opt/src/facts.rs::block" = 100
 "crates/cpl-next-own/src/inst.rs::call" = 290
 "crates/cpl-next-own/src/inst.rs::sources" = 90
-"crates/cpl-next-own/src/inst.rs::stmt" = 370
+"crates/cpl-next-own/src/inst.rs::stmt" = 360
 "crates/cpl-next-syntax/src/lexer.rs::foreign_header" = 90
 "crates/cpl-next-syntax/src/lexer.rs::number" = 100
 "crates/cpl-next-syntax/src/lexer.rs::token" = 200
@@ -276,7 +275,6 @@
 "crates/cpl-next-link/src/share.rs" = 7
 "crates/cpl-next-lower/src/lib.rs" = 10
 "crates/cpl-next-own/src/drops.rs" = 1
-"crates/cpl-next-own/src/inst.rs" = 2
 "crates/cpl-next-own/src/lend.rs" = 8
 "crates/cpl-next-own/src/lib.rs" = 3
 "crates/cpl-next-ty/src/ty.rs" = 3
@@ -374,12 +372,12 @@
 "crates/cpl-next-opt/src/facts.rs" = 13
 "crates/cpl-next-opt/src/lib.rs" = 5
 "crates/cpl-next-own/src/drops.rs" = 8
-"crates/cpl-next-own/src/escape.rs" = 7
+"crates/cpl-next-own/src/escape.rs" = 1
 "crates/cpl-next-own/src/generic.rs" = 4
-"crates/cpl-next-own/src/inst.rs" = 29
+"crates/cpl-next-own/src/inst.rs" = 26
 "crates/cpl-next-own/src/inst/cache.rs" = 2
 "crates/cpl-next-own/src/inst/calls.rs" = 1
-"crates/cpl-next-own/src/lend.rs" = 16
+"crates/cpl-next-own/src/lend.rs" = 14
 "crates/cpl-next-own/src/lib.rs" = 7
 "crates/cpl-next-own/src/pointers.rs" = 9
 "crates/cpl-next-own/src/shape.rs" = 4

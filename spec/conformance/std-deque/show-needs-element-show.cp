@@ -4,5 +4,5 @@
 // has: "does not implement `Show`"
 // std's `impl Show for Deque<T: Show>` states the bound its body needs, so a deque whose
 // element type has no `Show` does not print.
-let q = Deque.of([(x: Int) => x + 1])
-print(q) // <- here
+fn show<T: Clone>(x: T):
+    print(Deque.of([x])) // <- here

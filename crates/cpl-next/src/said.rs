@@ -77,7 +77,7 @@ pub(crate) fn said_alone(
     fns: Vec<ty::FnId>,
 ) -> Result<Vec<diag::Msg>, DbError> {
     let mut said: Vec<diag::Msg> = Vec::new();
-    let lends = db.get::<linked::ItemLends>(&(scope.clone(), build.clone(), true))?;
+    let program = matches!(scope, linked::Scope::Program(_));
     for id in fns.into_iter().filter(|&id| answered_alone(items, id)) {
         let Some(a) = db.get::<linked::Body>(&(scope.clone(), build.clone(), true, id))? else {
             continue;
@@ -87,7 +87,10 @@ pub(crate) fn said_alone(
             .chain(fn_said(keyed, facts, id))
             .chain(decided(keyed, id, &a.0.typed))
             .chain(low.map_or_else(Vec::new, |l| lowered_said(sigs, &l.0)))
-            .chain(lends.0.errors.get(&Some(id)).into_iter().flatten().cloned());
+            .chain(match program {
+                true => db.get::<crate::owned::OwnCheck>(&(scope.clone(), build.clone(), Some(id)))?,
+                false => Vec::new(),
+            });
         for m in more {
             if !said.contains(&m) {
                 said.push(m);

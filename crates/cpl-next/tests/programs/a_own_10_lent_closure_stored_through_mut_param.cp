@@ -1,7 +1,7 @@
 // expect: E0603
 // rule: R05.10.2, R8
 // Storing a lent closure into a list that outlives the var (through a mut parameter).
-fn stash(mut fs: List<() -> Int>, f: () -> Int):
+fn stash(mut fs: List<() -> Int>, var f: () -> Int):
     fs.push(f)
 fn fill(mut fs: List<() -> Int>):
     var c = 10

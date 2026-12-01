@@ -43,10 +43,14 @@ impl cpl_next_own::Cx for OwnView<'_> {
         (fd.bounds.iter().chain(&fd.implied))
             .filter(|(_, b)| plain.contains(&Some(b.tr)))
             .map(|(i, _)| *i)
+            .chain(self.0.domain_params(f).iter().copied())
             .collect()
     }
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_next_decls::lends::lends(self.0, f)
+    }
+    fn lends_through(&self, f: FnId, k: usize) -> Option<BTreeSet<usize>> {
+        cpl_next_decls::lends::through(self.0, f).into_iter().nth(k).flatten()
     }
     fn declares_lends(&self, f: FnId) -> bool {
         self.0.f(f).lends.is_some()

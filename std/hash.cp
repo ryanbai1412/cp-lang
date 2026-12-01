@@ -145,7 +145,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
         table = List.filled(if table.len == 0: 8 else: 2 * table.len, None)
         for d in 0..ks.len: table[self.slot(ks[d])] = Some(d)
 
-    fn put(mut self, k: K, v: V) -> Int:
+    fn put(mut self, var k: K, var v: V) -> Int:
         if 2 * (ks.len + 1) > table.len: self.grow()
         let i = self.slot(k)
         if let d = table[i]:
@@ -177,7 +177,6 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
         let found = table[i]
         if found == None: return None
         let d = found!
-        let out = vs[d]
         let mask = table.len - 1
         var j = (i + 1) & mask
         while table[j] != None:
@@ -194,8 +193,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
             ks.swap(d, last)
             vs.swap(d, last)
         let _ = ks.pop()
-        let _ = vs.pop()
-        Some(out)
+        vs.pop()
 
     /// Each key with its value, in no defined order.
     ///
@@ -224,20 +222,20 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
 impl<K: Hash + Eq, V> Contains<K> for HashMap<K, V>:
     fn contains(self, k: K) -> Bool = self.find(k) != None
 
-impl<K: Hash + Eq, V: Default> IndexMut<K, V> for HashMap<K, V>:
+impl<K: Hash + Eq + Clone, V: Default> IndexMut<K, V> for HashMap<K, V>:
     fn at(mut self, k: K) -> lends mut V:
-        let d = self.find(k) ?? self.put(k, V.default())
+        let d = self.find(k) ?? self.put(k.clone(), V.default())
         lend mut self.vs[d]
 
 impl<K: Hash + Eq, V> IndexSet<K, V> for HashMap<K, V>:
-    fn set(mut self, k: K, v: V):
+    fn set(mut self, var k: K, var v: V):
         let _ = self.put(k, v)
 
 /// The table `@memo(map)` keeps (R06.4.1).
-impl<K: Hash + Eq, V> MemoTable<K, V> for HashMap<K, V>:
+impl<K: Hash + Eq + Clone, V: Clone> MemoTable<K, V> for HashMap<K, V>:
     fn get(self, k: K) -> ?V = self.get(k)
     fn set(mut self, k: K, v: V):
-        self[k] = v
+        self[k] = v.clone()
 
 impl<K: Hash + Eq, V: Eq> Eq for HashMap<K, V>:
     /// The same keys, each with an equal value, whatever order they went in.
@@ -299,7 +297,7 @@ impl<T: Hash + Eq> HashSet<T>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var s = HashSet<Int>(); s.insert(3) and not s.insert(3)`
-    pub fn insert(mut self, x: T) -> Bool:
+    pub fn insert(mut self, var x: T) -> Bool:
         let n = m.len
         let _ = m.put(x, ())
         m.len > n
@@ -309,7 +307,7 @@ impl<T: Hash + Eq> HashSet<T>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var s = HashSet<Int>(); s.add(3) and not s.add(3)`
-    pub fn add(mut self, x: T) -> Bool = self.insert(x)
+    pub fn add(mut self, var x: T) -> Bool = self.insert(x)
 
     /// Remove `x`; true when it was present.
     ///

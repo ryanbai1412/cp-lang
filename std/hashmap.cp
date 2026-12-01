@@ -176,14 +176,14 @@ pub struct FlatMap<V>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var m = FlatMap(0); m.set(1, 2); let t = m.take(); m.is_empty and t.get(1) == Some(2)`
-    pub fn take(mut self) -> FlatMap<V>:
+    pub fn take(mut self) -> FlatMap<V> where V: Clone:
         var k2 = List.filled(2, 0)
         var v2 = List.filled(2, default_val)
         var s2 = List.filled(2, 0)
         swap(mut ks, mut k2)
         swap(mut vs, mut v2)
         swap(mut state, mut s2)
-        let out = FlatMap(k2, v2, s2, default_val, salt, live, used)
+        let out = FlatMap(k2, v2, s2, default_val.clone(), salt, live, used)
         live = 0
         used = 0
         out
@@ -237,7 +237,7 @@ pub struct FlatMap<V>:
     /// example: `var a = FlatMap(0); a.set(1, 10); var b = FlatMap(0); b.set(1, 5); b.set(2, 7); a.absorb(mut b, join: (x, y) => x + y); a.get(1) == Some(15) and a.get(2) == Some(7) and b.is_empty`
     /// example: `var a = FlatMap(0); a.set(1, 10); var b = FlatMap(0); b.set(1, 5); a.absorb(mut b); a.get(1) == Some(5)`
     /// example: `var a = FlatMap(0); a.set(1, 10); var b = FlatMap(0); b.set(1, 5); b.set(2, 7); a.absorb(mut b); a.get(1) == Some(5) and a.len == 2 and b.is_empty`
-    pub fn absorb(mut self, mut other: FlatMap<V>, join: ?((V, V) -> V) = None):
+    pub fn absorb(mut self, mut other: FlatMap<V>, join: ?((V, V) -> V) = None) where V: Clone:
         if live < other.live:
             let mine = self.take()
             self = other.take()
@@ -274,7 +274,7 @@ impl<V> Contains<Int> for FlatMap<V>:
 /// Invariant: no stored entry equals `init`. A write that leaves a key at `init` (`add`, `set`,
 /// `absorb`) removes it, so `len` is the number of keys whose value differs from `init` and
 /// `contains(k)` is `get(k) != init`.
-pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
+pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Copy = Int>:
     _len: Int
     var m: HashMap<K, V>
     init: V
@@ -291,7 +291,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// example: `var c: Counter<Char, Int> = Counter(); c.get('z') == 0 and c.len == 0`
     pub fn new(xs: Seq<K> = List<K>(); init: V = V.default()) -> Counter<K, V>:
         var c = Counter(0, HashMap<K, V>(), init)
-        for x in xs: c.add(x, V(1))
+        for x in xs: c.add(x.clone(), V(1))
         c
 
     /// Count occurrences of each element in `xs`.
@@ -304,7 +304,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// example: `let c = Counter.of(['a', 'b', 'a']); c.get('a') == 2 and c.get('c') == 0`
     pub fn of(xs: List<K>) -> Counter<K, Int>:
         var c: Counter<K, Int> = Counter(0, HashMap<K, Int>(), 0)
-        for x in xs: c.add(x, 1)
+        for x in xs: c.add(x.clone(), 1)
         c
 
     /// Number of keys with a stored entry.
@@ -342,7 +342,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: never
     /// example: `var c = Counter.of(['a']); c['a'] = 4; c['a'] == 4`
     /// example: `var c = Counter.of(['a']); c['a'] = 0; c.contains('a') == false`
-    pub fn set(mut self, k: K, v: V) where V: Eq:
+    pub fn set(mut self, var k: K, var v: V) where V: Eq:
         if v == init:
             m.remove(k)
             return
@@ -356,15 +356,14 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: never (overflow wraps in release, traps in debug)
     /// example: `var c: Counter<Char, Int> = Counter(); c.add('x', 2); c['x'] == 2`
     /// example: `var c: Counter<Char, Int> = Counter(); c.add('x', 2); c.add('x', -2); c.len == 0`
-    pub fn add(mut self, k: K, delta: V) where V: Eq:
+    pub fn add(mut self, var k: K, delta: V) where V: Eq:
         if init != V(0):
-            self.set(k, self.get(k) + delta)
+            let v = self.get(k) + delta
+            self.set(k, v)
             return
-        // `+=` starts an absent key at `V(0)`, which is `init` here: one lookup.
-        let p = mut m[k]
-        p += delta
-        let gone = p == init
-        if gone: m.remove(k)
+        // `+=` starts an absent key at `V(0)`, which is `init` here.
+        m[k] += delta
+        if m[k] == init: m.remove(k)
 
     /// Remove `k` and return its previous value, or `None` if absent.
     ///
@@ -400,9 +399,9 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: never
     /// example: `var c = Counter.of([1]); let d = c.take(); c.is_empty and d[1] == 1`
     pub fn take(mut self) -> Counter<K, V>:
-        let out = Counter(0, m, init)
-        m = HashMap<K, V>()
-        out
+        var out = HashMap<K, V>()
+        swap(mut out, mut m)
+        Counter(0, out, init)
 
     /// Merge all entries from `other` into `self` by adding values (emptying `other`).
     ///
@@ -421,8 +420,8 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
             self = other.take()
             other = mine
         for (k, v) in other.m.items:
-            if let cur = m.get(k): self.set(k, cur + v)
-            else: self.set(k, v)
+            if let cur = m.get(k): self.set(k.clone(), cur + v)
+            else: self.set(k.clone(), v)
         other.clear()
 
     /// Sum of all stored values.
@@ -448,7 +447,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `Counter.of([3, 1, 3, 2, 1, 3]).most_common(2) == [(3, 3), (1, 2)]`
     /// example: `Counter.of(['b', 'a']).most_common(5) == [('a', 1), ('b', 1)]`
-    pub fn most_common(self, k: Len) -> List<(K, V)> where K: Ord, V: Ord:
+    pub fn most_common(self, k: Len) -> List<(K, V)> where K: Ord, V: Ord + Clone:
         var es: List<(K, V)> = [(k, v) for (k, v) in m.items]
         es = es.sorted(by: e => e.0)
         es = es.sorted(by: e => desc(e.1))
@@ -486,10 +485,10 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
         for (_, v) in m.items: yield v
 
 /// `c[k]`: the count of `k`, `init` when absent, read without inserting.
-impl<K: Hash + Eq, V: Add + Eq + Default> IndexGet<K, V> for Counter<K, V>:
+impl<K: Hash + Eq + Clone, V: Add + Eq + Default> IndexGet<K, V> for Counter<K, V>:
     fn at(self, k: K) -> V = self.get(k)
 
-impl<K: Hash + Eq, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
+impl<K: Hash + Eq + Clone, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
     /// Whether `k` currently has a stored entry.
     ///
     /// cost: \(O(1)\) expected
@@ -589,7 +588,7 @@ fn flat_map_shows_by_key():
 /// example: `[1, 1, 2].tally()[7] == 0`
 @lint(counter_by_map, from: "var m: Map<K, Int> = Map()\nfor x in self:\n    m[x] += 1", to: "let m = self.tally()", holes: "K")
 @lint(counter_by_map, from: "var m: HashMap<K, Int> = HashMap()\nfor x in self:\n    m[x] += 1", to: "let m = self.tally()", holes: "K")
-pub fn tally<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> Counter<K, Int>:
+pub fn tally<S: Seq<T>, T, K: Hash + Eq + Clone>(self: S, by: T -> K = x => x) -> Counter<K, Int>:
     var out = Counter<K, Int>()
     for x in self:
         out.add(by(x), 1)
@@ -597,11 +596,11 @@ pub fn tally<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> Counte
 
 /// `push(x)` adds 1 to `x`'s count and `pop(x)` takes 1 away, so `len` is the number of distinct
 /// values in the window.
-impl Track<K> for Counter<K: Hash + Eq, Int>:
-    fn push(mut self, x: K):
+impl Track<K> for Counter<K: Hash + Eq + Clone, Int>:
+    fn push(mut self, var x: K):
         self.add(x, 1)
     fn pop(mut self, x: K):
-        self.add(x, -1)
+        self.add(x.clone(), -1)
 
 @test
 fn tally_counts_each_key():
@@ -609,7 +608,7 @@ fn tally_counts_each_key():
     assert t[3] == 3 and t[1] == 1 and t[2] == 0
 
 /// A Counter prints `k=v` in key order on both engines, not in hash order: \(O(n \log n)\).
-impl Show for Counter<K: Hash + Eq + Ord + Show, V: Add + Eq + Default + Show>:
+impl Show for Counter<K: Hash + Eq + Clone + Ord + Show, V: Add + Eq + Default + Show + Clone>:
     fn show(c):
         var out = ""
         for (k, v) in c.items.sorted(by: e => e.0):

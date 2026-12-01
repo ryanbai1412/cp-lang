@@ -1393,7 +1393,7 @@ pub struct SortedSet<K: Ord>:
     /// cost: as `SortedBag.join`
     /// traps: when both are non-empty and `self.last >= other.first`
     /// example: `var a = SortedSet.of([1, 2]); a.join(SortedSet.of([4])); a.to_list() == [1, 2, 4]`
-    pub fn join(mut self, other: SortedSet<K>) = bag.join(other.bag)
+    pub fn join(mut self, var other: SortedSet<K>) = bag.join(other.bag)
 
     /// Merge all keys of `other` into `self` (small-to-large, emptying `other`).
     ///
@@ -1512,7 +1512,7 @@ pub struct SortedMap<K: Ord, V>:
     /// cost: \(O(\log n)\) expected
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m[1] = "a"; m[1] = "b"; m.get(1) == Some("b")`
-    pub fn set(mut self, k: K, v: V):
+    pub fn set(mut self, var k: K, var v: V):
         if not ks.insert(k, 1, true):
             vals[ks.vid(ks.got)] = v
             return

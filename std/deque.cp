@@ -10,7 +10,7 @@ use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
 /// from the front in \(O(1)\). Memory is a ring of at most twice the largest length.
-pub struct Deque<T>:
+pub struct Deque<T: Clone>:
     var buf: List<T>
     var head: Int
     var n: Len
@@ -35,10 +35,10 @@ pub struct Deque<T>:
     /// traps: never
     /// example: `Deque.of([1, 2, 3]).to_list() == [1, 2, 3]`
     /// example: `var q = Deque.of([1, 2]); q.pop_front() == Some(1)`
-    pub fn of(xs: List<T>) -> Deque<T>:
+    pub fn of(var xs: List<T>) -> Deque<T>:
         var q = Deque<T>.new()
         q.reserve(xs.len)
-        for x in xs: q.push(x)
+        while xs.len > 0: q.push_front(xs.pop()!)
         q
 
     /// Reserve capacity for at least `cap` elements without reallocating. \(O(1)\) when empty, \(O(\mathit{cap})\) otherwise.
@@ -102,7 +102,7 @@ pub struct Deque<T>:
 
     fn grow_to(mut self, cap: Int, fill: T):
         let m = mask
-        var nb = List.filled(cap, fill)
+        var nb = List.filled(cap, fill.clone())
         unchecked:
             for i in 0..n:
                 nb[i] = buf[(head + i) & m]
@@ -115,7 +115,7 @@ pub struct Deque<T>:
     /// cost: \(O(1)\) amortized; a full ring doubles
     /// traps: never
     /// example: `var q = Deque.of([1]); q.push(2); q.to_list() == [1, 2]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         if n > mask:
             let cap = if mask < 0: want else: 2 * (mask + 1)
             self.grow_to(cap, x)
@@ -130,7 +130,7 @@ pub struct Deque<T>:
     /// cost: \(O(1)\) amortized; a full ring doubles
     /// traps: never
     /// example: `var q = Deque.of([1]); q.push_front(0); q.to_list() == [0, 1]`
-    pub fn push_front(mut self, x: T):
+    pub fn push_front(mut self, var x: T):
         if n > mask:
             let cap = if mask < 0: want else: 2 * (mask + 1)
             self.grow_to(cap, x)
@@ -149,7 +149,7 @@ pub struct Deque<T>:
         if n == 0: return None
         n -= 1
         unchecked:
-            return Some(buf[(head + n) & mask])
+            return Some(buf[(head + n) & mask].clone())
 
     /// Remove and return the front, or `None` when empty.
     ///
@@ -163,7 +163,7 @@ pub struct Deque<T>:
     pub fn pop_front(mut self) -> ?T:
         if n == 0: return None
         unchecked:
-            let x = buf[head]
+            let x = buf[head].clone()
             head = (head + 1) & mask
             n -= 1
             return Some(x)
@@ -256,7 +256,7 @@ pub struct Deque<T>:
     /// cost: \(O(1)\)
     /// traps: when `i` is not in `0..len`
     /// example: `var q = Deque.of([7, 8]); q[0] = 9; q.to_list() == [9, 8]`
-    pub fn set(mut self, i: Int, x: T):
+    pub fn set(mut self, i: Int, var x: T):
         assert 0 <= i < n
         unchecked:
             buf[(head + i) & mask] = x
@@ -330,7 +330,7 @@ pub struct Deque<T>:
         self.rotate_left(-k)
 
 /// Doubly-linked list supporting \(O(1)\) end pushes/pops and splicing (`splice_back`, `splice_front`) that moves only the shorter list.
-pub struct LinkedList<T>:
+pub struct LinkedList<T: Clone>:
     var _len: Int
     var head: Int
     var tail: Int
@@ -349,7 +349,7 @@ pub struct LinkedList<T>:
     fn set_bwd(mut self, i: Int, j: Int):
         if flip: nx[i] = j else: pv[i] = j
 
-    fn node(mut self, x: T) -> Int:
+    fn node(mut self, var x: T) -> Int:
         val.push(x)
         nx.push(-1)
         pv.push(-1)
@@ -380,9 +380,9 @@ pub struct LinkedList<T>:
     /// empty: `LinkedList<Int>.from_list([]).len == 0`
     /// traps: never
     /// example: `LinkedList.from_list([1, 2]).each().collect() == [1, 2]`
-    pub fn from_list(xs: List<T>) -> LinkedList<T>:
+    pub fn from_list(xs: List<T>) -> LinkedList<T> where T: Clone:
         var l = LinkedList<T>.new()
-        for x in xs: l.push(x)
+        for x in xs: l.push(x.clone())
         l
 
     /// Number of elements currently in the list.
@@ -426,7 +426,7 @@ pub struct LinkedList<T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var l = LinkedList.of(1); l.push(2); l.each().collect() == [1, 2]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         let k = self.node(x)
         if tail < 0:
             head = k
@@ -440,7 +440,7 @@ pub struct LinkedList<T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var l = LinkedList.of(1); l.push_front(0); l.each().collect() == [0, 1]`
-    pub fn push_front(mut self, x: T):
+    pub fn push_front(mut self, var x: T):
         let k = self.node(x)
         if head < 0:
             tail = k
@@ -457,7 +457,7 @@ pub struct LinkedList<T>:
     /// example: `var l = LinkedList.from_list([1, 2]); l.pop() == Some(2) and l.len == 1`
     pub fn pop(mut self) -> ?T:
         if tail < 0: return None
-        let x = val[tail]
+        let x = val[tail].clone()
         let t = self.bwd(tail)
         if t < 0: head = -1 else: self.set_fwd(t, -1)
         tail = t
@@ -472,7 +472,7 @@ pub struct LinkedList<T>:
     /// example: `var l = LinkedList.from_list([1, 2]); l.pop_front() == Some(1) and l.first == 2`
     pub fn pop_front(mut self) -> ?T:
         if head < 0: return None
-        let x = val[head]
+        let x = val[head].clone()
         let h = self.fwd(head)
         if h < 0: tail = -1 else: self.set_bwd(h, -1)
         head = h
@@ -489,10 +489,10 @@ pub struct LinkedList<T>:
     /// example: `var a = LinkedList.from_list([1, 2]); var b = LinkedList.from_list([3, 4]); a.splice_back(mut b); a.each().collect() == [1, 2, 3, 4] and b.is_empty`
     pub fn splice_back(mut self, mut other: LinkedList<T>):
         if other.len <= _len:
-            for x in other.each(): self.push(x)
+            while let x = other.pop_front(): self.push(x)
         else:
             swap(mut self, mut other)
-            for x in other.each_rev(): self.push_front(x)
+            while let x = other.pop(): self.push_front(x)
         other.clear()
 
     /// Splice all elements of `other` onto the front of `self`, leaving `other` empty.
@@ -505,10 +505,10 @@ pub struct LinkedList<T>:
     /// example: `var a = LinkedList.from_list([1, 2]); var b = LinkedList.from_list([3, 4]); a.splice_front(mut b); a.each().collect() == [3, 4, 1, 2] and b.is_empty`
     pub fn splice_front(mut self, mut other: LinkedList<T>):
         if other.len <= _len:
-            for x in other.each_rev(): self.push_front(x)
+            while let x = other.pop(): self.push_front(x)
         else:
             swap(mut self, mut other)
-            for x in other.each(): self.push(x)
+            while let x = other.pop_front(): self.push(x)
         other.clear()
 
     /// Reverse the list in place. \(O(1)\) via reversible links.
@@ -573,7 +573,7 @@ impl<T> ListLiteral<T> for Deque<T>:
         q.reserve(k)
         q
 
-    fn push(mut self, x: T):
+    fn push(mut self, var x: T):
         self.push(x)
 
 /// `q[i]` reads the `i`-th element from the front and `q[i] = x` writes it, in \(O(1)\)
@@ -588,7 +588,7 @@ impl<T> Keyed<Int, T> for Deque<T>:
 impl<T> Indexed<Int, T> for Deque<T>:
     @get fn keys(self) -> Range<Int> = 0..self.len
 impl<T> IndexSet<Int, T> for Deque<T>:
-    fn set(mut self, k: Int, v: T):
+    fn set(mut self, k: Int, var v: T):
         self.set(k, v)
 
 impl Seq<T> for LinkedList<T>:

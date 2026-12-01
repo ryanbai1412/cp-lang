@@ -442,7 +442,7 @@ pub struct Arena<T>:
     /// cost: \(O(1)\) amortized
     /// traps: when the arena already holds `2_000_000_001` slots
     /// example: `var a = Arena<Str>(); a.alloc("p"); a.alloc("q") == Id<Str>(1)`
-    pub fn alloc(mut self, x: T) -> Id<T>:
+    pub fn alloc(mut self, var x: T) -> Id<T>:
         if let i = _free.pop():
             _xs[i] = x
             _dead[i] = false

@@ -252,10 +252,9 @@ pub struct Action<T, F>(
     pub fn compose_onto(self, mut old: F, new: F):
         if let c = compose_in: c(mut old, new) else: old = compose(new, old)
 
-    fn composed_in(self, new: F, old: F) -> F:
-        var f = old
-        self.compose_onto(mut f, new)
-        f
+    fn composed_in(self, new: F, var old: F) -> F:
+        self.compose_onto(mut old, new)
+        old
 
     /// Resolve a stock action (`add`, `assign`, `affine`, `flip`) or an `Action` against fold `op`.
     ///
@@ -354,10 +353,10 @@ pub trait Reversible:
 /// example: `pow(3, 0, op: +) == 0`
 /// example: `pow(3, 5, op: +) == 15`
 /// example: `pow(Affine(2, 1), 3, op: Affine.monoid()).eval(0) == 7`
-pub fn pow<T, M: FromOp<T>>(x: T, k: 0..; op: M) -> T:
+pub fn pow<T: Clone, M: FromOp<T>>(x: T, k: 0..; op: M) -> T:
     assert k >= 0, "pow: a negative exponent"
     let m = Monoid<T>.of(op)
-    var acc = m.id
+    var acc = m.id.clone()
     var base = x
     var e = k
     while e > 0:

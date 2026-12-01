@@ -1067,13 +1067,8 @@ fn sa_order<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<Int>:
                 small = false
                 break
             vec[i] = uniq.len
-            uniq.push(x)
-            ids.push(uniq.len - 1)
-            for j in (lo + 1..uniq.len).rev:
-                uniq[j] = uniq[j - 1]
-                ids[j] = ids[j - 1]
-            uniq[lo] = x
-            ids[lo] = vec[i]
+            ids.insert(lo, uniq.len)
+            uniq.insert(lo, x)
     if small:
         alpha = uniq.len
         var remap = List.filled(alpha, 0)

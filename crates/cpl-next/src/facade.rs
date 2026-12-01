@@ -407,7 +407,7 @@ impl Session {
                 let mut f = crate::front(&w.db, id, &build, Some(false))
                     .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
                 match crate::back(&mut f) {
-                    Some((prog, _, owned)) => {
+                    Some((prog, owned)) => {
                         let globals: Vec<String> =
                             f.t.typed.locals.iter().map(|g| g.name.clone()).collect();
                         // Where own copies a type parameter's value that is a heap value in

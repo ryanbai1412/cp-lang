@@ -2,7 +2,7 @@
 // `cmp:` orders elements with no `Ord`: neither `sort` nor `sorted` solves a key for them,
 // including from inside a generic fn whose `T` has no bound.
 struct P(a: Int, b: Int)
-fn by_a<T>(xs: List<T>, before: (T, T) -> Bool) -> List<T> = xs.sorted(cmp: before)
+fn by_a<T: Clone>(xs: List<T>, before: (T, T) -> Bool) -> List<T> = xs.sorted(cmp: before)
 var xs = [P(2, 1), P(1, 2)]
 xs.sort(cmp: (p, q) => p.a < q.a)
 print(xs[0].a, xs[1].a)
