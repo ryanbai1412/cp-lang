@@ -1,6 +1,8 @@
 //! What link reaches beyond the program's own lowering, each body answered by its key.
 
+use cpl_next_base::ids::SourceId;
 use cpl_next_ir::ir::{Func, FuncKey, GlobalDecl};
+use cpl_next_ir::prog::{CTy, InstKey};
 use cpl_next_ir::whole::Dom;
 use cpl_next_ty::ty::{DomId, FnId, SetAdds, SetTy, Ty};
 use std::collections::HashMap;
@@ -18,9 +20,6 @@ pub struct Reached {
     pub globals: Vec<GlobalDecl<Ty>>,
 }
 
-/// The instances an instance was reached through, outermost first (R08.2.10).
-pub type Chain = Vec<(FnId, Vec<Ty>)>;
-
 /// The bodies link reaches beyond the program's own lowering, each one answer by its key
 /// that link asks for once. Nothing is said or kept here: what a reached body says is its
 /// answer's, read by the key link returns it under ([`Reach`]).
@@ -28,14 +27,9 @@ pub trait Reachable {
     /// The body `k` names: a declared fn, a context copy or a library const.
     fn body(&self, k: &FuncKey) -> Option<Arc<Reached>>;
     /// The instance of `g`, a fn walking a type parameter's fields (R08.2.13), at `targs`,
-    /// reached through `chain`: its copy and that copy's body, or `None` where `g` is not
-    /// checked per instance or its instance grows.
-    fn instance(
-        &self,
-        g: FnId,
-        targs: &[Ty],
-        chain: &[(FnId, Vec<Ty>)],
-    ) -> Option<(u64, Arc<Reached>)>;
+    /// whichever calls reach it: its copy and that copy's body, or `None` where `g` is not
+    /// checked per instance.
+    fn instance(&self, g: FnId, targs: &[Ty]) -> Option<(u64, Arc<Reached>)>;
     /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
     /// where `g` runs as declared.
     fn impl_copy(&self, copy: &FuncKey, g: FnId) -> Option<FuncKey>;
@@ -45,7 +39,17 @@ pub trait Reachable {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reach {
     Body(FuncKey),
-    Instance(FnId, Vec<Ty>, Chain),
+    Instance(FnId, Vec<Ty>, Via),
+}
+
+/// Where link first reached an instance from: the call that chose its type arguments (the
+/// last call up its callers made in a body with none of its own) and the fns from that
+/// call's callee down to the instance's. What the instance's answer says is said there
+/// (R08.2.13); link says nothing of it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Via {
+    pub at: Option<SourceId>,
+    pub through: Vec<FnId>,
 }
 
 /// No body beyond the program's own lowering.
@@ -55,7 +59,7 @@ impl Reachable for NoBodies {
     fn body(&self, _: &FuncKey) -> Option<Arc<Reached>> {
         None
     }
-    fn instance(&self, _: FnId, _: &[Ty], _: &[(FnId, Vec<Ty>)]) -> Option<(u64, Arc<Reached>)> {
+    fn instance(&self, _: FnId, _: &[Ty]) -> Option<(u64, Arc<Reached>)> {
         None
     }
     fn impl_copy(&self, _: &FuncKey, _: FnId) -> Option<FuncKey> {
@@ -85,6 +89,59 @@ pub fn join_adds(all: &mut SetAdds, a: &SetAdds) {
 }
 
 impl crate::Link<'_> {
+    /// An instance of a fn walking a type parameter's fields is the copy the checker checked
+    /// at its type arguments (R08.2.13).
+    pub(crate) fn per_instance(&mut self, k: InstKey) -> InstKey {
+        let FuncKey::Decl(g) = k.func else {
+            return k;
+        };
+        if self.body(&k.func).is_none() {
+            return k;
+        }
+        let ask = (g, k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>());
+        (self.asks).push((ask.clone(), self.cur, self.site.clone()));
+        let c = match self.asked.get(&ask) {
+            Some(c) => *c,
+            None => {
+                if let Some(by) = self.made_by.get(&self.linking) {
+                    self.asker.insert(ask.clone(), by.clone());
+                }
+                // A copy keeps its first asker; a repeat up the askers ends the chain.
+                let mut chain = Vec::new();
+                let mut up = self.asker.get(&ask);
+                while let Some(d) = up.filter(|d| !chain.contains(*d)) {
+                    chain.push(d.clone());
+                    up = self.asker.get(d);
+                }
+                chain.reverse();
+                if self.grows(g, &ask.1, &chain) {
+                    self.asked.insert(ask, None);
+                    return k;
+                }
+                let reach = Reach::Instance(g, ask.1.clone(), Via::default());
+                self.reached.borrow_mut().push(reach);
+                let made = self.bodies.instance(g, &ask.1);
+                let c = made.map(|(c, r)| {
+                    self.absorb(&r);
+                    let mut made = self.made.borrow_mut();
+                    for f in &r.funcs {
+                        made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
+                    }
+                    (self.made_by.entry(FuncKey::Ctx(g, c))).or_insert_with(|| ask.clone());
+                    c
+                });
+                self.asked.insert(ask, c);
+                c
+            }
+        };
+        match c {
+            Some(c) => InstKey {
+                func: FuncKey::Ctx(g, c),
+                ..k
+            },
+            None => k,
+        }
+    }
     /// Whether `g` at `targs`, asked along `chain`, is an instance reached again through walks
     /// at type arguments holding its own, which grow without end (R08.2.13); link says so once.
     pub(crate) fn grows(&mut self, g: FnId, targs: &[Ty], chain: &[(FnId, Vec<Ty>)]) -> bool {

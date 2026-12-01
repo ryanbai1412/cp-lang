@@ -1072,7 +1072,7 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             &check::Ids::default(),
             Some(crate::Seed { top: &[] }),
         )
-        .finish_instance(&key, &ts, &[]);
+        .finish_instance(&key, &ts);
         assert!(a.msgs.is_empty(), "{:?}", a.msgs);
         assert!(a.typed.is_some(), "{:?}", a.copy);
         let had: Vec<_> = t.lambdas.iter().map(|(id, _)| *id).collect();
@@ -1193,7 +1193,7 @@ fn an_instance_asked_twice_is_checked_once() {
                     &check::Ids::default(),
                     Some(crate::Seed { top: &[] }),
                 )
-                .finish_instance(&key, &ts, &[]);
+                .finish_instance(&key, &ts);
                 (a.copy, a.typed.is_some(), a.msgs.len())
             })
             .collect();

@@ -616,13 +616,8 @@ struct Cx<'a> {
     walks_only: bool,
     /// The type arguments the last instance copy was checked at, as it solved them.
     inst_done: Vec<Ty>,
-    /// The instance copies being checked, outermost first: one reaching its own fn at a type
-    /// that grows is reported, not checked (R08.2.13).
-    inst_stack: Vec<(FnId, Vec<Ty>)>,
     /// What an instance copy found wrong inside its walks, each with its field (R08.2.13).
     walk_errs: Vec<Msg>,
-    /// The chains of walks' instances that grow, said unless R08.2.10 says their calls grow.
-    growth: Vec<Msg>,
     globals: Vec<Local>,
     global_names: HashMap<String, LocalId>,
     /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before
@@ -911,9 +906,6 @@ pub trait Keyed {
     /// Whether fn `f`'s body walks a type parameter's fields, so each concrete call of it
     /// checks its own instance (R08.2.13, `per_instance`).
     fn per_instance(&self, f: FnId) -> bool;
-    /// Fn `g`'s instance at concrete `targs` (R08.2.13), checked alone and reached through the
-    /// instances this check is inside (`instance`): `None` for a check with none to read.
-    fn instance(&self, g: FnId, targs: &[Ty]) -> Option<std::sync::Arc<InstanceAnswer>>;
 }
 
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
@@ -1016,10 +1008,8 @@ impl<'a> Checker<'a> {
             inst: None,
             per_instance: HashSet::new(),
             walk_errs: Vec::new(),
-            growth: Vec::new(),
             walks_only: false,
             inst_done: Vec::new(),
-            inst_stack: Vec::new(),
             items,
             names,
             item_errors,
@@ -1195,11 +1185,7 @@ impl<'a> Checker<'a> {
     /// The top level's answer: `main` as a body, its locals the globals (each `binds` the
     /// top-level value it holds), its calls those `top_decided` reads.
     pub fn finish(self) -> BodyAnswer {
-        let (mut t, mut cx) = self.finished();
-        if !(t.msgs.iter()).any(|m| m.code == cpl_diag::codes::GROWING_INSTANTIATION) {
-            t.msgs.append(&mut cx.growth);
-        }
-        t
+        self.finished().0
     }
 
     fn finished(self) -> (BodyAnswer, Cx<'a>) {
@@ -1363,11 +1349,7 @@ impl<'a> Checker<'a> {
         if let Some(r) = &root {
             entry::call_root(&mut cx, r, &mut main_out);
         }
-        let mut calls = cx.top_calls(&main_out);
-        if let Some((_, body)) = &cases {
-            calls.extend(cx.top_calls(body));
-        }
-        cx.close_body(calls);
+        cx.close_body();
         for text in cx.foreign_text("the top level") {
             cx.errors.push(Msg::internal(text));
         }
@@ -1657,15 +1639,13 @@ impl<'a> Cx<'a> {
     /// Settles what the body at hand left open, in its own check: the struct defaults its calls
     /// leave, then the `Int` of omitted defaults (R08.2.5, R08.2.11). A body that left them would
     /// have the next body checked settle them.
-    /// `calls` are the body's calls: an instance one needs to fix its types is checked here.
-    /// Before what the body's calls need is solved, and again once its defaults are settled.
-    fn close_body(&mut self, calls: Vec<(instances::Edge, SourceId)>) {
-        self.demand_open(calls.clone());
+    /// A body's types never wait on another instance's check: what a walk finds wrong at one
+    /// instance is that instance's answer, said at the call that reached it.
+    fn close_body(&mut self) {
         self.solve(false);
         for (s, targs) in std::mem::take(&mut self.b.defaulted) {
             self.settle_defaults(s, &targs);
         }
-        self.demand_open(calls);
         self.solve(true);
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.
@@ -1867,8 +1847,7 @@ impl<'a> Cx<'a> {
                 }
             },
         };
-        let calls = self.body_calls(&body);
-        self.close_body(calls);
+        self.close_body();
         self.b.frames = frames;
         let mut out = TypedFn {
             self_local: self.b.self_local,

@@ -12,6 +12,7 @@ mod front;
 mod inputs;
 pub mod interact;
 pub mod linked;
+mod said;
 pub mod trace;
 
 use crate::front::items::Source;
@@ -355,7 +356,6 @@ impl<T> Views for T where
 }
 
 /// A fn and the type arguments an instance of it is asked at.
-type Asked = (ty::FnId, Vec<ty::Ty>);
 use std::sync::Arc;
 
 /// The bodies link reaches beyond the top level's lowering, each from its keyed answers: a
@@ -559,19 +559,19 @@ impl<'a> Reached<'a> {
                 None => Default::default(),
             },
             inst::Reach::Body(_) => Default::default(),
-            inst::Reach::Instance(g, targs, chain) => {
+            inst::Reach::Instance(g, targs, via) => {
                 if !keyed.body_answer(build, *g).is_some_and(|a| a.per_instance) {
                     return Default::default();
                 }
                 let key = check::body_key(self.items.f(*g));
-                let Some(a) = keyed.instance_answer(build, &key, targs, chain) else {
+                let Some(a) = keyed.instance_answer(build, &key, targs) else {
                     return Default::default();
                 };
                 let lowered = match a.copy {
-                    Some(_) => errors(keyed.lowered_instance(build, &key, targs, chain)),
+                    Some(_) => errors(keyed.lowered_instance(build, &key, targs)),
                     None => Vec::new(),
                 };
-                (a.msgs.clone(), lowered)
+                (said::at_call(self.items, via, &a.msgs), lowered)
             }
         }
     }
@@ -607,21 +607,16 @@ impl inst::Reachable for Reached<'_> {
             _ => None,
         }
     }
-    fn instance(
-        &self,
-        g: ty::FnId,
-        targs: &[ty::Ty],
-        chain: &[Asked],
-    ) -> Option<(u64, Arc<inst::Reached>)> {
+    fn instance(&self, g: ty::FnId, targs: &[ty::Ty]) -> Option<(u64, Arc<inst::Reached>)> {
         let (keyed, build) = (self.keyed, &self.build);
         if !keyed.body_answer(build, g).is_some_and(|a| a.per_instance) {
             return None;
         }
         let key = check::body_key(self.items.f(g));
-        let a = keyed.instance_answer(build, &key, targs, chain)?;
+        let a = keyed.instance_answer(build, &key, targs)?;
         self.ask(&a.copies);
         let c = a.copy?;
-        let l = keyed.lowered_instance(build, &key, targs, chain);
+        let l = keyed.lowered_instance(build, &key, targs);
         Some((c, self.reached(l.as_deref(), &a.domains, &a.adds)))
     }
     fn impl_copy(&self, copy: &ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
@@ -646,7 +641,7 @@ pub(crate) fn linked_bodies<'r>(
     reach.iter().flat_map(move |r| {
         let got = match r {
             inst::Reach::Body(k) => reached.body(k),
-            inst::Reach::Instance(g, ts, chain) => reached.instance(*g, ts, chain).map(|x| x.1),
+            inst::Reach::Instance(g, ts, _) => reached.instance(*g, ts).map(|x| x.1),
         };
         got.into_iter()
             .flat_map(|r| r.funcs.clone())

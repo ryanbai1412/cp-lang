@@ -3799,6 +3799,9 @@ tools-trace/release-agrees-with-checked-run.cp
 tools-trace/release-trap-flushes-output-first.cp
 tools-trace/trace-never-calls-a-held-fn.cp
 tools-trace/trace-shows-a-range-by-its-ends.cp
+traits/Acts/Action--action.cp
+traits/Acts/AddAction--action.cp
+traits/Acts/AffineAction--action.cp
 traits/Add/BigInt--add.cp
 traits/Add/List--add.cp
 traits/Add/Mat--add.cp
@@ -4305,6 +4308,7 @@ traits/Show/RingSlice--show.cp
 traits/Show/Rng--show.cp
 traits/Show/RollbackArray--show.cp
 traits/Show/Row--show.cp
+traits/Show/SegTree--show.cp
 traits/Show/SeqFold--show.cp
 traits/Show/Set--show.cp
 traits/Show/Settle--show.cp
@@ -4337,6 +4341,7 @@ traits/Show/Tuple8--show.cp
 traits/Show/Tuple9--show.cp
 traits/Show/Version--show.cp
 traits/Show/VersionWithin--show.cp
+traits/Show/WaveletMatrix--show.cp
 traits/Show/Window--show.cp
 traits/Show/XorBasis--show.cp
 traits/Show/XorFenwick--show.cp

@@ -789,11 +789,8 @@ tools-judge/check-memory-over-the-judges-limit.cp	wrong-output	missing ["over th
 tools-trace/debug-as-a-value-prints-with-its-line.cp	wrong-reject	check: program:9:24: E0201: no `debug` in scope
 tools-trace/debug-prints-value-with-its-line.cp	wrong-reject	check: program:8:1: E0201: no `debug` in scope
 tools-trace/trap-flushes-output-and-shows-locals.cp	wrong-output	missing ["locals: xs = [1, 2, 3], i = 5"]
-traits/Acts/Action--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
-traits/Acts/AddAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
-traits/Acts/AffineAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
-traits/Acts/AssignAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
-traits/Acts/AssignAddAction--action.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
+traits/Acts/AssignAction--action.cp	timeout	the interpreter passed 10 s
+traits/Acts/AssignAddAction--action.cp	timeout	the interpreter passed 10 s
 traits/Add/Poly--add.cp	wrong-reject	check: std.poly:1036:20: E0606: `T` does not implement `Clone`
 traits/Bidir/Items--iter_rev.cp	wrong-reject	link: E9999: Raw IR: Items.iter_rev: a call of List.keys typed Struct(StructId(ItemNo(48234496)), [Error], []), not its result
 traits/Div/Poly--div.cp	wrong-reject	check: std.poly:1055:28: E0606: `T` does not implement `Clone`
@@ -812,11 +809,9 @@ traits/Show/MonoStack--show.cp	wrong-reject	check: std.seq:3536:32: E0606: `T` d
 traits/Show/PalindromicTree--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
 traits/Show/RelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 traits/Show/Rope--show.cp	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
-traits/Show/SegTree--show.cp	wrong-reject	check: std.segtree:101:52: E0302: expected `Range<Int>`, found `O`
 traits/Show/SegTree2D--show.cp	wrong-reject	check: std.segtree:1962:32: E0302: expected `R`, found `?R`
 traits/Show/SemiRelaxedConvolve--show.cp	wrong-reject	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 traits/Show/Trie--show.cp	wrong-reject	link: E9999: no impl provides `count` for this type
-traits/Show/WaveletMatrix--show.cp	wrong-reject	check: std.segtree:1973:28: E0302: a range's ends cannot be `?D`: it has no `Endpoint` impl
 traits/Sub/Poly--sub.cp	wrong-reject	check: std.poly:1039:20: E0606: `T` does not implement `Clone`
 traits/Versioned/PersistentLazySegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943046)), [Dom(program@4294967295.0#0), Int, Int], [[InstKey { func: Lambda(LambdaId(:0:1)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(:0:0)), targs: [], sets: [] }], [InstKey { func: Lambda(LambdaId(100:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(100:0:1)), targs: [Int], sets: [[], []] }], [], []])], [])
 traits/Versioned/PersistentSegTree--get.cp	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1 given a Struct(StructId(ItemNo(41943041)), [Struct(StructId(ItemNo(41943043)), [Dom(program@4294967295.0#0), Int], [[InstKey { func: Lambda(LambdaId(100:0:0)), targs: [Int], sets: [[], []] }], [InstKey { func: Lambda(LambdaId(100:0:1)), targs: [Int], sets: [[], []] }]])], [])

@@ -59,28 +59,19 @@ impl Checker<'_> {
     }
 
     /// The instance of `key` at `targs` (R08.2.13) checked alone, by a checker that checks
-    /// nothing else (structure.md change 1b, `instance`). `chain` is the instances link reached
-    /// it through, outermost first: one of the same fn at smaller type arguments is a growth,
-    /// said along the chain.
-    pub fn finish_instance(
-        mut self,
-        key: &BodyKey,
-        targs: &[Ty],
-        chain: &[(FnId, Vec<Ty>)],
-    ) -> InstanceAnswer {
+    /// nothing else (structure.md change 1b, `instance`), whichever calls reach it: link owns
+    /// which instances a program reaches and which grow.
+    pub fn finish_instance(mut self, key: &BodyKey, targs: &[Ty]) -> InstanceAnswer {
         let cx = &mut self.cx;
         let Some(g) = key.fn_id(cx.items) else {
             return InstanceAnswer::default();
         };
-        let at = cx.items.f(g).item.at(Span::default());
         let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
-        cx.inst_stack = chain.to_vec();
         let before = cx.domains.clone();
         let mut made = Vec::new();
-        let got = cx.check_instance(g, key.at_impl.clone(), targs, &at, &mut made);
-        let (copy, fixed) = got.map_or((None, Vec::new()), |(c, f)| (Some(c), f));
-        let mut msgs = std::mem::take(&mut cx.errors);
-        msgs.append(&mut cx.growth);
+        let (copy, fixed) = cx.check_instance(g, key.at_impl.clone(), targs, &mut made);
+        let copy = Some(copy);
+        let msgs = std::mem::take(&mut cx.errors);
         let typed = made.pop().map(|(_, _, tf)| tf);
         let lambdas = instances::made_lambdas(cx, &had);
         InstanceAnswer {

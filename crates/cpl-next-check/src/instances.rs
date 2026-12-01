@@ -5,73 +5,8 @@
 
 use super::*;
 use cpl_next_base::ids::SourceId;
-use cpl_next_ty::ty::grew;
-
-/// A call in a checked body: the fn or the trait's member it names, at its type arguments.
-#[derive(Clone)]
-pub(super) enum Edge {
-    Fn(FnId, Vec<Ty>),
-}
-
-fn edges(body: &TExpr, item: &ItemId, out: &mut Vec<(Edge, SourceId)>) {
-    body.each(&mut |e| {
-        if let TK::Block(stmts, _) = &e.kind {
-            stmts.iter().for_each(|s| region_edge(s, item, out));
-        }
-        let edge = match &e.kind {
-            TK::Call { f, .. } | TK::FnItem(f) => Edge::Fn(f.decl, f.targs.clone()),
-            _ => return,
-        };
-        out.push((edge, item.at(e.span)));
-    });
-}
-
-/// A `for` over a generator call is a region, not a call expression: its callee is a call too.
-fn region_edge(s: &TStmt, item: &ItemId, out: &mut Vec<(Edge, SourceId)>) {
-    let TStmt::Region {
-        callee: Callee::Fn(f),
-        recv,
-        args,
-        body,
-        ..
-    } = s
-    else {
-        return;
-    };
-    let at = (recv.iter().map(|r| &**r).chain(args))
-        .map(|(TArg::Value(e) | TArg::Mut(e))| e.span)
-        .next()
-        .unwrap_or(body.span);
-    out.push((Edge::Fn(f.decl, f.targs.clone()), item.at(at)));
-}
 
 impl Cx<'_> {
-    /// Checks `g` at `targs`, reached first by the call `at`: what is wrong inside one of its
-    /// walks is said at that call, with the field it is wrong at.
-    /// The calls of the top level's statements, each at its line.
-    pub(super) fn top_calls(&self, stmts: &[TStmt]) -> Vec<(Edge, SourceId)> {
-        let mut out = Vec::new();
-        let mut item = None;
-        for s in stmts {
-            match s {
-                TStmt::Item(i) => item = Some(i.clone()),
-                s => {
-                    let Some(item) = &item else { continue };
-                    region_edge(s, item, &mut out);
-                    s.each(&mut |e| edges(e, item, &mut out));
-                }
-            }
-        }
-        out
-    }
-    /// The calls of the body at hand.
-    pub(super) fn body_calls(&self, body: &TExpr) -> Vec<(Edge, SourceId)> {
-        let mut out = Vec::new();
-        edges(body, &self.b.item, &mut out);
-        out
-    }
-    /// Whether `t`, read through what is solved so far, names a type parameter, or with `var`
-    /// a variable still unsolved.
     /// `t`, settled in its caller's store, with each variable the caller left open a fresh one
     /// of the body at hand.
     pub(super) fn fresh_open(&mut self, t: &Ty) -> Ty {
@@ -92,131 +27,32 @@ impl Cx<'_> {
             t => t.clone(),
         }
     }
-    fn open_now(&self, t: &Ty, var: bool) -> bool {
-        match self.shallow(t) {
-            Ty::Var(_) => var,
-            Ty::Param(_) | Ty::Error => true,
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
-                self.open_now(&e, var)
-            }
-            Ty::Struct(_, ts, _) => ts.iter().any(|t| self.open_now(t, var)),
-            Ty::Fn(ps, r, _) => ps.iter().any(|t| self.open_now(t, var)) || self.open_now(&r, var),
-            _ => false,
-        }
-    }
-    /// The instances the body at hand needs before it closes: a call to a fn walking a type
-    /// parameter's fields at type arguments that walk decides (`chain`'s `T`, what it yields)
-    /// has its instance checked now, so what the instance fixes reaches this body's types.
-    pub(super) fn demand_open(&mut self, calls: Vec<(Edge, SourceId)>) {
-        for (e, _) in calls {
-            let Edge::Fn(g, t) = e;
-            // What the call passes in must be settled first: an instance checked over a literal's
-            // open type would pick that type's impls by itself.
-            let given = call::given(self.items, g);
-            let settled = (0..t.len()).all(|i| !self.open_now(&t[i], given.contains(&i)));
-            if !settled || !t.iter().any(|t| self.open_now(t, true)) {
-                continue;
-            }
-            if self.walks_only || !self.keyed.per_instance(g) {
-                continue;
-            }
-            let key: Vec<Ty> = t.iter().map(|t| self.concrete(t)).collect();
-            // A walk calling itself at the types it is checked at is that same instance.
-            if (self.inst_stack.iter()).any(|(h, ts)| *h == g && *ts == key) {
-                continue;
-            }
-            let Some(a) = self.keyed.instance(g, &key) else {
-                continue;
-            };
-            for (t, f) in t.iter().zip(&a.fixed) {
-                self.unify(t, f);
-            }
-        }
-    }
-    /// Checks `g`'s instance at `targs`, for the impl written at `im` when it does not write `g`, reached
-    /// from the call `at`; its copy, or `None` for one reaching itself at a type that grows.
+    /// Checks `g`'s instance at `targs`, for the impl written at `im` when it does not write
+    /// `g`: its copy and the type arguments its check fixed. What a walk finds wrong is said
+    /// with the field it is wrong at; the driver says it at the call that reached the instance.
     pub(super) fn check_instance(
         &mut self,
         g: FnId,
         im: Option<SourceId>,
         targs: &[Ty],
-        at: &SourceId,
         into: &mut Vec<(u64, FnId, TypedFn)>,
-    ) -> Option<(u64, Vec<Ty>)> {
-        let given = targs;
-        let targs: Vec<Ty> = given.iter().map(|t| self.concrete(t)).collect();
-        let targs = &targs[..];
-        let earlier = (self.inst_stack.iter().rev()).find(|(h, t0)| *h == g && grew(targs, t0));
-        if let Some((_, t0)) = earlier {
-            let (t0, stack) = (t0.clone(), self.inst_stack.clone());
-            self.grows(g, &t0, targs, &stack, at.clone());
-            return None;
-        }
+    ) -> (u64, Vec<Ty>) {
+        let targs: Vec<Ty> = targs.iter().map(|t| self.concrete(t)).collect();
         let body = self.body_key(g, im);
-        let k = copy_of(&body, Some(targs));
-        self.ids.insts.insert((body.clone(), targs.to_vec()), k);
+        let k = copy_of(&body, Some(&targs));
+        self.ids.insts.insert((body, targs.clone()), k);
         let n = self.errors.len();
-        let outer = std::mem::take(&mut self.walk_errs);
-        self.inst_stack.push((g, targs.to_vec()));
-        let tf = self.nested(g, k, Some(targs.to_vec()));
-        self.inst_stack.pop();
+        let tf = self.nested(g, k, Some(targs));
         let fixed = std::mem::take(&mut self.inst_done);
-        for (t, f) in given.iter().zip(&fixed) {
-            self.unify(t, f);
-        }
-        self.ids.insts.remove(&(body.clone(), targs.to_vec()));
-        // What the copy says that the generic check of the body said already is said once.
-        let copy = self.errors.split_off(n);
-        let fresh: Vec<Msg> = copy
-            .into_iter()
-            .filter(|m| !self.errors.contains(m))
-            .collect();
-        let mut said = std::mem::replace(&mut self.walk_errs, outer);
-        said.extend(fresh);
-        // Another call reached the same instance first: this check of it is that one's.
-        if let Some(&old) = self.ids.insts.get(&(body.clone(), fixed.clone())) {
-            return Some((old, fixed));
-        }
-        self.ids.insts.insert((body, fixed.clone()), k);
-        into.push((k, g, tf));
-        let name = self.items.f(g).name.clone();
-        let shown: Vec<String> = fixed.iter().map(|t| self.show(t)).collect();
-        let label = format!("this call checks `{name}` at `{}`", shown.join(", "));
-        for mut m in said {
-            m.labels.insert(0, (at.clone(), label.clone()));
-            m.at = Some(at.clone());
+        let mut said = std::mem::take(&mut self.walk_errs);
+        said.extend(self.errors.split_off(n));
+        for m in said {
             if !self.errors.contains(&m) {
                 self.errors.push(m);
             }
         }
-        Some((k, fixed))
-    }
-    /// A walk reached again at larger type arguments than it is being checked at: its
-    /// instances would never end (R08.2.13).
-    fn grows(&mut self, g: FnId, t0: &[Ty], t: &[Ty], stack: &[(FnId, Vec<Ty>)], at: SourceId) {
-        let show = |cx: &Self, ts: &[Ty]| -> String {
-            ts.iter().map(|t| cx.show(t)).collect::<Vec<_>>().join(", ")
-        };
-        let from = stack.iter().rposition(|(h, _)| *h == g).unwrap_or(0);
-        let mut names: Vec<String> = (stack[from..].iter())
-            .map(|(h, _)| self.items.f(*h).name.clone())
-            .collect();
-        names.dedup();
-        let text = format!(
-            "`{}` reaches itself at `{}` while checked at `{}`: a walk of a type parameter's fields is checked at each type it is called at, and these grow without end",
-            names.join("` → `"),
-            show(self, t),
-            show(self, t0),
-        );
-        let code = cpl_diag::codes::GROWING_INSTANTIATION;
-        let mut msg = Msg::at(at, Msg::verdict(code, text));
-        msg.help = Some(
-            "walk a field's own fields in its type's impl, so each type is walked by its own"
-                .to_string(),
-        );
-        if !self.growth.contains(&msg) {
-            self.growth.push(msg);
-        }
+        into.push((k, g, tf));
+        (k, fixed)
     }
 }
 

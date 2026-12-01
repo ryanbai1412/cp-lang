@@ -18,13 +18,14 @@ use sets::{Added, Frame, Gather, Grown, Read};
 
 mod inputs;
 mod reach;
-pub use reach::{join_adds, Chain, NoBodies, Reach, Reachable, Reached};
+pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached, Via};
 mod canon;
 mod consts;
 mod events;
 mod origins;
 mod sets;
 mod share;
+mod via;
 pub use canon::canonicalize;
 pub use events::add_events;
 
@@ -106,6 +107,13 @@ struct Link<'a> {
     asked: HashMap<(FnId, Vec<Ty>), Option<u64>>,
     /// The instance being made, whose body asks for the instances it calls.
     linking: FuncKey,
+    /// The instance being made, by number; its body's sites; the call at hand's site; every
+    /// call and instance ask made, for where each instance is said to be reached ([`via`]).
+    cur: usize,
+    sites: Vec<cpl_next_base::ids::SourceId>,
+    site: Option<cpl_next_base::ids::SourceId>,
+    calls: Vec<via::Call>,
+    asks: Vec<via::Ask>,
     /// What every body reached so far gives sets: the top level's, then each body's.
     adds: std::cell::RefCell<SetAdds>,
     keys: Vec<InstKey>,
@@ -290,6 +298,11 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         asker: HashMap::new(),
         asked: HashMap::new(),
         linking: FuncKey::Main,
+        cur: 0,
+        sites: Vec::new(),
+        site: None,
+        calls: Vec::new(),
+        asks: Vec::new(),
         adds: Default::default(),
         keys: Vec::new(),
         index: HashMap::new(),
@@ -432,6 +445,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             };
             l.reach_consts(&key.func, f);
             l.linking = key.func.clone();
+            (l.cur, l.sites, l.site) = (insts.len(), f.sites.clone(), None);
             let mut inst = match item_value(d, &key) {
                 true => value_only(f),
                 false => l.instance(f, &env),
@@ -458,6 +472,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         let f = &*body;
         l.reach_consts(&key.func, f);
         l.linking = key.func.clone();
+        (l.cur, l.sites, l.site) = (insts.len(), f.sites.clone(), None);
         let env = Env {
             targs: &key.targs,
             sets: &key.sets,
@@ -478,7 +493,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     let globals = l.globals.clone();
     let mut global_rows: Vec<GlobalRow> = top.globals.iter().map(|g| g.row.clone()).collect();
     global_rows.append(&mut l.const_rows);
-    let reached = l.reached.take();
+    let reached = via::placed(l.reached.take(), &l.keys, &l.calls, &l.asks);
     let mut p = Program {
         insts,
         index: l.index,
@@ -735,12 +750,16 @@ impl Link<'_> {
         }
     }
     fn intern(&mut self, k: InstKey) -> usize {
-        if let Some(i) = self.index.get(&k) {
-            return *i;
-        }
-        self.keys.push(k.clone());
-        self.index.insert(k, self.keys.len() - 1);
-        self.keys.len() - 1
+        let i = match self.index.get(&k) {
+            Some(i) => *i,
+            None => {
+                self.keys.push(k.clone());
+                self.index.insert(k, self.keys.len() - 1);
+                self.keys.len() - 1
+            }
+        };
+        self.calls.push((self.cur, i, self.site.clone()));
+        i
     }
     /// A type argument as written: a constant range keeps its ends, so its instance is its own.
     fn targ(&mut self, t: &Ty, env: &Env) -> CTy {
@@ -906,58 +925,6 @@ impl Link<'_> {
             sets: f.sets.iter().map(|s| self.set(s, env)).collect(),
         };
         self.per_instance(k)
-    }
-    /// An instance of a fn walking a type parameter's fields is the copy the checker checked
-    /// at its type arguments (R08.2.13).
-    pub(crate) fn per_instance(&mut self, k: InstKey) -> InstKey {
-        let FuncKey::Decl(g) = k.func else {
-            return k;
-        };
-        if self.body(&k.func).is_none() {
-            return k;
-        }
-        let ask = (g, k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>());
-        let c = match self.asked.get(&ask) {
-            Some(c) => *c,
-            None => {
-                if let Some(by) = self.made_by.get(&self.linking) {
-                    self.asker.insert(ask.clone(), by.clone());
-                }
-                // Each asker was asked before what it asks, so the chain ends.
-                let mut chain = Vec::new();
-                let mut up = self.asker.get(&ask);
-                while let Some(d) = up {
-                    chain.push(d.clone());
-                    up = self.asker.get(d);
-                }
-                chain.reverse();
-                if self.grows(g, &ask.1, &chain) {
-                    self.asked.insert(ask, None);
-                    return k;
-                }
-                let reach = Reach::Instance(g, ask.1.clone(), Vec::new());
-                self.reached.borrow_mut().push(reach);
-                let made = self.bodies.instance(g, &ask.1, &[]);
-                let c = made.map(|(c, r)| {
-                    self.absorb(&r);
-                    let mut made = self.made.borrow_mut();
-                    for f in &r.funcs {
-                        made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
-                    }
-                    self.made_by.insert(FuncKey::Ctx(g, c), ask.clone());
-                    c
-                });
-                self.asked.insert(ask, c);
-                c
-            }
-        };
-        match c {
-            Some(c) => InstKey {
-                func: FuncKey::Ctx(g, c),
-                ..k
-            },
-            None => k,
-        }
     }
     /// The set parameters a fn's generic IR names anywhere. A lambda's set argument counts only
     /// where that lambda names it: a set a nested closure is given but never uses is no set the
@@ -1440,6 +1407,7 @@ impl Link<'_> {
                     read
                 } else {
                     // A method an impl gives as an intrinsic is that operation.
+                    self.site = self.sites.get(*at as usize).cloned();
                     let key = self.key(t, env);
                     let intr = match &key {
                         Some(InstKey {

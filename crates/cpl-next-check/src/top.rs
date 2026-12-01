@@ -124,9 +124,7 @@ impl Cx<'_> {
         if let Some(t) = &want {
             e = self.coerce(e, t);
         }
-        let mut calls = self.top_calls(&out);
-        calls.extend(self.body_calls(&e));
-        self.close_body(calls);
+        self.close_body();
         self.zonk_expr(&mut e);
         for s in &mut out {
             self.zonk_stmt(s);

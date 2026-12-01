@@ -613,8 +613,6 @@ impl Cx<'_> {
             return Self::error_node(span);
         }
         self.solve(false);
-        let at = self.b.item.at(span);
-        self.demand_open(vec![(instances::Edge::Fn(f.decl, f.targs.clone()), at)]);
         if fd.same_keys {
             self.same_keys(&args, span);
         }
