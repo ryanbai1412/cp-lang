@@ -300,7 +300,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-diag",
  "cpl-next-base",
- "cpl-next-ir",
+ "cpl-next-ops",
  "cpl-next-syntax",
  "cpl-next-ty",
 ]
@@ -327,6 +327,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-diag",
  "cpl-next-base",
+ "cpl-next-ops",
  "cpl-next-ty",
  "cpl-prim",
 ]
@@ -350,6 +351,14 @@ dependencies = [
  "cpl-next-check",
  "cpl-next-decls",
  "cpl-next-ir",
+ "cpl-next-ty",
+]
+
+[[package]]
+name = "cpl-next-ops"
+version = "0.3.0"
+dependencies = [
+ "cpl-diag",
  "cpl-next-ty",
 ]
 

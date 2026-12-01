@@ -23,52 +23,56 @@ deps = []
 rank = 3
 deps = ["cpl-next-base", "cpl-prim", "cpl-diag"]
 
-[cpl-next-decls]
+[cpl-next-ops]
 rank = 4
-deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-diag"]
+deps = ["cpl-next-ty", "cpl-diag"]
+
+[cpl-next-decls]
+rank = 5
+deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-next-ops", "cpl-diag"]
 
 [cpl-next-check]
-rank = 5
-deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-next-decls", "cpl-diag"]
+rank = 6
+deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-next-ops", "cpl-next-decls", "cpl-diag"]
 
 [cpl-next-ir]
-rank = 5
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-prim"]
+rank = 6
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ops", "cpl-prim"]
 
 [cpl-next-lower]
-rank = 6
+rank = 7
 deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-decls", "cpl-next-check", "cpl-next-ir"]
 
 [cpl-next-link]
-rank = 7
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
-
-[cpl-next-own]
 rank = 8
 deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
 
-[cpl-next-opt]
+[cpl-next-own]
 rank = 9
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+
+[cpl-next-opt]
+rank = 10
 deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir", "cpl-prim"]
 
 [cpl-next-interp]
-rank = 10
+rank = 11
 deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir", "cpl-prim"]
 
 [cpl-next-engine]
-rank = 10
+rank = 11
 deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir", "cpl-prim"]
 
 [cpl-next-cpp]
-rank = 10
+rank = 11
 deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
 
 [cpl-next-testkit]
-rank = 11
+rank = 12
 deps = ["cpl-next"]
 
 [cpl-next]
-rank = 11
+rank = 12
 deps = [
     "cpl-next-base", "cpl-next-syntax", "cpl-next-db", "cpl-next-ty", "cpl-next-decls",
     "cpl-next-check", "cpl-next-ir", "cpl-next-lower", "cpl-next-link", "cpl-next-own",
@@ -77,7 +81,7 @@ deps = [
 ]
 
 [cpl-facade]
-rank = 12
+rank = 13
 deps = ["cpl-next", "cpl-contract", "cpl-diag", "cpl-json"]
 
 [tools]

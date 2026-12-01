@@ -1,0 +1,10 @@
+[package]
+name = "cpl-next-ops"
+description = "What each scalar operation computes and how it fails, written once for every backend and for constant folding."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-diag.workspace = true
+cpl-next-ty.workspace = true

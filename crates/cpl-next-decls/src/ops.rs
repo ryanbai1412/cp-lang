@@ -1,7 +1,6 @@
 //! What a written operator computes: the one map from the surface operators to the IR's
 //! operations, which constant evaluation and lowering both read.
 
-use cpl_next_ir::ops::{self, Operand};
 use cpl_next_syntax::ops::{BinOp, UnOp};
 use cpl_next_ty::intr::Intr;
 
@@ -37,11 +36,8 @@ pub fn un_intr(op: UnOp) -> Option<Intr> {
 /// so the end is not a constant and the run reports it (R09.3).
 pub fn fold(op: Intr, xs: &[i64]) -> Option<i64> {
     match *xs {
-        [a] => {
-            let w = ops::unary(op, ops::sig(op, Operand::Int), [a as u64, 0]).ok()?;
-            Some(w[0] as i64)
-        }
-        [a, b] => ops::int(op, a, b).ok(),
+        [a] if op == Intr::Neg => cpl_next_ops::neg(a).ok(),
+        [a, b] => cpl_next_ops::int(op, a, b).ok(),
         _ => None,
     }
 }

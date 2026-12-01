@@ -165,7 +165,7 @@ fn measure(
                     .get(d)
                     .is_some_and(|l| l.rank < layer.rank || d == "cpl-next-testkit")
                     || shared.contains(d)
-                    || layer.rank >= 11;
+                    || layer.rank >= 12;
                 if !fine {
                     add(&mut f, "arch-deps", format!("{name} -dev-> {d}"), 1);
                 }

@@ -19,7 +19,6 @@
 "cpl-lint -> cpl-syntax" = 1
 "cpl-lsp -> cpl-syntax" = 1
 "cpl-next-db -> cpl-next-base" = 1
-"cpl-next-decls -> cpl-next-ir" = 1
 "cpl-next-ir -> cpl-diag" = 1
 "cpl-next-link -> cpl-diag" = 1
 "cpl-next-lower -> cpl-diag" = 1
@@ -43,7 +42,6 @@
 "crates/cpl-next-decls/src/decls/tyconv.rs" = 1450
 "crates/cpl-next-engine/src/compile.rs" = 1675
 "crates/cpl-next-engine/src/peep.rs" = 1425
-"crates/cpl-next-ir/src/ops.rs" = 1275
 "crates/cpl-next-link/src/lib.rs" = 2050
 "crates/cpl-next-lower/src/lib.rs" = 1950
 "crates/cpl-next-own/src/inst.rs" = 2075
@@ -77,7 +75,6 @@
 "crates/cpl-next-check/src/top.rs" = 1
 "crates/cpl-next-check/src/unify.rs" = 6
 "crates/cpl-next-check/src/variants.rs" = 3
-"crates/cpl-next-cpp/src/lib.rs" = 6
 "crates/cpl-next-decls/src/decls.rs" = 68
 "crates/cpl-next-decls/src/decls/collect.rs" = 23
 "crates/cpl-next-decls/src/decls/collect/merge.rs" = 15
@@ -91,7 +88,6 @@
 "crates/cpl-next-decls/src/modules.rs" = 9
 "crates/cpl-next-decls/src/sym.rs" = 1
 "crates/cpl-next-decls/src/synth.rs" = 2
-"crates/cpl-next-engine/src/peep.rs" = 1
 "crates/cpl-next-ir/src/last.rs" = 3
 "crates/cpl-next-ir/src/layout.rs" = 1
 "crates/cpl-next-ir/src/prog.rs" = 6
@@ -110,15 +106,14 @@
 "crates/cpl-next-ty/src/ty.rs" = 3
 
 [no-name-gates]
+"crates/cpl-next-ops/src/rules.rs" = 1
 "crates/cpl-next-check/src/domain.rs" = 1
 "crates/cpl-next-check/src/lib.rs" = 2
 "crates/cpl-next-check/src/stmt.rs" = 1
 "crates/cpl-next-check/src/unify.rs" = 1
-"crates/cpl-next-cpp/src/lib.rs" = 3
 "crates/cpl-next-decls/src/decls/attr_rules.rs" = 1
 "crates/cpl-next-decls/src/modules.rs" = 1
 "crates/cpl-next-ir/src/ops.rs" = 1
-"crates/cpl-next-ir/src/ops/rules.rs" = 1
 
 [shims]
 "xtask/src/arch.rs" = 2
