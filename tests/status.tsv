@@ -4436,7 +4436,8 @@ core-07/break-through-a-fused-filter-of-a-generator.cp	run	canonical	pass
 core-07/break-through-a-fused-filter-of-a-generator.cp	run	cpp	pass	
 core-07/break-through-a-fused-filter-of-a-generator.cp	run	engine	pass	
 core-07/break-through-a-fused-filter-of-a-generator.cp	run	interp	pass	
-core-07/bsearch-equal-range.cp	check	next	wrong-reject	check: std.seq:2892:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
+core-07/bsearch-equal-range.cp	check	next	error-typed	
+core-07/bsearch-equal-range.cp	run	canonical	pass	
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	check	next	unbuilt	check: program:9:5: slice: an operator on `Cut<_>` (its operator trait)
 core-07/bsearch-on-list-is-int.cp	check	next	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<_>`
 core-07/chain-fn.cp	check	next	pass	
@@ -4785,7 +4786,10 @@ core-07/materialize.cp	run	cpp	pass
 core-07/materialize.cp	run	engine	pass	
 core-07/materialize.cp	run	interp	pass	
 core-07/max-key-is-the-argmax-spelling.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
-core-07/min-k-max-k.cp	check	next	wrong-reject	check: std.seq:2808:13: E0606: `K` does not implement `Ord`
+core-07/min-k-max-k.cp	check	next	pass	
+core-07/min-k-max-k.cp	run	canonical	pass	
+core-07/min-k-max-k.cp	run	engine	pass	
+core-07/min-k-max-k.cp	run	interp	pass	
 core-07/min-max-optional-first-tie.cp	check	next	pass	
 core-07/min-max-optional-first-tie.cp	run	canonical	pass	
 core-07/min-max-optional-first-tie.cp	run	engine	pass	
@@ -5971,8 +5975,14 @@ core-08/trait-impl-for-f64-is-found-by-a-bound.cp	check	next	pass
 core-08/trait-impl-for-f64-is-found-by-a-bound.cp	run	canonical	pass	
 core-08/trait-impl-for-f64-is-found-by-a-bound.cp	run	engine	pass	
 core-08/trait-impl-for-f64-is-found-by-a-bound.cp	run	interp	pass	
-core-08/trait-law-calls-impl-fn.cp	check	next	wrong-reject	check: program:11:7: E0203: `S` has no `op`
-core-08/trait-laws-are-a-derived-member.cp	check	next	wrong-reject	check: program:21:5: E0203: `Plus` has no member `laws`
+core-08/trait-law-calls-impl-fn.cp	check	next	pass	
+core-08/trait-law-calls-impl-fn.cp	run	canonical	pass	
+core-08/trait-law-calls-impl-fn.cp	run	engine	pass	
+core-08/trait-law-calls-impl-fn.cp	run	interp	pass	
+core-08/trait-laws-are-a-derived-member.cp	check	next	pass	
+core-08/trait-laws-are-a-derived-member.cp	run	canonical	pass	
+core-08/trait-laws-are-a-derived-member.cp	run	engine	pass	
+core-08/trait-laws-are-a-derived-member.cp	run	interp	pass	
 core-08/trait-message-bound-holds.cp	check	next	pass	
 core-08/trait-message-bound-holds.cp	run	canonical	pass	
 core-08/trait-message-bound-holds.cp	run	cpp	pass	
@@ -12594,7 +12604,10 @@ std-graph/functional-cycles-of-a-permutation-match-brute.cp	check	next	pass
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	run	canonical	pass	
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	run	engine	pass	
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	run	interp	pass	
-std-graph/functional-walks-match-brute-with-jump-pointers.cp	check	next	timeout	the interpreter passed 10 s
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	check	next	pass	
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	run	canonical	pass	
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	run	engine	pass	
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	run	interp	pass	
 std-graph/functional.cp	check	next	pass	
 std-graph/functional.cp	run	canonical	pass	
 std-graph/functional.cp	run	engine	pass	
@@ -13446,7 +13459,7 @@ std-lazy/lazy-treap-insert-sorted-dups.cp	run	canonical	pass
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	cpp	pass	
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	engine	pass	
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	interp	pass	
-std-lazy/lazy-treap-reverse-matches-brute.cp	check	next	wrong-reject	check: program:45:29: E0302: expected `List<Int>`, found `Slice<List<Int>>`
+std-lazy/lazy-treap-reverse-matches-brute.cp	check	next	wrong-reject	own: program:49:12: E0608: `t` was moved into another binding; use `.clone()` there to keep both
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	check	next	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	canonical	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	cpp	pass	
@@ -13809,10 +13822,7 @@ std-math/to-str.cp	run	cpp	pass
 std-math/to-str.cp	run	engine	pass	
 std-math/to-str.cp	run	interp	pass	
 std-matrix/bigger.cp	check	next	pass	
-std-matrix/bigger.cp	run	canonical	pass	
 std-matrix/bigger.cp	run	cpp	pass	
-std-matrix/bigger.cp	run	engine	pass	
-std-matrix/bigger.cp	run	interp	pass	
 std-matrix/bitmat.cp	check	next	pass	
 std-matrix/bitmat.cp	run	canonical	pass	
 std-matrix/bitmat.cp	run	cpp	pass	
@@ -13828,7 +13838,7 @@ std-matrix/det-f64-singular-is-zero.cp	run	canonical	pass
 std-matrix/det-f64-singular-is-zero.cp	run	cpp	pass	
 std-matrix/det-f64-singular-is-zero.cp	run	engine	pass	
 std-matrix/det-f64-singular-is-zero.cp	run	interp	pass	
-std-matrix/elim.cp	check	next	wrong-reject	check: std.seq:1278:33: E0201: no `copy` in scope, and not in the stdlib (yet)
+std-matrix/elim.cp	check	next	wrong-reject	check: std.matrix:1175:37: E0203: `Mat<T>` has no member `clone`
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	check	next	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	canonical	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	cpp	pass	
@@ -14678,7 +14688,10 @@ std-poly/stirling2-row-zero-is-one.cp	run	engine	pass
 std-poly/stirling2-row-zero-is-one.cp	run	interp	pass	
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	wrong-reject	check: program:7:5: E0303: expected 1 arguments, found 2
-std-prefix/built-prefix-at-position-folds-through.cp	check	next	wrong-reject	check: program:8:7: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/built-prefix-at-position-folds-through.cp	check	next	pass	
+std-prefix/built-prefix-at-position-folds-through.cp	run	canonical	pass	
+std-prefix/built-prefix-at-position-folds-through.cp	run	engine	pass	
+std-prefix/built-prefix-at-position-folds-through.cp	run	interp	pass	
 std-prefix/ctor-on-list-takes-the-list-shape.cp	check	next	wrong-reject	check: program:4:22: E0302: expected `Prefix<Int>`, found `Prefix<_, Int>`
 std-prefix/ctor-shape-read-from-new.cp	check	next	wrong-reject	check: program:9:21: E0302: expected `Tally<Int>`, found `Tally<_, Int>`
 std-prefix/cut-table-by-signature-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 10, got: check: program:10:7: E0305: `Counts` is not indexed: it has no `Indexed` impl
@@ -14707,8 +14720,8 @@ std-prefix/prefix-bodies.cp	check	next	wrong-reject	check: program:7:39: E0201: 
 std-prefix/prefix-on-grid-is-2d.cp	check	next	wrong-reject	check: program:6:7: E0303: expected 1 arguments, found 2
 std-prefix/prefix-over-list.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-prefix/prefix-suffix-fold-whole.cp	check	next	wrong-reject	check: program:4:9: E0203: `Rev<List<Int>>` has no member `scan`
-std-prefix/rev-scan-all-reads-the-first-cut.cp	check	next	wrong-reject	check: program:5:45: E0305: `Prefix<K, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/rev-scan-folds-right-of-each-cut.cp	check	next	wrong-reject	check: program:7:23: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/rev-scan-all-reads-the-first-cut.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.K#
+std-prefix/rev-scan-folds-right-of-each-cut.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.V#
 std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/scan-at-position-folds-through.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
 std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<_, Int>` is not indexed: it has no `Indexed` impl
@@ -14717,8 +14730,14 @@ std-prefix/scan-fn-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 
 std-prefix/scan-fn-range-array-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 6, got: check: program:6:23: E0305: `Prefix<0..=2, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-index-by-another-domain.cp	check	next	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 5, got: check: program:5:7: E0305: `Prefix<0..3, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-int-index-is-cut.cp	check	next	wrong-reject	check: program:13:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-max-of-bounded.cp	check	next	wrong-reject	check: program:7:7: E0305: `Prefix<I, 1..=9>` is not indexed: it has no `Indexed` impl
+std-prefix/scan-int-index-is-cut.cp	check	next	pass	
+std-prefix/scan-int-index-is-cut.cp	run	canonical	pass	
+std-prefix/scan-int-index-is-cut.cp	run	engine	pass	
+std-prefix/scan-int-index-is-cut.cp	run	interp	pass	
+std-prefix/scan-max-of-bounded.cp	check	next	pass	
+std-prefix/scan-max-of-bounded.cp	run	canonical	pass	
+std-prefix/scan-max-of-bounded.cp	run	engine	pass	
+std-prefix/scan-max-of-bounded.cp	run	interp	pass	
 std-prefix/scan-min-range-fold-traps.cp	check	next	wrong-reject	check: program:6:16: E0302: expected `Cut<_>`, found `Int`
 std-prefix/scan-of-list-int-is-cut.cp	check	next	pass	
 std-prefix/scan-of-list-int-is-cut.cp	run	canonical	pass	
@@ -16555,7 +16574,7 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	link: E9999: Raw IR: lazy_link_cut_matches_a_brute_forest: LazyLinkCut.new's param 2, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	

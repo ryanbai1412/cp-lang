@@ -108,6 +108,26 @@ pub fn result_sccs<S, K: Ord>(calls: &[(FnId, S, FnId)], at: impl Fn(FnId) -> K)
     out
 }
 
+impl Impls<'_> {
+    /// The trait arguments of `tr` that `t`'s one impl of it gives: `[]` for `impl Op for S`,
+    /// `[Int]` for `impl Op<Int> for S`. None with no impl, or with impls at several arguments.
+    pub fn trait_args(&self, t: &Ty, tr: TraitId) -> Option<Vec<Ty>> {
+        if self.items.t(tr).defaults.is_empty() {
+            return self.has_impl(t, tr).then(Vec::new);
+        }
+        let mut args = (self.impls_of(tr)).filter_map(|im| {
+            let tys = self.fits_impl(im, t)?;
+            let sub = Subst {
+                tys: &tys,
+                sets: &[],
+            };
+            Some(im.trait_.args.iter().map(|a| sub.ty(a)).collect::<Vec<_>>())
+        });
+        let one = args.next()?;
+        args.all(|a| a == one).then_some(one)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::result_sccs;

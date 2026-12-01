@@ -47,7 +47,9 @@ pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
     takes_values, targ_kinds, BodyScope, Doms,
 };
-pub(crate) use tyconv::{by_arity, fields_of_record, fill_defaults, record_of, unnamed};
+pub(crate) use tyconv::{
+    by_arity, fields_of_record, fill_defaults, generic_args, path_text, record_of, unnamed,
+};
 
 /// A module: the core, a library file or the program.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord, Default)]

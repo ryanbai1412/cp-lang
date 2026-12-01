@@ -160,7 +160,9 @@ impl<'a> Infer<'a> {
                 self.pick(tag, ints, span)
             }
             SynthBody::IntToEnum { .. } => self.int_to_enum(first, ret, span),
-            SynthBody::Laws { laws, keys } => self.laws_list(&first, laws, keys, ret, span),
+            SynthBody::Laws { laws, keys, of } => {
+                self.laws_list(&first, laws, keys, *of, ret, span)
+            }
             SynthBody::ProductCount { .. }
             | SynthBody::EnumCount(_)
             | SynthBody::MadeStatic { .. } => self.synth_static(f, b, ret, span),

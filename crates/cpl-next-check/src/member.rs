@@ -657,19 +657,16 @@ impl<'a> Infer<'a> {
             };
             return Some(self.static_call(Ty::Param(i), tr, m, name, call, span));
         }
-        let found: Vec<(TraitId, FnId)> = (name
+        let found: Vec<(decls::TraitRef, FnId)> = (name
             .sym
             .map_or_else(Vec::new, |s| self.methods.traits_declaring(s))
             .into_iter())
         .filter_map(|tr| {
-            let td = self.items.t(tr);
-            let m = member_of(&td.methods, name)?;
+            let m = member_of(&self.items.t(tr).methods, name)?;
             let fd = self.items.f(m);
-            (fd.self_mode == SelfMode::None
-                && takes(fd, call)
-                && td.defaults.is_empty()
-                && self.impls().has_impl(&t, tr))
-            .then_some((tr, m))
+            (fd.self_mode == SelfMode::None && takes(fd, call)).then_some(())?;
+            let args = self.impls().trait_args(&t, tr)?;
+            Some((decls::TraitRef { tr, args }, m))
         })
         .collect();
         // An impl for a written type beats a blanket one of another trait (R08.1.4): `Cut<D>`'s
@@ -683,16 +680,16 @@ impl<'a> Infer<'a> {
                 decls::impl_rank(self.items, self.impls().imp(*k))
             })
         };
-        let best = found.iter().map(|&(tr, _)| rank(tr)).min();
-        let found: Vec<(TraitId, FnId)> = found
+        let best = found.iter().map(|(r, _)| rank(r.tr)).min();
+        let mut found: Vec<(decls::TraitRef, FnId)> = found
             .into_iter()
-            .filter(|&(tr, _)| Some(rank(tr)) == best)
+            .filter(|(r, _)| Some(rank(r.tr)) == best)
             .collect();
-        let (tr, m) = match found[..] {
+        let (r, m) = match &found[..] {
             [] => return None,
-            [one] => one,
+            [_] => found.remove(0),
             [(a, _), (b, _), ..] => {
-                let (a, b) = (&self.items.t(a).name, &self.items.t(b).name);
+                let (a, b) = (&self.items.t(a.tr).name, &self.items.t(b.tr).name);
                 let msg = format!(
                     "`{}` has `{}` from `{a}` and from `{b}`: say which, as `{a}.{}` (R08.1.4)",
                     self.show(&t),
@@ -702,10 +699,6 @@ impl<'a> Infer<'a> {
                 self.err(span, Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, msg));
                 return Some(Self::error_node(span));
             }
-        };
-        let r = decls::TraitRef {
-            tr,
-            args: Vec::new(),
         };
         self.b
             .obligations

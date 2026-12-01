@@ -7,6 +7,9 @@ use super::member::Called;
 use super::*;
 use cpl_next_decls::decls::Role;
 
+/// Laws by name with the type and set arguments their fns take.
+type LawSource = (Vec<(Sym, FnId)>, Vec<Ty>, Vec<SetTy>);
+
 impl<'a> Infer<'a> {
     /// `[(name: "assoc", sizes: s => [..], holds: (s, picks) => assoc(me, ..)), ..]`.
     pub(super) fn laws_list(
@@ -14,15 +17,17 @@ impl<'a> Infer<'a> {
         me: &TExpr,
         laws: &[(Sym, Vec<usize>)],
         keys: &[Sym],
+        of: Option<(decls::ModId, Sym)>,
         ret: &Ty,
         span: Span,
     ) -> TExpr {
-        let (Ty::Struct(_, rows_of, _), Ty::Struct(s, targs, sets)) =
-            (self.shallow(ret), self.shallow(&me.ty))
-        else {
+        let Ty::Struct(_, rows_of, _) = self.shallow(ret) else {
             return Self::error_node(span);
         };
-        let Some(row) = rows_of.first().cloned() else {
+        let (Some(row), Some((own, targs, sets))) =
+            (rows_of.first().cloned(), self.law_source(&me.ty, of))
+        else {
+            self.err(span, Msg::internal("a derived `laws` has no laws to list"));
             return Self::error_node(span);
         };
         let tys = self.field_tys(&row).map(|(_, t)| t).unwrap_or_default();
@@ -33,7 +38,6 @@ impl<'a> Infer<'a> {
             );
             return Self::error_node(span);
         };
-        let own = self.items.s(s).laws.clone();
         let mut rows = Vec::new();
         for (name, picks) in laws {
             let Some(&(_, law)) = own.iter().find(|(n, _)| n == name) else {
@@ -59,6 +63,31 @@ impl<'a> Infer<'a> {
             });
         }
         self.list_of(rows, span)
+    }
+
+    /// The laws `laws` lists, each with the type arguments its fn takes: a struct's own, or
+    /// those of trait `of` with `Self` and the trait arguments of `me`'s impl of it.
+    fn law_source(&self, me: &Ty, of: Option<(decls::ModId, Sym)>) -> Option<LawSource> {
+        let me = self.shallow(me);
+        let Some((m, name)) = of else {
+            let Ty::Struct(s, targs, sets) = me else {
+                return None;
+            };
+            return Some((self.items.s(s).laws.clone(), targs, sets));
+        };
+        let Some(decls::Named::Trait(t)) = self.named(m, self.items.text(name)) else {
+            return None;
+        };
+        let impls = self.impls();
+        let (im, binds) =
+            (impls.impls_of(t)).find_map(|im| impls.fits_impl(im, &me).map(|b| (im, b)))?;
+        let sub = cpl_next_ty::ty::Subst {
+            tys: &binds,
+            sets: &[],
+        };
+        let args = im.trait_.args.iter().map(|a| sub.ty(a));
+        let targs = std::iter::once(me.clone()).chain(args).collect();
+        Some((self.items.t(t).laws.clone(), targs, Vec::new()))
     }
 
     /// `s => [pool_0(s).len, ..]`, a pool per law parameter.

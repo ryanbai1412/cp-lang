@@ -969,6 +969,8 @@ pub enum SynthBody {
     Laws {
         laws: Vec<(Sym, Vec<usize>)>,
         keys: Vec<Sym>,
+        /// The trait whose laws they are, by its module and name, or none for the struct's own.
+        of: Option<(crate::decls::ModId, Sym)>,
     },
 }
 
