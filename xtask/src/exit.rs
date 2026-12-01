@@ -127,12 +127,23 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
         "p1.5a" => out.extend(rows_unpassed(root, VIEW_ROWS)),
         "p1.6" => {
             out.extend(crate::forms::check(root, false));
-            // A verifier fault is an internal diagnostic naming its stage: `Raw IR: ...`.
+            // A verifier fault is an internal diagnostic naming its stage: `Raw IR: ...`; a
+            // `status: CASE check next` debt row owes its fix to a later step.
             let status = read(&root.join("tests/status.tsv"));
             let faults = (status.lines())
                 .filter(|l| IR_STAGES.iter().any(|s| l.contains(&format!("{s} IR: "))))
                 .filter_map(|l| l.split('\t').next());
-            let faults: std::collections::BTreeSet<&str> = faults.collect();
+            let ledger = read(&root.join(crate::debt::LEDGER));
+            let owed: Vec<String> = (crate::debt::parse(&ledger).unwrap_or_default().iter())
+                .filter_map(|d| {
+                    d.fields
+                        .get("item")?
+                        .strip_prefix("status: ")
+                        .map(String::from)
+                })
+                .collect();
+            let owed = |c: &str| owed.iter().any(|o| o == &format!("{c} check next"));
+            let faults: std::collections::BTreeSet<&str> = faults.filter(|c| !owed(c)).collect();
             out.extend(
                 faults
                     .iter()
