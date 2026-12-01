@@ -19,41 +19,58 @@ pub fn check(cases: &[(String, PathBuf)], out: &Path, workers: usize) -> (Vec<Sp
     let workers = workers.max(1);
     let forward: Vec<usize> = (0..cases.len()).collect();
     let backward: Vec<usize> = forward.iter().rev().copied().collect();
-    let a = pass(cases, &forward, &out.join("a"), workers);
-    let b = pass(cases, &backward, &out.join("b"), workers);
+    let paths: Vec<&Path> = cases.iter().map(|(_, p)| p.as_path()).collect();
+    let a = pass(cases, &paths, &forward, &out.join("a"), &[], workers);
+    let b = pass(cases, &paths, &backward, &out.join("b"), &[], workers);
+    compare(cases, out, (&a, &b), |_| true)
+}
+
+/// The cases both passes finished whose files named `keep` differ between `out/a` and `out/b`,
+/// and how many cases a pass did not finish.
+pub fn compare(
+    cases: &[(String, PathBuf)],
+    out: &Path,
+    (a, b): (&[bool], &[bool]),
+    keep: impl Fn(&str) -> bool,
+) -> (Vec<Split>, usize) {
     let mut splits = Vec::new();
     let mut unfinished = 0;
     for (i, (id, _)) in cases.iter().enumerate() {
+        let dirs = (case_dir(&out.join("a"), id), case_dir(&out.join("b"), id));
         if !(a[i] && b[i]) {
             unfinished += 1;
-        } else if let Some(file) =
-            first_difference(&case_dir(&out.join("a"), id), &case_dir(&out.join("b"), id))
-        {
-            splits.push(Split {
-                id: id.clone(),
-                file,
-            });
+        } else if let Some(file) = first_difference(&dirs.0, &dirs.1, &keep) {
+            let id = id.clone();
+            splits.push(Split { id, file });
         }
     }
     (splits, unfinished)
 }
 
-fn case_dir(out: &Path, id: &str) -> PathBuf {
+/// Where case `id`'s files go under `out`.
+pub fn case_dir(out: &Path, id: &str) -> PathBuf {
     out.join(id.replace('/', "__"))
 }
 
-/// Which cases finished: `order` dealt round-robin to `workers` workers.
-fn pass(cases: &[(String, PathBuf)], order: &[usize], out: &Path, workers: usize) -> Vec<bool> {
+/// Which cases finished: `order` dealt round-robin to `workers` workers given `extra` flags,
+/// case `i` compiled from `paths[i]` into its dir under `out`.
+pub fn pass(
+    cases: &[(String, PathBuf)],
+    paths: &[&Path],
+    order: &[usize],
+    out: &Path,
+    extra: &[String],
+    workers: usize,
+) -> Vec<bool> {
     let _ = std::fs::remove_dir_all(out);
     let done = std::sync::Mutex::new(vec![false; cases.len()]);
     std::thread::scope(|s| {
         for w in 0..workers {
             let (done, mine) = (&done, order.iter().skip(w).step_by(workers));
             s.spawn(move || {
-                let mut worker = Worker::keeping(LIMIT, None);
+                let mut worker = Worker::with_args(LIMIT, extra);
                 for &i in mine {
-                    let (id, path) = &cases[i];
-                    let dir = case_dir(out, id);
+                    let (path, dir) = (paths[i], case_dir(out, &cases[i].0));
                     let text = std::fs::read_to_string(path).unwrap_or_default();
                     let ok = std::fs::create_dir_all(&dir).is_ok()
                         && std::fs::write(dir.join("in"), crate::header_input(&text)).is_ok();
@@ -61,7 +78,7 @@ fn pass(cases: &[(String, PathBuf)], order: &[usize], out: &Path, workers: usize
                         Some(Ended::Done) => done.lock().unwrap()[i] = true,
                         Some(Ended::Died | Ended::Stuck) => {
                             let _ = worker.child.kill();
-                            worker = Worker::keeping(LIMIT, None);
+                            worker = Worker::with_args(LIMIT, extra);
                         }
                         None => {}
                     }
@@ -73,11 +90,13 @@ fn pass(cases: &[(String, PathBuf)], order: &[usize], out: &Path, workers: usize
     done.into_inner().unwrap()
 }
 
-/// The first file name, in order, that is in only one of the dirs or differs between them.
-pub fn first_difference(a: &Path, b: &Path) -> Option<String> {
+/// The first file name `keep` passes, in order, that is in only one of the dirs or differs
+/// between them.
+pub fn first_difference(a: &Path, b: &Path, keep: impl Fn(&str) -> bool) -> Option<String> {
     let names = |d: &Path| -> Vec<String> {
         let mut v: Vec<String> = (std::fs::read_dir(d).into_iter().flatten().flatten())
             .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| keep(n))
             .collect();
         v.sort();
         v
@@ -106,11 +125,17 @@ mod tests {
             std::fs::create_dir_all(d).unwrap();
             std::fs::write(d.join("c++"), "int main(){}").unwrap();
         }
-        assert_eq!(first_difference(&a, &b), None);
+        assert_eq!(first_difference(&a, &b, |_| true), None);
         std::fs::write(b.join("raw.out"), "1").unwrap();
-        assert_eq!(first_difference(&a, &b).as_deref(), Some("raw.out"));
+        assert_eq!(
+            first_difference(&a, &b, |_| true).as_deref(),
+            Some("raw.out")
+        );
         std::fs::write(a.join("raw.out"), "2").unwrap();
-        assert_eq!(first_difference(&a, &b).as_deref(), Some("raw.out"));
+        assert_eq!(
+            first_difference(&a, &b, |_| true).as_deref(),
+            Some("raw.out")
+        );
         let _ = std::fs::remove_dir_all(&t);
     }
 }

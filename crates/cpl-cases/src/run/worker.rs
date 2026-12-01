@@ -67,6 +67,20 @@ impl Worker {
 
     /// A worker that reuses kept runs under `key` (`CPL_NEXT_KEEP`), or runs every case if none.
     pub fn keeping(limit: Duration, key: Option<&str>) -> Worker {
+        let root = cfg().root.join("target/cpl-next/kept");
+        let kept = key.map(|key| {
+            [
+                "--keep".into(),
+                root.display().to_string(),
+                "--key".into(),
+                key.into(),
+            ]
+        });
+        Worker::with_args(limit, &kept.unwrap_or_default())
+    }
+
+    /// A worker given `extra` flags, such as `--std DIR`.
+    pub fn with_args(limit: Duration, extra: &[String]) -> Worker {
         let mut child = Command::new(&cfg().oracle)
             .args([
                 "--trace",
@@ -74,19 +88,7 @@ impl Worker {
                 "--within",
                 &limit.as_millis().to_string(),
             ])
-            .args(
-                key.map(|key| {
-                    let root = cfg().root.join("target/cpl-next/kept");
-                    [
-                        "--keep".into(),
-                        root.display().to_string(),
-                        "--key".into(),
-                        key.to_string(),
-                    ]
-                })
-                .into_iter()
-                .flatten(),
-            )
+            .args(extra)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

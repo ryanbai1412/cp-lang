@@ -7,6 +7,7 @@ pub mod header;
 pub mod run;
 pub mod shard;
 pub mod status;
+pub mod std_rename;
 
 use std::path::{Path, PathBuf};
 

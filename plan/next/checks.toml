@@ -348,7 +348,9 @@ step = "p1.3"
 id = "arch.std-rename"
 tier = "nightly"
 oracle = "renaming a std module and its uses leaves every case verdict unchanged (no hidden std names)"
-built = false
+# Built: cpl-cases std-rename MODULE (nightly.yml, six modules): exit codes, stdout and
+# whether each case compiled. prelude and core are roles (R11.6.1), so not renamed.
+built = true
 step = "p1.3"
 
 [[check]]

@@ -689,7 +689,27 @@ jobs:
         with:
           target: dev
       - run: cargo build -q -p cpl-next --bin cpl-next-oracle
-      - run: cargo run -q -p cpl-cases --bin cpl-cases -- determinism --oracle target/debug/cpl-next-oracle | tee -a "$GITHUB_STEP_SUMMARY"
+      - shell: bash
+        run: cargo run -q -p cpl-cases --bin cpl-cases -- determinism --oracle target/debug/cpl-next-oracle | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # arch.std-rename: renaming a std module and its uses moves no case's verdict, so the
+  # compiler finds std items by role, never by module name (R11.6.1).
+  std-rename:
+    name: renaming a std module moves no verdict (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [math, seq, map, graph, string, range]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - run: cargo build -q -p cpl-next --bin cpl-next-oracle
+      - shell: bash
+        run: cargo run -q -p cpl-cases --bin cpl-cases -- std-rename --oracle target/debug/cpl-next-oracle ${{ matrix.module }} | tee -a "$GITHUB_STEP_SUMMARY"
 
   cpl-build:
     name: cpl (shared build)

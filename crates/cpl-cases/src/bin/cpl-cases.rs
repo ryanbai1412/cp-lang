@@ -4,6 +4,7 @@
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
 //! cpl-cases determinism --oracle BIN [PART,...]
+//! cpl-cases std-rename --oracle BIN MODULE [PART,...]
 //!
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`.
@@ -12,7 +13,8 @@
 //! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
 //! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
-//! (check case.determinism, nightly).
+//! (check case.determinism, nightly). `std-rename` runs them against std and against std with
+//! MODULE renamed, and fails when a verdict moves (check arch.std-rename, nightly).
 
 use cpl_cases::run;
 use std::path::PathBuf;
@@ -28,8 +30,8 @@ fn main() -> ExitCode {
             None => usage("worse needs the BASE commit"),
         };
     }
-    if std::env::args().nth(1).as_deref() == Some("determinism") {
-        return determinism(std::env::args().skip(2).collect());
+    if let Some(mode @ ("determinism" | "std-rename")) = std::env::args().nth(1).as_deref() {
+        return twice(mode, std::env::args().skip(2).collect());
     }
     let mut args = std::env::args().skip(1);
     let (mut next, mut oracle, mut parts) = (None, None, Vec::new());
@@ -179,35 +181,53 @@ fn usage(why: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
-fn determinism(args: Vec<String>) -> ExitCode {
+/// `determinism` or `std-rename`: the cases run twice, compared.
+fn twice(mode: &str, args: Vec<String>) -> ExitCode {
     let at = args.iter().position(|a| a == "--oracle");
     let Some(oracle) = at.and_then(|i| args.get(i + 1)).map(PathBuf::from) else {
-        return usage("determinism needs --oracle BIN");
+        return usage(&format!("{mode} needs --oracle BIN"));
     };
-    let parts: Vec<&String> = (args.iter().enumerate())
+    let mut words = (args.iter().enumerate())
         .filter(|(i, _)| Some(*i) != at && Some(*i) != at.map(|a| a + 1))
-        .map(|(_, a)| a)
-        .collect();
+        .map(|(_, a)| a.as_str());
+    let module = match mode {
+        "std-rename" => match words.next() {
+            Some(m) => Some(m.to_string()),
+            None => return usage("std-rename needs the MODULE to rename"),
+        },
+        _ => None,
+    };
+    let parts: Vec<&str> = words.collect();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let root = root.canonicalize().expect("the checkout's root");
     let cases: Vec<_> = (run::all_cases(&root).into_iter())
-        .filter(|(id, _)| parts.is_empty() || parts.iter().any(|p| id.contains(p.as_str())))
+        .filter(|(id, _)| parts.is_empty() || parts.iter().any(|p| id.contains(p)))
         .collect();
-    let out = root.join("target/cpl-next/determinism");
+    let out = root.join("target/cpl-next").join(mode);
     run::init(run::Config {
-        root,
+        root: root.clone(),
         next: oracle.clone(),
         oracle,
         cxx: false,
         keep: false,
     });
     let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
-    let (splits, unfinished) = cpl_cases::determinism::check(&cases, &out, workers);
+    let (splits, unfinished) = match &module {
+        None => cpl_cases::determinism::check(&cases, &out, workers),
+        Some(m) => match cpl_cases::std_rename::check(&cases, &root, &out, m, workers) {
+            Some(got) => got,
+            None => return usage(&format!("std has no module {m}")),
+        },
+    };
+    let why = match &module {
+        None => "differs between two runs".to_string(),
+        Some(m) => format!("differs once std.{m} is renamed"),
+    };
     for s in &splits {
-        println!("split: {}: {} differs between two runs", s.id, s.file);
+        println!("split: {}: {} {why}", s.id, s.file);
     }
     println!(
-        "cpl-cases: {} cases, {} split, {unfinished} not finished by both runs",
+        "cpl-cases {mode}: {} cases, {} split, {unfinished} not finished by both runs",
         cases.len(),
         splits.len()
     );
