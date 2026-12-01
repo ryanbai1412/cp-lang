@@ -1,11 +1,13 @@
-//! The tests' harness binary, never shipped: the reference interpreter they hold the engine
-//! and the C++ to.
+//! The tests' harness binary, never shipped, and the one binary the case runner drives: every
+//! `cpl-next` command, plus the reference interpreter the tests hold the engine and the C++ to.
+//! `cpl-harness --build-id` prints the hash of the sources it was built from
+//! (`cpl_cases::build_id`), which the runner checks against the checkout.
 //!
-//! `cpl-next-oracle FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB]
+//! `cpl-harness FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB]
 //! [--std DIR]` runs FILE on stdin and stdout, streamed, on the reference interpreter, over the raw or the
 //! canonical instances; it exits as `cpl-next` does.
 //!
-//! `cpl-next-oracle --all --within MS [--trace]` reads std once and then, for each
+//! `cpl-harness --all --within MS [--trace]` reads std once and then, for each
 //! `FILE<TAB>DIR[<TAB>JUDGE=MB]` line on stdin, compiles FILE against it and runs it on
 //! `DIR/in`. It writes into DIR the rejected compile's `compiled.out` (its diagnostics as
 //! `--json` prints them) and then `compiled.code`, or, for each of `raw`, `canonical` and
@@ -19,6 +21,8 @@
 //! the process, which skips the event comparison and leaves the verdicts standing.
 #[path = "cpl-next/cli.rs"]
 mod cli;
+#[path = "cpl-next/cmd.rs"]
+mod cmd;
 
 use cli::{code, has, judge_given, judged, said, std_in_use};
 use cpl_next::facade::{Entry, Program, Session, Snapshot, World};
@@ -31,12 +35,15 @@ use std::time::Duration;
 
 /// What a run past the reference interpreter's depth cap says (exit 5).
 const TOO_DEEP: &str =
-    "cpl-next-oracle: past the reference interpreter's depth cap, too deep to compare";
+    "cpl-harness: past the reference interpreter's depth cap, too deep to compare";
 
-const USAGE: &str = "cpl-next-oracle FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --all --within MS [--trace]";
+const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --all --within MS [--trace]";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if has(&args, "--build-id") {
+        return println!("{}", env!("CPL_BUILD_ID"));
+    }
     if has(&args, "--all") {
         let at = args.iter().position(|a| a == "--within");
         let Some(ms) = at.and_then(|i| args.get(i + 1)?.parse().ok()) else {
@@ -53,10 +60,11 @@ fn one(args: &[String]) {
     let form = match (has(args, "--raw"), has(args, "--canonical")) {
         (true, false) => Form::Raw,
         (false, true) => Form::Canonical,
-        _ => {
+        (true, true) => {
             eprintln!("usage: {USAGE}");
             std::process::exit(2);
         }
+        (false, false) => return cmd::main(args),
     };
     let (c, judge) = cli::program_and_judge(args, USAGE);
     let run = |c: &Program, input| {
@@ -73,7 +81,7 @@ fn one(args: &[String]) {
         let echo = Box::new(std::io::stdout());
         let r = cpl_next::interact::judged(&c, &judge.1, &hidden, echo, &run);
         let r = r.unwrap_or_else(|e| {
-            eprintln!("cpl-next-oracle: {e}");
+            eprintln!("cpl-harness: {e}");
             std::process::exit(2);
         });
         let (said, failed) = cli::ruled(&c, judge, &r);
@@ -137,7 +145,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
         let Ok(line) = line else { break };
         let mut fields = line.split('\t');
         let (Some(path), Some(dir), judge) = (fields.next(), fields.next(), fields.next()) else {
-            eprintln!("cpl-next-oracle --all: `{line}` is not FILE<TAB>DIR[<TAB>JUDGE=MB]");
+            eprintln!("cpl-harness --all: `{line}` is not FILE<TAB>DIR[<TAB>JUDGE=MB]");
             std::process::exit(2);
         };
         let started = std::time::Instant::now();
@@ -148,7 +156,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
         ) {
             (Ok(src), Ok(input)) => (src, input),
             (Err(e), _) | (_, Err(e)) => {
-                eprintln!("cpl-next-oracle --all: {line}: {e}");
+                eprintln!("cpl-harness --all: {line}: {e}");
                 std::process::exit(2);
             }
         };
@@ -402,7 +410,7 @@ fn against(
     let sink = Box::new(std::io::sink());
     let r = cpl_next::interact::judged(c, &judge.1, input.as_bytes(), sink, &run);
     let r = r.unwrap_or_else(|e| {
-        eprintln!("cpl-next-oracle: {e}");
+        eprintln!("cpl-harness: {e}");
         std::process::exit(2);
     });
     if deep.into_inner() {

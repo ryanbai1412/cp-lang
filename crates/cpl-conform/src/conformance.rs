@@ -140,16 +140,16 @@ fn on_next(text: &str) -> bool {
     header_values(text, "engines:").contains(&"next")
 }
 
-/// The reference interpreter, `cpl-next-oracle`, beside `next`.
+/// The reference interpreter, `cpl-harness`, beside `next`.
 fn oracle_binary(next: &Path) -> PathBuf {
     next.with_file_name(if cfg!(windows) {
-        "cpl-next-oracle.exe"
+        "cpl-harness.exe"
     } else {
-        "cpl-next-oracle"
+        "cpl-harness"
     })
 }
 
-/// The `cpl-next` beside cpl-conform, with the `cpl-next-oracle` it is compared against.
+/// The `cpl-next` beside cpl-conform, with the `cpl-harness` it is compared against.
 fn next_binary() -> Result<PathBuf, String> {
     let next = std::env::current_exe()
         .map_err(|e| format!("cannot find cpl-conform: {e}"))?
@@ -161,7 +161,7 @@ fn next_binary() -> Result<PathBuf, String> {
     for bin in [next.clone(), oracle_binary(&next)] {
         if !bin.exists() {
             return Err(format!(
-                "a `// engines: next` case needs `cpl-next` and `cpl-next-oracle` next to cpl-conform ({}); build them: cargo build -p cpl-cases-bin",
+                "a `// engines: next` case needs `cpl-next` and `cpl-harness` next to cpl-conform ({}); build them: cargo build -p cpl-cases-bin",
                 bin.display()
             ));
         }

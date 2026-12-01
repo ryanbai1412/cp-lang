@@ -26,17 +26,16 @@ use std::time::Duration;
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-/// Names this checkout and the binaries under test to the runner: `CPL_NEXT_BIN`/`CPL_NEXT_ORACLE`
-/// when set (a background run's copies, so a rebuild never swaps them mid-run), else the ones
-/// cargo built beside this test.
+/// Names this checkout and the binary under test to the runner: `CPL_HARNESS` when set (a
+/// background run's frozen copy, so a rebuild never swaps it mid-run), else the one cargo built
+/// beside this test.
 fn setup() {
     let bin =
         |var: &str, built: &str| std::env::var_os(var).map_or(PathBuf::from(built), PathBuf::from);
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     run::init(run::Config {
         root: root.canonicalize().expect("the checkout's root"),
-        next: bin("CPL_NEXT_BIN", env!("CARGO_BIN_EXE_cpl-next")),
-        oracle: bin("CPL_NEXT_ORACLE", env!("CARGO_BIN_EXE_cpl-next-oracle")),
+        bin: bin("CPL_HARNESS", env!("CARGO_BIN_EXE_cpl-harness")),
         cxx: cpl_env::NEXT_CXX.is_set(),
         keep: cpl_env::NEXT_KEEP.is_set(),
     });

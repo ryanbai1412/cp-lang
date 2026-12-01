@@ -1,6 +1,6 @@
 [package]
 name = "cpl-cases-bin"
-description = "The binaries the case runner drives (`cpl-next`, `cpl-next-oracle`) and the suites that run cases through them."
+description = "The binaries the case runner drives (`cpl-next`, `cpl-harness`) and the suites that run cases through them."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

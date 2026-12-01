@@ -1,4 +1,4 @@
-//! The `cpl-next-oracle --all` workers that compile and run the cases, and the files each case's
+//! The `cpl-harness --all` workers that compile and run the cases, and the files each case's
 //! runs leave.
 
 use super::*;
@@ -17,15 +17,10 @@ pub fn judge(path: &Path) -> Option<String> {
     Some(format!("{}={}", p.name, p.memory_mb))
 }
 
-/// `cpl-next`, or for a reference interpreter's run (`--raw`, `--canonical`) the tests'
-/// `cpl-next-oracle`.
+/// `cpl-harness FILE FLAGS`: a `cpl-next` command, or a reference interpreter's run (`--raw`,
+/// `--canonical`).
 pub fn next(path: &Path, flags: &[&str], input: &[u8], limit: Duration) -> Ran {
-    let bin = match flags.iter().any(|f| matches!(*f, "--raw" | "--canonical")) {
-        true => &cfg().oracle,
-        false => &cfg().next,
-    };
-    std_hash::same_std(&cfg().next);
-    let mut cmd = Command::new(bin);
+    let mut cmd = Command::new(&cfg().bin);
     cmd.arg(path).args(flags);
     if let Some(j) = judge(path) {
         cmd.args(["--judge", &j]);
@@ -33,7 +28,7 @@ pub fn next(path: &Path, flags: &[&str], input: &[u8], limit: Duration) -> Ran {
     run_within(cmd, input, limit)
 }
 
-/// A case's runs from a `cpl-next-oracle --all` worker, which reads std once and compiles each case
+/// A case's runs from a `cpl-harness --all` worker, which reads std once and compiles each case
 /// it is given against it, then runs every form in turn, each within what [`LIMIT`] leaves
 /// after the compile, as a process of its own would. A run it did not finish (a crash, the
 /// limit) ends the worker and is run again alone, so sharing never changes what a run gives.
@@ -47,7 +42,7 @@ pub struct Forms<'a> {
     pub compiled: Ran,
 }
 
-/// A `cpl-next-oracle --all` process and its `done` lines.
+/// A `cpl-harness --all` process and its `done` lines.
 pub struct Worker {
     pub child: std::process::Child,
     pub ask: std::process::ChildStdin,
@@ -81,19 +76,16 @@ impl Worker {
 
     /// A worker given `extra` flags, such as `--std DIR`.
     pub fn with_args(limit: Duration, extra: &[String]) -> Worker {
-        let mut child = Command::new(&cfg().oracle)
-            .args([
-                "--trace",
-                "--all",
-                "--within",
-                &limit.as_millis().to_string(),
-            ])
+        // Traced runs cost about five untraced ones each; only a full run compares their streams.
+        let mut child = Command::new(&cfg().bin)
+            .args(cfg().cxx.then_some("--trace"))
+            .args(["--all", "--within", &limit.as_millis().to_string()])
             .args(extra)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .expect("cpl-next-oracle starts");
+            .expect("cpl-harness starts");
         let ask = child.stdin.take().unwrap();
         let out = std::io::BufReader::new(child.stdout.take().unwrap());
         let (said, done) = std::sync::mpsc::channel();

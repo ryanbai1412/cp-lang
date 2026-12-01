@@ -1,4 +1,4 @@
-//! The one runner: every case through `cpl-next` and its oracle workers, each judged against
+//! The one runner: every case through `cpl-harness` and its workers, each judged against
 //! its header into rows of `tests/status.tsv` (plan/next/design/testing.md). [`init`] names the
 //! binaries and the checkout once per process; everything after reads that [`Config`].
 
@@ -6,7 +6,8 @@ pub mod cxx;
 mod judge;
 pub mod parallel;
 mod proc;
-mod std_hash;
+mod same_build;
+pub use same_build::same_build;
 mod worker;
 
 pub use judge::*;
@@ -25,10 +26,10 @@ use std::time::Duration;
 pub struct Config {
     /// The repository root, absolute.
     pub root: PathBuf,
-    /// `cpl-next`, and the `cpl-next-oracle` whose `--all` workers run the cases.
-    pub next: PathBuf,
-    pub oracle: PathBuf,
-    /// Also build and run each case's C++ under the sanitizers (`CPL_NEXT_CXX`).
+    /// The `cpl-harness` under test, built from this checkout's sources ([`init`] checks).
+    pub bin: PathBuf,
+    /// A full run (`CPL_NEXT_CXX`): also build and run each case's C++ under the sanitizers, and
+    /// compare the forms' traced event streams.
     pub cxx: bool,
     /// Reuse runs kept under the runtime's source hash (`CPL_NEXT_KEEP`).
     pub keep: bool,
@@ -37,15 +38,19 @@ pub struct Config {
 static CONFIG: OnceLock<Config> = OnceLock::new();
 
 /// Sets the process's [`Config`]; a later call with another one panics, so no run reads two.
+/// It panics too when the binary was built from other sources than the checkout's.
 pub fn init(config: Config) {
-    let set = CONFIG.get_or_init(|| config.clone());
+    let set = CONFIG.get_or_init(|| {
+        same_build(&config.bin, &config.root).unwrap_or_else(|e| panic!("{e}"));
+        config.clone()
+    });
     assert_eq!(
         set.root, config.root,
         "cpl_cases::run::init twice, differently"
     );
     assert_eq!(
-        (&set.next, &set.oracle, set.cxx, set.keep),
-        (&config.next, &config.oracle, config.cxx, config.keep),
+        (&set.bin, set.cxx, set.keep),
+        (&config.bin, config.cxx, config.keep),
         "cpl_cases::run::init twice, differently"
     );
 }
@@ -285,12 +290,17 @@ pub fn record(r: &Record) -> Result<(), String> {
     let ran: std::collections::BTreeSet<&str> = cases.iter().map(|(id, _)| id.as_str()).collect();
     let front = !cfg().cxx;
     // A row is settled by this run if its case ran (and C++ was built, for a C++ row), or if
-    // its case is gone from disk in a run over every case.
+    // its case is gone from disk in a run over every case. A front-end run compares no event
+    // streams, so it leaves a split row as it is.
+    let split = |k: &status::Key| listed.get(k).is_some_and(|r| r.verdict == "split");
     let covers = |k: &status::Key| {
         let gone = only.is_none() && mine(&k.case) && !on_disk.contains(k.case.as_str());
-        gone || ran.contains(k.case.as_str()) && !(front && k.config == "cpp")
+        gone || ran.contains(k.case.as_str()) && !(front && (k.config == "cpp" || split(k)))
     };
     let gone = status::gone(&listed, &got, covers);
+    let got: status::Rows = (got.into_iter())
+        .filter(|(k, r)| !(front && split(k) && r.verdict == "pass"))
+        .collect();
     let mut off = Vec::new();
     for (key, row) in &got {
         let was = listed.get(key).map_or("no row", |r| r.verdict.as_str());

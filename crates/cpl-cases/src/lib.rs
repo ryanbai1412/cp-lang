@@ -2,6 +2,7 @@
 //! (`status`), and where the cases are (`discover`). One format, one status file, one runner
 //! (plan/next/design/testing.md).
 
+pub mod build_id;
 pub mod counts;
 pub mod determinism;
 pub mod header;

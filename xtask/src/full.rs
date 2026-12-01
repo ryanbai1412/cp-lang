@@ -1,6 +1,6 @@
 //! `cargo xtask full`: the whole conformance suite's front end and engines in the background (the
 //! C++ builds are CI's: they are most of a run's time). It builds in the shared target (so the
-//! cache is reused), copies the binaries it built to `target/full/<rev>/` and runs those copies at
+//! cache is reused), copies the test it built to `target/full/<rev>/` and freezes `cpl-harness` as `xtask cases` does, and runs those copies at
 //! the lowest priority, so later edits and rebuilds never swap a binary under a running suite.
 //! The suite runs in a process group of its own, named in `target/full/pgid`: a new run stops the
 //! last one's whole group first, so no suite outlives the next (old runs left oracles running
@@ -32,11 +32,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         return false;
     };
     let test = PathBuf::from(test);
-    let (Some(next), Some(oracle)) = (
-        executable(&json, "cpl-next"),
-        executable(&json, "cpl-next-oracle"),
-    ) else {
-        eprintln!("full: cargo named no `cpl-next`/`cpl-next-oracle` binary");
+    let Some(harness) = crate::cases::freeze(root, &json) else {
         return false;
     };
     let rev = crate::output(root, "git", &["rev-parse", "--short", "HEAD"]).unwrap_or_default();
@@ -48,11 +44,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         eprintln!("full: {}: {e}", dest.display());
         return false;
     }
-    for (from, to) in [
-        (test.clone(), "programs"),
-        (PathBuf::from(next), "cpl-next"),
-        (PathBuf::from(oracle), "cpl-next-oracle"),
-    ] {
+    for (from, to) in [(test.clone(), "programs")] {
         if let Err(e) = std::fs::copy(&from, dest.join(to)) {
             eprintln!("full: copy {}: {e}", from.display());
             return false;
@@ -76,8 +68,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         .args(["-n", "19"])
         .arg(dest.join("programs"))
         .arg("every_case_has_its_recorded_status")
-        .env("CPL_NEXT_BIN", dest.join("cpl-next"))
-        .env("CPL_NEXT_ORACLE", dest.join("cpl-next-oracle"))
+        .env("CPL_HARNESS", &harness)
         .env("CARGO_MANIFEST_DIR", &pkg)
         .current_dir(&pkg)
         .stdin(Stdio::null())

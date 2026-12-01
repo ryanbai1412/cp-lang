@@ -1,32 +1,33 @@
 //! `cargo xtask cases [--changed] [--cxx] [--bless] [PART..]`: the hot loop's conformance run.
-//! It builds cpl-cases-bin's binaries and runs the cases through `cpl-cases`, front end and engines
-//! only unless `--cxx` (the C++ corpus is CI's: its g++ builds are most of a run's time).
-use std::path::Path;
+//! It builds `cpl-harness`, freezes a copy under `target/frozen/<build id>/` and runs the cases
+//! through that copy, so edits and rebuilds during the run never change what it judges; the
+//! runner refuses a binary whose build id is not the checkout's. Front end and engines only
+//! unless `--cxx` (the C++ corpus is CI's: its g++ builds are most of a run's time).
+use std::path::{Path, PathBuf};
 
 pub fn main(root: &Path, args: &[String]) -> bool {
-    let Some(json) = crate::output(
-        root,
-        "cargo",
-        &[
-            "build",
-            "-q",
-            "-p",
-            "cpl-cases-bin",
-            "--bins",
-            "--message-format=json",
-        ],
-    ) else {
+    let build = [
+        "build",
+        "-q",
+        "-p",
+        "cpl-cases-bin",
+        "--bin",
+        "cpl-harness",
+        "--message-format=json",
+    ];
+    let Some(json) = crate::output(root, "cargo", &build) else {
         eprintln!("cases: build failed");
         return false;
     };
-    let (Some(next), Some(oracle)) = (
-        crate::full::executable(&json, "cpl-next"),
-        crate::full::executable(&json, "cpl-next-oracle"),
-    ) else {
-        eprintln!("cases: cargo named no `cpl-next`/`cpl-next-oracle` binary");
+    let Some(bin) = freeze(root, &json) else {
         return false;
     };
+    let bin = bin.to_string_lossy().into_owned();
+    // Lowest priority: the run only uses the cores the edit loop leaves idle.
     let mut cmd = vec![
+        "-n",
+        "19",
+        "cargo",
         "run",
         "-q",
         "-p",
@@ -34,11 +35,54 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         "--bin",
         "cpl-cases",
         "--",
-        "--next",
-        &next,
-        "--oracle",
-        &oracle,
+        "--bin",
+        &bin,
     ];
     cmd.extend(args.iter().map(String::as_str));
-    crate::run(root, "cargo", &cmd)
+    crate::run(root, "nice", &cmd)
+}
+
+/// How many frozen builds stay: a background run still spawns workers from its own.
+const KEPT: usize = 4;
+
+/// The `cpl-harness` cargo built (named in its `json` messages), copied to
+/// `target/frozen/<build id>/cpl-harness` unless a copy is there already.
+pub fn freeze(root: &Path, json: &str) -> Option<PathBuf> {
+    let Some(built) = crate::full::executable(json, "cpl-harness") else {
+        eprintln!("cases: cargo named no `cpl-harness` binary");
+        return None;
+    };
+    let id = crate::output(root, &built, &["--build-id"])?;
+    let frozen = root.join("target/frozen");
+    let dir = frozen.join(id.trim());
+    let bin = dir.join("cpl-harness");
+    if !bin.exists() {
+        let part = dir.join("cpl-harness.part");
+        let copied = std::fs::create_dir_all(&dir)
+            .and_then(|_| std::fs::copy(&built, &part))
+            .and_then(|_| std::fs::rename(&part, &bin));
+        if let Err(e) = copied {
+            eprintln!("cases: freeze {}: {e}", bin.display());
+            return None;
+        }
+    }
+    let _ = std::fs::write(dir.join("used"), "");
+    let mut old: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(&frozen)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            Some((
+                e.path().join("used").metadata().ok()?.modified().ok()?,
+                e.path(),
+            ))
+        })
+        .collect();
+    old.sort();
+    old.reverse();
+    for (_, d) in old.into_iter().skip(KEPT) {
+        let _ = std::fs::remove_dir_all(d);
+    }
+    eprintln!("cases: build {} ({})", id.trim(), bin.display());
+    Some(bin)
 }

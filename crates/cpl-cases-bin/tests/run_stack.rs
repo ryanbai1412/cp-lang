@@ -74,7 +74,7 @@ fn recursion_past_the_judges_stack_traps_r0601_on_every_backend() {
     let path = case();
     let file = path.to_str().unwrap();
     let next = env!("CARGO_BIN_EXE_cpl-next");
-    let oracle = env!("CARGO_BIN_EXE_cpl-next-oracle");
+    let oracle = env!("CARGO_BIN_EXE_cpl-harness");
     let cpp = run(next, &[file, "--cpp", "--judge", JUDGE], "", None);
     assert!(cpp.status.success(), "{}", said(&cpp));
     let flags = ["-std=c++17", "-O2", "-w", "-pthread", "-x", "c++"];

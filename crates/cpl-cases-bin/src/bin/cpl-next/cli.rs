@@ -1,4 +1,4 @@
-//! What `cpl-next` and the tests' `cpl-next-oracle` read from their arguments alike: the file,
+//! What `cpl-next` and the tests' `cpl-harness` read from their arguments alike: the file,
 //! the judge, the std, the compile and what a run writes to stderr.
 use cpl_next::facade::{Entry, Program, Session, Snapshot, Verdict, World};
 use cpl_next::Form;

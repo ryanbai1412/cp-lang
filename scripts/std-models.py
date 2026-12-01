@@ -33,8 +33,8 @@ METHOD = re.compile(r"^\s+(?:@\w+ )*pub fn \w+")
 TRAIT = re.compile(r"^(?:@\w+(?:\([^)]*\))? )*pub trait ([A-Za-z]\w*)")
 DEFAULT = re.compile(r"^    (?:@\w+ )*fn ([a-zA-Z]\w*)")
 ENGINES = {"interp": ["run"], "native": ["run", "--release"]}
-# The reference interpreter is the tests' `cpl-next-oracle`, beside `cpl-next`.
-NEXT_ENGINES = {"raw": ("cpl-next-oracle", ["--raw"]), "engine": ("cpl-next", ["--engine"])}
+# The reference interpreter is the tests' `cpl-harness`, beside `cpl-next`.
+NEXT_ENGINES = {"raw": ("cpl-harness", ["--raw"]), "engine": ("cpl-next", ["--engine"])}
 COMPARE = re.compile(r"^// compare: stdout\s*$", re.MULTILINE)
 ON_NEXT = re.compile(r"^// engines: next\s*$", re.MULTILINE)
 

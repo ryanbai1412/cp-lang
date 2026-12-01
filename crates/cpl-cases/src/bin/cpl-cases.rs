@@ -1,11 +1,11 @@
 //! `cpl-cases`: the case runner from the command line, as `cargo xtask cases` calls it.
 //!
-//! cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]
+//! cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
 //! cpl-cases front FILE...
-//! cpl-cases determinism --oracle BIN [PART,...]
-//! cpl-cases std-rename --oracle BIN MODULE [PART,...]
+//! cpl-cases determinism --bin BIN [PART,...]
+//! cpl-cases std-rename --bin BIN MODULE [PART,...]
 //!
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`.
@@ -41,12 +41,11 @@ fn main() -> ExitCode {
         return twice(mode, std::env::args().skip(2).collect());
     }
     let mut args = std::env::args().skip(1);
-    let (mut next, mut oracle, mut parts) = (None, None, Vec::new());
+    let (mut bin, mut parts) = (None, Vec::new());
     let (mut cxx, mut bless, mut changed) = (false, false, false);
     while let Some(a) = args.next() {
         match a.as_str() {
-            "--next" => next = args.next().map(PathBuf::from),
-            "--oracle" => oracle = args.next().map(PathBuf::from),
+            "--bin" => bin = args.next().map(PathBuf::from),
             "--cxx" => cxx = true,
             "--bless" => bless = true,
             "--changed" => changed = true,
@@ -54,8 +53,8 @@ fn main() -> ExitCode {
             _ => parts.push(a),
         }
     }
-    let (Some(next), Some(oracle)) = (next, oracle) else {
-        return usage("--next and --oracle name the binaries under test");
+    let Some(bin) = bin else {
+        return usage("--bin names the cpl-harness under test");
     };
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let root = root.canonicalize().expect("the checkout's root");
@@ -66,8 +65,7 @@ fn main() -> ExitCode {
     }
     run::init(run::Config {
         root,
-        next,
-        oracle,
+        bin,
         cxx,
         keep: false,
     });
@@ -210,15 +208,15 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE");
     ExitCode::from(2)
 }
 
 /// `determinism` or `std-rename`: the cases run twice, compared.
 fn twice(mode: &str, args: Vec<String>) -> ExitCode {
-    let at = args.iter().position(|a| a == "--oracle");
-    let Some(oracle) = at.and_then(|i| args.get(i + 1)).map(PathBuf::from) else {
-        return usage(&format!("{mode} needs --oracle BIN"));
+    let at = args.iter().position(|a| a == "--bin");
+    let Some(bin) = at.and_then(|i| args.get(i + 1)).map(PathBuf::from) else {
+        return usage(&format!("{mode} needs --bin BIN"));
     };
     let mut words = (args.iter().enumerate())
         .filter(|(i, _)| Some(*i) != at && Some(*i) != at.map(|a| a + 1))
@@ -239,8 +237,7 @@ fn twice(mode: &str, args: Vec<String>) -> ExitCode {
     let out = root.join("target/cpl-next").join(mode);
     run::init(run::Config {
         root: root.clone(),
-        next: oracle.clone(),
-        oracle,
+        bin,
         cxx: false,
         keep: false,
     });
