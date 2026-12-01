@@ -2140,7 +2140,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
     /// example: `domain V = 0..3; var lc = LinkCut<V, Int>(+); lc.get(2) == 0 and not lc.connected(0, 1)`
     pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T>:
         let m = Monoid<T>.of(op)
-        let val = if let init = a: init else: [V] _ => m.id
+        let val = if let init = a: [V] v => init[v] else: [V] _ => m.id
         LinkCut(
             m,
             [V] _ => None,
@@ -2474,7 +2474,7 @@ pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
     /// example: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(add); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 2, 3); lc.fold_path(0, 2) == 9`
     pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>:
         let act = Action<T, F>.of(act, over)
-        let val = if let init = a: init else: [V] _ => act.over.id
+        let val = if let init = a: [V] v => init[v] else: [V] _ => act.over.id
         LazyLinkCut(
             act,
             [V] _ => None,
@@ -3526,7 +3526,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     /// example: `domain V = 0..3; var et = EulerTourTree<V, Int>(+); et.get(1) == 0 and et.len(1) == 1`
     pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> EulerTourTree<V, T>:
         let m = Monoid<T>.of(op)
-        let val = if let init = a: init else: [V] _ => m.id
+        let val = if let init = a: [V] v => init[v] else: [V] _ => m.id
         EulerTourTree(
             m,
             val,
@@ -3804,7 +3804,7 @@ pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
     /// example: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(add); et.link(0, 1); et.apply_tree(0, 3); et.fold_tree(1) == 6`
     pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>:
         let act = Action<T, F>.of(act, over)
-        let val = if let init = a: init else: [V] _ => act.over.id
+        let val = if let init = a: [V] v => init[v] else: [V] _ => act.over.id
         LazyEulerTourTree(
             act,
             val,
