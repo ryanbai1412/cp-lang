@@ -71,6 +71,10 @@ pub struct Diagnostic {
 - No two diagnostics with the same `CauseKey` survive collection.
 - Diagnostics are a function of the snapshot (order sorted by place, then code).
 
+## Journey findings
+
+- F2.1: each registry row carries a `learn` link to the handbook section that teaches the rule,
+  beside the spec rule id; the renderer prints it after `rule:`.
 ## 8. Differences from prior designs and code
 
 Compared after drafting with `crates/cpl-diag` (4,729 lines), `spec/diagnostics.md`,

@@ -347,3 +347,6 @@ Later comparison with `v2/12-reorder.md` R6 (a blessable snapshot tier: `.ir`/`.
 `.diag` beside each case, `UPDATE=1`): kept rejected as a broad tier, because blessing ratifies
 whatever the code does. Adopted narrowly: pass-local IR cases (IR design section 6) whose
 expected text is written by hand for the rule under test, and C++ byte-size ratchets.
+
+Journey finding F10.1: a nightly suite builds the corpus pinned at each release tag with the
+new compiler and runs it (I2 × O5), so an upgrade that breaks an old solution is caught.

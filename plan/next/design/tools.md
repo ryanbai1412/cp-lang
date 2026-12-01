@@ -57,6 +57,16 @@ that tool and `cli` (< 20 s, `loop.rebuild`); each tool's blocking tests < 60 s.
 | LSP built on the CLI's JSON (subprocess per request) | latency and cancellation impossible; rejected |
 | Lint rules as compiler passes | rules would see compiler internals; rejected; facts via the api |
 
+## Journey findings (validation/journeys.md)
+
+- F1.1 wasm: the api runs in a web worker; the engine stops on a step budget and reports
+  `Limit`, so a runaway program never freezes the page.
+- F2.2 site owns the curated learning problem set (statements, tests, checkers) as data, run by
+  the case runner.
+- F3.1 one configuration schema (`cp.toml`, judge profiles, CLI flags, editor settings) lives in
+  a plain-data `config` crate; docs and editor settings are generated from it (O10).
+- F7.1 the debug loop's state is files: saved counterexamples in the problem's tests directory,
+  recordings by path; no tool keeps hidden session state.
 ## 7. Differences from prior designs and code
 
 Compared after drafting with `handbook/design/next/facade.md`, `v2/01-crates.md` and the tool
