@@ -30,6 +30,10 @@ Everything below is the precise form; each rule says what it checks and where.
 
 A plain value is never lent: lending a plain value copies it (zero cost, no lend tracked).
 
+A binding's kind is per assignment: `var acc = m.id` starts lent from `m`, and
+`acc = m.op(acc, x)` makes it owned. Std moves out of a raw slot it then treats as dead with a
+private `raw_take`; users move out with `pop`, `drain`, `swap` and `replace`.
+
 ## 3. Signatures
 
 ```

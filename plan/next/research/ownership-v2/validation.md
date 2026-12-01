@@ -59,3 +59,26 @@ source (`let ys = xs.filter(p).collect(); xs.push(...)`) compiles today because 
 under v2 it is an error at heap element types with the fix `.cloned()`. Count it on the corpus
 with the real checker (plain element types, the common case, are unaffected). Upper bound: 36 of
 the corpus's 224 `collect()` calls follow a lending adapter (`filter`, `take_while`, `skip`, `rev`).
+
+## Third pass: the remaining std categories and the corpus
+
+| Category | Sites | Dissolve | Remain |
+|---|---|---|---|
+| element moved out of `mut self` | 6 | 6: deque pops move out of a dead slot (std-private `raw_take`); tree `var s = val[x]` then `s = op(s, ..)` | 0 |
+| seed/identity | 5 | 4: `var acc = m.id` starts lent, later assignments are owned; `List.filled` clones inside | 1 (`Flip(id, id)` duplicates) |
+| trait param modes | 6 | 3: `set(var v)`, `into(var self)` | 3: key copied on insert in `at`/`pop` (C++ `map[string]` does the same) |
+| `var` params | 61 | kept: the sink signature | 0 call-site cost |
+
+Corpus: 44 clones in 1,488 programs. 42 are a mutable copy of a value still in use
+(`var next = dp.clone()`) and stay; 1 dissolves (`defined.remove(name.clone())`: `remove` reads
+its key). v2 adds no clone to the corpus except the `collect` risk above.
+
+Design clarifications this pass forced (folded into `design.md`): a `var` binding's kind is
+per assignment, so a value can start lent and become owned; std has a private `raw_take` to
+move out of a slot it then treats as dead.
+
+## Totals
+
+std's 177 added sites: 138 clones become about 28, of which 14 are free at plain instances;
+107 `Clone` bounds become about 20; the 61 `var` params stay as the signature of what the body
+does. Each remaining clone duplicates data the algorithm needs twice.
