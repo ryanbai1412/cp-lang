@@ -142,11 +142,8 @@ impl<'a> Infer<'a> {
             let target_at = self.at(&target);
             // `s[i].f = v`: the value runs before the index lends the cell (R11).
             let v = super::cell::cell_path(&target).map(|_| {
-                let (seen, owed) = (self.errors.len(), self.b.obligations.len());
-                let probe = self.expr_as_typed(&target, None);
-                self.errors.truncate(seen);
-                self.b.obligations.truncate(owed);
-                let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe.ty);
+                let probe = self.probe_ty(&target);
+                let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe);
                 self.hoist(&value, (want, true), "$rhs", out)
             });
             let bare = matches!(op, next::AssignOp::Set)
@@ -496,18 +493,21 @@ impl<'a> Infer<'a> {
         place
     }
 
-    /// `place min= value` (`max=` when `max`) as a `Bool`: true when the place strictly
+    /// The type `target` reads as, checked and then forgotten: a value read before the target's
+    /// cell is lent takes it.
+    fn probe_ty(&mut self, target: &next::Expr) -> Ty {
+        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let probe = self.expr_as_typed(target, None);
+        self.errors.truncate(seen);
+        self.b.obligations.truncate(owed);
+        probe.ty
+    }
+
+    /// `place min= v` (`max=` when `max`) as a `Bool`: true when the place strictly
     /// improved. A `None` place takes a present value; a `None` value changes nothing.
-    pub(super) fn keep(
-        &mut self,
-        place: TExpr,
-        max: bool,
-        value: &next::Expr,
-        span: Span,
-    ) -> TExpr {
+    fn keep(&mut self, place: TExpr, max: bool, v: TExpr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let op = if max { CmpOp::Gt } else { CmpOp::Lt };
-        let v = self.expr(value, Some(&place.ty));
         let v = self.coerce(v, &place.ty);
         let tmp = self.temp("$keep", place.ty.clone());
         let read = mk(TK::Var(tmp), place.ty.clone());
@@ -555,9 +555,17 @@ impl<'a> Infer<'a> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let t = self.temp("$kept", Ty::Bool);
         let mut out = vec![TStmt::Let(t, mk(TK::Bool(false), Ty::Bool))];
+        // A cell's value is read whole before the cell is lent (R01.6.4, R11).
+        let in_cell = matches!(super::index::unparen(target.clone()), next::Expr::Index(_))
+            || super::cell::cell_path(target).is_some();
+        let held = in_cell.then(|| {
+            let want = self.probe_ty(target);
+            self.hoist(value, (Some(&want), true), "$rhs", &mut out)
+        });
         self.b.kept = Some(t);
         self.write(target, span, &mut out, |cx, place| {
-            let k = cx.keep(place, max, value, span);
+            let v = held.unwrap_or_else(|| cx.expr(value, Some(&place.ty)));
+            let k = cx.keep(place, max, v, span);
             Self::kept(cx.b.kept, k)
         });
         self.b.kept = None;

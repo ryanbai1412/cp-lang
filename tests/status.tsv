@@ -12574,7 +12574,7 @@ std-graph/bfs01-empty-from.cp	run	cpp	pass
 std-graph/bfs01-empty-from.cp	run	engine	pass	
 std-graph/bfs01-empty-from.cp	run	interp	pass	
 std-graph/block-cut-tree.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	wrong-reject	own: std.graph:2922:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-graph/blocks-of-inferred-undirected-graph.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/blocks-single-edge.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/boruvka-mst.cp	check	next	pass	
@@ -12582,8 +12582,14 @@ std-graph/boruvka-mst.cp	run	canonical	pass
 std-graph/boruvka-mst.cp	run	engine	pass	
 std-graph/boruvka-mst.cp	run	interp	pass	
 std-graph/bounds-met-by-shape-glob-import.cp	check	next	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/bridges-parallel-edges.cp	check	next	wrong-reject	own: std.graph:1680:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/bridges-single-edge.cp	check	next	wrong-reject	own: std.graph:1680:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/bridges-parallel-edges.cp	check	next	pass	
+std-graph/bridges-parallel-edges.cp	run	canonical	pass	
+std-graph/bridges-parallel-edges.cp	run	engine	pass	
+std-graph/bridges-parallel-edges.cp	run	interp	pass	
+std-graph/bridges-single-edge.cp	check	next	pass	
+std-graph/bridges-single-edge.cp	run	canonical	pass	
+std-graph/bridges-single-edge.cp	run	engine	pass	
+std-graph/bridges-single-edge.cp	run	interp	pass	
 std-graph/clique.cp	check	next	pass	
 std-graph/clique.cp	run	canonical	pass	
 std-graph/clique.cp	run	cpp	pass	
@@ -12607,8 +12613,14 @@ std-graph/count-paths-unreachable-zero.cp	run	canonical	pass
 std-graph/count-paths-unreachable-zero.cp	run	cpp	pass	
 std-graph/count-paths-unreachable-zero.cp	run	engine	pass	
 std-graph/count-paths-unreachable-zero.cp	run	interp	pass	
-std-graph/cut-vertices-path-middle.cp	check	next	wrong-reject	own: std.graph:889:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/cut-vertices-star.cp	check	next	wrong-reject	own: std.graph:889:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/cut-vertices-path-middle.cp	check	next	pass	
+std-graph/cut-vertices-path-middle.cp	run	canonical	pass	
+std-graph/cut-vertices-path-middle.cp	run	engine	pass	
+std-graph/cut-vertices-path-middle.cp	run	interp	pass	
+std-graph/cut-vertices-star.cp	check	next	pass	
+std-graph/cut-vertices-star.cp	run	canonical	pass	
+std-graph/cut-vertices-star.cp	run	engine	pass	
+std-graph/cut-vertices-star.cp	run	interp	pass	
 std-graph/dag-fold-self-loop-is-none.cp	check	next	pass	
 std-graph/dag-fold-self-loop-is-none.cp	run	canonical	pass	
 std-graph/dag-fold-self-loop-is-none.cp	run	cpp	pass	
@@ -12834,7 +12846,10 @@ std-graph/peel-self-loop-removes-nothing.cp	run	canonical	pass
 std-graph/peel-self-loop-removes-nothing.cp	run	cpp	pass	
 std-graph/peel-self-loop-removes-nothing.cp	run	engine	pass	
 std-graph/peel-self-loop-removes-nothing.cp	run	interp	pass	
-std-graph/reach-sets-no-arcs-is-reflexive-only.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	check	next	pass	
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	run	canonical	pass	
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	run	engine	pass	
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	run	interp	pass	
 std-graph/reachable-dedup-sources.cp	check	next	pass	
 std-graph/reachable-dedup-sources.cp	run	canonical	pass	
 std-graph/reachable-dedup-sources.cp	run	engine	pass	
@@ -12843,7 +12858,10 @@ std-graph/reachable-matches-dfs-enter-order.cp	check	next	unbuilt	check: std.gra
 std-graph/record-arc-fields-satisfy-graph-traits.cp	check	next	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/reweighted-runs-std-next-impl.cp	check	next	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
 std-graph/scc-singletons.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/scc-times.cp	check	next	wrong-reject	own: std.graph:2703:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/scc-times.cp	check	next	pass	
+std-graph/scc-times.cp	run	canonical	pass	
+std-graph/scc-times.cp	run	engine	pass	
+std-graph/scc-times.cp	run	interp	pass	
 std-graph/scc-topo-over-domain.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/small.cp	check	next	pass	
 std-graph/small.cp	run	canonical	pass	
@@ -12885,12 +12903,30 @@ std-graph/two-color-disconnected.cp	run	cpp	pass
 std-graph/two-color-disconnected.cp	run	engine	pass	
 std-graph/two-color-disconnected.cp	run	interp	pass	
 std-graph/two-edge-components-bridge-path.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/two-sat-at-most-one-empty.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-contradiction-none.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-eq-with-must-conflict.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-implies-contrapositive.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-no-clauses.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-xor-forces-other.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-at-most-one-empty.cp	check	next	pass	
+std-graph/two-sat-at-most-one-empty.cp	run	canonical	pass	
+std-graph/two-sat-at-most-one-empty.cp	run	engine	pass	
+std-graph/two-sat-at-most-one-empty.cp	run	interp	pass	
+std-graph/two-sat-contradiction-none.cp	check	next	pass	
+std-graph/two-sat-contradiction-none.cp	run	canonical	pass	
+std-graph/two-sat-contradiction-none.cp	run	engine	pass	
+std-graph/two-sat-contradiction-none.cp	run	interp	pass	
+std-graph/two-sat-eq-with-must-conflict.cp	check	next	pass	
+std-graph/two-sat-eq-with-must-conflict.cp	run	canonical	pass	
+std-graph/two-sat-eq-with-must-conflict.cp	run	engine	pass	
+std-graph/two-sat-eq-with-must-conflict.cp	run	interp	pass	
+std-graph/two-sat-implies-contrapositive.cp	check	next	pass	
+std-graph/two-sat-implies-contrapositive.cp	run	canonical	pass	
+std-graph/two-sat-implies-contrapositive.cp	run	engine	pass	
+std-graph/two-sat-implies-contrapositive.cp	run	interp	pass	
+std-graph/two-sat-no-clauses.cp	check	next	pass	
+std-graph/two-sat-no-clauses.cp	run	canonical	pass	
+std-graph/two-sat-no-clauses.cp	run	engine	pass	
+std-graph/two-sat-no-clauses.cp	run	interp	pass	
+std-graph/two-sat-xor-forces-other.cp	check	next	pass	
+std-graph/two-sat-xor-forces-other.cp	run	canonical	pass	
+std-graph/two-sat-xor-forces-other.cp	run	engine	pass	
+std-graph/two-sat-xor-forces-other.cp	run	interp	pass	
 std-graph/undirected-over-an-inline-range-edge-array.cp	check	next	pass	
 std-graph/undirected-over-an-inline-range-edge-array.cp	run	canonical	pass	
 std-graph/undirected-over-an-inline-range-edge-array.cp	run	cpp	pass	
@@ -15545,7 +15581,7 @@ std-seq/min-of-empty-list-is-none.cp	run	canonical	pass
 std-seq/min-of-empty-list-is-none.cp	run	cpp	pass	
 std-seq/min-of-empty-list-is-none.cp	run	engine	pass	
 std-seq/min-of-empty-list-is-none.cp	run	interp	pass	
-std-seq/minimal-never-ok-is-none.cp	check	next	wrong-reject	check: program:3:101: E0806: nothing here says what `None` is an optional of; write the type
+std-seq/minimal-never-ok-is-none.cp	check	next	wrong-reject	check: program:3:100: E0302: expected `Mapped<Array<_, ?Range<_>>, ?Range<_>, ?Int>`, found `List<?_>`
 std-seq/minmax-empty-and-ties.cp	check	next	pass	
 std-seq/minmax-empty-and-ties.cp	run	canonical	pass	
 std-seq/minmax-empty-and-ties.cp	run	cpp	pass	
