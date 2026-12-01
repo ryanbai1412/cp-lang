@@ -67,6 +67,8 @@ default-filter = 'not (kind(test) & (package(cpl-cli) | package(cpl-lsp) | packa
 # with it every newer main commit queued behind the run.
 [profile.gate]
 slow-timeout = { period = "60s", terminate-after = 5 }
+# Wall time and slowest tests per CI job (cargo xtask slowest, suite.declared).
+junit = { path = "junit.xml" }
 
 # Every case of cpl-next's programs runs in one test, over 6 min alone on
 # this machine: the ratchet part's run (scripts/ci.py) has the job's 25 min.

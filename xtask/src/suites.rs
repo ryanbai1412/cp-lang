@@ -100,6 +100,58 @@ pub fn errors(
     out
 }
 
+/// `cargo xtask slowest JUNIT..`: a suite's wall time and its 10 slowest tests, from nextest
+/// JUnit files, as Markdown (suite.declared). CI appends it to the job summary.
+pub fn slowest_main(args: &[String]) -> bool {
+    let texts: Vec<String> = (args.iter())
+        .filter_map(|p| std::fs::read_to_string(p).ok())
+        .collect();
+    if texts.is_empty() {
+        eprintln!("slowest: no readable JUnit file in {args:?}");
+        return false;
+    }
+    print!(
+        "{}",
+        slowest(&texts.iter().map(String::as_str).collect::<Vec<_>>(), 10)
+    );
+    true
+}
+
+fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let at = tag.find(&format!(" {name}=\""))? + name.len() + 3;
+    tag[at..].split('"').next()
+}
+
+/// Total wall time and the `n` slowest test cases over JUnit documents.
+pub fn slowest(docs: &[&str], n: usize) -> String {
+    let (mut wall, mut cases) = (0.0, Vec::new());
+    for doc in docs {
+        for tag in doc.split('<').skip(1) {
+            let secs = |t| {
+                attr(t, "time")
+                    .and_then(|v| v.parse::<f64>().ok())
+                    .unwrap_or(0.0)
+            };
+            if tag.starts_with("testsuites ") {
+                wall += secs(tag);
+            } else if tag.starts_with("testcase ") {
+                let name = format!(
+                    "{} {}",
+                    attr(tag, "classname").unwrap_or(""),
+                    attr(tag, "name").unwrap_or("")
+                );
+                cases.push((secs(tag), name));
+            }
+        }
+    }
+    cases.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut out = format!("wall {wall:.1}s, {} tests; slowest:\n", cases.len());
+    for (t, name) in cases.iter().take(n) {
+        out += &format!("- {t:.1}s {name}\n");
+    }
+    out
+}
+
 pub fn check(root: &Path) -> Vec<String> {
     let text = std::fs::read_to_string(root.join(SUITES)).unwrap_or_default();
     let Some(listed) = crate::output(
@@ -156,5 +208,16 @@ mod tests {
             &comps,
         );
         assert_eq!(e.len(), 4, "{e:?}");
+    }
+
+    #[test]
+    fn slowest_reads_wall_and_cases() {
+        let doc = "<?xml?><testsuites name=\"n\" tests=\"2\" time=\"3.5\"><testsuite name=\"s\">\
+                   <testcase name=\"a\" classname=\"c\" time=\"0.5\"/>\
+                   <testcase name=\"b\" classname=\"c\" time=\"2.0\"></testcase></testsuite></testsuites>";
+        assert_eq!(
+            slowest(&[doc], 1),
+            "wall 3.5s, 2 tests; slowest:\n- 2.0s c b\n"
+        );
     }
 }

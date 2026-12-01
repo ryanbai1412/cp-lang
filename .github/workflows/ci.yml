@@ -80,6 +80,9 @@ jobs:
         run: >-
           cargo nextest run --profile gate -p cpl-next
           -E 'kind(test) and not binary_id(cpl-next::programs) and not binary_id(cpl-next::facade_agreement)'
+      - name: wall time and slowest tests
+        if: ${{ !cancelled() }}
+        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
 
   # Every conformance case is where crates/cpl-next/tests' lists say (R-T2), in shards.
   conform:
@@ -106,6 +109,9 @@ jobs:
         run: >-
           cargo nextest run --profile gate -p cpl-next --test programs
           -E 'test(=every_case_has_its_recorded_status)'
+      - name: wall time and slowest tests
+        if: ${{ !cancelled() }}
+        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
       # The shard's rows, C++ ones included, for merging into tests/status.tsv.
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

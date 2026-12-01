@@ -30,6 +30,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
   bench-loop                           the warm loop: rebuild, crate tests, hook, into
                                        plan/next/loop.tsv (budgets 20/60/10 s)
+  slowest JUNIT..                      a suite's wall time and 10 slowest tests (Markdown)
   ci-wall                              ci.yml's wall time per finished run, into
                                        plan/next/ci-wall.tsv; fails at 10 min or more
   full                                 the whole front-end suite in the background, on copies
@@ -52,6 +53,7 @@ fn main() -> ExitCode {
         Some("bench-loop") => loopbench::main(&root, rest),
         Some("check") => check::main(&root, rest),
         Some("ci-wall") => ciwall::main(&root, rest),
+        Some("slowest") => suites::slowest_main(rest),
         Some("test") => check::test_main(&root, rest),
         Some("full") => full::main(&root, rest),
         Some("gap") => gap::main(&root, rest),
