@@ -15,5 +15,7 @@ split-debuginfo = "unpacked"
 debug = 0
 
 [alias]
+# The repository's checks and dev loop (handbook/design/v2/09-ci-and-dev-loop.md).
+xtask = "run -q -p xtask --"
 # Same tests as `cargo test --workspace`, run in parallel across binaries.
 nt = "nextest run --workspace"

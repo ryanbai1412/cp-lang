@@ -1,0 +1,142 @@
+# Known violations of the architecture rules (handbook/design/v2/08-enforcement.md).
+# Counts may only go down: `cargo xtask arch --fix` lowers them, CI rejects any rise.
+# The end state is an empty file.
+
+[arch-deps]
+"cpl-cli -> cpl-syntax" = 1
+"cpl-conform -> cpl-check" = 1
+"cpl-conform -> cpl-codegen" = 1
+"cpl-conform -> cpl-interp" = 1
+"cpl-conform -> cpl-ir" = 1
+"cpl-conform -> cpl-syntax" = 1
+"cpl-contest -> cpl-syntax" = 1
+"cpl-doc -> cpl-syntax" = 1
+"cpl-facade -> cpl-check" = 1
+"cpl-facade -> cpl-codegen" = 1
+"cpl-facade -> cpl-interp" = 1
+"cpl-facade -> cpl-ir" = 1
+"cpl-fmt -> cpl-syntax" = 1
+"cpl-lint -> cpl-syntax" = 1
+"cpl-lsp -> cpl-syntax" = 1
+"cpl-next-check -> cpl-next-ir" = 1
+"cpl-next-db -> cpl-contract" = 1
+"cpl-next-db -> cpl-diag" = 1
+"cpl-next-db -> cpl-next-ir" = 1
+"cpl-next-db -> cpl-next-syntax" = 1
+"cpl-next-decls -> cpl-config" = 1
+"cpl-next-decls -> cpl-next-db" = 1
+"cpl-next-decls -> cpl-next-ir" = 1
+"cpl-next-ir -> cpl-diag" = 1
+"cpl-next-link -> cpl-diag" = 1
+"cpl-next-link -> cpl-next-decls" = 1
+"cpl-next-lower -> cpl-diag" = 1
+"cpl-next-lower -> cpl-next-syntax" = 1
+"cpl-next-own -> cpl-diag" = 1
+"cpl-next-own -> cpl-next-decls" = 1
+"cpl-stress -> cpl-syntax" = 1
+
+[driver-surface]
+"crates/cpl-next/src/lib.rs" = 13
+
+[file-size]
+"crates/cpl-next-check/src/call.rs" = 1732
+"crates/cpl-next-check/src/expr.rs" = 1904
+"crates/cpl-next-check/src/lib.rs" = 2035
+"crates/cpl-next-check/src/member.rs" = 1603
+"crates/cpl-next-check/src/stmt.rs" = 1954
+"crates/cpl-next-check/src/unify.rs" = 1826
+"crates/cpl-next-cpp/src/lib.rs" = 1588
+"crates/cpl-next-decls/src/decls.rs" = 2221
+"crates/cpl-next-decls/src/decls/collect.rs" = 1699
+"crates/cpl-next-decls/src/decls/impls.rs" = 1519
+"crates/cpl-next-decls/src/decls/tyconv.rs" = 1450
+"crates/cpl-next-engine/src/compile.rs" = 1652
+"crates/cpl-next-engine/src/peep.rs" = 1409
+"crates/cpl-next-ir/src/ops.rs" = 1412
+"crates/cpl-next-link/src/lib.rs" = 2052
+"crates/cpl-next-lower/src/lib.rs" = 1943
+"crates/cpl-next-own/src/inst.rs" = 2070
+"crates/cpl-next-syntax/src/ast.rs" = 2326
+"crates/cpl-next-syntax/src/lexer.rs" = 1607
+"crates/cpl-next-syntax/src/parser/tests.rs" = 1360
+"crates/cpl-next/src/lib.rs" = 1718
+"crates/cpl-next/src/tests.rs" = 2109
+
+[hash-order]
+"crates/cpl-next-check/src/answers.rs" = 2
+"crates/cpl-next-check/src/assign.rs" = 1
+"crates/cpl-next-check/src/call.rs" = 2
+"crates/cpl-next-check/src/domain.rs" = 3
+"crates/cpl-next-check/src/expr.rs" = 4
+"crates/cpl-next-check/src/free.rs" = 3
+"crates/cpl-next-check/src/growing.rs" = 9
+"crates/cpl-next-check/src/index.rs" = 3
+"crates/cpl-next-check/src/instances.rs" = 2
+"crates/cpl-next-check/src/lambda.rs" = 2
+"crates/cpl-next-check/src/lib.rs" = 51
+"crates/cpl-next-check/src/list.rs" = 4
+"crates/cpl-next-check/src/loops.rs" = 3
+"crates/cpl-next-check/src/member.rs" = 2
+"crates/cpl-next-check/src/memo.rs" = 1
+"crates/cpl-next-check/src/nest.rs" = 2
+"crates/cpl-next-check/src/question.rs" = 1
+"crates/cpl-next-check/src/recipe.rs" = 2
+"crates/cpl-next-check/src/requires.rs" = 3
+"crates/cpl-next-check/src/stmt.rs" = 7
+"crates/cpl-next-check/src/top.rs" = 1
+"crates/cpl-next-check/src/unify.rs" = 6
+"crates/cpl-next-check/src/variants.rs" = 3
+"crates/cpl-next-cpp/src/lib.rs" = 6
+"crates/cpl-next-decls/src/decls.rs" = 68
+"crates/cpl-next-decls/src/decls/collect.rs" = 23
+"crates/cpl-next-decls/src/decls/collect/merge.rs" = 15
+"crates/cpl-next-decls/src/decls/domains.rs" = 2
+"crates/cpl-next-decls/src/decls/impls.rs" = 10
+"crates/cpl-next-decls/src/decls/layer.rs" = 8
+"crates/cpl-next-decls/src/decls/names.rs" = 6
+"crates/cpl-next-decls/src/decls/structs.rs" = 3
+"crates/cpl-next-decls/src/decls/trait_impl.rs" = 3
+"crates/cpl-next-decls/src/decls/tyconv.rs" = 19
+"crates/cpl-next-decls/src/modules.rs" = 17
+"crates/cpl-next-decls/src/sym.rs" = 1
+"crates/cpl-next-decls/src/synth.rs" = 2
+"crates/cpl-next-decls/src/views.rs" = 1
+"crates/cpl-next-engine/src/peep.rs" = 1
+"crates/cpl-next-ir/src/facts.rs" = 9
+"crates/cpl-next-ir/src/ids.rs" = 6
+"crates/cpl-next-ir/src/last.rs" = 3
+"crates/cpl-next-ir/src/layout.rs" = 1
+"crates/cpl-next-ir/src/msg.rs" = 1
+"crates/cpl-next-ir/src/opt.rs" = 3
+"crates/cpl-next-ir/src/prog.rs" = 6
+"crates/cpl-next-ir/src/run.rs" = 2
+"crates/cpl-next-ir/src/ty.rs" = 3
+"crates/cpl-next-link/src/events.rs" = 5
+"crates/cpl-next-link/src/lib.rs" = 38
+"crates/cpl-next-link/src/origins.rs" = 1
+"crates/cpl-next-link/src/reach.rs" = 1
+"crates/cpl-next-link/src/sets.rs" = 10
+"crates/cpl-next-link/src/share.rs" = 7
+"crates/cpl-next-lower/src/lib.rs" = 10
+"crates/cpl-next-own/src/drops.rs" = 1
+"crates/cpl-next-own/src/inst.rs" = 23
+"crates/cpl-next-own/src/lend.rs" = 8
+"crates/cpl-next-own/src/lib.rs" = 3
+
+[no-name-gates]
+"crates/cpl-next-check/src/domain.rs" = 1
+"crates/cpl-next-check/src/lib.rs" = 2
+"crates/cpl-next-check/src/stmt.rs" = 1
+"crates/cpl-next-check/src/unify.rs" = 1
+"crates/cpl-next-cpp/src/lib.rs" = 3
+"crates/cpl-next-decls/src/decls/attr_rules.rs" = 1
+"crates/cpl-next-decls/src/modules.rs" = 1
+"crates/cpl-next-decls/src/roles.rs" = 2
+"crates/cpl-next-ir/src/ops.rs" = 1
+"crates/cpl-next-ir/src/ops/rules.rs" = 1
+
+[purity]
+"crates/cpl-next-decls/src/modules.rs" = 4
+
+[shims]
+"xtask/src/arch.rs" = 2

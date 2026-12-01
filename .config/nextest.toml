@@ -93,3 +93,9 @@ command = 'cargo build --release -p cpl-cli --bin cpl'
 [[profile.default.scripts]]
 filter = 'binary_id(cpl-cli::budget)'
 setup = 'release-cpl'
+
+# The local fast gate (`cargo xtask check`, handbook/design/v2/09): everything but the
+# slow_-named tests and the whole-conformance binaries, which CI shards.
+[profile.fast]
+default-filter = 'not test(/^slow_/) and not binary_id(cpl-next::programs) and not binary_id(cpl-next::facade_agreement)'
+slow-timeout = { period = "10s", terminate-after = 3 }

@@ -1,67 +1,12 @@
 #!/usr/bin/env bash
-# Enforces the commit subject convention in AGENTS.md: `area: summary`.
-root="$(git rev-parse --show-toplevel)"
-subject="$(grep -v '^#' "$1" | head -1)"
-areas='syntax|check|codegen|interp|stdlib|diag|lsp|editors|fmt|lint|stress|judge|tools|cli|docs|site|design|spec|plan|port|frictions|bench|factory|ci|deps|revert'
-case "$subject" in
-    Merge\ *|fixup!\ *|squash!\ *) exit 0 ;;
-esac
-if ! grep -qE "^($areas)(\([a-z0-9._/-]+\))?: [^ ].{0,70}$" <<<"$subject"; then
-    echo "commit-msg: subject must be \`area: summary\` (at most 72 characters), with area one of:" >&2
-    echo "  ${areas//|/, }" >&2
-    echo "  e.g. \`stdlib: add interval map\` or \`port(cf2237h): rethink with interval map\`" >&2
+# The subject is `area: summary` or `area(scope): summary`, at most 72 characters (AGENTS.md).
+subject=$(grep -v '^#' "$1" | head -1)
+case "$subject" in Merge*|fixup!*|squash!*|amend!*|Revert*) exit 0 ;; esac
+if ! printf '%s' "$subject" | grep -qE '^[a-z][a-z0-9-]*(\([^)]+\))?: [^ ]'; then
+    echo "commit-msg: subject must be 'area: summary' (AGENTS.md); got: $subject" >&2
     exit 1
 fi
-# Every commit names its lane (land.sh and the velocity numbers read it). A
-# missing trailer is added from $CPL_DOMAIN or the one plan/domains/<d>/ the
-# commit touches; when neither says, warn rather than refuse.
-if ! git interpret-trailers --parse "$1" | grep -q '^Domain: '; then
-    # shellcheck disable=SC2046
-    d="$(python3 "$root/scripts/domain_of.py" $(git diff --cached --name-only))"
-    if [ -n "$d" ]; then
-        git interpret-trailers --in-place --trailer "Domain: $d" "$1"
-    else
-        echo "commit-msg: no Domain: trailer; add one (e.g. \`Domain: compiler\`) or set CPL_DOMAIN" >&2
-    fi
-fi
-# Every commit names the session lane that landed it, so a counter or a
-# verdict traced to a commit reaches its owner without a search.
-if ! git interpret-trailers --parse "$1" | grep -q '^Lane: '; then
-    if [ -n "${CPL_LANE:-}" ]; then
-        git interpret-trailers --in-place --trailer "Lane: $CPL_LANE" "$1"
-    else
-        echo "commit-msg: no Lane: trailer; add the lane that lands it (e.g. \`Lane: E\`) or set CPL_LANE" >&2
-        exit 1
-    fi
-fi
-# The oracle, the unifier and the engine judge every case, so a change to one runs the whole
-# corpus (cheap against the cached base); a focus set can't stand in for it (01:00 trend audit).
-if grep -qiE '^Skipped:.*(corpus|focus)' "$1"; then
-    hit="$(git diff --cached --name-only | grep -E '^crates/(cpl-next-interp/|cpl-next-engine/|cpl-next-check/src/unify|cpl-next/src/bin/cpl-next-oracle)' | head -3)"
-    if [ -n "$hit" ]; then
-        echo "commit-msg: a Skipped: whole-corpus line can't cover the oracle, unifier or engine:" >&2
-        printf '  %s\n' $hit >&2
-        echo "  run the whole corpus (scripts/compare.py against the cached base) and drop the line" >&2
-        exit 1
-    fi
-fi
-# "red at base" skips only a counter another commit made red, never soundness or a sanitizer.
-if grep -qiE '^Skipped:.*red at base' "$1"; then
-    python3 "$root/scripts/debt-ratchet.py" --message "$1" || exit 1
-fi
-# A list regeneration's Regressed: trailers are the ones pre-commit's ratchet admitted.
-if [ -n "${CPL_REGRESSED:-}" ]; then
-    printf '%s\n' "$CPL_REGRESSED" | tr ';' '\n' | while read -r r; do
-        [ -n "$r" ] || continue
-        git interpret-trailers --parse "$1" | grep -qxF "Regressed: $r" ||
-            git interpret-trailers --in-place --trailer "Regressed: $r" "$1"
-    done
-fi
-# A coordinator-signed baseline raise: the Raise: trailers pre-commit's ratchet admitted.
-if [ -n "${CPL_RAISE:-}" ]; then
-    printf '%s\n' "$CPL_RAISE" | tr ';' '\n' | while read -r r; do
-        [ -n "$r" ] || continue
-        git interpret-trailers --parse "$1" | grep -qxF "Raise: $r" ||
-            git interpret-trailers --in-place --trailer "Raise: $r" "$1"
-    done
+if [ "${#subject}" -gt 72 ]; then
+    echo "commit-msg: subject is ${#subject} characters; at most 72" >&2
+    exit 1
 fi

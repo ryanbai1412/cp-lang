@@ -1,0 +1,93 @@
+# The crate graph of handbook/design/v2/01-crates.md as data: each compiler crate's rank
+# and the only workspace crates it may depend on. `cargo xtask arch` compares every
+# Cargo.toml against this; a crate not listed here or in a group fails as unclassified.
+
+[cpl-next-base]
+rank = 1
+deps = ["cpl-diag"]
+
+[cpl-next-syntax]
+rank = 2
+deps = ["cpl-next-base", "cpl-diag"]
+
+[cpl-next-db]
+rank = 2
+deps = []
+purity_exempt = ["Mutex", "std::thread"]
+
+[cpl-next-ty]
+rank = 3
+deps = ["cpl-next-base"]
+
+[cpl-next-decls]
+rank = 4
+deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-diag"]
+
+[cpl-next-check]
+rank = 5
+deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-next-decls", "cpl-diag"]
+
+[cpl-next-ir]
+rank = 5
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-prim"]
+
+[cpl-next-lower]
+rank = 6
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-decls", "cpl-next-check", "cpl-next-ir"]
+
+[cpl-next-link]
+rank = 7
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+
+[cpl-next-own]
+rank = 8
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+
+[cpl-next-opt]
+rank = 9
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir", "cpl-prim"]
+
+[cpl-next-interp]
+rank = 10
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir", "cpl-prim"]
+
+[cpl-next-engine]
+rank = 10
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir", "cpl-prim"]
+
+[cpl-next-cpp]
+rank = 10
+deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+
+[cpl-next-testkit]
+rank = 11
+deps = ["cpl-next"]
+
+[cpl-next]
+rank = 11
+deps = [
+    "cpl-next-base", "cpl-next-syntax", "cpl-next-db", "cpl-next-ty", "cpl-next-decls",
+    "cpl-next-check", "cpl-next-ir", "cpl-next-lower", "cpl-next-link", "cpl-next-own",
+    "cpl-next-opt", "cpl-next-interp", "cpl-next-engine", "cpl-next-cpp",
+    "cpl-config", "cpl-contract", "cpl-diag",
+]
+
+[cpl-facade]
+rank = 12
+deps = ["cpl-next", "cpl-contract", "cpl-diag", "cpl-json"]
+
+[tools]
+compiler_deps = ["cpl-facade", "cpl-next-syntax"]
+
+[group.tools]
+members = ["cpl-cli", "cpl-conform", "cpl-contest", "cpl-doc", "cpl-fmt", "cpl-judge", "cpl-lint", "cpl-lsp", "cpl-stress", "cpl-wasm"]
+
+[group.shared]
+members = ["cpl-config", "cpl-contract", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-prim", "cpl-wait"]
+
+# The old pipeline: frozen (deletions only) until step 8 of 10-plan.md deletes it.
+[group.old]
+members = ["cpl-syntax", "cpl-check", "cpl-ir", "cpl-interp", "cpl-codegen", "cpl-prover", "cpl-rt"]
+
+[group.infra]
+members = ["xtask"]

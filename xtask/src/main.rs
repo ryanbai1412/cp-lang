@@ -1,0 +1,66 @@
+//! `cargo xtask`: the repository's checks and dev loop (handbook/design/v2/08, 09).
+mod allow;
+mod arch;
+mod check;
+mod land;
+mod rules;
+mod ws;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+const USAGE: &str = "usage: cargo xtask <command>
+  arch [--base REV] [--fix] [--seed]   static architecture checks against arch-allow.toml
+  check                                the local fast gate: arch --fix, rustfmt, affected tests
+  test [CRATE..]                       nextest (fast profile) on the given or affected crates
+  land                                 rebase on origin/main, arch --base origin/main, push";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let root = repo_root();
+    let rest = args.get(1..).unwrap_or(&[]);
+    let ok = match args.first().map(String::as_str) {
+        Some("arch") => arch::main(&root, rest),
+        Some("check") => check::main(&root, rest),
+        Some("test") => check::test_main(&root, rest),
+        Some("land") => land::main(&root, rest),
+        _ => {
+            eprintln!("{USAGE}");
+            false
+        }
+    };
+    if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+fn repo_root() -> PathBuf {
+    let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    here.parent()
+        .expect("xtask sits in the repository root")
+        .to_path_buf()
+}
+
+/// Runs `cmd` in `root`, returning its stdout when it succeeds.
+pub fn output(root: &std::path::Path, cmd: &str, args: &[&str]) -> Option<String> {
+    let out = std::process::Command::new(cmd)
+        .args(args)
+        .current_dir(root)
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Runs `cmd` in `root` with inherited output; whether it succeeded.
+pub fn run(root: &std::path::Path, cmd: &str, args: &[&str]) -> bool {
+    std::process::Command::new(cmd)
+        .args(args)
+        .current_dir(root)
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}

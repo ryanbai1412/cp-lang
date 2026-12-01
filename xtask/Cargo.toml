@@ -1,0 +1,9 @@
+[package]
+name = "xtask"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# The repository's own tooling (handbook/design/v2/08-enforcement.md): no dependencies,
+# so it builds in a second and never waits on the compiler's crates.
+[dependencies]

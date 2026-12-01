@@ -1,0 +1,327 @@
+//! `cargo xtask arch`: the static rules of handbook/design/v2/08-enforcement.md. Each rule
+//! yields (key, count) violations; `arch-allow.toml` holds what is known, and a count may
+//! only go down.
+use crate::allow::{self, Counts};
+use crate::rules::Arch;
+use crate::ws::{self, Crate};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+const MAX_FILE_LINES: usize = 1200;
+
+pub fn main(root: &Path, args: &[String]) -> bool {
+    let mut base = None;
+    let (mut fix, mut seed) = (false, false);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--base" => base = it.next().cloned(),
+            "--fix" => fix = true,
+            "--seed" => seed = true,
+            other => {
+                eprintln!("arch: unknown argument {other}");
+                return false;
+            }
+        }
+    }
+    check(root, base.as_deref(), fix, seed)
+}
+
+pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
+    let arch = match std::fs::read_to_string(root.join("arch.toml"))
+        .map_err(|e| e.to_string())
+        .and_then(|t| Arch::parse(&t))
+    {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("arch: {e}");
+            return false;
+        }
+    };
+    let crates = ws::crates(root);
+    let found = measure(root, &arch, &crates, base);
+    let allow_path = root.join("arch-allow.toml");
+    let allowed = allow::parse(&std::fs::read_to_string(&allow_path).unwrap_or_default());
+    let mut ok = true;
+    let mut lowered = false;
+    let mut next = Counts::new();
+    for (rule, keys) in &found {
+        for (key, &n) in keys {
+            let had = allowed.get(rule).and_then(|k| k.get(key)).copied();
+            match had {
+                _ if seed => {
+                    next.entry(rule.clone()).or_default().insert(key.clone(), n);
+                }
+                Some(a) if n <= a => {
+                    lowered |= n < a;
+                    next.entry(rule.clone()).or_default().insert(key.clone(), n);
+                }
+                _ => {
+                    ok = false;
+                    let a = had.unwrap_or(0);
+                    eprintln!("arch: [{rule}] {key}: {n} (allowed {a}): {}", hint(rule));
+                    next.entry(rule.clone())
+                        .or_default()
+                        .insert(key.clone(), a.min(n));
+                }
+            }
+        }
+    }
+    let dropped = (allowed.iter()).any(|(r, ks)| {
+        ks.keys()
+            .any(|k| !found.get(r).is_some_and(|f| f.contains_key(k)))
+    });
+    if let Some(base) = base {
+        let text = crate::output(root, "git", &["show", &format!("{base}:arch-allow.toml")]);
+        if let Some(old) = text.map(|t| allow::parse(&t)) {
+            for rule in allowed.keys() {
+                let (was, now) = (allow::total(&old, rule), allow::total(&allowed, rule));
+                if now > was {
+                    ok = false;
+                    eprintln!("arch: arch-allow.toml raises [{rule}] from {was} to {now} over {base}; fix the code instead");
+                }
+            }
+        }
+    }
+    if seed || (fix && (lowered || dropped)) {
+        let _ = std::fs::write(&allow_path, allow::render(&next));
+        eprintln!("arch: wrote arch-allow.toml");
+    } else if lowered || dropped {
+        eprintln!("arch: some counts dropped; `cargo xtask arch --fix` lowers arch-allow.toml");
+    }
+    ok
+}
+
+fn hint(rule: &str) -> &'static str {
+    match rule {
+        "arch-deps" => "a dependency edge handbook/design/v2/01-crates.md doesn't allow",
+        "purity" => {
+            "layer crates are pure: no fs/env/process/net/thread/clock/print/global state (01, P1)"
+        }
+        "hash-order" => {
+            "use BTreeMap/IndexMap or a sorted Vec; HashMap order must not reach an answer (01)"
+        }
+        "no-name-gates" => "no behaviour from names after parsing: use a declared role (03)",
+        "file-size" => "split the file: at most 1200 lines in a cpl-next crate (01)",
+        "driver-surface" => "cpl-next/src/lib.rs exposes only `pub mod api;` (01)",
+        "frozen" => "the old pipeline takes deletions only (10)",
+        "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
+        "shims" => "a `// shim:` re-export is temporary; point users at the new path",
+        "unclassified" => "add the crate to arch.toml",
+        _ => "see handbook/design/v2/08-enforcement.md",
+    }
+}
+
+type Found = BTreeMap<String, BTreeMap<String, usize>>;
+
+fn add(f: &mut Found, rule: &str, key: String, n: usize) {
+    if n > 0 {
+        *f.entry(rule.to_string())
+            .or_default()
+            .entry(key)
+            .or_default() += n;
+    }
+}
+
+fn measure(
+    root: &Path,
+    arch: &Arch,
+    crates: &BTreeMap<String, Crate>,
+    base: Option<&str>,
+) -> Found {
+    let mut f = Found::new();
+    let (tools, shared, old, infra) = (
+        arch.group("tools"),
+        arch.group("shared"),
+        arch.group("old"),
+        arch.group("infra"),
+    );
+    for (name, c) in crates {
+        if let Some(layer) = arch.layers.get(name) {
+            for d in c.deps.difference(&layer.deps) {
+                add(&mut f, "arch-deps", format!("{name} -> {d}"), 1);
+            }
+            for d in &c.dev_deps {
+                let fine = arch
+                    .layers
+                    .get(d)
+                    .is_some_and(|l| l.rank < layer.rank || d == "cpl-next-testkit")
+                    || shared.contains(d)
+                    || layer.rank >= 11;
+                if !fine {
+                    add(&mut f, "arch-deps", format!("{name} -dev-> {d}"), 1);
+                }
+            }
+        } else if tools.contains(name) {
+            for d in &c.deps {
+                if !(tools.contains(d) || shared.contains(d) || arch.tool_compiler_deps.contains(d))
+                {
+                    add(&mut f, "arch-deps", format!("{name} -> {d}"), 1);
+                }
+            }
+        } else if shared.contains(name) {
+            for d in c.deps.difference(&shared) {
+                add(&mut f, "arch-deps", format!("{name} -> {d}"), 1);
+            }
+        } else if !old.contains(name) && !infra.contains(name) {
+            add(&mut f, "unclassified", name.clone(), 1);
+        }
+    }
+    let rel = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
+    for (name, c) in crates {
+        let layer = arch.layers.get(name);
+        let rank = layer.map(|l| l.rank);
+        for file in ws::sources(&c.dir) {
+            let Ok(text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let key = rel(&file);
+            let code = non_test_code(&file, &text);
+            add(
+                &mut f,
+                "ignored-tests",
+                key.clone(),
+                count_lines(&text, |l| l.trim_start().starts_with("#[ignore]")),
+            );
+            add(
+                &mut f,
+                "shims",
+                key.clone(),
+                count_lines(&text, |l| l.contains("// shim:")),
+            );
+            if name.starts_with("cpl-next") {
+                let n = text.lines().count();
+                if n > MAX_FILE_LINES {
+                    add(&mut f, "file-size", key.clone(), n);
+                }
+            }
+            if let (Some(r), Some(layer)) = (rank, layer) {
+                if (1..=10).contains(&r) {
+                    let n = count_lines(&code, |l| {
+                        PURITY
+                            .iter()
+                            .any(|p| l.contains(p) && !layer.purity_exempt.iter().any(|e| e == p))
+                    });
+                    add(&mut f, "purity", key.clone(), n);
+                }
+                if (3..=10).contains(&r) {
+                    let n = count_lines(&code, |l| {
+                        !l.trim_start().starts_with("use ")
+                            && (l.contains("HashMap") || l.contains("HashSet"))
+                    });
+                    add(&mut f, "hash-order", key.clone(), n);
+                    let n = count_lines(&code, |l| NAME_GATES.iter().any(|p| l.contains(p)));
+                    add(&mut f, "no-name-gates", key.clone(), n);
+                }
+            }
+        }
+    }
+    if let Ok(lib) = std::fs::read_to_string(root.join("crates/cpl-next/src/lib.rs")) {
+        let n = count_lines(&non_test_code(Path::new("lib.rs"), &lib), |l| {
+            l.starts_with("pub ") && l.trim() != "pub mod api;"
+        });
+        add(
+            &mut f,
+            "driver-surface",
+            "crates/cpl-next/src/lib.rs".into(),
+            n,
+        );
+    }
+    if let Some(base) = base {
+        let dirs: Vec<String> = old
+            .iter()
+            .filter_map(|o| crates.get(o))
+            .map(|c| rel(&c.dir))
+            .collect();
+        let mut args = vec!["diff", "--numstat", base, "--"];
+        args.extend(dirs.iter().map(String::as_str));
+        for line in crate::output(root, "git", &args)
+            .unwrap_or_default()
+            .lines()
+        {
+            let mut parts = line.split('\t');
+            let added: usize = parts.next().and_then(|a| a.parse().ok()).unwrap_or(0);
+            let removed: usize = parts.next().and_then(|a| a.parse().ok()).unwrap_or(0);
+            if let Some(path) = parts.next() {
+                add(
+                    &mut f,
+                    "frozen",
+                    path.to_string(),
+                    added.saturating_sub(removed),
+                );
+            }
+        }
+    }
+    f
+}
+
+const PURITY: &[&str] = &[
+    "std::fs",
+    "std::env",
+    "std::process",
+    "std::net",
+    "std::thread",
+    "Instant::now",
+    "SystemTime",
+    "println!",
+    "eprintln!",
+    "print!(",
+    "eprint!(",
+    "dbg!(",
+    "thread_local!",
+    "static mut ",
+    "Mutex",
+];
+
+const NAME_GATES: &[&str] = &[
+    "== \"",
+    "!= \"",
+    "\"std\"",
+    "\"core\"",
+    "\"prelude\"",
+    "(\"std.",
+    "\"std::",
+];
+
+fn count_lines(text: &str, pred: impl Fn(&str) -> bool) -> usize {
+    text.lines().filter(|l| pred(l)).count()
+}
+
+/// The file's code without comments and without its tests: test files are skipped whole,
+/// and a file's text from a column-0 `#[cfg(test)]` on is its test module.
+fn non_test_code(path: &Path, text: &str) -> String {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    let in_tests_dir = path.components().any(|c| c.as_os_str() == "tests");
+    if name == "tests.rs" || name.ends_with("_tests.rs") || in_tests_dir {
+        return String::new();
+    }
+    let mut out = String::new();
+    for line in text.lines() {
+        if line.starts_with("#[cfg(test)]") {
+            break;
+        }
+        let t = line.trim_start();
+        if t.starts_with("//") {
+            continue;
+        }
+        out.push_str(strip_trailing_comment(line));
+        out.push('\n');
+    }
+    out
+}
+
+fn strip_trailing_comment(line: &str) -> &str {
+    let mut in_str = false;
+    let b = line.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'\\' if in_str => i += 1,
+            b'"' => in_str = !in_str,
+            b'/' if !in_str && b.get(i + 1) == Some(&b'/') => return &line[..i],
+            _ => {}
+        }
+        i += 1;
+    }
+    line
+}
