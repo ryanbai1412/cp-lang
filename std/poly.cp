@@ -1062,7 +1062,7 @@ impl<T: Div + Add + Sub + Mul + Eq + One + Zero + FromInt + Clone> Div for Poly<
             let rb = Poly([b.c[db - i] for i in 0..min(k, db + 1)])
             let q = (ra * rb.inv(k)).truncated(k)
             return Poly([q.c[k - 1 - i] for i in 0..k])
-        var r = a.c
+        var r = a.c.clone()
         var q = List.filled(da - db + 1, T.zero)
         for i in (0..=da - db).rev:
             let f = r[i + db] / b.c[db]

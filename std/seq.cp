@@ -4390,7 +4390,7 @@ pub struct Ring<D, T>(pub src: [D]T):
     /// traps: never
     /// example: `[2, 0, 1].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(2), Some(3), Some(3)]`
     /// ties: `[3, 3].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(1), Some(1)]`
-    pub fn minimal<St: Track<T>>(self, state: St, ok: St -> Bool) -> [D]?RingSlice<D, T>:
+    pub fn minimal<St: Track<T>>(self, var state: St, ok: St -> Bool) -> [D]?RingSlice<D, T>:
         let n = D.count
         var st = state
         var out: [D]?RingSlice<D, T> = [D] _ => None

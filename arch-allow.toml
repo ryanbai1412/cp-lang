@@ -80,7 +80,6 @@
 
 [engine-disagree]
 "core-04/char-domain-word-read-outside-traps.cp" = 1
-"core-04/char-domain-word-read.cp" = 1
 "std-window/every-track-state-feeds-maximal.cp" = 1
 "std-window/track-infers-element-from-sequence.cp" = 1
 

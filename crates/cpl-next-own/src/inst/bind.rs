@@ -8,13 +8,29 @@ use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Expr, Place, EK};
 
 impl<T: Stage> Walk<'_, T> {
-    /// Whether `e` reads a lent binding whole: binding it re-lends it and owns nothing (R05.3.6).
+    /// Whether binding `e` re-lends and owns nothing (R05.3.6, decision 757): `e` reads a heap
+    /// place inside a named binding (an owned binding read whole moves instead), or a lent binding.
     pub(super) fn relends(&self, e: &Expr<T>) -> bool {
-        let EK::Copy(Place::Local(x)) = &e.kind else {
+        let EK::Copy(p) = &e.kind else {
             return false;
         };
-        let r = Root::Local(*x);
-        !self.p.plain(&e.ty) && (self.borrowed.contains(&r) || self.b.relent.contains(&r))
+        if self.p.plain(&e.ty) {
+            return false;
+        }
+        match p {
+            Place::Local(x) => {
+                let r = Root::Local(*x);
+                self.borrowed.contains(&r) || self.b.relent.contains(&r)
+            }
+            // A part of a temporary the lowering made moves out of it, as destructuring does.
+            Place::Field(..) | Place::Variant(..) | Place::Slot(..) => {
+                self.pl(p).is_some_and(|q| {
+                    !self.temp(q.root)
+                        && !super::fresh(&self.b.made, &self.b.spilled, &self.b.lent, q.root)
+                })
+            }
+            Place::Global(_) | Place::Named(_) | Place::Deref(_) | Place::Through(_) => false,
+        }
     }
     /// `root` now holds what it was last given: a re-lend when `relends` (R05.3.8).
     pub(super) fn rebind(&mut self, root: Root, relends: bool) {

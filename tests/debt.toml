@@ -81,3 +81,10 @@ reason = "IR verifier argument-type: a value with a lent part (Some(view) into ?
 opened = "2026-12-01"
 step = "p1.7"
 renewals = 0
+
+[[debt]]
+item = "status: core-04/char-domain-word-read.cp check next"
+reason = "an instance of Seq.count over inline `[domain S]` keys holds an error type (recorded error-typed: the checker should refuse or resolve it); it now reaches the IR verifier as stray-break instead of passing check. Same bug, a louder verdict; owed by p1.8 with the other checker gaps"
+opened = "2026-12-01"
+step = "p1.8"
+renewals = 0

@@ -41,7 +41,11 @@ pub(crate) struct Body<T: Stage> {
     pub elems: BTreeSet<Root>,
     /// Temps holding storage a call made, owned by no binding: they die with their statement.
     pub made: BTreeSet<Root>,
-    /// Bindings given a lent value whole: they re-lend it and own nothing (R05.3.6).
+    /// Bindings last given a value holding lends that no call made: a view of one views what it
+    /// holds (R05.3.6).
+    pub holds: BTreeSet<Root>,
+    /// Bindings last given a lent value whole: they re-lend it and own nothing to write through
+    /// (R05.3.8).
     pub relent: BTreeSet<Root>,
 }
 
@@ -65,6 +69,7 @@ impl<T: Stage> Default for Body<T> {
             elems: Default::default(),
             made: Default::default(),
             closure_params: Default::default(),
+            holds: Default::default(),
             relent: Default::default(),
         }
     }

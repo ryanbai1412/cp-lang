@@ -17,7 +17,7 @@ use std.hash.{Hash, HashMap}
 
 impl<T: Ord> Seq<T> for Heap<T>:
     fn iter(self) -> yields T:
-        var rest = self
+        var rest = self.copied()
         for x in rest.drain(): yield x
 
 /// A priority queue on `<`. `push` and `pop` are \(O(\log n)\), `peek` is \(O(1)\); memory is one list.
@@ -123,6 +123,9 @@ pub struct Heap<T: Ord>:
     fn less(self, a: T, b: T) -> Bool:
         if let f = self.lt: return f(a, b)
         a < b
+
+    // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
+    fn copied(self) -> Heap<T> = Heap(xs: self.xs.collect(), lt: self.lt)
 
     // Moves a hole down instead of swapping: one write per level, as std::priority_queue.
     fn sift_down(mut self, start: Int):
@@ -252,7 +255,7 @@ impl<T: Ord> Seq<T> for ErasableHeap<T>:
     /// traps: never
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(3); h.push(1); h.push(2); h.remove(2); h.each().collect() == [1, 3]`
     fn iter(self) -> yields T:
-        var rest = self
+        var rest = self.copied()
         while let x = rest.pop(): yield x
 
 /// Min-heap supporting \(O(\log n)\) arbitrary-value `remove(x)` via a lazy deletion heap.
@@ -269,6 +272,9 @@ pub struct ErasableHeap<T: Ord>:
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(2); h.push(1); h.remove(1); h.pop() == Some(2)`
     pub fn new<K: Ord>(by: ?(T -> K) = None) -> ErasableHeap<T>:
         ErasableHeap(Heap.new(by:), Heap.new(by:))
+
+    // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
+    fn copied(self) -> ErasableHeap<T> = ErasableHeap(self.live.copied(), self.dead.copied())
 
     /// Number of active elements in the heap.
     ///
@@ -368,7 +374,7 @@ impl<D, K: Ord> Seq<(D, K)> for IndexedHeap<D, K>:
     /// traps: never
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.set(V(2), 5); h.set(V(0), 9); h.each().collect() == [(V(2), 5), (V(0), 9)]`
     fn iter(self) -> yields (D, K):
-        var rest = self
+        var rest = self.copied()
         while let e = rest.pop(): yield e
 
 /// Domain-keyed min-heap over `D` supporting \(O(\log n)\) `set`, `decrease`, `increase`, `remove`,
@@ -388,6 +394,9 @@ pub struct IndexedHeap<D, K: Ord>:
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.len == 0`
     pub fn new() -> IndexedHeap<D, K>:
         IndexedHeap([], [D] _ => -1, [D] _ => None)
+
+    // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
+    fn copied(self) -> IndexedHeap<D, K> = IndexedHeap(self.heap.collect(), [D] d => self.pos[d], [D] d => self.keys[d])
 
     /// Number of keys currently in the heap.
     ///
@@ -563,7 +572,7 @@ impl<T: Ord> Seq<T> for MinMaxHeap<T>:
     /// traps: never
     /// example: `let h = MinMaxHeap.of([2, 7, 4]); h.each().collect() == [2, 4, 7] and h.len == 3`
     fn iter(self) -> yields T:
-        var rest = self
+        var rest = self.copied()
         while let x = rest.pop_first(): yield x
 
 /// Double-ended priority queue (min-max heap).
@@ -580,6 +589,9 @@ pub struct MinMaxHeap<T: Ord>:
     pub fn new<K: Ord>(by: ?(T -> K) = None) -> MinMaxHeap<T>:
         if let f = by: return MinMaxHeap(_xs: [], lt: Some((a, b) => f(a) < f(b)))
         MinMaxHeap(_xs: [], lt: None)
+
+    // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
+    fn copied(self) -> MinMaxHeap<T> = MinMaxHeap(_xs: self._xs.collect(), lt: self.lt)
 
     /// Build a `MinMaxHeap<T>` from `xs` in linear time.
     ///
@@ -774,8 +786,9 @@ impl<T: Ord> Seq<T> for MeldHeap<T>:
     /// traps: never
     /// example: `let h = MeldHeap.of([3, 1, 2]); h.each().collect() == [1, 2, 3] and h.len == 3`
     fn iter(self) -> yields T:
-        var rest = self
-        for x in rest.drain(): yield x
+        var pool = self._pool.emptied()
+        var h = pool.adopt(self._pool, self._h)
+        for x in pool.drain(mut h): yield x
 
 /// One meldable min-heap (a skew heap) that owns its nodes, with \(O(1)\) lazy offset `add_all`
 /// when `T: Add`. `peek` / `top` is \(O(1)\); `push` and `pop` are \(O(\log n)\) amortized.
@@ -1563,8 +1576,7 @@ fn heaps_walk_in_pop_order_and_show():
 impl Show for Heap<T: Ord + Show>:
     fn show(h):
         var out = ""
-        var rest = h
-        for x in rest.drain():
+        for x in h.each():
             if not out.is_empty: out += " "
             out += "{x}"
         out

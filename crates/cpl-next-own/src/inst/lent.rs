@@ -73,7 +73,7 @@ impl<T: Stage> Walk<'_, T> {
             // A binding holding a lend owns nothing (R05.3.6): a view of it views what it holds.
             let held = (self.pl(p))
                 .filter(|q| !moves && q.path.is_empty())
-                .filter(|q| self.b.relent.contains(&q.root))
+                .filter(|q| self.b.holds.contains(&q.root))
                 .and_then(|q| self.b.lent.get(&q.root))
                 .filter(|h| !h.is_empty());
             if let Some(h) = held {
@@ -101,8 +101,8 @@ impl<T: Stage> Walk<'_, T> {
         let src = self.sources(e);
         if q.path.is_empty() {
             match !src.is_empty() && !self.makes(e) {
-                true => self.b.relent.insert(q.root),
-                false => self.b.relent.remove(&q.root),
+                true => self.b.holds.insert(q.root),
+                false => self.b.holds.remove(&q.root),
             };
         }
         src

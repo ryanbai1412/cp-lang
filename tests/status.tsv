@@ -2002,9 +2002,6 @@ core-04/char-domain-word-read-outside-traps.cp	run	cpp	split	C++: exit Some(0): 
 core-04/char-domain-word-read-outside-traps.cp	run	engine	split	engine: exit Some(0): 0 
 core-04/char-domain-word-read-outside-traps.cp	run	interp	wrong-trap	wanted R0102 on line 6, got: trap: internal: line 6: operands of kinds the operation does not take
 core-04/char-domain-word-read.cp	check	next	error-typed	
-core-04/char-domain-word-read.cp	run	canonical	pass	
-core-04/char-domain-word-read.cp	run	engine	split	engine: exit Some(0): 0 0 0 
-core-04/char-domain-word-read.cp	run	interp	wrong-trap	trap: internal: line 6: operands of kinds the operation does not take
 core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: no `Char` in scope, and not in the stdlib (yet)
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
@@ -3265,7 +3262,10 @@ core-05/disjoint-fields.cp	run	canonical	pass
 core-05/disjoint-fields.cp	run	engine	pass	
 core-05/disjoint-fields.cp	run	interp	pass	
 core-05/element-field-let-then-sibling-read.cp	check	next	pass	
+core-05/element-field-let-then-sibling-read.cp	run	canonical	pass	
 core-05/element-field-let-then-sibling-read.cp	run	cpp	pass	
+core-05/element-field-let-then-sibling-read.cp	run	engine	pass	
+core-05/element-field-let-then-sibling-read.cp	run	interp	pass	
 core-05/elements-maybe-same.cp	check	next	pass	
 core-05/elements-proved-apart.cp	check	next	pass	
 core-05/elements-proved-apart.cp	run	canonical	pass	
@@ -3349,10 +3349,19 @@ core-05/exercise-35-lent-optional-kept.cp	run	canonical	pass
 core-05/exercise-35-lent-optional-kept.cp	run	engine	pass	
 core-05/exercise-35-lent-optional-kept.cp	run	interp	pass	
 core-05/field-let-after-closure-captures-struct.cp	check	next	pass	
+core-05/field-let-after-closure-captures-struct.cp	run	canonical	pass	
 core-05/field-let-after-closure-captures-struct.cp	run	cpp	pass	
+core-05/field-let-after-closure-captures-struct.cp	run	engine	pass	
+core-05/field-let-after-closure-captures-struct.cp	run	interp	pass	
 core-05/field-let-then-whole-struct-passed.cp	check	next	pass	
+core-05/field-let-then-whole-struct-passed.cp	run	canonical	pass	
+core-05/field-let-then-whole-struct-passed.cp	run	engine	pass	
+core-05/field-let-then-whole-struct-passed.cp	run	interp	pass	
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-05/field-read-in-a-loop-is-not-moved.cp	check	next	pass	
+core-05/field-read-in-a-loop-is-not-moved.cp	run	canonical	pass	
+core-05/field-read-in-a-loop-is-not-moved.cp	run	engine	pass	
+core-05/field-read-in-a-loop-is-not-moved.cp	run	interp	pass	
 core-05/file-body-var-holds-lent.cp	check	next	pass	
 core-05/file-body-var-holds-lent.cp	run	canonical	pass	
 core-05/file-body-var-holds-lent.cp	run	engine	pass	
@@ -3565,10 +3574,12 @@ core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	check	next	p
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	canonical	pass	
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	cpp	pass	
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	engine	pass	
+core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	check	next	pass	
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	canonical	pass	
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	cpp	pass	
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	engine	pass	
+core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/memo-captured-var-written.cp	check	next	pass	
 core-05/memo-captures-let.cp	check	next	pass	
 core-05/memo-captures-let.cp	run	canonical	pass	
@@ -3668,7 +3679,10 @@ core-05/nested-and-lambda-recursion.cp	run	cpp	pass
 core-05/nested-and-lambda-recursion.cp	run	engine	pass	
 core-05/nested-and-lambda-recursion.cp	run	interp	pass	
 core-05/nested-field-let-then-parent-read.cp	check	next	pass	
+core-05/nested-field-let-then-parent-read.cp	run	canonical	pass	
 core-05/nested-field-let-then-parent-read.cp	run	cpp	pass	
+core-05/nested-field-let-then-parent-read.cp	run	engine	pass	
+core-05/nested-field-let-then-parent-read.cp	run	interp	pass	
 core-05/nested-fn-mutual-and-generic.cp	check	next	unbuilt	check: program:6:5: slice: a nested fn with type parameters
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	check	next	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	canonical	pass	
@@ -3694,6 +3708,9 @@ core-05/param-copied-whole-into-a-var-moves-in.cp	run	canonical	pass
 core-05/param-copied-whole-into-a-var-moves-in.cp	run	engine	pass	
 core-05/param-copied-whole-into-a-var-moves-in.cp	run	interp	pass	
 core-05/param-field-let-then-same-field-read.cp	check	next	pass	
+core-05/param-field-let-then-same-field-read.cp	run	canonical	pass	
+core-05/param-field-let-then-same-field-read.cp	run	engine	pass	
+core-05/param-field-let-then-same-field-read.cp	run	interp	pass	
 core-05/param-unchanged-by-a-callee-writing-its-source.cp	check	next	pass	
 core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	canonical	pass	
 core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	engine	pass	
@@ -6250,7 +6267,10 @@ core-09/float-intrinsics-take-an-int.cp	run	canonical	pass
 core-09/float-intrinsics-take-an-int.cp	run	cpp	pass	
 core-09/float-intrinsics-take-an-int.cp	run	engine	pass	
 core-09/float-intrinsics-take-an-int.cp	run	interp	pass	
-core-09/library-assert-holds-in-limit.cp	check	next	timeout	the interpreter passed 10 s
+core-09/library-assert-holds-in-limit.cp	check	next	pass	
+core-09/library-assert-holds-in-limit.cp	run	canonical	pass	
+core-09/library-assert-holds-in-limit.cp	run	engine	pass	
+core-09/library-assert-holds-in-limit.cp	run	interp	pass	
 core-09/lint-allowed.cp	check	next	unbuilt	check: program:3:1: slice: statement WithStmt
 core-09/lint-fires.cp	check	next	unbuilt	a lint
 core-09/ln-of-a-negative-traps.cp	check	next	pass	
@@ -7393,7 +7413,10 @@ core-13/a-field-nothing-reads-is-not-observable.cp	check	next	pass
 core-13/a-field-nothing-reads-is-not-observable.cp	run	canonical	pass	
 core-13/a-field-nothing-reads-is-not-observable.cp	run	engine	pass	
 core-13/a-field-nothing-reads-is-not-observable.cp	run	interp	pass	
-core-13/big-runtime-array.cp	check	next	timeout	the interpreter passed 10 s
+core-13/big-runtime-array.cp	check	next	pass	
+core-13/big-runtime-array.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+core-13/big-runtime-array.cp	run	engine	pass	engine: events uncompared: traced past budget
+core-13/big-runtime-array.cp	run	interp	pass	
 core-13/build-over-32kb-fails-on-every-judge.cp	check	next	unbuilt	`cpl build -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-13/build-warns-near-size-limit.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-13/build-writes-one-cpp-file.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
@@ -17281,14 +17304,14 @@ tools-trace/trap-flushes-output-and-shows-locals.cp	run	canonical	pass
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	engine	pass	
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	interp	wrong-output	missing ["locals: xs = [1, 2, 3], i = 5"]
 traits/Acts/Action--action.cp	check	next	pass	
-traits/Acts/Action--action.cp	run	canonical	pass	
+traits/Acts/Action--action.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
 traits/Acts/Action--action.cp	run	cpp	pass	
-traits/Acts/Action--action.cp	run	engine	pass	
+traits/Acts/Action--action.cp	run	engine	pass	engine: events uncompared: traced past budget
 traits/Acts/Action--action.cp	run	interp	pass	
 traits/Acts/AddAction--action.cp	check	next	timeout	the interpreter passed 10 s
 traits/Acts/AffineAction--action.cp	check	next	pass	
-traits/Acts/AffineAction--action.cp	run	canonical	pass	
-traits/Acts/AffineAction--action.cp	run	engine	pass	
+traits/Acts/AffineAction--action.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+traits/Acts/AffineAction--action.cp	run	engine	pass	engine: events uncompared: traced past budget
 traits/Acts/AffineAction--action.cp	run	interp	pass	
 traits/Acts/AssignAction--action.cp	check	next	timeout	the interpreter passed 10 s
 traits/Acts/AssignAddAction--action.cp	check	next	timeout	the interpreter passed 10 s
@@ -19327,7 +19350,10 @@ traits/Show/DynBitset--show.cp	run	canonical	pass
 traits/Show/DynBitset--show.cp	run	engine	pass	
 traits/Show/DynBitset--show.cp	run	interp	pass	
 traits/Show/DynamicHash--show.cp	check	next	wrong-reject	check: program:3:7: E0806: nothing here says what `D` is in this call of `new`
-traits/Show/DynamicOrderTree--show.cp	check	next	wrong-reject	check: std.segtree:1995:20: E0606: `T` does not implement `Show`
+traits/Show/DynamicOrderTree--show.cp	check	next	pass	
+traits/Show/DynamicOrderTree--show.cp	run	canonical	pass	
+traits/Show/DynamicOrderTree--show.cp	run	engine	pass	
+traits/Show/DynamicOrderTree--show.cp	run	interp	pass	
 traits/Show/Each--show.cp	check	next	pass	
 traits/Show/Each--show.cp	run	canonical	pass	
 traits/Show/Each--show.cp	run	engine	pass	
@@ -19406,7 +19432,10 @@ traits/Show/Heap--show.cp	run	canonical	pass
 traits/Show/Heap--show.cp	run	cpp	pass	
 traits/Show/Heap--show.cp	run	engine	pass	
 traits/Show/Heap--show.cp	run	interp	pass	
-traits/Show/HistoricBeatsSegTree--show.cp	check	next	wrong-reject	own: std.beats:590:24: E0602: `self` is lent to `at` for writing while its cell is in use, and this uses it
+traits/Show/HistoricBeatsSegTree--show.cp	check	next	pass	
+traits/Show/HistoricBeatsSegTree--show.cp	run	canonical	pass	
+traits/Show/HistoricBeatsSegTree--show.cp	run	engine	pass	
+traits/Show/HistoricBeatsSegTree--show.cp	run	interp	pass	
 traits/Show/IndexedHeap--show.cp	check	next	pass	
 traits/Show/IndexedHeap--show.cp	run	canonical	pass	
 traits/Show/IndexedHeap--show.cp	run	engine	pass	
@@ -19548,7 +19577,10 @@ traits/Show/MongePath--show.cp	run	canonical	pass
 traits/Show/MongePath--show.cp	run	cpp	pass	
 traits/Show/MongePath--show.cp	run	engine	pass	
 traits/Show/MongePath--show.cp	run	interp	pass	
-traits/Show/MonoStack--show.cp	check	next	wrong-reject	check: std.seq:3549:32: E0606: `T` does not implement `Ord`
+traits/Show/MonoStack--show.cp	check	next	pass	
+traits/Show/MonoStack--show.cp	run	canonical	pass	
+traits/Show/MonoStack--show.cp	run	engine	pass	
+traits/Show/MonoStack--show.cp	run	interp	pass	
 traits/Show/MonotoneHull--show.cp	check	next	pass	
 traits/Show/MonotoneHull--show.cp	run	canonical	pass	
 traits/Show/MonotoneHull--show.cp	run	engine	pass	
@@ -19712,7 +19744,10 @@ traits/Show/RollbackArray--show.cp	run	canonical	pass
 traits/Show/RollbackArray--show.cp	run	cpp	pass	
 traits/Show/RollbackArray--show.cp	run	engine	pass	
 traits/Show/RollbackArray--show.cp	run	interp	pass	
-traits/Show/Rope--show.cp	check	next	wrong-reject	check: std.lazy:1684:9: E0606: `D` does not implement `Domain`
+traits/Show/Rope--show.cp	check	next	pass	
+traits/Show/Rope--show.cp	run	canonical	pass	
+traits/Show/Rope--show.cp	run	engine	pass	
+traits/Show/Rope--show.cp	run	interp	pass	
 traits/Show/Row--show.cp	check	next	pass	
 traits/Show/Row--show.cp	run	canonical	pass	
 traits/Show/Row--show.cp	run	cpp	pass	
@@ -19722,7 +19757,10 @@ traits/Show/SegTree--show.cp	check	next	pass
 traits/Show/SegTree--show.cp	run	canonical	pass	
 traits/Show/SegTree--show.cp	run	engine	pass	
 traits/Show/SegTree--show.cp	run	interp	pass	
-traits/Show/SegTree2D--show.cp	check	next	wrong-reject	check: std.segtree:1973:24: E0606: `T` does not implement `Show`
+traits/Show/SegTree2D--show.cp	check	next	pass	
+traits/Show/SegTree2D--show.cp	run	canonical	pass	
+traits/Show/SegTree2D--show.cp	run	engine	pass	
+traits/Show/SegTree2D--show.cp	run	interp	pass	
 traits/Show/SemiRelaxedConvolve--show.cp	check	next	wrong-reject	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 traits/Show/SeqFold--show.cp	check	next	pass	
 traits/Show/SeqFold--show.cp	run	canonical	pass	
