@@ -1,0 +1,13 @@
+# Log
+
+Decisions and evidence, newest last. One line each; details live in the commit.
+
+- 2026-11-30 Ryan: redesign from scratch, avoid path dependence; I own the codebase; < 5 min/hour on tests and process; red main acceptable.
+- 2026-11-30 Ryan approved: delete the old pipeline before phase 1 ends (git keeps it); invest in a comprehensive suite as the gate.
+- 2026-11-30 Ryan approved order: loop speed, phase-2 facade switch + deletion, phase 1, F1-F6 (to be re-derived in process step 5).
+- 2026-11-30 Ryan: no subagents; reviews are self-reviews.
+- 2026-11-30 Ryan asked for the process to plan the process: process.md steps 1-7 (derive the plan from a measured gap).
+- 2026-11-30 Spike: std declarations in one pass (632725464): print(1) --check 2.5 s / 817 MB -> 0.70 s / 255 MB.
+- 2026-11-30 Step 1 done (e10319a1a): 56 requirements + 189 existing use cases; product use cases stay in their docs, never copied.
+- 2026-11-30 Step 2 (f330b3bd9): contracts table; every requirement has one owner; xtask req enforces it.
+- 2026-11-30 Step 3 (25c27789a, gap.md): tools reach the old pipeline through the old AST and `today::` as much as through the facade; lint is the largest port; 57 scripts referenced by nothing.
