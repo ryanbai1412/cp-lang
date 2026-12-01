@@ -11,16 +11,21 @@
 //! body is marked alone; a recursive cycle of fns settles as the answers' least fixpoint.
 use crate::inputs::Cx;
 use cpl_next_ir::ir::{
-    visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Place, Stmt, Target, EK,
+    visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Mode, Place, Stmt, Target, EK,
 };
 use cpl_next_ty::ty::*;
 use std::collections::{BTreeSet, HashMap, HashSet};
+
+mod shape;
+use shape::lent_shape;
 
 /// What a declared fn lends its callers: its parameter types as lowered, receiver first, its
 /// result type and what it hands the caller's code, each with the lent marks its body gives.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LendSig {
     pub params: Vec<Ty>,
+    /// How the fn takes each param.
+    pub modes: Vec<Mode>,
     pub ret: Ty,
     pub yields: Option<Ty>,
 }
@@ -87,6 +92,7 @@ fn sig_of(lowered: &Func<Ty>, marked: &Func<Ty>) -> LendSig {
     };
     LendSig {
         params,
+        modes: lowered.params.iter().map(|(_, m)| *m).collect(),
         ret: mark_lent(&lowered.ret, &marked.ret),
         yields,
     }
@@ -403,13 +409,22 @@ impl Lw<'_> {
         }
     }
     fn lent_targs(&self, fr: &Fr, f: &mut FnRef, args: &[Arg<Ty>]) {
-        let Some(LendSig { params: ps, .. }) = self.sigs.sig(f.decl) else {
+        let Some(LendSig {
+            params: ps, modes, ..
+        }) = self.sigs.sig(f.decl)
+        else {
             return;
         };
         let holds = self.d.lends(f.decl);
         for (i, (decl, a)) in ps.iter().zip(args).enumerate() {
             if let Some(t) = self.arg_ty(fr, a) {
                 rebind(decl, &t, &mut f.targs);
+                if f.ctx == 0 && modes.get(i) == Some(&Mode::Read) {
+                    if let Some(s) = lent_shape(decl, &t) {
+                        f.lent.resize(ps.len(), None);
+                        f.lent[i] = Some(s);
+                    }
+                }
             }
             // A held argument that lives in a place is lent; a fresh one is moved in.
             if let Ty::Param(k) = decl {

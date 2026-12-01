@@ -534,12 +534,7 @@ impl<'a> Infer<'a> {
     /// `m`'s result under `tys` and the call's `sets`, the ones its arguments are put in.
     pub(super) fn trait_ret_in(&mut self, m: FnId, tys: Vec<Ty>, sets: Vec<SetTy>) -> Ty {
         let fd = self.items.f(m);
-        let f = FnRef {
-            decl: m,
-            targs: tys,
-            sets,
-            ctx: 0,
-        };
+        let f = FnRef::new(m, tys, sets, 0);
         if fd.n_ret_sets > 0 {
             self.set_call(&f);
         }

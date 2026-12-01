@@ -416,9 +416,8 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             // argument and the local domain would be one type with two sizes. A run-time value
             // has to be keyed by its binding for this to run; until then it is refused.
             let owner = match &key.func {
-                FuncKey::Decl(f) | FuncKey::Ctx(f, _) => Some(*f),
                 FuncKey::Lambda(_) => f.maker.as_ref().and_then(FuncKey::decl),
-                FuncKey::Main | FuncKey::Case | FuncKey::Const(_) => None,
+                k => k.decl(),
             };
             let mut doms = Vec::new();
             key.targs.iter().for_each(|t| doms_of(t, &mut doms));
@@ -861,6 +860,7 @@ impl Link<'_> {
     fn fnref(&mut self, f: &FnRef, env: &Env) -> InstKey {
         let k = InstKey {
             func: match f.ctx {
+                0 if f.lent.iter().any(Option::is_some) => self.lent_key(f.decl, &f.lent),
                 0 => FuncKey::Decl(f.decl),
                 k => FuncKey::Ctx(f.decl, k),
             },

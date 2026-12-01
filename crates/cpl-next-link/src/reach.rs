@@ -33,6 +33,9 @@ pub trait Reachable {
     /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
     /// where `g` runs as declared.
     fn impl_copy(&self, copy: &FuncKey, g: FnId) -> Option<FuncKey>;
+    /// The copy of `g` whose read params' written types take the lent marks `shapes` gives
+    /// them (ownership.md 3b.1): its number and body, or `None` where `g` runs as declared.
+    fn lent_copy(&self, g: FnId, shapes: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)>;
 }
 
 /// What link reached beyond the program's own lowering, in the order it first asked.
@@ -65,6 +68,9 @@ impl Reachable for NoBodies {
     fn impl_copy(&self, _: &FuncKey, _: FnId) -> Option<FuncKey> {
         None
     }
+    fn lent_copy(&self, _: FnId, _: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)> {
+        None
+    }
 }
 
 /// `a`'s adds joined into `all`: a closed set takes the members of each that reaches it.
@@ -89,6 +95,18 @@ pub fn join_adds(all: &mut SetAdds, a: &SetAdds) {
 }
 
 impl crate::Link<'_> {
+    /// The key of `g`'s copy whose read params take the lent marks `shapes` gives them
+    /// (ownership.md 3b.1); `Decl(g)` where it runs as declared.
+    pub(crate) fn lent_key(&self, g: FnId, shapes: &[Option<Ty>]) -> FuncKey {
+        let Some((c, r)) = self.bodies.lent_copy(g, shapes) else {
+            return FuncKey::Decl(g);
+        };
+        let k = FuncKey::Lent(g, c);
+        if self.asked_bodies.borrow_mut().insert(k.clone()) {
+            self.take(&k, &r);
+        }
+        k
+    }
     /// An instance of a fn walking a type parameter's fields is the copy the checker checked
     /// at its type arguments (R08.2.13).
     pub(crate) fn per_instance(&mut self, k: InstKey) -> InstKey {

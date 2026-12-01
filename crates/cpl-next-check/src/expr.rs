@@ -282,12 +282,7 @@ impl<'a> Infer<'a> {
                 false => self.new_set(),
             });
         }
-        let r = FnRef {
-            decl,
-            targs,
-            sets,
-            ctx,
-        };
+        let r = FnRef::new(decl, targs, sets, ctx);
         if !r.sets.is_empty() {
             self.set_call(&r);
         }

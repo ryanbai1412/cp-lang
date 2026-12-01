@@ -81,16 +81,10 @@ fn set_ty(s: &CSet) -> SetTy {
 fn clo_ref(k: &InstKey) -> Option<CloRef> {
     let targs: Vec<Ty> = k.targs.iter().map(CTy::to_ty).collect();
     let sets: Vec<SetTy> = k.sets.iter().map(set_ty).collect();
-    let item = |decl, ctx| {
-        CloRef::Item(FnRef {
-            decl,
-            targs: targs.clone(),
-            sets: sets.clone(),
-            ctx,
-        })
-    };
+    let item = |decl, ctx| CloRef::Item(FnRef::new(decl, targs.clone(), sets.clone(), ctx));
     match k.func {
-        FuncKey::Decl(f) => Some(item(f, 0)),
+        // A lent-shape copy is its fn called with those shapes (ownership.md 3b.1).
+        FuncKey::Decl(f) | FuncKey::Lent(f, _) => Some(item(f, 0)),
         FuncKey::Ctx(f, c) => Some(item(f, c)),
         FuncKey::Lambda(l) => Some(CloRef::Lambda(l, targs, sets)),
         FuncKey::Main | FuncKey::Case | FuncKey::Const(_) => None,

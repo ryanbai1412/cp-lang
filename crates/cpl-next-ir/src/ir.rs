@@ -16,6 +16,9 @@ pub enum FuncKey {
     Decl(FnId),
     /// The `k`-th copy of a `uses` fn, checked under one set of context values (R09.1.4).
     Ctx(FnId, u64),
+    /// The `k`-th copy of a fn whose read params' written types a call gave lent parts
+    /// (ownership.md 3b.1).
+    Lent(FnId, u64),
     Lambda(LambdaId),
     /// A library const's initializer, by its item: link runs it before main, into the const's global.
     Const(crate::ids::ItemNo),
@@ -24,7 +27,7 @@ impl FuncKey {
     /// The declared fn it is a copy of.
     pub fn decl(&self) -> Option<FnId> {
         match self {
-            FuncKey::Decl(f) | FuncKey::Ctx(f, _) => Some(*f),
+            FuncKey::Decl(f) | FuncKey::Ctx(f, _) | FuncKey::Lent(f, _) => Some(*f),
             _ => None,
         }
     }

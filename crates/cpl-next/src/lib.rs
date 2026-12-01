@@ -13,6 +13,7 @@ mod front;
 mod inputs;
 pub mod interact;
 pub mod linked;
+mod marks;
 mod said;
 pub mod trace;
 
@@ -35,6 +36,7 @@ use cpl_next_ty::ty;
 use diag::kind_of;
 pub use diag::Kind;
 pub use diag::Unbuilt;
+use marks::{lend_marks, mark_top};
 pub use modules::Roots;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -374,6 +376,8 @@ pub(crate) struct Reached<'a> {
     /// The context copy each answer so far asks for, by the copy it names: the ask is the
     /// copy's key, and a `Ctx` key names it by its hash.
     asks: std::cell::RefCell<HashMap<(ty::FnId, u64), check::CopyAsk>>,
+    /// The lent shapes each `Lent` copy so far takes, by its number (ownership.md 3b.1).
+    lent: std::cell::RefCell<Vec<(ty::FnId, Vec<Option<ty::Ty>>)>>,
     /// The globals' types as the top level's marks left them; which are `var`s.
     marked: Vec<ty::Ty>,
     mutable: Vec<bool>,
@@ -425,6 +429,7 @@ impl<'a> Reached<'a> {
             facts: d,
             lends,
             asks: Default::default(),
+            lent: Default::default(),
             marked,
             mutable,
             top: Arc::new(inst::Reached {
@@ -598,6 +603,13 @@ impl inst::Reachable for Reached<'_> {
                 let l = keyed.lowered_copy(build, &ask);
                 Some(self.reached(l.as_deref(), &a.domains, &a.adds))
             }
+            ir::FuncKey::Lent(g, c) => {
+                let shapes = self.lent.borrow().get(*c as usize)?.1.clone();
+                let a = keyed.body_answer(build, *g)?;
+                self.ask(&a.copies);
+                let l = marks::shaped(&*keyed.lowered_answer(build, *g)?, k, &shapes)?;
+                Some(self.reached(Some(&l), &a.domains, &a.adds))
+            }
             ir::FuncKey::Const(c) => {
                 let (a, l) = (keyed.const_answer(*c)?, keyed.lowered_const(*c)?);
                 Some(Arc::new(inst::Reached {
@@ -621,6 +633,20 @@ impl inst::Reachable for Reached<'_> {
         let c = a.copy?;
         let l = keyed.lowered_instance(build, &key, targs);
         Some((c, self.reached(l.as_deref(), &a.domains, &a.adds)))
+    }
+    fn lent_copy(
+        &self,
+        g: ty::FnId,
+        shapes: &[Option<ty::Ty>],
+    ) -> Option<(u64, Arc<inst::Reached>)> {
+        let ask = (g, shapes.to_vec());
+        let found = self.lent.borrow().iter().position(|x| *x == ask);
+        let c = found.unwrap_or_else(|| {
+            self.lent.borrow_mut().push(ask);
+            self.lent.borrow().len() - 1
+        }) as u64;
+        let r = inst::Reachable::body(self, &ir::FuncKey::Lent(g, c))?;
+        Some((c, r))
     }
     fn impl_copy(&self, copy: &ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
         let ir::FuncKey::Ctx(t, c) = copy else {
@@ -652,25 +678,6 @@ pub(crate) fn linked_bodies<'r>(
     })
 }
 
-/// The top level's fns and globals marked lent where they lend, against what each fn they
-/// call lends.
-pub(crate) fn mark_top(
-    d: &dyn cpl_next_decls::views::Signatures,
-    top: &mut lower::Lowered,
-    lends: &dyn own::LendSigs,
-) {
-    let mutable: Vec<bool> = top.globals.iter().map(|g| g.row.mutable).collect();
-    let mut marked: Vec<ty::Ty> = top.globals.iter().map(|g| g.ty.clone()).collect();
-    let order: Vec<ir::FuncKey> = top.funcs.iter().map(|f| f.key.clone()).collect();
-    let mut by_key: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
-        (top.funcs.drain(..)).map(|f| (f.key.clone(), f)).collect();
-    lend_marks(d, &mut by_key, &mut marked, &mutable, lends);
-    top.funcs = order.iter().filter_map(|k| by_key.remove(k)).collect();
-    for (g, t) in top.globals.iter_mut().zip(&marked) {
-        g.ty = t.clone();
-    }
-}
-
 /// What reached bodies say, each checked error once.
 #[derive(Default)]
 struct Said {
@@ -686,19 +693,6 @@ impl Said {
         }
         self.lowered.extend(lowered);
     }
-}
-
-/// Marks one body group lent where it lends (`own::lend_marks`), and says what each declared
-/// fn's body in it lends: the one place before link the new pipeline runs ownership, for the
-/// top level, each body link reaches and each `lends` answer.
-pub(crate) fn lend_marks(
-    d: &dyn cpl_next_decls::views::Signatures,
-    funcs: &mut HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
-    globals: &mut [ty::Ty],
-    mutable: &[bool],
-    sigs: &dyn own::LendSigs,
-) -> HashMap<ty::FnId, own::LendSig> {
-    own::lend_marks(&inputs::OwnView(d), funcs, globals, mutable, sigs)
 }
 
 /// `es`, said by `stage`, but for what lies where the parser could not read.

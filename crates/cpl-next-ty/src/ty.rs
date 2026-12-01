@@ -377,16 +377,31 @@ pub struct FnRef {
     /// Which copy of a `uses` fn: 0 is the one under its contexts' defaults; `k` the one checked
     /// under the `k`-th distinct set of context values a call gave it (R09.1.4).
     pub ctx: u64,
+    /// By param, the lent marks a read param's written type is given (ownership.md 3b.1):
+    /// `None` where the written type stands; empty when every one does.
+    pub lent: Vec<Option<Ty>>,
 }
 
 impl FnRef {
+    /// A call of `decl` at its written param types.
+    pub fn new(decl: FnId, targs: Vec<Ty>, sets: Vec<SetTy>, ctx: u64) -> FnRef {
+        let lent = Vec::new();
+        FnRef {
+            decl,
+            targs,
+            sets,
+            ctx,
+            lent,
+        }
+    }
     /// The same fn, its type and set arguments each mapped.
     pub fn map(&self, ty: impl Fn(&Ty) -> Ty, set: impl Fn(&SetTy) -> SetTy) -> FnRef {
         FnRef {
             decl: self.decl,
-            targs: self.targs.iter().map(ty).collect(),
+            targs: self.targs.iter().map(&ty).collect(),
             sets: self.sets.iter().map(set).collect(),
             ctx: self.ctx,
+            lent: (self.lent.iter()).map(|t| t.as_ref().map(&ty)).collect(),
         }
     }
 }

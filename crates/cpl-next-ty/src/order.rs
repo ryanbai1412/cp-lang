@@ -252,6 +252,16 @@ impl Ordered for FnRef {
             .then_with(|| self.targs.cmp_in(&o.targs, k))
             .then_with(|| self.sets.cmp_in(&o.sets, k))
             .then_with(|| self.ctx.cmp(&o.ctx))
+            .then_with(|| self.lent.len().cmp(&o.lent.len()))
+            .then_with(|| {
+                (self.lent.iter().zip(&o.lent))
+                    .map(|(a, b)| match (a, b) {
+                        (Some(a), Some(b)) => a.cmp_in(b, k),
+                        (a, b) => a.is_some().cmp(&b.is_some()),
+                    })
+                    .find(|c| c.is_ne())
+                    .unwrap_or(Ordering::Equal)
+            })
     }
 }
 

@@ -76,8 +76,8 @@ step = "p1.7"
 renewals = 0
 
 [[debt]]
-items = "status: core-07/prefix-scan-cuts.cp check next; status: core-07/rev-is-a-nameable-view.cp check next; status: core-07/suffix-and-all-but-one-folds-are-scans.cp check next; status: std-fenwick/fenwick-bodies.cp check next; status: std-fenwick/range-and-xor-fenwick-match-brute.cp check next; status: std-models/euler-tour-tree.cp check next; status: std-models/link-cut.cp check next; status: std-prefix/rev-scan-all-reads-the-first-cut.cp check next; status: std-prefix/rev-scan-folds-right-of-each-cut.cp check next; status: std-seq/seq-u38-prefix-excl-method.cp check next; status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-tree/linkcut-make-root-isolated.cp check next; status: traits/Versioned/PersistentLazySegTree--get.cp check next; status: traits/Versioned/PersistentSegTree--get.cp check next"
-reason = "IR verifier argument-type: a value with a lent part (Some(view) into ?[D]T, a Rev over a lent list into Rev<List<Int>>) or with closure sets (Version<PersistentSegTree>) reaches a param whose written type has neither; only type parameters carry lent marks and sets today. Instances must carry the lent shape and sets of concrete param types: p1.7's per-instance own::lower (ownership.md 3a.9, 3b)"
+items = "status: traits/Versioned/PersistentLazySegTree--get.cp check next; status: traits/Versioned/PersistentSegTree--get.cp check next"
+reason = "IR verifier argument-type: a Version<PersistentSegTree> whose tree holds closure sets reaches a param whose written type gives that nested struct no set slots (sets []); only type parameters and a param's own struct carry sets today. Owed by p1.7 with the lent shapes of written param types (ownership.md 3b.1)"
 opened = "2026-12-01"
 step = "p1.7"
 renewals = 0

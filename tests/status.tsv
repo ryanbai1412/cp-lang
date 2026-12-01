@@ -2001,7 +2001,7 @@ core-04/char-domain-word-read-outside-traps.cp	run	canonical	pass
 core-04/char-domain-word-read-outside-traps.cp	run	cpp	split	C++: exit Some(0): 0 ev set s 
 core-04/char-domain-word-read-outside-traps.cp	run	engine	split	engine: exit Some(0): 0 
 core-04/char-domain-word-read-outside-traps.cp	run	interp	wrong-trap	wanted R0102 on line 6, got: trap: internal: line 6: operands of kinds the operation does not take
-core-04/char-domain-word-read.cp	check	next	error-typed	
+core-04/char-domain-word-read.cp	check	next	wrong-reject	link: E9999: Instances IR: Seq.count: a break or continue outside a loop [stray-break]
 core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: no `Char` in scope, and not in the stdlib (yet)
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
@@ -4890,7 +4890,9 @@ core-07/prefix-reads-by-cut-and-position.cp	check	next	pass
 core-07/prefix-reads-by-cut-and-position.cp	run	canonical	pass	
 core-07/prefix-reads-by-cut-and-position.cp	run	engine	pass	
 core-07/prefix-reads-by-cut-and-position.cp	run	interp	pass	
-core-07/prefix-scan-cuts.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.V#
+core-07/prefix-scan-cuts.cp	check	next	pass	
+core-07/prefix-scan-cuts.cp	run	canonical	pass	
+core-07/prefix-scan-cuts.cp	run	engine	pass	
 core-07/prev-permutation-walks-all.cp	check	next	pass	
 core-07/prev-permutation-walks-all.cp	run	canonical	pass	
 core-07/prev-permutation-walks-all.cp	run	cpp	pass	
@@ -4951,7 +4953,10 @@ core-07/rev-drop-last-in-walk-order.cp	check	next	pass
 core-07/rev-drop-last-in-walk-order.cp	run	canonical	pass	
 core-07/rev-drop-last-in-walk-order.cp	run	engine	pass	
 core-07/rev-drop-last-in-walk-order.cp	run	interp	pass	
-core-07/rev-is-a-nameable-view.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: firsts's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(4112724883503742866)), [Int], [])], [
+core-07/rev-is-a-nameable-view.cp	check	next	pass	
+core-07/rev-is-a-nameable-view.cp	run	canonical	pass	
+core-07/rev-is-a-nameable-view.cp	run	engine	pass	
+core-07/rev-is-a-nameable-view.cp	run	interp	pass	
 core-07/rev-items-keep-source-keys.cp	check	next	pass	
 core-07/rev-items-keep-source-keys.cp	run	canonical	pass	
 core-07/rev-items-keep-source-keys.cp	run	cpp	pass	
@@ -5137,7 +5142,9 @@ core-07/str-of-a-char-is-its-word.cp	run	canonical	pass
 core-07/str-of-a-char-is-its-word.cp	run	cpp	pass	
 core-07/str-of-a-char-is-its-word.cp	run	engine	pass	
 core-07/str-of-a-char-is-its-word.cp	run	interp	pass	
-core-07/suffix-and-all-but-one-folds-are-scans.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.D#
+core-07/suffix-and-all-but-one-folds-are-scans.cp	check	next	pass	
+core-07/suffix-and-all-but-one-folds-are-scans.cp	run	canonical	pass	
+core-07/suffix-and-all-but-one-folds-are-scans.cp	run	engine	pass	
 core-07/suffix-fold-fixes-to-rev-scan.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/suffix-fold-is-gone.cp	check	next	unbuilt	decls: slice: `std.prefix` has no pub `suffix_fold` the slice declares
 core-07/suffix-fold-is-not-a-name.cp	check	next	pass	
@@ -12157,7 +12164,10 @@ std-dsu/unite.cp	run	canonical	pass
 std-dsu/unite.cp	run	cpp	pass	
 std-dsu/unite.cp	run	engine	pass	
 std-dsu/unite.cp	run	interp	pass	
-std-fenwick/fenwick-bodies.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: Fenwick.new's param 0, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(prog
+std-fenwick/fenwick-bodies.cp	check	next	pass	
+std-fenwick/fenwick-bodies.cp	run	canonical	pass	
+std-fenwick/fenwick-bodies.cp	run	engine	pass	
+std-fenwick/fenwick-bodies.cp	run	interp	pass	
 std-fenwick/fenwick-empty-domain-sums-zero.cp	check	next	pass	
 std-fenwick/fenwick-empty-domain-sums-zero.cp	run	canonical	pass	
 std-fenwick/fenwick-empty-domain-sums-zero.cp	run	engine	pass	
@@ -12177,7 +12187,10 @@ std-fenwick/fenwick2d-range-type-arguments.cp	run	canonical	pass
 std-fenwick/fenwick2d-range-type-arguments.cp	run	cpp	pass	
 std-fenwick/fenwick2d-range-type-arguments.cp	run	engine	pass	
 std-fenwick/fenwick2d-range-type-arguments.cp	run	interp	pass	
-std-fenwick/range-and-xor-fenwick-match-brute.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: RangeFenwick.new's param 0, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom
+std-fenwick/range-and-xor-fenwick-match-brute.cp	check	next	pass	
+std-fenwick/range-and-xor-fenwick-match-brute.cp	run	canonical	pass	
+std-fenwick/range-and-xor-fenwick-match-brute.cp	run	engine	pass	
+std-fenwick/range-and-xor-fenwick-match-brute.cp	run	interp	pass	
 std-fenwick/sparse-add-x-between-registered-traps.cp	check	next	pass	
 std-fenwick/sparse-add-x-between-registered-traps.cp	run	canonical	pass	
 std-fenwick/sparse-add-x-between-registered-traps.cp	run	cpp	pass	
@@ -14393,7 +14406,10 @@ std-models/dynamic-order-tree.cp	check	next	pass
 std-models/dynamic-order-tree.cp	run	canonical	pass	
 std-models/dynamic-order-tree.cp	run	engine	pass	
 std-models/dynamic-order-tree.cp	run	interp	pass	
-std-models/euler-tour-tree.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10133079486626526405)), [Do
+std-models/euler-tour-tree.cp	check	next	pass	
+std-models/euler-tour-tree.cp	run	canonical	pass	
+std-models/euler-tour-tree.cp	run	engine	pass	
+std-models/euler-tour-tree.cp	run	interp	pass	
 std-models/fenwick-variants.cp	check	next	pass	
 std-models/fenwick-variants.cp	run	canonical	pass	
 std-models/fenwick-variants.cp	run	engine	pass	
@@ -14491,7 +14507,10 @@ std-models/laws.cp	run	canonical	pass
 std-models/laws.cp	run	engine	pass	
 std-models/laws.cp	run	interp	pass	
 std-models/lines.cp	check	next	timeout	the interpreter passed 10 s
-std-models/link-cut.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: LinkCut.new's param 1, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(prog
+std-models/link-cut.cp	check	next	pass	
+std-models/link-cut.cp	run	canonical	pass	
+std-models/link-cut.cp	run	engine	pass	
+std-models/link-cut.cp	run	interp	pass	
 std-models/linked-list.cp	check	next	pass	
 std-models/linked-list.cp	run	canonical	pass	
 std-models/linked-list.cp	run	cpp	pass	
@@ -15004,8 +15023,12 @@ std-prefix/prefix-over-list.cp	run	canonical	pass
 std-prefix/prefix-over-list.cp	run	engine	pass	
 std-prefix/prefix-over-list.cp	run	interp	pass	
 std-prefix/prefix-suffix-fold-whole.cp	check	next	wrong-reject	check: program:4:9: E0203: `Rev<List<Int>>` has no member `scan`
-std-prefix/rev-scan-all-reads-the-first-cut.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.K#
-std-prefix/rev-scan-folds-right-of-each-cut.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.V#
+std-prefix/rev-scan-all-reads-the-first-cut.cp	check	next	pass	
+std-prefix/rev-scan-all-reads-the-first-cut.cp	run	canonical	pass	
+std-prefix/rev-scan-all-reads-the-first-cut.cp	run	engine	pass	
+std-prefix/rev-scan-folds-right-of-each-cut.cp	check	next	pass	
+std-prefix/rev-scan-folds-right-of-each-cut.cp	run	canonical	pass	
+std-prefix/rev-scan-folds-right-of-each-cut.cp	run	engine	pass	
 std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/scan-at-position-folds-through.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
 std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
@@ -16030,7 +16053,9 @@ std-seq/seq-u36-fold-without-identity.cp	run	cpp	pass
 std-seq/seq-u36-fold-without-identity.cp	run	engine	pass	
 std-seq/seq-u36-fold-without-identity.cp	run	interp	pass	
 std-seq/seq-u37-suffix-folds.cp	check	next	wrong-reject	check: program:3:7: E0203: `Rev<List<Int>>` has no member `scan`
-std-seq/seq-u38-prefix-excl-method.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.D#
+std-seq/seq-u38-prefix-excl-method.cp	check	next	pass	
+std-seq/seq-u38-prefix-excl-method.cp	run	canonical	pass	
+std-seq/seq-u38-prefix-excl-method.cp	run	engine	pass	
 std-seq/seq-u39-combined-scan.cp	check	next	wrong-reject	check: program:7:37: E0302: expected `Cut<a range with run-time ends>`, found `Int`
 std-seq/seq-u41-frequency-counts.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-seq/seq-u42-pieces-over-domain.cp	check	next	pass	
@@ -16180,7 +16205,10 @@ std-seq/split-on-separator-predicate.cp	run	cpp	pass
 std-seq/split-on-separator-predicate.cp	run	engine	pass	
 std-seq/split-on-separator-predicate.cp	run	interp	pass	
 std-seq/std-containers-walk-through-seq.cp	check	next	pass	
+std-seq/std-containers-walk-through-seq.cp	run	canonical	pass	
 std-seq/std-containers-walk-through-seq.cp	run	cpp	pass	
+std-seq/std-containers-walk-through-seq.cp	run	engine	pass	
+std-seq/std-containers-walk-through-seq.cp	run	interp	pass	
 std-seq/step-at-off-stride-traps.cp	check	next	pass	
 std-seq/step-at-off-stride-traps.cp	run	canonical	pass	
 std-seq/step-at-off-stride-traps.cp	run	cpp	pass	
@@ -16801,7 +16829,7 @@ std-tree/centroids-single-vertex.cp	run	cpp	pass
 std-tree/centroids-single-vertex.cp	run	engine	pass	
 std-tree/centroids-single-vertex.cp	run	interp	pass	
 std-tree/dfs-tree.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10133079486626526405)), [Do
+std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	timeout	the interpreter passed 10 s
 std-tree/excl-fold-matches-folds-without-each-child.cp	check	next	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	canonical	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	cpp	pass	
@@ -16879,7 +16907,7 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	link: E9999: Raw IR: lazy_link_cut_matches_a_brute_forest: LazyLinkCut.new's param 2, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	
@@ -16894,7 +16922,10 @@ std-tree/link-cut-self-connected.cp	check	next	pass
 std-tree/link-cut-self-connected.cp	run	canonical	pass	
 std-tree/link-cut-self-connected.cp	run	engine	pass	
 std-tree/link-cut-self-connected.cp	run	interp	pass	
-std-tree/linkcut-make-root-isolated.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: LinkCut.new's param 1, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(prog
+std-tree/linkcut-make-root-isolated.cp	check	next	pass	
+std-tree/linkcut-make-root-isolated.cp	run	canonical	pass	
+std-tree/linkcut-make-root-isolated.cp	run	engine	pass	
+std-tree/linkcut-make-root-isolated.cp	run	interp	pass	
 std-tree/order-walks-parents-first.cp	check	next	pass	
 std-tree/order-walks-parents-first.cp	run	canonical	pass	
 std-tree/order-walks-parents-first.cp	run	engine	pass	

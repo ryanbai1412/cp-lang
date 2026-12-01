@@ -1042,12 +1042,12 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
         .as_ref()
         .map_or(o.syntax().span(), |e| e.syntax().span());
     let fn_ref = |f: FnId| {
-        Ty::Clo(Box::new(CloRef::Item(FnRef {
-            decl: f,
-            targs: Vec::new(),
-            sets: Vec::new(),
-            ctx: 0,
-        })))
+        Ty::Clo(Box::new(CloRef::Item(FnRef::new(
+            f,
+            Vec::new(),
+            Vec::new(),
+            0,
+        ))))
     };
     let not_fn = || {
         Msg::verdict(
