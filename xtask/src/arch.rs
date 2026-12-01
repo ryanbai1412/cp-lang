@@ -47,22 +47,27 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
     let mut next = Counts::new();
     for (rule, keys) in &found {
         for (key, &n) in keys {
-            let had = allowed.get(rule).and_then(|k| k.get(key)).copied();
+            let had = (allowed.get(rule).and_then(|k| k.get(key))).map(|&a| allowance(rule, a));
+            let room = allowance(rule, n);
             match had {
                 _ if seed => {
-                    next.entry(rule.clone()).or_default().insert(key.clone(), n);
+                    next.entry(rule.clone())
+                        .or_default()
+                        .insert(key.clone(), room);
                 }
                 Some(a) if n <= a => {
-                    lowered |= n < a;
-                    next.entry(rule.clone()).or_default().insert(key.clone(), n);
+                    lowered |= room < allowed[rule][key];
+                    next.entry(rule.clone())
+                        .or_default()
+                        .insert(key.clone(), room.min(a));
                 }
                 _ => {
                     ok = false;
                     let a = had.unwrap_or(0);
                     eprintln!("arch: [{rule}] {key}: {n} (allowed {a}): {}", hint(rule));
-                    next.entry(rule.clone())
-                        .or_default()
-                        .insert(key.clone(), a.min(n));
+                    if a > 0 {
+                        next.entry(rule.clone()).or_default().insert(key.clone(), a);
+                    }
                 }
             }
         }
@@ -75,7 +80,10 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
         let text = crate::output(root, "git", &["show", &format!("{base}:arch-allow.toml")]);
         if let Some(old) = text.map(|t| allow::parse(&t)) {
             for rule in allowed.keys() {
-                let (was, now) = (allow::total(&old, rule), allow::total(&allowed, rule));
+                let was: usize = (old.get(rule).into_iter().flatten())
+                    .map(|(_, &n)| allowance(rule, n))
+                    .sum();
+                let now = allow::total(&allowed, rule);
                 if now > was {
                     ok = false;
                     eprintln!("arch: arch-allow.toml raises [{rule}] from {was} to {now} over {base}; fix the code instead");
@@ -90,6 +98,15 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
         eprintln!("arch: some counts dropped; `cargo xtask arch --fix` lowers arch-allow.toml");
     }
     ok
+}
+
+/// What the allowlist records for `n` violations: exact, except file sizes, which are
+/// held to the next multiple of 25 lines so a reformat or an import split doesn't trip them.
+fn allowance(rule: &str, n: usize) -> usize {
+    match rule {
+        "file-size" => n.div_ceil(25) * 25,
+        _ => n,
+    }
 }
 
 fn hint(rule: &str) -> &'static str {

@@ -56,7 +56,7 @@ per file, with a count:
 | `one-owner` | one home per fact (README rule 1) | first by visibility: the type that carries a decided fact (`ImplRef`, `FnSet`, `Mode`) has its constructor `pub(crate)` in its owner, so no other crate can make one; regex rows in `owners.toml` only where visibility cannot express it | compile + xtask |
 | `intrinsic-complete` | every `Intr` has a table row, an engine entry, a spec line (04) | unit tests in `cpl-next-ir` and `cpl-next-engine` (exhaustive `match`, no `_`) and a test reading `spec/core/12-powers.md` | test |
 | `diag-registry` | every emitted code is registered and tested (07) | test in `cpl-next` scanning `Code::` constructors + registry | test |
-| `file-size` | ≤ 1,200 lines per file in `cpl-next-*` (01) | line count | xtask |
+| `file-size` | ≤ 1,200 lines per file in `cpl-next-*` (01) | line count; allowlisted sizes are held to the next multiple of 25 lines, so a reformat does not trip them | xtask |
 | `fn-size` | ≤ 150 lines per fn | clippy `too_many_lines` threshold 150 in workspace `clippy.toml` | clippy |
 | `frozen` | old-pipeline crates take only deletions until removed (10) | diff vs `--base`: lines added under `crates/cpl-{syntax,check,ir,interp,codegen,prover}/` | xtask |
 | `shims` | temporary `pub use` re-exports during moves are counted and must reach 0 | `// shim:` markers counted | xtask |
