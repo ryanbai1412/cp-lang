@@ -4,18 +4,23 @@
 use std::path::Path;
 
 const MIGRATION: &str = "plan/next/migration.md";
-const STEPS: [&str; 11] = [
-    "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11",
+const STEPS: [&str; 20] = [
+    "p1.1", "p1.2", "p1.3", "p1.3b", "p1.4", "p1.5", "p1.5a", "p1.6", "p1.7", "p1.7a", "p1.8",
+    "p2.1", "p2.2", "p2.3", "p2.4", "p2.5", "p2.6", "p2.7", "p2.8", "p2.9",
 ];
-const OLD_CRATES: [&str; 7] = [
+const OLD_CRATES: [&str; 9] = [
     "cpl-syntax",
     "cpl-check",
     "cpl-ir",
     "cpl-interp",
     "cpl-codegen",
     "cpl-prover",
+    "cpl-facade",
+    "cpl-contract",
     "cpl-conform",
 ];
+const STATUS: &str = "tests/status.tsv";
+const STATUS_HEADER: &str = "case\tstage\tconfig\tverdict\tnote";
 const PORTED_TOOLS: [&str; 6] = ["cli", "contest", "doc", "stress", "lsp", "lint"];
 
 pub fn main(root: &Path, args: &[String]) -> bool {
@@ -40,7 +45,25 @@ pub fn main(root: &Path, args: &[String]) -> bool {
 fn check(root: &Path, step: &str) -> Vec<String> {
     let mut out = Vec::new();
     match step {
-        "m1" => {
+        "p1.1" => {
+            out.extend(key_set(root));
+            if files(&root.join("plan/next/baseline"), "").is_empty() {
+                out.push("plan/next/baseline/ holds no tool-test baseline".into());
+            }
+        }
+        "p1.2" => {
+            out.extend(key_set(root));
+            out.extend(agreement(root));
+            for old in [
+                "crates/cpl-next/tests/passing.txt",
+                "crates/cpl-next/tests/wrong.tsv",
+            ] {
+                if root.join(old).exists() {
+                    out.push(format!("{old}: an old list still exists"));
+                }
+            }
+        }
+        "p1.3" => {
             out.extend(
                 unreferenced_scripts(root)
                     .into_iter()
@@ -56,17 +79,10 @@ fn check(root: &Path, step: &str) -> Vec<String> {
                 out.push(format!("{workflows} workflows (at most 6)"));
             }
         }
-        "m2" => {
-            if read(&root.join("plan/next/baseline.tsv")).trim().is_empty() {
-                out.push("plan/next/baseline.tsv is missing or empty".into());
-            }
-        }
-        "m5" => {
+        "p2.7" => {
             if read(&root.join("crates/cpl-fmt/Cargo.toml")).contains("cpl-syntax") {
                 out.push("cpl-fmt still depends on cpl-syntax".into());
             }
-        }
-        "m6" => {
             for tool in PORTED_TOOLS {
                 let src = root.join(format!("crates/cpl-{tool}"));
                 let uses: usize = (files(&src, "rs").iter())
@@ -82,7 +98,7 @@ fn check(root: &Path, step: &str) -> Vec<String> {
                 }
             }
         }
-        "m7" => {
+        "p2.9" => {
             for name in OLD_CRATES {
                 if root.join("crates").join(name).exists() {
                     out.push(format!("crates/{name} still exists"));
@@ -91,6 +107,61 @@ fn check(root: &Path, step: &str) -> Vec<String> {
         }
         _ if STEPS.contains(&step) => out.push(format!("no automated check yet: see {MIGRATION}")),
         _ => out.push(format!("unknown step; steps are {}", STEPS.join(", "))),
+    }
+    out
+}
+
+/// The cases on disk (`spec/conformance/**.cp`, cpl-next's `tests/programs/*.cp`) against the
+/// cases `tests/status.tsv` has rows for: the two sets are equal, and the file is long format.
+fn key_set(root: &Path) -> Vec<String> {
+    let text = read(&root.join(STATUS));
+    if text.lines().next() != Some(STATUS_HEADER) {
+        return vec![format!("{STATUS}: not the long-format header")];
+    }
+    let rows: std::collections::BTreeSet<&str> = text
+        .lines()
+        .skip(1)
+        .filter_map(|l| l.split('\t').next())
+        .collect();
+    let conf = root.join("spec/conformance");
+    let own = root.join("crates/cpl-next/tests/programs");
+    let disk: std::collections::BTreeSet<String> = (files(&conf, "cp").iter())
+        .map(|p| rel(&conf, p))
+        .chain((files(&own, "cp").iter()).map(|p| format!("next/{}", rel(&own, p))))
+        .collect();
+    let missing = disk.iter().filter(|id| !rows.contains(id.as_str()));
+    let extra = rows.iter().filter(|id| !disk.contains(**id));
+    (missing.map(|id| format!("{id}: a case with no row in {STATUS}")))
+        .chain(extra.map(|id| format!("{id}: a row in {STATUS} for no case")))
+        .collect()
+}
+
+/// `case.agree`'s coverage: every case the interpreter ran was also run by the engine and on
+/// canonical IR (a case past the interpreter's depth, whose interp row is `unbuilt`, has none).
+fn agreement(root: &Path) -> Vec<String> {
+    let text = read(&root.join(STATUS));
+    let mut by: std::collections::BTreeMap<&str, Vec<(&str, &str)>> = Default::default();
+    for l in text.lines().skip(1) {
+        let c: Vec<&str> = l.split('\t').collect();
+        if let [case, stage, config, verdict, ..] = c[..] {
+            by.entry(case).or_default().push((stage, config));
+            if (stage, config) == ("run", "interp") && verdict == "unbuilt" {
+                by.entry(case).or_default().push(("unbuilt", ""));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (case, rows) in by {
+        let has = |k: (&str, &str)| rows.contains(&k);
+        if has(("run", "interp")) && !has(("unbuilt", "")) {
+            for config in ["engine", "canonical"] {
+                if !has(("run", config)) {
+                    out.push(format!(
+                        "{case}: the interpreter ran it, the {config} did not"
+                    ));
+                }
+            }
+        }
     }
     out
 }
@@ -187,10 +258,16 @@ mod tests {
     fn every_plan_step_has_an_exit_and_back() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let plan = read(&root.join(MIGRATION));
-        let listed: Vec<&str> = (plan.lines())
-            .filter_map(|l| l.strip_prefix("| m")?.split_whitespace().next())
-            .collect();
-        let listed: Vec<String> = listed.iter().map(|n| format!("m{n}")).collect();
+        let listed: Vec<String> = (plan.lines())
+            .filter_map(|l| l.strip_prefix("| p")?.split_whitespace().next())
+            .filter(|n| !n.contains('-'))
+            .map(|n| format!("p{n}"))
+            .fold(Vec::new(), |mut v, n| {
+                if !v.contains(&n) {
+                    v.push(n);
+                }
+                v
+            });
         assert_eq!(listed, STEPS, "{MIGRATION}'s steps and xtask exit's differ");
     }
 }
