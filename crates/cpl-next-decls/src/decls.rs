@@ -29,7 +29,7 @@ mod tyconv;
 mod value_params;
 use crate::views::Shapes;
 pub use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared};
-pub(crate) use collect::{prepare_by_groups, prepare_group};
+pub use collect::{prepare_by_groups, prepare_group, StdInputs};
 use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 pub use impls::{

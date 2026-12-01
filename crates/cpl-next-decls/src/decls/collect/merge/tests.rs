@@ -7,7 +7,7 @@ fn std_made_by_groups_is_std_made_whole() {
     let (mods, reads, records) = crate::modules::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
     let whole = crate::decls::read::prepare_read(&mods, &reads, &records);
-    let made = super::prepare_by_groups(&db).unwrap();
+    let made = super::prepare_by_groups(&crate::modules::DbStd(&db)).unwrap();
     assert!(groups.len() > 1);
     // What each declares, apart from the row it was built at.
     let impls = |d: &Decls| -> Vec<String> {
@@ -87,7 +87,7 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
             std.names[m]
         );
     }
-    let made = super::prepare_by_groups(&db).unwrap();
+    let made = super::prepare_by_groups(&crate::modules::DbStd(&db)).unwrap();
     let d = &made.d;
     assert!((d.impls.iter()).any(|im| {
         d.traits[im.trait_.tr].name == "Random" && im.derived && blind.contains(&im.module.0)
@@ -113,7 +113,7 @@ fn an_item_path_use_reads_its_module() {
 #[test]
 fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
     let db = std_db().unwrap();
-    let made = super::prepare_by_groups(&db).unwrap();
+    let made = super::prepare_by_groups(&crate::modules::DbStd(&db)).unwrap();
     let d = &made.d;
     assert!(d.impls.iter().any(|im| {
         d.traits[im.trait_.tr].name == "Random"

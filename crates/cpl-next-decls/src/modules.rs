@@ -279,7 +279,9 @@ impl Query for StdDecls {
     type Value = Shared<crate::decls::Prepared>;
     const NAME: &'static str = "std_decls";
     fn compute(db: &Db, _: &()) -> Result<Shared<crate::decls::Prepared>, DbError> {
-        Ok(Shared(Arc::new(crate::decls::prepare_by_groups(db)?)))
+        Ok(Shared(Arc::new(crate::decls::prepare_by_groups(&DbStd(
+            db,
+        ))?)))
     }
 }
 
@@ -292,7 +294,10 @@ impl Query for StdGroupDecls {
     type Value = Shared<crate::decls::Prepared>;
     const NAME: &'static str = "std_group";
     fn compute(db: &Db, c: &usize) -> Result<Shared<crate::decls::Prepared>, DbError> {
-        Ok(Shared(Arc::new(crate::decls::prepare_group(db, *c)?)))
+        Ok(Shared(Arc::new(crate::decls::prepare_group(
+            &DbStd(db),
+            *c,
+        )?)))
     }
 }
 
@@ -337,11 +342,29 @@ impl Query for StdRecords {
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct StdWritten(pub Arc<crate::records::Written>);
 
-type StdReads = (
+pub type StdReads = (
     Vec<Module>,
     Vec<Arc<crate::decls::read::ModuleRead>>,
     Vec<Arc<crate::records::Written>>,
 );
+
+/// `db` as what making std's declarations reads.
+pub(crate) struct DbStd<'a>(pub &'a Db);
+impl crate::decls::StdInputs for DbStd<'_> {
+    type Error = DbError;
+    fn components(&self) -> Result<Arc<[StdComponent]>, DbError> {
+        self.0.get::<StdComponents>(&())
+    }
+    fn reads(&self) -> Result<StdReads, DbError> {
+        std_reads(self.0)
+    }
+    fn salt(&self) -> Result<u64, DbError> {
+        Ok(self.0.input::<StdKeysSalt>(&())?.unwrap_or(0))
+    }
+    fn group(&self, c: usize) -> Result<Arc<crate::decls::Prepared>, DbError> {
+        Ok(self.0.get::<StdGroupDecls>(&c)?.0)
+    }
+}
 
 /// Each std module of `db` and its `std_read`, in `StdModules` order.
 pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {

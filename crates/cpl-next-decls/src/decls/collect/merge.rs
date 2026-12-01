@@ -2,9 +2,19 @@
 //! number its group gave it, and every order is by place (decision 735), so the join is the same
 //! whatever groups were made and in what order they are given.
 use super::*;
-use crate::modules::{StdComponent, StdComponents, StdGroupDecls, StdKeysSalt};
-use cpl_next_db::db::{Db, DbError, Shared};
+use crate::modules::{StdComponent, StdReads};
 use std::hash::Hash;
+use std::sync::Arc;
+
+/// What making std's declarations reads: its groups, each module's read, the id salt, and each
+/// group's declarations made alone. The driver answers it; decls never sees the query database.
+pub trait StdInputs {
+    type Error;
+    fn components(&self) -> Result<Arc<[StdComponent]>, Self::Error>;
+    fn reads(&self) -> Result<StdReads, Self::Error>;
+    fn salt(&self) -> Result<u64, Self::Error>;
+    fn group(&self, c: usize) -> Result<Arc<Prepared>, Self::Error>;
+}
 
 /// The rows of `parts`, each once, in the first part's order that has it.
 fn union<T: PartialEq + Clone>(parts: &[&[T]]) -> Vec<T> {
@@ -43,18 +53,18 @@ fn first<T: Copy>(parts: &[Option<T>]) -> Option<T> {
 
 /// Group `c` of `std_components`, made alone (`std_group(c)`): its modules built over the merge
 /// of every group it reads, deriving the `@derive`s declared in the modules it reads.
-pub(crate) fn prepare_group(db: &Db, c: usize) -> Result<Prepared, DbError> {
-    let groups = db.get::<StdComponents>(&())?;
-    let (mods, reads, records) = crate::modules::std_reads(db)?;
+pub fn prepare_group<I: StdInputs>(i: &I, c: usize) -> Result<Prepared, I::Error> {
+    let groups = i.components()?;
+    let (mods, reads, records) = i.reads()?;
     let std = StdStart {
         reads: &reads,
         records: &records,
-        salt: db.input::<StdKeysSalt>(&())?.unwrap_or(0),
+        salt: i.salt()?,
     };
     let under = under(&groups, c);
     let base = match under.is_empty() {
         true => None,
-        false => Some(merged(db, &groups, &under)?),
+        false => Some(merged(i, &groups, &under)?),
     };
     let mut building = vec![false; mods.len()];
     for &m in &groups[c].modules {
@@ -80,15 +90,15 @@ pub(crate) fn prepare_group(db: &Db, c: usize) -> Result<Prepared, DbError> {
 
 /// Std's declarations (`std_decls`): every group's, merged in `StdModules` place, then what no
 /// group could make alone (std_derived, contract 02 "Std groups"), building no module again.
-pub(crate) fn prepare_by_groups(db: &Db) -> Result<Prepared, DbError> {
-    let groups = db.get::<StdComponents>(&())?;
-    let (mods, reads, records) = crate::modules::std_reads(db)?;
+pub fn prepare_by_groups<I: StdInputs>(i: &I) -> Result<Prepared, I::Error> {
+    let groups = i.components()?;
+    let (mods, reads, records) = i.reads()?;
     let std = StdStart {
         reads: &reads,
         records: &records,
-        salt: db.input::<StdKeysSalt>(&())?.unwrap_or(0),
+        salt: i.salt()?,
     };
-    let whole = merged(db, &groups, &(0..groups.len()).collect::<Vec<_>>())?;
+    let whole = merged(i, &groups, &(0..groups.len()).collect::<Vec<_>>())?;
     let none = vec![false; mods.len()];
     let empty = HashMap::new();
     let kind = Kind::Std(Derives::Rest);
@@ -114,11 +124,15 @@ fn under(groups: &[StdComponent], c: usize) -> Vec<usize> {
 }
 
 /// The groups `which` made apart (`std_group`), joined: each module's rows are its group's.
-fn merged(db: &Db, groups: &[StdComponent], which: &[usize]) -> Result<Prepared, DbError> {
+fn merged<I: StdInputs>(
+    i: &I,
+    groups: &[StdComponent],
+    which: &[usize],
+) -> Result<Prepared, I::Error> {
     let made = (which.iter())
-        .map(|&c| db.get::<StdGroupDecls>(&c))
+        .map(|&c| i.group(c))
         .collect::<Result<Vec<_>, _>>()?;
-    let ps = made.iter().map(|Shared(p)| &**p).collect::<Vec<_>>();
+    let ps = made.iter().map(|p| &**p).collect::<Vec<_>>();
     let built = (which.iter())
         .map(|&c| &groups[c].modules[..])
         .collect::<Vec<_>>();
