@@ -7,7 +7,7 @@ use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
 use cpl_next_ty::intr::Scalar;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// The ends of range `r`; a signature's the top level has not filled yet has none.
     pub(super) fn range_info(&self, r: &RangeRef) -> RangeInfo {
         let unfilled = RangeInfo {

@@ -555,7 +555,7 @@ fn copy_of(key: &BodyKey, targs: Option<&[Ty]>) -> u64 {
     h.finish().max(1)
 }
 
-struct Cx<'a> {
+struct Infer<'a> {
     /// The program's views, each read by key (incremental.md): `d` and `src` go once every
     /// read is on them.
     items: &'a dyn Items,
@@ -769,7 +769,7 @@ struct Body {
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,
     /// Reads of another body's variables, solved or not: what this body means then depends on
-    /// that body's store, not its answer (`Cx::shallow`, `Cx::root`).
+    /// that body's store, not its answer (`Infer::shallow`, `Infer::root`).
     foreign_reads: std::cell::Cell<u32>,
     /// The lambdas and set-passing calls this body made, written out as it closes.
     records: (Vec<LambdaId>, Vec<AddedId>),
@@ -871,11 +871,13 @@ struct CtxFrame {
     value: next::Expr,
 }
 
-/// The answers of other keys a check reads (structure.md change 1b).
-#[derive(Clone, Copy)]
-pub struct Answers<'a> {
-    pub consts: &'a dyn Consts,
-    pub keyed: &'a dyn Keyed,
+/// What a check reads (db.md `check::Cx`): the declarations' keyed views, the items' syntax and
+/// the answers of the other keys it asks (structure.md change 1b). Only the driver implements it.
+pub trait Cx<'a> {
+    fn views(&self) -> Views<'a>;
+    fn bodies(&self) -> &'a dyn views::Bodies;
+    fn consts(&self) -> &'a dyn Consts;
+    fn keyed(&self) -> &'a dyn Keyed;
 }
 
 /// What the top level's calls decide of the `@reject`ed defaults their callees take
@@ -938,7 +940,7 @@ pub enum ConstError {
 /// What bodies make is named as `prior` named it where they make it again: an edit leaves
 /// the bodies it does not touch typed the same (`Ids::default()` for a first check).
 pub struct Checker<'a> {
-    cx: Cx<'a>,
+    cx: Infer<'a>,
     /// How many errors the declarations gave before any item.
     errs: usize,
     top: Vec<ItemId>,
@@ -968,14 +970,9 @@ pub struct Views<'a> {
 }
 
 impl<'a> Checker<'a> {
-    /// A check over `v`.
-    pub fn new(
-        v: Views<'a>,
-        bodies: &'a dyn views::Bodies,
-        answers: Answers<'a>,
-        build: Build,
-        prior: &Ids,
-    ) -> Self {
+    /// A check over what `cx` reads.
+    pub fn new(cx: &impl Cx<'a>, build: Build, prior: &Ids) -> Self {
+        let (v, bodies, consts, keyed) = (cx.views(), cx.bodies(), cx.consts(), cx.keyed());
         let Build {
             judge,
             checks,
@@ -998,9 +995,9 @@ impl<'a> Checker<'a> {
             program,
         } = v;
         let top_values = top.top_values(program);
-        let cx = Cx {
-            values: answers.consts,
-            keyed: answers.keyed,
+        let cx = Infer {
+            values: consts,
+            keyed,
             checks_kept: checks,
             checks,
             ctx_made: HashSet::new(),
@@ -1040,7 +1037,7 @@ impl<'a> Checker<'a> {
             fn_at: u32::MAX,
             copy: 0,
             globals: (top_values.iter())
-                .map(|t| (answers.keyed.global(t.id)).unwrap_or_else(|| top_global(syms, t)))
+                .map(|t| (keyed.global(t.id)).unwrap_or_else(|| top_global(syms, t)))
                 .collect(),
             global_names: HashMap::new(),
             top_slots: (0..top_values.len()).collect(),
@@ -1081,7 +1078,7 @@ impl<'a> Checker<'a> {
     pub fn fresh_dom(&mut self, i: DomId, name: &str) {
         let cx = &mut self.cx;
         // A result's `domain C` keeps its ends in one static slot per declaration site (R02.9.4).
-        let slot = |cx: &mut Cx, role: &str| {
+        let slot = |cx: &mut Infer, role: &str| {
             cx.globals.push(Local {
                 binds: None,
                 name: role.to_string(),
@@ -1188,7 +1185,7 @@ impl<'a> Checker<'a> {
         self.finished().0
     }
 
-    fn finished(self) -> (BodyAnswer, Cx<'a>) {
+    fn finished(self) -> (BodyAnswer, Infer<'a>) {
         let Checker {
             mut cx,
             errs,
@@ -1468,7 +1465,7 @@ impl<'a> Checker<'a> {
     }
 }
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// What an expression that was diagnosed or refused becomes. An operation on it is the
     /// error node again and says nothing more, so one fault is one diagnostic.
     fn error_node(span: Span) -> TExpr {

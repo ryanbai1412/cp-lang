@@ -4,7 +4,7 @@ use super::lambda::{LamBody, LamParam};
 use super::*;
 use cpl_next_syntax::grammar::RoleMember;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// A `@memo(word)` fn `fd`, in a block or at the top level, `rest` the statements after it.
     /// It is, by R06.4.1's equivalence, these typed statements, each spanned at `fd`:
     ///
@@ -124,7 +124,7 @@ impl Cx<'_> {
         let got_ty = self.optional_ty(value.clone());
         let built = {
             let (table_ty, key_ty, value, tref) = (table_ty.clone(), key_ty, value.clone(), tref);
-            move |cx: &mut Cx<'_>, ps: Vec<TExpr>, _: &Ty| -> TExpr {
+            move |cx: &mut Infer<'_>, ps: Vec<TExpr>, _: &Ty| -> TExpr {
                 let key = match &ps[..] {
                     [k] => k.clone(),
                     _ => mk(TK::Struct(ps.clone()), key_ty.clone()),

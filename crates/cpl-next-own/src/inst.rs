@@ -4,7 +4,7 @@
 //! instance (`Target::Inst`), and a call through a fn value calls each closure of its set, so
 //! nothing here widens a set or folds a trait's impls.
 use crate::escape::escape;
-use crate::inputs::OwnInputs;
+use crate::inputs::Cx;
 use crate::shape::{Kind, Shape, Stage};
 use crate::{overlap, Fx, Pl, Root, Step};
 use cpl_diag::codes;
@@ -26,7 +26,7 @@ pub(crate) struct Summary {
 }
 
 pub(crate) struct Walk<'a, T: Stage> {
-    pub d: &'a dyn OwnInputs,
+    pub d: &'a dyn Cx,
     pub p: &'a dyn Shape<T>,
     /// Each global's name, and whether it is a `var` or a temporary.
     pub globals: &'a [cpl_next_ir::ir::GlobalRow],
@@ -1583,7 +1583,7 @@ fn fresh(
 /// Ownership of every instance link made: callees first, each summarized for its callers.
 /// A walk over `p`'s bodies, nothing settled yet.
 fn walker<'a, T: Stage>(
-    d: &'a dyn OwnInputs,
+    d: &'a dyn Cx,
     p: &'a dyn Shape<T>,
     globals: &'a [cpl_next_ir::ir::GlobalRow],
 ) -> Walk<'a, T> {
@@ -1639,7 +1639,7 @@ fn walker<'a, T: Stage>(
 /// What the bodies among `b` that `outside` does not answer do to their callers' places,
 /// settled, and the lend errors of those `report` picks, each with its body.
 pub(crate) fn lends_of(
-    d: &dyn OwnInputs,
+    d: &dyn Cx,
     b: &crate::generic::Bodies,
     rows: &[cpl_next_ir::ir::GlobalRow],
     outside: &std::collections::BTreeMap<FuncKey, Summary>,

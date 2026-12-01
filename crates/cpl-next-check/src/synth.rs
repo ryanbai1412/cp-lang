@@ -1,14 +1,14 @@
 //! A made fn's body (`decls::Body::Synth`): each closed variant typed as the source it stands
 //! for, through ordinary resolution, so lower builds it as it would that source (R08.1.6, R02.7,
 //! R04.2.10, R08.4.1). Every variant over fields is built from one per-field typed expansion,
-//! [`Cx::per_field`], which std's `fields(a)` unrolling reuses once derived bodies are std's.
+//! [`Infer::per_field`], which std's `fields(a)` unrolling reuses once derived bodies are std's.
 use super::call::CallArg;
 use super::member::Called;
 use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_decls::SynthBody;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// The body `b` of made fn `f`, its receiver and parameters bound to `params`.
     pub(super) fn synth_body(
         &mut self,

@@ -7,7 +7,7 @@ use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
 use cpl_next_ops::intrinsic::{DomainOp, Intrinsic};
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// A fn of a domain named as a type (`D.nth(k)`), or of an array type written `[e]`, as
     /// in `[V].filled(0)`.
     pub(super) fn domain_member(
@@ -1015,7 +1015,7 @@ impl Cx<'_> {
 /// A fn of core's `Domain`: the trait, the fn's name in it, and the fn.
 type DomainFn = (decls::TraitRef, String, FnId);
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// A position of a domain: of a declared one, or of a type parameter used as one.
     pub(super) fn is_position(&self, t: &Ty) -> bool {
         match self.shallow(t) {

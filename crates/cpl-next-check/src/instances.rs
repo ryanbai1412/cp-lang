@@ -6,7 +6,7 @@
 use super::*;
 use cpl_next_base::ids::SourceId;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `t`, settled in its caller's store, with each variable the caller left open a fresh one
     /// of the body at hand.
     pub(super) fn fresh_open(&mut self, t: &Ty) -> Ty {
@@ -165,7 +165,7 @@ pub fn impl_ask(
     })
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// What the check since `n` errors and the lambdas `had` says of `typed`.
     pub(super) fn answered(
         &mut self,
@@ -207,7 +207,7 @@ impl Cx<'_> {
 }
 
 /// The lambdas checked since `had`.
-pub(super) fn made_lambdas(cx: &Cx, had: &HashSet<LambdaId>) -> Vec<(LambdaId, LambdaInfo)> {
+pub(super) fn made_lambdas(cx: &Infer, had: &HashSet<LambdaId>) -> Vec<(LambdaId, LambdaInfo)> {
     let mut made: Vec<_> = (cx.lambdas.iter())
         .filter(|(id, _)| !had.contains(id))
         .map(|(id, l)| (*id, l.clone()))

@@ -6,9 +6,9 @@ use crate::modules::{StdComponent, StdReads};
 use std::hash::Hash;
 use std::sync::Arc;
 
-/// What making std's declarations reads: its groups, each module's read, the id salt, and each
+/// What making std's declarations reads (db.md `items::Cx`): its groups, each module's read, the id salt, and each
 /// group's declarations made alone. The driver answers it; decls never sees the query database.
-pub trait StdInputs {
+pub trait Cx {
     type Error;
     fn components(&self) -> Result<Arc<[StdComponent]>, Self::Error>;
     fn reads(&self) -> Result<StdReads, Self::Error>;
@@ -53,7 +53,7 @@ fn first<T: Copy>(parts: &[Option<T>]) -> Option<T> {
 
 /// Group `c` of `std_components`, made alone (`std_group(c)`): its modules built over the merge
 /// of every group it reads, deriving the `@derive`s declared in the modules it reads.
-pub fn prepare_group<I: StdInputs>(i: &I, c: usize) -> Result<Prepared, I::Error> {
+pub fn prepare_group<I: Cx>(i: &I, c: usize) -> Result<Prepared, I::Error> {
     let groups = i.components()?;
     let (mods, reads, records) = i.reads()?;
     let std = StdStart {
@@ -90,7 +90,7 @@ pub fn prepare_group<I: StdInputs>(i: &I, c: usize) -> Result<Prepared, I::Error
 
 /// Std's declarations (`std_decls`): every group's, merged in `StdModules` place, then what no
 /// group could make alone (std_derived, contract 02 "Std groups"), building no module again.
-pub fn prepare_by_groups<I: StdInputs>(i: &I) -> Result<Prepared, I::Error> {
+pub fn prepare_by_groups<I: Cx>(i: &I) -> Result<Prepared, I::Error> {
     let groups = i.components()?;
     let (mods, reads, records) = i.reads()?;
     let std = StdStart {
@@ -124,11 +124,7 @@ pub fn under(groups: &[StdComponent], c: usize) -> Vec<usize> {
 }
 
 /// The groups `which` made apart (`std_group`), joined: each module's rows are its group's.
-fn merged<I: StdInputs>(
-    i: &I,
-    groups: &[StdComponent],
-    which: &[usize],
-) -> Result<Prepared, I::Error> {
+fn merged<I: Cx>(i: &I, groups: &[StdComponent], which: &[usize]) -> Result<Prepared, I::Error> {
     let made = (which.iter())
         .map(|&c| i.group(c))
         .collect::<Result<Vec<_>, _>>()?;

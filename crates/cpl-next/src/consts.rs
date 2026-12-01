@@ -137,9 +137,9 @@ pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError>
     let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
     let consts = k.values(db);
     let mut c = crate::checker(
-        &d,
-        &loaded,
-        check::Answers {
+        crate::CheckCx {
+            d: &d,
+            bodies: &loaded,
             consts: &consts,
             keyed: &keyed,
         },

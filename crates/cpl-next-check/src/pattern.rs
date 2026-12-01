@@ -44,7 +44,7 @@ impl<'p> Part<'p> {
     }
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `a and b`, either one a test that always holds when absent.
     pub(super) fn both(a: Option<TExpr>, b: Option<TExpr>) -> Option<TExpr> {
         match (a, b) {
@@ -1144,7 +1144,7 @@ pub(super) fn retag(t: &Ty, from: &crate::DomId, to: &crate::DomId) -> Ty {
 
 /// The name a path pattern binds, as `x`, `var x` and `self` do and `None` or `E.V(..)` do not.
 pub(super) fn bind_name(p: &next::PathPat) -> Option<SyntaxToken> {
-    match Cx::path_form(p) {
+    match Infer::path_form(p) {
         Some(PathForm::Bind(n)) => Some(n),
         _ => None,
     }

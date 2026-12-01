@@ -8,7 +8,7 @@ use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
 use cpl_next_syntax::SyntaxToken;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `T(x)` for a core type or a payload-free enum `T`: `x`'s impl of the `@role(convert)` trait at
     /// `T` (R04.2.28, R02.7); a position's `Int` is its integer.
     pub(super) fn convert(&mut self, to: Ty, x: &next::Expr, span: Span, why: Origin) -> TExpr {

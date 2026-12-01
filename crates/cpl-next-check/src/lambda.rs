@@ -6,7 +6,7 @@ use crate::DomId;
 use cpl_next_base::unbuilt::Unbuilt;
 use std::collections::BTreeSet;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
         let nth = self.dom_nth();
@@ -668,7 +668,7 @@ impl<'a> Cx<'a> {
             })
             .collect();
         let name = n.to_string();
-        let body = move |cx: &mut Cx<'a>, xs: Vec<TExpr>, ret: &Ty| {
+        let body = move |cx: &mut Infer<'a>, xs: Vec<TExpr>, ret: &Ty| {
             let args: Vec<CallArg> = (xs.into_iter())
                 .map(|x| CallArg::held(None, x, span))
                 .collect();
@@ -743,7 +743,7 @@ pub(super) struct LamParam {
 }
 
 /// A lambda body the checker makes from its parameters' values and the result wanted.
-pub(super) type Builder<'b, 'a> = Box<dyn FnOnce(&mut Cx<'a>, Vec<TExpr>, &Ty) -> TExpr + 'b>;
+pub(super) type Builder<'b, 'a> = Box<dyn FnOnce(&mut Infer<'a>, Vec<TExpr>, &Ty) -> TExpr + 'b>;
 
 /// A lambda's body: a written arm (`x => e`), a nested fn's, or one the checker makes from
 /// the parameters' values and the result wanted.

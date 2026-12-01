@@ -78,7 +78,7 @@ impl CallArg {
     }
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// The value an argument gives; one the parser found missing is already its error.
     pub(super) fn arg_expr(&mut self, a: &CallArg, want: Option<&Ty>) -> TExpr {
         match &a.value {
@@ -875,7 +875,7 @@ fn open_lambda(x: &next::Expr) -> bool {
     (l.params()).is_some_and(|ps| ps.lambda_params().iter().any(|p| p.ty.is_none()))
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `n(x, ..)` where `n` names a `@free_form` trait method here: `x.n(..)` (R01.10.1).
     pub(super) fn free_form_call(&self, n: &str, args: &[CallArg]) -> bool {
         args.first()

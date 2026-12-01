@@ -5,7 +5,7 @@ use super::*;
 /// R05.10.12: a method holding a lend into a `@cache` field of `self` calls no fn value, which
 /// could reach the struct and write the field under that lend. A rule on the body as written, so
 /// it reads generic IR: an uncalled method has no instance.
-pub(crate) fn cache_calls(d: &dyn OwnInputs, funcs: &[&Func<Ty>]) -> Vec<Msg> {
+pub(crate) fn cache_calls(d: &dyn Cx, funcs: &[&Func<Ty>]) -> Vec<Msg> {
     let mut fs = funcs.to_vec();
     fs.sort_by(|a, b| cpl_next_ir::order::Ordered::cmp_in(&a.key, &b.key, d));
     let mut out = Vec::new();

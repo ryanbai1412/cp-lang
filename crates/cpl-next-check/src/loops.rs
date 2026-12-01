@@ -4,7 +4,7 @@ use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_syntax::SyntaxToken;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// `for pats in v`: a value walks by its `recipe`, a bound's walk, or its `each` (else
     /// `iter`); each item is bound by `pats` around `body`.
     fn walk_value(

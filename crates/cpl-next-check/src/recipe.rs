@@ -4,7 +4,7 @@ use super::expr::block;
 use super::*;
 use cpl_next_decls::decls::Role;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `gen(args)` as a value: the `@role(recipe)` struct around a closure whose body walks
     /// the call. Its arguments are evaluated now; a place stays a place, so the value is lent from
     /// what it names as long as it is held.

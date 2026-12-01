@@ -44,9 +44,9 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = keyed.values();
         let t = checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -68,9 +68,9 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
             return (made, Vec::new(), Vec::new());
         };
         let a = checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -157,9 +157,9 @@ fn an_instance_asked_twice_is_checked_once() {
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = keyed.values();
         let t = checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -189,9 +189,9 @@ fn an_instance_asked_twice_is_checked_once() {
         let answers: Vec<_> = (0..2)
             .map(|_| {
                 let a = checker(
-                    &d,
-                    &loaded,
-                    crate::check::Answers {
+                    crate::CheckCx {
+                        d: &d,
+                        bodies: &loaded,
                         consts: &values,
                         keyed: &keyed,
                     },

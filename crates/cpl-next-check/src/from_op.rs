@@ -3,7 +3,7 @@
 //! bound the item has no impl of but such a struct has, is that fn's call on the item.
 use super::*;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// A bare operator (`+`) wanted as a value of an open type a bound constrains, or of a struct
     /// with a `@from_op` fn: its trait's fn item. Wanted as a fn, or by an open type nothing
     /// bounds (R08.2.11), it stays the lambda it is written as.

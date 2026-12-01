@@ -13,7 +13,7 @@ use cpl_next_syntax::ast::AstNode as _;
 use cpl_next_syntax::grammar::RoleMember;
 
 mod merge;
-pub use merge::{prepare_by_groups, prepare_group, under, StdInputs};
+pub use merge::{prepare_by_groups, prepare_group, under, Cx};
 
 /// What each module declares, by name, and which of those names it exports.
 type OwnNames = Layer<HashMap<String, Named>>;

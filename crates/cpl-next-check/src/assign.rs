@@ -5,7 +5,7 @@ use super::call::CallArg;
 use super::index::{InCell, Then};
 use super::*;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// A write to the place `target` is, `step` the statement on the place: through the cell
     /// an index lends (R12.4.6), inside the region a lending call opens (`t.at(i) = v`), or on
     /// the place itself.

@@ -20,7 +20,7 @@ pub(super) struct Level {
 /// arguments of `(m[k] ??= []).push(x)` are read there, then `push` runs on the cell.
 pub(super) type Then<'a, C> = Box<dyn FnOnce(&mut C, &mut Vec<TStmt>) -> InCell<'a, C> + 'a>;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `recv.name(args)` with already-typed arguments: used for `get` and `set` behind indexing.
     /// `s[i]` is `s.at(i)` of its `Indexed` impl (R12.4.5), read in place; a method of
     /// the type's own named `at` is not indexing.

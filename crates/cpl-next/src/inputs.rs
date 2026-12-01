@@ -26,7 +26,7 @@ impl cpl_next_ir::order::Keys for OwnView<'_> {
     }
 }
 
-impl cpl_next_own::OwnInputs for OwnView<'_> {
+impl cpl_next_own::Cx for OwnView<'_> {
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_next_decls::views::lends(self.0, f)
     }

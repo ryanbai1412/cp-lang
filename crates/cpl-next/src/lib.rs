@@ -6,6 +6,7 @@
 //! until it accepts every program, and the landing that switches `cpl` to it deletes
 //! what it replaces.
 
+mod check_cx;
 mod consts;
 pub mod facade;
 mod front;
@@ -15,6 +16,7 @@ pub mod linked;
 mod said;
 pub mod trace;
 
+pub(crate) use crate::check_cx::CheckCx;
 use crate::front::items::Source;
 use cpl_next_base::build::{Build, Checks, Judge};
 use cpl_next_base::ids::FileId;
@@ -724,30 +726,13 @@ pub(crate) struct Seed<'s> {
 
 /// A check over `d`: the declared domains, and with `seed` the program's items and bodies.
 pub(crate) fn checker<'a>(
-    d: &'a decls::Decls,
-    bodies: &'a dyn cpl_next_decls::views::Bodies,
-    answers: check::Answers<'a>,
+    cx: CheckCx<'a>,
     build: Build,
     prior: &check::Ids,
     seed: Option<Seed>,
 ) -> check::Checker<'a> {
-    let v = check::Views {
-        items: d,
-        names: d,
-        item_errors: d,
-        facts: d,
-        rows: d,
-        marks: d,
-        role_structs: d,
-        shapes: d,
-        methods: d,
-        doms: d,
-        tables: d,
-        top: d,
-        syms: &d.syms,
-        program: d.program,
-    };
-    let mut c = check::Checker::new(v, bodies, answers, build, prior);
+    let d = cx.d;
+    let mut c = check::Checker::new(&cx, build, prior);
     for k in &d.dom_keys {
         c.declared_dom(k.clone());
     }
@@ -1050,9 +1035,9 @@ pub(crate) fn std_group_unchecked(
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
     };
     let mut t = checker(
-        &d,
-        &loaded,
-        crate::check::Answers {
+        crate::CheckCx {
+            d: &d,
+            bodies: &loaded,
             consts: &values,
             keyed: &keyed,
         },
@@ -1112,9 +1097,9 @@ fn std_unchecked_in(
         Err(e) => return vec![Diag::internal(&e)],
     };
     let mut t = checker(
-        &d,
-        &loaded,
-        crate::check::Answers {
+        crate::CheckCx {
+            d: &d,
+            bodies: &loaded,
             consts: &values,
             keyed: &keyed,
         },

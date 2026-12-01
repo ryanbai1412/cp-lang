@@ -91,7 +91,7 @@
 "crates/cpl-next-check/src/expr.rs" = 1925
 "crates/cpl-next-check/src/index.rs" = 1125
 "crates/cpl-next-check/src/lambda.rs" = 850
-"crates/cpl-next-check/src/lib.rs" = 2025
+"crates/cpl-next-check/src/lib.rs" = 2000
 "crates/cpl-next-check/src/member.rs" = 1625
 "crates/cpl-next-check/src/oblige.rs" = 825
 "crates/cpl-next-check/src/pattern.rs" = 1175
@@ -120,7 +120,7 @@
 "crates/cpl-next-syntax/src/parser/item.rs" = 900
 "crates/cpl-next-syntax/src/parser/tests.rs" = 1375
 "crates/cpl-next/src/front.rs" = 825
-"crates/cpl-next/src/lib.rs" = 1700
+"crates/cpl-next/src/lib.rs" = 1675
 "crates/cpl-next/src/linked.rs" = 1025
 "crates/cpl-next/src/tests.rs" = 1375
 
@@ -143,7 +143,7 @@
 "crates/cpl-next-check/src/lambda.rs::lambda_of" = 210
 "crates/cpl-next-check/src/lib.rs::check_fn" = 210
 "crates/cpl-next-check/src/lib.rs::finished" = 270
-"crates/cpl-next-check/src/lib.rs::new" = 110
+"crates/cpl-next-check/src/lib.rs::new" = 100
 "crates/cpl-next-check/src/list.rs::new_list" = 90
 "crates/cpl-next-check/src/loops.rs::for_loop" = 100
 "crates/cpl-next-check/src/member.rs::member" = 240

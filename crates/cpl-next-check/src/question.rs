@@ -8,7 +8,7 @@ pub(super) struct Extent {
     held: Vec<(VarRef, TExpr)>,
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `e` as an extent wanting `want`: an optional, `None` when any `?` in it found `None`.
     pub(super) fn extent(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
         let inner = want.map(|w| self.optional_of(w).unwrap_or_else(|| w.clone()));

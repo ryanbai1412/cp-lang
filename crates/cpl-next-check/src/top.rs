@@ -3,7 +3,7 @@
 use super::*;
 use cpl_next_ty::intr::Scalar;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// A read of a library `const`, or of a struct's (`Dir4.up`).
     pub(super) fn const_read(&mut self, c: decls::ConstId, span: Span) -> TExpr {
         match self.library_const(c, span) {

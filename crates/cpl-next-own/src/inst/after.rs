@@ -4,7 +4,7 @@ use super::*;
 
 /// Ownership after link (contract 4): checks the instances link made, then settles their
 /// passed places. What a body breaks as written is its own ([`crate::written`]).
-pub fn after(d: &dyn OwnInputs, p: &mut Program) -> Owned {
+pub fn after(d: &dyn Cx, p: &mut Program) -> Owned {
     use cpl_next_ir::verify::{all, callees, instances, Stage};
     // A program link rejected can be partial (it stops at an instantiation that does not
     // end), so ownership has nothing sound to walk; link's error is the answer.
@@ -38,7 +38,7 @@ pub(crate) fn generic_insts(p: &Program) -> Vec<bool> {
     out
 }
 
-fn run(d: &dyn OwnInputs, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned {
+fn run(d: &dyn Cx, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned {
     let mut w = walker(d, p as &dyn Shape<CTy>, globals);
     let order = w.order();
     w.settle(&order);

@@ -1,11 +1,11 @@
-//! What ownership reads of the declarations, each answer by id (design/v2 `OwnInputs`): own
+//! What ownership reads of the declarations, each answer by id (db.md `own::Cx`): own
 //! holds no declaration table and does not depend on decls; the driver answers these.
 use cpl_next_base::sym::Sym;
 use cpl_next_ty::roles::Role;
 use cpl_next_ty::ty::{FnId, StructId, Ty};
 use std::collections::BTreeSet;
 
-pub trait OwnInputs: cpl_next_ir::order::Keys {
+pub trait Cx: cpl_next_ir::order::Keys {
     /// The parameters, receiver first, whose values fn `f`'s result borrows (R05.6.1).
     fn lends(&self, f: FnId) -> BTreeSet<usize>;
     /// Whether fn `f`'s signature writes `lends`.

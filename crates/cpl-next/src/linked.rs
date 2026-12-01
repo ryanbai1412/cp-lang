@@ -93,9 +93,9 @@ impl Query for Top {
         let keyed = DbKeyed::alone(db, Scope::Program(root.clone()), build);
         let values = keyed.values();
         let c = crate::checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -137,9 +137,9 @@ impl Query for ConstValue {
         let values = keyed.values();
         let ids = crate::check::Ids::default();
         let checker = crate::checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -250,9 +250,9 @@ impl Query for Ret {
         let values = keyed.values();
         let ids = crate::check::Ids::default();
         let checker = crate::checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -780,9 +780,9 @@ fn fresh_inside<T>(
     let values = keyed.values();
     let ids = crate::check::Ids::default();
     let checker = crate::checker(
-        &d,
-        &loaded,
-        crate::check::Answers {
+        crate::CheckCx {
+            d: &d,
+            bodies: &loaded,
             consts: &values,
             keyed: &keyed,
         },

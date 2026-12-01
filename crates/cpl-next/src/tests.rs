@@ -666,9 +666,9 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = keyed.values();
         let t = checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -716,9 +716,9 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = keyed.values();
         let t = checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -774,9 +774,9 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
         let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
         let values = keyed.values();
         let t = checker(
-            &d,
-            &loaded,
-            crate::check::Answers {
+            crate::CheckCx {
+                d: &d,
+                bodies: &loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -1320,9 +1320,9 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
         .filter(|f| d.of_program(d.f(*f).module) && d.f(*f).owner.is_none())
         .collect();
     let whole = checker(
-        &d,
-        &loaded,
-        crate::check::Answers {
+        crate::CheckCx {
+            d: &d,
+            bodies: &loaded,
             consts: &values,
             keyed: &keyed,
         },

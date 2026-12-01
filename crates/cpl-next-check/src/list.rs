@@ -12,7 +12,7 @@ pub(super) struct Filling {
     push: String,
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// A new empty list in local `name`, the `@literal("[]")` trait's first fn with room for
     /// `room`, of the type `want` names when it has that trait and else a `List` of the element
     /// type it gives (R01.8.8). A literal's local is `$list`, which says its length is the
@@ -336,7 +336,7 @@ fn error(span: Span) -> TExpr {
     }
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `[k: v, ..]`: a new map, of the struct `want` names when it has a `new()` and else of the
     /// `@role(map)` one, and each entry written through its `IndexSet` (R01.4.5).
     pub(super) fn map_literal(

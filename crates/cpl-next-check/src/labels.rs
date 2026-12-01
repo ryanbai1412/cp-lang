@@ -6,13 +6,13 @@ use super::*;
 pub(super) struct Frame {
     label: Option<String>,
     flag: VarRef,
-    /// `Cx::loops` inside the loop.
+    /// `Infer::loops` inside the loop.
     depth: u32,
     /// How many `break`s leave it.
     hits: u32,
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     pub(super) fn framed_loop(&mut self, s: &next::Stmt, out: &mut Vec<TStmt>) {
         let span = self.at(s);
         let (label, else_body) = match s {

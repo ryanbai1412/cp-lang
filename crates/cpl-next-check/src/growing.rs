@@ -143,7 +143,7 @@ pub struct Grows {
     pub msg: Option<Msg>,
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// Each call of `caller`'s `body` passing a parameter on (`generic_calls`), with the error it
     /// is when it is the first growing call of its cycle (R08.2.10); `own` are its lambdas.
     pub(super) fn grows_of(

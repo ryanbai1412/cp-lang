@@ -9,7 +9,7 @@
 //!
 //! A body reads what each fn it calls lends from that fn's own answer ([`LendSigs`]), so a
 //! body is marked alone; a recursive cycle of fns settles as the answers' least fixpoint.
-use crate::inputs::OwnInputs;
+use crate::inputs::Cx;
 use cpl_next_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Place, Stmt, Target, EK,
 };
@@ -36,7 +36,7 @@ pub trait LendSigs {
 /// marked where the group puts a lent value in one, and `mutable` says which are `var`s.
 /// Returns what each declared fn's body of the group lends its callers.
 pub fn mark(
-    d: &dyn OwnInputs,
+    d: &dyn Cx,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
     mutable: &[bool],
@@ -95,7 +95,7 @@ fn sig_of(lowered: &Func<Ty>, marked: &Func<Ty>) -> LendSig {
 /// Gives each value put in a binding the marks the binding took from another, back through
 /// the temps it was built in: a `None` it starts as is an option of the view a loop later
 /// puts there (R05.7.6), so all its values have one form.
-fn settle(d: &dyn OwnInputs, f: &mut Func<Ty>, globals: &[Ty]) {
+fn settle(d: &dyn Cx, f: &mut Func<Ty>, globals: &[Ty]) {
     // The fields of each struct the fn builds, for the values settled into them.
     let mut fields: HashMap<StructId, Vec<Ty>> = HashMap::new();
     visit_types(
@@ -182,7 +182,7 @@ fn settle_value(
 
 /// A fn's declared parameter types, receiver first, and its result type.
 struct Lw<'a> {
-    d: &'a dyn OwnInputs,
+    d: &'a dyn Cx,
     sigs: &'a dyn LendSigs,
     funcs: &'a mut HashMap<FuncKey, Func<Ty>>,
     globals: &'a mut [Ty],

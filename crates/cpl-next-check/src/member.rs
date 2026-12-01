@@ -61,7 +61,7 @@ pub(super) fn takes(f: &decls::FnDecl, call: Option<&[CallArg]>) -> bool {
     call.is_none_or(|args| args.len() <= f.params.len())
 }
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     pub(super) fn method_call(
         &mut self,
         recv: TExpr,

@@ -2,7 +2,7 @@
 
 use super::*;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     pub(super) fn zonk_arg(&mut self, a: &mut TArg) {
         match a {
             TArg::Value(e) | TArg::Mut(e) => self.zonk_expr(e),

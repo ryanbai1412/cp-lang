@@ -62,7 +62,6 @@ crates/cpl-next-check/src/lib.rs	fn body_key
 crates/cpl-next-check/src/lib.rs	fn plain_name
 crates/cpl-next-check/src/lib.rs	fn top_decided
 crates/cpl-next-check/src/lib.rs	fn top_global
-crates/cpl-next-check/src/lib.rs	struct Answers
 crates/cpl-next-check/src/lib.rs	struct BodyKey
 crates/cpl-next-check/src/lib.rs	struct Checker
 crates/cpl-next-check/src/lib.rs	struct ConstAnswer
@@ -74,6 +73,7 @@ crates/cpl-next-check/src/lib.rs	struct TExpr
 crates/cpl-next-check/src/lib.rs	struct TypedFn
 crates/cpl-next-check/src/lib.rs	struct Views
 crates/cpl-next-check/src/lib.rs	trait Consts
+crates/cpl-next-check/src/lib.rs	trait Cx
 crates/cpl-next-check/src/lib.rs	trait Keyed
 crates/cpl-next-check/src/lib.rs	type CtxSetting
 crates/cpl-next-check/src/lib.rs	use answers::has_body
@@ -144,7 +144,7 @@ crates/cpl-next-decls/src/decls.rs	struct TraitRef
 crates/cpl-next-decls/src/decls.rs	struct Unimplemented
 crates/cpl-next-decls/src/decls.rs	type View
 crates/cpl-next-decls/src/decls.rs	use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared}
-crates/cpl-next-decls/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, StdInputs}
+crates/cpl-next-decls/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-next-decls/src/decls.rs	use cpl_next_ty::roles::Role
 crates/cpl-next-decls/src/decls.rs	use cpl_next_ty::ty::ImplId
 crates/cpl-next-decls/src/decls.rs	use crate::cycles::{alias_cycle, field_holding_itself}
@@ -168,11 +168,11 @@ crates/cpl-next-decls/src/decls/collect.rs	fn prepare
 crates/cpl-next-decls/src/decls/collect.rs	fn prepare_read
 crates/cpl-next-decls/src/decls/collect.rs	fn prepare_renumbered
 crates/cpl-next-decls/src/decls/collect.rs	struct Prepared
-crates/cpl-next-decls/src/decls/collect.rs	use merge::{prepare_by_groups, prepare_group, under, StdInputs}
+crates/cpl-next-decls/src/decls/collect.rs	use merge::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-next-decls/src/decls/collect/merge.rs	fn prepare_by_groups
 crates/cpl-next-decls/src/decls/collect/merge.rs	fn prepare_group
 crates/cpl-next-decls/src/decls/collect/merge.rs	fn under
-crates/cpl-next-decls/src/decls/collect/merge.rs	trait StdInputs
+crates/cpl-next-decls/src/decls/collect/merge.rs	trait Cx
 crates/cpl-next-decls/src/decls/forms.rs	enum BodyForm
 crates/cpl-next-decls/src/decls/forms.rs	enum Form
 crates/cpl-next-decls/src/decls/forms.rs	enum TyForm
@@ -249,6 +249,7 @@ crates/cpl-next-decls/src/lib.rs	mod ops
 crates/cpl-next-decls/src/lib.rs	mod records
 crates/cpl-next-decls/src/lib.rs	mod sym
 crates/cpl-next-decls/src/lib.rs	mod views
+crates/cpl-next-decls/src/lib.rs	use decls::Cx
 crates/cpl-next-decls/src/lib.rs	use synth::{jagged, memo_clear_name, memo_key, SynthBody}
 crates/cpl-next-decls/src/modules.rs	const SOURCE_EXT
 crates/cpl-next-decls/src/modules.rs	const STD
@@ -539,7 +540,7 @@ crates/cpl-next-opt/src/lib.rs	mod facts
 crates/cpl-next-opt/src/lib.rs	struct Inputs
 crates/cpl-next-opt/src/lib.rs	struct Shared
 crates/cpl-next-own/src/drops.rs	fn expand_calls
-crates/cpl-next-own/src/inputs.rs	trait OwnInputs
+crates/cpl-next-own/src/inputs.rs	trait Cx
 crates/cpl-next-own/src/inst.rs	struct Bound
 crates/cpl-next-own/src/inst.rs	struct Owned
 crates/cpl-next-own/src/inst.rs	use after::after
@@ -555,7 +556,7 @@ crates/cpl-next-own/src/lib.rs	fn written
 crates/cpl-next-own/src/lib.rs	struct Pl
 crates/cpl-next-own/src/lib.rs	struct Sums
 crates/cpl-next-own/src/lib.rs	use drops::expand_calls
-crates/cpl-next-own/src/lib.rs	use inputs::OwnInputs
+crates/cpl-next-own/src/lib.rs	use inputs::Cx
 crates/cpl-next-own/src/lib.rs	use inst::{after, Bound, Owned}
 crates/cpl-next-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}
 crates/cpl-next-syntax/src/ast.rs	enum ArmBody

@@ -12,7 +12,7 @@ use cpl_next_syntax::literal::{self, FmtKind};
 use cpl_next_syntax::ops::Kind;
 use cpl_next_syntax::TokenKind;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// Std's `@role(list)` struct, which literals, comprehensions and tables build.
     pub(super) fn list_struct(&mut self, span: Span) -> Option<StructId> {
         let list = self.role_structs.role_struct(Role::List);
@@ -683,7 +683,7 @@ impl<'a> Cx<'a> {
             ty: logic.then_some(Ty::Bool),
             mutable: false,
         };
-        let body = LamBody::Built(Box::new(move |cx: &mut Cx, args: Vec<TExpr>, _: &Ty| {
+        let body = LamBody::Built(Box::new(move |cx: &mut Infer, args: Vec<TExpr>, _: &Ty| {
             let mut args = args.into_iter();
             let (Some(a), Some(b)) = (args.next(), args.next()) else {
                 return Self::error_node(span);
@@ -709,7 +709,7 @@ impl<'a> Cx<'a> {
             ty: None,
             mutable: false,
         };
-        let body = LamBody::Built(Box::new(move |cx: &mut Cx, args: Vec<TExpr>, _: &Ty| {
+        let body = LamBody::Built(Box::new(move |cx: &mut Infer, args: Vec<TExpr>, _: &Ty| {
             let Some(it) = args.into_iter().next() else {
                 return Self::error_node(span);
             };
@@ -1319,7 +1319,7 @@ pub(super) fn none_word(tok: &cpl_next_syntax::SyntaxToken) -> bool {
         && cpl_next_syntax::LITERAL_WORDS.contains(&tok.text())
 }
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// What module `m` names the source name `n`: the `Names` view, by its interned symbol.
     pub(super) fn named(&self, m: ModId, n: &str) -> Option<Named> {
         self.names.named(m, self.syms.get(n)?)

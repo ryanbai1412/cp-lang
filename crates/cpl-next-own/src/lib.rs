@@ -319,13 +319,13 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
     }
 }
 
-pub use inputs::OwnInputs;
+pub use inputs::Cx;
 pub use inst::{after, Bound, Owned};
 pub use lend::{mark as lend_marks, LendSig, LendSigs};
 /// What one body group, as written, breaks: the `@cache` rule (R05.10.12) and the lender
 /// rule (R05.6.3), read on generic IR one body at a time, so the editor says them as typed.
 pub fn written<'a>(
-    d: &dyn OwnInputs,
+    d: &dyn Cx,
     funcs: impl IntoIterator<Item = &'a Func<Ty>>,
 ) -> Vec<cpl_next_base::msg::Msg> {
     let funcs: Vec<&Func<Ty>> = funcs.into_iter().collect();
@@ -361,7 +361,7 @@ impl Eq for Sums {}
 /// said per item before link (R7), each with its body's key; and what each body among `funcs`
 /// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies.
 pub fn item_lends(
-    d: &dyn OwnInputs,
+    d: &dyn Cx,
     outside: &Sums,
     funcs: Vec<&Func<Ty>>,
     globals: &[cpl_next_ir::ir::GlobalDecl<Ty>],

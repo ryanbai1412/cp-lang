@@ -9,7 +9,7 @@ use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::SyntaxToken;
 use cpl_next_ty::intr::Scalar;
 
-impl<'a> Cx<'a> {
+impl<'a> Infer<'a> {
     /// The innermost scope.
     pub(super) fn scope(&mut self) -> &mut HashMap<String, usize> {
         if self.b.scopes.is_empty() {

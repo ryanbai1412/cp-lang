@@ -288,7 +288,7 @@ pub struct StdWritten(pub Arc<cpl_next_decls::records::Written>);
 #[cfg(test)]
 pub(crate) struct DbStd<'a>(pub &'a Db);
 #[cfg(test)]
-impl cpl_next_decls::decls::StdInputs for DbStd<'_> {
+impl cpl_next_decls::decls::Cx for DbStd<'_> {
     type Error = DbError;
     fn components(&self) -> Result<Arc<[StdComponent]>, DbError> {
         self.0.get::<StdComponents>(&())

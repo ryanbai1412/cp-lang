@@ -6,7 +6,7 @@ use cpl_next_decls::decls::Role;
 use cpl_next_syntax::SyntaxToken;
 use std::collections::HashMap;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// The start of a domain `lo..hi` or `lo..=hi`, the integer after its last position, and
     /// what the types of the two ends say every position lies within.
     pub(super) fn domain_ends(

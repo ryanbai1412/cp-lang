@@ -94,7 +94,7 @@ impl Rooted {
 /// The call a tool build ends with, checked as any call of its fn is and sited at the fn's name:
 /// handed a fresh `Interactor()` when it is an `@interactor` that takes the solution. A fn E0328
 /// is on for what it takes has no call; a name the program has no fn for is an error.
-pub(super) fn call_root(cx: &mut Cx<'_>, root: &Rooted, out: &mut Vec<TStmt>) {
+pub(super) fn call_root(cx: &mut Infer<'_>, root: &Rooted, out: &mut Vec<TStmt>) {
     let Some((id, at)) = &root.found else {
         cx.errors.push(no_tool_fn(root.tool, &root.name));
         return;

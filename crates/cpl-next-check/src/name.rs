@@ -5,8 +5,8 @@ use super::expr::todo_trap;
 use super::*;
 use cpl_next_decls::decls::Role;
 
-impl Cx<'_> {
-    /// Whether bare name `n` is the `@role(todo)` fn, found in [`Cx::name`]'s order: a nearer
+impl Infer<'_> {
+    /// Whether bare name `n` is the `@role(todo)` fn, found in [`Infer::name`]'s order: a nearer
     /// binding or a const of that name hides it (R01.6.7).
     pub(super) fn traps(&self, n: &next::NameRef) -> bool {
         let Some(t) = n.ident() else { return false };
@@ -16,7 +16,7 @@ impl Cx<'_> {
                 .is_some_and(|d| self.rows.role_fn(Role::Todo) == Some(d))
     }
     /// Whether bare name `n` is the empty optional: the word `None`, unless a binding or a const
-    /// of that name is nearer, in [`Cx::name`]'s order.
+    /// of that name is nearer, in [`Infer::name`]'s order.
     pub(super) fn names_none(&self, n: &next::NameRef) -> bool {
         n.is_none() && n.ident().is_some_and(|t| !self.hidden(t.text()))
     }

@@ -5,7 +5,7 @@ use super::member::{bare_name, written_types, Called};
 use super::*;
 use cpl_next_base::unbuilt::Unbuilt;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `f<A>` named as a value: the closure that calls `f` with `A`, as `f` alone is.
     pub(super) fn generic_value(&mut self, g: &next::GenericExpr, span: Span) -> TExpr {
         let targs = &written_types(g);

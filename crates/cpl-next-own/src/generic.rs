@@ -1,14 +1,14 @@
 //! A scope's generic bodies as own's walk sees them (R7): each fn's lowered body and the
 //! lambdas it makes, by key. What a type parameter holds is its caller's to know (R05.5.3).
 
-use crate::inputs::OwnInputs;
+use crate::inputs::Cx;
 use crate::shape::{Kind, Shape};
 use cpl_next_ir::ir::{Expr, Func, FuncKey, Target};
 use cpl_next_ty::ty::{CloRef, FnRef, Holds, Subst, Ty};
 use std::collections::BTreeMap;
 
 pub(crate) struct Bodies<'a> {
-    pub d: &'a dyn OwnInputs,
+    pub d: &'a dyn Cx,
     pub funcs: Vec<&'a Func<Ty>>,
     index: BTreeMap<FuncKey, usize>,
     globals: Vec<Ty>,
@@ -18,7 +18,7 @@ pub(crate) struct Bodies<'a> {
 
 impl<'a> Bodies<'a> {
     pub fn new(
-        d: &'a dyn OwnInputs,
+        d: &'a dyn Cx,
         funcs: Vec<&'a Func<Ty>>,
         globals: Vec<Ty>,
         rows: &'a [cpl_next_ir::ir::GlobalRow],

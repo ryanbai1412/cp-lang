@@ -5,9 +5,9 @@ use super::call::{ArgValue, CallArg};
 use super::*;
 use cpl_diag::msgs::check as m;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// `fields(a, b)`'s values when `iter` is the walk: a call, with plain arguments, of the
-    /// `@role(fields)` fn, found in [`Cx::name`]'s order, so a program's own `fields` wins.
+    /// `@role(fields)` fn, found in [`Infer::name`]'s order, so a program's own `fields` wins.
     pub(super) fn reflected(&self, iter: &next::Expr) -> Option<Vec<next::Expr>> {
         let next::Expr::Call(c) = super::index::unparen(iter.clone()) else {
             return None;

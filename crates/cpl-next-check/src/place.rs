@@ -3,7 +3,7 @@
 use super::*;
 use cpl_next_syntax::visit;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// An expression that names storage: a variable, or a field of one.
     /// The name of the `let` a place lies in, if it lies in one.
     /// The `let` keyword on the line of `near`, at or before it: where a `let` binding at
@@ -107,7 +107,7 @@ impl Cx<'_> {
 
 /// `let p = mut a[i]`: the name and the indexed place it names.
 /// What runs inside a place binding's lend.
-pub(super) type InPlace<'a> = Box<dyn FnOnce(&mut Cx<'_>, &mut Vec<TStmt>) + 'a>;
+pub(super) type InPlace<'a> = Box<dyn FnOnce(&mut Infer<'_>, &mut Vec<TStmt>) + 'a>;
 
 pub(super) fn place_binding(s: &next::Stmt) -> Option<(String, next::Expr)> {
     let next::Stmt::Let(l) = s else {

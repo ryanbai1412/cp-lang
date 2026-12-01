@@ -2,7 +2,7 @@
 //! no closure that shares a `var` outlives its frame (R05.10), checked over the linked
 //! instances once own has walked them.
 
-use crate::inputs::OwnInputs;
+use crate::inputs::Cx;
 use cpl_diag::codes;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Arg, Expr, Func, FuncKey, IrStage, Stmt, Target, EK};
@@ -74,7 +74,7 @@ pub(crate) fn lenders_lend<'a, T: IrStage + 'a>(
 
 /// A closure that shares a `var` of the fn around it is lent: it cannot be returned (spec R05.10).
 /// Nor can it be stored through a `mut` parameter.
-pub(crate) fn escape(d: &dyn OwnInputs, p: &Program) -> Vec<Msg> {
+pub(crate) fn escape(d: &dyn Cx, p: &Program) -> Vec<Msg> {
     // `made` keeps the closures the returning fn itself makes: one passed in through a
     // container's `new` or `at` captures what its maker's frame holds, which outlives them.
     fn holds_ref(

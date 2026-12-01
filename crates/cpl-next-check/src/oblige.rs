@@ -7,7 +7,7 @@ use cpl_next_decls::decls::ImplIdx;
 use cpl_next_decls::decls::Role;
 use decls::TraitRef;
 
-impl Cx<'_> {
+impl Infer<'_> {
     /// The bounds `f`'s type arguments must meet at this call.
     pub(super) fn oblige(&mut self, f: &FnRef, span: Span) {
         let fd = self.items.f(f.decl);
