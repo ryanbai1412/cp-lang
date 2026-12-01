@@ -17,7 +17,7 @@ use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ty::roles::Role;
 use cpl_next_ty::ty::Ty;
 use std::borrow::Cow;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// What one instance does to its callers' places, by parameter position.
 #[derive(Clone, Default, PartialEq)]
@@ -27,6 +27,8 @@ pub(crate) struct Summary {
 }
 
 pub(crate) struct Walk<'a, T: Stage> {
+    /// The walked instance's state, fresh for each (`instance`).
+    pub b: Body<T>,
     pub d: &'a dyn Cx,
     pub p: &'a dyn Shape<T>,
     /// Each global's name, and whether it is a `var` or a temporary.
@@ -34,44 +36,9 @@ pub(crate) struct Walk<'a, T: Stage> {
     pub sums: HashMap<usize, Summary>,
     /// The instance being walked.
     pub cur: usize,
-    /// Each local's provenance: the places its value lends (R6).
-    pub lent: HashMap<Root, BTreeSet<Pl>>,
-    pub moved: BTreeSet<Pl>,
-    /// Block nesting while walking, and each binding's scope path and order.
-    pub scopes: Vec<u32>,
     pub next: u32,
-    pub decl: HashMap<Root, (Vec<u32>, u32)>,
     /// Bindings whose value the caller lent (heap parameters).
     pub borrowed: BTreeSet<Root>,
-    /// Temps bound to an integer literal: a cell lent at one is that element (R05.8.2).
-    pub consts: HashMap<usize, i64>,
-    /// Pairs of locals a condition the walk is inside proved unequal (`if i != j`).
-    pub ne: Vec<(Root, Root)>,
-    /// What each binding of a heap value borrows: written while it is used is E0602 (a fn
-    /// value's captures are not frozen, R10).
-    pub frozen: HashMap<Root, BTreeSet<Pl>>,
-    /// A binding a pattern bound from an enum's payload, and that place: the binding is its
-    /// copy, so writing the place leaves it as it was (R05.3.2).
-    pub payloads: HashMap<Root, BTreeSet<Pl>>,
-    /// A write to what a binding borrows, said if that binding is used later (E0602).
-    pub pending: Vec<(Root, u32, Msg)>,
-    /// A binding built as a struct from fields of a lent binding, and each such field with the
-    /// site it is passed at: the struct borrows them (R05.4.4), which E0602 says.
-    pub built: HashMap<Root, Vec<(Pl, u32)>>,
-    /// Parameters of a type parameter's type the fn stores where they outlive the call.
-    pub kept: BTreeSet<usize>,
-    /// The locals holding one of this fn's fn-valued parameters, which it can call but not keep.
-    pub closure_params: BTreeSet<usize>,
-    /// A local bound to a closure: its instance and the places it captures, in order.
-    pub caps: HashMap<Root, (usize, Vec<Place<T>>)>,
-    /// A temp the lowering spilled a whole binding into, and that binding.
-    pub spilled: HashMap<Root, Pl>,
-    /// Temps holding an element read out by a call that declares no `lends`.
-    pub elems: BTreeSet<Root>,
-    /// Temps holding storage a call made, owned by no binding: they die with their statement.
-    pub made: BTreeSet<Root>,
-    /// Bindings given a lent value whole: they re-lend it and own nothing (R05.3.6).
-    pub relent: BTreeSet<Root>,
     /// The instances that build a literal the program wrote.
     pub literals: BTreeSet<usize>,
     /// The instances that are methods: what their result views is cut from the receiver.
@@ -100,7 +67,7 @@ impl<T: Stage> Walk<'_, T> {
             }
             Place::Slot(b, k) => {
                 let mut q = self.pl(b)?;
-                if let Some(c) = self.consts.get(k) {
+                if let Some(c) = self.b.consts.get(k) {
                     q.path.push(Step::Key(*c));
                 }
                 Some(q)
@@ -154,7 +121,7 @@ impl<T: Stage> Walk<'_, T> {
             let g = |p: &&Pl| matches!(p.root, Root::Global(_));
             uses.extend(sum.fx.reads.iter().chain(&sum.fx.writes).filter(g).cloned());
         }
-        self.caps.insert(r, c);
+        self.b.caps.insert(r, c);
         uses
     }
     fn closure_caps(&self, e: &Expr<T>) -> Option<(usize, Vec<Place<T>>)> {
@@ -199,7 +166,7 @@ impl<T: Stage> Walk<'_, T> {
     /// What the bindings in `what` borrow in turn.
     fn through(&self, what: &BTreeSet<Pl>) -> BTreeSet<Pl> {
         (what.iter())
-            .flat_map(|p| self.lent.get(&p.root).into_iter().flatten().cloned())
+            .flat_map(|p| self.b.lent.get(&p.root).into_iter().flatten().cloned())
             .collect()
     }
     /// A generator value holds what it walks, as a view does (R07.6.2).
@@ -215,7 +182,7 @@ impl<T: Stage> Walk<'_, T> {
     /// The place an argument lends: a temp holding a spilled binding stands for that binding.
     fn lent_pl(&self, p: &Place<T>) -> Option<Pl> {
         let q = self.pl(p)?;
-        Some(match self.spilled.get(&q.root) {
+        Some(match self.b.spilled.get(&q.root) {
             Some(s) => Pl {
                 root: s.root,
                 path: [&s.path[..], &q.path[..]].concat(),
@@ -230,18 +197,18 @@ impl<T: Stage> Walk<'_, T> {
                 .is_some_and(|i| !self.declares_lends(i) && !self.holds_lend(&e.ty)),
             EK::Copy(p) => self
                 .pl(p)
-                .is_some_and(|q| q.path.is_empty() && self.elems.contains(&q.root)),
+                .is_some_and(|q| q.path.is_empty() && self.b.elems.contains(&q.root)),
             _ => false,
         }
     }
     fn spill(&mut self, temp: Root, e: &Expr<T>) {
         match self.elem_read(e) {
-            true => self.elems.insert(temp),
-            false => self.elems.remove(&temp),
+            true => self.b.elems.insert(temp),
+            false => self.b.elems.remove(&temp),
         };
         match self.makes(e) && self.p.stores(&e.ty) {
-            true => self.made.insert(temp),
-            false => self.made.remove(&temp),
+            true => self.b.made.insert(temp),
+            false => self.b.made.remove(&temp),
         };
         let whole = match &e.kind {
             EK::Copy(p) if !self.p.plain(&e.ty) => self.pl(p).filter(|q| {
@@ -250,8 +217,8 @@ impl<T: Stage> Walk<'_, T> {
             _ => None,
         };
         match whole {
-            Some(q) => self.spilled.insert(temp, q),
-            None => self.spilled.remove(&temp),
+            Some(q) => self.b.spilled.insert(temp, q),
+            None => self.b.spilled.remove(&temp),
         };
     }
     fn var(&self, r: Root) -> bool {
@@ -313,12 +280,12 @@ impl<T: Stage> Walk<'_, T> {
     }
     /// A new binding of `r` (a loop body's `var` each turn among them) holds nothing yet.
     fn bind(&mut self, r: Root) {
-        self.pending.retain(|x| x.0 != r);
-        self.frozen.remove(&r);
-        self.built.remove(&r);
-        self.payloads.remove(&r);
+        self.b.pending.retain(|x| x.0 != r);
+        self.b.frozen.remove(&r);
+        self.b.built.remove(&r);
+        self.b.payloads.remove(&r);
         self.next += 1;
-        self.decl.insert(r, (self.scopes.clone(), self.next));
+        self.b.decl.insert(r, (self.b.scopes.clone(), self.next));
     }
     /// The site of the first statement of a region's `body` that names `root`: where the lend
     /// it holds is broken.
@@ -342,18 +309,18 @@ impl<T: Stage> Walk<'_, T> {
     }
     fn block(&mut self, b: &[Stmt<T>], fx: &mut Fx) {
         self.next += 1;
-        self.scopes.push(self.next);
+        self.b.scopes.push(self.next);
         b.iter().for_each(|s| self.stmt(s, fx));
-        self.scopes.pop();
+        self.b.scopes.pop();
     }
     /// A use of `p`: an error if it was moved out, or if a write froze it while borrowed.
     fn live(&mut self, site: u32, p: &Pl) {
-        if let Some(i) = self.pending.iter().position(|x| x.0 == p.root) {
-            let (_, at, m) = self.pending.remove(i);
-            self.pending.retain(|x| x.0 != p.root);
+        if let Some(i) = self.b.pending.iter().position(|x| x.0 == p.root) {
+            let (_, at, m) = self.b.pending.remove(i);
+            self.b.pending.retain(|x| x.0 != p.root);
             self.err(at, m);
         }
-        if let Some(m) = self.moved.iter().find(|m| overlap(m, p)).cloned() {
+        if let Some(m) = self.b.moved.iter().find(|m| overlap(m, p)).cloned() {
             let n = self.root_name(m.root);
             self.err(
                 site,
@@ -373,9 +340,9 @@ impl<T: Stage> Walk<'_, T> {
     /// A write to `p` made through the fn values `via`: those don't conflict with it.
     fn wrote_via(&mut self, site: u32, p: &Pl, via: &BTreeSet<Root>) {
         let n = self.root_name(p.root);
-        let hit: Vec<Root> = (self.frozen.iter())
+        let hit: Vec<Root> = (self.b.frozen.iter())
             .filter(|(b, srcs)| {
-                let copied = self.payloads.get(*b);
+                let copied = self.b.payloads.get(*b);
                 **b != p.root
                     && !via.contains(*b)
                     && (srcs.iter())
@@ -387,7 +354,7 @@ impl<T: Stage> Walk<'_, T> {
             let bn = self.root_name(b);
             let msg = format!("{n} is written here while {bn}, which borrows it, is still used");
             let mut m = Msg::verdict(codes::USED_WHILE_LENT, msg);
-            let fields = self.built.get(&b).map_or(&[][..], Vec::as_slice);
+            let fields = self.b.built.get(&b).map_or(&[][..], Vec::as_slice);
             let field = (fields.iter().find(|(q, _)| overlap(q, p)))
                 .or_else(|| fields.iter().find(|(q, _)| q.root == p.root));
             if let Some((_, at)) = field {
@@ -398,7 +365,7 @@ impl<T: Stage> Walk<'_, T> {
                 ));
                 m.help = Some("move the field out with `.take()`, which leaves it empty".into());
             }
-            self.pending.push((b, site, m));
+            self.b.pending.push((b, site, m));
         }
     }
     /// An unnamed temporary holding storage a call made, not a lend: it dies at the end of its
@@ -409,7 +376,8 @@ impl<T: Stage> Walk<'_, T> {
             return;
         }
         if self.temp(storage) {
-            self.lent
+            self.b
+                .lent
                 .entry(storage)
                 .or_default()
                 .extend(what.iter().cloned());
@@ -418,7 +386,7 @@ impl<T: Stage> Walk<'_, T> {
         // R07.5.10: a temporary holding its own value dies at the end of its statement.
         if what
             .iter()
-            .any(|p| fresh(&self.made, &self.spilled, &self.lent, p.root))
+            .any(|p| fresh(&self.b.made, &self.b.spilled, &self.b.lent, p.root))
         {
             let n = self.root_name(storage);
             let m = format!(
@@ -427,12 +395,12 @@ impl<T: Stage> Walk<'_, T> {
             );
             self.err(site, Msg::verdict(codes::LENT_ESCAPES, m));
         }
-        let home = self.decl.get(&storage).cloned();
+        let home = self.b.decl.get(&storage).cloned();
         let roots: BTreeSet<Root> = (what.iter().map(|p| p.root))
-            .filter(|r| !fresh(&self.made, &self.spilled, &self.lent, *r))
+            .filter(|r| !fresh(&self.b.made, &self.b.spilled, &self.b.lent, *r))
             .collect();
         for r in roots {
-            let ok = match (&home, self.decl.get(&r)) {
+            let ok = match (&home, self.b.decl.get(&r)) {
                 // A parameter's storage is the caller's, and a top-level binding outlives any fn.
                 (None, _) => matches!((storage, r), (Root::Global(_), Root::Global(_))),
                 (Some(_), None) => true,
@@ -449,7 +417,8 @@ impl<T: Stage> Walk<'_, T> {
                 );
             }
         }
-        self.lent
+        self.b
+            .lent
             .entry(storage)
             .or_default()
             .extend(what.iter().cloned());
@@ -459,7 +428,7 @@ impl<T: Stage> Walk<'_, T> {
     fn store(&mut self, site: u32, storage: Root, mut what: BTreeSet<Pl>) {
         what.retain(|p| p.root != storage);
         // Storage with no declaration is a parameter's; a lowering temp is no storage of its own.
-        if !self.decl.contains_key(&storage) && !self.temp(storage) {
+        if !self.b.decl.contains_key(&storage) && !self.temp(storage) {
             let ps: Vec<usize> = self.f().params.iter().map(|p| p.0).collect();
             let own: Vec<usize> = (what.iter())
                 .filter_map(|p| match p.root {
@@ -470,7 +439,7 @@ impl<T: Stage> Walk<'_, T> {
             what.retain(
                 |p| !matches!(p.root, Root::Local(l) if ps.contains(&l) && self.of_param(l)),
             );
-            self.kept.extend(own);
+            self.b.kept.extend(own);
         }
         self.keep(site, storage, &what);
     }
@@ -514,7 +483,7 @@ impl<T: Stage> Walk<'_, T> {
         match &e.kind {
             EK::Copy(p) | EK::Lent(p) | EK::AddrOf(p) | EK::Pass(p, ..) => {
                 if let Some(q) = self.pl(p) {
-                    out.extend(self.lent.get(&q.root).into_iter().flatten().cloned());
+                    out.extend(self.b.lent.get(&q.root).into_iter().flatten().cloned());
                     // A plain value read out is a copy: it holds only what its binding was given.
                     // So is a field of a type parameter's type: each instance copies it (R05.2.2).
                     // A fn value read out of a borrowed binding still holds what it borrows.
@@ -539,7 +508,7 @@ impl<T: Stage> Walk<'_, T> {
                     if fields_only(p) && !self.p.plain(&x.ty) && !self.generic_field(p) =>
                 {
                     if let Some(q) = self.pl(p) {
-                        out.extend(self.lent.get(&q.root).into_iter().flatten().cloned());
+                        out.extend(self.b.lent.get(&q.root).into_iter().flatten().cloned());
                         if self.borrowed.contains(&q.root) {
                             out.insert(Pl::whole(q.root));
                         }
@@ -560,7 +529,7 @@ impl<T: Stage> Walk<'_, T> {
                         Arg::Value(v) => self.lent_value(e, *i, k, v, &mut out, &mut cut),
                         Arg::View(p) | Arg::Lend(p) => {
                             if let Some(mut q) = self.lent_pl(p) {
-                                out.extend(self.lent.get(&q.root).into_iter().flatten().cloned());
+                                out.extend(self.b.lent.get(&q.root).into_iter().flatten().cloned());
                                 // R05.8.2: `s[k]` at a literal `k` lends only that element.
                                 if let (
                                     0,
@@ -622,7 +591,7 @@ impl<T: Stage> Walk<'_, T> {
                     &c.kind
                 {
                     let r = self.pl(p);
-                    if let Some((i, caps)) = r.and_then(|r| self.caps.get(&r.root).cloned()) {
+                    if let Some((i, caps)) = r.and_then(|r| self.b.caps.get(&r.root).cloned()) {
                         cs = vec![i];
                         args = caps.into_iter().map(Arg::View).chain(args).collect();
                     }
@@ -678,9 +647,9 @@ impl<T: Stage> Walk<'_, T> {
         }
         // A value of a type parameter's type is copied by each instance that must (R05.2.2).
         let generic = matches!(q.root, Root::Local(l) if self.of_param(l));
-        let moves = self.decl.contains_key(&q.root)
+        let moves = self.b.decl.contains_key(&q.root)
             && !self.borrowed.contains(&q.root)
-            && !self.lent.contains_key(&q.root)
+            && !self.b.lent.contains_key(&q.root)
             && !self.p.plain(&e.ty);
         if moves && generic {
             self.hidden.insert((self.cur, e.site));
@@ -688,7 +657,7 @@ impl<T: Stage> Walk<'_, T> {
         if moves && !generic {
             // R05.10.2: a value that still holds a lend of it can't outlive the move (E0602).
             let n = self.root_name(q.root);
-            let users: Vec<Root> = (self.lent.iter())
+            let users: Vec<Root> = (self.b.lent.iter())
                 .filter(|(b, srcs)| **b != q.root && srcs.iter().any(|s| s.root == q.root))
                 .map(|(b, _)| *b)
                 .collect();
@@ -700,14 +669,14 @@ impl<T: Stage> Walk<'_, T> {
                     Some(Kind::FnValue) => codes::MOVED_WHILE_CAPTURED,
                     _ => codes::USED_WHILE_LENT,
                 };
-                self.pending.push((b, e.site, Msg::verdict(code, msg)));
+                self.b.pending.push((b, e.site, Msg::verdict(code, msg)));
             }
             // A binding moved out holds no loans any more.
             if q.path.is_empty() {
-                self.pending.retain(|x| x.0 != q.root);
-                self.frozen.remove(&q.root);
+                self.b.pending.retain(|x| x.0 != q.root);
+                self.b.frozen.remove(&q.root);
             }
-            self.moved.insert(q);
+            self.b.moved.insert(q);
         }
     }
     /// One call (R10): arguments, and what each instance it can run does by its summary.
@@ -738,7 +707,7 @@ impl<T: Stage> Walk<'_, T> {
             match &k.kind {
                 EK::Int(k) => q.path.push(Step::Key(*k)),
                 EK::Copy(Place::Local(l)) | EK::Pass(Place::Local(l), ..) => {
-                    q.path.push(match self.consts.get(l) {
+                    q.path.push(match self.b.consts.get(l) {
                         Some(c) => Step::Key(*c),
                         None => Step::At(Root::Local(*l)),
                     })
@@ -801,7 +770,7 @@ impl<T: Stage> Walk<'_, T> {
             // A closure made in the argument itself is called there with what it captures.
             let (i, caps) = match &peel(v).kind {
                 EK::Copy(p) => {
-                    let Some(c) = self.pl(p).and_then(|q| self.caps.get(&q.root).cloned()) else {
+                    let Some(c) = self.pl(p).and_then(|q| self.b.caps.get(&q.root).cloned()) else {
                         continue;
                     };
                     via.extend(self.pl(p).map(|q| q.root));
@@ -929,7 +898,7 @@ impl<T: Stage> Walk<'_, T> {
         }
         let mut kept = BTreeSet::new();
         for (i, a) in args.iter().enumerate() {
-            if keeps.contains(&i) && !lent.is_empty() && closure_param(&self.closure_params, a) {
+            if keeps.contains(&i) && !lent.is_empty() && closure_param(&self.b.closure_params, a) {
                 let msg = "a closure argument is a parameter: the callee can call it but not \
                            keep it in storage that outlives the call";
                 self.err(site, Msg::verdict(codes::LENT_ESCAPES, msg));
@@ -952,7 +921,7 @@ impl<T: Stage> Walk<'_, T> {
             if let Some(Place::Local(l)) = place {
                 let ps: Vec<usize> = self.f().params.iter().map(|p| p.0).collect();
                 if let Some(at) = ps.iter().position(|x| x == l).filter(|_| self.of_param(*l)) {
-                    self.kept.insert(at);
+                    self.b.kept.insert(at);
                 }
             }
             match a {
@@ -974,7 +943,7 @@ impl<T: Stage> Walk<'_, T> {
                         self.take_path(&e);
                     }
                     let Some(q) = self.pl(p) else { continue };
-                    kept.extend(self.lent.get(&q.root).into_iter().flatten().cloned());
+                    kept.extend(self.b.lent.get(&q.root).into_iter().flatten().cloned());
                     if self.borrowed.contains(&q.root) || !q.path.is_empty() {
                         kept.insert(q);
                     }
@@ -997,7 +966,8 @@ impl<T: Stage> Walk<'_, T> {
         }
         // A key the call may write is no longer known to differ from another.
         let written: BTreeSet<Root> = lent.iter().chain(&other.writes).map(|p| p.root).collect();
-        self.ne
+        self.b
+            .ne
             .retain(|(x, y)| !written.contains(x) && !written.contains(y));
         // R2: a struct built as an argument takes what it is built from, once the call has read it.
         for (i, a) in args.iter().enumerate() {
@@ -1022,8 +992,8 @@ impl<T: Stage> Walk<'_, T> {
     fn stmt(&mut self, s: &Stmt<T>, fx: &mut Fx) {
         self.last.stmt(s);
         if let Stmt::Let(l, e) = s {
-            if copy_of(e).is_some_and(|m| self.closure_params.contains(&m)) {
-                self.closure_params.insert(*l);
+            if copy_of(e).is_some_and(|m| self.b.closure_params.contains(&m)) {
+                self.b.closure_params.insert(*l);
             }
         }
         match s {
@@ -1042,7 +1012,7 @@ impl<T: Stage> Walk<'_, T> {
                     self.take(e);
                 }
                 if let EK::Int(k) = e.kind {
-                    self.consts.insert(*l, k);
+                    self.b.consts.insert(*l, k);
                 }
                 let uses = self.closure_bound(Root::Local(*l), e);
                 self.bind(Root::Local(*l));
@@ -1057,12 +1027,12 @@ impl<T: Stage> Walk<'_, T> {
                 } else {
                     None
                 };
-                copies_payload(&mut self.payloads, Root::Local(*l), e, read);
+                copies_payload(&mut self.b.payloads, Root::Local(*l), e, read);
                 let mut src = self.sources_into(&Pl::whole(Root::Local(*l)), e);
                 if self.var(Root::Local(*l)) && self.elem_read(e) {
                     src.retain(|p| {
                         self.borrowed.contains(&p.root)
-                            || fresh(&self.made, &self.spilled, &self.lent, p.root)
+                            || fresh(&self.b.made, &self.b.spilled, &self.b.lent, p.root)
                     });
                 }
                 // A spill of a borrowed binding or of a field path is a lend of it; a spill of a
@@ -1071,33 +1041,34 @@ impl<T: Stage> Walk<'_, T> {
                 if let (true, EK::Copy(p)) = (temp && !self.p.plain(&e.ty), &e.kind) {
                     src.extend(self.pl(p).filter(|q| {
                         (!q.path.is_empty() || self.borrowed.contains(&q.root))
-                            && !fresh(&self.made, &self.spilled, &self.lent, q.root)
+                            && !fresh(&self.b.made, &self.b.spilled, &self.b.lent, q.root)
                     }));
                 }
                 // A fn value holds only its captures' names: they are borrowed per call, so a
                 // write between calls is no conflict (R05.10.3).
                 let closure = self.closure_caps(e).is_some();
                 if (!self.p.plain(&e.ty) || self.walks(&e.ty)) && !src.is_empty() && !closure {
-                    self.frozen.insert(Root::Local(*l), src.clone());
+                    self.b.frozen.insert(Root::Local(*l), src.clone());
                 }
                 src.extend(uses);
                 // A closure holds what its captures borrow, as a view does (R05.7.1).
                 if closure {
                     let through = self.through(&src);
                     if !through.is_empty() {
-                        self.frozen
+                        self.b
+                            .frozen
                             .entry(Root::Local(*l))
                             .or_default()
                             .extend(through);
                     }
                 }
                 if !src.is_empty() {
-                    self.lent.remove(&Root::Local(*l));
+                    self.b.lent.remove(&Root::Local(*l));
                     self.keep(e.site, Root::Local(*l), &src);
                 }
                 if self.report {
                     let r = Root::Local(*l);
-                    (self.binds).extend(bound(self.cur, r, &self.frozen, &self.lent));
+                    (self.binds).extend(bound(self.cur, r, &self.b.frozen, &self.b.lent));
                 }
             }
             Stmt::Assign(p, e) => {
@@ -1107,7 +1078,7 @@ impl<T: Stage> Walk<'_, T> {
                         Place::Local(_) => Root::Local(*l),
                         _ => Root::Global(*l),
                     };
-                    self.ne.retain(|(x, y)| *x != r && *y != r);
+                    self.b.ne.retain(|(x, y)| *x != r && *y != r);
                 }
                 let mut walked = BTreeSet::new();
                 if let Some(q) = self.pl(p).filter(|q| q.path.is_empty()) {
@@ -1120,7 +1091,7 @@ impl<T: Stage> Walk<'_, T> {
                         walked = uses.iter().filter(heap).cloned().collect();
                     }
                     if !uses.is_empty() {
-                        self.lent.entry(q.root).or_default().extend(uses);
+                        self.b.lent.entry(q.root).or_default().extend(uses);
                     }
                 }
                 if let Some(q) = self
@@ -1137,11 +1108,11 @@ impl<T: Stage> Walk<'_, T> {
                     if let (false, EK::Copy(q)) = (self.p.plain(&e.ty), &e.kind) {
                         let held = self.pl(q).filter(|q| {
                             (!q.path.is_empty() || self.borrowed.contains(&q.root))
-                                && !fresh(&self.made, &self.spilled, &self.lent, q.root)
+                                && !fresh(&self.b.made, &self.b.spilled, &self.b.lent, q.root)
                         });
                         let mut src = self.sources(e);
                         src.extend(held);
-                        self.lent.entry(Root::Local(*l)).or_default().extend(src);
+                        self.b.lent.entry(Root::Local(*l)).or_default().extend(src);
                         return;
                     }
                 }
@@ -1154,11 +1125,12 @@ impl<T: Stage> Walk<'_, T> {
                         self.writes_relent(e.site, &q);
                     }
                     self.wrote(e.site, &q);
-                    self.moved
+                    self.b
+                        .moved
                         .retain(|m| !(m.root == q.root && m.path.starts_with(&q.path)));
                     if q.path.is_empty() {
                         // The file body's `let` binds a global where it is first written.
-                        if self.cur == self.p.main() && !self.decl.contains_key(&q.root) {
+                        if self.cur == self.p.main() && !self.b.decl.contains_key(&q.root) {
                             self.bind(q.root);
                         }
                     }
@@ -1168,17 +1140,18 @@ impl<T: Stage> Walk<'_, T> {
                         } else {
                             None
                         };
-                        copies_payload(&mut self.payloads, q.root, e, read);
+                        copies_payload(&mut self.b.payloads, q.root, e, read);
                     }
                     let mut what = self.sources_into(&q, e);
                     if q.path.is_empty() && self.var(q.root) && self.elem_read(e) {
                         what.retain(|p| {
                             self.borrowed.contains(&p.root)
-                                || fresh(&self.made, &self.spilled, &self.lent, p.root)
+                                || fresh(&self.b.made, &self.b.spilled, &self.b.lent, p.root)
                         });
                     }
                     if q.path.is_empty() && !walked.is_empty() {
-                        self.frozen
+                        self.b
+                            .frozen
                             .entry(q.root)
                             .or_default()
                             .extend(walked.iter().cloned());
@@ -1187,7 +1160,8 @@ impl<T: Stage> Walk<'_, T> {
                         && (!self.p.plain(&e.ty) || self.walks(&e.ty))
                         && !what.is_empty()
                     {
-                        self.frozen
+                        self.b
+                            .frozen
                             .entry(q.root)
                             .or_default()
                             .extend(what.iter().cloned());
@@ -1196,7 +1170,7 @@ impl<T: Stage> Walk<'_, T> {
                     // The file body's `let`s are globals, bound where first written.
                     if self.report && q.path.is_empty() && matches!(q.root, Root::Global(_)) {
                         let r = q.root;
-                        (self.binds).extend(bound(self.cur, r, &self.frozen, &self.lent));
+                        (self.binds).extend(bound(self.cur, r, &self.b.frozen, &self.b.lent));
                     }
                     fx.writes.insert(q);
                 }
@@ -1223,7 +1197,7 @@ impl<T: Stage> Walk<'_, T> {
             Stmt::Check { cond, .. } => self.reads(cond, fx),
             Stmt::If(c, a, b) => {
                 self.reads(c, fx);
-                let before = self.moved.clone();
+                let before = self.b.moved.clone();
                 // Each branch knows what its condition says differs, while neither is assigned.
                 let (
                     Unequal {
@@ -1231,42 +1205,42 @@ impl<T: Stage> Walk<'_, T> {
                         fails: no,
                     },
                     outer,
-                ) = (unequal(c), self.ne.clone());
-                self.ne.extend(yes);
+                ) = (unequal(c), self.b.ne.clone());
+                self.b.ne.extend(yes);
                 self.block(a, fx);
-                let after_a = std::mem::replace(&mut self.moved, before);
-                let ne_a = std::mem::replace(&mut self.ne, outer.clone());
-                self.ne.extend(no);
+                let after_a = std::mem::replace(&mut self.b.moved, before);
+                let ne_a = std::mem::replace(&mut self.b.ne, outer.clone());
+                self.b.ne.extend(no);
                 self.block(b, fx);
                 // A way that ends moves nothing for what comes after the `if`.
                 if ends(b) {
-                    self.moved = after_a;
+                    self.b.moved = after_a;
                 } else if !ends(a) {
-                    self.moved.extend(after_a);
+                    self.b.moved.extend(after_a);
                 }
-                let ne_b = std::mem::take(&mut self.ne);
-                self.ne = (outer.into_iter())
+                let ne_b = std::mem::take(&mut self.b.ne);
+                self.b.ne = (outer.into_iter())
                     .filter(|p| ne_a.contains(p) && ne_b.contains(p))
                     .collect();
             }
             Stmt::Loop(a, b, site) => {
-                let (at, before) = (self.next, self.moved.clone());
+                let (at, before) = (self.next, self.b.moved.clone());
                 self.block(a, fx);
                 self.block(b, fx);
                 self.moved_in_loop(*site, at, &before);
             }
             Stmt::Switch(c, arms) => {
                 self.reads(c, fx);
-                let before = self.moved.clone();
+                let before = self.b.moved.clone();
                 let mut all = before.clone();
                 for a in arms {
-                    self.moved = before.clone();
+                    self.b.moved = before.clone();
                     self.block(a, fx);
                     if !ends(a) {
-                        all.extend(self.moved.iter().cloned());
+                        all.extend(self.b.moved.iter().cloned());
                     }
                 }
-                self.moved = all;
+                self.b.moved = all;
             }
             // R12: the callee's lends are live for the walk, and the body runs inside the call.
             Stmt::Region {
@@ -1292,7 +1266,7 @@ impl<T: Stage> Walk<'_, T> {
                         _ => None,
                     };
                     held.extend(
-                        root.and_then(|r| self.lent.get(&r))
+                        root.and_then(|r| self.b.lent.get(&r))
                             .into_iter()
                             .flatten()
                             .cloned(),
@@ -1305,7 +1279,7 @@ impl<T: Stage> Walk<'_, T> {
                             EK::Copy(p) => {
                                 let r = self.pl(p).map(|q| q.root);
                                 held.extend(
-                                    r.and_then(|r| self.lent.get(&r))
+                                    r.and_then(|r| self.b.lent.get(&r))
                                         .into_iter()
                                         .flatten()
                                         .cloned(),
@@ -1316,7 +1290,7 @@ impl<T: Stage> Walk<'_, T> {
                         Arg::View(p) | Arg::Lend(p) => {
                             let r = self.pl(p).map(|q| q.root);
                             held.extend(
-                                r.and_then(|r| self.lent.get(&r))
+                                r.and_then(|r| self.b.lent.get(&r))
                                     .into_iter()
                                     .flatten()
                                     .cloned(),
@@ -1336,14 +1310,14 @@ impl<T: Stage> Walk<'_, T> {
                 if frame || !self.p.plain(&self.f().locals[*var]) && !self.of_param(*var) {
                     self.borrowed.insert(Root::Local(*var));
                 }
-                let (at, before) = (self.next, self.moved.clone());
+                let (at, before) = (self.next, self.b.moved.clone());
                 let mut inner = Fx::default();
                 self.block(body, &mut inner);
                 self.moved_in_loop(*body_site, at, &before);
                 let own = Root::Local(*var);
                 inner.reads.retain(|p| p.root != own);
                 inner.writes.retain(|p| p.root != own);
-                let ne = self.ne.clone();
+                let ne = self.b.ne.clone();
                 let hit = |a: &BTreeSet<Pl>, b: &BTreeSet<Pl>| {
                     (a.iter())
                         .find(|p| b.iter().any(|q| overlap(p, q) && !crate::apart(&ne, p, q)))
@@ -1494,8 +1468,8 @@ impl<T: Stage> Walk<'_, T> {
     }
     /// A move inside a loop of a binding declared before it leaves nothing for the next turn.
     fn moved_in_loop(&mut self, site: u32, at: u32, before: &BTreeSet<Pl>) {
-        let gone: Vec<Pl> = (self.moved.difference(before))
-            .filter(|p| self.decl.get(&p.root).is_some_and(|(_, o)| *o <= at))
+        let gone: Vec<Pl> = (self.b.moved.difference(before))
+            .filter(|p| self.b.decl.get(&p.root).is_some_and(|(_, o)| *o <= at))
             .cloned()
             .collect();
         for p in gone {
@@ -1517,8 +1491,8 @@ impl<T: Stage> Walk<'_, T> {
 /// dies at the end of its statement (R07.5.10).
 fn fresh(
     made: &BTreeSet<Root>,
-    spilled: &HashMap<Root, Pl>,
-    lent: &HashMap<Root, BTreeSet<Pl>>,
+    spilled: &BTreeMap<Root, Pl>,
+    lent: &BTreeMap<Root, BTreeSet<Pl>>,
     r: Root,
 ) -> bool {
     made.contains(&r) && !spilled.contains_key(&r) && !lent.contains_key(&r)
@@ -1547,34 +1521,18 @@ fn walker<'a, T: Stage>(
     let receivers = keyed(&|f| d.has_receiver(f));
     Walk {
         d,
+        b: Body::default(),
         p,
         globals,
         sums: HashMap::new(),
         cur: p.main(),
-        lent: HashMap::new(),
-        moved: BTreeSet::new(),
-        scopes: vec![],
         next: 0,
-        decl: HashMap::new(),
         borrowed: BTreeSet::new(),
-        consts: HashMap::new(),
-        ne: vec![],
-        frozen: HashMap::new(),
-        payloads: HashMap::new(),
-        kept: BTreeSet::new(),
-        closure_params: BTreeSet::new(),
-        caps: HashMap::new(),
-        spilled: HashMap::new(),
-        elems: BTreeSet::new(),
-        made: BTreeSet::new(),
-        relent: BTreeSet::new(),
         literals,
         receivers,
         copies: BTreeSet::new(),
         hidden: BTreeSet::new(),
         last: cpl_next_ir::last::Last::default(),
-        pending: vec![],
-        built: HashMap::new(),
         report: false,
         errors: vec![],
         binds: vec![],
@@ -1619,6 +1577,8 @@ pub(crate) fn lends_of(
 
 mod after;
 mod bind;
+mod body;
+pub(crate) use body::Body;
 mod cache;
 mod calls;
 mod lent;
@@ -1647,26 +1607,10 @@ impl<T: Stage> Walk<'_, T> {
         let p = self.p;
         let f = p.get(i).expect("a walked body");
         self.last = cpl_next_ir::last::Last::new(&f.body);
-        self.lent.clear();
-        self.moved.clear();
-        self.decl.clear();
-        self.consts.clear();
-        self.ne.clear();
-        self.scopes.clear();
-        self.pending.clear();
-        self.frozen.clear();
-        self.built.clear();
-        self.payloads.clear();
-        self.kept.clear();
-        self.caps.clear();
-        self.spilled.clear();
-        self.elems.clear();
-        self.made.clear();
-        self.closure_params.clear();
-        self.relent.clear();
+        self.b = Body::default();
         let fns = (f.params.iter().skip(f.n_captures).map(|p| p.0))
             .filter(|l| p.declared(i, *l).fn_value);
-        self.closure_params.extend(fns);
+        self.b.closure_params.extend(fns);
         // A lambda's own params are its values, as in the fn it is written in; its captures are lent.
         let own = |k: usize| matches!(f.key, FuncKey::Lambda(_)) && k >= f.n_captures;
         self.borrowed = (f.params.iter().enumerate())
@@ -1706,7 +1650,7 @@ impl<T: Stage> Walk<'_, T> {
             // What the result lends is the caller's to keep, not kept by the call.
             keeps: {
                 let lends = self.lends(i);
-                let mut k = std::mem::take(&mut self.kept);
+                let mut k = std::mem::take(&mut self.b.kept);
                 k.retain(|p| !lends.contains(p));
                 k
             },
@@ -1731,8 +1675,8 @@ pub struct Owned {
 fn bound(
     inst: usize,
     r: Root,
-    frozen: &HashMap<Root, BTreeSet<Pl>>,
-    lent: &HashMap<Root, BTreeSet<Pl>>,
+    frozen: &BTreeMap<Root, BTreeSet<Pl>>,
+    lent: &BTreeMap<Root, BTreeSet<Pl>>,
 ) -> Option<Bound> {
     let (frozen, lent) = (frozen.get(&r), lent.get(&r));
     if frozen.is_none() && lent.is_none() {
@@ -1761,7 +1705,7 @@ pub struct Bound {
 /// Notes `r` as a copy of the payload `e` reads at `read`, directly or through a temp: the
 /// places it holds go in `payloads`.
 fn copies_payload<T: Stage>(
-    payloads: &mut HashMap<Root, BTreeSet<Pl>>,
+    payloads: &mut BTreeMap<Root, BTreeSet<Pl>>,
     r: Root,
     e: &Expr<T>,
     read: Option<Pl>,

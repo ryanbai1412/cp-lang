@@ -14,19 +14,19 @@ impl<T: Stage> Walk<'_, T> {
             return false;
         };
         let r = Root::Local(*x);
-        !self.p.plain(&e.ty) && (self.borrowed.contains(&r) || self.relent.contains(&r))
+        !self.p.plain(&e.ty) && (self.borrowed.contains(&r) || self.b.relent.contains(&r))
     }
     /// `root` now holds what it was last given: a re-lend when `relends` (R05.3.8).
     pub(super) fn rebind(&mut self, root: Root, relends: bool) {
         if relends {
-            self.relent.insert(root);
+            self.b.relent.insert(root);
         } else {
-            self.relent.remove(&root);
+            self.b.relent.remove(&root);
         }
     }
     /// R05.3.8: a binding that re-lends a value owns nothing to write through.
     pub(super) fn writes_relent(&mut self, site: u32, p: &Pl) {
-        if self.relent.contains(&p.root) {
+        if self.b.relent.contains(&p.root) {
             let n = self.root_name(p.root);
             let msg = format!(
                 "{n} holds a lent value and owns nothing, so it cannot be written through; \
@@ -48,7 +48,7 @@ impl<T: Stage> Walk<'_, T> {
             })
             .collect();
         if !lent.is_empty() {
-            self.built.insert(root, lent);
+            self.b.built.insert(root, lent);
         }
     }
 }

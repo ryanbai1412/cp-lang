@@ -56,25 +56,25 @@ impl<T: Stage> Walk<'_, T> {
         };
         if let (Some((p, moves)), true) = (read, heap) {
             let cut_here = (self.pl(p))
-                .filter(|q| fresh(&self.made, &self.spilled, &self.lent, q.root))
+                .filter(|q| fresh(&self.b.made, &self.b.spilled, &self.b.lent, q.root))
                 .filter(|_| viewed && !self.p.copied(&e.ty));
             // An owned binding read for the last time moves in, with what it borrows (R05.5.3); a
             // temporary a view is cut from does not.
             if let (Place::Local(l), None, true) = (p, &cut_here, moves) {
                 let r = Root::Local(*l);
                 if self.last.here.contains(l)
-                    && self.decl.contains_key(&r)
+                    && self.b.decl.contains_key(&r)
                     && !self.borrowed.contains(&r)
                 {
-                    out.extend(self.lent.get(&r).into_iter().flatten().cloned());
+                    out.extend(self.b.lent.get(&r).into_iter().flatten().cloned());
                     return;
                 }
             }
             // A binding holding a lend owns nothing (R05.3.6): a view of it views what it holds.
             let held = (self.pl(p))
                 .filter(|q| !moves && q.path.is_empty())
-                .filter(|q| self.relent.contains(&q.root))
-                .and_then(|q| self.lent.get(&q.root))
+                .filter(|q| self.b.relent.contains(&q.root))
+                .and_then(|q| self.b.lent.get(&q.root))
                 .filter(|h| !h.is_empty());
             if let Some(h) = held {
                 out.extend(h.iter().cloned());
@@ -90,7 +90,7 @@ impl<T: Stage> Walk<'_, T> {
             (self.p.direct(t))
                 .is_some_and(|i| !self.declares_lends(i) && !self.literals.contains(&i))
         } else if let EK::Copy(p) = &e.kind {
-            (self.pl(p)).is_some_and(|q| q.path.is_empty() && self.made.contains(&q.root))
+            (self.pl(p)).is_some_and(|q| q.path.is_empty() && self.b.made.contains(&q.root))
         } else {
             false
         }
@@ -101,8 +101,8 @@ impl<T: Stage> Walk<'_, T> {
         let src = self.sources(e);
         if q.path.is_empty() {
             match !src.is_empty() && !self.makes(e) {
-                true => self.relent.insert(q.root),
-                false => self.relent.remove(&q.root),
+                true => self.b.relent.insert(q.root),
+                false => self.b.relent.remove(&q.root),
             };
         }
         src
