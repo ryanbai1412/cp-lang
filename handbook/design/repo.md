@@ -39,6 +39,9 @@ the end.
 | `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` | JS workspace: `web/` and `editors/vscode/`. |
 | `justfile` | Every task: `setup`, `check`, `test`, `conform`, `gen`, `bench`, `status`, `land`, `site`, `release`. |
 | `gen.toml` | Registry of every generated file: generator, inputs, where it is checked. |
+| `arch.toml` | The target crate graph and the architecture rules `cargo xtask arch` checks (handbook/design/v2/08-enforcement.md). |
+| `arch-allow.toml` | Known violations of `arch.toml`; counts only go down. |
+| `xtask/` | `cargo xtask arch`, `check`, `test`, `land`: the dev loop in Rust. |
 | `decisions.md` | Every design call, its reason and how to reverse it (moving: see Moves). |
 | `.github/` | Workflows: `ci.yml` (every main tip), `ci-slow.yml` (non-blocking reports), `dreams.yml` (every dream on each tip, holds edge), `culprit.yml` (after a red run), `release.yml`, `site.yml`, `os.yml`, `acceptance.yml`, `jetbrains.yml`, `debugger-loop.yml`, `writable-from-docs.yml`; issue templates. |
 | `.githooks/` | `pre-commit` (commit tier), `commit-msg`, `pre-push`; `scripts/install-hooks.sh` turns them on. |

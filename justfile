@@ -327,9 +327,6 @@ land:
 affected *paths:
     uv run python scripts/affected.py {{paths}}
 
-# Landing p50/p95 and commits per hour per domain.
-land-stats *args:
-    uv run python scripts/land_stats.py {{args}}
 
 # Each lane's share of commits spent on devex, and velocity per 15 min.
 devex-stats *args:

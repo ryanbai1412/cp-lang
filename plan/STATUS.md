@@ -9,18 +9,18 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 
 | Domain | Metrics | Unchecked rows | Open questions |
 |---|---|---|---|
-| [compiler](domains/compiler/README.md) | 15 | 0 | 2 |
-| [debugger](domains/debugger/README.md) | 19 | 0 | 0 |
-| [diagnostics](domains/diagnostics/README.md) | 20 | 0 | 0 |
-| [idioms](domains/idioms/README.md) | 15 | 0 | 3 |
-| [infra](domains/infra/README.md) | 15 | 0 | 0 |
-| [lint-fmt](domains/lint-fmt/README.md) | 20 | 0 | 0 |
-| [perf](domains/perf/README.md) | 19 | 2 | 0 |
-| [site](domains/site/README.md) | 17 | 0 | 4 |
-| [spec](domains/spec/README.md) | 21 | 0 | 0 |
-| [stdlib](domains/stdlib/README.md) | 19 | 4 | 6 |
-| [tech-debt](domains/tech-debt/README.md) | 31 | 0 | 3 |
-| [tools](domains/tools/README.md) | 18 | 1 | 0 |
+| [compiler](domains/compiler/README.md) | 15 |  | 2 |
+| [debugger](domains/debugger/README.md) | 19 |  | 0 |
+| [diagnostics](domains/diagnostics/README.md) | 20 |  | 0 |
+| [idioms](domains/idioms/README.md) | 15 |  | 3 |
+| [infra](domains/infra/README.md) | 15 |  | 0 |
+| [lint-fmt](domains/lint-fmt/README.md) | 20 |  | 0 |
+| [perf](domains/perf/README.md) | 19 |  | 0 |
+| [site](domains/site/README.md) | 17 |  | 4 |
+| [spec](domains/spec/README.md) | 21 |  | 0 |
+| [stdlib](domains/stdlib/README.md) | 19 |  | 6 |
+| [tech-debt](domains/tech-debt/README.md) | 31 |  | 3 |
+| [tools](domains/tools/README.md) | 18 |  | 0 |
 
 ## compiler
 
