@@ -320,3 +320,29 @@ pub fn record(r: &Record) -> Result<(), String> {
         off.join("\n")
     ))
 }
+
+/// The ids of the case files changed since origin/main: committed, staged, edited or new.
+pub fn changed(root: &Path) -> BTreeSet<String> {
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .args(args)
+            .current_dir(root)
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default()
+    };
+    let files = [
+        git(&["diff", "--name-only", "origin/main...HEAD"]),
+        git(&["diff", "--name-only", "HEAD"]),
+        git(&["ls-files", "--others", "--exclude-standard"]),
+    ];
+    (files.iter().flat_map(|f| f.lines()))
+        .filter(|f| f.ends_with(".cp") && root.join(f).is_file())
+        .filter_map(|f| match f.strip_prefix("spec/conformance/") {
+            Some(id) => Some(id.to_string()),
+            None => (f.strip_prefix("crates/cpl-next/tests/programs/"))
+                .filter(|n| !n.contains('/'))
+                .map(|n| format!("next/{n}")),
+        })
+        .collect()
+}

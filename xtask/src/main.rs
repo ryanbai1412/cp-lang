@@ -1,6 +1,7 @@
 //! `cargo xtask`: the repository's checks and dev loop (handbook/design/v2/08, 09).
 mod allow;
 mod arch;
+mod cases;
 mod check;
 mod exit;
 mod full;
@@ -15,8 +16,11 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: cargo xtask <command>
   arch [--base REV] [--fix] [--seed]   static architecture checks against arch-allow.toml
   check                                the local fast gate: arch --fix, rustfmt, affected tests
+  cases [--changed] [--cxx] [--bless] [PART..]
+                                       the conformance cases whose ids hold a PART, or the
+                                       changed ones, into tests/status.tsv (C++ only with --cxx)
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
-  full                                 the whole conformance suite in the background, on copies
+  full                                 the whole front-end suite in the background, on copies
                                        of the built binaries
   land                                 rebase on origin/main, arch --base origin/main, push
   req [--list]                         requirements and use cases: shape check and summary
@@ -28,6 +32,7 @@ fn main() -> ExitCode {
     let rest = args.get(1..).unwrap_or(&[]);
     let ok = match args.first().map(String::as_str) {
         Some("arch") => arch::main(&root, rest),
+        Some("cases") => cases::main(&root, rest),
         Some("check") => check::main(&root, rest),
         Some("test") => check::test_main(&root, rest),
         Some("full") => full::main(&root, rest),

@@ -103,7 +103,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
 }
 
 /// The `executable` of the compiler-artifact message for test target `name`.
-fn executable(json: &str, name: &str) -> Option<String> {
+pub fn executable(json: &str, name: &str) -> Option<String> {
     let line = (json.lines())
         .find(|l| l.contains(&format!("\"name\":\"{name}\"")) && l.contains("\"executable\":\""))?;
     let at = line.find("\"executable\":\"")? + "\"executable\":\"".len();
