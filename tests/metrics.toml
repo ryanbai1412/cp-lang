@@ -2,3 +2,7 @@
 # one needs a tests/debt.toml row `item = "metric: NAME"`. `cargo xtask arch --fix`
 # records the ones it measures.
 old-pipeline-lines = { value = 230769, direction = "down" }
+work.bag.cpp-bytes = { value = 533940, direction = "down" }
+work.bag.keys = { value = 7640, direction = "down" }
+work.noip02p4.cpp-bytes = { value = 161507, direction = "down" }
+work.noip02p4.keys = { value = 6782, direction = "down" }

@@ -1053,6 +1053,9 @@ jobs:
           tools: cargo-nextest@0.9.152
       - name: Wall-clock budgets
         run: just check-timing
+      # bench.check-cold: each reference file's cold check on a release build.
+      - name: Cold check of the reference files
+        run: cargo xtask work --time >> "$GITHUB_STEP_SUMMARY"
 
   # The --full suites: fuzzers, metamorphic, flakes, speed, every judge's
   # flags, case-bugs (scripts/ci.py STEPS["full"]); no other job runs them.

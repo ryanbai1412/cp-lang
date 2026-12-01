@@ -84,7 +84,7 @@ pub fn measure(root: &Path, groups: &BTreeMap<String, BTreeSet<String>>) -> Metr
 }
 
 /// Names `tests/debt.toml` lets get worse.
-fn owed(root: &Path) -> BTreeSet<String> {
+pub(crate) fn owed(root: &Path) -> BTreeSet<String> {
     let text = std::fs::read_to_string(root.join(crate::debt::LEDGER)).unwrap_or_default();
     (crate::debt::parse(&text).unwrap_or_default().iter())
         .filter_map(|d| {

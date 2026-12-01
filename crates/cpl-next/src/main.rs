@@ -1,4 +1,4 @@
-//! `cpl-next FILE [--engine] [--cpp] [--check] [--json] [--trace] [--bodies]`: run FILE on
+//! `cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies]`: run FILE on
 //! stdin on the engine, print its C++, or only compile it; `--bodies` runs each `@fast` fn's body, not its op; `--json` prints a rejection's diagnostics as JSON lines. Exits 0 after a run, 3 after a trap, 1 when the program is rejected, 4 when
 //! it is refused.
 //!
@@ -149,13 +149,14 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 12] = [
+const FLAGS: [&str; 13] = [
     "--engine",
     "--cpp",
     "--check",
+    "--work",
     "--json",
     "--trace",
     "--bodies",

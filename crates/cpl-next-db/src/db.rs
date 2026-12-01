@@ -74,6 +74,8 @@ struct State {
     /// their own, so one thread's reads never land in another's frame.
     threads: HashMap<ThreadId, Stack>,
     computed: HashMap<&'static str, usize>,
+    /// Each computed query's name, by type.
+    names: HashMap<TypeId, &'static str>,
 }
 
 /// The queries one thread is computing, innermost last.
@@ -81,6 +83,7 @@ struct State {
 trait Table: Any + Send {
     fn fork(&self) -> Box<dyn Table>;
     fn as_any_mut(&mut self) -> &mut dyn Any;
+    fn len(&self) -> usize;
 }
 
 impl<K: Clone + Send + 'static, V: Clone + Send + 'static> Table for HashMap<K, Memo<V>> {
@@ -89,6 +92,9 @@ impl<K: Clone + Send + 'static, V: Clone + Send + 'static> Table for HashMap<K, 
     }
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
+    }
+    fn len(&self) -> usize {
+        HashMap::len(self)
     }
 }
 
@@ -239,6 +245,7 @@ impl Db {
             memos,
             threads: HashMap::new(),
             computed: st.computed.clone(),
+            names: st.names.clone(),
         };
         Db {
             state: Mutex::new(state),
@@ -341,6 +348,15 @@ impl Db {
         self.lock().computed.clone()
     }
 
+    /// How many keys each query holds answers for, by name. Unlike `computed` it does not
+    /// vary with thread order, which decides how many rounds a cycle takes to settle.
+    pub fn keys(&self) -> HashMap<&'static str, usize> {
+        let st = self.lock();
+        (st.memos.iter())
+            .filter_map(|(t, m)| Some((*st.names.get(t)?, m.len())))
+            .collect()
+    }
+
     /// The answer and the revision it last changed in.
     fn fetch<Q: Query>(&self, key: &Q::Key) -> (Answer<Q>, u64) {
         let t = TypeId::of::<Q>();
@@ -421,6 +437,7 @@ impl Db {
             st.stack().frames.push(Vec::new());
             st.stack().active.push(Active::new(t, key.clone()));
             *st.computed.entry(Q::NAME).or_default() += 1;
+            st.names.insert(t, Q::NAME);
         }
         let value = Q::compute(self, key);
         let mut st = self.lock();

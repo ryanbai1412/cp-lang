@@ -18,6 +18,7 @@ mod req;
 mod rules;
 mod suites;
 mod surface;
+mod work;
 mod ws;
 
 use std::path::PathBuf;
@@ -43,7 +44,9 @@ const USAGE: &str = "usage: cargo xtask <command>
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
   step start|exit STEP                 open a step, or close it once its exit check passes
                                        (plan/next/steps.tsv)
-  step report                          each step's time against its size; flags over 2x";
+  step report                          each step's time against its size; flags over 2x
+  work [--fix] [--time]                the reference files' query keys and C++ bytes against
+                                       tests/metrics.toml; --time: cold check on release";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -63,6 +66,7 @@ fn main() -> ExitCode {
         Some("req") => req::main(&root, rest),
         Some("exit") => exit::main(&root, rest),
         Some("step") => debt::step_main(&root, rest),
+        Some("work") => work::main(&root, rest),
         _ => {
             eprintln!("{USAGE}");
             false

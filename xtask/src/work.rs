@@ -1,0 +1,116 @@
+//! `cargo xtask work [--fix] [--time]`: the reference files' deterministic work (check
+//! counter.check-work): each one's query keys and emitted C++ bytes, from `cpl-next FILE
+//! --work`, as `work.REF.keys` and `work.REF.cpp-bytes` rows of `tests/metrics.toml`, which
+//! may only fall. Keys, not query runs: how many rounds a cycle takes to settle varies with
+//! thread order. `--time` is check bench.check-cold: each reference's cold `--check` wall
+//! time on a release build, median of five, against 150 ms (nightly; Markdown on stdout).
+use crate::metrics::{self, Dir, Metrics, METRICS};
+use std::path::Path;
+use std::time::Instant;
+
+/// The reference files: a 200-line std-heavy model and a contest port.
+pub const REFERENCES: [(&str, &str); 2] = [
+    ("bag", "spec/conformance/std-models/bag.cp"),
+    ("noip02p4", "corpus/problems/noip02p4/port.cp"),
+];
+const COLD_MS: f64 = 150.0;
+const RUNS: usize = 5;
+
+pub fn main(root: &Path, args: &[String]) -> bool {
+    let has = |f: &str| args.iter().any(|a| a == f);
+    let release = has("--time");
+    let mut build = vec!["build", "-q", "-p", "cpl-next", "--bin", "cpl-next"];
+    if release {
+        build.push("--release");
+    }
+    if !crate::run(root, "cargo", &build) {
+        eprintln!("work: cpl-next did not build");
+        return false;
+    }
+    let bin = root.join(if release {
+        "target/release/cpl-next"
+    } else {
+        "target/debug/cpl-next"
+    });
+    let bin = bin.to_string_lossy().into_owned();
+    let out = match release {
+        true => time(root, &bin),
+        false => count(root, &bin, has("--fix")),
+    };
+    for line in &out {
+        eprintln!("work: {line}");
+    }
+    out.is_empty()
+}
+
+/// `work.REF.NAME` for each reference's ratcheted counts.
+fn measure(root: &Path, bin: &str) -> Result<Metrics, String> {
+    let mut m = Metrics::new();
+    for (name, file) in REFERENCES {
+        let text = crate::output(root, bin, &[file, "--work"])
+            .ok_or_else(|| format!("{file}: `cpl-next --work` failed"))?;
+        for line in text.lines() {
+            let Some((k, v)) = line.split_once('\t') else {
+                continue;
+            };
+            if k == "queries" || k == "cpp-bytes" {
+                let v = v
+                    .parse()
+                    .map_err(|_| format!("{file}: bad count `{line}`"))?;
+                let k = if k == "queries" { "keys" } else { k };
+                m.insert(format!("work.{name}.{k}"), (v, Dir::Down));
+            }
+        }
+    }
+    Ok(m)
+}
+
+fn count(root: &Path, bin: &str, fix: bool) -> Vec<String> {
+    let path = root.join(METRICS);
+    let recorded = match metrics::parse(&std::fs::read_to_string(&path).unwrap_or_default()) {
+        Ok(m) => m,
+        Err(e) => return vec![e],
+    };
+    let measured = match measure(root, bin) {
+        Ok(m) => m,
+        Err(e) => return vec![e],
+    };
+    let mut out: Vec<String> = (metrics::worsened(&recorded, &measured, &metrics::owed(root)))
+        .into_iter()
+        .map(|w| format!("{METRICS}: {w}; fix it, or add a debt row `metric: NAME`"))
+        .collect();
+    let mut next = recorded.clone();
+    next.retain(|k, _| !k.starts_with("work.") || measured.contains_key(k));
+    next.extend(measured);
+    if next != recorded && out.is_empty() {
+        match fix {
+            true => {
+                let _ = std::fs::write(&path, metrics::render(&next));
+                eprintln!("work: wrote {METRICS}");
+            }
+            false => out.push(format!(
+                "{METRICS} is stale; `cargo xtask work --fix` records it"
+            )),
+        }
+    }
+    out
+}
+
+/// A Markdown table of each reference's median cold `--check`; never fails, as the budget is
+/// not met yet (plan/next/end-state.md) and wall time on shared runners is noisy.
+fn time(root: &Path, bin: &str) -> Vec<String> {
+    println!("| reference | lines | cold check, median of {RUNS} (ms) | budget (ms) |\n|---|---|---|---|");
+    for (name, file) in REFERENCES {
+        let mut ms: Vec<f64> = (0..RUNS)
+            .map(|_| {
+                let start = Instant::now();
+                let _ = crate::output(root, bin, &[file, "--check"]);
+                start.elapsed().as_secs_f64() * 1000.0
+            })
+            .collect();
+        ms.sort_by(f64::total_cmp);
+        let lines = std::fs::read_to_string(root.join(file)).map_or(0, |t| t.lines().count());
+        println!("| {name} | {lines} | {:.0} | {COLD_MS:.0} |", ms[RUNS / 2]);
+    }
+    Vec::new()
+}

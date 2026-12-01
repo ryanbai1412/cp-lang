@@ -104,11 +104,27 @@ pub fn program_and_judge(
         }
     };
     let c = built(&Entry::Program);
+    if has(args, "--work") {
+        work(&session, &c);
+    }
     let judge = cpl_next::facade::interactor(&src).map(|name| {
         let j = built(&Entry::Interactor(name.clone()));
         (name, j)
     });
     (c, judge)
+}
+
+/// `--work`: the build's deterministic work, `NAME<TAB>COUNT` per line (check
+/// counter.check-work): each query's keys, their total and the emitted C++'s bytes.
+fn work(session: &Session, c: &Program) -> ! {
+    let keys = session.keys();
+    let total: usize = keys.values().sum();
+    for (q, n) in &keys {
+        let q = q.rsplit("::").next().unwrap_or(q);
+        println!("query.{q}\t{n}");
+    }
+    println!("queries\t{total}\ncpp-bytes\t{}", c.cpp().len());
+    std::process::exit(0)
 }
 
 /// 1: the program is rejected. 4: refused, which says nothing about the program, never the

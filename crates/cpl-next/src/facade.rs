@@ -7,7 +7,7 @@ use cpl_contract::{Hover, Typed};
 use cpl_diag::Diagnostic;
 use cpl_next_base::build::{Build, Judge};
 use cpl_next_decls::modules;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
@@ -317,6 +317,12 @@ impl Session {
 
     pub fn snapshot(&self) -> &Snapshot {
         &self.snapshot
+    }
+
+    /// How many keys each query answered in the shared database (check counter.check-work).
+    pub fn keys(&self) -> BTreeMap<&'static str, usize> {
+        let w = self.work.lock().unwrap_or_else(|e| e.into_inner());
+        w.db.keys().into_iter().collect()
     }
 
     /// `file`'s id, its text and its answers.
