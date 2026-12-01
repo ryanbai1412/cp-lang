@@ -132,12 +132,13 @@ These numbers are paper estimates; the real counts come once the new checker run
 The old model had no stated policy here. The proposal has one: the language rules decide what
 compiles and where a `.clone()` is written, and removing copies is the optimizer's job. An
 optimization never changes what compiles, so a written `.clone()` is the worst case and the
-real program is often cheaper. Lowering sees each concrete instance and runs three passes. A
+real program is often cheaper. Lowering sees each concrete instance and runs four passes. A
 clone of a type that turns out to be plain is the value itself. A clone of an owned temporary
 that dies right after is a move, so `xs.map(f).collect()` moves the items `map` just computed.
 And a clone of a borrowed item whose source outlives the copy, where neither is written while
 the copy lives, becomes a borrow, which recovers most of what lends in types would have bought
-without putting them in the type system.
+without putting them in the type system. Finally, a clone out of an owned source at its last
+use is a move out of it, so `xs.filter(p).collect()` with `xs` never used again copies nothing.
 
 ## Log of changes to the proposal
 

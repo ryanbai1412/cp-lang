@@ -148,7 +148,9 @@ Passes over each instance after link remove copies without changing what compile
 - a clone of a type plain at the instance is the value;
 - a clone of an owned temporary that dies right after is a move (`xs.map(f).collect()`);
 - a clone of a lent item whose source outlives the copy, where neither the source nor the copy
-  is written while the copy lives, is a borrow (`xs.filter(p).collect()` read and dropped).
+  is written while the copy lives, is a borrow (`xs.filter(p).collect()` read and dropped);
+- a clone of a part of an owned source at the source's last use is a move out of it, and the
+  rest of the source is dropped (`xs.filter(p).collect()` with `xs` dead afterwards).
 
 Each pass is pinned by `copies(inst)` counters; a pass that misses costs time, never
 correctness.
