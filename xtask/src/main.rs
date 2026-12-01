@@ -4,6 +4,7 @@ mod arch;
 mod check;
 mod full;
 mod land;
+mod req;
 mod rules;
 mod ws;
 
@@ -16,7 +17,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
   full                                 the whole conformance suite in the background, on copies
                                        of the built binaries
-  land                                 rebase on origin/main, arch --base origin/main, push";
+  land                                 rebase on origin/main, arch --base origin/main, push
+  req [--list]                         requirements and use cases: shape check and summary";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -28,6 +30,7 @@ fn main() -> ExitCode {
         Some("test") => check::test_main(&root, rest),
         Some("full") => full::main(&root, rest),
         Some("land") => land::main(&root, rest),
+        Some("req") => req::main(&root, rest),
         _ => {
             eprintln!("{USAGE}");
             false
