@@ -1,6 +1,6 @@
 # Migration plan, phases 1-2 (process stages 6-8)
 
-Status: draft for Ryan's checkpoint. Nothing here executes before he approves it.
+Status: executing (Ryan, 2026-12-01: "just execute assuming i approve").
 Derived from `gap.md`; every check named below is a row in `checks.toml`, whose `step` field
 says which step builds it (`tools/design_grid.py` fails if a step there is missing here).
 A step is done only when `cargo xtask exit <step>` passes. Sizes are Devin time:
