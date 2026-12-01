@@ -172,7 +172,8 @@ correctness.
 
 1. Is `own T` needed outside std? Count it in the std rewrite.
 2. Elision: settled by 770 (`self`, else the one heap parameter, else named).
-3. Named structs with a lent field (`lends s: Str`), lent as a value like a closure of its
-   captures, no marks: include, or keep passing the source per call?
+3. Named structs with a lent field (`lends s: Str`): deferred (2026-12-01). Nested fns
+   capturing in place (768) cover the uses (parser over input, shared DFS context); a struct
+   that freezes its source is a second borrowing model. Revisit if std or programs need it.
 4. Owned writable closure state: settled by 768 (`move` closures).
 5. `for x in var xs`: settled by 771 (`xs.drain()` only).
