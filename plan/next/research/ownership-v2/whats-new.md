@@ -120,6 +120,15 @@ clone. In the proposal each trait method declares its own modes. `add(self, o)` 
 operands and `add_assign(mut self, o)` writes into its receiver, which covers both the natural
 and the efficient spelling.
 
+One case is left to the optimizer. `a + b` on a big integer or matrix that is dead afterwards
+could reuse `a`'s buffer, which Rust gets with a second impl for owned operands. Here a type
+may later declare a consuming form beside the reading one, `fn add(var self, o: Self) -> Self`,
+under the same name. Syntax can't choose between them, since `a + b` reads the same either way,
+so the choice belongs to `opt`: `a + b` always means the reading form, and at `a`'s last use the
+optimizer may switch to the consuming one. Both forms must compute the same value; the compiler
+can't prove that, but the reference interpreter runs the reading form, so the differential
+check catches an impl that breaks the contract. This is deferred until a benchmark wants it.
+
 ## Small fixes that fall out
 
 Two smaller changes complete the picture. Calling `.clone()` on a type that turns out to be
@@ -166,3 +175,5 @@ tests every pass.
 - 2026-12-01: lends in type arguments dropped (decision 766, reversing 765); generic code clones the
   borrowed items it keeps.
 - 2026-12-01: copies are removed by optimization passes, never by language rules, in the `opt` stage after semantics are fixed (decision 767).
+- 2026-12-01: a consuming operator form (`add(var self, o)`), chosen by `opt` at the operand's
+  last use, recorded as a deferred option.
