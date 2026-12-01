@@ -146,6 +146,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                     .map(|c| format!("{c}: the IR verifier refuses it")),
             );
         }
+        "p1.7" => out.extend(crate::coverage::ownership_rules(root)),
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.7" => {
             if read(&root.join("crates/cpl-fmt/Cargo.toml")).contains("cpl-syntax") {

@@ -105,7 +105,7 @@ id = "case.ownership-rules"
 step = "p1.7"
 tier = "blocking"
 oracle = "every R05 rule id has an accept case and a reject case whose single error cites exactly that rule"
-built = false
+built = true
 
 [[check]]
 id = "case.user-impls"
