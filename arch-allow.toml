@@ -204,12 +204,6 @@
 "crates/cpl-next-ir/src/ops.rs" = 1
 "crates/cpl-next-ops/src/rules.rs" = 1
 
-[rule-uncovered]
-"R05.11.2" = 1
-"R05.2.4" = 1
-"R07.9.13" = 1
-"R13.2.14" = 1
-
 [shims]
 "xtask/src/arch.rs" = 2
 
