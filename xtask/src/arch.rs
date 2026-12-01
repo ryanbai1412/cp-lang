@@ -227,7 +227,9 @@ fn measure(
                             && (l.contains("HashMap") || l.contains("HashSet"))
                     });
                     add(&mut f, "hash-order", key.clone(), n);
-                    let n = count_lines(&code, |l| NAME_GATES.iter().any(|p| l.contains(p)));
+                    let n = count_lines(&code, |l| {
+                        !is_spelling(l) && NAME_GATES.iter().any(|p| l.contains(p))
+                    });
                     add(&mut f, "no-name-gates", key.clone(), n);
                 }
             }
@@ -299,6 +301,22 @@ const NAME_GATES: &[&str] = &[
     "(\"std.",
     "\"std::",
 ];
+
+/// A row of a table spelling an enum (`Role::Core => "core",`): it names the variant, it does
+/// not gate behaviour on a name.
+fn is_spelling(line: &str) -> bool {
+    let l = line.trim();
+    let Some((pat, lit)) = l.split_once(" => ") else {
+        return false;
+    };
+    let ident = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == ':';
+    !pat.is_empty()
+        && pat.chars().all(ident)
+        && lit.len() >= 3
+        && lit.starts_with('"')
+        && lit.ends_with("\",")
+        && lit[1..lit.len() - 2].chars().all(|c| c != '"')
+}
 
 fn count_lines(text: &str, pred: impl Fn(&str) -> bool) -> usize {
     text.lines().filter(|l| pred(l)).count()
