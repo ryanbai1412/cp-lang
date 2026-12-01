@@ -77,18 +77,9 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
             .any(|k| !found.get(r).is_some_and(|f| f.contains_key(k)))
     });
     if let Some(base) = base {
-        let text = crate::output(root, "git", &["show", &format!("{base}:arch-allow.toml")]);
-        if let Some(old) = text.map(|t| allow::parse(&t)) {
-            for rule in allowed.keys() {
-                let was: usize = (old.get(rule).into_iter().flatten())
-                    .map(|(_, &n)| allowance(rule, n))
-                    .sum();
-                let now = allow::total(&allowed, rule);
-                if now > was {
-                    ok = false;
-                    eprintln!("arch: arch-allow.toml raises [{rule}] from {was} to {now} over {base}; fix the code instead");
-                }
-            }
+        for line in raised_since(root, base, &allowed) {
+            ok = false;
+            eprintln!("arch: {line}; fix the code instead");
         }
     }
     if seed || (fix && (lowered || dropped)) {
@@ -98,6 +89,47 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
         eprintln!("arch: some counts dropped; `cargo xtask arch --fix` lowers arch-allow.toml");
     }
     ok
+}
+
+/// Every raise of a rule's allowlist total: by the working tree over `base`, and by each commit
+/// in `base..HEAD` over its parent, so a raise can't hide behind a later lowering in the same
+/// push (6eca8701b raised a count from 1910 to 1925 inside a batch that netted lower).
+fn raised_since(root: &Path, base: &str, now: &Counts) -> Vec<String> {
+    let at = |rev: &str| {
+        crate::output(root, "git", &["show", &format!("{rev}:arch-allow.toml")])
+            .map(|t| allow::parse(&t))
+    };
+    let mut out = Vec::new();
+    if let Some(old) = at(base) {
+        out.extend(raises(&old, now).map(|r| format!("arch-allow.toml raises {r} over {base}")));
+    }
+    let range = format!("{base}..HEAD");
+    let commits = crate::output(
+        root,
+        "git",
+        &["rev-list", "--reverse", &range, "--", "arch-allow.toml"],
+    )
+    .unwrap_or_default();
+    for c in commits.lines() {
+        if let (Some(old), Some(new)) = (at(&format!("{c}^")), at(c)) {
+            let short = &c[..c.len().min(9)];
+            out.extend(raises(&old, &new).map(|r| format!("commit {short} raises {r}")));
+        }
+    }
+    out
+}
+
+/// `[rule] from N to M` for each rule whose allowlist total `new` raises over `old`.
+fn raises<'a>(old: &'a Counts, new: &'a Counts) -> impl Iterator<Item = String> + 'a {
+    new.keys().filter_map(move |rule| {
+        let total = |c: &Counts| -> usize {
+            (c.get(rule).into_iter().flatten())
+                .map(|(_, &n)| allowance(rule, n))
+                .sum()
+        };
+        let (was, now) = (total(old), total(new));
+        (now > was).then(|| format!("[{rule}] from {was} to {now}"))
+    })
 }
 
 /// What the allowlist records for `n` violations: exact, except file sizes, which are
@@ -394,4 +426,34 @@ fn strip_trailing_comment(line: &str) -> &str {
         i += 1;
     }
     line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_raise_counts_by_rule_total_and_file_sizes_by_their_allowance() {
+        let counts = |rows: &[(&str, &str, usize)]| {
+            let mut c = Counts::new();
+            for (r, k, n) in rows {
+                c.entry(r.to_string())
+                    .or_default()
+                    .insert(k.to_string(), *n);
+            }
+            c
+        };
+        let old = counts(&[("shims", "a", 2), ("file-size", "f", 1210)]);
+        let moved = counts(&[("shims", "b", 2), ("file-size", "f", 1220)]);
+        assert_eq!(raises(&old, &moved).count(), 0);
+        let raised = counts(&[
+            ("shims", "a", 2),
+            ("shims", "b", 1),
+            ("file-size", "f", 1210),
+        ]);
+        assert_eq!(
+            raises(&old, &raised).collect::<Vec<_>>(),
+            ["[shims] from 2 to 3"]
+        );
+    }
 }

@@ -27,6 +27,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # arch checks each pushed commit against its parent.
+          fetch-depth: 100
       - uses: ./.github/actions/setup-rust
         with:
           cache: false

@@ -43,7 +43,3 @@ pub fn render(c: &Counts) -> String {
     }
     s
 }
-
-pub fn total(c: &Counts, rule: &str) -> usize {
-    c.get(rule).map(|k| k.values().sum()).unwrap_or(0)
-}
