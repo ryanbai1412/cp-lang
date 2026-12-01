@@ -93,6 +93,11 @@ Process never costs more than 10% of your time: if it does, skip it and add
   hook takes seconds: public-history scan, rustfmt, `cargo xtask arch`),
   then `cargo xtask land` (rebase on origin/main and push; CI gates every
   tip). Never rewrite pushed history without Ryan's say-so.
+- Test cheaply, then ship: before landing run the touched crates' tests
+  and the conformance cases for what you changed (`CPL_NEXT_ONLY=<prefixes>`);
+  full suites run in CI in the background. Triage a CI regression quickly:
+  an easy fix goes in `todo.md` for later; only a systematic regression
+  that questions the architecture interrupts the work.
 - `scripts/install-hooks.sh` turns on the hooks once per clone. The
   architecture rules are `arch.toml` and `arch-allow.toml`: fix the code,
   never raise a count in the allowlist (CI rejects it).
