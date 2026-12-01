@@ -2973,7 +2973,7 @@ pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A
 /// order: non-decreasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `kway_merge([[1, 4], [2], [3]]) == [1, 2, 3, 4]`
-pub fn kway_merge<S: Indexed<D, T>, D: Domain, T>(lists: List<S>) -> List<T>:
+pub fn kway_merge<S: Indexed<D, T>, D: Domain, T: Clone>(lists: List<S>) -> List<T>:
     if lists.len == 0: return []
     var parts: List<List<T>> = [l.collect() for l in lists]
     while parts.len > 1:
@@ -2993,7 +2993,7 @@ pub fn kway_merge<S: Indexed<D, T>, D: Domain, T>(lists: List<S>) -> List<T>:
 /// ties: `var a = [(1, 'b'), (0, 'z'), (1, 'a')]; a.radix_sort(by: p => p.0); a == [(0, 'z'), (1, 'b'), (1, 'a')]`
 /// traps: never
 /// example: `var a = [3, -1, 2]; a.radix_sort(); a == [-1, 2, 3]`
-pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, by: T -> Int = x => x):
+pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, by: T -> Int = x => x):
     let n = self.len
     if n <= 1: return
     var cur: List<(Int, T)> = [(by(self.nth(i)), self.nth(i)) for i in 0..n]

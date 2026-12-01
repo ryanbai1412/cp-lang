@@ -918,7 +918,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: Newton doubling over `*` (`convolve`'s product): \(O(n \log n)\) for a `FastProduct` `T` (as `Mod<P>`), else \(O(n^2)\)
     /// traps: as the free `inv`: `n < 0`, or `n > 0` with `self.at(0) == 0`
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, -1]).inv(3).at(2) == Z(1)`
-    pub fn inv(self, n: Int) -> Poly<T> where T: Zero + One + Add + Eq + Mul + Sub + FromInt:
+    pub fn inv(self, n: Int) -> Poly<T> where T: Zero + One + Add + Eq + Mul + Sub + FromInt + Clone:
         assert n >= 0, "Poly.inv requires n >= 0"
         if n == 0: return Poly([])
         assert self.at(0) != T.zero, "Poly.inv requires self.at(0) != 0"
@@ -970,7 +970,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: Newton doubling over `*` and `inv`: \(O(n \log n)\) for a `FastProduct` `T`, else \(O(n^2 \log n)\), plus one `T.sqrt()`
     /// traps: when `n < 0` or `n >= 2^31`; needs a `T.sqrt() -> ?T` (as `Mod<P>` has)
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, 2, 1]).sqrt(3)!.at(1) == Z(1)`
-    pub fn sqrt(self, n: Len) -> ?Poly<T> where T: Zero + One + Eq + FromInt:
+    pub fn sqrt(self, n: Len) -> ?Poly<T> where T: Zero + One + Eq + FromInt + Clone:
         if n == 0: return Some(Poly([]))
         var d = 0
         while d < n and self.at(d) == T.zero: d += 1
@@ -1032,22 +1032,22 @@ impl<T: Div + FromInt + Clone> FromInt for Poly<T>:
     /// example: `Poly<Int>.from_int(5).at(0) == 5`
     fn from_int(v: Int) -> Poly<T> = Poly([T.from_int(v)])
 
-impl<T: Div + Add + Zero> Add for Poly<T>:
+impl<T: Div + Add + Zero + Clone> Add for Poly<T>:
     fn add(a, b) = Poly([a.at(i) + b.at(i) for i in 0..max(a.len, b.len)])
 
-impl<T: Div + Sub + Zero> Sub for Poly<T>:
+impl<T: Div + Sub + Zero + Clone> Sub for Poly<T>:
     fn sub(a, b) = Poly([a.at(i) - b.at(i) for i in 0..max(a.len, b.len)])
 
-impl<T: Div + Sub + Zero> Neg for Poly<T>:
+impl<T: Div + Sub + Zero + Clone> Neg for Poly<T>:
     fn neg(a) = Poly([T.zero - a.at(i) for i in 0..a.len])
 
-impl<T: Div + Add + Sub + Mul + Zero> Mul for Poly<T>:
+impl<T: Div + Add + Sub + Mul + Zero + Clone> Mul for Poly<T>:
     fn mul(a, b) = Poly(convolve(a.c, b.c))
 
 /// The quotient of polynomial long division; the divisor is not zero.
 ///
 /// trap: `Poly<Int>([1, 2]) / Poly<Int>.zero`
-impl<T: Div + Add + Sub + Mul + Eq + One + Zero + FromInt> Div for Poly<T>:
+impl<T: Div + Add + Sub + Mul + Eq + One + Zero + FromInt + Clone> Div for Poly<T>:
     fn div(a, b):
         assert not b.is_zero(), "Poly division by the zero polynomial"
         let db = b.deg()!
