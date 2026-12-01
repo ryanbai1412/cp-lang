@@ -11,7 +11,7 @@ the comparison is section 9. Status: draft, before paper validation and the adve
    outlive, or see a write to, what it is lent from.
 3. A parameter is read (lent to the callee), `mut` (lent for writing) or `var` (moved in).
 4. A result or a yielded item is owned unless its signature says `lends`, which names the
-   parameters it is lent from (all read parameters when unnamed); `lends mut` returns a
+   parameters it is lent from (unnamed: `self`, else the one heap parameter; 770); `lends mut` returns a
    writable place.
 5. Lends never appear in a type: generic code that keeps borrowed items clones them, which is
    free at plain types.
@@ -38,7 +38,7 @@ private `raw_take`; users move out with `pop`, `drain`, `swap` and `replace`.
 
 ```
 fn f(a: A, mut b: B, var c: C) -> R                 # R owned
-fn get(self, i: Int) -> lends T                     # lends self (unnamed = read params)
+fn get(self, i: Int) -> lends T                     # lends self (unnamed = self, 770)
 fn pick(a: Str, b: Str, first: Bool) -> lends(a, b) Str
 fn at(mut self, i: Int) -> lends mut T              # a writable place in self
 fn each(self) -> yields lends T                     # items lent from self
@@ -109,7 +109,7 @@ them later only removes copies.
 - Owned items move into `x` each iteration.
 - A generator yielding a lend of its own locals is an error: it can only yield owned values or
   lends of its parameters (nothing else outlives a resume).
-- `xs.drain()` (and `for x in var xs` sugar: open) moves elements out.
+- `xs.drain()` moves elements out; there is no `for x in var xs` (771).
 
 ## 6. Closures
 
@@ -171,8 +171,8 @@ correctness.
 ## 10. Open questions (for validation)
 
 1. Is `own T` needed outside std? Count it in the std rewrite.
-2. Elision: should an unnamed `lends` on a method mean `self` only rather than all read params?
+2. Elision: settled by 770 (`self`, else the one heap parameter, else named).
 3. Named structs with a lent field (`lends s: Str`), lent as a value like a closure of its
    captures, no marks: include, or keep passing the source per call?
 4. Owned writable closure state: settled by 768 (`move` closures).
-5. `for x in var xs` sugar versus `xs.drain()` only.
+5. `for x in var xs`: settled by 771 (`xs.drain()` only).

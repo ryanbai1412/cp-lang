@@ -318,8 +318,10 @@ struct Cell<D, T>:
 fn pick(a: List<Int>, b: List<Int>) -> lends(a) List<Int> = a   // borrows only a
 ```
 
-- **Meaning.** The result is a lent value whose sources are every
-  non-plain read parameter, or the ones named in `lends(...)`; a `mut` or
+- **Meaning.** The result is a lent value whose sources are the ones named
+  in `lends(...)`. Unnamed, they are `self` in a method, and the one
+  non-plain read parameter of a fn without `self`; a fn with several
+  must name them (decision 770). A `mut` or
   `var` parameter is never a source of a read `lends`, and `lends mut`
   lends from `mut` parameters only. The body is
   checked against that: lending from `b` in `pick` is an error in `pick`. (R05.6.1)
@@ -500,7 +502,9 @@ holds fields, so `divisors(12)` is owned (it can be stored or returned),
 body; every walk reruns it from the top, with fresh locals and the current
 state of its arguments.
 - The generator's lends are live for the walk, so `B` may read a
-  read-lent source but not write it, and may not touch a `mut`-lent one. (R05.9.1)
+  read-lent source but not write it, and may not touch a `mut`-lent one.
+  A closure argument the generator keeps uses its captures only while the
+  generator runs (R05.10.14), so `B` may write them between items. (R05.9.1)
 - The item `x` takes the yield's kind: plain items copy; owned items
   (`yields T`: computed values, `drain`) move into `x`; lent items
   (`yields lends T`: a collection's elements) borrow what the walk lends,
@@ -561,8 +565,11 @@ that takes them and can go anywhere.
   callee can call it, and keeps it only when its result says `lends` naming
   that parameter (`fn filter(self, p: T -> Bool) -> lends(self, p) ..`).
   The callee reaches a closure argument's captures only by calling it, so
-  closure arguments of one call never conflict with each other, only with
-  the call's other arguments. (R05.10.4)
+  closure arguments of one call don't conflict with each other, only with
+  the call's other arguments, unless one can be handed another: a closure
+  argument whose type takes a fn (`h => for x in a: h(x)`) is checked
+  against the call's other closure arguments, since the callee may pass
+  them to it. (R05.10.4)
 - **Holders.** A value holding a closure (a struct field, a `lends` result
   such as a view, a generator value) uses the closure's captures at each
   use, as if that use called it: a method call on a `SegTree` holding

@@ -2479,7 +2479,7 @@ pub struct ColorMatroid<E, C>:
     /// m.rebuild([true, false, false])
     /// not m.can_add(1) and m.can_add(2)
     /// ```
-    pub fn new(color: [E]C, limit: [C]Int) -> lends ColorMatroid<E, C>:
+    pub fn new(color: [E]C, limit: [C]Int) -> lends(color, limit) ColorMatroid<E, C>:
         for c in C: assert limit[c] >= 0, "`ColorMatroid` needs every `limit[c] >= 0`"
         ColorMatroid(color, limit, [E] _ => false, [C] _ => 0)
 

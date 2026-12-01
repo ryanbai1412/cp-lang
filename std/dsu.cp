@@ -785,7 +785,7 @@ pub struct PersistentDsu<V>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar).unite(mut ar, 2, 1); "{d.within(ar)}" == "0 2 2"`
-    pub fn within(self, ar: PArena<DsuNode<V>>) -> lends PersistentDsuWithin<V> = PersistentDsuWithin(ar, self)
+    pub fn within(self, ar: PArena<DsuNode<V>>) -> lends(self, ar) PersistentDsuWithin<V> = PersistentDsuWithin(ar, self)
 
     /// The number of positions in `v`'s set, `v` included.
     ///
