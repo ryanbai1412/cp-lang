@@ -167,7 +167,6 @@ id = "suite.declared"
 step = "p1.3"
 tier = "commit"
 oracle = "every test, script and workflow is named in suites.toml; every suite reports wall time and its 10 slowest tests"
-# The registry is built: tests/suites.toml, checked by arch (xtask/src/suites.rs). Wall-time reports are not.
 # Built: xtask arch (every file in a suite); CI job summaries (cargo xtask slowest).
 built = true
 
