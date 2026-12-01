@@ -1,6 +1,6 @@
 // expect: E0401
-// rule: 05.2.3
-// A plain parameter is lent: the body reads the caller's value and can't replace it.
+// rule: 05.4.3
+// Only a `mut` parameter is a place the callee may assign whole; a plain one is lent.
 fn reset(xs: List<Int>) -> Int:
     xs = [5] // <- here
     xs.len

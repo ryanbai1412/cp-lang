@@ -3388,6 +3388,7 @@ core-05/generator-lend-ends-at-last-use.cp	check	next	pass
 core-05/generator-lend-ends-at-last-use.cp	run	canonical	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	engine	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	interp	pass	
+core-05/generator-value-lends-its-argument.cp	check	next	pass	
 core-05/generic-method-return-hint.cp	check	next	wrong-reject	check: program:7:9: E0606: `T` does not implement `Read`
 core-05/generic-result-at-heap-type-lends.cp	check	next	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	check	next	pass	
@@ -3638,6 +3639,7 @@ core-05/mut-local-beside-a-fn-param-is-written.cp	run	canonical	pass
 core-05/mut-local-beside-a-fn-param-is-written.cp	run	cpp	pass	
 core-05/mut-local-beside-a-fn-param-is-written.cp	run	engine	pass	
 core-05/mut-local-beside-a-fn-param-is-written.cp	run	interp	pass	
+core-05/mut-of-a-call-result-is-not-a-place.cp	check	next	pass	
 core-05/mut-param-assigned-whole-replaces-caller.cp	check	next	pass	
 core-05/mut-param-assigned-whole-replaces-caller.cp	run	canonical	pass	
 core-05/mut-param-assigned-whole-replaces-caller.cp	run	cpp	pass	
@@ -3664,6 +3666,7 @@ core-05/mut-place-of-a-map-entry-at-top-level.cp	check	next	pass
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	canonical	pass	
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	engine	pass	
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	interp	pass	
+core-05/mut-place-source-not-read-while-lent.cp	check	next	pass	
 core-05/mut-relend-ends-at-last-use.cp	check	next	unbuilt	check: program:7:9: slice: expression Mut
 core-05/mut-relend-freezes-the-original.cp	check	next	unbuilt	check: program:7:9: slice: expression Mut
 core-05/mut-self-method-of-an-element.cp	check	next	pass	
@@ -3794,6 +3797,7 @@ core-05/sequential-lends.cp	run	canonical	pass
 core-05/sequential-lends.cp	run	cpp	pass	
 core-05/sequential-lends.cp	run	engine	pass	
 core-05/sequential-lends.cp	run	interp	pass	
+core-05/slice-is-a-lent-view-of-its-source.cp	check	next	pass	
 core-05/slices-proved-apart.cp	check	next	wrong-reject	check: program:9:13: E0302: expected `V`, found `Range<Cut<V>>`
 core-05/sorted-by-at-last-use-moves.cp	check	next	pass	
 core-05/sorted-by-at-last-use-moves.cp	run	canonical	pass	
@@ -3889,6 +3893,10 @@ core-05/top-level-place-binding-holds-its-lets.cp	run	canonical	pass
 core-05/top-level-place-binding-holds-its-lets.cp	run	cpp	pass	
 core-05/top-level-place-binding-holds-its-lets.cp	run	engine	pass	
 core-05/top-level-place-binding-holds-its-lets.cp	run	interp	pass	
+core-05/trusted-cache-attribute-is-on-the-list.cp	check	next	pass	
+core-05/trusted-cache-attribute-is-on-the-list.cp	run	canonical	pass	
+core-05/trusted-cache-attribute-is-on-the-list.cp	run	engine	pass	
+core-05/trusted-cache-attribute-is-on-the-list.cp	run	interp	pass	
 core-05/two-cells-of-a-lent-list.cp	check	next	pass	
 core-05/two-cells-of-a-lent-list.cp	run	canonical	pass	
 core-05/two-cells-of-a-lent-list.cp	run	cpp	pass	
