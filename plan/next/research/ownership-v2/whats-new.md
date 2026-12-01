@@ -103,8 +103,11 @@ closure owned: it moves like a `List`, and `.clone()` deep-copies what it owns. 
 closure only reads, such as `adj` in `x => adj[x].len`, is lent: the closure holds a pointer,
 can be copied (many readers are fine), freezes `adj` while alive and can't outlive it.
 
-A variable the closure writes, such as `cnt` in `() => cnt += 1`, makes it second class: it
-can be called only where it was made, and never cloned, stored or returned. A clone would be a
+A variable the closure writes, such as `cnt` in `() => cnt += 1`, is not held at all between
+calls: each call borrows `cnt` for that call alone, as if `cnt` were a hidden `mut` argument. So
+`inc(); print(cnt); cnt = 10; inc()` compiles, and `cnt` is free between calls. The price is
+that such a closure is second class: it can be called only where it was made, and never
+cloned, stored or returned. A clone would be a
 second writer to the same `cnt`, the aliasing "mutation XOR access" bans; copying `cnt` instead
 would silently give each copy its own counter. And the write lend lasts only one call, which is
 what lets `inc(); print(cnt); inc()` compile. The checker can see that only when every call
@@ -177,3 +180,4 @@ tests every pass.
 - 2026-12-01: copies are removed by optimization passes, never by language rules, in the `opt` stage after semantics are fixed (decision 767).
 - 2026-12-01: a consuming operator form (`add(var self, o)`), chosen by `opt` at the operand's
   last use, recorded as a deferred option.
+- 2026-12-01: closure section reworded: a write capture borrows only during each call.
