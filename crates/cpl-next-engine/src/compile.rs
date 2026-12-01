@@ -391,7 +391,7 @@ pub(crate) fn compile(p: &Program, funcs: &[Func<CTy>]) -> Code {
                     (off[*l], c.lays.size[lay as usize])
                 })
                 .collect(),
-            lent: f.params.iter().map(|(_, lent)| *lent).collect(),
+            lent: f.params.iter().map(|(_, m)| m.lent()).collect(),
             locals: at,
             drops,
         });

@@ -393,7 +393,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         for &l in &f.drops {
             self.local(l);
             let param = f.params.iter().position(|&(p, _)| p == l);
-            if param.is_some_and(|k| f.params[k].1 || f.views.get(k) == Some(&true)) {
+            if param.is_some_and(|k| f.params[k].1.lent() || f.views.get(k) == Some(&true)) {
                 self.bad(
                     Rule::ReleasesLentParam,
                     format!("local {l}, a lent or viewed param, released by its frame"),

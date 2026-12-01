@@ -1596,7 +1596,7 @@ fn thread_values(
         for (at, d) in needs[i].iter().enumerate() {
             f.locals.push(CTy::Int);
             let l = f.locals.len() - 1;
-            f.params.insert(at, (l, false));
+            f.params.insert(at, (l, Mode::Read));
             hs.push((d.clone(), l));
         }
         f.n_captures += hs.len();

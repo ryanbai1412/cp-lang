@@ -559,7 +559,7 @@ impl Emit<'_> {
             .enumerate()
             .map(|(k, (l, lent))| {
                 let t = &self.names[&f.locals[*l]];
-                if *lent {
+                if lent.lent() {
                     format!("{t}& l{l}")
                 } else if f.views.get(k).copied().unwrap_or(false) {
                     format!("{t} const& l{l}")

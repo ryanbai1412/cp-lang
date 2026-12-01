@@ -167,7 +167,7 @@ impl<'a> Machine<'a> {
         let back = func
             .params
             .iter()
-            .filter(|(_, lent)| *lent)
+            .filter(|(_, m)| m.lent())
             .map(|(l, _)| std::mem::take(&mut frame.locals[*l]))
             .collect();
         Ok((ret, back, exit))
@@ -176,7 +176,10 @@ impl<'a> Machine<'a> {
     /// trade what they hold, around the region's code.
     fn lent_back(&mut self, fp: usize, r: Region<'a>) -> R<()> {
         let funcs: &'a [Func<CTy>] = self.funcs;
-        let lent = funcs[self.frames[fp].f].params.iter().filter(|p| p.1);
+        let lent = funcs[self.frames[fp].f]
+            .params
+            .iter()
+            .filter(|p| p.1.lent());
         for ((l, _), p) in lent.zip(lent_places(r.args)) {
             let v = std::mem::take(&mut self.frames[fp].locals[*l]);
             self.frames[fp].locals[*l] = std::mem::replace(self.place(r.fp, p)?, v);

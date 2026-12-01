@@ -368,6 +368,8 @@ crates/cpl-next-ir/src/ir.rs	struct Proved
 crates/cpl-next-ir/src/ir.rs	trait IrStage
 crates/cpl-next-ir/src/ir.rs	type Guard
 crates/cpl-next-ir/src/ir.rs	type Site
+crates/cpl-next-ir/src/ir.rs	use mode::Mode
+crates/cpl-next-ir/src/ir/mode.rs	enum Mode
 crates/cpl-next-ir/src/last.rs	struct Last
 crates/cpl-next-ir/src/layout.rs	enum Shape
 crates/cpl-next-ir/src/layout.rs	struct Layouts

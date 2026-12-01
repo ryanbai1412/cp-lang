@@ -196,7 +196,7 @@ fn optimized_ir_refuses_a_check_left_out_with_no_proof() {
 #[test]
 fn raw_ir_refuses_a_frame_releasing_a_param_it_views() {
     let mut f = kept(CTy::Int);
-    f.params = vec![(0, false)];
+    f.params = vec![(0, Mode::Read)];
     f.views = vec![true];
     f.drops = vec![0];
     assert!(!check(&f, Stage::Raw, &[Callee::default()], 0).is_empty());
@@ -205,7 +205,7 @@ fn raw_ir_refuses_a_frame_releasing_a_param_it_views() {
         check(&f, Stage::Raw, &[Callee::default()], 0),
         Vec::<String>::new()
     );
-    f.params = vec![(0, true)];
+    f.params = vec![(0, Mode::Mut)];
     assert!(!check(&f, Stage::Raw, &[Callee::default()], 0).is_empty());
 }
 
@@ -243,7 +243,7 @@ fn raw_ir_refuses_a_view_given_to_an_owned_param() {
 #[test]
 fn instances_refuse_an_argument_not_of_its_params_type() {
     let mut callee = kept(CTy::Int);
-    callee.params = vec![(0, false)];
+    callee.params = vec![(0, Mode::Read)];
     callee.views = vec![false];
     let call = |t: CTy| {
         let arg = Arg::Value(e(EK::Int(1), t));
@@ -359,7 +359,7 @@ fn fixture(rule: Rule) -> Vec<Rule> {
         }
         Rule::ReleasesLentParam => {
             let mut f = int();
-            (f.params, f.drops) = (vec![(0, true)], vec![0]);
+            (f.params, f.drops) = (vec![(0, Mode::Mut)], vec![0]);
             raw(&f, Stage::Raw, &one)
         }
         Rule::EarlyOwnership => {
@@ -408,7 +408,7 @@ fn fixture(rule: Rule) -> Vec<Rule> {
         }
         Rule::ArgumentType => {
             let mut callee = int();
-            (callee.params, callee.views) = (vec![(0, false)], vec![false]);
+            (callee.params, callee.views) = (vec![(0, Mode::Read)], vec![false]);
             let lent = CTy::Lent(Box::new(CTy::Int));
             between(&[
                 callee,

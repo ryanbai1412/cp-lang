@@ -12,7 +12,7 @@ use cpl_diag::codes;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
-use cpl_next_ir::ir::{Func, FuncKey, Site};
+use cpl_next_ir::ir::{Func, FuncKey, Mode, Site};
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ty::roles::Role;
 use cpl_next_ty::ty::Ty;
@@ -1611,10 +1611,10 @@ impl<T: Stage> Walk<'_, T> {
         let fns = (f.params.iter().skip(f.n_captures).map(|p| p.0))
             .filter(|l| p.declared(i, *l).fn_value);
         self.b.closure_params.extend(fns);
-        // A lambda's own params are its values, as in the fn it is written in; its captures are lent.
+        // A `var` param and a lambda's own params are values the body owns; captures are lent.
         let own = |k: usize| matches!(f.key, FuncKey::Lambda(_)) && k >= f.n_captures;
         self.borrowed = (f.params.iter().enumerate())
-            .filter(|(k, (l, _))| !own(*k) && !self.p.plain(&f.locals[*l]))
+            .filter(|(k, (l, m))| !own(*k) && *m != Mode::Own && !self.p.plain(&f.locals[*l]))
             .map(|(_, p)| p)
             .map(|(l, _)| Root::Local(*l))
             .collect();

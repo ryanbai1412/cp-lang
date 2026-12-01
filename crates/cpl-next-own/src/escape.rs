@@ -143,7 +143,7 @@ pub(crate) fn escape(d: &dyn Cx, p: &Program) -> Vec<Msg> {
             at(&mut bad, format!("{who} returns a function that uses a `var` of the fn that made it; the variable is gone by then"));
         }
         // What a `mut` parameter holds is the caller's, so a closure stored there outlives this fn too.
-        let stored = (f.params.iter().filter(|(_, m)| *m)).any(|(l, _)| {
+        let stored = (f.params.iter().filter(|(_, m)| m.lent())).any(|(l, _)| {
             let t = match &f.locals[*l] {
                 CTy::Ref(t) => t,
                 t => t,
@@ -190,7 +190,7 @@ pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
         let m = format!("{who} returns a function that uses a `var` of the fn that made it; the variable is gone by then");
         bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
     }
-    if (f.params.iter().filter(|(_, m)| *m)).any(|(l, _)| holds_fn(&f.locals[*l])) {
+    if (f.params.iter().filter(|(_, m)| m.lent())).any(|(l, _)| holds_fn(&f.locals[*l])) {
         let m = format!("{who} stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns");
         bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
     }

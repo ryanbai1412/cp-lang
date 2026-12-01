@@ -7,7 +7,7 @@
 //! with the field path kept, so `p.a` and `p.b` do not overlap (R05.8.1). A call through a
 //! function value is the join of the closures its set can hold; a set that is a parameter
 //! of the fn stays symbolic in the summary and is filled in at each call.
-use cpl_next_ir::ir::{sets, Arg, Expr, Func, Place, Site, Stmt, Target, EK};
+use cpl_next_ir::ir::{sets, Arg, Expr, Func, Mode, Place, Site, Stmt, Target, EK};
 use cpl_next_ir::last::Last;
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ty::ty::*;
@@ -118,7 +118,7 @@ fn mark_moves(p: &mut Program) {
     let kept: Vec<Vec<bool>> = (p.insts.iter())
         .map(|f| {
             (f.params.iter().zip(&f.views))
-                .map(|(&(_, lent), &v)| lent || v)
+                .map(|(&(_, m), &v)| m.lent() || v)
                 .collect()
         })
         .collect();
@@ -127,7 +127,7 @@ fn mark_moves(p: &mut Program) {
         let movable: Vec<bool> = (0..f.locals.len())
             .map(|l| {
                 let kept = (f.params.iter().zip(&f.views))
-                    .any(|(&(x, lent), &view)| x == l && (lent || view));
+                    .any(|(&(x, m), &view)| x == l && (m.lent() || view));
                 let t = &f.locals[l];
                 !kept
                     && !p.plain(t)
@@ -204,7 +204,7 @@ fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &[Vec<bool>]) {
 /// heap part, so passing it takes no copy (R1).
 fn views(p: &Program, f: &Func<CTy>) -> Vec<bool> {
     (f.params.iter())
-        .map(|(l, lent)| !lent && !sets(&f.body, *l) && !p.plain(&f.locals[*l]))
+        .map(|(l, m)| *m == Mode::Read && !sets(&f.body, *l) && !p.plain(&f.locals[*l]))
         .collect()
 }
 struct Settle<'a, C> {

@@ -23,7 +23,7 @@ pub(crate) fn place(p: &mut Program) {
         let stores = |t: &CTy| stores(&|s| p.parts(s), &|k| caps.get(k).cloned(), t);
         // A lent or viewed param is the caller's value: the caller releases it.
         let borrowed = |l: usize| {
-            (f.params.iter().zip(&f.views)).any(|(&(x, lent), &view)| x == l && (lent || view))
+            (f.params.iter().zip(&f.views)).any(|(&(x, m), &view)| x == l && (m.lent() || view))
         };
         let owned: Vec<bool> = (f.locals.iter().enumerate())
             .map(|(l, t)| !borrowed(l) && stores(t))

@@ -227,13 +227,14 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         matches!(fd.owner, Some(cpl_next_decls::decls::Owner::Impl(k)) if items.imp(k).derived);
     let mut params = Vec::new();
     if let Some(s) = tf.self_local {
-        params.push((s, fd.self_mode == SelfMode::Mut || facts.writes_cache(g)));
+        let m = fd.self_mode == SelfMode::Mut || facts.writes_cache(g);
+        params.push((s, Mode::of(m, false)));
     }
     for (p, pd) in tf.params.iter().zip(&fd.params) {
-        params.push((*p, pd.mutable));
+        params.push((*p, Mode::of(pd.mutable, pd.owned)));
     }
     for (l, m) in &params {
-        if *m {
+        if m.lent() {
             lw.var_locals[*l] = true;
         }
     }
@@ -1653,12 +1654,12 @@ impl Lw<'_> {
                 self.by_addr.insert(l);
             }
             remap.insert(*key, l);
-            fparams.push((l, false));
+            fparams.push((l, Mode::Read));
         }
         for (p, pty) in param_refs.iter().zip(&info.params) {
             let (pty, lent) = match pty {
-                Ty::Mut(t) => (&**t, true),
-                t => (t, false),
+                Ty::Mut(t) => (&**t, Mode::Mut),
+                t => (t, Mode::Read),
             };
             let l = self.temp(pty.clone());
             remap.insert(*p, l);

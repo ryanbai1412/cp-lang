@@ -5,6 +5,9 @@ use crate::ty::*;
 pub(crate) use cpl_next_ty::intr::{CheckKind, FloatFn, Intr, Rounding};
 use std::sync::Arc;
 
+mod mode;
+pub use mode::Mode;
+
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum FuncKey {
     Main,
@@ -278,8 +281,8 @@ pub struct GlobalRow {
 pub struct Func<T: IrStage> {
     pub key: FuncKey,
     pub name: String,
-    /// Local index and whether it is lent (`mut`) by the caller.
-    pub params: Vec<(usize, bool)>,
+    /// Local index and how the fn takes it.
+    pub params: Vec<(usize, Mode)>,
     /// For a lambda: how many leading params are captures.
     pub n_captures: usize,
     /// For a lambda: the copy of the fn it is written in, or the top level or case.

@@ -42,7 +42,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
         made.push(Func {
             key,
             name: fd.name.clone(),
-            params: (0..locals.len()).map(|l| (l, false)).collect(),
+            params: (0..locals.len()).map(|l| (l, Mode::Read)).collect(),
             n_captures: 0,
             names: formals.iter().map(|f| f.0.clone()).collect(),
             temps: vec![false; formals.len()],
