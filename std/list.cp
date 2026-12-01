@@ -67,6 +67,17 @@ pub struct List<T>:
         hi -= 1
         raw_take(mut buf, hi)
 
+    /// The element at `i`, moved out, with `x` left in its place.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `var xs = ["a", "b"]; xs.replace(0, "c") == "a" and xs == ["c", "b"]`
+    pub fn replace(mut self, i: Int, x: T) -> T:
+        check_key(0 <= i and i < hi)
+        let old = raw_take(mut buf, i)
+        raw_set(mut buf, i, x)
+        old
+
     pub fn extend(mut self, xs: List<T>):
         self.reserve(hi + xs.len)
         for x in xs: self.push(x)
@@ -77,7 +88,7 @@ pub struct List<T>:
     pub fn pop(mut self) -> ?T:
         if hi == 0: return None
         hi -= 1
-        Some(raw_get(buf, hi))
+        Some(raw_take(mut buf, hi))
 
     /// The list, moved out, with `[]` left in its place (R05.2): `xs[i].take()` moves an element
     /// out of a place that stays alive.
@@ -306,7 +317,7 @@ impl<D: Domain, T> Filled<T> for Array<D, T>:
 /// A list, a string and an array read in O(1) at any key, by position from 0 or, for an
 /// array, by its domain's positions (R12.4.5).
 impl<T> Positional<T> for List<T>:
-    fn nth(self, k: Int) -> T = self.get(self.lo + k)
+    fn nth(self, k: Int) -> lends T = self.get(self.lo + k)
 impl<T> IndexGet<Int, T> for List<T>:
     fn at(self, i: Int) -> lends T = self.get(i)
 impl<T> Indexed<Int, T> for List<T>:
@@ -331,7 +342,7 @@ impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
     fn items(self) -> yields (D, T):
         for i in self.lo..self.hi: yield (D.nth(i), raw_get(self.buf, i))
 impl<D: Domain, T> Positional<T> for Array<D, T>:
-    fn nth(self, k: Int) -> T = self.get(D.nth(self.lo + k))
+    fn nth(self, k: Int) -> lends T = self.get(D.nth(self.lo + k))
 impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:
     fn at(self, i: D) -> lends T = self.get(i)
 impl<D: Domain, T> Indexed<D, T> for Array<D, T>:

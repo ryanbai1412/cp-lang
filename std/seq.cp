@@ -29,7 +29,7 @@ pub struct Perm<V>(p: [V]V):
     /// empty: `domain V = 0..0; let p: [V]V = []; Perm(p).len == 0`
     /// traps: when `p` repeats a value
     /// example: `domain V = 0..3; let p: [V]V = [2, 0, 1]; Perm(p)[V(0)] == V(2)`
-    pub fn new(p: [V]V) -> Perm<V>:
+    pub fn new(var p: [V]V) -> Perm<V>:
         check_range(bijective(p))
         Perm<V>(p)
 
@@ -125,7 +125,7 @@ pub fn filter<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends Filtered<S, T> = Fil
 /// traps: never (beyond what `f` traps on)
 /// example: `[1, 2, 3].map(x => x * x).collect() == [1, 4, 9]`
 /// example: `domain V = 1..=3; let a: [V]Int = [4, 5, 6]; a.map(x => -x)[V(2)] == -5`
-pub fn map<S: Seq<T>, T, U>(self: S, f: T -> U) -> lends Mapped<S, T, U> = Mapped(self, f)
+pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = Mapped(self, f)
 
 /// \(O(1)\). A view walking `self` backwards. Keys survive: `.items` and `.keys` give source keys,
 /// only the walk order changes, so `a.rev[i]` is a compile error and `a.rev.nth(0)` is the last
@@ -1471,12 +1471,12 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 1, 2].is_sorted() == true`
     @free_form
-    fn is_sorted<K: Ord>(self, by: T -> lends K = x => x) -> Bool:
+    fn is_sorted<K: Ord + Clone>(self, by: T -> lends K = x => x) -> Bool:
         var prev: ?K = None
         for x in self:
             let k = by(x)
             if let p = prev, k < p: return false
-            prev = k
+            prev = k.clone()
         true
     /// The first `f(x)` that is not `None`, stopping there; `None` if every one is.
     /// \(O(1)\) per element walked.
@@ -1798,17 +1798,17 @@ impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
 /// A `Prefix` reads by cut, the fold left of it, and by position, the fold through it
 /// (R07.1.6).
 impl<D: Ordered, T> IndexGet<Cut<D>, T> for Prefix<D, T>:
-    fn at(self, c: Cut<D>) -> T = self.at(c)
+    fn at(self, c: Cut<D>) -> lends T = self.at(c)
 
 impl<D: Ordered, T> IndexGet<D, T> for Prefix<D, T>:
-    fn at(self, v: D) -> T = self.through(v)
+    fn at(self, v: D) -> lends T = self.through(v)
 
 /// A sized sequence read in \(O(1)\) by walk position: `s.nth(k)` is the element `k` steps into
 /// the walk. Every `Indexed` is one, and so is the `.rev` of one, which is what `zip`'s later
 /// arguments need (R07.6.4).
 pub trait Positional<T>: Seq<T> + Sized:
     /// The element `k` steps into the walk, 0-based; traps unless `0 <= k < len`.
-    fn nth(self, k: Int) -> T
+    fn nth(self, k: Int) -> lends T
 
 /// `s[k]` read: the element at key `k`. A `List`, an array and a `Map` have it; a `Map`'s keys
 /// are not positions, so it is not `Indexed` (R12.4.5).
@@ -2261,7 +2261,7 @@ pub struct Row<R, C, T>(
 )
 
 /// `g[r]`: row `r` of `g`, keyed by `C` (R04b.1.12).
-@index fn row<R: Domain, C: Domain, T>(self: [R, C]T, r: R) -> Row<R, C, T> = Row(self, r)
+@index fn row<R: Domain, C: Domain, T>(self: [R, C]T, r: R) -> lends Row<R, C, T> = Row(self, r)
 
 impl<R: Domain, C: Domain, T> Seq<T> for Row<R, C, T>:
     fn iter(self) -> yields T:
@@ -2543,7 +2543,7 @@ pub fn collect<S: Seq<T>, T>(self: S) -> List<T>:
 /// traps: when `keys` runs out first
 /// example: `"ab".keyed().items.collect() == [(0, 'a'), (1, 'b')]`
 /// example: `[3, 1].keyed(keys: 5..).items.collect() == [(5, 3), (6, 1)]`
-pub fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> lends Keys<S, I, T, K> = Keys(self, keys)
+pub fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> lends(self, keys) Keys<S, I, T, K> = Keys(self, keys)
 
 /// `self` keyed by a fn of each element: `.items` gives `(by(x), x)`, so
 /// `dfs(s).keyed(by: v => v)` answers `find` with vertices.

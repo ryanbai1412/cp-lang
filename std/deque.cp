@@ -4,6 +4,7 @@
 //! example: `var q: Deque<Int> = Deque(); q.push(2); q.push_front(1); q.pop_front() == Some(1) and q.len == 1`
 
 use std.range.{Len}
+use std.raw.{raw_empty, raw_get, raw_set, raw_take, raw_cap}
 use std.literal.{ListLiteral}
 use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
 
@@ -11,7 +12,8 @@ use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
 /// from the front in \(O(1)\). Memory is a ring of at most twice the largest length.
 pub struct Deque<T>:
-    var buf: List<T>
+    /// The ring: cell `(head + i) & mask` holds element `i`, the other cells are unset.
+    var buf: Raw<T>
     var head: Int
     var n: Len
     var mask: Int
@@ -22,7 +24,7 @@ pub struct Deque<T>:
     /// cost: \(O(1)\); nothing is allocated until the first push
     /// traps: never
     /// example: `var q: Deque<Int> = Deque(); q.len == 0`
-    pub fn new() -> Deque<T> = Deque([], 0, 0, -1, 1)
+    pub fn new() -> Deque<T> = Deque(raw_empty(), 0, 0, -1, 1)
 
     /// A deque holding `xs`, front to back: the queue of a search, `var q = Deque.of(sources)`,
     /// then `while let u = q.pop_front(): ...`. \(O(n)\).
@@ -53,10 +55,10 @@ pub struct Deque<T>:
         var c = 1
         while c < cap: c *= 2
         if c <= mask + 1: return
-        if buf.is_empty:
+        if mask < 0:
             want max= c
         else:
-            self.grow_to(c, buf[head])
+            self.grow_to(c)
 
     /// Number of elements currently in the deque.
     ///
@@ -81,7 +83,7 @@ pub struct Deque<T>:
     /// traps: never
     /// example: `var q = Deque.of([1, 2]); q.clear(); q.len == 0`
     pub fn clear(mut self):
-        buf = []
+        buf = raw_empty()
         head = 0
         n = 0
         mask = -1
@@ -93,19 +95,13 @@ pub struct Deque<T>:
     /// traps: never
     /// example: `var q = Deque.of([1, 2]); let r = q.take(); q.len == 0 and r.to_list() == [1, 2]`
     pub fn take(mut self) -> Deque<T>:
-        let out = Deque(buf.take(), head, n, mask, want)
-        head = 0
-        n = 0
-        mask = -1
-        want = 1
+        var out = Deque<T>.new()
+        swap(mut out, mut self)
         out
 
-    fn grow_to(mut self, cap: Int, fill: T):
-        let m = mask
-        var nb = List.filled(cap, fill)
-        unchecked:
-            for i in 0..n:
-                nb[i] = buf[(head + i) & m]
+    fn grow_to(mut self, cap: Int):
+        var nb = raw_cap(cap)
+        for i in 0..n: raw_set(mut nb, i, raw_take(mut buf, (head + i) & mask))
         buf = nb
         head = 0
         mask = cap - 1
@@ -118,9 +114,8 @@ pub struct Deque<T>:
     pub fn push(mut self, x: T):
         if n > mask:
             let cap = if mask < 0: want else: 2 * (mask + 1)
-            self.grow_to(cap, x)
-        unchecked:
-            buf[(head + n) & mask] = x
+            self.grow_to(cap)
+        raw_set(mut buf, (head + n) & mask, x)
         n += 1
 
     /// Prepend `x` to the front of the deque.
@@ -133,10 +128,9 @@ pub struct Deque<T>:
     pub fn push_front(mut self, x: T):
         if n > mask:
             let cap = if mask < 0: want else: 2 * (mask + 1)
-            self.grow_to(cap, x)
-        unchecked:
-            head = (head - 1) & mask
-            buf[head] = x
+            self.grow_to(cap)
+        head = (head - 1) & mask
+        raw_set(mut buf, head, x)
         n += 1
 
     /// Remove and return the back, or `None` when empty.
@@ -148,8 +142,7 @@ pub struct Deque<T>:
     pub fn pop(mut self) -> ?T:
         if n == 0: return None
         n -= 1
-        unchecked:
-            return Some(buf[(head + n) & mask])
+        Some(raw_take(mut buf, (head + n) & mask))
 
     /// Remove and return the front, or `None` when empty.
     ///
@@ -162,11 +155,10 @@ pub struct Deque<T>:
     @lint(while_not_empty_pop, from: "while self.len != 0:\n    let x = self.pop_front()!\n    b", to: "while let x = self.pop_front():\n    b", holes: "x, b")
     pub fn pop_front(mut self) -> ?T:
         if n == 0: return None
-        unchecked:
-            let x = buf[head]
-            head = (head + 1) & mask
-            n -= 1
-            return Some(x)
+        let x = raw_take(mut buf, head)
+        head = (head + 1) & mask
+        n -= 1
+        Some(x)
 
     /// \(O(k)\) for `k` removed. Remove and return the longest front run on which `ok` holds,
     /// in order: a queue sorted by key releases everything below a rising threshold.
@@ -207,7 +199,7 @@ pub struct Deque<T>:
     /// ties: `Deque.of([4, 4]).first == Some(4)`
     /// traps: never
     /// example: `Deque.of([4, 5]).first == Some(4)`
-    @get pub fn first(self) -> ?T:
+    @get pub fn first(self) -> lends ?T:
         if n == 0: return None
         Some(self.get(0))
 
@@ -223,7 +215,7 @@ pub struct Deque<T>:
     /// example: `Deque.of([4, 5, 6]).last == Some(6)`
     /// example: `Deque.of([4, 5, 6]).last(1) == Some(5)`
     /// example: `Deque.of([4]).last(1) == None`
-    @get pub fn last(self, k: 0.. = 0) -> ?T:
+    @get pub fn last(self, k: 0.. = 0) -> lends ?T:
         if k < 0 or k >= n: return None
         Some(self.get(n - 1 - k))
 
@@ -248,8 +240,7 @@ pub struct Deque<T>:
     /// example: `var q = Deque.of([1]); q.push_front(0); q[0] == 0`
     pub fn get(self, i: Int) -> lends T:
         assert 0 <= i < n
-        unchecked:
-            return buf[(head + i) & mask]
+        raw_get(buf, (head + i) & mask)
 
     /// Overwrite the `i`-th element from the front (W8 `IndexSet` backing `dq[i] = x`).
     ///
@@ -258,8 +249,8 @@ pub struct Deque<T>:
     /// example: `var q = Deque.of([7, 8]); q[0] = 9; q.to_list() == [9, 8]`
     pub fn set(mut self, i: Int, x: T):
         assert 0 <= i < n
-        unchecked:
-            buf[(head + i) & mask] = x
+        raw_take(mut buf, (head + i) & mask)
+        raw_set(mut buf, (head + i) & mask, x)
 
     /// Materialize the elements front to back as a `List<T>`.
     ///
@@ -418,7 +409,7 @@ pub struct LinkedList<T>:
     /// ties: `LinkedList.from_list([4, 4]).last == Some(4)`
     /// traps: never
     /// example: `LinkedList.from_list([1, 2]).last == Some(2)`
-    @get pub fn last(self) -> ?T:
+    @get pub fn last(self) -> lends ?T:
         if tail < 0: None else: Some(val[tail])
 
     /// Append `x` to the back.

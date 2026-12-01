@@ -282,7 +282,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: breadth-first; the roots first
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.order == [0, 1, 2, 3, 4]`
-    @get pub fn order(self) -> List<V> = bfs
+    @get pub fn order(self) -> lends List<V> = bfs
 
     /// The position of `v` in this tree's own preorder domain `t.Pre`; the inverse of `at`.
     ///
@@ -308,7 +308,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain V = 0..3; let es: [0..2](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; let t = Rooted(Graph.undirected(es), root: 0); t.up_arc(2)!.to == 2 and t.up_arc(0) == None`
-    pub fn up_arc(self, v: V) -> ?A = in_arc[v]
+    pub fn up_arc(self, v: V) -> lends ?A = in_arc[v]
 
     /// Reorders a vertex-indexed array into preorder: `out[t.pos(v)] == a[v]`, ready to build a
     /// `SegTree` or `Fenwick` over `t.Pre`.
@@ -554,7 +554,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: keyed by `V`
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.subtree_sizes == [5, 3, 1, 1, 1]`
-    @get pub fn subtree_sizes(self) -> [V]1..=V.count = sz
+    @get pub fn subtree_sizes(self) -> lends [V]1..=V.count = sz
 
     /// A centroid of the tree holding `t.root`: a vertex whose removal leaves no piece of more than
     /// half its vertices. Found by walking heavy children down from the root while the heavy
@@ -1963,7 +1963,7 @@ pub struct Lift<V, T>(op: (T, T) -> T, identity: T):
     /// cost: \(O(n \log n)\) time and memory
     /// traps: when the parent links have a cycle
     /// example: `domain V = 0..4; let par: [V]?(V, Int) = [None, Some((0, 5)), Some((1, 2)), Some((1, 7))]; let l = Lift(par, op: (x, y) => x + y, identity: 0); l.fold(2, up_to: 0) == 7 and l.depth(3) == 2`
-    pub fn new(par: [V]?(V, T), op: (T, T) -> T, identity: T) -> Lift<V, T>:
+    pub fn new(par: [V]?(V, T), op: (T, T) -> T, var identity: T) -> Lift<V, T>:
         var up: [V]?V = None
         var e: [V]T = identity
         for v in V:
@@ -2138,7 +2138,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
     /// empty: `domain V = 0..3; var lc = LinkCut<V, Int>(+); lc.get(2) == 0`
     /// traps: never
     /// example: `domain V = 0..3; var lc = LinkCut<V, Int>(+); lc.get(2) == 0 and not lc.connected(0, 1)`
-    pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T>:
+    pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T> where T: Clone:
         let m = Monoid<T>.of(op)
         let val = if let init = a: [V] v => init[v] else: [V] _ => m.id
         LinkCut(
@@ -2147,7 +2147,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
             [V] _ => None,
             [V] _ => None,
             [V] _ => false,
-            val,
+            val.clone(),
             val,
             [V] _ => 1,
             [],
@@ -2311,7 +2311,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var lc = LinkCut(+, a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.get(2) == 3`
-    pub fn get(self, v: V) -> T = val[v]
+    pub fn get(self, v: V) -> lends T = val[v]
 
     /// Sets the value at `v` to `x`.
     ///
@@ -2653,7 +2653,7 @@ pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
     /// cost: amortized \(O(\log n)\)
     /// traps: never
     /// example: `domain V = 0..3; let vals: [V]Int = [1, 2, 3]; var lc = LazyLinkCut(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 1, 10); lc.get(1) == 12 and lc.get(2) == 3`
-    pub fn get(mut self, v: V) -> T:
+    pub fn get(mut self, v: V) -> lends T:
         let _ = self.access(v)
         val[v]
 
@@ -3399,7 +3399,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     free: List<Int>
     stk: List<Int>
 
-    fn own(self, x: Int) -> T = if x < V.count: val[V.nth(x)] else: m.id
+    fn own(self, x: Int) -> lends T = if x < V.count: val[V.nth(x)] else: m.id
 
     fn pull(mut self, x: Int):
         var s = self.own(x)
@@ -3619,7 +3619,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     /// cost: expected \(O(\log n)\)
     /// traps: never
     /// example: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_tree(0) == 6 and et.fold_tree(3) == 4`
-    pub fn fold_tree(mut self, v: V) -> T:
+    pub fn fold_tree(mut self, v: V) -> lends T:
         self.splay(v.ord)
         agg[v.ord]
 
@@ -3897,7 +3897,7 @@ pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
     /// cost: expected \(O(\log n)\)
     /// traps: never
     /// example: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.apply_tree(0, 10); et.get(2) == 13 and et.get(3) == 4`
-    pub fn get(mut self, v: V) -> T:
+    pub fn get(mut self, v: V) -> lends T:
         self.splay(v.ord)
         val[v]
 
@@ -4126,7 +4126,7 @@ fn a_kruskal_tree_reaches_what_the_light_edges_connect():
 /// traps: when `V` has fewer than two vertices, or `edges` is not a tree
 /// example: `domain V = 0..4; let tr: Tree<V> = [(u: 0, v: 1), (u: 1, v: 2), (u: 1, v: 3)]; prufer(tr) == [1, 1]`
 /// example: `domain V = 0..4; let tr: Tree<V> = [(u: 0, v: 1), (u: 1, v: 2), (u: 2, v: 3)]; prufer(tr) == [1, 2]`
-pub fn prufer<V, E, R: (u: V, v: V, ..)>(edges: [E]R) -> List<V>:
+pub fn prufer<V: Domain, E, R: (u: V, v: V, ..)>(edges: [E]R) -> List<V>:
     assert V.count >= 2, "`prufer` needs at least two vertices"
     assert E.count == V.count - 1, "`prufer`: `edges` is not a tree"
     var adj: [V]List<V> = []
@@ -4160,7 +4160,7 @@ pub fn prufer<V, E, R: (u: V, v: V, ..)>(edges: [E]R) -> List<V>:
 /// empty: `domain V = 0..2; from_prufer<V>([]) == [(u: 0, v: 1)]`
 /// traps: when `code` does not have `V.count - 2` entries, or `V` has fewer than two vertices
 /// example: `domain V = 0..4; from_prufer<V>([1, 1]) == [(u: 0, v: 1), (u: 2, v: 1), (u: 1, v: 3)]`
-pub fn from_prufer<V>(code: List<V>) -> Tree<V>:
+pub fn from_prufer<V: Domain>(code: List<V>) -> Tree<V>:
     assert V.count >= 2 and code.len == V.count - 2, "`from_prufer` needs `V.count - 2` entries"
     var deg: [V]Int = 1
     for x in code: deg[x] += 1

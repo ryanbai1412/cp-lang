@@ -83,7 +83,7 @@ pub struct SparseTable<D, T>(op: (T, T) -> T):
     /// cost: \(O(1)\)
     /// traps: when `i` is outside `D`
     /// example: `SparseTable(min, [3, 1, 4]).get(2) == 4`
-    pub fn get(self, i: D) -> T:
+    pub fn get(self, i: D) -> lends T:
         unchecked: return table[i.ord]
 
     /// The fold of every position of `D`; `fold(D.all)`.
@@ -175,7 +175,7 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     /// traps: when `r` is empty or reaches outside `D`
     /// example: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).fold(1..3) == 5`
     /// example: `DisjointSparseTable((a, b) => a, [7, 8, 9]).fold(1..3) == 8`
-    pub fn fold(self, r: Range<D>) -> T:
+    pub fn fold(self, r: Range<D>) -> lends T:
         let lo = r.l.ord
         let hi = r.r.ord
         assert lo < hi
@@ -300,7 +300,7 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     /// cost: \(O(1)\)
     /// traps: when `r` is outside `R` or `c` is outside `C`
     /// example: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).get(1, 0) == 2`
-    pub fn get(self, r: R, c: C) -> T:
+    pub fn get(self, r: R, c: C) -> lends T:
         table[r.ord * w + c.ord]
 
 /// A static range min or max in \(O(1)\) per query after \(O(\lvert D \rvert)\) build and memory,

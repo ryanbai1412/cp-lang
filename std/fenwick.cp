@@ -275,13 +275,13 @@ pub struct DualFenwick<D, T: Add + Sub>:
     /// order: positions keep the domain `D` (of `a`, when given)
     /// traps: never
     /// example: `DualFenwick([1, 2, 3]).get(2) == 3`
-    pub fn new(a: ?[D]T = None) -> DualFenwick<D, T> where T: Zero:
+    pub fn new(a: ?[D]T = None) -> DualFenwick<D, T> where T: Zero + Clone:
         var f = DualFenwick(List.filled(D.count + 1, T.zero))
         if let init = a:
             var prev = T.zero
             for i in D:
                 let diff = init[i] - prev
-                prev = init[i]
+                prev = init[i].clone()
                 let p = i.ord + 1
                 f.t[p] += diff
                 let q = p + (p & -p)

@@ -344,7 +344,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// traps: never
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; Graph.directed(es).only(keep: v => v != 1).deg(0) == 1`
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; let h = Graph.directed(es).only(from: v => v != 1); h.deg(0) == 2 and h.deg(1) == 0`
-    pub fn only(self, keep: V -> Bool = v => true, from: V -> Bool = v => true) -> Only<V, Self> =
+    pub fn only(self, keep: V -> Bool = v => true, from: V -> Bool = v => true) -> lends Only<V, Self> =
         Only(self, keep, from)
 
     /// The same graph with each arc's `.w` read as `f(a)`; `.to` and `.e` pass through, so it
@@ -1199,7 +1199,7 @@ pub struct Paths<V, W, A>:
     /// cost: \(O(1)\) dense, \(O(1)\) expected `hashed`
     /// traps: never
     /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)]); p[3] == Some(2) and p[0] == Some(0)`
-    pub fn get(self, v: V) -> ?W = dist[v]
+    pub fn get(self, v: V) -> lends ?W = dist[v]
 
     /// The reached vertices with their distances, in settling order: `for (v, d) in bfs(g,
     /// from: [s])`.
@@ -1277,7 +1277,7 @@ pub struct Paths<V, W, A>:
 
 impl<V, W: Add, A> IndexGet<V, ?W> for Paths<V, W, A>:
     /// `p[v]` is `v`'s distance, `None` when the search never reached it.
-    fn at(self, v: V) -> ?W = dist[v]
+    fn at(self, v: V) -> lends ?W = dist[v]
 
 /// Fewest arcs from any vertex of `from` to each vertex, by breadth-first search.
 ///
@@ -1401,7 +1401,7 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d > dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
 @lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
-pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M: FromOp<W>>(
+pub fn dijkstra<V, W: Ord + Clone, G: WeightedNext<V, W>, M: FromOp<W>>(
     g: G,
     from: Seq<(V, W)>,
     step: M = (+),
@@ -1417,7 +1417,7 @@ pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M: FromOp<W>>(
     for (s, d0) in from:
         let better = if let cur = dist[s]: d0 < cur else: true
         if better:
-            dist[s] = Some(d0)
+            dist[s] = Some(d0.clone())
             h.push((d0, s))
     while let (du, u) = h.pop():
         if done[u]: continue
@@ -1430,7 +1430,7 @@ pub fn dijkstra<V, W: Ord, G: WeightedNext<V, W>, M: FromOp<W>>(
             assert not (nd < du), "dijkstra: an arc made a path cheaper"
             let better = if let dv = dist[v]: nd < dv else: true
             if better:
-                dist[v] = Some(nd)
+                dist[v] = Some(nd.clone())
                 back[v] = Some((from: u, via: a))
                 h.push((nd, v))
     Paths(dist:, back:, order:)
@@ -1554,7 +1554,7 @@ pub fn bellman_ford<V, W: Add + Ord, G: WeightedNext<V, W>>(
 /// traps: never
 /// example: `domain V = 0..3; var d: [V, V]?Int = None; d[0, 1] = Some(4); d[1, 2] = Some(1); d[0, 2] = Some(7); floyd_warshall(mut d) and d[0, 2] == Some(5) and d[2, 0] == None and d[1, 1] == Some(0)`
 /// example: `domain V = 0..2; var d: [V, V]?Int = None; d[0, 1] = Some(1); d[1, 0] = Some(-3); not floyd_warshall(mut d)`
-pub fn floyd_warshall<V, W: Eq, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> Bool:
+pub fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> Bool:
     let add = Monoid<W>.of(over.add)
     let mul = Monoid<W>.of(over.mul)
     let one = mul.id
@@ -1571,7 +1571,7 @@ pub fn floyd_warshall<V, W: Eq, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V]?W, ove
         return V.all(v => add.op(w[v, v], one) == one)
     for v in V:
         if let cur = d[v, v]: d[v, v] = Some(add.op(cur, one))
-        else: d[v, v] = Some(one)
+        else: d[v, v] = Some(one.clone())
     for k in V:
         for i in V:
             if let a = d[i, k]:
@@ -1771,7 +1771,7 @@ pub fn euler_walk<V, E>(edges: [E](u: V, v: V), directed: Bool) -> ?Walk<V, E>:
 
 /// \(O(1)\).
 /// A variable or its negation: `Lit(x, true)` is "x holds".
-pub struct Lit<X>(pub x: X, pub value: Bool):
+pub struct Lit<X: Domain>(pub x: X, pub value: Bool):
     /// The opposite literal: `Lit(x, v).neg == Lit(x, not v)`.
     ///
     /// cost: \(O(1)\)
@@ -2308,7 +2308,7 @@ pub fn johnson<V, W: Add + Sub + Ord + Zero>(g: WeightedNext<V, W>) -> ?[V, V]?W
         var pq = Heap<(W, V)>()
         pq.push((W.zero, s))
         while let (d, u) = pq.pop():
-            if dist[u] != Some(d): continue
+            if dist[u]! != d: continue
             for a in g.out(u):
                 let nd = d + a.w + h[u] - h[a.to]
                 if dist[a.to] == None or nd < dist[a.to]!:
@@ -2342,7 +2342,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, t
     var rpq = Heap<(W, V)>()
     rpq.push((W.zero, to))
     while let (d, u) = rpq.pop():
-        if h[u] != Some(d): continue
+        if h[u]! != d: continue
         for (p, w) in rev[u]:
             let nd = d + w
             if h[p] == None or nd < h[p]!:
@@ -2392,8 +2392,8 @@ pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g: G) -> ?L
                 if nd < dist[a.to]:
                     dist[a.to] = nd
                     par[a.to] = Some(u)
-                    par_arc[a.to] = Some(a)
                     if last == None: last = Some(a.to)
+                    par_arc[a.to] = Some(a)
         if last == None: return None
     var cur = last!
     for _ in 0..V.count: cur = par[cur]!
@@ -2979,7 +2979,7 @@ impl<V: Domain, G: Next<V>> ReachesUnvisited<V> for Complement<V, G>:
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1], [0], [], []]; let (domain C, comp) = components(complement(g)); C.count == 1`
-pub fn complement<V, G: Next<V>>(missing: G) -> Complement<V, G> = Complement(missing)
+pub fn complement<V, G: Next<V>>(var missing: G) -> Complement<V, G> = Complement(missing)
 
 /// An odd cycle witnessing that an undirected graph is not bipartite, or `None` when it is
 /// (exactly when `two_color` is `None`).
@@ -3924,9 +3924,9 @@ pub fn adjacency<S: Seq<R>, R: (u: V, v: V, ..), V>(arcs: S) -> [V]List<V>:
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; reachable(g.only(from: v => v != 1), from: [V(0)]).collect() == [0, 1, 2]`
 pub fn only<V, G: Next<V>>(
     self: G,
-    keep: V -> Bool = v => true,
-    from: V -> Bool = v => true,
-) -> Only<V, G> =
+    var keep: V -> Bool = v => true,
+    var from: V -> Bool = v => true,
+) -> lends Only<V, G> =
     Only(self, keep, from)
 
 /// `g.only(keep)`; see `only`. Implements every arc capability `G` has.

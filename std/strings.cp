@@ -1164,7 +1164,7 @@ pub struct SuffixArray<T: Ord>:
     /// order: by rank `r`, keyed by `r`
     /// traps: never
     /// example: `SuffixArray("banana").lcp == [1, 3, 0, 0, 2]`
-    @get pub fn lcp(self) -> [Int]Int = rmq.values
+    @get pub fn lcp(self) -> lends [Int]Int = rmq.values
 
     /// The length `n` of the sequence the suffix array was built over.
     ///
@@ -2571,7 +2571,7 @@ pub struct PalindromicTree<A>:
     /// cost: \(O(1)\)
     /// traps: unless `0 <= i` and `i` is less than the current string's length
     /// example: `var t = PalindromicTree<Char>(); t.push('a'); t.push('b'); t.at(0) == 'a' and t.at(1) == 'b'`
-    pub fn at(self, i: Int) -> A:
+    pub fn at(self, i: Int) -> lends A:
         return if i < front.len: front[front.len - 1 - i] else: chars[i - front.len]
 
     fn grow(mut self, cur: Int, c: Int, link_to: Int):

@@ -13,6 +13,8 @@ pub trait Cx: cpl_next_ir::order::Keys {
     /// The type parameters of fn `f` that are plain in its body: bound `Copy`, or a domain's
     /// positions (R05.2.4).
     fn copy_params(&self, f: FnId) -> BTreeSet<usize>;
+    /// The type parameters `t` puts where a struct needs a domain (`[V]Int`): plain too.
+    fn domains_in(&self, t: &Ty, out: &mut BTreeSet<usize>);
     /// How fn `f` takes each parameter, receiver first: read, `mut` or `var` (R05.2.3).
     fn modes(&self, f: FnId) -> Vec<cpl_next_ir::ir::Mode>;
     /// How trait `tr`'s method `m` takes each parameter, receiver first; empty if it has none.

@@ -1931,7 +1931,9 @@ pub struct BigInt(neg: Bool, limbs: List<Int>):
     pub fn gcd(a: BigInt, b: BigInt) -> BigInt:
         var (x, y) = (a.abs(), b.abs())
         while not y.limbs.is_empty:
-            (x, y) = (y, x.divmod(y).1)
+            let r = x.divmod(y).1
+            x = y
+            y = r
         x
 
 impl FromInt for BigInt:

@@ -459,7 +459,7 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
     /// ties: `var p = MongePath([0, 1, 2], (a, b) => b - a); p.next(); p.next().val == 2`
     /// traps: when every node has been reached (`len == nodes.len`)
     /// example: `var p = MongePath([0, 1, 2], (a, b) => (b - a) * (b - a)); p.next(); p.next() == (val: 2, prev: 1)`
-    pub fn next(mut self) -> (val: K, prev: Int) where K: Ord + Zero:
+    pub fn next(mut self) -> (val: K, prev: Int) where K: Ord + Zero + Clone:
         self.setup()
         assert reached < nodes.len, "`MongePath.next`: every node has been reached"
         let rows = nodes.len - 1
@@ -523,7 +523,8 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
                 if col == end: break
                 bat[l] += 1
             l -= 1
-        vals[reached] = nv
+        // The optimum is both kept and returned: one copy (R05.6.2).
+        vals[reached] = nv.clone()
         reached += 1
         (val: nv, prev: nc)
     /// The optimum at node `i`, which must already be reached; `val(0)` is 0.

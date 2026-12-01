@@ -187,7 +187,7 @@ pub fn parallel_bsearch<I>(
 /// traps: never
 /// example: `gallop_first(0, i => i * i >= 50) == Some(8)`
 /// example: `gallop_first(10, i => i >= 3) == Some(10)`
-pub fn gallop_first<I: Add + Sub + Div + Ord + FromInt>(from: I, ok: I -> Bool) -> ?I:
+pub fn gallop_first<I: Add + Sub + Div + Ord + FromInt + Copy>(from: I, ok: I -> Bool) -> ?I:
     if ok(from): return Some(from)
     let (one, two) = (I.from_int(1), I.from_int(2))
     var (lo, step) = (from, one)

@@ -777,7 +777,7 @@ pub struct LazyTreap<T, F>(
     /// cost: \(O(\log n)\) expected
     /// traps: when `pos < 0` or `pos >= len`
     /// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f); t.push(1); t.push(2); t.apply(0..1, 4); t.get(0) == 5`
-    pub fn get(mut self, pos: 0..) -> T:
+    pub fn get(mut self, pos: 0..) -> lends T:
         assert 0 <= pos < self.len
         // `rem` stays below the size of the subtree at `i`, so the child the walk moves to exists.
         var i = root!
@@ -1153,7 +1153,7 @@ pub struct Rope<D, T>:
     /// cost: \(O(\log n)\) expected
     /// traps: when `i` is outside `D`
     /// example: `var r = Rope([1, 2, 3]); r.reverse(1..3); r.get(1) == 3`
-    pub fn get(mut self, i: D) -> T:
+    pub fn get(mut self, i: D) -> lends T:
         let t = self.find(i.ord)
         val[t]
 
