@@ -14606,7 +14606,10 @@ std-models/range-saturate.cp	check	next	pass
 std-models/range-saturate.cp	run	canonical	pass	
 std-models/range-saturate.cp	run	engine	pass	
 std-models/range-saturate.cp	run	interp	pass	
-std-models/range.cp	check	next	wrong-reject	check: program:73:33: E0302: expected `List<a range with run-time ends>`, found `List<Int>`
+std-models/range.cp	check	next	pass	
+std-models/range.cp	run	canonical	pass	
+std-models/range.cp	run	engine	pass	
+std-models/range.cp	run	interp	pass	
 std-models/ranges.cp	check	next	pass	
 std-models/ranges.cp	run	canonical	pass	
 std-models/ranges.cp	run	cpp	pass	

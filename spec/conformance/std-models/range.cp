@@ -70,7 +70,7 @@ for k in 0..n:
     let keys = [(s + j) % m for j in 0..sl]
     let q = rng.int(0, m - 1)
     if span.len != sl or span.is_empty != (sl == 0) or span.start != s: bad = "op {k}: ring span({s}, {sl}) of {m}"
-    elif span.keys.collect() != keys or span.each().collect() != keys: bad = "op {k}: ring keys span({s}, {sl}) of {m}"
+    elif [Int(j) for j in span.keys] != keys or [Int(j) for j in span.each()] != keys: bad = "op {k}: ring keys span({s}, {sl}) of {m}"
     elif sl > 0 and span.end != keys[sl - 1]: bad = "op {k}: ring end span({s}, {sl}) of {m}"
     elif span.contains(q) != keys.contains(q): bad = "op {k}: ring contains {q} span({s}, {sl}) of {m}"
     elif "{span}" != " ".join(["{x}" for x in keys]): bad = "op {k}: ring show span({s}, {sl}) of {m}"
