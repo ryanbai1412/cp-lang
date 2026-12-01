@@ -41,8 +41,9 @@ All state is files (`journeys.md` F7.1); `cpl trace` opens the saved input direc
 
 ## 4. Invariants
 
-1. Deterministic per seed: same seed, same rounds, same report, at any thread count (each
-   round's seed is derived from the base, not from scheduling).
+1. Deterministic per seed: same seed, same report, at any thread count. Each round's seed is
+   derived from the base, and the report is the failing round with the lowest index among
+   rounds run, so threads can stop early without changing the answer.
 2. Every generated input is valid for the program's input model (validated before running).
 3. A shrunk input still fails, and no single shrink step from it still fails (local minimum).
 4. A reported failure is reproducible with `cpl run d d.tests/stress-<seed>.in`.

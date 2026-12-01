@@ -87,13 +87,80 @@ the design (noted), or becomes a spike.
 3. *Clean-check gate blocks unrelated work while 190 diagnostics remain.* Answer: shrinking
    allowlist, never zero-or-fail.
 
-## tools
-1. *Forbidding tool-to-tool dependencies duplicates shared helpers.* Answer: shared helpers move
-   to the api or a plain-data crate; duplication is caught by G3.
-2. *Testing tools through libraries misses binary-level bugs (args, exit codes, stdio).*
-   Answer: a few process-level smoke tests per tool remain.
-3. *Rebuilding `cpl-cli` (44.6k lines, 586 tests) is the riskiest port.* -> stage 5 decides per
-   test file what is product behaviour; stage 6 decides port vs rewrite.
+## lsp
+1. *Answering every request through api snapshots is slower than a dedicated LSP index.*
+   Answer: the api is the memoized per-item query layer; an LSP cache would be a second copy of
+   compiler answers (G3, `editor.same-answers`). If a budget misses, the query gets faster.
+2. *Dropping methods (document links, on-type formatting, linked editing) loses parity.*
+   Answer: no requirement or journey needs them; adding one later is an api call and a table row.
+3. *Wasm is single-threaded, so cancellation cannot preempt a long query.* Answer: checks at
+   every query boundary and engine step; the longest single query is one item's body. -> the
+   db observability counters report the largest per-query cost so a pathological item shows.
+
+## cli
+1. *Testing commands as library calls misses argv, terminal and exit-code bugs.* Answer: a
+   process-level smoke set stays; text is a rendering of the tested `Report`.
+2. *One binary assembling every tool slows `loop.rebuild`.* Answer: tools are separate crates,
+   only relinked; `loop.rebuild` measures exactly this edit -> link path nightly.
+3. *Dropping `migrate` removes a promised command.* -> listed for Ryan at the design
+   checkpoint (no users, no compatibility).
+
+## fmt
+1. *Leaving broken items verbatim means format-on-save does nothing mid-edit.* Answer: only the
+   broken item is untouched; every other item formats. Guessing would move the user's text.
+2. *A document-printer rewrite is churn.* Answer: only if today's rules fail the invariants;
+   the invariants are measured first (design section 8).
+3. *Two knobs contradict "one canonical layout".* Answer: the spec has exactly these two; no
+   more are added.
+
+## lint
+1. *Rules over api facts force the api to grow to serve lint.* Answer: the needs table (api
+   section 2) shows lint's facts are the editor's facts; none is lint-only.
+2. *Recheck after every fix round makes `cpl fix` slow.* Answer: recheck is per item and
+   incremental; budget 200 ms on 500 lines, measured.
+3. *Std-specific rules as `@lint` need a rule language.* Answer: `@lint` already exists
+   (`lint.library-declared`); rules needing control flow stay in Rust over api facts.
+
+## stress
+1. *Shrinking recorded choices breaks on user `@gen` with data-dependent draws.* Answer: a
+   shrunk choice sequence that no longer generates a failing input is discarded (choice-sequence
+   shrinking); validity holds by construction.
+2. *Deterministic reports at any thread count waste work.* -> design changed: the report is the
+   failing round with the lowest index among rounds run, so threads may stop early and the
+   result is still deterministic once that index is fixed (stress invariant 1).
+3. *Checker input models cannot express trees, permutations, distinct values.* Answer: the
+   message names the constraint and suggests `@gen`; models grow from the corpus misses.
+
+## trace
+1. *Reverse stepping by re-execution needs determinism, including interactive peers.* Answer:
+   recordings store all input bytes and peer replies; replay feeds them back.
+2. *JSON lines are too large for 10^7 events.* -> budget added: bytes per event measured; a
+   binary encoding replaces JSON lines only if the budget misses (viewer interface unchanged).
+3. *Stable statement ids across edits are hard.* Answer: item-relative statement paths; a
+   mismatch lists the changed items instead of guessing.
+
+## web
+1. *Embedding the std artifact makes the wasm bundle too large.* -> spike S-std-artifact.
+2. *Static first paint needs precomputed outputs that go stale.* Answer: generated at site
+   build from the same cases the runner checks.
+3. *Generating TypeScript from Rust adds a toolchain.* Answer: an `xtask` generator over the
+   one `Msg` enum; checked in CI by regenerating and diffing.
+
+## distribution
+1. *Byte-reproducible binaries on five targets are expensive.* Answer: per target, on tag and
+   nightly only; never blocking.
+2. *Supporting MSVC triples the portability matrix.* Answer: only judge profiles that use it.
+3. *Config diagnostics belong to lint.* Answer: `config::load` is the one reader, so it owns its
+   diagnostics; lint only reads levels.
+
+## items
+1. *Role conflicts make combining two libraries painful.* Answer: one `hiding` line; silent
+   precedence would be worse and privileges import order.
+2. *`solve` needs type unification, which the check design places in the checker.* -> design
+   changed: type terms, unification and trait solving live in items (below check); check keeps
+   bodies, facts and the input model (check design sections 1–2 updated).
+3. *Artifacts keyed by compiler version are rebuilt on every compiler change.* Answer: rebuild
+   is under 10 s at build time; dev builds use the on-disk cache keyed the same way.
 
 ## guardrails
 1. *Too many guards slow the hook past 10 s.* Answer: the hook runs only file-local guards;

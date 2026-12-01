@@ -10,7 +10,7 @@ site page -> wasm bundle (api compiled to wasm) -> `Workspace::apply(text)` -> `
 `program(root, Job)` -> `run` on the engine -> output.
 
 - F1.1 A long-running program must not freeze the page: the engine runs in a web worker and
-  stops on a step budget (`Limit`), so the api must work inside a worker. -> tools (wasm).
+  stops on a step budget (`Limit`), so the api must work inside a worker. -> web (worker, `Cancel`; landed in web.md).
 - F1.2 The std artifact embedded in the wasm bundle counts against `site.wasm-size`.
   -> spike S-std-artifact measures it.
 
@@ -22,14 +22,14 @@ checker -> lint hints -> search by an unknown name (inventory aliases).
 - F2.1 Diagnostics link to a spec rule, but a learner needs the handbook section: registry rows
   get a `learn` link. -> diagnostics.
 - F2.2 The curated Div. 2 A/B problem set (statements, tests, checkers) has no owner.
-  -> tools (site) owns it as data; tests run it through the case runner.
+  -> web owns it as site content (web.md section 1); tests run it through the case runner.
 
 ## J3 Install and configure
 
 install script -> `cpl setup` (editor detection) -> editor client starts `cpl lsp` -> defaults.
 
 - F3.1 No design owned the configuration schema (`cp.toml`, judge profiles, CLI flags, editor
-  settings), which `architecture-invariants.md` wants as one schema. -> tools: one schema crate
+  settings), which `architecture-invariants.md` wants as one schema. -> distribution: one schema crate (distribution.md)
   section, generated docs and editor settings, O10 sync.
 - F3.2 Install failures explained: `cpl report` and crash bundles exist in CLI tests; owned by
   tools. No change.
@@ -71,7 +71,7 @@ wrong answer -> `cpl stress` -> `input_model` -> generate -> `run_many` with bru
 (editor DAP or browser) -> edit -> `replay_call(recording, call, edited)` -> resume stress.
 
 - F7.1 The loop's shared state is the filesystem: saved cases in the problem's tests
-  directory, recordings by path. No hidden session state. -> tools (stress, trace) state it.
+  directory, recordings by path. No hidden session state. -> stress and trace state it (stress.md section 3, trace.md section 3).
 - F7.2 "Compare executions and investigate divergence" needs `compare(a, b)` (contract 9);
   missing in the api. -> api.
 - F7.3 Breakpoints and recordings surviving edits need `StmtId` lineage (adopted).
@@ -103,3 +103,21 @@ upgrade -> old solutions still build.
 
 10 findings: 8 interface or ownership changes (F1.1, F2.1, F2.2, F3.1, F5.1, F6.1, F7.2,
 F8.1, applied to api, diagnostics and tools) and spikes S-body-cost, S-cold-run, S-std-artifact.
+
+## Re-walk after the design split (2026-12-01)
+
+Each journey re-traced through the 20 component docs instead of `tools.md`. Every earlier
+finding now has a home: F1.1 web (worker, `Cancel`), F1.2 spike S-std-artifact, F2.1
+diagnostics (`learn` link), F2.2 web (learning corpus), F3 distribution (one config schema),
+F5 api `Entry::Call` in backends, F6 `run_interactive` (api) used by cli, F7.1 stress/trace
+file state, F7 trace `compare`, F9 `costs_under` (api) used by cli `explain`. New findings:
+
+- R1 (J4 contest): `cpl build` copies to the clipboard; clipboard access is a process concern,
+  so it lives in cli, not api. Confirmed in cli.md section 1; no change.
+- R2 (J7 wrong answer): `cpl stress` -> saved input -> `cpl trace` needs the trace crate to
+  accept a saved stress input path directly; trace `record` takes `RunInput`, which the cli
+  builds from the path. No change.
+- R3 (J3 configure): the editor reads lint levels from `cp.toml` through the LSP; LSP must reload
+  `Config` on `cp.toml` change -> `Workspace::apply(Change::Config)` (api model already has it).
+- R4 (J10 libraries): a user library supplying a role std also supplies needs the conflict
+  rule (items.md invariant 4); without it J10 would silently pick one. Landed.

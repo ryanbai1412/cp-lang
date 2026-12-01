@@ -55,6 +55,7 @@ survive edits that do not touch the statement.
 |---|---|---|
 | recording overhead vs untraced engine run | <= +20% (`debug.replay-overhead`) | nightly; blocking: events per op counter |
 | reverse step | < 100 ms on a 10^7-event run | nightly |
+| recording size | < 16 bytes per event on average (JSON lines; binary encoding only if missed) | nightly |
 | crate size | < 5,000 lines (today `dap.rs` 1,359 + trace/live in CLI + `cpl-next/src/trace.rs`) | G4 |
 
 ## 7. Tests
