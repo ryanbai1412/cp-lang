@@ -128,7 +128,8 @@ An owned closure is `Clone` when its captures are; `let g = f` moves an owned cl
 
 ## 7. Copy and Clone
 
-`Copy` = plain by shape, no impls. `Clone` is a normal trait (non-cloneable types stay possible);
+`Copy` = plain by shape, no impls; `T: Copy` gives `T: Clone`, so a generic body bound by
+`Copy` may call `.clone()`. `Clone` is a normal trait (non-cloneable types stay possible);
 std implements it for every std type. Link resolves `clone` on a type plain at the instance to
 the value itself: no `clone` instance, no call.
 

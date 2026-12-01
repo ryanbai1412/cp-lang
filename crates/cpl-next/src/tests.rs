@@ -72,6 +72,7 @@ mod global_query;
 mod instances;
 mod libraries;
 mod one_error;
+mod own_grid;
 mod reach;
 mod run_io;
 mod stack;

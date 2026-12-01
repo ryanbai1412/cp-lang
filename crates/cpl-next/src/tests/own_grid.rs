@@ -1,0 +1,195 @@
+//! The ownership grid: each rule × value kind × context as a snippet with its verdict, checked
+//! in process (plan/next/research/ownership-v2/p17-plan.md, p1.7.6). A plain kind copies, so
+//! every rule accepts it; a heap kind, or an opaque generic `T`, gets the rule's code.
+
+use super::*;
+
+/// A value kind: its type, two values of it, and whether it copies. A generic kind's values
+/// come from its fn's params, so its contexts are fn bodies.
+struct Kind {
+    name: &'static str,
+    ty: &'static str,
+    vals: (&'static str, &'static str),
+    plain: bool,
+    bound: Option<&'static str>,
+}
+
+const KINDS: &[Kind] = &[
+    Kind {
+        name: "Int",
+        ty: "Int",
+        vals: ("1", "2"),
+        plain: true,
+        bound: None,
+    },
+    Kind {
+        name: "Str",
+        ty: "Str",
+        vals: ("\"x\"", "\"y\""),
+        plain: false,
+        bound: None,
+    },
+    Kind {
+        name: "List",
+        ty: "List<Int>",
+        vals: ("[1]", "[2]"),
+        plain: false,
+        bound: None,
+    },
+    Kind {
+        name: "T",
+        ty: "T",
+        vals: ("1", "2"),
+        plain: false,
+        bound: Some("T: Clone"),
+    },
+    Kind {
+        name: "T:Copy",
+        ty: "T",
+        vals: ("1", "2"),
+        plain: true,
+        bound: Some("T: Copy"),
+    },
+];
+
+/// A rule: a body over the two values `a` and `b`, and the code a heap kind gets.
+struct Rule {
+    name: &'static str,
+    body: &'static str,
+    heap: Option<&'static str>,
+}
+
+const RULES: &[Rule] = &[
+    Rule {
+        name: "use after move",
+        body: "let c = a\nlet d = a",
+        heap: Some("E0608"),
+    },
+    Rule {
+        name: "move into a list",
+        body: "let xs = [a]\nlet d = a",
+        heap: Some("E0608"),
+    },
+    Rule {
+        name: "write while an item is lent",
+        body: "var xs = [a]\nlet r = xs[0]\nxs.push(b)\nlet s = r",
+        heap: Some("E0602"),
+    },
+    Rule {
+        name: "clone then use",
+        body: "let c = a.clone()\nlet d = a",
+        heap: None,
+    },
+    Rule {
+        name: "reassign after move",
+        body: "let c = a\na = b\nlet d = a",
+        heap: None,
+    },
+    Rule {
+        name: "move in a loop",
+        body: "for i in 0..2:\n    let c = a",
+        heap: Some("E0608"),
+    },
+];
+
+const CONTEXTS: &[&str] = &["top", "fn", "loop"];
+
+fn indent(s: &str, by: &str) -> String {
+    s.lines().map(|l| format!("{by}{l}\n")).collect()
+}
+
+/// The program for `rule` over `kind` in context `cx`. `a` and `b` are made fresh where the
+/// body runs, so a loop's body moves nothing made outside it.
+fn program(rule: &Rule, kind: &Kind, cx: &str) -> String {
+    let (x, y) = kind.vals;
+    let decls = match kind.bound {
+        Some(_) if kind.plain => "var a = p\nvar b = q\n".to_string(),
+        Some(_) => "var a = p.clone()\nvar b = q.clone()\n".to_string(),
+        None => format!("var a: {t} = {x}\nvar b: {t} = {y}\n", t = kind.ty),
+    };
+    let body = decls + rule.body + "\n";
+    let body = match cx {
+        "loop" => format!("for k in 0..1:\n{}", indent(&body, "    ")),
+        _ => body,
+    };
+    match (kind.bound, cx) {
+        (Some(b), _) => format!(
+            "fn go<{b}>(p: T, q: T):\n{}go({x}, {y})\n",
+            indent(&body, "    ")
+        ),
+        (None, "top") => body,
+        (None, _) => format!("fn go():\n{}go()\n", indent(&body, "    ")),
+    }
+}
+
+/// What the compiler says: `ok`, or the codes of its errors.
+fn verdict(src: &str) -> String {
+    match compile(src, &Roots::std(), false, None, Checks::CHECKED) {
+        Ok(_) => "ok".into(),
+        Err(ds) => {
+            let mut codes: Vec<String> = (ds.iter())
+                .filter_map(|d| {
+                    let s = d.to_string();
+                    let i = s.find(": E")?;
+                    Some(s[i + 2..i + 7].to_string())
+                })
+                .collect();
+            codes.dedup();
+            codes.join(",")
+        }
+    }
+}
+
+/// A cell the checker gets wrong today, with the p1.7 step that fixes it.
+fn known(r: &Rule, k: &Kind) -> Option<&'static str> {
+    match (k.name, r.heap) {
+        ("T", Some(_)) => Some("p1.7.2: `own::check` checks a generic body where it is defined"),
+        ("T:Copy", _) if r.name == "clone then use" => Some("p1.7.4: `T: Copy` gives `Clone`"),
+        _ => None,
+    }
+}
+
+#[test]
+fn the_ownership_grid_holds() {
+    let mut cells = Vec::new();
+    for r in RULES {
+        for k in KINDS {
+            let cxs = if k.bound.is_some() {
+                &CONTEXTS[1..]
+            } else {
+                CONTEXTS
+            };
+            for cx in cxs {
+                let want = if k.plain {
+                    "ok"
+                } else {
+                    r.heap.unwrap_or("ok")
+                };
+                cells.push((r, k, *cx, want, program(r, k, cx)));
+            }
+        }
+    }
+    let got: Vec<String> = std::thread::scope(|s| {
+        let hs: Vec<_> = (cells.chunks(cells.len().div_ceil(6)))
+            .map(|ch| s.spawn(move || ch.iter().map(|c| verdict(&c.4)).collect::<Vec<_>>()))
+            .collect();
+        hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    let mut wrong = Vec::new();
+    for ((r, k, cx, want, src), got) in cells.iter().zip(&got) {
+        let cell = format!("{} × {} × {cx}", r.name, k.name);
+        match (got == want, known(r, k)) {
+            (false, None) => wrong.push(format!("{cell}: want {want}, got {got}\n{src}")),
+            (true, Some(step)) => wrong.push(format!(
+                "{cell} is right now; drop it from `known` ({step})"
+            )),
+            _ => {}
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} cells:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
