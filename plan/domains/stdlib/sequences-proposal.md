@@ -1,6 +1,8 @@
 # Sequences, iterators and generators: a proposal
 
 Status: draft for Ryan and Devin to align on. Nothing here is implemented.
+> Names in this doc are superseded by `sequences-api.md`: the result type is `Entry<K, T>` with `.key` and `.val` (was `Found` / `.idx`).
+
 
 ## Summary
 
