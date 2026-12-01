@@ -1,7 +1,8 @@
 //! `cargo xtask work [--fix] [--time]`: the reference files' deterministic work (check
 //! counter.check-work): each one's query keys and emitted C++ bytes, from `cpl-next FILE
 //! --work`, as `work.REF.keys` and `work.REF.cpp-bytes` rows of `tests/metrics.toml`, which
-//! may only fall. Keys, not query runs: how many rounds a cycle takes to settle varies with
+//! may only fall, with its instance counts (counter.instances) as `work.REF.insts`, `.widest`
+//! and `.fns`. Keys, not query runs: how many rounds a cycle takes to settle varies with
 //! thread order. `--time` is check bench.check-cold: each reference's cold `--check` wall
 //! time on a release build, median of five, against 150 ms (nightly; Markdown on stdout).
 use crate::metrics::{self, Dir, Metrics, METRICS};
@@ -53,7 +54,7 @@ fn measure(root: &Path, bin: &str) -> Result<Metrics, String> {
             let Some((k, v)) = line.split_once('\t') else {
                 continue;
             };
-            if k == "queries" || k == "cpp-bytes" {
+            if ["queries", "cpp-bytes", "insts", "widest", "fns"].contains(&k) {
                 let v = v
                     .parse()
                     .map_err(|_| format!("{file}: bad count `{line}`"))?;
@@ -79,9 +80,8 @@ fn count(root: &Path, bin: &str, fix: bool) -> Vec<String> {
         .into_iter()
         .map(|w| format!("{METRICS}: {w}; fix it, or add a debt row `metric: NAME`"))
         .collect();
-    let mut next = recorded.clone();
+    let mut next = metrics::advanced(&recorded, &measured);
     next.retain(|k, _| !k.starts_with("work.") || measured.contains_key(k));
-    next.extend(measured);
     if next != recorded && out.is_empty() {
         match fix {
             true => {

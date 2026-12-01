@@ -261,8 +261,15 @@ pub fn record(r: &Record) -> Result<(), String> {
         std::fs::write(found.join("kept.txt"), &kept).unwrap();
     }
     let front = front_times(&cases);
+    let counted: crate::counts::Rows = {
+        let c = COUNTS.lock().unwrap();
+        (cases.iter())
+            .filter_map(|(id, p)| Some((id.clone(), *c.get(p)?)))
+            .collect()
+    };
     for (name, text) in [
         ("front.tsv", &front),
+        ("instances.tsv", &crate::counts::render(&counted)),
         ("times.tsv", &times),
         ("status.tsv", &status::render(&got)),
         ("queue.txt", &queue),
@@ -301,6 +308,9 @@ pub fn record(r: &Record) -> Result<(), String> {
     gone.iter()
         .for_each(|key| println!("gone: {key}: its row is dropped"));
     let bless = r.bless;
+    off.extend(crate::counts::settle(root, &counted, bless, |c| {
+        on_disk.contains(c)
+    }));
     let merged = status::merge(&listed, &got, &gone, bless, &owed);
     if merged != listed {
         std::fs::write(&path, status::render(&merged)).unwrap();
@@ -319,9 +329,10 @@ pub fn record(r: &Record) -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "{} rows of {} cases got worse than {STATUS} says, or have no row (CPL_BLESS=1 records them):\n{}",
+        "{} rows of {} cases got worse than {STATUS} or {} say, or have no row (CPL_BLESS=1 records them):\n{}",
         off.len(),
         cases.len(),
+        crate::counts::INSTANCES,
         off.join("\n")
     ))
 }

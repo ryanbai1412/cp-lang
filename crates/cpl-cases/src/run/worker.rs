@@ -220,6 +220,10 @@ pub static ERROR_TYPED: std::sync::Mutex<std::collections::BTreeSet<u64>> =
 /// bench.corpus-front); a kept run's is not this compile's, so kept runs have none.
 pub static FRONT: std::sync::Mutex<BTreeMap<PathBuf, u64>> = std::sync::Mutex::new(BTreeMap::new());
 
+/// Each compiled case's counts, from its worker's `counts` (check counter.instances).
+pub static COUNTS: std::sync::Mutex<BTreeMap<PathBuf, crate::counts::Counts>> =
+    std::sync::Mutex::new(BTreeMap::new());
+
 thread_local! {
     static WORKER: std::cell::RefCell<Option<Worker>> = const { std::cell::RefCell::new(None) };
 }
@@ -266,6 +270,9 @@ impl<'a> Forms<'a> {
                     FRONT.lock().unwrap().insert(path.to_path_buf(), ms);
                 }
             }
+        }
+        if let Some(c) = read("counts").and_then(|t| crate::counts::of_worker(&t)) {
+            COUNTS.lock().unwrap().insert(path.to_path_buf(), c);
         }
         if read("error-typed").is_some_and(|t| !t.is_empty()) {
             let text = std::fs::read(path).unwrap_or_default();

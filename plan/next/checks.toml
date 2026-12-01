@@ -380,7 +380,9 @@ step = "p1.6"
 id = "counter.instances"
 tier = "blocking"
 oracle = "instances and emitted functions per case are counted and ratcheted (no mode explosion)"
-built = false
+# cpl-cases::counts: every run settles each case's counts against tests/instances.tsv; the
+# reference files' are work.REF.insts/.widest/.fns in tests/metrics.toml (`xtask work`).
+built = true
 step = "p1.6"
 
 [[check]]

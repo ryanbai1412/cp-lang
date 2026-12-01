@@ -1,0 +1,150 @@
+//! Check counter.instances: each case's instances, the most instances of any one generic item
+//! and the fns the engine and the C++ run, as rows of `tests/instances.tsv` that may only fall.
+//! A change that multiplies instances, one per ownership mode say (plan/next/design/ir.md D6),
+//! fails on every case it grows; a `counter: CASE` row of `tests/debt.toml` is the escape.
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+pub const INSTANCES: &str = "tests/instances.tsv";
+/// The counts, in a row's order, as `cpl-next --work` and a worker's `counts` file name them.
+pub const NAMES: [&str; 3] = ["insts", "widest", "fns"];
+
+pub type Counts = [u64; 3];
+pub type Rows = BTreeMap<String, Counts>;
+
+/// A worker's `counts` file: `NAME<TAB>N` a line, every one of [`NAMES`].
+pub fn of_worker(text: &str) -> Option<Counts> {
+    let given: BTreeMap<&str, u64> = (text.lines())
+        .filter_map(|l| l.split_once('\t'))
+        .filter_map(|(k, v)| Some((k, v.parse().ok()?)))
+        .collect();
+    let mut c = [0; 3];
+    for (i, name) in NAMES.iter().enumerate() {
+        c[i] = *given.get(name)?;
+    }
+    Some(c)
+}
+
+pub fn parse(text: &str) -> Result<Rows, String> {
+    let header = format!("case\t{}", NAMES.join("\t"));
+    let mut lines = text.lines();
+    if lines.next().is_some_and(|h| h != header) {
+        return Err(format!("the header is not `{header}`"));
+    }
+    (lines.enumerate())
+        .map(|(i, l)| {
+            let bad = || {
+                format!(
+                    "line {}: `{l}` is not CASE and {} counts",
+                    i + 2,
+                    NAMES.len()
+                )
+            };
+            let mut cells = l.split('\t');
+            let case = cells.next().ok_or_else(bad)?.to_string();
+            let n: Vec<u64> = cells
+                .map(|c| c.parse().map_err(|_| bad()))
+                .collect::<Result<_, _>>()?;
+            Ok((case, n.try_into().map_err(|_| bad())?))
+        })
+        .collect()
+}
+
+pub fn render(rows: &Rows) -> String {
+    let mut s = format!("case\t{}\n", NAMES.join("\t"));
+    for (case, c) in rows {
+        let c: Vec<String> = c.iter().map(u64::to_string).collect();
+        s += &format!("{case}\t{}\n", c.join("\t"));
+    }
+    s
+}
+
+/// The cases a `counter: CASE` debt row lets grow.
+pub fn owed(ledger: &str) -> BTreeSet<String> {
+    (ledger.lines())
+        .filter_map(|l| {
+            l.trim()
+                .strip_prefix("item")?
+                .trim_start()
+                .strip_prefix('=')
+        })
+        .filter_map(|v| v.trim().strip_prefix("\"counter:")?.strip_suffix('"'))
+        .map(|c| c.trim().to_string())
+        .collect()
+}
+
+/// `got`'s cases whose counts grew past their row, one line each.
+pub fn worse(listed: &Rows, got: &Rows) -> Vec<String> {
+    (got.iter())
+        .filter_map(|(case, c)| Some((case, listed.get(case)?, c)))
+        .filter(|(_, was, c)| was.iter().zip(*c).any(|(w, n)| n > w))
+        .map(|(case, was, c)| format!("{case}: counter grew: {NAMES:?} {was:?} -> {c:?}"))
+        .collect()
+}
+
+/// `listed` with `got` in: new rows and rows no count of which grew always, grown ones when
+/// `bless` or owed; rows of cases `kept` refuses dropped.
+pub fn merge(
+    listed: &Rows,
+    got: &Rows,
+    bless: bool,
+    owed: &BTreeSet<String>,
+    kept: impl Fn(&str) -> bool,
+) -> Rows {
+    let grew: BTreeSet<&str> = (worse(listed, got).iter())
+        .filter_map(|l| l.split_once(": ").map(|(c, _)| c.to_string()))
+        .filter(|c| !bless && !owed.contains(c))
+        .map(|c| got.get_key_value(&c).map_or("", |(k, _)| k.as_str()))
+        .collect();
+    let mut out = listed.clone();
+    out.extend(
+        (got.iter())
+            .filter(|(c, _)| !grew.contains(c.as_str()))
+            .map(|(c, n)| (c.clone(), *n)),
+    );
+    out.retain(|c, _| kept(c));
+    out
+}
+
+/// Settles a run's counts against `root`'s [`INSTANCES`]: writes the merged rows and returns
+/// the grown cases no debt row owes, which fail the run unless `bless`.
+pub fn settle(root: &Path, got: &Rows, bless: bool, kept: impl Fn(&str) -> bool) -> Vec<String> {
+    let path = root.join(INSTANCES);
+    let listed = parse(&std::fs::read_to_string(&path).unwrap_or_default()).unwrap_or_default();
+    let owed = owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
+    let merged = merge(&listed, got, bless, &owed, kept);
+    if merged != listed {
+        let _ = std::fs::write(&path, render(&merged));
+    }
+    let grown = worse(&listed, got);
+    grown
+        .into_iter()
+        .filter(|l| !owed.iter().any(|c| l.starts_with(&format!("{c}: "))))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rows(r: &[(&str, Counts)]) -> Rows {
+        r.iter().map(|(c, n)| (c.to_string(), *n)).collect()
+    }
+
+    #[test]
+    fn a_grown_count_is_kept_out_and_reported_unless_owed() {
+        let listed = rows(&[("a", [3, 1, 3]), ("b", [5, 2, 5]), ("gone", [1, 1, 1])]);
+        let got = rows(&[("a", [4, 1, 3]), ("b", [4, 2, 4]), ("new", [9, 9, 9])]);
+        assert_eq!(worse(&listed, &got).len(), 1);
+        let kept = |c: &str| c != "gone";
+        let m = merge(&listed, &got, false, &BTreeSet::new(), kept);
+        assert_eq!(
+            m,
+            rows(&[("a", [3, 1, 3]), ("b", [4, 2, 4]), ("new", [9, 9, 9])])
+        );
+        let owed = owed("item = \"counter: a\"\n");
+        assert_eq!(merge(&listed, &got, false, &owed, kept)["a"], [4, 1, 3]);
+        assert_eq!(parse(&render(&m)), Ok(m));
+        assert_eq!(of_worker("insts\t2\nwidest\t1\nfns\t2\n"), Some([2, 1, 2]));
+    }
+}

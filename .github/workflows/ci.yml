@@ -127,4 +127,5 @@ jobs:
           path: |
             target/cpl-next/shard-*/status.tsv
             target/cpl-next/shard-*/front.tsv
+            target/cpl-next/shard-*/instances.tsv
           retention-days: 7

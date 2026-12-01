@@ -187,6 +187,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             let front = started.elapsed().as_millis();
             match (program, interactor) {
                 (Ok(c), Ok(interactor)) => {
+                    write(dir, "counts", &c.counts());
                     let budget = limit.saturating_sub(started.elapsed());
                     let c = (&*c, interactor.as_ref());
                     match &kept {

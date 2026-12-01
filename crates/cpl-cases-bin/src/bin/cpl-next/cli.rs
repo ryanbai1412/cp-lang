@@ -115,7 +115,8 @@ pub fn program_and_judge(
 }
 
 /// `--work`: the build's deterministic work, `NAME<TAB>COUNT` per line (check
-/// counter.check-work): each query's keys, their total and the emitted C++'s bytes.
+/// counter.check-work): each query's keys, their total and the emitted C++'s bytes, then the
+/// instance counts (counter.instances).
 fn work(session: &Session, c: &Program) -> ! {
     let keys = session.keys();
     let total: usize = keys.values().sum();
@@ -124,6 +125,7 @@ fn work(session: &Session, c: &Program) -> ! {
         println!("query.{q}\t{n}");
     }
     println!("queries\t{total}\ncpp-bytes\t{}", c.cpp().len());
+    print!("{}", c.counts());
     std::process::exit(0)
 }
 

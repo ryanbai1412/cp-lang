@@ -10,7 +10,8 @@
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`.
 //! `merge` records rows another run wrote instead, such as CI's shards' `status.tsv`
-//! artifacts, which hold the C++ rows a local run never builds. `worse` fails when a commit in
+//! artifacts, which hold the C++ rows a local run never builds; given shards' `instances.tsv`,
+//! it records their counts in `tests/instances.tsv` instead (check counter.instances). `worse` fails when a commit in
 //! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
 //! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
 //! `front` reads runs' `front.tsv` files, such as CI's shards', and prints the front-end p95
@@ -91,11 +92,16 @@ fn main() -> ExitCode {
 fn merge(args: Vec<String>) -> ExitCode {
     use cpl_cases::status;
     let bless = args.iter().any(|a| a == "--bless");
-    let files: Vec<&String> = args.iter().filter(|a| *a != "--bless").collect();
-    if files.is_empty() {
-        return usage("merge needs the status files to merge");
+    let (counted, files): (Vec<&String>, Vec<&String>) = (args.iter())
+        .filter(|a| *a != "--bless")
+        .partition(|a| a.ends_with("instances.tsv"));
+    if files.is_empty() && counted.is_empty() {
+        return usage("merge needs the status or instances files to merge");
     }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if !counted.is_empty() {
+        return merge_counts(&root, &counted, bless);
+    }
     let path = root.join("tests/status.tsv");
     let mut got = status::Rows::new();
     for f in files {
@@ -132,6 +138,27 @@ fn merge(args: Vec<String>) -> ExitCode {
             " (kept out; --bless records them)"
         }
     );
+    ExitCode::SUCCESS
+}
+
+/// Records shards' `instances.tsv` rows in `tests/instances.tsv` (check counter.instances):
+/// new and fallen rows always, grown ones with `--bless` or a `counter: CASE` debt row.
+fn merge_counts(root: &std::path::Path, files: &[&String], bless: bool) -> ExitCode {
+    use cpl_cases::counts;
+    let mut got = counts::Rows::new();
+    for f in files {
+        match counts::parse(&std::fs::read_to_string(f).unwrap_or_default()) {
+            Ok(rows) => got.extend(rows),
+            Err(e) => return usage(&format!("{f}: {e}")),
+        }
+    }
+    let on_disk: std::collections::BTreeSet<String> = cpl_cases::run::all_cases(root)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    let grown = counts::settle(root, &got, bless, |c| on_disk.contains(c));
+    grown.iter().for_each(|l| println!("worse: {l}"));
+    println!("cpl-cases: {} cases read, {} grown", got.len(), grown.len());
     ExitCode::SUCCESS
 }
 
