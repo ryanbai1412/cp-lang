@@ -1,0 +1,178 @@
+element moved out of mut self	std/deque.cp:152	pub fn pop(mut self) -> ?T:	return Some(buf[(head + n) & mask].clone())
+element moved out of mut self	std/deque.cp:166	pub fn pop_front(mut self) -> ?T:	let x = buf[head].clone()
+element moved out of mut self	std/deque.cp:460	pub fn pop(mut self) -> ?T:	let x = val[tail].clone()
+element moved out of mut self	std/deque.cp:475	pub fn pop_front(mut self) -> ?T:	let x = val[head].clone()
+element moved out of mut self	std/tree.cp:2173	fn pull(mut self, x: V):	var s = val[x].clone()
+element moved out of mut self	std/tree.cp:2516	fn pull(mut self, x: V):	var s = val[x].clone()
+loop item kept	std/graph.cp:1230	pub fn tight<G: Next<V>>(self, g: G) -> [V]List<G.Arc> where W: Add + 	res[u].push(a.clone())
+loop item kept	std/graph.cp:1332	?	back[v] = Some((from: u, via: a.clone()))
+loop item kept	std/graph.cp:1378	?	back[v] = Some((from: u, via: a.clone()))
+loop item kept	std/graph.cp:1434	?	back[v] = Some((from: u, via: a.clone()))
+loop item kept	std/graph.cp:1523	?	back[a.to] = Some((from: u, via: a.clone()))
+loop item kept	std/graph.cp:2277	?	back[a.to] = Some((from: u, via: a.clone()))
+loop item kept	std/graph.cp:2362	pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(g: WeightedNext<V, W	ans.push(d.clone())
+loop item kept	std/graph.cp:3407	?	let w = h.w[top].clone()
+loop item kept	std/graph.cp:3982	pub fn transpose(self) -> Graph<V, G.Arc>:	tarcs.push(a.clone())
+loop item kept	std/hashmap.cp:423	pub fn absorb(mut self, mut other: Counter<K, V>):	if let cur = m.get(k): self.set(k.clone(), cur + v)
+loop item kept	std/hashmap.cp:424	pub fn absorb(mut self, mut other: Counter<K, V>):	else: self.set(k.clone(), v)
+loop item kept	std/heap.cp:1157	fn adopt(mut self, from: MeldHeaps<T>, h: Meld<T>) -> Meld<T>:	_nodes.push(n.clone())
+loop item kept	std/heap.cp:1158	fn adopt(mut self, from: MeldHeaps<T>, h: Meld<T>) -> Meld<T>:	if offsets: _adds.push(if from._adds.len > 0: from._adds[s].clone() else: None)
+loop item kept	std/list.cp:111	pub fn fill(mut self, x: T) where T: Clone:	raw_set(mut buf, i, x.clone())
+loop item kept	std/matrix.cp:226	pub fn from_rows(grid: List<List<T>>) -> Mat<T> where T: Clone:	for x in row: d.push(x.clone())
+loop item kept	std/matrix.cp:84	pub fn of(rows: List<List<T>>) -> Mat<T> where T: Clone:	for x in row: d.push(x.clone())
+loop item kept	std/mod.cp:234	fn grow(self, want: Int):	f.push(acc.clone())
+loop item kept	std/mod.cp:239	fn grow(self, want: Int):	g[i] = inv.clone()
+loop item kept	std/seq.cp:1376	fn min<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> 	if by(x) < by(b) or (last and by(x) == by(b)): best = Some(x.clone())
+loop item kept	std/seq.cp:1377	fn min<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> 	else: best = Some(x.clone())
+loop item kept	std/seq.cp:1405	fn max<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> 	if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x.clone())
+loop item kept	std/seq.cp:1406	fn max<K: Ord>(self, by: T -> K = x => x, ties: Ties = Ties.First) -> 	else: best = Some(x.clone())
+loop item kept	std/seq.cp:1440	fn minmax<K: Ord>(self, by: T -> K = x => x) -> ?(T, T) where T: Clone	if by(x) < by(lo): best = Some((x.clone(), hi.clone()))
+loop item kept	std/seq.cp:1441	fn minmax<K: Ord>(self, by: T -> K = x => x) -> ?(T, T) where T: Clone	elif by(x) > by(hi): best = Some((lo.clone(), x.clone()))
+loop item kept	std/seq.cp:1442	fn minmax<K: Ord>(self, by: T -> K = x => x) -> ?(T, T) where T: Clone	else: best = Some((x.clone(), x.clone()))
+loop item kept	std/seq.cp:1510	fn min_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: In	best = Some((x.clone(), k))
+loop item kept	std/seq.cp:1514	fn min_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: In	best = Some((x.clone(), k))
+loop item kept	std/seq.cp:1532	fn max_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: In	best = Some((x.clone(), k))
+loop item kept	std/seq.cp:1536	fn max_count<K: Ord>(self, by: T -> K = x => x) -> ?(val: T, count: In	best = Some((x.clone(), k))
+loop item kept	std/seq.cp:1554	fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, 	chain.push(x.clone())
+loop item kept	std/seq.cp:1556	fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, 	else: same.push(x.clone())
+loop item kept	std/seq.cp:1627	fn reduce(self, f: (T, T) -> T) -> ?T where T: Clone:	else: acc = Some(x.clone())
+loop item kept	std/seq.cp:1645	fn find(self, p: T -> Bool) -> ?T where T: Clone:	if p(x): return Some(x.clone())
+loop item kept	std/seq.cp:1676	fn deduped(self) -> List<T> where T: Eq + Clone:	out.push(x.clone())
+loop item kept	std/seq.cp:188	pub fn rfind<S: Bidir<T>, T: Clone>(self: S, p: T -> Bool) -> ?T:	if p(x): return Some(x.clone())
+loop item kept	std/seq.cp:2664	pub fn all_some<S: Seq<?U>, U: Clone>(self: S) -> ?List<U>:	if let y = x: out.push(y.clone())
+loop item kept	std/seq.cp:2715	pub fn with_next<S: Seq<T>, T: Clone>(self: S) -> yields (T, ?T):	if let p = prev: yield (p, Some(x.clone()))
+loop item kept	std/seq.cp:2716	pub fn with_next<S: Seq<T>, T: Clone>(self: S) -> yields (T, ?T):	prev = Some(x.clone())
+loop item kept	std/seq.cp:2805	fn keep_k<S: Seq<T>, T: Clone, K>(self: S, k: Int, by: T -> K, first: 	ps.push((by(x), i, x.clone()))
+loop item kept	std/seq.cp:2865	pub fn adjacent_diff<S: Seq<T>, T: Sub + Clone>(self: S) -> List<T>:	else: out.push(x.clone())
+loop item kept	std/seq.cp:2866	pub fn adjacent_diff<S: Seq<T>, T: Sub + Clone>(self: S) -> List<T>:	prev = Some(x.clone())
+loop item kept	std/seq.cp:3083	pub fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq + Clone>(self	left[x.clone()] = if c == None: 1 else: c! + 1
+loop item kept	std/seq.cp:3088	pub fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq + Clone>(self	left[y.clone()] = c! - 1
+loop item kept	std/seq.cp:415	pub fn partition<S: Seq<T>, T: Clone>(self: S, keep: T -> Bool) -> (Li	if keep(x): yes.push(x.clone())
+loop item kept	std/seq.cp:416	pub fn partition<S: Seq<T>, T: Clone>(self: S, keep: T -> Bool) -> (Li	else: no.push(x.clone())
+loop item kept	std/seq.cp:578	@get pub fn adjacent<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):	prev = Some(x.clone())
+loop item kept	std/seq.cp:607	@get pub fn with_prev<S: Seq<T>, T: Clone>(self: S) -> yields (?T, T):	yield (prev.clone(), x.clone())
+loop item kept	std/seq.cp:608	@get pub fn with_prev<S: Seq<T>, T: Clone>(self: S) -> yields (?T, T):	prev = Some(x.clone())
+loop item kept	std/seq.cp:626	pub fn cyclic_pairs<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):	else: first_val = x.clone()
+loop item kept	std/seq.cp:627	pub fn cyclic_pairs<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):	prev = x.clone()
+loop item kept	std/seq.cp:653	pub fn unzip<S: Seq<(A, B)>, A: Clone, B: Clone>(self: S) -> (List<A>,	xs.push(x.clone())
+loop item kept	std/seq.cp:654	pub fn unzip<S: Seq<(A, B)>, A: Clone, B: Clone>(self: S) -> (List<A>,	ys.push(y.clone())
+loop item kept	std/window.cp:28	pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq + Clone, M: Op<T	w.push(self.nth(i).clone())
+read param kept or returned	std/deque.cp:385	pub fn from_list(xs: List<T>) -> LinkedList<T> where T: Clone:	for x in xs: l.push(x.clone())
+read param kept or returned	std/graph.cp:2404	pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g	cyc.push(par_arc[v]!.clone())
+read param kept or returned	std/graph.cp:3465	fn arb_push<W: Add + Sub + Zero + Clone>(mut h: ArbHeap<W>, a: Int):	let d = h.lazy[a].clone()
+read param kept or returned	std/hashmap.cp:186	pub fn take(mut self) -> FlatMap<V> where V: Clone:	let out = FlatMap(k2, v2, s2, default_val.clone(), salt, live, used)
+read param kept or returned	std/hashmap.cp:294	pub fn new(xs: Seq<K> = List<K>(); init: V = V.default()) -> Counter<K	for x in xs: c.add(x.clone(), V(1))
+read param kept or returned	std/hashmap.cp:307	pub fn of(xs: List<K>) -> Counter<K, Int>:	for x in xs: c.add(x.clone(), 1)
+read param kept or returned	std/heap.cp:128	?	fn copied(self) -> Heap<T> where T: Clone = Heap(xs: self.xs.clone(), lt: self.lt)
+read param kept or returned	std/heap.cp:224	pub fn push_all(mut self, items: Seq<T>) where T: Clone:	for x in items: self.push(x.clone())
+read param kept or returned	std/heap.cp:590	?	fn copied(self) -> MinMaxHeap<T> where T: Clone = MinMaxHeap(_xs: self._xs.clone(), lt: se
+read param kept or returned	std/heap.cp:864	pub fn push_all(mut self, items: Seq<T>):	for x in items: _pool.push(mut _h, x.clone())
+read param kept or returned	std/interval.cp:116	pub fn assign(mut self, r: Range<D>, val: T, on_old: (Range<D>, T) -> 	segs[sl] = (hi: lo, val: seg.val.clone())
+read param kept or returned	std/interval.cp:121	pub fn assign(mut self, r: Range<D>, val: T, on_old: (Range<D>, T) -> 	segs[hi] = (hi: seg.hi, val: seg.val.clone())
+read param kept or returned	std/interval.cp:132	pub fn assign(mut self, r: Range<D>, val: T, on_old: (Range<D>, T) -> 	segs[sl] = (hi: lo, val: seg.val.clone())
+read param kept or returned	std/lazy.cp:1011	fn down(mut self, t: Int):	let x = tg[t].clone()
+read param kept or returned	std/lazy.cp:1012	fn down(mut self, t: Int):	self.tag_node(ls[t], x.clone())
+read param kept or returned	std/lazy.cp:1013	fn down(mut self, t: Int):	self.tag_node(rs[t], x.clone())
+read param kept or returned	std/lazy.cp:458	pub fn new(	split: (F, Int) -> (F, F) = (f, _) => (f.clone(), f),
+read param kept or returned	std/lazy.cp:609	pub fn insert(mut self, var x: T):	nodes.push(TreapNode(None, None, p, 1, x.clone(), None, false))
+read param kept or returned	std/lazy.cp:693	pub fn erase_at(mut self, pos: 0..) -> T:	let v = nodes[b!].val.clone()
+read param kept or returned	std/lazy.cp:750	fn copy_from(mut self, src: LazyTreap<T, F>, u: ?Int) -> ?Int:	nodes.push(TreapNode(l, r, n.pri, n.sz, n.val.clone(), n.tag.clone(), n.rev))
+read param kept or returned	std/lazy.cp:822	fn walk(self, u: ?Int, pend: ?F, tog: Bool, lim: Int, mut out: List<T>	out.push(v.clone())
+read param kept or returned	std/lazy.cp:869	pub fn new(	split: (F, Int) -> (F, F) = (f, _) => (f.clone(), f),
+read param kept or returned	std/list.cp:104	pub fn resize(mut self, k: Int, x: T) where T: Clone:	while hi < k: self.push(x.clone())
+read param kept or returned	std/list.cp:72	pub fn extend(mut self, xs: List<T>) where T: Clone:	for x in xs: self.push(x.clone())
+read param kept or returned	std/mod.cp:231	fn grow(self, want: Int):	var acc = f[have - 1].clone()
+read param kept or returned	std/mod.cp:236	fn grow(self, want: Int):	g[n - 1] = inv.clone()
+read param kept or returned	std/segtree.cp:282	fn push(mut self, p: Int, l: Int, r: Int, wl: Int, wr: Int, leaf: Bool	let f = lz[p].clone()
+read param kept or returned	std/seq.cp:160	@get pub fn first<S: Seq<T>, T: Clone>(self: S) -> ?T:	for x in self: return Some(x.clone())
+read param kept or returned	std/seq.cp:174	@get pub fn last<S: Bidir<T>, T: Clone>(self: S) -> ?T:	for x in self.iter_rev(): return Some(x.clone())
+read param kept or returned	std/seq.cp:2532	pub fn collect<S: Seq<T>, T: Clone>(self: S) -> List<T>:	let out: List<T> = [x.clone() for x in self]
+read param kept or returned	std/seq.cp:2938	pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: O	if out.len == 0 or out.last! != x: out.push(x.clone())
+read param kept or returned	std/seq.cp:664	pub fn get_or_insert<K: Ord + Clone, V>(mut self: Map<K, V>, k: K, var	if not (k in self): self[k.clone()] = v
+read param kept or returned	std/tree.cp:2160	fn turn(mut self, x: V):	agg[x] = m.reversed(agg[x].clone())
+read param kept or returned	std/tree.cp:2176	fn pull(mut self, x: V):	s = m.op(agg[c].clone(), s)
+read param kept or returned	std/tree.cp:2179	fn pull(mut self, x: V):	s = m.op(s, agg[c].clone())
+read param kept or returned	std/tree.cp:2494	fn turn(mut self, x: V):	agg[x] = act.over.reversed(agg[x].clone())
+read param kept or returned	std/tree.cp:2510	fn push(mut self, x: V):	let f = lz[x].clone()
+read param kept or returned	std/tree.cp:2519	fn pull(mut self, x: V):	s = act.over.op(agg[c].clone(), s)
+read param kept or returned	std/tree.cp:2522	fn pull(mut self, x: V):	s = act.over.op(s, agg[c].clone())
+read param kept or returned	std/tree.cp:3403	fn pull(mut self, x: Int):	var s = self.own(x).clone()
+read param kept or returned	std/tree.cp:3406	fn pull(mut self, x: Int):	s = m.op(agg[c].clone(), s)
+read param kept or returned	std/tree.cp:3409	fn pull(mut self, x: Int):	s = m.op(s, agg[c].clone())
+read param kept or returned	std/tree.cp:3660	fn push(mut self, x: Int):	let f = lz[x].clone()
+read param kept or returned	std/tree.cp:3666	fn pull(mut self, x: Int):	var s = self.own(x).clone()
+read param kept or returned	std/tree.cp:3669	fn pull(mut self, x: Int):	s = act.over.op(agg[c].clone(), s)
+read param kept or returned	std/tree.cp:3672	fn pull(mut self, x: Int):	s = act.over.op(s, agg[c].clone())
+read param kept or returned	std/window.cp:144	fn push_back(mut self, var x: T):	else: back = Some(x.clone())
+seed/identity value copied	std/algebra.cp:359	pub fn pow<T: Clone, M: FromOp<T>>(x: T, k: 0..; op: M) -> T:	var acc = m.id.clone()
+seed/identity value copied	std/deque.cp:105	fn grow_to(mut self, cap: Int, fill: T):	var nb = List.filled(cap, fill.clone())
+seed/identity value copied	std/lazy.cp:37	pub fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>> where T: Clone:	Monoid(Flip(b.id.clone(), b.id.clone()), (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped
+seed/identity value copied	std/seq.cp:1660	fn fold<M: FromOp<T>>(self, op: M) -> T where T: Clone:	var acc = m.id.clone()
+seed/identity value copied	std/tree.cp:836	pub fn fold_path<S: RangeFold<Pre, T>, T: Clone>(self, a: V, b: V, ds:	var acc = m.id.clone()
+trait impl fixed param mode	std/domains.cp:120	fn set(mut self, k: K, v: V):	slots[k.ord] = Some(v.clone())
+trait impl fixed param mode	std/hash.cp:227	fn at(mut self, k: K) -> lends mut V:	let d = self.find(k) ?? self.put(k.clone(), V.default())
+trait impl fixed param mode	std/hash.cp:238	fn set(mut self, k: K, v: V):	self[k] = v.clone()
+trait impl fixed param mode	std/hashmap.cp:603	fn pop(mut self, x: K):	self.add(x.clone(), -1)
+trait impl fixed param mode	std/list.cp:362	fn into(self) -> List<T>:	for x in self: xs.push(x.clone())
+trait impl fixed param mode	std/map.cp:390	fn at(mut self, k: K) -> lends mut V:	t.put(k.clone(), V.default())
+var param: free fn/ctor	std/deque.cp:38	pub fn of(var xs: List<T>) -> Deque<T>:	pub fn of(var xs: List<T>) -> Deque<T>:
+var param: method	std/algebra.cp:255	fn composed_in(self, new: F, var old: F) -> F:	fn composed_in(self, new: F, var old: F) -> F:
+var param: method	std/bag.cp:1396	pub fn join(mut self, var other: SortedSet<K>) = bag.join(other.bag)	pub fn join(mut self, var other: SortedSet<K>) = bag.join(other.bag)
+var param: method	std/bag.cp:1515	pub fn set(mut self, var k: K, var v: V):	pub fn set(mut self, var k: K, var v: V):
+var param: method	std/deque.cp:118	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/deque.cp:133	pub fn push_front(mut self, var x: T):	pub fn push_front(mut self, var x: T):
+var param: method	std/deque.cp:259	pub fn set(mut self, i: Int, var x: T):	pub fn set(mut self, i: Int, var x: T):
+var param: method	std/deque.cp:352	fn node(mut self, var x: T) -> Int:	fn node(mut self, var x: T) -> Int:
+var param: method	std/deque.cp:429	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/deque.cp:443	pub fn push_front(mut self, var x: T):	pub fn push_front(mut self, var x: T):
+var param: method	std/dp.cp:647	pub fn add(mut self, line: Line, var tag: P = ()):	pub fn add(mut self, line: Line, var tag: P = ()):
+var param: method	std/flow.cp:2386	fn rebuild(mut self, var take: [E]Bool)	fn rebuild(mut self, var take: [E]Bool)
+var param: method	std/hash.cp:148	fn put(mut self, var k: K, var v: V) -> Int:	fn put(mut self, var k: K, var v: V) -> Int:
+var param: method	std/hash.cp:300	pub fn insert(mut self, var x: T) -> Bool:	pub fn insert(mut self, var x: T) -> Bool:
+var param: method	std/hash.cp:310	pub fn add(mut self, var x: T) -> Bool = self.insert(x)	pub fn add(mut self, var x: T) -> Bool = self.insert(x)
+var param: method	std/hashmap.cp:345	pub fn set(mut self, var k: K, var v: V) where V: Eq:	pub fn set(mut self, var k: K, var v: V) where V: Eq:
+var param: method	std/hashmap.cp:359	pub fn add(mut self, var k: K, delta: V) where V: Eq:	pub fn add(mut self, var k: K, delta: V) where V: Eq:
+var param: method	std/heap.cp:1018	pub fn of(mut self, var xs: List<T>) -> Meld<T>:	pub fn of(mut self, var xs: List<T>) -> Meld<T>:
+var param: method	std/heap.cp:1061	pub fn push(mut self, mut h: Meld<T>, var x: T):	pub fn push(mut self, mut h: Meld<T>, var x: T):
+var param: method	std/heap.cp:1183	fn node(mut self, var x: T) -> Int:	fn node(mut self, var x: T) -> Int:
+var param: method	std/heap.cp:1405	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/heap.cp:145	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/heap.cp:189	pub fn push_pop(mut self, var x: T) -> T:	pub fn push_pop(mut self, var x: T) -> T:
+var param: method	std/heap.cp:207	pub fn replace_top(mut self, var x: T) -> ?T:	pub fn replace_top(mut self, var x: T) -> ?T:
+var param: method	std/heap.cp:326	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/heap.cp:339	pub fn remove(mut self, var x: T):	pub fn remove(mut self, var x: T):
+var param: method	std/heap.cp:667	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/heap.cp:854	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/lazy.cp:1129	pub fn apply(mut self, r: Range<D>, var tag: T):	pub fn apply(mut self, r: Range<D>, var tag: T):
+var param: method	std/lazy.cp:606	pub fn insert(mut self, var x: T):	pub fn insert(mut self, var x: T):
+var param: method	std/lazy.cp:617	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/lazy.cp:627	pub fn insert_at(mut self, pos: 0.., var x: T):	pub fn insert_at(mut self, pos: 0.., var x: T):
+var param: method	std/lazy.cp:898	pub fn push(mut self, s: ForestSeq, var x: T):	pub fn push(mut self, s: ForestSeq, var x: T):
+var param: method	std/lazy.cp:993	fn tag_node(mut self, t: Int, var x: T):	fn tag_node(mut self, t: Int, var x: T):
+var param: method	std/list.cp:55	pub fn insert(mut self, i: Int, var x: T):	pub fn insert(mut self, i: Int, var x: T):
+var param: method	std/literal.cp:13	fn push(mut self, var x: T)	fn push(mut self, var x: T)
+var param: method	std/map.cp:100	fn node(mut self, var k: K, var v: V) -> Int:	fn node(mut self, var k: K, var v: V) -> Int:
+var param: method	std/map.cp:116	fn ins(mut self, t: Int, var k: K, var v: V) -> Int:	fn ins(mut self, t: Int, var k: K, var v: V) -> Int:
+var param: method	std/map.cp:130	fn put(mut self, var k: K, var v: V):	fn put(mut self, var k: K, var v: V):
+var param: method	std/map.cp:255	pub fn insert(mut self, var x: T) -> Bool:	pub fn insert(mut self, var x: T) -> Bool:
+var param: method	std/map.cp:261	pub fn add(mut self, var x: T) -> Bool:	pub fn add(mut self, var x: T) -> Bool:
+var param: method	std/marks.cp:445	pub fn alloc(mut self, var x: T) -> Id<T>:	pub fn alloc(mut self, var x: T) -> Id<T>:
+var param: method	std/persistent.cp:57	pub fn alloc(mut self, var x: T) -> Id<T>:	pub fn alloc(mut self, var x: T) -> Id<T>:
+var param: method	std/seq.cp:1831	fn set(mut self, var k: K, var v: T)	fn set(mut self, var k: K, var v: T)
+var param: method	std/seq.cp:4199	fn push(mut self, var x: T)	fn push(mut self, var x: T)
+var param: method	std/seq.cp:663	pub fn get_or_insert<K: Ord + Clone, V>(mut self: Map<K, V>, k: K, var	pub fn get_or_insert<K: Ord + Clone, V>(mut self: Map<K, V>, k: K, var v: V) -> V:
+var param: method	std/window.cp:142	fn push_back(mut self, var x: T):	fn push_back(mut self, var x: T):
+var param: method	std/window.cp:263	fn push_entry(mut self, var x: T, b: Bool):	fn push_entry(mut self, var x: T, b: Bool):
+var param: method	std/window.cp:275	pub fn push(mut self, var x: T):	pub fn push(mut self, var x: T):
+var param: method	std/window.cp:64	pub fn push(mut self, var x: T, at: ?Int = None):	pub fn push(mut self, var x: T, at: ?Int = None):
+var param: trait impl	std/deque.cp:576	fn push(mut self, var x: T):	fn push(mut self, var x: T):
+var param: trait impl	std/deque.cp:591	fn set(mut self, k: Int, var v: T):	fn set(mut self, k: Int, var v: T):
+var param: trait impl	std/flow.cp:2421	fn rebuild(mut self, var take: [E]Bool):	fn rebuild(mut self, var take: [E]Bool):
+var param: trait impl	std/flow.cp:2487	fn rebuild(mut self, var take: [E]Bool):	fn rebuild(mut self, var take: [E]Bool):
+var param: trait impl	std/hash.cp:231	fn set(mut self, var k: K, var v: V):	fn set(mut self, var k: K, var v: V):
+var param: trait impl	std/hashmap.cp:600	fn push(mut self, var x: K):	fn push(mut self, var x: K):
+var param: trait impl	std/list.cp:297	fn push(mut self, var x: T):	fn push(mut self, var x: T):
+var param: trait impl	std/map.cp:395	fn set(mut self, var k: K, var v: V):	fn set(mut self, var k: K, var v: V):
+var param: trait impl	std/window.cp:174	fn push(mut self, var x: T):	fn push(mut self, var x: T):
+var param: trait impl	std/window.cp:181	fn push(mut self, var x: T) = self.push(x)	fn push(mut self, var x: T) = self.push(x)
+var param: trait impl	std/window.cp:186	fn push(mut self, var x: T) = self.push(x)	fn push(mut self, var x: T) = self.push(x)
