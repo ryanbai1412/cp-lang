@@ -173,6 +173,7 @@ fn unreferenced_scripts(root: &Path) -> Vec<String> {
     let texts: Vec<(String, String)> = [".github", ".githooks", "xtask", "scripts", "crates"]
         .iter()
         .flat_map(|d| files(&root.join(d), ""))
+        .chain([root.join("justfile")])
         .map(|f| (rel(root, &f), read(&f)))
         .collect();
     let scripts = root.join("scripts");

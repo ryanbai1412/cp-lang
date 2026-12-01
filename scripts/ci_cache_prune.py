@@ -13,11 +13,17 @@ it superseded goes now rather than at the next prune.
 Usage: uv run python scripts/ci_cache_prune.py [--dry-run] [--family-of KEY]...
 """
 import argparse
+import json
 import os
 import re
 import subprocess
 
-from ci_unstick import gh
+
+def gh(*args, body=None):
+    out = subprocess.run(["gh", "api", *args] + (["--input", "-"] if body else []),
+                         input=json.dumps(body) if body else None,
+                         check=True, capture_output=True, text=True).stdout
+    return json.loads(out) if out.strip() else None
 
 SUPERSEDED = re.compile(r"-(?:[0-9a-f]{64}|\d{10,})(?=-|$)")
 
