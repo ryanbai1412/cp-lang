@@ -4,7 +4,7 @@
 //!
 //! Rule: `errors/R11`, handbook/guidelines/errors-checklist.md#r11-a-trap-names-the-values-and-the-way-out.
 
-#[path = "support/cxx.rs"]
+#[path = "../../cpl-cases/src/run/cxx.rs"]
 mod cxx;
 
 use std::fs;

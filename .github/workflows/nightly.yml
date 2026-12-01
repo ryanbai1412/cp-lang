@@ -688,7 +688,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           target: dev
-      - run: cargo build -q -p cpl-next --bin cpl-next-oracle
+      - run: cargo build -q -p cpl-cases-bin --bin cpl-next-oracle
       - shell: bash
         run: cargo run -q -p cpl-cases --bin cpl-cases -- determinism --oracle target/debug/cpl-next-oracle | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -707,7 +707,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           target: dev
-      - run: cargo build -q -p cpl-next --bin cpl-next-oracle
+      - run: cargo build -q -p cpl-cases-bin --bin cpl-next-oracle
       - shell: bash
         run: cargo run -q -p cpl-cases --bin cpl-cases -- std-rename --oracle target/debug/cpl-next-oracle ${{ matrix.module }} | tee -a "$GITHUB_STEP_SUMMARY"
 

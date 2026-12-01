@@ -161,7 +161,7 @@ fn next_binary() -> Result<PathBuf, String> {
     for bin in [next.clone(), oracle_binary(&next)] {
         if !bin.exists() {
             return Err(format!(
-                "a `// engines: next` case needs `cpl-next` and `cpl-next-oracle` next to cpl-conform ({}); build them: cargo build -p cpl-next",
+                "a `// engines: next` case needs `cpl-next` and `cpl-next-oracle` next to cpl-conform ({}); build them: cargo build -p cpl-cases-bin",
                 bin.display()
             ));
         }

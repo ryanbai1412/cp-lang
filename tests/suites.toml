@@ -114,6 +114,15 @@ cmd = "cargo nextest run -p cpl-next"
 files = ["crates/cpl-next/tests/*.rs"]
 
 [[suite]]
+id = "cpl-cases-bin.tests"
+component = "cases"
+tier = "C"
+budget_s = 600
+reqs = []
+cmd = "cargo nextest run -p cpl-cases-bin -E 'not binary_id(cpl-cases-bin::programs) and not binary_id(cpl-cases-bin::facade_agreement)'"
+files = ["crates/cpl-cases-bin/tests/*.rs"]
+
+[[suite]]
 id = "cpl-next-interp.tests"
 component = "interp"
 tier = "C"

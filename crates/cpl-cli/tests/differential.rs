@@ -13,12 +13,12 @@
 //! The programs are split into `SHARDS` tests by a hash of their path, so
 //! the test runner spreads them over its threads and a new program moves
 //! no other between shards. A sanitized
-//! binary comes from the C++ cache the suites share (`support/cxx.rs`) while
+//! binary comes from the C++ cache the suites share (`cpl-cases/src/run/cxx.rs`) while
 //! the source, flags and compiler are unchanged; it is still run every time.
 
-#[path = "support/cxx.rs"]
+#[path = "../../cpl-cases/src/run/cxx.rs"]
 mod cxx;
-#[path = "support/parallel.rs"]
+#[path = "../../cpl-cases/src/run/parallel.rs"]
 mod parallel;
 use parallel::parallel;
 

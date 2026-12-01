@@ -14,6 +14,11 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 pub use cpl_next_base::build::{Checks, Entry};
 
+/// The hash of the std this build carries (`cpl-next --std-hash`).
+pub fn std_hash() -> String {
+    cpl_std::hash()
+}
+
 use crate::front::items::{Libraries, ModuleFile, Source};
 use crate::linked::{BuildKey, Built, Linked};
 use crate::{

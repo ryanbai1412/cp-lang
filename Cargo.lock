@@ -23,6 +23,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpl-cases-bin"
+version = "0.3.0"
+dependencies = [
+ "cpl-cases",
+ "cpl-diag",
+ "cpl-env",
+ "cpl-facade",
+ "cpl-json",
+ "cpl-next",
+ "cpl-next-base",
+ "cpl-next-interp",
+ "cpl-next-ir",
+ "mimalloc",
+]
+
+[[package]]
 name = "cpl-check"
 version = "0.3.0"
 dependencies = [
@@ -239,10 +255,6 @@ dependencies = [
  "cpl-cases",
  "cpl-config",
  "cpl-diag",
- "cpl-env",
- "cpl-facade",
- "cpl-json",
- "cpl-judge",
  "cpl-next-base",
  "cpl-next-check",
  "cpl-next-cpp",
@@ -258,8 +270,6 @@ dependencies = [
  "cpl-next-syntax",
  "cpl-next-ty",
  "cpl-std",
- "cpl-wait",
- "mimalloc",
 ]
 
 [[package]]

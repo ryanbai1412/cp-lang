@@ -9,7 +9,7 @@ use cpl_json::Value;
 use std::fs;
 use std::path::Path;
 
-#[path = "support/parallel.rs"]
+#[path = "../../cpl-cases/src/run/parallel.rs"]
 mod parallel;
 
 /// The lints whose claim is "this input traps here".

@@ -80,6 +80,12 @@ deps = [
     "cpl-config", "cpl-diag",
 ]
 
+# The case runner's binaries and the suites that drive them: above every compiler crate, and
+# never a dependency of a shipped one.
+[cpl-cases-bin]
+rank = 14
+deps = ["cpl-next", "cpl-next-base", "cpl-next-ir", "cpl-next-interp"]
+
 [cpl-facade]
 rank = 13
 deps = ["cpl-next", "cpl-next-base", "cpl-diag", "cpl-json"]

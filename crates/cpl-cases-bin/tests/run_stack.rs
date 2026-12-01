@@ -3,8 +3,7 @@
 //! interpreter gives no run past its depth cap; and a stack the machine will not give is an
 //! error saying so.
 
-#[path = "../../cpl-cli/tests/support/cxx.rs"]
-mod cxx;
+use cpl_cases::run::cxx;
 
 use cpl_next_ir::run::{HostFailure, EXIT_HOST_OVERFLOW, EXIT_REFUSED};
 use std::path::PathBuf;

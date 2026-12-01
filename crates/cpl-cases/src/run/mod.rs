@@ -2,10 +2,8 @@
 //! its header into rows of `tests/status.tsv` (plan/next/design/testing.md). [`init`] names the
 //! binaries and the checkout once per process; everything after reads that [`Config`].
 
-#[path = "../../../cpl-cli/tests/support/cxx.rs"]
 pub mod cxx;
 mod judge;
-#[path = "../../../cpl-cli/tests/support/parallel.rs"]
 pub mod parallel;
 mod proc;
 mod std_hash;

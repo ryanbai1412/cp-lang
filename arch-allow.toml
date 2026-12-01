@@ -230,7 +230,6 @@
 "crates/cpl-next-syntax/src/lexer.rs::token" = 200
 "crates/cpl-next-syntax/src/parser/pattern.rs::pattern_atom" = 90
 "crates/cpl-next-syntax/src/token.rs::describe" = 100
-"crates/cpl-next/src/bin/cpl-next-oracle.rs::every_case" = 90
 "crates/cpl-next/src/consts.rs::batch" = 90
 "crates/cpl-next/src/lib.rs::front" = 110
 
@@ -410,7 +409,6 @@
 "crates/cpl-next-ty/src/intr.rs" = 3
 "crates/cpl-next-ty/src/order.rs" = 4
 "crates/cpl-next-ty/src/ty.rs" = 6
-"crates/cpl-next/src/bin/cpl-next-oracle.rs" = 1
 "crates/cpl-next/src/consts.rs" = 6
 "crates/cpl-next/src/facade.rs" = 2
 "crates/cpl-next/src/front/items.rs" = 2

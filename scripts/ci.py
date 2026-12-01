@@ -80,7 +80,7 @@ def slow_filter() -> str:
 def partition_filter() -> str:
     """Nextest filter for every test a CI tests: partition leaves out: the --full tests, and the
     case lists, which the lists@ parts check by shard (unsharded, it alone outlasts a partition)."""
-    return f"{slow_filter()} or (binary_id(cpl-next::programs) & test(={LISTS_TEST}))"
+    return f"{slow_filter()} or (binary_id(cpl-cases-bin::programs) & test(={LISTS_TEST}))"
 
 
 def wall_filter() -> str:
@@ -683,9 +683,9 @@ class Tail:
             built.parent.mkdir(parents=True, exist_ok=True)
             built.touch()
         self.wasm()
-        self.step("cargo build -p cpl-cli -p cpl-conform -p cpl-next (the binaries the checks below run)")
-        if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-next"]):
-            raise Failed("cargo build -p cpl-cli -p cpl-conform -p cpl-next failed")
+        self.step("cargo build -p cpl-cli -p cpl-conform -p cpl-cases-bin (the binaries the checks below run)")
+        if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-cases-bin"]):
+            raise Failed("cargo build -p cpl-cli -p cpl-conform -p cpl-cases-bin failed")
 
     def _commit(self, sel: dict[str, str], logs: str) -> None:
         # First: the hook's 25 s cut allows a commit past any other step, so a slice
@@ -767,9 +767,9 @@ class Tail:
             # 12be3511f took next_wrong_accepts from 20 to 62 with every commit-tier test green.
             self.step("no core-05/core-06/std-seq case tests/status.tsv holds passing is accepted (cpl-next checker only)")
             test = "test(=guarded_rejections_stay_rejected)"
-            if self.call([*NEW_REDS, "cargo", "nextest", "run", "-p", "cpl-next", "--test", "programs", "-E", test]):
+            if self.call([*NEW_REDS, "cargo", "nextest", "run", "-p", "cpl-cases-bin", "--test", "programs", "-E", test]):
                 raise Failed("cpl-next now accepts a case that expects an error (named above); rerun: "
-                             f"cargo nextest run -p cpl-next --test programs -E '{test}'")
+                             f"cargo nextest run -p cpl-cases-bin --test programs -E '{test}'")
         if sel.get("old_same") == "1" and self.wants("old_same"):
             # 9ad9cbbd1 changed cpl-syntax under the frozen checker, and the old pipeline lost `Some`.
             self.step("the old pipeline's output is byte-identical to the merge base's (scripts/old-pipeline-same.py)")
@@ -799,7 +799,7 @@ class Tail:
             if self.call(["git", "diff", "--quiet", "--", "crates", "std", "Cargo.toml", "Cargo.lock"]):
                 raise Failed("unstaged changes under crates/ or std/ would run the staged cases against code this commit"
                              " leaves out (4aaa8b0db); stage them, or stash them with git stash --keep-index")
-            self._cargo_build("cpl-cli", "cpl-conform", "cpl-next")
+            self._cargo_build("cpl-cli", "cpl-conform", "cpl-cases-bin")
             if self.call([sys.executable, "scripts/conform_staged.py", "--base", "HEAD",
                           str(target_dir() / "debug/cpl-conform"), *cases]):
                 raise Failed("a staged conformance case fails; cpl-conform's message above says how to fix it")
@@ -942,8 +942,8 @@ class Tail:
                     if self.call([sys.executable, "-m", "unittest", *tests], env=bare_home(home)):
                         raise Failed("script unit test failure; rerun: uv run python -m unittest scripts/test_*.py")
             self.step(f"cpl-conform ratchet ({g['suites']} --check against research/scoreboard.json)")
-            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-next"]):
-                raise Failed("cargo build -p cpl-cli -p cpl-conform -p cpl-next failed")
+            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-cases-bin"]):
+                raise Failed("cargo build -p cpl-cli -p cpl-conform -p cpl-cases-bin failed")
             # Seeded problems (problem-packages/R9) read their cases from
             # target/corpus-tests/; only the corpus suite reads them.
             if {"all", "corpus"} & set(suites):
@@ -1008,8 +1008,8 @@ class Tail:
                 # Its 20 s bar is on the cpl users run; CI restores main's `ci`-profile
                 # target/ for this part (setup-rust target: release).
                 profile = release_profile(env)
-                if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli", "-p", "cpl-next"]):
-                    raise Failed(f"cargo build --profile {profile} -p cpl-cli -p cpl-next failed")
+                if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cli", "-p", "cpl-cases-bin"]):
+                    raise Failed(f"cargo build --profile {profile} -p cpl-cli -p cpl-cases-bin failed")
                 cpl = str(target_dir() / profile / "cpl")
                 if self.call([sys.executable, "scripts/fmt_check.py", "--cpl", cpl]):
                     raise Failed("cpl fmt is unstable or changes meaning; rerun: scripts/fmt_check.py")
@@ -1026,38 +1026,38 @@ class Tail:
             # A full run takes about 45 min on a CI runner; the lists@ parts each check a shard,
             # so together they prove the committed lists are what a fresh run measures.
             self.step(f"cpl-next programs cases, shard {g['shard']}, against the committed lists")
-            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-next"]):
-                raise Failed("cargo build -p cpl-cli -p cpl-next failed")
+            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-cases-bin"]):
+                raise Failed("cargo build -p cpl-cli -p cpl-cases-bin failed")
             # Both run, so the shard's artifact holds every list the regeneration reads.
             shard = {**os.environ, "CPL_NEXT_SHARD": g["shard"], "CPL_NEXT_CXX": "1"}
             off = []
-            if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "programs", "--profile", "gate",
+            if self.call(["cargo", "nextest", "run", "-p", "cpl-cases-bin", "--test", "programs", "--profile", "gate",
                           "--no-fail-fast", "-E", f"test(={LISTS_TEST})"], env=shard):
                 off.append(f"cases are off the lists; rerun: CPL_NEXT_SHARD={g['shard']} "
-                           f"cargo nextest run -p cpl-next --test programs {LISTS_TEST}")
-            if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "facade_agreement", "--profile",
+                           f"cargo nextest run -p cpl-cases-bin --test programs {LISTS_TEST}")
+            if self.call(["cargo", "nextest", "run", "-p", "cpl-cases-bin", "--test", "facade_agreement", "--profile",
                           "gate", "--no-fail-fast"], env=shard):
                 off.append(f"the facades' disagreements are off their list; rerun: CPL_NEXT_SHARD={g['shard']} "
-                           f"cargo nextest run -p cpl-next --test facade_agreement")
+                           f"cargo nextest run -p cpl-cases-bin --test facade_agreement")
             if off:
                 raise Failed("; ".join(off))
             return f"lists@{g['shard']} part"
         if g["kind"] == "ratchet":
             # The ratchet's case-id gates read the committed lists, which the lists@ parts check.
             self.step("cpl-next programs tests but the case lists (the lists@ parts run those)")
-            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-next"]):
-                raise Failed("cargo build -p cpl-cli -p cpl-next failed")
-            if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "programs", "--profile", "gate",
+            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-cases-bin"]):
+                raise Failed("cargo build -p cpl-cli -p cpl-cases-bin failed")
+            if self.call(["cargo", "nextest", "run", "-p", "cpl-cases-bin", "--test", "programs", "--profile", "gate",
                           "--no-fail-fast", "-E", f"not test(={LISTS_TEST})"]):
-                raise Failed("a cpl-next programs test failed; rerun: cargo nextest run -p cpl-next --test programs")
+                raise Failed("a cpl-next programs test failed; rerun: cargo nextest run -p cpl-cases-bin --test programs")
             self.step(RATCHET.title)
             if self.call([sys.executable, *RATCHET.argv]):
                 raise Failed(RATCHET.fail)
             return "ratchet part"
         if g["kind"] == "full":
-            self.step("cargo build -p cpl-cli -p cpl-conform -p cpl-next (the binaries the --full suites run)")
-            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-next"]):
-                raise Failed("cargo build -p cpl-cli -p cpl-conform -p cpl-next failed")
+            self.step("cargo build -p cpl-cli -p cpl-conform -p cpl-cases-bin (the binaries the --full suites run)")
+            if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-conform", "-p", "cpl-cases-bin"]):
+                raise Failed("cargo build -p cpl-cli -p cpl-conform -p cpl-cases-bin failed")
             self.step("the --full suites (scripts/ci.py steps full)")
             if run_steps("full", self.cpl, run=self.run, keep_going=True):
                 raise Failed("a --full suite failed; the lines above name each one")
@@ -1071,8 +1071,8 @@ class Tail:
         base = env.get("CPL_STD_MUTANTS_BASE") or env.get("CHECK_BASE") or "origin/main"
         self.step(f"std mutants since {base} (scripts/mutation-score.py --std --since {base} --min 1.0)")
         profile = release_profile(env)
-        if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-next", "--bin", "cpl-next"]):
-            raise Failed(f"cargo build --profile {profile} -p cpl-next --bin cpl-next failed")
+        if self.call(["cargo", "build", "-q", "--profile", profile, "-p", "cpl-cases-bin", "--bin", "cpl-next"]):
+            raise Failed(f"cargo build --profile {profile} -p cpl-cases-bin --bin cpl-next failed")
         argv = [sys.executable, "scripts/mutation-score.py", "--std", "--since", base, "--min", "1.0",
                 "--bin", str(target_dir() / profile), "-j", str(os.cpu_count() or 2)]
         if self.call(argv):

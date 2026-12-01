@@ -4,7 +4,7 @@
 //! here; a package with no port yet, by its accepted C++. A port that forgets to flush, reads past
 //! the judge's reply or asks too many questions fails here.
 
-#[path = "support/parallel.rs"]
+#[path = "../../cpl-cases/src/run/parallel.rs"]
 mod parallel;
 #[path = "support/shards.rs"]
 mod shards;

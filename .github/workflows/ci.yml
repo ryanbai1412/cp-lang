@@ -78,15 +78,15 @@ jobs:
       - run: cargo xtask test --all
       # counter.check-work: the reference files' query keys and C++ bytes only fall.
       - run: cargo xtask work
-      - name: cpl-next's corpus-walking integration tests
+      - name: corpus-walking integration tests
         run: >-
-          cargo nextest run --profile gate -p cpl-next
-          -E 'kind(test) and not binary_id(cpl-next::programs) and not binary_id(cpl-next::facade_agreement)'
+          cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin
+          -E 'kind(test) and not binary_id(cpl-cases-bin::programs) and not binary_id(cpl-cases-bin::facade_agreement)'
       - name: wall time and slowest tests
         if: ${{ !cancelled() }}
         run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
 
-  # Every conformance case is where crates/cpl-next/tests' lists say (R-T2), in shards.
+  # Every conformance case is what tests/status.tsv says (R-T2), in shards.
   conform:
     name: conform (${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -109,7 +109,7 @@ jobs:
           CPL_NEXT_SHARD: ${{ matrix.shard }}
           CPL_NEXT_CXX: "1"
         run: >-
-          cargo nextest run --profile gate -p cpl-next --test programs
+          cargo nextest run --profile gate -p cpl-cases-bin --test programs
           -E 'test(=every_case_has_its_recorded_status)'
       - name: wall time and slowest tests
         if: ${{ !cancelled() }}

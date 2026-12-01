@@ -7,7 +7,7 @@
 use std::fs;
 use std::path::Path;
 
-#[path = "support/parallel.rs"]
+#[path = "../../cpl-cases/src/run/parallel.rs"]
 mod parallel;
 
 /// Lines (1-based) where `src` declares `name`.

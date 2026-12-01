@@ -2,8 +2,7 @@
 //! alike on cpl-next's reference interpreter, its engine and its C++, and as cpl-facade's run of
 //! the same test does.
 
-#[path = "../../cpl-cli/tests/support/cxx.rs"]
-mod cxx;
+use cpl_cases::run::cxx;
 
 use cpl_cases::{discover, parse_header, Expect};
 use cpl_next::facade::{Entry, Session, Snapshot, World};

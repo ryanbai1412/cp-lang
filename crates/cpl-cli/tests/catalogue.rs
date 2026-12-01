@@ -140,7 +140,7 @@ fn next_reported(mode: &str, src: &str, input: &str, name: &str) -> Result<Vec<S
     });
     if !next.exists() {
         return Err(format!(
-            "a *(next)* code needs {}; build it: cargo build -p cpl-next",
+            "a *(next)* code needs {}; build it: cargo build -p cpl-cases-bin",
             next.display()
         ));
     }

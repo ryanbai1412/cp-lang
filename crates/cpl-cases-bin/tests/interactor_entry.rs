@@ -2,8 +2,7 @@
 //! case says and ends alike on cpl-next's reference interpreter, its engine and its C++: the
 //! judge built as C++ too, given the hidden test as a file and the solution on stdin.
 
-#[path = "../../cpl-cli/tests/support/cxx.rs"]
-mod cxx;
+use cpl_cases::run::cxx;
 
 use cpl_cases::{discover, header_input, parse_header, Expect};
 use cpl_next::facade::{Entry, Program, Session, Snapshot, World};

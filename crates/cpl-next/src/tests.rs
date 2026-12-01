@@ -79,8 +79,7 @@ mod std_bodies;
 mod std_groups;
 mod std_roles;
 
-#[path = "../../cpl-cli/tests/support/cxx.rs"]
-mod cxx;
+use cpl_cases::run::cxx;
 
 /// The reference interpreter's run of `c`'s linked instances: the oracle the engine is held to.
 fn raw(c: &Compiled) -> Outcome {

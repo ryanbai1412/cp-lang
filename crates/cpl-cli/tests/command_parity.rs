@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-#[path = "support/parallel.rs"]
+#[path = "../../cpl-cases/src/run/parallel.rs"]
 mod parallel;
 
 /// The `error[...]` header and `-->` location lines `cpl <args>` prints,

@@ -17,7 +17,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
             "test",
             "-q",
             "-p",
-            "cpl-next",
+            "cpl-cases-bin",
             "--test",
             "programs",
             "--no-run",
@@ -70,7 +70,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
             .arg(format!("-{}", last.trim()))
             .status();
     }
-    let pkg = root.join("crates/cpl-next");
+    let pkg = root.join("crates/cpl-cases-bin");
     // Lowest priority: the suite only uses the cores the edit loop leaves idle.
     let child = Command::new("nice")
         .args(["-n", "19"])

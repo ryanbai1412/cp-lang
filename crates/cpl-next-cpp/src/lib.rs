@@ -1050,7 +1050,7 @@ pub const GLUE: &[&str] = &[
 const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
 
 #[cfg(test)]
-#[path = "../../cpl-cli/tests/support/cxx.rs"]
+#[path = "../../cpl-cases/src/run/cxx.rs"]
 mod cxx;
 
 /// The C++ runtime's helpers against `ops`, row by row, on the edges of each operand's range.

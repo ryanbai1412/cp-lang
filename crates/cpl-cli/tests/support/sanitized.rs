@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-#[path = "cxx.rs"]
+#[path = "../../../cpl-cases/src/run/cxx.rs"]
 mod cxx;
 
 pub const GXX_FLAGS: [&str; 4] = [

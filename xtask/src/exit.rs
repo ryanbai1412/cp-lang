@@ -21,6 +21,15 @@ const OLD_CRATES: [&str; 9] = [
 ];
 const STATUS: &str = "tests/status.tsv";
 const STATUS_HEADER: &str = "case\tstage\tconfig\tverdict\tnote";
+/// The crates p1.4 takes out of the driver's manifest, dev-dependencies included.
+const DRIVER_DROPS: [&str; 6] = [
+    "cpl-facade",
+    "cpl-conform",
+    "cpl-judge",
+    "cpl-contract",
+    "cpl-env",
+    "cpl-wait",
+];
 const PORTED_TOOLS: [&str; 6] = ["cli", "contest", "doc", "stress", "lsp", "lint"];
 
 pub fn main(root: &Path, args: &[String]) -> bool {
@@ -85,6 +94,19 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                     out.push(format!(
                         "{file}: no work counts recorded (xtask work --fix)"
                     ));
+                }
+            }
+        }
+        "p1.4" => {
+            let manifest = read(&root.join("crates/cpl-next/Cargo.toml"));
+            for dep in DRIVER_DROPS {
+                if manifest.contains(&format!("{dep}.workspace")) {
+                    out.push(format!("cpl-next still depends on {dep}"));
+                }
+            }
+            for bin in ["src/main.rs", "src/bin"] {
+                if root.join("crates/cpl-next").join(bin).exists() {
+                    out.push(format!("crates/cpl-next/{bin}: the driver holds a binary"));
                 }
             }
         }

@@ -27,7 +27,11 @@ fn measure(root: &Path, original: &str) -> Option<[f64; 3]> {
         .ok()
     };
     edit(1)?;
-    let rebuild = timed(root, "cargo", &["build", "-q", "-p", "cpl-next"])?;
+    let rebuild = timed(
+        root,
+        "cargo",
+        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"],
+    )?;
     edit(2)?;
     let crate_loop = timed(
         root,
@@ -45,7 +49,11 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         eprintln!("bench-loop: can't read {EDITED}");
         return false;
     };
-    if !crate::run(root, "cargo", &["build", "-q", "-p", "cpl-next"]) {
+    if !crate::run(
+        root,
+        "cargo",
+        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"],
+    ) {
         return false;
     }
     let got = measure(root, &original);

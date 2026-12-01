@@ -2,9 +2,9 @@
 //! and traps the same way in the interpreter and in the native `-DLOCAL`
 //! build (R09.4), so no place form can lose its check unnoticed.
 
-#[path = "support/cxx.rs"]
+#[path = "../../cpl-cases/src/run/cxx.rs"]
 mod cxx;
-#[path = "support/parallel.rs"]
+#[path = "../../cpl-cases/src/run/parallel.rs"]
 mod parallel;
 use parallel::parallel;
 

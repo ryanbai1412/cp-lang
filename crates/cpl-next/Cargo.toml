@@ -1,6 +1,6 @@
 [package]
 name = "cpl-next"
-description = "The new pipeline, grown beside today's until it replaces it. Reachable from tests only."
+description = "The driver: every query definition and snapshot input over the compiler stages."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -25,13 +25,4 @@ cpl-next-interp.workspace = true
 cpl-next-engine.workspace = true
 
 [dev-dependencies]
-cpl-json.workspace = true
-cpl-facade.workspace = true
-cpl-env.workspace = true
-cpl-judge.workspace = true
 cpl-cases.workspace = true
-cpl-wait.workspace = true
-
-# The allocator the `cpl` binary ships with (decisions.md: mimalloc).
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-mimalloc = { workspace = true }

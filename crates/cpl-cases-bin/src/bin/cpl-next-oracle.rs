@@ -14,7 +14,7 @@
 //! copy never stands for it); then it prints `done`. A run that passes MS (less its compile)
 //! ends the process, leaving it and the rest unwritten. A run deeper than the reference interpreter's depth cap exits 5, its
 //! `.code` 5: too deep to compare, which the tests count apart.
-#[path = "../cli.rs"]
+#[path = "cpl-next/cli.rs"]
 mod cli;
 
 use cli::{code, has, judge_given, judged, said, std_in_use};

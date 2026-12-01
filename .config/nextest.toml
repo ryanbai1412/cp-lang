@@ -25,7 +25,7 @@ threads-required = 'num-cpus'
 # rest of the suite two cases that take 2 s alone went past it (deep
 # recursion on the interpreter's 16 GB stack). Give it the machine.
 [[profile.default.overrides]]
-filter = 'binary_id(cpl-next::programs) | binary_id(cpl-next::facade_agreement)'
+filter = 'binary_id(cpl-cases-bin::programs) | binary_id(cpl-cases-bin::facade_agreement)'
 threads-required = 'num-cpus'
 
 # std's @test fns each fail past the judge's 2 s limit; beside the rest of
@@ -74,13 +74,13 @@ junit = { path = "junit.xml" }
 # shards went past 5 min (CI run 46616524433) and uploaded no status rows.
 # ci.yml's conform job has 15 min.
 [[profile.gate.overrides]]
-filter = 'binary_id(cpl-next::programs) & test(=every_case_has_its_recorded_status)'
+filter = 'binary_id(cpl-cases-bin::programs) & test(=every_case_has_its_recorded_status)'
 slow-timeout = { period = "60s", terminate-after = 12 }
 
 # Both facades on a lists@ part's sixteenth of the cases: 60-75 s here, and
 # the whole corpus unsharded takes 14 min.
 [[profile.gate.overrides]]
-filter = 'binary_id(cpl-next::facade_agreement)'
+filter = 'binary_id(cpl-cases-bin::facade_agreement)'
 slow-timeout = { period = "60s", terminate-after = 10 }
 
 # scripts/test-times.py --write: every test's time, for the tools lane's
@@ -102,7 +102,7 @@ setup = 'release-cpl'
 # share one warm std per process (tests::warm), which nextest's process per test would
 # lose, so `cargo xtask check` runs them under `cargo test --skip slow_`. CI runs all.
 [profile.fast]
-# cpl-next's lib runs under `cargo test` (one warm std per process, xtask/src/check.rs); its
-# integration binaries each walk a corpus (30 s+) and run in ci.yml's `test` job.
-default-filter = 'not test(/^slow_/) and not package(cpl-next)'
+# cpl-next's lib runs under `cargo test` (one warm std per process, xtask/src/check.rs);
+# cpl-cases-bin's suites each walk a corpus (30 s+) and run in ci.yml's `test` job.
+default-filter = 'not test(/^slow_/) and not package(cpl-next) and not package(cpl-cases-bin)'
 slow-timeout = { period = "10s", terminate-after = 3 }

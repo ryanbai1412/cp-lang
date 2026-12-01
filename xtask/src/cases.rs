@@ -1,5 +1,5 @@
 //! `cargo xtask cases [--changed] [--cxx] [--bless] [PART..]`: the hot loop's conformance run.
-//! It builds cpl-next's binaries and runs the cases through `cpl-cases`, front end and engines
+//! It builds cpl-cases-bin's binaries and runs the cases through `cpl-cases`, front end and engines
 //! only unless `--cxx` (the C++ corpus is CI's: its g++ builds are most of a run's time).
 use std::path::Path;
 
@@ -11,7 +11,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
             "build",
             "-q",
             "-p",
-            "cpl-next",
+            "cpl-cases-bin",
             "--bins",
             "--message-format=json",
         ],

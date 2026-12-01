@@ -40,7 +40,7 @@ fn real_main() {
         return dump_own(&args);
     }
     if has("--std-hash") {
-        return println!("{}", cpl_std::hash());
+        return println!("{}", cpl_next::facade::std_hash());
     }
     if has("--std-modules") {
         let std = judged(std_in_use(Snapshot::new(World::Closed), &args), &args);

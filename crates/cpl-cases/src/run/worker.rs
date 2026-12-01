@@ -186,15 +186,14 @@ pub fn runtime_key() -> String {
             Err(_) => files.push(at.to_path_buf()),
         }
     }
-    let here = cfg().root.join("crates/cpl-next");
+    let here = cfg().root.clone();
     let mut files = Vec::new();
     for part in [
-        "../cpl-next-interp",
-        "../cpl-next-engine",
-        "../cpl-next-ir",
-        "src/bin/cpl-next-oracle.rs",
-        "src/cli.rs",
-        "../../Cargo.lock",
+        "crates/cpl-next-interp",
+        "crates/cpl-next-engine",
+        "crates/cpl-next-ir",
+        "crates/cpl-cases-bin/src/bin",
+        "Cargo.lock",
     ] {
         walk(&here.join(part), &mut files);
     }
