@@ -3,8 +3,8 @@
 //! the spec, with a corpus case, never by bending the model to the table.
 use cpl_next_interp::model::{self, fault};
 use cpl_next_interp::V;
-use cpl_next_ir::ir::{FloatFn, Intr, Rounding};
 use cpl_next_ir::ops::{self, Fault, Scalar};
+use cpl_next_ty::intr::{FloatFn, Intr, Rounding};
 
 fn scalar(v: &V) -> Scalar {
     match *v {
@@ -67,7 +67,7 @@ impl Gen {
             1 << 126,
         ];
         let w: i128 = match r % 2 {
-            0 => edge[(r >> 8) as usize % edge.len()] + ((r >> 40) % 3) as i128 - 1,
+            0 => edge[(r >> 8) as usize % edge.len()].wrapping_add(((r >> 40) % 3) as i128 - 1),
             _ => (i128::from(self.next()) << 64 | i128::from(self.next())) >> (self.next() % 127),
         };
         match k {
