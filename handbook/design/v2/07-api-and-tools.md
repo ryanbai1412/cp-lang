@@ -9,12 +9,8 @@ tools (cli, lsp, lint, doc, stress, contest, wasm, conform)
                └── queries over Db -> layer crates
 ```
 
-Today `cpl-facade` wraps the old pipeline, and the tools also call the old
-parser directly (about 80 files in cli, lsp, lint, stress, doc, fmt and
-contest name `cpl_syntax::`). So the switch is not a re-point: each tool
-is ported (10, step 7) — syntax-only tools (fmt, doc, lint's syntax rules)
-onto `cpl-next-syntax`, semantic needs onto `api` queries — with a parity
-suite per tool, old vs new, before the old pipeline goes.
+Today `cpl-facade` wraps the old pipeline. The switch (10, step 7) replaces
+its internals query by query with `cpl_next::api`; tool code does not change.
 
 ## `cpl_next::api` (the driver's whole public surface)
 

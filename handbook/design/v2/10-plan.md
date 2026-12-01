@@ -1,119 +1,141 @@
 # 10. Migration plan and end state
 
-Each step is a series of small commits, each green on its own; each step's
-exit is a number a command prints. Order: first make the loop fast and the
-rules mechanical (every later commit is cheaper and guarded), then the
-boundaries the traits reveal, then the moves, then the switch. Moving types
-into new crates comes *after* the input traits, because a layer's trait is
-what says which crate each type belongs in.
+Ordered so that the enforcement lands first (so every later step is held
+by it), then structure (crates and traits), then semantics (checker,
+driver), then the switch. Each step is a series of small commits, each
+green on its own; each step's exit is a number a command prints.
 
-## Where we are (stock-take, 2026-11-30)
+## Step 0: adopt this design
 
-Phase 1 (`handbook/design/next/structure.md`, W1–W14) is partly done. What
-is true on main today, with the evidence:
+- Land `handbook/design/v2/`. Mark `handbook/design/next/` and the cpl-next
+  parts of `architecture.md` superseded (banner at top + link here); move
+  `next/structure.md`'s still-useful history to `research/design-history/`.
+- Point `AGENTS.md` and `handbook/README.md` at v2 and at the new loop (09).
+- **Exit:** `grep -r "design/next" AGENTS.md handbook/README.md` finds only
+  the superseded banner.
 
-| Item | State | Evidence |
-|---|---|---|
-| W12 by-value ids | done | `FnId(ItemNo)`, `ItemNo` = hash of `ItemKey` (`cpl-next-ir/src/ids.rs`) |
-| W2/W3 keyed answers | done for bodies, instances, context copies, top level, constants | `check: answer the top level as a BodyAnswer`, `check: work out constants as keyed answers, delete the evaluator` |
-| independence test | exists | `check: test that each body answered alone is its whole-program answer` |
-| W7 one driver | partial | `cpl-next/src/consts.rs` (537 lines) still drives constants beside `front()`/`back()` |
-| layers over input traits | partial | `check::Keyed`, `check::Consts`, `link::Inputs` exist; `decls` and `db` still depend on the database and on IR |
-| front end free of IR | no | `cpl-next-check`, `cpl-next-decls`, `cpl-next-db` depend on `cpl-next-ir` (`arch-allow.toml [arch-deps]`) |
-| one API | no | `cpl_next::{facade, interact, linked, trace}` + `pub struct`s in a 1.7k-line `lib.rs`, and `cpl-facade` on the old pipeline |
-| tools on one API | no | ~80 tool files call `cpl_syntax::` directly |
-| fast gate tests cpl-next | no | nextest `fast` excludes cpl-next's tests (each re-checks std) |
-| CI | heavy | `ci.yml` 1k+ lines, 19 jobs; 16 workflows; `debt-ratchet.py` 8.6k lines |
-| static arch rules | done | `cargo xtask arch` (1.5 s), `arch.toml`, `arch-allow.toml` |
+## Step 1: scaffold and CI (09)
 
-## Step 1: a loop that tests the new compiler in under a minute
+1. Add `xtask/` with `arch` (rules from 08 that need no new crates:
+   `arch-deps` against today's graph seeded as allowlist, `purity`,
+   `no-name-gates`, `file-size`, `frozen`, `ignored-tests`, `driver-surface`),
+   `check`, `test`, `land`. Seed `arch-allow.toml` with `--fix`.
+2. Replace hooks: pre-commit (fmt staged + arch + history scan), commit-msg
+   (subject only), delete pre-push and post-commit work.
+3. `.config/nextest.toml` `fast`/`ci` profiles; rename slow tests `slow_*`.
+4. Consolidate conformance lists into `status.tsv` with the regression
+   rule; `xtask conform --bless`.
+5. New `ci.yml` (static/test/conform) and `full.yml`; delete process
+   workflows; delete `debt-ratchet.py`, signoffs, `land.sh`, `check.sh`
+   once the new gate has been green on main once.
+- **Exit:** `time cargo xtask check` < 60 s warm on an unchanged tree;
+  pre-commit < 3 s; `ls scripts/debt-ratchet.py scripts/land.sh` fails;
+  CI `fast` < 8 min.
 
-1. `cpl-next-testkit` (dev-only, rank 11): `warm()` checks std once per
-   process and hands out forks; port `cpl-next`'s unit tests to it.
-2. nextest `fast` profile includes `cpl-next --lib` and a conformance
-   smoke sample; `xtask check` stays ≤ 60 s warm.
-3. Hooks as 09 (pre-commit ≤ 3 s; no pre-push).
-4. `ci.yml` rewritten to three jobs (`static`, `test` sharded, `conform`
-   sharded) with the soundness rule blocking; product workflows folded
-   into `full.yml`; process workflows deleted.
-5. Delete `debt-ratchet.py`, signoffs, `land.sh`, `check.sh` and the
-   scripts only they used, once the new `ci.yml` is green on main.
-- **Exit:** `time cargo xtask check` < 60 s warm and runs cpl-next unit
-  tests; `ls .github/workflows` = ci, full, release, site;
-  `ls scripts/debt-ratchet.py scripts/land.sh` fails.
+## Step 2: crate skeleton (01)
 
-## Step 2: one API
-
-1. Create `cpl_next::api`; move `facade`, `interact`, `linked`, `trace`
-   and the public structs of `lib.rs` behind it; `lib.rs` = `pub mod api;`.
-2. Split `lib.rs` (1.7k) into driver modules: `front`, `back`, `reach`,
-   `said`, `unit`.
-- **Exit:** `[driver-surface]` empty; no `cpl-next/src/*.rs` > 1,200 lines.
+1. Create `cpl-next-base`: move `ids.rs`, `msg.rs`, `build.rs` (and `Unbuilt`)
+   out of `cpl-next-ir`. Temporary `pub use` shims marked `// shim:`.
+2. Create `cpl-next-ty`: move `ty.rs` (`Ty`, `CTy`, handles), `Intr` and its
+   signature, `CheckKind`, `Role`. Remove `Ord` from handles; fix sorts to
+   use `ItemId`.
+3. Create `cpl-next-opt`: move `facts.rs`, `link::canon`, `link::events`,
+   `ir::order`/optimization passes into it; define `PASSES`.
+4. Create `cpl-next-testkit`.
+5. Make `cpl-next-db` generic (move its compiler-specific inputs to the
+   driver); remove its deps.
+- **Exit:** `arch-allow.toml [shims]` empty; `cargo tree -p cpl-next-db`
+  shows no workspace deps; front-end crates no longer depend on
+  `cpl-next-ir` except via allowlisted edges listed for step 4.
 
 ## Step 3: layers over input traits (02)
 
-1. `decls`: move `queries.rs` and module loading's database reads into
-   the driver; define `DeclInputs`; drop `cpl-next-db`, `cpl-config`.
-2. `check`: fold `Keyed` + `Consts` into one `BodyInputs`; drop `cpl-next-db`.
-3. `lower`, `link`, `own`: their `*Inputs` traits; drop `cpl-next-decls`
-   from link and own, `cpl-next-syntax` from lower.
-4. `db`: move compiler-specific inputs (files, std reads) to the driver;
-   `cpl-next-db` depends on nothing.
-- **Exit:** no rank 1–10 crate depends on `cpl-next-db`;
-  `cargo tree -p cpl-next-db` has no workspace deps.
+1. `decls`: move `queries.rs` into the driver; define `DeclInputs`; drop
+   the `cpl-next-db` and `cpl-config` deps.
+2. `check`: `BodyInputs` as in 02; `body`/`instance` pure fns; `Cx` built
+   per call and dropped.
+3. `lower`: `LowerInputs`; drop the `cpl-next-syntax` dep.
+4. `link`: `LinkInputs`; drop the `cpl-next-decls` dep.
+5. `own`: `OwnInputs`; drop the `cpl-next-decls` dep.
+- **Exit:** `[arch-deps]` section of `arch-allow.toml` empty for every
+  rank 1–10 crate.
 
-## Step 4: crates the traits asked for (01)
+## Step 4: checker independence (03)
 
-1. `cpl-next-base`: ids, msgs, build settings out of `cpl-next-ir`.
-2. `cpl-next-ty`: `Ty`, `CTy`, handles (by value), `Intr` table row.
-   After this `check`/`decls` drop `cpl-next-ir`.
-3. `cpl-next-opt`: facts, canonical rewrites, events, optimizations.
-- **Exit:** `[arch-deps]` and `[shims]` empty.
+Fixes W1, W2, W5, W6, W10–W13 of the old Phase-1 list.
 
-## Step 5: semantics left from Phase 1 (03, 05)
+1. Remove whole-program walks from the checker: instance discovery moves
+   to link (`per_instance` items' `instance` answers requested by link).
+2. Remove ownership/copy decisions from the checker (user-written modes
+   only).
+3. Remove fn-value set settlement from the checker (`Ty::FnVal`, link
+   closes sets).
+4. Range `for` loops become ordinary iteration over the range type's
+   `Iter` role; delete the checker special case.
+5. Operators through the trait role only; delete the second channel.
+6. `return_type` query with bottom `Never`; delete ad-hoc retries.
+- **Exit:** the `independence` test (answer each body alone in a fresh db
+  and inside a full build, compare) passes on all conformance cases; the
+  `one-owner` rules for impl choice and set closure have no allowlist.
 
-1. Constants through the ordinary pipeline; delete `consts.rs`.
-2. Instance discovery and fn-value set closure only in link; ownership
-   decisions only in own; remove what remains of them from check.
-3. Range `for` through the `Iter` role; operators through trait roles.
+## Step 5: one driver (05)
+
+1. Replace `front()`/`back()` with the query chain `linked -> owned ->
+   canonical -> optimized`, each a query on `BuildKey`.
+2. Constants through `const_value` (pipeline + interp); delete `consts.rs`
+   special driver.
+3. Delete every program-vs-library branch (`of_program`, `MarkSearches`
+   gates).
 4. Link growth detection replaces the instance cap.
-- **Exit:** `rg "of_program|MAX_INST|iteration cap" crates/cpl-next*` empty;
-  `[no-name-gates]` empty; independence + determinism suites pass.
+5. Own runs once (delete own-before sites).
+- **Exit:** `rg "of_program|iteration cap|MAX_INST" crates/cpl-next*` empty;
+  `[no-name-gates]` empty; determinism suite passes.
 
 ## Step 6: correctness backlog
 
-Product work under the architecture, guided by the milestone scenario:
-drive `status.tsv` toward all `ok`. Runs in parallel with 7–9.
+Drive conformance `status.tsv` toward all `pass`, guided by the milestone
+acceptance scenario. This is product work under the architecture, not
+architecture work; it continues in parallel with steps 7–9.
+- **Exit (for the switch):** every case the old pipeline passes is `pass`
+  or a documented spec change.
 
-## Step 7: port the tools (07)
+## Step 7: the switch (07)
 
-Per tool, in order of risk: fmt, doc (syntax only) → lint (syntax rules
-on `cpl-next-syntax`, semantic rules on `api`) → lsp → cli → stress →
-contest → wasm. Each with a parity suite (old vs new output on the
-corpus) that must pass before the tool's old-pipeline edge is removed.
-`cpl-conform` runs on `api`.
-- **Exit:** `cargo tree -p cpl-facade` and every tool contain no
-  old-pipeline crate.
+Re-point `cpl-facade` at `cpl_next::api`, query by query: diagnostics,
+units/hover/complete, program/run, cpp, explain. Then `cpl-wasm` stops
+depending on `cpl-cli`.
+- **Exit:** `cargo tree -p cpl-facade` contains no old-pipeline crate.
 
-## Step 8: delete the old pipeline; Step 9: rename
+## Step 8: delete the old pipeline
 
 Delete `cpl-syntax`, `cpl-check`, `cpl-ir`, `cpl-interp`, `cpl-codegen`,
-`cpl-prover`; then `cpl-next-X` → `cpl-X` in one mechanical commit.
+`cpl-prover` and every test that only exercised them.
+- **Exit:** those directories don't exist; `[frozen]` rule removed.
+
+## Step 9: rename
+
+`cpl-next-X` → `cpl-X` in one mechanical commit (Cargo names, paths, `use`
+lines, docs).
 
 ## End state
 
 | Measure | Command | Target |
 |---|---|---|
 | Arch allowlist | `cargo xtask arch` | `arch-allow.toml` empty |
-| Crate graph | `cargo xtask arch` | exactly 01's edges |
-| Old pipeline | `ls crates/` | gone |
-| One API | `arch-deps` + `driver-surface` | tools name only `cpl-facade` + `cpl-syntax`; driver exports only `api` |
-| Soundness | `status.tsv` | zero `mismatch` on accepted programs |
-| Conformance | `xtask conform` | every case `ok` or a spec-documented refusal |
-| Agreement | `full.yml` | interp = engine = C++ on every corpus case |
-| Determinism | determinism suite | byte-identical |
-| Local fast gate | `time cargo xtask check` | < 60 s warm, includes cpl-next tests |
+| Crate graph | `cargo xtask arch` (`arch-deps`) | exactly 01's edges |
+| Old pipeline | `ls crates/` | no old-pipeline crates |
+| Tools on one API | `arch-deps` | every tool depends only on `cpl-facade` + `cpl-syntax` from the compiler |
+| Conformance | `xtask conform` | every case `pass` (or a spec-documented refusal) |
+| Agreement | `full.yml` C++ job | interp = engine = C++ on every corpus case |
+| Determinism | determinism suite | all cases byte-identical |
+| Local fast gate | `time cargo xtask check` | < 60 s warm |
 | Hooks | `time git commit` | < 3 s |
-| CI | `ci.yml` duration | < 10 min |
-| Edit latency | LSP latency bench | p95 < 50 ms on a 500-line file |
-| Process scripts | `wc -l scripts/*` | corpus/site tooling only |
+| CI fast tier | workflow duration | < 8 min |
+| Edit latency | `lsp-latency` bench | p95 < 50 ms on a 500-line file |
+| Process scripts | `wc -l scripts/*.py` | < 3k lines (corpus/site tooling only) |
+
+## Order of work in this session
+
+Steps 0 and 1 first (they make every later commit cheaper and guarded),
+then steps 2–3 (structure), then 4–5 as far as time allows. Steps 6–9 are
+the following weeks' work and are unblocked by 0–5.
