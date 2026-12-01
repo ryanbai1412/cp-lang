@@ -1,0 +1,389 @@
+crate	file	tests	says
+cpl-check	crates/cpl-check/src/builtins.rs	2	What the language itself gives a `List`, a `Str`, a `Map`, a `Set` and an array: the one list of their members, for anything that shows them (completion, signat
+cpl-check	crates/cpl-check/src/check.rs	2	The checker for one item: names, types, domains, and `mut`.  It never reports twice for one root cause. Anything it can't type is `Unknown`, anything already re
+cpl-check	crates/cpl-check/src/check/advice.rs	1	The words and fixes of a few errors, kept out of the passes that find them.
+cpl-check	crates/cpl-check/src/check/removed.rs	2	Spellings std removed, met in user code: the error carries the rewrite, so `cpl fix` migrates the call (decisions 456 and 511). A row only matches a name that n
+cpl-check	crates/cpl-check/src/check/scopes.rs	1	The checker's lexical scopes, innermost last. The root scope is always there, so the innermost one needs no check.
+cpl-check	crates/cpl-check/src/db/tests.rs	33	
+cpl-check	crates/cpl-check/src/facts.rs	10	The fact table (design/overview.md, M3): what checking one file found about each place, in file positions, for the tools that read it instead of re-deriving it 
+cpl-check	crates/cpl-check/src/facts/by_span.rs	1	A fact table keyed by file span.
+cpl-check	crates/cpl-check/src/interval.rs	1	Interval arithmetic on inclusive `(lo, hi)` integer ranges: the one table lint's bounds and codegen's range facts both combine with.
+cpl-check	crates/cpl-check/src/modules.rs	16	Where the file behind `use std.segtree` or `use lib.graph.two_sat` is.  A module is one `.cp` file (`plan/40-tooling.md`). `std` is `std`, built into the compil
+cpl-check	crates/cpl-check/src/names.rs	1	`NameMap`: the checker's map keyed by a name. Its entries sit in one `Vec`, scanned while short; past `SCAN` entries one `HashMap<String, u32>` indexes them. Ev
+cpl-check	crates/cpl-check/src/overflow.rs	1	Inputs in their declared ranges for which an arithmetic expression leaves `Int`, found and checked by `cpl-prover`. The playground build has no prover (decision
+cpl-check	crates/cpl-check/src/prelude.rs	6	Names every file can use without a `use`: the prelude of `plan/40-tooling.md` (`print`, `read`, `min`, `max`, `abs`, `List`, `Map`, `Set`, `Int`, `Bool`, `Char`
+cpl-check	crates/cpl-check/src/session.rs	3	The one way a tool gets checker answers (facts-session-api.md). A [`Session`] owns the incremental [`Database`]; every edit moves it to a new [`Revision`], and 
+cpl-check	crates/cpl-check/src/std_bundle.rs	2	What a browser build of cpl-check embeds of `std`: shared by build.rs, which writes it, and by the test that holds it to its gzipped cap.
+cpl-check	crates/cpl-check/src/std_files.rs	2	Finding and reading `std` modules: shared by build.rs, which bundles them into the compiler, and by `CPL_STD_DIR`, which reads them from disk.
+cpl-check	crates/cpl-check/src/tests.rs	90	
+cpl-check	crates/cpl-check/src/tests/assoc.rs	8	Associated types chosen by impl (R08.1.9, decision 456): `M.Fold` in a generic fn's signature is the type `M`'s impl chooses.
+cpl-check	crates/cpl-check/src/tests/checks.rs	45	One rule per test: the prelude and stdlib tables, `memo`, `items`, rows, refused lends and recovery.
+cpl-check	crates/cpl-check/src/tests/cost.rs	15	What hover says a call costs.
+cpl-check	crates/cpl-check/src/tests/domains.rs	37	Domains, positions, views and the type checks built on them.
+cpl-check	crates/cpl-check/src/tests/methods.rs	16	Method-form calls, fn values and the inference they drive.
+cpl-check	crates/cpl-check/src/tests_messages.rs	60	What an error says and offers, read at 3am.
+cpl-check	crates/cpl-check/src/tests_mutation.rs	3	A `let` can't change, whichever way the change is spelled.
+cpl-check	crates/cpl-check/src/ty.rs	6	Types as the checker sees them.
+cpl-check	crates/cpl-check/tests/impl_coherence.rs	1	Two impls of one trait whose heads match the same types overlap, so the second is E0202; impls with distinct heads stay apart.
+cpl-check	crates/cpl-check/tests/named_product_bound_args.rs	1	A named product domain is the tuple it names, so two bounds that give a shared parameter `Cell` and `(R, C)` agree on one `V`.
+cpl-check	crates/cpl-check/tests/quiet_infer.rs	1	The checker re-infers a call's arguments and receivers quietly to pick an overload or bind a generic. A quiet pass leaves nothing behind for the pass that count
+cpl-check	crates/cpl-check/tests/std_acyclic.rs	1	
+cpl-check	crates/cpl-check/tests/std_dir_without_prelude.rs	1	A `CPL_STD_DIR` without `prelude.cp` checks programs with no prelude names instead of crashing (compiler-changes/R16).
+cpl-check	crates/cpl-check/tests/std_seq_bounds.rs	1	A std fn that takes a sequence and names its element writes the element in the bound, `S: Seq<T>`: a call then binds `T` from the argument. A bare `S: Seq` besi
+cpl-cli	crates/cpl-cli/src/build.rs	1	`cpl build`: one C++17 file for the judge, its size report, and `--checked`, the same file built here with the sanitizers on.
+cpl-cli	crates/cpl-cli/src/commands.rs	4	What `cpl --help` and each command's `--help` print, and which usage a command's usage error shows.
+cpl-cli	crates/cpl-cli/src/dap.rs	1	Time-travel Debug Adapter Protocol (DAP) server (`cpl dap`) over stdio.  Runs the `.cp` program once in `cpl-interp` with full frame and variable snapshots, the
+cpl-cli	crates/cpl-cli/src/kept_input.rs	1	What a live `cpl run` read, kept to run it again and name the locals if it traps. It goes to an unlinked temporary file, so a judge-sized input costs the run no
+cpl-cli	crates/cpl-cli/src/lib.rs	20	The `cpl` command-line tool. `cpl` is the working name of the binary (`cp` clashes with Unix `cp`); source files end in `.cp`.
+cpl-cli	crates/cpl-cli/src/migrate.rs	4	`cpl migrate`: rewrites old spellings in every solution and library file to the current ones (spec/core/11-modules-prelude.md, R11.4.3).  A migration is a diagn
+cpl-cli	crates/cpl-cli/src/report.rs	1	`cpl report`: self-contained, privacy-redacted bug reports and ICE crash bundles.
+cpl-cli	crates/cpl-cli/src/run_view.rs	3	The `view` of `cpl run --format json`: each line's last values on the sample, and the line a run trapped on with its problem.
+cpl-cli	crates/cpl-cli/src/samples.rs	5	`cpl run <file> --samples`: the file in the debug interpreter on each of its samples, each output judged against the sample's answer, and what an editor shows f
+cpl-cli	crates/cpl-cli/src/setup.rs	8	`cpl setup <editor>`: writes the editor files built into this binary where the editor loads them, so one command sets an editor up.
+cpl-cli	crates/cpl-cli/src/sha256.rs	2	SHA-256 (FIPS 180-4), for checking downloaded toolchains against the release manifest without a dependency.
+cpl-cli	crates/cpl-cli/src/submit.rs	2	`cpl submit` and `cpl judges`: the file a judge receives, its size against the limit, and the judge profiles.
+cpl-cli	crates/cpl-cli/src/toolchain.rs	5	Installed toolchains: the launcher at `$CPL_HOME/bin/cpl` and `cpl self`.  `$CPL_HOME` (default `~/.cpl`) holds `bin/cpl`, the launcher (a copy of a toolchain's
+cpl-cli	crates/cpl-cli/src/vendor.rs	1	`cpl vendor`: the std modules a file loads, copied beside it (Rbundle.6).
+cpl-cli	crates/cpl-cli/tests/bench_perf.rs	3	
+cpl-cli	crates/cpl-cli/tests/builtin_catalog.rs	9	`cpl_facade::today::BUILTIN_MEMBERS` is what editors show for a `List`, a `Str`, a `Map`, a `Set` and an array. Each row is run here, so the catalog cannot say 
+cpl-cli	crates/cpl-cli/tests/catalogue.rs	5	`spec/diagnostics.md` against the compiler (lints have their own registry and checks in `cpl-lint`). Every code the compiler can emit is in the catalogue; every
+cpl-cli	crates/cpl-cli/tests/cli.rs	69	
+cpl-cli	crates/cpl-cli/tests/clipboard.rs	2	`cpl b -c` reaches each of this OS's clipboard tools: pbcopy on macOS; wl-copy, xclip, xsel and WSL's clip.exe elsewhere. Each is stubbed alone on PATH; the stu
+cpl-cli	crates/cpl-cli/tests/cold_start.rs	1	Cold start: every `cpl` command answers within 100 ms (the M2 speed row in handbook/product/milestones.md). Each sample is a fresh process, so the number is wha
+cpl-cli	crates/cpl-cli/tests/command_parity.rs	1	`cpl check`, `cpl run` and `cpl build` report the same errors. Every diagnostics golden that fails to check is given to all three, and each must print the same 
+cpl-cli	crates/cpl-cli/tests/corpus.rs	2	The cp source in this repository, through `cpl check`.  Everything written for the language (the standard library, the sample local library, the ported solution
+cpl-cli	crates/cpl-cli/tests/crlf.rs	1	Files saved on Windows end lines with CRLF: a source, its input and its expected output all read as if the lines ended with LF.
+cpl-cli	crates/cpl-cli/tests/dap.rs	36	End-to-end stdio Debug Adapter Protocol (`cpl dap`) tests: breakpoints, call stacks, domain-labeled variables, stepping, backward time-travel (`stepBack`, `reve
+cpl-cli	crates/cpl-cli/tests/debugger.rs	16	The debugger end to end, through the `cpl` binary: `debug(...)`, `cpl run --trace`, and `cpl stress` with a file's own `@alt`, `@check` and `@interactor` under 
+cpl-cli	crates/cpl-cli/tests/deterministic_cpp.rs	2	`cpl build` is deterministic: building the same program twice gives the same C++, byte for byte, over the corpus and the conformance cases. A submission that ch
+cpl-cli	crates/cpl-cli/tests/diagnostics.rs	9	Golden diagnostics: `cpl check` on each `tests/diagnostics/*.cp`, and on each planned-syntax example, must print exactly the `.err` beside it. `BLESS=1 cargo te
+cpl-cli	crates/cpl-cli/tests/differential.rs	15	The interpreter against the C++ back end, end to end.  Every program under `tests/programs` and `crates/cpl-cli/tests/cases/program` is run by `cpl run`, and bu
+cpl-cli	crates/cpl-cli/tests/editor_settings.rs	1	Every editor exposes exactly the settings `spec/tools/lsp.md` lists (Rlsp.9): each one read from the plugin's own declarations, with the default the spec gives,
+cpl-cli	crates/cpl-cli/tests/effect_fuzz.rs	1	Differential fuzzing of the optimizer on generated effectful programs.  Each seed builds one program from statements that sit where perf's rewrites act: map vie
+cpl-cli	crates/cpl-cli/tests/explain_accuracy.rs	27	`cpl explain` checked against the C++ it describes, over the corpus and the conformance cases. Explain says each closure it calls `static` is called without a `
+cpl-cli	crates/cpl-cli/tests/failures.rs	2	A command that can't do its job says why and what to do instead.
+cpl-cli	crates/cpl-cli/tests/fix_actions.rs	8	Every fix a diagnostic carries is a code action, and fix-all is `cpl fix`: over the conformance cases, examples, corpus `spec.cp` ports, lint records and the fi
+cpl-cli	crates/cpl-cli/tests/front_end_fuzz.rs	1	No source text crashes the front end, and every source gets the same diagnostics from a warm database as from a fresh one. Every corpus `spec.cp` is mutated wit
+cpl-cli	crates/cpl-cli/tests/fuzz_three_way.rs	18	Three-way differential fuzzing on degenerate inputs.  Each family is one small program run on seeded inputs chosen from the edges: empty domains, empty and reve
+cpl-cli	crates/cpl-cli/tests/golden/explain.rs	9	`cpl explain`: codes, copies, storage and memory against the judge.
+cpl-cli	crates/cpl-cli/tests/golden/help.rs	6	Every command's `--help`, `help --json`, JSON flags and usage errors.
+cpl-cli	crates/cpl-cli/tests/golden/project.rs	9	Making and moving projects: `new`, `fetch`, `migrate`, `doc`, finding the file, the pinned toolchain.
+cpl-cli	crates/cpl-cli/tests/golden/run.rs	20	The contest loop: `test`, `run`, `build`, `judge`, `submit`, `report`, `watch`, `replay`.
+cpl-cli	crates/cpl-cli/tests/golden/setup.rs	6	`cpl setup`: the editor files, extensions and plugins it installs.
+cpl-cli	crates/cpl-cli/tests/golden/style.rs	7	`cpl fmt`, `cpl lint` and `cpl fix`.
+cpl-cli	crates/cpl-cli/tests/grader.rs	13	A grader-style (IOI) program: `cpl build` gives C++ with no `main`, which links against the judge's grader and runs clean under `g++ -std=c++17 -fsanitize=addre
+cpl-cli	crates/cpl-cli/tests/highlight_agrees.rs	1	Highlighting agrees with the parser: every generated editor grammar (VS Code's TextMate grammar, Vim's, Emacs's, tree-sitter's and the JetBrains lexer) gives ea
+cpl-cli	crates/cpl-cli/tests/interactive_corpus.rs	2	Every interactive corpus problem with a judge (`interactor.py`) is solved by its port on the cases its `gen.py` makes, in the interpreter, and as the judge's C+
+cpl-cli	crates/cpl-cli/tests/interp_memory.rs	1	`cpl run` fits the memory a judge gives (compiler-changes/R14): on the largest input of each of the corpus problems with the largest inputs, the interpreter's p
+cpl-cli	crates/cpl-cli/tests/interp_ratio.rs	1	Interpreter regression tests for wave-12C heavy DP ports (`cf2180f1` and `cf2183f`).  Default `cargo test` runs medium-size parity + bounded-time checks so `che
+cpl-cli	crates/cpl-cli/tests/json_contract.rs	1	Every `--json` output has the keys `spec/tools/cli.md` publishes for it: each "`cpl X --json` prints `{...}`" sentence is parsed as a shape, every shape is run 
+cpl-cli	crates/cpl-cli/tests/judge_agreement.rs	2	Local verdicts match the judge's: `cpl test` and `cpl stress` compare tokens with `cpl_stress::judge`, and the Python benches and scripts with `corpus/lib/judge
+cpl-cli	crates/cpl-cli/tests/judges.rs	22	Every judge profile against real programs: each port is written for each judge within its source limit, and the C++ compiles with the judge's own flags (as far 
+cpl-cli	crates/cpl-cli/tests/labels.rs	1	An error about a name the file declares on another line shows that declaration as a label, so the user sees both halves without searching: `x = 2` on a `let x` 
+cpl-cli	crates/cpl-cli/tests/lint_witnesses.rs	1	A bound lint that says an input breaks the program names that input, and the input really breaks it: `cpl lint --save` writes each witness as a case (the witnes
+cpl-cli	crates/cpl-cli/tests/live_stdin.rs	1	`cpl run` reads standard input as the program asks for it: a program at one end of a pipe answers a line before the pipe is closed.
+cpl-cli	crates/cpl-cli/tests/lsp_parity.rs	16	The editor reports exactly what the command line reports on every v0.3 file: the spec's conformance cases, the corpus's `spec.cp` ports and the examples. The ed
+cpl-cli	crates/cpl-cli/tests/lsp_v03.rs	1	End-to-end verification of every LSP feature on edition 0.3 (`cpl lsp --stdio` with no `CPL_SPEC`/`CPL_STD` env set): 1. hover types + costs (std methods + user
+cpl-cli	crates/cpl-cli/tests/native_compilers.rs	1	The C++ `cpl build` writes compiles with every compiler a contestant's judge may run: g++ and clang, whichever of them is installed here.
+cpl-cli	crates/cpl-cli/tests/newcomer.rs	1	Mistakes a first-time user brings from C++ and Python, on the site's practice problems (`web/content/practice/*/ref.cp`).  Each habit is applied to up to three 
+cpl-cli	crates/cpl-cli/tests/offline.rs	1	Every command but `fetch`, `self` and `setup` works with no network: the contest flow runs with `curl`, `wget` and `code` replaced by stubs that log and fail, a
+cpl-cli	crates/cpl-cli/tests/output_pins.rs	2	Every command's output is pinned: each run below prints exactly the text saved in `tests/pins/<command>.txt` (stdout, stderr and exit status), and every command
+cpl-cli	crates/cpl-cli/tests/overflow_matrix.rs	2	Every `Int` arithmetic op stored through every kind of place overflows and traps the same way in the interpreter and in the native `-DLOCAL` build (R09.4), so n
+cpl-cli	crates/cpl-cli/tests/pinned_release.rs	1	A program pinned to an old release rebuilds byte for byte with every later `cpl` (R11.4.2): `pinned_release/cpl.toml` pins a dated edge release, this build of `
+cpl-cli	crates/cpl-cli/tests/profile.rs	15	`cpl profile` and `cpl cover`.  The interpreter and the profiled C++ keep the same books: on every program under `tests/programs`, run on its `.in`, each line's
+cpl-cli	crates/cpl-cli/tests/read_only_copies.rs	11	The C++ each corpus program and conformance case builds to makes exactly the deep copies and `std::function`s its header states (`// copies: N`, `// std_functio
+cpl-cli	crates/cpl-cli/tests/recovery.rs	2	How well the front end recovers from broken code: one diagnostic per root cause, at the right line. Enforces compiler-changes/R9 in `handbook/guidelines/compile
+cpl-cli	crates/cpl-cli/tests/rename_replay.rs	1	Rename keeps the program's meaning: in each hill-climb port (`corpus/hillclimb.json`), every name the editor offers to rename is renamed through `cpl lsp`, one 
+cpl-cli	crates/cpl-cli/tests/replay.rs	3	`cpl replay`: one recorded call run again with its fn edited.
+cpl-cli	crates/cpl-cli/tests/report.rs	2	Integration tests for `cpl report` and the ICE crash bundle flow.
+cpl-cli	crates/cpl-cli/tests/runtime_errors.rs	30	Golden tests for runtime error messages: every runtime error class carries concrete offending values, source location, call stack, and multitest case number whe
+cpl-cli	crates/cpl-cli/tests/seeded_bugs.rs	5	The seeded-bug benchmark: every `bench/stress/<bug>.cp` is a port with a classic bug planted in it and the correct fn as its `@alt`. One `cpl stress <bug>.cp` m
+cpl-cli	crates/cpl-cli/tests/spec_sync.rs	1	`cpl --help` and the command table in `spec/tools/cli.md` name the same commands, except a known list that may only shrink. Q tools-1 in plan/QUESTIONS.md decid
+cpl-cli	crates/cpl-cli/tests/startup.rs	2	What a built program costs before its first line runs: `main` starts no thread for the profile's stack (0.1 ms of a 0.3 ms `print(1)`), and deep recursion still
+cpl-cli	crates/cpl-cli/tests/std_bounds.rs	1	Std bounds mean what they say: for each `pub fn` in `std/` whose generics bound a type by `Ord`, `Eq` or `Hash`, a call is generated that fills that type with a
+cpl-cli	crates/cpl-cli/tests/std_checks.rs	2	std is ordinary CPL: `cpl check std/<file>.cp` holds it to the rules a user library meets. Each file's error count may only drop, toward 0. Enforces compiler-ch
+cpl-cli	crates/cpl-cli/tests/std_spans.rs	1	Generated std calls: every `pub fn` in `std/` is called with wrong argument shapes, and no error may point into `std/`. A library gap is shown at the user's cal
+cpl-cli	crates/cpl-cli/tests/stress_bench.rs	7	What `cpl stress`, `cpl test` and `cpl bench` say when a run goes wrong.
+cpl-cli	crates/cpl-cli/tests/stress_corpus.rs	6	End-to-end stress and contest-test coverage across 10 corpus problems of different shapes: arrays, arrays+queries, strings (multitest), trees (parent-array and 
+cpl-cli	crates/cpl-cli/tests/stress_inputs.rs	2	Every input `cpl stress` generates for a program is one that program's own `read()`s accept (`debugging/R10` in `handbook/guidelines/debugging-checklist.md`): e
+cpl-cli	crates/cpl-cli/tests/suggestions.rs	1	A suggestion names something that exists: wherever an error says "did you mean `x`?", writing `x` in place of the underlined text makes that error go away. Chec
+cpl-cli	crates/cpl-cli/tests/support/cxx.rs	1	The one cache of g++ builds the test suites share: each build is kept in `tests/` under `CPL_CXX_CACHE_DIR`, else `~/.cache/cpl/cxx`, keyed by a hash of the com
+cpl-cli	crates/cpl-cli/tests/support/shards.rs	2	Path-hashed shards: a test over every file runs as `N` tests, each over the files whose path hashes to its shard, so none outgrows the 30 s a test may take. A f
+cpl-cli	crates/cpl-cli/tests/support/trace_diff.rs	7	Why a saved trace differs from the one a run records, by kind: steps lost or added on a source line, a step whose values (their `Show` text), locals or frames c
+cpl-cli	crates/cpl-cli/tests/tool_matrix.rs	1	Every syntax form reaches every tool's suite.  A feature isn't done until it works in every tool, and a tool's suite can only show that for forms its programs c
+cpl-cli	crates/cpl-cli/tests/toolchain.rs	6	The launcher and `cpl self` against fake releases on disk (file:// URLs), packed by scripts/release/package.py and described by scripts/release/manifest.py, the
+cpl-cli	crates/cpl-cli/tests/trace_browser.rs	4	The trace viewer rendered by a real browser: each debugging demo's `cpl run --trace` page, loaded in headless Chrome, shows its capture, its top-level variables
+cpl-cli	crates/cpl-cli/tests/trace_filters.rs	11	End-to-end tests for trace filtering (`--trace` globs/exclusions, `--test`, `--watch`, `--last`, `--depth`) and index-space `Bound(d)` views.
+cpl-cli	crates/cpl-cli/tests/trace_goldens.rs	4	Every program in `tests/programs` runs once traced and once untraced, both with `CPL_VM_STATS=json`, and three checks read those two runs:  - the traced run rec
+cpl-cli	crates/cpl-cli/tests/trace_live.rs	4	`cpl run --trace --live` over HTTP: the pinned input, a save that records again, and a broken save that keeps the last good trace. Also `cpl run --trace` typed 
+cpl-cli	crates/cpl-cli/tests/trap_parity.rs	7	The Trap Parity Gate: every way a program stops with a runtime error (`R0001`, status 3) under `cpl run` stops the C++ of `cpl build` too, at `--checks traps`, 
+cpl-cli	crates/cpl-cli/tests/v02_snapshot_coverage.rs	3	Re-porting a v0.2 port in place can't lose its regression coverage: every port not yet in `corpus/sets/v03.txt` has its frozen copy under `tests/v02-snapshot/`,
+cpl-cli	crates/cpl-cli/tests/vm_fallbacks.rs	12	The VM's own checks over single programs. The tree-walker fallback ratchet over every program in `tests/programs` (`vm_fallbacks.txt`, `debugging/R4`) runs in `
+cpl-cli	crates/cpl-cli/tests/vscode_sync.rs	2	The VS Code extension's settings and decorators agree with what the extension reads and the compiler accepts. Its name tables and grammar are generated from the
+cpl-cli	crates/cpl-cli/tests/wrong_answer.rs	15	The wrong-answer workflow end to end, through the `cpl` binary, as `handbook/product/workflows/wrong-answer.md` walks it: stress with no brute finds a crash, st
+cpl-codegen	crates/cpl-codegen/src/bounds.rs	19	Index checks taken out of a loop: `for i in 0..n: k[i + 1] -= k[i]` checks once, before the loop, that `0 + 0 >= 0` and `n - 1 + 1 < k.len`, and then indexes `k
+cpl-codegen	crates/cpl-codegen/src/checks.rs	5	What a judge build checks at run time: [`Checks`], and the runtime rewritten for a build that keeps no traps.
+cpl-codegen	crates/cpl-codegen/src/compact.rs	14	The last ways a file is made to fit its size bar, after the comments, the source and half the indentation: no space the compiler does not need, then shorter nam
+cpl-codegen	crates/cpl-codegen/src/copy_tests.rs	29	Copies the C++ leaves out: a list moved instead of copied, a field walked in place.
+cpl-codegen	crates/cpl-codegen/src/cpp_counts_tests.rs	20	The shapes each C++ counter counts, and the near misses it must not.
+cpl-codegen	crates/cpl-codegen/src/devirt_tests.rs	38	Calls through a fn value the devirt pass resolves to one closure.
+cpl-codegen	crates/cpl-codegen/src/fold_tests.rs	15	The instances of a generic fn that differ only in types and integers become one C++ template (`crate::fold`).
+cpl-codegen	crates/cpl-codegen/src/forward_tests.rs	7	A call to a fn that returns one small expression of its params is that expression (`crate::forward`), unless an argument could do something.
+cpl-codegen	crates/cpl-codegen/src/inline.rs	5	A loop over a call to a fn that is one list literal, `for (from, to, w) in roles(a, b)` with `fn roles(a, b) = [(start, low, 2 * b), ..]`, walks the literal wit
+cpl-codegen	crates/cpl-codegen/src/mangle_tests.rs	1	A struct instance's C++ name spells its type args, past a trailing run of params given their defaults.
+cpl-codegen	crates/cpl-codegen/src/prune_tests.rs	23	A branch decided at compile time is left out with what only it calls (`crate::prune`).
+cpl-codegen	crates/cpl-codegen/src/range_tests.rs	11	A store into a range-typed slot is checked only where the range isn't proven.
+cpl-codegen	crates/cpl-codegen/src/sink_tests.rs	25	A fn handed a list built on the spot runs its loop at each push (`crate::sink`).
+cpl-codegen	crates/cpl-codegen/src/splice_tests.rs	5	A loop over a closure that builds a list runs the closure's body in place (`crate::splice`), and `crate::fuse` then runs the loop's body at each push, also when
+cpl-codegen	crates/cpl-codegen/src/table_tests.rs	2	A fn handed a table literal reads each cell as it needs it (`crate::table`).
+cpl-codegen	crates/cpl-codegen/src/tests.rs	77	The shape of the C++: what the differential tests can't see, because slower or uglier C++ prints the same answers.
+cpl-codegen	crates/cpl-codegen/src/tests/arith.rs	38	Division, remainders and the signs and ranges that make them plain C++.
+cpl-codegen	crates/cpl-codegen/src/tests/closures.rs	52	Fn values and closures lowered to templates, lambdas and fn pointers, not std::function.
+cpl-codegen	crates/cpl-codegen/src/tests/copies.rs	59	Lists, maps and views passed by reference or moved, never copied.
+cpl-codegen	crates/cpl-codegen/src/tests/devirt.rs	39	Fn values the C++ calls directly instead of through `std::function`.
+cpl-codegen	crates/cpl-codegen/src/tests/lend.rs	62	Values the C++ reads in place instead of copying.
+cpl-codegen	crates/cpl-codegen/src/tests/loops.rs	22	How range loops are written in C++.
+cpl-codegen	crates/cpl-codegen/src/tests/optionals.rs	26	Optionals packed into one scalar or a spare value of what they hold.
+cpl-codegen	crates/cpl-codegen/src/tests/passes.rs	30	The PASSES table is the whole list: every module that walks IR bodies to rewrite has a row, each row's firing test exists, and each Uses query a row claims is a
+cpl-codegen	crates/cpl-codegen/src/tests/runtime.rs	22	What the runtime around the program does: flushing, output bytes and `Int` arithmetic C++ can't overflow.
+cpl-codegen	crates/cpl-codegen/src/tests/uses.rs	33	The Uses table: what may happen to each heap binding.
+cpl-codegen	crates/cpl-codegen/src/tests/widths.rs	31	How narrow the C++ stores a declared range.
+cpl-codegen	crates/cpl-codegen/src/walk_tests.rs	2	A library-domain walk is spelled out in lowering: no `Iter` can hold one.
+cpl-codegen	crates/cpl-codegen/src/width_tests.rs	8	A position's C++ integer is as wide as its domain's proven size.
+cpl-config	crates/cpl-config/src/lib.rs	4	The one reader of `cp.toml`: the nearest one above a source file, the `key = value` lines of one of its tables, and [`SCHEMA`], every table and key a consumer r
+cpl-conform	crates/cpl-conform/src/conformance.rs	11	
+cpl-conform	crates/cpl-conform/src/corpus.rs	2	
+cpl-conform	crates/cpl-conform/src/diff.rs	5	
+cpl-conform	crates/cpl-conform/src/docs.rs	3	
+cpl-conform	crates/cpl-conform/src/gen.rs	1	Programs nobody wrote: a seeded generator of valid programs for the differential suite (`cpl-conform fuzz`).  Every program is valid by construction: it type-ch
+cpl-conform	crates/cpl-conform/src/lsp.rs	1	`// tool: lsp <feature> [<needle>]` cases: open the case in `cpl lsp --stdio` as one document and print what the server sends back, one JSON message per line, f
+cpl-conform	crates/cpl-conform/src/manifest.rs	6	The I/O contract's cases as JSON (`cpl-conform conformance [filter] --manifest P`): what each conformance case feeds a program and expects back, read by the sam
+cpl-conform	crates/cpl-conform/src/rewrites.rs	1	Rewrites keep behaviour: every corpus program with tests, rewritten by `cpl fix` (`#fix`) and by `cpl fmt` (`#fmt`), prints exactly what the original printed on
+cpl-conform	crates/cpl-conform/src/runner.rs	2	
+cpl-conform	crates/cpl-conform/src/sanitize.rs	2	`cpl-conform sanitize [filter]`: no undefined behaviour in emitted std code (handbook/domains/stdlib.md, "Correct results").  Every std conformance case (`spec/
+cpl-conform	crates/cpl-conform/src/scoreboard.rs	1	
+cpl-conform	crates/cpl-conform/src/variants_tests.rs	10	
+cpl-conform	crates/cpl-conform/tests/fuzz.rs	2	compiler-changes/R4: generated programs are valid, and both engines agree on them at every `--checks` level.
+cpl-conform	crates/cpl-conform/tests/memory_limit.rs	1	A run whose memory passes its limit stops with an error naming the cases in flight, instead of being OOM-killed (and its CI runner lost) without a word.
+cpl-conform	crates/cpl-conform/tests/no_abort.rs	1	Lowering every conformance case finishes: a recursion in the checker or lowerer that never ends overflows a worker's stack and aborts the whole run, so no case 
+cpl-conform	crates/cpl-conform/tests/pinned_run.rs	1	A rebuild or checkout during a run can't change its verdicts: the run checks against the std it pinned when it started.
+cpl-conform	crates/cpl-conform/tests/ratchet.rs	22	
+cpl-conform	crates/cpl-conform/tests/shared_database.rs	1	
+cpl-conform	crates/cpl-conform/tests/silent_unknowns.rs	2	Silent unknowns: expressions in the std old cpl checks (its frozen copy), the corpus and the conformance suite that the checker typed `Unknown` without reportin
+cpl-conform	crates/cpl-conform/tests/stale_record.rs	1	`--check` fails when the scoreboard records a passing case as failing, and tells the author to `--write` it: a ratchet must not let a stale record live.
+cpl-conform	crates/cpl-conform/tests/std_cycle_cache.rs	1	
+cpl-conform	crates/cpl-conform/tests/timeout.rs	1	A case that never finishes ends at its time limit, so a conformance run always finishes.
+cpl-contest	crates/cpl-contest/src/corpus_bench.rs	6	Corpus-wide max-N runtime benchmark (`cpl bench --corpus`).  Compares every measurable problem under `corpus/problems/<id>/` against its original accepted C++ s
+cpl-contest	crates/cpl-contest/src/fetch.rs	6	`cpl fetch`: a problem's samples from its page on the judge.  ```text cpl fetch https://atcoder.jp/contests/abc300/tasks/abc300_a ``` 
+cpl-contest	crates/cpl-contest/src/package.rs	10	A problem package's cases from its `tests.toml` (problem-packages/R9). Each `[[case]]` is an `input` written inline, an `input_file` beside it in the package (a
+cpl-contest	crates/cpl-contest/src/problem.rs	2	A problem on disk: `d.cp`, its limits, and the cases in `d.tests/`.
+cpl-contest	crates/cpl-contest/src/tests.rs	39	
+cpl-corpus	crates/cpl-corpus/src/lib.rs	3	The one Rust corpus walker: the problem packages under `corpus/problems`, sorted by id, the way `scripts/corpus.py ls` lists them. Every Rust tool and test read
+cpl-corpus	crates/cpl-corpus/src/programs.rs	1	The programs the corpus suites walk, shared so none drifts: the corpus and conformance sources. A frozen v0.2 port (`tests/v02-snapshot/<id>/port.cp`) records w
+cpl-diag	crates/cpl-diag/src/fix.rs	3	Splicing the fixes diagnostics carry as edits: the unchecked text step under the one checked fix path (`cpl_lint::fix_rounds`, `cpl_ir::fix`), which `cpl fix`, 
+cpl-diag	crates/cpl-diag/src/lib.rs	13	Diagnostics: source spans, stable error codes, and rendering shared by every tool.  Every tool (`cpl check`, `cpl run`, `cpl build`, `cpl lsp`) reports through 
+cpl-diag	crates/cpl-diag/src/msgs.rs	3	Every diagnostic message, as data. An emit site names a row and passes its arguments, `msgs::lexer::TAB.error(span, &[])`, so a message's wording lives here and
+cpl-diag	crates/cpl-diag/src/registry.rs	1	Single source of truth for every diagnostic code: title, summary, explanation, and verified trigger/fix examples.  Used by `cpl explain <CODE>` and `cpl explain
+cpl-diag	crates/cpl-diag/src/render.rs	5	Text rendering for the command line.
+cpl-diag	crates/cpl-diag/src/source.rs	4	Byte offsets to lines and columns, in both directions.
+cpl-diag	crates/cpl-diag/src/usage.rs	1	The wording of usage errors, shared by every `cpl` command so a typo'd option reads the same whichever command it was given to (exit code 2).
+cpl-diag	crates/cpl-diag/src/view.rs	2	The `view` object every editor-facing `--format json` report carries: what an editor draws, already laid out, so each editor renders it as is and only clips lab
+cpl-diag	crates/cpl-diag/tests/contract.rs	12	The parts of a diagnostic every tool shares, pinned at the edges the error-quality suites only reach end to end: JSON positions and fields, page links, fix appl
+cpl-doc	crates/cpl-doc/src/tests.rs	40	
+cpl-env	crates/cpl-env/src/lib.rs	2	The one place a `CPL_*` environment variable is read. Each variable is a [`Var`] declared here with what it does, so `ALL` lists every one and no other crate na
+cpl-facade	crates/cpl-facade/tests/choices.rs	1	
+cpl-facade	crates/cpl-facade/tests/editor.rs	3	
+cpl-facade	crates/cpl-facade/tests/program.rs	4	What a built program says of itself, with no lowered form in hand.
+cpl-facade	crates/cpl-facade/tests/std.rs	7	
+cpl-fmt	crates/cpl-fmt/src/churn_tests.rs	1	A small edit reformats only itself (`handbook/guidelines/lints-checklist.md`, `lints/R22`): in every formatted port, spec and std file, one line at a time gets 
+cpl-fmt	crates/cpl-fmt/src/docs_tests.rs	1	The ```` ```cp ```` blocks a reader sees in the handbook, spec, docs, std notes and site are formatted the way `cpl fmt` formats their own code, so copying an e
+cpl-fmt	crates/cpl-fmt/src/range_tests.rs	13	
+cpl-fmt	crates/cpl-fmt/src/tests.rs	71	
+cpl-interp	crates/cpl-interp/src/observe.rs	3	What a run tells whoever watches it: the interface the debugger needs from the interpreter. The interpreter is built once per kind of [`Observer`]: an untraced 
+cpl-interp	crates/cpl-interp/src/replay.rs	9	Replaying one call of a recorded run with its fn edited.  The run is deterministic, so the edited file is run again on the same input up to the call: that rebui
+cpl-interp	crates/cpl-interp/src/tests.rs	22	Whole programs run by the interpreter: loops, sequences and builtins here; traps, calls, value layout and typing each in their own file below.
+cpl-interp	crates/cpl-interp/src/tests/calls.rs	17	Calls, closures and `mut` arguments on the VM: what is lent, what is put back.
+cpl-interp	crates/cpl-interp/src/tests/layout.rs	15	How values sit in VM registers and packed lists, and that they change in place.
+cpl-interp	crates/cpl-interp/src/tests/scaling.rs	3	Programs whose run time must grow with the input as their cost says, not faster: each one was once quadratic.
+cpl-interp	crates/cpl-interp/src/tests/traps.rs	18	What the interpreter stops a program for. The C++ a judge runs has no such checks, so each of these is a mistake `cpl run` must name: what went wrong, and where
+cpl-interp	crates/cpl-interp/src/tests/types.rs	9	Programs whose run depends on how the checker typed them: traits, domains, rows and generics.
+cpl-interp	crates/cpl-interp/src/tests/vm_alone.rs	26	Programs the VM runs with no fallback to the tree-walker, and that agree with it.
+cpl-interp	crates/cpl-interp/src/tests/vm_ops.rs	4	The op shapes the VM compiles a hot builtin or library path to, and what the program prints.
+cpl-interp	crates/cpl-interp/src/trace.rs	4	The trace of a run: what `cpl run --trace` and `cpl stress --trace` show in the trace viewer (`tools/trace/trace-schema.json`).  A step is a full snapshot of th
+cpl-interp	crates/cpl-interp/src/vm/compile/jump.rs	1	Forward jumps: emitted before their target is known, patched once it is. A `Jump` is only made by emitting a `JumpOp`, so patching always rewrites a jump.
+cpl-interp	crates/cpl-interp/src/watch.rs	2	The one stream of events a run emits, heard by each observer asked for: the tracer, the profiler and the VM's fallback counts (`CPL_VM_STATS`) all implement [`O
+cpl-interp	crates/cpl-interp/tests/checkpoint.rs	16	A run started again from a checkpoint does what the whole run did from there on: the same output, and the same trace, step for step.
+cpl-interp	crates/cpl-interp/tests/counting/mod.rs	3	The test binary's allocator, counting what each thread hands out, so a test measures what a run really allocates rather than what it estimates. The counts are p
+cpl-interp	crates/cpl-interp/tests/events_agree.rs	1	Trace, profile and replay hear one event stream: on one program, the trace's steps at a statement are the profile's hits there, and replaying a recorded call gi
+cpl-interp	crates/cpl-interp/tests/lent_places.rs	1	A `mut` call on a struct reached through a field (`w.t.f()`) lends the struct itself: the callee's writes land in it without copying its lists. Counted on the V
+cpl-interp	crates/cpl-interp/tests/list_as_array.rs	2	A list passed where an array is wanted lends its cells: the array shares the list's storage until one of them writes, so each pass costs nothing per element (dm
+cpl-interp	crates/cpl-interp/tests/part_copies.rs	1	A statement that reads or writes one part of a big container copies at most that part: counted on the VM, the bytes handed out over `4m` such statements are wit
+cpl-interp	crates/cpl-interp/tests/std_allocations.rs	2	Each std claim that a fn allocates nothing, checked on the VM: the fn runs `m` and then `4m` times, and the allocations made must not grow with `m`. A doc that 
+cpl-interp	crates/cpl-interp/tests/stop.rs	5	A run ends when its `Stop` goes off, on every path the interpreter takes.
+cpl-interp	crates/cpl-interp/tests/trace_log.rs	18	The recording is a log of changes with a snapshot now and then: any step rebuilt from it is the step the run took.
+cpl-interp	crates/cpl-interp/tests/view_slices.rs	1	A view over a named array (`runs`, `windows`, `chunks`, `split`) borrows its piece's cells: the bytes a pass allocates grow with the pieces, never with the arra
+cpl-ir	crates/cpl-ir/src/checks.rs	1	What a build checks at run time (R09.3): [`Checks`], the one table the code generator's judge builds and the interpreter's release runs read.
+cpl-ir	crates/cpl-ir/src/effects_tests.rs	11	
+cpl-ir	crates/cpl-ir/src/fix.rs	6	The one fix path: choosing among an error's ranked fixes by re-checking, and applying them in rounds, so `cpl fix`, the editor's quick fixes and fix-all, and th
+cpl-ir	crates/cpl-ir/src/lower/nest.rs	1	A stack of scopes that always has its outermost level, so the innermost one is there to name without an `Option`.
+cpl-ir	crates/cpl-ir/src/lower/shown.rs	2	How lowering names a type in a message.
+cpl-ir	crates/cpl-ir/src/lower/stmt/loops.rs	2	`for` and `while` loops: loop heads over domains and products, `else` blocks, `for f in fields(x)` unrolling and `while let` clauses.
+cpl-ir	crates/cpl-ir/src/place.rs	1	What a place is rooted in.
+cpl-ir	crates/cpl-ir/tests/runs.rs	15	Lowered programs run to the output the source asks for, on the paths lowering once trusted with a panic.
+cpl-json	crates/cpl-json/src/lib.rs	8	Zero-dependency JSON value, RFC 8259 parser, and deterministic writer.  Objects use `BTreeMap<String, Value>` so serialization and equality are deterministic re
+cpl-json	crates/cpl-json/src/writer.rs	5	JSON written in the order it is given.
+cpl-judge	crates/cpl-judge/src/tests.rs	20	
+cpl-lint	crates/cpl-lint/src/behaviour_tests.rs	5	Fixes that once changed what a program does; `cpl-cli`'s `fix_behavior` test runs every runnable program before and after them.
+cpl-lint	crates/cpl-lint/src/checker_tests.rs	14	
+cpl-lint	crates/cpl-lint/src/corpus_tests.rs	5	False-positive gate: code in `std/` and the corpus's `spec.cp` files is idiomatic by definition, so every warning there is a lint bug or a finding someone has t
+cpl-lint	crates/cpl-lint/src/fact_tests.rs	23	The `Proven*` facts the CLI, the editor and L0414 read: the contract a fact table in `cpl-check` has to meet before it replaces `rules/proven`.
+cpl-lint	crates/cpl-lint/src/facts.rs	3	The checker's fact table, read by rules instead of re-derived from syntax: `cpl_facade::today::Facts`, from `Analysis::facts`.
+cpl-lint	crates/cpl-lint/src/fix_tests.rs	10	`cpl fix` applies only fixes that edit inside the source.
+cpl-lint	crates/cpl-lint/src/idiom_tests.rs	46	The idiom lints newcomers hit, each from the corpus file or port that showed it.
+cpl-lint	crates/cpl-lint/src/lib.rs	2	`cpl lint`: code that is legal but probably wrong, slow or unidiomatic (`plan/45-dev-tools.md`).  A lint never blocks a build. Each has a stable code, a default
+cpl-lint	crates/cpl-lint/src/library.rs	2	Lints a library declares with `@lint(name, from: "...", to: "...")` on one of its fns (R06.4.9). A program that uses the library, and the library itself outside
+cpl-lint	crates/cpl-lint/src/library_tests.rs	45	
+cpl-lint	crates/cpl-lint/src/plant_tests.rs	1	A lint catches the bug it names wherever it is written (`handbook/guidelines/lints-checklist.md`, `lints/R25`): every record's `before.cp`, with the names it bi
+cpl-lint	crates/cpl-lint/src/recheck.rs	3	Findings that stand only if their fix leaves the checker's verdict alone. `redundant_prelude_import` (L0208) says a `use` changes nothing; the file is checked w
+cpl-lint	crates/cpl-lint/src/record_tests.rs	15	Every lint is a record under `spec/lints/<name>/`: `before.cp` fires, `after.cp` fires nothing, `near_miss.cp` (a case of its own) not it, a fix clears it, and 
+cpl-lint	crates/cpl-lint/src/rules/lists.rs	1	`unproven_list_index`: `xs[i]` on a `List` is bounds-checked on every access unless the compiler can see `i` is in range. Inside two or more nested loops that c
+cpl-lint	crates/cpl-lint/src/rules/types.rs	3	`domain_keyed_map` and `position_arithmetic`: both are about using a domain as if it were a number.
+cpl-lint	crates/cpl-lint/src/speed_tests.rs	1	Lint and fmt add little to the editor's response (`handbook/guidelines/lints-checklist.md`, `lints/R24`): on the largest corpus ports, the files a contestant ed
+cpl-lint	crates/cpl-lint/src/std_tests.rs	5	Lints that only fit a program stay quiet on the stdlib's own modules.
+cpl-lint	crates/cpl-lint/src/tests.rs	79	
+cpl-lsp	crates/cpl-lsp/src/complete.rs	1	Completion, signature help and parameter-name hints.  Types come from the checker: every name and field it resolved left a [`HoverEntry`] with its type, even in
+cpl-lsp	crates/cpl-lsp/src/imports.rs	2	Organize imports: the file's leading `use` lines merged by module, sorted, and without names the file never uses.
+cpl-lsp	crates/cpl-lsp/src/outline.rs	1	What a file declares, as an editor lists it: each name with its signature as written, its `///` comment and, for a type, its members.  The checker knows the typ
+cpl-lsp	crates/cpl-lsp/src/rename.rs	1	Find-references and rename.  A use is a reference to a declaration when go-to-definition takes it there, so this agrees with the checker on scopes, shadowing, f
+cpl-lsp	crates/cpl-lsp/src/tests.rs	42	
+cpl-lsp	crates/cpl-lsp/src/tests/command.rs	2	`cpl/command` and `cpl/commands`: how an editor runs `cpl` for a lens or a typed command, and which command names it completes.
+cpl-lsp	crates/cpl-lsp/src/tests/complete.rs	38	Completion and signature help.
+cpl-lsp	crates/cpl-lsp/src/tests/exec.rs	12	`workspace/executeCommand`: the server runs `cpl` (here a stub that prints a saved report) and shows the report's `view` through the protocol, so an editor only
+cpl-lsp	crates/cpl-lsp/src/tests/fixes.rs	13	Quick fixes: from diagnostics, lints and their `cpl fix` codemods.
+cpl-lsp	crates/cpl-lsp/src/tests/format.rs	6	Formatting: `cpl fmt` on the open buffer, in the file's `cp.toml` style.
+cpl-lsp	crates/cpl-lsp/src/tests/hover.rs	2	Hover on names no declaration shows.
+cpl-lsp	crates/cpl-lsp/src/tests/lenses.rs	5	Code lenses: run, trace, test and stress, and Replay while debugging.
+cpl-lsp	crates/cpl-lsp/src/tests/nav.rs	12	Type definition, implementations, `use` links and pulled diagnostics.
+cpl-lsp	crates/cpl-lsp/src/tests/parity.rs	1	The editor shows the errors `cpl check` prints: every golden in `crates/cpl-cli/tests/diagnostics/` gets the same codes on the same lines.
+cpl-lsp	crates/cpl-lsp/src/tests/rename.rs	13	References and rename.
+cpl-lsp	crates/cpl-lsp/src/tests/session.rs	7	Session lifecycle: closing, shutdown, framing and requests that must not crash.
+cpl-lsp	crates/cpl-lsp/src/uri.rs	2	`file://` URIs for the paths the checker reports.
+cpl-lsp	crates/cpl-lsp/tests/completion_contexts.rs	1	Completion in every context, one case per context the completion use cases name (`handbook/product/editor/completion-usecases.md`): after `.`, argument names, n
+cpl-lsp	crates/cpl-lsp/tests/completion_replay.rs	1	Completion recall: every hill-climb port (`corpus/hillclimb.json`) retyped one identifier at a time. At each identifier the contestant typed, the document is th
+cpl-lsp	crates/cpl-lsp/tests/definitions.rs	3	Go to definition over every conformance case and every std module (`commands/R14`): the share of first uses of a name that resolve is a floor per set in `defini
+cpl-lsp	crates/cpl-lsp/tests/edit_replay.rs	1	Diagnostics after a sequence of edits equal a fresh open: each hill-climb port (`corpus/hillclimb.json`) is typed in line by line, with a line cut and put back 
+cpl-lsp	crates/cpl-lsp/tests/explain_hover.rs	1	`cpl explain`'s storage section and hover read one computation: on 20 hill-climb ports, hover on each top-level value that isn't a primitive states the bytes ex
+cpl-lsp	crates/cpl-lsp/tests/fixtures.rs	1	LSP fixture tests (`plan/60-editor.md` 6.7): each `fixtures/<name>.cp` names the requests to send on its first line (`// lsp: hover, completion`), marks cursor 
+cpl-lsp	crates/cpl-lsp/tests/format_parity.rs	1	The editor formats as `cpl fmt` does: on every conformance case, `textDocument/formatting` applied to the file gives `cpl_fmt::format`'s text, and a file `cpl f
+cpl-lsp	crates/cpl-lsp/tests/fuzz.rs	1	The server answers every request on every broken half-typed file without an internal error: real ports, cut, spliced and garbled the way typing leaves them, eac
+cpl-lsp	crates/cpl-lsp/tests/hover_tokens.rs	1	Hover on every token: every hill-climb port (`corpus/hillclimb.json`) opened through `Server`, and hover asked at every identifier and every token of written ty
+cpl-lsp	crates/cpl-lsp/tests/import.rs	1	`cpl.import`: the server takes the problem Competitive Companion posts, creates it in the folder the editor named, and opens it with `window/showDocument`, writ
+cpl-lsp	crates/cpl-lsp/tests/latency.rs	8	Latency budgets for the shared front end, measured end to end.  The budgets are the P0 targets: a front-end check in under 50 ms, and diagnostics and hover from
+cpl-lsp	crates/cpl-lsp/tests/ports.rs	2	Every hill-climb port (`corpus/hillclimb.json`), opened whole: the server publishes diagnostics, and answers hover and go-to-definition on the first use of ever
+cpl-lsp	crates/cpl-lsp/tests/semantic_tokens_agree.rs	1	Highlighting agrees with the parser, for the server: every semantic token `cpl lsp` sends for a conformance case covers exactly one name the lexer reads (`Token
+cpl-lsp	crates/cpl-lsp/tests/std_items.rs	4	Every public std item (`cpl_doc::extract` over `std/*.cp`) and every built-in member row (`cpl_facade::today::BUILTIN_MEMBERS`), used in a small program through
+cpl-next	crates/cpl-next/src/facade/tests.rs	3	
+cpl-next	crates/cpl-next/src/front.rs	3	The driver's half of contract 1: the queries that read and parse each module, std's per-module and per-group answers, and `load`, which finds the modules a prog
+cpl-next	crates/cpl-next/src/front/items/tests.rs	8	An edit to one item changes only that item's answers.
+cpl-next	crates/cpl-next/src/tests.rs	81	
+cpl-next	crates/cpl-next/src/tests/decls_impls.rs	3	Impl choice over std's declarations.
+cpl-next	crates/cpl-next/src/tests/decls_query.rs	8	`decls(root)` answers by what the declarations say, not by which parse made them: a body edit leaves the answer equal, so its readers keep theirs, and a signatu
+cpl-next	crates/cpl-next/src/tests/events.rs	8	What a traced run's events carry: their sites, the user's writes, and each value as `write` shows it (contract 8).
+cpl-next	crates/cpl-next/src/tests/global_query.rs	4	`global(root, id)` answers a top-level value from the whole top level's check, so a body checked on its own reads the same type whichever bodies or values were 
+cpl-next	crates/cpl-next/src/tests/libraries.rs	6	What a `[libs]` library declares and how it is checked: as a program's and as std's own, with no std privilege (§11.6).
+cpl-next	crates/cpl-next/src/tests/reach.rs	3	Where a declaration's errors are said: at once for the program's, where the program reaches it for a library's (§11.6).
+cpl-next	crates/cpl-next/src/tests/run_io.rs	7	Running on streamed input and output (R10.4).
+cpl-next	crates/cpl-next/src/tests/stack.rs	5	The run's stack: R0601 at its counted words, whatever the host's (R13.1.2).
+cpl-next	crates/cpl-next/src/tests/std_bodies.rs	1	Std's bodies checked a group at a time (contract 03): each group's answer is what checking every module alone, under a program that loads it, says of that modul
+cpl-next	crates/cpl-next/src/tests/std_groups.rs	4	
+cpl-next	crates/cpl-next/src/tests/std_roles.rs	1	
+cpl-next	crates/cpl-next/src/trace/tests.rs	3	A trace is one run over the db's build: calls, places and steps from its event stream.
+cpl-next	crates/cpl-next/tests/facade_agreement.rs	2	Contract 9 has one facade (blind-audit refactor #5). Each query cpl-facade and cpl-next's facade both answer is asked of both on every spec conformance case. Ea
+cpl-next	crates/cpl-next/tests/interactor_entry.rs	2	Each spec conformance case with an `@interactor`, run against it (R06.4.3), prints what the case says and ends alike on cpl-next's reference interpreter, its en
+cpl-next	crates/cpl-next/tests/programs.rs	23	Every conformance case under `spec/conformance`, and every program in `tests/programs` (the same header format), against the result its header states. The heade
+cpl-next	crates/cpl-next/tests/run_stack.rs	5	A run's stack is its judge's limit (`Limits::stack`, spec 9.6) on every backend: recursion past it traps R0601 on the engine and the C++, never crashing the hos
+cpl-next	crates/cpl-next/tests/std_modules.rs	1	Std as a program (suite 4 of plan/end-state.toml): each std module and how many diagnostics the new pipeline gives once every one of its fns is checked, not onl
+cpl-next	crates/cpl-next/tests/std_source.rs	2	A `cpl-next` needs no checkout: it reads the std it carries wherever it runs, even inside another checkout with its own `std/`, and a std directory only when `-
+cpl-next	crates/cpl-next/tests/test_entry.rs	1	Each `@test` fn of a spec conformance case, built as a test (R06.4.17), ends and prints alike on cpl-next's reference interpreter, its engine and its C++, and a
+cpl-next	crates/cpl-next/tests/tolerance.rs	1	Contract 3, "total": an error in one unit stops nothing else. Each file in `tolerance/` has errors injected into the units whose first line says `// injected`; 
+cpl-next	crates/cpl-next/tests/unshipped.rs	1	Nothing shipped links this crate. While it grows it is run by its own tests; the landing that makes `cpl` depend on it deletes the lowering, engines and emitter
+cpl-next-base	crates/cpl-next-base/src/ids.rs	1	Where a thing is, so that an edit stays local (handbook/design/next/incremental.md): an item by its path, never by a byte offset or by the order modules were lo
+cpl-next-check	crates/cpl-next-check/src/types.rs	1	The types a tool reads (contract 9): each item's table of the types its body and signature hold, and the view that answers a tool's questions about one by its i
+cpl-next-check	crates/cpl-next-check/src/unify.rs	1	Type and function-set variables: unification, coercion, display.
+cpl-next-cpp	crates/cpl-next-cpp/src/lib.rs	3	Contract 7: the C++ emitter. A printer over canonical IR: one C++ shape per node kind, and no decision of its own.
+cpl-next-db	crates/cpl-next-db/src/db.rs	7	The query database (handbook/design/next/incremental.md, "The rule" and "Early cutoff"): the snapshot sets inputs, and each query is a pure fn of the inputs and
+cpl-next-decls	crates/cpl-next-decls/src/attrs.rs	1	What each `@name` an item carries means to the declarations (R11.6). The vocabulary is `cpl_next_syntax::grammar::Decorator`, the one table the parsers share; a
+cpl-next-decls	crates/cpl-next-decls/src/decls/attr_rules.rs	2	The rules a decorator follows beyond its name: what each `@name` may sit on and what its arguments are. Collect calls `check` once per decorator, where forms re
+cpl-next-decls	crates/cpl-next-decls/src/ops.rs	1	What a written operator computes: the one map from the surface operators to the IR's operations, which constant evaluation and lowering both read.
+cpl-next-decls	crates/cpl-next-decls/src/sym.rs	3	The one table that turns a name's text into an id. Every table after it is keyed by `Sym`, so a lookup that starts from text asks here first.
+cpl-next-decls	crates/cpl-next-decls/src/views/tests.rs	1	A layer fn written against a view runs on a map as well as on the program's declarations.
+cpl-next-engine	crates/cpl-next-engine/src/exec.rs	1	Runs engine code. Registers are words of one stack; storage is counted heap objects, copied when written while shared. Flows, origins and events follow the refe
+cpl-next-engine	crates/cpl-next-engine/src/peep.rs	11	Jump cleanup over each compiled block, which statement-at-a-time compiling leaves with jumps to jumps and jumps to the next op. A jump goes straight to where it
+cpl-next-engine	crates/cpl-next-engine/src/verify.rs	1	Contract 7's engine code: what `exec` assumes of a compiled `Code`, checked before every run, so a lowering or peephole slip is a named internal fault and never
+cpl-next-interp	crates/cpl-next-interp/tests/model.rs	3	The oracle's model of each scalar op against the shared op table, on edge and seeded random operands: two derivations from the spec that must agree. A disagreem
+cpl-next-ir	crates/cpl-next-ir/src/ir.rs	1	Contract 4 and 5: one IR, used generic (`T = Ty`) and per instance (`T = CTy`). After lowering, anything that can trap or has an effect is its own statement: ex
+cpl-next-ir	crates/cpl-next-ir/src/ops.rs	6	The meaning of every operation the IR names: what it computes and how it fails. The reference interpreter and the engines call these functions, and the C++ emit
+cpl-next-ir	crates/cpl-next-ir/src/prog.rs	4	Contract 5's output: the instances of a whole program and the concrete types they use.
+cpl-next-ir	crates/cpl-next-ir/src/verify/tests.rs	14	Each stage's verifier passes a fn that keeps its contract and fails one IR built to break it.
+cpl-next-link	crates/cpl-next-link/src/inputs.rs	1	What link reads beyond the bodies, each answer by key.
+cpl-next-opt	crates/cpl-next-opt/src/lib.rs	3	Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the checks the facts prove left out (`facts`), each scalar global only the en
+cpl-next-own	crates/cpl-next-own/src/drops.rs	3	Where a value is released (R1). Ownership places every release and the runtimes only run them: a frame releases `Func::drops` when the fn leaves, and `Stmt::Dro
+cpl-next-syntax	crates/cpl-next-syntax/src/doc.rs	5	Doc comments: which lines are documentation, and what a doc says.  The one reader of `///` text. `cpl doc`, the docs site, hover, the outline and the doc-exampl
+cpl-next-syntax	crates/cpl-next-syntax/src/fall_through/tests.rs	5	
+cpl-next-syntax	crates/cpl-next-syntax/src/literal.rs	5	Values of literals.
+cpl-next-syntax	crates/cpl-next-syntax/src/ops.rs	1	The operator table: every operator's precedence and associativity, as data the expression parser reads (spec/core/01-lexical-grammar.md §1.5). A level is the sp
+cpl-next-syntax	crates/cpl-next-syntax/src/parser/tests.rs	50	
+cpl-next-syntax	crates/cpl-next-syntax/src/tests.rs	29	
+cpl-next-syntax	crates/cpl-next-syntax/tests/round_trip.rs	4	Every byte of every CP Lang file in the repository survives the tree: the conformance suite, the std library, the cpl-next test programs, the corpus and the lin
+cpl-next-ty	crates/cpl-next-ty/src/ty.rs	3	Contract "facts/types": one type representation for every layer. Var forms exist only inside the checker; `zonk` removes them.
+cpl-prim	crates/cpl-prim/src/core_ty.rs	1	Core's primitive types, by the names a program writes them: below the pipeline and the contract alike, which both name them.
+cpl-prover	crates/cpl-prover/src/core.rs	2	The core logic: polynomial constraints joined by `and` and `or`.  Every surface term is lowered to this form. Negation is pushed to the atoms as the formula is 
+cpl-prover	crates/cpl-prover/src/eval.rs	7	A direct evaluator for terms.  The solver never has the last word on a failed proof: every counterexample it proposes is run through this evaluator, which share
+cpl-prover	crates/cpl-prover/src/interval.rs	4	Integer intervals with open ends.  The cheapest layer of the prover: every variable and every product gets a range, and a constraint that a range already decide
+cpl-prover	crates/cpl-prover/src/omega.rs	7	The Omega test: a complete decision procedure for conjunctions of linear constraints over the integers (Presburger arithmetic without quantifiers), after Pugh, 
+cpl-prover	crates/cpl-prover/src/parse.rs	9	A parser for the expressions laws and invariants are written in.  It reads the expression subset of `.cp` that a `law`, an `invariant`, an `assert` or an index 
+cpl-prover	crates/cpl-prover/src/poly.rs	4	Polynomials over integer variables with exact `i128` coefficients.  Every integer expression is brought to this normal form, so two expressions that are equal a
+cpl-prover	crates/cpl-prover/src/smtlib.rs	1	SMT-LIB 2 export, to cross-check a verdict with an external solver.  Nothing in the prover needs an external solver. When `z3` happens to be on the `PATH`, [`ru
+cpl-prover	crates/cpl-prover/src/solve.rs	6	The search: case splits over `or`, bounds on linear forms, and the Omega test at every node.  A node of the search holds what is known so far as an interval for
+cpl-prover	crates/cpl-prover/tests/calls.rs	2	Calls of the built-in functions, by arity.
+cpl-prover	crates/cpl-prover/tests/context.rs	4	A context's declarations, assignments and sampled inputs.
+cpl-prover	crates/cpl-prover/tests/decisions.rs	17	The rows of `decisions.md` the prover answers for: the range of `Int` (1.1), Euclidean division (1.9), laws (3.4), overflow (7.2), contracts as facts (7.9), and
+cpl-prover	crates/cpl-prover/tests/fuzz.rs	5	Differential tests: the prover against brute force.  Random goals over three variables in a small box are decided twice: by the prover, and by evaluating the go
+cpl-prover	crates/cpl-prover/tests/latency.rs	2	The prover runs inside the front end, which has 50 ms for a whole file. These bounds are loose enough for an unoptimised build on a busy machine; `cargo run -p 
+cpl-prover	crates/cpl-prover/tests/laws.rs	25	The structures of `std/algebra.cp` and `std/lazy.cp`, checked with the laws as they are written there, and the ways an instance goes wrong.
+cpl-prover	crates/cpl-prover/tests/plan19.rs	27	The cases of `plan/19-index-and-lends.md`: bounded indices, slices, grids, and the `law disjoint` rules of sections 3.6, 5.4 and 5.6.
+cpl-prover	crates/cpl-prover/tests/smtlib.rs	2	The SMT-LIB export, and the cross-check against `z3` when there is one. Without `z3` on the `PATH` the cross-check has nothing to compare and only the shape of 
+cpl-rt	crates/cpl-rt/src/lib.rs	6	The intrinsics table (decision 573, spec R12.14): every primitive a library body names with `@intrinsic("id")`, with its signature, its cost, the interpreter's 
+cpl-std	crates/cpl-std/src/lib.rs	1	Std as data: the text of every module of the source tree's `std/`, by module name, sorted (`std.graph` is `std/graph.cp`). No compiler crate reads a std directo
+cpl-stress	crates/cpl-stress/src/args.rs	2	Lightweight zero-dependency CLI flag parser shared by `cpl-stress` and `cpl-contest`.
+cpl-stress	crates/cpl-stress/src/case.rs	7	One case judged. Each program a case needs runs behind its own [`Runner`] (a built process, or the VM in the browser); [`Roles::judge`] runs them and `judge.rs`
+cpl-stress	crates/cpl-stress/src/cli.rs	2	`cpl stress`.
+cpl-stress	crates/cpl-stress/src/judge.rs	2	Deciding whether an output is right.  Most problems have one answer, and outputs are compared token by token. A problem with many valid answers has a checker, a
+cpl-stress	crates/cpl-stress/src/locate.rs	3	`cpl locate`: on a failing input, the first part whose alt disagrees.
+cpl-stress	crates/cpl-stress/src/program.rs	5	Something that can be run on an input: a solution, a brute, a generator, a checker.  A path becomes a program by its extension: `.cpp` is compiled with `g++ -st
+cpl-stress	crates/cpl-stress/src/tests.rs	62	
+cpl-stress	crates/cpl-stress/src/tests/spec.rs	48	Reading the input spec from the program: loops, passes, typed reads, tags.
+cpl-stress	crates/cpl-stress/src/view.rs	5	What `cpl stress --format json` shows in an editor (spec/tools/cli.md, "The view"): the CLI's own text as the panel, and on a failure a mark on each line a `deb
+cpl-stress	crates/cpl-stress/tests/in_process.rs	9	The in-process engine (`cpl-wasm`'s stress, on the calling thread).
+cpl-stress	crates/cpl-stress/tests/readable_shapes.rs	1	Every input a program reads is one `cpl stress` can generate (`debugging/R11` in `handbook/guidelines/debugging-checklist.md`): each corpus problem's spec, each
+cpl-syntax	crates/cpl-syntax/src/ast.rs	1	The syntax tree.  Every span in a tree is relative to the start of the top-level item it belongs to. An edit above an item moves it without changing its text, s
+cpl-syntax	crates/cpl-syntax/src/files.rs	1	The `.cp` source files a tool is pointed at.
+cpl-syntax	crates/cpl-syntax/src/foreign_tests.rs	15	Recovery from other languages' syntax: one error each, with its fix.
+cpl-syntax	crates/cpl-syntax/src/generator_tests.rs	2	Generators and comprehensions.
+cpl-syntax	crates/cpl-syntax/src/grammar_tests.rs	5	The generated editor grammars classify every word of std/ and the examples as the lexer does.
+cpl-syntax	crates/cpl-syntax/src/layout_tests.rs	8	Recovery from indentation mistakes: one error each, with its fix.
+cpl-syntax	crates/cpl-syntax/src/library_lint.rs	13	`@lint(name, from: "<code>", to: "<code>")` on a library fn (R06.4.9): the hand-written code the fn replaces and the call that replaces it. The fn's parameter n
+cpl-syntax	crates/cpl-syntax/src/recovery_tests.rs	14	Recovery: one root cause, one diagnostic, and the rest still parses.
+cpl-syntax	crates/cpl-syntax/src/shape_tests.rs	7	One-item groups, multi-clause loops and `is` conditions parse to their shapes.
+cpl-syntax	crates/cpl-syntax/src/str_type_tests.rs	1	`Str(len: …)` and `Str of "…"`: string types that bound the length and the characters (R02.3.2).
+cpl-syntax	crates/cpl-syntax/src/stress.rs	1	`@stress(kind)` above a type alias: how `cpl stress` makes and shrinks the alias's values (decision 25.32). `std` writes `@stress(tree)` above `pub type Tree<V>
+cpl-syntax	crates/cpl-syntax/src/tests.rs	99	
+cpl-syntax	crates/cpl-syntax/src/trait_tests.rs	1	Trait declarations: associated types and aliases.
+cpl-wait	crates/cpl-wait/src/child.rs	3	A child's exit as a blocking wait: a thread owns `Child::wait` and sends the status, so a caller blocks until the exit or its own deadline, and an exit wakes it
+cpl-wait	crates/cpl-wait/src/files.rs	1	The one file-change wait, shared by `cpl watch` and `cpl run --live`. No portable blocking file-change API exists without a crate (and external_crates is gated)
+cpl-wait	crates/cpl-wait/src/pace.rs	1	The one rate limiter: a judge's server sees at most one request per interval, as from a person clicking through its pages. Waiting out the interval is this modu
+cpl-wasm	crates/cpl-wasm/tests/lazy_std.rs	1	The std of a browser build: it carries `prelude` and `mod`, and the host gives it the other modules (`std_needed`, then `provide_std`). One test, since it makes
+cpl-wasm	crates/cpl-wasm/tests/one_snapshot.rs	4	Every tool answers one snapshot the same way.  Contract 9 (`handbook/design/next/contracts/09-facade.md`): a tool checks and runs a program through `cpl-facade`
+cpl-wasm	crates/cpl-wasm/tests/parity.rs	17	The playground against `cpl`.  A program has to mean in the browser what it means on the command line. Every program `cpl`'s own tests run (`crates/cpl-cli/test
+src	xtask/src/exit.rs	2	`cargo xtask exit <step>`: runs a migration step's exit check (`plan/next/migration.md`). A step is done only when its check passes.
+src	xtask/src/req.rs	4	`cargo xtask req`: what "done" means, read from `plan/next/requirements.toml` and the `### area/Un:` use cases in `handbook/product/`, checked for shape and sum
