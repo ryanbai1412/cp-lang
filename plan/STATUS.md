@@ -336,7 +336,7 @@ Process costing more than 10% of a change is skipped with a trailer
 | Day | Lane | Skipped |
 |---|---|---|
 | 2026-12-01 | stdlib | 1 |
-| 2026-12-01 | none | 7 |
+| 2026-12-01 | none | 18 |
 | 2026-11-30 | none | 31 |
 | 2026-11-30 | compiler | 1 |
 | 2026-11-29 | tools | 10 |
