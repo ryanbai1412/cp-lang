@@ -1,6 +1,6 @@
 # Closures: the model, its edge cases, and the corpus
 
-Status: proposal, 2026-12-01. It works through the four-line model at the top of
+Status: superseded for the recommendation by [closure-scoring.md](closure-scoring.md); the edge-case table holds. It works through the four-line model at the top of
 [closures.md](closures.md), checks every edge case against the corpus (1,570 files) and std, and
 finds two real programs the four lines reject. The fix is a simpler model (B below), which
 needs Ryan's call.
