@@ -1,0 +1,109 @@
+# Stage 4: journeys walked through the designs
+
+Each journey from `handbook/product/journeys.md` is traced call by call through the designs in
+`../design/`. A step no design owns, or an interface that cannot answer it, is a finding.
+Findings are fixed in the design named (or listed as a spike) before stage 5.
+
+## J1 Discover and try in the browser
+
+site page -> wasm bundle (api compiled to wasm) -> `Workspace::apply(text)` -> `diagnostics` ->
+`program(root, Job)` -> `run` on the engine -> output.
+
+- F1.1 A long-running program must not freeze the page: the engine runs in a web worker and
+  stops on a step budget (`Limit`), so the api must work inside a worker. -> tools (wasm).
+- F1.2 The std artifact embedded in the wasm bundle counts against `site.wasm-size`.
+  -> spike S-std-artifact measures it.
+
+## J2 Learn
+
+handbook page -> runnable examples (doc examples are cases) -> browser problem set -> run with
+checker -> lint hints -> search by an unknown name (inventory aliases).
+
+- F2.1 Diagnostics link to a spec rule, but a learner needs the handbook section: registry rows
+  get a `learn` link. -> diagnostics.
+- F2.2 The curated Div. 2 A/B problem set (statements, tests, checkers) has no owner.
+  -> tools (site) owns it as data; tests run it through the case runner.
+
+## J3 Install and configure
+
+install script -> `cpl setup` (editor detection) -> editor client starts `cpl lsp` -> defaults.
+
+- F3.1 No design owned the configuration schema (`cp.toml`, judge profiles, CLI flags, editor
+  settings), which `architecture-invariants.md` wants as one schema. -> tools: one schema crate
+  section, generated docs and editor settings, O10 sync.
+- F3.2 Install failures explained: `cpl report` and crash bundles exist in CLI tests; owned by
+  tools. No change.
+
+## J4 Start and organize problems
+
+Competitive Companion -> `cpl watch` / `fetch` (contest) -> problem directory with samples ->
+config templates.
+
+- No finding: contest owns fetch, layout, samples; `cli.layout` and `cli.config` cover it.
+
+## J5 Write and revise
+
+keystroke -> lsp `didChange` -> `Workspace::apply` -> new `Snapshot` (old readers cancelled) ->
+`syntax(file)` reparses the edited item -> `items` equal (early cutoff) -> `body(item)` ->
+`summary` equal -> diagnostics; completion at a hole -> `Missing` node -> scope + `members`.
+
+- F5.1 "Experiment with parts of the implementation": running one fn needs `Entry::Call` in the
+  api's `RunInput` (adopted in backends, missing in api). -> api.
+- F5.2 Lints suggesting std alternatives need `facts` and `costs` through the api (present).
+- Keystroke budget relies on per-item queries; the measured 5.3 s per 1,008-line check says the
+  checker's per-body cost is unknown. -> spike S-body-cost: time `body(item)` per item.
+
+## J6 Run and test
+
+`cpl run` -> CLI reads files into a `Workspace` -> `program(root, Job)` -> `run_many` over the
+samples on the engine -> compare with expected or run the checker program -> report.
+
+- F6.1 A custom checker or interactor is a second program in the same workspace; interactive
+  runs are two runs joined (contract 7 `Stalled`). Api needs `ProgramApi` for any root, which it
+  has; `run_interactive(a, b)` is missing. -> api.
+- F6.2 Cold `cpl run` < 300 ms needs link, opt and engine compilation of every reached std
+  instance in a fresh process; nothing persists instances. -> spike S-cold-run.
+
+## J7 Debug, stress, trace
+
+wrong answer -> `cpl stress` -> `input_model` -> generate -> `run_many` with brute force via
+`Job.substitute` -> shrink -> counterexample saved as a test file -> `record` -> trace viewer
+(editor DAP or browser) -> edit -> `replay_call(recording, call, edited)` -> resume stress.
+
+- F7.1 The loop's shared state is the filesystem: saved cases in the problem's tests
+  directory, recordings by path. No hidden session state. -> tools (stress, trace) state it.
+- F7.2 "Compare executions and investigate divergence" needs `compare(a, b)` (contract 9);
+  missing in the api. -> api.
+- F7.3 Breakpoints and recordings surviving edits need `StmtId` lineage (adopted).
+
+## J8 Performance
+
+`cpl explain` / hover -> `costs()` with certainty -> `layout` -> `checks` -> `profile`.
+
+- F8.1 "Potential time-limit problems" needs the input's bounds and the problem's limits:
+  cost notes take the input model's bounds and the judge limits from contest metadata.
+  -> api (`costs(limits)`) and check (facts read `input_model`).
+
+## J9 Build and submit
+
+`cpl build` -> `program(root, Job { strip })` -> `cpp` -> judge profile checks (source size,
+standard) -> clipboard or file.
+
+- No finding: covered by backends (judge profiles, size), tools (cli), `release.reproducible`.
+
+## J10 Libraries and old solutions
+
+`cp.toml` pins -> library fetched (`cpl vendor`) -> `library_artifact` cached by hash ->
+upgrade -> old solutions still build.
+
+- F10.1 "Upgrades must not break old solutions" needs a nightly suite that builds a frozen set of
+  old solutions with the new compiler (I2 corpus pinned at release tags). -> testing.
+- F10.2 Language changes over time need an edition or migration story (`cpl migrate`). Product
+  docs ask for pinning and migration; the mechanism is a language decision. -> question for Ryan
+  at the design checkpoint.
+
+## Summary
+
+12 findings: 6 interface or ownership changes (F1.1, F2.1, F2.2, F3.1, F5.1, F6.1, F7.2, F8.1
+grouped into api, diagnostics, tools), 3 spikes (S-body-cost, S-cold-run, plus S-std-artifact
+from F1.2), 1 testing suite (F10.1), 1 question for Ryan (F10.2).

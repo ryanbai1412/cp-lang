@@ -114,6 +114,14 @@ impl ProgramApi {
     pub fn eval(&self, at: &Paused, expr: &str) -> Result<String, Vec<Diagnostic>>; // N22
 }
 
+// Journey findings (validation/journeys.md): F5.1 entry, F6.1 interactive, F7.2 compare, F8.1 limits.
+pub enum Entry { Main, Call { decl: DeclRef, args: Vec<Value> } }      // RunInput carries one
+impl ProgramApi {
+    pub fn run_interactive(&self, peer: &ProgramApi, opts: RunOpts) -> (Outcome, Outcome);
+    pub fn compare(a: &Recording, b: &Recording) -> Vec<Aligned>;
+}
+impl FileApi<'_> { pub fn costs_under(&self, limits: &Limits) -> Answer<Vec<CostNote>>; } // input bounds + judge limits
+
 pub mod edit {                                                                   // N15
     pub struct EditSet { pub edits: Vec<TextEdit>, pub safety: Safety }         // Safe | NeedsChoice(Vec<Choice>)
     pub fn apply(text: &str, set: &EditSet) -> Result<String, EditConflict>;
