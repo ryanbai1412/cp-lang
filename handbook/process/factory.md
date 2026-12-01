@@ -4,7 +4,7 @@
 |---|---|
 | Kind | Process |
 | Owner | Coordinator |
-| Describes | `scripts/land.sh`, `plan/STATUS.md`, `plan/domains/*/worklog.md` |
+| Describes | `cargo xtask land`, `plan/STATUS.md`, `plan/domains/*/worklog.md` |
 
 CP Lang is built by a *factory*: about a dozen agents working in parallel,
 around the clock, each owning one domain (see `ownership.md`). This document
@@ -50,7 +50,7 @@ Every stage runs all the time, against the latest `main`.
 2. **Make the change.** Follow `change.md`: find the general fix, update
    the design and spec when the language changes, land code with its test.
 3. **Land it.** Commit with a `Domain: <domain>` trailer, then run
-   `scripts/land.sh`. It rebases onto `main` and pushes in about 10 seconds;
+   `cargo xtask land`. It rebases onto `main` and pushes in about 10 seconds;
    the pre-commit hook runs the commit tier (at most 25 seconds). Details in
    `landing-and-ci.md`.
 4. **CI and the sheriff.** CI runs the full gate on every `main` tip. Infra
@@ -72,10 +72,9 @@ These run on a schedule, without anyone asking:
   safeguards. Findings go to the owning lane and come before its new work.
 - **Hourly register audit** (tech-debt): one domain's quality register is
   checked for missing categories and rows without a real check.
-- **Ratchets** (`scripts/debt-ratchet.py`, in the gate): counters that may
-  only go down, such as tree-walker fallbacks, std names hard-coded in the
-  compiler, oversized files and skip lists. Raising one needs a line in
-  `decisions.md` in the same commit.
+- **Ratchets** (`arch-allow.toml`, checked by `cargo xtask arch`): known
+  violations of the v3 rules, whose counts may only go down
+  (`handbook/design/v3/reference.md`).
 - **Architecture first:** a change that adds a crate, a crate dependency,
   a module or a concept updates the matching design document in
   `handbook/design/` in the same commit. A new crate dependency fails the

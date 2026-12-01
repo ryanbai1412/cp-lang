@@ -27,6 +27,7 @@ was open it is made, with the reason, so nobody re-decides it.
 | [09-ci-and-dev-loop.md](09-ci-and-dev-loop.md) | Hooks, test tiers, CI jobs, time budgets, what gets deleted |
 | [10-plan.md](10-plan.md) | The migration from today to this, step by step, and the end state with exit numbers |
 | [11-amendments.md](11-amendments.md) | Outcomes of the 2026-11-30 reviews; wins over earlier pages where they disagree |
+| [12-reorder.md](12-reorder.md) | Order and process after the third review; wins over 09, 10 and V2-E9 |
 
 ## The design in one page
 

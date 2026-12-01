@@ -4,8 +4,12 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
-# The fast gate: what CI runs on every main tip.
+# The local fast gate (handbook/design/v3/reference.md R-L3): arch, fmt, affected tests.
 check:
+    cargo xtask check
+
+# The old fast gate, which full.yml's gate parts run.
+check-old:
     scripts/check.sh --fast
 
 # The commit tier (the pre-commit hook): only what the staged paths reach.
@@ -310,34 +314,18 @@ lane-clippy base:
     # shellcheck disable=SC2086  # one word per cargo argument
     [ -z "$touched" ] || cargo clippy -q $touched --all-targets -- -D warnings
 
-# lane-j-check's shrink-only ratchet against `tip`, the lane tip a push replaces.
-lane-ratchet tip:
-    CPL_RATCHET_LANE={{tip}} uv run --quiet python scripts/debt-ratchet.py --check
-
-# Check the tech-debt ratchet (`--show` lists every counter).
-debt-ratchet *args:
-    uv run python scripts/debt-ratchet.py --check {{args}}
-
-# Fail on any counter that is not at 0 (ci-slow.yml's debt-zero job).
-debt-zero:
-    uv run python scripts/debt-ratchet.py --zero
-
 # Create an isolated git worktree with its own Cargo target directory.
 worktree name:
     git worktree add "../cp-lang-{{name}}" -b "{{name}}"
     @echo "Worktree created at ../cp-lang-{{name}} (set CARGO_TARGET_DIR=../cp-lang-{{name}}/target)"
 
-# Land HEAD on main: rebase, the commit tier on the exact tip, push (ci/R27).
+# Land HEAD on main: rebase on origin/main, arch against it, push (R-L4).
 land:
-    scripts/land.sh
+    cargo xtask land
 
 # Which tests a change to these paths selects in the commit tier.
 affected *paths:
     uv run python scripts/affected.py {{paths}}
-
-# Bisect failing tests over a commit range and verify a revert.
-culprit *args:
-    uv run python scripts/culprit.py {{args}}
 
 # Landing p50/p95 and commits per hour per domain.
 land-stats *args:
