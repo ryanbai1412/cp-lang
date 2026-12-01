@@ -239,6 +239,65 @@ work" (decision 140), and a thunk that runs on first read would hide an
 \(O(n)\) walk behind `.key`, then either rerun or need a cache. A deferred
 computation is already spelled with a closure or a generator.
 
+## One general optimization: unread fields are never stored
+
+Entries should not be a special case in codegen. The rule is general, and
+it pays off for any userland code that carries data it never reads.
+
+**The rule.** A field that no code reads is not stored, and the work that
+only computes it is removed. In the language, `a.sorted()` is a list of
+entries, each carrying its source key. If nothing reads `.key`, it compiles
+to a plain value sort. If something does, it sorts (value, key). `sort`
+itself needs no special case: it is monomorphized on the element's layout.
+
+**What exists today: decision 178.**
+- A struct field that no expression reads is left out of the emitted
+  struct, with its stores.
+- The work that only fed it goes too.
+- `cpl explain` lists each dropped field.
+- Decision 78 already names this as the general answer for `Paths`
+  witnesses that a port never reads.
+
+It has three gaps. Each fix is general, and `Entry` needs all three:
+
+1. **Granularity is the type, not the flow.** One `.key` read anywhere
+   keeps the key in every `Entry<Int, Int>` in the program.
+   - Fix: give each construction site its own layout variable and union
+     them along data flow. Values that never meet then get separate
+     layouts.
+   - This is union-find over the inference graph: linear time, so it
+     respects "compile speed beats exotic analysis".
+2. **Whole-value operations keep every field.** Comparing, ordering,
+   hashing and printing count as reading all fields.
+   - That is right for derived impls. For a written impl, count only the
+     fields its body reads.
+   - `Entry`'s `Ord`, `Eq` and `Show` read `val` only, so sorting or
+     printing entries does not demand `.key`.
+   - The same helps any user struct with a hand-written `Ord` by one field.
+3. **Only the C++ emitter does it.** Move it into the layout module
+   (`handbook/design/architecture.md`, Layout), so the interpreter, wasm and
+   memory accounting see the same representation that C++ gets.
+
+**Behaviour cannot change.** It is decision 178's condition: a field is
+dropped only when computing it cannot trap or print. A walk counter never
+can. Ties stay correct: two entries that differ only in an unread key are
+indistinguishable, so a value-only sort gives the same observable output.
+
+**Userland code that gains, unchanged:**
+- `pq.push((d, v, parent))` where `parent` is never read.
+- `edges: List<(u: V, v: V, w: Int, id: Int)>` where `id` is never read.
+- `Paths` witnesses in a program that only asks for distances.
+- `a.items.sorted(by: .val)`, `a.min_k(k)` and `a.max()` when `.key` is
+  never read.
+
+**Costs stay visible.** Hover on `a.sorted()` shows `sorts Int (key
+dropped: never read)`, or `sorts (Int, Int) (key read at line 12)`, and
+`cpl explain` lists every dropped field.
+
+**Evidence so far:** the C++ model in "Laziness" (value-only entry 16.5 ms
+= today's `max`). Still to measure: a value-only `a.sorted()` against
+today's `a.sorted()` once gap 1 lands.
+
 ## Names
 
 - **The type is `Entry<K, T>`.** "Entry" is the Map word, std's own
@@ -291,3 +350,5 @@ and optional keys through the existing `?.`. Still open:
    (recommended).
 4. **Entry as a place** (lend + key, value read on demand) on `Indexed`
    sources, stored value elsewhere: yes (recommended).
+5. **Unread fields are never stored, generally** (decision 178 plus gaps 1–3):
+   yes (recommended).
