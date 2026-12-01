@@ -96,6 +96,18 @@ pub(crate) fn owed(root: &Path) -> BTreeSet<String> {
         .collect()
 }
 
+/// `recorded` with each of `measured`'s numbers that is new or no worse: a number a debt row
+/// lets get worse stays recorded as it was, so `--fix` never writes the debt into the baseline.
+pub fn advanced(recorded: &Metrics, measured: &Metrics) -> Metrics {
+    let mut next = recorded.clone();
+    next.extend(
+        (measured.iter())
+            .filter(|(name, &(b, dir))| recorded.get(*name).is_none_or(|&(a, _)| !worse(a, b, dir)))
+            .map(|(n, v)| (n.clone(), *v)),
+    );
+    next
+}
+
 /// `NAME from A to B` for each number `new` moves against its direction from `old`.
 pub fn worsened(old: &Metrics, new: &Metrics, owed: &BTreeSet<String>) -> Vec<String> {
     (new.iter())
@@ -124,8 +136,7 @@ pub fn check(
         .into_iter()
         .map(|w| format!("{METRICS}: {w}; fix it, or add a debt row `metric: NAME`"))
         .collect();
-    let mut next = recorded.clone();
-    next.extend(measured);
+    let next = advanced(&recorded, &measured);
     if next != recorded {
         if fix && out.is_empty() {
             let _ = std::fs::write(&path, render(&next));

@@ -45,3 +45,31 @@ opened = "2026-12-01"
 step = "p1.8"
 renewals = 1
 
+
+[[debt]]
+item = "metric: work.bag.keys"
+reason = "p1.5a grew it 7640 -> 7750 (08fe33fcd onward): std checks clean, so more of it is checked, plus view windows (R07.4.17); unnoticed while CI was red. p1.7 splits own::check/own::lower, which reworks these queries: cut it back or re-decide the baseline there"
+opened = "2026-12-01"
+step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "metric: work.noip02p4.keys"
+reason = "p1.5a grew it 6782 -> 6892, with work.bag.keys: std checked clean and view windows (R07.4.17). Cut back or re-decided at p1.7"
+opened = "2026-12-01"
+step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "metric: work.bag.cpp-bytes"
+reason = "p1.5a grew it 533940 -> 539678: List/Array key windows (ownership.md, the view design) and std fixes. own::lower's pointer slot (p1.7) changes what the C++ carries: cut back or re-decided there"
+opened = "2026-12-01"
+step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "metric: work.noip02p4.cpp-bytes"
+reason = "p1.5a grew it 161507 -> 166273, with work.bag.cpp-bytes: List/Array key windows. Cut back or re-decided at p1.7"
+opened = "2026-12-01"
+step = "p1.7"
+renewals = 0
