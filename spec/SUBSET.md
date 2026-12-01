@@ -59,20 +59,20 @@ documented.
 | R04.7 | Middle of a range | supported |  |
 | R04.8 | Decided (decision 137) | supported |  |
 | R05.1 | Proved, promised, unsafe | supported |  |
-| R05.2 | 2. Plain and heap values (R1, R2) | supported |  |
-| R05.3 | 3. Bindings and places | supported |  |
+| R05.2 | 2. Plain and heap values (R1, R2) | supported | 4 known gaps |
+| R05.3 | 3. Bindings and places | supported | 13 known gaps |
 | R05.4 | 4. Parameters and calls (R4) | supported |  |
-| R05.5 | 2. Plain and heap values (R1, R2) | supported |  |
-| R05.6 | 6. `lends` fns and projections | supported |  |
-| R05.7 | 7. Lent values (R6 to R8) | supported |  |
-| R05.8 | 8. Overlap and order (R9 to R11) | supported |  |
+| R05.5 | 2. Plain and heap values (R1, R2) | supported | 1 known gap |
+| R05.6 | 6. `lends` fns and projections | supported | 3 known gaps |
+| R05.7 | 7. Lent values (R6 to R8) | supported | 3 known gaps |
+| R05.8 | 8. Overlap and order (R9 to R11) | supported | 1 known gap |
 | R05.9 | 9. Generators and views (R12) | supported |  |
-| R05.10 | 10. Closures and nested fns | supported |  |
-| R05.11 | 11. Top-level state | supported |  |
+| R05.10 | 10. Closures and nested fns | supported | 5 known gaps |
+| R05.11 | 11. Top-level state | supported | 1 known gap |
 | R06.1 | The model in one paragraph | supported |  |
 | R06.2 | 6.2 Nested functions and lambdas | supported |  |
 | R06.3 | 6.3 Generators | supported |  |
-| R06.4 | 6.4 Decorators | supported |  |
+| R06.4 | 6.4 Decorators | supported | 1 known gap |
 | R06.5 | 6.5 Where state lives | supported |  |
 | R07.1 | Key decisions | supported |  |
 | R07.2 | Terms | supported |  |
@@ -84,7 +84,7 @@ documented.
 | R07.8 | Making containers | supported |  |
 | R07.9 | The capabilities | supported |  |
 | R07.11 | Ordering and grouping | supported |  |
-| R07.12 | More vocabulary | supported |  |
+| R07.12 | More vocabulary | supported | 1 known gap |
 | R08.1 | 8.1 Traits and impls | supported | 1 known gap |
 | R08.2 | 8.1 Traits and impls | supported |  |
 | R08.3 | 8.3 Laws | supported |  |
@@ -111,7 +111,7 @@ documented.
 | R12.14 | W14. Inline C++ (P14) | supported |  |
 | R13.1 | 13.1 The output file | supported |  |
 | R13.2 | 13.2 Values | supported |  |
-| R13.3 | 13.3 Functions, closures, generators | supported |  |
+| R13.3 | 13.3 Functions, closures, generators | supported | 1 known gap |
 | R04a.2 | A. Order-only uses: no key is ever observed | supported |  |
 | R04a.3 | B. An index found inside the slice, used outside it | supported |  |
 | R04a.4 | C. An outside index used on the slice | supported |  |
@@ -182,6 +182,35 @@ documented.
 ## Known gaps
 
 - core-02/tuple-pattern-opens-a-readable-struct.cp: fail
+- core-05/amp-mut-param-is-rejected.cp: fail
+- core-05/call-through-a-lends-mut-call-copies-no-node.cp: fail
+- core-05/closure-lends-captured-list.cp: fail
+- core-05/closure-not-at-last-use-stays-lent.cp: fail
+- core-05/closure-reading-last-use-local-is-returned.cp: fail
+- core-05/exercise-18-closure-of-local-not-returned.cp: fail
+- core-05/fn-var-binding-a-global-lends.cp: fail
+- core-05/generic-result-at-heap-type-lends.cp: fail
+- core-05/lazy-param-is-rejected.cp: fail
+- core-05/lends-mut-result-bound-with-mut-writes-the-place.cp: fail
+- core-05/lent-storage-declared-before-its-source.cp: fail
+- core-05/let-heap-element-lends-no-copy.cp: fail
+- core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp: fail
+- core-05/local-fn-reads-captures-in-place.cp: fail
+- core-05/local-memo-fn-recursing-through-its-wrapper.cp: fail
+- core-05/map-entry-index-key-lends.cp: fail
+- core-05/map-walk-lends-entry-list.cp: fail
+- core-05/method-on-heap-element-lends.cp: fail
+- core-05/mut-lend-bound-by-var-rejects.cp: fail
+- core-05/mut-relend-ends-at-last-use.cp: fail
+- core-05/read-relend-of-mut-lend-blocks-writes.cp: fail
+- core-05/read-through-a-lend-copies-no-node.cp: fail
+- core-05/take-leaves-the-empty-value.cp: fail
+- core-05/two-cells-of-a-lent-list.cp: fail
+- core-05/var-binding-a-lent-parameter-lends.cp: fail
+- core-05/var-owned-again-after-lent-can-be-written.cp: fail
+- core-05/write-through-a-lends-mut-call-copies-no-node.cp: fail
+- core-05/write-through-a-lent-var-rejects.cp: fail
+- core-05/yields-param-is-rejected.cp: fail
 - core-06/a-coerce-applies-at-a-missing-operator.cp: fail
 - core-07/entry-argsort-through-items.cp: fail
 - core-07/entry-find-and-rfind-give-keys.cp: fail
