@@ -248,9 +248,9 @@ pub(super) fn name_trait(
             assoc: Vec::new(),
             assoc_bounds: Vec::new(),
             unimplemented,
-            // A `without` form's trait is compiler-declared too, but met by its impls, not by fields.
-            row: t.record
-                && (t.methods.iter()).all(|f| f.attrs.iter().any(|a| a.attr == Decorator::Get)),
+            // A `without` form's trait is compiler-declared too, but met by its impls, not by
+            // fields: it is the one with an associated type, the remainder.
+            row: t.record && t.assoc.is_empty(),
             self_defaults: Vec::new(),
         },
     );

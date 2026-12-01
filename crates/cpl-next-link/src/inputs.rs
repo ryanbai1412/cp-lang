@@ -63,6 +63,9 @@ pub trait LinkInputs: cpl_next_ir::order::Keys {
     fn method_name(&self, tr: TraitId, f: FnId) -> Option<Sym>;
     /// Whether `tr` is a row trait, which a record meets by its fields (R08.4.1).
     fn row_trait(&self, tr: TraitId) -> bool;
+    /// For row trait `tr`'s update `method`, `with(u)`: the field `u` is of record `s`, and how
+    /// many fields `s` has.
+    fn row_update(&self, s: StructId, tr: TraitId, method: Sym) -> Option<(usize, usize)>;
     /// How many of `n` arguments to `tr` are inputs, not associated types.
     fn n_inputs(&self, tr: TraitId, n: usize) -> usize;
     /// The text a name was written with, for messages.

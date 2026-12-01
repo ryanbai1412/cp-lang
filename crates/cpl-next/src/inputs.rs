@@ -195,6 +195,14 @@ impl cpl_next_link::LinkInputs for LinkView<'_> {
     fn row_trait(&self, tr: TraitId) -> bool {
         self.d.t(tr).row
     }
+    fn row_update(&self, s: StructId, tr: TraitId, method: Sym) -> Option<(usize, usize)> {
+        let f = *self.d.t(tr).methods.get(&method)?;
+        let field = &self.d.f(f).params.first()?.name;
+        let sd = self.d.s(s);
+        let fields = sd.record.then_some(&sd.fields)?;
+        let i = fields.iter().position(|(n, _)| self.text(*n) == field)?;
+        Some((i, fields.len()))
+    }
     fn n_inputs(&self, tr: TraitId, n: usize) -> usize {
         n.saturating_sub(self.d.t(tr).assoc.len())
     }

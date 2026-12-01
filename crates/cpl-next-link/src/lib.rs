@@ -18,6 +18,7 @@ use sets::{Added, Frame, Gather, Grown, Read};
 
 mod inputs;
 mod reach;
+mod rows;
 pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached, Via};
 mod canon;
 mod consts;
@@ -632,52 +633,6 @@ impl Link<'_> {
                 .map(|t| Declared::of(t, self.structs_in))
                 .collect(),
         }
-    }
-    /// `e.v` through a row bound `R: (u: V, v: V, ..)`: a record meets the row trait by its
-    /// fields (R08.4.1), so at this instance's record the getter is the read of field `v`.
-    fn row_read(
-        &mut self,
-        t: &Target<Ty>,
-        args: &[Arg<CTy>],
-        at: Site,
-        env: &Env,
-    ) -> Option<EK<CTy>> {
-        let Target::Trait {
-            tr,
-            method,
-            self_ty,
-            ..
-        } = t
-        else {
-            return None;
-        };
-        if !self.d.row_trait(*tr) {
-            return None;
-        }
-        let CTy::Struct(s, ..) = self.targ(self_ty, env).unlent().clone() else {
-            return None;
-        };
-        let i = self.d.record_field(s, *method)?;
-        let Some(Arg::Value(Expr {
-            kind: EK::Copy(p) | EK::Pass(p, ..),
-            ..
-        })) = args.first()
-        else {
-            self.errors.push(Msg::internal(format!(
-                "a row getter `{}` reads a record that is no place",
-                self.d.text(*method)
-            )));
-            return Some(EK::Intr(Intr::Unset, Vec::new(), at));
-        };
-        let base = match self.place_ty(p) {
-            Some(CTy::Lent(_)) => Place::Through(Box::new(p.clone())),
-            _ => p.clone(),
-        };
-        let f = Place::Field(Box::new(base), i);
-        Some(EK::Copy(match self.place_ty(&f) {
-            Some(CTy::Lent(_)) => Place::Through(Box::new(f)),
-            _ => f,
-        }))
     }
     /// `p` read through each lent slot on its path.
     fn place(&self, p: &Place<Ty>) -> Place {

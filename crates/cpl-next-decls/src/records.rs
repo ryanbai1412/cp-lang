@@ -42,20 +42,29 @@ fn token_texts(ts: &[cpl_next_syntax::tree::SyntaxToken]) -> Vec<String> {
     ts.iter().map(|t| t.text().to_string()).collect()
 }
 
-/// `pub trait (u:, w:, ..)<A, B>: @get fn u(self) -> A; @get fn w(self) -> B` for each row: a
-/// trait of `@get` members only, so each record shape with those fields meets it by its fields.
+/// The member of a row trait that makes `(..r, f: v)` of a record `r`, as `with(f)`.
+pub fn update_member(field: &str) -> String {
+    format!("with({field})")
+}
+
+/// `pub trait (u:, w:, ..)<A, B>: @get fn u(self) -> A; fn with(u)(self, u: A) -> Self; ..` for
+/// each row: a getter and an update per field, so each record shape with those fields meets it
+/// by its fields, and `(..r, u: x)` of an `r: R` of the row is a call of `with(u)` (R02.5.3).
 pub fn row_traits(rows: &[Vec<String>], syms: &mut Syms, span: Span) -> Vec<TraitForm> {
     (rows.iter())
         .filter(|fs| fs.len() <= 26)
         .map(|fs| {
             let generics = capitals(syms, fs.len());
-            let methods = (fs.iter().enumerate())
+            let mut methods: Vec<FnForm> = (fs.iter().enumerate())
                 .map(|(i, f)| {
                     let f = syms.intern(f);
                     // A trait's parameter 0 is `Self`, so its own start at 1.
                     crate::synth::field_requirement(f, TyForm::Param(i + 1), span, syms)
                 })
                 .collect();
+            for (i, f) in fs.iter().enumerate() {
+                methods.push(update_requirement(f, i + 1, span, syms));
+            }
             TraitForm {
                 name: syms.intern(&row_name(fs)),
                 public: true,
@@ -73,6 +82,40 @@ pub fn row_traits(rows: &[Vec<String>], syms: &mut Syms, span: Span) -> Vec<Trai
             }
         })
         .collect()
+}
+
+/// `fn with(f)(self, f: P) -> Self`, a row trait's update of field `f` of its parameter `P`.
+fn update_requirement(f: &str, p: usize, span: Span, syms: &mut Syms) -> FnForm {
+    let this = syms.intern("self");
+    let param = |name: Sym, ty: Option<TyForm>| ParamForm {
+        name,
+        label: name,
+        ty,
+        is_self: name == this,
+        mutable: false,
+        named_only: false,
+        variadic: false,
+        default: None,
+        decorators: Vec::new(),
+        span,
+        name_span: span,
+    };
+    let field = syms.intern(f);
+    FnForm {
+        value_params: Vec::new(),
+        name: syms.intern(&update_member(f)),
+        public: true,
+        attrs: Vec::new(),
+        generics: Vec::new(),
+        bounds: Vec::new(),
+        params: vec![param(this, None), param(field, Some(TyForm::Param(p)))],
+        ret: Some(TyForm::SelfTy),
+        yields: false,
+        lends: None,
+        uses: Vec::new(),
+        body: BodyForm::None,
+        span,
+    }
 }
 
 /// `A`, `B`, ..: a made declaration's type parameters, single capitals as the derived impls'

@@ -107,7 +107,7 @@
 "crates/cpl-next-engine/src/exec.rs" = 1200
 "crates/cpl-next-engine/src/peep.rs" = 1425
 "crates/cpl-next-ir/src/ops.rs" = 1050
-"crates/cpl-next-link/src/lib.rs" = 2000
+"crates/cpl-next-link/src/lib.rs" = 1950
 "crates/cpl-next-lower/src/lib.rs" = 1950
 "crates/cpl-next-own/src/inst.rs" = 1875
 "crates/cpl-next-own/src/lend.rs" = 825
@@ -367,7 +367,7 @@
 "crates/cpl-next-ir/src/verify.rs" = 4
 "crates/cpl-next-link/src/canon.rs" = 4
 "crates/cpl-next-link/src/events.rs" = 6
-"crates/cpl-next-link/src/lib.rs" = 22
+"crates/cpl-next-link/src/lib.rs" = 20
 "crates/cpl-next-link/src/sets.rs" = 2
 "crates/cpl-next-link/src/share.rs" = 2
 "crates/cpl-next-lower/src/lib.rs" = 17

@@ -53,14 +53,24 @@ pub trait Target<V>:
     /// example: `domain V = 0..3; let a: (to: V, w: Int) = (to: 1, w: 7); a.to == 1`
     @get fn to(self) -> V
 
+    /// This arc sent to `v` instead: a record keeps its other fields, a plain vertex is `v`.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `domain V = 0..3; let a: (to: V, w: Int) = (to: 1, w: 7); a.retarget(V(2)) == (to: 2, w: 7)`
+    fn retarget(self, v: V) -> Self
+
 impl<V: Domain> Target<V> for V:
     @get fn to(self) -> V = self
+    fn retarget(self, v: V) -> V = v
 
 impl<V, R: (to: V, ..)> Target<V> for R:
     @get fn to(self) -> V = self.to
+    fn retarget(self, v: V) -> R = (..self, to: v)
 
 impl Target<Int> for Int:
     @get fn to(self) -> Int = self
+    fn retarget(self, v: Int) -> Int = v
 
 impl<V: Domain, S: Seq<A>, A: Target<V>> Next<V> for [V]S:
     type Arc = A
@@ -71,22 +81,6 @@ impl<V: Domain, S: Seq<A>, A: Target<V>> Next<V> for V -> S:
     type Arc = A
     fn out(self, u: V) -> yields A:
         for a in self(u): yield a
-
-// A record arc with a `to` field; a plain vertex arc is not one.
-trait ToField<V>:
-    @get fn to(self) -> V
-
-// Arc `a` out of `u`, turned around: a record keeps its other fields, a plain vertex is `u`.
-fn reversed_arc<A, V>(a: A, u: V) -> A:
-    if A: ToField:
-        return (..a, to: u)
-    u
-
-// An arc into `v`: a record draws its other fields with `gen<A>()`, a plain vertex is `v`.
-fn drawn_arc<A, V>(v: V) -> A:
-    if A: ToField:
-        return (..gen<A>(), to: v)
-    v
 
 /// \(O(1)\). The weight of an arc: a record with a `w` field, or `.weighted(f)`.
 pub trait Weighted<W>:
@@ -495,7 +489,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
             for i in (start[V.cuts(u.ord)]..start[V.cuts(u.ord + 1)]).rev:
                 tstart[V.cuts(arcs[i].to.ord)] -= 1
                 src[tstart[V.cuts(arcs[i].to.ord)]] = i
-        let tarcs = src.map(i => reversed_arc(arcs[i], from[i])).collect()
+        let tarcs = src.map(i => arcs[i].retarget(from[i])).collect()
         Graph<V, A>(start: tstart, arcs: tarcs)
 
 impl<V: Domain, A: Target<V>> Next<V> for Graph<V, A>:
@@ -511,6 +505,16 @@ impl<V: Domain, A: Target<V>> Next<V> for Graph<V, A>:
         unchecked:
             for i in start[V.cuts(u.ord)]..start[V.cuts(u.ord + 1)]:
                 yield arcs[i]
+
+impl<V: Domain, A: Target<V>> IndexGet<V, Slice<List<A>>> for Graph<V, A>:
+    /// The arcs out of `u`, in input order, as a view of `arcs`.
+    ///
+    /// cost: \(O(1)\)
+    /// order: input order
+    /// traps: never
+    /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 2), (u: 0, v: 1)]; Graph.directed(es)[V(0)].len == 2`
+    fn at(self, u: V) -> lends Slice<List<A>> =
+        self.arcs[self.start[V.cuts(u.ord)]..self.start[V.cuts(u.ord + 1)]]
 
 /// Kahn's peeling: repeatedly removes a vertex with no arcs left coming in, and returns the
 /// vertices in removal order.
@@ -976,7 +980,7 @@ fn bfs_over_a_stored_graph_and_over_a_lambda():
     let next = [V] v => [
         V.nth(x) for x in [v.ord + 1, v.ord * 2, v.ord - 3] if 0 <= x < 10
     ]
-    let es = [(v, w) for v in V, w in next[v]]
+    let es = [(u: v, v: w) for v in V, w in next[v]]
     let stored = bfs(Graph.directed(es), from: [V(1)])
     let lambda = bfs<V>(v => next[v], from: [V(1)])
     var dist: [V]?Int = None
@@ -1164,7 +1168,7 @@ fn vertexless_closure_graphs_with_type_args():
 @test
 fn a_plain_edge_list_needs_no_edge_domain():
     domain V = 1..=4
-    let g = Graph.undirected([(V(1), V(2)), (V(2), V(3))])
+    let g = Graph.undirected([(u: V(1), v: V(2)), (u: V(2), v: V(3))])
     assert [[v.ord for v in g[u]] for u in V] == [[1], [0, 2], [1], []]
     let d = Graph.directed([(u: V(1), v: V(2), w: 5), (u: V(1), v: V(4), w: 7)])
     assert [(a.to.ord, a.w) for a in d[V(1)]] == [(1, 5), (3, 7)]
@@ -1184,7 +1188,7 @@ fn a_plain_edge_list_needs_no_edge_domain():
 /// tuple of them); `hashed: true` on the search makes them hash maps over the states
 /// reached, for state spaces like `Int` values or unbounded tuples. An unbounded `V`
 /// without it is a compile error that names `hashed: true`.
-pub struct Paths<V, W: Add, A>:
+pub struct Paths<V, W, A>:
     pub dist: [V]?W
     pub back: [V]?(from: V, via: A)
     order: List<V>
@@ -1216,7 +1220,7 @@ pub struct Paths<V, W: Add, A>:
     /// order: keyed by `V`; each list in arc order; unreached vertices get `[]`
     /// traps: never
     /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let t = bfs(g, from: [V(0)]).tight(g); t[0] == [1, 2] and t[2] == [3] and t[3] == []`
-    pub fn tight<G: Next<V>>(self, g: G) -> [V]List<G.Arc> where W: One + Eq:
+    pub fn tight<G: Next<V>>(self, g: G) -> [V]List<G.Arc> where W: Add + One + Eq:
         var res: [V]List<G.Arc> = []
         for u in V:
             if let du = dist[u]:
@@ -3978,14 +3982,14 @@ pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
                     let v = a.to
                     let pos = cur[v]
                     cur[v] = pos + 1
-                    tarcs[pos] = reversed_arc(a, u)
+                    tarcs[pos] = a.retarget(u)
         Graph<V, G.Arc>(start: tstart, arcs: tarcs)
 
 /// `gen<Graph<V, A>>(simple:, connected:, directed:)`: each arc is a
 /// `gen<A>()` sent to its end, and an undirected edge's arc back is it
 /// turned around, so both carry the same fields. Up to `2 * V.count` edges,
 /// a random spanning tree among them when `connected`.
-impl<V: Domain, A: Target<V>> Random for Graph<V, A>:
+impl<V: Domain, A: Target<V> + Random> Random for Graph<V, A>:
     fn gen(simple: Bool = false, connected: Bool = false, directed: Bool = false) -> Graph<V, A>:
         let n = V.count
         var label = V.collect()
@@ -4008,9 +4012,9 @@ impl<V: Domain, A: Target<V>> Random for Graph<V, A>:
             if not directed: used[v, u] = true
         var pairs = List<(from: V, arc: A)>()
         for (u, v) in edges:
-            let a = drawn_arc<A, V>(v)
+            let a = gen<A>().retarget(v)
             pairs.push((from: u, arc: a))
-            if not directed: pairs.push((from: v, arc: reversed_arc(a, u)))
+            if not directed: pairs.push((from: v, arc: a.retarget(u)))
         Graph.of(pairs)
 
 impl<V: Domain, E, A: Target<V> + (e: E, ..), W: Show> Show for Reweighted<V, E, A, W>:

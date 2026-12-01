@@ -282,6 +282,7 @@ crates/cpl-next-decls/src/records.rs	fn positions
 crates/cpl-next-decls/src/records.rs	fn row_name
 crates/cpl-next-decls/src/records.rs	fn row_traits
 crates/cpl-next-decls/src/records.rs	fn structs
+crates/cpl-next-decls/src/records.rs	fn update_member
 crates/cpl-next-decls/src/records.rs	fn variadic_fns
 crates/cpl-next-decls/src/records.rs	fn variadics
 crates/cpl-next-decls/src/records.rs	fn without_impls

@@ -713,9 +713,10 @@ impl<'a> Impls<'a> {
         };
         let mut out = Vec::new();
         for (name, f) in &self.items.t(r.tr).methods {
-            let (_, ft) = sd.fields.iter().find(|(n, _)| n == name)?;
             // The trait's parameter 0 is `Self`; argument `i` of `r` is its parameter `i + 1`.
+            // A getter gives a parameter; an update, `with(u)`, gives `Self`.
             if let Ty::Param(i @ 1..) = self.items.f(*f).ret {
+                let (_, ft) = sd.fields.iter().find(|(n, _)| n == name)?;
                 out.push((i - 1, sub.ty(ft)));
             }
         }

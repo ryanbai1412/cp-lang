@@ -282,6 +282,21 @@ impl Infer<'_> {
         self.member(&base, name, Some(&args), span, want, &[])
     }
 
+    /// `(..r, u: x, w: y)` of an `r: R` with a row bound: `r.with(u)(x).with(w)(y)`, each a
+    /// member of the row's trait, which every record with those fields meets (R08.4.1).
+    fn row_update(&mut self, mut r: TExpr, updates: &[next::RecordField], span: Span) -> TExpr {
+        let ty = r.ty.clone();
+        for f in updates {
+            let Some(n) = f.name() else { continue };
+            let at = f.value().as_ref().map_or_else(|| n.span(), |v| self.at(v));
+            let args = [CallArg::labelled(None, f.value(), at)];
+            let name = cpl_next_decls::records::update_member(n.text());
+            let name = super::member::Called::written(self.syms, &name, n.span());
+            r = self.member_on(r, name, Some(&args), span, Some(&ty), &[]);
+        }
+        r
+    }
+
     pub(super) fn record_update(
         &mut self,
         base: &next::Expr,
@@ -296,6 +311,9 @@ impl Infer<'_> {
         let b = self.expr(base, None);
         if self.shallow(&b.ty) == Ty::Error {
             return error;
+        }
+        if let Ty::Param(_) = self.shallow(&b.ty) {
+            return self.row_update(b, updates, span);
         }
         let Some((s, tys)) = self.field_tys(&b.ty) else {
             let code = cpl_diag::codes::TYPE_MISMATCH;
