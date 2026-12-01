@@ -120,6 +120,7 @@ impl ProgramApi {
     pub fn run_interactive(&self, peer: &ProgramApi, opts: RunOpts) -> (Outcome, Outcome);
     pub fn compare(a: &Recording, b: &Recording) -> Vec<Aligned>;
 }
+impl FileApi<'_> { pub fn highlights(&self, range: Span) -> Answer<Vec<(Span, Highlight)>>; } // lsp.md: semantic tokens + site
 impl FileApi<'_> { pub fn costs_under(&self, limits: &Limits) -> Answer<Vec<CostNote>>; } // input bounds + judge limits
 
 pub mod edit {                                                                   // N15
