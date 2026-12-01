@@ -133,6 +133,26 @@ leaking (`TypeId` resolves through `type_text` or api).
 - Not derived where a law parameter's written type is not one name: the struct has no
   `laws` member, and `x.laws` is the ordinary E0203.
 
+## 4e. Indexed parameters (R07.5.11; R04b "User helpers")
+
+A read-only `xs: [K]T` takes an array or any `Indexed<K, T>` and is a template parameter: each
+argument type gets its own instance, so `a.map(f)` is read in place and a slice keeps its keys.
+
+- Items: a read-only parameter written `[K]T` (one axis, not `mut`, on a fn with a body) gets a
+  hidden type parameter `A` bounded by the `@role(indexed)` trait, `A: Indexed<K, T>`; the
+  parameter's type is `A`, and it keeps its written `[K]T` for calls.
+- Checker, at a call: the argument is checked against the written `[K]T`. `A` is `[K]T` when the
+  argument fits it or coerces to it (a list, R04.8.10; a lent list view, R07.4.17; a literal);
+  else the argument's own type when it meets `Indexed<K, T>` (a slice, `a.map(f)`); else E0302
+  naming `[K]T`. A `List<T>` or `Str` parameter is not indexed and takes only its container.
+- Body: checked once against the bound (invariant 4): members come from `Indexed` and its
+  supertraits. Instances: one per `A`, made by link like any generic's.
+
+| Option | Verdict |
+|---|---|
+| Copy a non-array argument into a `[K]T` | renames keys, allocates (`std.views-never-copy`); rejected |
+| Check the body again per argument type (old pipeline `lower/views.rs`) | breaks invariant 4; rejected |
+
 ## 4c. Errors
 
 - Every failure yields `Error` for the node and one diagnostic at the root cause; uses of an
