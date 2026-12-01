@@ -1,6 +1,6 @@
 # Closure uses: a systematic enumeration
 
-Status: done (heuristic pass). This replaces [closure-uses.md](closure-uses.md) (a 40-use sample) as the
+Status: two passes done (heuristics plus walking the grid). This replaces [closure-uses.md](closure-uses.md) (a 40-use sample) as the
 inventory every closure model is scored against. No model is chosen here;
 [closure-scoring.md](closure-scoring.md)'s recommendation is on hold until this is done.
 
@@ -160,6 +160,48 @@ c corpus, s std, t techniques, l other languages, a adversarial, i ideal API.
 | C5 | One-shot closure consuming a capture | `let finish = () => out.push(move buf)` | l | yes |
 | C6 | Shared RNG across closures | annealing `neighbor`, `accept` | t | yes |
 
+### Second pass: walking every grid value
+
+These came from going value by value through D1–D8, crossing each with each location in D3, and
+through a second, slower technique walk. **Shapes** marks the ones that change what an ownership
+model has to handle. The rest are typing or convenience questions.
+
+| ID | Use | Example | Shapes |
+|---|---|---|---|
+| P17 | Recursive lambda via `let` | `let fact = (n: Int) => if n == 0: 1 else: n * fact(n - 1)` | |
+| P18 | One lambda used at two types | `let chmin = (mut a, b) => if b < a: a = b` on `Int` and `F64` | |
+| P19 | Lambda with a `mut` parameter | `chmin` above, `(mut s, x) => s += x` | |
+| P20 | Eager table builder, possibly with effects | `[V] v => rand(0, 9)`, `[D] i => init(i)` | |
+| P21 | Open recursion: the closure gets itself | `memo(n, (self, i) => self(i - 1) + self(i - 2))` | yes |
+| P22 | Block run once, right away | `timed("dp", () => ...)`, `repeat(k, () => ...)` | |
+| P23 | Called at most once, may consume a capture | `m.get_or_insert(k, () => move buf)`, `o.unwrap_or_else(...)` | yes |
+| P24 | Nested lambda captures an outer lambda's param | `xs.map(x => ys.count(y => y < x))` | |
+| K13 | Lazy view keeping an effectful closure | `(0..n).map(_ => read())`, `xs.map(x => { cnt += 1; x })` | yes |
+| K14 | Cloning a structure that holds a closure | `let backup = st.clone()` for a `SegTree` with an op | yes |
+| G1 | Generic struct keeps an opaque fn and takes on its kind | `Heap.new(by: f)`, `Filtered(self, p)` | yes |
+| G2 | A suspended generator holds a closure while the loop body runs | `for v in g.dfs(s, prune: v => blocked[v]): blocked[w] = true` | yes |
+| R7 | Method returns a closure that lends `self` | `fn weight(self) -> (E -> Int) = e => self.w[e]` | yes |
+| R8 | Closure escapes a lambda into a lazy view | `xs.map(x => ys.map(y => x + y))` | yes |
+| C7 | Closures as data elements | Li Chao over arbitrary `Int -> Int`, candidate transitions | |
+| C8 | Thunk or lazily computed value | `let big = lazy(() => expensive())` | |
+
+K10 also covers rebinding a closure variable (`handler = other`), which needs the same one type
+for two closures.
+
+More must-be-errors or lints:
+
+| ID | Case |
+|---|---|
+| E10 | An ordered structure keyed by a closure over data that changes (`Set(by: v => key[v])`, then writing `key`), which corrupts the tree, not just the order |
+| E11 | Reading an effectful lazy view twice (K13), which re-runs the effects |
+
+Considered and left out, with reasons:
+- **Closures that return places:** Hylo-style projections like `i => mut a[i]`. Nothing in
+  contest code needs them that a `mut` param doesn't cover.
+- **Implicit receivers and DSL builders:** Kotlin's `apply {}`. These are syntax, not ownership.
+- **Async and threads:** contest programs have neither.
+- **Comparing, hashing or printing closures:** printing shows `<fn>`.
+
 ### Must be errors (each needs a clear message)
 
 | ID | Case |
@@ -183,6 +225,7 @@ c corpus, s std, t techniques, l other languages, a adversarial, i ideal API.
 | Techniques | 12 |
 | Other languages | 3 |
 | Adversarial | 4, plus E1–E9 |
+| Second pass over the grid | 16, plus E10–E11 |
 
 - **Corpus coverage:** every heuristic corpus bucket maps to a category (P1–P7, P9, P13, K1, K2,
   K4–K6, K8). No corpus closure is left unmapped at this resolution.
@@ -192,14 +235,15 @@ c corpus, s std, t techniques, l other languages, a adversarial, i ideal API.
 
 ## Confidence
 
-- **Positive uses that matter for contest code:** about 90%. The last two sources added 7 of the 40,
-  mostly convenience (bound methods, early exit, a library-level `let`), not new ownership
-  shapes.
-- **Error and edge cases:** about 75%. The adversarial pass was still finding new ones (E3, E6,
-  E7).
+The first pass claimed about 90% and was overconfident: walking the grid value by value added 16
+more, and 8 of them change what an ownership model has to handle (K13, K14, G1, G2, P21, P23, R7,
+R8). The second pass was systematic (every D1–D8 value crossed with every D3 location), so its
+misses should be rarer.
 
-What would raise it: an exact pass once the corpus checks on the new pipeline, and asking a few
-strong contestants for closure habits from their C++ templates.
+- **Ownership shapes:** about 90%. Another pass would most likely find variants of G1, G2 and
+  K13, not new shapes.
+- **Convenience and typing uses:** about 80%.
+- **Errors and lints:** about 75%.
 
 ## Std inventory
 
