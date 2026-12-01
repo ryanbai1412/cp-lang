@@ -1101,9 +1101,10 @@ impl<'a> Infer<'a> {
                 }
             }
         }
-        let named = ty_name
-            .filter(|n| self.lookup(n).is_none())
-            .and_then(|n| Some((n, self.struct_named(self.b.module, n)?)));
+        let named = ty_name.filter(|n| self.lookup(n).is_none()).and_then(|n| {
+            let d = self.struct_named(self.b.module, n)?;
+            Some((n, self.shapes.by_arity(d, written.len())))
+        });
         // `Dir4.up`: a struct's const.
         if let (Some((_, d)), None) = (named, call) {
             if let Some(&c) =
