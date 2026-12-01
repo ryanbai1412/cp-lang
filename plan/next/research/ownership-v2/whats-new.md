@@ -136,5 +136,5 @@ numbers are paper estimates; the real counts come once the new checker runs.
   closures as capture structs, per-method trait modes, free clone on plain types, lends in type
   arguments).
 - 2026-12-01: place pairs added (decision 764); `_mut` twins are banned.
-- 2026-12-01: lends in type arguments dropped (reverses decision 765); generic code clones the
+- 2026-12-01: lends in type arguments dropped (decision 766, reversing 765); generic code clones the
   borrowed items it keeps.

@@ -19,5 +19,5 @@ From the product docs (`handbook/principles.md`, vision, journeys), Ryan's messa
 | O12 editor-visible | Each binding's mode is computable per item for hover and inlay hints, at definition time. | LSP cursor cases |
 
 Non-goals (stay inexpressible on purpose): lifetime variables, outlives bounds and region
-params on structs (marks name places in scope only, `regions.md`); lent values that outlive
+params on structs (lends stay out of types, decision 766); lent values that outlive
 their sources' block; two owners of one mutable value, pointers between nodes (use domain indices).

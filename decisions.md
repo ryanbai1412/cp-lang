@@ -10471,8 +10471,14 @@ and C's seven Rev cases once the Rev commit lands.
 - **Why.** Ryan (2026-12-01): "why do we need get_mut if we have get?"; "yes i really don't want this _mut stuff". One form per name forced `_mut` twins for every writable accessor; Hylo subscripts and Swift get/modify accessors show the pair works, and picking by syntax keeps calls checkable from signatures.
 - **Reverse.** One mode per name; writable accessors get their own names.
 
-## 765. Marks are second-class regions named by places (check, 2026-12-01)
+## 765. Marks are second-class regions named by places (check, 2026-12-01; reversed by 766)
 
 - **Decision.** A lent type argument's mark is a region named by the places it borrows, written `lends(xs)` before the type (`List<lends(xs) Str>`). There are no region variables, outlives bounds or region params on structs; a value whose type has a mark is lent (R6), stays within its sources' block and leaves a fn only through a declared `lends` result. `lends` before a result is a place inside its sources only. Signature marks are fixed (unwritten is owned); a local's marks are inferred once per body; a read param accepts any marks. Trait impl selection ignores marks; instances key on lent versus owned per type argument. Amends §13a's "never in a type". Analysis: `plan/next/research/ownership-v2/regions.md`.
 - **Why.** Ryan (2026-12-01): "`@xs` is basically just a lifetime right? i just want us to think through the implications". Keeping lends out of types means cloning in `collect` (138 clones in the old p1.7 std) or reading callee bodies (758, broke O2); a lent `T` is a pointer in the instance anyway.
 - **Reverse.** Lends out of types; generic results over lent items clone.
+
+## 766. Lends stay out of types (check, 2026-12-01)
+
+- **Decision.** Drop decision 765's marks and 763's lent type arguments. A type argument is always owned; a lent value (a view, a lent item, a lending closure) is lent as a value, never through its type. A generic body walking through a bound sees items as lent for one iteration, so what it keeps is a `.clone()` and it carries `T: Clone`; at a plain instance the clone is the value, and lowering turns a clone of an owned temporary that dies right after into a move. A `lends` result is a place inside its sources or a view onto them. R05.5.3, §13a; diff against 755-761 in `plan/next/research/ownership-v2/whats-new.md`.
+- **Why.** Ryan (2026-12-01): "there's another world where .collect() just clones every time right?"; "yea let's drop marks for now". Marks save 43 std clones, all free at plain types, at the cost of a region system: invariant `mut` params, lent struct fields, two instances per generic against the 32 KB C++ limit, borrow errors after `collect`.
+- **Reverse.** Decision 765: marks in type arguments.

@@ -17,9 +17,9 @@ R12) say what each may do.
    `[D]T`, structs holding them) move, and copying one is `.clone()`.
 3. A parameter is a lend of the caller's value: the callee can use it but
    never keep it, and `mut` (written at both ends) lets it change it.
-4. A value built from a lend is itself lent, and its type names what it
-   borrows (`List<lends(xs) Str>`): slices, views, generator values, loop
-   items, projection results, closures over local state.
+4. A value built from a lend is itself lent, never through its type:
+   slices, views, generator values, loop items, projection results,
+   closures over local state.
 5. While a lent value is alive (until its last use) its sources are frozen
    for writes, or untouchable if it is a `mut` lend; and it can never be
    kept anywhere that outlives them.
@@ -260,22 +260,17 @@ are lent for the call and its result is owned unless it says `lends`. An
 owned result never keeps its source busy: the source is free again when
 the call returns. (R05.5.2)
 
-**Lent-ness flows through type arguments.** At each call, every type
-argument is bound owned or lent. It is lent exactly when it is bound from
-lent items: the item of a `yields lends` walk (walking a list), or a
-`lends` result; it is lent from the arguments those come from. Plain
-types are always owned. A result whose type mentions a lent type argument
-lends those arguments, so `xs.min()` and `xs.filter(p).collect()` on a
-`List<Str>` lend `xs`, while `xs.map(f).collect()` is owned and on a
-`List<Int>` nothing is lent. `heads<T>(xs: List<T>) -> List<T>` binds `T`
-owned (from the list's type, not from its items), so its result is owned
-and its body must clone what it keeps of `xs`. A type argument bound from
-several arguments is lent from all of them, and after the call each `mut`
-argument whose type mentions it lends them too. Binding a lent type
-argument from an argument the call takes by `var` is an error. Only the
-signatures and the call's types decide it, never a body (decision 763). An
-owned binding passed whole where it is read for the last time, as in
-`return Some(out)`, moves into the result and lends nothing.
+**Generic code copies the borrowed items it keeps.** Lends never appear
+in a type, so a type argument is always owned. A generic body sees each
+item of a walk through a bound such as `S: Seq<T>` as lent for one
+iteration, so anything it keeps or builds from those items is a `.clone()`
+and the fn carries `T: Clone`: `collect` and `partition` over a
+`List<Str>` deep-copy the items they keep, and over a `List<Int>` the copy
+is the value itself. `heads<T: Clone>(xs: List<T>) -> List<T>` returns an
+owned list and its body clones what it keeps of `xs`. Only the signatures
+and the call's types decide what a call lends, never a body (decisions
+763, 766). An owned binding passed whole where it is read for the last
+time, as in `return Some(out)`, moves into the result and lends nothing.
 `filter(xs, p) -> lends Filtered<S, T>` is an \(O(1)\) view whose `src: S`
 is `xs`, and `map(filter(xs, p), f)` holds `xs` through it. (R05.5.3)
 
@@ -751,10 +746,10 @@ It removes four classes:
 Two `mut` lends are banned because every `mut` lend also reads. Values,
 not objects, already removes most aliasing; XOR is checked only on lends.
 
-**Compared with Rust.** Our lends are second-class: never past their
-sources' block. A type names what it borrows by place (`lends(xs)`), never
-by a lifetime variable, and generic code carries borrowed items through
-ordinary type parameters.
+**Compared with Rust.** Our lends are second-class: never in a type,
+never past their sources' block. A signature names what it borrows by
+place (`lends(xs)`), never by a lifetime variable, and generic code that
+keeps borrowed items clones them.
 
 - No `&T`, `&mut T` or lifetime variables; a fn says `lends` / `lends(x)`
   instead.

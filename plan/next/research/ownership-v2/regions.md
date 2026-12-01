@@ -1,5 +1,8 @@
 # Marks are regions: what that implies for the rest of the language
 
+> Superseded 2026-12-01: marks were dropped (decision 766). Kept for the analysis; the
+> current proposal is `whats-new.md`.
+
 Ryan (2026-12-01): "`@xs` is basically just a lifetime right? i just want us to think through
 the implications this has on the rest of the language." Yes: a mark is a region, named by the
 places it borrows instead of by a variable. This note settles what kind of region it is and

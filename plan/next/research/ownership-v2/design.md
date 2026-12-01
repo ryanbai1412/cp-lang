@@ -13,8 +13,8 @@ the comparison is section 9. Status: draft, before paper validation and the adve
 4. A result or a yielded item is owned unless its signature says `lends`, which names the
    parameters it is lent from (all read parameters when unnamed); `lends mut` returns a
    writable place.
-5. Lent-ness flows through type arguments: a `T` bound from lent items (walking a list) is a
-   lent `T`, so whatever a generic function builds from it lends what those items lend.
+5. Lends never appear in a type: generic code that keeps borrowed items clones them, which is
+   free at plain types.
 6. A closure is a struct of its captures: plain, owned or lent according to them.
 
 Everything below is the precise form; each rule says what it checks and where.
@@ -62,69 +62,44 @@ fn add(self, o: Self) -> Self ; fn add_assign(mut self, o: Self)
 - A store through a place (`b[0] = x`, `b.f = x`, a `lends mut` result) is a store into the
   place's root container: a lent value stored there makes the container lend it (A11).
 
-## 4. Lent type arguments (the generic rule)
+## 4. Generic code and borrowed items
 
-At each call, each type argument is bound owned or lent(P), P a set of the call's read
-arguments. It is lent(P) exactly when it is bound from a lent item type in a signature: an
-item of `yields lends T`, a `lends T` result, or the element of a lent argument's walk; P is
-the arguments those come from. Plain types are always bound owned.
+Lends never appear in a type: a type argument is always bound to an owned type, and a lent value
+(a view, a lent item, a lending closure) is lent as a value, never through its type. Decision
+765's marks were dropped on 2026-12-01 (decision 766, `whats-new.md`).
 
-A trait's item type may be lent by an impl: under `trait Seq<T>: fn iter(self) -> yields T`,
-List's impl writes `fn iter(self) -> yields lends T` and Mapped's writes `yields U`. Solving
-`S: Seq<T>` at a call through a lending impl binds `T` lent from the arguments whose types
-mention `S`; those must be read arguments, since a generic body treats the items as owned `T`
-and could write a `mut` source or drop a `var` one under them (A12). So `xs.filter(p)` binds
-`T = Str@xs` from List's impl, and Filtered and `collect` pass it through.
+A trait's yield may be refined by an impl: under `trait Seq<T>: fn iter(self) -> yields T`,
+List's impl yields `lends T` and Mapped's yields owned `U`. A concrete caller sees the impl's
+kind (§5). A generic body walking through the bound `S: Seq<T>` can't know the impl, so it sees
+each item as lent for one iteration.
 
 Inside a generic body, `T` is opaque and heap-like (unless `T: Copy`): values of type `T` move,
-never copy; they may be stored in any `T`-typed slot (the mark travels with the type). A body
-never learns the mark, so it is checked once. At the call, a result whose type mentions a lent
-type argument lends P.
-
-`x.clone()` on `x: T` returns `own T`: `T` with its mark removed. `own T` is written only in the
-few std signatures that promise fresh values (`cloned`, `to_list`); users never need it.
+never copy. Anything the body keeps or builds from lent items is a `.clone()`, so `collect`,
+`partition`, `min` and `find` over a bound carry `T: Clone`. At a plain instance the clone is
+the value (§7); at a heap instance it is a deep copy, visible in std's code and in the bound.
 
 An adapter keeps its source with a lend: `filter<S: Seq<T>, T>(self: S, p: T -> Bool) ->
-lends(self) Filtered<S, T>`, so `xs.filter(p)` costs \(O(1)\) and moves nothing. A temporary
-lent by a `let` initializer lives as long as the binding, so `let m = xs.filter(p).map(f)`
-keeps its `Filtered` temporary alive and lends `xs` through it (A13).
+lends Filtered<S, T>` is an \(O(1)\) view that moves nothing. A temporary lent by a `let`
+initializer lives as long as the binding, so `let m = xs.filter(p).map(f)` keeps its `Filtered`
+temporary alive and lends `xs` through it (A13).
 
-Consequences, all from signatures: `xs.collect()` on `List<Str>` is a list lent from `xs` (no
-copy); `xs.map(f).collect()` is owned (no copy, no `Clone` bound); `xs.cloned().collect()` is
-an owned deep copy, visible in the code; `xs.min()` on `List<Str>` lends `xs`; on `List<Int>`
-it is a plain copy. `heads<T>(xs: List<T>) -> List<T>` binds `T` owned (from the list's type
-argument, not from an item), so it returns an owned list, and its body must clone `xs[0]`
-because `xs[0]` is lent and an owned `List<T>` can't hold it.
-
-A call that binds `T` lent from an argument it also takes by `var` is an error (the items would
-outlive their source). A type argument bound from several arguments takes the union of their
-marks, and after the call every `mut` argument whose type mentions it lends that union
-(adversarial A1). Marks are part of the instance key: lowering lays out a lent `T` as a pointer
-(A2).
-
-**Writing marks.** A mark is written `lends(P)` before a type argument: `List<lends(xs) Str>` is
-an owned list whose items borrow `xs`, which is what `xs.filter(p).collect()` returns. Hover,
-diagnostics and docs show marks in that spelling; `Str@xs` is shorthand in these notes only.
-`lends` before a result means a place inside its sources, never a container of borrowed items,
-so a caller knows the layout from the signature (A15):
+A `lends` result is a place inside its sources or a view onto them. A new container of borrowed
+items is inexpressible, so a caller knows the layout from the signature (A15):
 
 ```
 fn window(xs: List<Str>, l: Int) -> lends List<Str>     # a view: a pointer into xs
-fn evens(xs: List<Str>) -> List<lends(xs) Str>          # a new list of pointers into xs
 fn names(xs: List<Str>) -> List<Str>                    # a new list of owned strings
 ```
 
-A signature's marks are fixed: unwritten means owned. A local's marks are inferred once over
-its body, like its element type, and never change after it is declared: in `var out = []`
-followed by `for x in xs: out.push(x)`, `out` is `List<lends(xs) Str>` from its declaration.
-A written local type leaves its marks inferred (`var out: List<Str> = []` is the same program).
-So the `mut`-argument rule (A1) is a constraint on the inferred marks of the `mut` argument,
-not a change to its type; for a `mut` param, whose marks the signature fixes, it is an error
-(A16). Inference is per body and reads only signatures, so it keeps checking once and
-incremental.
+Consequences, all from signatures: `xs.filter(p).collect()` on `List<Str>` is an owned list of
+copies, and on `List<Int>` the copies are free. `xs.map(f).collect()` is owned; its clones are
+of owned temporaries, which lowering turns into moves (§8). `heads<T: Clone>(xs: List<T>) ->
+List<T>` returns an owned list and its body clones `xs[0]`.
 
-A diagnostic that blames a mark names its origin: "`ys` borrows `xs`: its items come from
-`xs.filter(p)` (line 3)", from the call that bound the type argument.
+Why no marks: binding a type argument "lent from `xs`" would save 43 std clones, all free at
+plain types, at the price of a region system: invariant `mut` params, lent struct fields, two
+instances per generic against the 32 KB C++ limit, and borrow errors after `collect`. Adding
+them later only removes copies.
 
 ## 5. Loops and generators
 
@@ -141,8 +116,8 @@ A diagnostic that blames a mark names its origin: "`ys` borrows `xs`: its items 
 A closure is an anonymous struct whose fields are its captures, each captured as:
 plain copy; move (an owned local at its last use, read-only in the body, or a `var` capture
 list item); read lend; write lend. The closure value is plain if all fields are plain, owned if
-any field owns heap, lent(P) if any field is a lend. Its fn type carries the mark like a type
-argument, so `List<Int -> Int>` of lending closures is lent.
+any field owns heap, lent(P) if any field is a lend. A lending closure is a lent value like any
+other, so it can't be stored in a container or an owned field.
 
 Write lends are taken per call: between calls the captured place may be read and written by
 its owner (keeps `inc(); print(cnt); inc()`). A closure with a write capture can't be stored or
@@ -160,16 +135,17 @@ the value itself: no `clone` instance, no call.
 ## 8. Queries and lowering
 
 Unchanged boundaries, simpler contents: `own::check(item)` reads one body and callee signatures
-and emits every ownership error; marks are computed per call from signatures there. `effects`
+and emits every ownership error; what a call lends is computed from signatures there. `effects`
 is only for nested fns writing captures and main-program top level. `own::lower(inst)` sees
-concrete types and marks: plain lends become copies, owned moves become moves, drops placed;
+concrete types: plain lends become copies, owned moves become moves, a clone of an owned
+temporary that dies right after becomes a move, drops placed;
 no diagnostics. `copies(inst)` lists every deep copy (each is a written `.clone()`).
 
 ## 9. Differences from spec ch. 5 + decisions 755-761
 
 | Topic | Today | v2 |
 |---|---|---|
-| Generic result lending | inferred: result keeps `T` and `T` non-plain (758) | `T` lent only when bound from lent items; otherwise owned |
+| Generic result lending | inferred: result keeps `T` and `T` non-plain (758) | never lent: owned unless `lends`; generic code clones what it keeps |
 | Loop items | lent for one iteration (R05.9.2) | yield's kind; lent items borrow the walked value; owned items move |
 | Results | owned unless `lends`, plus 758 inference | owned unless `lends(params)`; no inference |
 | `mut` param results | could lend | never lend unless `lends mut` |
@@ -182,6 +158,7 @@ no diagnostics. `copies(inst)` lists every deep copy (each is a written `.clone(
 
 1. Is `own T` needed outside std? Count it in the std rewrite.
 2. Elision: should an unnamed `lends` on a method mean `self` only rather than all read params?
-3. Do struct fields of type `T` with a lent mark need any user-visible syntax (`View<T>`)?
+3. Named structs with a lent field (`lends s: Str`), lent as a value like a closure of its
+   captures, no marks: include, or keep passing the source per call?
 4. Owned writable closure state (FnMut-like counters): include, or keep as a struct?
 5. `for x in var xs` sugar versus `xs.drain()` only.
