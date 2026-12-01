@@ -13,6 +13,10 @@
 | A9 | body edit changes marks | impossible: marks come from callee signatures | callee-edit test |
 | A10 | moving a generic `T` twice where `T = Int` | rejected at definition (heap-like `T`) | `T: Copy` |
 | A11 | `b[0] = x` with `x` lent and `b` longer-lived | must be rejected: index store is a store into `b` | store rule targets the container root, not the place temporary |
+| A12 | trait `Seq.iter` yields owned `T`, List's impl yields lends; `fn f<S: Seq<T>, T>(mut s: S) -> List<T>` collects `s`'s items, then writes `s` | hole: the body sees owned `T` and can write or drop the source under the items | solving a bound through a lending impl binds `T` lent from the arguments whose types mention `S`; a `mut` or `var` such argument is a call error (design 4) |
+| A13 | `let m = xs.filter(p).map(f)`: `map` lends its receiver, a `Filtered` temporary | would reject: lends a temporary that dies at the statement's end | a temporary lent by a `let` initializer lives as long as the binding (as in C++ and Rust) |
+| A14 | place pair `last(self) -> lends T` / `last(mut self) -> lends mut T`: `xs.last() += xs.last()`, `f(xs.last())` with `f(mut a)`, `let r = xs.last(); r += 1` | ok: the form follows syntax (written, `mut` param, `mut` receiver); the first is checked as `xs[i] += xs[j]` is; `r` is a read lend, so `r += 1` is the usual write-through-read error | none; one form per call, picked without types or bodies |
 
 Open: A1 needs a grid row (mut arg x lent type argument); A2 needs a lowering design note
-and an instance-count estimate.
+and an instance-count estimate. A12-A14 need grid rows (lending impl x `mut`/`var` source;
+let-extended temporary; place pair x each context).

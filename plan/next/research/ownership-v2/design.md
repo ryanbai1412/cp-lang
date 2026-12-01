@@ -50,7 +50,14 @@ fn add(self, o: Self) -> Self ; fn add_assign(mut self, o: Self)
 - `mut` and `var` parameters never lend a result implicitly; `lends` names read params only
   (and `lends mut` names `mut` params only).
 - A trait method fixes its receiver and parameter modes; impls match them exactly. A trait may
-  offer both forms under two names (`each` / `drain`), never one name with two modes.
+  offer both forms under two names (`each` / `drain`), never one name with two modes, with one
+  exception: a place pair.
+- A place pair is a read form and a `mut` form of one name, both returning places:
+  `fn last(self) -> lends T` and `fn last(mut self) -> lends mut T`. The call picks a form from
+  syntax alone: the `mut` form where the call is written (`=`, `+=`), passed to a `mut` param or
+  is the receiver of a `mut` method; the read form elsewhere. `xs[i]` is this rule over `at`, so
+  std has no `get_mut`/`last_mut` twins (A14). Forms differing in anything else, such as owned
+  versus lent items (`each`/`drain`), take two names.
 - A `lends` result whose type is plain at the call holds nothing: the call returns a copy.
 - A store through a place (`b[0] = x`, `b.f = x`, a `lends mut` result) is a store into the
   place's root container: a lent value stored there makes the container lend it (A11).
@@ -62,6 +69,13 @@ arguments. It is lent(P) exactly when it is bound from a lent item type in a sig
 item of `yields lends T`, a `lends T` result, or the element of a lent argument's walk; P is
 the arguments those come from. Plain types are always bound owned.
 
+A trait's item type may be lent by an impl: under `trait Seq<T>: fn iter(self) -> yields T`,
+List's impl writes `fn iter(self) -> yields lends T` and Mapped's writes `yields U`. Solving
+`S: Seq<T>` at a call through a lending impl binds `T` lent from the arguments whose types
+mention `S`; those must be read arguments, since a generic body treats the items as owned `T`
+and could write a `mut` source or drop a `var` one under them (A12). So `xs.filter(p)` binds
+`T = Str@xs` from List's impl, and Filtered and `collect` pass it through.
+
 Inside a generic body, `T` is opaque and heap-like (unless `T: Copy`): values of type `T` move,
 never copy; they may be stored in any `T`-typed slot (the mark travels with the type). A body
 never learns the mark, so it is checked once. At the call, a result whose type mentions a lent
@@ -69,6 +83,11 @@ type argument lends P.
 
 `x.clone()` on `x: T` returns `own T`: `T` with its mark removed. `own T` is written only in the
 few std signatures that promise fresh values (`cloned`, `to_list`); users never need it.
+
+An adapter keeps its source with a lend: `filter<S: Seq<T>, T>(self: S, p: T -> Bool) ->
+lends(self) Filtered<S, T>`, so `xs.filter(p)` costs \(O(1)\) and moves nothing. A temporary
+lent by a `let` initializer lives as long as the binding, so `let m = xs.filter(p).map(f)`
+keeps its `Filtered` temporary alive and lends `xs` through it (A13).
 
 Consequences, all from signatures: `xs.collect()` on `List<Str>` is a list lent from `xs` (no
 copy); `xs.map(f).collect()` is owned (no copy, no `Clone` bound); `xs.cloned().collect()` is
