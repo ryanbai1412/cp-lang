@@ -71,9 +71,9 @@ Reason: domains, optionals, iterators and operation values must be free.
 Example: `bench/zero-cost/optionals/`.
 Enforced by: `cpl bench --zero-cost bench/zero-cost --check` in `scripts/ci.py`.
 
-**performance/R8.** Emitted C++ stays under 32 KB and never exceeds 64 KB.
-Reason: 64 KB is the judges' hard limit; 32 KB leaves room for the
-contestant's own code.
+**performance/R8.** Emitted C++ never exceeds 32 KB; a build over it fails.
+Reason: a contestant can trust any program to fit any judge's limit
+(decision 762), and the room under it is for the contestant's own code.
 Example: a program using three NTT primes must share one NTT body.
 Enforced by: `bench/sizes.py --check`, `crates/cpl-cli/tests/budget.rs`.
 

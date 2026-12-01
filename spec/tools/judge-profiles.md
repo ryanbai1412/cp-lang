@@ -35,9 +35,10 @@ answers = ["YES", "NO"]
 ```
 
 - `I128` on a profile without `__int128` is an error naming the judge (Rjudge.3).
-- Size: a warning above 32 KB (or half of a smaller `source_kb`), an
-  error above 64 KB or `source_kb`, whichever is smaller; `--size`
-  breaks the file down by part (decision 188) (Rjudge.4).
+- Size: an error above 32 KB or `source_kb`, whichever is smaller,
+  and a warning above half of that limit, whatever larger limit the
+  judge accepts; `--size` breaks the file down by part (decisions 188,
+  762) (Rjudge.4).
 - `time_ms` and `memory_mb` are a problem's limits when its `cp.toml`
   has no `[limits]`. (Rjudge.6)
 - `memory_mb` is the limit of the peak-memory error E0904 (R03.1.9), and

@@ -115,9 +115,9 @@ small.
   `// limits:`. The rejected alternative was judge names known inside
   codegen, where adding a course's judge would need a code change instead
   of a `[judge.<name>]` table.
-- **Decision 188: one size budget for every judge.** A build warns above
-  32 KB, or above half of a smaller judge limit, and fails above 64 KB or
-  the judge's own limit when that is smaller, even when the judge accepts
+- **Decisions 188 and 762: one size budget for every judge.** A build
+  fails above 32 KB, or the judge's own limit when that is smaller, and
+  warns above half of that limit, even when the judge accepts
   more (AtCoder's 512 KiB). The budget is the contestant's, not the
   judge's: a file that only fits a generous judge is library bloat, and the
   same solution may go to a stricter judge next. Profiles also carry

@@ -42,7 +42,7 @@ tuned version written in the language (narrower types, `unchecked:`, a
 different layout) must reach it; if none can, that is a gap in the
 language, written down with whoever can close it. Abstractions such as
 domains, optionals, iterators and operation values should cost nothing at
-all, and the emitted C++ should fit comfortably under the judges' 64 KB.
+all, and the emitted C++ should fit comfortably under the 32 KB limit.
 
 ## Faster, never different
 

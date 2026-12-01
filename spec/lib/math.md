@@ -665,5 +665,5 @@ stdout check, emitted C++ bytes):
 | `comb` | `Comb(2_000_000)` + `5,000,000` `choose` queries | 0.081s | 0.071s | 1.15x | 10,132 B |
 
 Aggregate: **p50 = 0.97x**, **max = 1.15x** (targets: `<= 1.1x` p50, `<= 1.5x` max, `<= 1.1x` max once tuned).
-Every emitted file is 8–25% of the 64 KB judge ceiling. Profiling history is in
+Every emitted file is 16–50% of the 32 KB size limit. Profiling history is in
 `research/frictions/bench-math.md`.

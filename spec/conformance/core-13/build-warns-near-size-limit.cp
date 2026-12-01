@@ -1,7 +1,7 @@
 // expect: W0201
 // rule: 13.1.1
 // tool: build -o -
-// has: "32768-byte target"
+// has: "32768-byte"
 fn f0(x: Int) -> Int = x * 3 + 0 // <- here
 fn f1(x: Int) -> Int = x * 4 + 1
 fn f2(x: Int) -> Int = x * 5 + 2

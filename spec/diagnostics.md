@@ -126,7 +126,7 @@ run-time ends`: `Array<a range with run-time ends, Int>`.
 | Code | Name | |
 |---|---|---|
 | W0101 | unused_value | a result is dropped (see `@droppable`) |
-| W0201 | size_near_limit | output C++ above 32 KB, or half of a smaller `source_kb` (R13.1.1) |
+| W0201 | size_near_limit | output C++ above half of the size limit: 32 KB, or a smaller `source_kb` (R13.1.1) |
 
 ## Lints
 

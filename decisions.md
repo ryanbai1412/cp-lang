@@ -5438,6 +5438,7 @@ the struct entirely, like any unread field, instead of a `bool` placeholder.
 - **Decision.** Every build warns above 32 KB (or half of a smaller judge limit) and fails above 64 KB, or the judge's own limit when smaller, whatever larger limit the judge accepts (AtCoder's 512 KiB, ICPC's 256 KB). Profiles carry `time_ms` and `memory_mb`, used when a problem's `cp.toml` has no `[limits]`. A `usaco` profile joins (C++17, `-O2 -Wall`, unlimited stack, 2 s, 256 MB). `cpl build --copy` and `cpl submit --copy` put the C++ on the clipboard (pbcopy, wl-copy, xclip, xsel or clip, else `CPL_CLIPBOARD`); a build does not copy by default.
 - **Why.** Goal 5 sets the 32 KB target and the 64 KB limit as Ryan's, not each judge's: a file that only fits AtCoder's limit is a sign of library bloat, and a solution may be resubmitted to a stricter judge. The old 75% warning fired at 384 KB on AtCoder, which never caught anything. Copying by default would overwrite the clipboard on every `cpl build` a script or editor runs; one flag at the moment of sending costs nothing.
 - **Reverse.** Drop the `HARD_BYTES` cap in `cpl_judge::Profile::limit` (and `TARGET_BYTES` in `warn_at`); make `copy` default to true in `build_file`.
+- **Superseded in part.** The 64 KB limit is 32 KB since 762.
 
 ## 189. The editor reports what `cpl check` reports, and reads types the checker kept (2026-11-21)
 
@@ -10451,3 +10452,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** A module other than the program's main file may not declare a top-level `var`. A library fn then touches only its arguments, its captures and top-level `let`s, all of which its signature or enclosing fn shows; R10's effects of top-level state stay within the main file. R05.11.2.
 - **Why.** Ryan (2026-11-30): writing top-level state from library code has almost no good use, and it is the one way a library fn's effects leave its signature. Std has no top-level `var`. Captured locals in nested fns (a `dfs` writing the enclosing `low`) stay allowed: their effects never leave the enclosing fn.
 - **Reverse.** Any module may declare a top-level `var`.
+
+## 762. 32 KB is the hard size limit on every judge (judge, 2026-11-30)
+
+- **Decision.** A build fails when its C++ is over 32 KB, or the judge's `source_kb` when smaller, and warns above half of that limit (16 KB on most judges). 32 KB is no longer a target under a 64 KB limit. It replaces decision 188's 64 KB. R13.1.1, Rjudge.4.
+- **Why.** Ryan (2026-11-30): a hard 32 KB "gives me confidence to use this in contest code". The guarantee is that any program the build accepts fits every judge we know, with room for the contestant's own code. A program between 32 and 64 KB is library bloat to fix in the emitter, not something to pass on. The old pipeline had 5 to 7 corpus programs over 32 KB; those now fail until the emitter shrinks them.
+- **Reverse.** Fail at 64 KB again and warn above 32 KB (decision 188).
