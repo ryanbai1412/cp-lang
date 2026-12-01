@@ -1,0 +1,311 @@
+# Every check a requirement cites (requirements.toml `check`). One row per check; a requirement
+# may cite several, separated by ", ". `tools/design_grid.py` fails when a phase-1 requirement
+# cites nothing or an id missing here. `built = false` rows are the measured gap: the migration
+# plan must build each before the step that depends on it.
+#
+#   tier    commit (hook, seconds) | blocking (CI, < 10 min) | nightly (ledger row on failure, D11)
+#   oracle  what counts as correct, in one line
+#   step    the migration.md step that builds it
+
+[[check]]
+id = "arch.std-names"
+step = "p1.3"
+tier = "commit"
+oracle = "no compiler crate source contains a std item name outside the role and intrinsic tables"
+built = false
+
+[[check]]
+id = "case.user-lib-parity"
+step = "p1.8"
+tier = "blocking"
+oracle = "each std declaration kind (role, impl, @lint, doc) has a case where a user library declares it and behaves identically"
+built = false
+
+[[check]]
+id = "case.conformance"
+step = "p1.2"
+tier = "blocking"
+oracle = "every spec rule id has a case; every case's (stage, config) verdict equals status.tsv or is better"
+built = false
+
+[[check]]
+id = "metric.diag-cascade"
+step = "p1.8"
+tier = "blocking"
+oracle = "over the frozen seeded-mistake corpus, errors not at a root cause <= 2%; numerator and denominator ratcheted"
+built = false
+
+[[check]]
+id = "metric.diag-first-line"
+step = "p1.8"
+tier = "blocking"
+oracle = "first error on the mutated line in >= 99.5% of frozen mutations (tests/mutations.toml)"
+built = false
+
+[[check]]
+id = "bench.check-cold"
+step = "p1.8"
+tier = "nightly"
+oracle = "wall time of `cpl check` on the 200-line reference file, cold, < 150 ms; blocking proxy: counter.check-work"
+built = false
+
+[[check]]
+id = "counter.check-work"
+step = "p1.8"
+tier = "blocking"
+oracle = "deterministic query-execution and node counts for the reference files do not rise"
+built = false
+
+[[check]]
+id = "bench.corpus-front"
+step = "p1.8"
+tier = "nightly"
+oracle = "front-end p95 < 100 ms and max < 500 ms over the corpus"
+built = false
+
+[[check]]
+id = "case.agree"
+step = "p1.2"
+tier = "blocking"
+oracle = "interp and engine give equal bytes and equal first failing CheckId on every blocking case; C++ -O0 on affected cases plus a rotating 10% hash sample"
+built = false
+
+[[check]]
+id = "bench.cpp-speed"
+step = "p1.8"
+tier = "nightly"
+oracle = "time ratio vs matched hand-written C++ on the speed corpus: p50 <= 1.1, p95 <= 1.2, max <= 1.5"
+built = false
+
+[[check]]
+id = "case.debug-release"
+step = "p1.8"
+tier = "nightly"
+oracle = "debug and release C++ print equal bytes on every accepted case; release emits no checks unless the judge profile keeps them"
+built = false
+
+[[check]]
+id = "case.cost-facts"
+step = "p2.5"
+tier = "blocking"
+oracle = "cursor cases: explain/hover show representation, widths, loop bounds, complexity and a proven|estimated|unknown mark"
+built = false
+
+[[check]]
+id = "case.ownership-rules"
+step = "p1.7"
+tier = "blocking"
+oracle = "every R05 rule id has an accept case and a reject case whose single error cites exactly that rule"
+built = false
+
+[[check]]
+id = "case.user-impls"
+step = "p1.8"
+tier = "blocking"
+oracle = "each std fn taking a bound has a case with a user impl whose observable behaviour matches the std impl case"
+built = false
+
+[[check]]
+id = "case.input-model"
+step = "p1.8"
+tier = "blocking"
+oracle = "for each input-model case, run validation, stress generation and shrinking all read the same input_model(root)"
+built = false
+
+[[check]]
+id = "accept.friend-run"
+step = "p2.9"
+tier = "nightly"
+oracle = "scripted agent passes the 7 steps of handbook/product/milestones.md M1 from site and docs only"
+built = false
+
+[[check]]
+id = "arch.contracts"
+step = "p1.3"
+tier = "commit"
+oracle = "crate edges equal architecture.md contracts table; no shim/fallback modules; visibility and file caps hold"
+built = false
+
+[[check]]
+id = "arch.purity"
+step = "p1.3"
+tier = "commit"
+oracle = "clippy disallowed APIs/types in stage crates (no IO, clocks, env, HashMap iteration order); runs in seconds"
+built = false
+
+[[check]]
+id = "ratchet.per-commit"
+step = "p1.3"
+tier = "blocking"
+oracle = "every commit vs its parent: allowlists, caps, status verdicts and metric numerators/denominators never move away from target except via a debt.toml row"
+built = false
+
+[[check]]
+id = "ledger.expiry"
+step = "p1.3"
+tier = "blocking"
+oracle = "no tests/debt.toml row is past its expiry; ledger length does not rise"
+built = false
+
+[[check]]
+id = "bench.loop"
+step = "p1.3"
+tier = "nightly"
+oracle = "warm timings: hook < 10 s, focused one-crate loop < 60 s, one-line compiler edit rebuild < 20 s"
+built = false
+
+[[check]]
+id = "suite.declared"
+step = "p1.3"
+tier = "commit"
+oracle = "every test, script and workflow is named in suites.toml; every suite reports wall time and its 10 slowest tests"
+built = false
+
+[[check]]
+id = "ci.wall"
+step = "p1.3"
+tier = "blocking"
+oracle = "the blocking workflow's own wall time < 10 min, read from the run and recorded in the trend file"
+built = false
+
+[[check]]
+id = "req.linked"
+step = "p1.3"
+tier = "commit"
+oracle = "every requirement cites check ids present here; phase-N requirements have built checks before phase N exits"
+built = false
+
+[[check]]
+id = "exit.steps"
+step = "p1.3"
+tier = "blocking"
+oracle = "every migration.md step names an exit check; xtask exit <step> runs it"
+built = false
+
+[[check]]
+id = "arch.agents-rules"
+step = "p1.3"
+tier = "commit"
+oracle = "AGENTS.md < 150 lines; each rule line names an enforcing check id from this file"
+built = false
+
+[[check]]
+id = "arch.no-dead"
+step = "p1.3"
+tier = "commit"
+oracle = "warnings are errors; no unreferenced script, workflow or test file"
+built = false
+
+# --- phase 2 -----------------------------------------------------------------------------------
+
+[[check]]
+id = "test.diag-registry"
+step = "p2.1"
+tier = "commit"
+oracle = "every emitted code is registered with a rule id and a docs page; every diagnostic in the corpus run has a span; fixes parse"
+built = false
+
+[[check]]
+id = "case.no-cxx"
+step = "p2.4"
+tier = "blocking"
+oracle = "check, run, test and stress on the sample problems pass with no C++ compiler on PATH"
+built = false
+
+[[check]]
+id = "corpus.broken-files"
+step = "p2.2"
+tier = "blocking"
+oracle = "for each corpus file cut at every Kth token (sample; full corpus nightly), completion, hover and diagnostics answer without error"
+built = false
+
+[[check]]
+id = "case.cursor"
+step = "p2.2"
+tier = "blocking"
+oracle = "cursor cases (`// at $n: <feature> <expected>`) per editor feature in editor.features pass; a feature without cases fails"
+built = false
+
+[[check]]
+id = "corpus.completion-replay"
+step = "p2.2"
+tier = "blocking"
+oracle = "at each identifier, cut before it: the real token is offered; top-1 and top-5 rates with denominators ratcheted"
+built = false
+
+[[check]]
+id = "corpus.hover-types"
+step = "p2.2"
+tier = "blocking"
+oracle = "every expression in accepted files hovers to exactly check's type_text"
+built = false
+
+[[check]]
+id = "bench.keystroke"
+step = "p2.5"
+tier = "nightly"
+oracle = "keystroke-to-diagnostics p95 < 50 ms on the 500-line file; blocking proxy: counter.edit-work"
+built = false
+
+[[check]]
+id = "counter.edit-work"
+step = "p2.1"
+tier = "blocking"
+oracle = "queries re-executed per scripted edit do not rise; incremental answers equal fresh"
+built = false
+
+[[check]]
+id = "arch.tools-api-only"
+step = "p2.1"
+tier = "commit"
+oracle = "cli, lsp and wasm depend on cpl-api core and domain crates only, never on compiler crates"
+built = false
+
+[[check]]
+id = "smoke.editor-clients"
+step = "p2.5"
+tier = "nightly"
+oracle = "Neovim, VS Code and JetBrains start the server and show highlighting, a diagnostic, a completion and a format edit"
+built = false
+
+[[check]]
+id = "test.cli-commands"
+step = "p2.4"
+tier = "blocking"
+oracle = "transcript test per command in cli.md's command table; a command without a transcript fails"
+built = false
+
+[[check]]
+id = "test.json-schema"
+step = "p2.1"
+tier = "blocking"
+oracle = "every --json output validates against the one schema; old fixtures still parse (add-only fields)"
+built = false
+
+[[check]]
+id = "test.layout"
+step = "p2.4"
+tier = "blocking"
+oracle = "commands read/write d.cp + d.tests/ only; Competitive Companion payload fixtures import into it"
+built = false
+
+[[check]]
+id = "bench.run-warm"
+step = "p2.4"
+tier = "nightly"
+oracle = "cpl run of the 200-line reference on its samples < 300 ms warm"
+built = false
+
+[[check]]
+id = "case.multitest-interactive"
+step = "p2.4"
+tier = "blocking"
+oracle = "run, test, stress and submit transcripts pass on a multitest and an interactive sample problem"
+built = false
+
+[[check]]
+id = "arch.one-edit-engine"
+step = "p2.1"
+tier = "commit"
+oracle = "only api-edit constructs text edits; fix, lint, rename and codemods return its Edit type with a safe|needs-choice mark"
+built = false
