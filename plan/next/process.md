@@ -161,4 +161,4 @@ Scope: phases 1-2 (Ryan, 2026-12-01); phase 3-4 docs are sketches.
 | 5 Objections | External reviews 1-2 serve as objections; answered in the designs |
 | 6 Spikes | rebuild, C++ size, check cost, cold run measured; std artifact deferred to p1.5 |
 | 7 Gap | `gap.md` rewritten for phase 1-2 |
-| 8-10 Strategy, plan, attack | `migration.md` draft for Ryan's checkpoint |
+| 8-10 Strategy, plan, attack | `migration.md` executing (Ryan, 00:37: no approval wait); review 3 folded |
