@@ -5,9 +5,9 @@
 
 pub mod cpp;
 
-pub use cpl_prim::PrimOp;
+pub use cpl_next_ops::PrimOp;
 /// The frozen old pipeline's name for [`PrimOp`]; goes with it at the switch.
-pub use cpl_prim::PrimOp as Prim;
+pub use cpl_next_ops::PrimOp as Prim;
 
 /// A scalar the interpreter hands to, and gets back from, a primitive.
 #[derive(Clone, Copy, PartialEq, Debug)]

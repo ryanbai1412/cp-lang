@@ -2,7 +2,6 @@
 //! No syntax nodes, no IR nodes.
 use cpl_next_base::ids;
 pub mod intr;
-pub mod intrinsic;
 pub mod order;
 pub mod prim;
 pub mod roles;

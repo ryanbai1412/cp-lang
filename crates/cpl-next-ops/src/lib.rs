@@ -4,7 +4,10 @@
 use cpl_diag::{codes, Code};
 use cpl_next_ty::intr::{CheckKind, Intr};
 
+pub mod intrinsic;
+pub mod prim;
 pub mod rules;
+pub use prim::{Kind, PrimOp};
 pub use rules::{
     abs, after_token, char_of, cpp as cpp_runtime, f64_bits, i128_of, i128_of_u64, int_of_i128,
     int_of_u64, int_token, neg, out_len, skip_blank, skip_space, skip_word, stack_enter,

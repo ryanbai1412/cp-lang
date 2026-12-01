@@ -264,7 +264,7 @@ fn measure(
         }
     }
     let rel = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
-    let std_names = std_item_names(&root.join("std"));
+    let std_names = std_item_names(root);
     for (name, c) in crates {
         let layer = arch.layers.get(name);
         let rank = layer.map(|l| l.rank);
@@ -431,10 +431,14 @@ const PURITY: &[&str] = &[
 ];
 
 /// The names std declares (`fn`, `struct`, `trait`, `enum`, `type` at a line's start), which a
-/// compiler stage must reach by role, never by spelling.
-fn std_item_names(std: &Path) -> std::collections::BTreeSet<String> {
-    let mut out = std::collections::BTreeSet::new();
-    for file in crate::exit::files(std, "cp") {
+/// compiler stage must reach by role, never by spelling; less the intrinsic ids std names. The
+/// old pipeline's frozen std adds its ids until it goes (p2.9); an id then unnamed counts again.
+fn std_item_names(root: &Path) -> std::collections::BTreeSet<String> {
+    let (mut out, mut ids) = (
+        std::collections::BTreeSet::new(),
+        std::collections::BTreeSet::new(),
+    );
+    for file in crate::exit::files(&root.join("std"), "cp") {
         for line in std::fs::read_to_string(&file).unwrap_or_default().lines() {
             let line = line.strip_prefix("pub ").unwrap_or(line);
             for kw in ["fn ", "struct ", "trait ", "enum ", "type "] {
@@ -449,7 +453,21 @@ fn std_item_names(std: &Path) -> std::collections::BTreeSet<String> {
             }
         }
     }
-    out
+    for dir in ["std", "crates/cpl-check/frozen/std"] {
+        for file in crate::exit::files(&root.join(dir), "cp") {
+            let text = std::fs::read_to_string(&file).unwrap_or_default();
+            ids.extend(text.lines().flat_map(intrinsic_ids).map(str::to_owned));
+        }
+    }
+    &out - &ids
+}
+
+/// The ids a std line names with `@intrinsic("id")`: the intrinsic table, which the rule's
+/// remedy points to, so a stage spelling one names an intrinsic, not a std item.
+fn intrinsic_ids(line: &str) -> impl Iterator<Item = &str> {
+    line.split("@intrinsic(\"")
+        .skip(1)
+        .filter_map(|r| r.split('"').next())
 }
 
 /// The string literals on a line that are bare identifiers: `"len"`, not `"a len"`.
@@ -600,6 +618,14 @@ fn strip_trailing_comment(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_intrinsic_id_is_the_literal_inside_its_call() {
+        let ids: Vec<_> =
+            intrinsic_ids(r#"pub fn abs(x: Int) -> Int = @intrinsic("abs")"#).collect();
+        assert_eq!(ids, ["abs"]);
+        assert_eq!(intrinsic_ids("fn abs(x: Int) -> Int { x }").count(), 0);
+    }
 
     #[test]
     fn a_raise_counts_by_rule_total_and_file_sizes_by_their_allowance() {

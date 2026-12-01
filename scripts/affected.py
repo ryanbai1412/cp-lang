@@ -312,7 +312,7 @@ OLD_PIPELINE_INPUTS = ("crates/cpl-cli/", "Cargo.lock", *sorted({
     for c in crate_deps(root)}))
 
 
-WRONG_ACCEPT_INPUTS = ("std/", "crates/cpl-next", "crates/cpl-syntax/", "crates/cpl-prim/", "crates/cpl-diag/",
+WRONG_ACCEPT_INPUTS = ("std/", "crates/cpl-next", "crates/cpl-syntax/", "crates/cpl-diag/",
                        "crates/cpl-config/", "crates/cpl-json/", "spec/conformance/core-05/",
                        "spec/conformance/core-06/", "spec/conformance/std-seq/")
 

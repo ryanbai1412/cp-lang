@@ -1,7 +1,7 @@
 //! The std fns declared `= @intrinsic(id)`: what each id is, and the signature the table's
 //! primitives must have. The checker reads these; what each operation does is its consumers'.
-use crate::intr::{FloatFn, Intr, Rounding};
-use cpl_prim::PrimOp;
+use crate::prim::PrimOp;
+use cpl_next_ty::intr::{FloatFn, Intr, Rounding};
 
 /// A `Domain` fn's operation on its `Self`, which the checker writes out in place (R04.2.15).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -48,20 +48,20 @@ pub fn entry_sig(id: &str) -> Option<(&'static [&'static str], &'static str)> {
 }
 
 /// Whether `ty` is one of `want`, a cell of an entry's signature.
-pub fn entry_fits(ty: &crate::ty::Ty, want: &str) -> bool {
-    use crate::ty::Ty;
-    cpl_prim::Kind::in_cell(want).any(|k| {
+pub fn entry_fits(ty: &cpl_next_ty::ty::Ty, want: &str) -> bool {
+    use cpl_next_ty::ty::Ty;
+    crate::prim::Kind::in_cell(want).any(|k| {
         *ty == match k {
-            cpl_prim::Kind::Int => Ty::Int,
-            cpl_prim::Kind::U64 => Ty::U64,
-            cpl_prim::Kind::I128 => Ty::I128,
-            cpl_prim::Kind::F64 => Ty::F64,
+            crate::prim::Kind::Int => Ty::Int,
+            crate::prim::Kind::U64 => Ty::U64,
+            crate::prim::Kind::I128 => Ty::I128,
+            crate::prim::Kind::F64 => Ty::F64,
         }
     })
 }
 
 /// Every intrinsic id a std fn's `= @intrinsic(id)` may name, with the operation it is: the one
-/// table of them (R12.14.1). The primitives' ids are `cpl-prim`'s, which the old runtime shares.
+/// table of them (R12.14.1). The primitives' ids are [`PrimOp`]'s, which the old runtime shares.
 pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("raw_empty", Intrinsic::Op(Intr::RawEmpty)),
     ("raw_new", Intrinsic::Op(Intr::RawNew)),

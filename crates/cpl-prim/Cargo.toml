@@ -1,9 +1,0 @@
-[package]
-name = "cpl-prim"
-description = "Core's primitive types, and the primitive operations `@intrinsic` names: each one's id and stable number."
-version.workspace = true
-edition.workspace = true
-publish.workspace = true
-license.workspace = true
-
-[dependencies]

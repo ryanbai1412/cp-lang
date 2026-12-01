@@ -8,4 +8,3 @@ publish.workspace = true
 [dependencies]
 cpl-diag.workspace = true
 cpl-next-base.workspace = true
-cpl-prim.workspace = true

@@ -286,6 +286,7 @@ dependencies = [
  "cpl-diag",
  "cpl-next-base",
  "cpl-next-decls",
+ "cpl-next-ops",
  "cpl-next-syntax",
  "cpl-next-ty",
 ]
@@ -341,7 +342,6 @@ dependencies = [
  "cpl-next-base",
  "cpl-next-ops",
  "cpl-next-ty",
- "cpl-prim",
 ]
 
 [[package]]
@@ -404,12 +404,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-diag",
  "cpl-next-base",
- "cpl-prim",
 ]
-
-[[package]]
-name = "cpl-prim"
-version = "0.3.0"
 
 [[package]]
 name = "cpl-prover"
@@ -419,7 +414,7 @@ version = "0.3.0"
 name = "cpl-rt"
 version = "0.3.0"
 dependencies = [
- "cpl-prim",
+ "cpl-next-ops",
 ]
 
 [[package]]

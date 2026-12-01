@@ -1767,7 +1767,7 @@ impl<'a> Cx<'a> {
                 });
                 let op = f.intrinsic.map_or("", |i| i.id());
                 let made = match f.intrinsic {
-                    Some(cpl_next_ty::intrinsic::Intrinsic::Domain(dop)) => {
+                    Some(cpl_next_ops::intrinsic::Intrinsic::Domain(dop)) => {
                         self.domain_op(Ty::Param(0), dop, arg, span)
                     }
                     _ => None,

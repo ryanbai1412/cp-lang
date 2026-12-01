@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # The crates `cpl build` runs through on the old pipeline, shared ones included, and the std it reads.
 INPUTS = (
     "crates/cpl-cli", "crates/cpl-check", "crates/cpl-ir", "crates/cpl-interp", "crates/cpl-codegen",
-    "crates/cpl-syntax", "crates/cpl-next-syntax", "crates/cpl-diag", "crates/cpl-prim",
+    "crates/cpl-syntax", "crates/cpl-next-syntax", "crates/cpl-diag", "crates/cpl-next-ops", "crates/cpl-next-ty",
     "crates/cpl-config", "crates/cpl-json", "crates/cpl-rt",
     "crates/cpl-check/frozen/std", "Cargo.lock",
 )

@@ -420,9 +420,9 @@ crates/cpl-next-ir/src/ops.rs	fn words
 crates/cpl-next-ir/src/ops.rs	struct Input
 crates/cpl-next-ir/src/ops.rs	struct Machine
 crates/cpl-next-ir/src/ops.rs	struct Sig
+crates/cpl-next-ir/src/ops.rs	use cpl_next_ops::intrinsic::{entry_fits, entry_sig, DomainOp, Intrinsic, INTRINSICS}
 crates/cpl-next-ir/src/ops.rs	use cpl_next_ops::{
 crates/cpl-next-ir/src/ops.rs	use cpl_next_ty::intr::Scalar
-crates/cpl-next-ir/src/ops.rs	use cpl_next_ty::intrinsic::{entry_fits, entry_sig, DomainOp, Intrinsic, INTRINSICS}
 crates/cpl-next-ir/src/order.rs	use cpl_next_ty::order::{sort_in, Keys, Ordered}
 crates/cpl-next-ir/src/prog.rs	enum CTy
 crates/cpl-next-ir/src/prog.rs	enum Growth
@@ -504,6 +504,11 @@ crates/cpl-next-lower/src/lib.rs	struct ItemIn
 crates/cpl-next-lower/src/lib.rs	struct Lowered
 crates/cpl-next-lower/src/lib.rs	trait LowerInputs
 crates/cpl-next-lower/src/lib.rs	use konst::lower_const
+crates/cpl-next-ops/src/intrinsic.rs	const INTRINSICS
+crates/cpl-next-ops/src/intrinsic.rs	enum DomainOp
+crates/cpl-next-ops/src/intrinsic.rs	enum Intrinsic
+crates/cpl-next-ops/src/intrinsic.rs	fn entry_fits
+crates/cpl-next-ops/src/intrinsic.rs	fn entry_sig
 crates/cpl-next-ops/src/lib.rs	const FAULTS
 crates/cpl-next-ops/src/lib.rs	const INTERNAL
 crates/cpl-next-ops/src/lib.rs	enum Fault
@@ -513,8 +518,13 @@ crates/cpl-next-ops/src/lib.rs	fn int
 crates/cpl-next-ops/src/lib.rs	fn value
 crates/cpl-next-ops/src/lib.rs	fn wide
 crates/cpl-next-ops/src/lib.rs	fn word
+crates/cpl-next-ops/src/lib.rs	mod intrinsic
+crates/cpl-next-ops/src/lib.rs	mod prim
 crates/cpl-next-ops/src/lib.rs	mod rules
+crates/cpl-next-ops/src/lib.rs	use prim::{Kind, PrimOp}
 crates/cpl-next-ops/src/lib.rs	use rules::{
+crates/cpl-next-ops/src/prim.rs	enum Kind
+crates/cpl-next-ops/src/prim.rs	enum PrimOp
 crates/cpl-next-ops/src/rules.rs	const BIT_CEIL_LAST
 crates/cpl-next-ops/src/rules.rs	const INT_LAST
 crates/cpl-next-ops/src/rules.rs	const INT_SPAN
@@ -651,13 +661,7 @@ crates/cpl-next-ty/src/intr.rs	enum FloatFn
 crates/cpl-next-ty/src/intr.rs	enum Intr
 crates/cpl-next-ty/src/intr.rs	enum Rounding
 crates/cpl-next-ty/src/intr.rs	enum Scalar
-crates/cpl-next-ty/src/intrinsic.rs	const INTRINSICS
-crates/cpl-next-ty/src/intrinsic.rs	enum DomainOp
-crates/cpl-next-ty/src/intrinsic.rs	enum Intrinsic
-crates/cpl-next-ty/src/intrinsic.rs	fn entry_fits
-crates/cpl-next-ty/src/intrinsic.rs	fn entry_sig
 crates/cpl-next-ty/src/lib.rs	mod intr
-crates/cpl-next-ty/src/lib.rs	mod intrinsic
 crates/cpl-next-ty/src/lib.rs	mod order
 crates/cpl-next-ty/src/lib.rs	mod prim
 crates/cpl-next-ty/src/lib.rs	mod roles
@@ -665,7 +669,8 @@ crates/cpl-next-ty/src/lib.rs	mod ty
 crates/cpl-next-ty/src/order.rs	fn sort_in
 crates/cpl-next-ty/src/order.rs	trait Keys
 crates/cpl-next-ty/src/order.rs	trait Ordered
-crates/cpl-next-ty/src/prim.rs	use cpl_prim::{Prim, RAW}
+crates/cpl-next-ty/src/prim.rs	const RAW
+crates/cpl-next-ty/src/prim.rs	enum Prim
 crates/cpl-next-ty/src/roles.rs	enum Role
 crates/cpl-next-ty/src/ty.rs	enum BodyOf
 crates/cpl-next-ty/src/ty.rs	enum CloRef

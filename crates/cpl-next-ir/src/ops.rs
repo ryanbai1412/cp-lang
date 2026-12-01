@@ -952,7 +952,7 @@ static inline uint64_t cpl_rand_word() {{
     )
 }
 
-pub use cpl_next_ty::intrinsic::{entry_fits, entry_sig, DomainOp, Intrinsic, INTRINSICS};
+pub use cpl_next_ops::intrinsic::{entry_fits, entry_sig, DomainOp, Intrinsic, INTRINSICS};
 
 #[cfg(test)]
 mod tests {

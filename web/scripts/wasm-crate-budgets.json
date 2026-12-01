@@ -17,7 +17,6 @@
   "cpl_lint": 128000,
   "cpl_lsp": 67500,
   "cpl_next_syntax": 21200,
-  "cpl_prim": 400,
   "cpl_rt": 500,
   "cpl_syntax": 134005,
   "cpl_wasm": 7400,

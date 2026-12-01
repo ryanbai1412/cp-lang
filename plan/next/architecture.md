@@ -81,7 +81,7 @@ brackets where it differs.
 |---|---|---|---|
 | `base` | ids, spans, build profiles | - | - |
 | `ty` | the type vocabulary | - | base |
-| `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-prim, cpl-rt] | - | base, ty |
+| `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-rt] | - | base, ty |
 | `db` | memoised queries, revisions, early cutoff, cancellation | - | base |
 | `syntax` | lossless tree, trivia, error recovery, item boundaries | text -> tree | base |
 | `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-next-decls] | trees -> declarations | base, ty, ops, syntax |
