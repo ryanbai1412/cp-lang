@@ -514,21 +514,28 @@ impl Infer<'_> {
                     true => self.coerce(first, &Ty::Int),
                     false => first,
                 };
+                let int_first = step.is_none() && self.shallow(&first.ty) == Ty::Int;
                 let first = match self.whole_of(want) {
-                    Some(d @ Ty::Dom(_))
-                        if step.is_none() && self.shallow(&first.ty) == Ty::Int =>
-                    {
-                        self.coerce(first, &d)
+                    // An integer range's cuts are its `Int`s: `u[l..r]` on `[0..4]T` (R04.4.30).
+                    Some(d) if int_first && self.int_cuts(&d) => {
+                        let int = |kind| TExpr {
+                            kind,
+                            ty: Ty::Int,
+                            span,
+                        };
+                        let lo = self.cut_ordinal(d.clone(), first);
+                        let hi = self.expr(hi, Some(&Ty::Int));
+                        let mut hi = match self.shallow(&hi.ty) == Ty::Int {
+                            true => self.cut_ordinal(d.clone(), hi),
+                            false => self.coerce(hi, &d),
+                        };
+                        if inclusive {
+                            let one = Box::new(int(TK::Int(1)));
+                            hi = int(TK::Bin(BinOp::Add, Box::new(hi), one));
+                        }
+                        return self.range_built(vec![lo, hi, int(TK::Int(1))], d, diagnosed, span);
                     }
-                    // A range type's positions are its `Int`s: `u[1..3]` on `[0..4]T`.
-                    Some(d @ Ty::Range(..))
-                        if step.is_none() && self.shallow(&first.ty) == Ty::Int =>
-                    {
-                        let first = self.coerce(first, &d);
-                        let (args, d) =
-                            self.domain_range(first, hi, inclusive, want, Ends::Dom, span);
-                        return self.range_built(args, d, diagnosed, span);
-                    }
+                    Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d),
                     _ => first,
                 };
                 return self.range_from(first, hi, inclusive, step, want, span);
@@ -884,9 +891,12 @@ impl Infer<'_> {
     ) -> (Vec<TExpr>, Ty) {
         let t = self.shallow(&lo.ty);
         let hi = self.expr(hi, Some(&t));
-        // An exclusive literal end is a cut, so it may be the domain's end (R04.4.25).
-        let cut =
-            !inclusive && matches!(t, Ty::Dom(_) | Ty::Range(..)) && matches!(hi.kind, TK::Int(_));
+        // An exclusive literal end is a cut, so it may be the domain's end (R04.4.25); so is
+        // any `Int` end of an integer range, whose cut before `x` is `x` (R04.4.30).
+        let int_cuts = self.int_cuts(&t);
+        let cut = !inclusive
+            && (int_cuts || matches!(t, Ty::Dom(_)))
+            && (matches!(hi.kind, TK::Int(_)) || int_cuts && self.shallow(&hi.ty) == Ty::Int);
         let hi = match cut {
             true => self.cut_ordinal(t.clone(), hi),
             false => self.coerce(hi, &t),
@@ -915,6 +925,14 @@ impl Infer<'_> {
             hi = int(TK::Bin(BinOp::Add, Box::new(hi), Box::new(int(TK::Int(1)))));
         }
         (vec![lo, hi, int(TK::Int(1))], piece.unwrap_or(t))
+    }
+    /// Whether `t` is an integer range, whose cut before `x` is the `Int` `x` (R04.4.30).
+    fn int_cuts(&self, t: &Ty) -> bool {
+        match t {
+            Ty::Dom(d) => self.domains[d].anonymous(),
+            Ty::Range(..) => true,
+            _ => false,
+        }
     }
     /// `D`, when `t` is the `@role(cuts)` struct of `D`.
     pub(super) fn cut_domain(&self, t: &Ty) -> Option<Ty> {
@@ -1022,33 +1040,6 @@ impl Infer<'_> {
 type DomainFn = (decls::TraitRef, String, FnId);
 
 impl Infer<'_> {
-    /// A position of a domain: of a declared one, or of a type parameter used as one.
-    pub(super) fn is_position(&self, t: &Ty) -> bool {
-        match self.shallow(t) {
-            Ty::Dom(_) => true,
-            Ty::Param(i) => (self.bound_traits(i).iter())
-                .any(|b| Some(b.tr) == self.rows.role_trait(Role::Positions)),
-            _ => false,
-        }
-    }
-    /// A position's integer. On a type parameter that is its `Domain` impl's `dom_ord` member,
-    /// reached here so the impl an instance runs is checked (R04.2.15).
-    pub(super) fn position_int(&mut self, e: TExpr) -> TExpr {
-        if matches!(self.shallow(&e.ty), Ty::Param(_)) {
-            let items = self.items;
-            let ord = (self.rows.role_trait(Role::Positions).iter())
-                .flat_map(|tr| items.t(*tr).methods.values())
-                .find(|&&m| items.f(m).intrinsic == Some(Intrinsic::Domain(DomainOp::Ord)));
-            if let Some(&m) = ord {
-                self.reach(m);
-            }
-        }
-        TExpr {
-            span: e.span,
-            kind: TK::DomOrd(Box::new(e)),
-            ty: Ty::Int,
-        }
-    }
     /// `v + k`, `v - k` and `v - w` on positions are the `Int` arithmetic of their integers; any
     /// other operator takes `Int(v)` first (R04.3.3). Not a position's operator: `l` and `r` back.
     pub(super) fn position_arith(
@@ -1081,6 +1072,7 @@ impl Infer<'_> {
         }
     }
 }
+
 /// How a range's end values give their positions.
 pub(super) enum Ends {
     Ord(DomainFn),

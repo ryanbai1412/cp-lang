@@ -1679,6 +1679,19 @@ impl Infer<'_> {
         mk(TK::Block(bind, Some(Box::new(pick))), out)
     }
 
+    /// One link's operands at one type. Either fixes it: `u != from` with `from: ?V` lifts `u`
+    /// (R04.4.23), and an anonymous range's position meets an `Int` as one (R04.4.30).
+    fn link_operands(&mut self, prev: TExpr, rhs: &next::Expr) -> (TExpr, TExpr) {
+        let r = self.expr(rhs, Some(&prev.ty));
+        let (prev, r) = self.compared_ints(prev, r);
+        if self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some() {
+            let ty = r.ty.clone();
+            return (self.coerce(prev, &ty), r);
+        }
+        let ty = prev.ty.clone();
+        let r = self.coerce(r, &ty);
+        (prev, r)
+    }
     /// `a < b`, a chain `a <= b < c`, and `x in xs`.
     pub(super) fn compare(
         &mut self,
@@ -1752,15 +1765,8 @@ impl Infer<'_> {
                     _ => found,
                 };
             }
-            let r = self.expr(rhs, Some(&prev.ty));
-            // Either operand fixes the type: `u != from` with `from: ?V` lifts `u` (R04.4.23).
-            let lift = self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some();
-            let r = if lift {
-                prev = self.coerce(prev, &r.ty.clone());
-                r
-            } else {
-                self.coerce(r, &prev.ty.clone())
-            };
+            let r;
+            (prev, r) = self.link_operands(prev, rhs);
             // A comparison with an operand that is the error is the error, as `binary` is.
             if self.is_error(&prev.ty) || self.is_error(&r.ty) {
                 self.b.scopes.pop();

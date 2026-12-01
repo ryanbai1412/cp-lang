@@ -2381,6 +2381,10 @@ core-04/int-range-cut-is-value.cp	run	canonical	pass
 core-04/int-range-cut-is-value.cp	run	cpp	pass	
 core-04/int-range-cut-is-value.cp	run	engine	pass	
 core-04/int-range-cut-is-value.cp	run	interp	pass	
+core-04/int-range-ends-are-int-cuts.cp	check	next	pass	
+core-04/int-range-ends-are-int-cuts.cp	run	canonical	pass	
+core-04/int-range-ends-are-int-cuts.cp	run	engine	pass	
+core-04/int-range-ends-are-int-cuts.cp	run	interp	pass	
 core-04/int-range-generic-nth-is-the-int.cp	check	next	wrong-reject	check: program:7:12: E0302: expected `Int`, found `Cut<D>`
 core-04/int-to-mod.cp	check	next	pass	
 core-04/int-to-mod.cp	run	canonical	pass	
@@ -2925,6 +2929,10 @@ core-04/reversed-range-empty.cp	run	canonical	pass
 core-04/reversed-range-empty.cp	run	cpp	pass	
 core-04/reversed-range-empty.cp	run	engine	pass	
 core-04/reversed-range-empty.cp	run	interp	pass	
+core-04/run-time-range-optional-position-compares-with-int.cp	check	next	pass	
+core-04/run-time-range-optional-position-compares-with-int.cp	run	canonical	pass	
+core-04/run-time-range-optional-position-compares-with-int.cp	run	engine	pass	
+core-04/run-time-range-optional-position-compares-with-int.cp	run	interp	pass	
 core-04/runtime-domain-literal-between-traps.cp	check	next	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	canonical	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	engine	pass	
@@ -13827,7 +13835,10 @@ std-math/to-str.cp	run	cpp	pass
 std-math/to-str.cp	run	engine	pass	
 std-math/to-str.cp	run	interp	pass	
 std-matrix/bigger.cp	check	next	pass	
+std-matrix/bigger.cp	run	canonical	pass	
 std-matrix/bigger.cp	run	cpp	pass	
+std-matrix/bigger.cp	run	engine	pass	
+std-matrix/bigger.cp	run	interp	pass	
 std-matrix/bitmat.cp	check	next	pass	
 std-matrix/bitmat.cp	run	canonical	pass	
 std-matrix/bitmat.cp	run	cpp	pass	
