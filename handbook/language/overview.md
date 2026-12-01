@@ -155,8 +155,7 @@ of six capabilities (`Seq`, `Keyed`, `Sized`, `Bidir`, `Indexed`,
 fn evens(n: Int) -> yields Int:
     for i in 0..n:
         if i % 2 == 0: yield i
-let a = [3, 9, 2]
-print(evens(10).max()!, a.keys.max(by: i => a[i])!)
+print(evens(10).max()!, [3, 9, 2].max()!.key)
 ```
 
 Design: [control-and-functions.md](control-and-functions.md) for
@@ -227,8 +226,8 @@ six in a few lines, and each one makes the others cheaper:
 @!multitest
 domain I = 1..=read<1..=2e5>()
 let a = read<[I]1..=1e9>()
-let best = a.keys.max(by: i => a[i])!
-print(a[best], best)
+let best = a.max()!
+print(best, best.key)
 ```
 
 Here the domain sizes the array and types the answer, the range type

@@ -1070,7 +1070,7 @@ print(f())
 ```python
 let evens = a.filter(x => x % 2 == 0)
 let total = evens.sum()
-let best = evens.max()
+let best = evens.max()!.key
 a[l] = 0
 ```
 <details><summary>Answer</summary>Yes. Two walks of a read-lent view are fine; <code>evens</code> is dead before the write (R7).</details>

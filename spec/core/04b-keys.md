@@ -72,7 +72,7 @@ slice is a position of `a`, so it indexes `b` and splits the range directly.
 ```python
 fn solve(r: Range<V>) -> Int:
     if r.len == 0: return 0
-    let m = a[r].keys.max(by: i => a[i])! // m: V, valid on a and b (a[r].max()!.key, R07.9.8)
+    let m = a[r].max()!.key              // m: V, valid on a and b
     solve(r.l..m.l) + solve(m.r..r.r) + b[m] * r.len
 ```
 

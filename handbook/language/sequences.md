@@ -46,7 +46,7 @@ indexable by walk position, which is easy to confuse with the source index.
   let (l, r, k) = (I(1), I(4), 3) -->
 ```cp
 let w = a[l..=r]                    // a view: O(1), keeps a's keys
-let i = w.keys.max(by: k => a[k])!  // a key of a, usable as a[i]
+let i = w.max()!.key                // a key of a, usable as a[i]
 let pre = a.scan(+)                 // pre[c] folds left of cut c
 for x in a.rev: print(x)            // walks backwards; a.rev[k] is an error, a.rev.nth(k) isn't
 let longest = a.maximal(Window(+), ok: win => (win.all ?? 0) <= k).max(by: p => p.len)!
@@ -383,8 +383,8 @@ A slice keeps its parent's keys; a filter keeps them through `.items`;
 let s = [10, 11, 12, 13, 14, 15]
 let w = s[2..5]
 print(w.first!, w.nth(1))
-let best = w.keys.max(by: i => s[i])!
-print(best, s[best])
+let best = w.max()!
+print(best.key, best)
 for (i, x) in s.filter(x => x % 2 == 1).items: print(i, x)
 print(s.rev.nth(0))
 print("abcab"[2..].search('a')!)

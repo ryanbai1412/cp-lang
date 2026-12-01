@@ -1,0 +1,68 @@
+# Spec blocks allowed to fail: decided behaviour the engines don't run yet (decision 754).
+# One entry per `cpl-conform spec-blocks` id; `scripts/spec-gate.py pending` keeps this
+# list equal to the scoreboard's failing blocks. Remove an entry when its block passes.
+
+[[block]]
+id = "core/04b-keys.md#contest-code:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "core/05-ownership.md#14:32"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "core/07-sequences.md#slices-which-keys-survive:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "handbook/language/checks-and-io.md#reading-and-printing:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "handbook/language/checks-and-io.md#worked-examples:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "handbook/language/overview.md#4:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "handbook/language/overview.md#how-the-ideas-compose:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "handbook/language/sequences.md#the-model:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "handbook/language/sequences.md#worked-examples:1"
+decision = 749
+why = "entries: a.max()!.key"
+
+[[block]]
+id = "core/04-indices.md#methods:1"
+why = "known red before decision 754; not yet triaged"
+
+[[block]]
+id = "lib/flows.md#cf863f-f-almost-permutation-convex-costs:1"
+why = "known red before decision 754; not yet triaged"
+
+[[block]]
+id = "lib/flows.md#dmopc-20-c7-p5-project-selection:1"
+why = "known red before decision 754; not yet triaged"
+
+[[block]]
+id = "lib/ops-ranges.md#16:2"
+why = "known red before decision 754; not yet triaged"
+
+[[block]]
+id = "lib/ops-ranges.md#orders-make-min-and-max-monoids:1"
+why = "known red before decision 754; not yet triaged"

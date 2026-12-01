@@ -136,7 +136,7 @@ alike, so an index taken from a view is valid on the source.
   fn p(x: Int) -> Bool = x > 0 -->
 ```python
 let w = a[l..=r]
-let best = w.keys.max(by: i => a[i])!    // a key of a, usable anywhere; w.max()!.key with entries
+let best = w.max()!.key                  // a key of a, usable anywhere
 for (i, x) in w.items: todo              // i runs l..=r, not 0..
 s[2..5][3]                               // s[3]; s[2..5][0] is E0305: 0 isn't a key
 (w.first!, w.nth(k))                     // first element; k steps from the start

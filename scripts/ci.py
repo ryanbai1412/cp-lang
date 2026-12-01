@@ -281,6 +281,7 @@ STEPS = {
         gate("widths", fail=_stale("spec/conformance/widths/", "widths")),
         gate("ownership", fail=_stale("spec/conformance/ownership/", "ownership")),
         gate("xref", fail="a rule id names no rule in spec/core; see above"),
+        gate("pending", fail="spec/pending.toml and the failing spec blocks disagree; see above (decision 754)"),
         gate("changelog", fail="a spelling the spec removes has no changelog line; see above"),
         gate("tool-rules", fail="a tool feature in spec/tools/ has no rule id; see above"),
         gate("std-signatures", fail="a spec/lib chapter and std disagree on a return type; see above"),

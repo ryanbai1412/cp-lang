@@ -10402,3 +10402,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** `Entry<K, T>`'s written `Ord` compares `val`, then `key`. `Eq` and `Hash` read both fields. R07.9.14; case `core-07/entry-orders-by-value-then-key.cp` (gap).
 - **Why.** Ryan (2026-11-30): getting "min value, then min key" and "min value, max key" should both be easy. The first is the natural order, `a.items.min()` or a stable `a.items.sorted()`; the second is the existing `ties: Ties.Last`. It also gives prefix-minimum keys through `a.items.scan(min)`.
 - **Reverse.** Entries are unordered, and every fold over them names `by:`.
+
+## 754. Spec blocks may fail when they describe decided behaviour the engines lack; `spec/pending.toml` tracks them (spec, 2026-11-30)
+
+- **Decision.** A spec or handbook code block is written in the form the spec decides, even before the engines run it. A failing block is recorded on the scoreboard (`cpl-conform spec-blocks --write`) and listed in `spec/pending.toml` with its block id and the `decision` it waits on (or a `why` for a known red). It is never marked in the doc itself. `scripts/spec-gate.py pending` fails on a failing block that is not listed, a listed id that doesn't exist, and a listed block that passes (promote it).
+- **Why.** Ryan (2026-11-30): new spec should be allowed to fail as long as it is tracked, and the tracking belongs in metadata, not in the doc. Rewriting new examples into today's long form hid the design (entries, 749) behind spellings it replaces. `cpl-conform --check` already fails only when a passing block regresses against the committed scoreboard, so the list only has to name each block.
+- **Reverse.** Delete `spec/pending.toml` and the gate; every block compiles today, and decided-but-unimplemented forms live only in `// gap:` conformance cases.

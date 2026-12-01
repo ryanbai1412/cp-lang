@@ -104,6 +104,19 @@ class GatesTest(unittest.TestCase):
             self.assertEqual(len(run("speed", "--cpl-conform", "true", "--budget", "-1")), 1)
             self.assertIn("exited 2", run("speed", "--cpl-conform", "sh", "--budget", "1e9")[0].what)
 
+    def test_pending(self):
+        board = {"suites": {"spec-blocks": {"cases": {"a.md#x:1": "error", "a.md#x:2": "pass",
+                                                      "a.md#x:3": "error", "a.md#x:4": "pass"}}}}
+        files = {"research/scoreboard.json": json.dumps(board),
+                 "spec/pending.toml": '[[block]]\nid = "a.md#x:1"\ndecision = 749\n\n'
+                                      '[[block]]\nid = "a.md#x:2"\nwhy = "entries"\n\n'
+                                      '[[block]]\nid = "a.md#gone:1"\ndecision = 749\n'}
+        with Tree(files):
+            self.assertEqual([(p.where, p.what.split(";")[0]) for p in run("pending")],
+                             [("a.md#x:3", "fails but is not in spec/pending.toml"),
+                              ("a.md#gone:1", "is in spec/pending.toml but no spec block has that id"),
+                              ("a.md#x:2", "passes now")])
+
     def test_tool_rules(self):
         files = {"spec/tools/a.md": "- `cpl x` does x (Rx.1).\n- `cpl y` does\n  y.\n\n```\n- not a feature\n```\n"}
         with Tree(files):

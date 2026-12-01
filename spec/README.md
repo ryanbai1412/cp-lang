@@ -86,6 +86,12 @@ plain-Unicode fallback (`O(n log n)`). Code blocks are source and keep their
   the port dreams to the stubs. A failing dream is either a spec gap (add
   the signature or the power) or a dream that ignores a decision (fix the
   dream). Never weaken a dream to make it pass.
+- A spec block may describe decided behaviour the engines don't run yet:
+  it is written in the new form and allowed to fail. It is listed in
+  `spec/pending.toml` with the decision it waits on, outside the doc.
+  `scripts/spec-gate.py pending` keeps that list and the scoreboard's
+  failing blocks equal, so a block that starts passing is removed from the
+  list (decision 754).
 - Decided syntax the front end does not accept yet is a conformance case
   with a `// gap:` line; `research/design-history/spec-delta/` keeps the
   0.2 measurements and the old parser-gap list.
