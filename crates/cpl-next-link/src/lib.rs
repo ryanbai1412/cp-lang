@@ -1193,7 +1193,7 @@ impl Link<'_> {
                 if let Some(g) = k.func.decl() {
                     let mut out = vec![None; self.d.n_ret_sets(g)];
                     let c = self.ty(ret, env);
-                    ret_sets_in(&self.d.ret(g), &c, &mut out);
+                    ret_sets_in(self.d.ret(g), &c, &mut out);
                     self.with_ret_sets(
                         &mut k,
                         out.into_iter().map(Option::unwrap_or_default).collect(),
