@@ -5,7 +5,7 @@ use crate::ty::*;
 pub(crate) use cpl_next_ty::intr::{CheckKind, FloatFn, Intr, Rounding};
 use std::sync::Arc;
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum FuncKey {
     Main,
     /// The code below `@!multitest`: one test case. A `return` in it ends the case.

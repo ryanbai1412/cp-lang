@@ -14,6 +14,7 @@ use cpl_next_ty::ty::*;
 use std::collections::{BTreeSet, HashMap};
 mod drops;
 mod escape;
+mod generic;
 mod inputs;
 pub use drops::expand_calls;
 mod inst;
@@ -335,4 +336,52 @@ pub fn written<'a>(
     fs.sort_by_key(|f| (f.line, &f.shown));
     found.extend(escape::lenders_lend(fs));
     found
+}
+
+/// The fns `funcs` call by name: the bodies their lend walk reads what they do to its places.
+pub fn fns_called(funcs: &[&Func<Ty>]) -> BTreeSet<FnId> {
+    let mut out = BTreeSet::new();
+    for f in funcs {
+        inst::calls_in(&f.body, &mut |t, _| {
+            if let Target::Fn(r) = t {
+                out.insert(r.decl);
+            }
+        });
+    }
+    out
+}
+
+/// What each body of a scope does to its callers' places, by key, settled once for the scopes
+/// that call into it.
+#[derive(Clone, Default, PartialEq)]
+pub struct Sums(std::collections::BTreeMap<cpl_next_ir::ir::FuncKey, inst::Summary>);
+impl Eq for Sums {}
+
+/// The lend errors (E0602, E0603) of the bodies among `funcs` that name no type parameter,
+/// said per item before link (R7), each with its body's key; and what each body among `funcs`
+/// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies.
+pub fn item_lends<'a>(
+    d: &dyn OwnInputs,
+    outside: &Sums,
+    funcs: Vec<&'a Func<Ty>>,
+    globals: &[cpl_next_ir::ir::GlobalDecl<Ty>],
+) -> (
+    Sums,
+    Vec<(cpl_next_ir::ir::FuncKey, cpl_next_base::msg::Msg)>,
+) {
+    let tys = globals.iter().map(|g| g.ty.clone()).collect();
+    let rows: Vec<_> = globals.iter().map(|g| g.row.clone()).collect();
+    let b = generic::Bodies::new(d, funcs, tys, &rows);
+    // A type parameter's storage is the caller's (R05.5.3): its body's errors are instance-only.
+    let concrete = |i: usize| {
+        let mut ps = BTreeSet::new();
+        b.funcs[i].locals.iter().for_each(|t| params_in(t, &mut ps));
+        ps.is_empty()
+    };
+    let (sums, mut errors) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
+    for i in (0..b.funcs.len()).filter(|&i| concrete(i)) {
+        errors.extend(escape::escape_item(&b, i).into_iter().map(|m| (i, m)));
+    }
+    let keyed = errors.into_iter().map(|(i, m)| (b.funcs[i].key.clone(), m));
+    (Sums(sums), keyed.collect())
 }

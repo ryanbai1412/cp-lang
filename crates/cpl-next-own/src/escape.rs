@@ -99,7 +99,9 @@ pub(crate) fn escape(d: &dyn OwnInputs, p: &Program) -> Vec<Msg> {
         }
     }
     let mut bad = Vec::new();
-    for (me, f) in p.insts.iter().enumerate() {
+    // A non-generic body's escapes are said before link (`escape_item`).
+    let generic = crate::inst::generic_insts(p);
+    for (me, f) in p.insts.iter().enumerate().filter(|(i, _)| generic[*i]) {
         let owner = match f.key {
             FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
             _ => None,
@@ -150,6 +152,46 @@ pub(crate) fn escape(d: &dyn OwnInputs, p: &Program) -> Vec<Msg> {
         if stored {
             at(&mut bad, format!("`{}` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns", f.name));
         }
+    }
+    bad
+}
+
+/// R05.10 before link: a fn that returns, or stores through a `mut` parameter, a fn value it made
+/// from a lambda that captures one of its `var`s by reference. Which closures a fn-typed result
+/// holds is closed at link, so this reads the lambdas the fn itself makes.
+pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
+    use crate::shape::Shape;
+    use cpl_next_ty::ty::Ty;
+    fn holds_fn(t: &Ty) -> bool {
+        match t {
+            Ty::Fn(..) | Ty::Clo(_) => true,
+            Ty::Struct(_, ts, _) => ts.iter().any(holds_fn),
+            Ty::Ref(t) | Ty::Mut(t) | Ty::Raw(t) => holds_fn(t),
+            _ => false,
+        }
+    }
+    let Some(f) = b.get(i) else { return Vec::new() };
+    let own = |l: &usize| !f.params.iter().any(|(p, _)| p == l);
+    let by_ref = |e: &Expr<Ty>| match &e.kind {
+        EK::MakeClosure(xs) => (xs.iter())
+            .any(|x| matches!(&x.kind, EK::AddrOf(cpl_next_ir::ir::Place::Local(l)) if own(l))),
+        _ => false,
+    };
+    let Some(site) = site_of(&f.body, &by_ref).and_then(|s| f.sites.get(s)) else {
+        return Vec::new();
+    };
+    let who = match f.key {
+        FuncKey::Lambda(_) => "this lambda".to_string(),
+        _ => format!("`{}`", f.name),
+    };
+    let mut bad = Vec::new();
+    if holds_fn(&f.ret) {
+        let m = format!("{who} returns a function that uses a `var` of the fn that made it; the variable is gone by then");
+        bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
+    }
+    if (f.params.iter().filter(|(_, m)| *m)).any(|(l, _)| holds_fn(&f.locals[*l])) {
+        let m = format!("{who} stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns");
+        bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
     }
     bad
 }

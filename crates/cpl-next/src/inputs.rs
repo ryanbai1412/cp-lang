@@ -62,6 +62,9 @@ impl cpl_next_own::OwnInputs for OwnView<'_> {
     fn fields(&self, s: StructId) -> &[(Sym, Ty)] {
         &self.0.s(s).fields
     }
+    fn payloads(&self, s: StructId) -> Vec<StructId> {
+        self.0.s(s).variants.iter().map(|(_, p)| *p).collect()
+    }
     fn cached(&self, s: StructId) -> &[bool] {
         &self.0.s(s).cached
     }

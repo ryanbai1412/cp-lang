@@ -42,6 +42,12 @@ pub(crate) trait Shape<T: Stage> {
     fn callees(&self, t: &Target<T>, f: Option<&Expr<T>>) -> Vec<usize>;
     /// The body of the closure a value of `t` is.
     fn closure(&self, t: &T) -> Option<usize>;
+    /// What local `l` of body `i` is declared as in its generic fn.
+    fn declared(&self, i: usize, l: usize) -> cpl_next_ir::ir::Declared;
+    /// The global a place names before link numbers it.
+    fn named(&self, _: &T::Named) -> Option<usize> {
+        None
+    }
 }
 
 impl Shape<CTy> for Program {
@@ -112,6 +118,9 @@ impl Shape<CTy> for Program {
         // After a link error, an instance may be named but never built: there is nothing to walk.
         cs.retain(|i| *i < self.insts.len());
         cs
+    }
+    fn declared(&self, i: usize, l: usize) -> cpl_next_ir::ir::Declared {
+        (self.insts.get(i).and_then(|f| f.declared.get(l)).cloned()).unwrap_or_default()
     }
     fn closure(&self, t: &CTy) -> Option<usize> {
         let CTy::Clo(k) = t else { return None };

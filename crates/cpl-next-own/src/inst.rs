@@ -89,7 +89,7 @@ impl<T: Stage> Walk<'_, T> {
         match p {
             Place::Local(l) => Some(Pl::whole(Root::Local(*l))),
             Place::Global(g) => Some(Pl::whole(Root::Global(*g))),
-            Place::Named(_) => None,
+            Place::Named(n) => Some(Pl::whole(Root::Global(self.p.named(n)?))),
             Place::Field(b, i) | Place::Variant(b, i) => {
                 let mut q = self.pl(b)?;
                 q.path.push(Step::Field(*i));
@@ -178,7 +178,7 @@ impl<T: Stage> Walk<'_, T> {
     fn generic_field(&self, p: &Place<T>) -> bool {
         let Place::Field(b, i) = p else { return false };
         let Place::Local(l) = &**b else { return false };
-        (self.f().declared.get(*l)).is_some_and(|d| d.param_fields.contains(i))
+        self.p.declared(self.cur, *l).param_fields.contains(i)
     }
     fn place_root_ty(&self, p: &Place<T>) -> Option<T> {
         match p {
@@ -849,11 +849,20 @@ impl<T: Stage> Walk<'_, T> {
         let mut via = BTreeSet::new();
         for a in args {
             let Arg::Value(v) = a else { continue };
-            let EK::Copy(p) = &peel(v).kind else { continue };
-            let Some((i, caps)) = self.pl(p).and_then(|q| self.caps.get(&q.root).cloned()) else {
-                continue;
+            // A closure made in the argument itself is called there with what it captures.
+            let (i, caps) = match &peel(v).kind {
+                EK::Copy(p) => {
+                    let Some(c) = self.pl(p).and_then(|q| self.caps.get(&q.root).cloned()) else {
+                        continue;
+                    };
+                    via.extend(self.pl(p).map(|q| q.root));
+                    c
+                }
+                _ => match self.closure_caps(v) {
+                    Some(c) => c,
+                    None => continue,
+                },
             };
-            via.extend(self.pl(p).map(|q| q.root));
             let Some(sum) = self.sums.get(&i) else {
                 continue;
             };
@@ -1458,7 +1467,7 @@ impl<T: Stage> Walk<'_, T> {
     }
     /// Whether a local's type in the generic fn holds a type parameter.
     fn of_param(&self, l: usize) -> bool {
-        (self.f().declared.get(l)).is_some_and(|d| d.of_param)
+        self.p.declared(self.cur, l).of_param
     }
     /// R6: a fn returns a borrow only of what its signature lends (R05.5.3, R05.6.1).
     /// The `@cache` field of `self` that the lends result `e` would borrow (R05.10.9).
@@ -1570,31 +1579,32 @@ fn fresh(
 }
 
 /// Ownership of every instance link made: callees first, each summarized for its callers.
-fn run(d: &dyn OwnInputs, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned {
+/// A walk over `p`'s bodies, nothing settled yet.
+fn walker<'a, T: Stage>(
+    d: &'a dyn OwnInputs,
+    p: &'a dyn Shape<T>,
+    globals: &'a [cpl_next_ir::ir::GlobalRow],
+) -> Walk<'a, T> {
+    let keyed = |pick: &dyn Fn(cpl_next_ty::ty::FnId) -> bool| -> BTreeSet<usize> {
+        (0..p.len())
+            .filter(|&i| match p.get(i).map(|f| &f.key) {
+                Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => pick(*f),
+                _ => false,
+            })
+            .collect()
+    };
     // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
     // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
-    let literals = (p.insts.iter().enumerate())
-        .filter(|(_, f)| match &f.key {
-            FuncKey::Decl(f) | FuncKey::Ctx(f, _) => d.literal_maker(*f),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
+    let literals = keyed(&|f| d.literal_maker(f));
     // A method's result is cut from its receiver; a fresh value passed to any other parameter
     // moves in, unless the signature says the result `lends` it.
-    let receivers = (p.insts.iter().enumerate())
-        .filter(|(_, f)| match &f.key {
-            FuncKey::Decl(f) | FuncKey::Ctx(f, _) => d.has_receiver(*f),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
-    let mut w = Walk {
+    let receivers = keyed(&|f| d.has_receiver(f));
+    Walk {
         d,
-        p: p as &dyn Shape<CTy>,
+        p,
         globals,
         sums: HashMap::new(),
-        cur: p.main,
+        cur: p.main(),
         lent: HashMap::new(),
         moved: BTreeSet::new(),
         scopes: vec![],
@@ -1621,33 +1631,66 @@ fn run(d: &dyn OwnInputs, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -
         report: false,
         errors: vec![],
         binds: vec![],
-    };
-    let order = w.order();
-    // Summaries only grow, so a recursive group settles; then one reporting walk.
-    loop {
-        let mut changed = false;
-        for &i in &order {
-            let s = w.instance(i);
-            changed |= w.sums.get(&i) != Some(&s);
-            w.sums.insert(i, s);
-        }
-        if !changed {
-            break;
-        }
-    }
-    w.report = true;
-    for &i in &order {
-        w.instance(i);
-    }
-    Owned {
-        errors: w.errors,
-        copies: w.copies,
-        binds: w.binds,
-        hidden_generic_copies: w.hidden,
     }
 }
 
+/// What the bodies among `b` that `outside` does not answer do to their callers' places,
+/// settled, and the lend errors of those `report` picks, each with its body.
+pub(crate) fn lends_of(
+    d: &dyn OwnInputs,
+    b: &crate::generic::Bodies,
+    rows: &[cpl_next_ir::ir::GlobalRow],
+    outside: &std::collections::BTreeMap<FuncKey, Summary>,
+    report: &dyn Fn(usize) -> bool,
+) -> (
+    std::collections::BTreeMap<FuncKey, Summary>,
+    Vec<(usize, Msg)>,
+) {
+    let mut w = walker(d, b as &dyn Shape<Ty>, rows);
+    let key = |i: usize| &b.funcs[i].key;
+    for i in 0..b.funcs.len() {
+        if let Some(s) = outside.get(key(i)) {
+            w.sums.insert(i, s.clone());
+        }
+    }
+    let order: Vec<usize> = (w.order().into_iter())
+        .filter(|&i| !outside.contains_key(key(i)))
+        .collect();
+    w.settle(&order);
+    w.report = true;
+    let mut errors = Vec::new();
+    for &i in order.iter().filter(|&&i| report(i)) {
+        let n = w.errors.len();
+        w.instance(i);
+        errors.extend(w.errors.drain(n..).map(|m| (i, m)));
+    }
+    let sums = (order.iter())
+        .filter_map(|&i| Some((key(i).clone(), w.sums.get(&i)?.clone())))
+        .collect();
+    (sums, errors)
+}
+
+mod after;
+mod cache;
+pub use after::after;
+pub(crate) use after::generic_insts;
+pub(crate) use cache::cache_calls;
+
 impl<T: Stage> Walk<'_, T> {
+    /// Summaries only grow, so a recursive group settles.
+    fn settle(&mut self, order: &[usize]) {
+        loop {
+            let mut changed = false;
+            for &i in order {
+                let s = self.instance(i);
+                changed |= self.sums.get(&i) != Some(&s);
+                self.sums.insert(i, s);
+            }
+            if !changed {
+                break;
+            }
+        }
+    }
     fn instance(&mut self, i: usize) -> Summary {
         self.cur = i;
         let p = self.p;
@@ -1670,7 +1713,7 @@ impl<T: Stage> Walk<'_, T> {
         self.made.clear();
         self.closure_params.clear();
         let fns = (f.params.iter().skip(f.n_captures).map(|p| p.0))
-            .filter(|l| f.declared.get(*l).is_some_and(|d| d.fn_value));
+            .filter(|l| p.declared(i, *l).fn_value);
         self.closure_params.extend(fns);
         // A lambda's own params are its values, as in the fn it is written in; its captures are lent.
         let own = |k: usize| matches!(f.key, FuncKey::Lambda(_)) && k >= f.n_captures;
@@ -1731,7 +1774,7 @@ fn fields_only<T: Stage>(p: &Place<T>) -> bool {
 /// Every call in a body: its target, and the fn value it calls through.
 type Calls<'b, T> = dyn FnMut(&'b Target<T>, Option<&'b Expr<T>>) + 'b;
 /// Every call in `b`; a call of a fn value is `Target::Case` with the value.
-fn calls_in<'b, T: Stage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
+pub(crate) fn calls_in<'b, T: Stage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
     fn args<'b, T: Stage>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
         for a in xs {
             if let Arg::Value(v) = a {
@@ -1796,83 +1839,6 @@ fn calls_in<'b, T: Stage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
     }
 }
 
-/// R05.10.12: a method holding a lend into a `@cache` field of `self` calls no fn value, which
-/// could reach the struct and write the field under that lend. A rule on the body as written, so
-/// it reads generic IR: an uncalled method has no instance.
-pub(crate) fn cache_calls(d: &dyn OwnInputs, funcs: &[&Func<Ty>]) -> Vec<Msg> {
-    let mut fs = funcs.to_vec();
-    fs.sort_by(|a, b| cpl_next_ir::order::Ordered::cmp_in(&a.key, &b.key, d));
-    let mut out = Vec::new();
-    for g in fs {
-        let k = &g.key;
-        let FuncKey::Decl(fid) = k else { continue };
-        let (Some(s), true) = (d.method_of(*fid), d.has_receiver(*fid)) else {
-            continue;
-        };
-        let cached = d.cached(s);
-        let Some(me) = g.params.first().map(|p| p.0) else {
-            continue;
-        };
-        let lends_cache = |p: &Place<Ty>| {
-            let mut p = p;
-            while let Place::Field(inner, i) = p {
-                if matches!(**inner, Place::Local(l) if l == me) {
-                    return cached.get(*i) == Some(&true);
-                }
-                p = inner;
-            }
-            false
-        };
-        let mut sites = Vec::new();
-        holding(&g.body, &lends_cache, &mut sites);
-        for site in sites {
-            let msg = "this calls a fn value while a `@cache` field of `self` is lent: it could \
-                       write the field under that lend (R05.10.12)";
-            let e = Msg::at(
-                g.sites[site as usize].clone(),
-                Msg::verdict(codes::USED_WHILE_LENT, msg),
-            );
-            if !out.contains(&e) {
-                out.push(e);
-            }
-        }
-    }
-    out
-}
-
-/// The sites of fn-value calls inside the regions of `b` that lend a place `lent` accepts.
-fn holding<T: Stage>(b: &[Stmt<T>], lent: &dyn Fn(&Place<T>) -> bool, out: &mut Vec<u32>) {
-    for s in b {
-        match s {
-            Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
-                holding(a, lent, out);
-                holding(b2, lent, out);
-            }
-            Stmt::Switch(_, arms) => arms.iter().for_each(|a| holding(a, lent, out)),
-            Stmt::Region { args, body, .. } => {
-                let held = args.iter().any(|a| match a {
-                    Arg::Lend(p) | Arg::View(p) => lent(p),
-                    Arg::Value(Expr {
-                        kind: EK::Pass(p, ..),
-                        ..
-                    }) => lent(p),
-                    Arg::Value(_) => false,
-                });
-                if held {
-                    calls_in(body, &mut |t, c| match (t, c) {
-                        (_, Some(c)) => out.push(c.site),
-                        (Target::Value(v), None) => out.push(v.site),
-                        _ => {}
-                    });
-                } else {
-                    holding(body, lent, out);
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
 /// What ownership decides: its errors, and which passed places (`EK::Pass`, by instance and
 /// site) are copies (`place_copies`).
 #[derive(Default)]
@@ -1914,33 +1880,6 @@ pub struct Bound {
     pub local: Root,
     pub frozen: Vec<Pl>,
     pub lent: Vec<Pl>,
-}
-
-/// Ownership after link (contract 4): checks the instances link made, then settles their
-/// passed places. What a body breaks as written is its own ([`crate::written`]).
-pub fn after(d: &dyn OwnInputs, p: &mut Program) -> Owned {
-    use cpl_next_ir::verify::{all, callees, instances, Stage};
-    // A program link rejected can be partial (it stops at an instantiation that does not
-    // end), so ownership has nothing sound to walk; link's error is the answer.
-    let linked = p.errors.is_empty();
-    if !linked {
-        return Owned::default();
-    }
-    let fast = callees(&p.insts);
-    p.errors
-        .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
-    let rows = p.global_rows.clone();
-    let mut owned = run(d, p, &rows);
-    if p.errors.is_empty() {
-        owned.errors.extend(escape(d, p));
-    }
-    if p.errors.is_empty() && owned.errors.is_empty() {
-        crate::pointers::keep(p, &owned.binds);
-    }
-    crate::place_copies(p, &owned.copies);
-    let raw = instances(&p.insts, Stage::Raw, p.globals.len());
-    p.errors.extend(raw);
-    owned
 }
 
 /// Notes `r` as a copy of the payload `e` reads at `read`, directly or through a temp: the

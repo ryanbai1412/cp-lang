@@ -878,9 +878,13 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let Said { checked, lowered } = std::mem::take(&mut said);
     out.extend(diags(Stage::Check, &checked));
     out.extend(diags(Stage::Lower, &lowered));
+    let scope = linked::Scope::Program(root.clone());
+    let lends = db.get::<linked::ItemLends>(&(scope, build.clone(), true))?;
+    let lent: Vec<diag::Msg> = lends.0.errors.values().flatten().cloned().collect();
+    out.extend(diags(Stage::Own, &lent));
     let clean = loaded.errors.is_empty() && t.msgs.is_empty() && d.errors.is_empty();
     let clean = clean && top_decided.is_empty();
-    let clean = clean && checked.is_empty() && lowered.is_empty();
+    let clean = clean && checked.is_empty() && lowered.is_empty() && lent.is_empty();
     let linked = match link {
         Some(events) if clean => {
             let (prog, reach, owned) = reached.build(

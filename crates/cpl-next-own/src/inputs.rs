@@ -25,6 +25,8 @@ pub trait OwnInputs: cpl_next_ir::order::Keys {
     fn literal_maker(&self, f: FnId) -> bool;
     /// Struct `s`'s fields, in order.
     fn fields(&self, s: StructId) -> &[(Sym, Ty)];
+    /// The payload structs of enum `s`'s variants, each over `s`'s type parameters.
+    fn payloads(&self, s: StructId) -> Vec<StructId>;
     /// Which of struct `s`'s fields are `@cache` fields (R05.10.9).
     fn cached(&self, s: StructId) -> &[bool];
     /// The text a name was written with, for messages.
