@@ -1618,6 +1618,12 @@ impl<T: Stage> Walk<'_, T> {
             .map(|(_, p)| p)
             .map(|(l, _)| Root::Local(*l))
             .collect();
+        // An owned param is a binding the body can move out of (R05.2.3).
+        for (_, (l, _)) in (f.params.iter().enumerate()).filter(|(k, (l, m))| {
+            *k >= f.n_captures && (own(*k) || *m == Mode::Own) && !self.p.plain(&f.locals[*l])
+        }) {
+            self.bind(Root::Local(*l));
+        }
         let mut fx = Fx::default();
         let body = &f.body;
         self.block(body, &mut fx);
