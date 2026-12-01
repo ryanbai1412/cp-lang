@@ -430,7 +430,7 @@ impl Lw<'_> {
             EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) => {
                 if let Some(t) = self.place_ty(fr, p) {
                     // A whole binding is read as it is held; a lent field, where it points.
-                    let whole = matches!(p, Place::Local(_) | Place::Global(_));
+                    let whole = matches!(p, Place::Local(_) | Place::Global(_) | Place::Named(_));
                     e.ty = match (&e.ty, t) {
                         (Ty::Ref(_), t @ Ty::Lent(_)) if whole => t,
                         (_, t) if whole => mark_lent(&e.ty, &t),

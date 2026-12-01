@@ -671,7 +671,9 @@ impl<T: Stage> Walk<'_, T> {
                 let mut args: Vec<Arg<T>> = args.to_vec();
                 // A known closure's captures are its first parameters: what the body does to them
                 // it does to the captured places (R05.10.3).
-                if let EK::Copy(p @ (Place::Local(_) | Place::Global(_))) = &c.kind {
+                if let EK::Copy(p @ (Place::Local(_) | Place::Global(_) | Place::Named(_))) =
+                    &c.kind
+                {
                     let r = self.pl(p);
                     if let Some((i, caps)) = r.and_then(|r| self.caps.get(&r.root).cloned()) {
                         cs = vec![i];
@@ -703,7 +705,7 @@ impl<T: Stage> Walk<'_, T> {
             return xs.iter().for_each(|x| self.take_path(x));
         }
         // A field read is a lend of it (R05.3.5): `let b = a.xs` moves nothing.
-        if let EK::Copy(Place::Local(_) | Place::Global(_)) = &e.kind {
+        if let EK::Copy(Place::Local(_) | Place::Global(_) | Place::Named(_)) = &e.kind {
             self.take_path(e)
         }
     }
@@ -1011,7 +1013,7 @@ impl<T: Stage> Walk<'_, T> {
                     ..
                 }) => {
                     // R2: a whole binding a callee keeps is moved into it.
-                    if let (Place::Local(_) | Place::Global(_), Some(ty)) =
+                    if let (Place::Local(_) | Place::Global(_) | Place::Named(_), Some(ty)) =
                         (p, self.place_root_ty(p))
                     {
                         let e = Expr {
@@ -1672,9 +1674,11 @@ pub(crate) fn lends_of(
 
 mod after;
 mod cache;
+mod calls;
 pub use after::after;
 pub(crate) use after::generic_insts;
 pub(crate) use cache::cache_calls;
+pub(crate) use calls::calls_in;
 
 impl<T: Stage> Walk<'_, T> {
     /// Summaries only grow, so a recursive group settles.
@@ -1765,77 +1769,9 @@ impl<T: Stage> Walk<'_, T> {
 /// A binding or a field path under one: a place a value moves out of whole.
 fn fields_only<T: Stage>(p: &Place<T>) -> bool {
     match p {
-        Place::Local(_) | Place::Global(_) => true,
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => true,
         Place::Field(b, _) => fields_only(b),
         _ => false,
-    }
-}
-
-/// Every call in a body: its target, and the fn value it calls through.
-type Calls<'b, T> = dyn FnMut(&'b Target<T>, Option<&'b Expr<T>>) + 'b;
-/// Every call in `b`; a call of a fn value is `Target::Case` with the value.
-pub(crate) fn calls_in<'b, T: Stage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
-    fn args<'b, T: Stage>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
-        for a in xs {
-            if let Arg::Value(v) = a {
-                expr(v, f)
-            }
-        }
-    }
-    fn expr<'b, T: Stage>(e: &'b Expr<T>, f: &mut Calls<'b, T>) {
-        match &e.kind {
-            EK::Call(t, xs, _) => {
-                f(t, None);
-                args(xs, f)
-            }
-            EK::Intr(_, xs, _) => args(xs, f),
-            EK::CallValue(c, xs, _) => {
-                f(&const { Target::Case }, Some(c));
-                expr(c, f);
-                args(xs, f)
-            }
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| expr(x, f)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
-            _ => {}
-        }
-    }
-    for s in b {
-        match s {
-            Stmt::Let(_, e)
-            | Stmt::Assign(_, e)
-            | Stmt::Expr(e)
-            | Stmt::Yield(e)
-            | Stmt::Fact(e) => expr(e, f),
-            Stmt::Return(e) => e.iter().for_each(|e| expr(e, f)),
-            Stmt::Check { cond, .. } => expr(cond, f),
-            Stmt::If(c, a, b2) => {
-                expr(c, f);
-                calls_in(a, f);
-                calls_in(b2, f);
-            }
-            Stmt::Loop(a, b2, _) => {
-                calls_in(a, f);
-                calls_in(b2, f);
-            }
-            Stmt::Switch(c, arms) => {
-                expr(c, f);
-                arms.iter().for_each(|a| calls_in(a, f));
-            }
-            Stmt::Region {
-                target,
-                args: xs,
-                body,
-                ..
-            } => {
-                f(target, None);
-                args(xs, f);
-                calls_in(body, f);
-            }
-            Stmt::Event(cpl_next_ir::ir::EventPoint { vals: xs, .. }) => {
-                xs.iter().for_each(|x| expr(x, f))
-            }
-            Stmt::Break | Stmt::Continue | Stmt::LendOut(_) | Stmt::Drop(_) => {}
-        }
     }
 }
 
