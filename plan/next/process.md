@@ -76,6 +76,11 @@ data flow; invariants and their verifiers; error model; performance and memory b
 it is measured; tests (grid rows); alternatives rejected; differences from prior designs and
 code, each adopted or rejected with a reason.
 
+Exit check: `python3 plan/next/tools/design_grid.py` passes (every component in
+`design/components.toml` has a doc with every required section filled, and every requirement's
+component maps to one). Added after the first stage-3 pass declared itself done with the tool
+layer squeezed into one 82-line doc: the requirement-ownership grid alone could not catch that.
+
 ### Stage 4: validation
 
 - **Journeys**: J1–J10 traced through the designed interfaces, naming each call and the data it

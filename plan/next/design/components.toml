@@ -1,0 +1,55 @@
+# Target components and the design doc that specifies each. `tools/design_grid.py` checks that
+# every doc exists, has every required section with content, and that every requirement's
+# `component` (requirements.toml) maps to a component here.
+[components]
+syntax = "syntax.md"
+items = "items.md"
+check = "check.md"
+ownership = "ownership.md"
+ir = "ir.md"               # lower, link, canonicalize, optimize
+backends = "backends.md"   # interpreter, engine, C++ printer, judge profiles
+std = "std.md"
+db = "db.md"               # driver, queries, artifacts
+diagnostics = "diagnostics.md"
+api = "api.md"
+lsp = "lsp.md"
+cli = "cli.md"             # cli + contest
+fmt = "fmt.md"
+lint = "lint.md"           # lint + fix
+stress = "stress.md"
+trace = "trace.md"         # trace, replay, DAP
+web = "web.md"             # docs, wasm, site, playground
+distribution = "distribution.md"  # config schema, release, platforms, install
+testing = "testing.md"     # suites, case runner, status file
+guardrails = "guardrails.md"
+
+# requirements.toml `component` -> component above
+[req_component]
+api = "api"
+bench = "testing"
+cases = "testing"
+check = "check"
+items = "items"
+ci = "distribution"
+xtask = "guardrails"
+cli = "cli"
+config = "distribution"
+contest = "cli"
+doc = "web"
+lint = "lint"
+lsp = "lsp"
+fmt = "fmt"
+site = "web"
+stress = "stress"
+wasm = "web"
+cpp = "backends"
+engine = "backends"
+ops = "backends"
+lower = "ir"
+opt = "ir"
+diag = "diagnostics"
+driver = "db"
+own = "ownership"
+std = "std"
+syntax = "syntax"
+trace = "trace"
