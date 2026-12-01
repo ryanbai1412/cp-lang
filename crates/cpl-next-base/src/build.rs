@@ -75,7 +75,7 @@ impl Build {
 }
 
 /// Where a build's run starts: the subset of contract 9's `Job` cpl-next builds today, each
-/// variant the `cpl_contract::Root` of its name. A commit that builds another root adds its
+/// variant the `tool::Root` of its name. A commit that builds another root adds its
 /// variant, and the one that builds the last replaces this with `Job`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Entry {

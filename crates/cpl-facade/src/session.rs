@@ -7,7 +7,7 @@ use cpl_diag::Diagnostic;
 use crate::snapshot::{at, text_of, Files, Snapshot, Text, World};
 use crate::today::Analysis;
 
-pub use cpl_contract::{Job, Layer, Root};
+pub use cpl_next_base::tool::{Job, Layer, Root};
 
 /// The decorators that give `cpl stress` a judge: `@alt` (a whole program
 /// or one part), the older `@brute`, `@check` and the older `@checker`,

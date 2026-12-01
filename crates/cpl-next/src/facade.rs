@@ -2,10 +2,11 @@
 //! checks, builds and runs a program, over an immutable [`Snapshot`]. Each answer is computed
 //! once, on the first query that needs it, and never changes.
 
-pub use cpl_contract::{Definition, FileId, Layer, Root, Text, World};
-use cpl_contract::{Hover, Typed};
 use cpl_diag::Diagnostic;
 use cpl_next_base::build::{Build, Judge};
+pub use cpl_next_base::ids::FileId;
+pub use cpl_next_base::tool::{Definition, Layer, Root, Text, World};
+use cpl_next_base::tool::{Hover, Typed};
 use cpl_next_decls::modules;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;

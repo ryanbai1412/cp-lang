@@ -833,7 +833,7 @@ fn slow_a_session_answers_from_its_snapshot() {
 #[test]
 fn hover_and_definition_read_the_scope_and_signatures() {
     use crate::facade::{Session, Snapshot};
-    use cpl_contract::Typed;
+    use cpl_next_base::tool::Typed;
     let src = "/// Doubles `n`.\n///\n/// cost: O(1)\nfn twice(n: Int) -> Int:\n    n * 2\n\nprint(twice(3))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     let call = src.rfind("twice").unwrap() as u32 + 2;

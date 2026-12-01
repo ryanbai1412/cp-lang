@@ -77,12 +77,12 @@ deps = [
     "cpl-next-base", "cpl-next-syntax", "cpl-next-db", "cpl-next-ty", "cpl-next-decls",
     "cpl-next-check", "cpl-next-ir", "cpl-next-lower", "cpl-next-link", "cpl-next-own",
     "cpl-next-opt", "cpl-next-interp", "cpl-next-engine", "cpl-next-cpp", "cpl-std",
-    "cpl-config", "cpl-contract", "cpl-diag",
+    "cpl-config", "cpl-diag",
 ]
 
 [cpl-facade]
 rank = 13
-deps = ["cpl-next", "cpl-contract", "cpl-diag", "cpl-json"]
+deps = ["cpl-next", "cpl-next-base", "cpl-diag", "cpl-json"]
 
 [tools]
 compiler_deps = ["cpl-facade", "cpl-next-syntax"]
@@ -91,7 +91,7 @@ compiler_deps = ["cpl-facade", "cpl-next-syntax"]
 members = ["cpl-cli", "cpl-conform", "cpl-contest", "cpl-doc", "cpl-fmt", "cpl-lint", "cpl-lsp", "cpl-stress", "cpl-wasm"]
 
 [group.shared]
-members = ["cpl-cases", "cpl-config", "cpl-contract", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-judge", "cpl-prim", "cpl-wait"]
+members = ["cpl-cases", "cpl-config", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-judge", "cpl-prim", "cpl-wait"]
 
 # The old pipeline: frozen (deletions only) until step 8 of 10-plan.md deletes it.
 [group.old]

@@ -5,4 +5,5 @@ pub mod ids;
 pub mod msg;
 pub mod ops;
 pub mod sym;
+pub mod tool;
 pub mod unbuilt;

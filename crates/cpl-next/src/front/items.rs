@@ -3,8 +3,8 @@
 //! that name it is). `item(ItemId)` is the item's green node and the hash of its text, with no
 //! offsets in either, so an edit to one item changes only that item's answer; where the item
 //! sits in its file is `item_at(ItemId)`, the only answer a line added above it changes.
-use cpl_contract::FileId;
 use cpl_diag::Diagnostic;
+use cpl_next_base::ids::FileId;
 use cpl_next_base::ids::ItemId;
 use cpl_next_db::db::{Db, DbError, Input, Query};
 use cpl_next_syntax::ast::{self, AstNode};

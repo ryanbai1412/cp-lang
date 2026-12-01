@@ -2,7 +2,7 @@
 //! checked on its own reads the same type whichever bodies or values were asked for first.
 use crate::front::items::Source;
 use crate::linked::{Declared, Global};
-use cpl_contract::FileId;
+use cpl_next_base::ids::FileId;
 use cpl_next_db::db::Db;
 use cpl_next_decls::modules::PROGRAM;
 

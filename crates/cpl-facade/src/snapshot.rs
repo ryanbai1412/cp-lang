@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-pub use cpl_contract::{FileId, Text, World};
+pub use cpl_next_base::ids::FileId;
+pub use cpl_next_base::tool::{Text, World};
 
 /// Files in the order of their ids, each once.
 pub(crate) type Files = Vec<(FileId, Text)>;

@@ -6,8 +6,8 @@
 use crate::facade::Program;
 use crate::front::items::Source;
 use crate::{compile, Diag};
-use cpl_contract::FileId;
 use cpl_next_base::build::{Build, Checks, Entry, Judge};
+use cpl_next_base::ids::FileId;
 use cpl_next_db::db::{Db, DbError, Query};
 
 pub use crate::front::set_std;

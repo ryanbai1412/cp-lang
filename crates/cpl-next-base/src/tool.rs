@@ -1,9 +1,7 @@
-//! The data contracts 0 and 9 pass between a tool, the facade and the pipeline: one
-//! definition each, so the facade's API names the same types whichever pipeline answers it.
+//! What a tool asks the pipeline for and what it gets back: one definition each, so the
+//! tool-facing API names the same types whichever pipeline answers it.
 
-pub use cpl_diag::FileId;
 use cpl_diag::Span;
-pub use cpl_prim::Prim;
 use std::sync::Arc;
 
 /// How far a file is taken before its diagnostics are reported.

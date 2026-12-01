@@ -16,8 +16,8 @@ mod said;
 pub mod trace;
 
 use crate::front::items::Source;
-use cpl_contract::FileId;
 use cpl_next_base::build::{Build, Checks, Judge};
+use cpl_next_base::ids::FileId;
 use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_check as check;
 use cpl_next_cpp as cpp;

@@ -2,7 +2,7 @@
 //! edit leaves the answer equal, so its readers keep theirs, and a signature edit changes it.
 use crate::front::items::Source;
 use crate::linked::{set_std, Declared};
-use cpl_contract::FileId;
+use cpl_next_base::ids::FileId;
 use cpl_next_db::db::{Db, Query};
 use cpl_next_decls::modules::{self, PROGRAM};
 use std::sync::Arc;

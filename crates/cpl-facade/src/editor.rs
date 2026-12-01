@@ -1,6 +1,6 @@
 //! What an editor asks about a place in a file (contract 9's typing path).
 
-pub use cpl_contract::{Definition, Hover, Typed};
+pub use cpl_next_base::tool::{Definition, Hover, Typed};
 
 use crate::session::Session;
 

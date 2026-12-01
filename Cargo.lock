@@ -113,14 +113,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cpl-contract"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-prim",
-]
-
-[[package]]
 name = "cpl-corpus"
 version = "0.3.0"
 
@@ -152,11 +144,11 @@ version = "0.3.0"
 dependencies = [
  "cpl-check",
  "cpl-codegen",
- "cpl-contract",
  "cpl-diag",
  "cpl-interp",
  "cpl-ir",
  "cpl-json",
+ "cpl-next-base",
 ]
 
 [[package]]
@@ -246,7 +238,6 @@ version = "0.3.0"
 dependencies = [
  "cpl-cases",
  "cpl-config",
- "cpl-contract",
  "cpl-diag",
  "cpl-env",
  "cpl-facade",

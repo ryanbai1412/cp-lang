@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 INPUTS = (
     "crates/cpl-cli", "crates/cpl-check", "crates/cpl-ir", "crates/cpl-interp", "crates/cpl-codegen",
     "crates/cpl-syntax", "crates/cpl-next-syntax", "crates/cpl-diag", "crates/cpl-prim",
-    "crates/cpl-config", "crates/cpl-contract", "crates/cpl-json", "crates/cpl-rt",
+    "crates/cpl-config", "crates/cpl-json", "crates/cpl-rt",
     "crates/cpl-check/frozen/std", "Cargo.lock",
 )
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "cpl" / "old-pipeline-same"

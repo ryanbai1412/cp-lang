@@ -56,7 +56,6 @@
 "cpl-lsp -> cpl-lint" = 1
 "cpl-lsp -> cpl-wait" = 1
 "cpl-next -> cpl-config" = 1
-"cpl-next -> cpl-contract" = 1
 "cpl-next -> cpl-diag" = 1
 "cpl-next -> cpl-std" = 1
 "cpl-next-base -> cpl-diag" = 1
