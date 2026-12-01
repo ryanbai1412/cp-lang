@@ -1,0 +1,58 @@
+# Today against the target (process step 3, in progress)
+
+Measured 2026-11-30 on main 6eca8701b. Regenerate the counts with the commands
+beside them; prose is interpretation.
+
+## Requirements and use cases (`cargo xtask req`)
+
+- 56 requirements: 0 checks built; every one has an owning contract (step 2).
+- 189 product use cases: 161 supported, 21 partial, 6 gap, 1 non-goal.
+- Use-case evidence by crate: cpl-cli 37, cpl-lsp 28, cpl-lint 20, cpl-stress 14,
+  cpl-fmt 11, cpl-wasm 1. All of it is tool tests, which reach the compiler
+  through cpl-facade, which runs the old pipeline. Those tests are the
+  regression suite for the switch.
+
+## How tools reach the old pipeline (the switch is not a flip)
+
+`grep -rho '<path>::' crates/<tool>` counts, per tool:
+
+| Tool | `cpl_facade::today::` (old checker types re-exported) | `cpl_syntax::` (old AST) | old check/ir/interp/codegen | `cpl_next_syntax::` |
+|---|---|---|---|---|
+| cpl-lint | 30 | 183 | 0 | 1 |
+| cpl-lsp | 38 | 47 | 0 | 8 |
+| cpl-stress | 8 | 56 | 0 | 0 |
+| cpl-cli | 26 | 27 | 1 | 2 |
+| cpl-doc | 0 | 7 | 0 | 1 |
+| cpl-contest | 0 | 1 | 0 | 0 |
+| cpl-conform | 0 | 0 | 64 | 2 |
+| cpl-wasm | 1 | 0 | 1 | 0 |
+
+- cpl-fmt depends only on cpl-syntax (old lossless tree?): it must move to
+  cpl-next-syntax.
+- lint is written over the old AST and checker types (`Analysis`, `Ty`,
+  `Facts`): the biggest single port.
+- cpl-next already has a contract-9 facade (`crates/cpl-next/src/facade.rs`,
+  631 lines: Snapshot, Session, Program, diagnostics, ir) beside cpl-facade's
+  (2,446 lines: plus cpp profiles, trace, replay, editor queries, library).
+
+## Sizes (non-test Rust lines / test lines)
+
+Old pipeline: cpl-syntax 16,474; cpl-check 44,462 / 2,847; cpl-ir 55,731;
+cpl-interp 40,835 / 5,202; cpl-codegen 46,650 / 8,558; cpl-prover 7,610 / 2,218.
+New pipeline: cpl-next-* 81,000 total, of which check 23,343, decls 14,487,
+syntax 12,984, driver (cpl-next) 8,847 / 5,295.
+Tools: cpl-lint 23,825; cpl-stress 16,247 / 2,192; cpl-cli 12,217 / 32,373;
+cpl-lsp 9,952 / 8,300; cpl-conform 7,483; cpl-contest 7,373; cpl-fmt 3,752.
+
+## Loop cost
+
+- `print(1) --check`, optimized: 0.70 s / 255 MB (was 2.5 s / 817 MB). Of it,
+  std declarations 0.48 s, std parse 0.06 s, std reads 0.04 s. Target 150 ms.
+- `cargo xtask req`: 0.5 s. `cargo xtask arch`: under 2 min cold build.
+- Focused lib tests (`cargo test -p cpl-next --lib -- <filters>`): 44 s, mostly build.
+
+## Open for step 3
+
+- keep / change / delete per crate, script and workflow (scripts: 138, about 60
+  unreferenced; workflows: 13).
+- status per requirement (met / partial / missing with evidence).

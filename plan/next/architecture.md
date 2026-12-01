@@ -67,6 +67,51 @@ Std is an ordinary library: module texts are a snapshot input, and anything
 std needs from the compiler is an entry in the intrinsic table (`ops`), never
 a name match in a stage (R1). User libraries get the same path (R22).
 
+## Contracts
+
+One row per contract: the facts it owns (nobody else computes them), what it
+reads and returns, and what it may depend on. `cargo xtask req` checks that
+every requirement's `owner` names a row here. Target names; today's crate in
+brackets where it differs.
+
+| Contract | Owns | Reads -> returns | May use |
+|---|---|---|---|
+| `base` | ids, spans, build profiles | - | - |
+| `ty` | the type vocabulary | - | base |
+| `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-prim, cpl-rt] | - | base, ty |
+| `db` | memoised queries, revisions, early cutoff, cancellation | - | base |
+| `syntax` | lossless tree, trivia, error recovery, item boundaries | text -> tree | base |
+| `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-next-decls] | trees -> declarations | base, ty, ops, syntax |
+| `check` | types, traits, domains, ranges, facts with provenance, the input model, one error per cause | declarations, body -> typed body | items and below |
+| `own` | ownership: lend, move, keep, per item over callee summaries | typed bodies -> summaries, errors | check and below |
+| `ir` | the IR and its per-stage verifier | - | base, ty, ops |
+| `lower` | typed body -> generic IR; checks as nodes with a kind | typed body -> IR | own, ir |
+| `link` | whole-program monomorphic IR | IR units -> program | ir |
+| `opt` | layout, widths, check removal, inlining | program -> canonical IR | ir |
+| `interp` | the reference meaning | IR, input -> output, trap | ir |
+| `engine` | fast local runs, traces, replay, the execution-event model | IR, input -> output, events | ir |
+| `cpp` | one C++17 file per judge profile | canonical IR, profile -> text | ir |
+| `driver` | every query definition and snapshot input (std, libraries, config) [cpl-next] | snapshot -> answers | compiler contracts, db |
+| `api` | sessions, edits, result types, JSON shapes, the edit engine [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json |
+| `diag` | the diagnostic code registry and rendering | - | json |
+| `std` | std module texts as data | - | - |
+| `config` | `cp.toml` schema and reading | - | - |
+| `judge` | judge profiles | - | config |
+| `json` | JSON values and deterministic writing | - | - |
+| `cli` | the `cpl` binary: command line, file layout, exit codes | args -> api calls | api, tools |
+| `lsp` | the language server for every editor and the browser | LSP -> api calls | api, fmt |
+| `contest` | `d.cp` + `d.tests/` layout, test, watch, bench, fetch, Competitive Companion | files -> api calls | api, judge |
+| `stress` | generation, comparison, shrinking, saved cases | api program, input model -> cases | api |
+| `fmt` | the one style | tree -> text | syntax |
+| `lint` | lint catalogue, levels, library-declared lints, records | api facts -> findings | api |
+| `doc` | generated references (std, spec, errors, lints) | api -> pages | api |
+| `wasm` | the browser build of api, lsp, fmt, stress | - | api, lsp, fmt, stress |
+| `site` | website and playground [web/] | - | wasm |
+| `cases` | the case format, runner and one status file; conformance, regression and port cases | cases -> statuses | api |
+| `bench` | latency, engine speed, C++ speed, size and memory benchmarks | - | api |
+| `xtask` | repository checks: arch, purity, size, std names, requirements, exits | repo -> verdict | none |
+| `ci` | the blocking and nightly runs, platforms, releases | - | xtask |
+
 ## Tooling: one loop, one harness, one status file
 
 **One case format, one runner.** A case is a `.cp` file with a header

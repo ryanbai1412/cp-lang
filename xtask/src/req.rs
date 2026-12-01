@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 const REQUIREMENTS: &str = "plan/next/requirements.toml";
 const PRODUCT: &str = "handbook/product";
+const ARCHITECTURE: &str = "plan/next/architecture.md";
 const FIELDS: [&str; 6] = ["id", "source", "need", "proof", "check", "owner"];
 const PROOFS: [&str; 5] = ["test", "case", "bench", "arch", "gap"];
 
@@ -93,6 +94,28 @@ pub fn shape_errors(reqs: &[Req]) -> Vec<String> {
     errors
 }
 
+/// The contract names of architecture.md: the first cell of each `| \`name\` | ...` row.
+pub fn contracts(text: &str) -> BTreeSet<String> {
+    (text.lines())
+        .filter_map(|l| l.strip_prefix("| `")?.split_once("` |"))
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
+/// Requirements whose `owner` is empty or names no contract.
+pub fn owner_errors(reqs: &[Req], contracts: &BTreeSet<String>) -> Vec<String> {
+    (reqs.iter())
+        .filter(|r| !contracts.contains(r.get("owner")))
+        .map(|r| {
+            let at = format!("{REQUIREMENTS}:{}", r.line);
+            match r.get("owner") {
+                "" => format!("{at}: `{}` has no owner", r.get("id")),
+                o => format!("{at}: owner `{o}` is no contract in {ARCHITECTURE}"),
+            }
+        })
+        .collect()
+}
+
 /// The use cases of one doc's text.
 pub fn parse_use_cases(doc: &str, text: &str) -> Vec<UseCase> {
     let mut out: Vec<UseCase> = Vec::new();
@@ -173,6 +196,8 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         }
     };
     let mut errors = shape_errors(&reqs);
+    let arch = std::fs::read_to_string(root.join(ARCHITECTURE)).unwrap_or_default();
+    errors.extend(owner_errors(&reqs, &contracts(&arch)));
     let mut cases = Vec::new();
     for doc in product_docs(root) {
         let rel = doc
@@ -268,6 +293,19 @@ mod tests {
         assert!(parse_reqs("[[req]]\nwho = \"x\"\n").is_err());
         assert!(parse_reqs("[[req]]\nid = x\n").is_err());
         assert!(parse_reqs("id = \"x\"\n").is_err());
+    }
+
+    #[test]
+    fn an_owner_must_name_a_contract_row() {
+        let names = contracts("| Contract | Owns |\n|---|---|\n| `check` | types |\n");
+        assert_eq!(names.iter().collect::<Vec<_>>(), ["check"]);
+        let reqs = parse_reqs(
+            "[[req]]\nid = \"a\"\nowner = \"check\"\n[[req]]\nid = \"b\"\nowner = \"chek\"\n",
+        )
+        .unwrap();
+        let errors = owner_errors(&reqs, &names);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].contains("`chek`"), "{errors:?}");
     }
 
     #[test]
