@@ -2,6 +2,7 @@
 mod allow;
 mod arch;
 mod check;
+mod full;
 mod land;
 mod rules;
 mod ws;
@@ -13,6 +14,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   arch [--base REV] [--fix] [--seed]   static architecture checks against arch-allow.toml
   check                                the local fast gate: arch --fix, rustfmt, affected tests
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
+  full                                 the whole conformance suite in the background, on copies
+                                       of the built binaries
   land                                 rebase on origin/main, arch --base origin/main, push";
 
 fn main() -> ExitCode {
@@ -23,6 +26,7 @@ fn main() -> ExitCode {
         Some("arch") => arch::main(&root, rest),
         Some("check") => check::main(&root, rest),
         Some("test") => check::test_main(&root, rest),
+        Some("full") => full::main(&root, rest),
         Some("land") => land::main(&root, rest),
         _ => {
             eprintln!("{USAGE}");

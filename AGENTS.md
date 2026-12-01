@@ -95,7 +95,8 @@ Process never costs more than 10% of your time: if it does, skip it and add
   tip). Never rewrite pushed history without Ryan's say-so.
 - Test cheaply, then ship: before landing run the touched crates' tests
   and the conformance cases for what you changed (`CPL_NEXT_ONLY=<prefixes>`);
-  full suites run in CI in the background. Triage a CI regression quickly:
+  full suites run in CI, or locally with `cargo xtask full`, in the
+  background on copied binaries, so never wait on one. Triage a CI regression quickly:
   an easy fix goes in `todo.md` for later; only a systematic regression
   that questions the architecture interrupts the work.
 - `scripts/install-hooks.sh` turns on the hooks once per clone. The

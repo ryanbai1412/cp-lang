@@ -108,14 +108,25 @@ fn judge(path: &Path) -> Option<String> {
     Some(format!("{}={}", p.name, p.memory_mb))
 }
 
+/// The binaries under test: `CPL_NEXT_BIN`/`CPL_NEXT_ORACLE` when set (a background run's copies,
+/// so a rebuild never swaps them mid-run), else the ones cargo built beside this test.
+fn bin_next() -> String {
+    std::env::var("CPL_NEXT_BIN").unwrap_or_else(|_| env!("CARGO_BIN_EXE_cpl-next").into())
+}
+
+fn bin_oracle() -> String {
+    std::env::var("CPL_NEXT_ORACLE")
+        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_cpl-next-oracle").into())
+}
+
 /// `cpl-next`, or for a reference interpreter's run (`--raw`, `--canonical`) the tests'
 /// `cpl-next-oracle`.
 fn next(path: &Path, flags: &[&str], input: &[u8], limit: Duration) -> Ran {
     let bin = match flags.iter().any(|f| matches!(*f, "--raw" | "--canonical")) {
-        true => env!("CARGO_BIN_EXE_cpl-next-oracle"),
-        false => env!("CARGO_BIN_EXE_cpl-next"),
+        true => bin_oracle(),
+        false => bin_next(),
     };
-    std_hash::same_std(env!("CARGO_BIN_EXE_cpl-next"));
+    std_hash::same_std(&bin_next());
     let mut cmd = Command::new(bin);
     cmd.arg(path).args(flags);
     if let Some(j) = judge(path) {
@@ -158,7 +169,7 @@ impl Worker {
 
     /// A worker that reuses kept runs under `key` (`CPL_NEXT_KEEP`), or runs every case if none.
     fn keeping(limit: Duration, key: Option<&str>) -> Worker {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_cpl-next-oracle"))
+        let mut child = Command::new(bin_oracle())
             .args([
                 "--trace",
                 "--all",
