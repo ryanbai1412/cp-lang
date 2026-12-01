@@ -336,7 +336,6 @@ dependencies = [
 name = "cpl-next-link"
 version = "0.3.0"
 dependencies = [
- "cpl-diag",
  "cpl-next-base",
  "cpl-next-ir",
  "cpl-next-ty",

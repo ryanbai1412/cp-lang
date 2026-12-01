@@ -467,7 +467,11 @@ impl<'a> Reached<'a> {
             bodies: self,
             structs: &|s| lower::fields(self.items, values, s),
         };
-        inst::link(v, &roots(fns, self.top.globals.len()), events)
+        let (mut p, reach) = inst::link(v, &roots(fns, self.top.globals.len()), events);
+        let growth = std::mem::take(&mut p.growth);
+        p.errors
+            .extend(growth.iter().map(|g| said::growth_msg(self.items, g)));
+        (p, reach)
     }
     /// One body group lowered, marked against what each fn it calls lends and the globals
     /// as the top level marked them.

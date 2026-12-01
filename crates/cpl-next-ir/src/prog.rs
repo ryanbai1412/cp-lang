@@ -126,6 +126,16 @@ pub struct Program {
     /// Each instance's hidden leading params: the domain value each is handed, and its local.
     pub hidden: Vec<Vec<(crate::whole::DomValue, usize)>>,
     pub errors: Vec<Msg>,
+    /// The instance growth link found: a fact, which the driver says (R08.2.10, R08.2.13).
+    pub growth: Vec<Growth>,
+}
+/// Instances that grow without end, as link found them.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Growth {
+    /// Fn `name` made past link's limit through a trait's fn, declared at `at`.
+    Dispatch { name: String, at: Option<FnId> },
+    /// The fns along which `at` reaches itself at type arguments holding its own.
+    Walk { names: Vec<String>, at: FnId },
 }
 impl Program {
     /// Where origin `o` is; `None` for 0.

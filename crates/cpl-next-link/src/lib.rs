@@ -146,6 +146,7 @@ struct Link<'a> {
     const_reads: HashMap<FuncKey, BTreeSet<cpl_next_base::ids::ItemNo>>,
     named: HashMap<FuncKey, BTreeSet<usize>>,
     errors: Vec<Msg>,
+    growth: Vec<cpl_next_ir::prog::Growth>,
     globals: Vec<CTy>,
     /// The locals of the instance being made, to type its places.
     frame: Vec<CTy>,
@@ -325,6 +326,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         const_reads: HashMap::new(),
         named: HashMap::new(),
         errors: Vec::new(),
+        growth: Vec::new(),
         globals: Vec::new(),
         frame: Vec::new(),
         shown: HashMap::new(),
@@ -400,17 +402,13 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             if made[&key.func.decl()] > LIMIT {
                 // R08.2.10's edges stop at a trait's fn; until they follow it to the impl, this
                 // limit is what finds growth through dispatch.
-                let text =
-                    cpl_diag::msgs::ir::GROWING_INSTANTIATION_THROUGH_A_TRAIT.say(&[&f.name]);
-                let m = Msg::verdict(cpl_diag::codes::GROWING_INSTANTIATION, text);
-                let decl = key
+                let at = key
                     .func
                     .decl()
                     .or_else(|| f.maker.as_ref().and_then(FuncKey::decl));
-                l.errors.push(match decl {
-                    Some(g) => Msg::at(d.fn_span(g), m),
-                    None => m,
-                });
+                let name = f.name.clone();
+                l.growth
+                    .push(cpl_next_ir::prog::Growth::Dispatch { name, at });
                 break;
             }
             // A fn used at a domain declared in its own body: inside that instance the type
@@ -456,7 +454,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             insts.push(inst);
             next += 1;
         }
-        if traced || !l.errors.is_empty() {
+        if traced || !l.errors.is_empty() || !l.growth.is_empty() {
             break;
         }
         traced = true;
@@ -508,13 +506,15 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         origins: Vec::new(),
         hidden: Vec::new(),
         errors: l.errors,
+        growth: l.growth,
     };
     number_origins(&mut p);
-    if p.errors.is_empty() {
+    let clean = |p: &Program| p.errors.is_empty() && p.growth.is_empty();
+    if clean(&p) {
         let mine = events.then(|| events::program_fns(v.decls, &p.insts));
         thread_values(&mut p, mine.as_ref());
     }
-    if p.errors.is_empty() {
+    if clean(&p) {
         check_finite(&mut p);
     }
     (p, reached)

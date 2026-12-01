@@ -20,7 +20,6 @@
 "cpl-lsp -> cpl-syntax" = 1
 "cpl-next-db -> cpl-next-base" = 1
 "cpl-next-ir -> cpl-diag" = 1
-"cpl-next-link -> cpl-diag" = 1
 "cpl-next-own -> cpl-diag" = 1
 "cpl-stress -> cpl-syntax" = 1
 

@@ -96,3 +96,35 @@ pub(crate) fn said_alone(
     }
     Ok(said)
 }
+
+/// What is said of instance growth link found: E0319 at the fn that grows.
+pub(crate) fn growth_msg(
+    items: &dyn cpl_next_decls::views::Items,
+    g: &cpl_next_ir::prog::Growth,
+) -> cpl_next_base::msg::Msg {
+    use cpl_next_base::msg::Msg;
+    use cpl_next_ir::prog::Growth;
+    let code = cpl_diag::codes::GROWING_INSTANTIATION;
+    match g {
+        Growth::Dispatch { name, at } => {
+            let text = cpl_diag::msgs::ir::GROWING_INSTANTIATION_THROUGH_A_TRAIT.say(&[name]);
+            let m = Msg::verdict(code, text);
+            match at {
+                Some(f) => Msg::at(items.f(*f).span.clone(), m),
+                None => m,
+            }
+        }
+        Growth::Walk { names, at } => {
+            let text = format!(
+                "`{}` reaches itself at type arguments that hold its own: a walk of a type parameter's fields is checked at each type it is called at, and these grow without end",
+                names.join("` → `"),
+            );
+            let mut m = Msg::verdict(code, text);
+            m.help = Some(
+                "walk a field's own fields in its type's impl, so each type is walked by its own"
+                    .to_string(),
+            );
+            Msg::at(items.f(*at).span.clone(), m)
+        }
+    }
+}

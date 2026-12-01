@@ -152,20 +152,13 @@ impl crate::Link<'_> {
             return false;
         };
         let d = self.d;
-        let mut names: Vec<&str> = chain[from..].iter().map(|(h, _)| d.fn_name(*h)).collect();
+        let mut names: Vec<String> = (chain[from..].iter())
+            .map(|(h, _)| d.fn_name(*h).to_string())
+            .collect();
         names.dedup();
-        let text = format!(
-            "`{}` reaches itself at type arguments that hold its own: a walk of a type parameter's fields is checked at each type it is called at, and these grow without end",
-            names.join("` → `"),
-        );
-        let mut m = cpl_next_base::msg::Msg::verdict(cpl_diag::codes::GROWING_INSTANTIATION, text);
-        m.help = Some(
-            "walk a field's own fields in its type's impl, so each type is walked by its own"
-                .to_string(),
-        );
-        let m = cpl_next_base::msg::Msg::at(d.fn_span(g), m);
-        if !self.errors.contains(&m) {
-            self.errors.push(m);
+        let grew = cpl_next_ir::prog::Growth::Walk { names, at: g };
+        if !self.growth.contains(&grew) {
+            self.growth.push(grew);
         }
         true
     }
