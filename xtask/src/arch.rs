@@ -82,7 +82,10 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
             eprintln!("arch: {line}; fix the code instead");
         }
     }
-    for e in crate::debt::check(root) {
+    for e in crate::debt::check(root)
+        .into_iter()
+        .chain(crate::links::check(root))
+    {
         ok = false;
         eprintln!("arch: {e}");
     }

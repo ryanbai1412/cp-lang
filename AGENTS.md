@@ -100,6 +100,17 @@ Process never costs more than 10% of your time: if it does, skip it and add
   background on copied binaries, so never wait on one. Triage a CI regression quickly:
   an easy fix goes in `todo.md` for later; only a systematic regression
   that questions the architecture interrupts the work.
-- `scripts/install-hooks.sh` turns on the hooks once per clone. The
-  architecture rules are `arch.toml` and `arch-allow.toml`: fix the code,
-  never raise a count in the allowlist (CI rejects it).
+- `scripts/install-hooks.sh` turns on the hooks once per clone.
+
+## Rules
+
+Each rule is one line naming the check in `plan/next/checks.toml` that
+enforces it; `cargo xtask arch` (the hook and CI) runs them.
+
+- Crate edges follow `arch.toml`; fix the code, never raise a count in `arch-allow.toml`, which is checked commit by commit. [check: ratchet.per-commit]
+- No compiler stage names a std item; use a role or the intrinsic table. [check: arch.std-names]
+- Stage crates do no IO, clocks, env or hash-order work. [check: arch.purity]
+- A status row gets worse only through an unexpired `tests/debt.toml` row. [check: ledger.expiry]
+- A migration step closes with `cargo xtask step exit`, which runs its exit check; one step is open at a time. [check: exit.steps, step.open]
+- Every requirement cites checks that exist. [check: req.linked]
+- This file stays under 150 lines and every rule names its check. [check: arch.agents-rules]

@@ -7,6 +7,7 @@ mod debt;
 mod exit;
 mod full;
 mod land;
+mod links;
 mod req;
 mod rules;
 mod ws;

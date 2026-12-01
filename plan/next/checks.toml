@@ -187,7 +187,7 @@ id = "arch.agents-rules"
 step = "p1.3"
 tier = "commit"
 oracle = "AGENTS.md < 150 lines; each rule line names an enforcing check id from this file"
-built = false
+built = true
 
 [[check]]
 id = "arch.no-dead"
