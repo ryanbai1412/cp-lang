@@ -179,12 +179,41 @@ pub fn check(root: &Path) -> Vec<String> {
         .may_use
         .into_keys()
         .collect();
-    errors(&text, &files, &owed, &components)
+    let mut out = errors(&text, &files, &owed, &components);
+    out.extend(stale_filters(root, &files));
+    out
+}
+
+/// Each `test(=NAME)` in `.config/nextest.toml` that names no `fn NAME` in a test file: an
+/// override that silently stopped applying (the conform shards' timeout named a renamed test).
+fn stale_filters(root: &Path, files: &[String]) -> Vec<String> {
+    let config = std::fs::read_to_string(root.join(".config/nextest.toml")).unwrap_or_default();
+    let code: String = (files.iter())
+        .filter(|f| f.ends_with(".rs"))
+        .filter_map(|f| std::fs::read_to_string(root.join(f)).ok())
+        .collect();
+    named_tests(&config)
+        .into_iter()
+        .filter(|n| !code.contains(&format!("fn {n}(")))
+        .map(|n| format!(".config/nextest.toml: test(={n}) names no test fn; fix the filter"))
+        .collect()
+}
+
+fn named_tests(config: &str) -> BTreeSet<&str> {
+    (config.split("test(=").skip(1))
+        .filter_map(|rest| rest.split(')').next())
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nextest_filters_name_tests() {
+        let config = "filter = 'test(=a_b) | test(/^x/) & test(=c)'";
+        assert_eq!(named_tests(config), BTreeSet::from(["a_b", "c"]));
+    }
 
     #[test]
     fn globs_and_the_registry() {
