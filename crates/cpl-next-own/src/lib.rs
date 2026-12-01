@@ -320,10 +320,9 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
 pub use inputs::OwnInputs;
 pub use inst::{after, Bound, Owned};
 pub use lend::{mark as lend_marks, LendSig, LendSigs};
-/// The `@cache` rule's and the lender rule's findings (R05.6.3) on the bodies as written.
-/// What one body group, as written, breaks: the rules ownership checks on generic IR, which
-/// an uncalled fn has no instance for.
-pub(crate) fn as_written<'a>(
+/// What one body group, as written, breaks: the `@cache` rule (R05.10.12) and the lender
+/// rule (R05.6.3), read on generic IR one body at a time, so the editor says them as typed.
+pub fn written<'a>(
     d: &dyn OwnInputs,
     funcs: impl IntoIterator<Item = &'a Func<Ty>>,
 ) -> Vec<cpl_next_base::msg::Msg> {

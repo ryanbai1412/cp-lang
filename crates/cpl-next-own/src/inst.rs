@@ -1933,31 +1933,21 @@ pub struct Bound {
     pub lent: Vec<Pl>,
 }
 
-/// Ownership after link (contract 4): checks the instances link made, reporting with them what
-/// `written`, the bodies link reached as lowered, break as written ([`crate::as_written`]),
-/// then settles their passed places.
-pub fn after<'a>(
-    d: &dyn OwnInputs,
-    p: &mut Program,
-    written: impl IntoIterator<Item = &'a Func<Ty>>,
-) -> Owned {
-    let as_written = crate::as_written(d, written);
+/// Ownership after link (contract 4): checks the instances link made, then settles their
+/// passed places. What a body breaks as written is its own ([`crate::written`]).
+pub fn after(d: &dyn OwnInputs, p: &mut Program) -> Owned {
     use cpl_next_ir::verify::{all, callees, instances, Stage};
     // A program link rejected can be partial (it stops at an instantiation that does not
     // end), so ownership has nothing sound to walk; link's error is the answer.
     let linked = p.errors.is_empty();
     if !linked {
-        return Owned {
-            errors: as_written,
-            ..Owned::default()
-        };
+        return Owned::default();
     }
     let fast = callees(&p.insts);
     p.errors
         .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
     let rows = p.global_rows.clone();
     let mut owned = run(d, p, &rows);
-    owned.errors.extend(as_written);
     if p.errors.is_empty() {
         owned.errors.extend(escape(d, p));
     }

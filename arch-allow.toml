@@ -48,7 +48,7 @@
 "crates/cpl-next-syntax/src/ast.rs" = 2350
 "crates/cpl-next-syntax/src/lexer.rs" = 1625
 "crates/cpl-next-syntax/src/parser/tests.rs" = 1375
-"crates/cpl-next/src/lib.rs" = 1725
+"crates/cpl-next/src/lib.rs" = 1700
 "crates/cpl-next/src/tests.rs" = 2125
 
 [hash-order]
