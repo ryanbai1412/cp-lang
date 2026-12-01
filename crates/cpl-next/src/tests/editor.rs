@@ -169,12 +169,10 @@ fn slow_dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
         )
     };
     let s = open("fn twice(n: Int) -> Int = n * 2\nprint(twice(3))\n");
-    for stage in [
-        IrStage::Raw,
-        IrStage::Owned,
-        IrStage::Canonical,
-        IrStage::Optimized,
-    ] {
+    let raw = s.ir("program.cp", IrStage::Raw).unwrap();
+    assert!(raw.contains("fn twice(n: Int) -> Int:\n"), "{raw}");
+    assert!(raw.contains(" = twice(3)\n"), "{raw}");
+    for stage in [IrStage::Owned, IrStage::Canonical, IrStage::Optimized] {
         let text = s.ir("program.cp", stage).unwrap();
         assert!(text.contains("\"twice\""), "{stage:?}: {text}");
     }

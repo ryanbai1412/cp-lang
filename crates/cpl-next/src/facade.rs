@@ -388,7 +388,11 @@ impl Session {
                     .filter(|f| reached.contains(&f.key))
                     .collect();
                 fs.sort_by_cached_key(|f| (f.name.clone(), format!("{:?}", f.key)));
-                dumped(fs)
+                let names = DeclNames(&*front.d);
+                let ty = |t: &cpl_next_ty::ty::Ty| cpl_next_ir::show::ty(t, &names);
+                fs.iter()
+                    .map(|f| cpl_next_ir::show::func(f, &names, &ty) + "\n")
+                    .collect()
             }
             IrStage::Owned => dumped(&program()?.0.prog.insts),
             IrStage::Canonical => dumped(&program()?.0.canon),
@@ -653,4 +657,15 @@ pub fn interactor(text: &str) -> Option<String> {
         Root::Interactor(name) => Some(name),
         _ => None,
     })
+}
+
+/// Fns and structs by their declared names, for IR as text.
+struct DeclNames<'a>(&'a cpl_next_decls::decls::Decls);
+impl cpl_next_ir::show::Names for DeclNames<'_> {
+    fn func(&self, f: cpl_next_ty::ty::FnId) -> String {
+        self.0.f(f).name.clone()
+    }
+    fn strukt(&self, s: cpl_next_ty::ty::StructId) -> String {
+        self.0.s(s).name.clone()
+    }
 }

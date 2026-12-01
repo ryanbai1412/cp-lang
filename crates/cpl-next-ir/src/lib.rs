@@ -10,5 +10,6 @@ pub mod ops;
 pub mod order;
 pub mod prog;
 pub mod run;
+pub mod show;
 pub mod verify;
 pub mod whole;

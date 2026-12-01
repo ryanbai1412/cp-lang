@@ -381,6 +381,7 @@ crates/cpl-next-ir/src/lib.rs	mod ops
 crates/cpl-next-ir/src/lib.rs	mod order
 crates/cpl-next-ir/src/lib.rs	mod prog
 crates/cpl-next-ir/src/lib.rs	mod run
+crates/cpl-next-ir/src/lib.rs	mod show
 crates/cpl-next-ir/src/lib.rs	mod verify
 crates/cpl-next-ir/src/lib.rs	mod whole
 crates/cpl-next-ir/src/ops.rs	const CPP_INPUT
@@ -471,6 +472,9 @@ crates/cpl-next-ir/src/run.rs	struct Storage
 crates/cpl-next-ir/src/run.rs	struct Trap
 crates/cpl-next-ir/src/run.rs	struct Value
 crates/cpl-next-ir/src/run.rs	struct Written
+crates/cpl-next-ir/src/show.rs	fn func
+crates/cpl-next-ir/src/show.rs	fn ty
+crates/cpl-next-ir/src/show.rs	trait Names
 crates/cpl-next-ir/src/verify.rs	enum Stage
 crates/cpl-next-ir/src/verify.rs	fn accounted
 crates/cpl-next-ir/src/verify.rs	fn all
