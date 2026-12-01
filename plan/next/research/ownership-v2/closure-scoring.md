@@ -1,5 +1,7 @@
 # Closures: requirements and models, scored against the 40 uses
 
+> On hold: the recommendation below predates [closure-enumeration.md](closure-enumeration.md) and must be re-scored against it.
+
 Status: proposal, 2026-12-01. This is step 2 of the closure design. It derives requirements
 from [closure-uses.md](closure-uses.md) and the product principles, then scores five models
 against all 40 uses. It replaces the recommendation in [closure-model.md](closure-model.md),

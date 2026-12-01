@@ -1,5 +1,7 @@
 # Closures: what people want to do with them
 
+> Superseded as the inventory by [closure-enumeration.md](closure-enumeration.md).
+
 Status: 2026-12-01. This is step 1 of the closure design: the uses a good design must serve,
 listed before any model is chosen. Models are scored against this list afterwards
 ([closure-model.md](closure-model.md) was written before it and gets redone).
