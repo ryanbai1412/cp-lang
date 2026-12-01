@@ -43,6 +43,7 @@ before the api, renames only at deletion.
 | p1.7 ownership | split `own::check` / `own::lower`; fold own-keeps-plain, copy-std-wip; decisions 757-761; interp reads `Owned` | p1.6 | L | `case.ownership-rules`; corpus `own` rows no worse per (case, stage, config) |
 | p1.7a backend session | `Backend::start -> Session` (run, step, snapshot/restore, cancel, call) over interp and engine | p1.6 | M | `case.session-agree` |
 | p1.8 other phase-1 checks | diag metrics, debug/release, input model, user impls, library parity, C++ speed bench | p1.3 | L | every remaining phase-1 row built |
+| p1.9 parallel front end | `cpl-next-db`: sharded memo locks, waiting on a key another thread computes, cycle settlement independent of thread order; link builds each instance as its own query (no `Rc`/`RefCell` in layer crates) | p1.7 | M | `case.parallel-agree`: verdicts and work counters equal at 1 and N threads |
 | p2.1 api | api core + api-edit, api-run (on sessions), api-doc; one JSON schema; one edit engine; edit counter | p1.5, p1.7a | L | `test.json-schema`; `counter.edit-work`; tool-to-old-crate edge count printed, falling from here on |
 | p2.2 editor gates | corpus completion replay, hover-types, broken files, cursor cases; bar measured on the old pipeline over files both pipelines accept, that subset ratcheted upward | p1.2 | M | the four checks built; bars recorded |
 | p2.3 cli, contest | re-plumb onto api; `judges.toml` replaces hard-coded judges in the same change; drop `migrate`; absorb wait, env | p2.1 | L | `test.cli-commands`, `test.layout`, `case.no-cxx`, `case.multitest-interactive` |
@@ -52,6 +53,8 @@ before the api, renames only at deletion.
 | p2.7 fmt, doc, wasm | re-plumb onto api; wasm last since it links cli, lint, lsp, stress | p2.3-p2.6 | M | their tests at baseline; wasm size ratchet; no old-crate edge |
 | p2.8 acceptance | friend-run scripted acceptance on the new binary | p2.7 | M | `accept.friend-run` passes at least as far as on the old binary |
 | p2.9 delete, rename | delete cpl-syntax, cpl-check, cpl-ir, cpl-interp, cpl-codegen, cpl-prover, cpl-facade, cpl-contract, cpl-conform; rename `cpl-next-*` to contract names in the same commit; arch bans the old names | p2.8 | S | crates gone; every gate above passes |
+| p2.10 slop drill | `xtask drill`: one seeded slop patch per guarded threat in `validation/slop-threats.md`, each refused by exactly its guard; the open gaps ranked there get guards (one-owner scan, `expect:`/guard-edit commit rules, declared check scopes, failure signatures on grouped debt, mutation sampling, `case.rules` per chapter, `escapes.toml`) | p2.9 | L | `drill.slop` |
+| p2.11 loop speed | full front-end-only corpus run < 3 min local; one changed case < 10 s; one-line compiler edit rebuild < 20 s | p2.9 | M | `bench.loop-full` |
 
 For every port step (p2.3-p2.7): per-suite test count and assertion count may not fall.
 p1.8 runs in gaps when a step is blocked. p2.2 can start as soon as p1.2 lands.

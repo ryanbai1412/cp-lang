@@ -400,3 +400,24 @@ tier = "blocking"
 oracle = "Session::run equals the one-shot run on every case, for interp and engine"
 built = false
 step = "p1.7a"
+
+[[check]]
+id = "case.parallel-agree"
+step = "p1.9"
+tier = "nightly"
+oracle = "every case's verdicts and the work counters are equal when the front end runs on 1 thread and on N"
+built = false
+
+[[check]]
+id = "drill.slop"
+step = "p2.10"
+tier = "blocking"
+oracle = "each seeded slop patch in tests/drill/ is refused by exactly the guard it names, and every threat validation/slop-threats.md marks guarded has a patch"
+built = false
+
+[[check]]
+id = "bench.loop-full"
+step = "p2.11"
+tier = "nightly"
+oracle = "a full front-end-only corpus run takes < 3 min, one changed case < 10 s, a one-line compiler edit's rebuild < 20 s, on the reference box"
+built = false

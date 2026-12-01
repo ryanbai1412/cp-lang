@@ -4,9 +4,10 @@
 use std::path::Path;
 
 const MIGRATION: &str = "plan/next/migration.md";
-const STEPS: [&str; 20] = [
+const STEPS: [&str; 23] = [
     "p1.1", "p1.2", "p1.3", "p1.3b", "p1.4", "p1.5", "p1.5a", "p1.6", "p1.7", "p1.7a", "p1.8",
-    "p2.1", "p2.2", "p2.3", "p2.4", "p2.5", "p2.6", "p2.7", "p2.8", "p2.9",
+    "p1.9", "p2.1", "p2.2", "p2.3", "p2.4", "p2.5", "p2.6", "p2.7", "p2.8", "p2.9", "p2.10",
+    "p2.11",
 ];
 const OLD_CRATES: [&str; 9] = [
     "cpl-syntax",
@@ -175,6 +176,8 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                 }
             }
         }
+        // Their checks.toml rows are the whole exit.
+        "p1.9" | "p2.10" | "p2.11" => {}
         _ if STEPS.contains(&step) => out.push(format!("no automated check yet: see {MIGRATION}")),
         _ => out.push(format!("unknown step; steps are {}", STEPS.join(", "))),
     }
