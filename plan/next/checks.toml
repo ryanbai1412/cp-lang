@@ -153,7 +153,8 @@ id = "bench.loop"
 step = "p1.3"
 tier = "nightly"
 oracle = "warm timings: hook < 10 s, focused one-crate loop < 60 s, one-line compiler edit rebuild < 20 s"
-built = false
+# `cargo xtask bench-loop`, trend in plan/next/loop.tsv (first: rebuild 1.4 s, crate loop 0.8 s, hook 1.7 s).
+built = true
 
 [[check]]
 id = "suite.declared"
