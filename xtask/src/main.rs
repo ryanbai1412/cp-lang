@@ -3,6 +3,7 @@ mod allow;
 mod arch;
 mod cases;
 mod check;
+mod ciwall;
 mod debt;
 mod exit;
 mod full;
@@ -23,6 +24,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        the conformance cases whose ids hold a PART, or the
                                        changed ones, into tests/status.tsv (C++ only with --cxx)
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
+  ci-wall                              ci.yml's wall time per finished run, into
+                                       plan/next/ci-wall.tsv; fails at 10 min or more
   full                                 the whole front-end suite in the background, on copies
                                        of the built binaries
   gap [--fix]                          plan/next/gap.md's crate line counts, measured
@@ -40,6 +43,7 @@ fn main() -> ExitCode {
         Some("arch") => arch::main(&root, rest),
         Some("cases") => cases::main(&root, rest),
         Some("check") => check::main(&root, rest),
+        Some("ci-wall") => ciwall::main(&root, rest),
         Some("test") => check::test_main(&root, rest),
         Some("full") => full::main(&root, rest),
         Some("gap") => gap::main(&root, rest),

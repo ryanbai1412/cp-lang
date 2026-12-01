@@ -166,7 +166,7 @@ id = "ci.wall"
 step = "p1.3"
 tier = "blocking"
 oracle = "the blocking workflow's own wall time < 10 min, read from the run and recorded in the trend file"
-built = false
+built = true
 
 [[check]]
 id = "req.linked"
