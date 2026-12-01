@@ -3,5 +3,6 @@
 pub mod build;
 pub mod ids;
 pub mod msg;
+pub mod ops;
 pub mod sym;
 pub mod unbuilt;

@@ -64,49 +64,7 @@ pub enum Assoc {
     Chain,
 }
 
-/// What a binary operator computes; a comparison is a [`CmpOp`].
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum BinOp {
-    Add,
-    Sub,
-    Mul,
-    Div,
-    Rem,
-    Pow,
-    BitAnd,
-    BitOr,
-    BitXor,
-    Shl,
-    Shr,
-    And,
-    Or,
-    Coalesce,
-    /// `<=>`.
-    Spaceship,
-}
-
-/// A link of a comparison chain: `a < b <= c` has two.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum CmpOp {
-    Eq,
-    Ne,
-    Lt,
-    Le,
-    Gt,
-    Ge,
-    In,
-    /// `not in`, two tokens read as one.
-    NotIn,
-}
-
-/// What a prefix operator computes.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum UnOp {
-    Pos,
-    Neg,
-    Not,
-    BitNot,
-}
+pub use cpl_next_base::ops::{BinOp, CmpOp, UnOp};
 
 /// What a binary row computes: a [`Assoc::Chain`] row is a comparison.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -266,72 +224,6 @@ pub fn prefix_op(token: TokenKind) -> Option<UnOp> {
         .map(|(.., op)| *op)
 }
 
-impl BinOp {
-    /// The operator written `text`: `@operator("+")` names [`BinOp::Add`].
-    pub fn from_spelling(text: &str) -> Option<BinOp> {
-        BINARY.iter().find_map(|b| match b.kind {
-            Kind::Bin(op) if b.spelling == text => Some(op),
-            _ => None,
-        })
-    }
-}
-
-impl CmpOp {
-    /// The comparison written `text`; `not in` is the prefix `not` before `in`.
-    pub fn from_spelling(text: &str) -> Option<CmpOp> {
-        if let Some(rest) = text.strip_prefix(UnOp::Not.spelling()) {
-            return match CmpOp::from_spelling(rest.strip_prefix(' ')?)? {
-                CmpOp::In => Some(CmpOp::NotIn),
-                _ => None,
-            };
-        }
-        BINARY.iter().find_map(|b| match b.kind {
-            Kind::Cmp(op) if b.spelling == text => Some(op),
-            _ => None,
-        })
-    }
-}
-
-impl UnOp {
-    /// The prefix operator written `text`.
-    pub fn from_spelling(text: &str) -> Option<UnOp> {
-        PREFIX
-            .iter()
-            .find(|(_, spelling, ..)| *spelling == text)
-            .map(|(.., op)| *op)
-    }
-
-    fn spelling(self) -> &'static str {
-        PREFIX
-            .iter()
-            .find(|(.., op)| *op == self)
-            .map_or("", |(_, spelling, ..)| spelling)
-    }
-}
-
-impl std::fmt::Display for BinOp {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let row = BINARY.iter().find(|b| b.kind == Kind::Bin(*self));
-        f.write_str(row.map_or("", |b| b.spelling))
-    }
-}
-
-impl std::fmt::Display for CmpOp {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if *self == CmpOp::NotIn {
-            return write!(f, "{} {}", UnOp::Not, CmpOp::In);
-        }
-        let row = BINARY.iter().find(|b| b.kind == Kind::Cmp(*self));
-        f.write_str(row.map_or("", |b| b.spelling))
-    }
-}
-
-impl std::fmt::Display for UnOp {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.spelling())
-    }
-}
-
 /// The binary operator a compound assignment's `OpEq` token applies: `+` in `+=`.
 pub fn compound(op_eq: &str) -> Option<BinOp> {
     BinOp::from_spelling(op_eq.strip_suffix('=')?)
@@ -349,4 +241,23 @@ pub fn levels(token: TokenKind) -> Vec<Level> {
         out.push(Level::Postfix);
     }
     out
+}
+
+#[cfg(test)]
+mod spelling_tests {
+    use super::*;
+
+    /// The precedence tables spell each operator as the operator spells itself.
+    #[test]
+    fn the_tables_spell_each_operator_as_it_spells_itself() {
+        for b in BINARY {
+            match b.kind {
+                Kind::Bin(op) => assert_eq!(b.spelling, op.spelling()),
+                Kind::Cmp(op) => assert_eq!(b.spelling, op.spelling()),
+            }
+        }
+        for (_, spelling, _, op) in PREFIX {
+            assert_eq!(*spelling, op.spelling());
+        }
+    }
 }

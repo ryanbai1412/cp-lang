@@ -7,4 +7,5 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+cpl-next-base.workspace = true
 cpl-diag.workspace = true

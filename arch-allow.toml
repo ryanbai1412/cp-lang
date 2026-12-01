@@ -26,7 +26,6 @@
 "cpl-next-ir -> cpl-diag" = 1
 "cpl-next-link -> cpl-diag" = 1
 "cpl-next-lower -> cpl-diag" = 1
-"cpl-next-lower -> cpl-next-syntax" = 1
 "cpl-next-own -> cpl-diag" = 1
 "cpl-stress -> cpl-syntax" = 1
 
