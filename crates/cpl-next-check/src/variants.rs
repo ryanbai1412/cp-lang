@@ -139,6 +139,7 @@ impl Infer<'_> {
                 ty: sub.ty(t),
                 mutable: false,
                 grows: false,
+                indexed: None,
                 named_only: false,
                 variadic: false,
                 default: e
@@ -182,6 +183,8 @@ impl Infer<'_> {
             let item = std::mem::replace(&mut self.b.item, s.item.clone());
             let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
             let generics = std::mem::replace(&mut self.b.generics, unnamed);
+            let shown = self.b.shown.clone();
+            self.b.shown.get_or_insert_with(|| generics.clone());
             let held = self.temp("$made", ty.clone());
             pre.push(TStmt::Let(held, made));
             let self_local = self.b.self_local.take();
@@ -234,6 +237,7 @@ impl Infer<'_> {
             self.b.self_local = self_local;
             self.b.made = outer;
             self.b.generics = generics;
+            self.b.shown = shown;
             TExpr {
                 kind: TK::Var(held),
                 ty,

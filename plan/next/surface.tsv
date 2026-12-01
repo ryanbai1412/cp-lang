@@ -41,6 +41,7 @@ crates/cpl-next-base/src/tool.rs	type Text
 crates/cpl-next-base/src/unbuilt.rs	enum Unbuilt
 crates/cpl-next-check/src/answers.rs	fn has_body
 crates/cpl-next-check/src/answers.rs	fn walks_fields
+crates/cpl-next-check/src/answers.rs	trait Keyed
 crates/cpl-next-check/src/domain.rs	struct Domains
 crates/cpl-next-check/src/free.rs	fn free_vars
 crates/cpl-next-check/src/free.rs	fn group_free
@@ -74,8 +75,8 @@ crates/cpl-next-check/src/lib.rs	struct TypedFn
 crates/cpl-next-check/src/lib.rs	struct Views
 crates/cpl-next-check/src/lib.rs	trait Consts
 crates/cpl-next-check/src/lib.rs	trait Cx
-crates/cpl-next-check/src/lib.rs	trait Keyed
 crates/cpl-next-check/src/lib.rs	type CtxSetting
+crates/cpl-next-check/src/lib.rs	use answers::Keyed
 crates/cpl-next-check/src/lib.rs	use answers::has_body
 crates/cpl-next-check/src/lib.rs	use answers::walks_fields
 crates/cpl-next-check/src/lib.rs	use cpl_next_ty::ty::VarRef

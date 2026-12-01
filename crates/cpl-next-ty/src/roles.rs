@@ -40,10 +40,13 @@ pub enum Role {
     Interactor,
     Lawful,
     Views,
+    /// The trait a read-only `[K]T` parameter's argument meets: the parameter is a template
+    /// over it (R07.5.11).
+    Indexed,
 }
 
 impl Role {
-    pub const ALL: [Role; 37] = [
+    pub const ALL: [Role; 38] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -81,6 +84,7 @@ impl Role {
         Role::Interactor,
         Role::Lawful,
         Role::Views,
+        Role::Indexed,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -124,6 +128,7 @@ impl Role {
             Role::Interactor => "interactor",
             Role::Lawful => "lawful",
             Role::Views => "views",
+            Role::Indexed => "indexed",
         }
     }
 }

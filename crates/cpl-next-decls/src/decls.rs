@@ -19,6 +19,7 @@ mod collect;
 mod domains;
 pub(crate) mod forms;
 mod impls;
+mod indexed;
 mod inherent;
 mod layer;
 mod marks;
@@ -165,6 +166,8 @@ pub struct Param {
     /// A jagged parameter's written range, whose ends name earlier parameters (`k: 0..=n`); `ty`
     /// is the range those ends reach. A call checks the argument into it (R06.4.1).
     pub written: Option<cpl_next_syntax::ast::Type>,
+    /// A read-only `[K]T` param's written type; `ty` is its template's type parameter (R07.5.11).
+    pub indexed: Option<Ty>,
 }
 #[derive(Clone, PartialEq)]
 pub struct StructDecl {
@@ -515,6 +518,8 @@ pub struct Roles {
     /// The `@role(views)` trait: a lent view reads as its source through it, and its getter is
     /// the key past a value's last, the end of the domain a list keys as `[D]T` (R07.4.17).
     pub views: Option<TraitId>,
+    /// The `@role(indexed)` trait: a read-only `[K]T` parameter takes any type meeting it (R07.5.11).
+    pub indexed: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches
@@ -1318,7 +1323,6 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             }
         }
     }
-    let written_heads = heads.len();
     let rests = rest_forms(d, &names, f);
     let mut rest_traits = Vec::new();
     for (r, form) in &rests {
@@ -1332,6 +1336,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             rest_traits.push(((*r, form.clone()), (tr, j)));
         }
     }
+    let tpls = indexed::params(d, f, sig.is_some(), &mut generics, &mut heads);
     let hidden = hidden_params(d, &heads, &mut generics);
     let doms: HashMap<Sym, Ty> = d.doms_in(m);
     let jag_in: Vec<(String, Option<cpl_next_syntax::ast::Type>)> = (f.params.iter())
@@ -1428,6 +1433,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             default: p.default.clone(),
             reject: reject(&mut cx, &item, p, &mut errors),
             written: jagged.map(|(_, t)| t),
+            indexed: None,
         });
     }
     let n_sets = cx.next_set.unwrap_or(0);
@@ -1524,7 +1530,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             (&mut bounds, &mut implied),
         );
     }
-    debug_assert!(written_heads <= heads.len());
+    indexed::apply(d, &tpls, &mut params, &hidden, (&mut bounds, &mut implied));
     // A decorator changes meaning, so one the slice does not implement refuses the program; it is
     // never skipped.
     let kind = DeclKind::Fn {

@@ -147,6 +147,15 @@ argument type gets its own instance, so `a.map(f)` is read in place and a slice 
   naming `[K]T`. A `List<T>` or `Str` parameter is not indexed and takes only its container.
 - Body: checked once against the bound (invariant 4): members come from `Indexed` and its
   supertraits. Instances: one per `A`, made by link like any generic's.
+- A body that reads the parameter as an owned `[K]T` (kept in a field, given to a non-template
+  `[K]T` slot, returned as one) needs the array itself: the body's check records it, as it records
+  a `-> _` result, and a call then fills `A` with `[K]T`, so a non-array argument is E0302 at the
+  call naming that need. A call inside the callee's own body takes it as needing the array. From
+  the first such read on, the body reads the template as `[K]T` everywhere (`needs_array`), so
+  its IR has no template left. Measured: 35 std diagnostics (Perm, LinearRmq, flow, bitset,
+  graph `with`) came from such bodies.
+- A fn with a template parameter named as a fn value is `(a, ..) => f(a, ..)`: each call
+  through the value is a direct call that fills the template.
 
 | Option | Verdict |
 |---|---|

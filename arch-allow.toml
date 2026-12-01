@@ -85,7 +85,7 @@
 "std-window/track-infers-element-from-sequence.cp" = 1
 
 [file-lines]
-"crates/cpl-next-check/src/call.rs" = 1750
+"crates/cpl-next-check/src/call.rs" = 1725
 "crates/cpl-next-check/src/domain.rs" = 950
 "crates/cpl-next-check/src/expr.rs" = 1925
 "crates/cpl-next-check/src/lambda.rs" = 850
@@ -231,7 +231,7 @@
 [hash-order]
 "crates/cpl-next-check/src/answers.rs" = 2
 "crates/cpl-next-check/src/assign.rs" = 1
-"crates/cpl-next-check/src/call.rs" = 2
+"crates/cpl-next-check/src/call.rs" = 1
 "crates/cpl-next-check/src/cell.rs" = 1
 "crates/cpl-next-check/src/domain.rs" = 3
 "crates/cpl-next-check/src/expr.rs" = 4

@@ -23,6 +23,7 @@ impl Checker<'_> {
         let mut a = cx.answered(typed, n, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
         a.per_instance = cx.per_instance.contains(&g);
+        a.needs_array = cx.array_reads(g);
         Some(a)
     }
     /// Whether fn `f`'s body walks a type parameter's fields (R08.2.13, `per_instance`),
@@ -127,4 +128,30 @@ pub fn walks_fields(
         let named = (n.ident()).and_then(|i| items.sym(i.text()));
         named.and_then(|s| names.fn_named(d.module, s)) == Some(fields)
     })
+}
+
+/// The answers of other bodies a check reads by key (structure.md change 1b), so its answer
+/// does not depend on which bodies were checked before it.
+pub trait Keyed {
+    /// The result the body of `-> _` fn `f` fixes (R02.9.3), checked alone, with no `_` left:
+    /// `None` when it fixes none, `f` declares none to fix or `f` is in a cycle of such fns,
+    /// whose calls read the result as declared.
+    fn ret(&self, f: FnId) -> Option<Ty>;
+    /// The read-only `[K]T` parameters of fn `f`, by position, its body reads as the array
+    /// itself (R07.5.11, `needs_array`), so a call fills their templates with `[K]T`: `None` for
+    /// a call inside the body it asks of, whose every such parameter takes the array.
+    fn needs_array(&self, f: FnId) -> Option<Vec<usize>>;
+    /// The row of the program's top-level value `t` as the whole top level's check leaves it
+    /// (`global`): `None` for a check that works it out itself.
+    fn global(&self, t: cpl_next_ty::ty::TopValueId) -> Option<Local>;
+    /// What fn `f`'s callers decide of the `@reject`ed defaults it takes, and what its own calls
+    /// decide (R06.4.17, `requires`): `None` for a check that has no answer to read.
+    fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;
+    /// The error of the cycle of `_`-result fns `f` is the first fn of (R02.9.7, `ret_cycle`).
+    fn ret_cycle(&self, f: FnId) -> Option<Msg>;
+    /// The E0319 errors of `f`'s calls that are a growing cycle's first (R08.2.10, `expansive`).
+    fn expansive(&self, f: FnId) -> Vec<Msg>;
+    /// Whether fn `f`'s body walks a type parameter's fields, so each concrete call of it
+    /// checks its own instance (R08.2.13, `per_instance`).
+    fn per_instance(&self, f: FnId) -> bool;
 }

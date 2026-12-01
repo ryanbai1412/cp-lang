@@ -1,5 +1,8 @@
-//! A lent view read where a lent value of its source's type is (R07.4.17, `Coercion::View`).
+//! A lent view read where a lent value of its source's type is (R07.4.17, `Coercion::View`),
+//! and a read-only `[K]T` parameter's template (R07.5.11).
 
+use super::call::{ArgValue, CallArg, Formal};
+use super::member::Called;
 use super::*;
 
 impl Infer<'_> {
@@ -31,5 +34,171 @@ impl Infer<'_> {
         [Role::List, Role::Str]
             .iter()
             .any(|r| self.role_structs.role_struct(*r) == Some(*s))
+    }
+
+    /// How `have` reads where `want` is wanted, when it does not fit it.
+    pub(super) fn reading(&mut self, have: &Ty, want: &Ty) -> Option<Read> {
+        if let Some((f, viewed)) = self.view_as(have, want) {
+            return Some(Read::View(f, viewed));
+        }
+        self.array_read(have, want).then_some(Read::Array)
+    }
+
+    /// `e` read as `want` the way `read` says.
+    pub(super) fn read_through(&mut self, read: Read, e: TExpr, want: &Ty) -> TExpr {
+        match read {
+            Read::View(f, viewed) => self.read_view(f, &viewed, e, want),
+            Read::Array => {
+                let ty = self.zonk(&e.ty);
+                self.coerce(TExpr { ty, ..e }, want)
+            }
+        }
+    }
+
+    /// The argument `a` to `formal`: a read-only `[K]T` fills its template (R07.5.11).
+    pub(super) fn formal_arg(&mut self, a: &CallArg, formal: &Formal<'_>) -> TArg {
+        match (&formal.indexed, formal.mutable) {
+            (Some((want, array)), false) => self.indexed_arg(a, want, &formal.ty, *array),
+            (Some(_), true) | (None, _) => self.arg(a, &formal.ty, formal.mutable),
+        }
+    }
+
+    /// For each parameter of fn `f`, whether its body reads it as the array itself, so a call
+    /// fills its template with `[K]T` (R07.5.11): every one, for a call inside that body.
+    pub(super) fn array_params(&self, f: FnId, fd: &decls::FnDecl) -> Vec<bool> {
+        if fd.params.iter().all(|p| p.indexed.is_none()) {
+            return vec![false; fd.params.len()];
+        }
+        let reads = self.keyed.needs_array(f);
+        (0..fd.params.len())
+            .map(|k| reads.as_ref().is_none_or(|r| r.contains(&k)))
+            .collect()
+    }
+
+    /// The argument `a` to a read-only `[K]T` parameter `want` whose template is `t`: `t` is
+    /// `want` when the argument fits or coerces to it, or the callee reads it as the array
+    /// (`array`); else the argument's own type, which the bound makes `Indexed<K, T>`, read in
+    /// place (R07.5.11).
+    pub(super) fn indexed_arg(&mut self, a: &CallArg, want: &Ty, t: &Ty, array: bool) -> TArg {
+        let written = match &a.value {
+            ArgValue::Written(x) => Some(x).filter(|x| !array && !matches!(x, next::Expr::Mut(_))),
+            ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => None,
+        };
+        let Some(x) = written else {
+            let v = self.arg(a, want, false);
+            self.unify(t, want);
+            return v;
+        };
+        let v = self.expr(x, Some(want));
+        let v = self.lift_item(v, want);
+        let (have, want_s) = (self.shallow(&v.ty), self.shallow(want));
+        let own = matches!(have, Ty::Struct(..))
+            && !self.fits(&have, &want_s)
+            && self.coercion(&have, &want_s).is_none()
+            && self.view_as(&have, &want_s).is_none();
+        if own {
+            self.unify(t, &have);
+            return TArg::Value(v);
+        }
+        self.unify(t, want);
+        TArg::Value(self.coerce(v, want))
+    }
+
+    /// The body's own read-only `[K]T` parameter whose template `t` is: its position, its type
+    /// parameter and the `[K]T` it is written as.
+    fn template_of(&self, t: &Ty) -> Option<(usize, usize, Ty)> {
+        let g = self.b.decl.filter(|_| self.inst.is_none())?;
+        let Ty::Param(i) = self.shallow(t) else {
+            return None;
+        };
+        (self.items.f(g).params.iter().enumerate()).find_map(|(k, p)| {
+            (p.ty == Ty::Param(i))
+                .then(|| p.indexed.clone())
+                .flatten()
+                .map(|a| (k, i, a))
+        })
+    }
+
+    /// The body reads its parameter `k`, of template `i`, as the array itself from here on.
+    fn read_as_array(&mut self, k: usize, i: usize, array: Ty) {
+        if let Some(g) = self.b.decl {
+            self.needs_array.insert((g, k));
+        }
+        self.b.arrays.push((i, array));
+    }
+
+    /// Whether `have` is the body's own read-only `[K]T` parameter's template, or has it as an
+    /// argument (a slice of it), and reads as `want` with it the array itself: the body then
+    /// reads it so everywhere, and its calls give it the array (R07.5.11, `needs_array`).
+    pub(super) fn array_read(&mut self, have: &Ty, want: &Ty) -> bool {
+        if !matches!(want, Ty::Struct(..)) || self.fits(have, want) {
+            return false;
+        }
+        let have = self.zonk(have);
+        let mut parts = vec![have.clone()];
+        if let Ty::Struct(_, args, _) = &have {
+            parts.extend(args.iter().cloned());
+        }
+        for part in parts {
+            let Some((k, i, array)) = self.template_of(&part) else {
+                continue;
+            };
+            let read = swapped(&have, &Ty::Param(i), &array);
+            let reads = self.fits(&read, want)
+                || self.coercion(&read, want).is_some()
+                || self.view_as(&read, want).is_some();
+            if reads {
+                self.read_as_array(k, i, array);
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Whether `rt` is the body's own read-only `[K]T` parameter's template, lacking member
+    /// `name` the array has (`a.ring`): the body then reads it as the array (R07.5.11).
+    pub(super) fn array_member(&mut self, rt: &Ty, name: &Called) -> bool {
+        let Some((k, i, array)) = self.template_of(rt) else {
+            return false;
+        };
+        let has = self.has_member(&array, name);
+        if has {
+            self.read_as_array(k, i, array);
+        }
+        has
+    }
+
+    /// Whether `t` has a member or an extending fn named `name`.
+    fn has_member(&self, t: &Ty, name: &Called) -> bool {
+        let sym = self.syms.get(name.text);
+        self.member_named(t, name.sym).is_some()
+            || sym.is_some_and(|n| decls::method_for(self.items, self.methods, n, t).is_some())
+    }
+
+    /// The read-only `[K]T` parameters, by position, fn `g`'s body reads as the array itself.
+    pub(super) fn array_reads(&self, g: FnId) -> Vec<usize> {
+        let mut out: Vec<usize> = (self.needs_array.iter())
+            .filter(|(f, _)| *f == g)
+            .map(|(_, k)| *k)
+            .collect();
+        out.sort_unstable();
+        out
+    }
+}
+
+/// How a value reads where a type it does not fit is wanted.
+pub(super) enum Read {
+    /// Through the `@view` fn, as the value it views (R07.4.17).
+    View(FnId, Ty),
+    /// With the body's own `[K]T` parameter's template as the array itself (R07.5.11).
+    Array,
+}
+
+/// `t` with `from` read as `to`, itself or as one of its arguments.
+fn swapped(t: &Ty, from: &Ty, to: &Ty) -> Ty {
+    let swap = |a: &Ty| if a == from { to.clone() } else { a.clone() };
+    match t {
+        Ty::Struct(s, args, sets) => Ty::Struct(*s, args.iter().map(swap).collect(), sets.clone()),
+        t => swap(t),
     }
 }

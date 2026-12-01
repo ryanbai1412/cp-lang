@@ -24,7 +24,7 @@ pub(super) fn push_heads(
 }
 
 /// Bounds as `(parameter, trait)` pairs.
-type Bounds = Vec<(usize, TraitRef)>;
+pub(super) type Bounds = Vec<(usize, TraitRef)>;
 
 /// Bound `r` of parameter `i`, the `key`th of its bound: its left-out arguments the parameters
 /// [`hidden_params`] gave them, then its defaults, pushed to `out`; what its trait says of its

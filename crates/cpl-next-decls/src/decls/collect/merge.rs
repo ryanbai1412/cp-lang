@@ -262,6 +262,7 @@ impl Decls {
             uniform: t(&|r| r.uniform),
             lawful: t(&|r| r.lawful),
             views: t(&|r| r.views),
+            indexed: t(&|r| r.indexed),
         }
     }
 

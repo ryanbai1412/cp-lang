@@ -809,7 +809,7 @@ impl<'a> Infer<'a> {
             tys: &tys,
             sets: &sets,
         };
-        let formals = self.formals(&sub, fd);
+        let formals = self.formals(&sub, m, fd);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);
@@ -969,7 +969,7 @@ impl<'a> Infer<'a> {
             tys: &tys,
             sets: &sets,
         };
-        let formals = self.formals(&sub, fd);
+        let formals = self.formals(&sub, m, fd);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);
@@ -1482,6 +1482,9 @@ impl<'a> Infer<'a> {
                 self.held_to(v, ranged)
             }
             None => {
+                if self.array_member(&rt, &name) {
+                    return self.member_on(recv, name, call, span, want, written_targs);
+                }
                 if let Some((was, help)) = self.renamed(&rt, recv.span, name, call) {
                     let (code, text) = match was {
                         Some(now) => (

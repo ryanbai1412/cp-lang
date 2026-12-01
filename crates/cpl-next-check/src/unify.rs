@@ -80,7 +80,10 @@ impl<'a> Infer<'a> {
                 // An instance copy reads its type parameters as their arguments (R08.2.13).
                 Ty::Param(i) => match self.inst.as_ref().and_then(|a| a.get(*i)) {
                     Some(n) => n,
-                    None => break t,
+                    None => match self.b.arrays.iter().find(|(j, _)| j == i) {
+                        Some((_, n)) => n,
+                        None => break t,
+                    },
                 },
                 Ty::Field(e, k) => match self.field_tys(e).and_then(|(_, f)| f.into_iter().nth(*k))
                 {
@@ -493,7 +496,7 @@ impl<'a> Infer<'a> {
             self.items,
             self.role_structs.role_struct(Role::Option),
             &self.domains,
-            &self.b.generics,
+            self.b.shown.as_ref().unwrap_or(&self.b.generics),
             &|t| self.shallow(t),
             t,
         )
@@ -1435,9 +1438,7 @@ impl<'a> Infer<'a> {
                     span,
                 }
             }
-            _ if let Some((f, viewed)) = self.view_as(&have, &want_s) => {
-                self.read_view(f, &viewed, e, &want_s)
-            }
+            _ if let Some(read) = self.reading(&have, &want_s) => self.read_through(read, e, want),
             _ => {
                 let downstream = self.mentions_error(&have) || self.mentions_error(&want_s);
                 // As written, so a copy's parameter type stays one for link (R08.2.13).

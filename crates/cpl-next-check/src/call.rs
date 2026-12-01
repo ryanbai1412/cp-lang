@@ -580,7 +580,7 @@ impl Infer<'_> {
                 _ => {}
             }
         }
-        let mut formals = self.formals(&sub, fd);
+        let mut formals = self.formals(&sub, f.decl, fd);
         for p in &mut formals {
             p.ty = self.fresh_sets(&p.ty);
         }
@@ -746,7 +746,7 @@ impl Infer<'_> {
                     tys: &f.targs,
                     sets: &f.sets,
                 };
-                self.formals(&sub, items.f(f.decl))
+                self.formals(&sub, f.decl, items.f(f.decl))
             }
             _ => (ps.into_iter().enumerate())
                 .map(|(k, ty)| {
@@ -761,6 +761,7 @@ impl Infer<'_> {
                         ty,
                         mutable,
                         grows: false,
+                        indexed: None,
                         named_only: false,
                         variadic: false,
                         default: None,
@@ -799,6 +800,8 @@ pub(super) struct Formal<'d> {
     pub mutable: bool,
     /// Written `List<T>` or `Str`: a lent view does not fill it (R07.4.17).
     pub grows: bool,
+    /// A read-only `[K]T` as the call has it; true when the callee reads it as the array.
+    pub indexed: Option<(Ty, bool)>,
     pub named_only: bool,
     pub variadic: bool,
     /// Its expression, read in the module and with spans from the item that declares it, and
@@ -1158,7 +1161,7 @@ impl Infer<'_> {
                         }
                         _ => {
                             self.b.no_view = formals[i].grows;
-                            let arg = self.arg(a, &formals[i].ty, formals[i].mutable);
+                            let arg = self.formal_arg(a, &formals[i]);
                             self.b.no_view = false;
                             Some(arg)
                         }
@@ -1398,7 +1401,7 @@ impl Infer<'_> {
         }
         self.b.scopes.pop();
     }
-    fn arg(&mut self, a: &CallArg, pty: &Ty, pmut: bool) -> TArg {
+    pub(super) fn arg(&mut self, a: &CallArg, pty: &Ty, pmut: bool) -> TArg {
         let x = match &a.value {
             ArgValue::Written(x) => x,
             ArgValue::Checked(v) => {
@@ -1500,51 +1503,28 @@ impl Infer<'_> {
             }
         }
     }
-    /// A default is read where its fn or struct is declared: none of the caller's names are seen,
-    /// and the declaration's type parameters name this call's types (`id: F = F.zero`).
-    fn default_arg(
-        &mut self,
-        (e, m, item): (&next::Expr, ModId, ItemId),
-        named: &[(Sym, Ty)],
-        ty: &Ty,
-    ) -> TExpr {
-        // The caller's type parameters stay unnamed but still number a lambda's: `by: T -> K =
-        // x => x` read in a generic fn is an instance per the caller's type arguments.
-        let blank = self.b.syms.intern(self.syms, "");
-        let unnamed = vec![blank; self.b.generics.len()];
-        let module = std::mem::replace(&mut self.b.module, m);
-        let item = std::mem::replace(&mut self.b.item, item);
-        let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
-        let self_local = self.b.self_local.take();
-        let generics = std::mem::replace(&mut self.b.generics, unnamed);
-        let mut doms = self.b.doms.clone();
-        doms.extend(named.iter().cloned());
-        let doms = std::mem::replace(&mut self.b.doms, doms);
-        let v = self.expr(e, Some(ty));
-        let v = self.coerce(v, ty);
-        self.b.module = module;
-        self.b.item = item;
-        self.b.scopes = scopes;
-        self.b.self_local = self_local;
-        self.b.generics = generics;
-        self.b.doms = doms;
-        v
-    }
     /// The parameters of a fn as a call binds them.
-    pub(super) fn formals<'d>(&self, sub: &Subst, fd: &'d decls::FnDecl) -> Vec<Formal<'d>> {
+    pub(super) fn formals<'d>(
+        &self,
+        sub: &Subst,
+        f: FnId,
+        fd: &'d decls::FnDecl,
+    ) -> Vec<Formal<'d>> {
         let named = named_params(&fd.generics, sub);
+        let arrays = self.array_params(f, fd);
         let owner = match fd.owner {
             Some(decls::Owner::Struct(s)) => Some(s),
             _ => None,
         };
-        (fd.params.iter())
-            .map(|p| Formal {
+        (fd.params.iter().enumerate())
+            .map(|(k, p)| Formal {
                 label: &p.label,
                 name: &p.name,
                 written: p.written.clone(),
                 ty: sub.ty(&p.ty),
                 mutable: p.mutable,
                 grows: self.grows(&p.ty),
+                indexed: p.indexed.as_ref().map(|t| (sub.ty(t), arrays[k])),
                 named_only: p.named_only,
                 variadic: p.variadic,
                 default: (p.default.as_ref())

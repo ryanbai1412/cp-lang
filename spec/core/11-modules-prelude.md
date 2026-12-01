@@ -145,6 +145,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `from_int` | `FromInt` | an `Int` where a struct with an impl of the trait is expected, and an `Int` operand of `+`, `-` or `*` beside one: the impl's `from_int` of it (R04.4.28) |
 | `counted` | `Sized` | the trait whose one fn counts the positions of `domain V = xs` (R04.2.29) |
 | `views` | `Window` | the trait a lent `Slice<S>` reads as an `S` through, whose getter is the key past a value's last: a list where `[D]T` is wanted keys `0..` it (R07.4.17) |
+| `indexed` | `Indexed` | the trait a read-only `[K]T` parameter's argument meets: the parameter is a template over it, so a view or `a.map(f)` is read in place (R07.5.11) |
 | `range_bounds` | `RangeEnds<D>` | the trait whose first and second fns give the cuts `[r]T` covers (R04b.1.5) |
 | `endpoint` | `Endpoint` | the trait on a range's end type whose associated type `Range` is the struct `lo..hi` is: `Range<D>` for a domain `D`, `RealRange` for `F64` (decision 456) |
 | `tuple` | `Tuple1<A>`, `Tuple2<A, B>` and the rest | the struct an n-tuple of its field count is, one filler per field count |

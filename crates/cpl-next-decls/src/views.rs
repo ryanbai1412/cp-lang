@@ -276,8 +276,7 @@ pub trait Names {
     fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_next_ty::ty::TopValueId>;
     /// Module `m`'s names, for closest-name candidates: one module's answer.
     fn names(&self, m: ModId) -> Vec<(Sym, Named)>;
-    /// The std modules that export `name` as `pub`, in module order: where a `use` fix
-    /// finds it.
+    /// The std modules that export `name` as `pub`, in module order: where a `use` fix finds it.
     fn exporters(&self, name: Sym) -> Vec<ModId>;
     /// Module `m`'s dotted name (`std.seq`).
     fn module_name(&self, m: ModId) -> &str;
@@ -533,6 +532,7 @@ impl RoleRows for Decls {
             Role::Uniform => self.roles.uniform,
             Role::Lawful => self.roles.lawful,
             Role::Views => self.roles.views,
+            Role::Indexed => self.roles.indexed,
             _ => None,
         }
     }

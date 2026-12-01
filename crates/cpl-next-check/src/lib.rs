@@ -26,6 +26,7 @@ mod assign;
 mod call;
 mod cases;
 mod counted;
+mod defaults;
 mod domain;
 pub use domain::Domains;
 mod entry;
@@ -617,6 +618,9 @@ struct Infer<'a> {
     /// The fns whose body walks or builds a type parameter's fields: each instance a concrete
     /// call reaches is checked on its own (R08.2.13).
     per_instance: HashSet<FnId>,
+    /// Each fn's read-only `[K]T` parameters, by position, its body reads as the array itself
+    /// (R07.5.11, `needs_array`).
+    needs_array: std::collections::BTreeSet<(FnId, usize)>,
     /// Whether this check only asks which fns walk a type parameter's fields, so its calls'
     /// instances are not asked for (`finish_walks`).
     walks_only: bool,
@@ -676,6 +680,12 @@ struct Body {
     /// A block's `@memo` fn's `f.clear`, by the fn's binding (R06.4.1).
     memo_clears: HashMap<VarRef, VarRef>,
     decl: Option<FnId>,
+    /// Its read-only `[K]T` parameters' templates it reads as the array itself, each with that
+    /// array: every type naming one reads the array there (R07.5.11, `needs_array`).
+    arrays: Vec<(usize, Ty)>,
+    /// The caller's type parameters' names while a default is read with them unnamed: its
+    /// diagnostics still name the caller's types (R06.1.5).
+    shown: Option<Vec<Sym>>,
     /// A library const's initializer: a body of its own, with locals, though no fn's.
     /// The library const whose initializer this body is.
     konst: Option<cpl_next_base::ids::ItemNo>,
@@ -823,6 +833,8 @@ impl Body {
             owned: HashMap::new(),
             memo_clears: HashMap::new(),
             decl: None,
+            arrays: Vec::new(),
+            shown: None,
             konst: None,
             generics: Vec::new(),
             n_sets: 0,
@@ -897,27 +909,7 @@ pub fn top_decided(keyed: &dyn Keyed, calls: &[(SourceId, FnId, Vec<Ty>)]) -> Ve
     requires::decided_at_top(calls, &requires)
 }
 
-/// The answers of other bodies a check reads by key (structure.md change 1b), so its answer
-/// does not depend on which bodies were checked before it.
-pub trait Keyed {
-    /// The result the body of `-> _` fn `f` fixes (R02.9.3), checked alone, with no `_` left:
-    /// `None` when it fixes none, `f` declares none to fix or `f` is in a cycle of such fns,
-    /// whose calls read the result as declared.
-    fn ret(&self, f: FnId) -> Option<Ty>;
-    /// The row of the program's top-level value `t` as the whole top level's check leaves it
-    /// (`global`): `None` for a check that works it out itself.
-    fn global(&self, t: cpl_next_ty::ty::TopValueId) -> Option<Local>;
-    /// What fn `f`'s callers decide of the `@reject`ed defaults it takes, and what its own calls
-    /// decide (R06.4.17, `requires`): `None` for a check that has no answer to read.
-    fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;
-    /// The error of the cycle of `_`-result fns `f` is the first fn of (R02.9.7, `ret_cycle`).
-    fn ret_cycle(&self, f: FnId) -> Option<Msg>;
-    /// The E0319 errors of `f`'s calls that are a growing cycle's first (R08.2.10, `expansive`).
-    fn expansive(&self, f: FnId) -> Vec<Msg>;
-    /// Whether fn `f`'s body walks a type parameter's fields, so each concrete call of it
-    /// checks its own instance (R08.2.13, `per_instance`).
-    fn per_instance(&self, f: FnId) -> bool;
-}
+pub use answers::Keyed;
 
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
 /// incremental.md`). The driver works each out by running it on the engine, the one evaluator,
@@ -1013,6 +1005,7 @@ impl<'a> Checker<'a> {
             ctx_pending: Vec::new(),
             inst: None,
             per_instance: HashSet::new(),
+            needs_array: Default::default(),
             walk_errs: Vec::new(),
             walks_only: false,
             inst_done: Vec::new(),
@@ -1468,6 +1461,7 @@ impl<'a> Checker<'a> {
             adds,
             grows: Vec::new(),
             per_instance: false,
+            needs_array: Vec::new(),
             domains: cx.domains.since(&Domains::default()),
         };
         (top, cx)

@@ -712,7 +712,13 @@ impl<'a> Infer<'a> {
             .fn_named(self.b.module, n)
             .filter(|_| self.declared(n))?;
         let fd = self.items.f(d);
-        let rest = fd.params.get(ps.len()..).filter(|r| !r.is_empty())?;
+        // A read-only `[K]T` parameter is a template: each call through the value is a direct
+        // call that fills it (R07.5.11).
+        let template = fd.params.iter().any(|p| p.indexed.is_some());
+        let rest = fd
+            .params
+            .get(ps.len()..)
+            .filter(|r| template || !r.is_empty())?;
         if !rest.iter().all(|p| p.default.is_some() || p.variadic)
             || fd.params[..ps.len()].iter().any(|p| p.variadic)
         {

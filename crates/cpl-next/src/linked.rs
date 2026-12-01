@@ -806,6 +806,10 @@ pub(crate) struct DbKeyed<'a> {
     build: Build,
 }
 impl<'a> DbKeyed<'a> {
+    /// Fn `f`'s key in the per-fn answers this check reads.
+    fn at(&self, f: cpl_next_ty::ty::FnId) -> <Body as Query>::Key {
+        (self.scope.clone(), self.build.clone(), self.tops, f)
+    }
     pub(crate) fn program(db: &'a Db, root: &FileId, build: &Build) -> Self {
         let (scope, tops, build) = (Scope::Program(root.clone()), true, build.clone());
         DbKeyed {
@@ -957,15 +961,20 @@ impl<'a> DbKeyed<'a> {
     }
 }
 impl crate::check::Keyed for DbKeyed<'_> {
+    fn needs_array(&self, f: cpl_next_ty::ty::FnId) -> Option<Vec<usize>> {
+        let key = (self.scope.clone(), self.build.clone(), false, f);
+        match self.db.read_cycle::<Body>(&key) {
+            Ok(Some(a)) => Some(a.0.needs_array.clone()),
+            Err(DbError::Cycle { .. }) => None,
+            Ok(None) | Err(_) => Some(Vec::new()),
+        }
+    }
     fn per_instance(&self, f: cpl_next_ty::ty::FnId) -> bool {
         let key = (self.scope.clone(), self.build.clone(), f);
         self.db.get::<PerInstance>(&key).unwrap_or(false)
     }
     fn expansive(&self, f: cpl_next_ty::ty::FnId) -> Vec<cpl_next_decls::diag::Msg> {
-        let got = self
-            .db
-            .get::<Expansive>(&(self.scope.clone(), self.build.clone(), self.tops, f));
-        got.unwrap_or_default()
+        self.db.get::<Expansive>(&self.at(f)).unwrap_or_default()
     }
     fn ret(&self, f: cpl_next_ty::ty::FnId) -> Option<cpl_next_ty::ty::Ty> {
         let key = (self.scope.clone(), self.build.clone(), f);
@@ -981,16 +990,10 @@ impl crate::check::Keyed for DbKeyed<'_> {
         &self,
         f: cpl_next_ty::ty::FnId,
     ) -> Option<std::sync::Arc<crate::check::Inherited>> {
-        let got = self
-            .db
-            .get::<Requires>(&(self.scope.clone(), self.build.clone(), self.tops, f));
-        got.ok().map(|s| s.0)
+        self.db.get::<Requires>(&self.at(f)).ok().map(|s| s.0)
     }
     fn ret_cycle(&self, f: cpl_next_ty::ty::FnId) -> Option<cpl_next_decls::diag::Msg> {
-        let got = self
-            .db
-            .get::<RetCycle>(&(self.scope.clone(), self.build.clone(), self.tops, f));
-        answered(got)
+        answered(self.db.get::<RetCycle>(&self.at(f)))
     }
     fn global(&self, t: cpl_next_ty::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {

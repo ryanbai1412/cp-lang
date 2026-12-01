@@ -4700,11 +4700,19 @@ core-07/indexed-builtins.cp	check	next	pass
 core-07/indexed-builtins.cp	run	canonical	pass	
 core-07/indexed-builtins.cp	run	engine	pass	
 core-07/indexed-builtins.cp	run	interp	pass	
+core-07/indexed-param-fn-value.cp	check	next	pass	
+core-07/indexed-param-fn-value.cp	run	canonical	pass	
+core-07/indexed-param-fn-value.cp	run	engine	pass	
+core-07/indexed-param-fn-value.cp	run	interp	pass	
 core-07/indexed-param-keeps-view-keys.cp	check	next	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	canonical	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	engine	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	interp	pass	
-core-07/indexed-param-takes-views.cp	check	next	wrong-reject	check: program:6:41: E0302: expected `Array<V, Int>`, found `Mapped<Array<V, Int>, Int, Int>`
+core-07/indexed-param-read-as-array.cp	check	next	pass	
+core-07/indexed-param-takes-views.cp	check	next	pass	
+core-07/indexed-param-takes-views.cp	run	canonical	pass	
+core-07/indexed-param-takes-views.cp	run	engine	pass	
+core-07/indexed-param-takes-views.cp	run	interp	pass	
 core-07/indexed-views.cp	check	next	pass	
 core-07/indexed-views.cp	run	canonical	pass	
 core-07/indexed-views.cp	run	cpp	pass	
@@ -4931,7 +4939,7 @@ core-07/rev-traits-come-from-std-impls.cp	run	cpp	pass
 core-07/rev-traits-come-from-std-impls.cp	run	engine	pass	
 core-07/rev-traits-come-from-std-impls.cp	run	interp	pass	
 core-07/rev-view-is-not-indexable.cp	check	next	pass	
-core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	check	next	wrong-reject	check: program:8:13: E0302: expected `Array<P, Int>`, found `Rev<Array<P, Int>>`
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	check	next	wrong-reject	check: program:8:7: E0606: `Rev<Array<P, Int>>` does not implement `Indexed`
 core-07/rotate-needs-var.cp	check	next	wrong-error	wanted E0401 on line 5, got: check: program:5:1: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-07/rotate.cp	check	next	pass	
 core-07/rotate.cp	run	canonical	pass	

@@ -95,6 +95,8 @@ pub struct BodyAnswer {
     /// Whether it walks a type parameter's fields, so each instance link reaches is checked
     /// on its own (R08.2.13).
     pub per_instance: bool,
+    /// Its read-only `[K]T` parameters, by position, it reads as the array itself (R07.5.11).
+    pub needs_array: Vec<usize>,
     /// The domains its body declares or settles, each by its key.
     pub domains: Vec<(DomId, super::DomInfo)>,
 }
@@ -184,6 +186,7 @@ impl Infer<'_> {
             adds: self.own_adds(),
             grows: Vec::new(),
             per_instance: false,
+            needs_array: Vec::new(),
             domains: self.domains.since(before),
         }
     }
