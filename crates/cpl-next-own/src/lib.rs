@@ -360,10 +360,10 @@ impl Eq for Sums {}
 /// The lend errors (E0602, E0603) of the bodies among `funcs` that name no type parameter,
 /// said per item before link (R7), each with its body's key; and what each body among `funcs`
 /// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies.
-pub fn item_lends<'a>(
+pub fn item_lends(
     d: &dyn OwnInputs,
     outside: &Sums,
-    funcs: Vec<&'a Func<Ty>>,
+    funcs: Vec<&Func<Ty>>,
     globals: &[cpl_next_ir::ir::GlobalDecl<Ty>],
 ) -> (
     Sums,
