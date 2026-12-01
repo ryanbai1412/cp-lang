@@ -17,6 +17,8 @@
 | A13 | `let m = xs.filter(p).map(f)`: `map` lends its receiver, a `Filtered` temporary | would reject: lends a temporary that dies at the statement's end | a temporary lent by a `let` initializer lives as long as the binding (as in C++ and Rust) |
 | A14 | place pair `last(self) -> lends T` / `last(mut self) -> lends mut T`: `xs.last() += xs.last()`, `f(xs.last())` with `f(mut a)`, `let r = xs.last(); r += 1` | ok: the form follows syntax (written, `mut` param, `mut` receiver); the first is checked as `xs[i] += xs[j]` is; `r` is a read lend, so `r += 1` is the usual write-through-read error | none; one form per call, picked without types or bodies |
 
+| A15 | `fn evens(xs: List<Str>) -> lends(xs) List<Str>`: is the result a view of `xs` or a new list of pointers into it? | ambiguity: the two lay out differently and the caller compiles against the signature | `lends` on a result is a place only; borrowed items are marked on the type argument: `-> List<lends(xs) Str>` (design 4) |
+| A16 | `var out = []; for x in xs: out.push(x)` vs `fn fill(mut out: List<Str>, xs: List<Str>)` doing the same | under "a `mut` arg becomes lent after the call", `out`'s type would change mid-body | a local's marks are inferred once over its body, so `out` is `List<lends(xs) Str>` throughout; a `mut` param's marks are fixed by its signature, so `fill` is an error in `fill` |
 Open: A1 needs a grid row (mut arg x lent type argument); A2 needs a lowering design note
-and an instance-count estimate. A12-A14 need grid rows (lending impl x `mut`/`var` source;
+and an instance-count estimate. A12-A16 need grid rows (lending impl x `mut`/`var` source;
 let-extended temporary; place pair x each context).

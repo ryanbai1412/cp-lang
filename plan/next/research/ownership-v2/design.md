@@ -102,6 +102,30 @@ marks, and after the call every `mut` argument whose type mentions it lends that
 (adversarial A1). Marks are part of the instance key: lowering lays out a lent `T` as a pointer
 (A2).
 
+**Writing marks.** A mark is written `lends(P)` before a type argument: `List<lends(xs) Str>` is
+an owned list whose items borrow `xs`, which is what `xs.filter(p).collect()` returns. Hover,
+diagnostics and docs show marks in that spelling; `Str@xs` is shorthand in these notes only.
+`lends` before a result means a place inside its sources, never a container of borrowed items,
+so a caller knows the layout from the signature (A15):
+
+```
+fn window(xs: List<Str>, l: Int) -> lends List<Str>     # a view: a pointer into xs
+fn evens(xs: List<Str>) -> List<lends(xs) Str>          # a new list of pointers into xs
+fn names(xs: List<Str>) -> List<Str>                    # a new list of owned strings
+```
+
+A signature's marks are fixed: unwritten means owned. A local's marks are inferred once over
+its body, like its element type, and never change after it is declared: in `var out = []`
+followed by `for x in xs: out.push(x)`, `out` is `List<lends(xs) Str>` from its declaration.
+A written local type leaves its marks inferred (`var out: List<Str> = []` is the same program).
+So the `mut`-argument rule (A1) is a constraint on the inferred marks of the `mut` argument,
+not a change to its type; for a `mut` param, whose marks the signature fixes, it is an error
+(A16). Inference is per body and reads only signatures, so it keeps checking once and
+incremental.
+
+A diagnostic that blames a mark names its origin: "`ys` borrows `xs`: its items come from
+`xs.filter(p)` (line 3)", from the call that bound the type argument.
+
 ## 5. Loops and generators
 
 - `for x in s` calls `s.each()`; the item's kind is the yield's kind. Lent items borrow the
