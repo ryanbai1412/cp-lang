@@ -48,3 +48,20 @@ Running `bench/corpus_p95_bench.py` against `cpl-next --cpp` through a shim (`bu
 over 969 candidate ports. Found on the way: the harness itself is broken (`label` shadowed by a
 loop variable, `UnboundLocalError` on every port; imports `max_n_audit`, which no longer
 exists). Result pending.
+
+## S-cold-run: cold `cpl run` of `print(1)`
+
+`cpl-next p1.cp` (interpreter) 0.82–0.90 s, 256–269 MB RSS; nearly all of it is the std
+declaration floor measured above. Budget `cli.run-latency` (300 ms warm, 200-line file) cannot
+be met cold without the std artifact; with it, the remaining per-file cost is parse + check of
+the user's items. Conclusion: the artifact is load-bearing for cli, wasm and the case runner,
+and is the first S0 work item in the plan.
+
+## S-std-artifact: status
+
+Std source is 2.53 MB in 60,268 lines. Declarations take about 230 MB in memory (RSS above),
+which says the in-memory form is the problem, not the source size. A serialized artifact has
+not been prototyped; its size and load time are measured as the plan's first step (S0), with a
+go/no-go gate: load < 20 ms and size < 2 MB, else fall back to a lazily checked std from source
+with an on-disk cache (db.md section 9). Not measured here because a prototype needs the
+item-table serialization that the plan builds anyway.
