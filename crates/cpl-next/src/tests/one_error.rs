@@ -1,0 +1,250 @@
+//! A refusal is said once: what follows from an error says nothing more.
+
+use super::*;
+
+/// A diagnostic's span is in the user's file, past the modules placed before it.
+/// Link stops at an instantiation that does not end, leaving a partial program; ownership
+/// walks none of it, so link's error is the program's one diagnostic. Growth through a
+/// trait's fn is the one check's R08.2.10 edges do not follow yet (decision 722).
+#[test]
+fn an_instantiation_that_does_not_end_is_links_one_error() {
+    let src = "trait Foo:\n    fn f(self) -> Int\nstruct Box<T>:\n    v: T\n\
+               fn go<T: Foo>(x: T) -> Int = x.f()\nimpl Foo for Box<T>:\n    \
+               fn f(self) -> Int = go(Box(v: self))\nimpl Foo for Int:\n    \
+               fn f(self) -> Int = self\nprint(go(Box(v: 1)))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].starts_with("link: program:5:1: E0319"), "{ds:#?}");
+}
+
+/// A fn passing itself a closure that holds its own function argument grows without end:
+/// check's R08.2.10 edges find it before link instantiates anything (decision 722).
+#[test]
+fn a_closure_wrapped_on_every_call_is_checks_one_error() {
+    let src = include_str!("../../tests/programs/t05_recursive_closure.cp");
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].starts_with("check: program:12:5: E0319"), "{ds:#?}");
+}
+
+#[test]
+fn diagnostic_is_placed_in_the_program() {
+    let src = "let a = 1\nlet b = 2\nprint(a +  zz)\n";
+    let d = &diags(src)[0];
+    let at = d.at.as_ref().expect("placed");
+    assert_eq!((at.file.as_str(), at.line, at.col), (PROGRAM, 3, 12));
+    assert_eq!(&src[at.span.start as usize..at.span.end as usize], "zz");
+    assert_eq!(
+        d.to_string(),
+        "check: program:3:12: E0201: no `zz` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let zz = todo`"
+    );
+}
+
+/// A bound a default's expression leaves is placed in the default, not by the caller's item
+/// (R06.1.5).
+#[test]
+fn a_defaults_bound_is_placed_in_the_default() {
+    let src = "fn g<T>(xs: List<T>, of: T -> F64 = x => F64(x)) -> F64 = 0.0\nprint(g([\"a\"]))\n";
+    let d = &diags(src)[0];
+    let at = d.at.as_ref().expect("placed");
+    assert_eq!((at.file.as_str(), at.line, at.col), (PROGRAM, 1, 42), "{d}");
+}
+
+/// A fn refused as declared is that one refusal: its body and its calls say nothing more.
+#[test]
+fn a_refused_fn_is_one_refusal() {
+    let src = "@cache\nfn f(n: Int) -> Int = n + nope\nprint(f(3) + 1, f(true).len)\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds, ["decls: program:1:1: slice: decorator `@cache`"]);
+}
+
+/// A diagnostic is data: its code, its place in its file and, for a refusal, the feature.
+#[test]
+fn a_diagnostic_is_its_code_place_and_feature() {
+    let json = |src: &str| (diags(src).iter().map(|d| d.json())).collect::<Vec<_>>();
+    let verdict = &json("print(1)\nlet x: Int = \"a\"\n")[0];
+    for part in [
+        r#""code":"E0302""#,
+        r#""file":"program""#,
+        r#""line":2"#,
+        r#""refusal":null"#,
+    ] {
+        assert!(verdict.contains(part), "{part} in {verdict}");
+    }
+    let refusal = &json("let x = 1.5\nprint(x % 2.0)\n")[0];
+    for part in [
+        r#""code":"E0501""#,
+        r#""refusal":"FloatOperator""#,
+        r#""text":"check: program:2:7: slice: "#,
+    ] {
+        assert!(refusal.contains(part), "{part} in {refusal}");
+    }
+}
+
+/// A refusal under a written type, on a `let` or a lambda's parameter, prints its feature
+/// text: a refusal re-reported by its text alone was an empty E9999 (core-01/mod-pow).
+#[test]
+fn a_refusal_prints_its_feature_text() {
+    let src = "type Z = Str of \"01\"\nlet x: Z = \"0\"\nlet f = (y: Z) => y\nprint(x)\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert!(ds.iter().all(|d| !d.contains("E9999")), "{ds:?}");
+    let typed = |line: u32| format!("check: program:{line}:");
+    for line in [2, 3] {
+        let at = ds.iter().find(|d| d.starts_with(&typed(line)));
+        assert!(
+            at.is_some_and(|d| d.contains("slice: type Alphabet")),
+            "line {line}: {ds:?}"
+        );
+    }
+}
+
+/// A `let .. else` of an error binds its name to the error: its uses say nothing more.
+#[test]
+fn a_let_else_of_an_error_binds_the_error() {
+    let src = "let order = nope(3) else:\n    return\nprint(order[0], order.len)\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds, ["check: program:1:13: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
+}
+
+/// A `let` of a refused value leaves its name the error, so its uses say nothing more.
+#[test]
+fn a_refused_value_leaves_its_name_the_error() {
+    let only_refusals = |src: &str| {
+        let ds = diags(src);
+        assert!(
+            ds.iter().all(Diag::is_refusal),
+            "{:?}",
+            ds.iter().map(|d| d.to_string()).collect::<Vec<_>>()
+        );
+    };
+    only_refusals("struct P<T>:\n    a: T\nlet v = P<Int>\nlet q = v + 1\nprint(q.nope)\n");
+}
+
+/// `x = v` with no `x` declared says so once, as old does: the later use says nothing more.
+#[test]
+fn a_name_assigned_before_it_is_declared_is_one_error() {
+    let ds: Vec<String> = diags("x = 5\nprint(x)\n")
+        .iter()
+        .map(|d| d.to_string())
+        .collect();
+    assert_eq!(ds, ["check: program:1:1: E0201: `x` is assigned before it is declared\n  = help: a name is declared where it first gets a value: `let x = ...`"]);
+}
+
+/// A spelling from another language gets the habit table's help, as old gives it.
+#[test]
+fn a_foreign_name_gets_its_habit_help() {
+    use cpl_diag::habits::{help, Kind};
+    for (src, name, kind) in [
+        ("print(stoi(\"3\"))\n", "stoi", Kind::Call),
+        ("print(True)\n", "True", Kind::Value),
+    ] {
+        let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+        let want = format!(
+            "no `{name}` in scope\n  = help: {}",
+            help(kind, name).unwrap()
+        );
+        assert!(ds.len() == 1 && ds[0].ends_with(&want), "{src}: {ds:?}");
+    }
+}
+
+/// `None` beside an operand that is the error is the error, and so is the comparison.
+#[test]
+fn none_beside_an_error_says_nothing_more() {
+    let src = "print(nope(3) == None)\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds, ["check: program:1:7: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
+}
+
+/// A missing impl is named at its root, in the spelling the program writes: `print(xs)` on a
+/// `List<?Int>` is `?Int` lacking `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
+#[test]
+fn a_missing_impl_names_the_part_that_lacks_it() {
+    for (src, at) in [
+        ("let xs: List<?Int> = [None]\nprint(xs)\n", "2:1"),
+        ("let x: ?Int = None\nprint(1, x, sep: \",\")\n", "2:1"),
+        (
+            "let xs: List<List<?Int>> = [[None]]\nprint(\"{xs}\")\n",
+            "2:7",
+        ),
+    ] {
+        let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+        assert_eq!(
+            ds,
+            [format!(
+                "check: program:{at}: E0606: `?Int` does not implement `Show`"
+            )]
+        );
+    }
+}
+
+/// A refused local item shadows the name outside (std.geometry's `Pt`): its uses are the error.
+#[test]
+fn a_refused_local_item_shadows_and_says_nothing_more() {
+    let src = "use std.geometry.{Pt}\nfn f() -> Int:\n    struct Pt: v: Int, w: Int\n    let p = Pt(1, 4)\n    p.w\nprint(f())\n";
+    let ds = diags(src);
+    assert!(
+        ds.len() == 1 && ds[0].is_refusal(),
+        "{:?}",
+        ds.iter().map(|d| d.to_string()).collect::<Vec<_>>()
+    );
+}
+
+/// Type arguments on an unknown name report the unknown name, not a refusal.
+#[test]
+fn type_arguments_on_an_unknown_name_report_the_name() {
+    let src = "fn f<K>() -> Int:\n    var m = HashMop<K, Int>()\n    0\nprint(f<Int>())\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(
+        ds,
+        ["check: program:2:13: E0201: no `HashMop` in scope\n  = help: did you mean `HashMap`?"]
+    );
+}
+
+/// A refused domain is the error: its uses give no verdict of their own.
+#[test]
+fn uses_of_a_refused_domain_say_nothing_more() {
+    let src = "domain R = 0..2\ndomain P = R | R\nlet q = P(1)\nprint(P.count + q)\n";
+    let verdicts: Vec<String> = (diags(src).iter())
+        .map(|d| d.to_string())
+        .filter(|d| !d.contains("slice:"))
+        .collect();
+    assert_eq!(verdicts, Vec::<String>::new());
+}
+
+/// Assigning, or lending `mut`, a place that is the error says nothing more.
+#[test]
+fn writing_an_error_place_says_nothing_more() {
+    let only_refusals = |src: &str| {
+        let ds = diags(src);
+        assert!(
+            ds.len() == 1 && ds[0].is_refusal(),
+            "{:?}",
+            ds.iter().map(|d| d.to_string()).collect::<Vec<_>>()
+        );
+    };
+    only_refusals("struct P<T>:\n    a: T\nvar p = P<Int>\np += 10\nprint(p)\n");
+    let lent: Vec<String> = (diags("var b = [3, 1, 2]\nreverse(mut nope(b))\nprint(b[0])\n"))
+        .iter()
+        .map(|d| d.to_string())
+        .filter(|d| d.starts_with("check: program"))
+        .collect();
+    assert_eq!(lent, ["check: program:2:13: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
+}
+
+/// A bound test that fails to check leaves the branch it narrows unchecked: it relies on
+/// the bound.
+#[test]
+fn a_bound_test_in_error_says_nothing_of_its_branch() {
+    let src = "trait Ch:\n    fn ch(self) -> Int\nfn f<M>(m: M) -> Int:\n    if M: Nope:\n        return m.ch()\n    0\nprint(f(3))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds, ["check: program:4:11: E0204: unknown trait `Nope`"]);
+}
+
+/// `in` with an operand that is the error is the error, as `binary` is.
+#[test]
+fn in_beside_an_error_says_nothing_more() {
+    let ds: Vec<String> = (diags("let b = nope(3) in [1, 2]\nprint(b)\n").iter())
+        .map(|d| d.to_string())
+        .collect();
+    assert_eq!(ds, ["check: program:1:9: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
+}
