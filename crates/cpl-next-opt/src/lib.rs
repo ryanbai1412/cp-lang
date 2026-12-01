@@ -198,7 +198,8 @@ fn forward(b: &mut Vec<Stmt<CTy>>, uses: &[usize], plain: &[bool]) {
             Some(Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Return(Some(e))),
         ) = (&mut head[i], tail.first_mut())
         {
-            if fixed && once(e) == Some(*t) {
+            // A value of another type than its temporary's (a domain's `Int`) keeps the temporary.
+            if fixed && once(e) == Some(*t) && v.ty == e.ty {
                 std::mem::swap(v, e);
                 b.remove(i);
                 continue;
@@ -306,6 +307,23 @@ mod tests {
             panic!("not folded: {b:?}")
         };
         assert!(matches!(&x[..], [Stmt::Continue]) && matches!(&y[..], [Stmt::Break]));
+    }
+
+    #[test]
+    fn a_temporary_of_another_type_than_its_value_stays() {
+        let int = Expr {
+            ty: CTy::Int,
+            ..e(EK::Int(1))
+        };
+        let mut b = vec![
+            Stmt::Let(0, int),
+            Stmt::Return(Some(e(EK::Copy(Place::Local(0))))),
+        ];
+        forward(&mut b, &[2], &[true]);
+        assert_eq!(b.len(), 2);
+        b[0] = Stmt::Let(0, e(EK::Bool(true)));
+        forward(&mut b, &[2], &[true]);
+        assert!(matches!(&b[..], [Stmt::Return(Some(x))] if x.kind == EK::Bool(true)));
     }
 
     #[test]
