@@ -245,6 +245,7 @@ super::msgs! {
     TYPE_MISMATCH_FIELDS_WALKS_VALUES_OF = TYPE_MISMATCH, "`fields` walks values of one type together; this is a `{}`, the first is a `{}`";
     TYPE_MISMATCH_FIELDS_WALKS_VALUES_WITH = TYPE_MISMATCH, "`fields` walks values with as many fields together; this `{}` has {}";
     TYPE_MISMATCH_FIELDS_WALKS_THE_FIELDS = TYPE_MISMATCH, "`fields` walks the fields of a struct or a tuple, not of a `{}`";
+    UNSUPPORTED_NO_LOOP_TO_LEAVE = UNSUPPORTED, "no loop around this `{}` in its fn; a lambda can't leave the loop around it, so `return` from the lambda (R05.10.7)";
     UNSUPPORTED_A_FIELDS_LOOP_RUNS = UNSUPPORTED, "a `fields` loop runs its body once per field at compile time, so it has no `break` or `continue`";
     TYPE_MISMATCH_ARGUMENTS_TO_WITH_CHECKS = TYPE_MISMATCH, "arguments to `with checks(...)` must be named";
     UNKNOWN_FIELD_CONTEXT_CHECKS_HAS_NO = UNKNOWN_FIELD, "context `checks` has no field `{}`";

@@ -23,7 +23,12 @@ impl Infer<'_> {
         let plain = !args.is_empty() && args.iter().all(|a| a.label().is_none());
         (walks && plain).then(|| args.iter().filter_map(|a| a.value()).collect())
     }
-    fn said(&mut self, span: Span, msg: &cpl_diag::msgs::Msg, args: &[&dyn std::fmt::Display]) {
+    pub(super) fn said(
+        &mut self,
+        span: Span,
+        msg: &cpl_diag::msgs::Msg,
+        args: &[&dyn std::fmt::Display],
+    ) {
         self.err(span, Msg::verdict(msg.code(), msg.say(args)));
     }
     /// The values walked, each checked and held in a temporary, with its type.

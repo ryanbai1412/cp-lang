@@ -71,6 +71,15 @@ impl Infer<'_> {
         }
     }
     /// `break`, or `break 'name` to the loop of that label around it.
+    /// An unlabelled `continue`: to the innermost loop of this fn or lambda (R05.10.7).
+    pub(super) fn continue_here(&mut self, span: Span, out: &mut Vec<TStmt>) {
+        if self.b.loops == 0 {
+            let msg = &cpl_diag::msgs::check::UNSUPPORTED_NO_LOOP_TO_LEAVE;
+            self.said(span, msg, &[&"continue"]);
+        } else if !self.exits_a_walk(span) {
+            out.push(TStmt::Continue)
+        }
+    }
     pub(super) fn break_to(&mut self, label: Option<&str>, span: Span, out: &mut Vec<TStmt>) {
         let at = match label {
             None => (self.b.loop_frames.last())
@@ -86,6 +95,13 @@ impl Infer<'_> {
                 at
             }
         };
+        if label.is_none() && self.b.loops == 0 {
+            return self.said(
+                span,
+                &cpl_diag::msgs::check::UNSUPPORTED_NO_LOOP_TO_LEAVE,
+                &[&"break"],
+            );
+        }
         if let Some(i) = at {
             self.b.loop_frames[i].hits += 1;
             let flag = self.b.loop_frames[i].flag;

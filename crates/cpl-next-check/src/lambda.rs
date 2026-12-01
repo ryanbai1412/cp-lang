@@ -321,6 +321,7 @@ impl<'a> Infer<'a> {
         // A lambda is not part of the generator or lender around it: no `yield` or `lend` inside.
         let saved_region = self.b.region.take();
         let saved_loops = std::mem::take(&mut self.b.loops);
+        let saved_frames = std::mem::take(&mut self.b.loop_frames);
         let ret = match ret_ty {
             Some(t) => t,
             None => er.unwrap_or_else(|| self.new_ty()),
@@ -391,6 +392,7 @@ impl<'a> Infer<'a> {
         self.b.ret = saved_ret;
         self.b.region = saved_region;
         self.b.loops = saved_loops;
+        self.b.loop_frames = saved_frames;
         self.b.scopes.pop();
         self.b.selves.truncate(outer_selves);
         let written =

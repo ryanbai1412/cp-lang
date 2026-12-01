@@ -1389,11 +1389,7 @@ impl<'a> Infer<'a> {
                 let label = b.label().map(|l| l.text().to_string());
                 self.break_to(label.as_deref(), span, out)
             }
-            next::Stmt::Continue(c) if c.label().is_none() => {
-                if !self.exits_a_walk(span) {
-                    out.push(TStmt::Continue)
-                }
-            }
+            next::Stmt::Continue(c) if c.label().is_none() => self.continue_here(span, out),
             next::Stmt::Yield(y) => {
                 let Some(v) = y.value() else {
                     return;
