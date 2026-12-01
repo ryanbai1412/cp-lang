@@ -10498,6 +10498,6 @@ and C's seven Rev cases once the Rev commit lands.
 ## 769. Different closures can share one fn type (check, codegen, 2026-12-01)
 
 - **Decision.** Where closures of different types meet in one fn type (`if c: f else: g`, a field, a container element), the type stands for exactly the closures that flow there after link; it lowers to an enum of them with a switch at each call. No allocation and no `std::function`. R05.10.17, R06.2.5.
-- **Why.** Handler tables, Li Chao over functions and `let f = if c: .. else: ..` need one type for several closures (closure-enumeration K10, C3, C7); the enum is what the programmer would otherwise write by hand. Proposed by Devin, pending Ryan's veto.
+- **Why.** Handler tables, Li Chao over functions and `let f = if c: .. else: ..` need one type for several closures (closure-enumeration K10, C3, C7); the enum is what the programmer would otherwise write by hand. Ryan (2026-12-01): "yea this would be nice tbh".
 - **Reverse.** R06.2.5's ban: closures of different types never share a type; write an enum.
 

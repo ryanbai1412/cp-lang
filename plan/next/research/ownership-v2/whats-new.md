@@ -185,4 +185,4 @@ tests every pass.
 - 2026-12-01: proposed (awaiting Ryan): closure model B in closure-model.md; closures stay in their variables' scope and use them at each call, with no freezing and no local kind.
 - 2026-12-01: closure model B chosen by Ryan (decision 768): closures use variables in place and
   never freeze them; escaping needs `move`, reversing 759's implicit last-use move. Closures of
-  different types can share a fn type as an enum (769, pending Ryan's veto).
+  different types can share a fn type as an enum (769, accepted by Ryan).
