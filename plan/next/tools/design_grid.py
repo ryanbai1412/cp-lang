@@ -38,7 +38,12 @@ def main():
         if r["component"] not in comp["components"]:
             bad.append(f"requirement {r['id']}: component `{r['component']}` has no design")
     phase = comp.get("phase", {})
-    checks = {c["id"] for c in tomllib.load(open(ROOT / "checks.toml", "rb"))["check"]}
+    rows = tomllib.load(open(ROOT / "checks.toml", "rb"))["check"]
+    checks = {c["id"] for c in rows}
+    plan = (ROOT / "migration.md").read_text()
+    for c in rows:
+        if f"| {c.get('step')} " not in plan:
+            bad.append(f"check {c['id']}: step `{c.get('step')}` not in migration.md")
     for r in reqs:
         ids = [c.strip() for c in r["check"].split(",") if c.strip()]
         if comp["phase"].get(r["component"]) in (1, 2) and (not ids or r["proof"] == "gap"):

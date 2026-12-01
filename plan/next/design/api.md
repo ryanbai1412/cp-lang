@@ -255,3 +255,6 @@ re-derive the need table that way.
 crates (`api-edit`, `api-run`, `api-doc`) that depend on the core and not on each other; edges
 are in `arch.toml` from the start. JSON fields are add-only within a schema version; a removal
 bumps it, and old fixtures must still parse (D7).
+
+Hover cost facts in a generic item show the instances reachable from the open file's main
+program, or "per instance" when there are none (journey re-walk F2).

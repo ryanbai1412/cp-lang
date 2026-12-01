@@ -121,3 +121,29 @@ file state, F7 trace `compare`, F9 `costs_under` (api) used by cli `explain`. Ne
   `Config` on `cp.toml` change -> `Workspace::apply(Change::Config)` (api model already has it).
 - R4 (J10 libraries): a user library supplying a role std also supplies needs the conflict
   rule (items.md invariant 4); without it J10 would silently pick one. Landed.
+
+## Re-walk, phases 1-2, after both external reviews (2026-12-01)
+
+Three journeys traced call by call through the phase 1-2 designs as they now stand.
+
+**J5 write and revise (editor keystroke).** lsp `didChange` -> api-edit `Workspace::edit` ->
+new `Snapshot` -> driver queries: `syntax::parse(file)` -> `items::item_tree` /
+`interface_hash` (unchanged for a body edit, so dependents keep their answers) ->
+`check::body(item)` for the edited item only -> `own::check(item)` -> diagnostics. Hover ->
+api `hover(pos)` -> `check::type_text`. Finding F1: an edit inside a function whose return type
+is omitted changes `items::result_type(scc)` and rechecks its callers; `counter.edit-work`
+must include such a file, else the keystroke budget is measured on the easy case (added to the
+check's corpus requirement). Finding F2: hover cost facts come from `own::copies(inst)`, which
+needs a linked instance; in a generic item hover shows the instances reachable from the open
+file's main, or "per instance" when none: recorded in api.md's hover need.
+
+**J6 run and test (CLI).** `cpl test d.cp` -> contest reads `d.cp` + `d.tests/` -> api-run
+`run_many(program, inputs)` -> driver: link -> `own::lower` -> engine `Backend::start` ->
+`Session::run` per input -> `Outcome` -> api result -> CLI verdict table / `--json`. No C++
+compiler is touched (`case.no-cxx`). No gap.
+
+**J7 wrong answer -> stress.** `cpl stress d.cp --brute b.cp` -> api-run builds both programs ->
+`check::input_model(root)` grammar -> stress generator -> `run_many` on both, compare ->
+shrink. Phase 2 only re-plumbs stress onto these calls; the generator redesign is phase 4.
+Finding F3: phase 2's stress gate must use today's generators against the new input model, so
+p2.6 keeps stress tests at baseline rather than adopting the grammar's new shapes early.

@@ -150,13 +150,15 @@ spikes, which are throwaway and never committed to main.
 
 ## 5. Where we are
 
+Scope: phases 1-2 (Ryan, 2026-12-01); phase 3-4 docs are sketches.
+
 | Stage | State |
 |---|---|
-| 1 | Done: 68 requirements |
-| 2 | Done: 16 notes, inventory; summary sent |
-| 3 | Started: `design/testing.md` (grid done, comparison with inventory pending) |
-| 4–10 | Not started |
-
-Execution already done before this process (uncommitted status-file edit; committed S0
-speedup and fmt port) is treated as spike output: re-evaluated in stage 5, kept only if the plan
-keeps it.
+| 1 Requirements | Done; all 45 phase 1-2 requirements cite checks in `checks.toml` |
+| 2 Research | Done |
+| 3 Designs | Done for phase 1-2; two external reviews folded in |
+| 4 Journeys | J5-J7 re-walked for phase 1-2 |
+| 5 Objections | External reviews 1-2 serve as objections; answered in the designs |
+| 6 Spikes | rebuild, C++ size, check cost, cold run measured; std artifact deferred to p1.5 |
+| 7 Gap | `gap.md` rewritten for phase 1-2 |
+| 8-10 Strategy, plan, attack | `migration.md` draft for Ryan's checkpoint |
