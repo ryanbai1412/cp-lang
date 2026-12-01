@@ -85,8 +85,10 @@ Lambdas are checked inside their item when their expected fn type is known (step
 bound by `let` with no expected type needs annotated parameters (E0301), as the spec requires.
 Facts (`facts(item)`) are a second pass over the finished `TypedBody`: proven ranges and
 inequalities from conditions and asserts (read by ownership R9 and by cost notes), loop bounds,
-and representation hints. `input_model(root)` walks the `read()` sites of the main program in
-order and records each site's type, range and length expression; stress generates from it.
+and representation hints. `input_model(root)` derives a small grammar from the reader's control
+flow: `Seq`, `Repeat(count expr)`, `Choice(cond)` over typed, ranged read sites, plus named
+structure constraints (tree, permutation, distinct) from `@constraint`; `@gen` replaces any
+node. Stress generates from it (external review 2, D9).
 
 ## 4a. Interface
 
