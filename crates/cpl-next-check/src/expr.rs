@@ -1692,6 +1692,7 @@ impl Infer<'_> {
     /// One link's operands at one type. Either fixes it: `u != from` with `from: ?V` lifts `u`
     /// (R04.4.23), and an anonymous range's position meets an `Int` as one (R04.4.30).
     fn link_operands(&mut self, prev: TExpr, rhs: &next::Expr) -> (TExpr, TExpr) {
+        let prev = self.compared_view(prev);
         let r = self.expr(rhs, Some(&prev.ty));
         let (prev, r) = self.compared_ints(prev, r);
         if self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some() {

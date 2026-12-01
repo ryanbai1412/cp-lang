@@ -26,6 +26,21 @@ impl Infer<'_> {
         let v = self.coerce_by(f, e, viewed);
         self.coerce(v, want)
     }
+    /// A compared view is the value it views, read (R07.4.17): `a[1..3] == [1, 4]` compares
+    /// lists, so the literal takes the source's element type.
+    pub(super) fn compared_view(&mut self, e: TExpr) -> TExpr {
+        let t = self.shallow(&e.ty);
+        let Ty::Struct(_, args, _) = &t else {
+            return e;
+        };
+        let Some(src) = args.first().map(|a| self.shallow(a)) else {
+            return e;
+        };
+        match self.view_as(&t, &src) {
+            Some((f, viewed)) => self.read_view(f, &viewed, e, &src),
+            None => e,
+        }
+    }
     /// Whether `t` is written `List<T>` or `Str`: a container its holder may grow (R07.4.17).
     pub(super) fn grows(&self, t: &Ty) -> bool {
         let Ty::Struct(s, ..) = t else {
