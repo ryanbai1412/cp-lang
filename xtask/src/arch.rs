@@ -88,6 +88,7 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
         .chain(crate::links::check(root))
         .chain(crate::suites::check(root))
         .chain(crate::surface::check(root, &crates, fix || seed))
+        .chain(crate::metrics::check(root, &arch.groups, base, fix || seed))
         .chain(
             (crate::exit::unreferenced_scripts(root).into_iter())
                 .map(|s| format!("scripts/{s} is run by nothing; delete it (arch.no-dead)")),

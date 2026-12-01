@@ -13,6 +13,7 @@ mod gap;
 mod land;
 mod links;
 mod loopbench;
+mod metrics;
 mod req;
 mod rules;
 mod suites;
