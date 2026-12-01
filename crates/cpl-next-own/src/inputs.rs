@@ -8,6 +8,8 @@ use std::collections::BTreeSet;
 pub trait OwnInputs: cpl_next_ir::order::Keys {
     /// The parameters, receiver first, whose values fn `f`'s result borrows (R05.6.1).
     fn lends(&self, f: FnId) -> BTreeSet<usize>;
+    /// The type parameters each parameter's declared type of fn `f` names, receiver first.
+    fn param_params(&self, f: FnId) -> Vec<BTreeSet<usize>>;
     /// Whether fn `f`'s signature writes `lends`.
     fn declares_lends(&self, f: FnId) -> bool;
     /// Whether fn `f` takes a receiver.
@@ -31,6 +33,8 @@ pub trait OwnInputs: cpl_next_ir::order::Keys {
     fn cached(&self, s: StructId) -> &[bool];
     /// The text a name was written with, for messages.
     fn text(&self, s: Sym) -> &str;
+    /// The type parameters of fn `f` its signature bounds `Copy`: plain in its body (R05.2.4).
+    fn copy_params(&self, f: FnId) -> BTreeSet<usize>;
     /// The struct filling role `r`.
     fn role_struct(&self, r: Role) -> Option<StructId>;
 }

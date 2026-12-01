@@ -274,7 +274,7 @@ impl<V> Contains<Int> for FlatMap<V>:
 /// Invariant: no stored entry equals `init`. A write that leaves a key at `init` (`add`, `set`,
 /// `absorb`) removes it, so `len` is the number of keys whose value differs from `init` and
 /// `contains(k)` is `get(k) != init`.
-pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
+pub struct Counter<K: Hash + Eq, V: Add + Eq + Default + Copy = Int>:
     _len: Int
     var m: HashMap<K, V>
     init: V

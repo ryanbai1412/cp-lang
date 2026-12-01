@@ -196,7 +196,7 @@ impl Read for Mod<P>:
 /// Its tables are `@cache` fields that grow on demand, so an immutable
 /// `let c = Comb<Z>()` (or `Comb<Z>(limit)` to pre-size) answers queries in \(O(1)\)
 /// with amortized \(O(1)\) growth per new factorial.
-pub struct Comb<M: Residue + Add + Sub + Mul>:
+pub struct Comb<M: Residue + Add + Sub + Mul + Clone>:
     @cache f: List<M>
     @cache g: List<M>
     @cache d: List<M>
@@ -227,7 +227,7 @@ pub struct Comb<M: Residue + Add + Sub + Mul>:
         g.resize(n, M.reduce(1))
         // Each step carries the running product in a local, so the serial chain of
         // multiplies never waits on a store of the element just written.
-        var acc = f[have - 1]
+        var acc = f[have - 1].clone()
         for i in have..n:
             acc *= M.reduce(i)
             f.push(acc)

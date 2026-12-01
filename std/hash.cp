@@ -177,7 +177,6 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
         let found = table[i]
         if found == None: return None
         let d = found!
-        let out = vs[d]
         let mask = table.len - 1
         var j = (i + 1) & mask
         while table[j] != None:
@@ -194,8 +193,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
             ks.swap(d, last)
             vs.swap(d, last)
         let _ = ks.pop()
-        let _ = vs.pop()
-        Some(out)
+        vs.pop()
 
     /// Each key with its value, in no defined order.
     ///

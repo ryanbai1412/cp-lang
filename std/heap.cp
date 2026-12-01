@@ -43,7 +43,7 @@ pub struct Heap<T: Ord>:
     /// h.push(3)
     /// h.pop() == Some(3)
     /// ```
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> Heap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends Heap<T>:
         if let f = by: return Heap(xs: [], lt: Some((a, b) => f(a) < f(b)))
         Heap(xs: [], lt: None)
 
@@ -62,7 +62,7 @@ pub struct Heap<T: Ord>:
     /// var h = Heap.of([3, 1, 2], by: desc)
     /// h.pop() == Some(3)
     /// ```
-    pub fn of<K: Ord>(xs: List<T>, by: ?(T -> K) = None) -> Heap<T>:
+    pub fn of<K: Ord>(xs: List<T>, by: ?(T -> K) = None) -> lends Heap<T>:
         var h: Heap<T> = Heap.new(by:)
         h.xs = xs
         var i = h.xs.len / 2
@@ -124,18 +124,15 @@ pub struct Heap<T: Ord>:
         if let f = self.lt: return f(a, b)
         a < b
 
-    // Moves a hole down instead of swapping: one write per level, as std::priority_queue.
     fn sift_down(mut self, start: Int):
         let n = self.xs.len
-        let x = self.xs[start]
         var i = start
         while 2 * i + 1 < n:
             var c = 2 * i + 1
             if c + 1 < n and self.less(self.xs[c + 1], self.xs[c]): c += 1
-            if not self.less(self.xs[c], x): break
-            self.xs[i] = self.xs[c]
+            if not self.less(self.xs[c], self.xs[i]): break
+            self.xs.swap(i, c)
             i = c
-        self.xs[i] = x
 
     /// Push `x` into the heap.
     ///
@@ -163,11 +160,9 @@ pub struct Heap<T: Ord>:
     @lint(while_not_empty_pop, from: "while self.len != 0:\n    let x = self.pop()!\n    b", to: "while let x = self.pop():\n    b", holes: "x, b")
     pub fn pop(mut self) -> ?T:
         if self.xs.len == 0: return None
-        let top = self.xs[0]
-        let last = self.xs.pop()!
-        if self.xs.len > 0:
-            self.xs[0] = last
-            self.sift_down(0)
+        self.xs.swap(0, self.xs.len - 1)
+        let top = self.xs.pop()!
+        if self.xs.len > 0: self.sift_down(0)
         Some(top)
 
     /// Reserve backing storage for at least `cap` elements.
@@ -191,8 +186,9 @@ pub struct Heap<T: Ord>:
     @lint(push_pop_pair, from: "self.push(x)\nlet y = self.pop()!", to: "let y = self.push_pop(x)")
     pub fn push_pop(mut self, x: T) -> T:
         if self.xs.len == 0 or not self.less(self.xs[0], x): return x
-        let top = self.xs[0]
-        self.xs[0] = x
+        self.xs.push(x)
+        self.xs.swap(0, self.xs.len - 1)
+        let top = self.xs.pop()!
         self.sift_down(0)
         top
 
@@ -210,8 +206,9 @@ pub struct Heap<T: Ord>:
         if self.xs.len == 0:
             self.xs.push(x)
             return None
-        let top = self.xs[0]
-        self.xs[0] = x
+        self.xs.push(x)
+        self.xs.swap(0, self.xs.len - 1)
+        let top = self.xs.pop()!
         self.sift_down(0)
         Some(top)
 
@@ -267,7 +264,7 @@ pub struct ErasableHeap<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(2); h.push(1); h.remove(1); h.pop() == Some(2)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> ErasableHeap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends ErasableHeap<T>:
         ErasableHeap(Heap.new(by:), Heap.new(by:))
 
     /// Number of active elements in the heap.
@@ -515,7 +512,8 @@ pub struct IndexedHeap<D, K: Ord>:
     /// traps: never
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.set(V(1), 5); h.remove(V(1)) == Some(5) and h.remove(V(1)) == None`
     pub fn remove(mut self, v: D) -> ?K:
-        let old = keys[v]
+        var old: ?K = None
+        swap(mut old, mut keys[v])
         if old == None: return None
         let i = pos[v]
         let last = heap.len - 1
@@ -538,8 +536,7 @@ pub struct IndexedHeap<D, K: Ord>:
     pub fn pop(mut self) -> ?(D, K):
         if heap.len == 0: return None
         let v = heap[0]
-        let k = keys[v]!
-        self.remove(v)
+        let k = self.remove(v)!
         Some((v, k))
 
 impl<D: Domain, K: Ord> Contains<D> for IndexedHeap<D, K>:
@@ -577,7 +574,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var h: MinMaxHeap<Int> = MinMaxHeap(); h.push(2); h.push(7); h.first == Some(2) and h.last == Some(7)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> MinMaxHeap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends MinMaxHeap<T>:
         if let f = by: return MinMaxHeap(_xs: [], lt: Some((a, b) => f(a) < f(b)))
         MinMaxHeap(_xs: [], lt: None)
 
@@ -680,9 +677,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// example: `var h = MinMaxHeap.of([2, 5, 3]); h.pop_first() == Some(2) and h.first == Some(3)`
     pub fn pop_first(mut self) -> ?T:
         if _xs.len == 0: return None
-        let x = _xs[0]
-        self.remove_at(0)
-        Some(x)
+        Some(self.remove_at(0))
 
     /// Remove and return the largest element, or `None` if empty.
     ///
@@ -693,9 +688,7 @@ pub struct MinMaxHeap<T: Ord>:
     pub fn pop_last(mut self) -> ?T:
         if _xs.len == 0: return None
         let i = self.max_at()
-        let x = _xs[i]
-        self.remove_at(i)
-        Some(x)
+        Some(self.remove_at(i))
 
     /// Remove all elements.
     ///
@@ -720,9 +713,7 @@ pub struct MinMaxHeap<T: Ord>:
         a < b
 
     fn swap(mut self, i: Int, j: Int):
-        let t = _xs[i]
-        _xs[i] = _xs[j]
-        _xs[j] = t
+        _xs.swap(i, j)
 
     fn max_at(self) -> Int:
         if _xs.len <= 2: return _xs.len - 1
@@ -737,11 +728,12 @@ pub struct MinMaxHeap<T: Ord>:
             self.swap(i, g)
             i = g
 
-    fn remove_at(mut self, i: Int):
+    fn remove_at(mut self, i: Int) -> T:
         let n = _xs.len - 1
-        _xs[i] = _xs[n]
-        _xs.pop()
+        _xs.swap(i, n)
+        let x = _xs.pop()!
         if i < n: self.trickle_down(i)
+        x
 
     fn trickle_down(mut self, start: Int):
         let min_side = on_min_level(start)
@@ -790,7 +782,7 @@ pub struct MeldHeap<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var h: MeldHeap<Int> = MeldHeap(); h.push(3); h.push(1); h.pop() == Some(1)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> MeldHeap<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends MeldHeap<T>:
         MeldHeap(_pool: MeldHeaps.new(by:))
 
     /// Build a `MeldHeap<T>` from `xs`.
@@ -1002,7 +994,7 @@ pub struct MeldHeaps<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var p = MeldHeaps<Int>.new(by: x => -x); var h = p.of([1, 3]); p.pop(mut h) == Some(3)`
-    pub fn new<K: Ord>(by: ?(T -> K) = None) -> MeldHeaps<T>:
+    pub fn new<K: Ord>(by: ?(T -> K) = None) -> lends MeldHeaps<T>:
         if let f = by: return MeldHeaps(lt: Some((a, b) => f(a) < f(b)))
         MeldHeaps()
 

@@ -24,10 +24,7 @@ fn bit_reverse<T>(mut a: List<T>):
                 j ^= bit
                 bit >>= 1
             j ^= bit
-            if i < j:
-                let tmp = a[i]
-                a[i] = a[j]
-                a[j] = tmp
+            if i < j: a.swap(i, j)
 
 /// In-place number-theoretic transform of `a` modulo the NTT-friendly prime `P`.
 ///

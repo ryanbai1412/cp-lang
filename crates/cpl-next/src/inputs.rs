@@ -12,7 +12,10 @@ use cpl_next_ty::ty::{DomId, FnId, ImplIdx, StructId, TraitId, Ty};
 use std::collections::{BTreeSet, HashMap};
 
 /// Ownership's view of the declarations.
-pub(crate) struct OwnView<'a>(pub &'a dyn Signatures);
+/// What ownership reads of the declarations: signatures and each fn's facts.
+pub(crate) trait OwnDecls: Signatures + cpl_next_decls::views::FnFacts {}
+impl<T: Signatures + cpl_next_decls::views::FnFacts + ?Sized> OwnDecls for T {}
+pub(crate) struct OwnView<'a>(pub &'a dyn OwnDecls);
 
 impl cpl_next_ir::order::Keys for OwnView<'_> {
     fn fn_place(&self, f: FnId) -> usize {
@@ -27,6 +30,30 @@ impl cpl_next_ir::order::Keys for OwnView<'_> {
 }
 
 impl cpl_next_own::OwnInputs for OwnView<'_> {
+    fn copy_params(&self, f: FnId) -> BTreeSet<usize> {
+        // A domain parameter's values are positions, plain like `Int` (R04.2).
+        let plain = self.0.role_trait(Role::Plain);
+        let fd = self.0.f(f);
+        let bounds = fd.bounds.iter().chain(&fd.implied);
+        let mut out: BTreeSet<usize> =
+            (bounds.filter(|(_, b)| Some(b.tr) == plain).map(|(i, _)| *i)).collect();
+        let doms = self.0.domain_params(f);
+        out.extend(doms.iter().copied());
+        out
+    }
+    fn param_params(&self, f: FnId) -> Vec<BTreeSet<usize>> {
+        let fd = self.0.f(f);
+        let recv = (fd.self_mode != cpl_next_decls::decls::SelfMode::None)
+            .then_some(fd.self_ty.as_ref())
+            .flatten();
+        (recv.into_iter().chain(fd.params.iter().map(|p| &p.ty)))
+            .map(|t| {
+                let mut ps = BTreeSet::new();
+                cpl_next_ty::ty::params_in(t, &mut ps);
+                ps
+            })
+            .collect()
+    }
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_next_decls::views::lends(self.0, f)
     }

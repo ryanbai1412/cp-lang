@@ -529,6 +529,7 @@ impl RoleRows for Decls {
             Role::MemoTable => self.roles.memo_table,
             Role::Random => self.roles.random,
             Role::Uniform => self.roles.uniform,
+            Role::Plain => self.roles.plain,
             _ => None,
         }
     }
@@ -827,7 +828,11 @@ pub fn lends(d: &dyn Signatures, f: FnId) -> std::collections::BTreeSet<usize> {
         .collect();
     (tys.iter().enumerate())
         .filter(|(i, t)| match &fd.lends {
-            Some(ls) => ls.contains(i) && !t.copied(&crate::fields::fields(d)),
+            // A fn value lends its captures (R05.10.2), so only a type holding nothing is never lent.
+            Some(ls) => {
+                ls.contains(i)
+                    && t.holds(&crate::fields::fields(d), 0) != cpl_next_ty::ty::Holds::Nothing
+            }
             None => match (t, &fd.ret) {
                 (Ty::Param(k), _) => held.contains(k),
                 (_, Ty::Param(k)) => {

@@ -54,10 +54,7 @@ pub(crate) fn decided(
 }
 
 /// What lowering says of a body group, then what the group breaks as written.
-pub(crate) fn lowered_said(
-    d: &dyn cpl_next_decls::views::Signatures,
-    l: &lower::Lowered,
-) -> Vec<diag::Msg> {
+pub(crate) fn lowered_said(d: &dyn crate::inputs::OwnDecls, l: &lower::Lowered) -> Vec<diag::Msg> {
     let mut out = l.errors.clone();
     out.extend(own::written(&inputs::OwnView(d), &l.funcs));
     out
@@ -70,7 +67,7 @@ pub(crate) fn said_alone(
     (scope, build): (&linked::Scope, &Build),
     (items, sigs): (
         &dyn cpl_next_decls::views::Items,
-        &dyn cpl_next_decls::views::Signatures,
+        &dyn crate::inputs::OwnDecls,
     ),
     facts: &dyn cpl_next_decls::views::FnFacts,
     keyed: &dyn check::Keyed,

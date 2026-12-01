@@ -669,6 +669,9 @@ impl<'a> Impls<'a> {
             return true;
         }
         let tr = self.items.t(r.tr);
+        if tr.plain {
+            return t.copied(&crate::fields::fields(self.items));
+        }
         if tr.row {
             return self.row_holds(t, r);
         }

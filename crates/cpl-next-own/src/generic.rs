@@ -5,7 +5,7 @@ use crate::inputs::OwnInputs;
 use crate::shape::{Kind, Shape};
 use cpl_next_ir::ir::{Expr, Func, FuncKey, Target};
 use cpl_next_ty::ty::{CloRef, FnRef, Holds, Subst, Ty};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct Bodies<'a> {
     pub d: &'a dyn OwnInputs,
@@ -14,6 +14,8 @@ pub(crate) struct Bodies<'a> {
     globals: Vec<Ty>,
     rows: &'a [cpl_next_ir::ir::GlobalRow],
     main: usize,
+    /// The parameters of the body being walked that its signature bounds `Copy` (R05.2.4).
+    copy: std::cell::RefCell<BTreeSet<usize>>,
 }
 
 impl<'a> Bodies<'a> {
@@ -35,6 +37,7 @@ impl<'a> Bodies<'a> {
             globals,
             rows,
             main,
+            copy: Default::default(),
         }
     }
     fn of_fn(&self, r: &FnRef) -> Option<usize> {
@@ -78,7 +81,8 @@ impl<'a> Bodies<'a> {
             },
             // A fn value is plain (R1); what it lends are its captures, walked where it is made.
             Ty::Fn(..) => Holds::Nothing,
-            // A caller's type argument may hold storage; at this body it is not known.
+            Ty::Param(k) if self.copy.borrow().contains(k) => Holds::Nothing,
+            // A type parameter is a heap value in its generic body (R05.2.4).
             Ty::Param(_) => Holds::Storage,
             Ty::Ref(_) | Ty::Lent(_) | Ty::Field(..) | Ty::Var(_) | Ty::Error => Holds::Address,
         }
@@ -100,6 +104,31 @@ impl Shape<Ty> for Bodies<'_> {
     }
     fn plain(&self, t: &Ty) -> bool {
         self.holds(t, 0) == Holds::Nothing
+    }
+    fn plain_keep(&self, t: &Target<Ty>, k: usize) -> bool {
+        let Target::Fn(r) = t else { return false };
+        let ps = self.d.param_params(r.decl);
+        (ps.get(k)).is_some_and(|ps| {
+            !ps.is_empty()
+                && ps
+                    .iter()
+                    .all(|&j| r.targs.get(j).is_some_and(|t| self.plain(t)))
+        })
+    }
+    fn enter(&self, i: usize) {
+        // A closure's types are its maker's: the decl whose body made it names its parameters.
+        let mut at = self.funcs.get(i);
+        let mut f = None;
+        for _ in 0..self.funcs.len() {
+            let Some(g) = at else { break };
+            if let Some(d) = g.key.decl() {
+                f = Some(d);
+                break;
+            }
+            let maker = g.maker.as_ref();
+            at = maker.and_then(|m| self.funcs.iter().find(|h| &h.key == m));
+        }
+        *self.copy.borrow_mut() = f.map(|f| self.d.copy_params(f)).unwrap_or_default();
     }
     fn copied(&self, t: &Ty) -> bool {
         self.holds(t, 0) != Holds::Storage

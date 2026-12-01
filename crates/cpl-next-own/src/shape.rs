@@ -48,6 +48,13 @@ pub(crate) trait Shape<T: Stage> {
     fn named(&self, _: &T::Named) -> Option<usize> {
         None
     }
+    /// Whether a call to `t` keeps nothing of its `k`-th argument whatever its body keeps:
+    /// every type parameter that parameter's type names is plain at the call (R05.5.3).
+    fn plain_keep(&self, _: &Target<T>, _: usize) -> bool {
+        false
+    }
+    /// The walk enters body `i`: a generic body's types mean its own parameters there.
+    fn enter(&self, _: usize) {}
 }
 
 impl Shape<CTy> for Program {

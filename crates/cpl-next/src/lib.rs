@@ -365,7 +365,7 @@ use std::sync::Arc;
 pub(crate) struct Reached<'a> {
     keyed: &'a linked::DbKeyed<'a>,
     build: Build,
-    items: &'a dyn cpl_next_decls::views::Signatures,
+    items: &'a dyn crate::inputs::OwnDecls,
     names: &'a dyn cpl_next_decls::views::Names,
     facts: &'a dyn cpl_next_decls::views::FnFacts,
     lends: linked::DbLends<'a>,
@@ -487,7 +487,10 @@ impl<'a> Reached<'a> {
             &self.lends,
         );
         let mut keys: Vec<ir::FuncKey> = bodies.keys().cloned().collect();
-        cpl_next_ir::order::sort_in(&mut keys, self.items);
+        cpl_next_ir::order::sort_in(
+            &mut keys,
+            self.items as &dyn cpl_next_decls::views::Signatures,
+        );
         keys.iter().filter_map(|k| bodies.remove(k)).collect()
     }
     fn reached(
@@ -653,7 +656,7 @@ pub(crate) fn linked_bodies<'r>(
 /// The top level's fns and globals marked lent where they lend, against what each fn they
 /// call lends.
 pub(crate) fn mark_top(
-    d: &dyn cpl_next_decls::views::Signatures,
+    d: &dyn crate::inputs::OwnDecls,
     top: &mut lower::Lowered,
     lends: &dyn own::LendSigs,
 ) {
@@ -690,7 +693,7 @@ impl Said {
 /// fn's body in it lends: the one place before link the new pipeline runs ownership, for the
 /// top level, each body link reaches and each `lends` answer.
 pub(crate) fn lend_marks(
-    d: &dyn cpl_next_decls::views::Signatures,
+    d: &dyn crate::inputs::OwnDecls,
     funcs: &mut HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
     globals: &mut [ty::Ty],
     mutable: &[bool],

@@ -227,6 +227,8 @@ pub struct TraitDecl {
     pub row: bool,
     /// Marked `@derive`: a struct with no impl of its own gets one field by field (R08.1.6).
     pub derived: bool,
+    /// `@role(plain)`, `Copy`: met by exactly the plain types, by shape (R05.2.4).
+    pub plain: bool,
     /// Its members whose default is `= self`: an impl whose `Self` is the member's type takes
     /// it, and to any other impl the member is required (R08.1.1, decision 714).
     pub self_defaults: Vec<Sym>,
@@ -502,6 +504,8 @@ pub struct Roles {
     pub random: Option<TraitId>,
     /// The `@role(uniform)` trait: its default `gen` draws a domain's position uniformly.
     pub uniform: Option<TraitId>,
+    /// `T: Copy`: holds for exactly the plain types, by shape, never by a written impl (R05.2.4).
+    pub plain: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches

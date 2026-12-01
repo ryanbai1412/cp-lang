@@ -1829,7 +1829,8 @@ impl Lw<'_> {
         let mut_locals = &self.mut_locals;
         let is_var = |v: &VarRef| match v {
             VarRef::Local(i) => mut_locals.get(*i).copied().unwrap_or(false),
-            VarRef::Global(_) | VarRef::Named(cpl_next_ir::whole::Named::Top(_)) => true,
+            VarRef::Global(g) => self.rows[*g].top || self.rows[*g].mutable,
+            VarRef::Named(cpl_next_ir::whole::Named::Top(_)) => true,
             VarRef::Named(cpl_next_ir::whole::Named::Const(_)) => false,
         };
         let by_ref = |v: &VarRef, p: Place<Ty>, ty: Ty| -> (VarRef, Place<Ty>, Ty, Cap) {

@@ -237,11 +237,12 @@ pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> K =
             end -= 1
             a.swap_idx(0, end)
         sift_keyed(mut a, i, end)
+    var nxt = [a[i].1 for i in 0..n]
     for s in 0..n:
         var cur = s
-        while a[cur].1 >= 0:
-            let next = a[cur].1
-            a[cur] = (a[cur].0, -1)
+        while nxt[cur] >= 0:
+            let next = nxt[cur]
+            nxt[cur] = -1
             if next == s: break
             self.swap_idx(cur, next)
             cur = next

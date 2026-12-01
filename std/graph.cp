@@ -2696,7 +2696,8 @@ pub fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int:
                     dfs_i.pop()
                     if dfs_u.len > 0:
                         let p = dfs_u.last!
-                        low[p] min= low[u]
+                        let lu = low[u]
+                        low[p] min= lu
         var left_es = List<E>()
         var right_es = List<E>()
         var to_merge_u = List<Int>()
@@ -2775,7 +2776,8 @@ pub fn scc_times<V, E>(arcs: [E](u: V, v: V)) -> [E]?Int:
                     dfs_i.pop()
                     if dfs_u.len > 0:
                         let p = dfs_u.last!
-                        low[p] min= low[u]
+                        let lu = low[u]
+                        low[p] min= lu
         var active = List<E>()
         for e in all_es:
             if comp[arcs[e].u.ord] == comp[arcs[e].v.ord]:

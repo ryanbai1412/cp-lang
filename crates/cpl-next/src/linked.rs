@@ -419,6 +419,7 @@ impl Query for ItemLends {
         for g in d.fns.ids().filter(|g| !of_std.contains(g)) {
             groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
         }
+        let mine = groups.len();
         let mut seen = std::collections::BTreeSet::new();
         let mut at = 0;
         while at < groups.len() {
@@ -430,7 +431,6 @@ impl Query for ItemLends {
                 }
             }
         }
-        let outside = cpl_next_own::Sums::default();
         let mut owner: std::collections::HashMap<FuncKey, Option<cpl_next_ty::ty::FnId>> =
             Default::default();
         for (g, l) in &groups {
@@ -438,9 +438,26 @@ impl Query for ItemLends {
                 owner.entry(f.key.clone()).or_insert(*g);
             }
         }
-        let funcs = groups.iter().flat_map(|(_, l)| l.iter()).collect();
+        let (prog, reached) = groups.split_at(mine);
         let view = crate::inputs::OwnView(&*d);
-        let (sums, said) = cpl_next_own::item_lends(&view, &outside, funcs, &globals);
+        // Std's bodies name std's globals, so they are walked against those, and say to the
+        // program only what they do to the places it passes them.
+        let std_globals = global_decls(&read_globals(db, &Scope::Std, build, *tops)?);
+        let none = cpl_next_own::Sums::default();
+        let (of_std, mut said) = cpl_next_own::item_lends(
+            &view,
+            &none,
+            reached.iter().flat_map(|(_, l)| l).collect(),
+            &std_globals,
+        );
+        let outside = of_std.to_callers();
+        let (sums, mine_said) = cpl_next_own::item_lends(
+            &view,
+            &outside,
+            prog.iter().flat_map(|(_, l)| l).collect(),
+            &globals,
+        );
+        said.extend(mine_said);
         let mut errors: std::collections::BTreeMap<_, Vec<_>> = Default::default();
         for (k, m) in said {
             errors
@@ -606,6 +623,24 @@ impl Query for LoweredConst {
 
 /// The globals a check of `scope` reads, by global: each top-level value as `global` answers
 /// it where the check reads the top level (`tops`), else as written, its type not known.
+/// `read`'s globals as a body's walk reads them: each one's type and its binding's facts.
+fn global_decls(
+    read: &[crate::check::Local],
+) -> Vec<cpl_next_ir::ir::GlobalDecl<cpl_next_ty::ty::Ty>> {
+    (read.iter())
+        .map(|g| cpl_next_ir::ir::GlobalDecl {
+            ty: g.ty.clone(),
+            row: cpl_next_ir::ir::GlobalRow {
+                name: g.name.clone(),
+                top: g.top,
+                mutable: g.mutable,
+                temp: g.temp,
+                binds: g.binds,
+            },
+        })
+        .collect()
+}
+
 fn read_globals(
     db: &Db,
     scope: &Scope,

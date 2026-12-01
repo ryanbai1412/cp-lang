@@ -181,6 +181,7 @@ pub(super) fn name_trait(
             Some(Role::MemoTable) => &mut d.roles.memo_table,
             Some(Role::Random) => &mut d.roles.random,
             Some(Role::Uniform) => &mut d.roles.uniform,
+            Some(Role::Plain) => &mut d.roles.plain,
             _ => {
                 let at = item.at(attr_at(x, t.span));
                 d.errors.push(misplaced_role(item, at, role, "trait"));
@@ -233,6 +234,7 @@ pub(super) fn name_trait(
         item,
         TraitDecl {
             derived: t.attrs.iter().any(|x| x.attr == Decorator::Derive),
+            plain: roles(&t.attrs).any(|(_, r)| r == Some(Role::Plain)),
             name,
             module: mid,
             alias: t.alias,

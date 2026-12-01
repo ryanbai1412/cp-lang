@@ -38,10 +38,11 @@ pub enum Role {
     Uniform,
     Core,
     Interactor,
+    Plain,
 }
 
 impl Role {
-    pub const ALL: [Role; 35] = [
+    pub const ALL: [Role; 36] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -77,6 +78,7 @@ impl Role {
         Role::Uniform,
         Role::Core,
         Role::Interactor,
+        Role::Plain,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -118,6 +120,7 @@ impl Role {
             Role::Core => "core",
             // Named for the decorator whose fn its struct is handed to.
             Role::Interactor => "interactor",
+            Role::Plain => "plain",
         }
     }
 }
