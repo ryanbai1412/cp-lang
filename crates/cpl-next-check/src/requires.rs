@@ -113,7 +113,7 @@ fn decide(
 ) {
     let mut said = HashSet::new();
     for (at, f, targs) in calls.iter().filter(|c| !c.2.is_empty()) {
-        let sub = cpl_next_ir::ty::Subst {
+        let sub = cpl_next_ty::ty::Subst {
             tys: targs,
             sets: &[],
         };

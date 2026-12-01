@@ -1706,7 +1706,7 @@ pub(super) fn only_in_result(
         return false;
     }
     let mut ret = BTreeSet::new();
-    cpl_next_ir::ty::params_in(&items.f(f).ret, &mut ret);
+    cpl_next_ty::ty::params_in(&items.f(f).ret, &mut ret);
     ret.contains(&i) && !given(items, f).contains(&i)
 }
 
@@ -1715,7 +1715,7 @@ pub(super) fn given(items: &dyn super::Items, f: FnId) -> BTreeSet<usize> {
     let fd = items.f(f);
     let mut given = BTreeSet::new();
     for t in (fd.params.iter().map(|p| &p.ty)).chain(fd.self_ty.as_ref()) {
-        cpl_next_ir::ty::params_in(t, &mut given);
+        cpl_next_ty::ty::params_in(t, &mut given);
     }
     let mut grew = true;
     while grew {
@@ -1723,7 +1723,7 @@ pub(super) fn given(items: &dyn super::Items, f: FnId) -> BTreeSet<usize> {
         for (j, b) in fd.bounds.iter().chain(&fd.implied) {
             if given.contains(j) {
                 let n = given.len();
-                (b.args.iter()).for_each(|t| cpl_next_ir::ty::params_in(t, &mut given));
+                (b.args.iter()).for_each(|t| cpl_next_ty::ty::params_in(t, &mut given));
                 grew |= given.len() > n;
             }
         }

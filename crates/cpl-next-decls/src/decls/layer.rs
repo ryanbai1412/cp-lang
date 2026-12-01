@@ -355,7 +355,7 @@ impl<I: Numbered, T: Clone> IndexMut<&I> for Keyed<I, T> {
     }
 }
 
-/// The ids decls numbers itself; the IR's own are numbered in `cpl_next_ir::ty`.
+/// The ids decls numbers itself; the IR's own are numbered in `cpl_next_ty::ty`.
 macro_rules! numbered {
     ($($t:ident),*) => {$(
         impl Numbered for super::$t {

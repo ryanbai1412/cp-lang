@@ -542,7 +542,7 @@ fn required(
         if !tf.bodiless() {
             let mut named = std::collections::BTreeSet::new();
             for t in tf.params.iter().map(|p| &p.ty).chain([&tf.ret]) {
-                cpl_next_ir::ty::params_in(t, &mut named);
+                cpl_next_ty::ty::params_in(t, &mut named);
             }
             if let Some((_, a, at)) = overridden.iter().find(|(i, ..)| named.contains(i)) {
                 placed.push((at.clone(), format!(

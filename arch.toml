@@ -17,7 +17,7 @@ purity_exempt = ["Mutex", "std::thread"]
 
 [cpl-next-ty]
 rank = 3
-deps = ["cpl-next-base"]
+deps = ["cpl-next-base", "cpl-prim"]
 
 [cpl-next-decls]
 rank = 4

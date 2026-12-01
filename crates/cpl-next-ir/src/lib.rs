@@ -2,6 +2,7 @@
 //! canonical IR, the linked program, and what each operation means. The checker, the
 //! backends and the engines read it; it depends on nothing of theirs.
 use cpl_next_base::{build, ids, msg, sym};
+use cpl_next_ty::ty;
 pub mod facts;
 pub mod ir;
 pub mod last;
@@ -9,9 +10,7 @@ pub mod layout;
 pub mod ops;
 pub mod opt;
 pub mod order;
-pub mod prim;
 pub mod prog;
 pub mod run;
-pub mod ty;
 pub mod verify;
 pub mod whole;

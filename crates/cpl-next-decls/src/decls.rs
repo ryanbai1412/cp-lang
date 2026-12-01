@@ -294,7 +294,7 @@ pub struct LibConst {
 /// body (R02.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CoreType {
-    Prim(cpl_next_ir::prim::Prim),
+    Prim(cpl_next_ty::prim::Prim),
     Raw,
 }
 
@@ -343,7 +343,7 @@ impl Decls {
     /// The next domain `item` declares: the same id each time `item` is collected.
     pub(crate) fn new_dom(&mut self, item: &ItemId) -> Ty {
         let nth = self.dom_made.entry(item.clone()).or_default();
-        let key = cpl_next_ir::ty::DomId {
+        let key = cpl_next_ty::ty::DomId {
             item: item.clone(),
             body: None,
             nth: *nth,
@@ -693,16 +693,16 @@ pub struct Decls {
     pub top_doms: HashMap<Sym, Ty>,
     /// The `domain C` a fn's result binds, `-> (domain C, [C]T)`: each is a domain of its own
     /// among `top_doms`, with the name the trace shows (R02.9.3).
-    pub fresh_doms: Vec<(cpl_next_ir::ty::DomId, String)>,
+    pub fresh_doms: Vec<(cpl_next_ty::ty::DomId, String)>,
     /// Each domain decls makes, keyed by the item that declares it and which of that item's
     /// domains it is: its place here is its `Ty::Dom`, so a domain's id never reads the others.
-    pub dom_keys: Vec<cpl_next_ir::ty::DomId>,
-    dom_seen: HashSet<cpl_next_ir::ty::DomId>,
+    pub dom_keys: Vec<cpl_next_ty::ty::DomId>,
+    dom_seen: HashSet<cpl_next_ty::ty::DomId>,
     /// How many of `dom_keys` have their `Domain` and `Ordered` rows in `impls`.
     pub dom_rows_made: usize,
     /// The domains of `dom_keys` with their `Uniform` and `Random` rows in `impls`: a std group
     /// that cannot see the random roles leaves them to std_derived.
-    pub dom_random: Vec<cpl_next_ir::ty::DomId>,
+    pub dom_random: Vec<cpl_next_ty::ty::DomId>,
     /// The signatures' ranges ending at top-level `let`s, each the `Ty::RangeOf` of its `at`.
     pub top_ranges: Arc<Vec<TopRange>>,
     /// By the item of the top-level `let` each reads last, the `top_ranges` filled after it.
@@ -761,7 +761,7 @@ pub struct Decls {
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).
     pub marks_by: MarkIndex,
     /// Each top-level domain's name, by the domain: the least, where several name one.
-    pub top_dom_names: HashMap<cpl_next_ir::ty::DomId, Sym>,
+    pub top_dom_names: HashMap<cpl_next_ty::ty::DomId, Sym>,
     /// Each `@free_form` trait method, with its trait and name: `f(x, ..)` is `x.f(..)` in a
     /// module whose view has the trait (R01.10.1).
     pub free_forms: HashMap<FnId, (TraitId, Sym)>,

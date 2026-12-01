@@ -10,8 +10,8 @@ use crate::decls::{form_fills, Role};
 use crate::sym::{Sym, Syms};
 use cpl_diag::Span;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
-use cpl_next_ir::prim::Prim;
 use cpl_next_syntax::ast::{self as next, AstNode as _};
+use cpl_next_ty::prim::Prim;
 use std::collections::BTreeSet;
 
 /// The struct a record with these fields is: `(lo:, hi:)`.

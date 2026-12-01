@@ -981,7 +981,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
 }
 
 /// The type arguments of each instance of `name` link made for `src`, and its copy.
-fn linked(src: &str, name: &str) -> Vec<(Vec<cpl_next_ir::ty::Ty>, u64)> {
+fn linked(src: &str, name: &str) -> Vec<(Vec<cpl_next_ty::ty::Ty>, u64)> {
     let (db, root) = alone(src, &Roots::std());
     let f = crate::front(
         &db,
@@ -1009,7 +1009,7 @@ fn linked(src: &str, name: &str) -> Vec<(Vec<cpl_next_ir::ty::Ty>, u64)> {
 #[test]
 fn an_instance_answer_brings_the_lambdas_its_body_makes() {
     let walk = "let step = 1\nfn n<Ss>(..xs: Ss) -> Int:\n    let up = (a: Int) => a + step\n    var k = 0\n    for f in fields(xs): k += up(f.len)\n    k\n";
-    let run = |main: &str, ask: Option<Vec<cpl_next_ir::ty::Ty>>| {
+    let run = |main: &str, ask: Option<Vec<cpl_next_ty::ty::Ty>>| {
         let (db, root) = alone(&format!("{walk}\n{main}\n"), &Roots::std());
         let loaded = modules::load(&db, &root);
         let d = decls::collect(
@@ -1122,7 +1122,7 @@ fn an_instance_copy_is_kept_under_its_body_and_type_arguments() {
 fn an_instance_asked_twice_is_checked_once() {
     let walk =
         "fn n<Ss>(..xs: Ss) -> Int:\n    var k = 0\n    for f in fields(xs): k += f.len\n    k\n";
-    let check = |src: &str, ask: Option<Vec<cpl_next_ir::ty::Ty>>| {
+    let check = |src: &str, ask: Option<Vec<cpl_next_ty::ty::Ty>>| {
         let (db, root) = alone(src, &Roots::std());
         let loaded = modules::load(&db, &root);
         let d = decls::collect(

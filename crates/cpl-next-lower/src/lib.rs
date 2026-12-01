@@ -11,8 +11,8 @@ use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::*;
-use cpl_next_ir::ty::*;
 use cpl_next_syntax::ops::{BinOp, CmpOp};
+use cpl_next_ty::ty::*;
 pub use konst::lower_const;
 use std::collections::{BTreeSet, HashMap};
 
@@ -410,15 +410,15 @@ fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
 fn dom_impls(
     d: &dyn cpl_next_decls::views::Items,
     roles: &dyn cpl_next_decls::views::RoleRows,
-    i: &cpl_next_ir::ty::DomId,
-) -> Vec<cpl_next_ir::ty::TraitId> {
+    i: &cpl_next_ty::ty::DomId,
+) -> Vec<cpl_next_ty::ty::TraitId> {
     let rows: cpl_next_decls::decls::Rows = d.dom_rows(i).into_iter().collect();
     let impls = cpl_next_decls::decls::Impls {
         items: d,
         rows: Some(&rows),
         memo: None,
     };
-    let dom = cpl_next_ir::ty::Ty::Dom(i.clone());
+    let dom = cpl_next_ty::ty::Ty::Dom(i.clone());
     use cpl_next_decls::roles::Role;
     (roles
         .role_trait(Role::Positions)
@@ -442,7 +442,7 @@ pub fn lowered_doms(
 /// it meets through its rows (S11).
 pub fn lowered_dom(
     d: &dyn Signatures,
-    i: &cpl_next_ir::ty::DomId,
+    i: &cpl_next_ty::ty::DomId,
     x: &cpl_next_check::DomInfo,
 ) -> cpl_next_ir::whole::Dom {
     cpl_next_ir::whole::Dom {

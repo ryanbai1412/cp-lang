@@ -14,7 +14,7 @@ use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::{Arg, Expr, IrStage, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
 use cpl_next_ir::prog::{CTy, Program};
-use cpl_next_ir::ty::Ty;
+use cpl_next_ty::ty::Ty;
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
 

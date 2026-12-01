@@ -1,8 +1,8 @@
 //! What link reaches beyond the program's own lowering, each body answered by its key.
 
 use cpl_next_ir::ir::{Func, FuncKey, GlobalDecl};
-use cpl_next_ir::ty::{DomId, FnId, SetAdds, SetTy, Ty};
 use cpl_next_ir::whole::Dom;
+use cpl_next_ty::ty::{DomId, FnId, SetAdds, SetTy, Ty};
 use std::collections::HashMap;
 use std::sync::Arc;
 

@@ -46,7 +46,7 @@ Normal (non-dev) dependencies. Anything not listed is forbidden.
 cpl-next-base    -> cpl-diag
 cpl-next-syntax  -> cpl-next-base, cpl-diag
 cpl-next-db      -> (none)
-cpl-next-ty      -> cpl-next-base
+cpl-next-ty      -> cpl-next-base, cpl-prim
 cpl-next-decls   -> cpl-next-base, cpl-next-syntax, cpl-next-ty, cpl-diag
 cpl-next-check   -> cpl-next-base, cpl-next-syntax, cpl-next-ty, cpl-next-decls, cpl-diag
 cpl-next-ir      -> cpl-next-base, cpl-next-ty, cpl-prim

@@ -7,12 +7,12 @@ use crate::ops::{bin_intr, fold, un_intr};
 use crate::views::{Names, RoleStructs, Shapes, Texts, TypeTables};
 use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_base::unbuilt::Unbuilt;
-use cpl_next_ir::ty::{ConstArg, End};
 use cpl_next_syntax::ast::{self as next, AstNode, Expr, GenericArg, Type};
 use cpl_next_syntax::literal::int_value;
 use cpl_next_syntax::ops::BinOp;
 use cpl_next_syntax::tree::SyntaxToken;
 use cpl_next_syntax::TokenKind;
+use cpl_next_ty::ty::{ConstArg, End};
 
 /// The struct of `s`'s name with `n` type parameters, else `s` (R02.11.4).
 pub(crate) fn by_arity(
@@ -331,15 +331,15 @@ pub(super) fn shift_down(t: &Ty) -> Ty {
 
 /// A core type written by its name.
 pub fn prim_type(n: &str) -> Option<Ty> {
-    cpl_next_ir::prim::Prim::named(n).map(Ty::of_prim)
+    cpl_next_ty::prim::Prim::named(n).map(Ty::of_prim)
 }
 
 /// Each core type by its name, for a first layer's tables.
 pub(super) fn core_types(syms: &mut Syms) -> HashMap<Sym, CoreType> {
-    let mut out: HashMap<Sym, CoreType> = (cpl_next_ir::prim::Prim::ALL.into_iter())
+    let mut out: HashMap<Sym, CoreType> = (cpl_next_ty::prim::Prim::ALL.into_iter())
         .map(|p| (syms.intern(p.name()), CoreType::Prim(p)))
         .collect();
-    out.insert(syms.intern(cpl_next_ir::prim::RAW), CoreType::Raw);
+    out.insert(syms.intern(cpl_next_ty::prim::RAW), CoreType::Raw);
     out
 }
 
@@ -820,7 +820,7 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
         }
     }
     if let Some(at) = top_range(cx, re) {
-        return Ty::RangeOf(cpl_next_ir::ty::RangeRef::Top(at));
+        return Ty::RangeOf(cpl_next_ty::ty::RangeRef::Top(at));
     }
     match var_end(cx, [lo.as_ref(), hi.as_ref()]) {
         Some(m) => errors.push(m),

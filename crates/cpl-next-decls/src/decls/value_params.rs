@@ -1,6 +1,6 @@
 use super::{FnDecl, ImplDecl, ImplId, Keyed, Owner, StructDecl};
-use cpl_next_ir::ty::Ty;
-use cpl_next_ir::ty::{FnId, StructId};
+use cpl_next_ty::ty::Ty;
+use cpl_next_ty::ty::{FnId, StructId};
 
 /// The positions in `generics` of the `const` parameters a fn writes.
 pub(super) fn positions(written: &[crate::sym::Sym], generics: &[crate::sym::Sym]) -> Vec<usize> {

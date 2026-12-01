@@ -104,7 +104,7 @@ impl Decls {
     /// they write no members, so each member is the trait's default (R04.2, R04.2.31).
     pub fn domain_rows(
         &self,
-        dom: cpl_next_ir::ty::DomId,
+        dom: cpl_next_ty::ty::DomId,
         at: SourceId,
         module: ModId,
     ) -> Vec<ImplDecl> {
@@ -118,7 +118,7 @@ impl Decls {
             .any(|&k| self.impls[k].for_ == *head && self.live(&self.impls[k]))
     }
     /// Where domain `k`'s rows are declared: its item, in its module.
-    pub(crate) fn dom_home(&self, k: &cpl_next_ir::ty::DomId) -> (SourceId, ModId) {
+    pub(crate) fn dom_home(&self, k: &cpl_next_ty::ty::DomId) -> (SourceId, ModId) {
         let module = (self.module_names.iter())
             .position(|m| **m == *k.item.module)
             .map_or(self.program, ModId);
@@ -844,7 +844,7 @@ impl<'a> Impls<'a> {
                 // A bound fixes only the parameters its arguments name that are not fixed yet:
                 // one naming none fixes nothing here, and `bounds_hold` asks it.
                 let mut named = std::collections::BTreeSet::new();
-                (r.args.iter()).for_each(|a| cpl_next_ir::ty::params_in(a, &mut named));
+                (r.args.iter()).for_each(|a| cpl_next_ty::ty::params_in(a, &mut named));
                 if !named
                     .iter()
                     .any(|p| binds.get(*p).is_some_and(Option::is_none))
@@ -1310,7 +1310,7 @@ pub fn with_defaults(items: &dyn Items, mut r: TraitRef, self_ty: &Ty) -> TraitR
 pub fn domain_rows(
     rows: &dyn crate::views::RoleRows,
     items: &dyn Items,
-    dom: cpl_next_ir::ty::DomId,
+    dom: cpl_next_ty::ty::DomId,
     at: SourceId,
     module: ModId,
 ) -> Vec<ImplDecl> {

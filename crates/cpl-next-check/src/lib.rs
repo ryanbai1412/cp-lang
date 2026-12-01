@@ -11,13 +11,14 @@ use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, Role, Se
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
-use cpl_next_ir::ty::RangeRef;
-pub use cpl_next_ir::ty::{DomBody, DomId};
-use cpl_next_ir::{ir, ops, ty};
+use cpl_next_ir::{ir, ops};
 use cpl_next_syntax::ast::{self as next, AstNode};
 use cpl_next_syntax::fall_through;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::ops::{BinOp, CmpOp, UnOp};
+use cpl_next_ty::ty;
+use cpl_next_ty::ty::RangeRef;
+pub use cpl_next_ty::ty::{DomBody, DomId};
 use std::collections::HashMap;
 use std::collections::HashSet;
 
@@ -337,7 +338,7 @@ pub struct Local {
     /// parameter): ownership treats it as a temporary.
     pub temp: bool,
     /// The top-level value (R02.10.3) whose global it is, which a body names by key.
-    pub binds: Option<cpl_next_ir::ty::TopValueId>,
+    pub binds: Option<cpl_next_ty::ty::TopValueId>,
 }
 /// Trait `tr`'s impls the program keeps, in decls.
 fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a ImplDecl> + 'a {
@@ -376,7 +377,7 @@ pub struct ConstAnswer {
     pub typed: TypedFn,
     pub lambdas: HashMap<LambdaId, LambdaInfo>,
     /// The members its initializer gives sets, and its calls' `AddedAt`s.
-    pub adds: cpl_next_ir::ty::SetAdds,
+    pub adds: cpl_next_ty::ty::SetAdds,
 }
 
 #[derive(Clone, PartialEq)]
@@ -575,7 +576,7 @@ struct Cx<'a> {
     /// The program's module.
     program: ModId,
     /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
-    top_keys: Vec<(ItemId, Sym, cpl_next_ir::ty::TopValueId)>,
+    top_keys: Vec<(ItemId, Sym, cpl_next_ty::ty::TopValueId)>,
     /// Each block's `@memo` fn checked so far.
     /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
     dom_rows: cpl_next_decls::decls::Rows,
@@ -640,7 +641,7 @@ struct Cx<'a> {
     as_body: std::cell::RefCell<AsBody>,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
     none_lets: HashSet<VarRef>,
-    ranges: HashMap<cpl_next_ir::ty::BodyRange, RangeInfo>,
+    ranges: HashMap<cpl_next_ty::ty::BodyRange, RangeInfo>,
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
     /// top level fills them (R02.10.3).
     top_ranges: HashMap<SourceId, RangeInfo>,
@@ -899,7 +900,7 @@ pub trait Keyed {
     fn ret(&self, f: FnId) -> Option<Ty>;
     /// The row of the program's top-level value `t` as the whole top level's check leaves it
     /// (`global`): `None` for a check that works it out itself.
-    fn global(&self, t: cpl_next_ir::ty::TopValueId) -> Option<Local>;
+    fn global(&self, t: cpl_next_ty::ty::TopValueId) -> Option<Local>;
     /// What fn `f`'s callers decide of the `@reject`ed defaults it takes, and what its own calls
     /// decide (R06.4.17, `requires`): `None` for a check that has no answer to read.
     fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;

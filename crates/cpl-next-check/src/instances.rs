@@ -263,7 +263,7 @@ pub struct InstanceAnswer {
     /// The context copies its body asks for.
     pub copies: Vec<CopyAsk>,
     /// The members its body gives sets, and its calls' `AddedAt`s (`settle_records`).
-    pub adds: cpl_next_ir::ty::SetAdds,
+    pub adds: cpl_next_ty::ty::SetAdds,
     /// The domains its body declares or settles, each by its key.
     pub domains: Vec<(DomId, super::DomInfo)>,
 }
@@ -278,7 +278,7 @@ pub struct BodyAnswer {
     /// The context copies its body asks for, each checked by its own answer.
     pub copies: Vec<CopyAsk>,
     /// The members its body gives sets, and its calls' `AddedAt`s (`settle_records`).
-    pub adds: cpl_next_ir::ty::SetAdds,
+    pub adds: cpl_next_ty::ty::SetAdds,
     /// Each call passing a parameter of its fn on, as `expansive` reads it (R08.2.10).
     pub grows: Vec<super::growing::Grows>,
     /// Whether it walks a type parameter's fields, so each instance link reaches is checked
@@ -377,8 +377,8 @@ impl Cx<'_> {
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.
-    pub(super) fn own_adds(&mut self) -> cpl_next_ir::ty::SetAdds {
-        cpl_next_ir::ty::SetAdds {
+    pub(super) fn own_adds(&mut self) -> cpl_next_ty::ty::SetAdds {
+        cpl_next_ty::ty::SetAdds {
             params: (self.param_adds.drain())
                 .map(|(k, ms)| (k, SetTy::Closed(ms)))
                 .collect(),

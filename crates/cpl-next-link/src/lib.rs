@@ -8,8 +8,8 @@ use cpl_next_decls::views::{Generics, ImplChoice, Items, Names, Summaries};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
-use cpl_next_ir::ty::*;
 use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
+use cpl_next_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
@@ -137,7 +137,7 @@ struct Link<'a> {
     /// those globals, after the program's; and the consts each generic body reads.
     consts: BTreeMap<cpl_next_base::ids::ItemNo, usize>,
     /// Each top-level value's global, as its row says.
-    tops: HashMap<cpl_next_ir::ty::TopValueId, usize>,
+    tops: HashMap<cpl_next_ty::ty::TopValueId, usize>,
     const_rows: Vec<GlobalRow>,
     const_reads: HashMap<FuncKey, BTreeSet<cpl_next_base::ids::ItemNo>>,
     named: HashMap<FuncKey, BTreeSet<usize>>,
@@ -218,7 +218,7 @@ fn value_only(f: &Func<Ty>) -> Func<CTy> {
         declared: Vec::new(),
     }
 }
-fn doms_of(t: &CTy, out: &mut Vec<cpl_next_ir::ty::DomId>) {
+fn doms_of(t: &CTy, out: &mut Vec<cpl_next_ty::ty::DomId>) {
     match t {
         CTy::Dom(d) => out.push(d.clone()),
         CTy::Raw(e) | CTy::Ref(e) => doms_of(e, out),
@@ -1553,7 +1553,7 @@ fn check_finite(p: &mut Program) {
 /// functions need which is a whole-program question, so the link step answers it.
 fn thread_values(
     p: &mut Program,
-    events: Option<&std::collections::HashSet<cpl_next_ir::ty::FnId>>,
+    events: Option<&std::collections::HashSet<cpl_next_ty::ty::FnId>>,
 ) {
     let n = p.insts.len();
     let (doms, rows) = (p.domains.clone(), p.global_rows.clone());

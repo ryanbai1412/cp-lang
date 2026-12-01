@@ -108,7 +108,6 @@
 "crates/cpl-next-ir/src/opt.rs" = 3
 "crates/cpl-next-ir/src/prog.rs" = 6
 "crates/cpl-next-ir/src/run.rs" = 2
-"crates/cpl-next-ir/src/ty.rs" = 3
 "crates/cpl-next-link/src/events.rs" = 5
 "crates/cpl-next-link/src/lib.rs" = 38
 "crates/cpl-next-link/src/origins.rs" = 1
@@ -120,6 +119,7 @@
 "crates/cpl-next-own/src/inst.rs" = 23
 "crates/cpl-next-own/src/lend.rs" = 8
 "crates/cpl-next-own/src/lib.rs" = 3
+"crates/cpl-next-ty/src/ty.rs" = 3
 
 [no-name-gates]
 "crates/cpl-next-check/src/domain.rs" = 1

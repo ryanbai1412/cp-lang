@@ -15,7 +15,7 @@ use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Place, Stmt, Target, EK,
 };
-use cpl_next_ir::ty::*;
+use cpl_next_ty::ty::*;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// What a declared fn lends its callers: its parameter types as lowered, receiver first, its

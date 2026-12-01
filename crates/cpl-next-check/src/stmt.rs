@@ -89,7 +89,7 @@ impl<'a> Cx<'a> {
         self.b.decl.is_none() && self.b.konst.is_none()
     }
     /// The global the top-level value `t` binds, made before any body is checked.
-    pub(super) fn top_slot(&self, t: cpl_next_ir::ty::TopValueId) -> usize {
+    pub(super) fn top_slot(&self, t: cpl_next_ty::ty::TopValueId) -> usize {
         let i = (self.top_keys.iter()).position(|k| k.2 == t);
         i.map_or(self.globals.len(), |i| self.top_slots[i])
     }

@@ -1,6 +1,5 @@
 //! Contract "facts/types": one type representation for every layer.
 //! Var forms exist only inside the checker; `zonk` removes them.
-use crate::prog::Holds;
 
 /// A fn declaration: an index into `Decls::fns`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -629,3 +628,16 @@ macro_rules! numbered {
     )*};
 }
 numbered!(FnId, StructId, TraitId, TopValueId);
+
+/// What a value holds, the one answer to "is it plain" and "does it hold storage" (R1).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Holds {
+    /// No part of it lives on the heap or points at another value: it is plain, and a copy of
+    /// it never affects the original.
+    Nothing,
+    /// It points at a value another frame owns (a `Ref` or a lent slot), and owns no storage:
+    /// a closure with only lent captures releases nothing, as its captures are the caller's.
+    Address,
+    /// A `Raw` handle in it or in a part: what a copy counts and a drop releases.
+    Storage,
+}

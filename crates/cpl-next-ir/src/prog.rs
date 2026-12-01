@@ -185,19 +185,6 @@ pub fn parts(structs: &HashMap<CTy, Vec<CTy>>, sums: &HashMap<CTy, Vec<CTy>>, t:
     out
 }
 
-/// What a value holds, the one answer to "is it plain" and "does it hold storage" (R1).
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Holds {
-    /// No part of it lives on the heap or points at another value: it is plain, and a copy of
-    /// it never affects the original.
-    Nothing,
-    /// It points at a value another frame owns (a `Ref` or a lent slot), and owns no storage:
-    /// a closure with only lent captures releases nothing, as its captures are the caller's.
-    Address,
-    /// A `Raw` handle in it or in a part: what a copy counts and a drop releases.
-    Storage,
-}
-
 /// R1: what a value of type `t` holds. A fn value holds what its closures capture. Ownership
 /// places drops and copies by it and a backend counts a copy by it, so all of them agree on
 /// which values are plain and which own. Past a depth of 16, or for a closure with no instance

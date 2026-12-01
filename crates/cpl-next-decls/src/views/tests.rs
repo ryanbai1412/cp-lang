@@ -1,6 +1,6 @@
 //! A layer fn written against a view runs on a map as well as on the program's declarations.
 use super::*;
-use cpl_next_ir::ty::SetTy;
+use cpl_next_ty::ty::SetTy;
 
 /// A view as a test writes it: one fn's summary in a map.
 struct OneSummary(HashMap<(FnId, usize), SetTy>);
@@ -12,7 +12,7 @@ impl Summaries for OneSummary {
     fn global_set(&self, _: GlobalId, _: usize) -> Option<SetTy> {
         None
     }
-    fn added_at(&self, _: cpl_next_ir::ty::AddedId) -> Option<(FnRef, usize)> {
+    fn added_at(&self, _: cpl_next_ty::ty::AddedId) -> Option<(FnRef, usize)> {
         None
     }
 }

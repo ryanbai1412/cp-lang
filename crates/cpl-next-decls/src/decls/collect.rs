@@ -175,7 +175,7 @@ impl Decls {
             return false;
         };
         (self.impls_by_trait.get(&t).into_iter().flatten())
-            .any(|&k| matches!(&self.impls[k].for_, cpl_next_ir::ty::Ty::Struct(x, ..) if *x == s))
+            .any(|&k| matches!(&self.impls[k].for_, cpl_next_ty::ty::Ty::Struct(x, ..) if *x == s))
     }
 }
 

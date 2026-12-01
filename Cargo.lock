@@ -252,6 +252,7 @@ dependencies = [
  "cpl-next-lower",
  "cpl-next-own",
  "cpl-next-syntax",
+ "cpl-next-ty",
  "cpl-wait",
  "mimalloc",
 ]
@@ -272,6 +273,7 @@ dependencies = [
  "cpl-next-decls",
  "cpl-next-ir",
  "cpl-next-syntax",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -302,6 +304,7 @@ dependencies = [
  "cpl-next-db",
  "cpl-next-ir",
  "cpl-next-syntax",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -324,6 +327,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-diag",
  "cpl-next-base",
+ "cpl-next-ty",
  "cpl-prim",
 ]
 
@@ -335,6 +339,7 @@ dependencies = [
  "cpl-next-base",
  "cpl-next-decls",
  "cpl-next-ir",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -347,6 +352,7 @@ dependencies = [
  "cpl-next-decls",
  "cpl-next-ir",
  "cpl-next-syntax",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -357,6 +363,7 @@ dependencies = [
  "cpl-next-base",
  "cpl-next-decls",
  "cpl-next-ir",
+ "cpl-next-ty",
 ]
 
 [[package]]
@@ -364,6 +371,14 @@ name = "cpl-next-syntax"
 version = "0.3.0"
 dependencies = [
  "cpl-diag",
+]
+
+[[package]]
+name = "cpl-next-ty"
+version = "0.3.0"
+dependencies = [
+ "cpl-next-base",
+ "cpl-prim",
 ]
 
 [[package]]

@@ -11,7 +11,7 @@ use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{sets, Arg, Expr, Func, Place, Site, Stmt, Target, EK};
 use cpl_next_ir::last::Last;
 use cpl_next_ir::prog::{CTy, Program};
-use cpl_next_ir::ty::*;
+use cpl_next_ty::ty::*;
 use std::collections::{BTreeSet, HashMap};
 mod drops;
 mod escape;

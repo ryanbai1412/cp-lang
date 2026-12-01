@@ -10,9 +10,9 @@ use crate::decls::{
 use crate::sym::Sym;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Func, FuncKey};
-use cpl_next_ir::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
 use cpl_next_ir::whole::GlobalId;
 use cpl_next_syntax::grammar::{Decorator, RoleMember};
+use cpl_next_ty::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
 use std::collections::HashMap;
 
 /// The part of the signatures a written type is converted against, each table read by key.
@@ -26,7 +26,7 @@ pub trait TypeTables: Texts + Shapes + RoleStructs {
     fn top_value(
         &self,
         name: crate::sym::Sym,
-    ) -> Option<(cpl_next_ir::ty::TopValueId, crate::decls::TopValue)>;
+    ) -> Option<(cpl_next_ty::ty::TopValueId, crate::decls::TopValue)>;
     /// Binary operator `op`'s fn, which `type_of(+)` names.
     fn operator(&self, op: crate::sym::Sym) -> Option<FnId>;
     /// `Domain`'s getter `m`, which a range type's end `D.m` names.
@@ -211,13 +211,13 @@ pub trait Items: Texts {
     /// Context `id`, declared by `context` (R09.1.1).
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl;
     /// The name of top-level value `g`, for showing a range type that ends at it.
-    fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Option<Sym>;
+    fn top_name(&self, g: cpl_next_ty::ty::TopValueId) -> Option<Sym>;
     /// The impls of `tr`, by index, in order, found or not (see `live`).
     fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId];
     /// The impl rows domain `k` has beyond decls' own impls, made from its id alone: a
     /// body's or a result's domain is a domain through the same rows (structure.md change 1b,
     /// `domain`). Decls' impls already hold a declared domain's.
-    fn dom_rows(&self, k: &cpl_next_ir::ty::DomId) -> Vec<ImplDecl>;
+    fn dom_rows(&self, k: &cpl_next_ty::ty::DomId) -> Vec<ImplDecl>;
     /// The impls of `tr` in the order a type takes them, once they are ranked.
     fn ranked(&self, tr: TraitId) -> Option<&[crate::decls::ImplId]>;
     /// The impls that write a fn named `name`, by index.
@@ -272,7 +272,7 @@ pub trait Names {
         }
     }
     /// The program's top-level value `name` binds, the last one bound under it.
-    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_next_ir::ty::TopValueId>;
+    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_next_ty::ty::TopValueId>;
     /// Module `m`'s names, for closest-name candidates: one module's answer.
     fn names(&self, m: ModId) -> Vec<(Sym, Named)>;
     /// The std modules that export `name` as `pub`, in module order: where a `use` fix
@@ -315,9 +315,9 @@ pub trait DomFacts {
     /// The domain a top-level `domain` line names `name`.
     fn top_dom(&self, name: Sym) -> Option<&Ty>;
     /// The name a top-level `domain` line gives domain `c`.
-    fn top_dom_name(&self, c: &cpl_next_ir::ty::DomId) -> Option<Sym>;
+    fn top_dom_name(&self, c: &cpl_next_ty::ty::DomId) -> Option<Sym>;
     /// Whether domain `c` is one a record's field makes fresh per value.
-    fn fresh_dom(&self, c: &cpl_next_ir::ty::DomId) -> bool;
+    fn fresh_dom(&self, c: &cpl_next_ty::ty::DomId) -> bool;
     /// Whether module `m` is reached by the program.
     fn seen(&self, m: ModId) -> bool;
 }
@@ -345,7 +345,7 @@ pub trait Summaries {
     fn global_set(&self, g: GlobalId, k: usize) -> Option<SetTy>;
     /// The call and result slot whose sets a `SetTy::AddedAt(c)` names; none for a call in
     /// code that never runs.
-    fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<(FnRef, usize)>;
+    fn added_at(&self, c: cpl_next_ty::ty::AddedId) -> Option<(FnRef, usize)>;
 }
 
 /// The impl one trait's call takes at one type: its index and the type arguments its head binds.
@@ -408,7 +408,7 @@ impl Items for Decls {
     fn f(&self, id: FnId) -> &FnDecl {
         &self.fns[id]
     }
-    fn top_name(&self, g: cpl_next_ir::ty::TopValueId) -> Option<Sym> {
+    fn top_name(&self, g: cpl_next_ty::ty::TopValueId) -> Option<Sym> {
         (self.top_values.iter()).find(|v| v.id == g).map(|v| v.name)
     }
     fn s(&self, id: StructId) -> &StructDecl {
@@ -429,7 +429,7 @@ impl Items for Decls {
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl {
         &self.contexts[id]
     }
-    fn dom_rows(&self, k: &cpl_next_ir::ty::DomId) -> Vec<ImplDecl> {
+    fn dom_rows(&self, k: &cpl_next_ty::ty::DomId) -> Vec<ImplDecl> {
         if self.dom_keys.contains(k) {
             return Vec::new();
         }
@@ -509,7 +509,7 @@ impl TypeTables for Decls {
     fn top_value(
         &self,
         name: crate::sym::Sym,
-    ) -> Option<(cpl_next_ir::ty::TopValueId, crate::decls::TopValue)> {
+    ) -> Option<(cpl_next_ty::ty::TopValueId, crate::decls::TopValue)> {
         let v = crate::decls::top_value(&self.top_values, name)?;
         Some((v.id, v.clone()))
     }
@@ -715,10 +715,10 @@ impl DomFacts for Decls {
     fn top_dom(&self, name: Sym) -> Option<&Ty> {
         self.top_doms.get(&name)
     }
-    fn top_dom_name(&self, c: &cpl_next_ir::ty::DomId) -> Option<Sym> {
+    fn top_dom_name(&self, c: &cpl_next_ty::ty::DomId) -> Option<Sym> {
         self.top_dom_names.get(c).copied()
     }
-    fn fresh_dom(&self, c: &cpl_next_ir::ty::DomId) -> bool {
+    fn fresh_dom(&self, c: &cpl_next_ty::ty::DomId) -> bool {
         self.fresh_doms.iter().any(|f| f.0 == *c)
     }
     fn seen(&self, m: ModId) -> bool {
@@ -739,7 +739,7 @@ impl Names for Decls {
     fn free_form(&self, m: ModId, name: Sym) -> Option<(TraitId, Sym)> {
         Decls::free_form(self, m, name)
     }
-    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_next_ir::ty::TopValueId> {
+    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_next_ty::ty::TopValueId> {
         (m == self.program)
             .then(|| crate::decls::top_value(&self.top_values, name).map(|v| v.id))
             .flatten()
@@ -811,7 +811,7 @@ impl Summaries for SetAdds {
     fn global_set(&self, g: GlobalId, k: usize) -> Option<SetTy> {
         self.globals.get(&(g.0, k)).cloned()
     }
-    fn added_at(&self, c: cpl_next_ir::ty::AddedId) -> Option<(FnRef, usize)> {
+    fn added_at(&self, c: cpl_next_ty::ty::AddedId) -> Option<(FnRef, usize)> {
         self.calls.get(&c).cloned()
     }
 }
@@ -849,7 +849,7 @@ keys_of!(Items, Signatures);
 /// may be a cell of it (R05.5.3).
 pub fn lends(d: &dyn Signatures, f: FnId) -> std::collections::BTreeSet<usize> {
     use crate::decls::SelfMode;
-    use cpl_next_ir::ty::params_in;
+    use cpl_next_ty::ty::params_in;
     let fd = d.f(f);
     let mut held = std::collections::BTreeSet::new();
     params_in(&fd.ret, &mut held);

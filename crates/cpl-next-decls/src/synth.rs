@@ -631,7 +631,7 @@ pub(crate) fn enum_conversions(
     let mut out = Vec::new();
     let this = syms.intern("self");
     let k = syms.intern("k");
-    let int = TyForm::Named(syms.intern(cpl_next_ir::prim::Prim::Int.name()), Vec::new());
+    let int = TyForm::Named(syms.intern(cpl_next_ty::prim::Prim::Int.name()), Vec::new());
     for (item, form) in items {
         let Form::Enum(e) = form else {
             continue;

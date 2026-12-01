@@ -112,7 +112,7 @@ impl Query for Top {
 pub struct Tops;
 impl Query for Tops {
     type Key = (FileId, Build);
-    type Value = Arc<[(cpl_next_ir::ty::TopValueId, crate::check::Local)]>;
+    type Value = Arc<[(cpl_next_ty::ty::TopValueId, crate::check::Local)]>;
     const NAME: &'static str = "tops";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let top = db.get::<Top>(&(root.clone(), build.clone()))?;
@@ -237,8 +237,8 @@ fn answered<T: Default>(got: Result<T, DbError>) -> T {
 /// result as declared; `ret_cycle` says the program's error (R02.9.7).
 pub struct Ret;
 impl Query for Ret {
-    type Key = (Scope, Build, cpl_next_ir::ty::FnId);
-    type Value = Option<cpl_next_ir::ty::Ty>;
+    type Key = (Scope, Build, cpl_next_ty::ty::FnId);
+    type Value = Option<cpl_next_ty::ty::Ty>;
     const NAME: &'static str = "ret";
     fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
         let (d, loaded) = match scope {
@@ -269,7 +269,7 @@ impl Query for Ret {
 /// is checked for it, alone and without asking for its calls' instances.
 pub struct PerInstance;
 impl Query for PerInstance {
-    type Key = (Scope, Build, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, cpl_next_ty::ty::FnId);
     type Value = bool;
     const NAME: &'static str = "per_instance";
     fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
@@ -290,7 +290,7 @@ impl Query for PerInstance {
 /// check asking for it does.
 pub struct Body;
 impl Query for Body {
-    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<Shared<crate::check::BodyAnswer>>;
     const NAME: &'static str = "body";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
@@ -303,7 +303,7 @@ impl Query for Body {
 /// `@reject` requirements and its generic calls.
 pub struct Uses;
 impl Query for Uses {
-    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<Shared<crate::check::Uses>>;
     const NAME: &'static str = "uses";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
@@ -324,7 +324,7 @@ impl Query for Uses {
 /// settle together, as the least fixpoint from none.
 pub struct Requires;
 impl Query for Requires {
-    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Shared<crate::check::Inherited>;
     const NAME: &'static str = "requires";
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
@@ -346,7 +346,7 @@ impl Query for Requires {
 /// (R02.9.7), from the bodies of the fns `f`'s result reaches.
 pub struct RetCycle;
 impl Query for RetCycle {
-    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "ret_cycle";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
@@ -360,7 +360,7 @@ impl Query for RetCycle {
 /// (R08.2.10), from the bodies `f`'s calls reach.
 pub struct Expansive;
 impl Query for Expansive {
-    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Vec<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "expansive";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
@@ -379,8 +379,8 @@ impl Query for Instance {
         Build,
         bool,
         crate::check::BodyKey,
-        Vec<cpl_next_ir::ty::Ty>,
-        Vec<(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)>,
+        Vec<cpl_next_ty::ty::Ty>,
+        Vec<(cpl_next_ty::ty::FnId, Vec<cpl_next_ty::ty::Ty>)>,
     );
     type Value = Shared<crate::check::InstanceAnswer>;
     const NAME: &'static str = "instance";
@@ -403,7 +403,7 @@ impl Query for Instance {
 /// top-level values (`global`); the globals are then as the top level's marks left them.
 pub struct Lends;
 impl Query for Lends {
-    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<crate::own::LendSig>;
     const NAME: &'static str = "lends";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
@@ -412,7 +412,7 @@ impl Query for Lends {
             return Ok(None);
         };
         let read = read_globals(db, scope, build, *tops)?;
-        let tys: Vec<cpl_next_ir::ty::Ty> = read.iter().map(|g| g.ty.clone()).collect();
+        let tys: Vec<cpl_next_ty::ty::Ty> = read.iter().map(|g| g.ty.clone()).collect();
         let marked = match (scope, tops) {
             (Scope::Program(root), true) => {
                 db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?
@@ -443,7 +443,7 @@ impl Query for Lends {
 /// S3: lower is a fn of one answer).
 pub struct Lowered;
 impl Query for Lowered {
-    type Key = (Scope, Build, bool, cpl_next_ir::ty::FnId);
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<Shared<crate::lower::Lowered>>;
     const NAME: &'static str = "lowered";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
@@ -534,13 +534,13 @@ fn lower_in(
     scope: &Scope,
     build: &Build,
     tops: bool,
-    lambdas: &std::collections::HashMap<cpl_next_ir::ty::LambdaId, crate::check::LambdaInfo>,
+    lambdas: &std::collections::HashMap<cpl_next_ty::ty::LambdaId, crate::check::LambdaInfo>,
     lower: impl FnOnce(&crate::lower::ItemIn) -> crate::lower::Lowered,
 ) -> Result<crate::lower::Lowered, DbError> {
     let globals = &read_globals(db, scope, build, tops)?[..];
     let d = declared(db, scope)?;
     let loaded = loaded(db, scope);
-    let tys: Vec<cpl_next_ir::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
+    let tys: Vec<cpl_next_ty::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let checked = |g| crate::check::has_body(&*d, g);
     let v = crate::lower::ItemIn {
         items: &*d,
@@ -591,7 +591,7 @@ fn marked_top(db: &Db, root: &FileId, build: &Build) -> Result<crate::lower::Low
 pub struct MarkedGlobals;
 impl Query for MarkedGlobals {
     type Key = (FileId, Build);
-    type Value = Option<Vec<cpl_next_ir::ty::Ty>>;
+    type Value = Option<Vec<cpl_next_ty::ty::Ty>>;
     const NAME: &'static str = "marked_globals";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let top = marked_top(db, root, build)?;
@@ -621,7 +621,7 @@ pub(crate) struct DbLends<'a> {
     tops: bool,
 }
 impl crate::own::LendSigs for DbLends<'_> {
-    fn sig(&self, f: cpl_next_ir::ty::FnId) -> Option<crate::own::LendSig> {
+    fn sig(&self, f: cpl_next_ty::ty::FnId) -> Option<crate::own::LendSig> {
         let key = (self.scope.clone(), self.build.clone(), self.tops, f);
         answered(self.db.get::<Lends>(&key))
     }
@@ -666,7 +666,7 @@ fn fresh_inside<T>(
     db: &Db,
     scope: &Scope,
     build: &Build,
-    chain: Vec<(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)>,
+    chain: Vec<(cpl_next_ty::ty::FnId, Vec<cpl_next_ty::ty::Ty>)>,
     tops: bool,
     answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
 ) -> Result<T, DbError> {
@@ -706,7 +706,7 @@ pub(crate) struct DbKeyed<'a> {
     build: Build,
     /// The instances the check asking is inside, outermost first: the chain an instance it asks
     /// for is reached through (R08.2.10).
-    chain: Vec<(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)>,
+    chain: Vec<(cpl_next_ty::ty::FnId, Vec<cpl_next_ty::ty::Ty>)>,
 }
 impl<'a> DbKeyed<'a> {
     pub(crate) fn program(db: &'a Db, root: &FileId, build: &Build) -> Self {
@@ -787,7 +787,7 @@ impl<'a> DbKeyed<'a> {
     pub(crate) fn body_answer(
         &self,
         build: &Build,
-        f: cpl_next_ir::ty::FnId,
+        f: cpl_next_ty::ty::FnId,
     ) -> Option<Arc<crate::check::BodyAnswer>> {
         let key = (self.scope.clone(), build.clone(), self.tops, f);
         answered(self.db.get::<Body>(&key)).map(|s| s.0)
@@ -796,7 +796,7 @@ impl<'a> DbKeyed<'a> {
     pub(crate) fn lowered_answer(
         &self,
         build: &Build,
-        f: cpl_next_ir::ty::FnId,
+        f: cpl_next_ty::ty::FnId,
     ) -> Option<Arc<crate::lower::Lowered>> {
         let key = (self.scope.clone(), build.clone(), self.tops, f);
         answered(self.db.get::<Lowered>(&key)).map(|s| s.0)
@@ -806,8 +806,8 @@ impl<'a> DbKeyed<'a> {
         &self,
         build: &Build,
         k: &crate::check::BodyKey,
-        targs: &[cpl_next_ir::ty::Ty],
-        chain: &[(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)],
+        targs: &[cpl_next_ty::ty::Ty],
+        chain: &[(cpl_next_ty::ty::FnId, Vec<cpl_next_ty::ty::Ty>)],
     ) -> Option<Arc<crate::lower::Lowered>> {
         let (scope, tops) = (self.scope.clone(), self.tops);
         let key = (
@@ -853,8 +853,8 @@ impl<'a> DbKeyed<'a> {
         &self,
         build: &Build,
         k: &crate::check::BodyKey,
-        targs: &[cpl_next_ir::ty::Ty],
-        chain: &[(cpl_next_ir::ty::FnId, Vec<cpl_next_ir::ty::Ty>)],
+        targs: &[cpl_next_ty::ty::Ty],
+        chain: &[(cpl_next_ty::ty::FnId, Vec<cpl_next_ty::ty::Ty>)],
     ) -> Option<Arc<crate::check::InstanceAnswer>> {
         let (scope, tops) = (self.scope.clone(), self.tops);
         let key = (
@@ -878,14 +878,14 @@ impl<'a> DbKeyed<'a> {
     }
 }
 impl crate::check::Keyed for DbKeyed<'_> {
-    fn per_instance(&self, f: cpl_next_ir::ty::FnId) -> bool {
+    fn per_instance(&self, f: cpl_next_ty::ty::FnId) -> bool {
         let key = (self.scope.clone(), self.build.clone(), f);
         self.db.get::<PerInstance>(&key).unwrap_or(false)
     }
     fn instance(
         &self,
-        g: cpl_next_ir::ty::FnId,
-        targs: &[cpl_next_ir::ty::Ty],
+        g: cpl_next_ty::ty::FnId,
+        targs: &[cpl_next_ty::ty::Ty],
     ) -> Option<Arc<crate::check::InstanceAnswer>> {
         let d = declared(self.db, &self.scope).ok()?;
         let body = crate::check::body_key(cpl_next_decls::views::Items::f(&*d, g));
@@ -893,13 +893,13 @@ impl crate::check::Keyed for DbKeyed<'_> {
         let key = (scope, build, self.tops, body, targs.to_vec(), chain);
         self.db.get::<Instance>(&key).ok().map(|s| s.0)
     }
-    fn expansive(&self, f: cpl_next_ir::ty::FnId) -> Vec<cpl_next_decls::diag::Msg> {
+    fn expansive(&self, f: cpl_next_ty::ty::FnId) -> Vec<cpl_next_decls::diag::Msg> {
         let got = self
             .db
             .get::<Expansive>(&(self.scope.clone(), self.build.clone(), self.tops, f));
         got.unwrap_or_default()
     }
-    fn ret(&self, f: cpl_next_ir::ty::FnId) -> Option<cpl_next_ir::ty::Ty> {
+    fn ret(&self, f: cpl_next_ty::ty::FnId) -> Option<cpl_next_ty::ty::Ty> {
         let key = (self.scope.clone(), self.build.clone(), f);
         match self.db.read_cycle::<Ret>(&key) {
             Ok(t) => t,
@@ -911,20 +911,20 @@ impl crate::check::Keyed for DbKeyed<'_> {
     }
     fn inherited(
         &self,
-        f: cpl_next_ir::ty::FnId,
+        f: cpl_next_ty::ty::FnId,
     ) -> Option<std::sync::Arc<crate::check::Inherited>> {
         let got = self
             .db
             .get::<Requires>(&(self.scope.clone(), self.build.clone(), self.tops, f));
         got.ok().map(|s| s.0)
     }
-    fn ret_cycle(&self, f: cpl_next_ir::ty::FnId) -> Option<cpl_next_decls::diag::Msg> {
+    fn ret_cycle(&self, f: cpl_next_ty::ty::FnId) -> Option<cpl_next_decls::diag::Msg> {
         let got = self
             .db
             .get::<RetCycle>(&(self.scope.clone(), self.build.clone(), self.tops, f));
         answered(got)
     }
-    fn global(&self, t: cpl_next_ir::ty::TopValueId) -> Option<crate::check::Local> {
+    fn global(&self, t: cpl_next_ty::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {
             return None;
         };
@@ -941,7 +941,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
 /// answer does not depend on which bodies were checked before it.
 pub struct Global;
 impl Query for Global {
-    type Key = (FileId, Build, cpl_next_ir::ty::TopValueId);
+    type Key = (FileId, Build, cpl_next_ty::ty::TopValueId);
     type Value = Option<crate::check::Local>;
     const NAME: &'static str = "global";
     fn compute(db: &Db, (root, build, id): &Self::Key) -> Result<Self::Value, DbError> {

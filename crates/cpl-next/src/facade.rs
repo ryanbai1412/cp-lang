@@ -472,8 +472,8 @@ impl Session {
         let typed = match item.function {
             true => Some(Typed::Fn),
             false => self.type_at(file, offset).map(|t| match t.ty {
-                cpl_next_ir::ty::Ty::Int => Typed::Int,
-                cpl_next_ir::ty::Ty::Fn(..) => Typed::Fn,
+                cpl_next_ty::ty::Ty::Int => Typed::Int,
+                cpl_next_ty::ty::Ty::Fn(..) => Typed::Fn,
                 _ => Typed::Other,
             }),
         };

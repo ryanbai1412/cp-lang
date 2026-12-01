@@ -25,8 +25,8 @@ impl<'a> Cx<'a> {
         }
     }
     /// The body being checked, which owns what it makes.
-    pub(super) fn body_of(&self) -> cpl_next_ir::ty::BodyOf {
-        use cpl_next_ir::ty::BodyOf;
+    pub(super) fn body_of(&self) -> cpl_next_ty::ty::BodyOf {
+        use cpl_next_ty::ty::BodyOf;
         match (self.b.konst, self.b.decl) {
             (Some(c), _) => BodyOf::Const(c),
             (None, Some(f)) => BodyOf::Fn(f),

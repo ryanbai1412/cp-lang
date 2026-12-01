@@ -2,7 +2,7 @@
 //! offset space, and their declarations: what each name means, without looking inside a
 //! body. Every later layer reads what it gives; it reads none of them.
 
-use cpl_next_ir::ty;
+use cpl_next_ty::ty;
 pub mod attrs;
 mod cycles;
 pub mod decls;

@@ -118,7 +118,7 @@ fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
     assert!(d.impls.iter().any(|im| {
         d.traits[im.trait_.tr].name == "Random"
             && im.derived
-            && matches!(&im.for_, cpl_next_ir::ty::Ty::Struct(s, ..)
+            && matches!(&im.for_, cpl_next_ty::ty::Ty::Struct(s, ..)
                 if &*d.structs.key(*s).item.name == "JumpTree")
     }));
 }

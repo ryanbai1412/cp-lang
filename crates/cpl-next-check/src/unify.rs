@@ -198,14 +198,14 @@ impl<'a> Cx<'a> {
         }
         match self.shallow(t) {
             Ty::Const(c) => match const_int(self.values, &c) {
-                Some(k) => Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)),
+                Some(k) => Ty::Const(cpl_next_ty::ty::ConstArg::Int(k)),
                 None => Ty::Error,
             },
             Ty::RangeEnds { lo, hi, inclusive } => {
-                use cpl_next_ir::ty::End;
+                use cpl_next_ty::ty::End;
                 let end = |e: End| match e {
                     End::Of(t) => match self.zonk(&t) {
-                        Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)) => End::Lit(k),
+                        Ty::Const(cpl_next_ty::ty::ConstArg::Int(k)) => End::Lit(k),
                         t => End::Of(Box::new(t)),
                     },
                     e => e,
@@ -919,8 +919,8 @@ impl<'a> Cx<'a> {
     /// A range type's end as a run-time value: a constant, or the global of the top-level `let`
     /// it names (R02.10.3), made before any body is checked; `less` is one below it, for an
     /// excluded end.
-    fn range_end(&mut self, end: &cpl_next_ir::ty::End, less: bool, span: Span) -> TExpr {
-        use cpl_next_ir::ty::End;
+    fn range_end(&mut self, end: &cpl_next_ty::ty::End, less: bool, span: Span) -> TExpr {
+        use cpl_next_ty::ty::End;
         let mk = |kind| TExpr {
             kind,
             ty: Ty::Int,
@@ -1538,10 +1538,10 @@ pub fn show_ty(
         Ty::RangeOf(_) => "a range with run-time ends".into(),
         Ty::AnyRange(_) => "_..=_".into(),
         Ty::RangeEnds { lo, hi, inclusive } => {
-            let end = |e: &cpl_next_ir::ty::End| match e {
-                cpl_next_ir::ty::End::Lit(k) => k.to_string(),
-                cpl_next_ir::ty::End::Of(t) => show(t),
-                cpl_next_ir::ty::End::Global { id, .. } => (items.top_name(*id))
+            let end = |e: &cpl_next_ty::ty::End| match e {
+                cpl_next_ty::ty::End::Lit(k) => k.to_string(),
+                cpl_next_ty::ty::End::Of(t) => show(t),
+                cpl_next_ty::ty::End::Global { id, .. } => (items.top_name(*id))
                     .map_or_else(|| format!("{id:?}"), |s| items.text(s).into()),
             };
             let dots = if inclusive { "..=" } else { ".." };
@@ -1555,8 +1555,8 @@ pub fn show_ty(
             };
             lo.to_string() + &format!("..={}.{}{k}", show(&d), items.f(m).name)
         }
-        Ty::Const(cpl_next_ir::ty::ConstArg::Int(k)) => k.to_string(),
-        Ty::Const(cpl_next_ir::ty::ConstArg::At(_)) => "a constant".into(),
+        Ty::Const(cpl_next_ty::ty::ConstArg::Int(k)) => k.to_string(),
+        Ty::Const(cpl_next_ty::ty::ConstArg::At(_)) => "a constant".into(),
         Ty::Bool => "Bool".into(),
         Ty::Char => "Char".into(),
         Ty::U64 => "U64".into(),
@@ -1646,10 +1646,10 @@ pub(super) fn known_range(
 
 /// The value a constant type argument is: the expression written for it is worked out
 /// once, by the driver (decision 688).
-pub(super) fn const_int(values: &dyn Consts, c: &cpl_next_ir::ty::ConstArg) -> Option<i64> {
+pub(super) fn const_int(values: &dyn Consts, c: &cpl_next_ty::ty::ConstArg) -> Option<i64> {
     match c {
-        cpl_next_ir::ty::ConstArg::Int(k) => Some(*k),
-        cpl_next_ir::ty::ConstArg::At(at) => match values.value(at.clone()) {
+        cpl_next_ty::ty::ConstArg::Int(k) => Some(*k),
+        cpl_next_ty::ty::ConstArg::At(at) => match values.value(at.clone()) {
             Ok(Some(ops::Scalar::Int(k))) => Some(k),
             _ => None,
         },
@@ -1658,7 +1658,7 @@ pub(super) fn const_int(values: &dyn Consts, c: &cpl_next_ir::ty::ConstArg) -> O
 /// The errors working out `t`'s constant arguments gives, each said where it is written:
 /// one that traps, or one whose value is only known as the program runs.
 pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
-    use cpl_next_ir::ty::{ConstArg, End};
+    use cpl_next_ty::ty::{ConstArg, End};
     match t {
         Ty::Const(ConstArg::At(at)) => {
             let m = match values.value(at.clone()) {
@@ -1699,12 +1699,12 @@ pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
 /// Whether a range's ends are known as the program runs: a top-level `let`, a value
 /// parameter (`0..P` of `Mod<P>`) or a constant one is given.
 fn ends_known(
-    lo: &cpl_next_ir::ty::End,
-    hi: &cpl_next_ir::ty::End,
+    lo: &cpl_next_ty::ty::End,
+    hi: &cpl_next_ty::ty::End,
     shallow: impl Fn(&Ty) -> Ty,
     params: &[usize],
 ) -> bool {
-    use cpl_next_ir::ty::End;
+    use cpl_next_ty::ty::End;
     [lo, hi].iter().any(|e| match e {
         End::Global { .. } => true,
         End::Of(t) => {
@@ -1726,7 +1726,7 @@ pub fn settled(values: &dyn Consts, t: &Ty) -> Ty {
     consts_in(values, t)
 }
 fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
-    use cpl_next_ir::ty::{ConstArg, End};
+    use cpl_next_ty::ty::{ConstArg, End};
     let end = |e: &End| match e {
         End::Of(t) => match consts_in(values, t) {
             Ty::Const(ConstArg::Int(k)) => End::Lit(k),

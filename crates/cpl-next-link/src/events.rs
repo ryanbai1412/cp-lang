@@ -12,7 +12,7 @@ pub(crate) fn program_fns(
     names: &dyn Names,
     items: &dyn Items,
     insts: &[Func<CTy>],
-) -> HashSet<cpl_next_ir::ty::FnId> {
+) -> HashSet<cpl_next_ty::ty::FnId> {
     let fns = insts.iter().filter_map(|f| match &f.key {
         FuncKey::Decl(id) | FuncKey::Ctx(id, _) => Some(*id),
         _ => None,
@@ -46,7 +46,7 @@ pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items) {
 
 /// The instances each instance's events call, which `add_events` places after ownership: link
 /// hands them the domain sizes they need with the rest (`thread_values`).
-pub(crate) fn shown_by(p: &Program, mine: &HashSet<cpl_next_ir::ty::FnId>) -> Vec<BTreeSet<usize>> {
+pub(crate) fn shown_by(p: &Program, mine: &HashSet<cpl_next_ty::ty::FnId>) -> Vec<BTreeSet<usize>> {
     let shows = Shows {
         rows: &p.global_rows,
         mine,
@@ -129,7 +129,7 @@ struct Shows<'a> {
     /// Each global's name and top-levelness (`Program::global_rows`).
     rows: &'a [GlobalRow],
     /// The user's fns (`program_fns`).
-    mine: &'a HashSet<cpl_next_ir::ty::FnId>,
+    mine: &'a HashSet<cpl_next_ty::ty::FnId>,
     index: &'a HashMap<InstKey, usize>,
     shown: &'a HashMap<CTy, InstKey>,
 }
