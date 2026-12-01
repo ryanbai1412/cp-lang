@@ -100,7 +100,10 @@ fn oracle(
     cpl_next_interp::run(p, fs, c.input(input))
 }
 
-/// `--all`: every case on stdin compiled against one read of std.
+/// The file the warm session checks std beside, before any case.
+const WARM: &str = "<warm>.cp";
+
+/// `--all`: every case on stdin compiled against one check of std.
 fn every_case(limit: Duration, events: bool, args: &[String]) {
     let std = judged(std_in_use(Snapshot::new(World::Disk), args), args);
     let after = |flag: &str| {
@@ -108,6 +111,9 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
         args.get(at + 1).cloned()
     };
     let kept = after("--keep").zip(after("--key"));
+    // Std is checked once, in a session each case's shares: a case changes only its own file.
+    let warm = Session::open(std.with_file(WARM, "print(1)\n"));
+    let _ = warm.program(WARM, &Entry::Program);
     for line in std::io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         let mut fields = line.split('\t');
@@ -136,7 +142,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             if events {
                 snapshot = snapshot.traced();
             }
-            let session = Session::open(snapshot);
+            let session = warm.at(snapshot);
             // A file with an `@interactor` runs against it (R06.4.3).
             let interactor = match cpl_next::facade::interactor(&src) {
                 None => Ok(None),
