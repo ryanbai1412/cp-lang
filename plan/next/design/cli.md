@@ -25,7 +25,7 @@ Command table (from `cli.commands`, one module per command, each under 300 lines
 `new fetch check fix run test watch stress locate judge explain replay dap profile cover bench
 fmt lint build submit judges vendor doc lsp setup report self`, plus `--help --json`.
 
-Proposed drop (no users, no compatibility, `process.md`): `migrate` (it rewrites removed
+Dropped (Ryan, 2026-12-01: "for now i dont care about it"; no users): `migrate` (it rewrites removed
 spellings for old solutions; nothing old exists). Listed for Ryan at the design checkpoint
 because it removes a promised command.
 

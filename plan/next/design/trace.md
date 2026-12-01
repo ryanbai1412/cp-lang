@@ -34,6 +34,58 @@ replay: checkpoint at the call's entry -> run the edited fn on the same args/glo
 Events name statements by stable `StmtId` lineage (syntax design), so breakpoints and replay
 survive edits that do not touch the statement.
 
+## 3a. Recording format
+
+One file, JSON lines, versioned:
+
+```text
+{"v":1,"source":"<hash>","compiler":"<version>","filter":{...},"input":"<base64 or path+hash>","peer":[...]}
+{"k":"enter","s":<StmtId>,"c":<CallId>,"fn":<str#>,"args":[<val#>...]}
+{"k":"write","p":<place#>,"v":<val#>}      {"k":"read","t":[line,col,len],"v":<val#>}
+{"k":"leave","c":<CallId>,"v":<val#>}      {"k":"print","b":[from,to]}
+{"k":"str","i":n,"s":"dfs"}                {"k":"val","i":n,"show":"[1, 2, 3]","ty":"List<Int>"}
+```
+
+Strings and shown values are interned (`str`, `val` lines precede first use), which is what keeps
+the average under 16 bytes per event. Values are shown by api `show` under the display rules
+(Rtrace.7–9: truncation, views shown as their source range). Checkpoints are never written: a
+loaded recording rebuilds them by re-running from the stored input, which is deterministic.
+`StmtId` = (item path, statement index path within the item), from syntax's item-relative ids.
+
+## 3b. Checkpoints and reverse execution
+
+- The engine is deterministic given the input bytes, recorded peer replies and the recorded
+  random seed; it reads no clock. That is the only property replay depends on.
+- A checkpoint is the engine state at a step: frames, heap (copied, refcounts preserved), input
+  cursor, output length, step counter. The engine exposes `snapshot()` / `restore()`.
+- Spacing: every K steps, K starting at 2^16. When checkpoint memory exceeds its budget (25% of
+  the run's memory limit), every other checkpoint is dropped and K doubles. Memory stays
+  bounded; the cost of reaching any step is at most K steps of re-execution.
+- Reverse step to step n: restore the last checkpoint at or before n, re-execute with the event
+  sink muted until n. At ~10^8 engine steps/s and K <= 2^23 that is under 100 ms.
+
+## 3c. Replay one call
+
+`replay_call(rec, step, edited)`: find the innermost open `enter` at `step`; reach its entry by
+3b; capture its argument values and the top-level state it reads; match the fn in `edited` by
+item path (a changed signature is an error naming the fn); run it through backends
+`Entry::Call` with those values and the remaining input; compare its prints and result with the
+recorded `leave`. Report `Same` or `Diverged { first differing event, both values }`.
+
+## 3d. DAP mapping
+
+| DAP request | Served by |
+|---|---|
+| `initialize` | capabilities incl. `supportsStepBack`, `supportsEvaluateForHovers` |
+| `launch` | `record` with live checkpoints; stdin from the problem's test or a file |
+| `setBreakpoints` | line -> `StmtId`s via api `stmts_at(line)`; unverified if none |
+| `continue` / `next` / `stepIn` / `stepOut` | forward scan of events (re-execute if not yet recorded) |
+| `reverseContinue` / `stepBack` | 3b |
+| `stackTrace` | open `enter`s at the current step |
+| `scopes` / `variables` | engine state at the step (checkpoint + re-execute), shown by api `show` |
+| `evaluate` | api `eval` in that frame's state; errors are diagnostics |
+| `pause` / `disconnect` | engine cancellation flag |
+
 ## 4. Invariants
 
 1. Tracing never changes what a run does or prints (differential: traced vs untraced output).
