@@ -103,9 +103,10 @@ if dp[i] min= dp[j] + cost(j..i): from[i] = j
 
 `V.ranges` is the domain of all non-empty ranges of `V`, stored as a
 triangle (n(n+1)/2 slots). Iterating it goes by length, then left end, so a
-piece comes after all its sub-pieces. The triangle is end-major: `lo..hi` sits at
-`(hi - 1) * hi / 2 + lo`, so the right pieces of `r.splits` are read in order
-and `cpl explain` names the layout. Both engines use the same cells. `r.splits` yields every way to cut `r`
+piece comes after all its sub-pieces. The triangle is stored in that walk
+order, as every domain's cells are (R04.2.15): a piece of length `t + 1` from
+cut `lo` sits at `t * (2n + 1 - t) / 2 + lo`, and `cpl explain` names the
+layout. Both engines use the same cells. `r.splits` yields every way to cut `r`
 into two non-empty pieces, as `(left, right)` with `left.r == right.l`: one
 pair per cut strictly inside `r`, so `len - 1` of them, none for one element.
 \(O(1)\) to make, nothing allocated; the cut itself is `left.r`. A `Range<V>` goes wherever a

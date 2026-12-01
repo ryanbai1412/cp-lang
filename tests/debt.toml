@@ -18,13 +18,6 @@ step = "p1.5a"
 renewals = 0
 
 [[debt]]
-item = "status: std-dp/interval-ranges-deque-game.cp check next"
-reason = "std.dp checks now, so the case reaches `[I.ranges]Int`, which check does not build yet"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
-
-[[debt]]
 item = "status: std-models/graph-cuts.cp check next"
 reason = "checks and runs right now; the reference interpreter takes 42 s on a debug build (37 s optimized; engine 5.9 s): a flat profile of tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"

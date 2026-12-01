@@ -303,6 +303,7 @@ use std.poly.{binomial_transform, eval}
 use std.show.{Interactor}
 use std.sparse.{SparseTable}
 use std.subset.{Subset}
+use std.pieces.{Piece}
 use std.strings.{
     Palindromes,
     RollingHash,

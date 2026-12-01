@@ -850,7 +850,8 @@ impl<'a> Infer<'a> {
             }
         }
         let want = match &k {
-            next::Expr::Range(_) => (self.key_of(&b.ty)).and_then(|k| self.range_over(k)),
+            next::Expr::Range(_) => (self.key_of(&b.ty))
+                .and_then(|k| self.range_keyed(&k).or_else(|| self.range_over(k))),
             next::Expr::Tuple(t) => {
                 let parts: Vec<next::Expr> = t.elems().collect();
                 self.ranged_key(&b.ty, &parts)

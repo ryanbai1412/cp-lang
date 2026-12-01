@@ -105,6 +105,7 @@ impl Infer<'_> {
         let own =
             matches!(self.shallow(base), Ty::Struct(a, ..) if !self.items.s(a).owned.is_empty());
         let i = match self.key_of(base) {
+            Some(k) if self.range_keyed(&k).is_some() && self.is_range(&i.ty) => self.coerce(i, &k),
             Some(k) => self.fit_key(&k, (array, own), i),
             None => i,
         };
@@ -205,10 +206,23 @@ impl Infer<'_> {
         if !self.is_range(i) {
             return self.view_fn(s, i);
         }
-        if self.key_of(s).is_some_and(|k| self.is_range(&k)) {
+        if self
+            .key_of(s)
+            .is_some_and(|k| self.is_range(&k) || self.range_keyed(&k).is_some())
+        {
             return None;
         }
         self.index_fn_for(s, 1)
+    }
+    /// The range that converts into the key `k`, one over the domain `k`'s pieces cut, as a
+    /// range goes where a `V.ranges` piece is wanted: `t[l..r]` reads that cell rather than
+    /// cutting a view (lib/search-dp.md).
+    pub(super) fn range_keyed(&mut self, k: &Ty) -> Option<Ty> {
+        let (r, Ty::Struct(s, args, _)) = (self.range_struct()?, self.shallow(k)) else {
+            return None;
+        };
+        self.marks.coercion(r, s)?;
+        self.range_over(args.first()?.clone())
     }
     /// The `@index` fn `s[i]` calls for an `i` that is not one of `s`'s keys: one whose `self`
     /// and key take `s` and `i`, as a grid's row `g[r]` is (R04b.1.12).

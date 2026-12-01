@@ -55,6 +55,12 @@ pub struct Range<D: Domain>:
         if I128(k) < count_of(self): Range(lo + k * by, hi, by)
         else: Range(hi + by, hi + by, 0)
 
+    /// Without its last `k` values: a range again (R07.4.11).
+    pub fn drop_last(self, k: Int = 1) -> Range<D> = self.rev.drop(k).rev
+
+    /// Its last `k` values: a range again (R07.4.11).
+    pub fn take_last(self, k: Int) -> Range<D> = self.rev.take(k).rev
+
     /// Every `k`-th value, from the first: a range again, so `(3..m).step(2).sum()` is O(1).
     pub fn step(self, k: 1..) -> Range<D>:
         assert k >= 1, "step(k) requires k >= 1"
