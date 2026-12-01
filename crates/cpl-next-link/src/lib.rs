@@ -1281,13 +1281,13 @@ impl Link<'_> {
                         d.impl_head(k)
                             .trait_args
                             .iter()
-                            .map(|t| self.ty(t, &env))
+                            .map(|t| self.targ(t, &env))
                             .collect(),
                     )
                 }
             },
             None if self.dom_row(&st, *tr) => {
-                default(args.iter().map(|t| self.ty(t, env)).collect())
+                default(args.iter().map(|t| self.targ(t, env)).collect())
             }
             None => None,
         };
