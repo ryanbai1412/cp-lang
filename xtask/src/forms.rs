@@ -68,7 +68,7 @@ fn parse(text: &str) -> Result<Manifest, String> {
         }
     }
     let mut m = Manifest {
-        header,
+        header: format!("{}\n", header.trim_end()),
         columns: Vec::new(),
         rows: Vec::new(),
     };

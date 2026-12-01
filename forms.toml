@@ -5,17 +5,6 @@
 # marks a place still missing, counted as `forms-gaps` in tests/metrics.toml, which only falls.
 # Adding a form: add its variant, run `cargo xtask arch --fix`, then close or justify each gap.
 
-
-
-
-
-
-
-
-
-
-
-
 [[column]]
 name = "spec"
 of = "syntax"
