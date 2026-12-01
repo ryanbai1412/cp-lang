@@ -476,14 +476,9 @@ impl Infer<'_> {
     }
     /// The receiver of a method that changes it, lent `mut`: never a `let` binding (R05.4.2).
     pub(super) fn mut_recv(&mut self, recv: TExpr, span: Span) -> TArg {
-        if let Some(name) = self.let_root(&recv) {
-            let msg = Msg::verdict(
-                cpl_diag::codes::MUT_OF_IMMUTABLE,
-                format!(
-                    "`{name}` is bound by `let`, so it cannot be lent `mut`; declare it with `var`"
-                ),
-            );
-            self.err(span, self.with_var_fix(&recv, &name, msg));
+        let cannot = ", so it cannot be lent `mut`";
+        if let Some(msg) = self.fixed_root(&recv, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
+            self.err(span, msg);
         }
         TArg::Mut(recv)
     }
@@ -1462,14 +1457,9 @@ impl Infer<'_> {
                 ),
             );
         }
-        if let Some(name) = self.let_root(&p) {
-            let msg = Msg::verdict(
-                cpl_diag::codes::MUT_OF_IMMUTABLE,
-                format!(
-                    "`{name}` is bound by `let`, so it cannot be lent `mut`; declare it with `var`"
-                ),
-            );
-            self.err(at, self.with_var_fix(&p, &name, msg));
+        let cannot = ", so it cannot be lent `mut`";
+        if let Some(msg) = self.fixed_root(&p, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
+            self.err(at, msg);
         }
         if !self.unify(&p.ty, pty) {
             self.err(

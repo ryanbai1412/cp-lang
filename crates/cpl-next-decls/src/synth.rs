@@ -287,12 +287,23 @@ pub(crate) fn synth_fn(
 }
 
 pub(crate) fn plain(name: Sym, span: cpl_diag::Span) -> ParamForm {
+    made_param(name, None, false, span)
+}
+
+/// A parameter decls makes, labelled by its name, with nothing written about it.
+pub(crate) fn made_param(
+    name: Sym,
+    ty: Option<TyForm>,
+    is_self: bool,
+    span: cpl_diag::Span,
+) -> ParamForm {
     ParamForm {
         name,
         label: name,
-        ty: None,
-        is_self: false,
+        ty,
+        is_self,
         mutable: false,
+        owned: false,
         named_only: false,
         variadic: false,
         default: None,
@@ -395,19 +406,7 @@ pub(crate) fn field_getter(
         }],
         generics: Vec::new(),
         bounds: Vec::new(),
-        params: vec![ParamForm {
-            name: this,
-            label: this,
-            ty: None,
-            is_self: true,
-            mutable: false,
-            named_only: false,
-            variadic: false,
-            default: None,
-            decorators: Vec::new(),
-            span,
-            name_span: span,
-        }],
+        params: vec![made_param(this, None, true, span)],
         ret: None,
         yields: false,
         lends: None,
@@ -473,19 +472,7 @@ pub(crate) fn field_requirement(
         }],
         generics: Vec::new(),
         bounds: Vec::new(),
-        params: vec![ParamForm {
-            name: this,
-            label: this,
-            ty: None,
-            is_self: true,
-            mutable: false,
-            named_only: false,
-            variadic: false,
-            default: None,
-            decorators: Vec::new(),
-            span,
-            name_span: span,
-        }],
+        params: vec![made_param(this, None, true, span)],
         ret: Some(ty),
         yields: false,
         lends: None,
@@ -649,19 +636,7 @@ pub(crate) fn enum_conversions(
         let span = e.span;
         let variants: Vec<Sym> = e.variants.iter().map(|v| v.name).collect();
         let enum_ty = TyForm::Named(e.name, Vec::new());
-        let param = |name: Sym, ty: Option<TyForm>| ParamForm {
-            name,
-            label: name,
-            ty,
-            is_self: name == this,
-            mutable: false,
-            named_only: false,
-            variadic: false,
-            default: None,
-            decorators: Vec::new(),
-            span,
-            name_span: span,
-        };
+        let param = |name: Sym, ty: Option<TyForm>| made_param(name, ty, name == this, span);
         let func =
             |getter: bool, name: Sym, params: Vec<ParamForm>, ret: TyForm, body: SynthBody| {
                 FnForm {

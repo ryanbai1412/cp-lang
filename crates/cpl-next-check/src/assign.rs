@@ -483,12 +483,10 @@ impl<'a> Infer<'a> {
             }
             root = b;
         }
-        if let Some(name) = self.let_root(&place).filter(|_| !cache) {
-            let msg = Msg::verdict(
-                cpl_diag::codes::ASSIGN_TO_LET,
-                format!("`{name}` is bound by `let` and cannot be assigned; declare it with `var`"),
-            );
-            self.err(span, self.with_var_fix(&place, &name, msg));
+        let cannot = " and cannot be assigned";
+        let fixed = self.fixed_root(&place, cpl_diag::codes::ASSIGN_TO_LET, cannot);
+        if let Some(msg) = fixed.filter(|_| !cache) {
+            self.err(span, msg);
         }
         place
     }

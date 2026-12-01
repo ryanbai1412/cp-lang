@@ -137,8 +137,7 @@ pub struct FnDecl {
     /// When the collector made it: the round, then the pass (traits, fns and types, impls,
     /// derived impls). Std's and a program's together are checked in this order.
     pub made: (u32, u8),
-    /// Its place among the fns its item writes, in written order: how `body(ItemId)` finds its
-    /// body.
+    /// Its place among its item's fns, in written order: how `body(ItemId)` finds its body.
     pub at: u32,
 }
 
@@ -155,6 +154,8 @@ pub struct Param {
     pub label: String,
     pub ty: Ty,
     pub mutable: bool,
+    /// `var x: T`: owns its argument, a place its body may write (R05.2.3).
+    pub owned: bool,
     /// After `;`: passed by name only.
     pub named_only: bool,
     /// `..xs: Ts`: the arguments past the others, as a tuple, or a record when named (R06.1.5).
@@ -301,8 +302,7 @@ pub struct LibConst {
     pub init: cpl_next_syntax::ast::Expr,
 }
 
-/// A type core gives a name without a declaration: a primitive, or `Raw<T>`, storage with no CP
-/// body (R02.1).
+/// A type core names without a declaration: a primitive, or `Raw<T>`, with no CP body (R02.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CoreType {
     Prim(cpl_next_ty::prim::Prim),
@@ -490,8 +490,7 @@ pub struct Roles {
     /// The `@role(pack)` struct: the head-and-tail pair a `@role(derive_fields)` trait's derived
     /// impl packs a struct's fields into (R08.1.6).
     pub pack: Option<StructId>,
-    /// The `@role(interactor)` struct: the solution an `@interactor` fn is handed and talks to
-    /// (R06.4.3).
+    /// The `@role(interactor)` struct an `@interactor` fn is handed and talks to (R06.4.3).
     pub interactor: Option<StructId>,
     /// The `@role(derive_fields)` trait: every struct without its own impl gets it through its
     /// fields packed as `pack` pairs.
@@ -1428,6 +1427,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             label: d.syms.text(p.label).to_string(),
             ty,
             mutable: p.mutable,
+            owned: p.owned,
             named_only: p.named_only,
             variadic: p.variadic,
             default: p.default.clone(),

@@ -46,6 +46,24 @@ impl Infer<'_> {
         msg
     }
 
+    /// The error for writing `place` through its fixed root, a `let` or a plain parameter,
+    /// as `{root}{cannot}`, with the fix the root takes: `None` when the root may be written.
+    pub(super) fn fixed_root(
+        &self,
+        place: &TExpr,
+        code: cpl_diag::Code,
+        cannot: &str,
+    ) -> Option<Msg> {
+        let name = self.let_root(place)?;
+        let text = match self.let_root_at(place) {
+            Some(_) => format!("`{name}` is bound by `let`{cannot}; declare it with `var`"),
+            None => {
+                format!("`{name}` is a parameter{cannot}; declare it `mut {name}` or `var {name}`")
+            }
+        };
+        Some(self.with_var_fix(place, &name, Msg::verdict(code, text)))
+    }
+
     pub(super) fn let_root(&self, place: &TExpr) -> Option<String> {
         let mut root = place;
         while let TK::Field(b, _) = &root.kind {

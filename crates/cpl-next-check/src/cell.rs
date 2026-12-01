@@ -39,12 +39,9 @@ impl Infer<'_> {
     /// A container whose cell is lent or set to be written: a `let` root has none to lend
     /// (R05.6.3).
     fn lent_to_write(&mut self, b: &TExpr, span: Span) {
-        if let Some(name) = self.let_root(b) {
-            let msg = Msg::verdict(
-                cpl_diag::codes::ASSIGN_TO_LET,
-                format!("`{name}` is bound by `let` and cannot be assigned; declare it with `var`"),
-            );
-            self.err(span, self.with_var_fix(b, &name, msg));
+        let cannot = " and cannot be assigned";
+        if let Some(msg) = self.fixed_root(b, cpl_diag::codes::ASSIGN_TO_LET, cannot) {
+            self.err(span, msg);
         }
     }
     pub(super) fn index_set_held(

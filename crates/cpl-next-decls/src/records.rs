@@ -90,19 +90,8 @@ pub fn row_traits(rows: &[Vec<String>], syms: &mut Syms, span: Span) -> Vec<Trai
 /// `fn with(f)(self, f: P) -> Self`, a row trait's update of field `f` of its parameter `P`.
 fn update_requirement(f: &str, p: usize, span: Span, syms: &mut Syms) -> FnForm {
     let this = syms.intern("self");
-    let param = |name: Sym, ty: Option<TyForm>| ParamForm {
-        name,
-        label: name,
-        ty,
-        is_self: name == this,
-        mutable: false,
-        named_only: false,
-        variadic: false,
-        default: None,
-        decorators: Vec::new(),
-        span,
-        name_span: span,
-    };
+    let param =
+        |name: Sym, ty: Option<TyForm>| crate::synth::made_param(name, ty, name == this, span);
     let field = syms.intern(f);
     FnForm {
         value_params: Vec::new(),
@@ -275,18 +264,8 @@ pub fn without_traits(forms: &[Form], syms: &mut Syms, span: Span) -> Vec<TraitF
         .map(|form| {
             let m = syms.intern(&without_member(form));
             let this = syms.intern("self");
-            let self_param = |name: Sym, ty: Option<TyForm>| ParamForm {
-                name,
-                label: name,
-                ty,
-                is_self: name == this,
-                mutable: false,
-                named_only: false,
-                variadic: false,
-                default: None,
-                decorators: Vec::new(),
-                span,
-                name_span: span,
+            let self_param = |name: Sym, ty: Option<TyForm>| {
+                crate::synth::made_param(name, ty, name == this, span)
             };
             let mut params = vec![self_param(this, None)];
             for (i, f) in form.0.iter().enumerate() {
@@ -358,18 +337,8 @@ pub fn without_impls(
                 None => TyForm::Param(np + fs.iter().position(|x| x == f).unwrap_or(0)),
             };
             let made_ty = TyForm::Record(made.iter().map(|f| (syms.intern(f), ty_of(f))).collect());
-            let param = |name: Sym, ty: Option<TyForm>| ParamForm {
-                name,
-                label: name,
-                ty,
-                is_self: name == this,
-                mutable: false,
-                named_only: false,
-                variadic: false,
-                default: None,
-                decorators: Vec::new(),
-                span,
-                name_span: span,
+            let param = |name: Sym, ty: Option<TyForm>| {
+                crate::synth::made_param(name, ty, name == this, span)
             };
             let mut params = vec![param(this, None)];
             for (k, f) in form.0.iter().enumerate() {
@@ -534,19 +503,8 @@ pub fn domain_impls(
                 .map(|(i, f)| (*f, TyForm::Param(i)))
                 .collect(),
         );
-        let param = |name: Sym, ty: Option<TyForm>| ParamForm {
-            name,
-            label: name,
-            ty,
-            is_self: name == this,
-            mutable: false,
-            named_only: false,
-            variadic: false,
-            default: None,
-            decorators: Vec::new(),
-            span,
-            name_span: span,
-        };
+        let param =
+            |name: Sym, ty: Option<TyForm>| crate::synth::made_param(name, ty, name == this, span);
         let method =
             |getter: bool, name: Sym, params: Vec<ParamForm>, ret: TyForm, body: SynthBody| {
                 FnForm {
