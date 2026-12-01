@@ -108,6 +108,7 @@ Each rule is one line naming the check in `plan/next/checks.toml` that
 enforces it; `cargo xtask arch` (the hook and CI) runs them.
 
 - Crate edges follow `arch.toml`; fix the code, never raise a count in `arch-allow.toml`, which is checked commit by commit. [check: ratchet.per-commit]
+- A crate uses only the contracts its row in `plan/next/architecture.md` lists. [check: arch.contracts]
 - No compiler stage names a std item; use a role or the intrinsic table. [check: arch.std-names]
 - Stage crates do no IO, clocks, env or hash-order work. [check: arch.purity]
 - A status row gets worse only through an unexpired `tests/debt.toml` row. [check: ledger.expiry]

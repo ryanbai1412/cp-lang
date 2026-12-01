@@ -124,6 +124,7 @@ id = "arch.contracts"
 step = "p1.3"
 tier = "commit"
 oracle = "crate edges equal architecture.md contracts table; no shim/fallback modules; visibility and file caps hold"
+# Edges are built: arch's contract-edges rule (xtask/src/contracts.rs). Shim modules and visibility are not.
 built = false
 
 [[check]]

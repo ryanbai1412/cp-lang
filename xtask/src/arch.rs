@@ -180,6 +180,9 @@ fn hint(rule: &str) -> &'static str {
         "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
         "shims" => "a `// shim:` re-export is temporary; point users at the new path",
+        "contract-edges" => {
+            "plan/next/architecture.md's contracts table does not allow this edge (arch.contracts)"
+        }
         "std-names" => {
             "a std item's name in a compiler stage hides std behind the compiler: use a role or an intrinsic table (03)"
         }
@@ -307,6 +310,9 @@ fn measure(
                 }
             }
         }
+    }
+    for edge in crate::contracts::violations(root, crates) {
+        add(&mut f, "contract-edges", edge, 1);
     }
     for name in ID_CRATES {
         let Some(c) = crates.get(*name) else { continue };

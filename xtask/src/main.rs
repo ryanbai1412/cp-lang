@@ -4,6 +4,7 @@ mod arch;
 mod cases;
 mod check;
 mod ciwall;
+mod contracts;
 mod debt;
 mod exit;
 mod full;

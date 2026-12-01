@@ -22,6 +22,61 @@
 "cpl-next-own -> cpl-diag" = 1
 "cpl-stress -> cpl-syntax" = 1
 
+[contract-edges]
+"cpl-cases -> cpl-env" = 1
+"cpl-cases -> cpl-judge" = 1
+"cpl-cases -> cpl-wait" = 1
+"cpl-check -> cpl-config" = 1
+"cpl-check -> cpl-diag" = 1
+"cpl-check -> cpl-env" = 1
+"cpl-check -> cpl-judge" = 1
+"cpl-check -> cpl-prover" = 1
+"cpl-cli -> cpl-env" = 1
+"cpl-cli -> cpl-wait" = 1
+"cpl-contest -> cpl-env" = 1
+"cpl-contest -> cpl-lint" = 1
+"cpl-contest -> cpl-stress" = 1
+"cpl-contest -> cpl-wait" = 1
+"cpl-facade -> cpl-codegen" = 1
+"cpl-fmt -> cpl-config" = 1
+"cpl-fmt -> cpl-diag" = 1
+"cpl-interp -> cpl-diag" = 1
+"cpl-interp -> cpl-env" = 1
+"cpl-interp -> cpl-json" = 1
+"cpl-ir -> cpl-check" = 1
+"cpl-ir -> cpl-diag" = 1
+"cpl-ir -> cpl-syntax" = 1
+"cpl-judge -> cpl-env" = 1
+"cpl-lint -> cpl-config" = 1
+"cpl-lsp -> cpl-config" = 1
+"cpl-lsp -> cpl-contest" = 1
+"cpl-lsp -> cpl-doc" = 1
+"cpl-lsp -> cpl-env" = 1
+"cpl-lsp -> cpl-judge" = 1
+"cpl-lsp -> cpl-lint" = 1
+"cpl-lsp -> cpl-wait" = 1
+"cpl-next -> cpl-config" = 1
+"cpl-next -> cpl-contract" = 1
+"cpl-next -> cpl-diag" = 1
+"cpl-next -> cpl-std" = 1
+"cpl-next-base -> cpl-diag" = 1
+"cpl-next-check -> cpl-diag" = 1
+"cpl-next-decls -> cpl-diag" = 1
+"cpl-next-ir -> cpl-diag" = 1
+"cpl-next-ops -> cpl-diag" = 1
+"cpl-next-own -> cpl-diag" = 1
+"cpl-next-syntax -> cpl-diag" = 1
+"cpl-next-ty -> cpl-diag" = 1
+"cpl-next-ty -> cpl-prim" = 1
+"cpl-stress -> cpl-env" = 1
+"cpl-stress -> cpl-judge" = 1
+"cpl-stress -> cpl-lint" = 1
+"cpl-stress -> cpl-wait" = 1
+"cpl-syntax -> cpl-diag" = 1
+"cpl-wasm -> cpl-judge" = 1
+"cpl-wasm -> cpl-lint" = 1
+"cpl-wasm -> cpl-stress" = 1
+
 [driver-surface]
 "crates/cpl-next/src/lib.rs" = 13
 
