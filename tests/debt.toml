@@ -1,0 +1,11 @@
+# The one escape from a ratchet (plan/next/design/guardrails.md G6). A row names what may
+# stay worse (`item`), why, when it was opened, and when it ends: `expires = "YYYY-MM-DD"`, or
+# `step = "pN.M"`, the migration step whose exit clears it. `renewals` counts extensions, at
+# most 2. `cargo xtask arch` (the hook and CI) fails on a row past its end.
+#
+# [[debt]]
+# item = "status: core-01/x.cp run engine"
+# reason = "the engine lacks wide ints"
+# opened = "2026-12-01"
+# step = "p1.4"
+# renewals = 0

@@ -3,6 +3,7 @@ mod allow;
 mod arch;
 mod cases;
 mod check;
+mod debt;
 mod exit;
 mod full;
 mod land;
@@ -24,7 +25,9 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        of the built binaries
   land                                 rebase on origin/main, arch --base origin/main, push
   req [--list]                         requirements and use cases: shape check and summary
-  exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)";
+  exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
+  step start|exit STEP                 open a step, or close it once its exit check passes
+                                       (plan/next/steps.tsv)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -39,6 +42,7 @@ fn main() -> ExitCode {
         Some("land") => land::main(&root, rest),
         Some("req") => req::main(&root, rest),
         Some("exit") => exit::main(&root, rest),
+        Some("step") => debt::step_main(&root, rest),
         _ => {
             eprintln!("{USAGE}");
             false

@@ -82,6 +82,10 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
             eprintln!("arch: {line}; fix the code instead");
         }
     }
+    for e in crate::debt::check(root) {
+        ok = false;
+        eprintln!("arch: {e}");
+    }
     if seed || (fix && (lowered || dropped)) {
         let _ = std::fs::write(&allow_path, allow::render(&next));
         eprintln!("arch: wrote arch-allow.toml");

@@ -42,7 +42,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
 }
 
 /// What still stands between `step` and its exit; empty when it passes.
-fn check(root: &Path, step: &str) -> Vec<String> {
+pub fn check(root: &Path, step: &str) -> Vec<String> {
     let mut out = Vec::new();
     match step {
         "p1.1" => {
