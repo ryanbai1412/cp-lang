@@ -65,10 +65,11 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 
 ## Scripts (69 files) and workflows (12)
 
-- Delete in phase 1: the 3 scripts referenced by nothing (`ci_unstick.py`, `guard.py`,
-  `retry.py`) and the ~23 referenced only by their own test or one deprecated doc
-  (`skill-prose.py`, `review-check.py`, `std_mutants.py`, ...); `retry.sh` (no retries to hide
-  flakes). Each remaining script is either named by `suite.declared` or deleted.
+- Delete in p1.3: the 3 scripts referenced by nothing (`ci_unstick.py`, `guard.py`, `retry.py`)
+  and `retry.sh` (no retries to hide flakes). The other 65 are reached through a caller
+  (`scripts/ci.py` alone runs `skill-prose.py`, `review-check.py`, `grammar-fuzz.py`, ...;
+  `justfile` runs `status.py`); each is decided when its caller is replaced in p1.3, and ends
+  either named by `suite.declared` or deleted.
 - Workflows: `ci.yml` becomes the blocking tier (< 10 min). `full.yml`, `ci-slow.yml`,
   `dreams.yml`, `acceptance.yml`, `debugger-loop.yml`, `writable-from-docs.yml`, `os.yml` fold
   into one `nightly.yml` whose failures open debt-ledger rows. `release.yml`, `bin.yml`,
