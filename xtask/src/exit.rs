@@ -124,6 +124,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
             }
         }
         "p1.5" => out.extend(crate_shape(root)),
+        "p1.5a" => out.extend(rows_unpassed(root, VIEW_ROWS)),
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.7" => {
             if read(&root.join("crates/cpl-fmt/Cargo.toml")).contains("cpl-syntax") {
@@ -154,6 +155,42 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
         }
         _ if STEPS.contains(&step) => out.push(format!("no automated check yet: see {MIGRATION}")),
         _ => out.push(format!("unknown step; steps are {}", STEPS.join(", "))),
+    }
+    out
+}
+
+/// p1.5a's named rows: view coercion (R07.4.17, R07.5.11), the derived laws and `laws_hold`.
+const VIEW_ROWS: &[&str] = &[
+    "ownership/fn-named-push-after.cp",
+    "ownership/fn-named-assign-after.cp",
+    "core-05/view-assigned-into-typed-var.cp",
+    "core-07/slice-reads-as-its-source.cp",
+    "core-07/indexed-param-takes-views.cp",
+    "core-08/laws-are-a-derived-member.cp",
+    "core-08/trait-laws-are-a-derived-member.cp",
+    "core-08/laws-hold.cp",
+    "core-08/trait-law-calls-impl-fn.cp",
+];
+
+/// Each of `cases` whose check or interpreter row in `tests/status.tsv` is missing or not a pass.
+fn rows_unpassed(root: &Path, cases: &[&str]) -> Vec<String> {
+    let status = read(&root.join("tests/status.tsv"));
+    let verdict = |case: &str, stage: &str, config: &str| {
+        (status.lines().map(|l| l.split('\t').collect::<Vec<_>>()))
+            .find(|f| f.len() > 3 && f[..3] == [case, stage, config])
+            .map(|f| f[3].to_string())
+    };
+    let mut out = Vec::new();
+    for case in cases {
+        for (stage, config) in [("check", "next"), ("run", "interp")] {
+            match verdict(case, stage, config).as_deref() {
+                Some("pass") => {}
+                v => out.push(format!(
+                    "{case} [{stage} {config}]: {}",
+                    v.unwrap_or("no row")
+                )),
+            }
+        }
     }
     out
 }

@@ -363,7 +363,8 @@ step = "p1.3"
 id = "std.clean"
 tier = "blocking"
 oracle = "checking std on the new pipeline gives zero diagnostics"
-built = false
+# cpl-cases-bin's tests/std_clean.rs, run with the crate's tests on every push.
+built = true
 step = "p1.5a"
 
 [[check]]
