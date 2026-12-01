@@ -1,0 +1,8 @@
+[package]
+name = "cpl-std"
+description = "The text of every std module, embedded at build time; the only crate that reads std/ to build."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]

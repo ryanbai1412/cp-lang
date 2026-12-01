@@ -15,6 +15,10 @@ rank = 2
 deps = []
 purity_exempt = ["Mutex", "std::thread"]
 
+[cpl-std]
+rank = 1
+deps = []
+
 [cpl-next-ty]
 rank = 3
 deps = ["cpl-next-base", "cpl-prim", "cpl-diag"]
@@ -68,7 +72,7 @@ rank = 11
 deps = [
     "cpl-next-base", "cpl-next-syntax", "cpl-next-db", "cpl-next-ty", "cpl-next-decls",
     "cpl-next-check", "cpl-next-ir", "cpl-next-lower", "cpl-next-link", "cpl-next-own",
-    "cpl-next-opt", "cpl-next-interp", "cpl-next-engine", "cpl-next-cpp",
+    "cpl-next-opt", "cpl-next-interp", "cpl-next-engine", "cpl-next-cpp", "cpl-std",
     "cpl-config", "cpl-contract", "cpl-diag",
 ]
 

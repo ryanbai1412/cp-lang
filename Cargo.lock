@@ -233,6 +233,7 @@ dependencies = [
 name = "cpl-next"
 version = "0.3.0"
 dependencies = [
+ "cpl-config",
  "cpl-conform",
  "cpl-contract",
  "cpl-diag",
@@ -254,6 +255,7 @@ dependencies = [
  "cpl-next-own",
  "cpl-next-syntax",
  "cpl-next-ty",
+ "cpl-std",
  "cpl-wait",
  "mimalloc",
 ]
@@ -296,7 +298,6 @@ dependencies = [
 name = "cpl-next-decls"
 version = "0.3.0"
 dependencies = [
- "cpl-config",
  "cpl-diag",
  "cpl-next-base",
  "cpl-next-ir",
@@ -401,6 +402,10 @@ version = "0.3.0"
 dependencies = [
  "cpl-prim",
 ]
+
+[[package]]
+name = "cpl-std"
+version = "0.3.0"
 
 [[package]]
 name = "cpl-stress"

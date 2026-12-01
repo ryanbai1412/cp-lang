@@ -13,7 +13,7 @@ use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_syntax::ast::{self, AstNode};
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// An item as the parser split it: its path and its syntax, rooted at the item so that its
@@ -192,37 +192,6 @@ pub struct Roots(Vec<(String, PathBuf)>);
 /// The name of the library root std (R11.2.1): `std.graph` is module `graph` of it.
 pub const STD: &str = "std";
 
-/// Std's texts as this binary was built with them, by module name, sorted: `build.rs` embeds
-/// every module of the source tree's `std/`, so no run reads a std directory it isn't given.
-const BUILT_STD: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/std_texts.rs"));
-
-/// Std's texts by module name, each the `Source` of its `std_file`: those in the directory `dir`
-/// a host names, read now, or with none, the ones this binary carries.
-pub fn std_texts(dir: Option<&Path>) -> Vec<(String, Arc<str>)> {
-    let Some(dir) = dir else {
-        return BUILT_STD
-            .iter()
-            .map(|(m, t)| (m.to_string(), Arc::from(*t)))
-            .collect();
-    };
-    let mut files = read_dir_modules(dir);
-    files.sort();
-    files.into_iter().map(|(m, t)| (m, Arc::from(t))).collect()
-}
-
-/// The std this binary carries, as `scripts/next_std_hash.py` hashes a checkout's `std/`:
-/// FNV-1a 64 over each module's name and text, each ended by a NUL, in name order. A script
-/// that measures a checkout refuses a binary whose hash isn't that checkout's.
-pub fn built_std_hash() -> String {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for (m, t) in BUILT_STD {
-        for b in m.bytes().chain([0]).chain(t.bytes()).chain([0]) {
-            h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
-        }
-    }
-    format!("{h:016x}")
-}
-
 /// The file std module `name`'s text is the `Source` of.
 pub fn std_file(name: &str) -> FileId {
     FileId::new(&std_path(name))
@@ -237,58 +206,21 @@ pub fn std_path(name: &str) -> String {
     format!("{}.{SOURCE_EXT}", name.replace('.', "/"))
 }
 
-/// The modules of a std directory, by module name.
-pub fn read_dir_modules(root: &Path) -> Vec<(String, String)> {
-    let mut files = Vec::new();
-    let mut dirs = vec![(root.to_path_buf(), STD.to_string())];
-    while let Some((dir, module)) = dirs.pop() {
-        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-            let path = entry.path();
-            let stem = path
-                .file_stem()
-                .map_or(String::new(), |s| s.to_string_lossy().into_owned());
-            if path.is_dir() {
-                dirs.push((path, format!("{module}.{stem}")));
-            } else if path.extension().is_some_and(|e| e == SOURCE_EXT) {
-                if let Ok(text) = std::fs::read_to_string(&path) {
-                    files.push((format!("{module}.{stem}"), text));
-                }
-            }
-        }
-    }
-    files
-}
-
 impl Roots {
     /// No library but std. Std is no directory: its modules are the texts the database was
     /// given (`set_std`), and a module it lacks is no file to look for.
     pub fn std() -> Roots {
         Roots(Vec::new())
     }
-    /// `std` and the libraries a `cp.toml` at or above `dir` names; a nearer one wins a name.
-    pub fn from(dir: &Path) -> Roots {
-        Roots::std().with_libs(dir)
-    }
-    /// These roots, then the libraries a `cp.toml` at or above `dir` names; a root named
-    /// already, or by a nearer `cp.toml`, keeps its place.
-    pub fn with_libs(self, dir: &Path) -> Roots {
+    /// These roots, then `libs` (nearest first, as a host found them); a root named already,
+    /// or earlier in `libs`, keeps its place.
+    pub fn with(self, libs: impl IntoIterator<Item = (String, PathBuf)>) -> Roots {
         let Roots(mut roots) = self;
-        let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
-        let read = &mut |f: &Path| std::fs::read_to_string(f).ok();
-        cpl_config::find_map(&dir, read, |at, config| {
-            for line in cpl_config::table(config, "libs") {
-                let Some((name, value)) = line.pair else {
-                    continue;
-                };
-                let path = value.strip_prefix('"').and_then(|v| v.split('"').next());
-                if let Some(path) = path {
-                    if !roots.iter().any(|(n, _)| n == name) {
-                        roots.push((name.to_string(), at.join(path)));
-                    }
-                }
+        for (name, path) in libs {
+            if !roots.iter().any(|(n, _)| *n == name) {
+                roots.push((name, path));
             }
-            None::<()>
-        });
+        }
         Roots(roots)
     }
     /// The `Libraries` input of a program these roots are for.

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def tree_hash(std: Path) -> str:
     """FNV-1a 64 over each module's name (`std.geo.hull`) and text, each ended by a NUL, in name
-    order: crates/cpl-next-decls/src/modules.rs `built_std_hash`."""
+    order: crates/cpl-std/src/lib.rs `hash`."""
     mods = sorted(("std." + ".".join(p.relative_to(std).with_suffix("").parts), p) for p in std.rglob("*.cp"))
     h = 0xCBF29CE484222325
     for name, path in mods:

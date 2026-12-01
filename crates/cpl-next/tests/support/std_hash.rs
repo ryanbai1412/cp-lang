@@ -25,7 +25,7 @@ pub fn same_std(bin: &str) {
 }
 
 /// FNV-1a 64 over each module's name (`std.geo.hull`) and text, each ended by a NUL, in name
-/// order, as `cpl_next_decls::modules::built_std_hash` hashes the std it embeds.
+/// order, as `cpl_std::hash` hashes the std it embeds.
 fn tree_std_hash(std: &Path) -> String {
     fn walk(dir: &Path, module: &str, out: &mut Vec<(String, std::path::PathBuf)>) {
         for e in std::fs::read_dir(dir).expect("a readable std/").flatten() {

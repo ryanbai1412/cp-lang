@@ -13,7 +13,13 @@ fn a_library_second_marked_declaration_is_a_duplicate() {
     let lib = "@role(cuts)\npub struct MyCut:\n    k: Int\npub fn one() -> Int = 1\n";
     std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
     let src = "use kit.m.{one}\nprint(one())\n";
-    let got = compile(src, &Roots::from(&dir), false, None, Checks::CHECKED);
+    let got = compile(
+        src,
+        &crate::front::host::roots_from(&dir),
+        false,
+        None,
+        Checks::CHECKED,
+    );
     std::fs::remove_dir_all(&dir).unwrap();
     let ds: Vec<String> = got
         .err()
@@ -37,7 +43,13 @@ fn a_library_gets_no_prelude() {
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     std::fs::write(dir.join("kit/m.cp"), "pub fn g() -> Int = gcd(4, 6)\n").unwrap();
     let src = "use kit.m.{g}\nprint(gcd(4, 6), g())\n";
-    let got = compile(src, &Roots::from(&dir), false, None, Checks::CHECKED);
+    let got = compile(
+        src,
+        &crate::front::host::roots_from(&dir),
+        false,
+        None,
+        Checks::CHECKED,
+    );
     std::fs::remove_dir_all(&dir).unwrap();
     let ds: Vec<String> = (got.err().expect("rejected").iter())
         .map(|d| d.to_string())
@@ -60,7 +72,7 @@ fn std_modules_are_those_of_std_layer() {
     std::fs::write(dir.join("kit/m.cp"), "pub fn one() -> Int = 1\n").unwrap();
     let (db, root) = alone(
         "use kit.m.{one}\npub fn two() -> Int = 2\nprint(one())\n",
-        &Roots::from(&dir),
+        &crate::front::host::roots_from(&dir),
     );
     std::fs::remove_dir_all(&dir).unwrap();
     let loaded = crate::front::load(&db, &root);
@@ -108,7 +120,7 @@ fn a_library_misdeclaration_is_said_as_a_programs() {
         std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
         let got = compile(
             "use kit.m.{one}\nprint(one())\n",
-            &Roots::from(&dir),
+            &crate::front::host::roots_from(&dir),
             false,
             None,
             Checks::CHECKED,
@@ -131,7 +143,15 @@ fn a_build_reaching_an_untyped_library_body_reports_it() {
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     let lib = "pub struct W:\n    pub v: Int\n\nimpl Show for W:\n    fn write_to(self, mut out: Str, sep: ?Str):\n        out.append(nope)\n";
     std::fs::write(dir.join("kit/m.cp"), lib).unwrap();
-    let run = |src: &str| compile(src, &Roots::from(&dir), false, None, Checks::CHECKED);
+    let run = |src: &str| {
+        compile(
+            src,
+            &crate::front::host::roots_from(&dir),
+            false,
+            None,
+            Checks::CHECKED,
+        )
+    };
     let reached = run("use kit.m.{W}\nprint(W(1))\n");
     let unreached = run("use kit.m.{W}\nprint(W(1).v)\n");
     std::fs::remove_dir_all(&dir).unwrap();
@@ -219,8 +239,8 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
                 ),
             };
             assert_eq!(
-                said(&src, &Roots::from(&dir)),
-                said(&moved, &Roots::from(&dir)),
+                said(&src, &crate::front::host::roots_from(&dir)),
+                said(&moved, &crate::front::host::roots_from(&dir)),
                 "{}",
                 path.display()
             );

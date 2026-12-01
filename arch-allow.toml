@@ -19,7 +19,6 @@
 "cpl-lint -> cpl-syntax" = 1
 "cpl-lsp -> cpl-syntax" = 1
 "cpl-next-db -> cpl-next-base" = 1
-"cpl-next-decls -> cpl-config" = 1
 "cpl-next-decls -> cpl-next-ir" = 1
 "cpl-next-ir -> cpl-diag" = 1
 "cpl-next-link -> cpl-diag" = 1
@@ -120,9 +119,6 @@
 "crates/cpl-next-decls/src/modules.rs" = 1
 "crates/cpl-next-ir/src/ops.rs" = 1
 "crates/cpl-next-ir/src/ops/rules.rs" = 1
-
-[purity]
-"crates/cpl-next-decls/src/modules.rs" = 3
 
 [shims]
 "xtask/src/arch.rs" = 2

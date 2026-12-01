@@ -24,7 +24,7 @@ pub(crate) fn warm() -> Db {
     static WARM: std::sync::OnceLock<Db> = std::sync::OnceLock::new();
     let db = WARM.get_or_init(|| {
         let db = Db::default();
-        crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
+        crate::linked::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
         let root = program(&db, "print(1)\n", &Roots::std());
         let _ = crate::compile(&db, &root, false, &Build::program(None, Checks::CHECKED));
         db

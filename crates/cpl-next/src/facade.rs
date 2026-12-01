@@ -45,7 +45,7 @@ impl Snapshot {
         Snapshot(Arc::new(Held {
             files: Vec::new(),
             world,
-            std: modules::std_texts(None).into(),
+            std: crate::front::host::std_texts(None).into(),
             events: false,
             bodies: false,
             judge: None,
@@ -69,7 +69,7 @@ impl Snapshot {
 
     /// This snapshot checked against the std in the directory `dir`, read now.
     pub fn with_std_dir(&self, dir: &Path) -> Snapshot {
-        let std: StdTexts = modules::std_texts(Some(dir)).into();
+        let std: StdTexts = crate::front::host::std_texts(Some(dir)).into();
         self.changed(|h| h.std = std)
     }
 
@@ -213,7 +213,7 @@ fn roots(h: &Held, file: &FileId) -> Roots {
             let dir = Path::new(file.path())
                 .parent()
                 .filter(|d| !d.as_os_str().is_empty());
-            std.with_libs(dir.unwrap_or(Path::new(".")))
+            std.with(crate::front::host::libs(dir.unwrap_or(Path::new("."))))
         }
         World::Closed => std,
     }
