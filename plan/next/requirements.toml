@@ -479,3 +479,101 @@ need = "The test suite proves every requirement and use case above, and is the g
 proof = "arch"
 check = ""
 component = "cases"
+
+# From Ryan's messages of 2026-11-30, made measurable.
+
+[[req]]
+id = "loop.hook"
+source = "Ryan"
+need = "The commit hook finishes in under 10 s on a warm build; there is no pre-push hook."
+proof = "bench"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "loop.focused"
+source = "Ryan"
+need = "The tests for a one-crate change (that crate's tests plus its affected cases) finish in under 60 s warm."
+proof = "bench"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "loop.rebuild"
+source = "Ryan"
+need = "A one-line edit in any compiler crate rebuilds the cpl binary in under 20 s."
+proof = "bench"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "ci.blocking-time"
+source = "Ryan"
+need = "The blocking CI run finishes in under 10 minutes wall clock; everything slower is nightly and never blocks."
+proof = "bench"
+check = ""
+component = "ci"
+
+[[req]]
+id = "ci.cost-visible"
+source = "Ryan"
+need = "Every suite reports its wall time and its slowest tests, so a slow test is seen and questioned, not tolerated."
+proof = "test"
+check = ""
+component = "cases"
+
+[[req]]
+id = "eng.contracts-enforced"
+source = "Ryan"
+need = "Crate dependencies follow the contracts table in architecture.md mechanically; code cannot diverge without editing the table."
+proof = "arch"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "eng.ratchets-only-tighten"
+source = "Ryan"
+need = "Allowlist counts, size caps and baseline verdicts only move toward the target; CI rejects a change that loosens one."
+proof = "arch"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "eng.no-dead-weight"
+source = "Ryan"
+need = "No unused code, script, workflow or test: compiler warnings are errors and every script and test is run by something."
+proof = "arch"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "eng.requirements-checked"
+source = "Ryan"
+need = "Every requirement has a built check that runs in CI; xtask req fails on a requirement without one once m11 lands."
+proof = "arch"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "eng.plan-executable"
+source = "Ryan"
+need = "Every migration step has an exit check run by xtask exit; a step is done only when it passes."
+proof = "test"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "eng.rules-short"
+source = "Ryan"
+need = "An agent learns every rule it must follow from AGENTS.md in under 150 lines; each rule there names the check that enforces it."
+proof = "arch"
+check = ""
+component = "xtask"
+
+[[req]]
+id = "eng.single-owner-process"
+source = "Ryan"
+need = "No process step exists for coordinating several owners (signoffs, lanes, queues); one person and one agent decide."
+proof = "arch"
+check = ""
+component = "ci"
