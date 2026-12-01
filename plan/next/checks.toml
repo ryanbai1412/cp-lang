@@ -371,7 +371,9 @@ step = "p1.5a"
 id = "ir.seeded-invalid"
 tier = "blocking"
 oracle = "each seeded-invalid IR fixture is rejected by exactly the verifier rule it names"
-built = false
+# cpl-next-ir's verify::tests::each_seeded_invalid_fixture_breaks_exactly_its_rule; the
+# fixture match has no wildcard, so a new verify::Rule needs its fixture to compile.
+built = true
 step = "p1.6"
 
 [[check]]

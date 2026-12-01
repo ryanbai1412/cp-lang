@@ -310,3 +310,170 @@ fn a_value_parameters_read_is_gone_after_link() {
     );
     assert!(!check(&f, Stage::Generic, &[], 0).is_empty());
 }
+
+/// `f` with `s` first.
+fn first<T: IrStage>(mut f: Func<T>, s: Stmt<T>) -> Func<T> {
+    f.body.insert(0, s);
+    f
+}
+
+/// A call of instance 0 typed `t`, given `args`, as a fn of nothing else.
+fn caller(args: Vec<Arg<CTy>>, t: CTy) -> Func<CTy> {
+    let body = vec![Stmt::Expr(e(EK::Call(Target::Inst(0), args, 0), t))];
+    func(vec![], body, CTy::Unit)
+}
+
+/// The rules an IR built to break `rule`, and only it, breaks. The match has no wildcard:
+/// a new rule does not compile until it has its fixture (check `ir.seeded-invalid`).
+fn fixture(rule: Rule) -> Vec<Rule> {
+    let one = [Callee::default()];
+    let raw = |f: &Func<CTy>, stage, callees: &[Callee]| broken(f, stage, callees, 0, &[]);
+    let between = |fs: &[Func<CTy>]| {
+        let cs = callees(fs);
+        broken(fs.last().unwrap(), Stage::Raw, &cs, 0, fs)
+    };
+    let int = || kept(CTy::Int);
+    match rule {
+        Rule::TypeForbidden => {
+            let mut f = kept(Ty::Int);
+            f.locals[0] = Ty::Var(0);
+            broken(&f, Stage::Generic, &[], 0, &[])
+        }
+        Rule::LocalUnknown => raw(
+            &first(int(), Stmt::Let(5, e(EK::Int(1), CTy::Int))),
+            Stage::Raw,
+            &one,
+        ),
+        Rule::SiteUnknown => {
+            let x = Expr {
+                kind: EK::Int(1),
+                ty: CTy::Int,
+                site: 9,
+            };
+            raw(&first(int(), Stmt::Expr(x)), Stage::Raw, &one)
+        }
+        Rule::CapturesOverParams => {
+            let mut f = int();
+            f.n_captures = 1;
+            raw(&f, Stage::Raw, &one)
+        }
+        Rule::ReleasesLentParam => {
+            let mut f = int();
+            (f.params, f.drops) = (vec![(0, true)], vec![0]);
+            raw(&f, Stage::Raw, &one)
+        }
+        Rule::EarlyOwnership => {
+            let mut f = kept(Ty::Int);
+            f.body
+                .push(Stmt::Expr(e(EK::Lent(Place::Local(0)), Ty::Int)));
+            broken(&f, Stage::Generic, &[], 0, &[])
+        }
+        Rule::ReturnType => {
+            let mut f = int();
+            f.ret = CTy::Lent(Box::new(CTy::Int));
+            between(&[f])
+        }
+        Rule::StrayBreak => raw(&first(int(), Stmt::Break), Stage::Raw, &one),
+        Rule::UnsettledPass => {
+            let mut f = int();
+            let pass = e(EK::Pass(Place::Local(0), true, 0), CTy::Int);
+            f.body.insert(1, Stmt::Expr(pass));
+            raw(&f, Stage::Raw, &one)
+        }
+        Rule::NestedCall => {
+            let call = e(EK::Call(Target::Inst(0), vec![], 0), CTy::Int);
+            let make = e(EK::MakeStruct(vec![call]), CTy::Int);
+            raw(&first(int(), Stmt::Let(0, make)), Stage::Canonical, &one)
+        }
+        Rule::ValueCall => {
+            let g = Box::new(e(EK::Int(1), CTy::Int));
+            let call = e(EK::CallValue(g, vec![], 0), CTy::Unit);
+            raw(&first(int(), Stmt::Expr(call)), Stage::Canonical, &one)
+        }
+        Rule::ValueParamRead => raw(&read(CTy::Int), Stage::Instances, &[]),
+        Rule::ViewToOwner => {
+            let owns = Callee {
+                views: vec![false],
+                ..Callee::default()
+            };
+            let f = first(
+                caller(vec![Arg::View(Place::Local(0))], CTy::Unit),
+                Stmt::Let(0, e(EK::Int(1), CTy::Int)),
+            );
+            let f = Func {
+                locals: vec![CTy::Int],
+                ..f
+            };
+            raw(&f, Stage::Raw, &[owns])
+        }
+        Rule::ArgumentType => {
+            let mut callee = int();
+            (callee.params, callee.views) = (vec![(0, false)], vec![false]);
+            let lent = CTy::Lent(Box::new(CTy::Int));
+            between(&[
+                callee,
+                caller(vec![Arg::Value(e(EK::Int(1), lent))], CTy::Int),
+            ])
+        }
+        Rule::ResultType => between(&[int(), caller(vec![], CTy::Lent(Box::new(CTy::Int)))]),
+        Rule::UnlinkedCall => {
+            let call = e(EK::Call(Target::Case, vec![], 0), CTy::Unit);
+            raw(&first(int(), Stmt::Expr(call)), Stage::Instances, &one)
+        }
+        Rule::EarlyInstance => {
+            let call = e(EK::Call(Target::Inst(0), vec![], 0), Ty::Unit);
+            broken(
+                &first(kept(Ty::Int), Stmt::Expr(call)),
+                Stage::Generic,
+                &[],
+                0,
+                &[],
+            )
+        }
+        Rule::InstanceUnknown => {
+            let call = e(EK::Call(Target::Inst(3), vec![], 0), CTy::Unit);
+            raw(&first(int(), Stmt::Expr(call)), Stage::Instances, &one)
+        }
+        Rule::ReadBeforeSet => {
+            let mut f = int();
+            f.body.remove(0);
+            raw(&f, Stage::Raw, &one)
+        }
+        Rule::GlobalUnknown => {
+            let read = e(EK::Copy(Place::Global(2)), CTy::Int);
+            raw(&first(int(), Stmt::Expr(read)), Stage::Raw, &one)
+        }
+        Rule::UnnumberedConst => {
+            let c = Place::Named(crate::whole::Named::Const(crate::ids::ItemNo(0)));
+            let f = first(kept(Ty::Int), Stmt::Expr(e(EK::Copy(c), Ty::Int)));
+            broken(&f, Stage::Instances, &[], 0, &[])
+        }
+        Rule::UnprovedCheck => {
+            let assert = Stmt::Check {
+                kind: CheckKind::Assert,
+                cond: e(EK::Bool(true), CTy::Bool),
+                msg: String::new(),
+                site: 0,
+            };
+            let said = accounted(0, &first(int(), assert), &int(), &[]);
+            let id = format!("[{}]", Rule::UnprovedCheck.id());
+            (said.iter().filter(|s| s.ends_with(&id)))
+                .map(|_| Rule::UnprovedCheck)
+                .collect()
+        }
+    }
+}
+
+/// Check `ir.seeded-invalid`: each fixture is refused by exactly the rule it names, so a
+/// rule that stops firing, or fires on IR another rule owns, fails here.
+#[test]
+fn each_seeded_invalid_fixture_breaks_exactly_its_rule() {
+    let wrong: Vec<String> = (Rule::ALL.iter())
+        .map(|&r| (r, fixture(r)))
+        .filter(|(r, got)| got != &vec![*r])
+        .map(|(r, got)| format!("{}: broke {got:?}", r.id()))
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    let ids: std::collections::BTreeSet<_> = Rule::ALL.iter().map(|r| r.id()).collect();
+    assert_eq!(ids.len(), Rule::ALL.len(), "two rules share an id");
+}

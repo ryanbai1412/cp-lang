@@ -45,6 +45,77 @@ pub enum Stage {
     Optimized,
 }
 
+/// Declares the verifier's rules: each a variant, its stable id and what it forbids. One
+/// list, so a rule cannot exist without its id, and `verify::tests`' fixture match, which has
+/// no wildcard, cannot compile until a new rule has an IR built to break it.
+macro_rules! rules {
+    ($($(#[doc = $doc:literal])* $name:ident = $id:literal,)*) => {
+        /// A rule of a stage's contract the verifier checks; every fault names one.
+        #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
+        pub enum Rule {
+            $($(#[doc = $doc])* $name,)*
+        }
+
+        impl Rule {
+            pub const ALL: &'static [Rule] = &[$(Rule::$name,)*];
+
+            /// The id a fault's message ends with: `[read-before-set]`.
+            pub fn id(self) -> &'static str {
+                match self {
+                    $(Rule::$name => $id,)*
+                }
+            }
+        }
+    };
+}
+
+rules! {
+    /// A type the stage may not hold: an unsolved variable, a lend before ownership.
+    TypeForbidden = "type-forbidden",
+    /// A local past the fn's locals.
+    LocalUnknown = "local-unknown",
+    /// A site past the fn's sites.
+    SiteUnknown = "site-unknown",
+    /// More captures than params.
+    CapturesOverParams = "captures-over-params",
+    /// A frame releasing a param its caller lent or it views.
+    ReleasesLentParam = "releases-lent-param",
+    /// A drop, view or lend before ownership chose it.
+    EarlyOwnership = "early-ownership",
+    /// A return of a value not of the fn's result type, between instances.
+    ReturnType = "return-type",
+    /// A `break` or `continue` outside a loop or a region's body.
+    StrayBreak = "stray-break",
+    /// A passed place ownership left unsettled.
+    UnsettledPass = "unsettled-pass",
+    /// A call inside an expression before the optional passes; an operator's aside.
+    NestedCall = "nested-call",
+    /// A fn value called in canonical IR, not its set's instances.
+    ValueCall = "value-call",
+    /// A value parameter's read left for an instance.
+    ValueParamRead = "value-param-read",
+    /// A view given to a param its callee owns.
+    ViewToOwner = "view-to-owner",
+    /// An argument not of the type of the param it fills.
+    ArgumentType = "argument-type",
+    /// A call typed other than its callee's result.
+    ResultType = "result-type",
+    /// A call after link that names no instance.
+    UnlinkedCall = "unlinked-call",
+    /// An instance called before link made instances.
+    EarlyInstance = "early-instance",
+    /// An instance past the program's instances.
+    InstanceUnknown = "instance-unknown",
+    /// A local read before it is set.
+    ReadBeforeSet = "read-before-set",
+    /// A global past the program's globals.
+    GlobalUnknown = "global-unknown",
+    /// A library const after link that link gave no global.
+    UnnumberedConst = "unnumbered-const",
+    /// A check the optional passes left out with no fact proving it (`accounted`).
+    UnprovedCheck = "unproved-check",
+}
+
 /// What a type in a fn's IR may not be at a stage.
 pub trait StageTy: crate::ir::IrStage {
     fn wrong(&self, stage: Stage) -> Option<&'static str>;
@@ -124,7 +195,24 @@ pub fn check<T: StageTy + PartialEq + std::fmt::Debug>(
     callees: &[Callee],
     globals: usize,
 ) -> Vec<String> {
-    walk(f, stage, callees, globals).out
+    walk(f, stage, callees, globals)
+        .out
+        .into_iter()
+        .map(|(_, s)| s)
+        .collect()
+}
+
+/// The rules `f` breaks at `stage`, each once per fault, `insts` the instances its calls
+/// name when their params are to be checked: what `ir.seeded-invalid` compares.
+pub fn broken<T: StageTy + PartialEq + std::fmt::Debug>(
+    f: &Func<T>,
+    stage: Stage,
+    callees: &[Callee],
+    globals: usize,
+    insts: &[Func<T>],
+) -> Vec<Rule> {
+    let v = walk_in(f, stage, callees, globals, insts);
+    v.out.into_iter().map(|(r, _)| r).collect()
 }
 
 /// `all` on a program's instances, which also checks that each argument a call gives has the
@@ -134,7 +222,7 @@ pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: usize) -> Vec<Msg> {
     let callees = callees(fs);
     (fs.iter())
         .flat_map(|f| walk_in(f, stage, &callees, globals, fs).out)
-        .map(|e| Msg::internal(format!("{stage:?} IR: {e}")))
+        .map(|(_, e)| Msg::internal(format!("{stage:?} IR: {e}")))
         .collect()
 }
 
@@ -192,8 +280,11 @@ pub fn accounted(
             }
             None if (proved.iter()).any(|p| (p.func, p.kind, p.site) == (func, c.0, c.1)) => {}
             None => out.push(format!(
-                "{}: its {:?} check at site {} left out with no fact proving it",
-                opt.shown, c.0, c.1
+                "{}: its {:?} check at site {} left out with no fact proving it [{}]",
+                opt.shown,
+                c.0,
+                c.1,
+                Rule::UnprovedCheck.id()
             )),
         }
     }
@@ -242,14 +333,15 @@ struct V<'a, T: IrStage> {
     insts: &'a [Func<T>],
     set: Vec<bool>,
     loops: usize,
-    out: Vec<String>,
+    out: Vec<(Rule, String)>,
     checks: Vec<(CheckKind, Site)>,
     error_typed: Option<String>,
 }
 
 impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
-    fn bad(&mut self, what: String) {
-        self.out.push(format!("{}: {what}", self.f.shown));
+    fn bad(&mut self, rule: Rule, what: String) {
+        self.out
+            .push((rule, format!("{}: {what} [{}]", self.f.shown, rule.id())));
     }
 
     fn ty(&mut self, t: &T) {
@@ -258,7 +350,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
 
     fn ty_of(&mut self, t: &T, of: &str) {
         if let Some(w) = t.wrong(self.stage) {
-            self.bad(format!("{w}, as {of}'s type"));
+            self.bad(Rule::TypeForbidden, format!("{w}, as {of}'s type"));
         }
         if t.error() && self.error_typed.is_none() {
             self.error_typed = Some(format!("{of} {}", t.shown()));
@@ -268,14 +360,20 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     fn local(&mut self, l: usize) -> bool {
         let ok = l < self.f.locals.len();
         if !ok {
-            self.bad(format!("local {l} of {}", self.f.locals.len()));
+            self.bad(
+                Rule::LocalUnknown,
+                format!("local {l} of {}", self.f.locals.len()),
+            );
         }
         ok
     }
 
     fn site(&mut self, s: Site) {
         if s as usize >= self.f.sites.len() {
-            self.bad(format!("site {s} of {}", self.f.sites.len()));
+            self.bad(
+                Rule::SiteUnknown,
+                format!("site {s} of {}", self.f.sites.len()),
+            );
         }
     }
 
@@ -287,23 +385,26 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             }
         }
         if f.n_captures > f.params.len() {
-            self.bad(format!(
-                "{} captures of {} params",
-                f.n_captures,
-                f.params.len()
-            ));
+            self.bad(
+                Rule::CapturesOverParams,
+                format!("{} captures of {} params", f.n_captures, f.params.len()),
+            );
         }
         for &l in &f.drops {
             self.local(l);
             let param = f.params.iter().position(|&(p, _)| p == l);
             if param.is_some_and(|k| f.params[k].1 || f.views.get(k) == Some(&true)) {
-                self.bad(format!(
-                    "local {l}, a lent or viewed param, released by its frame"
-                ));
+                self.bad(
+                    Rule::ReleasesLentParam,
+                    format!("local {l}, a lent or viewed param, released by its frame"),
+                );
             }
         }
         if self.stage < Stage::Raw && (!f.drops.is_empty() || f.views.contains(&true)) {
-            self.bad("a drop or view chosen before ownership".into());
+            self.bad(
+                Rule::EarlyOwnership,
+                "a drop or view chosen before ownership".into(),
+            );
         }
         for (i, t) in f.locals.iter().enumerate() {
             self.ty_of(t, &format!("local {i}"));
@@ -316,6 +417,15 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
 
     fn block(&mut self, b: &[Stmt<T>]) {
         b.iter().for_each(|s| self.stmt(s));
+    }
+
+    /// A returned value: of the result type, once instances are there to say it.
+    fn ret(&mut self, e: &Expr<T>) {
+        self.expr(e, "a return");
+        if !self.insts.is_empty() && e.ty != self.f.ret {
+            let what = format!("a return of {:?}, not the result", e.ty);
+            self.bad(Rule::ReturnType, what);
+        }
     }
 
     fn stmt(&mut self, s: &Stmt<T>) {
@@ -336,14 +446,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             }
             Stmt::Expr(e) => self.expr(e, ""),
             Stmt::Yield(e) | Stmt::Fact(e) => self.expr(e, "a yield or fact"),
-            Stmt::Return(e) => {
-                if let Some(e) = e {
-                    self.expr(e, "a return");
-                    if !self.insts.is_empty() && e.ty != self.f.ret {
-                        self.bad(format!("a return of {:?}, not the result", e.ty));
-                    }
-                }
-            }
+            Stmt::Return(e) => e.iter().for_each(|e| self.ret(e)),
             Stmt::If(c, a, b) => {
                 self.expr(c, "an if's condition");
                 self.block(a);
@@ -364,9 +467,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                     self.set.iter_mut().for_each(|s| *s = true);
                 }
             }
-            Stmt::Break | Stmt::Continue if self.loops == 0 => {
-                self.bad("a break or continue outside a loop".into())
-            }
+            Stmt::Break | Stmt::Continue if self.loops == 0 => self.bad(
+                Rule::StrayBreak,
+                "a break or continue outside a loop".into(),
+            ),
             Stmt::Break | Stmt::Continue => {}
             Stmt::Check {
                 kind, cond, site, ..
@@ -403,7 +507,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             Stmt::LendOut(p) => self.read(p),
             Stmt::Drop(p) => {
                 if self.stage < Stage::Raw {
-                    self.bad("a drop before ownership placed it".into());
+                    self.bad(
+                        Rule::EarlyOwnership,
+                        "a drop before ownership placed it".into(),
+                    );
                 }
                 match p {
                     Place::Local(l) => drop(self.local(*l)),
@@ -427,13 +534,19 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             EK::Copy(p) | EK::Move(p) | EK::AddrOf(p) | EK::Tag(p) => self.read(p),
             EK::Lent(p) => {
                 if self.stage == Stage::Generic {
-                    self.bad("a lend before ownership chose it".into());
+                    self.bad(
+                        Rule::EarlyOwnership,
+                        "a lend before ownership chose it".into(),
+                    );
                 }
                 self.read(p);
             }
             EK::Pass(p, _, s) => {
                 if self.stage >= Stage::Raw {
-                    self.bad("a passed place ownership left unsettled".into());
+                    self.bad(
+                        Rule::UnsettledPass,
+                        "a passed place ownership left unsettled".into(),
+                    );
                 }
                 self.site(*s);
                 self.read(p);
@@ -450,7 +563,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 let op =
                     matches!(t, Target::Inst(i) if self.callees.get(*i).is_some_and(|c| c.fast));
                 if pure && !inside.is_empty() && !op {
-                    self.bad(format!("a call inside {inside}"));
+                    self.bad(Rule::NestedCall, format!("a call inside {inside}"));
                 }
                 self.site(*s);
                 self.target(t);
@@ -463,7 +576,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             }
             EK::CallValue(g, xs, s) => {
                 if self.stage >= Stage::Canonical {
-                    self.bad("a fn value called, not its set's instances".into());
+                    self.bad(
+                        Rule::ValueCall,
+                        "a fn value called, not its set's instances".into(),
+                    );
                 }
                 self.site(*s);
                 self.expr(g, "a called value");
@@ -472,7 +588,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             EK::DomLen(t) | EK::DomLo(t) | EK::DomHeld(t) | EK::DomCounted(t) => self.ty(t),
             EK::TypeValue(t) => {
                 if self.stage >= Stage::Instances {
-                    self.bad("a value parameter's read left for an instance".into());
+                    self.bad(
+                        Rule::ValueParamRead,
+                        "a value parameter's read left for an instance".into(),
+                    );
                 }
                 self.ty(t);
             }
@@ -499,10 +618,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         };
         for (j, x) in xs.iter().enumerate() {
             if matches!(x, Arg::View(_)) && c.views.get(j) != Some(&true) {
-                self.bad(format!(
-                    "a view given to param {j} of {}, which owns it",
-                    c.shown
-                ));
+                self.bad(
+                    Rule::ViewToOwner,
+                    format!("a view given to param {j} of {}, which owns it", c.shown),
+                );
             }
         }
     }
@@ -520,10 +639,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 _ => continue,
             };
             if let Some(want) = g.locals.get(p).filter(|t| *t != given) {
-                self.bad(format!(
-                    "{}'s param {k}, a {want:?}, given a {given:?}",
-                    g.shown
-                ));
+                self.bad(
+                    Rule::ArgumentType,
+                    format!("{}'s param {k}, a {want:?}, given a {given:?}", g.shown),
+                );
             }
         }
     }
@@ -532,10 +651,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     /// caller that took a lent view for its own storage would release what it never held.
     fn result(&mut self, i: usize, got: &T) {
         if let Some(g) = self.insts.get(i).filter(|g| g.ret != *got) {
-            self.bad(format!(
-                "a call of {} typed {got:?}, not its result",
-                g.shown
-            ));
+            self.bad(
+                Rule::ResultType,
+                format!("a call of {} typed {got:?}, not its result", g.shown),
+            );
         }
     }
 
@@ -543,15 +662,21 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         let linked = self.stage >= Stage::Instances;
         match t {
             Target::Fn(_) | Target::Case | Target::Trait { .. } if linked => {
-                self.bad("a call that names no instance".into())
+                self.bad(Rule::UnlinkedCall, "a call that names no instance".into())
             }
-            Target::Inst(_) if !linked => self.bad("an instance called before link".into()),
-            Target::Inst(i) if *i >= self.callees.len() => {
-                self.bad(format!("instance {i} of {}", self.callees.len()))
+            Target::Inst(_) if !linked => {
+                self.bad(Rule::EarlyInstance, "an instance called before link".into())
             }
+            Target::Inst(i) if *i >= self.callees.len() => self.bad(
+                Rule::InstanceUnknown,
+                format!("instance {i} of {}", self.callees.len()),
+            ),
             Target::Value(e) => {
                 if self.stage >= Stage::Canonical {
-                    self.bad("a fn value called, not its set's instances".into());
+                    self.bad(
+                        Rule::ValueCall,
+                        "a fn value called, not its set's instances".into(),
+                    );
                 }
                 self.expr(e, "a called value");
             }
@@ -570,17 +695,26 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         match p {
             Place::Local(l) => {
                 if self.local(*l) && !self.set[*l] {
-                    self.bad(format!("local {l} read before it is set"));
+                    self.bad(
+                        Rule::ReadBeforeSet,
+                        format!("local {l} read before it is set"),
+                    );
                 }
             }
             Place::Global(g) => {
                 if *g >= self.globals {
-                    self.bad(format!("global {g} of {}", self.globals));
+                    self.bad(
+                        Rule::GlobalUnknown,
+                        format!("global {g} of {}", self.globals),
+                    );
                 }
             }
             Place::Named(c) => {
                 if !matches!(self.stage, Stage::Generic) {
-                    self.bad(format!("const {c:?} that link gave no global"));
+                    self.bad(
+                        Rule::UnnumberedConst,
+                        format!("const {c:?} that link gave no global"),
+                    );
                 }
             }
             Place::Slot(b, i) => {

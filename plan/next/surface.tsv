@@ -472,6 +472,7 @@ crates/cpl-next-ir/src/run.rs	struct Written
 crates/cpl-next-ir/src/verify.rs	enum Stage
 crates/cpl-next-ir/src/verify.rs	fn accounted
 crates/cpl-next-ir/src/verify.rs	fn all
+crates/cpl-next-ir/src/verify.rs	fn broken
 crates/cpl-next-ir/src/verify.rs	fn callees
 crates/cpl-next-ir/src/verify.rs	fn check
 crates/cpl-next-ir/src/verify.rs	fn error_typed
