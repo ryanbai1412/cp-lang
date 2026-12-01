@@ -126,6 +126,33 @@ coercion "a lent `Slice<S>` is accepted wherever a lent `S` is read" (R07.4.17) 
 (`Coercion::View`, `check.md`). The 20 failing `ownership/` rows (`E0302: expected List<Int>,
 found Slice<List<Int>>`) are that missing coercion, not ownership work.
 
+**Where it applies.** In check mode only, at a mismatch: a `Slice<S>` into an `S` that is
+storage (a `let` or `var`, an assignment, a field, a `?S`, a value parameter declared as a type
+parameter, so `ps.push(a[0..2])` into `List<List<Int>>`); and a view of a `Slice<S>` into a
+`Slice<S>` slot (`rest = rest.drop(1)`). Never into a parameter declared `List<T>` or `Str`: the
+callee may grow it (R04b.3.1). The typed tree records it as a `View` node, so the kind it gives
+(`Lent(Read, sources of the operand)`) is visible to `own::check` like any other lend.
+
+**Who says how.** The compiler knows no container: `S` declares how a view of it reads as an
+`S` with a std fn marked `@view`, from `Slice<S>` to `S`, \(O(1)\) and `lends`. A view of a
+`Slice<S>` flattens to the `Slice<S>` over the same source (keys are kept, so the bounds carry
+over unchanged). An `S` with no `@view` fn keeps `E0302`.
+
+**Representation.** Every index names the same element everywhere it is valid (R07.4,
+identity), and nothing copies a view (`std.views-never-copy`). So `List<T>` (and `Str` over it)
+and `Array<D, T>` carry their window of keys: `List { buf, lo, hi, cap }`, `Array { buf, lo, hi }`.
+An owned value has `lo = 0` (an `Array` also `hi = D.count`); a view shares its source's `buf`,
+so `w[k]` reads `buf[k]` and `w.keys` is `lo..hi`. A lent value is never grown, written or
+dropped (ownership already rejects each), so there is no owned flag. Cost: one word per `List`,
+two per `Array`; a key check on an `Array` whose kind is `Owned` at that point keeps the static
+domain bound (`own::lower` knows the kind), so owned domain arrays lose no check elision.
+
+| Option | Verdict |
+|---|---|
+| Copy the view into a new `S` (the old pipeline's `to_list`) | renames keys and allocates; rejected |
+| Retype the storage to `Slice<S>` | fails for declared element types (`List<List<Int>>`); rejected |
+| Pick the representation per binding by its mode | container elements need one representation; rejected |
+
 ## 4. Invariants and checks
 
 - After `lower`: every non-copy value moved or dropped exactly once on every path (IR verifier).
