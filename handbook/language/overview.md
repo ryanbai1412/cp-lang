@@ -155,7 +155,8 @@ of six capabilities (`Seq`, `Keyed`, `Sized`, `Bidir`, `Indexed`,
 fn evens(n: Int) -> yields Int:
     for i in 0..n:
         if i % 2 == 0: yield i
-print(evens(10).max()!, [3, 9, 2].argmax()!)
+let a = [3, 9, 2]
+print(evens(10).max()!, a.keys.max(by: i => a[i])!)
 ```
 
 Design: [control-and-functions.md](control-and-functions.md) for
@@ -209,7 +210,7 @@ six in a few lines, and each one makes the others cheaper:
 - **Domains + numbers.** A domain declared from a bounded read gives both
   the index type and its storage width: `[V]Int` indexed by `V` needs no
   check, and `[V]?V` for parents is 4 bytes a slot.
-- **Domains + sequences.** Views keep keys, so `a[l..=r].argmax()`
+- **Domains + sequences.** Views keep keys, so `a[l..=r].max()!.key`
   answers with a key of `a`, and prefix scans are indexed by cuts:
   `pre[c]` folds everything left of `c`.
 - **Ownership + sequences.** A view is just a lent value; the same five
@@ -226,7 +227,7 @@ six in a few lines, and each one makes the others cheaper:
 @!multitest
 domain I = 1..=read<1..=2e5>()
 let a = read<[I]1..=1e9>()
-let best = a.argmax()!
+let best = a.keys.max(by: i => a[i])!
 print(a[best], best)
 ```
 

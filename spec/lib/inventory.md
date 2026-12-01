@@ -20,7 +20,7 @@ spelling names something std doesn't document.
 | C++ | `accumulate` | `a.sum()`, `a.fold(op)` |
 | C++ | `partial_sum` | `a.scan(+)`, `prefix_fold(+, a)` |
 | C++ | `unique` | `a.dedup()` |
-| C++ | `min_element`, `max_element` | `a.argmin()`, `a.argmax()` |
+| C++ | `min_element`, `max_element` | `a.min()!.key`, `a.max()!.key` (entries, R07.9.8) |
 | C++ | `count` | `a.count(x)` |
 | C++ | `nth_element` | `a.select(k)` |
 | C++ | `rotate` | `rotate_left(a, k)` |

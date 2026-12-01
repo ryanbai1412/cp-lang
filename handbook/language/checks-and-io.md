@@ -184,7 +184,7 @@ with io(base: 1)
 let n = read<1..=2e5>()
 domain P = [n]
 let a = read<[P]Int>()
-let top = a.argmax()!
+let top = a.keys.max(by: i => a[i])!
 print(top, a[top])
 ```
 
@@ -328,7 +328,7 @@ let sv = Sieve(1e6)
 let n = read<1..=2e5>()
 domain I = 1..=n
 let a = read<[I]1..=1e6>()
-print(a.argmax()!, a.count(x => sv.is_prime(x)))
+print(a.keys.max(by: i => a[i])!, a.count(x => sv.is_prime(x)))
 ```
 
 A sentinel-ended input with no count: read numbers until `0`.

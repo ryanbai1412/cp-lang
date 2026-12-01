@@ -49,7 +49,7 @@ trait Ord(Eq):
     fn cmp(self, other: Self) -> Ordering
 impl Ord for Frac:
     fn cmp(self, o: Frac) -> Ordering = (self.p * o.q).cmp(o.p * self.q)
-fn argmax<S: Keyed + Seq, K: Ord>(s: S, by: S.Item -> K = x => x) -> ?S.Key = todo
+fn best_key<S: Keyed + Seq, K: Ord>(s: S, by: S.Item -> K = x => x) -> ?S.Key = todo
 let st = SegTree(max, a)  // the operation is a value; its laws are known
 ```
 

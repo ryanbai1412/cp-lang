@@ -1,5 +1,7 @@
 # Index models for sequences: options
 
+> Decided 2026-11-30 (decision 749): a found element is an entry. Its key is `.key` (`a.max()!.key`), and `argmax`/`argmin` are superseded. See `plan/domains/stdlib/sequences-api.md`.
+
 | | |
 |---|---|
 | Kind | Options for a decision (Ryan's call) |

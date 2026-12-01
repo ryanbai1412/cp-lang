@@ -74,7 +74,7 @@ keeps it at its stated cost (decision 142):
 | Needs | Operations |
 |---|---|
 | `Seq` | `map`, `filter`, `take_while`, `chain`, folds, `min`/`max`, `any`/`all`, `first(p)`, `tally`, `runs`, `pairs`, `keyed()`, `collect()`, `sorted()` (R12.4.1) |
-| `Keyed` | `.items`, `find`, `find_all`, `argmax`/`argmin`: walk and remember keys (R12.4.2) |
+| `Keyed` | `.items`, `find_all`, and `min`/`max`/`find` answering entries (R07.9.8): walk and remember keys (R12.4.2) |
 | `Sized` | `.len` (R12.4.3) |
 | `Bidir` | `.rev`, `.last` as an \(O(1)\) property (R12.4.4) |
 | `Indexed` | `s[k]`, slices, `nth`, `bsearch`, `first_ge`, string algorithms, `zip` (R12.4.5) |
@@ -88,7 +88,7 @@ counts from 0 over any `Indexed` (`zip`, `select`, `next_permutation`)
 reads with `nth` (see R04b.1.4). (R12.4.13)
 
 Generators are `Seq` only: a yield number is not an identity, so
-`dfs(s).argmax()` is an error suggesting `.keyed(by: v => v)` or `.max()`.
+`dfs(s).max()!.key` is E0203 suggesting `.keyed(by: v => v)` or `.keyed()`.
 `s.keyed(keys)` makes any `Seq` `Keyed`, pairing by walk order (`keys`
 defaults to `0..`, a counter); `s.keyed(by: f)` takes each key from its
 value. There is no `enumerate`: `for (i, x) in g.keyed().items` (decision 60). Sortedness is a
@@ -147,7 +147,7 @@ becomes the loop body, so `for y in a.filter(p).map(f): b(y)` is
 `for x in a: if p(x): b(f(x))`, and `break`, `continue` and `return` act on
 that one loop. An adapter implements each capability it can keep \(O(1)\):
 `Filter` keeps `Keyed` and `Bidir` but not `Sized` or `Indexed`, so
-`a.filter(p).argmax()` walks `a.items()` once and answers with a key of `a`.
+`a.filter(p).max()!.key` walks `a.items` once and answers with a key of `a`.
 Recursive generators pass the body as a closure that
 returns continue or stop. `Slice`, `Rev`, `Map`, `Filter`, `TakeWhile` and
 `Chain` are each a few lines like this, with no stdlib privilege.

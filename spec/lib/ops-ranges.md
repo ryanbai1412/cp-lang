@@ -192,7 +192,7 @@ is visible, and it is exactly `op.opt()`.
 ## 3. Orders
 
 An order is the other operation value every contest program passes around:
-`sort`, `min`/`max`/`argmax`, heaps, ordered sets, `bsearch` over sorted
+`sort`, `min`/`max`, heaps, ordered sets, `bsearch` over sorted
 data and Dijkstra all take one. One trait and one argument cover them all.
 
 An order a key can't express is an `impl Ord` (antisymmetric,
@@ -207,7 +207,7 @@ impl Ord for Frac:
 - Ints, floats (NaN traps in debug), `Str` and `Bool` are `Ord`; `?T` is
   not (chapter 2): sort optionals with a key such as `by: x => (x == None, x ?? 0)`. Tuples and records derive it lexicographically in field order.
 - **`by:` takes a key fn**, and that is the one way to pass an order:
-  `sort(mut es, by: .w)`, `argmax(a, by: x => x.score)`, `Heap(by: .d)`.
+  `sort(mut es, by: .w)`, `a.max(by: x => x.score)`, `Heap(by: .d)`.
   Omitted, it is the element's own `Ord`.
 - **Descending is `desc(k)`** on the key (exists in `algebra.cp`), so a
   mixed order is one tuple: `by: e => (e.w, desc(e.name))`. A bare `desc`
@@ -216,8 +216,8 @@ impl Ord for Frac:
   compared by cross-multiplying, polar angle) is a small type with
   `impl Ord`, used as the key: `by: p => Angle(p)`. Then the order has a
   name, gets the `total` law sampled by stress, and works in every API.
-- Every sort is stable; ties keep input order. `min`, `argmin` and the
-  others return the **first** of equal keys, `max` and `argmax` too.
+- Every sort is stable; ties keep input order. `min`, `max` and the
+  others return the **first** of equal keys; `ties: Ties.Last` takes the last.
 
 ### Orders make `min` and `max` monoids
 

@@ -52,14 +52,14 @@ Every public fn's doc gives a one-line summary, then labelled lines:
 
 <!-- signatures: std/seq.cp -->
 ```cp
-/// The key of the least element: `[3, 1, 2].argmin()` is `Some(1)`.
+/// The last element with `p`: `[3, 1, 2].rfind(x => x > 1)` is `Some(2)`.
 ///
 /// cost: O(n)
 /// empty: `None`
-/// ties: the first in key order
+/// order: from the end
 /// traps: never
-/// example: `[3, 1, 2].argmin() == Some(1)`
-fn argmin<S: Keyed<D, T>, D, T, K>(self: S, by: T -> K = x => x, ties: Ties
+/// example: `[3, 1, 2].rfind(x => x > 1) == Some(2)`
+pub fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> ?T
 ```
 
 `cost:` is part of the contract. `traps:` lists every input that stops the

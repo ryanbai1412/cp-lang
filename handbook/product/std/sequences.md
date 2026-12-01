@@ -1,5 +1,7 @@
 # Sequences
 
+> Decided 2026-11-30 (decision 749): a found element is an entry. Its key is `.key` (`a.max()!.key`), and `argmax`/`argmin` are superseded. See `plan/domains/stdlib/sequences-api.md`.
+
 | | |
 |---|---|
 | Kind | Product surface |
@@ -14,7 +16,7 @@ C++ that's a loop with `max_element`, an index fix-up and a sentinel `-1`.
 Here you write what you said:
 
 ```text
-let m = a.argmax()!                      // a position in I, not an Int
+let m = a.max()!.key                     // a position in I, not an Int
 let p = a.scan(+)                         // prefix folds, read at cuts
 let k = a.keys.find(i => i > m and p.prefix(i.r) < 0)
 print(k ?? -1)                            // "none" is ?I; the -1 is yours

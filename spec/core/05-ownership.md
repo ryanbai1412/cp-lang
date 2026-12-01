@@ -822,7 +822,7 @@ var longest = List<Int>()
 for row in rows:
     if row.len > longest.len: longest = row
 ```
-<details><summary>Answer</summary>No. <code>row</code> is lent for one iteration and <code>longest</code> outlives it (R8, R12). Fix: <code>longest = row.clone()</code>, or keep the index with <code>rows.argmax(by: r => r.len)</code>.</details>
+<details><summary>Answer</summary>No. <code>row</code> is lent for one iteration and <code>longest</code> outlives it (R8, R12). Fix: <code>longest = row.clone()</code>, or keep the index with <code>rows.max(by: r => r.len)!.key</code>.</details>
 
 **10.**
 <!-- given:
@@ -1070,7 +1070,7 @@ print(f())
 ```python
 let evens = a.filter(x => x % 2 == 0)
 let total = evens.sum()
-let best = evens.argmax()
+let best = evens.max()
 a[l] = 0
 ```
 <details><summary>Answer</summary>Yes. Two walks of a read-lent view are fine; <code>evens</code> is dead before the write (R7).</details>

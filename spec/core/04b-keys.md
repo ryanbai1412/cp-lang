@@ -72,7 +72,7 @@ slice is a position of `a`, so it indexes `b` and splits the range directly.
 ```python
 fn solve(r: Range<V>) -> Int:
     if r.len == 0: return 0
-    let m = a[r].argmax()!               // m: V, valid on a and b
+    let m = a[r].keys.max(by: i => a[i])! // m: V, valid on a and b (a[r].max()!.key, R07.9.8)
     solve(r.l..m.l) + solve(m.r..r.r) + b[m] * r.len
 ```
 
@@ -223,12 +223,12 @@ only that container, because the callee may grow it (`push`, `pop`,
 Stubs keep `= todo` bodies. The bodies here show that "keys in, keys out"
 costs a library author nothing.
 
-**Position queries return keys.**
+**Place queries return keys; found elements are entries** (R07.9.8, R07.9.12).
 
 <!-- signatures: std/seq.cp -->
 ```python
-/// O(n). A key of the largest element, the first on ties; `None` when empty.
-pub fn argmax<S: Keyed<D, T>, D, T, K>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D
+/// O(n). The keys where a new running maximum appears.
+pub fn record_highs<D, T, K: Ord>(self: [D]T, by: T -> K = x => x) -> yields D
 ```
 
 <!-- signatures: std/strings.cp -->

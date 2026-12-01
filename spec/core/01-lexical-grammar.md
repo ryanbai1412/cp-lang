@@ -577,10 +577,10 @@ parameter at most once; parameters after `;` are named-only. A generator
 argument (`expr for clause`) is a lazy sequence, the free fold form of
 decision 53: `sum(f(x) for x in xs)`, `count(c == x for c in cs)`,
 `max(g[.., c].count('#') for c in Col)!`; each is the method fold of the
-same sequence (`max` gives `?T`). `argmax(f(v) for v in V)` and `argmin`
-give the position, what the `for`s bind: `v`, or over several `for`s or a
-pattern the tuple of the names bound, in order, so
-`argmax(g[i, j] for i in R, j in C)` is a `?(R, C)`. A generator is only ever a call
+same sequence. A generator argument is keyed by what its `for`s bind (`v`,
+or over several `for`s or a pattern the tuple of the names bound, in
+order), so `max(f(v) for v in V)` answers an entry (R07.9.8) and
+`max(g[i, j] for i in R, j in C)!.key` is an `(R, C)` (decision 749). A generator is only ever a call
 argument: `(f(x) for x in xs).max()` is E0103, with `max(f(x) for x in xs)`
 as the fix. A trait's method with `self` marked `@free_form` has the plain
 spelling too: `f(x, ..)` is `x.f(..)`, found by method lookup on `x`
