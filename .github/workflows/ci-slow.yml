@@ -20,6 +20,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Main's own debt: red until every gated counter is 0. ci.yml's ratchet
+  # inherits main's counts so a tip fails only on debt it adds.
+  debt-zero:
+    name: every debt counter at 0
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: just@1.59.0
+      - name: Debt counters at 0
+        run: just debt-zero
+
   # Timing budgets report here and never turn main red (decision 225).
   timing:
     name: wall-clock budgets

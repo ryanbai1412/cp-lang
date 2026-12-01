@@ -1,5 +1,3 @@
-# The blocking tier (handbook/design/v3/reference.md R-L5): what every main tip must pass,
-# in about 10 minutes. Everything slower is in full.yml, which never blocks a land.
 name: ci
 
 on:
@@ -11,17 +9,27 @@ on:
 permissions:
   contents: read
 
+# Every Rust job restores the newest target/ its group saved on main (dev:
+# tests, conform, timing; clippy: checks; release: site), and
+# .github/actions/setup-rust re-stamps only the files changed since, so cargo
+# rebuilds only the crates and test binaries whose inputs changed.
 env:
   CARGO_INCREMENTAL: "0"
-  CARGO_TERM_COLOR: always
+  TARGET_KEY: target-ci-v3
 
+# On main a started run always finishes, and at most one more waits: a newer
+# push replaces the waiting run, so CI checks the newest tip next instead of
+# queueing every commit; the infra sheriff bisects a red run's range. A newer
+# push to a pull request cancels the older run.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-queue-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # R-G*, R-Z*, R-L7: the static architecture rules against the tip before this push,
-  # so a new violation or a raised arch-allow.toml count fails. Seconds.
+  # The architecture rules (handbook/design/v2/08-enforcement.md): `cargo xtask arch`
+  # against the tip before this push, so a dependency edge, purity hit or name gate the
+  # allowlist doesn't hold fails, and so does a raised arch-allow.toml count. It replaced
+  # the debt-ratchet part. Builds only the dependency-free xtask crate: seconds.
   arch:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -44,59 +52,1002 @@ jobs:
           fi
           cargo xtask arch ${base:+--base "$base"}
 
-  # rustfmt and clippy (R-P1, R-P2, R-Z2 are clippy lints in the crates' manifests).
-  static:
+  # --fast split into parallel jobs (CPL_GATE_PART in scripts/check.sh): the
+  # checks, the corpus packages' static modes, fmt_check, the conformance ratchet in suite shards (diff, cold after a codegen
+  # change, split three ways), and the doctests. The workspace tests run in
+  # `tests`, from the archive `tests-build` compiles once.
+  gate:
+    name: gate (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [checks, corpus, fmt, "conform:conformance+spec-blocks", "conform:diff@1/5", "conform:diff@2/5", "conform:diff@3/5", "conform:diff@4/5", "conform:diff@5/5", "conform:corpus+docs", "tests:doc", ratchet, "lists@1/16", "lists@2/16", "lists@3/16", "lists@4/16", "lists@5/16", "lists@6/16", "lists@7/16", "lists@8/16", "lists@9/16", "lists@10/16", "lists@11/16", "lists@12/16", "lists@13/16", "lists@14/16", "lists@15/16", "lists@16/16"]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write  # scripts/ci_cache_prune.py deletes superseded caches
+      pull-requests: read  # debt-ratchet.py's owner_approved reads a signoff PR's reviews
     steps:
+      # The ratchet checks each pushed commit (the freeze's frozen_edits), so it needs their
+      # parents: a depth-1 clone gave 14960b972 and 0288f1c15 no parent, and they passed unseen.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ matrix.part == 'ratchet' && 200 || 1 }}
       - uses: ./.github/actions/setup-rust
         with:
-          shared-key: ci-static
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-
-  # The compiler's unit and layer tests: every cpl-next crate, fast profile (R-T4).
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-rust
-        with:
-          shared-key: ci-test
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          target: ${{ matrix.part == 'checks' && 'clippy' || matrix.part == 'fmt' && 'release' || 'dev' }}
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
-      - run: cargo xtask test --all
-      - name: cpl-next's corpus-walking integration tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The gate runs the skill check and scripts/affected.py through uv.
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Compiler versions
+        run: g++ --version | head -1 && rustc --version
+      # A workflow GitHub can't parse fails with no jobs and nothing in any gate.
+      - name: Install actionlint
+        if: matrix.part == 'checks'
+        uses: ./.github/actions/install-tools
+        with:
+          tools: actionlint@1.7.7
+      - name: Workflow lint
+        if: matrix.part == 'checks'
+        run: just workflow-lint
+      # The cxx and corpus caches are saved every run, so the next run starts
+      # from this one's builds; scripts/ci_cache_prune.py deletes the older ones.
+      # scripts/cxx-cache.py keys binaries on source, flags, compiler and
+      # system headers; a cold cache costs the conform part about 6 min of g++.
+      # Saved after the gate even when it fails, so a cold cache warms once.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/cpl/cxx
+          key: cxx-${{ runner.os }}-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: |
+            cxx-${{ runner.os }}-${{ matrix.part }}-
+            cxx-${{ runner.os }}-${{ startsWith(matrix.part, 'conform:diff') && 'conform:diff' || matrix.part }}
+            cxx-${{ runner.os }}-
+      - name: Note when this job starts using the g++ cache
+        run: echo "CXX_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+      # scripts/corpus.py make writes each package's tests.toml cases here,
+      # stamp-cached by content; cold, it runs every gen.py and accepted C++.
+      # Saved even when the gate fails, so a cold cache warms once.
+      - uses: actions/cache/restore@v4
+        if: startsWith(matrix.part, 'conform:')
+        with:
+          path: target/corpus-tests
+          key: corpus-tests-${{ github.run_id }}
+          restore-keys: corpus-tests-
+      # The scoreboard of this part's last green main run: a case added since
+      # research/scoreboard.json was written regresses against it (--prev).
+      - uses: actions/cache/restore@v4
+        if: startsWith(matrix.part, 'conform:')
+        with:
+          path: target/conform-prev.json
+          key: conform-prev-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: conform-prev-${{ matrix.part }}-
+      # debt-ratchet.py fails a baseline raised above the tip main had before
+      # this push (on main, HEAD is origin/main).
+      - name: Fetch the tip before this push
+        id: before
+        if: matrix.part == 'ratchet' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if git fetch -q --depth=1 origin "${{ github.event.before }}"; then
+            echo "sha=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fast gate
+        # A hung test holds main's only run slot; a shard takes about 5 min, the
+        # ratchet part about 10 and a lists@ part (a sixteenth of cpl-next's cases) about 8.
+        timeout-minutes: ${{ (matrix.part == 'ratchet' || startsWith(matrix.part, 'lists@')) && 18 || 12 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CPL_GATE_PART: ${{ matrix.part }}
+          CPL_RATCHET_BASE: ${{ steps.before.outputs.sha }}
+          # signoffs_untagged checks each signoff row's HMAC; lanes never hold the key.
+          COORDINATOR_SIGNOFF_KEY: ${{ secrets.COORDINATOR_SIGNOFF_KEY }}
+          CPL_CONFORM_PREV: ${{ startsWith(matrix.part, 'conform:') && 'target/conform-prev.json' || '' }}
+          CPL_DERIVED_HEALED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '1' || '' }}
+        # The shell timeout fails the step and leaves the cache saves below to run;
+        # the step's own timeout cancels the job and skips them.
+        # vmstat samples memory, swap and CPU every 20 s for the step below.
+        run: |
+          stdbuf -oL vmstat -t -S M 20 > "$RUNNER_TEMP/vmstat.log" 2>&1 &
+          while sleep 60; do date -u +%T; ps -eo pcpu,etimes,args --sort=-pcpu | head -6 | cut -c1-200; done > "$RUNNER_TEMP/top.log" 2>&1 &
+          cap=${{ (matrix.part == 'ratchet' || startsWith(matrix.part, 'lists@')) && 17 || 11 }}
+          timeout $((cap * 60 + 20)) just check || { s=$?; [ "$s" != 124 ] || { touch "$RUNNER_TEMP/cut-short"
+            echo "::error::the gate passed $cap min; the last ==> step above is the slow one"; }; exit "$s"; }
+      # cpl-next's emitted C++ under ASan and UBSan on about 20 cases (coordinator 19:14:
+      # 2214937d4's read past a string literal reached main with no gate catching it).
+      - name: C++ sanitizer smoke
+        if: matrix.part == 'checks'
+        timeout-minutes: 8
+        run: just cpp-smoke
+      - name: Memory, swap and CPU during the gate (MB; si/so swapping, wa I/O wait), and its busiest processes
+        if: ${{ !cancelled() }}
+        run: "[ ! -f \"$RUNNER_TEMP/vmstat.log\" ] || cat \"$RUNNER_TEMP/vmstat.log\" \"$RUNNER_TEMP/top.log\""
+      # What this lists@ shard measured (target/cpl-next/shard-N-of-M), so a fresh, whole run's
+      # lists can be put together from one CI run's 16 shards instead of a 45-min local run.
+      - name: Name this shard's lists
+        if: ${{ !cancelled() && startsWith(matrix.part, 'lists@') }}
+        run: echo "LISTS_NAME=next-$(echo '${{ matrix.part }}' | tr '@/' '--')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && startsWith(matrix.part, 'lists@') }}
+        with:
+          name: ${{ env.LISTS_NAME }}
+          path: target/cpl-next/shard-*/
+          retention-days: 14
+          if-no-files-found: ignore
+      # The rule coverage report (scripts/spec-gate.py coverage), kept per run, not committed.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.part == 'checks' }}
+        with:
+          name: conformance-coverage
+          path: target/spec/COVERAGE.md
+          if-no-files-found: ignore
+      - uses: actions/cache/save@v4
+        if: ${{ always() && matrix.part == 'conform:corpus+docs' }}
+        with:
+          path: target/corpus-tests
+          key: corpus-tests-${{ github.run_id }}
+      # Only the builds this part used, so its cache isn't every part's. A part
+      # cut short keeps all it restored: it never reached the rest. A red conform
+      # part ran every case, so it trims (6 untrimmed parts held 3.1 GB).
+      - name: Drop the g++ builds this part didn't use
+        if: always() && env.CXX_SINCE != ''
+        run: "[ -f \"$RUNNER_TEMP/cut-short\" ] || just cxx-trim \"$CXX_SINCE\""
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/cpl/cxx
+          key: cxx-${{ runner.os }}-${{ matrix.part }}-${{ github.run_id }}
+      - name: Keep this green run's scoreboard
+        if: ${{ success() && github.ref == 'refs/heads/main' && startsWith(matrix.part, 'conform:') }}
+        run: "[ ! -f target/conform-prev.json.new ] || mv target/conform-prev.json.new target/conform-prev.json"
+      - uses: actions/cache/save@v4
+        if: ${{ success() && github.ref == 'refs/heads/main' && startsWith(matrix.part, 'conform:') }}
+        with:
+          path: target/conform-prev.json
+          key: conform-prev-${{ matrix.part }}-${{ github.run_id }}
+      - name: Save target/ (${{ matrix.part == 'checks' && 'clippy' || 'dev' }})
+        id: stamp
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.part == 'checks' }}
+        # A job that failed before building leaves target/ near empty; saving it would replace the warm cache.
+        # Cargo 1.100 keeps no target/<profile>/deps, so look for build/.
+        run: |
+          compgen -G 'target/*/build' >/dev/null || { echo "target/ has no build; not saving"; exit 0; }
+          # Only a job whose cargo steps all passed built every crate the commit changed;
+          # a red one keeps the restored base, so the next run re-stamps (and rebuilds)
+          # those files (ci/R32). The checks part is red far more often than clippy,
+          # so clippy passing (target/.ci-built, scripts/ci.py) is enough.
+          just ci-prune-target
+          [ "${{ job.status }}" != success ] && [ ! -f target/.ci-built ] || git rev-parse HEAD > target/.ci-sha
+          rm -rf target/check-cache target/tmp target/judge-probes target/.ci-built target/.ci-start target/.ci-restored
+          echo built=true >>"$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        # Without !cancelled() a red test skips the save, and the cache goes hours stale.
+        if: ${{ !cancelled() && steps.stamp.outputs.built == 'true' && matrix.part == 'checks' }}
+        with:
+          path: target
+          key: ${{ env.TARGET_KEY }}-${{ matrix.part == 'checks' && 'clippy' || 'dev' }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+      # The entries this job's saves superseded go now, not at the next prune:
+      # a run's saves and its parent's together pushed the repo past 14 GB.
+      - name: Delete the caches this job's saves superseded
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: >-
-          cargo nextest run --profile gate -p cpl-next
-          -E 'kind(test) and not binary_id(cpl-next::programs) and not binary_id(cpl-next::facade_agreement)'
+          uv run --quiet python scripts/ci_cache_prune.py
+          --family-of "cxx-${{ runner.os }}-${{ matrix.part }}-${{ github.run_id }}"
+          --family-of "corpus-tests-${{ github.run_id }}"
+          --family-of "conform-prev-${{ matrix.part }}-${{ github.run_id }}"
+          --family-of "${{ env.TARGET_KEY }}-clippy-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}"
 
-  # Every conformance case is where crates/cpl-next/tests' lists say (R-T2), in shards.
-  conform:
-    name: conform (${{ matrix.shard }})
+  # The workspace test binaries, compiled once per run into a nextest archive
+  # (ci/R36): six shards each compiling the same binaries cost about 2.5 min
+  # apiece. The dev target/ every other job restores is saved here.
+  tests-build:
+    name: tests (build)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write  # scripts/ci_cache_prune.py deletes superseded caches
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - name: Build the test archive
+        timeout-minutes: 15
+        run: cargo nextest archive --workspace --archive-file nextest.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nextest-archive
+          path: nextest.tar.zst
+          retention-days: 1
+          compression-level: 0
+      - name: Save target/ (dev)
+        id: stamp
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        # A job that failed before building leaves target/ near empty; saving it would replace the warm cache.
+        run: |
+          compgen -G 'target/*/build' >/dev/null || { echo "target/ has no build; not saving"; exit 0; }
+          # Only a green job built every crate the commit changed (ci/R32).
+          just ci-prune-target
+          [ "${{ job.status }}" != success ] || git rev-parse HEAD > target/.ci-sha
+          rm -rf target/check-cache target/tmp target/judge-probes target/.ci-start target/.ci-restored
+          echo built=true >>"$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.stamp.outputs.built == 'true' }}
+        with:
+          path: target
+          key: ${{ env.TARGET_KEY }}-dev-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+      - uses: astral-sh/setup-uv@v6
+      # The entries this job's saves superseded go now, not at the next prune:
+      # a run's saves and its parent's together pushed the repo past 14 GB.
+      - name: Delete the caches this job's saves superseded
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          uv run --quiet python scripts/ci_cache_prune.py
+          --family-of "${{ env.TARGET_KEY }}-dev-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}"
+
+  # The workspace tests (without the --full ones) in twelve nextest
+  # partitions, run from tests-build's archive with no compile.
+  tests:
+    name: tests (${{ matrix.part }})
+    needs: tests-build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Dealt by measured time (research/perf/ci-test-times.json, scripts/ci.py time_shard):
+        # nextest's hash partition left shards at 118-366 s (run 45449405888).
+        part: ["time:1/16", "time:2/16", "time:3/16", "time:4/16", "time:5/16", "time:6/16", "time:7/16", "time:8/16", "time:9/16", "time:10/16", "time:11/16", "time:12/16", "time:13/16", "time:14/16", "time:15/16", "time:16/16"]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache: false
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # The cxx and corpus caches are saved every run, so the next run starts
+      # from this one's builds; scripts/ci_cache_prune.py deletes the older ones.
+      # Saved after Tests even when it fails: actions/cache saves only after a
+      # green job, so a red main kept the tests' g++ cache from 45371294523.
+      # Keyed by part: a key is saved once, so twelve parts sharing one kept
+      # only the first part's builds and the rest started cold.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/cpl/cxx
+          key: cxx-${{ runner.os }}-tests-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: |
+            cxx-${{ runner.os }}-tests-${{ matrix.part }}-
+            cxx-${{ runner.os }}-tests-
+            cxx-${{ runner.os }}-
+      - name: Note when this job starts using the cache
+        run: echo "CXX_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+      # The cases scripts/corpus.py make wrote in the conform part (interp_memory, fix_behavior).
+      - uses: actions/cache/restore@v4
+        with:
+          path: target/corpus-tests
+          key: corpus-tests-${{ github.run_id }}
+          restore-keys: corpus-tests-
+      - uses: actions/download-artifact@v4
+        with:
+          name: nextest-archive
+      # golden/setup.rs's fresh-home setup test starts Emacs without cpl on the PATH.
+      - name: Install Emacs
+        timeout-minutes: 10
+        run: just install-emacs
+      - name: Tests
+        timeout-minutes: 12
+        env:
+          CPL_GATE_PART: tests:${{ matrix.part }}
+          CPL_NEXTEST_ARCHIVE: nextest.tar.zst
+        run: just check
+      # Only the builds this part used: a shard restored from the `cxx-` fallback saved all
+      # it restored, so 5 shards of 1.78 GB filled the 10 GB and evicted every conform:diff
+      # and acceptance cache, whose parts then built cold past their caps (run 46140296444).
+      - name: Drop the g++ builds this part didn't use
+        if: ${{ !cancelled() && env.CXX_SINCE != '' }}
+        run: just cxx-trim "$CXX_SINCE"
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: ~/.cache/cpl/cxx
+          key: cxx-${{ runner.os }}-tests-${{ matrix.part }}-${{ github.run_id }}
+
+  # The Milestone 1 editor: `cpl setup neovim`, then diagnostics, completion,
+  # `gd` and format on write in headless Neovim (editors/neovim/test/smoke.lua).
+  neovim:
+    name: neovim (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: neovim
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: v0.12.6
+      - name: Build cpl
+        run: cargo build -p cpl-cli
+      - name: Neovim smoke
+        shell: bash
+        run: just neovim-smoke
+      - name: Vim highlighting agrees with the lexer
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: just highlight-agree vim
+      # Vim from a clean home (an empty vimrc): `cpl setup vim`, then ^X^O completes.
+      - uses: rhysd/action-setup-vim@v1
+        id: vim
+        with:
+          version: stable
+      - name: Vim smoke
+        shell: bash
+        run: VIM_BIN="${{ steps.vim.outputs.executable }}" just vim-smoke
+      # The Linux legs of vscode and cli run here, on this job's cpl: one runner
+      # instead of three, since hosted jobs queue for a runner past about 35.
+      - uses: actions/setup-node@v4
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@v6
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+      - name: VS Code extension tests
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        working-directory: editors/vscode
+        run: just vscode-test
+      - name: Clipboard servers
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        run: |
+          . scripts/retry.sh
+          sudo rm -f /var/lib/man-db/auto-update
+          retry timeout 180 sudo apt-get install -y -q --no-install-recommends -o DPkg::Lock::Timeout=60 xvfb xclip xsel wl-clipboard sway >/dev/null
+      - name: Clipboard round trip
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        timeout-minutes: 10
+        run: just clipboard-roundtrip
+
+  # VS Code (Linux runs it in neovim): the unit tests, then the extension host against the real `cpl lsp`
+  # (diagnostics, definition, completion, formatting); editors/vscode/test/integration.
+  vscode:
+    name: vscode (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: neovim
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # The corpus test lists the corpus with scripts/corpus.py.
+      - uses: astral-sh/setup-uv@v6
+      - name: Build cpl
+        run: cargo build -p cpl-cli
+      - name: Extension tests
+        shell: bash
+        working-directory: editors/vscode
+        run: |
+          just vscode-test
+      - name: The TextMate grammar agrees with the lexer
+        if: matrix.os == 'ubuntu-latest'
+        run: just highlight-agree textmate
+
+  # The contest CLI on macOS and Windows (Linux runs it in the gate, the
+  # clipboard round trip in neovim): paths, the clipboard command, CRLF input, `cpl setup`, the contest flow.
+  cli:
+    name: cli (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: neovim
+      # golden/setup.rs's fresh-home setup test starts Emacs without cpl on the PATH.
+      - name: Install Emacs
+        if: runner.os != 'Linux'
+        timeout-minutes: 10
+        shell: bash
+        run: just install-emacs
+      # bash, so the first failing command fails the step: Windows' default
+      # PowerShell reports only the last command's status. Linux runs these
+      # in the gate.
+      - name: CLI tests
+        if: runner.os != 'Linux'
+        # Windows took 191 s; a hang here held main's only run slot for 35 min.
+        timeout-minutes: 10
+        shell: bash
+        run: just test-cli
+      # `cpl b -c` then each OS's paste tool gives back the file (tools.md, Submitting).
+      - name: Clipboard round trip
+        timeout-minutes: 10
+        shell: bash
+        run: cargo build -p cpl-cli && just clipboard-roundtrip
+
+  # JetBrains: the plugin builds, and its tests run in a headless IDE against
+  # the real `cpl` (file type, highlighting, the LSP server, run configurations).
+  # Milestone 1 requires JetBrains, so it blocks main. It lives in its own
+  # file so a ci.yml edit doesn't count as a plugin change.
+  jetbrains:
+    uses: ./.github/workflows/jetbrains.yml
+    permissions:
+      contents: read
+      actions: read
+
+  # The other editor setups (Emacs, Helix, Zed) and the tree-sitter grammar they
+  # share, each against the real `cpl lsp` with the request matrix tier 1 runs.
+  editors:
+    name: editors (emacs, helix, zed, tree-sitter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          add: target add wasm32-wasip1
+          shared-key: neovim
+      - name: Build cpl
+        run: cargo build -p cpl-cli
+      # Each download gets 3 tries of 3 min: one hung for 9 min with no output.
+      - name: Install Emacs
+        timeout-minutes: 10
+        run: just install-emacs
+      - name: Install Helix and the tree-sitter CLI
+        run: |
+          . scripts/retry.sh
+          retry timeout 180 curl -sSfL -o "$RUNNER_TEMP/helix.tar.xz" https://github.com/helix-editor/helix/releases/download/25.07.1/helix-25.07.1-x86_64-linux.tar.xz
+          tar xJf "$RUNNER_TEMP/helix.tar.xz" -C "$RUNNER_TEMP"
+          echo "HX=$RUNNER_TEMP/helix-25.07.1-x86_64-linux/hx" >> "$GITHUB_ENV"
+          retry timeout 180 npm install --prefix "$RUNNER_TEMP/ts" --no-audit --no-fund tree-sitter-cli@0.25.10 >/dev/null
+          echo "TREE_SITTER=$RUNNER_TEMP/ts/node_modules/.bin/tree-sitter" >> "$GITHUB_ENV"
+      - name: Emacs smoke
+        run: just emacs-smoke
+      - name: Helix smoke
+        run: just helix-smoke
+      - name: Zed smoke
+        run: just zed-smoke
+      - name: Tree-sitter grammar
+        run: just tree-sitter-smoke
+      - name: Emacs and tree-sitter highlighting agree with the lexer
+        run: just highlight-agree emacs,tree-sitter,jetbrains
+
+  # A main push with stale generated files (skill pages, gap lists, fixed
+  # prelude gaps) or a machine-fixable clippy lint gets them regenerated and committed here, under the pushed
+  # commit's Domain trailer, then CI is dispatched on the new tip: a push by
+  # the Actions token starts no run by itself.
+  regen:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      # Full history: research/PORTS.md dates each port by the commit that
+      # added it, and plan/STATUS.md counts every commit's `Skipped:` trailers.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # skill-gen checks every skill example with cpl.
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: neovim
+          save-if: false
+      - name: Build cpl
+        run: cargo build -q -p cpl-cli
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Regenerate and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          changed=$(scripts/regen.sh 2> >(tee "$RUNNER_TEMP/regen.err" >&2))
+          # Machine-applicable clippy fixes land here too, so a lint slipped
+          # past a `--no-verify` push heals without a lane's time. Best effort:
+          # a clippy that can't run leaves the gate to report it.
+          CARGO_TARGET_DIR=target/clippy-fix cargo clippy -q --fix --allow-dirty --workspace --all-targets ||
+            echo "::warning::cargo clippy --fix could not run; the clippy gate says why"
+          # Format every crate clippy touched or a `--no-verify` push left
+          # unformatted, crate by crate (lanes never run `cargo fmt --all`).
+          crates=$( { git diff --name-only -- crates; cargo fmt --all --check -- -l 2>/dev/null | sed "s|^$PWD/||"; } | cut -d/ -f2 | sort -u)
+          for c in $crates; do cargo fmt -p "$c" || echo "::warning::cargo fmt -p $c failed; the fmt gate says why"; done
+          # One path a line: `$(...)` drops $changed's last newline.
+          changed=$(printf '%s\n' "$changed" "$(git diff --name-only -- crates)" | sed '/^$/d')
+          # The gate only warns on stale generated files on main, so a
+          # generator that fails must turn this job red.
+          failed() { ! grep -q 'regen: failed' "$RUNNER_TEMP/regen.err" || { echo "::error::a generator failed; see above"; exit 1; }; }
+          [ -n "$changed" ] || { echo "generated files are current"; failed; exit 0; }
+          echo "$changed"
+          domain=$(git log -1 --format='%(trailers:key=Domain,valueonly,separator=)' HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '%s\n' "$changed" | sort -u | xargs -r git add -A --
+          git commit -q -m "factory: regenerate generated files" -m "Domain: ${domain:-infra}"
+          # One attempt: a conflict or a lost push race means a newer main tip
+          # exists, and that tip's own run regenerates the same files. The zed
+          # rev names a commit, so a grammar commit the rebase lands under it
+          # makes it stale: write it again on the rebased tree.
+          zed=editors/zed/extension.toml
+          if git pull -q --rebase origin main && uv run --quiet python scripts/zed-rev.py --write &&
+            { git diff --quiet -- "$zed" || git commit -q --amend --no-edit -- "$zed"; } &&
+            git push -q origin HEAD:main; then
+            gh workflow run ci.yml --ref main
+          else
+            [ ! -d .git/rebase-merge ] || git rebase --abort
+            echo "::notice::main moved on; its own run regenerates these files"
+          fi
+          failed
+
+  # CI writes cpl-next's case lists (17:00 blind audit item 5, B 18:12): once a main push's
+  # 16 lists@ shards are done, what they measured is put together and committed, so no lane
+  # regenerates the lists by hand on each rebase. A shard that was cut short leaves them alone.
+  # A push with GITHUB_TOKEN starts no run, and the lists change no code.
+  lists:
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: next-lists-*
+          path: ${{ runner.temp }}/lists
+      - name: Write and push the lists
+        run: |
+          uv run --quiet python scripts/next-lists-from-run.py "${{ github.run_id }}" --dir "$RUNNER_TEMP/lists" \
+            --sha "${{ github.sha }}" --trailers "$RUNNER_TEMP/trailers" ||
+            { echo "::notice::not every lists@ shard finished; the next main run writes the lists"; exit 0; }
+          git diff --quiet -- crates/cpl-next/tests scripts/debt-ratchet.json && { echo "the lists are current"; exit 0; }
+          git diff --stat -- crates/cpl-next/tests scripts/debt-ratchet.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The lists and their json baselines go in one commit, with a Regressed: line per new id.
+          { echo "factory(next): write the case lists from ci run ${{ github.run_id }}"; echo
+            echo "What run ${{ github.run_id }}'s 16 lists@ shards measured on ${{ github.sha }}, with the"
+            echo "scripts/debt-ratchet.json baselines they decide."; echo
+            cat "$RUNNER_TEMP/trailers"; echo "Lane: G"; echo "Domain: infra"; } > "$RUNNER_TEMP/msg"
+          git commit -q -a -F "$RUNNER_TEMP/msg"
+          # One attempt: a lost race means a newer tip, whose own run writes its lists.
+          if ! { git pull -q --rebase origin main && git push -q origin HEAD:main; }; then
+            [ ! -d .git/rebase-merge ] || git rebase --abort
+            echo "::notice::main moved on; its run writes the lists"
+          fi
+      # next_misplaced_cases is held at zero: this tip's cases off its lists make it red, even
+      # when the step above wrote them, so drift is a red main and not a silent regen.
+      - name: Every case is where this tip's lists say
+        run: |
+          rows=$(cat "$RUNNER_TEMP"/lists/*/shard-*/misplaced.txt 2>/dev/null | sort -u)
+          [ -z "$rows" ] && { echo "no case is misplaced"; exit 0; }
+          echo "::error::next_misplaced_cases: $(printf '%s\n' "$rows" | wc -l) cases are off this tip's lists"
+          printf '%s\n' "$rows"
+          exit 1
+
+  # Milestone 1 acceptance: rejudge every committed acceptance-run solution
+  # (research/acceptance/solutions/) with the release cpl and the
+  # Codeforces profile; any non-AC blocks. Split over 8 runners, parallel on
+  # each one's 4 cores, restoring the release target/ the site job saves.
+  # stdlib.md "Tests catch real bugs": every one-line mutant of the std/*.cp lines
+  # this push (or pull request) changed is caught by std's own suites
+  # (scripts/mutation-score.py --std --min 1.0); a missed one fails the run.
+  std-mutants:
+    name: std mutants
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: release
+      - name: Fetch the base
+        id: base
+        run: |
+          base="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}"
+          if [ -n "$base" ] && git fetch -q --depth=1 origin "$base"; then echo "sha=$base" >> "$GITHUB_OUTPUT"
+          else git fetch -q --depth=2 origin "$GITHUB_SHA" && echo "sha=$(git rev-parse HEAD~1)" >> "$GITHUB_OUTPUT"; fi
+      - name: Std mutation score
+        env:
+          CPL_GATE_PART: std-mutants
+          CPL_STD_MUTANTS_BASE: ${{ steps.base.outputs.sha }}
+        shell: bash
+        run: just check | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # One `cpl` per tip for the acceptance and audit shards, which only run it:
+  # each shard built its own, 85-150 s of runner time apiece.
+  # The freeze's behaviour half on every pushed change to the shared lexer (cpl-next-syntax) or
+  # a crate the old pipeline is built from: the commit tier runs it at land, CI on the tip.
+  old-same:
+    name: old pipeline behaves as before
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      # A new branch's `before` is all zeros: compare with the tip's parent then.
+      - name: Old pipeline output against the pushed-over tip
+        run: |
+          base="${{ github.event.before }}"
+          git cat-file -e "$base^{commit}" 2>/dev/null || base=$(git rev-parse HEAD~1)
+          just old-same "$base"
+
+  cpl-build:
+    name: cpl (shared build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: release
+      - name: Build cpl and cpl-next
+        run: cargo build --profile ci --bin cpl --bin cpl-next
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpl-ci
+          path: |
+            target/ci/cpl
+            target/ci/cpl-next
+          retention-days: 1
+
+  acceptance:
+    name: acceptance solutions stay AC (${{ matrix.shard }}/16)
+    runs-on: ubuntu-latest
+    needs: cpl-build
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write  # scripts/ci_cache_prune.py deletes superseded caches
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # Downloaded after checkout, so corpus.py's stale check sees it newer than the sources.
+      - uses: actions/download-artifact@v4
+        with:
+          name: cpl-ci
+          path: target/ci
+      - run: chmod +x target/ci/cpl target/ci/cpl-next
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: just@1.59.0
+      # On the product path the switch ships (cpl-next's C++); the solutions it doesn't judge
+      # AC are next-failing.tsv's rows, counted by next_acceptance_failures.
+      - name: Rejudge the acceptance solutions
+        run: just acceptance target/ci/cpl-next -j "$(nproc)" --shard ${{ matrix.shard }}/16 --lists research/acceptance/next-failing.tsv
+      # Keyed by content in scripts/corpus.py: built ports and references
+      # (CXX_CACHE), --checks builds (corpus-generators) and seeded problems'
+      # cases (target/corpus-tests, problem-packages/R9). Per shard, so each
+      # shard's save holds its own packages, not the gate's 1.5 GB of cases.
+      - uses: actions/cache/restore@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: |
+            ~/.cache/cpl/cxx/corpus
+            target/corpus-generators
+            target/corpus-tests
+          key: acceptance-${{ matrix.shard }}-${{ github.run_id }}
+          restore-keys: |
+            acceptance-${{ matrix.shard }}-
+            acceptance-
+      - name: Note when this job starts using the cache
+        run: echo "CXX_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+      - name: The interpreter and the C++ agree on this shard's v03 ports
+        # scripts/corpus.py verify: cpl test, interpreter vs C++ and size, with no known list.
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        # `timeout` (exit 124, a failure) ends g++ before the save below, so a
+        # slow run still leaves the next one warm.
+        run: |
+          # shellcheck disable=SC2016  # the inner bash expands $(nproc)
+          timeout 340 bash -c 'just corpus-tests-make --cpl target/ci/cpl --set v03 --shard ${{ matrix.shard }}/16 >/dev/null &&
+            just corpus-verify --only tests,stress,size,lint --cpl target/ci/cpl -j "$(nproc)" --set v03 --shard ${{ matrix.shard }}/16' \
+            || { s=$?; [ "$s" != 124 ] || touch "$RUNNER_TEMP/cut-short"; exit "$s"; }
+      # Only what this shard used, so a save restored from another shard isn't
+      # both of theirs: 16 shards of 160-610 MB took 5.7 GB of the 10 GB. A
+      # shard cut short keeps all it restored: it never reached the rest.
+      - name: Drop the builds and cases this shard didn't use
+        if: ${{ !cancelled() && env.CXX_SINCE != '' }}
+        run: "[ -f \"$RUNNER_TEMP/cut-short\" ] || just cxx-trim \"$CXX_SINCE\" --dir ~/.cache/cpl/cxx/corpus --dir target/corpus-generators --dir target/corpus-tests"
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: |
+            ~/.cache/cpl/cxx/corpus
+            target/corpus-generators
+            target/corpus-tests
+          key: acceptance-${{ matrix.shard }}-${{ github.run_id }}
+      # The entries this job's saves superseded go now, not at the next prune:
+      # a run's saves and its parent's together pushed the repo past 14 GB.
+      - name: Delete the caches this job's saves superseded
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          uv run --quiet python scripts/ci_cache_prune.py
+          --family-of "acceptance-${{ matrix.shard }}-${{ github.run_id }}"
+
+  corpus-audit:
+    # handbook/guidelines/problem-packages-checklist.md R1-R4, compiling and
+    # running each problem's accepted C++; results are cached by content.
+    # Every M-th package by id per shard (corpus.py --shard), so each shard
+    # stays near 4 min and no package is skipped.
+    name: corpus packages pass the audit (${{ matrix.shard }}/8)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write  # scripts/ci_cache_prune.py deletes superseded caches
+    needs: cpl-build
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/16", "2/16", "3/16", "4/16", "5/16", "6/16", "7/16", "8/16", "9/16", "10/16", "11/16", "12/16", "13/16", "14/16", "15/16", "16/16"]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-rust
+      - uses: astral-sh/setup-uv@v6
+      # The package mode makes each package's cases with `cpl test --make`.
+      # Downloaded after checkout, so corpus.py's stale check sees it newer than the sources.
+      - uses: actions/download-artifact@v4
         with:
-          shared-key: ci-conform
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == '1/16' }}
+          name: cpl-ci
+          path: target/ci
+      - run: chmod +x target/ci/cpl
       - uses: ./.github/actions/install-tools
         with:
-          tools: cargo-nextest@0.9.152
-      - name: cases in shard ${{ matrix.shard }}
+          tools: just@1.59.0
+      # corpus.py caches each built reference under CXX_CACHE; save it even
+      # when the audit fails or times out, so the next run starts warm.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/cpl/cxx/corpus
+          key: corpus-audit-cxx-${{ matrix.shard }}-${{ github.run_id }}
+          restore-keys: |
+            corpus-audit-cxx-${{ matrix.shard }}-
+            corpus-audit-cxx-
+      - name: Note when this job starts using the cache
+        run: echo "CXX_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Audit every problem package
+        timeout-minutes: 12
+        # The step's own timeout leaves g++ running into the save below, whose
+        # tar then fails ("file changed as we read it") and the cache never
+        # warms; `timeout` ends the whole process group first.
+        run: |
+          timeout 660 just corpus-verify --only package --cpl target/ci/cpl -j "$(nproc)" --shard ${{ matrix.shard }}/8 \
+            || { s=$?; [ "$s" != 124 ] || touch "$RUNNER_TEMP/cut-short"; exit "$s"; }
+      # Only the builds this shard used (8 shards held 2.8 GB); a shard cut short keeps all.
+      - name: Drop the builds this shard didn't use
+        if: always() && env.CXX_SINCE != ''
+        run: "[ -f \"$RUNNER_TEMP/cut-short\" ] || just cxx-trim \"$CXX_SINCE\" --dir ~/.cache/cpl/cxx/corpus"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/cpl/cxx/corpus
+          key: corpus-audit-cxx-${{ matrix.shard }}-${{ github.run_id }}
+      # The entries this job's saves superseded go now, not at the next prune:
+      # a run's saves and its parent's together pushed the repo past 14 GB.
+      - name: Delete the caches this job's saves superseded
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         env:
-          CPL_NEXT_SHARD: ${{ matrix.shard }}
+          GH_TOKEN: ${{ github.token }}
         run: >-
-          cargo nextest run --profile gate -p cpl-next --test programs
-          -E 'test(=every_case_is_where_the_lists_say)'
+          uv run --quiet python scripts/ci_cache_prune.py
+          --family-of "corpus-audit-cxx-${{ matrix.shard }}-${{ github.run_id }}"
+
+  site:
+    name: site build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The wasm ratchet pushes the budgets it lowers on main, and starts that tip's run.
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The wasm ratchet's walk back to the nearest first-parent with saved sizes.
+          fetch-depth: 21
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: release
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - uses: actions/cache@v4
+        with:
+          path: web/.next/cache
+          key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
+          restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      # The browser build uses its own profile dir, so it overlaps cpl's
+      # instead of waiting for the site's prebuild.
+      - name: Build cpl and the browser build
+        id: binaries
+        run: just site-binaries "$RUNNER_TEMP"
+      # The last main run's cpl.wasm size, so wasm-size prints the change since.
+      - name: Restore cpl.wasm size history
+        uses: actions/cache/restore@v4
+        with:
+          path: .wasm-size
+          key: wasm-size-${{ github.run_id }}
+          restore-keys: wasm-size-
+      # The build generates content/generated/ (from cpl), which typecheck reads.
+      - name: Build
+        # It takes about 2 min; twice it hung until the job's limit with no log.
+        timeout-minutes: 8
+        env:
+          CPL: ${{ github.workspace }}/target/ci/cpl
+          CPL_NEXT: ${{ github.workspace }}/target/ci/cpl-next
+          WASM_SIZE_HISTORY: ${{ github.workspace }}/.wasm-size/last
+          WASM_NAMES: ${{ runner.temp }}/wasm-names/cpl.wasm
+        run: just web-build
+      - name: Record cpl.wasm's crate sizes
+        if: ${{ !cancelled() && hashFiles('.wasm-size/last') != '' }}
+        run: just wasm-ratchet record "$RUNNER_TEMP/wasm-names/cpl.wasm" .wasm-size/sizes
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && hashFiles('.wasm-size/last') != '' }}
+        with:
+          path: .wasm-size
+          key: wasm-size-${{ github.run_id }}
+      - name: Hold every crate to the shrink-only wasm ratchet
+        if: ${{ !cancelled() && hashFiles('.wasm-size/last') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RATCHET: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'lower' || 'check' }}
+        run: just wasm-ratchet "$RATCHET" "$RUNNER_TEMP/wasm-names/cpl.wasm" .wasm-size/sizes
+      - name: Typecheck
+        run: just web-typecheck
+      - name: Unit tests
+        run: just web-test
+      - name: Installers are served
+        run: test -s web/out/install.sh && test -s web/out/install.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-out
+          path: web/out
+      # The browser tests compare the page with `cpl` (site/R6).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpl-ci
+          path: target/ci/cpl
+          retention-days: 1
+      - name: Save target/ (release)
+        id: stamp
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        # A job that failed before building leaves target/ near empty; saving it would replace the warm cache.
+        # Cargo 1.100 keeps no target/<profile>/deps, so look for build/.
+        run: |
+          compgen -G 'target/*/build' >/dev/null || { echo "target/ has no build; not saving"; exit 0; }
+          # Only a build that passed built every crate the commit changed; a red one keeps
+          # the restored base, so the next run re-stamps (and rebuilds) those files (ci/R32).
+          # The site's cargo builds are all in `binaries`; later web steps run no cargo.
+          just ci-prune-target
+          [ "${{ job.status }}" != success ] && [ "${{ steps.binaries.outcome }}" != success ] || git rev-parse HEAD > target/.ci-sha
+          rm -rf target/check-cache target/tmp target/judge-probes target/.ci-start target/.ci-restored
+          echo built=true >>"$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.stamp.outputs.built == 'true' }}
+        with:
+          path: target
+          key: ${{ env.TARGET_KEY }}-release-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+      # The entries this job's saves superseded go now, not at the next prune:
+      # a run's saves and its parent's together pushed the repo past 14 GB.
+      - name: Delete the caches this job's saves superseded
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          uv run --quiet python scripts/ci_cache_prune.py
+          --family-of "${{ env.TARGET_KEY }}-release-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}"
+
+  site-browser:
+    # handbook/guidelines/site-checklist.md site/R6, site/R7: the browser
+    # editor, Learn, phone widths and page weight, against the built site.
+    # Its own job so chromium's install doesn't lengthen the site build.
+    # Two parts of about 3 min each: one serial run outgrew the step's 6 min
+    # on the lazy-std build (run 45319170236). scripts/site-deployable.sh
+    # needs every part green.
+    name: site browser tests (${{ matrix.part }})
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1/2
+            suites: smoke.mjs learn-smoke.mjs intelligence.mjs phone.mjs page-weight.mjs drafts.mjs diagnostics.mjs lint-fixes.mjs completion-surfaces.mjs
+          - part: 2/2
+            suites: a11y.mjs resilience.mjs search-tasks.mjs completion-parity.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-out
+          path: web/out
+      - uses: actions/download-artifact@v4
+        with:
+          name: cpl-ci
+          path: target/ci
+      - name: Browser tests
+        timeout-minutes: 6
+        working-directory: web
+        env:
+          CPL: ${{ github.workspace }}/target/ci/cpl
+        run: |
+          chmod +x "$CPL"
+          pnpm exec playwright install --with-deps chromium
+          node tests/run.mjs ${{ matrix.suites }}

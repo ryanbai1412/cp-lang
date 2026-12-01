@@ -1,5 +1,4 @@
-//! `cargo xtask check` and `cargo xtask test`: the local fast gate (handbook/design/v3/reference.md
-//! R-L3). Tests run on the compiler crates the change reaches; tools' own suites run in full.yml.
+//! `cargo xtask check` and `cargo xtask test`: the local fast gate (handbook/design/v2/09).
 use crate::ws;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -18,45 +17,23 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         args.extend(rs.iter().copied());
         ok &= step("rustfmt", || crate::run(root, "rustfmt", &args));
     }
-    let touched = touched(root, &files);
-    if !touched.is_empty() {
-        let mut args = vec!["clippy", "-q", "--all-targets"];
-        for c in &touched {
-            args.extend(["-p", c.as_str()]);
-        }
-        args.extend(["--", "-D", "warnings"]);
-        ok &= step("clippy", || crate::run(root, "cargo", &args));
-    }
     let crates = affected(root, &files);
     if crates.is_empty() {
         eprintln!("check: no crate touched; tests skipped");
     } else {
         ok &= step("tests", || nextest(root, &crates));
     }
-    let took = start.elapsed().as_secs_f64();
     eprintln!(
-        "check: {} in {took:.1}s (budget {BUDGET_S}s{})",
+        "check: {} in {:.1}s",
         if ok { "ok" } else { "FAILED" },
-        if took > BUDGET_S as f64 {
-            "; over budget: a scaffold bug, say so in the commit"
-        } else {
-            ""
-        }
+        start.elapsed().as_secs_f64()
     );
     ok
 }
 
-/// R-L3's budget for a warm `cargo xtask check`.
-const BUDGET_S: u64 = 60;
-
 pub fn test_main(root: &Path, args: &[String]) -> bool {
     let crates: BTreeSet<String> = if args.is_empty() {
         affected(root, &changed(root))
-    } else if args == ["--all"] {
-        (ws::crates(root).into_values())
-            .map(|c| c.name)
-            .filter(|n| compiler(n) || n == "xtask")
-            .collect()
     } else {
         args.iter().cloned().collect()
     };
@@ -117,31 +94,7 @@ pub fn changed(root: &Path) -> BTreeSet<String> {
     out
 }
 
-/// The compiler crates (`cpl-next*`): the ones a change's tests follow through dependents.
-fn compiler(name: &str) -> bool {
-    name.starts_with("cpl-next")
-}
-
-/// The crates whose code `files` touch directly.
-fn touched(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
-    let crates = ws::crates(root);
-    let mut out = BTreeSet::new();
-    for c in crates.values() {
-        let rel = c
-            .dir
-            .strip_prefix(root)
-            .unwrap_or(&c.dir)
-            .display()
-            .to_string();
-        if files.iter().any(|f| f.starts_with(&format!("{rel}/"))) {
-            out.insert(c.name.clone());
-        }
-    }
-    out
-}
-
-/// The crates whose code `files` touch, and every compiler crate that depends on them. A tool
-/// crate is tested only when touched itself: its integration suites are full.yml's.
+/// The crates whose code `files` touch, and every workspace crate that depends on them.
 pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     let crates = ws::crates(root);
     let mut dirs: BTreeMap<String, String> = BTreeMap::new();
@@ -166,7 +119,7 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     hit.remove("xtask");
     loop {
         let more: Vec<String> = (crates.values())
-            .filter(|c| !hit.contains(&c.name) && compiler(&c.name))
+            .filter(|c| !hit.contains(&c.name) && c.name != "xtask")
             .filter(|c| c.deps.iter().chain(&c.dev_deps).any(|d| hit.contains(d)))
             .map(|c| c.name.clone())
             .collect();

@@ -26,8 +26,7 @@ order:
    is done, each with its number today and its target; `plan/end-state.toml`
    is its source) and `spec/README.md`: where the work stands today.
 7. As needed: `handbook/design/` (architecture; the target is
-   `handbook/design/v3/README.md`, its rules and checks are
-   `handbook/design/v3/reference.md`),
+   `handbook/design/architecture.md`),
    `REPO.md` (where everything lives), `decisions.md` (every design call,
    searchable), `handbook/process/porting.md` (porting solutions).
 
@@ -91,7 +90,7 @@ Process never costs more than 10% of your time: if it does, skip it and add
   retros), `ci`, `deps`, `revert`. An optional scope in parentheses
   narrows it.
 - One logical change per commit, each green on its own; a port and its
-  friction report go together. The loop (handbook/design/v3/reference.md, R-L1..R-L7):
+  friction report go together. The loop (handbook/design/v2/09):
   `cargo xtask check` (the local fast gate, under a minute), commit (the
   hook takes seconds: public-history scan, rustfmt, `cargo xtask arch`),
   then `cargo xtask land` (rebase on origin/main and push; CI gates every

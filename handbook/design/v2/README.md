@@ -1,6 +1,3 @@
-> Superseded where they differ by [v3](../v3/README.md) (2026-11-30); see
-> [the review](../v3/review-of-v2.md).
-
 # cpl-next architecture, version 2
 
 **Status:** draft 2026-11-30 (Devin, for Ryan). Supersedes
