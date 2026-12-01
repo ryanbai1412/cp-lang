@@ -49,6 +49,45 @@ Invariants: total (every node has a type); accepted means complete (no Error wit
 diagnostic at it or a dependency); generic bodies checked once against bounds; std gets no
 path not available to user code (no `std.` string compares; G-level grep check).
 
+## 3a. Algorithm of `body(item)`
+
+Inference is local (R02.10.1, decision 131): it never looks at a later statement and never
+crosses an item. It is bidirectional:
+
+1. **Walk** statements in order with an environment of locals (type, `let`/`var`, declared range).
+2. **Check mode** when an expected type is known (annotation, parameter, field, return type,
+   assignment target): `check(expr, expected)`; **synth mode** otherwise: `synth(expr) -> Type`.
+   Literals take the expected type when given (`Int` into `Mod<P>`, range types, literal unions,
+   enum variants without a prefix, R02.2.2); with none, integer literals are `Int`.
+3. **Siblings** in one expression (list elements, `if`/`else` branches, `match` arms,
+   comprehension results) are synthesized, then joined by items' unifier before generics are
+   fixed; `None` joins `T` to `?T`.
+4. **Calls:** resolve the callee (`scope`, `lookup_member`; own methods before built-in mutators,
+   R05.4.2); fix explicit type arguments and defaults first (chapter 8 §2); then unify parameter types
+   with arguments left to right, checking each argument against its parameter type once the
+   parameter's variables are known (so lambdas get their parameter types from the call);
+   return-type dispatch uses the expected type (R08.2.8). Unresolved type parameters after all
+   arguments default to `Int` when nothing fixes them (R08.2.11), else E0301 at the call.
+5. **Bounds:** each instantiated bound goes to `items::solve` at the call; failures are E0606
+   with the trait's message. `if T: Bound:` branches check their arm with the bound added.
+6. **Coercions**, tried in this fixed order only where a check-mode mismatch occurs: widen a
+   range into a wider range of the same type; `T` into `?T`; `Int` into `Mod<P>`
+   (R04.4.22–28); a lent `Slice<S>` into a lent `S` read slot and back (R07.4.17,
+   `Coercion::View`); a fn item into its fn-value type; a struct's `@coerce` fn whose
+   parameter type matches exactly (R06.4.12). Nothing else converts (R02.11).
+7. **Ranges:** a `let` keeps its initializer's computed range; an unannotated `var` widens to
+   `Int`; arithmetic on `let`s propagates ranges with no loop fixpoint and no call crossing
+   (R02.10.2). Stores into a range-typed place are checked or get a run-time check node.
+8. **Failure:** a node that cannot be typed gets `Error`, one diagnostic at its root cause, and
+   every consumer of an `Error` stays silent (section 4c).
+
+Lambdas are checked inside their item when their expected fn type is known (step 4); a lambda
+bound by `let` with no expected type needs annotated parameters (E0301), as the spec requires.
+Facts (`facts(item)`) are a second pass over the finished `TypedBody`: proven ranges and
+inequalities from conditions and asserts (read by ownership R9 and by cost notes), loop bounds,
+and representation hints. `input_model(root)` walks the `read()` sites of the main program in
+order and records each site's type, range and length expression; stress generates from it.
+
 ## 4a. Interface
 
 ```rust

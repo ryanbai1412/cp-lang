@@ -66,6 +66,9 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
 
 ## 5. Errors
 
+- A top-level `var` in a module other than the program's main file is an error at the
+  declaration (R05.11.2, decision 761); ownership relies on it (ownership.md section 3).
+
 - Unresolved import or name: one diagnostic at the use, with near names; poison the
   resolution so dependents report nothing (`diag.one-per-cause`).
 - Duplicate item, conflicting impls, cyclic imports: one diagnostic at the second occurrence,
