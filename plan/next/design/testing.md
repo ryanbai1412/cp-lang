@@ -350,3 +350,7 @@ expected text is written by hand for the rule under test, and C++ byte-size ratc
 
 Journey finding F10.1: a nightly suite builds the corpus pinned at each release tag with the
 new compiler and runs it (I2 × O5), so an upgrade that breaks an old solution is caught.
+
+Objection finding (validation/objections.md, diagnostics 1): a seeded two-mistake suite: two
+independent mistakes in one file must give exactly two errors (I5 × O1), so cause keys never
+hide a real error.

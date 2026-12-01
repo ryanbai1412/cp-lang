@@ -50,6 +50,8 @@ generic_ir* + job ─> instances(job) ─> link(job) ─> opt(job) ─> {engine_
   test asserts loading it equals computing it (`eng.one-owner`).
 - Loading is lazy per module and per item (an index plus offsets), so `print(1)` touches only
   what it names.
+- Std development: `--std <dir>` reads std from source through the on-disk store keyed by the
+  std hash; only release binaries embed the artifact (objection db 3).
 - Reproducible: artifact key = hash of sources + compiler version; pins select it
   (`release.reproducible`).
 
