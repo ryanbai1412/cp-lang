@@ -38,6 +38,14 @@ def main():
         if r["component"] not in comp["components"]:
             bad.append(f"requirement {r['id']}: component `{r['component']}` has no design")
     phase = comp.get("phase", {})
+    checks = {c["id"] for c in tomllib.load(open(ROOT / "checks.toml", "rb"))["check"]}
+    for r in reqs:
+        ids = [c.strip() for c in r["check"].split(",") if c.strip()]
+        if comp["phase"].get(r["component"]) == 1 and (not ids or r["proof"] == "gap"):
+            bad.append(f"requirement {r['id']}: phase 1 needs a check and no `gap` proof")
+        for c in ids:
+            if c not in checks:
+                bad.append(f"requirement {r['id']}: check `{c}` not in checks.toml")
     for name, doc in comp["components"].items():
         p = ROOT / "design" / doc
         if name not in phase:

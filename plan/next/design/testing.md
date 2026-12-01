@@ -357,7 +357,7 @@ req` and `xtask exit`, not by tests.
 | H | commit | < 10 s | rustfmt on staged, secret scan, G1–G6, G8 |
 | F | `xtask check` | < 60 s | changed crates' unit tests, affected cases (by component), 1% corpus sample of changed component's properties |
 | C | every push, blocks | < 10 min on 4 shards | all unit tests, all cases (C++ only on smoke + changed), 10% corpus sample of every property, O7 counters, G1–G10 |
-| N | nightly, never blocks | < 2 h | full corpus properties, full C++ with g++/clang/ASan/UBSan, fuzzers, mutation testing, O8 benchmarks, platforms, editor clients, playground, real judges |
+| N | nightly; failure = ledger row, blocks after expiry | < 2 h | full corpus properties, full C++ with g++/clang/ASan/UBSan, fuzzers, mutation testing, O8 benchmarks, platforms, editor clients, playground, real judges |
 
 Rules: no retries; no wall clock in H/F/C; a test above its tier budget fails and is moved or
 made cheaper; N failures open a todo entry, they do not block.

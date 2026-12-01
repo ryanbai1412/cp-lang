@@ -24,15 +24,15 @@ Not its job: bodies, type inference inside bodies, ownership, lowering. The chec
 ## 2. Interface
 
 ```rust
-pub fn item_tree(db: &Db, file: FileId) -> Arc<ItemTree>;                 // syntax only
-pub fn scope(db: &Db, module: ModuleId) -> Arc<Scope>;                     // names -> ItemId
-pub fn signature(db: &Db, item: ItemId) -> Arc<Signature>;
-pub fn result_type(db: &Db, scc: SccId) -> Arc<IdMap<ItemId, TypeId>>; // omitted return types (R06.2.3), inferred from bodies, cut off by value
-pub fn impls_of(db: &Db, tr: TraitId) -> Arc<[ImplId]>;
-pub fn lookup_member(db: &Db, ty: &Ty, name: Sym) -> MemberLookup;         // Found | Ambiguous | None
-pub fn solve(db: &Db, bound: &Bound, env: &BoundEnv) -> Solution;          // Holds(ImplPath) | Fails(Why)
-pub fn role(db: &Db, program: ProgramId, role: Role) -> RoleProvider;      // Provided(ItemId) | Missing | Conflict
-pub fn interface_hash(db: &Db, module: ModuleId) -> Hash;                  // dependents recheck only if it changes
+pub fn item_tree(cx: &impl Cx, file: FileId) -> Arc<ItemTree>;                 // syntax only
+pub fn scope(cx: &impl Cx, module: ModuleId) -> Arc<Scope>;                     // names -> ItemId
+pub fn signature(cx: &impl Cx, item: ItemId) -> Arc<Signature>;
+pub fn result_type(cx: &impl Cx, scc: SccId) -> Arc<IdMap<ItemId, TypeId>>; // omitted return types (R06.2.3), inferred from bodies, cut off by value
+pub fn impls_of(cx: &impl Cx, tr: TraitId) -> Arc<[ImplId]>;
+pub fn lookup_member(cx: &impl Cx, ty: &Ty, name: Sym) -> MemberLookup;         // Found | Ambiguous | None
+pub fn solve(cx: &impl Cx, bound: &Bound, env: &BoundEnv) -> Solution;          // Holds(ImplPath) | Fails(Why)
+pub fn role(cx: &impl Cx, program: ProgramId, role: Role) -> RoleProvider;      // Provided(ItemId) | Missing | Conflict
+pub fn interface_hash(cx: &impl Cx, module: ModuleId) -> Hash;                  // dependents recheck only if it changes
 pub struct Artifact { pub version: u32, pub source_hash: Hash, pub items: ItemTables } // serialized
 ```
 

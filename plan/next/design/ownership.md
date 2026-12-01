@@ -28,10 +28,10 @@ diagnostic.
 ## 2a. Interface
 
 ```rust
-pub fn check(db: &Db, item: ItemId) -> Arc<OwnResult>;          // per generic item
-pub fn effects(db: &Db, scc: SccId) -> Arc<Effects>;            // main-file top-level state only
-pub fn lower(db: &Db, inst: InstKey) -> Arc<ir::Func<Lowered>>; // after link, never rejects
-pub fn copies(db: &Db, inst: InstKey) -> Arc<Vec<CopySite>>;  // instance facts for `cpl explain` and hover costs
+pub fn check(cx: &impl Cx, item: ItemId) -> Arc<OwnResult>;          // per generic item
+pub fn effects(cx: &impl Cx, scc: SccId) -> Arc<Effects>;            // main-file top-level state only
+pub fn lower(cx: &impl Cx, inst: InstKey) -> Arc<ir::Func<Lowered>>; // after link, never rejects
+pub fn copies(cx: &impl Cx, inst: InstKey) -> Arc<Vec<CopySite>>;  // instance facts for `cpl explain` and hover costs
 
 pub struct OwnResult { pub diags: Vec<Diagnostic>, pub facts: OwnFacts }
 pub struct OwnFacts {

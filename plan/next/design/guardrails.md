@@ -19,7 +19,7 @@ or judging design quality (objections and journeys do that; guards check structu
 change -> commit hook (staged files only): scan, rustfmt, G1/G4/G6, status format, timing
        -> xtask check (changed crates + dependents via cargo metadata): tests, affected cases, G3, G8 touched
        -> CI on the tip: all guards on the whole tree vs the merge base; ratchet files compared to base
-       -> nightly: G9 mutation, double build, wall clocks -> trend file, never blocks
+       -> nightly: G9 mutation, double build, wall clocks -> trend file; failure opens an expiring ledger row
 every guard: reads data files -> Vec<Violation { rule, path, line, message, fix }> -> print, exit 1
 ```
 
@@ -48,7 +48,7 @@ every guard: reads data files -> Vec<Violation { rule, path, line, message, fix 
 | commit hook | < 10 s | secrets/public-history scan, rustfmt on staged files, G1, G4 sizes, G6, status file format |
 | `cargo xtask check` | < 60 s | tests of changed crates and dependents, affected cases, G3 scans, G8 for touched requirements |
 | blocking CI | < 10 min | everything above on the whole tree, clippy (G2), G5, G7, G8 all, G11 |
-| nightly | never blocks | G9 mutation, determinism double build, full corpora, wall-clock benches |
+| nightly | ledger row on failure; blocks after expiry | G9 mutation, determinism double build, full corpora, wall-clock benches |
 
 No pre-push hook. Hook cost is measured and printed; over budget is itself a failure.
 

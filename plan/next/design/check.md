@@ -93,10 +93,10 @@ node. Stress generates from it (external review 2, D9).
 ## 4a. Interface
 
 ```rust
-pub fn body(db: &Db, item: ItemId) -> Arc<TypedBody>;          // query; generic bodies once
-pub fn facts(db: &Db, item: ItemId) -> Arc<ItemFacts>;         // ranges, loop bounds, reps, cost inputs
-pub fn input_model(db: &Db, root: ItemId) -> Arc<InputModel>;  // read sites -> types and bounds
-pub fn type_text(db: &Db, ty: TypeId) -> String;              // the only type printer
+pub fn body(cx: &impl Cx, item: ItemId) -> Arc<TypedBody>;          // query; generic bodies once
+pub fn facts(cx: &impl Cx, item: ItemId) -> Arc<ItemFacts>;         // ranges, loop bounds, reps, cost inputs
+pub fn input_model(cx: &impl Cx, root: ItemId) -> Arc<InputModel>;  // read sites -> types and bounds
+pub fn type_text(cx: &impl Cx, ty: TypeId) -> String;              // the only type printer
 pub enum Resolution { Local(LocalId), Item(ItemId), Member(MemberRef), Op(OpId), Error }
 pub enum Coercion { Widen(TypeId), View(ViewKind), Deref, Call(ItemId) }
 ```

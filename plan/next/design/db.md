@@ -40,7 +40,7 @@ impl Db {
 Only the driver defines and registers queries; only the api holds a `Db`. Layer crates never
 depend on `cpl-db`: each defines a context trait for what it reads (`items::Cx`, `check::Cx`,
 `own::Cx`, e.g. `fn signature(&self, ItemId) -> Arc<Signature>`) and pure functions over it;
-the driver implements each trait with queries. `db: &Db` in other docs means that layer's `Cx`
+the driver implements each trait with queries; layer signatures take `cx: &impl Cx`
 (external review H8). Early cutoff compares stored content hashes, not deep `Eq`; values hold
 item-relative positions only (counter: a blank line inserted at the top of a file recomputes
 0 bodies). Keys are stable ids (item paths, instance keys), never positions.

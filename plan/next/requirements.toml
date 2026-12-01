@@ -21,7 +21,7 @@ id = "lang.std-ordinary"
 source = "handbook/product/vision.md#P5; handbook/product/std/README.md"
 need = "No compiler stage branches on a std name; std's powers come from declared roles and one intrinsic table."
 proof = "arch"
-check = ""
+check = "arch.std-names"
 component = "check"
 
 [[req]]
@@ -29,7 +29,7 @@ id = "lang.user-libraries-equal"
 source = "handbook/product/journeys.md#J10"
 need = "A user library can declare anything std declares (roles, impls, lints, docs) with the same effect."
 proof = "case"
-check = ""
+check = "case.user-lib-parity"
 component = "items"
 
 [[req]]
@@ -37,7 +37,7 @@ id = "lang.spec-conformance"
 source = "handbook/product/milestones.md#M1 language and compiler"
 need = "Every spec rule has a conformance case, and every case passes or is a listed gap."
 proof = "case"
-check = ""
+check = "case.conformance"
 component = "testing"
 
 [[req]]
@@ -45,7 +45,7 @@ id = "diag.one-per-cause"
 source = "handbook/product/vision.md#V2; handbook/principles.md"
 need = "One error per root cause: cascades are at most 2% of errors over the corpus."
 proof = "bench"
-check = ""
+check = "metric.diag-cascade"
 component = "check"
 
 [[req]]
@@ -53,7 +53,7 @@ id = "diag.first-on-broken-line"
 source = "handbook/principles.md"
 need = "The first error lands on the broken line in at least 99.5% of seeded mistakes."
 proof = "bench"
-check = ""
+check = "metric.diag-first-line"
 component = "check"
 
 [[req]]
@@ -69,7 +69,7 @@ id = "front.check-latency"
 source = "handbook/principles.md"
 need = "Checking a 200-line file with std takes under 150 ms cold."
 proof = "bench"
-check = ""
+check = "bench.check-cold, counter.check-work"
 component = "db"
 
 [[req]]
@@ -77,7 +77,7 @@ id = "front.corpus-latency"
 source = "handbook/principles.md"
 need = "Front end p95 under 100 ms over the corpus; whole front end under 500 ms on any corpus program."
 proof = "bench"
-check = ""
+check = "bench.corpus-front"
 component = "db"
 
 [[req]]
@@ -85,7 +85,7 @@ id = "engine.agree"
 source = "handbook/product/vision.md#4; handbook/product/milestones.md#M2"
 need = "Reference interpreter, local engine and emitted C++ print the same bytes and fail at the same first check on every case, including rejected input."
 proof = "case"
-check = ""
+check = "case.agree"
 component = "testing"
 
 [[req]]
@@ -141,7 +141,7 @@ id = "cpp.speed"
 source = "handbook/product/milestones.md#M2"
 need = "Idiomatic code runs at p50 <= 1.1x, p95 <= 1.2x, max <= 1.5x of matched C++; tuned code max <= 1.1x time and memory."
 proof = "bench"
-check = ""
+check = "bench.cpp-speed"
 component = "ir"
 
 [[req]]
@@ -149,7 +149,7 @@ id = "build.debug-release-agree"
 source = "handbook/product/vision.md#P6"
 need = "Debug and release builds print the same on valid programs; release does not trap by default."
 proof = "case"
-check = ""
+check = "case.debug-release"
 component = "ir"
 
 [[req]]
@@ -157,7 +157,7 @@ id = "cost.visible"
 source = "handbook/product/vision.md#V1; handbook/product/journeys.md#J8"
 need = "explain and hover show representation, widths, loop bounds and complexity, marked proven, estimated or unknown."
 proof = "test"
-check = ""
+check = "case.cost-facts"
 component = "check"
 
 [[req]]
@@ -165,7 +165,7 @@ id = "own.predictable"
 source = "handbook/product/vision.md#P6; Ryan"
 need = "Every ownership rule in the spec has a passing case and an error citing exactly one rule; no surprising program is left without a regression case."
 proof = "case"
-check = ""
+check = "case.ownership-rules"
 component = "ownership"
 
 # --- Standard library ------------------------------------------------------------------
@@ -199,7 +199,7 @@ id = "std.user-impls-honoured"
 source = "handbook/product/std/README.md"
 need = "A user impl (Ord, Hash, ...) is honoured by every std fn exactly as a std impl is."
 proof = "case"
-check = ""
+check = "case.user-impls"
 component = "items"
 
 [[req]]
@@ -317,7 +317,7 @@ id = "debug.input-model"
 source = "handbook/product/cli/stress.md"
 need = "One input model, derived from the program's read() types, drives run validation, stress generation and shrinking."
 proof = "test"
-check = ""
+check = "case.input-model"
 component = "check"
 
 [[req]]
@@ -434,8 +434,8 @@ component = "distribution"
 id = "accept.friend-run"
 source = "handbook/product/milestones.md#M1 acceptance scenario"
 need = "An agent playing the friend passes all 7 acceptance steps from the website and docs alone."
-proof = "gap"
-check = ""
+proof = "case"
+check = "accept.friend-run"
 component = "testing"
 
 # --- Engineering (Ryan) ------------------------------------------------------------------
@@ -445,7 +445,7 @@ id = "eng.one-owner"
 source = "Ryan; handbook/design/v2/README.md"
 need = "Every fact has one owning crate; no shims, fallbacks or second implementations; replaced code is deleted in the same change."
 proof = "arch"
-check = ""
+check = "arch.contracts"
 component = "guardrails"
 
 [[req]]
@@ -453,7 +453,7 @@ id = "eng.guardrails"
 source = "Ryan"
 need = "Crate edges, visibility, purity, file size caps and std-name bans are mechanical checks that run in seconds on every commit."
 proof = "arch"
-check = ""
+check = "arch.contracts, arch.purity, arch.std-names"
 component = "guardrails"
 
 [[req]]
@@ -461,7 +461,7 @@ id = "eng.status-only-improves"
 source = "Ryan"
 need = "One machine-readable status of every case and requirement; CI rejects a change that makes any entry worse without saying so."
 proof = "arch"
-check = ""
+check = "ratchet.per-commit"
 component = "testing"
 
 [[req]]
@@ -469,7 +469,7 @@ id = "eng.loop-budget"
 source = "Ryan"
 need = "Local loop under 1 minute, commit hook seconds, under 5 minutes per hour on tests and process; full suites run in CI or the background."
 proof = "bench"
-check = ""
+check = "bench.loop"
 component = "guardrails"
 
 [[req]]
@@ -477,7 +477,7 @@ id = "eng.comprehensive-suite"
 source = "Ryan"
 need = "The test suite proves every requirement and use case above, and is the gate for deleting the old pipeline."
 proof = "arch"
-check = ""
+check = "case.conformance, req.linked"
 component = "testing"
 
 # From Ryan's messages of 2026-11-30, made measurable.
@@ -487,7 +487,7 @@ id = "loop.hook"
 source = "Ryan"
 need = "The commit hook finishes in under 10 s on a warm build; there is no pre-push hook."
 proof = "bench"
-check = ""
+check = "bench.loop"
 component = "guardrails"
 
 [[req]]
@@ -495,7 +495,7 @@ id = "loop.focused"
 source = "Ryan"
 need = "The tests for a one-crate change (that crate's tests plus its affected cases) finish in under 60 s warm."
 proof = "bench"
-check = ""
+check = "bench.loop"
 component = "guardrails"
 
 [[req]]
@@ -503,15 +503,15 @@ id = "loop.rebuild"
 source = "Ryan"
 need = "A one-line edit in any compiler crate rebuilds the cpl binary in under 20 s."
 proof = "bench"
-check = ""
+check = "bench.loop"
 component = "guardrails"
 
 [[req]]
 id = "ci.blocking-time"
 source = "Ryan"
-need = "The blocking CI run finishes in under 10 minutes wall clock; everything slower is nightly and never blocks."
+need = "The blocking CI run finishes in under 10 minutes wall clock; everything slower is nightly, and a nightly failure becomes a debt-ledger row that blocks once it expires."
 proof = "bench"
-check = ""
+check = "ci.wall"
 component = "testing"
 
 [[req]]
@@ -519,7 +519,7 @@ id = "ci.cost-visible"
 source = "Ryan"
 need = "Every suite reports its wall time and its slowest tests, so a slow test is seen and questioned, not tolerated."
 proof = "test"
-check = ""
+check = "suite.declared"
 component = "testing"
 
 [[req]]
@@ -527,7 +527,7 @@ id = "eng.contracts-enforced"
 source = "Ryan"
 need = "Crate dependencies follow the contracts table in architecture.md mechanically; code cannot diverge without editing the table."
 proof = "arch"
-check = ""
+check = "arch.contracts"
 component = "guardrails"
 
 [[req]]
@@ -535,7 +535,7 @@ id = "eng.ratchets-only-tighten"
 source = "Ryan"
 need = "Allowlist counts, size caps and baseline verdicts only move toward the target; CI rejects a change that loosens one."
 proof = "arch"
-check = ""
+check = "ratchet.per-commit, ledger.expiry"
 component = "guardrails"
 
 [[req]]
@@ -543,7 +543,7 @@ id = "eng.no-dead-weight"
 source = "Ryan"
 need = "No unused code, script, workflow or test: compiler warnings are errors and every script and test is run by something."
 proof = "arch"
-check = ""
+check = "arch.no-dead, suite.declared"
 component = "guardrails"
 
 [[req]]
@@ -551,7 +551,7 @@ id = "eng.requirements-checked"
 source = "Ryan"
 need = "Every requirement has a built check that runs in CI; xtask req fails on a requirement without one once m11 lands."
 proof = "arch"
-check = ""
+check = "req.linked"
 component = "guardrails"
 
 [[req]]
@@ -559,7 +559,7 @@ id = "eng.plan-executable"
 source = "Ryan"
 need = "Every migration step has an exit check run by xtask exit; a step is done only when it passes."
 proof = "test"
-check = ""
+check = "exit.steps"
 component = "guardrails"
 
 [[req]]
@@ -567,7 +567,7 @@ id = "eng.rules-short"
 source = "Ryan"
 need = "An agent learns every rule it must follow from AGENTS.md in under 150 lines; each rule there names the check that enforces it."
 proof = "arch"
-check = ""
+check = "arch.agents-rules"
 component = "guardrails"
 
 [[req]]
@@ -575,5 +575,5 @@ id = "eng.single-owner-process"
 source = "Ryan"
 need = "No process step exists for coordinating several owners (signoffs, lanes, queues); one person and one agent decide."
 proof = "arch"
-check = ""
+check = "arch.agents-rules"
 component = "guardrails"
