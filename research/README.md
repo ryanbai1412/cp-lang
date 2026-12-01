@@ -14,6 +14,7 @@ how we got there and what we measured. Current folders first.
 | `frictions/` | One friction report per port. | yes |
 | `dryrun/` | The contest dry run. | yes |
 | `ports/`, `conformance-generators/`, `skill-eval/`, `bench/` | Port notes, conformance generator work, blind skill tests, bench C++ helpers. | yes |
+| `syntax/` | Design-space maps for syntax still being finalized. | yes |
 | `design-history/`, `retros/`, `blind-critic/` | Design debates, retros, blind critiques. | history |
 | `archive/` | Superseded, kept: `frictions/` (the v0.2 friction batches and hunter waves), `ecnerwala/` (corpus waves), `blind-evals/` (blind contests and cold-writer benches), `architecture/` (language-architecture drafts, syntax bake-off, 0.3.0 spec review), `audits/`, `scripts/` (one-off miners), `spec-status.md`, `restructure.md`, the v0.2 CLI programs and local lib. | no |
 
