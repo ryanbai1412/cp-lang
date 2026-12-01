@@ -11,6 +11,10 @@ core-01/a-literal-builds-a-programs-own-type.cp	run	canonical	pass
 core-01/a-literal-builds-a-programs-own-type.cp	run	cpp	pass	
 core-01/a-literal-builds-a-programs-own-type.cp	run	engine	pass	
 core-01/a-literal-builds-a-programs-own-type.cp	run	interp	pass	
+core-01/a-parenthesized-pattern-is-its-pattern.cp	check	next	pass	
+core-01/a-parenthesized-pattern-is-its-pattern.cp	run	canonical	pass	
+core-01/a-parenthesized-pattern-is-its-pattern.cp	run	engine	pass	
+core-01/a-parenthesized-pattern-is-its-pattern.cp	run	interp	pass	
 core-01/a-todo-gives-the-type-wanted.cp	check	next	pass	
 core-01/a-todo-gives-the-type-wanted.cp	run	canonical	pass	
 core-01/a-todo-gives-the-type-wanted.cp	run	cpp	pass	
@@ -1021,6 +1025,10 @@ core-02/f64-to-int-names-rounding.cp	run	canonical	pass
 core-02/f64-to-int-names-rounding.cp	run	engine	pass	
 core-02/f64-to-int-names-rounding.cp	run	interp	pass	
 core-02/field-of-a-call-result-is-not-a-place.cp	check	next	pass	
+core-02/fill-reads-on-as-the-place.cp	check	next	pass	
+core-02/fill-reads-on-as-the-place.cp	run	canonical	pass	
+core-02/fill-reads-on-as-the-place.cp	run	engine	pass	
+core-02/fill-reads-on-as-the-place.cp	run	interp	pass	
 core-02/fixed-field-of-a-list-element.cp	check	next	pass	
 core-02/fixed-field.cp	check	next	pass	
 core-02/fresh-domain-bare-capital-binds.cp	check	next	pass	

@@ -1,7 +1,7 @@
 # Ratcheted numbers (xtask/src/metrics.rs). Each moves only in its direction; a worse
 # one needs a tests/debt.toml row `item = "metric: NAME"`. `cargo xtask arch --fix`
 # records the ones it measures.
-forms-gaps = { value = 131, direction = "down" }
+forms-gaps = { value = 1, direction = "down" }
 old-pipeline-lines = { value = 230769, direction = "down" }
 work.bag.cpp-bytes = { value = 533940, direction = "down" }
 work.bag.fns = { value = 323, direction = "down" }

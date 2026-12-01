@@ -1,6 +1,7 @@
 case	insts	widest	fns
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	41	3	41
 core-01/a-literal-builds-a-programs-own-type.cp	33	3	33
+core-01/a-parenthesized-pattern-is-its-pattern.cp	34	2	34
 core-01/a-todo-gives-the-type-wanted.cp	29	1	29
 core-01/a-walk-inside-a-comprehension-runs-each-turn.cp	94	3	94
 core-01/an-arm-of-a-whole-value-leaves.cp	51	8	51
@@ -159,6 +160,7 @@ core-01/var-in-pattern.cp	32	2	32
 core-01/while-let-tuple-pattern.cp	34	2	34
 core-01/while-test-checks-each-round.cp	42	2	42
 core-01/while-true-break-in-the-middle.cp	34	2	34
+core-02/fill-reads-on-as-the-place.cp	32	2	32
 core-07/a-list-joins-a-struct-view-of-its-element.cp	48	3	48
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	67	4	67
 core-07/adapters-and-chains.cp	43	2	43
