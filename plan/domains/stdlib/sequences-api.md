@@ -337,18 +337,18 @@ today's `a.sorted()` once gap 1 lands.
 `cpl fix` rewrites the old spellings, for example `a.argmax(by: f)!` to
 `a.max(by: f)!.key` and `a.keys.find(i => p(a[i]))` to `a.find(p).map(.key)`.
 
-## Decisions for you
+## Decisions
 
-You agreed to the defaults: entries, writable entries in a `var` source,
-and optional keys through the existing `?.`. Still open:
+Agreed (Ryan, 2026-11-30):
+- Entries.
+- Writable entries in a `var` source.
+- Optional keys through the existing `?.`.
+- The names `Entry<K, T>`, `.key` and `.val`.
+- `@coerce` at `.` and operators (extension 1).
+- Tuple patterns open all-public structs (extension 2).
 
-1. **Names:** `Entry<K, T>` with `.key` and `.val` (recommended), or keep
-   `.idx`.
-2. **`@coerce` at `.` and operators** (extension 1): yes (recommended), or
-   write `.val` in about 18% of uses.
-3. **Tuple patterns open all-public structs** (extension 2): yes
-   (recommended).
-4. **Entry as a place** (lend + key, value read on demand) on `Indexed`
-   sources, stored value elsewhere: yes (recommended).
-5. **Unread fields are never stored, generally** (decision 178 plus gaps 1–3):
-   yes (recommended).
+Open:
+1. **Entry as a place** (lend + key, value read on demand) on `Indexed`
+   sources, with a stored value elsewhere. Recommended yes.
+2. **Unread fields are never stored, generally.** Decision 178 plus its
+   gaps 1–3. Recommended yes.
