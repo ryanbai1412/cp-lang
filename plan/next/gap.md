@@ -56,3 +56,31 @@ cpl-lsp 9,952 / 8,300; cpl-conform 7,483; cpl-contest 7,373; cpl-fmt 3,752.
 - keep / change / delete per crate, script and workflow (scripts: 138, about 60
   unreferenced; workflows: 13).
 - status per requirement (met / partial / missing with evidence).
+
+## Keep / change / delete (first pass)
+
+Crates:
+
+| Today | Verdict | Why |
+|---|---|---|
+| cpl-syntax, cpl-check, cpl-ir, cpl-interp, cpl-codegen, cpl-prover | delete | replaced by cpl-next-*; Ryan approved deleting before phase 1 ends |
+| cpl-next-* stage crates | keep, rename to contract names once the old crates are gone | they match the contracts |
+| cpl-next (driver) | change | holds a CLI, trace, oracle binary, test lists and its own facade; depends up on cpl-facade, cpl-judge, cpl-conform. Becomes queries only |
+| cpl-facade + cpl-contract | change into `api` | today re-exports old checker types (`today::`); cpl-next's facade.rs is the seed |
+| cpl-prim + cpl-rt | merge into `ops` | one intrinsic table |
+| cpl-fmt | change | uses only `cpl_syntax::{lex, parse_file, TokenKind, ParsedFile, files::collect}`: a small port to cpl-next-syntax |
+| cpl-lint | change (largest port) | 183 old-AST refs, 30 old checker types |
+| cpl-lsp, cpl-stress, cpl-cli, cpl-doc, cpl-contest | change | port from old AST / today:: to api |
+| cpl-conform | delete after `cases` exists | a harness over the old pipeline (64 direct refs) |
+| cpl-diag, cpl-json, cpl-config, cpl-env, cpl-judge, cpl-std, cpl-wait, cpl-corpus | keep | small single-owner support crates |
+| cpl-wasm | keep, rebuild on api | |
+
+Scripts: 138, of which 57 are referenced by no workflow, xtask, hook, crate or
+other script: delete them. Most of the rest serve full.yml (938 lines) and the
+ratchet; they go when their workflow goes, unless they prove a requirement.
+
+Workflows (13): ci.yml (fmt, clippy, xtask arch/test, nextest) is the base of
+the target CI tier. full.yml (938 lines), ci-slow, dreams, verdicts,
+debugger-loop, writable-from-docs, acceptance, bin are candidates to delete or
+fold into one nightly. release, site, os, jetbrains keep (release.platforms,
+site.playground).
