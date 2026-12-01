@@ -782,7 +782,7 @@ impl Cx<'_> {
     fn value_range_as(
         &mut self,
         re: &next::RangeExpr,
-        top: Option<&cpl_next_ir::ids::SourceId>,
+        top: Option<&cpl_next_base::ids::SourceId>,
         out: &mut Vec<TStmt>,
     ) -> Ty {
         let mut end = |cx: &mut Self, e: Option<next::Expr>, open: bool| {

@@ -115,7 +115,7 @@ impl Shares<'_> {
 fn erased(t: &CTy) -> CTy {
     match t {
         CTy::Dom(_) => CTy::Dom(cpl_next_ir::ty::DomId {
-            item: cpl_next_ir::ids::ItemId::file(cpl_next_ir::ids::FileId::new(""), "".into()),
+            item: cpl_next_base::ids::ItemId::file(cpl_next_base::ids::FileId::new(""), "".into()),
             body: None,
             nth: 0,
         }),

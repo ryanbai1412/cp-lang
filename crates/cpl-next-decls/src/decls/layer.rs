@@ -1,7 +1,7 @@
 //! An arena a program's declarations extend without copying std's: std's entries are shared, and
 //! one the program changes is copied the first time it does. A copy of a layer shares its
 //! entries too, until one of the two writes them.
-use cpl_next_ir::ids::{Interner, ItemId, ItemKey, ItemNo, Numbered};
+use cpl_next_base::ids::{Interner, ItemId, ItemKey, ItemNo, Numbered};
 use std::collections::HashMap;
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;

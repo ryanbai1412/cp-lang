@@ -20,5 +20,5 @@ pub fn kind_of(m: &Msg) -> Kind {
     }
 }
 
-pub use cpl_next_ir::msg::Msg;
-pub use cpl_next_ir::unbuilt::Unbuilt;
+pub use cpl_next_base::msg::Msg;
+pub use cpl_next_base::unbuilt::Unbuilt;

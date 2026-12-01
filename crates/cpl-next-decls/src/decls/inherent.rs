@@ -4,7 +4,7 @@ use super::{add_fn, unnamed, Decls, ModId, Owner, StructId, Within};
 use crate::sym::Sym;
 use crate::ty::*;
 use cpl_diag::Span;
-use cpl_next_ir::ids::ItemId;
+use cpl_next_base::ids::ItemId;
 use cpl_next_syntax::ast::{GenericArg, Type};
 
 /// `impl<F: Tag> S<F>:` adds its fns to `S`'s methods, its parameters standing for `S`'s and

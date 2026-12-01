@@ -4,7 +4,7 @@
 //! with the context copies; link reads which copy an instance is and checks nothing itself.
 
 use super::*;
-use cpl_next_ir::ids::SourceId;
+use cpl_next_base::ids::SourceId;
 
 /// A call in a checked body: the fn or the trait's member it names, at its type arguments.
 #[derive(Clone)]

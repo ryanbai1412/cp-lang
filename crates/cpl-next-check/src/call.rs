@@ -1,8 +1,8 @@
 //! A call of a name: a fn, a type's constructor, a conversion, or an alias of a type (R02.6.3).
 use super::expr::{block, named_params, pure};
 use super::*;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
-use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::TokenKind;
 use std::collections::BTreeSet;

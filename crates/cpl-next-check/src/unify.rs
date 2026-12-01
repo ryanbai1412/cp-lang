@@ -3,8 +3,8 @@
 use super::member::Called;
 use super::variants::{from_int_call, int_conversion};
 use super::*;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
-use cpl_next_ir::unbuilt::Unbuilt;
 
 impl<'a> Cx<'a> {
     /// The ends of range `r`; a signature's the top level has not filled yet has none.
@@ -1762,7 +1762,7 @@ fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
 /// The sets of `_`-result fns that reach themselves through `calls` (R02.9.7): each strongly
 /// connected set with a call inside it, its fns in `at` order, the sets in their first fn's.
 pub(super) fn ret_cycles<K: Ord>(
-    calls: &[(FnId, cpl_next_ir::ids::SourceId, FnId)],
+    calls: &[(FnId, cpl_next_base::ids::SourceId, FnId)],
     at: impl Fn(FnId) -> K,
 ) -> Vec<Vec<FnId>> {
     use std::collections::{HashMap, HashSet};

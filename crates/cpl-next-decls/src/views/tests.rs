@@ -24,10 +24,10 @@ fn adds_any(s: &dyn Summaries, f: FnId, slots: usize) -> bool {
 
 #[test]
 fn a_summary_view_is_a_map_or_the_checkers_adds() {
-    let f = FnId(cpl_next_ir::ids::ItemNo(3));
+    let f = FnId(cpl_next_base::ids::ItemNo(3));
     let one = OneSummary(HashMap::from([((f, 1), SetTy::Var(0))]));
     assert!(adds_any(&one, f, 2));
-    assert!(!adds_any(&one, FnId(cpl_next_ir::ids::ItemNo(4)), 2));
+    assert!(!adds_any(&one, FnId(cpl_next_base::ids::ItemNo(4)), 2));
     let mut adds = SetAdds::default();
     adds.params.insert((f, 1), SetTy::Var(0));
     assert!(adds_any(&adds, f, 2));
@@ -37,18 +37,18 @@ fn a_summary_view_is_a_map_or_the_checkers_adds() {
 fn the_declarations_are_the_signatures_view() {
     let mut d = Decls::default();
     let f = d.syms.intern("f");
-    let names = HashMap::from([(f, Named::Fn(FnId(cpl_next_ir::ids::ItemNo(0))))]);
+    let names = HashMap::from([(f, Named::Fn(FnId(cpl_next_base::ids::ItemNo(0))))]);
     d.views.push(std::sync::Arc::new(names));
     let sigs: &dyn Signatures = &d;
     assert!(sigs.traits_with(f).is_empty());
     assert!(crate::decls::Impls::of(&d)
-        .ranked_impls(TraitId(cpl_next_ir::ids::ItemNo(0)))
+        .ranked_impls(TraitId(cpl_next_base::ids::ItemNo(0)))
         .map(|(k, _)| k)
         .collect::<Vec<_>>()
         .is_empty());
     assert_eq!(
         d.named(ModId(0), "f"),
-        Some(Named::Fn(FnId(cpl_next_ir::ids::ItemNo(0))))
+        Some(Named::Fn(FnId(cpl_next_base::ids::ItemNo(0))))
     );
     assert_eq!(d.named(ModId(0), "g"), None);
 }

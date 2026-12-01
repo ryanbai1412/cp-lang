@@ -6,7 +6,7 @@ use crate::decls::Role;
 use crate::diag::Msg;
 use crate::sym::{Sym, Syms};
 use cpl_diag::{codes, msgs};
-use cpl_next_ir::ids::ItemId;
+use cpl_next_base::ids::ItemId;
 use cpl_next_syntax::ast::{self, AstNode};
 use cpl_next_syntax::grammar::{LintArg, StressKind};
 use cpl_next_syntax::TokenKind;
@@ -432,7 +432,7 @@ pub fn module_lints<'a>(
         String,
         Option<&'a str>,
         Vec<(TokenKind, String)>,
-        cpl_next_ir::ids::SourceId,
+        cpl_next_base::ids::SourceId,
     );
     let mut first: Vec<Seen> = Vec::new();
     for (item, attr, receiver) in lints {

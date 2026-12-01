@@ -179,7 +179,7 @@ mod tests {
     fn a_type_follows_its_args_once_each_in_walk_order() {
         let pair = |a: Ty, b: Ty| {
             Ty::Struct(
-                StructId(cpl_next_ir::ids::ItemNo(0)),
+                StructId(cpl_next_base::ids::ItemNo(0)),
                 vec![a, b],
                 Vec::new(),
             )

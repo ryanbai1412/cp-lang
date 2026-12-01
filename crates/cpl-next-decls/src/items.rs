@@ -2,7 +2,7 @@
 //! (handbook/design/next/incremental.md). An edit inside a body, or a line added above an
 //! item, leaves the answer equal, so nothing that reads it is redone.
 use crate::modules::Module;
-use cpl_next_ir::ids::ItemId;
+use cpl_next_base::ids::ItemId;
 use cpl_next_syntax::ast;
 
 /// An item, by its path, and the declaration it holds.

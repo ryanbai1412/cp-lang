@@ -26,7 +26,7 @@ fn answers(src: &str, order: &[usize]) -> Vec<<Global as cpl_next_db::db::Query>
         got[i] = Some(
             db.get::<Global>(&(
                 root.clone(),
-                cpl_next_ir::build::Build::program(None, cpl_next_ir::build::Checks::CHECKED),
+                cpl_next_base::build::Build::program(None, cpl_next_base::build::Checks::CHECKED),
                 ids[i],
             ))
             .unwrap(),

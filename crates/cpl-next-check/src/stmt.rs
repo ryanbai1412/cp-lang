@@ -4,7 +4,7 @@
 use super::call::CallArg;
 use super::place::{place_binding, place_held, InPlace};
 use super::*;
-use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::SyntaxToken;
 

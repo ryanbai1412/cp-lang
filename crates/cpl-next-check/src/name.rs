@@ -107,7 +107,7 @@ impl Cx<'_> {
             let text = cpl_diag::msgs::check::ASSIGNED_BEFORE_DECLARED.say(&[&n]);
             let mut msg = Msg::verdict(cpl_diag::codes::UNRESOLVED_NAME, text);
             msg.help = Some(cpl_diag::msgs::check::DECLARED_AT_FIRST_VALUE.say(&[&n]));
-            msg.fixes.push(cpl_next_ir::msg::Fix {
+            msg.fixes.push(cpl_next_base::msg::Fix {
                 title: format!("declare `{n}` with `let`"),
                 edits: vec![(
                     self.b.item.at(Span::new(span.start, span.start)),
@@ -125,7 +125,7 @@ impl Cx<'_> {
                 let (x, p, test) = (self.text(v), self.text(p), v.to(p));
                 msg.help =
                     Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
-                msg.fixes.push(cpl_next_ir::msg::Fix {
+                msg.fixes.push(cpl_next_base::msg::Fix {
                     title: format!("write `let {p} = {x}`"),
                     edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
                 });
@@ -135,14 +135,14 @@ impl Cx<'_> {
                 msg.help = Some(help);
                 msg.fixes.extend(
                     fix.filter(|f| !f.is_empty())
-                        .map(|f| cpl_next_ir::msg::Fix {
+                        .map(|f| cpl_next_base::msg::Fix {
                             title: format!("change to `{f}`"),
                             edits: vec![(self.b.item.at(span), f.to_string())],
                         }),
                 );
             } else if let Some(near) = self.closest_name(n) {
                 msg.help = Some(format!("did you mean `{near}`?"));
-                msg.fixes.push(cpl_next_ir::msg::Fix {
+                msg.fixes.push(cpl_next_base::msg::Fix {
                     title: format!("change to `{near}`"),
                     edits: vec![(self.b.item.at(span), near)],
                 });
@@ -179,12 +179,12 @@ impl Cx<'_> {
 
     /// The `use` line that brings in `n`, unknown at `span`, from the first std module that
     /// exports it as `pub`.
-    fn import_fix(&self, n: &str, span: Span) -> Option<cpl_next_ir::msg::Fix> {
+    fn import_fix(&self, n: &str, span: Span) -> Option<cpl_next_base::msg::Fix> {
         let at = *self.names.exporters(self.syms.get(n)?).first()?;
         let module = self.names.module_name(at);
         let text = self.bodies.source(&self.b.item.at(span));
         let (point, edit) = cpl_diag::use_edit(&text.text, module, n);
-        Some(cpl_next_ir::msg::Fix {
+        Some(cpl_next_base::msg::Fix {
             title: format!("add `use {module}.{{{n}}}`"),
             edits: vec![(text.at_offset(point.start)?, edit)],
         })
@@ -201,7 +201,7 @@ impl Cx<'_> {
         let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);
         let mut msg = Msg::verdict(cpl_diag::codes::REMOVED_SYNTAX, text);
         msg.help = Some(cpl_diag::habits::OLD_OPTIONAL_SPELLING.say(&[&n]));
-        msg.fixes.push(cpl_next_ir::msg::Fix {
+        msg.fixes.push(cpl_next_base::msg::Fix {
             title: format!("write `{new}`"),
             edits: vec![(self.b.item.at(span), new.to_string())],
         });

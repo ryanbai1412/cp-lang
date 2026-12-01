@@ -8,7 +8,7 @@ use crate::decls::literal_int;
 use crate::decls::{form_fills, ModId, Role};
 use crate::diag::Msg;
 use crate::sym::Sym;
-use cpl_next_ir::ids::ItemId;
+use cpl_next_base::ids::ItemId;
 use cpl_next_syntax::ast::{self as next, AstNode as _};
 use std::collections::HashMap;
 
@@ -784,7 +784,7 @@ pub(crate) fn enum_conversions(
 pub(crate) fn memo_tables(
     forms: &[&[(ItemId, Form)]],
     syms: &mut crate::sym::Syms,
-) -> Vec<(Sym, (usize, Sym), cpl_next_ir::ids::SourceId)> {
+) -> Vec<(Sym, (usize, Sym), cpl_next_base::ids::SourceId)> {
     use cpl_next_syntax::ast::AstNode;
     let mut out = Vec::new();
     for (mi, items) in forms.iter().enumerate() {

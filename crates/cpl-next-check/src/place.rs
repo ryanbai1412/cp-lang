@@ -8,7 +8,7 @@ impl Cx<'_> {
     /// The name of the `let` a place lies in, if it lies in one.
     /// The `let` keyword on the line of `near`, at or before it: where a `let` binding at
     /// `near` was written.
-    pub(super) fn let_keyword(&self, near: Span) -> Option<cpl_next_ir::ids::SourceId> {
+    pub(super) fn let_keyword(&self, near: Span) -> Option<cpl_next_base::ids::SourceId> {
         let at = self.b.item.at(near);
         let text = self.bodies.source(&at);
         let abs = text.span(&at);
@@ -24,7 +24,7 @@ impl Cx<'_> {
     }
 
     /// The `let` that bound the root of `place`, when a `let` did.
-    pub(super) fn let_root_at(&self, place: &TExpr) -> Option<cpl_next_ir::ids::SourceId> {
+    pub(super) fn let_root_at(&self, place: &TExpr) -> Option<cpl_next_base::ids::SourceId> {
         let mut root = place;
         while let TK::Field(b, _) = &root.kind {
             root = b;
@@ -38,7 +38,7 @@ impl Cx<'_> {
     pub(super) fn with_var_fix(&self, place: &TExpr, name: &str, mut msg: Msg) -> Msg {
         if let Some(at) = self.let_root_at(place) {
             msg.labels.push((at.clone(), "declared here".into()));
-            msg.fixes.push(cpl_next_ir::msg::Fix {
+            msg.fixes.push(cpl_next_base::msg::Fix {
                 title: format!("declare `{name}` with `var`"),
                 edits: vec![(at, "var".into())],
             });

@@ -4,7 +4,7 @@ use super::forms::{FnForm, Form, ImplForm, TyForm};
 use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
-use cpl_next_ir::ids::ItemId;
+use cpl_next_base::ids::ItemId;
 
 /// What became of an impl: made, refused or reported, or waiting on its fields' impls.
 pub(super) enum Made {

@@ -1,7 +1,7 @@
 //! Patterns: the test a value meets and the names it binds (R01.7), and whether a list of them
 //! covers a type (R02.7.4).
 use super::*;
-use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::literal::{char_value, int_value};
 use cpl_next_syntax::{LiteralWord, OldOptional, SyntaxToken, TokenKind};
@@ -239,7 +239,7 @@ impl Cx<'_> {
         if let Some(fix) = said.fix {
             let write = cpl_diag::habits::WRITE.say(&[&fix]);
             msg.help = Some(write.clone());
-            msg.fixes.push(cpl_next_ir::msg::Fix {
+            msg.fixes.push(cpl_next_base::msg::Fix {
                 title: write,
                 edits: vec![(self.b.item.at(Span::new(end, end)), fix)],
             });

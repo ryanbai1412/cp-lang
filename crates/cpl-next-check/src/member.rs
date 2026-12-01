@@ -3,8 +3,8 @@
 use super::call::CallArg;
 use super::expr::block;
 use super::*;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
-use cpl_next_ir::unbuilt::Unbuilt;
 
 /// Whether a call with these arguments could be of `f`: `D.count(pred)` is not a call of the
 /// getter `Domain.count`, which takes none, so a member that takes them is looked for instead.

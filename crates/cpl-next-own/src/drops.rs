@@ -490,7 +490,7 @@ mod tests {
         let heap = CTy::Raw(Box::new(CTy::Int));
         let key = |n: u64| InstKey {
             func: cpl_next_ir::ir::FuncKey::Ctx(
-                cpl_next_ir::ty::FnId(cpl_next_ir::ids::ItemNo(0)),
+                cpl_next_ir::ty::FnId(cpl_next_base::ids::ItemNo(0)),
                 n,
             ),
             targs: vec![],

@@ -3,8 +3,8 @@
 use super::call::CallArg;
 use super::member::Called;
 use super::*;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
-use cpl_next_ir::unbuilt::Unbuilt;
 use std::collections::HashMap;
 
 /// What runs while a cell is lent: given the cell's name, it adds its statements.

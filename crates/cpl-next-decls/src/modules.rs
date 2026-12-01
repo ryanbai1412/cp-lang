@@ -8,10 +8,10 @@
 use crate::decls::Role;
 use crate::diag::Msg;
 use cpl_diag::Span;
+use cpl_next_base::ids::FileId;
+use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_db::db::{Db, DbError, Input, Query, Shared};
 use cpl_next_db::items::{self as queries, ItemAt, ItemOf, ModuleFile, Parse, Source, SOURCE_EXT};
-use cpl_next_ir::ids::FileId;
-use cpl_next_ir::ids::{ItemId, SourceId};
 use cpl_next_syntax::ast::{self, AstNode};
 use cpl_next_syntax::{NodeKind, SyntaxNode};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -728,7 +728,7 @@ fn parse(db: &Db, file: FileId, module: &str) -> FileItems {
         Msg {
             help: d.help.clone(),
             fixes: (d.fixes.iter())
-                .map(|f| cpl_next_ir::msg::Fix {
+                .map(|f| cpl_next_base::msg::Fix {
                     title: f.title.clone(),
                     edits: (f.edits.iter())
                         .map(|(s, t)| (within(*s), t.clone()))

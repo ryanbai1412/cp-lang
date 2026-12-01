@@ -73,13 +73,13 @@ pub(super) struct Outer {
     foreign_reads: u32,
     adds: Adds,
     records: (Vec<LambdaId>, Vec<AddedId>),
-    rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
-    unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
-    left_parts: HashSet<cpl_next_ir::ids::SourceId>,
-    unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
+    rejects: Vec<(cpl_next_base::ids::SourceId, call::Rejected)>,
+    unmet_said: std::collections::HashSet<(cpl_next_base::ids::SourceId, Ty, TraitId)>,
+    left_parts: HashSet<cpl_next_base::ids::SourceId>,
+    unsolved: Vec<(cpl_next_base::ids::SourceId, FnId, usize)>,
     defaulted: Vec<(StructId, Vec<Ty>)>,
     omitted: Vec<Ty>,
-    obligations: Vec<(Ty, decls::TraitRef, cpl_next_ir::ids::SourceId, Origin)>,
+    obligations: Vec<(Ty, decls::TraitRef, cpl_next_base::ids::SourceId, Origin)>,
     list_doms: Vec<(Ty, usize, Span)>,
 }
 

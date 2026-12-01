@@ -90,7 +90,7 @@ impl Cx<'_> {
         let span = self.at(e);
         let text = cpl_diag::msgs::check::CANNOT_USED_DIRECTLY_CONDITION.say(&[]);
         let mut msg = Msg::verdict(cpl_diag::codes::QUESTION_IN_CONDITION, text);
-        msg.fixes.push(cpl_next_ir::msg::Fix {
+        msg.fixes.push(cpl_next_base::msg::Fix {
             title: "treat `None` as false".to_string(),
             edits: vec![(
                 self.b.item.at(span),

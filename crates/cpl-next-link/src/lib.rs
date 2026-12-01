@@ -1,5 +1,6 @@
 //! Contract 5: generic IR -> instances. The link step: it decides which
 //! instances exist and what each function-value set holds, from the whole program.
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::{Choice, ImplIdx, TraitRef};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::sym::Sym;
@@ -8,7 +9,6 @@ use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::ty::*;
-use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -135,11 +135,11 @@ struct Link<'a> {
     named_busy: std::collections::HashSet<FuncKey>,
     /// Each library const a body reads, by item, to the global link gave it; the rows of
     /// those globals, after the program's; and the consts each generic body reads.
-    consts: BTreeMap<cpl_next_ir::ids::ItemNo, usize>,
+    consts: BTreeMap<cpl_next_base::ids::ItemNo, usize>,
     /// Each top-level value's global, as its row says.
     tops: HashMap<cpl_next_ir::ty::TopValueId, usize>,
     const_rows: Vec<GlobalRow>,
-    const_reads: HashMap<FuncKey, BTreeSet<cpl_next_ir::ids::ItemNo>>,
+    const_reads: HashMap<FuncKey, BTreeSet<cpl_next_base::ids::ItemNo>>,
     named: HashMap<FuncKey, BTreeSet<usize>>,
     errors: Vec<Msg>,
     globals: Vec<CTy>,

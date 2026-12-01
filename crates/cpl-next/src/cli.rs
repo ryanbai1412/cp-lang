@@ -2,7 +2,7 @@
 //! the judge, the std, the compile and what a run writes to stderr.
 use cpl_next::facade::{Entry, Program, Session, Snapshot, Verdict, World};
 use cpl_next::Form;
-use cpl_next_ir::build::Judge;
+use cpl_next_base::build::Judge;
 use cpl_next_ir::run::{HostFailure, Limits, EXIT_REFUSED, EXIT_REJECTED};
 use std::path::Path;
 use std::sync::Arc;

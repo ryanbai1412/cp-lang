@@ -2,7 +2,7 @@
 //! the error for one the program does not have.
 
 use super::*;
-use cpl_next_ir::ids::SourceId;
+use cpl_next_base::ids::SourceId;
 use cpl_next_syntax::grammar::Decorator;
 
 /// The error for a `tool` fn the build asks for that the program does not have.

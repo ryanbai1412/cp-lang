@@ -6,11 +6,11 @@
 use crate::facade::Program;
 use crate::{compile, Diag};
 use cpl_contract::FileId;
+use cpl_next_base::build::{Build, Checks, Entry, Judge};
 use cpl_next_db::db::{Db, DbError, Query};
 use cpl_next_db::items::Source;
 use cpl_next_decls::modules;
 pub use cpl_next_decls::modules::set_std;
-use cpl_next_ir::build::{Build, Checks, Entry, Judge};
 use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.
@@ -126,7 +126,7 @@ impl Query for Tops {
 /// (structure.md change 1b).
 pub struct ConstValue;
 impl Query for ConstValue {
-    type Key = (Scope, Build, cpl_next_ir::ids::ItemNo);
+    type Key = (Scope, Build, cpl_next_base::ids::ItemNo);
     type Value = Option<Shared<crate::check::ConstAnswer>>;
     const NAME: &'static str = "const_value";
     fn compute(db: &Db, (scope, build, c): &Self::Key) -> Result<Self::Value, DbError> {
@@ -160,7 +160,7 @@ impl Query for ConstAt {
         Build,
         bool,
         Vec<crate::consts::Key>,
-        cpl_next_ir::ids::SourceId,
+        cpl_next_base::ids::SourceId,
     );
     type Value = crate::consts::Value;
     const NAME: &'static str = "const_at";
@@ -487,7 +487,7 @@ impl Query for LoweredInstance {
 /// answer alone, to run before main into the const's global.
 pub struct LoweredConst;
 impl Query for LoweredConst {
-    type Key = (Scope, Build, cpl_next_ir::ids::ItemNo);
+    type Key = (Scope, Build, cpl_next_base::ids::ItemNo);
     type Value = Option<Shared<crate::lower::Lowered>>;
     const NAME: &'static str = "lowered_const";
     fn compute(db: &Db, (scope, build, c): &Self::Key) -> Result<Self::Value, DbError> {
@@ -776,7 +776,7 @@ impl<'a> DbKeyed<'a> {
     /// Library const `c`'s answer (`const_value`).
     pub(crate) fn const_answer(
         &self,
-        c: cpl_next_ir::ids::ItemNo,
+        c: cpl_next_base::ids::ItemNo,
     ) -> Option<Arc<crate::check::ConstAnswer>> {
         let got = self
             .db
@@ -823,7 +823,7 @@ impl<'a> DbKeyed<'a> {
     /// Library const `c`'s initializer lowered alone (`lowered_const`).
     pub(crate) fn lowered_const(
         &self,
-        c: cpl_next_ir::ids::ItemNo,
+        c: cpl_next_base::ids::ItemNo,
     ) -> Option<Arc<crate::lower::Lowered>> {
         let got = self
             .db

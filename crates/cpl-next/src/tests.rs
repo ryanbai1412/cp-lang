@@ -104,7 +104,7 @@ fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
     let s =
         Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", lent));
     let diags = s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .err()
         .expect("refused");
     assert!(
@@ -1267,7 +1267,7 @@ fn a_session_answers_from_its_snapshot() {
     let (ok, bad) = (Session::open(ok), Session::open(bad));
     assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
     assert_eq!(
-        ok.program("program.cp", &cpl_next_ir::build::Entry::Program)
+        ok.program("program.cp", &cpl_next_base::build::Entry::Program)
             .map(|p| p.run("").output)
             .ok(),
         Some("3\n".into())
@@ -1436,7 +1436,7 @@ fn type_at_reads_the_typed_tree() {
     let src = "fn twice(n: Int) -> Int:\n    n * 2\n\nlet b = 3 < 4\nlet c = twice(3)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     assert!(s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .is_ok());
     let at = |text: &str| {
         s.type_at("program.cp", src.find(text).unwrap() as u32)
@@ -1508,7 +1508,7 @@ fn assigning_a_let_offers_var() {
     let src = "let total = 1\nfn bump() -> Int:\n    total = 2\n    total\nprint(bump())\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     let diags = s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .err()
         .expect("refused");
     let d = (diags.iter())
@@ -1529,7 +1529,7 @@ fn a_question_in_a_condition_offers_none_as_false() {
     let src = "fn first(xs: List<Int>) -> ?Bool:\n    if xs.first()? > 0:\n        return true\n    false\nprint(first([1]))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     let diags = s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .err()
         .expect("refused");
     let d = (diags.iter())
@@ -1549,7 +1549,7 @@ fn an_unknown_std_name_offers_its_use_line() {
     let src = "// mo\nprint(mo_order(3))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     let diags = s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .err()
         .expect("refused");
     let d = (diags.iter())
@@ -1570,7 +1570,7 @@ fn an_unknown_name_offers_the_closest_in_scope() {
     let src = "let total = 1\nprint(totl)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     let diags = s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .err()
         .expect("refused");
     let d = (diags.iter())
@@ -1644,7 +1644,7 @@ fn a_lends_without_its_arrow_offers_to_insert_it() {
     let src = "domain V = 1..=4\nvar a: [V]Int = 0\nfn get(xs: [V]Int, l: V) lends Int = xs[l]\nprint(get(a, 1))\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     let diags = s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .err()
         .expect("refused");
     let d = (diags.iter())
@@ -1865,7 +1865,7 @@ fn the_snapshot_says_which_checks_a_build_keeps() {
     let file = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
     let ran = |s: &Snapshot| {
         Session::open(s.clone())
-            .program("program.cp", &cpl_next_ir::build::Entry::Program)
+            .program("program.cp", &cpl_next_base::build::Entry::Program)
             .map(|p| p.run(""))
     };
     let release = ran(&file.with_checks(Checks::NONE)).expect("compiles");
@@ -1886,7 +1886,7 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
     let src = "struct W<T>:\n    pub var buf: List<T>\n    pub var n: Int\n\nimpl<T> W<T>:\n    pub fn take(mut self) -> W<T>:\n        let out = W(buf, n)\n        buf = []\n        out\n\nvar q = W([1, 2], 2)\nprint(q.take().n)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
     let diags = s
-        .program("program.cp", &cpl_next_ir::build::Entry::Program)
+        .program("program.cp", &cpl_next_base::build::Entry::Program)
         .err()
         .expect("refused");
     let d = (diags.iter())

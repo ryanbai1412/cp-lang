@@ -8,8 +8,8 @@ use crate::decls::{
     StructDecl, Sugar, TraitDecl,
 };
 use crate::sym::Sym;
+use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Func, FuncKey};
-use cpl_next_ir::msg::Msg;
 use cpl_next_ir::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
 use cpl_next_ir::whole::GlobalId;
 use cpl_next_syntax::grammar::{Decorator, RoleMember};
@@ -159,7 +159,7 @@ pub trait Shapes: Texts {
 /// Where a site is in the program's source, for traces and checks that fail at a line.
 pub trait Lines {
     /// The program line `at` is on; 0 for a site in std or another library (Rtrace.1).
-    fn program_line(&self, at: &cpl_next_ir::ids::SourceId) -> u32;
+    fn program_line(&self, at: &cpl_next_base::ids::SourceId) -> u32;
 }
 
 pub trait Texts {
@@ -197,7 +197,7 @@ impl ItemErrors for Decls {
 /// One declared item by its id: a layer that reads only these holds no whole-program value.
 pub trait Items: Texts {
     /// The signature ranges filled after the top-level `let` of `item`.
-    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> Vec<&crate::decls::TopRange>;
+    fn ranges_after(&self, item: &cpl_next_base::ids::ItemId) -> Vec<&crate::decls::TopRange>;
     fn f(&self, id: FnId) -> &FnDecl;
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
@@ -207,7 +207,7 @@ pub trait Items: Texts {
     fn impl_row(&self, i: crate::decls::ImplId) -> usize;
     /// Context `id`'s key: its item and its place among that item's contexts, which an edit
     /// elsewhere leaves as it was.
-    fn context_key(&self, id: crate::decls::ContextId) -> &cpl_next_ir::ids::ItemKey;
+    fn context_key(&self, id: crate::decls::ContextId) -> &cpl_next_base::ids::ItemKey;
     /// Context `id`, declared by `context` (R09.1.1).
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl;
     /// The name of top-level value `g`, for showing a range type that ends at it.
@@ -225,7 +225,7 @@ pub trait Items: Texts {
     /// Whether a lookup may find impl `i` (R11.3.4).
     fn live(&self, i: crate::decls::ImplId) -> bool;
     /// The fns item `item` writes, in the order they were declared.
-    fn fns_of(&self, item: &cpl_next_ir::ids::ItemId) -> &[FnId];
+    fn fns_of(&self, item: &cpl_next_base::ids::ItemId) -> &[FnId];
     /// The traits with an impl whose head may fit `t`, ascending, each once: a struct's own
     /// impls and the impls headed by anything else (a type not known yet may fit every impl).
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId>;
@@ -283,7 +283,7 @@ pub trait Names {
     /// Whether `m` is the program or an inline module inside it.
     fn of_program(&self, m: ModId) -> bool;
     /// Module `m`'s top-level items in order, when it is the program: what its run runs.
-    fn statements(&self, m: ModId) -> &[cpl_next_ir::ids::ItemId];
+    fn statements(&self, m: ModId) -> &[cpl_next_base::ids::ItemId];
 }
 
 /// What a fn's signature says beyond its decl, keyed by the fn.
@@ -386,11 +386,11 @@ pub trait Methods {
 /// source. `Loaded` serves it until the db answers `ItemOf`/`Parse` per query.
 pub trait Bodies {
     /// Item `id`'s syntax, its spans counted from its start.
-    fn item(&self, id: &cpl_next_ir::ids::ItemId) -> Option<cpl_next_syntax::ast::Item>;
+    fn item(&self, id: &cpl_next_base::ids::ItemId) -> Option<cpl_next_syntax::ast::Item>;
     /// The text of the module `at` lies in.
-    fn source(&self, at: &cpl_next_ir::ids::SourceId) -> &crate::modules::Text;
+    fn source(&self, at: &cpl_next_base::ids::SourceId) -> &crate::modules::Text;
     /// The source text `at` covers.
-    fn text(&self, at: &cpl_next_ir::ids::SourceId) -> &str;
+    fn text(&self, at: &cpl_next_base::ids::SourceId) -> &str;
 }
 
 /// `generic(ItemId)`: one fn's generic IR.
@@ -399,7 +399,7 @@ pub trait Generics {
 }
 
 impl Items for Decls {
-    fn ranges_after(&self, item: &cpl_next_ir::ids::ItemId) -> Vec<&crate::decls::TopRange> {
+    fn ranges_after(&self, item: &cpl_next_base::ids::ItemId) -> Vec<&crate::decls::TopRange> {
         let after = self.ranges_after.get(item).map_or(&[][..], Vec::as_slice);
         (after.iter())
             .filter_map(|at| self.top_ranges.iter().find(|r| r.at == *at))
@@ -423,7 +423,7 @@ impl Items for Decls {
     fn impl_row(&self, i: crate::decls::ImplId) -> usize {
         self.impls.row_of(i)
     }
-    fn context_key(&self, id: crate::decls::ContextId) -> &cpl_next_ir::ids::ItemKey {
+    fn context_key(&self, id: crate::decls::ContextId) -> &cpl_next_base::ids::ItemKey {
         self.contexts.key(id)
     }
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl {
@@ -448,7 +448,7 @@ impl Items for Decls {
     fn live(&self, i: crate::decls::ImplId) -> bool {
         Decls::live(self, &self.impls[i])
     }
-    fn fns_of(&self, item: &cpl_next_ir::ids::ItemId) -> &[FnId] {
+    fn fns_of(&self, item: &cpl_next_base::ids::ItemId) -> &[FnId] {
         Decls::fns_of(self, item)
     }
     fn fn_place(&self, f: FnId) -> usize {
@@ -760,7 +760,7 @@ impl Names for Decls {
     fn of_program(&self, m: ModId) -> bool {
         Decls::of_program(self, m)
     }
-    fn statements(&self, m: ModId) -> &[cpl_next_ir::ids::ItemId] {
+    fn statements(&self, m: ModId) -> &[cpl_next_base::ids::ItemId] {
         match m == self.program {
             true => &self.statements,
             false => &[],
@@ -769,17 +769,17 @@ impl Names for Decls {
 }
 
 impl Bodies for crate::modules::Loaded {
-    fn item(&self, id: &cpl_next_ir::ids::ItemId) -> Option<cpl_next_syntax::ast::Item> {
+    fn item(&self, id: &cpl_next_base::ids::ItemId) -> Option<cpl_next_syntax::ast::Item> {
         (self.modules.iter())
             .filter(|m| m.name == *id.module)
             .flat_map(|m| m.items.iter())
             .find(|i| i.id == *id)
             .map(|i| i.item.clone())
     }
-    fn source(&self, at: &cpl_next_ir::ids::SourceId) -> &crate::modules::Text {
+    fn source(&self, at: &cpl_next_base::ids::SourceId) -> &crate::modules::Text {
         self.text_of(at)
     }
-    fn text(&self, at: &cpl_next_ir::ids::SourceId) -> &str {
+    fn text(&self, at: &cpl_next_base::ids::SourceId) -> &str {
         self.text(at)
     }
 }

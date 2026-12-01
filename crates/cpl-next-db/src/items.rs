@@ -6,7 +6,7 @@
 use crate::db::{Db, DbError, Input, Query};
 use cpl_contract::{Definition, FileId};
 use cpl_diag::Diagnostic;
-use cpl_next_ir::ids::{ItemId, SourceId};
+use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_syntax::ast::{self, AstNode};
 use cpl_next_syntax::{GreenNode, SyntaxNode};
 use std::collections::HashMap;

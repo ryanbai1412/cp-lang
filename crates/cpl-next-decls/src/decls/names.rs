@@ -4,7 +4,7 @@ use super::collect::{again, misplaced_role, once, operator_method, unimplemented
 use super::forms::{AttrForm, StructForm, TraitForm};
 use super::*;
 use crate::attrs::Decorator;
-use cpl_next_ir::ids::ItemId;
+use cpl_next_base::ids::ItemId;
 use cpl_next_syntax::ast::AstNode as _;
 use cpl_next_syntax::grammar::RoleMember;
 

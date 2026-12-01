@@ -3,7 +3,7 @@
 pub use super::collect::prepare_read;
 use super::forms::{Form, Reader};
 use crate::sym::Syms;
-use cpl_next_ir::ids::ItemId;
+use cpl_next_base::ids::ItemId;
 use cpl_next_syntax::ast::{self, AstNode};
 use std::hash::{Hash, Hasher};
 

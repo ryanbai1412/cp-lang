@@ -3,7 +3,7 @@ use super::call::CallArg;
 use super::expr::block;
 use super::*;
 use crate::DomId;
-use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_base::unbuilt::Unbuilt;
 use std::collections::BTreeSet;
 
 impl<'a> Cx<'a> {

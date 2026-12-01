@@ -3,7 +3,12 @@ use super::*;
 
 /// Library const `c`'s initializer `tf` lowered as `FuncKey::Const(c)`: a fn of no params
 /// whose result link stores in the const's global before main runs.
-pub fn lower_const(v: &ItemIn, c: cpl_next_ir::ids::ItemNo, row: &Local, tf: &TypedFn) -> Lowered {
+pub fn lower_const(
+    v: &ItemIn,
+    c: cpl_next_base::ids::ItemNo,
+    row: &Local,
+    tf: &TypedFn,
+) -> Lowered {
     let mut lw = lw(v);
     let key = FuncKey::Const(c);
     let item = v

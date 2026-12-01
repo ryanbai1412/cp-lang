@@ -40,7 +40,7 @@ impl Link<'_> {
         }
     }
     /// Const `c`'s global: the next one, when a body first reads it, its initializer an instance.
-    fn konst(&mut self, c: cpl_next_ir::ids::ItemNo) -> Option<usize> {
+    fn konst(&mut self, c: cpl_next_base::ids::ItemNo) -> Option<usize> {
         if let Some(g) = self.consts.get(&c) {
             return Some(*g);
         }
@@ -112,9 +112,9 @@ impl Link<'_> {
     }
     fn const_after(
         &self,
-        c: cpl_next_ir::ids::ItemNo,
-        seen: &mut BTreeSet<cpl_next_ir::ids::ItemNo>,
-        order: &mut Vec<cpl_next_ir::ids::ItemNo>,
+        c: cpl_next_base::ids::ItemNo,
+        seen: &mut BTreeSet<cpl_next_base::ids::ItemNo>,
+        order: &mut Vec<cpl_next_base::ids::ItemNo>,
     ) {
         if !seen.insert(c) {
             return;

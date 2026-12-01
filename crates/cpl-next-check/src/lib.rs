@@ -4,15 +4,15 @@ use crate::diag::Msg;
 use crate::ir::CheckKind;
 use crate::ty::*;
 use cpl_diag::Span;
+use cpl_next_base::build::{Build, CheckName, Checks, Entry};
+use cpl_next_base::ids::{ItemId, ItemKey, SourceId};
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, Role, SelfMode, TraitRef};
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
-use cpl_next_ir::build::{Build, CheckName, Checks, Entry};
-use cpl_next_ir::ids::{ItemId, ItemKey};
 use cpl_next_ir::ty::RangeRef;
 pub use cpl_next_ir::ty::{DomBody, DomId};
-use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_ir::{ir, ops, ty};
 use cpl_next_syntax::ast::{self as next, AstNode};
 use cpl_next_syntax::fall_through;
@@ -330,7 +330,7 @@ pub struct Local {
     /// Bound by `let`: it cannot be assigned.
     pub fixed: bool,
     /// The `let` that bound it, which a fix writes `var` over.
-    pub let_at: Option<cpl_next_ir::ids::SourceId>,
+    pub let_at: Option<SourceId>,
     /// Made by the checker, not named by the program: no suggestion or fix names it.
     pub synthetic: bool,
     /// Storage no binding of the program names (a checker's slot or temporary, a `_`
@@ -391,7 +391,7 @@ pub struct TypedFn {
     /// What each call must meet, over its own type parameters, that its body could not decide.
     pub requires: Vec<Requirement>,
     /// Each call the body makes: where, the callee, its type arguments.
-    pub calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
+    pub calls: Vec<(SourceId, FnId, Vec<Ty>)>,
     /// For a context copy: the values it is checked under, by context key and field, in
     /// that order (R09.1.4); empty for the fn itself and for an instance copy.
     pub ctx: Vec<CtxSetting>,
@@ -406,7 +406,7 @@ pub enum Requirement {
         when: Vec<(Ty, Ty)>,
         code: cpl_diag::Code,
         text: String,
-        origin: cpl_next_ir::ids::SourceId,
+        origin: SourceId,
     },
 }
 #[derive(Clone, PartialEq)]
@@ -499,7 +499,7 @@ pub struct BodyKey {
     pub frames: Vec<CtxSetting>,
     /// Where the impl is written that a trait's default method is checked for. A place, not
     /// an `ImplId`: an impl a body writes has none, and a place is relative to its item.
-    pub at_impl: Option<cpl_next_ir::ids::SourceId>,
+    pub at_impl: Option<SourceId>,
 }
 
 impl BodyKey {
@@ -549,7 +549,7 @@ pub fn body_key(d: &decls::FnDecl) -> BodyKey {
 /// (structure.md, "Keys and ids"). 0 is the generic body.
 fn copy_of(key: &BodyKey, targs: Option<&[Ty]>) -> u64 {
     use std::hash::{Hash, Hasher};
-    let mut h = cpl_next_ir::ids::StableHasher::new(0);
+    let mut h = cpl_next_base::ids::StableHasher::new(0);
     (key, targs).hash(&mut h);
     h.finish().max(1)
 }
@@ -592,7 +592,7 @@ struct Cx<'a> {
     /// The keys of a `let w = s[lo..hi]` with literal ends, which prove a literal `w[k]` (R07.4.5).
     view_keys: HashMap<VarRef, (i128, i128)>,
     /// The judge the build is for, for its memory limit (R03.1.9).
-    judge: Option<cpl_next_ir::build::Judge>,
+    judge: Option<cpl_next_base::build::Judge>,
     errors: Vec<Msg>,
     lambdas: HashMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
@@ -643,10 +643,10 @@ struct Cx<'a> {
     ranges: HashMap<cpl_next_ir::ty::BodyRange, RangeInfo>,
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
     /// top level fills them (R02.10.3).
-    top_ranges: HashMap<cpl_next_ir::ids::SourceId, RangeInfo>,
+    top_ranges: HashMap<SourceId, RangeInfo>,
     /// Each library `const`'s global, once its initializer is checked.
     /// Each library const a body read: its row and its initializer, checked as its own body.
-    consts: HashMap<cpl_next_ir::ids::ItemNo, (Local, TypedFn)>,
+    consts: HashMap<cpl_next_base::ids::ItemNo, (Local, TypedFn)>,
     const_busy: HashSet<decls::ConstId>,
     /// The checks kept where the code being checked is (R09.4).
     checks_kept: Checks,
@@ -676,7 +676,7 @@ struct Body {
     decl: Option<FnId>,
     /// A library const's initializer: a body of its own, with locals, though no fn's.
     /// The library const whose initializer this body is.
-    konst: Option<cpl_next_ir::ids::ItemNo>,
+    konst: Option<cpl_next_base::ids::ItemNo>,
     generics: Vec<Sym>,
     n_sets: usize,
     locals: Vec<Local>,
@@ -690,7 +690,7 @@ struct Body {
     /// The value a struct's body reads its bare fields from as it is made (R04b.1.7).
     made: Option<VarRef>,
     /// Bounds calls must meet, with where: a type, the trait it must implement, and why.
-    obligations: Vec<(Ty, decls::TraitRef, cpl_next_ir::ids::SourceId, Origin)>,
+    obligations: Vec<(Ty, decls::TraitRef, SourceId, Origin)>,
     /// Temporaries holding an input value whose parts are held to their types one by one.
     input_parts: std::collections::HashSet<VarRef>,
     /// The range each `let` keeps from its initializer, where it is known (R02.10.2).
@@ -728,7 +728,7 @@ struct Body {
     list_doms: Vec<(Ty, usize, Span)>,
     /// Each call whose type argument was still unknown when the body was zonked, by where the
     /// call is, its fn and the parameter: nothing fixed it, so the call is E0806 (R01.3.4).
-    unsolved: Vec<(cpl_next_ir::ids::SourceId, FnId, usize)>,
+    unsolved: Vec<(SourceId, FnId, usize)>,
     /// Each call of a struct's own fn, by the struct and the call's type arguments: those the
     /// body leaves open take the struct's defaults before it is zonked (R08.2.5).
     defaulted: Vec<(StructId, Vec<Ty>)>,
@@ -737,14 +737,14 @@ struct Body {
     omitted: Vec<Ty>,
     /// Each call that took a `@reject`ed default, by where it is: an error once the types it
     /// names are known to hold (R06.4.17).
-    rejects: Vec<(cpl_next_ir::ids::SourceId, call::Rejected)>,
+    rejects: Vec<(SourceId, call::Rejected)>,
     /// Each call zonked so far: where, the callee, its type arguments.
-    calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
+    calls: Vec<(SourceId, FnId, Vec<Ty>)>,
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
     /// `where` and a default's impl both ask of a call's type is one error.
-    unmet_said: std::collections::HashSet<(cpl_next_ir::ids::SourceId, Ty, TraitId)>,
+    unmet_said: std::collections::HashSet<(SourceId, Ty, TraitId)>,
     /// The leaves from inside a part of a value this body already reported (E0410).
-    left_parts: HashSet<cpl_next_ir::ids::SourceId>,
+    left_parts: HashSet<SourceId>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
     refused_names: std::collections::HashSet<String>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
@@ -859,7 +859,7 @@ impl Body {
             nested: None,
             joining: false,
             item: ItemId::file(
-                cpl_next_ir::ids::FileId::new(crate::modules::PROGRAM),
+                cpl_next_base::ids::FileId::new(crate::modules::PROGRAM),
                 crate::modules::PROGRAM.into(),
             ),
             module,
@@ -885,10 +885,7 @@ pub struct Answers<'a> {
 /// What the top level's calls decide of the `@reject`ed defaults their callees take
 /// (R06.4.17), read from the callees' answers: said by the reader of the top answer, so that
 /// answer reads no body's, and no body read inside it reads the top level back.
-pub fn top_decided(
-    keyed: &dyn Keyed,
-    calls: &[(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)],
-) -> Vec<Msg> {
+pub fn top_decided(keyed: &dyn Keyed, calls: &[(SourceId, FnId, Vec<Ty>)]) -> Vec<Msg> {
     let requires = |f: FnId| (keyed.inherited(f)).map_or(Vec::new(), |i| i.requires.clone());
     requires::decided_at_top(calls, &requires)
 }
@@ -924,7 +921,7 @@ pub trait Keyed {
 pub trait Consts {
     /// The value of the expression at `at`, when nothing it reads is decided at run time:
     /// `None` for a value that is not a scalar.
-    fn value(&self, at: cpl_next_ir::ids::SourceId) -> Result<Option<ops::Scalar>, ConstError>;
+    fn value(&self, at: SourceId) -> Result<Option<ops::Scalar>, ConstError>;
 }
 
 /// Why an expression has no value at compile time.
@@ -952,7 +949,7 @@ pub struct Checker<'a> {
     /// How many errors the declarations gave before any item.
     errs: usize,
     top: Vec<ItemId>,
-    values: Vec<cpl_next_ir::ids::SourceId>,
+    values: Vec<SourceId>,
     structs: Vec<StructId>,
     /// A tool build's root: its tool, the fn name it asks for, and that fn if the program has it.
     root: Option<entry::Rooted>,
@@ -1123,17 +1120,17 @@ impl<'a> Checker<'a> {
 
     /// `@test` fn `id`, named at `at`: E0328 on it when it takes or returns something, and the
     /// fn a test build of its name calls (R06.4.17).
-    pub fn test_fn(&mut self, id: FnId, at: cpl_next_ir::ids::SourceId) {
+    pub fn test_fn(&mut self, id: FnId, at: SourceId) {
         self.tool_fn(Decorator::Test, id, at);
     }
 
     /// `@interactor` fn `id`, named at `at`: E0328 on it when it takes more than the solution
     /// or returns something, and the fn an interactor build of its name calls (R06.4.3).
-    pub fn interactor_fn(&mut self, id: FnId, at: cpl_next_ir::ids::SourceId) {
+    pub fn interactor_fn(&mut self, id: FnId, at: SourceId) {
         self.tool_fn(Decorator::Interactor, id, at);
     }
 
-    fn tool_fn(&mut self, tool: Decorator, id: FnId, at: cpl_next_ir::ids::SourceId) {
+    fn tool_fn(&mut self, tool: Decorator, id: FnId, at: SourceId) {
         let cx = &mut self.cx;
         let items = cx.items;
         let f = items.f(id);
@@ -1149,12 +1146,7 @@ impl<'a> Checker<'a> {
     }
 
     /// An item decls found misdeclared at `at`, reported with the check's errors.
-    pub fn misdeclared(
-        &mut self,
-        at: cpl_next_ir::ids::SourceId,
-        code: cpl_diag::Code,
-        msg: String,
-    ) {
+    pub fn misdeclared(&mut self, at: SourceId, code: cpl_diag::Code, msg: String) {
         (self.cx.errors).push(Msg::at(at, Msg::verdict(code, msg)));
         self.errs += 1;
     }
@@ -1195,7 +1187,7 @@ impl<'a> Checker<'a> {
     /// The expression at `at`, bound below the program's items by a top-level `let`: a
     /// `const`'s value under the const's name, so a later value reads it, any other held
     /// unnamed. A constant's run reads each from the globals they bind, in order.
-    pub fn value(&mut self, at: cpl_next_ir::ids::SourceId) {
+    pub fn value(&mut self, at: SourceId) {
         self.values.push(at);
     }
 
@@ -1512,12 +1504,7 @@ impl<'a> Cx<'a> {
     fn err_help(&mut self, span: Span, msg: impl Into<Msg>, help: Option<String>) {
         self.err_help_at(self.b.item.at(span), msg, help);
     }
-    fn err_help_at(
-        &mut self,
-        at: cpl_next_ir::ids::SourceId,
-        msg: impl Into<Msg>,
-        help: Option<String>,
-    ) {
+    fn err_help_at(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) {
         let mut msg = Msg::at(at, msg);
         if help.is_some() {
             msg.help = help;
@@ -1548,7 +1535,7 @@ impl<'a> Cx<'a> {
         }
     }
     /// `f`'s body, checked for the impl written at `at_impl` when that impl does not write it.
-    pub(crate) fn body_key(&self, f: FnId, at_impl: Option<cpl_next_ir::ids::SourceId>) -> BodyKey {
+    pub(crate) fn body_key(&self, f: FnId, at_impl: Option<SourceId>) -> BodyKey {
         BodyKey {
             at_impl,
             ..body_key(self.items.f(f))
@@ -1671,7 +1658,7 @@ impl<'a> Cx<'a> {
     /// have the next body checked settle them.
     /// `calls` are the body's calls: an instance one needs to fix its types is checked here.
     /// Before what the body's calls need is solved, and again once its defaults are settled.
-    fn close_body(&mut self, calls: Vec<(instances::Edge, cpl_next_ir::ids::SourceId)>) {
+    fn close_body(&mut self, calls: Vec<(instances::Edge, SourceId)>) {
         self.demand_open(calls.clone());
         self.solve(false);
         for (s, targs) in std::mem::take(&mut self.b.defaulted) {

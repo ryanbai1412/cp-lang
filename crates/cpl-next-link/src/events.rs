@@ -1,7 +1,7 @@
 //! Contract 8's event points, placed on instance IR after the link step.
+use cpl_next_base::ids::SourceId;
 use cpl_next_decls::modules::PROGRAM;
 use cpl_next_decls::views::{Items, Names};
-use cpl_next_ir::ids::SourceId;
 use cpl_next_ir::ir::*;
 use cpl_next_ir::prog::{CTy, InstKey, Program};
 use std::collections::{BTreeSet, HashMap, HashSet};

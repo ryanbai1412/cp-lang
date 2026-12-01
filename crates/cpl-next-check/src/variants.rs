@@ -4,8 +4,8 @@ use super::call::Formal;
 use super::expr::block;
 use super::stmt::arm_leaves;
 use super::*;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
-use cpl_next_ir::unbuilt::Unbuilt;
 use cpl_next_syntax::SyntaxToken;
 
 impl Cx<'_> {

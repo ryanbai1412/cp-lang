@@ -7,8 +7,8 @@ use crate::sym::{Sym, Syms};
 use crate::ty::*;
 use bounds::bound_ref;
 use cpl_diag::Span;
-use cpl_next_ir::ids::{ItemId, SourceId};
-use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_base::ids::{ItemId, SourceId};
+use cpl_next_base::unbuilt::Unbuilt;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -264,7 +264,7 @@ pub struct TraitRef {
     pub args: Vec<Ty>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct ConstId(pub cpl_next_ir::ids::ItemNo);
+pub struct ConstId(pub cpl_next_base::ids::ItemNo);
 /// A value the program's top level binds under one name, `let m = ..` or `var m = ..`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TopValue {
@@ -307,15 +307,15 @@ pub struct ContextDecl {
     pub fields: Vec<forms::FieldForm>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct ContextId(pub cpl_next_ir::ids::ItemNo);
+pub struct ContextId(pub cpl_next_base::ids::ItemNo);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct AliasId(pub cpl_next_ir::ids::ItemNo);
+pub struct AliasId(pub cpl_next_base::ids::ItemNo);
 
 /// An impl, written or derived, keyed by the item it is written at and its place among that
 /// item's impls; like the other ids it orders nothing.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct ImplId(pub cpl_next_ir::ids::ItemNo);
+pub struct ImplId(pub cpl_next_base::ids::ItemNo);
 /// `type Name<G> = T`: `T` is read in its module's names, where `Name` itself means what it means
 /// outside (R02.6.2).
 #[derive(Clone, PartialEq)]

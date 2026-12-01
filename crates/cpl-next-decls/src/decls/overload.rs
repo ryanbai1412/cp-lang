@@ -86,7 +86,7 @@ impl super::Decls {
         &mut self,
         first: FnId,
         fid: FnId,
-        item: &cpl_next_ir::ids::ItemId,
+        item: &cpl_next_base::ids::ItemId,
         span: cpl_diag::Span,
     ) -> bool {
         let d = self;

@@ -7,8 +7,8 @@ use super::trait_impl::Asks;
 use super::*;
 use crate::attrs::Decorator;
 use crate::synth::{enum_structs, module_derived};
-use cpl_next_ir::ids::{ItemId, SourceId};
-use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_base::ids::{ItemId, SourceId};
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_syntax::ast::AstNode as _;
 use cpl_next_syntax::grammar::RoleMember;
 
@@ -1621,7 +1621,7 @@ fn top_value_of(
             let segs: Vec<_> = p.segments().collect();
             match segs.as_slice() {
                 [n] => Some(TopValue {
-                    id: TopValueId(cpl_next_ir::ids::ItemNo::of_key(salt, item)),
+                    id: TopValueId(cpl_next_base::ids::ItemNo::of_key(salt, item)),
                     name: syms.intern(n.text()),
                     item: item.clone(),
                     mutable: l.is_var() || p.is_var(),

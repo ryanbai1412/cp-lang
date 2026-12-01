@@ -3,9 +3,9 @@ use super::call::{ArgValue, CallArg};
 use super::expr::block;
 use super::member::Called;
 use super::*;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
-use cpl_next_ir::unbuilt::Unbuilt;
 
 impl Cx<'_> {
     /// A fn of a domain named as a type (`D.nth(k)`), or of an array type written `[e]`, as

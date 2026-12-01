@@ -9,11 +9,11 @@ use super::*;
 #[derive(Clone, PartialEq)]
 pub struct Uses {
     pub requires: Vec<Requirement>,
-    pub calls: Vec<(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)>,
-    pub holes: Vec<(cpl_next_ir::ids::SourceId, FnId)>,
+    pub calls: Vec<(cpl_next_base::ids::SourceId, FnId, Vec<Ty>)>,
+    pub holes: Vec<(cpl_next_base::ids::SourceId, FnId)>,
     /// The fn's name and where it is declared, as a cycle's error names it.
     pub name: String,
-    pub span: cpl_next_ir::ids::SourceId,
+    pub span: cpl_next_base::ids::SourceId,
     pub grows: Vec<super::growing::Grows>,
 }
 
@@ -40,7 +40,7 @@ impl Uses {
 /// fn alone, so the cycle says it once whichever of its fns is asked first.
 pub fn ret_cycle(f: FnId, uses: &dyn Fn(FnId) -> Option<std::sync::Arc<Uses>>) -> Option<Msg> {
     let mut calls = Vec::new();
-    let mut who: HashMap<FnId, (cpl_next_ir::ids::SourceId, String)> = HashMap::new();
+    let mut who: HashMap<FnId, (cpl_next_base::ids::SourceId, String)> = HashMap::new();
     let (mut seen, mut todo) = (HashSet::from([f]), vec![f]);
     while let Some(g) = todo.pop() {
         let Some(u) = uses(g) else { continue };
@@ -97,7 +97,7 @@ pub fn inherited(uses: &Uses, callee: &dyn Fn(FnId) -> Vec<Requirement>) -> Inhe
 
 /// The errors the top level's `calls` decide: the top level has no parameter to leave one to.
 pub fn decided_at_top(
-    calls: &[(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)],
+    calls: &[(cpl_next_base::ids::SourceId, FnId, Vec<Ty>)],
     callee: &dyn Fn(FnId) -> Vec<Requirement>,
 ) -> Vec<Msg> {
     let mut out = Inherited::default();
@@ -106,7 +106,7 @@ pub fn decided_at_top(
 }
 
 fn decide(
-    calls: &[(cpl_next_ir::ids::SourceId, FnId, Vec<Ty>)],
+    calls: &[(cpl_next_base::ids::SourceId, FnId, Vec<Ty>)],
     callee: &dyn Fn(FnId) -> Vec<Requirement>,
     out: &mut Inherited,
     open_is_ours: bool,

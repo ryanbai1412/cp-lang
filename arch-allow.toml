@@ -21,7 +21,7 @@
 "cpl-next-check -> cpl-next-ir" = 1
 "cpl-next-db -> cpl-contract" = 1
 "cpl-next-db -> cpl-diag" = 1
-"cpl-next-db -> cpl-next-ir" = 1
+"cpl-next-db -> cpl-next-base" = 1
 "cpl-next-db -> cpl-next-syntax" = 1
 "cpl-next-decls -> cpl-config" = 1
 "cpl-next-decls -> cpl-next-db" = 1
@@ -41,7 +41,7 @@
 [file-size]
 "crates/cpl-next-check/src/call.rs" = 1732
 "crates/cpl-next-check/src/expr.rs" = 1904
-"crates/cpl-next-check/src/lib.rs" = 2035
+"crates/cpl-next-check/src/lib.rs" = 2022
 "crates/cpl-next-check/src/member.rs" = 1603
 "crates/cpl-next-check/src/stmt.rs" = 1954
 "crates/cpl-next-check/src/unify.rs" = 1826
@@ -103,10 +103,8 @@
 "crates/cpl-next-decls/src/views.rs" = 1
 "crates/cpl-next-engine/src/peep.rs" = 1
 "crates/cpl-next-ir/src/facts.rs" = 9
-"crates/cpl-next-ir/src/ids.rs" = 6
 "crates/cpl-next-ir/src/last.rs" = 3
 "crates/cpl-next-ir/src/layout.rs" = 1
-"crates/cpl-next-ir/src/msg.rs" = 1
 "crates/cpl-next-ir/src/opt.rs" = 3
 "crates/cpl-next-ir/src/prog.rs" = 6
 "crates/cpl-next-ir/src/run.rs" = 2

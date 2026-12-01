@@ -5,13 +5,13 @@
 pub use cpl_contract::{Definition, FileId, Layer, Root, Text, World};
 use cpl_contract::{Hover, Typed};
 use cpl_diag::Diagnostic;
+use cpl_next_base::build::{Build, Judge};
 use cpl_next_decls::modules;
-use cpl_next_ir::build::{Build, Judge};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-pub use cpl_next_ir::build::{Checks, Entry};
+pub use cpl_next_base::build::{Checks, Entry};
 
 use crate::linked::{BuildKey, Built, Linked};
 use crate::{

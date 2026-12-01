@@ -2,8 +2,8 @@
 //! declarations, each keyed by the scope it is of.
 use crate::decls::{self, Decls};
 use crate::modules::{self, StdDecls};
+use cpl_next_base::ids::FileId;
 use cpl_next_db::db::{Db, DbError, Query, Shared};
-use cpl_next_ir::ids::FileId;
 use std::sync::Arc;
 
 /// The declarations an answer is checked over: the program at a root and the std it loads,

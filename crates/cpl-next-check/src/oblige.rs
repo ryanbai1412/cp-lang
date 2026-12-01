@@ -1,10 +1,10 @@
 //! Trait bounds a call must meet (R08.1.2): each is met by the caller's own bounds or by one
 //! impl, and meeting it fixes the trait's arguments, so `sorted<S: Seq<T>, T>` learns `T`.
 use super::*;
+use cpl_next_base::ids::SourceId;
+use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::ImplIdx;
 use cpl_next_decls::decls::Role;
-use cpl_next_ir::ids::SourceId;
-use cpl_next_ir::unbuilt::Unbuilt;
 use decls::TraitRef;
 
 impl Cx<'_> {
@@ -189,7 +189,7 @@ impl Cx<'_> {
                                     "`Str(x)` makes a word of characters; the text of a `{shown}` is its `Show`, `\"{{x}}\"`"
                                 ));
                                 if let Some(arg) = arg {
-                                    msg.fixes.push(cpl_next_ir::msg::Fix {
+                                    msg.fixes.push(cpl_next_base::msg::Fix {
                                         title: format!("write `\"{{{arg}}}\"`"),
                                         edits: vec![(at, format!("\"{{{arg}}}\""))],
                                     });

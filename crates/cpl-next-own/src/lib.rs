@@ -325,7 +325,7 @@ pub use lend::{mark as lend_marks, LendSig, LendSigs};
 pub(crate) fn as_written<'a>(
     d: &dyn Signatures,
     funcs: impl IntoIterator<Item = &'a Func<Ty>>,
-) -> Vec<cpl_next_ir::msg::Msg> {
+) -> Vec<cpl_next_base::msg::Msg> {
     let funcs: Vec<&Func<Ty>> = funcs.into_iter().collect();
     let mut found = inst::cache_calls(d, &funcs);
     // A trait's required method has no body to check; each impl's has its own.

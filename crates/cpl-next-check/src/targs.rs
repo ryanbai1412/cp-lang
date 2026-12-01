@@ -3,7 +3,7 @@ use super::call::CallArg;
 use super::expr::block;
 use super::member::{bare_name, written_types, Called};
 use super::*;
-use cpl_next_ir::unbuilt::Unbuilt;
+use cpl_next_base::unbuilt::Unbuilt;
 
 impl Cx<'_> {
     /// `f<A>` named as a value: the closure that calls `f` with `A`, as `f` alone is.

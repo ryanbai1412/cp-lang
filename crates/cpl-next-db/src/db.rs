@@ -479,7 +479,7 @@ impl Db {
 
 impl<Q: Query> Member for MemberOf<Q> {
     fn order(&self) -> (&'static str, u64) {
-        let mut h = cpl_next_ir::ids::StableHasher::new(0);
+        let mut h = cpl_next_base::ids::StableHasher::new(0);
         self.0.hash(&mut h);
         (Q::NAME, std::hash::Hasher::finish(&h))
     }

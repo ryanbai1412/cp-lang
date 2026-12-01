@@ -1,5 +1,5 @@
 //! A trap names a site of the user's file by one number for the whole program.
-use cpl_next_ir::ids::SourceId;
+use cpl_next_base::ids::SourceId;
 use cpl_next_ir::prog::Program;
 use std::collections::HashMap;
 

@@ -17,6 +17,7 @@ cpl-env = { path = "crates/cpl-env" }
 cpl-json = { path = "crates/cpl-json" }
 cpl-corpus = { path = "crates/cpl-corpus" }
 cpl-wait = { path = "crates/cpl-wait" }
+cpl-next-base = { path = "crates/cpl-next-base" }
 cpl-next-ir = { path = "crates/cpl-next-ir" }
 cpl-next-db = { path = "crates/cpl-next-db" }
 cpl-next-syntax = { path = "crates/cpl-next-syntax" }
