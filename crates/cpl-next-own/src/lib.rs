@@ -372,12 +372,8 @@ pub fn item_lends(
     let tys = globals.iter().map(|g| g.ty.clone()).collect();
     let rows: Vec<_> = globals.iter().map(|g| g.row.clone()).collect();
     let b = generic::Bodies::new(d, funcs, tys, &rows);
-    // A type parameter's storage is the caller's (R05.5.3): its body's errors are instance-only.
-    let concrete = |i: usize| {
-        let mut ps = BTreeSet::new();
-        b.funcs[i].locals.iter().for_each(|t| params_in(t, &mut ps));
-        ps.is_empty()
-    };
+    // A generic body is checked once, a type parameter moving as a heap value would (R05.2.4).
+    let concrete = |_: usize| true;
     let (sums, mut errors) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
     for i in (0..b.funcs.len()).filter(|&i| concrete(i)) {
         errors.extend(escape::escape_item(&b, i).into_iter().map(|m| (i, m)));
