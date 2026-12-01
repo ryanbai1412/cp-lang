@@ -893,13 +893,14 @@ pub struct MeldHeap<T: Ord>:
     /// together in any order is \(O(n \log n)\) in total
     /// traps: never
     /// example: `var a = MeldHeap.of([4, 2]); a.meld(MeldHeap.of([3, 1])); a.drain() == [1, 2, 3, 4]`
-    pub fn meld(mut self, other: MeldHeap<T>):
+    pub fn meld(mut self, var other: MeldHeap<T>):
         if other._h.is_empty: return
         if other._h.len <= _h.len:
             let h = _pool.adopt(other._pool, other._h)
             _h = _pool.meld(_h, h)
             return
-        var pool = other._pool
+        var pool = MeldHeaps<T>()
+        swap(mut pool, mut other._pool)
         let h = pool.adopt(_pool, _h)
         _h = pool.meld(other._h, h)
         _pool = pool
@@ -912,7 +913,7 @@ pub struct MeldHeap<T: Ord>:
     /// traps: never
     /// example: `var a = MeldHeap.of([4]); var b = MeldHeap.of([1]); a.absorb(mut b); a.peek == Some(1) and b.is_empty`
     pub fn absorb(mut self, mut other: MeldHeap<T>):
-        self.meld(other)
+        self.meld(other.take())
         other.clear()
 
     /// Add `delta` lazily to every element (for additive types).
@@ -1149,7 +1150,9 @@ pub struct MeldHeaps<T: Ord>:
         from.check(h)
         if h._root < 0: return Meld()
         let base = _nodes.len
-        if from._adds.len > 0 and _adds.len == 0: _adds = [None for _ in 0..base]
+        // Offsets are kept once either pool has any, even when this one is still empty.
+        let offsets = _adds.len > 0 or from._adds.len > 0
+        if offsets and _adds.len == 0: _adds = [None for _ in 0..base]
         var stack = [(h._root, -1, true)]
         while let (s, up, left) = stack.pop():
             let n = from._nodes[s]
@@ -1160,7 +1163,7 @@ pub struct MeldHeaps<T: Ord>:
             if n.r >= 0: stack.push((n.r, at, false))
             if n.l >= 0: stack.push((n.l, at, true))
             _nodes.push(n)
-            if _adds.len > 0: _adds.push(if from._adds.len > 0: from._adds[s] else: None)
+            if offsets: _adds.push(if from._adds.len > 0: from._adds[s] else: None)
         self.seal(base, h._len)
 
     // Drop every node; every earlier handle into the pool goes stale.

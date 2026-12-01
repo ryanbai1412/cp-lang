@@ -13417,6 +13417,10 @@ std-heap/meld-heap-add-all-survives-push.cp	run	canonical	pass
 std-heap/meld-heap-add-all-survives-push.cp	run	cpp	pass	
 std-heap/meld-heap-add-all-survives-push.cp	run	engine	pass	
 std-heap/meld-heap-add-all-survives-push.cp	run	interp	pass	
+std-heap/meld-heap-each-keeps-offsets.cp	check	next	pass	
+std-heap/meld-heap-each-keeps-offsets.cp	run	canonical	pass	
+std-heap/meld-heap-each-keeps-offsets.cp	run	engine	pass	
+std-heap/meld-heap-each-keeps-offsets.cp	run	interp	pass	
 std-heap/meld-heap-meld-either-way.cp	check	next	pass	
 std-heap/meld-heap-meld-either-way.cp	run	canonical	pass	
 std-heap/meld-heap-meld-either-way.cp	run	cpp	pass	
@@ -13535,7 +13539,7 @@ std-heap/minmaxheap-stress.cp	run	canonical	pass
 std-heap/minmaxheap-stress.cp	run	cpp	pass	
 std-heap/minmaxheap-stress.cp	run	engine	pass	
 std-heap/minmaxheap-stress.cp	run	interp	pass	
-std-heap/minmaxheap-take-1.cp	check	next	wrong-reject	own: std.heap:715:15: E0602: `self` is written here while `out`, which borrows it, is still used
+std-heap/minmaxheap-take-1.cp	check	next	wrong-reject	own: std.heap:727:15: E0602: `self` is written here while `out`, which borrows it, is still used
 std-heap/push-all-takes-any-seq.cp	check	next	pass	
 std-heap/push-all-takes-any-seq.cp	run	canonical	pass	
 std-heap/push-all-takes-any-seq.cp	run	engine	pass	
@@ -14478,7 +14482,7 @@ std-models/grid.cp	run	cpp	pass
 std-models/grid.cp	run	engine	pass	
 std-models/grid.cp	run	interp	pass	
 std-models/hash.cp	check	next	timeout	the interpreter passed 10 s
-std-models/heaps.cp	check	next	wrong-reject	own: std.heap:715:15: E0602: `self` is written here while `out`, which borrows it, is still used
+std-models/heaps.cp	check	next	wrong-reject	own: std.heap:727:15: E0602: `self` is written here while `out`, which borrows it, is still used
 std-models/historic-beats.cp	check	next	wrong-reject	own: program:16:10: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/indexed-heap.cp	check	next	pass	
 std-models/indexed-heap.cp	run	canonical	pass	
