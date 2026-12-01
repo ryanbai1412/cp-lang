@@ -29,7 +29,6 @@
 "cpl-next-lower -> cpl-diag" = 1
 "cpl-next-lower -> cpl-next-syntax" = 1
 "cpl-next-own -> cpl-diag" = 1
-"cpl-next-own -> cpl-next-decls" = 1
 "cpl-stress -> cpl-syntax" = 1
 
 [driver-surface]

@@ -3,9 +3,9 @@
 //! that name it is). `item(ItemId)` is the item's green node and the hash of its text, with no
 //! offsets in either, so an edit to one item changes only that item's answer; where the item
 //! sits in its file is `item_at(ItemId)`, the only answer a line added above it changes.
-use cpl_contract::{Definition, FileId};
+use cpl_contract::FileId;
 use cpl_diag::Diagnostic;
-use cpl_next_base::ids::{ItemId, SourceId};
+use cpl_next_base::ids::ItemId;
 use cpl_next_db::db::{Db, DbError, Input, Query};
 use cpl_next_syntax::ast::{self, AstNode};
 use cpl_next_syntax::{GreenNode, SyntaxNode};
@@ -237,28 +237,6 @@ impl Query for ItemAt {
     const NAME: &'static str = "item_at";
     fn compute(db: &Db, id: &ItemId) -> Result<Self::Value, DbError> {
         Ok(node(db, id)?.map(|(_, at)| at))
-    }
-}
-
-/// `source_of(SourceId)`: where a site is in its file, the site's span counted from its item's
-/// start. The only answer that turns a site into a file position, so a line added above the
-/// item moves this and nothing the site's events say.
-pub struct SourceOf;
-impl Query for SourceOf {
-    type Key = SourceId;
-    type Value = Option<Definition>;
-    const NAME: &'static str = "source_of";
-    fn compute(db: &Db, site: &SourceId) -> Result<Self::Value, DbError> {
-        let Some(at) = db.get::<ItemAt>(&site.item)? else {
-            return Ok(None);
-        };
-        let mut span = site.span;
-        span.start += at;
-        span.end += at;
-        Ok(Some(Definition {
-            path: site.item.file.path().into(),
-            span,
-        }))
     }
 }
 

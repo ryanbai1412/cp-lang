@@ -7,7 +7,6 @@
 //! with the field path kept, so `p.a` and `p.b` do not overlap (R05.8.1). A call through a
 //! function value is the join of the closures its set can hold; a set that is a parameter
 //! of the fn stays symbolic in the summary and is filled in at each call.
-use cpl_next_decls::views::Signatures;
 use cpl_next_ir::ir::{sets, Arg, Expr, Func, Place, Site, Stmt, Target, EK};
 use cpl_next_ir::last::Last;
 use cpl_next_ir::prog::{CTy, Program};
@@ -15,6 +14,7 @@ use cpl_next_ty::ty::*;
 use std::collections::{BTreeSet, HashMap};
 mod drops;
 mod escape;
+mod inputs;
 pub use drops::expand_calls;
 mod inst;
 mod lend;
@@ -317,19 +317,20 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
     }
 }
 
+pub use inputs::OwnInputs;
 pub use inst::{after, Bound, Owned};
 pub use lend::{mark as lend_marks, LendSig, LendSigs};
 /// The `@cache` rule's and the lender rule's findings (R05.6.3) on the bodies as written.
 /// What one body group, as written, breaks: the rules ownership checks on generic IR, which
 /// an uncalled fn has no instance for.
 pub(crate) fn as_written<'a>(
-    d: &dyn Signatures,
+    d: &dyn OwnInputs,
     funcs: impl IntoIterator<Item = &'a Func<Ty>>,
 ) -> Vec<cpl_next_base::msg::Msg> {
     let funcs: Vec<&Func<Ty>> = funcs.into_iter().collect();
     let mut found = inst::cache_calls(d, &funcs);
     // A trait's required method has no body to check; each impl's has its own.
-    let bodied = |f: &&Func<Ty>| !f.key.decl().is_some_and(|g| d.f(g).bodiless());
+    let bodied = |f: &&Func<Ty>| !f.key.decl().is_some_and(|g| d.bodiless(g));
     let mut fs: Vec<_> = funcs.iter().copied().filter(bodied).collect();
     fs.sort_by_key(|f| (f.line, &f.shown));
     found.extend(escape::lenders_lend(fs));

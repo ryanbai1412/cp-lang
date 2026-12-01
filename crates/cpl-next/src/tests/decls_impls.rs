@@ -24,8 +24,8 @@ fn at(tr: TraitId, args: Vec<Ty>) -> TraitRef {
 /// given the two fit alike, so neither is the choice.
 #[test]
 fn a_traits_arguments_pick_its_impl() {
-    let std = (crate::front::std_db())
-        .and_then(|db| db.get::<crate::front::StdDecls>(&()))
+    let std = crate::tests::warm()
+        .get::<crate::front::StdDecls>(&())
         .unwrap();
     let d = &std.0.d;
     let c = Choice::new(Impls {
@@ -45,8 +45,8 @@ fn a_traits_arguments_pick_its_impl() {
 /// The memo keeps `choose`'s answers, so asking in another order gives the same ones.
 #[test]
 fn choices_do_not_depend_on_the_order_they_are_asked() {
-    let std = (crate::front::std_db())
-        .and_then(|db| db.get::<crate::front::StdDecls>(&()))
+    let std = crate::tests::warm()
+        .get::<crate::front::StdDecls>(&())
         .unwrap();
     let d = &std.0.d;
     let (show, into) = (trait_named(d, "Show"), trait_named(d, "Into"));
@@ -89,8 +89,8 @@ fn choices_do_not_depend_on_the_order_they_are_asked() {
 /// `impls_on` asks only the traits an impl's head may fit, and answers as asking every one.
 #[test]
 fn impls_on_answers_as_asking_every_trait() {
-    let std = (crate::front::std_db())
-        .and_then(|db| db.get::<crate::front::StdDecls>(&()))
+    let std = crate::tests::warm()
+        .get::<crate::front::StdDecls>(&())
         .unwrap();
     let d = &std.0.d;
     let c = Choice::new(Impls::of(d));

@@ -2,9 +2,9 @@
 //! no closure that shares a `var` outlives its frame (R05.10), checked over the linked
 //! instances once own has walked them.
 
+use crate::inputs::OwnInputs;
 use cpl_diag::codes;
-use cpl_next_decls::diag::Msg;
-use cpl_next_decls::views::Signatures;
+use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Arg, Expr, Func, FuncKey, IrStage, Stmt, Target, EK};
 use cpl_next_ir::prog::{CTy, InstKey, Program};
 
@@ -74,7 +74,7 @@ pub(crate) fn lenders_lend<'a, T: IrStage + 'a>(
 
 /// A closure that shares a `var` of the fn around it is lent: it cannot be returned (spec R05.10).
 /// Nor can it be stored through a `mut` parameter.
-pub(crate) fn escape(d: &dyn Signatures, p: &Program) -> Vec<Msg> {
+pub(crate) fn escape(d: &dyn OwnInputs, p: &Program) -> Vec<Msg> {
     // `made` keeps the closures the returning fn itself makes: one passed in through a
     // container's `new` or `at` captures what its maker's frame holds, which outlives them.
     fn holds_ref(
@@ -108,7 +108,7 @@ pub(crate) fn escape(d: &dyn Signatures, p: &Program) -> Vec<Msg> {
         let made = |k: &InstKey| match (owner, &k.func) {
             (Some(g), FuncKey::Lambda(_)) => {
                 let o = (p.index.get(k)).and_then(|&i| p.insts.get(i)?.maker.as_ref()?.decl());
-                o == Some(g) || o.is_some_and(|o| matches!(d.f(o).region, Some((false, _))))
+                o == Some(g) || o.is_some_and(|o| d.generator(o))
             }
             (Some(_), _) => false,
             (None, _) => true,

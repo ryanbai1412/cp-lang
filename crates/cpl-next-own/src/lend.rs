@@ -9,9 +9,7 @@
 //!
 //! A body reads what each fn it calls lends from that fn's own answer ([`LendSigs`]), so a
 //! body is marked alone; a recursive cycle of fns settles as the answers' least fixpoint.
-use cpl_next_decls::decls::SelfMode;
-use cpl_next_decls::views::lends;
-use cpl_next_decls::views::Signatures;
+use crate::inputs::OwnInputs;
 use cpl_next_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Place, Stmt, Target, EK,
 };
@@ -38,7 +36,7 @@ pub trait LendSigs {
 /// marked where the group puts a lent value in one, and `mutable` says which are `var`s.
 /// Returns what each declared fn's body of the group lends its callers.
 pub fn mark(
-    d: &dyn Signatures,
+    d: &dyn OwnInputs,
     funcs: &mut HashMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
     mutable: &[bool],
@@ -97,7 +95,7 @@ fn sig_of(lowered: &Func<Ty>, marked: &Func<Ty>) -> LendSig {
 /// Gives each value put in a binding the marks the binding took from another, back through
 /// the temps it was built in: a `None` it starts as is an option of the view a loop later
 /// puts there (R05.7.6), so all its values have one form.
-fn settle(d: &dyn Signatures, f: &mut Func<Ty>, globals: &[Ty]) {
+fn settle(d: &dyn OwnInputs, f: &mut Func<Ty>, globals: &[Ty]) {
     // The fields of each struct the fn builds, for the values settled into them.
     let mut fields: HashMap<StructId, Vec<Ty>> = HashMap::new();
     visit_types(
@@ -105,7 +103,7 @@ fn settle(d: &dyn Signatures, f: &mut Func<Ty>, globals: &[Ty]) {
         &mut |t| {
             if let Ty::Struct(s, ..) = t.unlent() {
                 (fields.entry(*s))
-                    .or_insert_with(|| d.s(*s).fields.iter().map(|(_, t)| t.clone()).collect());
+                    .or_insert_with(|| d.fields(*s).iter().map(|(_, t)| t.clone()).collect());
             }
         },
         &mut |_| {},
@@ -184,7 +182,7 @@ fn settle_value(
 
 /// A fn's declared parameter types, receiver first, and its result type.
 struct Lw<'a> {
-    d: &'a dyn Signatures,
+    d: &'a dyn OwnInputs,
     sigs: &'a dyn LendSigs,
     funcs: &'a mut HashMap<FuncKey, Func<Ty>>,
     globals: &'a mut [Ty],
@@ -210,7 +208,7 @@ impl Lw<'_> {
     fn decl_body(&mut self, k: &FuncKey) {
         let held = match k {
             FuncKey::Decl(id) | FuncKey::Ctx(id, _) => {
-                let holds = lends(self.d, *id);
+                let holds = self.d.lends(*id);
                 let Some(f) = self.funcs.get(k) else { return };
                 (f.params.iter().enumerate())
                     .filter(|(i, _)| holds.contains(i))
@@ -349,15 +347,13 @@ impl Lw<'_> {
     /// Which argument of a call to `target` is its variadic pack.
     fn pack(&self, target: &Target<Ty>) -> Option<usize> {
         let Target::Fn(f) = target else { return None };
-        let fd = self.d.f(f.decl);
-        let recv = (fd.self_mode != SelfMode::None) as usize;
-        fd.params.iter().position(|p| p.variadic).map(|i| i + recv)
+        self.d.variadic(f.decl)
     }
     fn args(&mut self, fr: &mut Fr, target: &Target<Ty>, args: &mut [Arg<Ty>]) {
         let pack = self.pack(target);
         // R05.5.3: an owned local the result holds, read for the last time, moves in.
         if let Target::Fn(f) = target {
-            let holds = lends(self.d, f.decl);
+            let holds = self.d.lends(f.decl);
             for (i, a) in args.iter_mut().enumerate() {
                 if holds.contains(&i) && moves_in(fr, a) {
                     if let Arg::Value(Expr {
@@ -410,7 +406,7 @@ impl Lw<'_> {
         let Some(LendSig { params: ps, .. }) = self.sigs.sig(f.decl) else {
             return;
         };
-        let holds = lends(self.d, f.decl);
+        let holds = self.d.lends(f.decl);
         for (i, (decl, a)) in ps.iter().zip(args).enumerate() {
             if let Some(t) = self.arg_ty(fr, a) {
                 rebind(decl, &t, &mut f.targs);
@@ -587,7 +583,7 @@ impl Lw<'_> {
             return;
         };
         let mut ts = ts.clone();
-        for (x, (_, f)) in xs.iter_mut().zip(&self.d.s(*d).fields) {
+        for (x, (_, f)) in xs.iter_mut().zip(self.d.fields(*d)) {
             let t = match &x.kind {
                 EK::Copy(p) => self.place_ty(fr, p),
                 _ => None,
@@ -623,13 +619,13 @@ impl Lw<'_> {
                 let Ty::Struct(d, ts, ss) = self.place_ty(fr, b)?.unlent().clone() else {
                     return None;
                 };
-                let s = self.d.s(d);
+                let fields = self.d.fields(d);
                 Some(
                     Subst {
                         tys: &ts,
                         sets: &ss,
                     }
-                    .ty(&s.fields.get(*i)?.1),
+                    .ty(&fields.get(*i)?.1),
                 )
             }
             // A lent capture read where it points, or a reference followed, is its pointee.

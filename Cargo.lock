@@ -370,7 +370,6 @@ version = "0.3.0"
 dependencies = [
  "cpl-diag",
  "cpl-next-base",
- "cpl-next-decls",
  "cpl-next-ir",
  "cpl-next-ty",
 ]

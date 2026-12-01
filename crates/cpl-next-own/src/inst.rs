@@ -4,12 +4,10 @@
 //! instance (`Target::Inst`), and a call through a fn value calls each closure of its set, so
 //! nothing here widens a set or folds a trait's impls.
 use crate::escape::escape;
+use crate::inputs::OwnInputs;
 use crate::{overlap, Fx, Pl, Root, Step};
 use cpl_diag::codes;
-use cpl_next_decls::decls::{Owner, SelfMode};
-use cpl_next_decls::diag::Msg;
-use cpl_next_decls::views::lends;
-use cpl_next_decls::views::Signatures;
+use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::{Arg, Expr, IrStage, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
@@ -27,7 +25,7 @@ pub(crate) struct Summary {
 }
 
 pub(crate) struct Walk<'a> {
-    pub d: &'a dyn Signatures,
+    pub d: &'a dyn OwnInputs,
     pub p: &'a Program,
     /// Each global's name, and whether it is a `var` or a temporary.
     pub globals: &'a [cpl_next_ir::ir::GlobalRow],
@@ -273,7 +271,7 @@ impl Walk<'_> {
     }
     fn declares_lends(&self, i: usize) -> bool {
         match self.p.insts.get(i).map(|f| &f.key) {
-            Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => self.d.f(*f).lends.is_some(),
+            Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => self.d.declares_lends(*f),
             _ => false,
         }
     }
@@ -665,7 +663,7 @@ impl Walk<'_> {
     /// The arguments an instance's result lends, receiver first (R05.5.3).
     fn lends(&self, i: usize) -> BTreeSet<usize> {
         match self.p.insts.get(i).map(|f| &f.key) {
-            Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => lends(self.d, *f),
+            Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => self.d.lends(*f),
             _ => BTreeSet::new(),
         }
     }
@@ -1484,14 +1482,14 @@ impl Walk<'_> {
     /// R6: a fn returns a borrow only of what its signature lends (R05.5.3, R05.6.1).
     /// The `@cache` field of `self` that the lends result `e` would borrow (R05.10.9).
     fn lends_cache(&self, e: &Expr<CTy>) -> Option<String> {
-        use cpl_next_decls::decls::{Owner, SelfMode};
         let (FuncKey::Decl(fid) | FuncKey::Ctx(fid, _)) = self.f().key else {
             return None;
         };
-        let fd = self.d.f(fid);
-        let (Some(Owner::Struct(s)), Some(_), true) =
-            (fd.owner, &fd.lends, fd.self_mode != SelfMode::None)
-        else {
+        let (Some(s), true, true) = (
+            self.d.method_of(fid),
+            self.d.declares_lends(fid),
+            self.d.has_receiver(fid),
+        ) else {
             return None;
         };
         let cached = |p: &Place| {
@@ -1499,9 +1497,8 @@ impl Walk<'_> {
             let (Some(Step::Field(i)), Some(me)) = (q.path.first(), self.f().params.first()) else {
                 return None;
             };
-            let sd = self.d.s(s);
-            (q.root == Root::Local(me.0) && sd.cached.get(*i) == Some(&true))
-                .then(|| self.d.text(sd.fields[*i].0).to_string())
+            (q.root == Root::Local(me.0) && self.d.cached(s).get(*i) == Some(&true))
+                .then(|| self.d.text(self.d.fields(s)[*i].0).to_string())
         };
         match &e.kind {
             EK::Copy(p) | EK::Lent(p) | EK::AddrOf(p) | EK::Pass(p, ..) => cached(p),
@@ -1591,16 +1588,12 @@ fn fresh(
 }
 
 /// Ownership of every instance link made: callees first, each summarized for its callers.
-fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned {
+fn run(d: &dyn OwnInputs, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned {
     // A literal the program wrote (`[a, b]` through the `@literal("[]")` impl, `"s"` through
     // `@role(str_literal)`) is the program's value, not a call's temporary (R07.5.10).
-    let list = d.sym("[]").and_then(|op| d.literal_trait(op));
     let literals = (p.insts.iter().enumerate())
         .filter(|(_, f)| match &f.key {
-            FuncKey::Decl(f) | FuncKey::Ctx(f, _) => {
-                d.role_fn(Role::StrLiteral) == Some(*f)
-                    || matches!(d.f(*f).owner, Some(Owner::Impl(k)) if Some(d.imp(k).trait_.tr) == list)
-            }
+            FuncKey::Decl(f) | FuncKey::Ctx(f, _) => d.literal_maker(*f),
             _ => false,
         })
         .map(|(i, _)| i)
@@ -1609,7 +1602,7 @@ fn run(d: &dyn Signatures, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) 
     // moves in, unless the signature says the result `lends` it.
     let receivers = (p.insts.iter().enumerate())
         .filter(|(_, f)| match &f.key {
-            FuncKey::Decl(f) | FuncKey::Ctx(f, _) => d.f(*f).self_mode != SelfMode::None,
+            FuncKey::Decl(f) | FuncKey::Ctx(f, _) => d.has_receiver(*f),
             _ => false,
         })
         .map(|(i, _)| i)
@@ -1823,19 +1816,17 @@ fn calls_in<'b, T: IrStage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
 /// R05.10.12: a method holding a lend into a `@cache` field of `self` calls no fn value, which
 /// could reach the struct and write the field under that lend. A rule on the body as written, so
 /// it reads generic IR: an uncalled method has no instance.
-pub(crate) fn cache_calls(d: &dyn Signatures, funcs: &[&Func<Ty>]) -> Vec<Msg> {
-    use cpl_next_decls::decls::{Owner, SelfMode};
+pub(crate) fn cache_calls(d: &dyn OwnInputs, funcs: &[&Func<Ty>]) -> Vec<Msg> {
     let mut fs = funcs.to_vec();
     fs.sort_by(|a, b| cpl_next_ir::order::Ordered::cmp_in(&a.key, &b.key, d));
     let mut out = Vec::new();
     for g in fs {
         let k = &g.key;
         let FuncKey::Decl(fid) = k else { continue };
-        let fd = d.f(*fid);
-        let (Some(Owner::Struct(s)), true) = (fd.owner, fd.self_mode != SelfMode::None) else {
+        let (Some(s), true) = (d.method_of(*fid), d.has_receiver(*fid)) else {
             continue;
         };
-        let cached = &d.s(s).cached;
+        let cached = d.cached(s);
         let Some(me) = g.params.first().map(|p| p.0) else {
             continue;
         };
@@ -1946,7 +1937,7 @@ pub struct Bound {
 /// `written`, the bodies link reached as lowered, break as written ([`crate::as_written`]),
 /// then settles their passed places.
 pub fn after<'a>(
-    d: &dyn Signatures,
+    d: &dyn OwnInputs,
     p: &mut Program,
     written: impl IntoIterator<Item = &'a Func<Ty>>,
 ) -> Owned {

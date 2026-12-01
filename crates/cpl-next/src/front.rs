@@ -359,13 +359,6 @@ pub fn set_std(db: &Db, texts: &[(String, Arc<str>)]) -> Result<(), DbError> {
     db.set::<StdModules>((), texts.iter().map(|(n, _)| n.clone()).collect())
 }
 
-/// A database holding only the std this binary carries.
-pub fn std_db() -> Result<Db, DbError> {
-    let db = Db::default();
-    set_std(&db, &std_texts(None))?;
-    Ok(db)
-}
-
 /// What [`parse`] reads from one file.
 struct FileItems {
     items: Items,

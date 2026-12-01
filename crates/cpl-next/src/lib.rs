@@ -9,6 +9,7 @@
 mod consts;
 pub mod facade;
 mod front;
+mod inputs;
 pub mod interact;
 pub mod linked;
 pub mod trace;
@@ -449,7 +450,11 @@ impl<'a> Reached<'a> {
     ) -> (inst::Program, Vec<inst::Reach>, own::Owned) {
         let (mut prog, reach) = self.link(trace, values, fns, events);
         let bodies: Vec<ir::Func<ty::Ty>> = linked_bodies(self, &reach).map(|(_, f)| f).collect();
-        let owned = own::after(self.items, &mut prog, self.top.funcs.iter().chain(&bodies));
+        let owned = own::after(
+            &inputs::OwnView(self.items),
+            &mut prog,
+            self.top.funcs.iter().chain(&bodies),
+        );
         (prog, reach, owned)
     }
     fn link(
@@ -698,7 +703,7 @@ pub(crate) fn lend_marks(
     mutable: &[bool],
     sigs: &dyn own::LendSigs,
 ) -> HashMap<ty::FnId, own::LendSig> {
-    own::lend_marks(d, funcs, globals, mutable, sigs)
+    own::lend_marks(&inputs::OwnView(d), funcs, globals, mutable, sigs)
 }
 
 /// `es`, said by `stage`, but for what lies where the parser could not read.

@@ -1,9 +1,9 @@
-use crate::front::{std_db, StdComponents};
+use crate::front::StdComponents;
 use cpl_next_decls::decls::*;
 
 #[test]
 fn std_made_by_groups_is_std_made_whole() {
-    let db = std_db().unwrap();
+    let db = crate::tests::warm();
     let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
     let whole = cpl_next_decls::decls::read::prepare_read(&mods, &reads, &records);
@@ -55,7 +55,7 @@ fn std_made_by_groups_is_std_made_whole() {
 /// group after it, and std_derived still gives its structs their `Random` impls.
 #[test]
 fn a_module_naming_no_trait_gets_no_edge_to_it() {
-    let db = std_db().unwrap();
+    let db = crate::tests::warm();
     let (mods, _, _) = crate::front::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
     let std = db.get::<crate::front::StdIndexed>(&()).unwrap();
@@ -97,7 +97,7 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
 /// `use std.rand.Rng` names `std.rand` as `use std.rand.{Rng}` does: std.lazy's group reads it.
 #[test]
 fn an_item_path_use_reads_its_module() {
-    let db = std_db().unwrap();
+    let db = crate::tests::warm();
     let groups = db.get::<StdComponents>(&()).unwrap();
     let std = db.get::<crate::front::StdIndexed>(&()).unwrap();
     let group = |n: &str| {
@@ -112,7 +112,7 @@ fn an_item_path_use_reads_its_module() {
 /// `Option`'s, which no group of std.tree's makes.
 #[test]
 fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
-    let db = std_db().unwrap();
+    let db = crate::tests::warm();
     let made = cpl_next_decls::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
     let d = &made.d;
     assert!(d.impls.iter().any(|im| {
