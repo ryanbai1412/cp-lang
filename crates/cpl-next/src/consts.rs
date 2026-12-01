@@ -7,7 +7,7 @@ use check::ConstError;
 use cpl_diag::{codes, Code};
 use cpl_next_db::db::{Db, DbError};
 use cpl_next_decls::views::Bodies;
-use cpl_next_decls::{decls::Decls, modules, modules::Loaded};
+use cpl_next_decls::{decls::Decls, modules::Loaded};
 use cpl_next_engine::Stop;
 use cpl_next_ir::build::Build;
 use cpl_next_ir::ids::{ItemId, SourceId};
@@ -130,7 +130,7 @@ impl RunKey {
 /// of the generic calls it makes as the program's build decides them.
 pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError> {
     let d = linked::declared(db, &k.scope)?;
-    let loaded = load(db, &k.scope);
+    let loaded = linked::loaded(db, &k.scope);
     let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
     let consts = k.values(db);
     let mut c = crate::checker(
@@ -156,7 +156,7 @@ pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError>
 /// ([`crate::mark_top`]).
 pub(crate) fn marked_run_top(db: &Db, k: &RunKey) -> Result<lower::Lowered, DbError> {
     let d = linked::declared(db, &k.scope)?;
-    let loaded = load(db, &k.scope);
+    let loaded = linked::loaded(db, &k.scope);
     let t = db.get::<linked::RunTop>(k)?.0;
     let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
     let mut low = lower::lower(&d, &t, k.build.checks, &k.values(db), &loaded);
@@ -171,12 +171,6 @@ fn statements(ids: &[ItemId], items: &dyn Bodies) -> Vec<(ItemId, next::Item)> {
         .collect()
 }
 
-fn load(db: &Db, scope: &Scope) -> Loaded {
-    match scope {
-        Scope::Program(root) => modules::load(db, root),
-        Scope::Std => modules::load_std(db),
-    }
-}
 
 /// `const_at(scope, build, tops, at)`: the value of the constant expression at `at`: the
 /// batch's, or worked out by a run of its own. One that reads itself has none.
@@ -215,7 +209,7 @@ pub(crate) fn const_at(
         return Ok(Err(ConstError::Failed(Box::new(Msg::at(at.clone(), msg)))));
     }
     let d = linked::declared(db, scope)?;
-    let loaded = load(db, scope);
+    let loaded = linked::loaded(db, scope);
     let r = Run::new(db, &d, &loaded, scope, build, tops, running);
     Ok(match expr_at(&loaded, at) {
         // A literal is its value: no program is checked to read it (std's `NTT_P1`, which
@@ -242,7 +236,7 @@ pub(crate) fn const_batch(
     tops: bool,
 ) -> Result<BTreeMap<Key, Value>, DbError> {
     let d = linked::declared(db, scope)?;
-    let loaded = load(db, scope);
+    let loaded = linked::loaded(db, scope);
     Run::new(db, &d, &loaded, scope, build, tops, &[]).batch()
 }
 
@@ -250,7 +244,7 @@ pub(crate) fn const_batch(
 /// by name; it reads itself when it is among them.
 pub(crate) fn const_reads(db: &Db, scope: &Scope, key: &Key) -> Result<BTreeSet<Key>, DbError> {
     let d = linked::declared(db, scope)?;
-    let loaded = load(db, scope);
+    let loaded = linked::loaded(db, scope);
     let Some(e) = expr_at(&loaded, &key.0.at(key.1)) else {
         return Ok(BTreeSet::new());
     };
