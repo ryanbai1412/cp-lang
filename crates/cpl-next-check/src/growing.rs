@@ -75,9 +75,12 @@ impl Named<'_> {
     fn ty(&mut self, t: &Ty, depth: i64, out: &mut Vec<(Slot, i64)>) {
         match t {
             Ty::Param(i) | Ty::AnyRange(i) => out.push((Slot::Ty(*i), depth)),
-            Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::RangeTo(t, ..) => {
-                self.ty(t, depth + 1, out)
-            }
+            Ty::Raw(t)
+            | Ty::Ref(t)
+            | Ty::Lent(t)
+            | Ty::Mut(t)
+            | Ty::Lends(t)
+            | Ty::RangeTo(t, ..) => self.ty(t, depth + 1, out),
             Ty::RangeEnds { lo, hi, .. } => {
                 for e in [lo, hi] {
                     if let End::Of(t) = e {

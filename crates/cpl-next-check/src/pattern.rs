@@ -1134,6 +1134,7 @@ pub(super) fn retag(t: &Ty, from: &crate::DomId, to: &crate::DomId) -> Ty {
         Ty::Raw(e) => Ty::Raw(Box::new(r(e))),
         Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(r(e)), *m, *lo, *k),
         Ty::Mut(e) => Ty::Mut(Box::new(r(e))),
+        Ty::Lends(e) => Ty::Lends(Box::new(r(e))),
         Ty::Ref(e) => Ty::Ref(Box::new(r(e))),
         Ty::Lent(e) => Ty::Lent(Box::new(r(e))),
         Ty::Struct(d, ts, ss) => Ty::Struct(*d, ts.iter().map(r).collect(), ss.clone()),

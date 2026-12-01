@@ -41,7 +41,7 @@ impl Positions for Int:
 /// non-commutative operations work. `SegTree<Int, T>(op, over: lo..hi)` covers a huge range
 /// instead, making nodes on first touch: every call is \(O(\log(hi - lo))\) and makes at most
 /// \(2 \log_2(hi - lo)\) nodes, so memory grows with the positions touched, not with `hi - lo`.
-pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
+pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     var t: List<T>
     var lz: List<F>
     var has_lz: List<Bool>
@@ -156,7 +156,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
             has_lz = [false]
         let _ = self.grow(0, size)
 
-    fn blank_at(self, nl: Int, nr: Int) -> T:
+    fn blank_at(self, nl: Int, nr: Int) -> lends T:
         if nr <= n: return blank[ctz(nr - nl)]
         if nl >= n: return m.id
         part[ctz(nr - nl)]
@@ -220,7 +220,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
         self.pull_node(p, lc[p], rc[p], self.width(p, nl, nr))
 
     fn fold_at(self, p: Int, nl: Int, nr: Int, lo: Int, hi: Int, pend: ?F) -> T:
-        if hi <= nl or nr <= lo: return m.id
+        if hi <= nl or nr <= lo: return m.id.clone()
         if lo <= nl and nr <= hi: return self.seen(pend, p, nl, nr)
         let down = self.below(pend, p)
         let mid = (nl + nr) / 2
@@ -232,14 +232,14 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
         if x < mid: self.pull_path(lc[p], nl, mid, x) else: self.pull_path(rc[p], mid, nr, x)
         self.pull_node(p, lc[p], rc[p], self.width(p, nl, nr))
 
-    fn build(m: Monoid<T>, a: ?[D]T, fill: ?T) -> SegTree<D, T, F>:
+    fn build(var m: Monoid<T>, a: ?[D]T, fill: ?T) -> SegTree<D, T, F>:
         let size = bit_ceil(D.count())
         var t = List.filled(2 * size, m.id)
         if let init = a:
             assert fill == None, "pass either `a` or `fill`, not both"
             for i in 0..D.count(): t[size + i] = init[D.at(i)]
         elif let v = fill:
-            for i in 0..D.count(): t[size + i] = v
+            for i in 0..D.count(): t[size + i] = v.clone()
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
         SegTree(m, t, [], [], size, 0, None, None)
 
@@ -250,7 +250,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
             assert fill == None, "pass either `a` or `fill`, not both"
             for i in 0..D.count(): t[size + i] = init[D.at(i)]
         elif let v = fill:
-            for i in 0..D.count(): t[size + i] = v
+            for i in 0..D.count(): t[size + i] = v.clone()
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
         SegTree(
             m,
@@ -308,7 +308,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
 
     // Node `p`'s value with `pend`, the tags its ancestors hold, applied.
     fn seen(self, pend: ?F, p: Int, nl: Int, nr: Int) -> T:
-        let v = if p == 0: self.blank_at(nl, nr) else: t[p]
+        let v = if p == 0: self.blank_at(nl, nr) else: t[p].clone()
         if let f = pend:
             let w = self.width(p, nl, nr)
             if w > 0: return act!.apply(f, v, w)
@@ -316,9 +316,9 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
 
     // The tags pending above `p`'s children: `pend`, after `p`'s own.
     fn below(self, pend: ?F, p: Int) -> ?F:
-        if act == None or not has_lz[p]: return pend
+        if act == None or not has_lz[p]: return pend.clone()
         if let f = pend: return Some(act!.compose(f, lz[p]))
-        Some(lz[p])
+        Some(lz[p].clone())
 
     // Walk right from `from` under node `p` (covering `nl..nr`), folding the leaves `ok` holds on
     // into `acc` (None before the first): the first leaf where `ok` fails, or -1. Reads pending
@@ -352,7 +352,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
         self.left_from(self.kid(p, false), nl, mid, to, down, mut acc, ok)
 
     // `x`, folded over `n` leaves under node `p`, with the tags of `p`'s ancestors applied.
-    fn lift(self, x: T, n: Int, p: Int) -> T:
+    fn lift(self, var x: T, n: Int, p: Int) -> T:
         if n == 0: return x
         var (v, q) = (x, p)
         unchecked:
@@ -447,11 +447,11 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
         m.op(a, b)
 
     fn fold_tagged(self, lo: Int, hi: Int) -> T:
-        if lc.len > 0: return if lo < hi: self.fold_at(1, 0, size, self.slot(lo), self.slot(hi - 1) + 1, None) else: m.id
+        if lc.len > 0: return if lo < hi: self.fold_at(1, 0, size, self.slot(lo), self.slot(hi - 1) + 1, None) else: m.id.clone()
         var (l, h) = (lo + size, hi + size)
         var (a, b) = (m.id, m.id)
         let f = act!
-        if let set = f.replaces: return if lo < hi: self.fold_set(1, 0, size, lo, hi, set) else: m.id
+        if let set = f.replaces: return if lo < hi: self.fold_set(1, 0, size, lo, hi, set) else: m.id.clone()
         // `a` folds `na` leaves under node `l - 1`, `b` folds `nb` under node `h`; each takes the
         // tags of the nodes it climbs through, so nothing is pushed.
         var (na, nb, w) = (0, 0, 1)
@@ -475,7 +475,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
     // Top-down fold that answers from the first tag that sets its whole span.
     fn fold_set(self, p: Int, nl: Int, nr: Int, lo: Int, hi: Int, set: F -> Bool) -> T:
         unchecked:
-            if lo <= nl and nr <= hi: return t[p]
+            if lo <= nl and nr <= hi: return t[p].clone()
             let w = min(nr, hi) - max(nl, lo)
             let tagged = has_lz[p]
             if tagged and set(lz[p]): return act!.apply(lz[p], t[p], w)
@@ -567,7 +567,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
     /// traps: when `i` is outside `D`
     /// example: `SegTree(+, [4, 5, 6]).get(1) == 5`
     /// example: `var s = SegTree(act: assign, a: [1, 2, 3]); s.apply(0..2, Some(9)); s.get(1) == 9`
-    pub fn get(self, i: D) -> T:
+    pub fn get(self, i: D) -> lends T:
         if lc.len > 0:
             let x = self.slot(i.ord)
             var (p, nl, nr) = (1, 0, size)
@@ -661,7 +661,7 @@ pub struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>):
     /// empty: `SegTree<0..0, Int>(+).all == 0 and SegTree<0..0, Int>(max).all == Int.MIN and SegTree<0..0, ?Int>(max.opt()).all == None`
     /// traps: never
     /// example: `SegTree(max, [3, 9, 4]).all == 9`
-    @get pub fn all(self) -> T = t[1]
+    @get pub fn all(self) -> lends T = t[1]
 
     /// The operation the tree folds with, as its `(id, op)` pair.
     ///
@@ -1527,7 +1527,7 @@ pub struct DynamicOrderTree<D, T>:
     /// cost: \(O(1)\)
     /// traps: when `i` is outside `D`
     /// example: `var t = DynamicOrderTree([3, 1, 4]); t.set(2, 9); t.get(2) == 9`
-    pub fn get(self, i: D) -> T = val[i.ord]
+    pub fn get(self, i: D) -> lends T = val[i.ord]
 
     /// The number of positions in `r` whose value is `< x`.
     ///

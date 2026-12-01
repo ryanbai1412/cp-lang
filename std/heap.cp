@@ -62,7 +62,7 @@ pub struct Heap<T: Ord>:
     /// var h = Heap.of([3, 1, 2], by: desc)
     /// h.pop() == Some(3)
     /// ```
-    pub fn of<K: Ord>(xs: List<T>, by: ?(T -> K) = None) -> Heap<T>:
+    pub fn of<K: Ord>(var xs: List<T>, by: ?(T -> K) = None) -> Heap<T>:
         var h: Heap<T> = Heap.new(by:)
         h.xs = xs
         var i = h.xs.len / 2
@@ -601,7 +601,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// empty: `MinMaxHeap<Int>.of([]).len == 0`
     /// traps: never
     /// example: `var h = MinMaxHeap.of([3, 1, 4, 1, 5]); h.pop_last() == Some(5) and h.pop_first() == Some(1) and h.first == Some(1)`
-    pub fn of(xs: List<T>) -> MinMaxHeap<T>:
+    pub fn of(var xs: List<T>) -> MinMaxHeap<T>:
         var h = MinMaxHeap(_xs: xs, lt: None)
         var i = xs.len / 2
         while i > 0:
@@ -814,7 +814,7 @@ pub struct MeldHeap<T: Ord>:
     /// empty: `MeldHeap<Int>.of([]).peek == None`
     /// traps: never
     /// example: `MeldHeap.of([4, 2, 3]).peek == Some(2)`
-    pub fn of(xs: List<T>) -> MeldHeap<T>:
+    pub fn of(var xs: List<T>) -> MeldHeap<T>:
         var pool: MeldHeaps<T> = MeldHeaps()
         let h = pool.of(xs)
         MeldHeap(_pool: pool, _h: h)
@@ -1026,7 +1026,7 @@ pub struct MeldHeaps<T: Ord>:
     /// empty: `var p = MeldHeaps<Int>(); let h = p.of([]); p.top(h) == None`
     /// traps: never
     /// example: `var p = MeldHeaps<Int>(); let h = p.of([4, 2, 3]); p.top(h) == Some(2)`
-    pub fn of(mut self, xs: List<T>) -> Meld<T>:
+    pub fn of(mut self, var xs: List<T>) -> Meld<T>:
         var q = [self.node(x) for x in xs]
         var i = 0
         while i + 1 < q.len:
@@ -1365,7 +1365,7 @@ pub struct MaxHeap<T: Ord>:
     /// empty: `MaxHeap<Int>.of([]).len == 0`
     /// traps: never
     /// example: `var h = MaxHeap.of([3, 1, 2]); h.pop() == Some(3) and h.len == 2`
-    pub fn of(xs: List<T>) -> MaxHeap<T> = MaxHeap(h: Heap<Desc<T>>.of([desc(x) for x in xs]))
+    pub fn of(var xs: List<T>) -> MaxHeap<T> = MaxHeap(h: Heap<Desc<T>>.of([desc(x) for x in xs]))
 
     /// Number of elements currently in the heap.
     ///

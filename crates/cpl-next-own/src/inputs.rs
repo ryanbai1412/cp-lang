@@ -13,6 +13,10 @@ pub trait Cx: cpl_next_ir::order::Keys {
     /// The type parameters of fn `f` that are plain in its body: bound `Copy`, or a domain's
     /// positions (R05.2.4).
     fn copy_params(&self, f: FnId) -> BTreeSet<usize>;
+    /// How fn `f` takes each parameter, receiver first: read, `mut` or `var` (R05.2.3).
+    fn modes(&self, f: FnId) -> Vec<cpl_next_ir::ir::Mode>;
+    /// How trait `tr`'s method `m` takes each parameter, receiver first; empty if it has none.
+    fn trait_modes(&self, tr: cpl_next_ty::ty::TraitId, m: Sym) -> Vec<cpl_next_ir::ir::Mode>;
     /// Whether fn `f`'s signature writes `lends`.
     fn declares_lends(&self, f: FnId) -> bool;
     /// Whether fn `f` takes a receiver.

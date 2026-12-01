@@ -234,7 +234,7 @@ pub struct Action<T, F>(
     /// example: `Action<Int, Int>(apply: (d, x, span) => x + d * span).apply(2, 10, 3) == 16`
     /// example: `Action<Int, Int>(apply: (d, x, span) => x + d * span).compose(2, 5) == 7`
     pub fn new<M: FromOp<T>>(
-        id: F = F.zero,
+        var id: F = F.zero,
         compose: (F, F) -> F = (+),
         apply: (F, T, Int) -> T,
         over: M = (+),
@@ -319,7 +319,7 @@ impl Show for Desc<T: Show>:
 /// example: `(desc(3) < desc(5)) == false`
 @lint(sort_desc_by_negation, from: "xs.sorted(by: k => -x)", to: "xs.sorted(by: k => desc(x))", holes: "xs")
 @lint(sort_desc_by_negation, from: "xs.sort(by: k => -x)", to: "xs.sort(by: k => desc(x))", holes: "xs")
-pub fn desc<T>(x: T) -> Desc<T> = Desc(x)
+pub fn desc<T>(var x: T) -> Desc<T> = Desc(x)
 
 /// A folded value that can be read from the other end. A fold along a tree path walks some
 /// stretches upwards; `Rooted.fold_path` reverses those with its monoid's `rev`, which a
@@ -838,7 +838,7 @@ pub fn cmp<T: Ord>(self: T, other: T) -> Ordering =
 /// example: `minmax(1, 3) == (1, 3)`
 /// example: `minmax("b", "a") == ("a", "b")`
 /// ties: `struct K(k: Int, t: Int); impl Ord for K: fn lt(a, b) = a.k < b.k; let p = minmax(K(1, 0), K(1, 1)); (p.0.t, p.1.t) == (0, 1)`
-pub fn minmax<T: Ord>(a: T, b: T) -> (T, T) = if b < a: (b, a) else: (a, b)
+pub fn minmax<T: Ord>(var a: T, var b: T) -> (T, T) = if b < a: (b, a) else: (a, b)
 
 /// \(O(1)\). A semiring from two operation values: `Semiring(min, +)`, `Semiring(or, and)`.
 /// `add` is a commutative monoid, `mul` a monoid that distributes over it; zero and one are
@@ -975,8 +975,8 @@ pub const assign_add: AssignAddAction = AssignAddAction()
 /// cost: \(O(1)\) to make; each call is one `op` call or none
 /// traps: never
 /// example: `let f = (a: Int, b: Int) => a * 10 + b; [Some(1), None, Some(2)].fold(f.opt()) == Some(12)`
-pub fn opt<T>(self: (T, T) -> T) -> Monoid<?T> =
-    Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self(x, y)) else: a) else: b)
+pub fn opt<T: Clone>(self: (T, T) -> T) -> Monoid<?T> =
+    Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self(x, y)) else: a.clone()) else: b.clone())
 
 @test
 fn pow_matches_repeated_op():

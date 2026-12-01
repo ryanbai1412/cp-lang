@@ -1,6 +1,6 @@
 //! A fn's result mode from its signature: owned, a read lend of named parameters, or a lender's
 //! writable place; a generator's items alike (R05.5, R05.6, R05.9.2, decision 763).
-use super::forms::FnForm;
+use super::forms::{BodyForm, FnForm};
 use super::tyconv::{conv_form, TyCx};
 use crate::diag::Msg;
 use crate::sym::Sym;
@@ -94,4 +94,15 @@ fn sources_of(
         }
     }
     from
+}
+
+/// A synthesized field getter or `= self` member, whose result is inferred, hands out its
+/// receiver.
+pub(super) fn receiver_lent(f: &FnForm) -> Option<Vec<usize>> {
+    use crate::synth::SynthBody;
+    let synth = matches!(
+        f.body,
+        BodyForm::Synth(SynthBody::Getter(_) | SynthBody::SelfValue)
+    );
+    synth.then(|| vec![0])
 }

@@ -2,7 +2,7 @@
 // rule: 05.5.3
 // A plain argument for the type parameter is copied in, and the source is free after the result's last use.
 struct Box<S>(src: S)
-fn wrap<S>(s: S) -> Box<S> = Box(s)
+fn wrap<S>(s: S) -> lends Box<S> = Box(s)
 var n = 1
 let b = wrap(n)
 n += 1

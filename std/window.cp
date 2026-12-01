@@ -48,7 +48,7 @@ pub struct Window<T, M: Op<T>>(op: M):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var w = Window(+); w.all == None`
-    pub fn new(op: M) -> Window<T, M>:
+    pub fn new(var op: M) -> Window<T, M>:
         Window(op, [], [], [], 0, None, [], [])
 
     /// Push `x` at the back, as the newest element. With `at: place`, `x` is keyed by its place,
@@ -107,7 +107,7 @@ pub struct Window<T, M: Op<T>>(op: M):
     /// traps: never
     /// example: `var w = Window(+); w.push(2); w.push(3); w.all == Some(5)`
     /// example: `var w = Window(+); w.push(2); w.pop(2); w.all == None`
-    @get pub fn all(self) -> ?T:
+    @get pub fn all(self) -> lends ?T:
         if front.len == 0: return back
         let f = front.last!
         if let b = back: return Some(op.op(f, b))
@@ -197,7 +197,7 @@ impl<S: Undo, T> Track<T> for Undoing<S, T>:
 /// traps: never
 /// example: `var t = track(0, (mut s, x) => s += x, (mut s, x) => s -= x); t.push(3); t.push(4); t.pop(3); t.state == 4`
 pub fn track<S, T>(
-    state: S,
+    var state: S,
     add: (mut S, T) -> (),
     remove: (mut S, T) -> (),
 ) -> Tracked<S, T> = Tracked(state, add, remove)

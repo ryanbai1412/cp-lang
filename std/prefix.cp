@@ -38,7 +38,7 @@ use std.range.{Len, RingRange, ends, first_true}
 @lint(hand_rolled_prefix_sum, from: "for i in r:\n    acc += xs[i]\n    out.push(acc)", advice: "let out = xs.scan(+)", holes: "r, xs, acc, out")
 @lint(hand_rolled_prefix_sum, from: "for x in xs:\n    out.push(out.last! + x)", advice: "let out = xs.scan(+)", holes: "xs, out")
 @lint(hand_rolled_prefix_sum, from: "for x in xs:\n    out.push(out[out.len - 1] + x)", advice: "let out = xs.scan(+)", holes: "xs, out")
-pub fn scan<D: Ordered, T, M: FromOp<T>>(self: [D]T, f: M, from: ?T = None) -> Prefix<D, T> =
+pub fn scan<D: Ordered, T: Clone, M: FromOp<T>>(self: [D]T, f: M, from: ?T = None) -> Prefix<D, T> =
     Prefix<D, T>.of_scan(self, f, from)
 
 
@@ -175,7 +175,7 @@ pub struct Prefix<D: Ordered, T>:
         self.p[b]
 
     // Builds the table in place, so scan returns it without a copy.
-    fn of_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T>:
+    fn of_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone:
         let m = Monoid<T>.of(f)
         var p: [D.cuts]T = from ?? m.id
         var acc = from ?? m.id
@@ -188,7 +188,7 @@ pub struct Prefix<D: Ordered, T>:
             acc = next
             let c = a.cut_after(i)
             if c != i.r: forward = false
-            p[c] = acc
+            p[c] = acc.clone()
         Prefix(p, forward and f.sums(), forward and rises, not forward)
 
     /// The suffix table of `a` under `f`, the table `a.rev.scan(f)` returns.
@@ -197,7 +197,7 @@ pub struct Prefix<D: Ordered, T>:
     /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_rev_scan(a, +, None).all == 0 and Prefix<D, Int>.of_rev_scan(a, +, Some(10)).all == 10`
     /// traps: never (beyond what `f` traps on)
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_rev_scan(a, +, None).all == 8`
-    pub fn of_rev_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T>:
+    pub fn of_rev_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone:
         let m = Monoid<T>.of(f)
         var p: [D.cuts]T = from ?? m.id
         var acc = from ?? m.id
@@ -206,7 +206,7 @@ pub struct Prefix<D: Ordered, T>:
             acc = m.op(a[i], acc)
             let c = a.cut_before(i)
             if c != i.l: forward = false
-            p[c] = acc
+            p[c] = acc.clone()
         Prefix(p, forward and f.sums(), false, true)
 
     /// The sum of `a[i]` for `i` in `r`, or `0` when `r` is empty: `prefix(r.r) - prefix(r.l)`.
@@ -571,13 +571,13 @@ pub struct Prefix<T: Add + Sub + Zero>:
 /// traps: never (beyond what `op` traps on)
 /// example: `prefix_fold(*, [2, 3, 4])[2] == 6`
 /// example: `prefix_fold(*, [2, 3, 4])[0] == 1`
-pub fn prefix_fold<D: Ordered, T, M: FromOp<T>>(op: M, a: [D]T) -> [D.cuts]T:
+pub fn prefix_fold<D: Ordered, T: Clone, M: FromOp<T>>(op: M, a: [D]T) -> [D.cuts]T:
     let m = Monoid<T>.of(op)
     var p: [D.cuts]T = m.id
     var acc = m.id
     for i in D:
         acc = m.op(acc, a[i])
-        p[i.r] = acc
+        p[i.r] = acc.clone()
     p
 
 /// Offline difference array: `Diff<D, T>()` for 1-D ranges or `Diff<R, C, T>()` for 2-D grids.
