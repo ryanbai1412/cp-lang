@@ -115,6 +115,24 @@ leaking (`TypeId` resolves through `type_text` or api).
 5. No std-specific branches: no comparison against std names (G3); std powers via `role`.
 6. One type printer: no other crate formats a `Type` (G3 scan).
 
+## 4d. Derived laws (R08.3.5, R08.3.3; decisions 576, 691)
+
+- Std declares the role trait `@role(lawful) trait Lawful<S>` with one member,
+  `@get fn laws(self) -> List<(name: Str, sizes: S -> List<Int>, holds: (S, List<Int>) -> Bool)>`.
+  `laws_hold` is an ordinary std fn over `Lawful<S>`; the compiler has no `laws_hold` arm.
+- Items derives `impl Lawful<S> for X` (beside the derived `Eq`/`Ord` impls) for every struct
+  that declares a `law` and writes no `laws`, and for every impl of a trait that declares laws
+  and writes no `laws`. `S` is `List<P>` when every law parameter has the one written type
+  `P`, else the record of one list per written parameter type, keyed by its name. The
+  signature comes from the trait, so no fn type is synthesized as a form.
+- The derived member's body is `SynthBody::Laws`: per law, in declaration order, its name,
+  `sizes` as a built lambda listing each parameter's pool length, and `holds` as a built lambda
+  calling the law's own fn (already checked once as a `Bool`, R08.3.6) on `self` with
+  parameter `k` bound to `pool_k[picks[k]]`. A trait law's fn is called with the impl's `Self`
+  and trait arguments, so its unqualified trait fns resolve to the impl's.
+- Not derived where a law parameter's written type is not one name: the struct has no
+  `laws` member, and `x.laws` is the ordinary E0203.
+
 ## 4c. Errors
 
 - Every failure yields `Error` for the node and one diagnostic at the root cause; uses of an
