@@ -422,7 +422,7 @@ fn dom_impls(
         memo: None,
     };
     let dom = cpl_next_ty::ty::Ty::Dom(i.clone());
-    use cpl_next_decls::roles::Role;
+    use cpl_next_ty::roles::Role;
     (roles
         .role_trait(Role::Positions)
         .into_iter()
@@ -1174,8 +1174,7 @@ impl Lw<'_> {
                 let ord = Some(Intrinsic::Domain(DomainOp::Ord));
                 let member = match (
                     &x.ty,
-                    self.items
-                        .role_trait(cpl_next_decls::decls::Role::Positions),
+                    self.items.role_trait(cpl_next_ty::roles::Role::Positions),
                 ) {
                     (Ty::Param(_), Some(tr)) => (self.items.t(tr).methods.iter())
                         .find(|&(_, &m)| self.items.f(m).intrinsic == ord)

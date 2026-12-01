@@ -3,4 +3,5 @@
 use cpl_next_base::ids;
 pub mod intr;
 pub mod prim;
+pub mod roles;
 pub mod ty;

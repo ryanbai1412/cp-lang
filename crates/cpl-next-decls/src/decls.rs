@@ -2,13 +2,13 @@
 //! without looking inside a body.
 pub use crate::cycles::{alias_cycle, field_holding_itself};
 use crate::diag::Msg;
-pub use crate::roles::Role;
 use crate::sym::{Sym, Syms};
 use crate::ty::*;
 use bounds::bound_ref;
 use cpl_diag::Span;
 use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_base::unbuilt::Unbuilt;
+pub use cpl_next_ty::roles::Role;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 

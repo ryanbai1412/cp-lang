@@ -21,3 +21,15 @@ pub enum DeclKind {
     Context,
     Use,
 }
+
+#[cfg(test)]
+mod tests {
+    use cpl_next_syntax::grammar::Decorator;
+    use cpl_next_ty::roles::Role;
+
+    #[test]
+    fn roles_name_their_decorators() {
+        assert_eq!(Role::MemoTable.name(), Decorator::MemoTable.name());
+        assert_eq!(Role::Interactor.name(), Decorator::Interactor.name());
+    }
+}

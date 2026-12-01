@@ -6,7 +6,7 @@
 use crate::escape::escape;
 use crate::{overlap, Fx, Pl, Root, Step};
 use cpl_diag::codes;
-use cpl_next_decls::decls::{Owner, Role, SelfMode};
+use cpl_next_decls::decls::{Owner, SelfMode};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::views::lends;
 use cpl_next_decls::views::Signatures;
@@ -14,6 +14,7 @@ use cpl_next_ir::ir::ends;
 use cpl_next_ir::ir::{Arg, Expr, IrStage, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
 use cpl_next_ir::prog::{CTy, Program};
+use cpl_next_ty::roles::Role;
 use cpl_next_ty::ty::Ty;
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};

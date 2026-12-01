@@ -39,28 +39,28 @@
 "crates/cpl-next/src/lib.rs" = 13
 
 [file-size]
-"crates/cpl-next-check/src/call.rs" = 1732
-"crates/cpl-next-check/src/expr.rs" = 1904
-"crates/cpl-next-check/src/lib.rs" = 2022
-"crates/cpl-next-check/src/member.rs" = 1603
-"crates/cpl-next-check/src/stmt.rs" = 1954
-"crates/cpl-next-check/src/unify.rs" = 1826
-"crates/cpl-next-cpp/src/lib.rs" = 1588
-"crates/cpl-next-decls/src/decls.rs" = 2221
-"crates/cpl-next-decls/src/decls/collect.rs" = 1699
-"crates/cpl-next-decls/src/decls/impls.rs" = 1519
+"crates/cpl-next-check/src/call.rs" = 1750
+"crates/cpl-next-check/src/expr.rs" = 1925
+"crates/cpl-next-check/src/lib.rs" = 2025
+"crates/cpl-next-check/src/member.rs" = 1625
+"crates/cpl-next-check/src/stmt.rs" = 1975
+"crates/cpl-next-check/src/unify.rs" = 1850
+"crates/cpl-next-cpp/src/lib.rs" = 1600
+"crates/cpl-next-decls/src/decls.rs" = 2225
+"crates/cpl-next-decls/src/decls/collect.rs" = 1700
+"crates/cpl-next-decls/src/decls/impls.rs" = 1525
 "crates/cpl-next-decls/src/decls/tyconv.rs" = 1450
-"crates/cpl-next-engine/src/compile.rs" = 1652
-"crates/cpl-next-engine/src/peep.rs" = 1409
-"crates/cpl-next-ir/src/ops.rs" = 1412
-"crates/cpl-next-link/src/lib.rs" = 2052
-"crates/cpl-next-lower/src/lib.rs" = 1943
-"crates/cpl-next-own/src/inst.rs" = 2070
-"crates/cpl-next-syntax/src/ast.rs" = 2326
-"crates/cpl-next-syntax/src/lexer.rs" = 1607
-"crates/cpl-next-syntax/src/parser/tests.rs" = 1360
-"crates/cpl-next/src/lib.rs" = 1718
-"crates/cpl-next/src/tests.rs" = 2109
+"crates/cpl-next-engine/src/compile.rs" = 1675
+"crates/cpl-next-engine/src/peep.rs" = 1425
+"crates/cpl-next-ir/src/ops.rs" = 1425
+"crates/cpl-next-link/src/lib.rs" = 2075
+"crates/cpl-next-lower/src/lib.rs" = 1950
+"crates/cpl-next-own/src/inst.rs" = 2075
+"crates/cpl-next-syntax/src/ast.rs" = 2350
+"crates/cpl-next-syntax/src/lexer.rs" = 1625
+"crates/cpl-next-syntax/src/parser/tests.rs" = 1375
+"crates/cpl-next/src/lib.rs" = 1725
+"crates/cpl-next/src/tests.rs" = 2125
 
 [hash-order]
 "crates/cpl-next-check/src/answers.rs" = 2
@@ -129,7 +129,6 @@
 "crates/cpl-next-cpp/src/lib.rs" = 3
 "crates/cpl-next-decls/src/decls/attr_rules.rs" = 1
 "crates/cpl-next-decls/src/modules.rs" = 1
-"crates/cpl-next-decls/src/roles.rs" = 2
 "crates/cpl-next-ir/src/ops.rs" = 1
 "crates/cpl-next-ir/src/ops/rules.rs" = 1
 

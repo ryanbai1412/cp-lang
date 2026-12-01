@@ -111,13 +111,13 @@ impl Role {
             Role::VariantCheck => "variant_check",
             Role::VariantTag => "variant_tag",
             Role::FromInt => "from_int",
-            // The role is named for the decorator that marks its tables.
-            Role::MemoTable => crate::attrs::Decorator::MemoTable.name(),
+            // Named for the decorator that marks its tables (`roles_name_their_decorators`).
+            Role::MemoTable => "memo_table",
             Role::Random => "random",
             Role::Uniform => "uniform",
             Role::Core => "core",
-            // The role is named for the decorator whose fn its struct is handed to.
-            Role::Interactor => crate::attrs::Decorator::Interactor.name(),
+            // Named for the decorator whose fn its struct is handed to.
+            Role::Interactor => "interactor",
         }
     }
 }
