@@ -18,5 +18,6 @@ From the product docs (`handbook/principles.md`, vision, journeys), Ryan's messa
 | O11 fast | Analysis linear per body, per item, incremental. | budgets in `design/ownership.md` |
 | O12 editor-visible | Each binding's mode is computable per item for hover and inlay hints, at definition time. | LSP cursor cases |
 
-Non-goals (stay inexpressible on purpose): references stored in types beyond second-class lends,
-lifetimes, two owners of one mutable value, pointers between nodes (use domain indices).
+Non-goals (stay inexpressible on purpose): lifetime variables, outlives bounds and region
+params on structs (marks name places in scope only, `regions.md`); lent values that outlive
+their sources' block; two owners of one mutable value, pointers between nodes (use domain indices).

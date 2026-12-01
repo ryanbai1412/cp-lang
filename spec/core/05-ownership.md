@@ -17,8 +17,9 @@ R12) say what each may do.
    `[D]T`, structs holding them) move, and copying one is `.clone()`.
 3. A parameter is a lend of the caller's value: the callee can use it but
    never keep it, and `mut` (written at both ends) lets it change it.
-4. A value built from a lend is itself lent: slices, views, generator
-   values, loop items, projection results, closures over local state.
+4. A value built from a lend is itself lent, and its type names what it
+   borrows (`List<lends(xs) Str>`): slices, views, generator values, loop
+   items, projection results, closures over local state.
 5. While a lent value is alive (until its last use) its sources are frozen
    for writes, or untouchable if it is a `mut` lend; and it can never be
    kept anywhere that outlives them.
@@ -335,12 +336,20 @@ fn pick(a: List<Int>, b: List<Int>) -> lends(a) List<Int> = a   // borrows only 
 - **`lends mut T`** is a place: the caller can assign through it,
   `a[i] = 5` is `a.at(i) = 5`. A field or element under it is a place too,
   for `=` and every compound op: `a.at(i).v += 1` and `a[i].kids[0] = 7`
-  write into the lent slot with no copy of it, and `s[k]` reaches through
-  `at` when `at` lends mut, even beside a `get`. A one-expression body
+  write into the lent slot with no copy of it. A one-expression body
   lends that expression; a block body lends with `lend mut place`, which
   every path through it reaches once, so a block that ends in a plain
   place lends nothing and is E0604. Code after the `lend` runs when the
   caller is done (write-back: a `SegTree` repairs ancestors). (R05.6.3)
+- **Place pairs.** One name may have a read form and a `mut` form, both
+  returning places: `fn last(self) -> lends T` and
+  `fn last(mut self) -> lends mut T`. The call picks the form from syntax
+  alone: the `mut` form where the call is assigned (`=`, `+=`), passed to
+  a `mut` param or is the receiver of a `mut` method, the read form
+  elsewhere. `xs[i]` is this rule over `at`, so `xs.last() += 5` and
+  `print(xs.last())` both work on one name and std has no `_mut` twins.
+  Forms that differ in anything but read versus `mut` take two names
+  (`each` / `drain`). (R05.6.5)
 - **Indexing, slicing, `.rev`, `.map`, `.filter` are all `lends` fns.** So
   `let row = rows[i]` and `let w = a[l..r]` are lent values by this rule,
   with nothing special about `[]`. (R05.6.4)
@@ -742,10 +751,13 @@ It removes four classes:
 Two `mut` lends are banned because every `mut` lend also reads. Values,
 not objects, already removes most aliasing; XOR is checked only on lends.
 
-**Compared with Rust.** Our lends are second-class: never in a type, never
-past the caller's block.
+**Compared with Rust.** Our lends are second-class: never past their
+sources' block. A type names what it borrows by place (`lends(xs)`), never
+by a lifetime variable, and generic code carries borrowed items through
+ordinary type parameters.
 
-- No `&T`, `&mut T` or lifetimes; a fn says `lends` / `lends(x)` instead.
+- No `&T`, `&mut T` or lifetime variables; a fn says `lends` / `lends(x)`
+  instead.
 - Parameters are lent or `mut`, or `var` to take ownership (R05.2.3).
 - Plain values copy and heap values move by rule (no `derive(Copy)`).
 - One closure kind; captures are borrowed per call, not for the closure's
@@ -772,8 +784,8 @@ a container, since each closure has its own type and nothing lowers to
 1. `let` copies a plain element, lends a heap element, moves a variable.
    The lend covers that element only: `let r = m[0]` leaves `m[1].push(3)`
    legal, since constant indices are proved apart (R9).
-2. The mode is not in the type: `xs.filter(p)` is lent, `Filter(xs, p)`
-   owned; hover shows which.
+2. Whether a value is lent follows how it was made: `xs.filter(p)` is
+   lent, `Filter(xs, p)` owned; hover shows which.
 3. Passing `mut seen` freezes it for the value's life; capturing it
    freezes it per walk.
 4. A later use extends a lend, so an added `print` can break a write

@@ -7,8 +7,8 @@ the parked std clones and `Clone` bounds, the `cell_of` patch, every fix to body
 
 | Step | Work | Exit check |
 |---|---|---|
-| p1.7.1 signatures | `lends(params)` on results and `yields lends T`; `mut`/`var` never lend; trait methods carry modes per method | decls unit tests; `a_own` cases |
-| p1.7.2 marks | per-call lent type-argument binding in `own::check`, from signatures only; union for several args, `mut`-arg widening (A1), `var` rejection (A3) | grid rows: kind x generic x call |
+| p1.7.1 signatures | `lends(params)` on results and `yields lends T`; `mut`/`var` never lend; trait methods carry modes per method; place pairs (decision 764): one name with a read and a `mut` form, picked by syntax | decls unit tests; `a_own` cases; grid: place pair x context |
+| p1.7.2 marks | per-call lent type-argument binding in `own::check`, from signatures only; union for several args, `mut`-arg constraint (A1), `var` rejection (A3); marks spelled `List<lends(xs) Str>`, a result `lends` is a place only (A15); local marks inferred once per body (A16); read params accept any marks (decision 765) | grid rows: kind x generic x call |
 | p1.7.3 body rules | loop items take the yield's kind; per-assignment binding kinds; closures as capture structs (plain/owned/lent, write captures second class); store through a place is a store into its root (A11) | grid rows: loop, closure, generator x kinds; `a_esc_03`, `t21` |
 | p1.7.4 std | rewrite std to v2: `drain`, `var` sinks, `lends` results, `raw_take`, per-method trait modes | `std_clean`; added clones counted by script, at most 30 |
 | p1.7.5 lower | marks in the instance key; lent `T` laid out as a pointer; `clone` on plain is the value; no diagnostics | work counters no worse; copy sites pinned |

@@ -94,3 +94,10 @@ reason = "decision 763's explicit result lends replace decision 758's inference 
 opened = "2026-12-01"
 step = "p1.7"
 renewals = 0
+
+[[debt]]
+item = "status: core-05/a-place-pair-reads-and-writes-under-one-name.cp check next"
+reason = "place pairs (decision 764) are specified before decls accept two forms of one name"
+opened = "2026-12-01"
+step = "p1.7"
+renewals = 0
