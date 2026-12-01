@@ -135,10 +135,10 @@ fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
 }
 
 /// Ownership marks a heap param nothing writes as read where the caller has it; a plain
-/// one is copied, and one the body writes is its own.
+/// one is copied, and a `var` one the body writes is its own.
 #[test]
 fn a_param_nothing_writes_is_a_view() {
-    let src = "fn pick(xs: List<Int>, n: Int, ys: List<Int>) -> Int:\n    var zs = ys\n    zs.push(n)\n    xs[0] + zs.len\n\nprint(pick([1, 2], 3, [4]))\n";
+    let src = "fn pick(xs: List<Int>, n: Int, var ys: List<Int>) -> Int:\n    ys.push(n)\n    xs[0] + ys.len\n\nprint(pick([1, 2], 3, [4]))\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     let f = c
         .prog
@@ -146,7 +146,7 @@ fn a_param_nothing_writes_is_a_view() {
         .iter()
         .find(|f| f.name == "pick")
         .expect("pick");
-    assert_eq!(f.views, [true, false, true]);
+    assert_eq!(f.views, [true, false, false]);
 }
 
 /// Ownership places every release (R1): the frame releases its heap locals, a discarded heap

@@ -109,7 +109,7 @@
 "crates/cpl-next-ir/src/ops.rs" = 1050
 "crates/cpl-next-link/src/lib.rs" = 1950
 "crates/cpl-next-lower/src/lib.rs" = 1900
-"crates/cpl-next-own/src/inst.rs" = 1875
+"crates/cpl-next-own/src/inst.rs" = 1850
 "crates/cpl-next-own/src/lend.rs" = 825
 "crates/cpl-next-syntax/src/ast.rs" = 2350
 "crates/cpl-next-syntax/src/lexer.rs" = 1625
@@ -377,7 +377,7 @@
 "crates/cpl-next-own/src/drops.rs" = 8
 "crates/cpl-next-own/src/escape.rs" = 7
 "crates/cpl-next-own/src/generic.rs" = 4
-"crates/cpl-next-own/src/inst.rs" = 34
+"crates/cpl-next-own/src/inst.rs" = 32
 "crates/cpl-next-own/src/inst/cache.rs" = 2
 "crates/cpl-next-own/src/inst/calls.rs" = 1
 "crates/cpl-next-own/src/lend.rs" = 16

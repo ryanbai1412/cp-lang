@@ -3265,10 +3265,7 @@ core-05/disjoint-fields.cp	run	canonical	pass
 core-05/disjoint-fields.cp	run	engine	pass	
 core-05/disjoint-fields.cp	run	interp	pass	
 core-05/element-field-let-then-sibling-read.cp	check	next	pass	
-core-05/element-field-let-then-sibling-read.cp	run	canonical	pass	
 core-05/element-field-let-then-sibling-read.cp	run	cpp	pass	
-core-05/element-field-let-then-sibling-read.cp	run	engine	pass	
-core-05/element-field-let-then-sibling-read.cp	run	interp	pass	
 core-05/elements-maybe-same.cp	check	next	pass	
 core-05/elements-proved-apart.cp	check	next	pass	
 core-05/elements-proved-apart.cp	run	canonical	pass	
@@ -3284,7 +3281,7 @@ core-05/exercise-03-plain-record-copies.cp	check	next	pass
 core-05/exercise-03-plain-record-copies.cp	run	canonical	pass	
 core-05/exercise-03-plain-record-copies.cp	run	engine	pass	
 core-05/exercise-03-plain-record-copies.cp	run	interp	pass	
-core-05/exercise-04-var-from-lent-param.cp	check	next	wrong-error	wanted E0608 on line 4, got: own: program:6:5: E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
+core-05/exercise-04-var-from-lent-param.cp	check	next	wrong-error	wanted E0608 on line 4, got: own: program:5:5: E0403: `ys` holds a lent value and owns nothing, so it cannot be written through; bind a `.clone()` to own a copy
 core-05/exercise-05-mut-of-let.cp	check	next	pass	
 core-05/exercise-06-view-dies-before-write.cp	check	next	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	canonical	pass	
@@ -3352,19 +3349,10 @@ core-05/exercise-35-lent-optional-kept.cp	run	canonical	pass
 core-05/exercise-35-lent-optional-kept.cp	run	engine	pass	
 core-05/exercise-35-lent-optional-kept.cp	run	interp	pass	
 core-05/field-let-after-closure-captures-struct.cp	check	next	pass	
-core-05/field-let-after-closure-captures-struct.cp	run	canonical	pass	
 core-05/field-let-after-closure-captures-struct.cp	run	cpp	pass	
-core-05/field-let-after-closure-captures-struct.cp	run	engine	pass	
-core-05/field-let-after-closure-captures-struct.cp	run	interp	pass	
 core-05/field-let-then-whole-struct-passed.cp	check	next	pass	
-core-05/field-let-then-whole-struct-passed.cp	run	canonical	pass	
-core-05/field-let-then-whole-struct-passed.cp	run	engine	pass	
-core-05/field-let-then-whole-struct-passed.cp	run	interp	pass	
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-05/field-read-in-a-loop-is-not-moved.cp	check	next	pass	
-core-05/field-read-in-a-loop-is-not-moved.cp	run	canonical	pass	
-core-05/field-read-in-a-loop-is-not-moved.cp	run	engine	pass	
-core-05/field-read-in-a-loop-is-not-moved.cp	run	interp	pass	
 core-05/file-body-var-holds-lent.cp	check	next	pass	
 core-05/file-body-var-holds-lent.cp	run	canonical	pass	
 core-05/file-body-var-holds-lent.cp	run	engine	pass	
@@ -3577,12 +3565,10 @@ core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	check	next	p
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	canonical	pass	
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	cpp	pass	
 core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	engine	pass	
-core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	check	next	pass	
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	canonical	pass	
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	cpp	pass	
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	engine	pass	
-core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/memo-captured-var-written.cp	check	next	pass	
 core-05/memo-captures-let.cp	check	next	pass	
 core-05/memo-captures-let.cp	run	canonical	pass	
@@ -3682,10 +3668,7 @@ core-05/nested-and-lambda-recursion.cp	run	cpp	pass
 core-05/nested-and-lambda-recursion.cp	run	engine	pass	
 core-05/nested-and-lambda-recursion.cp	run	interp	pass	
 core-05/nested-field-let-then-parent-read.cp	check	next	pass	
-core-05/nested-field-let-then-parent-read.cp	run	canonical	pass	
 core-05/nested-field-let-then-parent-read.cp	run	cpp	pass	
-core-05/nested-field-let-then-parent-read.cp	run	engine	pass	
-core-05/nested-field-let-then-parent-read.cp	run	interp	pass	
 core-05/nested-fn-mutual-and-generic.cp	check	next	unbuilt	check: program:6:5: slice: a nested fn with type parameters
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	check	next	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	canonical	pass	
@@ -3711,9 +3694,6 @@ core-05/param-copied-whole-into-a-var-moves-in.cp	run	canonical	pass
 core-05/param-copied-whole-into-a-var-moves-in.cp	run	engine	pass	
 core-05/param-copied-whole-into-a-var-moves-in.cp	run	interp	pass	
 core-05/param-field-let-then-same-field-read.cp	check	next	pass	
-core-05/param-field-let-then-same-field-read.cp	run	canonical	pass	
-core-05/param-field-let-then-same-field-read.cp	run	engine	pass	
-core-05/param-field-let-then-same-field-read.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/param-unchanged-by-a-callee-writing-its-source.cp	check	next	pass	
 core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	canonical	pass	
 core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	engine	pass	
@@ -3946,7 +3926,7 @@ core-05/walk-body-reads-source.cp	run	interp	pass
 core-05/windows-walk-lends-parent.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `windows` for the whole loop, and the loop body writes it
 core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/write-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
-core-05/write-through-a-lent-var-rejects.cp	check	next	wrong-accept	wanted E0403 on line 7, ran and printed: 
+core-05/write-through-a-lent-var-rejects.cp	check	next	pass	
 core-05/write-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:14:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/yields-param-is-rejected.cp	check	next	pass	
 core-06/a-coerce-applies-at-a-missing-operator.cp	check	next	wrong-reject	check: program:8:7: E0606: `Box` does not implement `Add`

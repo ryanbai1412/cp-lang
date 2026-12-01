@@ -7,6 +7,7 @@ use crate::escape::escape;
 use crate::inputs::Cx;
 use crate::shape::{Kind, Shape, Stage};
 use crate::{overlap, Fx, Pl, Root, Step};
+use bind::fields_only;
 use cpl_diag::codes;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::ends;
@@ -907,6 +908,9 @@ impl<T: Stage> Walk<'_, T> {
                 _ => {}
             }
         }
+        for p in &lent {
+            self.writes_relent(site, p);
+        }
         if let Some(p) = lent.iter().find(|p| {
             other
                 .reads
@@ -1042,23 +1046,11 @@ impl<T: Stage> Walk<'_, T> {
                 }
                 let uses = self.closure_bound(Root::Local(*l), e);
                 self.bind(Root::Local(*l));
+                if !temp {
+                    self.rebind(Root::Local(*l), self.relends(e));
+                }
                 if let EK::MakeStruct(xs) = &e.kind {
-                    let lent: Vec<(Pl, u32)> = (xs.iter())
-                        .filter_map(|x| match &x.kind {
-                            EK::Copy(p @ Place::Field(..))
-                                if fields_only(p)
-                                    && !self.p.plain(&x.ty)
-                                    && !self.generic_field(p) =>
-                            {
-                                let q = self.pl(p)?;
-                                self.borrowed.contains(&q.root).then_some((q, x.site))
-                            }
-                            _ => None,
-                        })
-                        .collect();
-                    if !lent.is_empty() {
-                        self.built.insert(Root::Local(*l), lent);
-                    }
+                    self.note_built(Root::Local(*l), xs);
                 }
                 let read = if let EK::Copy(p) = &e.kind {
                     self.pl(p)
@@ -1153,8 +1145,14 @@ impl<T: Stage> Walk<'_, T> {
                         return;
                     }
                 }
+                let relends = self.relends(e);
                 self.take(e);
                 if let Some(q) = self.pl(p) {
+                    if q.path.is_empty() {
+                        self.rebind(q.root, relends && !self.borrowed.contains(&q.root));
+                    } else {
+                        self.writes_relent(e.site, &q);
+                    }
                     self.wrote(e.site, &q);
                     self.moved
                         .retain(|m| !(m.root == q.root && m.path.starts_with(&q.path)));
@@ -1620,6 +1618,7 @@ pub(crate) fn lends_of(
 }
 
 mod after;
+mod bind;
 mod cache;
 mod calls;
 mod lent;
@@ -1664,6 +1663,7 @@ impl<T: Stage> Walk<'_, T> {
         self.elems.clear();
         self.made.clear();
         self.closure_params.clear();
+        self.relent.clear();
         let fns = (f.params.iter().skip(f.n_captures).map(|p| p.0))
             .filter(|l| p.declared(i, *l).fn_value);
         self.closure_params.extend(fns);
@@ -1715,14 +1715,6 @@ impl<T: Stage> Walk<'_, T> {
 }
 
 /// A binding or a field path under one: a place a value moves out of whole.
-fn fields_only<T: Stage>(p: &Place<T>) -> bool {
-    match p {
-        Place::Local(_) | Place::Global(_) | Place::Named(_) => true,
-        Place::Field(b, _) => fields_only(b),
-        _ => false,
-    }
-}
-
 /// What ownership decides: its errors, and which passed places (`EK::Pass`, by instance and
 /// site) are copies (`place_copies`).
 #[derive(Default)]
