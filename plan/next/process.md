@@ -3,6 +3,25 @@
 Status: draft 2, 2026-12-01. Replaces draft 1, which listed steps without saying why each
 exists or how deep it must go; execution started before design as a result.
 
+## 0. Standing principles (Ryan, 2026-12-01)
+
+1. **Build for a year of heavy, many-agent work.** Judge every decision by its cost at 10x the
+   features and 100x the commits. One owner per fact; small pure stages behind narrow typed
+   interfaces; no god crates; no wildcard arms on IR/AST enums. A new feature is a row in a
+   table (`forms.toml`) that a check completes. Interfaces that will grow get extension points
+   now. Clean code is enforced by checks (edges, purity, caps, no shims, no dead code), never by
+   trust. A design is unfinished while "the 50th agent adding the 50th feature must remember X".
+2. **Evidence or it isn't true.** A number or "done" needs a measurement or a check in
+   `checks.toml`. Every goal traces to a product doc, the spec or Ryan; none is invented.
+3. **Generate, don't recall.** Designs and tests come from grids with no blank cells; design
+   blind, then compare with today's code.
+4. **One home per datum, machine-checked; failures stay visible.** Requirements, checks, phases
+   and stages each live in one file. Ratchets compare every commit with its parent; the only
+   escape is an expiring `tests/debt.toml` row; no gate is weakened to pass.
+5. **Replace, then delete, behind a gate.** Nothing old goes until its replacement passes the same
+   gate on the new pipeline; then it goes in the same change, with no shims (there are no users).
+   Keep the loop under 5 minutes of tests and process per hour; stay in scope (phases 1-2).
+
 ## 1. How migrations like this fail
 
 The process is derived from these. Each stage below exists to prevent the failures it names.
