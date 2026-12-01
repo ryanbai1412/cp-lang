@@ -170,10 +170,12 @@ correctness.
 
 ## 10. Open questions (for validation)
 
-1. Is `own T` needed outside std? Count it in the std rewrite.
+1. `own T`: gone with marks (766). It meant `T` with its lent mark removed; results are now
+   owned unless the signature says `lends`.
 2. Elision: settled by 770 (`self`, else the one heap parameter, else named).
-3. Named structs with a lent field (`lends s: Str`): deferred (2026-12-01). Nested fns
-   capturing in place (768) cover the uses (parser over input, shared DFS context); a struct
-   that freezes its source is a second borrowing model. Revisit if std or programs need it.
+3. Named structs with a lent field (`lends s: Str`): not needed (2026-12-01). A `lends` result
+   makes the whole struct a borrowed value: `fn parse(s: Str) -> lends Parser: Parser(s, 0)`
+   freezes `s` while the parser lives, and its `var` fields stay writable
+   (`core-05/lends-result-struct-*`).
 4. Owned writable closure state: settled by 768 (`move` closures).
 5. `for x in var xs`: settled by 771 (`xs.drain()` only).
