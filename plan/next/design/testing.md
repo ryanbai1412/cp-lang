@@ -2,6 +2,7 @@
 
 Status: design, derived blind (without reading the existing tests); section 7 compares it with
 the inventory afterwards. Supersedes `plan/next/testing.md`.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `lang.spec-conformance`, `engine.agree`, `std.library-checker-speed`, `eng.status-only-improves`, `eng.comprehensive-suite`, `ci.cost-visible`.
 
 ## 1. Method
 

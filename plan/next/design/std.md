@@ -2,8 +2,7 @@
 
 Status: design draft, written blind (research/std.md read; prior std designs not); section 7
 compares with prior designs.
-Requirements owned: `std.one-vocabulary`, `std.views-never-copy`, `std.stated-costs`,
-`std.user-impls-honoured`, `std.library-checker-speed`, `lang.std-ordinary` (std side).
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `std.one-vocabulary`, `std.views-never-copy`, `std.stated-costs`
 
 ## 1. What std is
 

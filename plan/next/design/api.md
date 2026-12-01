@@ -1,8 +1,7 @@
 # Design: api (the one surface tools use)
 
 Status: design draft, written blind; section 9 compares it with prior designs and code.
-Requirements owned: `editor.same-answers`, `cli.json`, `fix.engine`. Serves every tool
-requirement.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `editor.same-answers`, `cli.json`, `fix.engine`
 
 ## 1. Responsibilities
 

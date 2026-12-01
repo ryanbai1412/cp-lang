@@ -22,7 +22,7 @@ source = "handbook/product/vision.md#P5; handbook/product/std/README.md"
 need = "No compiler stage branches on a std name; std's powers come from declared roles and one intrinsic table."
 proof = "arch"
 check = ""
-component = "ops"
+component = "check"
 
 [[req]]
 id = "lang.user-libraries-equal"
@@ -184,7 +184,7 @@ source = "handbook/product/std/sequences.md"
 need = "Views and slices never copy, in the local engine as in C++."
 proof = "bench"
 check = ""
-component = "engine"
+component = "std"
 
 [[req]]
 id = "std.stated-costs"

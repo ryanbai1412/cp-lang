@@ -1,7 +1,7 @@
 # Design: ownership
 
 Status: design draft, written blind; section 8 compares with prior designs and code.
-Requirements owned: `own.predictable`; serves `std.views-never-copy`, `cost.visible` (copies),
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `own.predictable`; serves `std.views-never-copy`, `cost.visible` (copies),
 `diag.*` for E06xx, `editor.incomplete-files` (per-item, total).
 
 ## 1. Responsibilities

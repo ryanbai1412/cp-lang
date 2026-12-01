@@ -1,8 +1,7 @@
 # Design: diagnostics
 
 Status: design draft, written blind; section 8 compares with prior designs and code.
-Requirements owned: `diag.one-per-cause`, `diag.first-on-broken-line`,
-`diag.names-place-rule-fix`; serves `fix.engine`, `editor.incomplete-files`, `cost.visible`.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `diag.names-place-rule-fix`; serves `fix.engine`, `editor.incomplete-files`, `cost.visible`.
 
 ## 1. Responsibilities
 

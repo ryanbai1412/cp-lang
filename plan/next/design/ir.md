@@ -1,8 +1,7 @@
 # Design: IR and the passes after checking
 
 Status: design draft, written blind; section 9 compares with prior designs and code.
-Requirements owned: `own.predictable` (with ownership), `cpp.size`, `engine.agree`,
-`build.debug-release-agree`, `cost.visible` (proof records); serves every backend.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `cpp.speed`, `build.debug-release-agree`; serves every backend.
 
 ## 1. Responsibilities
 

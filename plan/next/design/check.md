@@ -1,9 +1,7 @@
 # Design: declarations and checker
 
 Status: design draft, written blind; section 9 compares with contracts 02–03 and code.
-Requirements owned: `lang.spec-conformance` (front end), `diag.*` detection, `cost.visible`
-(facts), `debug.input-model`, `lang.std-ordinary`, `lang.user-libraries-equal`,
-`std.user-impls-honoured`, `front.check-latency` (with db).
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `lang.std-ordinary`, `lang.user-libraries-equal`, `diag.one-per-cause`, `diag.first-on-broken-line`, `cost.visible`, `std.user-impls-honoured`, `debug.input-model`
 
 ## 1. Responsibilities
 

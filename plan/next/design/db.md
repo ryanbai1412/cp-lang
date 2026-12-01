@@ -1,8 +1,7 @@
 # Design: query database and incrementality
 
 Status: design draft, written blind; section 8 compares with prior designs and code.
-Requirements owned: `front.check-latency`, `front.corpus-latency`, `editor.keystroke-latency`,
-`release.reproducible`; serves `editor.same-answers`, `site.wasm-pure`, `loop.focused`.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `front.check-latency`, `front.corpus-latency`, `editor.keystroke-latency`, `release.reproducible`; serves `editor.same-answers`, `site.wasm-pure`, `loop.focused`.
 
 ## 1. Responsibilities
 

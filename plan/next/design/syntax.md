@@ -2,8 +2,7 @@
 
 Status: design draft, written blind (research/syntax.md read; prior designs not); section 8
 compares with contract 01 and `handbook/design/next/syntax.md`.
-Requirements owned: `editor.incomplete-files` (tree side), `fmt.pure` (tree side),
-`diag.first-on-broken-line` (syntax errors); serves every later stage.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `editor.incomplete-files`; serves every later stage.
 
 ## 1. Responsibilities
 

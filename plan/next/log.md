@@ -12,3 +12,4 @@ Decisions and evidence, newest last. One line each; details live in the commit.
 - 2026-11-30 Step 2 (f330b3bd9): contracts table; every requirement has one component; xtask req enforces it.
 - 2026-11-30 Step 3 (25c27789a, gap.md): tools reach the old pipeline through the old AST and `today::` as much as through the facade; lint is the largest port; 57 scripts referenced by nothing.
 - 2026-11-30 Ryan: keep `handbook/process/`, read it as deprecated.
+- 2026-12-01 Stage 3: every requirement has one owning design, generated from requirements.toml `component`; moved std.views-never-copy to std and lang.std-ordinary to check.

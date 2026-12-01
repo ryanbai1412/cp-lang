@@ -2,8 +2,7 @@
 
 Status: design draft. Tools' obligations come from `spec/tools/*.md` (requirements, read);
 section 7 compares with prior structure designs and code.
-Requirements owned: `cli.*`, `editor.*` (protocol side), `fmt.pure`, `lint.*`, `fix.engine`,
-`debug.*`, `docs.*`, `site.*`, `accept.friend-run`.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `engine.no-cxx-needed`, `editor.features`, `editor.clients`, `cli.commands`, `cli.layout`, `cli.multitest-interactive`, `cli.config`, `debug.wrong-answer-loop`, `site.wasm-size`, `site.playground`, `docs.generated`, `docs.chapters`, `fmt.pure`, `lint.library-declared`, `lint.records`
 
 ## 1. Shape shared by every tool
 

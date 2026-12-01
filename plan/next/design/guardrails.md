@@ -1,7 +1,7 @@
 # Design: guardrails and the dev loop
 
 Status: design draft, written blind; section 7 compares with `arch.toml`, `xtask` and the hooks.
-Requirements owned: `eng.*`, `loop.*`, `ci.*`.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `site.wasm-pure`, `release.platforms`, `accept.friend-run`, `eng.one-owner`, `eng.guardrails`, `eng.loop-budget`, `loop.hook`, `loop.focused`, `loop.rebuild`, `ci.blocking-time`, `eng.contracts-enforced`, `eng.ratchets-only-tighten`, `eng.no-dead-weight`, `eng.requirements-checked`, `eng.plan-executable`, `eng.rules-short`, `eng.single-owner-process`
 
 ## 1. Threat model: how many agents degrade a codebase
 

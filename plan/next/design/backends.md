@@ -2,9 +2,7 @@
 
 Status: design draft, written blind (research/backends.md read; prior designs not); section 8
 compares with contract 07 and code.
-Requirements owned: `engine.agree`, `engine.local-speed`, `engine.trap-in-source-terms`,
-`engine.no-cxx-needed`, `cpp.deterministic`, `cpp.portable`, `cpp.speed` (with opt), `cpp.size`
-(with link/opt), `build.debug-release-agree`, `debug.replay-overhead`.
+Requirements owned (generated from `requirements.toml` `component`; one owner each): `engine.local-speed`, `engine.trap-in-source-terms`, `cpp.deterministic`, `cpp.portable`, `cpp.size`, `cli.run-latency`, `debug.trace`, `debug.replay-overhead`
 
 ## 1. Three siblings, one meaning
 
