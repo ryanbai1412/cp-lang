@@ -25,7 +25,8 @@ choosing judges (distribution owns profiles as data).
 ## 1a. Interface
 
 ```rust
-pub trait Backend { fn run(&self, prog: &Program, input: RunInput, sink: &mut dyn Sink) -> Outcome; }
+// superseded by the session interface in section 10 (external review 2, D3)
+pub trait Backend { fn caps(&self) -> Caps; fn start(&self, prog: &Program, input: RunInput) -> Box<dyn Session>; }
 pub struct RunInput { pub entry: Entry, pub stdin: Bytes, pub limits: Limits, pub peer: Option<Peer> }
 pub enum Entry { Main, Call { item: ItemId, args: Vec<Value> } }           // J5 single-fn runs
 pub enum Outcome {

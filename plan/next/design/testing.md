@@ -22,19 +22,19 @@ case file (tests/cases/<kind>/**.cp or a doc code block):
   // at $1: hover "Int"        // at $2: complete contains sorted rank<=3
   // tier: smoke               // stages: check run cpp
 tests/suites.toml: [[suite]] id, component, tier = "H|F|C|N", budget_s, reqs = [...], cmd
-tests/status.tsv:  case <TAB> check <TAB> run <TAB> cpp <TAB> note      (sorted, generated)
+tests/status.tsv:  case <TAB> stage <TAB> config <TAB> verdict <TAB> note   (long format, sorted, generated)
 tests/metrics.toml: name = { value, direction = "up|down" }            (O6 ratchets)
 ```
 
 ```rust
 pub fn run_cases(filter: &CaseFilter, stages: Stages, jobs: usize) -> Vec<CaseResult>;
-pub struct CaseResult { pub case: CaseId, pub verdicts: [Verdict; 3], pub note: String, pub time: Duration }
+pub struct CaseResult { pub case: CaseId, pub stage: Stage, pub config: Config, pub verdict: Verdict, pub note: String, pub time: Duration }
 pub enum Verdict { Pass, Unbuilt, WrongError, WrongReject, WrongAccept, WrongOutput, WrongTrap, Crash, Timeout, NotRun }
 pub trait Oracle { fn directive(&self) -> &'static str; fn check(&self, case: &Case, snap: &Snapshot) -> Result<(), String>; }
 ```
 
 Verdicts are ordered (`Pass` best, `Crash`/`Timeout` worst); "worse" in G5 means a lower rank.
-For a row that passed at the merge base, `Unbuilt` is worse than any `Wrong*` (external review H6).
+For a row that passed at the parent commit, `Unbuilt` is worse than any `Wrong*` (external review H6).
 
 Blocking agreement: interpreter and engine on every case; C++ at `-O0` on every affected case
 plus a 10% sample chosen by hash(case, commit), so the sample rotates; nightly runs the rest
@@ -304,7 +304,7 @@ Reqs: editor.features, editor.incomplete-files, editor.same-answers, editor.clie
 | G2 | Compiler crates use no fs, env, clock, threads | site.wasm-pure |
 | G3 | No std name in compiler crates | lang.std-ordinary |
 | G4 | File and function size caps; public surface snapshot per crate | eng.guardrails |
-| G5 | Ratchet files (status, metrics, allowlists, caps) only improve vs merge base | eng.ratchets-only-tighten, eng.status-only-improves |
+| G5 | Ratchet files (status, metrics, allowlists, caps) only improve, each commit vs its parent; loosening only via a `tests/debt.toml` row | eng.ratchets-only-tighten, eng.status-only-improves |
 | G6 | Every test, script, workflow and case is reached by a declared suite; warnings are errors | eng.no-dead-weight |
 | G7 | Every requirement has a check, the check is a declared suite, the suite ran | eng.requirements-checked, eng.comprehensive-suite |
 | G8 | `AGENTS.md` under 150 lines, each rule names its check | eng.rules-short |

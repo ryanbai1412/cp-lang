@@ -18,7 +18,7 @@ or judging design quality (objections and journeys do that; guards check structu
 ```text
 change -> commit hook (staged files only): scan, rustfmt, G1/G4/G6, status format, timing
        -> xtask check (changed crates + dependents via cargo metadata): tests, affected cases, G3, G8 touched
-       -> CI on the tip: all guards on the whole tree vs the merge base; ratchet files compared to base
+       -> CI on the tip: all guards on the whole tree vs the merge base; ratchet files compared commit by commit (each vs its parent)
        -> nightly: G9 mutation, double build, wall clocks -> trend file; failure opens an expiring ledger row
 every guard: reads data files -> Vec<Violation { rule, path, line, message, fix }> -> print, exit 1
 ```
@@ -79,8 +79,8 @@ weekly nightly reports CI minutes per suite (`ci.cost-visible`).
    network; the same tree gives the same violations.
 2. Every violation names the rule, the place, and the fix ("move this to cpl-api", "add a status
    row"), never just "failed".
-3. A ratchet file can only move in the tight direction relative to the merge base; the only way
-   to loosen is a `log.md` entry naming the ratchet, checked by G6.
+3. A ratchet file can only move in the tight direction in each commit relative to its parent; the only way
+   to loosen is an expiring `tests/debt.toml` row, checked by G6.
 4. Every rule in `AGENTS.md` names the guard that enforces it, and every guard is listed in
    `xtask --list` with its tier.
 5. Guards never auto-fix code silently; `--fix` exists only for generated files (status, owned
