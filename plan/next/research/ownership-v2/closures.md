@@ -33,7 +33,8 @@ without surprises, and may make the last one cost a little ceremony.
 4. **C4 Sound.** No two live writers of one place; nothing outlives what it borrows; no hidden
    sharing of heap values.
 5. **C5 Signatures suffice.** Checking a call reads the callee's signature, never its body.
-6. **C6 Costs are visible.** Copying a closure that owns heap data is a written `.clone()`.
+6. **C6 Costs are visible.** Copying a closure never copies heap data behind your back: a
+   closure is never deep-cloned, so every heap copy is a written `.clone()` of a named value.
 7. **C7 One concept, not three.** No closure trait hierarchy in user code if the uses above
    don't need one.
 
@@ -61,7 +62,9 @@ What the closure value then is follows from its captures, exactly like a struct'
 
 - **Plain** if every capture is a copy: copies freely.
 - **Owned** if it moved in a heap value and lends nothing: moves like a `List`, may be
-  returned or stored anywhere, and `.clone()` deep-copies what it owns (C6).
+  returned or stored anywhere. It is move-only: it has no `Clone`, because a deep copy of
+  state inferred from the body would be a cost the clone site can't show (C6). To get two,
+  clone the data and build a second closure (`let s2 = seen.clone(); let g = x => s2.has(x)`).
 - **Lent** if it has a read lend: a value lent from those variables. It may be copied (many
   readers are fine), bound, passed and kept in locals or structs built in the same scope, but
   not returned or stored past its sources, and its sources are frozen while it lives.
@@ -87,7 +90,9 @@ visible as a short write. Keeping the closure there is the price of C1.
   value lent from the same sources. Passing a local (writing) closure is an error with the fix
   spelled out: pass the state explicitly, as std's `Tracked(state, add: (mut S, T) -> ())` does.
 - **An opaque fn value** (a fn-typed parameter or field) has unknown captures, so in a body it
-  is treated like an opaque `T`: it moves, it is copied with `.clone()`, and calling it reads it.
+  is treated like an opaque `T` without `Clone`: it moves, and calling it reads it. No fn value
+  implements `Clone`: copyable closures copy implicitly, owning ones only move, and the corpus
+  never needs a second copy of an owning closure.
   A closure whose concrete type the body knows keeps its exact kind, so `let g = f` copies a
   plain lambda.
 - **Results.** A fn returning a closure returns it owned unless the signature says `lends`
@@ -157,6 +162,6 @@ The Rust distinction that matters, `FnMut` with owned state, is the one thing th
 
 Kept: lambdas and nested fns are one thing; per-call borrowing of captures; moves at last use
 (decision 759); closure arguments are free. Changed: fn values are no longer called plain; an
-owned closure moves and clones like any heap value; an opaque fn value is treated like an
+owned closure moves like any heap value but is never cloned; an opaque fn value is treated like an
 opaque `T`; a writing closure is local (the spec called it lent and let it go into local
 structs, which per-call access can't support).
