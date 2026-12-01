@@ -89,33 +89,24 @@ used as the receiver of a `mut` method, and the read form everywhere else. Index
 the same rule applied to `at`. So there is no `get_mut`, `last_mut` or any other `_mut` twin:
 `print(xs.last())` works on a read parameter and `xs.last() += 5` works on a `var` list.
 
-## Closures are honest about what they hold
+## Closures use their variables in place
 
-A closure is a hidden struct whose fields are the variables it uses. The old spec called every
-function value plain, which is only true when every captured variable is plain. A closure that
-owns a list is a heap value, so the old rule rejected `let g = f; g(1) + f(2)` when `f` owned a
-list, and closures couldn't go into a `Deque`.
+The old spec called every function value plain, which is false once a closure owns a heap
+value, and it let a closure take a variable implicitly at its last use (759).
 
-In the proposal each variable is captured one of four ways, and the closure's kind follows from
-its fields. A plain variable such as `k` in `x => x + k` is copied in, and a closure with only
-plain fields is plain and copies freely. An owned value moved in at its last use makes the
-closure owned: it moves like a `List` but has no `.clone()`, so a closure is never deep-copied
-behind your back; to get two, clone the data and build a second closure. A variable the
-closure only reads, such as `adj` in `x => adj[x].len`, is lent: the closure holds a pointer,
-can be copied (many readers are fine), freezes `adj` while alive and can't outlive it.
+In the proposal (decision 768) a closure uses outer variables in place, as if its body were
+written at each call: reads see the current value and writes change the variable. It holds
+variables, not values, so it never freezes them. `var st = SegTree.of(min, d => turn[d])` lets
+you write `turn[d]` and then call `st.refresh(d)`, and `inc(); print(cnt); inc()` compiles. Each
+call, or each use of something holding the closure, uses the variables at that moment, and a
+conflicting borrow during that use is an error. Such a closure can't outlive its variables.
 
-A variable the closure writes, such as `cnt` in `() => cnt += 1`, is not held at all between
-calls: each call borrows `cnt` for that call alone, as if `cnt` were a hidden `mut` argument. So
-`inc(); print(cnt); cnt = 10; inc()` compiles, and `cnt` is free between calls. The price is
-that such a closure is second class: it can be called only where it was made, and never
-cloned, stored or returned. A clone would be a
-second writer to the same `cnt`, the aliasing "mutation XOR access" bans; copying `cnt` instead
-would silently give each copy its own counter. And the write lend lasts only one call, which is
-what lets `inc(); print(cnt); inc()` compile. The checker can see that only when every call
-happens in the frame that owns `cnt`; once the closure is stored or returned, its calls happen
-where nothing sees `cnt`'s owner. Stored mutable state is a struct with a method today; a
-closure that owns and mutates its state (Rust's `FnMut`) is an open question.
-The full from-scratch design, with the corpus counts behind it, is `closures.md`.
+To outlive them, write `move`: `move x => s.lower_bound(x)` copies plain captures and moves owned
+ones in, so ownership is visible where the closure is written. A `move` closure only reads what
+it owns; a counter is a struct with a `mut` method. No fn value has `.clone()`: closures with no heap
+captures copy implicitly, owning ones only move. Different closures can share one fn type, which
+lowers to an enum of them (769). The design is `closures.md`; the four proposals and their
+scoring against 55 uses are in `closure-proposals.md`.
 
 ## Traits choose modes per method
 
@@ -192,3 +183,6 @@ tests every pass.
 - 2026-12-01: no fn value implements `Clone`; plain and read-lending closures copy implicitly.
 - 2026-12-01: closures.md opens with the four-line model: closures use variables in place.
 - 2026-12-01: proposed (awaiting Ryan): closure model B in closure-model.md; closures stay in their variables' scope and use them at each call, with no freezing and no local kind.
+- 2026-12-01: closure model B chosen by Ryan (decision 768): closures use variables in place and
+  never freeze them; escaping needs `move`, reversing 759's implicit last-use move. Closures of
+  different types can share a fn type as an enum (769, pending Ryan's veto).

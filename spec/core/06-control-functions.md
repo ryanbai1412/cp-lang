@@ -120,8 +120,8 @@ xs.sort(by: x =>                            // block lambda
   (lazy `map`, `@memo`) is a documented contract checked by lints and
   stress, not a type. (R06.2.4)
 - Function types are `(A, B) -> R`. Every call with a known function
-  value is specialized; there is no indirect call and no
-  `std::function` (chapter 13). (R06.2.5)
+  value is specialized; where several closures meet in one fn type it is
+  an enum of them (see R05.10.17), never `std::function` (chapter 13). (R06.2.5)
 
 ## 6.3 Generators
 

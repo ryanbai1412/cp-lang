@@ -101,6 +101,7 @@ run-time ends`: `Array<a range with run-time ends, Int>`.
 | E0606 | missing_impl | with the trait's own message (`SegTree` needs `Op<T>`: an associative `fn (T, T) -> T`) |
 | E0607 | moved_while_captured | `xs` is captured by `f` (line N) and cannot move |
 | E0608 | heap_copy | `let b = a` moved `a`; use `a.clone()` to copy |
+| E0609 | move_capture_written *(next)* | `c` belongs to this `move` closure, which only reads what it owns; keep changing state in a struct with a `mut` method (R05.10.15) |
 | E0701 | ambiguous_method | names both candidates; write `Trait.m(x)` |
 | E0702 | overload_by_type | two `f` with the same labels |
 | E0703 | bare_op_tuple | `(+, max)` is not an operation; write `each(+, max)` or `Semiring(max, +)` |

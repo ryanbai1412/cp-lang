@@ -1,8 +1,7 @@
-// expect: ok, output "0"
+// expect: E0603
 // rule: 05.10.2
-// gap: last-use captures moving into closures (decision 759) are not implemented yet
-// The lambda is made at `c`'s last use and only reads it, so `c` moves in and the lambda can be returned (decision 759).
+// Without `move` the lambda uses `c` in place, so it can't leave `c`'s scope, even at `c`'s last use (decision 768).
 fn counter() -> (() -> Int):
     var c = 0
-    () => c
+    () => c // <- here
 print(counter()())

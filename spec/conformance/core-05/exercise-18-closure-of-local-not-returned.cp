@@ -1,6 +1,6 @@
 // expect: E0603
 // rule: 05.10.2
-// `next` writes local `c`, so it captures `c` by reference and can't be returned.
+// `next` uses local `c` in place, so it can't be returned; a `move fn` couldn't write `c` either (R05.10.15).
 fn counter() -> (() -> Int):
     var c = 0
     fn next() -> Int:

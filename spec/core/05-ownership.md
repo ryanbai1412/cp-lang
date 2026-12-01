@@ -537,28 +537,50 @@ A lambda (`x => ...`, block lambdas included) and a nested `fn` are the
 same thing: a fn value with captures. There is no `mut fn` (decision 5.10):
 a nested fn declared after a `var` may read and write it.
 
+The model (decision 768): a closure uses outer variables in place, as if its
+body were written at each call. It can't outlive them; `move` makes a closure
+that takes them and can go anywhere.
+
 - **What is captured.** Plain `let`s are copied in, and so are parameters
   with no heap part (an `Int`, a domain value, a tuple of them), which can't
   change during the call, so copying them is never observable. Local `var`s,
-  local heap values and heap parameters are captured by reference
-  (decision 471). Top-level names
+  local heap values and heap parameters are captured in place (decision
+  471). A `var` is never snapshotted. Top-level names
   are not captures; any fn may use them (a fn that writes a top-level
   `var` has that effect at every call, R10). (R05.10.1)
-- **Mode.** A capture made at the variable's last use, of a local the fn
-  value only reads, moves in (decision 759). A fn value whose captures are
-  all moved or copied is owned and may be returned or stored anywhere. A
-  fn value with any capture by reference, which includes every capture it
-  writes and every heap parameter, is lent (R6), with those variables as
-  sources, so R8 limits where it can be kept: it can be bound, passed,
-  stored in a local `var` or struct, but not returned or stored past those
-  variables. A variable captured by reference can't be moved while the fn
-  value is alive. (R05.10.2)
+- **In place.** A closure without `move` holds its captured variables, not
+  their values: each call reads and writes them as they are then. It is lent
+  (R6) with those variables as sources, but it doesn't freeze them: between
+  calls the owner may read, write and reassign them. A captured variable
+  can't move while the closure is alive, and the closure, or any value
+  holding it, can't be returned or stored past those variables (R8). (R05.10.2)
 - **Calls.** Captures are borrowed per call (R10), and `mut` captures are
   exclusive for that call: passing `mut a[l]` to a fn that also writes the
   captured `a` is an error. (R05.10.3)
 - **Arguments.** A closure passed to a fn is a parameter there (R4): the
-  callee can call it but can't keep it, so every closure argument is
-  inlined and costs nothing. Only constructors keep closures (§4). (R05.10.4)
+  callee can call it, and keeps it only when its result says `lends` naming
+  that parameter (`fn filter(self, p: T -> Bool) -> lends(self, p) ..`).
+  The callee reaches a closure argument's captures only by calling it, so
+  closure arguments of one call never conflict with each other, only with
+  the call's other arguments. (R05.10.4)
+- **Holders.** A value holding a closure (a struct field, a `lends` result
+  such as a view, a generator value) uses the closure's captures at each
+  use, as if that use called it: a method call on a `SegTree` holding
+  `d => turn[d]` reads `turn` for that call, and `turn` may be written
+  between calls. (R05.10.14)
+- **`move`.** `move x => ...` and `move fn f()` take every variable they
+  capture when made: plain values are copied and owned values move in. A
+  `move` closure owns them, so it may be returned or stored anywhere, and it
+  moves as a whole. It only reads what it owns: a fn type doesn't say
+  whether a call writes, so a callee could re-enter it mid-write. State that
+  changes across calls is a struct with a `mut` method (E0609). (R05.10.15)
+- **No `Clone`.** Fn values don't implement `Clone`. A closure with no heap
+  captures copies implicitly; one that owns heap values only moves. A struct
+  holding a copyable closure clones normally. (R05.10.16)
+- **One type for several closures.** Where closures meet in one fn type
+  (`if c: f else: g`, a field, a list element), the type stands for exactly
+  the closures that flow there: an enum of them with a switch at each call,
+  never an allocation (decision 769). (R05.10.17, permits)
 - **Recursion.** Nested fns and `let`-bound lambdas may call themselves. (R05.10.5, permits)
 - **Spelling differences only.** A nested `fn` can take explicit type
   parameters (`fn go<T>(..)`), attributes (`@memo`) and sibling fns in
@@ -573,13 +595,13 @@ a nested fn declared after a `var` may read and write it.
 var cnt = 0
 let inc = () => cnt += 1
 inc()
-print(cnt)                  // fine: inc borrows cnt only during each call
+print(cnt)                  // fine: inc uses cnt only during each call
 inc()
 ```
 ```python
 fn adder(xs: List<Int>) -> (Int -> Int):
     let base = xs.clone()
-    x => x + base[0]        // fine: base's last use; it moves into the lambda
+    move x => x + base[0]   // fine: base moves into the closure
 ```
 <!-- rejects: E0603 -->
 ```python
@@ -588,7 +610,7 @@ fn counter() -> (() -> Int):
     fn next() -> Int:
         c += 1
         c
-    next                    // error: next writes local c, so it borrows c and can't be returned
+    next                    // error: next uses local c in place; write `move fn next()`
 ```
 
 ## 10a. Caches: `@cache` fields
@@ -723,7 +745,7 @@ Earlier documents disagree with each other in places. This page picks:
 | `var ys = xs` on a lent parameter | an error | a lent `var`; writing through it is the error | 757: the right side decides the kind |
 | `let p = a.at(i)` with `at` lending `mut` | a `mut` lend | a read; `let p = mut a.at(i)` lends | 757: every `mut` lend is written `mut` |
 | Generic results | lend every heap argument holding `T` | lend only where `T` is not plain at the call | 758 |
-| Returning a closure over a local | never | when each local is captured at its last use and only read | 759 |
+| Returning a closure over a local | never | a `move` closure, which owns what it captures | 768 |
 | Lent storage declared before its source | an error | allowed in the same block | 760: no destructors |
 | Top-level `var` in a module | allowed | main file only | 761 |
 | Interior mutability | `Comb` alone had it (19.10) | `@cache` fields, for any struct | no stdlib privilege; `Dsu.find` needs it too |
@@ -765,14 +787,13 @@ Closest relatives: Hylo (mutable value semantics, `inout`, yield
 subscripts), Swift (non-escaping closures, exclusivity, `_modify`), Mojo
 (`read`/`mut`/`owned`), and second-class values (Osvald et al., 2016).
 
-**Not expressible, on purpose:** closures that outlive state they write
-(returned counters: use a struct) or borrow (callbacks stored past their
-sources); two owners of one mutable value
+**Not expressible, on purpose:** closures without `move` that outlive
+the variables they use (callbacks stored past their sources); two owners of one mutable value
 (pass `mut x` per call); a paused generator (use `List(g)` for lockstep);
 a callee that takes ownership (`mut xs` plus `xs.take()`); pointers
-between nodes (domain indices). Closures of different types never share
-a container, since each closure has its own type and nothing lowers to
-`std::function` (see R06.2.5): use an enum of the cases.
+between nodes (domain indices). Closures of different types share a fn
+type as an enum of exactly those closures, never a `std::function` (see
+R05.10.17).
 
 **Sharp edges** (errors and hovers must carry these):
 

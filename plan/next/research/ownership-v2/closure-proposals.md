@@ -1,6 +1,6 @@
 # Closure ownership: four proposals
 
-Status: drafts for discussion, 2026-12-01. No proposal is chosen. Each one is scored against every
+Status: **B chosen** by Ryan, 2026-12-01 (decision 768). Each one is scored against every
 use and error case in [closure-enumeration.md](closure-enumeration.md). This supersedes the
 scoring in [closure-scoring.md](closure-scoring.md).
 
@@ -48,7 +48,6 @@ These follow from the principles whichever proposal we pick:
   view is read twice (K13, E11).
 - **Not supported in any proposal:**
   - **`return` from inside a callback (P15):** use `all`, `find` or a flag.
-  - **Recursive lambdas (P17):** use a nested `fn`.
   - **One lambda used at two types (P18):** use a generic nested `fn`.
   - **Closures that move a capture out (P23, C5):** they could only run once, and no signature
     says "called at most once". Restructure, or clone.

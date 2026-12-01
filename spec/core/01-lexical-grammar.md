@@ -133,6 +133,7 @@ names elsewhere:
 | `is` | `x is pat` in value position (decision 111) |
 | `with` | `with ctx(...):` blocks and `@with` (chapter 9); record update `x with f: v` |
 | `yields` | `-> yields T` on a generator fn (chapter 6) |
+| `move` | before a lambda or a nested `fn`: it takes what it captures (see R05.10.15) |
 | `from` | `yield from e` in a generator body (R06.3.6) |
 | `repeat` | `repeat k:` at the start of a statement, `k` evaluated once; a block run `k` times, the same as `for _ in 0..k:`, with `break`, `continue` and `return` acting as there; write it when the index is unused |
 | `law` | inside a `trait` or `impl` body (chapter 8) |

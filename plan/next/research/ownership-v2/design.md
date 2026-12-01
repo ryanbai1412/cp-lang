@@ -15,7 +15,7 @@ the comparison is section 9. Status: draft, before paper validation and the adve
    writable place.
 5. Lends never appear in a type: generic code that keeps borrowed items clones them, which is
    free at plain types.
-6. A closure is a struct of its captures: plain, owned or lent according to them.
+6. A closure uses outer variables in place and can't outlive them; a `move` closure takes them (768).
 
 Everything below is the precise form; each rule says what it checks and where.
 
@@ -113,17 +113,12 @@ them later only removes copies.
 
 ## 6. Closures
 
-A closure is an anonymous struct whose fields are its captures, each captured as:
-plain copy; move (an owned local at its last use, read-only in the body, or a `var` capture
-list item); read lend; write lend. The closure value is plain if all fields are plain, owned if
-any field owns heap, lent(P) if any field is a lend. A lending closure is a lent value like any
-other, so it can't be stored in a container or an owned field.
-
-Write lends are taken per call: between calls the captured place may be read and written by
-its owner (keeps `inc(); print(cnt); inc()`). A closure with a write capture can't be stored or
-returned (it is second class), since per-call lending needs the owner's frame.
-
-An owned closure is `Clone` when its captures are; `let g = f` moves an owned closure.
+Decision 768 (model B in `closure-proposals.md`; full design in `closures.md`). A closure
+without `move` holds its captured variables in place: each call, and each use of a value holding
+it, uses them at that moment, and it never freezes them. It is lent with those variables as
+sources, so it can't outlive them and they can't move while it lives. `move` closures take their
+captures (copy plain, move owned), go anywhere, and only read what they own (E0609). Fn values have no `Clone`. A callee keeps a closure only through `lends(p)`.
+Closures meeting in one fn type lower to an enum of them (769).
 
 ## 7. Copy and Clone
 
@@ -179,5 +174,5 @@ correctness.
 2. Elision: should an unnamed `lends` on a method mean `self` only rather than all read params?
 3. Named structs with a lent field (`lends s: Str`), lent as a value like a closure of its
    captures, no marks: include, or keep passing the source per call?
-4. Owned writable closure state (FnMut-like counters): include, or keep as a struct?
+4. Owned writable closure state: settled by 768 (`move` closures).
 5. `for x in var xs` sugar versus `xs.drain()` only.
