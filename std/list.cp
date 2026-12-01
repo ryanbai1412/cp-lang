@@ -5,6 +5,7 @@
 //! example: `var xs = [3, 1]; xs.push(2); xs[2] == 2 and xs.len == 3`
 use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
 use std.literal.{ListLiteral, Filled}
+use std.ranges.range_of
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window}
 
 fn out(text: Raw<Char>, n: Int) = @intrinsic("out")
@@ -120,33 +121,43 @@ impl<T> Window for List<T>:
 @role(array)
 pub struct Array<D: Domain, T>:
     buf: Raw<T>
+    /// The positions `lo..hi` of `D` it holds, in `buf`: all of them for an owned array; a view
+    /// of another array shares its `buf` and keeps its keys (R07.4.17, ownership.md 3c).
+    lo: Int
+    hi: Int
 
     @get pub fn len(self) -> Int:
-        D.count
+        hi - lo
 
-    @get pub fn is_empty(self) -> Bool = D.count == 0
+    @get pub fn is_empty(self) -> Bool = hi == lo
 
     pub fn filled(x: T) -> Array<D, T>:
-        Array(raw_new(D.count, x))
+        Array(raw_new(D.count, x), 0, D.count)
 
     pub fn get(self, i: D) -> T:
+        check_key(lo <= i.ord and i.ord < hi)
         raw_get(buf, i.ord)
 
     pub fn each(self) -> yields T:
-        for i in 0..D.count: yield raw_get(buf, i)
+        for i in lo..hi: yield raw_get(buf, i)
+
+impl<D: Domain, T> Window for Array<D, T>:
+    fn window(self, lo: Int, hi: Int) -> lends Array<D, T> =
+        Array(self.buf, self.lo + lo, self.lo + hi)
 
 /// Cell by cell, in walk order (R08.1.6).
 impl<D: Domain, T: Eq> Eq for Array<D, T>:
     fn eq(a, b):
-        for i in 0..D.count:
-            if raw_get(a.buf, i) != raw_get(b.buf, i): return false
+        if a.len != b.len: return false
+        for i in 0..a.len:
+            if raw_get(a.buf, a.lo + i) != raw_get(b.buf, b.lo + i): return false
         true
 
 /// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10).
 @coerce
 fn array_of_list<D: Domain, T>(xs: List<T>) -> [D]T:
     assert xs.len == D.count, "a list for `[D]T` has one element per position"
-    Array(xs.buf)
+    Array(xs.buf, 0, D.count)
 
 /// A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 @role(str)
@@ -185,6 +196,9 @@ pub struct Str:
     /// traps: never
     /// example: `var s = "ab"; let t = s.take(); s.len == 0 and t == "ab"`
     pub fn take(mut self) -> Str = Str(chars.take())
+
+impl Window for Str:
+    fn window(self, lo: Int, hi: Int) -> lends Str = Str(self.chars.window_of(lo, hi))
 
 // A string literal: its characters and how many there are. The literal's storage is lent,
 // so the string gets its own.
@@ -255,11 +269,11 @@ impl<T: Clone> Clone for List<T>:
 impl Clone for Str:
     fn clone(a) = Str(a.chars)
 impl<D: Domain, T: Clone> Clone for Array<D, T>:
+    /// A new buffer at the same keys.
     fn clone(a):
-        if D.count == 0: return Array(raw_empty())
-        var buf = raw_new(D.count, raw_get(a.buf, 0).clone())
-        for i in 1..D.count: raw_set(mut buf, i, raw_get(a.buf, i).clone())
-        Array(buf)
+        var buf = raw_cap(a.hi)
+        for i in a.lo..a.hi: raw_set(mut buf, i, raw_get(a.buf, i).clone())
+        Array(buf, a.lo, a.hi)
 
 impl<T> ListLiteral<T> for List<T>:
     fn with_room(k: Int) -> List<T>:
@@ -302,13 +316,13 @@ impl IndexMut<Int, Char> for Str:
 impl IndexedMut<Int, Char> for Str
 impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
     fn items(self) -> yields (D, T):
-        for i in 0..D.count: yield (D.nth(i), raw_get(self.buf, i))
+        for i in self.lo..self.hi: yield (D.nth(i), raw_get(self.buf, i))
 impl<D: Domain, T> Positional<T> for Array<D, T>:
-    fn nth(self, k: Int) -> T = self.get(D.nth(k))
+    fn nth(self, k: Int) -> T = self.get(D.nth(self.lo + k))
 impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:
     fn at(self, i: D) -> T = self.get(i)
 impl<D: Domain, T> Indexed<D, T> for Array<D, T>:
-    @get fn keys(self) -> Range<D> = D
+    @get fn keys(self) -> Range<D> = range_of(self.lo, self.hi, 1)
 impl<D: Domain, T> IndexMut<D, T> for Array<D, T>:
     fn at(mut self, i: D) -> lends mut T:
         lend mut self.buf[i.ord]

@@ -472,7 +472,7 @@ impl<T: Show> Show for List<T>:
 impl<D: Domain, T: Show> Show for Array<D, T>:
     fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
     fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt):
-        for i in 0..D.count:
+        for i in 0..self.len:
             let x = self.nth(i)
             if i > 0:
                 if let s = sep: out.append(s)
