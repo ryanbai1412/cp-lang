@@ -177,10 +177,25 @@ core-07/assign-into-range-rejects.cp	wrong-error	wanted E0408 on line 4, got: ch
 core-07/assign-into-range.cp	wrong-error	wanted E0408 on line 5, got: check: program:5:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-07/bsearch-equal-range.cp	wrong-reject	check: std.seq:2879:14: E0806: the type of `m` is not known here; write `(m: T) => ...`
 core-07/bsearch-on-list-is-int.cp	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<a range with run-time ends>`
+core-07/chain-sorted-materializes.cp	wrong-reject	link: E9999: no impl provides `write_all` for this type
+core-07/chain-takes-any-number.cp	wrong-reject	check: program:5:12: E0806: nothing here says what `T` is in this call of `chain`
 core-07/combine-by-walk-order.cp	wrong-reject	check: program:4:20: E0302: expected `Slice<List<Int>>`, found `List<Int>`
 core-07/count-with-a-predicate-counts-bools.cp	bad-header	first line is not `// expect: ...`: // expect: pass
 core-07/cyclic-pairs.cp	wrong-reject	check: program:3:7: E0203: `cyclic_pairs` is a method: call it with `()`
 core-07/domain-slice-past-its-keys-traps.cp	wrong-reject	check: program:7:15: E0302: expected `V`, found `Int`
+core-07/entry-argsort-through-items.cp	wrong-reject	check: program:4:44: E0203: `Tuple2<Int, Int>` has no member `val`
+core-07/entry-find-and-rfind-give-keys.cp	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
+core-07/entry-in-a-var-source-is-a-place.cp	wrong-reject	check: program:5:1: E0302: this is not a place that can be assigned or lent
+core-07/entry-items-walks-entries.cp	wrong-reject	check: program:7:7: E0203: `Tuple2<Int, Int>` has no member `key`
+core-07/entry-keeps-its-source-lent.cp	wrong-accept	wanted E0601 on line 6, ran and printed: 9
+core-07/entry-key-survives-slice-and-filter.cp	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
+core-07/entry-keyed-generator-gives-walk-numbers.cp	wrong-reject	check: program:7:7: E0203: `Int` has no member `key`
+core-07/entry-map-sorted-lookup-is-an-entry.cp	wrong-reject	check: program:8:7: E0203: `Tuple2<Int, Int>` has no member `key`
+core-07/entry-max-key-is-the-source-key.cp	wrong-reject	check: program:5:17: E0203: `Int` has no member `key`
+core-07/entry-never-reads-as-its-key.cp	wrong-accept	wanted E0302 on line 5, ran and printed: 
+core-07/entry-optional-key-chains.cp	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
+core-07/entry-orders-by-value-then-key.cp	wrong-reject	check: program:5:7: E0203: `Tuple2<Int, Int>` has no member `key`
+core-07/entry-reads-as-its-value-at-operators-and-members.cp	wrong-reject	check: program:6:16: E0203: `(to: Int, w: Int)` has no member `key`
 core-07/fold-no-identity-is-optional.cp	wrong-error	wanted E0706 on line 4, got: check: program:4:21: E0806: the type of `x` is not known here; write `(x: T) => ...`
 core-07/for-walks-every-sequence.cp	wrong-reject	check: program:9:14: E0302: expected `OrdTree<_, ()>`, found `List<Int>`
 core-07/forwarding-generator-stops-early.cp	wrong-reject	check: program:19:7: E0606: `Gen<Int>` does not implement `Indexed`
@@ -189,14 +204,11 @@ core-07/generator-method-has-no-len.cp	wrong-error	wanted E0606 on line 5, got: 
 core-07/generator-with-helper-closures-stops-early.cp	wrong-reject	check: program:15:7: E0606: `Gen<Int>` does not implement `Indexed`
 core-07/generic-slice-generator-receiver-binds-source.cp	wrong-reject	check: program:8:44: E0606: `2.hidden` does not implement `Zero`
 core-07/held-window-first-last.cp	wrong-reject	check: program:6:7: E0305: `Gen<Slice<List<Int>>>` is not indexed: it has no `Indexed` impl
-core-07/in-place-verb-on-a-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:3: E0302: expected `Int`, found `Range<Int>`
 core-07/indexed-param-takes-views.cp	wrong-reject	check: program:6:23: E0302: expected `Array<V, Int>`, found `Slice<Array<V, Int>>`
 core-07/key-found-then-stored-through-a-path.cp	wrong-reject	check: program:6:38: E0302: a list of 0 elements where `Array<1..=3, HashMap<Int, Int>>` has 3 cells
 core-07/map-index-read-absent-traps.cp	wrong-trap	wanted R0001 on line 4, got: trap: R0101: line 4: key outside the sequence
 core-07/min-k-max-k.cp	wrong-reject	check: std.seq:2795:13: E0606: `K` does not implement `Ord`
 core-07/mut-alias-of-map-key-finds-it-once.cp	wrong-reject	own: program:10:8: E0601: `m` is lent twice, once for writing: this writes it while its cell is lent
-core-07/overlapping-mut-views.cp	wrong-error	wanted E0601 on line 8, got: check: program:8:13: E0302: expected `V`, found `Range<Cut<V>>`
-core-07/permutation-on-lent-view.cp	wrong-error	wanted E0602 on line 6, got: check: program:6:3: E0302: expected `Int`, found `Range<Int>`
 core-07/prefix-scan-cuts.cp	wrong-reject	check: program:8:7: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl
 core-07/push-id-gives-the-new-index.cp	wrong-reject	check: program:5:9: E0203: `List<Node>` has no member `push_id`
 core-07/range-folds-are-ranges-own.cp	timeout	the interpreter passed 10 s

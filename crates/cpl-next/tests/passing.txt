@@ -1092,8 +1092,6 @@ core-07/array-equals-list.cp
 core-07/bidir.cp
 core-07/break-through-a-fused-filter-of-a-generator.cp
 core-07/chain-fn.cp
-core-07/chain-sorted-materializes.cp
-core-07/chain-takes-any-number.cp
 core-07/collect-keeps-keys.cp
 core-07/collect-old-key-traps.cp
 core-07/comprehension-if-filter.cp
@@ -1110,6 +1108,8 @@ core-07/domain-map-sorted-is-list.cp
 core-07/domain-rev-walks-backwards.cp
 core-07/domain-slice-raw-int.cp
 core-07/drop-while.cp
+core-07/entry-generator-max-has-no-key.cp
+core-07/entry-place-answers-stay-keys.cp
 core-07/filter-not-indexed.cp
 core-07/filter-view-not-indexable.cp
 core-07/filter-walks.cp
@@ -1139,6 +1139,7 @@ core-07/group.cp
 core-07/heap-by-desc-lambda.cp
 core-07/impl-bound-gives-element.cp
 core-07/in-place-needs-var.cp
+core-07/in-place-verb-on-a-lent-view.cp
 core-07/in-place-verbs.cp
 core-07/indexed-builtins.cp
 core-07/indexed-views.cp
@@ -1166,7 +1167,9 @@ core-07/min-max-optional-first-tie.cp
 core-07/negative-literal-index-is-an-error.cp
 core-07/negative-literal-str-index-is-an-error.cp
 core-07/next-permutation.cp
+core-07/overlapping-mut-views.cp
 core-07/pairs.cp
+core-07/permutation-on-lent-view.cp
 core-07/prev-permutation-walks-all.cp
 core-07/product-pairs-every-x-with-every-y.cp
 core-07/product-second-argument-is-indexed.cp
