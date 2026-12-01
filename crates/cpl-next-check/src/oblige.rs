@@ -105,7 +105,7 @@ impl Infer<'_> {
                         continue;
                     }
                 }
-                let args: Vec<Ty> = r.args.iter().map(|a| self.zonk(a)).collect();
+                let (args, r) = self.met_as(&r);
                 let known = !self.unknown(&t) && !args.iter().any(|a| self.unknown(a));
                 let key = (known && !self.items.t(r.tr).alias)
                     .then(|| (t.clone(), TraitRef { tr: r.tr, args }));
@@ -248,6 +248,22 @@ impl Infer<'_> {
                 }
             }
         }
+    }
+    /// `r`'s arguments as solved, and `r` to meet: a copy's field of a parameter is met as the
+    /// type it reads as, and an open argument stays open, for the impl to fix.
+    fn met_as(&self, r: &TraitRef) -> (Vec<Ty>, TraitRef) {
+        let args: Vec<Ty> = (r.args.iter())
+            .map(|a| self.zonk(&self.concrete(a)))
+            .collect();
+        let solved = |(o, a): (&Ty, &Ty)| match self.inst.is_some() && !self.unknown(o) {
+            true => a.clone(),
+            false => o.clone(),
+        };
+        let met = TraitRef {
+            tr: r.tr,
+            args: r.args.iter().zip(&args).map(solved).collect(),
+        };
+        (args, met)
     }
     /// The impls of `r` that fit `t`, of the most specific rank: one written for the type
     /// beats a blanket one (R08.1.2). `Int` has `Into<Char>` and `Into<U64>`: the trait's

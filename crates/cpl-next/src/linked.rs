@@ -481,7 +481,10 @@ impl Query for Instance {
         db: &Db,
         (scope, build, tops, k, targs): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let a = fresh_inside(db, scope, build, *tops, |c| c.finish_instance(k, targs))?;
+        let given = crate::check_cx::lambdas_named(db, scope, build, *tops, targs)?;
+        let a = fresh_inside(db, scope, build, *tops, |c| {
+            c.finish_instance(k, targs, &given)
+        })?;
         Ok(Shared(Arc::new(a)))
     }
 }

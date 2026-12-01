@@ -1,5 +1,6 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
+mod intrinsic;
 mod konst;
 use cpl_next_base::build::{CheckName, Checks};
 use cpl_next_base::ids::Span;
@@ -145,7 +146,7 @@ pub fn lower(
         funcs.insert(FuncKey::Case, c);
     }
     funcs.extend(
-        value_intrinsics(&mut lw)
+        intrinsic::value_intrinsics(&mut lw)
             .into_iter()
             .map(|f| (f.key.clone(), f)),
     );
@@ -278,7 +279,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
     };
     said.append(&mut lw.errors);
     let mut funcs = vec![func];
-    funcs.extend(value_intrinsics(&mut lw));
+    funcs.extend(intrinsic::value_intrinsics(&mut lw));
     funcs.append(&mut lw.lambdas);
     Lowered {
         funcs,
@@ -321,60 +322,6 @@ fn finish(lw: &mut Lw, tf: &TypedFn) -> Vec<Stmt<Ty>> {
         lw.effect(v, &mut body);
     }
     body
-}
-
-/// The intrinsics the code lowered so far names as values, each a fn calling its operation.
-fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
-    let mut made = Vec::new();
-    for id in std::mem::take(&mut lw.intrinsic_values) {
-        let fd = lw.items.f(id);
-        let Some(op) = fd.intrinsic.and_then(|i| i.op()) else {
-            let name = fd.intrinsic.map_or("", |i| i.id()).to_string();
-            lw.errors.push(Unbuilt::Intrinsic { name }.into());
-            continue;
-        };
-        let locals: Vec<Ty> = fd.params.iter().map(|p| p.ty.clone()).collect();
-        let args = (locals.iter().enumerate())
-            .map(|(l, ty)| {
-                Arg::Value(Expr {
-                    kind: EK::Copy(Place::Local(l)),
-                    ty: ty.clone(),
-                    site: 0,
-                })
-            })
-            .collect();
-        let call = Expr {
-            kind: EK::Intr(op, args, 0),
-            ty: fd.ret.clone(),
-            site: 0,
-        };
-        let (sites, origins) = fresh_sites();
-        let key = FuncKey::Decl(id);
-        made.push(Func {
-            key,
-            name: fd.name.clone(),
-            params: (0..locals.len()).map(|l| (l, false)).collect(),
-            n_captures: 0,
-            names: fd.params.iter().map(|p| p.name.clone()).collect(),
-            temps: vec![false; fd.params.len()],
-            vars: fd.params.iter().map(|p| p.mutable).collect(),
-            locals,
-            body: vec![Stmt::Return(Some(call))],
-            ret: fd.ret.clone(),
-            region: None,
-            guards: Vec::new(),
-            declared: Vec::new(),
-            fast: None,
-            line: lw.lines.program_line(&fd.span),
-            sites,
-            origins,
-            views: Vec::new(),
-            drops: Vec::new(),
-            maker: None,
-            shown: shown_name(lw.items, fd),
-        });
-    }
-    made
 }
 
 /// A lowering of the code `v` is around, at the top level.

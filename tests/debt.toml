@@ -11,13 +11,6 @@
 # renewals = 0
 
 [[debt]]
-item = "status: std-models/algebra.cp check next"
-reason = "now past its None diagnostic; a per-instance body reads a caller's lambda it cannot see (clo_sig panic)"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
-
-[[debt]]
 item = "status: std-models/graph-cuts.cp check next"
 reason = "checks and runs right now; the reference interpreter takes 42 s on a debug build (37 s optimized; engine 5.9 s): a flat profile of tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"

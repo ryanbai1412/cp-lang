@@ -4,9 +4,43 @@
 use super::*;
 
 impl Infer<'_> {
-    /// A bare operator (`+`) wanted as a value of an open type a bound constrains, or of a struct
-    /// with a `@from_op` fn: its trait's fn item. Wanted as a fn, or by an open type nothing
-    /// bounds (R08.2.11), it stays the lambda it is written as.
+    /// The signature of a closure, in the caller's terms.
+    pub(super) fn clo_sig(&mut self, c: &CloRef) -> (Vec<Ty>, Ty) {
+        match c {
+            CloRef::Item(f) => {
+                let fd = self.items.f(f.decl);
+                let sub = Subst {
+                    tys: &f.targs,
+                    sets: &f.sets,
+                };
+                // A method's item is the fn of its receiver and its parameters, as a bare
+                // operator's is (`ap(+)(2, 3)`).
+                let recv = (fd.self_ty.as_ref())
+                    .filter(|_| fd.self_mode != SelfMode::None)
+                    .map(|t| match fd.self_mode {
+                        SelfMode::Mut => Ty::Mut(Box::new(sub.ty(t))),
+                        SelfMode::Value | SelfMode::None => sub.ty(t),
+                    });
+                let ps = recv
+                    .into_iter()
+                    .chain(fd.params.iter().map(|p| match p.mutable {
+                        true => Ty::Mut(Box::new(sub.ty(&p.ty))),
+                        false => sub.ty(&p.ty),
+                    }))
+                    .collect();
+                let r = self.ret_ty(f);
+                (ps, r)
+            }
+            CloRef::Lambda(id, ..) => (
+                self.lambdas[id].params.clone(),
+                self.lambdas[id].ret.clone(),
+            ),
+        }
+    }
+    /// A bare operator (`+`) wanted as a value of an open type, or of a struct with a `@from_op`
+    /// fn: its trait's fn item, which keeps its identity in its type (decision 592), so a walk
+    /// of `each(+, max)`'s fields still meets `FromOp`. Wanted as a fn, or at a bound only a fn
+    /// type meets, it is the lambda it is written as.
     pub(super) fn op_item(&mut self, op: BinOp, want: Option<&Ty>, span: Span) -> Option<TExpr> {
         let m = (self.syms.get(&op.to_string())).and_then(|op| self.rows.binary_operator(op))?;
         let f = self.fnref(m, Vec::new(), Vec::new());
@@ -17,8 +51,8 @@ impl Infer<'_> {
             // (`Monoid.of(-)` is not one), the operator is the fn it is written as, typed by
             // that impl as a lambda is (R08.1.9).
             Some(Ty::Var(v)) => {
-                self.obliged(v)
-                    && (self.bounds_on(v).iter().any(|tr| self.has_impl(&item, *tr))
+                !self.obliged(v)
+                    || (self.bounds_on(v).iter().any(|tr| self.has_impl(&item, *tr))
                         || self.op_bound_fn(v, &item).is_some()
                         || self.fn_impl(v, 2).is_none())
             }

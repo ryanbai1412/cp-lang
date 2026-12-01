@@ -49,7 +49,7 @@ pub fn lower_const(
         fast: None,
     };
     let mut funcs = vec![func];
-    funcs.extend(value_intrinsics(&mut lw));
+    funcs.extend(intrinsic::value_intrinsics(&mut lw));
     funcs.append(&mut lw.lambdas);
     Lowered {
         funcs,

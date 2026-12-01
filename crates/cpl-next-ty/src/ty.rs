@@ -695,3 +695,50 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
     let pairs = || t.iter().zip(t0);
     pairs().all(|(t, u)| holds(t, u)) && pairs().any(|(t, u)| t != u && compound(u))
 }
+
+impl Ty {
+    /// The lambdas `self` names, into `out`: an instance's type arguments name the closures its
+    /// caller hands it. A set's members are not walked.
+    pub fn lambdas(&self, out: &mut Vec<LambdaId>) {
+        match self {
+            Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
+                e.lambdas(out)
+            }
+            Ty::Field(e, _) => e.lambdas(out),
+            Ty::Struct(_, ts, _) => ts.iter().for_each(|t| t.lambdas(out)),
+            Ty::Fn(ps, r, _) => {
+                ps.iter().for_each(|t| t.lambdas(out));
+                r.lambdas(out);
+            }
+            Ty::Clo(c) => match &**c {
+                CloRef::Item(f) => f.targs.iter().for_each(|t| t.lambdas(out)),
+                CloRef::Lambda(id, ts, _) => {
+                    out.push(*id);
+                    ts.iter().for_each(|t| t.lambdas(out));
+                }
+            },
+            Ty::RangeEnds { lo, hi, .. } => {
+                for e in [lo, hi] {
+                    if let End::Of(t) = e {
+                        t.lambdas(out);
+                    }
+                }
+            }
+            Ty::Int
+            | Ty::Range(..)
+            | Ty::RangeOf(_)
+            | Ty::AnyRange(_)
+            | Ty::Const(_)
+            | Ty::Bool
+            | Ty::Char
+            | Ty::U64
+            | Ty::I128
+            | Ty::F64
+            | Ty::Unit
+            | Ty::Param(_)
+            | Ty::Dom(_)
+            | Ty::Var(_)
+            | Ty::Error => {}
+        }
+    }
+}

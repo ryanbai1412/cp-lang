@@ -501,30 +501,6 @@ impl<'a> Infer<'a> {
             t,
         )
     }
-    /// The signature of a closure, in the caller's terms.
-    pub(super) fn clo_sig(&mut self, c: &CloRef) -> (Vec<Ty>, Ty) {
-        match c {
-            CloRef::Item(f) => {
-                let fd = self.items.f(f.decl);
-                let sub = Subst {
-                    tys: &f.targs,
-                    sets: &f.sets,
-                };
-                let ps = (fd.params.iter())
-                    .map(|p| match p.mutable {
-                        true => Ty::Mut(Box::new(sub.ty(&p.ty))),
-                        false => sub.ty(&p.ty),
-                    })
-                    .collect();
-                let r = self.ret_ty(f);
-                (ps, r)
-            }
-            CloRef::Lambda(id, ..) => (
-                self.lambdas[id].params.clone(),
-                self.lambdas[id].ret.clone(),
-            ),
-        }
-    }
     /// The result type of a call: its function types hold the sets the call passes for them.
     pub(super) fn ret_ty(&mut self, f: &FnRef) -> Ty {
         let ret = self.decl_ret(f.decl);

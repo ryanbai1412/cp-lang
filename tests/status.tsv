@@ -7285,7 +7285,10 @@ core-12/intrinsic-in-user-module.cp	run	canonical	pass
 core-12/intrinsic-in-user-module.cp	run	cpp	pass	
 core-12/intrinsic-in-user-module.cp	run	engine	pass	
 core-12/intrinsic-in-user-module.cp	run	interp	pass	
-core-12/intrinsic-math-matches-on-both-engines.cp	check	next	wrong-reject	check: program:8:135: E0303: expected 0 arguments, found 1
+core-12/intrinsic-math-matches-on-both-engines.cp	check	next	pass	
+core-12/intrinsic-math-matches-on-both-engines.cp	run	canonical	pass	
+core-12/intrinsic-math-matches-on-both-engines.cp	run	engine	pass	
+core-12/intrinsic-math-matches-on-both-engines.cp	run	interp	pass	
 core-12/intrinsic-math-traps-on-both-engines.cp	check	next	pass	
 core-12/intrinsic-math-traps-on-both-engines.cp	run	canonical	pass	
 core-12/intrinsic-math-traps-on-both-engines.cp	run	cpp	pass	
@@ -14304,7 +14307,10 @@ std-mod/try-inv-zero-and-noncoprime.cp	check	next	pass
 std-mod/try-inv-zero-and-noncoprime.cp	run	canonical	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	engine	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	interp	pass	
-std-models/algebra.cp	check	next	crash	the interpreter exited 101: 
+std-models/algebra.cp	check	next	pass	
+std-models/algebra.cp	run	canonical	pass	
+std-models/algebra.cp	run	engine	pass	
+std-models/algebra.cp	run	interp	pass	
 std-models/augbag.cp	check	next	wrong-reject	own: program:27:5: E0603: this returns a value that borrows `b`: `b` is lent by the caller; return a `.clone()`
 std-models/bag.cp	check	next	pass	
 std-models/bag.cp	run	canonical	pass	

@@ -62,11 +62,19 @@ impl Checker<'_> {
     /// The instance of `key` at `targs` (R08.2.13) checked alone, by a checker that checks
     /// nothing else (structure.md change 1b, `instance`), whichever calls reach it: link owns
     /// which instances a program reaches and which grow.
-    pub fn finish_instance(mut self, key: &BodyKey, targs: &[Ty]) -> InstanceAnswer {
+    /// `given` are the lambdas `targs` name, as the bodies that make them answered: its body
+    /// calls a closure its caller hands it.
+    pub fn finish_instance(
+        mut self,
+        key: &BodyKey,
+        targs: &[Ty],
+        given: &[(LambdaId, LambdaInfo)],
+    ) -> InstanceAnswer {
         let cx = &mut self.cx;
         let Some(g) = key.fn_id(cx.items) else {
             return InstanceAnswer::default();
         };
+        cx.lambdas.extend(given.iter().cloned());
         let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
         let before = cx.domains.clone();
         let mut made = Vec::new();

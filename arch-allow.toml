@@ -94,7 +94,7 @@
 "crates/cpl-next-check/src/pattern.rs" = 1175
 "crates/cpl-next-check/src/range.rs" = 1100
 "crates/cpl-next-check/src/stmt.rs" = 1950
-"crates/cpl-next-check/src/unify.rs" = 1800
+"crates/cpl-next-check/src/unify.rs" = 1775
 "crates/cpl-next-cpp/src/lib.rs" = 1600
 "crates/cpl-next-decls/src/decls.rs" = 2175
 "crates/cpl-next-decls/src/decls/collect.rs" = 1700
@@ -108,7 +108,7 @@
 "crates/cpl-next-engine/src/peep.rs" = 1425
 "crates/cpl-next-ir/src/ops.rs" = 1050
 "crates/cpl-next-link/src/lib.rs" = 1950
-"crates/cpl-next-lower/src/lib.rs" = 1950
+"crates/cpl-next-lower/src/lib.rs" = 1900
 "crates/cpl-next-own/src/inst.rs" = 1875
 "crates/cpl-next-own/src/lend.rs" = 825
 "crates/cpl-next-syntax/src/ast.rs" = 2350
