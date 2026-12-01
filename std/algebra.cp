@@ -50,7 +50,7 @@ pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> T = unreverse
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `Monoid<Int>(0, (a, b) => a + b).commutative().op(2, 3) == 5`
-    pub fn commutative(self) -> Comm<T> = Comm(self)
+    pub fn commutative(self) -> lends Comm<T> = Comm(self)
 
 /// A monoid whose `op(a, b) == op(b, a)` is stated; [`Monoid.commutative`] makes one.
 pub struct Comm<T>(pub m: Monoid<T>):
@@ -603,7 +603,7 @@ pub struct MinCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `MinCount.of(5).count == 1`
-    pub fn of(v: T) -> MinCount<T> = MinCount(v, 1)
+    pub fn of(var v: T) -> MinCount<T> = MinCount(v, 1)
 
     /// The smaller value with its count; on equal values, the value with both counts summed.
     ///
@@ -640,7 +640,7 @@ pub struct MaxCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `MaxCount.of(5).count == 1`
-    pub fn of(v: T) -> MaxCount<T> = MaxCount(v, 1)
+    pub fn of(var v: T) -> MaxCount<T> = MaxCount(v, 1)
 
     /// The larger value with its count; on equal values, the value with both counts summed.
     ///
@@ -648,7 +648,7 @@ pub struct MaxCount<T>(pub val: T, pub count: Int):
     /// ties: `let m = MaxCount.join(MaxCount(4, 1), MaxCount(4, 2)); (m.val, m.count) == (4, 3)`
     /// traps: never
     /// example: `MaxCount.join(MaxCount(4, 1), MaxCount(4, 2)).count == 3`
-    pub fn join(a: MaxCount<T>, b: MaxCount<T>) -> MaxCount<T> where T: Ord:
+    pub fn join(var a: MaxCount<T>, b: MaxCount<T>) -> MaxCount<T> where T: Ord:
         if b.val < a.val: a elif a.val < b.val: b else: MaxCount(a.val, a.count + b.count)
 
     /// `Monoid(id, MaxCount.join)` with identity value the low end of `T` (as `Monoid.of(max)`)

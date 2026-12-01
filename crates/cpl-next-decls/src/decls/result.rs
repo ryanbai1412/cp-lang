@@ -69,7 +69,8 @@ pub(super) fn of(
     Some(r)
 }
 
-/// The positions of the parameters `lends(..)` names, or of every one for a bare `lends`.
+/// The positions of the parameters `lends(..)` names; a bare `lends` names the receiver of a
+/// method, else every parameter, of which only the heap ones lend (decision 770).
 fn sources_of(
     cx: &TyCx,
     sources: &[(Sym, cpl_diag::Span)],
@@ -80,7 +81,10 @@ fn sources_of(
 ) -> Vec<usize> {
     let names: Vec<Sym> = receiver.into_iter().chain(params.iter().copied()).collect();
     if sources.is_empty() {
-        return (0..names.len()).collect();
+        return match receiver {
+            Some(_) => vec![0],
+            None => (0..names.len()).collect(),
+        };
     }
     let mut from = Vec::new();
     for (s, at) in sources {

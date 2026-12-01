@@ -85,6 +85,16 @@ impl<'a> Moves<'a> {
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
         match s {
+            // A temp lowering saved a passed operand in reads it for the call (R11), as the
+            // operand itself would: the call keeps or copies it, the save never moves it.
+            Stmt::Let(
+                l,
+                e @ Expr {
+                    kind: EK::Pass(..), ..
+                },
+            ) if self.f.temps.get(*l).copied().unwrap_or(false) => {
+                self.expr(e);
+            }
             Stmt::Let(l, e) => {
                 self.take(e);
                 self.moved.remove(&Var::Local(*l));
@@ -111,7 +121,8 @@ impl<'a> Moves<'a> {
                 self.dead = true;
             }
             Stmt::Break | Stmt::Continue => self.exit(matches!(s, Stmt::Break)),
-            Stmt::Yield(e) => self.take(e),
+            // A yield lends its item to the loop for one turn (R05.9.2); the frame keeps it.
+            Stmt::Yield(e) => self.expr(e),
             Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
             Stmt::If(c, a, b) => {
                 self.expr(c);

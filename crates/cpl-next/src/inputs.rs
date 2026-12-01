@@ -34,13 +34,21 @@ impl OwnView<'_> {
         };
         let bounds = &self.0.s(*s).bounds;
         for (j, a) in args.iter().enumerate() {
-            match a {
-                Ty::Param(i) if bounds.iter().any(|(k, b)| *k == j && plain(b)) => {
-                    out.insert(*i);
-                }
-                a => self.domain_params(a, plain, out),
+            // A domain argument's parameters are domains, a product's `(V, V)` included.
+            match bounds.iter().any(|(k, b)| *k == j && plain(b)) {
+                true => params_in(a, out),
+                false => self.domain_params(a, plain, out),
             }
         }
+    }
+}
+
+/// The type parameters `t` names, through the structs and tuples it builds.
+fn params_in(t: &Ty, out: &mut BTreeSet<usize>) {
+    if let Ty::Param(i) = t {
+        out.insert(*i);
+    } else if let Ty::Struct(_, args, _) = t {
+        args.iter().for_each(|a| params_in(a, out));
     }
 }
 
@@ -81,6 +89,10 @@ impl cpl_next_own::Cx for OwnView<'_> {
             self.domain_params(t, &is_plain, &mut out);
         }
         out
+    }
+    fn domains_in(&self, t: &Ty, out: &mut BTreeSet<usize>) {
+        let plain = [Role::Plain, Role::Positions].map(|r| self.0.role_trait(r));
+        self.domain_params(t, &|b: &TraitRef| plain.contains(&Some(b.tr)), out);
     }
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_next_decls::lends::lends(self.0, f)

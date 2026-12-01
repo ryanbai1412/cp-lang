@@ -67,7 +67,7 @@ impl Show for Pair<V>:
 /// example: `domain V = 0..3; let d: [Pair<V>]Int = [5, 6, 7]; let m = d.symmetric(diag: 0); m[2, 1] == 7 and m[0, 2] == 6 and m[1, 1] == 0`
 @lint(symmetric_write, from: "m[u, v] = e\nm[v, u] = e", to: "d.symmetric(diag: x)", holes: "m, u, v, e")
 @lint(symmetric_write, from: "m[u, v] += e\nm[v, u] += e", to: "d.symmetric(diag: x)", holes: "m, u, v, e")
-pub fn symmetric<V, T>(self: [Pair<V>]T, diag: T) -> [V, V]T:
+pub fn symmetric<V, T: Clone>(self: [Pair<V>]T, diag: T) -> [V, V]T:
     // In 64 x 64 tiles: the mirrored write `m[l, h]` walks a column, which
     // misses the cache on every row once the matrix outgrows it.
     let n = V.count
@@ -77,5 +77,5 @@ pub fn symmetric<V, T>(self: [Pair<V>]T, diag: T) -> [V, V]T:
             for h in th * 64..min(th * 64 + 64, n):
                 for l in tl * 64..min(tl * 64 + 64, h):
                     let x = self[Pair(V.nth(l), V.nth(h))]
-                    for (a, b) in [(h, l), (l, h)]: m[V.nth(a), V.nth(b)] = x
+                    for (a, b) in [(h, l), (l, h)]: m[V.nth(a), V.nth(b)] = x.clone()
     m

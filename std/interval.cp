@@ -74,7 +74,7 @@ pub struct IntervalMap<D: Ordered, T>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `D`
     /// example: `IntervalMap.from([1, 1, 2]).get(2) == 2`
-    pub fn get(self, i: D) -> T:
+    pub fn get(self, i: D) -> lends T:
         segs.last_le(i.ord)!.1.val
 
     /// The maximal run containing position `i` and its value.
@@ -589,7 +589,7 @@ pub struct SparseIntervalMap<T>:
     /// cost: \(O(1)\)
     /// traps: when `lo > hi`
     /// example: `SparseIntervalMap(0, 1_000_000_000, 0).runs == 1`
-    pub fn new(lo: Int, hi: Int, init: T) -> SparseIntervalMap<T>:
+    pub fn new(lo: Int, hi: Int, var init: T) -> SparseIntervalMap<T>:
         assert lo <= hi, "`SparseIntervalMap` needs `lo <= hi`"
         var m = Map<Int, (hi: Int, val: T)>()
         if lo < hi: m[lo] = (hi:, val: init)

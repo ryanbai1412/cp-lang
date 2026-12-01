@@ -243,7 +243,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
         SegTree(m, t, [], [], size, 0, None, None)
 
-    fn build_lazy(m: Monoid<T>, a: ?[D]T, fill: ?T, resolved: Action<T, F>) -> SegTree<D, T, F>:
+    fn build_lazy(var m: Monoid<T>, a: ?[D]T, fill: ?T, resolved: Action<T, F>) -> SegTree<D, T, F>:
         let size = bit_ceil(D.count())
         var t = List.filled(2 * size, m.id)
         if let init = a:
@@ -1059,7 +1059,7 @@ pub struct MergeSortTree<D, T>:
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).first_ge(0..3, 2) == Some(3)`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).first_ge(0..3, 5) == None`
-    pub fn first_ge(self, r: Range<D>, x: T) -> ?T where T: Ord:
+    pub fn first_ge(self, r: Range<D>, x: T) -> lends ?T where T: Ord:
         let (lo, hi) = r.ends
         var (l, h) = (lo + size, hi + size)
         var best: ?T = None
@@ -1086,7 +1086,7 @@ pub struct MergeSortTree<D, T>:
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).last_le(2..5, 3) == Some(1)`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).last_le(2..5, 0) == None`
-    pub fn last_le(self, r: Range<D>, x: T) -> ?T where T: Ord:
+    pub fn last_le(self, r: Range<D>, x: T) -> lends ?T where T: Ord:
         let (lo, hi) = r.ends
         var (l, h) = (lo + size, hi + size)
         var best: ?T = None
@@ -1556,7 +1556,7 @@ pub struct DynamicOrderTree<D, T>:
     /// traps: when `k < 0`, or a non-empty `r` reaches outside `D`
     /// example: `DynamicOrderTree([3, 1, 4]).kth(0..3, 1) == Some(3)`
     /// example: `DynamicOrderTree([3, 1, 4]).kth(0..3, 3) == None`
-    pub fn kth(self, r: Range<D>, k: 0..) -> ?T where T: Ord:
+    pub fn kth(self, r: Range<D>, k: 0..) -> lends ?T where T: Ord:
         assert k >= 0, "`kth` takes `k >= 0`"
         if k >= r.len: return None
         if ranked: return self.walk(r, k)
@@ -1566,7 +1566,7 @@ pub struct DynamicOrderTree<D, T>:
 // The `k`-th smallest value in `r`, descending the rank tree by how many of `r`'s
 // positions each left child holds.
 impl DynamicOrderTree<D, T>:
-    fn walk(self, r: Range<D>, k: Int) -> ?T:
+    fn walk(self, r: Range<D>, k: Int) -> lends ?T:
         let (l, h) = self.ends(r)
         var (p, left) = (1, k)
         while p < sz:
@@ -1870,7 +1870,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// empty: `domain D = 0..8; let p = MergeTrees<D, Int>(); p.total(MergeTree<D>()) == 0`
     /// traps: never
     /// example: `domain D = 0..8; let p = MergeTrees<D, Int>(); p.total(MergeTree<D>()) == 0`
-    pub fn total(self, t: MergeTree<D>) -> Z = _nodes[t.root].sm
+    pub fn total(self, t: MergeTree<D>) -> lends Z = _nodes[t.root].sm
 
     /// Multiplies every value of `t` by `k`.
     ///
