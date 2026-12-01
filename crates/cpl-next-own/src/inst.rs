@@ -568,7 +568,8 @@ impl<T: Stage> Walk<'_, T> {
                 let i = &self.p.direct(t).unwrap_or_default();
                 let lends = self.lends(*i);
                 for (k, a) in args.iter().enumerate() {
-                    if !lends.contains(&k) {
+                    // A result lends through a type parameter only where it is not plain (758).
+                    if !lends.contains(&k) || self.p.plain_keep(t, k) {
                         continue;
                     }
                     match &*self.settle_arg(a) {
@@ -660,10 +661,10 @@ impl<T: Stage> Walk<'_, T> {
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.reads(x, fx),
             EK::Call(t, args, _) => {
                 let cs = self.callees(t, None);
-                self.call(e.site, &cs, &[], self.cell_call(&cs), args, fx);
+                self.call(e.site, (&cs, Some(t)), &[], self.cell_call(&cs), args, fx);
             }
             EK::Intr(n, args, _) => {
-                self.call(e.site, &[], n.keeps(), false, args, fx);
+                self.call(e.site, (&[], None), n.keeps(), false, args, fx);
             }
             EK::CallValue(c, args, _) => {
                 self.reads(c, fx);
@@ -680,7 +681,7 @@ impl<T: Stage> Walk<'_, T> {
                         args = caps.into_iter().map(Arg::View).chain(args).collect();
                     }
                 }
-                self.call(e.site, &cs, &[], self.cell_call(&cs), &args, fx);
+                self.call(e.site, (&cs, None), &[], self.cell_call(&cs), &args, fx);
             }
             _ => {}
         }
@@ -768,7 +769,7 @@ impl<T: Stage> Walk<'_, T> {
     fn call(
         &mut self,
         site: u32,
-        cs: &[usize],
+        (cs, target): (&[usize], Option<&Target<T>>),
         kept: &[usize],
         cell: bool,
         args: &[Arg<T>],
@@ -811,7 +812,9 @@ impl<T: Stage> Walk<'_, T> {
             let Some(sum) = self.sums.get(c) else {
                 continue;
             };
-            keeps.extend(sum.keeps.iter().copied());
+            // A generic body keeps through its type parameters, which a call may make plain.
+            let plain = |k: &usize| target.is_some_and(|t| self.p.plain_keep(t, *k));
+            keeps.extend(sum.keeps.iter().copied().filter(|k| !plain(k)));
             let ps: Vec<usize> = self.body(*c).params.iter().map(|p| p.0).collect();
             let map = |p: &Pl| match p.root {
                 Root::Global(_) => Some(p.clone()),
@@ -1336,7 +1339,7 @@ impl<T: Stage> Walk<'_, T> {
             } => {
                 let cs = self.callees(target, None);
                 // Only a lender's item is a cell of what it is given (R05.8.2).
-                let (mut held, lent) = self.call(*site, &cs, &[], *lend, args, fx);
+                let (mut held, lent) = self.call(*site, (&cs, Some(target)), &[], *lend, args, fx);
                 if *lend {
                     fx.cells.extend(lent.iter().cloned());
                 }

@@ -83,6 +83,18 @@ impl<'a> Bodies<'a> {
             Ty::Ref(_) | Ty::Lent(_) | Ty::Field(..) | Ty::Var(_) | Ty::Error => Holds::Address,
         }
     }
+
+    /// Whether a value of `t` can lend nothing: plain, with no fn value whose captures could.
+    fn lends_nothing(&self, t: &Ty, depth: usize) -> bool {
+        match t {
+            Ty::Fn(..) | Ty::Clo(_) => self.captures_nothing(t),
+            Ty::Mut(t) => self.lends_nothing(t, depth),
+            Ty::Struct(..) if depth < 16 => {
+                (self.parts(t).iter()).all(|t| self.lends_nothing(t, depth + 1))
+            }
+            _ => self.plain(t),
+        }
+    }
 }
 
 impl Shape<Ty> for Bodies<'_> {
@@ -97,6 +109,18 @@ impl Shape<Ty> for Bodies<'_> {
     }
     fn global(&self, g: usize) -> Option<&Ty> {
         self.globals.get(g)
+    }
+    fn plain_keep(&self, t: &Target<Ty>, k: usize) -> bool {
+        let Target::Fn(r) = t else { return false };
+        let s = Subst {
+            tys: &r.targs,
+            sets: &r.sets,
+        };
+        (self.d.param_tys(r.decl).get(k)).is_some_and(|t| {
+            let mut ps = std::collections::BTreeSet::new();
+            cpl_next_ty::ty::params_in(t, &mut ps);
+            !ps.is_empty() && self.lends_nothing(&s.ty(t), 0)
+        })
     }
     fn plain(&self, t: &Ty) -> bool {
         self.holds(t, 0) == Holds::Nothing

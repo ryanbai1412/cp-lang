@@ -8,6 +8,8 @@ use std::collections::BTreeSet;
 pub trait OwnInputs: cpl_next_ir::order::Keys {
     /// The parameters, receiver first, whose values fn `f`'s result borrows (R05.6.1).
     fn lends(&self, f: FnId) -> BTreeSet<usize>;
+    /// Each parameter's declared type of fn `f`, receiver first.
+    fn param_tys(&self, f: FnId) -> Vec<Ty>;
     /// Whether fn `f`'s signature writes `lends`.
     fn declares_lends(&self, f: FnId) -> bool;
     /// Whether fn `f` takes a receiver.

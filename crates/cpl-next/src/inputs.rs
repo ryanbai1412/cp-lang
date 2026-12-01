@@ -27,6 +27,15 @@ impl cpl_next_ir::order::Keys for OwnView<'_> {
 }
 
 impl cpl_next_own::OwnInputs for OwnView<'_> {
+    fn param_tys(&self, f: FnId) -> Vec<cpl_next_ty::ty::Ty> {
+        let fd = self.0.f(f);
+        let recv = (fd.self_mode != cpl_next_decls::decls::SelfMode::None)
+            .then_some(fd.self_ty.as_ref())
+            .flatten();
+        (recv.into_iter().chain(fd.params.iter().map(|p| &p.ty)))
+            .cloned()
+            .collect()
+    }
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_next_decls::views::lends(self.0, f)
     }

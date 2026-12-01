@@ -356,10 +356,29 @@ pub fn fns_called(funcs: &[&Func<Ty>]) -> BTreeSet<FnId> {
 #[derive(Clone, Default, PartialEq)]
 pub struct Sums(std::collections::BTreeMap<cpl_next_ir::ir::FuncKey, inst::Summary>);
 impl Eq for Sums {}
+impl Sums {
+    /// What these bodies do to the places of a scope that calls into them: their own scope's
+    /// globals are left out, as no other scope can name them.
+    pub fn to_callers(&self) -> Sums {
+        let mut out = self.clone();
+        let foreign = |p: &Pl| {
+            matches!(p.root, Root::Global(_))
+                || (p.path.iter()).any(|s| matches!(s, Step::At(Root::Global(_))))
+        };
+        for sum in out.0.values_mut() {
+            let fx = &mut sum.fx;
+            for set in [&mut fx.reads, &mut fx.writes, &mut fx.held, &mut fx.cells] {
+                set.retain(|p| !foreign(p));
+            }
+        }
+        out
+    }
+}
 
 /// The lend errors (E0602, E0603) of the bodies among `funcs` that name no type parameter,
 /// said per item before link (R7), each with its body's key; and what each body among `funcs`
-/// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies.
+/// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies,
+/// which are among `funcs` to be called but not walked again.
 pub fn item_lends(
     d: &dyn OwnInputs,
     outside: &Sums,
@@ -379,7 +398,8 @@ pub fn item_lends(
         ps.is_empty()
     };
     let (sums, mut errors) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
-    for i in (0..b.funcs.len()).filter(|&i| concrete(i)) {
+    let mine = |i: usize| concrete(i) && !outside.0.contains_key(&b.funcs[i].key);
+    for i in (0..b.funcs.len()).filter(|&i| mine(i)) {
         errors.extend(escape::escape_item(&b, i).into_iter().map(|m| (i, m)));
     }
     let keyed = errors.into_iter().map(|(i, m)| (b.funcs[i].key.clone(), m));

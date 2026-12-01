@@ -36,6 +36,11 @@ pub(crate) trait Shape<T: Stage> {
     fn kind<'t>(&self, t: &'t T) -> Kind<'t, T>;
     /// A fn value each of whose members captures nothing.
     fn captures_nothing(&self, t: &T) -> bool;
+    /// Whether a call to `t` keeps nothing of its `k`-th argument whatever its body keeps:
+    /// that parameter's type names a type parameter and is plain at the call (R05.5.3).
+    fn plain_keep(&self, _: &Target<T>, _: usize) -> bool {
+        false
+    }
     /// The body a call names, when it names one.
     fn direct(&self, t: &Target<T>) -> Option<usize>;
     /// The bodies a call can run: its target, or each closure of a fn value's set.
