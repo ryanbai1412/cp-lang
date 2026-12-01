@@ -2,7 +2,7 @@
 //! as a condition (R02.4.6).
 
 use super::call::CallArg;
-use super::index::{InCell, Then};
+use super::cell::{InCell, Then};
 use super::*;
 
 impl<'a> Infer<'a> {
@@ -71,18 +71,18 @@ impl<'a> Infer<'a> {
             }
             _ => {
                 // `s[i].cnt = v`: `cnt` is written in the cell `s`'s `IndexedMut` lends.
-                let lent = super::index::cell_path(target).and_then(|(ix, n)| {
+                let lent = super::cell::cell_path(target).and_then(|(ix, n)| {
                     let (seen, owed) = (self.errors.len(), self.b.obligations.len());
                     let probe = self.expr_as_typed(target, None);
                     self.errors.truncate(seen);
                     self.b.obligations.truncate(owed);
-                    Some((ix, super::index::lent_fields(&probe, n)?))
+                    Some((ix, super::cell::lent_fields(&probe, n)?))
                 });
                 if let Some((ix, fields)) = lent {
                     let Some((root, mut keys)) = self.hoist_indices(&ix, out) else {
                         return;
                     };
-                    keys.push(super::index::Level {
+                    keys.push(super::cell::Level {
                         fields,
                         keys: Vec::new(),
                     });
@@ -141,7 +141,7 @@ impl<'a> Infer<'a> {
         let Some(ix) = index else {
             let target_at = self.at(&target);
             // `s[i].f = v`: the value runs before the index lends the cell (R11).
-            let v = super::index::cell_path(&target).map(|_| {
+            let v = super::cell::cell_path(&target).map(|_| {
                 let (seen, owed) = (self.errors.len(), self.b.obligations.len());
                 let probe = self.expr_as_typed(&target, None);
                 self.errors.truncate(seen);
@@ -235,7 +235,7 @@ impl<'a> Infer<'a> {
             return;
         };
         let fill = move |cx: &mut Self, c: TExpr, out: &mut Vec<TStmt>| {
-            let c = super::index::on_fields(c, &last.fields);
+            let c = super::cell::on_fields(c, &last.fields);
             let Some(k) = cx.level_key(&c.ty, last.keys, span) else {
                 return;
             };

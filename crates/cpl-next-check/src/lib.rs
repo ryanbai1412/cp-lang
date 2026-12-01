@@ -38,6 +38,7 @@ pub use growing::{growing, Grows};
 pub use requires::{inherited, ret_cycle, Inherited, Uses};
 mod answers;
 pub use answers::has_body;
+mod cell;
 mod from_op;
 mod index;
 mod instances;

@@ -1,0 +1,623 @@
+//! Writes through index syntax and the cells `IndexedMut` lends: `s[k] = v`, `s[i].f = v`,
+//! `(m[k] ??= []).push(x)`, held in temporaries in evaluation order (R12.4.5, R12.4.6).
+use super::call::CallArg;
+use super::index::unparen;
+use super::member::Called;
+use super::*;
+
+/// What runs while a cell is lent: given the cell's name, it adds its statements.
+pub(super) type InCell<'a, C> = Box<dyn FnOnce(&mut C, TExpr, &mut Vec<TStmt>) + 'a>;
+/// One level of a place's path through lent cells (R12.4.6): the fields read from the cell the
+/// level before lends (`s[i].kid[j]`'s `kid`), innermost first, then the keys of the cell
+/// this level lends; none for a path that ends on a field (`s[i].cnt`).
+pub(super) struct Level {
+    pub(super) fields: Vec<(usize, Ty, Span)>,
+    pub(super) keys: Vec<TExpr>,
+}
+/// What runs after a fill and before its place is lent, giving what runs on the place: the
+/// arguments of `(m[k] ??= []).push(x)` are read there, then `push` runs on the cell.
+pub(super) type Then<'a, C> = Box<dyn FnOnce(&mut C, &mut Vec<TStmt>) -> InCell<'a, C> + 'a>;
+
+impl Infer<'_> {
+    /// `s[k] = v` as `s.set(k, v)` when `s`'s type has an impl of core's `@operator("[]=")`
+    /// `recv[k] = v` as a call of the `[]=` method of `recv`'s impl, when it has one; `k` and `v`
+    /// are checked against its parameters.
+    pub(super) fn index_set(
+        &mut self,
+        recv: TExpr,
+        k: &next::Expr,
+        v: &next::Expr,
+        at: Span,
+    ) -> Option<TExpr> {
+        let (m, ts, ss) = self.set_method(&recv.ty)?;
+        let args = [k, v].map(CallArg::plain);
+        let f = self.fnref(m, ts, ss);
+        let recv = self.recv_arg(m, recv, at);
+        Some(self.call_method(f, recv, false, Some(&args), at, None))
+    }
+    /// `recv[k] = v` through `[]=`, as [`Self::index_set`], with `k` and `v` already read.
+    /// A container whose cell is lent or set to be written: a `let` root has none to lend
+    /// (R05.6.3).
+    fn lent_to_write(&mut self, b: &TExpr, span: Span) {
+        if let Some(name) = self.let_root(b) {
+            let msg = Msg::verdict(
+                cpl_diag::codes::ASSIGN_TO_LET,
+                format!("`{name}` is bound by `let` and cannot be assigned; declare it with `var`"),
+            );
+            self.err(span, self.with_var_fix(b, &name, msg));
+        }
+    }
+    pub(super) fn index_set_held(
+        &mut self,
+        recv: TExpr,
+        k: TExpr,
+        v: TExpr,
+        at: Span,
+    ) -> Option<TExpr> {
+        let m = self.set_method(&recv.ty)?;
+        self.lent_to_write(&recv, at);
+        let args = vec![TArg::Value(k), TArg::Value(v)];
+        Some(self.call_member(recv, m, args, at, false))
+    }
+    /// The `[]=` method of `t`'s impl of the trait that declares the operator.
+    /// Whether a container's cells are written by its `[]=`, as a `Map`'s are: it holds
+    /// nothing at a key it lacks (spec 12, W8).
+    pub(super) fn keyed(&mut self, t: &Ty) -> bool {
+        self.set_method(t).is_some()
+    }
+    fn set_method(&mut self, t: &Ty) -> Option<(FnId, Vec<Ty>, Vec<SetTy>)> {
+        let tr = *self.rows.operator_traits(self.syms.get("[]=")?).first()?;
+        let name = self.syms.text(self.rows.operator_method(tr)?.0);
+        let rt = self.recv_ty(t);
+        let items = self.items;
+        let of_tr = |f: &decls::FnDecl| matches!(f.owner, Some(decls::Owner::Impl(i)) if items.imp(i).trait_.tr == tr);
+        let found =
+            (self.syms.get(name)).and_then(|sym| self.impls().impl_member_by(&rt, sym, of_tr));
+        match found {
+            Some(decls::Member::Method(m, ts, ss)) => Some((m, ts, ss)),
+            _ => None,
+        }
+    }
+    /// `t[i][j] = v` with `t` a table is E0503: its cell is `t[i, j]` (R01.8.5).
+    fn table_point_again(
+        &mut self,
+        t: &next::Expr,
+        i: &next::Expr,
+        j: &next::Expr,
+        span: Span,
+    ) -> bool {
+        let point = |e: &next::Expr| !matches!(unparen(e.clone()), next::Expr::Range(_));
+        if !point(i) || !point(j) {
+            return false;
+        }
+        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let probe = self.expr(t, None);
+        self.errors.truncate(seen);
+        self.b.obligations.truncate(owed);
+        if !self.is_table(&probe.ty) {
+            return false;
+        }
+        let first = format!("{}[{}]", self.text(self.at(t)), self.text(self.at(i)));
+        let text = cpl_diag::msgs::check::REMOVED_SYNTAX_INDEXES_TWICE_0_3
+            .say(&[&first, &self.text(self.at(j))]);
+        let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
+        let code = cpl_diag::codes::REMOVED_SYNTAX;
+        self.err_help(span, Msg::verdict(code, text), Some(help.to_string()));
+        self.expr(j, None);
+        true
+    }
+    /// Runs `inner` while `root[k1][k2]..` is lent as a place: each level's cell through the
+    /// `at` of its container's `IndexedMut` that lends one (R12.4.6), inside the level before.
+    /// `inner` gets the innermost cell; `keys` come from [`Self::hoist_indices`].
+    pub(super) fn through_cell(
+        &mut self,
+        root: TExpr,
+        keys: Vec<Level>,
+        span: Span,
+        out: &mut Vec<TStmt>,
+        inner: InCell<'_, Self>,
+    ) {
+        let mut levels = keys.into_iter();
+        let Some(first) = levels.next() else {
+            return inner(self, root, out);
+        };
+        let rest: Vec<Level> = levels.collect();
+        let root = on_fields(root, &first.fields);
+        if first.keys.is_empty() {
+            return self.through_cell(root, rest, span, out, inner);
+        }
+        let Some(key) = self.level_key(&root.ty, first.keys, span) else {
+            return;
+        };
+        self.lend_cell(
+            root,
+            key,
+            span,
+            out,
+            Box::new(move |this, cell, out| this.through_cell(cell, rest, span, out, inner)),
+        );
+    }
+    /// `root[k1]..[kn] = value` with `=`: the last container's `[]=` write when it has one
+    /// (spec 12, W8), run while the levels before are lent; otherwise its `IndexedMut` lends the
+    /// last cell too and `assign` writes it.
+    pub(super) fn cell_set(
+        &mut self,
+        root: TExpr,
+        mut keys: Vec<Level>,
+        value: TExpr,
+        span: Span,
+        out: &mut Vec<TStmt>,
+        assign: InCell<'_, Self>,
+    ) {
+        let Some(last) = keys.pop() else {
+            return;
+        };
+        let set = move |this: &mut Self, c: TExpr, out: &mut Vec<TStmt>| {
+            let c = on_fields(c, &last.fields);
+            let Some(k) = this.level_key(&c.ty, last.keys, span) else {
+                return;
+            };
+            if let Some(call) = this.index_set_held(c.clone(), k.clone(), value, span) {
+                return out.push(TStmt::Expr(call));
+            }
+            this.lend_cell(c, k, span, out, assign)
+        };
+        self.through_cell(root, keys, span, out, Box::new(set));
+    }
+    /// One level's key from its parts: `a[x1, ..., xn]` is `a[K(x1, ..., xn)]` for an array
+    /// keyed by a struct `K` that takes `n` arguments (decision 409, R04.2.12), and the tuple of
+    /// them otherwise, as a product's key takes them (R04.2.11, decision 159).
+    pub(super) fn level_key(
+        &mut self,
+        base: &Ty,
+        mut parts: Vec<TExpr>,
+        span: Span,
+    ) -> Option<TExpr> {
+        if parts.len() == 1 {
+            return parts.pop();
+        }
+        let args: Vec<CallArg> = (parts.iter().cloned())
+            .map(|p| {
+                let at = p.span;
+                CallArg::held(None, p, at)
+            })
+            .collect();
+        if let Some(key) = self.ctor_key(base, &args, span) {
+            return key;
+        }
+        let d = self.shapes.tuple(parts.len())?;
+        let tys = parts.iter().map(|p| p.ty.clone()).collect();
+        let sets = (0..self.items.s(d).n_sets)
+            .map(|_| self.new_set())
+            .collect();
+        Some(TExpr {
+            kind: TK::Struct(parts),
+            ty: Ty::Struct(d, tys, sets),
+            span,
+        })
+    }
+    /// `s[x1, ..., xn]` read: the key [`Self::level_key`] makes, each part checked against
+    /// the key's part (`..` parts a range over it, R04.4.11).
+    pub(super) fn index_parts(
+        &mut self,
+        s: &Ty,
+        parts: &[next::Expr],
+        span: Span,
+    ) -> Option<TExpr> {
+        let args: Vec<CallArg> = parts.iter().map(CallArg::plain).collect();
+        if let Some(key) = self.ctor_key(s, &args, span) {
+            return key;
+        }
+        let want = match self.ranged_key(s, parts) {
+            Some(Ty::Struct(_, fs, _)) => fs,
+            _ => Vec::new(),
+        };
+        let checked = (parts.iter().enumerate())
+            .map(|(i, x)| self.expr(x, Some(want.get(i).unwrap_or(&Ty::Int))))
+            .collect();
+        self.level_key(&Ty::Error, checked, span)
+    }
+    /// The key `K(args)` of an array keyed by a struct `K` that is not a tuple or record; E0303
+    /// when `K` takes another number of arguments. `None` for any other key; `Some(None)` when
+    /// the key is an error, already reported.
+    fn ctor_key(&mut self, s: &Ty, args: &[CallArg], span: Span) -> Option<Option<TExpr>> {
+        let k = self.key_of(s)?;
+        let Ty::Struct(sid, targs, sets) = self.shallow(&k) else {
+            return None;
+        };
+        let sd = self.items.s(sid);
+        if sd.record || self.shapes.tuple(sd.fields.len()) == Some(sid) {
+            return None;
+        }
+        let takes = (sd.ctor).map_or(sd.fields.len(), |c| self.items.f(c).params.len());
+        if takes != args.len() {
+            let (ks, n) = (self.show(&k), args.len());
+            let msg = format!(
+                "{n} indices into a `[{ks}]` array, whose key `{ks}` is built from {takes}"
+            );
+            self.err_help(
+                span,
+                Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, msg),
+                Some(format!("index it with one key: `[{ks}(...)]`")),
+            );
+            return Some(None);
+        }
+        let key = match sd.ctor {
+            Some(new) => {
+                let f = self.fnref(new, targs, Vec::new());
+                self.call_fn(f, None, args, span, Some(&k))
+            }
+            None => self.construct(sid, targs, sets, args, span, Some(&k)),
+        };
+        Some((!self.is_error(&key.ty)).then_some(key))
+    }
+    /// Runs `inner` while cell `key` of `b` is lent, through the `at` of `b`'s `IndexedMut`
+    /// (R12.4.6).
+    pub(super) fn lend_cell(
+        &mut self,
+        b: TExpr,
+        key: TExpr,
+        span: Span,
+        out: &mut Vec<TStmt>,
+        inner: InCell<'_, Self>,
+    ) {
+        self.lent_to_write(&b, span);
+        // A cell of a place that was diagnosed is the error: its index is not fitted to it.
+        if self.mentions_error(&b.ty) {
+            return;
+        }
+        let i = self.index_arg(&b.ty, key);
+        let rt = self.shallow(&b.ty);
+        let lends = |f: &decls::FnDecl| matches!(f.region, Some((true, _)));
+        // A type parameter's cell is lent by the method of its bound; anything else's by its impl.
+        let read = &self.index_read();
+        let bound = match rt {
+            Ty::Param(p) => (self.bound_traits(p).into_iter()).find_map(|tr| {
+                let m = self.method_in(&self.items.t(tr.tr).methods, read)?;
+                lends(self.items.f(m)).then_some((tr, m))
+            }),
+            _ => None,
+        };
+        let (callee, decl, tys, sets) = if let Some((tr, m)) = bound {
+            self.reach(m);
+            let mut tys = vec![b.ty.clone()];
+            tys.extend(tr.args.iter().cloned());
+            (Callee::Trait(tr, Sym::of(read)), m, tys, Vec::new())
+        } else {
+            let Some(decls::Member::Method(m, ts, ss)) = self
+                .syms
+                .get(read)
+                .and_then(|sym| self.impls().impl_member_by(&rt, sym, lends))
+            else {
+                if !matches!(rt, Ty::Error) {
+                    let shown = self.show(&rt);
+                    let why = Msg::verdict(
+                        cpl_diag::codes::NOT_INDEXABLE,
+                        format!("`{shown}` has no `IndexedMut` impl, so `[]` on it is not a place"),
+                    );
+                    self.err(span, why);
+                }
+                return;
+            };
+            let f = self.fnref(m, ts, ss);
+            self.oblige(&f, span);
+            self.solve(false);
+            let (decl, tys, sets) = (f.decl, f.targs.clone(), f.sets.clone());
+            (Callee::Fn(f), decl, tys, sets)
+        };
+        let fd = self.items.f(decl);
+        let sub = Subst {
+            tys: &tys,
+            sets: &sets,
+        };
+        let i = self.coerce(i, &sub.ty(&fd.params[0].ty));
+        let elem = sub.ty(&fd.region.as_ref().map_or(Ty::Error, |(_, t)| t.clone()));
+        self.b.scopes.push(HashMap::new());
+        let name = format!("$cell{}", out.len());
+        let var = self.temp(&name, elem.clone());
+        if let VarRef::Local(l) = var {
+            self.b.locals[l].mutable = true;
+        }
+        let mut body = Vec::new();
+        let cell = TExpr {
+            kind: TK::Var(var),
+            ty: elem,
+            span,
+        };
+        inner(self, cell, &mut body);
+        self.b.scopes.pop();
+        out.push(TStmt::Region {
+            callee,
+            recv: Some(Box::new(TArg::Mut(b))),
+            args: vec![TArg::Value(i)],
+            var,
+            lend: true,
+            body: TExpr {
+                kind: TK::Block(body, None),
+                ty: Ty::Unit,
+                span,
+            },
+        });
+    }
+    /// `g[i].m(args)` as a statement, `m` a method that writes its receiver: the indices, then
+    /// the arguments, are read once; then `g`'s `IndexedMut` lends cell `i` and `m` runs on it
+    /// (R12.4.6). False, with nothing done, for any other statement.
+    pub(super) fn cell_method(&mut self, e: &next::Expr, out: &mut Vec<TStmt>) -> bool {
+        let next::Expr::Call(c) = e else {
+            return false;
+        };
+        let Some(next::Expr::Field(callee)) = c.callee() else {
+            return false;
+        };
+        let (Some(base), Some(name)) = (callee.base(), callee.name()) else {
+            return false;
+        };
+        if let next::Expr::Filled(fill) = unparen(base.clone()) {
+            let (Some(target), Some(value)) = (fill.target(), fill.value()) else {
+                return true;
+            };
+            let (name, name_at, span) = (name.text().to_string(), name.span(), self.at(e));
+            let c = c.clone();
+            let then = move |this: &mut Self, out: &mut Vec<TStmt>| -> InCell<'static, Self> {
+                let args = this.held_args(&c, out);
+                Box::new(move |this: &mut Self, place: TExpr, out: &mut Vec<TStmt>| {
+                    let sym = this.syms.get(&name);
+                    let called = Called {
+                        text: &name,
+                        sym,
+                        span: name_at,
+                    };
+                    let v = this.method_on(place, called, &args, span);
+                    out.push(TStmt::Expr(v));
+                })
+            };
+            let at = self.at(&fill);
+            self.fill_place(&target, &value, at, out, Some(Box::new(then)));
+            return true;
+        }
+        // `s[i].xs.push(x)`: `xs` is a field of the cell `s`'s `IndexedMut` lends.
+        let (ix, n) = match unparen(base.clone()) {
+            next::Expr::Index(ix) => (ix, 0),
+            b => match cell_path(&b) {
+                Some(path) => path,
+                None => return false,
+            },
+        };
+        if ix.indices().next().is_none() {
+            return false;
+        }
+        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let probe = self.expr_as_typed(&base, None);
+        self.errors.truncate(seen);
+        self.b.obligations.truncate(owed);
+        let fields = match (n, lent_fields(&probe, n)) {
+            (0, _) => Vec::new(),
+            (_, Some(fields)) => fields,
+            (_, None) => return false,
+        };
+        let rt = self.shallow(&probe.ty);
+        let writes = match self.member_named(&rt, self.syms.get(name.text())) {
+            Some(decls::Member::Method(m, ..)) => {
+                self.items.f(m).self_mode == SelfMode::Mut || self.facts.writes_cache(m)
+            }
+            _ => false,
+        };
+        if !writes {
+            return false;
+        }
+        let Some((root, mut keys)) = self.hoist_indices(&ix, out) else {
+            return true;
+        };
+        if !fields.is_empty() {
+            keys.push(Level {
+                fields,
+                keys: Vec::new(),
+            });
+        }
+        let args = self.held_args(c, out);
+        let (name, name_at, span) = (name.text().to_string(), name.span(), self.at(e));
+        self.through_cell(
+            root,
+            keys,
+            self.at(&ix),
+            out,
+            Box::new(move |this, cell, out| {
+                let v = this.method_on(
+                    cell,
+                    Called {
+                        text: &name,
+                        sym: this.syms.get(&name),
+                        span: name_at,
+                    },
+                    &args,
+                    span,
+                );
+                out.push(TStmt::Expr(v));
+            }),
+        );
+        true
+    }
+    /// A call's arguments, each value read once into a temporary before a cell is lent; a
+    /// lambda or a lent place stays as written.
+    fn held_args(&mut self, c: &next::CallExpr, out: &mut Vec<TStmt>) -> Vec<CallArg> {
+        let written: Vec<next::Arg> = c.args().map(|l| l.args().collect()).unwrap_or_default();
+        let mut args = Vec::new();
+        for a in &written {
+            let a = CallArg::of(a);
+            let arg = match a.written() {
+                Some(next::Expr::Lambda(_)) | None => a,
+                Some(_) if a.mutable => a,
+                Some(v) => {
+                    let v = v.clone();
+                    let held = self.hoist(&v, (None, false), "$arg", out);
+                    CallArg::held(a.label, held, a.at)
+                }
+            };
+            args.push(arg);
+        }
+        args
+    }
+    /// `recv.m(args)` on a checked receiver whose type declares `m`.
+    fn method_on(&mut self, recv: TExpr, name: Called, args: &[CallArg], span: Span) -> TExpr {
+        let rt = self.recv_ty(&recv.ty);
+        let found = self.member_named(&rt, name.sym);
+        let module = self.b.module;
+        let hidden = (found.as_ref())
+            .and_then(|x| decls::hidden_member(self.items, self.names, x, &rt, name.text, module));
+        if let Some((msg, help)) = hidden {
+            self.err_help(name.span, msg, Some(help));
+            return Self::error_node(span);
+        }
+        let Some(decls::Member::Method(m, ts, ss)) = found else {
+            return Self::error_node(span);
+        };
+        let f = self.fnref(m, ts, ss);
+        let recv = self.recv_arg(m, recv, span);
+        self.call_method(f, recv, false, Some(args), span, None)
+    }
+    /// The root of `target`, checked as a place, and each level's keys, outer first, each read
+    /// once into a temporary before any cell is lent, so `p[r] = p[p[r]]` reads `p` before
+    /// writing it (R12.4.6). `None` when `target` is diagnosed and nothing more is to be done.
+    pub(super) fn hoist_indices(
+        &mut self,
+        target: &next::IndexExpr,
+        out: &mut Vec<TStmt>,
+    ) -> Option<(TExpr, Vec<Level>)> {
+        let span = self.at(target);
+        let base = unparen(target.base()?);
+        let idx: Vec<next::Expr> = target.indices().collect();
+        let mut fields = Vec::new();
+        let (root, mut keys) = match &base {
+            next::Expr::Index(inner) => {
+                let i2: Vec<next::Expr> = inner.indices().collect();
+                if let (Some(t), [i2], [j]) = (inner.base(), &i2[..], &idx[..]) {
+                    if self.table_point_again(&t, i2, j, span) {
+                        return None;
+                    }
+                }
+                self.hoist_indices(inner, out)?
+            }
+            b => {
+                // `s[i].kid[j]`: `kid` is a field of the cell `s`'s `IndexedMut` lends.
+                let lent = cell_path(b).and_then(|(inner, n)| {
+                    let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+                    let probe = self.expr_as_typed(b, None);
+                    self.errors.truncate(seen);
+                    self.b.obligations.truncate(owed);
+                    Some((inner, lent_fields(&probe, n)?))
+                });
+                match lent {
+                    Some((inner, path)) => {
+                        fields = path;
+                        self.hoist_indices(&inner, out)?
+                    }
+                    None => (self.place(b), Vec::new()),
+                }
+            }
+        };
+        // The root's own key is made and fitted to it before it is held: a tuple written in
+        // place (R04.2.10), or the parts of a struct key (decision 409).
+        let root_level = keys.is_empty() && !self.mentions_error(&root.ty);
+        let level = match &idx[..] {
+            [i] if root_level && matches!(unparen(i.clone()), next::Expr::Tuple(_)) => {
+                let v = self.expr(i, Some(&Ty::Int));
+                let v = self.index_arg(&root.ty, v);
+                vec![self.hold(v, "$idx", out)]
+            }
+            [_, _, ..] if root_level => {
+                let k = self.index_parts(&root.ty, &idx, span)?;
+                let k = self.index_arg(&root.ty, k);
+                vec![self.hold(k, "$key", out)]
+            }
+            _ => (idx.iter())
+                .map(|i| self.hoist(i, (Some(&Ty::Int), false), "$idx", out))
+                .collect(),
+        };
+        keys.push(Level {
+            fields,
+            keys: level,
+        });
+        Some((root, keys))
+    }
+    /// `e` read once into a temporary; with `copy`, a copy of its own, so it borrows no place a
+    /// later write changes. A name or a literal reads the same later, so it is read where used.
+    pub(super) fn hoist(
+        &mut self,
+        e: &next::Expr,
+        (want, copy): (Option<&Ty>, bool),
+        what: &str,
+        out: &mut Vec<TStmt>,
+    ) -> TExpr {
+        let v = self.expr(e, want);
+        if matches!(
+            unparen(e.clone()),
+            next::Expr::Name(_) | next::Expr::Literal(_)
+        ) {
+            return v;
+        }
+        let v = match copy {
+            true => {
+                let (ty, span) = (v.ty.clone(), v.span);
+                let kind = TK::Owned(Box::new(v));
+                TExpr { kind, ty, span }
+            }
+            false => v,
+        };
+        self.hold(v, what, out)
+    }
+    /// A binding the checker makes for its own use: no suggestion or fix names it.
+    pub(super) fn temp(&mut self, role: &str, ty: Ty) -> VarRef {
+        let v = self.bind(role, ty);
+        if let Some(row) = self.row_mut(v) {
+            (row.synthetic, row.temp) = (true, true);
+        }
+        v
+    }
+    /// `v` held in a new temporary, read as that temporary.
+    pub(super) fn hold(&mut self, v: TExpr, what: &str, out: &mut Vec<TStmt>) -> TExpr {
+        let name = format!("{what}{}", out.len());
+        let (ty, span) = (v.ty.clone(), v.span);
+        let t = self.temp(&name, ty.clone());
+        out.push(TStmt::Let(t, v));
+        TExpr {
+            kind: TK::Var(t),
+            ty,
+            span,
+        }
+    }
+}
+
+/// `s[k].f.g`: the indexing a field path starts from, and how many fields the path reads.
+pub(super) fn cell_path(e: &next::Expr) -> Option<(next::IndexExpr, usize)> {
+    let (mut at, mut n) = (unparen(e.clone()), 0);
+    while let next::Expr::Field(f) = at {
+        at = unparen(f.base()?);
+        n += 1;
+    }
+    match at {
+        next::Expr::Index(ix) if n > 0 => Some((ix, n)),
+        _ => None,
+    }
+}
+
+/// The `n` fields `probe` (a checked `s[k].f.g`) reads, innermost first, when the cell they
+/// are read from is one an `IndexedMut` lends rather than a slot of a name's storage.
+pub(super) fn lent_fields(probe: &TExpr, n: usize) -> Option<Vec<(usize, Ty, Span)>> {
+    let (mut at, mut fields) = (probe, Vec::new());
+    while let TK::Field(b, i) = &at.kind {
+        fields.push((*i, at.ty.clone(), at.span));
+        at = b;
+    }
+    fields.reverse();
+    let lent = !matches!(at.kind, TK::Slot(..) | TK::Var(_) | TK::Error);
+    (lent && fields.len() == n).then_some(fields)
+}
+
+/// `cell` with the fields `path` (innermost first) read from it.
+pub(super) fn on_fields(cell: TExpr, path: &[(usize, Ty, Span)]) -> TExpr {
+    (path.iter()).fold(cell, |b, (i, ty, span)| TExpr {
+        kind: TK::Field(Box::new(b), *i),
+        ty: ty.clone(),
+        span: *span,
+    })
+}

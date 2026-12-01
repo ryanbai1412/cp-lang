@@ -1315,7 +1315,7 @@ impl Infer<'_> {
             };
             out.push(TStmt::Let(tmp, unset));
         }
-        let inner: super::index::InCell<'_, Self> = Box::new(move |this, cell, body| {
+        let inner: super::cell::InCell<'_, Self> = Box::new(move |this, cell, body| {
             let mut call = call;
             if !this.unify(&cell.ty, &l.ty) {
                 let text = format!(
@@ -1683,7 +1683,7 @@ fn call_args(call: &mut TExpr) -> Option<&mut Vec<TArg>> {
 pub(super) struct Lend {
     slot: usize,
     root: TExpr,
-    keys: Vec<super::index::Level>,
+    keys: Vec<super::cell::Level>,
     at: Span,
     ty: Ty,
     /// A cell read by value, not lent to the parameter.

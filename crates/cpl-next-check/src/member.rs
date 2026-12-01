@@ -1216,7 +1216,7 @@ impl<'a> Infer<'a> {
             return Self::error_node(span);
         };
         let mut got = None;
-        let inner: super::index::InCell<'_, Self> = Box::new(|this, cell, body| {
+        let inner: super::cell::InCell<'_, Self> = Box::new(|this, cell, body| {
             let v = this.member_on(cell, name, call, span, want, written_targs);
             let ty = v.ty.clone();
             let tmp =

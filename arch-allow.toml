@@ -89,7 +89,6 @@
 "crates/cpl-next-check/src/call.rs" = 1750
 "crates/cpl-next-check/src/domain.rs" = 975
 "crates/cpl-next-check/src/expr.rs" = 1925
-"crates/cpl-next-check/src/index.rs" = 1125
 "crates/cpl-next-check/src/lambda.rs" = 850
 "crates/cpl-next-check/src/lib.rs" = 2000
 "crates/cpl-next-check/src/member.rs" = 1625
@@ -137,8 +136,8 @@
 "crates/cpl-next-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-next-check/src/fields.rs::fields_walk" = 120
 "crates/cpl-next-check/src/free.rs::free_vars" = 110
-"crates/cpl-next-check/src/index.rs::cell_method" = 100
-"crates/cpl-next-check/src/index.rs::lend_cell" = 90
+"crates/cpl-next-check/src/cell.rs::cell_method" = 100
+"crates/cpl-next-check/src/cell.rs::lend_cell" = 90
 "crates/cpl-next-check/src/lambda.rs::lambda_of" = 210
 "crates/cpl-next-check/src/lib.rs::check_fn" = 210
 "crates/cpl-next-check/src/lib.rs::finished" = 270
@@ -239,7 +238,8 @@
 "crates/cpl-next-check/src/expr.rs" = 4
 "crates/cpl-next-check/src/free.rs" = 3
 "crates/cpl-next-check/src/growing.rs" = 9
-"crates/cpl-next-check/src/index.rs" = 3
+"crates/cpl-next-check/src/cell.rs" = 1
+"crates/cpl-next-check/src/index.rs" = 2
 "crates/cpl-next-check/src/instances.rs" = 2
 "crates/cpl-next-check/src/lambda.rs" = 2
 "crates/cpl-next-check/src/lib.rs" = 51
@@ -312,7 +312,8 @@
 "crates/cpl-next-check/src/free.rs" = 2
 "crates/cpl-next-check/src/from_op.rs" = 3
 "crates/cpl-next-check/src/growing.rs" = 3
-"crates/cpl-next-check/src/index.rs" = 13
+"crates/cpl-next-check/src/cell.rs" = 6
+"crates/cpl-next-check/src/index.rs" = 7
 "crates/cpl-next-check/src/instances.rs" = 2
 "crates/cpl-next-check/src/labels.rs" = 1
 "crates/cpl-next-check/src/lambda.rs" = 10
