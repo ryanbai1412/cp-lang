@@ -10345,7 +10345,7 @@ and C's seven Rev cases once the Rev commit lands.
 - **To reverse.** Drop `Absent` and the bound filter (`Decls::never_held`), so `Decls::meets`
   alone is a clash, and delete std.algebra's `FromOp<?T>` impls for `max` and `min`.
 
-## 744. A key closure may return a lend of its captures (ownership, 2026-11-29)
+## 744. A key closure may return a lend of its captures (ownership, 2026-11-29; superseded by 772)
 
 - **Call.** A closure argument's result may be a read lend of its by-reference captures, live
   until the callee returns, when that result's type is a type parameter of the callee (`K` in
@@ -10512,3 +10512,18 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** A loop that takes a collection's elements writes `for x in xs.drain()`; there is no `var` form of `for`.
 - **Why.** One spelling, written where the cost is; simple wins (closure principles). Ryan delegated (2026-12-01).
 - **Reverse.** v2 open question 5.
+
+## 772. A fn type may say its result borrows: `A -> lends R` (check, 2026-12-01)
+
+- **Decision.** A fn type's result may be `lends R`. A call through such a value returns a read
+  lend whose sources are the fn value's captures and the call's read arguments; it then follows
+  the lend rules (R7 freezes, R8 outlives). A `move` closure's captures are the closure itself.
+  Without `lends` a fn type promises an owned result, and a lambda returning a lend into it is
+  E0603 with a `.clone()` fix. An owned-result fn fits a `lends` slot, never the reverse; a
+  closure-set type (769) lends if any member does. Read lends only: no `-> lends mut R`.
+  Sources are all captures and read arguments; fn types never name sources.
+- **Why.** `v => adj[v]` held as a field or a graph view had no honest type, and the checker
+  silently produced an owned copy. The rule closes the borrowed-result hole in closure model B
+  (768) and replaces 744's sort-key special case: `sort(mut self, by: T -> lends K)`. Ryan
+  approved (2026-12-01); soundness walk-through in `plan/next/research/ownership-v2/fn-lends.md`.
+- **Supersedes** 744. **Reverse.** A closure returning captured heap data writes `.clone()`.
