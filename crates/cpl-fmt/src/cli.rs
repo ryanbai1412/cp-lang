@@ -123,7 +123,7 @@ pub fn run_with(
     }
     let mut files = Vec::new();
     for path in &paths {
-        if let Err(e) = cpl_syntax::files::collect(path, &mut files) {
+        if let Err(e) = crate::files::collect(path, &mut files) {
             let _ = writeln!(stderr, "error: can't read {}: {e}", path.display());
             return 1;
         }

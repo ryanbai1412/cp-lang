@@ -142,7 +142,7 @@ fn every_line_of_the_newcomer_files_formats_alone() {
         }
         for n in 1..=src.lines().count() {
             let out = ranged(&src, line(&src, n));
-            let tokens = cpl_syntax::lex(&src).tokens;
+            let tokens = cpl_next_syntax::lex(&src).tokens;
             verify(&src, &tokens, &out).unwrap_or_else(|e| panic!("{}:{n}: {e}", path.display()));
             lines += 1;
         }

@@ -15,7 +15,6 @@
 "cpl-facade -> cpl-codegen" = 1
 "cpl-facade -> cpl-interp" = 1
 "cpl-facade -> cpl-ir" = 1
-"cpl-fmt -> cpl-syntax" = 1
 "cpl-lint -> cpl-syntax" = 1
 "cpl-lsp -> cpl-syntax" = 1
 "cpl-next-db -> cpl-next-base" = 1

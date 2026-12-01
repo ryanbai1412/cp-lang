@@ -157,16 +157,16 @@ fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K      //
 fn rsearch<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K     // O(self.len + p.len)
 
 trait Needle<T>:
-    fn needle(self) -> List<T>                                                // O(p.len)
+    fn needle(self) -> List<T>  // O(p.len)
 impl Needle<Char> for Char
 impl Needle<Char> for Str
 impl<T> Needle<T> for List<T>
-@get fn lower(self: Char) -> Char                                             // O(1)
-@get fn upper(self: Char) -> Char                                             // O(1)
+@get fn lower(self: Char) -> Char                                       // O(1)
+@get fn upper(self: Char) -> Char                                       // O(1)
 @get fn digit(self: Char) -> Int  // O(1); traps outside '0'..'9'
-fn is_palindrome<S: Indexed>(s: S) -> Bool                                    // O(n)
-fn common_prefix_len<A: Indexed, B: Seq>(self: A, other: B) -> Int            // O(min)
-fn common_suffix_len<A: Indexed, B: Indexed>(self: A, other: B) -> Int        // O(min)
+fn is_palindrome<S: Indexed>(s: S) -> Bool                              // O(n)
+fn common_prefix_len<A: Indexed, B: Seq>(self: A, other: B) -> Int      // O(min)
+fn common_suffix_len<A: Indexed, B: Indexed>(self: A, other: B) -> Int  // O(min)
 ```
 
 Laws:

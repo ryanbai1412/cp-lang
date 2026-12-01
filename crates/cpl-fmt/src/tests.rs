@@ -523,19 +523,32 @@ fn is_formatted_agrees_with_format() {
 
 /// Strip byte-offset `Span { start: ..., end: ... }` fields from `Debug` output
 /// so two parsed ASTs can be compared for structural equivalence.
-fn strip_spans(debug: &str) -> String {
-    let mut out = String::with_capacity(debug.len());
-    let mut rest = debug;
-    while let Some(pos) = rest.find("Span {") {
-        out.push_str(&rest[..pos]);
-        out.push_str("Span");
-        rest = &rest[pos + "Span {".len()..];
-        if let Some(end) = rest.find('}') {
-            rest = &rest[end + 1..];
-        }
-    }
-    out.push_str(rest);
-    out
+/// An item's tokens without layout, trivia or trailing commas: what the
+/// formatter may not change.
+fn significant(item: &cpl_next_syntax::SyntaxNode) -> String {
+    use cpl_next_syntax::TokenKind as K;
+    let tokens: Vec<_> = (item.tokens())
+        .filter(|t| {
+            !matches!(
+                t.kind(),
+                K::Whitespace
+                    | K::Comment
+                    | K::Newline
+                    | K::Indent
+                    | K::Dedent
+                    | K::Skipped
+                    | K::Eof
+            )
+        })
+        .collect();
+    let closes = |k: K| matches!(k, K::RParen | K::RBracket | K::RBrace);
+    (tokens.iter().enumerate())
+        .filter(|(i, t)| {
+            !(t.kind() == K::Comma && tokens.get(i + 1).is_some_and(|n| closes(n.kind())))
+        })
+        .map(|(_, t)| t.text().to_string())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Every `.cp` program in the repository (corpus, cli cases, examples,
@@ -588,8 +601,8 @@ fn formats_the_whole_corpus() {
             "{} is not stable",
             file.display()
         );
-        let p_src = cpl_syntax::parse_file(&src);
-        let p_out = cpl_syntax::parse_file(&out);
+        let p_src = cpl_next_syntax::parse(&src);
+        let p_out = cpl_next_syntax::parse(&out);
         assert_eq!(
             p_src.diagnostics.len(),
             p_out.diagnostics.len(),
@@ -599,13 +612,9 @@ fn formats_the_whole_corpus() {
         if p_src.diagnostics.is_empty() {
             // The same items, except that each run of `use` items may be
             // reordered.
-            let ast = |p: &cpl_syntax::ParsedFile| {
-                let mut items: Vec<String> = p
-                    .items
-                    .iter()
-                    .map(|(_, item)| strip_spans(&format!("{item:?}")))
-                    .collect();
-                let is_use = |s: &String| s.starts_with("ParsedItem { stmts: [Stmt { kind: Use {");
+            let ast = |p: &cpl_next_syntax::SyntaxFile| {
+                let mut items: Vec<String> = p.items().map(|item| significant(&item)).collect();
+                let is_use = |s: &String| s.starts_with("use ");
                 let mut i = 0;
                 while i < items.len() {
                     let j = i + items[i..].iter().take_while(|s| is_use(s)).count();
@@ -997,7 +1006,7 @@ fn a_style_changes_only_the_widths() {
     assert_eq!(format_with(&out, &narrow).unwrap(), out);
     // Back to the default style gives the default layout.
     assert_eq!(format(&out).unwrap(), fmt(src));
-    assert!(cpl_syntax::parse_file(&out).diagnostics.is_empty());
+    assert!(cpl_next_syntax::parse(&out).diagnostics.is_empty());
 }
 
 #[test]
@@ -1197,4 +1206,11 @@ fn a_comment_opens_its_own_bracket_not_the_widest_one() {
         fmt(src),
         "f(aaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbb)(\n    x,  // why\n    y,\n)\nprint(1)  // done\n"
     );
+}
+
+#[test]
+fn a_named_compound_assignment_keeps_its_name_on_the_eq() {
+    assert_eq!(fmt("m[4] longer= 2\n"), "m[4] longer= 2\n");
+    assert_eq!(fmt("x longer=y\n"), "x longer= y\n");
+    assert_eq!(fmt("let x=1\n"), "let x = 1\n");
 }

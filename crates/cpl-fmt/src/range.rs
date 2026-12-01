@@ -11,7 +11,7 @@
 
 use std::ops::Range;
 
-use cpl_syntax::{Token, TokenKind};
+use cpl_next_syntax::{Token, TokenKind};
 
 use crate::{laid_out, verify, FormatError, Style};
 
@@ -96,7 +96,7 @@ fn splice(
     limit: Option<usize>,
 ) -> Result<Option<Edit>, FormatError> {
     let (tokens, out) = laid_out(src, style)?;
-    let lexed = cpl_syntax::lex(&out);
+    let lexed = cpl_next_syntax::lex(&out);
     let (a, b) = (kept(src, &tokens), kept(&out, &lexed.tokens));
     if a.len() != b.len() {
         return Err(FormatError::Internal(

@@ -4,11 +4,11 @@
 //! group imports by hand and the formatter keeps the groups.
 
 use crate::FormatError;
-use cpl_syntax::TokenKind;
+use cpl_next_syntax::TokenKind;
 
 /// `src` with every run of one-line `use` lines sorted.
 pub(crate) fn sort_use_runs(src: &str) -> String {
-    let lexed = cpl_syntax::lex(src);
+    let lexed = cpl_next_syntax::lex(src);
     if !lexed.diagnostics.is_empty() || src.is_empty() {
         return src.to_string();
     }
@@ -67,7 +67,7 @@ pub(crate) fn sort_use_runs(src: &str) -> String {
 
 /// Checks that sorting only moved whole lines and the result still lexes.
 pub(crate) fn verify(before: &str, after: &str) -> Result<(), FormatError> {
-    if let Some(diag) = cpl_syntax::lex(after).diagnostics.first() {
+    if let Some(diag) = cpl_next_syntax::lex(after).diagnostics.first() {
         return Err(FormatError::Internal(format!(
             "sorting `use` lines broke the lexing: {}",
             diag.message

@@ -155,7 +155,7 @@ dependencies = [
  "cpl-config",
  "cpl-corpus",
  "cpl-diag",
- "cpl-syntax",
+ "cpl-next-syntax",
 ]
 
 [[package]]

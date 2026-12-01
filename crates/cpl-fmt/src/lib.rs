@@ -12,6 +12,7 @@
 //! at most between statements, a bracketed list either on one line or one
 //! element per line with a trailing comma.
 
+mod files;
 mod imports;
 mod layout;
 mod range;
@@ -31,7 +32,7 @@ mod docs_tests;
 mod tests;
 
 use cpl_diag::Diagnostic;
-use cpl_syntax::{Token, TokenKind};
+use cpl_next_syntax::{Token, TokenKind};
 
 /// Name of this crate.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
@@ -119,7 +120,7 @@ fn format_lf(src: &str, style: &Style) -> Result<String, FormatError> {
 /// `src` laid out in `style`, checked token by token, before `use` runs are
 /// sorted; with the tokens it was laid out from.
 pub(crate) fn laid_out(src: &str, style: &Style) -> Result<(Vec<Token>, String), FormatError> {
-    let lexed = cpl_syntax::lex(src);
+    let lexed = cpl_next_syntax::lex(src);
     if !lexed.diagnostics.is_empty() {
         return Err(FormatError::Lex(lexed.diagnostics));
     }
@@ -142,7 +143,7 @@ pub fn is_formatted(src: &str) -> bool {
 
 /// Checks that formatting changed nothing but whitespace and trailing commas.
 pub(crate) fn verify(src: &str, before: &[Token], out: &str) -> Result<(), FormatError> {
-    let after = cpl_syntax::lex(out);
+    let after = cpl_next_syntax::lex(out);
     if let Some(diag) = after.diagnostics.first() {
         return Err(FormatError::Internal(format!(
             "the result does not lex: {}",

@@ -6,7 +6,7 @@
 //! had a space there.
 
 use crate::Tok;
-use cpl_syntax::TokenKind as K;
+use cpl_next_syntax::TokenKind as K;
 
 /// What a token is doing, where its kind alone does not say.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -140,6 +140,16 @@ pub(crate) fn roles(toks: &[Tok]) -> Vec<Role> {
                 Role::Glued
             }
             K::Lt if !tok.space_before && prev.is_some_and(|(kind, _)| kind == K::DotDot) => {
+                Role::Glued
+            }
+            // `m[k] longer= x`: a named compound assignment, which the parser
+            // reads only when the name touches the `=`.
+            K::Eq
+                if !tok.space_before
+                    && i >= 2
+                    && toks[i - 1].kind == K::Ident
+                    && ends_value(toks[i - 2].kind, roles[i - 2]) =>
+            {
                 Role::Glued
             }
             K::Ident if tok.text == "without" && after_value => Role::Word,
@@ -375,7 +385,7 @@ fn fuses(prev: &Tok, next: &Tok) -> bool {
         return false;
     }
     let joined = format!("{}{}", prev.text, next.text);
-    let lexed = cpl_syntax::lex(&joined);
+    let lexed = cpl_next_syntax::lex(&joined);
     let kinds: Vec<K> = lexed
         .tokens
         .iter()
