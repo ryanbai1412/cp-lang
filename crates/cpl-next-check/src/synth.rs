@@ -160,6 +160,7 @@ impl<'a> Infer<'a> {
                 self.pick(tag, ints, span)
             }
             SynthBody::IntToEnum { .. } => self.int_to_enum(first, ret, span),
+            SynthBody::Laws { laws, keys } => self.laws_list(&first, laws, keys, ret, span),
             SynthBody::ProductCount { .. }
             | SynthBody::EnumCount(_)
             | SynthBody::MadeStatic { .. } => self.synth_static(f, b, ret, span),
@@ -255,7 +256,7 @@ impl<'a> Infer<'a> {
     }
 
     /// Field `n` of struct value `base`.
-    fn field_named(&mut self, base: &TExpr, n: Sym, span: Span) -> TExpr {
+    pub(super) fn field_named(&mut self, base: &TExpr, n: Sym, span: Span) -> TExpr {
         let Some((s, tys)) = self.field_tys(&base.ty) else {
             return Self::error_node(span);
         };

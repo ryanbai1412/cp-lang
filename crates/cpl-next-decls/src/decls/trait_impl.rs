@@ -126,13 +126,10 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         Some(i) => Ty::AnyRange(i),
         None => for_.clone(),
     };
-    // A derived impl names its trait where the trait is declared.
-    let own_names = cx.names;
-    if home.is_some() {
-        cx.names = &home_names;
-    }
-    let tref = trait_ref(&mut cx, tr, &mut errors);
-    cx.names = own_names;
+    let tref = match home.is_some() {
+        true => home_trait_ref(&mut cx, &home_names, tr, &mut errors),
+        false => trait_ref(&mut cx, tr, &mut errors),
+    };
     let tref = tref.map(|r| d.with_defaults(r, &for_));
     let start = item.at(Span::new(form.span.start, form.span.start));
     // An associated type is the argument the impl's body writes: `type Arc = A`.
@@ -455,6 +452,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                 self_mode: td.self_mode,
                 params: td.params.iter().map(|p| sub.ty(&p.ty)).collect(),
                 ret: sub.ty(&td.ret),
+                ret_sets: td.n_ret_sets,
             }
         });
         let within = Within {
@@ -674,4 +672,25 @@ pub(super) fn traces_meet(d: &Decls, a: FnId, b: FnId) -> bool {
     let mut bs = side(false, &fa.bounds);
     bs.extend(side(true, &fb.bounds));
     d.never_held(bs).is_empty()
+}
+
+/// A derived impl's trait: its head named where the trait is declared, its arguments here.
+fn home_trait_ref<'a>(
+    cx: &mut TyCx<'a>,
+    home: &'a dyn Fn(Sym) -> Option<Named>,
+    tr: &TyForm,
+    errors: &mut Vec<Msg>,
+) -> Option<TraitRef> {
+    let own_names = cx.names;
+    cx.names = home;
+    let head = match tr {
+        TyForm::Named(n, _) => trait_ref(cx, &TyForm::Named(*n, Vec::new()), errors),
+        other => trait_ref(cx, other, errors),
+    };
+    cx.names = own_names;
+    let mut r = head?;
+    if let TyForm::Named(_, args) = tr {
+        r.args = args.iter().map(|a| conv_form(cx, a, errors)).collect();
+    }
+    Some(r)
 }

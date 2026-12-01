@@ -531,6 +531,7 @@ impl RoleRows for Decls {
             Role::MemoTable => self.roles.memo_table,
             Role::Random => self.roles.random,
             Role::Uniform => self.roles.uniform,
+            Role::Lawful => self.roles.lawful,
             _ => None,
         }
     }

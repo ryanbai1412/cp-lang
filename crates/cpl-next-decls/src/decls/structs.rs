@@ -188,7 +188,8 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
             self_ty: Some(self_ty.clone()),
             sig: None,
         };
-        add_fn(d, mid, item.clone(), l, within);
+        let fid = add_fn(d, mid, item.clone(), l, within);
+        d.structs[id].laws.push((l.name, fid));
     }
     let ctor = d.member(&methods, cpl_next_syntax::grammar::CONSTRUCTOR);
     let cached = |f: &FieldForm| f.attrs.iter().any(|a| a.attr == Decorator::Cache);
@@ -321,8 +322,9 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
             args: (1..tgen.len()).map(Ty::Param).collect(),
         };
         d.fns[fid].bounds.push((0, own));
-        if !laws {
-            methods.insert(m.name, fid);
+        match laws {
+            true => d.traits[id].laws.push((m.name, fid)),
+            false => _ = methods.insert(m.name, fid),
         }
     }
     d.traits[id].methods = methods;

@@ -5704,8 +5704,11 @@ core-08/law-declared.cp	run	engine	pass
 core-08/law-declared.cp	run	interp	pass	
 core-08/law-must-be-bool.cp	check	next	pass	
 core-08/law-unbounded-eq-is-refused.cp	check	next	pass	
-core-08/laws-are-a-derived-member.cp	check	next	wrong-reject	check: program:11:10: E0203: `M` has no member `laws`
-core-08/laws-hold.cp	check	next	wrong-reject	check: program:3:11: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+core-08/laws-are-a-derived-member.cp	check	next	pass	
+core-08/laws-are-a-derived-member.cp	run	canonical	pass	
+core-08/laws-are-a-derived-member.cp	run	engine	pass	
+core-08/laws-are-a-derived-member.cp	run	interp	pass	
+core-08/laws-hold.cp	check	next	wrong-reject	check: program:3:41: E0606: `a function` does not implement `Lawful`
 core-08/laws-not-assumed.cp	check	next	pass	
 core-08/laws-not-assumed.cp	run	canonical	pass	
 core-08/laws-not-assumed.cp	run	cpp	pass	
@@ -11178,9 +11181,18 @@ ownership/top-temp-assign-after.cp	check	next	pass
 ownership/top-temp-let.cp	check	next	pass	
 ownership/top-temp-push-after.cp	check	next	pass	
 ownership/top-temp-var.cp	check	next	pass	
-std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	check	next	wrong-reject	check: program:10:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
-std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	check	next	wrong-reject	check: program:10:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
-std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	check	next	wrong-reject	check: program:5:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	check	next	pass	
+std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	run	canonical	pass	
+std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	run	engine	pass	
+std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	run	interp	pass	
+std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	check	next	pass	
+std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	run	canonical	pass	
+std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	run	engine	pass	
+std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	run	interp	pass	
+std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	check	next	pass	
+std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	canonical	pass	
+std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	engine	pass	
+std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	interp	pass	
 std-algebra/a-summary-type-is-not-a-fold-op.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: no `MaxSub` in scope
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	check	next	unbuilt	check: program:5:9: slice: `(x: Int)` meeting `Bidir` by its fields
 std-algebra/action-compose-new-on-old.cp	check	next	pass	
@@ -14947,7 +14959,7 @@ std-segtree/refresh-after-two-writes.cp	run	canonical	pass
 std-segtree/refresh-after-two-writes.cp	run	cpp	pass	
 std-segtree/refresh-after-two-writes.cp	run	engine	pass	
 std-segtree/refresh-after-two-writes.cp	run	interp	pass	
-std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	wrong-reject	check: program:7:8: E0201: no `laws_hold` in scope, and not in the stdlib (yet)
+std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	wrong-reject	check: program:7:8: E0310: no `fn laws_hold` takes `T:` and `F:`
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/replacing-and-plain-actions-match-brute.cp	check	next	wrong-reject	own: program:12:26: E0608: `b` was moved into another binding; use `.clone()` there to keep both
 std-segtree/right-left-while-match-brute.cp	check	next	wrong-reject	own: program:1:1: E0608: `s` was moved into another binding; use `.clone()` there to keep both

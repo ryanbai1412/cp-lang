@@ -6,7 +6,7 @@ use super::read::ModuleRead;
 use super::trait_impl::Asks;
 use super::*;
 use crate::attrs::Decorator;
-use crate::synth::{enum_structs, module_derived};
+use crate::synth::enum_structs;
 use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_syntax::ast::AstNode as _;
@@ -452,6 +452,7 @@ fn layer(
         .flat_map(|(mi, fs)| fs.iter().map(move |(_, f)| (ModId(mi), f)))
         .collect();
     let each = crate::synth::derive_each(&homed);
+    let lawful = crate::laws::lawful(&homed).filter(|lw| derives.keeps(lw.home));
     let cmp = comparisons(&all);
     let convert = crate::synth::convert_marked(&all);
     let positions = crate::records::positions(&all);
@@ -475,15 +476,14 @@ fn layer(
             true => base.map_or(&[][..], |b| &b.records[..]),
             false => &records[..],
         };
-        let made_here = match (Some(ModId(mi)) == core, ours || rest) {
-            (true, _) => module_derived(core_records, &each, cmp, &mut d.syms),
-            (false, true) => module_derived(fs, &each, cmp, &mut d.syms),
-            (false, false) => Vec::new(),
+        let items = match (Some(ModId(mi)) == core, ours || rest) {
+            (true, _) => core_records,
+            (false, true) => &fs[..],
+            (false, false) => &[][..],
         };
-        let made_here: Vec<_> = (made_here.into_iter())
-            .filter(|(_, n, imp, _)| !rest || !d.has_derived(&own, mi, n, imp))
-            .collect();
+        let made_here = crate::laws::derived(items, &each, cmp, lawful.as_ref(), &mut d.syms);
         let mut made: Vec<(ItemId, String, Form, Asks)> = (made_here.into_iter())
+            .filter(|(_, n, imp, _)| !rest || !d.has_derived(&own, mi, n, imp))
             .map(|(i, n, s, caches)| (i, n, Form::Impl(s), Asks::Fields { caches }))
             .collect();
         if let (true, Some((id, _))) = (Some(ModId(mi)) == core, records.first()) {

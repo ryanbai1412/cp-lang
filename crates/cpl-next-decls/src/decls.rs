@@ -187,6 +187,8 @@ pub struct StructDecl {
     /// Where its declaration starts in the source: the spans of its defaults count from here.
     pub item: ItemId,
     pub n_sets: usize,
+    /// Its `law`s by name, each a `Bool` fn of `self` and the law's parameters (R08.3.1).
+    pub laws: Vec<(Sym, FnId)>,
     pub methods: HashMap<Sym, FnId>,
     /// Its `const NAME = init`s, read as `Dir4.up`: each a const of its module, set once.
     pub consts: HashMap<Sym, ConstId>,
@@ -215,6 +217,8 @@ pub struct TraitDecl {
     /// An alias's `where Self.Arc: Weighted<W>`: the associated type one of its supertraits has,
     /// as written (`Self.Arc`), and its bound in `Self` and the alias's parameters.
     pub wheres: Vec<(Sym, TraitRef)>,
+    /// Its `law`s by name, each a `Bool` fn of `self` and the law's parameters (R08.3.1).
+    pub laws: Vec<(Sym, FnId)>,
     pub methods: HashMap<Sym, FnId>,
     /// `trait Add<Rhs = Self>`: each parameter's default, in `Self` and the parameters before it.
     pub defaults: Vec<Option<Ty>>,
@@ -504,6 +508,8 @@ pub struct Roles {
     pub random: Option<TraitId>,
     /// The `@role(uniform)` trait: its default `gen` draws a domain's position uniformly.
     pub uniform: Option<TraitId>,
+    /// The `@role(lawful)` trait: the one a struct's derived `laws` member meets (R08.3.5).
+    pub lawful: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches
@@ -1218,6 +1224,8 @@ struct TraitSig {
     self_mode: SelfMode,
     params: Vec<Ty>,
     ret: Ty,
+    /// The trait fn's result slots, which `ret` names when the impl's fn writes no result.
+    ret_sets: usize,
 }
 const FREE: Within = Within {
     owner: None,
@@ -1474,7 +1482,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         (Some(t), None) => conv_form(&mut cx, t, &mut errors),
         (None, _) => sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()),
     };
-    let n_ret_sets = cx.ret_slots.unwrap_or(0);
+    let n_ret_sets = (sig.as_ref().filter(|_| f.ret.is_none()))
+        .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);
     let (mut bounds, mut implied) = (Vec::new(), Vec::new());
     let mut nth_bound: HashMap<Sym, usize> = HashMap::new();
     for b in &f.bounds {

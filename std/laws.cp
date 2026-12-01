@@ -50,3 +50,34 @@ impl<D: Domain> Sample for D:
 
 /// `T.samples()` for a type written as an argument: what `cpl laws` walks `x: T` with.
 pub fn samples_of<T: Sample>() -> List<T> = T.samples()
+
+/// What a type with `law`s has: each law by name, the pool size each of its parameters draws
+/// from, and whether it holds at given picks. A struct declaring a `law` gets it derived, its
+/// samples one `List` when every law parameter has one type, else a record of a list per type
+/// keyed by the type's name (R08.3.5).
+@role(lawful)
+pub trait Lawful<S>:
+    /// Each law, in declaration order.
+    @get fn laws(self) -> List<(name: Str, sizes: S -> List<Int>, holds: (S, List<Int>) -> Bool)>
+
+/// Whether every law of `x` holds at every choice of its arguments from `samples` (R08.3.3).
+pub fn laws_hold<X: Lawful<S>, S>(x: X, samples: S) -> Bool:
+    for l in x.laws:
+        let sizes = l.sizes(samples)
+        var picks: List<Int> = []
+        var more = true
+        for n in sizes:
+            picks.push(0)
+            if n == 0: more = false
+        while more:
+            if not l.holds(samples, picks): return false
+            more = false
+            var k = 0
+            while k < sizes.len and not more:
+                picks[k] += 1
+                if picks[k] < sizes[k]:
+                    more = true
+                else:
+                    picks[k] = 0
+                    k += 1
+    true

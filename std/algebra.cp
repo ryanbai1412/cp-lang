@@ -9,6 +9,7 @@
 //! of your own is the pair `Monoid(id, op)`; a lazy update is an `Action`.
 //! `desc(x)` reverses an order inside a sort key or a heap entry, and a
 //! non-commutative value says how it reads backwards with `Reversible`.
+use std.laws.{laws_hold}
 use std.math.{gcd}
 use std.raw.{fields}
 

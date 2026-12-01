@@ -260,6 +260,7 @@ impl Decls {
             memo_table: t(&|r| r.memo_table),
             random: t(&|r| r.random),
             uniform: t(&|r| r.uniform),
+            lawful: t(&|r| r.lawful),
         }
     }
 

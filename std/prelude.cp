@@ -38,6 +38,7 @@ use std.beats.{BeatsSegTree}
 use std.bitset.{Bitset}
 use std.deque.{Deque}
 use std.hash.{Hash, HashMap, HashSet, splitmix64}
+use std.laws.{Lawful, laws_hold}
 use std.dp.{
     LiChao,
     Line,

@@ -131,6 +131,7 @@ pub(super) fn name_struct(
             item: item.clone(),
             n_sets: 0,
             methods: HashMap::new(),
+            laws: Vec::new(),
             consts,
             shaped: HashMap::new(),
             ctor: None,
@@ -181,6 +182,7 @@ pub(super) fn name_trait(
             Some(Role::MemoTable) => &mut d.roles.memo_table,
             Some(Role::Random) => &mut d.roles.random,
             Some(Role::Uniform) => &mut d.roles.uniform,
+            Some(Role::Lawful) => &mut d.roles.lawful,
             _ => {
                 let at = item.at(attr_at(x, t.span));
                 d.errors.push(misplaced_role(item, at, role, "trait"));
@@ -239,6 +241,7 @@ pub(super) fn name_trait(
             supers: Vec::new(),
             wheres: Vec::new(),
             methods: HashMap::new(),
+            laws: Vec::new(),
             defaults: Vec::new(),
             assoc: Vec::new(),
             assoc_bounds: Vec::new(),

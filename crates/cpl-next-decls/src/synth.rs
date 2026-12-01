@@ -263,7 +263,12 @@ pub(crate) fn module_derived(
 }
 
 /// A made fn: one of the language's own, with its signature from the trait it meets.
-fn synth_fn(name: Sym, params: Vec<ParamForm>, body: SynthBody, span: cpl_diag::Span) -> FnForm {
+pub(crate) fn synth_fn(
+    name: Sym,
+    params: Vec<ParamForm>,
+    body: SynthBody,
+    span: cpl_diag::Span,
+) -> FnForm {
     FnForm {
         value_params: Vec::new(),
         name,
@@ -281,7 +286,7 @@ fn synth_fn(name: Sym, params: Vec<ParamForm>, body: SynthBody, span: cpl_diag::
     }
 }
 
-fn plain(name: Sym, span: cpl_diag::Span) -> ParamForm {
+pub(crate) fn plain(name: Sym, span: cpl_diag::Span) -> ParamForm {
     ParamForm {
         name,
         label: name,
@@ -322,7 +327,7 @@ fn passing(fns: &[FnForm], a: Sym, body: impl Fn(Sym) -> SynthBody) -> Vec<FnFor
         .collect()
 }
 
-fn derived_impl(
+pub(crate) fn derived_impl(
     ty: Sym,
     generics: &[Sym],
     tr: Sym,
@@ -959,6 +964,12 @@ pub enum SynthBody {
     IntToEnum { check: Sym, variants: Vec<Sym> },
     /// A payload-free enum's size as a domain: its number of variants (R04.2.22).
     EnumCount(usize),
+    /// A struct's derived `laws` (R08.3.5): per law, its name and the pool each parameter draws
+    /// from, `keys` naming each pool's field of a record of samples, or none for one list.
+    Laws {
+        laws: Vec<(Sym, Vec<usize>)>,
+        keys: Vec<Sym>,
+    },
 }
 
 /// Whether a `@derive` method makes a `Self` from its first parameter, as `Read`'s does.

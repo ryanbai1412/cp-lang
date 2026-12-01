@@ -46,6 +46,7 @@ pub use answers::walks_fields;
 pub use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer};
 mod labels;
 mod lambda;
+mod laws;
 mod list;
 mod loops;
 mod member;

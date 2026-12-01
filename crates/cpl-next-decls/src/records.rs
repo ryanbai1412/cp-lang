@@ -154,6 +154,8 @@ pub fn written(mods: &[crate::modules::Module], variadics: &[(String, Vec<String
                 }
                 Some(_) => {}
             }
+        } else if let Some(m) = next::Members::cast(n.clone()) {
+            w.shapes.extend(crate::laws::sample_shape(&m));
         } else if let Some(c) = next::CallExpr::cast(n) {
             let Some(next::Expr::Name(n)) = c.callee() else {
                 continue;
