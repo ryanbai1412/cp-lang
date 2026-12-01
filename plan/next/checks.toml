@@ -321,7 +321,7 @@ step = "p1.3"
 id = "gap.facts"
 tier = "blocking"
 oracle = "`xtask gap` regenerates the gap table facts (lines, edges, references) with one stated method and they match gap.md"
-built = false
+built = true
 step = "p1.3"
 
 [[check]]

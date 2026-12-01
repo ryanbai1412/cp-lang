@@ -65,6 +65,10 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
         }
         "p1.3" => {
             out.extend(
+                (crate::gap::stale(root).into_iter())
+                    .map(|s| format!("{}: stale cell (xtask gap --fix): {s}", crate::gap::GAP)),
+            );
+            out.extend(
                 unreferenced_scripts(root)
                     .into_iter()
                     .map(|s| format!("scripts/{s} is run by nothing")),

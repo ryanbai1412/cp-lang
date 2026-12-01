@@ -6,6 +6,7 @@ mod check;
 mod debt;
 mod exit;
 mod full;
+mod gap;
 mod land;
 mod links;
 mod req;
@@ -24,6 +25,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
   full                                 the whole front-end suite in the background, on copies
                                        of the built binaries
+  gap [--fix]                          plan/next/gap.md's crate line counts, measured
   land                                 rebase on origin/main, arch --base origin/main, push
   req [--list]                         requirements and use cases: shape check and summary
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
@@ -40,6 +42,7 @@ fn main() -> ExitCode {
         Some("check") => check::main(&root, rest),
         Some("test") => check::test_main(&root, rest),
         Some("full") => full::main(&root, rest),
+        Some("gap") => gap::main(&root, rest),
         Some("land") => land::main(&root, rest),
         Some("req") => req::main(&root, rest),
         Some("exit") => exit::main(&root, rest),

@@ -2,7 +2,8 @@
 
 Measured on main (as of 28ce92a39). Scope: components with `phase = 1 | 2` in
 `design/components.toml`; phase 3-4 crates appear only where phase 2 must re-plumb them onto
-the api. Counts are `src` / `tests` Rust lines. Verdicts: keep (as is), change (edit in place),
+the api. Lines are `cargo xtask gap`'s: every line of a crate's `src/**.rs`, then of its
+`tests/**.rs` when it has any (`src/tests`); a crate's in-file test modules count as `src`; `cargo xtask gap --fix` refreshes them. Verdicts: keep (as is), change (edit in place),
 rewrite (new code beside, then swap), delete. Every delete names the gate that must pass first.
 
 ## Facts that shape the table
@@ -29,32 +30,32 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 | cpl-next-ty | 1,551 | ty | keep | rename | `arch.contracts` |
 | cpl-next-ops, cpl-prim, cpl-rt | 615 + 231 + 431 | ops | change | merge into one intrinsic table; old pipeline keeps a frozen copy of prim/rt until it is deleted | `arch.std-names` |
 | cpl-next-db | 785 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
-| cpl-next-decls | 14,486 / 23 | items | change | rename; take `items::Cx`; receive unify/solve from check; `result_type(scc)` | conformance verdicts unchanged |
-| cpl-next-check | 23,343 / 0 | check | change | take `check::Cx`; hand unify/solve to items; input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
-| cpl-next-own | 4,787 / 0 | own | change | split `own::check` (generic legality) and `own::lower` (instance); decisions 757-761; fold branches own-keeps-plain, copy-std-wip | `case.ownership-rules` |
-| cpl-next-ir | 4,132 / 312 | ir | change | stage-typed `Func<S>`, verifier per pass (ir.md table), `forms.toml`, no wildcard arms | verifier on every conformance case |
+| cpl-next-decls | 14,486 | items | change | rename; take `items::Cx`; receive unify/solve from check; `result_type(scc)` | conformance verdicts unchanged |
+| cpl-next-check | 23,343 | check | change | take `check::Cx`; hand unify/solve to items; input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
+| cpl-next-own | 4,787 | own | change | split `own::check` (generic legality) and `own::lower` (instance); decisions 757-761; fold branches own-keeps-plain, copy-std-wip | `case.ownership-rules` |
+| cpl-next-ir | 4,132 | ir | change | stage-typed `Func<S>`, verifier per pass (ir.md table), `forms.toml`, no wildcard arms | verifier on every conformance case |
 | cpl-next-lower | 2,008 | lower | keep | adapt to `Func<Generic>` | verifier |
-| cpl-next-link, -opt, -interp, -engine, -cpp | 3,596 / 885 / 935 / 4,695 / 1,589 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
-| cpl-next | 8,849 / 7,802 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
-| cpl-conform | 7,483 / 1,177 | cases | rewrite | one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` reproduces today's verdicts |
+| cpl-next-link, -opt, -interp, -engine, -cpp | 3,596 + 885 + 935/329 + 4,695 + 1,589 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
+| cpl-next | 10,454/2,320 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
+| cpl-conform | 7,272/995 | cases | rewrite | one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` reproduces today's verdicts |
 | cpl-corpus | 196 | cases | change | fold into cases | - |
-| xtask | 10 files | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
-| cpl-diag, cpl-json, cpl-config, cpl-std | 5,723 / 1,106 / 254 / 75 | diag, json, config, std | keep | - | - |
+| xtask | 2,361 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| cpl-diag, cpl-json, cpl-config, cpl-std | 5,723/254 + 1,106 + 254 + 28 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)
 
 | Today | Lines | Target | Verdict | Work | Gate before the old path is deleted |
 |---|---|---|---|---|---|
-| cpl-facade, cpl-contract | 2,446 + 125 | api core + api-edit, api-run, api-doc | rewrite | new crates on the driver, seeded from cpl-next/facade.rs (13 of the 36 names tools use exist) | `arch.tools-api-only` |
-| cpl-cli | 12,217 / 32,638 | cli | change | call api only; drop `migrate` | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
-| cpl-lsp | 9,952 / 10,201 | lsp | change | call api only | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
-| cpl-contest, cpl-wait, cpl-env | 7,373 + 257 + 203 | contest | change | call api; absorb wait and env | `test.layout`, `case.multitest-interactive` |
-| cpl-lint | 23,825 / 6,492 | lint | change (re-plumb only) | 183 old-AST and 30 old-checker uses move to api facts; rule format redesign is phase 4 | lint cases and records unchanged |
-| cpl-stress | 16,247 / 4,056 | stress | change (re-plumb only) | api `run_many`, input model | stress tests unchanged |
-| cpl-doc, cpl-wasm | 2,890 + 1,206 | doc, wasm | change (re-plumb only) | api only | doc tests; wasm size ratchet |
-| cpl-fmt | 3,806 / 1,549 | fmt | keep | already on cpl-next-syntax | fmt tests |
+| cpl-facade, cpl-contract | 2,446/311 + 125 | api core + api-edit, api-run, api-doc | rewrite | new crates on the driver, seeded from cpl-next/facade.rs (13 of the 36 names tools use exist) | `arch.tools-api-only` |
+| cpl-cli | 12,187/32,373 | cli | change | call api only; drop `migrate` | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
+| cpl-lsp | 13,418/4,810 | lsp | change | call api only | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
+| cpl-contest, cpl-wait, cpl-env | 7,373 + 257 + 205 | contest | change | call api; absorb wait and env | `test.layout`, `case.multitest-interactive` |
+| cpl-lint | 23,467 | lint | change (re-plumb only) | 183 old-AST and 30 old-checker uses move to api facts; rule format redesign is phase 4 | lint cases and records unchanged |
+| cpl-stress | 17,940/499 | stress | change (re-plumb only) | api `run_many`, input model | stress tests unchanged |
+| cpl-doc, cpl-wasm | 2,890 + 1,195/1,453 | doc, wasm | change (re-plumb only) | api only | doc tests; wasm size ratchet |
+| cpl-fmt | 3,806 | fmt | keep | already on cpl-next-syntax | fmt tests |
 | cpl-judge | 1,381 | judge | keep | `judges.toml` is phase 4 | - |
-| cpl-syntax, cpl-check, cpl-ir, cpl-interp, cpl-codegen, cpl-prover | 211,762 / 31,291 | - | delete | last consumer gone | every gate above passes on the new pipeline, and `case.conformance` is no worse than the old pipeline's verdicts |
+| cpl-syntax, cpl-check, cpl-ir, cpl-interp, cpl-codegen, cpl-prover | 16,448 + 46,934/232 + 55,731/178 + 43,107/2,850 + 55,208 + 7,432/2,218 | - | delete | last consumer gone | every gate above passes on the new pipeline, and `case.conformance` is no worse than the old pipeline's verdicts |
 
 ## Tests (research/test-inventory.tsv, 3,553 tests)
 
