@@ -12,9 +12,10 @@ impl Infer<'_> {
     pub(super) fn elem(&mut self, s: TExpr, i: TExpr, span: Span) -> TExpr {
         let at = self.index_read();
         let rt = self.recv_ty(&s.ty);
-        let read = self
-            .read_member(&rt)
-            .or_else(|| self.read_member_at(&rt, &i.ty));
+        let read = match self.read_member(&rt) {
+            Some(m) => Some(m),
+            None => self.read_member_at(&rt, &i.ty, span),
+        };
         let call = match (&rt, read) {
             (Ty::Param(p), _) => self.bound_call(*p, s, &at, vec![TArg::Value(i)], span),
             (_, Some(decls::Member::Method(m, ts, ss))) => {
@@ -329,8 +330,9 @@ impl Infer<'_> {
         m
     }
     /// With more than one read for `rt` (a `Prefix` reads by cut and by position, R07.1.6),
-    /// the one whose key `k` fits.
-    fn read_member_at(&self, rt: &Ty, k: &Ty) -> Option<decls::Member> {
+    /// the one whose key `k` fits. A bare `Int` that fits only as an `Int`-range position is
+    /// E0320: there a cut is an `Int` too, so the index can't say which it means.
+    fn read_member_at(&mut self, rt: &Ty, k: &Ty, span: Span) -> Option<decls::Member> {
         let sym = self.syms.get(&self.index_read())?;
         let choices = self
             .impls()
@@ -341,10 +343,21 @@ impl Infer<'_> {
             };
             let sub = Subst { tys: ts, sets: &[] };
             let key = sub.ty(&self.items.f(*f).params[0].ty);
-            self.fits(&key, k).then_some(m)
+            self.fits(&key, k).then_some((m, key))
         });
-        let m = fit.next()?;
-        fit.next().is_none().then_some(m)
+        let (m, key) = fit.next()?;
+        if fit.next().is_some() {
+            return None;
+        }
+        if self.shallow(k) == Ty::Int && self.shallow(&key) != Ty::Int {
+            let what = "an `Int` index into a cut table: a position and a cut are both `Int` \
+                        here; `pre.cut(k)` folds the first `k`";
+            self.err(
+                span,
+                Msg::verdict(cpl_diag::codes::INT_INDEX_ON_CUT_TABLE, what),
+            );
+        }
+        Some(m)
     }
     /// The key type `s[k]` reads at, through `Indexed`.
     pub(super) fn key_of(&mut self, s: &Ty) -> Option<Ty> {
