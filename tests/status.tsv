@@ -12268,7 +12268,10 @@ std-flow/new-flow-graph-over-product-has-no-arcs.cp	check	next	pass
 std-flow/new-flow-graph-over-product-has-no-arcs.cp	run	canonical	pass	
 std-flow/new-flow-graph-over-product-has-no-arcs.cp	run	engine	pass	
 std-flow/new-flow-graph-over-product-has-no-arcs.cp	run	interp	pass	
-std-flow/push-relabel-matches-dinic.cp	check	next	wrong-reject	own: std.flow:282:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
+std-flow/push-relabel-matches-dinic.cp	check	next	pass	
+std-flow/push-relabel-matches-dinic.cp	run	canonical	pass	
+std-flow/push-relabel-matches-dinic.cp	run	engine	pass	
+std-flow/push-relabel-matches-dinic.cp	run	interp	pass	
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	check	next	pass	
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	canonical	pass	
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	engine	pass	
