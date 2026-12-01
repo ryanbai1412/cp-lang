@@ -184,3 +184,5 @@ tests every pass.
 - 2026-12-01: closure section reworded: a write capture borrows only during each call.
 - 2026-12-01: closure ownership designed from scratch in `closures.md`: writing closures are
   local (callable and passable, never kept); opaque fn values are treated like an opaque `T`.
+- 2026-12-01: closure captures of a plain `var` are live reads, never snapshots; only a `let`
+  is copied. A `var` the owner writes between calls is captured per call (local closure).

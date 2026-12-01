@@ -44,10 +44,18 @@ what the closure body does with it and where the closure is made:
 
 | The body... | Capture | Example |
 |---|---|---|
-| reads a plain variable | copy | `k` in `x => x + k` |
+| reads a plain `let` | copy | `k` in `x => x + k`, `let k = 3` |
+| reads a plain `var` | read lend (live: each call sees its current value) | `k` in `x => x + k`, `var k` |
 | reads an owned heap local at its last use | move | `base` in `x => x + base[0]`, returned |
 | reads any other variable | read lend | `adj` in `v => adj[v].len` |
 | writes a variable | write access, taken per call | `cnt` in `() => cnt += 1` |
+
+A copy is used only where nobody can tell it from a live read: a `let` never changes, so
+copying it is just how the read is implemented. A `var` is never silently snapshotted, since a
+closure that kept the old value after `k += 1` would be JavaScript's loop-closure bug; to
+capture the value as it is now, write `let k0 = k` and use `k0`. If the owner writes a read-lent
+`var` between calls (`f(); k += 1; f()`), the capture is taken per call like a write, and the
+closure is local (below).
 
 What the closure value then is follows from its captures, exactly like a struct's fields:
 
@@ -57,7 +65,7 @@ What the closure value then is follows from its captures, exactly like a struct'
 - **Lent** if it has a read lend: a value lent from those variables. It may be copied (many
   readers are fine), bound, passed and kept in locals or structs built in the same scope, but
   not returned or stored past its sources, and its sources are frozen while it lives.
-- **Local** if it writes a capture: it holds no lasting borrow. Each call takes write access to
+- **Local** if it writes a capture, or reads a `var` that the owner writes while the closure lives: it holds no lasting borrow. Each call takes write access to
   the captured variables for that call alone, so the owner reads and writes them between calls
   (C1). It may be called and passed as an argument, but never cloned, stored, returned or
   passed to a `var` parameter.
