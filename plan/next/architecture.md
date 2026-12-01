@@ -15,7 +15,8 @@ because the code exists; the comparison is at the end.
                      |                              the compiler
                   driver  (query wiring, snapshot, cancellation)
                      |
-   syntax -> items -> check -> own -> lower -> link -> opt -> interp | engine | cpp
+   syntax -> items -> check -> lower -> own.check -> link -> own.lower -> interp
+                                                                  \-> opt -> engine | cpp
         \______ base, ty, ops (shared vocabulary), db (memo engine) ______/
                      |
              std (data: module texts)   diag (registry of codes)
@@ -54,12 +55,14 @@ earlier stage's facts.
 - **check**: types, traits, domains and ranges per body, against signatures
   only; error poisoning (one error per root cause); produces the typed body
   and facts (proved/estimated ranges, costs) with provenance.
-- **own**: ownership per item over callee summaries (lend, move, keep);
-  the only place ownership is decided, errors cite one rule (R9).
+- **own**: two halves in one crate. `own::check(item)` decides legality on generic IR
+  against callee signatures (lend, move, keep; errors cite one rule, R9);
+  `own::lower(instance)` after link makes copies, drops and pointer slots explicit and
+  never rejects. The normative stage table is `design/ir.md` section 2a.
 - **lower** → generic IR; **link** → whole-program monomorphic IR;
   **opt** → canonical IR (layout, check removal, widths, inlining). One IR
   type with staged invariants checked by a verifier between stages.
-- **interp** (reference: simplest meaning), **engine** (fast local runs and
+- **interp** (reference: simplest meaning, runs `own.lower` output unoptimized), **engine** (fast local runs and
   traces), **cpp** (one C++17 file per judge profile). Siblings: they share
   the IR and nothing else, and agreement among them is the core test (R4).
 
@@ -83,16 +86,16 @@ brackets where it differs.
 | `syntax` | lossless tree, trivia, error recovery, item boundaries | text -> tree | base |
 | `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-next-decls] | trees -> declarations | base, ty, ops, syntax |
 | `check` | types, traits, domains, ranges, facts with provenance, the input model, one error per cause | declarations, body -> typed body | items and below |
-| `own` | ownership: lend, move, keep, per item over callee summaries | typed bodies -> summaries, errors | check and below |
+| `own` | ownership: legality per generic item, explicit copies/drops per instance | generic IR + signatures -> errors, facts; instance IR -> owned IR | items, ir |
 | `ir` | the IR and its per-stage verifier | - | base, ty, ops |
-| `lower` | typed body -> generic IR; checks as nodes with a kind | typed body -> IR | own, ir |
+| `lower` | typed body -> generic IR; checks as nodes with a kind | typed body -> IR | check, ir |
 | `link` | whole-program monomorphic IR | IR units -> program | ir |
 | `opt` | layout, widths, check removal, inlining | program -> canonical IR | ir |
-| `interp` | the reference meaning | IR, input -> output, trap | ir |
+| `interp` | the reference meaning | owned IR, input -> output, trap | ir |
 | `engine` | fast local runs, traces, replay, the execution-event model | IR, input -> output, events | ir |
 | `cpp` | one C++17 file per judge profile | canonical IR, profile -> text | ir |
 | `driver` | every query definition and snapshot input (std, libraries, config) [cpl-next] | snapshot -> answers | compiler contracts, db |
-| `api` | sessions, edits, result types, JSON shapes, the edit engine [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json |
+| `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json |
 | `diag` | the diagnostic code registry and rendering | - | json |
 | `std` | std module texts as data | - | - |
 | `config` | `cp.toml` schema and reading | - | - |
@@ -105,7 +108,7 @@ brackets where it differs.
 | `fmt` | the one style | tree -> text | syntax |
 | `lint` | lint catalogue, levels, library-declared lints, records | api facts -> findings | api |
 | `doc` | generated references (std, spec, errors, lints) | api -> pages | api |
-| `wasm` | the browser build of api, lsp, fmt, stress | - | api, lsp, fmt, stress |
+| `wasm` | the browser build of api, lsp, fmt | - | api, lsp, fmt |
 | `site` | website and playground [web/] | - | wasm |
 | `cases` | the case format, runner and one status file; conformance, regression and port cases | cases -> statuses | api |
 | `bench` | latency, engine speed, C++ speed, size and memory benchmarks | - | api |
@@ -148,15 +151,20 @@ Mechanical, each under a second, run in the hook and CI:
 
 1. **Dependency edges** (`arch.toml`): each crate lists what it may use;
    tools may use only `api`.
-2. **Purity**: compiler crates may not name `std::fs`, `std::env`,
-   `std::process`, `std::thread`, `Instant`/`SystemTime`, or `println!`.
-3. **No std names in stages**: a string literal naming a std module or item
-   in a compiler crate fails the check; std needs go through `ops`.
-4. **Size caps**: file ≤ 800 lines, function ≤ 80; allowlist only shrinks.
-5. **Public surface**: each compiler crate exports what the driver uses and
-   no more; a new `pub` item outside `api` needs the arch file to list it.
-6. **Status only improves**: a `pass` → anything transition fails CI unless
-   the commit says `regress: <case> <why>` in its body.
+2. **Purity by construction**: clippy `disallowed_types`/`disallowed_methods` in every
+   compiler crate (fs, env, process, thread, clocks, `HashMap` with `RandomState`,
+   `thread_local!`, mutable statics, print macros) plus a dependency allowlist; every query
+   runs twice with different hasher seeds and on wasm32 and must agree.
+3. **No std names in stages**, tested by behaviour: a mechanical rename of every std module
+   and item leaves conformance results identical; std needs go through `ops`.
+4. **Size caps**: file ≤ 800 lines, function ≤ 80, blocking; crate line budgets are
+   nightly signals paired with requirement coverage (G8), so features cannot vanish to meet them.
+5. **Public surface**: a per-crate public-surface snapshot; a diff needs a `log.md` decision id.
+6. **Status only improves**: a worse row fails CI unless it has an entry in the one debt
+   ledger `tests/debt.toml` (case, reason, expiry); the ledger's length is itself a ratchet.
+   For a row that passed before, `Unbuilt` is worse than any wrong answer.
+6a. **One home for numbers**: only `requirements.toml` states a target; design docs cite the
+   requirement id (checked by `tools/design_grid.py`).
 7. **Every diagnostic code has a case**, and every case header names a code
    that exists (the diag registry is the source).
 8. **One architecture doc**: this file becomes `handbook/design/architecture.md`;
@@ -185,8 +193,10 @@ Deletes: the old pipeline (`cpl-syntax`, `cpl-check`, `cpl-ir`,
 scripts (about 60 of 138 are referenced by nothing), workflows that gate
 nothing the requirements need, competing design docs.
 
-## Open questions for Ryan
+## Deleting the old pipeline
 
-None block starting. One choice worth his eye before it is irreversible:
-the old pipeline goes first, before the ownership work finishes, accepting
-that tools lose features until the API rebuilds them (main may be red).
+Tool by tool, not first: a tool's old path is deleted only when its gate (corpus completion
+recall, hover everywhere, edit replay, fuzz, CLI and contest transcripts) passes through
+`cpl-api` on the new pipeline and `xtask exit <phase>` passes. Case status may be red during
+the migration (Ryan accepts a red main), but tool gates and ratchets never are (external
+review 1, C3).

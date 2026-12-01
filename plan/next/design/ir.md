@@ -49,7 +49,9 @@ algorithm uses a CFG derived on the fly from the structured IR; the IR itself st
 ## 3. Shape
 
 - Structured control flow (block, if, loop, break/continue with labels, return), not a CFG:
-  the C++ emitter must produce readable, small code and every node maps to a source place.
+  structured C++ is smaller than goto-based C++ (`cpp.size`), every node maps to one source
+  place for traps and traces, and the optimizations needed (check elimination, inlining) work
+  on it. Readable output is not a requirement.
 - Places and values separate: `Place` (local, field, index, deref of a view) vs `Value`.
 - Every check is a node with a `CheckId`: bounds, overflow, domain, unwrap, division. The api's
   `checks` and cost notes read these; optimization removing one records why (`Proof`), giving
@@ -67,7 +69,8 @@ algorithm uses a CFG derived on the fly from the structured IR; the IR itself st
 
 - Emit only reachable instances; dedupe instances with equal canonical IR; no std code beyond
   what the program reaches; helpers emitted once.
-- Budgets: emitted C++ median <= 32 KB, max <= 64 KB over the corpus (`cpp.size`); link + opt
+- Budgets: every emitted program within its judge profile's limit (`cpp.size`; today `print(1)`
+  is 39.7 KB, two thirds fixed prelude, so runtime pieces are emitted per used intrinsic); link + opt
   < 100 ms for a 500-line program.
 
 ## 5a. Errors
@@ -75,9 +78,10 @@ algorithm uses a CFG derived on the fly from the structured IR; the IR itself st
 - Lowering, instantiation, canonicalization and optimization never produce user diagnostics:
   every rejection belongs to check or `own::check` (the typing path). A verifier failure after a
   pass is a `CompilerBug { stage: <pass> }` with the item or instance key and the IR excerpt.
-- Link is the one whole-program step that may still find an error (an unreachable-in-check
-  representation conflict); each such error carries the user's call chain and is counted with a
-  target of zero.
+- Instance-level errors are the only user errors after check, a closed list owned by link, each
+  with a code and cases: instantiation depth over 64 (polymorphic recursion that never closes),
+  at the recursive call; an instance whose layout exceeds 2^31 bytes, at the type's use. Each
+  carries the user's call chain. Adding a class needs a `log.md` decision (external review H5).
 - Unsupported construct during lowering is `Unbuilt` with the source place (status `unbuilt`),
   never a panic.
 - A pass hitting its fuel limit (inlining, fixed points) stops, keeps the last verified IR and
@@ -94,7 +98,7 @@ algorithm uses a CFG derived on the fly from the structured IR; the IR itself st
 
 | Option | Verdict |
 |---|---|
-| CFG + SSA IR | better general optimization, worse C++ readability and source mapping; the optimizations needed (check elimination, inlining) work on structured IR. Rejected |
+| CFG + SSA IR | better general optimization, larger C++ (gotos, phi copies) and weaker source mapping; the optimizations needed (check elimination, inlining) work on structured IR. Rejected |
 | Separate HIR / MIR / LIR types | stronger typing per stage, three copies of node definitions and printers. Rejected in favour of one type + verifier |
 | Interpret the typed tree directly | no IR in the interpreter, but then the interpreter would not share lowering with C++ and agreement tests would test less. Rejected |
 
@@ -118,7 +122,7 @@ Compared after drafting with contracts 04–06, `representation.md` and `crates/
 | Instance identity = (declaration, types, modes, sets, contexts) | (item, type args) | adopt prior |
 | Witnesses: run-time values a type carries go as hidden params/results | not covered | adopt |
 | Function values as switches over a closed set, not heap closures; factoring instances that differ only by closure is required | not covered | adopt; likely a large part of the C++ size gap (spike S-cpp-size measures) |
-| Three stages: raw (interpreter), canonical (needed to run at stated cost), optimized (only faster/smaller) | interpreter on `owned`; canonical = desugar | adopt prior split; interpreter runs raw so agreement covers canonicalization too |
+| Three stages: raw (interpreter), canonical (needed to run at stated cost), optimized (only faster/smaller) | interpreter on `owned`; canonical = desugar | adopt the three stages; the interpreter runs `Owned` (on raw IR it would need a second ownership implementation, external review C1); canonicalization is covered by its verifier and pass-local cases |
 | No rewrite changes which error fires first or moves a trap | "same observable behaviour" | adopt the sharper wording; O2 compares trap kind and place |
 | Structured IR, verifier per stage | same | same |
 | No pass-local IR text cases or printed IR round trip | present | keep mine |

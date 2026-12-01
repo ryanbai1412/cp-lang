@@ -16,7 +16,8 @@ values (api `show` through std's `@role(trace)` fns), evaluating expressions (ap
 ```rust
 pub fn record(prog: &ProgramApi, input: RunInput, filter: Filter) -> (Outcome, Recording);
 pub fn replay_call(rec: &Recording, step: u64, edited: &ProgramApi) -> Answer<ReplayReport>;
-pub struct Recording { pub version: u32, pub source_hash: Hash, pub events: Vec<Event>, pub snapshots: Vec<Checkpoint> }
+pub struct Recording { pub version: u32, pub source_hash: Hash, pub input: RunInput, pub seed: u64, pub filter: Filter }
+pub fn events(rec: &Recording, prog: &ProgramApi, window: Window) -> Answer<Vec<Event>>;  // derived by re-execution
 pub enum Event { Enter { stmt: StmtId, call: CallId }, Leave { call: CallId, value: ValueRef }, Write { place: PlaceId, value: ValueRef }, Read { token: Span, value: ValueRef }, Print { bytes: Range<u64> } }
 pub struct Filter { pub fns: Vec<String>, pub watch: Vec<String>, pub depth: Option<u32>, pub window: Window, pub tests: Option<TestSpec> }
 pub mod dap { pub fn serve(stdio: Stdio, snap: Snapshot) -> io::Result<()>; }
@@ -25,7 +26,8 @@ pub mod dap { pub fn serve(stdio: Stdio, snap: Snapshot) -> io::Result<()>; }
 ## 3. Data flow
 
 ```text
-engine run with an event sink -> filter -> Recording (events + periodic checkpoints)
+engine run with checkpoints -> Recording (input, seed, filter); events(window) re-executes from
+  the nearest checkpoint with an event sink
   -> file (JSON lines, versioned) -> viewer (HTML for CLI and site, DAP for editors)
 reverse step: nearest checkpoint before the step -> re-execute forward to it
 replay: checkpoint at the call's entry -> run the edited fn on the same args/globals/input
@@ -36,7 +38,11 @@ survive edits that do not touch the statement.
 
 ## 3a. Recording format
 
-One file, JSON lines, versioned:
+A recording stores only what makes the run reproducible: the header line. Events are never
+written at record time; `events(window)` derives them by re-executing from checkpoints, and the
+lines below are the format of that derived stream (`cpl trace --json`). Record-time overhead is
+checkpointing only (`debug.replay-overhead`, external review H1).
+
 
 ```text
 {"v":1,"source":"<hash>","compiler":"<version>","filter":{...},"input":"<base64 or path+hash>","peer":[...]}
@@ -107,7 +113,7 @@ recorded `leave`. Report `Same` or `Diverged { first differing event, both value
 |---|---|---|
 | recording overhead vs untraced engine run | <= +20% (`debug.replay-overhead`) | nightly; blocking: events per op counter |
 | reverse step | < 100 ms on a 10^7-event run | nightly |
-| recording size | < 16 bytes per event on average (JSON lines; binary encoding only if missed) | nightly |
+| recording size | header + input bytes; derived stream < 16 bytes per event after interning | nightly |
 | crate size | < 5,000 lines (today `dap.rs` 1,359 + trace/live in CLI + `cpl-next/src/trace.rs`) | G4 |
 
 ## 7. Tests

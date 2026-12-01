@@ -27,7 +27,7 @@ after a low-durability change.
 
 ```rust
 pub struct Db { /* inputs, memo tables, revision, cancel flag, counters */ }
-pub trait Query { type Key: Hash + Eq + Clone; type Value: Eq + Clone; fn compute(db: &Db, key: &Self::Key) -> Self::Value; }
+pub trait Query { type Key: Hash + Eq + Clone; type Value: Clone + ContentHash; fn compute(db: &Db, key: &Self::Key) -> Self::Value; }
 impl Db {
     pub fn get<Q: Query>(&self, key: Q::Key) -> Result<Q::Value, Cancelled>;
     pub fn set_file(&mut self, file: FileId, text: Arc<str>);       // low durability
@@ -37,8 +37,13 @@ impl Db {
 }
 ```
 
-Compiler crates define queries with `Query` impls; only the driver registers them; only the
-api holds a `Db`. Keys are stable ids (item paths, instance keys), never positions.
+Only the driver defines and registers queries; only the api holds a `Db`. Layer crates never
+depend on `cpl-db`: each defines a context trait for what it reads (`items::Cx`, `check::Cx`,
+`own::Cx`, e.g. `fn signature(&self, ItemId) -> Arc<Signature>`) and pure functions over it;
+the driver implements each trait with queries. `db: &Db` in other docs means that layer's `Cx`
+(external review H8). Early cutoff compares stored content hashes, not deep `Eq`; values hold
+item-relative positions only (counter: a blank line inserted at the top of a file recomputes
+0 bodies). Keys are stable ids (item paths, instance keys), never positions.
 
 ## 3. Query graph (granularity is the item, keyed by a stable path, not by position)
 
@@ -68,10 +73,11 @@ generic_ir* + job ─> instances(job) ─> link(job) ─> opt(job) ─> {engine_
   test asserts loading it equals computing it (`eng.one-owner`).
 - Loading is lazy per module and per item (an index plus offsets), so `print(1)` touches only
   what it names.
-- Std development: `--std <dir>` reads std from source through the on-disk store keyed by the
-  std hash; only release binaries embed the artifact (objection db 3).
-- Reproducible: artifact key = hash of sources + compiler version; pins select it
-  (`release.reproducible`).
+- One load path in dev and release: std always comes from an artifact keyed by (std source
+  hash, artifact schema hash), not by compiler build, so a compiler change that leaves the
+  schema alone reuses it. Release embeds it; dev builds it once into the on-disk store. A
+  blocking test checks artifact load = fresh check (external review H4). Pins select artifacts
+  by that key (`release.reproducible`).
 
 ## 5. Concurrency and cancellation
 
@@ -143,7 +149,7 @@ unbuilt) and `crates/cpl-next-db`.
 | `summary(ItemId)`: lends and effects from the signature, so ownership is per item | ownership per item, no summary | adopt; ownership design must define it |
 | Per-instance caching after link (`owned`, `optimized` keyed by `InstKey` + IR hash) | program-level queries monolithic | adopt; run/build latency after an edit depends on it |
 | Each query returns its diagnostics with its answer; no span-overlap filtering | not specified | adopt |
-| Whole-program steps never report an error the typing path did not | not specified | adopt; constrains own/link designs |
+| Whole-program steps never report an error the typing path did not | not specified | adopt, except the closed instance-level list in ir.md 5a |
 | Std answers in an on-disk store written on first use | std artifact embedded in the binary at build time | **open, spike S-std-artifact**: embedding avoids a multi-second first run (friend-run, first impression) and works in wasm with no disk, but costs binary and wasm size against `site.wasm-size`; disk store costs the first run. Likely: embed std, disk store for libraries |
 | Store robustness: corrupt file never errors; deterministic encoding; no process-local handles in persisted values | not specified | adopt for both forms |
 | "Measure after making std queries lazy before building the store" | spike | same intent; keep the ordering |

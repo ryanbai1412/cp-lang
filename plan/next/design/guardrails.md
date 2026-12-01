@@ -28,11 +28,11 @@ every guard: reads data files -> Vec<Violation { rule, path, line, message, fix 
 | Degradation | Example | Guard |
 |---|---|---|
 | Wrong dependency | a tool imports a compiler crate; check imports lowering | G1 crate edges as data; G1b module edges inside large crates |
-| Impurity | a query reads env, clock, fs, `HashMap` order | G2 banned APIs in compiler crates (clippy `disallowed_*`), determinism test |
-| Duplication | a second member search, type printer, case runner | G3 named single-implementation scans ("only `traits` calls `solve`") + one-owner table |
-| Growth | 2,000-line files, 300-line fns | G4 size caps per file and fn |
-| Surface creep | new `pub` items leaking internals | G4 public-surface snapshot per crate, reviewed diff |
-| Silent regression | a case goes from pass to fail unnoticed | G5 status ratchet: worse fails unless the same commit edits the row |
+| Impurity | a query reads env, clock, fs, `HashMap` order | G2 by construction: clippy `disallowed_types`/`disallowed_methods` (fs, env, process, thread, clocks, `RandomState`, `thread_local!`, mutable statics, print macros), dependency allowlist; every query run with two hasher seeds and on wasm32 must agree |
+| Duplication | a second member search, type printer, case runner | G3 behavioural: a mechanical rename of every std name leaves conformance identical; single implementations proven by O2 differentials; name scans only as a fast hint |
+| Growth | 2,000-line files, 300-line fns | G4 file ≤ 800 and fn ≤ 80 lines, blocking; crate budgets nightly, paired with G8 |
+| Surface creep | new `pub` items leaking internals | G4 public-surface snapshot per crate; a diff needs a `log.md` decision id |
+| Silent regression | a case goes from pass to fail unnoticed | G5 status ratchet: worse fails unless the row is in the one debt ledger `tests/debt.toml` (case, reason, expiry); ledger length is ratcheted; for a previously passing row `Unbuilt` ranks below every `Wrong*` |
 | Loosened gate | raising an allowlist count, adding `#[ignore]`, `--skip` | G6 ratchets only tighten (CI compares against the base commit) |
 | Dead weight | unrun scripts, tests no suite declares, warnings | G7 everything run by something; warnings are errors |
 | Untested requirement | a promise with no check | G8 `xtask req`: every requirement has a passing check |

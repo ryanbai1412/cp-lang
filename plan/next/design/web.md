@@ -87,8 +87,9 @@ site:       build on change to web/, handbook/, spec/, std/ only (no cron)
 
 ## 9. Differences from prior designs and code
 
-- `cpl-wasm` (2,659 lines) depends on facade, lint, lsp and stress; the design depends on the
-  api only, so the wasm size is the api's size.
+- `cpl-wasm` (2,659 lines) depends on facade, lint, lsp and stress; the design depends on
+  api, lsp and fmt; run-many/compare and recording live in api, so the playground's stress and
+  trace run in-process (external review H3). Size of this set: spike S-wasm-size.
 - `cpl-doc` reads both syntax trees; the design reads api `std_items` and doc comments.
 - 754 failing doc examples become status rows; most fail on std itself (`E0201 unknown name
   fields`), so they are a checker/std gap, not a docs gap.

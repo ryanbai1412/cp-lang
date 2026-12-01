@@ -34,6 +34,12 @@ pub trait Oracle { fn directive(&self) -> &'static str; fn check(&self, case: &C
 ```
 
 Verdicts are ordered (`Pass` best, `Crash`/`Timeout` worst); "worse" in G5 means a lower rank.
+For a row that passed at the merge base, `Unbuilt` is worse than any `Wrong*` (external review H6).
+
+Blocking agreement: interpreter and engine on every case; C++ at `-O0` on every affected case
+plus a 10% sample chosen by hash(case, commit), so the sample rotates; nightly runs the rest
+under sanitizers, and a nightly failure opens a debt-ledger row that blocks after 3 days
+(external review M6).
 
 ## 0b. Data flow
 

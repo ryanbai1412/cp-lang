@@ -31,6 +31,7 @@ diagnostic.
 pub fn check(db: &Db, item: ItemId) -> Arc<OwnResult>;          // per generic item
 pub fn effects(db: &Db, scc: SccId) -> Arc<Effects>;            // main-file top-level state only
 pub fn lower(db: &Db, inst: InstKey) -> Arc<ir::Func<Lowered>>; // after link, never rejects
+pub fn copies(db: &Db, inst: InstKey) -> Arc<Vec<CopySite>>;  // instance facts for `cpl explain` and hover costs
 
 pub struct OwnResult { pub diags: Vec<Diagnostic>, pub facts: OwnFacts }
 pub struct OwnFacts {
@@ -191,7 +192,7 @@ phase-1 exit), spec chapter 5 and `cpl-next-own` (4,787 lines, research/ownershi
 
 | Prior | This draft before comparison | Decision |
 |---|---|---|
-| Summary derived from the body on demand; mutually recursive fns solved as one group; editing a body without changing its summary rechecks no caller | summary computed from the signature | **adopt prior.** Users write no lend clauses (spec chapter 5 infers them), so the signature cannot carry it. The firewall is the summary's equality (early cutoff), not the signature. Query: `summary(scc)` over call-graph components |
+| Summary derived from the body on demand; mutually recursive fns solved as one group; editing a body without changing its summary rechecks no caller | summary computed from the signature | **rejected** (external review C2): spec R05.5.3 says lending follows the signature, never the body, and a fn returns an owned value unless declared `lends` (R5). The only body-derived summary is `effects(scc)` for main-program top-level `var`s (decision 761), which signatures cannot state |
 | `Summary { effects, lends, calls, modes, witnesses }` | lends + mutations | adopt the full shape |
 | `Mode`: every heap-holding slot is `Own` or `Lend(access, sources)` | not covered | adopt; link picks modes, `own::lower` reads them |
 | Call through a function value uses the function type's summary | not covered | adopt |

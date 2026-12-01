@@ -13,8 +13,9 @@ under `editors/`.
 
 Not its job: any analysis. It never parses, resolves, ranks completions, computes types,
 costs or layout, formats, or builds diagnostics; each comes from one api call (`api.md`).
-Running tool workflows (stress, trace, submit) happens in the `cpl` binary the server spawns,
-not in the server, so it depends on no other tool crate.
+Stress and trace run in-process through api's run-many and recording functions (the same code
+the wasm build uses); only contest workflows (submit, fetch) spawn the `cpl` binary, so the
+server depends on no other tool crate.
 
 ## 2. Interface
 
@@ -128,7 +129,7 @@ transport and no threads; requests run in order and cancellation is checked betw
 | Server keeps its own analysis (today: `complete.rs` 1,705 lines, `syntax_hover.rs`) | fast to tweak | second implementation of facts; CLI and site disagree | rejected (`editor.same-answers`) |
 | Single-threaded loop, no cancellation (today) | simple | one slow request blocks keystrokes | rejected |
 | `lsp-server`/`tower-lsp` crate for transport | less code | `tower-lsp` brings async runtime; `lsp-server` is small and sync | adopt `lsp-server` if its build cost is small, else keep `transport.rs` (measure) |
-| Server runs tool workflows in-process | no process spawn | `cpl-lsp` would depend on stress/trace/cli crates | rejected: spawn `cpl … --json` |
+| Server runs tool workflows in-process | no process spawn | `cpl-lsp` would depend on stress/trace/cli crates | adopted for stress and trace through api functions (external review H3); contest workflows still spawn |
 | Push-only diagnostics | every client supports it | no staged depths, no client-driven cancellation | pull preferred, push fallback |
 
 ## 9. Differences from prior designs and code

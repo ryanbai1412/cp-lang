@@ -27,6 +27,7 @@ Not its job: bodies, type inference inside bodies, ownership, lowering. The chec
 pub fn item_tree(db: &Db, file: FileId) -> Arc<ItemTree>;                 // syntax only
 pub fn scope(db: &Db, module: ModuleId) -> Arc<Scope>;                     // names -> ItemId
 pub fn signature(db: &Db, item: ItemId) -> Arc<Signature>;
+pub fn result_type(db: &Db, scc: SccId) -> Arc<IdMap<ItemId, TypeId>>; // omitted return types (R06.2.3), inferred from bodies, cut off by value
 pub fn impls_of(db: &Db, tr: TraitId) -> Arc<[ImplId]>;
 pub fn lookup_member(db: &Db, ty: &Ty, name: Sym) -> MemberLookup;         // Found | Ambiguous | None
 pub fn solve(db: &Db, bound: &Bound, env: &BoundEnv) -> Solution;          // Holds(ImplPath) | Fails(Why)
@@ -52,7 +53,9 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
 
 ## 4. Invariants
 
-1. Signatures never depend on bodies (a body edit leaves every `signature` and
+1. Signatures never depend on bodies, except an omitted return type, which comes from
+   `result_type(scc)` (R06.2.3); items relying on it are counted (O7) because their callers
+   then depend on bodies. Otherwise signatures never depend on bodies (a body edit leaves every `signature` and
    `interface_hash` unchanged; incremental test).
 2. Ids are order-free: renumbering seeds give identical answers (existing tests kept).
 3. No code outside std source names a std item (G3 `no-name-gates`); copying a std module into

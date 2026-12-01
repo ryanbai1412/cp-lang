@@ -39,6 +39,31 @@ program(root, Job::local) + alts/gens/checks from roots()
 
 All state is files (`journeys.md` F7.1); `cpl trace` opens the saved input directly.
 
+## 3a. Generation from the input model
+
+`check::input_model(root)` (check.md section 3a) is the list of the main program's `read()`
+sites in program order, each with its type, its range (possibly ending at an earlier read, e.g.
+`1..=n`) and, for sequences, a length expression over earlier reads. The generator walks it:
+
+- Every draw takes one `u64` from `Choices` (recorded; replaying the same choices regenerates
+  the same input). An out-of-range draw is clamped, so any edited `Choices` still generates.
+- `Int` in `lo..=hi`: with 1/8 probability each, `lo`, `hi` or a value within 2 of either;
+  otherwise uniform in `lo..=min(hi, lo + size)`. Lengths are evaluated from earlier values.
+- Size schedule: round r uses `size = max_size * ((r mod 64) + 1) / 64`, so the first rounds are
+  tiny and failures shrink less; `max_size` defaults to the declared bounds.
+- `@gen` fns (Rstress.1) replace the model for structure types cannot state (permutations,
+  trees, distinct values); they draw through the same `Choices`.
+- The program's own input checks (`assert` on read values) reject a round; over 50% rejected
+  rounds ends the run with a hint to write a `@gen`.
+
+## 3b. Shrinking
+
+Shrinking edits `Choices` and regenerates, single-threaded, so the result depends only on the
+seed. Passes, repeated until a full sweep makes no progress: delete runs of 8, 4, 2, 1 choices;
+replace a choice with 0; binary-search a choice toward 0; sort adjacent runs. A candidate is
+kept if it fails with the same kind (wrong answer, or the same trap kind). Budget: 1,000
+candidate runs or 2 s, then the smallest failing input so far is saved.
+
 ## 4. Invariants
 
 1. Deterministic per seed: same seed, same report, at any thread count. Each round's seed is

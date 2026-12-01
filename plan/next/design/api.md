@@ -48,6 +48,13 @@ contest (build/submit), case runner. `x` = needs it.
 Every column is a consumer; every row is one api module (section 4). A need served twice is a
 design bug (same-answers).
 
+## 2b. Execution workflows
+
+`run_many(programs, input, limits) -> Vec<Outcome>`, `compare(outcomes, relation) -> Verdict`
+and `record(program, input, filter) -> Recording` live in the api as in-process library
+functions. The CLI, LSP and wasm call them directly; stress owns generation and shrinking,
+trace owns the recording format and viewers (external review H3).
+
 ## 3. Model
 
 ```rust

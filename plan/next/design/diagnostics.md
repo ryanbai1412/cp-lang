@@ -51,7 +51,10 @@ fixes: Diagnostic.fixes -> api edit engine -> CLI `fix`, LSP code actions, playg
 - **Stage gating.** A body whose syntax has errors reports syntax errors and still type-checks
   the parts that parsed (for hover and completion), but suppresses type errors inside the broken
   region. A signature error suppresses errors at call sites that depend on it.
-- **Measured:** cascade rate over seeded mistakes (testing 2.2), target <= 2%.
+- **Measured:** cascade rate over seeded mistakes (testing 2.2), target <= 2%. The mutation
+  operators and weights are frozen in `tests/mutations.toml` (an edit counts as loosening a
+  ratchet), and a hand-curated corpus of real contest mistakes (port logs, friction reports) has
+  its own metric (external review M4).
 
 ## 4. First error on the broken line
 
