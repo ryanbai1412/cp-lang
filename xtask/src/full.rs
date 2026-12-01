@@ -1,6 +1,6 @@
 //! `cargo xtask full`: the whole conformance suite in the background. It builds in the shared
 //! target (so the cache is reused), copies the binaries it built to `target/full/<rev>/` and runs
-//! those copies, so later edits and rebuilds never swap a binary under a running suite.
+//! those copies at the lowest priority, so later edits and rebuilds never swap a binary under a running suite.
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -59,7 +59,10 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         return false;
     };
     let pkg = root.join("crates/cpl-next");
-    let child = Command::new(dest.join("programs"))
+    // Lowest priority: the suite only uses the cores the edit loop leaves idle.
+    let child = Command::new("nice")
+        .args(["-n", "19"])
+        .arg(dest.join("programs"))
         .arg("every_case_is_where_the_lists_say")
         .env("CPL_NEXT_BIN", dest.join("cpl-next"))
         .env("CPL_NEXT_ORACLE", dest.join("cpl-next-oracle"))
