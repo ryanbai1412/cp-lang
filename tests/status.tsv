@@ -4497,7 +4497,10 @@ core-07/collect-old-key-traps.cp	check	next	pass
 core-07/collect-old-key-traps.cp	run	canonical	pass	
 core-07/collect-old-key-traps.cp	run	engine	pass	
 core-07/collect-old-key-traps.cp	run	interp	pass	
-core-07/combine-by-walk-order.cp	check	next	wrong-reject	check: program:4:20: E0302: expected `Slice<List<Int>>`, found `List<Int>`
+core-07/combine-by-walk-order.cp	check	next	pass	
+core-07/combine-by-walk-order.cp	run	canonical	pass	
+core-07/combine-by-walk-order.cp	run	engine	pass	
+core-07/combine-by-walk-order.cp	run	interp	pass	
 core-07/comprehension-if-filter.cp	check	next	pass	
 core-07/comprehension-if-filter.cp	run	canonical	pass	
 core-07/comprehension-if-filter.cp	run	cpp	pass	
@@ -12340,7 +12343,10 @@ std-geometry/hull-tangents-two-point-hull-traps.cp	run	canonical	pass
 std-geometry/hull-tangents-two-point-hull-traps.cp	run	cpp	pass	
 std-geometry/hull-tangents-two-point-hull-traps.cp	run	engine	pass	
 std-geometry/hull-tangents-two-point-hull-traps.cp	run	interp	pass	
-std-geometry/hull3d-circle-area.cp	check	next	unbuilt	check: std.geometry:3607:5: slice: a nested fn with a `mut` parameter
+std-geometry/hull3d-circle-area.cp	check	next	pass	
+std-geometry/hull3d-circle-area.cp	run	canonical	pass	
+std-geometry/hull3d-circle-area.cp	run	engine	pass	
+std-geometry/hull3d-circle-area.cp	run	interp	pass	
 std-geometry/line-dist-degenerate-traps.cp	check	next	pass	
 std-geometry/line-dist-degenerate-traps.cp	run	canonical	pass	
 std-geometry/line-dist-degenerate-traps.cp	run	engine	pass	
@@ -12568,9 +12574,9 @@ std-graph/bfs01-empty-from.cp	run	cpp	pass
 std-graph/bfs01-empty-from.cp	run	engine	pass	
 std-graph/bfs01-empty-from.cp	run	interp	pass	
 std-graph/block-cut-tree.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	unbuilt	check: std.graph: slice: type Record
-std-graph/blocks-of-inferred-undirected-graph.cp	check	next	unbuilt	check: std.graph: slice: type Record
-std-graph/blocks-single-edge.cp	check	next	unbuilt	check: std.graph: slice: type Record
+std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	wrong-reject	own: std.graph:2922:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/blocks-of-inferred-undirected-graph.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/blocks-single-edge.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/boruvka-mst.cp	check	next	pass	
 std-graph/boruvka-mst.cp	run	canonical	pass	
 std-graph/boruvka-mst.cp	run	engine	pass	
@@ -12588,7 +12594,7 @@ std-graph/closure-graph-vertex-from-seeds.cp	run	canonical	pass
 std-graph/closure-graph-vertex-from-seeds.cp	run	cpp	pass	
 std-graph/closure-graph-vertex-from-seeds.cp	run	engine	pass	
 std-graph/closure-graph-vertex-from-seeds.cp	run	interp	pass	
-std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	check	next	unbuilt	check: program:78:26: E0606: `V` does not implement `Eq`
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	check	next	wrong-reject	check: program:78:26: E0606: `V` does not implement `Eq`
 std-graph/complement-of-complete-empty.cp	check	next	pass	
 std-graph/complement-of-complete-empty.cp	run	canonical	pass	
 std-graph/complement-of-complete-empty.cp	run	cpp	pass	
@@ -12794,7 +12800,7 @@ std-graph/only-keep-none.cp	run	canonical	pass
 std-graph/only-keep-none.cp	run	cpp	pass	
 std-graph/only-keep-none.cp	run	engine	pass	
 std-graph/only-keep-none.cp	run	interp	pass	
-std-graph/only-out-over-record-arc-type.cp	check	next	unbuilt	check: std.graph: slice: type Record
+std-graph/only-out-over-record-arc-type.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/only-out-through-next-impl.cp	check	next	pass	
 std-graph/only-out-through-next-impl.cp	run	canonical	pass	
 std-graph/only-out-through-next-impl.cp	run	cpp	pass	
@@ -13732,7 +13738,7 @@ std-math/digits-base.cp	check	next	pass
 std-math/digits-base.cp	run	canonical	pass	
 std-math/digits-base.cp	run	engine	pass	
 std-math/digits-base.cp	run	interp	pass	
-std-math/dirichlet-du-min25-match-brute.cp	check	next	unbuilt	check: std.math:80:19: slice: this operator on `F64`
+std-math/dirichlet-du-min25-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-math/divisors-as-a-method.cp	check	next	pass	
 std-math/divisors-as-a-method.cp	run	canonical	pass	
 std-math/divisors-as-a-method.cp	run	cpp	pass	
@@ -13855,7 +13861,10 @@ std-math/ratio.cp	run	canonical	pass
 std-math/ratio.cp	run	cpp	pass	
 std-math/ratio.cp	run	engine	pass	
 std-math/ratio.cp	run	interp	pass	
-std-math/roots.cp	check	next	unbuilt	check: std.math:80:19: slice: this operator on `F64`
+std-math/roots.cp	check	next	pass	
+std-math/roots.cp	run	canonical	pass	
+std-math/roots.cp	run	engine	pass	
+std-math/roots.cp	run	interp	pass	
 std-math/sieve-builds-spf-on-first-read.cp	check	next	pass	
 std-math/sieve-builds-spf-on-first-read.cp	run	canonical	pass	
 std-math/sieve-builds-spf-on-first-read.cp	run	cpp	pass	
@@ -14301,16 +14310,16 @@ std-models/gen-fields.cp	run	canonical	pass
 std-models/gen-fields.cp	run	cpp	pass	
 std-models/gen-fields.cp	run	engine	pass	
 std-models/gen-fields.cp	run	interp	pass	
-std-models/geometry-3d.cp	check	next	unbuilt	check: std.geometry:3607:5: slice: a nested fn with a `mut` parameter
+std-models/geometry-3d.cp	check	next	timeout	the interpreter passed 10 s
 std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
 std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
 std-models/geometry-planar.cp	check	next	wrong-reject	own: std.seq:1236:5: E0602: `self` is written here while `t`, which borrows it, is still used
-std-models/graph-cuts.cp	check	next	unbuilt	check: std.graph: slice: type Record
+std-models/graph-cuts.cp	check	next	wrong-reject	own: std.graph:1680:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-models/graph-misc.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-models/graph-paths.cp	check	next	wrong-reject	own: std.graph:358:9: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
-std-models/graph-structure.cp	check	next	unbuilt	check: program:115:20: E0302: expected `Slice<List<V>>`, found `List<V>`
+std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-models/grid.cp	check	next	pass	
 std-models/grid.cp	run	canonical	pass	

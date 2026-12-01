@@ -3596,6 +3596,17 @@ pub fn convex_hull_3d(pts: List<Pt3>) -> List<(Int, Int, Int)>:
         faces = kept
     hull3_facets(pts, faces)
 
+/// The root of `x` in the union-find parent list `up`, every link on the way pointed at it.
+fn facet_root(mut up: List<Int>, x: Int) -> Int:
+    var r = x
+    while up[r] != r: r = up[r]
+    var y = x
+    while up[y] != r:
+        let nx = up[y]
+        up[y] = r
+        y = nx
+    r
+
 fn hull3_facets(pts: List<Pt3>, faces: List<(Int, Int, Int)>) -> List<(Int, Int, Int)>:
     let n = pts.len
     let m = faces.len
@@ -3604,15 +3615,6 @@ fn hull3_facets(pts: List<Pt3>, faces: List<(Int, Int, Int)>) -> List<(Int, Int,
         let (a, b, c) = faces[k]
         for (u, v) in [(a, b), (b, c), (c, a)]: by_edge[u].push((v:, f: k))
     var up = (0..m).collect()
-    fn find(mut up: List<Int>, x: Int) -> Int:
-        var r = x
-        while up[r] != r: r = up[r]
-        var y = x
-        while up[y] != r:
-            let nx = up[y]
-            up[y] = r
-            y = nx
-        r
     for k in 0..m:
         let (a, b, c) = faces[k]
         for (u, v) in [(a, b), (b, c), (c, a)]:
@@ -3630,13 +3632,13 @@ fn hull3_facets(pts: List<Pt3>, faces: List<(Int, Int, Int)>) -> List<(Int, Int,
                         pts[c],
                         pts[g.2],
                     ) == I128(0):
-                        let ra = find(mut up, k)
-                        let rb = find(mut up, e.f)
+                        let ra = facet_root(mut up, k)
+                        let rb = facet_root(mut up, e.f)
                         if ra != rb: up[ra] = rb
     var members: List<List<Int>> = [[] for _ in 0..m]
     for k in 0..m:
         let (a, b, c) = faces[k]
-        let r = find(mut up, k)
+        let r = facet_root(mut up, k)
         members[r].push(a)
         members[r].push(b)
         members[r].push(c)

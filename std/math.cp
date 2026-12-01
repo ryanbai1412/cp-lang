@@ -77,7 +77,7 @@ pub fn ceil_sqrt(x: Int) -> Int:
 pub fn iroot(x: 0.., k: Int) -> Int:
     assert x >= 0 and k >= 1
     if k == 1 or x <= 1: return x
-    var r = floor(F64(x) ** (F64(1) / F64(k)))
+    var r = floor(exp(ln(x) / F64(k)))
     while r > 1 and not pow_at_most(r, k, x): r -= 1
     while pow_at_most(r + 1, k, x): r += 1
     r
