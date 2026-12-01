@@ -16,6 +16,7 @@ mod loopbench;
 mod req;
 mod rules;
 mod suites;
+mod surface;
 mod ws;
 
 use std::path::PathBuf;

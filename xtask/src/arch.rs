@@ -87,6 +87,7 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
         .into_iter()
         .chain(crate::links::check(root))
         .chain(crate::suites::check(root))
+        .chain(crate::surface::check(root, &crates, fix || seed))
         .chain(
             (crate::exit::unreferenced_scripts(root).into_iter())
                 .map(|s| format!("scripts/{s} is run by nothing; delete it (arch.no-dead)")),
@@ -558,7 +559,7 @@ fn braces(line: &str) -> Vec<i64> {
     out
 }
 
-fn non_test_code(path: &Path, text: &str) -> String {
+pub(crate) fn non_test_code(path: &Path, text: &str) -> String {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     let in_tests_dir = path.components().any(|c| c.as_os_str() == "tests");
     if name == "tests.rs" || name.ends_with("_tests.rs") || in_tests_dir {

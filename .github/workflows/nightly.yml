@@ -701,7 +701,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [math, seq, map, graph, string, range]
+        module: [math, seq, map, graph, strings, range]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
