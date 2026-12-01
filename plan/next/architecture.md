@@ -60,7 +60,9 @@ earlier stage's facts.
   `own::lower(instance)` after link makes copies, drops and pointer slots explicit and
   never rejects. The normative stage table is `design/ir.md` section 2a.
 - **lower** → generic IR; **link** → whole-program monomorphic IR;
-  **opt** → canonical IR (layout, check removal, widths, inlining). One IR
+  **opt** → canonical IR (layout, check removal, widths, inlining, copy elision).
+  Semantics stop at `own.lower`: `opt` may make a program faster, never change what
+  compiles or prints (decision 767). One IR
   type with staged invariants checked by a verifier between stages.
 - **interp** (reference: simplest meaning, runs `own.lower` output unoptimized), **engine** (fast local runs and
   traces), **cpp** (one C++17 file per judge profile). Siblings: they share
@@ -90,7 +92,7 @@ brackets where it differs.
 | `ir` | the IR and its per-stage verifier | - | base, ty, ops |
 | `lower` | typed body -> generic IR; checks as nodes with a kind | typed body -> IR | check, ir |
 | `link` | whole-program monomorphic IR | IR units -> program | ir |
-| `opt` | layout, widths, check removal, inlining | program -> canonical IR | ir |
+| `opt` | layout, widths, check removal, inlining, copy elision | program -> canonical IR | ir |
 | `interp` | the reference meaning | owned IR, input -> output, trap | ir |
 | `engine` | fast local runs, traces, replay, the execution-event model | IR, input -> output, events | ir |
 | `cpp` | one C++17 file per judge profile | canonical IR, profile -> text | ir |

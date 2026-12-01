@@ -129,21 +129,26 @@ An owned closure is `Clone` when its captures are; `let g = f` moves an owned cl
 
 `Copy` = plain by shape, no impls; `T: Copy` gives `T: Clone`, so a generic body bound by
 `Copy` may call `.clone()`. `Clone` is a normal trait (non-cloneable types stay possible);
-std implements it for every std type. Link resolves `clone` on a type plain at the instance to
-the value itself: no `clone` instance, no call.
+std implements it for every std type. `opt` rewrites `clone` on a type plain at
+the instance to the value itself: no `clone` instance, no call (§8).
 
 ## 8. Queries and lowering
 
 Unchanged boundaries, simpler contents: `own::check(item)` reads one body and callee signatures
 and emits every ownership error; what a call lends is computed from signatures there. `effects`
 is only for nested fns writing captures and main-program top level. `own::lower(inst)` sees
-concrete types: plain lends become copies, owned moves become moves, a clone of an owned
-temporary that dies right after becomes a move, drops placed;
+concrete types: plain lends become copies, owned moves become moves, drops placed; every
+written `.clone()` stays a copy;
 no diagnostics. `copies(inst)` lists every deep copy (each is a written `.clone()`).
 
 **Copies are removed by optimization, never by language rules** (decision 767). The rules
 decide what compiles and where a `.clone()` is written; a written `.clone()` is the worst case.
-Passes over each instance after link remove copies without changing what compiles:
+Semantics stop at `own::lower`, which lowers every written copy and elides none. The `opt`
+stage then runs these passes on each instance; they may make a program faster, never change
+what compiles or prints, and none can emit a diagnostic. The reference interpreter runs
+`own::lower`'s output unoptimized while the engine and C++ run `opt`'s, so their existing
+agreement check (R4) tests every pass; `own` and `check` can't depend on `opt` (`arch.toml`
+ranks). The passes:
 
 - a clone of a type plain at the instance is the value;
 - a clone of an owned temporary that dies right after is a move (`xs.map(f).collect()`);

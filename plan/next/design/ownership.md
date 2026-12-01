@@ -116,7 +116,8 @@ With concrete types every slot is plain or heap. `lower` (a) turns plain moves i
 (b) gives every `Lent` binding and `Ref` capture a pointer slot to its source place, so a view
 cut from a parameter stays valid after the call returns (today `pointers.rs`); (c) places a
 `Drop` for every owned heap value on every path that does not move it, and for the value an
-overwrite replaces; (d) emits explicit `Copy` only where the source wrote `.clone()`. The IR
+overwrite replaces; (d) emits explicit `Copy` only where the source wrote `.clone()`, and elides none: removing
+copies is `opt`'s job, after semantics are fixed (decision 767). The IR
 verifier then checks "moved or dropped exactly once on every path".
 
 ## 3b.1 Lent shapes of written param types

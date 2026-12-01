@@ -140,6 +140,12 @@ the copy lives, becomes a borrow, which recovers most of what lends in types wou
 without putting them in the type system. Finally, a clone out of an owned source at its last
 use is a move out of it, so `xs.filter(p).collect()` with `xs` never used again copies nothing.
 
+The split is structural, not a convention. Semantics stop at the ownership lowering, which
+makes every written copy explicit and removes none. The passes live in the separate `opt`
+stage, which can't report errors. The reference interpreter runs the unoptimized program while
+the engine and C++ run the optimized one, so their agreement, already checked on every case,
+tests every pass.
+
 ## Log of changes to the proposal
 
 - 2026-12-01: decision 763 drafted (owned results, owned and lent yields, writable places,
@@ -148,4 +154,4 @@ use is a move out of it, so `xs.filter(p).collect()` with `xs` never used again 
 - 2026-12-01: place pairs added (decision 764); `_mut` twins are banned.
 - 2026-12-01: lends in type arguments dropped (decision 766, reversing 765); generic code clones the
   borrowed items it keeps.
-- 2026-12-01: copies are removed by optimization passes, never by language rules (decision 767).
+- 2026-12-01: copies are removed by optimization passes, never by language rules, in the `opt` stage after semantics are fixed (decision 767).

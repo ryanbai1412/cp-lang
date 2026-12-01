@@ -1,5 +1,5 @@
 //! The ownership grid: each rule × value kind × context as a snippet with its verdict, checked
-//! in process (plan/next/research/ownership-v2/p17-plan.md, p1.7.6). A plain kind copies, so
+//! in process (plan/next/research/ownership-v2/p17-plan.md, p1.7.7). A plain kind copies, so
 //! every rule accepts it; a heap kind, or an opaque generic `T`, gets the rule's code.
 
 use super::*;
