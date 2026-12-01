@@ -259,20 +259,24 @@ are lent for the call and its result is owned unless it says `lends`. An
 owned result never keeps its source busy: the source is free again when
 the call returns. (R05.5.2)
 
-**A result that keeps a type parameter lends through it when it is not
-plain at the call.** A generic fn whose result type keeps a `T`, directly,
-as a field or through generic arguments, needs no `lends`. At each call
-where `T` is not plain, every argument whose type mentions `T` (a `mut`
-one included) is lent while the result lives. Where `T` is plain, nothing is
-lent through it: `Acc<Int>.top()`, `MinCount(5)` and `a.first` on a
-`List<Int>` lend nothing, while `Heap<List<Int>>.top()` lends the heap.
-The signature and the call's types decide it, never the body (decision 758). An owned
-binding passed whole where it is read for the last time, as in
+**Lent-ness flows through type arguments.** At each call, every type
+argument is bound owned or lent. It is lent exactly when it is bound from
+lent items: the item of a `yields lends` walk (walking a list), or a
+`lends` result; it is lent from the arguments those come from. Plain
+types are always owned. A result whose type mentions a lent type argument
+lends those arguments, so `xs.min()` and `xs.filter(p).collect()` on a
+`List<Str>` lend `xs`, while `xs.map(f).collect()` is owned and on a
+`List<Int>` nothing is lent. `heads<T>(xs: List<T>) -> List<T>` binds `T`
+owned (from the list's type, not from its items), so its result is owned
+and its body must clone what it keeps of `xs`. A type argument bound from
+several arguments is lent from all of them, and after the call each `mut`
+argument whose type mentions it lends them too. Binding a lent type
+argument from an argument the call takes by `var` is an error. Only the
+signatures and the call's types decide it, never a body (decision 763). An
+owned binding passed whole where it is read for the last time, as in
 `return Some(out)`, moves into the result and lends nothing.
-`filter(xs, p)` is a `Filtered<S, T>` whose `src: S` is `xs`, and
-`map(filter(xs, p), f)` holds `xs` through it. A fn that returns such a
-call's result built from its own lent parameter returns a lent value
-(R05.5.1). (R05.5.3)
+`filter(xs, p) -> lends Filtered<S, T>` is an \(O(1)\) view whose `src: S`
+is `xs`, and `map(filter(xs, p), f)` holds `xs` through it. (R05.5.3)
 
 <!-- rejects: E0602 -->
 ```python
@@ -319,7 +323,9 @@ fn pick(a: List<Int>, b: List<Int>) -> lends(a) List<Int> = a   // borrows only 
 ```
 
 - **Meaning.** The result is a lent value whose sources are every
-  non-plain parameter, or the ones named in `lends(...)`. The body is
+  non-plain read parameter, or the ones named in `lends(...)`; a `mut` or
+  `var` parameter is never a source of a read `lends`, and `lends mut`
+  lends from `mut` parameters only. The body is
   checked against that: lending from `b` in `pick` is an error in `pick`. (R05.6.1)
 - **Desugaring.** A call passes the rest of the caller's block as a
   callback: `let w = window(a, l); use(w)` is `window(a, l, w => use(w))`.
@@ -396,11 +402,13 @@ var st = SegTree(pick.opt(), [V] v => Some(v))   // fine: st dies before ws
 <!-- given:
   var rows = [[1, 2], [3]]
   let i = 0 -->
-<!-- rejects: E0603 -->
+<!-- rejects: E0602 -->
 ```python
 var best = List<Int>()
 for r in rows:
-    if r.len > best.len: best = r      // error: r is lent for one iteration; write r.clone()
+    if r.len > best.len: best = r      // fine: best is now lent from rows
+rows.push([4])                         // error: rows is lent to best until its last use
+print(best)
 ```
 <!-- rejects: E0603 -->
 ```python
@@ -489,8 +497,12 @@ body; every walk reruns it from the top, with fresh locals and the current
 state of its arguments.
 - The generator's lends are live for the walk, so `B` may read a
   read-lent source but not write it, and may not touch a `mut`-lent one. (R05.9.1)
-- The item `x` is the body's parameter: plain items copy, heap items are
-  lent for one iteration (R8: keep one with `x.clone()`). (R05.9.2)
+- The item `x` takes the yield's kind: plain items copy; owned items
+  (`yields T`: computed values, `drain`) move into `x`; lent items
+  (`yields lends T`: a collection's elements) borrow what the walk lends,
+  not the iteration, so `best = x` keeps a list element after its
+  iteration while the list is unwritten (R7). A generator may not yield a
+  lend of its own locals. (R05.9.2)
 - `break`, `continue` and `return` in `B` act on the loop and the
   enclosing fn, through recursive generators too. (`x?` never transfers
   control: it propagates `None` within its expression, chapter 2.) (R05.9.3, permits)
@@ -876,7 +888,7 @@ var longest = List<Int>()
 for row in rows:
     if row.len > longest.len: longest = row
 ```
-<details><summary>Answer</summary>No. <code>row</code> is lent for one iteration and <code>longest</code> outlives it (R8, R12). Fix: <code>longest = row.clone()</code>, or keep the index with <code>rows.max(by: r => r.len)!.key</code>.</details>
+<details><summary>Answer</summary>Yes. <code>row</code> is lent from <code>rows</code>, not from the iteration, so <code>longest</code> becomes lent from <code>rows</code> and stays valid while <code>rows</code> is unwritten (R7, R12). Writing <code>rows</code> while <code>longest</code> is still used is the error; <code>longest = row.clone()</code> owns a copy instead.</details>
 
 **10.**
 <!-- given:

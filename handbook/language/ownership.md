@@ -261,12 +261,14 @@ What is not allowed is keeping a lent value anywhere that outlives a
 source: returning it without `lends`, storing it through a parameter, or
 storing it in a top-level `var` from a fn (R05.7.8 to R05.7.10).
 
-<!-- rejects: E0603 -->
+<!-- rejects: E0602 -->
 ```cp
 var rows = [[1, 2], [3]]
 var best = List<Int>()
 for r in rows:
-    if r.len > best.len: best = r  // error E0603: r is lent for one iteration; write r.clone()
+    if r.len > best.len: best = r  // fine: best is now lent from rows
+rows.push([4])                     // error E0602: rows is lent to best; keep best = r.clone()
+print(best)
 ```
 
 **Lost:** first-class references with inferred lifetimes. They would let
@@ -506,9 +508,10 @@ They need a paused generator's frame to live somewhere, which is where
 Rust's "lending iterator" problem comes from, and they make `return` from
 inside a traversal awkward. Lockstep over two generators is `List(g)`.
 
-**Why:** push generators keep every lend inside one loop, so the loop
-item is lent for exactly one iteration (R05.9.2), and the generator's own
-lends are live for exactly the walk (R05.9.1).
+**Why:** push generators keep every lend inside one loop: the generator's
+own lends are live for exactly the walk (R05.9.1), and an item is either
+owned (it moves into the loop variable) or lent from what the walk lends,
+never from the generator's frame (R05.9.2, decision 763).
 
 ### 11. `@cache` fields: interior mutability with a promise
 
