@@ -89,8 +89,8 @@ generic_ir* + job ─> instances(job) ─> link(job) ─> opt(job) ─> {engine_
 | Option | For | Against | Verdict |
 |---|---|---|---|
 | No query db: recheck the whole file each time | simplest | 5.3 s today on 1,008 lines; even 50x faster misses 50 ms at 5,000 lines | rejected |
-| `salsa` crate | mature (rust-analyzer), durability, cancellation, parallelism built in | dependency and compile time; wasm single-thread support and memory need checking | **spike S-db-salsa** decides against keeping the own db |
-| Own `cpl-next-db` | exists (53 queries), small, fits wasm | no cancellation, no durability, 7 tests | default if the spike fails |
+| `salsa` crate | mature (rust-analyzer), durability, cancellation, parallelism built in | dependency and compile time; wasm single-thread support and memory need checking | not now: v2 review D9's criterion adopted, switch only if the editor budget misses with per-item queries on the own db (measured by the O8 keystroke bench) |
+| Own `cpl-next-db` | exists (53 queries), small, fits wasm | no cancellation, no durability, 7 tests | **chosen**; gains durability, cancellation and counters |
 | Check std from source, lazily by reachability only | no artifact format | `print(1)` still pulls the prelude and its impls; measured 0.7 s for declarations | **spike S-std-artifact** measures the floor of both |
 | Persist every query on disk (rustc-style) | fast cold start for programs too | large complexity; programs are small | rejected for programs; used for std and libraries only |
 
