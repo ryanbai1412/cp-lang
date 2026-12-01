@@ -53,7 +53,7 @@ pub struct ItemId {                        // stable across edits that do not re
 pub struct LocalIx(u32);                   // pre-order index of a node inside one item's syntax
 pub struct SourceId { item: ItemId, local: LocalIx } // every diagnostic, IR node, event and fact points here
 pub enum AnswerKey { Body(ItemId), Instance(ItemId, Targs), Top(ModuleId) }
-pub struct BuildKey { root: FileId, entry: Entry, settings_hash: u64 }
+pub struct BuildKey { root: FileId, entry: Entry, settings: Settings } // interned value, never a hash (V2-A5)
 ```
 
 Rules:
@@ -61,8 +61,9 @@ Rules:
 - **No byte offsets in identity.** Spans inside an item are relative to the
   item's start. The absolute span is `spans(ItemId) -> SpanTable`, the only
   query a blank line above an item invalidates.
-- **No interning order in output.** Interned handles from `cpl-next-ty`
-  (`FnId` etc.) are per-database conveniences; they have no `Ord` (01). Any
+- **Ids are by value (V2-A1).** Semantic handles from `cpl-next-ty`
+  (`FnId` etc.) are `struct X(ItemNo)`, the stable hash of the item's key, and
+  derive `Ord`; an interner is only ever a private cache. Any
   ordered output (instance numbering, C++ function order, diagnostics) is
   sorted by `ItemId`/`SourceId`/`AnswerKey`, which are `Ord`.
 - **Instances are keyed by what they are, not when they were found:**

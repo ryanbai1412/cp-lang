@@ -66,9 +66,8 @@ pub struct FnSig {
     bounds: Vec<Bound>,                  // `T: Ord`, associated-type bounds
     params: Vec<Param>, ret: RetDecl,    // RetDecl::Written(Ty) | Inferred
     uses: Vec<ContextRef>,               // context parameters (R09.1.4)
-    lends: LendSummary,                  // what the signature says it borrows/yields; own reads this
+    lends: WrittenLends,                 // only the user-written `lends T`; inferred: lend_sig(AnswerKey) (V2-A2)
     effects: Effects,                    // io, trap, nondeterminism: from signature + roles
-    per_instance: bool,                  // body walks a type parameter's fields (R08.2.13)
     roles: Vec<Role>,                    // main, test, alt, check, interactor, intrinsic(Intr), law, ...
     errors: Vec<Msg>,
 }

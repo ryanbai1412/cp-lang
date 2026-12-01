@@ -26,6 +26,7 @@ was open it is made, with the reason, so nobody re-decides it.
 | [08-enforcement.md](08-enforcement.md) | The mechanical checks that make each rule in this directory impossible to break quietly |
 | [09-ci-and-dev-loop.md](09-ci-and-dev-loop.md) | Hooks, test tiers, CI jobs, time budgets, what gets deleted |
 | [10-plan.md](10-plan.md) | The migration from today to this, step by step, and the end state with exit numbers |
+| [11-amendments.md](11-amendments.md) | Outcomes of the 2026-11-30 reviews; wins over earlier pages where they disagree |
 
 ## The design in one page
 

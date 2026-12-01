@@ -48,7 +48,7 @@ per file, with a count:
 | `tools-facade` | tools use only `cpl-facade` and `cpl-next-syntax` from the compiler | part of `arch-deps` | xtask |
 | `purity` | rank 1–10 crates have no fs/env/process/net/thread/time/rand/print/global state (01 P1) | token scan for the forbidden paths and macros in those crates' `src/` (comments and strings stripped) | xtask |
 | `hash-order` | no `HashMap`/`HashSet` iteration reaches an answer (01) | per-crate `clippy.toml` `disallowed-types = [HashMap, HashSet]` for rank 3–10 crates; `#[allow]` sites counted by xtask | clippy + xtask |
-| `no-ord-handles` | interned handles have no `Ord` (02) | `static_assertions::assert_not_impl_any!(FnId: Ord, PartialOrd)` for each handle in `cpl-next-ty` | compile |
+| `ids-by-value` | handles are `struct X(ItemNo)`; interners are `pub(crate)` (02, V2-A1) | xtask scans `cpl-next-ty` handle definitions and `pub` interner types | xtask |
 | `no-name-gates` | no behaviour from module/type/fn names after parsing (03) | scan rank 3–10 crates for string literals compared to a `Sym`/`&str` (`== "`, `matches!(.., "`, `.as_str() == `) and for literals `"std"`, `"core"`, `"prelude"` | xtask |
 | `no-db-in-layers` | layers don't see the database (01) | part of `arch-deps` | xtask |
 | `driver-surface` | `cpl-next/src/lib.rs` has only `pub mod api;` as public items | parse `lib.rs` with `syn`, list `pub` items | xtask |
