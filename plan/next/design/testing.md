@@ -29,6 +29,8 @@ new capability gets corpus-wide coverage by writing an oracle, not a harness.
 | I8 | Scale: 5,000-line files, n = 10^6 inputs, deep nesting | generators |
 | I9 | Environment matrix: OS, g++/clang versions, judge profiles, editors, wasm | CI matrix |
 | I10 | Program inputs: generated from the program's input model | stress generator |
+| I11 | Environment perturbations: CRLF files, no network, no C++ compiler, low memory and stack limits, slow disk, non-ASCII paths | per-test environment |
+| I12 | Normative tables: every registry the spec or docs publish (commands, diagnostic codes, JSON keys, settings, syntax forms, ops) | spec/, docs |
 
 ### Oracles
 
@@ -42,6 +44,8 @@ new capability gets corpus-wide coverage by writing an oracle, not a harness.
 | O6 | Ratcheted metric (only improves) | completion recall@1; cascade rate; emitted size |
 | O7 | Deterministic cost counter | queries recomputed per keystroke; engine ops; emitted bytes; allocations |
 | O8 | Wall clock | p95 latency, runtime vs C++. Nightly only, never blocking |
+| O9 | Claims are true: whatever a tool asserts is executed and verified | a "did you mean x" compiles with x; a lint witness input really breaks the program; explain's copies match the emitted C++ |
+| O10 | Table sync: a published table equals the implementation's registry | `spec/diagnostics.md` codes = compiler codes |
 
 ## 2. Capability grid
 
@@ -70,6 +74,11 @@ N nightly. `—` cells give the reason no test exists.
 | Diagnostic lacks code, span, rule or fix | every diagnostic emitted anywhere in the run × O3 (code registered, span in file, rule id exists in spec, fix applies and re-checks clean) | C | diag.names-place-rule-fix |
 | Message unclear | I1 × O1 exact text for each code (one case per code) | C | diag.names-place-rule-fix |
 | Fix is wrong | every structured fix × O4: apply, re-check, error gone and no new error; "safe" fixes keep run output | C | fix.engine |
+| Suggestion names nothing real | every "did you mean" × O9 substitute and re-check | C | diag.names-place-rule-fix |
+| Error points into std or library internals | every pub std fn called with wrong argument shapes (generated) × O3 span in user file | C | diag.names-place-rule-fix, lang.std-ordinary |
+| Related place not shown | I1 × O1 label on the other declaration | C | diag.names-place-rule-fix |
+| Habits from C++/Python give bad errors | I5 with "foreign habit" operators (`i++`, `for (;;)`, `len(x)`, `&&`) × O1 per habit: the error names the CPL spelling | C | diag.names-place-rule-fix |
+| Code table drifts from spec | I12 × O10 diagnostic codes | H | diag.names-place-rule-fix |
 
 ### 2.3 Ownership
 
@@ -97,9 +106,13 @@ N nightly. `—` cells give the reason no test exists.
 | Needs a C++ compiler | the C tier's engine suites run in a job with no compiler on PATH | C | engine.no-cxx-needed |
 | Engine too slow | perf corpus × O7 ops (C), × O8 vs -O2 C++ (N) | C/N | engine.local-speed, cli.run-latency |
 | Views copy in engine | I1 view cases × O7 allocation count | C | std.views-never-copy |
+| Op semantics wrong at edges | generated matrix: every scalar op × edge and random operands × every place kind (local, field, element) × O2 against an independently written model of the op | C | engine.agree |
+| Resource limit ignored | I11 × judge memory and stack limits × O1 (traps R0601 / limit error naming the case, never killed by the OS) | C | engine.agree, cli.multitest-interactive |
 | Nondeterministic C++ | I2 × O2 emit twice, across thread counts and platforms, byte compare | C | cpp.deterministic |
 | C++ not portable / UB | I2,I7 × I9 (g++ judge versions, clang, -Wall -Werror subset, ASan/UBSan) | N (one compiler on smoke in C) | cpp.portable |
 | C++ too big | I2 × O6 emitted bytes, max per program and judge limit | C | cpp.size |
+| Explain lies about the C++ | I2 × O9 explain's copies, storage and checks match the emitted C++ | C | cost.visible |
+| Grader-style (IOI) build broken | I1 grader problems × O1 link against grader | C | cpp.portable |
 | C++ too slow | perf corpus vs matched hand-written C++ × O8; × O7 instruction count (cachegrind) | N; C counts on 20 programs | cpp.speed |
 
 ### 2.6 Std
@@ -142,6 +155,9 @@ N nightly. `—` cells give the reason no test exists.
 | Protocol | transcripts: init, open/change/close, cancel, UTF-16 positions, shutdown | I6 random sessions × O3 (no crash, every request answered) | | C |
 | Same answers | — | I3 sample × O2 LSP = CLI `--json` = wasm for hover, diagnostics, definition | | C |
 | Clients | — | I9: start Neovim, VS Code, JetBrains headless, open a file, assert highlighting, a diagnostic, a completion, format | | N |
+| Highlighting grammars | — | I2 × O2 each generated editor grammar (TextMate, Vim, Emacs, tree-sitter) classifies tokens as the lexer does | | C |
+| Editor settings | — | I12 × O10 each plugin exposes exactly the settings the spec lists | | H |
+| Code lenses, commands, import, organize imports, type definition, implementations | one case each × O1 | I2 × O4 organize imports keeps meaning | | C |
 
 Reqs: editor.features, editor.incomplete-files, editor.same-answers, editor.clients, cost.visible.
 
@@ -156,6 +172,11 @@ Reqs: editor.features, editor.incomplete-files, editor.same-answers, editor.clie
 | Submit breaks against a judge | fake judge server × O1; real judges | C fake, N real (non-blocking) | cli.commands |
 | Config ignored | per `cp.toml` key one case × O1; unknown key × O1 error | C | cli.config |
 | Slow run | 200-line file on samples × O7 (C), O8 (N) | C/N | cli.run-latency |
+| Command fails unhelpfully | per command each failure mode (missing file, bad flag, no network) × O1 says why and what to do | C | cli.commands |
+| Environment breaks a command | I11 (CRLF, offline, no compiler, non-ASCII paths) × every command × O3 | C | cli.commands, engine.no-cxx-needed |
+| Command table drifts | I12 × O10 `--help` = spec command table; `--json` keys = spec | H | cli.commands, cli.json |
+| Crash leaves nothing to report | injected internal error × O3 a bug bundle is written, redacted | C | cli.commands |
+| Install / self-update broken | fake release on disk × O1 install, update, pin | N | release.platforms |
 
 ### 2.10 Fmt, lint, fix
 
@@ -169,6 +190,10 @@ Reqs: editor.features, editor.incomplete-files, editor.same-answers, editor.clie
 | Lint noisy on real code | I2 × O6 lint hits on accepted corpus ratcheted down | C | lint.records |
 | Library lint weaker | a test library declares a lint with `@lint` × O2 behaves as a built-in | C | lint.library-declared |
 | Fix engines diverge | fix, lint fix, rename, codemod edits × O3 pass one edit validator | C | fix.engine |
+| Lint misses its bug in real code | plant each lint's bug into I2 programs × O5 the lint fires at the planted line | C | lint.records |
+| Lint claim false | lint witness inputs × O9 run the program on the witness, it fails | C | lint.records |
+| Lint/fmt slow the editor | I2 × O7 lint+fmt cost relative to check | C | editor.keystroke-latency |
+| Docs code blocks unformatted | every doc code block × O4 fmt is identity | C | fmt.pure, docs.generated |
 
 ### 2.11 Stress, trace, debug
 
@@ -193,6 +218,7 @@ Reqs: editor.features, editor.incomplete-files, editor.same-answers, editor.clie
 | Stage impure | G2 guardrail; I2 sample × O2 native = wasm answers | C | site.wasm-pure |
 | Wasm too big | build × O6 gzipped size ratchet | C | site.wasm-size |
 | Playground broken | headless browser script: check, run, trace, stress, C++, reload keeps work, share link | N | site.playground |
+| Trace viewer broken | each demo trace page in a headless browser × O3 renders, no console error | N | debug.trace |
 | Not reproducible | build twice in different dirs × O2 byte compare; old pinned solution rebuild | N | release.reproducible |
 | Platform broken | I9 build and C tier on Linux/macOS/Windows | N | release.platforms |
 | Friend cannot finish | agent with only website and docs runs the 7 acceptance steps | N (weekly) | accept.friend-run |
@@ -222,6 +248,8 @@ req` and `xtask exit`, not by tests.
 | A suite passes while the compiler is broken | mutation testing of compiler crates (cargo-mutants on changed functions), surviving-mutant count ratcheted | N |
 | A case expectation is vacuous | each I1 case header must constrain something (accept cases assert output or type; reject cases assert code and line) | C (lint on case headers) |
 | A requirement's check does not test it | — review at design time; G7 only proves existence | |
+| A syntax form never reaches a tool | I12 every syntax form × every tool suite × O3 the form occurs in at least one case of each tool | C |
+| The runner itself misreports | runner self-tests: a hanging case times out, an OOM case is named, a stale status row fails, a mid-run rebuild cannot change verdicts | C |
 
 ## 3. Shared infrastructure
 
@@ -277,4 +305,39 @@ made cheaper; N failures open a todo entry, they do not block.
 
 ## 7. Comparison with the existing tests
 
-Written after section 2. See `plan/next/research/test-inventory.tsv`.
+Done after sections 1–6 were written, against `plan/next/research/test-inventory.tsv` (3,553
+tests in 388 files).
+
+### 7.1 The blind grid missed these (now added above)
+
+| Missed | Existing test that had it | Why the method missed it | Method fix |
+|---|---|---|---|
+| Tool claims verified by running them | `suggestions.rs`, `lint_witnesses.rs`, `explain_accuracy.rs` | no oracle for "a tool's statement is true" | oracle O9 |
+| Spec tables equal implementation registries | `catalogue.rs`, `spec_sync.rs`, `json_contract.rs`, `editor_settings.rs` | published tables were not an input | input I12, oracle O10 |
+| Environment perturbations | `crlf.rs`, `offline.rs`, `interp_memory.rs`, `run_stack.rs`, `memory_limit.rs` | environment only as a platform matrix | input I11 |
+| Every syntax form reaches every tool | `tool_matrix.rs` | no meta-coverage row | 2.14 row |
+| Errors never point into std | `std_spans.rs` | failure list for diagnostics was user-file only | 2.2 row |
+| Foreign-language habits | `newcomer.rs` | mutation operators were generic | habit operators in I5 |
+| Op × place matrix against an independent model | `overflow_matrix.rs`, `cpl-next-interp/tests/model.rs` | backends treated as whole programs only | 2.5 row |
+| Lint planted into real code, lint speed | `plant_tests.rs`, `speed_tests.rs` | lint failures listed per record only | 2.10 rows |
+| Editor grammars, lenses, import, organize imports | `highlight_agrees.rs`, lsp `lenses`, `import.rs`, `imports.rs` | feature list taken from `editor.features` only, not the spec | features enumerated from `spec/tools/lsp.md` in the LSP design |
+| CLI failure UX, crash bundles, install/update | `failures.rs`, `report.rs`, `toolchain.rs` | commands' failure paths not enumerated | 2.9 rows |
+| Runner robustness | conform `timeout.rs`, `pinned_run.rs`, `stale_record.rs` | the harness was not treated as a component | 2.14 row |
+
+### 7.2 The grid has, the existing tests lack
+
+- Hover type equals the checker's type (existing: hover non-empty only).
+- Completion rank ratchet, signature help and inlay hints over the corpus.
+- Deterministic cost counters instead of wall-clock asserts; cancellation; recomputation per edit.
+- Opt on/off and debug/release differentials over the corpus (existing: `effect_fuzz` on generated programs only).
+- Std vocabulary × sequence shape matrix; stated costs checked at three sizes; view allocation counts.
+- A job with no C++ compiler; emitted-size ratchet against the judge limit.
+- Mutation testing of the compiler; vacuous case headers rejected.
+- Every suite declared with a budget; requirement → suite → ran (G7, G10).
+- Playground and friend-run acceptance as scripted runs.
+
+### 7.3 Disposition of existing tests
+
+Decided per file in `gap.md` (stage 5): a test is kept and retargeted through `api` when its
+oracle appears in section 2; dropped when it tests old-pipeline internals (`vm_fallbacks`,
+`facade_agreement`, `v02_snapshot_coverage`, `silent_unknowns`, the old crates' unit tests).
