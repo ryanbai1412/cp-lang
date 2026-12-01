@@ -20,7 +20,7 @@ and only along the edges listed in the table below.
 | 1 | `cpl-next-base` (new) | `FileId`, `ModulePath`, `ItemId`, `SourceId`, `LocalIx`, `StableHasher`, `Interner<K>`, `Text`, `Msg`/`Fix`/`Stage`/`Code`, `Unbuilt`, `BuildSettings`, `JudgeProfile`, `Entry` | logic beyond constructors, hashing and display |
 | 2 | `cpl-next-syntax` | lexer, lossless green/red tree, parser with recovery, typed AST views, doc comments | names resolution, types |
 | 2 | `cpl-next-db` | the generic query engine: `Query`, `Input`, `Db`, cycles, early cutoff, dependency recording, revision counters | any compiler type (it is generic over `Query`) |
-| 3 | `cpl-next-ty` (new) | `Ty` (generic types), `CTy` (concrete types), interned semantic handles (`FnId`, `TypeId`, `TraitId`, `DomId`, `LambdaId`, `GlobalId`), `Intr` (the intrinsic enum) with its type signature, `CheckKind`, `Role` | syntax nodes, IR nodes |
+| 3 | `cpl-next-ty` (new) | `Ty` (generic types), `CTy` (concrete types), semantic handles (`FnId`, `TypeId`, `TraitId`, `DomId`, `LambdaId`, `GlobalId`) by value (each wraps the `ItemNo` hash of its item's key; `Ord` included), `Intr` (the intrinsic enum) and its one table row (signature, effect, cost class, role), `CheckKind`, `Role` | syntax nodes, IR nodes |
 | 4 | `cpl-next-decls` | module loading plan, item trees, scopes, signatures, impl index and coherence, records, roles, synthesized items | bodies (it never reads one), the database |
 | 5 | `cpl-next-check` | the typed tree, body and instance answers, inference, conversions, pattern exhaustiveness, typing diagnostics | IR, ownership decisions, instance discovery |
 | 5 | `cpl-next-ir` | IR node kinds (`Func<T>`, `Stmt`, `Expr`, `Place`), stages, the intrinsic table (semantics + C++ text), `ops` (one meaning per operation), layouts, the IR verifier, IR printer | inference, name lookup |
@@ -32,7 +32,7 @@ and only along the edges listed in the table below.
 | 10 | `cpl-next-engine` | register-VM compiler and executor over `Optimized` | anything from interp or cpp |
 | 10 | `cpl-next-cpp` | C++17 emitter over `Optimized` + `JudgeProfile` | anything from interp or engine |
 | 11 | `cpl-next` | the driver: queries over the `Db`, implementations of every `*Inputs` trait, `Session`, the `api` module | semantic decisions (a `match` over IR, types or syntax kinds beyond dispatch) |
-| 12 | `cpl-facade` (exists; re-pointed) | the tool API: `Session`, `Snapshot`, `Program`, `Outcome`, `Diag`, hover/complete/goto/explain queries | compiler internals; it re-exports `cpl_next::api` types wrapped in `cpl-contract` shapes |
+| 12 | `cpl-facade` (exists; re-pointed) | the tool API: `pub use cpl_next::api::*` plus JSON/contract serialization for tools; no logic and no second set of types | compiler internals, a wrapper type per api type, any `match` over compiler data |
 | 13 | tools | `cpl-cli`, `cpl-lsp`, `cpl-lint`, `cpl-fmt`, `cpl-doc`, `cpl-stress`, `cpl-contest`, `cpl-judge`, `cpl-wasm`, `cpl-conform` | any `cpl-next-*` crate other than `cpl-next-syntax` |
 
 Plain-data shared crates usable by tools (rank 0, no compiler deps):
@@ -103,10 +103,15 @@ Every crate of rank 1–10 is a pure library:
   deterministic order. `HashMap` is allowed for private lookups whose
   iteration never leaks; the check permits it only behind
   `#[allow(clippy::disallowed_types)]` with a reason.
-- Interned handles (`FnId`, `TypeId`, …) implement `Eq + Hash` and do
-  **not** implement `Ord`. Code that needs an order sorts by the item's
-  path (`ItemId: Ord`). This makes "order depends on interning order" a
-  compile error.
+- Semantic handles (`FnId`, `TypeId`, …) are values, not interner
+  indices: each wraps the `ItemNo` hash of its item's stable key, so the
+  same item has the same handle in every database, whatever was asked
+  first (this was the Phase-1 W12 fix; keep it). They may implement `Ord`.
+  Interning is allowed only as a private cache inside a crate; an interned
+  index never appears in an answer (check `ids-by-value`).
+- std enters only as `Snapshot` input files. No layer crate embeds std
+  (`include_str!`, `build.rs` lists); the driver or a data crate supplies
+  the texts.
 
 This is what lets the same crates run in the browser (J1), in the LSP, and
 in parallel test harnesses with identical results.
@@ -119,7 +124,14 @@ in parallel test harnesses with identical results.
 - `cpl-next`'s `lib.rs` contains exactly `pub mod api;` plus private
   modules. Tests that need internals live in `cpl-next/src/**/tests.rs`
   (unit tests) or use `api`.
-- `cpl-facade` is the only crate that names `cpl_next::api`.
+- `cpl-facade` is the only crate that names `cpl_next::api`; it re-exports
+  it. During the transition the driver's older public modules (`facade`,
+  `interact`, `linked`, `trace`, the `pub struct`s in `lib.rs`) move into
+  `api` or become private; there is one API, not three.
+- The intrinsic table has one row per `Intr` in `cpl-next-ty`. Every
+  consumer (`ir::ops`, interp, engine, cpp) matches on `Intr` with no `_`
+  arm, so adding an intrinsic fails to compile until every backend has it
+  (check `intr-exhaustive`).
 
 ## Size limits
 

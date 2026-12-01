@@ -61,8 +61,8 @@ Rules:
 - **No byte offsets in identity.** Spans inside an item are relative to the
   item's start. The absolute span is `spans(ItemId) -> SpanTable`, the only
   query a blank line above an item invalidates.
-- **No interning order in output.** Interned handles from `cpl-next-ty`
-  (`FnId` etc.) are per-database conveniences; they have no `Ord` (01). Any
+- **No interning order in output.** Handles from `cpl-next-ty` (`FnId`
+  etc.) are by-value hashes of stable keys (01), never interner indices. Any
   ordered output (instance numbering, C++ function order, diagnostics) is
   sorted by `ItemId`/`SourceId`/`AnswerKey`, which are `Ord`.
 - **Instances are keyed by what they are, not when they were found:**
@@ -81,11 +81,12 @@ plan:
 1. **Durability**: inputs carry `Durability::{Volatile, Durable}`; a query
    that read only durable inputs is not re-verified when only volatile
    inputs changed (one revision counter per durability level).
-2. **Persisted std**: the answers of `parse`, `item_tree`, `signature`,
-   `body` for std modules are serialized to
-   `~/.cache/cpl/std-<compiler-hash>-<std-hash>.bin` by the CLI and loaded
-   as pre-verified durable answers. The format is `postcard` over the answer
-   types (all derive `serde`). A load failure falls back to computing.
+2. **Warm std, in process**: std is checked once per process and shared.
+   A `Session` forks cheaply (`Db` maps are `Arc`), so the LSP, the test
+   kit and conformance workers check std once and reuse its answers.
+   Persisting answers to disk (serde on every answer type) is deferred
+   until a measured cold start says it is needed; it would add a
+   third-party dependency and wasm bytes.
 3. **LRU for bodies**: `body` and `lowered` answers of items not read for
    N revisions may be evicted (default unlimited; the LSP sets a cap).
 

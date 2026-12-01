@@ -5,6 +5,18 @@
 `handbook/design/architecture.md` once landed; until the migration plan's
 step 0 lands, where they disagree this directory wins.
 
+**Revision 2026-11-30 (after a critical review).** Decided: handles stay
+by-value hashes of stable keys (the W12 fix), not interner indices; there
+is one API (`cpl_next::api`, re-exported by `cpl-facade`), not three; the
+tools are ported one by one with parity suites, not re-pointed; std is
+warm in process (no serialized answers yet); the intrinsic table has one
+row per `Intr` and every backend matches it exhaustively; name gates and
+one-owner are checked structurally (visibility, no `Sym::as_str` in
+layers) rather than by regex; conformance status is relative to each
+case's expectation and soundness regressions block CI. The plan (10)
+starts with a stock-take of what Phase 1 already did and orders work
+loop → traits → crate moves → semantics → tool ports.
+
 This is the architecture the compiler and its tools are built to for the
 next year. It is written so that two agents given these files build the same
 thing: every crate, every dependency edge, every cross-layer type, every

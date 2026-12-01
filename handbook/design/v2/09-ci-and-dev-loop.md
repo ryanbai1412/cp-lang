@@ -25,16 +25,25 @@ fix it (shard, sample, cache) rather than tolerating it.
 - **Unit tests** live next to code (`#[cfg(test)] mod tests`) and use
   `cpl-next-testkit` (a `Db` built from inline source) or `ir::parse` for
   backend tests. They must run in < 1 s per crate.
+- **Warm std is the precondition for a fast gate.** Today the `fast`
+  profile skips `cpl-next`'s own tests because each re-checks std from
+  scratch (10–30 s). The test kit checks std once per test process
+  (`testkit::warm()` returns a fork of a shared session) so those tests
+  join the fast profile. A test that checks std itself is a bug.
 - **Integration suites** are files under `crates/cpl-next/tests/`; each is
   one nextest binary. A suite that takes > 10 s marks its slow part with the
   `slow_` test-name prefix.
 - **Conformance** cases stay in `spec/conformance/**.cp` with `.out`/`.err`
   expectations next to them. One `crates/cpl-next/tests/status.tsv` replaces
   `passing.txt`, `wrong.tsv`, `masked.txt`, `refused-unbuilt.tsv`,
-  `too-deep.txt` and friends: `case<TAB>status<TAB>note` with status one of
-  `pass | wrong | refused | rejected | crash | timeout`. Ordering
-  `pass > refused > rejected > wrong > crash/timeout`; a case whose status
-  gets worse fails; better is accepted and written by `--bless` (which the
+  `too-deep.txt` and friends: `case<TAB>status<TAB>note` with status
+  relative to the case's own expectation: `ok | refused | mismatch |
+  crash | timeout` (`refused` = declined with a "not built yet"
+  diagnostic; `mismatch` = output or diagnostics differ from the
+  expectation, including accepting a case that should be rejected).
+  Ordering `ok > refused > mismatch > crash/timeout`; a case whose status
+  gets worse fails, and a new `mismatch` on an accepted program is a
+  soundness regression that blocks CI; better is accepted and written by `--bless` (which the
   fast gate runs on the cases it ran, so improvements cost nothing).
 
 nextest profiles (`.config/nextest.toml`):
