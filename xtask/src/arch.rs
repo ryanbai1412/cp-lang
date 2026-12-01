@@ -177,6 +177,9 @@ fn hint(rule: &str) -> &'static str {
         "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
         "shims" => "a `// shim:` re-export is temporary; point users at the new path",
+        "std-names" => {
+            "a std item's name in a compiler stage hides std behind the compiler: use a role or an intrinsic table (03)"
+        }
         "wildcard-arms" => {
             "name every variant: a `_ =>` arm lets a new form compile unhandled (guardrails G2)"
         }
@@ -241,6 +244,7 @@ fn measure(
         }
     }
     let rel = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
+    let std_names = std_item_names(&root.join("std"));
     for (name, c) in crates {
         let layer = arch.layers.get(name);
         let rank = layer.map(|l| l.rank);
@@ -293,6 +297,10 @@ fn measure(
                         !is_spelling(l) && NAME_GATES.iter().any(|p| l.contains(p))
                     });
                     add(&mut f, "no-name-gates", key.clone(), n);
+                    let n: usize = (code.lines())
+                        .map(|l| literals(l).filter(|w| std_names.contains(*w)).count())
+                        .sum();
+                    add(&mut f, "std-names", key.clone(), n);
                 }
             }
         }
@@ -387,6 +395,36 @@ const PURITY: &[&str] = &[
     "static mut ",
     "Mutex",
 ];
+
+/// The names std declares (`fn`, `struct`, `trait`, `enum`, `type` at a line's start), which a
+/// compiler stage must reach by role, never by spelling.
+fn std_item_names(std: &Path) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    for file in crate::exit::files(std, "cp") {
+        for line in std::fs::read_to_string(&file).unwrap_or_default().lines() {
+            let line = line.strip_prefix("pub ").unwrap_or(line);
+            for kw in ["fn ", "struct ", "trait ", "enum ", "type "] {
+                if let Some(rest) = line.strip_prefix(kw) {
+                    let name: String = (rest.chars())
+                        .take_while(|c| c.is_alphanumeric() || *c == '_')
+                        .collect();
+                    if !name.is_empty() {
+                        out.insert(name);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The string literals on a line that are bare identifiers: `"len"`, not `"a len"`.
+fn literals(line: &str) -> impl Iterator<Item = &str> {
+    line.split('"')
+        .skip(1)
+        .step_by(2)
+        .filter(|w| !w.is_empty() && w.chars().all(|c| c.is_alphanumeric() || c == '_'))
+}
 
 const NAME_GATES: &[&str] = &[
     "== \"",
@@ -483,6 +521,10 @@ mod tests {
         assert_eq!(
             raises(&old, &raised, false).collect::<Vec<_>>(),
             ["[shims] from 2 to 3"]
+        );
+        assert_eq!(
+            literals(r#"f("len", "a b", x) == "Int""#).collect::<Vec<_>>(),
+            ["len", "Int"]
         );
         let seeded = counts(&[
             ("shims", "a", 2),

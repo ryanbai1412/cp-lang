@@ -115,6 +115,10 @@
 [shims]
 "xtask/src/arch.rs" = 2
 
+[std-names]
+"crates/cpl-next-ty/src/intrinsic.rs" = 10
+"crates/cpl-next-ty/src/roles.rs" = 5
+
 [wildcard-arms]
 "crates/cpl-next-check/src/assign.rs" = 7
 "crates/cpl-next-check/src/call.rs" = 23

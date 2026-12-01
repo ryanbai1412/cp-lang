@@ -214,7 +214,7 @@ fn imports(text: &str, m: &str) -> bool {
 }
 
 /// Files under `dir` with extension `ext` (any when empty), skipping `target`.
-fn files(dir: &Path, ext: &str) -> Vec<std::path::PathBuf> {
+pub fn files(dir: &Path, ext: &str) -> Vec<std::path::PathBuf> {
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(dir) else {
         return out;

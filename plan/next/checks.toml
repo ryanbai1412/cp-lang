@@ -12,7 +12,7 @@ id = "arch.std-names"
 step = "p1.3"
 tier = "commit"
 oracle = "no compiler crate source contains a std item name outside the role and intrinsic tables"
-built = false
+built = true
 
 [[check]]
 id = "case.user-lib-parity"
@@ -131,7 +131,7 @@ id = "arch.purity"
 step = "p1.3"
 tier = "commit"
 oracle = "clippy disallowed APIs/types in stage crates (no IO, clocks, env, HashMap iteration order); runs in seconds"
-built = false
+built = true
 
 [[check]]
 id = "ratchet.per-commit"
