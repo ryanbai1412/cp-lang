@@ -42,7 +42,7 @@ don't need is normal.
 7. **Ask what should have caught it.** If the problem reached a user, find
    the quality-register row whose check should have caught it, and
    strengthen that check (`quality.md`).
-8. **Land and tell.** Land with `scripts/land.sh`. Fix any handbook
+8. **Land and tell.** Land with `cargo xtask land`. Fix any handbook
    document the change made wrong in the same commit. If another domain is
    affected, tell its owner in their worklog.
 
