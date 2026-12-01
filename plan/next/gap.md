@@ -102,3 +102,16 @@ Process: one person (Ryan) and one agent (me). The many-owner machinery goes:
 owners, lanes and lane queues, signoffs, and the scripts and workflows that
 serve them. Kept: one decision log (`plan/next/log.md`, later `decisions.md`)
 and the mechanical checks.
+
+## Spike: phase-1 WIP branches (step 4)
+
+| Branch | Ahead / behind main | Size | Verdict |
+|---|---|---|---|
+| own-keeps-plain | 1 / 7 | 8 files, +103 -13 | fold in: three ownership fixes; its keep half is superseded by the per-type-parameter keep fix (handoff) |
+| copy-std-wip | 1 / 7 | 26 files, +233 -86 | fold in after keeps: the `T: Copy` std rewrite, moved about 58 cases |
+| views-wip | 8 / 5,440 | 21 files | delete: a week stale, superseded |
+| slice-stage-a-wip | 1 / 3,011 | 23 files | delete: stale; reread for the idea only |
+| poly-rec-e0319-wip | 1 / 7,518 | 3 files | delete: 13 lines, redo if E0319 is wanted |
+
+Phase 1 is therefore small in code and gated on evidence: both live branches
+are one commit each, and the open cause (keeps through `T`) has a written fix.
