@@ -143,6 +143,16 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                 snapshot = snapshot.traced();
             }
             let session = warm.at(snapshot);
+            // A compile past the case's whole limit is a hang: the case is a timeout, said
+            // now rather than when the harness gives up on the worker.
+            let (compiled, compiling) = std::sync::mpsc::channel::<()>();
+            let stopped = dir.join("timeout");
+            std::thread::spawn(move || {
+                if let Err(RecvTimeoutError::Timeout) = compiling.recv_timeout(limit) {
+                    let _ = std::fs::write(&stopped, "");
+                    std::process::exit(0)
+                }
+            });
             // A file with an `@interactor` runs against it (R06.4.3).
             let interactor = match cpl_next::facade::interactor(&src) {
                 None => Ok(None),
@@ -150,7 +160,9 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                     (session.program(path, &Entry::Interactor(n.clone()))).map(|j| Some((n, j)))
                 }
             };
-            match (session.program(path, &Entry::Program), interactor) {
+            let program = session.program(path, &Entry::Program);
+            drop(compiled);
+            match (program, interactor) {
                 (Ok(c), Ok(interactor)) => {
                     let budget = limit.saturating_sub(started.elapsed());
                     let c = (&*c, interactor.as_ref());

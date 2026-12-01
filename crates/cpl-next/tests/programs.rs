@@ -213,16 +213,52 @@ impl Worker {
         }
     }
 
-    /// Whether it finished the case: its three runs stop themselves, a compile is given the
-    /// rest of the four limits a process of its own had.
-    fn finished(&mut self, path: &Path, dir: &Path) -> bool {
+    /// How it ended the case: its three runs stop themselves, a compile is given the rest of
+    /// the four limits a process of its own had. A case past one limit is named on the
+    /// terminal as it happens, so a hang shows at its case, not as a slow run.
+    fn finished(&mut self, path: &Path, dir: &Path) -> Ended {
+        use std::sync::mpsc::RecvTimeoutError::Timeout;
         let judge = judge(path).unwrap_or_default();
-        writeln!(self.ask, "{}\t{}\t{judge}", path.display(), dir.display()).is_ok()
-            && self
-                .done
-                .recv_timeout(4 * self.limit)
-                .is_ok_and(|l| l == "done")
+        if writeln!(self.ask, "{}\t{}\t{judge}", path.display(), dir.display()).is_err() {
+            return Ended::Died;
+        }
+        let got = match self.done.recv_timeout(self.limit) {
+            Err(Timeout) => {
+                say(&format!(
+                    "slow: {} still going after {:?}",
+                    path.display(),
+                    self.limit
+                ));
+                self.done.recv_timeout(3 * self.limit)
+            }
+            got => got,
+        };
+        match got {
+            Ok(l) if l == "done" => Ended::Done,
+            Err(Timeout) => {
+                say(&format!(
+                    "stuck: {} stopped at {:?}",
+                    path.display(),
+                    4 * self.limit
+                ));
+                Ended::Stuck
+            }
+            _ => Ended::Died,
+        }
     }
+}
+
+/// How a worker ended a case: a crash's runs are run again alone, so sharing never changes
+/// what a run gives; a case past every limit is a timeout, run no more.
+enum Ended {
+    Done,
+    Died,
+    Stuck,
+}
+
+/// A line on the terminal now, past the test harness's capture, for a run that is going wrong.
+fn say(line: &str) {
+    let _ = writeln!(std::io::stderr(), "{line}");
 }
 
 impl Drop for Worker {
@@ -290,9 +326,21 @@ impl<'a> Forms<'a> {
         std::fs::write(dir.join("in"), input).expect("the input is written");
         if limit == LIMIT {
             WORKER.with_borrow_mut(|w| {
-                let finished = w.get_or_insert_with(Worker::new).finished(path, &dir);
-                if !finished {
-                    *w = None;
+                match w.get_or_insert_with(Worker::new).finished(path, &dir) {
+                    Ended::Done => {}
+                    Ended::Died => {
+                        *w = None;
+                        if dir.join("timeout").exists() {
+                            say(&format!(
+                                "timeout: {} compiled past {LIMIT:?}",
+                                path.display()
+                            ));
+                        }
+                    }
+                    Ended::Stuck => {
+                        *w = None;
+                        std::fs::write(dir.join("timeout"), "").expect("the timeout is kept");
+                    }
                 }
             });
         }
@@ -1348,6 +1396,14 @@ fn longest_first(
             *v = (verdict, detail, v.2 + started.elapsed());
         }
     }
+    let mut slow: Vec<_> = (verdicts.iter())
+        .filter(|(_, v)| v.2 > LIMIT)
+        .map(|(i, v)| (v.2, &cases[*i].0))
+        .collect();
+    slow.sort_by(|a, b| b.cmp(a));
+    for (took, id) in slow.iter().take(10) {
+        say(&format!("slowest: {id} took {took:.1?}"));
+    }
     verdicts.into_iter().map(|(_, v)| v).collect()
 }
 
@@ -1357,7 +1413,7 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
     std::fs::create_dir_all(dir).expect("the case directory is made");
     std::fs::write(dir.join("in"), b"").expect("the input is written");
     assert!(
-        w.finished(path, dir),
+        matches!(w.finished(path, dir), Ended::Done),
         "{} finishes in the worker",
         path.display()
     );
@@ -1406,7 +1462,7 @@ fn a_case_past_its_limit_is_a_timeout() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("in"), b"").unwrap();
     let mut w = Worker::keeping(Duration::ZERO, None);
-    assert!(!w.finished(&path, &dir));
+    assert!(!matches!(w.finished(&path, &dir), Ended::Done));
     // The worker's stdout closes when it stops; a worker still answering never does.
     assert!(
         matches!(
