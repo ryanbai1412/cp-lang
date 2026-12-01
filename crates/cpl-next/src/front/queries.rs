@@ -1,9 +1,9 @@
 //! The declarations layer's queries: what a check, lowering or link reads of a scope's
 //! declarations, each keyed by the scope it is of.
-use crate::decls::{self, Decls};
-use crate::modules::{self, StdDecls};
+use crate::front::{self as modules, StdDecls};
 use cpl_next_base::ids::FileId;
 use cpl_next_db::db::{Db, DbError, Query, Shared};
+use cpl_next_decls::decls::{self, Decls};
 use std::sync::Arc;
 
 /// The declarations an answer is checked over: the program at a root and the std it loads,
@@ -24,7 +24,7 @@ impl Query for Declared {
     const NAME: &'static str = "decls";
     fn compute(db: &Db, root: &FileId) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
-        let l = modules::load(db, root);
+        let l = crate::front::load(db, root);
         let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
         Ok(Shared(Arc::new(d)))
     }
@@ -38,7 +38,7 @@ impl Query for StdDeclared {
     const NAME: &'static str = "std_declared";
     fn compute(db: &Db, (): &()) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
-        let l = modules::load_std(db);
+        let l = crate::front::load_std(db);
         let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
         Ok(Shared(Arc::new(d)))
     }
@@ -55,7 +55,7 @@ pub fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
 /// The modules `scope` loads, for the lines and bodies a check reads.
 pub fn loaded(db: &Db, scope: &Scope) -> modules::Loaded {
     match scope {
-        Scope::Program(root) => modules::load(db, root),
-        Scope::Std => modules::load_std(db),
+        Scope::Program(root) => crate::front::load(db, root),
+        Scope::Std => crate::front::load_std(db),
     }
 }

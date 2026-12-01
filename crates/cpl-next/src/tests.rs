@@ -42,8 +42,8 @@ fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
 fn program(db: &Db, src: &str, roots: &Roots) -> FileId {
     let root = FileId::new(PROGRAM);
     db.set::<Source>(root.clone(), src.into()).unwrap();
-    (db.set::<cpl_next_db::items::Libraries>(root.clone(), roots.libraries())).unwrap();
-    let lacks = || modules::load(db, &root).missing.into_iter();
+    (db.set::<crate::front::items::Libraries>(root.clone(), roots.libraries())).unwrap();
+    let lacks = || crate::front::load(db, &root).missing.into_iter();
     read_missing(db, || lacks().map(|(_, p)| p).collect()).unwrap();
     root
 }
@@ -64,6 +64,7 @@ fn compile(
     crate::compile(&db, &root, events, &Build::program(judge.cloned(), checks))
 }
 
+mod decls_impls;
 mod decls_query;
 mod events;
 mod global_query;
@@ -72,6 +73,8 @@ mod reach;
 mod run_io;
 mod stack;
 mod std_bodies;
+mod std_groups;
+mod std_roles;
 
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
@@ -897,9 +900,9 @@ fn types_told_apart_by_domains_share_a_representation() {
 fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
     let typed = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
-        let loaded = modules::load(&db, &root);
+        let loaded = crate::front::load(&db, &root);
         let d = decls::collect(
-            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &db.get::<crate::front::StdDecls>(&()).unwrap().0,
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
@@ -947,9 +950,9 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
 fn a_fn_added_before_others_leaves_their_range_ids() {
     let ranges = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
-        let loaded = modules::load(&db, &root);
+        let loaded = crate::front::load(&db, &root);
         let d = decls::collect(
-            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &db.get::<crate::front::StdDecls>(&()).unwrap().0,
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
@@ -1024,9 +1027,9 @@ fn an_instance_answer_brings_the_lambdas_its_body_makes() {
     let walk = "let step = 1\nfn n<Ss>(..xs: Ss) -> Int:\n    let up = (a: Int) => a + step\n    var k = 0\n    for f in fields(xs): k += up(f.len)\n    k\n";
     let run = |main: &str, ask: Option<Vec<cpl_next_ty::ty::Ty>>| {
         let (db, root) = alone(&format!("{walk}\n{main}\n"), &Roots::std());
-        let loaded = modules::load(&db, &root);
+        let loaded = crate::front::load(&db, &root);
         let d = decls::collect(
-            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &db.get::<crate::front::StdDecls>(&()).unwrap().0,
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
@@ -1137,9 +1140,9 @@ fn an_instance_asked_twice_is_checked_once() {
         "fn n<Ss>(..xs: Ss) -> Int:\n    var k = 0\n    for f in fields(xs): k += f.len\n    k\n";
     let check = |src: &str, ask: Option<Vec<cpl_next_ty::ty::Ty>>| {
         let (db, root) = alone(src, &Roots::std());
-        let loaded = modules::load(&db, &root);
+        let loaded = crate::front::load(&db, &root);
         let d = decls::collect(
-            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &db.get::<crate::front::StdDecls>(&()).unwrap().0,
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
@@ -1227,9 +1230,9 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
     };
     let top = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
-        let loaded = modules::load(&db, &root);
+        let loaded = crate::front::load(&db, &root);
         let d = decls::collect(
-            &db.get::<modules::StdDecls>(&()).unwrap().0,
+            &db.get::<crate::front::StdDecls>(&()).unwrap().0,
             &loaded.modules,
             &loaded.seen,
             &loaded.prelude,
@@ -1924,7 +1927,7 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
 fn slow_ids_numbered_in_reverse_change_no_output() {
     let renumbered = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
-        db.set::<modules::StdKeysSalt>((), 1).unwrap();
+        db.set::<crate::front::StdKeysSalt>((), 1).unwrap();
         shown(crate::compile(
             &db,
             &root,
@@ -2054,9 +2057,9 @@ fn a_while_let_binding_is_new_each_round() {
 fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let src = "use std.geometry.{PI}\nvar v = []\nv.push(3)\nfn a() -> Int = b() + 1\nfn b() -> Int = v[0] + 1\nfn c(n: Int) -> Int = a() * n\nfn d() -> F64 = PI * 2.0\nfn e() -> Int = [1, 2].map(x => x + 1)[0]\nfn f() -> Int = [3].map(y => y * a())[0]\nstruct S<P>:\n    pub at: [P]Int\nfn make(k: Int) -> S<_>:\n    domain P = 0..k\n    S<P>([P] p => p.ord * 2)\nfn g() -> Int = make(3).at.len\nprint(c(2), e(), f(), d(), g())\n";
     let (db, root) = alone(src, &Roots::std());
-    let loaded = modules::load(&db, &root);
+    let loaded = crate::front::load(&db, &root);
     let d = decls::collect(
-        &db.get::<modules::StdDecls>(&()).unwrap().0,
+        &db.get::<crate::front::StdDecls>(&()).unwrap().0,
         &loaded.modules,
         &loaded.seen,
         &loaded.prelude,

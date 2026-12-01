@@ -110,7 +110,7 @@ pub fn prepare_by_groups<I: StdInputs>(i: &I) -> Result<Prepared, I::Error> {
 }
 
 /// The groups group `c` reads, its imports' too, by place.
-fn under(groups: &[StdComponent], c: usize) -> Vec<usize> {
+pub fn under(groups: &[StdComponent], c: usize) -> Vec<usize> {
     let mut out = Vec::new();
     let mut todo = groups[c].imports.clone();
     while let Some(i) = todo.pop() {
@@ -531,6 +531,3 @@ impl Decls {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

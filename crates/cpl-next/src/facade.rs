@@ -13,13 +13,13 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 pub use cpl_next_base::build::{Checks, Entry};
 
+use crate::front::items::{Libraries, ModuleFile, Source};
 use crate::linked::{BuildKey, Built, Linked};
 use crate::{
     bound_line, dumped, items, std_unchecked, types, units, Compiled, Diag, Form, Front, IrStage,
     Item, Outcome, Roots, Stage, Type, TypedAt, Unit,
 };
 use cpl_next_db::db::{Db, DbError};
-use cpl_next_db::items::{Libraries, ModuleFile, Source};
 
 /// The only input of every query (contract 0): the files, where the libraries they use are
 /// found, and std. Cheap to clone; equal snapshots give equal answers.
@@ -305,7 +305,7 @@ impl Session {
         }
         w.std(h)?;
         let lacks = || {
-            modules::load(&w.db, root)
+            crate::front::load(&w.db, root)
                 .missing
                 .into_iter()
                 .map(|(_, p)| p)
@@ -547,7 +547,8 @@ impl Session {
                 // A module std read ahead is at its place in std; any other is its root's file.
                 let file = (self.work(id)).and_then(|mut w| {
                     w.std(&self.snapshot.0)?;
-                    match (w.db.get::<modules::StdIndexed>(&())?.names.iter()).any(|n| n == m) {
+                    match (w.db.get::<crate::front::StdIndexed>(&())?.names.iter()).any(|n| n == m)
+                    {
                         true => Ok(None),
                         false => w.db.get::<ModuleFile>(&(id.clone(), m.into())),
                     }

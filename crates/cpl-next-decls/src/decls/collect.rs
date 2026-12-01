@@ -13,7 +13,7 @@ use cpl_next_syntax::ast::AstNode as _;
 use cpl_next_syntax::grammar::RoleMember;
 
 mod merge;
-pub use merge::{prepare_by_groups, prepare_group, StdInputs};
+pub use merge::{prepare_by_groups, prepare_group, under, StdInputs};
 
 /// What each module declares, by name, and which of those names it exports.
 type OwnNames = Layer<HashMap<String, Named>>;
@@ -25,13 +25,13 @@ type PublicNames = Layer<HashSet<String>>;
 pub struct Prepared {
     /// Each std module's forms, which a program's layer reads its derives and roles from too.
     pub read: Arc<Vec<Vec<(ItemId, Form)>>>,
-    pub(crate) d: Decls,
+    pub d: Decls,
     own: OwnNames,
     public: PublicNames,
     /// The record shapes std writes, sorted.
-    shapes: Vec<Vec<String>>,
+    pub shapes: Vec<Vec<String>>,
     /// The row bounds std writes, sorted: each is a core trait (R08.4.1).
-    rows: Vec<Vec<String>>,
+    pub rows: Vec<Vec<String>>,
     /// The `without` forms std writes, sorted: each is a core trait too.
     forms: Vec<crate::records::Form>,
     /// The core's generated record forms: a struct, row trait and `without` trait per shape.
@@ -1680,20 +1680,4 @@ fn memo_keyed(
         && f.generics.is_empty()
         && f.lends.is_none()
         && !f.yields
-}
-
-#[cfg(test)]
-mod tests {
-    /// `lo..hi` reads its struct off the ends' `@role(endpoint)` impl, so std fills the role with
-    /// a trait of one associated type and implements it for every domain (decision 456).
-    #[test]
-    fn std_fills_the_endpoint_role_and_every_domain_has_it() {
-        let std = (crate::modules::std_db())
-            .and_then(|db| db.get::<crate::modules::StdDecls>(&()))
-            .unwrap();
-        let d = &std.0.d;
-        let tr = d.roles.endpoint.expect("std fills `@role(endpoint)`");
-        assert_eq!(d.traits[tr].assoc.len(), 1);
-        assert!(d.trait_impls(tr).count() >= 1);
-    }
 }

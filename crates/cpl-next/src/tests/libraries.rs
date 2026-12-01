@@ -63,9 +63,9 @@ fn std_modules_are_those_of_std_layer() {
         &Roots::from(&dir),
     );
     std::fs::remove_dir_all(&dir).unwrap();
-    let loaded = modules::load(&db, &root);
+    let loaded = crate::front::load(&db, &root);
     let d = decls::collect(
-        &db.get::<modules::StdDecls>(&()).unwrap().0,
+        &db.get::<crate::front::StdDecls>(&()).unwrap().0,
         &loaded.modules,
         &loaded.seen,
         &loaded.prelude,
@@ -230,7 +230,7 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(ran > 30, "{ran} cases");
     // No std module's layer is made twice: each group once, and std's merge once.
-    let groups = db.get::<modules::StdComponents>(&()).unwrap().len();
+    let groups = db.get::<crate::front::StdComponents>(&()).unwrap().len();
     let made = db.computed();
     assert_eq!(made.get("std_group"), Some(&groups), "{made:?}");
     assert_eq!(made.get("std_decls"), Some(&1), "{made:?}");

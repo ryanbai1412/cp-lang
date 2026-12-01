@@ -290,10 +290,7 @@ dependencies = [
 name = "cpl-next-db"
 version = "0.3.0"
 dependencies = [
- "cpl-contract",
- "cpl-diag",
  "cpl-next-base",
- "cpl-next-syntax",
 ]
 
 [[package]]

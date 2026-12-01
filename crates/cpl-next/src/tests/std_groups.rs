@@ -1,13 +1,13 @@
-use super::*;
-use crate::modules::{std_db, StdComponents};
+use crate::front::{std_db, StdComponents};
+use cpl_next_decls::decls::*;
 
 #[test]
 fn std_made_by_groups_is_std_made_whole() {
     let db = std_db().unwrap();
-    let (mods, reads, records) = crate::modules::std_reads(&db).unwrap();
+    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
-    let whole = crate::decls::read::prepare_read(&mods, &reads, &records);
-    let made = super::prepare_by_groups(&crate::modules::DbStd(&db)).unwrap();
+    let whole = cpl_next_decls::decls::read::prepare_read(&mods, &reads, &records);
+    let made = cpl_next_decls::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
     assert!(groups.len() > 1);
     // What each declares, apart from the row it was built at.
     let impls = |d: &Decls| -> Vec<String> {
@@ -56,9 +56,9 @@ fn std_made_by_groups_is_std_made_whole() {
 #[test]
 fn a_module_naming_no_trait_gets_no_edge_to_it() {
     let db = std_db().unwrap();
-    let (mods, _, _) = crate::modules::std_reads(&db).unwrap();
+    let (mods, _, _) = crate::front::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
-    let std = db.get::<crate::modules::StdIndexed>(&()).unwrap();
+    let std = db.get::<crate::front::StdIndexed>(&()).unwrap();
     let rand = std.names.iter().position(|n| n == "std.rand").unwrap();
     let mut sees: Vec<Vec<bool>> = Vec::new();
     let mut blind = Vec::new();
@@ -79,15 +79,15 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
     }
     assert!(!blind.is_empty());
     for &m in &blind {
-        let crate::modules::StdUses(uses) =
-            db.get::<crate::modules::StdImports>(&std.names[m]).unwrap();
+        let crate::front::StdUses(uses) =
+            db.get::<crate::front::StdImports>(&std.names[m]).unwrap();
         assert!(
             uses.iter().all(|(u, _)| u != "std.rand"),
             "{}",
             std.names[m]
         );
     }
-    let made = super::prepare_by_groups(&crate::modules::DbStd(&db)).unwrap();
+    let made = cpl_next_decls::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
     let d = &made.d;
     assert!((d.impls.iter()).any(|im| {
         d.traits[im.trait_.tr].name == "Random" && im.derived && blind.contains(&im.module.0)
@@ -99,13 +99,13 @@ fn a_module_naming_no_trait_gets_no_edge_to_it() {
 fn an_item_path_use_reads_its_module() {
     let db = std_db().unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
-    let std = db.get::<crate::modules::StdIndexed>(&()).unwrap();
+    let std = db.get::<crate::front::StdIndexed>(&()).unwrap();
     let group = |n: &str| {
         let m = std.names.iter().position(|x| x == n).unwrap();
         groups.iter().position(|g| g.modules.contains(&m)).unwrap()
     };
     let (lazy, rand) = (group("std.lazy"), group("std.rand"));
-    assert!(lazy == rand || super::under(&groups, lazy).contains(&rand));
+    assert!(lazy == rand || cpl_next_decls::decls::under(&groups, lazy).contains(&rand));
 }
 
 /// A derive whose fields' impls only std_derived makes waits for it: JumpTree's `Random` needs
@@ -113,7 +113,7 @@ fn an_item_path_use_reads_its_module() {
 #[test]
 fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
     let db = std_db().unwrap();
-    let made = super::prepare_by_groups(&crate::modules::DbStd(&db)).unwrap();
+    let made = cpl_next_decls::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
     let d = &made.d;
     assert!(d.impls.iter().any(|im| {
         d.traits[im.trait_.tr].name == "Random"

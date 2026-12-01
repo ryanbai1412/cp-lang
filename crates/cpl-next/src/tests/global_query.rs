@@ -1,9 +1,9 @@
 //! `global(root, id)` answers a top-level value from the whole top level's check, so a body
 //! checked on its own reads the same type whichever bodies or values were asked for first.
+use crate::front::items::Source;
 use crate::linked::{Declared, Global};
 use cpl_contract::FileId;
 use cpl_next_db::db::Db;
-use cpl_next_db::items::Source;
 use cpl_next_decls::modules::PROGRAM;
 
 const BASE: &str = "let n = 5\nlet big = n > 2\n";

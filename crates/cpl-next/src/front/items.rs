@@ -3,10 +3,10 @@
 //! that name it is). `item(ItemId)` is the item's green node and the hash of its text, with no
 //! offsets in either, so an edit to one item changes only that item's answer; where the item
 //! sits in its file is `item_at(ItemId)`, the only answer a line added above it changes.
-use crate::db::{Db, DbError, Input, Query};
 use cpl_contract::{Definition, FileId};
 use cpl_diag::Diagnostic;
 use cpl_next_base::ids::{ItemId, SourceId};
+use cpl_next_db::db::{Db, DbError, Input, Query};
 use cpl_next_syntax::ast::{self, AstNode};
 use cpl_next_syntax::{GreenNode, SyntaxNode};
 use std::collections::HashMap;
@@ -30,7 +30,7 @@ impl Input for Libraries {
 }
 
 /// The extension of a source file.
-pub const SOURCE_EXT: &str = "cp";
+pub use cpl_next_decls::modules::SOURCE_EXT;
 
 /// `module_file(root, module)`: the file root file `root` reads library module `module` from:
 /// `kit.m` is `m.cp` in the directory its `[libs]` call `kit`. Whether the file is there is

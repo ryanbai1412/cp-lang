@@ -19,7 +19,7 @@ fn slow_a_std_group_checked_alone_says_what_each_module_does() {
         whole.values().any(|ds| !ds.is_empty()),
         "std says nothing to compare"
     );
-    let groups = db.get::<modules::StdComponents>(&()).unwrap();
+    let groups = db.get::<crate::front::StdComponents>(&()).unwrap();
     let mut wrong = Vec::new();
     for c in 0..groups.len() {
         for (m, ds) in crate::std_group_unchecked(&db, c, None, Checks::CHECKED) {

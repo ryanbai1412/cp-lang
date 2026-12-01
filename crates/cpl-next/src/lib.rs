@@ -8,17 +8,18 @@
 
 mod consts;
 pub mod facade;
+mod front;
 pub mod interact;
 pub mod linked;
 pub mod trace;
 
+use crate::front::items::Source;
 use cpl_contract::FileId;
 use cpl_next_base::build::{Build, Checks, Judge};
 use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_check as check;
 use cpl_next_cpp as cpp;
 use cpl_next_db::db::{Db, DbError};
-use cpl_next_db::items::Source;
 use cpl_next_decls::views::MarkSearches;
 use cpl_next_decls::{decls, diag, modules};
 use cpl_next_ir::ir;
@@ -196,7 +197,7 @@ fn overlaps(a: cpl_diag::Span, b: cpl_diag::Span) -> bool {
 fn fn_extent(db: &Db, at: &SourceId) -> SourceId {
     use cpl_next_syntax::ast::{self, AstNode};
     let item = db
-        .get::<cpl_next_db::items::ItemOf>(&at.item)
+        .get::<crate::front::items::ItemOf>(&at.item)
         .ok()
         .flatten();
     let end = item.and_then(|i| {
@@ -863,7 +864,7 @@ fn back(f: &mut Front) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
 /// `link` asks for the program linked where it checked clean, with events or not.
 fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Front, DbError> {
-    let loaded = modules::load(db, root);
+    let loaded = crate::front::load(db, root);
     // What the parser could not read is checked as error nodes; a later layer says nothing
     // on what the parser rejected, and every other unit is checked as if it were alone.
     let rejected: Vec<SourceId> = (loaded.poisoned.iter().cloned())
@@ -1008,11 +1009,11 @@ pub(crate) fn std_unchecked(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<(String, Vec<Diag>)> {
-    let groups = match db.get::<modules::StdComponents>(&()) {
+    let groups = match db.get::<crate::front::StdComponents>(&()) {
         Ok(x) => x,
         Err(e) => return vec![(modules::STD.into(), vec![Diag::internal(&e)])],
     };
-    let index = match db.get::<modules::StdIndexed>(&()) {
+    let index = match db.get::<crate::front::StdIndexed>(&()) {
         Ok(x) => x,
         Err(e) => return vec![(modules::STD.into(), vec![Diag::internal(&e)])],
     };
@@ -1034,7 +1035,7 @@ pub(crate) fn std_unchecked_by_module(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<(usize, Vec<Diag>)> {
-    let index = match db.get::<modules::StdIndexed>(&()) {
+    let index = match db.get::<crate::front::StdIndexed>(&()) {
         Ok(x) => x,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
     };
@@ -1059,8 +1060,8 @@ pub(crate) fn std_group_unchecked(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<(usize, Vec<Diag>)> {
-    let got = (db.get::<modules::StdIndexed>(&()))
-        .and_then(|i| Ok((i, db.get::<modules::StdComponents>(&())?)));
+    let got = (db.get::<crate::front::StdIndexed>(&()))
+        .and_then(|i| Ok((i, db.get::<crate::front::StdComponents>(&())?)));
     let (index, groups) = match got {
         Ok(x) => x,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
@@ -1068,7 +1069,7 @@ pub(crate) fn std_group_unchecked(
     let own: Vec<usize> = (groups[c].modules.iter().copied())
         .filter(|&i| Some(&index.names[i]) != index.prelude_module.as_ref())
         .collect();
-    let loaded = modules::load_std(db);
+    let loaded = crate::front::load_std(db);
     let d = match db.get::<linked::StdDeclared>(&()) {
         Ok(d) => d.0,
         Err(e) => return vec![(0, vec![Diag::internal(&e)])],
@@ -1128,7 +1129,7 @@ fn std_unchecked_in(
     checks: Checks,
 ) -> Vec<Diag> {
     let loaded = match db.set::<Source>(root.clone(), format!("use {m}\n").into()) {
-        Ok(()) => modules::load(db, root),
+        Ok(()) => crate::front::load(db, root),
         Err(e) => return vec![Diag::internal(&e)],
     };
     let d = match db.get::<linked::Declared>(root) {

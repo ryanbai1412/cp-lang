@@ -1,9 +1,9 @@
 //! `decls(root)` answers by what the declarations say, not by which parse made them: a body
 //! edit leaves the answer equal, so its readers keep theirs, and a signature edit changes it.
+use crate::front::items::Source;
 use crate::linked::{set_std, Declared};
 use cpl_contract::FileId;
 use cpl_next_db::db::{Db, Query};
-use cpl_next_db::items::Source;
 use cpl_next_decls::modules::{self, PROGRAM};
 use std::sync::Arc;
 
@@ -76,13 +76,16 @@ fn slow_a_std_edit_parses_only_its_module() {
     let edited: Arc<str> = format!("{text}\n").into();
     db.set::<Source>(modules::std_file(name), edited).unwrap();
     db.get::<Declared>(&root).unwrap();
-    assert_eq!(db.computed()[modules::StdParsed::NAME], texts.len() + 1);
+    assert_eq!(
+        db.computed()[crate::front::StdParsed::NAME],
+        texts.len() + 1
+    );
 }
 
 /// Each std module's `std_read` answer, in `texts` order.
-fn std_reads(db: &Db, texts: &[(String, Arc<str>)]) -> Vec<modules::StdForms> {
+fn std_reads(db: &Db, texts: &[(String, Arc<str>)]) -> Vec<crate::front::StdForms> {
     (texts.iter())
-        .map(|(n, _)| db.get::<modules::StdRead>(n).unwrap())
+        .map(|(n, _)| db.get::<crate::front::StdRead>(n).unwrap())
         .collect()
 }
 
@@ -103,7 +106,7 @@ fn slow_a_std_body_edit_reads_one_module_to_an_equal_answer() {
     for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(std_reads(&db, &texts))) {
         assert!(*a == b && (n == name || Arc::ptr_eq(&a.0, &b.0)), "{n}");
     }
-    assert_eq!(db.computed()[modules::StdRead::NAME], texts.len() + 1);
+    assert_eq!(db.computed()[crate::front::StdRead::NAME], texts.len() + 1);
 }
 
 /// A body edit that writes no new record reads only its module's `std_records` again, to an
@@ -112,9 +115,9 @@ fn slow_a_std_body_edit_reads_one_module_to_an_equal_answer() {
 fn slow_a_std_body_edit_writes_its_records_again_and_no_others() {
     let (db, root) = held(BASE);
     let texts = modules::std_texts(None);
-    let records = |db: &Db| -> Vec<modules::StdWritten> {
+    let records = |db: &Db| -> Vec<crate::front::StdWritten> {
         (texts.iter())
-            .map(|(n, _)| db.get::<modules::StdRecords>(n).unwrap())
+            .map(|(n, _)| db.get::<crate::front::StdRecords>(n).unwrap())
             .collect()
     };
     db.get::<Declared>(&root).unwrap();
@@ -127,7 +130,10 @@ fn slow_a_std_body_edit_writes_its_records_again_and_no_others() {
     for ((n, _), (a, b)) in texts.iter().zip(before.iter().zip(records(&db))) {
         assert!(*a == b && (n == name || Arc::ptr_eq(&a.0, &b.0)), "{n}");
     }
-    assert_eq!(db.computed()[modules::StdRecords::NAME], texts.len() + 1);
+    assert_eq!(
+        db.computed()[crate::front::StdRecords::NAME],
+        texts.len() + 1
+    );
     let shaped = text.replacen(
         "    var a = a0\n",
         "    let qr = (qq: a0, rr: b0)\n    var a = a0\n",
@@ -147,9 +153,9 @@ fn slow_a_std_body_edit_writes_its_records_again_and_no_others() {
 fn slow_a_std_edit_off_its_uses_leaves_its_imports_equal() {
     let (db, root) = held(BASE);
     let texts = modules::std_texts(None);
-    let imports = |db: &Db| -> Vec<modules::StdUses> {
+    let imports = |db: &Db| -> Vec<crate::front::StdUses> {
         (texts.iter())
-            .map(|(n, _)| db.get::<modules::StdImports>(n).unwrap())
+            .map(|(n, _)| db.get::<crate::front::StdImports>(n).unwrap())
             .collect()
     };
     db.get::<Declared>(&root).unwrap();

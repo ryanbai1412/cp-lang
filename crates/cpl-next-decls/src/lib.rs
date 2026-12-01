@@ -11,7 +11,6 @@ pub mod fields;
 pub mod items;
 pub mod modules;
 pub mod ops;
-pub mod queries;
 pub mod records;
 pub mod sym;
 mod synth;

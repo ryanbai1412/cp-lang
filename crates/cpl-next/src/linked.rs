@@ -4,13 +4,13 @@
 //! the `cpl-next` crate move makes it read `generic(ItemId)` and link's per-item answers, and
 //! `next_snapshot_keyed_queries` counts it until then.
 use crate::facade::Program;
+use crate::front::items::Source;
 use crate::{compile, Diag};
 use cpl_contract::FileId;
 use cpl_next_base::build::{Build, Checks, Entry, Judge};
 use cpl_next_db::db::{Db, DbError, Query};
-use cpl_next_db::items::Source;
-use cpl_next_decls::modules;
-pub use cpl_next_decls::modules::set_std;
+
+pub use crate::front::set_std;
 use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.
@@ -27,8 +27,8 @@ pub struct BuildKey {
     pub entry: Entry,
 }
 
+pub use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared};
 pub use cpl_next_db::db::Shared;
-pub use cpl_next_decls::queries::{declared, loaded, Declared, Scope, StdDeclared};
 
 /// A built program, or every diagnostic that stops it, in layer order. Two builds are the
 /// same answer only as the same allocation, so a rebuilt program counts as changed.
@@ -89,7 +89,7 @@ impl Query for Top {
     const NAME: &'static str = "top";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
-        let loaded = modules::load(db, root);
+        let loaded = crate::front::load(db, root);
         let keyed = DbKeyed::alone(db, Scope::Program(root.clone()), build);
         let values = keyed.values();
         let c = crate::checker(
@@ -242,8 +242,8 @@ impl Query for Ret {
     const NAME: &'static str = "ret";
     fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
         let (d, loaded) = match scope {
-            Scope::Program(root) => (db.get::<Declared>(root)?.0, modules::load(db, root)),
-            Scope::Std => (db.get::<StdDeclared>(&())?.0, modules::load_std(db)),
+            Scope::Program(root) => (db.get::<Declared>(root)?.0, crate::front::load(db, root)),
+            Scope::Std => (db.get::<StdDeclared>(&())?.0, crate::front::load_std(db)),
         };
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
@@ -563,7 +563,7 @@ impl Query for LoweredTop {
     const NAME: &'static str = "lowered_top";
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
-        let loaded = modules::load(db, root);
+        let loaded = crate::front::load(db, root);
         let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
         let keyed = DbKeyed::program(db, root, build);
         let values = keyed.values();
@@ -672,8 +672,11 @@ fn fresh_inside<T>(
 ) -> Result<T, DbError> {
     let d = declared(db, scope)?;
     let (loaded, mut keyed) = match scope {
-        Scope::Program(root) => (modules::load(db, root), DbKeyed::program(db, root, build)),
-        Scope::Std => (modules::load_std(db), DbKeyed::std(db, build)),
+        Scope::Program(root) => (
+            crate::front::load(db, root),
+            DbKeyed::program(db, root, build),
+        ),
+        Scope::Std => (crate::front::load_std(db), DbKeyed::std(db, build)),
     };
     keyed.chain = chain;
     keyed.tops &= tops;
