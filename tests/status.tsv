@@ -14578,7 +14578,10 @@ std-models/pair.cp	check	next	pass
 std-models/pair.cp	run	canonical	pass	
 std-models/pair.cp	run	engine	pass	
 std-models/pair.cp	run	interp	pass	
-std-models/perm-tree.cp	check	next	wrong-reject	link: E9999: Optimized IR: PermTree.leaf: a return of Int, not the result
+std-models/perm-tree.cp	check	next	pass	
+std-models/perm-tree.cp	run	canonical	pass	
+std-models/perm-tree.cp	run	engine	pass	
+std-models/perm-tree.cp	run	interp	pass	
 std-models/perm.cp	check	next	pass	
 std-models/perm.cp	run	canonical	pass	
 std-models/perm.cp	run	cpp	pass	
@@ -15297,7 +15300,10 @@ std-seq/a-types-own-sum-wins-over-the-seq-default.cp	run	canonical	pass
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp	run	cpp	pass	
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp	run	engine	pass	
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp	run	interp	pass	
-std-seq/adjacent-buckets-counting-sort-span.cp	check	next	wrong-reject	link: E9999: Optimized IR: lambda: a return of Int, not the result
+std-seq/adjacent-buckets-counting-sort-span.cp	check	next	pass	
+std-seq/adjacent-buckets-counting-sort-span.cp	run	canonical	pass	
+std-seq/adjacent-buckets-counting-sort-span.cp	run	engine	pass	
+std-seq/adjacent-buckets-counting-sort-span.cp	run	interp	pass	
 std-seq/adjacent-diff-short.cp	check	next	pass	
 std-seq/adjacent-diff-short.cp	run	canonical	pass	
 std-seq/adjacent-diff-short.cp	run	cpp	pass	
@@ -17421,7 +17427,10 @@ traits/Bidir/Filtered--iter_rev.cp	run	canonical	pass
 traits/Bidir/Filtered--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Filtered--iter_rev.cp	run	engine	pass	
 traits/Bidir/Filtered--iter_rev.cp	run	interp	pass	
-traits/Bidir/Items--iter_rev.cp	check	next	wrong-reject	link: E9999: Raw IR: Items.iter_rev: a call of List.keys typed Struct(StructId(ItemNo(3273665515705329841)), [Error], []), not its result
+traits/Bidir/Items--iter_rev.cp	check	next	pass	
+traits/Bidir/Items--iter_rev.cp	run	canonical	pass	
+traits/Bidir/Items--iter_rev.cp	run	engine	pass	
+traits/Bidir/Items--iter_rev.cp	run	interp	pass	
 traits/Bidir/LinkedList--iter_rev.cp	check	next	pass	
 traits/Bidir/LinkedList--iter_rev.cp	run	canonical	pass	
 traits/Bidir/LinkedList--iter_rev.cp	run	cpp	pass	
