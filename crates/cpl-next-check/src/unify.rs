@@ -714,20 +714,26 @@ impl<'a> Infer<'a> {
                 ),
             );
         }
-        if let Some(n) = n {
-            let fd = self.items.f(decl);
-            let domain = self.rows.role_trait(Role::Positions);
-            for (i, t) in f.targs.iter().enumerate() {
-                let positions = fd
-                    .bounds
+        let fd = self.items.f(decl);
+        let domain = self.rows.role_trait(Role::Positions);
+        let open: Vec<Ty> = (f.targs.iter().enumerate())
+            .filter(|&(i, t)| {
+                fd.bounds
                     .iter()
-                    .any(|(b, r)| *b == i && Some(r.tr) == domain);
-                if positions && matches!(self.shallow(t), Ty::Var(_)) {
-                    self.b.list_doms.push((t.clone(), n, span));
-                }
+                    .any(|(b, r)| *b == i && Some(r.tr) == domain)
+                    && matches!(self.shallow(t), Ty::Var(_))
+            })
+            .map(|(_, t)| t.clone())
+            .collect();
+        let mut pre = Vec::new();
+        let arg = match n {
+            Some(n) => {
+                (open.into_iter()).for_each(|t| self.b.list_doms.push((t, n, span)));
+                arg
             }
-        }
-        TExpr {
+            None => (open.iter()).fold(arg, |arg, t| self.own_domain(t, arg, &mut pre)),
+        };
+        let call = TExpr {
             kind: TK::Call {
                 f,
                 recv: None,
@@ -735,7 +741,8 @@ impl<'a> Infer<'a> {
             },
             ty,
             span,
-        }
+        };
+        crate::expr::block(pre, call)
     }
     /// `have` and `want` are one container whose cells `want` narrows to a range of what `have`
     /// holds: storing it unchecked would put an out-of-range value in a cell (R04.4.24).

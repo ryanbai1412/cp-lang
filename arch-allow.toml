@@ -87,7 +87,7 @@
 
 [file-lines]
 "crates/cpl-next-check/src/call.rs" = 1750
-"crates/cpl-next-check/src/domain.rs" = 975
+"crates/cpl-next-check/src/domain.rs" = 950
 "crates/cpl-next-check/src/expr.rs" = 1925
 "crates/cpl-next-check/src/lambda.rs" = 850
 "crates/cpl-next-check/src/lib.rs" = 2000
@@ -305,7 +305,7 @@
 "crates/cpl-next-check/src/call.rs" = 23
 "crates/cpl-next-check/src/cases.rs" = 1
 "crates/cpl-next-check/src/cell.rs" = 6
-"crates/cpl-next-check/src/domain.rs" = 17
+"crates/cpl-next-check/src/domain.rs" = 16
 "crates/cpl-next-check/src/entry.rs" = 1
 "crates/cpl-next-check/src/expr.rs" = 24
 "crates/cpl-next-check/src/fields.rs" = 2

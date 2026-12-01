@@ -25,6 +25,7 @@ use std::collections::HashSet;
 mod assign;
 mod call;
 mod cases;
+mod counted;
 mod domain;
 pub use domain::Domains;
 mod entry;

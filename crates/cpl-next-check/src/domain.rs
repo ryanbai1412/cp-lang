@@ -95,40 +95,6 @@ impl Infer<'_> {
         self.domains[&i].counted = true;
         true
     }
-    /// `xs`'s count through its impl of the `@role(counted)` trait `tr`, `xs` read once in `out`.
-    fn count_of(&mut self, tr: TraitId, xs: TExpr, out: &mut Vec<TStmt>) -> Option<TExpr> {
-        let (span, ty) = (xs.span, xs.ty.clone());
-        let &(n, m) = self.methods.trait_fns(tr).first()?;
-        let method = self.items.text(n);
-        // A variable is read where it is; any other value is held first, so it runs once.
-        let recv = match xs.kind {
-            TK::Var(_) => xs,
-            _ => {
-                let v = self.temp(&format!("$counted{}", self.dom_nth()), ty.clone());
-                out.push(TStmt::Let(v, xs));
-                TExpr {
-                    kind: TK::Var(v),
-                    ty: ty.clone(),
-                    span,
-                }
-            }
-        };
-        self.reach(m);
-        let r = decls::TraitRef { tr, args: vec![] };
-        (self.b.obligations).push((ty.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
-        let kind = TK::CallTrait {
-            ctx: self.trait_ctx(r.tr, method),
-            tr: r,
-            method: Sym::of(method),
-            recv: Some(Box::new(TArg::Value(recv))),
-            self_ty: Box::new(ty.clone()),
-            targs: Box::new([]),
-            sets: Box::default(),
-            args: vec![],
-        };
-        let ty = self.trait_ret(m, vec![ty]);
-        Some(TExpr { kind, ty, span })
-    }
     pub(super) fn typed_ends(
         &mut self,
         lo: TExpr,
