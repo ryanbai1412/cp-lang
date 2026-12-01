@@ -46,6 +46,8 @@ jobs:
             base="$BEFORE"
           fi
           cargo xtask arch ${base:+--base "$base"}
+          # ratchet.per-commit: no pushed commit makes a status row worse without a debt row.
+          if [ -n "$base" ]; then cargo run -q -p cpl-cases --bin cpl-cases -- worse "$base"; fi
 
   # rustfmt and clippy (R-P1, R-P2, R-Z2 are clippy lints in the crates' manifests).
   static:

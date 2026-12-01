@@ -157,6 +157,19 @@ pub fn owed(ledger: &str) -> BTreeSet<Key> {
         .collect()
 }
 
+/// The rows `new` holds worse than `old` that `owed` doesn't name. A row only one side has is
+/// no regression: a new case may start failing, and a deleted case takes its rows with it.
+pub fn worsened(old: &Rows, new: &Rows, owed: &BTreeSet<Key>) -> Vec<Key> {
+    (new.iter())
+        .filter(|(k, r)| {
+            old.get(*k)
+                .is_some_and(|o| compare(Some(o), r) == Change::Worse)
+        })
+        .filter(|(k, _)| !owed.contains(*k))
+        .map(|(k, _)| k.clone())
+        .collect()
+}
+
 /// `listed` with the runs in `got` written over it: better rows always, worse ones when
 /// `bless` or `owed` names them, and the `gone` rows dropped. A same-verdict row takes the
 /// new note.
@@ -204,6 +217,23 @@ mod tests {
 
     fn key(case: &str, config: &str) -> Key {
         Key::new(case, "run", config)
+    }
+
+    #[test]
+    fn a_row_worsens_only_where_both_sides_have_it() {
+        let old: Rows = [
+            (key("a", "interp"), row("pass")),
+            (key("b", "interp"), row("pass")),
+        ]
+        .into();
+        let new: Rows = [
+            (key("a", "interp"), row("wrong-output")),
+            (key("b", "interp"), row("crash")),
+            (key("c", "interp"), row("crash")),
+        ]
+        .into();
+        let owed = BTreeSet::from([key("b", "interp")]);
+        assert_eq!(worsened(&old, &new, &owed), [key("a", "interp")]);
     }
 
     #[test]

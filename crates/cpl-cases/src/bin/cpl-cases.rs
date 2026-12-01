@@ -2,11 +2,14 @@
 //!
 //! cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]
 //! cpl-cases merge [--bless] FILE...
+//! cpl-cases worse BASE
 //!
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`.
 //! `merge` records rows another run wrote instead, such as CI's shards' `status.tsv`
-//! artifacts, which hold the C++ rows a local run never builds.
+//! artifacts, which hold the C++ rows a local run never builds. `worse` fails when a commit in
+//! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
+//! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
 
 use cpl_cases::run;
 use std::path::PathBuf;
@@ -15,6 +18,12 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("merge") {
         return merge(std::env::args().skip(2).collect());
+    }
+    if std::env::args().nth(1).as_deref() == Some("worse") {
+        return match std::env::args().nth(2) {
+            Some(base) => worse(&base),
+            None => usage("worse needs the BASE commit"),
+        };
     }
     let mut args = std::env::args().skip(1);
     let (mut next, mut oracle, mut parts) = (None, None, Vec::new());
@@ -112,7 +121,54 @@ fn merge(args: Vec<String>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Each commit in `base..HEAD` that touches `tests/status.tsv`, against its parent.
+fn worse(base: &str) -> ExitCode {
+    use cpl_cases::status;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(&root)
+            .output();
+        out.ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    let range = format!("{base}..HEAD");
+    let Some(commits) = git(&["rev-list", "--reverse", &range, "--", "tests/status.tsv"]) else {
+        return usage(&format!("git rev-list {range} failed"));
+    };
+    let at = |rev: &str, file: &str| git(&["show", &format!("{rev}:{file}")]).unwrap_or_default();
+    let mut bad = 0;
+    for c in commits.lines() {
+        let parent = format!("{c}^");
+        let (Ok(old), Ok(new)) = (
+            status::parse(&at(&parent, "tests/status.tsv")),
+            status::parse(&at(c, "tests/status.tsv")),
+        ) else {
+            continue;
+        };
+        let owed = status::owed(&at(c, "tests/debt.toml"));
+        for key in status::worsened(&old, &new, &owed) {
+            let (was, now) = (&old[&key].verdict, &new[&key].verdict);
+            println!(
+                "worse: commit {}: {key}: {was} -> {now}",
+                &c[..c.len().min(9)]
+            );
+            bad += 1;
+        }
+    }
+    if bad > 0 {
+        eprintln!(
+            "cpl-cases: {bad} rows got worse with no tests/debt.toml row; fix the cause or add one"
+        );
+        return ExitCode::FAILURE;
+    }
+    println!("cpl-cases: no row got worse in {range}");
+    ExitCode::SUCCESS
+}
+
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE");
     ExitCode::from(2)
 }

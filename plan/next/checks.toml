@@ -141,6 +141,7 @@ id = "ratchet.per-commit"
 step = "p1.3"
 tier = "blocking"
 oracle = "every commit vs its parent: allowlists, caps, status verdicts and metric numerators/denominators never move away from target except via a debt.toml row"
+# Built: allowlists and caps (xtask arch --base), status rows (cpl-cases worse, CI arch job). Metrics: no tests/metrics.toml yet.
 built = false
 
 [[check]]
