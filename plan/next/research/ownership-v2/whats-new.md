@@ -99,7 +99,8 @@ list, and closures couldn't go into a `Deque`.
 In the proposal each variable is captured one of four ways, and the closure's kind follows from
 its fields. A plain variable such as `k` in `x => x + k` is copied in, and a closure with only
 plain fields is plain and copies freely. An owned value moved in at its last use makes the
-closure owned: it moves like a `List`, and `.clone()` deep-copies what it owns. A variable the
+closure owned: it moves like a `List` but has no `.clone()`, so a closure is never deep-copied
+behind your back; to get two, clone the data and build a second closure. A variable the
 closure only reads, such as `adj` in `x => adj[x].len`, is lent: the closure holds a pointer,
 can be copied (many readers are fine), freezes `adj` while alive and can't outlive it.
 
@@ -186,3 +187,5 @@ tests every pass.
   local (callable and passable, never kept); opaque fn values are treated like an opaque `T`.
 - 2026-12-01: closure captures of a plain `var` are live reads, never snapshots; only a `let`
   is copied. A `var` the owner writes between calls is captured per call (local closure).
+- 2026-12-01: closures are never deep-cloned: one that owns heap captures is move-only, so
+  every heap copy is a written `.clone()` of a named value.
