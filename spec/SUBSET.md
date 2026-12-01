@@ -62,7 +62,7 @@ documented.
 | R05.2 | 2. Plain and heap values (R1, R2) | supported |  |
 | R05.3 | 3. Bindings and places | supported |  |
 | R05.4 | 4. Parameters and calls (R4) | supported |  |
-| R05.5 | 5. Returns (R5) | supported |  |
+| R05.5 | 2. Plain and heap values (R1, R2) | supported |  |
 | R05.6 | 6. `lends` fns and projections | supported |  |
 | R05.7 | 7. Lent values (R6 to R8) | supported |  |
 | R05.8 | 8. Overlap and order (R9 to R11) | supported |  |
