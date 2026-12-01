@@ -126,6 +126,15 @@ element, is `xs[i].take()`, which exists only where the type has an empty
 value to leave behind: `None` in a `?T`, the empty `List`, `Str`, map or
 set. For anything else, `xs[i].replace(x)` returns the old value.
 
+**A type parameter is a heap value in its generic body.** A generic body is
+checked once (R08.2.2), so a value of type `T` moves and lends as a heap
+value does, whatever type a call gives `T`: binding it where it is used
+again is E0608, and reading `self.a[i]` and then writing `self` while that
+read is used is E0602. `T: Copy` makes `T` plain in the body. `Copy` holds
+for exactly the plain types (R1) and no impl of it is written. Whether a call
+lends its arguments follows from the signature (R05.5.3), never from the
+body (decision 755). (R05.2.4)
+
 **A parameter is lent, `mut` or `var`.** A plain parameter is lent: the
 callee reads the caller's value. `mut x: T` lends the caller's place, and
 the caller marks the argument `mut`. `var x: T` owns its argument, which

@@ -95,9 +95,15 @@ The cost is compile time on very generic code.
 
 ### Generic bodies are checked once (R08.2.2)
 
-**Chosen.** A generic body is type-checked against its bounds at its
-definition. Errors point at the generic or the call, never inside an
-instantiation, which fixes the C++ template error wall above.
+**Chosen.** A generic body is checked against its signature at its
+definition: types, ownership and `fields` walks alike. Errors point at the
+generic or the call, never inside an instantiation, which fixes the C++
+template error wall above. The signature says everything a caller needs:
+changing a body without changing its signature never changes what a call
+may do. A `T` moves like a heap value unless the signature says `T: Copy`
+(R05.2.4, decision 755), and a walk's needs are a field-wise bound such as
+`where fields(P): Eq` (R08.2.13, decision 756). The editor offers the bound
+the checker wants as a fix.
 
 **Lost.** C++ templates (check on instantiation) and C++20 concepts as an
 opt-in: when bounds are optional, library code skips them and the error

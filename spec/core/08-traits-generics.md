@@ -231,8 +231,9 @@ struct Pair<A, B = Int>: a: A, b: B
   E0606 when `Str` is no `Tagged<Int>`. (R08.2.1)
 - Generic bodies are checked once against their bounds, at definition;
   errors point at the generic or the call, never inside an
-  instantiation. The one exception is a walk of a type parameter's
-  fields (R08.2.13). (R08.2.2)
+  instantiation. Ownership is checked the same way (R05.2.4), and so is a
+  `fields` walk (R08.2.13): a body's errors never depend on a caller's
+  types. (R08.2.2)
 - Everything is monomorphized; there are no vtables and no `dyn`. (R08.2.3)
 - A generic fn may not reach itself, directly or mutually, at a type that
   grows on every call: `wrap([x], n - 1)` inside `wrap<T>` would need
@@ -257,22 +258,16 @@ struct Pair<A, B = Int>: a: A, b: B
   binds nothing. The walk is unrolled into ordinary code, so it has no
   `break` or `continue` of its own (E0501); `fields` is no keyword but the
   `@role(fields)` fn, and a program's own `fields` wins (decisions 28.1, 28.6, 28.9). (R08.2.12)
-- The one generic body checked per instance: the body of a `fields(x)`
-  walk, or a `P(e for f in fields(..))` constructor, whose subject's type
-  is a type parameter. Its fn is checked again at each list of concrete
-  type arguments a concrete call reaches it with, directly or through
-  generic callers, which leave it to their own concrete callers; each
-  instance is checked once, however many calls reach it. What is wrong in
-  an instance is said at the concrete call that first reaches it, with a
-  second label at the field, by name and type: `same(p, p)` over a
-  `P(f: (Int) -> Int)` whose walk compares with `!=` is E0606 at that
-  call, naming `f`. A chain of instances that reaches its own fn again at
-  larger type arguments is E0319, as in R08.2.10. An instance's types stay
-  in terms of the fn's type parameters, a walked field's type as "field
-  `k` of" its parameter's argument, so link substitutes each call's type
-  arguments, lent marks included, as for any generic fn; the checker,
-  lower and ownership before link see these types, and link substitutes
-  them away before the runners and C++ (decision 734). (R08.2.13)
+- A walk of a type parameter's fields is checked once, like any generic
+  body: each field has a type of its own, which meets what a field-wise
+  bound in the signature says of it. `where fields(T): Eq` says every field
+  of `T` is an `Eq`; `where fields(Ms): FromOp<fields(T)>` says the k-th
+  field of `Ms` is a `FromOp` of the k-th field of `T`, and that both have
+  as many fields. A walk with no such bound may only move, lend or count
+  its fields. A call checks the bound at its own types: `same(p, p)` over a
+  `P(f: (Int) -> Int)`, for `fn same<P>(a: P, b: P) where fields(P): Eq`,
+  is E0606 at that call, with a second label at the field `f`, by name and
+  type (decision 756). (R08.2.13)
 - `domain` is a kind on type parameters; `const N: Int` parameters take
   compile-time values (`Mod<998244353>`, `SegTree<0..=4e9>`); range
   types are types and may be arguments. A type writes its value
