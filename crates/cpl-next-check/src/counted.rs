@@ -137,11 +137,25 @@ impl Infer<'_> {
         let ty = self.trait_ret(m, vec![ty]);
         Some(TExpr { kind, ty, span })
     }
-    /// Core's `@coerce` fn from a struct of `have`'s kind to one of `want`'s.
+    /// Core's `@coerce` fn from a struct of `have`'s kind to one of `want`'s. An array reads as
+    /// a list only when counted, its keys a list's `0..n` (R02.8.2).
     pub(super) fn coercion(&self, have: &Ty, want: &Ty) -> Option<FnId> {
-        let (Ty::Struct(h, ..), Ty::Struct(w, ..)) = (have, want) else {
+        let (Ty::Struct(h, args, _), Ty::Struct(w, ..)) = (have, want) else {
             return None;
         };
+        let role = |r| self.role_structs.role_struct(r);
+        let as_list = role(Role::Array) == Some(*h) && role(Role::List) == Some(*w);
+        if as_list && !args.first().is_some_and(|d| self.counts_from_zero(d)) {
+            return None;
+        }
         self.marks.coercion(*h, *w)
+    }
+    /// Whether `d` is a counted axis, `0..n`: an anonymous range from 0 (R02.8.2).
+    fn counts_from_zero(&self, d: &Ty) -> bool {
+        let d = self.shallow(d);
+        if let Ty::Dom(i) = &d {
+            return self.domains[i].anonymous() && self.domains[i].within.0 == Some(0);
+        }
+        matches!(d, Ty::Range(0, _))
     }
 }

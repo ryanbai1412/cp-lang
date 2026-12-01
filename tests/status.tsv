@@ -950,7 +950,10 @@ core-02/count-typed-by-range.cp	run	canonical	pass
 core-02/count-typed-by-range.cp	run	cpp	pass	
 core-02/count-typed-by-range.cp	run	engine	pass	
 core-02/count-typed-by-range.cp	run	interp	pass	
-core-02/counted-array-as-list.cp	check	next	wrong-reject	check: program:7:13: E0302: expected `List<Int>`, found `Array<0..=2, Int>`
+core-02/counted-array-as-list.cp	check	next	pass	
+core-02/counted-array-as-list.cp	run	canonical	pass	
+core-02/counted-array-as-list.cp	run	engine	pass	
+core-02/counted-array-as-list.cp	run	interp	pass	
 core-02/counted-array-comprehension.cp	check	next	pass	
 core-02/counted-array-comprehension.cp	run	canonical	pass	
 core-02/counted-array-comprehension.cp	run	cpp	pass	
@@ -1988,11 +1991,11 @@ core-04/char-domain-position-to-char.cp	run	interp	pass
 core-04/char-domain-word-read-outside-traps.cp	check	next	error-typed	
 core-04/char-domain-word-read-outside-traps.cp	run	canonical	pass	
 core-04/char-domain-word-read-outside-traps.cp	run	cpp	split	C++: exit Some(0): 0 ev set s 
-core-04/char-domain-word-read-outside-traps.cp	run	engine	split	engine: exit Some(0): 0 ev set s 
+core-04/char-domain-word-read-outside-traps.cp	run	engine	split	engine: exit Some(0): 0 
 core-04/char-domain-word-read-outside-traps.cp	run	interp	wrong-trap	wanted R0102 on line 6, got: trap: internal: line 6: operands of kinds the operation does not take
 core-04/char-domain-word-read.cp	check	next	error-typed	
 core-04/char-domain-word-read.cp	run	canonical	pass	
-core-04/char-domain-word-read.cp	run	engine	split	engine: exit Some(0): 0 0 0 ev set s 
+core-04/char-domain-word-read.cp	run	engine	split	engine: exit Some(0): 0 0 0 
 core-04/char-domain-word-read.cp	run	interp	wrong-trap	trap: internal: line 6: operands of kinds the operation does not take
 core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: no `Char` in scope, and not in the stdlib (yet)
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
@@ -15663,7 +15666,10 @@ std-seq/pairs-all-and-count-default.cp	run	cpp	pass
 std-seq/pairs-all-and-count-default.cp	run	engine	pass	
 std-seq/pairs-all-and-count-default.cp	run	interp	pass	
 std-seq/pairs-method-view-lends-its-source.cp	check	next	pass	
-std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	check	next	wrong-reject	check: program:8:28: E0302: expected `List<Int>`, found `Array<0..=1, Int>`
+std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	check	next	pass	
+std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	run	canonical	pass	
+std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	run	engine	pass	
+std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	run	interp	pass	
 std-seq/pairs-view-lends-its-source.cp	check	next	pass	
 std-seq/partition-empty-and-all-kept.cp	check	next	pass	
 std-seq/partition-empty-and-all-kept.cp	run	canonical	pass	
@@ -15878,7 +15884,10 @@ std-seq/seq-u15-zip-and-items.cp	run	canonical	pass
 std-seq/seq-u15-zip-and-items.cp	run	cpp	pass	
 std-seq/seq-u15-zip-and-items.cp	run	engine	pass	
 std-seq/seq-u15-zip-and-items.cp	run	interp	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	check	next	timeout	the interpreter passed 10 s
+std-seq/seq-u16-rev-keeps-keys-cost.cp	check	next	pass	
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	engine: events uncompared: traced past budget
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	check	next	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	canonical	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	cpp	pass	

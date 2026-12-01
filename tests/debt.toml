@@ -66,9 +66,3 @@ opened = "2026-12-01"
 step = "p1.8"
 renewals = 1
 
-[[debt]]
-item = "status: std-seq/pairs-of-rows-and-of-a-lazy-walk.cp check next"
-reason = "recorded `unbuilt` by the long-format move, but the checker rejects a row (`Array`) in a `List<List<Int>>` literal"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0

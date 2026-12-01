@@ -110,6 +110,10 @@ pub struct List<T>:
             raw_take(mut buf, i)
             raw_set(mut buf, i, x)
 
+    /// An array's storage as a list: the same buffer and keys, lent, and no room to grow
+    /// (R02.8.2).
+    fn of_array<D: Domain>(a: Array<D, T>) -> lends List<T> = List(a.buf, a.lo, a.hi, 0)
+
     /// Its positions `l..r`, lent: the same buffer and keys, and no room to grow (R07.4.17).
     fn window_of(self, l: Int, r: Int) -> lends List<T> =
         List(buf, lo + l, lo + r, 0)
@@ -161,6 +165,11 @@ impl<D: Domain, T: Eq> Eq for Array<D, T>:
 fn array_of_list<D: Domain, T>(xs: List<T>) -> [D]T:
     assert xs.hi == D.count, "a list for `[D]T` has one element per position"
     Array(xs.buf, xs.lo, xs.hi)
+
+/// A counted array where a `List<T>` is read: the same storage and keys `0..n`, lent, with no
+/// room to grow (R02.8.2).
+@coerce
+fn list_of_array<D: Domain, T>(a: Array<D, T>) -> lends List<T> = List<T>.of_array(a)
 
 /// A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 @role(str)
