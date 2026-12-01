@@ -39,6 +39,33 @@ until none apply; needs-a-choice fixes are listed, never applied.
   CLI share them.
 - `@lint` rules are compiled when their library's artifact is built (`db.md` section 4).
 
+## 3a. Library rules: `@lint`
+
+A library declares a rule on the item whose names it mentions, as a pattern rewrite (format in
+use today, e.g. `std/heap.cp:161`):
+
+```text
+@lint(name, from: "<pattern>", to: "<replacement>", holes: "x, b")
+```
+
+`from` and `to` are CP source with holes (identifiers listed in `holes`, which match any
+expression, or any statement list for a block-position hole). Several `@lint`s with one name are
+alternatives of one rule. When the library's artifact is built, both sides are parsed and
+checked with holes typed as fresh variables; a pattern that does not parse, or whose `to` uses
+a hole `from` does not bind, is an error in the library. Matching is on the syntax tree after
+resolution: a name in the pattern matches only the declaration it resolved to in the library
+(so a user's own `pop` never matches std's), and holes match up to the hole's type.
+
+## 3b. Fix rounds terminate
+
+- Each round applies only non-overlapping safe fixes, then rechecks.
+- Static: at artifact build, for every pair of rules in scope, if A's `to` matches B's `from`
+  and B's `to` matches A's `from` (including A = B), the build reports the cycle in the library.
+- Dynamic: the file's text hash is recorded per round; a repeated hash stops `cpl fix` and
+  reports the rules involved as a lint bug. A hard cap of 8 rounds backs this up.
+- Tested: over the corpus and every lint record, `cpl fix` reaches a fixed point in at most 3
+  rounds; more fails the case and names the rules.
+
 ## 4. Invariants
 
 1. A fix never adds a checker error (recheck after each round; property over the corpus).

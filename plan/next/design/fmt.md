@@ -27,6 +27,37 @@ pub struct FmtConfig { pub indent_width: u8, pub line_width: u8 }   // from the 
 -> print to width. Items are independent, so `format_range` formats only items touching the
 range, which is what makes "edits reformat only touched lines" true.
 
+## 3a. Layout algorithm
+
+Document algebra (Wadler/Prettier): `Text(s)`, `Line` (space or newline), `SoftLine` (nothing or
+newline), `HardLine`, `Indent(d)`, `Group(d)`, `IfBreak { broken, flat }`. The printer keeps a
+stack of (indent, mode, doc); a `Group` prints flat if everything up to its end fits in the
+remaining width (100 columns, Rfmt.1), else broken. The fit check looks ahead at most the
+remaining width, so printing is linear in output size.
+
+One rule per construct, in a table that `fmt` owns and the O10 sync check compares against the
+syntax node kinds (a new node kind without a row fails the build):
+
+| Construct | Layout |
+|---|---|
+| item | `HardLine` between statements; one blank line between items; `use` lines sorted, `with` lines first in their block |
+| block body | `Indent(4)` of statements joined by `HardLine`; user blank lines kept, capped at one |
+| brackets: call args, params, list/map literals, generic args | `Group(open, Indent(SoftLine, join(",", Line)), IfBreak(",", ""), SoftLine, close)`: flat, or one per line with a trailing comma |
+| binary operator chain of one precedence | `Group` with `Line` before each operator, indented once |
+| method chain of 3+ calls | `Group` with `SoftLine` before each `.`, indented once; shorter chains stay flat |
+| lambda / `if` / `match` in expression position | `Group`; a multi-statement body forces the group broken |
+| string literals, numbers, attributes | text as written |
+
+## 3b. Comments
+
+- The lexer keeps comments as trivia on tokens. A comment on the same line after a token is
+  that token's *trailing* comment. A comment on its own line is the *leading* comment of the
+  next token at the same or deeper indentation; if none exists before the block ends, it trails
+  the block's last statement.
+- The printer emits leading comments each on its own line at the node's indent, and trailing
+  comments after the token; a trailing line comment forces its enclosing group broken.
+- Checked invariant: the sequence of comment texts in the output equals the input's.
+
 ## 4. Invariants
 
 1. Idempotent: `format(format(x)) == format(x)` for every corpus and conformance file.
