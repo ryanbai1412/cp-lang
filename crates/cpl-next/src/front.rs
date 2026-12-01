@@ -224,9 +224,11 @@ impl Query for StdDecls {
 }
 
 /// `std_group(c)`: group `c` of [`StdComponents`], its modules' declarations made alone over the
-/// merge of the groups it reads (contract 02, "Std groups"). An edit to a module remakes its
-/// group's and those reading it, no other.
+/// merge of the groups it reads (contract 02, "Std groups"). Builds read std in one pass now;
+/// the tests keep the by-groups path to hold the two equal.
+#[cfg(test)]
 pub struct StdGroupDecls;
+#[cfg(test)]
 impl Query for StdGroupDecls {
     type Key = usize;
     type Value = Shared<cpl_next_decls::decls::Prepared>;
@@ -283,7 +285,9 @@ impl Query for StdRecords {
 pub struct StdWritten(pub Arc<cpl_next_decls::records::Written>);
 
 /// `db` as what making std's declarations reads.
+#[cfg(test)]
 pub(crate) struct DbStd<'a>(pub &'a Db);
+#[cfg(test)]
 impl cpl_next_decls::decls::StdInputs for DbStd<'_> {
     type Error = DbError;
     fn components(&self) -> Result<Arc<[StdComponent]>, DbError> {

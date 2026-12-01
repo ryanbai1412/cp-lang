@@ -104,3 +104,10 @@ jobs:
         run: >-
           cargo nextest run --profile gate -p cpl-next --test programs
           -E 'test(=every_case_has_its_recorded_status)'
+      # The shard's rows, C++ ones included, for merging into tests/status.tsv.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: status-${{ strategy.job-index }}
+          path: target/cpl-next/shard-*/status.tsv
+          retention-days: 7
