@@ -24,6 +24,6 @@
   "cpl_wasm": 7400,
   "data (std source, strings)": 209300,
   "dlmalloc": 3500,
-  "hashbrown": 11400,
+  "hashbrown": 11300,
   "std": 5300
 }
