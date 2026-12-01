@@ -533,6 +533,7 @@ impl RoleRows for Decls {
             Role::Uniform => self.roles.uniform,
             Role::Lawful => self.roles.lawful,
             Role::Views => self.roles.views,
+            Role::Indexed => self.roles.indexed,
             _ => None,
         }
     }

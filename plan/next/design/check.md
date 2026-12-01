@@ -147,6 +147,11 @@ argument type gets its own instance, so `a.map(f)` is read in place and a slice 
   naming `[K]T`. A `List<T>` or `Str` parameter is not indexed and takes only its container.
 - Body: checked once against the bound (invariant 4): members come from `Indexed` and its
   supertraits. Instances: one per `A`, made by link like any generic's.
+- A body that reads the parameter as an owned `[K]T` (kept in a field, given to a non-template
+  `[K]T` slot, returned as one) needs the array itself: the body's check records it, as it records
+  a `-> _` result, and a call then fills `A` with `[K]T`, so a non-array argument is E0302 at the
+  call naming that need. A call inside the callee's own result cycle takes it as needing the array.
+  Measured: 35 std diagnostics (Perm, LinearRmq, flow, bitset, graph `with`) come from such bodies.
 
 | Option | Verdict |
 |---|---|

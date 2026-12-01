@@ -617,6 +617,9 @@ struct Infer<'a> {
     /// The fns whose body walks or builds a type parameter's fields: each instance a concrete
     /// call reaches is checked on its own (R08.2.13).
     per_instance: HashSet<FnId>,
+    /// Each fn's read-only `[K]T` parameters, by position, its body reads as the array itself
+    /// (R07.5.11, `needs_array`).
+    needs_array: HashSet<(FnId, usize)>,
     /// Whether this check only asks which fns walk a type parameter's fields, so its calls'
     /// instances are not asked for (`finish_walks`).
     walks_only: bool,
@@ -676,6 +679,9 @@ struct Body {
     /// A block's `@memo` fn's `f.clear`, by the fn's binding (R06.4.1).
     memo_clears: HashMap<VarRef, VarRef>,
     decl: Option<FnId>,
+    /// Its read-only `[K]T` parameters' templates it reads as the array itself, each with that
+    /// array: every type naming one reads the array there (R07.5.11, `needs_array`).
+    arrays: Vec<(usize, Ty)>,
     /// A library const's initializer: a body of its own, with locals, though no fn's.
     /// The library const whose initializer this body is.
     konst: Option<cpl_next_base::ids::ItemNo>,
@@ -823,6 +829,7 @@ impl Body {
             owned: HashMap::new(),
             memo_clears: HashMap::new(),
             decl: None,
+            arrays: Vec::new(),
             konst: None,
             generics: Vec::new(),
             n_sets: 0,
@@ -904,6 +911,10 @@ pub trait Keyed {
     /// `None` when it fixes none, `f` declares none to fix or `f` is in a cycle of such fns,
     /// whose calls read the result as declared.
     fn ret(&self, f: FnId) -> Option<Ty>;
+    /// The read-only `[K]T` parameters of fn `f`, by position, its body reads as the array
+    /// itself (R07.5.11, `needs_array`), so a call fills their templates with `[K]T`: `None` for
+    /// a call inside the body it asks of, whose every such parameter takes the array.
+    fn needs_array(&self, f: FnId) -> Option<Vec<usize>>;
     /// The row of the program's top-level value `t` as the whole top level's check leaves it
     /// (`global`): `None` for a check that works it out itself.
     fn global(&self, t: cpl_next_ty::ty::TopValueId) -> Option<Local>;
@@ -1013,6 +1024,7 @@ impl<'a> Checker<'a> {
             ctx_pending: Vec::new(),
             inst: None,
             per_instance: HashSet::new(),
+            needs_array: HashSet::new(),
             walk_errs: Vec::new(),
             walks_only: false,
             inst_done: Vec::new(),
@@ -1468,6 +1480,7 @@ impl<'a> Checker<'a> {
             adds,
             grows: Vec::new(),
             per_instance: false,
+            needs_array: Vec::new(),
             domains: cx.domains.since(&Domains::default()),
         };
         (top, cx)

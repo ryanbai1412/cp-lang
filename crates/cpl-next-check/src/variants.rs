@@ -139,6 +139,7 @@ impl Infer<'_> {
                 ty: sub.ty(t),
                 mutable: false,
                 grows: false,
+                indexed: None,
                 named_only: false,
                 variadic: false,
                 default: e

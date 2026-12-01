@@ -80,7 +80,10 @@ impl<'a> Infer<'a> {
                 // An instance copy reads its type parameters as their arguments (R08.2.13).
                 Ty::Param(i) => match self.inst.as_ref().and_then(|a| a.get(*i)) {
                     Some(n) => n,
-                    None => break t,
+                    None => match self.b.arrays.iter().find(|(j, _)| j == i) {
+                        Some((_, n)) => n,
+                        None => break t,
+                    },
                 },
                 Ty::Field(e, k) => match self.field_tys(e).and_then(|(_, f)| f.into_iter().nth(*k))
                 {
@@ -1115,6 +1118,10 @@ impl<'a> Infer<'a> {
         }
         if let Some(f) = self.coercion(&have, &want_s) {
             return self.coerce_by(f, e, &want_s);
+        }
+        if self.array_read(&have, &want_s) {
+            let ty = self.zonk(&e.ty);
+            return self.coerce(TExpr { ty, ..e }, want);
         }
         // An `Int` where a struct with a `@role(from_int)` impl is wanted is its `from_int`
         // (R04.4.28).

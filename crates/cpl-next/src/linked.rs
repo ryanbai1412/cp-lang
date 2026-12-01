@@ -284,6 +284,19 @@ impl Query for PerInstance {
     }
 }
 
+/// `needs_array(scope, build, tops, f)`: the read-only `[K]T` parameters fn `f`'s body reads as
+/// the array itself (R07.5.11), from its `body` answer.
+pub struct NeedsArray;
+impl Query for NeedsArray {
+    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
+    type Value = Vec<usize>;
+    const NAME: &'static str = "needs_array";
+    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let a = db.get::<Body>(key)?;
+        Ok(a.map_or_else(Vec::new, |a| a.0.needs_array.clone()))
+    }
+}
+
 /// `body(scope, build, tops, f)`: fn `f`'s own body checked alone (structure.md change 1b), so
 /// link reads the same answer whichever bodies were checked before it. `tops` says whether it
 /// reads the program's top-level values (`global`); a constant's run reads them only where the
@@ -957,6 +970,15 @@ impl<'a> DbKeyed<'a> {
     }
 }
 impl crate::check::Keyed for DbKeyed<'_> {
+    fn needs_array(&self, f: cpl_next_ty::ty::FnId) -> Option<Vec<usize>> {
+        let key = (self.scope.clone(), self.build.clone(), self.tops, f);
+        match self.db.read_cycle::<NeedsArray>(&key) {
+            Ok(v) => Some(v),
+            // A call inside the body it asks of: every such parameter takes the array.
+            Err(DbError::Cycle { .. }) => None,
+            Err(_) => self.db.get::<NeedsArray>(&key).ok(),
+        }
+    }
     fn per_instance(&self, f: cpl_next_ty::ty::FnId) -> bool {
         let key = (self.scope.clone(), self.build.clone(), f);
         self.db.get::<PerInstance>(&key).unwrap_or(false)

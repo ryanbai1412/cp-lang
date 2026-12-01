@@ -809,7 +809,7 @@ impl<'a> Infer<'a> {
             tys: &tys,
             sets: &sets,
         };
-        let formals = self.formals(&sub, fd);
+        let formals = self.formals(&sub, m, fd);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);
@@ -969,7 +969,7 @@ impl<'a> Infer<'a> {
             tys: &tys,
             sets: &sets,
         };
-        let formals = self.formals(&sub, fd);
+        let formals = self.formals(&sub, m, fd);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);

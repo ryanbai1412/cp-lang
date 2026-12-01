@@ -23,6 +23,7 @@ impl Checker<'_> {
         let mut a = cx.answered(typed, n, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
         a.per_instance = cx.per_instance.contains(&g);
+        a.needs_array = cx.array_reads(g);
         Some(a)
     }
     /// Whether fn `f`'s body walks a type parameter's fields (R08.2.13, `per_instance`),

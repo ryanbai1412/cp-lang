@@ -1452,6 +1452,7 @@ impl Infer<'_> {
                     tys: &f.targs,
                     sets: &f.sets,
                 },
+                put,
                 self.items.f(put),
             );
             self.unify(&formals[0].ty, &ty);

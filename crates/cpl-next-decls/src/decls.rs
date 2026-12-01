@@ -165,6 +165,10 @@ pub struct Param {
     /// A jagged parameter's written range, whose ends name earlier parameters (`k: 0..=n`); `ty`
     /// is the range those ends reach. A call checks the argument into it (R06.4.1).
     pub written: Option<cpl_next_syntax::ast::Type>,
+    /// A read-only `[K]T` parameter's written type: `ty` is the hidden type parameter it is a
+    /// template over, bounded by `Indexed<K, T>`; a call fills it with `[K]T` when the argument
+    /// coerces to it, else with the argument's own type (R07.5.11).
+    pub indexed: Option<Ty>,
 }
 #[derive(Clone, PartialEq)]
 pub struct StructDecl {
@@ -515,6 +519,8 @@ pub struct Roles {
     /// The `@role(views)` trait: a lent view reads as its source through it, and its getter is
     /// the key past a value's last, the end of the domain a list keys as `[D]T` (R07.4.17).
     pub views: Option<TraitId>,
+    /// The `@role(indexed)` trait: a read-only `[K]T` parameter takes any type meeting it (R07.5.11).
+    pub indexed: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches
@@ -1332,6 +1338,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             rest_traits.push(((*r, form.clone()), (tr, j)));
         }
     }
+    let templates = indexed_params(d, f, sig.is_some(), &mut generics, &mut heads);
     let hidden = hidden_params(d, &heads, &mut generics);
     let doms: HashMap<Sym, Ty> = d.doms_in(m);
     let jag_in: Vec<(String, Option<cpl_next_syntax::ast::Type>)> = (f.params.iter())
@@ -1418,6 +1425,11 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             }
         };
         param_syms.push(p.name);
+        let template = templates.iter().find(|t| t.0 == k).map(|t| t.1);
+        let (ty, indexed) = match (template, &ty) {
+            (Some(i), Ty::Struct(..)) => (Ty::Param(i), Some(ty)),
+            _ => (ty, None),
+        };
         params.push(Param {
             name: d.syms.text(p.name).to_string(),
             label: d.syms.text(p.label).to_string(),
@@ -1428,6 +1440,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             default: p.default.clone(),
             reject: reject(&mut cx, &item, p, &mut errors),
             written: jagged.map(|(_, t)| t),
+            indexed,
         });
     }
     let n_sets = cx.next_set.unwrap_or(0);
@@ -1523,6 +1536,14 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             &hidden,
             (&mut bounds, &mut implied),
         );
+    }
+    for p in &params {
+        if let (Ty::Param(i), Some(Ty::Struct(_, args, _)), Some(tr)) =
+            (&p.ty, &p.indexed, d.roles.indexed)
+        {
+            let r = TraitRef { tr, args: args.clone() };
+            bound_ref(d, r, *i, (generics[*i], 0), &hidden, (&mut bounds, &mut implied));
+        }
     }
     debug_assert!(written_heads <= heads.len());
     // A decorator changes meaning, so one the slice does not implement refuses the program; it is
@@ -2010,6 +2031,41 @@ fn rest_forms(d: &Decls, names: &View, f: &forms::FnForm) -> Vec<(Sym, crate::re
 /// The parameters each bound that leaves its trait's arguments out takes, at `generics`' end:
 /// `heads` holds each bound's parameter, its place among that parameter's bounds, its trait and
 /// how many arguments it writes.
+/// Each read-only `[K]T` parameter of a fn with a body, by position, with the type parameter it
+/// is a template over, which `heads` bounds by the `@role(indexed)` trait (R07.5.11). A trait
+/// fn's impl keeps its signature's types.
+fn indexed_params(
+    d: &mut Decls,
+    f: &forms::FnForm,
+    from_sig: bool,
+    generics: &mut Vec<Sym>,
+    heads: &mut Vec<(Sym, usize, TraitId, usize)>,
+) -> Vec<(usize, usize)> {
+    use cpl_next_syntax::ast::Type;
+    let Some(tr) = d.roles.indexed.filter(|_| !from_sig) else {
+        return Vec::new();
+    };
+    if !matches!(f.body, forms::BodyForm::Written(_)) {
+        return Vec::new();
+    }
+    let one_axis = |t: &Type| match t {
+        Type::Array(a) => a.dims().is_some_and(|d| d.args().count() == 1),
+        _ => false,
+    };
+    let mut out = Vec::new();
+    for (k, p) in f.params.iter().enumerate() {
+        let written = matches!(&p.ty, Some(forms::TyForm::Written(t)) if one_axis(t));
+        if p.is_self || p.mutable || !written {
+            continue;
+        }
+        let name = d.syms.intern(&format!("{}.indexed", d.syms.text(p.name)));
+        out.push((k, generics.len()));
+        generics.push(name);
+        heads.push((name, 0, tr, 2));
+    }
+    out
+}
+
 fn hidden_params(
     d: &mut Decls,
     heads: &[(Sym, usize, TraitId, usize)],

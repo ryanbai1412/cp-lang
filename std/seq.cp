@@ -1833,6 +1833,7 @@ pub trait IndexSet<K, T>:
     fn set(mut self, k: K, v: T)
 
 /// A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
+@role(indexed)
 pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T> + Positional<T> + Bidir<T>:
     type Taken = Slice<Self>
     /// The keys, in walk order.
