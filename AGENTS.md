@@ -100,6 +100,10 @@ Process never costs more than 10% of your time: if it does, skip it and add
   background on copied binaries, so never wait on one. Triage a CI regression quickly:
   an easy fix goes in `todo.md` for later; only a systematic regression
   that questions the architecture interrupts the work.
+- Never run anything locally that takes over 3 minutes; it goes to CI or
+  `cargo xtask full`. Start any command that may take over 10 s in the
+  background (on a copied binary if it runs one) and keep working on
+  something else meanwhile; never sit waiting on it.
 - `scripts/install-hooks.sh` turns on the hooks once per clone.
 
 ## Rules
