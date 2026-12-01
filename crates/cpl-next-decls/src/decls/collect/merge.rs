@@ -378,6 +378,7 @@ impl Decls {
         };
         let ret_holes = fn_lists(&|d| &d.ret_holes);
         let coercions = fn_lists(&|d| &d.coercions);
+        let view_fns = fn_lists(&|d| &d.view_fns);
         let from_op = fn_lists(&|d| &d.from_op);
         let pattern_fns = fn_lists(&|d| &d.pattern_fns);
         let input_fns = fn_lists(&|d| &d.input_fns);
@@ -472,6 +473,7 @@ impl Decls {
             domain_params: maps(&|d| &d.domain_params),
             ordered_params: maps(&|d| &d.ordered_params),
             coercions,
+            view_fns,
             memo_homes: joined(&ds.iter().map(|d| &d.memo_homes).collect::<Vec<_>>()),
             role_members: joined(&ds.iter().map(|d| &d.role_members).collect::<Vec<_>>()),
             memo_clears: joined(&ds.iter().map(|d| &d.memo_clears).collect::<Vec<_>>()),

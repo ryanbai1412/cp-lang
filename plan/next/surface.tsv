@@ -130,7 +130,6 @@ crates/cpl-next-decls/src/decls.rs	struct FnDecl
 crates/cpl-next-decls/src/decls.rs	struct ImplDecl
 crates/cpl-next-decls/src/decls.rs	struct ItemErrors
 crates/cpl-next-decls/src/decls.rs	struct LibConst
-crates/cpl-next-decls/src/decls.rs	struct MarkIndex
 crates/cpl-next-decls/src/decls.rs	struct ModId
 crates/cpl-next-decls/src/decls.rs	struct Param
 crates/cpl-next-decls/src/decls.rs	struct Reject
@@ -151,6 +150,7 @@ crates/cpl-next-decls/src/decls.rs	use crate::cycles::{alias_cycle, field_holdin
 crates/cpl-next-decls/src/decls.rs	use forms::TyForm
 crates/cpl-next-decls/src/decls.rs	use impls::{
 crates/cpl-next-decls/src/decls.rs	use layer::{Keyed, Layer}
+crates/cpl-next-decls/src/decls.rs	use marks::MarkIndex
 crates/cpl-next-decls/src/decls.rs	use overload::{
 crates/cpl-next-decls/src/decls.rs	use tyconv::{
 crates/cpl-next-decls/src/decls/attr_rules.rs	fn check
@@ -209,6 +209,7 @@ crates/cpl-next-decls/src/decls/impls.rs	struct Rows
 crates/cpl-next-decls/src/decls/impls.rs	use cpl_next_ty::ty::ImplIdx
 crates/cpl-next-decls/src/decls/layer.rs	struct Keyed
 crates/cpl-next-decls/src/decls/layer.rs	struct Layer
+crates/cpl-next-decls/src/decls/marks.rs	struct MarkIndex
 crates/cpl-next-decls/src/decls/overload.rs	fn overload
 crates/cpl-next-decls/src/decls/overload.rs	fn positional_overlap
 crates/cpl-next-decls/src/decls/overload.rs	fn positional_range

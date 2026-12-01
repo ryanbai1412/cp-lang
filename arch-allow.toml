@@ -97,7 +97,7 @@
 "crates/cpl-next-check/src/stmt.rs" = 1975
 "crates/cpl-next-check/src/unify.rs" = 1800
 "crates/cpl-next-cpp/src/lib.rs" = 1600
-"crates/cpl-next-decls/src/decls.rs" = 2225
+"crates/cpl-next-decls/src/decls.rs" = 2175
 "crates/cpl-next-decls/src/decls/collect.rs" = 1700
 "crates/cpl-next-decls/src/decls/forms.rs" = 950
 "crates/cpl-next-decls/src/decls/impls.rs" = 1400
@@ -110,7 +110,7 @@
 "crates/cpl-next-ir/src/ops.rs" = 1050
 "crates/cpl-next-link/src/lib.rs" = 2000
 "crates/cpl-next-lower/src/lib.rs" = 1950
-"crates/cpl-next-own/src/inst.rs" = 1925
+"crates/cpl-next-own/src/inst.rs" = 1875
 "crates/cpl-next-own/src/lend.rs" = 825
 "crates/cpl-next-syntax/src/ast.rs" = 2350
 "crates/cpl-next-syntax/src/lexer.rs" = 1625
@@ -128,6 +128,8 @@
 "crates/cpl-next-check/src/call.rs::call_fn" = 110
 "crates/cpl-next-check/src/call.rs::call_of" = 220
 "crates/cpl-next-check/src/call.rs::call_value" = 90
+"crates/cpl-next-check/src/cell.rs::cell_method" = 100
+"crates/cpl-next-check/src/cell.rs::lend_cell" = 90
 "crates/cpl-next-check/src/domain.rs::domain_stmt" = 110
 "crates/cpl-next-check/src/expr.rs::binary" = 90
 "crates/cpl-next-check/src/expr.rs::call_value_of" = 160
@@ -136,8 +138,6 @@
 "crates/cpl-next-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-next-check/src/fields.rs::fields_walk" = 120
 "crates/cpl-next-check/src/free.rs::free_vars" = 110
-"crates/cpl-next-check/src/cell.rs::cell_method" = 100
-"crates/cpl-next-check/src/cell.rs::lend_cell" = 90
 "crates/cpl-next-check/src/lambda.rs::lambda_of" = 210
 "crates/cpl-next-check/src/lib.rs::check_fn" = 210
 "crates/cpl-next-check/src/lib.rs::finished" = 270
@@ -220,7 +220,7 @@
 "crates/cpl-next-lower/src/lib.rs::stmt" = 300
 "crates/cpl-next-opt/src/facts.rs::block" = 100
 "crates/cpl-next-own/src/inst.rs::call" = 290
-"crates/cpl-next-own/src/inst.rs::sources" = 120
+"crates/cpl-next-own/src/inst.rs::sources" = 90
 "crates/cpl-next-own/src/inst.rs::stmt" = 370
 "crates/cpl-next-syntax/src/lexer.rs::foreign_header" = 90
 "crates/cpl-next-syntax/src/lexer.rs::number" = 100
@@ -234,11 +234,11 @@
 "crates/cpl-next-check/src/answers.rs" = 2
 "crates/cpl-next-check/src/assign.rs" = 1
 "crates/cpl-next-check/src/call.rs" = 2
+"crates/cpl-next-check/src/cell.rs" = 1
 "crates/cpl-next-check/src/domain.rs" = 3
 "crates/cpl-next-check/src/expr.rs" = 4
 "crates/cpl-next-check/src/free.rs" = 3
 "crates/cpl-next-check/src/growing.rs" = 9
-"crates/cpl-next-check/src/cell.rs" = 1
 "crates/cpl-next-check/src/index.rs" = 2
 "crates/cpl-next-check/src/instances.rs" = 2
 "crates/cpl-next-check/src/lambda.rs" = 2
@@ -255,7 +255,7 @@
 "crates/cpl-next-check/src/top.rs" = 1
 "crates/cpl-next-check/src/unify.rs" = 3
 "crates/cpl-next-check/src/variants.rs" = 3
-"crates/cpl-next-decls/src/decls.rs" = 68
+"crates/cpl-next-decls/src/decls.rs" = 61
 "crates/cpl-next-decls/src/decls/collect.rs" = 23
 "crates/cpl-next-decls/src/decls/collect/merge.rs" = 15
 "crates/cpl-next-decls/src/decls/domains.rs" = 2
@@ -305,6 +305,7 @@
 "crates/cpl-next-check/src/assign.rs" = 7
 "crates/cpl-next-check/src/call.rs" = 23
 "crates/cpl-next-check/src/cases.rs" = 1
+"crates/cpl-next-check/src/cell.rs" = 6
 "crates/cpl-next-check/src/domain.rs" = 17
 "crates/cpl-next-check/src/entry.rs" = 1
 "crates/cpl-next-check/src/expr.rs" = 24
@@ -312,12 +313,11 @@
 "crates/cpl-next-check/src/free.rs" = 2
 "crates/cpl-next-check/src/from_op.rs" = 3
 "crates/cpl-next-check/src/growing.rs" = 3
-"crates/cpl-next-check/src/cell.rs" = 6
 "crates/cpl-next-check/src/index.rs" = 7
 "crates/cpl-next-check/src/instances.rs" = 2
 "crates/cpl-next-check/src/labels.rs" = 1
 "crates/cpl-next-check/src/lambda.rs" = 10
-"crates/cpl-next-check/src/lib.rs" = 7
+"crates/cpl-next-check/src/lib.rs" = 6
 "crates/cpl-next-check/src/list.rs" = 4
 "crates/cpl-next-check/src/loops.rs" = 2
 "crates/cpl-next-check/src/member.rs" = 15
@@ -335,7 +335,7 @@
 "crates/cpl-next-check/src/variants.rs" = 6
 "crates/cpl-next-cpp/src/lib.rs" = 18
 "crates/cpl-next-db/src/db.rs" = 2
-"crates/cpl-next-decls/src/decls.rs" = 17
+"crates/cpl-next-decls/src/decls.rs" = 16
 "crates/cpl-next-decls/src/decls/attr_rules.rs" = 11
 "crates/cpl-next-decls/src/decls/collect.rs" = 27
 "crates/cpl-next-decls/src/decls/collect/merge.rs" = 1
@@ -380,7 +380,7 @@
 "crates/cpl-next-own/src/drops.rs" = 8
 "crates/cpl-next-own/src/escape.rs" = 7
 "crates/cpl-next-own/src/generic.rs" = 4
-"crates/cpl-next-own/src/inst.rs" = 37
+"crates/cpl-next-own/src/inst.rs" = 36
 "crates/cpl-next-own/src/inst/cache.rs" = 2
 "crates/cpl-next-own/src/inst/calls.rs" = 1
 "crates/cpl-next-own/src/lend.rs" = 16

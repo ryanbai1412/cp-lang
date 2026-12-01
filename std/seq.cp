@@ -2231,6 +2231,19 @@ impl<S: Indexed<K, T>, K: Domain, T> Indexed<K, T> for Slice<S>:
     /// order: increasing
     @get fn keys(self) -> Range<K> = self.src.keys.drop(self.lo).take(self.hi - self.lo)
 
+/// A sequence a lent view of it reads as: the same storage, at the keys the view covers
+/// (R07.4.17).
+pub trait Window:
+    /// The positions `lo..hi` of `self`, lent: the same storage and the same keys, no copy.
+    fn window(self, lo: Int, hi: Int) -> lends Self
+
+/// A lent view read where a lent value of its source's type is (R07.4.17).
+@view
+fn view_of<S: Window>(w: Slice<S>) -> lends S = w.src.window(w.lo, w.hi)
+
+impl<S> Window for Slice<S>:
+    fn window(self, lo: Int, hi: Int) -> lends Slice<S> = Slice(self.src, self.lo + lo, self.lo + hi)
+
 /// \(O(n)\). An owned copy of the slice's elements, in order.
 ///
 /// cost: \(O(n)\)

@@ -5,7 +5,7 @@
 //! example: `var xs = [3, 1]; xs.push(2); xs[2] == 2 and xs.len == 3`
 use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
 use std.literal.{ListLiteral, Filled}
-use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed}
+use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window}
 
 fn out(text: Raw<Char>, n: Int) = @intrinsic("out")
 
@@ -13,35 +13,38 @@ fn out(text: Raw<Char>, n: Int) = @intrinsic("out")
 @role(list)
 pub struct List<T>:
     var buf: Raw<T>
-    var n: Int
+    /// The keys `lo..hi`: positions in `buf`. An owned list has `lo == 0`; a view of another
+    /// list shares its `buf` and keeps its keys (R07.4.17, ownership.md 3c).
+    var lo: Int
+    var hi: Int
     var cap: Int
 
     pub fn new() -> List<T>:
-        List(raw_empty(), 0, 0)
+        List(raw_empty(), 0, 0, 0)
 
     pub fn filled(n: Int, x: T) -> List<T>:
-        List(raw_new(n, x), n, n)
+        List(raw_new(n, x), 0, n, n)
 
     @get pub fn len(self) -> Int:
-        n
+        hi - lo
 
     pub fn get(self, i: Int) -> T:
-        check_key(0 <= i and i < n)
+        check_key(lo <= i and i < hi)
         raw_get(buf, i)
 
     pub fn each(self) -> yields T:
-        for i in 0..n: yield raw_get(buf, i)
+        for i in lo..hi: yield raw_get(buf, i)
 
     /// Room for `k` elements without another move of the ones held.
     pub fn reserve(mut self, k: Int):
         if k > cap:
             var nb = raw_cap(k)
-            for i in 0..n: raw_set(mut nb, i, raw_take(mut buf, i))
+            for i in 0..hi: raw_set(mut nb, i, raw_take(mut buf, i))
             buf = nb
             cap = k
 
     pub fn swap(mut self, i: Int, j: Int):
-        check_key(0 <= i and i < n and 0 <= j and j < n)
+        check_key(0 <= i and i < hi and 0 <= j and j < hi)
         if i != j:
             let x = raw_take(mut buf, i)
             raw_set(mut buf, i, raw_take(mut buf, j))
@@ -49,31 +52,31 @@ pub struct List<T>:
 
     /// `x` at position `i`, the elements from `i` on one later.
     pub fn insert(mut self, i: Int, x: T):
-        assert 0 <= i and i <= n, "insert: a position past the end"
+        assert 0 <= i and i <= hi, "insert: a position past the end"
         self.push(x)
-        var k = n - 1
+        var k = hi - 1
         while k > i:
             self.swap(k - 1, k)
             k -= 1
 
     /// The element at `i`, the ones after it one earlier.
     pub fn remove(mut self, i: Int) -> T:
-        check_key(0 <= i and i < n)
-        for k in i..n - 1: self.swap(k, k + 1)
-        n -= 1
-        raw_take(mut buf, n)
+        check_key(0 <= i and i < hi)
+        for k in i..hi - 1: self.swap(k, k + 1)
+        hi -= 1
+        raw_take(mut buf, hi)
 
     pub fn extend(mut self, xs: List<T>):
-        self.reserve(n + xs.len)
+        self.reserve(hi + xs.len)
         for x in xs: self.push(x)
 
     @get pub fn is_empty(self) -> Bool:
-        n == 0
+        hi == lo
 
     pub fn pop(mut self) -> ?T:
-        if n == 0: return None
-        n -= 1
-        Some(raw_get(buf, n))
+        if hi == 0: return None
+        hi -= 1
+        Some(raw_get(buf, hi))
 
     /// The list, moved out, with `[]` left in its place (R05.2): `xs[i].take()` moves an element
     /// out of a place that stays alive.
@@ -88,23 +91,30 @@ pub struct List<T>:
 
     pub fn truncate(mut self, k: Int):
         check_key(0 <= k)
-        if k < n: n = k
+        if k < hi: hi = k
 
     pub fn clear(mut self):
-        n = 0
+        hi = 0
 
     /// `k` elements: the first ones kept, any new ones `x` (seq/U58).
     pub fn resize(mut self, k: Int, x: T):
         check_key(0 <= k)
         self.reserve(k)
-        while n < k: self.push(x)
+        while hi < k: self.push(x)
         self.truncate(k)
 
     /// Every element `x` (seq/U58).
     pub fn fill(mut self, x: T):
-        for i in 0..n:
+        for i in 0..hi:
             raw_take(mut buf, i)
             raw_set(mut buf, i, x)
+
+    /// Its positions `l..r`, lent: the same buffer and keys, and no room to grow (R07.4.17).
+    fn window_of(self, l: Int, r: Int) -> lends List<T> =
+        List(buf, lo + l, lo + r, 0)
+
+impl<T> Window for List<T>:
+    fn window(self, lo: Int, hi: Int) -> lends List<T> = self.window_of(lo, hi)
 
 /// `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
 @role(array)
@@ -162,7 +172,9 @@ pub struct Str:
         chars.push(c)
 
     /// Writes the text to standard output as it is.
-    pub fn write_out(self) = out(chars.buf, chars.n)
+    pub fn write_out(self):
+        if chars.lo == 0: out(chars.buf, chars.hi)
+        else: Str(chars.clone()).write_out()
 
     pub fn append(mut self, s: Str):
         for c in s.chars: chars.push(c)
@@ -220,24 +232,25 @@ fn str_eq(a: Str, b: Str) -> Bool:
 /// The same length and equal values in order.
 impl<T: Eq> Eq for List<T>:
     fn eq(a, b):
-        if a.n != b.n: return false
-        for i in 0..a.n:
-            if raw_get(a.buf, i) != raw_get(b.buf, i): return false
+        if a.len != b.len: return false
+        for i in 0..a.len:
+            if raw_get(a.buf, a.lo + i) != raw_get(b.buf, b.lo + i): return false
         true
 /// Lists compare element by element, a prefix first (R08.1.5).
 impl<T: Ord> Ord for List<T>:
     fn lt(a, b):
-        let n = if a.n < b.n: a.n else: b.n
+        let n = if a.len < b.len: a.len else: b.len
         for i in 0..n:
-            if raw_get(a.buf, i) != raw_get(b.buf, i): return raw_get(a.buf, i) < raw_get(b.buf, i)
-        a.n < b.n
+            let (x, y) = (raw_get(a.buf, a.lo + i), raw_get(b.buf, b.lo + i))
+            if x != y: return x < y
+        a.len < b.len
 
 /// A new buffer holding a clone of each element.
 impl<T: Clone> Clone for List<T>:
     fn clone(a):
-        if a.n == 0: return List.new()
-        var out = List.filled(a.n, raw_get(a.buf, 0).clone())
-        for i in 1..a.n: raw_set(mut out.buf, i, raw_get(a.buf, i).clone())
+        if a.len == 0: return List.new()
+        var out = List.filled(a.len, raw_get(a.buf, a.lo).clone())
+        for i in 1..a.len: raw_set(mut out.buf, i, raw_get(a.buf, a.lo + i).clone())
         out
 impl Clone for Str:
     fn clone(a) = Str(a.chars)
@@ -255,9 +268,9 @@ impl<T> ListLiteral<T> for List<T>:
         xs
 
     fn push(mut self, x: T):
-        if n == cap: self.reserve(if cap == 0: 4 else: cap * 2)
-        raw_set(mut buf, n, x)
-        n += 1
+        if hi == cap: self.reserve(if cap == 0: 4 else: cap * 2)
+        raw_set(mut buf, hi, x)
+        hi += 1
 
 impl<D: Domain, T> Filled<T> for Array<D, T>:
     fn filled(x: T) -> Array<D, T>:
@@ -266,25 +279,25 @@ impl<D: Domain, T> Filled<T> for Array<D, T>:
 /// A list, a string and an array read in O(1) at any key, by position from 0 or, for an
 /// array, by its domain's positions (R12.4.5).
 impl<T> Positional<T> for List<T>:
-    fn nth(self, k: Int) -> T = self.get(k)
+    fn nth(self, k: Int) -> T = self.get(self.lo + k)
 impl<T> IndexGet<Int, T> for List<T>:
     fn at(self, i: Int) -> T = self.get(i)
 impl<T> Indexed<Int, T> for List<T>:
-    @get fn keys(self) -> Range<Int> = 0..self.len
+    @get fn keys(self) -> Range<Int> = self.lo..self.hi
 impl Positional<Char> for Str:
-    fn nth(self, k: Int) -> Char = self.get(k)
+    fn nth(self, k: Int) -> Char = self.get(self.chars.lo + k)
 impl IndexGet<Int, Char> for Str:
     fn at(self, i: Int) -> Char = self.get(i)
 impl Indexed<Int, Char> for Str:
-    @get fn keys(self) -> Range<Int> = 0..self.len
+    @get fn keys(self) -> Range<Int> = self.chars.lo..self.chars.hi
 impl<T> IndexMut<Int, T> for List<T>:
     fn at(mut self, i: Int) -> lends mut T:
-        check_key(0 <= i and i < self.n)
+        check_key(0 <= i and i < self.hi)
         lend mut self.buf[i]
 impl<T> IndexedMut<Int, T> for List<T>
 impl IndexMut<Int, Char> for Str:
     fn at(mut self, i: Int) -> lends mut Char:
-        check_key(0 <= i and i < self.chars.n)
+        check_key(0 <= i and i < self.chars.hi)
         lend mut self.chars.buf[i]
 impl IndexedMut<Int, Char> for Str
 impl<D: Domain, T> Keyed<D, T> for Array<D, T>:

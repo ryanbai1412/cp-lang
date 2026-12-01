@@ -9,6 +9,7 @@ use cpl_diag::Span;
 use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_base::unbuilt::Unbuilt;
 pub use cpl_next_ty::roles::Role;
+pub use marks::MarkIndex;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -20,6 +21,7 @@ pub(crate) mod forms;
 mod impls;
 mod inherent;
 mod layer;
+mod marks;
 mod names;
 mod overload;
 pub mod read;
@@ -527,84 +529,6 @@ impl ItemErrors {
     }
 }
 
-/// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
-/// struct it is for, not by the mark alone (decisions.md 686): built once a layer declares its fns.
-#[derive(Default, Clone, PartialEq)]
-pub struct MarkIndex {
-    /// Per struct, the `@index` fns whose `self` is that struct or no struct, in declaration order.
-    pub index_on: HashMap<StructId, Vec<FnId>>,
-    /// The `@index` fns whose `self` is no struct, in declaration order.
-    pub index_any: Vec<FnId>,
-    /// By parameter count, the struct the first `@index` fn on any `self` takes first.
-    pub index_keys: HashMap<usize, StructId>,
-    /// The structs an `@index` fn cuts from a source of another type.
-    pub index_views: HashSet<StructId>,
-    /// The first `@coerce` fn from each struct to another.
-    pub coercions: HashMap<(StructId, StructId), FnId>,
-    /// Per struct, its `@from_op` fns in declaration order.
-    pub from_op: HashMap<StructId, Vec<FnId>>,
-    /// The fns filling the trace role.
-    pub trace: HashSet<FnId>,
-    /// The first `@pattern` fn whose result is each struct.
-    pub pattern_of: HashMap<StructId, FnId>,
-}
-
-impl MarkIndex {
-    pub(crate) fn of(d: &Decls) -> MarkIndex {
-        let head = |t: Option<&Ty>| match t {
-            Some(Ty::Struct(s, ..)) => Some(*s),
-            _ => None,
-        };
-        let mut m = MarkIndex::default();
-        let own = |f: &FnId| head(d.fns[f].self_ty.as_ref());
-        for &f in &d.index_fns {
-            let fd = &d.fns[f];
-            let ret = head(Some(&fd.ret));
-            if ret.is_some() && ret != own(&f) {
-                m.index_views.extend(ret);
-            }
-            match own(&f) {
-                Some(s) => {
-                    let on: Vec<FnId> = (d.index_fns.iter().copied())
-                        .filter(|g| own(g).is_none_or(|x| x == s))
-                        .collect();
-                    m.index_on.insert(s, on);
-                }
-                None => {
-                    m.index_any.push(f);
-                    if let (Some(Ty::Param(_)), Some(k)) =
-                        (&fd.self_ty, head(fd.params.first().map(|p| &p.ty)))
-                    {
-                        m.index_keys.entry(fd.params.len()).or_insert(k);
-                    }
-                }
-            }
-        }
-        for &f in &d.coercions {
-            let fd = &d.fns[f];
-            if let (Some(h), Some(w)) =
-                (head(fd.params.first().map(|p| &p.ty)), head(Some(&fd.ret)))
-            {
-                if h != w {
-                    m.coercions.entry((h, w)).or_insert(f);
-                }
-            }
-        }
-        for &f in &d.from_op {
-            if let Some(Owner::Struct(s)) = d.fns[f].owner {
-                m.from_op.entry(s).or_default().push(f);
-            }
-        }
-        m.trace = d.roles.trace.iter().copied().collect();
-        for &f in &d.pattern_fns {
-            if let Some(s) = head(Some(&d.fns[f].ret)) {
-                m.pattern_of.entry(s).or_insert(f);
-            }
-        }
-        m
-    }
-}
-
 /// Where two impls of `of` meet, the bounds no impl gave there, each a trait and the type it
 /// was asked of: while one is left, the two stay apart (R08.1.2).
 #[derive(Clone, PartialEq, Debug)]
@@ -730,6 +654,8 @@ pub struct Decls {
     /// Core's `@coerce` fns: each converts a value of its parameter's type where its result's
     /// type is wanted (R04.8.10).
     pub coercions: Vec<FnId>,
+    /// Core's `@view` fns: each reads a lent view as the lent value it views (R07.4.17).
+    pub view_fns: Vec<FnId>,
     /// Each `@memo_table(word)` struct's module and name there, by word: the table `@memo(word)`
     /// keeps (R06.4.1).
     pub memo_homes: HashMap<Sym, (usize, Sym)>,
@@ -1594,6 +1520,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         matches!(
             a,
             Decorator::Coerce
+                | Decorator::View
                 | Decorator::Pattern
                 | Decorator::Input
                 | Decorator::Role
@@ -1719,6 +1646,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let coerce = has(Decorator::Coerce);
     if coerce {
         d.coercions.push(fid);
+    }
+    if has(Decorator::View) {
+        d.view_fns.push(fid);
     }
     if has(Decorator::Pattern) {
         d.pattern_fns.push(fid);

@@ -1,0 +1,91 @@
+//! What a value passed where a call's result lends it leaves the result holding.
+
+use super::*;
+
+impl<T: Stage> Walk<'_, T> {
+    /// The sources a value `v` passed as argument `k` of instance `i`, whose result `e` lends it,
+    /// leaves `e` holding: in `out`, or in `cut` where they die with the statement (R07.5.10).
+    pub(super) fn lent_value(
+        &self,
+        e: &Expr<T>,
+        i: usize,
+        k: usize,
+        v: &Expr<T>,
+        out: &mut BTreeSet<Pl>,
+        cut: &mut BTreeSet<Pl>,
+    ) {
+        // Only a view cut from a temporary leaves one among what a value holds (R07.5.10): it
+        // still dies with its statement.
+        for q in self.sources(v) {
+            match self.temp(q.root) {
+                true => cut.insert(q),
+                false => out.insert(q),
+            };
+        }
+        // A binding passed whole where the result lends it is lent: a heap one, or any the
+        // signature says `lends` (a fixed-size grid).
+        let heap = !self.p.plain(&v.ty) || self.declares_lends(i);
+        // A view cut from a temporary holds it (R07.5.10).
+        let viewed = (k == 0 && self.receivers.contains(&i)) || self.declares_lends(i);
+        // A place passed in to be viewed is read where the call is: it stays, so never moves in.
+        let read = if let EK::Copy(p) = &v.kind {
+            Some((p, true))
+        } else if let (EK::Pass(p, false, _), true) = (&v.kind, viewed) {
+            Some((p, false))
+        } else {
+            None
+        };
+        if let (Some((p, moves)), true) = (read, heap) {
+            let cut_here = (self.pl(p))
+                .filter(|q| fresh(&self.made, &self.spilled, &self.lent, q.root))
+                .filter(|_| viewed && !self.p.copied(&e.ty));
+            // An owned binding read for the last time moves in, with what it borrows (R05.5.3); a
+            // temporary a view is cut from does not.
+            if let (Place::Local(l), None, true) = (p, &cut_here, moves) {
+                let r = Root::Local(*l);
+                if self.last.here.contains(l)
+                    && self.decl.contains_key(&r)
+                    && !self.borrowed.contains(&r)
+                {
+                    out.extend(self.lent.get(&r).into_iter().flatten().cloned());
+                    return;
+                }
+            }
+            // A binding holding a lend owns nothing (R05.3.6): a view of it views what it holds.
+            let held = (self.pl(p))
+                .filter(|q| !moves && q.path.is_empty())
+                .filter(|q| self.relent.contains(&q.root))
+                .and_then(|q| self.lent.get(&q.root))
+                .filter(|h| !h.is_empty());
+            if let Some(h) = held {
+                out.extend(h.iter().cloned());
+                return;
+            }
+            out.extend(self.lent_pl(p));
+            cut.extend(cut_here);
+        }
+    }
+    /// Whether `e`'s value is storage a call made, not a lend.
+    pub(super) fn makes(&self, e: &Expr<T>) -> bool {
+        if let EK::Call(t, ..) = &e.kind {
+            (self.p.direct(t))
+                .is_some_and(|i| !self.declares_lends(i) && !self.literals.contains(&i))
+        } else if let EK::Copy(p) = &e.kind {
+            (self.pl(p)).is_some_and(|q| q.path.is_empty() && self.made.contains(&q.root))
+        } else {
+            false
+        }
+    }
+    /// What `e` holds, written to `q`; a binding given a lent value whole re-lends it and owns
+    /// nothing (R05.3.6).
+    pub(super) fn sources_into(&mut self, q: &Pl, e: &Expr<T>) -> BTreeSet<Pl> {
+        let src = self.sources(e);
+        if q.path.is_empty() {
+            match !src.is_empty() && !self.makes(e) {
+                true => self.relent.insert(q.root),
+                false => self.relent.remove(&q.root),
+            };
+        }
+        src
+    }
+}

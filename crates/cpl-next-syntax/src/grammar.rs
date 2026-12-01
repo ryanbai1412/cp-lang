@@ -250,6 +250,7 @@ decorators! {
     Literal = "literal", "R06.4.12", "`@literal(\"[]\")` on a trait: the trait a list literal builds through; `\"[;]\"` an array fill";
     Derive = "derive", "R06.4.12", "on a trait: every struct whose fields all have it gets it field by field";
     Coerce = "coerce", "R06.4.12", "on a fn: an implicit conversion where its result type is wanted";
+    View = "view", "R07.4.17", "on a fn from `Slice<S>`: the `S` a lent view reads as, where a lent `S` is read";
     Pattern = "pattern", "R06.4.12", "on a fn: what a pattern over its type calls";
     Reject = "reject", "R06.4.17", "`@reject(when: T = Bool, \"..\", code: C)` on a defaulted parameter: a call taking the default where `when` holds is that error";
     Input = "input", "R06.4.12", "on a fn: a value it gives is input, so a range it fills is a contract";

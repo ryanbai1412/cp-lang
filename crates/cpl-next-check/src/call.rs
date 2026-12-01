@@ -760,6 +760,7 @@ impl Infer<'_> {
                         written: sig.get(k).and_then(|s| s.1.clone()),
                         ty,
                         mutable,
+                        grows: false,
                         named_only: false,
                         variadic: false,
                         default: None,
@@ -796,6 +797,8 @@ pub(super) struct Formal<'d> {
     pub written: Option<next::Type>,
     pub ty: Ty,
     pub mutable: bool,
+    /// Written `List<T>` or `Str`: a lent view does not fill it (R07.4.17).
+    pub grows: bool,
     pub named_only: bool,
     pub variadic: bool,
     /// Its expression, read in the module and with spans from the item that declares it, and
@@ -1153,7 +1156,12 @@ impl Infer<'_> {
                                 None => Some(TArg::Value(Self::error_node(at))),
                             }
                         }
-                        _ => Some(self.arg(a, &formals[i].ty, formals[i].mutable)),
+                        _ => {
+                            self.b.no_view = formals[i].grows;
+                            let arg = self.arg(a, &formals[i].ty, formals[i].mutable);
+                            self.b.no_view = false;
+                            Some(arg)
+                        }
                     },
                     None => {
                         self.arg_expr(a, None);
@@ -1536,6 +1544,7 @@ impl Infer<'_> {
                 written: p.written.clone(),
                 ty: sub.ty(&p.ty),
                 mutable: p.mutable,
+                grows: self.grows(&p.ty),
                 named_only: p.named_only,
                 variadic: p.variadic,
                 default: (p.default.as_ref())

@@ -1435,6 +1435,7 @@ impl<'a> Infer<'a> {
                     span,
                 }
             }
+            _ if let Some(f) = self.view_as(&have, &want_s) => self.coerce_by(f, e, &want_s),
             _ => {
                 let downstream = self.mentions_error(&have) || self.mentions_error(&want_s);
                 // As written, so a copy's parameter type stays one for link (R08.2.13).

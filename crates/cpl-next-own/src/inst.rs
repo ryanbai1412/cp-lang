@@ -69,6 +69,8 @@ pub(crate) struct Walk<'a, T: Stage> {
     pub elems: BTreeSet<Root>,
     /// Temps holding storage a call made, owned by no binding: they die with their statement.
     pub made: BTreeSet<Root>,
+    /// Bindings given a lent value whole: they re-lend it and own nothing (R05.3.6).
+    pub relent: BTreeSet<Root>,
     /// The instances that build a literal the program wrote.
     pub literals: BTreeSet<usize>,
     /// The instances that are methods: what their result views is cut from the receiver.
@@ -236,15 +238,7 @@ impl<T: Stage> Walk<'_, T> {
             true => self.elems.insert(temp),
             false => self.elems.remove(&temp),
         };
-        let made = match &e.kind {
-            EK::Call(t, ..) => (self.p.direct(t))
-                .is_some_and(|i| !self.declares_lends(i) && !self.literals.contains(&i)),
-            EK::Copy(p) => {
-                (self.pl(p)).is_some_and(|q| q.path.is_empty() && self.made.contains(&q.root))
-            }
-            _ => false,
-        };
-        match made && self.p.stores(&e.ty) {
+        match self.makes(e) && self.p.stores(&e.ty) {
             true => self.made.insert(temp),
             false => self.made.remove(&temp),
         };
@@ -572,38 +566,7 @@ impl<T: Stage> Walk<'_, T> {
                         continue;
                     }
                     match &*self.settle_arg(a) {
-                        Arg::Value(v) => {
-                            out.extend(self.sources(v));
-                            // A binding passed whole where the result lends it is lent: a heap
-                            // one, or any the signature says `lends` (a fixed-size grid).
-                            let heap = !self.p.plain(&v.ty) || self.declares_lends(*i);
-                            if let (EK::Copy(p), true) = (&v.kind, heap) {
-                                // A view cut from a temporary holds it (R07.5.10).
-                                let viewed = (k == 0 && self.receivers.contains(i))
-                                    || self.declares_lends(*i);
-                                let cut_here = (self.pl(p))
-                                    .filter(|q| {
-                                        fresh(&self.made, &self.spilled, &self.lent, q.root)
-                                    })
-                                    .filter(|_| viewed && !self.p.copied(&e.ty));
-                                // An owned binding read for the last time moves in, with what
-                                // it borrows (R05.5.3); a temporary a view is cut from does not.
-                                if let (Place::Local(l), None) = (p, &cut_here) {
-                                    let r = Root::Local(*l);
-                                    if self.last.here.contains(l)
-                                        && self.decl.contains_key(&r)
-                                        && !self.borrowed.contains(&r)
-                                    {
-                                        out.extend(
-                                            self.lent.get(&r).into_iter().flatten().cloned(),
-                                        );
-                                        continue;
-                                    }
-                                }
-                                out.extend(self.lent_pl(p));
-                                cut.extend(cut_here);
-                            }
-                        }
+                        Arg::Value(v) => self.lent_value(e, *i, k, v, &mut out, &mut cut),
                         Arg::View(p) | Arg::Lend(p) => {
                             if let Some(mut q) = self.lent_pl(p) {
                                 out.extend(self.lent.get(&q.root).into_iter().flatten().cloned());
@@ -1120,7 +1083,7 @@ impl<T: Stage> Walk<'_, T> {
                     None
                 };
                 copies_payload(&mut self.payloads, Root::Local(*l), e, read);
-                let mut src = self.sources(e);
+                let mut src = self.sources_into(&Pl::whole(Root::Local(*l)), e);
                 if self.var(Root::Local(*l)) && self.elem_read(e) {
                     src.retain(|p| {
                         self.borrowed.contains(&p.root)
@@ -1226,7 +1189,7 @@ impl<T: Stage> Walk<'_, T> {
                         };
                         copies_payload(&mut self.payloads, q.root, e, read);
                     }
-                    let mut what = self.sources(e);
+                    let mut what = self.sources_into(&q, e);
                     if q.path.is_empty() && self.var(q.root) && self.elem_read(e) {
                         what.retain(|p| {
                             self.borrowed.contains(&p.root)
@@ -1623,6 +1586,7 @@ fn walker<'a, T: Stage>(
         spilled: HashMap::new(),
         elems: BTreeSet::new(),
         made: BTreeSet::new(),
+        relent: BTreeSet::new(),
         literals,
         receivers,
         copies: BTreeSet::new(),
@@ -1675,6 +1639,7 @@ pub(crate) fn lends_of(
 mod after;
 mod cache;
 mod calls;
+mod lent;
 pub use after::after;
 pub(crate) use after::generic_insts;
 pub(crate) use cache::cache_calls;

@@ -53,6 +53,7 @@ mod memo;
 mod name;
 mod nest;
 use nest::Vars;
+mod multitest;
 mod oblige;
 mod pattern;
 mod place;
@@ -64,6 +65,8 @@ mod synth;
 mod targs;
 mod top;
 mod types;
+use multitest::multitest;
+mod view;
 pub use types::{ItemTypes, TyId, TypeFacts, TypeView};
 mod unify;
 pub use unify::{settled, show_ty};
@@ -705,6 +708,8 @@ struct Body {
     framed: Option<u32>,
     /// Set while checking the one call that may be a generator or a lender.
     allow_region: bool,
+    /// Set at a `List<T>` or `Str` parameter: the callee may grow it, so no view fills it.
+    no_view: bool,
     /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
     indexed_again: Option<(Span, Span)>,
     /// Where a `min=` / `max=` checked as a statement puts its `Bool`, when it is a condition.
@@ -843,6 +848,7 @@ impl Body {
             group: Vec::new(),
             ahead: Vec::new(),
             list_doms: Vec::new(),
+            no_view: false,
             unsolved: Vec::new(),
             omitted: Vec::new(),
             rejects: Vec::new(),
@@ -1923,16 +1929,16 @@ pub fn plain_name(p: &next::Pattern) -> Option<String> {
 /// arguments it does not take.
 fn case_count(m: &next::Directive) -> Option<bool> {
     let args: Vec<next::Arg> = m.args().map_or_else(Vec::new, |a| a.args().collect());
-    match &args[..] {
-        [] => Some(true),
-        [a] if a.label().is_none()
+    let until_eof = |a: &next::Arg| {
+        a.label().is_none()
             && !a.is_mut()
             && matches!(a.value(), Some(next::Expr::Name(n))
-                if n.ident().is_some_and(|t| t.text() == "until_eof")) =>
-        {
-            Some(false)
-        }
-        _ => None,
+                if n.ident().is_some_and(|t| t.text() == "until_eof"))
+    };
+    match &args[..] {
+        [] => Some(true),
+        [a] if until_eof(a) => Some(false),
+        [..] => None,
     }
 }
 
@@ -1984,14 +1990,6 @@ impl cpl_next_decls::sym::SymLookup for BodyNames<'_> {
     fn text(&self, s: Sym) -> &str {
         self.body.text(self.syms, s)
     }
-}
-
-/// Whether directive `m` is `@!multitest`.
-fn multitest(m: &next::Directive) -> bool {
-    let mark = m
-        .name()
-        .and_then(|n| cpl_next_syntax::grammar::Decorator::of(n.text()));
-    mark == Some(cpl_next_syntax::grammar::Decorator::Multitest)
 }
 
 /// Whether `e` holds a `yield` of its own.

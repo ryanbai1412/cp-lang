@@ -84,6 +84,8 @@ pub trait MarkSearches {
     fn index_view(&self, s: StructId) -> bool;
     /// The `@coerce` fn from a `from` to a `to` (R04.8.10).
     fn coercion(&self, from: StructId, to: StructId) -> Option<FnId>;
+    /// The `@view` fn reading a lent `from` as the lent value it views (R07.4.17).
+    fn view(&self, from: StructId) -> Option<FnId>;
     /// `s`'s `@from_op` fns, in declaration order (R08.1.9).
     fn marked_from_op(&self, s: StructId) -> &[FnId];
     /// Whether `f` fills the trace role: events reach it after checking (contract 8).
@@ -598,6 +600,9 @@ impl MarkSearches for Decls {
     fn coercion(&self, from: StructId, to: StructId) -> Option<FnId> {
         self.marks_by.coercions.get(&(from, to)).copied()
     }
+    fn view(&self, from: StructId) -> Option<FnId> {
+        self.marks_by.views.get(&from).copied()
+    }
     fn marked_from_op(&self, s: StructId) -> &[FnId] {
         self.marks_by.from_op.get(&s).map_or(&[][..], Vec::as_slice)
     }
@@ -623,6 +628,7 @@ impl Marks for Decls {
             Decorator::Pattern => &self.pattern_fns,
             Decorator::FromOp => &self.from_op,
             Decorator::Coerce => &self.coercions,
+            Decorator::View => &self.view_fns,
             _ => &[],
         }
     }
