@@ -102,7 +102,7 @@
 "crates/cpl-next-decls/src/decls/impls.rs" = 1400
 "crates/cpl-next-decls/src/decls/tyconv.rs" = 1450
 "crates/cpl-next-decls/src/synth.rs" = 1025
-"crates/cpl-next-decls/src/views.rs" = 850
+"crates/cpl-next-decls/src/views.rs" = 825
 "crates/cpl-next-engine/src/compile.rs" = 1675
 "crates/cpl-next-engine/src/exec.rs" = 1200
 "crates/cpl-next-engine/src/peep.rs" = 1425

@@ -10,6 +10,7 @@ pub mod diag;
 pub mod fields;
 pub mod items;
 mod laws;
+pub mod lends;
 pub mod modules;
 pub mod ops;
 pub mod records;

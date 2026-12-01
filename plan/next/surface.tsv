@@ -240,12 +240,14 @@ crates/cpl-next-decls/src/items.rs	enum Kind
 crates/cpl-next-decls/src/items.rs	fn items
 crates/cpl-next-decls/src/items.rs	struct Decl
 crates/cpl-next-decls/src/items.rs	struct Head
+crates/cpl-next-decls/src/lends.rs	fn lends
 crates/cpl-next-decls/src/lib.rs	fn kind_name
 crates/cpl-next-decls/src/lib.rs	mod attrs
 crates/cpl-next-decls/src/lib.rs	mod decls
 crates/cpl-next-decls/src/lib.rs	mod diag
 crates/cpl-next-decls/src/lib.rs	mod fields
 crates/cpl-next-decls/src/lib.rs	mod items
+crates/cpl-next-decls/src/lib.rs	mod lends
 crates/cpl-next-decls/src/lib.rs	mod modules
 crates/cpl-next-decls/src/lib.rs	mod ops
 crates/cpl-next-decls/src/lib.rs	mod records

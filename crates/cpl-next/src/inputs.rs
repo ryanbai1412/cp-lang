@@ -28,7 +28,7 @@ impl cpl_next_ir::order::Keys for OwnView<'_> {
 
 impl cpl_next_own::Cx for OwnView<'_> {
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
-        cpl_next_decls::views::lends(self.0, f)
+        cpl_next_decls::lends::lends(self.0, f)
     }
     fn declares_lends(&self, f: FnId) -> bool {
         self.0.f(f).lends.is_some()
