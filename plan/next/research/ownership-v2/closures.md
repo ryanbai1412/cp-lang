@@ -14,6 +14,9 @@ uses closures. The current spec (ch. 5 §10) is compared only at the end.
 4. A closure that leaves the scope of a variable at that variable's last use takes the variable
    with it (a move); such a closure moves and is never cloned.
 
+[closure-model.md](closure-model.md) checks these lines against every edge case and the corpus,
+and proposes a simpler model B (no freezing, no local kind).
+
 Everything below is how these four lines are implemented and why they are sound: copying a
 `let` is invisible, and plain closures copy freely.
 

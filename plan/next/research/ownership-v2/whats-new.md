@@ -191,3 +191,4 @@ tests every pass.
   every heap copy is a written `.clone()` of a named value.
 - 2026-12-01: no fn value implements `Clone`; plain and read-lending closures copy implicitly.
 - 2026-12-01: closures.md opens with the four-line model: closures use variables in place.
+- 2026-12-01: proposed (awaiting Ryan): closure model B in closure-model.md; closures stay in their variables' scope and use them at each call, with no freezing and no local kind.
