@@ -778,7 +778,7 @@ pub fn visit_types<'f>(
 /// `f` leaves them is their new one.
 /// Where `f` runs code the checker could not type: each `CheckKind::Untyped` trap's site.
 pub fn untyped_sites<T: IrStage>(f: &Func<T>) -> Vec<&crate::ids::SourceId> {
-    fn block<'f, T: IrStage>(b: &'f [Stmt<T>], out: &mut Vec<Site>) {
+    fn block<T: IrStage>(b: &[Stmt<T>], out: &mut Vec<Site>) {
         for s in b {
             match s {
                 Stmt::Check {
