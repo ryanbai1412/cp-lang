@@ -2,6 +2,7 @@
 mod allow;
 mod arch;
 mod check;
+mod exit;
 mod full;
 mod land;
 mod req;
@@ -18,7 +19,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   full                                 the whole conformance suite in the background, on copies
                                        of the built binaries
   land                                 rebase on origin/main, arch --base origin/main, push
-  req [--list]                         requirements and use cases: shape check and summary";
+  req [--list]                         requirements and use cases: shape check and summary
+  exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -31,6 +33,7 @@ fn main() -> ExitCode {
         Some("full") => full::main(&root, rest),
         Some("land") => land::main(&root, rest),
         Some("req") => req::main(&root, rest),
+        Some("exit") => exit::main(&root, rest),
         _ => {
             eprintln!("{USAGE}");
             false
