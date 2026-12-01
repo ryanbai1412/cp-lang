@@ -1798,7 +1798,7 @@ impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
 /// A `Prefix` reads by cut, the fold left of it, and by position, the fold through it
 /// (R07.1.6).
 impl<D: Ordered, T> IndexGet<Cut<D>, T> for Prefix<D, T>:
-    fn at(self, c: Cut<D>) -> T = self.prefix(c)
+    fn at(self, c: Cut<D>) -> T = self.at(c)
 
 impl<D: Ordered, T> IndexGet<D, T> for Prefix<D, T>:
     fn at(self, v: D) -> T = self.through(v)

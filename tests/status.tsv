@@ -15058,9 +15058,11 @@ std-prefix/prefix-suffix-fold-whole.cp	check	next	wrong-reject	check: program:4:
 std-prefix/rev-scan-all-reads-the-first-cut.cp	check	next	pass	
 std-prefix/rev-scan-all-reads-the-first-cut.cp	run	canonical	pass	
 std-prefix/rev-scan-all-reads-the-first-cut.cp	run	engine	pass	
+std-prefix/rev-scan-all-reads-the-first-cut.cp	run	interp	pass	
 std-prefix/rev-scan-folds-right-of-each-cut.cp	check	next	pass	
 std-prefix/rev-scan-folds-right-of-each-cut.cp	run	canonical	pass	
 std-prefix/rev-scan-folds-right-of-each-cut.cp	run	engine	pass	
+std-prefix/rev-scan-folds-right-of-each-cut.cp	run	interp	pass	
 std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/scan-at-position-folds-through.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
 std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
@@ -16094,6 +16096,7 @@ std-seq/seq-u37-suffix-folds.cp	check	next	wrong-reject	check: program:3:7: E020
 std-seq/seq-u38-prefix-excl-method.cp	check	next	pass	
 std-seq/seq-u38-prefix-excl-method.cp	run	canonical	pass	
 std-seq/seq-u38-prefix-excl-method.cp	run	engine	pass	
+std-seq/seq-u38-prefix-excl-method.cp	run	interp	pass	
 std-seq/seq-u39-combined-scan.cp	check	next	wrong-reject	check: program:7:37: E0302: expected `Cut<a range with run-time ends>`, found `Int`
 std-seq/seq-u41-frequency-counts.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-seq/seq-u42-pieces-over-domain.cp	check	next	pass	
