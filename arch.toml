@@ -88,10 +88,10 @@ deps = ["cpl-next", "cpl-contract", "cpl-diag", "cpl-json"]
 compiler_deps = ["cpl-facade", "cpl-next-syntax"]
 
 [group.tools]
-members = ["cpl-cli", "cpl-conform", "cpl-contest", "cpl-doc", "cpl-fmt", "cpl-judge", "cpl-lint", "cpl-lsp", "cpl-stress", "cpl-wasm"]
+members = ["cpl-cli", "cpl-conform", "cpl-contest", "cpl-doc", "cpl-fmt", "cpl-lint", "cpl-lsp", "cpl-stress", "cpl-wasm"]
 
 [group.shared]
-members = ["cpl-cases", "cpl-config", "cpl-contract", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-prim", "cpl-wait"]
+members = ["cpl-cases", "cpl-config", "cpl-contract", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-judge", "cpl-prim", "cpl-wait"]
 
 # The old pipeline: frozen (deletions only) until step 8 of 10-plan.md deletes it.
 [group.old]

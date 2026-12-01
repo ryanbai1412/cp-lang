@@ -1,0 +1,322 @@
+//! The one runner: every case through `cpl-next` and its oracle workers, each judged against
+//! its header into rows of `tests/status.tsv` (plan/next/design/testing.md). [`init`] names the
+//! binaries and the checkout once per process; everything after reads that [`Config`].
+
+#[path = "../../../cpl-cli/tests/support/cxx.rs"]
+pub mod cxx;
+mod judge;
+#[path = "../../../cpl-cli/tests/support/parallel.rs"]
+pub mod parallel;
+mod proc;
+mod std_hash;
+mod worker;
+
+pub use judge::*;
+pub use proc::*;
+pub use worker::*;
+
+use crate::shard::in_shard;
+use crate::{discover, status};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::time::Duration;
+
+/// What every run reads: the checkout, the binaries under test, and what it is asked to do.
+#[derive(Clone, Debug)]
+pub struct Config {
+    /// The repository root, absolute.
+    pub root: PathBuf,
+    /// `cpl-next`, and the `cpl-next-oracle` whose `--all` workers run the cases.
+    pub next: PathBuf,
+    pub oracle: PathBuf,
+    /// Also build and run each case's C++ under the sanitizers (`CPL_NEXT_CXX`).
+    pub cxx: bool,
+    /// Reuse runs kept under the runtime's source hash (`CPL_NEXT_KEEP`).
+    pub keep: bool,
+}
+
+static CONFIG: OnceLock<Config> = OnceLock::new();
+
+/// Sets the process's [`Config`]; a later call with another one panics, so no run reads two.
+pub fn init(config: Config) {
+    let set = CONFIG.get_or_init(|| config.clone());
+    assert_eq!(
+        set.root, config.root,
+        "cpl_cases::run::init twice, differently"
+    );
+    assert_eq!(
+        (&set.next, &set.oracle, set.cxx, set.keep),
+        (&config.next, &config.oracle, config.cxx, config.keep),
+        "cpl_cases::run::init twice, differently"
+    );
+}
+
+pub fn cfg() -> &'static Config {
+    CONFIG
+        .get()
+        .expect("cpl_cases::run::init names the binaries first")
+}
+
+/// Which cases a [`record`] runs, and whether it writes every row.
+#[derive(Clone, Debug, Default)]
+pub struct Record {
+    /// Ids containing any of these comma-separated parts (`CPL_NEXT_ONLY`), else every case.
+    pub only: Option<String>,
+    /// Exactly these ids (`CPL_NEXT_CASES`).
+    pub listed: Option<BTreeSet<String>>,
+    /// Shard `i` of `n` (`CPL_NEXT_SHARD`).
+    pub shard: Option<(u64, u64)>,
+    /// Write every row, worse ones too (`CPL_BLESS`).
+    pub bless: bool,
+}
+
+/// Every case's verdict, from the repository root (`support/status.rs`).
+pub const STATUS: &str = "tests/status.tsv";
+pub const LIMIT: Duration = Duration::from_secs(10);
+/// A tool test's limit on a compile or run it only reads: no case's time is judged there, so it
+/// is wide enough that a loaded machine doesn't cut a run short.
+pub const TOOL_LIMIT: Duration = Duration::from_secs(120);
+pub const CXX_FLAGS: [&str; 8] = [
+    "-std=c++17",
+    "-O1",
+    "-g",
+    "-fsanitize=address,undefined",
+    "-fno-sanitize-recover=undefined",
+    "-w",
+    "-pthread",
+    "-x",
+];
+
+/// A misplaced case's `cpl-finding` row: its id and what is wrong, without the diagnostic,
+/// whose wording a land may change without moving the case.
+pub fn finding(misplaced: &str) -> String {
+    let (id, rest) = misplaced.split_once(": ").unwrap_or((misplaced, ""));
+    let kind = rest.split([':', '(']).next().unwrap_or(rest).trim();
+    format!("cpl-finding: every_case_has_its_recorded_status {id} {kind} +1")
+}
+
+/// Every case by id: the conformance suite's and cpl-next's own, sorted.
+pub fn all_cases(root: &Path) -> Vec<(String, PathBuf)> {
+    let here = root.join("crates/cpl-next");
+    let mut cases: Vec<(String, PathBuf)> = discover(root, None)
+        .into_iter()
+        .map(|c| (c.id, c.path))
+        .collect();
+    let own = here.join("tests/programs");
+    for e in std::fs::read_dir(&own).unwrap() {
+        let path = e.unwrap().path();
+        if path.extension().is_some_and(|x| x == "cp") {
+            cases.push((
+                format!("next/{}", path.file_name().unwrap().to_str().unwrap()),
+                path,
+            ));
+        }
+    }
+    cases.sort();
+    cases
+}
+
+/// Each case's verdict and how long it took, the cases the last full run timed slowest started
+/// first, so no slow case is left running alone at the end.
+pub fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>, Duration)> {
+    let last = std::fs::read_to_string(root.join("target/cpl-next/times.tsv")).unwrap_or_default();
+    let last: BTreeMap<&str, u64> = (last.lines())
+        .filter_map(|l| l.split_once('\t'))
+        .filter_map(|(id, ms)| Some((id, ms.trim().parse().ok()?)))
+        .collect();
+    let took = |id: &str| last.get(id).copied().unwrap_or(0);
+    let mut order: Vec<usize> = (0..cases.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(took(&cases[i].0)));
+    let ran = parallel::parallel(&order, |&i| {
+        let started = std::time::Instant::now();
+        let rows = rows_within(&cases[i].1, None);
+        (rows, started.elapsed())
+    });
+    let mut verdicts: Vec<_> = order.into_iter().zip(ran).collect();
+    verdicts.sort_by_key(|(i, _)| *i);
+    // A listed pass that timed out under a full machine's load gets one run alone, so a
+    // load timeout is not a lost pass; a real timeout times out again.
+    let passing = status::passing(&status::read(&root.join(STATUS)));
+    for (i, v) in &mut verdicts {
+        let timed_out = v.0.iter().any(|r| r.verdict == "timeout");
+        if timed_out && passing.contains(&cases[*i].0) {
+            let started = std::time::Instant::now();
+            let rows = rows_within(&cases[*i].1, None);
+            *v = (rows, v.1 + started.elapsed());
+        }
+    }
+    let mut slow: Vec<_> = (verdicts.iter())
+        .filter(|(_, v)| v.1 > LIMIT)
+        .map(|(i, v)| (v.1, &cases[*i].0))
+        .collect();
+    slow.sort_by(|a, b| b.cmp(a));
+    for (took, id) in slow.iter().take(10) {
+        say(&format!("slowest: {id} took {took:.1?}"));
+    }
+    verdicts.into_iter().map(|(_, v)| v).collect()
+}
+
+/// The refused cases grouped by what refused them, largest group first: the order the
+/// missing mechanisms are built in. A cause is its message with places in the program and
+/// quoted names taken out, so `unknown name `V`` and `unknown name `W`` are one cause; a
+/// place in a library keeps its module.
+pub fn queue(refused: &str) -> String {
+    let mut by: BTreeMap<String, usize> = BTreeMap::new();
+    for line in refused.lines() {
+        let detail = line.split_once('\t').map_or("", |(_, d)| d);
+        let mut cause = String::new();
+        let mut quoted = false;
+        for part in detail.split('`') {
+            cause += if quoted { "`_`" } else { part };
+            quoted = !quoted;
+        }
+        let cause: Vec<&str> = cause
+            .split_whitespace()
+            .filter_map(|w| match place_file(w) {
+                Some("program") => None,
+                Some(file) => Some(file),
+                None => Some(w),
+            })
+            .filter(|w| !w.chars().all(|c| c.is_ascii_digit() || c == ':'))
+            .collect();
+        *by.entry(cause.join(" ")).or_default() += 1;
+    }
+    let mut by: Vec<(String, usize)> = by.into_iter().collect();
+    by.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    by.iter().map(|(c, n)| format!("{n:5} {c}\n")).collect()
+}
+
+/// Runs the cases `r` picks, records their rows in [`STATUS`] (better rows, and with `bless`
+/// every row) and writes what it found to `target/cpl-next/`: an error lists the rows that got
+/// worse than the status file says.
+pub fn record(r: &Record) -> Result<(), String> {
+    let root = cfg().root.as_path();
+    let all = all_cases(root);
+    let mut cases = all.clone();
+    let listed = r.listed.as_ref();
+    let only = r.only.clone().or(listed.map(|_| String::new()));
+    if let Some(ids) = listed {
+        cases.retain(|(id, _)| ids.contains(id));
+    }
+    if let Some(only) = &r.only {
+        cases.retain(|(id, _)| only.split(',').any(|part| id.contains(part)));
+    } else if listed.is_none() && cases.len() <= 4000 {
+        return Err(format!(
+            "only {} cases: the conformance suite was not found",
+            cases.len()
+        ));
+    }
+    let shard = r.shard;
+    let mine = |id: &str| shard.is_none_or(|(i, n)| in_shard(id, i, n));
+    cases.retain(|(id, _)| mine(id));
+    let verdicts = longest_first(root, &cases);
+
+    let typed = ERROR_TYPED.lock().unwrap().clone();
+    let is_typed = |p: &Path| typed.contains(&fnv(&std::fs::read(p).unwrap_or_default()));
+    let mut got = status::Rows::new();
+    let mut refused = String::new();
+    // Notes name files relative to the repository, so the status file reads the same on every machine.
+    let prefix = format!(
+        "{}/",
+        root.canonicalize().unwrap_or(root.to_path_buf()).display()
+    );
+    for ((id, path), (rows, _)) in cases.iter().zip(&verdicts) {
+        for said in rows {
+            let verdict = match said.verdict {
+                // An instance holding an error type: the checker should have refused or resolved it.
+                "pass" if said.stage == "check" && is_typed(path) => "error-typed",
+                "refused" | "masked" | "too-deep" => {
+                    refused += &format!("{id}\t{}\n", said.detail);
+                    "unbuilt"
+                }
+                v => v,
+            };
+            let key = status::Key::new(id, said.stage, said.config);
+            got.insert(
+                key,
+                status::Row::new(verdict, &said.detail.replace(&prefix, "")),
+            );
+        }
+    }
+    let found = root.join(match (&only, shard) {
+        (Some(_), _) => "target/cpl-next/only".to_string(),
+        (None, Some((i, n))) => format!("target/cpl-next/shard-{i}-of-{n}"),
+        (None, None) => "target/cpl-next".to_string(),
+    });
+    std::fs::create_dir_all(&found).unwrap();
+    let queue = queue(&refused);
+    let mut times: Vec<(&str, u128)> = (cases.iter().zip(&verdicts))
+        .map(|((id, _), (_, took))| (id.as_str(), took.as_millis()))
+        .collect();
+    times.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let times: String = times
+        .iter()
+        .map(|(id, ms)| format!("{id}\t{ms}\n"))
+        .collect();
+    if KEEP.is_some() {
+        let kept = KEPT.lock().unwrap().clone();
+        let kept: String = (cases.iter())
+            .filter(|(_, p)| kept.contains(&fnv(&std::fs::read(p).unwrap_or_default())))
+            .map(|(id, _)| format!("{id}\n"))
+            .collect();
+        std::fs::write(found.join("kept.txt"), &kept).unwrap();
+    }
+    for (name, text) in [
+        ("times.tsv", &times),
+        ("status.tsv", &status::render(&got)),
+        ("queue.txt", &queue),
+    ] {
+        std::fs::write(found.join(name), text).unwrap();
+    }
+
+    let path = root.join(STATUS);
+    let listed = status::read(&path);
+    let on_disk: std::collections::BTreeSet<&str> = all.iter().map(|(id, _)| id.as_str()).collect();
+    let ran: std::collections::BTreeSet<&str> = cases.iter().map(|(id, _)| id.as_str()).collect();
+    let front = !cfg().cxx;
+    // A row is settled by this run if its case ran (and C++ was built, for a C++ row), or if
+    // its case is gone from disk in a run over every case.
+    let covers = |k: &status::Key| {
+        let gone = only.is_none() && mine(&k.case) && !on_disk.contains(k.case.as_str());
+        gone || ran.contains(k.case.as_str()) && !(front && k.config == "cpp")
+    };
+    let gone = status::gone(&listed, &got, covers);
+    let mut off = Vec::new();
+    for (key, row) in &got {
+        let was = listed.get(key).map_or("no row", |r| r.verdict.as_str());
+        match status::compare(listed.get(key), row) {
+            status::Change::Same => {}
+            status::Change::Better => println!("better: {key}: {was} -> {}", row.verdict),
+            status::Change::Worse => {
+                off.push(format!("{key}: {was} -> {}: {}", row.verdict, row.note))
+            }
+        }
+    }
+    gone.iter()
+        .for_each(|key| println!("gone: {key}: its row is dropped"));
+    let bless = r.bless;
+    let merged = status::merge(&listed, &got, &gone, bless);
+    if merged != listed {
+        std::fs::write(&path, status::render(&merged)).unwrap();
+    }
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    (status::by_case(&got).values())
+        .for_each(|r| *counts.entry(r.verdict.as_str()).or_default() += 1);
+    let counts: Vec<String> = counts.iter().map(|(s, n)| format!("{n} {s}")).collect();
+    println!("cpl-next: {} cases: {}", cases.len(), counts.join(", "));
+    println!("unbuilt, by cause (all in {}/queue.txt):", found.display());
+    queue.lines().take(10).for_each(|l| println!("  {l}"));
+    // One row per case that got worse, so a land onto a main already worse is refused for the
+    // rows it adds, not let through as "red at the base too" (new_reds.py).
+    off.iter().for_each(|l| println!("{}", finding(l)));
+    if bless || off.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "{} rows of {} cases got worse than {STATUS} says, or have no row (CPL_BLESS=1 records them):\n{}",
+        off.len(),
+        cases.len(),
+        off.join("\n")
+    ))
+}

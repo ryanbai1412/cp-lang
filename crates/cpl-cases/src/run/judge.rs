@@ -1,0 +1,550 @@
+//! A case's rows: its compile and each run judged against its header.
+
+use super::*;
+use crate::{header_input, header_values, parse_header, unquote, Expect};
+
+/// The limit each of a case's runs gets: [`LIMIT`], or its `// timeout: <secs>` when that is
+/// longer (a trap case that has to exhaust a budget first).
+pub fn limit_of(text: &str) -> Duration {
+    (header_values(text, "timeout:").iter())
+        .filter_map(|v| v.parse().ok())
+        .map(Duration::from_secs)
+        .fold(LIMIT, Duration::max)
+}
+
+/// What a case asks cpl-next for: a run, or only the checks.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Ask {
+    Run,
+    Check,
+}
+
+/// `// tool: run` and `check`, each on the case, are the pipeline's own queries; every other
+/// tool or flag needs a facade query cpl-next has not got (`build` is `emit_cpp(profile)`,
+/// whose judge banner and size check are not the bare C++ `--cpp` prints).
+pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
+    let Some(args) = tool else {
+        return Ok(Ask::Run);
+    };
+    let words: Vec<&str> = args.split_whitespace().filter(|w| *w != "{case}").collect();
+    match words.as_slice() {
+        // A release run is the C++ build, which every run is compared with.
+        ["run"] | ["run", "--release"] => Ok(Ask::Run),
+        ["check"] => Ok(Ask::Check),
+        _ => Err(match facade_row(&words) {
+            Some(row) => format!(
+                "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"
+            ),
+            None => {
+                format!("`cpl {args}`: a subcommand with no row in migration.md's stage 5 table")
+            }
+        }),
+    }
+}
+
+/// The row of handbook/design/next/migration.md's stage 5 table whose facade query a tool
+/// case asks for, which names what blocks it and who owns it.
+pub fn facade_row(words: &[&str]) -> Option<u8> {
+    Some(match *words.first()? {
+        "check" | "fix" => 1,
+        "run" if words.contains(&"--trace") => 4,
+        "run" | "test" | "watch" | "bench" => 2,
+        "build" | "judge" | "submit" => 3,
+        "explain" | "interact" | "replay" | "dap" => 4,
+        "profile" | "cover" => 5,
+        "stress" => 6,
+        "lsp" | "doc" | "lint" => 7,
+        _ => return None,
+    })
+}
+
+/// `// key: ...` gives `key`.
+pub fn header_key(line: &str) -> Option<&str> {
+    let (key, _) = line.strip_prefix("//")?.trim_start().split_once(':')?;
+    key.bytes()
+        .all(|b| b.is_ascii_lowercase() || b == b'-')
+        .then_some(key)
+}
+
+/// A verdict on the case's own file, from `cpl-next --json`: the line its span starts on and
+/// its code. A refusal, or a place in a library, is `None`.
+pub fn on_the_program(diag: &cpl_json::Value) -> Option<(usize, &str)> {
+    let field = |k: &str| diag.get(k);
+    (field("file")?.as_str()? == "program" && field("refusal")?.is_null()).then_some(())?;
+    let line = field("start")?.get("line")?.as_u64()? as usize;
+    Some((line, field("code")?.as_str()?))
+}
+
+/// A rejection's `--json` lines, and `ran` with what they say in place of them.
+pub fn diagnosed(ran: Ran) -> (Ran, Vec<cpl_json::Value>) {
+    if !matches!(ran.status, Some(1 | 4)) {
+        return (ran, Vec::new());
+    }
+    let diags: Vec<_> = (ran.stdout.lines())
+        .map(|l| cpl_json::parse(l).unwrap_or_else(|e| panic!("`{l}` is not a diagnostic: {e}")))
+        .collect();
+    let text = |d: &cpl_json::Value| {
+        d.get("text")
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string()
+    };
+    let stdout = diags.iter().map(|d| text(d) + "\n").collect();
+    (Ran { stdout, ..ran }, diags)
+}
+
+/// `program:3:5:` gives `program`.
+pub fn place_file(word: &str) -> Option<&str> {
+    let (file, pos) = word.strip_suffix(':')?.split_once(':')?;
+    (pos.split(':').count() == 2 && pos.split(':').all(|n| n.parse::<u32>().is_ok()))
+        .then_some(file)
+}
+
+/// How one case fared, as one verdict: `pass`, `refused`, `masked` (refused beside a coded
+/// verdict), or a finding such as `wrong-output`, and the detail.
+pub fn verdict(path: &Path) -> (&'static str, String) {
+    verdict_within(path, None)
+}
+
+/// [`verdict`], with runs stopped at `limit` rather than the case's own: [`TOOL_LIMIT`] where a
+/// test compares verdicts and judges no case's time.
+pub fn verdict_within(path: &Path, limit: Option<Duration>) -> (&'static str, String) {
+    one_verdict(&rows_within(path, limit))
+}
+
+/// How one case fared, a row per (stage, config). A case whose rows all pass on its
+/// `// expect:` passes only if what the deciding run printed is its `// output:`, when it
+/// gives one: a failing text check marks the deciding (last) row.
+pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
+    let text = std::fs::read_to_string(path).unwrap();
+    let expect = match parse_header(&text) {
+        Ok(e) => e,
+        Err(e) => return vec![check("bad-header", e)],
+    };
+    let header = || text.lines().take_while(|l| l.starts_with("//"));
+    let limit = limit.unwrap_or_else(|| limit_of(&text));
+    // A `// before:` tool writes files only a later tool reads, so one cpl-next has is no step.
+    if let Some(e) = (header_values(&text, "before:").into_iter()).find_map(|b| ask(Some(b)).err())
+    {
+        return vec![check("refused", format!("before: {e}"))];
+    }
+    let asks_text = header()
+        .filter_map(header_key)
+        .find(|k| ["has", "lacks"].contains(k));
+    let ask = match ask(header_values(&text, "tool:").first().copied()) {
+        Ok(a) => a,
+        Err(e) => return vec![check("refused", e)],
+    };
+    // Any rejection exits 1, so an `exit 1` case says which one it wants.
+    if expect == Expect::Exit(1) && header().filter_map(header_key).all(|k| k != "has") {
+        let d = "exit 1 names no error: say which with a `// has:`";
+        return vec![check("bad-header", d.into())];
+    }
+    if let Expect::Exit(n @ (2 | 4..)) = expect {
+        return vec![check(
+            "refused",
+            format!("exit {n}: the command line's own status"),
+        )];
+    }
+    if matches!(&expect, Expect::Diag { code, .. } if is_lint(code)) {
+        return vec![check("refused", "a lint".into())];
+    }
+    let scratch = match beside_its_files(path, &text) {
+        Ok(s) => s,
+        Err(e) => return vec![check("bad-header", e)],
+    };
+    let run_at = scratch
+        .as_ref()
+        .map_or(path.to_path_buf(), |d| d.join(path.file_name().unwrap()));
+    let (mut rows, printed, stdout) = judged(&run_at, &text, expect, ask, limit);
+    if let Some(d) = scratch {
+        let _ = std::fs::remove_dir_all(d);
+    }
+    // Text a case asks to see is judged once every row otherwise passes; a case that doesn't
+    // keeps its rows, so a wrong-accept or wrong-reject stays wrong (shortcut audit S14).
+    if one_verdict(&rows).0 != "pass" {
+        return rows;
+    }
+    if let Some((v, d)) = text_checks(&text, asks_text.is_some(), &printed, &stdout) {
+        let last = rows.last_mut().expect("a case has a row");
+        (last.verdict, last.detail) = (v, d);
+    }
+    rows
+}
+
+/// What the deciding run printed against the header's `// has:`, `// lacks:`, `// output:` and
+/// `// last:`, and a `// copies:` count, which ownership reports none of yet: the first that
+/// fails, as a verdict for the deciding row.
+pub fn text_checks(
+    text: &str,
+    asks_text: bool,
+    printed: &str,
+    stdout: &str,
+) -> Option<(&'static str, String)> {
+    if asks_text {
+        let has = header_values(text, "has:").into_iter().map(unquote);
+        let lacks = header_values(text, "lacks:").into_iter().map(unquote);
+        let missing: Vec<String> = has.filter(|w| !printed.contains(w.as_str())).collect();
+        let extra: Vec<String> = lacks.filter(|n| printed.contains(n.as_str())).collect();
+        let said = [("missing", missing), ("printed though lacked", extra)]
+            .into_iter()
+            .filter(|(_, ws)| !ws.is_empty())
+            .map(|(how, ws)| format!("{how} {ws:?}"))
+            .collect::<Vec<_>>();
+        if !said.is_empty() {
+            return Some(("wrong-output", said.join(", ")));
+        }
+    }
+    if let Some(want) = header_values(text, "output:").first() {
+        let want = unquote(want);
+        if printed != want {
+            return Some(("wrong-output", format!("wanted {want:?}, got {printed:?}")));
+        }
+    }
+    if let Some(want) = header_values(text, "last:").first() {
+        let want = unquote(want);
+        let last = stdout.lines().last().unwrap_or("");
+        if last != want {
+            return Some((
+                "wrong-output",
+                format!("wanted last line {want:?}, got {last:?}"),
+            ));
+        }
+    }
+    (!header_values(text, "copies:").is_empty()).then(|| {
+        (
+            "refused",
+            "a `// copies:` count: ownership reports none".into(),
+        )
+    })
+}
+
+/// A lint's expectation: an `L` code or a named lint such as `prefix_totals_list`, which no
+/// cpl-next query reports yet.
+pub fn is_lint(code: &str) -> bool {
+    code.starts_with('L') || code.starts_with(|c: char| c.is_ascii_lowercase())
+}
+
+/// A case with `// file: PATH "TEXT"` lines runs from a scratch folder holding a copy of it
+/// and those files, which its `cp.toml` and library modules are read from.
+pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, String> {
+    let files = header_values(text, "file:");
+    if files.is_empty() {
+        return Ok(None);
+    }
+    let name: String = (path.components().rev().take(2))
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("-");
+    let dir = cfg().root.join("target/cpl-next/scratch").join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join(path.file_name().unwrap()), text).map_err(|e| e.to_string())?;
+    for spec in files {
+        let (rel, body) = (spec.split_once(char::is_whitespace))
+            .ok_or("`// file:` needs a path and a quoted body")?;
+        if rel.starts_with('/') || rel.split('/').any(|p| p == "..") {
+            return Err(format!(
+                "`// file: {rel}` must stay inside the scratch folder"
+            ));
+        }
+        let at = dir.join(rel);
+        std::fs::create_dir_all(at.parent().unwrap()).map_err(|e| e.to_string())?;
+        std::fs::write(&at, unquote(body.trim())).map_err(|e| e.to_string())?;
+    }
+    Ok(Some(dir))
+}
+
+/// The verdict on the `// expect:` line alone, and what the run that decided it printed.
+/// A form killed at the limit ran out of time: it gave no answer to disagree with, so the case
+/// is a `timeout`, never a `split`.
+pub fn killed(form: &str, ran: &Ran, limit: Duration) -> Option<(&'static str, String)> {
+    let passed = format!("the {form} passed {} s", limit.as_secs());
+    ran.status.is_none().then_some(("timeout", passed))
+}
+
+/// `killed`, for a case past the reference interpreter's depth cap: the depth the oracle reached
+/// decides it, so a stand-in run killed at the limit leaves it `too-deep`, never a `timeout`
+/// that comes and goes with the machine's load.
+pub fn killed_past(
+    deep: bool,
+    form: &str,
+    ran: &Ran,
+    limit: Duration,
+) -> Option<(&'static str, String)> {
+    killed(form, ran, limit).map(|t| if deep { ("too-deep", String::new()) } else { t })
+}
+
+/// One row of a case's verdict: the stage asked of it, the implementation that answered, and
+/// what it gave (a row of `tests/status.tsv`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Said {
+    pub stage: &'static str,
+    pub config: &'static str,
+    pub verdict: &'static str,
+    pub detail: String,
+}
+
+/// The check stage's row: the compile, judged on the case's `// expect:`.
+pub fn check(verdict: &'static str, detail: String) -> Said {
+    Said {
+        stage: "check",
+        config: "next",
+        verdict,
+        detail,
+    }
+}
+
+pub fn run(config: &'static str, verdict: &'static str, detail: String) -> Said {
+    Said {
+        stage: "run",
+        config,
+        verdict,
+        detail,
+    }
+}
+
+/// The order a case's rows decide its one verdict in, as the cascade before long format did:
+/// the compile, then each form's agreement with the interpreter, then the interpreter's run
+/// against the header.
+pub const DECIDES: [(&str, &str); 5] = [
+    ("check", "next"),
+    ("run", "canonical"),
+    ("run", "engine"),
+    ("run", "cpp"),
+    ("run", "interp"),
+];
+
+/// A case's one verdict: its first row in [`DECIDES`] order that doesn't pass.
+pub fn one_verdict(rows: &[Said]) -> (&'static str, String) {
+    let at = |r: &Said| DECIDES.iter().position(|d| *d == (r.stage, r.config));
+    let mut rows: Vec<&Said> = rows.iter().collect();
+    rows.sort_by_key(|r| at(r));
+    (rows.iter())
+        .find(|r| r.verdict != "pass")
+        .map_or(("pass", String::new()), |r| (r.verdict, r.detail.clone()))
+}
+
+/// A case's rows, what its deciding run printed, and that run's stdout. Every form runs, so a
+/// case says how each one fared, not only the first that failed.
+pub fn judged(
+    path: &Path,
+    text: &str,
+    expect: Expect,
+    ask: Ask,
+    limit: Duration,
+) -> (Vec<Said>, String, String) {
+    let input = header_input(text);
+    let forms = (ask == Ask::Run).then(|| Forms::new(path, &input, limit));
+    let raw = match &forms {
+        Some(forms) => forms.raw(),
+        None => next(path, &["--check", "--json"], &input, limit),
+    };
+    let (raw, diags) = diagnosed(raw);
+    // Past the reference interpreter's depth cap (exit 5) no oracle run exists: the engine stands
+    // in for it, compared against the C++ alone, and the case is `too-deep`, never a pass.
+    let deep = raw.status == Some(5);
+    let (raw, diags) = match &forms {
+        Some(forms) if deep => diagnosed(forms.form("engine", &["--engine", "--trace"])),
+        _ => (raw, diags),
+    };
+    let first = |s: &str| s.lines().next().unwrap_or("").to_string();
+    let alone = |said: Said| (vec![said], String::new(), String::new());
+    let interp = if deep { "engine" } else { "interpreter" };
+    if let Some((v, d)) = killed_past(deep, interp, &raw, limit) {
+        return alone(check(v, d));
+    }
+    match raw.status {
+        None => unreachable!("a killed run is judged above"),
+        // A refusal beside a coded verdict on the program hides that verdict: the case is
+        // `masked`, refused for the lists but counted apart.
+        Some(4) if diags.iter().any(|d| on_the_program(d).is_some()) => {
+            return alone(check("masked", first(&raw.stdout)))
+        }
+        Some(4) => return alone(check("refused", first(&raw.stdout))),
+        Some(0 | 1 | 3) => {}
+        Some(n) => {
+            let d = format!("the interpreter exited {n}: {}", first(&raw.stderr));
+            return alone(check("crash", d));
+        }
+    }
+    let printed = format!("{}{}", raw.stdout, raw.stderr);
+    let passed = if deep { "too-deep" } else { "pass" };
+    let on_line = |code: &str, line: usize| {
+        diags
+            .iter()
+            .any(|d| on_the_program(d) == Some((line, code)))
+    };
+    if raw.status == Some(1) {
+        let said = match &expect {
+            // A trap the checker finds when it works out a constant (R01.6.1).
+            Expect::Diag { code, line } | Expect::Trap { code, line } if on_line(code, *line) => {
+                check(passed, String::new())
+            }
+            Expect::Exit(1) => check(passed, String::new()),
+            Expect::Diag { code, line } => check(
+                "wrong-error",
+                format!("wanted {code} on line {line}, got: {}", first(&raw.stdout)),
+            ),
+            _ => check("wrong-reject", first(&raw.stdout)),
+        };
+        return (vec![said], printed, raw.stdout.clone());
+    }
+    match &expect {
+        Expect::Diag { code, line } => {
+            let d = format!(
+                "wanted {code} on line {line}, ran and printed: {}",
+                first(&raw.stdout)
+            );
+            return alone(check("wrong-accept", d));
+        }
+        Expect::Exit(1) => return alone(check("wrong-accept", "wanted exit 1".into())),
+        Expect::Trap { .. } | Expect::Exit(3) if ask != Ask::Run => {
+            let d = "a trap asked of a command that runs nothing".into();
+            return alone(check("wrong-output", d));
+        }
+        Expect::Ok | Expect::Exit(0) if ask != Ask::Run => {
+            return (
+                vec![check(passed, String::new())],
+                printed,
+                raw.stdout.clone(),
+            )
+        }
+        _ => {}
+    }
+    let mut rows = vec![check("pass", String::new())];
+    let forms = forms.unwrap_or_else(|| Forms::new(path, &input, limit));
+    let same =
+        |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
+    let agrees = |config, form: &str, ran: &Ran| match killed(form, ran, limit) {
+        Some((v, d)) => run(config, v, d),
+        None if same(&raw, ran) => run(config, "pass", String::new()),
+        None => run(
+            config,
+            "split",
+            format!(
+                "{form}: exit {:?}: {} {}",
+                ran.status,
+                first(&ran.stdout),
+                first(&ran.stderr)
+            ),
+        ),
+    };
+    if !deep {
+        let canon = forms.form("canonical", &["--canonical", "--trace"]);
+        rows.push(agrees("canonical", "canonical IR", &canon));
+        let engine = forms.form("engine", &["--engine", "--trace"]);
+        rows.push(agrees("engine", "engine", &engine));
+    }
+    // C++ only when asked (`CPL_NEXT_CXX`): its g++ build is most of a run's time.
+    if cfg().cxx {
+        rows.push(cpp_row(path, text, &input, &forms, &raw, deep, limit));
+    }
+    let trapped = raw.status == Some(3);
+    let trap = || first(trap_line(&raw.stderr));
+    let (v, d) = match expect {
+        Expect::Ok | Expect::Exit(0) if !trapped => (passed, String::new()),
+        Expect::OkOutput(want) if !trapped && raw.stdout.trim_end_matches('\n') == want => {
+            (passed, String::new())
+        }
+        Expect::Exit(3) if trapped => (passed, String::new()),
+        Expect::OkOutput(want) if !trapped => (
+            "wrong-output",
+            format!("wanted {want:?}, got {:?}", raw.stdout),
+        ),
+        Expect::Ok | Expect::Exit(0) | Expect::OkOutput(_) => ("wrong-trap", trap()),
+        Expect::Trap { code, line } if trapped => {
+            let at = format!("trap: {code}: line {line}:");
+            match raw.stderr.lines().any(|l| l.starts_with(&at)) {
+                true => (passed, String::new()),
+                false => (
+                    "wrong-trap",
+                    format!(
+                        "wanted {code} on line {line}, got: {}",
+                        trap_line(&raw.stderr)
+                    ),
+                ),
+            }
+        }
+        Expect::Trap { code, line } => (
+            "wrong-output",
+            format!("wanted {code} on line {line}, ran to the end"),
+        ),
+        Expect::Exit(3) => ("wrong-output", "wanted a trap, ran to the end".into()),
+        Expect::Diag { .. } | Expect::Exit(_) => {
+            ("wrong-output", "an expectation settled above".into())
+        }
+    };
+    rows.push(run("interp", v, d));
+    (rows, printed, raw.stdout.clone())
+}
+
+/// The C++ row: the build, run (beside its interactor, if it has one), agreeing with the
+/// interpreter on what it printed and how it ended.
+pub fn cpp_row(
+    path: &Path,
+    text: &str,
+    input: &[u8],
+    forms: &Forms,
+    raw: &Ran,
+    deep: bool,
+    limit: Duration,
+) -> Said {
+    let first = |s: &str| s.lines().next().unwrap_or("").to_string();
+    let flags = [&CXX_FLAGS[..], &["c++"]].concat();
+    let no_cxx = |e: String| {
+        run(
+            "cpp",
+            "no-cxx",
+            e.lines().take(4).collect::<Vec<_>>().join(" | "),
+        )
+    };
+    let bin = match cxx::build(forms.cpp().as_bytes(), &flags) {
+        Ok((bin, _)) => bin,
+        Err(e) => return no_cxx(e),
+    };
+    let judge = cpl_judge::resolve(path, text, None).ok();
+    let interactor = forms.judge_cpp();
+    let built = match &interactor {
+        Some(j) => match cxx::build(j.as_bytes(), &flags) {
+            Ok((judge, _)) => run_judged(&bin, &judge, &forms.dir.join("in"), limit),
+            Err(e) => return no_cxx(e),
+        },
+        None => run_kept_on(&bin, judge.as_ref(), input, limit),
+    };
+    if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
+        return run("cpp", v, d);
+    }
+    // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
+    pub fn ended(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
+        let lines = r.stderr.lines().filter(|l| !l.starts_with("call stack: "));
+        (r.status, &r.stdout, lines.collect())
+    }
+    // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
+    // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
+    let agree = match &interactor {
+        Some(_) => (raw.status, &raw.stdout) == (built.status, &built.stdout),
+        None => ended(raw) == ended(&built),
+    };
+    match agree {
+        true => run("cpp", "pass", String::new()),
+        false => run(
+            "cpp",
+            "split",
+            format!(
+                "C++: exit {:?}: {} {}",
+                built.status,
+                first(&built.stdout),
+                first(&built.stderr)
+            ),
+        ),
+    }
+}
+
+/// The line saying how a run trapped: `trap: CODE: line N: message`.
+pub fn trap_line(stderr: &str) -> &str {
+    stderr
+        .lines()
+        .find(|l| l.starts_with("trap: "))
+        .unwrap_or("")
+}

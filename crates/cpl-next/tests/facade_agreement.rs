@@ -7,8 +7,7 @@
 //! owner is the lane of the cpl-next layer behind the differing answer (coordinator,
 //! 2026-11-28). A query joins the list in the commit that gives both facades its signature.
 
-#[path = "support/shard.rs"]
-mod shard;
+use cpl_cases::shard;
 
 use cpl_cases::{discover, header_values, parse_header, Expect};
 use cpl_diag::{LineIndex, Severity};

@@ -3,6 +3,8 @@
 //! (plan/next/design/testing.md).
 
 pub mod header;
+pub mod run;
+pub mod shard;
 pub mod status;
 
 use std::path::{Path, PathBuf};

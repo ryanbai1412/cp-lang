@@ -1,15 +1,16 @@
 //! Whether a cpl-next binary embeds this checkout's `std/` (coordinator 07:17 11-29).
 
+use super::cfg;
 use std::path::Path;
 use std::process::Command;
 
 /// Panics unless `bin` carries this checkout's `std/`: a shared CARGO_TARGET_DIR can keep a
 /// cpl-next built from another checkout's std (coordinator 07:17), and a run measured with it
 /// would be that checkout's. The hash is `cpl-next --std-hash`'s (scripts/next_std_hash.py).
-pub fn same_std(bin: &str) {
+pub fn same_std(bin: &Path) {
     static CHECKED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     CHECKED.get_or_init(|| {
-        let std = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
+        let std = cfg().root.join("std");
         let out = Command::new(bin)
             .arg("--std-hash")
             .output()
@@ -17,9 +18,11 @@ pub fn same_std(bin: &str) {
         let built = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let tree = tree_std_hash(&std);
         assert_eq!(
-            built, tree,
-            "{bin} carries std {built}, but this checkout's std/ is {tree}: it was built from \
-             another checkout's std; rebuild it here or use a per-checkout CARGO_TARGET_DIR"
+            built,
+            tree,
+            "{} carries std {built}, but this checkout's std/ is {tree}: it was built from \
+             another checkout's std; rebuild it here or use a per-checkout CARGO_TARGET_DIR",
+            bin.display()
         );
     });
 }

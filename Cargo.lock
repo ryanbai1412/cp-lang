@@ -15,6 +15,12 @@ dependencies = [
 [[package]]
 name = "cpl-cases"
 version = "0.3.0"
+dependencies = [
+ "cpl-env",
+ "cpl-json",
+ "cpl-judge",
+ "cpl-wait",
+]
 
 [[package]]
 name = "cpl-check"
