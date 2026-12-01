@@ -14,7 +14,7 @@ CI splits --fast across parallel jobs (.github/workflows/ci.yml):
   tests:doc         the doctests
   tests:<partition> that nextest partition (e.g. tests:hash:1/12), or tests:time:k/n,
                     shard k of n dealt by research/perf/ci-test-times.json
-Unset runs all of --fast. With --full, `full` runs only the --full suites (ci-slow.yml).
+Unset runs all of --fast. With --full, `full` runs only the --full suites (nightly.yml).
 """
 from __future__ import annotations
 

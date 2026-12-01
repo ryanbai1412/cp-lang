@@ -1,7 +1,7 @@
 name: dreams
 
 # Every main tip's dreams against their accepted C++, in a queue of their own:
-# in ci-slow.yml they waited behind 90-240 min jobs and every run in between
+# in ci-slow.yml (now nightly.yml) they waited behind 90-240 min jobs and every run in between
 # was cancelled. A red here holds edge (scripts/release/shippable.sh).
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
   # (problem-packages/R10): a std or compiler change can break a dream whose
   # file didn't change, and the corpus gate's static modes can't see that.
   # Too slow for ci.yml's 3 minutes, so it queues on its own: a tip waits
-  # for the run before it, never for ci-slow's hour-long jobs (ci/R41).
+  # for the run before it, never for nightly's hour-long jobs (ci/R41).
   dreams:
     name: every dream agrees with its C++ (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest

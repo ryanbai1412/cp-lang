@@ -915,7 +915,7 @@ def max_short_of(job):
 
 def max_short_mode(args):
     """Every v03 port's --max against its Bounds (max_short), -j at a time: a `cpl run` of
-    each, too slow for the commit tier, so ci-slow.yml runs it. `--write` records them in
+    each, too slow for the commit tier, so nightly.yml runs it. `--write` records them in
     research/corpus-max-short.json for the shrink-only corpus_max_short and corpus_max_unread
     counters; without it, a record that differs from what it measures fails."""
     import concurrent.futures

@@ -8,7 +8,7 @@ default:
 check:
     cargo xtask check
 
-# The old fast gate, which full.yml's gate parts run.
+# The old fast gate, which nightly.yml's gate parts run.
 check-old:
     scripts/check.sh --fast
 
@@ -20,7 +20,7 @@ check-commit:
 check-full:
     scripts/check.sh --full
 
-# The wall-clock budgets (CI: ci-slow `timing`; they report, never block).
+# The wall-clock budgets (CI: nightly `timing`; they report, never block).
 check-timing:
     scripts/check.sh --timing
 
@@ -33,16 +33,16 @@ old-same base:
 spec-gate *args:
     uv run --quiet python scripts/spec-gate.py {{args}}
 
-# Which tests cover which rule (CI: ci-slow `coverage`).
+# Which tests cover which rule (CI: nightly `coverage`).
 coverage-matrix *args:
     uv run --quiet python scripts/coverage-matrix.py {{args}}
 
-# The mutation score of one file against its tests (CI: ci-slow `dap-mutants`).
+# The mutation score of one file against its tests (CI: nightly `dap-mutants`).
 mutation-score *args:
     uv run --quiet python scripts/mutation-score.py {{args}}
 
 # Every std conformance case and std doc example as C++ under ASan, UBSan and
-# _GLIBCXX_DEBUG; fails on any report (CI: ci-slow `std-sanitize`).
+# _GLIBCXX_DEBUG; fails on any report (CI: nightly `std-sanitize`).
 std-sanitize *args:
     cargo run --release -q -p cpl-conform -- sanitize {{args}}
 
@@ -51,11 +51,11 @@ std-sanitize *args:
 std-compose *args:
     uv run --quiet python scripts/std-compose.py {{args}}
 
-# LSP request latency, in release (CI: ci-slow `lsp-latency`).
+# LSP request latency, in release (CI: nightly `lsp-latency`).
 lsp-latency:
     cargo test --release -p cpl-lsp --test latency -- --nocapture
 
-# `cpl` cold-start time, in release (CI: ci-slow `lsp-latency`).
+# `cpl` cold-start time, in release (CI: nightly `lsp-latency`).
 cold-start:
     cargo test --release -p cpl-cli --test cold_start -- --nocapture
 
@@ -111,11 +111,11 @@ vscode-integration:
     cd editors/vscode && npm ci --no-audit --no-fund
     cd editors/vscode && if command -v xvfb-run >/dev/null; then xvfb-run -a npm run test:integration; else npm run test:integration; fi
 
-# The stress and time-travel debugger tests (CI: debugger-loop.yml `loop`).
+# The stress and time-travel debugger tests (CI: nightly.yml `loop`).
 debugger-loop:
     cargo nextest run --no-fail-fast -p cpl-stress -p cpl-cli --test debugger --test runtime_errors --test stress_bench
 
-# Neovim's stress loop and nvim-dap time travel against debug cpl (CI: debugger-loop.yml `loop`).
+# Neovim's stress loop and nvim-dap time travel against debug cpl (CI: nightly.yml `loop`).
 neovim-stress-loop tmp="target/tmp":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -141,7 +141,7 @@ workflow-lint:
     command -v shellcheck >/dev/null || { echo "workflow-lint: needs shellcheck on PATH"; exit 1; }
     actionlint
 
-# The JetBrains plugin (CI: jetbrains.yml, release.yml). The fetch is the one retried
+# The JetBrains plugin (CI: nightly.yml, release.yml). The fetch is the one retried
 # step, network only; the build and tests then run once, offline.
 jetbrains-fetch *flags:
     cd editors/jetbrains && . ../../scripts/retry.sh && retry ./gradlew --no-daemon --init-script ../../scripts/gradle-mirror.init.gradle prefetch {{flags}}
@@ -162,7 +162,7 @@ jetbrains-handshake cpl="target/debug/cpl":
 acceptance *args:
     uv run --quiet python research/acceptance/regress.py {{args}}
 
-# Follow getting-started from a fresh install on this OS (CI: acceptance.yml `install-cli`).
+# Follow getting-started from a fresh install on this OS (CI: nightly.yml `install-cli`).
 acceptance-steps os:
     research/acceptance/ci-steps.sh "{{os}}"
 

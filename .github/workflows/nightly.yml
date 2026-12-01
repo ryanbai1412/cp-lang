@@ -1,32 +1,37 @@
-# The full tier (handbook/design/v3/reference.md R-L6): everything ci.yml does not run, on
-# main pushes; it never blocks a land. Shrinks as the old pipeline is deleted.
-name: full
+# The nightly tier (plan/next/design/testing.md, tier N): every suite too slow for
+# ci.yml's blocking ten minutes, once a day on main's tip. dreams.yml stays apart: it
+# queues on its own and holds edge (ci/R41).
+name: nightly
 
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "17 9 * * *"
   workflow_dispatch:
+    inputs:
+      filter:
+        description: os job's nextest filterset (default every test)
+        default: all()
+      stress:
+        description: os job runs each selected test this many times (nextest --stress-count); empty runs each once
+        default: ""
+      model:
+        description: writable-from-docs runs only when a model ID is given (e.g. gpt-5.4)
+        default: ""
 
 permissions:
   contents: read
 
-# Every Rust job restores the newest target/ its group saved on main (dev:
-# tests, conform, timing; clippy: checks; release: site), and
-# .github/actions/setup-rust re-stamps only the files changed since, so cargo
-# rebuilds only the crates and test binaries whose inputs changed.
 env:
   CARGO_INCREMENTAL: "0"
   TARGET_KEY: target-ci-v3
 
-# On main a started run always finishes, and at most one more waits: a newer
-# push replaces the waiting run, so CI checks the newest tip next instead of
-# queueing every commit; the infra sheriff bisects a red run's range. A newer
-# push to a pull request cancels the older run.
 concurrency:
-  group: full-${{ github.ref }}
-  cancel-in-progress: true
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  # --- full: the slow suites, editors, CLI on every OS, site ---
+
   gate:
     name: gate (${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -103,7 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CPL_GATE_PART: ${{ matrix.part }}
           CPL_CONFORM_PREV: ${{ startsWith(matrix.part, 'conform:') && 'target/conform-prev.json' || '' }}
-          CPL_DERIVED_HEALED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '1' || '' }}
+          CPL_DERIVED_HEALED: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
         # The shell timeout fails the step and leaves the cache saves below to run;
         # the step's own timeout cancels the job and skips them.
         # vmstat samples memory, swap and CPU every 20 s for the step below.
@@ -444,13 +449,73 @@ jobs:
 
   # JetBrains: the plugin builds, and its tests run in a headless IDE against
   # the real `cpl` (file type, highlighting, the LSP server, run configurations).
-  # Milestone 1 requires JetBrains, so it blocks main. It lives in its own
-  # file so a ci.yml edit doesn't count as a plugin change.
+  # The plugin's Gradle build runs only when the plugin, its build inputs or
+  # `cpl lsp` changed since main's last green ci.yml run.
   jetbrains:
-    uses: ./.github/workflows/jetbrains.yml
+    name: jetbrains (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read
+    # Gradle is not cached: with three IDEs its home is 8+ GB of the repo's
+    # 10 GB and evicted the Rust target/ caches; cold runs resolve through the
+    # Maven mirror and back off on a 429.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: astral-sh/setup-uv@v6
+      - name: Does this change touch the plugin?
+        id: plugin
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          . scripts/retry.sh
+          build=true
+          case $EVENT in
+            pull_request) base=$PR_BASE ;;
+            push) base=$(retry gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha') ;;
+            *) base= ;;
+          esac
+          if [ -n "$base" ] && files=$(git diff --name-only "$base" "$GITHUB_SHA") \
+            && ! printf '%s\n' "$files" | grep -qE '^(editors/jetbrains/|crates/cpl-lsp/|crates/cpl-syntax/|scripts/gradle-mirror|\.github/workflows/nightly\.yml)'; then
+            build=false
+          fi
+          echo "plugin build since ${base:-(none)}: $build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: neovim
+      - uses: actions/setup-java@v4
+        if: steps.plugin.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build cpl
+        run: cargo build -p cpl-cli
+      - name: Plugin build and tests
+        if: steps.plugin.outputs.build == 'true'
+        shell: bash
+        run: just jetbrains-fetch && just jetbrains-gradle buildPlugin test
+      - name: Free IntelliJ IDEA gets a diagnostic and a completion through LSP4IJ
+        if: runner.os == 'Linux' && steps.plugin.outputs.build == 'true'
+        shell: bash
+        run: just jetbrains-fetch -PfreeIde && just jetbrains-gradle test -PfreeIde --tests dev.cplang.ide.CpLsp4ijTest
+      - name: Plugin verifies against IntelliJ IDEA Community and Ultimate
+        if: runner.os == 'Linux' && steps.plugin.outputs.build == 'true'
+        shell: bash
+        run: just jetbrains-verify
+      - name: The server handshake the plugin starts
+        run: just jetbrains-handshake
 
   # The other editor setups (Emacs, Helix, Zed) and the tree-sitter grammar they
   # share, each against the real `cpl lsp` with the request matrix tier 1 runs.
@@ -495,7 +560,7 @@ jobs:
   # commit's Domain trailer, then CI is dispatched on the new tip: a push by
   # the Actions token starts no run by itself.
   regen:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -592,7 +657,6 @@ jobs:
   # a crate the old pipeline is built from: the commit tier runs it at land, CI on the tip.
   old-same:
     name: old pipeline behaves as before
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -606,11 +670,11 @@ jobs:
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
-      # A new branch's `before` is all zeros: compare with the tip's parent then.
-      - name: Old pipeline output against the pushed-over tip
+      # Against main a day ago: the commits since the last nightly run.
+      - name: Old pipeline output against main a day ago
         run: |
-          base="${{ github.event.before }}"
-          git cat-file -e "$base^{commit}" 2>/dev/null || base=$(git rev-parse HEAD~1)
+          base=$(git rev-list -1 --before="25 hours" HEAD)
+          [ -n "$base" ] || base=$(git rev-parse HEAD~1)
           just old-same "$base"
 
   cpl-build:
@@ -843,7 +907,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('.wasm-size/last') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RATCHET: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'lower' || 'check' }}
+          RATCHET: ${{ github.ref == 'refs/heads/main' && 'lower' || 'check' }}
         run: just wasm-ratchet "$RATCHET" "$RUNNER_TEMP/wasm-names/cpl.wasm" .wasm-size/sizes
       - name: Typecheck
         run: just web-typecheck
@@ -936,3 +1000,368 @@ jobs:
           chmod +x "$CPL"
           pnpm exec playwright install --with-deps chromium
           node tests/run.mjs ${{ matrix.suites }}
+
+  # --- ci-slow: wall-clock budgets, coverage, mutants, sanitizers, latency ---
+
+  # Timing budgets report here and never turn main red (decision 225).
+  timing:
+    name: wall-clock budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - name: Wall-clock budgets
+        run: just check-timing
+
+  # The --full suites: fuzzers, metamorphic, flakes, speed, every judge's
+  # flags, case-bugs (scripts/ci.py STEPS["full"]); no other job runs them.
+  full:
+    name: the --full suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - name: The --full suites
+        env:
+          CPL_GATE_PART: full
+        run: just check-full
+
+  # Each v03 --max input reaches its port's Bounds: a `cpl run` per port, too slow for the
+  # commit tier. A finding the record doesn't hold fails; corpus_max_short only shrinks.
+  max-short:
+    name: every --max input reaches its Bounds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: release
+      - name: Build cpl
+        run: cargo build --profile ci --bin cpl
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: just@1.59.0
+      - name: --max inputs against research/corpus-max-short.json
+        run: just corpus-max-short --cpl target/ci/cpl -j "$(nproc)"
+
+  # Coverage of each crate by its own tests and by all (handbook/process/quality.md#how-suites-are-measured).
+  coverage:
+    name: coverage matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          add: component add llvm-tools-preview
+          shared-key: coverage
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152 cargo-llvm-cov@0.9.2
+      - name: Coverage matrix
+        run: just coverage-matrix -o target/coverage | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-matrix
+          path: target/coverage/
+
+  # Mutation score: one-line compiler mutants against the conformance suite
+  # (handbook/guidelines/conformance-checklist.md, conformance/R9).
+  mutants:
+    name: mutation score
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: mutants
+      - name: Mutation score
+        run: just spec-gate mutants --n 12 --seed ${{ github.run_number }} --work target/mutants --out target/mutants.md && tee -a "$GITHUB_STEP_SUMMARY" < target/mutants.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation-score
+          path: target/mutants.md
+
+  # The debugger suites catch real debugger bugs: every viable mutant of
+  # the DAP adapter must fail tests/dap.rs (handbook/domains/debugger.md).
+  dap-mutants:
+    name: dap mutation score
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: mutants
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-mutants@27.1.0
+      - name: DAP mutation score
+        run: just mutation-score -p cpl-cli -f crates/cpl-cli/src/dap.rs --test dap --min 1.0 -o target/dap-mutants | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # No undefined behaviour in emitted std code: every std conformance case
+  # and std doc example, as C++ under ASan, UBSan and _GLIBCXX_DEBUG, runs
+  # without a report (handbook/domains/stdlib.md).
+  std-sanitize:
+    name: std under sanitizers
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: release
+      - name: Std conformance and doc examples under ASan and UBSan
+        run: just std-sanitize
+
+  # The editor's latency budgets on each OS, in the optimized build people
+  # run. Its own job, so its release build doesn't lengthen the cli job.
+  lsp-latency:
+    name: lsp latency (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: lsp-latency
+      - name: LSP latency (release)
+        run: just lsp-latency
+      - name: Cold start of every command (release)
+        run: just cold-start
+
+  # --- os: every test on every OS ---
+
+  os:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: GCC as g++
+        if: runner.os == 'macOS'
+        run: |
+          gxx=$(printf '%s\n' "$(brew --prefix)"/bin/g++-[0-9]* | sort -V | tail -1)
+          mkdir -p ~/gcc-bin && ln -sf "$gxx" ~/gcc-bin/g++ && echo ~/gcc-bin >>"$GITHUB_PATH"
+      - name: Compiler versions
+        run: g++ --version | head -1 && rustc --version
+      - name: Workspace tests
+        env:
+          FILTER: ${{ inputs.filter || 'all()' }}
+          STRESS: ${{ inputs.stress }}
+        run: just test --no-fail-fast -E "$FILTER" ${STRESS:+--stress-count "$STRESS"}
+
+  # --- acceptance: getting-started from a fresh install ---
+
+  install-cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            justfile
+            .github/actions
+            scripts/install-tools.sh
+            scripts/retry.sh
+            research/acceptance
+            editors/lsp-*
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: just@1.59.0
+      - name: Install from the site
+        if: runner.os != 'Windows'
+        run: curl -fsSL https://cp-lang.org/install.sh | sh
+      - name: Install from the site (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& ([scriptblock]::Create((irm https://cp-lang.org/install.ps1)))'
+      - name: Put the installer's bin folder on PATH for later steps
+        shell: bash
+        run: echo "$HOME/.cpl/bin" >> "$GITHUB_PATH"
+      - name: Follow getting-started
+        shell: bash
+        run: just acceptance-steps "${{ runner.os }}" | tee "ci-${{ runner.os }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-${{ runner.os }}
+          path: ci-${{ runner.os }}.json
+
+  # --- debugger: the stress and time-travel loops in each editor ---
+
+  debugger-loop:
+    name: loop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: debugger-loop
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - name: GCC as g++
+        if: runner.os == 'macOS'
+        run: |
+          gxx=$(printf '%s\n' "$(brew --prefix)"/bin/g++-[0-9]* | sort -V | tail -1)
+          mkdir -p ~/gcc-bin && ln -sf "$gxx" ~/gcc-bin/g++ && echo ~/gcc-bin >>"$GITHUB_PATH"
+      - name: Compiler versions
+        run: (g++ --version || echo "no g++") | head -1 && rustc --version
+      - name: Stress loop tests
+        run: just debugger-loop
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: v0.12.6
+      - name: Neovim stress loop and time travel
+        run: |
+          cargo build -p cpl-cli
+          just neovim-stress-loop "$RUNNER_TEMP"
+      - name: Vim stress loop
+        if: runner.os != 'Windows'
+        run: just vim-stress-loop
+
+  # The same loop through the VS Code commands (cp.stress, cp.runAllSamples), in the
+  # extension-host suite against the real `cpl lsp`; ci.yml's vscode job runs it too.
+  debugger-vscode:
+    name: vscode (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: neovim
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build cpl
+        run: cargo build -p cpl-cli
+      - name: Extension integration tests
+        shell: bash
+        working-directory: editors/vscode
+        run: just vscode-integration
+
+  # The run configurations' stress then test, on each OS's own JDK and paths.
+  debugger-jetbrains:
+    name: jetbrains (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: neovim
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build cpl
+        run: cargo build -p cpl-cli
+      - name: Plugin smoke tests
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then CPL=$(cygpath -w "$GITHUB_WORKSPACE/target/debug/cpl.exe"); export CPL; fi
+          just jetbrains-fetch && just jetbrains-gradle test --tests dev.cplang.ide.CpPluginSmokeTest
+
+  # --- writable-from-docs ---
+
+  writable-from-docs:
+    # An LLM eval: only when dispatched with a model.
+    if: github.event_name == 'workflow_dispatch' && inputs.model != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - uses: ./.github/actions/setup-rust
+
+      - name: Build cpl-cli
+        run: cargo build -p cpl-cli
+
+      - name: Fetch unseen benchmark statements
+        run: |
+          uv run --quiet python - << 'PY'
+          import json, subprocess
+          from pathlib import Path
+          ids = json.loads(Path("research/writable-from-docs-set.json").read_text())["problems"]
+          subprocess.run(["python3", "scripts/fetch-statement.py", *ids], check=False)
+          PY
+
+      - name: Run writable-from-docs benchmark against ratchet
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          MODEL="${{ inputs.model }}"
+          uv run --quiet python scripts/writable-from-docs.py \
+            --manifest research/writable-from-docs-set.json \
+            --workers 12 \
+            --model "$MODEL" \
+            --check-ratchet research/writable-from-docs.json \
+            --report writable-from-docs-run.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: writable-from-docs-report
+          path: writable-from-docs-run.md

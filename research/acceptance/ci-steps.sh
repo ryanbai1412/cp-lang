@@ -2,7 +2,7 @@
 # The CLI half of the acceptance run's `install`, `test` and `submit` steps on one OS,
 # following web/content/docs/guides/getting-started.mdx word for word. Prints a JSON
 # object: {"os": ..., "checks": [{"name", "pass", "output"}]}. Run by
-# .github/workflows/acceptance.yml after the site's installer.
+# .github/workflows/nightly.yml after the site's installer.
 set -u
 os="${1:-$(uname -s)}"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"

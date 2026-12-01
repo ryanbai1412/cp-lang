@@ -348,8 +348,8 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("group: dreams-", dreams)
         self.assertIn("cancel-in-progress: false", dreams)
         self.assertIn("corpus-verify --only dream", dreams)
-        with open(os.path.join(ROOT, ".github/workflows/ci-slow.yml"), encoding="utf-8") as f:
-            self.assertNotIn("--only dream", f.read(), "dreams wait behind ci-slow's hour-long jobs (ci/R41)")
+        with open(os.path.join(ROOT, ".github/workflows/nightly.yml"), encoding="utf-8") as f:
+            self.assertNotIn("--only dream", f.read(), "dreams wait behind nightly's hour-long jobs (ci/R41)")
         with open(os.path.join(ROOT, "scripts/release/shippable.sh"), encoding="utf-8") as f:
             self.assertIn("--workflow dreams.yml", f.read())
 

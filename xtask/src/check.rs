@@ -1,5 +1,5 @@
 //! `cargo xtask check` and `cargo xtask test`: the local fast gate (handbook/design/v3/reference.md
-//! R-L3). Tests run on the compiler crates the change reaches; tools' own suites run in full.yml.
+//! R-L3). Tests run on the compiler crates the change reaches; tools' own suites run in nightly.yml.
 use crate::ws;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -141,7 +141,7 @@ fn touched(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
 }
 
 /// The crates whose code `files` touch, and every compiler crate that depends on them. A tool
-/// crate is tested only when touched itself: its integration suites are full.yml's.
+/// crate is tested only when touched itself: its integration suites are nightly.yml's.
 pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     let crates = ws::crates(root);
     let mut dirs: BTreeMap<String, String> = BTreeMap::new();

@@ -392,7 +392,7 @@ fn popcount_on_an_x86_judge_is_one_popcnt() {
 
 /// Every port's C++ for every judge, compiled with that judge's flags.
 /// About a minute on eight cores: a slow test (scripts/ci.py SLOW_TESTS)
-/// that `scripts/check.sh --full` and `--timing` (ci-slow.yml) run.
+/// that `scripts/check.sh --full` and `--timing` (nightly.yml) run.
 /// Each port built for every judge compiles with that judge's flags, in
 /// `MATRIX_SHARDS` tests by `shard_of`.
 const MATRIX_SHARDS: usize = 32;

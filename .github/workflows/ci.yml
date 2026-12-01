@@ -1,5 +1,5 @@
 # The blocking tier (handbook/design/v3/reference.md R-L5): what every main tip must pass,
-# in about 10 minutes. Everything slower is in full.yml, which never blocks a land.
+# in about 10 minutes. Everything slower is in nightly.yml, which never blocks a land.
 name: ci
 
 on:

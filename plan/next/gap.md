@@ -76,9 +76,10 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
   `justfile` runs `status.py`); each is decided when its caller is replaced in p1.3, and ends
   either named by `suite.declared` or deleted.
 - Workflows: `ci.yml` becomes the blocking tier (< 10 min). `full.yml`, `ci-slow.yml`,
-  `dreams.yml`, `acceptance.yml`, `debugger-loop.yml`, `writable-from-docs.yml`, `os.yml` fold
-  into one `nightly.yml` whose failures open debt-ledger rows. `release.yml`, `bin.yml`,
-  `site.yml`, `jetbrains.yml` stay (phase 4). `verdicts.yml` is deleted with the old list
+  `acceptance.yml`, `debugger-loop.yml`, `writable-from-docs.yml`, `os.yml` and the
+  `jetbrains.yml` they called fold into one `nightly.yml` whose failures open debt-ledger rows.
+  `dreams.yml` stays apart: it queues per push and holds edge (`release/shippable.sh`, ci/R41).
+  `release.yml`, `bin.yml`, `site.yml` stay (phase 4). `verdicts.yml` is deleted with the old list
   files (its job moves into `ci.yml`'s status comparison).
 
 ## Spike: what the switch needs from cpl-next's facade (step 4)
