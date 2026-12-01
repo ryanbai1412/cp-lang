@@ -114,6 +114,7 @@ what lets `inc(); print(cnt); inc()` compile. The checker can see that only when
 happens in the frame that owns `cnt`; once the closure is stored or returned, its calls happen
 where nothing sees `cnt`'s owner. Stored mutable state is a struct with a method today; a
 closure that owns and mutates its state (Rust's `FnMut`) is an open question.
+The full from-scratch design, with the corpus counts behind it, is `closures.md`.
 
 ## Traits choose modes per method
 
@@ -181,3 +182,5 @@ tests every pass.
 - 2026-12-01: a consuming operator form (`add(var self, o)`), chosen by `opt` at the operand's
   last use, recorded as a deferred option.
 - 2026-12-01: closure section reworded: a write capture borrows only during each call.
+- 2026-12-01: closure ownership designed from scratch in `closures.md`: writing closures are
+  local (callable and passable, never kept); opaque fn values are treated like an opaque `T`.
