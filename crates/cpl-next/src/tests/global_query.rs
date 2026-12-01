@@ -1,16 +1,15 @@
 //! `global(root, id)` answers a top-level value from the whole top level's check, so a body
 //! checked on its own reads the same type whichever bodies or values were asked for first.
-use crate::linked::{set_std, Declared, Global};
+use crate::linked::{Declared, Global};
 use cpl_contract::FileId;
 use cpl_next_db::db::Db;
 use cpl_next_db::items::Source;
-use cpl_next_decls::modules::{self, PROGRAM};
+use cpl_next_decls::modules::PROGRAM;
 
 const BASE: &str = "let n = 5\nlet big = n > 2\n";
 
 fn held(src: &str) -> (Db, FileId) {
-    let (db, root) = (Db::default(), FileId::new(PROGRAM));
-    set_std(&db, &modules::std_texts(None)).unwrap();
+    let (db, root) = (super::warm(), FileId::new(PROGRAM));
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db, root)
 }

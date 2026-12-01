@@ -33,7 +33,7 @@ fn a_body_edit_leaves_decls_equal() {
 }
 
 #[test]
-fn a_signature_edit_changes_decls() {
+fn slow_a_signature_edit_changes_decls() {
     for edit in [
         BASE.replace("fn f(x: Int) -> Int", "fn f(x: Int, z: Int) -> Int"),
         BASE.replace("fn g(y: Int) -> Int", "fn g(y: Int) -> Bool"),
@@ -55,7 +55,7 @@ const WIDE: [&str; 3] = [
 /// Two databases build the same answer, whatever order their maps keep: syms are numbered,
 /// and views filled, in name order.
 #[test]
-fn equal_programs_from_two_databases_give_equal_decls() {
+fn slow_equal_programs_from_two_databases_give_equal_decls() {
     for src in [BASE].into_iter().chain(WIDE) {
         let ((a, ra), (b, rb)) = (held(src), held(src));
         let (x, y) = (
@@ -68,7 +68,7 @@ fn equal_programs_from_two_databases_give_equal_decls() {
 
 /// An edit to one std module parses that module again and no other.
 #[test]
-fn a_std_edit_parses_only_its_module() {
+fn slow_a_std_edit_parses_only_its_module() {
     let (db, root) = held(BASE);
     let texts = modules::std_texts(None);
     db.get::<Declared>(&root).unwrap();
@@ -89,7 +89,7 @@ fn std_reads(db: &Db, texts: &[(String, Arc<str>)]) -> Vec<modules::StdForms> {
 /// An edit inside one std fn's body reads that module again, to an equal answer, and no
 /// other: the forms hold no body the declarations don't read.
 #[test]
-fn a_std_body_edit_reads_one_module_to_an_equal_answer() {
+fn slow_a_std_body_edit_reads_one_module_to_an_equal_answer() {
     let (db, root) = held(BASE);
     let texts = modules::std_texts(None);
     db.get::<Declared>(&root).unwrap();
@@ -109,7 +109,7 @@ fn a_std_body_edit_reads_one_module_to_an_equal_answer() {
 /// A body edit that writes no new record reads only its module's `std_records` again, to an
 /// equal answer; one that writes a new record shape changes that module's answer alone.
 #[test]
-fn a_std_body_edit_writes_its_records_again_and_no_others() {
+fn slow_a_std_body_edit_writes_its_records_again_and_no_others() {
     let (db, root) = held(BASE);
     let texts = modules::std_texts(None);
     let records = |db: &Db| -> Vec<modules::StdWritten> {
@@ -144,7 +144,7 @@ fn a_std_body_edit_writes_its_records_again_and_no_others() {
 /// An edit off a std module's `use` lines leaves every module's `std_imports` answer equal,
 /// and an edit to one changes that module's.
 #[test]
-fn a_std_edit_off_its_uses_leaves_its_imports_equal() {
+fn slow_a_std_edit_off_its_uses_leaves_its_imports_equal() {
     let (db, root) = held(BASE);
     let texts = modules::std_texts(None);
     let imports = |db: &Db| -> Vec<modules::StdUses> {

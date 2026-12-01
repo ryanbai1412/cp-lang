@@ -18,9 +18,22 @@ fn answered(db: &Db, root: &FileId, f: ty::FnId) -> Option<check::TypedFn> {
         .map(|a| a.0.typed.clone())
 }
 
+/// A database with std set and a small program's std answers made once per test process; each test gets its own fork
+/// (handbook/design/v2/09: a test that checks std itself is a bug).
+pub(crate) fn warm() -> Db {
+    static WARM: std::sync::OnceLock<Db> = std::sync::OnceLock::new();
+    let db = WARM.get_or_init(|| {
+        let db = Db::default();
+        crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
+        let root = program(&db, "print(1)\n", &Roots::std());
+        let _ = crate::compile(&db, &root, false, &Build::program(None, Checks::CHECKED));
+        db
+    });
+    db.fork()
+}
+
 fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
-    let db = Db::default();
-    crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
+    let db = warm();
     let root = program(&db, src, roots);
     (db, root)
 }
@@ -1260,7 +1273,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
 /// A session answers from its snapshot alone: a changed program is a new snapshot sharing std,
 /// and the old session's answers stay what they were.
 #[test]
-fn a_session_answers_from_its_snapshot() {
+fn slow_a_session_answers_from_its_snapshot() {
     use crate::facade::{Layer, Session, Snapshot, Verdict};
     let ok = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", "print(1 + 2)\n");
     let bad = ok.with_file("program.cp", "print(nope)\n");
@@ -1431,7 +1444,7 @@ fn a_trait_argument_takes_the_marks_of_its_argument() {
 }
 
 #[test]
-fn type_at_reads_the_typed_tree() {
+fn slow_type_at_reads_the_typed_tree() {
     use crate::facade::{Session, Snapshot};
     let src = "fn twice(n: Int) -> Int:\n    n * 2\n\nlet b = 3 < 4\nlet c = twice(3)\n";
     let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
@@ -1590,7 +1603,7 @@ fn an_unknown_name_offers_the_closest_in_scope() {
 }
 
 #[test]
-fn dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
+fn slow_dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
     let open = |src: &str| {
         facade::Session::open(
             facade::Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src),
@@ -1618,7 +1631,7 @@ fn dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
 }
 
 #[test]
-fn dump_own_shows_what_each_binding_freezes_and_lends() {
+fn slow_dump_own_shows_what_each_binding_freezes_and_lends() {
     let open = |src: &str| {
         facade::Session::open(
             facade::Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src),
@@ -1719,7 +1732,7 @@ fn a_storage_past_the_judges_memory_fails_alike_everywhere() {
 }
 
 #[test]
-fn the_memory_limit_is_the_judge_the_snapshot_is_built_for() {
+fn slow_the_memory_limit_is_the_judge_the_snapshot_is_built_for() {
     use crate::facade::{Session, Snapshot};
     let src =
         "let n: 1..=1e9 = read()\ndomain V = 0..n\nlet a: [V]Int = [V].filled(0)\nprint(a[V(0)])\n";
@@ -1859,7 +1872,7 @@ fn a_lambda_names_the_copy_that_makes_it() {
 /// The checks a program is built with come from its snapshot (contract 0): the same file is
 /// a release build in one snapshot and a checked one in the other.
 #[test]
-fn the_snapshot_says_which_checks_a_build_keeps() {
+fn slow_the_snapshot_says_which_checks_a_build_keeps() {
     use crate::facade::{Session, Snapshot};
     let src = "let z = 0\nprint(7 / z)\nprint(1)\n";
     let file = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
@@ -1908,7 +1921,7 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
 /// struct, trait, const and context has another number, programs compile to the same C++,
 /// print the same and say the same (contracts/02-declarations.md, "Ids").
 #[test]
-fn ids_numbered_in_reverse_change_no_output() {
+fn slow_ids_numbered_in_reverse_change_no_output() {
     let renumbered = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
         db.set::<modules::StdKeysSalt>((), 1).unwrap();
@@ -1953,7 +1966,7 @@ fn closure_sets_settle_without_repeating_reads() {
 /// `next_hidden_generic_copies` counts it. This is the fast local guard, not the count: over
 /// the std model cases and core-05's ownership cases, each site found must be listed.
 #[test]
-fn hidden_generic_copies_are_listed() {
+fn slow_hidden_generic_copies_are_listed() {
     let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let passing = std::fs::read_to_string(here.join("tests/passing.txt")).unwrap();
     let ids: Vec<&str> = (passing.lines())
@@ -2093,7 +2106,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
 }
 
 #[test]
-fn a_constant_cycle_is_said_once_whatever_its_order() {
+fn slow_a_constant_cycle_is_said_once_whatever_its_order() {
     use crate::facade::{Layer, Session, Snapshot};
     for src in [
         "const A = B + 1\nconst B = A + 1\nprint(A)\n",

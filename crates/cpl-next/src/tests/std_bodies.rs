@@ -6,7 +6,7 @@ use super::*;
 /// Every std module's diagnostics are the same from its group, checked over std alone, as
 /// from a program that loads only that module and checks its bodies.
 #[test]
-fn a_std_group_checked_alone_says_what_each_module_does() {
+fn slow_a_std_group_checked_alone_says_what_each_module_does() {
     let db = Db::default();
     crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
     let text = |ds: &[Diag]| ds.iter().map(|d| d.to_string()).collect::<Vec<String>>();

@@ -54,6 +54,7 @@ pub trait Input: 'static {
 /// The revision a read answer last changed in; `u64::MAX` when it can no longer be read.
 type Dep = Arc<dyn Fn(&Db) -> u64 + Send + Sync>;
 
+#[derive(Clone)]
 struct Memo<V> {
     value: V,
     deps: Vec<Dep>,
@@ -68,7 +69,7 @@ struct Memo<V> {
 struct State {
     revision: u64,
     /// By query or input type: `HashMap<Key, Memo<Value>>`.
-    memos: HashMap<TypeId, Box<dyn Any + Send>>,
+    memos: HashMap<TypeId, Box<dyn Table>>,
     /// Per thread, the queries it is computing: threads that share one database each compute
     /// their own, so one thread's reads never land in another's frame.
     threads: HashMap<ThreadId, Stack>,
@@ -76,6 +77,21 @@ struct State {
 }
 
 /// The queries one thread is computing, innermost last.
+/// One query's or input's memo table, type-erased; `fork` copies it for `Db::fork`.
+trait Table: Any + Send {
+    fn fork(&self) -> Box<dyn Table>;
+    fn as_any_mut(&mut self) -> &mut dyn Any;
+}
+
+impl<K: Clone + Send + 'static, V: Clone + Send + 'static> Table for HashMap<K, Memo<V>> {
+    fn fork(&self) -> Box<dyn Table> {
+        Box::new(self.clone())
+    }
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}
+
 #[derive(Default)]
 struct Stack {
     /// What each has read so far.
@@ -199,16 +215,34 @@ impl Db {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn table<K: Eq + Hash + Send + 'static, V: Send + 'static>(
+    fn table<K: Clone + Eq + Hash + Send + 'static, V: Clone + Send + 'static>(
         st: &mut State,
         t: TypeId,
     ) -> Result<&mut HashMap<K, Memo<V>>, DbError> {
         (st.memos.entry(t))
             .or_insert_with(|| Box::new(HashMap::<K, Memo<V>>::new()))
+            .as_any_mut()
             .downcast_mut()
             .ok_or(DbError::Table {
                 of: std::any::type_name::<V>(),
             })
+    }
+
+    /// An independent database holding every input and answer this one holds now: what a
+    /// warm std is shared by (a test process, a conformance worker, an editor session).
+    /// Asked while a query runs, it forks what is settled and drops the rest.
+    pub fn fork(&self) -> Db {
+        let st = self.lock();
+        let memos = (st.memos.iter()).map(|(t, m)| (*t, m.fork())).collect();
+        let state = State {
+            revision: st.revision,
+            memos,
+            threads: HashMap::new(),
+            computed: st.computed.clone(),
+        };
+        Db {
+            state: Mutex::new(state),
+        }
     }
 
     /// Sets input `key`. A value equal to the one held changes nothing.

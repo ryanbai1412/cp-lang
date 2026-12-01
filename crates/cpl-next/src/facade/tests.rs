@@ -50,7 +50,7 @@ fn copy_dir(from: &Path, to: &Path) {
 /// A std directory a host names is read when a snapshot is made, into the session's database:
 /// an edit to it is seen with no rebuild, and only the edited std file is parsed again.
 #[test]
-fn a_std_edit_is_seen_with_no_rebuild() {
+fn slow_a_std_edit_is_seen_with_no_rebuild() {
     let dir = std::env::temp_dir().join(format!("cpl-std-edit-{}", std::process::id()));
     copy_dir(
         Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../std")),
@@ -75,7 +75,7 @@ fn a_std_edit_is_seen_with_no_rebuild() {
 /// one session: the old Session's lint of `std/ops.cp` and `std/search.cp` depends on what it
 /// checked first.
 #[test]
-fn a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
+fn slow_a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
     let users = [

@@ -1,19 +1,16 @@
 //! A trace is one run over the db's build: calls, places and steps from its event stream.
 use super::*;
-use crate::linked::set_std;
 use cpl_contract::FileId;
 use cpl_next_base::build::Checks;
 use cpl_next_db::items::Source;
-use cpl_next_decls::modules;
 
 const SRC: &str = "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
 total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n";
 
 fn db_with(text: &str) -> (Db, BuildKey) {
-    let db = Db::default();
+    let db = crate::tests::warm();
     let f = FileId::new("main.cp");
     db.set::<Source>(f.clone(), text.into()).unwrap();
-    set_std(&db, &modules::std_texts(None)).unwrap();
     let job = BuildKey {
         root: f,
         events: false,

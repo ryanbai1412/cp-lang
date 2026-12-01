@@ -56,7 +56,16 @@ fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
     ok
 }
 
+/// `cpl-next`'s unit tests share one warm std per process (`tests::warm`), so they run under
+/// `cargo test`, one process; nextest's process per test would check std once per test.
+const WARM: &str = "cpl-next";
+
 fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
+    let mut ok = true;
+    if crates.contains(WARM) {
+        let args = ["test", "-q", "-p", WARM, "--lib", "--", "--skip", "slow_"];
+        ok &= crate::run(root, "cargo", &args);
+    }
     let mut args = vec!["nextest", "run", "--profile", "fast", "--no-tests", "pass"];
     for c in crates {
         args.push("-p");
@@ -66,7 +75,7 @@ fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
         "tests: {}",
         crates.iter().cloned().collect::<Vec<_>>().join(" ")
     );
-    crate::run(root, "cargo", &args)
+    ok && crate::run(root, "cargo", &args)
 }
 
 /// Files changed in the worktree, staged, untracked, or committed but not on origin/main.

@@ -95,9 +95,9 @@ filter = 'binary_id(cpl-cli::budget)'
 setup = 'release-cpl'
 
 # The local fast gate (`cargo xtask check`, handbook/design/v2/09): everything but the
-# slow_-named tests, the whole-conformance binaries and cpl-next's own unit tests, which
-# check std from scratch per test (10-30 s each) until cpl-next-testkit shares one warm
-# std answer set (10-plan.md, step 2). CI runs all of them.
+# slow_-named tests, the whole-conformance binaries and cpl-next's own unit tests: those
+# share one warm std per process (tests::warm), which nextest's process per test would
+# lose, so `cargo xtask check` runs them under `cargo test --skip slow_`. CI runs all.
 [profile.fast]
 default-filter = 'not test(/^slow_/) and not binary_id(cpl-next::programs) and not binary_id(cpl-next::facade_agreement) and not binary_id(cpl-next)'
 slow-timeout = { period = "10s", terminate-after = 3 }

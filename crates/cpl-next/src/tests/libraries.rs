@@ -152,15 +152,14 @@ fn a_build_reaching_an_untyped_library_body_reports_it() {
 /// checks and runs each of its cases as std's own does, given by `use` the names the prelude
 /// gives.
 #[test]
-fn a_std_module_copied_into_a_library_behaves_as_std() {
+fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let prelude = std::fs::read_to_string(root.join("std/prelude.cp")).unwrap();
     let dir = std::env::temp_dir().join(format!("cpl-no-privilege-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     // One database for every case, as an editor holds one: std's answers are made once.
-    let db = Db::default();
-    crate::linked::set_std(&db, &modules::std_texts(None)).unwrap();
+    let db = super::warm();
     let said = |src: &str, roots: &Roots| -> String {
         let root = program(&db, src, roots);
         let build = Build::program(None, Checks::CHECKED);
