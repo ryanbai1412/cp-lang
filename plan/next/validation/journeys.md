@@ -96,14 +96,10 @@ standard) -> clipboard or file.
 `cp.toml` pins -> library fetched (`cpl vendor`) -> `library_artifact` cached by hash ->
 upgrade -> old solutions still build.
 
-- F10.1 "Upgrades must not break old solutions" needs a nightly suite that builds a frozen set of
-  old solutions with the new compiler (I2 corpus pinned at release tags). -> testing.
-- F10.2 Language changes over time need an edition or migration story (`cpl migrate`). Product
-  docs ask for pinning and migration; the mechanism is a language decision. -> question for Ryan
-  at the design checkpoint.
+- No finding. Ryan (2026-12-01): old-solution compatibility across upgrades is out of scope for
+  now; no suite, no edition mechanism.
 
 ## Summary
 
-12 findings: 6 interface or ownership changes (F1.1, F2.1, F2.2, F3.1, F5.1, F6.1, F7.2, F8.1
-grouped into api, diagnostics, tools), 3 spikes (S-body-cost, S-cold-run, plus S-std-artifact
-from F1.2), 1 testing suite (F10.1), 1 question for Ryan (F10.2).
+10 findings: 8 interface or ownership changes (F1.1, F2.1, F2.2, F3.1, F5.1, F6.1, F7.2,
+F8.1, applied to api, diagnostics and tools) and spikes S-body-cost, S-cold-run, S-std-artifact.
