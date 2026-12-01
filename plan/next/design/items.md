@@ -19,7 +19,9 @@ Everything knowable about a program without reading a function body:
 
 Not its job: bodies, type inference inside bodies, ownership, lowering. The checker calls
 `lookup_member` and `solve`; it never builds its own tables (today's `member.rs`,
-`oblige.rs` searches are deleted).
+`oblige.rs` searches are deleted). Unification splits on the same line: matching a type against a declared
+one (`Impls::fits_impl`, `best`) is items'; solving inference variables stays in the checker,
+since no type outside it has a variable form (check.md §2).
 
 ## 2. Interface
 

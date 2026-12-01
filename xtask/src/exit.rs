@@ -30,6 +30,19 @@ const DRIVER_DROPS: [&str; 6] = [
     "cpl-env",
     "cpl-wait",
 ];
+/// Where p1.5 puts each layer's context trait (db.md): only the driver implements them.
+const CONTEXTS: [(&str, &str); 3] = [
+    ("items", "crates/cpl-next-decls/src/decls/collect/merge.rs"),
+    ("check", "crates/cpl-next-check/src/lib.rs"),
+    ("own", "crates/cpl-next-own/src/inputs.rs"),
+];
+/// The searches p1.5 moves from the checker into `cpl-next-decls::solve` (items.md).
+const MOVED_SEARCHES: [&str; 4] = [
+    "fn ret_cycles",
+    "fn head_impl",
+    "fn result_sccs",
+    "fn blanket_holds",
+];
 const PORTED_TOOLS: [&str; 6] = ["cli", "contest", "doc", "stress", "lsp", "lint"];
 
 pub fn main(root: &Path, args: &[String]) -> bool {
@@ -110,6 +123,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                 }
             }
         }
+        "p1.5" => out.extend(crate_shape(root)),
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.7" => {
             if read(&root.join("crates/cpl-fmt/Cargo.toml")).contains("cpl-syntax") {
@@ -146,6 +160,42 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
 
 /// The cases on disk (`spec/conformance/**.cp`, cpl-next's `tests/programs/*.cp`) against the
 /// cases `tests/status.tsv` has rows for: the two sets are equal, and the file is long format.
+/// p1.5: one primitive table, a context trait per layer, the searches in items.
+fn crate_shape(root: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    if root.join("crates/cpl-prim").exists() {
+        out.push("crates/cpl-prim still exists (merged into cpl-next-ops and cpl-next-ty)".into());
+    }
+    for dir in std::fs::read_dir(root.join("crates"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let name = dir.file_name().to_string_lossy().into_owned();
+        if name.starts_with("cpl-next") && read(&dir.path().join("Cargo.toml")).contains("cpl-rt.")
+        {
+            out.push(format!(
+                "{name} depends on cpl-rt, the old pipeline's frozen copy"
+            ));
+        }
+    }
+    for (layer, file) in CONTEXTS {
+        if !read(&root.join(file)).contains("pub trait Cx") {
+            out.push(format!("{file}: no `{layer}::Cx` context trait"));
+        }
+    }
+    for f in files(&root.join("crates/cpl-next-check/src"), "rs") {
+        let text = read(&f);
+        for search in MOVED_SEARCHES.iter().filter(|s| text.contains(**s)) {
+            out.push(format!(
+                "{}: `{search}` belongs in cpl-next-decls::solve",
+                rel(root, &f)
+            ));
+        }
+    }
+    out
+}
+
 fn key_set(root: &Path) -> Vec<String> {
     let text = read(&root.join(STATUS));
     if text.lines().next() != Some(STATUS_HEADER) {
@@ -281,6 +331,20 @@ fn rel(root: &Path, p: &Path) -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_search_left_in_the_checker_holds_p1_5_open() {
+        let root = std::env::temp_dir().join(format!("xtask-p15-{}", std::process::id()));
+        let src = root.join("crates/cpl-next-check/src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("oblige.rs"), "fn head_impl() {}").unwrap();
+        let open = super::crate_shape(&root);
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(
+            open.iter().any(|f| f.contains("`fn head_impl` belongs")),
+            "{open:?}"
+        );
+        assert!(open.iter().any(|f| f.contains("`check::Cx`")), "{open:?}");
+    }
     #[test]
     fn a_python_import_counts_as_a_reference() {
         assert!(imports("import os\nfrom retry import retry\n", "retry"));
