@@ -145,8 +145,8 @@ built = false
 id = "ledger.expiry"
 step = "p1.3"
 tier = "blocking"
-oracle = "no tests/debt.toml row is past its expiry; ledger length does not rise"
-built = false
+oracle = "no tests/debt.toml row is past its expiry; the ledger holds at most 20 rows"
+built = true
 
 [[check]]
 id = "bench.loop"
@@ -315,7 +315,7 @@ built = false
 id = "step.open"
 tier = "commit"
 oracle = "`plan/next/steps.tsv` has at most one open step; a step over 2x its size is flagged in the erosion report"
-built = false
+built = true
 step = "p1.3"
 
 [[check]]

@@ -8,7 +8,7 @@ const HEADER: &str = "run\tcommit\tconclusion\tseconds";
 const BUDGET_S: i64 = 600;
 
 /// Seconds since the epoch of an RFC 3339 UTC stamp, `2026-12-01T09:11:33Z`.
-fn epoch(stamp: &str) -> Option<i64> {
+pub fn epoch(stamp: &str) -> Option<i64> {
     let n = |r: std::ops::Range<usize>| stamp.get(r)?.parse::<i64>().ok();
     let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
     let (hh, mm, ss) = (n(11..13)?, n(14..16)?, n(17..19)?);

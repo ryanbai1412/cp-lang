@@ -34,7 +34,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   req [--list]                         requirements and use cases: shape check and summary
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
   step start|exit STEP                 open a step, or close it once its exit check passes
-                                       (plan/next/steps.tsv)";
+                                       (plan/next/steps.tsv)
+  step report                          each step's time against its size; flags over 2x";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

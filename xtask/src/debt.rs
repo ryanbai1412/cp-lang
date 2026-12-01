@@ -12,6 +12,11 @@ pub const STEPS: &str = "plan/next/steps.tsv";
 const STEPS_HEADER: &str = "step\tstarted\texited";
 const FIELDS: [&str; 6] = ["item", "reason", "opened", "step", "expires", "renewals"];
 const MAX_RENEWALS: u32 = 2;
+/// The ledger's length cap: debt is a short list of named exceptions, never a second allowlist.
+const MAX_ROWS: usize = 20;
+/// Hours a step of each `migration.md` size should take; a step past twice its size is eroding.
+const SIZE_HOURS: [(&str, i64); 3] = [("S", 4), ("M", 12), ("L", 24)];
+pub const MIGRATION: &str = "plan/next/migration.md";
 
 /// One `[[debt]]` row: its fields and the line it starts on.
 #[derive(Debug, Default)]
@@ -100,6 +105,12 @@ pub fn errors(ledger: &str, steps_text: &str, today: &str) -> Vec<String> {
         Ok(r) => r,
         Err(e) => return [out, vec![e]].concat(),
     };
+    if rows.len() > MAX_ROWS {
+        out.push(format!(
+            "{LEDGER}: {} rows (at most {MAX_ROWS}); pay debt before adding more",
+            rows.len()
+        ));
+    }
     for r in rows {
         let at = format!("{LEDGER}:{}", r.line);
         let get = |k: &str| r.fields.get(k).map(String::as_str);
@@ -151,6 +162,61 @@ pub fn today() -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
+/// Minutes since the epoch of a step-log stamp, `2026-12-01T09:16Z`.
+fn minutes(stamp: &str) -> Option<i64> {
+    let secs = crate::ciwall::epoch(&format!("{}:00Z", stamp.strip_suffix('Z')?))?;
+    Some(secs / 60)
+}
+
+/// Step -> size letter, from `migration.md`'s step table (`| p1.2 cases | ... | L | ... |`).
+pub fn sizes(migration: &str) -> BTreeMap<String, String> {
+    (migration.lines())
+        .filter_map(|l| {
+            let c: Vec<&str> = l
+                .trim()
+                .trim_matches('|')
+                .split('|')
+                .map(str::trim)
+                .collect();
+            let step = c.first()?.split_whitespace().next()?;
+            let size = *c.get(3)?;
+            (step.starts_with('p') && SIZE_HOURS.iter().any(|(s, _)| *s == size))
+                .then(|| (step.to_string(), size.to_string()))
+        })
+        .collect()
+}
+
+/// One line per logged step: its time so far against its size; `ERODING` past twice the size
+/// (check step.open). `now` is a step-log stamp.
+pub fn erosion(steps_text: &str, migration: &str, now: &str) -> Vec<(String, bool)> {
+    let sizes = sizes(migration);
+    let Ok(rows) = steps(steps_text) else {
+        return Vec::new();
+    };
+    (rows.iter())
+        .filter_map(|(step, started, exited)| {
+            let end = if exited.is_empty() { now } else { exited };
+            let took = minutes(end)? - minutes(started)?;
+            let size = sizes.get(step)?;
+            let budget = SIZE_HOURS.iter().find(|(s, _)| s == size)?.1 * 60;
+            let eroding = took > 2 * budget;
+            let state = if exited.is_empty() { "open" } else { "exited" };
+            let flag = if eroding {
+                "  ERODING: over 2x its size; split it or re-plan"
+            } else {
+                ""
+            };
+            let line = format!(
+                "{step} ({size}, {state}): {}h{:02}m of {}h{flag}",
+                took / 60,
+                took % 60,
+                budget / 60
+            );
+            Some((line, eroding))
+        })
+        .collect()
+}
+
 /// The ledger and steps log of the checkout, checked today.
 pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
@@ -161,7 +227,15 @@ pub fn check(root: &Path) -> Vec<String> {
 /// once `xtask exit STEP` passes.
 pub fn step_main(root: &Path, args: &[String]) -> bool {
     let (Some(verb), Some(step)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: cargo xtask step start|exit STEP");
+        if args.first().map(String::as_str) == Some("report") {
+            let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+            let now = crate::output(root, "date", &["-u", "+%Y-%m-%dT%H:%MZ"]).unwrap_or_default();
+            for (line, _) in erosion(&read(STEPS), &read(MIGRATION), now.trim()) {
+                println!("{line}");
+            }
+            return true;
+        }
+        eprintln!("usage: cargo xtask step start|exit STEP | report");
         return false;
     };
     let path = root.join(STEPS);
@@ -233,6 +307,16 @@ mod tests {
         assert!(errs("step = \"p1.1\"\n")[0].contains("has exited"));
         assert!(errs("step = \"p1.2\"\nrenewals = 3\n")[0].contains("renewed 3"));
         assert!(parse("[[debt]]\nwho = \"me\"\n").is_err());
+    }
+
+    #[test]
+    fn a_step_past_twice_its_size_erodes() {
+        let plan = "| Step | Change | Depends | Size | Exit |\n| p1.1 baseline | x | - | S | y |\n| p1.2 cases | x | p1.1 | L | y |\n";
+        let e = erosion(STEPS_OK, plan, "2026-12-03T02:00Z");
+        assert_eq!(e[0], ("p1.1 (S, exited): 1h00m of 4h".to_string(), false));
+        assert!(e[1].1 && e[1].0.starts_with("p1.2 (L, open): 49h00m"));
+        let many: String = (0..21).map(|_| "[[debt]]\nitem = \"x\"\nreason = \"y\"\nopened = \"2026-12-01\"\nexpires = \"2027-01-01\"\n").collect();
+        assert!(errors(&many, STEPS_OK, "2026-12-05")[0].contains("21 rows"));
     }
 
     #[test]
