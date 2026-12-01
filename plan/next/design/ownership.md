@@ -18,23 +18,112 @@ Serves (owned elsewhere): `std.views-never-copy`, `cost.visible` (copies), `diag
 
 | Half | Runs on | Key | Output |
 |---|---|---|---|
-| `own::check(item)` | generic IR of one item, once (R7) | `ItemId` | diagnostics, lend marks |
-| `own::lower(instance)` | instance IR after link | `InstKey` | IR with explicit copy/drop |
+| `own::check(item)` | generic IR of one item and its nested fns/lambdas, once (R7, decision 755) | `ItemId` | diagnostics, `OwnFacts` (binding kinds, capture modes, call-site modes, effects) |
+| `own::lower(instance)` | instance IR after link | `InstKey` | IR with explicit copy, move, drop and pointer slots |
 
 `own::lower` never reports an error: anything it could reject must be rejected by `check` on
-the generic body (whole-program steps do not reject). A test runs `lower` over the corpus and
-std and asserts it never produces a diagnostic.
+the generic body. A test runs `lower` over the corpus and std and asserts it never produces a
+diagnostic.
+
+## 2a. Interface
+
+```rust
+pub fn check(db: &Db, item: ItemId) -> Arc<OwnResult>;          // per generic item
+pub fn effects(db: &Db, scc: SccId) -> Arc<Effects>;            // main-file top-level state only
+pub fn lower(db: &Db, inst: InstKey) -> Arc<ir::Func<Lowered>>; // after link, never rejects
+
+pub struct OwnResult { pub diags: Vec<Diagnostic>, pub facts: OwnFacts }
+pub struct OwnFacts {
+    pub kinds: IdMap<LocalId, Kind>,          // hover / inlay hints (R05.3.6)
+    pub captures: IdMap<CaptureId, Capture>,  // Copy | Move | Ref(Access)
+    pub call_modes: IdMap<CallId, Vec<Mode>>, // Own | Lend(Access) per heap-holding type argument; link keys instances by these
+    pub last_uses: IdMap<LocalId, Vec<Point>>,
+}
+pub enum Kind { Plain, Owned, Lent { access: Access, sources: SmallVec<[PlaceId; 2]> } }
+pub enum Access { Read, Mut }
+pub struct Effects { pub reads: BTreeSet<Place>, pub writes: BTreeSet<Place> } // roots: top-level `var`s
+```
+
+Who reads what: the checker never calls ownership; `api` reads `OwnFacts.kinds` for hover; link
+reads `call_modes`; `lower` reads `call_modes` and `captures` of its generic item.
 
 ## 3. Model
 
-- Places with field paths; a lend is a (place, mode, region) where the region is the set of
-  program points from the lend to the last use of the borrower (non-lexical, as in the spec).
-- Conflicts: a write to or move of a place overlapping a live lend; a `mut` lend overlapping any
-  other live lend.
-- Error placement: report at the conflicting access (the write), with a label at the lend and at
-  the later use that keeps it alive. Never at the loop header (measured defect: 7 rows).
-- Generic bodies: a type parameter is treated as possibly non-copy and possibly containing
-  views unless its bounds say otherwise; so a body accepted once is valid for every instance.
+- **Place:** a root (`Local`, `Param`, `Global`, `Temp`) and a path of steps `Field(i)`,
+  `Elem(fact)`, `Slice(fact)`, `Proj(item, args)`. Interned as `PlaceId`.
+- **Kind** of every heap binding, from the right side alone (decision 757, R05.3.6 table): fresh
+  or owned value -> `Owned`; owned variable -> `Owned` and the variable moves (copies if plain);
+  any other heap place -> `Lent(Read, {root})`; a lent value -> same lend, same sources;
+  `mut place` -> `Lent(Mut, {place})`. The keyword only decides reassignment. A `var`'s kind is
+  per program point (what was last assigned, R05.3.8), joined at merges: `Owned ⊔ Lent = Lent`
+  (sources unioned, access maxed), which is the conservative answer for "can I write through it".
+- **Loan:** `(LoanId, place, access, borrower)` created where a lent value is made. A loan is
+  **live** at point `p` if its borrower, or any value whose sources include it, is live at `p`
+  (non-lexical: alive until last use, R7).
+- **Plainness in generic bodies:** a type parameter is heap (R2) unless bounded `T: Copy`
+  (decision 755). A call's result lends every argument whose type mentions `T` iff the result
+  keeps a `T` and `T` is not plain at that call (decision 758); explicit `lends` / `lends(a)`
+  in the signature otherwise. Only signatures and call types decide this, never callee bodies.
+- **Cross-item information:** callees are read through signatures (`mut` params, `lends`,
+  type parameters). The only body-derived cross-item fact is `Effects` on top-level `var`s, which
+  exist only in the main file (decision 761, rejected in items for other modules). So a library
+  item's ownership answer depends on nothing but its body and its callees' signatures.
+
+## 3a. Algorithm of `own::check(item)`
+
+Input: the item's generic IR as a CFG (statements already in R11 order: right side, then target
+indices, then the write; this is a lowering contract, `ir.md`), callee signatures, `facts(item)`
+from the checker (proven inequalities and ranges for R9) and `effects` of called main-file fns.
+Nested fns and lambdas are checked inside their enclosing item; their captures are part of it.
+
+1. **Kinds and captures.** One forward pass assigns `Kind` per binding and point (table above).
+   Captures: plain `let` or plain param -> `Copy`; read-only capture made at the variable's last
+   use -> `Move` (decision 759); otherwise `Ref(Read|Mut)`, which makes the fn value
+   `Lent` with those variables as sources (R05.10.2).
+2. **Liveness.** Backward dataflow over the CFG: live locals per point (bitset). Last uses fall
+   out of it and feed step 1's moves and `return Some(out)` (R05.5.3).
+3. **Moves (R2).** Forward "maybe moved" bitset; a use of a maybe-moved heap local is E0608 at
+   the use, labelled at the move; moving a local captured by a live `Ref` fn value is E0607.
+4. **Mutability (R3).** Local check per write, `mut` argument and `mut self` call: the target
+   must be a `var` holding `Owned`, a `mut` param or a `Lent(Mut)` binding (E0401–E0403).
+5. **Accesses.** Every statement yields its access set: the places it reads, writes, resizes or
+   moves. A call's set is its arguments with their modes, plus its callee's captures and
+   `Effects`, plus the captures of each closure argument, all for the duration of the call (R10).
+   A loop over a generator value adds the generator's loans for the whole body (R12).
+6. **Conflicts.** For each access, against every live loan whose place overlaps (R7), and
+   pairwise within one access set (R9). Overlap: one path is a prefix of the other; different
+   fields never overlap (R05.8.1); two `Elem`/`Slice` steps overlap unless `facts` proves them
+   apart (R05.8.2); different projections of one receiver always overlap (R05.8.3); any lent
+   place under a container conflicts with resizing it (R05.8.4). Read-read never conflicts.
+   E0602 for a live-loan conflict, E0601 for two lends in one access set.
+7. **Keeping (R8).** For each store of a lent value: returning it without `lends` (or outside the
+   declared `lends(a)` sources), storing through a parameter, or storing into a top-level `var`
+   from a fn is E0603. Otherwise the storage's block must be the sources' block or nested in it,
+   in either order (decision 760).
+8. **`lends` bodies (R05.6.3).** Every path reaches one `lend place`, else E0604.
+9. **Call-site modes.** For each call and constructor, record `Own` or `Lend(access)` per
+   heap-holding type argument (`Filter(xs, p)` holds `xs` lent when `xs` is a place); link keys
+   instances by them.
+
+Representation: loans and locals as bitsets over dense ids; dataflow by worklist over basic
+blocks. Cost is O(points × (locals + loans) / 64) per body plus overlap tests only for accesses
+that hit a live loan's root.
+
+## 3b. `own::lower(instance)`
+
+With concrete types every slot is plain or heap. `lower` (a) turns plain moves into copies;
+(b) gives every `Lent` binding and `Ref` capture a pointer slot to its source place, so a view
+cut from a parameter stays valid after the call returns (today `pointers.rs`); (c) places a
+`Drop` for every owned heap value on every path that does not move it, and for the value an
+overwrite replaces; (d) emits explicit `Copy` only where the source wrote `.clone()`. The IR
+verifier then checks "moved or dropped exactly once on every path".
+
+## 3c. Boundary with the checker
+
+Lent-ness is a mode, not a type: `a[l..r]` has type `Slice<S>` and kind `Lent(Read, {a})`. The
+coercion "a lent `Slice<S>` is accepted wherever a lent `S` is read" (R07.4.17) is the checker's
+(`Coercion::View`, `check.md`). The 20 failing `ownership/` rows (`E0302: expected List<Int>,
+found Slice<List<Int>>`) are that missing coercion, not ownership work.
 
 ## 4. Invariants and checks
 
@@ -86,8 +175,14 @@ std and asserts it never produces a diagnostic.
 
 ## 7. Measured gap (research/ownership.md)
 
-98 rows fail in own vs 570 in check; half of "ownership" failures are checker view typing;
-7 rows misplace E0602 at the loop header; 2 rule ids lack cases; 2 WIP branches of one commit.
+98 rows fail in own vs 570 in check; half of "ownership" failures are checker view typing
+(section 3c); 7 rows misplace E0602 at the loop header (fixed by step 6 reporting at the access);
+2 rule ids lack cases (`05.2.4`, `05.11.2`); 2 WIP branches of one commit each.
+
+Today vs this design, per step: kinds by right side (757) unbuilt; last-use capture moves (759)
+unbuilt; order-free storage (760) unbuilt; library top-level `var` (761) unbuilt; legality on
+generic bodies (755) split between `lend.rs` (pre-link) and `inst.rs` (post-link, 1,910 lines),
+which moves wholly into `check`; `pointers.rs`, `drops.rs` map onto `lower` (b) and (c).
 
 ## 8. Differences from prior designs and code
 
