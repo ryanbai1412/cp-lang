@@ -161,7 +161,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var h = HashMap<Int, Int>(); h[1] = 10; h.get(1) == Some(10) and h.get(2) == None`
-    pub fn get(self, k: K) -> ?V:
+    pub fn get(self, k: K) -> lends ?V:
         let d = self.find(k)
         if d == None: return None
         Some(vs[d!])

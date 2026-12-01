@@ -109,7 +109,7 @@ pub trait Edged<E>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; let g = Graph.undirected(es); g.out(0).collect()[0].e == g.out(1).collect()[0].e`
-    @get fn e(self) -> E
+    @get fn e(self) -> lends E
 
 /// A graph whose arcs carry weights: shortest paths, MST over arcs, DAG folds.
 pub trait WeightedNext<V, W> = Next<V> where Self.Arc: Weighted<W>

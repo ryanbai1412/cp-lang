@@ -16,6 +16,7 @@ impl Infer<'_> {
             Ty::Ref(e) => Ty::Ref(Box::new(self.fresh_open(e))),
             Ty::Lent(e) => Ty::Lent(Box::new(self.fresh_open(e))),
             Ty::Mut(e) => Ty::Mut(Box::new(self.fresh_open(e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.fresh_open(e))),
             Ty::Struct(s, ts, ss) => {
                 let ts = ts.iter().map(|t| self.fresh_open(t)).collect();
                 Ty::Struct(*s, ts, ss.clone())

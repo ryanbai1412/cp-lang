@@ -29,7 +29,7 @@ pub struct List<T>:
     @get pub fn len(self) -> Int:
         hi - lo
 
-    pub fn get(self, i: Int) -> T:
+    pub fn get(self, i: Int) -> lends T:
         check_key(lo <= i and i < hi)
         raw_get(buf, i)
 
@@ -139,7 +139,7 @@ pub struct Array<D: Domain, T>:
     pub fn filled(x: T) -> Array<D, T>:
         Array(raw_new(D.count, x), 0, D.count)
 
-    pub fn get(self, i: D) -> T:
+    pub fn get(self, i: D) -> lends T:
         check_key(lo <= i.ord and i.ord < hi)
         raw_get(buf, i.ord)
 
@@ -162,7 +162,7 @@ impl<D: Domain, T: Eq> Eq for Array<D, T>:
 /// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10); a lent
 /// view of one keeps its keys, the positions `lo..hi` of `D` (R07.4.17).
 @coerce
-fn array_of_list<D: Domain, T>(xs: List<T>) -> [D]T:
+fn array_of_list<D: Domain, T>(var xs: List<T>) -> [D]T:
     assert xs.hi == D.count, "a list for `[D]T` has one element per position"
     Array(xs.buf, xs.lo, xs.hi)
 
@@ -308,7 +308,7 @@ impl<D: Domain, T> Filled<T> for Array<D, T>:
 impl<T> Positional<T> for List<T>:
     fn nth(self, k: Int) -> T = self.get(self.lo + k)
 impl<T> IndexGet<Int, T> for List<T>:
-    fn at(self, i: Int) -> T = self.get(i)
+    fn at(self, i: Int) -> lends T = self.get(i)
 impl<T> Indexed<Int, T> for List<T>:
     @get fn keys(self) -> Range<Int> = self.lo..self.hi
 impl Positional<Char> for Str:
@@ -333,7 +333,7 @@ impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
 impl<D: Domain, T> Positional<T> for Array<D, T>:
     fn nth(self, k: Int) -> T = self.get(D.nth(self.lo + k))
 impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:
-    fn at(self, i: D) -> T = self.get(i)
+    fn at(self, i: D) -> lends T = self.get(i)
 impl<D: Domain, T> Indexed<D, T> for Array<D, T>:
     @get fn keys(self) -> Range<D> = range_of(self.lo, self.hi, 1)
 impl<D: Domain, T> IndexMut<D, T> for Array<D, T>:

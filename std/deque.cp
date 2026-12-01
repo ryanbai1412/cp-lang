@@ -246,7 +246,7 @@ pub struct Deque<T>:
     /// traps: when `i` is not in `0..len`
     /// example: `Deque.of([7, 8]).get(1) == 8`
     /// example: `var q = Deque.of([1]); q.push_front(0); q[0] == 0`
-    pub fn get(self, i: Int) -> T:
+    pub fn get(self, i: Int) -> lends T:
         assert 0 <= i < n
         unchecked:
             return buf[(head + i) & mask]
@@ -581,7 +581,7 @@ impl<T> ListLiteral<T> for Deque<T>:
 impl<T> Positional<T> for Deque<T>:
     fn nth(self, k: Int) -> T = self.get(k)
 impl<T> IndexGet<Int, T> for Deque<T>:
-    fn at(self, i: Int) -> T = self.get(i)
+    fn at(self, i: Int) -> lends T = self.get(i)
 impl<T> Keyed<Int, T> for Deque<T>:
     fn items(self) -> yields (Int, T):
         for i in 0..n: yield (i, self.get(i))

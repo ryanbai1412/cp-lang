@@ -7,6 +7,9 @@ use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
 use cpl_next_ty::intr::Scalar;
 
+mod consts;
+pub(crate) use consts::*;
+
 impl<'a> Infer<'a> {
     /// The ends of range `r`; a signature's the top level has not filled yet has none.
     pub(super) fn range_info(&self, r: &RangeRef) -> RangeInfo {
@@ -118,6 +121,7 @@ impl<'a> Infer<'a> {
             Ty::Ref(e) => Ty::Ref(Box::new(self.concrete(&e))),
             Ty::Lent(e) => Ty::Lent(Box::new(self.concrete(&e))),
             Ty::Mut(e) => Ty::Mut(Box::new(self.concrete(&e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.concrete(&e))),
             Ty::Struct(d, ts, ss) => Ty::Struct(
                 d,
                 ts.iter().map(|t| self.concrete(t)).collect(),
@@ -173,6 +177,7 @@ impl<'a> Infer<'a> {
             Ty::Raw(e) => Ty::Raw(Box::new(self.fresh_sets(e))),
             Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.fresh_sets(e)), *m, *lo, *k),
             Ty::Mut(e) => Ty::Mut(Box::new(self.fresh_sets(e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.fresh_sets(e))),
             Ty::Struct(d, ts, ss) => {
                 let mut ss: Vec<SetTy> = ss
                     .iter()
@@ -220,6 +225,7 @@ impl<'a> Infer<'a> {
             Ty::Raw(e) => Ty::Raw(Box::new(self.zonk(&e))),
             Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.zonk(&e)), m, lo, k),
             Ty::Mut(e) => Ty::Mut(Box::new(self.zonk(&e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.zonk(&e))),
             Ty::Struct(d, ts, ss) => Ty::Struct(
                 d,
                 ts.iter().map(|t| self.zonk(t)).collect(),
@@ -248,6 +254,7 @@ impl<'a> Infer<'a> {
             Ty::Raw(e) => Ty::Raw(Box::new(self.followed(&e))),
             Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.followed(&e)), m, lo, k),
             Ty::Mut(e) => Ty::Mut(Box::new(self.followed(&e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.followed(&e))),
             Ty::Ref(e) => Ty::Ref(Box::new(self.followed(&e))),
             Ty::Struct(d, ts, ss) => {
                 Ty::Struct(d, ts.iter().map(|t| self.followed(t)).collect(), ss)
@@ -419,7 +426,9 @@ impl<'a> Infer<'a> {
     fn occurs(&self, v: usize, t: &Ty) -> bool {
         match self.shallow(t) {
             Ty::Var(x) => x == v,
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.occurs(v, &e),
+            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::Lends(e) | Ty::RangeTo(e, ..) => {
+                self.occurs(v, &e)
+            }
             Ty::Struct(_, ts, _) => ts.iter().any(|t| self.occurs(v, t)),
             Ty::Fn(ps, r, _) => ps.iter().any(|t| self.occurs(v, t)) || self.occurs(v, &r),
             Ty::Clo(c) => match &*c {
@@ -490,6 +499,7 @@ impl<'a> Infer<'a> {
                     && self.unify(r1, r2)
                     && self.unify_set(s1, s2)
             }
+            (Ty::Lends(x), Ty::Lends(y)) => self.unify(x, y),
             _ => a == b,
         }
     }
@@ -622,9 +632,8 @@ impl<'a> Infer<'a> {
             (Ty::Struct(x, xs, _), Ty::Struct(y, ys, _)) => {
                 x == y && xs.len() == ys.len() && xs.iter().zip(&ys).all(|(p, q)| self.fits(p, q))
             }
-            (Ty::Raw(p), Ty::Raw(q)) | (Ty::Ref(p), Ty::Ref(q)) | (Ty::Mut(p), Ty::Mut(q)) => {
-                self.fits(&p, &q)
-            }
+            (Ty::Raw(p), Ty::Raw(q)) | (Ty::Ref(p), Ty::Ref(q)) => self.fits(&p, &q),
+            (Ty::Mut(p), Ty::Mut(q)) | (Ty::Lends(p), Ty::Lends(q)) => self.fits(&p, &q),
             (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => true,
             (p, q) => p == q,
         }
@@ -1268,7 +1277,7 @@ impl<'a> Infer<'a> {
                 // The result is joined even when the parameters don't fit, so the error is the only one.
                 let fits =
                     cps.len() == ps.len() && cps.iter().zip(ps).all(|(x, y)| self.unify(x, y));
-                let ok = self.unify(&cr, r) && fits;
+                let ok = self.unify(&cr, r.result()) && fits;
                 if !ok {
                     self.err(
                         span,
@@ -1308,7 +1317,7 @@ impl<'a> Infer<'a> {
             (Ty::Fn(p1, r1, s1), Ty::Fn(p2, r2, s2)) => {
                 let ok = p1.len() == p2.len()
                     && p1.iter().zip(p2).all(|(x, y)| self.unify(x, y))
-                    && self.unify(r1, r2);
+                    && self.unify_result(r1, r2);
                 if !ok {
                     self.err(
                         span,
@@ -1460,13 +1469,21 @@ impl<'a> Infer<'a> {
             other => other,
         }
     }
+    /// A fn result `have` fits slot `want`: the types unify, and an owned result fits a `lends`
+    /// slot, never the reverse (R05.10.18).
+    fn unify_result(&mut self, have: &Ty, want: &Ty) -> bool {
+        let lends = |t: &Ty| matches!(t, Ty::Lends(_));
+        self.unify(have.result(), want.result()) && (lends(want) || !lends(have))
+    }
 }
 
 /// Whether `t` names type parameter `i`.
 pub(super) fn mentions(t: &Ty, i: usize) -> bool {
     match t {
         Ty::Param(j) => *j == i,
-        Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::RangeTo(t, ..) => mentions(t, i),
+        Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::Lends(t) | Ty::RangeTo(t, ..) => {
+            mentions(t, i)
+        }
         Ty::Struct(_, ts, _) => ts.iter().any(|t| mentions(t, i)),
         Ty::Fn(ps, r, _) => ps.iter().any(|t| mentions(t, i)) || mentions(r, i),
         _ => false,
@@ -1546,6 +1563,7 @@ pub fn show_ty(
         Ty::Unit => "()".into(),
         Ty::Raw(e) => format!("Raw<{}>", show(&e)),
         Ty::Mut(e) => format!("mut {}", show(&e)),
+        Ty::Lends(e) => format!("lends {}", show(&e)),
         Ty::Ref(e) => format!("&{}", show(&e)),
         Ty::Lent(e) => show(&e),
         Ty::Struct(d, ts, _) if Some(d) == option => format!("?{}", show(&ts[0])),
@@ -1636,6 +1654,7 @@ pub(super) fn const_int(values: &dyn Consts, c: &cpl_next_ty::ty::ConstArg) -> O
         },
     }
 }
+
 /// The errors working out `t`'s constant arguments gives, each said where it is written:
 /// one that traps, or one whose value is only known as the program runs.
 pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
@@ -1665,7 +1684,7 @@ pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
                 }
             }
         }
-        Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) => {
+        Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::Lends(t) => {
             const_errors(values, t, errors)
         }
         Ty::Struct(_, ts, _) => ts.iter().for_each(|t| const_errors(values, t, errors)),
@@ -1677,35 +1696,12 @@ pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
     }
 }
 
-/// Whether a range's ends are known as the program runs: a top-level `let`, a value
-/// parameter (`0..P` of `Mod<P>`) or a constant one is given.
-fn ends_known(
-    lo: &cpl_next_ty::ty::End,
-    hi: &cpl_next_ty::ty::End,
-    shallow: impl Fn(&Ty) -> Ty,
-    params: &[usize],
-) -> bool {
-    use cpl_next_ty::ty::End;
-    [lo, hi].iter().any(|e| match e {
-        End::Global { .. } => true,
-        End::Of(t) => {
-            let t = shallow(t);
-            value_end(&t, params) || matches!(t, Ty::Const(_))
-        }
-        End::Lit(_) => false,
-    })
-}
-/// `P` in a range's end, already resolved, where `P` is one of the checked fn's value
-/// parameters `params`.
-fn value_end(t: &Ty, params: &[usize]) -> bool {
-    matches!(t, Ty::Param(p) if params.contains(p))
-}
-
 /// `t` with each constant argument that has a value replaced by it (decision 688): a struct
 /// field's type as lowering lays it out. `const_errors` says the ones that have none.
 pub fn settled(values: &dyn Consts, t: &Ty) -> Ty {
     consts_in(values, t)
 }
+
 fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
     use cpl_next_ty::ty::{ConstArg, End};
     let end = |e: &End| match e {
@@ -1726,6 +1722,7 @@ fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
         Ty::Ref(e) => Ty::Ref(boxed(e)),
         Ty::Lent(e) => Ty::Lent(boxed(e)),
         Ty::Mut(e) => Ty::Mut(boxed(e)),
+        Ty::Lends(e) => Ty::Lends(boxed(e)),
         Ty::Struct(d, ts, ss) => Ty::Struct(
             *d,
             ts.iter().map(|t| consts_in(values, t)).collect(),
@@ -1737,36 +1734,5 @@ fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
             s.clone(),
         ),
         _ => t.clone(),
-    }
-}
-
-/// Whether `x` is a variable of a body in `closed` (ordered, disjoint).
-pub(super) fn in_closed(closed: &[std::ops::Range<usize>], x: usize) -> bool {
-    let k = closed.partition_point(|r| r.end <= x);
-    closed.get(k).is_some_and(|r| r.contains(&x))
-}
-
-/// Records body `r` as checked to its end; the bodies checked inside it are part of it.
-pub(super) fn close(closed: &mut Vec<std::ops::Range<usize>>, r: std::ops::Range<usize>) {
-    while closed.last().is_some_and(|l| l.start >= r.start) {
-        closed.pop();
-    }
-    closed.push(r);
-}
-
-#[cfg(test)]
-mod closed_bodies {
-    use super::{close, in_closed};
-
-    #[test]
-    fn a_body_closed_around_others_holds_their_variables_and_its_own() {
-        let mut closed = Vec::new();
-        close(&mut closed, 0..3);
-        close(&mut closed, 5..7);
-        close(&mut closed, 8..9);
-        close(&mut closed, 4..10);
-        assert_eq!(closed, vec![0..3, 4..10]);
-        let held: Vec<usize> = (0..11).filter(|&x| in_closed(&closed, x)).collect();
-        assert_eq!(held, vec![0, 1, 2, 4, 5, 6, 7, 8, 9]);
     }
 }

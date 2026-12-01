@@ -21,7 +21,7 @@ pub struct Flip<T>(pub now: T, pub flipped: T):
     /// traps: never
     /// example: `Flip.of(true, 5, 0).now == 5`
     /// example: `Flip.of(false, 5, 0).flipped == 5`
-    pub fn of(on: Bool, x: T, id: T) -> Flip<T>:
+    pub fn of(on: Bool, var x: T, var id: T) -> Flip<T>:
         if on: Flip(x, id) else: Flip(id, x)
 
     /// The monoid on pairs that folds both halves with `m` independently:

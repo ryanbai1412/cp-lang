@@ -3,9 +3,9 @@
 // `let s = self.src` names the caller's `a`: the slice cut from it views `a`, not a copy that ends with `cut`.
 struct W<S>:
     src: S
-fn wrap<S>(s: S) -> W<S> = W(src: s)
+fn wrap<S>(s: S) -> lends W<S> = W(src: s)
 impl<S: Indexed> W<S>:
-    fn cut(self) -> Slice<S>:
+    fn cut(self) -> lends Slice<S>:
         let s = self.src
         s.drop_last(1)
 let a = [10, 20, 30]

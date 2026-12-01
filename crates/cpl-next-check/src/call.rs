@@ -694,7 +694,7 @@ impl Infer<'_> {
     }
     pub(super) fn call_value(&mut self, callee: TExpr, args: &[CallArg], span: Span) -> TExpr {
         let (ps, r) = match self.shallow(&callee.ty) {
-            Ty::Fn(ps, r, _) => (ps, *r),
+            Ty::Fn(ps, r, _) => (ps, r.result().clone()),
             Ty::Clo(c) => self.clo_sig(&c),
             Ty::Error => {
                 return TExpr {

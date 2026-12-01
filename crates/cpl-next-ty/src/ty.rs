@@ -192,6 +192,9 @@ pub enum Ty {
     /// A `mut` parameter of a function type, `(mut S, T) -> ()`: the caller lends the place
     /// (R01.8.1, R05.4.1). Only ever a parameter of a `Fn` or of a closure's signature.
     Mut(Box<Ty>),
+    /// A borrowed result of a function type, `A -> lends R`: a call returns a read lend of the
+    /// fn value's captures and its read arguments (R05.10.18). Only ever a `Fn`'s result.
+    Lends(Box<Ty>),
     /// A closure's own type: a named fn or a lambda. Zero or more captures.
     Clo(Box<CloRef>),
     Param(usize),
@@ -451,6 +454,7 @@ impl Subst<'_> {
             Ty::Ref(e) => Ty::Ref(Box::new(self.ty(e))),
             Ty::Lent(e) => Ty::Lent(Box::new(self.ty(e))),
             Ty::Mut(e) => Ty::Mut(Box::new(self.ty(e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.ty(e))),
             Ty::Struct(d, ts, ss) => Ty::Struct(
                 *d,
                 ts.iter().map(|t| self.ty(t)).collect(),
@@ -510,6 +514,7 @@ pub fn params_in(t: &Ty, out: &mut std::collections::BTreeSet<usize>) {
         | Ty::Ref(e)
         | Ty::Lent(e)
         | Ty::Mut(e)
+        | Ty::Lends(e)
         | Ty::RangeTo(e, ..)
         | Ty::Field(e, _) => params_in(e, out),
         Ty::RangeEnds { lo, hi, .. } => [lo, hi].into_iter().for_each(|e| match e {
@@ -531,6 +536,7 @@ pub fn map_slots(t: &Ty, f: &dyn Fn(usize) -> SetTy) -> Ty {
         Ty::Raw(e) => Ty::Raw(Box::new(map_slots(e, f))),
         Ty::Ref(e) => Ty::Ref(Box::new(map_slots(e, f))),
         Ty::Mut(e) => Ty::Mut(Box::new(map_slots(e, f))),
+        Ty::Lends(e) => Ty::Lends(Box::new(map_slots(e, f))),
         Ty::Struct(d, ts, ss) => Ty::Struct(
             *d,
             ts.iter().map(|t| map_slots(t, f)).collect(),
@@ -692,9 +698,12 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
     fn holds(t: &Ty, u: &Ty) -> bool {
         t == u
             || match t {
-                Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
-                    holds(e, u)
-                }
+                Ty::Raw(e)
+                | Ty::Ref(e)
+                | Ty::Lent(e)
+                | Ty::Mut(e)
+                | Ty::Lends(e)
+                | Ty::RangeTo(e, ..) => holds(e, u),
                 Ty::Struct(_, ts, _) => ts.iter().any(|e| holds(e, u)),
                 Ty::Fn(ps, r, _) => ps.iter().any(|e| holds(e, u)) || holds(r, u),
                 Ty::Int
@@ -719,7 +728,7 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
     }
     let compound = |u: &Ty| match u {
         Ty::Struct(_, ts, _) => !ts.is_empty(),
-        Ty::Raw(_) | Ty::Ref(_) | Ty::Lent(_) | Ty::Mut(_) | Ty::RangeTo(..) | Ty::Fn(..) => true,
+        Ty::Raw(_) | Ty::Ref(_) | Ty::Lent(_) | Ty::Mut(_) | Ty::Lends(_) | Ty::RangeTo(..) | Ty::Fn(..) => true,
         Ty::Int
         | Ty::Range(..)
         | Ty::RangeOf(_)
@@ -746,13 +755,23 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
 }
 
 impl Ty {
+    /// A fn type's result as a value: `R` of `A -> lends R` (R05.10.18).
+    pub fn result(&self) -> &Ty {
+        match self {
+            Ty::Lends(r) => r,
+            r => r,
+        }
+    }
     /// The lambdas `self` names, into `out`: an instance's type arguments name the closures its
     /// caller hands it. A set's members are not walked.
     pub fn lambdas(&self, out: &mut Vec<LambdaId>) {
         match self {
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
-                e.lambdas(out)
-            }
+            Ty::Raw(e)
+            | Ty::Ref(e)
+            | Ty::Lent(e)
+            | Ty::Mut(e)
+            | Ty::Lends(e)
+            | Ty::RangeTo(e, ..) => e.lambdas(out),
             Ty::Field(e, _) => e.lambdas(out),
             Ty::Struct(_, ts, _) => ts.iter().for_each(|t| t.lambdas(out)),
             Ty::Fn(ps, r, _) => {

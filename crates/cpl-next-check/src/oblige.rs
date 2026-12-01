@@ -59,9 +59,8 @@ impl Infer<'_> {
                     v @ Ty::Var(_) => {
                         self.unify(&v, &Ty::Int);
                     }
-                    Ty::Raw(e) | Ty::Mut(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => {
-                        open.push(*e)
-                    }
+                    Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => open.push(*e),
+                    Ty::Mut(e) | Ty::Lends(e) => open.push(*e),
                     Ty::Struct(_, ts, _) => open.extend(ts),
                     Ty::Fn(ps, r, _) => {
                         open.extend(ps);
@@ -406,6 +405,7 @@ impl Infer<'_> {
         match self.shallow(t) {
             t if leaf(&t) => true,
             Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.holds(&e, leaf),
+            Ty::Lends(e) => self.holds(&e, leaf),
             Ty::Struct(_, ts, _) => ts.iter().any(|t| self.holds(t, leaf)),
             Ty::Fn(ps, r, _) => ps.iter().any(|t| self.holds(t, leaf)) || self.holds(&r, leaf),
             _ => false,
@@ -736,7 +736,7 @@ pub(super) fn struct_bounds(items: &dyn Items, t: &Ty, deep: bool, out: &mut Vec
             }
             ts.iter().for_each(|t| go(t, out));
         }
-        Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) => go(e, out),
+        Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::Lends(e) => go(e, out),
         Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| go(t, out)),
         _ => {}
     }
@@ -757,7 +757,7 @@ fn set_params(t: &Ty) -> usize {
             .chain([set_params(r), set(s)])
             .max()
             .unwrap_or(0),
-        Ty::Raw(e) | Ty::Mut(e) | Ty::Ref(e) | Ty::Lent(e) => set_params(e),
+        Ty::Raw(e) | Ty::Mut(e) | Ty::Lends(e) | Ty::Ref(e) | Ty::Lent(e) => set_params(e),
         _ => 0,
     }
 }

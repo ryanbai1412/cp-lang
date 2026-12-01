@@ -39,6 +39,7 @@ pub fn ty(t: &Ty, n: &dyn Names) -> String {
         Ty::Ref(t) => format!("&{}", ty(t, n)),
         Ty::Lent(t) => format!("lent {}", ty(t, n)),
         Ty::Mut(t) => format!("mut {}", ty(t, n)),
+        Ty::Lends(t) => format!("lends {}", ty(t, n)),
         Ty::Struct(s, ts, _) if ts.is_empty() => n.strukt(*s),
         Ty::Struct(s, ts, _) => format!("{}<{}>", n.strukt(*s), list(ts)),
         Ty::Fn(ps, r, _) => format!("({}) -> {}", list(ps), ty(r, n)),

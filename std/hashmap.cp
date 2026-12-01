@@ -289,7 +289,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: never
     /// example: `let c = Counter(['a', 'b', 'a']); c['a'] == 2 and c['z'] == 0 and c.len == 2`
     /// example: `var c: Counter<Char, Int> = Counter(); c.get('z') == 0 and c.len == 0`
-    pub fn new(xs: Seq<K> = List<K>(); init: V = V.default()) -> Counter<K, V>:
+    pub fn new(xs: Seq<K> = List<K>(); var init: V = V.default()) -> Counter<K, V>:
         var c = Counter(0, HashMap<K, V>(), init)
         for x in xs: c.add(x, V(1))
         c
@@ -330,7 +330,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `let c = Counter.of([5, 5]); c[5] == 2 and c[6] == 0 and c.len == 1`
-    pub fn get(self, k: K) -> V:
+    pub fn get(self, k: K) -> lends V:
         if let v = m.get(k): return v
         init
 
@@ -487,7 +487,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
 
 /// `c[k]`: the count of `k`, `init` when absent, read without inserting.
 impl<K: Hash + Eq, V: Add + Eq + Default> IndexGet<K, V> for Counter<K, V>:
-    fn at(self, k: K) -> V = self.get(k)
+    fn at(self, k: K) -> lends V = self.get(k)
 
 impl<K: Hash + Eq, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
     /// Whether `k` currently has a stored entry.

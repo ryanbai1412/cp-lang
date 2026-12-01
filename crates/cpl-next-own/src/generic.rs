@@ -16,6 +16,8 @@ pub(crate) struct Bodies<'a> {
     main: usize,
     /// The type parameters plain in the body being walked (`Cx::copy_params`, R05.2.4).
     copy: std::cell::RefCell<BTreeSet<usize>>,
+    /// Whether each lambda body's result borrows what it uses, once asked (R05.10.18).
+    pub lends: std::cell::RefCell<BTreeMap<usize, bool>>,
 }
 
 impl<'a> Bodies<'a> {
@@ -38,7 +40,12 @@ impl<'a> Bodies<'a> {
             rows,
             main,
             copy: Default::default(),
+            lends: Default::default(),
         }
+    }
+    /// Global `g`'s binding facts.
+    pub(crate) fn row(&self, g: usize) -> Option<&cpl_next_ir::ir::GlobalRow> {
+        self.rows.get(g)
     }
     fn of_fn(&self, r: &FnRef) -> Option<usize> {
         self.index.get(&FuncKey::Decl(r.decl)).copied()
@@ -72,7 +79,7 @@ impl<'a> Bodies<'a> {
             | Ty::F64
             | Ty::Unit
             | Ty::Dom(_) => Holds::Nothing,
-            Ty::Mut(t) => self.holds(t, depth),
+            Ty::Mut(t) | Ty::Lends(t) => self.holds(t, depth),
             Ty::Struct(..) => most(self.parts(t)),
             Ty::Clo(c) => match (self.closure(t), &**c) {
                 (Some(i), _) => most(self.captures(i)),
