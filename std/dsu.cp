@@ -244,7 +244,7 @@ pub struct DsuOf<V, T>:
     /// cost: \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`
     /// traps: never
     /// example: `var d = DsuOf<0..3, Int>(init: v => v + 1, join: (x, y) => x + y); d.unite(0, 2); d.get(2) == 4 and d.get(1) == 2`
-    pub fn get(self, v: V) -> T:
+    pub fn get(self, v: V) -> lends T:
         let r = self.find_root(v)
         val[r]
 
@@ -705,7 +705,7 @@ pub struct RollbackArray<D, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var a = RollbackArray<0..3, Int>(init: i => Int(i)); a.set(1, 7); a.get(1) == 7 and a.get(2) == 2`
-    pub fn get(self, i: D) -> T = data[i]
+    pub fn get(self, i: D) -> lends T = data[i]
 
     /// Sets `i` to `val`, logging the previous value so `undo_to` can restore it. Every `set` is
     /// logged, marked or not.

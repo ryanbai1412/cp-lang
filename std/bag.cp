@@ -576,7 +576,7 @@ pub struct SortedBag<K: Ord>:
     /// cost: \(O(1)\)
     /// traps: never in release (a stale cursor reads an unspecified key); debug traps when the node of `c` has been freed
     /// example: `let b = SortedBag.of([2, 2, 5]); b.key_of(b.cursor_first()!) == 2`
-    pub fn key_of(self, c: BagCursor) -> K:
+    pub fn key_of(self, c: BagCursor) -> lends K:
         self.check(c)
         unchecked:
             return keys[c.id]
@@ -1428,10 +1428,11 @@ impl<K: Ord> Contains<K> for SortedSet<K>:
 /// entry-returning method gives `(key, val)`.
 pub struct SortedMap<K: Ord, V>:
     var ks: SortedBag<K>
-    var vals: List<V>
+    // A freed slot (in `vfree`) is `None`: `remove` moved its value out.
+    var vals: List<?V>
     var vfree: List<Int>
 
-    fn val(self, s: Int) -> V = vals[ks.vid(s)]
+    fn val(self, s: Int) -> lends V = vals[ks.vid(s)]!
 
     fn entry(self, s: Int) -> ?(K, V):
         unchecked: return if s >= 0: (ks.keys[s], self.val(s)) else: None
@@ -1503,7 +1504,7 @@ pub struct SortedMap<K: Ord, V>:
     /// cost: \(O(\log n)\) expected
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.get(1) == Some("a") and m.get(2) == None`
-    pub fn get(self, k: K) -> ?V:
+    pub fn get(self, k: K) -> lends ?V:
         let s = ks.find(k)
         if s >= 0: self.val(s) else: None
 
@@ -1514,13 +1515,13 @@ pub struct SortedMap<K: Ord, V>:
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m[1] = "a"; m[1] = "b"; m.get(1) == Some("b")`
     pub fn set(mut self, k: K, v: V):
         if not ks.insert(k, 1, true):
-            vals[ks.vid(ks.got)] = v
+            vals[ks.vid(ks.got)] = Some(v)
             return
         var i = vals.len
         if let f = vfree.pop():
             i = f
-            vals[i] = v
-        else: vals.push(v)
+            vals[i] = Some(v)
+        else: vals.push(Some(v))
         ks.set_vid(ks.got, i)
 
     /// Remove `k` and return its previous value, or `None` if absent.
@@ -1532,7 +1533,7 @@ pub struct SortedMap<K: Ord, V>:
         let s = ks.find(k)
         if s < 0: return None
         let i = ks.vid(s)
-        let v = vals[i]
+        let v = vals[i].take()
         vfree.push(i)
         let _ = ks.remove(k)
         v
@@ -1766,8 +1767,8 @@ pub struct SortedMap<K: Ord, V>:
                 self.set(k, v)
                 continue
             let i = ks.vid(s)
-            if let j = join: vals[i] = if flip: j(v, vals[i]) else: j(vals[i], v)
-            elif not flip: vals[i] = v
+            if let j = join: vals[i] = Some(if flip: j(v, vals[i]!) else: j(vals[i]!, v))
+            elif not flip: vals[i] = Some(v)
 
     /// \(O(1)\) to make. Yields `(key, val)` pairs in ascending key order.
     ///
@@ -1966,7 +1967,7 @@ pub struct AugSortedBag<K: Ord, T>:
     /// empty: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.all == 0`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.all == 7`
-    @get pub fn all(self) -> T = if bag.root < 0: id else: agg[bag.root]
+    @get pub fn all(self) -> lends T = if bag.root < 0: id else: agg[bag.root]
 
     /// Insert one copy of `x`.
     ///

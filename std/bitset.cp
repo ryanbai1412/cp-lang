@@ -142,7 +142,7 @@ pub struct Bitset<D>:
     /// traps: never
     /// example: `domain D = 0..10; Bitset<D>.single(D(1)).with(D(3)).each().collect() == [D(1), D(3)]`
     pub fn with(self, i: D) -> Bitset<D>:
-        var out = Bitset(w, n)
+        var out = Bitset(w.clone(), n)
         out.add(i)
         out
 
@@ -152,7 +152,7 @@ pub struct Bitset<D>:
     /// traps: never
     /// example: `domain D = 0..10; Bitset<D>.full().without(D(0)).len == 9`
     pub fn without(self, i: D) -> Bitset<D>:
-        var out = Bitset(w, n)
+        var out = Bitset(w.clone(), n)
         out.remove(i)
         out
 

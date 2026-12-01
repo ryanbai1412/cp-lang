@@ -94,7 +94,7 @@ pub struct Heap<T: Ord>:
     /// empty: `Heap<Int>().peek == None`
     /// traps: never
     /// example: `Heap.of([3, 1, 2]).peek == Some(1)`
-    @get pub fn peek(self) -> ?T:
+    @get pub fn peek(self) -> lends ?T:
         if self.xs.len == 0: return None
         Some(self.xs[0])
 
@@ -166,11 +166,9 @@ pub struct Heap<T: Ord>:
     @lint(while_not_empty_pop, from: "while self.len != 0:\n    let x = self.pop()!\n    b", to: "while let x = self.pop():\n    b", holes: "x, b")
     pub fn pop(mut self) -> ?T:
         if self.xs.len == 0: return None
-        let top = self.xs[0]
-        let last = self.xs.pop()!
-        if self.xs.len > 0:
-            self.xs[0] = last
-            self.sift_down(0)
+        self.xs.swap(0, self.xs.len - 1)
+        let top = self.xs.pop()!
+        if self.xs.len > 0: self.sift_down(0)
         Some(top)
 
     /// Reserve backing storage for at least `cap` elements.
@@ -192,12 +190,11 @@ pub struct Heap<T: Ord>:
     /// example: `var h = Heap.of([2, 5]); h.push_pop(3) == 2 and h.peek == Some(3)`
     /// example: `var h = Heap.of([2]); h.push_pop(1) == 1 and h.peek == Some(2)`
     @lint(push_pop_pair, from: "self.push(x)\nlet y = self.pop()!", to: "let y = self.push_pop(x)")
-    pub fn push_pop(mut self, x: T) -> T:
+    pub fn push_pop(mut self, var x: T) -> T:
         if self.xs.len == 0 or not self.less(self.xs[0], x): return x
-        let top = self.xs[0]
-        self.xs[0] = x
+        swap(mut x, mut self.xs[0])
         self.sift_down(0)
-        top
+        x
 
     /// Replace the minimum with `x` and return the old minimum (or `None` if empty).
     ///
@@ -209,14 +206,13 @@ pub struct Heap<T: Ord>:
     /// traps: never
     /// example: `var h = Heap.of([2, 5]); h.replace_top(9) == Some(2) and h.peek == Some(5)`
     /// example: `var h: Heap<Int> = Heap(); h.replace_top(4) == None and h.peek == Some(4)`
-    pub fn replace_top(mut self, x: T) -> ?T:
+    pub fn replace_top(mut self, var x: T) -> ?T:
         if self.xs.len == 0:
             self.xs.push(x)
             return None
-        let top = self.xs[0]
-        self.xs[0] = x
+        swap(mut x, mut self.xs[0])
         self.sift_down(0)
-        Some(top)
+        Some(x)
 
     /// Push all elements of `items`.
     ///
@@ -351,7 +347,7 @@ pub struct ErasableHeap<T: Ord>:
     /// empty: `var h = ErasableHeap<Int>(); h.peek() == None`
     /// traps: never
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(1); h.push(2); h.remove(1); h.peek() == Some(2)`
-    pub fn peek(mut self) -> ?T:
+    pub fn peek(mut self) -> lends ?T:
         self.prune()
         live.peek
 
@@ -365,7 +361,7 @@ pub struct ErasableHeap<T: Ord>:
         self.prune()
         live.pop()
 
-impl<D, K: Ord> Seq<(D, K)> for IndexedHeap<D, K>:
+impl<D: Domain, K: Ord> Seq<(D, K)> for IndexedHeap<D, K>:
     /// Visit every `(position, key)` entry in pop order; `for x in h` uses this.
     ///
     /// cost: \(O(\lvert D \rvert + n \log n)\) in total: it pops a copy, and `self` is unchanged
@@ -382,7 +378,7 @@ impl<D, K: Ord> Seq<(D, K)> for IndexedHeap<D, K>:
 ///
 /// Each `v: D` is in the heap at most once, with one key `K`. Ties between equal keys go to the
 /// smaller `v` in `D`'s order, so the pop order is fully determined. Memory is \(O(\lvert D \rvert)\).
-pub struct IndexedHeap<D, K: Ord>:
+pub struct IndexedHeap<D: Domain, K: Ord>:
     heap: List<D>
     pos: [D]Int
     keys: [D]?K
@@ -419,7 +415,7 @@ pub struct IndexedHeap<D, K: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.set(V(2), 5); h.get(V(2)) == Some(5) and h.get(V(0)) == None`
-    pub fn get(self, v: D) -> ?K:
+    pub fn get(self, v: D) -> lends ?K:
         keys[v]
 
     /// Pair `(v, key)` with the smallest key, or `None` if empty.
@@ -428,7 +424,7 @@ pub struct IndexedHeap<D, K: Ord>:
     /// empty: `domain V = 0..4; IndexedHeap<V, Int>().peek == None`
     /// traps: never
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.set(V(3), 1); h.set(V(1), 1); h.peek == Some((V(1), 1))`
-    @get pub fn peek(self) -> ?(D, K):
+    @get pub fn peek(self) -> lends ?(D, K):
         if heap.len == 0: return None
         let v = heap[0]
         Some((v, keys[v]!))
@@ -524,8 +520,9 @@ pub struct IndexedHeap<D, K: Ord>:
     /// traps: never
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.set(V(1), 5); h.remove(V(1)) == Some(5) and h.remove(V(1)) == None`
     pub fn remove(mut self, v: D) -> ?K:
-        let old = keys[v]
-        if old == None: return None
+        if keys[v] == None: return None
+        var old: ?K = None
+        swap(mut old, mut keys[v])
         let i = pos[v]
         let last = heap.len - 1
         self.swap_at(i, last)
@@ -547,8 +544,7 @@ pub struct IndexedHeap<D, K: Ord>:
     pub fn pop(mut self) -> ?(D, K):
         if heap.len == 0: return None
         let v = heap[0]
-        let k = keys[v]!
-        self.remove(v)
+        let k = self.remove(v)!
         Some((v, k))
 
 impl<D: Domain, K: Ord> Contains<D> for IndexedHeap<D, K>:
@@ -603,7 +599,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// example: `var h = MinMaxHeap.of([3, 1, 4, 1, 5]); h.pop_last() == Some(5) and h.pop_first() == Some(1) and h.first == Some(1)`
     pub fn of(var xs: List<T>) -> MinMaxHeap<T>:
         var h = MinMaxHeap(_xs: xs, lt: None)
-        var i = xs.len / 2
+        var i = h._xs.len / 2
         while i > 0:
             i -= 1
             h.trickle_down(i)
@@ -645,7 +641,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// traps: never
     /// example: `MinMaxHeap.of([3, 1, 2]).first == Some(1)`
     /// example: `MinMaxHeap.of([7]).first == Some(7)`
-    @get pub fn first(self) -> ?T:
+    @get pub fn first(self) -> lends ?T:
         if _xs.len == 0: return None
         Some(_xs[0])
 
@@ -659,7 +655,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// traps: never
     /// example: `MinMaxHeap.of([3, 1, 2]).last == Some(3)`
     /// example: `MinMaxHeap.of([7]).last == Some(7)`
-    @get pub fn last(self) -> ?T:
+    @get pub fn last(self) -> lends ?T:
         if _xs.len == 0: return None
         Some(_xs[self.max_at()])
 
@@ -692,9 +688,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// example: `var h = MinMaxHeap.of([2, 5, 3]); h.pop_first() == Some(2) and h.first == Some(3)`
     pub fn pop_first(mut self) -> ?T:
         if _xs.len == 0: return None
-        let x = _xs[0]
-        self.remove_at(0)
-        Some(x)
+        Some(self.remove_at(0))
 
     /// Remove and return the largest element, or `None` if empty.
     ///
@@ -704,10 +698,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// example: `var h = MinMaxHeap.of([2, 5, 3]); h.pop_last() == Some(5) and h.last == Some(3)`
     pub fn pop_last(mut self) -> ?T:
         if _xs.len == 0: return None
-        let i = self.max_at()
-        let x = _xs[i]
-        self.remove_at(i)
-        Some(x)
+        Some(self.remove_at(self.max_at()))
 
     /// Remove all elements.
     ///
@@ -749,11 +740,12 @@ pub struct MinMaxHeap<T: Ord>:
             self.swap(i, g)
             i = g
 
-    fn remove_at(mut self, i: Int):
+    fn remove_at(mut self, i: Int) -> T:
         let n = _xs.len - 1
-        _xs[i] = _xs[n]
-        _xs.pop()
+        _xs.swap(i, n)
+        let x = _xs.pop()!
         if i < n: self.trickle_down(i)
+        x
 
     fn trickle_down(mut self, start: Int):
         let min_side = on_min_level(start)
@@ -926,7 +918,7 @@ pub struct MeldHeap<T: Ord>:
     /// empty: `var h = MeldHeap<Int>(); h.add_all(5); h.pop() == None`
     /// traps: never (overflow wraps in release, traps in debug)
     /// example: `var h = MeldHeap.of([1, 5]); h.add_all(10); h.pop() == Some(11)`
-    pub fn add_all(mut self, delta: T) where T: Add:
+    pub fn add_all(mut self, delta: T) where T: Add + Clone:
         _pool.add_all(_h, delta)
 
     /// Remove all elements.
@@ -964,7 +956,8 @@ pub struct MeldHeap<T: Ord>:
 // is. The offset a node still owes its children lives in the pool's `_adds`. A popped node is
 // free: `l` links it to the next free node and its stamp is -1, so no handle matches it.
 struct MeldNode<T>:
-    var key: T
+    // `None` once popped: `pop` moved the key out.
+    var key: ?T
     var l: -1..=2_147_483_647
     var r: -1..=2_147_483_647
     var stamp: -1..=2_147_483_647 = 0
@@ -1055,9 +1048,9 @@ pub struct MeldHeaps<T: Ord>:
     /// traps: when `h` is a stale copy (see `Meld`)
     /// example: `var p = MeldHeaps<Int>(); var h = p.of([5]); p.add_all(h, 2); p.top(h) == Some(7)`
     /// ties: `var p = MeldHeaps<(Int, Char)>.new(by: q => q.0); let h = p.of([(1, 'a'), (1, 'b')]); p.top(h)!.0 == 1`
-    pub fn top(self, h: Meld<T>) -> ?T:
+    pub fn top(self, h: Meld<T>) -> lends ?T:
         self.check(h)
-        if h._root < 0: None else: Some(_nodes[h._root].key)
+        if h._root < 0: None else: Some(self.key(h._root))
 
     /// Push `x` into `h`.
     ///
@@ -1095,7 +1088,7 @@ pub struct MeldHeaps<T: Ord>:
         h = self.seal(self.merge(_nodes[t].l, _nodes[t].r), h._len - 1)
         _nodes[t].l = _free
         _free = t
-        Some(_nodes[t].key)
+        _nodes[t].key.take()
 
     /// The heap holding `a` and `b`, as `MergeSegs.merge` is. Both are used up: their nodes now
     /// belong to the result, and using `a` or `b` again traps.
@@ -1123,12 +1116,12 @@ pub struct MeldHeaps<T: Ord>:
     /// empty: `var p = MeldHeaps<Int>(); var h = p.of([]); p.add_all(h, 3); p.drain(mut h) == []`
     /// traps: when `h` is a stale copy (see `Meld`); overflow wraps in release, traps in debug
     /// example: `var p = MeldHeaps<Int>(); var h = p.of([1, 5]); p.add_all(h, 10); p.drain(mut h) == [11, 15]`
-    pub fn add_all(mut self, h: Meld<T>, delta: T) where T: Add:
+    pub fn add_all(mut self, h: Meld<T>, delta: T) where T: Add + Clone:
         self.check(h)
         if h._root < 0: return
         if _adds.len == 0: _adds = [None for _ in 0.._nodes.len]
-        _nodes[h._root].key += delta
-        _adds[h._root] = Some(plus(_adds[h._root], delta))
+        _nodes[h._root].key = Some(self.key(h._root) + delta)
+        _adds[h._root] = Some(plus(_adds[h._root].take(), delta.clone()))
 
     /// Pop all of `h` in ascending order, leaving it empty.
     ///
@@ -1188,32 +1181,35 @@ pub struct MeldHeaps<T: Ord>:
         if let f = lt: return f(a, b)
         a < b
 
+    fn key(self, t: Int) -> lends T = _nodes[t].key!
+
     fn node(mut self, x: T) -> Int:
         if _free >= 0:
             let t = _free
             _free = _nodes[t].l
-            _nodes[t] = MeldNode(x, -1, -1)
+            _nodes[t] = MeldNode(Some(x), -1, -1)
             return t
-        _nodes.push(MeldNode(x, -1, -1))
+        _nodes.push(MeldNode(Some(x), -1, -1))
         if _adds.len > 0: _adds.push(None)
         _nodes.len - 1
 
     fn push_down(mut self, t: Int):
+        // A pending add goes to both children: a copy of it each (R05.6.2).
         if T: Add:
-            if _adds.len == 0: return
-            if let d = _adds[t]:
-                for c in [_nodes[t].l, _nodes[t].r]:
-                    if c >= 0:
-                        _nodes[c].key += d
-                        _adds[c] = Some(plus(_adds[c], d))
-                _adds[t] = None
+            if T: Clone:
+                if _adds.len == 0: return
+                if let d = _adds[t].take():
+                    for c in [_nodes[t].l, _nodes[t].r]:
+                        if c >= 0:
+                            _nodes[c].key = Some(self.key(c) + d)
+                            _adds[c] = Some(plus(_adds[c].take(), d.clone()))
 
     // Top-down skew merge, iterative so a long right spine cannot overflow the stack: walk down the
     // smaller root of each pair, swapping its children, and hang the rest on its new left child.
     fn merge(mut self, a: Int, b: Int) -> Int:
         if a < 0: return b
         if b < 0: return a
-        let (root, rest) = if self.less(_nodes[b].key, _nodes[a].key): (b, a) else: (a, b)
+        let (root, rest) = if self.less(self.key(b), self.key(a)): (b, a) else: (a, b)
         var (x, y) = (root, rest)
         while true:
             self.push_down(x)
@@ -1222,13 +1218,13 @@ pub struct MeldHeaps<T: Ord>:
             if c < 0:
                 _nodes[x].l = y
                 break
-            let (z, w) = if self.less(_nodes[y].key, _nodes[c].key): (y, c) else: (c, y)
+            let (z, w) = if self.less(self.key(y), self.key(c)): (y, c) else: (c, y)
             _nodes[x].l = z
             x = z
             y = w
         root
 
-fn plus<T: Add>(a: ?T, d: T) -> T:
+fn plus<T: Add>(var a: ?T, var d: T) -> T:
     if let x = a: return x + d
     d
 
@@ -1552,7 +1548,7 @@ pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var s: Settle<Char, Int> = Settle(); s.offer('a', 4); s.get('a') == Some(4) and s.get('b') == None`
-    pub fn get(self, k: K) -> ?P = cur.get(k)
+    pub fn get(self, k: K) -> lends ?P = cur.get(k)
 
 @test
 fn heaps_walk_in_pop_order_and_show():

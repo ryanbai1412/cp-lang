@@ -150,7 +150,14 @@ impl Shape<Ty> for Bodies<'_> {
             let maker = g.maker.as_ref();
             at = maker.and_then(|m| self.funcs.iter().copied().find(|h| &h.key == m));
         }
-        *self.copy.borrow_mut() = f.map(|f| self.d.copy_params(f)).unwrap_or_default();
+        let mut copy = f.map(|f| self.d.copy_params(f)).unwrap_or_default();
+        // A local typed `[V]T` makes `V` a domain, as the checker requires (R04.3).
+        if let Some(g) = self.funcs.get(i) {
+            g.locals
+                .iter()
+                .for_each(|t| self.d.domains_in(t, &mut copy));
+        }
+        *self.copy.borrow_mut() = copy;
     }
     fn copied(&self, t: &Ty) -> bool {
         self.holds(t, 0) != Holds::Storage

@@ -14,7 +14,7 @@ use std.hash.{Hash, HashMap, HashSet, splitmix64}
 // Slot states: 0 = empty, 1 = occupied; `remove` uses backward-shift deletion (no tombstones).
 /// Flat open-addressing hash map from `Int` keys to `V`, salted with `splitmix64`.
 /// `get`, `contains`, `set`, `remove`, and `get_or_insert` are \(O(1)\) expected.
-pub struct FlatMap<V>:
+pub struct FlatMap<V: Clone>:
     var ks: List<Int>
     var vs: List<V>
     var state: List<Int>
@@ -32,7 +32,7 @@ pub struct FlatMap<V>:
     /// cost: \(O(\mathit{cap})\)
     /// traps: never
     /// example: `var m: FlatMap<Int> = FlatMap(0); m.len == 0`
-    pub fn new(default_val: V, cap: Int = 16) -> FlatMap<V>:
+    pub fn new(var default_val: V, cap: Int = 16) -> FlatMap<V>:
         var size = 2
         while size < 2 * cap: size *= 2
         FlatMap(
@@ -93,7 +93,7 @@ pub struct FlatMap<V>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var m = FlatMap(0); m.set(5, 50); m.get(5) == Some(50) and m.get(6) == None`
-    pub fn get(self, k: Int) -> ?V:
+    pub fn get(self, k: Int) -> lends ?V:
         let mask = state.len - 1
         var i = self.slot(k)
         unchecked:
@@ -137,10 +137,10 @@ pub struct FlatMap<V>:
     /// cost: \(O(1)\) expected amortized
     /// traps: never
     /// example: `var m = FlatMap(0); m.get_or_insert(4, 7) == 7 and m.get_or_insert(4, 9) == 7`
-    pub fn get_or_insert(mut self, k: Int, v: V) -> V:
+    pub fn get_or_insert(mut self, k: Int, v: V) -> lends V:
         if let cur = self.get(k): return cur
         self.set(k, v)
-        v
+        self.get(k)!
 
     /// Remove `k` if present; returns its old value or `None`.
     ///
@@ -155,7 +155,7 @@ pub struct FlatMap<V>:
                 if state[i] == 1 and ks[i] == k:
                     state[i] = 2
                     live -= 1
-                    return vs[i]
+                    return vs.replace(i, default_val.clone())
                 i = (i + 1) & mask
         None
 
@@ -259,7 +259,7 @@ pub struct FlatMap<V>:
                 else: self.set(k, v)
         other.clear()
 
-impl<V> Contains<Int> for FlatMap<V>:
+impl<V: Clone> Contains<Int> for FlatMap<V>:
     /// Whether `k` is currently present.
     ///
     /// cost: \(O(1)\) expected
@@ -372,9 +372,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: never
     /// example: `var c = Counter.of(['a', 'a']); c.remove('a') == Some(2) and c.remove('a') == None`
     pub fn remove(mut self, k: K) -> ?V:
-        let old = m.get(k)
-        if old != None: m.remove(k)
-        old
+        m.remove(k)
 
     /// Reserve space for at least `cap` keys.
     ///

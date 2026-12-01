@@ -74,7 +74,7 @@ pub struct TimeTree<E>:
     /// cost: \(O(1)\)
     /// traps: when `id` is not an id that some `Apply` step carries
     /// example: `var tt = TimeTree<Str>(2); tt.add_interval(0, 2, "e"); tt.event(0) == "e"`
-    pub fn event(self, id: Int) -> E = ev_val[id]
+    pub fn event(self, id: Int) -> lends E = ev_val[id]
 
     fn emit_dfs(self, u: Int, nl: Int, nr: Int, mut out: List<TimeStep>):
         var k = 0

@@ -12,7 +12,8 @@ use std.raw.{check_key}
 /// lists, so a removed node's slot is reused. Keys are in `<` order, each once.
 struct OrdTree<K, V>:
     var keys: List<K> = []
-    var vals: List<V> = []
+    // A freed node's value is `None`: `remove` moved it out.
+    var vals: List<?V> = []
     var left: List<Int> = []
     var right: List<Int> = []
     var height: List<Int> = []
@@ -21,7 +22,7 @@ struct OrdTree<K, V>:
     var n: Int = 0
 
 impl<K, V> OrdTree<K, V>:
-    fn key_at(self, t: Int) -> ?K:
+    fn key_at(self, t: Int) -> lends ?K:
         if t < 0: None else: Some(keys[t])
 
     /// The node of the least key, or with `last` the greatest; -1 when empty.
@@ -101,13 +102,13 @@ impl<K: Ord, V> OrdTree<K, V>:
         n += 1
         if let i = free.pop():
             keys[i] = k
-            vals[i] = v
+            vals[i] = Some(v)
             left[i] = -1
             right[i] = -1
             height[i] = 1
             return i
         keys.push(k)
-        vals.push(v)
+        vals.push(Some(v))
         left.push(-1)
         right.push(-1)
         height.push(1)
@@ -122,7 +123,7 @@ impl<K: Ord, V> OrdTree<K, V>:
             let c = self.ins(right[t], k, v)
             right[t] = c
         else:
-            vals[t] = v
+            vals[t] = Some(v)
             return t
         self.balance(t)
 
@@ -315,21 +316,21 @@ impl<K, V> Map<K, V>:
 
     @get pub fn is_empty(self) -> Bool = t.n == 0
 
-    fn entry(self, i: Int) -> ?(K, V):
-        if i < 0: None else: Some((t.keys[i], t.vals[i]))
+    fn entry(self, i: Int) -> lends ?(K, V):
+        if i < 0: None else: Some((t.keys[i], t.vals[i]!))
 
     /// The entry of the least key.
-    @get pub fn first(self) -> ?(K, V) = self.entry(t.edge(false))
+    @get pub fn first(self) -> lends ?(K, V) = self.entry(t.edge(false))
 
     /// The entry of the greatest key.
-    @get pub fn last(self) -> ?(K, V) = self.entry(t.edge(true))
+    @get pub fn last(self) -> lends ?(K, V) = self.entry(t.edge(true))
 
     pub fn clear(mut self):
         t.clear()
 
     /// The entries in key order.
     @get pub fn items(self) -> yields (K, V):
-        for i in t.nodes(): yield (t.keys[i], t.vals[i])
+        for i in t.nodes(): yield (t.keys[i], t.vals[i]!)
 
     /// The keys in order.
     @get pub fn keys(self) -> yields K:
@@ -337,31 +338,33 @@ impl<K, V> Map<K, V>:
 
     /// The values in key order.
     @get pub fn values(self) -> yields V:
-        for i in t.nodes(): yield t.vals[i]
+        for i in t.nodes(): yield t.vals[i]!
 
 impl<K: Ord, V> Map<K, V>:
     /// `k`'s value, or `None` when `k` is absent.
     pub fn get(self, k: K) -> lends ?V:
         let i = t.find(k)
-        if i < 0: None else: Some(t.vals[i])
+        if i < 0: None else: Some(t.vals[i]!)
 
     /// Removes `k`; its value, or `None` when it was absent.
     pub fn remove(mut self, k: K) -> ?V:
-        let v = self.get(k)
+        let i = t.find(k)
+        if i < 0: return None
+        let v = t.vals[i].take()
         let _ = t.drop(k)
         v
 
     /// The entry of the least key `>= k`.
-    pub fn first_ge(self, k: K) -> ?(K, V) = self.entry(t.above(k, true))
+    pub fn first_ge(self, k: K) -> lends ?(K, V) = self.entry(t.above(k, true))
 
     /// The entry of the least key `> k`.
-    pub fn first_gt(self, k: K) -> ?(K, V) = self.entry(t.above(k, false))
+    pub fn first_gt(self, k: K) -> lends ?(K, V) = self.entry(t.above(k, false))
 
     /// The entry of the greatest key `<= k`.
-    pub fn last_le(self, k: K) -> ?(K, V) = self.entry(t.below(k, true))
+    pub fn last_le(self, k: K) -> lends ?(K, V) = self.entry(t.below(k, true))
 
     /// The entry of the greatest key `< k`.
-    pub fn last_lt(self, k: K) -> ?(K, V) = self.entry(t.below(k, false))
+    pub fn last_lt(self, k: K) -> lends ?(K, V) = self.entry(t.below(k, false))
 
     /// Removes and returns the entry of the least key.
     pub fn pop_first(mut self) -> ?(K, V):
@@ -381,7 +384,7 @@ impl<K: Ord, V> IndexGet<K, V> for Map<K, V>:
     fn at(self, k: K) -> lends V:
         let i = t.find(k)
         check_key(i >= 0)
-        t.vals[i]
+        t.vals[i]!
 
 impl<K: Ord, V: Default> IndexMut<K, V> for Map<K, V>:
     fn at(mut self, k: K) -> lends mut V:
@@ -389,7 +392,7 @@ impl<K: Ord, V: Default> IndexMut<K, V> for Map<K, V>:
         if i < 0:
             t.put(k, V.default())
             i = t.find(k)
-        lend mut self.t.vals[i]
+        lend mut self.t.vals[i]!
 
 impl<K: Ord, V> IndexSet<K, V> for Map<K, V>:
     fn set(mut self, k: K, v: V):
@@ -397,7 +400,7 @@ impl<K: Ord, V> IndexSet<K, V> for Map<K, V>:
 
 impl<K, V> Seq<(K, V)> for Map<K, V>:
     fn iter(self) -> yields (K, V):
-        for i in t.nodes(): yield (t.keys[i], t.vals[i])
+        for i in t.nodes(): yield (t.keys[i], t.vals[i]!)
 
 impl<K, V> Sized for Map<K, V>:
     @get fn len(self) -> Int = t.n

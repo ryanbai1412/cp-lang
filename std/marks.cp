@@ -119,7 +119,7 @@ pub struct MarkMap<D, T>:
     /// empty: `MarkMap<0..0, Int>(0).len == 0`
     /// traps: never
     /// example: `MarkMap<0..5, Int>(0).is_empty`
-    pub fn new(default_val: T) -> MarkMap<D, T>:
+    pub fn new(var default_val: T) -> MarkMap<D, T>:
         MarkMap([D] _ => 0, [D] _ => default_val, default_val, 1, 0)
 
     /// The number of keys present.
@@ -274,7 +274,7 @@ pub struct Interner<K: Hash + Eq>:
     /// cost: \(O(1)\)
     /// traps: when `i` is outside `0..len`
     /// example: `var t = Interner<Str>(); t.id("x"); t.id("y"); t.key(1) == "y"`
-    pub fn key(self, i: Int) -> K = keys[i]
+    pub fn key(self, i: Int) -> lends K = keys[i]
 
     /// Allocate room for at least `cap` distinct keys, so the next `cap - len` new keys do not
     /// reallocate. Changes no ids.
@@ -471,7 +471,7 @@ pub struct Arena<T>:
     /// traps: when `id` is not below the slots issued. A handle issued before a `clear` or a
     /// `free` is not detected; it reads whatever node now holds that slot
     /// example: `var a = Arena<Int>(); let i = a.alloc(5); a.alloc(6); a.get(i) == 5`
-    pub fn get(self, id: Id<T>) -> T:
+    pub fn get(self, id: Id<T>) -> lends T:
         _xs[id.raw]
 
     /// The node behind `id`, lent in place: `arena.at(id).v = 9`, `arena[id].v += 1` and

@@ -63,7 +63,7 @@ pub struct PArena<T>:
     /// cost: \(O(1)\)
     /// traps: when `id` is not below `len`, so a handle from another arena that is out of range
     /// example: `var a = PArena<Int>(); let i = a.alloc(5); a.alloc(6); a.get(i) == 5`
-    pub fn get(self, id: Id<T>) -> T:
+    pub fn get(self, id: Id<T>) -> lends T:
         _xs[id.raw]
 
     /// Allocate room for at least `cap` nodes in total; changes no handle or node.
@@ -241,7 +241,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
     /// cost: \(O(\log n)\)
     /// traps: when `i` is not in `D`, or `v` did not come from this tree
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.get(t.base, 1) == 2`
-    pub fn get(self, v: Version<PersistentSegTree<D, T>>, i: D) -> T:
+    pub fn get(self, v: Version<PersistentSegTree<D, T>>, i: D) -> lends T:
         var (u, nl, nr, idx) = (v.root, 0, D.count, i.ord)
         while u != 0 and nr - nl > 1:
             let mid = (nl + nr) / 2
@@ -278,7 +278,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
     /// empty: `var t = PersistentSegTree<0..0, Int>(+); t.all(t.base) == 0`
     /// traps: when `v` did not come from this tree
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); let v = t.set(t.base, 0, 0); t.all(v) == 5`
-    pub fn all(self, v: Version<PersistentSegTree<D, T>>) -> T = val[v.root]
+    pub fn all(self, v: Version<PersistentSegTree<D, T>>) -> lends T = val[v.root]
 
     /// Preallocate room for `nodes` tree nodes in total, so later writes do not regrow the arena.
     /// Changes no version.
@@ -472,7 +472,7 @@ pub struct RangeKth<D, T>:
     /// ties: `let k = RangeKth([2, 1, 2]); k.kth(0..3, 1) == 2 and k.kth(0..3, 2) == 2`
     /// traps: when `k < 0` or `k >= r.len`, or `r` reaches outside `D`
     /// example: `RangeKth([5, 1, 4, 2]).kth(1..4, 1) == 2`
-    pub fn kth(self, r: Range<D>, k: 0..) -> T:
+    pub fn kth(self, r: Range<D>, k: 0..) -> lends T:
         let (lo, hi) = r.ends
         assert 0 <= k < hi - lo, "RangeKth.kth index out of range"
         unchecked:
@@ -598,7 +598,7 @@ pub struct PersistentLazySegTree<D, T, F>(act: Action<T, F>):
     /// traps: when both `a:` and `fill:` are given
     /// example: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [1, 2, 3]); t.all(t.base) == 6`
     pub fn new(
-        act: Action<T, F>,
+        var act: Action<T, F>,
         a: ?[D]T = None,
         fill: ?T = None,
     ) -> PersistentLazySegTree<D, T, F>:
@@ -740,7 +740,7 @@ pub struct PersistentArray<D, T>:
     /// cost: \(O(\log n)\)
     /// traps: when `i` is not in `D`, or `v` did not come from this array
     /// example: `var p = PersistentArray(a: [1, 2, 3]); p.get(p.base, 1) == 2`
-    pub fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> T:
+    pub fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> lends T:
         var (u, nl, nr, idx) = (v.root, 0, D.count, i.ord)
         while nr - nl > 1:
             let mid = (nl + nr) / 2

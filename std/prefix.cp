@@ -246,7 +246,7 @@ pub struct Prefix<D: Ordered, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p[D(1)] == 3`
-    pub fn at(self, c: Cut<D>) -> T = self.p[c]
+    pub fn at(self, c: Cut<D>) -> lends T = self.p[c]
 
     /// The running fold at position `v`: through `v` from the start, or from `v` to the end on a
     /// suffix table (`a.rev.scan(f)`). It is what walking the table yields at `v`.
@@ -254,7 +254,7 @@ pub struct Prefix<D: Ordered, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.through(D(1)) == 3`
-    pub fn through(self, v: D) -> T = if back: self.p[v.l] else: self.p[v.r]
+    pub fn through(self, v: D) -> lends T = if back: self.p[v.l] else: self.p[v.r]
 
     /// The fold of the first `k` positions, whatever `D`'s base: the value at the cut `k`
     /// positions in, the identity at `0` and `all` at `D.count`.
@@ -273,7 +273,7 @@ pub struct Prefix<D: Ordered, T>:
     @lint(hand_rolled_prefix_sum, from: "var p: [0..=n]Int = 0\nfor i in 0..n:\n    p[i + 1] = p[i] + e", to: "let p = Prefix([e for i in 0..n])", reads: "p[k] -> p.cut(k)", holes: "n, e")
     @lint(hand_rolled_prefix_sum, from: "for i in r:\n    p[i + 1] = p[i] + e", advice: "let p = Prefix([e for i in r])", holes: "r, p, e")
     @lint(hand_rolled_prefix_sum, from: "for i in r:\n    p[i] = p[i - 1] + e", advice: "let p = Prefix([e for i in r])", holes: "r, p, e")
-    pub fn cut(self, k: Int) -> T = self.p[D.cuts.nth(k)]
+    pub fn cut(self, k: Int) -> lends T = self.p[D.cuts.nth(k)]
 
     /// The sum of everything right of the cut `b`: `all - prefix(b)`, zero at the last cut.
     ///
@@ -293,7 +293,7 @@ pub struct Prefix<D: Ordered, T>:
     /// empty: `domain D = 0..0; Prefix<D, Int>([D] v => 1).all == 0`
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.all == 6`
-    @get pub fn all(self) -> T:
+    @get pub fn all(self) -> lends T:
         self.p[D.cuts.nth(if back: 0 else: D.count)]
 
     /// The first cut `b` with `prefix(b) >= target`, or `None` when even `all` is smaller.
@@ -537,7 +537,7 @@ pub struct Prefix<T: Add + Sub + Zero>:
     /// example: `Prefix<Int>([3, 1, 4]).cut(2) == 4`
     /// example: `Prefix<Int>([3, 1, 4]).cut(0) == 0`
     @was(prefix)
-    pub fn cut(self, k: Int) -> T = self.p[k]
+    pub fn cut(self, k: Int) -> lends T = self.p[k]
 
     /// The sum of `a[i]` for `i` in `r`, or zero when `r` is empty.
     ///

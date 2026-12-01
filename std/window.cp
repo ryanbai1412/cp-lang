@@ -21,7 +21,7 @@ use std.seq.{Track, Indexed, collect}
 /// traps: when `k < 1`
 /// example: `[3, 1, 4, 1, 5].window_fold(2, max).collect() == [3, 4, 4, 5]`
 /// example: `[1, 2, 3].window_fold(2, +).collect() == [3, 5]`
-pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq, M: Op<T>>(self: S, k: 1.., op: M) -> yields T:
+pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq + Clone, M: Op<T>>(self: S, k: 1.., op: M) -> yields T:
     assert k >= 1, "a window holds at least one element"
     var w = Window<T, M>.new(op)
     for i in 0..self.len:
@@ -33,7 +33,7 @@ pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq, M: Op<T>>(self: S, k: 1..
 /// `all` is `None` when empty for every op today. `SegTree` already folds an empty bounded
 /// `max`/`min` to `T.MIN`/`T.MAX` (decision 602); `Window` takes the same rule when `all` becomes
 /// `M.Fold`, and `Window(max.opt())` is the fold that stays `None` when empty.
-pub struct Window<T, M: Op<T>>(op: M):
+pub struct Window<T: Clone, M: Op<T>>(op: M):
     var q: List<T>
     front: List<T>
     var olds: List<T>
@@ -140,9 +140,9 @@ pub struct Window<T, M: Op<T>>(op: M):
         for x in q: yield x
 
     fn push_back(mut self, x: T):
-        q.push(x)
         if let b = back: back = Some(op.op(b, x))
-        else: back = Some(x)
+        else: back = Some(x.clone())
+        q.push(x)
 
     fn flip(mut self):
         var k = q.len - 1
@@ -166,7 +166,7 @@ pub struct Window<T, M: Op<T>>(op: M):
         head += 1
         front.pop()
 
-impl<T, M: Op<T>> Show for Window<T, M>:
+impl<T: Clone, M: Op<T>> Show for Window<T, M>:
     fn show(w) = "{w.len} elements"
 
 /// `push(x)` and `pop(x)` are `Window`'s own `push(x)` and `pop(x)`.
@@ -335,7 +335,7 @@ pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 0..3; var u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); u.push((V(0), V(2))); u.state.same(V(2), V(0))`
-pub fn undoing<S: Undo, T>(state: S, add: (mut S, T) -> ()) -> Undoing<S, T> = Undoing(state, add)
+pub fn undoing<S: Undo, T>(var state: S, add: (mut S, T) -> ()) -> Undoing<S, T> = Undoing(state, add)
 
 /// A movable range over `D` feeding a `Track`, for Mo and divide-and-conquer DP. Moving
 /// expands before shrinking. \(O(\lvert \mathit{change} \rvert)\) pushes and pops per move.

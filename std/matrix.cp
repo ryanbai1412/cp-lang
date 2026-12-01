@@ -104,9 +104,10 @@ pub struct Mat<T>:
         Mat<T>.under(rows, cols, List.filled(rows * cols, fill), T.cast(lift_ring<W, A, M>(over)))
 
     // A matrix of `cells` under `g`, in its sentinel form when it has one and every entry converts.
-    fn under(rows: Int, cols: Int, cells: List<T>, g: Ring<T>) -> Mat<T>:
-        if let raw = Mat<T>.sentinel_of(Some(g), cells): return Mat(rows, cols, [], Some(g), raw)
-        Mat(rows, cols, cells, Some(g))
+    fn under(rows: Int, cols: Int, var cells: List<T>, var g: Ring<T>) -> Mat<T>:
+        let ring = Some(g)
+        if let raw = Mat<T>.sentinel_of(ring, cells): return Mat(rows, cols, [], ring, raw)
+        Mat(rows, cols, cells, ring)
 
     // `cells` in `ring`'s sentinel form, when the ring has one and every entry converts.
     fn sentinel_of(ring: ?Ring<T>, cells: List<T>) -> ?List<Int>:
@@ -152,7 +153,7 @@ pub struct Mat<T>:
                 return Mat<T>.identity(n)
         Mat<T>.eye_in(n, r!)
 
-    fn eye_in(n: Int, g: Ring<T>) -> Mat<T>:
+    fn eye_in(n: Int, var g: Ring<T>) -> Mat<T>:
         var d = List.filled(n * n, g.zero)
         for i in 0..n: d[i * n + i] = g.one
         Mat(n, n, d, Some(g))
@@ -233,7 +234,7 @@ pub struct Mat<T>:
     /// example: `Mat<Int>.from_rows([[1, 2], [3, 4]]).get(0, 1) == 2`
     /// trap: `Mat<Int>.zeros(2, 2).get(0, 2)`
     /// trap: `Mat<Int>.zeros(2, 2).get(-1, 0)`
-    pub fn get(self, r: Int, c: Int) -> T:
+    pub fn get(self, r: Int, c: Int) -> lends T:
         if self.sentinel: return ring!.peek!(raw[self.cell(r, c)])
         cells[self.cell(r, c)]
 
@@ -363,7 +364,7 @@ pub struct Mat<T>:
         assert n >= 0
         Monoid(Mat<T>.unit(n, Some(T.cast(lift_ring<W, A, M>(over)))), (x, y) => x * y)
 
-    fn mag(x: T) -> T where T: Zero + Ord + Sub = if x < T.zero: T.zero - x else: x
+    fn mag(var x: T) -> T where T: Zero + Ord + Sub = if x < T.zero: T.zero - x else: x
 
     fn negligible(x: T, eps: T) -> Bool where T: Zero + Eq + Sub:
         if T: Ord:

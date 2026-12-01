@@ -48,15 +48,14 @@ fn run(d: &dyn Cx, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned
     for &i in &order {
         let before = w.errors.len();
         w.instance(i);
-        // A body's own lend errors are said before link (`item_lends`); an instance of a
-        // generic body's are its type arguments', still said here.
-        if !generic[i] {
-            let mut at = 0;
-            w.errors.retain(|m| {
-                at += 1;
-                at <= before || !lend.contains(&m.code.0)
-            });
-        }
+        // A body's own lend errors are said before link (`item_lends`); a generic body is
+        // checked once where it is written, against signatures (R05.5.3), so its instances
+        // say nothing.
+        let mut at = 0;
+        w.errors.retain(|m| {
+            at += 1;
+            at <= before || !generic[i] && !lend.contains(&m.code.0)
+        });
     }
     Owned {
         errors: w.errors,
