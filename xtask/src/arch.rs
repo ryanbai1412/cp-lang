@@ -104,8 +104,18 @@ fn raised_since(root: &Path, base: &str, now: &Counts) -> Vec<String> {
             .map(|t| allow::parse(&t))
     };
     let mut out = Vec::new();
+    // A commit that adds a rule to this file seeds the rule's allowlist; that is no raise.
+    let measures = |args: &[&str]| {
+        let mut a = vec!["diff", "--name-only"];
+        a.extend(args);
+        a.extend(["--", "xtask/src/arch.rs"]);
+        crate::output(root, "git", &a).is_some_and(|o| !o.trim().is_empty())
+    };
     if let Some(old) = at(base) {
-        out.extend(raises(&old, now).map(|r| format!("arch-allow.toml raises {r} over {base}")));
+        let seeds = measures(&[base]);
+        out.extend(
+            raises(&old, now, seeds).map(|r| format!("arch-allow.toml raises {r} over {base}")),
+        );
     }
     let range = format!("{base}..HEAD");
     let commits = crate::output(
@@ -115,25 +125,31 @@ fn raised_since(root: &Path, base: &str, now: &Counts) -> Vec<String> {
     )
     .unwrap_or_default();
     for c in commits.lines() {
-        if let (Some(old), Some(new)) = (at(&format!("{c}^")), at(c)) {
+        let parent = format!("{c}^");
+        if let (Some(old), Some(new)) = (at(&parent), at(c)) {
             let short = &c[..c.len().min(9)];
-            out.extend(raises(&old, &new).map(|r| format!("commit {short} raises {r}")));
+            let seeds = measures(&[&parent, c]);
+            out.extend(raises(&old, &new, seeds).map(|r| format!("commit {short} raises {r}")));
         }
     }
     out
 }
 
-/// `[rule] from N to M` for each rule whose allowlist total `new` raises over `old`.
-fn raises<'a>(old: &'a Counts, new: &'a Counts) -> impl Iterator<Item = String> + 'a {
-    new.keys().filter_map(move |rule| {
-        let total = |c: &Counts| -> usize {
-            (c.get(rule).into_iter().flatten())
-                .map(|(_, &n)| allowance(rule, n))
-                .sum()
-        };
-        let (was, now) = (total(old), total(new));
-        (now > was).then(|| format!("[{rule}] from {was} to {now}"))
-    })
+/// `[rule] from N to M` for each rule whose allowlist total `new` raises over `old`; a rule
+/// `old` lacks is a new one being seeded when `seeds` (its measure changed alongside).
+fn raises<'a>(old: &'a Counts, new: &'a Counts, seeds: bool) -> impl Iterator<Item = String> + 'a {
+    let seeded = move |rule: &String| seeds && !old.contains_key(rule);
+    new.keys()
+        .filter(move |r| !seeded(r))
+        .filter_map(move |rule| {
+            let total = |c: &Counts| -> usize {
+                (c.get(rule).into_iter().flatten())
+                    .map(|(_, &n)| allowance(rule, n))
+                    .sum()
+            };
+            let (was, now) = (total(old), total(new));
+            (now > was).then(|| format!("[{rule}] from {was} to {now}"))
+        })
 }
 
 /// What the allowlist records for `n` violations: exact, except file sizes, which are
@@ -161,6 +177,9 @@ fn hint(rule: &str) -> &'static str {
         "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
         "shims" => "a `// shim:` re-export is temporary; point users at the new path",
+        "wildcard-arms" => {
+            "name every variant: a `_ =>` arm lets a new form compile unhandled (guardrails G2)"
+        }
         "unclassified" => "add the crate to arch.toml",
         _ => "see handbook/design/v2/08-enforcement.md",
     }
@@ -244,6 +263,12 @@ fn measure(
                 count_lines(&text, |l| l.contains("// shim:")),
             );
             if name.starts_with("cpl-next") {
+                add(
+                    &mut f,
+                    "wildcard-arms",
+                    key.clone(),
+                    count_lines(&code, |l| l.trim_start().starts_with("_ =>")),
+                );
                 let n = text.lines().count();
                 if n > MAX_FILE_LINES {
                     add(&mut f, "file-size", key.clone(), n);
@@ -449,15 +474,22 @@ mod tests {
         };
         let old = counts(&[("shims", "a", 2), ("file-size", "f", 1210)]);
         let moved = counts(&[("shims", "b", 2), ("file-size", "f", 1220)]);
-        assert_eq!(raises(&old, &moved).count(), 0);
+        assert_eq!(raises(&old, &moved, false).count(), 0);
         let raised = counts(&[
             ("shims", "a", 2),
             ("shims", "b", 1),
             ("file-size", "f", 1210),
         ]);
         assert_eq!(
-            raises(&old, &raised).collect::<Vec<_>>(),
+            raises(&old, &raised, false).collect::<Vec<_>>(),
             ["[shims] from 2 to 3"]
         );
+        let seeded = counts(&[
+            ("shims", "a", 2),
+            ("file-size", "f", 1210),
+            ("wild", "w", 9),
+        ]);
+        assert_eq!(raises(&old, &seeded, true).count(), 0);
+        assert_eq!(raises(&old, &seeded, false).count(), 1);
     }
 }
