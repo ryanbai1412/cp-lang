@@ -180,7 +180,8 @@ id = "req.linked"
 step = "p1.3"
 tier = "commit"
 oracle = "every requirement cites check ids present here; phase-N requirements have built checks before phase N exits"
-built = false
+# Built: xtask arch fails a phase 1-2 requirement citing no check; exit p1.8/p2.9 list unbuilt ones.
+built = true
 
 [[check]]
 id = "exit.steps"

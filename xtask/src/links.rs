@@ -1,23 +1,98 @@
 //! The links between the planning files that a machine can hold: every requirement's checks
 //! exist in `plan/next/checks.toml`, every check is whole, and every rule `AGENTS.md` states
 //! names the check that enforces it (checks req.linked and arch.agents-rules).
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const CHECKS: &str = "plan/next/checks.toml";
 const REQUIREMENTS: &str = "plan/next/requirements.toml";
+const COMPONENTS: &str = "plan/next/design/components.toml";
 const AGENTS: &str = "AGENTS.md";
 const AGENTS_MAX_LINES: usize = 150;
 const CHECK_FIELDS: [&str; 5] = ["id", "step", "tier", "oracle", "built"];
 
+type Table = Vec<(String, String)>;
+
 /// Each `[[check]]`'s fields, in file order.
-fn checks(text: &str) -> Vec<Vec<(String, String)>> {
-    let mut out: Vec<Vec<(String, String)>> = Vec::new();
+fn checks(text: &str) -> Vec<Table> {
+    tables(text, "[[check]]")
+}
+
+/// Each `header` table's `key = value` fields, in file order; other tables are skipped.
+fn tables(text: &str, header: &str) -> Vec<Table> {
+    let mut out: Vec<Table> = Vec::new();
+    let mut inside = false;
     for line in text.lines().map(str::trim) {
-        if line == "[[check]]" {
-            out.push(Vec::new());
-        } else if let (Some(row), Some((k, v))) = (out.last_mut(), line.split_once('=')) {
+        if line.starts_with('[') {
+            inside = line == header;
+            if inside {
+                out.push(Vec::new());
+            }
+        } else if let (true, false, Some(row), Some((k, v))) = (
+            inside,
+            line.starts_with('#'),
+            out.last_mut(),
+            line.split_once('='),
+        ) {
             row.push((k.trim().into(), v.trim().trim_matches('"').into()));
+        }
+    }
+    out
+}
+
+fn field<'a>(t: &'a Table, k: &str) -> Option<&'a str> {
+    t.iter().find(|(f, _)| f == k).map(|(_, v)| v.as_str())
+}
+
+fn cited(field: &str) -> Vec<String> {
+    (field.split(','))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .collect()
+}
+
+/// Requirements whose component's phase is at most `upto` that cite no check, or, with
+/// `built`, cite a check not yet built (req.linked: built before the phase exits).
+pub fn unproven(
+    checks_text: &str,
+    reqs_text: &str,
+    components: &str,
+    upto: u8,
+    built: bool,
+) -> Vec<String> {
+    let phase: BTreeMap<&str, u8> = (components.lines())
+        .skip_while(|l| l.trim() != "[phase]")
+        .skip(1)
+        .take_while(|l| !l.trim_start().starts_with('['))
+        .filter_map(|l| l.split_once('='))
+        .filter_map(|(k, v)| Some((k.trim(), v.trim().parse().ok()?)))
+        .collect();
+    let done: BTreeSet<String> = (checks(checks_text).iter())
+        .filter(|c| field(c, "built") == Some("true"))
+        .filter_map(|c| field(c, "id").map(String::from))
+        .collect();
+    let mut out = Vec::new();
+    for r in tables(reqs_text, "[[req]]") {
+        let (id, comp) = (
+            field(&r, "id").unwrap_or("?"),
+            field(&r, "component").unwrap_or("?"),
+        );
+        if !phase.get(comp).is_some_and(|p| *p <= upto) {
+            continue;
+        }
+        let cs = cited(field(&r, "check").unwrap_or(""));
+        if cs.is_empty() {
+            out.push(format!(
+                "{REQUIREMENTS}: {id} (phase {}) cites no check",
+                phase[comp]
+            ));
+        }
+        if built {
+            out.extend(
+                (cs.iter().filter(|c| !done.contains(*c)))
+                    .map(|c| format!("{REQUIREMENTS}: {id} rests on {c}, not built")),
+            );
         }
     }
     out
@@ -39,14 +114,6 @@ pub fn errors(checks_text: &str, reqs_text: &str, agents: &str) -> Vec<String> {
             out.push(format!("{CHECKS}: check {id} repeated"));
         }
     }
-    let cited = |field: &str| -> Vec<String> {
-        field
-            .split(',')
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(String::from)
-            .collect()
-    };
     for line in reqs_text.lines().map(str::trim) {
         if let Some(v) = line.strip_prefix("check = ") {
             for id in cited(v.trim_matches('"')) {
@@ -89,7 +156,27 @@ pub fn errors(checks_text: &str, reqs_text: &str, agents: &str) -> Vec<String> {
 
 pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
-    errors(&read(CHECKS), &read(REQUIREMENTS), &read(AGENTS))
+    let mut out = errors(&read(CHECKS), &read(REQUIREMENTS), &read(AGENTS));
+    out.extend(unproven(
+        &read(CHECKS),
+        &read(REQUIREMENTS),
+        &read(COMPONENTS),
+        2,
+        false,
+    ));
+    out
+}
+
+/// Phase `n`'s requirements whose checks are not all built: what blocks the phase's exit.
+pub fn phase_unproven(root: &Path, n: u8) -> Vec<String> {
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+    unproven(
+        &read(CHECKS),
+        &read(REQUIREMENTS),
+        &read(COMPONENTS),
+        n,
+        true,
+    )
 }
 
 #[cfg(test)]
@@ -114,5 +201,20 @@ mod tests {
         assert!(errors("[[check]]\nid = \"z\"\n", "", agents)
             .iter()
             .any(|e| e.contains("no `step`")));
+    }
+
+    #[test]
+    fn a_phase_requirement_needs_built_checks_by_its_exit() {
+        let checks = "[[check]]\nid = \"a\"\nbuilt = true\n[[check]]\nid = \"b\"\nbuilt = false\n";
+        let reqs = "[[req]]\nid = \"r1\"\ncheck = \"a, b\"\ncomponent = \"ir\"\n\
+                    [[req]]\nid = \"r2\"\ncheck = \"\"\ncomponent = \"api\"\n\
+                    [[req]]\nid = \"r3\"\ncheck = \"\"\ncomponent = \"fmt\"\n";
+        let comps = "[x]\nir = 9\n[phase]\nir = 1\napi = 2\nfmt = 4\n[other]\n";
+        assert_eq!(
+            unproven(checks, reqs, comps, 1, false),
+            Vec::<String>::new()
+        );
+        assert_eq!(unproven(checks, reqs, comps, 1, true).len(), 1);
+        assert_eq!(unproven(checks, reqs, comps, 2, false).len(), 1);
     }
 }

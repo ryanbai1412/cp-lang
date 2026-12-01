@@ -78,6 +78,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                 out.push(format!("{workflows} workflows (at most 6)"));
             }
         }
+        "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.7" => {
             if read(&root.join("crates/cpl-fmt/Cargo.toml")).contains("cpl-syntax") {
                 out.push("cpl-fmt still depends on cpl-syntax".into());
@@ -98,6 +99,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
             }
         }
         "p2.9" => {
+            out.extend(crate::links::phase_unproven(root, 2));
             for name in OLD_CRATES {
                 if root.join("crates").join(name).exists() {
                     out.push(format!("crates/{name} still exists"));

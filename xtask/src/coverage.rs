@@ -2,7 +2,7 @@
 //! cites (`rule-uncovered`), and cases whose interpreter and engine verdicts differ in
 //! `tests/status.tsv` (`engine-disagree`). A rule is defined in `spec/core/**.md` as
 //! `(R01.7.6)`; a case cites it on a `// rule:` line of its leading comment.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 const CASE_DIRS: [&str; 2] = ["spec/conformance", "crates/cpl-next/tests/programs"];
