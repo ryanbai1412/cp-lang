@@ -48,6 +48,8 @@ fn add(self, o: Self) -> Self ; fn add_assign(mut self, o: Self)
 - A trait method fixes its receiver and parameter modes; impls match them exactly. A trait may
   offer both forms under two names (`each` / `drain`), never one name with two modes.
 - A `lends` result whose type is plain at the call holds nothing: the call returns a copy.
+- A store through a place (`b[0] = x`, `b.f = x`, a `lends mut` result) is a store into the
+  place's root container: a lent value stored there makes the container lend it (A11).
 
 ## 4. Lent type arguments (the generic rule)
 
@@ -72,7 +74,10 @@ argument, not from an item), so it returns an owned list, and its body must clon
 because `xs[0]` is lent and an owned `List<T>` can't hold it.
 
 A call that binds `T` lent from an argument it also takes by `var` is an error (the items would
-outlive their source).
+outlive their source). A type argument bound from several arguments takes the union of their
+marks, and after the call every `mut` argument whose type mentions it lends that union
+(adversarial A1). Marks are part of the instance key: lowering lays out a lent `T` as a pointer
+(A2).
 
 ## 5. Loops and generators
 

@@ -37,3 +37,25 @@ plain instances once `clone` on plain is the value.
 
 If the sample holds, the 138 clones and 107 `Clone` bounds drop to roughly 25 clones and 15
 bounds, each a real duplication; contest code is unchanged.
+
+## Second pass: every loop-item and read-param site (100 sites)
+
+| Category | Sites | Dissolve | Free at plain instances | Real heap duplication |
+|---|---|---|---|---|
+| loop item kept | 53 | 49 | 3 (`graph` arb weight, `mod.grow` x2) | 1 (`List.fill`) |
+| read param kept/returned | 47 | 28 | 11 (lazy/segtree/tree tags, `mod.grow`, `arb_push`) | 8 (`copied` x2, `interval.assign` x3, `hashmap.take`, `copy_from`, `resize`) |
+
+Dissolve mechanisms, by count: lent-bound `T` (min/max family, find, partition, unzip,
+adjacent family, sorted_union, collect, first/last: 43); `var` param plus `drain` (extend,
+push_all, from_list, counter `new`/`of`, absorb, adopt, matrix rows: 14); read params of
+`op`/`reversed` end before the store (tree pull/turn: 10); `lends` result (graph paths, negative
+cycle: 6); single sites (insert, erase_at, walk, get_or_insert, push_back: 4).
+
+Result: 100 clones become 23, of which 14 cost nothing at the usual plain instances and 9 are
+duplications the algorithm really performs. Every remaining clone is visible and justified.
+
+Risk to measure in implementation: contest code that collects lent items and then mutates the
+source (`let ys = xs.filter(p).collect(); xs.push(...)`) compiles today because `collect` copies;
+under v2 it is an error at heap element types with the fix `.cloned()`. Count it on the corpus
+with the real checker (plain element types, the common case, are unaffected). Upper bound: 36 of
+the corpus's 224 `collect()` calls follow a lending adapter (`filter`, `take_while`, `skip`, `rev`).
