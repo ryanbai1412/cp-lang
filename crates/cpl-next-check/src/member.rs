@@ -1557,8 +1557,8 @@ impl<'a> Cx<'a> {
         match v {
             VarRef::Local(k) => &self.b.locals[k],
             VarRef::Global(k) => &self.globals[k],
-            VarRef::Named(cpl_next_ir::whole::Named::Const(c)) => &self.consts[&c].0,
-            VarRef::Named(cpl_next_ir::whole::Named::Top(t)) => &self.globals[self.top_slot(t)],
+            VarRef::Named(cpl_next_ty::ty::Named::Const(c)) => &self.consts[&c].0,
+            VarRef::Named(cpl_next_ty::ty::Named::Top(t)) => &self.globals[self.top_slot(t)],
         }
     }
     /// The row of a binding this body made: never a const's, which its own check binds.

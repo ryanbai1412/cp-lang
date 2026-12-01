@@ -791,7 +791,7 @@ mod tests;
 /// Ids ordered through a reader of the declarations' places.
 macro_rules! keys_of {
     ($($view:ident),*) => {$(
-        impl cpl_next_ir::order::Keys for dyn $view + '_ {
+        impl cpl_next_ty::order::Keys for dyn $view + '_ {
             fn fn_place(&self, f: FnId) -> usize {
                 Items::fn_place(self, f)
             }

@@ -92,7 +92,7 @@ impl Cx<'_> {
     pub(super) fn library_const(&mut self, c: decls::ConstId, span: Span) -> Option<(VarRef, Ty)> {
         if let Some((row, _)) = self.consts.get(&c.0) {
             return Some((
-                VarRef::Named(cpl_next_ir::whole::Named::Const(c.0)),
+                VarRef::Named(cpl_next_ty::ty::Named::Const(c.0)),
                 row.ty.clone(),
             ));
         }
@@ -179,7 +179,7 @@ impl Cx<'_> {
         };
         self.consts.insert(c.0, (row, init));
         self.const_busy.remove(&c);
-        Some((VarRef::Named(cpl_next_ir::whole::Named::Const(c.0)), ty))
+        Some((VarRef::Named(cpl_next_ty::ty::Named::Const(c.0)), ty))
     }
 }
 

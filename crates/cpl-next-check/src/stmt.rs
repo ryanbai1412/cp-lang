@@ -145,7 +145,7 @@ impl<'a> Cx<'a> {
         let top = sym.and_then(|s| self.names.top_value(self.program, s));
         if let (false, Some(t)) = (self.top_code(), top) {
             let ty = self.globals[self.top_slot(t)].ty.clone();
-            return Some((VarRef::Named(cpl_next_ir::whole::Named::Top(t)), ty));
+            return Some((VarRef::Named(cpl_next_ty::ty::Named::Top(t)), ty));
         }
         self.global_names
             .get(name)

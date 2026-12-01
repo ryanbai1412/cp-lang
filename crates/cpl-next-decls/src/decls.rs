@@ -107,7 +107,7 @@ pub struct FnDecl {
     pub lends: Option<Vec<usize>>,
     pub body: Body,
     /// What `= @intrinsic(id)` is, when that is its body.
-    pub intrinsic: Option<cpl_next_ir::ops::Intrinsic>,
+    pub intrinsic: Option<cpl_next_ty::intrinsic::Intrinsic>,
     /// `@fast(op)` on a fn with a CP body: the operation the engines and C++ run in place
     /// of a call to it; the reference interpreter runs the body.
     pub fast: Option<String>,
@@ -1788,12 +1788,13 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                     })
                     .collect();
                 let span = e.syntax().span();
-                let known = cpl_next_ir::ops::Intrinsic::named(&n);
+                let known = cpl_next_ty::intrinsic::Intrinsic::named(&n);
                 // The table grows only by a decision entry; a program names one of its ids
                 // (R12.14.1, R12.14.5).
                 if known.is_none() {
-                    let ids: Vec<&str> =
-                        (cpl_next_ir::ops::INTRINSICS.iter()).map(|e| e.0).collect();
+                    let ids: Vec<&str> = (cpl_next_ty::intrinsic::INTRINSICS.iter())
+                        .map(|e| e.0)
+                        .collect();
                     let msg = cpl_diag::msgs::check::UNKNOWN_INTRINSIC_NO_INTRINSIC_THE_TABLE
                         .say(&[&n, &ids.join(", ")]);
                     let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
@@ -1802,9 +1803,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 }
                 // A type parameter stands for the entry's types; each call's are checked.
                 let fits = |ty: &Ty, want: &str| {
-                    matches!(ty, Ty::Param(_)) || cpl_next_ir::ops::entry_fits(ty, want)
+                    matches!(ty, Ty::Param(_)) || cpl_next_ty::intrinsic::entry_fits(ty, want)
                 };
-                if let Some((want, res)) = cpl_next_ir::ops::entry_sig(&n) {
+                if let Some((want, res)) = cpl_next_ty::intrinsic::entry_sig(&n) {
                     let receiver = self_ty.iter().filter(|_| self_mode != SelfMode::None);
                     let taken: Vec<&Ty> = receiver.chain(params.iter().map(|p| &p.ty)).collect();
                     let params_fit = taken.len() == want.len()

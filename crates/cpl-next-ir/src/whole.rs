@@ -2,21 +2,7 @@
 //! the checker so link reads no typed tree.
 use crate::ty::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum VarRef {
-    Local(LocalId),
-    Global(LocalId),
-    /// A program-wide value by its key: link gives it a global.
-    Named(Named),
-}
-
-/// A program-wide value named by key until link numbers it: a library `const` (given a global
-/// when an instance reads it) or a top-level value.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum Named {
-    Const(crate::ids::ItemNo),
-    Top(crate::ty::TopValueId),
-}
+pub use crate::ty::{Named, VarRef};
 
 pub use crate::ty::DomId;
 

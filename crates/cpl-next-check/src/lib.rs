@@ -84,7 +84,7 @@ enum Origin {
     Construct,
 }
 
-pub use cpl_next_ir::whole::VarRef;
+pub use cpl_next_ty::ty::VarRef;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TExpr {
@@ -1711,7 +1711,7 @@ impl<'a> Cx<'a> {
         // A body names a top-level `let` by key: its known range carries over under that key.
         for (k, &g) in self.top_keys.iter().zip(&self.top_slots) {
             if let Some(&r) = self.b.let_ranges.get(&VarRef::Global(g)) {
-                let t = VarRef::Named(cpl_next_ir::whole::Named::Top(k.2));
+                let t = VarRef::Named(cpl_next_ty::ty::Named::Top(k.2));
                 self.b.let_ranges.insert(t, r);
             }
         }
@@ -1787,7 +1787,7 @@ impl<'a> Cx<'a> {
                 });
                 let op = f.intrinsic.map_or("", |i| i.id());
                 let made = match f.intrinsic {
-                    Some(cpl_next_ir::ops::Intrinsic::Domain(dop)) => {
+                    Some(cpl_next_ty::intrinsic::Intrinsic::Domain(dop)) => {
                         self.domain_op(Ty::Param(0), dop, arg, span)
                     }
                     _ => None,

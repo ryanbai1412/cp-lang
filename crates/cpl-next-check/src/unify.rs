@@ -321,7 +321,7 @@ impl<'a> Cx<'a> {
                     .map(|c| Member::Clo(self.zonk_clo(c)))
                     .collect();
                 out.extend(subs.iter().map(|s| Member::Sub(self.zonk_set(s))));
-                cpl_next_ir::order::sort_in(&mut out, self.items);
+                cpl_next_ty::order::sort_in(&mut out, self.items);
                 out.dedup();
                 self.zonking.borrow_mut().truncate(mark);
                 SetTy::Closed(out)
@@ -891,7 +891,7 @@ impl<'a> Cx<'a> {
                 let v = &self.globals[*g];
                 v.top && !v.mutable && !v.synthetic
             }
-            TK::Var(VarRef::Named(cpl_next_ir::whole::Named::Top(t))) => {
+            TK::Var(VarRef::Named(cpl_next_ty::ty::Named::Top(t))) => {
                 let v = &self.globals[self.top_slot(*t)];
                 v.top && !v.mutable && !v.synthetic
             }

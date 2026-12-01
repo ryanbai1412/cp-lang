@@ -300,7 +300,6 @@ dependencies = [
  "cpl-config",
  "cpl-diag",
  "cpl-next-base",
- "cpl-next-db",
  "cpl-next-ir",
  "cpl-next-syntax",
  "cpl-next-ty",
