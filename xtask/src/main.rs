@@ -13,6 +13,7 @@ mod land;
 mod links;
 mod req;
 mod rules;
+mod suites;
 mod ws;
 
 use std::path::PathBuf;

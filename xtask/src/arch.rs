@@ -85,6 +85,7 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
     for e in crate::debt::check(root)
         .into_iter()
         .chain(crate::links::check(root))
+        .chain(crate::suites::check(root))
     {
         ok = false;
         eprintln!("arch: {e}");

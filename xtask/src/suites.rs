@@ -1,0 +1,160 @@
+//! `tests/suites.toml`, the one list of suites (check suite.declared): every integration-test
+//! file, test script and workflow belongs to a suite, and every suite is whole.
+use std::collections::BTreeSet;
+use std::path::Path;
+
+pub const SUITES: &str = "tests/suites.toml";
+const FIELDS: [&str; 7] = [
+    "id",
+    "component",
+    "tier",
+    "budget_s",
+    "reqs",
+    "cmd",
+    "files",
+];
+const TIERS: [&str; 4] = ["H", "F", "C", "N"];
+
+/// Whether `path` matches `glob`: `*` stays inside one segment, `**` spans any.
+pub fn matches(glob: &str, path: &str) -> bool {
+    fn go(g: &[u8], p: &[u8]) -> bool {
+        match g {
+            [] => p.is_empty(),
+            [b'*', b'*', rest @ ..] => (0..=p.len()).any(|i| go(rest, &p[i..])),
+            [b'*', rest @ ..] => (0..=p.len())
+                .take_while(|&i| i == 0 || p[i - 1] != b'/')
+                .any(|i| go(rest, &p[i..])),
+            [c, rest @ ..] => p.first() == Some(c) && go(rest, &p[1..]),
+        }
+    }
+    go(glob.as_bytes(), path.as_bytes())
+}
+
+/// `[[suite]]` tables as `key -> raw value` lists.
+fn tables(text: &str) -> Vec<Vec<(String, String)>> {
+    let mut out: Vec<Vec<(String, String)>> = Vec::new();
+    for line in text.lines().map(str::trim) {
+        if line == "[[suite]]" {
+            out.push(Vec::new());
+        } else if let (Some(t), Some((k, v))) = (out.last_mut(), line.split_once(" = ")) {
+            t.push((k.trim().into(), v.trim().into()));
+        }
+    }
+    out
+}
+
+fn strings(list: &str) -> Vec<String> {
+    (list.trim_matches(['[', ']']).split(','))
+        .map(|s| s.trim().trim_matches('"').to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// What is wrong with `text`, given the repository's files (relative paths), the files that must
+/// belong to a suite, and the components a suite may name.
+pub fn errors(
+    text: &str,
+    files: &[String],
+    owed: &[String],
+    components: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut ids = BTreeSet::new();
+    let mut globs = Vec::new();
+    for t in tables(text) {
+        let get = |k: &str| t.iter().find(|(f, _)| f == k).map(|(_, v)| v.as_str());
+        let id = get("id").unwrap_or("?").trim_matches('"').to_string();
+        let at = format!("{SUITES}: suite {id}");
+        for k in FIELDS.iter().filter(|k| get(k).is_none()) {
+            out.push(format!("{at}: no `{k}`"));
+        }
+        if !ids.insert(id.clone()) {
+            out.push(format!("{at}: id twice"));
+        }
+        let tier = get("tier").unwrap_or_default().trim_matches('"');
+        if !TIERS.contains(&tier) {
+            out.push(format!("{at}: tier {tier:?} is not H, F, C or N"));
+        }
+        if get("budget_s")
+            .and_then(|b| b.parse::<u32>().ok())
+            .is_none_or(|b| b == 0)
+        {
+            out.push(format!("{at}: `budget_s` is no positive number of seconds"));
+        }
+        let comp = get("component").unwrap_or_default().trim_matches('"');
+        if comp != "old" && !components.contains(comp) {
+            out.push(format!(
+                "{at}: component {comp:?} is no architecture.md contract"
+            ));
+        }
+        for g in strings(get("files").unwrap_or_default()) {
+            if !files.iter().any(|f| matches(&g, f)) {
+                out.push(format!("{at}: `{g}` matches no file"));
+            }
+            globs.push(g);
+        }
+    }
+    for f in owed.iter().filter(|f| !globs.iter().any(|g| matches(g, f))) {
+        out.push(format!("{SUITES}: {f} is in no suite's `files`"));
+    }
+    out
+}
+
+pub fn check(root: &Path) -> Vec<String> {
+    let text = std::fs::read_to_string(root.join(SUITES)).unwrap_or_default();
+    let Some(listed) = crate::output(
+        root,
+        "git",
+        &["ls-files", "--cached", "--others", "--exclude-standard"],
+    ) else {
+        return vec![format!("{SUITES}: git ls-files failed")];
+    };
+    let files: Vec<String> = listed.lines().map(String::from).collect();
+    let owe = [
+        "crates/*/tests/*.rs",
+        "xtask/tests/*.rs",
+        "scripts/test_*.py",
+        ".github/workflows/*.yml",
+    ];
+    let owed: Vec<String> = files
+        .iter()
+        .filter(|f| owe.iter().any(|g| matches(g, f)))
+        .cloned()
+        .collect();
+    let doc =
+        std::fs::read_to_string(root.join(crate::contracts::ARCHITECTURE)).unwrap_or_default();
+    let components = crate::contracts::parse(&doc, &BTreeSet::new())
+        .may_use
+        .into_keys()
+        .collect();
+    errors(&text, &files, &owed, &components)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn globs_and_the_registry() {
+        assert!(matches("crates/*/tests/*.rs", "crates/a/tests/b.rs"));
+        assert!(!matches(
+            "crates/*/tests/*.rs",
+            "crates/a/tests/support/b.rs"
+        ));
+        assert!(matches("spec/**", "spec/a/b/c.cp"));
+        let files = ["a/t.rs".to_string(), "b/u.rs".to_string()];
+        let comps = BTreeSet::from(["cli".to_string()]);
+        let ok = "[[suite]]\nid = \"a\"\ncomponent = \"cli\"\ntier = \"C\"\nbudget_s = 9\nreqs = []\ncmd = \"x\"\nfiles = [\"a/*.rs\"]\n";
+        assert_eq!(
+            errors(ok, &files, &files[..1], &comps),
+            Vec::<String>::new()
+        );
+        let e = errors(
+            &ok.replace("\"C\"", "\"Z\"").replace("a/*", "c/*"),
+            &files,
+            &files,
+            &comps,
+        );
+        assert_eq!(e.len(), 4, "{e:?}");
+    }
+}
