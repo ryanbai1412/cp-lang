@@ -1,5 +1,7 @@
 # Today against the target (process step 3, in progress)
 
+> Early draft written before the planning process; stage 5 rewrites it from the designs. Its measurements still hold; its conclusions are not decisions.
+
 Measured 2026-11-30 on main 6eca8701b. Regenerate the counts with the commands
 beside them; prose is interpretation.
 

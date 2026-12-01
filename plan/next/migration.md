@@ -1,5 +1,7 @@
 # Migration plan (process step 5, draft)
 
+> Early draft written before the planning process; stage 7 re-derives it. Do not execute steps from it.
+
 Derived from `gap.md`. Each step closes only when `cargo xtask exit <step>`
 passes. Ordered by: dependencies, then irreversible and risky first, then
 what makes every later step cheaper. Sizes: S < half a day, M about a day,
