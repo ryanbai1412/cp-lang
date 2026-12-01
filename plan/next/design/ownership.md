@@ -119,6 +119,29 @@ cut from a parameter stays valid after the call returns (today `pointers.rs`); (
 overwrite replaces; (d) emits explicit `Copy` only where the source wrote `.clone()`. The IR
 verifier then checks "moved or dropped exactly once on every path".
 
+## 3b.1 Lent shapes of written param types
+
+A read param whose written type holds a heap part in a struct position (`Rev<List<Int>>`,
+`?[D]T`, a struct holding fn values) can be given a value whose part is lent (`a.rev`,
+`Some(view)`). A type parameter already carries that mark in its type argument, so link makes one
+instance per mark; a written type has no argument to carry it. So a call keys the callee by the
+lent shape of each such param, as it keys a generic by its type arguments:
+
+- **Where it is decided.** `lend::mark`, at a call of a declared fn: for each read param whose
+  written type has no type parameter in that position and whose argument has the same written
+  type with more lent marks, the call records the argument's marks for that param (`FnRef::lent`,
+  one entry per param, `None` where the written type stands). A `mut` or `var` param never takes
+  one: a `mut` lend writes the caller's place whole, a `var` owns its argument.
+- **The shaped copy.** The driver's query `lent_copy(f, shapes)` takes `f`'s lowered body, gives
+  each shaped param local its marks and marks the body group again, so the marks follow the
+  values (fields read, calls made, lambdas' captures) exactly as they follow a type argument.
+  Link keys the copy `FuncKey::Lent(f, n)`, `n` the copy's number in the run, as it keys context
+  copies.
+- **Why not a copy or a type change.** Copying the view breaks `std.views-never-copy`; making the
+  written type generic in the checker would retype every expression of the body; one marked
+  layout for every caller (always a pointer) would change owned callers' layout.
+- **Verifier.** `argument-type` stays exact: a shaped instance's param has the argument's type.
+
 ## 3c. Boundary with the checker
 
 Lent-ness is a mode, not a type: `a[l..r]` has type `Slice<S>` and kind `Lent(Read, {a})`. The
