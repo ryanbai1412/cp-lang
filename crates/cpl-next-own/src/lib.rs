@@ -12,6 +12,7 @@ use cpl_next_ir::last::Last;
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ty::ty::*;
 use std::collections::{BTreeSet, HashMap};
+mod check;
 mod drops;
 mod escape;
 mod generic;
@@ -379,8 +380,26 @@ pub fn item_lends(
         ps.is_empty()
     };
     let (sums, mut errors) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
+    for i in (0..b.funcs.len()).filter(|&i| !concrete(i)) {
+        errors.extend(check::body(&b, i).into_iter().map(|m| (i, m)));
+    }
     for i in (0..b.funcs.len()).filter(|&i| concrete(i)) {
         errors.extend(escape::escape_item(&b, i).into_iter().map(|m| (i, m)));
+    }
+    if std::env::var_os("CPL_OWNDIFF").is_some() {
+        for i in (0..b.funcs.len()).filter(|&i| concrete(i)) {
+            let new = check::body(&b, i);
+            let old: Vec<_> = (errors.iter())
+                .filter(|(j, m)| *j == i && { let s = format!("{m:?}"); s.contains("E0608") || s.contains("E0603") })
+                .map(|(_, m)| m.clone())
+                .collect();
+            for m in new.iter().filter(|m| !old.contains(m)) {
+                eprintln!("OWNDIFF new-only {}: {m:?}", b.funcs[i].shown);
+            }
+            for m in old.iter().filter(|m| !new.contains(m)) {
+                eprintln!("OWNDIFF old-only {}: {m:?}", b.funcs[i].shown);
+            }
+        }
     }
     let keyed = errors.into_iter().map(|(i, m)| (b.funcs[i].key.clone(), m));
     (Sums(sums), keyed.collect())

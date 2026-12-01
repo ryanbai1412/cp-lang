@@ -40,6 +40,10 @@ impl<'a> Bodies<'a> {
             copy: Default::default(),
         }
     }
+    /// Global `g`'s binding facts.
+    pub(crate) fn row(&self, g: usize) -> Option<&cpl_next_ir::ir::GlobalRow> {
+        self.rows.get(g)
+    }
     fn of_fn(&self, r: &FnRef) -> Option<usize> {
         self.index.get(&FuncKey::Decl(r.decl)).copied()
     }

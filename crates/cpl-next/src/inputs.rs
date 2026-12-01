@@ -26,6 +26,24 @@ impl cpl_next_ir::order::Keys for OwnView<'_> {
     }
 }
 
+impl OwnView<'_> {
+    /// The type parameters `t` passes where a struct's parameter is bounded plain.
+    fn domain_params(&self, t: &Ty, plain: &dyn Fn(&TraitRef) -> bool, out: &mut BTreeSet<usize>) {
+        let Ty::Struct(s, args, _) = t else {
+            return;
+        };
+        let bounds = &self.0.s(*s).bounds;
+        for (j, a) in args.iter().enumerate() {
+            match a {
+                Ty::Param(i) if bounds.iter().any(|(k, b)| *k == j && plain(b)) => {
+                    out.insert(*i);
+                }
+                a => self.domain_params(a, plain, out),
+            }
+        }
+    }
+}
+
 impl cpl_next_own::Cx for OwnView<'_> {
     fn param_tys(&self, f: FnId) -> Vec<Ty> {
         let fd = self.0.f(f);
@@ -39,14 +57,47 @@ impl cpl_next_own::Cx for OwnView<'_> {
     }
     fn copy_params(&self, f: FnId) -> BTreeSet<usize> {
         let plain = [Role::Plain, Role::Positions].map(|r| self.0.role_trait(r));
+        let is_plain = |b: &TraitRef| plain.contains(&Some(b.tr));
         let fd = self.0.f(f);
-        (fd.bounds.iter().chain(&fd.implied))
-            .filter(|(_, b)| plain.contains(&Some(b.tr)))
+        let mut out: BTreeSet<usize> = (fd.bounds.iter().chain(&fd.implied))
+            .filter(|(_, b)| is_plain(b))
             .map(|(i, _)| *i)
-            .collect()
+            .collect();
+        // A parameter a written type puts where a struct needs a domain (`[V]Int` is
+        // `Array<V, Int>`, whose `D: Domain`) is a domain too; so is one the owner bounds.
+        let mut tys: Vec<&Ty> = fd.params.iter().map(|p| &p.ty).collect();
+        tys.extend(fd.self_ty.as_ref());
+        if let Some(Owner::Struct(s)) = fd.owner {
+            let sd = self.0.s(s);
+            out.extend(sd.bounds.iter().filter(|(_, b)| is_plain(b)).map(|(i, _)| *i));
+            tys.extend(sd.fields.iter().map(|(_, t)| t));
+        }
+        for t in tys {
+            self.domain_params(t, &is_plain, &mut out);
+        }
+        out
     }
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_next_decls::lends::lends(self.0, f)
+    }
+    fn modes(&self, f: FnId) -> Vec<cpl_next_ir::ir::Mode> {
+        use cpl_next_ir::ir::Mode;
+        let fd = self.0.f(f);
+        let recv = match fd.self_mode {
+            SelfMode::None => None,
+            SelfMode::Value => Some(Mode::Read),
+            SelfMode::Mut => Some(Mode::Mut),
+        };
+        let param = |p: &cpl_next_decls::decls::Param| match (p.owned, p.mutable) {
+            (true, _) => Mode::Own,
+            (false, true) => Mode::Mut,
+            (false, false) => Mode::Read,
+        };
+        recv.into_iter().chain(fd.params.iter().map(param)).collect()
+    }
+    fn trait_modes(&self, tr: TraitId, m: Sym) -> Vec<cpl_next_ir::ir::Mode> {
+        let f = self.0.t(tr).methods.get(&m).copied();
+        f.map(|f| cpl_next_own::Cx::modes(self, f)).unwrap_or_default()
     }
     fn declares_lends(&self, f: FnId) -> bool {
         self.0.f(f).lends.is_some()
