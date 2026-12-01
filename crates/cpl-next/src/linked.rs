@@ -356,17 +356,39 @@ impl Query for RetCycle {
     }
 }
 
-/// `expansive(scope, f)`: the E0319 errors of `f`'s calls that are a growing cycle's first
-/// (R08.2.10), from the bodies `f`'s calls reach.
+/// `growing(scope)`: the E0319 errors of each fn of `scope` (R08.2.10), each fn's own first
+/// growing calls of the cycles the scope's bodies make; std's fns are std's scope's to say.
+pub struct Growing;
+impl Query for Growing {
+    type Key = (Scope, Build, bool);
+    type Value =
+        Shared<std::collections::BTreeMap<cpl_next_ty::ty::FnId, Vec<cpl_next_decls::diag::Msg>>>;
+    const NAME: &'static str = "growing";
+    fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
+        let uses =
+            |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
+        let d = declared(db, scope)?;
+        let roots: Vec<_> = match scope {
+            Scope::Std => d.fns.ids().collect(),
+            Scope::Program(_) => {
+                let std = db.get::<StdDeclared>(&())?.0;
+                let of_std: std::collections::BTreeSet<_> = std.fns.ids().collect();
+                (d.fns.ids()).filter(|g| !of_std.contains(g)).collect()
+            }
+        };
+        Ok(Shared(Arc::new(crate::check::growing(&roots, &uses))))
+    }
+}
+
+/// `expansive(scope, f)`: the E0319 errors of `f`'s calls that are a growing cycle's first.
 pub struct Expansive;
 impl Query for Expansive {
     type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Vec<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "expansive";
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
-        let uses =
-            |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
-        Ok(crate::check::expansive(*f, &uses))
+        let all = db.get::<Growing>(&(scope.clone(), build.clone(), *tops))?;
+        Ok(all.0.get(f).cloned().unwrap_or_default())
     }
 }
 

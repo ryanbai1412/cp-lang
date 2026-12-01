@@ -895,6 +895,7 @@ core-05/rb1-q05-return-lent-without-lends.cp
 core-05/rb1-q07-sort-closure-reads-target.cp
 core-05/rb1-q08-swap-unproven-distinct.cp
 core-05/rb1-q42-closure-escapes-local.cp
+core-05/read-only-call-reads-a-global-a-closure-writes.cp
 core-05/return-built-list-moves-out.cp
 core-05/return-lent-param-rejects.cp
 core-05/return-lent-param.cp
@@ -918,6 +919,7 @@ core-05/spec-block-owned-results-free-source.cp
 core-05/spec-block-plain-copy.cp
 core-05/spec-block-push-while-walked.cp
 core-05/spec-block-return-lent-param.cp
+core-05/spec-block-segtree-of-ws.cp
 core-05/spec-block-swap-maybe-same.cp
 core-05/static-constructor-keeping-param-rejects.cp
 core-05/static-constructor-result-is-owned.cp

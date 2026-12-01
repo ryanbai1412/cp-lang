@@ -1,7 +1,7 @@
 //! R08.2.10: a generic fn may not reach itself, directly or through other fns, with a type or a
 //! set of closures that grows on every call, since everything monomorphizes (E0319).
 use super::*;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// A type parameter or a set parameter of a fn.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -208,12 +208,17 @@ impl Cx<'_> {
     }
 }
 
-/// R08.2.10: the E0319 errors of `f`'s own calls, each the first growing call of a cycle of
-/// generic calls, read from the answers of the bodies `f`'s calls reach (structure.md change
-/// 1b, `expansive`): the same whichever fn of the cycle is asked first. A call through a
-/// trait's fn is not followed to the impl it reaches yet: link's instance limit is the backstop.
-pub fn expansive(f: FnId, uses: &dyn Fn(FnId) -> Option<std::sync::Arc<Uses>>) -> Vec<Msg> {
-    let (mut seen, mut todo) = (HashSet::from([f]), vec![f]);
+/// R08.2.10: the E0319 errors of each fn the bodies of `roots` reach, by fn: its own calls that
+/// are the first growing call of a cycle of generic calls (structure.md change 1b,
+/// `expansive`). Each cycle is worked out once, whichever of its fns is asked. A call of a
+/// trait's fn at a parameter `Self` is not followed: which impl it reaches is an instance fact,
+/// and following every impl that could be reached rejects programs that never grow.
+pub fn growing(
+    roots: &[FnId],
+    uses: &dyn Fn(FnId) -> Option<std::sync::Arc<Uses>>,
+) -> BTreeMap<FnId, Vec<Msg>> {
+    let mut todo = roots.to_vec();
+    let mut seen: HashSet<FnId> = todo.iter().copied().collect();
     let mut got = Vec::new();
     while let Some(g) = todo.pop() {
         let Some(u) = uses(g) else { continue };
@@ -235,10 +240,13 @@ pub fn expansive(f: FnId, uses: &dyn Fn(FnId) -> Option<std::sync::Arc<Uses>>) -
             at: g.msg.as_ref().map(|_| (Span::default(), None)),
         })
         .collect();
-    (growing_calls(&edges).into_iter())
-        .filter(|&i| all[i].from.0 == f)
-        .filter_map(|i| all[i].msg.clone())
-        .collect()
+    let mut out: BTreeMap<FnId, Vec<Msg>> = BTreeMap::new();
+    for i in growing_calls(&edges) {
+        if let Some(m) = &all[i].msg {
+            out.entry(all[i].from.0).or_default().push(m.clone());
+        }
+    }
+    out
 }
 
 /// `generic_calls(f)`: each parameter of `caller` that a call in its generic `body` passes on to
