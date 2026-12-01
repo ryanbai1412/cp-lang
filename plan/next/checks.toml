@@ -180,7 +180,7 @@ id = "exit.steps"
 step = "p1.3"
 tier = "blocking"
 oracle = "every migration.md step names an exit check; xtask exit <step> runs it"
-built = false
+built = true
 
 [[check]]
 id = "arch.agents-rules"
