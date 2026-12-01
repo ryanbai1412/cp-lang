@@ -12595,7 +12595,10 @@ std-graph/bfs01-empty-from.cp	run	cpp	pass
 std-graph/bfs01-empty-from.cp	run	engine	pass	
 std-graph/bfs01-empty-from.cp	run	interp	pass	
 std-graph/block-cut-tree.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	pass	
+std-graph/blocks-match-a-cut-vertex-brute.cp	run	canonical	pass	
+std-graph/blocks-match-a-cut-vertex-brute.cp	run	engine	pass	
+std-graph/blocks-match-a-cut-vertex-brute.cp	run	interp	pass	
 std-graph/blocks-of-inferred-undirected-graph.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/blocks-single-edge.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/boruvka-mst.cp	check	next	pass	
@@ -14284,7 +14287,10 @@ std-models/bag.cp	run	canonical	pass
 std-models/bag.cp	run	engine	pass	
 std-models/bag.cp	run	interp	pass	
 std-models/beats.cp	check	next	wrong-reject	own: program:17:17: E0608: `a` was moved into another binding; use `.clone()` there to keep both
-std-models/bitset.cp	check	next	timeout	the interpreter passed 10 s
+std-models/bitset.cp	check	next	pass	
+std-models/bitset.cp	run	canonical	pass	
+std-models/bitset.cp	run	engine	pass	
+std-models/bitset.cp	run	interp	pass	
 std-models/bucket.cp	check	next	pass	
 std-models/bucket.cp	run	canonical	pass	
 std-models/bucket.cp	run	engine	pass	
@@ -14352,7 +14358,10 @@ std-models/flatmap.cp	run	engine	pass
 std-models/flatmap.cp	run	interp	pass	
 std-models/flip.cp	check	next	timeout	the interpreter passed 10 s
 std-models/flow-matching.cp	check	next	timeout	the interpreter passed 10 s
-std-models/flow-network.cp	check	next	timeout	the interpreter passed 10 s
+std-models/flow-network.cp	check	next	pass	
+std-models/flow-network.cp	run	canonical	pass	
+std-models/flow-network.cp	run	engine	pass	
+std-models/flow-network.cp	run	interp	pass	
 std-models/flush.cp	check	next	pass	
 std-models/flush.cp	run	canonical	pass	
 std-models/flush.cp	run	engine	pass	
@@ -14373,14 +14382,20 @@ std-models/gen-fields.cp	run	canonical	pass
 std-models/gen-fields.cp	run	cpp	pass	
 std-models/gen-fields.cp	run	engine	pass	
 std-models/gen-fields.cp	run	interp	pass	
-std-models/geometry-3d.cp	check	next	timeout	the interpreter passed 10 s
+std-models/geometry-3d.cp	check	next	pass	
+std-models/geometry-3d.cp	run	canonical	pass	
+std-models/geometry-3d.cp	run	engine	pass	
+std-models/geometry-3d.cp	run	interp	pass	
 std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
 std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
 std-models/geometry-planar.cp	check	next	timeout	the interpreter passed 10 s
 std-models/graph-cuts.cp	check	next	timeout	the interpreter passed 10 s
-std-models/graph-misc.cp	check	next	timeout	the interpreter passed 10 s
+std-models/graph-misc.cp	check	next	pass	
+std-models/graph-misc.cp	run	canonical	pass	
+std-models/graph-misc.cp	run	engine	pass	
+std-models/graph-misc.cp	run	interp	pass	
 std-models/graph-paths.cp	check	next	timeout	the interpreter passed 10 s
 std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut

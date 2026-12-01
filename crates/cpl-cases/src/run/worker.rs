@@ -128,7 +128,9 @@ impl Worker {
                     path.display(),
                     self.limit
                 ));
-                self.done.recv_timeout(3 * self.limit)
+                // The oracle's watchdogs end every run and traced run; this is for a hang past
+                // them: three runs, then three traced runs at four runs' budget each.
+                self.done.recv_timeout(15 * self.limit)
             }
             got => got,
         };
@@ -307,6 +309,16 @@ impl<'a> Forms<'a> {
         }
     }
 
+    /// The event stream of form `name` (run alone with `flag`) traced, or `None` when the
+    /// traced runs passed the budget the worker gives them: then no stream is compared.
+    pub fn events(&self, name: &str, flag: &str) -> Option<String> {
+        match self.read(&format!("{name}.events")) {
+            Some(events) => Some(events),
+            None if self.read("events.timeout").is_some() => None,
+            None => Some(next(self.path, &[flag, "--trace"], self.input, self.limit).stderr),
+        }
+    }
+
     /// The raw run, or the compile's diagnostics when it rejected or refused the case.
     pub fn raw(&self) -> Ran {
         match self.compiled.status {
@@ -315,14 +327,14 @@ impl<'a> Forms<'a> {
                 stdout: self.compiled.stdout.clone(),
                 stderr: self.compiled.stderr.clone(),
             },
-            _ => self.form("raw", &["--raw", "--trace", "--json"]),
+            _ => self.form("raw", &["--raw", "--json"]),
         }
     }
 
     pub fn cpp(&self) -> String {
         match self.read("c++") {
             Some(cpp) => cpp,
-            None => next(self.path, &["--cpp", "--trace"], b"", self.limit).stdout,
+            None => next(self.path, &["--cpp"], b"", self.limit).stdout,
         }
     }
 

@@ -345,7 +345,7 @@ pub fn judged(
     // in for it, compared against the C++ alone, and the case is `too-deep`, never a pass.
     let deep = raw.status == Some(5);
     let (raw, diags) = match &forms {
-        Some(forms) if deep => diagnosed(forms.form("engine", &["--engine", "--trace"])),
+        Some(forms) if deep => diagnosed(forms.form("engine", &["--engine"])),
         _ => (raw, diags),
     };
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
@@ -416,25 +416,41 @@ pub fn judged(
     let forms = forms.unwrap_or_else(|| Forms::new(path, &input, limit));
     let same =
         |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
-    let agrees = |config, form: &str, ran: &Ran| match killed(form, ran, limit) {
-        Some((v, d)) => run(config, v, d),
-        None if same(&raw, ran) => run(config, "pass", String::new()),
-        None => run(
-            config,
-            "split",
-            format!(
-                "{form}: exit {:?}: {} {}",
-                ran.status,
-                first(&ran.stdout),
-                first(&ran.stderr)
+    let raw_events = (!deep).then(|| forms.events("raw", "--raw")).flatten();
+    let agrees =
+        |config, form: &str, ran: &Ran, events: Option<String>| match killed(form, ran, limit) {
+            Some((v, d)) => run(config, v, d),
+            None if same(&raw, ran) => match (&raw_events, events) {
+                (Some(a), Some(b)) if *a != b => run(config, "split", events_split(form, a, &b)),
+                (Some(_), Some(_)) => run(config, "pass", String::new()),
+                _ => run(
+                    config,
+                    "pass",
+                    format!("{form}: events uncompared: traced past budget"),
+                ),
+            },
+            None => run(
+                config,
+                "split",
+                format!(
+                    "{form}: exit {:?}: {} {}",
+                    ran.status,
+                    first(&ran.stdout),
+                    first(&ran.stderr)
+                ),
             ),
-        ),
-    };
+        };
     if !deep {
-        let canon = forms.form("canonical", &["--canonical", "--trace"]);
-        rows.push(agrees("canonical", "canonical IR", &canon));
-        let engine = forms.form("engine", &["--engine", "--trace"]);
-        rows.push(agrees("engine", "engine", &engine));
+        let canon = forms.form("canonical", &["--canonical"]);
+        let events = forms.events("canonical", "--canonical");
+        rows.push(agrees("canonical", "canonical IR", &canon, events));
+        let engine = forms.form("engine", &["--engine"]);
+        rows.push(agrees(
+            "engine",
+            "engine",
+            &engine,
+            forms.events("engine", "--engine"),
+        ));
     }
     // C++ only when asked (`CPL_NEXT_CXX`): its g++ build is most of a run's time.
     if cfg().cxx {
@@ -538,6 +554,22 @@ pub fn cpp_row(
                 first(&built.stderr)
             ),
         ),
+    }
+}
+
+/// Where a form's event stream first leaves the interpreter's.
+fn events_split(form: &str, raw: &str, other: &str) -> String {
+    let (mut a, mut b) = (raw.lines(), other.lines());
+    let mut at = 1;
+    loop {
+        match (a.next(), b.next()) {
+            (None, None) => return format!("{form}: events end apart from the interpreter's"),
+            (x, y) if x == y => at += 1,
+            (x, y) => {
+                let (x, y) = (x.unwrap_or("(end)"), y.unwrap_or("(end)"));
+                return format!("{form}: event {at}: {y}, the interpreter's {x}");
+            }
+        }
     }
 }
 

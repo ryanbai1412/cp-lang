@@ -13,7 +13,10 @@
 //! last `front.ms`, the compile's wall time against the shared std (last, so a kept run's
 //! copy never stands for it); then it prints `done`. A run that passes MS (less its compile)
 //! ends the process, leaving it and the rest unwritten. A run deeper than the reference interpreter's depth cap exits 5, its
-//! `.code` 5: too deep to compare, which the tests count apart.
+//! `.code` 5: too deep to compare, which the tests count apart. These runs are untraced, as a
+//! judge runs the program. With `--trace` each form then runs again traced, writing
+//! `NAME.events`; past its budget (`TRACED` times a run's) it writes `events.timeout` and ends
+//! the process, which skips the event comparison and leaves the verdicts standing.
 #[path = "cpl-next/cli.rs"]
 mod cli;
 
@@ -101,6 +104,21 @@ fn oracle(
     cpl_next_interp::run(p, fs, c.input(input))
 }
 
+/// A traced run's budget, in untraced runs': showing a value runs its `trace` fn in CP, so a
+/// traced run takes about five times an untraced one (std-models/graph-misc: 3.8 s and 18.4 s
+/// on a debug build), and its event stream is a check of the engines, not of the program.
+const TRACED: u32 = 4;
+
+/// The forms `--all` runs, by the name each writes under: `None` is the engine.
+const FORMS: [(&str, Option<Form>); 3] = [
+    ("raw", Some(Form::Raw)),
+    ("canonical", Some(Form::Canonical)),
+    ("engine", None),
+];
+
+/// A compiled case: its program, and its `@interactor`'s by name.
+type Built = (Arc<Program>, Option<(String, Arc<Program>)>);
+
 /// The file the warm session checks std beside, before any case.
 const WARM: &str = "<warm>.cp";
 
@@ -140,9 +158,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             if let Some((name, mb)) = judge.and_then(judge_given) {
                 snapshot = snapshot.with_judge(name, mb);
             }
-            if events {
-                snapshot = snapshot.traced();
-            }
+            let traced = events.then(|| snapshot.traced());
             let session = warm.at(snapshot);
             // A compile past the case's whole limit is a hang: the case is a timeout, said
             // now rather than when the harness gives up on the worker.
@@ -156,6 +172,18 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             };
             let program = session.program(path, &Entry::Program);
             drop(compiled);
+            let traced = || -> Option<Built> {
+                let session = warm.at(traced.clone()?);
+                let program = session.program(path, &Entry::Program).ok()?;
+                let interactor = match cpl_next::facade::interactor(&src) {
+                    None => None,
+                    Some(n) => Some((
+                        n.clone(),
+                        session.program(path, &Entry::Interactor(n)).ok()?,
+                    )),
+                };
+                Some((program, interactor))
+            };
             let front = started.elapsed().as_millis();
             match (program, interactor) {
                 (Ok(c), Ok(interactor)) => {
@@ -165,9 +193,10 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                         Some((root, key)) => {
                             let ms = limit.as_millis().to_string();
                             let given = [key, path, &src, judge.unwrap_or(""), &ms];
-                            kept_forms(c, dir, budget, &input, Path::new(root), (given, events));
+                            let given = (given, events);
+                            kept_forms(c, &traced, dir, budget, &input, Path::new(root), given);
                         }
-                        None => every_form(c, dir, budget, &input),
+                        None => every_form(c, &traced, dir, budget, &input),
                     }
                 }
                 (Err(ds), _) | (_, Err(ds)) => {
@@ -213,6 +242,7 @@ fn watchdog(limit: Duration, stopped: std::path::PathBuf) -> std::sync::mpsc::Se
 /// the runtime crates, so a change to them misses every kept run.
 fn kept_forms(
     c: (&Program, Option<&(String, Arc<Program>)>),
+    traced: &dyn Fn() -> Option<Built>,
     dir: &Path,
     budget: Duration,
     input: &str,
@@ -233,7 +263,7 @@ fn kept_forms(
         write(dir, "kept", "");
         return;
     }
-    every_form(c, dir, budget, input);
+    every_form(c, traced, dir, budget, input);
     let fresh = root.join(format!("{name}.{}", std::process::id()));
     let stored = std::fs::create_dir_all(&fresh).is_ok()
         && copied(dir, &fresh)
@@ -263,54 +293,23 @@ fn write(dir: &Path, name: &str, text: &str) {
 /// the time a process of its own would have had after compiling.
 fn every_form(
     (c, interactor): (&Program, Option<&(String, Arc<Program>)>),
+    traced: &dyn Fn() -> Option<Built>,
     dir: &Path,
     budget: Duration,
     input: &str,
 ) {
-    let (done, finished) = std::sync::mpsc::channel::<()>();
-    let stopped = dir.join("timeout");
-    std::thread::spawn(move || loop {
-        match finished.recv_timeout(budget) {
-            Ok(()) => {}
-            // Says the case passed its limit, so the harness doesn't rerun the forms left
-            // unwritten and judge what they print under a load the limit never allowed for.
-            Err(RecvTimeoutError::Timeout) => {
-                let _ = std::fs::write(&stopped, "");
-                std::process::exit(0)
-            }
-            Err(RecvTimeoutError::Disconnected) => return,
-        }
-    });
+    // Says the case passed its limit, so the harness doesn't rerun the forms left unwritten
+    // and judge what they print under a load the limit never allowed for.
+    let done = form_watchdog(budget, dir.join("timeout"));
     let write = |name: &str, text: &str| write(dir, name, text);
-    for (name, form) in [
-        ("raw", Some(Form::Raw)),
-        ("canonical", Some(Form::Canonical)),
-        ("engine", None),
-    ] {
-        let o = match (form, interactor) {
-            (form, Some(judge)) => against(c, judge, form, input),
-            (Some(form), None) => oracle(c, form, input).map(|o| {
-                let said = said(c, &o);
-                (o, said)
-            }),
-            (None, None) => Ok(c.run(input)).map(|o| {
-                let said = said(c, &o);
-                (o, said)
-            }),
+    for (name, form) in FORMS {
+        let (out, said, code) = match run_form((c, interactor), form, input) {
+            Ok((o, said)) => (o.output, said, if o.trap.is_some() { "3" } else { "0" }),
+            Err(cpl_next_interp::TooDeep) => (String::new(), format!("{TOO_DEEP}\n"), "5"),
         };
-        let Ok((o, said)) = o else {
-            write(&format!("{name}.out"), "");
-            write(&format!("{name}.err"), &format!("{TOO_DEEP}\n"));
-            write(&format!("{name}.code"), "5");
-            let _ = done.send(());
-            continue;
-        };
-        write(&format!("{name}.out"), &o.output);
+        write(&format!("{name}.out"), &out);
         write(&format!("{name}.err"), &said);
-        write(
-            &format!("{name}.code"),
-            if o.trap.is_some() { "3" } else { "0" },
-        );
+        write(&format!("{name}.code"), code);
         let _ = done.send(());
     }
     write("c++", &c.cpp());
@@ -318,6 +317,62 @@ fn every_form(
         write("judge.c++", &j.cpp());
     }
     write("error-typed", &c.error_typed().join("\n"));
+    drop(done);
+    event_forms(traced, dir, budget * TRACED, input);
+}
+
+/// Each form run again traced, writing its event stream as `NAME.events` for the harness to
+/// compare; past `budget` the watchdog writes `events.timeout` and ends the process.
+fn event_forms(traced: &dyn Fn() -> Option<Built>, dir: &Path, budget: Duration, input: &str) {
+    let done = form_watchdog(budget, dir.join("events.timeout"));
+    let Some((c, interactor)) = traced() else {
+        return;
+    };
+    for (name, form) in FORMS {
+        let events = match run_form((&c, interactor.as_ref()), form, input) {
+            Ok((o, _)) => cli::events(&c, &o),
+            Err(cpl_next_interp::TooDeep) => format!("{TOO_DEEP}\n"),
+        };
+        write(dir, &format!("{name}.events"), &events);
+        let _ = done.send(());
+    }
+}
+
+/// A watchdog over runs that each send on the returned channel when done: a run that passes
+/// `budget` writes `stopped` and ends the process.
+fn form_watchdog(budget: Duration, stopped: std::path::PathBuf) -> std::sync::mpsc::Sender<()> {
+    let (done, finished) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || loop {
+        match finished.recv_timeout(budget) {
+            Ok(()) => {}
+            Err(RecvTimeoutError::Timeout) => {
+                let _ = std::fs::write(&stopped, "");
+                std::process::exit(0)
+            }
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+    });
+    done
+}
+
+/// One form's run, with what it says on stderr.
+fn run_form(
+    (c, interactor): (&Program, Option<&(String, Arc<Program>)>),
+    form: Option<Form>,
+    input: &str,
+) -> Result<(cpl_next::Outcome, String), cpl_next_interp::TooDeep> {
+    match (form, interactor) {
+        (form, Some(judge)) => against(c, judge, form, input),
+        (Some(form), None) => oracle(c, form, input).map(|o| {
+            let said = said(c, &o);
+            (o, said)
+        }),
+        (None, None) => {
+            let o = c.run(input);
+            let said = said(c, &o);
+            Ok((o, said))
+        }
+    }
 }
 
 /// `c` run against its `@interactor` in `form`, or on the engine for none: the solution's

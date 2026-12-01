@@ -25,13 +25,6 @@ step = "p1.5a"
 renewals = 0
 
 [[debt]]
-item = "status: std-models/flow-network.cp check next"
-reason = "checks and runs untraced in 2.7 s on a debug build; the traced oracle run passes the 10 s limit"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
-
-[[debt]]
 item = "status: std-models/range.cp check next"
 reason = "std checks now, so the case reaches a List<Int> given for a List of a run-time range"
 opened = "2026-12-01"
@@ -39,57 +32,36 @@ step = "p1.5a"
 renewals = 0
 
 [[debt]]
-item = "status: std-graph/blocks-match-a-cut-vertex-brute.cp check next"
-reason = "min= reads its value before the cell lend now, so the case passes, but the debug interpreter passes 10 s"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
-
-[[debt]]
 item = "status: std-models/graph-cuts.cp check next"
-reason = "past min=, own rejects std.seq instances the case makes (`swap_idx`'s `let t = self[a]`, a `$rhs` borrowing `a`, `filter` returning a lent `p`)"
+reason = "checks and runs right now; the debug interpreter takes 42 s untraced (raw and canonical each), past the 10 s limit"
 opened = "2026-12-01"
 step = "p1.5a"
 renewals = 0
 
 [[debt]]
 item = "status: std-math/dirichlet-du-min25-match-brute.cp check next"
-reason = "std.math checks now, so the case runs and the debug interpreter passes 10 s"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
-
-[[debt]]
-item = "status: std-models/geometry-3d.cp check next"
-reason = "std.geometry checks now, so the case runs and the debug interpreter passes 10 s"
+reason = "checks and runs right now; its three untraced debug runs take 83 s together, past the 10 s limit"
 opened = "2026-12-01"
 step = "p1.5a"
 renewals = 0
 
 [[debt]]
 item = "status: std-models/flow-matching.cp check next"
-reason = "own accepts std.seq/std.flow now, so the case runs; its traced debug runs pass 10 s (release passes in 3 s)"
+reason = "checks and runs right now; its three untraced debug runs take 44 s together, past the 10 s limit"
 opened = "2026-12-01"
 step = "p1.5a"
 renewals = 0
 
 [[debt]]
 item = "status: std-models/geometry-planar.cp check next"
-reason = "own accepts std.seq's swap now, so the case runs; its traced debug runs pass 10 s (release passes in 2 s)"
-opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
-
-[[debt]]
-item = "status: std-models/graph-misc.cp check next"
-reason = "own accepts std.graph's `low` now, so the case runs; its traced debug runs pass 10 s (release passes in 1 s)"
+reason = "checks and runs right now; its untraced debug runs take about 8 s each, past 10 s under a parallel run"
 opened = "2026-12-01"
 step = "p1.5a"
 renewals = 0
 
 [[debt]]
 item = "status: std-models/graph-paths.cp check next"
-reason = "own accepts `map(xs, f)` keeping `f` now, so the case runs; its traced debug runs pass 10 s (release passes in 2 s)"
+reason = "checks and runs right now; its untraced debug runs take about 8.5 s each, past 10 s under a parallel run"
 opened = "2026-12-01"
 step = "p1.5a"
 renewals = 0
