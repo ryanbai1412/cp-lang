@@ -16,10 +16,11 @@ they differ.
 | R4 | Switch per command as each agreement suite passes, deleting old crates as nothing routes through them. Checker independence (step 4) stays a step; structure moves the switch does not need wait. | 10's structure-first order |
 | R5 | Public types move to a `cpl-api` crate during the tool ports; the driver's queries become `pub(crate)`. Driver logic (reachability, diagnostic choice, std-unchecked accounting) moves to its owners then. | V2-A15 (`pub use cpl_next::api`) |
 | R6 | A blessable snapshot tier (`.ir`/`.own`/`.cpp`/`.diag` beside each case, `UPDATE=1`) in the testkit. | — |
+| R7 | Ownership splits in two: `lend_check(Body)` per item on generic typed bodies, before link and on the editor path (`Layer::Typed`), over callees' lend signatures (V2-A2); `owned(InstKey)` after link only decides moves, copies and drops. A call through a fn value whose set link closes is checked after link unless fn types carry their lends. Lend errors are a P0 bug class, so they show while typing. | lend errors only after link |
 
 ## Order
 
-R1 → R2 → R3 → step 4 (checker independence) → R4 with R5 → R6 alongside;
+R1 → R2 → R3 → step 4 (checker independence) → R7 → R4 with R5 → R6 alongside;
 renames last.
 
 ## Not adopted
