@@ -109,17 +109,18 @@ xs.sort(by: x =>                            // block lambda
   writes, for the call's duration. So a closure may mutate captured
   `var`s, two closures may capture the same `var`, and the borrow rules
   are checked at each call site (chapter 5). (R06.2.1)
-- A variable captured by reference cannot be moved while the closure is
+- A variable a closure uses in place cannot be moved while the closure is
   alive, and such a closure cannot outlive it (it cannot be returned past
-  it, stored in an outer `var`, or put in a longer-lived field). A local
-  captured at its last use and only read moves in instead, so the closure
-  owns it (R05.10.2). (R06.2.2)
+  it, stored in an outer `var`, or put in a longer-lived field). A closure
+  that must outlive its variables is written `move` and takes them
+  (R05.10.2, R05.10.15). (R06.2.2)
 - A `let`-bound lambda may call itself; a `var` binding cannot. When
   recursion leaves the return type open, annotate: `(n: Int) -> Int =>`. (R06.2.3)
 - There is no `pure` and no `mut fn` marker. Purity that a library needs
   (lazy `map`, `@memo`) is a documented contract checked by lints and
   stress, not a type. (R06.2.4)
-- Function types are `(A, B) -> R`. Every call with a known function
+- Function types are `(A, B) -> R`, or `(A, B) -> lends R` when the
+  result borrows the fn value's captures or arguments (R05.10.18). Every call with a known function
   value is specialized; where several closures meet in one fn type it is
   an enum of them (see R05.10.17), never `std::function` (chapter 13). (R06.2.5)
 
