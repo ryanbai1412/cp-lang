@@ -84,3 +84,21 @@ the target CI tier. full.yml (938 lines), ci-slow, dreams, verdicts,
 debugger-loop, writable-from-docs, acceptance, bin are candidates to delete or
 fold into one nightly. release, site, os, jetbrains keep (release.platforms,
 site.playground).
+
+## Spike: what the switch needs from cpl-next's facade (step 4)
+
+Of the 36 top-level `cpl_facade::` names tools use, cpl-next's facade has 13
+(Checks, Definition, Hover, Layer, Outcome, Program, Root, RunInput, Session,
+Snapshot, Trap, World, Typed via cpl-contract). Missing 23: run control
+(Job, Limits, Stop, CANCELLED, OUT_OF_TIME, Request), trace and replay
+(TraceConfig, Recording, Call, Change, Live, Step, Divergence, Checkpoint(s)),
+C++ profiles and size (Profile, Part, Size, SizeBar, Choices,
+JUDGE_DECORATORS), std listing (Std, COMPONENTS). Name match only; signatures
+not yet compared. On top: 103 `today::` uses and 321 `cpl_syntax::` uses in
+tools (table above).
+
+Process: one person (Ryan) and one agent (me). The many-owner machinery goes:
+`handbook/process/ownership.md`, domains and their charters as decision
+owners, lanes and lane queues, signoffs, and the scripts and workflows that
+serve them. Kept: one decision log (`plan/next/log.md`, later `decisions.md`)
+and the mechanical checks.

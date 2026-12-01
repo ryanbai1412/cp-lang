@@ -71,7 +71,7 @@ a name match in a stage (R1). User libraries get the same path (R22).
 
 One row per contract: the facts it owns (nobody else computes them), what it
 reads and returns, and what it may depend on. `cargo xtask req` checks that
-every requirement's `owner` names a row here. Target names; today's crate in
+every requirement's `component` names a row here. Target names; today's crate in
 brackets where it differs.
 
 | Contract | Owns | Reads -> returns | May use |

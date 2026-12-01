@@ -9,7 +9,7 @@ and an exit check that is run, not argued.
 | Step | Deliverable | Exit check |
 |---|---|---|
 | 1 Define done as checks | `requirements.toml`: atomic requirements, each with id, source doc, proof (test / bench / lint / gap) | every product doc maps to >= 1 id; every id has a proof kind; `xtask req` parses it |
-| 2 Target structure as contracts | `architecture.md`: a contract per crate, tool and test suite (owns, inputs, outputs, deps, public surface) | every requirement id has exactly one owning contract; no fact has two owners |
+| 2 Target structure as contracts | `architecture.md`: a contract per crate, tool and test suite (owns, inputs, outputs, deps, public surface) | every requirement id names exactly one component; no fact is computed by two components |
 | 3 Measure today vs target | gap table: status (met / partial / missing, with evidence) per requirement; keep / change / delete per crate, script, workflow | no blank cells; generated mechanically where possible (`xtask req`, dependency and size scans) |
 | 4 Spike the unknowns | time-boxed (<= a few hours each) experiments: std decl cost floor, what breaks on facade switch, state of the ownership WIP branches | every candidate step has a size and a risk |
 | 5 Derive the plan | `migration.md`: each gap -> a step with deps, size, exit check; ordered by dependency, then irreversible/risky first, then what speeds every later step | `xtask exit <step>` exists for each step |

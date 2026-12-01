@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 const REQUIREMENTS: &str = "plan/next/requirements.toml";
 const PRODUCT: &str = "handbook/product";
 const ARCHITECTURE: &str = "plan/next/architecture.md";
-const FIELDS: [&str; 6] = ["id", "source", "need", "proof", "check", "owner"];
+const FIELDS: [&str; 6] = ["id", "source", "need", "proof", "check", "component"];
 const PROOFS: [&str; 5] = ["test", "case", "bench", "arch", "gap"];
 
 /// One `[[req]]` of requirements.toml.
@@ -102,15 +102,15 @@ pub fn contracts(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Requirements whose `owner` is empty or names no contract.
-pub fn owner_errors(reqs: &[Req], contracts: &BTreeSet<String>) -> Vec<String> {
+/// Requirements whose `component` is empty or names no contract.
+pub fn component_errors(reqs: &[Req], contracts: &BTreeSet<String>) -> Vec<String> {
     (reqs.iter())
-        .filter(|r| !contracts.contains(r.get("owner")))
+        .filter(|r| !contracts.contains(r.get("component")))
         .map(|r| {
             let at = format!("{REQUIREMENTS}:{}", r.line);
-            match r.get("owner") {
-                "" => format!("{at}: `{}` has no owner", r.get("id")),
-                o => format!("{at}: owner `{o}` is no contract in {ARCHITECTURE}"),
+            match r.get("component") {
+                "" => format!("{at}: `{}` has no component", r.get("id")),
+                o => format!("{at}: component `{o}` is no contract in {ARCHITECTURE}"),
             }
         })
         .collect()
@@ -197,7 +197,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
     };
     let mut errors = shape_errors(&reqs);
     let arch = std::fs::read_to_string(root.join(ARCHITECTURE)).unwrap_or_default();
-    errors.extend(owner_errors(&reqs, &contracts(&arch)));
+    errors.extend(component_errors(&reqs, &contracts(&arch)));
     let mut cases = Vec::new();
     for doc in product_docs(root) {
         let rel = doc
@@ -233,7 +233,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
                 r.get("id"),
                 r.get("proof"),
                 built,
-                r.get("owner")
+                r.get("component")
             );
         }
         for c in &cases {
@@ -252,9 +252,12 @@ pub fn main(root: &Path, args: &[String]) -> bool {
             .join(", ")
     };
     let built = reqs.iter().filter(|r| !r.get("check").is_empty()).count();
-    let owned = reqs.iter().filter(|r| !r.get("owner").is_empty()).count();
+    let owned = reqs
+        .iter()
+        .filter(|r| !r.get("component").is_empty())
+        .count();
     println!(
-        "requirements: {} ({}); check built {built}, owner set {owned}",
+        "requirements: {} ({}); check built {built}, component set {owned}",
         reqs.len(),
         count(&mut reqs.iter().map(|r| r.get("proof").to_string()))
     );
@@ -296,14 +299,14 @@ mod tests {
     }
 
     #[test]
-    fn an_owner_must_name_a_contract_row() {
+    fn a_component_must_name_a_contract_row() {
         let names = contracts("| Contract | Owns |\n|---|---|\n| `check` | types |\n");
         assert_eq!(names.iter().collect::<Vec<_>>(), ["check"]);
         let reqs = parse_reqs(
-            "[[req]]\nid = \"a\"\nowner = \"check\"\n[[req]]\nid = \"b\"\nowner = \"chek\"\n",
+            "[[req]]\nid = \"a\"\ncomponent = \"check\"\n[[req]]\nid = \"b\"\ncomponent = \"chek\"\n",
         )
         .unwrap();
-        let errors = owner_errors(&reqs, &names);
+        let errors = component_errors(&reqs, &names);
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert!(errors[0].contains("`chek`"), "{errors:?}");
     }
