@@ -185,6 +185,10 @@ fn hint(rule: &str) -> &'static str {
         "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
         "shims" => "a `// shim:` re-export is temporary; point users at the new path",
+        "rule-uncovered" => "a spec rule no case cites; add a case with `// rule:` (case.conformance)",
+        "engine-disagree" => {
+            "the interpreter and the engine judge this case differently; fix the engine (case.agree)"
+        }
         "contract-edges" => {
             "plan/next/architecture.md's contracts table does not allow this edge (arch.contracts)"
         }
@@ -315,6 +319,12 @@ fn measure(
                 }
             }
         }
+    }
+    for rule in crate::coverage::uncovered(root) {
+        add(&mut f, "rule-uncovered", rule, 1);
+    }
+    for case in crate::coverage::disagreeing(root) {
+        add(&mut f, "engine-disagree", case, 1);
     }
     for edge in crate::contracts::violations(root, crates) {
         add(&mut f, "contract-edges", edge, 1);

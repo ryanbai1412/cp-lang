@@ -26,7 +26,8 @@ id = "case.conformance"
 step = "p1.2"
 tier = "blocking"
 oracle = "every spec rule id has a case; every case's (stage, config) verdict equals status.tsv or is better"
-built = false
+# Rules: arch rule-uncovered (4 seeded). Verdicts: the runner refuses a worse row without a debt row.
+built = true
 
 [[check]]
 id = "metric.diag-cascade"
@@ -68,6 +69,7 @@ id = "case.agree"
 step = "p1.2"
 tier = "blocking"
 oracle = "interp and engine give equal bytes and equal first failing CheckId on every blocking case; C++ -O0 on affected cases plus a rotating 10% hash sample"
+# Verdict agreement: arch engine-disagree (35 seeded). Byte and first-CheckId comparison: not yet.
 built = false
 
 [[check]]

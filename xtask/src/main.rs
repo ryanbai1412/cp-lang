@@ -5,6 +5,7 @@ mod cases;
 mod check;
 mod ciwall;
 mod contracts;
+mod coverage;
 mod debt;
 mod exit;
 mod full;
