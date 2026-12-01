@@ -14,11 +14,12 @@ Serves (owned elsewhere): every backend.
 ## 2. Stages
 
 ```text
-typed body ─lower─> generic(item)        one per item; generic over type params; lend marks
+typed body ─lower─> generic(item)        one per item; generic over type params
+generic ─own::check─> (diagnostics, OwnFacts: call-site modes)   never changes the IR
 generic ─instantiate─> instance(item, args)   concrete types and layouts
 instances* ─link(job)─> program          reachable instances only, roots and strip set from Job
 program ─canonical─> canonical           views, iteration, compound assignment, checks explicit
-canonical ─own::after─> owned            explicit copies and drops
+canonical ─own::lower─> owned            explicit copies, drops, pointer slots
 owned ─opt─> optimized                   inline, check elimination, scalar replace, dedupe
 ```
 
@@ -26,6 +27,24 @@ owned ─opt─> optimized                   inline, check elimination, scalar r
   `optimized`. Interpreter vs engine agreement therefore tests the optimizer (O2).
 - `generic` and `instance` are per-item queries (db design); link and later are per job, cached
   per instance.
+
+## 2a. Per-pass contracts
+
+Each pass is `fn(&Input, &Ctx) -> (Output, Report)`; the verifier for its output stage runs
+after it in debug builds and tests. A pass may only read what its row lists.
+
+| Pass | Reads | In -> out stage | Removes | Adds | Output verifier checks | Fails with |
+|---|---|---|---|---|---|---|
+| `lower(item)` | `TypedBody`, signatures | typed -> `Generic` | surface sugar (desugaring table, one row per form, O10-synced with the spec) | statements in R11 order (right side, target indices, write); every fallible op a statement with a `CheckId`; `SourceId` on every node | node kinds, defined-before-use, types at edges, R11 order, every check sourced | `Unbuilt` |
+| `own::check(item)` | `Generic`, signatures, facts, effects | read-only | — | `OwnFacts` | — | user E04xx/E06xx |
+| `instantiate(item, args)` | `Generic`, `OwnFacts.call_modes`, layouts | `Generic` -> `Instance` | type parameters, `if T: Bound` branches not taken | concrete types, layouts, witnesses as hidden params | no type variables; every call names an `InstKey` | `CompilerBug` |
+| `link(job)` | instances reachable from the job's roots | `Instance*` -> `Program` | unreachable instances; duplicate instances with equal canonical IR | function-value slots as switches over closed sets; representation choice per slot | closed call graph; every fn-value set closed | link error with call chain (target 0), `CompilerBug` |
+| `canonical` | `Program` | `Program` -> `Canonical` | views, iteration protocols, compound assignment, generator calls | explicit loops, index arithmetic, explicit checks | no view/iterator nodes; every loop structured | `CompilerBug` |
+| `own::lower(inst)` | `Canonical`, `OwnFacts` of the generic item | `Canonical` -> `Owned` | implicit moves | `Copy` (only `.clone()`), `Move`, `Drop`, pointer slots | moved or dropped exactly once on every path | `CompilerBug` |
+| `opt` | `Owned`, check proofs | `Owned` -> `Optimized` | proven checks (each records its `Proof`), dead code, single-call fns (inlined) | nothing new in kind | `Owned` invariants plus: no check removed without a `Proof`; trap order unchanged (O2) | fuel limit -> keep last verified IR |
+
+The interpreter runs `Owned` (no optimization); engine and C++ run `Optimized`. Ownership's
+algorithm uses a CFG derived on the fly from the structured IR; the IR itself stays structured.
 
 ## 3. Shape
 
@@ -41,7 +60,7 @@ owned ─opt─> optimized                   inline, check elimination, scalar r
 
 - Node kinds allowed for the stage; every local defined before use; types agree at every
   edge; every `CheckId` unique and sourced; every break targets an enclosing loop.
-- After `own::after`: every non-copy value is moved or dropped exactly once on every path.
+- After `own::lower`: every non-copy value is moved or dropped exactly once on every path.
 - After `opt`: same observable behaviour (O2 against interpreter; not provable by the verifier).
 
 ## 5. Size and speed

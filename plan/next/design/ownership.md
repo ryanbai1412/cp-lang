@@ -71,7 +71,7 @@ reads `call_modes`; `lower` reads `call_modes` and `captures` of its generic ite
 
 ## 3a. Algorithm of `own::check(item)`
 
-Input: the item's generic IR as a CFG (statements already in R11 order: right side, then target
+Input: the item's generic IR, viewed as a CFG derived from its structured blocks (statements already in R11 order: right side, then target
 indices, then the write; this is a lowering contract, `ir.md`), callee signatures, `facts(item)`
 from the checker (proven inequalities and ranges for R9) and `effects` of called main-file fns.
 Nested fns and lambdas are checked inside their enclosing item; their captures are part of it.
