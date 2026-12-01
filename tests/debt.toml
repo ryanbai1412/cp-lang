@@ -33,38 +33,38 @@ renewals = 0
 
 [[debt]]
 item = "status: std-models/graph-cuts.cp check next"
-reason = "checks and runs right now; the debug interpreter takes 42 s untraced (raw and canonical each), past the 10 s limit"
+reason = "checks and runs right now; the reference interpreter takes 42 s on a debug build (37 s optimized; engine 5.9 s): a flat profile of tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 item = "status: std-math/dirichlet-du-min25-match-brute.cp check next"
-reason = "checks and runs right now; its three untraced debug runs take 83 s together, past the 10 s limit"
+reason = "checks and runs right now; the reference interpreter takes 27-32 s a form, debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 item = "status: std-models/flow-matching.cp check next"
-reason = "checks and runs right now; its three untraced debug runs take 44 s together, past the 10 s limit"
+reason = "checks and runs right now; the reference interpreter takes 14-16 s a form, debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 item = "status: std-models/geometry-planar.cp check next"
-reason = "checks and runs right now; its untraced debug runs take about 8 s each, past 10 s under a parallel run"
+reason = "checks and runs right now; the reference interpreter takes about 8 s a form alone, past 10 s under a parallel run; owed by p1.8 debug/release"
 opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 item = "status: std-models/graph-paths.cp check next"
-reason = "checks and runs right now; its untraced debug runs take about 8.5 s each, past 10 s under a parallel run"
+reason = "checks and runs right now; the reference interpreter takes about 8.5 s a form alone, past 10 s under a parallel run; owed by p1.8 debug/release"
 opened = "2026-12-01"
-step = "p1.5a"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 item = "status: std-seq/pairs-of-rows-and-of-a-lazy-walk.cp check next"
