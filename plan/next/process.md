@@ -1,46 +1,130 @@
-# Process for planning and running the migration
+# Process: planning the migration
 
-Draft, 2026-11-30 (Devin). The plan is derived from a measured gap between the
-target and today, never written from intuition. Every step has one deliverable
-and an exit check that is run, not argued.
+Status: draft 2, 2026-12-01. Replaces draft 1, which listed steps without saying why each
+exists or how deep it must go; execution started before design as a result.
 
-## Planning (steps 1-6 produce `migration.md`)
+## 1. How migrations like this fail
 
-| Step | Deliverable | Exit check |
+The process is derived from these. Each stage below exists to prevent the failures it names.
+
+| Id | Failure | Symptom here if it happens |
 |---|---|---|
-| 1 Define done as checks | `requirements.toml`: atomic requirements, each with id, source doc, proof (test / bench / lint / gap) | every product doc maps to >= 1 id; every id has a proof kind; `xtask req` parses it |
-| 2 Target structure as contracts | `architecture.md`: a contract per crate, tool and test suite (owns, inputs, outputs, deps, public surface) | every requirement id names exactly one component; no fact is computed by two components |
-| 3 Measure today vs target | gap table: status (met / partial / missing, with evidence) per requirement; keep / change / delete per crate, script, workflow | no blank cells; generated mechanically where possible (`xtask req`, dependency and size scans) |
-| 4 Spike the unknowns | time-boxed (<= a few hours each) experiments: std decl cost floor, what breaks on facade switch, state of the ownership WIP branches | every candidate step has a size and a risk |
-| 5 Derive the plan | `migration.md`: each gap -> a step with deps, size, exit check; ordered by dependency, then irreversible/risky first, then what speeds every later step | `xtask exit <step>` exists for each step |
-| 6 Attack the plan | pre-mortem; coverage (every requirement reached by a step); constraints (< 5 min/hour testing, no subagents) | Ryan approves the irreversible calls only |
+| F1 | Target is vague, so it is designed during execution | Code shapes decided ad hoc; rework when the next tool needs something else |
+| F2 | Target copies today's structure (path dependence) | New crates with old boundaries, old slop under new names |
+| F3 | A requirement nobody owns | Discovered after the old pipeline is gone (e.g. trace replay, judge profiles) |
+| F4 | Hidden coupling found mid-way | A "small" step stalls (the facade switch was 13 of 36 names) |
+| F5 | Behaviour lost silently | Deletion passes because no test watched the feature |
+| F6 | Long broken middle: two half-working systems | Every tool test red for weeks; no signal |
+| F7 | Wasted work: porting or polishing what a later step deletes | Old tool tests ported, then rewritten |
+| F8 | Slow loop makes every step expensive | 10 s per case, 20 min suites |
+| F9 | New code born without guardrails | Agents reintroduce shims and duplicate facts while migrating |
+| F10 | Plan rots: evidence changes, plan does not | Steps executed on stale assumptions |
+| F11 | Ideas depend on prompting | The plan covers what someone thought of, not what the method finds |
+| F12 | Process costs more than it saves | Planning documents nobody checks |
 
-## Executing (step 7)
+## 2. The method used at every stage (against F2, F11)
 
-Run steps in order. When a step's evidence contradicts an assumption, update
-`migration.md` and `log.md` before continuing.
+- **Generate, don't recall.** Each stage enumerates its space with a grid (e.g. requirement ×
+  component, consumer × interface, failure × input × oracle, artifact × disposition) and fills
+  every cell, or writes why the cell is empty. A blank cell means the stage is not done.
+- **Blind first, then compare.** Design from requirements and research facts; read prior
+  designs and existing code only afterwards, and record each difference as adopt / reject with a
+  reason. Prior art is an input to the comparison, never to the first draft.
+- **Every claim cites a file or a measurement**, and every "must" becomes a check.
+- **Depth bar per stage** (below) is a checklist the stage's output is reviewed against.
 
-## Rules for every step
+## 3. Stages
 
-- Tests, hooks and CI cost < 5 min per hour: focused tests in the loop, full
-  suites in the background.
-- Code diverges from `architecture.md` only by editing it in the same commit.
-- Guardrails are mechanical and fast.
-- No subagents (Ryan): reviews are self-reviews against the requirements.
-- `log.md` records decisions and evidence so any agent can resume.
+| # | Stage | Output | Prevents | Exit (checked) |
+|---|---|---|---|---|
+| 1 | Requirements | `requirements.toml` | F3 | every product doc and Ryan message maps to ids; `xtask req` passes |
+| 2 | Research | `research/*.md`, `test-inventory.tsv` | F4, F5 | every requirement id cited; every claim cited; every test file listed |
+| 3 | Target design | `design/*.md` | F1, F2, F9 | grids below complete; types and signatures written |
+| 4 | Design validation | review sections in each design; `design/journeys.md`; spikes | F1, F4 | journeys trace with no unnamed hop; every objection answered or design changed; every load-bearing assumption measured |
+| 5 | Gap and disposition | `gap.md` | F4, F5, F7 | every requirement has status + evidence; every crate, test file, script, workflow and doc has keep / change / rewrite / delete |
+| 6 | Strategy | `strategy.md` | F6, F7 | per component: refactor in place / build beside and swap / rewrite / delete, with the gate that proves the swap |
+| 7 | Plan | `migration.md` + `xtask exit` | F6, F8, F9 | every gap is reached by a step; every step has an exit check; state table complete |
+| 8 | Attack | pre-mortem section; audits | all | each pre-mortem cause has a step or a trigger; constraints hold |
+| 9 | Review with Ryan | message | F12 | Ryan approves designs and irreversible calls |
+| 10 | Execute | commits, `log.md` | F10 | re-plan triggers below |
 
-## Decisions so far
+### Stage 3: target design, depth bar
 
-- Ryan approved deleting the old pipeline before phase 1 finishes (it stays in
-  git history), with a comprehensive test suite as the gate.
-- Provisional order (to be re-derived in step 5): loop speed, phase-2 facade
-  switch and old-pipeline deletion, phase-1 ownership, F1-F6 tool rebuild.
+One doc per component and one per cross-cutting concern (IR, query/incremental model,
+diagnostics, api/JSON, testing, guardrails, std). Grids:
 
-## Already done
+- **Requirement × component**: each requirement has exactly one component.
+- **Consumer × need**: every consumer (CLI, LSP, wasm, fmt, lint, stress, trace, docs, tests)
+  lists what it needs; each need maps to one interface. Interfaces are derived from consumers,
+  not from today's facade.
+- **Fact × owner**: every fact (types, spans, costs, input model, ...) is computed in one place.
+- **Failure × mechanism**: per component, how it can be wrong, slow or misleading, and the
+  invariant, verifier or test that catches it (the testing grid, `design/testing.md`).
+- **Decision × alternatives**: each significant decision has at least two alternatives scored on
+  stated criteria.
 
-- Requirements prose draft (`requirements.md`), architecture prose draft
-  (`architecture.md`).
-- Spike: std declarations in one pass instead of 39 re-merged groups, id maps
-  without rehashing, std modules read in parallel: `print(1) --check` 2.5 s /
-  817 MB -> 0.70 s / 255 MB (uncommitted). The grouped std path now runs only
-  in tests and std body checking.
+Each doc contains: responsibilities and non-responsibilities; public types and fn signatures;
+data flow; invariants and their verifiers; error model; performance and memory budget with how
+it is measured; tests (grid rows); alternatives rejected; differences from prior designs and
+code, each adopted or rejected with a reason.
+
+### Stage 4: validation
+
+- **Journeys**: J1–J10 traced through the designed interfaces, naming each call and the data it
+  carries (e.g. keystroke → snapshot edit → which queries rerun → diagnostics). An unnamed hop
+  is a design gap.
+- **Adversarial review**: per doc, the three strongest objections, written as if by someone who
+  wants it rejected; each answered or the design changes.
+- **Spikes**: every assumption a design or the plan depends on and that is not yet measured
+  (e.g. std interfaces persisted give < 150 ms check; checker restructuring can be done in
+  slices; C++ size target reachable), time-boxed to hours, result recorded.
+
+### Stage 6: strategy (decided before ordering)
+
+Per component the swap strategy follows from three facts measured in stage 5: is there a gate
+that proves equivalence, how coupled is it, how much of today's code survives. Global rules:
+
+- Build the gate (baseline + tests that watch each feature) before changing what it watches.
+- Guardrails for a component land before or with its new code, never after.
+- At most one component is mid-swap at a time; nothing stays half-migrated across steps.
+- Do not port what a later step rewrites; port tests whose oracle survives, drop ones that test
+  old internals (decided per file in `gap.md`).
+
+### Stage 7: plan
+
+Each step: preconditions, change, exit check (runnable), size, risk, what it unblocks, rollback.
+Ordering: dependency first; then loop-speed and gate steps (they multiply every later step); then
+irreversible and risky steps once their gate exists; then the rest. A **state table** lists, after
+each step, what works, what is red and whether that blocks the next step.
+
+### Stage 8: attack
+
+- Pre-mortem: "the migration failed or produced a mess six weeks later; why?" Ten causes,
+  each mapped to a step, a guardrail or a re-plan trigger.
+- Audits: every requirement reached by a step; every artifact has a disposition; every interface
+  has a consumer; loop budget (< 5 min/hour) holds at every step; no subagents.
+
+### Stage 10: re-plan triggers
+
+Stop and update `migration.md` and `log.md` before continuing when: a step takes over 2x its
+size; a spike or measurement contradicts an assumption; a new requirement appears; a design
+interface must change; a guardrail has to be loosened.
+
+## 4. Checkpoints with Ryan
+
+After stage 2 (research summary), after stage 4 (designs, journeys, spike results), after stage
+8 (plan and the irreversible calls). Nothing executes before the stage 8 checkpoint except
+spikes, which are throwaway and never committed to main.
+
+## 5. Where we are
+
+| Stage | State |
+|---|---|
+| 1 | Done: 68 requirements |
+| 2 | Done: 16 notes, inventory; summary sent |
+| 3 | Started: `design/testing.md` (grid done, comparison with inventory pending) |
+| 4–10 | Not started |
+
+Execution already done before this process (uncommitted status-file edit; committed S0
+speedup and fmt port) is treated as spike output: re-evaluated in stage 5, kept only if the plan
+keeps it.
