@@ -1406,6 +1406,10 @@ core-02/struct-overloaded-by-arity-has-impls.cp	run	canonical	pass
 core-02/struct-overloaded-by-arity-has-impls.cp	run	cpp	pass	
 core-02/struct-overloaded-by-arity-has-impls.cp	run	engine	pass	
 core-02/struct-overloaded-by-arity-has-impls.cp	run	interp	pass	
+core-02/struct-overloaded-by-arity-static-fn.cp	check	next	pass	
+core-02/struct-overloaded-by-arity-static-fn.cp	run	canonical	pass	
+core-02/struct-overloaded-by-arity-static-fn.cp	run	engine	pass	
+core-02/struct-overloaded-by-arity-static-fn.cp	run	interp	pass	
 core-02/struct-same-arity-is-duplicate.cp	check	next	pass	
 core-02/table-blank-param-fill.cp	check	next	pass	
 core-02/table-blank-param-fill.cp	run	canonical	pass	
@@ -4767,7 +4771,11 @@ core-07/parens-mean-work.cp	check	next	unbuilt	a lint
 core-07/permutation-on-lent-view.cp	check	next	pass	
 core-07/prefix-excl-fixes-to-two-scans.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-07/prefix-scan-cuts.cp	check	next	wrong-reject	check: program:8:7: E0305: `Prefix<V, Int>` is not indexed: it has no `Indexed` impl
+core-07/prefix-reads-by-cut-and-position.cp	check	next	pass	
+core-07/prefix-reads-by-cut-and-position.cp	run	canonical	pass	
+core-07/prefix-reads-by-cut-and-position.cp	run	engine	pass	
+core-07/prefix-reads-by-cut-and-position.cp	run	interp	pass	
+core-07/prefix-scan-cuts.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.V#
 core-07/prev-permutation-walks-all.cp	check	next	pass	
 core-07/prev-permutation-walks-all.cp	run	canonical	pass	
 core-07/prev-permutation-walks-all.cp	run	cpp	pass	
@@ -5008,7 +5016,7 @@ core-07/str-of-a-char-is-its-word.cp	run	canonical	pass
 core-07/str-of-a-char-is-its-word.cp	run	cpp	pass	
 core-07/str-of-a-char-is-its-word.cp	run	engine	pass	
 core-07/str-of-a-char-is-its-word.cp	run	interp	pass	
-core-07/suffix-and-all-but-one-folds-are-scans.cp	check	next	wrong-reject	check: program:10:28: E0305: `Prefix<D, Int>` is not indexed: it has no `Indexed` impl
+core-07/suffix-and-all-but-one-folds-are-scans.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: scan's param 0, a Struct(StructId(ItemNo(10997182659528233099)), [Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.D#
 core-07/suffix-fold-fixes-to-rev-scan.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/suffix-fold-is-gone.cp	check	next	unbuilt	decls: slice: `std.prefix` has no pub `suffix_fold` the slice declares
 core-07/suffix-fold-is-not-a-name.cp	check	next	pass	
