@@ -61,7 +61,7 @@ id = "diag.names-place-rule-fix"
 source = "handbook/product/vision.md#V2; handbook/product/cli/fix.md"
 need = "Every diagnostic has a registered code, a span, the rule it cites and, where one exists, a structured fix."
 proof = "test"
-check = ""
+check = "test.diag-registry"
 component = "diagnostics"
 
 [[req]]
@@ -109,7 +109,7 @@ id = "engine.no-cxx-needed"
 source = "handbook/product/cli/README.md; handbook/product/cli/stress.md"
 need = "check, run, test and stress work with no C++ compiler installed."
 proof = "test"
-check = ""
+check = "case.no-cxx"
 component = "cli"
 
 [[req]]
@@ -217,7 +217,7 @@ id = "editor.incomplete-files"
 source = "handbook/product/editor/README.md; handbook/product/editor/completion.md"
 need = "Completion, hover and diagnostics work while the file does not parse."
 proof = "test"
-check = ""
+check = "corpus.broken-files"
 component = "syntax"
 
 [[req]]
@@ -225,7 +225,7 @@ id = "editor.features"
 source = "handbook/product/editor/README.md"
 need = "Hover (type, declaration, cost), signature help, definition and references into std, rename, inlay hints and quick fixes."
 proof = "test"
-check = ""
+check = "case.cursor, corpus.completion-replay, corpus.hover-types"
 component = "lsp"
 
 [[req]]
@@ -233,7 +233,7 @@ id = "editor.keystroke-latency"
 source = "handbook/principles.md; handbook/product/editor/README.md"
 need = "Keystroke to diagnostics p95 under 50 ms on a 500-line file."
 proof = "bench"
-check = ""
+check = "bench.keystroke, counter.edit-work"
 component = "lsp"
 
 [[req]]
@@ -241,7 +241,7 @@ id = "editor.same-answers"
 source = "handbook/product/vision.md#P7"
 need = "Editor, CLI and browser read the same analysis; no tool re-derives a fact."
 proof = "arch"
-check = ""
+check = "arch.tools-api-only"
 component = "api"
 
 [[req]]
@@ -249,7 +249,7 @@ id = "editor.clients"
 source = "handbook/product/milestones.md#M1 constraints"
 need = "Neovim/Vim, VS Code and JetBrains each get highlighting, diagnostics, completion and formatting from the one server."
 proof = "test"
-check = ""
+check = "smoke.editor-clients"
 component = "lsp"
 
 # --- CLI ---------------------------------------------------------------------------------
@@ -257,9 +257,9 @@ component = "lsp"
 [[req]]
 id = "cli.commands"
 source = "handbook/product/cli/README.md"
-need = "One binary with check, fix, migrate, run, test, watch, stress, locate, build, submit, judges, explain, profile, bench, cover, fmt, lint, new, fetch, lsp, dap, setup."
+need = "One binary with check, fix, run, test, watch, stress, locate, build, submit, judges, explain, profile, bench, cover, fmt, lint, new, fetch, lsp, dap, setup."
 proof = "test"
-check = ""
+check = "test.cli-commands"
 component = "cli"
 
 [[req]]
@@ -267,7 +267,7 @@ id = "cli.json"
 source = "handbook/product/cli/README.md"
 need = "Every command that prints results has --json in one shared schema."
 proof = "test"
-check = ""
+check = "test.json-schema"
 component = "api"
 
 [[req]]
@@ -275,7 +275,7 @@ id = "cli.layout"
 source = "handbook/product/cli/README.md; handbook/product/workflows/wrong-answer.md"
 need = "d.cp plus d.tests/ is the one file layout every command reads and writes; Competitive Companion imports into it."
 proof = "test"
-check = ""
+check = "test.layout"
 component = "cli"
 
 [[req]]
@@ -283,7 +283,7 @@ id = "cli.run-latency"
 source = "handbook/principles.md"
 need = "cpl run of a 200-line file on its samples takes under 300 ms warm."
 proof = "bench"
-check = ""
+check = "bench.run-warm"
 component = "cli"
 
 [[req]]
@@ -291,7 +291,7 @@ id = "cli.multitest-interactive"
 source = "handbook/product/milestones.md#M1 submission; handbook/product/cli/stress.md"
 need = "Multitest and interactive problems run, test, stress and submit like single-test ones."
 proof = "test"
-check = ""
+check = "case.multitest-interactive"
 component = "cli"
 
 [[req]]
@@ -385,7 +385,7 @@ id = "fix.engine"
 source = "handbook/product/cli/fix.md"
 need = "Fix, lint fixes, rename and codemods share one edit engine; each fix is marked safe or needs-a-choice."
 proof = "arch"
-check = ""
+check = "arch.one-edit-engine"
 component = "api"
 
 [[req]]

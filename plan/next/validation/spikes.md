@@ -65,3 +65,20 @@ not been prototyped; its size and load time are measured as the plan's first ste
 go/no-go gate: load < 20 ms and size < 2 MB, else fall back to a lazily checked std from source
 with an on-disk cache (db.md section 9). Not measured here because a prototype needs the
 item-table serialization that the plan builds anyway.
+
+## S-rebuild: one-line edit to binary (`loop.rebuild`, budget 20 s)
+
+Measured (as of 28ce92a39, this VM, warm target dir) by appending a `pub fn` to a crate's
+`lib.rs` and rebuilding the `cpl-next` bins:
+
+| Crate edited | dev profile | release profile (thin LTO, 1 codegen unit) |
+|---|---|---|
+| `cpl-next-check` | 14.5 s, 12.7 s | 65.5 s |
+| `cpl-next-syntax` | 16.0 s, 3.1 s | not measured |
+
+Findings: the dev loop meets 20 s today, barely; release cannot and must not be in the loop
+(benches only). Today's `cpl` binary (`cpl-cli`) does not depend on any `cpl-next-*` crate, so
+editing the new pipeline does not rebuild `cpl` at all: every tool still runs on the old
+pipeline (phase 2 gap). `bench.loop` tracks the dev numbers; the 20 s budget holds only while
+the hub crate the edit touches stays small, which is why guardrails keep file and function caps
+blocking.
