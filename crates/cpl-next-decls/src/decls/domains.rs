@@ -76,8 +76,14 @@ fn domain_param_of(d: &Decls, s: StructId, k: usize, domain: TraitId) -> bool {
     d.structs[s]
         .bounds
         .iter()
-        .any(|(i, r)| *i == k && r.tr == domain)
+        .any(|(i, r)| *i == k && is_domain(d, r.tr, domain, 0))
         || (d.structs[s].fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
+}
+
+/// Trait `t` is `Domain` or refines it, as `Ordered(Domain)` does.
+fn is_domain(d: &Decls, t: TraitId, domain: TraitId, depth: usize) -> bool {
+    t == domain
+        || (depth < 8 && (d.traits[t].supers.iter()).any(|r| is_domain(d, r.tr, domain, depth + 1)))
 }
 
 /// The `_`s of `t`, a result, in its structs' domain parameters, each made a fresh domain.

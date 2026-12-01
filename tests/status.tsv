@@ -16846,7 +16846,10 @@ std-tree/rooted-single-chain-is-root.cp	run	canonical	pass
 std-tree/rooted-single-chain-is-root.cp	run	cpp	pass	
 std-tree/rooted-single-chain-is-root.cp	run	engine	pass	
 std-tree/rooted-single-chain-is-root.cp	run	interp	pass	
-std-tree/rooted-single-long-paths.cp	check	next	wrong-reject	check: std.tree:1148:47: E0313: a value of fresh domain `Slot` cannot escape its declaring block (as the block's value)
+std-tree/rooted-single-long-paths.cp	check	next	pass	
+std-tree/rooted-single-long-paths.cp	run	canonical	pass	
+std-tree/rooted-single-long-paths.cp	run	engine	pass	
+std-tree/rooted-single-long-paths.cp	run	interp	pass	
 std-tree/rooted-single-preorder.cp	check	next	pass	
 std-tree/rooted-single-preorder.cp	run	canonical	pass	
 std-tree/rooted-single-preorder.cp	run	cpp	pass	
