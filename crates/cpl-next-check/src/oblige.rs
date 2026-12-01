@@ -5,6 +5,7 @@ use cpl_next_base::ids::SourceId;
 use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::ImplIdx;
 use cpl_next_decls::decls::Role;
+use cpl_next_decls::solve;
 use decls::TraitRef;
 
 impl Infer<'_> {
@@ -93,7 +94,7 @@ impl Infer<'_> {
                     continue;
                 }
                 if partial {
-                    let Some((k, _)) = self.head_impl(&t, &r) else {
+                    let Some((k, _)) = solve::head_impl(&self.impls(), &t, &r) else {
                         self.b.obligations.push((t, r, span, why));
                         continue;
                     };
@@ -588,23 +589,6 @@ impl Infer<'_> {
         };
         Some(k)
     }
-    /// The one impl of `r` for a struct whose arguments are still open, by its head alone.
-    fn head_impl(&self, t: &Ty, r: &TraitRef) -> Option<(ImplIdx, Vec<Ty>)> {
-        let impls = self.impls();
-        let headed = |im: &decls::ImplDecl| !im.blanket() && impls.fits_impl(im, t).is_some();
-        if (impls.trait_impls(r.tr))
-            .filter(|(_, im)| headed(im))
-            .count()
-            != 1
-        {
-            return None;
-        }
-        let any = TraitRef {
-            tr: r.tr,
-            args: Vec::new(),
-        };
-        (impls.best(t, &any).into_iter()).find(|(k, _)| !impls.imp(*k).blanket())
-    }
     /// Whether type parameter `i` meets `tr` through a blanket impl whose bounds its own bounds
     /// meet: `impl<D: Domain> Eq for D` gives every `D: Domain` its `==`.
     /// A domain parameter (`Decls::domain_params`) meets `Domain` and what `Domain` gives.
@@ -616,32 +600,7 @@ impl Infer<'_> {
         if (self.b.decl).is_some_and(|f| self.facts.ordered_params(f).contains(&i)) {
             have.extend(self.rows.role_trait(Role::Order));
         }
-        // Blankets chain: `impl<D: Domain + Eq> Ord for D` holds once `impl<D: Domain> Eq for D`
-        // has given `Eq`.
-        let unheaded = self.items.impl_traits(&Ty::Param(0));
-        let blankets: Vec<&decls::ImplDecl> = (unheaded.iter())
-            .flat_map(|&t| self.items.impls_by_trait(t))
-            .map(|&k| self.items.imp(k))
-            .filter(|im| im.trait_.args.is_empty() && matches!(im.for_, Ty::Param(_)))
-            .collect();
-        loop {
-            if have.contains(&tr) {
-                return true;
-            }
-            let given: Vec<TraitId> = (blankets.iter())
-                .filter(|im| !have.contains(&im.trait_.tr))
-                .filter(|im| {
-                    (im.bounds.iter())
-                        .filter(|(k, _)| im.for_ == Ty::Param(*k))
-                        .all(|(_, b)| have.contains(&b.tr))
-                })
-                .map(|im| im.trait_.tr)
-                .collect();
-            if given.is_empty() {
-                return false;
-            }
-            have.extend(given);
-        }
+        solve::blanket_holds(self.items, have, tr)
     }
     /// The traits the fn being checked bounds its type parameter `i` by, with their supertraits (R08.1.1).
     /// `if T: Tr<A>:`: a test of `T` against the bound, which each instance decides (R08.2.9).
@@ -731,25 +690,7 @@ impl Infer<'_> {
                 traits.push(r.clone());
             }
         }
-        let mut k = 0;
-        while k < traits.len() {
-            let r = traits[k].clone();
-            for sup in &self.items.t(r.tr).supers {
-                let sub = Subst {
-                    tys: &r.args,
-                    sets: &[],
-                };
-                let s = TraitRef {
-                    tr: sup.tr,
-                    args: sup.args.iter().map(|t| sub.ty(t)).collect(),
-                };
-                if !traits.contains(&s) {
-                    traits.push(s);
-                }
-            }
-            k += 1;
-        }
-        traits
+        solve::with_supers(self.items, traits)
     }
 }
 

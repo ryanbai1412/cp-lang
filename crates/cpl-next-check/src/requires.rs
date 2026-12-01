@@ -53,7 +53,8 @@ pub fn ret_cycle(f: FnId, uses: &dyn Fn(FnId) -> Option<std::sync::Arc<Uses>>) -
         }
     }
     let span = |g: FnId| who.get(&g).map(|w| w.0.clone());
-    let members = (unify::ret_cycles(&calls, span).into_iter()).find(|m| m.contains(&f))?;
+    let members =
+        (cpl_next_decls::solve::result_sccs(&calls, span).into_iter()).find(|m| m.contains(&f))?;
     if members.first() != Some(&f) {
         return None;
     }

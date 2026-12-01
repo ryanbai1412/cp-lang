@@ -247,6 +247,7 @@ crates/cpl-next-decls/src/lib.rs	mod items
 crates/cpl-next-decls/src/lib.rs	mod modules
 crates/cpl-next-decls/src/lib.rs	mod ops
 crates/cpl-next-decls/src/lib.rs	mod records
+crates/cpl-next-decls/src/lib.rs	mod solve
 crates/cpl-next-decls/src/lib.rs	mod sym
 crates/cpl-next-decls/src/lib.rs	mod views
 crates/cpl-next-decls/src/lib.rs	use decls::Cx
@@ -290,6 +291,10 @@ crates/cpl-next-decls/src/records.rs	fn written
 crates/cpl-next-decls/src/records.rs	struct Positions
 crates/cpl-next-decls/src/records.rs	struct Written
 crates/cpl-next-decls/src/records.rs	type Form
+crates/cpl-next-decls/src/solve.rs	fn blanket_holds
+crates/cpl-next-decls/src/solve.rs	fn head_impl
+crates/cpl-next-decls/src/solve.rs	fn result_sccs
+crates/cpl-next-decls/src/solve.rs	fn with_supers
 crates/cpl-next-decls/src/sym.rs	fn collided
 crates/cpl-next-decls/src/sym.rs	struct Syms
 crates/cpl-next-decls/src/sym.rs	trait SymLookup

@@ -93,11 +93,10 @@
 "crates/cpl-next-check/src/lambda.rs" = 850
 "crates/cpl-next-check/src/lib.rs" = 2000
 "crates/cpl-next-check/src/member.rs" = 1625
-"crates/cpl-next-check/src/oblige.rs" = 825
 "crates/cpl-next-check/src/pattern.rs" = 1175
 "crates/cpl-next-check/src/range.rs" = 1100
 "crates/cpl-next-check/src/stmt.rs" = 1975
-"crates/cpl-next-check/src/unify.rs" = 1850
+"crates/cpl-next-check/src/unify.rs" = 1800
 "crates/cpl-next-cpp/src/lib.rs" = 1600
 "crates/cpl-next-decls/src/decls.rs" = 2225
 "crates/cpl-next-decls/src/decls/collect.rs" = 1700
@@ -254,7 +253,7 @@
 "crates/cpl-next-check/src/requires.rs" = 3
 "crates/cpl-next-check/src/stmt.rs" = 7
 "crates/cpl-next-check/src/top.rs" = 1
-"crates/cpl-next-check/src/unify.rs" = 6
+"crates/cpl-next-check/src/unify.rs" = 3
 "crates/cpl-next-check/src/variants.rs" = 3
 "crates/cpl-next-decls/src/decls.rs" = 68
 "crates/cpl-next-decls/src/decls/collect.rs" = 23

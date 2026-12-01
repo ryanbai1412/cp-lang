@@ -12,6 +12,7 @@ pub mod items;
 pub mod modules;
 pub mod ops;
 pub mod records;
+pub mod solve;
 pub mod sym;
 mod synth;
 pub mod views;
