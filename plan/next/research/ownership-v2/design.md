@@ -141,6 +141,18 @@ concrete types: plain lends become copies, owned moves become moves, a clone of 
 temporary that dies right after becomes a move, drops placed;
 no diagnostics. `copies(inst)` lists every deep copy (each is a written `.clone()`).
 
+**Copies are removed by optimization, never by language rules** (decision 767). The rules
+decide what compiles and where a `.clone()` is written; a written `.clone()` is the worst case.
+Passes over each instance after link remove copies without changing what compiles:
+
+- a clone of a type plain at the instance is the value;
+- a clone of an owned temporary that dies right after is a move (`xs.map(f).collect()`);
+- a clone of a lent item whose source outlives the copy, where neither the source nor the copy
+  is written while the copy lives, is a borrow (`xs.filter(p).collect()` read and dropped).
+
+Each pass is pinned by `copies(inst)` counters; a pass that misses costs time, never
+correctness.
+
 ## 9. Differences from spec ch. 5 + decisions 755-761
 
 | Topic | Today | v2 |

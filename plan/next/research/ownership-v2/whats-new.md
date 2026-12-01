@@ -125,10 +125,19 @@ types; of the rest, 14 cost nothing at plain types and the others copy data the 
 genuinely needs twice. `Clone` bounds drop by the same mechanisms; the exact count comes with
 the std rewrite. Contest code from the corpus is essentially unchanged.
 
-One question is open. `xs.map(f).collect()` clones items that `map` has just computed and that
-nothing else holds. The plan is for lowering, which sees each instance, to turn a clone of an
-owned temporary that dies right after into a move, so this costs nothing at run time. These
-numbers are paper estimates; the real counts come once the new checker runs.
+These numbers are paper estimates; the real counts come once the new checker runs.
+
+## Copies are removed by the optimizer, not the type system
+
+The old model had no stated policy here. The proposal has one: the language rules decide what
+compiles and where a `.clone()` is written, and removing copies is the optimizer's job. An
+optimization never changes what compiles, so a written `.clone()` is the worst case and the
+real program is often cheaper. Lowering sees each concrete instance and runs three passes. A
+clone of a type that turns out to be plain is the value itself. A clone of an owned temporary
+that dies right after is a move, so `xs.map(f).collect()` moves the items `map` just computed.
+And a clone of a borrowed item whose source outlives the copy, where neither is written while
+the copy lives, becomes a borrow, which recovers most of what lends in types would have bought
+without putting them in the type system.
 
 ## Log of changes to the proposal
 
@@ -138,3 +147,4 @@ numbers are paper estimates; the real counts come once the new checker runs.
 - 2026-12-01: place pairs added (decision 764); `_mut` twins are banned.
 - 2026-12-01: lends in type arguments dropped (decision 766, reversing 765); generic code clones the
   borrowed items it keeps.
+- 2026-12-01: copies are removed by optimization passes, never by language rules (decision 767).

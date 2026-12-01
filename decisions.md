@@ -10482,3 +10482,10 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** Drop decision 765's marks and 763's lent type arguments. A type argument is always owned; a lent value (a view, a lent item, a lending closure) is lent as a value, never through its type. A generic body walking through a bound sees items as lent for one iteration, so what it keeps is a `.clone()` and it carries `T: Clone`; at a plain instance the clone is the value, and lowering turns a clone of an owned temporary that dies right after into a move. A `lends` result is a place inside its sources or a view onto them. R05.5.3, §13a; diff against 755-761 in `plan/next/research/ownership-v2/whats-new.md`.
 - **Why.** Ryan (2026-12-01): "there's another world where .collect() just clones every time right?"; "yea let's drop marks for now". Marks save 43 std clones, all free at plain types, at the cost of a region system: invariant `mut` params, lent struct fields, two instances per generic against the 32 KB C++ limit, borrow errors after `collect`.
 - **Reverse.** Decision 765: marks in type arguments.
+
+## 767. Copies are removed by optimization, never by language rules (check, codegen, 2026-12-01)
+
+- **Decision.** Ownership rules decide what compiles and where a `.clone()` is written; a written `.clone()` is the worst case. Removing copies is lowering's job, on concrete instances after link, and never changes what compiles: a clone of a plain type is the value, a clone of an owned temporary that dies right after is a move, and a clone of a lent item whose source outlives the copy, with neither written while the copy lives, is a borrow. `copies(inst)` counters pin each pass. Design `plan/next/research/ownership-v2/design.md` §8.
+- **Why.** Ryan (2026-12-01): "i think our policy here should be to turn all of these into optimization passes". Keeps the type system small (decision 766) while `xs.map(f).collect()` and read-only `filter(p).collect()` cost what marks would have.
+- **Reverse.** Language features (marks, move-out rules) that make the copy unnecessary to write.
+
