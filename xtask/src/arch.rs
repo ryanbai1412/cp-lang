@@ -7,7 +7,8 @@ use crate::ws::{self, Crate};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const MAX_FILE_LINES: usize = 1200;
+const MAX_FILE_LINES: usize = 800;
+const MAX_FN_LINES: usize = 80;
 
 pub fn main(root: &Path, args: &[String]) -> bool {
     let mut base = None;
@@ -161,10 +162,11 @@ fn raises<'a>(old: &'a Counts, new: &'a Counts, seeds: bool) -> impl Iterator<It
 }
 
 /// What the allowlist records for `n` violations: exact, except file sizes, which are
-/// held to the next multiple of 25 lines so a reformat or an import split doesn't trip them.
+/// held to the next multiple of 25 lines and fn sizes to 10, so a reformat or an import split doesn't trip them.
 fn allowance(rule: &str, n: usize) -> usize {
     match rule {
-        "file-size" => n.div_ceil(25) * 25,
+        "file-lines" => n.div_ceil(25) * 25,
+        "fn-lines" => n.div_ceil(10) * 10,
         _ => n,
     }
 }
@@ -180,7 +182,8 @@ fn hint(rule: &str) -> &'static str {
         }
         "ids-by-value" => "a semantic id is a by-value key deriving Ord (11-amendments V2-A1)",
         "no-name-gates" => "no behaviour from names after parsing: use a declared role (03)",
-        "file-size" => "split the file: at most 1200 lines in a cpl-next crate (01)",
+        "file-lines" => "split the file: at most 800 lines in a cpl-next crate (architecture.md, size caps)",
+        "fn-lines" => "split the fn: at most 80 lines in a cpl-next crate (architecture.md, size caps)",
         "driver-surface" => "cpl-next/src/lib.rs exposes only `pub mod api;` (01)",
         "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
@@ -290,7 +293,12 @@ fn measure(
                 );
                 let n = text.lines().count();
                 if n > MAX_FILE_LINES {
-                    add(&mut f, "file-size", key.clone(), n);
+                    add(&mut f, "file-lines", key.clone(), n);
+                }
+                for (fname, n) in fn_lengths(&code) {
+                    if n > MAX_FN_LINES {
+                        add(&mut f, "fn-lines", format!("{key}::{fname}"), n);
+                    }
                 }
             }
             if let (Some(r), Some(layer)) = (rank, layer) {
@@ -482,6 +490,74 @@ fn count_lines(text: &str, pred: impl Fn(&str) -> bool) -> usize {
 
 /// The file's code without comments and without its tests: test files are skipped whole,
 /// and a file's text from a column-0 `#[cfg(test)]` on is its test module.
+/// Each fn's name and its lines from the `fn` line to its closing brace, for code with comments
+/// already stripped. Braces inside string and char literals are skipped.
+fn fn_lengths(code: &str) -> Vec<(String, usize)> {
+    let lines: Vec<&str> = code.lines().collect();
+    let mut out = Vec::new();
+    for (start, line) in lines.iter().enumerate() {
+        let Some(name) = fn_name(line) else { continue };
+        let mut depth = 0i64;
+        let mut opened = false;
+        'scan: for (i, l) in lines.iter().enumerate().skip(start) {
+            for d in braces(l) {
+                depth += d;
+                opened |= d > 0;
+                if opened && depth == 0 {
+                    out.push((name.to_string(), i - start + 1));
+                    break 'scan;
+                }
+            }
+            if !opened && l.trim_end().ends_with(';') {
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// The fn a line declares, if it starts one: `[pub[(..)]] [const] [async] [unsafe] fn name`.
+fn fn_name(line: &str) -> Option<&str> {
+    let mut t = line.trim_start();
+    if let Some(r) = t.strip_prefix("pub") {
+        t = match r.strip_prefix('(') {
+            Some(r) => r.split_once(')')?.1,
+            None => r,
+        }
+        .trim_start();
+    }
+    for q in ["const ", "async ", "unsafe ", "extern \"C\" "] {
+        t = t.strip_prefix(q).unwrap_or(t).trim_start();
+    }
+    let rest = t.strip_prefix("fn ")?;
+    let end = rest.find(|c: char| !(c.is_alphanumeric() || c == '_'))?;
+    (end > 0).then(|| &rest[..end])
+}
+
+/// +1 per `{` and -1 per `}` outside string and char literals, in order.
+fn braces(line: &str) -> Vec<i64> {
+    let b = line.as_bytes();
+    let (mut out, mut i, mut in_str) = (Vec::new(), 0, false);
+    while i < b.len() {
+        match (in_str, b[i]) {
+            (true, b'\\') => i += 1,
+            (true, b'"') | (false, b'"') => in_str = !in_str,
+            (false, b'\'') if b.get(i + 2) == Some(&b'\'') => i += 2,
+            (false, b'\'') if b.get(i + 1) == Some(&b'\\') => {
+                i += b[i + 2..]
+                    .iter()
+                    .position(|&c| c == b'\'')
+                    .map_or(0, |p| p + 2)
+            }
+            (false, b'{') => out.push(1),
+            (false, b'}') => out.push(-1),
+            _ => {}
+        }
+        i += 1;
+    }
+    out
+}
+
 fn non_test_code(path: &Path, text: &str) -> String {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     let in_tests_dir = path.components().any(|c| c.as_os_str() == "tests");
@@ -534,13 +610,13 @@ mod tests {
             }
             c
         };
-        let old = counts(&[("shims", "a", 2), ("file-size", "f", 1210)]);
-        let moved = counts(&[("shims", "b", 2), ("file-size", "f", 1220)]);
+        let old = counts(&[("shims", "a", 2), ("file-lines", "f", 1210)]);
+        let moved = counts(&[("shims", "b", 2), ("file-lines", "f", 1220)]);
         assert_eq!(raises(&old, &moved, false).count(), 0);
         let raised = counts(&[
             ("shims", "a", 2),
             ("shims", "b", 1),
-            ("file-size", "f", 1210),
+            ("file-lines", "f", 1210),
         ]);
         assert_eq!(
             raises(&old, &raised, false).collect::<Vec<_>>(),
@@ -552,10 +628,23 @@ mod tests {
         );
         let seeded = counts(&[
             ("shims", "a", 2),
-            ("file-size", "f", 1210),
+            ("file-lines", "f", 1210),
             ("wild", "w", 9),
         ]);
         assert_eq!(raises(&old, &seeded, true).count(), 0);
         assert_eq!(raises(&old, &seeded, false).count(), 1);
+    }
+
+    #[test]
+    fn fn_lengths_run_to_the_closing_brace() {
+        let code = "pub(crate) fn a(x: u8) -> u8 {\n    let s = \"}\";\n    if x > 0 { '}' as u8 } else { b'{' }\n}\nfn decl();\nimpl T {\n    const fn b() {}\n}\nfn c()\nwhere\n    T: X,\n{\n}\n";
+        assert_eq!(
+            fn_lengths(code),
+            [
+                ("a".to_string(), 4),
+                ("b".to_string(), 1),
+                ("c".to_string(), 5)
+            ]
+        );
     }
 }
