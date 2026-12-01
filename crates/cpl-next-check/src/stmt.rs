@@ -7,6 +7,7 @@ use super::*;
 use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::SyntaxToken;
+use cpl_next_ty::intr::Scalar;
 
 impl<'a> Cx<'a> {
     /// The innermost scope.
@@ -1209,7 +1210,7 @@ impl<'a> Cx<'a> {
     pub(super) fn const_stmt(
         &mut self,
         c: &next::ConstDecl,
-        known: Option<ops::Scalar>,
+        known: Option<Scalar>,
         out: &mut Vec<TStmt>,
     ) {
         let span = self.at(c);
@@ -1218,7 +1219,7 @@ impl<'a> Cx<'a> {
         };
         let declared = c.ty().map(|t| self.body_ty(&t, out));
         let v = match known {
-            Some(ops::Scalar::Int(k)) => TExpr {
+            Some(Scalar::Int(k)) => TExpr {
                 kind: TK::Int(k),
                 ty: Ty::Int,
                 span: self.at(&value),

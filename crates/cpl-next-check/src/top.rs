@@ -1,6 +1,7 @@
 //! The program's top-level items, and the library consts its code reads.
 
 use super::*;
+use cpl_next_ty::intr::Scalar;
 
 impl Cx<'_> {
     /// A read of a library `const`, or of a struct's (`Dir4.up`).
@@ -19,7 +20,7 @@ impl Cx<'_> {
     /// `e`'s value at compile time, worked out by the driver (`Consts`): `None` when it reads
     /// something decided at run time or working it out failed, which is said; `Some(None)` for
     /// a value that is not a scalar.
-    pub(super) fn const_value(&mut self, e: &next::Expr) -> Option<Option<ops::Scalar>> {
+    pub(super) fn const_value(&mut self, e: &next::Expr) -> Option<Option<Scalar>> {
         match self.values.value(self.b.item.at(e.syntax().span())) {
             Ok(v) => Some(v),
             Err(ConstError::Open | ConstError::Pending) => None,
@@ -34,11 +35,11 @@ impl Cx<'_> {
     /// Whether item `s` runs above the program, and the value it is known to have: a `const`
     /// with a scalar value (an `Int` is written in as its literal), or a domain whose ends have
     /// values.
-    pub(super) fn hoisted(&mut self, s: &next::Item) -> Option<Option<ops::Scalar>> {
+    pub(super) fn hoisted(&mut self, s: &next::Item) -> Option<Option<Scalar>> {
         match s.decl()? {
             next::Decl::Const(c) => {
                 let v = self.const_value(&c.value()?)??;
-                Some(matches!(v, ops::Scalar::Int(_)).then_some(v))
+                Some(matches!(v, Scalar::Int(_)).then_some(v))
             }
             next::Decl::Domain(dom) => {
                 let ends: Vec<next::Expr> = match dom.size()? {
@@ -61,12 +62,7 @@ impl Cx<'_> {
         }
     }
     /// One item of the program's top level, `known` the value a hoisted `const` has.
-    pub(super) fn top_item(
-        &mut self,
-        s: &next::Item,
-        known: Option<ops::Scalar>,
-        out: &mut Vec<TStmt>,
-    ) {
+    pub(super) fn top_item(&mut self, s: &next::Item, known: Option<Scalar>, out: &mut Vec<TStmt>) {
         if let Some(st) = s.stmt() {
             return self.stmt(&st, out);
         }

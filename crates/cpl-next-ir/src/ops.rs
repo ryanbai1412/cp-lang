@@ -726,17 +726,7 @@ pub fn scalar(op: Intr, xs: &[Scalar]) -> Option<Result<Scalar, Fault>> {
     })
 }
 
-/// A value `print` writes and an event shows as text.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Scalar {
-    Int(i64),
-    U64(u64),
-    I128(i128),
-    /// An `F64`, by its bits.
-    F64(u64),
-    Bool(bool),
-    Char(u8),
-}
+pub use cpl_next_ty::intr::Scalar;
 pub fn show(v: Scalar, out: &mut String) {
     use std::fmt::Write;
     let _ = match v {

@@ -5,6 +5,7 @@ use super::variants::{from_int_call, int_conversion};
 use super::*;
 use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::Role;
+use cpl_next_ty::intr::Scalar;
 
 impl<'a> Cx<'a> {
     /// The ends of range `r`; a signature's the top level has not filled yet has none.
@@ -1650,7 +1651,7 @@ pub(super) fn const_int(values: &dyn Consts, c: &cpl_next_ty::ty::ConstArg) -> O
     match c {
         cpl_next_ty::ty::ConstArg::Int(k) => Some(*k),
         cpl_next_ty::ty::ConstArg::At(at) => match values.value(at.clone()) {
-            Ok(Some(ops::Scalar::Int(k))) => Some(k),
+            Ok(Some(Scalar::Int(k))) => Some(k),
             _ => None,
         },
     }
@@ -1662,7 +1663,7 @@ pub(super) fn const_errors(values: &dyn Consts, t: &Ty, errors: &mut Vec<Msg>) {
     match t {
         Ty::Const(ConstArg::At(at)) => {
             let m = match values.value(at.clone()) {
-                Ok(Some(ops::Scalar::Int(_))) => return,
+                Ok(Some(Scalar::Int(_))) => return,
                 Err(ConstError::Pending) => return,
                 Err(ConstError::Failed(m)) => *m,
                 Ok(_) | Err(ConstError::Open) => Msg::at(

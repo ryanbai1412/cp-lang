@@ -10,12 +10,12 @@ use cpl_next_decls::decls::{self, ImplDecl, Impls, ModId, Named, Owner, Role, Se
 use cpl_next_decls::sym::{Sym, Syms};
 use cpl_next_decls::views::{self as views, Items, TypeTables};
 use cpl_next_decls::{diag, kind_name, modules, records};
-use cpl_next_ir::ops;
 use cpl_next_syntax::ast::{self as next, AstNode};
 use cpl_next_syntax::fall_through;
 use cpl_next_syntax::grammar::Decorator;
 use cpl_next_syntax::ops::{BinOp, CmpOp, UnOp};
 use cpl_next_ty::intr::CheckKind;
+use cpl_next_ty::intr::Scalar;
 use cpl_next_ty::ty;
 use cpl_next_ty::ty::RangeRef;
 pub use cpl_next_ty::ty::{DomBody, DomId};
@@ -922,7 +922,7 @@ pub trait Keyed {
 pub trait Consts {
     /// The value of the expression at `at`, when nothing it reads is decided at run time:
     /// `None` for a value that is not a scalar.
-    fn value(&self, at: SourceId) -> Result<Option<ops::Scalar>, ConstError>;
+    fn value(&self, at: SourceId) -> Result<Option<Scalar>, ConstError>;
 }
 
 /// Why an expression has no value at compile time.
@@ -1217,7 +1217,7 @@ impl<'a> Checker<'a> {
         // A `const` with a scalar value, and a domain whose ends have values, hoist; one read at
         // run time runs where it is written (R11.1.1).
         let main = statements(cx.bodies, &top);
-        let lifted: Vec<Option<Option<ops::Scalar>>> = (main.iter())
+        let lifted: Vec<Option<Option<Scalar>>> = (main.iter())
             .map(|(off, s)| {
                 cx.b.item = off.clone();
                 cx.hoisted(s)

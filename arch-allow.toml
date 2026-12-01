@@ -18,7 +18,6 @@
 "cpl-fmt -> cpl-syntax" = 1
 "cpl-lint -> cpl-syntax" = 1
 "cpl-lsp -> cpl-syntax" = 1
-"cpl-next-check -> cpl-next-ir" = 1
 "cpl-next-db -> cpl-next-base" = 1
 "cpl-next-decls -> cpl-config" = 1
 "cpl-next-decls -> cpl-next-ir" = 1
@@ -45,7 +44,7 @@
 "crates/cpl-next-decls/src/decls/tyconv.rs" = 1450
 "crates/cpl-next-engine/src/compile.rs" = 1675
 "crates/cpl-next-engine/src/peep.rs" = 1425
-"crates/cpl-next-ir/src/ops.rs" = 1300
+"crates/cpl-next-ir/src/ops.rs" = 1275
 "crates/cpl-next-link/src/lib.rs" = 2050
 "crates/cpl-next-lower/src/lib.rs" = 1950
 "crates/cpl-next-own/src/inst.rs" = 2075

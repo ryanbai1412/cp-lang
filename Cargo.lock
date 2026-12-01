@@ -272,7 +272,6 @@ dependencies = [
  "cpl-diag",
  "cpl-next-base",
  "cpl-next-decls",
- "cpl-next-ir",
  "cpl-next-syntax",
  "cpl-next-ty",
 ]
