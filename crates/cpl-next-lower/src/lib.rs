@@ -1,8 +1,8 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
 mod konst;
-use cpl_diag::Span;
 use cpl_next_base::build::{CheckName, Checks};
+use cpl_next_base::ids::Span;
 use cpl_next_base::ids::{FileId, ItemId, SourceId};
 use cpl_next_base::ops::{BinOp, CmpOp};
 use cpl_next_base::unbuilt::Unbuilt;

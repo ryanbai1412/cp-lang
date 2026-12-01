@@ -1,7 +1,7 @@
 //! Where a thing is, so that an edit stays local (handbook/design/next/incremental.md): an item
 //! by its path, never by a byte offset or by the order modules were loaded in, and a place
 //! inside it relative to its start.
-use cpl_diag::Span;
+pub use cpl_diag::Span;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::sync::Arc;
