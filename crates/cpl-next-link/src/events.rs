@@ -1,7 +1,5 @@
 //! Contract 8's event points, placed on instance IR after the link step.
-use cpl_next_base::ids::SourceId;
-use cpl_next_decls::modules::PROGRAM;
-use cpl_next_decls::views::{Items, Names};
+use cpl_next_base::ids::{SourceId, PROGRAM};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::prog::{CTy, InstKey, Program};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -9,15 +7,14 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 /// The fns of the user's file that `insts` are instances of: where event points report entering
 /// and leaving, and whose parameters and results trace instances show (contract 8).
 pub(crate) fn program_fns(
-    names: &dyn Names,
-    items: &dyn Items,
+    d: &dyn crate::LinkInputs,
     insts: &[Func<CTy>],
 ) -> HashSet<cpl_next_ty::ty::FnId> {
     let fns = insts.iter().filter_map(|f| match &f.key {
         FuncKey::Decl(id) | FuncKey::Ctx(id, _) => Some(*id),
         _ => None,
     });
-    fns.filter(|f| names.of_program(items.f(*f).module)) // entry rule (Rtrace.2)
+    fns.filter(|f| d.of_program(*f)) // entry rule (Rtrace.2)
         .collect()
 }
 
@@ -26,8 +23,8 @@ pub(crate) fn program_fns(
 /// leaving a fn of the user's file, and each write the user's file makes to one of its
 /// top-level bindings. A value an event shows is the text the `trace` role's fn that link
 /// picked for its type writes for it (`Program::shown`); a type with none shows nothing.
-pub fn add_events(p: &mut Program, names: &dyn Names, items: &dyn Items) {
-    let mine = program_fns(names, items, &p.insts);
+pub fn add_events(p: &mut Program, d: &dyn crate::LinkInputs) {
+    let mine = program_fns(d, &p.insts);
     let rows = p.global_rows.clone();
     let shows = Shows {
         rows: &rows,

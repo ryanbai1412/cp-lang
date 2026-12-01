@@ -1,10 +1,14 @@
 //! The driver's answers to the layers' input traits, read from the declarations.
+use cpl_next_base::ids::SourceId;
 use cpl_next_base::sym::Sym;
-use cpl_next_decls::decls::{Owner, SelfMode};
+use cpl_next_decls::decls::{borrowed_default, Choice, Impls, Owner, Rows, SelfMode, TraitRef};
 use cpl_next_decls::views::Signatures;
+use cpl_next_decls::views::{ImplChoice, Items, Names};
 use cpl_next_ir::ir::{Func, FuncKey};
+use cpl_next_ir::ops::Intrinsic;
+use cpl_next_link::{Chosen, ImplHead};
 use cpl_next_ty::roles::Role;
-use cpl_next_ty::ty::{FnId, StructId, TraitId, Ty};
+use cpl_next_ty::ty::{DomId, FnId, ImplIdx, StructId, TraitId, Ty};
 use std::collections::{BTreeSet, HashMap};
 
 /// Ownership's view of the declarations.
@@ -81,5 +85,147 @@ impl Given {
 impl cpl_next_link::Generics for Given {
     fn generic(&self, key: &FuncKey) -> Option<&Func<Ty>> {
         self.0.get(key)
+    }
+}
+
+/// Link's view of the declarations, with the one impl choice over them and the rows of the
+/// domains link reaches.
+pub(crate) struct LinkView<'a> {
+    d: &'a dyn Items,
+    names: &'a dyn Names,
+    choice: Choice<'a>,
+    rows: &'a Rows,
+}
+
+impl<'a> LinkView<'a> {
+    pub(crate) fn new(d: &'a dyn Items, names: &'a dyn Names, rows: &'a Rows) -> Self {
+        let impls = Impls {
+            items: d,
+            rows: Some(rows),
+            memo: None,
+        };
+        LinkView {
+            d,
+            names,
+            choice: Choice::new(impls),
+            rows,
+        }
+    }
+}
+
+impl cpl_next_ir::order::Keys for LinkView<'_> {
+    fn fn_place(&self, f: FnId) -> usize {
+        self.d.fn_place(f)
+    }
+    fn struct_place(&self, s: StructId) -> usize {
+        self.d.struct_place(s)
+    }
+    fn trait_place(&self, t: TraitId) -> usize {
+        self.d.trait_place(t)
+    }
+}
+
+impl cpl_next_link::LinkInputs for LinkView<'_> {
+    fn fn_name(&self, f: FnId) -> &str {
+        &self.d.f(f).name
+    }
+    fn fn_span(&self, f: FnId) -> SourceId {
+        self.d.f(f).span.clone()
+    }
+    fn trait_of(&self, f: FnId) -> Option<TraitId> {
+        match self.d.f(f).owner {
+            Some(Owner::Trait(t)) => Some(t),
+            _ => None,
+        }
+    }
+    fn n_generics(&self, f: FnId) -> usize {
+        self.d.f(f).generics.len()
+    }
+    fn first_param(&self, f: FnId) -> Option<&Ty> {
+        self.d.f(f).params.first().map(|p| &p.ty)
+    }
+    fn bounds(&self, f: FnId) -> Vec<(usize, TraitId, Vec<Ty>)> {
+        let bounds = self.d.f(f).bounds.iter();
+        bounds.map(|(i, b)| (*i, b.tr, b.args.clone())).collect()
+    }
+    fn has_uses(&self, f: FnId) -> bool {
+        !self.d.f(f).uses.is_empty()
+    }
+    fn intrinsic(&self, f: FnId) -> Option<Intrinsic> {
+        self.d.f(f).intrinsic
+    }
+    fn self_ty(&self, f: FnId) -> Option<&Ty> {
+        self.d.f(f).self_ty.as_ref()
+    }
+    fn bodiless(&self, f: FnId) -> bool {
+        self.d.f(f).bodiless()
+    }
+    fn n_sets(&self, f: FnId) -> usize {
+        self.d.f(f).n_sets
+    }
+    fn n_ret_sets(&self, f: FnId) -> usize {
+        self.d.f(f).n_ret_sets
+    }
+    fn ret(&self, f: FnId) -> &Ty {
+        &self.d.f(f).ret
+    }
+    fn of_program(&self, f: FnId) -> bool {
+        self.names.of_program(self.d.f(f).module)
+    }
+    fn payloads(&self, s: StructId) -> Vec<StructId> {
+        self.d.s(s).variants.iter().map(|(_, p)| *p).collect()
+    }
+    fn record_field(&self, s: StructId, name: Sym) -> Option<usize> {
+        let sd = self.d.s(s);
+        let fields = sd.record.then_some(&sd.fields)?;
+        fields.iter().position(|(n, _)| *n == name)
+    }
+    fn trait_method(&self, tr: TraitId, name: Sym) -> Option<FnId> {
+        self.d.t(tr).methods.get(&name).copied()
+    }
+    fn method_name(&self, tr: TraitId, f: FnId) -> Option<Sym> {
+        let methods = self.d.t(tr).methods.iter();
+        methods
+            .map(|(&n, &m)| (n, m))
+            .find_map(|(n, m)| (m == f).then_some(n))
+    }
+    fn row_trait(&self, tr: TraitId) -> bool {
+        self.d.t(tr).row
+    }
+    fn n_inputs(&self, tr: TraitId, n: usize) -> usize {
+        n.saturating_sub(self.d.t(tr).assoc.len())
+    }
+    fn text(&self, s: Sym) -> &str {
+        self.d.text(s)
+    }
+    fn add_dom(&self, i: &DomId) {
+        self.rows.extend(self.d.dom_rows(i));
+    }
+    fn impl_for(&self, tr: TraitId, args: &[Ty], t: &Ty) -> Option<Chosen> {
+        let c = self.choice.impl_for(tr, args, t)?;
+        Some(Chosen {
+            imp: c.imp,
+            binds: c.binds,
+        })
+    }
+    fn impl_head(&self, imp: ImplIdx) -> ImplHead<'_> {
+        let im = self.choice.impls.imp(imp);
+        ImplHead {
+            n_generics: im.generics.len(),
+            for_: &im.for_,
+            trait_args: &im.trait_.args,
+        }
+    }
+    fn impl_method(&self, imp: ImplIdx, name: Sym) -> Option<(FnId, bool)> {
+        let im = self.choice.impls.imp(imp);
+        let m = im.methods.get(&name).copied()?;
+        Some((m, borrowed_default(self.d, im, m)))
+    }
+    fn row_holds(&self, t: &Ty, tr: TraitId, args: &[Ty]) -> bool {
+        let r = TraitRef {
+            tr,
+            args: args.to_vec(),
+        };
+        self.choice.impls.row_holds(t, &r)
     }
 }

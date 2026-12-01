@@ -270,18 +270,17 @@ impl Link<'_> {
             }
             (sets, reads)
         };
-        match self.d.f(f.decl).owner {
-            Some(cpl_next_decls::decls::Owner::Trait(tr)) => {
+        match self.d.trait_of(f.decl) {
+            Some(tr) => {
                 let (st, args) = f.targs.split_first()?;
-                let methods = &self.d.t(tr).methods;
-                let method = (methods.iter()).find_map(|(&n, &m)| (m == f.decl).then_some(n))?;
+                let method = self.d.method_name(tr, f.decl)?;
                 let (k, head) = self.gather(|l| l.trait_key(&tr, args, &method, st, env));
                 let mut k = k?;
                 self.in_copy(&mut k, Some(f.decl), f.ctx);
-                let base = self.d.f(f.decl).n_sets.min(f.sets.len());
+                let base = self.d.n_sets(f.decl).min(f.sets.len());
                 // The picked fn's own sets are its impl's, then the trait fn's own as the call
                 // passes them, then the caller's for its result.
-                let own = k.func.decl().map_or(0, |g| self.d.f(g).n_sets);
+                let own = k.func.decl().map_or(0, |g| self.d.n_sets(g));
                 let impl_sets = own.saturating_sub(base);
                 let (params, param_reads) = set_reads(self, &f.sets[..base]);
                 k.sets.resize(impl_sets, CSet::default());
@@ -338,9 +337,9 @@ impl Link<'_> {
             return;
         };
         // A trait's result slot is the impl's, after the impl's own sets.
-        let base = self.d.f(f.decl).n_sets;
+        let base = self.d.n_sets(f.decl);
         let slot = match decl != f.decl && slot >= base {
-            true => self.d.f(decl).n_sets + slot - base,
+            true => self.d.n_sets(decl) + slot - base,
             false => slot,
         };
         if let Some(s) = self.adds(decl, slot) {

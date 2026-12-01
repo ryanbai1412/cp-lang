@@ -1,17 +1,15 @@
 //! Contract 5: generic IR -> instances. The link step: it decides which
 //! instances exist and what each function-value set holds, from the whole program.
+use cpl_next_base::msg::Msg;
+use cpl_next_base::sym::Sym;
 use cpl_next_base::unbuilt::Unbuilt;
-use cpl_next_decls::decls::{Choice, ImplIdx, TraitRef};
-use cpl_next_decls::diag::Msg;
-use cpl_next_decls::sym::Sym;
-use cpl_next_decls::views::{ImplChoice, Items, Names};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
 use cpl_next_ty::intr::Intr;
 use cpl_next_ty::ty::*;
-pub use inputs::{Generics, Summaries};
+pub use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
@@ -77,7 +75,7 @@ impl<'a> Link<'a> {
         let mut doms = self.domains.borrow_mut();
         for (i, dom) in &r.domains {
             if !doms.contains_key(i) {
-                self.rows.extend(self.d.dom_rows(i));
+                self.d.add_dom(i);
             }
             doms.insert(i.clone(), dom.clone());
         }
@@ -86,19 +84,14 @@ impl<'a> Link<'a> {
 }
 
 struct Link<'a> {
-    d: &'a dyn Items,
-    names: &'a dyn Names,
+    d: &'a dyn LinkInputs,
     /// The `trace` role's fns (contract 8).
     trace: &'a [FnId],
-    /// Decls' one impl choice, each linked type asked as the checker's type it is (R08.1.2).
-    choice: Choice<'a>,
     structs_in: &'a dyn Fn(StructId) -> Vec<Ty>,
     /// The top level's answer, which holds the globals.
     top: std::sync::Arc<Reached>,
     /// Each domain's lowered row, the program's and those of the bodies link made.
     domains: std::cell::RefCell<BTreeMap<DomId, Dom>>,
-    /// The rows of those domains, which `choice` finds impls among.
-    rows: &'a cpl_next_decls::decls::Rows,
     generic: &'a dyn Generics,
     bodies: &'a dyn Reachable,
     /// The bodies link made of what `bodies` gave, the keys it asked for, and what it reached
@@ -168,12 +161,12 @@ const LIMIT: usize = 400;
 
 /// The type parameters of `s` that a field of it, or of one of its variants, holds.
 fn held_params(
-    d: &dyn Items,
+    d: &dyn LinkInputs,
     structs: &dyn Fn(StructId) -> Vec<Ty>,
     s: StructId,
 ) -> BTreeSet<usize> {
     let mut out = BTreeSet::new();
-    let payloads = d.s(s).variants.iter().map(|(_, p)| *p);
+    let payloads = d.payloads(s);
     (std::iter::once(s).chain(payloads))
         .flat_map(structs)
         .for_each(|t| params_in(&t, &mut out));
@@ -181,19 +174,19 @@ fn held_params(
 }
 
 /// A trait's fn as an item with no `Self` (`+` passed uncalled): it has no impl, and nothing runs it.
-fn selfless(d: &dyn Items, key: &InstKey) -> bool {
+fn selfless(d: &dyn LinkInputs, key: &InstKey) -> bool {
     let FuncKey::Decl(m) = key.func else {
         return false;
     };
-    d.f(m).bodiless() && (key.targs.first()).is_none_or(|t| *t == CTy::Error)
+    d.bodiless(m) && (key.targs.first()).is_none_or(|t| *t == CTy::Error)
 }
 /// The key of a generic fn item as a value nothing calls (`type_of(max)`), one for every
 /// instance of the fn (R08.1.10): no body runs under it.
-fn item_value(d: &dyn Items, key: &InstKey) -> bool {
+fn item_value(d: &dyn LinkInputs, key: &InstKey) -> bool {
     let FuncKey::Decl(m) = key.func else {
         return false;
     };
-    key.targs.is_empty() && !d.f(m).generics.is_empty()
+    key.targs.is_empty() && d.n_generics(m) != 0
 }
 /// An item value's instance: a value with nothing to run, so no frame and no body.
 fn value_only(f: &Func<Ty>) -> Func<CTy> {
@@ -246,23 +239,21 @@ fn unlowered(k: &FuncKey) -> Msg {
 
 /// A fn with one instance: no type parameters, sets or context of its own or its owner's,
 /// and no closure in its signature.
-fn closed_fn(d: &dyn Items, f: FnId) -> bool {
-    let fd = d.f(f);
+fn closed_fn(d: &dyn LinkInputs, f: FnId) -> bool {
     let owner_open =
-        matches!(&fd.self_ty, Some(Ty::Struct(_, ts, ss)) if !ts.is_empty() || !ss.is_empty());
-    fd.generics.is_empty()
-        && fd.uses.is_empty()
-        && fd.intrinsic.is_none()
+        matches!(d.self_ty(f), Some(Ty::Struct(_, ts, ss)) if !ts.is_empty() || !ss.is_empty());
+    d.n_generics(f) == 0
+        && !d.has_uses(f)
+        && d.intrinsic(f).is_none()
         && !owner_open
-        && !matches!(fd.owner, Some(cpl_next_decls::decls::Owner::Trait(_)))
+        && d.trait_of(f).is_none()
 }
 
 /// What link reads, each answer by id: the views the query database serves per item.
 #[derive(Clone, Copy)]
 pub struct Inputs<'a> {
-    pub items: &'a dyn Items,
-    /// Which modules are the user's program: its fns' and bindings' events (contract 8).
-    pub names: &'a dyn Names,
+    /// The declarations, and which fns are the user's program (contract 8).
+    pub decls: &'a dyn LinkInputs,
     /// The `trace` role's fns, every one of which an events build instances.
     /// The fns filling `@role(trace)`.
     pub trace: &'a [FnId],
@@ -282,22 +273,14 @@ pub struct Roots {
 /// A closure in a signature takes its set from the calls that reach the fn.
 /// Returns the program and what it reached beyond `v.fns`.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
-    let (d, generic) = (v.items, v.fns);
-    let rows: cpl_next_decls::decls::Rows = std::iter::empty().collect();
+    let (d, generic) = (v.decls, v.fns);
     let top = v.bodies.body(&FuncKey::Main).unwrap_or_default();
     let mut l = Link {
         d,
-        names: v.names,
         trace: v.trace,
-        choice: Choice::new(cpl_next_decls::decls::Impls {
-            items: d,
-            rows: Some(&rows),
-            memo: None,
-        }),
         structs_in: v.structs,
         top: top.clone(),
         domains: Default::default(),
-        rows: &rows,
         generic,
         bodies: v.bodies,
         made: Default::default(),
@@ -369,7 +352,6 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     // name those sets: grown from empty until they hold all of it.
     for func in closed {
         let FuncKey::Decl(f) = func else { continue };
-        let fd = d.f(f);
         let own = Env {
             targs: &[],
             sets: &[],
@@ -377,7 +359,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             deps: &[],
             targ_deps: &[],
         };
-        let sets: Vec<CSet> = (0..fd.n_sets + fd.n_ret_sets)
+        let sets: Vec<CSet> = (0..d.n_sets(f) + d.n_ret_sets(f))
             .map(|i| l.set_of(&SetTy::Param(i), &own))
             .collect();
         for k in sets.iter().flatten() {
@@ -413,7 +395,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
                     .decl()
                     .or_else(|| f.maker.as_ref().and_then(FuncKey::decl));
                 l.errors.push(match decl {
-                    Some(g) => Msg::at(d.f(g).span.clone(), m),
+                    Some(g) => Msg::at(d.fn_span(g), m),
                     None => m,
                 });
                 break;
@@ -514,7 +496,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     };
     number_origins(&mut p);
     if p.errors.is_empty() {
-        let mine = events.then(|| events::program_fns(v.names, v.items, &p.insts));
+        let mine = events.then(|| events::program_fns(v.decls, &p.insts));
         thread_values(&mut p, mine.as_ref());
     }
     if p.errors.is_empty() {
@@ -535,7 +517,7 @@ impl Link<'_> {
             return;
         }
         let mut tys = Vec::new();
-        let program = events::program_fns(self.names, self.d, insts);
+        let program = events::program_fns(self.d, insts);
         for i in insts {
             let mine =
                 matches!(&i.key, FuncKey::Decl(g) | FuncKey::Ctx(g, _) if program.contains(g));
@@ -555,12 +537,11 @@ impl Link<'_> {
             let mut taking: Vec<(FnId, Vec<CTy>)> = Vec::new();
             for &f in &fillers {
                 let d = self.d;
-                let fd = d.f(f);
-                let mut binds = vec![None; fd.generics.len()];
-                let Some(param) = fd.params.first() else {
+                let mut binds = vec![None; d.n_generics(f)];
+                let Some(param) = d.first_param(f) else {
                     continue;
                 };
-                if !fit_cty(&param.ty, &t, &mut binds) {
+                if !fit_cty(param, &t, &mut binds) {
                     continue;
                 }
                 let Some(targs) = binds.into_iter().collect::<Option<Vec<CTy>>>() else {
@@ -573,8 +554,8 @@ impl Link<'_> {
                     deps: &[],
                     targ_deps: &[],
                 };
-                let holds = (fd.bounds.iter())
-                    .all(|(i, b)| self.has_bound(&Ty::Param(*i), b.tr, &b.args, &env));
+                let holds = (d.bounds(f).iter())
+                    .all(|(i, tr, args)| self.has_bound(&Ty::Param(*i), *tr, args, &env));
                 if holds {
                     taking.push((f, targs));
                 }
@@ -586,9 +567,9 @@ impl Link<'_> {
                 if said.insert((first, *again)) {
                     let msg = format!(
                         "a second `@role(trace)` fn taking the values `{}` takes",
-                        self.d.f(first).name
+                        self.d.fn_name(first)
                     );
-                    let at = self.d.f(*again).span.clone();
+                    let at = self.d.fn_span(*again);
                     let code = cpl_diag::codes::DUPLICATE_DEFINITION;
                     self.errors.push(Msg::at(at, Msg::verdict(code, msg)));
                 }
@@ -667,17 +648,13 @@ impl Link<'_> {
         else {
             return None;
         };
-        if !self.d.t(*tr).row {
+        if !self.d.row_trait(*tr) {
             return None;
         }
         let CTy::Struct(s, ..) = self.targ(self_ty, env).unlent().clone() else {
             return None;
         };
-        let sd = self.d.s(s);
-        if !sd.record {
-            return None;
-        }
-        let i = (sd.fields.iter()).position(|(n, _)| *n == *method)?;
+        let i = self.d.record_field(s, *method)?;
         let Some(Arg::Value(Expr {
             kind: EK::Copy(p) | EK::Pass(p, ..),
             ..
@@ -891,8 +868,8 @@ impl Link<'_> {
                     let fs = fields.iter().map(|t| self.ty(t, &inner)).collect();
                     self.structs.insert(out.clone(), fs);
                     let own: Vec<Ty> = (0..ts.len()).map(Ty::Param).collect();
-                    let payloads: Vec<CTy> = (self.d.s(*d).variants.clone().iter())
-                        .map(|(_, p)| self.ty(&Ty::Struct(*p, own.clone(), Vec::new()), &inner))
+                    let payloads: Vec<CTy> = (self.d.payloads(*d).iter())
+                        .map(|p| self.ty(&Ty::Struct(*p, own.clone(), Vec::new()), &inner))
                         .collect();
                     if !payloads.is_empty() {
                         self.sums.insert(out.clone(), payloads);
@@ -1089,13 +1066,13 @@ impl Link<'_> {
         let Some(g) = k.func.decl() else {
             return;
         };
-        let fd = self.d.f(g);
-        if fd.n_ret_sets == 0 {
+        let (n_sets, n_ret) = (self.d.n_sets(g), self.d.n_ret_sets(g));
+        if n_ret == 0 {
             return;
         }
-        k.sets.resize(fd.n_sets, CSet::default());
-        k.sets.extend(ret.into_iter().take(fd.n_ret_sets));
-        k.sets.resize(fd.n_sets + fd.n_ret_sets, CSet::default());
+        k.sets.resize(n_sets, CSet::default());
+        k.sets.extend(ret.into_iter().take(n_ret));
+        k.sets.resize(n_sets + n_ret, CSet::default());
     }
     fn block(&mut self, b: &[Stmt<Ty>], env: &Env) -> Vec<Stmt<CTy>> {
         b.iter()
@@ -1205,18 +1182,18 @@ impl Link<'_> {
             } => {
                 let mut k = self.trait_key(tr, args, method, self_ty, env)?;
                 k.targs.extend(targs.iter().map(|t| self.targ(t, env)));
-                let tm = self.d.t(*tr).methods.get(method).copied();
+                let tm = self.d.trait_method(*tr, *method);
                 self.in_copy(&mut k, tm, *ctx);
                 if let (Some(g), Some(tm)) = (k.func.decl(), tm) {
                     // The picked fn's own sets follow its impl's, as the trait fn's do its own.
-                    let impl_sets = self.d.f(g).n_sets.saturating_sub(self.d.f(tm).n_sets);
+                    let impl_sets = self.d.n_sets(g).saturating_sub(self.d.n_sets(tm));
                     k.sets.resize(impl_sets, CSet::default());
                     k.sets.extend(sets.iter().map(|s| self.set(s, env)));
                 }
                 if let Some(g) = k.func.decl() {
-                    let mut out = vec![None; self.d.f(g).n_ret_sets];
+                    let mut out = vec![None; self.d.n_ret_sets(g)];
                     let c = self.ty(ret, env);
-                    ret_sets_in(&self.d.f(g).ret, &c, &mut out);
+                    ret_sets_in(&self.d.ret(g), &c, &mut out);
                     self.with_ret_sets(
                         &mut k,
                         out.into_iter().map(Option::unwrap_or_default).collect(),
@@ -1240,13 +1217,14 @@ impl Link<'_> {
     ) -> Option<(ImplIdx, Vec<CTy>)> {
         let want: Vec<CTy> = args.iter().map(|a| self.targ(a, env)).collect();
         let tys: Vec<Ty> = want.iter().map(CTy::to_ty).collect();
-        let c = self.choice.impl_for(tr, &tys, &t.to_ty())?;
+        let d = self.d;
+        let c = d.impl_for(tr, &tys, &t.to_ty())?;
         // The head's and the trait arguments' parameters as `t` and `args` have them, a lent
         // part kept; a parameter only a bound names is decls'.
-        let im = self.choice.impls.imp(c.imp);
-        let mut head = vec![None; im.generics.len()];
-        fit_cty(&im.for_, t, &mut head);
-        for (p, w) in im.trait_.args.iter().zip(&want) {
+        let im = d.impl_head(c.imp);
+        let mut head = vec![None; im.n_generics];
+        fit_cty(im.for_, t, &mut head);
+        for (p, w) in im.trait_args.iter().zip(&want) {
             fit_cty(p, w, &mut head);
         }
         let none = Env {
@@ -1269,14 +1247,11 @@ impl Link<'_> {
     /// meets the trait without one (a domain, for `Domain`).
     fn has_bound(&mut self, t: &Ty, tr: TraitId, args: &[Ty], env: &Env) -> bool {
         let st = self.targ(t, env).unlent().clone();
-        let bare = self.d.t(tr).inputs(args).is_empty();
+        let bare = self.d.n_inputs(tr, args.len()) == 0;
         // A record meets a row trait by its fields, with no impl (R08.4.1).
-        let row = self.d.t(tr).row && {
-            let r = TraitRef {
-                tr,
-                args: args.iter().map(|a| self.targ(a, env).to_ty()).collect(),
-            };
-            self.choice.impls.row_holds(&st.to_ty(), &r)
+        let row = self.d.row_trait(tr) && {
+            let args: Vec<Ty> = args.iter().map(|a| self.targ(a, env).to_ty()).collect();
+            self.d.row_holds(&st.to_ty(), tr, &args)
         };
         row || (bare && self.dom_row(&st, tr)) || self.chosen(tr, args, &st, env).is_some()
     }
@@ -1315,8 +1290,8 @@ impl Link<'_> {
         // what an impl leaves to the default, and what a type meeting the trait without
         // an impl (a domain, for `Domain`) runs.
         let default = |trait_args: Vec<CTy>| {
-            (d.t(*tr).methods.get(method).copied())
-                .filter(|&tm| !d.f(tm).bodiless())
+            d.trait_method(*tr, *method)
+                .filter(|&tm| !d.bodiless(tm))
                 .map(|tm| InstKey {
                     func: FuncKey::Decl(tm),
                     targs: std::iter::once(st.clone()).chain(trait_args).collect(),
@@ -1324,31 +1299,34 @@ impl Link<'_> {
                 })
         };
         let found = match self.chosen(*tr, args, &st, env) {
-            Some((k, binds)) => {
-                let im = self.choice.impls.imp(k);
-                match im.methods.get(method).copied() {
-                    Some(m) if cpl_next_decls::decls::borrowed_default(d, im, m) => Some(InstKey {
-                        func: FuncKey::Decl(m),
-                        targs: vec![st.clone()],
-                        sets: Vec::new(),
-                    }),
-                    Some(m) => Some(InstKey {
-                        func: FuncKey::Decl(m),
-                        targs: binds,
-                        sets: sets.clone(),
-                    }),
-                    None => {
-                        let env = Env {
-                            targs: &binds,
-                            sets: &sets,
-                            own: None,
-                            deps: &[],
-                            targ_deps: &[],
-                        };
-                        default(im.trait_.args.iter().map(|t| self.ty(t, &env)).collect())
-                    }
+            Some((k, binds)) => match d.impl_method(k, *method) {
+                Some((m, true)) => Some(InstKey {
+                    func: FuncKey::Decl(m),
+                    targs: vec![st.clone()],
+                    sets: Vec::new(),
+                }),
+                Some((m, false)) => Some(InstKey {
+                    func: FuncKey::Decl(m),
+                    targs: binds,
+                    sets: sets.clone(),
+                }),
+                None => {
+                    let env = Env {
+                        targs: &binds,
+                        sets: &sets,
+                        own: None,
+                        deps: &[],
+                        targ_deps: &[],
+                    };
+                    default(
+                        d.impl_head(k)
+                            .trait_args
+                            .iter()
+                            .map(|t| self.ty(t, &env))
+                            .collect(),
+                    )
                 }
-            }
+            },
             None if self.dom_row(&st, *tr) => {
                 default(args.iter().map(|t| self.ty(t, env)).collect())
             }
@@ -1400,10 +1378,10 @@ impl Link<'_> {
                 CTy::RangeTo(d, m, lo, k) => {
                     // Its count is `D.count`'s: `Domain` has no other getter a range may end at.
                     if !matches!(
-                        self.d.f(m).intrinsic,
+                        self.d.intrinsic(m),
                         Some(Intrinsic::Domain(DomainOp::Count))
                     ) {
-                        let name = self.d.f(m).name.clone();
+                        let name = self.d.fn_name(m).to_string();
                         self.errors.push(Msg::internal(format!(
                             "a range type ends at `{name}`, which link has no count for"
                         )));
@@ -1463,7 +1441,7 @@ impl Link<'_> {
                         Some(InstKey {
                             func: FuncKey::Decl(f),
                             ..
-                        }) => self.d.f(*f).intrinsic.and_then(|i| i.op()),
+                        }) => self.d.intrinsic(*f).and_then(|i| i.op()),
                         _ => None,
                     };
                     match (intr, key) {

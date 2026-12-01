@@ -214,6 +214,9 @@ pub trait Numbered: Copy {
     fn of(n: ItemNo) -> Self;
 }
 
+/// The module name of the user's program file.
+pub const PROGRAM: &str = "program";
+
 #[cfg(test)]
 mod tests {
     use super::Interner;

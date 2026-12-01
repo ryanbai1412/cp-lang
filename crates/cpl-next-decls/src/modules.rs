@@ -182,7 +182,7 @@ impl Loaded {
     }
 }
 
-pub const PROGRAM: &str = "program";
+pub use cpl_next_base::ids::PROGRAM;
 
 /// Where each library's modules are: std's directory, then the roots the nearest `cp.toml` at
 /// or above the program names under `[libs]` (R11.2.1). Std is a root like the others; a `Std`

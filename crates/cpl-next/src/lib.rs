@@ -464,12 +464,11 @@ impl<'a> Reached<'a> {
         fns: &[ir::FuncKey],
         events: bool,
     ) -> (inst::Program, Vec<inst::Reach>) {
-        let given = inputs::Given::of(&self.top.funcs);
+        let rows = Default::default();
         let v = inst::Inputs {
-            items: self.items,
-            names: self.names,
+            decls: &inputs::LinkView::new(self.items, self.names, &rows),
             trace,
-            fns: &given,
+            fns: &inputs::Given::of(&self.top.funcs),
             bodies: self,
             structs: &|s| lower::fields(self.items, values, s),
         };
@@ -1188,7 +1187,10 @@ pub(crate) fn canonical(
     events: bool,
 ) -> Result<Vec<ir::Func<cpl_next_ir::prog::CTy>>, Vec<diag::Msg>> {
     if events && prog.errors.is_empty() {
-        inst::add_events(prog, names, items);
+        inst::add_events(
+            prog,
+            &inputs::LinkView::new(items, names, &Default::default()),
+        );
     }
     if !prog.errors.is_empty() {
         return Err(prog.errors.clone());
