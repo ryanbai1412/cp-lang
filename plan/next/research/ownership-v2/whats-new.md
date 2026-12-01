@@ -1,8 +1,10 @@
-# Ownership v2: what changed and why
+# Ownership v2: the proposal against what we last decided
 
-This note explains how ownership v2 (decision 763) differs from the model we had through
-decisions 755–761. It is written to be read start to finish; the normative rules live in
-spec chapter 5 and the full design in `design.md` next to this file.
+This is a living diff. On one side is the model we last decided, decisions 755–761. On the
+other is the ownership proposal as it stands today: decision 763, place pairs (764) and every
+later amendment. Whenever the proposal changes, this note changes with it, and the log at the
+end records what moved. The normative rules live in spec chapter 5 and the full design in
+`design.md` next to this file.
 
 ## What stays the same
 
@@ -11,12 +13,14 @@ values such as lists, strings and maps have exactly one owner, and the only way 
 one is to write `.clone()`. Parameters still come in three modes: a plain parameter is lent
 for reading, `mut x` lends the caller's place for writing, and `var x` takes ownership of the
 argument. Calls are still checked from the callee's signature alone, never its body, and each
-generic body is still checked once, where it is defined.
+generic body is still checked once, where it is defined. Lends still never appear inside a
+type: a borrow lives on a value or a binding, and it ends within the caller's block.
 
 What changes is how much a signature can say. The old model had a small vocabulary and filled
 the gaps by inference and special cases. Implementing it in p1.7 showed the cost: std needed
-138 extra `.clone()` calls, 107 extra `Clone` bounds and several one-off rules. v2 lets the
-signature state the things the old model had to guess, and everything else follows from that.
+138 extra `.clone()` calls, 107 extra `Clone` bounds and several one-off rules. The proposal
+lets the signature state the things the old model had to guess, and everything else follows
+from that.
 
 ## Results are owned unless they say otherwise
 
@@ -26,32 +30,36 @@ the compiler concluded that the list might hold pieces of `xs`, so `xs` stayed l
 as the result lived. This was true even when the body cloned every element. Nothing in the
 signature could say "this result is fresh".
 
-v2 turns that around. A result is owned by default, and a function that returns a borrow says
-so: `-> lends T` borrows from its parameters, and `-> lends(a, b) T` names exactly which ones.
-`mut` and `var` parameters never lend a result implicitly either, so `xs.pop()` simply hands
-back an owned value. The signature is now the whole story, and a reader learns what a call
-borrows without looking anywhere else.
+The proposal turns that around. A result is owned by default, and a function that returns a
+borrow says so: `-> lends T` borrows from its parameters, and `-> lends(a, b) T` names exactly
+which ones. A lent result is always a place inside those parameters, such as an element or a
+field. `mut` and `var` parameters never lend a result implicitly either, so `xs.pop()` simply
+hands back an owned value. The signature is now the whole story, and a reader learns what a
+call borrows without looking anywhere else.
 
-## Generic types remember where they came from
+## Generic code copies borrowed items it keeps
 
-Owned-by-default raises an obvious question. What about a generic function that really does
-return the caller's items, such as `filter` followed by `collect`? Copying every item would
-be wasteful, and forcing the author to write `lends` everywhere would be noisy.
+Owned-by-default raises an obvious question. What about a generic function that builds a new
+container out of the caller's items, such as `filter` followed by `collect`?
 
-The answer is the one genuinely new idea in v2: a type argument carries a mark saying whether
-it is owned or lent, and from which arguments. When you walk a `List<Str>`, the items have
-type "`Str`, lent from `xs`". A generic function that builds a list from those items gets back
-a list whose element type still carries the mark, so the result borrows `xs`, and the compiler
-knows this from types alone. The function body never sees the mark, so it is still checked
-only once.
+The answer is that it copies them. Generic code that walks a sequence sees each item as lent,
+and a container it builds must own its elements, so `collect`, `partition`, `unzip` and
+friends clone each item they keep and carry a `Clone` bound. At plain types such as `Int`,
+tuples of `Int` and `Mod`, the copy is the value itself and costs nothing, which covers most
+contest code. At heap types such as `Str` or `List<Int>`, every kept item is deep-copied, as
+C++'s `copy_if` would. The cost is visible: the `.clone()` is written in std's code and the
+bound is in the signature. A function that hands back one item, such as `min`, `find` or
+`last`, doesn't need to copy when it is called on a list: it returns `-> lends T`.
 
-In practice this means `xs.filter(p).collect()` returns a list that borrows from `xs`, with no
-copy. `xs.map(f).collect()` returns an owned list, because `f` computes new values. And
-`xs.cloned().collect()` is an explicit deep copy that you can see in the code. When the same
-type argument comes from several arguments, it borrows from all of them. When a `mut`
-argument's type mentions it, that argument ends up borrowing from all of them too. A call that
-would make items borrow from an argument it consumes with `var` is rejected, because those items
-would outlive their source.
+We considered avoiding those copies by putting lends into types: walking a `List<Str>` would
+give items of type "`Str`, lent from `xs`", and `xs.filter(p).collect()` would return a list
+of pointers into `xs`. That is a lifetime system: it raises lifetime questions for `mut`
+parameters, struct fields and trait impls, it doubles generic instances against the 32 KB C++
+limit, and it turns `ys = xs.filter(p).collect(); xs.push(..)` into a borrow error. Counting
+std site by site, it would save 43 clones (about 18 single items, 10 pair and window adapters
+and 9 new containers), all of them free at plain types. That isn't worth a lifetime system,
+so the proposal leaves it out. Adding it later would only remove copies, so we can revisit it
+if real programs show the copies hurt.
 
 ## Loop items follow the generator
 
@@ -60,20 +68,26 @@ you can't keep an item past its iteration, for example remembering the best row 
 without cloning it. It also means a generator that computes fresh values, such as `map`, can't
 give them to the loop by value. They had to be copied out as well.
 
-In v2 the item takes whatever kind the generator yields. A generator declared `yields T` hands
-out owned values: computed results, or elements removed by `drain`. These move into the loop
-variable, which can keep them. A generator declared `yields lends T` lends items from the thing
-being walked, and the lend lasts as long as the item is used rather than ending with the
-iteration. So `best = row` now compiles, and the list simply stays borrowed, and can't be
-changed, while `best` is alive. A generator still can't lend out its own local variables,
-because those disappear when it moves on.
+In the proposal the item takes whatever kind the generator yields. A generator declared
+`yields T` hands out owned values: computed results, or elements removed by `drain`. These move
+into the loop variable, which can keep them. A generator declared `yields lends T` lends items
+from the thing being walked, and the lend lasts as long as the item is used rather than ending
+with the iteration. So `best = row` now compiles, and the list simply stays borrowed, and
+can't be changed, while `best` is alive. A generator still can't lend out its own local
+variables, because those disappear when it moves on.
 
-## Methods can return writable places
+## One name reads and writes a place
 
 The old model let only special "lender" functions return something the caller could write
-through, which is why `xs.last() += 5` needed special handling. In v2 any method can return a
-writable place with `-> lends mut T`. `last`, `top`, `get_mut` and similar methods become
-ordinary library code.
+through, which is why `xs.last() += 5` needed special handling. In the proposal any method can
+return a writable place with `-> lends mut T`.
+
+A method can also come as a pair under one name: a read form `fn last(self) -> lends T` and a
+`mut` form `fn last(mut self) -> lends mut T`. The call site picks the form from syntax alone.
+It gets the `mut` form when the call is assigned to (`=`, `+=`), passed as a `mut` argument or
+used as the receiver of a `mut` method, and the read form everywhere else. Indexing `xs[i]` is
+the same rule applied to `at`. So there is no `get_mut`, `last_mut` or any other `_mut` twin:
+`print(xs.last())` works on a read parameter and `xs.last() += 5` works on a `var` list.
 
 ## Closures are honest about what they hold
 
@@ -81,19 +95,19 @@ The old spec called function values plain, but a closure that has captured a hea
 plain: copying it would copy or share that value. That mismatch caused wrong rejections and
 blocked things like a queue of closures.
 
-In v2 a closure is treated as an anonymous struct of its captures. If everything it captured is
-plain, the closure is plain. If it owns heap data, it is an owned value that moves like any
-other. If it borrowed something, it is lent and can't outlive what it borrowed. A closure that
-writes to its captures is limited to being called where it was made. It can't be stored or
-returned, because that would let two writers reach the same place.
+In the proposal a closure is treated as an anonymous struct of its captures. If everything it
+captured is plain, the closure is plain. If it owns heap data, it is an owned value that moves
+like any other. If it borrowed something, it is lent and can't outlive what it borrowed. A
+closure that writes to its captures is limited to being called where it was made. It can't be
+stored or returned, because that would let two writers reach the same place.
 
 ## Traits choose modes per method
 
 Previously a trait fixed one parameter mode for all of its methods' implementations, so an
 operator like `+` on big integers or matrices could never consume its operand and often had to
-clone. In v2 each trait method declares its own modes. `add(self, o)` reads its operands and
-`add_assign(mut self, o)` writes into its receiver, which covers both the natural and the
-efficient spelling.
+clone. In the proposal each trait method declares its own modes. `add(self, o)` reads its
+operands and `add_assign(mut self, o)` writes into its receiver, which covers both the natural
+and the efficient spelling.
 
 ## Small fixes that fall out
 
@@ -105,10 +119,22 @@ soundness hole: the old model could let a borrowed `x` end up inside a longer-li
 
 ## What it buys us
 
-Validating by hand against every workaround the old p1.7 added to std, the 138 extra clones
-drop to about 28 and the 107 extra `Clone` bounds drop to about 20. Of the clones that remain,
-14 cost nothing at plain types and the rest copy data the algorithm genuinely needs twice.
-Contest code from the corpus is essentially unchanged. One known cost: `xs.filter(p).collect()`
-followed by modifying `xs` is now an error for lists of heap values. You fix it by writing
-`.cloned()`, which makes the copy visible. These numbers are paper estimates; the real counts
-come once the new checker runs.
+Validating by hand against every workaround the old p1.7 added to std, about 70 of the 138
+extra clones remain. 43 of those are the borrowed items generic code keeps, free at plain
+types; of the rest, 14 cost nothing at plain types and the others copy data the algorithm
+genuinely needs twice. `Clone` bounds drop by the same mechanisms; the exact count comes with
+the std rewrite. Contest code from the corpus is essentially unchanged.
+
+One question is open. `xs.map(f).collect()` clones items that `map` has just computed and that
+nothing else holds. The plan is for lowering, which sees each instance, to turn a clone of an
+owned temporary that dies right after into a move, so this costs nothing at run time. These
+numbers are paper estimates; the real counts come once the new checker runs.
+
+## Log of changes to the proposal
+
+- 2026-12-01: decision 763 drafted (owned results, owned and lent yields, writable places,
+  closures as capture structs, per-method trait modes, free clone on plain types, lends in type
+  arguments).
+- 2026-12-01: place pairs added (decision 764); `_mut` twins are banned.
+- 2026-12-01: lends in type arguments dropped (reverses decision 765); generic code clones the
+  borrowed items it keeps.
