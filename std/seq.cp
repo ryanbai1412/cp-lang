@@ -1011,7 +1011,7 @@ pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>):
 /// order: pieces left to right; `piece` is keyed by the fresh domain `P`
 /// traps: when a cut lies outside the range
 /// example: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); [piece[p].len for p in P] == [3, 4, 3]`
-pub fn pieces<D: Ord, S: Seq>(self: Range<D>, cuts: S) -> (domain P, [P]Range<D>):
+pub fn pieces<D: Ord, S: Seq<Cut<D>>>(self: Range<D>, cuts: S) -> (domain P, [P]Range<D>):
     let a = self.l
     let b = self.r
     if self.is_empty:
@@ -1272,13 +1272,6 @@ pub fn pop_while<T>(mut self: List<T>, ok: T -> Bool) -> List<T>:
     var out: List<T> = []
     while self.len > 0 and ok(self.last!): out.push(self.pop()!)
     out
-
-/// \(O(n)\), allocates. A separate copy: `let b = a` moves, `let b = a.clone()` copies.
-///
-/// cost: \(O(n)\) for a value of size \(n\), allocates for heap values
-/// traps: never
-/// example: `let a = [1]; var b = a.clone(); b.push(2); a == [1]`
-pub fn clone<T>(self: T) -> T = copy(self)
 
 /// Move all elements out of `self` in \(O(1)\), leaving it empty.
 ///
@@ -2916,10 +2909,10 @@ pub fn equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> 
 /// otherwise unsorted input gives an unspecified count
 /// example: `[1, 3, 3, 5, 8].count_in(3..6) == 3`
 /// example: `[1, 3, 3, 5, 8].count_in(4..5) == 0`
-pub fn count_in<D, T, K>(self: [D]T, r: Range<K>, by: T -> K = x => x) -> Int:
+pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> K = x => x) -> Int:
     if r.r <= r.l: return 0
-    let lo = (0..D.count).first_true(m => by(self[D.nth(m)]) >= r.l) ?? D.count
-    let hi = (lo..D.count).first_true(m => by(self[D.nth(m)]) >= r.r) ?? D.count
+    let lo = (0..D.count).first_true(m => by(self[D.nth(m)]).l >= r.l) ?? D.count
+    let hi = (lo..D.count).first_true(m => by(self[D.nth(m)]).l >= r.r) ?? D.count
     hi - lo
 
 /// \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory. Sorted deduplicated union of two sorted sequences.
@@ -3629,17 +3622,17 @@ fn sorted_lookup_and_linear_search():
     let xs = [1, 3, 3, 7, 10]
     assert xs.first_ge(3) == 1 and xs.first_ge(4) == 3 and xs.first_ge(11) == None
     assert xs.last_le(3) == 2 and xs.last_le(0) == None and xs.last_le(99) == 4
-    assert xs.find(7) == 3 and xs.find(8) == None
+    assert (0..xs.len).find(i => xs[i] == 7) == Some(3) and (0..xs.len).find(i => xs[i] == 8) == None
     domain V = 1..=5
     let a = [V] v => xs[v.ord]
-    assert a.first_ge(4) == V(4) and a.last_le(3) == V(3) and a.find(10) == V(5)
+    assert a.first_ge(4) == V(4) and a.last_le(3) == V(3) and V.find(v => a[v] == 10) == Some(V(5))
     assert first(x for x in xs if x > 3) == 7 and first(x for x in xs if x > 10) == None
     let words = ["pear", "fig", "banana", "kiwi"]
     assert words.min(by: w => w.len) == "fig" and words.max(by: w => w.len) == "banana"
     let nothing: List<Str> = []
     assert nothing.min(by: w => w.len) == None
     domain D = 0..5
-    assert [w.len for w in D.windows(3)] == [3, 3, 3] and D.windows(3).collect()[1] == (D(1)..=D(3))
+    assert [w.len for w in D.windows(3)] == [3, 3, 3] and D.windows(3).collect()[1].to_list() == [D(1), D(2), D(3)]
 
 @test
 fn reorder_and_permutations_in_place():
@@ -3676,7 +3669,7 @@ fn reorder_and_permutations_in_place():
     var down = [perm_down.clone()]
     while prev_permutation(mut perm_down): down.push(perm_down.clone())
     assert down.len == 24 and perm_down == [4, 3, 2, 1]
-    assert down == up.rev
+    assert down == up.rev.collect()
     // Edge cases: empty and singleton
     var empty: List<Int> = []
     assert not next_permutation(mut empty) and not prev_permutation(mut empty)
@@ -3689,7 +3682,7 @@ fn compress_gives_the_values_their_own_domain():
     let ys = [40, -7, 40, 1_000_000_000, 3]
     let (domain C, xs) = compress(ys)
     assert xs.len == 4 and C.count == 4
-    assert [xs[i] for i in C] == [-7, 3, 40, 1_000_000_000]
+    assert [xs.get(i) for i in C] == [-7, 3, 40, 1_000_000_000]
     var cnt: [C]Int = 0
     for y in ys: cnt[xs.index_of(y)] += 1
     assert [cnt[i] for i in C] == [1, 1, 2, 1]
@@ -3837,7 +3830,7 @@ fn runs_with_by_groups_neighbours_with_the_same_key():
     let rs = [(r[r.keys.first!][0], r.len) for r in ["ab", "ac", "b", "ad"].runs(by: s => s[0])]
     assert rs == [('a', 2), ('b', 1), ('a', 1)]
     let none_yet: List<Int> = []
-    assert none_yet.runs(by: x => x).len == 0
+    assert none_yet.runs(by: x => x).count() == 0
 
 @test
 fn windows_and_zip_walk_in_step():
@@ -3852,9 +3845,9 @@ fn adjacent_and_with_prev_yield_neighbours():
     assert [7].adjacent.count() == 0
     let empty: List<Int> = []
     assert empty.adjacent.count() == 0 and empty.pairs().count() == 0
-    assert [(p ?? -1, x) for (p, x) in [10, 20, 30].with_prev()] == [(-1, 10), (10, 20), (20, 30)]
-    assert [(p ?? -1, x) for (p, x) in [7].with_prev()] == [(-1, 7)]
-    assert empty.with_prev().collect().len == 0
+    assert [(p ?? -1, x) for (p, x) in [10, 20, 30].with_prev] == [(-1, 10), (10, 20), (20, 30)]
+    assert [(p ?? -1, x) for (p, x) in [7].with_prev] == [(-1, 7)]
+    assert empty.with_prev.collect().len == 0
 
 @test
 fn cyclic_pairs_close_the_ring():
@@ -3947,7 +3940,7 @@ fn select_merge_sorted_and_rotate_right():
         let y = sorted([rand(0, 9) for _ in 0..rand(0, 6)])
         var both = x.clone()
         for v in y: both.push(v)
-        assert merge_sorted(x, y) == sorted(both)
+        assert merge_sorted(x, y).collect() == sorted(both)
         let r = rand(-12, 12)
         var z = x.clone()
         z.rotate_right(r)
@@ -4062,7 +4055,7 @@ fn seq_and_indexed_traits_unify_sequences_and_views():
     assert r.is_sorted() and r.first == Some(1) and r.last == Some(5)
     assert sum(r) == 15 and r.prod() == 120
     let vs = [1, 3, 5, 2, 4, 6]
-    assert merge_sorted([1, 3, 5], [2, 4, 6]) == [1, 2, 3, 4, 5, 6]
+    assert merge_sorted([1, 3, 5], [2, 4, 6]).collect() == [1, 2, 3, 4, 5, 6]
     assert zip(vs, [10, 10, 20, 30, 30]).collect() == [
         (1, 10),
         (3, 10),
@@ -4083,7 +4076,7 @@ fn distinct_with_by_key_keeps_first_seen():
     domain D = 0..5
     let arr: [D]Int = [10, 21, 30, 41, 52]
     assert arr.distinct(by: x => x % 10) == [10, 21, 52]
-    assert "aAbBcA".distinct(by: c => if c >= 'a': c - 'a' else: c - 'A') == ['a', 'b', 'c']
+    assert "aAbBcA".distinct(by: c => if c >= 'a': Int(c) - Int('a') else: Int(c) - Int('A')) == ['a', 'b', 'c']
 
 @test
 fn scan_prod_and_rotate_method_syntax():
