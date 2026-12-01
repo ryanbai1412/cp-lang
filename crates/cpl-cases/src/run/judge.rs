@@ -416,13 +416,18 @@ pub fn judged(
     let forms = forms.unwrap_or_else(|| Forms::new(path, &input, limit));
     let same =
         |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
-    let raw_events = (!deep).then(|| forms.events("raw", "--raw")).flatten();
+    // Event streams are a full run's (`--cxx`), like the C++ rows: a front-end run skips them.
+    let traced = cfg().cxx;
+    let raw_events = (!deep && traced)
+        .then(|| forms.events("raw", "--raw"))
+        .flatten();
     let agrees =
         |config, form: &str, ran: &Ran, events: Option<String>| match killed(form, ran, limit) {
             Some((v, d)) => run(config, v, d),
             None if same(&raw, ran) => match (&raw_events, events) {
                 (Some(a), Some(b)) if *a != b => run(config, "split", events_split(form, a, &b)),
                 (Some(_), Some(_)) => run(config, "pass", String::new()),
+                _ if !traced => run(config, "pass", String::new()),
                 _ => run(
                     config,
                     "pass",
@@ -442,14 +447,16 @@ pub fn judged(
         };
     if !deep {
         let canon = forms.form("canonical", &["--canonical"]);
-        let events = forms.events("canonical", "--canonical");
+        let events = traced
+            .then(|| forms.events("canonical", "--canonical"))
+            .flatten();
         rows.push(agrees("canonical", "canonical IR", &canon, events));
         let engine = forms.form("engine", &["--engine"]);
         rows.push(agrees(
             "engine",
             "engine",
             &engine,
-            forms.events("engine", "--engine"),
+            traced.then(|| forms.events("engine", "--engine")).flatten(),
         ));
     }
     // C++ only when asked (`CPL_NEXT_CXX`): its g++ build is most of a run's time.
