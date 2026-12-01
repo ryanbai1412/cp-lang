@@ -4,6 +4,19 @@ Status: proposal, part of ownership v2 (`whats-new.md` tracks it against decisio
 This note designs closure ownership from the requirements and from how contest code actually
 uses closures. The current spec (ch. 5 §10) is compared only at the end.
 
+## The model in four lines
+
+1. A closure uses outer variables in place, as if its body were written inline at each call:
+   reads see the current value, writes change the variable.
+2. So it can't outlive what it uses: call it and pass it down, but don't return it or store it
+   anywhere that lives longer than those variables.
+3. A closure that writes a variable can only be called or passed, never stored.
+4. A closure that leaves the scope of a variable at that variable's last use takes the variable
+   with it (a move); such a closure moves and is never cloned.
+
+Everything below is how these four lines are implemented and why they are sound: copying a
+`let` is invisible, and plain closures copy freely.
+
 ## What contest code does with closures
 
 Counted over the corpus (1,570 solution files) and std on 2026-12-01:

@@ -190,3 +190,4 @@ tests every pass.
 - 2026-12-01: closures are never deep-cloned: one that owns heap captures is move-only, so
   every heap copy is a written `.clone()` of a named value.
 - 2026-12-01: no fn value implements `Clone`; plain and read-lending closures copy implicitly.
+- 2026-12-01: closures.md opens with the four-line model: closures use variables in place.
