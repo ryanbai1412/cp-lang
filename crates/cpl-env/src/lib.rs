@@ -120,9 +120,11 @@ vars! {
     /// (a list of changed cases, say); like `CPL_NEXT_ONLY`, a quick
     /// loop's, never the gate's.
     NEXT_CASES = "CPL_NEXT_CASES";
-    /// Set (to anything): cpl-next's conformance test checks verdicts and the engines' runs but
-    /// builds no C++, for a quick front-end loop; never the gate's.
-    NEXT_FRONT = "CPL_NEXT_FRONT";
+    /// Set (to anything): cpl-next's conformance test also builds and runs each case's C++ under
+    /// the sanitizers. Without it a run judges the front end and the engines only and leaves the
+    /// C++ rows of `tests/status.tsv` alone. CI sets it; locally only a prefix loop over a change
+    /// to the C++ emitter or its runtime does.
+    NEXT_CXX = "CPL_NEXT_CXX";
     /// `i/n`: cpl-next's conformance test runs the i-th of n shards of the cases, split by a hash
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
     /// the full run.

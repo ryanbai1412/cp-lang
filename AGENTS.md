@@ -94,8 +94,8 @@ Process never costs more than 10% of your time: if it does, skip it and add
   then `cargo xtask land` (rebase on origin/main and push; CI gates every
   tip). Never rewrite pushed history without Ryan's say-so.
 - Test cheaply, then ship: before landing run the touched crates' tests
-  and the conformance cases for what you changed (`CPL_NEXT_ONLY=<prefixes>`, plus `CPL_NEXT_FRONT=1`
-  to skip C++ for a front-end change);
+  and the conformance cases for what you changed (`CPL_NEXT_ONLY=<prefixes>`; C++ is
+  built only with `CPL_NEXT_CXX=1`, which a change to the C++ emitter or runtime needs);
   full suites run in CI, or locally with `cargo xtask full`, in the
   background on copied binaries, so never wait on one. Triage a CI regression quickly:
   an easy fix goes in `todo.md` for later; only a systematic regression

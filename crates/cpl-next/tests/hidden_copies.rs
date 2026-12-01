@@ -12,9 +12,9 @@ use cpl_next::IrStage;
 #[test]
 fn slow_hidden_generic_copies_are_listed() {
     let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let status = std::fs::read_to_string(here.join("../../tests/status.tsv")).unwrap();
-    let ids: Vec<&str> = (status.lines())
-        .filter_map(|l| l.split_once("\tpass\t").map(|(id, _)| id))
+    let rows = cpl_cases::status::read(&here.join("../../tests/status.tsv"));
+    let passing = cpl_cases::status::passing(&rows);
+    let ids: Vec<&str> = (passing.iter().map(String::as_str))
         .filter(|l| l.starts_with("std-models/") || l.starts_with("core-05/"))
         .collect();
     let workers = 4;

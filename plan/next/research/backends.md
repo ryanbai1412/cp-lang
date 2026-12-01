@@ -20,7 +20,7 @@
 - Agreement: `crates/cpl-next/tests/programs.rs` runs every case on interpreter and engine and
   compares output, events and trap; the C++ stage is built with
   `-std=c++17 -O1 -g -fsanitize=address,undefined` (`programs.rs:46 CXX_FLAGS`) and compared
-  too. `CPL_NEXT_FRONT=1` skips C++.
+  too. C++ is built only with `CPL_NEXT_CXX=1` (CI sets it).
 - Old backends for contrast: `cpl-codegen` 55.2k, `cpl-interp` 46.0k lines.
 
 ## Measured

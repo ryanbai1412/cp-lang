@@ -1,119 +1,178 @@
 //! `tests/status.tsv` at the repository root: every case's verdict as of the last run that
-//! wrote it, one `case<TAB>status<TAB>note` row per case, sorted. What a case should do is in
-//! its own header; this file says only what the implementation does today.
+//! wrote it, in long format: one `case<TAB>stage<TAB>config<TAB>verdict<TAB>note` row per
+//! (case, stage, config), sorted. A new backend or profile adds rows, never columns. What a case
+//! should do is in its own header; this file says only what the implementation does today.
 //!
-//! Verdicts are ordered `pass` > `error-typed` > `unbuilt` > the `wrong-*` kinds and other
-//! findings > `crash` and `timeout`. A run writes a better verdict back, and fails on a worse or
-//! different one unless `CPL_BLESS=1` records it, so a regression is always a visible edit to
-//! this file.
+//! Verdicts are ordered `pass` > `error-typed` > `unbuilt` and `not-run` > the `wrong-*` kinds
+//! and other findings > `crash` and `timeout`. A run writes a better verdict back, and fails on
+//! a worse or different one unless `CPL_BLESS=1` records it, so a regression is always a
+//! visible edit to this file.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub const HEADER: &str = "case\tstatus\tnote";
+pub const HEADER: &str = "case\tstage\tconfig\tverdict\tnote";
 
-/// A case's recorded verdict and the first line of what it gave.
+/// What one row is about: a case, the stage asked of it (`check`, `run`) and the implementation
+/// that answered (`next`, `interp`, `engine`, `cpp`, ...).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Key {
+    pub case: String,
+    pub stage: String,
+    pub config: String,
+}
+
+impl Key {
+    pub fn new(case: &str, stage: &str, config: &str) -> Key {
+        Key {
+            case: case.to_string(),
+            stage: stage.to_string(),
+            config: config.to_string(),
+        }
+    }
+}
+
+impl std::fmt::Display for Key {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} [{} {}]", self.case, self.stage, self.config)
+    }
+}
+
+/// A row's verdict and the first line of what it gave.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
-    pub status: String,
+    pub verdict: String,
     pub note: String,
 }
 
 impl Row {
     /// The row for a run's verdict: `detail` cut to one line short enough to read in a diff.
-    pub fn new(status: &str, detail: &str) -> Row {
+    pub fn new(verdict: &str, detail: &str) -> Row {
         let line = detail.lines().next().unwrap_or("").replace('\t', " ");
         let note: String = line.chars().take(160).collect();
         Row {
-            status: status.to_string(),
+            verdict: verdict.to_string(),
             note,
         }
     }
 }
 
+pub type Rows = BTreeMap<Key, Row>;
+
 /// Lower is better; verdicts of one rank differ in kind, not in how bad they are.
-pub fn rank(status: &str) -> u8 {
-    match status {
+pub fn rank(verdict: &str) -> u8 {
+    match verdict {
         "pass" => 0,
         "error-typed" => 1,
-        "unbuilt" => 2,
+        "unbuilt" | "not-run" => 2,
         "crash" | "timeout" => 4,
         _ => 3,
     }
 }
 
-pub fn parse(text: &str) -> Result<BTreeMap<String, Row>, String> {
+pub fn parse(text: &str) -> Result<Rows, String> {
     let mut rows = BTreeMap::new();
     for (n, line) in text.lines().enumerate() {
         if n == 0 && line == HEADER || line.is_empty() {
             continue;
         }
-        let mut cols = line.splitn(3, '\t');
-        let (Some(id), Some(status)) = (cols.next(), cols.next()) else {
-            return Err(format!("line {}: wanted `case<TAB>status<TAB>note`", n + 1));
+        let cols: Vec<&str> = line.splitn(5, '\t').collect();
+        let [case, stage, config, verdict, ..] = cols[..] else {
+            return Err(format!("line {}: wanted `{HEADER}`", n + 1));
         };
+        let key = Key::new(case, stage, config);
         let row = Row {
-            status: status.to_string(),
-            note: cols.next().unwrap_or("").to_string(),
+            verdict: verdict.to_string(),
+            note: cols.get(4).unwrap_or(&"").to_string(),
         };
-        if rows.insert(id.to_string(), row).is_some() {
-            return Err(format!("line {}: {id} is listed twice", n + 1));
+        if rows.insert(key.clone(), row).is_some() {
+            return Err(format!("line {}: {key} is listed twice", n + 1));
         }
     }
     Ok(rows)
 }
 
-pub fn render(rows: &BTreeMap<String, Row>) -> String {
+pub fn render(rows: &Rows) -> String {
     let mut out = format!("{HEADER}\n");
-    for (id, r) in rows {
-        out += &format!("{id}\t{}\t{}\n", r.status, r.note);
+    for (k, r) in rows {
+        let Key {
+            case,
+            stage,
+            config,
+        } = k;
+        out += &format!("{case}\t{stage}\t{config}\t{}\t{}\n", r.verdict, r.note);
     }
     out
 }
 
-pub fn read(path: &Path) -> BTreeMap<String, Row> {
+pub fn read(path: &Path) -> Rows {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     parse(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// How one case's run compares with its row.
+/// How one row's run compares with its listed row.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Change {
     Same,
-    /// Better, or a passing case with no row yet: written back.
+    /// Better, or a passing row not listed yet: written back.
     Better,
-    /// Worse, a different verdict of the same rank, or a new case that doesn't pass.
+    /// Worse, a different verdict of the same rank, or a new row that doesn't pass.
     Worse,
 }
 
 pub fn compare(listed: Option<&Row>, got: &Row) -> Change {
     match listed {
-        Some(l) if l.status == got.status => Change::Same,
-        Some(l) if rank(&got.status) < rank(&l.status) => Change::Better,
-        None if got.status == "pass" => Change::Better,
+        Some(l) if l.verdict == got.verdict => Change::Same,
+        Some(l) if rank(&got.verdict) < rank(&l.verdict) => Change::Better,
+        None if got.verdict == "pass" => Change::Better,
         _ => Change::Worse,
     }
 }
 
+/// The listed rows a run settles but did not give: rows of a case no longer on disk, or a
+/// (stage, config) a case it ran no longer has. `covers` says which rows the run could have
+/// given; a filtered run (some cases, or no C++) leaves every other row alone.
+pub fn gone(listed: &Rows, got: &Rows, covers: impl Fn(&Key) -> bool) -> Vec<Key> {
+    (listed.keys())
+        .filter(|k| covers(k) && !got.contains_key(*k))
+        .cloned()
+        .collect()
+}
+
 /// `listed` with the runs in `got` written over it: better rows always, worse ones only when
-/// `bless`, and the rows of `gone` cases (no longer on disk) dropped. A same-verdict row takes
-/// the new note.
-pub fn merge(
-    listed: &BTreeMap<String, Row>,
-    got: &BTreeMap<String, Row>,
-    gone: &[String],
-    bless: bool,
-) -> BTreeMap<String, Row> {
+/// `bless`, and the `gone` rows dropped. A same-verdict row takes the new note.
+pub fn merge(listed: &Rows, got: &Rows, gone: &[Key], bless: bool) -> Rows {
     let mut out = listed.clone();
-    for (id, row) in got {
-        if bless || compare(listed.get(id), row) != Change::Worse {
-            out.insert(id.clone(), row.clone());
+    for (key, row) in got {
+        if bless || compare(listed.get(key), row) != Change::Worse {
+            out.insert(key.clone(), row.clone());
         }
     }
-    for id in gone {
-        out.remove(id);
+    for key in gone {
+        out.remove(key);
     }
     out
+}
+
+/// One verdict per case, for a person or an older list: the first row that doesn't pass in
+/// stage and config order, else `pass`.
+pub fn by_case(rows: &Rows) -> BTreeMap<&str, &Row> {
+    let mut out: BTreeMap<&str, &Row> = BTreeMap::new();
+    for (k, r) in rows {
+        let slot = out.entry(k.case.as_str()).or_insert(r);
+        if slot.verdict == "pass" && r.verdict != "pass" {
+            *slot = r;
+        }
+    }
+    out
+}
+
+/// The cases whose every row passes.
+pub fn passing(rows: &Rows) -> std::collections::BTreeSet<String> {
+    (by_case(rows).into_iter())
+        .filter(|(_, r)| r.verdict == "pass")
+        .map(|(c, _)| c.to_string())
+        .collect()
 }
 
 #[cfg(test)]
@@ -124,21 +183,36 @@ mod tests {
         Row::new(s, "")
     }
 
+    fn key(case: &str, config: &str) -> Key {
+        Key::new(case, "run", config)
+    }
+
     #[test]
     fn a_verdict_is_better_only_by_rank() {
-        assert_eq!(
-            compare(Some(&row("wrong-reject")), &row("pass")),
-            Change::Better
-        );
-        assert_eq!(
-            compare(Some(&row("timeout")), &row("unbuilt")),
-            Change::Better
-        );
-        assert_eq!(compare(Some(&row("pass")), &row("unbuilt")), Change::Worse);
-        assert_eq!(
-            compare(Some(&row("wrong-reject")), &row("wrong-output")),
-            Change::Worse
-        );
+        let better = [
+            ("wrong-reject", "pass"),
+            ("timeout", "unbuilt"),
+            ("split", "not-run"),
+        ];
+        for (was, now) in better {
+            assert_eq!(
+                compare(Some(&row(was)), &row(now)),
+                Change::Better,
+                "{was} -> {now}"
+            );
+        }
+        let worse = [
+            ("pass", "unbuilt"),
+            ("wrong-reject", "wrong-output"),
+            ("pass", "split"),
+        ];
+        for (was, now) in worse {
+            assert_eq!(
+                compare(Some(&row(was)), &row(now)),
+                Change::Worse,
+                "{was} -> {now}"
+            );
+        }
         assert_eq!(
             compare(Some(&row("unbuilt")), &Row::new("unbuilt", "other")),
             Change::Same
@@ -149,29 +223,52 @@ mod tests {
 
     #[test]
     fn a_merge_writes_back_only_what_got_better_unless_blessed() {
-        let listed =
-            parse("case\tstatus\tnote\na\tpass\t\nb\twrong-reject\tE0201\nc\tunbuilt\tx\n")
-                .unwrap();
-        let got: BTreeMap<_, _> = [("a", "unbuilt"), ("b", "pass"), ("d", "pass")]
-            .into_iter()
-            .map(|(id, s)| (id.to_string(), row(s)))
-            .collect();
-        let merged = merge(&listed, &got, &["c".to_string()], false);
+        let h = HEADER;
+        let listed = parse(&format!(
+            "{h}\na\trun\tinterp\tpass\t\nb\trun\tengine\tsplit\tx\nc\trun\tinterp\tunbuilt\tx\n"
+        ))
+        .unwrap();
+        let got: Rows = [
+            ("a", "interp", "unbuilt"),
+            ("b", "engine", "pass"),
+            ("d", "cpp", "pass"),
+        ]
+        .into_iter()
+        .map(|(c, cfg, v)| (key(c, cfg), row(v)))
+        .collect();
+        let gone = gone(&listed, &got, |k| k.case != "a" && k.case != "b");
+        assert_eq!(gone, [key("c", "interp")]);
+        let merged = merge(&listed, &got, &gone, false);
         assert_eq!(
             render(&merged),
-            "case\tstatus\tnote\na\tpass\t\nb\tpass\t\nd\tpass\t\n"
+            format!("{h}\na\trun\tinterp\tpass\t\nb\trun\tengine\tpass\t\nd\trun\tcpp\tpass\t\n")
         );
         let blessed = merge(&listed, &got, &[], true);
-        assert_eq!(blessed["a"].status, "unbuilt");
+        assert_eq!(blessed[&key("a", "interp")].verdict, "unbuilt");
         assert_eq!(parse(&render(&blessed)).unwrap(), blessed);
     }
 
     #[test]
+    fn a_case_reads_as_its_first_row_that_does_not_pass() {
+        let rows: Rows = [
+            (key("a", "cpp"), row("pass")),
+            (key("a", "engine"), row("split")),
+            (key("a", "interp"), row("wrong-output")),
+            (key("b", "interp"), row("pass")),
+        ]
+        .into_iter()
+        .collect();
+        let cases = by_case(&rows);
+        assert_eq!(cases["a"].verdict, "split");
+        assert_eq!(cases["b"].verdict, "pass");
+    }
+
+    #[test]
     fn a_row_listed_twice_or_cut_short_is_refused() {
-        assert!(parse("a\tpass\t\na\tpass\t\n")
+        assert!(parse("a\trun\tinterp\tpass\t\na\trun\tinterp\tpass\t\n")
             .unwrap_err()
             .contains("twice"));
-        assert!(parse("a\n").is_err());
+        assert!(parse("a\trun\n").is_err());
         assert_eq!(Row::new("wrong-error", "x\ty\nmore").note, "x y");
     }
 }

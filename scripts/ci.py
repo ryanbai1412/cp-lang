@@ -1029,7 +1029,7 @@ class Tail:
             if self.call(["cargo", "build", "-q", "-p", "cpl-cli", "-p", "cpl-next"]):
                 raise Failed("cargo build -p cpl-cli -p cpl-next failed")
             # Both run, so the shard's artifact holds every list the regeneration reads.
-            shard = {**os.environ, "CPL_NEXT_SHARD": g["shard"]}
+            shard = {**os.environ, "CPL_NEXT_SHARD": g["shard"], "CPL_NEXT_CXX": "1"}
             off = []
             if self.call(["cargo", "nextest", "run", "-p", "cpl-next", "--test", "programs", "--profile", "gate",
                           "--no-fail-fast", "-E", f"test(={LISTS_TEST})"], env=shard):

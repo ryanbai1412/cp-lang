@@ -659,10 +659,8 @@ fn place_file(word: &str) -> Option<&str> {
         .then_some(file)
 }
 
-/// How one case fared: `pass`, `refused`, `masked` (refused beside a coded verdict), or the word
-/// `wrong.tsv` uses, and the detail.
-/// A case that passes on its `// expect:` passes only if what the deciding run printed is
-/// its `// output:`, when it gives one.
+/// How one case fared, as one verdict: `pass`, `refused`, `masked` (refused beside a coded
+/// verdict), or a finding such as `wrong-output`, and the detail.
 fn verdict(path: &Path) -> (&'static str, String) {
     verdict_within(path, None)
 }
@@ -670,99 +668,114 @@ fn verdict(path: &Path) -> (&'static str, String) {
 /// [`verdict`], with runs stopped at `limit` rather than the case's own: [`TOOL_LIMIT`] where a
 /// test compares verdicts and judges no case's time.
 fn verdict_within(path: &Path, limit: Option<Duration>) -> (&'static str, String) {
+    one_verdict(&rows_within(path, limit))
+}
+
+/// How one case fared, a row per (stage, config). A case whose rows all pass on its
+/// `// expect:` passes only if what the deciding run printed is its `// output:`, when it
+/// gives one: a failing text check marks the deciding (last) row.
+fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
     let text = std::fs::read_to_string(path).unwrap();
     let expect = match parse_header(&text) {
         Ok(e) => e,
-        Err(e) => return ("bad-header", e),
+        Err(e) => return vec![check("bad-header", e)],
     };
     let header = || text.lines().take_while(|l| l.starts_with("//"));
     let limit = limit.unwrap_or_else(|| limit_of(&text));
     // A `// before:` tool writes files only a later tool reads, so one cpl-next has is no step.
     if let Some(e) = (header_values(&text, "before:").into_iter()).find_map(|b| ask(Some(b)).err())
     {
-        return ("refused", format!("before: {e}"));
+        return vec![check("refused", format!("before: {e}"))];
     }
-    // Text a case asks to see is judged once the case otherwise passes; a case that doesn't
-    // keeps its verdict, so a wrong-accept or wrong-reject stays wrong (shortcut audit S14).
     let asks_text = header()
         .filter_map(header_key)
         .find(|k| ["has", "lacks"].contains(k));
     let ask = match ask(header_values(&text, "tool:").first().copied()) {
         Ok(a) => a,
-        Err(e) => return ("refused", e),
+        Err(e) => return vec![check("refused", e)],
     };
     // Any rejection exits 1, so an `exit 1` case says which one it wants.
     if expect == Expect::Exit(1) && header().filter_map(header_key).all(|k| k != "has") {
-        return (
-            "bad-header",
-            "exit 1 names no error: say which with a `// has:`".into(),
-        );
+        let d = "exit 1 names no error: say which with a `// has:`";
+        return vec![check("bad-header", d.into())];
     }
     if let Expect::Exit(n @ (2 | 4..)) = expect {
-        return (
+        return vec![check(
             "refused",
             format!("exit {n}: the command line's own status"),
-        );
+        )];
     }
     if matches!(&expect, Expect::Diag { code, .. } if is_lint(code)) {
-        return ("refused", "a lint".into());
+        return vec![check("refused", "a lint".into())];
     }
     let scratch = match beside_its_files(path, &text) {
         Ok(s) => s,
-        Err(e) => return ("bad-header", e),
+        Err(e) => return vec![check("bad-header", e)],
     };
     let run_at = scratch
         .as_ref()
         .map_or(path.to_path_buf(), |d| d.join(path.file_name().unwrap()));
-    let (verdict, detail, printed, stdout) = judged(&run_at, &text, expect, ask, limit);
+    let (mut rows, printed, stdout) = judged(&run_at, &text, expect, ask, limit);
     if let Some(d) = scratch {
         let _ = std::fs::remove_dir_all(d);
     }
-    if asks_text.is_some() {
-        if verdict != "pass" {
-            return (verdict, detail);
-        }
-        let mut has = header_values(&text, "has:").into_iter().map(unquote);
-        let mut lacks = header_values(&text, "lacks:").into_iter().map(unquote);
-        let missing: Vec<String> = has.by_ref().filter(|w| !printed.contains(w)).collect();
-        let extra: Vec<String> = lacks.by_ref().filter(|n| printed.contains(n)).collect();
+    // Text a case asks to see is judged once every row otherwise passes; a case that doesn't
+    // keeps its rows, so a wrong-accept or wrong-reject stays wrong (shortcut audit S14).
+    if one_verdict(&rows).0 != "pass" {
+        return rows;
+    }
+    if let Some((v, d)) = text_checks(&text, asks_text.is_some(), &printed, &stdout) {
+        let last = rows.last_mut().expect("a case has a row");
+        (last.verdict, last.detail) = (v, d);
+    }
+    rows
+}
+
+/// What the deciding run printed against the header's `// has:`, `// lacks:`, `// output:` and
+/// `// last:`, and a `// copies:` count, which ownership reports none of yet: the first that
+/// fails, as a verdict for the deciding row.
+fn text_checks(
+    text: &str,
+    asks_text: bool,
+    printed: &str,
+    stdout: &str,
+) -> Option<(&'static str, String)> {
+    if asks_text {
+        let has = header_values(text, "has:").into_iter().map(unquote);
+        let lacks = header_values(text, "lacks:").into_iter().map(unquote);
+        let missing: Vec<String> = has.filter(|w| !printed.contains(w.as_str())).collect();
+        let extra: Vec<String> = lacks.filter(|n| printed.contains(n.as_str())).collect();
         let said = [("missing", missing), ("printed though lacked", extra)]
             .into_iter()
             .filter(|(_, ws)| !ws.is_empty())
             .map(|(how, ws)| format!("{how} {ws:?}"))
             .collect::<Vec<_>>();
         if !said.is_empty() {
-            return ("wrong-output", said.join(", "));
+            return Some(("wrong-output", said.join(", ")));
         }
     }
-    if verdict != "pass" {
-        return (verdict, detail);
-    }
-    if let Some(want) = header_values(&text, "output:").first() {
+    if let Some(want) = header_values(text, "output:").first() {
         let want = unquote(want);
         if printed != want {
-            return ("wrong-output", format!("wanted {want:?}, got {printed:?}"));
+            return Some(("wrong-output", format!("wanted {want:?}, got {printed:?}")));
         }
     }
-    if let Some(want) = header_values(&text, "last:").first() {
+    if let Some(want) = header_values(text, "last:").first() {
         let want = unquote(want);
         let last = stdout.lines().last().unwrap_or("");
         if last != want {
-            return (
+            return Some((
                 "wrong-output",
                 format!("wanted last line {want:?}, got {last:?}"),
-            );
+            ));
         }
     }
-    // A copy count is ownership's to report, per source site, and it reports none yet: a case
-    // that otherwise passes stays refused on it, and one that does not keeps its verdict.
-    if !header_values(&text, "copies:").is_empty() {
-        return (
+    (!header_values(text, "copies:").is_empty()).then(|| {
+        (
             "refused",
             "a `// copies:` count: ownership reports none".into(),
-        );
-    }
-    ("pass", String::new())
+        )
+    })
 }
 
 /// A lint's expectation: an `L` code or a named lint such as `prefix_totals_list`, which no
@@ -822,13 +835,65 @@ fn killed_past(
     killed(form, ran, limit).map(|t| if deep { ("too-deep", String::new()) } else { t })
 }
 
+/// One row of a case's verdict: the stage asked of it, the implementation that answered, and
+/// what it gave (a row of `tests/status.tsv`).
+#[derive(Clone, Debug, PartialEq)]
+struct Said {
+    stage: &'static str,
+    config: &'static str,
+    verdict: &'static str,
+    detail: String,
+}
+
+/// The check stage's row: the compile, judged on the case's `// expect:`.
+fn check(verdict: &'static str, detail: String) -> Said {
+    Said {
+        stage: "check",
+        config: "next",
+        verdict,
+        detail,
+    }
+}
+
+fn run(config: &'static str, verdict: &'static str, detail: String) -> Said {
+    Said {
+        stage: "run",
+        config,
+        verdict,
+        detail,
+    }
+}
+
+/// The order a case's rows decide its one verdict in, as the cascade before long format did:
+/// the compile, then each form's agreement with the interpreter, then the interpreter's run
+/// against the header.
+const DECIDES: [(&str, &str); 5] = [
+    ("check", "next"),
+    ("run", "canonical"),
+    ("run", "engine"),
+    ("run", "cpp"),
+    ("run", "interp"),
+];
+
+/// A case's one verdict: its first row in [`DECIDES`] order that doesn't pass.
+fn one_verdict(rows: &[Said]) -> (&'static str, String) {
+    let at = |r: &Said| DECIDES.iter().position(|d| *d == (r.stage, r.config));
+    let mut rows: Vec<&Said> = rows.iter().collect();
+    rows.sort_by_key(|r| at(r));
+    (rows.iter())
+        .find(|r| r.verdict != "pass")
+        .map_or(("pass", String::new()), |r| (r.verdict, r.detail.clone()))
+}
+
+/// A case's rows, what its deciding run printed, and that run's stdout. Every form runs, so a
+/// case says how each one fared, not only the first that failed.
 fn judged(
     path: &Path,
     text: &str,
     expect: Expect,
     ask: Ask,
     limit: Duration,
-) -> (&'static str, String, String, String) {
+) -> (Vec<Said>, String, String) {
     let input = header_input(text);
     let forms = (ask == Ask::Run).then(|| Forms::new(path, &input, limit));
     let raw = match &forms {
@@ -844,191 +909,195 @@ fn judged(
         _ => (raw, diags),
     };
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
-    let done = |v: &'static str, d: String| (v, d, String::new(), String::new());
-    if let Some((v, d)) = killed_past(
-        deep,
-        if deep { "engine" } else { "interpreter" },
-        &raw,
-        limit,
-    ) {
-        return done(v, d);
+    let alone = |said: Said| (vec![said], String::new(), String::new());
+    let interp = if deep { "engine" } else { "interpreter" };
+    if let Some((v, d)) = killed_past(deep, interp, &raw, limit) {
+        return alone(check(v, d));
     }
     match raw.status {
         None => unreachable!("a killed run is judged above"),
         // A refusal beside a coded verdict on the program hides that verdict: the case is
-        // `masked`, refused for the lists but counted apart (tests/masked.txt).
+        // `masked`, refused for the lists but counted apart.
         Some(4) if diags.iter().any(|d| on_the_program(d).is_some()) => {
-            return done("masked", first(&raw.stdout))
+            return alone(check("masked", first(&raw.stdout)))
         }
-        Some(4) => return done("refused", first(&raw.stdout)),
+        Some(4) => return alone(check("refused", first(&raw.stdout))),
         Some(0 | 1 | 3) => {}
         Some(n) => {
-            return done(
-                "crash",
-                format!("the interpreter exited {n}: {}", first(&raw.stderr)),
-            )
+            let d = format!("the interpreter exited {n}: {}", first(&raw.stderr));
+            return alone(check("crash", d));
         }
     }
     let printed = format!("{}{}", raw.stdout, raw.stderr);
-    let pass = || {
-        let v = if deep { "too-deep" } else { "pass" };
-        (v, String::new(), printed.clone(), raw.stdout.clone())
+    let passed = if deep { "too-deep" } else { "pass" };
+    let on_line = |code: &str, line: usize| {
+        diags
+            .iter()
+            .any(|d| on_the_program(d) == Some((line, code)))
     };
     if raw.status == Some(1) {
-        return match &expect {
-            Expect::Diag { code, line }
-                if diags
-                    .iter()
-                    .any(|d| on_the_program(d) == Some((*line, code.as_str()))) =>
-            {
-                pass()
-            }
+        let said = match &expect {
             // A trap the checker finds when it works out a constant (R01.6.1).
-            Expect::Trap { code, line }
-                if diags
-                    .iter()
-                    .any(|d| on_the_program(d) == Some((*line, code.as_str()))) =>
-            {
-                pass()
+            Expect::Diag { code, line } | Expect::Trap { code, line } if on_line(code, *line) => {
+                check(passed, String::new())
             }
-            Expect::Exit(1) => pass(),
-            Expect::Diag { code, line } => done(
+            Expect::Exit(1) => check(passed, String::new()),
+            Expect::Diag { code, line } => check(
                 "wrong-error",
                 format!("wanted {code} on line {line}, got: {}", first(&raw.stdout)),
             ),
-            _ => done("wrong-reject", first(&raw.stdout)),
+            _ => check("wrong-reject", first(&raw.stdout)),
         };
+        return (vec![said], printed, raw.stdout.clone());
     }
     match &expect {
         Expect::Diag { code, line } => {
-            return done(
-                "wrong-accept",
-                format!(
-                    "wanted {code} on line {line}, ran and printed: {}",
-                    first(&raw.stdout)
-                ),
-            )
+            let d = format!(
+                "wanted {code} on line {line}, ran and printed: {}",
+                first(&raw.stdout)
+            );
+            return alone(check("wrong-accept", d));
         }
-        Expect::Exit(1) => return done("wrong-accept", "wanted exit 1".into()),
+        Expect::Exit(1) => return alone(check("wrong-accept", "wanted exit 1".into())),
         Expect::Trap { .. } | Expect::Exit(3) if ask != Ask::Run => {
-            return done(
-                "wrong-output",
-                "a trap asked of a command that runs nothing".into(),
+            let d = "a trap asked of a command that runs nothing".into();
+            return alone(check("wrong-output", d));
+        }
+        Expect::Ok | Expect::Exit(0) if ask != Ask::Run => {
+            return (
+                vec![check(passed, String::new())],
+                printed,
+                raw.stdout.clone(),
             )
         }
-        Expect::Ok | Expect::Exit(0) if ask != Ask::Run => return pass(),
         _ => {}
     }
+    let mut rows = vec![check("pass", String::new())];
     let forms = forms.unwrap_or_else(|| Forms::new(path, &input, limit));
     let same =
         |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
+    let agrees = |config, form: &str, ran: &Ran| match killed(form, ran, limit) {
+        Some((v, d)) => run(config, v, d),
+        None if same(&raw, ran) => run(config, "pass", String::new()),
+        None => run(
+            config,
+            "split",
+            format!(
+                "{form}: exit {:?}: {} {}",
+                ran.status,
+                first(&ran.stdout),
+                first(&ran.stderr)
+            ),
+        ),
+    };
     if !deep {
         let canon = forms.form("canonical", &["--canonical", "--trace"]);
-        if let Some((v, d)) = killed("canonical IR", &canon, limit) {
-            return done(v, d);
-        }
-        if !same(&raw, &canon) {
-            return done(
-                "split",
-                format!(
-                    "canonical IR: exit {:?}: {}",
-                    canon.status,
-                    first(&canon.stdout)
-                ),
-            );
-        }
+        rows.push(agrees("canonical", "canonical IR", &canon));
         let engine = forms.form("engine", &["--engine", "--trace"]);
-        if let Some((v, d)) = killed("engine", &engine, limit) {
-            return done(v, d);
-        }
-        if !same(&canon, &engine) {
-            return done(
-                "split",
-                format!(
-                    "engine: exit {:?}: {} {}",
-                    engine.status,
-                    first(&engine.stdout),
-                    first(&engine.stderr)
-                ),
-            );
-        }
+        rows.push(agrees("engine", "engine", &engine));
     }
-    // `CPL_NEXT_FRONT`: a front-end loop compares the engines only, without building C++.
-    if !cpl_env::NEXT_FRONT.is_set() {
-        let cpp = forms.cpp();
-        let bin = match cxx::build(cpp.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
-            Ok((bin, _)) => bin,
-            Err(e) => return done("no-cxx", e.lines().take(4).collect::<Vec<_>>().join(" | ")),
-        };
-        let judge = cpl_judge::resolve(path, text, None).ok();
-        let interactor = forms.judge_cpp();
-        let built = match &interactor {
-            Some(j) => match cxx::build(j.as_bytes(), &[&CXX_FLAGS[..], &["c++"]].concat()) {
-                Ok((judge, _)) => run_judged(&bin, &judge, &forms.dir.join("in"), limit),
-                Err(e) => return done("no-cxx", e.lines().take(4).collect::<Vec<_>>().join(" | ")),
-            },
-            None => run_kept_on(&bin, judge.as_ref(), &input, limit),
-        };
-        if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
-            return done(v, d);
-        }
-        // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
-        fn judged(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
-            let lines = r.stderr.lines().filter(|l| !l.starts_with("call stack: "));
-            (r.status, &r.stdout, lines.collect())
-        }
-        // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
-        // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
-        let ended = |r: &Ran| (r.status, r.stdout.clone());
-        let agree = match &interactor {
-            Some(_) => ended(&raw) == ended(&built),
-            None => judged(&raw) == judged(&built),
-        };
-        if !agree {
-            return done(
-                "split",
-                format!(
-                    "C++: exit {:?}: {} {}",
-                    built.status,
-                    first(&built.stdout),
-                    first(&built.stderr)
-                ),
-            );
-        }
+    // C++ only when asked (`CPL_NEXT_CXX`): its g++ build is most of a run's time.
+    if cpl_env::NEXT_CXX.is_set() {
+        rows.push(cpp_row(path, text, &input, &forms, &raw, deep, limit));
     }
     let trapped = raw.status == Some(3);
-    match expect {
-        Expect::Ok | Expect::Exit(0) if !trapped => pass(),
-        Expect::OkOutput(want) if !trapped && raw.stdout.trim_end_matches('\n') == want => pass(),
-        Expect::Exit(3) if trapped => pass(),
-        Expect::Ok | Expect::Exit(0) => done("wrong-trap", first(trap_line(&raw.stderr))),
-        Expect::OkOutput(_) if trapped => done("wrong-trap", first(trap_line(&raw.stderr))),
-        Expect::OkOutput(want) => done(
+    let trap = || first(trap_line(&raw.stderr));
+    let (v, d) = match expect {
+        Expect::Ok | Expect::Exit(0) if !trapped => (passed, String::new()),
+        Expect::OkOutput(want) if !trapped && raw.stdout.trim_end_matches('\n') == want => {
+            (passed, String::new())
+        }
+        Expect::Exit(3) if trapped => (passed, String::new()),
+        Expect::OkOutput(want) if !trapped => (
             "wrong-output",
             format!("wanted {want:?}, got {:?}", raw.stdout),
         ),
+        Expect::Ok | Expect::Exit(0) | Expect::OkOutput(_) => ("wrong-trap", trap()),
         Expect::Trap { code, line } if trapped => {
             let at = format!("trap: {code}: line {line}:");
-            if raw.stderr.lines().any(|l| l.starts_with(&at)) {
-                pass()
-            } else {
-                done(
+            match raw.stderr.lines().any(|l| l.starts_with(&at)) {
+                true => (passed, String::new()),
+                false => (
                     "wrong-trap",
                     format!(
                         "wanted {code} on line {line}, got: {}",
                         trap_line(&raw.stderr)
                     ),
-                )
+                ),
             }
         }
-        Expect::Trap { code, line } => done(
+        Expect::Trap { code, line } => (
             "wrong-output",
             format!("wanted {code} on line {line}, ran to the end"),
         ),
-        Expect::Exit(3) => done("wrong-output", "wanted a trap, ran to the end".into()),
+        Expect::Exit(3) => ("wrong-output", "wanted a trap, ran to the end".into()),
         Expect::Diag { .. } | Expect::Exit(_) => {
-            done("wrong-output", "an expectation settled above".into())
+            ("wrong-output", "an expectation settled above".into())
         }
+    };
+    rows.push(run("interp", v, d));
+    (rows, printed, raw.stdout.clone())
+}
+
+/// The C++ row: the build, run (beside its interactor, if it has one), agreeing with the
+/// interpreter on what it printed and how it ended.
+fn cpp_row(
+    path: &Path,
+    text: &str,
+    input: &[u8],
+    forms: &Forms,
+    raw: &Ran,
+    deep: bool,
+    limit: Duration,
+) -> Said {
+    let first = |s: &str| s.lines().next().unwrap_or("").to_string();
+    let flags = [&CXX_FLAGS[..], &["c++"]].concat();
+    let no_cxx = |e: String| {
+        run(
+            "cpp",
+            "no-cxx",
+            e.lines().take(4).collect::<Vec<_>>().join(" | "),
+        )
+    };
+    let bin = match cxx::build(forms.cpp().as_bytes(), &flags) {
+        Ok((bin, _)) => bin,
+        Err(e) => return no_cxx(e),
+    };
+    let judge = cpl_judge::resolve(path, text, None).ok();
+    let interactor = forms.judge_cpp();
+    let built = match &interactor {
+        Some(j) => match cxx::build(j.as_bytes(), &flags) {
+            Ok((judge, _)) => run_judged(&bin, &judge, &forms.dir.join("in"), limit),
+            Err(e) => return no_cxx(e),
+        },
+        None => run_kept_on(&bin, judge.as_ref(), input, limit),
+    };
+    if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
+        return run("cpp", v, d);
+    }
+    // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
+    fn ended(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
+        let lines = r.stderr.lines().filter(|l| !l.starts_with("call stack: "));
+        (r.status, &r.stdout, lines.collect())
+    }
+    // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
+    // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
+    let agree = match &interactor {
+        Some(_) => (raw.status, &raw.stdout) == (built.status, &built.stdout),
+        None => ended(raw) == ended(&built),
+    };
+    match agree {
+        true => run("cpp", "pass", String::new()),
+        false => run(
+            "cpp",
+            "split",
+            format!(
+                "C++: exit {:?}: {} {}",
+                built.status,
+                first(&built.stdout),
+                first(&built.stderr)
+            ),
+        ),
     }
 }
 
@@ -1214,16 +1283,12 @@ fn old_parser_accepts(here: &Path) -> std::collections::BTreeSet<String> {
 #[test]
 fn guarded_rejections_stay_rejected() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let listed = status::read(&here.join("../..").join(STATUS));
-    let passing: BTreeMap<String, ()> = (listed.into_iter())
-        .filter(|(_, r)| r.status == "pass")
-        .map(|(id, _)| (id, ()))
-        .collect();
+    let passing = status::passing(&status::read(&here.join("../..").join(STATUS)));
     let accepted = old_parser_accepts(here);
     let cases: Vec<(String, PathBuf)> = all_cases()
         .into_iter()
         .filter(|(id, _)| GUARDED_SUITES.iter().any(|s| id.starts_with(s)))
-        .filter(|(id, _)| passing.contains_key(id) && !accepted.contains(id))
+        .filter(|(id, _)| passing.contains(id) && !accepted.contains(id))
         .filter(|(_, path)| {
             let text = std::fs::read_to_string(path).unwrap_or_default();
             matches!(parse_header(&text), Ok(Expect::Diag { code, .. }) if !code.starts_with('L'))
@@ -1341,10 +1406,7 @@ fn all_cases() -> Vec<(String, PathBuf)> {
 
 /// Each case's verdict and how long it took, the cases the last full run timed slowest started
 /// first, so no slow case is left running alone at the end.
-fn longest_first(
-    root: &Path,
-    cases: &[(String, PathBuf)],
-) -> Vec<(&'static str, String, Duration)> {
+fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>, Duration)> {
     let last = std::fs::read_to_string(root.join("target/cpl-next/times.tsv")).unwrap_or_default();
     let last: BTreeMap<&str, u64> = (last.lines())
         .filter_map(|l| l.split_once('\t'))
@@ -1355,25 +1417,25 @@ fn longest_first(
     order.sort_by_key(|&i| std::cmp::Reverse(took(&cases[i].0)));
     let ran = parallel::parallel(&order, |&i| {
         let started = std::time::Instant::now();
-        let (verdict, detail) = verdict(&cases[i].1);
-        (verdict, detail, started.elapsed())
+        let rows = rows_within(&cases[i].1, None);
+        (rows, started.elapsed())
     });
     let mut verdicts: Vec<_> = order.into_iter().zip(ran).collect();
     verdicts.sort_by_key(|(i, _)| *i);
     // A listed pass that timed out under a full machine's load gets one run alone, so a
     // load timeout is not a lost pass; a real timeout times out again.
-    let listed = status::read(&root.join(STATUS));
-    let passed = |id: &str| listed.get(id).is_some_and(|r| r.status == "pass");
+    let passing = status::passing(&status::read(&root.join(STATUS)));
     for (i, v) in &mut verdicts {
-        if v.0 == "timeout" && passed(&cases[*i].0) {
+        let timed_out = v.0.iter().any(|r| r.verdict == "timeout");
+        if timed_out && passing.contains(&cases[*i].0) {
             let started = std::time::Instant::now();
-            let (verdict, detail) = verdict(&cases[*i].1);
-            *v = (verdict, detail, v.2 + started.elapsed());
+            let rows = rows_within(&cases[*i].1, None);
+            *v = (rows, v.1 + started.elapsed());
         }
     }
     let mut slow: Vec<_> = (verdicts.iter())
-        .filter(|(_, v)| v.2 > LIMIT)
-        .map(|(i, v)| (v.2, &cases[*i].0))
+        .filter(|(_, v)| v.1 > LIMIT)
+        .map(|(i, v)| (v.1, &cases[*i].0))
         .collect();
     slow.sort_by(|a, b| b.cmp(a));
     for (took, id) in slow.iter().take(10) {
@@ -1410,10 +1472,10 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
 /// The first passing case whose header says it runs (`Ok` or `OkOutput`).
 fn a_passing_case_that_runs() -> PathBuf {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let listed = status::read(&here.join("../..").join(STATUS));
+    let passing = status::passing(&status::read(&here.join("../..").join(STATUS)));
     (all_cases().into_iter())
         .find(|(id, path)| {
-            listed.get(id).is_some_and(|r| r.status == "pass")
+            passing.contains(id)
                 && std::fs::read_to_string(path).is_ok_and(|src| {
                     matches!(parse_header(&src), Ok(Expect::Ok | Expect::OkOutput(_)))
                 })
@@ -1533,7 +1595,8 @@ fn a_parallel_run_gives_what_a_serial_one_does() {
 fn every_case_has_its_recorded_status() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
-    let mut cases = all_cases();
+    let all = all_cases();
+    let mut cases = all.clone();
     let listed = cpl_env::NEXT_CASES.text().map(|f| {
         let ids = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("CPL_NEXT_CASES={f}: {e}"));
         ids.lines()
@@ -1564,19 +1627,30 @@ fn every_case_has_its_recorded_status() {
 
     let typed = ERROR_TYPED.lock().unwrap().clone();
     let is_typed = |p: &Path| typed.contains(&fnv(&std::fs::read(p).unwrap_or_default()));
-    let mut got = BTreeMap::new();
+    let mut got = status::Rows::new();
     let mut refused = String::new();
-    for ((id, path), (verdict, detail, _)) in cases.iter().zip(&verdicts) {
-        let verdict = match *verdict {
-            // An instance holding an error type: the checker should have refused or resolved it.
-            "pass" if is_typed(path) => "error-typed",
-            "refused" | "masked" | "too-deep" => {
-                refused += &format!("{id}\t{detail}\n");
-                "unbuilt"
-            }
-            v => v,
-        };
-        got.insert(id.clone(), status::Row::new(verdict, detail));
+    // Notes name files relative to the repository, so the status file reads the same on every machine.
+    let prefix = format!(
+        "{}/",
+        root.canonicalize().unwrap_or(root.to_path_buf()).display()
+    );
+    for ((id, path), (rows, _)) in cases.iter().zip(&verdicts) {
+        for said in rows {
+            let verdict = match said.verdict {
+                // An instance holding an error type: the checker should have refused or resolved it.
+                "pass" if said.stage == "check" && is_typed(path) => "error-typed",
+                "refused" | "masked" | "too-deep" => {
+                    refused += &format!("{id}\t{}\n", said.detail);
+                    "unbuilt"
+                }
+                v => v,
+            };
+            let key = status::Key::new(id, said.stage, said.config);
+            got.insert(
+                key,
+                status::Row::new(verdict, &said.detail.replace(&prefix, "")),
+            );
+        }
     }
     let found = root.join(match (&only, shard) {
         (Some(_), _) => "target/cpl-next/only".to_string(),
@@ -1586,7 +1660,7 @@ fn every_case_has_its_recorded_status() {
     std::fs::create_dir_all(&found).unwrap();
     let queue = queue(&refused);
     let mut times: Vec<(&str, u128)> = (cases.iter().zip(&verdicts))
-        .map(|((id, _), (_, _, took))| (id.as_str(), took.as_millis()))
+        .map(|((id, _), (_, took))| (id.as_str(), took.as_millis()))
         .collect();
     times.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
     let times: String = times
@@ -1611,31 +1685,37 @@ fn every_case_has_its_recorded_status() {
 
     let path = root.join(STATUS);
     let listed = status::read(&path);
-    let gone: Vec<String> = (listed.keys())
-        .filter(|id| only.is_none() && mine(id) && !got.contains_key(*id))
-        .cloned()
-        .collect();
+    let on_disk: std::collections::BTreeSet<&str> = all.iter().map(|(id, _)| id.as_str()).collect();
+    let ran: std::collections::BTreeSet<&str> = cases.iter().map(|(id, _)| id.as_str()).collect();
+    let front = !cpl_env::NEXT_CXX.is_set();
+    // A row is settled by this run if its case ran (and C++ was built, for a C++ row), or if
+    // its case is gone from disk in a run over every case.
+    let covers = |k: &status::Key| {
+        let gone = only.is_none() && mine(&k.case) && !on_disk.contains(k.case.as_str());
+        gone || ran.contains(k.case.as_str()) && !(front && k.config == "cpp")
+    };
+    let gone = status::gone(&listed, &got, covers);
     let mut off = Vec::new();
-    for (id, row) in &got {
-        let was = listed.get(id).map_or("no row", |r| r.status.as_str());
-        match status::compare(listed.get(id), row) {
+    for (key, row) in &got {
+        let was = listed.get(key).map_or("no row", |r| r.verdict.as_str());
+        match status::compare(listed.get(key), row) {
             status::Change::Same => {}
-            status::Change::Better => println!("better: {id}: {was} -> {}", row.status),
+            status::Change::Better => println!("better: {key}: {was} -> {}", row.verdict),
             status::Change::Worse => {
-                off.push(format!("{id}: {was} -> {}: {}", row.status, row.note))
+                off.push(format!("{key}: {was} -> {}: {}", row.verdict, row.note))
             }
         }
     }
     gone.iter()
-        .for_each(|id| println!("gone: {id}: no such case, its row is dropped"));
+        .for_each(|key| println!("gone: {key}: its row is dropped"));
     let bless = cpl_env::BLESS.is_set();
     let merged = status::merge(&listed, &got, &gone, bless);
     if merged != listed {
         std::fs::write(&path, status::render(&merged)).unwrap();
     }
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-    got.values()
-        .for_each(|r| *counts.entry(r.status.as_str()).or_default() += 1);
+    (status::by_case(&got).values())
+        .for_each(|r| *counts.entry(r.verdict.as_str()).or_default() += 1);
     let counts: Vec<String> = counts.iter().map(|(s, n)| format!("{n} {s}")).collect();
     println!("cpl-next: {} cases: {}", cases.len(), counts.join(", "));
     println!("unbuilt, by cause (all in {}/queue.txt):", found.display());
@@ -1645,7 +1725,7 @@ fn every_case_has_its_recorded_status() {
     off.iter().for_each(|l| println!("{}", finding(l)));
     assert!(
         bless || off.is_empty(),
-        "{} of {} cases got worse than {STATUS} says, or have no row (CPL_BLESS=1 records them):\n{}",
+        "{} rows of {} cases got worse than {STATUS} says, or have no row (CPL_BLESS=1 records them):\n{}",
         off.len(),
         cases.len(),
         off.join("\n")

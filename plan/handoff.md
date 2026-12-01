@@ -149,5 +149,5 @@ case, debug binaries and about 15 cases sitting at the interpreter's
    unchanged; an alert when `main` goes red.
 
 Meanwhile use focused runs (`CPL_NEXT_ONLY=<prefixes>`,
-`CPL_NEXT_FRONT=1` to skip C++), and run full inventories in the
+C++ only with `CPL_NEXT_CXX=1`), and run full inventories in the
 background on copied binaries.

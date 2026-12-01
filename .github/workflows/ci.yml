@@ -97,6 +97,7 @@ jobs:
       - name: cases in shard ${{ matrix.shard }}
         env:
           CPL_NEXT_SHARD: ${{ matrix.shard }}
+          CPL_NEXT_CXX: "1"
         run: >-
           cargo nextest run --profile gate -p cpl-next --test programs
           -E 'test(=every_case_has_its_recorded_status)'

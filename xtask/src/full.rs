@@ -1,6 +1,11 @@
-//! `cargo xtask full`: the whole conformance suite in the background. It builds in the shared
-//! target (so the cache is reused), copies the binaries it built to `target/full/<rev>/` and runs
-//! those copies at the lowest priority, so later edits and rebuilds never swap a binary under a running suite.
+//! `cargo xtask full`: the whole conformance suite's front end and engines in the background (the
+//! C++ builds are CI's: they are most of a run's time). It builds in the shared target (so the
+//! cache is reused), copies the binaries it built to `target/full/<rev>/` and runs those copies at
+//! the lowest priority, so later edits and rebuilds never swap a binary under a running suite.
+//! The suite runs in a process group of its own, named in `target/full/pgid`: a new run stops the
+//! last one's whole group first, so no suite outlives the next (old runs left oracles running
+//! for an hour).
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -58,6 +63,13 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         eprintln!("full: cannot write {}", log.display());
         return false;
     };
+    let pgid = root.join("target/full/pgid");
+    if let Ok(last) = std::fs::read_to_string(&pgid) {
+        let _ = Command::new("kill")
+            .arg("--")
+            .arg(format!("-{}", last.trim()))
+            .status();
+    }
     let pkg = root.join("crates/cpl-next");
     // Lowest priority: the suite only uses the cores the edit loop leaves idle.
     let child = Command::new("nice")
@@ -71,9 +83,11 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         .stdin(Stdio::null())
         .stdout(out)
         .stderr(err)
+        .process_group(0)
         .spawn();
     match child {
         Ok(c) => {
+            let _ = std::fs::write(&pgid, c.id().to_string());
             eprintln!(
                 "full: running {name} as pid {}; log {}",
                 c.id(),
