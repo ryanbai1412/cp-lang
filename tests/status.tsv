@@ -1475,7 +1475,7 @@ core-02/unit-is-ordered.cp	run	engine	pass
 core-02/unit-is-ordered.cp	run	interp	pass	
 core-02/unnamed-payload-is-rejected.cp	check	next	pass	
 core-02/unwrap-array-all-some.cp	check	next	unbuilt	check: program:5:12: slice: `!` on a `Array<V, ?Int>`
-core-02/unwrap-array.cp	check	next	unbuilt	check: program:4:36: E0806: nothing here says what `None` is an optional of; write the type
+core-02/unwrap-array.cp	check	next	unbuilt	check: program:5:12: slice: `!` on a `Array<V, ?Int>`
 core-02/unwrap-shadow-below-multitest.cp	check	next	unbuilt	check: program:9:10: slice: `!` on a `Array<0..n, ?Int>`
 core-02/var-field-assign.cp	check	next	pass	
 core-02/var-field-assign.cp	run	canonical	pass	
@@ -14621,7 +14621,10 @@ std-opt/a-niche-packed-field-lends-to-a-read-only-param.cp	run	canonical	pass
 std-opt/a-niche-packed-field-lends-to-a-read-only-param.cp	run	cpp	pass	
 std-opt/a-niche-packed-field-lends-to-a-read-only-param.cp	run	engine	pass	
 std-opt/a-niche-packed-field-lends-to-a-read-only-param.cp	run	interp	pass	
-std-opt/and-then-chains-optionals.cp	check	next	wrong-reject	check: program:3:52: E0806: nothing here says what `None` is an optional of; write the type
+std-opt/and-then-chains-optionals.cp	check	next	pass	
+std-opt/and-then-chains-optionals.cp	run	canonical	pass	
+std-opt/and-then-chains-optionals.cp	run	engine	pass	
+std-opt/and-then-chains-optionals.cp	run	interp	pass	
 std-opt/is-none-or-skips-the-predicate-on-none.cp	check	next	pass	
 std-opt/is-none-or-skips-the-predicate-on-none.cp	run	canonical	pass	
 std-opt/is-none-or-skips-the-predicate-on-none.cp	run	engine	pass	
@@ -15025,7 +15028,7 @@ std-segtree/refresh-after-two-writes.cp	run	canonical	pass
 std-segtree/refresh-after-two-writes.cp	run	cpp	pass	
 std-segtree/refresh-after-two-writes.cp	run	engine	pass	
 std-segtree/refresh-after-two-writes.cp	run	interp	pass	
-std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	wrong-reject	check: program:7:8: E0310: no `fn laws_hold` takes `T:` and `F:`
+std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	wrong-reject	link: E9999: internal: a function value is put in a set that lacks it
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/replacing-and-plain-actions-match-brute.cp	check	next	wrong-reject	own: program:12:26: E0608: `b` was moved into another binding; use `.clone()` there to keep both
 std-segtree/right-left-while-match-brute.cp	check	next	wrong-reject	own: program:1:1: E0608: `s` was moved into another binding; use `.clone()` there to keep both

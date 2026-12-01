@@ -1507,6 +1507,15 @@ impl Infer<'_> {
             None if want.is_some_and(|w| self.shallow(w) == Ty::Error) => {
                 return mk(TK::Error, Ty::Error);
             }
+            // Wanted as a type still open (`[None, Some(2)]`): an optional of one, which later
+            // values settle.
+            None if let Some(Ty::Var(_)) = want.map(|w| self.shallow(w)) => {
+                let inner = self.new_ty();
+                let o = self.optional_ty(inner);
+                let w = want.cloned().unwrap_or(Ty::Error);
+                self.unify(&w, &o);
+                o
+            }
             None => {
                 self.err(
                     span,
