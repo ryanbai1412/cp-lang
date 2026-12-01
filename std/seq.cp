@@ -433,7 +433,10 @@ pub fn select<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(
 ):
     let n = self.len
     assert 0 <= k < n, "select needs k in 0..len"
-    let less = (a: T, b: T) => if let c = cmp: c(a, b) else: by(a) < by(b)
+    select_with(mut self, k, (a: T, b: T) => if let c = cmp: c(a, b) else: by(a) < by(b))
+
+fn select_with<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, k: Int, less: (T, T) -> Bool):
+    let n = self.len
     var (lo, hi) = (0, n)
     var budget = 2
     var m = n
@@ -2805,10 +2808,10 @@ fn keep_k<S: Seq<T>, T, K>(self: S, k: Int, by: T -> K, first: ((K, Int, T), (K,
         ps.push((by(x), i, x))
         i += 1
         if ps.len == 2 * k:
-            select(mut ps, k - 1, cmp: first)
+            select_with(mut ps, k - 1, first)
             ps.truncate(k)
     if k < ps.len:
-        select(mut ps, k - 1, cmp: first)
+        select_with(mut ps, k - 1, first)
         ps.truncate(k)
     [p.2 for p in ps]
 
@@ -2889,7 +2892,7 @@ pub fn span<D>(lo: Cut<D>, hi: Cut<D>) -> Range<D>:
 /// ties: `[1, 3, 3, 5].bsearch(x => x >= 3).r == 1`
 @aka(partition_point)
 pub fn bsearch<D, T>(self: [D]T, ok: T -> Bool, last: Bool = false) -> Cut<D>:
-    let at = m => ok(self[D.nth(m)])
+    let at = (m: Int) => ok(self[D.nth(m)])
     D.cuts.nth(if last: ((0..D.count).last_true(at) ?? -1) + 1 else: (0..D.count).first_true(at) ?? D.count)
 
 /// \(O(\log n)\). Contiguous range of elements in sorted `self` with `by(x) == target` (empty at insertion cut if absent).
@@ -2986,7 +2989,7 @@ pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A
 /// order: non-decreasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `kway_merge([[1, 4], [2], [3]]) == [1, 2, 3, 4]`
-pub fn kway_merge<S: Indexed<D, T>, D: Domain, T: Clone>(lists: List<S>) -> List<T>:
+pub fn kway_merge<S: Indexed<D, T>, D: Domain, T: Ord + Clone>(lists: List<S>) -> List<T>:
     if lists.len == 0: return []
     var parts: List<List<T>> = [l.collect() for l in lists]
     while parts.len > 1:
@@ -3544,7 +3547,7 @@ pub struct MonoStack<D, T>(keep_smaller: Bool = true, strict: Bool = true):
     /// ties: `var s = MonoStack<Int, Int>(); s.push(0, 5); var t = MonoStack<Int, Int>(strict: false); t.push(0, 5); s.push(1, 5) == None and t.push(1, 5) == Some(0)`
     /// traps: never
     /// example: `var s = MonoStack<Int, Int>(); s.push(0, 5); s.push(1, 3) == Some(0)`
-    pub fn push(mut self, i: D, x: T) -> ?D:
+    pub fn push(mut self, i: D, x: T) -> ?D where T: Ord:
         var n = 0
         while vals.len > 0 and self.pops(vals.last!, x):
             out_idx.push(idx.pop()!)
@@ -4520,7 +4523,7 @@ pub fn valleys<D, T: Ord>(self: [D]T) -> yields Range<D>:
 /// order: keyed by `D`
 /// traps: never
 /// example: `[2, 1, 1].spans() == [0..1, 0..3, 2..3]`
-pub fn spans<D, T, K>(self: [D]T, by: T -> K = x => x) -> [D]Range<D>:
+pub fn spans<D: Ordered, T, K: Ord>(self: [D]T, by: T -> K = x => x) -> [D]Range<D>:
     let left = self.prev_smaller(by:, strict: false)
     let right = self.next_smaller(by:, strict: true)
     [D] i => (if let l = left[i]: l.r else: D.cuts.nth(0))..(
