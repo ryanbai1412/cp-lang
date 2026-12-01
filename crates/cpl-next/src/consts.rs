@@ -18,6 +18,9 @@ use cpl_next_syntax::ast::{self as next, AstNode};
 use cpl_next_syntax::TokenKind;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+/// The values of the globals a run binds, or where it stopped.
+type Globals = Result<Vec<Option<Scalar>>, Stop>;
+
 /// The steps a constant may take (each fn entered and each jump taken back is one), the same
 /// on every machine (R01.6.8).
 pub(crate) const BUDGET: u64 = 10_000_000;
@@ -461,7 +464,7 @@ impl<'a> Run<'a> {
 
     /// Runs `run` on the engine: the values of the globals its `let`s bind, or none when it is
     /// not a program this run can build.
-    fn execute(&self, run: RunKey) -> Result<Option<Result<Vec<Option<Scalar>>, Stop>>, DbError> {
+    fn execute(&self, run: RunKey) -> Result<Option<Globals>, DbError> {
         let t = self.db.get::<linked::RunTop>(&run)?.0;
         // The program's own domains are declared by statements this run leaves out; one the
         // expression reads fails to lower.
