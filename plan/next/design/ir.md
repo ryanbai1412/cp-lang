@@ -127,3 +127,17 @@ Compared after drafting with contracts 04–06, `representation.md` and `crates/
 | Structured IR, verifier per stage | same | same |
 | No pass-local IR text cases or printed IR round trip | present | keep mine |
 | No size budget mechanism | dedupe, reachability, ratchets | keep mine |
+
+## 10. Durability decisions (external review 2)
+
+- **Form manifest** (`forms.toml`): one row per surface form and IR node with its spec rule,
+  desugar row, checker rule, ownership access-set rule, interpreter/engine/C++ handling, trace
+  event, semantic-token kind, fmt row and case ids. A sync check fails when a form lacks a
+  column, so a new feature's N places are a failing table, not memory (D1).
+- No wildcard arms on IR and AST enums in compiler crates (`clippy::wildcard_enum_match_arm`,
+  counted allowlist that only falls): a new variant is a compile error everywhere it must be
+  decided.
+- Ownership modes do not multiply instances by default: one body handles owned and lent
+  arguments through the pointer slot `own::lower` already creates; a separate instance per mode
+  needs a measured win from `opt`. Counters: instances per generic item and emitted fns,
+  ratcheted (D6).

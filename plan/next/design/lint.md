@@ -126,3 +126,10 @@ places with two runners. Design: one case format, api facts, library rules first
   rounds through the api edit engine instead of `cpl-lint/src/fix.rs`.
 - Deleted: the crate-local case runner and duplicated case directories (351 crate-local lint
   `.cp` files join `spec/conformance/lints`).
+
+## 10. Durability decisions (external review 2)
+
+- `@lint` patterns are CP blocks parsed as code, not strings, with an optional `where` clause over
+  a fixed list of api predicates (`pure(x)`, `unused_after(x)`, `type(x): T`, `implements`) and a
+  report-only form with no rewrite. Built-in rules use the same format where they fit; the count
+  of Rust-only rules is a ratchet, so library and built-in rules stay one system (D5).

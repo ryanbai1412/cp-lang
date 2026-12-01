@@ -152,3 +152,22 @@ Compared after drafting with contract 07, `handbook/design/next/events.md` and t
 | `JudgeProfile { compiler, flags, limits, kept_checks, size_limit, grader_widths, float_rules }` | judge profile as data | adopt fields; one struct, owned by distribution.md |
 | Events keyed by source identity; counters with a hard zero | events through a sink | adopt |
 | No tier split for sanitizers or compilers; no size/speed measurement plan | present | keep mine |
+
+## 10. Durability decisions (external review 2)
+
+The engine is a session, so trace, DAP, stress, interactive runs and the playground share one
+interface instead of side doors (D3):
+
+```rust
+pub trait Backend { fn caps(&self) -> Caps; fn start(&self, prog: &Program, input: RunInput) -> Box<dyn Session>; }
+pub trait Session {
+    fn run(&mut self) -> Outcome;            fn step(&mut self, n: u64) -> StepResult;
+    fn snapshot(&self) -> Checkpoint;        fn restore(&mut self, c: &Checkpoint);
+    fn set_sink(&mut self, s: Option<Box<dyn EventSink>>);  fn cancel(&self);
+    fn state(&self) -> FrameView;            fn call(&mut self, item: InstKey, args: Vec<Value>, globals: Globals) -> Outcome;
+}
+#[non_exhaustive] pub enum Outcome { Exited { out: Vec<u8> }, Failed { check: CheckFailure }, Limit(LimitKind), Cancelled }
+```
+
+The interpreter implements `run` and `call`; `Caps` says which operations a backend has, and
+tools ask for capabilities, never for a backend by name.

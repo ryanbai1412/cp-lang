@@ -424,3 +424,12 @@ expected text is written by hand for the rule under test, and C++ byte-size ratc
 Objection finding (validation/objections.md, diagnostics 1): a seeded two-mistake suite: two
 independent mistakes in one file must give exactly two errors (I5 × O1), so cause keys never
 hide a real error.
+
+## 10. Durability decisions (external review 2)
+
+- Status is long format: `case <TAB> stage <TAB> config <TAB> verdict <TAB> note`, where `config`
+  is open (`interp`, `engine`, `cpp:gcc13-O2`, `wasm`, …). G5 compares per (case, stage,
+  config); a view prints the wide table for people. New backends and profiles add rows, never
+  columns (D4).
+- Corpus and mutation-operator manifests are append-only; a removal is a debt-ledger row.
+  Every ratio metric records numerator and denominator, and both are ratcheted (D12).

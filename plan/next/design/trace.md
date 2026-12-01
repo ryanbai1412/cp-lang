@@ -56,7 +56,9 @@ Strings and shown values are interned (`str`, `val` lines precede first use), wh
 the average under 16 bytes per event. Values are shown by api `show` under the display rules
 (Rtrace.7–9: truncation, views shown as their source range). Checkpoints are never written: a
 loaded recording rebuilds them by re-running from the stored input, which is deterministic.
-`StmtId` = (item path, statement index path within the item), from syntax's item-relative ids.
+`StmtId` = (item path, anchor), the anchor hashed from the statement's content and its position
+among siblings, so inserting a statement does not shift others; recordings keep a source hash
+per item and map old ids by tree diff (D14).
 
 ## 3b. Checkpoints and reverse execution
 

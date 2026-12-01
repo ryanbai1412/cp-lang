@@ -118,3 +118,10 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
 - Roles become per-program with conflict detection instead of one global slot each.
 - Items errors reported at declaration, not on reach.
 - Kept: SipHash `Sym` (decision 730), order-free ids, roles instead of names.
+
+## 10. Durability decisions (external review 2)
+
+The artifact has no hand-written version: serialization is derived, and the version is a hash
+of the serialized type schema computed at build time. Sections (items, generic IR, lint
+patterns, docs) carry independent hashes; a blocking test checks artifact load = fresh check of
+std (D8).

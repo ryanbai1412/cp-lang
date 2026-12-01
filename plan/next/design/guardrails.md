@@ -139,3 +139,18 @@ hook and `v2/08-enforcement.md`'s allowlist rules.
 | `unclassified`: every crate is in `arch.toml` | implicit | adopt |
 | Hook: guard scan, rustfmt on staged, `xtask arch` | same set | same; add status-file format and hook timing |
 | Missing: fn size cap, module edges inside large crates, single-implementation scans (G3), dead-weight (G7), vacuous tests (G9), test budgets (G10), `AGENTS.md` cap (G11), doc `Checked by` lines (G12) | present | keep mine; these are the guardrail gap list |
+
+## 10. Durability decisions (external review 2)
+
+- Ratchets compare every commit with its parent, for every commit in a push, not the push with
+  its merge base: `6eca8701b` raised an allowlist count inside a batch that netted down (D2).
+- One escape, the debt ledger `tests/debt.toml` (item, reason, expiry). Rows past expiry fail
+  CI; its length is a ratchet. `regress:` trailers and `log.md` loosening are gone.
+- A nightly failure opens a ledger row automatically with a 7-day expiry and a bisected commit
+  range; after expiry it blocks (D11).
+- Erosion report (nightly trend): allowlist total, ledger length and use, oldest nightly
+  failure, corpus sizes, wildcard count, crate line counts; any series moving the wrong way for
+  30 days is flagged.
+- Exactly one architecture tree: adopting this design deletes `handbook/design/v2`, `next` and
+  the old architecture doc in the same commit, and a guard fails on a second one. Numbers in
+  design docs are generated from `requirements.toml` or marked `(as of <sha>)` (D13).

@@ -246,3 +246,10 @@ Compared after drafting with `handbook/design/next/contracts/09-facade.md` (cont
 Method note: four of the misses (costs, show, eval, run_many) came from deriving needs from the
 spec's feature list instead of from each consumer's journeys step by step. Stage 4 journey walks
 re-derive the need table that way.
+
+## 10. Durability decisions (external review 2)
+
+`cpl-api` is a thin core (`Workspace`, `Snapshot`, ids, results, JSON schema) plus per-domain
+crates (`api-edit`, `api-run`, `api-doc`) that depend on the core and not on each other; edges
+are in `arch.toml` from the start. JSON fields are add-only within a schema version; a removal
+bumps it, and old fixtures must still parse (D7).

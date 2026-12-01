@@ -41,9 +41,9 @@ All state is files (`journeys.md` F7.1); `cpl trace` opens the saved input direc
 
 ## 3a. Generation from the input model
 
-`check::input_model(root)` (check.md section 3a) is the list of the main program's `read()`
-sites in program order, each with its type, its range (possibly ending at an earlier read, e.g.
-`1..=n`) and, for sequences, a length expression over earlier reads. The generator walks it:
+`check::input_model(root)` (check.md section 3a) is a grammar of typed, ranged read sites
+(`Seq`, `Repeat`, `Choice`, structure constraints; ranges may end at an earlier read, e.g.
+`1..=n`). The generator walks it:
 
 - Every draw takes one `u64` from `Choices` (recorded; replaying the same choices regenerates
   the same input). An out-of-range draw is clamped, so any edited `Choices` still generates.

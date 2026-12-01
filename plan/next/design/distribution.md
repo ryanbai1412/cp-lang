@@ -83,3 +83,9 @@ release: tag -> xtask release (pinned toolchain, std artifact built first) -> bi
   `cp.toml` or their own flags; design routes all through `Config` into the api.
 - `setup.rs`, `toolchain.rs` and `self` move out of `cpl-cli` into this component's crate.
 - Release reproducibility and the platform matrix are not checked today; both become nightly.
+
+## 10. Durability decisions (external review 2)
+
+Judges are data: `judges.toml`, read only by `cpl-judge`, one `JudgeProfile { compiler, std,
+flags, stack_mb, size_kb, kept_checks, grader_widths, float_rules }`. A sync check covers it, and
+a guard fails when any other crate contains a judge name (D10).
