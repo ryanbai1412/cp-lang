@@ -1853,7 +1853,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// empty: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.sum(t, D(3)..D(3)) == 0`
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.set(mut t, D(6), 2); p.sum(t, D(0)..D(4)) == 5 and p.sum(t, D(4)..D(4)) == 0`
-    pub fn sum(self, t: MergeTree<D>, r: Range<D>) -> Z:
+    pub fn sum(self, t: MergeTree<D>, r: Range<D>) -> Z where Z: One + Zero:
         let (lo, hi) = r.ends
         if lo == 0: self.prefix(t.root, hi) else: self.part(t.root, 0, D.count, lo, hi)
 
@@ -1862,7 +1862,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// cost: \(O(\log \lvert D \rvert)\)
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.get(t, D(3)) == 5 and p.get(t, D(4)) == 0`
-    pub fn get(self, t: MergeTree<D>, x: D) -> Z = self.part(t.root, 0, D.count, x.ord, x.ord + 1)
+    pub fn get(self, t: MergeTree<D>, x: D) -> Z where Z: Zero = self.part(t.root, 0, D.count, x.ord, x.ord + 1)
 
     /// The sum of every value of `t`.
     ///
@@ -1901,7 +1901,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
         leaf: (Z, Z, Z, Z) -> Z,
         pre_a: Z = Z.zero,
         pre_b: Z = Z.zero,
-    ) -> MergeTree<D> =
+    ) -> MergeTree<D> where Z: One + Zero =
         MergeTree(self.join(a.root, b.root, 0, D.count, pre_a, pre_b, leaf))
 
 impl Show for MergeSeg<D>:
@@ -1960,7 +1960,7 @@ impl Show for MergeSortTree<D, T: Show>:
             out += "{t.data[t.beg[t.size + i]]}"
         out
 
-impl Show for SegTree2D<R, C, T>:
+impl<R, C, T: Show> Show for SegTree2D<R, C, T>:
     /// Every cell's value, space-separated within a row, rows separated by ` / `.
     ///
     /// example: `var g = SegTree2D<0..2, 0..2, Int>(+, fill: 1); g.set(1, 0, 7); "{g}" == "1 1 / 7 1"`
@@ -1984,7 +1984,7 @@ impl Show for WaveletMatrix<D>:
             out += "{w.kth(D(i)..=D(i), 0)!}"
         out
 
-impl Show for DynamicOrderTree<D, T>:
+impl<D, T: Show> Show for DynamicOrderTree<D, T>:
     /// The current values, space-separated in position order.
     ///
     /// example: `var t = DynamicOrderTree([3, 1, 4]); t.set(2, 9); "{t}" == "3 1 9"`

@@ -14976,9 +14976,15 @@ std-segtree/dynamic-order-tree-kth-matches-brute.cp	check	next	pass
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	interp	pass	
-std-segtree/dynamic-order-tree-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1995:20: E0606: `T` does not implement `Show`
+std-segtree/dynamic-order-tree-matches-brute.cp	check	next	pass	
+std-segtree/dynamic-order-tree-matches-brute.cp	run	canonical	pass	
+std-segtree/dynamic-order-tree-matches-brute.cp	run	engine	pass	
+std-segtree/dynamic-order-tree-matches-brute.cp	run	interp	pass	
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	own: program:6:1: E0608: `vs` is moved inside a loop, so the next turn would use it after the move
-std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	wrong-reject	check: std.segtree:1995:20: E0606: `T` does not implement `Show`
+std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	pass	
+std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
+std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
+std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	interp	pass	
 std-segtree/lazy-add-replaces-range-fenwick.cp	check	next	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
 std-segtree/lazy-affine-and-add.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/lazy-reads-do-not-push.cp	check	next	wrong-reject	own: program:42:36: E0608: `a` was moved into another binding; use `.clone()` there to keep both
