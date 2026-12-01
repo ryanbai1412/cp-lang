@@ -183,6 +183,62 @@ impl. `argmax` and `argmin` are deleted rather than kept as aliases.
 user-defined implicit conversions", but R06.4.12 and decision 692 let any
 module declare `@coerce`.
 
+## Laziness
+
+What is already lazy:
+- **Views** cost \(O(1)\) to make, and the work happens in the walk.
+- **Generators** are recipes that rerun on each walk.
+
+The proposal makes the *answer* lazy too, in two ways, with no new syntax.
+
+**1. An entry is a place, not a copy.**
+- On an `Indexed` source, an `Entry` holds a lend of the source and the
+  key. The value is read through the source when it is used (`e.src[e.key]`),
+  and written through it in a `var` source.
+- Its runtime form is the key plus a pointer: the same lend `a[k]` already
+  is (R13.4).
+- It can't go stale, by existing rules. While the entry lives the source is
+  lent, so `let m = a.max()!; a[0] = 100; print(m)` is a lend error, not
+  a silent wrong answer.
+- Through a `filter` or a slice the key is still a source key, so the read
+  is still `a[k]`.
+- Through a `map` view, or on `g.keyed()`, the value is computed once during
+  the fold and stored. Rerunning `f` on every read would hide a cost.
+- The impl's `type Hit` makes the choice, so it is the same mechanism as
+  before:
+
+```cp
+pub struct Entry<S, K, T>:      // Hit for Indexed sources
+    src: S                      // a lend of the source
+    key: K
+@coerce fn entry_val<S: IndexGet<K, T>, K, T>(e: Entry<S, K, T>) -> T = e.src[e.key]
+
+pub struct KeyedVal<K, T>:      // Hit for map views and g.keyed()
+    key: K
+    val: T
+```
+
+**2. What you read decides what the fold tracks.**
+- Every generic instantiation is its own function, and closures and
+  non-recursive generators inline (R13.3.1–3). So a part of the answer
+  nobody reads is dead code.
+- Measured on a hand-written C++ model of the lowering (g++ 11 `-O2`,
+  `max` over 20M `Int64`, 20 runs; not CPL output):
+
+  | Code | Time per run |
+  |---|---|
+  | today's `a.max()!` | 16.5 ms |
+  | entry, value only | 16.5 ms (no key code left in the assembly) |
+  | entry, `.key` | 20.5 ms |
+
+- Make this a guarantee in our IR, as a dead-field rule for entries, so
+  the interpreter and wasm engines get it too, not only C++.
+
+**What stays eager.** The fold runs at the call. Parentheses mean "may do
+work" (decision 140), and a thunk that runs on first read would hide an
+\(O(n)\) walk behind `.key`, then either rerun or need a cache. A deferred
+computation is already spelled with a closure or a generator.
+
 ## Names
 
 - **The type is `Entry<K, T>`.** "Entry" is the Map word, std's own
@@ -233,3 +289,5 @@ and optional keys through the existing `?.`. Still open:
    write `.val` in about 18% of uses.
 3. **Tuple patterns open all-public structs** (extension 2): yes
    (recommended).
+4. **Entry as a place** (lend + key, value read on demand) on `Indexed`
+   sources, stored value elsewhere: yes (recommended).
