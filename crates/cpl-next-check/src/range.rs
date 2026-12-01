@@ -507,7 +507,13 @@ impl Infer<'_> {
         let diagnosed = self.errors.len();
         let (args, d) = match (lo, hi) {
             (Some(lo), Some(hi)) => {
-                let first = self.expr(lo, Some(&Ty::Int));
+                // `Int` only by default: an end may be a cut or position whose type the end
+                // itself decides, as `(if let l = left[i]: l.r else: D.cuts.nth(0))..r`.
+                let first = self.expr(lo, None);
+                let first = match self.unknown(&first.ty) {
+                    true => self.coerce(first, &Ty::Int),
+                    false => first,
+                };
                 let first = match self.whole_of(want) {
                     Some(d @ Ty::Dom(_))
                         if step.is_none() && self.shallow(&first.ty) == Ty::Int =>
