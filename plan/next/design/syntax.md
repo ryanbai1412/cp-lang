@@ -77,7 +77,7 @@ Compared after drafting with contract 01, `handbook/design/next/syntax.md` and
 |---|---|---|
 | Item boundary rule: column 0 outside brackets, except `else`/`elif` lines and the line after a decorator; no multi-line strings or block comments, so no parse needed | item splitting unspecified | adopt |
 | Item id stable across lines added above, reformatting and comment edits (`TokenHash` without trivia) | item stability of spans | adopt; ids are the db's `ItemId` |
-| `replaced` (statement replaced statement) against the previous snapshot | not covered | defer: only trace replay of edited calls needs it; decide in the stress/trace design |
+| `replaced` (statement replaced statement) against the previous snapshot | not covered | adopt: trace sites are `StmtId` lineage (tools design), so statement numbers must survive edits elsewhere in the item |
 | `TypeOrExpr` node kind for ambiguous positions | not covered | adopt |
 | `SyntaxError { code, at, message, fixes }`: every rejected spelling carries its fix | errors as plain data, rendered by diagnostics | combine: plain data with code and fix edits; text comes from the registry, so syntax does not depend on the old `cpl-diag` |
 | Grammar is one data file; parser, editor grammars, fmt node list and spec grammar chapter generated from it or tested against it | tables synced (O10) | adopt prior's stronger form as the target; "tested against" first, generation where cheap |
