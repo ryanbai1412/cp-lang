@@ -8,7 +8,7 @@
 //! a worse or different one unless `CPL_BLESS=1` records it, so a regression is always a
 //! visible edit to this file.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const HEADER: &str = "case\tstage\tconfig\tverdict\tnote";
@@ -139,12 +139,31 @@ pub fn gone(listed: &Rows, got: &Rows, covers: impl Fn(&Key) -> bool) -> Vec<Key
         .collect()
 }
 
-/// `listed` with the runs in `got` written over it: better rows always, worse ones only when
-/// `bless`, and the `gone` rows dropped. A same-verdict row takes the new note.
-pub fn merge(listed: &Rows, got: &Rows, gone: &[Key], bless: bool) -> Rows {
+/// The rows `tests/debt.toml` lets get worse: each `item = "status: CASE STAGE CONFIG"`. The
+/// ledger's other checks (shape, expiry) are `cargo xtask arch`'s.
+pub fn owed(ledger: &str) -> BTreeSet<Key> {
+    (ledger.lines())
+        .filter_map(|l| {
+            l.trim()
+                .strip_prefix("item")?
+                .trim_start()
+                .strip_prefix('=')
+        })
+        .filter_map(|v| v.trim().strip_prefix("\"status:")?.strip_suffix('"'))
+        .filter_map(|v| match v.split_whitespace().collect::<Vec<_>>()[..] {
+            [case, stage, config] => Some(Key::new(case, stage, config)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `listed` with the runs in `got` written over it: better rows always, worse ones when
+/// `bless` or `owed` names them, and the `gone` rows dropped. A same-verdict row takes the
+/// new note.
+pub fn merge(listed: &Rows, got: &Rows, gone: &[Key], bless: bool, owed: &BTreeSet<Key>) -> Rows {
     let mut out = listed.clone();
     for (key, row) in got {
-        if bless || compare(listed.get(key), row) != Change::Worse {
+        if bless || owed.contains(key) || compare(listed.get(key), row) != Change::Worse {
             out.insert(key.clone(), row.clone());
         }
     }
@@ -168,7 +187,7 @@ pub fn by_case(rows: &Rows) -> BTreeMap<&str, &Row> {
 }
 
 /// The cases whose every row passes.
-pub fn passing(rows: &Rows) -> std::collections::BTreeSet<String> {
+pub fn passing(rows: &Rows) -> BTreeSet<String> {
     (by_case(rows).into_iter())
         .filter(|(_, r)| r.verdict == "pass")
         .map(|(c, _)| c.to_string())
@@ -238,12 +257,12 @@ mod tests {
         .collect();
         let gone = gone(&listed, &got, |k| k.case != "a" && k.case != "b");
         assert_eq!(gone, [key("c", "interp")]);
-        let merged = merge(&listed, &got, &gone, false);
+        let merged = merge(&listed, &got, &gone, false, &BTreeSet::new());
         assert_eq!(
             render(&merged),
             format!("{h}\na\trun\tinterp\tpass\t\nb\trun\tengine\tpass\t\nd\trun\tcpp\tpass\t\n")
         );
-        let blessed = merge(&listed, &got, &[], true);
+        let blessed = merge(&listed, &got, &[], true, &BTreeSet::new());
         assert_eq!(blessed[&key("a", "interp")].verdict, "unbuilt");
         assert_eq!(parse(&render(&blessed)).unwrap(), blessed);
     }
@@ -270,5 +289,26 @@ mod tests {
             .contains("twice"));
         assert!(parse("a\trun\n").is_err());
         assert_eq!(Row::new("wrong-error", "x\ty\nmore").note, "x y");
+    }
+
+    #[test]
+    fn a_debt_row_lets_its_status_row_get_worse() {
+        let ledger = "# x\n[[debt]]\nitem = \"status: a.cp run engine\"\nitem = \"other\"\n";
+        let owed = owed(ledger);
+        assert_eq!(
+            owed.iter().collect::<Vec<_>>(),
+            [&Key::new("a.cp", "run", "engine")]
+        );
+        let listed = parse(&format!(
+            "{HEADER}\na.cp\trun\tengine\tpass\t\nb.cp\trun\tengine\tpass\t\n"
+        ))
+        .unwrap();
+        let got: Rows = [("a.cp", "split"), ("b.cp", "split")]
+            .into_iter()
+            .map(|(c, v)| (Key::new(c, "run", "engine"), Row::new(v, "")))
+            .collect();
+        let merged = merge(&listed, &got, &[], false, &owed);
+        assert_eq!(merged[&Key::new("a.cp", "run", "engine")].verdict, "split");
+        assert_eq!(merged[&Key::new("b.cp", "run", "engine")].verdict, "pass");
     }
 }

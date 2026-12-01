@@ -272,6 +272,8 @@ pub fn record(r: &Record) -> Result<(), String> {
 
     let path = root.join(STATUS);
     let listed = status::read(&path);
+    let owed =
+        status::owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
     let on_disk: std::collections::BTreeSet<&str> = all.iter().map(|(id, _)| id.as_str()).collect();
     let ran: std::collections::BTreeSet<&str> = cases.iter().map(|(id, _)| id.as_str()).collect();
     let front = !cfg().cxx;
@@ -288,6 +290,9 @@ pub fn record(r: &Record) -> Result<(), String> {
         match status::compare(listed.get(key), row) {
             status::Change::Same => {}
             status::Change::Better => println!("better: {key}: {was} -> {}", row.verdict),
+            status::Change::Worse if owed.contains(key) => {
+                println!("owed: {key}: {was} -> {} (tests/debt.toml)", row.verdict)
+            }
             status::Change::Worse => {
                 off.push(format!("{key}: {was} -> {}: {}", row.verdict, row.note))
             }
@@ -296,7 +301,7 @@ pub fn record(r: &Record) -> Result<(), String> {
     gone.iter()
         .for_each(|key| println!("gone: {key}: its row is dropped"));
     let bless = r.bless;
-    let merged = status::merge(&listed, &got, &gone, bless);
+    let merged = status::merge(&listed, &got, &gone, bless, &owed);
     if merged != listed {
         std::fs::write(&path, status::render(&merged)).unwrap();
     }
