@@ -14,9 +14,12 @@ how we got there and what we measured. Current folders first.
 | `frictions/` | One friction report per port. | yes |
 | `dryrun/` | The contest dry run. | yes |
 | `ports/`, `conformance-generators/`, `skill-eval/`, `bench/` | Port notes, conformance generator work, blind skill tests, bench C++ helpers. | yes |
+| `ownership-redesign/` | The ownership redesign: requirements, idiom corpus (`corpus/`, `score.sh`), scoring, proposals and the from-scratch guide (`5-ownership-from-scratch.md`) behind decisions 755–761. | yes |
+| `step-back/` | The 2026-11-30 step-back: one ownership checker, impl-shaped spec rules, std's special surface, the old pipeline, one-year survival odds. | yes |
+| `phase-2/` | The post-phase-1 plan: delete the old pipeline, then hill-climb on cpl-next. | yes |
 | `syntax/` | Design-space maps for syntax still being finalized. | yes |
 | `design-history/`, `retros/`, `blind-critic/` | Design debates, retros, blind critiques. | history |
-| `archive/` | Superseded, kept: `frictions/` (the v0.2 friction batches and hunter waves), `ecnerwala/` (corpus waves), `blind-evals/` (blind contests and cold-writer benches), `architecture/` (language-architecture drafts, syntax bake-off, 0.3.0 spec review), `audits/`, `scripts/` (one-off miners), `spec-status.md`, `restructure.md`, the v0.2 CLI programs and local lib. | no |
+| `archive/` | Superseded, kept: `frictions/` (the v0.2 friction batches and hunter waves), `ecnerwala/` (corpus waves), `blind-evals/` (blind contests and cold-writer benches), `architecture/` (language-architecture drafts, syntax bake-off, 0.3.0 spec review), `audits/`, `scripts/` (one-off miners), `spec-status.md`, `restructure.md`, `phase-2/plan-v1.md` (the parity-with-old plan), the v0.2 CLI programs and local lib. | no |
 
 New evidence goes in a topic folder, not at the top; a write-up that a later
 one replaces moves to `archive/`.
