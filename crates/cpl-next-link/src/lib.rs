@@ -931,9 +931,13 @@ impl Link<'_> {
                     up = self.asker.get(d);
                 }
                 chain.reverse();
-                let reach = Reach::Instance(g, ask.1.clone(), chain.clone());
+                if self.grows(g, &ask.1, &chain) {
+                    self.asked.insert(ask, None);
+                    return k;
+                }
+                let reach = Reach::Instance(g, ask.1.clone(), Vec::new());
                 self.reached.borrow_mut().push(reach);
-                let made = self.bodies.instance(g, &ask.1, &chain);
+                let made = self.bodies.instance(g, &ask.1, &[]);
                 let c = made.map(|(c, r)| {
                     self.absorb(&r);
                     let mut made = self.made.borrow_mut();

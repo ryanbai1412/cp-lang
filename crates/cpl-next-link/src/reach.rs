@@ -83,3 +83,33 @@ pub fn join_adds(all: &mut SetAdds, a: &SetAdds) {
     all.calls
         .extend(a.calls.iter().map(|(k, c)| (*k, c.clone())));
 }
+
+impl crate::Link<'_> {
+    /// Whether `g` at `targs`, asked along `chain`, is an instance reached again through walks
+    /// at type arguments holding its own, which grow without end (R08.2.13); link says so once.
+    pub(crate) fn grows(&mut self, g: FnId, targs: &[Ty], chain: &[(FnId, Vec<Ty>)]) -> bool {
+        let at = chain
+            .iter()
+            .rposition(|(h, t0)| *h == g && cpl_next_ty::ty::grew(targs, t0));
+        let Some(from) = at else {
+            return false;
+        };
+        let d = self.d;
+        let mut names: Vec<&str> = chain[from..].iter().map(|(h, _)| d.fn_name(*h)).collect();
+        names.dedup();
+        let text = format!(
+            "`{}` reaches itself at type arguments that hold its own: a walk of a type parameter's fields is checked at each type it is called at, and these grow without end",
+            names.join("` → `"),
+        );
+        let mut m = cpl_next_base::msg::Msg::verdict(cpl_diag::codes::GROWING_INSTANTIATION, text);
+        m.help = Some(
+            "walk a field's own fields in its type's impl, so each type is walked by its own"
+                .to_string(),
+        );
+        let m = cpl_next_base::msg::Msg::at(d.fn_span(g), m);
+        if !self.errors.contains(&m) {
+            self.errors.push(m);
+        }
+        true
+    }
+}
