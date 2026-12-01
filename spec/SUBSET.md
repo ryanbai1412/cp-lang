@@ -82,7 +82,7 @@ documented.
 | R07.6 | Generators | supported |  |
 | R07.7 | Adapters (each makes a view: \(O(1)\), lazy) | supported |  |
 | R07.8 | Making containers | supported |  |
-| R07.9 | Folds | supported |  |
+| R07.9 | The capabilities | supported |  |
 | R07.11 | Ordering and grouping | supported |  |
 | R07.12 | More vocabulary | supported |  |
 | R08.1 | 8.1 Traits and impls | supported | 1 known gap |
@@ -181,6 +181,21 @@ documented.
 
 ## Known gaps
 
+- core-02/tuple-pattern-opens-a-readable-struct.cp: fail
+- core-06/a-coerce-applies-at-a-missing-operator.cp: fail
+- core-07/entry-argsort-through-items.cp: fail
+- core-07/entry-find-and-rfind-give-keys.cp: fail
+- core-07/entry-in-a-var-source-is-a-place.cp: fail
+- core-07/entry-items-walks-entries.cp: fail
+- core-07/entry-keeps-its-source-lent.cp: fail
+- core-07/entry-key-survives-slice-and-filter.cp: fail
+- core-07/entry-keyed-generator-gives-walk-numbers.cp: fail
+- core-07/entry-map-sorted-lookup-is-an-entry.cp: fail
+- core-07/entry-max-key-is-the-source-key.cp: fail
+- core-07/entry-never-reads-as-its-key.cp: fail
+- core-07/entry-optional-key-chains.cp: fail
+- core-07/entry-orders-by-value-then-key.cp: fail
+- core-07/entry-reads-as-its-value-at-operators-and-members.cp: fail
 - std-segtree/closure-folds-optional-monoid-folds-plain.cp: fail
 - std-segtree/closure-op-picks-index.cp: fail
 - traits/Default/List--default.cp: fail
