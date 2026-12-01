@@ -30,11 +30,14 @@ pub fn row_name<S: AsRef<str>>(fields: &[S]) -> String {
     format!("({}..)", fs.concat())
 }
 
-/// A record type's written field names, in order; a rest and a `domain C` binder have none.
+/// A record type's written field names, in order, a `domain C` binder's its `C`; a rest has none.
 fn field_names(fs: &[next::RecordTypeField]) -> Vec<String> {
     (fs.iter().filter(|f| !f.is_rest()))
-        .filter_map(|f| f.name())
-        .map(|n| n.text().to_string())
+        .filter_map(|f| match (f.name(), f.ty()) {
+            (Some(n), _) => Some(n.text().to_string()),
+            (None, Some(next::Type::DomainBinder(b))) => b.name().map(|n| n.text().to_string()),
+            (None, _) => None,
+        })
         .collect()
 }
 
