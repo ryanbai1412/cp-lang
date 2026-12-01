@@ -44,7 +44,7 @@
 "crates/cpl-next-engine/src/peep.rs" = 1425
 "crates/cpl-next-link/src/lib.rs" = 2025
 "crates/cpl-next-lower/src/lib.rs" = 1950
-"crates/cpl-next-own/src/inst.rs" = 2075
+"crates/cpl-next-own/src/inst.rs" = 2050
 "crates/cpl-next-syntax/src/ast.rs" = 2350
 "crates/cpl-next-syntax/src/lexer.rs" = 1625
 "crates/cpl-next-syntax/src/parser/tests.rs" = 1375

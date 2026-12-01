@@ -5,11 +5,12 @@
 //! nothing here widens a set or folds a trait's impls.
 use crate::escape::escape;
 use crate::inputs::OwnInputs;
+use crate::shape::{Kind, Shape, Stage};
 use crate::{overlap, Fx, Pl, Root, Step};
 use cpl_diag::codes;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::ends;
-use cpl_next_ir::ir::{Arg, Expr, IrStage, Place, Stmt, Target, EK};
+use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
 use cpl_next_ir::ir::{Func, FuncKey, Site};
 use cpl_next_ir::prog::{CTy, Program};
 use cpl_next_ty::roles::Role;
@@ -24,9 +25,9 @@ pub(crate) struct Summary {
     pub keeps: BTreeSet<usize>,
 }
 
-pub(crate) struct Walk<'a> {
+pub(crate) struct Walk<'a, T: Stage> {
     pub d: &'a dyn OwnInputs,
-    pub p: &'a Program,
+    pub p: &'a dyn Shape<T>,
     /// Each global's name, and whether it is a `var` or a temporary.
     pub globals: &'a [cpl_next_ir::ir::GlobalRow],
     pub sums: HashMap<usize, Summary>,
@@ -61,7 +62,7 @@ pub(crate) struct Walk<'a> {
     /// The locals holding one of this fn's fn-valued parameters, which it can call but not keep.
     pub closure_params: BTreeSet<usize>,
     /// A local bound to a closure: its instance and the places it captures, in order.
-    pub caps: HashMap<Root, (usize, Vec<Place>)>,
+    pub caps: HashMap<Root, (usize, Vec<Place<T>>)>,
     /// A temp the lowering spilled a whole binding into, and that binding.
     pub spilled: HashMap<Root, Pl>,
     /// Temps holding an element read out by a call that declares no `lends`.
@@ -82,13 +83,13 @@ pub(crate) struct Walk<'a> {
     pub binds: Vec<Bound>,
 }
 
-impl Walk<'_> {
+impl<T: Stage> Walk<'_, T> {
     /// The place an IR place names, as own's path: fields and literal keys.
-    pub fn pl(&self, p: &Place) -> Option<Pl> {
+    pub fn pl(&self, p: &Place<T>) -> Option<Pl> {
         match p {
             Place::Local(l) => Some(Pl::whole(Root::Local(*l))),
             Place::Global(g) => Some(Pl::whole(Root::Global(*g))),
-            Place::Named(c) => match *c {},
+            Place::Named(_) => None,
             Place::Field(b, i) | Place::Variant(b, i) => {
                 let mut q = self.pl(b)?;
                 q.path.push(Step::Field(*i));
@@ -105,63 +106,55 @@ impl Walk<'_> {
         }
     }
     /// The instances a call can run: its target, or each closure of a fn value's set.
-    pub fn callees(&self, t: &Target<CTy>, f: Option<&Expr<CTy>>) -> Vec<usize> {
-        let mut cs = match (t, f.map(|e| &e.ty)) {
-            (Target::Inst(i), _) => vec![*i],
-            (_, Some(CTy::Fn(_, _, s))) => s
-                .iter()
-                .filter_map(|k| self.p.index.get(k).copied())
-                .collect(),
-            (_, Some(CTy::Clo(k))) => self.p.index.get(k).copied().into_iter().collect(),
-            _ => vec![],
-        };
-        // After a link error, an instance may be named but never built: there is nothing to walk.
-        cs.retain(|i| *i < self.p.insts.len());
-        cs
+    pub fn callees(&self, t: &Target<T>, f: Option<&Expr<T>>) -> Vec<usize> {
+        self.p.callees(t, f)
+    }
+    fn body(&self, i: usize) -> &cpl_next_ir::ir::Func<T> {
+        self.p.get(i).expect("a walked body")
     }
     /// Instances in callee-first order; a recursive group is walked until its summaries stop
     /// growing (they only grow, so this ends).
     pub fn order(&self) -> Vec<usize> {
-        fn visit(w: &Walk, i: usize, seen: &mut Vec<bool>, out: &mut Vec<usize>) {
+        fn visit<T: Stage>(w: &Walk<T>, i: usize, seen: &mut Vec<bool>, out: &mut Vec<usize>) {
             if std::mem::replace(&mut seen[i], true) {
                 return;
             }
             let mut cs = Vec::new();
-            calls_in(&w.p.insts[i].body, &mut |t, f| cs.extend(w.callees(t, f)));
+            calls_in(&w.body(i).body, &mut |t, f| cs.extend(w.callees(t, f)));
             for c in cs {
                 visit(w, c, seen, out);
             }
             out.push(i);
         }
-        let (mut seen, mut out) = (vec![false; self.p.insts.len()], Vec::new());
-        for i in 0..self.p.insts.len() {
+        let (mut seen, mut out) = (vec![false; self.p.len()], Vec::new());
+        for i in 0..self.p.len() {
             visit(self, i, &mut seen, &mut out);
         }
         out
     }
 }
 
-impl Walk<'_> {
-    fn f(&self) -> &cpl_next_ir::ir::Func<CTy> {
-        &self.p.insts[self.cur]
+impl<T: Stage> Walk<'_, T> {
+    fn f(&self) -> &cpl_next_ir::ir::Func<T> {
+        self.body(self.cur)
     }
     /// R1, with a fn value plain: what it lends are its captures, held to R05.10.2 apart.
     /// A local the lowering made: it lives for one statement, holding what it was given.
     /// Binds `r` to `e`; if `e` is a closure, records its captures and returns the file
     /// body's bindings it reaches as globals (R05.10.2).
-    fn closure_bound(&mut self, r: Root, e: &Expr<CTy>) -> BTreeSet<Pl> {
+    fn closure_bound(&mut self, r: Root, e: &Expr<T>) -> BTreeSet<Pl> {
         let Some(c) = self.closure_caps(e) else {
             return BTreeSet::new();
         };
         let mut uses = BTreeSet::new();
-        if let (true, Some(sum)) = (self.cur == self.p.main, self.sums.get(&c.0)) {
+        if let (true, Some(sum)) = (self.cur == self.p.main(), self.sums.get(&c.0)) {
             let g = |p: &&Pl| matches!(p.root, Root::Global(_));
             uses.extend(sum.fx.reads.iter().chain(&sum.fx.writes).filter(g).cloned());
         }
         self.caps.insert(r, c);
         uses
     }
-    fn closure_caps(&self, e: &Expr<CTy>) -> Option<(usize, Vec<Place>)> {
+    fn closure_caps(&self, e: &Expr<T>) -> Option<(usize, Vec<Place<T>>)> {
         match &e.kind {
             EK::Inject(x) | EK::Widen(x) => self.closure_caps(x),
             // A generator value is the closure it holds (R07.6.2).
@@ -169,8 +162,7 @@ impl Walk<'_> {
                 xs.first().and_then(|x| self.closure_caps(x))
             }
             EK::MakeClosure(xs) => {
-                let CTy::Clo(k) = &e.ty else { return None };
-                let i = *self.p.index.get(k)?;
+                let i = self.p.closure(&e.ty)?;
                 let caps = (xs.iter())
                     .map(|x| match &x.kind {
                         EK::AddrOf(p) | EK::Copy(p) | EK::Lent(p) => Some(p.clone()),
@@ -183,22 +175,22 @@ impl Walk<'_> {
         }
     }
     /// A field whose type, in the generic fn this instance comes from, is a type parameter.
-    fn generic_field(&self, p: &Place) -> bool {
+    fn generic_field(&self, p: &Place<T>) -> bool {
         let Place::Field(b, i) = p else { return false };
         let Place::Local(l) = &**b else { return false };
         (self.f().declared.get(*l)).is_some_and(|d| d.param_fields.contains(i))
     }
-    fn place_root_ty(&self, p: &Place) -> Option<CTy> {
+    fn place_root_ty(&self, p: &Place<T>) -> Option<T> {
         match p {
             Place::Local(l) => self.root_ty(Root::Local(*l)).cloned(),
             Place::Global(g) => self.root_ty(Root::Global(*g)).cloned(),
             _ => None,
         }
     }
-    fn root_ty(&self, r: Root) -> Option<&CTy> {
+    fn root_ty(&self, r: Root) -> Option<&T> {
         match r {
             Root::Local(l) => self.f().locals.get(l),
-            Root::Global(g) => self.p.globals.get(g),
+            Root::Global(g) => self.p.global(g),
         }
     }
     /// What the bindings in `what` borrow in turn.
@@ -208,8 +200,8 @@ impl Walk<'_> {
             .collect()
     }
     /// A generator value holds what it walks, as a view does (R07.6.2).
-    fn walks(&self, t: &CTy) -> bool {
-        matches!(t, CTy::Struct(s, ..) if Some(*s) == self.d.role_struct(Role::Recipe))
+    fn walks(&self, t: &T) -> bool {
+        matches!(self.p.kind(t), Kind::Struct(s) if Some(s) == self.d.role_struct(Role::Recipe))
     }
     fn temp(&self, r: Root) -> bool {
         match r {
@@ -218,7 +210,7 @@ impl Walk<'_> {
         }
     }
     /// The place an argument lends: a temp holding a spilled binding stands for that binding.
-    fn lent_pl(&self, p: &Place) -> Option<Pl> {
+    fn lent_pl(&self, p: &Place<T>) -> Option<Pl> {
         let q = self.pl(p)?;
         Some(match self.spilled.get(&q.root) {
             Some(s) => Pl {
@@ -229,22 +221,24 @@ impl Walk<'_> {
         })
     }
     /// An element read out of a container: a `var` made from it is a copy (R05.3.1).
-    fn elem_read(&self, e: &Expr<CTy>) -> bool {
+    fn elem_read(&self, e: &Expr<T>) -> bool {
         match &e.kind {
-            EK::Call(Target::Inst(i), ..) => !self.declares_lends(*i) && !self.holds_lend(&e.ty),
+            EK::Call(t, ..) => (self.p.direct(t))
+                .is_some_and(|i| !self.declares_lends(i) && !self.holds_lend(&e.ty)),
             EK::Copy(p) => self
                 .pl(p)
                 .is_some_and(|q| q.path.is_empty() && self.elems.contains(&q.root)),
             _ => false,
         }
     }
-    fn spill(&mut self, temp: Root, e: &Expr<CTy>) {
+    fn spill(&mut self, temp: Root, e: &Expr<T>) {
         match self.elem_read(e) {
             true => self.elems.insert(temp),
             false => self.elems.remove(&temp),
         };
         let made = match &e.kind {
-            EK::Call(Target::Inst(i), ..) => !self.declares_lends(*i) && !self.literals.contains(i),
+            EK::Call(t, ..) => (self.p.direct(t))
+                .is_some_and(|i| !self.declares_lends(i) && !self.literals.contains(&i)),
             EK::Copy(p) => {
                 (self.pl(p)).is_some_and(|q| q.path.is_empty() && self.made.contains(&q.root))
             }
@@ -270,7 +264,7 @@ impl Walk<'_> {
         !cs.is_empty() && cs.iter().all(|c| self.lends(*c).contains(&0))
     }
     fn declares_lends(&self, i: usize) -> bool {
-        match self.p.insts.get(i).map(|f| &f.key) {
+        match self.p.get(i).map(|f| &f.key) {
             Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => self.d.declares_lends(*f),
             _ => false,
         }
@@ -283,31 +277,27 @@ impl Walk<'_> {
     }
     /// Whether a value of `t` can hold a lend: a view, a fn value or a generator value. A `var`
     /// made from any other value is its own copy: it borrows only what the fn was lent (R05.3.1).
-    fn holds_lend(&self, t: &CTy) -> bool {
-        fn go(w: &Walk, t: &CTy, depth: usize) -> bool {
-            match t {
-                CTy::Lent(_) | CTy::Ref(_) | CTy::Fn(_, _, _) | CTy::Clo(_) => true,
-                CTy::Struct(..) if w.walks(t) => true,
-                CTy::Struct(..) => depth >= 8 || w.p.parts(t).iter().any(|f| go(w, f, depth + 1)),
-                CTy::Raw(t) => go(w, t, depth + 1),
+    fn holds_lend(&self, t: &T) -> bool {
+        fn go<T: Stage>(w: &Walk<T>, t: &T, depth: usize) -> bool {
+            match w.p.kind(t) {
+                Kind::View | Kind::FnValue => true,
+                Kind::Struct(_) if w.walks(t) => true,
+                Kind::Struct(_) => depth >= 8 || w.p.parts(t).iter().any(|f| go(w, f, depth + 1)),
+                Kind::Raw(t) => go(w, t, depth + 1),
                 _ => false,
             }
         }
         go(self, t, 0)
     }
     /// A fn value each of whose members captures nothing holds nothing.
-    fn captures_nothing(&self, t: &CTy) -> bool {
-        match t {
-            CTy::Clo(k) => self.p.captures(k).is_empty(),
-            CTy::Fn(_, _, ms) => ms.iter().all(|k| self.p.captures(k).is_empty()),
-            _ => false,
-        }
+    fn captures_nothing(&self, t: &T) -> bool {
+        self.p.captures_nothing(t)
     }
     /// Whether a value of `t` has a fn value in it, which holds its captures.
-    fn holds_fn(&self, t: &CTy, depth: usize) -> bool {
-        match t {
-            CTy::Fn(_, _, _) | CTy::Clo(_) => true,
-            CTy::Struct(..) if depth < 8 => {
+    fn holds_fn(&self, t: &T, depth: usize) -> bool {
+        match self.p.kind(t) {
+            Kind::FnValue => true,
+            Kind::Struct(_) if depth < 8 => {
                 (self.p.parts(t).iter()).any(|f| self.holds_fn(f, depth + 1))
             }
             _ => false,
@@ -347,7 +337,7 @@ impl Walk<'_> {
     }
     /// The site of the first statement of a region's `body` that names `root`: where the lend
     /// it holds is broken.
-    fn first_use(&self, body: &[Stmt<CTy>], root: Root) -> Option<u32> {
+    fn first_use(&self, body: &[Stmt<T>], root: Root) -> Option<u32> {
         body.iter().find_map(|s| {
             let mut places = Vec::new();
             cpl_next_ir::ir::visit_places(&mut [s.clone()], &mut |p| places.push(p.clone()));
@@ -365,7 +355,7 @@ impl Walk<'_> {
             (site != 0).then_some(site)
         })
     }
-    fn block(&mut self, b: &[Stmt<CTy>], fx: &mut Fx) {
+    fn block(&mut self, b: &[Stmt<T>], fx: &mut Fx) {
         self.next += 1;
         self.scopes.push(self.next);
         b.iter().for_each(|s| self.stmt(s, fx));
@@ -501,7 +491,7 @@ impl Walk<'_> {
     }
     /// The places the value of `e` lends: a borrowed binding, or what a binding was given.
     /// What `place_copies` makes of an argument: a viewable place not copied in is viewed.
-    fn settle_arg<'a>(&self, a: &'a Arg<CTy>) -> Cow<'a, Arg<CTy>> {
+    fn settle_arg<'a>(&self, a: &'a Arg<T>) -> Cow<'a, Arg<T>> {
         match a {
             Arg::Value(Expr {
                 kind: EK::Pass(p, true, s),
@@ -511,7 +501,7 @@ impl Walk<'_> {
         }
     }
     /// A passed place the walk copies in is fresh; any other reads as the place itself.
-    fn unpass<'e>(&self, e: &'e Expr<CTy>) -> Option<Cow<'e, Expr<CTy>>> {
+    fn unpass<'e>(&self, e: &'e Expr<T>) -> Option<Cow<'e, Expr<T>>> {
         match &e.kind {
             EK::Pass(_, _, s) if self.copies.contains(&(self.cur, *s)) => None,
             EK::Pass(p, ..) => Some(Cow::Owned(Expr {
@@ -521,7 +511,7 @@ impl Walk<'_> {
             _ => Some(Cow::Borrowed(e)),
         }
     }
-    fn sources(&self, e: &Expr<CTy>) -> BTreeSet<Pl> {
+    fn sources(&self, e: &Expr<T>) -> BTreeSet<Pl> {
         let Some(e) = self.unpass(e) else {
             return BTreeSet::new();
         };
@@ -533,17 +523,7 @@ impl Walk<'_> {
         let mut out = BTreeSet::new();
         // What a receiver's view cuts from a temporary holding its own value (R07.5.10).
         let mut cut = BTreeSet::new();
-        if matches!(
-            e.ty,
-            CTy::Int
-                | CTy::Bool
-                | CTy::Char
-                | CTy::U64
-                | CTy::I128
-                | CTy::F64
-                | CTy::Unit
-                | CTy::Dom(_)
-        ) {
+        if matches!(self.p.kind(&e.ty), Kind::Scalar) {
             return out;
         }
         match &e.kind {
@@ -553,7 +533,7 @@ impl Walk<'_> {
                     // A plain value read out is a copy: it holds only what its binding was given.
                     // So is a field of a type parameter's type: each instance copies it (R05.2.2).
                     // A fn value read out of a borrowed binding still holds what it borrows.
-                    let fn_value = matches!(e.ty, CTy::Clo(_) | CTy::Fn(_, _, _));
+                    let fn_value = matches!(self.p.kind(&e.ty), Kind::FnValue);
                     let copy = matches!(e.kind, EK::Copy(_))
                         && (self.p.plain(&e.ty) && !fn_value || self.generic_field(p));
                     if self.temp(q.root) || copy {
@@ -584,7 +564,8 @@ impl Walk<'_> {
             }),
             EK::MakeClosure(xs) => xs.iter().for_each(|x| out.extend(self.sources(x))),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => out = self.sources(x),
-            EK::Call(Target::Inst(i), args, _) => {
+            EK::Call(t, args, _) if self.p.direct(t).is_some() => {
+                let i = &self.p.direct(t).unwrap_or_default();
                 let lends = self.lends(*i);
                 for (k, a) in args.iter().enumerate() {
                     if !lends.contains(&k) {
@@ -662,12 +643,12 @@ impl Walk<'_> {
     }
     /// The arguments an instance's result lends, receiver first (R05.5.3).
     fn lends(&self, i: usize) -> BTreeSet<usize> {
-        match self.p.insts.get(i).map(|f| &f.key) {
+        match self.p.get(i).map(|f| &f.key) {
             Some(FuncKey::Decl(f) | FuncKey::Ctx(f, _)) => self.d.lends(*f),
             _ => BTreeSet::new(),
         }
     }
-    fn reads(&mut self, e: &Expr<CTy>, fx: &mut Fx) {
+    fn reads(&mut self, e: &Expr<T>, fx: &mut Fx) {
         match &e.kind {
             EK::Copy(p) | EK::Lent(p) | EK::AddrOf(p) | EK::Pass(p, ..) | EK::Tag(p) => {
                 if let Some(q) = self.pl(p) {
@@ -687,7 +668,7 @@ impl Walk<'_> {
             EK::CallValue(c, args, _) => {
                 self.reads(c, fx);
                 let mut cs = self.callees(&Target::Case, Some(c));
-                let mut args: Vec<Arg<CTy>> = args.to_vec();
+                let mut args: Vec<Arg<T>> = args.to_vec();
                 // A known closure's captures are its first parameters: what the body does to them
                 // it does to the captured places (R05.10.3).
                 if let EK::Copy(p @ (Place::Local(_) | Place::Global(_))) = &c.kind {
@@ -703,7 +684,7 @@ impl Walk<'_> {
         }
     }
     /// R2: binding or assigning a heap binding (or a field path under it) moves it.
-    fn take(&mut self, e: &Expr<CTy>) {
+    fn take(&mut self, e: &Expr<T>) {
         let Some(e) = self.unpass(e) else { return };
         let e = &*e;
         let reads = match &e.kind {
@@ -726,7 +707,7 @@ impl Walk<'_> {
             self.take_path(e)
         }
     }
-    fn take_path(&mut self, e: &Expr<CTy>) {
+    fn take_path(&mut self, e: &Expr<T>) {
         let EK::Copy(p) = &e.kind else { return };
         if !fields_only(p) {
             return;
@@ -739,7 +720,7 @@ impl Walk<'_> {
         // R05.11.1: a fn reads top-level state lent, as it does a parameter.
         if let (Root::Global(_), false, false, false) = (
             q.root,
-            self.cur == self.p.main,
+            self.cur == self.p.main(),
             self.p.plain(&e.ty),
             self.temp(q.root),
         ) {
@@ -766,8 +747,8 @@ impl Walk<'_> {
                 let bn = self.root_name(b);
                 let msg = format!("{n} is moved here while {bn}, which uses it, is still used");
                 // A fn value that captures it is E0607 (R05.10.2).
-                let code = match self.root_ty(b) {
-                    Some(CTy::Clo(_) | CTy::Fn(_, _, _)) => codes::MOVED_WHILE_CAPTURED,
+                let code = match self.root_ty(b).map(|t| self.p.kind(t)) {
+                    Some(Kind::FnValue) => codes::MOVED_WHILE_CAPTURED,
                     _ => codes::USED_WHILE_LENT,
                 };
                 self.pending.push((b, e.site, Msg::verdict(code, msg)));
@@ -788,7 +769,7 @@ impl Walk<'_> {
         cs: &[usize],
         kept: &[usize],
         cell: bool,
-        args: &[Arg<CTy>],
+        args: &[Arg<T>],
         fx: &mut Fx,
     ) -> (BTreeSet<Pl>, BTreeSet<Pl>) {
         let mut places: Vec<Option<Pl>> = (args.iter())
@@ -829,7 +810,7 @@ impl Walk<'_> {
                 continue;
             };
             keeps.extend(sum.keeps.iter().copied());
-            let ps: Vec<usize> = self.p.insts[*c].params.iter().map(|p| p.0).collect();
+            let ps: Vec<usize> = self.body(*c).params.iter().map(|p| p.0).collect();
             let map = |p: &Pl| match p.root {
                 Root::Global(_) => Some(p.clone()),
                 Root::Local(l) => {
@@ -859,7 +840,7 @@ impl Walk<'_> {
         }
         // R05.10.3: a closure passed in may be called there; what it does to its captures the
         // call does another way.
-        fn peel(e: &Expr<CTy>) -> &Expr<CTy> {
+        fn peel<T: Stage>(e: &Expr<T>) -> &Expr<T> {
             match &e.kind {
                 EK::Inject(x) | EK::Widen(x) => peel(x),
                 _ => e,
@@ -876,7 +857,7 @@ impl Walk<'_> {
             let Some(sum) = self.sums.get(&i) else {
                 continue;
             };
-            let Some(callee) = self.p.insts.get(i) else {
+            let Some(callee) = self.p.get(i) else {
                 continue;
             };
             let ps: Vec<usize> = callee.params.iter().map(|p| p.0).collect();
@@ -912,7 +893,7 @@ impl Walk<'_> {
                 self.copies.insert((self.cur, *s));
             }
         }
-        let args: Vec<Arg<CTy>> = args
+        let args: Vec<Arg<T>> = args
             .iter()
             .map(|a| self.settle_arg(a).into_owned())
             .collect();
@@ -935,7 +916,7 @@ impl Walk<'_> {
                 j != i && !copy && q.as_ref().is_some_and(|q| overlap(p, q))
             });
             if let (true, Some(c)) = (twice, cs.first()) {
-                let (n, who) = (self.root_name(p.root), self.p.insts[*c].name.clone());
+                let (n, who) = (self.root_name(p.root), self.body(*c).name.clone());
                 let msg =
                     format!("{n} is passed to `{who}` and lent to it for writing in the same call");
                 self.err(site, Msg::verdict(codes::LENT_TWICE, msg));
@@ -1077,7 +1058,7 @@ impl Walk<'_> {
         fx.add(&other);
         (held, lent)
     }
-    fn stmt(&mut self, s: &Stmt<CTy>, fx: &mut Fx) {
+    fn stmt(&mut self, s: &Stmt<T>, fx: &mut Fx) {
         self.last.stmt(s);
         if let Stmt::Let(l, e) = s {
             if copy_of(e).is_some_and(|m| self.closure_params.contains(&m)) {
@@ -1222,7 +1203,7 @@ impl Walk<'_> {
                         .retain(|m| !(m.root == q.root && m.path.starts_with(&q.path)));
                     if q.path.is_empty() {
                         // The file body's `let` binds a global where it is first written.
-                        if self.cur == self.p.main && !self.decl.contains_key(&q.root) {
+                        if self.cur == self.p.main() && !self.decl.contains_key(&q.root) {
                             self.bind(q.root);
                         }
                     }
@@ -1389,7 +1370,7 @@ impl Walk<'_> {
                     }
                 }
                 let who = match cs.first() {
-                    Some(c) => format!("`{}`", self.p.insts[*c].name),
+                    Some(c) => format!("`{}`", self.body(*c).name),
                     None => "the generator".to_string(),
                 };
                 self.bind(Root::Local(*var));
@@ -1481,7 +1462,7 @@ impl Walk<'_> {
     }
     /// R6: a fn returns a borrow only of what its signature lends (R05.5.3, R05.6.1).
     /// The `@cache` field of `self` that the lends result `e` would borrow (R05.10.9).
-    fn lends_cache(&self, e: &Expr<CTy>) -> Option<String> {
+    fn lends_cache(&self, e: &Expr<T>) -> Option<String> {
         let (FuncKey::Decl(fid) | FuncKey::Ctx(fid, _)) = self.f().key else {
             return None;
         };
@@ -1492,7 +1473,7 @@ impl Walk<'_> {
         ) else {
             return None;
         };
-        let cached = |p: &Place| {
+        let cached = |p: &Place<T>| {
             let q = self.pl(p)?;
             let (Some(Step::Field(i)), Some(me)) = (q.path.first(), self.f().params.first()) else {
                 return None;
@@ -1503,7 +1484,8 @@ impl Walk<'_> {
         match &e.kind {
             EK::Copy(p) | EK::Lent(p) | EK::AddrOf(p) | EK::Pass(p, ..) => cached(p),
             EK::Inject(x) | EK::Widen(x) => self.lends_cache(x),
-            EK::Call(Target::Inst(i), args, _) => {
+            EK::Call(t, args, _) if self.p.direct(t).is_some() => {
+                let i = &self.p.direct(t).unwrap_or_default();
                 let lends = self.lends(*i);
                 (args.iter().enumerate())
                     .filter(|(k, _)| lends.contains(k))
@@ -1515,8 +1497,8 @@ impl Walk<'_> {
             _ => None,
         }
     }
-    fn escapes(&mut self, e: &Expr<CTy>) {
-        if self.cur == self.p.main {
+    fn escapes(&mut self, e: &Expr<T>) {
+        if self.cur == self.p.main() {
             return;
         }
         if let Some(n) = self.lends_cache(e) {
@@ -1609,7 +1591,7 @@ fn run(d: &dyn OwnInputs, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -
         .collect();
     let mut w = Walk {
         d,
-        p,
+        p: p as &dyn Shape<CTy>,
         globals,
         sums: HashMap::new(),
         cur: p.main,
@@ -1665,10 +1647,11 @@ fn run(d: &dyn OwnInputs, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -
     }
 }
 
-impl Walk<'_> {
+impl<T: Stage> Walk<'_, T> {
     fn instance(&mut self, i: usize) -> Summary {
         self.cur = i;
-        let f = &self.p.insts[i];
+        let p = self.p;
+        let f = p.get(i).expect("a walked body");
         self.last = cpl_next_ir::last::Last::new(&f.body);
         self.lent.clear();
         self.moved.clear();
@@ -1737,7 +1720,7 @@ impl Walk<'_> {
 }
 
 /// A binding or a field path under one: a place a value moves out of whole.
-fn fields_only(p: &Place) -> bool {
+fn fields_only<T: Stage>(p: &Place<T>) -> bool {
     match p {
         Place::Local(_) | Place::Global(_) => true,
         Place::Field(b, _) => fields_only(b),
@@ -1748,15 +1731,15 @@ fn fields_only(p: &Place) -> bool {
 /// Every call in a body: its target, and the fn value it calls through.
 type Calls<'b, T> = dyn FnMut(&'b Target<T>, Option<&'b Expr<T>>) + 'b;
 /// Every call in `b`; a call of a fn value is `Target::Case` with the value.
-fn calls_in<'b, T: IrStage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
-    fn args<'b, T: IrStage>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
+fn calls_in<'b, T: Stage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
+    fn args<'b, T: Stage>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
         for a in xs {
             if let Arg::Value(v) = a {
                 expr(v, f)
             }
         }
     }
-    fn expr<'b, T: IrStage>(e: &'b Expr<T>, f: &mut Calls<'b, T>) {
+    fn expr<'b, T: Stage>(e: &'b Expr<T>, f: &mut Calls<'b, T>) {
         match &e.kind {
             EK::Call(t, xs, _) => {
                 f(t, None);
@@ -1858,7 +1841,7 @@ pub(crate) fn cache_calls(d: &dyn OwnInputs, funcs: &[&Func<Ty>]) -> Vec<Msg> {
 }
 
 /// The sites of fn-value calls inside the regions of `b` that lend a place `lent` accepts.
-fn holding<T: IrStage>(b: &[Stmt<T>], lent: &dyn Fn(&Place<T>) -> bool, out: &mut Vec<u32>) {
+fn holding<T: Stage>(b: &[Stmt<T>], lent: &dyn Fn(&Place<T>) -> bool, out: &mut Vec<u32>) {
     for s in b {
         match s {
             Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
@@ -1962,10 +1945,10 @@ pub fn after(d: &dyn OwnInputs, p: &mut Program) -> Owned {
 
 /// Notes `r` as a copy of the payload `e` reads at `read`, directly or through a temp: the
 /// places it holds go in `payloads`.
-fn copies_payload(
+fn copies_payload<T: Stage>(
     payloads: &mut HashMap<Root, BTreeSet<Pl>>,
     r: Root,
-    e: &Expr<CTy>,
+    e: &Expr<T>,
     read: Option<Pl>,
 ) {
     let held = match read {
@@ -1980,8 +1963,8 @@ fn copies_payload(
     }
 }
 /// A read of a place inside an enum's payload (`Place::Variant`), as a pattern binds one.
-fn payload_read(e: &Expr<CTy>) -> bool {
-    fn inside(p: &Place) -> bool {
+fn payload_read<T: Stage>(e: &Expr<T>) -> bool {
+    fn inside<T: Stage>(p: &Place<T>) -> bool {
         match p {
             Place::Variant(..) => true,
             Place::Field(b, _) => inside(b),
@@ -1992,7 +1975,7 @@ fn payload_read(e: &Expr<CTy>) -> bool {
 }
 
 /// The local a value is a copy of, through widening a fn value's closure set.
-fn copy_of(e: &Expr<CTy>) -> Option<usize> {
+fn copy_of<T: Stage>(e: &Expr<T>) -> Option<usize> {
     match &e.kind {
         EK::Widen(x) => copy_of(x),
         EK::Copy(Place::Local(l)) | EK::Pass(Place::Local(l), ..) => Some(*l),
@@ -2002,7 +1985,7 @@ fn copy_of(e: &Expr<CTy>) -> Option<usize> {
 
 /// Whether an argument is one of `params`, the locals holding the fn's own fn-valued
 /// parameters (R05.10.4).
-fn closure_param(params: &BTreeSet<usize>, a: &Arg<CTy>) -> bool {
+fn closure_param<T: Stage>(params: &BTreeSet<usize>, a: &Arg<T>) -> bool {
     match a {
         Arg::Value(e) => copy_of(e).is_some_and(|l| params.contains(&l)),
         Arg::View(Place::Local(l)) | Arg::Lend(Place::Local(l)) => params.contains(l),
@@ -2019,8 +2002,8 @@ struct Unequal {
 }
 
 /// The pairs of locals condition `c` proves unequal where it holds and where it fails.
-fn unequal(c: &Expr<CTy>) -> Unequal {
-    let local = |a: &Arg<CTy>| match a {
+fn unequal<T: Stage>(c: &Expr<T>) -> Unequal {
+    let local = |a: &Arg<T>| match a {
         Arg::Value(Expr {
             kind: EK::Copy(p) | EK::Pass(p, ..),
             ..
