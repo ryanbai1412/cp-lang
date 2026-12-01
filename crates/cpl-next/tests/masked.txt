@@ -5,8 +5,10 @@ core-04/a5-assign-into-range.cp
 core-04/table-over-view-keys-keeps-keys.cp
 core-05/call-through-a-lends-mut-call.cp
 core-05/call-through-a-user-lends-mut-index.cp
+core-05/generator-holds-lent-arg.cp
 core-05/lends-mut-slice-is-a-mut-place.cp
 core-05/place-under-a-user-at-beside-another-get.cp
+core-05/walk-body-cannot-touch-mut-source.cp
 core-05/write-through-a-lends-mut-call.cp
 core-05/write-through-a-user-lends-mut-index.cp
 core-07/compress.cp
