@@ -196,7 +196,8 @@ id = "arch.no-dead"
 step = "p1.3"
 tier = "commit"
 oracle = "warnings are errors; no unreferenced script, workflow or test file"
-built = false
+# Warnings: ci.yml static runs clippy -D warnings. Scripts: arch. Test files and workflows: suite.declared.
+built = true
 
 # --- phase 2 -----------------------------------------------------------------------------------
 

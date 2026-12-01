@@ -68,11 +68,6 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                 (crate::gap::stale(root).into_iter())
                     .map(|s| format!("{}: stale cell (xtask gap --fix): {s}", crate::gap::GAP)),
             );
-            out.extend(
-                unreferenced_scripts(root)
-                    .into_iter()
-                    .map(|s| format!("scripts/{s} is run by nothing")),
-            );
             for doc in files(&root.join("handbook/process"), "md") {
                 if !read(&doc).contains("> Deprecated") {
                     out.push(format!("{} is not marked deprecated", rel(root, &doc)));
@@ -173,7 +168,7 @@ fn agreement(root: &Path) -> Vec<String> {
 /// Scripts nothing runs: no workflow, hook, xtask command, crate or other
 /// script names the file, imports it as a Python module, or names the
 /// package directory it sits in.
-fn unreferenced_scripts(root: &Path) -> Vec<String> {
+pub fn unreferenced_scripts(root: &Path) -> Vec<String> {
     let texts: Vec<(String, String)> = [".github", ".githooks", "xtask", "scripts", "crates"]
         .iter()
         .flat_map(|d| files(&root.join(d), ""))

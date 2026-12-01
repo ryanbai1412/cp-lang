@@ -39,7 +39,7 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 | cpl-next | 10,454/2,320 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
 | cpl-conform | 7,272/995 | cases | rewrite | one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` reproduces today's verdicts |
 | cpl-corpus | 196 | cases | change | fold into cases | - |
-| xtask | 2,361 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| xtask | 2,858 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
 | cpl-diag, cpl-json, cpl-config, cpl-std | 5,723/254 + 1,106 + 254 + 28 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)
