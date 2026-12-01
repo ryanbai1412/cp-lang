@@ -17,6 +17,7 @@ use std.math.{bit}
 use std.seq.{Seq, collect, all, sum}
 use std.range.{Len, first_true}
 use std.ops.{FromInt}
+use std.ranges.{Endpoint}
 
 /// \(O(1)\) per evaluation.
 /// The line `k * x + m`, the usual entry of a `LiChao`.
@@ -317,15 +318,13 @@ pub fn knuth(n: Len, cost: (Int, Int) -> Int) -> List<List<Int>>:
 /// traps: when `k < 0`, when `lambdas` is empty, or when no `λ` in `lambdas` gives a count of at most `k`
 /// example: `aliens(5, lam => (0..=10).map(c => (val: (c - 3) * (c - 3) + lam * c, count: c)).min(by: p => (p.val, p.count))!) == 4`
 /// trap: `aliens(0, lam => (val: lam, count: 1), lambdas: 0..5)`
-pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?Range<L> = None) -> L:
+pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt + Endpoint>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?L.Range = None) -> L:
     assert k >= 0
     let (one, two, lk) = (L.from_int(1), L.from_int(2), L.from_int(k))
     var lo = L.from_int(-1)
     var hi = one
     if let r = lambdas:
-        assert not r.is_empty
-        lo = r.first!
-        hi = r.last!
+        (lo, hi) = L.ends_of(r)!
     else:
         while solve(hi).count > k: hi *= two
         while true:

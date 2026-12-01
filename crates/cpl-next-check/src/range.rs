@@ -573,7 +573,7 @@ impl Infer<'_> {
     /// The struct `lo..hi` builds from ends of type `t`: the associated type of `t`'s
     /// `@role(endpoint)` impl (decision 456). `None` for `Int` ends and a domain's positions,
     /// which take `range_literal`.
-    fn endpoint_struct(&self, t: &Ty) -> Option<Ty> {
+    pub(super) fn endpoint_struct(&self, t: &Ty) -> Option<Ty> {
         let tr = self.rows.role_trait(Role::Endpoint)?;
         let t = self.shallow(t);
         let int_like = matches!(t, Ty::Int | Ty::Range(..) | Ty::Dom(_));
@@ -605,6 +605,21 @@ impl Infer<'_> {
         let t = lo.ty.clone();
         let hi = self.expr(hi, Some(&t));
         let hi = self.coerce(hi, &t);
+        // `I128` and `U64` ends have positions: their struct takes the ends as written, whether
+        // the end is in, and the step (R01.8.4).
+        if matches!(self.shallow(&t), Ty::I128 | Ty::U64) {
+            let lit = |kind, ty| TExpr { kind, ty, span };
+            let by = match step {
+                Some(k) => {
+                    let k = self.expr(k, Some(&Ty::Int));
+                    self.int_end(k)
+                }
+                None => lit(TK::Int(1), Ty::Int),
+            };
+            let through = lit(TK::Bool(inclusive), Ty::Bool);
+            let args = [lo, hi, through, by].map(|v| CallArg::held(None, v, span));
+            return self.construct(d, targs, sets, &args, span, None);
+        }
         if inclusive || step.is_some() {
             let shown = self.show(&t);
             let what = if inclusive { "`..=`" } else { "`by`" };

@@ -1813,7 +1813,7 @@ core-04/a2-compare-by-order.cp	check	next	pass
 core-04/a2-compare-by-order.cp	run	canonical	pass	
 core-04/a2-compare-by-order.cp	run	cpp	pass	
 core-04/a2-compare-by-order.cp	run	engine	pass	
-core-04/a2-compare-by-order.cp	run	interp	wrong-output	wanted "eq\nstarts", got "starts\n"
+core-04/a2-compare-by-order.cp	run	interp	pass	
 core-04/a3-concat.cp	check	next	wrong-reject	check: program:4:9: E0606: `Slice<List<Int>>` does not implement `Add`
 core-04/a4-zip-offsets.cp	check	next	pass	
 core-04/a4-zip-offsets.cp	run	canonical	pass	
@@ -11931,7 +11931,7 @@ std-dp/dp-bodies.cp	check	next	pass
 std-dp/dp-bodies.cp	run	canonical	pass	
 std-dp/dp-bodies.cp	run	engine	pass	
 std-dp/dp-bodies.cp	run	interp	wrong-output	wanted "1 3\n3 5 6 0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES", got "1 3\n3 5 6  0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES\n"
-std-dp/interval-ranges-deque-game.cp	check	next	unbuilt	check: program:8:11: E0204: unknown type `I.ranges`
+std-dp/interval-ranges-deque-game.cp	check	next	wrong-reject	check: program:8:11: E0204: unknown type `I.ranges`
 std-dp/interval-ranges-empty-traps.cp	check	next	wrong-reject	check: program:3:8: E0204: unknown type `V.ranges`
 std-dp/knuth-negative-traps.cp	check	next	pass	
 std-dp/knuth-three-cuts.cp	check	next	pass	
@@ -14959,7 +14959,10 @@ std-range/len-param-takes-a-len.cp	run	canonical	pass
 std-range/len-param-takes-a-len.cp	run	cpp	pass	
 std-range/len-param-takes-a-len.cp	run	engine	pass	
 std-range/len-param-takes-a-len.cp	run	interp	pass	
-std-range/u64-range-runs-to-its-greatest-value.cp	check	next	wrong-reject	check: program:4:9: E0302: a range's ends cannot be `U64`: it has no `Endpoint` impl
+std-range/u64-range-runs-to-its-greatest-value.cp	check	next	pass	
+std-range/u64-range-runs-to-its-greatest-value.cp	run	canonical	pass	
+std-range/u64-range-runs-to-its-greatest-value.cp	run	engine	pass	
+std-range/u64-range-runs-to-its-greatest-value.cp	run	interp	pass	
 std-search/bsearch-found-follows-the-range-type.cp	check	next	pass	
 std-search/bsearch-found-follows-the-range-type.cp	run	canonical	pass	
 std-search/bsearch-found-follows-the-range-type.cp	run	engine	pass	

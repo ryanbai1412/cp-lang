@@ -4,7 +4,7 @@
 //!
 //! start: `Range`, `Range.rev`, `Range.take`, `Range.step`
 //! example: `let r = 2..8 by 3; r.len == 2 and r[5] == 5`
-use std.seq.{IndexGet, Keyed, Positional, Indexed, Slice}
+use std.seq.{IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
 use std.raw.{check_key, check_range}
 use std.ops.{By}
 use std.show.{Fmt}
@@ -97,12 +97,131 @@ fn part<D: Domain>(k: Range<D>, i: Int, n: Int) -> Range<D>:
 pub trait Endpoint:
     /// The struct `lo..hi` builds from two ends of this type.
     type Range
+    /// The first and last values of `r`, `None` when it holds none, so a generic fn reads a
+    /// range of its ends whatever struct that is.
+    fn ends_of(r: Self.Range) -> ?(Self, Self)
 
 impl<D: Domain> Endpoint for D:
     type Range = Range<D>
+    fn ends_of(r: Range<D>) -> ?(D, D) = if r.is_empty: None else: Some((r.first!, r.last!))
 
 impl Endpoint for F64:
     type Range = RealRange
+    fn ends_of(r: RealRange) -> ?(F64, F64) = Some((r.lo, r.hi))
+
+impl Endpoint for I128:
+    type Range = WideRange<I128>
+    fn ends_of(r: WideRange<I128>) -> ?(I128, I128) = if r.is_empty: None else: Some((r.first!, r.last!))
+
+impl Endpoint for U64:
+    type Range = WideRange<U64>
+    fn ends_of(r: WideRange<U64>) -> ?(U64, U64) = if r.is_empty: None else: Some((r.first!, r.last!))
+
+/// An end type whose values an `I128` holds: a wide range's (R01.8.4).
+pub trait Wide:
+    fn wide(self) -> I128
+    fn narrow(x: I128) -> Self
+
+impl Wide for I128:
+    fn wide(self) -> I128 = self
+    fn narrow(x: I128) -> I128 = x
+
+impl Wide for U64:
+    fn wide(self) -> I128 = I128(self)
+    fn narrow(x: I128) -> U64 = U64(x)
+
+/// `lo..hi`, `lo..=hi` and `lo..hi by k` over `I128` or `U64` ends, as written: its end is held
+/// wider than its values, so `U64(0)..=U64(-1)` ends one past `U64`'s greatest value, and its
+/// `len` traps only when it passes `Int.MAX` (R01.8.4). A negative `by` walks down.
+///
+/// example: `let r = U64(3)..=U64(6); r.len == 4 and r.last == Some(U64(6))`
+pub struct WideRange<T: Wide>:
+    lo: T
+    hi: T
+    through: Bool
+    by: Int
+
+    @get pub fn len(self) -> Int:
+        let (a, b, k) = walk_of(self)
+        if k == 0: 0 else: Int((b - a) / I128(k) + I128(1))
+
+    @get pub fn is_empty(self) -> Bool:
+        walk_of(self).2 == 0
+
+    @get pub fn first(self) -> ?T:
+        let (a, _, k) = walk_of(self)
+        if k == 0: None else: Some(T.narrow(a))
+
+    @get pub fn last(self) -> ?T:
+        let (_, b, k) = walk_of(self)
+        if k == 0: None else: Some(T.narrow(b))
+
+    /// The same values, last first.
+    @get pub fn rev(self) -> WideRange<T>:
+        let (a, b, k) = walk_of(self)
+        if k == 0: self else: WideRange(T.narrow(b), T.narrow(a), true, -k)
+
+    pub fn each(self) -> yields T:
+        let (a, b, k) = walk_of(self)
+        if k != 0:
+            var x = a
+            while x != b:
+                yield T.narrow(x)
+                x += I128(k)
+            yield T.narrow(b)
+
+    /// The least value where `ok`, false then true along the range, holds; `None` when it never
+    /// does. \(O(\log n)\) calls of `ok`.
+    ///
+    /// example: `(U64(1)..=U64(10)).first_true(x => x >= U64(3)) == Some(U64(3))`
+    pub fn first_true(self, ok: T -> Bool) -> ?T:
+        var (lo, hi) = (0, self.len)
+        while lo < hi:
+            let mid = lo + (hi - lo) / 2
+            if ok(self.nth(mid)): hi = mid else: lo = mid + 1
+        if lo < self.len: Some(self.nth(lo)) else: None
+
+/// The first and last values `r` walks and its step, the step 0 when it walks none.
+fn walk_of<T: Wide>(r: WideRange<T>) -> (I128, I128, Int):
+    let (a, b, k) = (r.lo.wide(), r.hi.wide(), r.by)
+    let up = k > 0
+    let none = k == 0 or (if up: b < a or not r.through and b == a else: b > a or not r.through and b == a)
+    if none: (a, a, 0)
+    else:
+        let last = if r.through: b elif up: b - I128(1) else: b + I128(1)
+        let n = (if up: last - a else: a - last) / I128(if up: k else: -k)
+        (a, a + n * I128(k), k)
+
+impl<T: Wide> Seq<T> for WideRange<T>:
+    fn iter(self) -> yields T:
+        for x in self.each(): yield x
+impl<T: Wide> Sized for WideRange<T>:
+    @get fn len(self) -> Int = self.len
+impl<T: Wide> Positional<T> for WideRange<T>:
+    fn nth(self, k: Int) -> T:
+        let (a, _, s) = walk_of(self)
+        check_key(0 <= k and k < self.len)
+        T.narrow(a + I128(k) * I128(s))
+impl<T: Wide> Contains<T> for WideRange<T>:
+    fn contains(self, x: T) -> Bool:
+        let (a, b, k) = walk_of(self)
+        let v = x.wide()
+        let (lo, hi) = if k > 0: (a, b) else: (b, a)
+        k != 0 and lo <= v and v <= hi and (v - a) % I128(k) == I128(0)
+
+/// A wide range prints its values, one gap apart (R10.3).
+impl<T: Wide + Show> Show for WideRange<T>:
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt):
+        var first = true
+        for x in self.each():
+            if not first:
+                if let s = sep: out.append(s)
+                else: x.gap(mut out)
+            x.write_fmt(mut out, None, fmt)
+            first = false
+    fn gap(self, mut out: Str):
+        out.push('\n')
 
 /// `r by k` is `r.step(k)`: every `k`-th value from its first, so `V by 2` and `r.rev by 3` are
 /// ranges again (R01.8.4).
