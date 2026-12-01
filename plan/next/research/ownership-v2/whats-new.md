@@ -91,15 +91,26 @@ the same rule applied to `at`. So there is no `get_mut`, `last_mut` or any other
 
 ## Closures are honest about what they hold
 
-The old spec called function values plain, but a closure that has captured a heap value is not
-plain: copying it would copy or share that value. That mismatch caused wrong rejections and
-blocked things like a queue of closures.
+A closure is a hidden struct whose fields are the variables it uses. The old spec called every
+function value plain, which is only true when every captured variable is plain. A closure that
+owns a list is a heap value, so the old rule rejected `let g = f; g(1) + f(2)` when `f` owned a
+list, and closures couldn't go into a `Deque`.
 
-In the proposal a closure is treated as an anonymous struct of its captures. If everything it
-captured is plain, the closure is plain. If it owns heap data, it is an owned value that moves
-like any other. If it borrowed something, it is lent and can't outlive what it borrowed. A
-closure that writes to its captures is limited to being called where it was made. It can't be
-stored or returned, because that would let two writers reach the same place.
+In the proposal each variable is captured one of four ways, and the closure's kind follows from
+its fields. A plain variable such as `k` in `x => x + k` is copied in, and a closure with only
+plain fields is plain and copies freely. An owned value moved in at its last use makes the
+closure owned: it moves like a `List`, and `.clone()` deep-copies what it owns. A variable the
+closure only reads, such as `adj` in `x => adj[x].len`, is lent: the closure holds a pointer,
+can be copied (many readers are fine), freezes `adj` while alive and can't outlive it.
+
+A variable the closure writes, such as `cnt` in `() => cnt += 1`, makes it second class: it
+can be called only where it was made, and never cloned, stored or returned. A clone would be a
+second writer to the same `cnt`, the aliasing "mutation XOR access" bans; copying `cnt` instead
+would silently give each copy its own counter. And the write lend lasts only one call, which is
+what lets `inc(); print(cnt); inc()` compile. The checker can see that only when every call
+happens in the frame that owns `cnt`; once the closure is stored or returned, its calls happen
+where nothing sees `cnt`'s owner. Stored mutable state is a struct with a method today; a
+closure that owns and mutates its state (Rust's `FnMut`) is an open question.
 
 ## Traits choose modes per method
 
