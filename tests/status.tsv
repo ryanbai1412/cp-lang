@@ -14611,7 +14611,10 @@ std-persistent/versions-fresh-per-test-case.cp	run	engine	pass
 std-persistent/versions-fresh-per-test-case.cp	run	interp	pass	
 std-persistent/versions-live-in-the-value.cp	check	next	wrong-reject	own: program:7:41: E0608: `z` was moved into another binding; use `.clone()` there to keep both
 std-poly/advanced-free-fns-match-brute.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-std-poly/basics.cp	check	next	wrong-reject	check: std.poly:1036:20: E0606: `T` does not implement `Clone`
+std-poly/basics.cp	check	next	pass	
+std-poly/basics.cp	run	canonical	pass	
+std-poly/basics.cp	run	engine	pass	
+std-poly/basics.cp	run	interp	pass	
 std-poly/bell-table-n-at-modulus-traps.cp	check	next	pass	
 std-poly/bell-table-n-at-modulus-traps.cp	run	canonical	pass	
 std-poly/bell-table-n-at-modulus-traps.cp	run	cpp	pass	
@@ -16984,7 +16987,10 @@ traits/Add/Mod--add.cp	check	next	pass
 traits/Add/Mod--add.cp	run	canonical	pass	
 traits/Add/Mod--add.cp	run	engine	pass	
 traits/Add/Mod--add.cp	run	interp	pass	
-traits/Add/Poly--add.cp	check	next	wrong-reject	check: std.poly:1036:20: E0606: `T` does not implement `Clone`
+traits/Add/Poly--add.cp	check	next	pass	
+traits/Add/Poly--add.cp	run	canonical	pass	
+traits/Add/Poly--add.cp	run	engine	pass	
+traits/Add/Poly--add.cp	run	interp	pass	
 traits/Add/Pt--add.cp	check	next	pass	
 traits/Add/Pt--add.cp	run	canonical	pass	
 traits/Add/Pt--add.cp	run	engine	pass	
@@ -17377,7 +17383,10 @@ traits/Div/Mod--div.cp	check	next	pass
 traits/Div/Mod--div.cp	run	canonical	pass	
 traits/Div/Mod--div.cp	run	engine	pass	
 traits/Div/Mod--div.cp	run	interp	pass	
-traits/Div/Poly--div.cp	check	next	wrong-reject	check: std.poly:1055:28: E0606: `T` does not implement `Clone`
+traits/Div/Poly--div.cp	check	next	pass	
+traits/Div/Poly--div.cp	run	canonical	pass	
+traits/Div/Poly--div.cp	run	engine	pass	
+traits/Div/Poly--div.cp	run	interp	pass	
 traits/Div/Ratio--div.cp	check	next	pass	
 traits/Div/Ratio--div.cp	run	canonical	pass	
 traits/Div/Ratio--div.cp	run	engine	pass	
@@ -18107,7 +18116,10 @@ traits/Mul/Mod--mul.cp	check	next	pass
 traits/Mul/Mod--mul.cp	run	canonical	pass	
 traits/Mul/Mod--mul.cp	run	engine	pass	
 traits/Mul/Mod--mul.cp	run	interp	pass	
-traits/Mul/Poly--mul.cp	check	next	wrong-reject	check: std.poly:1045:20: E0606: `T` does not implement `Clone`
+traits/Mul/Poly--mul.cp	check	next	pass	
+traits/Mul/Poly--mul.cp	run	canonical	pass	
+traits/Mul/Poly--mul.cp	run	engine	pass	
+traits/Mul/Poly--mul.cp	run	interp	pass	
 traits/Mul/Pt--mul.cp	check	next	pass	
 traits/Mul/Pt--mul.cp	run	canonical	pass	
 traits/Mul/Pt--mul.cp	run	engine	pass	
@@ -18149,7 +18161,10 @@ traits/Neg/Mod--neg.cp	check	next	pass
 traits/Neg/Mod--neg.cp	run	canonical	pass	
 traits/Neg/Mod--neg.cp	run	engine	pass	
 traits/Neg/Mod--neg.cp	run	interp	pass	
-traits/Neg/Poly--neg.cp	check	next	wrong-reject	check: std.poly:1042:17: E0606: `T` does not implement `Clone`
+traits/Neg/Poly--neg.cp	check	next	pass	
+traits/Neg/Poly--neg.cp	run	canonical	pass	
+traits/Neg/Poly--neg.cp	run	engine	pass	
+traits/Neg/Poly--neg.cp	run	interp	pass	
 traits/Neg/Pt--neg.cp	check	next	pass	
 traits/Neg/Pt--neg.cp	run	canonical	pass	
 traits/Neg/Pt--neg.cp	run	engine	pass	
@@ -19189,7 +19204,7 @@ traits/Show/MongePath--show.cp	run	canonical	pass
 traits/Show/MongePath--show.cp	run	cpp	pass	
 traits/Show/MongePath--show.cp	run	engine	pass	
 traits/Show/MongePath--show.cp	run	interp	pass	
-traits/Show/MonoStack--show.cp	check	next	wrong-reject	check: std.seq:3536:32: E0606: `T` does not implement `Ord`
+traits/Show/MonoStack--show.cp	check	next	wrong-reject	check: std.seq:3549:32: E0606: `T` does not implement `Ord`
 traits/Show/MonotoneHull--show.cp	check	next	pass	
 traits/Show/MonotoneHull--show.cp	run	canonical	pass	
 traits/Show/MonotoneHull--show.cp	run	engine	pass	
@@ -19660,7 +19675,10 @@ traits/Sub/Mod--sub.cp	run	canonical	pass
 traits/Sub/Mod--sub.cp	run	cpp	pass	
 traits/Sub/Mod--sub.cp	run	engine	pass	
 traits/Sub/Mod--sub.cp	run	interp	pass	
-traits/Sub/Poly--sub.cp	check	next	wrong-reject	check: std.poly:1039:20: E0606: `T` does not implement `Clone`
+traits/Sub/Poly--sub.cp	check	next	pass	
+traits/Sub/Poly--sub.cp	run	canonical	pass	
+traits/Sub/Poly--sub.cp	run	engine	pass	
+traits/Sub/Poly--sub.cp	run	interp	pass	
 traits/Sub/Pt--sub.cp	check	next	pass	
 traits/Sub/Pt--sub.cp	run	canonical	pass	
 traits/Sub/Pt--sub.cp	run	engine	pass	

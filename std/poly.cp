@@ -898,7 +898,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// traps: never
     /// example: `Poly<Int>([1, 2, 3, 4]).transposed_mul(Poly<Int>([1, 1])).len == 3`
     /// example: `Poly<Int>([1, 2, 3, 4]).transposed_mul(Poly<Int>([1, 1])).at(2) == 7`
-    pub fn transposed_mul(self, b: Poly<T>) -> Poly<T> where T: Add + Mul + Sub:
+    pub fn transposed_mul(self, b: Poly<T>) -> Poly<T> where T: Add + Mul + Sub + Zero + One + Clone:
         let (n, m) = (c.len, b.len)
         if m == 0 or n < m: return Poly([])
         let full = (self * Poly([b.c[m - 1 - j] for j in 0..m])).c
@@ -959,7 +959,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: \(O(n \log n \log k)\) for a `FastProduct` `T` (\(O(\log k)\) truncated `*`), else \(O(n^2 \log k)\); the free `pow` on `List<Mod<P>>` is \(O(n \log n)\) by `exp(k log)`
     /// traps: as the free `pow`: `n < 0`, or `k < 0` with `self.at(0) == 0`
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, 1]).pow(3, 4).at(2) == Z(3)`
-    pub fn pow(self, k: Int, n: Int) -> Poly<T> where T: Add + Mul + One + Sub + Zero + Eq + FromInt:
+    pub fn pow(self, k: Int, n: Int) -> Poly<T> where T: Add + Mul + One + Sub + Zero + Eq + FromInt + Clone:
         assert n >= 0, "Poly.pow requires n >= 0"
         if k < 0: return self.inv(n).pow(-k, n)
         let m = algebra.Monoid(Poly<T>.one.truncated(n), (a, b) => (a * b).truncated(n))
@@ -970,7 +970,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: Newton doubling over `*` and `inv`: \(O(n \log n)\) for a `FastProduct` `T`, else \(O(n^2 \log n)\), plus one `T.sqrt()`
     /// traps: when `n < 0` or `n >= 2^31`; needs a `T.sqrt() -> ?T` (as `Mod<P>` has)
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, 2, 1]).sqrt(3)!.at(1) == Z(1)`
-    pub fn sqrt(self, n: Len) -> ?Poly<T> where T: Zero + One + Eq + FromInt + Clone:
+    pub fn sqrt(self, n: Len) -> ?Poly<T> where T: Add + Mul + Sub + Zero + One + Eq + FromInt + Clone:
         if n == 0: return Some(Poly([]))
         var d = 0
         while d < n and self.at(d) == T.zero: d += 1
@@ -1006,12 +1006,12 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// traps: over `Int`, when a coefficient of some `(x + c)^m` or a partial sum overflows, even if
     /// the result's coefficients fit
     /// example: `type Z = Mod<998244353>; Poly<Z>([0, 0, 1]).shift(Z(1)).at(1) == Z(2)`
-    pub fn shift(self, c: T) -> Poly<T> where T: One + Zero + Add + Mul + Sub:
+    pub fn shift(self, c: T) -> Poly<T> where T: One + Zero + Add + Mul + Sub + Clone:
         var pw = [Poly([c, T.one])]
         while (1 << pw.len) < self.len: pw.push(pw.last! * pw.last!)
         self.shift_split(pw).truncated(self.len)
 
-    fn shift_split(self, pw: List<Poly<T>>) -> Poly<T> where T: Zero + Add + Mul + Sub:
+    fn shift_split(self, pw: List<Poly<T>>) -> Poly<T> where T: Zero + One + Add + Mul + Sub + Clone:
         let n = self.len
         if n <= 32:
             var acc = Poly<T>.zero
@@ -1041,7 +1041,7 @@ impl<T: Div + Sub + Zero + Clone> Sub for Poly<T>:
 impl<T: Div + Sub + Zero + Clone> Neg for Poly<T>:
     fn neg(a) = Poly([T.zero - a.at(i) for i in 0..a.len])
 
-impl<T: Div + Add + Sub + Mul + Zero + Clone> Mul for Poly<T>:
+impl<T: Div + Add + Sub + Mul + Zero + One + Clone> Mul for Poly<T>:
     fn mul(a, b) = Poly(convolve(a.c, b.c))
 
 /// The quotient of polynomial long division; the divisor is not zero.
@@ -1514,7 +1514,9 @@ fn eval_div_shift_mpe_laws():
     assert pl.len == roots.len + 1
     assert pl[roots.len] == Z(1)
     for x in roots: assert eval(pl, x) == Z(0)
-    assert eval(pl, Z(100)) == prod(Z(100) - x for x in roots)
+    var want = Z(1)
+    for x in roots: want = want * (Z(100) - x)
+    assert eval(pl, Z(100)) == want
 
     let c = Z(17)
     let sh = taylor_shift(a, c)

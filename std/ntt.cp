@@ -199,7 +199,7 @@ pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T
     over: Semiring<A, M> = Semiring(+, *),
     shape: ?Curved = None,
     cyclic: Bool = false,
-) -> List<T> where T: One + Ord + Clone + Div:
+) -> List<T> where T: Clone + Div:
     let na = a.len
     let nb = b.len
     if cyclic:
@@ -209,20 +209,17 @@ pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T
     let t = on.transform
     if t == Transform.Xor or t == Transform.Or or t == Transform.And:
         assert na == nb and na.is_pow2, "a bitwise convolution needs equal power-of-two lengths"
+        if t == Transform.Xor: return xor_convolve(a, b)
         var fa = a.clone()
         var fb = b.clone()
-        if t == Transform.Xor:
-            fwht(mut fa)
-            fwht(mut fb)
-        elif t == Transform.Or:
+        if t == Transform.Or:
             sos(mut fa)
             sos(mut fb)
         else:
             sos(mut fa, over: Sup)
             sos(mut fb, over: Sup)
         for i in 0..na: fa[i] *= fb[i]
-        if t == Transform.Xor: fwht(mut fa, inverse: true)
-        elif t == Transform.Or: sos(mut fa, inverse: true)
+        if t == Transform.Or: sos(mut fa, inverse: true)
         else: sos(mut fa, over: Sup, inverse: true)
         return fa
     if na == 0 or nb == 0: return []
@@ -499,32 +496,51 @@ fn fft(mut re: List<F64>, mut im: List<F64>):
 
 /// `convolve` over another semiring: `out[i + j]` folds `over.mul(a[i], b[j])` with `over.add`.
 /// `shape: Both` merges slopes (both inputs convex for `min`, concave for `max`, `mul` is `+`).
-fn semiring_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, over: Semiring<A, M>, shape: ?Curved) -> List<T>:
+fn xor_convolve<T: Add + Sub + Mul + Zero + Clone>(a: List<T>, b: List<T>) -> List<T>:
+    if T: One:
+        if T: Div:
+            if T: Eq:
+                var fa = a.clone()
+                var fb = b.clone()
+                fwht(mut fa)
+                fwht(mut fb)
+                for i in 0..a.len: fa[i] *= fb[i]
+                fwht(mut fa, inverse: true)
+                return fa
+    assert false, "an xor convolution needs `One`, `Div` and `Eq` on its element type"
+    a
+
+fn semiring_convolve<T: Add + Sub, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, over: Semiring<A, M>, shape: ?Curved) -> List<T>:
     if a.is_empty or b.is_empty: return []
     let add = Monoid<T>.of(over.add)
     let mul = Monoid<T>.of(over.mul)
     if shape == Some(Curved.Both):
-        assert over.mul.sums(), "`shape: Both` needs `mul` to be `+`"
-        let low = if let e = over.add.extreme(): e == Extreme.Min else: false
-        var out = [a[0] + b[0]]
-        var i = 0
-        var j = 0
-        while i + 1 < a.len or j + 1 < b.len:
-            let take_a = if j + 1 >= b.len: true elif i + 1 >= a.len: false elif low: a[i + 1] - a[i] <= b[j + 1] - b[j] else: a[i + 1] - a[i] >= b[j + 1] - b[j]
-            let last = out.last!
-            if take_a:
-                out.push(last + (a[i + 1] - a[i]))
-                i += 1
-            else:
-                out.push(last + (b[j + 1] - b[j]))
-                j += 1
-        return out
+        if T: Ord: return curved_convolve(a, b, over)
+        assert false, "`shape: Both` needs an ordered element type"
     var acc: List<?T> = List.filled(a.len + b.len - 1, None)
     for i in 0..a.len:
         for j in 0..b.len:
             let v = mul.op(a[i], b[j])
             acc[i + j] = if let c = acc[i + j]: Some(add.op(c, v)) else: Some(v)
     [x! for x in acc]
+
+/// `shape: Both`: merges the slope sequences of two convex (or concave) inputs.
+fn curved_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, over: Semiring<A, M>) -> List<T>:
+    assert over.mul.sums(), "`shape: Both` needs `mul` to be `+`"
+    let low = if let e = over.add.extreme(): e == Extreme.Min else: false
+    var out = [a[0] + b[0]]
+    var i = 0
+    var j = 0
+    while i + 1 < a.len or j + 1 < b.len:
+        let take_a = if j + 1 >= b.len: true elif i + 1 >= a.len: false elif low: a[i + 1] - a[i] <= b[j + 1] - b[j] else: a[i + 1] - a[i] >= b[j + 1] - b[j]
+        let last = out.last!
+        if take_a:
+            out.push(last + (a[i + 1] - a[i]))
+            i += 1
+        else:
+            out.push(last + (b[j + 1] - b[j]))
+            j += 1
+    return out
 
 /// Direction of a sum-over-subsets (SOS) zeta/Mobius transform.
 pub enum SosOver = Sub | Sup
