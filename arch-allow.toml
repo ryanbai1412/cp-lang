@@ -93,7 +93,7 @@
 "crates/cpl-next-check/src/member.rs" = 1600
 "crates/cpl-next-check/src/pattern.rs" = 1175
 "crates/cpl-next-check/src/range.rs" = 1100
-"crates/cpl-next-check/src/stmt.rs" = 1975
+"crates/cpl-next-check/src/stmt.rs" = 1950
 "crates/cpl-next-check/src/unify.rs" = 1800
 "crates/cpl-next-cpp/src/lib.rs" = 1600
 "crates/cpl-next-decls/src/decls.rs" = 2175
@@ -159,7 +159,7 @@
 "crates/cpl-next-check/src/stmt.rs::entries" = 100
 "crates/cpl-next-check/src/stmt.rs::let_else" = 90
 "crates/cpl-next-check/src/stmt.rs::let_parts" = 110
-"crates/cpl-next-check/src/stmt.rs::stmt_kind" = 140
+"crates/cpl-next-check/src/stmt.rs::stmt_kind" = 130
 "crates/cpl-next-check/src/synth.rs::synth_body" = 160
 "crates/cpl-next-check/src/top.rs::library_const" = 90
 "crates/cpl-next-check/src/unify.rs::coerce" = 350
@@ -300,7 +300,7 @@
 "crates/cpl-next-ty/src/roles.rs" = 5
 
 [wildcard-arms]
-"crates/cpl-next-check/src/assign.rs" = 7
+"crates/cpl-next-check/src/assign.rs" = 6
 "crates/cpl-next-check/src/call.rs" = 23
 "crates/cpl-next-check/src/cases.rs" = 1
 "crates/cpl-next-check/src/cell.rs" = 6

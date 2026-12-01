@@ -1350,18 +1350,10 @@ impl<'a> Infer<'a> {
             }
             next::Stmt::For(f) => {
                 let clauses: Vec<next::ForClause> = f.clauses().collect();
-                let ([c], Some(body)) = (&clauses[..], f.body()) else {
+                let (false, Some(body)) = (clauses.is_empty(), f.body()) else {
                     return self.err(span, Unbuilt::ForForm);
                 };
-                let (Some(pat), Some(iter)) = (c.pattern(), c.iter()) else {
-                    return;
-                };
-                if c.filters().next().is_some() {
-                    return self.err(span, Unbuilt::ForForm);
-                }
-                self.b.loops += 1;
-                self.for_loop(&pat, &iter, |cx, out| cx.block_into(&body, out), span, out);
-                self.b.loops -= 1;
+                self.for_clauses(&clauses, &body, span, out);
             }
             next::Stmt::Repeat(r) => {
                 let (Some(count), Some(body)) = (r.count(), r.body()) else {
@@ -1458,7 +1450,7 @@ impl<'a> Infer<'a> {
     }
     /// `body`'s statements and value, checked into `out` as one block.
     /// A loop's body gives no value, so its last line is a statement too.
-    fn block_into(&mut self, body: &next::Block, out: &mut Vec<TStmt>) {
+    pub(super) fn block_into(&mut self, body: &next::Block, out: &mut Vec<TStmt>) {
         let b = self.block(body, Some(&Ty::Unit));
         out.push(TStmt::Expr(b));
     }

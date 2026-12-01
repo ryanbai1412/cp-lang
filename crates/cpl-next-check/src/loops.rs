@@ -255,6 +255,50 @@ impl<'a> Infer<'a> {
     ) {
         self.walk_value(iter, pats, |cx, _, out| body(cx, out), at, out)
     }
+    /// `for a in xs if p, b in ys: body` runs as the nested `for`s and `if`s it folds to, so
+    /// `break` and `continue` are the innermost clause's (R06.4).
+    pub(super) fn for_clauses(
+        &mut self,
+        clauses: &[next::ForClause],
+        body: &next::Block,
+        at: Span,
+        out: &mut Vec<TStmt>,
+    ) {
+        let Some((c, rest)) = clauses.split_first() else {
+            return self.block_into(body, out);
+        };
+        let (Some(pat), Some(iter)) = (c.pattern(), c.iter()) else {
+            return;
+        };
+        let conds: Vec<next::Condition> = c.filters().collect();
+        self.b.loops += 1;
+        let walk =
+            |cx: &mut Self, out: &mut Vec<TStmt>| cx.for_filters(&conds, body, rest, at, out);
+        self.for_loop(&pat, &iter, walk, at, out);
+        self.b.loops -= 1;
+    }
+    fn for_filters(
+        &mut self,
+        conds: &[next::Condition],
+        body: &next::Block,
+        rest: &[next::ForClause],
+        at: Span,
+        out: &mut Vec<TStmt>,
+    ) {
+        match conds.split_first() {
+            None if rest.is_empty() => self.block_into(body, out),
+            None => {
+                let before = self.frame_hits();
+                self.for_clauses(rest, body, at, out);
+                self.leave_broken(&before, at, out);
+            }
+            Some((c, more)) => {
+                let then =
+                    |cx: &mut Self, out: &mut Vec<TStmt>| cx.for_filters(more, body, rest, at, out);
+                self.if_then(c, then, at, out)
+            }
+        }
+    }
     /// `for pat in iter: body`: a declared domain's ordinals, a closed range of `Int`s, or a
     /// value walked through its `Seq` (R06.3).
     pub(super) fn for_loop(

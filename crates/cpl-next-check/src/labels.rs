@@ -33,7 +33,7 @@ impl Infer<'_> {
                 hits: 0,
             });
         }
-        let before: Vec<u32> = self.b.loop_frames.iter().map(|f| f.hits).collect();
+        let before = self.frame_hits();
         let was = self.b.framed.replace(span.start);
         self.stmt(s, out);
         self.b.framed = was;
@@ -42,19 +42,7 @@ impl Infer<'_> {
         } else {
             None
         };
-        // A labelled break from in here to a loop around it leaves the loop this sits in too.
-        let left: Vec<VarRef> = (self.b.loop_frames.iter().zip(&before))
-            .filter(|(f, b)| f.hits > **b)
-            .map(|(f, _)| f.flag)
-            .collect();
-        for flag in left {
-            let then = TExpr {
-                kind: TK::Block(vec![TStmt::Break], None),
-                ty: Ty::Unit,
-                span,
-            };
-            out.push(TStmt::Expr(when(read(flag, span), then, span)));
-        }
+        self.leave_broken(&before, span, out);
         if let (Some(f), Some(e)) = (own, else_body) {
             let b = self.block(&e, None);
             let clear = TExpr {
@@ -63,6 +51,23 @@ impl Infer<'_> {
                 span,
             };
             out.push(TStmt::Expr(when(clear, b, span)));
+        }
+    }
+    /// How many `break`s leave each loop frame so far, for [`Self::leave_broken`].
+    pub(super) fn frame_hits(&self) -> Vec<u32> {
+        self.b.loop_frames.iter().map(|f| f.hits).collect()
+    }
+    /// A labelled break from an inner loop, written since `before`, to a loop around it leaves
+    /// the loop this sits in too.
+    pub(super) fn leave_broken(&self, before: &[u32], span: Span, out: &mut Vec<TStmt>) {
+        let left = (self.b.loop_frames.iter().zip(before)).filter(|(f, b)| f.hits > **b);
+        for (f, _) in left {
+            let then = TExpr {
+                kind: TK::Block(vec![TStmt::Break], None),
+                ty: Ty::Unit,
+                span,
+            };
+            out.push(TStmt::Expr(when(read(f.flag, span), then, span)));
         }
     }
     /// `break`, or `break 'name` to the loop of that label around it.

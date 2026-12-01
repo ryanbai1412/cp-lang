@@ -252,7 +252,10 @@ core-01/floor-division-by-zero-traps.cp	run	cpp	pass
 core-01/floor-division-by-zero-traps.cp	run	engine	pass	
 core-01/floor-division-by-zero-traps.cp	run	interp	pass	
 core-01/fn-keyword-type-is-rejected.cp	check	next	pass	
-core-01/for-filter-on-inner-clause.cp	check	next	unbuilt	check: program:4:1: slice: `for` takes `name in lo..hi`
+core-01/for-filter-on-inner-clause.cp	check	next	pass	
+core-01/for-filter-on-inner-clause.cp	run	canonical	pass	
+core-01/for-filter-on-inner-clause.cp	run	engine	pass	
+core-01/for-filter-on-inner-clause.cp	run	interp	pass	
 core-01/for-refutable-pattern.cp	check	next	pass	
 core-01/free-form-call-takes-the-override.cp	check	next	pass	
 core-01/free-form-call-takes-the-override.cp	run	canonical	pass	
@@ -663,7 +666,10 @@ core-01/record-update.cp	run	canonical	pass
 core-01/record-update.cp	run	cpp	pass	
 core-01/record-update.cp	run	engine	pass	
 core-01/record-update.cp	run	interp	pass	
-core-01/rejected-spellings-replacements-run.cp	check	next	unbuilt	check: program:8:1: slice: `for` takes `name in lo..hi`
+core-01/rejected-spellings-replacements-run.cp	check	next	pass	
+core-01/rejected-spellings-replacements-run.cp	run	canonical	pass	
+core-01/rejected-spellings-replacements-run.cp	run	engine	pass	
+core-01/rejected-spellings-replacements-run.cp	run	interp	pass	
 core-01/repeat-return-leaves-fn.cp	check	next	pass	
 core-01/repeat-return-leaves-fn.cp	run	canonical	pass	
 core-01/repeat-return-leaves-fn.cp	run	engine	pass	
@@ -4036,8 +4042,14 @@ core-06/fn-value-yes-in-map.cp	check	next	pass
 core-06/fn-value-yes-in-map.cp	run	canonical	pass	
 core-06/fn-value-yes-in-map.cp	run	engine	pass	
 core-06/fn-value-yes-in-map.cp	run	interp	pass	
-core-06/for-clauses-run-as-nested-fors.cp	check	next	unbuilt	check: program:9:1: slice: `for` takes `name in lo..hi`
-core-06/for-filter-over-any-seq.cp	check	next	unbuilt	check: program:10:1: slice: `for` takes `name in lo..hi`
+core-06/for-clauses-run-as-nested-fors.cp	check	next	pass	
+core-06/for-clauses-run-as-nested-fors.cp	run	canonical	pass	
+core-06/for-clauses-run-as-nested-fors.cp	run	engine	pass	
+core-06/for-clauses-run-as-nested-fors.cp	run	interp	pass	
+core-06/for-filter-over-any-seq.cp	check	next	pass	
+core-06/for-filter-over-any-seq.cp	run	canonical	pass	
+core-06/for-filter-over-any-seq.cp	run	engine	pass	
+core-06/for-filter-over-any-seq.cp	run	interp	pass	
 core-06/free-fn-called-as-method.cp	check	next	pass	
 core-06/function-types.cp	check	next	pass	
 core-06/function-types.cp	run	canonical	pass	
@@ -4289,7 +4301,10 @@ core-06/rb1-q06-closure-mutates-capture.cp	check	next	pass
 core-06/rb1-q06-closure-mutates-capture.cp	run	canonical	pass	
 core-06/rb1-q06-closure-mutates-capture.cp	run	engine	pass	
 core-06/rb1-q06-closure-mutates-capture.cp	run	interp	pass	
-core-06/rb1-q41-generator-sum.cp	check	next	unbuilt	check: program:4:5: slice: `for` takes `name in lo..hi`
+core-06/rb1-q41-generator-sum.cp	check	next	pass	
+core-06/rb1-q41-generator-sum.cp	run	canonical	pass	
+core-06/rb1-q41-generator-sum.cp	run	engine	pass	
+core-06/rb1-q41-generator-sum.cp	run	interp	pass	
 core-06/reject-guards-a-library-default.cp	check	next	pass	
 core-06/reject-inherited-by-a-generic-fn.cp	check	next	pass	
 core-06/reject-inherited-decided-per-call.cp	check	next	pass	
@@ -12224,7 +12239,10 @@ std-flow/new-flow-graph-over-product-has-no-arcs.cp	run	canonical	pass
 std-flow/new-flow-graph-over-product-has-no-arcs.cp	run	engine	pass	
 std-flow/new-flow-graph-over-product-has-no-arcs.cp	run	interp	pass	
 std-flow/push-relabel-matches-dinic.cp	check	next	wrong-reject	own: std.flow:282:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
-std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	check	next	wrong-reject	check: std.flow:2223:46: E0806: nothing here says what `None` is an optional of; write the type
+std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	check	next	pass	
+std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	canonical	pass	
+std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	engine	pass	
+std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	interp	pass	
 std-geometry/angle.cp	check	next	wrong-reject	check: program:6:1: E0201: no `sort` in scope
 std-geometry/area2-128-empty-and-huge.cp	check	next	pass	
 std-geometry/area2-128-empty-and-huge.cp	run	canonical	pass	
