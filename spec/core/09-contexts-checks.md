@@ -66,7 +66,7 @@ fn solve():
 | Mode | Used by | Checks |
 |---|---|---|
 | checked | `cpl run`, `cpl stress`, `cpl test`, the interpreter, `cpl build --checked`, C++ with `-DLOCAL` | every unproven check traps (R09.2.1) |
-| release | `cpl build`, `cpl submit`, the bundle on the judge | no runtime checks unless opted in (R09.2.2) |
+| release | `cpl build`, `cpl submit`, the bundle on the judge | only `asserts` and `unwrap`, plus any opted in (R09.2.2) |
 
 **The rule for every check** (decision 148): on the judge only valid
 programs matter, so release optimizes for them. Valid programs behave
@@ -80,6 +80,13 @@ lowering still does it (wrapping arithmetic through unsigned casts,
 masked shifts, no uninitialized reads), so `-O2` cannot miscompile the
 valid code around a bug; it never adds a branch or a clamp to do so.
 To keep a check on the judge, opt in (§9.4).
+
+`assert` and `x!` are the exception: they trap in release too (decision
+773). Each is one predictable branch on a value the program already
+computed, and a contestant reads a crash on the judge as "this line was
+wrong", the way C++ `assert` (which judges keep on) works. A garbage
+value read out of a `None` gives a wrong answer that says nothing.
+`with checks(asserts: off, unwrap: off)` removes them from a hot loop.
 
 **Checks never call user code.** A checked build makes exactly the calls
 to user functions, closures and input that release makes, in the same
@@ -98,9 +105,9 @@ compiler can prove, and what each build does.
 | `D(x)` from an `Int`, raw index, `List` index | range facts show it fits | trap with value and bounds | unchecked (R09.3.2) |
 | store into a range type | the value's range fits (`x % 7` into `0..7`) | trap naming value and range | truncates to the width (R09.3.3) |
 | `Int` / `I128` overflow | interval arithmetic proves it fits | trap with operands | wraps (R09.3.4) |
-| `x!` on `None` | flow proves `Some` | trap naming the place | reads the niche as a value (R09.3.5) |
+| `x!` on `None` | flow proves `Some` | trap naming the place | trap naming the place (R09.3.5) |
 | division by zero, negative shift; a float fn's domain (`sqrt` or `ln` of a negative, `asin` or `acos` outside `-1..=1`) | the divisor's range excludes 0 | trap; a float domain is std's own `assert`, so R0401 with its message | defined fallback (0); a float fn gives its C++ result, NaN for `sqrt(-1.0)` (R09.3.6) |
-| `assert c` | n/a | trap with the message | skipped (R09.3.7) |
+| `assert c` | n/a | trap with the message | trap with the message (R09.3.7) |
 | `@cache` cold-mode check | n/a | stress compares cold and cached runs | none (R09.3.8) |
 | `law` promises | n/a | stress samples them | none (R09.3.9) |
 

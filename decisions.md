@@ -4872,7 +4872,7 @@ entries were renumbered to 169–178. 133 itself is now §169.
   the tree section of graphs-trees.md to this; trim `Rooted` against the
   dreams.
 
-## 148. Release builds run no checks by default (2026-11-21)
+## 148. Release builds run no checks by default (2026-11-21; asserts and `x!` amended by 773)
 
 - **Decision.** Range stores, `Int`/`I128` overflow, bounds and asserts
   trap in checked builds (`cpl run`, stress, `-DLOCAL`) and are unchecked
@@ -10527,3 +10527,16 @@ and C's seven Rev cases once the Rev commit lands.
   (768) and replaces 744's sort-key special case: `sort(mut self, by: T -> lends K)`. Ryan
   approved (2026-12-01); soundness walk-through in `plan/next/research/ownership-v2/fn-lends.md`.
 - **Supersedes** 744. **Reverse.** A closure returning captured heap data writes `.clone()`.
+
+## 773. Release keeps `assert` and `x!` (check, 2026-12-01)
+
+- **Decision.** In release, `assert c` traps with its message and `x!` on `None` traps naming
+  the place, as in checked builds. Range stores, overflow, bounds and reads stay unchecked in
+  release (148). `with checks(asserts: off, unwrap: off)` removes them where a hot loop needs it.
+- **Why.** Ryan (2026-12-01): "release should keep assert and x!". Judges don't define
+  `NDEBUG`, so C++ `assert` stays on there (1,508 of Ryan's 3,807 C++ files use it); CPL
+  should be no less safe. A trap names the wrong line; a niche read as a value gives a silent
+  wrong answer. Both are one predictable branch on a computed value. From the from-scratch
+  language review (2026-12-01).
+- **Amends** 148. **Reverse.** Skip both in release again; gate on the `cpp.speed` bench.
+
