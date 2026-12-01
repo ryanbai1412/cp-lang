@@ -14,3 +14,4 @@ Decisions and evidence, newest last. One line each; details live in the commit.
 - 2026-11-30 Ryan: keep `handbook/process/`, read it as deprecated.
 - 2026-12-01 Stage 3: every requirement has one owning design, generated from requirements.toml `component`; moved std.views-never-copy to std and lang.std-ordinary to check.
 - 2026-12-01 Ryan: old-solution compatibility across upgrades is out of scope for now (journeys F10 dropped).
+- 2026-12-01 Ryan: no users; no compatibility constraints anywhere (process.md standing constraint).

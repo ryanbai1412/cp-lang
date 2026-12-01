@@ -22,6 +22,14 @@ The process is derived from these. Each stage below exists to prevent the failur
 | F11 | Ideas depend on prompting | The plan covers what someone thought of, not what the method finds |
 | F12 | Process costs more than it saves | Planning documents nobody checks |
 
+
+## Standing constraint: no compatibility
+
+CP Lang has no users (Ryan, 2026-12-01). Nothing must stay compatible: no shims, deprecation
+paths, migration tools or editions; CLI, config, std API, language and file formats change
+whenever the design is better for it; old code is deleted, never kept beside the new. Strategy
+choices (stage 6) are technical only.
+
 ## 2. The method used at every stage (against F2, F11)
 
 - **Generate, don't recall.** Each stage enumerates its space with a grid (e.g. requirement ×
