@@ -171,11 +171,12 @@ impl<'a> Infer<'a> {
         let Some((root, keys)) = self.hoist_indices(&ix, out) else {
             return;
         };
-        // The cell's type, so `out[v] = j..i` of cuts is a piece (R04.4.4).
-        let cell = match &keys[..] {
-            [_] => self.cell_of(&root.ty),
-            _ => None,
-        };
+        // The cell's type, so `out[v] = j..i` of cuts is a piece (R04.4.4) and `a[i][j] = None`
+        // is an optional of the inner element.
+        let mut cell = Some(root.ty.clone());
+        for _ in &keys {
+            cell = cell.and_then(|t| self.cell_of(&t));
+        }
         // The value is read whole before the cell is written (R01.6.4).
         let want = cell
             .as_ref()
