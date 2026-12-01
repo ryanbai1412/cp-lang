@@ -337,19 +337,30 @@ impl Infer<'_> {
         let choices = self
             .impls()
             .impl_choices(rt, sym, None, |f| f.region.is_none());
-        let mut fit = choices.into_iter().filter_map(|(_, m)| {
-            let decls::Member::Method(f, ts, _) = &m else {
-                return None;
-            };
-            let sub = Subst { tys: ts, sets: &[] };
-            let key = sub.ty(&self.items.f(*f).params[0].ty);
-            self.fits(&key, k).then_some((m, key))
-        });
-        let (m, key) = fit.next()?;
-        if fit.next().is_some() {
-            return None;
-        }
-        if self.shallow(k) == Ty::Int && self.shallow(&key) != Ty::Int {
+        let keyed: Vec<(decls::Member, Ty)> = (choices.into_iter())
+            .filter_map(|(_, m)| {
+                let decls::Member::Method(f, ts, _) = &m else {
+                    return None;
+                };
+                let sub = Subst { tys: ts, sets: &[] };
+                let key = sub.ty(&self.items.f(*f).params[0].ty);
+                Some((m, key))
+            })
+            .collect();
+        let int = self.shallow(k) == Ty::Int;
+        let mut fit = keyed.iter().filter(|(_, key)| self.fits(key, k));
+        let found = match (fit.next(), fit.next()) {
+            (Some((m, key)), None) => Some((m.clone(), self.shallow(key) != Ty::Int)),
+            (Some(_), Some(_)) => None,
+            // Every key of an anonymous range is an `Int`, a cut as much as a position: read the
+            // position, and say so.
+            (None, _) => (keyed.iter())
+                .filter(|(_, key)| int && self.int_keyed(key))
+                .min_by_key(|(_, key)| self.is_cut(key))
+                .map(|(m, _)| (m.clone(), true)),
+        };
+        let (m, ambiguous) = found?;
+        if int && ambiguous {
             let what = "an `Int` index into a cut table: a position and a cut are both `Int` \
                         here; `pre.cut(k)` folds the first `k`";
             self.err(
@@ -358,6 +369,21 @@ impl Infer<'_> {
             );
         }
         Some(m)
+    }
+    fn is_cut(&self, t: &Ty) -> bool {
+        matches!(self.shallow(t), Ty::Struct(c, ..)
+            if Some(c) == self.role_structs.role_struct(Role::Cuts))
+    }
+    /// Whether `t` is keyed by bare `Int`s: an anonymous range's positions or its cuts.
+    fn int_keyed(&self, t: &Ty) -> bool {
+        let t = self.shallow(t);
+        if let Ty::Dom(d) = &t {
+            return self.domains[d].anonymous();
+        }
+        if let Ty::Struct(_, of, _) = &t {
+            return self.is_cut(&t) && of.first().is_some_and(|d| self.int_keyed(d));
+        }
+        matches!(t, Ty::Range(..) | Ty::RangeOf(_))
     }
     /// The key type `s[k]` reads at, through `Indexed`.
     pub(super) fn key_of(&mut self, s: &Ty) -> Option<Ty> {

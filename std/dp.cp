@@ -1076,7 +1076,7 @@ fn dnc_layers_match_the_quadratic_dp():
         let n = rand(1, 12)
         let a = [rand(0, 9) for _ in 0..n]
         let pre = a.scan(+)
-        let cost = (j: Int, i: Int) => (pre[i] - pre[j]) * (pre[i] - pre[j])
+        let cost = (j: Int, i: Int) => (pre.cut(i) - pre.cut(j)) * (pre.cut(i) - pre.cut(j))
         var fast: List<?Int> = [if i == 0: 0 else: None for i in 0..=n]
         var slow = fast.clone()
         for _ in 0..rand(1, 4):

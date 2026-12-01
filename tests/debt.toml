@@ -9,3 +9,31 @@
 # opened = "2026-12-01"
 # step = "p1.4"
 # renewals = 0
+
+[[debt]]
+item = "status: std-models/algebra.cp check next"
+reason = "now past its None diagnostic; a per-instance body reads a caller's lambda it cannot see (clo_sig panic)"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
+
+[[debt]]
+item = "status: std-dp/interval-ranges-deque-game.cp check next"
+reason = "std.dp checks now, so the case reaches `[I.ranges]Int`, which check does not build yet"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
+
+[[debt]]
+item = "status: std-models/flow-network.cp check next"
+reason = "std checks now, so own reaches std.seq map's lent fn result (E0603)"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0
+
+[[debt]]
+item = "status: std-models/range.cp check next"
+reason = "std checks now, so the case reaches a List<Int> given for a List of a run-time range"
+opened = "2026-12-01"
+step = "p1.5a"
+renewals = 0

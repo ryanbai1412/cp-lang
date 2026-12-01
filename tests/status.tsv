@@ -14201,7 +14201,10 @@ std-models/domain-try-nth.cp	check	next	pass
 std-models/domain-try-nth.cp	run	canonical	pass	
 std-models/domain-try-nth.cp	run	engine	pass	
 std-models/domain-try-nth.cp	run	interp	pass	
-std-models/dp-opt.cp	check	next	wrong-reject	check: program:55:44: E0806: nothing here says what `None` is an optional of; write the type
+std-models/dp-opt.cp	check	next	pass	
+std-models/dp-opt.cp	run	canonical	pass	
+std-models/dp-opt.cp	run	engine	pass	
+std-models/dp-opt.cp	run	interp	pass	
 std-models/dp-small.cp	check	next	unbuilt	check: program:40:27: E0302: expected `Array<a range with run-time ends, Int>`, found `Array<a range with run-time ends, Int>`
 std-models/dp-step.cp	check	next	unbuilt	check: std.dp: slice: type Yields
 std-models/dsu-parity-potential.cp	check	next	wrong-reject	check: program:78:72: E0201: no `sorted` in scope
@@ -14211,7 +14214,10 @@ std-models/dyn-bitset.cp	check	next	pass
 std-models/dyn-bitset.cp	run	canonical	pass	
 std-models/dyn-bitset.cp	run	engine	pass	
 std-models/dyn-bitset.cp	run	interp	pass	
-std-models/dynamic-order-tree.cp	check	next	wrong-reject	check: std.segtree:1995:20: E0606: `T` does not implement `Show`
+std-models/dynamic-order-tree.cp	check	next	pass	
+std-models/dynamic-order-tree.cp	run	canonical	pass	
+std-models/dynamic-order-tree.cp	run	engine	pass	
+std-models/dynamic-order-tree.cp	run	interp	pass	
 std-models/euler-tour-tree.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: EulerTourTree.new's param 1, a Struct(StructId(ItemNo(4031626193442942701)), [Struct(StructId(ItemNo(10133079486626526405)), [Do
 std-models/fenwick-variants.cp	check	next	pass	
 std-models/fenwick-variants.cp	run	canonical	pass	
@@ -14228,7 +14234,7 @@ std-models/flatmap.cp	run	cpp	pass
 std-models/flatmap.cp	run	engine	pass	
 std-models/flatmap.cp	run	interp	pass	
 std-models/flip.cp	check	next	timeout	the interpreter passed 10 s
-std-models/flow-matching.cp	check	next	wrong-reject	check: std.flow:2223:46: E0806: nothing here says what `None` is an optional of; write the type
+std-models/flow-matching.cp	check	next	wrong-reject	own: std.seq:117:72: E0603: this returns a value that borrows `p`: `p` is lent by the caller; return a `.clone()`
 std-models/flow-network.cp	check	next	unbuilt	check: std.flow:1442:13: slice: `for` takes `name in lo..hi`
 std-models/flush.cp	check	next	pass	
 std-models/flush.cp	run	canonical	pass	
@@ -14354,8 +14360,10 @@ std-models/math-trig.cp	run	canonical	pass
 std-models/math-trig.cp	run	cpp	pass	
 std-models/math-trig.cp	run	engine	pass	
 std-models/math-trig.cp	run	interp	pass	
-std-models/matrix-mat.cp	check	next	wrong-reject	check: program:196:42: E0806: nothing here says what `None` is an optional of; write the type
+std-models/matrix-mat.cp	check	next	wrong-reject	own: program:168:42: E0603: this returns a value that borrows `w`: `w` is gone when the fn returns
 std-models/matrix-sparse.cp	check	next	pass	
+std-models/matrix-sparse.cp	run	canonical	pass	
+std-models/matrix-sparse.cp	run	engine	pass	
 std-models/matrix-sparse.cp	run	interp	pass	
 std-models/matrix-xor.cp	check	next	wrong-reject	check: program:152:12: E0303: expected 1 arguments, found 0
 std-models/meld-heap.cp	check	next	pass	
@@ -14377,7 +14385,10 @@ std-models/merge-sort-tree.cp	run	canonical	pass
 std-models/merge-sort-tree.cp	run	cpp	pass	
 std-models/merge-sort-tree.cp	run	engine	pass	
 std-models/merge-sort-tree.cp	run	interp	pass	
-std-models/merge-trees.cp	check	next	wrong-reject	check: std.segtree:1905:19: E0606: `Z` does not implement `One`
+std-models/merge-trees.cp	check	next	pass	
+std-models/merge-trees.cp	run	canonical	pass	
+std-models/merge-trees.cp	run	engine	pass	
+std-models/merge-trees.cp	run	interp	pass	
 std-models/mo.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
 std-models/mod.cp	check	next	wrong-reject	check: std.mod:106:43: E0302: expected `0.._`, found `Int`
 std-models/ntt-convolve.cp	check	next	wrong-reject	check: program:168:18: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
@@ -14475,7 +14486,7 @@ std-models/search.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this re
 std-models/segtree.cp	check	next	wrong-reject	own: program:26:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/segtree2d.cp	check	next	wrong-reject	own: program:23:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/seq-fold.cp	check	next	timeout	the interpreter passed 10 s
-std-models/seq-gens.cp	check	next	wrong-reject	check: program:41:40: E0806: nothing here says what `None` is an optional of; write the type
+std-models/seq-gens.cp	check	next	wrong-reject	check: program:80:59: E0203: `()` has no `iter`
 std-models/seq-len.cp	check	next	pass	
 std-models/seq-len.cp	run	canonical	pass	
 std-models/seq-len.cp	run	cpp	pass	
@@ -14552,7 +14563,10 @@ std-models/write.cp	run	canonical	pass
 std-models/write.cp	run	cpp	pass	
 std-models/write.cp	run	engine	pass	
 std-models/write.cp	run	interp	pass	
-std-models/xor-trie.cp	check	next	unbuilt	check: std.bitset:1387:13: slice: `for` takes `name in lo..hi`
+std-models/xor-trie.cp	check	next	pass	
+std-models/xor-trie.cp	run	canonical	pass	
+std-models/xor-trie.cp	run	engine	pass	
+std-models/xor-trie.cp	run	interp	pass	
 std-ntt/convolve-2d-matches-the-loop.cp	check	next	pass	
 std-ntt/convolve-2d-matches-the-loop.cp	run	canonical	pass	
 std-ntt/convolve-2d-matches-the-loop.cp	run	cpp	pass	
@@ -14791,10 +14805,10 @@ std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9
 std-prefix/scan-at-position-folds-through.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
 std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-empty-list.cp	check	next	wrong-reject	check: program:5:16: E0302: expected `Cut<a range with run-time ends>`, found `Int`
-std-prefix/scan-fn-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 5, got: check: program:5:7: E0305: `Prefix<0..3, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/scan-fn-int-index-is-an-error.cp	check	next	pass	
 std-prefix/scan-fn-range-array-int-index-is-an-error.cp	check	next	pass	
 std-prefix/scan-index-by-another-domain.cp	check	next	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 5, got: check: program:5:7: E0305: `Prefix<0..3, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/scan-int-index-is-an-error.cp	check	next	pass	
 std-prefix/scan-int-index-is-cut.cp	check	next	pass	
 std-prefix/scan-int-index-is-cut.cp	run	canonical	pass	
 std-prefix/scan-int-index-is-cut.cp	run	engine	pass	
