@@ -154,8 +154,9 @@ print(split(ys))                      // ys moves in
 
 ## 3. Bindings and places
 
-- `let x = e` binds `x` to `e`; `x` can't be reassigned or mutated. (R05.3.1)
-- `var x = e` binds a mutable variable: `x = e2`, `x.push(..)`, `x[i] = ..`. (R05.3.2)
+- `let x = e` binds `x` to `e`; `x` can never be reassigned. (R05.3.1)
+- `var x = e` binds a variable that can be reassigned (`x = e2`) and, while it
+  holds an owned value, written (`x.push(..)`, `x[i] = ..`). (R05.3.2)
 - A **place** is a variable, a field (`s.f`), an element (`a[i]`), a slice
   (`a[r]`) or any projection result (§6). Places are what `mut` lends. (R05.3.3)
 - `let p = mut a[i]` names a place: `p += 1` writes `a[i]`. `p` is a `mut`
@@ -163,10 +164,30 @@ print(split(ys))                      // ys moves in
 - Reading an element or field binds a lend of it, not a copy, when the
   value is heap (`let row = rows[i]`: §6, `at` is a projection). A plain
   element copies (`let x = a[i]`). (R05.3.5)
+- **The right side decides the kind; the keyword decides only rebinding.**
+  A heap value is owned, a read lend or a `mut` lend (R6). `let` and `var`
+  bind whatever the right side is:
+
+  | Right side | Binds |
+  |---|---|
+  | a fresh or owned value: `[1, 2]`, `make(n)`, `ys.clone()` | owned |
+  | an owned variable `b` | owned: `b` moves (copies if plain) |
+  | any other heap place: `b[i]`, `b.f`, `b[l..r]`, `b.at(i)` | a read lend of `b` |
+  | a lent value: a parameter, a view, a `lends` result | the same lend, same sources |
+  | `mut place` | a `mut` lend of the place |
+
+  Hover and inlay hints show each binding's kind (decision 757). (R05.3.6)
+- **A `mut` lend is always written `mut`.** `let p = mut a.at(i)` is a `mut`
+  lend; `let x = a.at(i)` reads, even when `at` lends `mut`. A `mut` lend is
+  a name for a place, not a mutable variable: it is bound only by `let`,
+  since `p = v` on it writes the place. (R05.3.7)
+- **A `var` holds what was last assigned.** While that is a lent value the
+  `var` is lent (R7, R8): it can be read and reassigned, as in
+  `rest = rest.drop(1)`, but not written through. (R05.3.8)
 
 **R3. Mutation needs a mutable place.** Writing, pushing, calling a
-`mut self` method, or passing `mut x` requires `x` to be a `var`, a `mut`
-parameter, or a `mut` lend (`let p = mut ...`). `let` bindings and plain
+`mut self` method, or passing `mut x` requires `x` to be a `var` holding an
+owned value, a `mut` parameter, or a `mut` lend (`let p = mut ...`). `let` bindings and plain
 parameters are read-only all the way down.
 
 ## 4. Parameters and calls (R4)
@@ -238,12 +259,14 @@ are lent for the call and its result is owned unless it says `lends`. An
 owned result never keeps its source busy: the source is free again when
 the call returns. (R05.5.2)
 
-**A result that holds a type-parameter argument lends it.** Whether a
-`T` or `S` parameter is lent is only known at the call, so a generic fn
-whose result type keeps one, a struct field of that type, directly or
-through the type's generic arguments, needs no `lends`: each call whose
-argument for it is a heap value or `mut` lends that argument while the
-result lives, and a plain one (`MinCount(5)`) lends nothing. An owned
+**A result that keeps a type parameter lends through it when it is not
+plain at the call.** A generic fn whose result type keeps a `T`, directly,
+as a field or through generic arguments, needs no `lends`. At each call
+where `T` is not plain, every argument whose type mentions `T` (a `mut`
+one included) is lent while the result lives. Where `T` is plain, nothing is
+lent through it: `Acc<Int>.top()`, `MinCount(5)` and `a.first` on a
+`List<Int>` lend nothing, while `Heap<List<Int>>.top()` lends the heap.
+The signature and the call's types decide it, never the body (decision 758). An owned
 binding passed whole where it is read for the last time, as in
 `return Some(out)`, moves into the result and lends nothing.
 `filter(xs, p)` is a `Filtered<S, T>` whose `src: S` is `xs`, and
@@ -347,16 +370,15 @@ print(w.sum())
 ```
 Swap lines 3 and 4 and it compiles: `w` is dead before the write.
 
-**Binding a lent value.** `let ys = xs` with `xs` lent re-lends it (same
-sources, no copy). `var ys = xs` with `xs` a lent heap *parameter* is an
-error suggesting `xs.clone()`: its source is the caller's, so no local
-storage dies before it, and taking ownership would move out of the
-caller's value. A lent value made in the fn's own block may be kept in a
-`var` under R8. Plain values copy either way.
+**Binding a lent value.** `let ys = xs` and `var ys = xs` with `xs` lent
+re-lend it: same sources, no copy (R05.3.6). Writing through `ys` is an
+error suggesting `xs.clone()`, since `ys` owns nothing (R05.3.8). Plain
+values copy either way.
 
 **R8. Where a lent value may be kept.** A lent value may be bound by `let`, put in a field, or pushed into a container, **if that storage dies
 no later than every source**: it is declared in the same block as the
-sources or a block nested inside it, and after them. It may never be:
+sources or a block nested inside it, in either order (decision 760). It
+may never be:
 - returned, except from a fn declared `lends` (§6); (R05.7.8)
 - stored into anything reached through a parameter (a `mut` parameter's
   storage belongs to the caller); (R05.7.9)
@@ -506,11 +528,15 @@ a nested fn declared after a `var` may read and write it.
   (decision 471). Top-level names
   are not captures; any fn may use them (a fn that writes a top-level
   `var` has that effect at every call, R10). (R05.10.1)
-- **Mode.** A fn value that captures by reference is lent (R6), with the
-  captured variables as sources, so R8 limits where it can be kept: it can
-  be bound, passed, stored in a local `var` or struct, but not returned or
-  stored past those variables. A captured variable can't be moved while
-  the fn value is alive. (R05.10.2)
+- **Mode.** A capture made at the variable's last use, of a local the fn
+  value only reads, moves in (decision 759). A fn value whose captures are
+  all moved or copied is owned and may be returned or stored anywhere. A
+  fn value with any capture by reference, which includes every capture it
+  writes and every heap parameter, is lent (R6), with those variables as
+  sources, so R8 limits where it can be kept: it can be bound, passed,
+  stored in a local `var` or struct, but not returned or stored past those
+  variables. A variable captured by reference can't be moved while the fn
+  value is alive. (R05.10.2)
 - **Calls.** Captures are borrowed per call (R10), and `mut` captures are
   exclusive for that call: passing `mut a[l]` to a fn that also writes the
   captured `a` is an error. (R05.10.3)
@@ -534,11 +560,19 @@ inc()
 print(cnt)                  // fine: inc borrows cnt only during each call
 inc()
 ```
+```python
+fn adder(xs: List<Int>) -> (Int -> Int):
+    let base = xs.clone()
+    x => x + base[0]        // fine: base's last use; it moves into the lambda
+```
 <!-- rejects: E0603 -->
 ```python
 fn counter() -> (() -> Int):
     var c = 0
-    () => c                 // error: the lambda captures local c, so it can't be returned
+    fn next() -> Int:
+        c += 1
+        c
+    next                    // error: next writes local c, so it borrows c and can't be returned
 ```
 
 ## 10a. Caches: `@cache` fields
@@ -620,15 +654,19 @@ struct's name never does.
 
 ## 11. Top-level state
 
+A top-level `var` is allowed only in the program's main file; a module
+that declares one is an error, so a library fn touches only its arguments,
+its captures and top-level `let`s (decision 761). (R05.11.2)
+
 The file body is a fn (decision 6.1). Top-level `let`s are visible to
 every fn; a top-level `var` is visible to fns declared after it, which may
 write it. R10 treats such a fn's use of a top-level `var` as part of every
 call to it. No fn may store anything lent in a top-level `var` (R8); the file
 body's own statements may, under R8's block rule, since it is their block.
 
-A fn reads top-level state lent, as it reads a parameter: `let b = g`
-lends `g`, and `var b = g` on a heap `g` is E0608, since it would take `g`
-from the file body; `var b = g.clone()` is the copy. (R05.11.1)
+A fn reads top-level state lent, as it reads a parameter: `let b = g` and
+`var b = g` lend `g` (R05.3.6), and writing through `b` is E0403, since it
+owns nothing; `var b = g.clone()` is the copy. (R05.11.1)
 
 ## 12. How to evaluate a snippet
 
@@ -666,6 +704,12 @@ Earlier documents disagree with each other in places. This page picks:
 | Inline closures reusing the callee's `mut` borrow | allowed (5.4) | withdrawn | its client (`undo`/`with`) was deleted (5.8); it was the one unsound corner |
 | Mutable `let` aliases | left out of the first version (plan/19 §5.3) | `let p = mut a[i]` allowed | implemented and used by ports |
 | `let row = rows[i]` on a heap element | unclear (move? copy?) | a read lend | `at` is a `lends` fn; no special case for `[]` |
+| `var ys = xs` on a lent parameter | an error | a lent `var`; writing through it is the error | 757: the right side decides the kind |
+| `let p = a.at(i)` with `at` lending `mut` | a `mut` lend | a read; `let p = mut a.at(i)` lends | 757: every `mut` lend is written `mut` |
+| Generic results | lend every heap argument holding `T` | lend only where `T` is not plain at the call | 758 |
+| Returning a closure over a local | never | when each local is captured at its last use and only read | 759 |
+| Lent storage declared before its source | an error | allowed in the same block | 760: no destructors |
+| Top-level `var` in a module | allowed | main file only | 761 |
 | Interior mutability | `Comb` alone had it (19.10) | `@cache` fields, for any struct | no stdlib privilege; `Dsu.find` needs it too |
 
 ## 13a. Why, compared with Rust, and limits
@@ -702,8 +746,9 @@ Closest relatives: Hylo (mutable value semantics, `inout`, yield
 subscripts), Swift (non-escaping closures, exclusivity, `_modify`), Mojo
 (`read`/`mut`/`owned`), and second-class values (Osvald et al., 2016).
 
-**Not expressible, on purpose:** closures that outlive their captures
-(returned counters, stored callbacks); two owners of one mutable value
+**Not expressible, on purpose:** closures that outlive state they write
+(returned counters: use a struct) or borrow (callbacks stored past their
+sources); two owners of one mutable value
 (pass `mut x` per call); a paused generator (use `List(g)` for lockstep);
 a callee that takes ownership (`mut xs` plus `xs.take()`); pointers
 between nodes (domain indices). Closures of different types never share
@@ -932,9 +977,12 @@ bump()
 ```python
 fn counter() -> (() -> Int):
     var c = 0
-    () => c
+    fn next() -> Int:
+        c += 1
+        c
+    next
 ```
-<details><summary>Answer</summary>No. The lambda captures local <code>c</code>, so it is lent and can't be returned (R5, R8).</details>
+<details><summary>Answer</summary>No. <code>next</code> writes local <code>c</code>, so it captures <code>c</code> by reference, is lent and can't be returned (R05.10.2, R8). Written <code>() => c</code>, it only reads <code>c</code> at its last use, so <code>c</code> moves in and it compiles.</details>
 
 **19.**
 ```python
@@ -952,7 +1000,7 @@ let pick = (x: V, y: V) => if ws[x] <= ws[y]: x else: y
 var st = SegTree(pick.opt(), [V] v => Some(v))
 st[i] = Some(i)
 ```
-<details><summary>Answer</summary>Yes. <code>st</code> is lent from <code>ws</code> and declared after it in the same block (R8). (<code>SegTree</code>'s element type here is <code>V</code>.)</details>
+<details><summary>Answer</summary>Yes. <code>st</code> is lent from <code>ws</code> and lives in the same block (R8). (<code>SegTree</code>'s element type here is <code>V</code>.)</details>
 
 **21.**
 <!-- rejects: E0602 -->
@@ -1121,4 +1169,4 @@ for (l2, r2) in queries:
     best = a[l2..r2]
 print(best!.sum())
 ```
-<details><summary>Answer</summary>Yes: <code>best</code> is declared after <code>a</code>'s declaration in an enclosing block, so it dies first (R8), and <code>a</code> stays read-lent until line 4. The idiomatic version keeps the range (<code>var best: ?Range&lt;V&gt;</code>) so <code>a</code> isn't frozen meanwhile.</details>
+<details><summary>Answer</summary>Yes: <code>best</code> lives in the same block as <code>a</code> or one nested in it, so it dies no later (R8), and <code>a</code> stays read-lent until line 4. The idiomatic version keeps the range (<code>var best: ?Range&lt;V&gt;</code>) so <code>a</code> isn't frozen meanwhile.</details>

@@ -428,7 +428,6 @@ core-05/closure-arg-not-kept.cp	diagnostics(Typed)	E0603@3	-	J	next wrong
 core-05/closure-arg-reads-the-lent-place.cp	diagnostics(Program)	-	E0602@7	F	next wrong
 core-05/closure-capture-blocks-push.cp	diagnostics(Typed)	E0602@9	-	J	next wrong
 core-05/closure-capturing-a-view-keeps-its-source-lent.cp	diagnostics(Typed)	E0602@7	-	J	next wrong
-core-05/closure-not-returned.cp	diagnostics(Typed)	E0603@5	-	J	next wrong
 core-05/constructor-moves-owned-arg.cp	diagnostics(Typed)	E0608@6	-	J	next wrong
 core-05/copies-in-two-fns-stay-apart.cp	diagnostics(Program)	-	E0603@9	F	next wrong
 core-05/elements-maybe-same.cp	diagnostics(Typed)	E0601@4	-	J	next wrong
@@ -472,7 +471,6 @@ core-05/filter-map-walk-lends-parent.cp	diagnostics(Typed)	E0602@6	-	J	next wron
 core-05/filter-result-lends-its-source.cp	diagnostics(Typed)	E0602@7	-	J	next wrong
 core-05/fn-stores-lent-in-top-level-var.cp	diagnostics(Typed)	E0603@5	-	J	next wrong
 core-05/fn-var-binding-a-collected-global-is-a-move.cp	diagnostics(Typed)	E0608@9	-	J	next wrong
-core-05/fn-var-binding-a-global-is-a-move.cp	diagnostics(Typed)	E0608@6	-	J	next wrong
 core-05/for-over-a-bag-range-keeps-the-bag-lent.cp	diagnostics(Program)	E0602@6	E0602@5	J	next wrong
 core-05/for-over-a-bag-range-keeps-the-bag-lent.cp	diagnostics(Typed)	E0602@6	-	J	next wrong
 core-05/generator-holds-lent-arg.cp	diagnostics(Program)	E0602@7	E0501@4	J	next wrong
@@ -566,7 +564,6 @@ core-05/rb1-q04-push-while-row-lent.cp	diagnostics(Typed)	E0602@5	-	J	next wrong
 core-05/rb1-q05-return-lent-without-lends.cp	diagnostics(Typed)	E0603@3	-	J	next wrong
 core-05/rb1-q07-sort-closure-reads-target.cp	diagnostics(Typed)	E0602@4	-	J	next wrong
 core-05/rb1-q08-swap-unproven-distinct.cp	diagnostics(Typed)	E0601@7	-	J	next wrong
-core-05/rb1-q42-closure-escapes-local.cp	diagnostics(Typed)	E0603@5	-	J	next wrong
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	diagnostics(Program)	-	E0302@19 E0606@19	J	next wrong
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	diagnostics(Typed)	-	E0302@19 E0606@19	J	next wrong
 core-05/read-through-a-lend-copies-no-node.cp	diagnostics(Program)	-	E0501@18	J	next wrong

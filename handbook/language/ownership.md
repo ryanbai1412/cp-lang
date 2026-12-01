@@ -83,6 +83,14 @@ small values copy and heap values move; a parameter is a lend; what is
 built from a lend is lent; a live lend freezes its sources; and each call
 is one access to everything it touches.
 
+Every heap value you can name is one of three kinds: **owned**, a **read
+lend** or a **`mut` lend**. The right side of a binding decides which; the
+keyword only decides whether the name can be reassigned (`let` never,
+`var` yes). `let ys = xs` moves an owned `xs`, `let row = rows[i]` lends
+`rows`, and `let p = mut a[i]` is a `mut` lend: a name for the place
+`a[i]`, not a mutable variable, so `p += 1` writes `a[i]`. Hover and inlay
+hints show each binding's kind (decision 757).
+
 And one picture: every live lent value holds an arrow to the variables it
 borrows. A variable with an arrow at it is frozen (no writes under a read
 lend, no access at all under a `mut` lend). The arrow disappears at the
@@ -224,7 +232,7 @@ st[V.first!] = Some(V.first!)
 ```
 
 `st` holds a closure that reads `ws`, so `st` is lent from `ws`. It is
-declared after `ws` in the same block, so it dies first, and R8 allows it.
+in the same block as `ws`, so it dies no later, and R8 allows it.
 
 **Why:** a mode the compiler infers costs the contestant nothing to
 write. Hover shows which mode a binding has, and the errors name the
@@ -644,8 +652,10 @@ explain them (chapter 5 §13a):
    capturing it in a nested generator freezes it only per walk.
 4. A later use extends a lend, so an added `print` can break a write in
    between.
-5. Declaration order matters for R8: a lent value must be declared after
-   its sources.
+5. `let p = mut a[i]` is a name for a place, not a mutable variable: `p`
+   can't be reassigned, and `p = 5` writes `a[i]`. So a `mut` lend is never
+   a `var`, and a `lends mut` result is a `mut` lend only when bound with
+   `mut` (R05.3.7).
 6. A record gaining a heap field stops copying and starts moving.
 7. Re-walking a `mut`-lent generator reruns it against changed state
    (legal, linted).
@@ -715,3 +725,7 @@ Decisions: 5.1 to 5.14, 126, 128, 141, 144, 145, 148 in `decisions.md`.
 ## Changes
 
 - 2026-11-23: first version.
+- 2026-11-30: decisions 757 to 761: the right side decides a binding's
+  kind; generic results lend only through non-plain type parameters;
+  last-use read-only captures move into closures; R8's order clause is
+  gone; top-level `var`s only in the main file.

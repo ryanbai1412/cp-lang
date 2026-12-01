@@ -10420,3 +10420,34 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** A walk of a type parameter's fields is checked once, like any generic body. Each field has its own opaque type, which meets what a field-wise bound says: `where fields(T): Eq` (every field of `T` is an `Eq`), or, for walks in step over two types, `where fields(Ms): FromOp<fields(T)>` (the k-th field of `Ms` is a `FromOp` of the k-th field of `T`, and both have as many fields). A call checks the bound at its concrete types and says a failure at the call, naming the field. An unbounded walk may only move, lend or count its fields. This replaces the per-instance check of R08.2.13 (decision 734's instance types), and its own growth case of E0319 goes with it. R08.2.13.
 - **Why.** The same principle as 755. The per-instance walk was the one exception to R08.2.2, and it made a body's checked answer depend on its callees' instances: keys by caller chain, demand across instances, and a growth rule of its own. The 17 std walks need five uniform bounds (`Eq`, `Ord`, `Show`, `Hash`, `Read` or `Random`) and one field-wise one (`Each.monoid`). The editor can offer the bound the checker wants as a fix.
 - **Reverse.** Check a walk's fn at each list of concrete type arguments, as R08.2.13 did.
+
+
+## 757. The right side of a binding decides its kind; `let`/`var` decide only rebinding (check, 2026-11-30)
+
+- **Decision.** A heap value is owned, a read lend or a `mut` lend. `let x = e` and `var x = e` bind whatever `e` is: a fresh or owned value is owned, an owned variable moves (172), any other heap place is a read lend, a lent value is re-lent, and `mut place` is a `mut` lend. The keyword decides only whether `x` can be reassigned. A `var` holds what was last assigned; while that is lent it can be read and reassigned but not written through (E0403, suggesting `.clone()`). A `mut` lend is always written `mut`, at the binding too: `let p = mut a.at(i)`; without `mut`, `a.at(i)` is read even when `at` lends `mut`. A `mut` lend is bound only by `let`, since `p = v` on it writes the place. Hover and inlay hints show each binding's kind. R05.3.6 to R05.3.8, R05.11.1.
+- **Why.** Ryan (2026-11-30) found the binding forms confusing: "if I look at a let statement, I actually can't tell you if this let is ... a normal variable ... a lend, or ... a lend mute." One rule for all of them replaces the special case where `var ys = xs` on a lent parameter was an error but a lent `var` made locally was not. Of the alternatives (a `ref` keyword, Swift-style no local lends, Rust-style `&` on every lend), Ryan picked keeping the syntax and showing the kind in the editor: `mut` then means one thing everywhere, "lend this place mutably".
+- **Reverse.** `var` always owns, and a lent view consumed from the front is held by index.
+
+## 758. A generic result lends an argument only through a type parameter that is not plain at the call (check, 2026-11-30)
+
+- **Decision.** R05.5.3 is decided per type parameter, not per argument: a call lends the arguments whose types mention `T` only when the result keeps a `T` and `T` is not plain at that call. `Acc<Int>.top()`, `MinCount(5)` and `a.first` on a `List<Int>` lend nothing; `Heap<List<Int>>.top()` lends the heap. Only the signature and the call's types decide it, never the body (755). R05.5.3.
+- **Why.** The per-argument rule lent `self` whenever `self` was a heap value, so reading a plain `T` out of a std container froze the container (corpus A12.4, A12.7). Making bare-`T` results owned unless they say `lends` is exact, but about 100 to 150 of std's 344 bare-`T` results would need `-> lends`, the cost 621 already rejected at 27.
+- **Reverse.** A result lends every heap argument holding its type parameter, as before; or results are owned unless declared `lends`.
+
+## 759. A capture made at the variable's last use, and only read, moves into the closure (check, 2026-11-30)
+
+- **Decision.** A closure or nested fn made at the last use of a local it captures, and that only reads it, takes that local by move (172); a closure whose captures are all moved or copied is owned and may be returned or stored anywhere. A capture the closure writes, or one of a parameter (the caller's value), stays by reference, so the closure is lent as before. R05.10.2.
+- **Why.** Returning a closure over a local (`let base = xs.clone(); x => x + base[0]`) was always rejected (corpus A12.5), though nothing can observe the local afterwards. The last-use move is the rule `let ys = xs` already follows. Writes stay by reference: a closure that owns state it changes across calls is a stateful object, which this language spells as a struct.
+- **Reverse.** Every capture of a local `var` or heap value is by reference, and such closures can't be returned.
+
+## 760. Lent storage need not be declared after its sources (check, 2026-11-30)
+
+- **Decision.** R8 keeps "in the same block as the sources or one nested inside it" and drops "and after them". R05.7.8.
+- **Why.** The order clause guarded storage that outlives a source. There are no destructors (R02.6.2) and a lend freezes its sources until its last use (R7), so storage declared earlier in the same block can't observe a source after it changes. It was handbook sharp edge 5.
+- **Reverse.** Restore the order clause.
+
+## 761. Top-level `var`s only in the main program (check, 2026-11-30)
+
+- **Decision.** A module other than the program's main file may not declare a top-level `var`. A library fn then touches only its arguments, its captures and top-level `let`s, all of which its signature or enclosing fn shows; R10's effects of top-level state stay within the main file. R05.11.2.
+- **Why.** Ryan (2026-11-30): writing top-level state from library code has almost no good use, and it is the one way a library fn's effects leave its signature. Std has no top-level `var`. Captured locals in nested fns (a `dfs` writing the enclosing `low`) stay allowed: their effects never leave the enclosing fn.
+- **Reverse.** Any module may declare a top-level `var`.

@@ -109,9 +109,11 @@ xs.sort(by: x =>                            // block lambda
   writes, for the call's duration. So a closure may mutate captured
   `var`s, two closures may capture the same `var`, and the borrow rules
   are checked at each call site (chapter 5). (R06.2.1)
-- A captured variable cannot be moved while the closure is alive, and a
-  closure cannot outlive what it captures (it cannot be returned past
-  them, stored in an outer `var`, or put in a longer-lived field). (R06.2.2)
+- A variable captured by reference cannot be moved while the closure is
+  alive, and such a closure cannot outlive it (it cannot be returned past
+  it, stored in an outer `var`, or put in a longer-lived field). A local
+  captured at its last use and only read moves in instead, so the closure
+  owns it (R05.10.2). (R06.2.2)
 - A `let`-bound lambda may call itself; a `var` binding cannot. When
   recursion leaves the return type open, annotate: `(n: Int) -> Int =>`. (R06.2.3)
 - There is no `pure` and no `mut fn` marker. Purity that a library needs

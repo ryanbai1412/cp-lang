@@ -66,3 +66,13 @@ why = "known red before decision 754; not yet triaged"
 [[block]]
 id = "lib/ops-ranges.md#orders-make-min-and-max-monoids:1"
 why = "known red before decision 754; not yet triaged"
+
+[[block]]
+id = "core/05-ownership.md#10:3"
+decision = 759
+why = "a closure made at a read-only local's last use moves it in"
+
+[[block]]
+id = "core/05-ownership.md#14:18"
+decision = 759
+why = "a closure made at a read-only local's last use moves it in"

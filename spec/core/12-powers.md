@@ -105,7 +105,7 @@ full model with exercises is `spec/core/05-ownership.md`):
    borrows every source its parts borrow. (R12.4.9)
 3. A lent value lives until its last use. It may be kept in a `let`, `var`,
    field or container that dies no later than its sources (same or inner
-   block, declared after them); never returned except by a fn declared
+   block, in either order); never returned except by a fn declared
    `lends`, stored through a parameter, or stored in a top-level `var`. (R12.4.10)
 4. While it lives its sources are lent: a read lend forbids writing,
    resizing or moving them, and a `mut` lend excludes every other access.
