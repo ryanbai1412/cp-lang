@@ -10396,3 +10396,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** Decision 178, extended in three ways. (1) Each construction site has its own layout, joined along data flow, so a `.key` read in one place keeps the key only for the entries that reach it. (2) A written `Eq`, `Ord`, `Hash` or `Show` impl reads only the fields its body reads. (3) The layout module decides, so every engine agrees. R13.2.14.
 - **Why.** Entries (749) carry a key that most uses never read. A value-only `a.sorted()` must sort plain values, and the same holds for user tuples like `(d, v, parent)`. Hand-lowered C++ model (g++ 11 `-O2`, `max` over 20M `Int64`): 16.5 ms for today's `max`, 16.5 ms for an entry read for its value only, 20.5 ms when `.key` is read.
 - **Reverse.** Drop fields per type only, as in 178.
+
+## 753. Entries order by value, then key (stdlib, 2026-11-30)
+
+- **Decision.** `Entry<K, T>`'s written `Ord` compares `val`, then `key`. `Eq` and `Hash` read both fields. R07.9.14; case `core-07/entry-orders-by-value-then-key.cp` (gap).
+- **Why.** Ryan (2026-11-30): getting "min value, then min key" and "min value, max key" should both be easy. The first is the natural order, `a.items.min()` or a stable `a.items.sorted()`; the second is the existing `ties: Ties.Last`. It also gives prefix-minimum keys through `a.items.scan(min)`.
+- **Reverse.** Entries are unordered, and every fold over them names `by:`.

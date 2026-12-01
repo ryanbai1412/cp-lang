@@ -1248,6 +1248,7 @@
         "core-07/entry-max-key-is-the-source-key.cp": "fail",
         "core-07/entry-never-reads-as-its-key.cp": "fail",
         "core-07/entry-optional-key-chains.cp": "fail",
+        "core-07/entry-orders-by-value-then-key.cp": "fail",
         "core-07/entry-place-answers-stay-keys.cp": "pass",
         "core-07/entry-reads-as-its-value-at-operators-and-members.cp": "fail",
         "core-07/filter-not-indexed.cp": "pass",
@@ -4345,11 +4346,11 @@
         }
       ],
       "counts": {
-        "fail": 30,
+        "fail": 31,
         "pass": 4300
       },
       "passed": 4300,
-      "total": 4330
+      "total": 4331
     },
     "corpus": {
       "cases": {

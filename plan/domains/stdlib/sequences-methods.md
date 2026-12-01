@@ -19,8 +19,9 @@ Notation:
 
 ## Core types and capability traits
 
-- `Entry<K, T>`: fields `key`, `val`. Reads as `T`, opens as `(k, x)`, and
-  is a place on an `Indexed` source. **new**
+- `Entry<K, T>`: fields `key`, `val`. Reads as `T`, opens as `(k, x)`,
+  orders by `val` then `key` (decision 753), and is a place on an
+  `Indexed` source. **new**
 - `Seq<T>`: `for x in s`, plus `type Hit = T`. **changed** (`Hit`)
 - `Keyed<K, T>`: `s.items -> yields Entry<K, T>` and
   `type Hit = Entry<K, T>`. **changed** (was `(K, T)`)
@@ -171,7 +172,5 @@ These are sequence operations with string-specific needles.
 - **Two generators in lockstep:** `zip(List(g), h)` until ports show it
   hurts.
 - **`yield from`:** write `for x in g: yield x`.
-- **Prefix minimum keys** (`a.items.scan(min)`): needs `Entry` to order by
-  `val` (open question).
 - **Grid helpers** (`transpose`, `col`, rectangle slices) belong to
   `std.grid`, not this list.

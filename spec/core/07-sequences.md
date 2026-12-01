@@ -402,6 +402,14 @@ a `// gap:` line until the engines implement entries.
   `s.items` on a `Keyed<K, T>` walks entries, and a tuple pattern opens
   one in field order (R02.5.5), so `for (i, x) in s.items` reads as
   before. (R07.9.7)
+- **Entries order by `val`, then `key`** (decision 753).
+  - `a.items.min()` is the smallest value at its smallest key, and
+    `a.items.sorted()` is a stable value sort.
+  - The smallest value at its largest key is `a.min(ties: Ties.Last)`.
+  - Any other order names it:
+    `a.items.sorted(by: e => (e.val, desc(e.key)))`.
+  - Equality and hashing read both fields.
+  (R07.9.14)
 - **A fold that finds one element answers the receiver's `Hit`.**
   - `Seq<T>` declares `type Hit = T`, and a `Keyed<K, T>` impl chooses
     `type Hit = Entry<K, T>`.
