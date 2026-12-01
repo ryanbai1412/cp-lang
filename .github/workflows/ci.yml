@@ -26,6 +26,32 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # The architecture rules (handbook/design/v2/08-enforcement.md): `cargo xtask arch`
+  # against the tip before this push, so a dependency edge, purity hit or name gate the
+  # allowlist doesn't hold fails, and so does a raised arch-allow.toml count. It replaced
+  # the debt-ratchet part. Builds only the dependency-free xtask crate: seconds.
+  arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache: false
+      - name: cargo xtask arch
+        env:
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          base=""
+          if [ -n "$BASE_REF" ] && git fetch -q --depth=1 origin "$BASE_REF"; then
+            base=FETCH_HEAD
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+              && git fetch -q --depth=1 origin "$BEFORE"; then
+            base="$BEFORE"
+          fi
+          cargo xtask arch ${base:+--base "$base"}
+
   # --fast split into parallel jobs (CPL_GATE_PART in scripts/check.sh): the
   # checks, the corpus packages' static modes, fmt_check, the conformance ratchet in suite shards (diff, cold after a codegen
   # change, split three ways), and the doctests. The workspace tests run in
@@ -36,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, corpus, fmt, "conform:conformance+spec-blocks", "conform:diff@1/5", "conform:diff@2/5", "conform:diff@3/5", "conform:diff@4/5", "conform:diff@5/5", "conform:corpus+docs", "tests:doc", ratchet, "lists@1/16", "lists@2/16", "lists@3/16", "lists@4/16", "lists@5/16", "lists@6/16", "lists@7/16", "lists@8/16", "lists@9/16", "lists@10/16", "lists@11/16", "lists@12/16", "lists@13/16", "lists@14/16", "lists@15/16", "lists@16/16"]
+        part: [checks, corpus, fmt, "conform:conformance+spec-blocks", "conform:diff@1/5", "conform:diff@2/5", "conform:diff@3/5", "conform:diff@4/5", "conform:diff@5/5", "conform:corpus+docs", "tests:doc", "lists@1/16", "lists@2/16", "lists@3/16", "lists@4/16", "lists@5/16", "lists@6/16", "lists@7/16", "lists@8/16", "lists@9/16", "lists@10/16", "lists@11/16", "lists@12/16", "lists@13/16", "lists@14/16", "lists@15/16", "lists@16/16"]
     timeout-minutes: 20
     permissions:
       contents: read
