@@ -96,7 +96,6 @@
 "crates/cpl-next-decls/src/modules.rs" = 9
 "crates/cpl-next-decls/src/sym.rs" = 1
 "crates/cpl-next-decls/src/synth.rs" = 2
-"crates/cpl-next-decls/src/views.rs" = 1
 "crates/cpl-next-engine/src/peep.rs" = 1
 "crates/cpl-next-ir/src/last.rs" = 3
 "crates/cpl-next-ir/src/layout.rs" = 1

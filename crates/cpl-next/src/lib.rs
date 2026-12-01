@@ -464,9 +464,7 @@ impl<'a> Reached<'a> {
         fns: &[ir::FuncKey],
         events: bool,
     ) -> (inst::Program, Vec<inst::Reach>) {
-        let given: HashMap<ir::FuncKey, ir::Func<ty::Ty>> = (self.top.funcs.iter())
-            .map(|f| (f.key.clone(), f.clone()))
-            .collect();
+        let given = inputs::Given::of(&self.top.funcs);
         let v = inst::Inputs {
             items: self.items,
             names: self.names,

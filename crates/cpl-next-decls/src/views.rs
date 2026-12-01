@@ -9,11 +9,8 @@ use crate::decls::{
 };
 use crate::sym::Sym;
 use cpl_next_base::msg::Msg;
-use cpl_next_ir::ir::{Func, FuncKey};
-use cpl_next_ir::whole::GlobalId;
 use cpl_next_syntax::grammar::{Decorator, RoleMember};
-use cpl_next_ty::ty::{FnId, FnRef, SetAdds, SetTy, StructId, TraitId, Ty};
-use std::collections::HashMap;
+use cpl_next_ty::ty::{FnId, StructId, TraitId, Ty};
 
 /// The part of the signatures a written type is converted against, each table read by key.
 /// Decls reads it while it is still building the rest of the signatures.
@@ -337,17 +334,6 @@ impl TopLevel for Decls {
     }
 }
 
-/// `summary(ItemId)`: what a fn's body adds to its set parameters, read without checking it.
-pub trait Summaries {
-    /// What `f`'s body adds to its `slot`-th set parameter, if anything.
-    fn adds(&self, f: FnId, slot: usize) -> Option<SetTy>;
-    /// What the top level puts in the `k`-th set of global `g`'s type.
-    fn global_set(&self, g: GlobalId, k: usize) -> Option<SetTy>;
-    /// The call and result slot whose sets a `SetTy::AddedAt(c)` names; none for a call in
-    /// code that never runs.
-    fn added_at(&self, c: cpl_next_ty::ty::AddedId) -> Option<(FnRef, usize)>;
-}
-
 /// The impl one trait's call takes at one type: its index and the type arguments its head binds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chosen {
@@ -391,11 +377,6 @@ pub trait Bodies {
     fn source(&self, at: &cpl_next_base::ids::SourceId) -> &crate::modules::Text;
     /// The source text `at` covers.
     fn text(&self, at: &cpl_next_base::ids::SourceId) -> &str;
-}
-
-/// `generic(ItemId)`: one fn's generic IR.
-pub trait Generics {
-    fn generic(&self, key: &FuncKey) -> Option<&Func<Ty>>;
 }
 
 impl Items for Decls {
@@ -801,24 +782,6 @@ impl Methods for Decls {
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
         self.trait_fns(tr)
-    }
-}
-
-impl Summaries for SetAdds {
-    fn adds(&self, f: FnId, slot: usize) -> Option<SetTy> {
-        self.params.get(&(f, slot)).cloned()
-    }
-    fn global_set(&self, g: GlobalId, k: usize) -> Option<SetTy> {
-        self.globals.get(&(g.0, k)).cloned()
-    }
-    fn added_at(&self, c: cpl_next_ty::ty::AddedId) -> Option<(FnRef, usize)> {
-        self.calls.get(&c).cloned()
-    }
-}
-
-impl Generics for HashMap<FuncKey, Func<Ty>> {
-    fn generic(&self, key: &FuncKey) -> Option<&Func<Ty>> {
-        self.get(key)
     }
 }
 

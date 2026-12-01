@@ -2,9 +2,10 @@
 use cpl_next_base::sym::Sym;
 use cpl_next_decls::decls::{Owner, SelfMode};
 use cpl_next_decls::views::Signatures;
+use cpl_next_ir::ir::{Func, FuncKey};
 use cpl_next_ty::roles::Role;
 use cpl_next_ty::ty::{FnId, StructId, TraitId, Ty};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 /// Ownership's view of the declarations.
 pub(crate) struct OwnView<'a>(pub &'a dyn Signatures);
@@ -65,5 +66,20 @@ impl cpl_next_own::OwnInputs for OwnView<'_> {
     }
     fn role_struct(&self, r: Role) -> Option<StructId> {
         self.0.role_struct(r)
+    }
+}
+
+/// The program's lowered fns, which link reads by key.
+pub(crate) struct Given(pub HashMap<FuncKey, Func<Ty>>);
+
+impl Given {
+    pub(crate) fn of(fs: &[Func<Ty>]) -> Self {
+        Given(fs.iter().map(|f| (f.key.clone(), f.clone())).collect())
+    }
+}
+
+impl cpl_next_link::Generics for Given {
+    fn generic(&self, key: &FuncKey) -> Option<&Func<Ty>> {
+        self.0.get(key)
     }
 }

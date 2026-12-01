@@ -4,19 +4,21 @@ use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_decls::decls::{Choice, ImplIdx, TraitRef};
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::sym::Sym;
-use cpl_next_decls::views::{Generics, ImplChoice, Items, Names, Summaries};
+use cpl_next_decls::views::{ImplChoice, Items, Names};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{DomainOp, Intrinsic};
 use cpl_next_ir::order::Ordered;
 use cpl_next_ir::whole::{Dom, DomValue, GlobalId};
 use cpl_next_ty::intr::Intr;
 use cpl_next_ty::ty::*;
+pub use inputs::{Generics, Summaries};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
 use sets::{Added, Frame, Gather, Grown, Read};
 
+mod inputs;
 mod reach;
 pub use reach::{join_adds, Chain, NoBodies, Reach, Reachable, Reached};
 mod canon;
