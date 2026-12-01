@@ -641,3 +641,14 @@ fn a_test_runs_the_lines_that_declare() {
         .collect();
     assert_eq!(judged, [false, false, true, false, true, false, false]);
 }
+
+#[test]
+fn a_generator_may_yield_lent_items() {
+    let src = "fn each(self, b: Int) -> yields lends(self) Int:\n    yield b\n";
+    let [ast::Decl::Fn(f)] = &decls(src)[..] else {
+        panic!()
+    };
+    let ret = f.ret().unwrap();
+    assert!(ret.is_yields() && ret.lends() && !ret.lends_mut() && ret.ty().is_some());
+    assert_eq!(texts(ret.lend_sources().unwrap().names()), ["self"]);
+}

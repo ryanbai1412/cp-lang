@@ -88,3 +88,9 @@ reason = "an instance of Seq.count over inline `[domain S]` keys holds an error 
 opened = "2026-12-01"
 step = "p1.8"
 renewals = 0
+[[debt]]
+item = "status: next/a_own_26_owned_generic_result_cannot_keep_a_lend.cp check next"
+reason = "decision 763's explicit result lends replace decision 758's inference in p1.7.2 (lent type-argument marks)"
+opened = "2026-12-01"
+step = "p1.7"
+renewals = 0

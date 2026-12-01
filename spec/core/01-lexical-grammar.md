@@ -470,7 +470,7 @@ use_decl    := 'pub'? 'use' path ('.' '{' NAME (',' NAME)* ','? '}')? NL
 fn_decl     := 'pub'? 'fn' fn_name generics? '(' params? ')' ret? where?
                (block | '=' expr NL)
 fn_name     := NAME | '(' param ')' BINOP '(' param ')'     // operator fns
-ret         := '->' ('yields' | 'lends' lend_src? 'mut'?)? type   // fn types too
+ret         := '->' 'yields'? ('lends' lend_src? 'mut'?)? type   // fn types too; `yields lends mut` is rejected (R05.9.2)
 lend_src    := '(' NAME (',' NAME)* ')'
 params      := param (',' param)* (';' param (',' param)*)? ','?
 param       := ('mut' | 'var')? (WORD NAME | pattern | 'self') (':' type)? ('=' expr)?

@@ -418,7 +418,7 @@ impl Parser<'_> {
         self.finish();
     }
 
-    /// `-> T`, `-> yields T`, `-> lends mut T`: a fn's result and a fn
+    /// `-> T`, `-> yields T`, `-> yields lends(a) T`, `-> lends mut T`: a fn's result and a fn
     /// type's alike.
     pub(super) fn ret(&mut self) {
         let bare_lends = self.at(T::Lends);
@@ -437,10 +437,17 @@ impl Parser<'_> {
         }
         if self.word() == Some(W::Yields) {
             self.bump();
-        } else if self.eat(T::Lends) {
+        }
+        if self.eat(T::Lends) {
             if self.at(T::LParen) {
                 self.list(NodeKind::LendSrc, T::RParen, "the lent sources", |p| {
-                    p.name("a parameter's name");
+                    if p.at(T::SelfKw) {
+                        p.start(NodeKind::Name);
+                        p.bump();
+                        p.finish();
+                    } else {
+                        p.name("a parameter's name");
+                    }
                 });
             }
             self.eat(T::Mut);

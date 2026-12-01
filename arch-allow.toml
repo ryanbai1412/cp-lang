@@ -95,7 +95,7 @@
 "crates/cpl-next-check/src/stmt.rs" = 1950
 "crates/cpl-next-check/src/unify.rs" = 1775
 "crates/cpl-next-cpp/src/lib.rs" = 1600
-"crates/cpl-next-decls/src/decls.rs" = 2175
+"crates/cpl-next-decls/src/decls.rs" = 2150
 "crates/cpl-next-decls/src/decls/collect.rs" = 1700
 "crates/cpl-next-decls/src/decls/forms.rs" = 950
 "crates/cpl-next-decls/src/decls/impls.rs" = 1400
@@ -169,7 +169,7 @@
 "crates/cpl-next-cpp/src/lib.rs::emit" = 120
 "crates/cpl-next-cpp/src/lib.rs::expr" = 110
 "crates/cpl-next-db/src/db.rs::fetch" = 130
-"crates/cpl-next-decls/src/decls.rs::add_fn" = 540
+"crates/cpl-next-decls/src/decls.rs::add_fn" = 510
 "crates/cpl-next-decls/src/decls.rs::outer_view" = 120
 "crates/cpl-next-decls/src/decls.rs::rest_forms" = 150
 "crates/cpl-next-decls/src/decls.rs::walk" = 120

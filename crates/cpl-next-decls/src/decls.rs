@@ -27,6 +27,7 @@ mod marks;
 mod names;
 mod overload;
 pub mod read;
+mod result;
 mod structs;
 mod trait_impl;
 mod tyconv;
@@ -109,7 +110,8 @@ pub struct FnDecl {
     /// A fn that runs the caller's code in the middle of its own: a generator (`yields T`,
     /// `false`) or a lender (`lends T`, `true`).
     pub region: Option<(bool, Ty)>,
-    /// A read `lends T` result: the parameters it borrows, receiver first (R05.6.1).
+    /// A read `lends T` result, or a generator's `yields lends T` items: the parameters they
+    /// borrow, receiver first (R05.6.1, R05.9.2).
     pub lends: Option<Vec<usize>>,
     pub body: Body,
     /// What `= @intrinsic(id)` is, when that is its body.
@@ -1458,46 +1460,12 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         ret_doms.insert(d.syms.intern(c), t);
     }
     cx.doms = tyconv::Doms::of(&ret_doms);
-    let mut region = None;
-    let mut lends = None;
-    let ret = match (&f.ret, &f.lends) {
-        (Some(t), Some((true, _))) => {
-            region = Some((true, conv_form(&mut cx, t, &mut errors)));
-            Ty::Unit
-        }
-        // A read lend is the fn's value, which borrows every source it names, or every parameter.
-        (Some(t), Some((false, sources))) => {
-            let receiver = (self_mode != SelfMode::None).then_some(self_name);
-            let names: Vec<Sym> = receiver
-                .into_iter()
-                .chain(param_syms.iter().copied())
-                .collect();
-            let mut from = Vec::new();
-            for (s, at) in sources {
-                match names.iter().position(|n| n == s) {
-                    Some(i) => from.push(i),
-                    None => errors.push(Msg::at(
-                        item.at(*at),
-                        Msg::verdict(
-                            cpl_diag::codes::UNRESOLVED_NAME,
-                            format!("`{}` is not a parameter", d.syms.text(*s)),
-                        ),
-                    )),
-                }
-            }
-            if sources.is_empty() {
-                from = (0..names.len()).collect();
-            }
-            lends = Some(from);
-            conv_form(&mut cx, t, &mut errors)
-        }
-        (Some(t), None) if f.yields => {
-            region = Some((false, conv_form(&mut cx, t, &mut errors)));
-            Ty::Unit
-        }
-        (Some(t), None) => conv_form(&mut cx, t, &mut errors),
-        (None, _) => sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()),
-    };
+    let receiver = (self_mode != SelfMode::None).then_some(self_name);
+    let (ret, region, lends) =
+        match result::of(&mut cx, f, receiver, &param_syms, &item, &mut errors) {
+            Some(r) => (r.ret, r.region, r.lends),
+            None => (sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()), None, None),
+        };
     let n_ret_sets = (sig.as_ref().filter(|_| f.ret.is_none()))
         .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);
     let (mut bounds, mut implied) = (Vec::new(), Vec::new());

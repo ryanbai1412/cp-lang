@@ -8874,6 +8874,10 @@ next/a_gen_21_continue_in_plain_loop.cp	run	canonical	pass
 next/a_gen_21_continue_in_plain_loop.cp	run	cpp	pass	
 next/a_gen_21_continue_in_plain_loop.cp	run	engine	pass	
 next/a_gen_21_continue_in_plain_loop.cp	run	interp	pass	
+next/a_gen_40_yields_lends_names_its_source.cp	check	next	pass	
+next/a_gen_40_yields_lends_names_its_source.cp	run	canonical	pass	
+next/a_gen_40_yields_lends_names_its_source.cp	run	engine	pass	
+next/a_gen_40_yields_lends_names_its_source.cp	run	interp	pass	
 next/a_io_02_nbsp_is_not_whitespace.cp	check	next	pass	
 next/a_io_02_nbsp_is_not_whitespace.cp	run	canonical	pass	
 next/a_io_02_nbsp_is_not_whitespace.cp	run	cpp	pass	
@@ -9020,6 +9024,7 @@ next/a_own_24_copy_in_its_turn.cp	run	cpp	pass
 next/a_own_24_copy_in_its_turn.cp	run	engine	pass	
 next/a_own_24_copy_in_its_turn.cp	run	interp	pass	
 next/a_own_25_nested_fn_writes_a_capture_a_view_lends.cp	check	next	pass	
+next/a_own_26_owned_generic_result_cannot_keep_a_lend.cp	check	next	wrong-accept	wanted E0603 on line 8, ran and printed: 1
 next/a_range_rt_01_store_above_end.cp	check	next	pass	
 next/a_range_rt_01_store_above_end.cp	run	canonical	pass	
 next/a_range_rt_01_store_above_end.cp	run	cpp	pass	
@@ -10286,6 +10291,7 @@ next/n_lends_05_every_path_lends.cp	run	canonical	pass
 next/n_lends_05_every_path_lends.cp	run	cpp	pass	
 next/n_lends_05_every_path_lends.cp	run	engine	pass	
 next/n_lends_05_every_path_lends.cp	run	interp	pass	
+next/n_lends_06_generator_yields_no_place.cp	check	next	pass	
 next/n_lends_result_is_lent.cp	check	next	pass	
 next/n_lends_result_is_lent.cp	run	canonical	pass	
 next/n_lends_result_is_lent.cp	run	cpp	pass	

@@ -90,7 +90,7 @@ nodes! {
     OpFnName,
     ParamList,
     Param,
-    /// `-> T`, `-> yields T`, `-> lends(a) mut T`.
+    /// `-> T`, `-> yields T`, `-> yields lends(a) T`, `-> lends(a) mut T`.
     RetType,
     /// `(a, b)` in `lends(a, b)`.
     LendSrc,
@@ -789,8 +789,11 @@ impl RetType {
 }
 
 impl LendSrc {
+    /// The lent parameters, `self` included.
     pub fn names(&self) -> impl Iterator<Item = SyntaxToken> + '_ {
-        names_in(&self.0)
+        (self.0.children().filter(|n| n.kind() == NodeKind::Name)).filter_map(|n| {
+            (n.tokens()).find(|t| matches!(t.kind(), TokenKind::Ident | TokenKind::SelfKw))
+        })
     }
 }
 
