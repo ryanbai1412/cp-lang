@@ -11,6 +11,17 @@ pub struct TopValueId(pub crate::ids::ItemNo);
 /// A struct declaration: an index into `Decls::structs`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct StructId(pub crate::ids::ItemNo);
+/// An impl, written or derived, keyed by the item it is written at and its place among that
+/// item's impls.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct ImplId(pub crate::ids::ItemNo);
+/// An impl's place in one lookup: decls' impl `i`, or row `i` of the layer checking a body. It
+/// keys one answer, never a stored table.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum ImplIdx {
+    Decl(ImplId),
+    Row(usize),
+}
 /// A trait declaration: an index into `Decls::traits`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TraitId(pub crate::ids::ItemNo);
@@ -627,7 +638,7 @@ macro_rules! numbered {
         }
     )*};
 }
-numbered!(FnId, StructId, TraitId, TopValueId);
+numbered!(FnId, StructId, TraitId, TopValueId, ImplId);
 
 /// What a value holds, the one answer to "is it plain" and "does it hold storage" (R1).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]

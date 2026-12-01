@@ -21,13 +21,7 @@ fn field(items: &dyn Items, s: StructId, name: Sym) -> Option<usize> {
     (items.s(s).fields.iter()).position(|(f, _)| *f == name)
 }
 
-/// An impl's place in one lookup: decls' impl `i`, or row `i` of the layer checking a body. It
-/// keys one answer, never a stored table.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum ImplIdx {
-    Decl(ImplId),
-    Row(usize),
-}
+pub use cpl_next_ty::ty::ImplIdx;
 
 impl Decls {
     /// `r` with each parameter it leaves out given its default, for `self_ty` as `Self` (R08.1.1).

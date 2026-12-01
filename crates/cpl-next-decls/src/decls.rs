@@ -312,10 +312,7 @@ pub struct ContextId(pub cpl_next_base::ids::ItemNo);
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct AliasId(pub cpl_next_base::ids::ItemNo);
 
-/// An impl, written or derived, keyed by the item it is written at and its place among that
-/// item's impls; like the other ids it orders nothing.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct ImplId(pub cpl_next_base::ids::ItemNo);
+pub use cpl_next_ty::ty::ImplId;
 /// `type Name<G> = T`: `T` is read in its module's names, where `Name` itself means what it means
 /// outside (R02.6.2).
 #[derive(Clone, PartialEq)]
