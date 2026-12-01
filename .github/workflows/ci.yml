@@ -76,6 +76,8 @@ jobs:
         with:
           tools: cargo-nextest@0.9.152
       - run: cargo xtask test --all
+      # counter.check-work: the reference files' query keys and C++ bytes only fall.
+      - run: cargo xtask work
       - name: cpl-next's corpus-walking integration tests
         run: >-
           cargo nextest run --profile gate -p cpl-next
@@ -112,10 +114,17 @@ jobs:
       - name: wall time and slowest tests
         if: ${{ !cancelled() }}
         run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
+      # bench.corpus-front: this shard's front-end p95 and max; `cpl-cases front` over every
+      # shard's front.tsv gives the corpus's.
+      - name: front-end times
+        if: ${{ !cancelled() }}
+        run: cargo run -q -p cpl-cases --bin cpl-cases -- front target/cpl-next/shard-*/front.tsv >> "$GITHUB_STEP_SUMMARY" || true
       # The shard's rows, C++ ones included, for merging into tests/status.tsv.
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: status-${{ strategy.job-index }}
-          path: target/cpl-next/shard-*/status.tsv
+          path: |
+            target/cpl-next/shard-*/status.tsv
+            target/cpl-next/shard-*/front.tsv
           retention-days: 7

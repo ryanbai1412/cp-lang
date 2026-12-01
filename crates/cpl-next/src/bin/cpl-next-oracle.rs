@@ -9,9 +9,10 @@
 //! `FILE<TAB>DIR[<TAB>JUDGE=MB]` line on stdin, compiles FILE against it and runs it on
 //! `DIR/in`. It writes into DIR the rejected compile's `compiled.out` (its diagnostics as
 //! `--json` prints them) and then `compiled.code`, or, for each of `raw`, `canonical` and
-//! `engine`, the run's `.out`, `.err` and then `.code`, then `c++` and `error-typed`; then it
-//! prints `done`. A run that passes MS (less its compile) ends the process, leaving it and
-//! the rest unwritten. A run deeper than the reference interpreter's depth cap exits 5, its
+//! `engine`, the run's `.out`, `.err` and then `.code`, then `c++` and `error-typed`, and
+//! last `front.ms`, the compile's wall time against the shared std (last, so a kept run's
+//! copy never stands for it); then it prints `done`. A run that passes MS (less its compile)
+//! ends the process, leaving it and the rest unwritten. A run deeper than the reference interpreter's depth cap exits 5, its
 //! `.code` 5: too deep to compare, which the tests count apart.
 #[path = "../cli.rs"]
 mod cli;
@@ -145,14 +146,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             let session = warm.at(snapshot);
             // A compile past the case's whole limit is a hang: the case is a timeout, said
             // now rather than when the harness gives up on the worker.
-            let (compiled, compiling) = std::sync::mpsc::channel::<()>();
-            let stopped = dir.join("timeout");
-            std::thread::spawn(move || {
-                if let Err(RecvTimeoutError::Timeout) = compiling.recv_timeout(limit) {
-                    let _ = std::fs::write(&stopped, "");
-                    std::process::exit(0)
-                }
-            });
+            let compiled = watchdog(limit, dir.join("timeout"));
             // A file with an `@interactor` runs against it (R06.4.3).
             let interactor = match cpl_next::facade::interactor(&src) {
                 None => Ok(None),
@@ -162,6 +156,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             };
             let program = session.program(path, &Entry::Program);
             drop(compiled);
+            let front = started.elapsed().as_millis();
             match (program, interactor) {
                 (Ok(c), Ok(interactor)) => {
                     let budget = limit.saturating_sub(started.elapsed());
@@ -188,6 +183,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                     write(dir, "compiled.code", &code.to_string());
                 }
             }
+            write(dir, "front.ms", &front.to_string());
         });
         let mut stdout = std::io::stdout().lock();
         if writeln!(stdout, "done")
@@ -197,6 +193,19 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             return;
         }
     }
+}
+
+/// A compile watchdog: unless the sender is dropped within `limit`, it writes `stopped` and
+/// ends the process.
+fn watchdog(limit: Duration, stopped: std::path::PathBuf) -> std::sync::mpsc::Sender<()> {
+    let (compiled, compiling) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if let Err(RecvTimeoutError::Timeout) = compiling.recv_timeout(limit) {
+            let _ = std::fs::write(&stopped, "");
+            std::process::exit(0)
+        }
+    });
+    compiled
 }
 
 /// `--keep ROOT --key KEY`: a case whose code, input and `given` match a kept run's gets that

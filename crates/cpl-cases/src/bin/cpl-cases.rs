@@ -3,6 +3,7 @@
 //! cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
+//! cpl-cases front FILE...
 //! cpl-cases determinism --oracle BIN [PART,...]
 //! cpl-cases std-rename --oracle BIN MODULE [PART,...]
 //!
@@ -12,6 +13,8 @@
 //! artifacts, which hold the C++ rows a local run never builds. `worse` fails when a commit in
 //! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
 //! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
+//! `front` reads runs' `front.tsv` files, such as CI's shards', and prints the front-end p95
+//! and max over all their cases and the slowest five (check bench.corpus-front).
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
 //! (check case.determinism, nightly). `std-rename` runs them against std and against std with
 //! MODULE renamed, and fails when a verdict moves (check arch.std-rename, nightly).
@@ -29,6 +32,9 @@ fn main() -> ExitCode {
             Some(base) => worse(&base),
             None => usage("worse needs the BASE commit"),
         };
+    }
+    if std::env::args().nth(1).as_deref() == Some("front") {
+        return front(std::env::args().skip(2).collect());
     }
     if let Some(mode @ ("determinism" | "std-rename")) = std::env::args().nth(1).as_deref() {
         return twice(mode, std::env::args().skip(2).collect());
@@ -235,4 +241,24 @@ fn twice(mode: &str, args: Vec<String>) -> ExitCode {
         true => ExitCode::SUCCESS,
         false => ExitCode::FAILURE,
     }
+}
+
+fn front(files: Vec<String>) -> ExitCode {
+    let mut ms: Vec<(u64, String)> = Vec::new();
+    for f in &files {
+        let Ok(text) = std::fs::read_to_string(f) else {
+            return usage(&format!("front: cannot read {f}"));
+        };
+        let rows = (text.lines()).filter_map(|l| l.split_once('\t'));
+        ms.extend(rows.filter_map(|(id, n)| Some((n.trim().parse().ok()?, id.to_string()))));
+    }
+    let Some(line) = run::front_line(&ms) else {
+        return usage("front: no case times in the given files");
+    };
+    ms.sort_by(|a, b| b.cmp(a));
+    println!("{line}\n");
+    ms.iter()
+        .take(5)
+        .for_each(|(n, id)| println!("- {id}: {n} ms"));
+    ExitCode::SUCCESS
 }

@@ -179,6 +179,16 @@ pub fn phase_unproven(root: &Path, n: u8) -> Vec<String> {
     )
 }
 
+/// The checks `plan/next/checks.toml` gives to `step` that are not built: each blocks the
+/// step's exit.
+pub fn step_unbuilt(root: &Path, step: &str) -> Vec<String> {
+    let text = std::fs::read_to_string(root.join(CHECKS)).unwrap_or_default();
+    (checks(&text).iter())
+        .filter(|c| field(c, "step") == Some(step) && field(c, "built") != Some("true"))
+        .map(|c| format!("{CHECKS}: {} not built", field(c, "id").unwrap_or("?")))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

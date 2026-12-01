@@ -29,17 +29,17 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 | cpl-next-base | 895 | base | keep | rename | `arch.contracts` |
 | cpl-next-ty | 1,551 | ty | keep | rename | `arch.contracts` |
 | cpl-next-ops, cpl-prim, cpl-rt | 615 + 231 + 431 | ops | change | merge into one intrinsic table; old pipeline keeps a frozen copy of prim/rt until it is deleted | `arch.std-names` |
-| cpl-next-db | 785 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
+| cpl-next-db | 802 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
 | cpl-next-decls | 14,486 | items | change | rename; take `items::Cx`; receive unify/solve from check; `result_type(scc)` | conformance verdicts unchanged |
 | cpl-next-check | 23,343 | check | change | take `check::Cx`; hand unify/solve to items; input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
 | cpl-next-own | 4,787 | own | change | split `own::check` (generic legality) and `own::lower` (instance); decisions 757-761; fold branches own-keeps-plain, copy-std-wip | `case.ownership-rules` |
 | cpl-next-ir | 4,132 | ir | change | stage-typed `Func<S>`, verifier per pass (ir.md table), `forms.toml`, no wildcard arms | verifier on every conformance case |
 | cpl-next-lower | 2,008 | lower | keep | adapt to `Func<Generic>` | verifier |
 | cpl-next-link, -opt, -interp, -engine, -cpp | 3,596 + 885 + 935/329 + 4,695 + 1,589 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
-| cpl-next | 10,454/2,320 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
+| cpl-next | 10,486/2,320 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
 | cpl-conform | 7,272/995 | cases | rewrite | one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` reproduces today's verdicts |
 | cpl-corpus | 196 | cases | change | fold into cases | - |
-| xtask | 3,658 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| xtask | 3,798 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
 | cpl-diag, cpl-json, cpl-config, cpl-std | 5,723/254 + 1,106 + 254 + 28 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)

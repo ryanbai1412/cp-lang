@@ -48,21 +48,27 @@ id = "bench.check-cold"
 step = "p1.3b"
 tier = "nightly"
 oracle = "wall time of `cpl check` on the 200-line reference file, cold, < 150 ms; blocking proxy: counter.check-work"
-built = false
+# Built: `cargo xtask work --time` (xtask/src/work.rs), nightly timing job's summary;
+# reference files are work.rs REFERENCES (std-models/bag.cp is the 200-line one).
+built = true
 
 [[check]]
 id = "counter.check-work"
 step = "p1.3b"
 tier = "blocking"
 oracle = "deterministic query-execution and node counts for the reference files do not rise"
-built = false
+# Built: `cpl-next FILE --work` prints query keys (deterministic; query runs vary with cycle
+# settling order) and C++ bytes; `cargo xtask work` ratchets them in tests/metrics.toml (CI test job).
+built = true
 
 [[check]]
 id = "bench.corpus-front"
 step = "p1.3b"
 tier = "nightly"
 oracle = "front-end p95 < 100 ms and max < 500 ms over the corpus"
-built = false
+# Built: the oracle worker's front.ms per case, front.tsv per run, `cpl-cases front` over
+# CI conform shards' front.tsv (step summary and status artifacts).
+built = true
 
 [[check]]
 id = "case.agree"

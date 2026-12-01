@@ -262,7 +262,9 @@ pub fn record(r: &Record) -> Result<(), String> {
             .collect();
         std::fs::write(found.join("kept.txt"), &kept).unwrap();
     }
+    let front = front_times(&cases);
     for (name, text) in [
+        ("front.tsv", &front),
         ("times.tsv", &times),
         ("status.tsv", &status::render(&got)),
         ("queue.txt", &queue),
@@ -323,6 +325,35 @@ pub fn record(r: &Record) -> Result<(), String> {
         off.len(),
         cases.len(),
         off.join("\n")
+    ))
+}
+
+/// Budgets of check bench.corpus-front: front-end p95 and max over the corpus, in ms.
+const FRONT_MS: (u64, u64) = (100, 500);
+
+/// `ID<TAB>MS` per case this run compiled, slowest first (check bench.corpus-front).
+fn front_times(cases: &[(String, PathBuf)]) -> String {
+    let front = FRONT.lock().unwrap();
+    let ms: Vec<(u64, String)> = (cases.iter())
+        .filter_map(|(id, p)| Some((*front.get(p)?, id.clone())))
+        .collect();
+    if let Some(line) = front_line(&ms) {
+        say(&line);
+    }
+    let mut ms = ms;
+    ms.sort_by(|a, b| b.cmp(a));
+    ms.iter().map(|(ms, id)| format!("{id}\t{ms}\n")).collect()
+}
+
+/// The p95 and max of cases' front-end times against their budgets, or `None` for no case.
+pub fn front_line(ms: &[(u64, String)]) -> Option<String> {
+    let mut sorted: Vec<u64> = ms.iter().map(|(ms, _)| *ms).collect();
+    sorted.sort_unstable_by(|a, b| b.cmp(a));
+    let (max, p95) = (*sorted.first()?, sorted[sorted.len() / 20]);
+    let (b95, bmax) = FRONT_MS;
+    Some(format!(
+        "front end: {} cases, p95 {p95} ms (budget {b95}), max {max} ms (budget {bmax})",
+        sorted.len()
     ))
 }
 

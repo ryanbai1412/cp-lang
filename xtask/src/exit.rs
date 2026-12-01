@@ -43,7 +43,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
 
 /// What still stands between `step` and its exit; empty when it passes.
 pub fn check(root: &Path, step: &str) -> Vec<String> {
-    let mut out = Vec::new();
+    let mut out = crate::links::step_unbuilt(root, step);
     match step {
         "p1.1" => {
             out.extend(key_set(root));
@@ -76,6 +76,16 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
             let workflows = files(&root.join(".github/workflows"), "yml").len();
             if workflows > 6 {
                 out.push(format!("{workflows} workflows (at most 6)"));
+            }
+        }
+        "p1.3b" => {
+            let recorded = read(&root.join(crate::metrics::METRICS));
+            for (name, file) in crate::work::REFERENCES {
+                if !recorded.contains(&format!("work.{name}.keys")) {
+                    out.push(format!(
+                        "{file}: no work counts recorded (xtask work --fix)"
+                    ));
+                }
             }
         }
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),

@@ -215,6 +215,10 @@ pub fn runtime_key() -> String {
 pub static ERROR_TYPED: std::sync::Mutex<std::collections::BTreeSet<u64>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
+/// Each case's front-end time against a warm std, in ms, from its worker's `front.ms` (check
+/// bench.corpus-front); a kept run's is not this compile's, so kept runs have none.
+pub static FRONT: std::sync::Mutex<BTreeMap<PathBuf, u64>> = std::sync::Mutex::new(BTreeMap::new());
+
 thread_local! {
     static WORKER: std::cell::RefCell<Option<Worker>> = const { std::cell::RefCell::new(None) };
 }
@@ -250,10 +254,17 @@ impl<'a> Forms<'a> {
             });
         }
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
-        if read("kept").is_some() {
-            KEPT.lock()
-                .unwrap()
-                .insert(fnv(&std::fs::read(path).unwrap_or_default()));
+        match read("kept") {
+            Some(_) => {
+                KEPT.lock()
+                    .unwrap()
+                    .insert(fnv(&std::fs::read(path).unwrap_or_default()));
+            }
+            None => {
+                if let Some(ms) = read("front.ms").and_then(|t| t.parse().ok()) {
+                    FRONT.lock().unwrap().insert(path.to_path_buf(), ms);
+                }
+            }
         }
         if read("error-typed").is_some_and(|t| !t.is_empty()) {
             let text = std::fs::read(path).unwrap_or_default();
