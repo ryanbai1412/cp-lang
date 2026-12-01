@@ -103,7 +103,7 @@ pub struct Mod<const P: Int>(pub v: 0..P):
     pub fn inv_all(xs: List<Mod<P>>) -> List<Mod<P>>:
         var pre: List<Mod<P>> = [Mod(1 % P)]
         for x in xs: pre.push(pre.last! * x)
-        var out = List.filled(xs.len, Mod(0))
+        var out = List.filled(xs.len, Mod<P>(0))
         var acc = pre[xs.len].inv()
         var i = xs.len
         while i > 0:

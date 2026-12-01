@@ -8,7 +8,7 @@
 //! length `n >= 0` (computing modulo `x^n`, returning length `n`; `n == 0` returns `[]`).
 use std.algebra as algebra
 use std.math.{mod_sqrt, pow_mod, bit_ceil, ctz}
-use std.mod.{Mod}
+use std.mod.{Mod, Residue}
 use std.ntt.{convolve, ntt}
 use std.range.{Len}
 use std.seq.{Indexed}
@@ -968,15 +968,17 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// The formal square root mod `x^n`, or `None`, as the free `sqrt`.
     ///
     /// cost: Newton doubling over `*` and `inv`: \(O(n \log n)\) for a `FastProduct` `T`, else \(O(n^2 \log n)\), plus one `T.sqrt()`
-    /// traps: when `n < 0` or `n >= 2^31`; needs a `T.sqrt() -> ?T` (as `Mod<P>` has)
+    /// traps: when `n < 0` or `n >= 2^31`, or when `T.modulus()` is not prime
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, 2, 1]).sqrt(3)!.at(1) == Z(1)`
-    pub fn sqrt(self, n: Len) -> ?Poly<T> where T: Add + Mul + Sub + Zero + One + Eq + FromInt + Clone:
+    pub fn sqrt(self, n: Len) -> ?Poly<T> where T: Add + Mul + Sub + Zero + One + Eq + FromInt + Clone + Residue:
         if n == 0: return Some(Poly([]))
         var d = 0
         while d < n and self.at(d) == T.zero: d += 1
         if d == n: return Some(Poly<T>.zero.truncated(n))
         if d % 2 != 0: return None
-        let r0 = if let r = self.at(d).sqrt(): r else: return None
+        let p = T.modulus()
+        let r = mod_sqrt(self.at(d).residue(), p) else: return None
+        let r0 = T.reduce(min(r, (p - r) % p))
         let m = n - d / 2
         let h = Poly([self.at(d + i) for i in 0..m])
         let half = T.one / T.from_int(2)

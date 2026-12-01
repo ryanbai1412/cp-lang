@@ -84,14 +84,15 @@ pub fn hash_fields<T>(a: T) -> U64:
     for f in fields(a): h = splitmix64(h ^ f.hash())
     h
 
+struct Trio(a: Int, b: Char, c: Bool)
+
 @test
 fn field_derives_agree_with_the_compilers_structural_ones():
-    struct P(a: Int, b: Char, c: Bool)
-    let xs = [P(1, 'a', false), P(1, 'a', true), P(1, 'b', false), P(0, 'z', true)]
+    let xs = [Trio(1, 'a', false), Trio(1, 'a', true), Trio(1, 'b', false), Trio(0, 'z', true)]
     for x in xs:
         for y in xs:
             assert eq_fields(x, y) == (x == y)
             assert lt_fields(x, y) == (x < y)
     assert show_fields(xs[3]) == "0 z YES"
-    assert hash_fields(xs[0]) == hash_fields(P(1, 'a', false))
+    assert hash_fields(xs[0]) == hash_fields(Trio(1, 'a', false))
     assert hash_fields(xs[0]) != hash_fields(xs[1])

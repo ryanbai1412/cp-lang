@@ -1169,12 +1169,14 @@ pub struct MatPow<T>:
     /// example: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(5, [1, 0]) == [8, 5]`
     pub fn new(a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero:
         assert a.rows == a.cols and max_exp >= 0
+        let n = a.rows
         var pw = List<Mat<T>>()
-        var k = 1
+        if max_exp >= 1: pw.push(a)
+        var k = 2
         while k <= max_exp:
-            pw.push(if pw.len == 0: a.clone() else: pw.last! * pw.last!)
+            pw.push(pw.last! * pw.last!)
             k *= 2
-        MatPow(a.rows, pw)
+        MatPow(n, pw)
 
     /// Compute `a^e * v` for `0 <= e <= max_exp`, as matrix-vector products with the stored powers
     /// for the set bits of `e`. `e == 0` returns `v`.

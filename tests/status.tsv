@@ -1166,7 +1166,7 @@ core-02/move-into-ctor-receiver.cp	run	canonical	pass
 core-02/move-into-ctor-receiver.cp	run	engine	pass	
 core-02/move-into-ctor-receiver.cp	run	interp	pass	
 core-02/named-struct-needs-impl.cp	check	next	pass	
-core-02/named-struct-with-impl.cp	check	next	wrong-reject	check: program:6:44: E0302: expected `V`, found ``
+core-02/named-struct-with-impl.cp	check	next	wrong-reject	check: program:6:1: E0606: `impl Target<V> for Arc` does not give `retarget`, which `Target` has no default for (R08.1.1)
 core-02/nested-optional.cp	check	next	pass	
 core-02/nested-optional.cp	run	canonical	pass	
 core-02/nested-optional.cp	run	cpp	pass	
@@ -3320,7 +3320,10 @@ core-05/exercise-25-owned-generators-in-list.cp	run	interp	pass
 core-05/exercise-26-return-slice-without-lends.cp	check	next	pass	
 core-05/exercise-27-lends-from-wrong-param.cp	check	next	pass	
 core-05/exercise-29-same-field-mut-twice.cp	check	next	pass	
-core-05/exercise-30-nested-fn-writes-var.cp	check	next	wrong-reject	check: program:15:24: E0305: `Graph<, (to: , e: )>` is not indexed: it has no `Indexed` impl
+core-05/exercise-30-nested-fn-writes-var.cp	check	next	pass	
+core-05/exercise-30-nested-fn-writes-var.cp	run	canonical	pass	
+core-05/exercise-30-nested-fn-writes-var.cp	run	engine	pass	
+core-05/exercise-30-nested-fn-writes-var.cp	run	interp	pass	
 core-05/exercise-31-move-while-captured.cp	check	next	pass	
 core-05/exercise-32-view-walked-twice-then-write.cp	check	next	pass	
 core-05/exercise-32-view-walked-twice-then-write.cp	run	canonical	pass	
@@ -3369,8 +3372,11 @@ core-05/fn-stores-lent-in-top-level-var.cp	check	next	pass
 core-05/fn-var-binding-a-collected-global-is-a-move.cp	check	next	pass	
 core-05/fn-var-binding-a-global-lends.cp	check	next	wrong-error	wanted E0403 on line 8, got: own: program:7:14: E0608: `base` is top-level state this fn reads lent; binding it would move it out, so `.clone()` it
 core-05/for-over-a-bag-range-keeps-the-bag-lent.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `b` is lent to `each` for the whole loop, and the loop body writes it
-core-05/generator-holds-lent-arg.cp	check	next	unbuilt	check: program:4:5: slice: `for` takes `name in lo..hi`
-core-05/generator-lend-ends-at-last-use.cp	check	next	unbuilt	check: program:4:5: slice: `for` takes `name in lo..hi`
+core-05/generator-holds-lent-arg.cp	check	next	pass	
+core-05/generator-lend-ends-at-last-use.cp	check	next	pass	
+core-05/generator-lend-ends-at-last-use.cp	run	canonical	pass	
+core-05/generator-lend-ends-at-last-use.cp	run	engine	pass	
+core-05/generator-lend-ends-at-last-use.cp	run	interp	pass	
 core-05/generic-method-return-hint.cp	check	next	wrong-reject	check: program:7:9: E0606: `T` does not implement `Read`
 core-05/generic-result-at-heap-type-lends.cp	check	next	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	check	next	pass	
@@ -3606,7 +3612,10 @@ core-05/mut-cell-of-2d-array-as-argument.cp	run	cpp	pass
 core-05/mut-cell-of-2d-array-as-argument.cp	run	engine	pass	
 core-05/mut-cell-of-2d-array-as-argument.cp	run	interp	pass	
 core-05/mut-generator-rewalk-lint.cp	check	next	unbuilt	a lint
-core-05/mut-generator-rewalk-sees-writes.cp	check	next	unbuilt	check: program:4:5: slice: `for` takes `name in lo..hi`
+core-05/mut-generator-rewalk-sees-writes.cp	check	next	pass	
+core-05/mut-generator-rewalk-sees-writes.cp	run	canonical	pass	
+core-05/mut-generator-rewalk-sees-writes.cp	run	engine	pass	
+core-05/mut-generator-rewalk-sees-writes.cp	run	interp	pass	
 core-05/mut-lend-bound-by-var-rejects.cp	check	next	unbuilt	check: program:6:9: slice: expression Mut
 core-05/mut-lend-touched-through-it.cp	check	next	pass	
 core-05/mut-lend-touched-through-it.cp	run	canonical	pass	
@@ -3906,7 +3915,7 @@ core-05/view-take-keeps-a-read-lend.cp	check	next	pass
 core-05/view-take-keeps-a-read-lend.cp	run	canonical	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	engine	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	interp	pass	
-core-05/walk-body-cannot-touch-mut-source.cp	check	next	unbuilt	check: program:4:5: slice: `for` takes `name in lo..hi`
+core-05/walk-body-cannot-touch-mut-source.cp	check	next	pass	
 core-05/walk-body-cannot-write-source.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:6:1: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
 core-05/walk-body-reads-source.cp	check	next	pass	
 core-05/walk-body-reads-source.cp	run	canonical	pass	
@@ -12503,7 +12512,7 @@ std-graph/adjacency-is-directed-over-any-walk.cp	run	canonical	pass
 std-graph/adjacency-is-directed-over-any-walk.cp	run	cpp	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	engine	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	interp	pass	
-std-graph/adjacency-list-contains.cp	check	next	wrong-reject	check: program:7:11: E0305: `Graph<V, (to: V, e: 0..=1)>` is not indexed: it has no `Indexed` impl
+std-graph/adjacency-list-contains.cp	check	next	wrong-reject	check: program:7:28: E0302: expected `(to: V, e: 0..=1)`, found `V`
 std-graph/adjacency-list-deg.cp	check	next	pass	
 std-graph/adjacency-list-deg.cp	run	canonical	pass	
 std-graph/adjacency-list-deg.cp	run	cpp	pass	
@@ -12567,8 +12576,8 @@ std-graph/boruvka-mst.cp	run	canonical	pass
 std-graph/boruvka-mst.cp	run	engine	pass	
 std-graph/boruvka-mst.cp	run	interp	pass	
 std-graph/bounds-met-by-shape-glob-import.cp	check	next	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/bridges-parallel-edges.cp	check	next	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/bridges-single-edge.cp	check	next	wrong-reject	own: std.graph:1676:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/bridges-parallel-edges.cp	check	next	wrong-reject	own: std.graph:1680:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/bridges-single-edge.cp	check	next	wrong-reject	own: std.graph:1680:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/clique.cp	check	next	pass	
 std-graph/clique.cp	run	canonical	pass	
 std-graph/clique.cp	run	cpp	pass	
@@ -12592,8 +12601,8 @@ std-graph/count-paths-unreachable-zero.cp	run	canonical	pass
 std-graph/count-paths-unreachable-zero.cp	run	cpp	pass	
 std-graph/count-paths-unreachable-zero.cp	run	engine	pass	
 std-graph/count-paths-unreachable-zero.cp	run	interp	pass	
-std-graph/cut-vertices-path-middle.cp	check	next	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/cut-vertices-star.cp	check	next	wrong-reject	own: std.graph:885:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/cut-vertices-path-middle.cp	check	next	wrong-reject	own: std.graph:889:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/cut-vertices-star.cp	check	next	wrong-reject	own: std.graph:889:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/dag-fold-self-loop-is-none.cp	check	next	pass	
 std-graph/dag-fold-self-loop-is-none.cp	run	canonical	pass	
 std-graph/dag-fold-self-loop-is-none.cp	run	cpp	pass	
@@ -12608,8 +12617,14 @@ std-graph/dfs-shared-seen-is-not-copied.cp	check	next	unbuilt	check: program:5:2
 std-graph/dfs-shares-seen.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-graph/dial-source-and-unreachable.cp	check	next	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/dijkstra-multi-source-and-until.cp	check	next	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
-std-graph/dijkstra-over-vertex-state-pairs.cp	check	next	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/dijkstra-multi-source-and-until.cp	check	next	pass	
+std-graph/dijkstra-multi-source-and-until.cp	run	canonical	pass	
+std-graph/dijkstra-multi-source-and-until.cp	run	engine	pass	
+std-graph/dijkstra-multi-source-and-until.cp	run	interp	pass	
+std-graph/dijkstra-over-vertex-state-pairs.cp	check	next	pass	
+std-graph/dijkstra-over-vertex-state-pairs.cp	run	canonical	pass	
+std-graph/dijkstra-over-vertex-state-pairs.cp	run	engine	pass	
+std-graph/dijkstra-over-vertex-state-pairs.cp	run	interp	pass	
 std-graph/dijkstra-range-weights-sum-as-int.cp	check	next	wrong-reject	check: program:8:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	check	next	wrong-reject	check: program:13:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	check	next	wrong-reject	check: program:8:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
@@ -12697,14 +12712,20 @@ std-graph/graph-matrix.cp	run	cpp	pass
 std-graph/graph-matrix.cp	run	engine	pass	
 std-graph/graph-matrix.cp	run	interp	pass	
 std-graph/graph-of-pairs-is-compressed-rows.cp	check	next	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
-std-graph/graph-only-and-transpose.cp	check	next	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
-std-graph/graph-overview-dijkstra.cp	check	next	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/graph-only-and-transpose.cp	check	next	pass	
+std-graph/graph-only-and-transpose.cp	run	canonical	pass	
+std-graph/graph-only-and-transpose.cp	run	engine	pass	
+std-graph/graph-only-and-transpose.cp	run	interp	pass	
+std-graph/graph-overview-dijkstra.cp	check	next	pass	
+std-graph/graph-overview-dijkstra.cp	run	canonical	pass	
+std-graph/graph-overview-dijkstra.cp	run	engine	pass	
+std-graph/graph-overview-dijkstra.cp	run	interp	pass	
 std-graph/graph-peel-method.cp	check	next	pass	
 std-graph/graph-peel-method.cp	run	canonical	pass	
 std-graph/graph-peel-method.cp	run	cpp	pass	
 std-graph/graph-peel-method.cp	run	engine	pass	
 std-graph/graph-peel-method.cp	run	interp	pass	
-std-graph/graph-transpose.cp	check	next	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/graph-transpose.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
 std-graph/hops-single-vertex.cp	check	next	pass	
 std-graph/hops-single-vertex.cp	run	canonical	pass	
 std-graph/hops-single-vertex.cp	run	engine	pass	
@@ -12718,7 +12739,10 @@ std-graph/incremental-bridges.cp	check	next	pass
 std-graph/incremental-bridges.cp	run	canonical	pass	
 std-graph/incremental-bridges.cp	run	engine	pass	
 std-graph/incremental-bridges.cp	run	interp	pass	
-std-graph/inline-graph-over-anon-edge-array.cp	check	next	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/inline-graph-over-anon-edge-array.cp	check	next	pass	
+std-graph/inline-graph-over-anon-edge-array.cp	run	canonical	pass	
+std-graph/inline-graph-over-anon-edge-array.cp	run	engine	pass	
+std-graph/inline-graph-over-anon-edge-array.cp	run	interp	pass	
 std-graph/johnson-no-edges.cp	check	next	pass	
 std-graph/johnson-no-edges.cp	run	canonical	pass	
 std-graph/johnson-no-edges.cp	run	cpp	pass	
@@ -12739,7 +12763,7 @@ std-graph/kruskal-ties-and-disconnected.cp	run	canonical	pass
 std-graph/kruskal-ties-and-disconnected.cp	run	cpp	pass	
 std-graph/kruskal-ties-and-disconnected.cp	run	engine	pass	
 std-graph/kruskal-ties-and-disconnected.cp	run	interp	pass	
-std-graph/list-graph-transpose-and-spanning-tree.cp	check	next	wrong-reject	check: program:9:7: E0305: `Graph<V, (to: V, e: 0..n - 1)>` is not indexed: it has no `Indexed` impl
+std-graph/list-graph-transpose-and-spanning-tree.cp	check	next	wrong-reject	check: program:9:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/matrix-closure-no-arcs.cp	check	next	pass	
 std-graph/matrix-closure-no-arcs.cp	run	canonical	pass	
 std-graph/matrix-closure-no-arcs.cp	run	cpp	pass	
@@ -12776,14 +12800,20 @@ std-graph/only-out-through-next-impl.cp	run	canonical	pass
 std-graph/only-out-through-next-impl.cp	run	cpp	pass	
 std-graph/only-out-through-next-impl.cp	run	engine	pass	
 std-graph/only-out-through-next-impl.cp	run	interp	pass	
-std-graph/only-transpose-keeps-arc-fields.cp	check	next	wrong-reject	check: std.graph:82:16: E0302: `with` updates a struct, not a `A`
+std-graph/only-transpose-keeps-arc-fields.cp	check	next	pass	
+std-graph/only-transpose-keeps-arc-fields.cp	run	canonical	pass	
+std-graph/only-transpose-keeps-arc-fields.cp	run	engine	pass	
+std-graph/only-transpose-keeps-arc-fields.cp	run	interp	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	check	next	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	canonical	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	engine	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	interp	pass	
 std-graph/out-on-a-table-of-non-lists-has-no-method.cp	check	next	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `Int` does not implement `Seq`
 std-graph/overview-small-program.cp	check	next	wrong-reject	check: program:6:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
-std-graph/paths-index.cp	check	next	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
+std-graph/paths-index.cp	check	next	pass	
+std-graph/paths-index.cp	run	canonical	pass	
+std-graph/paths-index.cp	run	engine	pass	
+std-graph/paths-index.cp	run	interp	pass	
 std-graph/paths-tight.cp	check	next	pass	
 std-graph/paths-tight.cp	run	canonical	pass	
 std-graph/paths-tight.cp	run	engine	pass	
@@ -12798,15 +12828,21 @@ std-graph/peel-self-loop-removes-nothing.cp	run	canonical	pass
 std-graph/peel-self-loop-removes-nothing.cp	run	cpp	pass	
 std-graph/peel-self-loop-removes-nothing.cp	run	engine	pass	
 std-graph/peel-self-loop-removes-nothing.cp	run	interp	pass	
-std-graph/reach-sets-no-arcs-is-reflexive-only.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/reachable-dedup-sources.cp	check	next	unbuilt	check: std.graph:2200:17: slice: `for` takes `name in lo..hi`
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/reachable-dedup-sources.cp	check	next	pass	
+std-graph/reachable-dedup-sources.cp	run	canonical	pass	
+std-graph/reachable-dedup-sources.cp	run	engine	pass	
+std-graph/reachable-dedup-sources.cp	run	interp	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-graph/record-arc-fields-satisfy-graph-traits.cp	check	next	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/reweighted-runs-std-next-impl.cp	check	next	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
 std-graph/scc-singletons.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/scc-times.cp	check	next	wrong-reject	own: std.graph:2699:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/scc-times.cp	check	next	wrong-reject	own: std.graph:2703:37: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/scc-topo-over-domain.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/small.cp	check	next	wrong-reject	check: program:7:7: E0305: `Graph<V, V>` is not indexed: it has no `Indexed` impl
+std-graph/small.cp	check	next	pass	
+std-graph/small.cp	run	canonical	pass	
+std-graph/small.cp	run	engine	pass	
+std-graph/small.cp	run	interp	pass	
 std-graph/smallest-topo-cycle-none.cp	check	next	pass	
 std-graph/smallest-topo-cycle-none.cp	run	canonical	pass	
 std-graph/smallest-topo-cycle-none.cp	run	cpp	pass	
@@ -12843,12 +12879,12 @@ std-graph/two-color-disconnected.cp	run	cpp	pass
 std-graph/two-color-disconnected.cp	run	engine	pass	
 std-graph/two-color-disconnected.cp	run	interp	pass	
 std-graph/two-edge-components-bridge-path.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/two-sat-at-most-one-empty.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-contradiction-none.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-eq-with-must-conflict.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-implies-contrapositive.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-no-clauses.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-graph/two-sat-xor-forces-other.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-at-most-one-empty.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-contradiction-none.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-eq-with-must-conflict.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-implies-contrapositive.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-no-clauses.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-graph/two-sat-xor-forces-other.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-graph/undirected-over-an-inline-range-edge-array.cp	check	next	pass	
 std-graph/undirected-over-an-inline-range-edge-array.cp	run	canonical	pass	
 std-graph/undirected-over-an-inline-range-edge-array.cp	run	cpp	pass	
@@ -12863,7 +12899,7 @@ std-graph/undirected-unweighted-has-deg.cp	check	next	pass
 std-graph/undirected-unweighted-has-deg.cp	run	canonical	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	engine	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	interp	pass	
-std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	check	next	wrong-reject	check: program:12:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	check	next	unbuilt	link: slice: `Chain.out` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-graph/weighted-reads-w-from-f.cp	check	next	wrong-reject	check: program:14:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-grid/adj-at-corner.cp	check	next	pass	
 std-grid/adj-at-corner.cp	run	canonical	pass	
@@ -13896,7 +13932,10 @@ std-matrix/det-f64-singular-is-zero.cp	run	canonical	pass
 std-matrix/det-f64-singular-is-zero.cp	run	cpp	pass	
 std-matrix/det-f64-singular-is-zero.cp	run	engine	pass	
 std-matrix/det-f64-singular-is-zero.cp	run	interp	pass	
-std-matrix/elim.cp	check	next	wrong-reject	check: std.matrix:1175:37: E0203: `Mat<T>` has no member `clone`
+std-matrix/elim.cp	check	next	pass	
+std-matrix/elim.cp	run	canonical	pass	
+std-matrix/elim.cp	run	engine	pass	
+std-matrix/elim.cp	run	interp	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	check	next	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	canonical	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	run	cpp	pass	
@@ -13991,7 +14030,7 @@ std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	canonical	pass
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	cpp	pass	
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	engine	pass	
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	interp	pass	
-std-matrix/sum-adds-under-its-semiring.cp	check	next	wrong-reject	check: program:11:44: E0806: nothing here says what `None` is an optional of; write the type
+std-matrix/sum-adds-under-its-semiring.cp	check	next	wrong-reject	check: program:12:7: E0606: `?Int` does not implement `Zero`
 std-matrix/transpose-of-a-row.cp	check	next	pass	
 std-matrix/transpose-of-a-row.cp	run	canonical	pass	
 std-matrix/transpose-of-a-row.cp	run	cpp	pass	
@@ -14126,7 +14165,10 @@ std-mod/literal-fills-mod-array.cp	run	canonical	pass
 std-mod/literal-fills-mod-array.cp	run	cpp	pass	
 std-mod/literal-fills-mod-array.cp	run	engine	pass	
 std-mod/literal-fills-mod-array.cp	run	interp	pass	
-std-mod/log-inv-all.cp	check	next	wrong-reject	check: std.mod:106:43: E0302: expected `0.._`, found `Int`
+std-mod/log-inv-all.cp	check	next	pass	
+std-mod/log-inv-all.cp	run	canonical	pass	
+std-mod/log-inv-all.cp	run	engine	pass	
+std-mod/log-inv-all.cp	run	interp	pass	
 std-mod/mod-comb-k-past-n.cp	check	next	pass	
 std-mod/mod-comb-k-past-n.cp	run	canonical	pass	
 std-mod/mod-comb-k-past-n.cp	run	engine	pass	
@@ -14136,7 +14178,10 @@ std-mod/mod-comb-modulus-one.cp	run	canonical	pass
 std-mod/mod-comb-modulus-one.cp	run	cpp	pass	
 std-mod/mod-comb-modulus-one.cp	run	engine	pass	
 std-mod/mod-comb-modulus-one.cp	run	interp	pass	
-std-mod/mod-inv-all-empty.cp	check	next	wrong-reject	check: std.mod:106:43: E0302: expected `0.._`, found `Int`
+std-mod/mod-inv-all-empty.cp	check	next	pass	
+std-mod/mod-inv-all-empty.cp	run	canonical	pass	
+std-mod/mod-inv-all-empty.cp	run	engine	pass	
+std-mod/mod-inv-all-empty.cp	run	interp	pass	
 std-mod/mod-inv-zero-traps.cp	check	next	pass	
 std-mod/mod-inv-zero-traps.cp	run	canonical	pass	
 std-mod/mod-inv-zero-traps.cp	run	engine	pass	
@@ -14160,7 +14205,7 @@ std-mod/try-inv-zero-and-noncoprime.cp	check	next	pass
 std-mod/try-inv-zero-and-noncoprime.cp	run	canonical	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	engine	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	interp	pass	
-std-models/algebra.cp	check	next	wrong-reject	check: program:99:39: E0806: nothing here says what `None` is an optional of; write the type
+std-models/algebra.cp	check	next	crash	the interpreter exited 101: 
 std-models/augbag.cp	check	next	wrong-reject	own: program:27:5: E0603: this returns a value that borrows `b`: `b` is lent by the caller; return a `.clone()`
 std-models/bag.cp	check	next	pass	
 std-models/bag.cp	run	canonical	pass	
@@ -14235,7 +14280,7 @@ std-models/flatmap.cp	run	engine	pass
 std-models/flatmap.cp	run	interp	pass	
 std-models/flip.cp	check	next	timeout	the interpreter passed 10 s
 std-models/flow-matching.cp	check	next	wrong-reject	own: std.seq:117:72: E0603: this returns a value that borrows `p`: `p` is lent by the caller; return a `.clone()`
-std-models/flow-network.cp	check	next	unbuilt	check: std.flow:1442:13: slice: `for` takes `name in lo..hi`
+std-models/flow-network.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
 std-models/flush.cp	check	next	pass	
 std-models/flush.cp	run	canonical	pass	
 std-models/flush.cp	run	engine	pass	
@@ -14263,9 +14308,9 @@ std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: 
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
 std-models/geometry-planar.cp	check	next	wrong-reject	own: std.seq:1236:5: E0602: `self` is written here while `t`, which borrows it, is still used
 std-models/graph-cuts.cp	check	next	unbuilt	check: std.graph: slice: type Record
-std-models/graph-misc.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
-std-models/graph-paths.cp	check	next	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
-std-models/graph-structure.cp	check	next	unbuilt	check: program:108:24: E0305: `Graph<V, V>` is not indexed: it has no `Indexed` impl
+std-models/graph-misc.cp	check	next	wrong-reject	own: std.graph:662:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
+std-models/graph-paths.cp	check	next	wrong-reject	own: std.graph:358:9: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
+std-models/graph-structure.cp	check	next	unbuilt	check: program:115:20: E0302: expected `Slice<List<V>>`, found `List<V>`
 std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-models/grid.cp	check	next	pass	
 std-models/grid.cp	run	canonical	pass	
@@ -14390,7 +14435,10 @@ std-models/merge-trees.cp	run	canonical	pass
 std-models/merge-trees.cp	run	engine	pass	
 std-models/merge-trees.cp	run	interp	pass	
 std-models/mo.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
-std-models/mod.cp	check	next	wrong-reject	check: std.mod:106:43: E0302: expected `0.._`, found `Int`
+std-models/mod.cp	check	next	pass	
+std-models/mod.cp	run	canonical	pass	
+std-models/mod.cp	run	engine	pass	
+std-models/mod.cp	run	interp	pass	
 std-models/ntt-convolve.cp	check	next	wrong-reject	check: program:168:18: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 std-models/ntt-index-op-transform.cp	check	next	pass	
 std-models/ntt-index-op-transform.cp	run	canonical	pass	
@@ -14465,7 +14513,7 @@ std-models/range-saturate.cp	check	next	pass
 std-models/range-saturate.cp	run	canonical	pass	
 std-models/range-saturate.cp	run	engine	pass	
 std-models/range-saturate.cp	run	interp	pass	
-std-models/range.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-models/range.cp	check	next	wrong-reject	check: program:73:33: E0302: expected `List<a range with run-time ends>`, found `List<Int>`
 std-models/ranges.cp	check	next	pass	
 std-models/ranges.cp	run	canonical	pass	
 std-models/ranges.cp	run	cpp	pass	
