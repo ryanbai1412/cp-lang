@@ -171,7 +171,6 @@ fn statements(ids: &[ItemId], items: &dyn Bodies) -> Vec<(ItemId, next::Item)> {
         .collect()
 }
 
-
 /// `const_at(scope, build, tops, at)`: the value of the constant expression at `at`: the
 /// batch's, or worked out by a run of its own. One that reads itself has none.
 pub(crate) fn const_at(
