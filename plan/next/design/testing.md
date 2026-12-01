@@ -342,3 +342,8 @@ tests in 388 files).
 Decided per file in `gap.md` (stage 5): a test is kept and retargeted through `api` when its
 oracle appears in section 2; dropped when it tests old-pipeline internals (`vm_fallbacks`,
 `facade_agreement`, `v02_snapshot_coverage`, `silent_unknowns`, the old crates' unit tests).
+
+Later comparison with `v2/12-reorder.md` R6 (a blessable snapshot tier: `.ir`/`.own`/`.cpp`/
+`.diag` beside each case, `UPDATE=1`): kept rejected as a broad tier, because blessing ratifies
+whatever the code does. Adopted narrowly: pass-local IR cases (IR design section 6) whose
+expected text is written by hand for the rule under test, and C++ byte-size ratchets.
