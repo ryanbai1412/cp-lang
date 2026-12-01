@@ -2,7 +2,7 @@
 //! checked. Each check gives what the fn breaks, so a stage that breaks its contract fails
 //! where it ran, not later in a backend. The pipeline runs them after every stage in a debug
 //! build, which the programs test runs.
-use crate::facts::Proved;
+use crate::ir::Proved;
 use crate::ir::*;
 use crate::msg::Msg;
 use crate::prog::CTy;

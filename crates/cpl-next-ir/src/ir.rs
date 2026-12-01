@@ -34,6 +34,14 @@ impl FuncKey {
 /// called std. Every instance of a generic fn keeps its sites.
 pub type Site = u32;
 
+/// A check optimized IR leaves out, and where it was.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Proved {
+    pub func: usize,
+    pub kind: CheckKind,
+    pub site: Site,
+}
+
 /// What an event point reports (contract 8's `Semantic`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum EventKind {

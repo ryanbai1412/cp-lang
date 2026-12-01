@@ -316,7 +316,7 @@ pub(crate) struct Compiled {
     canon: Vec<ir::Func<inst::CTy>>,
     /// What the fast engine and the C++ run: canonical IR less the checks the facts prove.
     opt: Vec<ir::Func<inst::CTy>>,
-    proved: Vec<cpl_next_ir::facts::Proved>,
+    proved: Vec<cpl_next_ir::ir::Proved>,
     /// What a run may use, from the snapshot's judge.
     limits: Limits,
 }
@@ -1218,7 +1218,7 @@ pub(crate) fn compile(
             .collect()
     };
     let canon = canonical(&*f.d, &*f.d, &mut prog, events).map_err(|es| link(&es))?;
-    let (opt, proved) = cpl_next_ir::opt::optimize(&canon, &prog);
+    let (opt, proved) = cpl_next_opt::optimize(&canon, &prog);
     {
         use cpl_next_ir::verify::{accounted, instances, Stage};
         let g = prog.globals.len();
@@ -1710,7 +1710,7 @@ impl Compiled {
     }
 
     /// The checks optimized IR leaves out, each with the facts' reason being its site.
-    pub fn proved(&self) -> &[cpl_next_ir::facts::Proved] {
+    pub fn proved(&self) -> &[cpl_next_ir::ir::Proved] {
         &self.proved
     }
 }

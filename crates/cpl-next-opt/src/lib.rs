@@ -4,10 +4,11 @@
 //! first, then each plain temporary that only carries a value to the next statement forwarded
 //! into it. The reference interpreter runs canonical
 //! IR, so the suite compares the two on every case.
-use crate::facts::{self, Proved};
-use crate::ir::*;
-use crate::prog::{CTy, Program};
-use std::collections::HashSet;
+pub mod facts;
+
+use cpl_next_ir::ir::*;
+use cpl_next_ir::prog::{CTy, Program};
+use std::collections::BTreeSet;
 
 /// What every instance's optimization reads of the whole program (`incremental.md`,
 /// `optimized(instance)`): the globals the proofs read, and the globals a fn other than the entry
@@ -15,12 +16,12 @@ use std::collections::HashSet;
 #[derive(Default, Clone, PartialEq, Debug)]
 pub struct Shared {
     pub facts: facts::Globals,
-    pub named: HashSet<usize>,
+    pub named: BTreeSet<usize>,
 }
 impl Shared {
     /// Instance `i`'s part, `main` the entry.
     pub fn of(i: usize, f: &Func<CTy>, main: usize) -> Shared {
-        let mut named = HashSet::new();
+        let mut named = BTreeSet::new();
         if i != main {
             visit_places(&mut f.body.clone(), &mut |p| {
                 if let Place::Global(g) = p.root_mut() {
@@ -100,7 +101,7 @@ pub fn optimize(funcs: &[Func<CTy>], p: &Program) -> (Vec<Func<CTy>>, Vec<Proved
 /// A scalar global no fn but the entry names is a local of the entry `m`: the entry runs once,
 /// so its frame holds it as long as the program, and it starts zero as a global does. A global
 /// with storage stays one, as ownership places no release for it in the entry's frame.
-fn localize(m: &mut Func<CTy>, globals: &[CTy], named: &HashSet<usize>) {
+fn localize(m: &mut Func<CTy>, globals: &[CTy], named: &BTreeSet<usize>) {
     let mut local: Vec<Option<usize>> = globals.iter().map(|_| None).collect();
     visit_places(&mut m.body, &mut |p| {
         if let Place::Global(g) = *p.root_mut() {

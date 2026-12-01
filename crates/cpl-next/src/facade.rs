@@ -185,7 +185,7 @@ impl Program {
         self.0.said(t)
     }
 
-    pub fn proved(&self) -> &[cpl_next_ir::facts::Proved] {
+    pub fn proved(&self) -> &[cpl_next_ir::ir::Proved] {
         self.0.proved()
     }
 

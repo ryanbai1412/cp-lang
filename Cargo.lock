@@ -250,6 +250,7 @@ dependencies = [
  "cpl-next-ir",
  "cpl-next-link",
  "cpl-next-lower",
+ "cpl-next-opt",
  "cpl-next-own",
  "cpl-next-syntax",
  "cpl-next-ty",
@@ -355,6 +356,14 @@ dependencies = [
  "cpl-next-decls",
  "cpl-next-ir",
  "cpl-next-syntax",
+ "cpl-next-ty",
+]
+
+[[package]]
+name = "cpl-next-opt"
+version = "0.3.0"
+dependencies = [
+ "cpl-next-ir",
  "cpl-next-ty",
 ]
 

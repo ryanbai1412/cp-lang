@@ -6,17 +6,10 @@
 //! region drops, on entry, the facts on what it writes. `prove` is the step of optimized IR
 //! (`opt`) that reads them: it drops a domain or range check only when the facts prove its condition,
 //! records each drop, and drops the `Fact`s, which no backend runs.
-use crate::ir::*;
-use crate::prog::CTy;
-use std::collections::{BTreeMap, HashSet};
-
-/// A check optimized IR leaves out, and where it was.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Proved {
-    pub func: usize,
-    pub kind: CheckKind,
-    pub site: Site,
-}
+use cpl_next_ir::ir::*;
+use cpl_next_ir::prog::CTy;
+use cpl_next_ty::intr::*;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 enum A {
@@ -122,9 +115,9 @@ fn atom(a: A) -> Lin {
 struct Pass<'a> {
     func: usize,
     /// Places some `AddrOf` reaches: a write through it names no place, so they are no atoms.
-    escaped: &'a HashSet<(Option<usize>, usize)>,
+    escaped: &'a BTreeSet<(Option<usize>, usize)>,
     /// Globals a function other than the program's entry writes: what a call may change.
-    foreign: &'a HashSet<usize>,
+    foreign: &'a BTreeSet<usize>,
     proved: Vec<Proved>,
 }
 
@@ -212,9 +205,7 @@ impl Writes {
                     self.places.extend(root(p).cloned());
                 }
                 Stmt::Drop(p) => self.places.extend(root(p).cloned()),
-                Stmt::Event(crate::ir::EventPoint { vals: xs, .. }) => {
-                    xs.iter().for_each(|x| self.expr(x))
-                }
+                Stmt::Event(EventPoint { vals: xs, .. }) => xs.iter().for_each(|x| self.expr(x)),
                 Stmt::Break | Stmt::Continue => {}
             }
         }
@@ -425,7 +416,7 @@ impl Pass<'_> {
         if w.calls {
             return k;
         }
-        let written: HashSet<A> = w.places.iter().filter_map(|p| self.atom(p)).collect();
+        let written: BTreeSet<A> = w.places.iter().filter_map(|p| self.atom(p)).collect();
         let mut wanted = Vec::new();
         for arm in [kt, ke] {
             for (&a, v) in &arm.eq {
@@ -449,8 +440,8 @@ impl Pass<'_> {
 
 /// Places whose address is taken or that are lent as a value: `(Some(fn), local)` or `(None, global)`.
 /// The places an `AddrOf` or lend in instance `f` reaches: its locals, and globals as `None`.
-fn escaped(f: usize, func: &Func<CTy>) -> HashSet<(Option<usize>, usize)> {
-    fn ex(e: &Expr<CTy>, f: usize, out: &mut HashSet<(Option<usize>, usize)>) {
+fn escaped(f: usize, func: &Func<CTy>) -> BTreeSet<(Option<usize>, usize)> {
+    fn ex(e: &Expr<CTy>, f: usize, out: &mut BTreeSet<(Option<usize>, usize)>) {
         match &e.kind {
             EK::AddrOf(p) | EK::Lent(p) => match root(p) {
                 Some(Place::Local(l)) => {
@@ -479,7 +470,7 @@ fn escaped(f: usize, func: &Func<CTy>) -> HashSet<(Option<usize>, usize)> {
             _ => {}
         }
     }
-    fn st(b: &[Stmt<CTy>], f: usize, out: &mut HashSet<(Option<usize>, usize)>) {
+    fn st(b: &[Stmt<CTy>], f: usize, out: &mut BTreeSet<(Option<usize>, usize)>) {
         for s in b {
             match s {
                 Stmt::Let(_, e)
@@ -510,14 +501,12 @@ fn escaped(f: usize, func: &Func<CTy>) -> HashSet<(Option<usize>, usize)> {
                     });
                     st(body, f, out);
                 }
-                Stmt::Event(crate::ir::EventPoint { vals: xs, .. }) => {
-                    xs.iter().for_each(|x| ex(x, f, out))
-                }
+                Stmt::Event(EventPoint { vals: xs, .. }) => xs.iter().for_each(|x| ex(x, f, out)),
                 Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => {}
             }
         }
     }
-    let mut out = HashSet::new();
+    let mut out = BTreeSet::new();
     st(&func.body, f, &mut out);
     out
 }
@@ -528,8 +517,8 @@ fn escaped(f: usize, func: &Func<CTy>) -> HashSet<(Option<usize>, usize)> {
 /// their join.
 #[derive(Default, Clone, PartialEq, Debug)]
 pub struct Globals {
-    pub escaped: HashSet<usize>,
-    pub foreign: HashSet<usize>,
+    pub escaped: BTreeSet<usize>,
+    pub foreign: BTreeSet<usize>,
 }
 impl Globals {
     /// Instance `i`'s part, `main` the entry.
